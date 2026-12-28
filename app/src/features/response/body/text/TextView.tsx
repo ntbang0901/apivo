@@ -41,6 +41,8 @@ export function TextView({ id, body, view }: Props) {
   const tools = useTools(id);
   const [wrap] = useWrap();
   const [shown, setShown] = useState(() => Math.max(MOST_PARTS, pouredOf(text.key)));
+  /** Khung dựng lại cho tab vừa mở lại, chứ không phải body mới về. */
+  const [isBack] = useState(() => pouredOf(text.key) > 0);
   const [ready, setReady] = useState(0);
   const colored = text.length <= MOST_COLORED || tools.colored === text.key;
   const [caret, setCaret] = useState<{ place: Place; hasMenu: boolean } | null>(null);
@@ -56,6 +58,7 @@ export function TextView({ id, body, view }: Props) {
   const finding = useFind(view, text, shown, {
     isReady: ready >= Math.min(shown, text.parts),
     open: tools.findOpen,
+    isBack,
     json: hasRoles,
     onClose: closeFind,
   });

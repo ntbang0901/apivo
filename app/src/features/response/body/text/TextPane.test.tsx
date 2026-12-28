@@ -128,8 +128,30 @@ test('chữ rất dài thì hiện phần đầu ngay rồi đổ tiếp, xong m
   expect(second.editor().state.selection.main.head).toBe(length);
 });
 
+test('chữ phải đọc lại thì hiện ra một lần ở đúng chỗ cũ, không hiện đầu body trước', async () => {
+  const { made, whole } = served('một lần');
+  const first = show(made());
+  await waitFor(() => expect(first.ready).toHaveBeenCalled());
+  // Chỗ đang bôi đen cũng là chỗ khớp đang xem của ô tìm.
+  first.editor().dispatch({ selection: { anchor: 5, head: 7 } });
+  first.unmount();
+
+  const second = show(made());
+  const seen = new Set<string>();
+  await waitFor(() => {
+    seen.add(second.editor().state.doc.toString());
+    expect(second.ready).toHaveBeenCalled();
+  });
+  expect(seen).toEqual(new Set(['', whole]));
+  const { anchor, head } = second.editor().state.selection.main;
+  expect([anchor, head]).toEqual([5, 7]);
+});
+
 test('người dùng đã đặt con trỏ trong lúc chữ còn đang về thì không bị kéo lại chỗ cũ', async () => {
-  const { made } = served('đang đọc dở');
+  const parts = ['{\n"a": 1,\n', `"b": "${'x'.repeat(13 * 1024 * 1024)}"\n}`];
+  const length = parts.join('').length;
+  const made = () => BodyText.ofView('đang đọc', view, { parts: 2, length } as ViewInfo);
+  fakeEngine({ 'response.part': ({ index }) => parts[index] ?? '' });
   const first = show(made());
   await waitFor(() => expect(first.ready).toHaveBeenCalled());
   first.editor().dispatch({ selection: { anchor: 9 } });

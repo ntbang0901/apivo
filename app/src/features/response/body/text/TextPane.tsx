@@ -1,5 +1,5 @@
 import { foldEffect, foldState } from '@codemirror/language';
-import { EditorSelection, EditorState, type StateEffect } from '@codemirror/state';
+import { EditorState, type StateEffect } from '@codemirror/state';
 import { type DecorationSet, EditorView } from '@codemirror/view';
 import { type Ref, useImperativeHandle, useLayoutEffect, useRef } from 'react';
 import { type CodeLanguage, loadLanguage, readyLanguage } from '@/editor/languages';
@@ -43,7 +43,8 @@ interface Props {
 /** Chỉ nhớ chỗ đang đọc. Chữ lấy lại từ `BodyText`, để không có bản nào sống lâu hơn body. */
 interface Saved {
   poured: number;
-  head: number;
+  /** Chỗ đang bôi đen, hoặc chỉ là con trỏ. */
+  selection: { anchor: number; head: number };
   folds: ReturnType<EditorState['field']>;
   scroll: StateEffect<unknown>;
 }
@@ -79,8 +80,10 @@ export function TextPane(props: Props) {
     // Chữ còn trong bộ nhớ thì khung dựng lại có ngay mọi thứ, không nháy trống.
     const whole = old && text.length <= AT_ONCE ? textAt(text, old.poured) : null;
     const back = whole === null ? null : (old ?? null);
-    const first = whole ?? (text.parts ? text.part(0) : '');
-    poured.current = back?.poured ?? (typeof first === 'string' && text.parts ? 1 : 0);
+    // Chữ phải đọc lại mà đủ ngắn thì đợi có đủ rồi mới hiện, để không thấy đầu body trước khi về chỗ cũ.
+    const isHeld = old && whole === null && text.length <= AT_ONCE;
+    const first = whole ?? (text.parts && !isHeld ? text.part(0) : '');
+    poured.current = back?.poured ?? (typeof first === 'string' && text.parts && !isHeld ? 1 : 0);
     pending.current = back ? null : (old ?? null);
     const scrolled = lastScroll(old?.scroll);
     const extensions = [
@@ -91,7 +94,7 @@ export function TextPane(props: Props) {
     ];
     const state = EditorState.create({
       doc: typeof first === 'string' ? first : '',
-      ...(back ? { selection: EditorSelection.cursor(back.head) } : {}),
+      ...(back ? { selection: back.selection } : {}),
       extensions,
     });
     const next = new EditorView({
@@ -101,7 +104,10 @@ export function TextPane(props: Props) {
     });
     next.dispatch({ effects: callbacks.reconfigure(listeners(latest)) });
     // Đặt lại đúng con trỏ cũ, chỉ để nơi nghe biết nó đang ở đâu.
-    if (back) next.dispatch({ selection: next.state.selection });
+    if (back) {
+      next.dispatch({ selection: next.state.selection });
+      settleNow(next);
+    }
     view.current = next;
     return () => {
       // Chưa kịp về chỗ cũ thì chỗ đang đứng không đáng nhớ.
@@ -123,6 +129,14 @@ export function TextPane(props: Props) {
     };
     const pour = async () => {
       settle();
+      const old = pending.current;
+      if (old && !poured.current && text.length <= AT_ONCE) {
+        const all = await Promise.all(Array.from({ length: old.poured }, (_, at) => text.part(at)));
+        if (stale || !view.current) return;
+        view.current.dispatch({ changes: { from: 0, insert: all.join('') } });
+        poured.current = old.poured;
+        settle();
+      }
       while (poured.current < Math.min(shown, text.parts)) {
         const part = await text.part(poured.current);
         const now = view.current;
@@ -223,20 +237,24 @@ function textAt(text: BodyText, count: number): string | null {
 const isTouched = ({ scrollDOM, state }: EditorView): boolean =>
   scrollDOM.scrollTop > 0 || !state.selection.main.empty || state.selection.main.head > 0;
 
-function goBack(view: EditorView, { head, folds, scroll }: Saved): void {
+function goBack(view: EditorView, { selection, folds, scroll }: Saved): void {
   const found: StateEffect<unknown>[] = [scroll];
   (folds as DecorationSet | undefined)?.between(0, view.state.doc.length, (from, to) => {
     found.push(foldEffect.of({ from, to }));
   });
-  view.dispatch({ selection: EditorSelection.cursor(head), effects: found });
+  view.dispatch({ selection, effects: found });
+  settleNow(view);
 }
 
+/** Hỏi một vị trí thì khung phải đo và cuộn ngay, thay vì đợi khung hình sau mới nhảy tới chỗ cũ. */
+const settleNow = (view: EditorView) => void view.elementAtHeight(0);
+
 function keep(key: string, view: EditorView, poured: number, scroll: Saved['scroll']): void {
-  const { selection } = view.state;
+  const { anchor, head } = view.state.selection.main;
   saved.delete(key);
   saved.set(key, {
     poured,
-    head: selection.main.head,
+    selection: { anchor, head },
     folds: view.state.field(foldState, false),
     scroll,
   });

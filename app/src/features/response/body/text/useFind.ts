@@ -22,6 +22,8 @@ interface Options {
   /** Khung chữ đã có đủ những phần cần hiện. */
   isReady: boolean;
   open: boolean;
+  /** Chữ này đã được đọc trước đó, nên chỗ đang đọc và chữ đang tìm phải còn nguyên. */
+  isBack: boolean;
   /** Chữ là JSON đủ nhỏ để tìm riêng tên trường, giá trị. */
   json: boolean;
   onClose: () => void;
@@ -40,7 +42,7 @@ export function useFind(
   view: RefObject<EditorView | null>,
   text: BodyText,
   shown: number,
-  { isReady, open, json, onClose }: Options,
+  { isReady, open, isBack, json, onClose }: Options,
 ): Finder {
   const reader = useRef<Reader | null>(null);
   const [loaded, setLoaded] = useState<Reader | null>(null);
@@ -88,18 +90,21 @@ export function useFind(
     return origin.current.from;
   }, [view]);
 
+  /** Ô tìm đã mở sẵn khi khung dựng lại: chỉ tô lại, không cuộn và không lấy chữ đang bôi đen để tìm. */
+  const isResuming = useRef(open && isBack);
   const show = useCallback(
     (found: Found, index: number) => {
       const now = view.current;
       if (!now) return;
       const from = found.starts[index];
       const marks = setMarks.of({ found, current: index });
-      if (from === undefined) now.dispatch({ effects: marks });
+      if (from === undefined || isResuming.current) now.dispatch({ effects: marks });
       else {
         origin.current.hit = from;
         reveal(now, from, found.ends[index] ?? from, marks);
       }
       now.plugin(ruler)?.show(found.starts, found.ends, index);
+      isResuming.current = false;
       setState({ found, current: index, problem: null });
     },
     [view],
@@ -132,6 +137,7 @@ export function useFind(
   useEffect(() => {
     const now = view.current;
     if (!open || !now) return;
+    if (isResuming.current) return () => narrow(null);
     const { from, to } = now.state.selection.main;
     const { doc } = now.state;
     const selected = now.state.sliceDoc(from, to);
