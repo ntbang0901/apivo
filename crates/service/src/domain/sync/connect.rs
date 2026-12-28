@@ -12,7 +12,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use super::{
-    round,
+    round::{self, Outcome},
     session::Session,
     state::LinkState,
     view::{current, run_now},
@@ -205,6 +205,8 @@ struct Checkout {
 #[derive(Serialize, TS)]
 struct CheckedOut {
     path: String,
+    /// Đã về đủ. Mạng đứt giữa chừng thì phần còn lại về khi workspace được mở.
+    complete: bool,
 }
 
 async fn checkout(ctx: Ctx, params: Checkout) -> Result<CheckedOut, ApiError> {
@@ -244,9 +246,10 @@ async fn checkout(ctx: Ctx, params: Checkout) -> Result<CheckedOut, ApiError> {
     let mode = "auto";
     link(&opened, &space.id, &params.server, &params.workspace, mode)?;
     let session = Arc::new(Session::new(space.id.clone()));
-    round::run(&ctx.app, &space, &session).await?;
+    let outcome = round::run(&ctx.app, &space, &session).await?;
     ctx.app.emit(None, crate::AppEvent::RemotesChanged);
     Ok(CheckedOut {
         path: root.display().to_string(),
+        complete: outcome == Outcome::Done,
     })
 }

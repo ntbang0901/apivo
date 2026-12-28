@@ -84,7 +84,14 @@ export function WorkspaceStep({ server, done, close }: Props) {
           path: folder,
         });
         await openWorkspace(made.path);
-        toast(t('Đã tải workspace về'), { kind: 'ok', description: made.path });
+        if (made.complete) {
+          toast(t('Đã tải workspace về'), { kind: 'ok', description: made.path });
+        } else {
+          toast(t('Workspace chưa về đủ'), {
+            kind: 'warn',
+            description: t('Mạng đứt giữa chừng. Phần còn lại tự về khi nối lại được.'),
+          });
+        }
       } else {
         const target = choice === 'join' ? { workspace: picked } : {};
         useSync.setState({ state: await call('sync.connect', { server: server.id, ...target }) });

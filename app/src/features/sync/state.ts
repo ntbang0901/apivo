@@ -1,18 +1,25 @@
 import { create } from 'zustand';
 import type { LinkState } from '@/engine/api';
-import { call, whileHere } from '@/engine/client';
+import { call, errorMessage, whileHere } from '@/engine/client';
 import { onEngine } from '@/state/events';
 import { useSession } from '@/state/session';
 
 /** `null` khi chưa đọc xong lần đầu. */
-export const useSync = create<{ state: LinkState | null }>(() => ({ state: null }));
+export const useSync = create<{ state: LinkState | null; problem: string | null }>(() => ({
+  state: null,
+  problem: null,
+}));
 
 export async function refresh(): Promise<void> {
   if (useSession.getState().phase !== 'open') return;
   const here = whileHere();
-  // Đọc không được thì thanh trạng thái để trống, mục Đồng bộ có nút thử lại.
-  const state = await call('sync.state').catch(() => null);
-  if (here()) useSync.setState({ state });
+  try {
+    const state = await call('sync.state');
+    if (here()) useSync.setState({ state, problem: null });
+  } catch (error) {
+    // Đọc không được thì thanh trạng thái để trống, mục Đồng bộ có nút thử lại.
+    if (here()) useSync.setState({ state: null, problem: errorMessage(error) });
+  }
 }
 
 export const isLinked = (state: LinkState | null): state is LinkState =>
@@ -28,7 +35,7 @@ export function watchSync(): void {
   onEngine('remotesChanged', () => void refresh());
   useSession.subscribe(({ workspace, phase }, before) => {
     const switched = workspace?.id !== before.workspace?.id;
-    if (switched) useSync.setState({ state: null });
+    if (switched) useSync.setState({ state: null, problem: null });
     if (phase === 'open' && (before.phase !== 'open' || switched)) void refresh();
   });
   void refresh();

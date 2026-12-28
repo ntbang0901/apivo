@@ -24,11 +24,23 @@ import { fieldName, statusOf } from './words';
 
 /** Mục Đồng bộ trong thanh bên. */
 export function SyncView() {
-  const state = useSync((sync) => sync.state);
+  const { state, problem } = useSync();
   useEffect(() => void refresh(), []);
   const actions = isLinked(state) ? <LinkedMenu state={state} /> : undefined;
   return (
     <SidebarFrame title={t('Đồng bộ')} actions={actions}>
+      {problem && (
+        <Banner
+          kind="error"
+          actions={
+            <Button size="sm" onClick={() => void refresh()}>
+              {t('Thử lại')}
+            </Button>
+          }
+        >
+          {problem}
+        </Banner>
+      )}
       {state?.phase === 'off' && (
         <EmptyState
           icon={CloudUpload}

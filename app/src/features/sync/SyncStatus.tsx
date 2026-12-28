@@ -11,15 +11,14 @@ export function SyncStatus() {
   const state = useSync((sync) => sync.state);
   if (!isLinked(state)) return null;
   const { icon: Icon, text, alert, spinning } = statusOf(state);
+  // Mục biến mất đứng trước chỗ cần chọn, như câu chữ ở `statusOf`.
+  const asks = state.questions > 0 && state.why !== 'removals';
   const open = () => {
-    if (state.questions > 0) void openQuestions();
+    if (asks) void openQuestions();
     else showArea('sidebar', 'sync');
   };
   return (
-    <StatusButton
-      title={state.questions > 0 ? t('Xem chỗ cần chọn') : t('Mở mục Đồng bộ')}
-      onClick={open}
-    >
+    <StatusButton title={asks ? t('Xem chỗ cần chọn') : t('Mở mục Đồng bộ')} onClick={open}>
       <Icon size={13} aria-hidden className={spinning ? styles.spin : alert ? styles.alert : ''} />
       <span>{text}</span>
     </StatusButton>

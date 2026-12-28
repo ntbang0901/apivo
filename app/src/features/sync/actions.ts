@@ -30,7 +30,10 @@ export async function disconnect(): Promise<void> {
     danger: true,
   });
   if (!agreed) return;
-  await attempt(t('Chưa bỏ nối được'), () => call('sync.disconnect'));
+  const done = await attempt(t('Chưa bỏ nối được'), async () => {
+    await call('sync.disconnect');
+    return true;
+  });
   await refresh();
-  toast(t('Đã bỏ nối'), { kind: 'ok' });
+  if (done) toast(t('Đã bỏ nối'), { kind: 'ok' });
 }

@@ -782,7 +782,11 @@ item: string | null,
  */
 blocks: boolean, };
 
-export type CheckedOut = { path: string, };
+export type CheckedOut = { path: string, 
+/**
+ * Đã về đủ. Mạng đứt giữa chừng thì phần còn lại về khi workspace được mở.
+ */
+complete: boolean, };
 
 export type Checkout = { server: string, workspace: string, 
 /**
@@ -3352,6 +3356,15 @@ name: string,
  */
 places: number, };
 
+/**
+ * Đăng nhập là những workspace đang nối với server cũ chuyển sang nói chuyện với địa chỉ này.
+ */
+export type MovedServer = { 
+/**
+ * Địa chỉ đang nhớ của server đó.
+ */
+from: string, workspaces: Array<string>, };
+
 export type NameForFolder = { name: string, };
 
 /**
@@ -3595,7 +3608,11 @@ unconfirmed: boolean,
 /**
  * Tên server này đã được thêm từ trước.
  */
-known: string | null, };
+known: string | null, 
+/**
+ * Có khi nơi này tự xưng là một server đã biết mà không có gì chứng minh.
+ */
+moved: MovedServer | null, };
 
 /**
  * Phần đầu của một lần gửi cũ, đủ để đọc lướt mà không nạp nó vào khung response.
