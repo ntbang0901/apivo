@@ -36,3 +36,24 @@ describe('nút chưa bấm được', () => {
     expect(button).toHaveAttribute('aria-disabled', 'true');
   });
 });
+
+it('a busy button keeps the keyboard and does nothing when pressed again', async () => {
+  const submit = vi.fn((event) => event.preventDefault());
+  const press = vi.fn();
+  const form = (busy: boolean) => (
+    <form onSubmit={submit}>
+      <Button type="submit" busy={busy} onClick={press}>
+        Lưu
+      </Button>
+    </form>
+  );
+  const { rerender } = render(form(false));
+  const button = screen.getByRole('button', { name: 'Lưu' });
+  button.focus();
+  rerender(form(true));
+  expect(button).toHaveFocus();
+  await userEvent.keyboard('{Enter}');
+  await userEvent.click(button);
+  expect(press).not.toHaveBeenCalled();
+  expect(submit).not.toHaveBeenCalled();
+});

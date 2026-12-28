@@ -41,15 +41,18 @@ export function Button({
 }: ButtonProps) {
   const pixels = size === 'sm' ? 14 : 15;
   const spins = useBusy(busy);
+  // `disabled` would drop the keyboard on the page the moment the work starts, so a busy button only
+  // refuses to be pressed.
+  const isLocked = busy || Boolean(unavailable);
   const button = (
     <button
       type="button"
       className={clsx(styles.button, styles[variant], size === 'sm' && styles.sm, className)}
-      disabled={disabled || busy}
-      aria-disabled={unavailable ? true : undefined}
+      disabled={disabled}
+      aria-disabled={isLocked || undefined}
       data-primary={variant === 'primary' || undefined}
       {...rest}
-      onClick={unavailable ? (event) => event.preventDefault() : onClick}
+      onClick={isLocked ? (event) => event.preventDefault() : onClick}
     >
       {spins ? (
         <Spinner size={pixels} instant />
