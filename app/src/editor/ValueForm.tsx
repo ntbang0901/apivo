@@ -62,7 +62,7 @@ export function ValueForm({ variable, editNow, typed, onDone }: Props) {
         masked={!seen}
         value={text}
         placeholder={secret && !seen && !variable.empty ? '••••••' : t('Chưa có giá trị')}
-        onChange={(event) => setText(event.target.value)}
+        onValue={setText}
         onEnter={() => void submitNow()}
       />
       {!seen && !variable.empty && (

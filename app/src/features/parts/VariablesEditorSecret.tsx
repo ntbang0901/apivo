@@ -49,7 +49,7 @@ export function SecretValue({ scope, name, saved, index }: Props) {
         value={text ?? ''}
         placeholder={has ? '••••••••' : t('Chưa có giá trị trên máy này')}
         disabled={!name}
-        onChange={(event) => type(event.target.value)}
+        onValue={type}
         onBlur={keep}
         onEnter={keep}
       />

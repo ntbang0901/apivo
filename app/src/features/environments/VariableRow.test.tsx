@@ -23,9 +23,9 @@ it('bí mật nhiều dòng xem, sửa và cất được mà không mất dấu
   } as unknown as VisibleVariable;
   render(<VariableRow name="key" variable={variable} onCard={() => {}} />);
   await userEvent.click(screen.getByRole('button', { name: /key/ }));
-  const box = screen.getByRole('textbox', { name: 'Giá trị của key' });
-  expect(box).toHaveAttribute('data-masked', 'true');
+  expect(screen.getByLabelText('Giá trị của key')).toHaveAttribute('type', 'password');
   await userEvent.click(screen.getByRole('button', { name: 'Hiện giá trị' }));
+  const box = screen.getByRole('textbox', { name: 'Giá trị của key' });
   expect(box).toHaveValue(PEM);
   expect(box).not.toHaveAttribute('data-masked');
   await userEvent.click(box);

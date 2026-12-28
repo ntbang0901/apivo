@@ -109,7 +109,7 @@ it('nói biến đang che giá trị nào, và không lộ giá trị bí mật'
     variable('token', { scope: 'c', scopeName: 'Cửa hàng', value: 'cũ', shadowed: true }),
   ]);
   expect(screen.getByText('Che giá trị ở Cửa hàng: cũ')).toBeInTheDocument();
-  expect(screen.getByLabelText('Giá trị trên máy này')).toHaveAttribute('data-masked', 'true');
+  expect(screen.getByLabelText('Giá trị trên máy này')).toHaveAttribute('type', 'password');
   expect(screen.queryByText('Chưa có biến này')).toBeNull();
 });
 

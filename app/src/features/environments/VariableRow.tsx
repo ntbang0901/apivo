@@ -176,7 +176,7 @@ function ValueInput({ variable, onDone, onLeave }: InputProps) {
         value={text}
         placeholder={secret && !variable.empty ? '••••••' : t('Nhập giá trị')}
         onFocus={({ target }) => target.select()}
-        onChange={({ target }) => setText(target.value)}
+        onValue={setText}
         onEnter={() => settle(true, onDone)}
       />
       {secret && !variable.empty && (

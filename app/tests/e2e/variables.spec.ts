@@ -441,3 +441,37 @@ test('bí mật nhiều dòng xem và sửa ngay ở khung Biến mà không m�
     .poll(() => workspace.call('variables.reveal', { scope: local, name: 'key' }))
     .toBe(`${pem}\nfourth`);
 });
+
+test('dán khóa nhiều dòng vào ô bí mật đang trống thì ô không đóng và cất đủ dòng', async ({
+  openApp,
+  workspace,
+  server,
+}) => {
+  const { local } = await fillSample(workspace, server.url);
+  const { doc } = await workspace.call('item.read', { id: local });
+  if (doc.kind !== 'environment') throw new Error('không phải môi trường');
+  const key = { name: 'key', value: null, secret: true, enabled: true, description: '' };
+  const variables = [...doc.variables, key];
+  await workspace.call('item.save', { id: local, doc: { ...doc, variables } });
+  await workspace.call('state.set', { key: 'environment', value: local });
+  const page = await openApp();
+  await openRequest(page, /Danh sách sách/);
+  await page.getByRole('button', { name: 'Biến của request' }).click();
+  const panel = page.getByRole('complementary', { name: 'Biến' });
+  await panel.getByRole('button', { name: /^key/ }).first().click();
+  const box = panel.getByRole('textbox', { name: 'Giá trị của key' });
+  await expect(box).toHaveAttribute('type', 'password');
+  await box.evaluate((field) => {
+    const data = new DataTransfer();
+    data.setData('text/plain', 'first line\nsecond line');
+    const paste = { clipboardData: data, bubbles: true, cancelable: true };
+    field.dispatchEvent(new ClipboardEvent('paste', paste));
+  });
+  await expect(box).toBeFocused();
+  await expect(box).toHaveAttribute('data-masked', 'true');
+  await page.keyboard.type(' end');
+  await page.keyboard.press('Enter');
+  await expect
+    .poll(() => workspace.call('variables.reveal', { scope: local, name: 'key' }))
+    .toBe('first line\nsecond line end');
+});

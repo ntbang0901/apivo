@@ -160,7 +160,7 @@
   padding-right: 2px;
 }
 
-.secret textarea {
+.secret :is(input, textarea) {
   flex: 1;
   min-width: 0;
   padding: 4px 8px;
