@@ -301,6 +301,32 @@ second(
 );
 
 second(
+  'hai chỗ cần chọn thì trả lời hết chỉ bằng phím Enter',
+  async ({ bridge, page, workspace, sync, second }) => {
+    const { an, binh, collection, first } = await pair({ bridge, page, workspace }, sync, second);
+    const nodes = (await an.call('workspace.tree')).nodes;
+    const other = nodes[collection]?.children.find((id) => id !== first) ?? '';
+    await byHand(an, binh);
+    await change(an, other, { url: 'https://an.test/don' });
+    await change(binh, other, { url: 'https://binh.test/don' });
+    await clash(an, binh, first, 1);
+    await status(page)
+      .getByRole('button', { name: /cần chọn/ })
+      .click();
+    const dialog = questionDialog(page);
+    const keep = dialog.getByRole('button', { name: 'Giữ bản đang dùng' });
+    await expect(dialog).toContainText('1 trên 2');
+    await expect(keep).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(dialog).not.toContainText('1 trên 2');
+    await expect(keep).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(dialog).toBeHidden();
+    await expect(status(page)).not.toContainText('cần chọn');
+  },
+);
+
+second(
   'xóa folder ở máy này trong lúc máy kia thêm vào đó thì folder còn',
   async ({ bridge, page, workspace, sync, second }) => {
     const { an, binh, collection } = await pair({ bridge, page, workspace }, sync, second);

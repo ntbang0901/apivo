@@ -160,7 +160,7 @@ function Questions({ start, close }: { start: string | null; close: () => void }
       onClose={close}
       onKeyDown={press}
       steady={draft !== null}
-      waiting={!question}
+      waiting={!question || busy}
       extra={
         question && draft === null ? (
           <>

@@ -26,7 +26,10 @@ interface Props {
   /** Chữ của nút đóng khi đóng lại chưa phải là hủy. */
   cancelLabel?: string;
   submitDisabled?: boolean;
-  /** Nội dung chưa tới nên nút đáng được chọn chưa có: nó hiện ra thì mới đưa phím tới. */
+  /**
+   * Nút đáng được chọn chưa có hay đang khóa, ví dụ chờ nội dung hay đang ghi: bấm được rồi thì đưa
+   * phím tới.
+   */
   waiting?: boolean;
   danger?: boolean;
   busy?: boolean;
@@ -84,8 +87,10 @@ export function Dialog({
   const popup = useRef<HTMLDivElement>(null);
   const notYet = submitDisabled || waiting;
   // Lúc hộp mở mà nút chính còn mờ hay chưa có thì chưa có gì nhận phím, đợi có rồi mới đưa tới.
+  // Nút đang được chọn mà bị khóa thì trình duyệt bỏ phím ra ngoài hộp, cũng đưa lại như vậy.
   useEffect(() => {
-    if (!notYet && popup.current === document.activeElement) {
+    const at = document.activeElement;
+    if (!notYet && (at === popup.current || at === document.body)) {
       firstFocus(popup.current, danger)?.focus();
     }
   }, [notYet, danger]);
