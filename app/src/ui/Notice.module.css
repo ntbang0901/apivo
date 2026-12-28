@@ -117,6 +117,12 @@
   text-overflow: ellipsis;
 }
 
+@container section (max-width: 240px) {
+  .empty {
+    padding-inline: 8px;
+  }
+}
+
 /* Mục gập trên thanh bên chỉ cao chừng trăm pixel, chỗ đó dành cho lời chỉ dẫn và nút bấm. */
 @container section (max-height: 300px) {
   .empty {
