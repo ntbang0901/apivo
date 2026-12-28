@@ -22,6 +22,9 @@ use crate::{
 
 /// Số dòng được giữ. Dòng cũ hơn bị bỏ để app chạy cả ngày không phình bộ nhớ.
 pub(crate) const KEEP: usize = 5000;
+/// Số byte của mọi dòng cộng lại. Một dòng mang phần đầu của body nên có khi nặng cả trăm KB, và giao
+/// diện giữ một bản nữa.
+const BUDGET: usize = 24 * 1024 * 1024;
 
 pub(crate) fn routes() -> Vec<Route> {
     vec![
@@ -159,8 +162,77 @@ pub(crate) struct Console(Mutex<Lines>);
 #[derive(Default)]
 struct Lines {
     next: u64,
-    /// Kèm ID của workspace.
-    list: VecDeque<(String, ConsoleEntry)>,
+    list: VecDeque<Line>,
+    /// Tổng `weight` của `list`.
+    weight: usize,
+}
+
+struct Line {
+    /// ID của workspace.
+    space: String,
+    entry: ConsoleEntry,
+    weight: usize,
+}
+
+impl Lines {
+    fn push(&mut self, space: String, entry: ConsoleEntry) {
+        let weight = weigh(&entry.body);
+        self.weight += weight;
+        self.list.push_back(Line {
+            space,
+            entry,
+            weight,
+        });
+        self.trim();
+    }
+
+    /// Dòng đã đổi, `None` khi nó đã bị bỏ hoặc không có gì khác.
+    fn replace(&mut self, id: u64, body: ConsoleBody) -> Option<ConsoleEntry> {
+        let place = self
+            .list
+            .binary_search_by_key(&id, |line| line.entry.id)
+            .ok()?;
+        let line = &mut self.list[place];
+        if line.entry.body == body {
+            return None;
+        }
+        let weight = weigh(&body);
+        self.weight = self.weight - line.weight + weight;
+        line.weight = weight;
+        line.entry.body = body;
+        Some(line.entry.clone())
+    }
+
+    /// Bỏ mọi dòng của một workspace.
+    fn forget(&mut self, space: &str) {
+        self.list.retain(|line| line.space != space);
+        self.weight = self.list.iter().map(|line| line.weight).sum();
+    }
+
+    fn trim(&mut self) {
+        while self.list.len() > KEEP || self.weight > BUDGET && self.list.len() > 1 {
+            let oldest = self.list.pop_front();
+            self.weight -= oldest.map_or(0, |line| line.weight);
+        }
+    }
+}
+
+/// Cỡ của dòng khi viết ra, gần với chỗ nó chiếm trong bộ nhớ.
+fn weigh(body: &ConsoleBody) -> usize {
+    struct Count(usize);
+    impl std::io::Write for Count {
+        fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+            self.0 += bytes.len();
+            Ok(bytes.len())
+        }
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+    let mut count = Count(0);
+    // Bộ đếm không bao giờ từ chối, còn dòng nào cũng viết được vì nó vốn được gửi cho giao diện.
+    let _ = serde_json::to_writer(&mut count, body);
+    count.0
 }
 
 impl Console {
@@ -184,10 +256,7 @@ impl Console {
                 name: item.map(|item| item.name.clone()),
                 body,
             };
-            lines.list.push_back((space.id.clone(), entry.clone()));
-            if lines.list.len() > KEEP {
-                lines.list.pop_front();
-            }
+            lines.push(space.id.clone(), entry.clone());
             entry
         };
         let id = entry.id;
@@ -203,14 +272,9 @@ impl Console {
         {
             let mut lines = lock(&self.0);
             for (id, body) in bodies {
-                if let Ok(place) = lines.list.binary_search_by_key(&id, |(_, entry)| entry.id) {
-                    let (_, entry) = &mut lines.list[place];
-                    if entry.body != body {
-                        entry.body = body;
-                        entries.push(entry.clone());
-                    }
-                }
+                entries.extend(lines.replace(id, body));
             }
+            lines.trim();
         }
         if !entries.is_empty() {
             ctx.emit(AppEvent::Console { entries });
@@ -221,15 +285,13 @@ impl Console {
 async fn list(ctx: Ctx, _: Nothing) -> Result<Vec<ConsoleEntry>, ApiError> {
     let id = &ctx.space()?.id;
     let lines = lock(&ctx.app.console().0);
-    let mine = lines.list.iter().filter(|(space, _)| space == id);
-    Ok(mine.map(|(_, entry)| entry.clone()).collect())
+    let mine = lines.list.iter().filter(|line| line.space == *id);
+    Ok(mine.map(|line| line.entry.clone()).collect())
 }
 
 async fn clear(ctx: Ctx, _: Nothing) -> Result<(), ApiError> {
     let id = &ctx.space()?.id;
-    lock(&ctx.app.console().0)
-        .list
-        .retain(|(space, _)| space != id);
+    lock(&ctx.app.console().0).forget(id);
     Ok(())
 }
 
@@ -245,4 +307,59 @@ async fn save(_: Ctx, params: SaveConsole) -> Result<(), ApiError> {
     tokio::fs::write(&path, text)
         .await
         .map_err(|error| ApiError::refused(format!("không ghi được {}: {error}", path.display())))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn line(id: u64, text: usize) -> ConsoleEntry {
+        let text = "a".repeat(text);
+        ConsoleEntry {
+            id,
+            at: 0,
+            send: String::new(),
+            item: None,
+            name: None,
+            body: ConsoleBody::Warning { text },
+        }
+    }
+
+    fn ids(lines: &Lines) -> Vec<u64> {
+        lines.list.iter().map(|line| line.entry.id).collect()
+    }
+
+    #[test]
+    fn heavy_lines_push_the_oldest_ones_out_before_the_count_is_reached() {
+        let mut lines = Lines::default();
+        for id in 1..=100 {
+            lines.push("w".into(), line(id, 1024 * 1024));
+        }
+        let kept = ids(&lines);
+        assert!(kept.len() < BUDGET / (1024 * 1024) + 1, "{}", kept.len());
+        assert_eq!(kept.last(), Some(&100));
+        assert!(lines.weight <= BUDGET);
+    }
+
+    #[test]
+    fn the_newest_line_stays_even_when_it_alone_is_too_heavy() {
+        let mut lines = Lines::default();
+        lines.push("w".into(), line(1, 10));
+        lines.push("w".into(), line(2, BUDGET * 2));
+        assert_eq!(ids(&lines), [2]);
+    }
+
+    #[test]
+    fn a_line_that_grows_when_rewritten_is_weighed_again() {
+        let mut lines = Lines::default();
+        lines.push("w".into(), line(1, 10));
+        let before = lines.weight;
+        let text = "a".repeat(1000);
+        assert!(lines.replace(1, ConsoleBody::Warning { text }).is_some());
+        assert!(lines.weight >= before + 900, "{} {before}", lines.weight);
+        lines.forget("other");
+        assert!(lines.weight > 0);
+        lines.forget("w");
+        assert_eq!(lines.weight, 0);
+    }
 }

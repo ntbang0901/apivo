@@ -3,7 +3,7 @@ import type { ConsoleEntry } from '@/engine/api';
 import { fakeEngine } from '../../../tests/engine';
 import { moveTo } from '../../../tests/workspaces';
 import { textOf } from './entries';
-import { useConsole } from './state';
+import { clearConsole, useConsole } from './state';
 
 const printed = (id: number, text: string, masked: string | null = null): ConsoleEntry => ({
   id,
@@ -36,4 +36,20 @@ test('dòng của workspace cũ về muộn thì bị bỏ', async () => {
   answers[0]?.([printed(1, 'của a')]);
   await new Promise((done) => setTimeout(done));
   expect(shown()).toEqual(['của b']);
+});
+
+test('dòng nặng đẩy dòng cũ nhất ra sớm, dòng mới nhất luôn còn', async () => {
+  const engine = fakeEngine({ 'console.clear': () => null });
+  await clearConsole();
+  const heavy = 'ạ'.repeat(1024 * 1024);
+  for (let id = 1; id <= 40; id++) {
+    engine.emit({ type: 'console', entries: [printed(id, heavy)] });
+  }
+  await vi.waitFor(() => expect(useConsole.getState().entries.at(-1)?.id).toBe(40));
+  const { entries } = useConsole.getState();
+  expect(entries.length).toBeLessThan(25);
+  expect(entries.length).toBeGreaterThan(5);
+
+  engine.emit({ type: 'console', entries: [printed(41, heavy.repeat(60))] });
+  await vi.waitFor(() => expect(useConsole.getState().entries.map(({ id }) => id)).toEqual([41]));
 });
