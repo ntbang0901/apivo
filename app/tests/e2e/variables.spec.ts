@@ -409,3 +409,35 @@ test('khung Biến: gom biến cần điền, đổi môi trường, thêm biế
   await page.keyboard.press('Meta+s');
   await expect.poll(async () => JSON.stringify(await read())).toContain('A42');
 });
+
+test('bí mật nhiều dòng xem và sửa ngay ở khung Biến mà không mất dấu xuống dòng', async ({
+  openApp,
+  workspace,
+  server,
+}) => {
+  const { local } = await fillSample(workspace, server.url);
+  const pem = 'first line\nsecond line\nthird line';
+  const { doc } = await workspace.call('item.read', { id: local });
+  if (doc.kind !== 'environment') throw new Error('không phải môi trường');
+  const key = { name: 'key', value: null, secret: true, enabled: true, description: '' };
+  const variables = [...doc.variables, key];
+  await workspace.call('item.save', { id: local, doc: { ...doc, variables } });
+  await workspace.call('variables.set', { scope: local, name: 'key', value: pem, secret: true });
+  await workspace.call('state.set', { key: 'environment', value: local });
+  const page = await openApp();
+  await openRequest(page, /Danh sách sách/);
+  await page.getByRole('button', { name: 'Biến của request' }).click();
+  const panel = page.getByRole('complementary', { name: 'Biến' });
+  await panel.getByRole('button', { name: /^key/ }).first().click();
+  const box = panel.getByRole('textbox', { name: 'Giá trị của key' });
+  await panel.getByRole('button', { name: 'Hiện giá trị' }).click();
+  await expect(box).toHaveValue(pem);
+  await box.press('Meta+ArrowDown');
+  await box.press('End');
+  await box.press('Shift+Enter');
+  await page.keyboard.type('fourth');
+  await box.press('Enter');
+  await expect
+    .poll(() => workspace.call('variables.reveal', { scope: local, name: 'key' }))
+    .toBe(`${pem}\nfourth`);
+});

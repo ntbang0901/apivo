@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { Eye, Lock } from 'lucide-react';
+import { Eye, EyeOff, Lock } from 'lucide-react';
 import { type KeyboardEvent, useRef, useState } from 'react';
 import { shownValue } from '@/editor/template';
 import { likeBefore } from '@/editor/ValueForm';
@@ -140,6 +140,8 @@ function ValueInput({ variable, onDone, onLeave }: InputProps) {
     }
   };
   const reveal = async () => {
+    // Đã đọc hay đã gõ rồi thì chỉ bỏ che, đọc lại là mất chữ đang sửa.
+    if (text !== initial) return setSeen(true);
     try {
       const kept = (await call('variables.reveal', { scope, name })) ?? '';
       setText(kept);
@@ -175,8 +177,16 @@ function ValueInput({ variable, onDone, onLeave }: InputProps) {
         onChange={({ target }) => setText(target.value)}
         onEnter={() => settle(true, onDone)}
       />
-      {!seen && !variable.empty && (
-        <IconButton label={t('Hiện giá trị')} icon={Eye} size="sm" onClick={() => void reveal()} />
+      {secret && !variable.empty && (
+        // Nút đứng yên một chỗ và không lấy focus: nút bị gỡ, hay WebKit không cho nó focus, thì ô
+        // nhập tưởng người dùng đã đi chỗ khác và đóng lại.
+        <IconButton
+          label={seen ? t('Ẩn giá trị') : t('Hiện giá trị')}
+          icon={seen ? EyeOff : Eye}
+          size="sm"
+          onPointerDown={(event) => event.preventDefault()}
+          onClick={() => (seen ? setSeen(false) : void reveal())}
+        />
       )}
     </span>
   );
