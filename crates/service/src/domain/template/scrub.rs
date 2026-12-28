@@ -1,4 +1,4 @@
-//! Bỏ bí mật ra khỏi một collection trước khi nó thành mẫu.
+//! Removes secrets from a collection before it becomes a template.
 
 use std::collections::BTreeSet;
 
@@ -43,7 +43,7 @@ impl Scrub {
         }
         match &mut doc {
             Doc::Collection(doc) => {
-                // Environment thuộc về workspace, không đi theo mẫu.
+                // Environments belong to the workspace and do not go with templates.
                 doc.environments.clear();
                 self.fields(&mut doc.headers, true);
                 self.auth(doc.auth.as_mut());
@@ -52,7 +52,7 @@ impl Scrub {
                     if text.is_some_and(|text| self.is_secret(&variable.name, &text)) {
                         self.blanked.insert(variable.name.clone());
                         variable.value = None;
-                        // Từ nay ai điền vào thì giá trị nằm trong kho mã hóa.
+                        // From now whoever fills it in stores it encrypted.
                         variable.secret = true;
                     }
                 }
@@ -84,7 +84,7 @@ impl Scrub {
     }
 
     fn request(&mut self, doc: &mut RequestDoc) {
-        // Mẫu phải tự đủ, không theo request nào trong workspace.
+        // A template must be self-contained, linked to no workspace request.
         doc.link = None;
         self.body(&mut doc.body);
         for saved in &mut doc.saved_bodies {
@@ -112,7 +112,7 @@ impl Scrub {
         } else {
             self.text(&mut example.response.body);
         }
-        // Phần này do app khác ghi, không biết trong đó có gì.
+        // Written by another app; its contents are unknown.
         example.other.clear();
     }
 
@@ -164,7 +164,7 @@ impl Scrub {
         }
     }
 
-    /// Tham số thêm khi lấy token, tên do người dùng đặt.
+    /// Extra token request params, named by the user.
     fn extra_param(&mut self, kind: &str, row: &mut Value) {
         let name = row.get("key").and_then(Value::as_str).unwrap_or_default();
         let name = name.to_owned();
@@ -180,7 +180,7 @@ impl Scrub {
     fn url(&mut self, url: &mut String) {
         let clean = self.redactor.url(url);
         self.swap(url, &clean, "URL");
-        // Tên và mật khẩu viết ngay trong địa chỉ, như `https://ten:matkhau@host`.
+        // User and password written in the address, like `https://user:password@host`.
         if let Some((scheme, rest)) = url.split_once("://") {
             let end = rest.find('/').unwrap_or(rest.len());
             if let Some(at) = rest[..end].rfind('@')
@@ -198,20 +198,20 @@ impl Scrub {
     }
 
     fn swap(&mut self, text: &mut String, clean: &str, place: &str) {
-        // Chữ gốc đã có sẵn dấu che thì không phân biệt được chỗ nào vừa bị che.
+        // If the original already holds the mask, newly masked places cannot be told apart.
         if clean != text && !text.contains(MASK) {
             *text = clean.replace(MASK, "");
             self.blanked.insert(place.to_owned());
         }
     }
 
-    /// Hỏi bộ che của engine xem một ô mang tên này có phải bí mật không.
+    /// Asks the engine masker whether a field of this name is secret.
     fn is_secret(&self, name: &str, value: &str) -> bool {
         let line = json!({ name: value }).to_string();
         !value.contains(MASK) && self.redactor.body(&line).contains(MASK)
     }
 
-    /// Bỏ cả những bí mật đã biết giá trị, dù nằm ở đâu, ví dụ gõ thẳng trong script.
+    /// Removes known secret values wherever they are, such as typed into scripts.
     fn without_known(&mut self, doc: Doc) -> Doc {
         let Ok(value) = serde_json::to_value(&doc) else {
             return doc;

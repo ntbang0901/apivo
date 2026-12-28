@@ -1,4 +1,4 @@
-//! Mang két sang máy khác bằng file.
+//! Moves the vault to another machine by file.
 
 mod foreign;
 
@@ -30,7 +30,7 @@ pub(super) fn routes() -> Vec<Route> {
     ]
 }
 
-/// Một mục trong file.
+/// An item in the file.
 #[derive(Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 struct Carried {
@@ -45,17 +45,17 @@ struct Carried {
 #[ts(optional_fields)]
 struct ExportVault {
     path: PathBuf,
-    /// Thiếu là ghi ra file đọc được, chỉ khi `plain`.
+    /// Missing writes a readable file, only with `plain`.
     password: Option<String>,
     plain: Option<bool>,
-    /// Thiếu là mọi mục.
+    /// Missing means every item.
     ids: Option<Vec<String>>,
 }
 
 #[derive(Serialize, TS)]
 struct ExportedVault {
     count: usize,
-    /// Số mục lấy từ kho ngoài nên không nằm trong file.
+    /// Items from external stores, so not in the file.
     linked: usize,
 }
 
@@ -107,7 +107,7 @@ async fn export(ctx: Ctx, params: ExportVault) -> Result<ExportedVault, ApiError
     .await?
 }
 
-/// Ghi trọn vẹn hoặc không ghi gì, và chỉ chủ máy đọc được.
+/// Writes completely or not at all, readable only by the owner.
 pub(super) fn write_private(path: &Path, text: &str) -> Result<(), ApiError> {
     let failed = |error: std::io::Error| {
         ApiError::refused(format!("could not write {}: {error}", path.display()))

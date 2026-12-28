@@ -1,4 +1,4 @@
-//! Thùng rác của mọi workspace trên máy này.
+//! The trash of all workspaces on this machine.
 
 mod restore;
 
@@ -39,7 +39,7 @@ pub(crate) fn routes() -> Vec<Route> {
     routes
 }
 
-/// [`throw`] cho thứ mà đồng bộ cất đi chứ không phải người dùng.
+/// [`throw`] for things sync removes rather than the user.
 pub(crate) fn throw_away(
     files: &mut Workspace,
     id: &str,
@@ -53,7 +53,7 @@ pub(crate) fn throw_away(
     (thrown, error)
 }
 
-/// ID của mọi phần tử mà chính app đã xóa khỏi workspace này, kể cả những thứ nằm bên trong.
+/// IDs of everything the app itself removed from this workspace, contents included.
 pub(crate) fn removed_here(app: &App, workspace: &str) -> Result<HashSet<String>, ApiError> {
     let mut ids = HashSet::new();
     for entry in app.db().trash()? {
@@ -66,7 +66,7 @@ pub(crate) fn removed_here(app: &App, workspace: &str) -> Result<HashSet<String>
     Ok(ids)
 }
 
-/// ID của phần tử đã xóa và mọi thứ nằm trong nó.
+/// IDs of a deleted item and everything in it.
 fn ids_in(entry: &TrashEntry, origin: &Origin) -> Vec<String> {
     let mut ids = vec![origin.item.clone()];
     if origin.inside > 0 {
@@ -80,53 +80,53 @@ fn ids_in(entry: &TrashEntry, origin: &Origin) -> Vec<String> {
     ids
 }
 
-/// Chỗ để file đã xóa của workspace đang làm việc.
+/// Where the current workspace's deleted files go.
 pub(crate) fn folder(ctx: &Ctx) -> Result<PathBuf, ApiError> {
     Ok(shared::folder(ctx.app.data_dir(), &ctx.space()?.id))
 }
 
-/// Ghi nhận những phần tử vừa xóa. Trả về ID của chúng trong thùng rác.
+/// Records just deleted items. Returns their trash IDs.
 pub(crate) fn remember(ctx: &Ctx, thrown: &[Thrown]) -> Result<Vec<String>, ApiError> {
     let ids = record(ctx, thrown)?;
     announce(&ctx.app);
     Ok(ids)
 }
 
-/// Như [`remember`], nhưng người gọi còn xóa tiếp và tự báo cho các cửa sổ khi xong.
+/// Like [`remember`], but the caller deletes more and tells the windows when done.
 pub(crate) fn record(ctx: &Ctx, thrown: &[Thrown]) -> Result<Vec<String>, ApiError> {
     Ok(shared::record(ctx.db(), &ctx.space()?.id, thrown)?)
 }
 
-/// Thùng rác là chung, nên mọi cửa sổ đều phải biết.
+/// The trash is shared, so every window must know.
 pub(crate) fn announce(app: &App) {
     app.emit(None, AppEvent::TrashChanged);
 }
 
-/// Một thứ đã xóa.
+/// One deleted thing.
 #[derive(Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 struct TrashItem {
     id: String,
-    /// ID của phần tử lúc còn trong cây.
+    /// The item's ID when in the tree.
     item: String,
     kind: Kind,
     name: String,
-    /// Chỉ có ở request.
+    /// Requests only.
     method: Option<String>,
     removed_at: i64,
-    /// Lúc tự xóa hẳn. `null` khi được giữ mãi.
+    /// When it is purged. `null` when kept forever.
     expires_at: Option<i64>,
-    /// Số phần tử nằm bên trong.
+    /// Items inside.
     inside: usize,
-    /// Tên các cấp từng chứa nó, collection đứng đầu.
+    /// Names of the levels that held it, collection first.
     trail: Vec<String>,
-    /// ID của cấp trực tiếp chứa nó.
+    /// ID of its direct parent.
     parent: Option<String>,
     workspace: String,
     workspace_name: String,
-    /// `null` khi không còn thấy thư mục của workspace đó.
+    /// `null` when the workspace directory is gone.
     workspace_path: Option<String>,
-    /// `null` khi người dùng tự xóa ở máy này.
+    /// `null` when the user deleted it on this machine.
     reason: Option<TrashReason>,
 }
 
@@ -139,7 +139,7 @@ async fn list(ctx: Ctx, _: Nothing) -> Result<Vec<TrashItem>, ApiError> {
         let origin: Origin = serde_json::from_value(entry.origin)?;
         let known = workspaces.iter().find(|known| known.id == entry.workspace);
         let path = paths.entry(entry.workspace.clone()).or_insert_with(|| {
-            // Workspace có thể đã được dời đi, nên chỗ mở gần nhất đáng tin hơn chỗ lúc xóa.
+            // The workspace may have moved, so the last opened place beats the place at deletion.
             let last = known.map(|known| PathBuf::from(&known.path));
             let places = [last, origin.workspace_path.clone()];
             let mut places = places.into_iter().flatten();
@@ -170,10 +170,10 @@ struct TrashId {
     id: String,
 }
 
-/// Những gì nằm trong một thứ đã xóa, để xem trước khi đưa về.
+/// What is inside a deleted thing, to preview before restoring.
 #[derive(Serialize, TS)]
 struct TrashContent {
-    /// ID của phần tử ngoài cùng.
+    /// ID of the outermost item.
     root: String,
     nodes: Vec<TreeNode>,
 }
@@ -196,7 +196,7 @@ async fn peek(ctx: Ctx, params: TrashId) -> Result<TrashContent, ApiError> {
 #[derive(Deserialize, TS)]
 struct ReadTrash {
     id: String,
-    /// Phần tử nằm trong đó.
+    /// An item inside it.
     item: String,
 }
 
@@ -241,7 +241,7 @@ struct PurgeItems {
     ids: Vec<String>,
 }
 
-/// Xóa hẳn, không lấy lại được.
+/// Permanently deleted.
 async fn purge(ctx: Ctx, params: PurgeItems) -> Result<(), ApiError> {
     let app = ctx.app.clone();
     let done = tokio::task::spawn_blocking(move || {
@@ -252,7 +252,7 @@ async fn purge(ctx: Ctx, params: PurgeItems) -> Result<(), ApiError> {
     done.await?
 }
 
-/// Xóa hẳn những thứ đã quá số ngày người dùng chọn. Cái nào chưa xóa được thì để lần sau.
+/// Purges things past the user's retention. What cannot be purged waits.
 pub(crate) fn sweep(app: &App) {
     let days = i64::from(app.settings().trash_days);
     if days == 0 {
@@ -261,7 +261,7 @@ pub(crate) fn sweep(app: &App) {
     let app = app.clone();
     tokio::task::spawn_blocking(move || {
         let oldest = now() - days * DAY;
-        // Monitor đã xóa theo cùng hạn với thùng rác.
+        // Deleted monitors share the trash retention.
         let _ = monitor::purge(&app, oldest);
         let entries = app.db().trash().unwrap_or_default();
         let old = entries.iter().filter(|entry| entry.removed_at < oldest);
@@ -281,7 +281,7 @@ fn find(app: &App, id: &str) -> Result<(TrashEntry, Origin), ApiError> {
     Ok((entry, origin))
 }
 
-/// Mỗi lần xóa có một thư mục riêng trong thùng rác.
+/// Each deletion has its own directory in the trash.
 fn own_dir(app: &App, origin: &Origin) -> Option<PathBuf> {
     let trash = app.data_dir().join("trash");
     let dir = origin.path.parent()?;
@@ -292,7 +292,7 @@ fn own_dir(app: &App, origin: &Origin) -> Option<PathBuf> {
 
 fn discard(app: &App, id: &str) -> Result<(), ApiError> {
     let (entry, origin) = find(app, id)?;
-    // Đồng bộ còn chưa gửi lệnh xóa thì phải nhớ đây là người dùng tự xóa, sau khi dấu ở đây mất.
+    // If sync has not sent the deletion, remember the user deleted it after the mark here is gone.
     if origin.reason.is_none() {
         app.sync().purged(&entry.workspace, ids_in(&entry, &origin));
     }
@@ -308,7 +308,7 @@ fn discard(app: &App, id: &str) -> Result<(), ApiError> {
     forget_values(app, &entry, &origin)
 }
 
-/// Xóa hẳn một nơi giữ biến thì giá trị riêng và giá trị bí mật của nó cũng phải mất theo.
+/// Purging a variable scope also removes its local and secret values.
 fn forget_values(app: &App, entry: &TrashEntry, origin: &Origin) -> Result<(), ApiError> {
     if !matches!(origin.kind, Kind::Collection | Kind::Environment) {
         return Ok(());
@@ -316,7 +316,7 @@ fn forget_values(app: &App, entry: &TrashEntry, origin: &Origin) -> Result<(), A
     let same = |other: &TrashEntry| {
         other.workspace == entry.workspace && other.origin["item"] == origin.item.as_str()
     };
-    // Phần tử có thể đã được Git đưa về với đúng ID cũ, và lúc đó giá trị của nó vẫn đang được dùng.
+    // The item may be back from Git with the same ID, and then its values are still in use.
     let is_live = app.space(&entry.workspace).is_some_and(|space| {
         space
             .edit(app, |files| files.get(&origin.item).map(drop))

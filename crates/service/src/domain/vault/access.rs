@@ -1,4 +1,4 @@
-//! Két trong tay engine: một bản cho mỗi lần chạy.
+//! The vault in the engine's hands: one copy per run.
 
 use std::{collections::BTreeSet, fmt, sync::Arc};
 
@@ -23,31 +23,31 @@ use crate::{
 pub(crate) struct RunVault {
     ctx: Ctx,
     owner: Owner,
-    /// Mọi script của nơi này, để "luôn cho phép" là cho phép đúng những gì đang có.
+    /// All scripts of this place, so "always allow" allows exactly what exists.
     scripts: Vec<String>,
     replies: Replies,
 }
 
-/// Những gì người dùng đã trả lời về két, nằm trong [`Replies`].
+/// What the user answered about the vault, kept in [`Replies`].
 #[derive(Clone, Default)]
 pub(crate) struct VaultReplies {
     said: Arc<Mutex<Said>>,
-    /// Chuyện về kho ngoài.
+    /// The external store side.
     pub outside: Arc<Outside>,
 }
 
 #[derive(Default)]
 struct Said {
-    /// Người dùng không chịu mở khóa.
+    /// The user refused to unlock.
     stays_locked: bool,
     allowed: BTreeSet<Permit>,
     denied: BTreeSet<Permit>,
 }
 
-/// Nơi nào, script nào, làm gì, với mục nào. Hai collection có cùng một đoạn script vẫn phải hỏi riêng.
+/// Which place, script, action and item. Two collections with the same script still ask separately.
 type Permit = (String, Arc<str>, VaultAction, String);
 
-/// Lỗi tới tay engine là câu cho người dùng đọc.
+/// Errors reaching the engine are sentences for the user.
 fn said(error: impl Into<ApiError>) -> String {
     error.into().message
 }
@@ -70,12 +70,12 @@ impl RunVault {
         ask(&self.ctx, &self.replies, about).await
     }
 
-    /// Lượt chạy không có người ngồi đó.
+    /// A run with nobody there.
     fn alone(&self) -> Option<&OfMonitor> {
         self.ctx.monitor.as_deref().filter(|of| of.alone)
     }
 
-    /// Khóa két nếu không phải hỏi ai. Lượt chạy một mình không giữ két mở mãi.
+    /// The vault key if nobody needs asking. An unattended run does not keep the vault open.
     async fn open_key(&self) -> Result<Option<Key>, ApiError> {
         match self.alone() {
             Some(_) => self.ctx.app.vault_key_unused().await,
@@ -84,7 +84,7 @@ impl RunVault {
     }
 
     async fn key(&self, name: &str) -> Result<Key, String> {
-        // Giữ suốt lúc hỏi, để nhiều nơi cùng cần thì chỉ hiện một câu.
+        // Held while asking, so several places needing it show one question.
         let mut before = self.replies.vault.said.lock().await;
         loop {
             if let Some(key) = self.open_key().await.map_err(said)? {
@@ -186,8 +186,8 @@ impl RunVault {
         Ok(secret)
     }
 
-    /// Bản chép cho monitor này, khi người dùng đã cho và giá trị chưa đổi từ lúc chép. Máy được
-    /// nhận giá trị thì luôn theo mục gốc.
+    /// This monitor's copy, when the user allowed it and the value has not changed since. Allowed
+    /// hosts always follow the original.
     fn copy(&self, monitor: &str, item: &VaultItem) -> Result<Option<VaultSecret>, String> {
         let space = &self.ctx.space().map_err(said)?.id;
         let value = vault::copied(&self.ctx, space, monitor, item).map_err(said)?;
@@ -196,7 +196,7 @@ impl RunVault {
             .transpose()
     }
 
-    /// Trả về mục vừa đặt, để giá trị đó cũng chỉ tới được những máy mục cho phép.
+    /// Returns the item just set, so its value also only reaches its allowed hosts.
     fn write(&self, key: &Key, name: &str, value: String) -> Result<VaultSecret, String> {
         let put = self.ctx.db().put_vault_value(key, name, &value);
         let domains = put.map_err(said)?;
@@ -222,7 +222,7 @@ impl Vault for RunVault {
     }
 
     async fn warm(&self, names: &[String]) {
-        // Két khóa thì để lượt lấy từng mục hỏi.
+        // With the vault locked, let each item's fetch ask.
         let Ok(Some(key)) = self.open_key().await else {
             return;
         };
@@ -274,7 +274,7 @@ impl fmt::Debug for RunVault {
     }
 }
 
-/// Để xem trước: không hỏi ai và không gửi đi đâu, nên két khóa thì để dấu che thay cho giá trị.
+/// For previews: ask nobody and send nowhere, so a locked vault leaves masks instead of values.
 pub(crate) struct QuietVault(pub Ctx);
 
 #[async_trait]
@@ -294,7 +294,7 @@ impl Vault for QuietVault {
         let Some(link) = &item.link else {
             return open(&self.0, &key, &item);
         };
-        // Xem trước không gọi mạng, chỉ dùng giá trị đang giữ.
+        // Previews make no network calls and only use held values.
         match peek(&self.0, &key, &item, link) {
             Some(value) => VaultSecret::new(&item.name, value, &item.domains).map(Some),
             None => Ok(Some(masked(item.name))),
@@ -312,7 +312,7 @@ impl fmt::Debug for QuietVault {
     }
 }
 
-/// Mục tắt hoặc chưa có giá trị thì coi như không có.
+/// A disabled or empty item counts as missing.
 fn usable(ctx: &Ctx, name: &str) -> Result<Option<VaultItem>, String> {
     let item = ctx.db().vault_item(&vault_name(name)).map_err(said)?;
     Ok(item.filter(|item| item.enabled && item.has_value))
@@ -325,7 +325,7 @@ fn open(ctx: &Ctx, key: &Key, item: &VaultItem) -> Result<Option<VaultSecret>, S
         .transpose()
 }
 
-/// Mọi script có nội dung của collection.
+/// Every non-empty script of the collection.
 pub(crate) fn scripts_in(collection: &Collection) -> Vec<String> {
     fn add(events: &[Event], found: &mut Vec<String>) {
         let written = events

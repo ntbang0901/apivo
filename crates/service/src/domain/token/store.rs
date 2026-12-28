@@ -1,4 +1,4 @@
-//! Token của một workspace: giá trị nằm trong kho mã hóa, phần đọc được nằm trong danh sách.
+//! A workspace's tokens: values encrypted, readable parts in the list.
 
 use s1post_local::TokenRow;
 use s1post_oauth::{AwsPortal, Config, Token};
@@ -9,12 +9,12 @@ use ts_rs::TS;
 
 use crate::{ApiError, App, AppEvent, app::WeakApp};
 
-/// Một token trong danh sách. Không kèm giá trị.
+/// One token in the list, without its value.
 #[derive(Clone, Debug, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct TokenView {
     pub id: String,
-    /// Đang được dùng cho mọi request có cùng cách lấy token.
+    /// Used for every request obtained the same way.
     pub active: bool,
     #[serde(flatten)]
     pub facts: TokenFacts,
@@ -25,14 +25,14 @@ pub struct TokenView {
 pub struct TokenFacts {
     pub name: String,
     pub from: TokenFrom,
-    /// Token của ai, khi trong token có ghi.
+    /// Whose token, when the token says.
     pub account: Option<String>,
     pub scope: Option<String>,
-    /// Mili giây từ 1970.
+    /// Unix milliseconds.
     pub obtained_at: i64,
-    /// `null` là không rõ.
+    /// `null` when unknown.
     pub expires_at: Option<i64>,
-    /// Lấy được cái mới mà không cần ai đăng nhập.
+    /// A new one can be fetched without anyone signing in.
     pub can_refresh: bool,
     pub has_id_token: bool,
     pub has_refresh_token: bool,
@@ -46,13 +46,13 @@ pub struct TokenFacts {
 )]
 pub enum TokenFrom {
     Provider {
-        /// Tên cách lấy như trong file.
+        /// The method name as in the file.
         grant: String,
         host: String,
     },
-    /// Lấy từ response của một request.
+    /// Taken from a request's response.
     Request { request: String },
-    /// Phiên đăng nhập AWS, dùng để đổi lấy khóa tạm.
+    /// An AWS sign-in session, exchanged for temporary keys.
     Aws { host: String },
     #[default]
     Unknown,
@@ -102,7 +102,7 @@ impl TokenFacts {
     }
 }
 
-/// Phần nằm trong kho mã hóa.
+/// The encrypted part.
 #[derive(Serialize, Deserialize)]
 pub(super) struct Sealed {
     pub token: Token,
@@ -121,7 +121,7 @@ impl Sealed {
     }
 }
 
-/// Cách engine đọc và ghi token của một workspace.
+/// How the engine reads and writes a workspace's tokens.
 pub(crate) struct SpaceTokens {
     app: WeakApp,
     workspace: String,
@@ -159,7 +159,7 @@ impl TokenStore for SpaceTokens {
     fn save(&self, info: &TokenInfo, token: &Token) -> Result<(), String> {
         let app = self.app()?;
         if let Some(id) = &token.place {
-            // Người dùng xóa token trong lúc nó đang được làm mới thì nó không quay lại danh sách.
+            // A token deleted while being refreshed does not come back to the list.
             return replace(&app, &self.workspace, id, info, token)
                 .map(|_| ())
                 .map_err(|error| error.message);
@@ -172,7 +172,7 @@ impl TokenStore for SpaceTokens {
     }
 }
 
-/// Bản ghi hỏng thì coi như chưa có token, để còn lấy cái mới được.
+/// A damaged record counts as no token, so a new one can be fetched.
 pub(super) fn open(app: &App, workspace: &str, id: &str) -> Result<Option<Sealed>, ApiError> {
     let text = app.db().token_value(app.key()?, workspace, id)?;
     Ok(text.and_then(|text| serde_json::from_str(&text).ok()))
@@ -202,7 +202,7 @@ pub(super) fn put(
     })
 }
 
-/// Ghi token vừa làm mới vào đúng chỗ cũ, giữ nguyên token đang dùng. `false` khi nó đã bị xóa.
+/// Writes a refreshed token where the old one was, keeping the token in use. `false` when deleted.
 pub(super) fn replace(
     app: &App,
     workspace: &str,
@@ -219,8 +219,8 @@ pub(super) fn replace(
     Ok(is_kept)
 }
 
-/// Cất token người dùng vừa đăng nhập để lấy. Đăng nhập tài khoản khác thì token cũ vẫn còn trong danh
-/// sách để đổi lại.
+/// Stores a token the user just signed in for. Signing in with another account keeps the old token
+/// in the list to switch back.
 pub(crate) fn add(
     app: &App,
     workspace: &str,
@@ -229,7 +229,7 @@ pub(crate) fn add(
 ) -> Result<TokenView, ApiError> {
     let now = s1post_local::now();
     let account = token.account();
-    // Những kiểu này luôn ra token của cùng một người, nên cái mới thay cái cũ.
+    // These types always give the same person's token, so the new one replaces the old.
     let is_same_person = match &info.origin {
         TokenOrigin::OAuth { grant, .. } => !grant.needs_person(),
         TokenOrigin::Request(_) | TokenOrigin::AwsSso { .. } => true,

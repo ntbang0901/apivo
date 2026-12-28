@@ -1,4 +1,4 @@
-//! Một shell đang chạy trong một PTY.
+//! A shell running in a PTY.
 
 use std::{
     collections::VecDeque,
@@ -17,16 +17,18 @@ use tokio::sync::watch;
 use super::Shell;
 use crate::{ApiError, space::lock};
 
-/// Chừng này byte gần nhất được giữ lại, để tải lại trang vẫn thấy màn hình cũ.
+/// This many recent bytes are kept, so a reloaded page still sees the old screen.
 const KEPT: usize = 1024 * 1024;
-/// Cửa sổ còn chừng này byte chưa vẽ thì lệnh phải đợi, nếu không lệnh in mãi sẽ làm treo giao diện.
+/// With this many bytes undrawn by the window the command must wait, or endless output would freeze
+/// the UI.
 const AHEAD: u64 = 256 * 1024;
 const PART: usize = 128 * 1024;
-/// Không ai đọc trong chừng này thì coi như không còn cửa sổ nào, và lệnh không phải đợi nữa.
+/// Nobody reading for this long means no window, so the command need not wait.
 const PATIENCE: Duration = Duration::from_secs(2);
-/// Lệnh chạy nền có thể giữ màn hình sau khi shell đã xong, nên phải tự hỏi shell còn không.
+/// Background commands may hold the screen after the shell ended, so ask whether the shell is still
+/// there.
 const LOOK: Duration = Duration::from_millis(500);
-/// Thời gian cho những chữ cuối cùng kịp tới sau khi shell đã xong.
+/// Time for the last output to arrive after the shell ended.
 const LAST_WORDS: Duration = Duration::from_millis(250);
 
 type Writer = Arc<Mutex<Box<dyn Write + Send>>>;
@@ -35,19 +37,19 @@ pub(super) struct Session {
     pub id: String,
     pub workspace: String,
     pub name: String,
-    /// Mã tiến trình của shell.
+    /// The shell's process ID.
     shell: Option<u32>,
     master: Mutex<Box<dyn MasterPty + Send>>,
     writer: Writer,
     screen: Arc<Screen>,
 }
 
-/// Những gì shell in ra sau chỗ mà cửa sổ đã nhận.
+/// What the shell printed after what the window has received.
 pub(super) struct Printed {
     pub bytes: Vec<u8>,
-    /// Đưa lại ở lần đọc sau.
+    /// Pass back on the next read.
     pub next: u64,
-    /// Đã mất một đoạn vì cửa sổ đọc quá chậm.
+    /// A piece was lost because the window read too slowly.
     pub lost: bool,
     pub exit: Option<u32>,
 }
@@ -71,7 +73,7 @@ impl Session {
         };
         let pty = native_pty_system().openpty(size).map_err(refused)?;
         let child = pty.slave.spawn_command(command).map_err(refused)?;
-        // Giữ đầu này lại thì sẽ không bao giờ biết shell đã đóng màn hình.
+        // Keeping this end would mean never knowing the shell closed the screen.
         drop(pty.slave);
         let mut reader = pty.master.try_clone_reader().map_err(refused)?;
         let writer: Writer = Arc::new(Mutex::new(pty.master.take_writer().map_err(refused)?));
@@ -90,8 +92,8 @@ impl Session {
             let (screen, writer) = (screen.clone(), writer.clone());
             move || {
                 screen.wait_for(child);
-                // Thư viện bấm Enter thay người dùng khi thả đầu ghi. Thả lúc shell còn sống thì lệnh
-                // đang gõ dở sẽ chạy.
+                // The library presses Enter for the user when the writer is dropped. Dropping it
+                // while the shell lives runs a half-typed command.
                 drop(writer);
             }
         });
@@ -110,8 +112,8 @@ impl Session {
         })
     }
 
-    /// Những gì tới sau `seen`, hoặc `None` khi chưa có gì mới. Cửa sổ mới mở chưa có `seen` thì
-    /// luôn được trả lời.
+    /// What came after `seen`, or `None` when nothing is new. A newly opened window without `seen`
+    /// is always answered.
     pub fn read(&self, seen: Option<u64>) -> Option<Printed> {
         let mut output = lock(&self.screen.output);
         output.asked = Some(Instant::now());
@@ -120,7 +122,7 @@ impl Session {
         output.after(seen)
     }
 
-    /// Có thể phải đợi, khi lệnh đang chạy không chịu đọc những gì đã gõ.
+    /// May wait when the running command does not read what was typed.
     pub fn write(&self, bytes: &[u8]) -> Result<(), ApiError> {
         lock(&self.writer)
             .write_all(bytes)
@@ -131,7 +133,7 @@ impl Session {
         lock(&self.master).resize(size).map_err(refused)
     }
 
-    /// Có một lệnh đang chạy, tức là shell không ngồi đợi lệnh mới.
+    /// A command is running, that is, the shell is not waiting for one.
     pub fn is_busy(&self) -> bool {
         #[cfg(unix)]
         {
@@ -173,7 +175,8 @@ fn command(shell: &Shell, root: &Path) -> Result<CommandBuilder, ApiError> {
     command.env("TERM_PROGRAM_VERSION", env!("CARGO_PKG_VERSION"));
     let languages = ["LC_ALL", "LC_CTYPE", "LANG"];
     if languages.iter().all(|name| command.get_env(name).is_none()) {
-        // App mở từ Finder không có biến nào trong số này, và shell sẽ không hiểu chữ có dấu.
+        // An app opened from Finder has none of these variables, and the shell would not handle
+        // non-ASCII text.
         let language = if cfg!(target_os = "macos") {
             "en_US.UTF-8"
         } else {
@@ -184,7 +187,7 @@ fn command(shell: &Shell, root: &Path) -> Result<CommandBuilder, ApiError> {
     Ok(command)
 }
 
-/// Lệnh của app đứng cuối để bản mà người dùng tự cài được ưu tiên.
+/// The app's command goes last so a user-installed one wins.
 fn path_with(command: &CommandBuilder, tools: PathBuf) -> Option<OsString> {
     let mut folders: Vec<PathBuf> = env::split_paths(command.get_env("PATH")?).collect();
     folders.push(tools);
@@ -197,23 +200,23 @@ fn refused(error: impl std::fmt::Display) -> ApiError {
 
 struct Screen {
     output: Mutex<Output>,
-    /// Báo khi cửa sổ đã đọc thêm.
+    /// Signals that the window read more.
     room: Condvar,
-    /// Báo khi shell có thể đã xong.
+    /// Signals that the shell may have ended.
     ending: Condvar,
-    /// Báo cho những cửa sổ đang đợi chữ mới.
+    /// Tells windows waiting for new text.
     news: watch::Sender<()>,
 }
 
 #[derive(Default)]
 struct Output {
     kept: VecDeque<u8>,
-    /// Số byte đã in ra từ lúc mở.
+    /// Bytes printed since opening.
     total: u64,
-    /// Cửa sổ đã nhận tới đây.
+    /// The window has received up to here.
     read: u64,
     asked: Option<Instant>,
-    /// Không còn ai giữ màn hình, nên sẽ không có thêm chữ nào.
+    /// Nobody holds the screen any more, so no more text.
     silent: bool,
     closing: bool,
     exit: Option<u32>,
@@ -233,7 +236,7 @@ impl Screen {
         self.ending.notify_all();
     }
 
-    /// `false` khi terminal đã xong và không nhận thêm chữ nào.
+    /// `false` when the terminal ended and takes no more input.
     fn push(&self, bytes: &[u8]) -> bool {
         let mut output = lock(&self.output);
         while output.is_far_ahead() {
@@ -255,7 +258,7 @@ impl Screen {
                 Ok(Some(status)) => break status.exit_code(),
                 Ok(None) if output.closing => {
                     drop(output);
-                    // Xin shell tự tắt để nó dọn các lệnh của mình, không nghe thì mới ép.
+                    // Ask the shell to exit so it cleans up its commands, then force it.
                     let stopped = child.kill().and_then(|()| child.wait());
                     output = lock(&self.output);
                     break stopped.map_or(1, |status| status.exit_code());
@@ -285,14 +288,14 @@ impl Output {
         self.kept.extend(bytes);
         let extra = self.kept.len().saturating_sub(KEPT);
         if extra > 0 {
-            // Cắt ở đầu dòng để không để lại nửa mã màu hay nửa chữ có dấu.
+            // Cut at a line start, leaving no half color code or half character.
             let line = self.kept.range(extra..).take(4096);
             let rest = line.clone().position(|byte| *byte == b'\n');
             self.kept.drain(..extra + rest.map_or(0, |at| at + 1));
         }
     }
 
-    /// Mã thoát được đếm như một byte đứng cuối, để mỗi cửa sổ được báo đúng một lần.
+    /// The exit code counts as one final byte, so each window is told exactly once.
     fn after(&self, seen: Option<u64>) -> Option<Printed> {
         let end = self.total + u64::from(self.exit.is_some());
         if seen.is_some_and(|seen| seen >= end) {

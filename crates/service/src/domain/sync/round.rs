@@ -1,4 +1,4 @@
-//! Một lượt đồng bộ: hỏi máy đồng bộ, gửi lời gọi, đưa câu trả lời lại, tới khi khớp hoặc dừng.
+//! One sync round: ask the sync machine, send calls, feed answers back, until in step or stopped.
 
 use std::sync::Arc;
 
@@ -13,7 +13,7 @@ use super::{
 };
 use crate::{ApiError, App, domain::remote::connect, space::Space};
 
-/// Một lượt dài hơn chừng này là đang quay vòng.
+/// A round longer than this is spinning.
 const MOST_CALLS: usize = 2000;
 const MOST_PAGE: u32 = s1post_wire::MAX_OPS as u32;
 const LEAST_PAGE: u32 = 50;
@@ -32,7 +32,7 @@ pub(crate) async fn run(
 ) -> Result<Outcome, ApiError> {
     let _one = session.round.lock().await;
     let done = calls(app, space, session).await;
-    // Đĩa đầy hay file không ghi được: phải hiện ra, không chỉ nằm trong câu trả lời của một lệnh.
+    // A full disk or unwritable file must show, not only sit in one command's answer.
     if let Err(error) = &done {
         session.set_status(|status| {
             if !status.signed_out {
@@ -59,7 +59,8 @@ async fn calls(app: &App, space: &Arc<Space>, session: &Arc<Session>) -> Result<
         if session.is_closed() {
             return Err(not_connected());
         }
-        // Chưa mở thì mở trong lúc giữ khóa file, vì mở có thể phải nhận lại file đang ghi dở.
+        // If not open, open while holding the file lock, since opening may have to reclaim
+        // half-written files.
         let step = match session.with_open(|engine| engine.next_step()) {
             Some(step) => step,
             None => {
@@ -89,7 +90,7 @@ async fn calls(app: &App, space: &Arc<Space>, session: &Arc<Session>) -> Result<
                     .with_engine(app, space, move |engine, disk| engine.hear(disk, heard))
                     .await;
                 if let Some((outcome, message, signed_out)) = ended {
-                    // Có thể chỉ là đường truyền chậm không kịp tải một trang đầy.
+                    // May only be a slow line not finishing a full page.
                     session.with_open(|engine| engine.page = (engine.page / 2).max(LEAST_PAGE));
                     session.set_status(|status| {
                         status.offline = outcome == Outcome::Offline;
@@ -101,7 +102,7 @@ async fn calls(app: &App, space: &Arc<Space>, session: &Arc<Session>) -> Result<
                     return Ok(outcome);
                 }
                 session.set_status(|status| status.offline = false);
-                // Có người sửa file ngay lúc đang ghi: chụp lại và làm lượt nữa.
+                // The file was edited while writing: snapshot again and do another round.
                 if let Err(error) = heard {
                     interrupted += 1;
                     if interrupted > 3 {
@@ -162,7 +163,7 @@ async fn stopped(
                             })
                         })
                         .collect();
-                    // Thứ chứa thứ khác đứng trước, vì mất chúng là mất nhiều nhất.
+                    // Containers come first, since losing them loses the most.
                     let rank = |kind: &str| match kind {
                         "collection" => 0,
                         "folder" => 1,

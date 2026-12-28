@@ -1,4 +1,4 @@
-//! Trình bày lại nội dung chữ cho dễ đọc.
+//! Reformats text content for reading.
 
 use s1post_inspect::{
     Problem, json,
@@ -19,7 +19,7 @@ pub(crate) fn routes() -> Vec<Route> {
     ]
 }
 
-/// `None` khi chưa biết cách làm đẹp loại nội dung này.
+/// `None` when this content cannot be beautified yet.
 pub(crate) fn pretty(
     text: &str,
     kind: ContentKind,
@@ -36,7 +36,7 @@ pub(crate) fn pretty(
 struct FormatText {
     text: String,
     kind: ContentKind,
-    /// Phần thụt vào của mỗi cấp, ví dụ hai dấu cách.
+    /// Indent per level, for example two spaces.
     indent: String,
 }
 
@@ -54,7 +54,7 @@ struct EncodeText {
     text: String,
 }
 
-/// Số byte sẽ đi trên đường truyền. Lỗi khi chữ không viết được thành byte theo kiểu đã chọn.
+/// Bytes that would go on the wire. An error when the text cannot be encoded in the chosen way.
 async fn encode(_: Ctx, EncodeText { kind, text }: EncodeText) -> Result<usize, ApiError> {
     let bytes = tokio::task::spawn_blocking(move || payload::encode(kind, &text)).await?;
     Ok(bytes.map_err(ApiError::refused)?.len())

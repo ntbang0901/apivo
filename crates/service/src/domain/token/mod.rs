@@ -1,4 +1,4 @@
-//! Token đã lấy của workspace: xem, chọn, làm mới, xóa.
+//! The workspace's fetched tokens: view, choose, refresh, delete.
 
 mod store;
 
@@ -43,32 +43,32 @@ pub(crate) fn routes() -> Vec<Route> {
 
 #[derive(Deserialize, TS)]
 struct TokenFor {
-    /// Chỉ phần xác thực, chỗ đứng và môi trường của nó được dùng.
+    /// Only its auth, location and environment are used.
     request: Compose,
 }
 
-/// Request này có token để gửi chưa. Không gọi mạng.
+/// Whether this request has a token to send. No network.
 #[derive(Default, Serialize, TS)]
 struct TokenStatus {
-    /// Cùng cách lấy, cái đang dùng có `active`.
+    /// Same method; the one in use has `active`.
     tokens: Vec<TokenView>,
-    /// Vì sao chưa lấy token được.
+    /// Why a token cannot be fetched yet.
     problem: Option<String>,
-    /// Các biến chưa có giá trị.
+    /// Variables without a value.
     missing: Vec<String>,
-    /// App tự nghe được câu trả lời ở địa chỉ callback đang điền.
+    /// The app can receive the answer at the callback address entered.
     listens: bool,
-    /// Có khi khóa AWS lấy từ một profile trên máy.
+    /// Set when AWS keys come from a local profile.
     profile: Option<ProfileStatus>,
 }
 
 #[derive(Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 struct ProfileStatus {
-    /// Khóa phải đổi từ một phiên đăng nhập, chứ không ghi sẵn trong file.
+    /// Keys are exchanged from a sign-in session, not written in the file.
     needs_login: bool,
     region: Option<String>,
-    /// Phiên AWS CLI đã đăng nhập sẵn sống tới lúc nào.
+    /// How long the existing AWS CLI session lasts.
     cli_until: Option<i64>,
 }
 
@@ -123,7 +123,7 @@ async fn status(ctx: Ctx, params: TokenFor) -> Result<TokenStatus, ApiError> {
     Ok(status)
 }
 
-/// `None` khi khóa được gõ tay.
+/// `None` when keys are typed.
 fn aws_status(
     desk: &Desk,
     auth: &Auth,
@@ -166,7 +166,7 @@ struct TokenOf {
 #[serde(rename_all = "camelCase")]
 struct TokenDetails {
     token: TokenView,
-    /// Phần đọc được khi token là JWT.
+    /// The readable part when the token is a JWT.
     access: Option<JwtView>,
     id_token: Option<JwtView>,
 }
@@ -196,7 +196,7 @@ async fn details(ctx: Ctx, params: TokenOf) -> Result<TokenDetails, ApiError> {
     })
 }
 
-/// Giá trị thật, chỉ xin khi người dùng bấm hiện hoặc sao chép.
+/// The real value, asked only when the user reveals or copies.
 #[derive(Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 struct TokenValues {
@@ -244,7 +244,7 @@ async fn remove(ctx: Ctx, params: RemoveTokens) -> Result<(), ApiError> {
     Ok(())
 }
 
-/// Lấy token mới mà không cần mở request nào.
+/// Gets a new token without opening any request.
 async fn refresh(ctx: Ctx, params: TokenOf) -> Result<TokenView, ApiError> {
     let id = params.id;
     let (view, sealed) = find(&ctx, &id)?;
@@ -310,7 +310,7 @@ async fn refresh(ctx: Ctx, params: TokenOf) -> Result<TokenView, ApiError> {
     renew(&ctx, &id, view.facts.name, info, &token.map_err(refused)?)
 }
 
-/// Ghi token vừa làm mới vào đúng dòng cũ.
+/// Writes a refreshed token back to the same row.
 fn renew(
     ctx: &Ctx,
     id: &str,
@@ -328,7 +328,7 @@ fn renew(
     Ok(find(ctx, id)?.0)
 }
 
-/// Một lần gửi không gắn với request nào, để việc lấy token vẫn hiện trong console.
+/// A send tied to no request, so fetching a token still shows in the console.
 fn lone_plan(name: &str) -> Plan {
     let target = new_id();
     let item = Item {
@@ -361,7 +361,7 @@ fn lone_plan(name: &str) -> Plan {
 #[derive(Deserialize, TS)]
 struct Discover {
     request: Compose,
-    /// Địa chỉ gốc của nhà cung cấp, hoặc cả địa chỉ `.well-known`. Được chứa biến.
+    /// The provider's base address, or its full `.well-known` address. May hold variables.
     address: String,
 }
 

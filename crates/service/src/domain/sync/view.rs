@@ -1,4 +1,4 @@
-//! Xem trạng thái đồng bộ và điều khiển nó.
+//! Views and controls the sync state.
 
 use std::sync::Arc;
 
@@ -32,7 +32,7 @@ pub(super) fn routes() -> Vec<Route> {
     ]
 }
 
-/// Workspace đang mở cùng phiên đồng bộ của nó.
+/// The open workspace and its sync session.
 pub(super) fn linked(ctx: &Ctx) -> Result<(Arc<Space>, Arc<Session>), ApiError> {
     let space = ctx.space()?.clone();
     if ctx.db().sync_link(&space.id)?.is_none() {
@@ -56,7 +56,7 @@ async fn state(ctx: Ctx, _: Nothing) -> Result<LinkState, ApiError> {
     current(&ctx)
 }
 
-/// Chạy một lượt ngay, kể cả ở chế độ bấm tay, rồi trả trạng thái sau lượt đó.
+/// Runs a round now, even in manual mode, and returns the state after it.
 pub(super) async fn run_now(ctx: &Ctx) -> Result<LinkState, ApiError> {
     let (space, session) = linked(ctx)?;
     session.recheck_removals(&ctx.app, &space).await?;
@@ -76,7 +76,7 @@ pub(super) async fn run_now(ctx: &Ctx) -> Result<LinkState, ApiError> {
     publish(&ctx.app, &session);
     let done = round::run(&ctx.app, &space, &session).await;
     session.set_status(|status| status.working = false);
-    // Bỏ nối trong lúc lượt này còn chạy: không phải lỗi, chỉ là không còn gì để làm.
+    // Disconnected while this round ran: not an error, just nothing left to do.
     if session.is_closed() {
         return current(ctx);
     }
@@ -135,13 +135,13 @@ enum HeldReason {
     Broken,
     Newer,
     NotTaken,
-    /// Chỉ có quyền xem.
+    /// View permission only.
     Denied,
-    /// Server không nhận được bản này.
+    /// The server does not accept this version.
     Invalid,
 }
 
-/// Một phần tử đang chờ: chưa nhận về được, hoặc chưa gửi đi được.
+/// A waiting item: not yet received, or not yet sent.
 #[derive(Serialize, TS)]
 struct HeldItem {
     id: String,
@@ -160,7 +160,7 @@ async fn held(ctx: Ctx, _: Nothing) -> Result<Vec<HeldItem>, ApiError> {
     session
         .with_engine(&ctx.app, &space, move |engine, _| {
             let state = engine.state();
-            // File hỏng không cho biết tên, nên gọi bằng tên lần cuối đọc được.
+            // A broken file gives no name, so use the last readable one.
             let broken = broken.into_iter().map(|id| HeldItem {
                 name: state
                     .base
@@ -195,7 +195,7 @@ async fn held(ctx: Ctx, _: Nothing) -> Result<Vec<HeldItem>, ApiError> {
 #[derive(Deserialize, TS)]
 #[ts(optional_fields)]
 struct LogPage {
-    /// Chỉ lấy những dòng cũ hơn dòng này.
+    /// Only rows older than this one.
     #[ts(as = "Option<f64>")]
     before: Option<i64>,
 }
@@ -209,7 +209,7 @@ struct LogEntry {
     what: String,
     item: String,
     kind: String,
-    /// Tên phần tử, hoặc số đếm với dòng kể tổng.
+    /// The item name, or a count for summary rows.
     name: String,
     by: String,
 }
@@ -233,7 +233,7 @@ async fn log(ctx: Ctx, params: LogPage) -> Result<Vec<LogEntry>, ApiError> {
 
 #[derive(Deserialize, TS)]
 struct AllowRemoval {
-    /// `true` là đúng đã xóa, xóa cả trên server. `false` là lấy lại.
+    /// `true` confirms deletion, on the server too. `false` brings it back.
     allow: bool,
 }
 

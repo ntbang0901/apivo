@@ -1,4 +1,4 @@
-//! Một workspace đang nối: máy đồng bộ của nó, và điều giao diện cần biết.
+//! A connected workspace: its sync machine and what the UI needs to know.
 
 use std::{
     collections::VecDeque,
@@ -25,7 +25,7 @@ pub(crate) struct Core {
     memory: Memory,
 }
 
-/// Phần trạng thái không nằm trong SQLite.
+/// State not kept in SQLite.
 #[derive(Clone, Default)]
 pub(crate) struct Status {
     pub working: bool,
@@ -36,29 +36,29 @@ pub(crate) struct Status {
     pub pending: u32,
     pub questions: u32,
     pub held: u32,
-    /// Phần tử có file đang hỏng ở máy này, nên thay đổi trong đó chưa gửi được.
+    /// Items with a broken file here, so their changes are not sent.
     pub broken: Vec<String>,
     pub removals: Vec<Removal>,
-    /// Phần tử đang có câu hỏi mở.
+    /// Items with an open conflict.
     pub asking: Vec<String>,
 }
 
 pub(crate) struct Session {
     pub workspace: String,
     core: Mutex<Core>,
-    /// Mỗi lúc một lượt đồng bộ.
+    /// One sync round at a time.
     pub round: tokio::sync::Mutex<()>,
-    /// Có việc cần làm ngay: người dùng bấm, server báo, hay vừa trả lời.
+    /// Work to do now: the user clicked, the server said, or a question was just answered.
     pub wake: Notify,
-    /// File trong workspace vừa đổi.
+    /// A workspace file just changed.
     pub local: Notify,
     status: Mutex<Status>,
-    /// Lần chọn gần đây, để hoàn tác.
+    /// Recent picks, to undo.
     pub undo: Mutex<VecDeque<Undo>>,
     closed: AtomicBool,
-    /// Đã có một lượt báo đang chờ tới giờ.
+    /// A notification is already waiting for its time.
     pub telling: AtomicBool,
-    /// Bản đã báo cho giao diện lần cuối.
+    /// What was last told to the UI.
     pub told: Mutex<Option<LinkState>>,
 }
 
@@ -101,7 +101,7 @@ impl Session {
         change(&mut lock(&self.status));
     }
 
-    /// Thôi đồng bộ hẳn. Về tới nơi thì không còn lượt ghi nào đang chạy hay sắp chạy.
+    /// Stops syncing for good. On return no write is running or coming.
     pub fn close(&self) {
         self.closed.store(true, Ordering::Relaxed);
         self.wake.notify_one();
@@ -112,12 +112,12 @@ impl Session {
         self.closed.load(Ordering::Relaxed)
     }
 
-    /// Máy đồng bộ nếu đã mở, cho những việc không đụng file.
+    /// The sync machine if open, for things not touching files.
     pub fn with_open<T>(&self, work: impl FnOnce(&mut Engine) -> T) -> Option<T> {
         lock(&self.core).engine.as_mut().map(work)
     }
 
-    /// Làm việc với máy đồng bộ trong lúc giữ khóa file của workspace.
+    /// Works with the sync machine while holding the workspace file lock.
     pub async fn with_engine<T: Send + 'static>(
         self: &std::sync::Arc<Self>,
         app: &App,
@@ -132,8 +132,8 @@ impl Session {
                 monitor: None,
             };
             let mut core = lock(&session.core);
-            // Câu trả lời về sau lúc bỏ nối thì không được ghi gì nữa: workspace có khi đã nối với một
-            // nơi khác.
+            // An answer arriving after disconnecting must write nothing: the workspace may be
+            // connected elsewhere by now.
             if session.is_closed() {
                 return Err(not_connected());
             }
@@ -173,8 +173,8 @@ impl Session {
         });
     }
 
-    /// Đang dừng vì nhiều phần tử biến mất: chúng về đủ rồi thì đi tiếp, về một phần thì chỉ còn hỏi
-    /// về phần còn thiếu.
+    /// Stopped because many items vanished: once all are back carry on; if only some, ask about the
+    /// rest.
     pub async fn recheck_removals(
         self: &std::sync::Arc<Self>,
         app: &App,
@@ -199,7 +199,7 @@ impl Session {
         Ok(())
     }
 
-    /// Đếm những thay đổi server chưa nhận, và những file không đọc được nên không biết đã đổi gì.
+    /// Counts changes the server has not received, and unreadable files whose changes are unknown.
     pub async fn count_pending(
         self: &std::sync::Arc<Self>,
         app: &App,

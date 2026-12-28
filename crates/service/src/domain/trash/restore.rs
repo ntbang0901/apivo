@@ -1,4 +1,4 @@
-//! Đưa những thứ đã xóa về lại một workspace.
+//! Restores deleted things to a workspace.
 
 use std::{
     fs,
@@ -22,26 +22,26 @@ pub(super) fn routes() -> Vec<Route> {
 #[ts(optional_fields)]
 struct RestoreItem {
     id: String,
-    /// Bỏ trống là về chỗ cũ.
+    /// Empty means the old place.
     place: Option<Spot>,
-    /// Tạo một collection tên này ở nơi nhận rồi đặt vào đó, thay cho `place`.
+    /// Create a collection of this name at the destination and put it in, instead of `place`.
     new_collection: Option<String>,
-    /// Thư mục của workspace nhận. Bỏ trống là workspace cũ.
+    /// Directory of the receiving workspace. Empty means the old one.
     workspace: Option<String>,
 }
 
 #[derive(Serialize, TS)]
 struct Restored {
     id: String,
-    /// ID của cấp trực tiếp chứa nó.
+    /// ID of the direct parent.
     parent: Option<String>,
-    /// ID của workspace đang chứa nó.
+    /// ID of the workspace holding it.
     workspace: String,
-    /// Tên các biến bí mật có giá trị không đi theo sang workspace khác.
+    /// Names of secret variables whose values do not go to another workspace.
     left: Vec<String>,
 }
 
-/// Đưa một thứ về chỗ cũ trong workspace mà nó bị xóa từ đó.
+/// Restores to the old place in the workspace it was deleted from.
 pub(crate) async fn bring_back(ctx: &Ctx, id: &str) -> Result<(), ApiError> {
     let params = RestoreItem {
         id: id.to_owned(),
@@ -61,12 +61,13 @@ async fn restore(ctx: Ctx, params: RestoreItem) -> Result<Restored, ApiError> {
     let place = match params.place {
         Some(spot) => spot.into(),
         None if workspace == entry.workspace => removed.place.clone(),
-        // Chỗ cũ chỉ có nghĩa trong workspace cũ.
+        // The old place only means something in the old workspace.
         None => Place::default(),
     };
     let made = params.new_collection;
     let bin = folder(&target)?.join("dang-dua-ve");
-    // Thứ đã hết quyền xem vẫn còn trên server dưới ID cũ, nên đưa về thì là phần tử mới.
+    // Things lost to view permission still exist on the server under the old ID, so restoring makes
+    // a new item.
     let renew = origin.reason == Some(TrashReason::Unseen);
     let (id, parent) = target
         .files(move |files| {
@@ -114,7 +115,7 @@ async fn restore(ctx: Ctx, params: RestoreItem) -> Result<Restored, ApiError> {
 
 fn with_new_ids(files: &mut Workspace, id: &str, bin: &Path) -> Result<String, StoreError> {
     let name = files.get(id)?.doc.name().to_owned();
-    // File hỏng bên trong không chép theo được, nên bản cũ ở lại chỗ cất tạm.
+    // Broken files inside cannot be copied, so the original stays where it is kept.
     let is_whole = is_readable(files, id)?;
     let copy = files.duplicate(id, &name)?;
     let removed = files.remove(id, bin)?;
@@ -152,8 +153,7 @@ fn restore_into_new(
     })
 }
 
-/// Giá trị riêng của máy này đi theo sang workspace khác, trừ giá trị bí mật. Trả về tên những bí
-/// mật bị để lại.
+/// Local values travel to another workspace except secrets. Returns the names left behind.
 fn carry_values(
     ctx: &Ctx,
     entry: &TrashEntry,
@@ -169,7 +169,7 @@ fn carry_values(
     Ok(saved.into_iter().map(|row| row.name).collect())
 }
 
-/// Workspace mà phần tử bị xóa từ đó.
+/// The workspace the item was deleted from.
 async fn home(ctx: &Ctx, entry: &TrashEntry, origin: &Origin) -> Result<Ctx, ApiError> {
     if ctx
         .space

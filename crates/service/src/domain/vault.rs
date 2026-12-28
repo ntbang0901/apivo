@@ -1,7 +1,7 @@
-//! Két bí mật dùng chung cho mọi workspace trên máy này.
+//! The vault shared by all workspaces on this machine.
 //!
-//! Giá trị chỉ rời khỏi đây theo ba đường: người dùng bấm xem hay chép, engine đặt vào request, và script
-//! đã được cho phép.
+//! Values leave it only three ways: the user reveals or copies, the engine puts them in a request,
+//! or an allowed script.
 
 mod access;
 mod grants;
@@ -25,7 +25,7 @@ pub(crate) use items::{VaultItemView, check_name, clean_domains};
 use lock::Open;
 pub(crate) use usage::{builds_names, collect as items_named_in};
 
-/// Câu lỗi khi request cần két mà két vẫn khóa mở đầu bằng chữ này.
+/// The error when a request needs a locked vault starts with this.
 pub(crate) const LOCKED: &str = "the vault is locked";
 
 pub(crate) fn routes() -> Vec<Route> {
@@ -38,11 +38,11 @@ pub(crate) fn routes() -> Vec<Route> {
     routes
 }
 
-/// Phần của két chỉ sống cùng app, không nằm trên đĩa.
+/// The part of the vault living with the app, not on disk.
 #[derive(Default)]
 pub(crate) struct Vaults {
     open: Mutex<Option<Open>>,
-    /// Người dùng tạm tắt che trong console. Mở lại app thì che như cũ.
+    /// The user turned console masking off temporarily. Reopening the app masks again.
     in_console: AtomicBool,
 }
 
@@ -54,8 +54,8 @@ impl Vaults {
 
 impl App {
     pub(in crate::domain) fn vault_changed(&self) {
-        // Mọi thay đổi giá trị đều làm lúc két mở, nên đây là chỗ bản chép cho monitor theo kịp. Một
-        // bản chép hỏng không được chặn việc đang làm: monitor sẽ tự báo bị chặn.
+        // Every value change happens with the vault open, so monitor copies catch up here. A broken
+        // copy must not stop the work: the monitor reports it is blocked.
         if let Some(key) = self.open_vault_key() {
             let _ = monitor::vault::refresh(self, &key);
         }
@@ -80,18 +80,18 @@ async fn show_in_console(ctx: Ctx, params: ShowInConsole) -> Result<(), ApiError
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", default)]
 pub struct VaultSettings {
-    /// Số phút không dùng tới thì tự khóa, 0 là không tự khóa. Chỉ có nghĩa khi két có mật khẩu.
+    /// Minutes of no use before auto-lock, 0 never. Only meaningful with a password.
     pub lock_after_min: u32,
     pub lock_on_sleep: bool,
     pub scripts: VaultScripts,
-    /// Số phút giữ giá trị lấy từ kho ngoài trong bộ nhớ, tối đa 60. 0 là mỗi request lấy lại.
+    /// Minutes to keep external store values in memory, at most 60. 0 fetches per request.
     pub store_cache_min: u32,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub enum VaultScripts {
-    /// Hỏi từng collection.
+    /// Ask per collection.
     Ask,
     Never,
 }

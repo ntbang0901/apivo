@@ -1,4 +1,4 @@
-//! Collection nào được script dùng két mà không phải hỏi.
+//! Which collections may let scripts use the vault without asking.
 
 use s1post_store::Scripts;
 use serde::{Deserialize, Serialize};
@@ -17,17 +17,17 @@ pub(super) fn routes() -> Vec<Route> {
     ]
 }
 
-/// Nơi được cho phép: một collection, hoặc một request không nằm trong collection nào.
+/// An allowed place: a collection, or a request outside any collection.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Owner {
     pub id: String,
     pub name: String,
-    /// Request không nằm trong collection nào.
+    /// The request is in no collection.
     pub single: bool,
 }
 
-/// Người dùng vừa sửa script ngay trong app. Bản cũ đã được cho phép, hoặc chưa có gì, thì bản mới cũng
-/// được, để không phải hỏi lại sau mỗi lần sửa. Script đổi từ bên ngoài không đi qua đây.
+/// The user just edited a script in the app. If the old one was allowed or there was none, the new
+/// one is too, so editing does not ask again. Scripts changed outside do not come through here.
 pub(crate) fn follow_edit(
     ctx: &Ctx,
     owner: &str,
@@ -52,7 +52,7 @@ pub(crate) fn follow_edit(
     Ok(())
 }
 
-/// Những script người dùng vừa đổi, mỗi cái kèm bản trước đó nếu bản đó có nội dung.
+/// Scripts the user just changed, each with its previous text if non-empty.
 pub(crate) fn edited_scripts<'a>(
     old: Option<&'a Scripts>,
     new: &'a Scripts,
@@ -72,7 +72,7 @@ pub(crate) fn edited_scripts<'a>(
 #[serde(rename_all = "camelCase")]
 struct VaultGrantView {
     workspace: String,
-    /// `null` khi app không còn nhớ workspace đó.
+    /// `null` when the app no longer knows that workspace.
     workspace_name: Option<String>,
     owner: String,
     name: String,

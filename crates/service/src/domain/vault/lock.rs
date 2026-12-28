@@ -1,4 +1,4 @@
-//! Mở, khóa, mật khẩu và mã khôi phục.
+//! Unlock, lock, password and recovery code.
 
 use std::{
     path::PathBuf,
@@ -18,7 +18,7 @@ use crate::{
 };
 
 const TICK: Duration = Duration::from_secs(5);
-/// Hẹn dậy sau [`TICK`] mà trễ quá chừng này thì máy vừa ngủ.
+/// Waking from a [`TICK`] later than this means the machine slept.
 const LATE: Duration = Duration::from_secs(30);
 const SHORTEST_PASSWORD: usize = 8;
 
@@ -38,11 +38,11 @@ pub(super) fn routes() -> Vec<Route> {
 pub(super) struct Open {
     key: Key,
     used: Moment,
-    /// Lần mở nào. Người canh của lần mở trước thấy khác thì tự nghỉ.
+    /// Which unlock. A watcher of an earlier unlock sees a difference and stops.
     turn: Instant,
 }
 
-/// Đồng hồ máy còn chạy khi máy ngủ, còn `Instant` thì không nhảy khi người dùng chỉnh giờ.
+/// The wall clock runs during sleep, while `Instant` does not jump when the user changes the time.
 #[derive(Clone, Copy)]
 struct Moment {
     wall: i64,
@@ -72,13 +72,13 @@ fn should_lock(settings: &VaultSettings, idle: Duration, since_tick: Duration) -
 }
 
 impl App {
-    /// `None` khi còn phải gõ mật khẩu.
+    /// `None` when the password is still needed.
     pub(crate) async fn vault_key(&self) -> Result<Option<Key>, ApiError> {
         if let Some(open) = &mut *lock(&self.vault().open) {
             open.used = Moment::now();
             return Ok(Some(open.key.clone()));
         }
-        // Hệ điều hành có thể hiện hộp thoại xin phép rồi mới đưa khóa.
+        // The OS may show a permission prompt before giving the key.
         let app = self.clone();
         let key = tokio::task::spawn_blocking(move || app.db().vault_key()).await??;
         if let Some(key) = &key {
@@ -87,8 +87,8 @@ impl App {
         Ok(key)
     }
 
-    /// Như [`App::vault_key`] nhưng không tính là người dùng vừa dùng két, để việc chạy theo giờ
-    /// không giữ két mở mãi.
+    /// Like [`App::vault_key`] but not counted as the user using the vault, so scheduled work does
+    /// not keep it open.
     pub(crate) async fn vault_key_unused(&self) -> Result<Option<Key>, ApiError> {
         if let Some(open) = &*lock(&self.vault().open) {
             return Ok(Some(open.key.clone()));
@@ -97,7 +97,7 @@ impl App {
         Ok(tokio::task::spawn_blocking(move || app.db().vault_key()).await??)
     }
 
-    /// Khóa của két đang mở sẵn, không mở và không tính là vừa dùng.
+    /// The key of an already open vault, without opening it or counting as use.
     pub(super) fn open_vault_key(&self) -> Option<Key> {
         lock(&self.vault().open)
             .as_ref()
@@ -140,7 +140,7 @@ impl App {
 }
 
 impl Ctx {
-    /// Khóa để làm việc với két ngay bây giờ, không chờ ai mở.
+    /// The key to work with the vault now, without waiting for anyone to unlock.
     pub(in crate::domain) async fn vault_key(&self) -> Result<Key, ApiError> {
         self.app.vault_key().await?.ok_or_else(|| {
             ApiError::new(
@@ -163,9 +163,9 @@ impl Ctx {
 #[derive(Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 struct VaultState {
-    /// Phải gõ mật khẩu mới mở được.
+    /// A password is needed to unlock.
     password: bool,
-    /// Có mã khôi phục để dùng khi quên mật khẩu.
+    /// There is a recovery code for a forgotten password.
     recovery: bool,
     locked: bool,
     in_console: bool,
@@ -184,7 +184,7 @@ async fn state(ctx: Ctx, _: Nothing) -> Result<VaultState, ApiError> {
 
 #[derive(Deserialize, TS)]
 struct UnlockVault {
-    /// Mật khẩu, hoặc mã khôi phục khi `recovery`.
+    /// The password, or the recovery code when `recovery`.
     words: String,
     recovery: bool,
 }
@@ -221,7 +221,7 @@ async fn close(ctx: Ctx, _: Nothing) -> Result<(), ApiError> {
     Ok(())
 }
 
-/// Người đang ngồi trước máy có đúng là chủ két không, dù két đang mở sẵn.
+/// Whether the person at the machine owns the vault, even though it is open.
 fn confirm(app: &App, words: Option<&str>) -> Result<Key, ApiError> {
     if !app.db().vault_key_state()?.password {
         return Ok(app.db().vault_key()?.ok_or(DbError::Unsealable)?);
@@ -240,17 +240,17 @@ fn confirm(app: &App, words: Option<&str>) -> Result<Key, ApiError> {
 #[ts(optional_fields)]
 struct SetPassword {
     password: String,
-    /// Mật khẩu đang dùng hoặc mã khôi phục, khi két đã có mật khẩu.
+    /// The current password or recovery code, when the vault has a password.
     current: Option<String>,
 }
 
 #[derive(Serialize, TS)]
 struct RecoveryCode {
-    /// Chỉ hiện ra đúng lần này, app không giữ lại.
+    /// Shown only this once; the app keeps no copy.
     code: String,
 }
 
-/// Mã khôi phục cũ hết dùng được, vì có thể nó đã nằm ở chỗ người khác thấy.
+/// The old recovery code stops working, since someone may have seen it.
 async fn set_password(ctx: Ctx, params: SetPassword) -> Result<RecoveryCode, ApiError> {
     if params.password.chars().count() < SHORTEST_PASSWORD {
         return Err(ApiError::invalid(format!(
@@ -305,7 +305,7 @@ async fn new_code(ctx: Ctx, params: CurrentPassword) -> Result<RecoveryCode, Api
 #[derive(Deserialize, TS)]
 struct SaveRecoveryCode {
     path: PathBuf,
-    /// Cả nội dung file, để lời dặn trong đó theo đúng ngôn ngữ đang dùng.
+    /// The whole file content, so its note is in the current language.
     text: String,
 }
 
@@ -314,7 +314,7 @@ async fn save_code(ctx: Ctx, params: SaveRecoveryCode) -> Result<(), ApiError> {
         .await
 }
 
-/// Xóa hẳn mọi giá trị và mật khẩu. Tên, ghi chú và danh sách máy ở lại để điền lại.
+/// Deletes every value and password. Names, notes and host lists stay for refilling.
 async fn reset(ctx: Ctx, _: Nothing) -> Result<(), ApiError> {
     ctx.vault_work(|app| {
         let db = app.db();
@@ -326,11 +326,11 @@ async fn reset(ctx: Ctx, _: Nothing) -> Result<(), ApiError> {
     })
     .await?;
     *lock(&ctx.app.vault().open) = None;
-    // Lần đăng nhập dở sẽ cất phiên bằng khóa đã bỏ.
+    // A half-finished sign-in would store its session with the dropped key.
     ctx.app.keystores().flows.stop_all();
     ctx.app.keystores().lock_up();
     ctx.app.vault_changed();
-    // Két mới không có mật khẩu nên request đang chờ mở khóa đi tiếp được, và sẽ báo mục còn trống.
+    // The new vault has no password, so requests waiting on unlock go on and report empty items.
     ctx.app.asks().unlocked();
     Ok(())
 }

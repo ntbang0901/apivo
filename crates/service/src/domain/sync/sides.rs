@@ -1,4 +1,4 @@
-//! Trong một chỗ đụng, bản nào là bản kia và ai viết bản nào.
+//! In a conflict, which version is the other and who wrote each.
 
 use s1post_sync::Asking;
 use s1post_wire::{Content, Question};
@@ -12,12 +12,12 @@ pub(super) enum Who {
     Person {
         name: String,
     },
-    /// Máy này từng giữ bản đó, ai viết thì không biết.
+    /// This machine once held that version; the author is unknown.
     Had,
     Unknown,
 }
 
-/// Một trong hai bản của câu hỏi.
+/// One of the two versions of a conflict.
 #[derive(Clone, Copy, PartialEq)]
 pub(super) enum Side {
     Mine,
@@ -56,7 +56,7 @@ pub(super) fn writer(asking: &Asking, side: Side) -> Who {
     }
 }
 
-/// Bên của câu hỏi khác với bản đang dùng.
+/// The conflict's side that differs from the version in use.
 pub(super) fn other_side(current: &Content, question: &Question) -> Side {
     if has(current, question, Side::Theirs) && !has(current, question, Side::Mine) {
         Side::Mine
@@ -65,7 +65,7 @@ pub(super) fn other_side(current: &Content, question: &Question) -> Side {
     }
 }
 
-/// Bản kia: những phần đụng nhau lấy từ bên khác với bản đang dùng.
+/// The other version: conflicting parts from the side differing from the one in use.
 pub(super) fn other_of(current: &Content, question: &Question) -> Content {
     let pick = match other_side(current, question) {
         Side::Mine => &question.mine,

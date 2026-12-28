@@ -1,4 +1,4 @@
-//! Từng chỗ hai bản khác nhau, viết ra như người dùng thấy ở khung soạn.
+//! Each place two versions differ, written as the user sees it in the editor.
 
 use s1post_store::{Spot, Step, choose, content_yaml, describe_check};
 use s1post_wire::{Content, Question};
@@ -6,7 +6,7 @@ use serde::Serialize;
 use serde_json::Value;
 use ts_rs::TS;
 
-/// Danh sách mà mỗi dòng là một cặp tên và giá trị.
+/// Lists whose rows are name and value pairs.
 const PAIRS: [&str; 8] = [
     "headers",
     "params",
@@ -21,15 +21,15 @@ const PAIRS: [&str; 8] = [
 #[derive(Debug, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct SpotView {
-    /// Đưa lại cho `sync.answer` và `sync.mixed`.
+    /// Pass back to `sync.answer` and `sync.mixed`.
     key: String,
-    /// Phần của tài liệu, như `headers` hay `body`.
+    /// Part of the document, such as `headers` or `body`.
     part: String,
-    /// Mục con của phần đó, như `beforeRequest` của `scripts`.
+    /// Sub-part, such as `beforeRequest` of `scripts`.
     inner: Option<String>,
-    /// Dòng của danh sách, theo tên người dùng đặt.
+    /// The list row, by the name the user gave.
     row: Option<String>,
-    /// `null` là bản đó không có chỗ này.
+    /// `null` means that version lacks this place.
     current: Option<SpotSide>,
     other: Option<SpotSide>,
 }
@@ -39,9 +39,9 @@ pub(super) struct SpotView {
 pub(super) struct SpotSide {
     text: String,
     syntax: SpotSyntax,
-    /// Dòng đang bị tắt.
+    /// The row is disabled.
     off: bool,
-    /// Những ô khác của dòng đó, khi hai bản khác nhau ở đó.
+    /// Other cells of the row where the versions differ.
     more: Vec<SpotDetail>,
 }
 
@@ -67,7 +67,7 @@ fn changes_kind(question: &Question) -> bool {
     question.fields.iter().any(|field| field == "kind")
 }
 
-/// Bản đang dùng, với những chỗ trong `taken` lấy của bản kia. `None` khi có chỗ không còn khác nữa.
+/// The version in use with places in `taken` from the other. `None` when a place no longer differs.
 pub(super) fn mixed(
     current: &Content,
     other: &Content,
@@ -90,8 +90,8 @@ pub(super) fn mixed(
     (found == taken.len()).then_some(content)
 }
 
-/// Tìm chỗ khác nhau trên nội dung thật `(bản đang dùng, bản kia)`, mà chữ hiện ra thì lấy từ
-/// `shown`: hai giá trị bí mật khác nhau có thể trông như nhau sau khi che.
+/// Finds differences on the real content `(in use, other)`, while shown text comes from `shown`:
+/// two different secrets may look alike once masked.
 pub(super) fn spots(
     (current, other): (&Content, &Content),
     shown: (&Content, &Content),
@@ -183,7 +183,7 @@ fn said(
     }
     let mut rest = map.clone();
     rest.shift_remove("id");
-    // Kiểu của body và của xác thực là thứ người dùng thấy trước, nên đứng riêng chứ không lẫn trong chữ.
+    // Body and auth types are seen first, so they stand alone rather than in the text.
     if let Some(kind) = rest.shift_remove("type") {
         side.more.push(SpotDetail {
             key: "type".into(),
@@ -205,7 +205,7 @@ fn said(
     side
 }
 
-/// Giá trị đơn thì để nguyên chữ, không có nháy bao ngoài.
+/// A single value keeps its text, without quotes.
 fn plain(value: &Value) -> String {
     match value {
         Value::Null => String::new(),

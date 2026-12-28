@@ -64,19 +64,20 @@ struct Answering {
     other: Option<Vec<String>>,
     /// YAML the user merged, when `take` is `merged`.
     text: Option<String>,
-    /// Chữ mà người dùng bắt đầu ghép từ đó. File đổi thêm trong lúc họ ghép thì phần đổi được giữ.
+    /// The text the user started merging from. Changes to the file while they merged are kept.
     from: Option<String>,
 }
 
 #[derive(Serialize, TS)]
 struct Answered {
-    /// Đưa lại cho `sync.undoAnswer`.
+    /// Pass back to `sync.undoAnswer`.
     undo: String,
-    /// Phần tử vừa tạo khi giữ cả hai.
+    /// The item just created when keeping both.
     added: Option<String>,
 }
 
-/// `wanted` viết ra từ `from`, mà nội dung bây giờ là `now`: ghép để không đè lên phần vừa đổi thêm.
+/// `wanted` was written from `from` while the content is now `now`: merge so later changes are not
+/// overwritten.
 fn carry_over(from: &Content, now: &Content, wanted: Content) -> Result<Content, Trouble> {
     if from == now {
         return Ok(wanted);
@@ -92,12 +93,13 @@ fn carry_over(from: &Content, now: &Content, wanted: Content) -> Result<Content,
     ))
 }
 
-/// Chỉ những mục tự đứng được mới giữ thêm một bản: chép folder thì mất mọi thứ bên trong.
+/// Only self-standing items get a second copy: copying a folder would lose its contents.
 fn copyable(kind: &str) -> bool {
     kind == "environment" || serde_json::from_value::<Kind>(kind.into()).is_ok_and(Kind::is_item)
 }
 
-/// Phần tử chứa bản kia, đứng ngay sau bản đang dùng. `by` trống khi không biết ai viết nó.
+/// The item holding the other version, right after the one in use. `by` is empty when the author is
+/// unknown.
 fn beside(node: &Node, other: Content, by: &str) -> Node {
     let mut content = other;
     let name = name_of(&content);
@@ -119,7 +121,7 @@ fn beside(node: &Node, other: Content, by: &str) -> Node {
 
 async fn answer(ctx: Ctx, params: Answering) -> Result<Answered, ApiError> {
     let (space, session) = linked(&ctx)?;
-    // Tên bản chép nằm trong file chung, nên "bạn" phải thành tên đăng nhập của người bấm.
+    // The copy's name is in a shared file, so "you" must become the clicker's user name.
     let me = signed_in_name(&ctx, &space.id)?;
     let Answering {
         question,
@@ -185,7 +187,8 @@ async fn answer(ctx: Ctx, params: Answering) -> Result<Answered, ApiError> {
             }
             disk.settle()?;
             engine.answer(disk, &question)?;
-            // Đọc lại thay vì tin bản vừa đưa đi ghi: giá trị bí mật gõ trong đó không thuộc nội dung.
+            // Read back rather than trust what was just written: typed secrets are not part of the
+            // content.
             let after = disk.snapshot()?.remove(&item).ok_or_else(gone)?.content;
             Ok(Undo {
                 id: new_id(),

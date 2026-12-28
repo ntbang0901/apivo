@@ -1,5 +1,5 @@
-//! Bản cuối của những file dùng chung mà đồng bộ đã cất đi, để còn lấy lại được. Monitor thì nằm ở
-//! chỗ monitor đã xóa, còn phần tử trong cây nằm ở thùng rác.
+//! Last copies of shared files sync removed, so they can be recovered. Monitors sit with deleted
+//! monitors and tree items in the trash.
 
 use std::{fs, path::PathBuf};
 
@@ -27,7 +27,7 @@ pub(super) fn place(app: &App, workspace: &str, item: &str) -> PathBuf {
         .join(item)
 }
 
-/// ID của những monitor và file dùng chung đã bị đồng bộ hay người dùng cất đi mà còn lấy lại được.
+/// IDs of monitors and shared files removed by sync or the user and still recoverable.
 async fn list(ctx: Ctx, _: Nothing) -> Result<Vec<String>, ApiError> {
     let workspace = ctx.space()?.id.clone();
     let rows = ctx.db().monitor_rows(&workspace)?;
@@ -54,14 +54,15 @@ async fn list(ctx: Ctx, _: Nothing) -> Result<Vec<String>, ApiError> {
 
 #[derive(Deserialize, TS)]
 struct RestoreFile {
-    /// Đường dẫn tính từ gốc workspace.
+    /// Path from the workspace root.
     path: String,
 }
 
 async fn restore(ctx: Ctx, params: RestoreFile) -> Result<(), ApiError> {
     let workspace = ctx.space()?.id.clone();
     let path = params.path;
-    // ID suy từ đường dẫn nên tên gửi lên không chỉ được sang file nào khác trong thư mục giữ.
+    // The ID derives from the path, so a sent name cannot point at another file in the keep
+    // directory.
     let kept = place(&ctx.app, &workspace, &file_id(&path));
     let bytes = fs::read(&kept)
         .map_err(|_| ApiError::refused("there is no kept copy of this file to bring back"))?;

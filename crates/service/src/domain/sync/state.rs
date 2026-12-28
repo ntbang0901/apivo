@@ -1,4 +1,4 @@
-//! Trạng thái đồng bộ của một workspace, như giao diện đọc.
+//! The sync state of a workspace, as the UI reads it.
 
 use std::{
     sync::{Arc, atomic::Ordering},
@@ -17,7 +17,7 @@ use crate::{ApiError, App, AppEvent, space::Space};
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub enum Phase {
-    /// Workspace chưa nối với server nào.
+    /// The workspace is connected to no server.
     #[default]
     Off,
     Idle,
@@ -25,16 +25,16 @@ pub enum Phase {
     Offline,
     SignedOut,
     Paused,
-    /// Dừng lại chờ người dùng, xem `why`.
+    /// Stopped, waiting for the user, see `why`.
     Stopped,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub enum StopReason {
-    /// Nhiều phần tử biến mất mà không phải do app xóa.
+    /// Many items vanished without the app deleting them.
     Removals,
-    /// Workspace không còn trên server, hoặc không còn được thấy.
+    /// The workspace is gone from the server, or no longer visible.
     Gone,
     Failed,
 }
@@ -42,18 +42,18 @@ pub enum StopReason {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub enum SyncMode {
-    /// Gửi khi yên 1,5 giây, nhận khi server báo.
+    /// Sends after 1.5 quiet seconds, receives when the server says.
     #[default]
     Auto,
-    /// Chỉ khi người dùng bấm.
+    /// Only when the user clicks.
     Manual,
 }
 
-/// Một phần tử đã biến mất khỏi máy, đang chờ người dùng trả lời.
+/// An item gone from this machine, waiting for the user's answer.
 #[derive(Clone, Debug, PartialEq, Serialize, TS)]
 pub struct Removal {
     pub id: String,
-    /// Loại phần tử trong cây, hoặc `monitor`, `file`.
+    /// Tree item type, or `monitor`, `file`.
     pub kind: String,
     pub name: String,
 }
@@ -65,7 +65,7 @@ pub struct ServerRef {
     pub address: String,
 }
 
-/// Workspace đang ở nhánh Git khác lần đồng bộ trước.
+/// The workspace is on another Git branch than at the last sync.
 #[derive(Clone, Debug, PartialEq, Serialize, TS)]
 pub struct BranchNote {
     pub current: String,
@@ -78,28 +78,28 @@ pub struct LinkState {
     pub mode: SyncMode,
     pub phase: Phase,
     pub why: Option<StopReason>,
-    /// Câu nói vì sao đang dừng hay mất mạng.
+    /// A sentence saying why it stopped or is offline.
     pub message: Option<String>,
-    /// Số thay đổi server chưa nhận.
+    /// Changes the server has not received.
     pub pending: u32,
-    /// Số chỗ đụng nhau đang chờ chọn.
+    /// Conflicts waiting for a choice.
     pub questions: u32,
-    /// Số thứ đang chờ: file hỏng, cần app mới hơn, không được sửa.
+    /// Things waiting: broken files, needing a newer app, not editable.
     pub held: u32,
     #[ts(type = "number | null")]
     pub synced_at: Option<i64>,
     pub server: Option<ServerRef>,
-    /// Tên đăng nhập đang dùng với server đó.
+    /// User name in use on that server.
     pub account: Option<String>,
     pub removals: Vec<Removal>,
     pub branch: Option<BranchNote>,
-    /// ID những phần tử đang có câu hỏi.
+    /// IDs of items with open conflicts.
     pub asking: Vec<String>,
-    /// Workspace nằm trong một repo Git.
+    /// The workspace is in a Git repository.
     pub git: bool,
 }
 
-/// `None` là chưa nối.
+/// `None` when not connected.
 pub(crate) fn of(
     app: &App,
     space: &Space,
@@ -127,7 +127,7 @@ pub(crate) fn of(
     } else if status.stopped.is_some() {
         Phase::Stopped
     } else if status.offline {
-        // Đang thử lại ngầm vẫn là mất mạng, tới khi server trả lời.
+        // Retrying in the background is still offline until the server answers.
         Phase::Offline
     } else if status.working {
         Phase::Working
@@ -168,11 +168,11 @@ pub(crate) fn of(
     })
 }
 
-/// Đổi liền nhau trong khoảng này thì chỉ báo một lần, bằng trạng thái lúc hết khoảng.
+/// Changes within this window report once, with the state at its end.
 const GATHER: Duration = Duration::from_millis(200);
 
-/// Sắp báo cho các cửa sổ. Lượt đồng bộ xong trong [`GATHER`] thì thanh dưới không chớp chữ "đang
-/// đồng bộ".
+/// About to tell windows. A round finishing within [`GATHER`] does not flash "syncing" in the
+/// status bar.
 pub(crate) fn publish(app: &App, session: &Arc<Session>) {
     if session.telling.swap(true, Ordering::AcqRel) {
         return;
@@ -184,7 +184,7 @@ pub(crate) fn publish(app: &App, session: &Arc<Session>) {
     let (weak, session) = (app.downgrade(), session.clone());
     runtime.spawn(async move {
         sleep(GATHER).await;
-        // Hạ cờ trước khi đọc: thay đổi tới sau lúc đọc phải xếp được lượt báo mới.
+        // Lower the flag before reading: a change after the read must queue a new report.
         session.telling.store(false, Ordering::Release);
         if let Some(app) = weak.upgrade() {
             tell(&app, &session);
@@ -192,7 +192,7 @@ pub(crate) fn publish(app: &App, session: &Arc<Session>) {
     });
 }
 
-/// Báo khi có gì khác lần báo trước.
+/// Reports when something differs from last time.
 fn tell(app: &App, session: &Session) {
     let Some(space) = app.space(&session.workspace) else {
         return;

@@ -1,4 +1,4 @@
-//! Biến: giá trị nào đang được dùng, đến từ đâu, và sửa giá trị riêng của máy này.
+//! Variables: which value is in use, where it comes from, and editing local values.
 
 use s1post_core::Variable;
 use s1post_dynamic::expression::FUNCTIONS;
@@ -31,7 +31,7 @@ pub(crate) fn routes() -> Vec<Route> {
     ]
 }
 
-/// Biến có sẵn, mỗi lần dùng là một giá trị mới, ví dụ `$guid`.
+/// A built-in variable with a new value on each use, such as `$guid`.
 #[derive(Clone, Copy, Debug, Serialize, TS)]
 struct DynamicVariable {
     name: &'static str,
@@ -48,11 +48,11 @@ async fn dynamic(_: Ctx, _: Nothing) -> Result<Vec<DynamicVariable>, ApiError> {
         .collect())
 }
 
-/// Hàm dùng sau dấu `|` trong `{{tên | base64}}`.
+/// A function used after `|` in `{{name | base64}}`.
 #[derive(Clone, Copy, Debug, Serialize, TS)]
 struct VariableFunction {
     name: &'static str,
-    /// Những gì viết trong ngoặc, trống khi không nhận gì. Phần có dấu `?` ở cuối không bắt buộc.
+    /// What goes in the parentheses, empty when it takes nothing. The part with `?` is optional.
     args: &'static str,
     about: &'static str,
 }
@@ -74,41 +74,41 @@ enum Origin {
     Environment,
     Collection,
     Globals,
-    /// Mục trong két, dùng bằng `{{vault:tên}}`.
+    /// A vault item, used with `{{vault:name}}`.
     Vault,
-    /// Tên dataset, nguồn hay view, ra ID của nó.
+    /// Name of a dataset, source or view, giving its ID.
     Dataset,
 }
 
-/// Một biến dùng được ở chỗ đang soạn.
+/// A variable usable where you are composing.
 #[derive(Clone, Debug, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 struct VisibleVariable {
     name: String,
-    /// `null` khi là biến bí mật.
+    /// `null` for a secret variable.
     value: Option<Value>,
     secret: bool,
     origin: Origin,
-    /// Scope chứa biến, và tên để hiện cho người dùng.
+    /// The scope holding the variable, and its display name.
     scope: String,
     scope_name: String,
-    /// Tên mục trong két mà biến bí mật này lấy giá trị từ đó.
+    /// Name of the vault item this secret variable takes its value from.
     from_vault: Option<String>,
-    /// Có biến cùng tên ở nơi được ưu tiên hơn, nên biến này không được dùng.
+    /// A higher-priority place has the same name, so this one is unused.
     shadowed: bool,
-    /// Chưa có giá trị trên máy này, ví dụ biến bí mật của một workspace vừa tải về.
+    /// No value on this machine, for example a secret of a just downloaded workspace.
     empty: bool,
 }
 
 #[derive(Deserialize, TS)]
 #[ts(optional_fields)]
 struct VisibleParams {
-    /// Request, folder hoặc collection đang soạn.
+    /// The request, folder or collection being composed.
     item: Option<String>,
     environment: Option<String>,
 }
 
-/// Mọi biến dùng được, nơi được ưu tiên hơn đứng trước.
+/// Every usable variable, higher priority first.
 async fn visible(ctx: Ctx, params: VisibleParams) -> Result<Vec<VisibleVariable>, ApiError> {
     let layers = ctx
         .files(move |files| {
@@ -137,7 +137,7 @@ async fn visible(ctx: Ctx, params: VisibleParams) -> Result<Vec<VisibleVariable>
     for (origin, layer) in layers {
         let merged = ctx.merge(&layer)?;
         let mut here: Vec<VisibleVariable> = vec![];
-        // Trong một nơi, biến cùng tên đứng sau thắng.
+        // Within one place, the later of same-named variables wins.
         for variable in merged.scope.values.into_iter().rev() {
             if variable.disabled {
                 continue;
@@ -200,12 +200,12 @@ struct ScopeId {
     scope: String,
 }
 
-/// Giá trị riêng của máy này cho một biến.
+/// This machine's own value of a variable.
 #[derive(Clone, Debug, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 struct LocalValue {
     name: String,
-    /// `null` khi là bí mật, hoặc khi script đã xóa biến.
+    /// `null` when secret, or deleted by a script.
     value: Option<Value>,
     secret: bool,
     removed: bool,
@@ -255,7 +255,7 @@ async fn holds_variables(ctx: &Ctx, scope: &str) -> Result<(), ApiError> {
 async fn set(ctx: Ctx, params: SetValue) -> Result<(), ApiError> {
     holds_variables(&ctx, &params.scope).await?;
     if params.secret {
-        // Biến vừa đổi thành bí mật thì không để lại bản chữ thường.
+        // A variable just made secret leaves no plain copy.
         ctx.db()
             .forget_local_value(&ctx.space()?.id, &params.scope, &params.name)?;
     }
@@ -266,12 +266,12 @@ async fn set(ctx: Ctx, params: SetValue) -> Result<(), ApiError> {
     Ok(())
 }
 
-/// Giá trị riêng của một biến không bí mật.
+/// The local value of a non-secret variable.
 #[derive(Deserialize, TS)]
 struct OwnValue {
     name: String,
     value: Value,
-    /// Trạng thái "script đã xóa biến"; `value` khi đó không được dùng.
+    /// The "script deleted this variable" state; `value` is then unused.
     removed: bool,
 }
 
@@ -281,7 +281,7 @@ struct SetValues {
     values: Vec<OwnValue>,
 }
 
-/// Đặt nhiều giá trị mà chỉ báo một lần, vì mỗi lần báo là mọi bảng biến đọc lại từ đầu.
+/// Sets many values but reports once, since each report reloads every variable table.
 async fn set_all(ctx: Ctx, params: SetValues) -> Result<(), ApiError> {
     holds_variables(&ctx, &params.scope).await?;
     let workspace = &ctx.space()?.id;
@@ -296,8 +296,8 @@ async fn set_all(ctx: Ctx, params: SetValues) -> Result<(), ApiError> {
     Ok(())
 }
 
-/// Như `variables.set`, và khai biến trong file khi thiếu dòng đó thì `{{tên}}` chưa dùng được. Biến
-/// đang là bí mật thì vẫn là bí mật.
+/// Like `variables.set`, also declaring the variable in the file, since `{{name}}` does not work
+/// without that row. A secret stays secret.
 async fn keep(ctx: Ctx, mut params: SetValue) -> Result<(), ApiError> {
     let (scope, name) = (params.scope.clone(), params.name.clone());
     let declared = ctx
@@ -309,10 +309,11 @@ async fn keep(ctx: Ctx, mut params: SetValue) -> Result<(), ApiError> {
     let scope = params.scope.clone();
     let is_ready = match old {
         Some(old) => old.enabled && old.secret == secret,
-        // Giá trị riêng của máy này thì không cần có tên trong file.
+        // A local value needs no name in the file.
         None => !secret,
     };
-    // Cất xong giá trị rồi mới sửa file, vì file có thể đang giữ bản duy nhất của giá trị cũ.
+    // Store the value before editing the file, since the file may hold the only copy of the old
+    // one.
     set(ctx.clone(), params).await?;
     if is_ready {
         return Ok(());
@@ -364,7 +365,7 @@ fn no_variables() -> StoreError {
     StoreError::Refused("this item has no variables".into())
 }
 
-/// Dòng đang có hiệu lực trong các dòng cùng tên, tức dòng cuối cùng không bị tắt.
+/// The effective row among same-named ones: the last enabled.
 fn place_of(list: &[VariableDoc], name: &str) -> Option<usize> {
     let last = |accepts: fn(&VariableDoc) -> bool| {
         list.iter()
@@ -379,7 +380,7 @@ struct VariableName {
     name: String,
 }
 
-/// Bỏ giá trị riêng để dùng lại giá trị chung trong file.
+/// Drops the local value to use the shared one in the file again.
 async fn forget(ctx: Ctx, params: VariableName) -> Result<(), ApiError> {
     let names = vec![params.name];
     let scope = params.scope;
@@ -405,7 +406,7 @@ async fn forget_all(ctx: Ctx, params: VariableNames) -> Result<(), ApiError> {
     Ok(())
 }
 
-/// Giá trị thật của một biến bí mật, khi người dùng bấm xem. `null` khi chưa đặt giá trị.
+/// The real value of a secret variable when the user reveals it. `null` when unset.
 async fn reveal(ctx: Ctx, params: VariableName) -> Result<Option<String>, ApiError> {
     let owner = ctx.secret_owner(&params.scope)?;
     let saved = ctx.db().secrets(&owner)?;

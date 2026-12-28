@@ -1,4 +1,4 @@
-//! Đổi qua lại giữa trạng thái của máy đồng bộ và các dòng trong SQLite.
+//! Converts between the sync machine's state and SQLite rows.
 
 use std::{collections::HashMap, path::PathBuf};
 
@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize, de::DeserializeOwned};
 
 use crate::ApiError;
 
-/// Phần của một câu hỏi không có cột riêng.
+/// The part of a conflict without its own column.
 #[derive(Serialize, Deserialize)]
 struct Body {
     fields: Vec<String>,
@@ -36,7 +36,7 @@ fn parse<T: DeserializeOwned>(text: &str) -> Result<T, ApiError> {
     Ok(serde_json::from_str(text)?)
 }
 
-/// Trạng thái đã cất, và chỗ từng file nằm ở lần cuối.
+/// The stored state, and where each file last was.
 pub(crate) fn state(rows: SyncRows) -> Result<(State, HashMap<PathBuf, String>), ApiError> {
     let mut state = State::default();
     let mut paths = HashMap::new();

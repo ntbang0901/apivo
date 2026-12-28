@@ -1,4 +1,4 @@
-//! Xem, thêm, sửa và xóa các mục trong két.
+//! View, add, edit and delete vault items.
 
 use s1post_local::{NewVaultItem, VaultChange, VaultItem, check_vault_name, vault_name};
 use s1post_runner::HostRule;
@@ -31,19 +31,19 @@ pub(crate) struct VaultItemView {
     id: String,
     name: String,
     note: String,
-    /// Trống là gửi tới máy nào cũng được.
+    /// Empty means any host.
     domains: Vec<String>,
     enabled: bool,
     has_value: bool,
     used_at: Option<i64>,
     updated_at: i64,
-    /// ID của kho ngoài mà mục lấy giá trị. `null` khi mục tự giữ giá trị.
+    /// ID of the external store the item takes its value from. `null` when it holds its own.
     pub(crate) store: Option<String>,
-    /// Chỗ lấy trong kho đó.
+    /// Where in that store.
     pub(crate) place: Option<String>,
-    /// `null` khi kho đã bị xóa.
+    /// `null` when the store was deleted.
     pub(crate) store_name: Option<String>,
-    /// Lúc lấy giá trị đang giữ trong bộ nhớ, mili giây từ 1970.
+    /// When the value held in memory was fetched, Unix milliseconds.
     #[ts(type = "number | null")]
     pub(crate) fetched_at: Option<i64>,
 }
@@ -71,7 +71,7 @@ impl From<VaultItem> for VaultItemView {
     }
 }
 
-/// Xem được cả khi két khóa, vì ở đây không có giá trị nào.
+/// Viewable even when locked, since no values are here.
 async fn list(ctx: Ctx, _: Nothing) -> Result<Vec<VaultItemView>, ApiError> {
     let items = ctx.db().vault_items()?.into_iter();
     let mut views: Vec<VaultItemView> = items.map(VaultItemView::from).collect();
@@ -83,7 +83,7 @@ pub(crate) fn check_name(name: &str) -> Result<(), ApiError> {
     check_vault_name(name).map_err(ApiError::invalid)
 }
 
-/// Dạng chuẩn của từng dòng.
+/// The normal form of each line.
 pub(crate) fn clean_domains(domains: &[String]) -> Result<Vec<String>, ApiError> {
     let rules = HostRule::list(domains).map_err(ApiError::invalid)?;
     Ok(rules.iter().map(HostRule::to_string).collect())
@@ -93,7 +93,7 @@ pub(crate) fn clean_domains(domains: &[String]) -> Result<Vec<String>, ApiError>
 #[ts(optional_fields)]
 struct AddVaultItem {
     name: String,
-    /// Thiếu là để trống, điền sau.
+    /// Missing leaves it empty, to fill later.
     value: Option<String>,
     note: Option<String>,
     domains: Option<Vec<String>>,
@@ -142,7 +142,8 @@ async fn change(ctx: Ctx, params: ChangeVaultItem) -> Result<(), ApiError> {
         domains: params.domains.as_deref().map(clean_domains).transpose()?,
         enabled: params.enabled,
     };
-    // Không cần khóa để ghi, nhưng nới danh sách máy lúc két khóa thì khóa cũng như không.
+    // No key is needed to write, but widening the host list while locked would make locking
+    // meaningless.
     ctx.vault_key().await?;
     ctx.db().change_vault_item(&params.id, &change)?;
     ctx.app.vault_changed();
@@ -168,7 +169,7 @@ struct VaultItemId {
     id: String,
 }
 
-/// Giá trị thật, khi người dùng bấm xem hay chép. Mục liên kết thì lấy từ kho.
+/// The real value, when the user reveals or copies. Linked items take it from the store.
 async fn reveal(ctx: Ctx, params: VaultItemId) -> Result<Option<String>, ApiError> {
     let key = ctx.vault_key().await?;
     let items = ctx.db().vault_items()?;
@@ -205,12 +206,12 @@ async fn restore(ctx: Ctx, params: VaultItemIds) -> Result<(), ApiError> {
 
 #[derive(Deserialize, TS)]
 struct AllowHost {
-    /// Tên mục trong két.
+    /// Vault item name.
     name: String,
     host: String,
 }
 
-/// Thêm một máy vào danh sách được phép của một mục.
+/// Adds a host to an item's allowed list.
 async fn allow(ctx: Ctx, params: AllowHost) -> Result<(), ApiError> {
     ctx.vault_key().await?;
     let item = ctx
@@ -222,7 +223,7 @@ async fn allow(ctx: Ctx, params: AllowHost) -> Result<(), ApiError> {
                 params.name
             ))
         })?;
-    // Danh sách trống đã là máy nào cũng được. Thêm một máy vào đó lại thành chỉ máy ấy.
+    // An empty list already means any host. Adding one would restrict to it.
     if item.domains.is_empty() {
         return Ok(());
     }

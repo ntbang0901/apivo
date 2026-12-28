@@ -1,4 +1,4 @@
-//! Mẫu collection: có sẵn trong app, và do người dùng lưu lại trên máy này.
+//! Collection templates: built into the app, or saved by the user on this machine.
 
 mod scrub;
 
@@ -37,7 +37,7 @@ macro_rules! built_in {
     };
 }
 
-/// Chữ dạng `[[tiếng Việt||English]]` được chọn theo ngôn ngữ của app lúc đọc.
+/// `[[Vietnamese||English]]` text is chosen by the app language at read time.
 const BUILT_IN: &[(&str, &str)] = built_in![
     "crud-rest",
     "login-token",
@@ -49,8 +49,8 @@ const BUILT_IN: &[(&str, &str)] = built_in![
     "health-check",
 ];
 
-/// Thứ tiếng của mẫu có sẵn. Chỉ giao diện biết nó đang hiện tiếng nào, vì người dùng có thể chọn theo
-/// hệ điều hành.
+/// Language of a built-in template. Only the UI knows which it shows, since users may follow the
+/// operating system.
 #[derive(Clone, Copy, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 enum TemplateLanguage {
@@ -58,22 +58,22 @@ enum TemplateLanguage {
     En,
 }
 
-/// Nội dung file của một mẫu.
+/// File content of a template.
 #[derive(Clone, Serialize, Deserialize)]
 struct Template {
     name: String,
     #[serde(default)]
     about: String,
-    /// Tên các biến hỏi người dùng khi tạo.
+    /// Variables asked of the user on creation.
     #[serde(default)]
     ask: Vec<String>,
     tree: Branch,
-    /// File định nghĩa gRPC mà mẫu cần: đường dẫn trong workspace và nội dung dạng base64.
+    /// gRPC definition files the template needs: workspace path and base64 content.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     files: BTreeMap<String, String>,
 }
 
-/// Như `Tree` nhưng không có ID, vì mỗi lần dùng mẫu là một collection mới.
+/// Like `Tree` without IDs, since each use makes a new collection.
 #[derive(Clone, Serialize, Deserialize)]
 struct Branch {
     doc: Doc,
@@ -104,11 +104,11 @@ struct TemplateInfo {
     id: String,
     name: String,
     about: String,
-    /// Do người dùng lưu, nên xóa được.
+    /// Saved by the user, so deletable.
     mine: bool,
-    /// Số request bên trong.
+    /// Requests inside.
     requests: usize,
-    /// Vì sao không dùng được mẫu này.
+    /// Why this template cannot be used.
     problem: Option<String>,
 }
 
@@ -154,7 +154,7 @@ struct TemplateId {
     id: String,
 }
 
-/// Một chỗ người dùng điền trước khi tạo collection.
+/// A blank the user fills before creating the collection.
 #[derive(Serialize, TS)]
 struct Blank {
     name: String,
@@ -214,9 +214,9 @@ fn text_of(value: &Value) -> String {
 #[derive(Deserialize, TS)]
 struct UseTemplate {
     id: String,
-    /// Tên của collection mới.
+    /// Name of the new collection.
     name: String,
-    /// Giá trị cho các biến mà mẫu hỏi.
+    /// Values for the variables the template asks.
     values: BTreeMap<String, String>,
     language: TemplateLanguage,
 }
@@ -224,7 +224,7 @@ struct UseTemplate {
 #[derive(Serialize, TS)]
 struct TemplateUsed {
     id: String,
-    /// File định nghĩa mà workspace đã có với nội dung khác nên được giữ nguyên.
+    /// Definition files the workspace already had with other content, so kept.
     kept: Vec<String>,
 }
 
@@ -270,7 +270,7 @@ async fn apply(ctx: Ctx, params: UseTemplate) -> Result<TemplateUsed, ApiError> 
 
 #[derive(Deserialize, TS)]
 struct SaveTemplate {
-    /// Collection sẽ thành mẫu.
+    /// The collection becoming the template.
     item: String,
     name: String,
     about: String,
@@ -279,7 +279,7 @@ struct SaveTemplate {
 #[derive(Serialize, TS)]
 struct SavedTemplate {
     id: String,
-    /// Tên những chỗ đã được bỏ trống vì trông như bí mật.
+    /// Names of places blanked because they looked secret.
     blanked: Vec<String>,
 }
 
@@ -324,7 +324,7 @@ async fn save(ctx: Ctx, params: SaveTemplate) -> Result<SavedTemplate, ApiError>
     })
 }
 
-/// Giá trị bí mật của collection, phòng khi người dùng cũng gõ thẳng chúng vào request.
+/// The collection's secret values, in case the user also typed them into requests.
 fn known_secrets(ctx: &Ctx, collection: &str) -> Result<Vec<String>, ApiError> {
     let owner = ctx.secret_owner(collection)?;
     let mut values = vec![];
@@ -382,7 +382,7 @@ fn load(ctx: &Ctx, id: &str, language: TemplateLanguage) -> Result<Template, Api
         return Ok(serde_json::from_value(value)?);
     }
     let folder = folder(ctx);
-    // Chỉ mở file có trong danh sách, để ID lạ không dẫn ra ngoài thư mục này.
+    // Only opens files in the list, so a strange ID cannot lead outside this directory.
     if !saved_ids(&folder)?.iter().any(|known| known == id) {
         return Err(ApiError::not_found("this template no longer exists"));
     }
@@ -391,7 +391,8 @@ fn load(ctx: &Ctx, id: &str, language: TemplateLanguage) -> Result<Template, Api
         .map_err(|error| ApiError::refused(format!("this template's file is damaged: {error}")))
 }
 
-/// Mẫu có sẵn viết script và body thành mảng các dòng cho dễ đọc; ở đây chúng được ghép lại.
+/// Built-in templates write scripts and bodies as arrays of lines for readability; here they are
+/// joined.
 fn localize(value: Value, language: TemplateLanguage) -> Value {
     match value {
         Value::String(text) => pick(&text, language).into(),

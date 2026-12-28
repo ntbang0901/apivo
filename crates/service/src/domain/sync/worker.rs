@@ -1,4 +1,4 @@
-//! Tác vụ nền: mỗi workspace nối một tác vụ đồng bộ, mỗi server một tác vụ chờ tin.
+//! Background tasks: one sync task per connected workspace, one listening task per server.
 
 use std::{sync::Arc, time::Duration};
 
@@ -15,16 +15,16 @@ use super::{
 };
 use crate::{ApiError, app::WeakApp, domain::remote::connect, settings::SyncListen};
 
-/// Đợi yên chừng này sau lần sửa cuối rồi mới gửi.
+/// Send after this long quiet following the last edit.
 const QUIET: Duration = Duration::from_millis(1500);
-/// Sửa liên tục thì cũng không đợi quá chừng này.
+/// Continuous editing does not wait longer than this.
 const LONGEST: Duration = Duration::from_secs(10);
-/// Phòng khi sót một tin.
+/// In case a notification is missed.
 const EVERY: Duration = Duration::from_secs(300);
 const POLL: Duration = Duration::from_secs(30);
 const HELD: Duration = Duration::from_secs(25);
 
-/// 1, 2, 4… tới 300 giây, cộng ngẫu nhiên 20% để cả văn phòng không cùng nối lại một lúc.
+/// 1, 2, 4… up to 300 seconds, plus 20% jitter so a whole office does not reconnect at once.
 fn backoff(failures: u32) -> Duration {
     let base = Duration::from_secs(1 << failures.saturating_sub(1).min(8)).min(EVERY);
     let random =
@@ -80,7 +80,7 @@ pub(crate) async fn work(weak: WeakApp, session: Arc<Session>) {
         } else {
             EVERY
         };
-        // Không giữ app trong lúc chờ, để đóng app được.
+        // Does not hold the app while waiting, so it can close.
         drop((app, space));
         let heard = async {
             match &mut news {
@@ -117,7 +117,7 @@ fn note(app: &crate::App, error: &ApiError) {
         .note(&format!("sync: {}", crate::diary::scrub(&error.message)));
 }
 
-/// Chờ tin từ một server và đánh thức các workspace nối với nó.
+/// Waits for news from one server and wakes the workspaces connected to it.
 pub(crate) async fn watch(weak: WeakApp, remote: String, news: watch::Sender<u64>) {
     let mut tag = String::new();
     let mut failures = 0;
@@ -146,7 +146,7 @@ pub(crate) async fn watch(weak: WeakApp, remote: String, news: watch::Sender<u64
         };
         match answer {
             Ok(feed) => {
-                // Vừa nối lại được cũng là tin: thứ đang chờ gửi đi ngay.
+                // Reconnecting is news too: send what was waiting.
                 if feed.tag != tag || failures > 0 {
                     tag = feed.tag;
                     news.send_modify(|count| *count += 1);
