@@ -12,6 +12,7 @@ mod find;
 mod lint;
 mod merge;
 mod pick;
+mod spots;
 mod tree;
 mod workspace;
 
@@ -36,12 +37,15 @@ pub use doc::{
 pub use file::{Parsed, file_text, file_text_after, kind_of, parse_file};
 pub use find::SplitKey;
 pub use lint::{Finding, FindingCode, Fix, apply_fix, lint, lint_text};
-pub use merge::{Merged, merge};
+pub use merge::{Merged, merge, merge_content, merge_lines};
 pub use pick::{Picked, passed_over, picks};
+pub use spots::{Spot, Step, choose};
 pub use tree::{Tree, id_from, new_id};
 pub use workspace::{
-    Change, Entry, GLOBALS, MANIFEST, MONITORS, Manifest, MonitorEntry, Place, Placed, Problem,
-    Removed, Save, StoreError, Workspace, as_yaml, carry_mock_files, dataset_file, is_mock_helper,
-    is_mock_scenario, is_portable, mock_files_at_run, parse_monitor, read_monitors,
-    shared_mock_files, write_atomically, write_dataset_file,
+    Change, Content, Entry, GLOBALS, MANIFEST, MONITOR_KIND, MONITORS, Manifest, MonitorEntry,
+    Place, Placed, Problem, Raw, Removed, SHARED_DIRS, SHARED_FILE, Save, StoreError, Workspace,
+    as_yaml, carries_only_its_files, carry_mock_files, content_from_yaml, content_of, content_yaml,
+    dataset_file, is_mock_helper, is_mock_scenario, is_portable, is_shared_path, mock_files_at_run,
+    parse_monitor, read_monitors, settle_files, shared_mock_files, write_atomically,
+    write_dataset_file,
 };

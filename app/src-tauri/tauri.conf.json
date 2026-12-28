@@ -49,6 +49,12 @@
       "app"
     ],
     "category": "DeveloperTool",
+    "publisher": "apivo",
+    "homepage": "https://ntbang0901.github.io/apivo/",
+    "license": "Apache-2.0",
+    "copyright": "Copyright 2026 The apivo authors",
+    "shortDescription": "API client for HTTP, gRPC and WebSocket",
+    "longDescription": "Build, send and test API requests. Everything you create stays in plain files on your own disk, with no account.",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

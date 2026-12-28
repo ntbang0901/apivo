@@ -94,6 +94,7 @@ struct Inner {
     runs: Runs,
     datasets: Datasets,
     asks: Asks,
+    sync: domain::sync::Hub,
     clock: Clock,
     /// Đóng vai bộ lập lịch của hệ điều hành khi thử.
     background: OnceLock<background::Fake>,
@@ -188,6 +189,7 @@ impl App {
             runs: Runs::default(),
             datasets,
             asks: Asks::default(),
+            sync: domain::sync::Hub::default(),
             clock: Clock::default(),
             background: background::Fake::from_env().map_or_else(OnceLock::new, OnceLock::from),
             conditions: OnceLock::new(),
@@ -373,6 +375,10 @@ impl App {
         &self.0.vault
     }
 
+    pub(crate) fn sync(&self) -> &domain::sync::Hub {
+        &self.0.sync
+    }
+
     pub(crate) fn sample(&self) -> &tokio::sync::OnceCell<u16> {
         &self.0.sample
     }
@@ -496,6 +502,7 @@ impl App {
             left
         };
         if let Some(space) = left {
+            self.sync().left(id);
             space.sockets.close_all();
             self.terminals().close_workspace(id);
             self.mocks().stop_workspace(id);
@@ -518,6 +525,7 @@ impl App {
         if let Some(space) = space {
             space.sockets.close_all();
         }
+        self.sync().left(id);
         self.terminals().close_workspace(id);
         self.mocks().stop_workspace(id);
     }

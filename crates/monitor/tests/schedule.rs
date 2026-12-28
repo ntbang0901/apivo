@@ -1,19 +1,21 @@
-use chrono::{DateTime, Duration, TimeZone, Timelike, Utc};
-use chrono_tz::Tz;
+use jiff::{Timestamp, civil::date, tz::TimeZone};
 use s1post_monitor::{MOST_SLOTS, Schedule, ScheduleError};
 
-fn at(zone: &str, year: i32, month: u32, day: u32, hour: u32, minute: u32) -> i64 {
-    let zone: Tz = zone.parse().unwrap();
-    let found = zone.with_ymd_and_hms(year, month, day, hour, minute, 0);
-    found.earliest().unwrap().timestamp_millis()
+/// Tính bằng mili giây.
+const MINUTE: i64 = 60_000;
+
+fn at(zone: &str, year: i16, month: i8, day: i8, hour: i8, minute: i8) -> i64 {
+    let wall = date(year, month, day).at(hour, minute, 0, 0);
+    let zone = TimeZone::get(zone).unwrap();
+    zone.to_timestamp(wall).unwrap().as_millisecond()
 }
 
 fn shown(zone: &str, slots: &[i64]) -> Vec<String> {
-    let zone: Tz = zone.parse().unwrap();
+    let zone = TimeZone::get(zone).unwrap();
     let show = |slot: &i64| {
-        let time = DateTime::from_timestamp_millis(*slot).unwrap();
-        time.with_timezone(&zone)
-            .format("%d/%m %H:%M %:z")
+        let time = Timestamp::from_millisecond(*slot).unwrap();
+        time.to_zoned_datetime(zone.clone())
+            .strftime("%d/%m %H:%M %:z")
             .to_string()
     };
     slots.iter().map(show).collect()
@@ -37,8 +39,8 @@ fn frequent_schedules_stay_right_around_clock_changes() {
         ("Australia/Lord_Howe", 2026, 10, 4),
     ];
     for (name, year, month, day) in changes {
-        let zone: Tz = name.parse().unwrap();
-        let start = Utc.with_ymd_and_hms(year, month, day, 0, 0, 0).unwrap() - Duration::hours(24);
+        let zone = TimeZone::get(name).unwrap();
+        let start = at("UTC", year, month, day, 0, 0) - 24 * 60 * MINUTE;
         for (cron, step) in [
             ("*/30 * * * *", 30),
             ("*/5 * * * *", 5),
@@ -47,14 +49,16 @@ fn frequent_schedules_stay_right_around_clock_changes() {
         ] {
             let schedule = Schedule::parse(cron, name).unwrap();
             for quarter in 0..(48 * 4) {
-                let after = start + Duration::minutes(quarter * 15);
-                let to = after + Duration::minutes(97);
+                let after = start + quarter * 15 * MINUTE;
+                let to = after + 97 * MINUTE;
                 let wanted: Vec<i64> = (1..=97)
-                    .map(|minute| after + Duration::minutes(minute))
-                    .filter(|time| time.with_timezone(&zone).minute() % step == 0)
-                    .map(|time| time.timestamp_millis())
+                    .map(|minute| after + minute * MINUTE)
+                    .filter(|time| {
+                        let time = Timestamp::from_millisecond(*time).unwrap();
+                        zone.to_datetime(time).minute() % step == 0
+                    })
                     .collect();
-                let slots = schedule.slots(after.timestamp_millis(), to.timestamp_millis());
+                let slots = schedule.slots(after, to);
                 let found = slots.map_or((0, 0), |slots| (slots.count as usize, slots.last));
                 let expected = wanted.last().map_or((0, 0), |last| (wanted.len(), *last));
                 assert_eq!(found, expected, "{name} {cron} từ {after}");
@@ -200,7 +204,18 @@ fn a_date_that_never_comes_is_refused_right_away() {
 fn a_long_absence_counts_up_to_a_limit_and_still_finds_the_latest() {
     let schedule = Schedule::parse("* * * * *", "UTC").unwrap();
     let now = at("UTC", 2026, 6, 1, 12, 0) + 30_000;
-    let month = Duration::days(30).num_milliseconds();
+    let month = 30 * 24 * 60 * MINUTE;
     let slots = schedule.slots(now - month, now).unwrap();
     assert_eq!((slots.count, slots.last), (MOST_SLOTS, now - 30_000));
+}
+
+/// Vancouver giữ giờ mùa hè quanh năm từ mùa đông 2026. Bảng múi giờ cũ thì chạy trễ một giờ.
+#[test]
+fn time_zone_rules_are_up_to_date() {
+    let zone = "America/Vancouver";
+    let nine = Schedule::parse("0 9 * * *", zone).unwrap();
+    let from = Timestamp::from_second(1_798_426_800)
+        .unwrap()
+        .as_millisecond();
+    assert_eq!(shown(zone, &nine.next(from, 1)), ["28/12 09:00 -07:00"]);
 }

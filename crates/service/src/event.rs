@@ -13,6 +13,7 @@ use crate::domain::{
     monitor::MonitorPoint,
     run::result::{RunCounts, RunEntry, RunRow},
     socket::{SocketClosed, SocketHeartbeat, SocketRetry, SocketState},
+    sync::LinkState,
     workspace::CloneStage,
 };
 
@@ -212,6 +213,12 @@ pub enum AppEvent {
         closed: Option<SocketClosed>,
         heartbeat: SocketHeartbeat,
         step: u64,
+    },
+    /// Server đã thêm, bỏ, đăng nhập hay đăng xuất.
+    RemotesChanged,
+    /// Trạng thái đồng bộ của workspace đang mở đã đổi.
+    SyncChanged {
+        state: LinkState,
     },
     /// Có sự kiện bị rơi vì nơi nghe quá chậm. Giao diện phải đọc lại mọi thứ.
     Resync,

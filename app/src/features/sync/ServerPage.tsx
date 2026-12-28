@@ -1,0 +1,137 @@
+import { Plus } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import type { ServerView, SyncListen } from '@/engine/api';
+import { call, errorMessage } from '@/engine/client';
+import { attempt } from '@/features/parts/items';
+import { useFitsSearch } from '@/features/parts/settingSearch';
+import { t } from '@/i18n';
+import { onEngine } from '@/state/events';
+import { changeSettings, useSettings } from '@/state/settings';
+import { Button } from '@/ui/Button';
+import { confirm } from '@/ui/dialogs';
+import { Banner } from '@/ui/Notice';
+import { Segmented } from '@/ui/Toggle';
+import { openConnect, openSignIn } from './ConnectDialog';
+import styles from './sync.module.css';
+
+function useServers() {
+  const [list, setList] = useState<ServerView[] | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const read = useCallback(() => {
+    call('remote.list')
+      .then((found) => {
+        setList(found);
+        setProblem(null);
+      })
+      .catch((error) => setProblem(errorMessage(error)));
+  }, []);
+  useEffect(() => {
+    read();
+    return onEngine('remotesChanged', read);
+  }, [read]);
+  return { list, problem };
+}
+
+async function forget(server: ServerView): Promise<void> {
+  const agreed = await confirm({
+    title: t('Bỏ server “{name}”?', { name: server.name }),
+    message: server.workspaces.length
+      ? t('{names} sẽ thôi đồng bộ. File ở máy này giữ nguyên.', {
+          names: server.workspaces.join(', '),
+        })
+      : t('Đăng xuất và bỏ server khỏi máy này.'),
+    confirmLabel: t('Bỏ server'),
+    danger: true,
+  });
+  if (agreed) await attempt(t('Chưa bỏ được'), () => call('remote.forget', { server: server.id }));
+}
+
+function Server({ server }: { server: ServerView }) {
+  const { address, pin, account, workspaces } = server;
+  const signOut = () =>
+    attempt(t('Chưa đăng xuất được'), () => call('remote.signOut', { server: server.id }));
+  return (
+    <li className={styles.server} aria-label={server.name}>
+      <div className={styles.words}>
+        <strong>{server.name}</strong>
+        <span className={styles.address}>{address}</span>
+        <span className={styles.dim}>
+          {account ? t('Đăng nhập: {name}', { name: account.login }) : t('Đã đăng xuất')}
+          {workspaces.length > 0 && ` · ${workspaces.join(', ')}`}
+        </span>
+      </div>
+      <div className={styles.buttons}>
+        {account ? (
+          <Button size="sm" onClick={() => void signOut()}>
+            {t('Đăng xuất')}
+          </Button>
+        ) : (
+          <Button size="sm" onClick={() => void openSignIn({ address, pin, login: '' })}>
+            {t('Đăng nhập')}
+          </Button>
+        )}
+        <Button size="sm" variant="ghost" onClick={() => void forget(server)}>
+          {t('Bỏ…')}
+        </Button>
+      </div>
+    </li>
+  );
+}
+
+export const listenRow = () => t('Cách nghe tin từ server');
+const serversRow = () => t('Server đồng bộ');
+
+export function ServerPage() {
+  const showsServers = useFitsSearch(serversRow(), 'server');
+  const showsListen = useFitsSearch(listenRow(), 'server');
+  return (
+    <>
+      {showsServers && <Servers />}
+      {showsListen && <Listen />}
+    </>
+  );
+}
+
+function Servers() {
+  const { list, problem } = useServers();
+  return (
+    <div data-setting={serversRow()} className={styles.page}>
+      {problem && <Banner kind="error">{problem}</Banner>}
+      {list?.length === 0 && <p className={styles.dim}>{t('Máy này chưa thêm server nào.')}</p>}
+      <ul className={styles.servers}>
+        {list?.map((server) => (
+          <Server key={server.id} server={server} />
+        ))}
+      </ul>
+      <Button icon={Plus} onClick={() => void openConnect()}>
+        {t('Thêm server…')}
+      </Button>
+    </div>
+  );
+}
+
+function Listen() {
+  const listen = useSettings((settings) => settings.syncListen);
+  return (
+    <div data-setting={listenRow()} className={styles.setting}>
+      <div className={styles.words}>
+        {listenRow()}
+        <span className={styles.hint}>
+          {listen === 'auto'
+            ? t('Server báo ngay khi có gì mới.')
+            : t('Hỏi mỗi 30 giây, cho mạng hay cắt kết nối giữ lâu.')}
+        </span>
+      </div>
+      <Segmented<SyncListen>
+        size="md"
+        label={listenRow()}
+        value={listen}
+        options={[
+          { value: 'auto', label: t('Tự động') },
+          { value: 'poll', label: t('Chỉ hỏi định kỳ') },
+        ]}
+        onChange={(syncListen) => changeSettings({ syncListen })}
+      />
+    </div>
+  );
+}

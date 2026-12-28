@@ -11,8 +11,9 @@ import {
 import { useMemo } from 'react';
 import { t } from '@/i18n';
 import { barMenu } from '@/shell/bars';
-import { contributions, findCommand, runCommand } from '@/shell/registry';
-import { shortcutOf } from '@/shell/shortcuts';
+import { creatorSearch, groupedCreators } from '@/shell/creators';
+import { runCommand } from '@/shell/registry';
+import { useShortcut } from '@/shell/shortcuts';
 import { isItem, useTree } from '@/state/tree';
 import { IconButton } from '@/ui/Button';
 import { Menu, type MenuEntry } from '@/ui/Menu';
@@ -42,16 +43,7 @@ export function ItemsHead() {
     checked: order === value,
     onSelect: () => setOrder(value),
   });
-  const creators = (): MenuEntry[] =>
-    contributions('creators').map(({ title, icon, command, run }) => {
-      const known = command ? findCommand(command) : undefined;
-      return {
-        label: title(),
-        icon,
-        shortcut: known && shortcutOf(known),
-        onSelect: () => void run(),
-      };
-    });
+  const shortcut = useShortcut('app.new');
   const more = (): MenuEntry[] => [
     {
       label: t('Tạo từ mẫu…'),
@@ -75,8 +67,8 @@ export function ItemsHead() {
   return (
     <div className={styles.head}>
       <FilterBar />
-      <Menu items={creators}>
-        <IconButton label={t('Tạo mới')} icon={Plus} size="sm" />
+      <Menu items={groupedCreators} search={creatorSearch()}>
+        <IconButton label={t('Tạo mới')} icon={Plus} size="sm" shortcut={shortcut} data-new />
       </Menu>
       <IconButton
         label={t('Nhập dữ liệu')}

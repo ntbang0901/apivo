@@ -93,6 +93,19 @@ fn a_hand_written_file_gets_the_monitor_defaults_and_keeps_unknown_keys() {
 }
 
 #[test]
+fn a_monitor_file_that_vanishes_after_the_last_read_is_not_an_empty_monitor() {
+    let mut shop = Shop::new();
+    let dir = shop.workspace.root().join("monitors");
+    fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("dem.yaml");
+    fs::write(&path, "id: may-1\nname: Đêm\ntargets: [a]\n").unwrap();
+    shop.workspace.reload().unwrap();
+    fs::remove_file(&path).unwrap();
+    let raw = shop.workspace.raw_monitor("may-1");
+    assert!(matches!(raw, Err(StoreError::Conflict { .. })), "{raw:?}");
+}
+
+#[test]
 fn a_broken_file_still_shows_with_the_place_that_is_wrong() {
     let mut shop = Shop::new();
     let dir = shop.workspace.root().join("monitors");

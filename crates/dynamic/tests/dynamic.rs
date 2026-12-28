@@ -1,7 +1,7 @@
 use std::collections::{BTreeSet, HashSet};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use chrono::{DateTime, Local, TimeDelta};
+use jiff::{SignedDuration, Timestamp};
 use regex::Regex;
 use s1post_dynamic::{Dynamic, all, generate};
 use serde_json::{Map, Value};
@@ -96,8 +96,10 @@ fn timestamp_is_whole_seconds_now() {
 
 #[test]
 fn iso_timestamp_is_now_in_utc() {
-    let value = DateTime::parse_from_rfc3339(&new("$isoTimestamp")).unwrap();
-    assert!((Local::now().signed_duration_since(value)).abs() < TimeDelta::seconds(5));
+    let text = new("$isoTimestamp");
+    assert_eq!((text.len(), text.ends_with('Z')), (24, true), "{text}");
+    let value: Timestamp = text.parse().unwrap();
+    assert!(Timestamp::now().duration_since(value).abs() < SignedDuration::from_secs(5));
 }
 
 #[test]
@@ -111,27 +113,24 @@ fn random_int_reaches_both_ends() {
 
 #[test]
 fn dates_stay_in_their_window() {
-    let age = |name: &str| -> Vec<TimeDelta> {
+    let age = |name: &str| -> Vec<SignedDuration> {
         draws(name)
             .iter()
             .map(|text| {
                 let bare = text.split(" (").next().unwrap();
-                let at = DateTime::parse_from_str(bare, "%a %b %d %Y %H:%M:%S GMT%z").unwrap();
-                Local::now().signed_duration_since(at)
+                let at = Timestamp::strptime("%a %b %d %Y %H:%M:%S GMT%z", bare).unwrap();
+                Timestamp::now().duration_since(at)
             })
             .collect()
     };
-    let (zero, day, year) = (TimeDelta::zero(), TimeDelta::days(1), TimeDelta::days(366));
+    let days = |count: i64| SignedDuration::from_hours(24 * count);
+    let (zero, day, year) = (SignedDuration::ZERO, days(1), days(366));
     assert!(
         age("$randomDatePast")
             .iter()
             .all(|a| *a > zero && *a < year)
     );
-    assert!(
-        age("$randomDatePast")
-            .iter()
-            .any(|a| *a > TimeDelta::days(180))
-    );
+    assert!(age("$randomDatePast").iter().any(|a| *a > days(180)));
     assert!(
         age("$randomDateFuture")
             .iter()
@@ -140,7 +139,7 @@ fn dates_stay_in_their_window() {
     assert!(
         age("$randomDateRecent")
             .iter()
-            .all(|a| *a >= zero && *a <= day + TimeDelta::seconds(5))
+            .all(|a| *a >= zero && *a <= day + SignedDuration::from_secs(5))
     );
 }
 

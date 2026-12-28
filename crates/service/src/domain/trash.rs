@@ -2,7 +2,11 @@
 
 mod restore;
 
-use std::{collections::HashMap, fs, path::PathBuf};
+use std::{
+    collections::{HashMap, HashSet},
+    fs,
+    path::PathBuf,
+};
 
 use s1post_local::{TrashEntry, now};
 use s1post_store::{Doc, Kind, Place, Removed, StoreError, Workspace};
@@ -18,7 +22,7 @@ use crate::{
 
 use s1post_shared::trash as shared;
 use s1post_shared::trash::Origin;
-pub(crate) use s1post_shared::trash::{Thrown, throw};
+pub(crate) use s1post_shared::trash::{Thrown, TrashReason, throw};
 
 pub(crate) use restore::bring_back;
 
@@ -33,6 +37,47 @@ pub(crate) fn routes() -> Vec<Route> {
     ];
     routes.extend(restore::routes());
     routes
+}
+
+/// [`throw`] cho thứ mà đồng bộ cất đi chứ không phải người dùng.
+pub(crate) fn throw_away(
+    files: &mut Workspace,
+    id: &str,
+    folder: &std::path::Path,
+    reason: &TrashReason,
+) -> (Vec<Thrown>, Option<StoreError>) {
+    let (mut thrown, error) = throw(files, &[id.to_owned()], folder);
+    for one in &mut thrown {
+        one.origin.reason = Some(reason.clone());
+    }
+    (thrown, error)
+}
+
+/// ID của mọi phần tử mà chính app đã xóa khỏi workspace này, kể cả những thứ nằm bên trong.
+pub(crate) fn removed_here(app: &App, workspace: &str) -> Result<HashSet<String>, ApiError> {
+    let mut ids = HashSet::new();
+    for entry in app.db().trash()? {
+        let origin: Origin = serde_json::from_value(entry.origin.clone())?;
+        if entry.workspace != workspace || origin.reason.is_some() {
+            continue;
+        }
+        ids.extend(ids_in(&entry, &origin));
+    }
+    Ok(ids)
+}
+
+/// ID của phần tử đã xóa và mọi thứ nằm trong nó.
+fn ids_in(entry: &TrashEntry, origin: &Origin) -> Vec<String> {
+    let mut ids = vec![origin.item.clone()];
+    if origin.inside > 0 {
+        let inside = Workspace::peek(&removed(entry, origin));
+        ids.extend(
+            inside
+                .iter()
+                .flat_map(|files| files.entries().map(|one| one.id.clone())),
+        );
+    }
+    ids
 }
 
 /// Chỗ để file đã xóa của workspace đang làm việc.
@@ -62,6 +107,8 @@ pub(crate) fn announce(app: &App) {
 #[serde(rename_all = "camelCase")]
 struct TrashItem {
     id: String,
+    /// ID của phần tử lúc còn trong cây.
+    item: String,
     kind: Kind,
     name: String,
     /// Chỉ có ở request.
@@ -79,6 +126,8 @@ struct TrashItem {
     workspace_name: String,
     /// `null` khi không còn thấy thư mục của workspace đó.
     workspace_path: Option<String>,
+    /// `null` khi người dùng tự xóa ở máy này.
+    reason: Option<TrashReason>,
 }
 
 async fn list(ctx: Ctx, _: Nothing) -> Result<Vec<TrashItem>, ApiError> {
@@ -98,6 +147,7 @@ async fn list(ctx: Ctx, _: Nothing) -> Result<Vec<TrashItem>, ApiError> {
         });
         items.push(TrashItem {
             id: entry.id,
+            item: origin.item,
             kind: origin.kind,
             name: entry.name,
             method: origin.method,
@@ -109,6 +159,7 @@ async fn list(ctx: Ctx, _: Nothing) -> Result<Vec<TrashItem>, ApiError> {
             workspace: entry.workspace,
             workspace_name: known.map_or(origin.workspace_name, |known| known.name.clone()),
             workspace_path: path.as_ref().map(|path| path.display().to_string()),
+            reason: origin.reason,
         });
     }
     Ok(items)
@@ -241,6 +292,10 @@ fn own_dir(app: &App, origin: &Origin) -> Option<PathBuf> {
 
 fn discard(app: &App, id: &str) -> Result<(), ApiError> {
     let (entry, origin) = find(app, id)?;
+    // Đồng bộ còn chưa gửi lệnh xóa thì phải nhớ đây là người dùng tự xóa, sau khi dấu ở đây mất.
+    if origin.reason.is_none() {
+        app.sync().purged(&entry.workspace, ids_in(&entry, &origin));
+    }
     if let Some(dir) = own_dir(app, &origin) {
         match fs::remove_dir_all(dir) {
             Err(error) if error.kind() != std::io::ErrorKind::NotFound => {

@@ -39,4 +39,7 @@ export const english: Dictionary = {
   'Không bao giờ': 'Never',
   'Không còn thấy thư mục của workspace cũ, nên phải chọn workspace khác để khôi phục.':
     "The old workspace folder can't be found, so pick another workspace to restore into.",
+  'Không còn quyền xem': 'You can no longer see it',
+  '{name} xóa trên server': '{name} deleted it on the server',
+  'Đã xóa trên server': 'Deleted on the server',
 };

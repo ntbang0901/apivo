@@ -49,7 +49,19 @@ export function showInTree(item: string, example: string): void {
   if (workspace) useOpenedLink.setState({ link: { workspace: workspace.id, item, example } });
 }
 
+const others: { prefix: RegExp; open: (text: string) => void }[] = [];
+
+/** Tính năng nhận thêm một kiểu link `s1post://`. */
+export function addLinkHandler(prefix: RegExp, open: (text: string) => void): void {
+  others.push({ prefix, open });
+}
+
 export async function openLink(text: string): Promise<boolean> {
+  const other = others.find(({ prefix }) => prefix.test(text.trim()));
+  if (other) {
+    other.open(text);
+    return true;
+  }
   const link = parseLink(text);
   return link ? goTo(link) : refuse(t('Link này không đúng dạng của app'));
 }

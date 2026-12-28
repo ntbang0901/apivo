@@ -4,6 +4,7 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
+license.workspace = true
 description = "Lấy và làm mới token OAuth 2.0: dựng request, đọc câu trả lời. Không gửi gì và không biết gì về app"
 
 [dependencies]

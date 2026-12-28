@@ -26,6 +26,7 @@ import { closeTabs } from './closing';
 import styles from './EditorArea.module.css';
 import { keepScroll } from './keepScroll';
 import { useFocusMode, useSwapped } from './layout';
+import { NewMenu } from './NewMenu';
 import { contributions } from './registry';
 import { Safe } from './Safe';
 import { SidePanelIcons } from './SidePanelIcons';
@@ -188,6 +189,7 @@ export function EditorArea() {
       />
       <TabStripCare area={area} />
       <TabSwitcher />
+      <NewMenu />
     </>
   );
 }

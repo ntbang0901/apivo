@@ -22,9 +22,11 @@ pub enum ChangeKind {
     Removed,
     Restored,
     Imported,
+    /// Nhận từ server.
+    Synced,
 }
 
-const KINDS: [(ChangeKind, &str); 7] = [
+const KINDS: [(ChangeKind, &str); 8] = [
     (ChangeKind::Baseline, "baseline"),
     (ChangeKind::Created, "created"),
     (ChangeKind::Edited, "edited"),
@@ -32,6 +34,7 @@ const KINDS: [(ChangeKind, &str); 7] = [
     (ChangeKind::Removed, "removed"),
     (ChangeKind::Restored, "restored"),
     (ChangeKind::Imported, "imported"),
+    (ChangeKind::Synced, "synced"),
 ];
 
 impl ChangeKind {

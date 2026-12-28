@@ -2,6 +2,9 @@ import type { Dictionary } from '@/i18n';
 
 /** Chữ của tab, bố cục cửa sổ và những hộp thoại khi lưu, khi đóng. */
 export const english: Dictionary = {
+  'Tạo mới…': 'New…',
+  'Tìm thứ muốn tạo…': 'Search…',
+  'Không có thứ nào khớp': 'No matches',
   '{count} tab chưa lưu': '{count} unsaved {count:tab|tabs}',
   'Chọn ít nhất một tab': 'Pick at least one tab',
   'Tìm một tab': 'Find a tab',

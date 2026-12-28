@@ -16,13 +16,14 @@ use crate::{
     },
 };
 
-const VERBS: [(&str, &str); 6] = [
+const VERBS: [(&str, &str); 7] = [
     ("created", "thêm"),
     ("edited", "sửa"),
     ("removed", "xóa"),
     ("moved", "chuyển"),
     ("restored", "khôi phục"),
     ("imported", "nhập"),
+    ("synced", "đồng bộ"),
 ];
 
 fn verb(action: &str) -> &'static str {

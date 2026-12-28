@@ -1,0 +1,50 @@
+use s1post_core::APP_NAME;
+use s1post_http::HttpError;
+use s1post_wire::ErrorInfo;
+
+/// Không câu nào chứa khóa đăng nhập.
+#[derive(Debug, thiserror::Error)]
+pub enum RemoteError {
+    #[error("could not reach the server: {0}")]
+    Offline(String),
+    #[error(
+        "the server at this address is not the one you connected to. Its owner may have changed the certificate, \
+         or someone may be in between. Ask the owner, then paste a new invite link"
+    )]
+    WrongServer {
+        /// Vân tay của chứng chỉ server vừa trình.
+        seen: Option<[u8; 32]>,
+    },
+    #[error("{0}")]
+    NoKey(String),
+    #[error("{}", .0.message)]
+    Refused(Box<ErrorInfo>),
+    #[error(
+        "something between this computer and the server refused a large upload. Ask the server owner to raise the \
+         upload limit of the reverse proxy to at least 10 MB"
+    )]
+    TooLarge,
+    #[error("{}", version(*server))]
+    Version { server: u32 },
+    #[error(
+        "the server answered with something the app cannot read. Check that the address really is an {APP_NAME} server"
+    )]
+    Broken,
+}
+
+fn version(server: u32) -> &'static str {
+    if server > 1 {
+        "this server is newer than the app. Update the app"
+    } else {
+        "this server is older than the app. Ask its owner to update it"
+    }
+}
+
+impl From<HttpError> for RemoteError {
+    fn from(error: HttpError) -> Self {
+        match error {
+            HttpError::WrongServer { seen } => Self::WrongServer { seen },
+            other => Self::Offline(other.to_string()),
+        }
+    }
+}

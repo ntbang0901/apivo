@@ -5,6 +5,7 @@ import {
   type LucideIcon,
   Pencil,
   Plus,
+  RefreshCw,
   RotateCcw,
   Trash2,
   TriangleAlert,
@@ -54,7 +55,7 @@ const own = (names: Partial<Record<string, () => string>>, name: string): string
   names[name]?.() ?? name;
 
 /** Tên của một mục con như người dùng thấy, hoặc `null` khi nói ra cũng không thêm được gì. */
-function nameIn(part: string, name: string): string | null {
+export function nameIn(part: string, name: string): string | null {
   switch (part) {
     case 'settings':
       return settingTitle(name) ?? name;
@@ -119,5 +120,6 @@ export const LOOKS: Record<ChangeAction | HistoryAction, Look> = {
   conflict: { icon: TriangleAlert, label: () => t('Xung đột'), tone: 'warn' },
   restored: { icon: RotateCcw, label: () => t('Đưa về§việc'), tone: 'info' },
   imported: { icon: FolderDown, label: () => t('Nhập§việc'), tone: 'ok' },
+  synced: { icon: RefreshCw, label: () => t('Nhận từ server'), tone: 'info' },
   baseline: { icon: CircleDot, label: () => t('Bản đầu'), tone: 'info' },
 };

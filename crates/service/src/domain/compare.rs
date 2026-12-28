@@ -1,7 +1,7 @@
 //! File bị sửa từ nơi khác trong lúc người dùng còn đang sửa: ghép lại, hoặc cho xem hai bản.
 
 use s1post_runner::Redactor;
-use s1post_store::{Doc, StoreError, as_yaml, merge};
+use s1post_store::{Doc, StoreError, as_yaml, merge_lines};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use ts_rs::TS;
@@ -46,7 +46,7 @@ async fn reconcile(ctx: Ctx, params: Reconcile) -> Result<Reconciled, ApiError> 
             Ok((entry.doc.as_ref().clone(), entry.revision.clone()))
         })
         .await?;
-    let merged = merge(&base, &mine, &theirs)?;
+    let merged = merge_lines(&base, &mine, &theirs)?;
     Ok(Reconciled {
         doc: merged.doc,
         conflicts: merged.conflicts,
@@ -93,8 +93,13 @@ async fn compare(_: Ctx, params: Compare) -> Result<Compared, ApiError> {
 /// Bản đã che những giá trị trông như bí mật gõ thẳng vào.
 pub(crate) fn cover(doc: &Doc) -> Result<Doc, serde_json::Error> {
     let mut value = serde_json::to_value(doc)?;
-    walk(&mut value, "", &Redactor::new());
+    cover_value(&mut value);
     serde_json::from_value(value)
+}
+
+/// [`cover`] trên nội dung đúng như trong file.
+pub(crate) fn cover_value(value: &mut Value) {
+    walk(value, "", &Redactor::new());
 }
 
 /// `place` là khóa đang chứa `value`.

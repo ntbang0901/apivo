@@ -21,7 +21,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 /// Thứ tự ghi lại cho phần tử vốn không có thứ tự. Đứng sau mọi phần tử khác mà JSON vẫn giữ đúng.
-const LAST: i64 = 1 << 52;
+pub(super) const LAST: i64 = 1 << 52;
 /// Khoảng cách giữa hai phần tử liền nhau, để chèn vào giữa mà không phải sửa các file khác.
 const STEP: i64 = 1000;
 
@@ -456,7 +456,7 @@ impl Workspace {
         Ok(copy)
     }
 
-    fn check_place(&self, kind: Kind, place: &Place) -> Result<(), StoreError> {
+    pub(super) fn check_place(&self, kind: Kind, place: &Place) -> Result<(), StoreError> {
         let parent = match &place.parent {
             Some(id) => Some(self.get(id)?.kind),
             None => None,
@@ -514,7 +514,11 @@ impl Workspace {
     }
 
     /// Thư mục chứa các phần tử con của một chỗ.
-    fn children_dir(&self, kind: Kind, parent: Option<&str>) -> Result<PathBuf, StoreError> {
+    pub(super) fn children_dir(
+        &self,
+        kind: Kind,
+        parent: Option<&str>,
+    ) -> Result<PathBuf, StoreError> {
         Ok(match parent {
             Some(id) => self.get(id)?.home().to_owned(),
             None if kind == Kind::Environment => self.root.join(ENVIRONMENTS),
@@ -638,11 +642,11 @@ impl Entry {
     }
 
     /// File của phần tử khi `home` của nó nằm ở chỗ khác.
-    fn path_in(&self, home: &Path) -> PathBuf {
+    pub(super) fn path_in(&self, home: &Path) -> PathBuf {
         path_in(self.kind, home)
     }
 
-    fn order_or(&self, fallback: i64) -> i64 {
+    pub(super) fn order_or(&self, fallback: i64) -> i64 {
         if self.order == i64::MAX {
             fallback
         } else {
@@ -661,7 +665,7 @@ impl Placed {
     }
 }
 
-fn path_in(kind: Kind, home: &Path) -> PathBuf {
+pub(super) fn path_in(kind: Kind, home: &Path) -> PathBuf {
     match kind {
         Kind::Collection => home.join(COLLECTION_FILE),
         Kind::Folder => home.join(FOLDER_FILE),
@@ -682,7 +686,7 @@ fn top_shelf(kind: Kind) -> Kind {
     }
 }
 
-fn file_name(name: &str, kind: Kind, taken: &HashSet<String>) -> PathBuf {
+pub(super) fn file_name(name: &str, kind: Kind, taken: &HashSet<String>) -> PathBuf {
     let stem = free_name(name, taken);
     if kind.has_directory() {
         stem.into()

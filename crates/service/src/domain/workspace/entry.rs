@@ -61,6 +61,7 @@ pub(super) fn settle(
         old.sockets.close_all();
     }
     ctx.app.add_space(space.clone());
+    ctx.app.sync().opened(&ctx.app, &id);
     if old.is_some() {
         ctx.app.emit(Some(id), AppEvent::WorkspaceMoved { path });
     }

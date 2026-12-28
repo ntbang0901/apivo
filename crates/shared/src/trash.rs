@@ -9,6 +9,7 @@ use std::{
 use s1post_local::{Db, TrashEntry, now};
 use s1post_store::{Doc, Kind, Removed, StoreError, Workspace, new_id};
 use serde::{Deserialize, Serialize};
+use ts_rs::TS;
 
 use crate::Error;
 
@@ -95,6 +96,19 @@ pub struct Origin {
     pub workspace_name: String,
     #[serde(default)]
     pub workspace_path: Option<PathBuf>,
+    /// Trống là người dùng tự xóa ở máy này.
+    #[serde(default)]
+    pub reason: Option<TrashReason>,
+}
+
+/// Vì sao đồng bộ cất một thứ đi.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(tag = "why", rename_all = "camelCase")]
+pub enum TrashReason {
+    /// Đã bị xóa trên server. `by` trống khi không biết ai.
+    Remote { by: String },
+    /// Không còn quyền xem.
+    Unseen,
 }
 
 /// Một phần tử vừa rời khỏi cây mà thùng rác chưa ghi nhận.
@@ -130,6 +144,7 @@ pub fn throw(
                     inside,
                     workspace_name: files.manifest().name.clone(),
                     workspace_path: Some(files.root().to_owned()),
+                    reason: None,
                 },
                 removed,
             }),

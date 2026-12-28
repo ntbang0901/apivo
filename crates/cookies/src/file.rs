@@ -3,10 +3,10 @@
 use std::collections::HashMap;
 use std::collections::hash_map::Entry::{Occupied, Vacant};
 
-use chrono::{DateTime, SecondsFormat};
 use s1post_core::value_to_text;
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
+use time::{OffsetDateTime, format_description::well_known::Rfc3339, macros::format_description};
 
 use crate::cookie::{Cookie, CookieError, Entry};
 use crate::{date, domain, parse};
@@ -154,13 +154,16 @@ pub(crate) fn saved(entry: &Entry) -> Value {
 }
 
 fn millis(text: &str) -> Result<i64, &'static str> {
-    DateTime::parse_from_rfc3339(text)
-        .map(|at| at.timestamp_millis())
-        .map_err(|_| "có ngày không đọc được")
+    const UNREADABLE: &str = "có ngày không đọc được";
+    let at = OffsetDateTime::parse(text, &Rfc3339).map_err(|_| UNREADABLE)?;
+    i64::try_from(at.unix_timestamp_nanos().div_euclid(1_000_000)).map_err(|_| UNREADABLE)
 }
 
 fn iso(ms: i64) -> String {
-    DateTime::from_timestamp_millis(ms)
+    OffsetDateTime::from_unix_timestamp_nanos(i128::from(ms) * 1_000_000)
+        .unwrap_or(OffsetDateTime::UNIX_EPOCH)
+        .format(format_description!(
+            "[year]-[month]-[day]T[hour]:[minute]:[second].[subsecond digits:3]Z"
+        ))
         .unwrap_or_default()
-        .to_rfc3339_opts(SecondsFormat::Millis, true)
 }

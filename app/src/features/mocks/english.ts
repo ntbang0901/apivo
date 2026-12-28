@@ -364,7 +364,7 @@ export const english: Dictionary = {
   'Đổi tên kịch bản': 'Rename scenario',
   'Đã có kịch bản tên này': 'A scenario already has this name',
   'Chưa đổi được tên kịch bản': 'Could not rename the scenario',
-  'Các dòng đầu được chép vào file .js của mock, và file đó đi vào Git. Đừng dùng dữ liệu thật của người khác.':
-    "The first rows are copied into the mock's .js file, and that file goes into Git. Don't use other people's real data.",
+  'Các dòng đầu được chép vào file .js của mock, file đó đi vào Git và được đồng bộ cùng workspace. Đừng dùng dữ liệu thật của người khác.':
+    "The first rows are copied into the mock's .js file, which goes into Git and is synced with the workspace. Don't use other people's real data.",
   'Dựng mock từ {name}?': 'Build a mock from {name}?',
 };

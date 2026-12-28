@@ -12,7 +12,7 @@ import { showSection, startMock } from './state';
 /** A mock built from data copies its first rows into the code file, so say so before creating it. */
 export const copiesData = (): string =>
   t(
-    'Các dòng đầu được chép vào file .js của mock, và file đó đi vào Git. Đừng dùng dữ liệu thật của người khác.',
+    'Các dòng đầu được chép vào file .js của mock, file đó đi vào Git và được đồng bộ cùng workspace. Đừng dùng dữ liệu thật của người khác.',
   );
 
 /**

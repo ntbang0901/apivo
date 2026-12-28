@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { blankBody, blankCollection, blankRequest } from '../../src/state/blank';
 import { expect, test } from './app';
 import { fillSample } from './sample';
 
@@ -115,4 +116,53 @@ test('nhảy qua lại giữa request và response, cả khi một nửa đang c
   await expect(page.locator('[data-half="response"]')).toHaveCount(0);
   await run('Tới response');
   await expect(half('response')).toHaveCount(1);
+});
+
+test('tạo và đóng tab bằng phím dù con trỏ đang ở đâu', async ({ openApp, workspace, server }) => {
+  const parent = await workspace.add({ kind: 'collection', ...blankCollection('Kho') });
+  const body = { ...blankBody(), type: 'json' as const, text: '{"a":1}' };
+  const request = blankRequest({ name: 'Danh sách sách', url: `${server.url}/books`, body });
+  await workspace.add({ kind: 'request', ...request }, { parent });
+  const page = await openApp();
+  await page.getByRole('treeitem', { name: 'Kho' }).click();
+  const row = page.getByRole('treeitem', { name: /Danh sách sách/ });
+  await row.dblclick();
+  const tabs = page.locator('[data-tab]');
+  const mine = tabs.filter({ hasText: 'Danh sách sách' });
+  await expect(tabs).toHaveCount(1);
+  await page.keyboard.press('Meta+Enter');
+  await expect(page.getByText('200 OK').filter({ visible: true })).toBeVisible();
+  const add = await page.getByRole('button', { name: 'Tạo request mới' }).boundingBox();
+  if (!add) throw new Error('không thấy nút tạo request mới');
+  const editors = page.locator('.cm-content').filter({ visible: true });
+  const places: Record<string, () => Promise<unknown>> = {
+    'cây bên trái': () => row.click(),
+    'hàng tab': () => mine.click(),
+    'chỗ trống trên hàng tab': () => page.mouse.click(add.x + 90, add.y + 10),
+    'ô địa chỉ': () =>
+      page.getByRole('combobox', { name: 'Địa chỉ' }).filter({ visible: true }).click(),
+    'khung đọc response': () => editors.last().click(),
+    'ô soạn body': async () => {
+      await page.getByRole('tab', { name: /^Body/ }).first().click();
+      await editors.first().click();
+    },
+    'mục của khung soạn': () =>
+      page
+        .getByRole('tab', { name: /^Headers/ })
+        .first()
+        .click(),
+  };
+  for (const [place, go] of Object.entries(places)) {
+    await go();
+    await page.keyboard.press('Meta+t');
+    await expect(tabs, `tạo khi ở ${place}`).toHaveCount(2);
+    await page.keyboard.press('Meta+w');
+    await expect(tabs, `đóng khi ở ${place}`).toHaveCount(1);
+    await expect(mine).toHaveAttribute('aria-selected', 'true');
+    await go();
+    await page.keyboard.press('Meta+Alt+w');
+    await expect(tabs, `đóng không hỏi khi ở ${place}`).toHaveCount(0);
+    await page.keyboard.press('Meta+Shift+t');
+    await expect(mine, `mở lại sau khi đóng từ ${place}`).toHaveCount(1);
+  }
 });

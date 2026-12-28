@@ -489,6 +489,7 @@ export const en: Dictionary = {
   '{count} lần gửi': '{count} {count:send|sends}',
   '{count} mock': '{count} {count:mock|mocks}',
   '{count} dataset': '{count} {count:dataset|datasets}',
+  'Lấy lại': 'Bring back',
   'Lấy từ kho ngoài…': 'Fetch from an external store…',
   'Kho đã bị xóa': 'The store was deleted',
   'Lần gửi sau lấy giá trị mới từ kho': 'The next send fetches a fresh value from the store',

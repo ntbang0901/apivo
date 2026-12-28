@@ -230,6 +230,7 @@ export const english: Dictionary = {
   'App gọi API chạy hoàn toàn trên máy của bạn. Không tài khoản, không gửi số liệu đi đâu.':
     'An API client that runs entirely on your machine. No account, and no data sent anywhere.',
   'Hệ điều hành': 'Operating system',
+  'Giấy phép': 'License',
   'Báo lỗi': 'Report a problem',
   'Thông tin chẩn đoán': 'Diagnostics',
   'Phiên bản, hệ điều hành và nhật ký của app, để dán vào nơi báo lỗi. Không có request, địa chỉ hay thư mục nào.':

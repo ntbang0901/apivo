@@ -185,6 +185,10 @@ export interface Creator {
   title: Text;
   icon: LucideIcon;
   order: number;
+  /** Tên ngắn của một loại request. Menu tạo mới gom những loại này vào mục Request. */
+  requestKind?: string;
+  /** Những từ khác cũng tìm ra mục này trong menu tạo mới. */
+  keywords?: string;
   /** Lệnh làm cùng việc này, để hiện phím tắt. */
   command?: string;
   run: () => unknown;
@@ -204,6 +208,13 @@ export interface ExampleMenuPlace {
 }
 
 /** Mục thêm vào menu của những ví dụ đang chọn trong một request. */
+export interface WorkspaceMenu {
+  id: string;
+  order: number;
+  /** `current`: đúng workspace đang mở ở cửa sổ này. */
+  entries: (current: boolean) => MenuEntry[];
+}
+
 export interface ExampleMenu {
   id: string;
   order: number;
@@ -485,6 +496,8 @@ export interface Feature {
   datasetMenus?: ItemMenu[];
   responseMenus?: ResponseMenu[];
   exampleMenus?: ExampleMenu[];
+  /** Mục thêm vào menu của một workspace ở mọi danh sách. */
+  workspaceMenus?: WorkspaceMenu[];
   sendMenus?: SendMenu[];
   partEditors?: PartEditor[];
   /** Dải nhắc nằm ngay trên nội dung đang soạn. */
@@ -544,6 +557,10 @@ const grouped = (groups: MenuEntry[][]): MenuEntry[] =>
 
 export function itemMenu(nodes: TreeNode[]): MenuEntry[] {
   return grouped(contributions('itemMenus').map(({ entries }) => entries(nodes)));
+}
+
+export function workspaceExtras(current: boolean): MenuEntry[] {
+  return grouped(contributions('workspaceMenus').map(({ entries }) => entries(current)));
 }
 
 export function datasetMenu(node: TreeNode): MenuEntry[] {

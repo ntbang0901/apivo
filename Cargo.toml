@@ -9,6 +9,7 @@ version = "0.2.2"
 edition = "2024"
 rust-version = "1.96"
 publish = false
+license = "Apache-2.0"
 
 [workspace.dependencies]
 s1post-auth = { path = "crates/auth" }
@@ -30,6 +31,7 @@ s1post-mock = { path = "crates/mock" }
 s1post-model = { path = "crates/model" }
 s1post-monitor = { path = "crates/monitor" }
 s1post-oauth = { path = "crates/oauth" }
+s1post-remote = { path = "crates/remote" }
 s1post-report = { path = "crates/report" }
 s1post-runner = { path = "crates/runner" }
 s1post-scan = { path = "crates/scan" }
@@ -39,6 +41,7 @@ s1post-shared = { path = "crates/shared" }
 s1post-socket = { path = "crates/socket" }
 s1post-spec = { path = "crates/spec" }
 s1post-store = { path = "crates/store" }
+s1post-sync = { path = "crates/sync" }
 s1post-testkit = { path = "crates/testkit" }
 s1post-webapi = { path = "crates/webapi" }
 s1post-wire = { path = "crates/wire" }
@@ -50,10 +53,8 @@ axum = { version = "0.8.9", default-features = false, features = ["http1", "json
 base64 = "0.22"
 bytes = "1"
 calamine = "0.41"
-chrono = { version = "0.4.46", default-features = false, features = ["clock"] }
-chrono-tz = "0.10.4"
 clap = { version = "4", features = ["derive", "wrap_help"] }
-croner = "3.0.1"
+croner = { version = "5.0.2", default-features = false, features = ["jiff", "std"] }
 encoding_rs = "0.8"
 flate2 = "1"
 futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
@@ -61,6 +62,7 @@ http-body-util = "0.1.5"
 hyper = { version = "1.13.1", features = ["server", "http1", "http2"] }
 hyper-util = { version = "0.1.22", features = ["tokio", "server-auto", "server-graceful"] }
 iana-time-zone = "0.1.65"
+jiff = { version = "1.1.1", default-features = false, features = ["std", "tz-system", "tzdb-bundle-always"] }
 icu_normalizer = { version = "2", default-features = false, features = ["compiled_data"] }
 icu_properties = { version = "2", default-features = false, features = ["compiled_data"] }
 jaq-core = "3.1"
@@ -127,6 +129,10 @@ opt-level = 3
 
 # Đọc response vài chục MB không tối ưu mất nhiều giây, làm test giao diện chờ và số đo vô nghĩa.
 [profile.dev.package.s1post-inspect]
+opt-level = 3
+
+# Bài mô phỏng đồng bộ chạy hàng nghìn chuỗi.
+[profile.dev.package.s1post-sync]
 opt-level = 3
 
 # Không tối ưu thì tách khung của một luồng tin dày chậm hơn nhiều lần.

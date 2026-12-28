@@ -12,6 +12,9 @@ pub enum HttpError {
     Connect { address: String, source: io::Error },
     #[error("bắt tay TLS với {host} thất bại: {reason}")]
     Tls { host: String, reason: String },
+    /// Vân tay chứng chỉ khác với vân tay đã ghim. `seen` trống khi server không trình chứng chỉ.
+    #[error("the server at this address presented a certificate other than the pinned one")]
+    WrongServer { seen: Option<[u8; 32]> },
     #[error("proxy {proxy} báo lỗi: {reason}")]
     Proxy { proxy: String, reason: String },
     /// `connecting` là hết giờ từ lúc còn đang nối, server chưa nhận được gì.
@@ -48,6 +51,7 @@ impl HttpError {
                 io_code(source)
             }
             Self::Tls { reason, .. } => tagged_code(reason).unwrap_or("EPROTO"),
+            Self::WrongServer { .. } => "CERT_UNTRUSTED",
             Self::Proxy { reason, .. } => tagged_code(reason).unwrap_or("ECONNRESET"),
             Self::Timeout {
                 connecting: true, ..

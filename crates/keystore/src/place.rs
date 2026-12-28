@@ -146,9 +146,9 @@ mod tests {
     fn a_place_is_written_back_as_it_was_read() {
         for text in [
             "secret/app/prod#password",
-            "kv2:secret:app/prod?version=3#/a/0/b",
+            "kv2:kv:app/prod?version=3#/a/0/b",
             "raw:database/creds/ro#username",
-            "arn:aws:secretsmanager:eu-west-1:1:secret:app-AbC?version=AWSPREVIOUS",
+            "arn:aws:ssm:eu-west-1:1:parameter/app-AbC?version=AWSPREVIOUS",
             "ssm:/đường dẫn/khóa 🔑",
             "secret/100%25/a%3Fb%23c#trường có dấu #",
         ] {
