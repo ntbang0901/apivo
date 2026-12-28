@@ -16,8 +16,9 @@ impl<K, T> Default for Cache<K, T> {
     }
 }
 
-/// Tổng dung lượng chữ được giữ. Thứ vừa dùng luôn được giữ, dù một mình nó đã vượt mức.
-const BUDGET: usize = 256 * 1024 * 1024;
+/// Tổng dung lượng chữ được giữ. Thứ vừa dùng luôn được giữ, dù một mình nó đã vượt mức. Mọi thứ ở đây
+/// tính lại được từ response, nên không giữ rộng tay.
+const BUDGET: usize = 96 * 1024 * 1024;
 const MOST: usize = 64;
 
 impl<K: PartialEq, T> Cache<K, T> {
