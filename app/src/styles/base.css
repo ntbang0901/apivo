@@ -11,6 +11,17 @@ body,
   margin: 0;
 }
 
+/* Chữ mờ của theme chỉ đủ rõ trên nền thường. Trên nền đang chọn phải dùng chữ đậm hơn một bậc. */
+[aria-selected='true'],
+[aria-current='true'] {
+  --text-3: var(--text-2);
+}
+
+[aria-selected='true']:hover,
+[aria-current='true']:hover {
+  --text-3: var(--text);
+}
+
 body {
   overflow: hidden;
   background: var(--bg);
