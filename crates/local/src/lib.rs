@@ -53,8 +53,9 @@ pub use secrets::{SecretInfo, SecretRow};
 pub use tokens::TokenRow;
 pub use trash::TrashEntry;
 pub use vault::{
-    NewVaultItem, NewVaultStore, StoreSecret, VaultChange, VaultGrant, VaultItem, VaultKeyState,
-    VaultLink, VaultStore, check_vault_name, new_recovery_code, open_with, seal_with, vault_name,
+    NewVaultItem, NewVaultStore, StoreSecret, VaultChange, VaultGrant, VaultImported, VaultItem,
+    VaultKeyState, VaultLink, VaultStore, check_vault_name, new_recovery_code, open_with,
+    seal_with, vault_name,
 };
 pub use workspaces::{Handover, LocalData, WorkspaceRow};
 

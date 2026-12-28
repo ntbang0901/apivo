@@ -50,6 +50,14 @@ pub struct VaultChange {
     pub enabled: Option<bool>,
 }
 
+/// Số mục của một lần đưa nhiều mục vào két.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct VaultImported {
+    pub added: usize,
+    pub replaced: usize,
+    pub kept: usize,
+}
+
 const COLUMNS: &str = "id, name, note, domains, enabled, \
      sealed IS NOT NULL OR store IS NOT NULL, used_at, updated_at, store, place";
 
@@ -116,6 +124,53 @@ impl Db {
         }
         change.commit()?;
         Ok(ids)
+    }
+
+    /// Đưa một loạt mục mang theo giá trị vào két: được hết hoặc không gì cả. Mục đã có tên đó thì
+    /// được thay khi `replace`, không thì giữ nguyên.
+    pub fn import_vault_items(
+        &self,
+        key: &Key,
+        items: &[NewVaultItem],
+        replace: bool,
+    ) -> Result<VaultImported, DbError> {
+        let mut connection = self.lock();
+        let change = connection.transaction()?;
+        let mut done = VaultImported::default();
+        for item in items {
+            let old: Option<String> = change
+                .prepare_cached("SELECT id FROM vault_item WHERE name = ?1 AND removed_at IS NULL")?
+                .query_row([&item.name], |row| row.get(0))
+                .optional()?;
+            match old {
+                Some(_) if !replace => done.kept += 1,
+                Some(id) => {
+                    let sealed = seal(key, &id, item.value.as_deref())?;
+                    change.execute(
+                        "UPDATE vault_item SET sealed = ?2, note = ?3, domains = ?4, enabled = ?5,
+                                store = NULL, place = NULL, updated_at = ?6
+                         WHERE id = ?1",
+                        params![
+                            id,
+                            sealed,
+                            item.note,
+                            serde_json::to_string(&item.domains)?,
+                            item.enabled,
+                            now()
+                        ],
+                    )?;
+                    done.replaced += 1;
+                }
+                None => {
+                    let id = random_id()?;
+                    let sealed = seal(key, &id, item.value.as_deref())?;
+                    insert(&change, &id, sealed, item)?;
+                    done.added += 1;
+                }
+            }
+        }
+        change.commit()?;
+        Ok(done)
     }
 
     /// Cho mục lấy giá trị từ kho ngoài. Giá trị đang cất ở máy bị xóa.

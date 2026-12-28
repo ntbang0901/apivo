@@ -445,6 +445,39 @@ async fn an_encrypted_file_brings_the_vault_to_another_machine() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn an_import_that_fails_halfway_changes_nothing() {
+    let bench = Bench::new().await;
+    put(&bench, "a", "old-value", json!(["old.test"])).await;
+    let database = rusqlite::Connection::open(bench.data_dir().join("s1post.db")).unwrap();
+    database
+        .execute_batch(
+            "CREATE TRIGGER full_disk BEFORE INSERT ON vault_item WHEN NEW.name = 'c'
+             BEGIN SELECT RAISE(ABORT, 'disk is full'); END",
+        )
+        .unwrap();
+    let path = bench.dir().join("ket.json");
+    let item = |name: &str| json!({ "name": name, "value": "new-value", "enabled": true });
+    let file = json!({
+        "format": "s1post-vault", "version": 1,
+        "items": [item("a"), item("b"), item("c")],
+    });
+    fs::write(&path, file.to_string()).unwrap();
+    bench
+        .fails(
+            "vault.import",
+            json!({ "path": path, "onTaken": "replace" }),
+        )
+        .await;
+    let items = bench.call("vault.list", json!({})).await;
+    assert_eq!(items.as_array().unwrap().len(), 1, "{items}");
+    assert_eq!(items[0]["domains"], json!(["old.test"]));
+    let value = bench
+        .call("vault.reveal", json!({ "id": items[0]["id"] }))
+        .await;
+    assert_eq!(value, "old-value");
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn broken_files_are_explained() {
     let bench = Bench::new().await;
     let path = bench.dir().join("hong.json");

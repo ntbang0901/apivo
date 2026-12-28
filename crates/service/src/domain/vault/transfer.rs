@@ -9,7 +9,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use s1post_local::{DbError, NewVaultItem, VaultChange, open_with, seal_with, vault_name};
+use s1post_local::{DbError, NewVaultItem, open_with, seal_with, vault_name};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use ts_rs::TS;
@@ -218,43 +218,30 @@ async fn import(ctx: Ctx, params: ImportVault) -> Result<VaultImported, ApiError
         };
         let found = read(&from)?
             .ok_or_else(|| ApiError::invalid("file này đã mã hóa, cần mật khẩu để mở"))?;
-        let db = app.db();
-        let mut done = VaultImported::default();
-        for item in found.items {
-            match db.vault_item(&item.name)? {
-                Some(_) if params.on_taken == OnTaken::Keep => done.kept += 1,
-                Some(old) => {
-                    // Hẹp danh sách máy trước rồi mới đổi giá trị: hỏng giữa chừng thì giá trị mới cũng
-                    // chưa đi đâu được.
-                    let change = VaultChange {
-                        name: None,
-                        note: Some(item.note),
-                        domains: Some(item.domains),
-                        enabled: Some(item.enabled),
-                    };
-                    db.change_vault_item(&old.id, &change)?;
-                    db.set_vault_value(&key, &old.id, item.value.as_deref())?;
-                    done.replaced += 1;
-                }
-                None => {
-                    let new = NewVaultItem {
-                        name: item.name,
-                        value: item.value,
-                        note: item.note,
-                        domains: item.domains,
-                        enabled: item.enabled,
-                        link: None,
-                    };
-                    db.add_vault_item(&key, &new)?;
-                    done.added += 1;
-                }
-            }
-        }
+        let items: Vec<NewVaultItem> = found
+            .items
+            .into_iter()
+            .map(|item| NewVaultItem {
+                name: item.name,
+                value: item.value,
+                note: item.note,
+                domains: item.domains,
+                enabled: item.enabled,
+                link: None,
+            })
+            .collect();
+        let done =
+            app.db()
+                .import_vault_items(&key, &items, params.on_taken == OnTaken::Replace)?;
         Ok::<_, ApiError>(done)
     })
     .await??;
     ctx.app.vault_changed();
-    Ok(done)
+    Ok(VaultImported {
+        added: done.added,
+        replaced: done.replaced,
+        kept: done.kept,
+    })
 }
 
 /// `None` khi còn thiếu mật khẩu.
