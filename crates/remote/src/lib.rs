@@ -11,8 +11,8 @@ use s1post_core::{Body, Headers, Request, Response, WireUrl};
 use s1post_http::{Client, SendOptions};
 use s1post_sync::{Call, Heard};
 use s1post_wire::{
-    Answer, Epoch, ErrorCode, ErrorInfo, Feed, Hello, Login, Page, Recalled, SignedIn,
-    WorkspaceInfo,
+    Answer, Epoch, ErrorCode, ErrorInfo, Feed, Hello, Login, MAX_OPS, Page, Pull, Recalled,
+    SignedIn, WorkspaceInfo,
 };
 use serde::{Serialize, de::DeserializeOwned};
 use serde_json::{Value, json};
@@ -24,6 +24,22 @@ pub use error::RemoteError;
 /// Server trả nhiều hơn chừng này là server hỏng.
 const MOST_BYTES: u64 = 32 * 1024 * 1024;
 const LIMIT: Duration = Duration::from_secs(30);
+/// Đường truyền chậm hơn chừng này mỗi giây thì coi như đứt.
+const SLOWEST: usize = 64 * 1024;
+
+/// Gói gửi đi không chia nhỏ lại được, nên thời hạn phải theo cỡ của nó: hết giờ rồi gửi lại đúng
+/// gói đó trên cùng đường truyền thì không bao giờ tới nơi.
+fn time_to_send(body: &[u8]) -> Duration {
+    LIMIT + Duration::from_secs((body.len() / SLOWEST) as u64)
+}
+
+/// Trang đầy mà không kịp về thì máy đồng bộ xin trang ngắn hơn, và lần đó được chờ lâu hơn.
+fn time_to_read(pull: &Pull) -> Duration {
+    match pull.limit {
+        Some(limit) if (limit as usize) < MAX_OPS => LIMIT * 4,
+        _ => LIMIT,
+    }
+}
 
 /// Khóa đăng nhập. Không bao giờ in ra.
 #[derive(Clone, PartialEq, Eq)]
@@ -130,7 +146,8 @@ impl Remote {
                 if let Some(began) = pull.began {
                     path += &format!("&began={began}");
                 }
-                self.get::<Page>(&path).await.map(Heard::Page)
+                let page = self.send("GET", &path, None, time_to_read(pull)).await;
+                page.and_then(|page| read::<Page>(&page)).map(Heard::Page)
             }
             Call::Chain => self
                 .get::<Vec<Epoch>>(&format!("{base}/chain"))
@@ -157,7 +174,8 @@ impl Remote {
         body: &P,
     ) -> Result<R, RemoteError> {
         let body = serde_json::to_vec(body).map_err(|_| RemoteError::Broken)?;
-        read(&self.send("POST", path, Some(body), LIMIT).await?)
+        let limit = time_to_send(&body);
+        read(&self.send("POST", path, Some(body), limit).await?)
     }
 
     async fn send(
@@ -231,6 +249,7 @@ fn read<R: DeserializeOwned>(response: &Response) -> Result<R, RemoteError> {
                 "the server answered with status {}",
                 response.status
             )),
+            413 => RemoteError::TooLarge,
             _ => RemoteError::Broken,
         });
     };
@@ -256,4 +275,42 @@ fn refusal(error: ErrorInfo) -> Result<Heard, RemoteError> {
         },
         _ => return Err(RemoteError::Refused(Box::new(error))),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use s1post_core::HttpVersion;
+
+    use super::*;
+
+    fn answer(status: u16, body: &str) -> Response {
+        Response {
+            status,
+            reason: String::new(),
+            version: HttpVersion::Http11,
+            headers: Headers::new(),
+            trailers: Headers::new(),
+            body: body.as_bytes().to_vec().into(),
+            header_bytes: 0,
+            body_bytes: 0,
+            decode_error: None,
+        }
+    }
+
+    #[test]
+    fn a_full_pack_gets_enough_time_on_a_slow_line() {
+        let full = vec![0; s1post_wire::MAX_PACK_BYTES];
+        // 1 Mbit mỗi giây.
+        assert!(time_to_send(&full).as_secs() as usize * 125_000 > full.len());
+        assert_eq!(time_to_send(b"{}"), LIMIT);
+    }
+
+    #[test]
+    fn a_proxy_that_refuses_big_uploads_is_named_and_one_without_a_server_is_offline() {
+        let nginx = "<html><h1>413 Request Entity Too Large</h1></html>";
+        let error = read::<Value>(&answer(413, nginx)).unwrap_err();
+        assert!(matches!(error, RemoteError::TooLarge), "{error}");
+        let error = read::<Value>(&answer(502, "<html></html>")).unwrap_err();
+        assert!(matches!(error, RemoteError::Offline(_)), "{error}");
+    }
 }

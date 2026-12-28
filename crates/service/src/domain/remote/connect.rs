@@ -39,7 +39,10 @@ pub(crate) fn failure(error: RemoteError) -> ApiError {
         RemoteError::Offline(_) => "offline",
         RemoteError::WrongServer { .. } => "wrongServer",
         RemoteError::NoKey(_) => "noKey",
-        RemoteError::Refused(_) | RemoteError::Version { .. } | RemoteError::Broken => "refused",
+        RemoteError::Refused(_)
+        | RemoteError::TooLarge
+        | RemoteError::Version { .. }
+        | RemoteError::Broken => "refused",
     };
     ApiError {
         detail: Some(json!({ "remote": kind })),

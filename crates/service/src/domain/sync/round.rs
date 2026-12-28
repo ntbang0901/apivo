@@ -15,6 +15,8 @@ use crate::{ApiError, App, domain::remote::connect, space::Space};
 
 /// Một lượt dài hơn chừng này là đang quay vòng.
 const MOST_CALLS: usize = 2000;
+const MOST_PAGE: u32 = s1post_wire::MAX_OPS as u32;
+const LEAST_PAGE: u32 = 50;
 
 #[derive(Debug, PartialEq)]
 pub(crate) enum Outcome {
@@ -87,6 +89,8 @@ async fn calls(app: &App, space: &Arc<Space>, session: &Arc<Session>) -> Result<
                 if let Some((outcome, message, signed_out)) = ended {
                     session.set_status(|status| {
                         status.offline = outcome == Outcome::Offline;
+                    // Có thể chỉ là đường truyền chậm không kịp tải một trang đầy.
+                    session.with_open(|engine| engine.page = (engine.page / 2).max(LEAST_PAGE));
                         status.signed_out = signed_out;
                         status.stopped = (outcome == Outcome::Stopped && !signed_out)
                             .then_some(StopReason::Failed);
@@ -107,6 +111,7 @@ async fn calls(app: &App, space: &Arc<Space>, session: &Arc<Session>) -> Result<
                 let branch = Git::branch_of(&space.root);
                 app.db().synced(&session.workspace, branch.as_deref())?;
                 session.set_status(|status| {
+                session.with_open(|engine| engine.page = MOST_PAGE);
                     status.offline = false;
                     status.signed_out = false;
                     status.stopped = None;

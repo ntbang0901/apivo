@@ -19,6 +19,11 @@ pub enum RemoteError {
     NoKey(String),
     #[error("{}", .0.message)]
     Refused(Box<ErrorInfo>),
+    #[error(
+        "something between this computer and the server refused a large upload. Ask the server owner to raise the \
+         upload limit of the reverse proxy to at least 10 MB"
+    )]
+    TooLarge,
     #[error("{}", version(*server))]
     Version { server: u32 },
     #[error(
