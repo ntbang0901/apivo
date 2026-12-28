@@ -85,7 +85,8 @@ async function undo(id: string): Promise<void> {
 function Questions({ start, close }: { start: string | null; close: () => void }) {
   const [reveal, setReveal] = useState(false);
   const [at, setAt] = useState<string | null>(null);
-  const [draft, setDraft] = useState<string | null>(null);
+  /** Bản đang ghép tay, và chữ mà nó bắt đầu từ đó. */
+  const [merging, setMerging] = useState<{ from: string; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const [workspace] = useState(currentWorkspace);
@@ -98,21 +99,21 @@ function Questions({ start, close }: { start: string | null; close: () => void }
     const next = list?.[(index + by + list.length) % list.length];
     if (!next) return;
     setAt(next.id);
-    setDraft(null);
+    setMerging(null);
     setFailure(null);
   };
   const answer = async (take: AnswerWith) => {
     if (!question || busy || currentWorkspace() !== workspace) return;
     setBusy(true);
     try {
-      const text = take === 'merged' && draft !== null ? { text: draft } : {};
+      const text = take === 'merged' && merging ? merging : {};
       const done = await call('sync.answer', { question: question.id, take, ...text });
       toast(DONE[take](), {
         kind: 'ok',
         description: namedOr(question.name),
         action: { label: t('Hoàn tác'), run: () => void undo(done.undo) },
       });
-      setDraft(null);
+      setMerging(null);
       setFailure(null);
       const rest = list?.filter(({ id }) => id !== question.id) ?? [];
       const next = rest[Math.min(index, rest.length - 1)];
@@ -130,14 +131,18 @@ function Questions({ start, close }: { start: string | null; close: () => void }
     if (!question) return;
     try {
       const open = await call('sync.questions', { reveal: true });
-      setDraft(open.find(({ id }) => id === question.id)?.current ?? question.current);
+      const now = open.find(({ id }) => id === question.id);
+      // Máy khác vừa chọn xong câu này.
+      if (!now) return reload();
+      setMerging({ from: now.current, text: now.current });
       setAt(question.id);
+      setFailure(null);
     } catch (error) {
       setFailure(errorMessage(error));
     }
   };
   const press = (event: KeyboardEvent) => {
-    if (event.nativeEvent.isComposing || draft !== null || !list || list.length < 2) return;
+    if (event.nativeEvent.isComposing || merging || !list || list.length < 2) return;
     const inText = (event.target as Element).closest('.cm-editor, input, textarea');
     if (inText) return;
     if (event.key === 'ArrowLeft') go(-1);
@@ -159,10 +164,10 @@ function Questions({ start, close }: { start: string | null; close: () => void }
       size="full"
       onClose={close}
       onKeyDown={press}
-      steady={draft !== null}
+      steady={merging !== null}
       waiting={!question || busy}
       extra={
-        question && draft === null ? (
+        question && !merging ? (
           <>
             <Button
               variant="primary"
@@ -189,7 +194,14 @@ function Questions({ start, close }: { start: string | null; close: () => void }
             <Button variant="primary" busy={busy} onClick={() => void answer('merged')}>
               {t('Dùng bản vừa ghép')}
             </Button>
-            <Button disabled={busy} onClick={() => setDraft(null)}>
+            <Button
+              disabled={busy}
+              onClick={() => {
+                setMerging(null);
+                setFailure(null);
+                reload();
+              }}
+            >
               {t('Quay lại so hai bản')}
             </Button>
           </>
@@ -246,7 +258,7 @@ function Questions({ start, close }: { start: string | null; close: () => void }
               )}
             </div>
             <div className={styles.compare}>
-              {draft === null ? (
+              {!merging ? (
                 <CompareView
                   left={{ title: mySide(question), text: question.current }}
                   right={{ title: theirSide(question), text: question.other }}
@@ -255,12 +267,12 @@ function Questions({ start, close }: { start: string | null; close: () => void }
                 <CodeEditor
                   label={t('Bản đang ghép')}
                   language="yaml"
-                  value={draft}
-                  onChange={setDraft}
+                  value={merging.text}
+                  onChange={(text) => setMerging({ ...merging, text })}
                 />
               )}
             </div>
-            {question.hidden && draft === null && (
+            {question.hidden && !merging && (
               <Checkbox label={t('Hiện cả giá trị bí mật')} checked={reveal} onChange={setReveal} />
             )}
           </>

@@ -127,7 +127,11 @@ export type Answering = { question: string, take: AnswerWith,
 /**
  * YAML người dùng tự ghép, khi `take` là `merged`.
  */
-text?: string, };
+text?: string, 
+/**
+ * Chữ mà người dùng bắt đầu ghép từ đó. File đổi thêm trong lúc họ ghép thì phần đổi được giữ.
+ */
+from?: string, };
 
 /**
  * Lỗi hiện thẳng cho người dùng.

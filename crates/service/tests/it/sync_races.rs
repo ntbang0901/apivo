@@ -15,6 +15,96 @@ async fn url(bench: &Bench, id: &str) -> Value {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn undoing_a_choice_keeps_what_was_typed_after_it() {
+    let server = TestServer::start().await;
+    let (an, binh, _) = pair(&server).await;
+    let binh = binh.bench;
+    for bench in [&an, &binh] {
+        by_hand(bench).await;
+    }
+    let one = clash(&an, &binh, 1).await;
+    let question = asked(&an).await;
+    let answered = an
+        .call(
+            "sync.answer",
+            json!({ "question": question["id"], "take": "theirs" }),
+        )
+        .await;
+    set(&an, &one, json!({ "description": "gõ sau khi chọn" })).await;
+    an.call("sync.undoAnswer", json!({ "undo": answered["undo"] }))
+        .await;
+    assert_eq!(url(&an, &one).await, "https://binh.test/1");
+    assert_eq!(
+        item(&an, &one).await["doc"]["description"],
+        "gõ sau khi chọn"
+    );
+    assert_eq!(asked(&an).await["id"], question["id"]);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn undoing_a_choice_never_overwrites_the_same_part_typed_again() {
+    let server = TestServer::start().await;
+    let (an, binh, _) = pair(&server).await;
+    let binh = binh.bench;
+    for bench in [&an, &binh] {
+        by_hand(bench).await;
+    }
+    let one = clash(&an, &binh, 1).await;
+    let question = asked(&an).await;
+    let answered = an
+        .call(
+            "sync.answer",
+            json!({ "question": question["id"], "take": "theirs" }),
+        )
+        .await;
+    set(&an, &one, json!({ "url": "https://an.test/go-lai" })).await;
+    let undo = json!({ "undo": answered["undo"] });
+    let failed = an.fails("sync.undoAnswer", undo).await;
+    assert!(failed.message.contains("changed"), "{}", failed.message);
+    assert_eq!(url(&an, &one).await, "https://an.test/go-lai");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn merging_by_hand_keeps_what_arrived_meanwhile() {
+    let server = TestServer::start().await;
+    let (an, binh, _) = pair(&server).await;
+    let binh = binh.bench;
+    for bench in [&an, &binh] {
+        by_hand(bench).await;
+    }
+    let one = clash(&an, &binh, 1).await;
+    let question = asked(&an).await;
+    let from = question["current"].as_str().unwrap().to_owned();
+    // Trong lúc An còn đang ghép, Bình thêm mô tả và nó về tới máy An.
+    set(&binh, &one, json!({ "description": "của Bình" })).await;
+    sync(&binh).await;
+    sync(&an).await;
+    let text = from.replace("binh.test/1", "ghep.test/1");
+    an.call(
+        "sync.answer",
+        json!({ "question": question["id"], "take": "merged", "text": text, "from": from }),
+    )
+    .await;
+    assert_eq!(url(&an, &one).await, "https://ghep.test/1");
+    assert_eq!(item(&an, &one).await["doc"]["description"], "của Bình");
+
+    // Đúng chỗ đang ghép cũng vừa đổi thì không đè, và nói ra.
+    let one = clash(&an, &binh, 2).await;
+    let question = asked(&an).await;
+    let from = question["current"].as_str().unwrap().to_owned();
+    set(&an, &one, json!({ "url": "https://an.test/moi-hon" })).await;
+    let text = from.replace("binh.test/2", "ghep.test/2");
+    let failed = an
+        .fails(
+            "sync.answer",
+            json!({ "question": question["id"], "take": "merged", "text": text, "from": from }),
+        )
+        .await;
+    assert!(failed.message.contains("changed"), "{}", failed.message);
+    assert_eq!(url(&an, &one).await, "https://an.test/moi-hon");
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn things_that_came_back_on_their_own_are_not_asked_about() {
     let server = TestServer::start().await;
     let (an, _binh, _) = pair(&server).await;

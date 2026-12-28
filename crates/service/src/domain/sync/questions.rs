@@ -2,7 +2,7 @@
 
 use std::collections::VecDeque;
 
-use s1post_store::{Kind, content_from_yaml, content_yaml, new_id};
+use s1post_store::{Kind, content_from_yaml, content_yaml, merge_content, new_id};
 use s1post_sync::{Asking, Disk, Node, Snapshot, Trouble};
 use s1post_wire::Content;
 use serde::{Deserialize, Serialize};
@@ -38,6 +38,8 @@ pub(crate) struct Undo {
     id: String,
     item: String,
     before: Content,
+    /// Nội dung mà lần chọn đó để lại trong file.
+    after: Content,
     asking: Asking,
     /// Phần tử đã tạo ra khi giữ cả hai.
     added: Option<String>,
@@ -171,6 +173,8 @@ struct Answering {
     take: AnswerWith,
     /// YAML người dùng tự ghép, khi `take` là `merged`.
     text: Option<String>,
+    /// Chữ mà người dùng bắt đầu ghép từ đó. File đổi thêm trong lúc họ ghép thì phần đổi được giữ.
+    from: Option<String>,
 }
 
 #[derive(Serialize, TS)]
@@ -183,6 +187,22 @@ struct Answered {
 
 fn gone() -> Trouble {
     Trouble::Failed("this choice is gone, another computer may have just made it".into())
+}
+
+/// `wanted` viết ra từ `from`, mà nội dung bây giờ là `now`: ghép để không đè lên phần vừa đổi thêm.
+fn carry_over(from: &Content, now: &Content, wanted: Content) -> Result<Content, Trouble> {
+    if from == now {
+        return Ok(wanted);
+    }
+    let (merged, clashes) = merge_content(Some(from), now, &wanted);
+    if clashes.is_empty() {
+        return Ok(merged);
+    }
+    Err(Trouble::Failed(
+        "the same part of this item changed again in the meantime, so nothing was overwritten. \
+         Open the comparison again to see the latest version"
+            .into(),
+    ))
 }
 
 /// Chỉ những mục tự đứng được mới giữ thêm một bản: chép folder thì mất mọi thứ bên trong.
@@ -218,6 +238,7 @@ async fn answer(ctx: Ctx, params: Answering) -> Result<Answered, ApiError> {
         question,
         take,
         text,
+        from,
     } = params;
     let undo = session
         .with_engine(&ctx.app, &space, move |engine, disk| {
@@ -237,8 +258,12 @@ async fn answer(ctx: Ctx, params: Answering) -> Result<Answered, ApiError> {
                 AnswerWith::Mine | AnswerWith::Both => None,
                 AnswerWith::Theirs => Some(other.clone()),
                 AnswerWith::Merged => {
-                    let text = text.unwrap_or_default();
-                    Some(content_from_yaml(&node.kind, &text).map_err(failed)?)
+                    let read = |text: &str| content_from_yaml(&node.kind, text).map_err(failed);
+                    let merged = read(&text.unwrap_or_default())?;
+                    Some(match from {
+                        Some(from) => carry_over(&read(&from)?, &node.content, merged)?,
+                        None => merged,
+                    })
                 }
             };
             let mut added = None;
@@ -268,9 +293,12 @@ async fn answer(ctx: Ctx, params: Answering) -> Result<Answered, ApiError> {
             }
             disk.settle()?;
             engine.answer(disk, &question)?;
+            // Đọc lại thay vì tin bản vừa đưa đi ghi: giá trị bí mật gõ trong đó không thuộc nội dung.
+            let after = disk.snapshot()?.remove(&item).ok_or_else(gone)?.content;
             Ok(Undo {
                 id: new_id(),
                 before: node.content.clone(),
+                after,
                 item,
                 asking,
                 added,
@@ -319,20 +347,21 @@ async fn undo_answer(ctx: Ctx, params: UndoId) -> Result<(), ApiError> {
     session
         .with_engine(&ctx.app, &space, move |engine, disk| {
             let local = disk.snapshot()?;
+            let node = local
+                .get(&undo.item)
+                .filter(|node| !node.broken)
+                .ok_or_else(gone)?;
+            let content = carry_over(&undo.after, &node.content, undo.before)?;
             if let Some(added) = &undo.added
                 && local.contains_key(added)
             {
                 disk.throw_own(added)?;
             }
-            let node = local
-                .get(&undo.item)
-                .filter(|node| !node.broken)
-                .ok_or_else(gone)?;
-            if node.content != undo.before {
-                let kind = undo.before.get("kind").and_then(Value::as_str);
+            if node.content != content {
+                let kind = content.get("kind").and_then(Value::as_str);
                 let back = Node {
                     kind: kind.unwrap_or(&node.kind).to_owned(),
-                    content: undo.before.clone(),
+                    content,
                     ..node.clone()
                 };
                 disk.put(&undo.item, &back)?;
