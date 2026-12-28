@@ -542,6 +542,27 @@ describe('mock do chương trình khác chạy', () => {
     expect(useMocks.getState().files.gia).toBe('kho-cham.js');
   });
 
+  it('keeps the keyboard on the scenario when the button it pressed goes away', async () => {
+    fakeEngine({
+      'mock.state': () => [],
+      'mock.endpoints': () =>
+        ({ endpoints: [], code: [], warnings: [], problem: null }) as MockEndpoints,
+    });
+    const doc = mockDoc('Kho giả', 'kho');
+    doc.scenarios.push({ name: 'cham', default: false, pins: {}, faults: { only: [] } });
+    fillWorld([collection, { id: 'gia', doc: { kind: 'mock', ...doc }, open: true }]);
+    useMocks.setState({ sections: { gia: 'scenarios' } });
+    render(<MockEditor id="gia" />);
+    await userEvent.click(screen.getByRole('button', { name: /^cham/ }));
+    screen.getByRole('button', { name: 'Đặt làm mặc định' }).focus();
+    await userEvent.keyboard('{Enter}');
+    expect(screen.queryByRole('button', { name: 'Đặt làm mặc định' })).toBeNull();
+    expect(screen.getByRole('button', { name: /^cham/ })).toHaveFocus();
+    screen.getByRole('button', { name: 'Xóa kịch bản' }).focus();
+    await userEvent.keyboard('{Enter}');
+    expect(screen.getByRole('button', { name: /^mac-dinh/ })).toHaveFocus();
+  });
+
   it('log của nó tự đọc lại vì không có tin báo về', async () => {
     const written = [line(1)];
     fakeEngine({ 'mock.calls': () => ({ rows: [...written], more: false }) });

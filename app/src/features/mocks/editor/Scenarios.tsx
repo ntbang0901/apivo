@@ -1,5 +1,5 @@
 import { Pencil, Play, Plus, Star, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRevealWithin } from '@/editor/place';
 import type { MockDoc, MockEndpoints, MockScenario } from '@/engine/api';
 import { undoable } from '@/features/parts/undo';
@@ -31,6 +31,14 @@ export function Scenarios({ id, doc, found }: Props) {
   useRevealWithin('/scenarios', (rest) =>
     choose(doc.scenarios[Number.parseInt(rest, 10)]?.name ?? null),
   );
+  // Three of the buttons go away once pressed, and the keyboard would go with them.
+  const pressed = useRef<HTMLElement | null>(null);
+  const current = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!pressed.current || pressed.current.isConnected) return;
+    pressed.current = null;
+    if (document.activeElement === document.body) current.current?.focus();
+  });
   const setAll = (scenarios: MockScenario[]) => editDoc<'mock'>(id, { scenarios });
   const change = (some: Partial<MockScenario>) =>
     setAll(doc.scenarios.map((one) => (one.name === shown?.name ? { ...one, ...some } : one)));
@@ -90,6 +98,7 @@ export function Scenarios({ id, doc, found }: Props) {
             <li key={one.name}>
               <button
                 type="button"
+                ref={one.name === shown?.name ? current : undefined}
                 className={styles.item}
                 aria-current={one.name === shown?.name || undefined}
                 onClick={() => choose(one.name)}
@@ -113,13 +122,35 @@ export function Scenarios({ id, doc, found }: Props) {
             <h3 className={styles.title} title={shown.name}>
               {shown.name}
             </h3>
+            {/* First in the row, so nothing slides under the pointer when it goes away. */}
+            {!shown.default && (
+              <Button
+                size="sm"
+                icon={Star}
+                onClick={(event) => {
+                  pressed.current = event.currentTarget;
+                  setAll(
+                    doc.scenarios.map((one) => ({ ...one, default: one.name === shown.name })),
+                  );
+                }}
+              >
+                {t('Đặt làm mặc định')}
+              </Button>
+            )}
             {doc.answers === 'code' && (
               <Button size="sm" onClick={() => showCode(id, scenarioFile(shown.name))}>
                 {t('Mở code')}
               </Button>
             )}
             {running && shown.name !== running.scenario && (
-              <Button size="sm" icon={Play} onClick={() => void useScenario(id, shown.name)}>
+              <Button
+                size="sm"
+                icon={Play}
+                onClick={(event) => {
+                  pressed.current = event.currentTarget;
+                  void useScenario(id, shown.name);
+                }}
+              >
                 {t('Dùng ngay')}
               </Button>
             )}
@@ -129,23 +160,15 @@ export function Scenarios({ id, doc, found }: Props) {
               size="sm"
               onClick={() => void rename(shown.name)}
             />
-            {!shown.default && (
-              <Button
-                size="sm"
-                icon={Star}
-                onClick={() =>
-                  setAll(doc.scenarios.map((one) => ({ ...one, default: one.name === shown.name })))
-                }
-              >
-                {t('Đặt làm mặc định')}
-              </Button>
-            )}
             {doc.scenarios.length > 1 && (
               <IconButton
                 label={t('Xóa kịch bản')}
                 icon={Trash2}
                 size="sm"
-                onClick={() => remove(shown.name)}
+                onClick={(event) => {
+                  pressed.current = event.currentTarget;
+                  remove(shown.name);
+                }}
               />
             )}
           </div>
