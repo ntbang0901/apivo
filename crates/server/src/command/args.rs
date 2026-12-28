@@ -124,5 +124,5 @@ pub fn default_data() -> Result<PathBuf, Trouble> {
     };
     std::env::var_os(home)
         .map(|home| PathBuf::from(home).join(under))
-        .ok_or_else(|| Trouble::invalid("no default place for the data; pass it with --data"))
+        .ok_or_else(|| Trouble::invalid("no default location for the data; pass it with --data"))
 }

@@ -34,8 +34,8 @@ impl Pending {
         match self {
             Self::Oidc { state, .. } => {
                 (query_of(returned).get("state") != Some(state)).then(|| {
-                    "rejected the answer because the state does not match: it belongs to another \
-                        sign-in"
+                    "rejected the sign-in response because the state does not match: it belongs to \
+                     another sign-in"
                         .into()
                 })
             }
@@ -95,7 +95,7 @@ impl Vault<'_> {
                 if get("state").is_empty() {
                     return Err(Trouble::other(
                         "the sign-in page from Vault has no state, so the app cannot receive the \
-                            answer",
+                         sign-in response",
                     ));
                 }
                 Ok(Browser {

@@ -4,7 +4,7 @@
 pub(super) fn explain(reason: &str, place: Option<(u64, u64)>) -> String {
     let what = match reason {
         _ if reason.contains("tabs disallowed") || reason.contains("found a tab") => {
-            "tabs can't be used for indentation, use spaces"
+            "tabs can't be used for indentation; use spaces"
         }
         _ if reason.starts_with("duplicate mapping key: ") => {
             let key = reason.trim_start_matches("duplicate mapping key: ");

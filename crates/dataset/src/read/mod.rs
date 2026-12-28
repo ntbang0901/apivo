@@ -64,7 +64,7 @@ pub(crate) fn kind_of(path: &Path) -> Result<FileKind, Trouble> {
         "xlsx" | "xlsm" | "xlsb" | "xls" | "ods" => FileKind::Sheet,
         "numbers" => {
             return Err(Trouble::file(
-                "Numbers files are not supported yet, export to xlsx or csv",
+                "Numbers files are not supported yet; export to xlsx or csv",
             ));
         }
         _ => {

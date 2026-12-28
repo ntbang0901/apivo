@@ -94,7 +94,7 @@ const MIGRATIONS: [&str; 17] = [
 pub enum DbError {
     #[error("the app database failed: {0}")]
     Sqlite(#[from] rusqlite::Error),
-    #[error("stored data is damaged: {0}")]
+    #[error("stored data is corrupted: {0}")]
     Json(#[from] serde_json::Error),
     #[error("this data was written by a newer version of the app; update the app to open it")]
     Newer,

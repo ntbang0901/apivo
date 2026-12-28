@@ -43,7 +43,7 @@ pub async fn vault(session: &Session, args: &VaultArgs) -> Result<u8> {
         );
         match ask::line(&question).await {
             Answer::Typed(typed) if ask::agreed(&typed) => {}
-            Answer::Nobody => bail!("there is no way to ask here, add --yes to keep"),
+            Answer::Nobody => bail!("cannot ask for confirmation here; add --yes to keep"),
             _ => {
                 line("Nothing kept.")?;
                 return Ok(0);

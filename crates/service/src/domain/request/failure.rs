@@ -175,8 +175,9 @@ impl Failure {
             message: reason.into(),
             hint: match kind {
                 FailureKind::OutsideFile => Some(
-                    "Move the file into the workspace directory, or allow sending files from outside it."
-                        .into(),
+                    "Move the file into the workspace folder, or allow sending files from outside \
+                     it."
+                    .into(),
                 ),
                 FailureKind::Token if reason.starts_with(NO_TOKEN) => {
                     Some("The request and response of the token step are in the console.".into())
@@ -302,7 +303,7 @@ fn hint(kind: FailureKind, error: &HttpError) -> Option<&'static str> {
             HttpError::Timeout {
                 connecting: true, ..
             } => "Could not connect to the server. Check the address, port, VPN and firewall.",
-            _ => "The server took longer to answer than the current limit.",
+            _ => "The server took longer to respond than the current limit.",
         },
         FailureKind::Redirects => {
             "The server redirects in a loop. Turn off automatic redirects to see each step."
@@ -424,7 +425,7 @@ mod tests {
                 .hint
                 .unwrap()
         };
-        assert!(hint(false).contains("longer to answer than"));
+        assert!(hint(false).contains("longer to respond than"));
         assert!(hint(true).contains("Could not connect"));
     }
 

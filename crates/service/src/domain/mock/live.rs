@@ -358,7 +358,8 @@ fn refused(port: u16, error: &std::io::Error) -> ApiError {
     ApiError::refused(match error.kind() {
         std::io::ErrorKind::PermissionDenied => {
             format!(
-                "this machine does not let the app listen on port {port}. Change the mock to a port from 1024 up"
+                "this machine does not let the app listen on port {port}. Change the mock to port \
+                 1024 or higher"
             )
         }
         _ => format!("could not open a port for the mock: {error}"),

@@ -57,7 +57,8 @@ pub async fn watch(given: &[PathBuf], args: &WatchArgs, time: Time) -> Result<u8
     app.watch_only(Some(watched.clone()), also);
     if !app.own_clock().map_err(failed)? {
         line(
-            "The app or another process is keeping the schedules. This command waits and takes over when that one stops.",
+            "The app or another process is already running the schedules. This command waits and \
+             takes over when it stops.",
         )?;
     }
     app.keep_time();
@@ -66,7 +67,7 @@ pub async fn watch(given: &[PathBuf], args: &WatchArgs, time: Time) -> Result<u8
             "No monitor is active yet. Add --all to also run monitors that are not active on this machine.",
         )?,
         count => line(&format!(
-            "Keeping the schedules of {}. Press Ctrl-C to stop.",
+            "Running the schedules of {}. Press Ctrl-C to stop.",
             plural(count, "monitor")
         ))?,
     }

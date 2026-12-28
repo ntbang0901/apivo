@@ -110,7 +110,7 @@ fn collection(workspace: &Value, source: &Source, beside: &dyn Beside, bundle: &
     if jar_cookies > 0 {
         bundle.note(
             &name,
-            format!("cookies in the cookie jar were not imported ({jar_cookies}), sign in again"),
+            format!("cookies in the cookie jar were not imported ({jar_cookies}); sign in again"),
         );
     }
     let doc = CollectionDoc {
@@ -190,7 +190,8 @@ fn left_behind(id: &str, name: &str, source: &Source, bundle: &mut Bundle) {
     if has_spec {
         bundle.note(
             name,
-            "the API spec of the design document is not imported, export it to a file and import it separately",
+            "the API spec of the design document is not imported; export it to a file and import \
+             it separately",
         );
     }
     // Tests live in suites, while v5 files hang them directly on the workspace.

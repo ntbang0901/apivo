@@ -30,7 +30,7 @@ pub(super) async fn adopt(ctx: Ctx, params: AdoptScratch) -> Result<WorkspaceInf
     place::refuse_home(&to)?;
     if Workspace::is_workspace(&to) {
         return Err(ApiError::refused(
-            "this directory is already a workspace. Move the scratch space into that workspace",
+            "this folder is already a workspace. Move the scratch space into that workspace",
         ));
     }
     scratch::refuse(&ctx, &to.display().to_string())?;

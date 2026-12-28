@@ -49,11 +49,11 @@ impl<'a> Converter<'a> {
             return self.note_here("the test case this step calls was not found");
         };
         if self.calls.contains(&(suite, number)) {
-            return self.note_here("the test case calls itself, this call was skipped");
+            return self.note_here("the test case calls itself; this call was skipped");
         }
         if self.calls.len() > DEEPEST {
             return self.note_here(format!(
-                "calls nest deeper than {DEEPEST} levels, this call was skipped"
+                "calls nest deeper than {DEEPEST} levels; this call was skipped"
             ));
         }
         let inputs = self.inputs(config, scope, &Owner::Case(suite, number));

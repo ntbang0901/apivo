@@ -37,7 +37,8 @@ pub(super) fn read(value: &Value, bundle: &mut Bundle) {
         bundle.note(
             &name,
             format!(
-                "variable {} is encrypted by Thunder Client and cannot be read, enter its value again",
+                "variable {} is encrypted by Thunder Client and cannot be read; enter its value \
+                 again",
                 encrypted.join(", ")
             ),
         );
@@ -47,7 +48,7 @@ pub(super) fn read(value: &Value, bundle: &mut Bundle) {
         bundle.note(
             &name,
             format!(
-                "this environment also takes variables from file {linked}, import that file too"
+                "this environment also takes variables from file {linked}; import that file too"
             ),
         );
     }

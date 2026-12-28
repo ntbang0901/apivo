@@ -227,7 +227,7 @@ async fn secret_value(name: &str) -> Result<String> {
     let value = if io::stdin().is_terminal() {
         match hidden(&format!("Value of \"{name}\": ")).await {
             Answer::Typed(value) => value,
-            Answer::Cancelled => return Err(Fail::refused("cancelled, nothing was done").into()),
+            Answer::Cancelled => return Err(Fail::refused("canceled; nothing was done").into()),
             Answer::Nobody => return Err(Fail::usage("pass the value on stdin").into()),
         }
     } else {

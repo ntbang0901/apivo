@@ -170,7 +170,7 @@ async fn preview(ctx: Ctx, params: Mixing) -> Result<Mixed, ApiError> {
 
 pub(super) fn gone() -> Trouble {
     Trouble::Failed(
-        "this conflict is gone, it may have just been resolved on another machine".into(),
+        "this conflict is gone; it may have just been resolved on another machine".into(),
     )
 }
 

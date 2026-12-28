@@ -203,10 +203,7 @@ fn mock_problem(files: &Workspace, wanted: &RunMock) -> Option<CheckProblem> {
     let text = if let Some(problem) = &entry.problem {
         problem.message.clone()
     } else if wanted.url.trim().is_empty() {
-        format!(
-            "the base address mock \"{}\" answers for is not set",
-            doc.name
-        )
+        format!("the base URL mock \"{}\" answers for is not set", doc.name)
     } else if !scenario.is_empty() && doc.scenarios.iter().all(|one| one.name != scenario) {
         format!("mock \"{}\" has no scenario \"{scenario}\"", doc.name)
     } else {

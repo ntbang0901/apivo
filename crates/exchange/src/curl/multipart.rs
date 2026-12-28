@@ -53,7 +53,8 @@ fn part(text: &str, line_end: &str, notes: &mut Vec<String>) -> Option<PartDoc> 
             part.kind = PartKind::File;
             if !file.is_empty() {
                 notes.push(format!(
-                    "pick file {file} again for part \"{}\", because the command does not carry the file",
+                    "pick file {file} again for part \"{}\", because the command does not include \
+                     the file",
                     part.name
                 ));
             }

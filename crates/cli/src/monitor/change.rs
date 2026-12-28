@@ -97,7 +97,7 @@ pub async fn update(session: &Session, args: UpdateArgs) -> Result<u8> {
         let top = files.lineage(first);
         let top = top
             .last()
-            .context("what the monitor runs no longer exists")?
+            .context("the item this monitor runs no longer exists")?
             .id
             .clone();
         doc.targets = vec![top];
@@ -170,7 +170,7 @@ pub async fn delete(session: &Session, args: &DeleteArgs) -> Result<u8> {
     if !args.yes {
         match ask::line(&format!("Delete monitor \"{name}\"? [y/N]: ")).await {
             Answer::Typed(typed) if ask::agreed(&typed) => {}
-            Answer::Nobody => bail!("there is no way to ask here, add --yes to delete"),
+            Answer::Nobody => bail!("cannot ask for confirmation here; add --yes to delete"),
             _ => {
                 line("Nothing deleted.")?;
                 return Ok(0);

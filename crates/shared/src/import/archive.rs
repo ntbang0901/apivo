@@ -23,8 +23,7 @@ pub fn unpack(bytes: &[u8]) -> Result<Files, String> {
 
 fn unpack_up_to(bytes: &[u8], limit: u64) -> Result<Files, String> {
     let broken = |_| {
-        "the archive is damaged or only partly downloaded. Download it again, then \
-        retry"
+        "the archive is corrupted or only partly downloaded. Download it again, then try again"
             .to_owned()
     };
     let mut archive = ZipArchive::new(Cursor::new(bytes)).map_err(broken)?;

@@ -68,7 +68,7 @@ fn api_calls_come_in_without_browser_noise() {
     for words in [
         "include them: 3",
         "were merged: 1",
-        "entries without an address were skipped: 2",
+        "entries without a URL were skipped: 2",
     ] {
         assert!(notes.contains(words), "{words}: {notes}");
     }
@@ -332,7 +332,7 @@ fn what_is_left_out_is_always_said() {
     ] } });
     let notes = notes(&read_with(&file.to_string(), json!({}))).join("\n");
     assert!(
-        notes.contains("blob:, extension addresses) were skipped: 1"),
+        notes.contains("blob:, extension URLs) were skipped: 1"),
         "{notes}"
     );
     assert!(notes.contains("a binary body cannot be kept"), "{notes}");

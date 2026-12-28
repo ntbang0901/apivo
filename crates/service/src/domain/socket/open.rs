@@ -160,7 +160,7 @@ fn refusal(response: &ResponseView, typed_origin: bool, redactor: &Redactor) -> 
     match status {
         401 | 403 => {
             let mut why = format!(
-                "the server refused the connection ({status}). Check the Authorization section"
+                "the server refused the connection ({status}). Check the Authorization tab"
             );
             if status == 403 && !typed_origin {
                 why += ". Some servers require an Origin header";
@@ -175,12 +175,13 @@ fn refusal(response: &ResponseView, typed_origin: bool, redactor: &Redactor) -> 
         },
         300..=399 => match header("Location") {
             Some(to) => format!(
-                "the server returned {status}, redirecting to {}. Turn on redirects in Settings, or fix the address",
+                "the server returned {status}, redirecting to {}. Turn on redirects in Settings, \
+                 or fix the URL",
                 redactor.url(to)
             ),
             None => format!("the server returned {status} instead of opening a WebSocket"),
         },
-        500.. => format!("the server is failing ({status}), so no WebSocket was opened"),
+        500.. => format!("the server returned an error ({status}), so no WebSocket was opened"),
         _ => format!("the server returned {status} instead of opening a WebSocket. Check the path"),
     }
 }

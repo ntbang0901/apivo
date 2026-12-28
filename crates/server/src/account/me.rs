@@ -13,7 +13,12 @@ use crate::door::{Call, Endpoint, error::Trouble};
 pub struct Nothing {}
 
 pub fn endpoints() -> Vec<Endpoint> {
-    vec![Endpoint::session(Method::GET, "/api/v1/me", "Who am I", me)]
+    vec![Endpoint::session(
+        Method::GET,
+        "/api/v1/me",
+        "Get the current account",
+        me,
+    )]
 }
 
 async fn me(call: Call, _: Caller, _: Nothing) -> Result<Me, Trouble> {

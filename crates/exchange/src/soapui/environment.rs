@@ -142,11 +142,14 @@ impl Converter<'_> {
             let count = found.len();
             self.note(match active(self.project) {
                 Some(one) => format!(
-                    "ReadyAPI environments turned into environments: {count}. Collection variables take the values of the active environment \"{}\"; choose another environment to run against it",
+                    "ReadyAPI environments imported: {count}. Collection variables take the values \
+                     of the active environment \"{}\"; choose another environment to run against \
+                     it",
                     one.value("name")
                 ),
                 None => format!(
-                    "ReadyAPI environments turned into environments: {count}; choose one before running to use its addresses and properties"
+                    "ReadyAPI environments imported: {count}; choose one before running to use its \
+                     addresses and properties"
                 ),
             });
         }

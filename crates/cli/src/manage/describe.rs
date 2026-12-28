@@ -42,7 +42,7 @@ pub fn run(args: &DescribeArgs, chosen: Option<&str>, out: &Out) -> Result<u8> {
     };
     let space = space::open(chosen, Some(place))?;
     let files = &space.files;
-    let what = "collection, folder, request, environment, dataset hay mock";
+    let what = "collection, folder, request, environment, dataset or mock";
     let entry = match place == GLOBALS {
         true => files.get(GLOBALS)?,
         false => find::item(files, place, &WHAT, what)?,

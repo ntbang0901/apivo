@@ -51,8 +51,9 @@ pub async fn params<P: DeserializeOwned>(call: &Call, request: Request) -> Resul
             _ => Trouble::invalid("could not read the request body"),
         })?;
     let text: &[u8] = if body.is_empty() { b"{}" } else { &body };
-    serde_json::from_slice(text)
-        .map_err(|error| Trouble::invalid(format!("the body has the wrong shape: {error}")))
+    serde_json::from_slice(text).map_err(|error| {
+        Trouble::invalid(format!("the body is not in the expected format: {error}"))
+    })
 }
 
 /// Drain an oversized body before answering 413. Closing with unread body cuts off a client that is

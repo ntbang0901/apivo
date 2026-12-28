@@ -198,9 +198,7 @@ async fn profiles_are_listed_and_written_keys_need_no_login() {
     let bench = Bench::new().await;
     let error = bench.fails("login.profiles", json!({})).await;
     assert!(
-        error
-            .message
-            .contains("there is no credentials or config file"),
+        error.message.contains("no credentials or config file"),
         "{}",
         error.message
     );

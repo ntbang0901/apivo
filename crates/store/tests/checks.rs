@@ -195,7 +195,7 @@ async fn every_way_to_compare_a_json_value() {
             (json_row("$.", "exists", ""), "cannot read JSONPath"),
             (
                 json_row("$.{{a}}", "exists", ""),
-                "does not take {{variables}}",
+                "does not accept {{variables}}",
             ),
         ],
     )

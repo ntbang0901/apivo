@@ -181,8 +181,7 @@ pub(crate) fn json(bytes: &[u8]) -> Result<Value, Unreadable> {
 
 pub(crate) fn broken_json(error: &serde_json::Error) -> Unreadable {
     Unreadable {
-        message: "the file is not valid JSON, it may be truncated or edited by hand incorrectly"
-            .into(),
+        message: "the file is not valid JSON; it may be truncated or incorrectly edited".into(),
         at: Some((error.line(), error.column())),
     }
 }

@@ -43,7 +43,7 @@ fn kind(configuration: &Element, name: &str) -> Result<Kind, String> {
     let number = (0..1000).find(|at| text(format!("PropertyName{at}")) == name);
     let Some(number) = number else {
         return Err(format!(
-            "the generating data source does not say how property \"{name}\" is generated"
+            "the generator data source does not say how property \"{name}\" is generated"
         ));
     };
     let written = text(format!("GeneratorType{number}"));

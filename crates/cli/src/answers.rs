@@ -83,7 +83,7 @@ async fn prompt(question: &Question) -> Result<Option<String>> {
                 Ok(()) => return Ok(Some(value)),
                 Err(error) => ask::show(&clean(&format!("{error}\n"))),
             },
-            Answer::Cancelled => bail!("cancelled, nothing was sent"),
+            Answer::Cancelled => bail!("canceled; nothing was sent"),
             Answer::Nobody => return Ok(None),
         }
     }

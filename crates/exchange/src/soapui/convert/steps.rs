@@ -82,7 +82,8 @@ impl<'a> Converter<'a> {
             let (description, has_code) = about(&mut self.variables, node);
             if has_code {
                 self.note_here(
-                    "the Groovy setup/teardown script could not be converted, the code is in the description",
+                    "the Groovy setup/teardown script could not be converted; the code is in the \
+                     description",
                 );
             }
             found.push(folder(id, name, description, children));
@@ -111,7 +112,8 @@ impl<'a> Converter<'a> {
         let (mut description, has_code) = about(&mut self.variables, node);
         if has_code {
             self.note_here(
-                "the Groovy setup/teardown script could not be converted, the code is in the description",
+                "the Groovy setup/teardown script could not be converted; the code is in the \
+                 description",
             );
         }
         for block in case.kept {
@@ -226,7 +228,8 @@ impl<'a> Converter<'a> {
                     Some(draft) => draft.kept.push(block),
                     None => case.kept.push(block),
                 }
-                self.note_here("the Groovy step could not be converted, the code is in the description of the request next to it");
+                self.note_here("the Groovy step could not be converted; the code is in the \
+                                description of the request next to it");
             }
             "datagen" => self.generate(step, case),
             "datasource" => self.data_source(step, config, scope, &mut case.sources),

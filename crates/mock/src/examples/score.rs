@@ -41,7 +41,7 @@ pub(crate) struct Search<'a> {
     pub found: Result<Found<'a>, String>,
     /// The closest examples, best first.
     pub candidates: Vec<Candidate>,
-    /// The call matches a request that has no example yet.
+    /// The call matches a request that has no examples yet.
     pub is_bare: bool,
 }
 
@@ -352,7 +352,7 @@ pub(crate) fn choose<'a>(
     let found = winner.ok_or_else(|| {
         let asked = format!("{} {}", call.method, call.path);
         if is_bare {
-            format!("{asked} is in the collection, but this request has no example yet")
+            format!("{asked} is in the collection, but this request has no examples yet")
         } else if let Some(code) = code.filter(|_| considered.is_empty()) {
             format!("there is no example with status {code}")
         } else {

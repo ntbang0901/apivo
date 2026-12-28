@@ -49,7 +49,7 @@ pub fn for_scripts(asked: ForScripts<'_>) -> Result<Scripted> {
                 format!("no dataset named {wanted} in the files given with --dataset")
             }
             0 => format!("no dataset is named {wanted}"),
-            _ => format!("several datasets are named {wanted}, use the ID"),
+            _ => format!("several datasets are named {wanted}; use the ID"),
         })?;
         if let Some(problem) = &found.problem {
             return Err(format!("dataset file {wanted} is broken: {problem}"));

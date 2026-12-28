@@ -208,7 +208,7 @@ impl Workspace {
         };
         if self.follows(&link.to, id) {
             return Err(StoreError::Refused(
-                "two requests cannot follow each other, that would make a loop".into(),
+                "two requests cannot follow each other; that would make a loop".into(),
             ));
         }
         match self.entries.get(&link.to).and_then(request_of) {
@@ -306,7 +306,7 @@ impl Workspace {
         });
         if self.follows(to, id) {
             return Err(StoreError::Refused(
-                "two requests cannot follow each other, that would make a loop".into(),
+                "two requests cannot follow each other; that would make a loop".into(),
             ));
         }
         self.check_unchanged(&entry, None)?;

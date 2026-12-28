@@ -151,7 +151,7 @@ impl Build<'_> {
                 Some(doc) => found.push(foreign::request(doc)),
                 None => self.bundle.note(
                     &at,
-                    "only HTTP and GraphQL requests are imported, this item was skipped",
+                    "only HTTP and GraphQL requests are imported; this item was skipped",
                 ),
             }
         }
@@ -232,8 +232,8 @@ impl Build<'_> {
             self.bundle.note(
                 tree.doc.name(),
                 format!(
-                    "environment variable {} is not in the .env file next to the collection, fill in its value in \
-                    the collection variables",
+                    "environment variable {} is not in the .env file next to the collection; fill \
+                     in its value in the collection variables",
                     missing.join(", ")
                 ),
             );

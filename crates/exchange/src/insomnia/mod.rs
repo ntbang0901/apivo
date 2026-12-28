@@ -54,7 +54,7 @@ impl Format for Insomnia {
         };
         build::build(&resources, beside, &mut bundle);
         if bundle.collections.is_empty() && bundle.environments.is_empty() {
-            bundle.note("", "there are no collections or environments in this");
+            bundle.note("", "no collections or environments found in this file");
         }
         foreign::unique_notes(&mut bundle);
         Ok(bundle)

@@ -182,7 +182,7 @@ fn a_form_copied_as_raw_text_becomes_editable_parts() {
     );
     assert_eq!(
         notes(text),
-        ["pick file a.png again for part \"anh\", because the command does not carry the file"]
+        ["pick file a.png again for part \"anh\", because the command does not include the file"]
     );
 }
 
@@ -324,7 +324,7 @@ fn data_can_go_into_the_url() {
     assert_eq!(found["body"], Value::Null);
     assert_eq!(
         notes("curl -G a.vn -d @loc.txt"),
-        ["could not put the content of file loc.txt into the address; add it to params yourself"]
+        ["could not put the content of file loc.txt into the URL; add it to params yourself"]
     );
     let kept = one("curl -X GET a.vn -d a=1");
     assert_eq!(kept["settings"]["alwaysSendBody"], true);
@@ -400,7 +400,7 @@ fn logins_go_to_the_auth_section() {
     );
     assert_eq!(
         notes("curl -u an a.vn"),
-        ["the command has no password; enter it in the Authorization settings"]
+        ["the command has no password; enter it on the Authorization tab"]
     );
 }
 
@@ -410,7 +410,7 @@ fn notes_never_repeat_what_may_be_a_secret() {
         notes("TOKEN=khoa-rieng\ncurl -u khoa-rieng a.vn"),
         [
             "skipped line 1: TOKEN is not a curl command",
-            "the command has no password; enter it in the Authorization settings"
+            "the command has no password; enter it on the Authorization tab"
         ]
     );
 }
@@ -517,14 +517,14 @@ fn what_cannot_be_read_says_where() {
     assert!(error.message.contains("quote"), "{error}");
     assert_eq!(fails("curl \"a.vn/$(x\"").at, Some((1, 12)));
     assert_eq!(fails("wget a.vn").message, "no curl command found");
-    assert_eq!(fails("curl -s").message, "the curl command has no address");
+    assert_eq!(fails("curl -s").message, "the curl command has no URL");
     assert!(
         fails("curl là một chương trình")
             .message
-            .contains("no address found")
+            .contains("no URL found")
     );
     assert!(fails("curl ftp://a.vn/x").message.contains("ftp://"));
-    assert_eq!(fails("curl ''").message, "the curl command has no address");
+    assert_eq!(fails("curl ''").message, "the curl command has no URL");
     // One broken command does not lose the others.
     let found = read_curl("curl -s\ncurl a.vn").unwrap();
     assert_eq!(found.requests.len(), 1);

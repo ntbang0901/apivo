@@ -97,7 +97,7 @@ async fn restore(ctx: Ctx, params: RestoreVersion) -> Result<(), ApiError> {
                     .is_some_and(|parent| !history.now.contains_key(parent));
             if lost_home {
                 return Err(ApiError::refused(
-                    "what contained this item is gone. Restore that collection or folder first",
+                    "the collection or folder that held this item is gone. Restore it first",
                 ));
             }
             Ok((doc, parent, current.is_some()))

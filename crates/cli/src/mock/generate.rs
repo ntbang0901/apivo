@@ -477,7 +477,7 @@ async fn work(args: &GenerateArgs) -> Result<()> {
                 Some(_) => format!("\"{shown}\""),
                 None => format!("\"{name}\""),
             };
-            say(&format!("Run it: s1post mock run {target}"));
+            say(&format!("Run it with: s1post mock run {target}"));
         }
     }
     Ok(())

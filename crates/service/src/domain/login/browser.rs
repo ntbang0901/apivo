@@ -52,7 +52,8 @@ impl Attempt {
             };
             let last = tokio::select! {
                 last = self.hear(&config, &authorization, returned, &shown) => last,
-                () = listening => self.failed("the app can no longer receive the answer. Get the token again"),
+                () = listening => self.failed("the app can no longer receive the sign-in response. \
+                                               Get the token again"),
                 () = stop.notified() => LoginView::new(&self.id, LoginState::Cancelled),
                 () = sleep(PATIENCE) => self.failed("the sign-in did not finish within 5 minutes"),
             };

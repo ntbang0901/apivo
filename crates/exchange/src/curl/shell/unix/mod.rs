@@ -114,8 +114,8 @@ impl Lexer {
                     self.source.next();
                     word.push('&');
                     self.out.note(
-                        "the address is not quoted, so the shell would cut it at &; \
-                        the whole address is used here",
+                        "the URL is not quoted, so the shell would cut it at &; the whole URL is \
+                         used here",
                     );
                 }
                 '<' if let Some(name) = self.placeholder() => {

@@ -8,6 +8,7 @@ use std::{
 
 use async_trait::async_trait;
 use bytes::Bytes;
+use s1post_core::plural;
 use s1post_runner::Datasets;
 use s1post_script::{
     CookieCall, CookieView, DatasetCall, Host, HostError, LogLevel, RunCall, RunReply, SendReply,
@@ -173,7 +174,7 @@ impl RunHost {
             let sent = sending.send(chunk);
             is_closed = sent.is_err();
             if matches!(sent, Err(Refused::TooSlow)) {
-                let note = "the answer was cut because the caller reads too slowly";
+                let note = "the response was cut off because the client reads too slowly";
                 self.row("error", "", note, Some(id), CallKind::Script);
             }
         }
@@ -367,8 +368,7 @@ impl Host for RunHost {
                 let asking = *lock(&self.call);
                 let opened = datasets.open(*query).await;
                 let note = match &opened.result {
-                    Ok(cursor) if cursor.rows == 1 => format!("1 row: {}", opened.sql),
-                    Ok(cursor) => format!("{} rows: {}", cursor.rows, opened.sql),
+                    Ok(cursor) => format!("{}: {}", plural(cursor.rows, "row"), opened.sql),
                     Err(error) => error.clone(),
                 };
                 self.row("dataset", &opened.dataset, &note, asking, CallKind::Script);

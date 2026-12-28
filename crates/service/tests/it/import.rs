@@ -900,7 +900,7 @@ async fn a_broken_file_does_not_stop_the_others() {
         file("không có.json")["error"]["message"]
             .as_str()
             .unwrap()
-            .contains("the file is gone")
+            .contains("file not found")
     );
     assert!(
         file("trống.json")["error"]["message"]

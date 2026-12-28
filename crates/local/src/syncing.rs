@@ -14,7 +14,7 @@ pub struct SyncLink {
     pub remote: String,
     pub account: String,
     pub remote_workspace: String,
-    /// `auto` hay `manual`.
+    /// `auto` or `manual`.
     pub mode: String,
     /// Git branch at the last sync.
     pub branch: Option<String>,

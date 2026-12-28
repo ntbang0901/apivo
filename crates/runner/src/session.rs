@@ -136,7 +136,7 @@ pub(crate) struct Session {
     pub logins: Arc<Logins>,
     /// The running iteration.
     pub iteration: AtomicU32,
-    /// Xem [`Lane::beside`].
+    /// See [`Lane::beside`].
     pub beside: Option<usize>,
     /// Notes of the running request, including those from requests its scripts call.
     pub warnings: Mutex<Vec<String>>,

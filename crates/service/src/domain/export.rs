@@ -74,7 +74,7 @@ struct ExportFile {
 #[derive(Serialize, TS)]
 struct ExportNote {
     item: String,
-    /// Path to the item, such as `Cửa hàng / Đơn / Tạo đơn`.
+    /// Path to the item, such as `Shop / Orders / Create order`.
     name: String,
     note: OmissionNote,
 }
@@ -138,8 +138,8 @@ fn is_blocked(ctx: &Ctx, plain: &[PlainSecret]) -> Result<bool, ApiError> {
 fn refuse_blocked(ctx: &Ctx, built: &Built) -> Result<(), ApiError> {
     if is_blocked(ctx, &built.selected.plain)? {
         return Err(ApiError::refused(
-            "a secret written in plain text is blocked in this workspace. Move it to a secret variable \
-                          or mark it as not a secret, then export again",
+            "this workspace blocks hardcoded secrets. Move the secret to a secret variable or mark \
+             it as not a secret, then export again",
         ));
     }
     Ok(())
@@ -228,8 +228,8 @@ async fn write(ctx: Ctx, params: WriteExport) -> Result<Written, ApiError> {
     ctx.blocking(move |_| {
         if has_secrets && save::is_inside(&path, &workspace) {
             return Err(ApiError::refused(
-                                "this file holds secret values, so it cannot be saved in the workspace directory, where \
-                                  Git would see it. Choose another location",
+                "this file holds secret values, so it cannot be saved in the workspace folder, \
+                 where Git would see it. Choose another location",
             ));
         }
         let files = built.output.files;
@@ -240,7 +240,10 @@ async fn write(ctx: Ctx, params: WriteExport) -> Result<Written, ApiError> {
         let targets = if built.is_archive || as_zip {
             vec![(path, archive(&files).map_err(ApiError::refused)?)]
         } else if single {
-            files.into_iter().map(|file| (path.clone(), file.bytes)).collect()
+            files
+                .into_iter()
+                .map(|file| (path.clone(), file.bytes))
+                .collect()
         } else {
             files
                 .into_iter()

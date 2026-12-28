@@ -87,8 +87,8 @@ impl<'a> Builder<'_, 'a> {
                 self.notes.add(
                     "",
                     format!(
-                        "The spec declares the auth method {} but no request says it needs it. If the API \
-                        requires it, set it in the Authorization settings of the collection",
+                        "The spec declares the auth method {} but no request says it needs it. If \
+                         the API requires it, set it on the Authorization tab of the collection",
                         names.join(", ")
                     ),
                 );
@@ -236,7 +236,7 @@ impl<'a> Builder<'_, 'a> {
                 )
             }
             Some(_) => format!(
-                "Auth method {name} has to be combined with another, add it to the request yourself"
+                "Auth method {name} has to be combined with another; add it to the request yourself"
             ),
         };
         self.notes.add(id, text);

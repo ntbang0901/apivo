@@ -192,7 +192,7 @@ impl Writer<'_> {
 }
 
 pub(crate) fn reader(db: &Path) -> Result<Connection, Trouble> {
-    let gone = || Trouble::missing("this result is no longer available, run the query again");
+    let gone = || Trouble::missing("this result is no longer available; run the query again");
     let flags = OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_URI;
     let connection = Connection::open_with_flags(db, flags).map_err(|_| gone())?;
     connection.busy_timeout(Duration::from_secs(5))?;

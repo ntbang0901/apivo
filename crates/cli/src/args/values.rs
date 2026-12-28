@@ -22,7 +22,7 @@ pub fn duration(text: &str) -> Result<Duration, String> {
         "m" => 60.0,
         "h" => 3600.0,
         _ => {
-            return Err(format!("unknown unit \"{unit}\", use ms, s, m or h"));
+            return Err(format!("unknown unit \"{unit}\"; use ms, s, m or h"));
         }
     };
     let number: f64 = number
@@ -40,7 +40,7 @@ pub fn size(text: &str) -> Result<u64, String> {
         "MB" => 1e6,
         "GB" => 1e9,
         _ => {
-            return Err(format!("unknown unit \"{unit}\", use B, KB, MB or GB"));
+            return Err(format!("unknown unit \"{unit}\"; use B, KB, MB or GB"));
         }
     };
     let number: f64 = number
@@ -56,7 +56,7 @@ pub fn memory(text: &str) -> Result<usize, String> {
     let scale = match unit.trim().to_ascii_uppercase().as_str() {
         "" | "MB" => 1.0,
         "GB" => 1024.0,
-        _ => return Err(format!("unknown unit \"{unit}\", use MB or GB")),
+        _ => return Err(format!("unknown unit \"{unit}\"; use MB or GB")),
     };
     let number: f64 = number
         .parse()

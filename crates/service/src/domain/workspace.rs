@@ -180,7 +180,7 @@ async fn read(root: PathBuf) -> Result<Workspace, ApiError> {
         Err(ApiError::not_found(if root.is_dir() {
             format!("{shown} is not an {APP_NAME} workspace")
         } else {
-            format!("cannot find the directory {shown}")
+            format!("cannot find the folder {shown}")
         }))
     })
     .await?

@@ -248,10 +248,9 @@ fn read<R: DeserializeOwned>(response: &Response) -> Result<R, RemoteError> {
     let Ok(body) = body else {
         // A proxy in between may answer in place of a server that is down.
         return Err(match response.status {
-            502..=504 => RemoteError::Offline(format!(
-                "the server answered with status {}",
-                response.status
-            )),
+            502..=504 => {
+                RemoteError::Offline(format!("the server returned status {}", response.status))
+            }
             413 => RemoteError::TooLarge,
             _ => RemoteError::Broken,
         });

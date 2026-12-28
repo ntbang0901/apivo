@@ -43,9 +43,11 @@ pub fn read_as(mut plan: Plan, format: Option<&str>, options: &[String]) -> Resu
         }
     }
     if let Some(at) = used.iter().position(|used| !used) {
-        return Err(
-            Fail::usage(format!("no format here has an option \"{}\"", options[at])).into(),
-        );
+        return Err(Fail::usage(format!(
+            "none of the formats being imported has an option \"{}\"",
+            options[at]
+        ))
+        .into());
     }
     Ok(plan)
 }
@@ -126,7 +128,8 @@ pub fn aim_at_same_name(plan: &mut Plan, files: &Workspace, name: Option<&str>) 
                 }
                 _ => {
                     return Err(Fail::refused(format!(
-                        "the workspace has {} collections named \"{wanted}\", so which one to replace is unclear",
+                        "the workspace has {} collections named \"{wanted}\", so it is unclear \
+                         which one to replace",
                         same.len()
                     ))
                     .into());

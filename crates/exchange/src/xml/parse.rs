@@ -150,7 +150,7 @@ fn build(text: &str) -> Result<Element, (String, usize)> {
                 return Err(match open.last() {
                     Some(element) => (
                         format!(
-                            "tag <{}> is never closed, the file may be truncated",
+                            "tag <{}> is never closed; the file may be truncated",
                             element.tag
                         ),
                         element.at,

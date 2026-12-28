@@ -203,7 +203,7 @@ impl Converter<'_> {
         let kind = match login.mechanism.as_str() {
             "DIGEST" => "digest",
             "KERBEROS" => {
-                self.note_here("Kerberos auth is not supported, the request uses NTLM");
+                self.note_here("Kerberos auth is not supported; the request uses NTLM");
                 "ntlm"
             }
             _ if !login.domain.is_empty() => "ntlm",

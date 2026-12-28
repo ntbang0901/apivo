@@ -21,7 +21,7 @@ pub(crate) struct SetCookie {
 impl SetCookie {
     pub(crate) fn check(self) -> Result<Self, CookieError> {
         if self.name.is_empty() && self.value.is_empty() {
-            return Err(CookieError::Syntax("there is no name and value".into()));
+            return Err(CookieError::Syntax("there is no name or value".into()));
         }
         if has_control(&self.name) || has_control(&self.value) {
             return Err(CookieError::Syntax("it has control characters".into()));

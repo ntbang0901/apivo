@@ -189,6 +189,6 @@ async fn home(ctx: &Ctx, entry: &TrashEntry, origin: &Origin) -> Result<Ctx, Api
         }
     }
     Err(ApiError::refused(
-        "the old workspace directory is gone; choose another workspace to restore into",
+        "the old workspace folder is gone; choose another workspace to restore into",
     ))
 }

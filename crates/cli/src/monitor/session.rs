@@ -66,7 +66,7 @@ pub fn workspace_root(given: Option<&Path>) -> Result<PathBuf> {
         }
         return Ok(given.to_owned());
     }
-    let here = env::current_dir().context("cannot tell which folder this is")?;
+    let here = env::current_dir().context("cannot determine the current folder")?;
     let found = here
         .ancestors()
         .find(|place| Workspace::is_workspace(place));

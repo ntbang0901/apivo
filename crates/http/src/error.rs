@@ -6,7 +6,7 @@ use crate::Barred;
 
 #[derive(Debug, thiserror::Error)]
 pub enum HttpError {
-    #[error("could not find the address of {host}: {reason}")]
+    #[error("could not resolve {host}: {reason}")]
     Dns { host: String, reason: String },
     #[error("could not connect to {address}: {}", explain(source))]
     Connect { address: String, source: io::Error },

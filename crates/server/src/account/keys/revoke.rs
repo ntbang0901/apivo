@@ -76,7 +76,7 @@ pub async fn revoke_many(call: Call, who: Caller, asked: Revoke) -> Result<Revok
     if asked.all && asked.confirm != "revoke" {
         return Err(Trouble::invalid_field(
             "confirm",
-            "to revoke all keys, send confirm set to revoke",
+            "to revoke all keys; send confirm set to revoke",
         ));
     }
     if asked.ids.len() > 500 {

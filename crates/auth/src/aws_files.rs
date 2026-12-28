@@ -36,7 +36,7 @@ impl AwsFiles {
         })?;
         if credentials.is_none() && config.is_none() {
             return Err(AuthError::Invalid(format!(
-                "there is no credentials or config file in {}",
+                "no credentials or config file in {}",
                 directory.display()
             )));
         }

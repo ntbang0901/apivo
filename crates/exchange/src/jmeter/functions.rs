@@ -133,7 +133,7 @@ fn replace(inside: &str, found: &mut Found) -> String {
         }
         _ => {
             found.notes.insert(format!(
-                "function {name} could not be converted, the text was left as is to fix by hand"
+                "function {name} could not be converted; the text was left as is, so fix it by hand"
             ));
             format!("${{{inside}}}")
         }

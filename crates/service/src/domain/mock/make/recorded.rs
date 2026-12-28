@@ -149,7 +149,8 @@ pub(super) async fn from_sends(
         .await?;
     if requests.is_empty() {
         return Err(ApiError::refused(
-            "no send still has a text response to use as an example. Send again, then build the mock",
+            "none of these sends has a text response left to use as an example. Send again, then \
+             build the mock",
         ));
     }
     let collection = add_collection(ctx, "API from history".into(), requests).await?;

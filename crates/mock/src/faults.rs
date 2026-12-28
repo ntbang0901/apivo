@@ -62,7 +62,7 @@ fn applies(only: &[String], method: &str, path: &str) -> bool {
     let Some(first) = patterns.next() else {
         return true;
     };
-    // The author types `/đơn hàng`, while the call carries `/%C4%91%C6%A1n%20h%C3%A0ng`.
+    // The author types `/café menu`, while the call carries `/caf%C3%A9%20menu`.
     let decoded = |text: &str| percent_decode_str(text).decode_utf8_lossy().into_owned();
     let path = decoded(path);
     std::iter::once(first).chain(patterns).any(|line| {
@@ -151,7 +151,7 @@ impl Gate {
             judged.label = Some(
                 match end {
                     FaultEnd::Close => "close the connection",
-                    FaultEnd::Hang => "never answer",
+                    FaultEnd::Hang => "never respond",
                     FaultEnd::Cut => "send half the body and close",
                 }
                 .into(),

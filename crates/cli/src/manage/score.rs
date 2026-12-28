@@ -174,7 +174,7 @@ pub fn run(
                     .map(|place| format!("  {place}")),
             );
             if count > 10 {
-                lines.push(format!("  … and {} more, see them with --json", count - 10));
+                lines.push(format!("  … and {} more; see them with --json", count - 10));
             }
         }
         lines.join("\n")

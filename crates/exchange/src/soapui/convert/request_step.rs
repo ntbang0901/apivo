@@ -44,7 +44,7 @@ impl<'a> Converter<'a> {
                 let (verb, declared) = match found {
                     Some((method, declared)) => (method.value("method"), declared),
                     None => {
-                        self.note_here("the resource of this step was not found, check the method");
+                        self.note_here("the resource of this step was not found; check the method");
                         ("GET", vec![])
                     }
                 };

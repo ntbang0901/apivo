@@ -82,7 +82,7 @@ pub fn dataset_tables(
     outside: MayRead<'_>,
 ) -> Result<Vec<Table>, String> {
     if pick.doc.sources.is_empty() {
-        return Err(format!("the dataset “{}” has no source yet", pick.name));
+        return Err(format!("the dataset “{}” has no sources yet", pick.name));
     }
     let files = Files {
         root: &pick.root,

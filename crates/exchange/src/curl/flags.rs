@@ -120,7 +120,7 @@ fn push(flag: &Flag, value: String, found: &mut Vec<Argument>) {
         Role::Used => found.push(Argument::Flag(flag.long, value)),
         Role::Quiet => {}
         Role::Missing("") => {
-            let text = format!("the app has nothing matching --{}", flag.long);
+            let text = format!("the app has no equivalent of --{}", flag.long);
             found.push(Argument::Note(text));
         }
         Role::Missing(why) => {

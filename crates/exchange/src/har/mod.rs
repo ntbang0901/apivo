@@ -180,10 +180,10 @@ fn gather(log: &Value, options: &Chosen, bundle: &mut Bundle) -> Vec<(String, Ve
             "static assets (images, CSS, fonts, scripts) and browser preflight calls were skipped, turn off “API calls only” to include them",
         ),
         (repeated, "calls identical to an earlier one were merged"),
-        (broken, "entries without an address were skipped"),
+        (broken, "entries without a URL were skipped"),
         (
             others,
-            "entries that are not HTTP (WebSocket, data:, blob:, extension addresses) were skipped",
+            "entries that are not HTTP (WebSocket, data:, blob:, extension URLs) were skipped",
         ),
     ] {
         if count > 0 {

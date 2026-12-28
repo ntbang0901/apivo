@@ -135,7 +135,7 @@ fn write_new(file: &Path, doc: &DatasetDoc, force: bool) -> Result<String> {
     if file.exists() {
         if !force {
             let said = format!(
-                "file {} already exists, add --force to overwrite",
+                "file {} already exists; add --force to overwrite",
                 file.display()
             );
             return Err(Trouble::refused(said).into());
@@ -163,7 +163,7 @@ fn write_new(file: &Path, doc: &DatasetDoc, force: bool) -> Result<String> {
 fn add_to_workspace(doc: DatasetDoc, force: bool) -> Result<(String, PathBuf)> {
     let Some(root) = workspace_near(None) else {
         let said =
-            "no workspace found here, give a file path: s1post dataset create try.yaml --name NAME";
+            "no workspace found here; give a file path: s1post dataset create try.yaml --name NAME";
         return Err(Trouble::missing(said).into());
     };
     let mut space = Workspace::open(&root)?;
@@ -175,7 +175,7 @@ fn add_to_workspace(doc: DatasetDoc, force: bool) -> Result<(String, PathBuf)> {
     });
     if taken && !force {
         let said = format!(
-            "a dataset named {} already exists, add --force to create it anyway",
+            "a dataset named {} already exists; add --force to create it anyway",
             doc.name
         );
         return Err(Trouble::refused(said).into());
@@ -347,7 +347,7 @@ fn delete(args: &DeleteDatasetArgs, out: &Out) -> Result<()> {
 
 fn confirmed(question: &str) -> Result<bool> {
     if !io::stdin().is_terminal() {
-        let said = "there is no terminal to confirm at, add -y to delete";
+        let said = "cannot ask for confirmation without a terminal; add -y to delete";
         return Err(Trouble::refused(said).into());
     }
     let mut err = io::stderr();

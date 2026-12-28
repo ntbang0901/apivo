@@ -121,7 +121,7 @@ fn an_operation_written_twice_is_kept_once() {
             assert_eq!(api.operations[1].summary, "mới");
             assert_eq!(
                 api.issues[0].text,
-                "GET /a is declared twice, the app used the last one"
+                "GET /a is declared twice; the app used the last one"
             );
             assert_eq!(files.describe(api.issues[0].at), "line 7");
         },

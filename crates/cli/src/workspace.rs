@@ -90,14 +90,14 @@ fn named_collections(args: &mut RunArgs) -> Result<()> {
         let space = match &near {
             Some(space) => space,
             None => {
-                let here = env::current_dir().context("cannot tell which folder this is")?;
+                let here = env::current_dir().context("cannot determine the current folder")?;
                 let Some(root) = root_from(&here) else {
                     return Ok(());
                 };
                 near.insert(Workspace::open(&root).with_context(|| root.display().to_string())?)
             }
         };
-        let what = "file hay collection";
+        let what = "file or collection";
         let path = find::item(space, &key, &[Kind::Collection], what)?
             .path
             .clone();
@@ -179,7 +179,10 @@ fn saved(tree: &Tree, name: &str) -> Result<RunConfig> {
             "collection \"{}\" has no saved run configuration",
             tree.doc.name()
         ),
-        false => bail!("no run configuration \"{name}\", only {}", names.join(", ")),
+        false => bail!(
+            "no run configuration \"{name}\"; available: {}",
+            names.join(", ")
+        ),
     }
 }
 
@@ -261,7 +264,7 @@ fn course(args: &RunArgs, space: Workspace, tree: &Tree, config: &RunConfig) -> 
         .map(|(kind, count)| {
             let title = kind.title();
             format!(
-                "Skipped {}, which a collection run cannot run yet",
+                "Skipped {}, which collection runs do not support yet",
                 plural(count, &format!("{title} item"))
             )
         })
@@ -297,7 +300,7 @@ fn unreadable(space: &Workspace, wanted: &HashSet<&str>) -> Vec<String> {
             .then(|| {
                 let file = find::relative(space, &entry.path);
                 format!(
-                    "Could not run {file}, the file is broken: {}",
+                    "Could not run {file}: the file is broken: {}",
                     problem.message
                 )
             })

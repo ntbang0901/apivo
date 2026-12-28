@@ -44,7 +44,7 @@ impl Masks {
         }
         for name in Redactor::too_short(scopes) {
             self.warn(format!(
-                "secret variable \"{name}\" is too short (under 4 characters) to mask its value"
+                "secret variable \"{name}\" has a value too short to mask (under 4 characters)"
             ));
         }
     }

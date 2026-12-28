@@ -41,7 +41,7 @@ impl Parser<'_> {
     fn broken(&self, reason: &str) -> Broken {
         let reason = match self.bytes.get(self.at) {
             Some(_) => reason,
-            None => "the file ends too early, it may be truncated",
+            None => "the file ends too early; it may be truncated",
         };
         Broken {
             reason: reason.to_owned(),

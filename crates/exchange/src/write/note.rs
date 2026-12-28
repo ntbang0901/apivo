@@ -118,25 +118,27 @@ impl OmissionNote {
                 Postman has no shared place for them"
                     .into()
             }
-            Self::OwnProxy => "the proxy of its own stays behind, so set it again in the other app".into(),
+            Self::OwnProxy => "its own proxy stays behind, so set it again in the other app".into(),
             Self::HeaderPresets { names } => format!("header presets stay behind: {names}"),
             Self::Tags { names } => format!("tags stay behind: {names}"),
             Self::UnknownKeys { names } => format!("keys you added to the file by hand stay behind: {names}"),
             Self::OwnSyntax { names } => {
-                format!("only {APP_NAME} understands {names}, other apps send it as written")
+                format!("only {APP_NAME} understands {names}; other apps send it as written")
             }
             Self::VaultInText { names } => format!(
-                "Postman cannot read the {APP_NAME} vault: {names} become empty secret variables named \
-                “vault-…”, fill in their values"
+                "Postman cannot read the {APP_NAME} vault: {names} become empty secret variables \
+                 named “vault-…”; fill in their values"
             ),
             Self::VaultPointers { names } => {
-                format!("variables that point into the {APP_NAME} vault are left empty, fill in their values: {names}")
+                format!("variables that point into the {APP_NAME} vault are left empty; fill in \
+                         their values: {names}")
             }
             Self::PostmanAuth { kind, reason } => match kind.as_str() {
                 "loginRequest" => format!("{reason}. The file says there is no auth"),
                 _ => reason.clone(),
             },
-            Self::Link => "the link to the original request stays behind, the file holds the full request".into(),
+            Self::Link => "the link to the original request stays behind; the file holds the full \
+                           request".into(),
             Self::LinkOutside => {
                 "the link stays behind because the original request is not in the file; the file holds the full request"
                     .into()
@@ -153,23 +155,24 @@ impl OmissionNote {
                     .into()
             }
             Self::Attachment { path } => format!(
-                "only the path “{path}” of the attached file is written, its content is not in the export"
+                "only the path “{path}” of the attached file is written; its content is not in the \
+                 export"
             ),
             Self::AuthNotWritten { kind } => format!(
                 "the “{kind}” auth type cannot be written to a .http file, so the request is written without it"
             ),
             Self::AwsNeedsVsCode => "only the VS Code REST Client can sign AWS auth".into(),
             Self::RestClientSkipsEnvFiles => {
-                "VS Code REST Client does not read http-client.env.json: \
-                to send with it, copy the variables from here into the rest-client.environmentVariables setting"
+                "VS Code REST Client does not read http-client.env.json; to send with it, copy the \
+                 variables from here into the rest-client.environmentVariables setting"
                     .into()
             }
             Self::RequestScripts => {
-                "scripts cannot run in a .http file, they are only written as comments".into()
+                "scripts cannot run in a .http file; they are only written as comments".into()
             }
             Self::SharedScripts => "shared scripts here are not written to the .http file".into(),
             Self::RequestChecks => {
-                "checks cannot run in a .http file, they are only written as comments"
+                "checks cannot run in a .http file; they are only written as comments"
                     .into()
             }
             Self::SharedChecks => "shared checks here are not written to the .http file".into(),
@@ -182,20 +185,22 @@ impl OmissionNote {
                     .into()
             }
             Self::BinaryPart { name } => format!(
-                "the file “{name}” kept inside the request cannot be written into a .http file, put it next to the .http file"
+                "the file “{name}” kept inside the request cannot be written into a .http file; \
+                 put it next to the .http file"
             ),
             Self::LoginOutside => {
-                "the login request used by the auth here is not in the file, choose one again after \
-                importing into another workspace"
+                "the login request used by the auth here is not in the file; choose one again \
+                 after importing into another workspace"
                     .into()
             }
             Self::EnvironmentsOutside => {
-                "an environment this collection refers to is not in the file, choose one again after \
-                importing into another workspace"
+                "an environment this collection refers to is not in the file; choose one again \
+                 after importing into another workspace"
                     .into()
             }
             Self::ProtoFiles { names } => {
-                format!("gRPC definition files are not in the export, copy them separately: {names}")
+                format!("gRPC definition files are not in the export; copy them separately: \
+                         {names}")
             }
         }
     }

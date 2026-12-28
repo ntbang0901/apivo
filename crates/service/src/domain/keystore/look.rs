@@ -132,7 +132,7 @@ struct KeystoreTools {
     /// There is the `~/.vault-token` of the `vault` command.
     vault_token_file: bool,
     aws_profiles: Vec<KeystoreAwsProfile>,
-    /// `false` when this build may not run programs.
+    /// `false` when this build is not allowed to run programs.
     programs: bool,
 }
 

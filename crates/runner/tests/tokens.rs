@@ -410,8 +410,8 @@ async fn a_preview_never_calls_the_provider() {
             .iter()
             .all(|it| matches!(it.outcome, ItemOutcome::Preview { .. }))
     );
-    assert!(reports[0].warnings[0].contains("the app gets one when sending"));
-    assert!(reports[1].warnings[0].contains("runs the login request when sending"));
+    assert!(reports[0].warnings[0].contains("the app will get one when sending"));
+    assert!(reports[1].warnings[0].contains("will run the login request when sending"));
 }
 
 fn sign_in(path: &str, extra: Value) -> Value {

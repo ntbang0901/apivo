@@ -120,7 +120,10 @@ pub async fn create(call: Call, who: Caller, asked: Create) -> Result<NewKey, Tr
         {
             return Err(Trouble::invalid_field(
                 "days",
-                format!("the team limits keys to {longest} days at most"),
+                match longest {
+                    1 => "the team limits keys to 1 day at most".to_owned(),
+                    _ => format!("the team limits keys to {longest} days at most"),
+                },
             ));
         }
         let mut expires_at = days.map(|days| tx.now + days * DAY);

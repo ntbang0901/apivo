@@ -64,7 +64,7 @@ fn find_even_broken(wanted: &str, near: Option<&Path>) -> Result<Found> {
 /// treated as a path, because scripts call into this too.
 fn in_workspace(wanted: &str, near: Option<&Path>) -> Result<Found> {
     let Some(root) = workspace_near(near) else {
-        bail!("no workspace found here, give the dataset file path instead of {wanted}");
+        bail!("no workspace found here; give the dataset file path instead of {wanted}");
     };
     let space = Workspace::open(&root)?;
     let entries = space.datasets().iter().filter_map(|id| space.get(id).ok());
@@ -80,7 +80,7 @@ fn in_workspace(wanted: &str, near: Option<&Path>) -> Result<Found> {
                 .map(|path| path.display().to_string())
                 .collect();
             bail!(
-                "several datasets are named {wanted}, give the path: {}",
+                "several datasets are named {wanted}; give the path: {}",
                 files.join(", ")
             )
         }

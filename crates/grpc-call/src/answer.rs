@@ -16,10 +16,10 @@ use crate::{
 pub fn closing(ended: &End, deadline: Option<Duration>) -> String {
     match ended.by {
         ClosedBy::Server => format!("Server closed: {} {}", ended.code, status::name(ended.code)),
-        ClosedBy::You => "You cancelled".into(),
+        ClosedBy::You => "You canceled the call".into(),
         ClosedBy::Deadline => {
             let millis = deadline.unwrap_or_default().as_millis();
-            format!("Deadline of {millis} ms passed, the stream was closed")
+            format!("Deadline of {millis} ms passed; the stream was closed")
         }
         ClosedBy::Network => format!("Connection lost: {}", ended.message),
         ClosedBy::App => format!("The app closed the stream: {}", ended.message),

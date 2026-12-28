@@ -23,7 +23,7 @@ impl Login {
             "aws-sigv4" => self.sigv4 = Some(value.to_owned()),
             "digest" => self.digest = true,
             "ntlm" => self.ntlm = true,
-            other => unreachable!("flag --{other} is not handled"),
+            other => unreachable!("flag --{other} is not supported"),
         }
     }
 
@@ -56,8 +56,7 @@ impl Login {
                 None => {
                     // Do not repeat the name, since some put the secret key itself there.
                     notes.push(
-                        "the command has no password; enter it in the Authorization settings"
-                            .into(),
+                        "the command has no password; enter it on the Authorization tab".into(),
                     );
                     (user.clone(), String::new())
                 }
@@ -109,7 +108,7 @@ fn aws(scope: &str, host: &str, user: &str, password: &str, notes: &mut Vec<Stri
     let mut scope = scope.split(':');
     let providers = [scope.next(), scope.next()];
     if providers[0].is_some_and(|name| !name.eq_ignore_ascii_case("aws")) {
-        notes.push("the app only signs the AWS way, not for other providers".into());
+        notes.push("the app only supports AWS signing, not other providers".into());
     }
     let mut labels = host.split('.');
     let (service, region) = (labels.next(), labels.next());

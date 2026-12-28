@@ -126,7 +126,8 @@ impl Checks<'_> {
                 if !code.trim().is_empty() {
                     let title = name("Script Assertion".into());
                     self.notes.push(format!(
-                        "the Groovy assertion \"{title}\" could not be converted, the code is in the description"
+                        "the Groovy assertion \"{title}\" could not be converted; the code is in \
+                         the description"
                     ));
                     self.kept.push((title, code));
                 }

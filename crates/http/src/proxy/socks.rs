@@ -85,7 +85,7 @@ async fn socks4(io: &mut BoxIo, proxy: &Proxy, target: Target, port: u16) -> Res
             "it refused, or could not connect to the target".into(),
         )),
         code => Err(Fail::Proxy(format!(
-            "it answered with the unknown code {code}; this may not be SOCKS4"
+            "it responded with the unknown code {code}; this may not be SOCKS4"
         ))),
     }
 }
@@ -109,7 +109,7 @@ async fn socks5(io: &mut BoxIo, proxy: &Proxy, target: Target, port: u16) -> Res
         }
         _ => {
             return Err(Fail::Proxy(
-                "it answered incorrectly; this may not be SOCKS5".into(),
+                "it sent an invalid response; this may not be SOCKS5".into(),
             ));
         }
     }
@@ -144,7 +144,7 @@ async fn socks5(io: &mut BoxIo, proxy: &Proxy, target: Target, port: u16) -> Res
         1 => 4,
         4 => 16,
         3 => io.read_u8().await? as usize,
-        _ => return Err(Fail::Proxy("its answer is not valid SOCKS5".into())),
+        _ => return Err(Fail::Proxy("its response is not valid SOCKS5".into())),
     };
     let mut rest = vec![0; address_len + 2];
     io.read_exact(&mut rest).await?;

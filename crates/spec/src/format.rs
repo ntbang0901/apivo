@@ -166,8 +166,8 @@ impl Format for Raml {
 
 fn unknown_version(name: &str, version: &str, known: &str) -> Unreadable {
     Unreadable::new(match version {
-        "" => format!("the file does not state a {name} version, the app reads {known}"),
-        version => format!("{name} {version} is not supported yet, only {known}"),
+        "" => format!("the file does not state a {name} version; the app reads {known}"),
+        version => format!("{name} {version} is not supported yet; the app reads {known}"),
     })
 }
 

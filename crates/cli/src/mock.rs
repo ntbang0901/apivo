@@ -253,9 +253,9 @@ pub fn find(space: &Workspace, wanted: &str) -> Result<String> {
             if all.is_empty() {
                 bail!("this workspace has no mocks yet");
             }
-            bail!("no mock \"{wanted}\", only: {}", all.join(", "))
+            bail!("no mock \"{wanted}\"; available: {}", all.join(", "))
         }
-        _ => bail!("several mocks are named \"{wanted}\", give the folder path of one"),
+        _ => bail!("several mocks are named \"{wanted}\"; give the folder path of one"),
     }
 }
 

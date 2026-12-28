@@ -134,7 +134,9 @@ pub(super) fn of_run(
             .into_iter()
             .filter(|name| !name.is_empty())
             .collect();
-        let text = "a script uses the vault and is not yet always allowed to. Open the app, send that request once and choose Always allow, or review and allow with: s1post monitor vault <MONITOR> --allow-scripts";
+        let text = "a script uses the vault but is not set to Always allow. Open the app, send \
+                    that request once and choose Always allow, or review and allow with: s1post \
+                    monitor vault <MONITOR> --allow-scripts";
         found.push(CheckProblem {
             names,
             ..blocker(CheckKind::Script, text)

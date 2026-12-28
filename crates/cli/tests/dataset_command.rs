@@ -308,7 +308,7 @@ fn failures_say_what_and_where_and_change_nothing() {
     let count = failed(&place, &["query", "Khách", "-q", "SELECT ?, ?", "-p", "1"]);
     assert_eq!(
         count["message"],
-        "this query needs 2 parameters, got only 1"
+        "this query needs 2 parameters but got only 1"
     );
 
     let file = failed(

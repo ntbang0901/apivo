@@ -37,7 +37,7 @@ fn decoder<'js>(
             return Err(Exception::throw_type(
                 &ctx,
                 &format!(
-                    "the data is not valid {}",
+                    "The data is not valid {}",
                     encoding.name().to_ascii_lowercase()
                 ),
             ));

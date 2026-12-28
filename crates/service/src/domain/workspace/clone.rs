@@ -74,7 +74,7 @@ pub(crate) struct Cloned {
 pub(super) async fn clone(ctx: Ctx, params: CloneWorkspace) -> Result<Cloned, ApiError> {
     let url = params.url.trim().to_owned();
     if url.is_empty() || url.starts_with('-') {
-        return Err(ApiError::invalid("the Git address is not valid"));
+        return Err(ApiError::invalid("the Git URL is not valid"));
     }
     let path = place::expand(&params.path)?;
     let stop = ctx.app.clones().begin(&params.job);
@@ -104,7 +104,7 @@ fn fetch(
 ) -> Result<Cloned, ApiError> {
     if !place::is_empty(path) {
         return Err(ApiError::refused(format!(
-            "{} already has files in it. Choose a directory that is empty or does not exist",
+            "{} already has files in it. Choose a folder that is empty or does not exist",
             path.display()
         )));
     }

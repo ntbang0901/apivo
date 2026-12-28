@@ -38,47 +38,48 @@ Usage: {usage}
 
 const EXIT_CODES: &str = "\
 Exit codes:
-    0    Everything passed
-    1    A test failed, a script errored, a request could not be sent, or time ran out
-    2    Invalid command, or a file could not be read or written
-    129  The terminal window was closed
-    130  Ctrl-C was pressed
-    143  Stopped by SIGTERM";
+  0    Everything passed
+  1    A test failed, a script errored, a request could not be sent, or time ran out
+  2    Invalid command, or a file could not be read or written
+  129  The terminal window was closed
+  130  Ctrl-C was pressed
+  143  Stopped by SIGTERM";
 
 const OPEN_EXIT_CODES: &str = "\
 Exit codes:
-    0  The app was opened
-    2  No such folder, an invalid link, or the app was not found";
+  0  The app was opened
+  2  No such folder, an invalid link, or the app was not found";
 
 const SEND_NOTES: &str = "\
-A saved request uses its variables, authorization, cookies, scripts and vault as in the app, with the
-environment selected in the app when there is no -e. Flags override this send only, not the file.
+A saved request uses its variables, authorization, cookies, scripts and vault as in the app, with \
+the environment selected in the app when there is no -e. Flags override this send only, not the \
+file.
 
 Examples:
   s1post send https://api.example.com/users
-    s1post send 'Shop/Orders/Get' -e Staging
-    s1post send collections/shop/orders/get.request.yaml -H 'X-Debug: 1'
+  s1post send 'Shop/Orders/Get' -e Staging
+  s1post send collections/shop/orders/get.request.yaml -H 'X-Debug: 1'
 
 Exit codes:
-    0  The server replied 2xx or 3xx and every test passed
-    1  Another status, the request could not be sent, a test failed or a script errored
-    2  Invalid command, or a file could not be read or written";
+  0  The server replied 2xx or 3xx and every test passed
+  1  Another status, the request could not be sent, a test failed or a script errored
+  2  Invalid command, or a file could not be read or written";
 
 const SCAN_EXIT_CODES: &str = "\
 Exit codes:
-    0  No secrets found
-    1  Possible secrets found
-    2  Invalid command, or a file could not be read
+  0  No secrets found
+  1  Possible secrets found
+  2  Invalid command, or a file could not be read
 
 Custom patterns written in the app on this machine are used too.
 
-To use as a pre-commit hook, put `s1post scan` in .git/hooks/pre-commit. It checks the files currently in
-the folder, not only what was `git add`ed.";
+To use as a pre-commit hook, put `s1post scan` in .git/hooks/pre-commit. It checks the files \
+currently in the folder, not only what was `git add`ed.";
 
 const VAULT_NOTES: &str = "\
 Environment variables:
-    S1POST_VAULT_PASSWORD  Vault password, to avoid the prompt when running in CI
-    S1POST_DATA            Data folder, if the app does not use the default location";
+  S1POST_VAULT_PASSWORD  Vault password, to avoid the prompt when running in CI
+  S1POST_DATA            Data folder, if the app does not use the default location";
 
 #[derive(Parser, Debug)]
 #[command(
@@ -159,7 +160,7 @@ pub enum Command {
     Dataset {
         #[command(subcommand)]
         command: DatasetCommand,
-        /// Print as JSON, on failure too
+        /// Print as JSON, including errors
         #[arg(long, global = true, help_heading = "Output")]
         json: bool,
     },
@@ -175,7 +176,7 @@ pub enum Command {
         #[command(subcommand)]
         command: SecretCommand,
     },
-    /// Run collections again on a schedule and view the results
+    /// Run collections on a schedule and view the results
     #[cfg(feature = "monitor")]
     #[command(help_template = HELP, override_usage = "s1post monitor <COMMAND>", subcommand_help_heading = "Commands", arg_required_else_help = true)]
     Monitor(Box<crate::monitor::MonitorArgs>),
@@ -200,7 +201,7 @@ Examples:
 
 #[derive(Subcommand, Debug)]
 pub enum MockCommand {
-    /// Listen on this machine and reply until Ctrl-C
+    /// Run a mock on this machine until Ctrl-C
     #[command(help_template = HELP, override_usage = "s1post mock run <MOCK> [OPTIONS]")]
     Run(Box<MockRunArgs>),
     /// Generate a JavaScript mock from a collection, API description or data file
@@ -292,13 +293,13 @@ pub struct OpenArgs {
 
 #[derive(Subcommand, Debug)]
 pub enum SecretCommand {
-    /// Add an item to the vault. The value is asked in the terminal or read from stdin; prints only the item ID
+    /// Add an item to the vault. The value is prompted for in the terminal or read from stdin; only the item ID is printed
     #[command(help_template = HELP, override_usage = "s1post secret create <NAME> [OPTIONS]", after_help = VAULT_NOTES)]
     Create(CreateSecretArgs),
     /// List the items in the vault, without values
     #[command(help_template = HELP, override_usage = "s1post secret list [OPTIONS]", after_help = VAULT_NOTES)]
     List(ListSecretsArgs),
-    /// Make an item take its value from an external store connected in the app
+    /// Link an item to an external store connected in the app
     #[command(help_template = HELP, override_usage = "s1post secret link <NAME> --from <CONNECTION> --at <LOCATION>", after_help = VAULT_NOTES)]
     Link(LinkSecretArgs),
     /// Try fetching the values of items from external stores. Values are not printed
@@ -314,7 +315,7 @@ pub struct LinkSecretArgs {
     /// Name of the store connection, as in the app
     #[arg(long, value_name = "CONNECTION", help_heading = "Item")]
     pub from: String,
-    /// Where to read in the store, for example secret/app/prod#password or op://Vault/Item/password
+    /// Location in the store, for example secret/app/prod#password or op://Vault/Item/password
     #[arg(long, value_name = "LOCATION", help_heading = "Item")]
     pub at: String,
     /// Only allow sending to this host. Repeatable
@@ -641,7 +642,7 @@ pub struct VariableArgs {
     /// Environment file, or the name of a workspace environment. Repeatable; later ones override earlier ones
     #[arg(short = 'e', long, value_name = "FILE")]
     pub environment: Vec<PathBuf>,
-    /// File globals
+    /// Globals file
     #[arg(short = 'g', long, value_name = "FILE")]
     pub globals: Option<PathBuf>,
     /// Answer a prompt such as {{?OTP code}}. Repeatable
@@ -674,7 +675,7 @@ pub struct VariableArgs {
 #[derive(Args, Debug, Default)]
 #[command(next_help_heading = "Network")]
 pub struct NetworkArgs {
-    /// Longest the server may stay silent
+    /// Maximum time to wait for the server without receiving data
     #[arg(long, value_name = "DURATION", value_parser = duration)]
     pub timeout_request: Option<Duration>,
     /// Time limit for each script
@@ -689,7 +690,7 @@ pub struct NetworkArgs {
     /// Limit on the response headers, for example 64KB
     #[arg(long, value_name = "SIZE", value_parser = size)]
     pub max_header_size: Option<u64>,
-    /// Times to retry a failed request
+    /// Number of times to retry a failed request
     #[arg(
         long,
         value_name = "N",
@@ -755,7 +756,7 @@ pub struct NetworkArgs {
     /// PEM file with extra CA certificates to trust
     #[arg(long, value_name = "FILE")]
     pub ssl_extra_ca_certs: Vec<PathBuf>,
-    /// Write TLS session keys to a file so Wireshark can decrypt
+    /// Write TLS session keys to a file so Wireshark can decrypt the traffic
     #[arg(long, value_name = "FILE")]
     pub tls_key_log: Option<PathBuf>,
     /// Take AWS keys from this profile in ~/.aws

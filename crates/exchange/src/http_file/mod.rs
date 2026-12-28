@@ -169,7 +169,7 @@ fn requests(
     for lost in std::mem::take(&mut names.lost) {
         bundle.note(
             "",
-            format!("“{lost}” has no equivalent and was left as text, fix it by hand"),
+            format!("“{lost}” has no equivalent and was left as text; fix it by hand"),
         );
     }
     let public = beside.read(PUBLIC).ok();
@@ -236,7 +236,7 @@ fn convert(tree: &mut Tree, names: &mut Names, block: &parse::Block, bundle: &mu
     for lost in std::mem::take(&mut names.lost) {
         bundle.note(
             &title,
-            format!("“{lost}” has no equivalent and was left as text, fix it by hand"),
+            format!("“{lost}” has no equivalent and was left as text; fix it by hand"),
         );
     }
 }
@@ -338,8 +338,8 @@ fn outside_variables(
         bundle.note(
             place,
             format!(
-                "environment variable {} is not in the .env file, fill in its value in the collection \
-                variables",
+                "environment variable {} is not in the .env file; fill in its value in the \
+                 collection variables",
                 missing.join(", ")
             ),
         );

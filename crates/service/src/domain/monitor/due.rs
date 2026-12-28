@@ -97,7 +97,8 @@ async fn files_of(app: &App, workspace: &str) -> Result<Vec<MonitorEntry>, Strin
         let root = std::path::Path::new(&path);
         if !Workspace::is_workspace(root) {
             return Err(format!(
-                "cannot find a workspace at {path}. Is the drive mounted, and may the app read that directory?"
+                "cannot find a workspace at {path}. Check that the drive is mounted and the app \
+                 may read that folder"
             ));
         }
         read_monitors(root).map_err(|error| error.to_string())

@@ -189,7 +189,7 @@ async fn nothing_is_run_where_programs_are_not_allowed() {
     });
     let config = json!({ "kind": "command", "line": "echo {name}" });
     let got = read(&keeper, config, json!({}), Kind::Command, "a").await;
-    assert!(got.unwrap_err().contains("may not run programs"));
+    assert!(got.unwrap_err().contains("is not allowed to run programs"));
     let store = store(json!({ "kind": "onePassword" }), json!({}));
     let refused = keeper
         .check(&store, &Memory::default())

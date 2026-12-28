@@ -15,7 +15,7 @@ pub(super) fn read(data: &Value, doc: &mut RequestDoc) -> Option<&'static str> {
         let bytes = STANDARD.decode(text.trim()).ok();
         match bytes.and_then(|bytes| String::from_utf8(bytes).ok()) {
             Some(decoded) => text = decoded,
-            None => return Some("a binary body cannot be kept, pick the file again"),
+            None => return Some("a binary body cannot be kept; pick the file again"),
         }
     }
     let params = list_of(data, "params");
@@ -43,7 +43,7 @@ pub(super) fn read(data: &Value, doc: &mut RequestDoc) -> Option<&'static str> {
             params => params.iter().map(part).collect(),
         };
         if parts.iter().any(|one| one.kind == PartKind::File) {
-            lost = Some("attached files are not in the HAR, pick the file again before sending");
+            lost = Some("attached files are not in the HAR; pick the file again before sending");
         }
         BodyDoc {
             kind: BodyKind::Multipart,

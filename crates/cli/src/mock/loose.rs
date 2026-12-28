@@ -111,7 +111,7 @@ fn one_postman(dir: &Path) -> Result<PostmanMock> {
     if found.len() > 1 {
         let names: Vec<&str> = found.iter().map(|one| one.doc.name.as_str()).collect();
         bail!(
-            "this folder holds several mocks ({}), give the folder of one of them",
+            "this folder holds several mocks ({}); give the folder of one of them",
             names.join(", ")
         );
     }

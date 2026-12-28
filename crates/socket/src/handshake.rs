@@ -8,14 +8,14 @@ const GUID: &str = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
 
 #[derive(Debug, thiserror::Error, PartialEq, Eq)]
 pub enum HandshakeError {
-    #[error("the server answered {0} instead of 101, so the WebSocket did not open")]
+    #[error("the server returned {0} instead of 101, so the WebSocket did not open")]
     Status(u16),
-    #[error("the server answered 101 without the Upgrade: websocket header")]
+    #[error("the server returned 101 without the Upgrade: websocket header")]
     Upgrade,
-    #[error("the server answered 101 without the Connection: Upgrade header")]
+    #[error("the server returned 101 without the Connection: Upgrade header")]
     Connection,
     #[error(
-        "the answer is not from a WebSocket server (Sec-WebSocket-Accept does not match), \
+        "the response is not from a WebSocket server (Sec-WebSocket-Accept does not match), \
          usually because of a proxy in between"
     )]
     Accept,

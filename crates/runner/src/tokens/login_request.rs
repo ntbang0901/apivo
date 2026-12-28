@@ -62,10 +62,7 @@ impl LoginRequest {
                 From::Cookie,
                 "the name of the cookie holding the token is missing",
             ),
-            _ => (
-                From::Body,
-                "where to take the token from in the response is not set",
-            ),
+            _ => (From::Body, "the token location in the response is not set"),
         };
         let path = text("path").ok_or(missing)?;
         let life = match text("lifetime").as_deref() {
@@ -73,7 +70,7 @@ impl LoginRequest {
                 let minutes: f64 = text("minutes")
                     .and_then(|text| text.replace(',', ".").parse().ok())
                     .filter(|minutes: &f64| *minutes > 0.0)
-                    .ok_or("the number of minutes to use a token must be above 0")?;
+                    .ok_or("the token lifetime in minutes must be greater than 0")?;
                 Life::Fixed((minutes * 60_000.0) as i64)
             }
             Some("field") => Life::Field(

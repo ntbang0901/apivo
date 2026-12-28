@@ -24,7 +24,7 @@ const fn value(long: &'static str, short: &'static str, role: Role) -> Flag {
 
 const PROXY: &str = "the app's proxy is set once in Settings, not per request";
 const CERTIFICATES: &str = "certificates are set in Settings, under Certificates";
-const ADDRESS: &str = "the app always connects to the host written in the address";
+const ADDRESS: &str = "the app always connects to the host in the URL";
 const RETRY: &str = "the app sends exactly once per click";
 const NOT_HTTP: &str = "only used for protocols other than HTTP";
 
@@ -124,7 +124,7 @@ pub(super) const FLAGS: &[Flag] = &[
     value(
         "connect-timeout",
         "",
-        Missing("the app only has a timeout for the whole send, set it in the request's Settings"),
+        Missing("the app only has a timeout for the whole send; set it in the request's Settings"),
     ),
     value("resolve", "", Missing(ADDRESS)),
     value("connect-to", "", Missing(ADDRESS)),
@@ -174,17 +174,17 @@ pub(super) const FLAGS: &[Flag] = &[
     value(
         "netrc-file",
         "",
-        Missing("enter the name and password in the Authorization settings"),
+        Missing("enter the name and password on the Authorization tab"),
     ),
     switch(
         "netrc",
         "n",
-        Missing("enter the name and password in the Authorization settings"),
+        Missing("enter the name and password on the Authorization tab"),
     ),
     switch(
         "netrc-optional",
         "",
-        Missing("enter the name and password in the Authorization settings"),
+        Missing("enter the name and password on the Authorization tab"),
     ),
     switch(
         "negotiate",
@@ -194,13 +194,13 @@ pub(super) const FLAGS: &[Flag] = &[
     switch(
         "ntlm-wb",
         "",
-        Missing("choose NTLM in the Authorization settings and enter the name and password"),
+        Missing("choose NTLM on the Authorization tab and enter the name and password"),
     ),
     switch(
         "anyauth",
         "",
         Missing(
-            "the app does not detect the auth type; choose the right one in the Authorization settings",
+            "the app does not detect the auth type; choose the right one on the Authorization tab",
         ),
     ),
     switch("http0.9", "", Missing("the app sends with HTTP/1.1")),

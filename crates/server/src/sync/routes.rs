@@ -37,7 +37,7 @@ pub fn endpoints() -> Vec<Endpoint> {
         Endpoint::session(
             Method::GET,
             "/api/v1/workspaces",
-            "List the workspaces you can enter",
+            "List the workspaces you can access",
             list,
         ),
         Endpoint::key(
@@ -86,7 +86,7 @@ pub fn endpoints() -> Vec<Endpoint> {
             Method::GET,
             "/api/v1/workspaces/{ws}/pull",
             Target::Inside,
-            "Pull changes of the items you can read",
+            "Pull changes to the items you can read",
             pull,
         ),
         Endpoint::key(

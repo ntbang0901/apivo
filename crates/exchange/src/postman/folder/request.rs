@@ -111,7 +111,8 @@ pub(super) fn auth(file: &Value, place: &str, notes: &mut Vec<Note>) -> Value {
                 notes.push(Note {
                     place: place.to_owned(),
                     text: format!(
-                        "there are several auth methods, chosen by address. {APP_NAME} keeps only the first"
+                        "there are several auth methods, chosen by URL. {APP_NAME} keeps only the \
+                         first"
                     ),
                 });
             }

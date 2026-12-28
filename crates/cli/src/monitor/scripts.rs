@@ -68,7 +68,10 @@ pub async fn allow(session: &Session, args: &VaultArgs) -> Result<u8> {
         match ask::line(question).await {
             Answer::Typed(typed) if ask::agreed(&typed) => {}
             Answer::Nobody => {
-                bail!("there is no way to ask here, read the scripts and then add --yes to allow")
+                bail!(
+                    "cannot ask for confirmation here; read the scripts and then add --yes to \
+                     allow"
+                )
             }
             _ => {
                 line("Nothing allowed.")?;

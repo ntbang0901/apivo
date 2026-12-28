@@ -284,7 +284,9 @@ impl<'a> Vault<'a> {
         Err(match answer.status {
             200..=299 => {
                 return serde_json::from_slice(&answer.body).map_err(|_| {
-                    Trouble::other("the answer is not JSON. Check that the address really is Vault")
+                    Trouble::other(
+                        "the response is not JSON. Check that the address really is Vault",
+                    )
                 });
             }
             403 => Trouble::new(

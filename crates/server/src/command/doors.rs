@@ -17,7 +17,7 @@ pub fn doors(data: &Path, as_json: bool) -> Result<String, Trouble> {
         false => Config::default(),
     };
     let protocol = match config.tls {
-        TlsMode::Proxy => "HTTP sau proxy",
+        TlsMode::Proxy => "HTTP behind a proxy",
         _ => "HTTPS",
     };
     let endpoints = crate::endpoints();
@@ -54,7 +54,7 @@ pub fn doors(data: &Path, as_json: bool) -> Result<String, Trouble> {
 fn lock(door: Door) -> String {
     match door {
         Door::Open(why) => format!("no key needed: {why}"),
-        Door::Session => "any key, reaching only what it has rights to".into(),
+        Door::Session => "any key, limited to what it may access".into(),
         Door::Key(act, target) => {
             let place = match target {
                 Target::Server => "on the server",

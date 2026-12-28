@@ -206,7 +206,7 @@ async fn a_statement_that_writes_is_refused_and_a_typo_is_located() {
     let refused = run("DELETE FROM khach").await;
     assert_eq!(
         refused.message,
-        "datasets are read-only, this statement would change data"
+        "datasets are read-only; this statement would change data"
     );
     let typo = run("SELECT tenn FROM khach").await;
     let trouble = &typo.detail.unwrap()["trouble"];

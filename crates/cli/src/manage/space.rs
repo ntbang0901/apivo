@@ -80,7 +80,7 @@ fn root(chosen: Option<&str>, typed: Option<&str>) -> Result<PathBuf> {
     match chosen {
         Some(chosen) => named(chosen),
         None => {
-            let here = env::current_dir().context("cannot tell which folder this is")?;
+            let here = env::current_dir().context("cannot determine the current folder")?;
             let beside = |typed: &str| {
                 let place = Path::new(typed);
                 place.exists().then(|| real(place))
@@ -140,7 +140,7 @@ fn named(chosen: &str) -> Result<PathBuf> {
             let mut fail = Fail::new(
                 Code::Ambiguous,
                 format!(
-                    "several workspaces are named \"{chosen}\", give the folder:\n  {}",
+                    "several workspaces are named \"{chosen}\"; give the folder:\n  {}",
                     paths.join("\n  ")
                 ),
             );

@@ -13,7 +13,7 @@ pub fn data_dir() -> Result<PathBuf> {
     if let Some(dir) = env::var_os(DATA).filter(|dir| !dir.is_empty()) {
         return Ok(dir.into());
     }
-    let home = || env::home_dir().context("cannot find the home folder");
+    let home = || env::home_dir().context("cannot find the home directory");
     let given = |name: &str| env::var_os(name).map(PathBuf::from);
     let base = if cfg!(target_os = "macos") {
         home()?.join("Library/Application Support")

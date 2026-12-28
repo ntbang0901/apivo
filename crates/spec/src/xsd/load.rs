@@ -57,7 +57,7 @@ pub fn load(bytes: &[u8], beside: &dyn Beside) -> Result<Sources, Unreadable> {
         }
         if seen.len() > MOST_FILES {
             sources.missing.push(format!(
-                "This file references more than {MOST_FILES} other files, the rest were skipped"
+                "This file references more than {MOST_FILES} other files; the rest were skipped"
             ));
             break;
         }

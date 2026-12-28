@@ -191,7 +191,7 @@ fn aws(network: &NetworkArgs) -> Result<Option<AwsSource>> {
     let Some(home) = env::home_dir() else {
         ensure!(
             profile.is_none(),
-            "cannot find the home folder to read ~/.aws"
+            "cannot find the home directory to read ~/.aws"
         );
         return Ok(None);
     };

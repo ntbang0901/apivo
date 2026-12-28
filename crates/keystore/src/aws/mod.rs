@@ -68,7 +68,7 @@ impl<'a> Aws<'a> {
         let region = from_arn
             .or(own)
             .or(keys.region.as_deref())
-            .ok_or_else(|| Trouble::other("the connection has no AWS region yet"))?;
+            .ok_or_else(|| Trouble::other("set the AWS region of this connection"))?;
         let is_name = |letter: char| letter.is_ascii_alphanumeric() || letter == '-';
         // The region name is part of the host name, so odd characters would send the key somewhere
         // else.
@@ -140,7 +140,7 @@ impl<'a> Aws<'a> {
             return Err(self.refused(&answer, &region));
         }
         serde_json::from_slice(&answer.body).map_err(|_| {
-            Trouble::other("the AWS answer is not JSON. Check the connection's custom endpoint")
+            Trouble::other("the AWS response is not JSON. Check the connection's custom endpoint")
         })
     }
 
@@ -281,7 +281,7 @@ impl<'a> Aws<'a> {
         let arn = who.get("Arn").map(String::as_str).unwrap_or_default();
         Ok(Reach {
             signed_in: true,
-            detail: format!("Connected, the key belongs to {arn}"),
+            detail: format!("Connected; the key belongs to {arn}"),
         })
     }
 }

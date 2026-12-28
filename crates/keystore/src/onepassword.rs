@@ -41,7 +41,7 @@ async fn op(
             let token = store
                 .credentials
                 .get(SERVICE_ACCOUNT_TOKEN)
-                .ok_or_else(|| Trouble::other("no service account token yet"))?;
+                .ok_or_else(|| Trouble::other("enter the service account token"))?;
             env.push((SERVICE_ACCOUNT, token));
         }
     }
@@ -141,12 +141,7 @@ pub(crate) async fn read(
 }
 
 fn listed(out: &[u8]) -> Result<Value, Trouble> {
-    serde_json::from_slice(out).map_err(|_| {
-        Trouble::other(
-            "the op command did not answer with \
-        JSON",
-        )
-    })
+    serde_json::from_slice(out).map_err(|_| Trouble::other("the op command did not return JSON"))
 }
 
 /// An empty `at` lists vaults, `vault:<id>` lists items, `item:<vault>:<id>` lists the fields of
@@ -223,6 +218,9 @@ pub(crate) async fn check(
     let found = browse(keeper, store, config, "", "", sessions).await?;
     Ok(Reach {
         signed_in: true,
-        detail: format!("The op command can read {} vaults", found.entries.len()),
+        detail: format!(
+            "The op command can read {}",
+            s1post_core::plural(found.entries.len(), "vault")
+        ),
     })
 }

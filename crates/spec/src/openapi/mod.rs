@@ -77,7 +77,7 @@ impl<'a> Reader<'_, 'a> {
             if !path.starts_with('/') {
                 api.issues.push(Issue::new(
                     item.at,
-                    format!("the path {path} must start with /, the app added it"),
+                    format!("the path {path} must start with /; the app added it"),
                 ));
             }
             self.path_item(path, item, &mut api.operations, &mut api.issues);
@@ -108,7 +108,7 @@ fn keep_last(operations: &mut Vec<Operation>, issues: &mut Vec<Issue>) {
         index += 1;
         if kept + 1 != index {
             let (method, path) = (&one.method, one.path);
-            let text = format!("{method} {path} is declared twice, the app used the last one");
+            let text = format!("{method} {path} is declared twice; the app used the last one");
             issues.push(Issue::new(at, text));
         }
         kept + 1 == index

@@ -2,7 +2,7 @@ kind: environment
 id: production
 name: Production
 order: 3000
-description: Real customer data. Look twice before sending a request that changes or deletes.
+description: Real customer data. Double-check before sending a request that changes or deletes data.
 color: "#e5484d"
 variables:
 - name: baseUrl

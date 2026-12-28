@@ -237,7 +237,7 @@ fn what_cannot_run_yet_is_said_not_silently_left_out() {
     let ran = place.s1post(&args).exits(0);
     let all = ran.out + &ran.err;
     assert!(
-        all.contains("Skipped 1 WebSocket item, which a collection run cannot run yet"),
+        all.contains("Skipped 1 WebSocket item, which collection runs do not support yet"),
         "{all}"
     );
     assert_eq!(sent(&place).len(), 3);

@@ -14,41 +14,41 @@ Examples:
 pub(super) const COLLECTION_EXAMPLES: &str = "\
 Examples:
   s1post collection list
-    s1post collection create 'Shop' --description 'Sales API'
-    s1post collection get 'Shop' --json
-    s1post collection update 'Shop' --auth bearer --bearer '{{token}}'
-    s1post collection delete 'Shop' --yes";
+  s1post collection create 'Shop' --description 'Sales API'
+  s1post collection get 'Shop' --json
+  s1post collection update 'Shop' --auth bearer --bearer '{{token}}'
+  s1post collection delete 'Shop' --yes";
 
 const REQUEST_CREATE_EXAMPLES: &str = "\
 Examples:
-    s1post request create 'Shop/Orders' 'Create order' --url '{{base}}/orders' --body '{\"qty\": 1}'";
+  s1post request create 'Shop/Orders' 'Create order' --url '{{base}}/orders' --body '{\"qty\": 1}'";
 
 const REQUEST_UPDATE_EXAMPLES: &str = "\
 Examples:
-    s1post request update 'Shop/Orders/Get' --method POST --header 'Accept: application/json'
-    s1post request update 'Shop/Orders/Get' --body @order.json --script-after @check.js
-    s1post request update Get --auth bearer --bearer '{{token}}' --description @description.md";
+  s1post request update 'Shop/Orders/Get' --method POST --header 'Accept: application/json'
+  s1post request update 'Shop/Orders/Get' --body @order.json --script-after @check.js
+  s1post request update Get --auth bearer --bearer '{{token}}' --description @description.md";
 
 pub(super) const FOLDER_EXAMPLES: &str = "\
 Examples:
-    s1post folder create 'Shop' 'Orders'
-    s1post folder update 'Shop/Orders' --name Purchases
-    s1post folder delete 'Shop/Orders' --yes";
+  s1post folder create 'Shop' 'Orders'
+  s1post folder update 'Shop/Orders' --name Purchases
+  s1post folder delete 'Shop/Orders' --yes";
 
 pub(super) const REQUEST_EXAMPLES: &str = "\
 Items are given as a file path, a name path such as 'Shop/Orders/Get', or an ID.
 
 Examples:
-    s1post request list 'Shop'
-    s1post request create 'Shop/Orders' Get --url '{{base}}/orders/:id' --path-param id=1
-    s1post request update 'Shop/Orders/Get' --method POST --header 'Accept: application/json' --body @order.json
-    cat script.js | s1post request update Get --script-after -";
+  s1post request list 'Shop'
+  s1post request create 'Shop/Orders' Get --url '{{base}}/orders/:id' --path-param id=1
+  s1post request update 'Shop/Orders/Get' --method POST --header 'Accept: application/json' --body @order.json
+  cat script.js | s1post request update Get --script-after -";
 
 pub(super) const EXAMPLE_EXAMPLES: &str = "\
 Examples:
-    s1post example list 'Shop/Orders/Get'
-    s1post example create 'Shop/Orders/Get' 'Not found' --status 404 --body '{\"error\":\"not found\"}'
-    s1post example delete 'Shop/Orders/Get/Not found' --yes";
+  s1post example list 'Shop/Orders/Get'
+  s1post example create 'Shop/Orders/Get' 'Not found' --status 404 --body '{\"error\":\"not found\"}'
+  s1post example delete 'Shop/Orders/Get/Not found' --yes";
 
 #[derive(Subcommand, Debug)]
 pub enum CollectionCommand {
@@ -58,7 +58,7 @@ pub enum CollectionCommand {
         /// File, folder, web address, or - for stdin
         #[arg(value_name = "FILE", help_heading = "Arguments")]
         source: String,
-        /// Workspace folder to hold it: created when empty or missing, imported into when it is a workspace
+        /// Workspace folder for the result: created if empty or missing, imported into if it is already a workspace
         #[arg(short = 'o', long, value_name = "FOLDER", help_heading = "Write")]
         output: PathBuf,
         /// Convert even without a secret store on this machine, leaving secret values out
@@ -91,7 +91,7 @@ pub enum CollectionCommand {
         #[command(flatten)]
         change: Box<SharedChange>,
     },
-    /// Score how ready a collection is for AI agents, with what to fix
+    /// Score how ready a collection is for AI agents and list what to fix
     #[command(help_template = HELP, override_usage = "s1post collection score <COLLECTION> [OPTIONS]")]
     Score {
         /// Name, ID or folder of the collection
@@ -145,7 +145,7 @@ pub enum FolderCommand {
     /// List folders, in the whole workspace or in one collection or folder
     #[command(help_template = HELP, override_usage = "s1post folder list [PLACE]")]
     List {
-        /// Collection hay folder
+        /// Collection or folder
         #[arg(value_name = "PLACE", help_heading = "Arguments")]
         place: Option<String>,
     },
@@ -159,7 +159,7 @@ pub enum FolderCommand {
     /// Create a folder in a collection or folder
     #[command(help_template = HELP, override_usage = "s1post folder create <PLACE> <NAME> [OPTIONS]", visible_alias = "add")]
     Create {
-        /// Collection or folder to hold it
+        /// Parent collection or folder
         #[arg(value_name = "PLACE", help_heading = "Arguments")]
         place: String,
         /// Name of the new item
@@ -206,7 +206,7 @@ pub enum RequestCommand {
     /// List requests, in the whole workspace or in one collection or folder
     #[command(help_template = HELP, override_usage = "s1post request list [PLACE] [OPTIONS]")]
     List {
-        /// Collection hay folder
+        /// Collection or folder
         #[arg(value_name = "PLACE", help_heading = "Arguments")]
         place: Option<String>,
         /// Only requests with this method
@@ -226,7 +226,7 @@ pub enum RequestCommand {
     /// Create a request in a collection or folder
     #[command(help_template = HELP, override_usage = "s1post request create <PLACE> <NAME> [OPTIONS]", visible_alias = "add", args_override_self = true, after_help = REQUEST_CREATE_EXAMPLES)]
     Create {
-        /// Collection or folder to hold it
+        /// Parent collection or folder
         #[arg(value_name = "PLACE", help_heading = "Arguments")]
         place: String,
         /// Name of the new item
@@ -482,7 +482,7 @@ pub struct ExampleChange {
     /// Response body. @file reads a file, - reads stdin
     #[arg(short = 'd', long, value_name = "BODY", help_heading = "Example")]
     pub body: Option<String>,
-    /// Reason phrase for the status code. Empty means the standard one
+    /// Reason phrase for the status code. Defaults to the standard one
     #[arg(long, value_name = "TEXT", help_heading = "Example")]
     pub status_text: Option<String>,
     /// URL in the example's request. The saved request is not changed

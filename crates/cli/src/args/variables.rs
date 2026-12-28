@@ -7,7 +7,7 @@ use super::HELP;
 pub(super) const ENV_EXAMPLES: &str = "\
 Examples:
   s1post env list
-    s1post env create Staging url=https://staging.example.com --extends Shared
+  s1post env create Staging url=https://staging.example.com --extends Shared
   s1post env set Prod url=https://api.example.com
   echo \"$TOKEN\" | s1post env set Prod token --secret
   s1post env get Prod url";
@@ -46,7 +46,7 @@ pub enum EnvCommand {
         /// Variables to start the environment with
         #[arg(value_name = "NAME=VALUE", help_heading = "Arguments")]
         values: Vec<String>,
-        /// Take this environment's variables before adding its own
+        /// Inherit variables from this environment, then add its own
         #[arg(long, value_name = "ENV", help_heading = "Environment")]
         extends: Option<String>,
         /// A note about the environment
@@ -58,7 +58,7 @@ pub enum EnvCommand {
         /// Mark as production; the app warns when sending
         #[arg(long, help_heading = "Environment")]
         careful: bool,
-        /// Production, confirm before sending a request that can change data
+        /// Mark as production; confirm before sending a request that can change data
         #[arg(long, help_heading = "Environment")]
         confirm_changes: bool,
         /// Write a value that looks like a secret into the file anyway, when you know it is not one
@@ -140,7 +140,7 @@ pub struct SetArgs {
     /// NAME=VALUE pairs. With --secret and --vault give only the variable name
     #[arg(value_name = "NAME=VALUE", required = true, help_heading = "Arguments")]
     pub values: Vec<String>,
-    /// Secret variable: the value is asked in the terminal or read from stdin, stored on this machine, not in the file
+    /// Secret variable: the value is prompted for in the terminal or read from stdin, and stored on this machine, not in the file
     #[arg(long, help_heading = "Variable", conflicts_with = "vault")]
     pub secret: bool,
     /// Secret variable that takes its value from this vault item
@@ -167,4 +167,4 @@ const SET_EXAMPLES: &str = "\
 Examples:
   s1post env set Prod url=https://api.example.com timeout=30
   echo \"$TOKEN\" | s1post env set Prod token --secret
-    s1post env set Prod apiKey --vault prod-key";
+  s1post env set Prod apiKey --vault prod-key";

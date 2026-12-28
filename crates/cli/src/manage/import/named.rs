@@ -42,7 +42,7 @@ pub fn only_one(plan: &Plan, files: &Workspace, place: Option<&str>, name: &str)
     };
     if count > 1 {
         return Err(Fail::usage(format!(
-            "--name only works when importing one item, and these sources give {count}"
+            "--name only works when importing one item; these sources contain {count}"
         ))
         .into());
     }

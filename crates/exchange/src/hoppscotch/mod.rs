@@ -255,9 +255,7 @@ impl Collection<'_> {
                     found.push(self.socket(doc, &at));
                 }
                 Some(doc) => found.push(foreign::request(doc)),
-                None => self
-                    .bundle
-                    .note(&at, "a request without an address was skipped"),
+                None => self.bundle.note(&at, "a request without a URL was skipped"),
             }
         }
         found

@@ -31,7 +31,7 @@ pub(super) fn below<'a>(files: &'a Workspace, entry: &'a Entry) -> Vec<&'a Entry
 
 pub(super) fn within(space: &Space, place: Option<&str>) -> Result<Vec<String>> {
     Ok(match place {
-        Some(key) => vec![id(space, key, &GROUPS, "collection hay folder")?],
+        Some(key) => vec![id(space, key, &GROUPS, "collection or folder")?],
         None => space.files.collections().to_vec(),
     })
 }

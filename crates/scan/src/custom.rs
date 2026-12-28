@@ -38,7 +38,7 @@ impl std::fmt::Display for PatternProblem {
         match self {
             Self::Syntax(message, at) => write!(f, "{message} (character {})", at + 1),
             Self::TooBroad => {
-                f.write_str("the pattern matches ordinary text, so it would report everywhere")
+                f.write_str("the pattern matches ordinary text, so it would flag almost everything")
             }
             Self::Slow => f.write_str("the pattern is too slow on long text"),
         }

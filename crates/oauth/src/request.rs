@@ -151,12 +151,11 @@ pub(crate) fn placed(extra: &[ExtraParam], place: Place) -> Pairs {
 
 pub(crate) fn wire(url: &str) -> Result<WireUrl, OAuthError> {
     let wire = UrlDef::parse(url).to_wire(Encoding::Standard);
-    let wire = wire.map_err(|error| {
-        OAuthError::Invalid(format!("the address {url} cannot be used: {error}"))
-    })?;
+    let wire = wire
+        .map_err(|error| OAuthError::Invalid(format!("the URL {url} cannot be used: {error}")))?;
     if !matches!(wire.scheme.as_str(), "http" | "https") {
         return Err(OAuthError::Invalid(format!(
-            "the address {url} must start with https:// or http://"
+            "the URL {url} must start with https:// or http://"
         )));
     }
     Ok(wire)

@@ -68,7 +68,7 @@ fn pick(key: &[u8], ciphers: [fn() -> Cipher; 3]) -> Outcome<Cipher> {
         32 => Ok(ciphers[2]()),
         _ => Err(Failure(
             "OperationError",
-            "an AES key must be 128, 192 or 256 bits long",
+            "An AES key must be 128, 192 or 256 bits long",
         )),
     }
 }
@@ -77,7 +77,7 @@ fn aes_cbc(encrypting: bool, key: &[u8], iv: &[u8], data: &[u8]) -> Outcome {
     if iv.len() != AES_BLOCK {
         return Err(Failure(
             "OperationError",
-            "the AES-CBC iv must be 16 bytes long",
+            "The AES-CBC iv must be 16 bytes long",
         ));
     }
     let cipher = pick(
@@ -98,13 +98,13 @@ fn aes_ctr(key: &[u8], counter: &[u8], bits: u32, data: &[u8]) -> Outcome {
     let Ok(start) = <[u8; AES_BLOCK]>::try_from(counter).map(u128::from_be_bytes) else {
         return Err(Failure(
             "OperationError",
-            "the AES-CTR counter must be 16 bytes long",
+            "The AES-CTR counter must be 16 bytes long",
         ));
     };
     if !(1..=128).contains(&bits) {
         return Err(Failure(
             "OperationError",
-            "the AES-CTR length must be from 1 to 128",
+            "The AES-CTR length must be from 1 to 128",
         ));
     }
     let cipher = pick(
@@ -121,7 +121,7 @@ fn aes_ctr(key: &[u8], counter: &[u8], bits: u32, data: &[u8]) -> Outcome {
     if blocks.saturating_sub(1) > mask {
         return Err(Failure(
             "OperationError",
-            "the data is longer than the number of blocks the counter can count",
+            "The data is longer than the number of blocks the counter can count",
         ));
     }
     let before_wrap = (mask - (start & mask)).saturating_add(1);
@@ -152,13 +152,13 @@ fn aes_gcm(
     if ![32, 64, 96, 104, 112, 120, 128].contains(&tag_bits) {
         return Err(Failure(
             "OperationError",
-            "the AES-GCM tagLength is invalid",
+            "The AES-GCM tagLength is invalid",
         ));
     }
     if iv.is_empty() {
         return Err(Failure(
             "OperationError",
-            "the AES-GCM iv must not be empty",
+            "The AES-GCM iv must not be empty",
         ));
     }
     let tag_size = tag_bits / 8;
@@ -169,7 +169,7 @@ fn aes_gcm(
         else {
             return Err(Failure(
                 "OperationError",
-                "the data is shorter than the AES-GCM authentication tag",
+                "The data is shorter than the AES-GCM authentication tag",
             ));
         };
         (Mode::Decrypt, input, Some(tag))

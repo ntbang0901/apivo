@@ -1,3 +1,5 @@
+use s1post_core::plural;
+
 use super::scan::{Dialect, Token, TokenKind, scan};
 use crate::{Cell, Trouble, kinds::number};
 
@@ -90,10 +92,11 @@ fn filled(
     let wanted = placeholders(sql, dialect)?;
     if wanted != values.len() {
         let given = values.len();
+        let needed = plural(wanted, "parameter");
         return Err(Trouble::sql(if given < wanted {
-            format!("this query needs {wanted} parameters, got only {given}")
+            format!("this query needs {needed} but got only {given}")
         } else {
-            format!("this query needs {wanted} parameters, but got {given}")
+            format!("this query needs {needed} but got {given}")
         }));
     }
     let given = values.iter().any(|cell| match cell {
@@ -107,7 +110,8 @@ fn filled(
         let name = name.trim();
         let Some(variable) = variable else {
             return Err(Trouble::sql(format!(
-                "SQL in a script does not replace variables, pass the value of {name} through a ? parameter"
+                "SQL in a script does not replace variables; pass the value of {name} through a ? \
+                 parameter"
             )));
         };
         if name.starts_with(VAULT) {

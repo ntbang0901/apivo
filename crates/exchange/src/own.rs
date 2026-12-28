@@ -47,7 +47,8 @@ impl Format for Own {
         match file.doc {
             Doc::Dataset(_) => {
                 return Err(Unreadable::new(
-                    "datasets cannot be imported here, copy the file into the datasets folder of the workspace",
+                    "datasets cannot be imported here; copy the file into the datasets folder of \
+                     the workspace",
                 ));
             }
             Doc::Request(doc) => bundle.requests.push(*doc),

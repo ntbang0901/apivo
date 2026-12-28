@@ -123,7 +123,7 @@ fn ambiguous(files: &Workspace, key: &str, what: &str, found: &[&Entry]) -> Fail
     let mut fail = Fail::new(
         Code::Ambiguous,
         format!(
-            "{} matches for {what} \"{key}\", use the file path or ID:\n{}",
+            "{} matches for {what} \"{key}\"; use the file path or ID:\n{}",
             found.len(),
             lines.join("\n")
         ),

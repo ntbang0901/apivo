@@ -1,4 +1,4 @@
-//! Ghi response ra file.
+//! Saves a response to a file.
 
 use std::path::PathBuf;
 

@@ -66,7 +66,7 @@ pub enum Event {
         iteration: u32,
         attempt: u32,
     },
-    /// Script in ra console.
+    /// A script printed to the console.
     Console {
         item: Arc<ItemInfo>,
         level: LogLevel,

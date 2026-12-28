@@ -40,7 +40,7 @@ pub(super) fn save(
         };
         if path.is_dir() {
             return Err(ApiError::refused(format!(
-                "{} is a directory; choose a file name",
+                "{} is a folder; choose a file name",
                 path.display()
             )));
         }

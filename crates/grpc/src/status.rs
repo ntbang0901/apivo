@@ -20,28 +20,28 @@ pub const UNAUTHENTICATED: u32 = 16;
 
 const CODES: [(&str, &str); 17] = [
     ("OK", "Success."),
-    (
-        "CANCELLED",
-        "The call was cancelled, usually by the caller.",
-    ),
+    ("CANCELLED", "The call was canceled, usually by the caller."),
     (
         "UNKNOWN",
         "Unknown error, usually a server exception without a code.",
     ),
     (
         "INVALID_ARGUMENT",
-        "The data sent is wrong, whatever state the system is in.",
+        "The request data is invalid, regardless of the system state.",
     ),
     (
         "DEADLINE_EXCEEDED",
-        "The deadline passed before the work was done.",
+        "The deadline passed before the call finished.",
     ),
-    ("NOT_FOUND", "What was asked for was not found."),
-    ("ALREADY_EXISTS", "What was to be created already exists."),
-    ("PERMISSION_DENIED", "The caller is known but not allowed."),
+    ("NOT_FOUND", "The requested resource was not found."),
+    ("ALREADY_EXISTS", "The resource to create already exists."),
+    (
+        "PERMISSION_DENIED",
+        "The caller is authenticated but not permitted to do this.",
+    ),
     (
         "RESOURCE_EXHAUSTED",
-        "A quota or space ran out, or the message is too large.",
+        "A quota was exhausted, storage ran out, or the message is too large.",
     ),
     (
         "FAILED_PRECONDITION",
@@ -51,7 +51,7 @@ const CODES: [(&str, &str); 17] = [
         "ABORTED",
         "Aborted because of a conflict; usually the whole sequence should be retried.",
     ),
-    ("OUT_OF_RANGE", "Outside the allowed range."),
+    ("OUT_OF_RANGE", "The value is outside the allowed range."),
     (
         "UNIMPLEMENTED",
         "The server does not have this method or has not enabled it.",
@@ -64,7 +64,7 @@ const CODES: [(&str, &str); 17] = [
     ("DATA_LOSS", "Data was lost or corrupted beyond recovery."),
     (
         "UNAUTHENTICATED",
-        "Not signed in, or the credentials are wrong.",
+        "The request is not authenticated, or its credentials are invalid.",
     ),
 ];
 

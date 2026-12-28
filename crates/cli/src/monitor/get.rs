@@ -221,7 +221,7 @@ fn sending(doc: &Value) -> Vec<(&'static str, String)> {
         ("Redirects", off(&send["followRedirects"], "not followed")),
         (
             "Missed runs",
-            (doc["schedule"]["missed"] == "skip").then(|| "not caught up".to_owned()),
+            (doc["schedule"]["missed"] == "skip").then(|| "skipped".to_owned()),
         ),
     ];
     set.into_iter()

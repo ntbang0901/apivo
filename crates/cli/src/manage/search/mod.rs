@@ -91,7 +91,7 @@ pub fn run(args: &SearchArgs, out: &Out) -> Result<u8> {
                     &space,
                     place,
                     &[Kind::Collection, Kind::Folder],
-                    "collection hay folder",
+                    "collection or folder",
                 )?),
                 None => None,
             };
@@ -278,7 +278,7 @@ fn report(args: &SearchArgs, out: &Out, hits: Vec<Hit>) -> Result<()> {
     if let Some(next) = next.filter(|_| !out.json) {
         let left = total - args.cursor - shown.len();
         out.note(&format!(
-            "{left} more, add --cursor {next} to see them, or raise --limit"
+            "{left} more; add --cursor {next} to see them, or raise --limit"
         ));
     }
     Ok(())

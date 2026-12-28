@@ -31,19 +31,19 @@ impl Why {
         }
         match self {
             Why::UnknownKind => "this app version does not know that kind of check".into(),
-            Why::NoComparison => "no comparison chosen".into(),
-            Why::NoExpected => "no expected value yet".into(),
+            Why::NoComparison => "missing comparison".into(),
+            Why::NoExpected => "missing expected value".into(),
             Why::SchemaNotObject => "the schema is not a JSON object".into(),
-            Why::HalfRange => "the range needs both ends".into(),
+            Why::HalfRange => "the range needs both a start and an end".into(),
             Why::BackwardsRange { from, to } => {
                 format!("range start {from} is greater than range end {to}")
             }
             Why::NotANumber(value) => format!("expected value “{value}” is not a number"),
-            Why::NoHeaderName => "no header name yet".into(),
-            Why::NoCookieName => "no cookie name yet".into(),
-            Why::NoSelector => "no CSS selector yet".into(),
-            Why::NoXpath => "no XPath yet".into(),
-            Why::NoExample => "no example chosen".into(),
+            Why::NoHeaderName => "missing header name".into(),
+            Why::NoCookieName => "missing cookie name".into(),
+            Why::NoSelector => "missing CSS selector".into(),
+            Why::NoXpath => "missing XPath".into(),
+            Why::NoExample => "no example selected".into(),
             Why::MissingExample(name) => format!("this request has no example named “{name}”"),
             Why::ExampleCut => {
                 "the example only keeps the start of the body, so it cannot be compared".into()
@@ -52,7 +52,7 @@ impl Why {
                 "the example body is binary data, so it cannot be compared".into()
             }
             Why::VariableInJsonPath(path) => {
-                format!("JSONPath does not take {{{{variables}}}}: {path}")
+                format!("JSONPath does not accept {{{{variables}}}}: {path}")
             }
             Why::BadJsonPath(path) => {
                 format!("cannot read JSONPath {path}; write it like $.items[0].id")

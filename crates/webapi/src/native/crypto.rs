@@ -21,14 +21,14 @@ impl From<ErrorStack> for Failure {
     fn from(_: ErrorStack) -> Self {
         Self(
             "OperationError",
-            "the cryptographic operation could not be performed",
+            "The cryptographic operation could not be performed",
         )
     }
 }
 
 type Outcome<T = Vec<u8>> = std::result::Result<T, Failure>;
 
-const BAD_KEY: Failure = Failure("DataError", "the key data is invalid");
+const BAD_KEY: Failure = Failure("DataError", "The key data is invalid");
 
 fn throw(ctx: &Ctx<'_>, Failure(name, message): Failure) -> rquickjs::Error {
     Exception::throw_dom(ctx, name, message)
@@ -49,7 +49,7 @@ fn digest_for(name: &str) -> Outcome<MessageDigest> {
         "SHA-512" => Ok(MessageDigest::sha512()),
         _ => Err(Failure(
             "NotSupportedError",
-            "this hash function is not supported",
+            "This hash function is not supported",
         )),
     }
 }
@@ -81,7 +81,7 @@ fn room(size: usize) -> Outcome {
     if size > MAX {
         return Err(Failure(
             "OperationError",
-            "no more than 16 MB can be taken at once",
+            "No more than 16 MB can be taken at once",
         ));
     }
     Ok(vec![0; size])

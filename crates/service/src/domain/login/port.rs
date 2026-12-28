@@ -88,14 +88,15 @@ pub(in crate::domain) async fn open(
             let holder = tokio::task::spawn_blocking(move || holder(wanted)).await?;
             let holder = holder.unwrap_or_else(|| "another program".into());
             format!(
-                "port {wanted} is in use by {holder}, so the app cannot receive the sign-in answer. \
-                              Quit that program, or change the port in the callback address"
+                "port {wanted} is in use by {holder}, so the app cannot receive the sign-in \
+                 response. Quit that program, or change the port in the callback address"
             )
         }
         io::ErrorKind::PermissionDenied => format!(
-            "this machine does not let the app listen on port {wanted}. Use a port from 1024 up in the callback address"
+            "this machine does not let the app listen on port {wanted}. Use port 1024 or higher in \
+             the callback address"
         ),
-        _ => format!("could not open port {wanted} to receive the sign-in answer: {last}"),
+        _ => format!("could not open port {wanted} to receive the sign-in response: {last}"),
     }))
 }
 

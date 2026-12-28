@@ -127,7 +127,7 @@ impl Vault<'_> {
         };
         let name = username.trim();
         if name.is_empty() || name.contains('/') {
-            return Err(Trouble::other("no user name yet"));
+            return Err(Trouble::other("enter the username"));
         }
         let path = format!("auth/{}/login/{name}", mount(own, engine.mount()));
         let body = json!({ "password": password });

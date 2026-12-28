@@ -107,7 +107,7 @@ fn usage_error(error: &clap::Error, json: bool) -> ExitCode {
         return ExitCode::from(error.exit_code() as u8);
     }
     let reason = usage::explain(error);
-    let message = format!("{reason}\nAdd --help to see usage.");
+    let message = format!("{reason}\nRun with --help to see usage.");
     report(&fail::Fail::usage(&message).into(), &message, json);
     UNUSABLE.into()
 }

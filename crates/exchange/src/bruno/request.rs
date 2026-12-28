@@ -361,7 +361,10 @@ pub(super) fn check_dynamic(tree: &mut Tree, bundle: &mut Bundle) {
                     {
                         bundle.note(
                             at,
-                            format!("dynamic variable {name} is not supported and was left as text, fix it by hand"),
+                            format!(
+                                "dynamic variable {name} is not supported and was left as text; \
+                                 fix it by hand"
+                            ),
                         );
                     }
                     None

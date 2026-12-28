@@ -26,8 +26,8 @@ pub(super) fn lines(
         let Some(id) = ids.get(&field_of(one, "reqId")) else {
             bundle.note(
                 at,
-                "the request to run before sending is not in this collection, so it was not linked, \
-                add pm.execution.runRequest by hand",
+                "the request to run before sending is not in this collection, so it was not \
+                 linked; add pm.execution.runRequest by hand",
             );
             continue;
         };

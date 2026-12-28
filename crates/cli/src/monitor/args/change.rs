@@ -36,7 +36,7 @@ pub struct Settings {
     /// Number of iterations
     #[arg(short = 'n', long = "iteration-count", value_name = "N", value_parser = clap::value_parser!(u32).range(1..))]
     pub iterations: Option<u32>,
-    /// Times to resend a failed request
+    /// Number of times to retry a failed request
     #[arg(long, value_name = "N", value_parser = clap::value_parser!(u32).range(..=10))]
     pub retry: Option<u32>,
     /// Limit for a whole run, from 1s to 1h, for example 30s. Defaults to 10 minutes

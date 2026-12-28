@@ -191,7 +191,7 @@ test('server từ chối, im lặng hay chuyển hướng đều nói đúng chu
   await shown(page, 'Nối').click();
   await expect(status(page)).toContainText('server trả 403');
   await expect(
-    said('The server refused the connection (403). Check the Authorization section'),
+    said('The server refused the connection (403). Check the Authorization tab'),
   ).toBeVisible();
   await expect(said('thiếu quyền xem giá')).toBeVisible();
   await shown(page, 'Mở Xác thực').click();

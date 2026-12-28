@@ -42,7 +42,7 @@ pub async fn run(args: &ImportArgs, space: &mut Space, out: &Out) -> Result<u8> 
     let place = match &args.into {
         Some(key) => {
             let kinds = [Kind::Collection, Kind::Folder];
-            let entry = find::item(&space.files, key, &kinds, "collection hay folder")?;
+            let entry = find::item(&space.files, key, &kinds, "collection or folder")?;
             Some(entry.id.clone())
         }
         None => None,

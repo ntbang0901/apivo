@@ -103,8 +103,8 @@ fn read_preset(name: String, preset: &Value, bundle: &mut Bundle) {
     if headers.iter().any(is_written) {
         bundle.note(
             name.clone(),
-            "this header preset has a password or token written directly, so it will sit in workspace files. \
-            Turn it into a secret variable if the workspace goes to Git",
+            "this header preset has a hardcoded password or token, so it will be stored in \
+             workspace files. Turn it into a secret variable if the workspace goes to Git",
         );
     }
     bundle.header_presets.push(HeaderPreset {

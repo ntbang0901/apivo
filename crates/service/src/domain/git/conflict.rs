@@ -475,7 +475,7 @@ fn combine(
 ) -> Result<(), ApiError> {
     let (Some((doc, conflicts)), Some(theirs)) = (one.merged(), one.parsed(THEIRS)) else {
         return Err(ApiError::refused(
-            "this one cannot be merged field by field. Take one whole side",
+            "this one cannot be merged field by field. Choose one side instead",
         ));
     };
     if conflicts.iter().any(|part| !choices.contains_key(part)) {

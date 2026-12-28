@@ -81,7 +81,8 @@ impl Checks<'_> {
         let broken = translated.as_deref().and_then(check::syntax_error);
         if let Some(reason) = &broken {
             self.notes.push(format!(
-                "script \"{}\" has a syntax error ({reason}) and was left out, the code is in the description",
+                "script \"{}\" has a syntax error ({reason}) and was left out; the code is in the \
+                 description",
                 node.name()
             ));
         }
@@ -103,7 +104,7 @@ impl Checks<'_> {
                 let kind = node.kind();
                 if broken.is_none() {
                     self.notes.push(format!(
-                        "{kind} \"{}\" could not be converted, the code is in the description",
+                        "{kind} \"{}\" could not be converted; the code is in the description",
                         node.name()
                     ));
                 }

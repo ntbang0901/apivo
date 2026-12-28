@@ -65,7 +65,10 @@ impl Format for Bruno {
                     if found {
                         bundle.note(
                             &name,
-                            format!("{what} of the collection are not imported, set them up again in Settings"),
+                            format!(
+                                "{what} of the collection are not imported; set them up again in \
+                                 Settings"
+                            ),
                         );
                     }
                 }

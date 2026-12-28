@@ -85,7 +85,7 @@ struct Refusal {
 
 #[derive(Debug, PartialEq, Eq, thiserror::Error)]
 pub enum ReflectError {
-    #[error("the server did not answer the request for its service list: {0}")]
+    #[error("the server did not return its service list: {0}")]
     Refused(String),
     #[error("the server sent an invalid reflection response")]
     Broken,

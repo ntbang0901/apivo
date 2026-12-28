@@ -335,7 +335,7 @@ fn split(
     }
     if splitter.state == State::Quoted {
         return Err(Trouble::file(
-            "a quote is opened and never closed, the CSV file is truncated or malformed",
+            "a quote is opened and never closed; the CSV file is truncated or malformed",
         ));
     }
     if let Some(record) = splitter.end_record() {

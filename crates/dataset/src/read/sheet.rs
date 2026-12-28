@@ -21,7 +21,7 @@ pub(super) fn read(
         .len();
     if matches!(extension(path).as_str(), "xls" | "ods") && size > WHOLE_FILE {
         return Err(Trouble::file(
-            "xls and ods files over 200 MB are not supported, save the file as xlsx",
+            "xls and ods files over 200 MB are not supported; save the file as xlsx",
         ));
     }
     let mut book = open_workbook_auto(path).map_err(|error| unreadable(path, &error))?;
@@ -237,12 +237,14 @@ fn unreadable(path: &Path, error: &dyn std::fmt::Display) -> Trouble {
         .is_ok_and(|read| read && head == [0xd0, 0xcf, 0x11, 0xe0]);
     let text = error.to_string();
     if (wrapped && extension(path) != "xls") || text.to_lowercase().contains("password") {
-        return Trouble::file("the file is password protected, remove the password and try again");
+        return Trouble::file(
+            "the file is password protected; remove the password, then try again",
+        );
     }
     if !path.exists() {
         return failed(path, std::io::ErrorKind::NotFound.into());
     }
     Trouble::file(format!(
-        "could not read the spreadsheet, the file may be corrupted ({text})"
+        "could not read the spreadsheet; the file may be corrupted ({text})"
     ))
 }

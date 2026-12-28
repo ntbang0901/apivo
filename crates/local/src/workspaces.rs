@@ -10,7 +10,7 @@ use crate::{Db, DbError, Key, now, secrets::place, tokens};
 pub struct WorkspaceRow {
     /// Key of all data on this machine. Usually equals `manifest`.
     pub id: String,
-    /// ID ghi trong file `s1post.yaml`.
+    /// The ID written in `s1post.yaml`.
     pub manifest: String,
     pub path: String,
     pub name: String,

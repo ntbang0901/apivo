@@ -278,7 +278,7 @@ fn params(values: &[Value]) -> Result<Vec<Cell>, Trouble> {
         .iter()
         .map(|value| match value {
             Value::Array(_) | Value::Object(_) => Err(Trouble::sql(
-                "a parameter can only be a string, a number, true, false or null",
+                "a parameter must be a string, a number, true, false or null",
             )),
             value => Ok(cell_of_json(value)),
         })

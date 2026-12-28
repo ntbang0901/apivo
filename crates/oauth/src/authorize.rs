@@ -180,8 +180,8 @@ impl Authorization {
             Some(state) if state == self.state => {}
             Some(_) => {
                 return Err(OAuthError::Invalid(
-                    "the response was rejected because state does not match: it belongs to another sign-in, or \
-                     was sent by a foreign page. Sign in again"
+                    "the response was rejected because state does not match: it belongs to another \
+                     sign-in, or was sent by an unknown page. Sign in again"
                         .into(),
                 ));
             }

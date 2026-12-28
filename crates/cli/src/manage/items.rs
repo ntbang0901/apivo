@@ -88,7 +88,7 @@ pub async fn folder(command: FolderCommand, space: &mut Space, out: &Out) -> Res
             name,
             change,
         } => {
-            let parent = id(space, &place, &GROUPS, "collection hay folder")?;
+            let parent = id(space, &place, &GROUPS, "collection or folder")?;
             let mut doc = Doc::Folder(FolderDoc {
                 name: find::normal(&name),
                 ..FolderDoc::default()
@@ -124,7 +124,7 @@ pub async fn request(command: RequestCommand, space: &mut Space, out: &Out) -> R
             kind,
             change,
         } => {
-            let parent = id(space, &place, &GROUPS, "collection hay folder")?;
+            let parent = id(space, &place, &GROUPS, "collection or folder")?;
             let doc = socket::new_item(&name, kind, &change, &mut Input::new(space.files.root()))?;
             create(space, out, doc, Some(parent))?;
         }
@@ -149,7 +149,7 @@ pub fn open(space: &Space, id: &str) -> Result<(Doc, String)> {
     let entry = space.files.get(id)?;
     if let Some(problem) = &entry.problem {
         let file = find::relative(&space.files, &entry.path);
-        bail!("{file} is broken, fix the file first: {}", problem.message);
+        bail!("{file} is broken; fix the file first: {}", problem.message);
     }
     Ok((entry.doc.as_ref().clone(), entry.revision.clone()))
 }
@@ -248,7 +248,7 @@ pub fn save(
         let address = find::address(&space.files, id);
         match changed {
             true => format!("Updated {address}"),
-            false => format!("{address} is already like that, nothing to write"),
+            false => format!("{address} is already up to date; nothing to write"),
         }
     })
 }
@@ -276,7 +276,8 @@ fn throw_twin(space: &mut Space, out: &Out, doc: &Doc) -> Result<()> {
         count => Err(Fail::new(
             Code::Ambiguous,
             format!(
-                "{count} collections are named \"{}\", delete the one to replace by its ID and create it again",
+                "{count} collections are named \"{}\"; delete the one to replace by its ID and \
+                 create it again",
                 doc.name()
             ),
         )

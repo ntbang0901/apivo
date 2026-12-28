@@ -373,7 +373,7 @@ fn write(folder: &Path, id: &str, text: &str) -> Result<(), ApiError> {
 }
 
 fn unusable(error: &io::Error) -> ApiError {
-    ApiError::refused(format!("cannot use the app's template directory: {error}"))
+    ApiError::refused(format!("cannot use the app's template folder: {error}"))
 }
 
 fn load(ctx: &Ctx, id: &str, language: TemplateLanguage) -> Result<Template, ApiError> {
@@ -388,7 +388,7 @@ fn load(ctx: &Ctx, id: &str, language: TemplateLanguage) -> Result<Template, Api
     }
     let text = fs::read_to_string(path(&folder, id)).map_err(|error| unusable(&error))?;
     serde_json::from_str(&text)
-        .map_err(|error| ApiError::refused(format!("this template's file is damaged: {error}")))
+        .map_err(|error| ApiError::refused(format!("this template's file is corrupted: {error}")))
 }
 
 /// Built-in templates write scripts and bodies as arrays of lines for readability; here they are

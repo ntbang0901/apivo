@@ -11,7 +11,7 @@ pub fn document(endpoints: &[Endpoint]) -> Value {
     for endpoint in endpoints {
         let mut one = json!({
             "summary": endpoint.says,
-            "responses": { "200": { "description": "Xong" } },
+            "responses": { "200": { "description": "Success" } },
         });
         let mut parameters = path_parameters(endpoint.path);
         if let Some(shape) = &endpoint.shape {

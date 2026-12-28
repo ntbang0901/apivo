@@ -67,7 +67,7 @@ pub(super) async fn removal(ctx: Ctx, params: WorkspaceId) -> Result<RemovalPlan
     let only_entries = match precious(&ctx, &root)? {
         Some(reason) => Some(reason),
         None if repo.is_some() && !others.is_empty() => {
-            Some("this directory is in a Git repository with other files".into())
+            Some("this folder is in a Git repository with other files".into())
         }
         None => None,
     };
@@ -108,7 +108,7 @@ pub(super) async fn remove(ctx: Ctx, params: RemoveWorkspace) -> Result<(), ApiE
     let plan = removal(ctx.clone(), id).await?;
     if let Some(reason) = plan.only_entries.filter(|_| params.whole) {
         return Err(ApiError::refused(format!(
-            "cannot delete the whole directory: {reason}"
+            "cannot delete the whole folder: {reason}"
         )));
     }
     let root = PathBuf::from(&plan.path);

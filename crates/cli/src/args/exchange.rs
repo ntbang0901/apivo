@@ -11,10 +11,10 @@ pub struct ImportArgs {
     /// Files, folders, archives, web or Git addresses, or - for stdin
     #[arg(value_name = "SOURCE", required = true, help_heading = "Arguments")]
     pub sources: Vec<String>,
-    /// Put what gets imported into this collection or folder
+    /// Import into this collection or folder
     #[arg(long, value_name = "PLACE", help_heading = "Import")]
     pub into: Option<String>,
-    /// Name for what gets imported, when the source gives exactly one item
+    /// Name for the imported item, when the source contains exactly one
     #[arg(
         long,
         value_name = "NAME",
@@ -25,7 +25,7 @@ pub struct ImportArgs {
     /// Read as this format instead of detecting it, for example openapi, postman, curl
     #[arg(long, value_name = "FORMAT", help_heading = "Import")]
     pub format: Option<String>,
-    /// An option of the format. Repeatable
+    /// Option for the source format. Repeatable
     #[arg(long, value_name = "NAME=VALUE", help_heading = "Import")]
     pub option: Vec<String>,
     /// Replace collections and environments with the same ID or name instead of adding copies. The old ones
@@ -35,7 +35,7 @@ pub struct ImportArgs {
     /// Import even without a secret store on this machine, leaving secret values out
     #[arg(long, help_heading = "Import")]
     pub skip_secrets: bool,
-    /// Only show what would be imported, write nothing
+    /// Show what would be imported without writing anything
     #[arg(long, help_heading = "Import")]
     pub dry_run: bool,
     /// Exit with code 1 on any note or unreadable file
@@ -53,7 +53,7 @@ pub struct ImportArgs {
 
 #[derive(Args, Debug)]
 pub struct ExportArgs {
-    /// A collection, folder, request, environment or "globals". Empty means the whole workspace
+    /// A collection, folder, request, environment or "globals". Defaults to the whole workspace
     #[arg(value_name = "ITEM", help_heading = "Arguments")]
     pub places: Vec<String>,
     /// Format: postman, postman-dump, s1post, http
@@ -99,7 +99,7 @@ pub struct ConvertArgs {
 #[derive(Args, Debug)]
 pub struct OutputArgs {
     /// File to write, or a folder when there are several files. With s1post, a name ending in .zip is a ZIP
-    /// file, anything else a folder. Prints to stdout when empty
+    /// file, anything else a folder. Prints to stdout when omitted
     #[arg(short = 'o', long, value_name = "FILE", help_heading = "Write")]
     pub output: Option<PathBuf>,
     /// Pack all files into one ZIP file
@@ -108,31 +108,31 @@ pub struct OutputArgs {
     /// Replace existing files
     #[arg(short = 'f', long, help_heading = "Write")]
     pub force: bool,
-    /// An option of the target format. Repeatable
+    /// Option for the target format. Repeatable
     #[arg(long, value_name = "NAME=VALUE", help_heading = "Write")]
     pub option: Vec<String>,
 }
 
 pub(super) const EXPORT_EXAMPLES: &str = "\
 Examples:
-    s1post export 'Shop' -o shop.postman_collection.json
-    s1post export 'Shop/Orders' Staging --format postman -o out/
-    s1post export --format s1post -o backup.zip";
+  s1post export 'Shop' -o shop.postman_collection.json
+  s1post export 'Shop/Orders' Staging --format postman -o out/
+  s1post export --format s1post -o backup.zip";
 
 pub(super) const CONVERT_EXAMPLES: &str = "\
 No workspace needed.
 
 Examples:
   s1post convert openapi.yaml -o api.postman_collection.json
-    s1post convert old.postman_v1.json --to postman -o new.json
-    s1post convert shop.postman_collection.json --to s1post -o shop/";
+  s1post convert old.postman_v1.json --to postman -o new.json
+  s1post convert shop.postman_collection.json --to s1post -o shop/";
 
 pub(super) const IMPORT_EXAMPLES: &str = "\
-Reads: Postman (v1, v2, environment, data dump), OpenAPI, Swagger, RAML, WSDL, WADL, cURL, HAR,
+Reads: Postman (v1, v2, environment, data dump), OpenAPI, Swagger, RAML, WSDL, WADL, cURL, HAR, \
 Insomnia, Bruno, JMeter, SoapUI, Hoppscotch, Thunder Client, .http files, .env files.
 
 Examples:
   s1post import shop.postman_collection.json
-    s1post import openapi.yaml --into 'Shop'
+  s1post import openapi.yaml --into 'Shop'
   pbpaste | s1post import - --format curl
   s1post import ./bruno-collection --dry-run --json";

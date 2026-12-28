@@ -68,10 +68,11 @@ impl Out {
         match answer {
             Answer::Typed(text) if crate::ask::agreed(&text) => Ok(()),
             Answer::Typed(_) | Answer::Cancelled => {
-                Err(Fail::refused("cancelled, nothing was done").into())
+                Err(Fail::refused("canceled; nothing was done").into())
             }
             Answer::Nobody => Err(Fail::usage(format!(
-                "{question}\nThere is no terminal to ask at, add --yes if you are sure"
+                "{question}\nCannot ask for confirmation without a terminal; add --yes if you are \
+                 sure"
             ))
             .into()),
         }

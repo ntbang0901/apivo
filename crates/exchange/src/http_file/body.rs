@@ -88,7 +88,7 @@ fn from_file(path: &str, mime: &str, beside: &dyn Beside, lost: &mut Vec<String>
         },
         None => {
             lost.push(format!(
-                "could not read the content of file {path}, check the path on the Body tab"
+                "could not read the content of file {path}; check the path on the Body tab"
             ));
             BodyDoc {
                 kind: BodyKind::File,

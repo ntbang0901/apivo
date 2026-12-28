@@ -49,7 +49,7 @@ variables! { |d|
     "$randomCompanyName", "A company name" => people::company_name(d);
     "$randomCompanySuffix", "A company suffix, such as Inc or LLC" => d.pick(words::COMPANY_SUFFIXES);
     "$randomCatchPhrase", "An advertising slogan" => people::catch_phrase(d);
-    "$randomBs", "A hollow business phrase" => people::business_speak(d);
+    "$randomBs", "A business buzzword phrase" => people::business_speak(d);
     "$randomCatchPhraseAdjective", "An adjective in a slogan" => d.pick(words::CATCH_ADJECTIVES);
     "$randomCatchPhraseDescriptor", "A descriptor in a slogan" => d.pick(words::CATCH_DESCRIPTORS);
     "$randomCatchPhraseNoun", "A noun in a slogan" => d.pick(words::CATCH_NOUNS);
@@ -73,8 +73,8 @@ variables! { |d|
     "$randomCurrencyCode", "A three-letter currency code" => money::currency(d, Currency::Code);
     "$randomCurrencyName", "A currency name in English" => money::currency(d, Currency::Name);
     "$randomCurrencySymbol", "A currency symbol" => money::currency(d, Currency::Symbol);
-    "$randomBitcoin", "A string shaped like a bitcoin address, which cannot receive money" => money::bitcoin(d);
-    "$randomBankAccountIban", "An IBAN with a correct check digit" => money::iban(d);
+    "$randomBitcoin", "A string that looks like a bitcoin address but cannot receive funds" => money::bitcoin(d);
+    "$randomBankAccountIban", "An IBAN with valid check digits" => money::iban(d);
     "$randomBankAccountBic", "A bank BIC code" => money::bic(d);
     "$randomAbbreviation", "A technical abbreviation" => d.pick(words::ABBREVIATIONS);
     "$randomAdjective", "A technical adjective" => d.pick(words::ADJECTIVES);

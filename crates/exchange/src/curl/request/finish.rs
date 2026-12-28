@@ -20,11 +20,11 @@ impl Draft {
         let mut urls = std::mem::take(&mut self.urls);
         urls.retain(|url| !url.trim().is_empty());
         if urls.is_empty() {
-            return Err(Unreadable::new("the curl command has no address"));
+            return Err(Unreadable::new("the curl command has no URL"));
         }
         // A sentence starting with the word "curl" is not a command.
         if urls.len() > 1 && !urls.iter().any(|url| address::looks_like_address(url)) {
-            return Err(Unreadable::new("no address found in the curl command"));
+            return Err(Unreadable::new("no URL found in the curl command"));
         }
         for field in std::mem::take(&mut self.defaults) {
             if !self.has_header(&field.name) {
@@ -46,7 +46,8 @@ impl Draft {
             for piece in &data {
                 if let Piece::File(path) = piece {
                     self.notes.push(format!(
-                        "could not put the content of file {path} into the address; add it to params yourself"
+                        "could not put the content of file {path} into the URL; add it to params \
+                         yourself"
                     ));
                 }
             }
@@ -126,7 +127,8 @@ impl Draft {
             url = plain;
             if is_pattern {
                 self.notes.push(
-                    "the address has a pattern such as [1-3] or {a,b}; curl sends several times, here the text is kept as is"
+                    "the URL has a pattern such as [1-3] or {a,b}; curl sends several requests, \
+                     but here the text is kept as is"
                         .into(),
                 );
             }

@@ -453,7 +453,7 @@ fn store_keeps_good_cookies_next_to_bad_ones() {
     assert_eq!(CookieStore::header_for(&jar, &u).unwrap(), "a=1; c=3");
     let expected = [
         ("b", "\"com\" is a domain shared by many owners"),
-        ("", "there is no name and value"),
+        ("", "there is no name or value"),
         (
             "",
             "a cookie with no name has a value starting with __Secure- or __Host-",

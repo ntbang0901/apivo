@@ -58,8 +58,8 @@ pub fn check(data: &Path) -> Result<(), Trouble> {
                 .is_some_and(|db| OURS.contains(&db));
         if !known {
             return Err(Trouble::invalid(format!(
-                "{} already contains {name}. Choose an empty folder or a new one; the server \
-                    keeps it to itself",
+                "{} already contains {name}. Choose an empty folder or a new one; the server needs \
+                 it for itself",
                 data.display()
             )));
         }

@@ -73,8 +73,8 @@ pub(crate) fn translate_scripts(
             bundle.note(
                 place,
                 format!(
-                    "the {when} script still uses {}, which {APP_NAME} does not have yet. It was left as is, fix it \
-                    by hand",
+                    "the {when} script still uses {}, which {APP_NAME} does not have yet. It was \
+                     left as is; fix it by hand",
                     left.join(", ")
                 ),
             );

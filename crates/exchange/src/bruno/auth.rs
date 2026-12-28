@@ -82,7 +82,8 @@ pub(super) fn read(value: &Value, at: &str, bundle: &mut Bundle) -> Option<AuthD
             if has_extras(&inner["additionalParameters"]) {
                 bundle.note(
                     at,
-                    "extra OAuth 2.0 params were not converted, enter them again on the Authorization tab",
+                    "extra OAuth 2.0 params were not converted; enter them again on the \
+                     Authorization tab",
                 );
             }
             oauth2(inner)
@@ -91,7 +92,7 @@ pub(super) fn read(value: &Value, at: &str, bundle: &mut Bundle) -> Option<AuthD
             bundle.note(
                 at,
                 format!(
-                    "auth type {other} is not supported, choose another on the Authorization tab"
+                    "auth type {other} is not supported; choose another on the Authorization tab"
                 ),
             );
             return no_auth();

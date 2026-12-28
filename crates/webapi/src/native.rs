@@ -18,7 +18,7 @@ pub fn group<'js>(ctx: &Ctx<'js>, name: &str) -> Result<Object<'js>> {
         "url" => url::functions(ctx),
         _ => Err(Exception::throw_reference(
             ctx,
-            &format!("there is no function group \"{name}\""),
+            &format!("There is no function group \"{name}\""),
         )),
     }
 }
@@ -31,7 +31,7 @@ fn read(ctx: &Ctx<'_>, array: &Bytes<'_>) -> Result<Vec<u8>> {
         Some(bytes) => Ok(bytes.to_vec()),
         None => Err(Exception::throw_type(
             ctx,
-            "the data's memory has been transferred elsewhere",
+            "The data's memory has been transferred elsewhere",
         )),
     }
 }

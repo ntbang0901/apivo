@@ -49,7 +49,7 @@ pub struct ListArgs {
         hide_possible_values = true
     )]
     pub sort: Sort,
-    /// Most monitors to list
+    /// Maximum number of monitors to list
     #[arg(long, value_name = "N", value_parser = at_least_one)]
     pub limit: Option<u32>,
     /// Continue after the monitor with this ID, given at the end of the previous page
@@ -104,7 +104,7 @@ pub struct RunsArgs {
     /// Since when: 30m, 24h, 7d or 2026-05-31
     #[arg(long, value_name = "TIME", help_heading = "Filter")]
     pub since: Option<String>,
-    /// Most runs to show, 20 by default
+    /// Maximum number of runs to show. Defaults to 20
     #[arg(
         long,
         value_name = "N",
@@ -149,10 +149,10 @@ pub struct MetricsArgs {
     /// Since when: 24h, 30d or 2026-05-31. Defaults to 7 days ago
     #[arg(long, value_name = "TIME", help_heading = "Filter")]
     pub since: Option<String>,
-    /// Until when, now by default
+    /// Until when. Defaults to now
     #[arg(long, value_name = "TIME", help_heading = "Filter")]
     pub until: Option<String>,
-    /// Most requests to list, 10 by default
+    /// Maximum number of requests to list. Defaults to 10
     #[arg(
         long,
         value_name = "N",

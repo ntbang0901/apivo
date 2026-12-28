@@ -88,7 +88,7 @@ struct RepoBranches {
 async fn branches(_: Ctx, params: AddressText) -> Result<RepoBranches, ApiError> {
     let repo = match web::address(params.text.trim()) {
         Some(web::Address::Repo(repo)) => repo,
-        _ => return Err(ApiError::invalid("this is not a Git repository address")),
+        _ => return Err(ApiError::invalid("this is not a Git repository URL")),
     };
     let found = tokio::task::spawn_blocking(move || git::branches(&repo.url, &Stop::default()))
         .await?

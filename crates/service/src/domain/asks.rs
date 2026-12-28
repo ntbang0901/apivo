@@ -312,12 +312,13 @@ fn unanswered(about: &AskAbout) -> String {
         } => keystore::signed_out(store_name, item),
         AskAbout::Unlock { name } => format!("the vault is locked, so \"{name}\" is not available"),
         AskAbout::Script { place, names, .. } => format!(
-            "the script of \"{place}\" is not yet always allowed to use \"{}\" from the vault",
+            "the script of \"{place}\" is not set to Always allow for \"{}\" from the vault",
             names.first().map(String::as_str).unwrap_or_default()
         ),
         AskAbout::Cookies { place, host, .. } => {
             format!(
-                "the script of \"{place}\" is not yet always allowed to read cookies of {host}. Open the app, send that request and choose Always allow"
+                "the script of \"{place}\" is not set to Always allow for the cookies of {host}. \
+                 Open the app, send that request and choose Always allow"
             )
         }
     }

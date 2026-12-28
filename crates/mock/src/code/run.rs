@@ -283,10 +283,13 @@ impl Run {
         let _ = self.deliveries.send(Delivery::Call { value, body });
         match tokio::time::timeout(SILENT, reply).await {
             Ok(Ok(reply)) => reply,
-            Ok(Err(_)) => error(503, "mockScriptError", "the mock stopped before answering"),
+            Ok(Err(_)) => error(503, "mockScriptError", "the mock stopped before responding"),
             Err(_) => {
                 lock(&self.host.pending).remove(&id);
-                let message = format!("the code did not answer after {} seconds", SILENT.as_secs());
+                let message = format!(
+                    "the code did not respond within {} seconds",
+                    SILENT.as_secs()
+                );
                 error(504, "mockScriptError", &message)
             }
         }

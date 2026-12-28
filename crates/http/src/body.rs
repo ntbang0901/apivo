@@ -91,7 +91,7 @@ async fn open(path: &PathBuf, len: u64) -> Result<File, HttpError> {
     let now = file.metadata().await.map_err(fail)?.len();
     if now != len {
         let reason =
-            format!("the file is now {now} bytes, but was {len} bytes when the send was prepared");
+            format!("the file size changed from {len} to {now} bytes after the send was prepared");
         return Err(fail(io::Error::other(reason)));
     }
     Ok(file)

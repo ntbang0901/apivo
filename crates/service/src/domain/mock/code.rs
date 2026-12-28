@@ -37,7 +37,7 @@ fn spec(root: &Path, source: &Value) -> Result<Spec, ApiError> {
         "file" => Spec::Content(
             STANDARD
                 .decode(text("content"))
-                .map_err(|_| ApiError::invalid("the content of the uploaded file is damaged"))?,
+                .map_err(|_| ApiError::invalid("the content of the uploaded file is corrupted"))?,
         ),
         _ => {
             let typed = text("text").trim();

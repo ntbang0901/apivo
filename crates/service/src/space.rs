@@ -134,7 +134,7 @@ impl Space {
         let was_lost = self.lost.load(Ordering::Relaxed);
         if !self.is_here(app) {
             return Err(StoreError::Refused(format!(
-                "cannot find the directory {}. It was moved, renamed or deleted",
+                "cannot find the folder {}. It was moved, renamed or deleted",
                 self.root.display()
             )));
         }

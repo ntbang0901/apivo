@@ -1660,7 +1660,7 @@ export type ExportFormat = { id: string, options: Array<OptionSpec>, };
  */
 export type ExportNote = { item: string, 
 /**
- * Path to the item, such as `Cửa hàng / Đơn / Tạo đơn`.
+ * Path to the item, such as `Shop / Orders / Create order`.
  */
 name: string, note: OmissionNote, };
 
@@ -2629,7 +2629,7 @@ found: Array<string>,
  */
 vaultTokenFile: boolean, awsProfiles: Array<KeystoreAwsProfile>, 
 /**
- * `false` when this build may not run programs.
+ * `false` when this build is not allowed to run programs.
  */
 programs: boolean, };
 

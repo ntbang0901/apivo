@@ -27,7 +27,7 @@ pub(crate) fn base(address: &str) -> Result<WireUrl, Trouble> {
     let address = address.trim();
     let wrong = |why: &str| Trouble::other(format!("store address \"{address}\" {why}"));
     if address.is_empty() {
-        return Err(Trouble::other("no store address yet"));
+        return Err(Trouble::other("enter the store address"));
     }
     let typed = if address.contains("://") {
         address.to_owned()
@@ -93,7 +93,7 @@ impl Wire<'_> {
         let outcome = match sent {
             Ok(Ok(exchange)) => Ok(exchange.response().clone()),
             Ok(Err(error)) => Err(error.error.to_string()),
-            Err(_) => Err(format!("no answer within {} seconds", PATIENCE.as_secs())),
+            Err(_) => Err(format!("no response within {} seconds", PATIENCE.as_secs())),
         };
         let mut redactor = Redactor::new();
         for secret in hidden {

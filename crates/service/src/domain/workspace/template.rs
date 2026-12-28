@@ -90,7 +90,7 @@ impl Template {
         let clash = files.iter().find(|(file, _)| root.join(file).exists());
         if let Some((file, _)) = clash {
             return Err(StoreError::Refused(format!(
-                "this directory already has {file}. Choose another directory for this template"
+                "this folder already has {file}. Choose another folder for this template"
             )));
         }
         let mut written = vec![];

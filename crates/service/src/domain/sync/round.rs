@@ -131,7 +131,7 @@ async fn calls(app: &App, space: &Arc<Space>, session: &Arc<Session>) -> Result<
         }
     }
     Err(ApiError::refused(
-        "syncing did not settle, the app will try again later",
+        "syncing did not settle; the app will try again later",
     ))
 }
 

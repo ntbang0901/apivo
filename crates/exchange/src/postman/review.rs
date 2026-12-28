@@ -30,8 +30,8 @@ pub(super) fn review(collection: &Collection, bundle: &mut Bundle) {
         bundle.note(
             first,
             format!(
-                "passwords or tokens written directly in auth settings: {count}. They will sit in workspace files, \
-                turn them into secret variables if the workspace goes to Git"
+                "hardcoded passwords or tokens in auth settings: {count}. They will be stored in \
+                 workspace files; turn them into secret variables if the workspace goes to Git"
             ),
         );
     }
@@ -49,8 +49,9 @@ pub(super) fn review(collection: &Collection, bundle: &mut Bundle) {
         bundle.note(
             collection.name.clone(),
             format!(
-                "variable {} looks secret but is stored as a plain variable, so its value will sit in workspace \
-                files. Click the lock in the variables table to keep it private",
+                "variable {} looks like a secret but is a plain variable, so its value will be \
+                 stored in workspace files. Click the lock in the variables table to keep it \
+                 private",
                 plain.join(", ")
             ),
         );

@@ -222,7 +222,8 @@ pub(crate) fn select(
                 find(plan, key).ok_or_else(|| PlanError::NotFound(key.clone()))?;
             if others > 0 {
                 notes.push(format!(
-                    "{} places are named \"{key}\", only the first one runs. Use the full path or the ID to choose another",
+                    "{} places are named \"{key}\"; only the first one runs. Use the full path or \
+                     the ID to choose another",
                     others + 1
                 ));
             }

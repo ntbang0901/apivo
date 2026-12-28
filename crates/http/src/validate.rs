@@ -16,7 +16,7 @@ pub(crate) fn validate(request: &Request) -> Result<(), HttpError> {
     match url.scheme.as_str() {
         "http" | "https" => {}
         "ws" | "wss" => {
-            let reason = "this is a WebSocket address; an HTTP request needs http:// or https://";
+            let reason = "this is a WebSocket URL; an HTTP request needs http:// or https://";
             return invalid(reason, "ERR_INVALID_PROTOCOL");
         }
         other => {

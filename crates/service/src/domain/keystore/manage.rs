@@ -43,7 +43,8 @@ fn check_name(name: &str) -> Result<(), ApiError> {
 fn check_config(ctx: &Ctx, config: &Config) -> Result<(), ApiError> {
     if config.runs_programs() && matches!(ctx.app.shell(), crate::Shell::Off) {
         return Err(ApiError::refused(
-            "this build may not run programs on this machine, so this store type is not available",
+            "this build is not allowed to run programs on this machine, so this store type is not \
+             available",
         ));
     }
     let missing = match config {

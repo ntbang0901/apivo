@@ -15,15 +15,15 @@ pub use run::{BackgroundCommand, RunNowArgs, TickArgs, WatchArgs};
 
 const EXIT_CODES: &str = "\
 Exit codes:
-    0  The run passed
-    1  The run failed or could not run
-    2  Invalid command, or the workspace or monitor could not be read";
+  0  The run passed
+  1  The run failed or could not run
+  2  Invalid command, or the workspace or monitor could not be read";
 
-const SCHEDULE: &str = "\
-A schedule is five cron fields: minute, hour, day, month, weekday. For example \"*/15 * * * *\" is every
-15 minutes, \"0 8 * * mon-fri\" is 8 am on weekdays. Leave it empty to run only on demand.
-Monitors run on this machine, so it has to be awake; to run with the app closed too use
-\"s1post monitor background on\".";
+const SCHEDULE: &str = "A schedule is five cron fields: minute, hour, day, month, weekday. For \
+                        example \"*/15 * * * *\" is every 15 minutes, \"0 8 * * mon-fri\" is 8 am \
+                        on weekdays. Leave it empty to run only on demand. Monitors run on this \
+                        machine, so it has to be awake; to run with the app closed too use \
+                        \"s1post monitor background on\".";
 
 /// The limit typed must be the limit the run really uses, never silently adjusted.
 fn limit(text: &str) -> Result<Duration, String> {
@@ -58,10 +58,10 @@ pub enum MonitorCommand {
     /// Edit a monitor
     #[command(help_template = HELP, override_usage = "s1post monitor update <MONITOR> [OPTIONS]", after_help = SCHEDULE)]
     Update(Box<UpdateArgs>),
-    /// Stop running on schedule on this machine
+    /// Pause the schedule on this machine
     #[command(help_template = HELP, override_usage = "s1post monitor pause <MONITOR>")]
     Pause(OneArgs),
-    /// Run on schedule on this machine
+    /// Turn on the schedule on this machine
     #[command(help_template = HELP, override_usage = "s1post monitor resume <MONITOR>")]
     Resume(OneArgs),
     /// Delete a monitor; it can be restored while it stays in the trash
@@ -79,10 +79,10 @@ pub enum MonitorCommand {
     /// View past runs
     #[command(help_template = HELP, override_usage = "s1post monitor runs <MONITOR> [OPTIONS]\n       s1post monitor runs get <RUN> [OPTIONS]", args_conflicts_with_subcommands = true, subcommand_negates_reqs = true, subcommand_help_heading = "Commands")]
     Runs(RunsArgs),
-    /// Wait times and failed runs
+    /// Show wait times and failed runs
     #[command(help_template = HELP, override_usage = "s1post monitor metrics <MONITOR> [OPTIONS]")]
     Metrics(MetricsArgs),
-    /// Keep the schedules in this window until Ctrl-C, for machines without the app open
+    /// Run the schedules from this terminal until Ctrl-C, for machines without the app open
     #[command(help_template = HELP, override_usage = "s1post monitor watch [OPTIONS]")]
     Watch(WatchArgs),
     /// Run monitors with the app closed too

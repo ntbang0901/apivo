@@ -60,7 +60,7 @@ async fn read(ctx: Ctx, params: SettingsPath) -> Result<ReadSettings, ApiError> 
     })
     .await??;
     let whole: Value = serde_json::from_str(&text)
-        .map_err(|_| ApiError::refused("this file is not JSON, or is damaged"))?;
+        .map_err(|_| ApiError::refused("this file is not JSON or is corrupted"))?;
     let (Some(KIND), Some(Value::Object(given))) =
         (whole["s1post"].as_str(), whole.get("settings"))
     else {

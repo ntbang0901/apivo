@@ -55,7 +55,7 @@ fn moment(text: &str, offset: UtcOffset) -> Result<i64> {
         .or_else(|_| PrimitiveDateTime::parse(&typed, minutes))
         .or_else(|_| Date::parse(&typed, day).map(Date::midnight));
     let Ok(local) = local else {
-        bail!("cannot read the time \"{text}\", use 30s, 5m, 2h, 7d or an ISO time");
+        bail!("cannot read the time \"{text}\"; use 30s, 5m, 2h, 7d or an ISO time");
     };
     Ok(millis(local.assume_offset(offset))?)
 }

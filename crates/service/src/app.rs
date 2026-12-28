@@ -159,7 +159,7 @@ impl App {
     ) -> Result<Self, ApiError> {
         prepare(&options.data_dir).map_err(|error| {
             let place = options.data_dir.display();
-            ApiError::refused(format!("cannot use the data directory {place}: {error}"))
+            ApiError::refused(format!("cannot use the data folder {place}: {error}"))
         })?;
         let db = database(&options.data_dir.join(DATABASE), options.key)?;
         let settings = AppSettings::load(&db)?;

@@ -77,7 +77,8 @@ pub fn graphql(body: &mut BodyDoc, change: &RequestChange, input: &mut Input) ->
     }
     if body.kind != BodyKind::GraphQl {
         return Err(Fail::usage(
-            "--variables and --operation-name only work with a GraphQL body, add --body-type graphql",
+            "--variables and --operation-name only work with a GraphQL body; add --body-type \
+             graphql",
         )
         .into());
     }
@@ -99,7 +100,7 @@ fn form(body: &mut BodyDoc, cells: &[String], input: &Input) -> Result<()> {
     if body.kind != BodyKind::Multipart {
         if has_file && body.kind == BodyKind::Form && !body.form.is_empty() {
             return Err(
-                Fail::usage("this form cannot send files, add --body-type multipart").into(),
+                Fail::usage("this form cannot send files; add --body-type multipart").into(),
             );
         }
         body.kind = if has_file {

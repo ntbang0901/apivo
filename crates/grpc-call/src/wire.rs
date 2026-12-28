@@ -11,7 +11,7 @@ pub const CONNECT: Duration = Duration::from_secs(30);
 
 pub const NOT_TLS: &str = "this server does not use TLS";
 pub const NEEDS_TLS: &str = "the server closed the connection at once; it may require TLS";
-pub const WEB_PAGE: &str = "this address answers like a web page, not gRPC";
+pub const WEB_PAGE: &str = "this address responds like a web page, not gRPC";
 
 #[derive(Debug, thiserror::Error)]
 pub enum ConnectError {

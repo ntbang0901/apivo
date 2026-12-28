@@ -74,7 +74,7 @@ fn has_header(call: &CallRecord, name: &str, value: &str) -> bool {
     })
 }
 
-/// The searcher types `đơn hàng` while the call carries `/%C4%91%C6%A1n%20h%C3%A0ng`.
+/// The searcher types `café menu` while the call carries `/caf%C3%A9%20menu`.
 fn has_path(path: &str, wanted: &str) -> bool {
     let decoded = percent_decode_str(path).decode_utf8_lossy();
     [path, &decoded]

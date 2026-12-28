@@ -153,7 +153,7 @@ fn the_user_is_told_what_cannot_be_hidden() {
     place.file("e.json", json!({"name": "E", "values": values}));
     let ran = run(&place, &["-e", "e.json"]).exits(0);
     for warning in [
-        "! secret variable \"mã pin\" is too short (under 4 characters) to mask its value",
+        "! secret variable \"mã pin\" has a value too short to mask (under 4 characters)",
         "! a binary body contains a secret, so it was left out of the report",
     ] {
         assert_eq!(ran.out.matches(warning).count(), 1, "{}", ran.out);

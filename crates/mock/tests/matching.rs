@@ -82,7 +82,7 @@ async fn an_address_without_examples_is_named_as_such() {
     let shop = Shop::new(vec![request("GET", "{{baseUrl}}/trong", vec![])]);
     let (status, body) = got(&shop, "GET /trong").await;
     assert_eq!(status, 404);
-    assert!(body.contains("has no example yet"), "{body}");
+    assert!(body.contains("has no examples yet"), "{body}");
     assert_eq!(shop.plan().endpoints()[0].path, "/trong");
 
     // Another address has examples, yet the log still says what to do instead of pointing there.
@@ -93,7 +93,7 @@ async fn an_address_without_examples_is_named_as_such() {
     let lost = reply(&shop, "POST /trong", &[], "").await;
     assert_eq!(
         lost.why.note.as_deref(),
-        Some("POST /trong is in the collection, but this request has no example yet")
+        Some("POST /trong is in the collection, but this request has no examples yet")
     );
 }
 

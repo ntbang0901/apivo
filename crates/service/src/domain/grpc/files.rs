@@ -98,7 +98,7 @@ fn pick(paths: &[String]) -> Result<Vec<Picked>, ApiError> {
         seen += 1;
         if seen > MOST_FILES {
             return Err(ApiError::invalid(format!(
-                "the directory has more than {MOST_FILES} entries; choose a narrower one"
+                "the folder has more than {MOST_FILES} entries; choose a narrower one"
             )));
         }
         if path.is_dir() {

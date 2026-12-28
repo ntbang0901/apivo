@@ -25,7 +25,7 @@ impl Checks<'_> {
                 return self.json_late(kind, &path, &expected, wildcards);
             }
             self.notes.push(format!(
-                "JSONPath \"{path}\" could not be converted, the assertion was skipped"
+                "JSONPath \"{path}\" could not be converted; the assertion was skipped"
             ));
             return;
         };
@@ -114,7 +114,7 @@ impl Checks<'_> {
         }
         let Some(found) = paths::xpath(&path) else {
             self.notes.push(format!(
-                "XPath \"{shown}\" could not be converted, the assertion was skipped"
+                "XPath \"{shown}\" could not be converted; the assertion was skipped"
             ));
             return;
         };

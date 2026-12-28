@@ -72,7 +72,7 @@ struct AddRemote {
 async fn add_remote(ctx: Ctx, params: AddRemote) -> Result<(), ApiError> {
     let url = params.url.trim().to_owned();
     if url.is_empty() || url.starts_with('-') || url.contains(char::is_whitespace) {
-        return Err(ApiError::invalid("the Git address is not valid"));
+        return Err(ApiError::invalid("the Git URL is not valid"));
     }
     with_repo(&ctx, move |_, repo| {
         let has_origin = repo

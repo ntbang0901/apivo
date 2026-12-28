@@ -265,11 +265,11 @@ fn versions_that_cannot_be_read_say_so() {
     for (text, expected) in [
         (
             "{\"swaggerVersion\":\"1.2\",\"apis\":[]}",
-            "Swagger 1.2 is not supported yet, only 2.0",
+            "Swagger 1.2 is not supported yet; the app reads 2.0",
         ),
         (
             "openapi: 4.0.0",
-            "OpenAPI 4.0.0 is not supported yet, only 3.0, 3.1 and 3.2",
+            "OpenAPI 4.0.0 is not supported yet; the app reads 3.0, 3.1 and 3.2",
         ),
         (
             "openapi: 3.0.0\npaths: {}",

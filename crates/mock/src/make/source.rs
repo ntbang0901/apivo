@@ -116,10 +116,10 @@ pub fn from_spec(
     };
     let described = described.map_err(|error| error.message)?;
     if described.operations.is_empty() {
-        return Err("the document declares no operation".into());
+        return Err("the API description declares no operations".into());
     }
     let title = if described.title.is_empty() {
-        "API document".into()
+        "API description".into()
     } else {
         described.title
     };
@@ -211,7 +211,7 @@ pub fn from_source(
                 }
             };
             if operations.is_empty() {
-                return Err("the source collection has no request yet".into());
+                return Err("the source collection has no requests yet".into());
             }
             let title = format!("collection “{name}”");
             let made = make(&title, Origin::Operations(&operations), from.mode);

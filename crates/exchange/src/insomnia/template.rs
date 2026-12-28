@@ -85,7 +85,7 @@ impl Reader<'_> {
 
     fn keep(&mut self, written: &str) -> Option<String> {
         self.note(format!(
-            "“{}” has no equivalent and was left as text, fix it by hand",
+            "“{}” has no equivalent and was left as text; fix it by hand",
             written.trim()
         ));
         None

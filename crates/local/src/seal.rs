@@ -32,7 +32,7 @@ impl fmt::Debug for Key {
 pub enum KeyError {
     #[error("could not read the encryption key: {0}")]
     Io(#[from] io::Error),
-    #[error("the stored encryption key is damaged")]
+    #[error("the stored encryption key is corrupted")]
     Damaged,
     #[error("secrets are still locked: {0}")]
     Locked(String),

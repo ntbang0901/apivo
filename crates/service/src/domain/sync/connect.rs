@@ -37,7 +37,7 @@ pub(super) fn routes() -> Vec<Route> {
 
 /// Every live item of a workspace on the server.
 async fn fetch(remote: &Remote, workspace: &str) -> Result<BTreeMap<String, Item>, ApiError> {
-    let unexpected = || ApiError::refused("the server gave an unexpected answer, try again");
+    let unexpected = || ApiError::refused("the server returned an unexpected response; try again");
     let gone = || {
         ApiError::not_found(
             "this workspace is no longer on the server, or you are not allowed to see it",

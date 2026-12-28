@@ -213,12 +213,12 @@ fn mistakes_name_what_is_wrong_and_where() {
         ),
         (
             "DELETE FROM khach",
-            "datasets are read-only, this statement would change data",
+            "datasets are read-only; this statement would change data",
             None,
         ),
         (
             "WITH a AS (SELECT 1) DELETE FROM khach",
-            "datasets are read-only, this statement would change data",
+            "datasets are read-only; this statement would change data",
             None,
         ),
         (
@@ -816,7 +816,7 @@ fn a_named_parameter_is_answered_with_what_to_write_instead() {
         let trouble = bench.run(&sql, &[]).unwrap_err();
         assert_eq!(
             trouble.message,
-            format!("parameter {name} is not supported, use ?, $1 or a {{{{ma}}}} variable")
+            format!("parameter {name} is not supported; use ?, $1 or a {{{{ma}}}} variable")
         );
         assert_eq!(trouble.at, Some(27));
     }

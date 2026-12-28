@@ -38,7 +38,7 @@ impl Token {
         if token.access.is_empty() && token.id.is_none() {
             let names: Vec<_> = fields.keys().take(8).map(String::as_str).collect();
             let names = match names.as_slice() {
-                [] => "the answer is empty".to_owned(),
+                [] => "the response is empty".to_owned(),
                 names => format!("it only has {}", names.join(", ")),
             };
             return Err(OAuthError::BadAnswer(format!(

@@ -158,7 +158,7 @@ fn plain_name(name: &str) -> Option<&str> {
     (name == "*" || (!name.is_empty() && name.chars().all(fits))).then_some(name)
 }
 
-/// `[2]`, `[@id='1']` hay `[name='An']`.
+/// `[2]`, `[@id='1']` or `[name='An']`.
 fn predicate(inside: &str) -> Option<Value> {
     if let Ok(index) = inside.parse::<u32>() {
         return Some(json!(index));

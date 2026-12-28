@@ -30,7 +30,8 @@ enum Part<'a> {
 fn parse<'a>(column: &'a Generated) -> Result<Vec<Part<'a>>, Trouble> {
     let unknown = |name: &str| {
         Trouble::file(format!(
-            "column {}: there is no {{{{{name}}}}}, only dynamic variables and {{{{$row}}}} work here",
+            "column {}: there is no {{{{{name}}}}}; only dynamic variables and {{{{$row}}}} work \
+             here",
             column.name
         ))
     };

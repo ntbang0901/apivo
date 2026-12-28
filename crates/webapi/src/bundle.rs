@@ -10,7 +10,7 @@ pub fn load<'js>(ctx: &Ctx<'js>, name: &str) -> Result<Function<'js>> {
     let Ok(at) = BUNDLES.binary_search_by_key(&name, |(n, _)| n) else {
         return Err(Exception::throw_reference(
             ctx,
-            &format!("there is no module \"{name}\""),
+            &format!("There is no module \"{name}\""),
         ));
     };
     // SAFETY: the bytecode was written by build.rs with this very QuickJS version and lives in

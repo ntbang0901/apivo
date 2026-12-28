@@ -72,7 +72,7 @@ pub(super) fn not_connected() -> ApiError {
 
 fn failed(trouble: Trouble) -> ApiError {
     match trouble {
-        Trouble::Changed => ApiError::refused("a file changed while syncing, try again"),
+        Trouble::Changed => ApiError::refused("a file changed while syncing; try again"),
         Trouble::Failed(message) => ApiError::refused(message),
     }
 }

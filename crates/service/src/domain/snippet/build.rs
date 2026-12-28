@@ -29,7 +29,7 @@ pub(super) struct Built {
     pub cookies: Vec<String>,
     /// Names of files stored in the request.
     pub embedded: Vec<String>,
-    /// Xem `body::unchosen`.
+    /// See `body::unchosen`.
     pub unchosen: Option<Vec<String>>,
 }
 

@@ -9,7 +9,7 @@ use super::values::at_least_one;
 #[derive(Args, Debug)]
 pub struct GenerateArgs {
     /// Collection (name, ID, folder or Postman file), API description (file or link), dataset (name, ID
-    /// or .yaml file), or CSV/JSON files. Empty gives a sample shopping cart
+    /// or .yaml file), or CSV/JSON files. Omit for a sample shopping cart
     #[arg(
         value_name = "SOURCE",
         help_heading = "Arguments",
@@ -102,7 +102,7 @@ pub struct DeleteMockArgs {
 
 #[derive(Args, Debug)]
 pub struct MockLogArgs {
-    /// Name, ID or folder of the mock. Empty means every mock
+    /// Name, ID or folder of the mock. Omit for every mock
     #[arg(value_name = "MOCK", help_heading = "Arguments")]
     pub mock: Option<String>,
     /// Only this method
@@ -120,7 +120,7 @@ pub struct MockLogArgs {
     /// Until this time
     #[arg(long, value_name = "TIME", help_heading = "Filter")]
     pub until: Option<String>,
-    /// Most lines to show
+    /// Maximum number of lines to show
     #[arg(long, value_name = "N", default_value = "50", hide_default_value = true, value_parser = at_least_one, help_heading = "Output")]
     pub limit: u32,
     /// Wait and print new calls

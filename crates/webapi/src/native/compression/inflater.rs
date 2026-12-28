@@ -49,7 +49,7 @@ impl Inflater {
             let status = self
                 .state
                 .decompress_vec(&self.pending, &mut out, FlushDecompress::None)
-                .map_err(|_| "the compressed data is damaged")?;
+                .map_err(|_| "The compressed data is corrupted")?;
             self.pending
                 .drain(..(self.state.total_in() - before) as usize);
             self.crc.update(&out);
@@ -68,16 +68,16 @@ impl Inflater {
             ]
             .concat();
             if self.pending[..8] != expected[..] {
-                return Err("the compressed data is damaged: checksum mismatch");
+                return Err("The compressed data is corrupted: checksum mismatch");
             }
             self.pending.drain(..8);
             self.stage = Stage::Done;
         }
         if self.stage == Stage::Done && !self.pending.is_empty() {
-            return Err("there is extra data after the compressed part");
+            return Err("There is extra data after the compressed part");
         }
         if finish && out.is_empty() && self.stage != Stage::Done {
-            return Err("the compressed data is cut off");
+            return Err("The compressed data is cut off");
         }
         Ok(out)
     }
@@ -85,7 +85,7 @@ impl Inflater {
 
 /// Length of the gzip header (RFC 1952), or `None` when not all of it has arrived.
 pub fn gzip_header(data: &[u8]) -> std::result::Result<Option<usize>, &'static str> {
-    const BAD: &str = "the data is not gzip";
+    const BAD: &str = "The data is not gzip";
     if !b"\x1f\x8b\x08".starts_with(&data[..data.len().min(3)]) {
         return Err(BAD);
     }

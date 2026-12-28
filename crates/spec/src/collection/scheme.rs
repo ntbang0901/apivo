@@ -137,8 +137,8 @@ impl<'a> Builder<'_, 'a> {
         self.notes.add(
             "",
             format!(
-                "Auth method {name} uses OpenID Connect. In the Authorization settings, click Read configuration to get the \
-                sign-in URLs from {address}"
+                "Auth method {name} uses OpenID Connect. On the Authorization tab, click Read \
+                 configuration to get the sign-in URLs from {address}"
             ),
         );
         let mut scopes = self.needed_scopes(name);

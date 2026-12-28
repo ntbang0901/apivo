@@ -71,7 +71,7 @@ async fn value(name: &str) -> Result<Option<String>> {
             Answer::Typed(value) if value.is_empty() => bail!("no value entered"),
             Answer::Typed(value) => Ok(Some(value)),
             Answer::Cancelled => Ok(None),
-            Answer::Nobody => bail!("there is no way to ask here, pass the value on stdin"),
+            Answer::Nobody => bail!("cannot prompt for the value here; pass it on stdin"),
         };
     }
     let text = io::read_to_string(io::stdin()).context("cannot read the value from stdin")?;

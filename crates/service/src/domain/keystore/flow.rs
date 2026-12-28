@@ -104,7 +104,7 @@ impl Attempt {
             let hear = async {
                 let (address, reply) = loop {
                     let Some(Returned { address, reply }) = returned.recv().await else {
-                        return Err("the app can no longer receive the answer".to_owned());
+                        return Err("the app can no longer receive the sign-in response".to_owned());
                     };
                     let Some(reason) = browser.stray(&address) else {
                         break (address, reply);
@@ -129,7 +129,7 @@ impl Attempt {
             let result = tokio::select! {
                 result = hear => Some(result),
                 () = listen::serve(door, path, answers, english) => {
-                    Some(Err("the app can no longer receive the answer".to_owned()))
+                    Some(Err("the app can no longer receive the sign-in response".to_owned()))
                 }
                 () = stop.notified() => None,
                 () = sleep(PATIENCE) => Some(Err("the sign-in did not finish within 5 minutes".to_owned())),

@@ -131,8 +131,8 @@ impl Keeper {
     pub(crate) fn allowed(&self, store: &Store) -> Result<(), Trouble> {
         if store.config.runs_programs() && !self.processes {
             return Err(Trouble::other(
-                "this build may not run programs on this machine, so this kind of store cannot be \
-                    used",
+                "this build is not allowed to run programs on this machine, so this kind of store \
+                 cannot be used",
             ));
         }
         Ok(())

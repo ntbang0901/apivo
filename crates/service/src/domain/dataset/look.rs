@@ -143,7 +143,7 @@ async fn upload(ctx: Ctx, params: UploadDataFile) -> Result<DatasetTaken, ApiErr
     let folder = ctx.app.datasets().dropped().join(safe_name(&params.id));
     let bytes = base64::engine::general_purpose::STANDARD
         .decode(&params.data)
-        .map_err(|_| ApiError::invalid("the content of the uploaded file is damaged"))?;
+        .map_err(|_| ApiError::invalid("the content of the uploaded file is corrupted"))?;
     tokio::task::spawn_blocking(move || {
         let unwritten = |error: io::Error| {
             ApiError::refused(format!("could not write a temporary file: {error}"))

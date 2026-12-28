@@ -178,7 +178,7 @@ fn lookup(args: &SendArgs) -> Result<Option<(Option<String>, String, Workspace)>
         return Ok(None);
     }
     if chosen.is_none() && !is_file {
-        let here = env::current_dir().context("cannot tell which folder this is")?;
+        let here = env::current_dir().context("cannot determine the current folder")?;
         if space::root_from(&here).is_none() {
             return Ok(None);
         }

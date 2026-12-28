@@ -27,7 +27,8 @@ pub enum RemoteError {
     #[error("{}", version(*server))]
     Version { server: u32 },
     #[error(
-        "the server answered with something the app cannot read. Check that the address really is an {APP_NAME} server"
+        "the server returned a response the app cannot read. Check that the address really is an \
+         {APP_NAME} server"
     )]
     Broken,
 }

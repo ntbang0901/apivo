@@ -151,7 +151,7 @@ fn call(text: &str) -> Result<Call, String> {
         Function::named(name).ok_or_else(|| format!("there is no function named {name}"))?;
     if !function.takes(args.len()) {
         return Err(match function.args {
-            "" => format!("the function {name} takes nothing in parentheses"),
+            "" => format!("the function {name} takes no arguments"),
             args => format!("write the function {name} as {name}({args})"),
         });
     }

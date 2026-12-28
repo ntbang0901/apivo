@@ -371,7 +371,7 @@ fn forget(place: &str, out: &Out) -> Result<()> {
             return Err(Fail::new(
                 Code::Ambiguous,
                 format!(
-                    "several workspaces are named \"{place}\", give the folder:\n  {}",
+                    "several workspaces are named \"{place}\"; give the folder:\n  {}",
                     paths.join("\n  ")
                 ),
             )

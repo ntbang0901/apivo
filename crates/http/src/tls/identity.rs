@@ -40,7 +40,7 @@ pub(super) fn load(source: &ClientCert) -> Result<Identity, HttpError> {
 
 pub(super) fn read_certificates(path: &Path) -> Result<Vec<X509>, HttpError> {
     let certs = X509::stack_from_pem(&read(path)?)
-        .map_err(|_| broken(path, "the file has a damaged PEM certificate"))?;
+        .map_err(|_| broken(path, "the file has a corrupted PEM certificate"))?;
     if certs.is_empty() {
         return Err(broken(path, "the file has no PEM certificate"));
     }
@@ -81,7 +81,7 @@ fn load_pfx(path: &Path, passphrase: Option<&str>) -> Result<Identity, HttpError
     let parsed = open_pfx(&file, secret).map_err(|_| match passphrase {
         Some(_) => broken(
             path,
-            "wrong passphrase for the PFX file, or the file is damaged",
+            "wrong passphrase for the PFX file, or the file is corrupted",
         ),
         None => broken(
             path,

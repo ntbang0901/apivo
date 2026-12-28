@@ -83,7 +83,7 @@ pub(super) async fn inspect(_: Ctx, params: FolderPath) -> Result<FolderInfo, Ap
 pub(crate) fn refuse_home(root: &Path) -> Result<(), ApiError> {
     if holds_home(root) {
         return Err(ApiError::refused(
-            "this directory holds everything else of yours. Choose or create a directory inside it",
+            "this folder holds all your other files. Choose or create a folder inside it",
         ));
     }
     Ok(())
@@ -132,7 +132,7 @@ fn find(chosen: &Path, manifest: &str) -> Result<PathBuf, ApiError> {
     if !chosen.is_dir() {
         let shown = chosen.display();
         return Err(ApiError::not_found(format!(
-            "cannot find the directory {shown}"
+            "cannot find the folder {shown}"
         )));
     }
     let mut level = vec![chosen.to_owned()];
@@ -149,8 +149,8 @@ fn find(chosen: &Path, manifest: &str) -> Result<PathBuf, ApiError> {
         level = level.iter().flat_map(|dir| children(dir)).collect();
     }
     Err(ApiError::refused(match stranger {
-        Some(name) => format!("this directory belongs to another workspace named \"{name}\""),
-        None => "this workspace was not found in the chosen directory".into(),
+        Some(name) => format!("this folder belongs to another workspace named \"{name}\""),
+        None => "this workspace was not found in the chosen folder".into(),
     }))
 }
 
@@ -196,7 +196,7 @@ pub(super) async fn relocate(ctx: Ctx, params: PlaceWorkspace) -> Result<String,
 fn carry(space: Option<&Arc<Space>>, from: &Path, to: &Path) -> Result<(), ApiError> {
     if !is_empty(to) {
         return Err(ApiError::refused(format!(
-            "{} already has files in it. Choose a directory that is empty or does not exist",
+            "{} already has files in it. Choose a folder that is empty or does not exist",
             to.display()
         )));
     }
@@ -204,7 +204,7 @@ fn carry(space: Option<&Arc<Space>>, from: &Path, to: &Path) -> Result<(), ApiEr
     let parent = to.parent().unwrap_or(to);
     let ancestor = parent.ancestors().find(|dir| dir.exists());
     if ancestor.is_some_and(|dir| real(dir).starts_with(real(from))) {
-        return Err(ApiError::refused("a directory cannot be moved into itself"));
+        return Err(ApiError::refused("a folder cannot be moved into itself"));
     }
     move_folder(space, from, to).map_err(|error| not_moved(&error))
 }
@@ -223,13 +223,16 @@ pub(super) fn move_folder(space: Option<&Arc<Space>>, from: &Path, to: &Path) ->
 
 pub(super) fn not_moved(error: &io::Error) -> ApiError {
     ApiError::refused(match error.kind() {
-                io::ErrorKind::CrossesDevices => "the new location is on another drive, so the directory cannot be moved there directly. \
-                                                       Copy it there yourself, then press \"Locate folder\""
+        io::ErrorKind::CrossesDevices => "the new location is on another drive, so the folder \
+                                          cannot be moved there directly. Copy it there yourself, \
+                                          then press \"Locate folder\""
             .to_owned(),
         io::ErrorKind::PermissionDenied => {
-            "you may not move the directory there. Choose a directory you can write to".to_owned()
+            "you do not have permission to move the folder there. Choose a folder you can write \
+             to"
+            .to_owned()
         }
-        _ => format!("could not move the directory: {error}"),
+        _ => format!("could not move the folder: {error}"),
     })
 }
 
@@ -238,19 +241,14 @@ pub(super) fn precious(ctx: &Ctx, root: &Path) -> Result<Option<String>, ApiErro
     let root = real(root);
     let holds = |path: &Path| real(path).starts_with(&root);
     if home().is_ok_and(|home| holds(&home)) || holds(ctx.app.data_dir()) {
-        return Ok(Some("this directory contains your home directory".into()));
+        return Ok(Some("this folder contains your home directory".into()));
     }
     let others = ctx.db().workspaces()?;
     let inner = others.iter().find(|row| {
         let path = Path::new(&row.path);
         real(path) != root && holds(path) && Workspace::is_workspace(path)
     });
-    Ok(inner.map(|row| {
-        format!(
-            "this directory also contains the workspace \"{}\"",
-            row.name
-        )
-    }))
+    Ok(inner.map(|row| format!("this folder also contains the workspace \"{}\"", row.name)))
 }
 
 #[cfg(test)]
@@ -268,7 +266,7 @@ mod tests {
     #[test]
     fn a_folder_we_may_not_write_to_is_explained_without_system_words() {
         let shown = not_moved(&io::ErrorKind::PermissionDenied.into()).message;
-        assert!(shown.contains("may not"), "{shown}");
+        assert!(shown.contains("permission"), "{shown}");
         assert!(!shown.contains("denied"), "{shown}");
     }
 }

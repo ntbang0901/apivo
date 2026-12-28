@@ -23,7 +23,10 @@ pub(super) fn link(tree: &mut Tree, bundle: &mut Bundle) {
                     Some(id) => script.replace_range(open..open + length, &foreign::quote(id)),
                     None => bundle.note(
                         at,
-                        format!("a script runs request `{path}`, which is not in the collection, fix it by hand"),
+                        format!(
+                            "a script runs request `{path}`, which is not in the collection; fix \
+                             it by hand"
+                        ),
                     ),
                 }
             }

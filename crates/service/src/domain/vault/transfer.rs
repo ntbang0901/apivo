@@ -272,7 +272,7 @@ fn read(from: &ReadVaultFile) -> Result<Option<Found>, ApiError> {
         }
     };
     let items: Vec<Carried> = serde_json::from_value(items)
-        .map_err(|_| ApiError::refused("this vault file is damaged and cannot be read"))?;
+        .map_err(|_| ApiError::refused("this vault file is corrupted and cannot be read"))?;
     Ok(Some(clean(items)))
 }
 
@@ -292,7 +292,7 @@ fn parse(path: &Path) -> Result<Value, ApiError> {
     }
     let text = text.strip_prefix(b"\xef\xbb\xbf").unwrap_or(&text);
     serde_json::from_slice(text)
-        .map_err(|_| ApiError::refused("this file is not JSON, or is damaged"))
+        .map_err(|_| ApiError::refused("this file is not JSON or is corrupted"))
 }
 
 /// Drops lines the vault cannot hold. With duplicate names in one file the later line wins.

@@ -10,7 +10,7 @@ pub(super) const WORKSPACE_EXAMPLES: &str = "\
 Examples:
   s1post workspace list
   s1post workspace context --json
-    s1post workspace create ~/api/shop --name 'Shop'
+  s1post workspace create ~/api/shop --name 'Shop'
   s1post workspace activity --limit 5";
 
 pub(super) const INIT_EXAMPLES: &str = "\
@@ -19,11 +19,11 @@ In a repo that already holds other files, the workspace is created in an s1post/
 Examples:
   s1post init
   s1post init --spec docs/openapi.yaml --agent-note
-    s1post init ./api-tests --name 'API tests' --dry-run
+  s1post init ./api-tests --name 'API tests' --dry-run
 
 Exit codes:
-    0  Set up, or the workspace already existed
-    2  Invalid command, or several API descriptions were found and none was chosen with --spec";
+  0  Set up, or the workspace already existed
+  2  Invalid command, or several API descriptions were found and none was chosen with --spec";
 
 #[derive(Subcommand, Debug)]
 pub enum WorkspaceCommand {
@@ -59,7 +59,7 @@ pub enum WorkspaceCommand {
             hide_possible_values = true
         )]
         section: Vec<Section>,
-        /// Most entries per section. Defaults to 25
+        /// Maximum number of entries per section. Defaults to 25
         #[arg(
             long,
             value_name = "N",
@@ -100,7 +100,7 @@ pub enum WorkspaceCommand {
         /// Name or folder of the workspace
         #[arg(value_name = "WORKSPACE", help_heading = "Arguments")]
         place: Option<String>,
-        /// Most changes to show. Defaults to 20
+        /// Maximum number of changes to show. Defaults to 20
         #[arg(
             long,
             value_name = "N",
@@ -183,7 +183,7 @@ pub struct InitArgs {
     /// Workspace name. Defaults to the project folder name
     #[arg(long, value_name = "NAME", help_heading = "New workspace")]
     pub name: Option<String>,
-    /// Import this API description into the workspace. Searched for in the folder when empty
+    /// Import this API description into the workspace. When omitted, the folder is searched for one
     #[arg(long, value_name = "FILE", help_heading = "API description")]
     pub spec: Option<PathBuf>,
     /// Do not import an API description
@@ -195,7 +195,7 @@ pub struct InitArgs {
     /// Do not ask and do not write instructions
     #[arg(long, help_heading = "Coding agent", conflicts_with = "agent_note")]
     pub no_agent_note: bool,
-    /// Only show what would be done
+    /// Show what would be done without writing anything
     #[arg(long, help_heading = "Other")]
     pub dry_run: bool,
     #[command(flatten)]

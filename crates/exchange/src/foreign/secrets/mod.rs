@@ -126,8 +126,8 @@ fn add_to_collection(tree: &mut Tree, bundle: &mut Bundle, vault: Vault) {
     bundle.note(
         tree.doc.name(),
         format!(
-            "Secret values moved into secret variables of the collection ({}): {shown}{more}. These tokens, cookies \
-            and passwords were written directly; workspace files do not contain them",
+            "Hardcoded secrets (tokens, cookies, passwords) moved into secret variables of the \
+             collection ({}): {shown}{more}. Workspace files do not contain them",
             names.len()
         ),
     );

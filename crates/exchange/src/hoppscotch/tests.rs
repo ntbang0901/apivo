@@ -98,7 +98,7 @@ fn a_collection_keeps_folders_variables_auth_and_bodies() {
 
     let notes = notes(&bundle).join("\n");
     for words in [
-        "Không địa chỉ: a request without an address was skipped",
+        "Không địa chỉ: a request without a URL was skipped",
         "Tải: Hoppscotch does not export attached files",
     ] {
         assert!(notes.contains(words), "{words}: {notes}");

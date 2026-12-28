@@ -214,7 +214,7 @@ pub(super) fn auth(value: &Value, at: &str, bundle: &mut Bundle) -> Option<AuthD
             bundle.note(
                 at,
                 format!(
-                    "auth type {other} is not supported, choose another on the Authorization tab"
+                    "auth type {other} is not supported; choose another on the Authorization tab"
                 ),
             );
             return no_auth();
@@ -315,7 +315,7 @@ fn body(value: &Value, at: &str, bundle: &mut Bundle) -> BodyDoc {
             if parts.iter().any(|one| one.kind == PartKind::File) {
                 bundle.note(
                     at,
-                    "Hoppscotch does not export attached files, pick the file again before sending",
+                    "Hoppscotch does not export attached files; pick the file again before sending",
                 );
             }
             BodyDoc {
@@ -332,7 +332,7 @@ fn body(value: &Value, at: &str, bundle: &mut Bundle) -> BodyDoc {
         "application/octet-stream" => {
             bundle.note(
                 at,
-                "Hoppscotch does not export the body file, pick it again before sending",
+                "Hoppscotch does not export the body file; pick it again before sending",
             );
             BodyDoc {
                 kind: BodyKind::File,

@@ -82,7 +82,7 @@ async fn stop_all(found: &[Running], within: Duration) -> Result<bool> {
     let listed = running::listed(&data);
     for one in found.iter().filter(|one| listed.contains(one)) {
         if !one.command {
-            bail!("the mock is running in the app and will not stop, stop it there");
+            bail!("the mock is running in the app and will not stop; stop it there");
         }
         if !end_process(one).await? {
             bail!("could not stop process {} running the mock", one.pid);

@@ -151,7 +151,7 @@ fn what_cannot_be_read_is_named_with_the_reason() {
     assert!(ran.err.contains("hỏng.json"), "{}", ran.err);
 
     let missing = kept(&place, &["import", "../không-có.json"], "").exits(2);
-    assert!(missing.err.contains("the file is gone"), "{}", missing.err);
+    assert!(missing.err.contains("file not found"), "{}", missing.err);
 
     let format = kept(&place, &["import", "../hỏng.json", "--format", "gì đó"], "").exits(2);
     assert!(format.err.contains("openapi"), "{}", format.err);

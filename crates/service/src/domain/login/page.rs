@@ -106,7 +106,7 @@ pub(super) fn other(english: bool) -> String {
     let text = pick(
         english,
         format!("Cổng này chỉ dùng để {APP_NAME} nhận câu trả lời đăng nhập."),
-        format!("{APP_NAME} only uses this port to receive the sign-in answer."),
+        format!("{APP_NAME} only uses this port to receive the sign-in response."),
     );
     page(english, title, &text, "")
 }
@@ -116,7 +116,7 @@ pub(super) fn forward(english: bool) -> String {
     let title = pick(
         english,
         "Đang nhận câu trả lời đăng nhập",
-        "Receiving the sign-in answer",
+        "Receiving the sign-in response",
     );
     let text = pick(
         english,
@@ -124,7 +124,8 @@ pub(super) fn forward(english: bool) -> String {
             "Nếu trang này đứng yên thì địa chỉ không mang mã đăng nhập. Hãy đăng nhập lại từ {APP_NAME}."
         ),
         format!(
-            "If this page does not change, the address carries no sign-in code. Sign in again from {APP_NAME}."
+            "If this page does not change, the URL has no sign-in code. Sign in again from \
+             {APP_NAME}."
         ),
     );
     page(english, title, &text, FORWARD)

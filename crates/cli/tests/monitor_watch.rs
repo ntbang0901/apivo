@@ -99,7 +99,7 @@ fn watch_runs_what_is_due_and_says_how_each_run_went() {
     let (printed, code) = watch_until(&place, &[], "Đơn hàng: passed");
 
     assert!(
-        printed.contains("Keeping the schedules of 1 monitor"),
+        printed.contains("Running the schedules of 1 monitor"),
         "{printed}"
     );
     assert!(printed.contains("Đơn hàng: passed"), "{printed}");
@@ -158,5 +158,5 @@ fn watch_takes_the_monitors_that_are_off_only_when_asked_to() {
     let (without, _) = watch_until(&place, &[], "monitor");
     assert!(without.contains("No monitor is active yet"), "{without}");
     let (all, _) = watch_until(&place, &["--all"], "monitor");
-    assert!(all.contains("Keeping the schedules of 1 monitor"), "{all}");
+    assert!(all.contains("Running the schedules of 1 monitor"), "{all}");
 }

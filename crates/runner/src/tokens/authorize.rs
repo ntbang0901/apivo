@@ -177,7 +177,7 @@ impl Session {
                     if config.grant.needs_person() {
                         login_needed(config).to_string()
                     } else {
-                        "no token yet, the app gets one when sending".to_owned()
+                        "no token yet; the app will get one when sending".to_owned()
                     },
                 );
             }
@@ -251,7 +251,7 @@ impl Session {
             if saved.is_none() {
                 self.warn(
                     caller.item,
-                    "no token yet, the app runs the login request when sending".to_owned(),
+                    "no token yet; the app will run the login request when sending".to_owned(),
                 );
             }
             return Ok(Authorized {

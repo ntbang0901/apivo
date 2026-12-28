@@ -20,7 +20,7 @@ fn describe(error: &Error) -> String {
             format!("-r only takes report names. To write to a file use --report {value}")
         }
         ErrorKind::InvalidValue => format!(
-            "invalid value \"{value}\" for {arg}, choose one of: {}",
+            "invalid value \"{value}\" for {arg}; choose one of: {}",
             text(error, ContextKind::ValidValue)
         ),
         ErrorKind::ValueValidation => {
@@ -146,7 +146,7 @@ mod tests {
             ),
             (
                 &["run", "c", "--http", "3"],
-                "invalid value \"3\" for --http <VERSION>, choose one of: 1, 2, auto",
+                "invalid value \"3\" for --http <VERSION>; choose one of: 1, 2, auto",
             ),
             (
                 &["run", "c", "--folder", "a", "--item", "b"],
@@ -184,11 +184,11 @@ mod tests {
             ),
             (
                 &["send", "a", "--timeout-request", "10seconds"],
-                "invalid value \"10seconds\" for --timeout-request <DURATION>: unknown unit \"seconds\", use ms, s, m or h",
+                "invalid value \"10seconds\" for --timeout-request <DURATION>: unknown unit \"seconds\"; use ms, s, m or h",
             ),
             (
                 &["send", "a", "--timeout-request", "9fA8a7b6c5"],
-                "invalid value \"****\" for --timeout-request <DURATION>: unknown unit \"****\", use ms, s, m or h",
+                "invalid value \"****\" for --timeout-request <DURATION>: unknown unit \"****\"; use ms, s, m or h",
             ),
             (
                 &["run", "c", "--report", "Zx1Cv2Bn3Mq4=a"],

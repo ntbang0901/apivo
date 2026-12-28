@@ -81,7 +81,8 @@ pub fn add(bundle: &mut Bundle, variables: &Variables) {
         bundle.note(
             "",
             format!(
-                "Values written directly in the old file became secret variables {}; workspace files do not keep the values",
+                "Hardcoded values in the old file became secret variables {}; workspace files do \
+                 not contain the values",
                 listed(&names)
             ),
         );
@@ -137,7 +138,7 @@ fn written_in(doc: &RequestDoc, names: &[String]) -> Option<String> {
     places.dedup();
     let used: Vec<&str> = used.into_iter().map(String::as_str).collect();
     Some(format!(
-        "used in {}: secret variables {}, made from values written directly in the old file",
+        "used in {}: secret variables {}, made from hardcoded values in the old file",
         places.join(", "),
         listed(&used)
     ))

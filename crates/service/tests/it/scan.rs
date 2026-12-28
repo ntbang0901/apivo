@@ -639,7 +639,11 @@ async fn own_patterns_are_tried_first_and_the_bad_ones_refused() {
     let error = bench
         .fails("scan.savePattern", json!({ "pattern": broad }))
         .await;
-    assert!(error.message.contains("everywhere"), "{}", error.message);
+    assert!(
+        error.message.contains("almost everything"),
+        "{}",
+        error.message
+    );
     bench
         .call("scan.removePattern", json!({ "id": saved[0]["id"] }))
         .await;
@@ -788,7 +792,7 @@ async fn export_points_at_leaks_and_stops_when_the_workspace_blocks_them() {
     assert!(
         error
             .message
-            .contains("a secret written in plain text is blocked"),
+            .contains("this workspace blocks hardcoded secrets"),
         "{}",
         error.message
     );

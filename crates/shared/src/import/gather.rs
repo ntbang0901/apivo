@@ -68,7 +68,7 @@ pub async fn gather(
             ImportSource::Path { path } => paths.push((index, home_path(&path))),
             ImportSource::File { name, content } => match STANDARD.decode(content) {
                 Ok(bytes) => dropped.push((index, name.trim_start_matches('/').to_owned(), bytes)),
-                Err(_) => return Err(Error::invalid("the uploaded file content is damaged")),
+                Err(_) => return Err(Error::invalid("the uploaded file content is corrupted")),
             },
             ImportSource::Text {
                 text,
@@ -325,7 +325,7 @@ fn from_bytes(name: String, bytes: Vec<u8>) -> Gathered {
 pub fn explain(error: &std::io::Error) -> String {
     match error.kind() {
         std::io::ErrorKind::NotFound => {
-            "the file is gone. It may have just been deleted or renamed".into()
+            "file not found. It may have been moved, renamed or deleted".into()
         }
         std::io::ErrorKind::PermissionDenied => "the app is not allowed to read this file".into(),
         _ => format!("could not read: {error}"),

@@ -103,7 +103,8 @@ pub fn fold(text: &str) -> String {
         .collect()
 }
 
-/// Search text of one row. The address also gets a readable copy, since "/khách" travels as "/kh%C3%A1ch".
+/// Search text of one row. The address also gets a readable copy, since "/café" travels as
+/// "/caf%C3%A9".
 pub(super) fn searchable(name: &str, url: &str) -> String {
     let readable = percent_decode_str(url).decode_utf8_lossy();
     let mut text = format!("{name}\n{url}");

@@ -72,7 +72,7 @@ pub async fn run(schemas: &dyn Schemas, call: Call) -> Result<Answer, CallError>
         let message = talk.prepare(text).await.map_err(|refusal| match refusal {
             Refusal::Barred(barred) => CallError::Failed(HttpError::Barred(barred)),
             Refusal::Text(text) if texts.len() > 1 => {
-                CallError::NotSent(format!("tin {}: {text}", at + 1))
+                CallError::NotSent(format!("message {}: {text}", at + 1))
             }
             Refusal::Text(text) => CallError::NotSent(text),
         })?;
@@ -101,7 +101,7 @@ pub async fn run(schemas: &dyn Schemas, call: Call) -> Result<Answer, CallError>
     };
     let duplex = tokio::select! {
         opened = wire::open(&call.client, request, &options) => opened.map_err(connecting)?,
-        () = stopped(viewer) => return Err(CallError::NotSent("cancelled while connecting".into())),
+        () = stopped(viewer) => return Err(CallError::NotSent("canceled while connecting".into())),
         () = until(expires) => return Err(late().into()),
     };
     let Duplex {
@@ -131,7 +131,8 @@ pub async fn run(schemas: &dyn Schemas, call: Call) -> Result<Answer, CallError>
         tokio::select! {
             ended = talk.incoming(&mut download, max) => ended,
             never = sending => match never {},
-            () = stopped(viewer) => End::new(ClosedBy::You, status::CANCELLED, "you cancelled"),
+            () = stopped(viewer) => End::new(ClosedBy::You, status::CANCELLED, "you canceled the \
+                                                                                call"),
             () = until(expires) => End::new(
                 ClosedBy::Deadline,
                 status::DEADLINE_EXCEEDED,
@@ -200,7 +201,7 @@ async fn schema(
     let files = tokio::select! {
         files = asking => files.map_err(unasked)?,
         () = stopped(call.viewer.as_ref()) => {
-            return Err(CallError::NotSent("cancelled while asking the server".into()));
+            return Err(CallError::NotSent("canceled while waiting for the server".into()));
         }
     };
     schemas.keep(&origin, &files);

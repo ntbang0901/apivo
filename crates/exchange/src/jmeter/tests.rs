@@ -152,7 +152,7 @@ fn what_is_left_out_is_said() {
         "JDBCSampler could not be converted",
         "users: 5, ramp-up: 10 s, iterations per user: 3",
         "the 300 ms pause of Constant Timer",
-        "could not be converted, the code is in the description",
+        "could not be converted; the code is in the description",
         "column token looks like a password or token",
     ] {
         assert!(notes.contains(expected), "{expected}: {notes}");

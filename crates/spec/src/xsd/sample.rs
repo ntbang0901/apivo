@@ -178,7 +178,7 @@ impl<'s, 'a> Sampler<'s, 'a> {
         };
         let same = self.open_types.iter().filter(|open| **open == kind).count();
         if same >= SAME_TYPE {
-            self.comment("This type contains itself, the sample stops here");
+            self.comment("This type contains itself; the sample stops here");
             return self.line(&format!("<{tag}{attributes}/>"));
         }
         self.open_types.push(kind);

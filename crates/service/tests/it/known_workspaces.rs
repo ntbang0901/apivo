@@ -209,7 +209,7 @@ async fn a_folder_taken_away_is_reported_and_never_recreated() {
     let error = bench.fails("item.create", params).await;
     assert_eq!(error.code, ErrorCode::Refused);
     assert!(
-        error.message.contains("cannot find the directory"),
+        error.message.contains("cannot find the folder"),
         "{}",
         error.message
     );

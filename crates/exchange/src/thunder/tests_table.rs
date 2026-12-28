@@ -155,7 +155,8 @@ fn code(source: &str, at: &str, bundle: &mut Bundle) -> String {
         bundle.note(
             at,
             format!(
-                "the test row uses {name}, which {APP_NAME} does not have yet, fix it in the post-response script"
+                "the test row uses {name}, which {APP_NAME} does not have yet; fix it in the \
+                 post-response script"
             ),
         );
     }

@@ -70,12 +70,12 @@ fn placeholders_are_numbered_and_must_match_what_was_given() {
         (
             "SELECT ?, ?",
             vec![one.clone()],
-            "this query needs 2 parameters, got only 1",
+            "this query needs 2 parameters but got only 1",
         ),
         (
             "SELECT 1",
             vec![one.clone()],
-            "this query needs 0 parameters, but got 1",
+            "this query needs 0 parameters but got 1",
         ),
         (
             "SELECT ?, $1",

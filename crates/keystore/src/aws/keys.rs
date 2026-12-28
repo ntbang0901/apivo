@@ -65,7 +65,9 @@ impl Aws<'_> {
             AwsKeySource::Typed { access_key_id } => {
                 let secret = self.store.credentials.get(SECRET_ACCESS_KEY);
                 let (false, Some(secret)) = (access_key_id.trim().is_empty(), secret) else {
-                    return Err(Trouble::other("no access key ID and secret access key yet"));
+                    return Err(Trouble::other(
+                        "enter the access key ID and secret access key",
+                    ));
                 };
                 Ok(Keys {
                     access_key: access_key_id.trim().to_owned(),
@@ -259,7 +261,7 @@ fn credentials(
         fields
             .get(name)
             .cloned()
-            .ok_or_else(|| Trouble::other("the AWS answer has no temporary key"))
+            .ok_or_else(|| Trouble::other("the AWS response has no temporary credentials"))
     };
     let keys = Keys {
         access_key: get("AccessKeyId")?,

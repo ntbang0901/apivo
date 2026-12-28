@@ -92,9 +92,7 @@ pub(super) fn expand(disk: &Disk, files: &[String], problems: &mut Vec<Problem>)
             if found.len() + folders.len() > MOST_FILES {
                 problems.push(Problem::about(
                     file,
-                    format!(
-                        "the directory has more than {MOST_FILES} entries; choose a narrower one"
-                    ),
+                    format!("the folder has more than {MOST_FILES} entries; choose a narrower one"),
                 ));
                 return found;
             }

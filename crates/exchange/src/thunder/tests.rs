@@ -94,7 +94,7 @@ fn an_exported_collection_keeps_folders_auth_and_bodies() {
         "Đơn / Danh sách: some {{#…}} variables have no equivalent",
         "Đơn / Danh sách: could not convert the test row `json-schema",
         "Mất folder: the request to run before sending is not in this collection",
-        "Hỏng: a request without an address was skipped",
+        "Hỏng: a request without a URL was skipped",
     ] {
         assert!(notes.contains(words), "{words}: {notes}");
     }

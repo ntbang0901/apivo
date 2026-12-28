@@ -22,8 +22,8 @@ pub fn unknown(bytes: &[u8]) -> Unreadable {
     let head: String = start.chars().take(200).collect::<String>().to_lowercase();
     if head.starts_with("<!doctype html") || head.starts_with("<html") {
         return Unreadable::new(
-            "this is a web page, not a data file. Use the direct download address of the file. If \
-                it is a repository page, add .git to the end of the address",
+            "this is a web page, not a data file. Use the direct download URL of the file. If it \
+             is a repository page, add .git to the end of the URL",
         );
     }
     let is_part = xml::root(bytes).is_some_and(|(space, name)| {

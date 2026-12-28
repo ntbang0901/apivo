@@ -81,7 +81,7 @@ impl Opened {
         );
         if used.len() > MOST_SOURCES {
             return Err(Trouble::sql(format!(
-                "one query can use at most {MOST_SOURCES} sources, this one uses {}",
+                "one query can use at most {MOST_SOURCES} sources; this one uses {}",
                 used.len()
             )));
         }
@@ -135,7 +135,7 @@ impl Opened {
             .find(|name| !name.starts_with('?'));
         if let Some(name) = named {
             let mut trouble = Trouble::sql(format!(
-                "parameter {name} is not supported, use ?, $1 or a {{{{{}}}}} variable",
+                "parameter {name} is not supported; use ?, $1 or a {{{{{}}}}} variable",
                 &name[1..]
             ));
             trouble.at = find_word(query.typed, name);
@@ -277,7 +277,7 @@ impl Opened {
                 .any(|source| source.name.to_lowercase() == lower);
             let mut trouble = if written_wrong {
                 Trouble::sql(format!(
-                    "a source name does not go in single quotes, write {}",
+                    "a source name does not go in single quotes; write {}",
                     quote_name(&name)
                 ))
             } else {
@@ -289,7 +289,7 @@ impl Opened {
             Trouble::sql(format!("no function named {name}"))
         } else if let Some(name) = after("ambiguous column name: ") {
             Trouble::sql(format!(
-                "column {name} exists in several sources, qualify it with the source name"
+                "column {name} exists in several sources; qualify it with the source name"
             ))
         } else if message.contains("incomplete input") {
             Trouble::sql("the SQL query is incomplete")

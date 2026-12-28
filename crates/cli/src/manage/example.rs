@@ -105,7 +105,7 @@ fn one(space: &Space, key: &str) -> Result<(String, usize)> {
             let mut fail = Fail::new(
                 Code::Ambiguous,
                 format!(
-                    "{count} examples match \"{key}\", use the example ID:\n{}",
+                    "{count} examples match \"{key}\"; use the example ID:\n{}",
                     lines.join("\n")
                 ),
             );
@@ -361,6 +361,6 @@ fn update(
     }
     out.emit(&all, || match changed {
         true => format!("Updated example {address}"),
-        false => format!("{address} is already like that, nothing to write"),
+        false => format!("{address} is already up to date; nothing to write"),
     })
 }

@@ -53,8 +53,8 @@ pub(super) fn hide(model: &mut Collection, beside: &dyn Beside, bundle: &mut Bun
         bundle.note(
             model.name.clone(),
             format!(
-                "the pasted OAuth token was moved into the secret variable {name}, so it does not sit in workspace \
-                files",
+                "the pasted OAuth token was moved into the secret variable {name}, so it is not \
+                 stored in workspace files",
             ),
         );
         model.variables.push(Variable {

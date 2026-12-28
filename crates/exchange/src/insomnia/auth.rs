@@ -120,7 +120,7 @@ pub(super) fn read(value: &Value, at: &str, bundle: &mut Bundle) -> Option<AuthD
             bundle.note(
                 at,
                 format!(
-                    "auth type {other} is not supported, choose another on the Authorization tab"
+                    "auth type {other} is not supported; choose another on the Authorization tab"
                 ),
             );
             return no_auth();

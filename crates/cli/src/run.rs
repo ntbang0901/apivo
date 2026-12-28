@@ -69,7 +69,7 @@ pub async fn run(mut args: RunArgs, offset: UtcOffset) -> Result<u8> {
                 args.notes
                     .extend(workspace::blank_secrets(scopes).iter().map(|name| {
                         format!(
-                            "secret variable \"{name}\" has no value, add --env-var {name}=VALUE"
+                            "secret variable \"{name}\" has no value; add --env-var {name}=VALUE"
                         )
                     }));
                 course

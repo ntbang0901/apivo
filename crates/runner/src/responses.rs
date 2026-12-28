@@ -183,7 +183,7 @@ impl Session {
         if self.preview {
             return Err(match wanted.resend {
                 Resend::Never => none_of(name),
-                _ => format!("when really sent, the app sends {name} first to get this value"),
+                _ => format!("on a real send, the app sends {name} first to get this value"),
             });
         }
         if wanted.resend == Resend::Never {

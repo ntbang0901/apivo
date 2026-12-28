@@ -70,5 +70,5 @@ pub fn oauth2(auth: &Auth, request: &mut Request, _: &SignContext<'_>) -> Result
 }
 
 pub fn unknown_place() -> AuthError {
-    AuthError::Invalid("the place to put the token (addTokenTo) is not valid".into())
+    AuthError::Invalid("invalid token location (addTokenTo)".into())
 }

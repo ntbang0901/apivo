@@ -32,7 +32,7 @@ pub enum ReflectFailure {
     Connect(#[from] ConnectError),
     #[error(transparent)]
     Http(#[from] HttpError),
-    #[error("the server did not answer in time when asked for the method list")]
+    #[error("the server did not return its method list in time")]
     Slow,
 }
 

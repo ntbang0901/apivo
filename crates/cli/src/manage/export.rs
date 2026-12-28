@@ -162,7 +162,7 @@ fn chosen(space: &Space, places: &[String]) -> Result<Option<Vec<String>>> {
         if key == GLOBALS {
             return Ok(GLOBALS.to_owned());
         }
-        let what = "collection, folder, request hay environment";
+        let what = "collection, folder, request or environment";
         let entry = find::item(&space.files, key, &EXPORTABLE, what)?;
         Ok(entry.id.clone())
     };
@@ -274,7 +274,7 @@ fn write(
         out.note(&format!("Note: {}{text}", import::prefix(name)));
     }
     if !plain.is_empty() {
-        out.note("Hardcoded passwords or tokens will be in the file, check before sending it:");
+        out.note("Hardcoded passwords or tokens will be in the file; check before sharing it:");
         for secret in &plain {
             out.note(&format!("  {}", spot(secret)));
         }
@@ -337,7 +337,7 @@ fn place(
         if !single {
             let names: Vec<_> = files.iter().map(|file| file.path.as_str()).collect();
             return Err(Fail::usage(format!(
-                "the result has {} files ({}), add -o <FOLDER> or --zip -o <FILE>",
+                "the result has {} files ({}); add -o <FOLDER> or --zip -o <FILE>",
                 files.len(),
                 names.join(", ")
             ))
@@ -369,7 +369,7 @@ fn place(
         && let Some((taken, _)) = targets.iter().find(|(path, _)| path.exists())
     {
         return Err(Fail::refused(format!(
-            "{} already exists, add --force to replace it",
+            "{} already exists; add --force to replace it",
             taken.display()
         ))
         .into());

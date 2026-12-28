@@ -71,7 +71,7 @@ pub enum Checked {
 }
 
 fn verify_now(password: &str, phc: &str) -> Result<Checked, Trouble> {
-    let broken = || Trouble::Internal("the stored password is damaged".into());
+    let broken = || Trouble::Internal("the stored password is corrupted".into());
     let mut parts = phc.split('$').skip(1);
     let (Some("scrypt"), Some(params), Some(salt), Some(hash)) =
         (parts.next(), parts.next(), parts.next(), parts.next())

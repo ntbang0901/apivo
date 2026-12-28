@@ -18,7 +18,7 @@ impl Place {
     pub fn read(kind: Kind, text: &str) -> Result<Self, String> {
         let text = text.trim();
         if text.is_empty() {
-            return Err("no location in the store yet".into());
+            return Err("enter the location in the store".into());
         }
         if kind.takes_whole_line() {
             return Ok(Self {

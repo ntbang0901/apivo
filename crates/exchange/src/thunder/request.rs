@@ -113,7 +113,7 @@ fn code(holder: &Value, at: &str, bundle: &mut Bundle) -> String {
                     bundle.note(
                         at,
                         format!(
-                            "the `{key}` part of the script could not be converted, copy it by hand"
+                            "the `{key}` part of the script could not be converted; copy it by hand"
                         ),
                     );
                 }
@@ -236,7 +236,7 @@ pub(super) fn auth(value: &Value, at: &str, bundle: &mut Bundle) -> Option<AuthD
             bundle.note(
                 at,
                 format!(
-                    "auth type {other} is not supported, choose another on the Authorization tab"
+                    "auth type {other} is not supported; choose another on the Authorization tab"
                 ),
             );
             return no_auth();

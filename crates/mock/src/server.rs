@@ -472,7 +472,7 @@ async fn decide(
         let mut reply = error(204, "", "");
         reply.headers.clear();
         reply.body = ReplyBody::Whole(Bytes::new());
-        reply.why.note = Some("answered the browser's CORS question".into());
+        reply.why.note = Some("answered the browser's CORS preflight request".into());
         return (reply, CallKind::System, name, None);
     }
     let faults = match (own, adjusted) {
@@ -487,7 +487,7 @@ async fn decide(
             let mut reply = error(
                 429,
                 "mockRateLimitError",
-                "too many calls, wait and call again",
+                "too many calls; wait, then try again",
             );
             reply
                 .headers

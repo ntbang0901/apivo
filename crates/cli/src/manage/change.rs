@@ -67,7 +67,7 @@ fn set_auth(own: &mut Option<AuthDoc>, change: &SharedChange) -> Result<()> {
         Some(kind) if kind != "none" && !auth::kinds().any(|known| known == kind) => {
             let known: Vec<_> = auth::kinds().collect();
             return Err(Fail::usage(format!(
-                "unknown authorization type \"{kind}\", choose one of: none, inherit, {}",
+                "unknown authorization type \"{kind}\"; choose one of: none, inherit, {}",
                 known.join(", ")
             ))
             .into());
@@ -84,7 +84,7 @@ fn set_auth(own: &mut Option<AuthDoc>, change: &SharedChange) -> Result<()> {
         }
         None if given.is_empty() => {}
         None if own.is_none() => {
-            return Err(Fail::usage("no authorization type yet, add --auth <TYPE>").into());
+            return Err(Fail::usage("no authorization type yet; add --auth <TYPE>").into());
         }
         None => {}
     }

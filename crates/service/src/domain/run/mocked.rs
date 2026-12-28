@@ -21,9 +21,7 @@ impl Mocked {
         let mut up = Self::default();
         for wanted in mocks {
             if wanted.url.trim().is_empty() {
-                return Err(ApiError::refused(
-                    "enter the base address the mock answers for",
-                ));
+                return Err(ApiError::refused("enter the base URL the mock answers for"));
             }
             let token = s1post_mock::running::new_token();
             let opened =
@@ -70,14 +68,15 @@ fn detour(up: &Up, scopes: &Scopes) -> Result<Detour, ApiError> {
     let text = substitute(&up.url, &lookup, &mut missing);
     if let Some(name) = missing.first() {
         return Err(ApiError::refused(format!(
-            "variable {name} in the address \"{}\" has no value, so it is unclear which address to point at the mock",
+            "variable {name} in the URL \"{}\" has no value, so it is unclear which URL to point \
+             at the mock",
             up.url
         )));
     }
     let url = UrlDef::parse(&text)
         .to_wire(Encoding::Standard)
         .map_err(|error| {
-            ApiError::refused(format!("cannot read the address \"{}\": {error}", up.url))
+            ApiError::refused(format!("cannot read the URL \"{}\": {error}", up.url))
         })?;
     let port = up.mock.live.port();
     Ok(Detour {

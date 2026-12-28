@@ -185,7 +185,7 @@ fn group(curve: &str) -> Outcome<EcGroup> {
         "P-256" => Nid::X9_62_PRIME256V1,
         "P-384" => Nid::SECP384R1,
         "P-521" => Nid::SECP521R1,
-        _ => return Err(Failure("NotSupportedError", "this curve is not supported")),
+        _ => return Err(Failure("NotSupportedError", "This curve is not supported")),
     };
     Ok(EcGroup::from_curve_name(nid)?)
 }
@@ -203,7 +203,7 @@ fn ec_parts(curve: &str, der: &[u8], private: bool) -> Outcome<Vec<Vec<u8>>> {
     let coordinates =
         |found: &EcGroupRef, point: &openssl::ec::EcPointRef| -> Outcome<Vec<Vec<u8>>> {
             if found.curve_name() != expected.curve_name() {
-                return Err(Failure("DataError", "the key belongs to another curve"));
+                return Err(Failure("DataError", "The key belongs to another curve"));
             }
             let (mut x, mut y, mut ctx) = (BigNum::new()?, BigNum::new()?, BigNumContext::new()?);
             bad(point.affine_coordinates(found, &mut x, &mut y, &mut ctx))?;
@@ -238,7 +238,7 @@ fn ec_build(curve: &str, parts: &[Vec<u8>]) -> Outcome {
     if parts.iter().any(|p| p.len() != size) {
         return Err(Failure(
             "DataError",
-            "the length of x, y or d does not match the curve",
+            "The length of x, y or d does not match the curve",
         ));
     }
     let [x, y, rest @ ..] = parts else {

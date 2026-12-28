@@ -122,7 +122,7 @@ impl Refs {
             (id, request, Some(example)) => Ok((id, request, example)),
             (id, request, None) => match request.examples.as_slice() {
                 [only] => Ok((id, request, only)),
-                [] => Err(format!("the request \"{reference}\" has no example yet")),
+                [] => Err(format!("the request \"{reference}\" has no examples yet")),
                 _ => Err(format!(
                     "the request \"{reference}\" has several examples; append an example name, for instance \"{reference}/{}\"",
                     request.examples[0].name

@@ -44,14 +44,14 @@ const DEPTH: usize = 3;
 const HEAD: u64 = 4096;
 
 pub async fn init(args: &InitArgs, out: &Out) -> Result<u8> {
-    let here = env::current_dir().context("cannot tell which folder this is")?;
+    let here = env::current_dir().context("cannot determine the current folder")?;
     let project = match &args.dir {
         Some(dir) => path::absolute(dir).with_context(|| dir.display().to_string())?,
         None => real(&here),
     };
     if project.is_file() {
         return Err(Fail::usage(format!(
-            "{} is a file, a folder is needed",
+            "{} is a file; a folder is needed",
             project.display()
         ))
         .into());
@@ -129,7 +129,7 @@ pub async fn init(args: &InitArgs, out: &Out) -> Result<u8> {
                     note_file.display()
                 ));
             }
-            lines.push("Nothing was written. Remove --dry-run to do it".to_owned());
+            lines.push("Nothing was written. Remove --dry-run to apply the changes".to_owned());
             lines.join("\n")
         })?;
         return Ok(0);
@@ -244,7 +244,8 @@ fn only_spec(project: &Path, unread: &mut Vec<PathBuf>) -> Result<Option<PathBuf
             let mut fail = Fail::new(
                 Code::Ambiguous,
                 format!(
-                    "found several API descriptions, pick one with --spec <FILE> or add --no-spec:\n{}",
+                    "found several API descriptions; pick one with --spec <FILE> or add \
+                     --no-spec:\n{}",
                     shown.join("\n")
                 ),
             );
@@ -314,7 +315,7 @@ fn declares(path: &Path, words: &[&str]) -> bool {
 }
 
 pub fn status(args: &StatusArgs, chosen: Option<&str>, out: &Out) -> Result<u8> {
-    let here = env::current_dir().context("cannot tell which folder this is")?;
+    let here = env::current_dir().context("cannot determine the current folder")?;
     let dir = args.dir.as_deref().map_or(here, Path::to_owned);
     if !dir.is_dir() {
         return Err(Fail::usage(format!("{} is not a folder", dir.display())).into());
@@ -375,14 +376,14 @@ pub fn status(args: &StatusArgs, chosen: Option<&str>, out: &Out) -> Result<u8> 
                 ));
                 let listed = match one["listed"].as_bool() {
                     Some(true) => "  Listed in the app",
-                    _ => "  Not in the app's list yet, add it with s1post workspace add",
+                    _ => "  Not in the app's list yet; add it with s1post workspace add",
                 };
                 lines.push(listed.to_owned());
             }
-            _ => lines.push("No workspace here, create one with s1post init".to_owned()),
+            _ => lines.push("No workspace here; create one with s1post init".to_owned()),
         }
         lines.push(match notes.as_slice() {
-            [] => "No instructions for coding agents yet, write them with s1post init --agent-note"
+            [] => "No instructions for coding agents yet; write them with s1post init --agent-note"
                 .to_owned(),
             files => format!("Instructions for coding agents: {}", files.join(", ")),
         });

@@ -21,7 +21,7 @@ pub(super) fn read(text: &str, query: &str) -> Result<Address, Unreadable> {
     let scheme = def.protocol.as_deref().unwrap_or("http").to_lowercase();
     if !["http", "https"].contains(&scheme.as_str()) && !scheme.contains("{{") {
         return Err(Unreadable::new(format!(
-            "the address uses {scheme}://, the app can only send http and https"
+            "the URL uses {scheme}://; the app can only send http and https"
         )));
     }
     let login = def.auth.take().map(|auth| {

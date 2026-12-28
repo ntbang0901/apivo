@@ -123,7 +123,7 @@ const WRITES: &[&str] = &[
     "vacuum",
 ];
 
-pub(crate) const READ_ONLY: &str = "datasets are read-only, this statement would change data";
+pub(crate) const READ_ONLY: &str = "datasets are read-only; this statement would change data";
 
 /// Allow exactly one read statement.
 pub(crate) fn only_reads(sql: &str) -> Result<(), crate::Trouble> {

@@ -35,7 +35,7 @@ fn codec<'js>(ctx: Ctx<'js>, format: String, compress: bool) -> Result<Function<
         other => {
             return Err(Exception::throw_type(
                 &ctx,
-                &format!("unsupported compression format \"{other}\""),
+                &format!("Unsupported compression format \"{other}\""),
             ));
         }
     };

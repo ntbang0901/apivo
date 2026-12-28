@@ -107,7 +107,8 @@ fn finish(tree: &mut Tree, ids: &Ids, bundle: &mut Bundle) {
                 if text.contains("{{#") {
                     bundle.note(
                         at,
-                        "some {{#…}} variables have no equivalent and were left as text, fix them by hand",
+                        "some {{#…}} variables have no equivalent and were left as text; fix them \
+                         by hand",
                     );
                 }
             }
@@ -178,8 +179,7 @@ impl Build<'_, '_> {
         for raw in requests {
             let at = foreign::place(place, &field_of(raw, "name"));
             let Some(doc) = request::read(raw, &self.base, &self.ids, &at, self.bundle) else {
-                self.bundle
-                    .note(&at, "a request without an address was skipped");
+                self.bundle.note(&at, "a request without a URL was skipped");
                 continue;
             };
             let mut tree = foreign::request(doc);

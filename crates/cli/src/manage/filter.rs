@@ -145,7 +145,7 @@ impl Reader {
         let field = self.value()?.to_lowercase();
         if !fields.contains(&field.as_str()) {
             return Err(wrong(&format!(
-                "no field \"{field}\", only {}",
+                "no field \"{field}\"; available: {}",
                 fields.join(", ")
             )));
         }
@@ -226,7 +226,7 @@ impl Filter {
             let field = name.to_lowercase();
             if !fields.contains(&field.as_str()) {
                 return Err(wrong_json(&format!(
-                    "no field \"{name}\", only {}",
+                    "no field \"{name}\"; available: {}",
                     fields.join(", ")
                 )));
             }

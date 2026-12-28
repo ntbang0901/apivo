@@ -130,8 +130,7 @@ fn unreadable(error: ModelError) -> Unreadable {
     Unreadable {
         message: match at {
             Some(_) => {
-                "the file is not valid JSON, it may be truncated or edited by hand incorrectly"
-                    .into()
+                "the file is not valid JSON; it may be truncated or incorrectly edited".into()
             }
             None => error.to_string(),
         },

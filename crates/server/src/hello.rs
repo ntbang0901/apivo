@@ -29,7 +29,7 @@ pub fn endpoints() -> Vec<Endpoint> {
             Method::GET,
             "/api/v1/hello",
             "the app needs to know how to sign in before it has a key",
-            "Greeting",
+            "Server information",
             hello,
         ),
         Endpoint::session(

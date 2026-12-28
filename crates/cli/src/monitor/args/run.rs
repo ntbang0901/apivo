@@ -56,7 +56,7 @@ pub struct ReportArgs {
 
 #[derive(Args, Debug)]
 pub struct TickArgs {
-    /// The time taken as now, in milliseconds, for tests
+    /// Time to treat as now, in milliseconds, for tests
     #[arg(long, hide = true)]
     pub at: Option<i64>,
 }

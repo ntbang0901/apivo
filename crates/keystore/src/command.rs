@@ -77,7 +77,7 @@ pub(crate) async fn read(
     }
     let words = check_line(&config.line)?;
     let Some((program, args)) = words.split_first() else {
-        return Err(Trouble::other("no command line typed yet"));
+        return Err(Trouble::other("enter the command line"));
     };
     let args: Vec<String> = args.iter().map(|arg| arg.replace(NAME, name)).collect();
     let run = Run {

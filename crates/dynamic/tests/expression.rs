@@ -204,7 +204,7 @@ fn says_what_is_wrong() {
     );
     assert_eq!(
         error("a | base64(x)"),
-        "the function base64 takes nothing in parentheses"
+        "the function base64 takes no arguments"
     );
     assert!(error("$file(a)").contains("in quotes"));
     assert!(error("$file('a)").contains("closing quote"));

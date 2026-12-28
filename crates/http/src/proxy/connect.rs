@@ -61,7 +61,7 @@ async fn http_connect(io: &mut BoxIo, proxy: &Proxy, host: &str, port: u16) -> R
         }
         if io.read_buf(&mut buf).await? == 0 {
             return Err(Fail::Proxy(
-                "it closed the connection before answering CONNECT".into(),
+                "it closed the connection before responding to CONNECT".into(),
             ));
         }
     };

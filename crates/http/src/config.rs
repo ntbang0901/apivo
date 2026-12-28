@@ -9,7 +9,7 @@ pub struct ClientConfig {
     pub extra_ca: Vec<PathBuf>,
     /// Picks a client certificate by URL; the first match wins.
     pub client_certs: Vec<ClientCert>,
-    /// Writes TLS session keys so Wireshark can decrypt the traffic.
+    /// Writes TLS session keys so Wireshark can decrypt the traffic the traffic.
     pub key_log: Option<PathBuf>,
     pub proxy: ProxyConfig,
     /// Forces a host name to one address, like `curl --resolve`.

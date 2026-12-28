@@ -165,7 +165,7 @@ fn a_dataset_never_copies_a_file_outside_the_workspace_into_code() {
 
     let empty = add_dataset(&mut shop, "Trống", vec![]);
     let refused = made(&shop, &empty, &never).unwrap_err();
-    assert!(refused.contains("has no source yet"), "{refused}");
+    assert!(refused.contains("has no sources yet"), "{refused}");
     let found = dataset_of(&shop.workspace, "không có", &never).unwrap();
     assert!(found.is_none());
 }

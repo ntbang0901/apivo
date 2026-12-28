@@ -106,8 +106,9 @@ pub(crate) async fn refuse_new_secrets_in_preset(
 
 fn blocked(what: &str) -> ApiError {
     ApiError::refused(format!(
-        "{what} holds a secret in plain text, and this workspace blocks writing them to files. Replace it with a variable \
-                      name, or change the blocking level on the Exposed secrets page"
+        "{what} contains a hardcoded secret, and this workspace blocks writing secrets to files. \
+         Replace it with a variable name, or change the blocking level on the Exposed secrets \
+         page"
     ))
 }
 

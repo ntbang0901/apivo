@@ -25,10 +25,10 @@ pub struct Common {
     /// Print JSON for programs. Other messages go to stderr
     #[arg(long, global = true, help_heading = "Output")]
     pub json: bool,
-    /// Print nothing but errors; only the exit code tells the result
+    /// Print errors only; the exit code tells the result
     #[arg(long, global = true, help_heading = "Output")]
     pub silent: bool,
-    /// Color the error levels: auto (default), on, off
+    /// Color severity levels: auto (default), on, off
     #[arg(
         long,
         global = true,
@@ -37,7 +37,7 @@ pub struct Common {
         hide_possible_values = true
     )]
     pub color: Option<Color>,
-    /// Answer yes to every question, needed to delete without a terminal
+    /// Answer yes to every prompt; required to delete without a terminal
     #[arg(short = 'y', long, global = true, help_heading = "Other")]
     pub yes: bool,
 }
@@ -52,7 +52,7 @@ pub enum ManageCommand {
         #[command(subcommand)]
         command: WorkspaceCommand,
     },
-    /// How ready this folder is: workspace, app, instructions for coding agents
+    /// Show how this folder is set up: workspace, app and coding agent instructions
     #[command(help_template = HELP, override_usage = "s1post status [FOLDER]")]
     Status(Box<StatusArgs>),
     /// Set up a workspace in an existing repo
@@ -128,7 +128,7 @@ pub enum ManageCommand {
 
 #[derive(Args, Debug)]
 pub struct DescribeArgs {
-    /// A collection, folder, request, environment, dataset, mock or globals. Empty describes the commands
+    /// A collection, folder, request, environment, dataset, mock or globals. Omit to describe the commands
     #[arg(value_name = "ITEM", help_heading = "Arguments")]
     pub place: Option<String>,
     /// Print the documentation of every command as Markdown
@@ -144,7 +144,7 @@ pub struct DescribeArgs {
 const DESCRIBE_EXAMPLES: &str = "\
 Examples:
   s1post describe --json
-    s1post describe 'Shop/Orders/Get'";
+  s1post describe 'Shop/Orders/Get'";
 
 #[derive(Args, Debug)]
 pub struct SearchArgs {
@@ -166,7 +166,7 @@ pub struct SearchArgs {
     /// Only items with this tag
     #[arg(long, value_name = "TAG", help_heading = "Filter")]
     pub tag: Option<String>,
-    /// Only search inside this collection or folder
+    /// Search only inside this collection or folder
     #[arg(long = "in", value_name = "PLACE", help_heading = "Filter")]
     pub within: Option<String>,
     /// Expression over the fields kind, name, method, url, tag, auth, collection, path, variable,
@@ -185,7 +185,7 @@ pub struct SearchArgs {
     /// Search every workspace the app has opened on this machine
     #[arg(long, help_heading = "Filter", conflicts_with = "within")]
     pub all_workspaces: bool,
-    /// Most results to print. Defaults to 50
+    /// Maximum number of results to print. Defaults to 50
     #[arg(
         short = 'n',
         long,
@@ -195,7 +195,7 @@ pub struct SearchArgs {
         help_heading = "Output"
     )]
     pub limit: usize,
-    /// Skip this many results, taken from `nextCursor` of the previous run
+    /// Skip this many results; use `nextCursor` from the previous run
     #[arg(
         long,
         value_name = "N",
@@ -223,10 +223,10 @@ pub enum SearchKind {
 
 #[derive(Args, Debug)]
 pub struct LintArgs {
-    /// Only check this: a file, folder, "globals", or the name of a collection, environment or request
+    /// Check only this: a file, folder, "globals", or the name of a collection, environment or request
     #[arg(value_name = "ITEM", help_heading = "Arguments")]
     pub place: Option<String>,
-    /// Fix what can be fixed: duplicate IDs and mismatched file names
+    /// Fix what can be fixed automatically: duplicate IDs and mismatched file names
     #[arg(long, help_heading = "Fix")]
     pub fix: bool,
     /// With --fix, also drop unknown keys from the files
@@ -238,7 +238,7 @@ pub struct LintArgs {
     /// With --scripts, unconverted Groovy expressions are only warnings
     #[arg(long, help_heading = "Checks", requires = "scripts")]
     pub allow_pending: bool,
-    /// The level that makes the exit code 1: warning or error
+    /// Lowest severity that exits with code 1: warning or error
     #[arg(
         short,
         long,
@@ -299,18 +299,18 @@ impl ManageCommand {
 
 const LINT_EXAMPLES: &str = "\
 Exit codes:
-    0  No errors
-    1  Errors, or warnings with --fail-severity warning
-    2  Invalid command, or the workspace could not be read
+  0  No errors
+  1  Errors, or warnings with --fail-severity warning
+  2  Invalid command, or the workspace could not be read
 
 Examples:
   s1post lint
-    s1post lint 'Shop' --fix
+  s1post lint 'Shop' --fix
   s1post lint --format github";
 
 const SEARCH_EXAMPLES: &str = "\
 Examples:
-    s1post search order
+  s1post search order
   s1post search /api/v1 --kind request --method POST
-    s1post search --filter 'method IN (PUT, PATCH) AND tag != old' --json
-    s1post search checkout --all-workspaces";
+  s1post search --filter 'method IN (PUT, PATCH) AND tag != old' --json
+  s1post search checkout --all-workspaces";

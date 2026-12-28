@@ -44,8 +44,8 @@ impl ProviderError {
                  switch \"Client authentication\" between header and body"
             }
             "invalid_grant" => {
-                "The authorization code, password or refresh token is wrong, already used or expired. \
-                 Get a new token from the start"
+                "The authorization code, password or refresh token is wrong, already used or \
+                 expired. Get a new token"
             }
             "invalid_request" => {
                 "The request is missing a parameter or has one too many. Check the scope, callback URL and extra parameters"
