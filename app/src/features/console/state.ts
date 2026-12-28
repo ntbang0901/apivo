@@ -13,12 +13,22 @@ const MOST_LENGTH = 16 * 1024 * 1024;
 const GATHER = 40;
 let arrived: ConsoleEntry[] = [];
 
-export const useConsole = create<{ entries: ConsoleEntry[] }>(() => ({ entries: [] }));
+interface Shown {
+  entries: ConsoleEntry[];
+  /** Có dòng cũ đã bị bỏ để nhường chỗ. */
+  isCut: boolean;
+}
+
+const EMPTY: Shown = { entries: [], isCut: false };
+export const useConsole = create<Shown>(() => EMPTY);
 
 async function load(): Promise<void> {
   const isHere = whileHere();
   const entries = await call('console.list').catch(() => []);
-  if (isHere()) useConsole.setState({ entries: newest(entries) });
+  if (!isHere()) return;
+  const kept = newest(entries);
+  // Phần ruột cũng chỉ giữ chừng ấy dòng, nên đủ số thì phải hiểu là đã có dòng bị bỏ.
+  useConsole.setState({ entries: kept, isCut: entries.length === MOST || kept !== entries });
 }
 
 export async function clearConsole(): Promise<void> {
@@ -26,7 +36,7 @@ export async function clearConsole(): Promise<void> {
   await call('console.clear');
   if (!isHere()) return;
   arrived = [];
-  useConsole.setState({ entries: [] });
+  useConsole.setState(EMPTY);
 }
 
 onEngine('console', ({ entries }) => {
@@ -37,13 +47,15 @@ onEngine('console', ({ entries }) => {
 function show(): void {
   const fresh = arrived;
   arrived = [];
-  useConsole.setState(({ entries }) => {
+  useConsole.setState(({ entries, isCut }) => {
     // Dòng đã có mà tới lần nữa là vì app vừa biết thêm bí mật và che lại dòng đó.
     const latest = new Map(fresh.map((entry) => [entry.id, entry]));
     const last = entries.at(-1)?.id ?? -1;
     const known = entries.map((entry) => latest.get(entry.id) ?? entry);
     const added = [...latest.values()].filter(({ id }) => id > last);
-    return { entries: newest([...known, ...added]) };
+    const all = [...known, ...added];
+    const kept = newest(all);
+    return { entries: kept, isCut: isCut || kept !== all };
   });
 }
 
@@ -66,13 +78,13 @@ function newest(entries: ConsoleEntry[]): ConsoleEntry[] {
     length += weigh(entry);
     if (length > MOST_LENGTH && from < entries.length) break;
   }
-  return entries.slice(from);
+  return from ? entries.slice(from) : entries;
 }
 
 onEngine('resync', () => void load());
 useSession.subscribe(({ workspace }, before) => {
   if (workspace?.id === before.workspace?.id) return;
   arrived = [];
-  useConsole.setState({ entries: [] });
+  useConsole.setState(EMPTY);
   if (workspace) void load();
 });

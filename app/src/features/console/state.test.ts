@@ -53,3 +53,17 @@ test('dòng nặng đẩy dòng cũ nhất ra sớm, dòng mới nhất luôn c�
   engine.emit({ type: 'console', entries: [printed(41, heavy.repeat(60))] });
   await vi.waitFor(() => expect(useConsole.getState().entries.map(({ id }) => id)).toEqual([41]));
 });
+
+test('bỏ dòng cũ thì có dấu để báo, xóa console thì hết', async () => {
+  const engine = fakeEngine({ 'console.clear': () => null });
+  await clearConsole();
+  engine.emit({ type: 'console', entries: [printed(1, 'một')] });
+  await vi.waitFor(() => expect(shown()).toEqual(['một']));
+  expect(useConsole.getState().isCut).toBe(false);
+  const many = Array.from({ length: 5000 }, (_, at) => printed(at + 2, `dòng ${at}`));
+  engine.emit({ type: 'console', entries: many });
+  await vi.waitFor(() => expect(useConsole.getState().entries).toHaveLength(5000));
+  expect(useConsole.getState().isCut).toBe(true);
+  await clearConsole();
+  expect(useConsole.getState().isCut).toBe(false);
+});
