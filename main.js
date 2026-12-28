@@ -205,4 +205,18 @@
   motion.addEventListener?.("change",queue);
   document.fonts?.ready.then(queue);
   queue();
+  for(const button of document.querySelectorAll(".line button")){
+    const code=button.previousElementSibling;
+    // A long command scrolls sideways on a phone, so the keyboard must be able to reach it.
+    code.tabIndex=0;
+    let timer;
+    button.addEventListener("click",async()=>{
+      let done=true;
+      try{ await navigator.clipboard.writeText(code.textContent); }
+      catch{ getSelection().selectAllChildren(code); done=false; }
+      button.textContent=done?"Copied":"Selected";
+      clearTimeout(timer);
+      timer=setTimeout(()=>{ button.textContent="Copy"; },1600);
+    });
+  }
 })();
