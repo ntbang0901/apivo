@@ -1,4 +1,4 @@
-//! File JSON của Newman, cũng là dạng mà `s1post run` ghi ra.
+//! Newman's JSON file, also what `s1post run` writes.
 
 use std::collections::HashMap;
 
@@ -81,7 +81,7 @@ pub(super) fn read(file: &Value) -> Whole {
     }
 }
 
-/// Request nằm trong những folder nào.
+/// Which folders requests are in.
 fn places(collection: &Collection) -> HashMap<String, Vec<String>> {
     fn walk(nodes: &[Node], path: &[String], found: &mut HashMap<String, Vec<String>>) {
         for node in nodes {

@@ -1,4 +1,4 @@
-//! Đổi các tài liệu khi cất: biến nào giữ giá trị, đặt tên gì, thay ở đâu.
+//! Rewrites documents when moving values: which variable holds it, its name, what to replace.
 
 use std::collections::{BTreeSet, HashSet};
 
@@ -19,13 +19,13 @@ use super::{
 };
 use crate::{ApiError, ctx::Ctx};
 
-/// Một biến vừa đổi thành biến bí mật: nơi giữ, tên, chỗ khác có trỏ vào nó được không.
+/// A variable just made secret: where it lives, its name, whether elsewhere can point at it.
 type Held = (String, String, bool);
 
-/// Biến bí mật có sẵn từ trước: nơi giữ, tên, giá trị.
+/// An existing secret variable: where, name, value.
 type Kept = (String, String, String);
 
-/// Việc cất, đang làm dở.
+/// A move in progress.
 pub(super) struct Move<'a> {
     ctx: &'a Ctx,
     scanner: &'a Scanner,
@@ -33,9 +33,9 @@ pub(super) struct Move<'a> {
     pub undo: Undo,
     moved: Vec<MovedSecret>,
     left: BTreeSet<(String, String)>,
-    /// Tên những mẫu header còn giữ giá trị.
+    /// Names of header presets still holding values.
     presets: BTreeSet<String>,
-    /// Tên mọi biến, kể cả biến vừa khai.
+    /// Every variable name, newly declared ones included.
     names: HashSet<String>,
     kept: Vec<Kept>,
 }
@@ -55,7 +55,8 @@ impl<'a> Move<'a> {
         })
     }
 
-    /// Mẫu header không nằm trong cây nên việc cất không sửa chúng, chỉ nói ra để người dùng tự sửa.
+    /// Header presets are not in the tree so moving does not edit them; only report them for the
+    /// user.
     pub fn leave_in_presets(&mut self, value: &str, presets: &[HeaderPreset]) {
         let is_long = value.chars().count() >= SHORT;
         let holds = |field: &Field| {
@@ -69,7 +70,7 @@ impl<'a> Move<'a> {
             .extend(holding.map(|preset| preset.name.clone()));
     }
 
-    /// Cất giá trị bí mật trước khi sửa file, vì file có thể đang giữ bản duy nhất.
+    /// Stores secret values before editing files, since a file may hold the only copy.
     fn remember(&mut self, scope: &str, name: &str, value: &str) -> Result<(), ApiError> {
         let owner = self.ctx.secret_owner(scope)?;
         if !self.ctx.db().has_secret(&owner, name)? {
@@ -80,9 +81,9 @@ impl<'a> Move<'a> {
         Ok(())
     }
 
-    /// Biến mà cả giá trị là bí mật thì chính nó thành biến bí mật. `reference` có là khi giá trị vào
-    /// két. Biến có giá trị riêng trên máy này thì vẫn gửi giá trị đó, nên giá trị đó mới là thứ được
-    /// cất, và chỗ đang viết `value` không được trỏ vào nó.
+    /// A variable whose whole value is a secret becomes secret itself. `reference` is set when the
+    /// value goes to the vault. A variable with a local value still sends that, so that is what
+    /// moves, and places writing `value` must not point at it.
     fn hold(&mut self, value: &str, reference: Option<&str>) -> Result<Vec<Held>, ApiError> {
         let mut held: Vec<Held> = vec![];
         for source in &mut self.sources {
@@ -117,8 +118,8 @@ impl<'a> Move<'a> {
         Ok(held)
     }
 
-    /// Không nơi nào được đọc trước `owner` có biến cùng tên. Biến môi trường thắng biến collection,
-    /// nên trỏ vào tên bị che là gửi đi một giá trị khác.
+    /// No place readable before `owner` may have a same-named variable. Environment variables beat
+    /// collection ones, so pointing at a shadowed name sends another value.
     fn is_reachable(&self, owner: &str, name: &str) -> bool {
         !self.sources.iter().any(|source| {
             let Some(doc) = source.shown().filter(|_| source.id != owner) else {
@@ -139,7 +140,7 @@ impl<'a> Move<'a> {
         })
     }
 
-    /// Biến bí mật đã có sẵn giá trị này ở nơi `scope` nhìn thấy được.
+    /// A secret variable already holding this value where `scope` can see it.
     fn existing(&self, scope: &str, value: &str) -> Option<String> {
         [scope, GLOBALS].into_iter().find_map(|id| {
             let mut here = self.kept.iter().filter(|(owner, _, _)| owner == id);
@@ -148,7 +149,8 @@ impl<'a> Move<'a> {
         })
     }
 
-    /// Nơi khai biến cho giá trị này: collection đang dùng nó, hoặc biến toàn cục khi nhiều nơi dùng.
+    /// Where to declare the variable for this value: the collection using it, or globals when
+    /// several do.
     fn scope_for(&self, value: &str, users: &[usize]) -> String {
         let homes: BTreeSet<&str> = users
             .iter()
@@ -178,7 +180,7 @@ impl<'a> Move<'a> {
     }
 
     pub fn keep_in_variable(&mut self, secret: &Secret, users: &[usize]) -> Result<(), ApiError> {
-        // Chỗ dùng được xác định trước khi biến nào đổi thành bí mật.
+        // Uses are determined before any variable turns secret.
         let scope = self.scope_for(&secret.value, users);
         let held = self.hold(&secret.value, None)?;
         let used_elsewhere = users.iter().any(|index| {
@@ -196,7 +198,7 @@ impl<'a> Move<'a> {
             });
             return Ok(());
         }
-        // Biến vừa đổi thành bí mật ở nơi mọi chỗ đều thấy thì dùng luôn nó.
+        // A variable just made secret where everything sees it is used directly.
         let shared = held
             .iter()
             .find(|(owner, name, is_usable)| {
@@ -226,8 +228,8 @@ impl<'a> Move<'a> {
         self.apply(name, &how, held.len(), users)
     }
 
-    /// Két chung cho mọi workspace, nên cùng một khóa cất từ workspace thứ hai thì dùng lại mục đã
-    /// có. Khác giá trị hay khác máy được nhận thì không phải mục đó.
+    /// The vault is shared by all workspaces, so a key moved from a second workspace reuses the
+    /// existing item. A different value or allowed host is not that item.
     fn same_entry(&self, key: &Key, new: &NewVaultItem) -> Result<Option<String>, ApiError> {
         let db = self.ctx.db();
         let Some(item) = db.vault_item(&new.name)? else {
@@ -300,7 +302,7 @@ impl<'a> Move<'a> {
         Ok(())
     }
 
-    /// Ghi các phần tử đã đổi, rồi trả về những gì giao diện cần đưa vào tab đang mở.
+    /// Writes the changed items, then returns what the UI must put into open tabs.
     pub fn finish(mut self, files: &mut Workspace) -> Result<(ScanMoved, Undo), ApiError> {
         let left = self
             .left
@@ -346,12 +348,13 @@ impl<'a> Move<'a> {
             .filter_map(|source| source.file.as_ref().map(|(before, _, _)| before.clone()))
             .collect();
         let revisions = files.save_all(saves).inspect_err(|_| {
-            // Không ghi được thì mục vừa thêm vào két cũng bỏ, để làm lại được.
+            // If writing fails, remove the vault item just added too, so it can be retried.
             if let Some(id) = self.undo.vault.take() {
                 let _ = self.ctx.db().remove_vault_items(&[id]);
             }
         })?;
-        // Biến đã là bí mật trong file rồi mới bỏ bản chữ thường, để hỏng giữa chừng không mất giá trị.
+        // Drop the plain copy only after the variable is secret in the file, so a failure midway
+        // loses no value.
         let space = &self.ctx.space()?.id;
         for (scope, name, _) in &self.undo.locals {
             self.ctx.db().forget_local_value(space, scope, name)?;
@@ -393,7 +396,7 @@ impl<'a> Move<'a> {
     }
 }
 
-/// Mọi biến bí mật đang bật của collection và biến toàn cục, cùng giá trị trên máy này.
+/// Every enabled secret variable of collections and globals, with its value on this machine.
 fn kept(ctx: &Ctx, sources: &[Source]) -> Result<Vec<Kept>, ApiError> {
     let mut found = vec![];
     for source in sources {

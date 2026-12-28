@@ -1,4 +1,4 @@
-//! Các lần đã chạy: xem lại, xóa, so với nhau.
+//! Past runs: view, delete, compare.
 
 use s1post_local::{RunDetail, now};
 use s1post_store::new_id;
@@ -16,7 +16,7 @@ use crate::{
     route::{Nothing, Route},
 };
 
-/// Số dòng đọc mỗi lượt khi phải đi qua cả lần chạy.
+/// Rows read per pass when a whole run must be walked.
 const PAGE: u32 = 5000;
 
 pub(super) fn routes() -> Vec<Route> {
@@ -30,7 +30,7 @@ pub(super) fn routes() -> Vec<Route> {
     ]
 }
 
-/// Mới chạy đứng trước.
+/// Newest first.
 async fn list(ctx: Ctx, _: Nothing) -> Result<Vec<RunEntry>, ApiError> {
     ctx.blocking(|ctx| {
         let found = ctx.db().runs(&ctx.space()?.id)?;
@@ -66,7 +66,7 @@ pub(super) fn opened(ctx: &Ctx, run: i64) -> Result<OpenedRun, ApiError> {
     let summary = match detail.summary {
         Some(summary) => Some(serde_json::from_value(summary)?),
         None if entry.state == RunState::Running => None,
-        // App tắt giữa chừng nên chưa ai tổng kết.
+        // The app quit midway so nobody summarised it.
         None => Some(sum_up(ctx, run)?),
     };
     Ok(OpenedRun {
@@ -100,7 +100,7 @@ pub(crate) fn each_row(ctx: &Ctx, run: i64, mut work: impl FnMut(RunRow)) -> Res
 #[derive(Deserialize, TS)]
 struct ReadRows {
     run: i64,
-    /// Bắt đầu từ `seq` này.
+    /// Starting from this `seq`.
     from: u32,
     limit: u32,
 }
@@ -121,7 +121,7 @@ struct RunItemId {
     seq: u32,
 }
 
-/// Mọi chuyện của một request trong lần chạy. Body của nó được nạp vào bộ nhớ dưới `report.id`.
+/// Everything about one request in a run. Its body is loaded into memory under `report.id`.
 async fn item(ctx: Ctx, params: RunItemId) -> Result<RunItemView, ApiError> {
     ctx.blocking(move |ctx| {
         detail(ctx, params.run)?;
@@ -163,7 +163,7 @@ struct RunIds {
     runs: Vec<i64>,
 }
 
-/// Đưa lại được bằng `run.restore` trong một lúc. Lần đang chạy thì phải dừng trước.
+/// Recoverable with `run.restore` for a while. A running one must be stopped first.
 async fn remove(ctx: Ctx, params: RunIds) -> Result<(), ApiError> {
     if ctx.app.runs().is_any_of(&params.runs) {
         return Err(ApiError::refused(
@@ -178,7 +178,7 @@ async fn remove(ctx: Ctx, params: RunIds) -> Result<(), ApiError> {
     tokio::spawn(async move {
         tokio::time::sleep(UNDO).await;
         if let Some(app) = app.upgrade() {
-            // Không xóa được thì lần mở app sau xóa.
+            // If deletion fails the next launch deletes it.
             let _ = app.db().purge_runs(removed_at);
         }
     });

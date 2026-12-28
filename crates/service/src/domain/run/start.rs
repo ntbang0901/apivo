@@ -1,4 +1,4 @@
-//! Chuẩn bị một lần chạy. Có gì sai thì báo ngay ở đây, trước khi gửi request nào.
+//! Prepares a run. Anything wrong is reported here, before any request is sent.
 
 use std::{
     collections::{BTreeMap, HashMap, HashSet},
@@ -42,27 +42,28 @@ use crate::{
     network,
 };
 
-/// Nhiều hơn thế này thì chính máy gửi trở thành chỗ nghẽn.
+/// More than this and the sending machine becomes the bottleneck.
 const THREADS: u32 = 100;
-/// Tên đầy đủ của từng này thứ được chọn, còn lại chỉ đếm.
+/// Full names for this many chosen things; the rest are only counted.
 const NAMED: usize = 2;
 
 #[derive(Deserialize, TS)]
 #[ts(optional_fields)]
 pub(crate) struct StartRun {
-    /// ID của collection, folder và request sẽ chạy.
+    /// IDs of the collections, folders and requests to run.
     targets: Vec<String>,
     config: RunConfig,
-    /// Môi trường đang bật, dùng khi `config` không chọn môi trường riêng.
+    /// The active environment, used when `config` chooses none.
     environment: Option<String>,
-    /// Chỉ chạy những chỗ này, ví dụ những chỗ hỏng của lần trước.
+    /// Run only these, such as the previous run's failures.
     only: Option<Vec<RunPick>>,
-    /// Câu trả lời cho các câu của `run.questions`. Không ghi lại.
+    /// Answers to the questions of `run.questions`. Not saved.
     answers: Option<HashMap<String, String>>,
 }
 
 impl StartRun {
-    /// Chạy đúng những gì monitor ghi: không theo môi trường đang bật và không hỏi trước câu nào.
+    /// Run exactly what the monitor records: ignore the active environment and ask nothing up
+    /// front.
     pub fn of_monitor(targets: Vec<String>, config: RunConfig) -> Self {
         Self {
             targets,
@@ -74,21 +75,21 @@ impl StartRun {
     }
 }
 
-/// Lượt chạy này là của một monitor.
+/// This run belongs to a monitor.
 pub(crate) struct By {
     pub monitor: String,
     pub trigger: RunTrigger,
     pub slot: Option<i64>,
 }
 
-/// Trả về ngay khi bắt đầu. Kết quả tới dần qua sự kiện.
+/// Returns as soon as it starts. Results arrive by events.
 pub(super) async fn start(ctx: Ctx, params: StartRun) -> Result<RunEntry, ApiError> {
     let (entry, _) = launch(ctx, params, None).await?;
     Ok(entry)
 }
 
-/// Bắt đầu một lần chạy. Nơi gọi cần biết lúc nó xong thì đợi ở đầu nhận, đầu này hỏng khi không ghi
-/// được phần kết.
+/// Starts a run. A caller needing to know when it ends waits on the receiver, which errors when the
+/// ending could not be written.
 pub(crate) async fn launch(
     ctx: Ctx,
     params: StartRun,
@@ -140,7 +141,7 @@ pub(crate) async fn launch(
             super::past::entry(ctx, run)
         })
         .await?;
-    // Từ đây câu hỏi nào của lần chạy này cũng nói rõ nó thuộc lần nào.
+    // From here every question of this run says which run it belongs to.
     let _ = replies.run.set(entry.id);
     let _ = replies.vault.outside.send.set(format!("run-{}", entry.id));
     ctx.emit(AppEvent::RunStarted {
@@ -165,21 +166,21 @@ pub(crate) async fn launch(
     Ok((entry, finished))
 }
 
-/// Phần của một lần chạy trong một collection, đã đọc biến mà chưa gửi gì.
+/// A run's part in one collection, variables read but nothing sent.
 pub(crate) struct Planned {
-    /// ID collection, hoặc ID request đứng riêng.
+    /// Collection ID, or a standalone request ID.
     pub owner: String,
-    /// Tên hiện cho người dùng của `owner`.
+    /// The display name of `owner`.
     pub owner_name: String,
     pub collection: Collection,
     pub scopes: Scopes,
     pub data: Rows,
-    /// ID những request được chọn.
+    /// IDs of the chosen requests.
     pub chosen: HashSet<String>,
     pub ahead: Ahead,
 }
 
-/// Lần chạy này sẽ cần gì.
+/// What this run will need.
 pub(crate) async fn preview(ctx: &Ctx, params: StartRun) -> Result<Vec<Planned>, ApiError> {
     let ready = Ready::new(ctx, params).await?;
     let mut found = vec![];
@@ -203,7 +204,7 @@ pub(crate) async fn preview(ctx: &Ctx, params: StartRun) -> Result<Vec<Planned>,
     Ok(found)
 }
 
-/// Những câu phải hỏi trước khi chạy. Mỗi câu chỉ hỏi một lần cho cả lần chạy.
+/// Questions to ask before running. Each is asked once for the whole run.
 pub(super) async fn questions(ctx: Ctx, params: StartRun) -> Result<Vec<Asked>, ApiError> {
     let ready = Ready::new(&ctx, params).await?;
     let mut found: Vec<Question> = vec![];
@@ -220,12 +221,12 @@ pub(super) async fn questions(ctx: Ctx, params: StartRun) -> Result<Vec<Asked>, 
 
 #[derive(Serialize, TS)]
 pub(super) struct RunSize {
-    /// Số lượt gửi dự tính.
+    /// Expected number of sends.
     requests: u32,
     iterations: u32,
 }
 
-/// Lần chạy này lớn chừng nào, để hỏi lại người dùng trước khi nó chạm vào môi trường thật.
+/// How large this run is, to confirm before it touches a real environment.
 pub(super) async fn size(ctx: Ctx, params: StartRun) -> Result<RunSize, ApiError> {
     let ready = Ready::new(&ctx, params).await?;
     let only = &ready.setup.only;
@@ -239,16 +240,16 @@ pub(super) async fn size(ctx: Ctx, params: StartRun) -> Result<RunSize, ApiError
     })
 }
 
-/// Một lần chạy đã chuẩn bị xong mà chưa gửi gì.
+/// A prepared run with nothing sent yet.
 struct Ready {
     stages: Vec<Stage>,
     items: Vec<RunItemInfo>,
-    /// Số lượt gửi dự tính.
+    /// Expected number of sends.
     planned: u32,
     name: String,
     environment: Option<String>,
     environment_name: String,
-    /// Kho cookie riêng của lần chạy. `None` là kho chung của app.
+    /// The run's own cookie jar. `None` means the app's shared one.
     jar: Option<Arc<Jar>>,
     setup: RunSetup,
     replies: Replies,
@@ -368,7 +369,7 @@ impl Ready {
     }
 }
 
-/// Gom các chỗ cần chạy theo vòng, vòng trước đứng trước.
+/// Groups places to run by iteration, earlier iterations first.
 fn laps(leg: &Leg, only: &[RunPick]) -> Vec<Pick> {
     let own: HashSet<&str> = leg.picks.iter().map(|own| own.id.as_str()).collect();
     let mut seen = HashSet::new();
@@ -383,7 +384,7 @@ fn laps(leg: &Leg, only: &[RunPick]) -> Vec<Pick> {
         .collect()
 }
 
-/// Phần giống nhau ở mọi collection của một lần chạy.
+/// What is the same for every collection of a run.
 struct Common<'a> {
     ctx: &'a Ctx,
     config: &'a RunConfig,
@@ -449,7 +450,7 @@ impl Common<'_> {
     }
 }
 
-/// Từ vị trí của request trong collection sang vị trí trong danh sách của lần chạy.
+/// From the position in the collection to the position in the run's list.
 fn places(collection: &Collection, leg: &Leg, first: u32) -> HashMap<usize, u32> {
     let chosen: HashMap<&str, u32> = (first..)
         .zip(&leg.picks)

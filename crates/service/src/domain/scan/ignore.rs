@@ -1,4 +1,4 @@
-//! File `.s1post-scan` của workspace: những giá trị đã được nói là không phải bí mật.
+//! The workspace's `.s1post-scan` file: values declared not secret.
 
 use std::{
     collections::BTreeSet,
@@ -16,11 +16,11 @@ use ts_rs::TS;
 use super::{ScanItem, docs, spots};
 use crate::{ApiError, AppEvent, ctx::Ctx};
 
-/// Ghi danh sách. File này để cả nhóm dùng chung, nên repo đang bỏ qua nó (mẫu `.s1post-*` của file
-/// tạm) thì thêm ngoại lệ.
+/// Writes the list. The team shares this file, so if the repository ignores it (the `.s1post-*`
+/// temporary file pattern) add an exception.
 pub(super) fn write(ctx: &Ctx, root: &Path, ignores: &Ignores) -> Result<(), ApiError> {
     if ignores.ignored.is_empty() {
-        // Không còn gì để nhớ thì trả workspace về như lúc chưa bỏ qua giá trị nào.
+        // With nothing left to remember, return the workspace to before any value was ignored.
         return match fs::remove_file(root.join(IGNORE_FILE)) {
             Err(error) if error.kind() != io::ErrorKind::NotFound => Err(ApiError::refused(
                 format!("could not write the {IGNORE_FILE} file: {error}"),
@@ -30,8 +30,8 @@ pub(super) fn write(ctx: &Ctx, root: &Path, ignores: &Ignores) -> Result<(), Api
     }
     write_atomically(&root.join(IGNORE_FILE), &ignores.to_text())?;
     let git = Git::new(root).with_config(ctx.app.git_config());
-    // `check-ignore` không chạy được khi git bị buộc hiểu đường dẫn theo nghĩa đen, nên hỏi qua
-    // danh sách file bị bỏ qua.
+    // `check-ignore` fails when git is forced to read paths literally, so ask through the list of
+    // ignored files.
     let ignored = [
         "ls-files",
         "--others",
@@ -55,7 +55,7 @@ pub(super) fn write(ctx: &Ctx, root: &Path, ignores: &Ignores) -> Result<(), Api
     Ok(())
 }
 
-/// Chỉ ra một chỗ tìm được mà không cần nhắc lại giá trị.
+/// Points at one finding without repeating the value.
 #[derive(Clone, Deserialize, TS)]
 pub(super) struct ScanSpotRef {
     pub item: String,
@@ -63,7 +63,8 @@ pub(super) struct ScanSpotRef {
     pub from: u32,
 }
 
-/// Chỗ đó trong bản hiện tại của phần tử. Nội dung đã đổi thì báo lỗi, không đoán.
+/// That place in the item's current version. If the content changed, report an error rather than
+/// guess.
 pub(super) fn at<'a>(
     spots: &'a [(String, spots::Spot)],
     place: &ScanSpotRef,
@@ -84,11 +85,11 @@ pub(super) struct IgnoreParams {
     items: Vec<ScanItem>,
     places: Vec<ScanSpotRef>,
     reason: Option<String>,
-    /// Bỏ chúng ra khỏi danh sách, để hoàn tác.
+    /// Removes them from the list, to undo.
     undo: Option<bool>,
 }
 
-/// Nội dung của một file trong workspace mà không phải phần tử, như `README.md`.
+/// Content of a workspace file that is not an item, such as `README.md`.
 fn text_of(root: &Path, path: &str) -> Option<String> {
     let inside = Path::new(path);
     let is_inside = inside
@@ -99,7 +100,7 @@ fn text_of(root: &Path, path: &str) -> Option<String> {
         .flatten()
 }
 
-/// Ghi các giá trị ở những chỗ này vào danh sách bỏ qua của workspace, hoặc bỏ chúng ra.
+/// Adds or removes the values at these places in the workspace's ignore list.
 pub(super) async fn ignore(ctx: Ctx, params: IgnoreParams) -> Result<(), ApiError> {
     let scanner = ctx.secret_scanner().await?;
     let root = ctx.space()?.root.clone();
@@ -117,7 +118,7 @@ pub(super) async fn ignore(ctx: Ctx, params: IgnoreParams) -> Result<(), ApiErro
     for path in files {
         let text = text_of(&root, path).unwrap_or_default();
         let mut spots = spots::spots_in_text(&scanner, path, &text);
-        // File đọc được thành phần tử thì chỉ chú thích của nó được gọi theo đường dẫn.
+        // For a file read as an item, only its comments are addressed by path.
         let parsed = kind_of(path).and_then(|kind| parse_file(kind, text.as_bytes()).ok());
         if let Some(parsed) = parsed {
             spots.extend(spots::spots_in_comments(&scanner, &text, &parsed.doc)?);

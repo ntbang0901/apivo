@@ -1,4 +1,4 @@
-//! File của riêng app, đủ để nhập lại rồi xem như lúc mới chạy xong.
+//! The app's own file, enough to reimport and view as when the run just finished.
 
 use std::io::Write;
 
@@ -64,7 +64,7 @@ pub(super) fn write(source: &Source<'_>, out: &mut impl Write) -> Written {
         unreachable!("a struct always becomes an object");
     };
     head.shift_remove("results");
-    // Mỗi request ghi thẳng ra file, nên không dựng cả file trong bộ nhớ.
+    // Each request is written straight to the file, so the whole file is never in memory.
     let head = serde_json::to_string(&head)?;
     write!(out, "{},\"results\":[", &head[..head.len() - 1])?;
     let mut first = true;

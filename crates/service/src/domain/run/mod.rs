@@ -1,4 +1,4 @@
-//! Chạy cả collection: nhiều request, nhiều vòng, và xem lại các lần đã chạy.
+//! Runs whole collections, many requests and iterations, and reviews past runs.
 
 mod command;
 mod compare;
@@ -46,8 +46,8 @@ pub(crate) fn routes() -> Vec<Route> {
     own.into_iter().chain(past::routes()).collect()
 }
 
-/// Các lần chạy đang diễn ra. Chúng thuộc về app chứ không thuộc về cửa sổ: đóng workspace rồi mở
-/// lại vẫn dừng được.
+/// Runs in progress. They belong to the app, not a window: closing and reopening the workspace can
+/// still stop them.
 #[derive(Default)]
 pub(crate) struct Runs(Mutex<HashMap<i64, Active>>);
 
@@ -80,7 +80,7 @@ impl Runs {
         lock(&self.0).values().any(|one| one.workspace == workspace)
     }
 
-    /// `false` khi nó đã xong từ trước.
+    /// `false` when it had already finished.
     fn stop(&self, run: i64, workspace: &str) -> bool {
         let active = lock(&self.0);
         let own = active.get(&run).filter(|one| one.workspace == workspace);
@@ -93,7 +93,7 @@ struct StopRun {
     run: i64,
 }
 
-/// Dừng ngay, kể cả request đang gửi. `false` khi lần chạy đã xong từ trước.
+/// Stops at once, the request being sent included. `false` when the run had already finished.
 async fn stop(ctx: Ctx, params: StopRun) -> Result<bool, ApiError> {
     Ok(ctx.app.runs().stop(params.run, &ctx.space()?.id))
 }

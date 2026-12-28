@@ -1,4 +1,4 @@
-//! File JUnit cùng khuôn với `s1post run`, để CI đọc hai bên như nhau.
+//! A JUnit file in the same layout as `s1post run`, so CI reads both alike.
 
 use std::{io::Write, time::Duration};
 
@@ -40,7 +40,7 @@ fn suite(one: &One<'_>) -> Suite {
     }
 }
 
-/// Lần chạy bị cắt ngang phải có một lỗi, nếu không CI thấy mọi test đã chạy đều đạt.
+/// A cut-off run needs a failure, or CI sees every test that ran as passing.
 fn cut_off(source: &Source<'_>) -> Option<Suite> {
     let entry = &source.run.entry;
     let why = match entry.state {
@@ -108,7 +108,8 @@ fn cases(one: &One<'_>) -> Vec<Case> {
         }));
     }
     if cases.is_empty() {
-        // Request không có test vẫn cần một dòng: Jenkins coi file không có test nào là lỗi.
+        // A request without tests still needs a case: Jenkins treats a file with no test as an
+        // error.
         cases.push(Case {
             name: SEND.to_owned(),
             problem: (one.row.outcome == RowOutcome::Skipped).then(Problem::skipped),

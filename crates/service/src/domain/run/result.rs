@@ -1,4 +1,4 @@
-//! Kết quả một lần chạy, ở dạng giao diện hiện được.
+//! The result of one run, as the UI shows it.
 
 use s1post_local::{INTERRUPTED, RUNNING, RunRecord};
 use s1post_store::RunConfig;
@@ -21,17 +21,17 @@ pub enum RunState {
     #[default]
     Running,
     Completed,
-    /// Người dùng bấm dừng.
+    /// The user pressed stop.
     Stopped,
-    /// Dừng ở chỗ hỏng đầu tiên vì được đặt như vậy.
+    /// Stopped at the first failure as configured.
     StoppedOnFailure,
     TimedOut,
-    /// App tắt hoặc gặp lỗi khi chưa chạy xong.
+    /// The app quit or failed before it finished.
     Interrupted,
 }
 
 impl RunState {
-    /// Cách ghi trong cơ sở dữ liệu.
+    /// How it is written in the database.
     pub fn name(self) -> &'static str {
         match self {
             Self::Running => RUNNING,
@@ -44,13 +44,13 @@ impl RunState {
     }
 }
 
-/// Lần chạy này từ đâu ra.
+/// Where this run came from.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub enum RunSource {
     #[default]
     App,
-    /// Bản JSON của `s1post run`.
+    /// `s1post run`'s JSON.
     Cli,
     Newman,
     Postman,
@@ -70,15 +70,16 @@ impl RunSource {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", default)]
 pub struct RunCounts {
-    /// Số request định chạy, tính cả các vòng. Script đổi đường đi thì số đã xong có thể khác.
+    /// Requests planned across all iterations. Scripts changing the path may make the done count
+    /// differ.
     pub planned: u32,
     pub done: u32,
     pub passed: u32,
     pub failed: u32,
-    /// Không nhận được response.
+    /// No response received.
     pub errors: u32,
     pub skipped: u32,
-    /// Số request có lời nhắc của engine.
+    /// Requests with engine notes.
     pub warned: u32,
     pub tests: u32,
     pub tests_failed: u32,
@@ -95,42 +96,42 @@ impl RunCounts {
         }
         self.warned += u32::from(row.warnings > 0);
         self.tests += row.tests;
-        // File nhập vào có thể ghi số vô lý.
+        // An imported file may hold absurd numbers.
         self.tests_failed += row.tests.saturating_sub(row.passed);
     }
 }
 
-/// Một lần chạy trong danh sách.
+/// One run in the list.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", default)]
 pub struct RunEntry {
     pub id: i64,
     pub at: i64,
     pub name: String,
-    /// ID của collection, folder và request được chọn để chạy.
+    /// IDs of the collections, folders and requests chosen.
     pub targets: Vec<String>,
     pub environment: Option<String>,
     pub environment_name: String,
     pub source: RunSource,
     pub state: RunState,
-    /// Mili giây.
+    /// Milliseconds.
     pub elapsed: f64,
     pub counts: RunCounts,
-    /// ID monitor đã chạy lần này, `null` khi người dùng tự chạy.
+    /// ID of the monitor that ran it, `null` when the user did.
     pub monitor: Option<String>,
-    /// Vì sao monitor chạy.
+    /// Why the monitor ran.
     pub trigger: Option<RunTrigger>,
 }
 
-/// Vì sao một monitor chạy.
+/// Why a monitor ran.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub enum RunTrigger {
     #[default]
     Schedule,
-    /// Người dùng bấm chạy trong app.
+    /// The user pressed Run in the app.
     Manual,
-    /// Gọi từ dòng lệnh, chẳng hạn trong CI.
+    /// Called from the command line, for example in CI.
     Cli,
 }
 
@@ -179,15 +180,15 @@ impl RunEntry {
     }
 }
 
-/// Một request trong danh sách của lần chạy.
+/// One request in the run's list.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(default)]
 pub struct RunItemInfo {
-    /// `null` khi file nhập vào không cho biết.
+    /// `null` when the imported file does not say.
     pub id: Option<String>,
     pub name: String,
     pub method: String,
-    /// Tên collection, rồi tới các folder từ ngoài vào trong.
+    /// Collection name, then folders from the outside in.
     pub path: Vec<String>,
 }
 
@@ -196,51 +197,51 @@ pub struct RunItemInfo {
 pub enum RowOutcome {
     #[default]
     Passed,
-    /// Có test hỏng hoặc script lỗi.
+    /// A failed test or a script error.
     Failed,
-    /// Không nhận được response.
+    /// No response received.
     Error,
     Skipped,
 }
 
-/// Một request đã chạy xong trong một vòng, đủ để vẽ một dòng.
+/// A request finished in one iteration, enough to draw a row.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", default)]
 pub struct RunRow {
-    /// Thứ tự chạy xong, bắt đầu từ 0 và không bỏ số nào.
+    /// Completion order, from 0 without gaps.
     pub seq: u32,
-    /// Bắt đầu từ 0.
+    /// From 0.
     pub iteration: u32,
-    /// Vị trí trong danh sách request của lần chạy.
+    /// Position in the run's request list.
     pub item: u32,
     pub outcome: RowOutcome,
     pub status: Option<u16>,
-    /// Mili giây chờ server, không tính script.
+    /// Milliseconds waiting for the server, scripts excluded.
     pub elapsed: f64,
     pub size: u64,
-    /// Số test đạt. Test bị bỏ qua không tính vào đây và cả vào `tests`.
+    /// Passed tests. Skipped tests count neither here nor in `tests`.
     pub passed: u32,
     pub tests: u32,
-    /// Lớn hơn 1 khi đã phải gửi lại.
+    /// Above 1 when it had to be retried.
     pub attempt: u32,
     pub warnings: u32,
-    /// Lý do hỏng đầu tiên.
+    /// The first failure reason.
     pub problem: Option<String>,
 }
 
-/// Một chỗ cần chạy: request nào, ở vòng nào.
+/// One place to run: which request, in which iteration.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 pub struct RunPick {
     pub item: String,
     pub iteration: u32,
 }
 
-/// Cách một lần chạy đã được chạy, đủ để chạy lại y như cũ.
+/// How a run was run, enough to repeat it exactly.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, TS)]
 #[serde(default)]
 pub struct RunSetup {
     pub config: RunConfig,
-    /// Chỉ chạy những chỗ này. Trống là chạy hết.
+    /// Run only these. Empty runs everything.
     pub only: Vec<RunPick>,
     pub iterations: u32,
 }
@@ -250,11 +251,11 @@ pub struct OpenedRun {
     pub entry: RunEntry,
     pub setup: RunSetup,
     pub items: Vec<RunItemInfo>,
-    /// `null` khi còn đang chạy.
+    /// `null` while running.
     pub summary: Option<RunSummary>,
 }
 
-/// Một dòng console của một request trong lần chạy.
+/// A console line of a request in the run.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
 #[serde(
     tag = "type",
@@ -269,7 +270,7 @@ pub enum RunLine {
     Warning {
         text: String,
     },
-    /// Một lượt đi ra mạng.
+    /// One exchange on the network.
     Sent {
         source: TrafficSource,
         method: String,
@@ -278,12 +279,12 @@ pub enum RunLine {
         elapsed: f64,
         error: Option<String>,
     },
-    /// Lần thử này hỏng nên đã gửi lại.
+    /// This attempt failed and was retried.
     Retried {
         attempt: u32,
         problem: String,
     },
-    /// Còn chừng này dòng nữa nhưng không giữ lại.
+    /// This many more lines, not kept.
     More {
         count: u32,
     },
@@ -294,10 +295,10 @@ pub enum RunLine {
 pub struct Detail {
     pub report: SendReport,
     pub lines: Vec<RunLine>,
-    /// Response có body nhưng không giữ lại.
+    /// The response had a body that was not kept.
     pub body_dropped: bool,
     pub lost_sends: Vec<LostSend>,
-    /// Dòng dữ liệu của vòng, đã che.
+    /// The iteration's data row, masked.
     pub data: Vec<RunDatum>,
 }
 
@@ -307,12 +308,12 @@ pub struct RunDatum {
     pub value: String,
 }
 
-/// `pm.sendRequest` không có câu trả lời.
+/// A `pm.sendRequest` without an answer.
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct LostSend {
     pub phase: ScriptPhase,
-    /// Method và URL.
+    /// Method and URL.
     pub request: String,
     pub code: Option<String>,
     pub message: String,
@@ -323,8 +324,8 @@ pub struct LostSend {
 pub struct RunItemView {
     pub report: SendReport,
     pub lines: Vec<RunLine>,
-    /// `false` khi response có body mà không được giữ, do cách chạy hoặc do quá lớn.
+    /// `false` when the response had a body that was not kept, by configuration or size.
     pub body_saved: bool,
-    /// Dòng dữ liệu của vòng, đã che. Trống khi lần chạy không có dữ liệu.
+    /// The iteration's data row, masked. Empty when the run had no data.
     pub data: Vec<RunDatum>,
 }

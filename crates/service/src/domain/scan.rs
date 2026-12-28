@@ -1,7 +1,7 @@
-//! Nhắc khi mật khẩu, token hay khóa nằm trần trong file của workspace, và cất chúng đi.
+//! Warns when passwords, tokens or keys sit in plain text in workspace files, and moves them away.
 //!
-//! Giá trị tìm được không bao giờ rời phía Rust: giao diện chỉ nhận chỗ đứng và bản đã che, rồi chỉ
-//! lại chỗ đó khi muốn làm gì với giá trị.
+//! Found values never leave Rust: the UI gets only the location and a masked copy, and points back
+//! to that location to act on the value.
 
 mod check;
 mod chosen;
@@ -30,7 +30,7 @@ use crate::{ApiError, ctx::Ctx, route::Route};
 pub(crate) use check::{judge, refuse_new_secrets, refuse_new_secrets_in_preset};
 pub(crate) use undo::ScanState;
 
-/// Workspace đang chặn những chỗ viết thẳng cho tới khi chúng được xử lý.
+/// The workspace blocks plain-text secrets until they are handled.
 pub(crate) fn blocks(ctx: &Ctx) -> Result<bool, ApiError> {
     Ok(ctx.scan_settings()?.mode == ScanMode::Block)
 }
@@ -58,19 +58,19 @@ pub(crate) fn routes() -> Vec<Route> {
     ]
 }
 
-/// Một phần tử cần xét.
+/// One item to examine.
 #[derive(Clone, Deserialize, TS)]
 #[ts(optional_fields)]
 struct ScanItem {
     id: String,
-    /// Bản đang sửa, dùng thay cho bản trong file.
+    /// The version being edited, used instead of the file's.
     doc: Option<Doc>,
-    /// Chỗ sẽ lưu, khi phần tử chưa có file.
+    /// Where it will be saved, when the item has no file yet.
     parent: Option<String>,
 }
 
-/// Nội dung của từng phần tử được nhắc tới. Phần tử không có bản đang sửa thì đọc từ file, không còn
-/// file thì bỏ qua.
+/// The content of each item mentioned. An item without an edited version is read from the file;
+/// without a file it is skipped.
 async fn docs(ctx: &Ctx, items: Vec<ScanItem>) -> Result<Vec<(String, Doc)>, ApiError> {
     ctx.files(move |files| {
         let docs = items.into_iter().filter_map(|item| {

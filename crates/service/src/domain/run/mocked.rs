@@ -1,4 +1,4 @@
-//! Những mock chạy riêng cho một lần chạy collection.
+//! Mocks started for one collection run only.
 
 use s1post_core::{Scopes, value_in_request};
 use s1post_model::{Encoding, UrlDef, substitute};
@@ -12,7 +12,7 @@ struct Up {
     mock: mock::Opened,
 }
 
-/// Mỗi lần chạy mở mock của riêng nó, nên không đụng tới mock người dùng đang mở.
+/// Each run opens its own mock, leaving the one the user has open alone.
 #[derive(Default)]
 pub(super) struct Mocked(Vec<Up>);
 
@@ -49,7 +49,7 @@ impl Mocked {
         Ok(up)
     }
 
-    /// Địa chỉ viết bằng biến được hiểu theo biến của collection đang chạy.
+    /// An address written with variables is read with the running collection's variables.
     pub fn detours(&self, scopes: &Scopes) -> Result<Vec<Detour>, ApiError> {
         self.0.iter().map(|up| detour(up, scopes)).collect()
     }

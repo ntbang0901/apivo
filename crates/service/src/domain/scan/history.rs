@@ -1,5 +1,5 @@
-//! Tìm trong lịch sử Git của các workspace những khóa từng được commit. Cất đi rồi thì chúng vẫn nằm
-//! trong lịch sử, nên phải thu hồi.
+//! Searches workspaces' Git history for keys once committed. Moving them away leaves them in
+//! history, so they must be revoked.
 
 use std::{
     collections::HashSet,
@@ -21,16 +21,16 @@ use super::{
 };
 use crate::{ApiError, AppEvent, ctx::Ctx};
 
-/// Đọc từng đợt, để còn báo tiến độ và dừng được.
+/// Read in batches, to report progress and allow stopping.
 const AT_ONCE: usize = 100;
 
 #[derive(Default, Serialize, TS)]
 pub(super) struct ScanHistory {
-    /// Số workspace nằm trong Git đã xem.
+    /// Workspaces in Git examined.
     workspaces: u32,
-    /// Số giá trị khác nhau thấy trong lịch sử.
+    /// Distinct values seen in history.
     found: u32,
-    /// Những workspace không xem được, kèm lý do.
+    /// Workspaces that could not be examined, with why.
     failed: Vec<String>,
     stopped: bool,
 }
@@ -82,7 +82,7 @@ async fn walk_back(
     let git = Git::new(&folder).with_config(ctx.app.git_config());
     let listing = git.clone();
     let versions = tokio::task::spawn_blocking(move || listing.every_version()).await??;
-    // Chỉ xem file do app ghi, không xem mã nguồn hay dữ liệu khác nằm chung repo.
+    // Only files the app writes; source code and other data sharing the repository are ignored.
     let known: HashSet<String> = versions.iter().map(|(_, path)| path.clone()).collect();
     let is_ours = |path: &str| {
         path == "s1post.yaml"
@@ -124,8 +124,8 @@ async fn walk_back(
     Ok(())
 }
 
-/// Những giá trị trong một bản cũ. Đọc được thành phần tử thì xét như phần tử, để mã băm trùng với
-/// mã của lần quét thư mục; không thì xét nguyên văn.
+/// Values in one old version. If it reads as an item, examine it as one so hashes match the
+/// directory scan's; otherwise as text.
 fn suspects(
     scanner: &Scanner,
     ignores: &Ignores,
@@ -142,7 +142,7 @@ fn suspects(
         }
         None => spots_in_text(scanner, path, &text),
     };
-    // Giá trị ngắn không có mã băm, nên không nối được với giá trị nào đang biết.
+    // Short values have no hash, so cannot be linked to a known one.
     let suspects = found.into_iter().filter(|spot| {
         spot.value().chars().count() >= SHORT && !ignores.covers(spot.value(), path)
     });

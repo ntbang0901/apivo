@@ -1,4 +1,4 @@
-//! Chọn request nào sẽ chạy, theo thứ tự nào, từ những gì người dùng bấm.
+//! Chooses which requests run, in which order, from what the user clicked.
 
 use std::collections::HashSet;
 
@@ -6,7 +6,7 @@ use s1post_store::{Doc, Picked, RequestDoc, RunConfig, StoreError, Tree, Workspa
 
 use crate::{domain::request::Layers, values::Layer};
 
-/// Phần của một lần chạy nằm trong một collection. Các phần chạy nối đuôi nhau.
+/// The part of a run within one collection. Parts run one after another.
 pub(super) struct Leg {
     pub tree: Tree,
     pub layers: Layers,
@@ -15,7 +15,7 @@ pub(super) struct Leg {
 
 pub(super) struct Course {
     pub legs: Vec<Leg>,
-    /// Tên của những thứ được chọn.
+    /// Names of the chosen things.
     pub names: Vec<String>,
     pub environment_name: String,
 }
@@ -31,7 +31,7 @@ impl Course {
         let mut roots: Vec<String> = vec![];
         for id in targets {
             let line = files.lineage(id);
-            // Bị xóa ở nơi khác rồi thì bỏ qua, phần còn lại vẫn chạy được.
+            // Deleted elsewhere already: skip it, the rest still runs.
             let (Some(own), Some(root)) = (line.first(), line.last()) else {
                 continue;
             };

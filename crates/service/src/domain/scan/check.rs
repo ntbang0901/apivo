@@ -1,4 +1,4 @@
-//! Xét những phần tử sắp được lưu hay đang mở.
+//! Examines items about to be saved or currently open.
 
 use std::{collections::BTreeMap, fs};
 
@@ -16,35 +16,35 @@ pub(super) struct CheckParams {
     items: Vec<ScanItem>,
 }
 
-/// Một chỗ nghi là bí mật, không kèm giá trị.
+/// A suspected secret, without its value.
 #[derive(Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct ScanFinding {
-    /// ID của phần tử, hoặc đường dẫn của file được xét nguyên văn.
+    /// Item ID, or the path of a file examined as text.
     item: String,
-    /// Trống khi file được xét nguyên văn, lúc đó app không sửa hộ được.
+    /// Empty when the file is examined as text, and then the app cannot fix it.
     pointer: String,
-    /// Vị trí trong ô, tính theo đơn vị UTF-16.
+    /// Position in the field, in UTF-16 units.
     from: u32,
     to: u32,
-    /// Mã loại, như `github-pat` hay `field`.
+    /// Type code, such as `github-pat` or `field`.
     rule: String,
-    /// Tên nhà cung cấp hoặc tên mẫu riêng, trống ở các loại chung.
+    /// Provider or custom pattern name, empty for generic types.
     label: String,
     confidence: Confidence,
     masked: String,
-    /// Tên header, tham số hay biến của ô.
+    /// Header, param or variable name of the field.
     field: String,
 }
 
 #[derive(Serialize, TS)]
 pub(super) struct ScanCheck {
     findings: Vec<ScanFinding>,
-    /// Vì sao danh sách bỏ qua của workspace không đọc được.
+    /// Why the workspace's ignore list cannot be read.
     problem: Option<String>,
 }
 
-/// Những gì cần để xét các phần tử của workspace đang mở.
+/// What is needed to examine the open workspace's items.
 pub(crate) async fn judge(ctx: &Ctx) -> Result<Judge, ApiError> {
     let known = ctx.known_secrets().await?;
     let space = ctx.space()?;
@@ -70,7 +70,7 @@ fn findings(item: &str, spots: Vec<Spot>) -> impl Iterator<Item = ScanFinding> {
     })
 }
 
-/// Ở mức chặn, từ chối chữ mới của một file khi nó có thêm bí mật viết thẳng so với chữ cũ.
+/// At blocking level, refuse a file's new text when it adds plain-text secrets over the old.
 pub(crate) async fn refuse_new_secrets(
     ctx: &Ctx,
     kind: Kind,
@@ -88,7 +88,7 @@ pub(crate) async fn refuse_new_secrets(
     Ok(())
 }
 
-/// Như [`refuse_new_secrets`], cho các header của một mẫu.
+/// Like [`refuse_new_secrets`], for a preset's headers.
 pub(crate) async fn refuse_new_secrets_in_preset(
     ctx: &Ctx,
     old: &[Field],
@@ -125,7 +125,7 @@ pub(super) async fn check(ctx: Ctx, params: CheckParams) -> Result<ScanCheck, Ap
 
 #[derive(Deserialize, TS)]
 pub(super) struct ScanCommitParams {
-    /// Những mục sắp commit, như ở `git.commit`.
+    /// Entries about to be committed, as for `git.commit`.
     keys: Vec<String>,
 }
 
@@ -133,11 +133,11 @@ pub(super) struct ScanCommitParams {
 pub(super) struct ScanCommit {
     mode: ScanMode,
     findings: Vec<ScanFinding>,
-    /// Tên những phần tử có chỗ bị nhắc. Chú thích của phần tử thì không có tên, chỉ có đường dẫn.
+    /// Names of items with flagged places. Item comments have no name, only a path.
     names: BTreeMap<String, String>,
 }
 
-/// Xét những file sắp vào commit.
+/// Examines files about to be committed.
 pub(super) async fn commit(ctx: Ctx, params: ScanCommitParams) -> Result<ScanCommit, ApiError> {
     let mode = ctx.scan_settings()?.mode;
     let mut done = ScanCommit {
@@ -176,14 +176,14 @@ pub(super) async fn commit(ctx: Ctx, params: ScanCommitParams) -> Result<ScanCom
         let found: Vec<ScanFinding> = match doc {
             Some((id, doc)) => {
                 let mut inside = judge.in_doc(id, doc)?;
-                // Mỗi file `.js` là một mục riêng trong danh sách, chọn mục nào thì xét file đó.
+                // Each `.js` file is its own entry, so examine the one chosen.
                 inside.retain(|spot| !is_mock_code(&spot.pointer));
                 let aside = judge.in_comments(&file.path, &text(), doc)?;
                 findings(id, inside)
                     .chain(findings(&file.path, aside))
                     .collect()
             }
-            // Danh sách bỏ qua chỉ có mã băm, mà mã băm trông như khóa.
+            // The ignore list holds only hashes, and hashes look like keys.
             None if file.path == IGNORE_FILE => vec![],
             None => findings(&file.path, judge.in_text(&file.path, &text())).collect(),
         };

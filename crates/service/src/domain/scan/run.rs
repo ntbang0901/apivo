@@ -1,4 +1,4 @@
-//! Quét cả workspace trên máy này.
+//! Scans whole workspaces on this machine.
 
 use std::{
     collections::BTreeSet,
@@ -29,7 +29,7 @@ pub(super) fn confidence_text(confidence: Confidence) -> &'static str {
     }
 }
 
-/// Những workspace trong danh sách của app mà thư mục còn đó.
+/// Workspaces in the app's list whose directory still exists.
 pub(super) fn machine(ctx: &Ctx) -> Result<Vec<WorkspaceRow>, ApiError> {
     let mut rows = ctx.db().workspaces()?;
     rows.retain(|row| {
@@ -38,18 +38,18 @@ pub(super) fn machine(ctx: &Ctx) -> Result<Vec<WorkspaceRow>, ApiError> {
     Ok(rows)
 }
 
-/// Một phần tử cần quét.
+/// One item to scan.
 pub(super) struct Item {
     pub id: String,
-    /// Tính từ thư mục workspace.
+    /// Relative to the workspace directory.
     path: String,
     content: Content,
 }
 
 enum Content {
-    /// Phần tử, cùng nguyên văn file của nó để xét chú thích.
+    /// The item, with its file text for scanning comments.
     Doc(Box<Doc>, String),
-    /// File hỏng thì quét nguyên văn, vì khóa trong đó vẫn lộ.
+    /// A broken file is scanned as text, since a key in it is still exposed.
     Text(String),
 }
 
@@ -65,12 +65,12 @@ impl Item {
         }
     }
 
-    /// File không phải phần tử nào, nên được gọi bằng đường dẫn.
+    /// A file that is not an item, so addressed by path.
     fn is_plain(&self) -> bool {
         self.id == self.path
     }
 
-    /// Cách gọi một chỗ trong danh sách bỏ qua. Chỗ không thuộc ô nào thì gọi theo file.
+    /// How a place is addressed in the ignore list. Places outside any field are addressed by file.
     pub fn place(&self, spot: &Spot) -> String {
         let is_in_doc = !spot.pointer.is_empty();
         spot.place(if is_in_doc { &self.id } else { &self.path })
@@ -83,7 +83,7 @@ impl Item {
         }
     }
 
-    /// Chỗ trong một mẫu header thì gọi theo tên mẫu.
+    /// A place in a header preset is addressed by preset name.
     fn name_of<'a>(&'a self, spot: &'a Spot) -> &'a str {
         if spot.preset.is_empty() {
             self.name()
@@ -113,7 +113,7 @@ pub(super) fn items(files: &mut Workspace) -> Result<Vec<Item>, StoreError> {
         })
     });
     let mut found: Vec<Item> = found.collect();
-    // Không phải phần tử, nhưng cả nhóm dùng chung mẫu header trong đó.
+    // Not an item, but the team shares the header presets in it.
     if let Ok(text) = fs::read_to_string(root.join(MANIFEST)) {
         found.push(Item {
             id: MANIFEST.to_owned(),
@@ -125,7 +125,7 @@ pub(super) fn items(files: &mut Workspace) -> Result<Vec<Item>, StoreError> {
     Ok(found)
 }
 
-/// Code mà mock nạp được nhưng không phải ô nào của nó: `mocks/_lib` và file `.js` nằm khác chỗ.
+/// Code a mock loads that is none of its fields: `mocks/_lib` and `.js` files elsewhere.
 fn loose_code(files: &Workspace) -> Result<Vec<Item>, StoreError> {
     let root = files.root();
     let mut paths = BTreeSet::new();
@@ -149,7 +149,7 @@ fn loose_code(files: &Workspace) -> Result<Vec<Item>, StoreError> {
     Ok(paths.into_iter().filter_map(read).collect())
 }
 
-/// Tên workspace và mọi chuỗi trong các phần tử của nó, để thử mẫu.
+/// The workspace name and every string of its items, to try patterns on.
 pub(super) async fn strings(ctx: &Ctx, root: String) -> Result<(String, Vec<String>), ApiError> {
     let there = ctx.at(Some(root.clone())).await?;
     let id = there.space()?.id.clone();
@@ -167,7 +167,7 @@ pub(super) async fn strings(ctx: &Ctx, root: String) -> Result<(String, Vec<Stri
     Ok((name, texts))
 }
 
-/// Tên phần tử hay tên ô có thể chính là khóa vừa dán nhầm.
+/// An item or field name may itself be a mispasted key.
 fn hidden_name(scanner: &Scanner, name: &str) -> String {
     let mut shown = name.to_owned();
     for found in scanner.scan(name, Context::Text).into_iter().rev() {
@@ -176,7 +176,7 @@ fn hidden_name(scanner: &Scanner, name: &str) -> String {
     shown
 }
 
-/// Mọi chỗ nghi ngờ trong các phần tử của một workspace.
+/// Every suspect place in a workspace's items.
 fn scan_items(
     scanner: &Scanner,
     ignores: &Ignores,
@@ -212,13 +212,13 @@ fn scan_items(
 #[derive(Deserialize, TS)]
 #[ts(optional_fields)]
 pub(super) struct RunParams {
-    /// Để dừng bằng `scan.stop` và nhận ra tin báo tiến độ.
+    /// To stop with `scan.stop` and recognise progress messages.
     pub(super) job: String,
-    /// Thư mục những workspace cần quét. Thiếu là mọi workspace trên máy.
+    /// Directories of workspaces to scan. Missing means all on this machine.
     pub(super) roots: Option<Vec<String>>,
 }
 
-/// Những thư mục được chỉ, hoặc mọi workspace trên máy.
+/// The given directories, or every workspace on this machine.
 pub(super) fn roots_of(ctx: &Ctx, chosen: Option<&Vec<String>>) -> Result<Vec<String>, ApiError> {
     Ok(match chosen {
         Some(roots) => roots.clone(),
@@ -228,13 +228,13 @@ pub(super) fn roots_of(ctx: &Ctx, chosen: Option<&Vec<String>>) -> Result<Vec<St
 
 #[derive(Default, Serialize, TS)]
 pub(super) struct ScanSummary {
-    /// Số workspace đã quét.
+    /// Workspaces scanned.
     workspaces: u32,
-    /// Số phần tử đã quét.
+    /// Items scanned.
     items: u32,
-    /// Số chỗ nghi ngờ, không tính những chỗ đã được bỏ qua.
+    /// Suspect places, ignored ones excluded.
     places: u32,
-    /// Những workspace quét không được trọn vẹn, kèm lý do.
+    /// Workspaces that could not be fully scanned, with why.
     failed: Vec<String>,
     stopped: bool,
 }
@@ -264,7 +264,7 @@ async fn run_until(
     let mut summary = ScanSummary::default();
     let mut opened = vec![];
     let mut known = vec![];
-    // Giá trị là bí mật ở workspace này mà nằm trần ở workspace kia thì vẫn là lộ.
+    // A value secret in one workspace and in plain text in another is still exposed.
     for root in roots {
         let there = match ctx.at(Some(root.clone())).await {
             Ok(there) => there,

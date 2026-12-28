@@ -1,4 +1,4 @@
-//! Thay một giá trị bằng tên biến trong một tài liệu.
+//! Replaces a value with a variable name in a document.
 
 use s1post_scan::{SHORT, walk};
 use s1post_store::{Doc, VariableDoc};
@@ -6,24 +6,25 @@ use s1post_store::{Doc, VariableDoc};
 use super::spots::Spot;
 use crate::{ApiError, domain::search::change::rewrite};
 
-/// Viết gì vào chỗ đang giữ giá trị.
+/// What to write where the value was.
 pub(super) struct Replacement {
     pub value: String,
-    /// `{{tên}}` hoặc `{{vault:tên}}`.
+    /// `{{name}}` or `{{vault:name}}`.
     pub reference: String,
-    /// Đoạn mã lấy giá trị, thay cho chuỗi viết trong nháy ở script. `None` khi script không lấy được.
+    /// The code reading the value, replacing a quoted string in a script. `None` when scripts
+    /// cannot read it.
     pub script: Option<String>,
 }
 
 #[derive(Default)]
 pub(super) struct Replaced {
     pub places: usize,
-    /// Những ô còn giữ giá trị mà không thay được.
+    /// Fields still holding the value that could not be replaced.
     pub left: Vec<String>,
 }
 
-/// Thay giá trị ở mọi ô của tài liệu. Giá trị ngắn dễ trùng chữ thường, nên chỉ thay ở ô chỉ chứa
-/// nó và ở những chỗ đã được nhận là bí mật.
+/// Replaces the value in every field of the document. Short values collide with ordinary text, so
+/// only replace where a field holds just that and in places recognised as secret.
 pub(super) fn replace(
     doc: &mut Doc,
     how: &Replacement,
@@ -63,7 +64,8 @@ pub(super) fn replace(
     Ok(done)
 }
 
-/// Tên biến viết ở ô này có được thay bằng giá trị không. Mô tả và tên chỉ để đọc nên viết gì cũng được.
+/// Whether a variable name written in this field is replaced by the value. Descriptions and names
+/// are only read, so anything goes there.
 fn is_filled(doc: &Doc, pointer: &str, how: &Replacement) -> bool {
     let is_words = matches!(pointer, "/name" | "/description");
     match doc {
@@ -73,13 +75,13 @@ fn is_filled(doc: &Doc, pointer: &str, how: &Replacement) -> bool {
                 .strip_prefix("/views/")
                 .and_then(|rest| rest.split_once('/'));
             match part {
-                // Như script, SQL không đọc được từ két.
+                // Like scripts, SQL cannot read the vault.
                 Some((_, "query")) => how.script.is_some(),
                 Some((_, "description")) => true,
                 _ => is_words,
             }
         }
-        // Bảng kiểm tra so đúng chữ, không điền biến.
+        // The Tests table compares literally and substitutes nothing.
         Doc::Collection(_)
         | Doc::Folder(_)
         | Doc::Request(_)
@@ -89,7 +91,7 @@ fn is_filled(doc: &Doc, pointer: &str, how: &Replacement) -> bool {
     }
 }
 
-/// Trong script, chuỗi viết trong nháy được thay bằng lời gọi lấy biến.
+/// In scripts a quoted string is replaced by a call reading the variable.
 fn in_script(text: &str, how: &Replacement) -> (String, usize) {
     let mut out = text.to_owned();
     let mut places = 0;
@@ -117,7 +119,7 @@ fn at_spots(text: &str, pointer: &str, how: &Replacement, spots: &[Spot]) -> (St
     (out, ranges.len())
 }
 
-/// Biến mà cả giá trị của nó là bí mật.
+/// A variable whose whole value is a secret.
 pub(super) fn holders<'a>(
     doc: &'a mut Doc,
     value: &'a str,

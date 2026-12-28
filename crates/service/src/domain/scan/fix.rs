@@ -1,4 +1,5 @@
-//! Cất giá trị tìm được vào biến bí mật hoặc két, rồi thay mọi chỗ cùng giá trị.
+//! Moves found values into secret variables or the vault, then replaces every place with the same
+//! value.
 
 use s1post_local::Key;
 use s1post_scan::Scanner;
@@ -25,10 +26,10 @@ pub(super) enum MoveTarget {
 
 #[derive(Deserialize, TS)]
 pub(super) struct MoveParams {
-    /// Thư mục của workspace cần làm, thiếu là workspace đang mở.
+    /// Directory of the workspace to fix; missing means the open one.
     #[ts(optional)]
     root: Option<String>,
-    /// Bản đang sửa của mọi phần tử khác với file.
+    /// Edited versions of every item that differ from the file.
     drafts: Vec<ScanItem>,
     places: Vec<ScanSpotRef>,
     target: MoveTarget,
@@ -36,9 +37,9 @@ pub(super) struct MoveParams {
 
 #[derive(Serialize, TS)]
 pub(super) struct MovedSecret {
-    /// Tên biến hoặc tên mục trong két đang giữ giá trị.
+    /// Name of the variable or vault item holding the value.
     pub name: String,
-    /// Số chỗ đã thay.
+    /// Places replaced.
     pub places: usize,
 }
 
@@ -53,9 +54,9 @@ pub(super) struct ScanLeft {
 pub(super) struct ScanMoved {
     pub moved: Vec<MovedSecret>,
     pub items: Vec<ScanChange>,
-    /// Những chỗ còn giữ giá trị, người dùng phải tự sửa.
+    /// Places still holding the value, for the user to fix by hand.
     pub left: Vec<ScanLeft>,
-    /// Đưa lại bằng `scan.undo`.
+    /// Restore with `scan.undo`.
     pub undo: String,
 }
 

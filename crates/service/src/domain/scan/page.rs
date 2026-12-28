@@ -1,4 +1,4 @@
-//! Kết quả quét trên máy này, gom theo giá trị.
+//! Scan results on this machine, grouped by value.
 
 use std::path::Path;
 
@@ -29,18 +29,18 @@ pub(super) struct ScanValue {
     label: String,
     confidence: Confidence,
     masked: String,
-    /// Từng được commit, nên còn phải thu hồi khóa.
+    /// Once committed, so the key must still be revoked.
     committed: bool,
-    /// Trang quản lý khóa của nhà cung cấp.
+    /// The provider's key management page.
     manage: Option<String>,
     #[ts(type = "number")]
     first_seen: i64,
     #[ts(type = "number")]
     last_seen: i64,
     places: u32,
-    /// ID những workspace đang có giá trị này.
+    /// IDs of workspaces holding this value.
     workspaces: Vec<String>,
-    /// Một trong những chỗ đó. Giá trị che hết thì chỉ nhờ chỗ mới phân biệt được.
+    /// One of those places. Fully masked values are only told apart by place.
     example: Option<ScanExample>,
 }
 
@@ -56,9 +56,9 @@ pub(super) struct ScanWorkspace {
     id: String,
     root: String,
     name: String,
-    /// Khu nháp: giao diện tự đặt tên theo ngôn ngữ.
+    /// Scratch space: the UI names it by language.
     scratch: bool,
-    /// Lần quét cả workspace gần nhất.
+    /// Last scan of the whole workspace.
     #[ts(type = "number | null")]
     at: Option<i64>,
     items: u32,
@@ -128,7 +128,7 @@ pub(super) struct ValueKey {
 #[serde(rename_all = "camelCase")]
 pub(super) struct ScanPlace {
     workspace: String,
-    /// Thư mục của workspace, để mở hoặc làm việc với nó.
+    /// The workspace directory, to open or work with it.
     root: String,
     workspace_name: String,
     item: String,

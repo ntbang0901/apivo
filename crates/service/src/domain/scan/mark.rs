@@ -1,4 +1,4 @@
-//! Đánh dấu cách đã xử lý từng giá trị.
+//! Records how each value was handled.
 
 use s1post_scan::IGNORE_FILE;
 use serde::Deserialize;
@@ -15,7 +15,7 @@ pub(super) struct MarkParams {
     reason: Option<String>,
 }
 
-/// Đánh dấu cách xử lý. "Không phải bí mật" và "mở lại" còn sửa danh sách bỏ qua của từng workspace.
+/// Records how it was handled. "Not a secret" and "reopen" also edit each workspace's ignore list.
 pub(super) async fn mark(ctx: Ctx, params: MarkParams) -> Result<(), ApiError> {
     let reason = params.reason.unwrap_or_default();
     match params.status {
@@ -29,8 +29,8 @@ pub(super) async fn mark(ctx: Ctx, params: MarkParams) -> Result<(), ApiError> {
     Ok(())
 }
 
-/// Thêm các giá trị vào danh sách bỏ qua của những workspace đang có chúng, hoặc bỏ ra khi `reason`
-/// là `None`.
+/// Adds the values to the ignore list of the workspaces holding them, or removes them when `reason`
+/// is `None`.
 async fn relist(ctx: &Ctx, keys: &[String], reason: Option<&str>) -> Result<(), ApiError> {
     let salt = ctx.scan_salt()?;
     let known = ctx.db().workspaces()?;
@@ -85,7 +85,7 @@ async fn relist(ctx: &Ctx, keys: &[String], reason: Option<&str>) -> Result<(), 
                 "these places changed since the last scan. Scan again, then continue",
             ));
         }
-        // Không có gì để bỏ ra thì không tạo file mới trong workspace.
+        // With nothing to remove, create no new file in the workspace.
         if reason.is_some() || root.join(IGNORE_FILE).exists() {
             ignore::write(&there, &root, &ignores)?;
         }

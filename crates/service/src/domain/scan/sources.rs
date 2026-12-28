@@ -1,20 +1,20 @@
-//! Mọi phần tử của workspace cùng những bản đang sửa, để thay giá trị ở khắp nơi.
+//! Every item of a workspace with its edited versions, to replace values everywhere.
 
 use s1post_store::{Doc, Entry, GLOBALS, StoreError, Workspace};
 
 use super::ScanItem;
 
-/// Một phần tử đang được sửa: bản trong file, bản đang sửa, hoặc cả hai.
+/// An item being edited: the file version, the edited one, or both.
 pub(super) struct Source {
     pub id: String,
     pub file: Option<(Doc, Doc, String)>,
     pub draft: Option<(Doc, Doc)>,
-    /// Collection chứa phần tử, `globals` khi nó không nằm trong collection nào.
+    /// The collection holding the item, `globals` when in none.
     pub home: String,
 }
 
 impl Source {
-    /// Bản người dùng đang thấy.
+    /// The version the user sees.
     pub fn shown(&self) -> Option<&Doc> {
         let draft = self.draft.as_ref().map(|(_, now)| now);
         draft.or_else(|| self.file.as_ref().map(|(_, now, _)| now))
@@ -32,7 +32,7 @@ fn home_of(files: &Workspace, id: &str) -> Option<String> {
     files.collections().contains(&root).then_some(root)
 }
 
-/// Mọi phần tử của workspace, cha đứng trước con, kể cả những file đang hỏng.
+/// Every item of the workspace, parents before children, broken files included.
 pub(super) fn entries(files: &Workspace) -> Result<Vec<(String, &Entry)>, StoreError> {
     let mut waiting: Vec<String> = files.collections().to_vec();
     let roots = files.environments().iter().chain(files.datasets());
@@ -50,7 +50,7 @@ pub(super) fn entries(files: &Workspace) -> Result<Vec<(String, &Entry)>, StoreE
     Ok(found)
 }
 
-/// Mọi phần tử của workspace cùng những bản đang sửa.
+/// Every item of the workspace with edited versions.
 pub(super) fn sources(files: &Workspace, drafts: Vec<ScanItem>) -> Result<Vec<Source>, StoreError> {
     let sound = entries(files)?.into_iter();
     let sound = sound.filter(|(_, entry)| entry.problem.is_none());
@@ -84,7 +84,8 @@ pub(super) fn sources(files: &Workspace, drafts: Vec<ScanItem>) -> Result<Vec<So
     Ok(found)
 }
 
-/// Đọc mọi ô thay được của tài liệu. Bảng kiểm tra so đúng chữ, không điền biến, nên không tính.
+/// Reads every replaceable field. The Tests table compares literally and substitutes nothing, so it
+/// does not count.
 fn read(doc: &Doc, seen: &mut impl FnMut(&str)) {
     let Ok(json) = serde_json::to_value(doc) else {
         return;
@@ -96,15 +97,15 @@ fn read(doc: &Doc, seen: &mut impl FnMut(&str)) {
     });
 }
 
-/// Có ô nào còn chứa giá trị này không.
+/// Whether any field still holds this value.
 pub(super) fn mentions(doc: &Doc, value: &str) -> bool {
     let mut found = false;
     read(doc, &mut |text| found |= text.contains(value));
     found
 }
 
-/// Với từng giá trị, số thứ tự những phần tử có nhắc tới nó. Cả workspace chỉ đọc một lượt, vì một
-/// lần cất có thể gồm hàng trăm giá trị.
+/// For each value, the indexes of items mentioning it. The workspace is read once, since one move
+/// may cover hundreds of values.
 pub(super) fn users(sources: &[Source], values: &[&str]) -> Vec<Vec<usize>> {
     let mut found = vec![vec![]; values.len()];
     for (index, source) in sources.iter().enumerate() {

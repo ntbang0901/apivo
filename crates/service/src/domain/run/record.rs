@@ -1,4 +1,4 @@
-//! Một request vừa chạy xong thành một dòng trong danh sách và phần chi tiết của nó, đã che bí mật.
+//! Turns a just finished request into a list row and its details, with secrets masked.
 
 use std::time::UNIX_EPOCH;
 
@@ -18,13 +18,14 @@ use crate::{
     space::lock,
 };
 
-/// Câu lỗi dài hơn thế này thì cắt, vì nó chỉ để nhận ra lỗi. Bản đủ nằm trong phần chi tiết.
+/// Longer error messages are cut, since they only need to be recognised. The full one is in the
+/// details.
 const PROBLEM: usize = 300;
 
 pub(super) struct Recorded {
     pub row: RunRow,
     pub detail: Detail,
-    /// Body của response, chưa che.
+    /// The response body, not masked.
     pub body: Option<bytes::Bytes>,
 }
 
@@ -113,7 +114,7 @@ fn outcome(report: &ItemReport) -> RowOutcome {
     }
 }
 
-/// Lý do hỏng đầu tiên. `shown` đã che.
+/// The first failure reason. `shown` is masked.
 fn problem(report: &ItemReport, shown: &SendReport, hider: &Hider) -> Option<String> {
     let failure = shown.error.as_ref().map(|error| error.message.clone());
     let test = || {

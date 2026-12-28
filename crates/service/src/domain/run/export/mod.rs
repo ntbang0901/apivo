@@ -1,4 +1,4 @@
-//! Ghi một lần chạy ra file để gửi cho người khác hay đưa vào công cụ khác.
+//! Writes a run to a file to share or feed into other tools.
 
 mod csv;
 mod har;
@@ -27,7 +27,7 @@ pub(super) use json::{FORMAT, Kept, Whole};
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub(super) enum RunFormat {
-    /// Đủ mọi thứ, nhập lại được vào app.
+    /// Everything, reimportable into the app.
     Json,
     Junit,
     Html,
@@ -52,7 +52,7 @@ pub(super) async fn export(ctx: Ctx, params: ExportRun) -> Result<(), ApiError> 
         let failed = |error: io::Error| {
             ApiError::refused(format!("could not write {}: {error}", path.display()))
         };
-        // Ghi vào file bên cạnh rồi mới đổi tên, để hỏng giữa chừng không làm mất file cũ.
+        // Writes beside the file then renames, so a failure midway keeps the old file.
         let home = path.parent().unwrap_or(&path);
         let mut file = tempfile::NamedTempFile::new_in(home).map_err(failed)?;
         let mut out = BufWriter::new(file.as_file_mut());
@@ -76,7 +76,7 @@ pub(super) async fn export(ctx: Ctx, params: ExportRun) -> Result<(), ApiError> 
     .await
 }
 
-/// File tạm chỉ chủ máy đọc được, còn báo cáo là để đưa cho người khác.
+/// Temporary files are readable only by the owner, while reports are for others.
 fn share(file: &File) -> io::Result<()> {
     #[cfg(unix)]
     {
@@ -118,7 +118,7 @@ struct Source<'a> {
     run: OpenedRun,
 }
 
-/// Một request đã chạy, đọc lên đầy đủ.
+/// A finished request, read in full.
 struct One<'a> {
     row: RunRow,
     info: &'a RunItemInfo,
@@ -127,7 +127,7 @@ struct One<'a> {
 }
 
 impl Source<'_> {
-    /// Đọc từng request một, vì cả lần chạy có thể không vừa bộ nhớ.
+    /// Read one request at a time, since a whole run may not fit in memory.
     fn each(&self, mut work: impl FnMut(One<'_>) -> Written) -> Written {
         let nameless = RunItemInfo::default();
         let mut result = Ok(());
@@ -155,7 +155,7 @@ impl Source<'_> {
     }
 }
 
-/// Thời điểm tính bằng mili giây từ 1970.
+/// Times in Unix milliseconds.
 fn iso(at: i64) -> String {
     let since = std::time::Duration::from_millis(at.max(0) as u64);
     s1post_report::iso(std::time::UNIX_EPOCH + since)

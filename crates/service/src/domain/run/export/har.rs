@@ -1,4 +1,4 @@
-//! File HAR 1.2, mở được trong tab Network của trình duyệt và nhiều công cụ khác.
+//! A HAR 1.2 file, opened by the browser Network tab and many tools.
 
 use std::io::Write;
 
@@ -39,7 +39,7 @@ fn entries(one: &One<'_>) -> Vec<Value> {
     let last = report.hops.len().saturating_sub(1);
     let hops = report.hops.iter().enumerate();
     hops.map(|(at, hop)| {
-        // Chỉ body của lượt cuối được giữ.
+        // Only the last exchange's body is kept.
         let body = one.body.as_deref().filter(|_| at == last);
         let mut entry = entry(
             hop,
@@ -76,7 +76,7 @@ fn entry(hop: &HopView, body: Option<&[u8]>, mime: &str, error: Option<&str>) ->
         });
     }
     let spent = &hop.timings;
-    // Trong HAR, "connect" đã gồm cả "ssl", và -1 nghĩa là bước đó không xảy ra.
+    // In HAR, "connect" includes "ssl", and -1 means the step did not happen.
     let connect = match (spent.tcp, spent.tls) {
         (None, None) => None,
         (tcp, tls) => Some(tcp.unwrap_or_default() + tls.unwrap_or_default()),
@@ -84,7 +84,7 @@ fn entry(hop: &HopView, body: Option<&[u8]>, mime: &str, error: Option<&str>) ->
     let known = [spent.dns, connect].into_iter().flatten().sum::<f64>();
     let mut entry = json!({
         "startedDateTime": iso(spent.started_at),
-        // Chuẩn đòi "time" bằng đúng tổng các bước.
+        // The standard requires "time" to equal the sum of the phases.
         "time": known + spent.send + spent.wait + spent.download,
         "request": sent,
         "response": response(hop, body, mime, error),
@@ -112,7 +112,7 @@ fn entry(hop: &HopView, body: Option<&[u8]>, mime: &str, error: Option<&str>) ->
 
 fn response(hop: &HopView, body: Option<&[u8]>, mime: &str, error: Option<&str>) -> Value {
     let Some(response) = &hop.response else {
-        // Chrome cũng ghi request không có câu trả lời theo cách này.
+        // Chrome records requests without a response this way too.
         return json!({
             "status": 0, "statusText": "", "httpVersion": "", "cookies": [], "headers": [],
             "content": {"size": 0, "mimeType": "x-unknown"},

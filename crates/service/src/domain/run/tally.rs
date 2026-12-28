@@ -1,4 +1,4 @@
-//! Tổng kết một lần chạy.
+//! Summarises a run.
 
 use std::collections::{BTreeMap, HashMap};
 
@@ -11,35 +11,35 @@ use crate::domain::request::{
     report::SendReport,
 };
 
-/// Các mốc của biểu đồ thời gian, tính bằng mili giây. Cột cuối là phần còn lại.
+/// Bucket limits of the time chart, in milliseconds. The last column is the rest.
 const STEPS: [f64; 7] = [50.0, 100.0, 200.0, 500.0, 1000.0, 2000.0, 5000.0];
 const SLOWEST: usize = 10;
-/// Số câu lỗi khác nhau được gom riêng. Câu nào cũng khác nhau thì gom không còn ích gì.
+/// Distinct error messages grouped separately. When every one differs grouping stops helping.
 const PROBLEMS: usize = 100;
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", default)]
 pub struct RunSummary {
-    /// `null` khi không có request nào nhận được response.
+    /// `null` when no request got a response.
     pub times: Option<RunTimes>,
     pub buckets: Vec<TimeBucket>,
-    /// `seq` của những dòng chậm nhất, chậm nhất đứng đầu.
+    /// `seq` of the slowest rows, slowest first.
     pub slowest: Vec<u32>,
-    /// Lỗi giống nhau gom làm một, nhiều nhất đứng đầu.
+    /// Identical errors grouped, most frequent first.
     pub problems: Vec<RunProblem>,
-    /// Chứng chỉ của server đã hết hạn hoặc sắp hết.
+    /// Server certificates expired or expiring soon.
     pub certificates: Vec<RunCertificate>,
-    /// Tổng số byte body đã nhận.
+    /// Total body bytes received.
     pub received: u64,
-    /// Số body không giữ lại vì quá lớn hoặc đã giữ quá nhiều.
+    /// Bodies not kept for being too large or too many already kept.
     pub bodies_dropped: u32,
-    /// Vì sao một phần kết quả không ghi được xuống đĩa.
+    /// Why part of the results could not be written to disk.
     pub write_error: Option<String>,
-    /// Vì sao lần chạy phải dừng giữa chừng.
+    /// Why the run stopped midway.
     pub stopped_by: Option<String>,
 }
 
-/// Mili giây.
+/// Milliseconds.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize, TS)]
 #[serde(default)]
 pub struct RunTimes {
@@ -55,7 +55,7 @@ pub struct RunTimes {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, TS)]
 #[serde(default)]
 pub struct TimeBucket {
-    /// Chậm nhất trong cột này, tính cả nó. `null` là không có giới hạn.
+    /// Slowest in this column, inclusive. `null` means no limit.
     pub to: Option<f64>,
     pub count: u32,
 }
@@ -65,7 +65,7 @@ pub struct TimeBucket {
 pub struct RunProblem {
     pub text: String,
     pub count: u32,
-    /// `seq` của dòng gặp lỗi này đầu tiên.
+    /// `seq` of the first row with this error.
     pub first: u32,
 }
 
@@ -74,14 +74,14 @@ pub struct RunProblem {
 pub struct RunCertificate {
     pub host: String,
     pub subject: String,
-    /// Mili giây từ 1970.
+    /// Unix milliseconds.
     pub valid_to: i64,
     pub expired: bool,
 }
 
 #[derive(Default)]
 pub(super) struct Tally {
-    /// Kèm `seq`.
+    /// With `seq`.
     times: Vec<(f64, u32)>,
     problems: HashMap<String, RunProblem>,
     certificates: BTreeMap<(String, String), RunCertificate>,
@@ -159,10 +159,10 @@ impl Tally {
     }
 }
 
-/// `sorted` xếp từ nhanh tới chậm.
+/// `sorted` is fastest to slowest.
 fn times(sorted: &[(f64, u32)]) -> Option<RunTimes> {
     let last = sorted.len().checked_sub(1)?;
-    // Lấy một số đo có thật, không nội suy giữa hai số.
+    // Takes a real measurement, without interpolating.
     let at = |part: f64| {
         let rank = (part * sorted.len() as f64).ceil() as usize;
         sorted[rank.saturating_sub(1).min(last)].0

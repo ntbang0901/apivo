@@ -1,4 +1,4 @@
-//! Những giá trị người dùng đã chỉ để cất, và tên đặt cho biến giữ chúng.
+//! The values the user picked to move, and the names of the variables that will hold them.
 
 use std::collections::HashSet;
 
@@ -12,12 +12,12 @@ use super::{
 };
 use crate::ApiError;
 
-/// Một giá trị cần cất.
+/// One value to move.
 pub(super) struct Secret {
     pub value: String,
-    /// Tên gợi ý cho biến.
+    /// Suggested variable name.
     pub hint: String,
-    /// Cách gọi giá trị này trong kết quả quét.
+    /// What this value is called in scan results.
     pub keys: Vec<String>,
 }
 
@@ -43,7 +43,7 @@ fn hint(spot: &Spot) -> String {
     }
 }
 
-/// Giá trị ở những chỗ người dùng đã chỉ, mỗi giá trị một lần.
+/// Values at the places the user picked, each value once.
 pub(super) fn chosen(
     scanner: &Scanner,
     sources: &[Source],
@@ -77,14 +77,14 @@ pub(super) fn chosen(
     Ok(secrets)
 }
 
-/// Tên mọi biến đang có.
+/// Every existing variable name.
 pub(super) fn names(sources: &[Source]) -> HashSet<String> {
     let docs = sources.iter().filter_map(Source::shown);
     let variables = docs.flat_map(replace::variables);
     variables.map(|variable| variable.name.clone()).collect()
 }
 
-/// Tên chưa biến nào dùng, để biến mới không che hay bị che bởi biến khác.
+/// A name no variable uses, so the new one neither shadows nor is shadowed.
 pub(super) fn free_name(taken: &HashSet<String>, hint: &str) -> String {
     if !taken.contains(hint) {
         return hint.to_owned();

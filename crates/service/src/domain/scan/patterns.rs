@@ -1,4 +1,4 @@
-//! Mẫu người dùng tự viết: lưu, xóa và thử trước khi bật.
+//! User-written patterns: save, delete and try before enabling.
 
 use s1post_scan::{CustomPattern, PATTERNS_KEY, PatternProblem, mask_match};
 use serde::{Deserialize, Serialize};
@@ -8,9 +8,9 @@ use ts_rs::TS;
 use super::{run, spots::units};
 use crate::{ApiError, AppEvent, ErrorCode, ctx::Ctx, route::Nothing};
 
-/// Nhiều hơn thì mỗi lần lưu phải chạy quá nhiều biểu thức.
+/// More would run too many expressions on every save.
 const MOST: usize = 50;
-/// Số ví dụ đã che được đưa ra cho mỗi workspace khi thử.
+/// Masked samples shown per workspace when trying.
 const EXAMPLES: usize = 5;
 
 fn refuse(problem: PatternProblem) -> ApiError {
@@ -32,7 +32,7 @@ fn save(ctx: &Ctx, patterns: &[CustomPattern]) -> Result<(), ApiError> {
     Ok(())
 }
 
-/// Những loại khóa app nhận sẵn.
+/// Key types the app recognises out of the box.
 pub(super) async fn kinds(_: Ctx, _: Nothing) -> Result<Vec<&'static str>, ApiError> {
     Ok(s1post_scan::kinds())
 }
@@ -46,7 +46,7 @@ pub(super) struct SavePattern {
     pattern: CustomPattern,
 }
 
-/// Mẫu chưa có ID là mẫu mới.
+/// A pattern without an ID is new.
 pub(super) async fn add(ctx: Ctx, params: SavePattern) -> Result<Vec<CustomPattern>, ApiError> {
     let mut pattern = params.pattern;
     pattern.name = pattern.name.trim().to_owned();
@@ -90,15 +90,15 @@ pub(super) async fn remove(ctx: Ctx, params: PatternId) -> Result<Vec<CustomPatt
 #[ts(optional_fields)]
 pub(super) struct TryPattern {
     pattern: CustomPattern,
-    /// Đoạn chữ người dùng dán vào để thử.
+    /// Text the user pasted to try.
     sample: Option<String>,
-    /// Thư mục của những workspace cần quét thử.
+    /// Directories of workspaces to try scanning.
     roots: Option<Vec<String>>,
 }
 
 #[derive(Serialize, TS)]
 pub(super) struct SampleMatch {
-    /// Vị trí tính theo đơn vị UTF-16.
+    /// Position in UTF-16 units.
     from: u32,
     to: u32,
 }
@@ -106,11 +106,11 @@ pub(super) struct SampleMatch {
 #[derive(Serialize, TS)]
 pub(super) struct TriedWorkspace {
     name: String,
-    /// Số chỗ khớp.
+    /// Number of matches.
     count: u32,
-    /// Vài chỗ khớp, đã che.
+    /// Some matches, masked.
     examples: Vec<String>,
-    /// Vì sao không quét thử được.
+    /// Why it could not be tried.
     problem: Option<String>,
 }
 
@@ -120,7 +120,7 @@ pub(super) struct PatternTrial {
     workspaces: Vec<TriedWorkspace>,
 }
 
-/// Chạy mẫu trên đoạn chữ thử và trên các workspace đã chọn. Không lưu và không ghi gì.
+/// Runs the pattern on the sample text and chosen workspaces. Saves and writes nothing.
 pub(super) async fn check(ctx: Ctx, params: TryPattern) -> Result<PatternTrial, ApiError> {
     let pattern = params.pattern;
     pattern.check().map_err(refuse)?;

@@ -1,6 +1,6 @@
-//! Mở kết quả chạy từ file: của app này, của `s1post run`, Newman hoặc Postman.
+//! Opens run results from a file: this app's, `s1post run`'s, Newman's or Postman's.
 //!
-//! File của nơi khác có thể còn nguyên token, nên mọi thứ đều được che trước khi ghi lại.
+//! Foreign files may still hold tokens, so everything is masked before storing.
 
 mod newman;
 mod postman;
@@ -27,14 +27,14 @@ use crate::{
     domain::{history::hide::Hider, request::plan::redactor},
 };
 
-/// Số request ghi mỗi lượt.
+/// Requests written per batch.
 const BATCH: usize = 500;
 
 #[derive(Deserialize, TS)]
 #[ts(optional_fields)]
 pub(super) struct ImportRun {
     path: Option<PathBuf>,
-    /// Nội dung file, khi người dùng kéo nó vào cửa sổ: lúc đó app không biết đường dẫn.
+    /// File content, when dragged onto the window: the app then has no path.
     text: Option<String>,
 }
 
@@ -79,7 +79,7 @@ fn read(text: &[u8]) -> Result<(Whole, Hider), ApiError> {
     ))
 }
 
-/// File của Newman kèm cả collection và biến, nên biết được bí mật nào đang nằm trong đó.
+/// A Newman file includes the collection and variables, so which secrets are in it is known.
 fn hider(file: &Value) -> Hider {
     let scope = |key: &str| parse_scope(file[key].to_string().as_bytes()).unwrap_or_default();
     let collection = file["collection"].to_string();
@@ -112,7 +112,7 @@ fn save(ctx: &Ctx, whole: Whole, hider: &Hider) -> Result<RunEntry, ApiError> {
         tally.add_certificates(&one.detail.report);
     }
     counts.planned = old.counts.planned.max(counts.done);
-    // Chỉ lần chạy trong app này mới đang chạy được.
+    // Only runs inside this app can be running.
     let state = match old.state {
         RunState::Running => RunState::Interrupted,
         state => state,
@@ -130,7 +130,8 @@ fn save(ctx: &Ctx, whole: Whole, hider: &Hider) -> Result<RunEntry, ApiError> {
         environment: old.environment,
         environment_name: old.environment_name,
         source: old.source.name().into(),
-        // Ghi xong mới đổi sang trạng thái thật: tắt app giữa chừng thì lần mở sau thấy ngay là dở dang.
+        // Switch to the real state after writing: if the app quits midway, the next launch sees it
+        // unfinished.
         state: RunState::Running.name().into(),
         config: serde_json::to_value(setup)?,
         items: serde_json::to_value(items)?,
@@ -174,7 +175,7 @@ fn kept(one: &Kept) -> Result<NewRunItem, ApiError> {
     })
 }
 
-/// Gom các request theo thứ tự gặp lần đầu.
+/// Groups requests in the order first seen.
 #[derive(Default)]
 struct Items {
     list: Vec<RunItemInfo>,

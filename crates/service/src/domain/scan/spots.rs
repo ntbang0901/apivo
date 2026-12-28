@@ -1,4 +1,4 @@
-//! Bộ tìm chuẩn bị cho workspace đang mở.
+//! The finder prepared for the open workspace.
 
 use s1post_scan::{CustomPattern, Scanner};
 use s1post_shared::scan::{self, has_vault_values, secret_values, vault_values};
@@ -7,8 +7,8 @@ pub(super) use s1post_shared::scan::{Spot, spots, spots_in_comments, spots_in_te
 use crate::{ApiError, ctx::Ctx, values::Layer};
 
 impl Ctx {
-    /// Bộ tìm của workspace đang mở: cùng danh sách tên nhạy cảm với bộ che, biết các giá trị đang
-    /// nằm trong biến bí mật và két, và các mẫu người dùng tự viết.
+    /// The open workspace's finder: the same sensitive names as the masker, the values in secret
+    /// variables and the vault, and the user's patterns.
     pub(super) async fn secret_scanner(&self) -> Result<Scanner, ApiError> {
         self.secret_scanner_with(self.known_secrets().await?)
     }
@@ -29,7 +29,7 @@ impl Ctx {
         let layers = self.files(|files| Ok(Layer::all(files))).await?;
         let mut known = secret_values(self.values()?, &layers)?;
         if has_vault_values(self.db())?
-            // Két đang khóa thì thôi: không đòi mật khẩu chỉ để dò.
+            // A locked vault is skipped: do not ask for a password just to detect.
             && let Some(key) = self.app.vault_key().await?
         {
             known.extend(vault_values(self.db(), &key)?);

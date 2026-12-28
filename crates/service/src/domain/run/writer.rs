@@ -1,4 +1,4 @@
-//! Ghi kết quả xuống đĩa và báo cho giao diện, từng loạt một.
+//! Writes results to disk and tells the UI, batch by batch.
 
 use std::{
     sync::{
@@ -24,9 +24,9 @@ use crate::{
 };
 
 const BEAT: Duration = Duration::from_millis(100);
-/// Loạt nào lớn hơn thế này thì ghi ngay, không đợi tới nhịp.
+/// A larger batch is written at once without waiting for the tick.
 const BATCH: usize = 8 * 1024 * 1024;
-/// Tổng số body giữ cho một lần chạy.
+/// Total body kept per run.
 const BODIES: usize = 200 * 1024 * 1024;
 
 pub(super) struct Writer {
@@ -46,7 +46,7 @@ pub(super) struct Batch {
     rows: Vec<RunRow>,
     items: Vec<NewRunItem>,
     bytes: usize,
-    /// Request đang chạy mà giao diện đã được báo.
+    /// The running requests the UI was told about.
     told: Option<u32>,
 }
 
@@ -56,12 +56,12 @@ pub(super) struct Totals {
     pub tally: Tally,
     pub dropped: u32,
     pub error: Option<String>,
-    /// Số byte body đã giữ.
+    /// Body bytes kept.
     pub kept: usize,
 }
 
 impl Writer {
-    /// Chạy tới khi nhận [`Message::End`].
+    /// Runs until [`Message::End`].
     pub fn work(mut self) -> Totals {
         let mut beat = Instant::now() + BEAT;
         loop {
@@ -98,7 +98,7 @@ impl Writer {
         let body = body.and_then(|body| self.keep(&row, &body, done));
         detail.body_dropped = had_body && body.is_none();
         if detail.body_dropped {
-            // Phần xem trước do script dựng từ body, nên không giữ body thì cũng không giữ nó.
+            // The script preview is built from the body, so without the body it is not kept either.
             detail.report.visualizer = None;
         }
         let encoded = serde_json::to_string(&row).and_then(|text| {
@@ -148,7 +148,7 @@ impl Writer {
         let elapsed = millis(self.started.elapsed());
         let counts = self.totals.counts;
         if !batch.items.is_empty() {
-            // Ghi trước rồi mới báo, để cửa sổ mở kết quả ngay lúc đó không thiếu dòng nào.
+            // Write before reporting, so a window opening results right then misses no row.
             let written = serde_json::to_value(counts)
                 .map_err(ApiError::from)
                 .and_then(|counts| {

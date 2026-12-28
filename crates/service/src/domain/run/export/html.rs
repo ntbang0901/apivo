@@ -1,4 +1,4 @@
-//! Trang HTML cùng khuôn với `s1post run`, mở được khi không có mạng.
+//! An HTML page in the same layout as `s1post run`, openable offline.
 
 use std::io::Write;
 
@@ -12,7 +12,7 @@ use crate::domain::{
     run::result::{RowOutcome, RunLine, RunState},
 };
 
-/// Body dài hơn thế này bị cắt, để trình duyệt còn mở nổi file.
+/// Longer bodies are cut, so the browser can still open the file.
 const LONGEST_BODY: usize = 200_000;
 
 pub(super) fn write(source: &Source<'_>, out: &mut impl Write) -> Written {
@@ -126,7 +126,7 @@ fn line(line: &RunLine) -> Option<Value> {
             let text = words.collect::<Vec<_>>().join(" ");
             Some(json!({"level": level, "text": text}))
         }
-        // Các dòng khác đã có chỗ riêng trong trang.
+        // The other lines already have their own place in the page.
         _ => None,
     }
 }
@@ -135,7 +135,7 @@ fn hops(one: &One<'_>) -> Vec<Value> {
     let hops = &one.detail.report.hops;
     let last = hops.len().saturating_sub(1);
     let hops = hops.iter().enumerate();
-    // Chỉ body của lượt cuối được giữ.
+    // Only the last exchange's body is kept.
     hops.map(|(at, hop)| self::hop(hop, one.body.as_deref().filter(|_| at == last)))
         .collect()
 }
@@ -194,7 +194,7 @@ fn received(body: Option<&[u8]>, bytes: u64) -> Value {
             (json!({"text": text[..end]}), text.len() - end)
         }
         Err(_) => {
-            // Bội số của 3 để đoạn base64 bị cắt vẫn giải mã được.
+            // A multiple of 3 so cut base64 still decodes.
             let end = body.len().min(LONGEST_BODY / 3 * 3);
             let text = STANDARD.encode(&body[..end]);
             (json!({"base64": text}), body.len() - end)

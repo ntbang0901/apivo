@@ -1,4 +1,4 @@
-//! Mức xử lý của từng workspace.
+//! The handling level of each workspace.
 
 use s1post_git::Git;
 use s1post_shared::scan::{MODE_KEY, ScanMode};
@@ -13,7 +13,7 @@ use crate::{ApiError, AppEvent, ctx::Ctx, route::Nothing};
 pub(super) struct ScanSettings {
     pub(super) mode: ScanMode,
     in_git: bool,
-    /// Có xét mỗi khi lưu không.
+    /// Whether to check on every save.
     active: bool,
 }
 

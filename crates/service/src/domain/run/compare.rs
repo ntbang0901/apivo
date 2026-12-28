@@ -38,14 +38,14 @@ pub(super) struct RunComparison {
 
 #[derive(Debug, PartialEq, Serialize, TS)]
 pub(super) struct SlowerItem {
-    /// Vị trí trong danh sách request của lần chạy này.
+    /// Position in this run's request list.
     item: u32,
-    /// Trung bình, tính bằng mili giây.
+    /// Average, in milliseconds.
     before: f64,
     now: f64,
 }
 
-/// `null` khi chưa có lần nào khác để so.
+/// `null` when there is no other run to compare with.
 pub(super) async fn compare(
     ctx: Ctx,
     params: CompareRuns,
@@ -71,12 +71,12 @@ pub(super) async fn compare(
     .await
 }
 
-/// Lần gần nhất trước đó ở cùng môi trường, không có thì ở môi trường khác. Lần chỉ chạy lại vài chỗ
-/// không tính: những dòng nó không chạy sẽ không bao giờ hiện ra là mới hỏng.
+/// The latest earlier run in the same environment, otherwise in another. Partial reruns do not
+/// count: rows they skipped would never show as newly failing.
 fn before(ctx: &Ctx, current: &RunEntry) -> Result<Option<i64>, ApiError> {
     let mut elsewhere = None;
     let space = &ctx.space()?.id;
-    // Lần chạy của monitor so với lần trước của chính monitor đó, không lẫn với lần chạy tay.
+    // A monitor run compares with the same monitor's previous run, not with manual runs.
     let records = match &current.monitor {
         Some(monitor) => ctx.db().monitor_runs(space, monitor, u32::MAX)?,
         None => ctx.db().runs(space)?,
@@ -85,7 +85,7 @@ fn before(ctx: &Ctx, current: &RunEntry) -> Result<Option<i64>, ApiError> {
         let entry = RunEntry::read(record)?;
         let earlier = (entry.at, entry.id) < (current.at, current.id);
         let same = match current.targets.is_empty() {
-            // File nhập vào không cho biết đã chạy những gì, chỉ còn cái tên.
+            // An imported file does not say what it ran; only the name remains.
             true => entry.name == current.name,
             false => entry.targets == current.targets,
         };
@@ -106,7 +106,7 @@ fn before(ctx: &Ctx, current: &RunEntry) -> Result<Option<i64>, ApiError> {
     Ok(elsewhere)
 }
 
-/// Cùng một request qua các lần chạy.
+/// The same request across runs.
 #[derive(Clone, PartialEq, Eq, Hash)]
 enum Same {
     Id(String),
@@ -149,7 +149,7 @@ impl Side {
         judged.collect()
     }
 
-    /// Những dòng đã đổi từ hỏng sang đạt, hoặc ngược lại khi `passed` là `false`.
+    /// Rows that went from failing to passing, or the reverse when `passed` is `false`.
     fn turned(&self, old: &Self, passed: bool) -> Vec<u32> {
         let (before, now) = (old.outcomes(), self.outcomes());
         let changed = |row: &&RunRow| {

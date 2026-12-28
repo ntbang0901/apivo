@@ -1,4 +1,4 @@
-//! Đưa lại như trước khi cất. Bản cũ có giá trị nên chỉ nằm trong bộ nhớ của phần ruột.
+//! Restores to before a move. The old versions hold values, so they only live in the core's memory.
 
 use std::{
     collections::{BTreeSet, HashMap, HashSet},
@@ -17,14 +17,14 @@ use ts_rs::TS;
 use super::ScanItem;
 use crate::{ApiError, AppEvent, ctx::Ctx};
 
-/// Phần của việc quét chỉ sống cùng app.
+/// The part of scanning that only lives with the app.
 #[derive(Default)]
 pub(crate) struct ScanState {
     undos: Mutex<HashMap<String, Undo>>,
     next: AtomicU64,
-    /// Mục trong két còn được một workspace dùng nhờ sau khi hoàn tác không trọn, nên đừng xóa.
+    /// Vault items still used by a workspace after a partial undo, so do not delete them.
     needed: Mutex<HashSet<String>>,
-    /// Cờ dừng của những lần quét đang chạy.
+    /// Stop flags of running scans.
     jobs: Mutex<HashMap<String, Arc<AtomicBool>>>,
 }
 

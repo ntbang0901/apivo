@@ -1,4 +1,4 @@
-//! Bảng mở được bằng Excel, mỗi request trong mỗi vòng là một dòng.
+//! A table Excel opens, one row per request per iteration.
 
 use std::io::Write;
 
@@ -9,7 +9,7 @@ const COLUMNS: &str = "Iteration,Location,Request,Method,URL,Result,Status,Time 
     Tests passed,Total tests,Attempts,Error,Sent at";
 
 pub(super) fn write(source: &Source<'_>, out: &mut impl Write) -> Written {
-    // Thiếu dấu này thì Excel đọc tiếng Việt thành ký tự lạ.
+    // Without this mark Excel garbles non-ASCII text.
     out.write_all("\u{feff}".as_bytes())?;
     write!(out, "{COLUMNS}\r\n")?;
     source.each(|one| {
@@ -46,8 +46,8 @@ fn outcome(outcome: RowOutcome) -> &'static str {
     }
 }
 
-/// Tên và câu lỗi đến từ collection hay server. Bắt đầu bằng các ký tự này thì Excel coi là công
-/// thức và chạy nó.
+/// Names and errors come from collections or servers. Starting with these characters Excel treats
+/// them as formulas and runs them.
 fn cell(text: &str) -> String {
     let runs = text.starts_with(['=', '+', '-', '@', '\t', '\r']);
     let text = if runs {

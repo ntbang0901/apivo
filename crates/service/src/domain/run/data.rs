@@ -1,4 +1,4 @@
-//! File dữ liệu cho các vòng lặp.
+//! Data files for iterations.
 
 use std::{
     io::ErrorKind,
@@ -13,24 +13,24 @@ use ts_rs::TS;
 
 use crate::{ApiError, ctx::Ctx};
 
-/// Số dòng cho xem trước.
+/// Preview rows.
 const SHOWN: usize = 100;
 
 #[derive(Deserialize, TS)]
 pub(super) struct ReadData {
-    /// Tuyệt đối, hoặc tính từ thư mục workspace.
+    /// Absolute, or relative to the workspace.
     path: String,
 }
 
 #[derive(Debug, Serialize, TS)]
 pub(super) struct RunData {
-    /// Đường dẫn nên ghi nhớ: tính từ thư mục workspace khi file nằm trong đó.
+    /// The path to remember: relative to the workspace when the file is inside it.
     path: String,
     columns: Vec<String>,
-    /// Những dòng đầu, mỗi ô một giá trị theo `columns`. `null` là dòng đó không có ô này.
+    /// First rows, one value per column of `columns`. `null` means this row lacks the cell.
     rows: Vec<Vec<Option<Value>>>,
     total: usize,
-    /// Dòng CSV đầu tiên có số ô khác số cột, và có bao nhiêu dòng như vậy.
+    /// The first CSV row whose cell count differs, and how many such rows.
     uneven: Option<UnevenLines>,
 }
 
@@ -99,7 +99,7 @@ fn open(root: &Path, path: &str) -> Result<File, ApiError> {
     Ok(File { rows, uneven })
 }
 
-/// Đồng đội để workspace ở thư mục khác, nên file nằm trong đó thì nhớ đường dẫn tính từ nó.
+/// Teammates keep the workspace elsewhere, so a file inside it is remembered relative to it.
 fn portable(root: &Path, path: &str) -> String {
     let real = |path: &Path| path.canonicalize().unwrap_or_else(|_| path.to_owned());
     let place = real(&root.join(path));

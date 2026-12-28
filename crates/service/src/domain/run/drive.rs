@@ -1,4 +1,4 @@
-//! Chạy lần lượt từng collection của một lần chạy, rồi ghi tổng kết.
+//! Runs each collection of a run in turn, then writes the summary.
 
 use std::{
     collections::HashMap,
@@ -35,10 +35,10 @@ use crate::{
     },
 };
 
-/// Số request đã xong mà chưa ghi. Đầy thì engine chờ.
+/// Finished requests not yet written. When full the engine waits.
 const WAITING: usize = 16;
 
-/// Phần chạy trong một collection.
+/// The part running in one collection.
 pub(super) struct Stage {
     pub leg: Leg,
     pub collection: Collection,
@@ -47,7 +47,7 @@ pub(super) struct Stage {
 }
 
 impl Stage {
-    /// Đọc biến. Gọi ngay trước khi chạy, để thấy những gì collection chạy trước vừa đổi.
+    /// Reads variables. Called right before running, to see what the previous collection changed.
     pub fn fill(&mut self, ctx: &Ctx) -> Result<Scopes, ApiError> {
         let layers = &self.leg.layers;
         let variables = match &layers.collection {
@@ -79,7 +79,7 @@ pub(super) struct Drive {
     pub limit: Option<Duration>,
     pub stop: Arc<Notify>,
     pub replies: Replies,
-    /// Nơi đợi lần chạy xong, nếu có.
+    /// Where the run's completion is awaited, if anywhere.
     pub done: oneshot::Sender<RunEntry>,
 }
 
@@ -106,7 +106,7 @@ impl Drive {
         let mut end = Ok(RunState::Completed);
         for stage in std::mem::take(&mut self.stages) {
             let left = self.limit.map(|limit| {
-                // Hết giờ rồi thì vẫn đưa vào một chút, vì số 0 nghĩa là không giới hạn.
+                // With time already up still pass a little, since 0 means unlimited.
                 let left = limit.saturating_sub(started.elapsed());
                 left.max(Duration::from_nanos(1))
             });
@@ -117,7 +117,7 @@ impl Drive {
         }
         let elapsed = millis(started.elapsed());
         now.store(IDLE, Ordering::Relaxed);
-        // Hàng đợi có thể đang đầy, nên không chờ nó ngay trên luồng của tokio.
+        // The queue may be full, so do not wait on it on a tokio thread.
         let _ = tokio::task::spawn_blocking(move || out.send(Message::End)).await;
         let totals = writing.await.map_err(ApiError::from);
         self.finish(end, totals, elapsed).await;
@@ -141,7 +141,7 @@ impl Drive {
         } = stage;
         options.limits.total = left;
         let mut known = redactor(&collection, &before);
-        // Dòng đọc từ dataset thì học dần, khi engine báo dòng của từng vòng.
+        // Rows read from a dataset are learnt as the engine reports each iteration's row.
         for row in options.data.listed() {
             known.learn(&Scopes {
                 data: row.clone(),
@@ -149,8 +149,8 @@ impl Drive {
             });
         }
         let hider = Hider::whole(&collection, leg.docs(), known);
-        // Nhiều vòng cùng lúc thì dở dang không có "biến mới nhất" nào để giữ. Một vòng thì vẫn chạy
-        // lần lượt dù xin bao nhiêu luồng.
+        // With concurrent iterations there is no "latest variables" to keep midway. One iteration
+        // runs sequentially whatever the thread count.
         let rounds = match options.picks.len() {
             0 => options.iterations,
             picked => u32::try_from(picked).ok(),
@@ -241,7 +241,7 @@ impl Drive {
                 });
                 let _ = waiting.send(entry);
             }
-            // Không ghi được phần kết thì giao diện phải hỏi lại từ đầu.
+            // If the ending cannot be written the UI must ask again from the start.
             Err(_) => ctx.emit(AppEvent::RunsChanged),
         }
     }

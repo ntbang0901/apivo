@@ -1,4 +1,4 @@
-//! File kết quả mà Collection Runner của Postman xuất ra. Nó chỉ có mã, thời gian và tên các test.
+//! The results file Postman's Collection Runner exports. It has only status, time and test names.
 
 use serde_json::Value;
 
@@ -38,7 +38,7 @@ pub(super) fn read(file: &Value) -> Whole {
             let kept = Kept {
                 row: row(&report, item, iteration as u32),
                 detail: Detail {
-                    // Postman không ghi body ra file này.
+                    // Postman writes no bodies in this file.
                     body_dropped: true,
                     report,
                     ..Detail::default()
@@ -67,7 +67,7 @@ pub(super) fn read(file: &Value) -> Whole {
 
 fn report(one: &Value, iteration: usize, tests: &Value) -> SendReport {
     let time = one["times"][iteration].as_f64();
-    // Bản xuất nhiều vòng ghi thời gian bằng chữ.
+    // Multi-iteration exports write times as text.
     let time = time.or_else(|| one["times"][iteration].as_str()?.parse().ok());
     let elapsed = time.or(one["time"].as_f64()).unwrap_or_default();
     let status = one["responseCode"]["code"].as_u64().unwrap_or_default() as u16;
@@ -108,7 +108,7 @@ fn report(one: &Value, iteration: usize, tests: &Value) -> SendReport {
     }
 }
 
-/// Dạng `2024-05-06T07:08:09.123Z` thành mili giây từ 1970. Đọc không được thì là 0.
+/// `2024-05-06T07:08:09.123Z` to Unix milliseconds. 0 when unreadable.
 fn started(at: &Value) -> i64 {
     let read = || {
         let (date, time) = at.as_str()?.trim_end_matches('Z').split_once('T')?;
@@ -118,7 +118,8 @@ fn started(at: &Value) -> i64 {
         let hour: i64 = time.next()?.parse().ok()?;
         let minute: i64 = time.next()?.parse().ok()?;
         let second: f64 = time.next()?.parse().ok()?;
-        // Đếm ngày theo lịch Gregory, coi tháng 3 là đầu năm để ngày nhuận rơi vào cuối.
+        // Counts days in the Gregorian calendar, treating March as the first month so the leap day
+        // falls at the end.
         let (year, month) = if month > 2 {
             (year, month - 3)
         } else {
