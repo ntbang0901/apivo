@@ -3,11 +3,14 @@
 use std::{collections::HashMap, time::SystemTime};
 
 use s1post_runner::{FileAccess, Outside, Resend, SavedRequests, ahead, split_key};
-use s1post_store::{Doc, StoreError};
+use s1post_store::{AuthDoc, BodyDoc, BodyKind, Doc, RequestDoc, StoreError};
 use serde::Serialize;
 use ts_rs::TS;
 
-use super::{Outgoing, latest::Everywhere, plan::Plan, questions};
+use super::{
+    Outgoing, Place, latest::Everywhere, plan::Plan, questions, questions::sending_plan,
+    without_scripts,
+};
 use crate::{ApiError, ctx::Ctx, domain::asks::Replies};
 
 #[derive(Serialize, TS)]
@@ -22,7 +25,10 @@ pub(super) struct SentAlong {
 pub(super) async fn sent_along(ctx: Ctx, params: Outgoing) -> Result<Vec<SentAlong>, ApiError> {
     let plan = match params.doc {
         doc @ Doc::Grpc(_) => Plan::keeping(&ctx, doc, &params.place).await?,
-        doc => Plan::of(&ctx, doc, &params.place).await?,
+        Doc::WebSocket(socket) if !socket.message.text.is_empty() => {
+            message_plan(&ctx, socket.message.text, &params.place).await?
+        }
+        doc => sending_plan(&ctx, doc, &params.place).await?,
     };
     // Vòng đầu kể mọi request có thể gửi, để biết phải hỏi response của những request nào.
     let every = found(&ctx, &plan, HashMap::new()).await?;
@@ -57,6 +63,26 @@ pub(super) async fn sent_along(ctx: Ctx, params: Outgoing) -> Result<Vec<SentAlo
             .collect())
     });
     described.await
+}
+
+/// Gửi một tin chỉ thay biến trong chính tin đó: header, xác thực và script đã xong từ lúc nối.
+async fn message_plan(ctx: &Ctx, text: String, place: &Place) -> Result<Plan, ApiError> {
+    let alone = RequestDoc {
+        url: "ws://message".into(),
+        auth: Some(AuthDoc {
+            kind: "none".into(),
+            ..AuthDoc::default()
+        }),
+        body: BodyDoc {
+            kind: BodyKind::Text,
+            text,
+            ..BodyDoc::default()
+        },
+        ..RequestDoc::default()
+    };
+    let mut plan = Plan::of(ctx, Doc::Request(Box::new(alone)), place).await?;
+    without_scripts(&mut plan.collection);
+    Ok(plan)
 }
 
 /// ID những request sẽ gửi kèm, khi `answered` là những request đã có response và nhận lúc nào.

@@ -3,13 +3,13 @@
 use s1post_core::Auth;
 use s1post_dynamic::expression::Question;
 use s1post_local::now;
-use s1post_model::Collection;
+use s1post_model::{Collection, Listen};
 use s1post_runner::{Ahead, FileAccess, Outside, RunOptions, TokenInfo, TokenStore, ahead};
 use s1post_store::{BodyDoc, BodyKind, Doc};
 use serde::Serialize;
 use ts_rs::TS;
 
-use super::{Outgoing, plan::Plan};
+use super::{Outgoing, Place, keep_scripts, plan::Plan};
 use crate::{ApiError, ctx::Ctx, domain::token::SpaceTokens};
 
 #[derive(Clone, Debug, Serialize, TS)]
@@ -39,12 +39,33 @@ pub(super) async fn questions(ctx: Ctx, params: Outgoing) -> Result<Vec<Asked>, 
     // Mục gRPC phải giữ đúng loại thì engine mới thấy câu hỏi nằm trong các tin của nó.
     let plan = match params.doc {
         doc @ Doc::Grpc(_) => Plan::keeping(&ctx, doc, &params.place).await?,
-        doc => Plan::of(&ctx, with_message(doc), &params.place).await?,
+        doc @ Doc::WebSocket(_) => {
+            let mut plan = Plan::of(&ctx, with_message(doc), &params.place).await?;
+            keep_handshake_scripts(&mut plan);
+            plan
+        }
+        doc => Plan::of(&ctx, doc, &params.place).await?,
     };
     let mut options = plan.options(&ctx);
     options.asks_calls = true;
     let found = wanted(&ctx, &plan.collection, options)?;
     Ok(found.into_iter().map(Asked::from).collect())
+}
+
+/// Như `Plan::of`. WebSocket thì chỉ giữ script chạy lúc nối, vì nó không có response cho script sau đó.
+pub(super) async fn sending_plan(ctx: &Ctx, doc: Doc, place: &Place) -> Result<Plan, ApiError> {
+    let is_socket = matches!(doc, Doc::WebSocket(_));
+    let mut plan = Plan::of(ctx, doc, place).await?;
+    if is_socket {
+        keep_handshake_scripts(&mut plan);
+    }
+    Ok(plan)
+}
+
+fn keep_handshake_scripts(plan: &mut Plan) {
+    keep_scripts(&mut plan.collection, |event| {
+        event.listen == Listen::PreRequest
+    });
 }
 
 fn with_message(doc: Doc) -> Doc {

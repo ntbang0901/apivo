@@ -110,3 +110,67 @@ async fn a_call_that_is_commented_out_or_only_quoted_sends_nothing_along() {
     let (shop, look) = calling_script(&bench, &server, script).await;
     assert_eq!(along(&bench, &look, &shop).await, json!([]));
 }
+
+fn socket(header: &str, message: &str) -> Value {
+    json!({
+        "kind": "websocket",
+        "name": "Feed",
+        "url": "ws://feed.test",
+        "headers": [{ "name": "X", "value": header }],
+        "message": { "type": "text", "text": message },
+    })
+}
+
+/// Một tin chỉ kéo theo những gì chính nó cần: header và script chỉ chạy lúc nối.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_websocket_message_lists_only_what_the_message_itself_sends() {
+    let bench = Bench::new().await;
+    let script = "await pm.execution.runRequest('Sign in');";
+    let shop = json!({
+        "kind": "collection", "name": "Shop",
+        "scripts": { "beforeRequest": script, "afterResponse": "" },
+    });
+    let shop = bench.add(None, shop).await;
+    for (name, method) in [("Sign in", "POST"), ("Open", "POST"), ("Send", "PUT")] {
+        let mut doc = request(name, "http://api.test");
+        doc["method"] = method.into();
+        bench.add(Some(&shop), doc).await;
+    }
+    let header = "{{$response('Open', '$.t', 'always')}}";
+
+    let connecting = along(&bench, &socket(header, ""), &shop).await;
+    let names: Vec<&str> = connecting
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|one| one["name"].as_str().unwrap())
+        .collect();
+    assert_eq!(names.len(), 2, "{connecting}");
+    assert!(
+        names.contains(&"Open") && names.contains(&"Sign in"),
+        "{names:?}"
+    );
+
+    let message = "{{$response('Send', '$.t', 'always')}}";
+    let sending = along(&bench, &socket(header, message), &shop).await;
+    assert_eq!(sending, json!([{ "name": "Send", "method": "PUT" }]));
+    assert_eq!(
+        along(&bench, &socket(header, "ping"), &shop).await,
+        json!([])
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_websocket_does_not_ask_for_scripts_it_never_runs() {
+    let bench = Bench::new().await;
+    let script = "await pm.execution.runRequest('Sign in');";
+    let shop = json!({
+        "kind": "collection", "name": "Shop",
+        "scripts": { "beforeRequest": "", "afterResponse": script },
+    });
+    let shop = bench.add(None, shop).await;
+    let login = with_header(request("Sign in", "http://api.test"), "{{?One-time code}}");
+    bench.add(Some(&shop), login).await;
+    let params = json!({ "doc": socket("x", "ping"), "parent": shop });
+    assert_eq!(bench.call("request.questions", params).await, json!([]));
+}
