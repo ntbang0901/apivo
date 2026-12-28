@@ -4,6 +4,7 @@
 //! diện cùng nghe các sự kiện đó nên luôn cho cùng một kết quả.
 
 pub mod call;
+mod called;
 mod comments;
 mod content_type;
 mod cookie_gate;

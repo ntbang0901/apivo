@@ -9,6 +9,7 @@ use s1post_model::Collection;
 use serde_json::json;
 
 use crate::{
+    called::called_by,
     files::FileAccess,
     fill::carrier,
     options::RunOptions,
@@ -126,6 +127,7 @@ impl Ahead {
         let nothing = HashMap::new();
         let taken = Taken::default();
         let mut elsewhere = vec![];
+        let all: Vec<usize> = (0..plan.steps.len()).collect();
         let mut at = 0;
         while at < order.len() {
             let step = &plan.steps[order[at]];
@@ -135,6 +137,14 @@ impl Ahead {
                 continue;
             }
             self.requests.push(step.info.id.clone());
+            // Request mà script gọi theo tên chạy ngay giữa script, lúc đó không dừng lại hỏi được.
+            let called = step.scripts.iter().flat_map(|one| called_by(&one.source));
+            for name in called {
+                let found = plan::find_next(&plan.steps, &all, name);
+                if let Some(target) = found.filter(|target| !order.contains(target)) {
+                    order.push(target);
+                }
+            }
             let mut def = step.request.clone();
             if def.auth.is_none() {
                 def.auth.clone_from(&step.inherited_auth);

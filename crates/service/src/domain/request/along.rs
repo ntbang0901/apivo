@@ -17,8 +17,8 @@ pub(super) struct SentAlong {
     method: Option<String>,
 }
 
-/// Request được gửi kèm vì `$response` hay vì phải đăng nhập. Request mà script tự gọi thì phải chạy
-/// mới biết nên không có ở đây.
+/// Request được gửi kèm vì `$response`, vì phải đăng nhập, hay vì script gọi nó theo tên viết sẵn. Tên
+/// mà script tính lúc chạy thì phải chạy mới biết nên không có ở đây.
 pub(super) async fn sent_along(ctx: Ctx, params: Outgoing) -> Result<Vec<SentAlong>, ApiError> {
     let plan = match params.doc {
         doc @ Doc::Grpc(_) => Plan::keeping(&ctx, doc, &params.place).await?,
