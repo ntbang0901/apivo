@@ -17,7 +17,7 @@ use super::{
     naming::{EXTENSION, slug, taken},
     raw_text::{
         compose, kind_name, kind_of_content, name_in, normalized, parse_map, put_text,
-        read_or_empty, with_line, written_id,
+        read_or_empty, read_seen, with_line, written_id,
     },
 };
 use crate::{Doc, Kind, tree::may_be_path_id};
@@ -41,7 +41,10 @@ pub struct Raw {
 impl Workspace {
     pub fn raw(&self, id: &str) -> Result<Raw, StoreError> {
         let entry = self.get(id)?;
-        let bytes = read_or_empty(&entry.path)?;
+        let bytes = match entry.stamp {
+            Some(_) => read_seen(&entry.path, id)?,
+            None => read_or_empty(&entry.path)?,
+        };
         let written = written_id(&bytes);
         let content = if entry.problem.is_some() {
             None

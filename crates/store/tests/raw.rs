@@ -4,7 +4,9 @@ mod support;
 
 use std::fs;
 
-use s1post_store::{Content, Doc, GLOBALS, Workspace, content_of, merge_content, merge_lines};
+use s1post_store::{
+    Content, Doc, GLOBALS, StoreError, Workspace, content_of, merge_content, merge_lines,
+};
 use serde_json::{Value, json};
 use support::{Shop, folder, request, text_of};
 
@@ -165,6 +167,16 @@ fn changing_only_the_order_keeps_comments_and_a_broken_file_only_moves() {
         .unwrap();
     assert_eq!(text_of(&moved), broken);
     assert!(!path.exists());
+}
+
+#[test]
+fn a_file_that_vanishes_after_the_last_read_is_not_an_empty_item() {
+    let mut shop = Shop::new();
+    let id = shop.add(request("Gọi"));
+    let path = shop.workspace.get(&id).unwrap().path.clone();
+    fs::remove_file(&path).unwrap();
+    let raw = shop.workspace.raw(&id);
+    assert!(matches!(raw, Err(StoreError::Conflict { .. })), "{raw:?}");
 }
 
 #[test]

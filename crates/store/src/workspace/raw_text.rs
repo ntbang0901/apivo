@@ -39,6 +39,15 @@ pub(super) fn read_or_empty(path: &Path) -> Result<Vec<u8>, StoreError> {
     }
 }
 
+/// Đọc file của phần tử `id`, thứ lần đọc cây gần nhất đã thấy trên đĩa. File vừa biến mất không
+/// phải là một phần tử trống: đồng bộ mà hiểu như vậy thì nó xóa chữ của cả nhóm.
+pub(super) fn read_seen(path: &Path, id: &str) -> Result<Vec<u8>, StoreError> {
+    fs::read(path).map_err(|error| match error.kind() {
+        std::io::ErrorKind::NotFound => StoreError::Conflict { id: id.to_owned() },
+        _ => disk::at(path)(error),
+    })
+}
+
 pub(super) fn parse_map(bytes: &[u8]) -> Option<Content> {
     serde_saphyr::from_str(std::str::from_utf8(bytes).ok()?).ok()
 }

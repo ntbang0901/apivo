@@ -8,7 +8,7 @@ use super::{
     Content, StoreError, Workspace, disk,
     monitor::MONITORS,
     naming::{EXTENSION, free_name, slug, taken},
-    raw_text::{parse_map, put_text, read_or_empty, with_line, written_id},
+    raw_text::{parse_map, put_text, read_or_empty, read_seen, with_line, written_id},
 };
 
 /// Loại ghi trong nội dung của một monitor khi nó đi giữa các máy.
@@ -21,7 +21,7 @@ impl Workspace {
         if entry.problem.is_some() {
             return Ok(None);
         }
-        let mut map = parse_map(&read_or_empty(&entry.path)?).unwrap_or_default();
+        let mut map = parse_map(&read_seen(&entry.path, id)?).unwrap_or_default();
         for key in ["kind", "id"] {
             map.shift_remove(key);
         }
