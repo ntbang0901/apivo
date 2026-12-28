@@ -105,7 +105,16 @@
   flex-wrap: wrap;
   justify-content: center;
   gap: 8px;
+  max-width: 100%;
   margin-top: 10px;
+}
+
+/* A sidebar can be narrower than a long label, which would make the whole section scroll sideways. */
+.buttons > * {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* Mục gập trên thanh bên chỉ cao chừng trăm pixel, chỗ đó dành cho lời chỉ dẫn và nút bấm. */
