@@ -4,6 +4,7 @@ import type { AppSettings, ContentKind, ResponseView, SendReport, ViewOf } from 
 import { recall } from '@/state/memory';
 import { openSection } from '@/state/sections';
 import { useSettings } from '@/state/settings';
+import { expectBody } from './bodyCache';
 import { type FilterLanguage, guessLanguage } from './filter/suggest';
 import { firstMode, isEncoded, isJson, languageOf, type Mode, modesFor } from './kinds';
 import { type Expression, type Look, lookKey, type Tools, toolsOf } from './state';
@@ -94,6 +95,7 @@ export async function readBodyAhead(
   const section = openSection('response', id);
   if (!response?.size || (section && section !== 'body')) return;
   const look = recall<Look>(lookKey(id), {});
+  expectBody(name, id);
   const tools = toolsOf(id);
   const base = baseOf(name, response, look, how.jsonFirst);
   const read = (detected: ContentKind) => {

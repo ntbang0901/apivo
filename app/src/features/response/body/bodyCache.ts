@@ -17,6 +17,8 @@ export const cachedBody = (key: string): Body | undefined => cache.get(key);
 
 export function rememberBody(key: string, body: Body): void {
   cache.delete(key);
+  // Đọc xong thì tab có thể đã đóng hay đã gửi lại, lúc đó không còn gì để bỏ nó đi nữa.
+  if (!isWanted(body.wanted.view.id)) return;
   cache.set(key, body);
   let total = 0;
   for (const { text } of cache.values()) total += text.length;
@@ -37,26 +39,32 @@ onSlack(() => {
   for (const [key, { text }] of cache) if (text.length > SMALL) cache.delete(key);
 });
 
-/** Bỏ body của một response không còn tab nào đang xem. */
-function release(report: string): void {
-  const { reports } = useSends.getState();
-  if (allTabs().some((tab) => reports[reportKey(tab)]?.id === report)) return;
-  for (const [key, body] of cache) if (body.wanted.view.id === report) cache.delete(key);
+/** Response được đọc trước khi hiện ra, và tab sẽ hiện nó. */
+const expected = new Map<string, string>();
+
+export const expectBody = (report: string, tab: string): void => {
+  expected.set(report, tab);
+};
+
+/** Có tab đang xem response này, hay sắp hiện nó khi lần gửi xong. */
+function isWanted(report: string): boolean {
+  const { reports, sending } = useSends.getState();
+  const next = expected.get(report);
+  return allTabs()
+    .map(reportKey)
+    .some((key) => reports[key]?.id === report || (key === next && key in sending));
 }
 
-useSends.subscribe(({ reports }, { reports: before }) => {
-  if (reports === before) return;
-  for (const [key, old] of Object.entries(before)) {
-    if (reports[key]?.id !== old.id) release(old.id);
-  }
+function release(): void {
+  const { sending } = useSends.getState();
+  for (const [report, tab] of expected) if (!(tab in sending)) expected.delete(report);
+  for (const [key, body] of cache) if (!isWanted(body.wanted.view.id)) cache.delete(key);
+}
+
+useSends.subscribe(({ reports, sending }, before) => {
+  if (reports !== before.reports || sending !== before.sending) release();
 });
 
-useTabs.subscribe(({ model }, { model: before }) => {
-  if (model === before) return;
-  const open = new Set(allTabs(model).map(reportKey));
-  const { reports } = useSends.getState();
-  for (const key of allTabs(before).map(reportKey)) {
-    const report = open.has(key) ? undefined : reports[key];
-    if (report) release(report.id);
-  }
+useTabs.subscribe(({ model }, before) => {
+  if (model !== before.model) release();
 });

@@ -3,7 +3,7 @@ import type { SendReport, ViewInfo } from '@/engine/api';
 import { clearReport, showReport, useSends } from '@/state/send';
 import { useTabs } from '@/state/tabs';
 import { fakeEngine } from '../../../../tests/engine';
-import { dropBodies } from './bodyCache';
+import { dropBodies, expectBody } from './bodyCache';
 import { readAhead, type Wanted } from './useBody';
 
 const MB = 1024 * 1024;
@@ -19,6 +19,12 @@ const report = (id: string): SendReport => ({ id }) as SendReport;
 function open(...ids: string[]) {
   const tabs = ids.map((id) => ({ id: `item:${id}`, data: { type: 'item', id } }));
   useTabs.setState({ model: { version: 1, root: { type: 'tabset', id: 'main', tabs } } });
+}
+
+/** Mỗi response ở một tab riêng. */
+function view(...ids: string[]) {
+  open(...ids);
+  for (const id of ids) showReport(id, report(id));
 }
 
 /** `sizes` là số ký tự của từng response. Trả về những response đã phải đọc từ phần ruột. */
@@ -40,7 +46,7 @@ function served(sizes: Record<string, number> = {}) {
 
 beforeEach(() => {
   open();
-  useSends.setState({ reports: {} });
+  useSends.setState({ reports: {}, sending: {} });
   dropBodies();
 });
 
@@ -84,15 +90,16 @@ test('response mà tab khác còn đang xem thì chưa bỏ', async () => {
 
 test('kết quả bị xóa khỏi chỗ đang xem, không qua đóng tab, thì body cũng được bỏ', async () => {
   const read = served();
-  showReport('run', report('f1'));
-  await read('f1');
+  view('run');
+  await read('run');
   clearReport('run');
-  expect(await read('f1')).toEqual(['f1']);
+  expect(await read('run')).toEqual(['run']);
 });
 
 test('một body lớn không được giữ kèm những body lớn khác', async () => {
   const sizes = { g1: 9 * MB, g2: 9 * MB, g3: 10, g4: 10 };
   const read = served(sizes);
+  view('g1', 'g2', 'g3', 'g4');
   await read('g1', 'g3', 'g4');
   expect(await read('g3', 'g1')).toEqual([]);
   await read('g2');
@@ -101,6 +108,48 @@ test('một body lớn không được giữ kèm những body lớn khác', asy
 
 test('body vừa đọc luôn được giữ, dù một mình nó đã quá mức', async () => {
   const read = served({ h1: 100 * MB });
+  view('h1');
   await read('h1');
   expect(await read('h1')).toEqual([]);
+});
+
+test('body đọc xong khi tab đã đóng thì không giữ', async () => {
+  const read = served();
+  view('i1');
+  const reading = read('i1');
+  open();
+  await reading;
+  view('i1');
+  expect(await read('i1')).toEqual(['i1']);
+});
+
+test('đóng tab lúc đang gửi thì body về sau cũng không ở lại, tab còn mở thì có ngay', async () => {
+  const read = served();
+  const sending = { startedAt: 0, send: 's' };
+  const answer = async (id: string) => {
+    expectBody(id, id);
+    await read(id);
+    showReport(id, report(id));
+    useSends.setState({ sending: {} });
+  };
+  open('j1');
+  useSends.setState({ sending: { j1: sending } });
+  await answer('j1');
+  expect(await read('j1')).toEqual([]);
+
+  useSends.setState({ sending: { j2: sending } });
+  await answer('j2');
+  open('j1', 'j2');
+  expect(await read('j2')).toEqual(['j2']);
+});
+
+test('bấm gửi lại giữa chừng thì body của lần bị bỏ không ở lại', async () => {
+  const read = served();
+  open('k');
+  useSends.setState({ sending: { k: { startedAt: 0, send: 's1' } } });
+  expectBody('k1', 'k');
+  await read('k1');
+  showReport('k', report('k2'));
+  useSends.setState({ sending: {} });
+  expect(await read('k1')).toEqual(['k1']);
 });
