@@ -1,12 +1,12 @@
-//! Đọc `git status --porcelain=v2 -z`.
+//! Reads `git status --porcelain=v2 -z`.
 
 use crate::{Error, Git};
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Status {
-    /// `None` khi đang đứng ở một commit chứ không ở nhánh nào.
+    /// `None` when on a commit rather than a branch.
     pub branch: Option<String>,
-    /// `None` khi repo chưa có commit nào.
+    /// `None` when the repository has no commit yet.
     pub head: Option<String>,
     pub upstream: Option<String>,
     pub ahead: u32,
@@ -16,19 +16,19 @@ pub struct Status {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FileStatus {
-    /// Tính từ gốc repo, dùng `/`.
+    /// Relative to the root, with `/`.
     pub path: String,
-    /// Tên cũ, khi git đã biết file này được đổi tên.
+    /// The old name, when git knows the file was renamed.
     pub from: Option<String>,
-    /// Trạng thái trong index, `.` là không đổi, `?` là file mới.
+    /// State in the index; `.` is unchanged, `?` is a new file.
     pub index: char,
-    /// Trạng thái ngoài thư mục làm việc.
+    /// State in the working folder.
     pub tree: char,
     pub conflict: bool,
 }
 
 impl Git {
-    /// Mọi file đang khác commit cuối, cả ngoài thư mục đang làm.
+    /// Every file differing from the last commit, including outside the working folder.
     pub fn status(&self) -> Result<Status, Error> {
         let out = self.run(
             &[
@@ -63,7 +63,7 @@ fn parse(out: &str) -> Status {
             }
             continue;
         }
-        // Số trường trước đường dẫn khác nhau theo loại dòng.
+        // The number of fields before the path differs by line type.
         let (fields, conflict) = match record.chars().next() {
             Some('1') => (8, false),
             Some('2') => (9, false),

@@ -5,7 +5,7 @@ edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 license.workspace = true
-description = "Gọi lệnh git của người dùng và đọc những gì nó in ra"
+description = "Runs the user's git and reads what it prints"
 
 [dependencies]
 thiserror.workspace = true

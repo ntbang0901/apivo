@@ -1,33 +1,33 @@
-//! Các commit và nội dung file ở từng commit.
+//! Commits and file contents at each commit.
 
 use crate::{Error, Git};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Commit {
     pub id: String,
-    /// Mili giây từ 1970.
+    /// Milliseconds since 1970.
     pub at: i64,
     pub author: String,
     pub title: String,
-    /// Những file commit này đổi, so với commit cha đầu tiên. Trống ở commit ghép nhánh.
+    /// The files this commit changed against its first parent. Empty for a merge commit.
     pub files: Vec<Touched>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Touched {
-    /// `A` thêm, `M` sửa, `D` xóa, `R` đổi tên.
+    /// `A` added, `M` modified, `D` deleted, `R` renamed.
     pub status: char,
-    /// Tính từ gốc repo.
+    /// Relative to the repository root.
     pub path: String,
-    /// Tên trước khi đổi.
+    /// The name before renaming.
     pub from: Option<String>,
 }
 
 const FORMAT: &str = "--format=%x01%H%x00%at%x00%an%x00%s%x00";
 
 impl Git {
-    /// Các commit đụng tới những đường dẫn này, mới nhất đứng đầu. `follow` đi theo cả tên cũ, và chỉ
-    /// dùng được với đúng một file.
+    /// Commits touching these paths, newest first. `follow` also follows old names, and only works with
+    /// exactly one file.
     pub fn log(&self, paths: &[&str], limit: usize, follow: bool) -> Result<Vec<Commit>, Error> {
         let limit = format!("-n{limit}");
         let mut args = vec![
@@ -47,14 +47,14 @@ impl Git {
         args.extend(paths);
         match self.run(&args, self.local()) {
             Ok(out) => Ok(parse(&String::from_utf8_lossy(&out))),
-            // Repo vừa tạo thì `git log` báo lỗi.
+            // In a brand new repository `git log` fails.
             Err(_) if self.is_unborn() => Ok(vec![]),
             Err(error) => Err(error),
         }
     }
 
-    /// Mọi nội dung từng được commit của những file trong thư mục này: mã của nội dung và đường dẫn
-    /// tính từ thư mục. Mỗi nội dung một lần.
+    /// Every content ever committed for the files in this folder: the content id and the path relative
+    /// to the folder. Each content once.
     pub fn every_version(&self) -> Result<Vec<(String, String)>, Error> {
         let args = [
             "log",
@@ -80,7 +80,7 @@ impl Git {
         let mut seen = std::collections::HashSet::new();
         let mut found = vec![];
         while let (Some(change), Some(path)) = (fields.next(), fields.next()) {
-            // `:mode cũ, mode mới, mã cũ, mã mới, trạng thái`. File bị xóa có mã mới toàn số 0.
+            // `:old mode, new mode, old id, new id, status`. A deleted file has a new id of all zeros.
             let Some(id) = change.split(' ').nth(3) else {
                 continue;
             };
@@ -91,13 +91,13 @@ impl Git {
         Ok(found)
     }
 
-    /// Repo chưa có commit nào.
+    /// The repository has no commit yet.
     pub fn is_unborn(&self) -> bool {
         self.text(&["for-each-ref", "--count=1"])
             .is_ok_and(|refs| refs.is_empty())
     }
 
-    /// Nội dung của từng `<commit>:<đường dẫn từ gốc repo>`, `None` khi ở đó không có file.
+    /// The content of each `<commit>:<path from the repository root>`, `None` when there is no such file.
     pub fn blobs(&self, specs: &[String]) -> Result<Vec<Option<Vec<u8>>>, Error> {
         if specs.is_empty() {
             return Ok(vec![]);

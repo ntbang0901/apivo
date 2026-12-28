@@ -1,12 +1,12 @@
-//! Những lệnh ghi nhận nhiều file một lúc. Đường dẫn đi qua đầu vào chứ không nằm trong dòng lệnh, vì
-//! vài nghìn file là hệ điều hành không nhận nữa.
+//! Commands that record many files at once. Paths go through standard input instead of the command line,
+//! because the operating system refuses a few thousand files.
 
 use crate::{Error, Git, Limit};
 
 const FROM_INPUT: [&str; 2] = ["--pathspec-from-file=-", "--pathspec-file-nul"];
 
 impl Git {
-    /// Đưa các file vào index đúng như chúng đang có trên đĩa, kể cả việc đã bị xóa.
+    /// Stages the files exactly as they are on disk, deletions included.
     pub fn stage(&self, paths: &[&str]) -> Result<(), Error> {
         self.feed(
             &["update-index", "--add", "--remove", "-z", "--stdin"],
@@ -14,24 +14,24 @@ impl Git {
         )
     }
 
-    /// Bỏ các file khỏi index mà không đụng tới bản trên đĩa. File không có ở đó thì thôi.
+    /// Removes the files from the index without touching them on disk. A file not there is ignored.
     pub fn unstage(&self, paths: &[&str]) -> Result<(), Error> {
         self.feed(&["update-index", "--force-remove", "-z", "--stdin"], paths)
     }
 
-    /// Commit đúng những file này. File khác đã stage sẵn vẫn nằm yên ở đó.
+    /// Commits exactly these files. Other staged files stay as they are.
     pub fn commit(&self, message: &str, paths: &[&str]) -> Result<(), Error> {
         let args = ["commit", "-q", "-m", message, FROM_INPUT[0], FROM_INPUT[1]];
         self.feed(&args, paths)
     }
 
-    /// Đưa các file về đúng như ở commit cuối, cả trên đĩa lẫn trong index.
+    /// Restores the files to the last commit, both on disk and in the index.
     pub fn restore(&self, paths: &[&str]) -> Result<(), Error> {
         let args = ["restore", "--source=HEAD", "--staged", "--worktree"];
         self.feed(&[&args[..], &FROM_INPUT].concat(), paths)
     }
 
-    /// Danh sách trống thì không chạy, vì có lệnh sẽ hiểu là tất cả.
+    /// Does nothing for an empty list, because some commands would read it as everything.
     fn feed(&self, args: &[&str], paths: &[&str]) -> Result<(), Error> {
         if paths.is_empty() {
             return Ok(());

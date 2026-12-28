@@ -1,8 +1,8 @@
-//! Địa chỉ trang web của nơi chứa repo, tính từ địa chỉ remote.
+//! The web page of the repository host, worked out from the remote address.
 
 use url::Url;
 
-/// Trang mở yêu cầu gộp cho `branch`. `None` khi không biết nơi chứa repo là loại nào.
+/// The page that opens a merge request for `branch`. `None` when the kind of host is unknown.
 pub fn request_page(remote: &str, branch: &str) -> Option<String> {
     let place = Place::of(remote)?;
     let path = place.path.as_str();
@@ -27,7 +27,7 @@ pub fn request_page(remote: &str, branch: &str) -> Option<String> {
     Some(request_page_from(&start, branch))
 }
 
-/// Như [`request_page`], khi đã biết máy chủ là GitLab dù tên máy không nói ra.
+/// Like [`request_page`], when the server is known to be GitLab although its name does not say so.
 pub fn gitlab_page(remote: &str, branch: &str) -> Option<String> {
     let project = project_page(remote)?;
     Some(request_page_from(
@@ -36,7 +36,7 @@ pub fn gitlab_page(remote: &str, branch: &str) -> Option<String> {
     ))
 }
 
-/// Trang chính của repo trên máy chủ.
+/// The repository's home page on the server.
 pub fn project_page(remote: &str) -> Option<String> {
     let place = Place::of(remote)?;
     let is_project = place.path.contains('/');
@@ -45,8 +45,8 @@ pub fn project_page(remote: &str) -> Option<String> {
 
 const GITLAB_NEW: &str = "merge_requests/new?merge_request%5Bsource_branch%5D=";
 
-/// Phần đầu của trang mở yêu cầu gộp, chỉ còn thiếu tên nhánh, đọc từ lời máy chủ in ra khi push
-/// `branch`. Máy chủ tự dựng nói đúng tên máy, cổng và thư mục mà địa chỉ remote không cho biết.
+/// The start of the merge request page, missing only the branch name, read from what the server prints on
+/// pushing `branch`. A self-hosted server gets the host, port and folder right, which the remote address does not tell.
 pub fn request_start(said: &str, branch: &str) -> Option<String> {
     said.lines()
         .filter_map(|line| line.trim().strip_prefix("remote:"))
@@ -69,7 +69,7 @@ fn start_of(link: &str, branch: &str) -> Option<String> {
     {
         return Some(start.to_owned());
     }
-    // Nhánh đã có yêu cầu gộp thì máy chủ in trang của chính yêu cầu đó, ví dụ `…/merge_requests/12`.
+    // When the branch already has a merge request, the server prints that request's page, e.g. `…/merge_requests/12`.
     let (home, number) = link.trim_end_matches('/').rsplit_once('/')?;
     if number.is_empty() || !number.bytes().all(|byte| byte.is_ascii_digit()) {
         return None;
@@ -81,7 +81,7 @@ fn start_of(link: &str, branch: &str) -> Option<String> {
     Some(format!("{project}compare/"))
 }
 
-/// Trang mở yêu cầu gộp, từ phần đầu mà [`request_start`] đọc được.
+/// The page that opens a merge request, from the start read by [`request_start`].
 pub fn request_page_from(start: &str, branch: &str) -> String {
     let is_query = start.contains('?');
     let branch = if is_query {
@@ -96,7 +96,7 @@ fn encoded(branch: &str) -> String {
     url::form_urlencoded::byte_serialize(branch.as_bytes()).collect()
 }
 
-/// Trong đường dẫn thì dấu gạch chéo của tên nhánh được giữ nguyên.
+/// Slashes in a branch name are kept as they are in the path.
 fn in_path(branch: &str) -> String {
     encoded(branch).replace("%2F", "/")
 }
@@ -105,10 +105,10 @@ fn is_web(url: &Url) -> bool {
     matches!(url.scheme(), "http" | "https")
 }
 
-/// Máy và đường dẫn của một địa chỉ remote, kể cả dạng `git@máy:đường/dẫn`. Không kèm tên đăng nhập.
+/// Host and path of a remote address, including the `git@host:path/to` form. No username.
 struct Place {
     host: String,
-    /// Phần đầu của trang web, có cổng khi remote là địa chỉ web.
+    /// The start of the web page, with a port when the remote is a web address.
     site: String,
     path: String,
 }
@@ -250,7 +250,7 @@ mod tests {
         ] {
             assert_eq!(opened(link), None, "{link}");
         }
-        // Tên nhánh do git của máy này in ra thì không tính.
+        // A branch name printed by this machine's git does not count.
         assert_eq!(
             request_start("https://a.test/n/a/compare/fix/a\n", "fix/a"),
             None

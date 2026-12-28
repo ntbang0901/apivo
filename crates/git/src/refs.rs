@@ -1,4 +1,4 @@
-//! Nhánh và remote.
+//! Branches and remotes.
 
 use std::time::Duration;
 
@@ -6,7 +6,7 @@ use crate::{Error, Git, Limit};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Branch {
-    /// Nhánh ở remote mang cả tên remote, như `origin/main`.
+    /// A remote branch carries the remote name, such as `origin/main`.
     pub name: String,
     pub current: bool,
     pub remote: bool,
@@ -16,7 +16,7 @@ pub struct Branch {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Remote {
     pub name: String,
-    /// Đã bỏ mật khẩu.
+    /// With the password removed.
     pub url: String,
 }
 
@@ -36,7 +36,7 @@ impl Tracked {
     }
 }
 
-/// Những nhánh có ở một repo chưa chép về.
+/// The branches of a repository that has not been cloned yet.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct RemoteRefs {
     pub default: Option<String>,
@@ -159,7 +159,7 @@ impl Git {
         Ok(())
     }
 
-    /// Hỏi repo ở `url` có những nhánh nào.
+    /// Asks the repository at `url` which branches it has.
     pub fn remote_refs(&self, url: &str, limit: Limit<'_>) -> Result<RemoteRefs, Error> {
         let limit = Limit {
             timeout: limit.timeout.min(Duration::from_secs(60)),

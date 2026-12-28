@@ -1,52 +1,52 @@
-//! Chuyện gì đã xảy ra, nói bằng lời người không quen dòng lệnh hiểu được.
+//! What happened, said in words someone unfamiliar with the command line understands.
 
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum Error {
     #[error(
-        "máy này chưa có git. Hãy cài Git (trên macOS: chạy `xcode-select --install`) rồi thử lại"
+        "git is not installed on this machine. Install Git (on macOS, run `xcode-select --install`) and try again"
     )]
     Missing,
-    #[error("không chạy được git: {0}")]
+    #[error("could not run git: {0}")]
     Start(String),
-    #[error("quá {0} giây mà git chưa làm xong nên app đã dừng nó")]
+    #[error("git did not finish within {0} seconds, so it was stopped")]
     TimedOut(u64),
-    #[error("đã dừng")]
+    #[error("stopped")]
     Cancelled,
     #[error("{}", .trouble.explain(.said))]
     Failed {
         code: i32,
         trouble: Trouble,
-        /// Lời của git, đã bỏ mật khẩu.
+        /// What git said, with passwords removed.
         said: String,
     },
 }
 
-/// Loại lỗi hay gặp, để giao diện đưa ra đúng nút làm tiếp.
+/// Common kinds of failure, so the interface can offer the right next step.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Trouble {
-    /// Chưa đăng nhập được vào remote.
+    /// Could not sign in to the remote.
     Auth,
-    /// Máy chưa từng nối tới server qua SSH.
+    /// This machine has never connected to the server over SSH.
     HostKey,
-    /// Không nối được tới server.
+    /// The server is unreachable.
     Network,
-    /// Không có repo ở địa chỉ đó.
+    /// There is no repository at that address.
     NoRepo,
-    /// Push bị từ chối vì remote có commit mà máy này chưa có.
+    /// The push was rejected because the remote has commits this machine does not.
     Behind,
-    /// Có file đang sửa dở sẽ bị ghi đè.
+    /// Uncommitted files would be overwritten.
     Dirty,
-    /// Git chưa biết tên và email của người commit.
+    /// Git does not know the committer's name and email.
     Identity,
-    /// Đang có chỗ xung đột chưa giải quyết.
+    /// There are unresolved conflicts.
     Conflict,
-    /// Một lệnh git khác đang giữ kho.
+    /// Another git command is holding the repository.
     Locked,
-    /// Chẳng còn gì để commit, thường vì nơi khác vừa commit xong.
+    /// Nothing left to commit, usually because something else just committed.
     Nothing,
-    /// Đợi quá lâu, thường vì mạng.
+    /// Waited too long, usually because of the network.
     Slow,
-    /// Người dùng tự dừng.
+    /// The user stopped it.
     Stopped,
     Other,
 }
@@ -143,26 +143,32 @@ impl Trouble {
     fn explain(self, said: &str) -> String {
         let hint = match self {
             Self::Auth => {
-                "Git không đăng nhập được vào remote. Hãy mở terminal và chạy lệnh git này một lần để đăng nhập, rồi thử lại"
+                "Git could not sign in to the remote. Open a terminal, run this git command once to sign in, then try again"
             }
             Self::HostKey => {
-                "máy này chưa từng nối tới server đó. Hãy mở terminal và nối một lần bằng `ssh` để xác nhận, rồi thử lại"
+                "this machine has never connected to that server. Open a terminal and connect once with `ssh` to confirm it, then try again"
             }
-            Self::Network => "không nối được tới server chứa repo. Kiểm tra mạng rồi thử lại",
+            Self::Network => {
+                "could not reach the server that hosts the repository. Check your network and try again"
+            }
             Self::NoRepo => {
-                "không thấy repo ở địa chỉ này, hoặc tài khoản của bạn không được xem nó"
+                "no repository was found at this address, or your account cannot see it"
             }
-            Self::Behind => "remote có commit mà máy này chưa có. Hãy pull trước rồi push lại",
-            Self::Dirty => "có file đang sửa dở sẽ bị ghi đè. Hãy commit chúng trước rồi thử lại",
-            Self::Identity => "Git chưa biết tên và email của bạn để ghi vào commit",
-            Self::Conflict => "đang có chỗ xung đột chưa giải quyết",
+            Self::Behind => {
+                "the remote has commits this machine does not have. Pull first, then push again"
+            }
+            Self::Dirty => {
+                "uncommitted files would be overwritten. Commit them first, then try again"
+            }
+            Self::Identity => "Git does not know your name and email to record in the commit",
+            Self::Conflict => "there are unresolved conflicts",
             Self::Locked => {
-                "một lệnh git khác đang chạy trong repo này. Đợi nó xong rồi thử lại. Chắc chắn không còn lệnh nào đang chạy thì xóa file index.lock trong thư mục .git"
+                "another git command is running in this repository. Wait for it to finish and try again. If you are sure none is running, delete index.lock in the .git folder"
             }
             Self::Nothing => {
-                "không còn gì để commit, có thể nơi khác vừa commit những thay đổi này"
+                "there is nothing left to commit; something else may have just committed these changes"
             }
-            Self::Slow | Self::Stopped | Self::Other => "git không làm được việc này",
+            Self::Slow | Self::Stopped | Self::Other => "git could not do this",
         };
         let reason = said
             .lines()
@@ -170,7 +176,7 @@ impl Trouble {
             .find(|line| line.starts_with("fatal:") || line.starts_with("error:"))
             .or_else(|| said.lines().map(str::trim).find(|line| !line.is_empty()));
         match reason {
-            // Những lỗi đã hiểu rõ thì lời của git chỉ làm rối.
+            // For failures that are well understood, git's own words only confuse.
             Some(reason) if matches!(self, Self::Other | Self::Network | Self::Auth) => {
                 format!("{hint} ({reason})")
             }
@@ -179,7 +185,7 @@ impl Trouble {
     }
 }
 
-/// Git in lại địa chỉ, mà địa chỉ có thể kèm `tên:mật khẩu@`.
+/// Git prints addresses back, and an address may carry `name:password@`.
 pub fn hide_passwords(text: &str) -> String {
     let mut parts = text.split("://");
     let mut out = parts.next().unwrap_or_default().to_owned();
@@ -242,7 +248,7 @@ mod tests {
             ),
             Trouble::Network
         );
-        // Server trả lời được mà không cho vào thì không phải lỗi mạng.
+        // A server that answers but refuses access is not a network error.
         assert_eq!(
             of("fatal: unable to access 'https://x/': The requested URL returned error: 403"),
             Trouble::Auth

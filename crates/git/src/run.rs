@@ -1,4 +1,4 @@
-//! Chạy một lệnh git, có thời hạn và dừng được.
+//! Runs one git command, with a time limit and a way to stop it.
 
 use std::{
     io::{ErrorKind, Read, Write},
@@ -14,13 +14,13 @@ use std::{
 use crate::{Error, Git, hide_passwords};
 
 const LOOK_AGAIN: Duration = Duration::from_millis(3);
-/// Lệnh chỉ đọc trên máy. Repo rất lớn có thể mất lâu hơn, nhưng để người dùng đợi mãi còn tệ hơn.
+/// Commands that only read locally. A very large repository may take longer, but waiting forever is worse.
 pub(crate) const LOCAL: Duration = Duration::from_secs(20);
 
-/// Lệnh đã xong thì lời nói kèm chỉ là phần thêm. SSH dùng chung kết nối giữ ống này rất lâu.
+/// Once the command finished, extra output is just a bonus. A shared SSH connection holds this pipe for long.
 const LINGER: Duration = Duration::from_millis(500);
 
-/// Một lệnh được đợi bao lâu, và ai dừng được nó.
+/// How long a command is waited for, and who can stop it.
 #[derive(Clone, Copy, Debug)]
 pub struct Limit<'a> {
     pub timeout: Duration,
@@ -37,7 +37,7 @@ impl Default for Limit<'_> {
 }
 
 impl Limit<'_> {
-    /// Cho lệnh ghi nhiều file: lâu hơn lệnh đọc, và dừng giữa chừng thì tệ hơn đợi.
+    /// For commands writing many files: longer than reads, since stopping halfway is worse than waiting.
     pub fn writing() -> Self {
         Self {
             timeout: Duration::from_secs(120),
@@ -46,7 +46,7 @@ impl Limit<'_> {
     }
 }
 
-/// Lệnh git không dừng lại hỏi gì: không có cửa sổ nào cho người dùng trả lời.
+/// A git command that never stops to ask: there is no window for the user to answer in.
 pub fn command() -> Command {
     let mut command = Command::new("git");
     command
@@ -67,16 +67,16 @@ pub fn command() -> Command {
         .env("GCM_INTERACTIVE", "never")
         .env("GIT_EDITOR", "true")
         .env("GIT_PAGER", "cat")
-        // Chỉ đọc thì đừng khóa kho của người dùng đang chạy lệnh git khác.
+        // When only reading, do not lock the repository while the user runs another git command.
         .env("GIT_OPTIONAL_LOCKS", "0")
-        // Câu báo lỗi được đọc để biết chuyện gì xảy ra.
+        // Error messages are read to find out what happened.
         .env("LC_ALL", "C")
         .stdin(Stdio::null());
     command
 }
 
 impl Git {
-    /// Giới hạn cho những lệnh chỉ làm trên máy.
+    /// The limit for commands that only work locally.
     pub(crate) fn local(&self) -> Limit<'static> {
         Limit {
             timeout: self.patience,
@@ -89,7 +89,7 @@ impl Git {
         command
             .arg("-C")
             .arg(&self.dir)
-            // Thư mục tên `[cũ]` là chính nó, không phải một mẫu tìm file.
+            // A folder named `[old]` is itself, not a file pattern.
             .env("GIT_LITERAL_PATHSPECS", "1");
         if let Some(config) = &self.config {
             command
@@ -99,14 +99,14 @@ impl Git {
         command
     }
 
-    /// Chạy và trả về những gì in ra.
+    /// Runs and returns what it printed.
     pub fn run(&self, args: &[&str], limit: Limit<'_>) -> Result<Vec<u8>, Error> {
         let mut command = self.command();
         command.args(args);
         run(command, None, limit).map(|done| done.out)
     }
 
-    /// Chạy và trả về những gì git và máy chủ nói kèm theo, không phải kết quả của lệnh.
+    /// Runs and returns what git and the server said on the side, not the command's result.
     pub fn run_heard(&self, args: &[&str], limit: Limit<'_>) -> Result<String, Error> {
         let mut command = self.command();
         command.args(args);
@@ -148,7 +148,7 @@ fn run(mut command: Command, input: Option<Vec<u8>>, limit: Limit<'_>) -> Result
             _ => Error::Start(error.to_string()),
         })?;
     if let (Some(input), Some(mut pipe)) = (input, child.stdin.take()) {
-        // Ghi ở luồng riêng: git có thể in ra trong lúc còn đang đọc.
+        // Write from another thread: git may print while still reading.
         thread::spawn(move || pipe.write_all(&input));
     }
     let out = drain(child.stdout.take());
@@ -170,7 +170,7 @@ fn run(mut command: Command, input: Option<Vec<u8>>, limit: Limit<'_>) -> Result
             }
         }
     };
-    // Tiến trình con của git, như ssh, có thể còn giữ ống sau khi git đã thoát.
+    // Child processes of git, such as ssh, may still hold the pipes after git has exited.
     let rest = limit.timeout.saturating_sub(started.elapsed()).max(LOCAL);
     let (out, is_whole) = collect(&out, rest);
     if !is_whole {
@@ -181,7 +181,7 @@ fn run(mut command: Command, input: Option<Vec<u8>>, limit: Limit<'_>) -> Result
     if status.success() {
         return Ok(Done { out, said });
     }
-    // Vài lỗi, như xung đột khi ghép, lại nằm ở đầu ra chính.
+    // Some errors, such as merge conflicts, are on standard output.
     said.push_str(&String::from_utf8_lossy(&out));
     Err(Error::failed(status.code().unwrap_or(-1), &said))
 }
@@ -203,7 +203,7 @@ fn drain(pipe: Option<impl Read + Send + 'static>) -> mpsc::Receiver<Vec<u8>> {
     receive
 }
 
-/// Những gì đọc được trong `patience`, và đã đọc hết ống hay chưa.
+/// What could be read within `patience`, and whether the pipe was read to the end.
 fn collect(parts: &mpsc::Receiver<Vec<u8>>, patience: Duration) -> (Vec<u8>, bool) {
     let end = Instant::now() + patience;
     let mut all = vec![];

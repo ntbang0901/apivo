@@ -1,7 +1,7 @@
-//! Gọi lệnh `git` của người dùng, để cấu hình, khóa SSH và trình giữ mật khẩu của họ dùng được ngay.
+//! Runs the user's own `git`, so their settings, SSH keys and credential helper work right away.
 //!
-//! Cả app chỉ gọi git qua đây. Không lệnh nào được dừng lại hỏi, chạy hook hay chạy chương trình mà
-//! cấu hình nằm trong repo chỉ tới.
+//! The whole app calls git only through here. No command may stop to ask, run hooks, or run a program
+//! that settings inside the repository point to.
 
 mod error;
 mod files;
@@ -23,17 +23,17 @@ pub use run::{Limit, command};
 pub use status::{FileStatus, Status};
 pub use web::{gitlab_page, project_page, request_page, request_page_from, request_start};
 
-/// Một thư mục đang làm việc với git. Đường dẫn đưa vào lệnh tính từ thư mục này.
+/// A folder being worked on with git. Paths given to commands are relative to it.
 #[derive(Clone, Debug)]
 pub struct Git {
     dir: PathBuf,
-    /// Thay cho cấu hình git của người dùng, dành cho test.
+    /// Replaces the user's git config, for tests.
     config: Option<PathBuf>,
-    /// Đợi lâu nhất chừng này với những lệnh chỉ làm trên máy.
+    /// The longest wait for commands that only work locally.
     patience: Duration,
 }
 
-/// Lệnh đang chờ ghép hay rebase xong.
+/// The command waiting for a merge or rebase to finish.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Unfinished {
     Merge,
@@ -67,15 +67,15 @@ impl Git {
         &self.dir
     }
 
-    /// Thư mục gần nhất, kể cả chính nó, đang được git quản lý. Không chạy lệnh nào, vì gọi `git` trên
-    /// máy Mac chưa cài công cụ dòng lệnh sẽ bật hộp thoại đòi cài.
+    /// The nearest folder, itself included, that git manages. Runs no command, because calling `git` on a
+    /// Mac without the command line tools pops up an install dialog.
     pub fn repo_of(dir: &Path) -> Option<PathBuf> {
         dir.ancestors()
             .find(|dir| dir.join(".git").exists())
             .map(Path::to_owned)
     }
 
-    /// Nhánh đang đứng, đọc thẳng từ file để không phải chạy lệnh.
+    /// The current branch, read straight from the file to avoid running a command.
     pub fn branch_of(dir: &Path) -> Option<String> {
         let repo = Self::repo_of(dir)?;
         let head = std::fs::read_to_string(git_dir(&repo)?.join("HEAD")).ok()?;
@@ -86,7 +86,7 @@ impl Git {
         })
     }
 
-    /// Đường dẫn từ gốc repo tới thư mục này, có dấu `/` ở cuối, hoặc trống khi nó là gốc.
+    /// The path from the repository root to this folder, with a trailing `/`, or empty at the root.
     pub fn prefix(&self) -> Result<String, Error> {
         Ok(self
             .text(&["rev-parse", "--show-prefix"])?
@@ -110,19 +110,19 @@ impl Git {
         }
     }
 
-    /// Giá trị của một mục cấu hình, `None` khi chưa đặt.
+    /// The value of a config entry, `None` when unset.
     pub fn setting(&self, key: &str) -> Option<String> {
         let value = self.text(&["config", "--get", key]).ok()?;
         Some(value.trim_end().to_owned())
     }
 
-    /// Đặt một mục cấu hình cho riêng repo này.
+    /// Sets a config entry for this repository only.
     pub fn set_setting(&self, key: &str, value: &str) -> Result<(), Error> {
         self.text(&["config", key, value]).map(drop)
     }
 }
 
-/// Độ dài mã commit rút gọn.
+/// Length of an abbreviated commit id.
 pub const SHORT: usize = 7;
 
 fn git_dir(repo: &Path) -> Option<PathBuf> {
@@ -130,7 +130,7 @@ fn git_dir(repo: &Path) -> Option<PathBuf> {
     if !git.is_file() {
         return Some(git);
     }
-    // Worktree và submodule chỉ có một file trỏ sang chỗ thật.
+    // Worktrees and submodules only have a file pointing to the real place.
     let text = std::fs::read_to_string(git).ok()?;
     Some(repo.join(text.strip_prefix("gitdir:")?.trim()))
 }
