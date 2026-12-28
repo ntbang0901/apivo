@@ -5,7 +5,7 @@ edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 license.workspace = true
-description = "Cửa sổ của s1post"
+description = "API client for HTTP, gRPC and WebSocket"
 
 [features]
 # Cửa sổ không hiện ra, tự kiểm tra rồi tắt. Chỉ dành cho test.
