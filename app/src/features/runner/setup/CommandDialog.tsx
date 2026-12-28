@@ -30,11 +30,15 @@ function CommandDialog({ state, onClose }: { state: RunState; onClose: () => voi
   );
   return (
     <Dialog
-      title={t('Lệnh cho CI')}
-      description={t('Chạy cùng những request này từ dòng lệnh, đọc thẳng file của workspace.')}
+      title={t('Command for CI')}
+      description={t(
+        'Runs these same requests from the command line, straight from the workspace files.',
+      )}
       size="md"
       onClose={onClose}
-      extra={<Checkbox label={t('Ghi thêm báo cáo JUnit')} checked={junit} onChange={setJunit} />}
+      extra={
+        <Checkbox label={t('Also write a JUnit report')} checked={junit} onChange={setJunit} />
+      }
     >
       {!value && !problem && <Waiting />}
       {problem && <Banner kind="error">{sentence(problem)}</Banner>}
@@ -49,11 +53,11 @@ function CommandDialog({ state, onClose }: { state: RunState; onClose: () => voi
               data-first-focus
               onClick={() => void copyText(value.command)}
             >
-              {t('Sao chép')}
+              {t('Copy')}
             </Button>
           </div>
           <p className={styles.folder}>
-            {t('Chạy trong thư mục workspace: {folder}', { folder: value.folder })}
+            {t('Run it in the workspace folder: {folder}', { folder: value.folder })}
           </p>
           {value.gaps.length > 0 && (
             <ul className={styles.gaps}>
@@ -71,70 +75,74 @@ function CommandDialog({ state, onClose }: { state: RunState; onClose: () => voi
 function vaultText({ names, unlisted }: Extract<RunCommandGap, { kind: 'vault' }>): string {
   const listed = names.length
     ? t(
-        'Máy chạy cần két có các mục: {names}. Thêm bằng {cli} secret create, mở bằng biến môi trường {variable}. Không muốn mang két theo thì đổi sang biến bí mật.',
+        'The machine needs a vault with these items: {names}. Add them with {cli} secret create and unlock with the {variable} environment variable. To run without a vault, use secret variables instead.',
         { names: names.join(', '), variable: VAULT_PASSWORD_VARIABLE },
       )
-    : t('Máy chạy cần két của nó, mở bằng biến môi trường {variable}.', {
+    : t('The machine needs its own vault, unlocked with the {variable} environment variable.', {
         variable: VAULT_PASSWORD_VARIABLE,
       });
   if (!unlisted) return listed;
-  return `${listed} ${t('Script còn dùng những mục mà tên chỉ ghép được lúc chạy, nên chưa kể được ở đây.')}`;
+  return `${listed} ${t('Scripts also use items whose names are only put together while running, so they are not listed here.')}`;
 }
 
 function gapText(gap: RunCommandGap): string {
   switch (gap.kind) {
     case 'secrets':
       return t(
-        'Đặt biến môi trường trên máy chạy trước: {names}. Giá trị bí mật không có trong file.',
+        'Set these environment variables on the machine first: {names}. Secret values are not in the files.',
         {
           names: gap.variables.join(', '),
         },
       );
     case 'localValues':
       return t(
-        'Dòng lệnh dùng giá trị trong file, không thấy giá trị riêng trên máy này của: {names}.',
+        "The command uses the values in the files. It can't see this machine's own values of: {names}.",
         {
           names: gap.variables.join(', '),
         },
       );
     case 'questions':
       return t(
-        'Đặt câu trả lời vào biến môi trường trên máy chạy trước: {names}. Câu trả lời không nằm trong lệnh.',
+        'Set the answers in environment variables on the machine first: {names}. The answers are not part of the command.',
         {
           names: gap.variables.map((variable, at) => `${variable} (${gap.names[at]})`).join(', '),
         },
       );
     case 'presets':
       return t(
-        'Câu có sẵn giá trị thì máy chạy dùng giá trị đó, dù trong app bạn đã gõ khác: {names}. Muốn đổi thì thêm --answer vào lệnh.',
+        'Questions with a preset use that preset on the other machine, even if you typed something else here: {names}. Add --answer to the command to change one.',
         { names: gap.names.join(', ') },
       );
     case 'vault':
       return vaultText(gap);
     case 'vaultScripts':
       return t(
-        'Cờ --allow-vault-scripts cho mọi script trong lần chạy đọc két. Chỉ giữ nó khi bạn tin các script đó.',
+        '--allow-vault-scripts lets every script in the run read the vault. Keep it only if you trust those scripts.',
       );
     case 'aws':
-      return t('Máy chạy cần profile AWS trong ~/.aws: {names}.', {
+      return t('The machine needs these AWS profiles in ~/.aws: {names}.', {
         names: gap.profiles.join(', '),
       });
     case 'logins':
       return t(
-        'Những request này phải có người đăng nhập trên trình duyệt nên máy chạy không tự lấy token được: {names}. Đổi sang Client Credentials hoặc Lấy từ request đăng nhập.',
+        'These requests need someone to sign in with a browser, so the machine cannot get a token by itself: {names}. Switch to Client Credentials or From a login request.',
         { names: gap.requests.join(', ') },
       );
     case 'together':
-      return t('Phần chạy cùng lúc trong một vòng chỉ có tác dụng khi lưu thành cách chạy có tên.');
+      return t(
+        'Requests run side by side within an iteration only when the run configuration is saved under a name.',
+      );
     case 'split':
-      return t('Mỗi collection một lệnh, nên biến không truyền từ collection trước sang sau.');
+      return t(
+        "There is one command per collection, so variables don't carry over from one to the next.",
+      );
     case 'cookies':
-      return t('Cookie đang có trong app không theo sang, lệnh bắt đầu với kho cookie trống.');
+      return t("Cookies in the app don't come along. The command starts with an empty cookie jar.");
     case 'proxy':
-      return t('Proxy đặt trong app không theo sang. Thêm --proxy nếu máy chạy cần.');
+      return t("The app's proxy doesn't come along. Add --proxy if the machine needs one.");
     case 'certificates':
-      return t('Chứng chỉ client đặt trong app không theo sang. Thêm --ssl-client-cert nếu cần.');
+      return t("The app's client certificates don't come along. Add --ssl-client-cert if needed.");
     case 'dataOutside':
-      return t('File dữ liệu nằm ngoài workspace, nên máy khác sẽ không có file đó.');
+      return t("The data file is outside the workspace, so other machines won't have it.");
   }
 }

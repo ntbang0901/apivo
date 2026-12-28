@@ -2,15 +2,15 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, test, vi } from 'vitest';
 import type { ExportPlan } from '@/engine/api';
-import { addEnglish, setLanguage } from '@/i18n';
+import { addVietnamese, setLanguage } from '@/i18n';
 import { platform } from '@/platform';
 import { blankCollection, blankRequest } from '@/state/blank';
 import { DialogHost } from '@/ui/dialogs';
 import { ToastHost } from '@/ui/toast';
 import { fakeEngine } from '../../../tests/engine';
 import { fillWorld } from '../../../tests/world';
-import { english } from './english';
 import { type ExportRequest, openExport } from './open';
+import { vietnamese } from './vietnamese';
 
 const plan = (change: Partial<ExportPlan> = {}): ExportPlan => ({
   files: [
@@ -32,7 +32,7 @@ const plan = (change: Partial<ExportPlan> = {}): ExportPlan => ({
 
 const system = platform.hasSystemDialogs;
 afterEach(() => {
-  setLanguage('vi');
+  setLanguage('en');
   platform.hasSystemDialogs = system;
   vi.restoreAllMocks();
 });
@@ -61,12 +61,12 @@ test('ghi vào thư mục đang có file trùng tên thì hỏi trước khi tha
     'export.plan': () => plan(),
     'export.write': ({ overwrite }) => ({ clashes: overwrite ? [] : ['a.json'] }),
   });
-  await userEvent.click(await screen.findByRole('radio', { name: 'Các file trong một thư mục' }));
-  await userEvent.click(button('Xuất'));
-  expect(await screen.findByRole('dialog', { name: 'Thay 1 file đang có?' })).toBeVisible();
+  await userEvent.click(await screen.findByRole('radio', { name: 'Files in a folder' }));
+  await userEvent.click(button('Export'));
+  expect(await screen.findByRole('dialog', { name: 'Replace 1 existing file?' })).toBeVisible();
   expect(engine.paramsOf('export.write')).toHaveLength(1);
-  await userEvent.click(button('Thay file'));
-  await screen.findByText('Đã xuất');
+  await userEvent.click(button('Replace'));
+  await screen.findByText('Exported');
   expect(engine.paramsOf('export.write').at(-1)).toMatchObject({
     path: '/ra',
     asZip: false,
@@ -82,8 +82,8 @@ test('mở được thư mục chứa file chỉ khi app có hộp chọn file c
     'export.plan': () => plan(),
     'export.write': () => ({ clashes: [] }),
   });
-  await userEvent.click(await screen.findByRole('button', { name: 'Xuất' }));
-  await userEvent.click(await screen.findByRole('button', { name: 'Mở thư mục chứa file' }));
+  await userEvent.click(await screen.findByRole('button', { name: 'Export' }));
+  await userEvent.click(await screen.findByRole('button', { name: 'Open containing folder' }));
   expect(reveal).toHaveBeenCalledWith('/ra/Kho.zip');
   // Hộp lưu của hệ điều hành đã hỏi trước khi đè.
   expect(engine.paramsOf('export.write')[0]).toMatchObject({ asZip: true, overwrite: true });
@@ -103,9 +103,9 @@ test('chỗ không chuyển được và chỗ viết thẳng đều dẫn tới
     })),
   );
   // Cùng một lý do chỉ nói một lần, và danh sách dài được gấp lại.
-  expect(await screen.findByText(/^Liên kết không đi theo/)).toBeVisible();
+  expect(await screen.findByText(/^The link is not exported/)).toBeVisible();
   expect(screen.getAllByRole('button', { name: /^Kho \// })).toHaveLength(4);
-  await userEvent.click(button('Xem thêm 4 chỗ'));
+  await userEvent.click(button('Show 4 more'));
   expect(screen.getAllByRole('button', { name: /^Kho \// })).toHaveLength(8);
 });
 
@@ -126,12 +126,12 @@ test('không đọc được thì nói vì sao và thử lại được', async 
       return plan();
     },
   });
-  expect(await screen.findByRole('alert')).toHaveTextContent('Không thấy thư mục');
-  expect(button('Xuất')).toBeDisabled();
+  expect(await screen.findByRole('alert')).toHaveTextContent('Folder is missing');
+  expect(button('Export')).toBeDisabled();
   isBroken = false;
-  await userEvent.click(button('Thử lại'));
+  await userEvent.click(button('Try again'));
   expect(await screen.findByText('a.json')).toBeVisible();
-  expect(button('Xuất')).toBeEnabled();
+  expect(button('Export')).toBeEnabled();
 });
 
 test('mất liên lạc ngay từ đầu thì thử lại lấy được cả danh sách định dạng', async () => {
@@ -150,13 +150,13 @@ test('mất liên lạc ngay từ đầu thì thử lại lấy được cả da
   });
   const dialog = await latest();
   await dialog.findByRole('alert');
-  const format = dialog.getByRole('combobox', { name: 'Định dạng' });
+  const format = dialog.getByRole('combobox', { name: 'Format' });
   expect(format).toHaveTextContent('Postman v2.1');
   isLost = false;
-  await userEvent.click(dialog.getByRole('button', { name: 'Thử lại' }));
+  await userEvent.click(dialog.getByRole('button', { name: 'Try again' }));
   await dialog.findByText('a.json');
   await userEvent.click(format);
-  expect(await screen.findByRole('option', { name: 'ZIP của apivo' })).toBeVisible();
+  expect(await screen.findByRole('option', { name: 'apivo ZIP' })).toBeVisible();
 });
 
 test('vừa đổi lựa chọn thì chưa xuất được cho tới khi biết file mới trông ra sao', async () => {
@@ -169,19 +169,19 @@ test('vừa đổi lựa chọn thì chưa xuất được cho tới khi biết 
           })
         : plan({ secrets: [{ item: 'c', name: 'Kho', variables: ['khoa'] }], isText: true }),
   });
-  await userEvent.click(await screen.findByRole('checkbox', { name: 'Ghi cả giá trị bí mật' }));
+  await userEvent.click(await screen.findByRole('checkbox', { name: 'Include secret values' }));
   await waitFor(() =>
     expect(engine.paramsOf('export.plan').at(-1)).toMatchObject({ secrets: true }),
   );
-  expect(button('Xuất kèm bí mật')).toBeDisabled();
-  expect(button('Sao chép kèm bí mật')).toBeDisabled();
+  expect(button('Export with secrets')).toBeDisabled();
+  expect(button('Copy with secrets')).toBeDisabled();
   answer(plan({ secrets: [{ item: 'c', name: 'Kho', variables: ['khoa'] }], isText: true }));
-  await waitFor(() => expect(button('Xuất kèm bí mật')).toBeEnabled());
-  expect(button('Sao chép kèm bí mật')).toBeEnabled();
+  await waitFor(() => expect(button('Export with secrets')).toBeEnabled());
+  expect(button('Copy with secrets')).toBeEnabled();
 });
 
 test('chọn tiếng Anh thì câu về thứ không đi theo và nhãn chỗ viết thẳng cũng là tiếng Anh', async () => {
-  addEnglish(english);
+  addVietnamese(vietnamese);
   setLanguage('en');
   open({
     'export.plan': () =>
@@ -219,8 +219,8 @@ test('biến toàn cục được gọi đúng tên ở chỗ viết thẳng và
   });
   await waitFor(() => expect(screen.getAllByRole('dialog').length).toBeGreaterThan(0));
   const dialog = within(screen.getAllByRole('dialog').at(-1) as HTMLElement);
-  expect(await dialog.findByRole('button', { name: 'Biến toàn cục' })).toBeVisible();
-  expect(dialog.getByText('· biến token').parentElement).toHaveTextContent('Biến toàn cục');
+  expect(await dialog.findByRole('button', { name: 'Globals' })).toBeVisible();
+  expect(dialog.getByText('· biến token').parentElement).toHaveTextContent('Globals');
 });
 
 test('workspace chặn thì chưa xuất được, cất vào biến ngay tại đây rồi tính lại', async () => {
@@ -248,10 +248,10 @@ test('workspace chặn thì chưa xuất được, cất vào biến ngay tại 
     },
   });
   const dialog = await latest();
-  expect(await dialog.findByText(/đang chặn, nên xử lý xong mới xuất được/)).toBeVisible();
-  expect(dialog.getByRole('button', { name: 'Xuất' })).toBeDisabled();
-  await userEvent.click(dialog.getByRole('button', { name: 'Cất vào biến bí mật' }));
-  await waitFor(() => expect(dialog.getByRole('button', { name: 'Xuất' })).toBeEnabled());
+  expect(await dialog.findByText(/resolve them before exporting/)).toBeVisible();
+  expect(dialog.getByRole('button', { name: 'Export' })).toBeDisabled();
+  await userEvent.click(dialog.getByRole('button', { name: 'Move to a secret variable' }));
+  await waitFor(() => expect(dialog.getByRole('button', { name: 'Export' })).toBeEnabled());
   expect(engine.paramsOf('scan.move')).toEqual([
     {
       drafts: [],
@@ -273,21 +273,21 @@ test('nhiều nơi có bí mật cùng tên thì nói rõ của nơi nào, và q
   let secrets = [token('a', 'Máy tôi'), token('b', 'Production'), token('globals', 'globals')];
   open({ 'export.plan': () => plan({ secrets }) });
   const dialog = await latest();
-  expect(await dialog.findByText(/^3 giá trị bí mật không nằm trong file/)).toHaveTextContent(
+  expect(await dialog.findByText(/^3 giá trị bí mật không nằm in file/)).toHaveTextContent(
     'token (Máy tôi); token (Production); token (Biến toàn cục).',
   );
   secrets = [{ item: 'a', name: 'Kho', variables: many }];
-  await userEvent.click(dialog.getByRole('checkbox', { name: 'Ghi cả giá trị bí mật' }));
-  expect(await dialog.findByText(/khoa11 và 18 biến nữa/)).toHaveTextContent('30 giá trị bí mật');
+  await userEvent.click(dialog.getByRole('checkbox', { name: 'Include secret values' }));
+  expect(await dialog.findByText(/khoa11 and 18 more/)).toHaveTextContent('Secret values: 30');
 });
 
 test('chuyển sang xuất toàn bộ thì tên hộp thoại đổi theo', async () => {
   const engine = open({ 'export.plan': () => plan() }, { items: ['c'], canWiden: true });
   const dialog = await latest();
-  expect(dialog.getByRole('heading', { name: 'Xuất “Kho”' })).toBeVisible();
-  await userEvent.click(dialog.getByRole('radio', { name: 'Toàn bộ dữ liệu' }));
-  expect(dialog.getByRole('heading', { name: 'Xuất toàn bộ dữ liệu' })).toBeVisible();
+  expect(dialog.getByRole('heading', { name: 'Export “Kho”' })).toBeVisible();
+  await userEvent.click(dialog.getByRole('radio', { name: 'All data' }));
+  expect(dialog.getByRole('heading', { name: 'Export all data' })).toBeVisible();
   await waitFor(() => expect(engine.paramsOf('export.plan').at(-1)).not.toHaveProperty('items'));
-  await userEvent.click(dialog.getByRole('radio', { name: 'Mục đang mở' }));
-  expect(dialog.getByRole('heading', { name: 'Xuất “Kho”' })).toBeVisible();
+  await userEvent.click(dialog.getByRole('radio', { name: 'The open item' }));
+  expect(dialog.getByRole('heading', { name: 'Export “Kho”' })).toBeVisible();
 });

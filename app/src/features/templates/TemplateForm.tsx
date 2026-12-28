@@ -21,24 +21,24 @@ export function TemplateForm({ view, name, onName, values, onValues }: Props) {
     <>
       <div className={styles.fields}>
         {view.about && <p className={styles.about}>{view.about}</p>}
-        <TextField label={t('Tên collection')} value={name} onChange={onName} selectOnFocus />
+        <TextField label={t('Collection name')} value={name} onChange={onName} selectOnFocus />
         {view.ask.map((blank) => (
           <TextField
             key={blank.name}
             label={blank.label || blank.name}
-            hint={blank.secret && t('Cất trong kho mã hóa của máy này, không nằm trong file.')}
+            hint={blank.secret && t("Kept in this machine's encrypted store, never in a file.")}
             type={blank.secret ? 'password' : 'text'}
             value={values[blank.name] ?? blank.value}
             onChange={(value) => onValues({ ...values, [blank.name]: value })}
           />
         ))}
       </div>
-      <section aria-label={t('Xem trước')} className={styles.preview}>
+      <section aria-label={t('Preview')} className={styles.preview}>
         <ContentPreview
           nodes={branches}
           read={async (id) => {
             const branch = branches.find((one) => one.id === id);
-            if (!branch) throw new Error(t('Mẫu này vừa đổi, hãy chọn lại'));
+            if (!branch) throw new Error(t('This template just changed. Pick it again.'));
             return branch.doc;
           }}
         />

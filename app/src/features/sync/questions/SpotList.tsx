@@ -40,7 +40,7 @@ function SpotChoice({ spot, other, isOther, onPick }: SpotProps) {
   const isBrief = !areShort(spot.current, spot.other);
   const isCovered = JSON.stringify(spot.current) === JSON.stringify(spot.other);
   const sides = [
-    { takes: false, whose: t('Bản đang dùng'), side: spot.current, twin: spot.other },
+    { takes: false, whose: t('Current version'), side: spot.current, twin: spot.other },
     { takes: true, whose: other, side: spot.other, twin: spot.current },
   ];
   return (
@@ -49,7 +49,7 @@ function SpotChoice({ spot, other, isOther, onPick }: SpotProps) {
         {title}
       </h3>
       {isCovered && (
-        <p className={styles.covered}>{t('Hai giá trị khác nhau nhưng đang bị che.')}</p>
+        <p className={styles.covered}>{t('These values differ, but both are hidden.')}</p>
       )}
       <div
         className={clsx(styles.pair, isBrief && styles.above)}
@@ -91,7 +91,7 @@ function SpotChoice({ spot, other, isOther, onPick }: SpotProps) {
           );
         })}
       </div>
-      {isBrief && <Long spot={spot} titles={[t('Bản đang dùng'), other]} />}
+      {isBrief && <Long spot={spot} titles={[t('Current version'), other]} />}
     </section>
   );
 }
@@ -121,7 +121,7 @@ export function SpotList({ question, picks, onPick }: Props) {
           onPick={(isOther) => onPick(spot.key, isOther)}
         />
       ))}
-      {!spots.length && <p className={styles.same}>{t('Hai bản giờ đã giống nhau.')}</p>}
+      {!spots.length && <p className={styles.same}>{t('Both versions are now the same.')}</p>}
     </div>
   );
 }

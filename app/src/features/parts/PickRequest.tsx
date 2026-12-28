@@ -64,7 +64,7 @@ function PickRequest({
       onClose={() => close()}
       onSubmit={() => chosen && close(chosen)}
     >
-      <SearchField label={t('Tìm theo tên hoặc URL')} value={query} onChange={setQuery} />
+      <SearchField label={t('Search by name or URL')} value={query} onChange={setQuery} />
       <div role="radiogroup" aria-label={label} className={styles.list}>
         {found.map(({ one, trail }) => (
           <label key={one.id} className={styles.row}>
@@ -82,8 +82,10 @@ function PickRequest({
             <span className={styles.trail}>{trail}</span>
           </label>
         ))}
-        {found.length === 0 && <p className={styles.none}>{t('Không có request nào khớp')}</p>}
-        {found.length === SHOWN && <p className={styles.none}>{t('Còn nữa, gõ vài chữ để tìm')}</p>}
+        {found.length === 0 && <p className={styles.none}>{t('No matching requests')}</p>}
+        {found.length === SHOWN && (
+          <p className={styles.none}>{t('There are more. Type to search')}</p>
+        )}
       </div>
     </Dialog>
   );

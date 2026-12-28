@@ -26,7 +26,7 @@ export function Secret({ draft, change, filled, name, label, hint }: SecretProps
       type="password"
       mono
       value={draft.secrets[name] ?? ''}
-      placeholder={filled.includes(name) ? t('Đang có. Gõ vào đây để thay.') : undefined}
+      placeholder={filled.includes(name) ? t('Saved. Type here to replace.') : undefined}
       hint={hint}
       onChange={(value) => change({ secrets: { ...draft.secrets, [name]: value } })}
     />
@@ -58,7 +58,7 @@ export function Choice<T extends string>({
 export function Advanced({ filled, children }: { filled: boolean; children: ReactNode }) {
   return (
     <details className={styles.advanced} open={filled || undefined}>
-      <summary>{t('Nâng cao')}</summary>
+      <summary>{t('Advanced')}</summary>
       <div className={styles.inside}>{children}</div>
     </details>
   );

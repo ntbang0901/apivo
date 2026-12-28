@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { addEnglish, sentence, setLanguage, t } from '.';
+import { addVietnamese, sentence, setLanguage, t } from '.';
 
-afterEach(() => setLanguage('vi'));
+afterEach(() => setLanguage('en'));
 
 describe('chữ trên màn hình', () => {
   it('điền giá trị vào chỗ trống, chỗ nào thiếu thì để nguyên', () => {
@@ -13,14 +13,14 @@ describe('chữ trên màn hình', () => {
   });
 
   it('tiếng Anh chọn số ít hay số nhiều theo con số', () => {
-    addEnglish({ '{count} con mèo': '{count} {count:cat|cats}' });
+    addVietnamese({ '{count} con mèo': '{count} {count:cat|cats}' });
     setLanguage('en');
     const say = (count: number) => t('{count} con mèo', { count });
     expect([0, 1, 2].map(say)).toEqual(['0 cats', '1 cat', '2 cats']);
   });
 
   it('lời phân biệt hai nghĩa của một câu chỉ để tra bản dịch, không hiện ra', () => {
-    addEnglish({ 'Vỏ§của quả': 'Peel', 'Vỏ§của ốc': 'Shell' });
+    addVietnamese({ 'Vỏ§của quả': 'Peel', 'Vỏ§của ốc': 'Shell' });
     expect(t('Vỏ§của quả')).toBe('Vỏ');
     setLanguage('en');
     expect([t('Vỏ§của quả'), t('Vỏ§của ốc'), t('Vỏ§chưa dịch')]).toEqual(['Peel', 'Shell', 'Vỏ']);

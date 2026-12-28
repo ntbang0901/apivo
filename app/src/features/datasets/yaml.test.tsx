@@ -11,9 +11,9 @@ import { YamlTab } from './yaml';
 const open = (id: string) => render(<YamlTab tab={{ type: 'datasetText', id }} />);
 const shown = async () =>
   EditorView.findFromDOM(
-    await screen.findByRole('textbox', { name: 'Nội dung YAML' }),
+    await screen.findByRole('textbox', { name: 'YAML content' }),
   ) as EditorView;
-const save = () => screen.getByRole('button', { name: /Lưu/ });
+const save = () => screen.getByRole('button', { name: /Save/ });
 const engineWith = (text: () => string) =>
   fakeEngine({ 'dataset.text': () => ({ text: text(), revision: '1' }) });
 
@@ -81,10 +81,10 @@ test('đọc lại từ file khi còn chữ chưa lưu thì hỏi trước', asy
   const editor = await shown();
   act(() => editor.dispatch({ changes: { from: 0, insert: '# đang gõ\n' } }));
 
-  await userEvent.click(screen.getByRole('button', { name: 'Đọc lại từ file' }));
-  expect(await screen.findByText('Bỏ chữ chưa lưu?')).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Reload from file' }));
+  expect(await screen.findByText('Discard unsaved text?')).toBeInTheDocument();
   expect(editor.state.doc.toString()).toContain('# đang gõ');
-  await userEvent.click(screen.getByRole('button', { name: 'Bỏ đi' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Discard' }));
 
   await vi.waitFor(async () => expect((await shown()).state.doc.toString()).toBe('name: cũ'));
 });

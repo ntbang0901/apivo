@@ -14,7 +14,7 @@ export function useScriptDocs(id: string, phase: ScriptPhase, scripts: Scripts):
   return useMemo(() => {
     const phases: ScriptPhase[] =
       phase === 'afterResponse' ? ['afterResponse', 'beforeRequest'] : ['beforeRequest'];
-    const outer: OuterScript[] = own ? [{ from: t('Trước khi gửi'), code: own }] : [];
+    const outer: OuterScript[] = own ? [{ from: t('Pre-request'), code: own }] : [];
     for (const one of phases) {
       for (const level of levels) {
         if (level.scripts[one]) outer.push({ from: level.name, code: level.scripts[one] });

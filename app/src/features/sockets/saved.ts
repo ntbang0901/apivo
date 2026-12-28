@@ -30,7 +30,7 @@ function nameOf({ text }: SocketMessage, count: number): string {
     .split('\n')
     .map((line) => line.trim())
     .find(Boolean);
-  if (!line) return t('Tin {number}', { number: formatNumber(count + 1) });
+  if (!line) return t('Message {number}', { number: formatNumber(count + 1) });
   // Cắt giữa một emoji thì còn lại nửa ký tự, và file không ghi được nữa.
   const letters = [...line];
   return letters.length > 40 ? `${letters.slice(0, 40).join('')}…` : line;
@@ -67,7 +67,9 @@ export function loadSaved(id: string, saved: SavedMessage): void {
   editDoc<'websocket'>(id, { message: { type: saved.type, text: saved.text } });
   markLoaded(id, saved.id);
   if (isKept) return;
-  undoable(t('Đã thay tin đang soạn'), () => editDoc<'websocket'>(id, { message: before }));
+  undoable(t('Replaced the message being written'), () =>
+    editDoc<'websocket'>(id, { message: before }),
+  );
 }
 
 export const renameSaved = (id: string, message: string, name: string): void =>
@@ -86,7 +88,7 @@ export function removeSaved(id: string, message: string): void {
   const gone = messagesOf(id)[index];
   if (!gone) return;
   change(id, (all) => all.filter((one) => one.id !== message));
-  undoable(t('Đã xóa tin “{name}”', { name: namedOr(gone.name) }), () =>
+  undoable(t('Deleted the message “{name}”', { name: namedOr(gone.name) }), () =>
     change(id, (all) =>
       all.some((one) => one.id === gone.id) ? all : all.toSpliced(index, 0, gone),
     ),

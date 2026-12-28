@@ -27,19 +27,19 @@ function PasteDialog({ needs, close }: { needs: Needs; close: (ids?: string[]) =
   const { unsaved } = needs;
   return (
     <Dialog
-      title={t('Dán từ workspace khác')}
+      title={t('Paste from another workspace')}
       description={
         missingEnvironments(needs).length > 0 &&
-        t('Thứ sắp dán dùng tới những môi trường mà workspace này chưa có.')
+        t("What you're pasting uses environments this workspace doesn't have.")
       }
-      submitLabel={t('Dán')}
+      submitLabel={t('Paste')}
       onClose={() => close()}
       onSubmit={() => close(chosen)}
     >
       {unsaved.length > 0 && (
         <p className={styles.note}>
           {t(
-            'Còn chữ chưa lưu ở {names}. Bản được dán là bản đã lưu, chữ chưa lưu vẫn ở lại workspace kia.',
+            '{names} still has unsaved changes. The saved version is pasted; the unsaved changes stay in the other workspace.',
             { names: quoted(unsaved) },
           )}
         </p>

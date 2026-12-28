@@ -91,10 +91,10 @@ function Unlock({ item, close }: Props) {
       await call('vault.unlock', { words, recovery });
       close(true);
       if (recovery) {
-        toast(t('Đã mở két bằng mã khôi phục'), {
+        toast(t('Vault unlocked with the recovery code'), {
           kind: 'ok',
-          description: t('Nên đặt mật khẩu mới để lần sau không phải dùng mã.'),
-          action: { label: t('Đặt mật khẩu mới…'), run: () => void changePassword(words) },
+          description: t("Set a new password so you won't need the code next time."),
+          action: { label: t('Set a new password…'), run: () => void changePassword(words) },
           timeout: 20_000,
         });
       }
@@ -109,13 +109,13 @@ function Unlock({ item, close }: Props) {
   };
   return (
     <Dialog
-      title={t('Mở khóa két')}
+      title={t('Unlock the vault')}
       description={
         item === undefined
           ? undefined
-          : t('Request đang chờ “{name}”. Mở khóa xong nó tự đi tiếp.', { name: item })
+          : t('A request is waiting for “{name}”. It continues once you unlock.', { name: item })
       }
-      submitLabel={t('Mở khóa')}
+      submitLabel={t('Unlock')}
       submitDisabled={!words.trim()}
       busy={busy}
       onClose={() => close(false)}
@@ -125,7 +125,7 @@ function Unlock({ item, close }: Props) {
       extra={
         later && (
           <Button variant="ghost" onClick={later}>
-            {t('Để sau')}
+            {t('Later')}
           </Button>
         )
       }
@@ -133,18 +133,18 @@ function Unlock({ item, close }: Props) {
       {recovery ? (
         <TextField
           key="code"
-          label={t('Mã khôi phục')}
+          label={t('Recovery code')}
           mono
           autoFocus
           value={words}
           onChange={change}
           error={problem}
-          hint={t('Chữ hoa hay chữ thường, có gạch nối hay không đều được.')}
+          hint={t('Upper or lower case, with or without dashes.')}
         />
       ) : (
         <TextField
           key="password"
-          label={t('Mật khẩu của két')}
+          label={t('Vault password')}
           type="password"
           autoFocus
           value={words}
@@ -160,7 +160,7 @@ function Unlock({ item, close }: Props) {
           setRecovery(!recovery);
         }}
       >
-        {recovery ? t('Dùng mật khẩu') : t('Quên mật khẩu? Dùng mã khôi phục')}
+        {recovery ? t('Use the password') : t('Forgot the password? Use the recovery code')}
       </button>
       {recovery && (
         <button
@@ -168,7 +168,7 @@ function Unlock({ item, close }: Props) {
           className={styles.link}
           onClick={() => void resetVault().then((done) => done && close(true))}
         >
-          {t('Mất cả mã khôi phục? Đặt lại két…')}
+          {t('Lost the recovery code too? Reset the vault…')}
         </button>
       )}
     </Dialog>

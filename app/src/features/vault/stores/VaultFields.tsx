@@ -10,19 +10,21 @@ import { Advanced, Choice, type FieldsProps, Secret } from './fields';
 function methods(tools: KeystoreTools | null) {
   const file = {
     value: 'tokenFile' as const,
-    label: t('Token của lệnh vault (~/.vault-token)'),
-    description: tools?.vaultTokenFile ? t('Đã thấy trên máy này') : t('Đọc lúc cần, không chép'),
+    label: t('Token of the vault command (~/.vault-token)'),
+    description: tools?.vaultTokenFile
+      ? t('Found on this machine')
+      : t('Read when needed, not copied'),
   };
   const browser = {
     value: 'oidc' as const,
-    label: t('Đăng nhập trên trình duyệt (OIDC)'),
-    description: t('Như lệnh vault login'),
+    label: t('Sign in with the browser (OIDC)'),
+    description: t('Same as vault login'),
   };
   const rest: { value: VaultMethod; label: string; description?: string }[] = [
-    { value: 'token', label: t('Dán token') },
-    { value: 'password', label: t('Tên và mật khẩu (userpass, LDAP, Okta)') },
+    { value: 'token', label: t('Paste a token') },
+    { value: 'password', label: t('Username and password (userpass, LDAP, Okta)') },
     { value: 'appRole', label: 'AppRole' },
-    { value: 'jwt', label: t('JWT từ nhà cung cấp riêng') },
+    { value: 'jwt', label: t('JWT from your own provider') },
   ];
   return tools?.vaultTokenFile ? [file, browser, ...rest] : [browser, ...rest, file];
 }
@@ -42,25 +44,24 @@ export function VaultFields({ tools, ...props }: FieldsProps & { tools: Keystore
   const { method, address } = draft;
   return (
     <>
-      {text('address', t('Địa chỉ'), 'https://vault.example.com:8200')}
+      {text('address', t('URL'), 'https://vault.example.com:8200')}
       {sendsPlain(address) && (
         <Banner kind="warn">
-          {t('Địa chỉ http:// ngoài máy này: token đi qua mạng không mã hóa.')}
+          {t('An http:// address outside this machine: the token crosses the network unencrypted.')}
         </Banner>
       )}
       <Choice
-        label={t('Cách đăng nhập')}
+        label={t('Sign-in method')}
         value={method}
         options={methods(tools)}
         onChange={(method) => change({ method })}
       />
       {method === 'token' && <Secret {...props} name="token" label="Token" />}
-      {method === 'oidc' &&
-        text('role', 'Role', undefined, t('Để trống là role mặc định của Vault.'))}
+      {method === 'oidc' && text('role', 'Role', undefined, t("Empty uses Vault's default role."))}
       {method === 'password' && (
         <>
           <Choice<PasswordKind>
-            label={t('Loại')}
+            label={t('Type')}
             value={draft.engine}
             options={[
               { value: 'userpass', label: 'Userpass' },
@@ -69,12 +70,12 @@ export function VaultFields({ tools, ...props }: FieldsProps & { tools: Keystore
             ]}
             onChange={(engine) => change({ engine })}
           />
-          {text('username', t('Tên đăng nhập'))}
+          {text('username', t('Username'))}
           <Secret
             {...props}
             name="password"
-            label={t('Mật khẩu')}
-            hint={t('Để trống thì app hỏi khi cần và không cất lại.')}
+            label={t('Password')}
+            hint={t("Empty means the app asks when needed and doesn't keep it.")}
           />
         </>
       )}
@@ -88,7 +89,7 @@ export function VaultFields({ tools, ...props }: FieldsProps & { tools: Keystore
         <>
           {text('issuer', 'Issuer', 'https://login.example.com')}
           {text('clientId', 'Client ID')}
-          {text('scope', 'Scope', 'openid', t('openid luôn được thêm vào.'))}
+          {text('scope', 'Scope', 'openid', t('openid is always added.'))}
           {text('role', 'Role')}
         </>
       )}
@@ -99,7 +100,7 @@ export function VaultFields({ tools, ...props }: FieldsProps & { tools: Keystore
         {['oidc', 'password', 'appRole', 'jwt'].includes(method) &&
           text(
             'mount',
-            t('Mount của cách đăng nhập'),
+            t('Mount of the sign-in method'),
             { oidc: 'oidc', password: draft.engine, appRole: 'approle', jwt: 'jwt' }[
               method as 'oidc'
             ],
@@ -107,19 +108,19 @@ export function VaultFields({ tools, ...props }: FieldsProps & { tools: Keystore
         {(method === 'oidc' || method === 'jwt') &&
           text(
             'redirect',
-            t('Địa chỉ callback'),
+            t('Callback URL'),
             method === 'oidc' ? 'http://localhost:8250/oidc/callback' : 'http://127.0.0.1/callback',
-            t('Phải nằm trong danh sách được phép của nhà cung cấp.'),
+            t("Must be on the provider's allowed list."),
           )}
         <Checkbox
-          label={t('Không kiểm chứng chỉ của Vault')}
+          label={t("Don't verify Vault's certificate")}
           checked={draft.skipVerify}
           onChange={(skipVerify) => change({ skipVerify })}
         />
         {draft.skipVerify && (
           <Banner kind="warn">
             {t(
-              'Ai chen được vào đường mạng sẽ lấy được token. Nên thêm CA của công ty ở trang Chứng chỉ thay cho tùy chọn này.',
+              "Anyone who can get in the middle of the network will get the token. Prefer adding your company's CA on the Certificates page.",
             )}
           </Banner>
         )}

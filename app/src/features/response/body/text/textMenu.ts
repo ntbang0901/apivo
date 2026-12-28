@@ -62,16 +62,16 @@ export function valueWork(id: string, body: Body, place: Place) {
     try {
       const value = await readValue(body.wanted.view, place);
       if (value) await run(value);
-      else toast(t('Không có giá trị nào ở chỗ này'));
+      else toast(t('There is no value here'));
     } catch (error) {
-      toastError(t('Chưa đọc được giá trị này'), error);
+      toastError(t("Couldn't read this value"), error);
     }
   };
   const withPath = (run: (path: NonNullable<Value['path']>, raw: string) => unknown) =>
     withValue(({ path, raw }) =>
       path
         ? run(path, raw)
-        : toast(t('Giá trị này do bộ lọc tính ra nên không có đường dẫn trong response')),
+        : toast(t('This value was computed by the filter, so it has no path in the response')),
     );
   return {
     withValue,
@@ -92,24 +92,26 @@ function valueMenu(id: string, body: Body, place: Place): MenuEntry[] {
   const work = valueWork(id, body, place);
   const { withValue, withPath } = work;
   return [
-    { label: t('Chép giá trị'), icon: Copy, onSelect: work.copyValue },
-    hasPaths && { label: t('Chép đường dẫn'), onSelect: work.copyPath },
+    { label: t('Copy value'), icon: Copy, onSelect: work.copyValue },
+    hasPaths && { label: t('Copy path'), onSelect: work.copyPath },
     hasPaths &&
       saved && {
-        label: t('Chép biến lấy giá trị này'),
+        label: t('Copy a variable that reads this value'),
         onSelect: withPath((path) => {
           const text = responseRef(saved, jsonPath(path));
           if (!text)
-            return toast(t('Đường dẫn có dấu ngoặc nhọn nên không viết được trong {{ }}.'));
+            return toast(t('The path contains braces, so it cannot be written inside {{ }}.'));
           return copyText(
             text,
-            t('Đã sao chép'),
-            t('Dán vào request khác, app sẽ lấy giá trị này từ response mới nhất.'),
+            t('Copied'),
+            t(
+              'Paste it into another request and the app takes this value from the latest response.',
+            ),
           );
         }),
       },
     hasPaths && {
-      label: t('Lọc theo đường dẫn này'),
+      label: t('Filter by this path'),
       onSelect: withPath((path) => {
         const filter = { language: 'jsonpath' as const, text: jsonPath(path) };
         changeTools(id, { draft: filter.text, language: null, filter });
@@ -117,9 +119,9 @@ function valueMenu(id: string, body: Body, place: Place): MenuEntry[] {
       }),
     },
     '-',
-    { label: t('Lưu vào biến…'), onSelect: work.saveToVariable },
+    { label: t('Save to variable…'), onSelect: work.saveToVariable },
     {
-      label: t('Cất vào két…'),
+      label: t('Move to the vault…'),
       onSelect: withValue(({ path, text }) =>
         keepInVault({ name: lastName(path ?? []), value: text }),
       ),
@@ -129,12 +131,14 @@ function valueMenu(id: string, body: Body, place: Place): MenuEntry[] {
     hasPaths &&
       kind === 'json' &&
       isHttp(id) && {
-        label: t('Kiểm tra giá trị này'),
+        label: t('Check this value'),
         icon: ListChecks,
         onSelect: withPath((path, raw) => {
           const { row, onlyKind } = checkOfValue(path, raw);
           const note = onlyKind
-            ? t('Chỉ kiểm tra kiểu dữ liệu, vì giá trị quá dài hoặc trông như bí mật.')
+            ? t(
+                'It only checks the data type, because the value is too long or looks like a secret.',
+              )
             : undefined;
           return addChecks(id, [row], note);
         }),
@@ -142,7 +146,7 @@ function valueMenu(id: string, body: Body, place: Place): MenuEntry[] {
     hasPaths &&
       kind === 'json' &&
       isHttp(id) && {
-        label: t('Kiểm tra trường này luôn có'),
+        label: t('Check this field is always there'),
         onSelect: withPath((path) => addChecks(id, [jsonCheck(jsonPath(path), 'exists')])),
       },
   ];
@@ -160,25 +164,25 @@ export function textMenu(id: string, body: Body, isJson: boolean, pointed: Point
     void run(await nameOfSelection(body, isJson, pointed));
   return [
     selection !== '' && {
-      label: t('Chép đoạn đang chọn'),
+      label: t('Copy selection'),
       icon: Copy,
       onSelect: () => void copyText(selection),
     },
     selection !== '' && {
-      label: t('Lưu đoạn đang chọn vào biến…'),
+      label: t('Save selection to variable…'),
       onSelect: withName((name) => saveToVariable({ id: requestOf(id), name, value: selection })),
     },
     selection !== '' && {
-      label: t('Cất đoạn đang chọn vào két…'),
+      label: t('Move the selection to the vault…'),
       onSelect: withName((name) => keepInVault({ name, value: selection })),
     },
     ...(selection === '' ? [] : transformItems(selection)),
     selection !== '' && (isJson || link !== undefined) && '-',
     link !== undefined && {
-      label: t('Mở link thành request mới'),
+      label: t('Open link as a new request'),
       onSelect: () => void openLink(id, link),
     },
-    link !== undefined && { label: t('Chép link'), onSelect: () => void copyText(link) },
+    link !== undefined && { label: t('Copy link'), onSelect: () => void copyText(link) },
     link !== undefined && isJson && '-',
     ...(isJson ? valueMenu(id, body, place) : []),
   ];

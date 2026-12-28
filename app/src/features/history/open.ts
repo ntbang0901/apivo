@@ -29,7 +29,7 @@ export async function openEntry(
 }
 
 function prepare(entry: HistoryEntry): Promise<string | null> {
-  return attempt(t('Chưa mở được lần gửi này'), async () => {
+  return attempt(t("Couldn't open this send"), async () => {
     const isHere = whileHere();
     const { item } = entry;
     if (isSaved(item)) {

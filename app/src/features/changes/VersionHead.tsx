@@ -14,7 +14,7 @@ export function VersionHead({ version }: { version: VersionView }) {
       <time title={momentOf(at)} dateTime={new Date(at).toISOString()}>
         {formatAgo(at)}
       </time>
-      <span className={styles.who}>{author ?? t('Trên máy này')}</span>
+      <span className={styles.who}>{author ?? t('On this machine')}</span>
       {title && <span className={styles.message}>{title}</span>}
     </p>
   );

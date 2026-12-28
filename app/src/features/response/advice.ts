@@ -31,9 +31,9 @@ export function adviceFor(id: string, { response }: SendReport): Advice | null {
     label,
     run: () => showSection('response', id, section),
   });
-  const readBody = inResponse('body', t('Xem body'));
-  const openAuth = inRequest('auth', t('Mở Xác thực'));
-  const again: Step = { label: t('Gửi lại'), run: () => void send(id) };
+  const readBody = inResponse('body', t('View body'));
+  const openAuth = inRequest('auth', t('Open Auth'));
+  const again: Step = { label: t('Send again'), run: () => void send(id) };
 
   switch (status) {
     case 301:
@@ -43,37 +43,37 @@ export function adviceFor(id: string, { response }: SendReport): Advice | null {
     case 308:
       return {
         text: t(
-          'Địa chỉ mới nằm ở header Location. App chỉ tự đi theo khi được bật trong Cài đặt.',
+          'The new URL is in the Location header. The app only follows it when that is turned on in Settings.',
         ),
         steps: [
-          inResponse('headers', t('Xem Headers')),
-          inRequest('settings', t('Mở cài đặt của request')),
+          inResponse('headers', t('View headers')),
+          inRequest('settings', t('Open request settings')),
         ],
       };
     case 400:
     case 422:
       return {
-        text: t('Body của response thường nói rõ chỗ nào sai.'),
-        steps: [readBody, inRequest('body', t('Sửa body đang gửi'))],
+        text: t('The response body usually says what is wrong.'),
+        steps: [readBody, inRequest('body', t('Edit the body being sent'))],
       };
     case 401: {
       const [scheme] = header('www-authenticate').split(/[\s,]/);
       return {
         text: scheme
-          ? t('Server đòi đăng nhập bằng {scheme}.', { scheme })
-          : t('Kiểm tra kiểu xác thực và token đang dùng còn hạn không.'),
+          ? t('The server asks for {scheme} sign-in.', { scheme })
+          : t('Check the auth type and whether the token has expired.'),
         steps: [openAuth],
       };
     }
     case 403:
       return {
-        text: t('Kiểm tra tài khoản hoặc token đang dùng có quyền này không.'),
+        text: t('Check whether the account or token in use has this permission.'),
         steps: [openAuth, readBody],
       };
     case 404:
       return {
-        text: t('Kiểm tra đường dẫn và giá trị của các biến nằm trong đó.'),
-        steps: [inRequest('params', t('Mở Params')), readBody],
+        text: t('Check the path and the values of the variables in it.'),
+        steps: [inRequest('params', t('Open Params')), readBody],
       };
     case 405: {
       const methods = header('allow')
@@ -81,47 +81,49 @@ export function adviceFor(id: string, { response }: SendReport): Advice | null {
         .flatMap((one) => one.trim().toUpperCase() || []);
       return {
         text: methods.length
-          ? t('Server nhận: {methods}.', { methods: methods.join(', ') })
-          : t('Chọn method khác ở đầu thanh địa chỉ.'),
+          ? t('The server accepts: {methods}.', { methods: methods.join(', ') })
+          : t('Choose another method at the start of the URL bar.'),
         steps: methods.slice(0, MOST_METHODS).map((method) => ({
-          label: t('Đổi sang {method}', { method }),
+          label: t('Change to {method}', { method }),
           run: () => editDoc<'request'>(id, { method }),
         })),
       };
     }
     case 406:
       return {
-        text: t('Sửa hoặc bỏ header Accept.'),
-        steps: [inRequest('headers', t('Mở Headers'))],
+        text: t('Change or remove the Accept header.'),
+        steps: [inRequest('headers', t('Open Headers'))],
       };
     case 407:
       return {
-        text: t('Điền tên đăng nhập và mật khẩu của proxy.'),
-        steps: [{ label: t('Mở cài đặt proxy'), run: () => void openProxy(id) }],
+        text: t('Enter the proxy username and password.'),
+        steps: [{ label: t('Open proxy settings'), run: () => void openProxy(id) }],
       };
     case 409:
       return {
-        text: t('Lấy lại bản mới nhất rồi thử lại. Body thường nói rõ đụng ở đâu.'),
+        text: t(
+          'Fetch the latest version and try again. The body usually says what the conflict is.',
+        ),
         steps: [readBody],
       };
     case 415:
       return {
-        text: t('Chọn đúng kiểu body, hoặc sửa header Content-Type.'),
+        text: t('Choose the right body type, or change the Content-Type header.'),
         steps: [
           ...switchToJson(id),
-          inRequest('body', t('Mở Body')),
-          inRequest('headers', t('Mở Headers')),
+          inRequest('body', t('Open Body')),
+          inRequest('headers', t('Open Headers')),
         ],
       };
     case 429:
     case 503: {
       const wait = waitFrom(header('retry-after'));
-      return { text: wait ?? t('Chờ một lúc rồi gửi lại.'), steps: [again] };
+      return { text: wait ?? t('Wait a moment, then send again.'), steps: [again] };
     }
   }
   if (status < 500 || status > 599) return null;
   return {
-    text: t('Body của response và log của server thường nói rõ lý do.'),
+    text: t('The response body and the server log usually say why.'),
     steps: [readBody, again],
   };
 }
@@ -142,20 +144,20 @@ function switchToJson(id: string): Step[] {
         : header,
     );
     editDoc<'request'>(id, { body: { ...body, type: 'json', text }, headers: freed });
-    undoable(t('Đã chuyển body sang JSON'), () => editDoc<'request'>(id, { body, headers }));
+    undoable(t('Body switched to JSON'), () => editDoc<'request'>(id, { body, headers }));
   };
-  return [{ label: t('Chuyển body sang JSON'), run }];
+  return [{ label: t('Switch the body to JSON'), run }];
 }
 
 /** `Retry-After` là số giây, hoặc một thời điểm. */
 function waitFrom(value: string): string | null {
   if (/^\d+$/.test(value)) {
-    return t('Server muốn chờ {count} giây rồi mới gửi lại.', {
+    return t('The server wants you to wait {count} {count:second|seconds} before sending again.', {
       count: formatNumber(Number(value)),
     });
   }
   const at = Date.parse(value);
   if (Number.isNaN(at)) return null;
   const time = formatDate(at, { dateStyle: 'medium', timeStyle: 'medium' });
-  return t('Server muốn chờ tới {time} rồi mới gửi lại.', { time });
+  return t('The server wants you to wait until {time} before sending again.', { time });
 }

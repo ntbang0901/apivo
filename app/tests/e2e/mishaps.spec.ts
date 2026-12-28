@@ -9,7 +9,7 @@ const logOf = (bridge: Bridge) => readFile(join(bridge.folder, 'data/logs/s1post
 
 async function run(page: Page, command: string): Promise<void> {
   await page.keyboard.press('ControlOrMeta+Shift+P');
-  const search = page.getByRole('dialog', { name: 'Tìm nhanh' }).getByRole('combobox');
+  const search = page.getByRole('dialog', { name: 'Quick search' }).getByRole('combobox');
   await search.fill(`> ${command}`);
   await page.keyboard.press('Enter');
 }
@@ -28,7 +28,7 @@ test('một khung hỏng thì chỉ khung đó báo lỗi, tải lại cửa s�
     else await route.continue();
   });
   await page.keyboard.press('Meta+Shift+y');
-  await expect(page.getByText('Phần này gặp lỗi')).toBeVisible();
+  await expect(page.getByText('This part ran into an error')).toBeVisible();
   await expect.poll(() => logOf(bridge)).toContain('screen crashed at sidebar:history');
 
   // Phần soạn request vẫn dùng được như thường.
@@ -39,8 +39,8 @@ test('một khung hỏng thì chỉ khung đó báo lỗi, tải lại cửa s�
 
   await page.unroute('**/rpc');
   await page.getByRole('button', { name: 'Tải lại cửa sổ' }).click();
-  await expect(page.getByRole('listbox', { name: 'Các lần gửi', exact: true })).toBeVisible();
-  await expect(page.getByText('Phần này gặp lỗi')).toBeHidden();
+  await expect(page.getByRole('listbox', { name: 'Sends', exact: true })).toBeVisible();
+  await expect(page.getByText('This part ran into an error')).toBeHidden();
 });
 
 test('lỗi không ai đón được báo ra màn hình, và nhật ký không giữ chữ của người dùng', async ({
@@ -51,17 +51,17 @@ test('lỗi không ai đón được báo ra màn hình, và nhật ký không g
   await page.evaluate(() => {
     setTimeout(() => JSON.parse('mat-khau-cua-toi'));
   });
-  await expect(page.getByText('App vừa gặp lỗi').first()).toBeVisible();
+  await expect(page.getByText('The app ran into an error').first()).toBeVisible();
   await expect.poll(() => logOf(bridge)).toContain('SyntaxError');
   expect(await logOf(bridge)).not.toContain('mat-khau');
   // Lời báo lỗi được đọc riêng cho người dùng trình đọc màn hình, nên nút này không tìm được theo vai.
-  await page.getByText('Hiện nhật ký', { exact: true }).click();
+  await page.getByText('Show log', { exact: true }).click();
   await expect(page.getByText(join(bridge.folder, 'data/logs/s1post.log')).first()).toBeVisible();
 });
 
 test('tải lại cửa sổ ngay khi vừa gõ thì chữ vẫn còn', async ({ openApp }) => {
   const page = await openApp();
-  const address = page.getByRole('combobox', { name: 'Địa chỉ' }).filter({ visible: true });
+  const address = page.getByRole('combobox', { name: 'URL' }).filter({ visible: true });
   await page.keyboard.press('Meta+t');
   await expect(address).toBeFocused();
   await page.keyboard.type('https://a.test/vua-go');

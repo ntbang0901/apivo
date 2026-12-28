@@ -32,7 +32,7 @@ test('làm mới bằng bàn phím xong thì phím vẫn ở nút đó', async (
   });
   fillWorld();
   render(<TokensTab />);
-  const refresh = await screen.findByRole('button', { name: 'Làm mới' });
+  const refresh = await screen.findByRole('button', { name: 'Refresh' });
   refresh.focus();
   await userEvent.keyboard('{Enter}');
   await waitFor(() => expect(refresh).toHaveFocus());
@@ -47,7 +47,7 @@ test('giá trị đang xem chỉ bị che lại khi chính token đó đổi', a
   });
   fillWorld();
   render(<TokensTab />);
-  await userEvent.click(await screen.findByRole('button', { name: 'Hiện Refresh token' }));
+  await userEvent.click(await screen.findByRole('button', { name: 'Show Refresh token' }));
   expect(await screen.findByText('ma-lam-moi')).toBeVisible();
   const lists = () => engine.paramsOf('token.list').length;
 

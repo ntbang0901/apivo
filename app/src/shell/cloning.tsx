@@ -43,9 +43,9 @@ export async function cloneInto(url: string, target: string, job: string): Promi
   const [first] = workspaces;
   if (!first) {
     const agreed = await confirm({
-      title: t('Repo này chưa có workspace nào'),
-      message: t('Đã lấy repo về {path}. App tạo workspace ngay trong đó nhé?', { path }),
-      confirmLabel: t('Tạo workspace'),
+      title: t('No workspace in this repository yet'),
+      message: t('Cloned to {path}. Create a workspace right there?', { path }),
+      confirmLabel: t('Create workspace'),
     });
     if (agreed) await createWorkspace(path, lastPart(path));
     return;
@@ -68,8 +68,8 @@ interface ChooseProps {
 function Choose({ root, paths, close }: ChooseProps) {
   return (
     <Dialog
-      title={t('Repo này có {count} workspace', { count: paths.length })}
-      description={t('Chọn cái muốn mở. Những cái khác vẫn mở được sau bằng Mở thư mục.')}
+      title={t('Workspaces in this repository: {count}', { count: paths.length })}
+      description={t('Choose the one to open. You can open the others later with Open folder.')}
       onClose={() => close()}
     >
       {paths.map((path) => (
@@ -82,8 +82,8 @@ function Choose({ root, paths, close }: ChooseProps) {
 }
 
 const STAGES: Record<CloneStage, () => string> = {
-  receiving: () => t('Đang tải về'),
-  unpacking: () => t('Đang bung file'),
+  receiving: () => t('Downloading'),
+  unpacking: () => t('Unpacking files'),
 };
 
 export function CloneProgress({ job, onStop }: { job: string; onStop: () => void }) {
@@ -100,16 +100,16 @@ export function CloneProgress({ job, onStop }: { job: string; onStop: () => void
     <div className={styles.progress}>
       <div
         role="progressbar"
-        aria-label={t('Tiến độ lấy repo')}
+        aria-label={t('Clone progress')}
         aria-valuenow={percent}
         className={styles.bar}
       >
         <div className={styles.fill} style={{ transform: `scaleX(${percent / 100})` }} />
       </div>
       <span className={styles.stage} role="status">
-        {now ? `${STAGES[now.stage]()} ${percent}%` : t('Đang nối tới server…')}
+        {now ? `${STAGES[now.stage]()} ${percent}%` : t('Connecting to the server…')}
       </span>
-      <Button onClick={onStop}>{t('Dừng')}</Button>
+      <Button onClick={onStop}>{t('Stop')}</Button>
     </div>
   );
 }

@@ -21,7 +21,12 @@ export function SidePanelArea() {
       <header className={styles.heading}>
         <h2 className={styles.name}>{(panel.heading ?? panel.title)()}</h2>
         {panel.tools && <panel.tools key={opened} tab={active} />}
-        <IconButton label={t('Đóng khung phải')} icon={X} size="sm" onClick={() => choose(null)} />
+        <IconButton
+          label={t('Close right panel')}
+          icon={X}
+          size="sm"
+          onClick={() => choose(null)}
+        />
       </header>
       <div className={styles.content}>
         <Safe place={`panel:${panel.id}`} of={opened}>

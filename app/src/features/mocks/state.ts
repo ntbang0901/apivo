@@ -103,7 +103,9 @@ export function showCall(mock: string, run: number, seq: number): void {
 }
 
 export async function startMock(mock: string, lan = false): Promise<void> {
-  const running = await attempt(t('Chưa chạy được mock'), () => call('mock.start', { mock, lan }));
+  const running = await attempt(t('Could not run the mock'), () =>
+    call('mock.start', { mock, lan }),
+  );
   if (!running) return;
   // Lần chạy mới thì xem nhật ký của nó.
   look(mock, { run: running.run, seq: null });
@@ -112,12 +114,12 @@ export async function startMock(mock: string, lan = false): Promise<void> {
     const { port, holder } = running.busy;
     toast(
       holder
-        ? t('Cổng {port} đang bị {holder} dùng nên mock chạy ở {actual}', {
+        ? t('Port {port} is used by {holder}, so the mock runs on {actual}', {
             port,
             holder,
             actual: running.port,
           })
-        : t('Cổng {port} đang bận nên mock chạy ở {actual}', { port, actual: running.port }),
+        : t('Port {port} is busy, so the mock runs on {actual}', { port, actual: running.port }),
       { kind: 'warn', timeout: 8_000 },
     );
   }
@@ -125,7 +127,7 @@ export async function startMock(mock: string, lan = false): Promise<void> {
 }
 
 export async function stopMock(mock: string): Promise<void> {
-  await attempt(t('Chưa dừng được mock'), () => call('mock.stop', { mock }));
+  await attempt(t('Could not stop the mock'), () => call('mock.stop', { mock }));
   await refresh();
 }
 
@@ -135,14 +137,14 @@ export const toggleMock = (mock: string): Promise<void> =>
 export async function useScenario(mock: string, scenario: string): Promise<void> {
   // Mock chạy theo bản đã lưu, nên kịch bản vừa thêm hay vừa sửa phải lưu rồi mới dùng được.
   if (docOf(mock)?.dirty && (await save(mock)) === null) return;
-  await attempt(t('Chưa đổi được kịch bản'), () => call('mock.use', { mock, scenario }));
+  await attempt(t('Could not switch the scenario'), () => call('mock.use', { mock, scenario }));
   await refresh();
 }
 
 /** Renaming writes the file, so pending edits have to reach it first. `true` once renamed. */
 export async function renameScenario(mock: string, from: string, to: string): Promise<boolean> {
   if (docOf(mock)?.dirty && (await save(mock)) === null) return false;
-  const done = await attempt(t('Chưa đổi được tên kịch bản'), async () => {
+  const done = await attempt(t('Could not rename the scenario'), async () => {
     await call('mock.renameScenario', { mock, from, to });
     return true;
   });
@@ -154,7 +156,7 @@ export async function renameScenario(mock: string, from: string, to: string): Pr
   return true;
 }
 
-export const copyUrl = (url: string): Promise<void> => copyText(url, t('Đã chép URL'), url);
+export const copyUrl = (url: string): Promise<void> => copyText(url, t('URL copied'), url);
 
 /** Request nháp gọi thẳng vào mock, để thử ngay. */
 export function openRequestTo(url: string, method = 'GET'): void {

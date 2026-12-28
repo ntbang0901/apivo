@@ -52,7 +52,7 @@ export function CodeSection({ id, doc }: { id: string; doc: MockDoc }) {
   const extensions = useMemo(
     () => [
       sendGutter(
-        (address) => t('Gọi thử {address}', { address }),
+        (address) => t('Try {address}', { address }),
         (method, path) => void trySend(id, method, path),
       ),
       jsdocTooltips,
@@ -86,13 +86,13 @@ export function CodeSection({ id, doc }: { id: string; doc: MockDoc }) {
 
   const addHelper = async () => {
     const typed = await ask({
-      title: t('File dùng chung mới'),
-      label: t('Tên file trong lib'),
+      title: t('New shared file'),
+      label: t('File name in lib'),
       placeholder: 'tinh-tien',
-      submitLabel: t('Thêm'),
+      submitLabel: t('Add'),
       check: (value) =>
         helpers.some((one) => one.name.toLowerCase() === scenarioName(value))
-          ? t('Đã có file tên này')
+          ? t('A file with this name already exists')
           : needsLetter(value),
       hint: (value) => nameHint(value, helperFile),
     });
@@ -108,7 +108,7 @@ export function CodeSection({ id, doc }: { id: string; doc: MockDoc }) {
       id,
       helpers.filter((one) => !isGone(one)),
     );
-    undoable(t('Đã xóa file {name}', { name: helperFile(gone.name) }), () =>
+    undoable(t('Deleted {name}', { name: helperFile(gone.name) }), () =>
       editDoc<'mock'>(id, ({ helpers: now }) =>
         now?.some(isGone) ? {} : { helpers: [...(now ?? []), gone] },
       ),
@@ -131,27 +131,27 @@ export function CodeSection({ id, doc }: { id: string; doc: MockDoc }) {
 
   return (
     <div className={styles.layout}>
-      <nav className={styles.side} aria-label={t('File của mock')}>
-        <h3 className={styles.group}>{t('Kịch bản§nhiều')}</h3>
+      <nav className={styles.side} aria-label={t('Mock files')}>
+        <h3 className={styles.group}>{t('Scenarios')}</h3>
         <ul>
           {doc.scenarios.map((one) => (
             <li key={one.name}>
               {item(
                 scenarioFile(one.name),
                 running && running.scenario === one.name && doc.scenarios.length > 1
-                  ? t('Đang dùng')
+                  ? t('In use')
                   : undefined,
               )}
             </li>
           ))}
         </ul>
-        <h3 className={styles.group}>{t('Dùng chung')}</h3>
+        <h3 className={styles.group}>{t('Shared')}</h3>
         <ul>
           {helpers.map((one) => (
             <li key={one.name} className={styles.removable}>
               {item(helperFile(one.name))}
               <IconButton
-                label={t('Xóa file {name}', { name: helperFile(one.name) })}
+                label={t('Delete {name}', { name: helperFile(one.name) })}
                 icon={Trash2}
                 size="sm"
                 onClick={() => removeHelper(one)}
@@ -160,11 +160,11 @@ export function CodeSection({ id, doc }: { id: string; doc: MockDoc }) {
           ))}
         </ul>
         <Button size="sm" variant="ghost" icon={Plus} onClick={() => void addHelper()}>
-          {t('Thêm file')}
+          {t('Add files')}
         </Button>
         {Boolean(beside?.length) && (
           <>
-            <h3 className={styles.group}>{t('Chỉ đọc')}</h3>
+            <h3 className={styles.group}>{t('Read only')}</h3>
             <ul>
               {beside?.map((one) => (
                 <li key={one.name}>{item(one.name)}</li>
@@ -189,22 +189,22 @@ export function CodeSection({ id, doc }: { id: string; doc: MockDoc }) {
           {isUnread ? (
             <EmptyState
               icon={FileWarning}
-              title={t('Chưa đọc được {file}', { file })}
+              title={t("Couldn't read {file}", { file })}
               actions={
                 <Button size="sm" onClick={() => writeCode(id, file, BLANK)}>
-                  {t('Viết lại từ đầu')}
+                  {t('Start over')}
                 </Button>
               }
             >
               {t(
-                'File không có trong thư mục của mock, không phải chữ UTF-8, hoặc là một symlink. App chưa đụng tới nó.',
+                "The file is missing from the mock's folder, isn't UTF-8 text, or is a symlink. The app hasn't touched it.",
               )}
             </EmptyState>
           ) : (
             <CodeEditor
               key={file}
               ref={view}
-              label={t('Code của {file}', { file })}
+              label={t('Code of {file}', { file })}
               value={codeOf(doc, file) ?? ''}
               onChange={(code) => writeCode(id, file, code)}
               language="javascript"

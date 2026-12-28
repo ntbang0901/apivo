@@ -30,9 +30,9 @@ const OWN_KEYS = 'Mod+Alt+C Mod+Alt+W Mod+Alt+R Mod+Alt+L Mod+F Mod+G Mod+Shift+
 /** Chỉ có nghĩa khi thay được. Ở chữ chỉ đọc, chúng vẫn là gửi và lọc. */
 const REPLACE_KEYS = 'Mod+Alt+F Mod+Enter';
 const ROLES: [Role, () => string][] = [
-  ['all', () => t('Mọi chỗ')],
-  ['keys', () => t('Tên trường')],
-  ['values', () => t('Giá trị§trường')],
+  ['all', () => t('Everything')],
+  ['keys', () => t('Keys')],
+  ['values', () => t('Values')],
 ];
 
 /** Những gì ô tìm cần biết về chữ đang được tìm, do bên giữ chữ đó trả lời. */
@@ -111,10 +111,10 @@ export function FindBox({ find, json, room, label, field, input: given, autoFocu
   const limit = () => setZoneHint(!find.toggleZone());
 
   const status = () => {
-    if (find.replaced != null) return t('Đã thay {count} chỗ', { count: find.replaced });
+    if (find.replaced != null) return t('Replaced {count}', { count: find.replaced });
     if (!kept.search) return '';
     if (problem) return problem.short;
-    if (!count) return t('Không có chỗ khớp');
+    if (!count) return t('No results');
     const all = `${formatNumber(count)}${find.more ? '+' : ''}`;
     return current < 0 ? all : `${current + 1}/${all}`;
   };
@@ -179,9 +179,9 @@ export function FindBox({ find, json, room, label, field, input: given, autoFocu
   };
 
   const toggles = [
-    ['caseSensitive', CaseSensitive, t('Phân biệt hoa thường'), 'Alt+Mod+C'],
-    ['wholeWord', WholeWord, t('Nguyên cả từ'), 'Alt+Mod+W'],
-    ['regexp', Regex, t('Biểu thức chính quy'), 'Alt+Mod+R'],
+    ['caseSensitive', CaseSensitive, t('Match case'), 'Alt+Mod+C'],
+    ['wholeWord', WholeWord, t('Whole word'), 'Alt+Mod+W'],
+    ['regexp', Regex, t('Regular expression'), 'Alt+Mod+R'],
   ] as const;
   const none = !count;
   return (
@@ -205,7 +205,7 @@ export function FindBox({ find, json, room, label, field, input: given, autoFocu
         role="separator"
         tabIndex={0}
         aria-orientation="vertical"
-        aria-label={t('Bề rộng ô tìm')}
+        aria-label={t('Find box width')}
         aria-valuenow={Math.round(kept.width)}
         className={styles.grip}
         onPointerDown={drag}
@@ -220,7 +220,7 @@ export function FindBox({ find, json, room, label, field, input: given, autoFocu
       />
       <div className={styles.row}>
         <IconButton
-          label={replace ? t('Mở ô thay') : t('Thêm lựa chọn tìm')}
+          label={replace ? t('Show the replace field') : t('More find options')}
           icon={ChevronRight}
           size="sm"
           {...(replace && { shortcut: 'Alt+Mod+F' })}
@@ -232,9 +232,9 @@ export function FindBox({ find, json, room, label, field, input: given, autoFocu
           <input
             ref={input}
             {...{ 'main-field': 'true' }}
-            aria-label={field ?? t('Tìm')}
+            aria-label={field ?? t('Find')}
             aria-invalid={problem ? true : undefined}
-            placeholder={label ?? t('Tìm')}
+            placeholder={label ?? t('Find')}
             value={kept.search}
             spellCheck={false}
             autoComplete="off"
@@ -247,7 +247,7 @@ export function FindBox({ find, json, room, label, field, input: given, autoFocu
             <button
               type="button"
               className={styles.role}
-              title={t('Mọi chỗ')}
+              title={t('Everything')}
               onClick={() => set({ role: 'all' })}
             >
               {ROLES.find(([role]) => role === kept.role)?.[1]()}
@@ -269,7 +269,7 @@ export function FindBox({ find, json, room, label, field, input: given, autoFocu
           ))}
         </div>
         <IconButton
-          label={t('Chỗ khớp trước')}
+          label={t('Previous match')}
           icon={ArrowUp}
           size="sm"
           shortcut="Shift+Enter"
@@ -277,7 +277,7 @@ export function FindBox({ find, json, room, label, field, input: given, autoFocu
           onClick={() => find.step(-1)}
         />
         <IconButton
-          label={t('Chỗ khớp sau')}
+          label={t('Next match')}
           icon={ArrowDown}
           size="sm"
           shortcut="Enter"
@@ -285,7 +285,7 @@ export function FindBox({ find, json, room, label, field, input: given, autoFocu
           onClick={() => find.step(1)}
         />
         <IconButton
-          label={find.zoned ? t('Tìm trong cả văn bản') : t('Tìm trong chỗ đang chọn')}
+          label={find.zoned ? t('Search the whole text') : t('Find in selection')}
           icon={TextSelect}
           size="sm"
           shortcut="Alt+Mod+L"
@@ -293,7 +293,7 @@ export function FindBox({ find, json, room, label, field, input: given, autoFocu
           onClick={limit}
         />
         <IconButton
-          label={t('Đóng ô tìm')}
+          label={t('Close find')}
           icon={X}
           size="sm"
           shortcut="Escape"
@@ -307,7 +307,7 @@ export function FindBox({ find, json, room, label, field, input: given, autoFocu
       )}
       {zoneHint && !find.zoned && (
         <p role="alert" className={styles.hint}>
-          {t('Bôi đen một đoạn trước đã')}
+          {t('Select some text first')}
         </p>
       )}
       {kept.open && replace && (
@@ -315,8 +315,8 @@ export function FindBox({ find, json, room, label, field, input: given, autoFocu
           <div className={styles.field}>
             <input
               ref={replacement}
-              aria-label={t('Thay bằng')}
-              placeholder={t('Thay bằng')}
+              aria-label={t('Replace with')}
+              placeholder={t('Replace with')}
               value={kept.replace}
               spellCheck={false}
               autoComplete="off"
@@ -326,7 +326,7 @@ export function FindBox({ find, json, room, label, field, input: given, autoFocu
               }}
             />
             <IconButton
-              label={t('Giữ kiểu hoa thường')}
+              label={t('Preserve case')}
               icon={CaseUpper}
               size="sm"
               active={kept.keepCase}
@@ -334,10 +334,10 @@ export function FindBox({ find, json, room, label, field, input: given, autoFocu
             />
           </div>
           <Button size="sm" variant="ghost" disabled={none} onClick={replace.one}>
-            {t('Thay§một')}
+            {t('Replace')}
           </Button>
           <Button size="sm" variant="ghost" disabled={none} onClick={replace.all}>
-            {t('Thay tất cả')}
+            {t('Replace all')}
           </Button>
         </div>
       )}
@@ -346,7 +346,7 @@ export function FindBox({ find, json, room, label, field, input: given, autoFocu
           {json && (
             <div
               role="radiogroup"
-              aria-label={t('Tìm trong')}
+              aria-label={t('Look in')}
               className={styles.roles}
               onKeyDown={moveInRadios}
             >
@@ -372,7 +372,7 @@ export function FindBox({ find, json, room, label, field, input: given, autoFocu
             disabled={none}
             onClick={find.selectAll}
           >
-            {t('Chọn mọi chỗ')}
+            {t('Select all')}
           </Button>
         </div>
       )}

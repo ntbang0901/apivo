@@ -41,23 +41,23 @@ describe('màn khởi động', () => {
   it('im lặng lúc đầu, rồi nói đang mở gì, lâu quá thì đưa lối ra', async () => {
     useSession.setState({ opening: '/nha/Cửa hàng sách' });
     render(<Starting />);
-    expect(screen.queryByText(/Đang mở/)).toBeNull();
+    expect(screen.queryByText(/Unlocked/)).toBeNull();
     pass(NAMING);
-    expect(screen.getByRole('status')).toHaveTextContent('Đang mở Cửa hàng sách…');
+    expect(screen.getByRole('status')).toHaveTextContent('Opening Cửa hàng sách…');
     pass(STUCK - NAMING - 1);
     expect(screen.queryByRole('button')).toBeNull();
     pass(1);
-    expect(screen.getByRole('button', { name: 'Mở workspace khác' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Open another workspace' })).toBeInTheDocument();
   });
 
   it('phần ruột chưa trả lời thì lối ra là tải lại trang', async () => {
     const reload = vi.spyOn(platform, 'reload').mockReturnValue(undefined);
     render(<Starting />);
     pass(NAMING);
-    expect(screen.getByRole('status')).toHaveTextContent('Đang khởi động…');
+    expect(screen.getByRole('status')).toHaveTextContent('Starting…');
     pass(STUCK - NAMING);
     vi.useRealTimers();
-    await userEvent.click(screen.getByRole('button', { name: 'Tải lại' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Reload' }));
     expect(reload).toHaveBeenCalled();
   });
 
@@ -69,7 +69,7 @@ describe('màn khởi động', () => {
     const boot = document.getElementById('boot') as HTMLElement;
     const { unmount } = render(<Starting />);
     pass(NAMING);
-    expect(boot).toHaveTextContent('Đang khởi động…');
+    expect(boot).toHaveTextContent('Starting…');
     unmount();
     dismissBoot();
     expect(boot).toHaveAttribute('data-leaving');
@@ -125,7 +125,7 @@ describe('màn khởi động', () => {
         <Broken />
       </Safe>,
     );
-    expect(screen.getByText('Phần này gặp lỗi')).toBeInTheDocument();
+    expect(screen.getByText('This part ran into an error')).toBeInTheDocument();
     pass(150);
     expect(boot).not.toBeInTheDocument();
   });

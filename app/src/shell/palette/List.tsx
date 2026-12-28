@@ -71,7 +71,7 @@ export function List({ rows, current, onPoint, onChoose }: ListProps) {
       ref={box}
       id="palette"
       role="listbox"
-      aria-label={t('Kết quả')}
+      aria-label={t('Results')}
       className={styles.list}
       style={{ height: list.getTotalSize() }}
     >

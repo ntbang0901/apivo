@@ -51,7 +51,7 @@ export function ExtraParams({ label, hint, rows, places, place, variables, onCha
       {hint && <p className={styles.hint}>{hint}</p>}
       <Table
         label={label}
-        columns={[t('Tên'), t('Giá trị'), ...(hasPlaces ? [t('Gửi trong')] : [])]}
+        columns={[t('Name'), t('Value'), ...(hasPlaces ? [t('Send in')] : [])]}
         onMove={move}
       >
         {list.map(({ key, row, extra }, index) => (
@@ -70,14 +70,14 @@ export function ExtraParams({ label, hint, rows, places, place, variables, onCha
                   plain
                   label={
                     cell === 'key'
-                      ? t('Tên, dòng {row}', { row: index + 1 })
-                      : t('Giá trị, dòng {row}', { row: index + 1 })
+                      ? t('Name, row {row}', { row: index + 1 })
+                      : t('Value, row {row}', { row: index + 1 })
                   }
                   place={`${place}/${index}/${cell}`}
                   value={text(row[cell])}
                   onChange={(value) => update(index, { [cell]: value })}
                   variables={variables}
-                  placeholder={extra ? (cell === 'key' ? t('Tên') : t('Giá trị')) : undefined}
+                  placeholder={extra ? (cell === 'key' ? t('Name') : t('Value')) : undefined}
                   dim={row.enabled === false}
                 />
               </Cell>
@@ -88,7 +88,7 @@ export function ExtraParams({ label, hint, rows, places, place, variables, onCha
                   <Select
                     plain
                     size="sm"
-                    label={t('Gửi trong, dòng {row}', { row: index + 1 })}
+                    label={t('Send in, row {row}', { row: index + 1 })}
                     value={places.find((one) => one === row.send_as) ?? usual}
                     options={places.map((value) => ({ value, label: names[value] }))}
                     onChange={(place) => update(index, { send_as: place })}

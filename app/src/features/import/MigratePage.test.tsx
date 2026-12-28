@@ -15,7 +15,7 @@ test('chỉ hướng dẫn những app mà phần ruột đọc được file', 
     'Postman',
     'Bruno',
   ]);
-  expect(screen.getByRole('button', { name: 'Chọn thư mục của Bruno' })).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Choose the Bruno folder' })).toBeVisible();
 });
 
 test('người dùng SoapUI và JMeter được chỉ file cần chọn', () => {
@@ -25,8 +25,8 @@ test('người dùng SoapUI và JMeter được chỉ file cần chọn', () => 
   const soapui = screen.getByRole('region', { name: 'SoapUI' });
   expect(soapui).toHaveTextContent('file .xml');
   expect(soapui).toHaveTextContent('composite');
-  expect(screen.getByRole('button', { name: 'Chọn file của SoapUI' })).toBeVisible();
-  expect(screen.getByRole('button', { name: 'Chọn thư mục của SoapUI' })).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Choose the SoapUI files' })).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Choose the SoapUI folder' })).toBeVisible();
   expect(screen.getByRole('region', { name: 'JMeter' })).toHaveTextContent('file .jmx');
-  expect(screen.getByRole('button', { name: 'Chọn file của JMeter' })).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Choose the JMeter files' })).toBeVisible();
 });

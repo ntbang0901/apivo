@@ -27,7 +27,7 @@ test('view đang sửa dở thì hỏi lưu trước khi chạy theo nó, vì ph
   await startRun('kho', { targets: [], config: { ...stateOf('kho').config, rows } });
 
   expect(confirm).toHaveBeenCalledWith(
-    expect.objectContaining({ title: '“Khách” còn thay đổi chưa lưu' }),
+    expect.objectContaining({ title: '“Khách” has unsaved changes' }),
   );
   expect(engine.paramsOf('run.start')).toEqual([]);
 });

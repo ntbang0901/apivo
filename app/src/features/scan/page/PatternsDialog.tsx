@@ -103,12 +103,12 @@ export function PatternsDialog({
 
   return (
     <Dialog
-      title={t('Mẫu riêng')}
+      title={t('Custom patterns')}
       description={t(
-        'Để tìm những khóa app chưa biết, ví dụ token nội bộ của công ty. Dùng cho mọi workspace trên máy này.',
+        "For keys the app doesn't know, such as your company's own tokens. Used for every workspace on this machine.",
       )}
       size="lg"
-      submitLabel={draft.id ? t('Lưu thay đổi') : t('Thêm mẫu')}
+      submitLabel={draft.id ? t('Save changes') : t('Add pattern')}
       submitDisabled={!isReady}
       busy={busy}
       onClose={close}
@@ -116,7 +116,9 @@ export function PatternsDialog({
     >
       {kinds.length > 0 && (
         <details className={styles.kinds}>
-          <summary>{t('App đã nhận sẵn {count} loại khóa', { count: kinds.length })}</summary>
+          <summary>
+            {t('The app already knows {count} kinds of keys', { count: kinds.length })}
+          </summary>
           <ul>
             {kinds.map((kind) => (
               <li key={kind}>{kind}</li>
@@ -124,7 +126,7 @@ export function PatternsDialog({
           </ul>
           <p>
             {t(
-              'Cùng với khóa riêng, JWT, chuỗi kết nối, mật khẩu trong địa chỉ và chữ viết thẳng trong ô nhạy cảm.',
+              'Plus private keys, JWTs, connection strings, passwords in addresses and text typed into sensitive fields.',
             )}
           </p>
         </details>
@@ -134,7 +136,7 @@ export function PatternsDialog({
           {patterns.map((pattern) => (
             <li key={pattern.id}>
               <Checkbox
-                label={t('Bật mẫu {name}', { name: pattern.name })}
+                label={t('Enable pattern {name}', { name: pattern.name })}
                 hideLabel
                 checked={pattern.enabled}
                 onChange={(on) => void toggle(pattern, on)}
@@ -142,13 +144,13 @@ export function PatternsDialog({
               <span className={styles.name}>{pattern.name}</span>
               <code className={styles.regex}>{pattern.regex}</code>
               <IconButton
-                label={t('Sửa mẫu {name}', { name: pattern.name })}
+                label={t('Edit pattern {name}', { name: pattern.name })}
                 icon={Pencil}
                 size="sm"
                 onClick={() => change(pattern)}
               />
               <IconButton
-                label={t('Xóa mẫu {name}', { name: pattern.name })}
+                label={t('Delete pattern {name}', { name: pattern.name })}
                 icon={Trash2}
                 size="sm"
                 onClick={() => void remove(pattern.id)}
@@ -158,21 +160,21 @@ export function PatternsDialog({
         </ul>
       )}
       <TextField
-        label={t('Tên mẫu tìm')}
+        label={t('Pattern name')}
         value={draft.name}
         onChange={(name) => change({ name })}
         data-first-focus
       />
       <TextField
-        label={t('Biểu thức chính quy')}
-        hint={t('Có ngoặc thì phần trong ngoặc đầu tiên là phần bí mật.')}
+        label={t('Regular expression')}
+        hint={t('With parentheses, the first group is the secret part.')}
         value={draft.regex}
         onChange={(regex) => change({ regex })}
         placeholder="ACME-[0-9a-f]{32}"
         mono
       />
       <label className={styles.sample}>
-        <span>{t('Đoạn chữ để thử')}</span>
+        <span>{t('Sample text')}</span>
         <textarea
           rows={3}
           spellCheck={false}
@@ -185,7 +187,7 @@ export function PatternsDialog({
       </label>
       {workspaces.length > 0 && (
         <fieldset className={styles.on}>
-          <legend>{t('Thử trên workspace')}</legend>
+          <legend>{t('Try on workspaces')}</legend>
           {workspaces.map(({ id, root, name }) => (
             <Checkbox
               key={id}
@@ -203,7 +205,7 @@ export function PatternsDialog({
           busy={busy}
           onClick={() => void tryIt()}
         >
-          {t('Thử mẫu')}
+          {t('Try pattern')}
         </Button>
       </div>
       {tried && <Result {...tried} />}
@@ -223,8 +225,8 @@ function Result({ sample, trial }: Tried) {
         <div>
           <div>
             {trial.matches.length
-              ? t('Khớp {count} chỗ trong đoạn chữ', { count: trial.matches.length })
-              : t('Không khớp chỗ nào trong đoạn chữ')}
+              ? t('{count} {count:match|matches} in the text', { count: trial.matches.length })
+              : t('No match in the text')}
           </div>
           {trial.matches.length > 0 && (
             <pre className={styles.marked}>{marked(sample, trial.matches)}</pre>
@@ -235,7 +237,7 @@ function Result({ sample, trial }: Tried) {
         <div key={one.name}>
           <strong>{one.name}</strong>
           {': '}
-          {one.problem ?? t('{count} chỗ khớp', { count: one.count })}
+          {one.problem ?? t('{count} {count:match|matches}', { count: one.count })}
           {one.examples.length > 0 && (
             <code className={styles.examples}>{one.examples.join('  ')}</code>
           )}

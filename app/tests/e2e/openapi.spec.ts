@@ -39,11 +39,11 @@ components:
 `;
 
 const tree = (page: Page, name: string | RegExp) => page.getByRole('treeitem', { name });
-const preview = (page: Page) => page.getByRole('dialog', { name: 'Xem trước khi nhập' });
+const preview = (page: Page) => page.getByRole('dialog', { name: 'Preview import' });
 
 async function paste(page: Page, text: string): Promise<void> {
   await page.keyboard.press('Meta+o');
-  const input = page.getByRole('textbox', { name: /Hoặc dán/ });
+  const input = page.getByRole('textbox', { name: /Or paste/ });
   await expect(input).toBeFocused();
   await input.fill(text);
 }
@@ -58,26 +58,26 @@ test('nhập đặc tả từ địa chỉ web, điền token rồi gửi đư�
   await paste(page, `${server.url}/docs/shop.yaml`);
   await page.keyboard.press('Enter');
   await expect(preview(page).getByText('1 collection, 2 folder, 3 request')).toBeVisible();
-  await preview(page).getByRole('combobox', { name: 'Chia folder' }).click();
-  await page.getByRole('option', { name: 'Theo địa chỉ' }).click();
+  await preview(page).getByRole('combobox', { name: 'Folders' }).click();
+  await page.getByRole('option', { name: 'By URL' }).click();
   await expect(preview(page).getByText('1 collection, 3 request')).toBeVisible();
-  await preview(page).getByRole('combobox', { name: 'Chia folder' }).click();
-  await page.getByRole('option', { name: 'Theo tag' }).click();
+  await preview(page).getByRole('combobox', { name: 'Folders' }).click();
+  await page.getByRole('option', { name: 'By tag' }).click();
   await expect(preview(page).getByText('1 collection, 2 folder, 3 request')).toBeVisible();
-  await preview(page).getByRole('button', { name: 'Nhập 1 collection' }).click();
+  await preview(page).getByRole('button', { name: 'Nhập 1 collections' }).click();
 
   await tree(page, /Cửa hàng 📚/).dblclick();
-  await page.getByRole('tab', { name: /^Biến/ }).click();
-  const table = page.getByRole('table', { name: 'Biến' });
-  await expect(table.getByRole('combobox', { name: 'Tên, dòng 1' })).toHaveText('baseUrl');
-  await table.getByRole('textbox', { name: 'Giá trị bí mật, dòng 2' }).click();
+  await page.getByRole('tab', { name: /^Variables/ }).click();
+  const table = page.getByRole('table', { name: 'Variables' });
+  await expect(table.getByRole('combobox', { name: 'Name, row 1' })).toHaveText('baseUrl');
+  await table.getByRole('textbox', { name: 'Secret value, row 2' }).click();
   await page.keyboard.type('ve-vao-cua');
   await page.keyboard.press('Meta+s');
-  await expect(page.getByRole('button', { name: 'Lưu', exact: true })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
 
   await tree(page, /Sách/).last().click();
-  await tree(page, /Thêm sách/).dblclick();
-  await page.getByRole('button', { name: 'Gửi', exact: true }).click();
+  await tree(page, /Add a sách/).dblclick();
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
   await expect(page.getByText('201 Created')).toBeVisible();
   const sent = server.received.at(-1);
   expect(sent).toMatchObject({ method: 'POST', path: '/books' });
@@ -122,9 +122,9 @@ paths:
   await paste(page, folder);
   await page.keyboard.press('Enter');
   await expect(preview(page).getByText('1 collection, 1 request')).toBeVisible();
-  await preview(page).getByRole('button', { name: 'Nhập 1 collection' }).click();
+  await preview(page).getByRole('button', { name: 'Nhập 1 collections' }).click();
   await tree(page, /Ghi kho/).dblclick();
-  await page.getByRole('button', { name: 'Gửi', exact: true }).click();
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
   await expect(page.getByText('200 OK')).toBeVisible();
   expect(JSON.parse(server.received.at(-1)?.body ?? '')).toEqual({ cha: 'Kệ số 1' });
 });
@@ -138,12 +138,12 @@ test('một chỗ hỏng trong đặc tả thì báo đúng dòng, phần còn l
   const text = broken.replace('/books/{id}:\n    get:', '/books/{id}:\n    get: hỏng\n    put:');
   const line = text.split('\n').findIndex((one) => one.includes('hỏng')) + 1;
   await paste(page, text);
-  const notes = preview(page).getByRole('region', { name: /chỗ cần xem lại/ });
+  const notes = preview(page).getByRole('region', { name: /review/ });
   await expect(notes).toContainText(`dòng ${line}`);
-  await preview(page).getByRole('button', { name: 'Nhập 1 collection' }).click();
-  await page.getByRole('button', { name: 'Xong' }).click();
+  await preview(page).getByRole('button', { name: 'Nhập 1 collections' }).click();
+  await page.getByRole('button', { name: 'Done' }).click();
   await tree(page, /Sách/).last().click();
   await tree(page, /Danh sách sách/).dblclick();
-  await page.getByRole('button', { name: 'Gửi', exact: true }).click();
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
   await expect(page.getByText('200 OK')).toBeVisible();
 });

@@ -54,7 +54,7 @@ export function TableSection<R>(props: Props<R>) {
       }}
     >
       {bulk ? <TableProperties {...ICON} aria-hidden /> : <TextAlignStart {...ICON} aria-hidden />}
-      <span className={styles.bulkName}>{bulk ? t('Sửa theo từng dòng') : t('Sửa hàng loạt')}</span>
+      <span className={styles.bulkName}>{bulk ? t('Key-value edit') : t('Bulk edit')}</span>
     </button>
   );
   return (
@@ -68,7 +68,7 @@ export function TableSection<R>(props: Props<R>) {
       {bulk && format ? (
         <div className={styles.loat}>
           <div className={styles.loatHead}>
-            <span>{t('Mỗi dòng một cặp tên: giá trị. Thêm // ở đầu để tắt dòng.')}</span>
+            <span>{t('One key: value per line. Start a line with // to turn it off.')}</span>
             {toggle}
           </div>
           <AsText {...props} format={format} />
@@ -96,14 +96,14 @@ function AsText<R>({
   const isCurrent = format.write(format.read(typed, rows)) === text;
   return (
     <CodeEditor
-      label={t('{table} dưới dạng chữ', { table: label })}
+      label={t('{table} as text', { table: label })}
       value={isCurrent ? typed : text}
       onChange={(next) => {
         setTyped(next);
         onChange(format.read(next, rows));
       }}
       variables={variables}
-      placeholder={t('Tên: giá trị\n// Dòng có hai gạch ở đầu là đang tắt')}
+      placeholder={t('Name: value\n// A row starting with two slashes is off')}
       fit
       className={styles.text}
     />

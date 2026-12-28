@@ -52,11 +52,11 @@ export function HopDetails({ hop, withReceivedBody = false }: Props) {
           </Masked>
         </div>
         <Segmented
-          label={t('Cách xem lượt này')}
+          label={t('How to view this exchange')}
           value={view}
           options={[
-            { value: 'parts', label: t('Từng phần') },
-            { value: 'raw', label: t('Nguyên văn') },
+            { value: 'parts', label: t('By part') },
+            { value: 'raw', label: t('Raw') },
           ]}
           onChange={setView}
         />
@@ -73,15 +73,15 @@ function Parts({ hop, withReceivedBody }: Required<Props>) {
       <Timeline timings={timings} reused={connection?.reused ?? false} />
       {connection && (
         <section className={styles.block}>
-          <h3 className={styles.heading}>{t('Kết nối')}</h3>
+          <h3 className={styles.heading}>{t('Connection')}</h3>
           <Connection connection={connection} version={version} />
         </section>
       )}
-      <Pairs title={t('Header đã gửi')} pairs={headers} />
-      <BodyBlock title={t('Body đã gửi')} body={body} />
-      {response && <Pairs title={t('Header nhận được')} pairs={response.headers} />}
+      <Pairs title={t('Headers sent')} pairs={headers} />
+      <BodyBlock title={t('Body sent')} body={body} />
+      {response && <Pairs title={t('Headers received')} pairs={response.headers} />}
       {response && withReceivedBody && (
-        <BodyBlock title={t('Body nhận được')} body={response.body} />
+        <BodyBlock title={t('Body received')} body={response.body} />
       )}
     </>
   );
@@ -95,7 +95,7 @@ export function BodyBlock({ title, body }: { title: string; body: BodyPreview })
         {title} <span className={styles.note}>{formatBytes(body.bytes)}</span>
       </h3>
       {body.text === null ? (
-        <p className={styles.note}>{t('Nội dung này không phải là chữ')}</p>
+        <p className={styles.note}>{t("This content isn't text")}</p>
       ) : (
         <Masked value={body.text} masked={body.masked}>
           {(text) => (
@@ -118,14 +118,14 @@ function Raw({ hop }: { hop: HopView }) {
   const { version, response } = hop;
   const isPacked = response?.headers.some(({ name }) => /^content-encoding$/i.test(name));
   const messages = [
-    { title: t('Đã gửi'), text: rawRequest(hop, open) },
-    { title: t('Đã nhận'), text: rawResponse(hop, open) },
+    { title: t('Sent'), text: rawRequest(hop, open) },
+    { title: t('Received'), text: rawResponse(hop, open) },
   ];
   return (
     <>
       {version === 'HTTP/2' && (
         <p className={styles.note}>
-          {t('HTTP/2 truyền ở dạng nhị phân. Đây là nội dung tương đương, viết thành chữ.')}
+          {t('HTTP/2 travels in binary form. This is the same content written as text.')}
         </p>
       )}
       {messages.map(({ title, text }, index) =>
@@ -136,14 +136,14 @@ function Raw({ hop }: { hop: HopView }) {
               <span className={styles.tools}>
                 {index === 0 && !isUnmasked && hasSecret(hop) && (
                   <IconButton
-                    label={open ? t('Che giá trị') : t('Hiện giá trị')}
+                    label={open ? t('Hide value') : t('Show value')}
                     icon={open ? EyeOff : Eye}
                     size="sm"
                     onClick={() => setOpen(!open)}
                   />
                 )}
                 <IconButton
-                  label={t('Chép')}
+                  label={t('Copy')}
                   icon={Copy}
                   size="sm"
                   onClick={() => void copyText(text)}
@@ -152,7 +152,7 @@ function Raw({ hop }: { hop: HopView }) {
             </h3>
             <pre className={`${styles.text} selectable`}>{text}</pre>
             {index === 1 && isPacked && (
-              <p className={styles.note}>{t('Body ở đây đã được giải nén.')}</p>
+              <p className={styles.note}>{t('The body here has been decompressed.')}</p>
             )}
           </section>
         ) : null,

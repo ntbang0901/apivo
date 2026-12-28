@@ -133,15 +133,15 @@ function Connect({ invite, known, close }: Props) {
   );
   if (step.at === 'server') {
     return frame({
-      title: t('Đồng bộ với server'),
-      description: t('Dán link mời mà chủ server đưa, hoặc gõ địa chỉ của server.'),
-      submitLabel: t('Tiếp'),
+      title: t('Sync with a server'),
+      description: t('Paste the invite link from the server owner, or type the server URL.'),
+      submitLabel: t('Next'),
       disabled: !text.trim() || (peeked !== null && !isSame),
       onSubmit: look,
       children: (
         <>
           <TextField
-            label={t('Link mời hoặc địa chỉ')}
+            label={t('Invite link or server URL')}
             mono
             data-first-focus
             placeholder={`${LINK_SCHEME}://server?at=…`}
@@ -156,11 +156,11 @@ function Connect({ invite, known, close }: Props) {
             <>
               <Banner kind="warn">
                 {t(
-                  'Chứng chỉ của server này do nó tự ký và địa chỉ không kèm vân tay. So dãy dưới đây với dòng vân tay server in ra lúc cài.',
+                  'This server uses a self-signed certificate. Before you continue, check that the fingerprint below matches the one the server printed during setup.',
                 )}
               </Banner>
               <code className={styles.fingerprint}>{grouped(peeked.pin)}</code>
-              <Checkbox label={t('Vân tay khớp')} checked={isSame} onChange={setSame} />
+              <Checkbox label={t('The fingerprints match')} checked={isSame} onChange={setSame} />
             </>
           )}
         </>
@@ -168,11 +168,11 @@ function Connect({ invite, known, close }: Props) {
     });
   }
   return frame({
-    title: t('Đăng nhập vào server'),
+    title: t('Sign in to the server'),
     description: step.known
-      ? t('Server “{name}” đã có trên máy này.', { name: step.known })
-      : t('Tài khoản do chủ server tạo cho bạn.'),
-    submitLabel: t('Đăng nhập'),
+      ? t('Server “{name}” is already on this machine.', { name: step.known })
+      : t('Use the account the server owner created for you.'),
+    submitLabel: t('Sign in'),
     disabled: !login.trim() || !password,
     onSubmit: signIn,
     extra: !known && (
@@ -183,7 +183,7 @@ function Connect({ invite, known, close }: Props) {
           setStep({ at: 'server' });
         }}
       >
-        {t('Quay lại')}
+        {t('Back')}
       </Button>
     ),
     children: (
@@ -192,13 +192,13 @@ function Connect({ invite, known, close }: Props) {
         {step.moved && (
           <Banner kind="warn">
             {t(
-              'Nơi này tự nhận là server bạn đã thêm ở {from}, nhưng địa chỉ hay chứng chỉ đã khác. Chỉ đăng nhập khi chủ server báo cho bạn về việc đổi này.',
+              'This server identifies itself as the one you added at {from}, but its address or certificate has changed. Sign in only if the server owner told you about this change.',
               { from: step.moved.from },
             )}
             {step.moved.workspaces.length > 0 && (
               <>
                 {' '}
-                {t('{names} sẽ đồng bộ với nơi này.', {
+                {t('{names} will sync with this server.', {
                   names: step.moved.workspaces.join(', '),
                 })}
               </>
@@ -206,20 +206,20 @@ function Connect({ invite, known, close }: Props) {
           </Banner>
         )}
         <TextField
-          label={t('Tên đăng nhập')}
+          label={t('Username')}
           value={login}
           data-first-focus={login ? undefined : true}
           onChange={setLogin}
         />
         <TextField
-          label={t('Mật khẩu')}
+          label={t('Password')}
           type="password"
           ref={secret}
           value={password}
           data-first-focus={login ? true : undefined}
           onChange={setPassword}
         />
-        <Checkbox label={t('Giữ đăng nhập trên máy này')} checked={stay} onChange={setStay} />
+        <Checkbox label={t('Stay signed in on this machine')} checked={stay} onChange={setStay} />
       </>
     ),
   });

@@ -41,23 +41,23 @@ export function PresetForm({ draft, variables, onChange, onDone, close }: Props)
   return (
     <Dialog
       size="lg"
-      title={id ? t('Sửa mẫu header') : t('Lưu mẫu header')}
+      title={id ? t('Edit header preset') : t('Save header preset')}
       onClose={close}
       onDismiss={onDone}
       steady
       extra={
         <div className={styles.answers}>
           <Button variant="ghost" onClick={onDone}>
-            {t('Hủy')}
+            {t('Cancel')}
           </Button>
           <Button variant="primary" disabled={!name.trim()} onClick={() => void save()}>
-            {t('Lưu mẫu§header')}
+            {t('Save preset')}
           </Button>
         </div>
       }
     >
       <TextField
-        label={t('Tên mẫu§header')}
+        label={t('Preset name')}
         value={name}
         onChange={(name) => {
           setProblem(null);
@@ -69,7 +69,7 @@ export function PresetForm({ draft, variables, onChange, onDone, close }: Props)
         }}
       />
       <FieldTable
-        label={t('Header của mẫu')}
+        label={t('Preset headers')}
         rows={headers}
         onChange={setHeaders}
         variables={variables}
@@ -92,11 +92,11 @@ export function PresetForm({ draft, variables, onChange, onDone, close }: Props)
                 if (moved) setHeaders(headers.with(index, { ...header, value: moved }));
               }}
             >
-              {t('Cất vào biến bí mật')}
+              {t('Move to a secret variable')}
             </Button>
           }
         >
-          {t('“{name}” đang ghi thẳng giá trị, ai mở workspace cũng đọc được.', {
+          {t('“{name}” has its value written out, so anyone who opens the workspace can read it.', {
             name: header.name,
           })}
         </Banner>

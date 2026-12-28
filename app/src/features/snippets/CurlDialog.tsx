@@ -66,14 +66,16 @@ function CurlDialog({ initial, close }: { initial: string; close: () => void }) 
   }, [doc]);
   const create = async () => {
     // Chữ vừa gõ có thể mới hơn kết quả đang hiện.
-    const found = await attempt(t('Chưa đọc được lệnh cURL'), () => call('curl.parse', { text }));
+    const found = await attempt(t("Couldn't read the cURL command"), () =>
+      call('curl.parse', { text }),
+    );
     if (!found) return;
     close();
     await openCurl(found.requests, found.notes, text);
   };
   return (
     <Dialog
-      title={t('Đổi lệnh cURL sang mã')}
+      title={t('Convert a cURL command to code')}
       size="lg"
       flush
       onClose={close}
@@ -91,7 +93,7 @@ function CurlDialog({ initial, close }: { initial: string; close: () => void }) 
         <div className={styles.columns}>
           <div className={styles.source}>
             <label className={styles.command}>
-              <span className={styles.label}>{t('Lệnh cURL')}</span>
+              <span className={styles.label}>{t('cURL command')}</span>
               <textarea
                 data-first-focus
                 className={styles.text}
@@ -119,7 +121,7 @@ function CurlDialog({ initial, close }: { initial: string; close: () => void }) 
             {requests.length > 1 && (
               <div className={styles.which}>
                 <Select
-                  label={t('Lệnh đang xem')}
+                  label={t('Command shown')}
                   value={index}
                   options={requests.map(({ method, url }, value) => ({
                     value,
@@ -132,8 +134,8 @@ function CurlDialog({ initial, close }: { initial: string; close: () => void }) 
             {request ? (
               <SnippetView request={request} literal />
             ) : (
-              <EmptyState icon={CodeXml} title={t('Mã sẽ hiện ở đây')}>
-                {t('Dán lệnh cURL chép từ trình duyệt, tài liệu hay cửa sổ dòng lệnh.')}
+              <EmptyState icon={CodeXml} title={t('The code will show up here')}>
+                {t('Paste a cURL command copied from a browser, some docs or a terminal.')}
               </EmptyState>
             )}
           </div>

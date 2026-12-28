@@ -40,7 +40,7 @@ it('đi nhanh sang dòng sau thì nút của dòng còn đang hiện vẫn chạ
   const loaded = { ...opened, rows, version: 0, now: null };
   const shown = (row = rows[0] ?? runRow(0)) => <Detail tab="t" loaded={loaded} row={row} />;
   const { rerender } = render(shown());
-  const fix = await screen.findByRole('button', { name: 'Trả lời rồi chạy lại dòng này' });
+  const fix = await screen.findByRole('button', { name: 'Answer and rerun this row' });
   rerender(shown(rows[1]));
   await userEvent.click(fix);
   await act(async () => {});

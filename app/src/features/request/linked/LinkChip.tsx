@@ -22,12 +22,12 @@ export function LinkChip({ id }: { id: string }) {
     <>
       {linked?.origin && (
         <Chip
-          text={t('Theo “{name}”', { name: namedOr(linked.origin.name) })}
+          text={t('Follows “{name}”', { name: namedOr(linked.origin.name) })}
           items={() => [
             ...linkMenu(node),
-            ...(linked.own.length ? ['-' as const, { heading: t('Đang viết riêng') }] : []),
+            ...(linked.own.length ? ['-' as const, { heading: t('Written here') }] : []),
             ...linked.own.map((part) => ({
-              label: t('Dùng lại “{part}” của bản gốc', { part: partName(part) }),
+              label: t('Use “{part}” from the original', { part: partName(part) }),
               onSelect: () => void reuse(id, part),
             })),
           ]}
@@ -42,9 +42,9 @@ function Copies({ copies }: { copies: TreeNode[] }) {
   if (!copies.length) return null;
   return (
     <Chip
-      text={t('{count} bản theo request này', { count: copies.length })}
+      text={t('{count} {count:copy follows|copies follow} this request', { count: copies.length })}
       items={() => [
-        { heading: t('Đổi ở đây là đổi cả ở') },
+        { heading: t('Changes here also apply to') },
         ...copies.map((copy) => ({
           label: namedOr(copy.name),
           icon: Link2,

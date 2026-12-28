@@ -26,7 +26,7 @@ export function ParamsSection({ id }: Props) {
     <div className={styles.page}>
       <FieldTable
         label={t('Params')}
-        title={t('Query Params')}
+        title={t('Query params')}
         place="/params"
         rows={params}
         onChange={(params) => editCommon(id, { url, params })}
@@ -36,7 +36,7 @@ export function ParamsSection({ id }: Props) {
         <FieldTable
           fixed
           flawsOf={unfilled}
-          label={t('Biến trong đường dẫn')}
+          label={t('Path variables')}
           place="/pathParams"
           rows={doc.pathParams}
           onChange={(pathParams) => editCommon(id, { pathParams })}
@@ -52,7 +52,7 @@ export function ParamsSection({ id }: Props) {
 const unfilled = ({ name, value }: Field): RowFlaws => ({
   name: null,
   value: null,
-  missing: value ? undefined : t('Chưa có giá trị, :{name} sẽ được gửi nguyên chữ', { name }),
+  missing: value ? undefined : t('No value yet, :{name} is sent as typed', { name }),
 });
 
 export function AuthSection({ id }: Props) {

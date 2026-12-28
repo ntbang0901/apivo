@@ -59,7 +59,7 @@ export function Item({ row, closed, skipped }: ItemProps) {
       />
       {replacing && (
         <Choice
-          label={t('Thay trong {name}', { name: namedOr(name) })}
+          label={t('Replace in {name}', { name: namedOr(name) })}
           checked={choice === 'all'}
           some={choice === 'some'}
           disabled={item.hits.every(({ secret }) => secret)}
@@ -71,7 +71,7 @@ export function Item({ row, closed, skipped }: ItemProps) {
         <ItemName name={name} />
         <span className={styles.path}>{path.map(namedOr).join(' › ')}</span>
       </span>
-      {unsaved && <span className={styles.unsaved}>{t('chưa lưu')}</span>}
+      {unsaved && <span className={styles.unsaved}>{t('unsaved')}</span>}
       <span className={styles.count}>{formatNumber(total)}</span>
     </>
   );
@@ -91,7 +91,7 @@ export function Hit({
     <>
       {replacing && (
         <Choice
-          label={t('Thay ở {place}', { place: where })}
+          label={t('Replace at {place}', { place: where })}
           checked={!hit.secret && isOn(row, skipped)}
           disabled={hit.secret}
           onChange={(next) => choose(row, next)}
@@ -100,7 +100,7 @@ export function Hit({
       <span className={styles.words}>
         <span className={styles.where}>{where}</span>
         {hit.secret ? (
-          <span className={styles.secret}>{t('Có khớp trong ô bí mật')}</span>
+          <span className={styles.secret}>{t('Matches in a secret field')}</span>
         ) : (
           <Excerpt hit={hit} on={isOn(row, skipped)} />
         )}

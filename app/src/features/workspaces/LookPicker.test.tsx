@@ -39,17 +39,17 @@ const click = (role: 'radio' | 'button', name: string) =>
 describe('chọn màu riêng', () => {
   it('chọn màu là phủ nhẹ lên nền, chỉ ở máy này', async () => {
     const saved = show();
-    expect(screen.queryByText('Ai thấy màu này')).not.toBeInTheDocument();
-    await click('radio', 'Ngọc');
+    expect(screen.queryByText('Who sees this color')).not.toBeInTheDocument();
+    await click('radio', 'Teal');
     expect(await saved()).toEqual([
       expect.objectContaining({ look: { accent: '#0f7f80', tint: 'soft' }, shared: false }),
     ]);
-    expect(screen.getByRole('radio', { name: 'Ngọc' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Teal' })).toBeChecked();
   });
 
   it('gõ mã ngắn cũng được, mã dở dang thì chưa đổi gì', async () => {
     const saved = show();
-    const code = screen.getByRole('textbox', { name: 'Mã màu' });
+    const code = screen.getByRole('textbox', { name: 'Color code' });
     await userEvent.type(code, '#0');
     expect(code).toBeInvalid();
     expect(await saved()).toEqual([]);
@@ -61,20 +61,20 @@ describe('chọn màu riêng', () => {
 
   it('màu gần đỏ thì nhắc là dễ nhầm', () => {
     show({ ownLook: { accent: '#d32f2f', tint: 'soft' } });
-    expect(screen.getByText(/dễ nhìn nhầm/)).toBeInTheDocument();
+    expect(screen.getByText(/easy to misread/)).toBeInTheDocument();
   });
 
   it('bỏ màu ở máy này không đụng tới màu chung, và quay lại được', async () => {
     const saved = show({ sharedLook: BLUE, ownLook: { accent: '#0f7f80', tint: 'soft' } });
-    await click('radio', 'Màu của app');
+    await click('radio', 'App color');
     expect((await saved()).at(-1)).toMatchObject({ look: { accent: '' }, shared: false });
-    await click('button', 'Dùng màu chung');
+    await click('button', 'Use the shared color');
     expect((await saved()).at(-1)).toMatchObject({ look: null, shared: false });
   });
 
   it('hai mẫu của khu nháp mang tên khu nháp, không phải tên ghi trong file', () => {
     show({ name: 'scratch', scratch: true, ownLook: BLUE });
-    expect(screen.getAllByText('Khu nháp')).toHaveLength(2);
+    expect(screen.getAllByText('Scratch space')).toHaveLength(2);
     expect(screen.queryByText('scratch')).not.toBeInTheDocument();
   });
 });

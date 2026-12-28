@@ -7,5 +7,5 @@ import { attempt } from '../parts/items';
 export const useUnmasked = (): boolean => useVault(({ state }) => state?.inConsole ?? false);
 
 export async function showSecrets(on: boolean): Promise<void> {
-  await attempt(t('Chưa đổi được'), () => call('vault.showInConsole', { on }));
+  await attempt(t("Couldn't make the change"), () => call('vault.showInConsole', { on }));
 }

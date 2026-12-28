@@ -7,8 +7,8 @@ import { openScratch, useSession } from '@/state/session';
 import { openTab } from '@/state/tabs';
 import { openDialog } from '@/ui/dialogs';
 import { AbsorbDialog } from './AbsorbDialog';
-import { english } from './english';
 import { TakeDialog } from './TakeDialog';
+import { vietnamese } from './vietnamese';
 import { WorkspaceSettings, WorkspaceSettingsLabel } from './WorkspaceSettings';
 import { WorkspacesLabel, WorkspacesPage } from './WorkspacesPage';
 
@@ -18,7 +18,7 @@ const inScratch = () => useSession.getState().workspace?.scratch === true;
 
 export const workspaces: Feature = {
   id: 'workspaces',
-  english,
+  vietnamese,
   tabs: [
     { type: 'workspaces', component: WorkspacesPage, label: WorkspacesLabel },
     { type: 'workspace', component: WorkspaceSettings, label: WorkspaceSettingsLabel },
@@ -26,14 +26,14 @@ export const workspaces: Feature = {
   commands: [
     {
       id: 'workspace.manage',
-      title: () => t('Tất cả workspace'),
+      title: () => t('All workspaces'),
       icon: Folders,
       menu: ['file', 220],
       run: () => openTab({ type: 'workspaces', id: 'workspaces' }),
     },
     {
       id: 'workspace.settings',
-      title: () => t('Cài đặt workspace này'),
+      title: () => t('Workspace settings'),
       icon: SlidersHorizontal,
       menu: ['file', 230],
       run: () => {
@@ -43,7 +43,7 @@ export const workspaces: Feature = {
     },
     {
       id: 'workspace.scratch',
-      title: () => t('Mở khu nháp'),
+      title: () => t('Open the scratch space'),
       icon: NotebookPen,
       anywhere: true,
       menu: ['file', 205],
@@ -52,21 +52,21 @@ export const workspaces: Feature = {
     },
     {
       id: 'workspace.promote',
-      title: () => t('Tạo workspace từ khu nháp…'),
+      title: () => t('Create a workspace from the scratch space…'),
       icon: FolderPlus,
       enabled: inScratch,
       run: () => startCreating(),
     },
     {
       id: 'workspace.absorb',
-      title: () => t('Chuyển khu nháp sang workspace có sẵn…'),
+      title: () => t('Move the scratch space into an existing workspace…'),
       icon: FolderInput,
       enabled: inScratch,
       run: () => openDialog((close) => createElement(AbsorbDialog, { close })),
     },
     {
       id: 'workspace.take',
-      title: () => t('Thêm từ workspace khác…'),
+      title: () => t('Add from another workspace…'),
       icon: FolderPlus,
       menu: ['file', 140],
       run: openTaking,
@@ -75,7 +75,7 @@ export const workspaces: Feature = {
   creators: [
     {
       id: 'take',
-      title: () => t('Từ workspace khác'),
+      title: () => t('From another workspace'),
       icon: FolderPlus,
       order: 50,
       command: 'workspace.take',

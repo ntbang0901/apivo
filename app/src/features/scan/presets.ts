@@ -18,13 +18,13 @@ export const isInPreset = (place: Place): boolean => isManifest(place) && place.
 
 /** Mở khung sửa của mẫu có header này. Không biết tên mẫu thì mở mẫu đầu tiên có nó. */
 export async function openPresetWith(field: string, name?: string): Promise<void> {
-  await attempt(t('Chưa mở được mẫu'), async () => {
+  await attempt(t("Couldn't open the preset"), async () => {
     const all = await call('presets.list');
     const holding = all.filter(({ headers }) =>
       headers.some((header) => header.name === field && header.value),
     );
     const start = holding.find((preset) => preset.name === name) ?? holding[0];
-    if (!start) throw new Error(t('Không còn mẫu nào có header {name}', { name: field }));
+    if (!start) throw new Error(t('No preset has the header {name} anymore', { name: field }));
     void openPresets({ rows: [], variables: [], onInsert: () => {}, start });
   });
 }

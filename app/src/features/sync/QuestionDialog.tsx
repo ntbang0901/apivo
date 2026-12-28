@@ -35,7 +35,7 @@ async function undo(id: string): Promise<boolean> {
     await call('sync.undoAnswer', { undo: id });
     return true;
   } catch (error) {
-    toastError(t('Chưa hoàn tác được'), error);
+    toastError(t("Couldn't undo"), error);
     return false;
   }
 }
@@ -107,7 +107,7 @@ function Questions({ start, close }: { start: string | null; close: () => void }
         toast(DONE[take](), {
           kind: 'ok',
           description: name,
-          action: { label: t('Hoàn tác'), run: () => void undo(done.undo) },
+          action: { label: t('Undo'), run: () => void undo(done.undo) },
         });
         return close();
       }
@@ -159,9 +159,9 @@ function Questions({ start, close }: { start: string | null; close: () => void }
   const leaveMerge = async (then: () => void) => {
     if (merging && merging.text !== merging.start) {
       const agreed = await confirm({
-        title: t('Bỏ bản đang ghép?'),
-        message: t('Những gì bạn vừa sửa trong khung ghép sẽ mất.'),
-        confirmLabel: t('Bỏ bản ghép'),
+        title: t('Discard your merge?'),
+        message: t('The edits you made to the merged version will be lost.'),
+        confirmLabel: t('Discard'),
         danger: true,
       });
       if (!agreed) return;
@@ -189,11 +189,13 @@ function Questions({ start, close }: { start: string | null; close: () => void }
   return (
     <Dialog
       title={
-        question ? t('Chọn bản cho “{name}”', { name: namedOr(question.name) }) : t('Chỗ cần chọn')
+        question
+          ? t('Resolve conflict in “{name}”', { name: namedOr(question.name) })
+          : t('Conflicts')
       }
       description={
         question &&
-        t('Hai máy cùng sửa: {parts}. Những chỗ khác đã được ghép sẵn.', {
+        t('Edited on two machines: {parts}. All other changes were merged automatically.', {
           parts: question.fields.map(fieldName).join(', '),
         })
       }
@@ -216,7 +218,7 @@ function Questions({ start, close }: { start: string | null; close: () => void }
         ) : question ? (
           <>
             <Button variant="primary" busy={busy} onClick={() => void answer('merged')}>
-              {t('Dùng bản vừa ghép')}
+              {t('Use merged version')}
             </Button>
             <Button
               disabled={busy}
@@ -228,7 +230,7 @@ function Questions({ start, close }: { start: string | null; close: () => void }
                 })
               }
             >
-              {t('Quay lại so hai bản')}
+              {t('Back to comparison')}
             </Button>
           </>
         ) : undefined
@@ -236,15 +238,15 @@ function Questions({ start, close }: { start: string | null; close: () => void }
     >
       <div className={styles.question}>
         {problem && (
-          <Banner kind="error" actions={<Button onClick={reload}>{t('Thử lại')}</Button>}>
+          <Banner kind="error" actions={<Button onClick={reload}>{t('Try again')}</Button>}>
             {problem}
           </Banner>
         )}
         {failure && <Banner kind="error">{failure}</Banner>}
         {!list && !problem && <Spinner />}
         {list && !question && (
-          <EmptyState title={t('Không còn chỗ nào cần chọn')}>
-            {t('Có thể một máy khác vừa chọn xong.')}
+          <EmptyState title={t('No conflicts left')}>
+            {t('They may have just been resolved on another machine.')}
           </EmptyState>
         )}
         {question && left && right && (
@@ -275,7 +277,7 @@ function Questions({ start, close }: { start: string | null; close: () => void }
               {merging ? (
                 <div className={styles.compare}>
                   <CodeEditor
-                    label={t('Bản đang ghép')}
+                    label={t('Merged version')}
                     language="yaml"
                     value={merging.text}
                     onChange={(text) => setMerging({ ...merging, text })}
@@ -307,7 +309,7 @@ function Questions({ start, close }: { start: string | null; close: () => void }
               )}
               {question.hidden && !merging && (
                 <Checkbox
-                  label={t('Hiện cả giá trị bí mật')}
+                  label={t('Show secret values too')}
                   checked={reveal}
                   onChange={setReveal}
                 />

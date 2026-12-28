@@ -32,10 +32,10 @@ it('nói script muốn đọc cookie của máy nào, và Enter lỡ tay là t�
   fillWorld();
   render(<DialogHost />);
   await act(async () => engine.emit({ type: 'asked', ask: reading }));
-  const question = await screen.findByRole('dialog', { name: 'Cho script đọc cookie?' });
-  expect(question).toHaveTextContent('đọc cookie của ngan-hang.vn');
-  expect(question).toHaveTextContent('Xem đơn, phần sau khi nhận');
-  await waitFor(() => expect(screen.getByRole('button', { name: 'Từ chối' })).toHaveFocus());
+  const question = await screen.findByRole('dialog', { name: 'Let a script read cookies?' });
+  expect(question).toHaveTextContent('read the cookies of ngan-hang.vn');
+  expect(question).toHaveTextContent('Xem đơn, after the response');
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Deny' })).toHaveFocus());
   await userEvent.keyboard('{Enter}');
   await waitFor(() => expect(engine.paramsOf('asks.answer')).toEqual([{ id: 7, answer: 'deny' }]));
 });
@@ -59,9 +59,11 @@ it('kể những nơi được đọc cookie không cần hỏi, và thu hồi �
       <ToastHost />
     </>,
   );
-  await userEvent.click(await screen.findByText('Script được đọc cookie không cần hỏi (1)'));
-  const revoke = 'Thu hồi quyền đọc cookie ngan-hang.vn của Đơn hàng';
+  await userEvent.click(
+    await screen.findByText('Scripts that can read cookies without asking (1)'),
+  );
+  const revoke = 'Revoke access to ngan-hang.vn cookies for Orders';
   await userEvent.click(screen.getByRole('button', { name: revoke }));
   expect(engine.paramsOf('cookies.revoke')).toEqual([{ owner: 'c1', host: 'ngan-hang.vn' }]);
-  await waitFor(() => expect(screen.queryByText(/không cần hỏi/)).not.toBeInTheDocument());
+  await waitFor(() => expect(screen.queryByText(/without asking/)).not.toBeInTheDocument());
 });

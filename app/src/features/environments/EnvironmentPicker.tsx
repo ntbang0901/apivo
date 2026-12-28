@@ -36,13 +36,13 @@ export function EnvironmentPicker() {
   const active = useActiveEnvironment();
   const node = useTree(({ nodes }) => (active ? nodes[active] : undefined));
   const open = useEnvironmentsView(({ picking }) => picking);
-  const name = node ? namedOr(node.name) : t('Không có môi trường');
+  const name = node ? namedOr(node.name) : t('No environment');
   return (
     <div className={styles.group}>
       <div className={styles.pill} data-tour="environment">
         <Popover
           bare
-          title={t('Chọn môi trường')}
+          title={t('Choose environment')}
           open={open}
           onOpenChange={(picking) => useEnvironmentsView.setState({ picking })}
           trigger={
@@ -50,7 +50,7 @@ export function EnvironmentPicker() {
               type="button"
               className={styles.picker}
               data-none={!node || undefined}
-              aria-label={t('Môi trường: {name}', { name })}
+              aria-label={t('Environment: {name}', { name })}
             >
               {node ? <ItemIcon node={node} /> : <Layers size={14} aria-hidden />}
               <span className={styles.name}>{name}</span>
@@ -78,7 +78,7 @@ function VariablesButton() {
       <button
         type="button"
         className={styles.variables}
-        aria-label={t('Biến của request')}
+        aria-label={t('Request variables')}
         aria-pressed={isOpen}
         onClick={() => show(isOpen ? null : variables.id)}
       >
@@ -109,7 +109,7 @@ function Choices() {
       key={node.id}
       node={node}
       active={node.id === active}
-      note={node.id === pins[0] && t('mặc định')}
+      note={node.id === pins[0] && t('default')}
     />
   );
   return (
@@ -117,7 +117,7 @@ function Choices() {
     <div className={styles.choices} onKeyDown={walk}>
       <div className={styles.search}>
         <SearchField
-          label={t('Tìm môi trường')}
+          label={t('Find an environment')}
           value={query}
           onChange={setQuery}
           onKeyDown={(event) => {
@@ -131,19 +131,21 @@ function Choices() {
       </div>
       <div className={styles.list}>
         {pinned.length > 0 && collection && (
-          <Group title={t('Ghim vào {name}§đã ghim', { name: namedOr(nodes[collection]?.name) })}>
+          <Group title={t('Pinned to {name}', { name: namedOr(nodes[collection]?.name) })}>
             {pinned.map(row)}
           </Group>
         )}
         {others.length > 0 && (
-          <Group title={pinned.length > 0 ? t('Môi trường khác') : null}>{others.map(row)}</Group>
+          <Group title={pinned.length > 0 ? t('Other environments') : null}>
+            {others.map(row)}
+          </Group>
         )}
         {isEmpty && (
           <p className={styles.nothing}>
             {query
-              ? t('Không có môi trường nào tên như vậy.')
+              ? t('No environment has a name like that.')
               : t(
-                  'Mỗi môi trường giữ một bộ giá trị, ví dụ địa chỉ server khi thử và khi chạy thật.',
+                  'Each environment holds one set of values, such as the server address for testing or for production.',
                 )}
           </p>
         )}
@@ -156,7 +158,7 @@ function Choices() {
             onClick={() => choose(null)}
           >
             <CircleOff size={14} aria-hidden />
-            {t('Không dùng môi trường')}
+            {t('No environment')}
             {!active && <Check size={14} aria-hidden className={styles.check} />}
           </button>
         )}
@@ -164,18 +166,18 @@ function Choices() {
       <Order active={active} collection={collection} />
       <footer className={styles.footer}>
         <Button size="sm" variant="ghost" icon={Plus} onClick={() => leavePicker(addEnvironment)}>
-          {t('Môi trường mới')}
+          {t('New environment')}
         </Button>
         <span className={styles.space} />
         {environments.length > 1 && (
           <IconButton
-            label={t('So sánh các môi trường')}
+            label={t('Compare environments')}
             icon={Columns3}
             onClick={() => leavePicker(openCompare)}
           />
         )}
         <IconButton
-          label={t('Biến toàn cục')}
+          label={t('Globals')}
           icon={Globe}
           onClick={() => leavePicker(() => openItem(GLOBALS))}
         />
@@ -186,7 +188,7 @@ function Choices() {
 
 function Group({ title, children }: { title: string | null; children: ReactNode }) {
   return (
-    <section aria-label={title ?? t('Môi trường')}>
+    <section aria-label={title ?? t('Environments')}>
       {title && <h3 className={styles.title}>{title}</h3>}
       <ul className={styles.rows}>{children}</ul>
     </section>
@@ -219,7 +221,7 @@ function Row({ node, active, note }: RowProps) {
       </button>
       <Menu align="end" items={() => pickerMenu(id)}>
         <IconButton
-          label={t('Việc khác với {name}', { name: namedOr(name) })}
+          label={t('More actions for {name}', { name: namedOr(name) })}
           icon={MoreHorizontal}
           size="sm"
           className={styles.more}
@@ -238,7 +240,7 @@ function Order({ active, collection }: { active: string | null; collection: stri
   const names = places.map((id) => nameOf(nodes[id] ?? { id, name: '' }));
   return (
     <p className={styles.order}>
-      {t('Đang dùng cùng lúc, nơi đứng trước đè nơi đứng sau: {names}', {
+      {t('In use together, earlier ones win: {names}', {
         names: names.join(' › '),
       })}
     </p>

@@ -34,10 +34,10 @@ export function Sidebar() {
       ) : (
         <EmptyState
           icon={ListTree}
-          title={t('Mục nào cũng đang ẩn')}
-          actions={<Button onClick={() => showAllItems('rail')}>{t('Hiện lại mọi mục')}</Button>}
+          title={t('Every section is hidden')}
+          actions={<Button onClick={() => showAllItems('rail')}>{t('Show all sections')}</Button>}
         >
-          {t('Bấm chuột phải vào hàng biểu tượng ở trên để chọn mục muốn thấy.')}
+          {t('Right-click the row of icons above to pick the sections you want.')}
         </EmptyState>
       )}
     </>

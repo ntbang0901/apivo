@@ -10,9 +10,9 @@ import styles from './pages.module.css';
 
 const kinds = () => [
   { value: 'http', label: 'HTTP' },
-  { value: 'socks5h', label: t('SOCKS5, proxy tìm địa chỉ') },
+  { value: 'socks5h', label: t('SOCKS5, the proxy looks up addresses') },
   { value: 'socks5', label: 'SOCKS5' },
-  { value: 'socks4a', label: t('SOCKS4a, proxy tìm địa chỉ') },
+  { value: 'socks4a', label: t('SOCKS4a, the proxy looks up addresses') },
   { value: 'socks4', label: 'SOCKS4' },
 ];
 
@@ -28,33 +28,35 @@ export function ProxyPage() {
           of="proxy.mode"
           hint={
             {
-              system: t('Dùng proxy của hệ điều hành và các biến HTTP_PROXY, HTTPS_PROXY.'),
-              custom: t('Mọi request đi qua proxy đặt ở dưới.'),
-              off: t('Luôn nối thẳng tới server.'),
+              system: t(
+                "Uses the operating system's proxy and the HTTP_PROXY and HTTPS_PROXY variables.",
+              ),
+              custom: t('Every request goes through the proxy below.'),
+              off: t('Always connects straight to the server.'),
             }[proxy.mode]
           }
         >
           <Segmented<ProxyMode>
             size="md"
-            label={t('Đi qua proxy')}
+            label={t('Use a proxy')}
             value={proxy.mode}
             options={[
-              { value: 'system', label: t('Theo hệ thống') },
-              { value: 'custom', label: t('Tự đặt') },
-              { value: 'off', label: t('Không§đi qua proxy') },
+              { value: 'system', label: t('System') },
+              { value: 'custom', label: t('Custom') },
+              { value: 'off', label: t('Off§proxy') },
             ]}
             onChange={(mode) => change({ mode })}
           />
         </Line>
       </Group>
       {proxy.mode === 'custom' && (
-        <Block title={t('Máy chủ của proxy')}>
+        <Block title={t('Proxy host')}>
           <div className={styles.card}>
             <div className={styles.pair}>
-              <Field id="proxy-kind" label={t('Loại')}>
+              <Field id="proxy-kind" label={t('Type')}>
                 <Select
                   id="proxy-kind"
-                  label={t('Loại')}
+                  label={t('Type')}
                   value={proxy.kind}
                   options={kinds()}
                   onChange={(kind) => change({ kind })}
@@ -62,14 +64,14 @@ export function ProxyPage() {
               </Field>
               <span />
               <TextField
-                label={t('Máy chủ')}
+                label={t('Host')}
                 mono
                 value={proxy.host}
                 placeholder="proxy.example.com"
                 onChange={(host) => change({ host })}
               />
               <NumberField
-                label={t('Cổng')}
+                label={t('Port')}
                 value={proxy.port}
                 max={65535}
                 onChange={(port) => change({ port: port ?? 0 })}
@@ -77,24 +79,24 @@ export function ProxyPage() {
             </div>
             <div className={styles.pair}>
               <TextField
-                label={t('Tên đăng nhập')}
+                label={t('Username')}
                 value={proxy.username}
                 onChange={(username) => change({ username })}
               />
-              <SecretSetting name="proxy" label={t('Mật khẩu')} />
+              <SecretSetting name="proxy" label={t('Password')} />
             </div>
             <TextField
-              label={t('Địa chỉ đi thẳng, không qua proxy')}
+              label={t('Addresses that skip the proxy')}
               mono
               value={proxy.bypass.join(', ')}
               placeholder="localhost, 127.0.0.1, *.noi-bo.vn"
-              hint={t('Cách nhau bằng dấu phẩy, dùng được dấu *.')}
+              hint={t('Separate them with commas. You can use *.')}
               onChange={(text) => change({ bypass: splitList(text) })}
             />
             {proxy.kind === 'http' && (
               <FlagLine
                 of="proxy.tunnel"
-                hint={t('Bình thường chỉ https:// mới đi qua đường hầm CONNECT.')}
+                hint={t('Normally only https:// goes through a CONNECT tunnel.')}
               />
             )}
           </div>

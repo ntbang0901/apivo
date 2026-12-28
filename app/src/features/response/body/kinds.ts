@@ -36,7 +36,7 @@ export function firstMode(kind: ContentKind): Mode {
 export function modeName(mode: 'raw' | 'hex' | 'base64', kind: ContentKind): string {
   if (mode === 'hex') return 'Hex';
   if (mode === 'base64') return 'Base64';
-  return isText(kind) && kind !== 'msgpack' ? t('Gốc') : t('Byte');
+  return isText(kind) && kind !== 'msgpack' ? t('Raw') : t('Bytes');
 }
 
 /** Các loại người dùng chọn được khi app nhận sai. */
@@ -66,12 +66,12 @@ export function kindName(kind: ContentKind): string {
     csv: 'CSV, TSV',
     msgpack: 'MsgPack',
     events: 'Server-Sent Events',
-    text: t('Chữ thường'),
-    image: t('Ảnh'),
-    audio: t('Âm thanh'),
-    video: t('Phim'),
+    text: t('Plain text'),
+    image: t('Image'),
+    audio: t('Audio'),
+    video: t('Video'),
     pdf: 'PDF',
-    binary: t('Nhị phân'),
+    binary: t('Binary'),
   };
   return names[kind];
 }

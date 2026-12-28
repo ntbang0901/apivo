@@ -7,15 +7,15 @@ test('lần đầu mở app: tạo workspace, tạo collection, rồi mở lại
   page,
 }) => {
   await page.goto(bridge.url);
-  await page.getByRole('button', { name: /Tạo workspace/ }).click();
+  await page.getByRole('button', { name: /Create workspace/ }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByRole('textbox', { name: 'Tên' }).fill('Dự án mới');
+  await dialog.getByRole('textbox', { name: 'Name' }).fill('Dự án mới');
   const folder = join(bridge.folder, 'du-an-moi');
-  await dialog.getByRole('textbox', { name: 'Thư mục' }).fill(folder);
-  await dialog.getByRole('button', { name: 'Tạo', exact: true }).click();
+  await dialog.getByRole('textbox', { name: 'Folder' }).fill(folder);
+  await dialog.getByRole('button', { name: 'Create', exact: true }).click();
 
-  await page.getByRole('button', { name: 'Tạo collection' }).click();
-  await expect(page.getByRole('textbox', { name: 'Tên mới' })).toBeFocused();
+  await page.getByRole('button', { name: 'Create collection' }).click();
+  await expect(page.getByRole('textbox', { name: 'New name' })).toBeFocused();
   await page.keyboard.type('Đơn hàng');
   await page.keyboard.press('Enter');
   await expect(page.getByRole('treeitem', { name: 'Đơn hàng' })).toBeVisible();

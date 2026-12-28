@@ -17,18 +17,18 @@ export function rowMenu(tab: string, loaded: Loaded, row: RunRow): MenuEntry[] {
   const node = nodeOf(loaded.items[row.item]?.id);
   return [
     node && {
-      label: t('Mở request'),
+      label: t('Open request'),
       icon: FolderOpen,
       onSelect: () => openItem(node.id),
     },
     canRunAgain(loaded) && {
-      label: t('Chạy lại dòng này'),
+      label: t('Rerun this row'),
       icon: RotateCw,
       shortcut: 'R',
       onSelect: () => void runAgain(tab, loaded, [row]),
     },
     row.problem !== null && {
-      label: t('Chép lỗi'),
+      label: t('Copy error'),
       icon: Copy,
       onSelect: () => void copyText(row.problem ?? ''),
     },

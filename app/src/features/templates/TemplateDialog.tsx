@@ -46,13 +46,13 @@ export function TemplateDialog({ first, close }: Props) {
   };
   const remove = async ({ id, name }: TemplateInfo) => {
     const isAgreed = await confirm({
-      title: t('Xóa mẫu “{name}”?', { name }),
-      message: t('Không lấy lại được. Những collection đã tạo từ mẫu này không bị ảnh hưởng.'),
-      confirmLabel: t('Xóa mẫu'),
+      title: t('Delete the template “{name}”?', { name }),
+      message: t("This can't be undone. Collections already created from it are not affected."),
+      confirmLabel: t('Delete template'),
       danger: true,
     });
     if (!isAgreed) return;
-    await attempt(t('Chưa xóa được mẫu'), async () => {
+    await attempt(t("Couldn't delete the template"), async () => {
       await call('template.remove', { id });
       setRemoved([...removed, id]);
     });
@@ -60,10 +60,10 @@ export function TemplateDialog({ first, close }: Props) {
 
   return (
     <Dialog
-      title={t('Tạo collection từ mẫu')}
+      title={t('Create a collection from a template')}
       size="lg"
       flush
-      submitLabel={t('Tạo collection')}
+      submitLabel={t('Create collection')}
       submitDisabled={!view || !name.trim()}
       busy={busy}
       onClose={close}

@@ -48,7 +48,7 @@ export function SourcePane({ id, doc, source }: Props) {
   }, [key, read, usable]);
 
   const trust = async () => {
-    const done = await attempt(t('Chưa cho đọc được'), () =>
+    const done = await attempt(t("Couldn't allow the file"), () =>
       call('dataset.trust', { path: source.path }),
     );
     if (done !== null) await readShape(id);
@@ -57,7 +57,7 @@ export function SourcePane({ id, doc, source }: Props) {
     const path = await pickDataFile();
     if (!path) return;
     const root = useSession.getState().workspace?.path ?? '';
-    const kept = await attempt(t('Chưa thay được file'), () => keptPath(root, path));
+    const kept = await attempt(t("Couldn't replace the file"), () => keptPath(root, path));
     if (kept === null) return;
     await change(id, ({ sources }) => ({
       sources: sources.map((one) => (one.id === source.id ? { ...one, path: kept } : one)),
@@ -69,9 +69,9 @@ export function SourcePane({ id, doc, source }: Props) {
     const isTyped = typed && !doc.sources.some((one) => starterOf(one) === typed);
     if (isTyped) {
       const sure = await confirm({
-        title: t('Thay câu chưa lưu?'),
-        message: t('Câu SQL đang viết dở sẽ mất. Muốn giữ thì lưu nó thành view trước.'),
-        confirmLabel: t('Thay câu'),
+        title: t('Replace the unsaved query?'),
+        message: t('The query you were writing will be lost. To keep it, save it as a view first.'),
+        confirmLabel: t('Replace'),
         danger: true,
       });
       if (!sure) return;
@@ -84,12 +84,12 @@ export function SourcePane({ id, doc, source }: Props) {
     <div className={styles.pane}>
       <div className={styles.head}>
         <InlineName
-          label={t('Tên bảng trong SQL')}
+          label={t('Table name in SQL')}
           value={source.name}
           onRename={(name) => void renamePart(id, 'source', source.id, name)}
         />
         <Button size="sm" icon={FileCode2} onClick={() => void query()}>
-          {t('Viết SQL')}
+          {t('Write SQL')}
         </Button>
         <Button
           size="sm"
@@ -97,10 +97,10 @@ export function SourcePane({ id, doc, source }: Props) {
           disabled={!usable || run?.running}
           onClick={() => void reloadSource(id, source, read)}
         >
-          {t('Nạp lại')}
+          {t('Reload')}
         </Button>
         <Button size="sm" icon={FileInput} onClick={() => void replace()}>
-          {t('Thay file…')}
+          {t('Replace file…')}
         </Button>
         <Button
           size="sm"
@@ -108,10 +108,10 @@ export function SourcePane({ id, doc, source }: Props) {
           disabled={shape?.status === 'untrusted'}
           onClick={() => void editReading(id, source)}
         >
-          {t('Cách đọc…')}
+          {t('Read options…')}
         </Button>
         <Button size="sm" icon={Trash2} onClick={() => void removePart(id, 'source', source.id)}>
-          {t('Bỏ nguồn')}
+          {t('Remove source')}
         </Button>
       </div>
       <p className={styles.facts}>
@@ -123,11 +123,11 @@ export function SourcePane({ id, doc, source }: Props) {
           kind="warn"
           actions={
             <Button size="sm" onClick={() => void trust()}>
-              {t('Cho đọc file này')}
+              {t('Allow this file')}
             </Button>
           }
         >
-          {t('File này nằm ngoài workspace và máy này chưa cho đọc.')}
+          {t("This file is outside the workspace and isn't allowed on this machine yet.")}
         </Banner>
       )}
       {shape && (shape.status === 'missing' || shape.status === 'broken') && (
@@ -136,10 +136,10 @@ export function SourcePane({ id, doc, source }: Props) {
           actions={
             <>
               <Button size="sm" onClick={() => void replace()}>
-                {t('Chọn file khác…')}
+                {t('Choose another file…')}
               </Button>
               <Button size="sm" onClick={() => void readShape(id)}>
-                {t('Thử lại')}
+                {t('Try again')}
               </Button>
             </>
           }
@@ -165,14 +165,20 @@ function Facts({ shape }: { shape: SourceShape }) {
       {shape.status !== 'missing' && <span>{formatBytes(shape.size)}</span>}
       {shape.rows !== null && <span>{rowCount(shape.rows)}</span>}
       {shape.columns.length > 0 && (
-        <span>{t('{count} cột', { count: formatNumber(shape.columns.length) })}</span>
+        <span>
+          {t('{count} {count:column|columns}', { count: formatNumber(shape.columns.length) })}
+        </span>
       )}
       {shape.ragged > 0 && (
         <span>
-          {t('{count} dòng có số ô lệch với dòng đầu.', { count: formatNumber(shape.ragged) })}
+          {t('{count} {count:row has|rows have} a different number of cells than the first row.', {
+            count: formatNumber(shape.ragged),
+          })}
         </span>
       )}
-      {!shape.inside && <span>{t('Nằm ngoài workspace: máy khác sẽ không có file này.')}</span>}
+      {!shape.inside && (
+        <span>{t("Outside the workspace: other machines won't have this file.")}</span>
+      )}
     </>
   );
 }

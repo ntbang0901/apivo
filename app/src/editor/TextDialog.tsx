@@ -19,7 +19,7 @@ export function TextDialog({ title, text, onClose }: Props) {
       onClose={onClose}
       extra={
         <Button data-first-focus onClick={() => void copyText(text)}>
-          {t('Sao chép')}
+          {t('Copy')}
         </Button>
       }
     >
@@ -32,9 +32,9 @@ export function TextDialog({ title, text, onClose }: Props) {
 const FURTHEST = 8.64e15;
 const WHEN: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeStyle: 'medium' };
 const TIMES: Record<string, () => string> = {
-  iat: () => t('Cấp lúc'),
-  nbf: () => t('Dùng được từ'),
-  exp: () => t('Hết hạn'),
+  iat: () => t('Issued at'),
+  nbf: () => t('Valid from'),
+  exp: () => t('Expires'),
 };
 
 export function JwtDialog({
@@ -48,13 +48,13 @@ export function JwtDialog({
   const isExpired = typeof exp === 'number' && exp * 1000 < Date.now();
   return (
     <Dialog
-      title={t('Nội dung JWT')}
+      title={t('JWT contents')}
       size="md"
       onClose={onClose}
-      description={t('App chỉ đọc nội dung, chưa kiểm chữ ký.')}
+      description={t('The app only reads it. The signature is not checked.')}
       extra={
         <Button data-first-focus onClick={() => void copyText(JSON.stringify(payload, null, 2))}>
-          {t('Sao chép nội dung')}
+          {t('Copy payload')}
         </Button>
       }
     >
@@ -68,15 +68,15 @@ export function JwtDialog({
                 <span>{name()}</span>
                 <span className="selectable">{formatDate(at * 1000, WHEN)}</span>
                 {key === 'exp' && isExpired && (
-                  <strong className={styles.expired}>{t('Đã hết hạn')}</strong>
+                  <strong className={styles.expired}>{t('Expired')}</strong>
                 )}
               </div>
             )
           );
         })}
-        <h3>{t('Phần đầu')}</h3>
+        <h3>{t('Header')}</h3>
         <pre className={styles.text}>{JSON.stringify(header, null, 2)}</pre>
-        <h3>{t('Nội dung')}</h3>
+        <h3>{t('Content')}</h3>
         <pre className={styles.text}>{JSON.stringify(payload, null, 2)}</pre>
       </div>
     </Dialog>

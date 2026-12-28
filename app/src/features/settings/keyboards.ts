@@ -9,10 +9,10 @@ export interface KeyboardSet {
 }
 
 export const KEYBOARD_SETS: KeyboardSet[] = [
-  { id: 's1post', title: () => t('Mặc định của {app}'), keys: {} },
+  { id: 's1post', title: () => t('{app} default'), keys: {} },
   {
     id: 'postman',
-    title: () => t('Giống Postman'),
+    title: () => t('Like Postman'),
     // Phím gốc của app vốn đã theo Postman ở hầu hết các lệnh.
     keys: {
       'request.sendAndSave': 'Mod+Alt+Enter',
@@ -25,7 +25,7 @@ export const KEYBOARD_SETS: KeyboardSet[] = [
   },
   {
     id: 'vscode',
-    title: () => t('Giống VS Code'),
+    title: () => t('Like VS Code'),
     keys: {
       'app.search': 'Mod+P',
       'request.new': 'Mod+N',

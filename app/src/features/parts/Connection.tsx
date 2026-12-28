@@ -20,23 +20,23 @@ export function Connection({ connection, version }: Props) {
       <dl className={`${styles.facts} selectable`}>
         {mock && (
           <>
-            <dt>{t('Trả lời bởi')}</dt>
-            <dd>{t('mock «{name}» trên máy này, không tới server thật', { name: mock })}</dd>
+            <dt>{t('Answered by')}</dt>
+            <dd>{t('the “{name}” mock on this machine, not the real server', { name: mock })}</dd>
           </>
         )}
-        <dt>{proxy ? t('Địa chỉ proxy') : t('Địa chỉ server')}</dt>
+        <dt>{proxy ? t('Proxy URL') : t('Server URL')}</dt>
         <dd>
-          {remote ?? t('Không rõ')}
+          {remote ?? t('Unknown')}
           {reused && (
             <span className={styles.tag}>
-              <Repeat size={11} aria-hidden /> {t('dùng lại kết nối cũ')}
+              <Repeat size={11} aria-hidden /> {t('reused an existing connection')}
             </span>
           )}
         </dd>
-        <dt>{t('Địa chỉ máy này')}</dt>
-        <dd>{local ?? t('Không rõ')}</dd>
+        <dt>{t("This machine's address")}</dt>
+        <dd>{local ?? t('Unknown')}</dd>
         <dt>Proxy</dt>
-        <dd>{proxy ?? t('Không dùng')}</dd>
+        <dd>{proxy ?? t('Not used')}</dd>
         <dt>HTTP</dt>
         <dd>{version}</dd>
         <dt>TLS</dt>
@@ -47,30 +47,30 @@ export function Connection({ connection, version }: Props) {
               {tls.version}, {tls.cipher}
             </span>
           ) : (
-            t('Không mã hóa')
+            t('Not encrypted')
           )}
           {tls?.verifyError && <div className={styles.bad}>{tls.verifyError}</div>}
         </dd>
         {client && (
           <>
-            <dt>{t('Chứng chỉ client')}</dt>
+            <dt>{t('Client certificate')}</dt>
             <dd>
               {own ? (
                 <>
-                  {own.subject || t('Chứng chỉ không tên')}
+                  {own.subject || t('Unnamed certificate')}
                   <Problems certificate={own} />
                 </>
               ) : (
                 <div className={styles.warn}>
                   <TriangleAlert size={12} aria-hidden />{' '}
-                  {t('Server có hỏi nhưng không có chứng chỉ nào khớp địa chỉ này')}
+                  {t('The server asked, and no certificate matches this address')}
                 </div>
               )}
             </dd>
           </>
         )}
       </dl>
-      {own && <Certificate certificate={own} title={t('Chứng chỉ client đã gửi')} />}
+      {own && <Certificate certificate={own} title={t('Client certificate sent')} />}
       {tls?.certificates.map((certificate) => (
         <Certificate key={certificate.sha256} certificate={certificate} />
       ))}
@@ -82,11 +82,11 @@ const DAY = 24 * 3600 * 1000;
 
 function describe(problem: CertificateProblem, { validTo }: CertificateView): string {
   const names: Record<CertificateProblem, () => string> = {
-    selfSigned: () => t('Tự ký, không có CA nào đứng ra bảo đảm'),
-    expired: () => t('Đã hết hạn'),
-    notYetValid: () => t('Chưa tới ngày có hiệu lực, hoặc đồng hồ máy bị sai'),
-    expiresSoon: () => t('Sắp hết hạn, vào {day}', { day: day(validTo) }),
-    wrongHost: () => t('Không cấp cho địa chỉ này'),
+    selfSigned: () => t('Self-signed, not vouched for by any CA'),
+    expired: () => t('Expired'),
+    notYetValid: () => t("Not valid yet, or this machine's clock is wrong"),
+    expiresSoon: () => t('Expires soon, on {day}', { day: day(validTo) }),
+    wrongHost: () => t('Not issued for this address'),
   };
   return names[problem]();
 }
@@ -108,28 +108,28 @@ function Certificate({ certificate, title }: { certificate: CertificateView; tit
     <details open={problems.length > 0} className={styles.certificate}>
       <summary>
         {title && <span className={styles.note}>{title} </span>}
-        {subject || t('Chứng chỉ không tên')}
-        {problems.length > 0 && <TriangleAlert size={12} role="img" aria-label={t('Cảnh báo')} />}
+        {subject || t('Unnamed certificate')}
+        {problems.length > 0 && <TriangleAlert size={12} role="img" aria-label={t('Warnings')} />}
       </summary>
       <div className={styles.inside}>
         <Problems certificate={certificate} />
         <dl className={`${styles.facts} selectable`}>
-          <dt>{t('Bên cấp')}</dt>
+          <dt>{t('Issuer')}</dt>
           <dd>{issuer}</dd>
-          <dt>{t('Hiệu lực')}</dt>
+          <dt>{t('Valid')}</dt>
           <dd>
             {day(validFrom)} – {day(validTo)}{' '}
             <span className={styles.note}>
-              {t('({count} ngày)', { count: formatNumber(length) })}
+              {t('({count} {count:day|days})', { count: formatNumber(length) })}
             </span>
           </dd>
           {altNames.length > 0 && (
             <>
-              <dt>{t('Dùng cho')}</dt>
+              <dt>{t('Used for')}</dt>
               <dd>{altNames.join(', ')}</dd>
             </>
           )}
-          <dt>{t('Số seri')}</dt>
+          <dt>{t('Serial number')}</dt>
           <dd className="mono">{serial}</dd>
           <dt>SHA-256</dt>
           <dd className="mono">{sha256}</dd>

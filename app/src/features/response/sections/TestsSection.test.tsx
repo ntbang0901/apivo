@@ -53,7 +53,7 @@ test('lọc theo kết quả và tìm theo tên', async () => {
   await userEvent.type(screen.getByRole('searchbox'), 'co anh');
   expect(names()).toEqual([expect.stringContaining('Có ảnh')]);
   await userEvent.type(screen.getByRole('searchbox'), ' không có');
-  expect(screen.getByText('Không có phép kiểm tra nào khớp')).toBeVisible();
+  expect(screen.getByText('No matching tests')).toBeVisible();
 });
 
 test('phép hỏng để hai vế cạnh nhau, và bấm là tới đúng dòng', async () => {
@@ -64,21 +64,21 @@ test('phép hỏng để hai vế cạnh nhau, và bấm là tới đúng dòng'
     ownerId: 'kho',
     line: 7,
   });
-  expect(screen.getByText('Mong đợi').nextSibling).toHaveTextContent('3');
-  expect(screen.getByText('Thực tế').nextSibling).toHaveTextContent('5');
-  await click('button', 'Kho, dòng 7');
+  expect(screen.getByText('Expected').nextSibling).toHaveTextContent('3');
+  expect(screen.getByText('Actual').nextSibling).toHaveTextContent('5');
+  await click('button', 'Kho, line 7');
   expect(await aimed()).toEqual(['kho', '/scripts/afterResponse', "pm.test('Có giá');"]);
 });
 
 test('script đã được sửa ngắn đi thì tới dòng cuối', async () => {
   show({ owner: 'Kho', ownerId: 'kho', line: 90 });
-  await click('button', 'Kho, dòng 90');
+  await click('button', 'Kho, line 90');
   expect(await aimed()).toEqual(['kho', '/scripts/afterResponse', "pm.test('Có giá');"]);
 });
 
 test('request chưa lưu có ID lạ thì vẫn mở đúng tab của nó', async () => {
   show({ owner: 'Nháp', ownerId: 'phần ruột tự đặt', line: 2 });
-  await click('button', 'Nháp, dòng 2');
+  await click('button', 'Drafts, line 2');
   expect((await aimed())[0]).toBe('a');
 });
 
@@ -99,18 +99,18 @@ test('mọi phép đều đạt mà script lỗi thì tên mục vẫn báo', ()
   expect(markOf({})).toBe(false);
   expect(markOf({ tests: [testView()] })).toBe('1/1');
   expect(markOf({ tests: [testView()], scriptErrors: [problem] })).toBe('1/1, lỗi script');
-  expect(markOf({ scriptErrors: [problem] })).toBe('lỗi script');
+  expect(markOf({ scriptErrors: [problem] })).toBe('script error');
 });
 
 test('không rõ script của ai thì không vẽ nút', () => {
   show({ owner: 'Trùng tên', ownerId: null, line: 2 });
   expect(screen.getByText('Trùng tên')).toBeVisible();
-  expect(screen.queryByRole('button', { name: /Trùng tên/ })).toBeNull();
+  expect(screen.queryByRole('button', { name: /Same name/ })).toBeNull();
 });
 
 test('chưa có gì thì viết được bằng script, script cũ còn nguyên', async () => {
   show();
-  await click('button', 'Viết bằng script');
+  await click('button', 'Write a script instead');
   const doc = docOf('a')?.doc;
   const code = doc?.kind === 'request' ? doc.scripts.afterResponse : '';
   expect(code).toMatch(/^console\.log\('cũ'\);\n\npm\.test\(/);
@@ -119,7 +119,7 @@ test('chưa có gì thì viết được bằng script, script cũ còn nguyên'
 
 test('chưa có gì thì thêm được một dòng kiểm tra mã trạng thái đang thấy', async () => {
   show();
-  await click('button', 'Thêm kiểm tra');
+  await click('button', 'Add a check');
   const doc = docOf('a')?.doc;
   expect(doc?.kind === 'request' ? doc.checks : []).toMatchObject([
     { check: 'status', is: 'equals', value: '200' },

@@ -42,12 +42,12 @@ export function protoFlaws(state: EditorState, shape: GrpcShape): Diagnostic[] {
   const check = (node: SyntaxNode, slot: Slot): void => {
     if (node.name === 'Null' || textOf(state, node).startsWith('{{')) return;
     if (slot.list) {
-      if (node.name !== 'Array') mark(node, t('Trường này là danh sách, cần [ ]'));
+      if (node.name !== 'Array') mark(node, t('This field is a list, it needs [ ]'));
       else for (const child of childrenOf(node)) checkItem(child, { ...slot, list: false });
       return;
     }
     if (slot.map) {
-      if (node.name !== 'Object') mark(node, t('Trường này là map, cần { }'));
+      if (node.name !== 'Object') mark(node, t('This field is a map, it needs { }'));
       for (const property of node.getChildren('Property')) {
         checkKey(property, slot.field?.mapKey ?? 'string');
         const value = childrenOf(property)[0];
@@ -66,7 +66,7 @@ export function protoFlaws(state: EditorState, shape: GrpcShape): Diagnostic[] {
       slot.value.type === 'google.protobuf.Value' ||
       slot.value.type === 'google.protobuf.NullValue';
     if (node.name === 'Null' && !takesNull) {
-      mark(node, t('Trong danh sách và map không để null được'));
+      mark(node, t("null can't be used inside a list or map"));
     } else check(node, slot);
   };
   const checkKey = (property: SyntaxNode, type: string): void => {
@@ -86,7 +86,7 @@ export function protoFlaws(state: EditorState, shape: GrpcShape): Diagnostic[] {
     for (const one of childrenOf(node)) {
       const byte = textOf(state, one);
       const isNumber = one.name === 'Number' && isByte(byte);
-      if (!isNumber && !byte.includes('{{')) mark(one, t('Mỗi byte là một số từ 0 tới 255'));
+      if (!isNumber && !byte.includes('{{')) mark(one, t('Each byte is a number from 0 to 255'));
     }
   };
   const checkEnum = (node: SyntaxNode, name: string): void => {
@@ -98,7 +98,7 @@ export function protoFlaws(state: EditorState, shape: GrpcShape): Diagnostic[] {
     if (node.name !== 'String' || !values.some((one) => one.name === value)) {
       mark(
         node,
-        t('{name} không có giá trị này. Có: {values}', {
+        t('{name} has no such value. Values: {values}', {
           name,
           values: values
             .slice(0, 8)
@@ -119,7 +119,7 @@ export function protoFlaws(state: EditorState, shape: GrpcShape): Diagnostic[] {
       if (!label || key.includes('{{')) continue;
       const field = fieldNamed(message, key);
       if (!field) {
-        mark(label, t('{name} không có trường “{field}”', { name, field: key }));
+        mark(label, t('{name} has no field “{field}”', { name, field: key }));
         continue;
       }
       const value = childrenOf(property)[0];
@@ -130,7 +130,7 @@ export function protoFlaws(state: EditorState, shape: GrpcShape): Diagnostic[] {
           const { oneof } = field;
           mark(
             label,
-            t('“{field}” và “{other}” cùng thuộc {oneof}, chỉ được đặt một', {
+            t('“{field}” and “{other}” both belong to {oneof}, only one can be set', {
               field: key,
               other,
               oneof,
@@ -173,13 +173,13 @@ function fits(node: SyntaxNode, form: Form, text: string): boolean {
 
 function expected(form: Form, type: string): string {
   const words: Partial<Record<Form, string>> = {
-    string: t('Cần một chuỗi ({type})', { type }),
-    bytes: t('Cần chuỗi base64 ({type})', { type }),
-    bool: t('Cần true hoặc false ({type})', { type }),
-    number: t('Cần một số ({type})', { type }),
-    array: t('Cần một mảng ({type})', { type }),
+    string: t('Expected a string ({type})', { type }),
+    bytes: t('Expected a base64 string ({type})', { type }),
+    bool: t('Expected true or false ({type})', { type }),
+    number: t('Expected a number ({type})', { type }),
+    array: t('Expected an array ({type})', { type }),
   };
-  return words[form] ?? t('Cần một object ({type})', { type });
+  return words[form] ?? t('Expected an object ({type})', { type });
 }
 
 export interface Mismatch {

@@ -28,9 +28,9 @@ export function PlaceChoice({ choice, hasCollections, hasRequests, onChange }: P
   const pick = async () => {
     const picked = await openDialog<string>((close) => (
       <PlaceDialog
-        title={t('Đặt vào đâu')}
-        label={t('Đặt vào')}
-        submitLabel={t('Chọn chỗ này')}
+        title={t('Where to put it')}
+        label={t('Add to')}
+        submitLabel={t('Choose this place')}
         initial={place ?? null}
         onClose={() => close()}
         onSubmit={close}
@@ -39,14 +39,14 @@ export function PlaceChoice({ choice, hasCollections, hasRequests, onChange }: P
     if (picked) onChange({ place: picked });
   };
   return (
-    <section aria-label={t('Đặt vào')} className={styles.place}>
-      <span className={styles.label}>{t('Đặt vào')}</span>
+    <section aria-label={t('Add to')} className={styles.place}>
+      <span className={styles.label}>{t('Add to')}</span>
       <Segmented<Where>
-        label={t('Đặt vào')}
+        label={t('Add to')}
         value={place ? 'inside' : 'outside'}
         options={[
-          { value: 'outside', label: hasCollections ? t('Ngoài cùng') : t('Collection mới') },
-          { value: 'inside', label: t('Trong collection đang có') },
+          { value: 'outside', label: hasCollections ? t('Top level') : t('New collection') },
+          { value: 'inside', label: t('Inside an existing collection') },
         ]}
         onChange={(next) => {
           if (next === 'inside') void pick();
@@ -60,7 +60,7 @@ export function PlaceChoice({ choice, hasCollections, hasRequests, onChange }: P
       )}
       {!place && hasRequests && (
         <TextField
-          label={t('Tên collection mới')}
+          label={t('New collection name')}
           showLabel={hasCollections}
           size="sm"
           value={choice.group ?? ''}

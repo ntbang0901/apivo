@@ -73,12 +73,12 @@ it('Git gom dataset cùng file dữ liệu của nó, thùng rác và lịch s�
     change(null, 's1post.yaml'),
   ]);
   expect(groups.map(({ name, changes }) => [name, changes.length])).toEqual([
-    ['Dữ liệu', 2],
+    ['Data', 2],
     ['Workspace', 1],
   ]);
   expect(kindName('dataset')).toBe('Dataset');
   const part = (change: Partial<PartChange>) =>
     describePart({ part: 'views', kind: 'changed', name: null, lines: null, ...change });
-  expect(part({ name: 'ở tỉnh' })).toBe('View: đổi ở tỉnh');
-  expect(part({ part: 'sources', kind: 'added', name: 'khach' })).toBe('Các nguồn: thêm khach');
+  expect(part({ name: 'ở tỉnh' })).toBe('View: changed ở tỉnh');
+  expect(part({ part: 'sources', kind: 'added', name: 'khach' })).toBe('Sources: added khach');
 });

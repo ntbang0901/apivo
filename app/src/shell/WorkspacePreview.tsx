@@ -41,7 +41,7 @@ export function WorkspacePreview({ known, onOpen, onBack, onLeave }: Props) {
   return (
     <section
       className={styles.preview}
-      aria-label={t('Xem trước {name}', { name })}
+      aria-label={t('Preview of {name}', { name })}
       onKeyDown={(event) => {
         const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
         const buttons = [...event.currentTarget.querySelectorAll('button')];
@@ -59,22 +59,24 @@ export function WorkspacePreview({ known, onOpen, onBack, onLeave }: Props) {
       <p className={`mono selectable ${styles.path}`}>{path}</p>
       {isMissing && (
         <p className={styles.missing}>
-          {t('Không thấy thư mục này nữa. Có thể nó đã bị dời đi, đổi tên hoặc xóa.')}
+          {t('This folder is missing. It may have been moved, renamed or deleted.')}
         </p>
       )}
       {isBroken && (
         <p className={styles.missing}>
-          {t('Chưa mở được vì file {manifest} bị hỏng. Hãy sửa file đó rồi mở lại.')}
+          {t(
+            "It can't be opened because the {manifest} file is broken. Fix that file, then open it again.",
+          )}
         </p>
       )}
       {isWhole && (
         <dl className={styles.facts}>
-          <Fact name={t('Dùng lần cuối')}>{formatAgo(openedAt)}</Fact>
-          <Fact name={t('Collection')}>{number('collections')}</Fact>
+          <Fact name={t('Last used')}>{formatAgo(openedAt)}</Fact>
+          <Fact name={t('Collections')}>{number('collections')}</Fact>
           <Fact name={t('Request')}>{number('requests')}</Fact>
-          <Fact name={t('Môi trường')}>{number('environments')}</Fact>
-          {branch && <Fact name={t('Nhánh Git')}>{branch}</Fact>}
-          {branch && <Fact name={t('File chưa commit')}>{number('changes')}</Fact>}
+          <Fact name={t('Environments')}>{number('environments')}</Fact>
+          {branch && <Fact name={t('Git branch')}>{branch}</Fact>}
+          {branch && <Fact name={t('Uncommitted files')}>{number('changes')}</Fact>}
         </dl>
       )}
       <div className={styles.actions}>
@@ -87,31 +89,31 @@ export function WorkspacePreview({ known, onOpen, onBack, onLeave }: Props) {
                 void locate(known);
               }}
             >
-              {t('Tìm lại thư mục…')}
+              {t('Locate folder…')}
             </Button>
             <Button icon={ListX} onClick={() => void forget(known)}>
-              {t('Bỏ khỏi danh sách')}
+              {t('Remove from list')}
             </Button>
           </>
         ) : (
           <>
             {!isCurrent(known) && (
               <Button variant="primary" onClick={() => onOpen(false)}>
-                {t('Mở')}
+                {t('Open')}
               </Button>
             )}
             {isWhole && platform.openWindow && (
               <Button icon={ExternalLink} onClick={() => onOpen(true)}>
-                {t('Mở ở cửa sổ mới')}
+                {t('Open in new window')}
               </Button>
             )}
             <Button icon={FolderOpen} onClick={() => void platform.reveal(path)}>
-              {t('Xem trong thư mục')}
+              {t('Show in folder')}
             </Button>
           </>
         )}
         <Button icon={starred ? StarOff : Star} onClick={() => void setStar(known, !starred)}>
-          {starred ? t('Bỏ sao') : t('Gắn sao')}
+          {starred ? t('Unstar') : t('Star')}
         </Button>
       </div>
     </section>

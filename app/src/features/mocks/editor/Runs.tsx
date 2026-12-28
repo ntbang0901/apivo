@@ -13,7 +13,7 @@ import { useVersion } from '../useVersion';
 import styles from './Runs.module.css';
 
 const source = (run: MockRunView) =>
-  ({ app: t('Trong app'), cli: t('Dòng lệnh'), run: t('Lần chạy collection') })[run.source] ??
+  ({ app: t('In the app'), cli: t('Command line'), run: t('Collection run') })[run.source] ??
   run.source;
 
 export function Runs({ mock, hasState }: { mock: string; hasState: boolean }) {
@@ -26,47 +26,47 @@ export function Runs({ mock, hasState }: { mock: string; hasState: boolean }) {
   if (!value) return null;
   if (!value.length) {
     return (
-      <EmptyState icon={History} title={t('Chưa chạy lần nào')}>
-        {t('Mỗi lần chạy mock giữ lại log riêng ở đây.')}
+      <EmptyState icon={History} title={t('Never run yet')}>
+        {t('Each time the mock runs, its own log is kept here.')}
       </EmptyState>
     );
   }
   const remove = async (id: number) => {
-    const done = await attempt(t('Chưa xóa được'), async () => {
+    const done = await attempt(t("Couldn't delete it"), async () => {
       await call('mock.removeRuns', { ids: [id] });
       return true;
     });
     if (!done) return;
-    undoable(t('Đã xóa một lần chạy'), () =>
-      attempt(t('Chưa hoàn tác được'), () => call('mock.restoreRuns', { ids: [id] })),
+    undoable(t('Deleted one run'), () =>
+      attempt(t("Couldn't undo"), () => call('mock.restoreRuns', { ids: [id] })),
     );
   };
   return (
-    <ul className={styles.list} aria-label={t('Các lần chạy')}>
+    <ul className={styles.list} aria-label={t('Runs')}>
       {value.map((run) => (
         <li key={run.id} className={styles.row}>
           <span>{formatDate(run.at, { dateStyle: 'medium', timeStyle: 'medium' })}</span>
           <span>{source(run)}</span>
           <span className="mono">:{run.port}</span>
           <span>
-            {t('{count} lời gọi', { count: run.counts.total })}
+            {t('{count} {count:call|calls}', { count: run.counts.total })}
             {run.counts.unmatched > 0 && (
               <>
                 {' · '}
                 {hasState
-                  ? t('{count} trả 404', { count: run.counts.unmatched })
-                  : t('{count} không khớp', { count: run.counts.unmatched })}
+                  ? t('{count} answered 404', { count: run.counts.unmatched })
+                  : t('{count} unmatched', { count: run.counts.unmatched })}
               </>
             )}
           </span>
           <span>
-            {run.state === 'running' && <Badge tone="ok">{t('Đang chạy')}</Badge>}
-            {run.state === 'interrupted' && <Badge tone="warn">{t('Bị ngắt')}</Badge>}
+            {run.state === 'running' && <Badge tone="ok">{t('Running')}</Badge>}
+            {run.state === 'interrupted' && <Badge tone="warn">{t('Interrupted')}</Badge>}
           </span>
           <span className={styles.buttons}>
             {hasState && run.source === 'app' && run.state !== 'running' && (
               <Button size="sm" icon={Database} onClick={() => showState(mock, run.id)}>
-                {t('Xem state')}
+                {t('View state')}
               </Button>
             )}
             <Button
@@ -77,11 +77,11 @@ export function Runs({ mock, hasState }: { mock: string; hasState: boolean }) {
                 showSection(mock, 'log');
               }}
             >
-              {t('Xem log')}
+              {t('View log')}
             </Button>
           </span>
           <IconButton
-            label={t('Xóa lần chạy')}
+            label={t('Delete run')}
             icon={Trash2}
             size="sm"
             disabled={run.state === 'running'}

@@ -43,9 +43,9 @@ beforeEach(() => {
 it('biến chưa khai báo: giá trị thử chỉ nằm trong bộ nhớ', () => {
   show('mã đơn');
   const input = screen.getByLabelText('Giá trị thử');
-  expect(button('Dùng thử')).toBeDisabled();
+  expect(button('Try it')).toBeDisabled();
   fireEvent.change(input, { target: { value: '42 🎉' } });
-  fireEvent.click(button('Dùng thử'));
+  fireEvent.click(button('Try it'));
   expect(trials()).toEqual({ 'mã đơn': '42 🎉' });
   expect(JSON.stringify(engine.calls)).not.toContain('42');
   expect(onClose).toHaveBeenCalledOnce();
@@ -108,26 +108,26 @@ it('nói biến đang che giá trị nào, và không lộ giá trị bí mật'
     variable('token', { secret: true, value: null }),
     variable('token', { scope: 'c', scopeName: 'Cửa hàng', value: 'cũ', shadowed: true }),
   ]);
-  expect(screen.getByText('Che giá trị ở Cửa hàng: cũ')).toBeInTheDocument();
+  expect(screen.getByText('Hides the value in Cửa hàng: cũ')).toBeInTheDocument();
   expect(screen.getByLabelText('Giá trị trên máy này')).toHaveAttribute('type', 'password');
-  expect(screen.queryByText('Chưa có biến này')).toBeNull();
+  expect(screen.queryByText('No such variable yet')).toBeNull();
 });
 
 it('biến nằm trong một hàm thì sửa đúng biến còn thiếu', () => {
   show('token | hmacSha256(khóa)', [variable('token')]);
   expect(screen.getByText('khóa')).toBeInTheDocument();
-  expect(screen.getByText('Rồi đưa qua: hmacSha256(khóa)')).toBeInTheDocument();
+  expect(screen.getByText('Then applies: hmacSha256(khóa)')).toBeInTheDocument();
   expect(screen.getByLabelText('Giá trị thử')).toBeInTheDocument();
 });
 
 it('mục của két nằm trong một hàm: điền ngay ở đây, bấm sang chỗ khác vẫn được cất', async () => {
   const vault = fakeVault([vaultItem('khóa', { hasValue: false })]);
   show('token | hmacSha256(vault: khóa)', [variable('token')], outside('span'));
-  expect(screen.getByText('Chưa có giá trị trong két')).toBeInTheDocument();
-  expect(screen.getByText('Rồi đưa qua: hmacSha256(vault: khóa)')).toBeInTheDocument();
+  expect(screen.getByText('No value in the vault')).toBeInTheDocument();
+  expect(screen.getByText('Then applies: hmacSha256(vault: khóa)')).toBeInTheDocument();
   // Két có trang riêng để đổi tên và xem nơi dùng.
-  expect(screen.queryByRole('button', { name: 'Đổi tên…', hidden })).toBeNull();
-  fireEvent.change(screen.getByLabelText('Giá trị trong két'), { target: { value: 'k-1' } });
+  expect(screen.queryByRole('button', { name: 'Rename…', hidden })).toBeNull();
+  fireEvent.change(screen.getByLabelText('Value in the vault'), { target: { value: 'k-1' } });
   fireEvent.pointerDown(outside('button'));
   await vi.waitFor(() =>
     expect(vault.paramsOf('vault.setValue')).toEqual([{ id: 'id khóa', value: 'k-1' }]),
@@ -138,8 +138,10 @@ it('mục của két nằm trong một hàm: điền ngay ở đây, bấm sang 
 it('biến của môi trường lấy giá trị từ két thì nói rõ mục nào', () => {
   fakeVault([vaultItem('Khóa thanh toán')]);
   show('khóa', [variable('khóa', { secret: true, value: null, fromVault: 'Khóa thanh toán' })]);
-  expect(screen.getByText('Lấy từ mục “Khóa thanh toán” trong két')).toBeInTheDocument();
+  expect(screen.getByText('Taken from “Khóa thanh toán” in the vault')).toBeInTheDocument();
   expect(screen.getByText('Máy tôi')).toBeInTheDocument();
-  expect(screen.getByLabelText('Giá trị trong két')).toBeInTheDocument();
-  expect(screen.queryByText('Chỉ đổi trên máy này, file chung giữ nguyên.')).toBeNull();
+  expect(screen.getByLabelText('Value in the vault')).toBeInTheDocument();
+  expect(
+    screen.queryByText('Changes this machine only. The shared file stays as it is.'),
+  ).toBeNull();
 });

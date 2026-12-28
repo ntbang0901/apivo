@@ -27,12 +27,12 @@ it('còn xung đột ngoài workspace thì không nói là đã giải quyết h
   fakeEngine({ 'git.status': () => now, 'git.conflicts': () => [] });
   fillWorld([]);
   render(<ConflictsTab />);
-  expect(await screen.findByText('Còn 1 file xung đột ở ngoài workspace')).toBeVisible();
-  expect(screen.queryByRole('button', { name: 'Hoàn tất ghép' })).toBeNull();
-  await userEvent.click(screen.getByRole('button', { name: 'Xem trong terminal' }));
+  expect(await screen.findByText('1 conflicted file outside the workspace')).toBeVisible();
+  expect(screen.queryByRole('button', { name: 'Finish merge' })).toBeNull();
+  await userEvent.click(screen.getByRole('button', { name: 'Show in the terminal' }));
   expect(useTyping.getState().command).toBe('git status');
 
   now = { ...status, conflictsOutside: 0 };
-  await userEvent.click(screen.getByRole('button', { name: 'Đọc lại' }));
-  expect(await screen.findByRole('button', { name: 'Hoàn tất ghép' })).toBeEnabled();
+  await userEvent.click(screen.getByRole('button', { name: 'Reload' }));
+  expect(await screen.findByRole('button', { name: 'Finish merge' })).toBeEnabled();
 });

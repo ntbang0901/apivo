@@ -9,9 +9,9 @@ import { expect, type TestWorkspace, test } from './app';
 
 const button = (page: Page, name: string | RegExp) =>
   page.getByRole('button', { name, exact: typeof name === 'string' }).filter({ visible: true });
-const again = (page: Page) => button(page, 'Chạy lại');
-const results = (page: Page) => page.getByRole('listbox', { name: 'Kết quả từng request' });
-const summary = (page: Page) => page.getByRole('region', { name: 'Tổng kết' });
+const again = (page: Page) => button(page, 'Rerun');
+const results = (page: Page) => page.getByRole('listbox', { name: 'Results by request' });
+const summary = (page: Page) => page.getByRole('region', { name: 'Summary' });
 
 const shop = ({ add }: TestWorkspace) => add({ kind: 'collection', ...blankCollection('Kho') });
 const put = ({ add }: TestWorkspace, parent: string, name: string, url: string, test = '') =>
@@ -27,13 +27,13 @@ const put = ({ add }: TestWorkspace, parent: string, name: string, url: string, 
 async function openSetup(page: Page): Promise<void> {
   await page.getByRole('treeitem', { name: 'Kho' }).click();
   await page.keyboard.press('Meta+Shift+R');
-  await expect(page.getByRole('region', { name: 'Request sẽ chạy' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Requests to run' })).toBeVisible();
 }
 
 async function openList(page: Page): Promise<void> {
   await page.keyboard.press('Meta+k');
   await page.keyboard.type('xem các lần chạy');
-  await page.getByRole('option', { name: /Xem các lần chạy collection/ }).click();
+  await page.getByRole('option', { name: /Show collection runs/ }).click();
 }
 
 test('bấm đúp nút chạy thì vẫn chỉ chạy một lần', async ({ openApp, workspace, server }) => {
@@ -42,7 +42,7 @@ test('bấm đúp nút chạy thì vẫn chỉ chạy một lần', async ({ ope
   const page = await openApp();
   const count = async () => (await workspace.call('run.list')).length;
   await openSetup(page);
-  await button(page, 'Chạy 1 request').dblclick();
+  await button(page, 'Run 1 request').dblclick();
   await expect(again(page)).toBeVisible();
   await page.waitForTimeout(500);
   expect(await count()).toBe(1);
@@ -64,17 +64,17 @@ test('chạy, tới chỗ hỏng, chạy lại đúng dòng đó mà không cầ
   }
   const page = await openApp();
   await openSetup(page);
-  await expect(page.getByRole('listbox', { name: 'Request sẽ chạy' })).toBeFocused();
+  await expect(page.getByRole('listbox', { name: 'Requests to run' })).toBeFocused();
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Space');
   await page.keyboard.press('Meta+Shift+R');
   await expect(again(page)).toBeVisible();
   await expect(results(page)).toBeFocused();
 
-  await page.getByRole('searchbox', { name: 'Tìm theo tên request' }).click();
+  await page.getByRole('searchbox', { name: 'Search by request name' }).click();
   await page.keyboard.press('F8');
   await expect(results(page)).toBeFocused();
-  const detail = page.getByRole('region', { name: 'Chi tiết dòng đang chọn' });
+  const detail = page.getByRole('region', { name: 'Details of the selected row' });
   await expect(detail).toContainText('B');
   await page.keyboard.press('r');
   await expect(page.getByText('1/1 request')).toBeVisible();
@@ -94,8 +94,8 @@ test('mở phần chạy từ menu thì con trỏ bàn phím vào danh sách req
   const page = await openApp();
   await page.getByRole('treeitem', { name: 'Kho' }).click();
   await page.keyboard.press('Shift+F10');
-  await page.getByRole('menuitem', { name: 'Chạy…' }).press('Enter');
-  await expect(page.getByRole('listbox', { name: 'Request sẽ chạy' })).toBeFocused();
+  await page.getByRole('menuitem', { name: 'Run…' }).press('Enter');
+  await expect(page.getByRole('listbox', { name: 'Requests to run' })).toBeFocused();
 });
 
 test('chạy lại dùng môi trường của lần đó, dù app đã sang môi trường khác', async ({
@@ -114,14 +114,14 @@ test('chạy lại dùng môi trường của lần đó, dù app đã sang môi
   }
   const page = await openApp();
   const use = async (name: string) => {
-    await page.getByRole('button', { name: /^Môi trường: / }).click();
-    const picker = page.getByRole('dialog', { name: 'Chọn môi trường' });
+    await page.getByRole('button', { name: /^Environment: / }).click();
+    const picker = page.getByRole('dialog', { name: 'Choose environment' });
     await picker.getByRole('button', { name, exact: true }).click();
     await expect(button(page, `Môi trường: ${name}`)).toBeVisible();
   };
   await use('Thử');
   await openSetup(page);
-  await button(page, 'Chạy 1 request').click();
+  await button(page, 'Run 1 request').click();
   await expect(again(page)).toBeVisible();
   await use('Thật');
   await again(page).click();
@@ -130,8 +130,8 @@ test('chạy lại dùng môi trường của lần đó, dù app đã sang môi
 
   // Muốn sang môi trường mới thì chạy từ phần cấu hình, và phần so sánh nói rõ là khác chỗ.
   await expect(again(page)).toBeVisible();
-  await page.getByRole('radio', { name: 'Cấu hình' }).click();
-  await button(page, 'Chạy 1 request').click();
+  await page.getByRole('radio', { name: 'Setup' }).click();
+  await button(page, 'Run 1 request').click();
   await expect.poll(paths).toEqual(['/thu', '/thu', '/that']);
   await expect(summary(page)).toContainText('ở môi trường Thử');
 });
@@ -146,19 +146,19 @@ test('lần đang chạy thì không mời xóa, dừng rồi mới xóa đượ
   const page = await openApp();
   await workspace.call('run.start', { targets: [id], config: blankConfig() });
   await openList(page);
-  const run = page.getByRole('listbox', { name: 'Các lần chạy' }).getByRole('option');
+  const run = page.getByRole('listbox', { name: 'Runs' }).getByRole('option');
   await run.click({ button: 'right' });
-  await expect(page.getByRole('menuitem', { name: 'Xem kết quả' })).toBeVisible();
-  await expect(page.getByRole('menuitem', { name: /Xóa/ })).toHaveCount(0);
+  await expect(page.getByRole('menuitem', { name: 'Show results' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: /Delete/ })).toHaveCount(0);
   await page.keyboard.press('Escape');
-  await page.getByRole('listbox', { name: 'Các lần chạy' }).press('Delete');
-  await expect(page.getByText('Lần chạy này chưa xong, hãy dừng nó rồi mới xóa')).toBeVisible();
+  await page.getByRole('listbox', { name: 'Runs' }).press('Delete');
+  await expect(page.getByText('This run is still going. Stop it before deleting.')).toBeVisible();
 
   await run.click({ button: 'right' });
-  await page.getByRole('menuitem', { name: 'Dừng' }).click();
-  await expect(run).toHaveAccessibleName(/Đã dừng/);
+  await page.getByRole('menuitem', { name: 'Stop' }).click();
+  await expect(run).toHaveAccessibleName(/Stopped/);
   await run.click({ button: 'right' });
-  await page.getByRole('menuitem', { name: 'Xóa 1 lần chạy' }).click();
+  await page.getByRole('menuitem', { name: 'Delete 1 run' }).click();
   await expect(run).toHaveCount(0);
 });
 
@@ -186,7 +186,7 @@ test('kéo file kết quả vào phần chạy thì mở ra xem, file khác thì
   await put(workspace, id, 'A', `${server.url}/books`);
   const page = await openApp();
   await openSetup(page);
-  await button(page, 'Chạy 1 request').click();
+  await button(page, 'Run 1 request').click();
   await expect(again(page)).toBeVisible();
   const [run] = await workspace.call('run.list');
   const path = join(workspace.path, 'ket-qua.json');
@@ -194,7 +194,7 @@ test('kéo file kết quả vào phần chạy thì mở ra xem, file khác thì
 
   await drop(page, 'ket-qua.json', await readFile(path, 'utf8'));
   await expect.poll(async () => (await workspace.call('run.list')).length).toBe(2);
-  await expect(page.getByRole('tab', { name: 'Chạy Kho' })).toHaveCount(2);
+  await expect(page.getByRole('tab', { name: 'Run Kho' })).toHaveCount(2);
   await expect(results(page).getByRole('option', { name: 'Đạt, A, 200' })).toBeVisible();
 
   const schema = 'https://schema.getpostman.com/json/collection/v2.1.0/collection.json';
@@ -211,7 +211,7 @@ test('số gõ quá tay được giữ trong khoảng chạy được', async ({
     await page.getByLabel(name).fill('99999999999');
     await expect(page.getByLabel(name)).toHaveValue('3600000');
   }
-  await button(page, 'Chạy 1 request').click();
+  await button(page, 'Run 1 request').click();
   await expect(again(page)).toBeVisible();
 });
 
@@ -220,7 +220,7 @@ test('tên rất dài không đẩy số liệu ra ngoài', async ({ openApp, wo
   await put(workspace, id, 'Tên rất dài '.repeat(20), `${server.url}/books`);
   const page = await openApp();
   await openSetup(page);
-  await button(page, 'Chạy 1 request').click();
+  await button(page, 'Run 1 request').click();
   await expect(again(page)).toBeVisible();
   const wide = await summary(page).evaluate((box) => box.scrollWidth - box.clientWidth);
   expect(wide).toBe(0);
@@ -241,7 +241,7 @@ test('F8 cuộn dòng hỏng vào hẳn trong khung, cửa sổ hẹp vẫn đ�
   const page = await openApp();
   await page.setViewportSize({ width: 880, height: 700 });
   await openSetup(page);
-  await button(page, 'Chạy 30 request').click();
+  await button(page, 'Run 30 requests').click();
   await expect(again(page)).toBeVisible();
   await page.keyboard.press('F8');
   const row = results(page).getByRole('option', { name: /R25/ });
@@ -253,7 +253,7 @@ test('F8 cuộn dòng hỏng vào hẳn trong khung, cửa sổ hẹp vẫn đ�
   await expect
     .poll(async () => (await bottom(results(page))) - (await bottom(row)))
     .toBeGreaterThanOrEqual(0);
-  const detail = page.getByRole('region', { name: 'Chi tiết dòng đang chọn' });
+  const detail = page.getByRole('region', { name: 'Details of the selected row' });
   expect(await detail.evaluate((box) => box.scrollWidth - box.clientWidth)).toBe(0);
 });
 
@@ -267,23 +267,23 @@ test('bấm Dừng, đóng chi tiết hay xóa thì con trỏ bàn phím vẫn �
   await put(workspace, id, 'Đợi', `${server.url}/slow?ms=30000`);
   const page = await openApp();
   await openSetup(page);
-  await button(page, 'Chạy 2 request').click();
+  await button(page, 'Run 2 requests').click();
   await expect(results(page)).toBeVisible();
-  await button(page, 'Dừng').click();
+  await button(page, 'Stop').click();
   await expect(again(page)).toBeVisible();
   await expect(results(page)).toBeFocused();
   await page.keyboard.press('ArrowDown');
-  await button(page, 'Về trang tổng kết').click();
+  await button(page, 'Back to the summary').click();
   await expect(results(page)).toBeFocused();
 
   await openList(page);
-  const list = page.getByRole('listbox', { name: 'Các lần chạy' });
+  const list = page.getByRole('listbox', { name: 'Runs' });
   await workspace.call('run.start', { targets: [id], config: blankConfig() });
   await expect(list.getByRole('option')).toHaveCount(2);
   await expect(list).toBeFocused();
   await page.keyboard.press('End');
   await page.keyboard.press('Space');
-  await button(page, 'Xóa').click();
+  await button(page, 'Delete').click();
   await expect(list.getByRole('option')).toHaveCount(1);
   await expect(list).toBeFocused();
 });
@@ -297,9 +297,9 @@ test('mốc dưới biểu đồ thời gian nằm ở cuối khoảng của nó
   await put(workspace, id, 'Nhanh', `${server.url}/books`);
   const page = await openApp();
   await openSetup(page);
-  await button(page, 'Chạy 1 request').click();
+  await button(page, 'Run 1 request').click();
   const column = page
-    .getByRole('list', { name: 'Phân bố thời gian trả lời' })
+    .getByRole('list', { name: 'Response time distribution' })
     .locator('li')
     .first();
   const [bar, mark] = await Promise.all([

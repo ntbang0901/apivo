@@ -14,18 +14,18 @@ it('kể ra đúng những mục khác nhau, có giá trị trước và sau khi
   expect(differences(before, after)).toEqual([
     {
       path: 'theme',
-      title: 'Cách dùng theme',
-      before: 'Theo máy sáng tối',
-      after: 'Một theme tối',
+      title: 'Theme mode',
+      before: 'Match system',
+      after: 'Single dark theme',
     },
-    { path: 'zoom', title: 'Cỡ giao diện', before: '100', after: '130' },
-    { path: 'editor.vim', title: 'Dùng phím của Vim', before: 'Tắt', after: 'Bật' },
-    { path: 'caFiles', title: 'CA được tin thêm', before: 'Để trống', after: '/tmp/ca.pem' },
+    { path: 'zoom', title: 'Interface size', before: '100', after: '130' },
+    { path: 'editor.vim', title: 'Use Vim keys', before: 'Off', after: 'On' },
+    { path: 'caFiles', title: 'Extra trusted CAs', before: 'Leave empty', after: '/tmp/ca.pem' },
     {
       path: 'send.verifyTls',
-      title: 'Kiểm tra chứng chỉ của server',
-      before: 'Bật',
-      after: 'Tắt',
+      title: "Verify the server's certificate",
+      before: 'On',
+      after: 'Off',
     },
   ]);
   expect(differences(before, appSettings())).toEqual([]);
@@ -39,10 +39,10 @@ it('cho thấy proxy và chứng chỉ mới là gì, vì chúng quyết định
   });
   const shown = differences(before, after).map(({ path, before, after }) => [path, before, after]);
   expect(shown).toEqual([
-    ['proxy.mode', 'Theo hệ thống', 'Tự đặt'],
-    ['proxy.host', 'Để trống', 'la.test'],
-    ['proxy.bypass', 'Để trống', 'a.test, b.test'],
-    ['certificates', 'Để trống', '/tmp/b.pem (https://b.test)'],
+    ['proxy.mode', 'System', 'Custom'],
+    ['proxy.host', 'Leave empty', 'la.test'],
+    ['proxy.bypass', 'Leave empty', 'a.test, b.test'],
+    ['certificates', 'Leave empty', '/tmp/b.pem (https://b.test)'],
   ]);
 });
 
@@ -55,7 +55,7 @@ it('mọi mục của cài đặt đều được kể khi khác', () => {
         ? Object.keys(value).map((key) => `${group}.${key}`)
         : [group];
     return paths.filter((path) => {
-      const after = { ...before, ...withValue(before, path, 'khác') };
+      const after = { ...before, ...withValue(before, path, 'is not') };
       return differences(before, after).length !== 1;
     });
   });

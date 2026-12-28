@@ -13,7 +13,7 @@ export function ImageView({ url }: { url: string }) {
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
   const [zoom, setZoom] = useState<number | null>(null);
   const [failed, setFailed] = useState(false);
-  if (failed) return <Unreadable title={t('Không vẽ được ảnh này')} />;
+  if (failed) return <Unreadable title={t("This image can't be displayed")} />;
   const change = (factor: number) =>
     setZoom((old) => Math.min(LARGEST, Math.max(SMALLEST, (old ?? 1) * factor)));
   return (
@@ -26,19 +26,24 @@ export function ImageView({ url }: { url: string }) {
               height: formatNumber(size.height),
             })}
         </span>
-        <IconButton label={t('Thu nhỏ')} icon={ZoomOut} size="sm" onClick={() => change(1 / 1.5)} />
+        <IconButton
+          label={t('Zoom out')}
+          icon={ZoomOut}
+          size="sm"
+          onClick={() => change(1 / 1.5)}
+        />
         <Button
           size="sm"
           variant="ghost"
-          title={t('Xem đúng cỡ ảnh')}
+          title={t('Actual size')}
           onClick={() => setZoom(1)}
           className={styles.zoom}
         >
-          {zoom === null ? t('Vừa khung') : `${formatNumber(zoom * 100)}%`}
+          {zoom === null ? t('Fit') : `${formatNumber(zoom * 100)}%`}
         </Button>
-        <IconButton label={t('Phóng to')} icon={ZoomIn} size="sm" onClick={() => change(1.5)} />
+        <IconButton label={t('Zoom in')} icon={ZoomIn} size="sm" onClick={() => change(1.5)} />
         <IconButton
-          label={t('Vừa khung')}
+          label={t('Fit')}
           icon={Maximize}
           size="sm"
           active={zoom === null}
@@ -48,7 +53,7 @@ export function ImageView({ url }: { url: string }) {
       <div className={styles.media}>
         <img
           src={url}
-          alt={t('Ảnh mà server trả về')}
+          alt={t('Image returned by the server')}
           className={zoom === null ? styles.fit : styles.image}
           style={zoom !== null && size ? { width: size.width * zoom, maxWidth: 'none' } : undefined}
           onLoad={({ currentTarget: { naturalWidth, naturalHeight } }) =>

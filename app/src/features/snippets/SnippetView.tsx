@@ -64,9 +64,9 @@ export function SnippetView({ request, literal = false, variables }: Props) {
     return <Waiting />;
   }
   const copy = async () => {
-    const view = await attempt(t('Chưa viết được mã'), latest);
+    const view = await attempt(t("Couldn't write the code"), latest);
     if (!view?.code) return;
-    await copyText(view.code, t('Đã sao chép mã'));
+    await copyText(view.code, t('Code copied'));
     setCopied(true);
   };
   const highlight = targets.find(({ id }) => id === shown?.wanted.target)?.highlight ?? 'text';
@@ -76,7 +76,7 @@ export function SnippetView({ request, literal = false, variables }: Props) {
         <TargetPicker targets={targets} value={target.id} onChange={choose} />
         <IconButton
           ref={gear}
-          label={t('Cách viết mã')}
+          label={t('Code style')}
           icon={Settings}
           size="sm"
           active={tuning}
@@ -86,7 +86,7 @@ export function SnippetView({ request, literal = false, variables }: Props) {
         />
         <IconButton
           ref={copyButton}
-          label={t('Sao chép mã')}
+          label={t('Copy code')}
           icon={copied ? Check : Copy}
           size="sm"
           disabled={!canCopy}
@@ -110,14 +110,14 @@ export function SnippetView({ request, literal = false, variables }: Props) {
       ) : !shown ? (
         request && <Waiting />
       ) : shown.blank ? (
-        <EmptyState icon={CodeXml} title={t('Request chưa có địa chỉ')}>
-          {t('Nhập địa chỉ là mã hiện ở đây.')}
+        <EmptyState icon={CodeXml} title={t('The request has no address yet')}>
+          {t('Enter an address and the code shows up here.')}
         </EmptyState>
       ) : (
         <>
           <NoteBanners notes={shown.notes} secrets={secrets} onSecrets={setSecrets} />
           <CodeEditor
-            label={t('Mã của request')}
+            label={t('Code for the request')}
             value={shown.code}
             language={languageNamed(highlight)}
             className={styles.code ?? ''}
@@ -134,10 +134,10 @@ export function SnippetView({ request, literal = false, variables }: Props) {
 function Failed({ onRetry, children }: { onRetry: () => void; children: ReactNode }) {
   return (
     <EmptyState
-      title={t('Chưa viết được mã')}
+      title={t("Couldn't write the code")}
       actions={
         <Button icon={RotateCw} onClick={onRetry}>
-          {t('Thử lại')}
+          {t('Try again')}
         </Button>
       }
     >
@@ -148,5 +148,5 @@ function Failed({ onRetry, children }: { onRetry: () => void; children: ReactNod
 
 /** Thường thì mã có ngay, nên chỉ nói khi phải chờ lâu để màn hình không nháy. */
 function Waiting() {
-  return useSlow(true) && <EmptyState title={t('Đang viết mã…')} />;
+  return useSlow(true) && <EmptyState title={t('Writing the code…')} />;
 }

@@ -54,9 +54,8 @@ function card(shape: GrpcShape, slot: Slot, style: string): HTMLElement {
   const field = slot.field;
   if (!field) return box;
   line('code', `${typeText(slot)} ${field.name} = ${field.number};`);
-  if (field.oneof)
-    line('p', t('Chỉ gửi một trong các trường của oneof {name}', { name: field.oneof }));
-  if (field.deprecated) line('p', t('Đã bỏ (deprecated)'));
+  if (field.oneof) line('p', t('Only one field of oneof {name} is sent', { name: field.oneof }));
+  if (field.deprecated) line('p', t('Deprecated'));
   if (field.comment) line('p', field.comment);
   if (slot.value.kind === 'enum') {
     const values = enumNamed(shape, slot.value.type)?.values ?? [];

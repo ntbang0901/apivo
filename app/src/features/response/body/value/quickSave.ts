@@ -27,9 +27,9 @@ export async function keepInto(
     if (!isHere()) return;
     await declareVariable({ scope, name, value, secret });
     if (!isHere()) return;
-    undoable(t('Đã lưu vào {{{name}}}', { name }), () => putBack(scope, name, before, hidden));
+    undoable(t('Saved to {{{name}}}', { name }), () => putBack(scope, name, before, hidden));
   } catch (error) {
-    toastError(t('Chưa lưu được vào biến'), error);
+    toastError(t("Couldn't save to the variable"), error);
   }
 }
 
@@ -49,6 +49,6 @@ async function putBack(
       await call('variables.set', { scope, name, value, secret: before.secret });
     } else await call('variables.forget', { scope, name });
   } catch (error) {
-    toastError(t('Chưa hoàn tác được'), error);
+    toastError(t("Couldn't undo"), error);
   }
 }

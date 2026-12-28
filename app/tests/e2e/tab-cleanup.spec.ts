@@ -6,7 +6,7 @@ import { expect, type TestWorkspace, test } from './app';
 
 const tabs = (page: Page) => page.getByRole('tablist').first().getByRole('tab');
 const address = (page: Page) =>
-  page.getByRole('combobox', { name: 'Địa chỉ' }).filter({ visible: true });
+  page.getByRole('combobox', { name: 'URL' }).filter({ visible: true });
 
 /** Ba request trong một collection, một cái nằm riêng trong folder. Mở mỗi cái một tab. */
 async function openThree({ add, call }: TestWorkspace, openApp: () => Promise<Page>) {
@@ -42,8 +42,8 @@ async function type(page: Page, name: string, text: string) {
   await expect(address(page)).toContainText(text);
 }
 
-const search = (page: Page) => page.getByRole('dialog', { name: 'Tìm trong các tab' });
-const arrow = (page: Page) => page.getByRole('button', { name: 'Tìm trong các tab' }).first();
+const search = (page: Page) => page.getByRole('dialog', { name: 'Search tabs' });
+const arrow = (page: Page) => page.getByRole('button', { name: 'Search tabs' }).first();
 
 test('tích hai tab rồi bỏ, ⌘Z ở hàng tab trả lại đúng thứ tự và chữ đang gõ', async ({
   openApp,
@@ -52,11 +52,11 @@ test('tích hai tab rồi bỏ, ⌘Z ở hàng tab trả lại đúng thứ tự
   const { page } = await openThree(workspace, openApp);
   await type(page, 'items', '?a=1');
   await type(page, 'refund', '?b=2');
-  await expect(page.getByTitle('2 tab chưa lưu')).toHaveText('2');
+  await expect(page.getByTitle('2 unsaved tabs')).toHaveText('2');
 
   await arrow(page).click();
   const card = search(page);
-  await expect(card.getByRole('button', { name: 'Bỏ 0 tab' })).toHaveAttribute(
+  await expect(card.getByRole('button', { name: 'Discard 0 tabs' })).toHaveAttribute(
     'aria-disabled',
     'true',
   );
@@ -66,14 +66,14 @@ test('tích hai tab rồi bỏ, ⌘Z ở hàng tab trả lại đúng thứ tự
   await card.getByRole('option', { name: /refund/ }).click();
   await card.getByRole('combobox').fill('');
   await expect(card.getByRole('option', { name: /items/ })).toHaveAttribute('aria-checked', 'true');
-  await card.getByRole('button', { name: 'Bỏ 2 tab' }).click();
+  await card.getByRole('button', { name: 'Discard 2 tabs' }).click();
 
   await expect(tabs(page)).toHaveText([/coupons/]);
-  await expect(page.getByText('Đã bỏ 2 tab')).toBeVisible();
+  await expect(page.getByText('Discarded 2 tabs')).toBeVisible();
   await tabs(page).first().focus();
   await page.keyboard.press('Meta+z');
   await expect(tabs(page)).toHaveText([/items/, /coupons/, /refund/]);
-  await expect(page.getByTitle('2 tab chưa lưu')).toHaveText('2');
+  await expect(page.getByTitle('2 unsaved tabs')).toHaveText('2');
   await tabs(page).filter({ hasText: 'items' }).click();
   await expect(address(page)).toContainText('/items?a=1');
 });
@@ -96,11 +96,11 @@ test('lưu ba tab bằng bàn phím, một tab lỗi thì hai tab kia vẫn lưu
       await page.keyboard.press(' ');
       await page.keyboard.press('ArrowDown');
     }
-    await card.getByRole('button', { name: 'Lưu 3 tab' }).focus();
+    await card.getByRole('button', { name: 'Save 3 tabs' }).focus();
     await page.keyboard.press('Enter');
-    await expect(page.getByText('Đã lưu 2 tab')).toBeVisible();
+    await expect(page.getByText('Saved 2 tabs')).toBeVisible();
     await expect(tabs(page)).toHaveCount(3);
-    await expect(page.getByTitle('1 tab chưa lưu')).toHaveText('1');
+    await expect(page.getByTitle('1 unsaved tab')).toHaveText('1');
     const read = async (id: string) => (await workspace.call('item.read', { id })).doc;
     expect(await read(ids[0] ?? '')).toMatchObject({ params: [{ name: 'items', value: '1' }] });
     expect(await read(ids[2] ?? '')).toMatchObject({ params: [] });
@@ -118,13 +118,13 @@ test('request mới chưa có chỗ thì hỏi chỗ một lần cho cả nhóm'
   await arrow(page).click();
   await search(page).getByRole('option', { name: /mot/ }).click();
   await search(page).getByRole('option', { name: /hai/ }).click();
-  await search(page).getByRole('button', { name: 'Lưu 2 tab' }).click();
-  const ask = page.getByRole('dialog', { name: 'Lưu request chưa lưu vào đâu?' });
-  await ask.getByRole('button', { name: 'Collection mới' }).click();
+  await search(page).getByRole('button', { name: 'Save 2 tabs' }).click();
+  const ask = page.getByRole('dialog', { name: 'Where should the unsaved requests go?' });
+  await ask.getByRole('button', { name: 'New collection' }).click();
   await page.keyboard.type('Nhận');
   await page.keyboard.press('Enter');
-  await ask.getByRole('button', { name: 'Lưu', exact: true }).click();
-  await expect(page.getByText('Đã lưu 2 tab')).toBeVisible();
+  await ask.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByText('Saved 2 tabs')).toBeVisible();
   await expect(page.getByTitle(/tab chưa lưu/)).toHaveCount(0);
 });
 
@@ -136,7 +136,7 @@ test('file đổi trên đĩa trong lúc tab đã đóng thì hoàn tác không 
   // Cả hai bên cùng sửa đường dẫn, nên không ghép được.
   await type(page, 'items', '-cua-toi');
   await page.keyboard.press('Meta+w');
-  await page.getByRole('dialog').getByRole('button', { name: 'Không lưu' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: "Don't save" }).click();
   await expect(tabs(page)).toHaveCount(2);
 
   const folder = await folderWith(join(workspace.path, 'collections'), 'kind: collection');
@@ -147,11 +147,11 @@ test('file đổi trên đĩa trong lúc tab đã đóng thì hoàn tác không 
     .poll(async () => (await workspace.call('item.read', { id: ids[0] ?? '' })).doc)
     .toMatchObject({ url: '/items-tren-dia' });
 
-  await page.getByRole('button', { name: 'Hoàn tác' }).click();
+  await page.getByRole('button', { name: 'Undo' }).click();
   await expect(tabs(page)).toHaveCount(3);
   await tabs(page).filter({ hasText: 'items' }).click();
   await expect(address(page)).toContainText('/items-cua-toi');
-  await expect(page.getByRole('button', { name: 'Xem hai bản và chọn' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Compare and choose' })).toBeVisible();
   expect(await readFile(file, 'utf8')).toContain('tren-dia');
 });
 

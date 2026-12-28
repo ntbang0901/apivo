@@ -9,9 +9,9 @@ import { nodeOf } from '@/state/tree';
 import { isCurl } from '../request/curl';
 import { openCurlConverter } from './CurlDialog';
 import { copyAsCurl } from './copyCurl';
-import { english } from './english';
 import { SnippetsPanel } from './SnippetsPanel';
 import { focusCopy } from './state';
+import { vietnamese } from './vietnamese';
 
 const PANEL = 'snippets';
 
@@ -24,11 +24,11 @@ const activeRequest = (): string | null => {
 
 export const snippets: Feature = {
   id: 'snippets',
-  english,
+  vietnamese,
   sidePanels: [
     {
       id: PANEL,
-      title: () => t('Mã'),
+      title: () => t('Code'),
       icon: CodeXml,
       order: 20,
       accepts: (tab) => tab?.type === 'item' && isRequest(tab.id),
@@ -38,7 +38,7 @@ export const snippets: Feature = {
   commands: [
     {
       id: 'snippets.show',
-      title: () => t('Hiện mã của request'),
+      title: () => t('Show code for the request'),
       shortcut: 'Mod+Alt+C',
       icon: CodeXml,
       menu: ['request', 210],
@@ -51,7 +51,7 @@ export const snippets: Feature = {
     },
     {
       id: 'snippets.copyCurl',
-      title: () => t('Sao chép thành cURL'),
+      title: () => t('Copy as cURL'),
       shortcut: 'Mod+Shift+C',
       icon: SquareTerminal,
       menu: ['request', 220],
@@ -63,7 +63,7 @@ export const snippets: Feature = {
     },
     {
       id: 'snippets.convertCurl',
-      title: () => t('Đổi lệnh cURL sang mã…'),
+      title: () => t('Convert a cURL command to code…'),
       icon: CodeXml,
       menu: ['request', 230],
       run: () => openCurlConverter(),
@@ -77,9 +77,9 @@ export const snippets: Feature = {
       read: async (text) =>
         isCurl(text)
           ? {
-              title: t('Đổi lệnh cURL sang mã'),
+              title: t('Convert a cURL command to code'),
               icon: CodeXml,
-              action: t('Mở'),
+              action: t('Open'),
               first: true,
               run: () => openCurlConverter(text),
             }
@@ -94,7 +94,7 @@ export const snippets: Feature = {
         node?.kind === 'request' && !others.length
           ? [
               {
-                label: t('Sao chép thành cURL'),
+                label: t('Copy as cURL'),
                 icon: SquareTerminal,
                 onSelect: () => void copyAsCurl(node.id),
               },

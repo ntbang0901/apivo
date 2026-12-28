@@ -4,7 +4,7 @@ import { type AuthKind, own, password, placeParam, sameAll, username } from './a
 import { awsv4 } from './oauth/aws';
 import { loginRequest, oauth2 } from './oauth/kinds';
 
-const automatic = () => t('Để trống thì app tự tạo');
+const automatic = () => t('Leave empty to let the app generate it');
 
 const isRsa = (auth: AuthDoc) => /^RSA/.test(own(auth, 'signatureMethod', 'HMAC-SHA1'));
 const isHmac = (auth: AuthDoc) => /^HS/.test(own(auth, 'algorithm', 'HS256'));
@@ -14,22 +14,22 @@ export const AUTH_KINDS: AuthKind[] = [
   {
     type: 'bearer',
     name: () => 'Bearer Token',
-    about: () => t('Gửi token trong header Authorization.'),
+    about: () => t('Sends the token in the Authorization header.'),
     params: [{ key: 'token', label: () => 'Token', kind: 'secret' }],
   },
   {
     type: 'basic',
     name: () => 'Basic Auth',
-    about: () => t('Gửi tên đăng nhập và mật khẩu, mã hóa Base64, trong header Authorization.'),
+    about: () => t('Sends the username and password, Base64-encoded, in the Authorization header.'),
     params: [username, password],
   },
   {
     type: 'apikey',
     name: () => 'API Key',
-    about: () => t('Gửi một cặp tên và giá trị trong header hoặc trong URL.'),
+    about: () => t('Sends a name and value in a header or in the URL.'),
     params: [
-      { key: 'key', label: () => t('Tên'), placeholder: 'X-API-Key' },
-      { key: 'value', label: () => t('Giá trị'), kind: 'secret' },
+      { key: 'key', label: () => t('Name'), placeholder: 'X-API-Key' },
+      { key: 'value', label: () => t('Value'), kind: 'secret' },
       placeParam('in', 'header', 'query'),
     ],
   },
@@ -38,11 +38,11 @@ export const AUTH_KINDS: AuthKind[] = [
   {
     type: 'oauth1',
     name: () => 'OAuth 1.0',
-    about: () => t('Ký request bằng khóa của ứng dụng và token của người dùng.'),
+    about: () => t("Signs the request with the app's key and the user's token."),
     params: [
       {
         key: 'signatureMethod',
-        label: () => t('Cách ký'),
+        label: () => t('Signature method'),
         kind: 'choice',
         initial: 'HMAC-SHA1',
         choices: sameAll(
@@ -62,7 +62,7 @@ export const AUTH_KINDS: AuthKind[] = [
         kind: 'secret',
         shown: (auth) => !isRsa(auth),
       },
-      { key: 'privateKey', label: () => t('Khóa riêng'), kind: 'secretCode', shown: isRsa },
+      { key: 'privateKey', label: () => t('Private key'), kind: 'secretCode', shown: isRsa },
       { key: 'token', label: () => 'Access token', kind: 'secret' },
       {
         key: 'tokenSecret',
@@ -72,30 +72,30 @@ export const AUTH_KINDS: AuthKind[] = [
       },
       {
         key: 'addParamsToHeader',
-        label: () => t('Đặt chữ ký vào header thay vì vào URL hay body'),
+        label: () => t('Put the signature in the header instead of the URL or body'),
         kind: 'flag',
       },
       { key: 'callback', label: () => 'Callback URL', advanced: true },
       { key: 'verifier', label: () => 'Verifier', advanced: true },
       { key: 'timestamp', label: () => 'Timestamp', advanced: true, hint: automatic },
       { key: 'nonce', label: () => 'Nonce', advanced: true, hint: automatic },
-      { key: 'version', label: () => t('Phiên bản'), advanced: true, placeholder: '1.0' },
+      { key: 'version', label: () => t('Version'), advanced: true, placeholder: '1.0' },
       { key: 'realm', label: () => 'Realm', advanced: true },
       {
         key: 'includeBodyHash',
-        label: () => t('Ký cả body'),
+        label: () => t('Sign the body too'),
         kind: 'flag',
         advanced: true,
       },
       {
         key: 'addEmptyParamsToSign',
-        label: () => t('Ký cả các tham số trống'),
+        label: () => t('Sign empty parameters too'),
         kind: 'flag',
         advanced: true,
       },
       {
         key: 'disableHeaderEncoding',
-        label: () => t('Không mã hóa giá trị trong header'),
+        label: () => t("Don't encode the values in the header"),
         kind: 'flag',
         advanced: true,
       },
@@ -104,11 +104,11 @@ export const AUTH_KINDS: AuthKind[] = [
   {
     type: 'jwt',
     name: () => 'JWT Bearer',
-    about: () => t('Tạo và ký một JWT mới cho mỗi lần gửi.'),
+    about: () => t('Creates and signs a new JWT for every send.'),
     params: [
       {
         key: 'algorithm',
-        label: () => t('Thuật toán'),
+        label: () => t('Algorithm'),
         kind: 'choice',
         initial: 'HS256',
         choices: sameAll(
@@ -129,13 +129,13 @@ export const AUTH_KINDS: AuthKind[] = [
       { key: 'secret', label: () => 'Secret', kind: 'secret', shown: isHmac },
       {
         key: 'isSecretBase64Encoded',
-        label: () => t('Secret đang ở dạng Base64'),
+        label: () => t('The secret is Base64-encoded'),
         kind: 'flag',
         shown: isHmac,
       },
       {
         key: 'privateKey',
-        label: () => t('Khóa riêng'),
+        label: () => t('Private key'),
         kind: 'secretCode',
         shown: (auth) => !isHmac(auth),
       },
@@ -143,20 +143,20 @@ export const AUTH_KINDS: AuthKind[] = [
       placeParam('addTokenTo', 'header', 'queryParam'),
       {
         key: 'headerPrefix',
-        label: () => t('Chữ đứng trước token'),
+        label: () => t('Text before the token'),
         initial: 'Bearer',
         advanced: true,
       },
       {
         key: 'queryParamKey',
-        label: () => t('Tên param chứa token'),
+        label: () => t('Name of the param that carries the token'),
         initial: 'token',
         advanced: true,
         shown: (auth) => auth.addTokenTo === 'queryParam',
       },
       {
         key: 'header',
-        label: () => t('Header của JWT'),
+        label: () => t('JWT header'),
         kind: 'code',
         initial: '{}',
         advanced: true,
@@ -166,7 +166,7 @@ export const AUTH_KINDS: AuthKind[] = [
   {
     type: 'digest',
     name: () => 'Digest Auth',
-    about: () => t('Trả lời câu hỏi của server mà không gửi mật khẩu đi.'),
+    about: () => t("Answers the server's challenge without sending the password."),
     params: [
       username,
       password,
@@ -174,7 +174,7 @@ export const AUTH_KINDS: AuthKind[] = [
       { key: 'nonce', label: () => 'Nonce', advanced: true, hint: automatic },
       {
         key: 'algorithm',
-        label: () => t('Thuật toán'),
+        label: () => t('Algorithm'),
         kind: 'choice',
         initial: 'MD5',
         advanced: true,
@@ -193,7 +193,7 @@ export const AUTH_KINDS: AuthKind[] = [
       { key: 'opaque', label: () => 'Opaque', advanced: true, hint: automatic },
       {
         key: 'disableRetryRequest',
-        label: () => t('Không tự gửi lại khi server hỏi mật khẩu'),
+        label: () => t("Don't resend when the server asks for a password"),
         kind: 'flag',
         advanced: true,
       },
@@ -203,38 +203,43 @@ export const AUTH_KINDS: AuthKind[] = [
   {
     type: 'hawk',
     name: () => 'Hawk',
-    about: () => t('Ký từng request bằng khóa chung với server.'),
+    about: () => t('Signs each request with a key shared with the server.'),
     params: [
       { key: 'authId', label: () => 'Hawk ID' },
       { key: 'authKey', label: () => 'Hawk key', kind: 'secret' },
       {
         key: 'algorithm',
-        label: () => t('Thuật toán'),
+        label: () => t('Algorithm'),
         kind: 'choice',
         initial: 'sha256',
         choices: sameAll('sha256', 'sha1'),
       },
-      { key: 'user', label: () => t('Người dùng'), advanced: true },
+      { key: 'user', label: () => t('User'), advanced: true },
       { key: 'nonce', label: () => 'Nonce', advanced: true, hint: automatic },
       { key: 'timestamp', label: () => 'Timestamp', advanced: true, hint: automatic },
       { key: 'extraData', label: () => 'ext', advanced: true },
       { key: 'app', label: () => 'app', advanced: true },
       { key: 'delegation', label: () => 'dlg', advanced: true },
-      { key: 'includePayloadHash', label: () => t('Ký cả body'), kind: 'flag', advanced: true },
+      {
+        key: 'includePayloadHash',
+        label: () => t('Sign the body too'),
+        kind: 'flag',
+        advanced: true,
+      },
     ],
   },
   {
     type: 'ntlm',
     name: () => 'NTLM',
-    about: () => t('Đăng nhập vào máy chủ Windows.'),
+    about: () => t('Signs in to a Windows server.'),
     params: [
       username,
       password,
       { key: 'domain', label: () => 'Domain', advanced: true },
-      { key: 'workstation', label: () => t('Tên máy trạm'), advanced: true },
+      { key: 'workstation', label: () => t('Workstation name'), advanced: true },
       {
         key: 'disableRetryRequest',
-        label: () => t('Không tự gửi lại khi server hỏi mật khẩu'),
+        label: () => t("Don't resend when the server asks for a password"),
         kind: 'flag',
         advanced: true,
       },
@@ -243,14 +248,14 @@ export const AUTH_KINDS: AuthKind[] = [
   {
     type: 'edgegrid',
     name: () => 'Akamai EdgeGrid',
-    about: () => t('Ký request tới API của Akamai.'),
+    about: () => t('Signs requests to Akamai APIs.'),
     params: [
       { key: 'accessToken', label: () => 'Access token', kind: 'secret' },
       { key: 'clientToken', label: () => 'Client token', kind: 'secret' },
       { key: 'clientSecret', label: () => 'Client secret', kind: 'secret' },
-      { key: 'baseURL', label: () => t('Địa chỉ gốc'), advanced: true },
-      { key: 'headersToSign', label: () => t('Các header cần ký'), advanced: true },
-      { key: 'maxBodySize', label: () => t('Số byte tối đa của body khi ký'), advanced: true },
+      { key: 'baseURL', label: () => t('Base URL'), advanced: true },
+      { key: 'headersToSign', label: () => t('Headers to sign'), advanced: true },
+      { key: 'maxBodySize', label: () => t('Most body bytes to sign'), advanced: true },
       { key: 'nonce', label: () => 'Nonce', advanced: true, hint: automatic },
       { key: 'timestamp', label: () => 'Timestamp', advanced: true, hint: automatic },
     ],
@@ -258,11 +263,11 @@ export const AUTH_KINDS: AuthKind[] = [
   {
     type: 'asap',
     name: () => 'ASAP (Atlassian)',
-    about: () => t('Ký một JWT ngắn hạn theo quy ước của Atlassian.'),
+    about: () => t("Signs a short-lived JWT following Atlassian's convention."),
     params: [
       {
         key: 'alg',
-        label: () => t('Thuật toán'),
+        label: () => t('Algorithm'),
         kind: 'choice',
         initial: 'RS256',
         choices: sameAll(
@@ -280,10 +285,16 @@ export const AUTH_KINDS: AuthKind[] = [
       { key: 'iss', label: () => 'Issuer' },
       { key: 'aud', label: () => 'Audience' },
       { key: 'kid', label: () => 'Key ID' },
-      { key: 'privateKey', label: () => t('Khóa riêng'), kind: 'secretCode' },
+      { key: 'privateKey', label: () => t('Private key'), kind: 'secretCode' },
       { key: 'sub', label: () => 'Subject', advanced: true },
-      { key: 'claims', label: () => t('Claims thêm'), kind: 'code', initial: '{}', advanced: true },
-      { key: 'exp', label: () => t('Hiệu lực'), advanced: true, placeholder: '3600' },
+      {
+        key: 'claims',
+        label: () => t('Extra claims'),
+        kind: 'code',
+        initial: '{}',
+        advanced: true,
+      },
+      { key: 'exp', label: () => t('Valid'), advanced: true, placeholder: '3600' },
     ],
   },
 ];
@@ -291,6 +302,6 @@ export const AUTH_KINDS: AuthKind[] = [
 export const NO_AUTH = 'none';
 
 export function authName(auth: AuthDoc | null): string {
-  if (!auth || auth.type === NO_AUTH) return t('Không xác thực');
+  if (!auth || auth.type === NO_AUTH) return t('No auth');
   return AUTH_KINDS.find(({ type }) => type === auth.type)?.name() ?? auth.type;
 }

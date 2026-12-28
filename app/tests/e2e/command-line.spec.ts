@@ -6,10 +6,10 @@ import { expect, test } from './app';
 
 async function openPage(page: Page): Promise<void> {
   await page.keyboard.press('ControlOrMeta+Shift+P');
-  const search = page.getByRole('dialog', { name: 'Tìm nhanh' }).getByRole('combobox');
+  const search = page.getByRole('dialog', { name: 'Quick search' }).getByRole('combobox');
   await search.fill('> s1post trong terminal');
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('heading', { name: 'Dòng lệnh' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Command line' })).toBeVisible();
 }
 
 test('cài lệnh s1post rồi gọi được nó từ bên ngoài app, gỡ thì mất', async ({
@@ -19,19 +19,19 @@ test('cài lệnh s1post rồi gọi được nó từ bên ngoài app, gỡ th�
   const page = await openApp();
   await openPage(page);
   const command = join(bridge.folder, 'nha/.local/bin/s1post');
-  await expect(page.getByText(/^Sẽ đặt ở/)).toContainText('nha/.local/bin/s1post');
+  await expect(page.getByText(/^Will be placed at/)).toContainText('nha/.local/bin/s1post');
   expect(existsSync(command)).toBe(false);
 
-  await page.getByRole('button', { name: 'Cài', exact: true }).click();
-  await expect(page.getByText(/^Đã cài ở/)).toBeVisible();
+  await page.getByRole('button', { name: 'Install', exact: true }).click();
+  await expect(page.getByText(/^Installed at/)).toBeVisible();
   expect(execFileSync(command, ['--version'], { encoding: 'utf8' })).toMatch(/^s1post \d+/);
 
   // Shell của lần thử này không tìm lệnh ở đó, nên app đưa sẵn cách sửa.
-  await page.getByRole('button', { name: 'Gõ sẵn vào terminal', exact: true }).click();
+  await page.getByRole('button', { name: 'Type it in the terminal', exact: true }).click();
   const terminal = page.getByRole('region', { name: 'Terminal' }).locator('.xterm-rows');
   await expect(terminal).toContainText('.local/bin');
 
-  await page.getByRole('button', { name: 'Gỡ', exact: true }).click();
-  await expect(page.getByText(/^Sẽ đặt ở/)).toBeVisible();
+  await page.getByRole('button', { name: 'Remove', exact: true }).click();
+  await expect(page.getByText(/^Will be placed at/)).toBeVisible();
   expect(existsSync(command)).toBe(false);
 });

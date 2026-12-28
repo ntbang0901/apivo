@@ -28,13 +28,13 @@ export function SyncView() {
   useEffect(() => void refresh(), []);
   const actions = isLinked(state) ? <LinkedMenu state={state} /> : undefined;
   return (
-    <SidebarFrame title={t('Đồng bộ')} actions={actions}>
+    <SidebarFrame title={t('Sync')} actions={actions}>
       {problem && (
         <Banner
           kind="error"
           actions={
             <Button size="sm" onClick={() => void refresh()}>
-              {t('Thử lại')}
+              {t('Try again')}
             </Button>
           }
         >
@@ -44,15 +44,15 @@ export function SyncView() {
       {state?.phase === 'off' && (
         <EmptyState
           icon={CloudUpload}
-          title={t('Chưa nối với server nào')}
+          title={t('Not connected to a server')}
           actions={
             <Button variant="primary" onClick={() => void openConnect()}>
-              {t('Đồng bộ với server…')}
+              {t('Sync with a server…')}
             </Button>
           }
         >
           {t(
-            'Nối workspace với một server {app} để làm chung với cả nhóm, hoặc tải một workspace của nhóm về máy.',
+            'Connect this workspace to an {app} server to work with your team, or download a workspace your team already shares.',
           )}
         </EmptyState>
       )}
@@ -66,19 +66,19 @@ function LinkedMenu({ state }: { state: LinkState }) {
     <Menu
       items={[
         state.phase === 'paused'
-          ? { label: t('Đồng bộ tiếp'), icon: Play, onSelect: () => void setPaused(false) }
-          : { label: t('Tạm dừng đồng bộ'), icon: Pause, onSelect: () => void setPaused(true) },
-        { label: t('Danh sách server'), onSelect: () => openSettings('server') },
+          ? { label: t('Resume syncing'), icon: Play, onSelect: () => void setPaused(false) }
+          : { label: t('Pause syncing'), icon: Pause, onSelect: () => void setPaused(true) },
+        { label: t('Servers'), onSelect: () => openSettings('server') },
         '-',
         {
-          label: t('Bỏ nối workspace…'),
+          label: t('Disconnect workspace…'),
           icon: Unplug,
           danger: true,
           onSelect: () => void disconnect(),
         },
       ]}
     >
-      <IconButton label={t('Việc khác với đồng bộ')} icon={Ellipsis} size="sm" />
+      <IconButton label={t('More sync actions')} icon={Ellipsis} size="sm" />
     </Menu>
   );
 }
@@ -97,7 +97,7 @@ function Linked({ state }: { state: LinkState }) {
           <strong role="status">{text}</strong>
           {state.server && (
             <span className={styles.dim}>
-              {t('{name} trên {server}', {
+              {t('{name} on {server}', {
                 name: state.account ?? '',
                 server: state.server.name,
               })}
@@ -113,11 +113,11 @@ function Linked({ state }: { state: LinkState }) {
           busy={state.phase === 'working'}
           onClick={() => void syncNow()}
         >
-          {t('Đồng bộ ngay')}
+          {t('Sync now')}
         </Button>
         {state.phase === 'paused' && (
           <Button size="sm" icon={Play} onClick={() => void setPaused(false)}>
-            {t('Đồng bộ tiếp')}
+            {t('Resume syncing')}
           </Button>
         )}
       </div>
@@ -143,11 +143,11 @@ function Trouble({ state }: { state: LinkState }) {
           kind="warn"
           actions={
             <Button size="sm" onClick={() => void signIn()}>
-              {t('Đăng nhập lại')}
+              {t('Sign in again')}
             </Button>
           }
         >
-          {t('Phiên đăng nhập không còn dùng được. Mọi thứ ở máy này còn nguyên.')}
+          {t('Your session has expired. Everything on this machine is safe.')}
         </Banner>
       )}
       {why === 'removals' && (
@@ -155,19 +155,22 @@ function Trouble({ state }: { state: LinkState }) {
           kind="warn"
           actions={
             <Button size="sm" variant="primary" onClick={() => void openRemovals()}>
-              {t('Xem và chọn')}
+              {t('Review')}
             </Button>
           }
         >
-          {t('{count} mục biến mất mà app không xóa. Đồng bộ dừng chờ bạn.', {
-            count: state.removals.length,
-          })}
+          {t(
+            "{count} {count:item is|items are} missing and {count:wasn't|weren't} deleted in the app. Syncing is stopped until you decide what to do.",
+            {
+              count: state.removals.length,
+            },
+          )}
         </Banner>
       )}
       {why === 'gone' && (
         <Banner kind="error">
           {t(
-            'Workspace này không còn trên server, hoặc bạn không còn được xem. File ở máy giữ nguyên.',
+            'This workspace was removed from the server, or you no longer have access. Your local files are safe.',
           )}
         </Banner>
       )}
@@ -177,7 +180,7 @@ function Trouble({ state }: { state: LinkState }) {
       {branch && (
         <Banner kind="warn">
           {t(
-            'Đang ở nhánh {now}, lần đồng bộ trước ở nhánh {before}. Đồng bộ lúc này sẽ gửi khác biệt giữa hai nhánh cho cả nhóm.',
+            'You are on branch {now}, but the last sync was on {before}. Syncing now sends the differences between the two branches to your whole team.',
             { now: branch.current, before: branch.previous },
           )}
         </Banner>
@@ -190,22 +193,24 @@ const sentenceCase = (text: string) => text.replace(/^./, (first) => first.toUpp
 
 function Mode({ state }: { state: LinkState }) {
   const change = async (mode: LinkState['mode']) => {
-    const next = await attempt(t('Chưa đổi được'), () => call('sync.setMode', { mode }));
+    const next = await attempt(t("Couldn't make the change"), () => call('sync.setMode', { mode }));
     if (next) useSync.setState({ state: next });
   };
   return (
     <div className={styles.mode}>
       <Segmented
-        label={t('Khi nào đồng bộ')}
+        label={t('Sync mode')}
         value={state.mode}
         options={[
-          { value: 'auto', label: t('Tự đồng bộ') },
-          { value: 'manual', label: t('Khi tôi bấm') },
+          { value: 'auto', label: t('Automatically') },
+          { value: 'manual', label: t('Manually') },
         ]}
         onChange={(mode) => void change(mode)}
       />
       {state.git && state.mode === 'manual' && (
-        <span className={styles.dim}>{t('Workspace là repo Git nên app không tự gửi.')}</span>
+        <span className={styles.dim}>
+          {t('This workspace is a Git repository, so changes are only sent when you sync.')}
+        </span>
       )}
     </div>
   );
@@ -217,7 +222,7 @@ function Questions({ state }: { state: LinkState }) {
   const list = useListed<QuestionView>(state, readQuestions);
   if (!state.questions || !list.length) return null;
   return (
-    <Section title={t('Cần chọn')}>
+    <Section title={t('Conflicts')}>
       <ul className={styles.list}>
         {list.map(({ id, item, name, fields, by, at }) => (
           <li key={id}>
@@ -235,11 +240,11 @@ function Questions({ state }: { state: LinkState }) {
 }
 
 const REASONS: Record<HeldItem['reason'], () => string> = {
-  broken: () => t('File đang hỏng, sửa xong sẽ tự đồng bộ'),
-  newer: () => t('Cần cập nhật app để thấy'),
-  notTaken: () => t('Không có chỗ đặt trong workspace'),
-  denied: () => t('Bạn không có quyền sửa nên thay đổi ở lại máy này'),
-  invalid: () => t('Server không nhận: quá lớn hoặc có giá trị bí mật'),
+  broken: () => t('Invalid file. It syncs once fixed'),
+  newer: () => t('Update the app to see this'),
+  notTaken: () => t('No place for it in this workspace'),
+  denied: () => t("You don't have edit access, so your change stays on this machine"),
+  invalid: () => t('Rejected by the server: too large or contains a secret'),
 };
 
 const readHeld = () => call('sync.held');
@@ -248,7 +253,7 @@ function Held({ state }: { state: LinkState }) {
   const list = useListed<HeldItem>(state, readHeld);
   if (!state.held || !list.length) return null;
   return (
-    <Section title={t('Đang chờ')}>
+    <Section title={t('Waiting')}>
       <ul className={styles.list}>
         {list.map(({ id, name, reason }) => (
           <li key={`${id}-${reason}`}>

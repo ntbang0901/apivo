@@ -2,7 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './app';
 
 const card = (page: Page, name: string) => page.getByRole('dialog', { name, exact: true });
-const next = (page: Page) => page.getByRole('button', { name: /^(Tiếp|Xong)$/ });
+const next = (page: Page) => page.getByRole('button', { name: /^(Next|Done)$/ });
 const ring = (page: Page) => page.locator('[data-tour-ring]');
 const tree = (page: Page) => page.getByRole('region', { name: 'Collections' });
 
@@ -42,7 +42,7 @@ test('chỉ lần lượt năm chỗ thật, mở chỗ đang cất và đi đư
     await expect(ring(page)).toHaveCount(1);
     await expect(ring(page)).toBeInViewport({ ratio: 1 });
   }
-  await page.getByRole('button', { name: 'Lùi' }).click();
+  await page.getByRole('button', { name: 'Back' }).click();
   await expect(card(page, 'Response')).toBeVisible();
   await next(page).click();
   await expect(next(page)).toBeFocused();
@@ -58,7 +58,7 @@ test('mở bảng lệnh giữa lúc dạo thì thẻ nằm sau bảng lệnh', 
   await fromPalette(page);
   const box = await card(page, 'Thanh bên').boundingBox();
   await page.keyboard.press('Meta+k');
-  await expect(page.getByRole('combobox', { name: /^Tìm request/ })).toBeFocused();
+  await expect(page.getByRole('combobox', { name: /^Find a request/ })).toBeFocused();
   const { x, y } = box ?? { x: 0, y: 0 };
   const onTop = await page.evaluate(
     ([x, y]) => document.elementFromPoint(x, y)?.closest('[role="dialog"]')?.textContent ?? '',
@@ -127,8 +127,8 @@ test.describe('người mới', () => {
 
   test('được mời dạo một lần sau response đầu tiên', async ({ bridge, page }) => {
     await page.goto(bridge.url);
-    await page.getByRole('button', { name: 'Bỏ qua' }).click();
-    await page.getByRole('textbox', { name: 'Dán địa chỉ hoặc lệnh curl' }).press('Enter');
+    await page.getByRole('button', { name: 'Skipped' }).click();
+    await page.getByRole('textbox', { name: 'Paste a URL or a cURL command' }).press('Enter');
     const address = page.getByRole('combobox', { name: 'Địa chỉ' });
     const sample = await bridge.call('intro.sample');
     await address.fill(`${sample.url}/xin-chao`);
@@ -157,7 +157,7 @@ test.describe('người mới', () => {
     server,
   }) => {
     await page.goto(bridge.url);
-    await page.getByRole('button', { name: 'Bỏ qua' }).click();
+    await page.getByRole('button', { name: 'Skipped' }).click();
     await page.getByRole('button', { name: 'Dạo một vòng' }).click();
     await expect(card(page, 'Thanh bên')).toBeVisible();
     await page.keyboard.press('Escape');

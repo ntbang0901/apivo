@@ -79,7 +79,7 @@ export function CreateWorkspace({ initial, importWith = 'import.migrate', close 
     }
   };
   const pick = async () => {
-    const picked = await platform.pickFolder({ title: t('Chọn thư mục') });
+    const picked = await platform.pickFolder({ title: t('Choose a folder') });
     if (picked) afresh(setChosen)(picked);
   };
   const leave = () => {
@@ -93,8 +93,8 @@ export function CreateWorkspace({ initial, importWith = 'import.migrate', close 
 
   return (
     <Dialog
-      title={t('Tạo workspace')}
-      description={t('Mỗi workspace là một thư mục chứa các file đọc được, đưa vào Git được.')}
+      title={t('Create workspace')}
+      description={t('A workspace is a folder of readable files that you can keep in Git.')}
       size="md"
       submitLabel={submitLabel(isGit, opens)}
       submitDisabled={!isPlaced || (!opens && !title)}
@@ -106,7 +106,7 @@ export function CreateWorkspace({ initial, importWith = 'import.migrate', close 
       {isGit ? (
         <TextField
           key="url"
-          label={t('Địa chỉ Git')}
+          label={t('Git repository URL')}
           value={url}
           onChange={afresh(setUrl)}
           mono
@@ -117,16 +117,16 @@ export function CreateWorkspace({ initial, importWith = 'import.migrate', close 
       ) : (
         <TextField
           key="name"
-          label={t('Tên')}
+          label={t('Name')}
           value={name}
           onChange={afresh(setName)}
           disabled={busy}
-          placeholder={t('Ví dụ: Dự án thanh toán')}
+          placeholder={t('For example: Payments project')}
           data-first-focus
         />
       )}
       <TextField
-        label={t('Thư mục')}
+        label={t('Folder')}
         value={path}
         onChange={afresh(setChosen)}
         mono
@@ -135,13 +135,13 @@ export function CreateWorkspace({ initial, importWith = 'import.migrate', close 
         hint={hintFor(folder, isGit)}
         action={
           <Button disabled={busy} onClick={() => void pick()}>
-            {t('Chọn…')}
+            {t('Choose…')}
           </Button>
         }
       />
       {offers && (
         <Checkbox
-          label={t('Mang theo khu nháp: {what}', { what: describeScratch(scratch) })}
+          label={t('Bring the scratch space along: {what}', { what: describeScratch(scratch) })}
           checked={takes}
           disabled={busy}
           onChange={setTakes}
@@ -164,8 +164,8 @@ const templateOf = (source: Source) =>
   source === 'project' || source === 'testing' || source === 'playground' ? source : undefined;
 
 function submitLabel(isGit: boolean, opens: boolean): string {
-  if (isGit) return t('Lấy về');
-  return opens ? t('Mở') : t('Tạo');
+  if (isGit) return t('Clone');
+  return opens ? t('Open') : t('Create');
 }
 
 /** Thư mục còn trống trong `~/s1post`, đặt theo tên. */
@@ -202,14 +202,17 @@ function useFolder(path: string): FolderInfo | null {
 }
 
 function hintFor(folder: FolderInfo | null, isGit: boolean): string {
-  if (isGit) return t('Thư mục này phải trống hoặc chưa có.');
-  if (folder?.isWorkspace) return t('Thư mục này đã là một workspace, bấm Mở để dùng tiếp.');
+  if (isGit) return t('This folder must be empty or not exist yet.');
+  if (folder?.isWorkspace)
+    return t('This folder is already a workspace. Select Open to keep using it.');
   if (folder?.inside) {
-    return t('Thư mục này nằm trong workspace {name}. Hai workspace vẫn tách riêng nhau.', {
+    return t('This folder is inside the workspace {name}. The two workspaces stay separate.', {
       name: lastPart(folder.inside),
     });
   }
   if (folder?.hasFiles)
-    return t('Thư mục đang có file khác. App chỉ thêm file của mình, không đụng vào chúng.');
-  return t('Thư mục sẽ được tạo nếu chưa có.');
+    return t(
+      'This folder has other files. The app only adds its own files and leaves the rest alone.',
+    );
+  return t("The folder will be created if it doesn't exist.");
 }

@@ -53,9 +53,7 @@ export function DestinationFields({
   const choose = (parent: string | null) => onChange({ ...value, parent });
   if (hideHere && !others.length) {
     return (
-      <Banner>
-        {t('Chưa có workspace nào khác. Tạo hoặc mở thêm một workspace rồi quay lại đây.')}
-      </Banner>
+      <Banner>{t('There is no other workspace yet. Create or open one, then come back.')}</Banner>
     );
   }
   return (
@@ -71,7 +69,7 @@ export function DestinationFields({
               : [
                   {
                     value: workspace.path,
-                    label: t('{name} (đang mở)', { name: workspaceTitle(workspace) }),
+                    label: t('{name} (open)', { name: workspaceTitle(workspace) }),
                   },
                 ]),
             ...others.map((one) => ({ value: one.path, label: one.name, description: one.path })),
@@ -84,7 +82,7 @@ export function DestinationFields({
         <PlaceField
           // In another workspace the search text and a half-typed name mean nothing.
           key={path}
-          label={t('Nơi đặt')}
+          label={t('Put into')}
           value={parent}
           onChange={choose}
           without={isHere ? without : []}

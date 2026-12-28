@@ -38,8 +38,10 @@ export async function copyDiagnostics(): Promise<void> {
   const text = `${facts.filter(Boolean).join('\n')}\n\n\`\`\`text\n${log}\n\`\`\`\n`;
   await copyText(
     text,
-    t('Đã sao chép thông tin chẩn đoán'),
-    t('Gồm phiên bản, hệ điều hành và nhật ký của app. Không có request, địa chỉ hay thư mục nào.'),
+    t('Diagnostics copied'),
+    t(
+      'Includes the app version, operating system and app log. Requests, addresses and folders are left out.',
+    ),
   );
 }
 
@@ -77,11 +79,11 @@ export function watchMishaps(): () => void {
 function tell(error: unknown): void {
   // Lời của phần ruột viết cho người dùng đọc, còn lời của JavaScript thì không.
   const isReadable = error instanceof EngineError;
-  toast(isReadable ? t('Việc vừa rồi không xong') : t('App vừa gặp lỗi'), {
+  toast(isReadable ? t("That didn't work") : t('The app ran into an error'), {
     kind: 'error',
     description: isReadable
       ? errorMessage(error)
-      : t('Việc bạn vừa làm có thể chưa xong. Chi tiết nằm trong nhật ký của app.'),
-    action: { label: t('Hiện nhật ký'), run: showLog },
+      : t('What you just did may not have finished. Details are in the app log.'),
+    action: { label: t('Show log'), run: showLog },
   });
 }

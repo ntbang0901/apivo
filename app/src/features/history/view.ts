@@ -78,16 +78,16 @@ export const clearFilter = (): void => changeFilter(NO_FILTER);
 
 export function outcomeName(outcome: HistoryOutcome): string {
   return {
-    success: t('Thành công'),
-    clientError: t('Lỗi 4xx'),
-    serverError: t('Lỗi 5xx'),
-    noResponse: t('Không nhận được response'),
+    success: t('Success'),
+    clientError: t('4xx errors'),
+    serverError: t('5xx errors'),
+    noResponse: t('No response received'),
   }[outcome];
 }
 
 function placeName(id: string): string {
   const node = nodeOf(id);
-  return node ? nameOf(node) : t('Collection đã xóa');
+  return node ? nameOf(node) : t('Deleted collection');
 }
 
 /** Bộ lọc viết thành chữ, để không quên là danh sách đang bị lọc. Chữ đang tìm đã thấy ở ô tìm. */
@@ -95,7 +95,7 @@ export function filterWords({ method, outcome, kept, within }: Filter): string[]
   return [
     method,
     outcome && outcomeName(outcome),
-    kept && t('Đã ghim'),
+    kept && t('Pinned'),
     within && placeName(within),
   ].filter((word) => typeof word === 'string');
 }

@@ -20,7 +20,7 @@ export function SizeCard({ report }: { report: SendReport }) {
         { name: 'Headers', received: headerBytes, sent: last.headerBytes },
         { name: 'Body', received: bodyBytes, sent: last.bodyBytes },
         {
-          name: t('Tổng cộng'),
+          name: t('Total'),
           received: headerBytes + bodyBytes,
           sent: last.headerBytes + last.bodyBytes,
         },
@@ -30,19 +30,19 @@ export function SizeCard({ report }: { report: SendReport }) {
   return (
     <div className={styles.card}>
       <div className={styles.head}>
-        <strong>{t('Dung lượng')}</strong>
+        <strong>{t('Size')}</strong>
         <CopyValue className={styles.total}>{formatBytes(receivedBytes(report))}</CopyValue>
       </div>
-      {hops.length > 1 && <p>{t('Lượt cuối')}</p>}
+      {hops.length > 1 && <p>{t('Last round trip')}</p>}
       {rows.length > 0 && (
         <table className={styles.sizes}>
           <thead>
             <tr>
               <th>
-                <span className="sr-only">{t('Phần')}</span>
+                <span className="sr-only">{t('Part')}</span>
               </th>
-              <th>{t('Đã nhận')}</th>
-              <th>{t('Đã gửi')}</th>
+              <th>{t('Received')}</th>
+              <th>{t('Sent')}</th>
             </tr>
           </thead>
           <tbody>
@@ -62,12 +62,15 @@ export function SizeCard({ report }: { report: SendReport }) {
       )}
       {packing && bodyBytes > 0 && (
         <p className={styles.advice}>
-          {t('Body nén bằng {packing}, giải nén ra {size}.', { packing, size: formatBytes(size) })}{' '}
+          {t('The body was compressed with {packing} and unpacks to {size}.', {
+            packing,
+            size: formatBytes(size),
+          })}{' '}
           {bodyBytes < size
-            ? t('Nén bớt được {percent}%.', {
+            ? t('Compression saved {percent}%.', {
                 percent: formatNumber(savedPercent(bodyBytes, size), 1),
               })
-            : t('Nén ở đây không làm body nhỏ đi.')}
+            : t("Compression didn't make this body smaller.")}
         </p>
       )}
     </div>

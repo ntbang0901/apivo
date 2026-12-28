@@ -7,7 +7,7 @@ import { DatasetEditor } from './DatasetEditor';
 import { DatasetRows } from './DatasetRows';
 import { DatasetsView, useDatasetMatches } from './DatasetsView';
 import { dataDrop } from './drop';
-import { english } from './english';
+import { vietnamese } from './vietnamese';
 import './follow';
 import { openGenerate } from './GenerateDialog';
 import { isInView, openInView } from './place';
@@ -15,7 +15,7 @@ import { leaveYaml, TEXT_TAB, YamlLabel, YamlTab } from './yaml';
 
 export const datasets: Feature = {
   id: 'datasets',
-  english,
+  vietnamese,
   editors: { dataset: DatasetEditor },
   runSources: [
     {
@@ -28,7 +28,7 @@ export const datasets: Feature = {
   sidebar: [
     {
       id: 'datasets',
-      title: () => t('Dữ liệu'),
+      title: () => t('Data'),
       icon: Database,
       order: 40,
       place: 'section',
@@ -54,26 +54,26 @@ export const datasets: Feature = {
   commands: [
     {
       id: 'dataset.fromFile',
-      title: () => t('Dataset từ file…'),
+      title: () => t('Dataset from a file…'),
       icon: FilePlus2,
       menu: ['file', 125],
       run: newFromFile,
     },
     {
       id: 'dataset.sample',
-      title: () => t('Dataset mẫu 100 khách'),
+      title: () => t('Sample dataset of 100 customers'),
       icon: Sparkles,
       run: useSample,
     },
     {
       id: 'dataset.generate',
-      title: () => t('Sinh dữ liệu thử…'),
+      title: () => t('Generate test data…'),
       icon: Wand2,
       run: () => openGenerate(null),
     },
     {
       id: 'view.datasets',
-      title: () => t('Mở Dữ liệu'),
+      title: () => t('Open Data'),
       icon: Database,
       menu: ['view', 322],
       run: () => showArea('sidebar', 'datasets'),

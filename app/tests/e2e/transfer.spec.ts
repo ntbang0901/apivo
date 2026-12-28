@@ -30,13 +30,15 @@ test('chọn ba request rồi chuyển sang workspace khác, chuyển nhầm th�
   await row(/API cửa hàng/).click();
   await row('Sách').click();
   await row('Danh sách sách').click();
-  await row('Thêm sách').click({ modifiers: ['Meta'] });
+  await row('Add a sách').click({ modifiers: ['Meta'] });
   await row('Đổi giá').click({ modifiers: ['Meta'] });
   await row('Đổi giá').click({ button: 'right' });
-  await page.getByRole('menuitem', { name: 'Chuyển tới…' }).click();
+  await page.getByRole('menuitem', { name: 'Move to…' }).click();
 
-  const dialog = page.getByRole('dialog', { name: 'Chuyển 3 mục' });
-  await expect(dialog.getByRole('searchbox', { name: 'Tìm collection hoặc folder' })).toBeFocused();
+  const dialog = page.getByRole('dialog', { name: 'Move 3 items' });
+  await expect(
+    dialog.getByRole('searchbox', { name: 'Find a collection or folder' }),
+  ).toBeFocused();
   await dialog.getByRole('combobox', { name: 'Workspace' }).click();
   await page.getByRole('option', { name: /Kho hàng/ }).click();
   await dialog.getByText('Nhận').click();
@@ -44,16 +46,16 @@ test('chọn ba request rồi chuyển sang workspace khác, chuyển nhầm th�
   await expect(dialog.getByRole('checkbox', { name: 'Production' })).toBeChecked();
   await dialog.getByRole('checkbox', { name: 'Production' }).click();
   await expect(dialog.getByText(/Giá trị bí mật ở lại máy này.*token \(Máy tôi\)/)).toBeVisible();
-  await dialog.getByRole('button', { name: 'Chuyển', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Move', exact: true }).click();
 
-  await expect(page.getByText('Đã chuyển 3 mục sang “Kho hàng”')).toBeVisible();
-  await expect(row('Thêm sách')).toHaveCount(0);
-  expect(await other.inside(other.collection)).toEqual(['Danh sách sách', 'Thêm sách', 'Đổi giá']);
+  await expect(page.getByText('Moved 3 items to “Kho hàng”')).toBeVisible();
+  await expect(row('Add a sách')).toHaveCount(0);
+  expect(await other.inside(other.collection)).toEqual(['Danh sách sách', 'Add a sách', 'Đổi giá']);
   const there = await bridge.call('workspace.tree', {}, other.id);
   expect(there.environments.map((id) => there.nodes[id]?.name)).toEqual(['Máy tôi']);
 
-  await page.getByRole('button', { name: 'Hoàn tác' }).click();
-  await expect(row('Thêm sách')).toBeVisible();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(row('Add a sách')).toBeVisible();
   // Hoàn tác đưa về trước rồi mới bỏ ở nơi nhận, nên cây thấy lại chưa phải là đã xong.
   await expect.poll(() => other.inside(other.collection)).toEqual([]);
   const { nodes } = await workspace.call('workspace.tree', {});
@@ -79,7 +81,7 @@ test('cắt ở workspace này, dán ở workspace kia, rồi quay về bằng l
   await row('Đăng nhập').click();
   await page.keyboard.press('Meta+x');
   await palette(`s1post://open?workspace=${other.id}&item=${other.collection}`);
-  await expect(page.getByRole('textbox', { name: 'Tên collection' })).toHaveValue('Nhận');
+  await expect(page.getByRole('textbox', { name: 'Collection name' })).toHaveValue('Nhận');
   await row('Nhận').click();
   await page.keyboard.press('Meta+v');
   await expect(row('Đăng nhập')).toBeVisible();
@@ -87,7 +89,7 @@ test('cắt ở workspace này, dán ở workspace kia, rồi quay về bằng l
   expect(nodes[login]).toBeUndefined();
 
   await palette(`s1post://open?workspace=${workspace.id}&item=${list}`);
-  await expect(page.getByRole('textbox', { name: 'Tên request' })).toHaveValue('Danh sách sách');
+  await expect(page.getByRole('textbox', { name: 'Request name' })).toHaveValue('Danh sách sách');
   await expect(row('Danh sách sách')).toHaveAttribute('aria-selected', 'true');
 });
 
@@ -103,20 +105,20 @@ test('request sang được workspace chưa có collection nào', async ({
   const page = await openApp();
   await page.getByRole('treeitem', { name: /API cửa hàng/ }).click();
   await page.getByRole('treeitem', { name: 'Đăng nhập' }).dblclick();
-  await page.getByRole('button', { name: 'Việc khác với request này' }).click();
-  await page.getByRole('menuitem', { name: 'Chuyển tới…' }).click();
+  await page.getByRole('button', { name: 'More actions for this request' }).click();
+  await page.getByRole('menuitem', { name: 'Move to…' }).click();
   const dialog = page.getByRole('dialog', { name: /“Đăng nhập”/ });
-  await dialog.getByRole('radio', { name: 'Chép' }).click();
+  await dialog.getByRole('radio', { name: 'Copy' }).click();
   await dialog.getByRole('combobox', { name: 'Workspace' }).click();
-  await page.getByRole('option', { name: /Trống/ }).click();
-  await dialog.getByRole('button', { name: 'Collection mới' }).click();
+  await page.getByRole('option', { name: /Empty/ }).click();
+  await dialog.getByRole('button', { name: 'New collection' }).click();
   await page.keyboard.type('Đồ chép về');
   await page.keyboard.press('Enter');
   await expect(dialog.getByRole('navigation').locator('[aria-current]')).toContainText(
     'Đồ chép về',
   );
-  await dialog.getByRole('button', { name: 'Chép', exact: true }).click();
-  await expect(page.getByText('Đã chép “Đăng nhập” sang “Trống”')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Copy', exact: true }).click();
+  await expect(page.getByText('Copied “Sign in” to “Empty”')).toBeVisible();
   const { nodes } = await bridge.call('workspace.tree', {}, id);
   expect(Object.values(nodes).map((node) => node?.name)).toEqual(
     expect.arrayContaining(['Đồ chép về', 'Đăng nhập']),
@@ -134,20 +136,20 @@ test('dán từ workspace khác thì được báo trước là chữ chưa lưu
   const row = (name: string | RegExp) => page.getByRole('treeitem', { name });
   await row(/API cửa hàng/).click();
   await row('Đăng nhập').dblclick();
-  await page.getByRole('combobox', { name: 'Địa chỉ' }).press('Meta+ArrowRight');
+  await page.getByRole('combobox', { name: 'URL' }).press('Meta+ArrowRight');
   await page.keyboard.type('/do-dang');
   await row('Đăng nhập').click();
   await page.keyboard.press('Meta+c');
   await page.keyboard.press('Meta+k');
   await page.keyboard.type(`s1post://open?workspace=${other.id}&item=${other.collection}`);
   await page.keyboard.press('Enter');
-  await page.getByRole('button', { name: 'Chuyển sang', exact: true }).click();
+  await page.getByRole('button', { name: 'Switch to it', exact: true }).click();
   await row('Nhận').click();
   await page.keyboard.press('Meta+v');
-  const dialog = page.getByRole('dialog', { name: 'Dán từ workspace khác' });
+  const dialog = page.getByRole('dialog', { name: 'Paste from another workspace' });
   await expect(dialog.getByText(/Còn chữ chưa lưu ở “Đăng nhập”/)).toBeVisible();
-  await dialog.getByRole('button', { name: 'Dán', exact: true }).click();
-  await expect(page.getByText('Đã chép “Đăng nhập” sang “Kho hàng”')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Paste', exact: true }).click();
+  await expect(page.getByText('Copied “Sign in” to “Kho hàng”')).toBeVisible();
   expect(await other.inside(other.collection)).toEqual(['Đăng nhập']);
 });
 
@@ -160,21 +162,21 @@ test('chuyển riêng một môi trường thì được hỏi mang theo môi tr
   const { local, production } = await fillSample(workspace, server.url);
   const other = await second(bridge);
   const page = await openApp();
-  await openSection(page, 'Môi trường');
+  await openSection(page, 'Environments');
   const name = page.getByRole('button', { name: 'Production', exact: true }).first();
   await name.click({ button: 'right' });
-  await page.getByRole('menuitem', { name: 'Chuyển tới…' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Chuyển “Production”' });
+  await page.getByRole('menuitem', { name: 'Move to…' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Move “Production”' });
   await dialog.getByRole('combobox', { name: 'Workspace' }).click();
   await page.getByRole('option', { name: /Kho hàng/ }).click();
   await expect(dialog.getByRole('checkbox', { name: 'Máy tôi' })).toBeChecked();
-  await dialog.getByRole('button', { name: 'Chuyển', exact: true }).click();
-  await expect(page.getByText('Đã chuyển “Production” sang “Kho hàng”')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Move', exact: true }).click();
+  await expect(page.getByText('Moved “Production” to “Kho hàng”')).toBeVisible();
   await expect(name).toHaveCount(0);
   const { nodes } = await bridge.call('workspace.tree', {}, other.id);
   expect(nodes[local]?.name).toBe('Máy tôi');
 
-  await page.getByRole('button', { name: 'Hoàn tác' }).click();
+  await page.getByRole('button', { name: 'Undo' }).click();
   await expect(name).toBeVisible();
   const { environments } = await workspace.call('workspace.tree', {});
   expect(environments).toEqual([local, production]);

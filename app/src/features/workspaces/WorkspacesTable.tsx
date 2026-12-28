@@ -14,11 +14,11 @@ import type { Column, TableView } from './table';
 import styles from './WorkspacesPage.module.css';
 
 const COLUMNS: { id: Column; title: () => string }[] = [
-  { id: 'name', title: () => t('Tên') },
-  { id: 'path', title: () => t('Thư mục') },
+  { id: 'name', title: () => t('Name') },
+  { id: 'path', title: () => t('Folder') },
   { id: 'branch', title: () => 'Git' },
-  { id: 'openedAt', title: () => t('Dùng lần cuối') },
-  { id: 'size', title: () => t('Dung lượng') },
+  { id: 'openedAt', title: () => t('Last used') },
+  { id: 'size', title: () => t('Size') },
 ];
 
 interface TableProps {
@@ -31,7 +31,7 @@ export function WorkspacesTable({ rows, view: { by, down }, onSort }: TableProps
   const Arrow = down ? ArrowDown : ArrowUp;
   return (
     <div className={styles.scroll}>
-      <table className={styles.table} aria-label={t('Workspace§nhiều cái')}>
+      <table className={styles.table} aria-label={t('Workspaces')}>
         <thead>
           <tr>
             {COLUMNS.map(({ id, title }) => {
@@ -51,7 +51,7 @@ export function WorkspacesTable({ rows, view: { by, down }, onSort }: TableProps
               );
             })}
             <th className={styles.more}>
-              <span className="sr-only">{t('Việc khác')}</span>
+              <span className="sr-only">{t('More actions')}</span>
             </th>
           </tr>
         </thead>
@@ -75,7 +75,7 @@ function Row({ known }: { known: KnownWorkspace }) {
         <td className={styles.name}>
           <div className={styles.who}>
             <IconButton
-              label={starred ? t('Bỏ sao {name}', { name }) : t('Gắn sao {name}', { name })}
+              label={starred ? t('Unstar {name}', { name }) : t('Star {name}', { name })}
               icon={Star}
               size="sm"
               className={starred ? styles.starred : styles.unstarred}
@@ -90,13 +90,13 @@ function Row({ known }: { known: KnownWorkspace }) {
               <button
                 type="button"
                 className={styles.words}
-                title={t('Mở {name}', { name })}
+                title={t('Open {name}', { name })}
                 onClick={() => void visit(known)}
               >
                 {name}
               </button>
             )}
-            {isCurrent && <span className={styles.now}>{t('đang mở')}</span>}
+            {isCurrent && <span className={styles.now}>{t('open')}</span>}
           </div>
           <PathText path={path} className={styles.under} />
         </td>
@@ -106,9 +106,9 @@ function Row({ known }: { known: KnownWorkspace }) {
         <td className={styles.branch}>
           {isMissing ? (
             <span className={styles.missing}>
-              {t('Không thấy thư mục')}
+              {t('Folder is missing')}
               <Button size="sm" onClick={() => void locate(known)}>
-                {t('Tìm lại…')}
+                {t('Locate…')}
               </Button>
             </span>
           ) : (
@@ -122,7 +122,7 @@ function Row({ known }: { known: KnownWorkspace }) {
         <td className={styles.more}>
           <Menu align="end" items={() => workspaceMenu(known)}>
             <IconButton
-              label={t('Việc khác với {name}', { name })}
+              label={t('More actions for {name}', { name })}
               icon={MoreHorizontal}
               size="sm"
             />
@@ -143,7 +143,7 @@ function Git({ known }: { known: KnownWorkspace }) {
       </span>
     );
   }
-  if (presence === 'slow') return t('Ổ đĩa chưa trả lời');
+  if (presence === 'slow') return t('The disk is not responding');
   if (!branch) return '—';
   return (
     <>
@@ -153,8 +153,8 @@ function Git({ known }: { known: KnownWorkspace }) {
       {changes !== null && changes !== undefined && (
         <div className={styles.changes} data-some={changes > 0 || undefined}>
           {changes > 0
-            ? t('{count} file chưa commit', { count: formatNumber(changes) })
-            : t('Đã commit hết')}
+            ? t('Uncommitted files: {count}', { count: formatNumber(changes) })
+            : t('Everything committed')}
         </div>
       )}
     </>

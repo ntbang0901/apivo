@@ -23,7 +23,6 @@ import { useSettings } from '@/state/settings';
 import { openSettings } from '@/state/settingsPage';
 import { previewTheme } from '@/state/theme';
 import { THEMES, themeName } from '@/styles/themes';
-import { english } from './english';
 import { AboutPage } from './pages/AboutPage';
 import { CertificatesPage } from './pages/CertificatesPage';
 import { CommandLinePage } from './pages/CommandLinePage';
@@ -40,18 +39,19 @@ import { VaultPage } from './pages/VaultPage';
 import { ROWS } from './rows';
 import { SettingsLabel, SettingsTab } from './SettingsTab';
 import { chooseNow } from './themes/actions';
+import { vietnamese } from './vietnamese';
 
 const themeCommands: Command[] = [
   {
     id: 'theme.choose',
-    title: () => t('Chọn theme…'),
+    title: () => t('Choose theme…'),
     icon: Palette,
     menu: ['view', 440],
     run: () => openSettings('theme'),
   },
   {
     id: 'theme.follow',
-    title: () => t('Theme: theo máy sáng tối'),
+    title: () => t('Theme: match system'),
     icon: Monitor,
     enabled: () => useSettings.getState().theme !== 'system',
     run: followSystem,
@@ -72,14 +72,14 @@ const themeCommands: Command[] = [
 
 export const settings: Feature = {
   id: 'settings',
-  english,
+  vietnamese,
   tabs: [
-    { type: 'settings', component: SettingsTab, label: SettingsLabel, name: () => t('Cài đặt') },
+    { type: 'settings', component: SettingsTab, label: SettingsLabel, name: () => t('Settings') },
   ],
   commands: [
     {
       id: 'app.shortcuts',
-      title: () => t('Xem các phím tắt'),
+      title: () => t('Keyboard shortcuts'),
       shortcut: 'Mod+/',
       icon: Keyboard,
       menu: ['help', 100],
@@ -87,7 +87,7 @@ export const settings: Feature = {
     },
     {
       id: 'app.commandLine',
-      title: () => t('Dùng lệnh {cli} trong terminal'),
+      title: () => t('Use the {cli} command in the terminal'),
       icon: SquareTerminal,
       menu: ['help', 110],
       run: () => openSettings('commandLine'),
@@ -106,7 +106,7 @@ export const settings: Feature = {
   settings: [
     {
       id: 'general',
-      title: () => t('Chung'),
+      title: () => t('General'),
       icon: SlidersHorizontal,
       order: 10,
       component: GeneralPage,
@@ -122,7 +122,7 @@ export const settings: Feature = {
     },
     {
       id: 'editor',
-      title: () => t('Soạn thảo'),
+      title: () => t('Editor'),
       icon: SquareCode,
       order: 20,
       component: EditorPage,
@@ -130,7 +130,7 @@ export const settings: Feature = {
     },
     {
       id: 'send',
-      title: () => t('Cách gửi'),
+      title: () => t('Sending'),
       icon: Send,
       order: 30,
       component: SendPage,
@@ -154,7 +154,7 @@ export const settings: Feature = {
     },
     {
       id: 'certificates',
-      title: () => t('Chứng chỉ'),
+      title: () => t('Certificates'),
       icon: BadgeCheck,
       order: 50,
       component: CertificatesPage,
@@ -162,7 +162,7 @@ export const settings: Feature = {
     },
     {
       id: 'shortcuts',
-      title: () => t('Phím tắt'),
+      title: () => t('Shortcuts'),
       icon: Keyboard,
       order: 60,
       component: ShortcutsPage,
@@ -170,7 +170,7 @@ export const settings: Feature = {
     },
     {
       id: 'history',
-      title: () => t('Lịch sử'),
+      title: () => t('History'),
       icon: History,
       order: 65,
       component: HistoryPage,
@@ -178,7 +178,7 @@ export const settings: Feature = {
     },
     {
       id: 'vault',
-      title: () => t('Két bí mật'),
+      title: () => t('Vault'),
       icon: Vault,
       order: 67,
       component: VaultPage,
@@ -186,7 +186,7 @@ export const settings: Feature = {
     },
     {
       id: 'data',
-      title: () => t('Dữ liệu'),
+      title: () => t('Data'),
       icon: Database,
       order: 70,
       component: DataPage,
@@ -194,11 +194,11 @@ export const settings: Feature = {
     },
     {
       id: 'commandLine',
-      title: () => t('Dòng lệnh'),
+      title: () => t('Command line'),
       icon: SquareTerminal,
       order: 75,
       component: CommandLinePage,
     },
-    { id: 'about', title: () => t('Giới thiệu'), icon: Info, order: 90, component: AboutPage },
+    { id: 'about', title: () => t('About'), icon: Info, order: 90, component: AboutPage },
   ],
 };

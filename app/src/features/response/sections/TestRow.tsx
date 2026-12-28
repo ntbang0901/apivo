@@ -42,11 +42,11 @@ export function TestRow({ id, test, label, index, count, ref }: RowProps) {
             {compared.lead && <div className={styles.lead}>{compared.lead}</div>}
             <dl className={styles.compared}>
               <div>
-                <dt>{t('Mong đợi')}</dt>
+                <dt>{t('Expected')}</dt>
                 <dd>{compared.expected}</dd>
               </div>
               <div>
-                <dt>{t('Thực tế')}</dt>
+                <dt>{t('Actual')}</dt>
                 <dd>{compared.actual}</dd>
               </div>
             </dl>
@@ -69,15 +69,15 @@ export function ScriptError({ id, problem }: { id: string; problem: ScriptProble
     >
       <div>
         {phase === 'beforeRequest'
-          ? t('Script trước khi gửi của {owner} bị lỗi', { owner })
-          : t('Script sau khi nhận của {owner} bị lỗi', { owner })}
+          ? t('The pre-request script of {owner} failed', { owner })
+          : t('The post-response script of {owner} failed', { owner })}
       </div>
       <div className={clsx(styles.message, 'selectable')}>
         {name}: {message}
       </div>
       {stack && (
         <details className={styles.stack}>
-          <summary>{t('Chi tiết')}</summary>
+          <summary>{t('Details')}</summary>
           <pre className="selectable">{stack}</pre>
         </details>
       )}
@@ -108,7 +108,7 @@ function Where({ id, owner, ownerId, phase, line, isCheck = false }: WhereProps)
         className={styles.link}
         onClick={() => showChecks(nodeOf(ownerId)?.id ?? request)}
       >
-        {t('{owner}, bảng Kiểm tra', { owner })}
+        {t('{owner}, Checks table', { owner })}
       </button>
     );
   }
@@ -118,7 +118,7 @@ function Where({ id, owner, ownerId, phase, line, isCheck = false }: WhereProps)
       className={styles.link}
       onClick={() => showScript(request, { owner: ownerId, phase, line })}
     >
-      {line ? t('{owner}, dòng {line}', { owner, line }) : owner}
+      {line ? t('{owner}, line {line}', { owner, line }) : owner}
     </button>
   );
 }

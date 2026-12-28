@@ -6,14 +6,12 @@ import { expect, test } from './app';
 test.use({ trace: 'off' });
 
 const body = (page: Page) =>
-  page.getByRole('textbox', { name: 'Body của response' }).filter({ visible: true });
+  page.getByRole('textbox', { name: 'Response body' }).filter({ visible: true });
 
 /** `arrives`: response rất lớn thì nhận xong mới có mã trạng thái, và việc đó đúng là lâu. */
 async function get(page: Page, url: string, arrives = 5000) {
   await page.keyboard.press('Meta+t');
-  await expect(
-    page.getByRole('combobox', { name: 'Địa chỉ' }).filter({ visible: true }),
-  ).toBeFocused();
+  await expect(page.getByRole('combobox', { name: 'URL' }).filter({ visible: true })).toBeFocused();
   await page.keyboard.type(url);
   await page.keyboard.press('Enter');
   const status = page.getByText('200 OK').filter({ visible: true });
@@ -25,7 +23,7 @@ test('response 30 MB vẫn cuộn, tìm được và gõ phím không trễ', as
   const page = await openApp();
   await get(page, `${server.url}/large?mb=30`, 30_000);
   await expect(body(page)).toContainText('"title": "Đơn hàng số 0"', { timeout: 20_000 });
-  await expect(page.getByRole('button', { name: 'Vẫn tô màu' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Color anyway' })).toBeVisible();
 
   await body(page).click();
   // Chữ còn đang đổ vào thì phím này chỉ đưa tới cuối phần đã có.
@@ -36,12 +34,12 @@ test('response 30 MB vẫn cuộn, tìm được và gõ phím không trễ', as
   }).toPass({ timeout: 90_000 });
   await page.keyboard.press('Meta+f');
   await page.keyboard.type('"id": 12345,');
-  await expect(page.getByRole('search', { name: 'Tìm trong body' })).toContainText('1/1', {
+  await expect(page.getByRole('search', { name: 'Search the body' })).toContainText('1/1', {
     timeout: 20_000,
   });
   await expect(body(page)).toContainText('Đơn hàng số 12345');
 
-  const input = page.getByRole('combobox', { name: 'Địa chỉ' }).filter({ visible: true });
+  const input = page.getByRole('combobox', { name: 'URL' }).filter({ visible: true });
   await input.click();
   await page.keyboard.press('Meta+ArrowRight');
   const longest = await page.evaluate(() => {

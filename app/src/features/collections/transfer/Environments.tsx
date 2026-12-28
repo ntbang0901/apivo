@@ -27,7 +27,7 @@ export function Environments({ needs, chosen, onChange }: Props) {
     <>
       {missing.length > 0 && (
         <fieldset className={styles.environments}>
-          <legend>{t('Chép theo môi trường')}</legend>
+          <legend>{t('Copy environments too')}</legend>
           {missing.map(({ id, name, uses }) => (
             <div key={id} className={styles.environment}>
               <Checkbox
@@ -38,9 +38,7 @@ export function Environments({ needs, chosen, onChange }: Props) {
                 }
               />
               {uses.length > 0 && (
-                <span className={styles.uses}>
-                  {t('có biến {names}', { names: uses.join(', ') })}
-                </span>
+                <span className={styles.uses}>{t('has {names}', { names: uses.join(', ') })}</span>
               )}
             </div>
           ))}
@@ -48,14 +46,14 @@ export function Environments({ needs, chosen, onChange }: Props) {
       )}
       {needs.variables.length > 0 && (
         <p className={styles.note}>
-          {t('Biến của collection không đi theo: {names}.', {
+          {t("Collection variables don't come along: {names}.", {
             names: variableNames(needs.variables),
           })}
         </p>
       )}
       {secrets.length > 0 && (
         <p className={styles.note}>
-          {t('Giá trị bí mật ở lại máy này, sang đó phải nhập lại: {names}.', {
+          {t('Secret values are not copied and must be entered again there: {names}.', {
             names: variableNames(secrets),
           })}
         </p>

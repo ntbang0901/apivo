@@ -4,8 +4,8 @@ import { DropHint as Hint } from '../parts/DropHint';
 
 export function DropHint() {
   return (
-    <Hint icon={FolderInput} title={t('Thả vào đây để nhập')}>
-      {t('Bạn được xem trước, chưa có gì bị ghi.')}
+    <Hint icon={FolderInput} title={t('Drop to import')}>
+      {t('You get a preview first. Nothing is written yet.')}
     </Hint>
   );
 }

@@ -24,18 +24,18 @@ export function GroupSection({ id }: { id: string }) {
   return (
     <div className={styles.section}>
       <p className={styles.hint}>
-        {t('Request gRPC bên trong chưa đặt riêng thì dùng định nghĩa này.')}
+        {t('gRPC requests inside use this definition unless they set their own.')}
       </p>
       <DefinitionEditor
         value={definition}
         onChange={change}
-        unset={isRoot ? t('Không đặt') : undefined}
-        above={isRoot ? '' : t('Cấp này không đặt gì')}
+        unset={isRoot ? t('Not set') : undefined}
+        above={isRoot ? '' : t('This level sets nothing')}
         problems={view?.problems ?? []}
       />
       {count > 0 && (
         <p className={styles.hint} role="status">
-          {t('{count} method', { count: formatNumber(count) })}
+          {t('{count} {count:method|methods}', { count: formatNumber(count) })}
         </p>
       )}
     </div>

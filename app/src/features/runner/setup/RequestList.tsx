@@ -100,14 +100,14 @@ export function RequestList({ tab }: { tab: string }) {
     const id = line.type === 'group' ? line.id : line.key;
     return [
       {
-        label: t('Chỉ chạy mục này'),
+        label: t('Run only this'),
         onSelect: () => changeConfig(tab, { skip: ids.filter((one) => !own.includes(one)) }),
       },
-      { label: t('Đưa lên đầu'), onSelect: () => move(own, ids[0] ?? null) },
-      { label: t('Đưa xuống cuối'), onSelect: () => move(own, null) },
+      { label: t('Move to top'), onSelect: () => move(own, ids[0] ?? null) },
+      { label: t('Move to bottom'), onSelect: () => move(own, null) },
       '-',
       {
-        label: t('Chạy cùng lúc với mục đứng cạnh'),
+        label: t('Run side by side with its neighbors'),
         icon: Shuffle,
         checked: config.together.includes(id),
         onSelect: () =>
@@ -116,15 +116,15 @@ export function RequestList({ tab }: { tab: string }) {
           }),
       },
       '-',
-      { label: t('Mở'), icon: FolderOpen, onSelect: () => openItem(id) },
+      { label: t('Open'), icon: FolderOpen, onSelect: () => openItem(id) },
     ];
   };
 
   return (
-    <section className={styles.pane} aria-label={t('Request sẽ chạy')}>
+    <section className={styles.pane} aria-label={t('Requests to run')}>
       <div className={styles.bar}>
         <Checkbox
-          label={t('{count}/{total} request', { count, total: ids.length })}
+          label={t('{count}/{total} {total:request|requests}', { count, total: ids.length })}
           checked={count > 0 && count === ids.length}
           indeterminate={count > 0 && count < ids.length}
           disabled={!ids.length}
@@ -138,14 +138,14 @@ export function RequestList({ tab }: { tab: string }) {
             icon={ListRestart}
             onClick={() => changeConfig(tab, { order: [] })}
           >
-            {t('Về thứ tự trong cây')}
+            {t('Back to tree order')}
           </Button>
         )}
         <TagsMenu tab={tab} candidates={candidates} />
       </div>
       {lines.length ? (
         <List
-          label={t('Request sẽ chạy')}
+          label={t('Requests to run')}
           many
           rows={lines}
           keyOf={({ key }) => key}
@@ -174,7 +174,7 @@ export function RequestList({ tab }: { tab: string }) {
             <>
               <GripVertical size={13} aria-hidden className={styles.grip} />
               <Checkbox
-                label={t('Chạy {name}', {
+                label={t('Run {name}', {
                   name:
                     line.type === 'group'
                       ? line.names.join(' / ')
@@ -202,7 +202,7 @@ export function RequestList({ tab }: { tab: string }) {
       )}
       {others.map(([kind, skipped]) => (
         <p key={kind} className={styles.passed}>
-          {t('Bỏ qua {count} mục {name}, chưa chạy được cả bộ.', {
+          {t("Skipping {count} {name} {count:item|items}: collection runs can't run them yet.", {
             count: skipped,
             name: kindTitle(kind),
           })}
@@ -216,21 +216,23 @@ export function RequestList({ tab }: { tab: string }) {
 function Nothing({ tagged, passed }: { tagged: boolean; passed: boolean }) {
   if (tagged) {
     return (
-      <EmptyState title={t('Không request nào mang nhãn đã chọn')}>
-        {t('Bỏ bớt nhãn trong ô Nhãn ở trên.')}
+      <EmptyState title={t('No request has the chosen tags')}>
+        {t('Remove some tags in the Tags menu above.')}
       </EmptyState>
     );
   }
   if (passed) {
     return (
-      <EmptyState title={t('Chưa có gì chạy được ở đây')}>
-        {t('Chạy cả bộ mới chạy được request HTTP. Loại khác thì mở ra rồi gọi từng cái.')}
+      <EmptyState title={t('Nothing here can be run yet')}>
+        {t(
+          'Collection runs only handle HTTP requests for now. Open other kinds and call them one by one.',
+        )}
       </EmptyState>
     );
   }
   return (
-    <EmptyState title={t('Chưa có request nào')}>
-      {t('Thêm request vào collection rồi quay lại đây.')}
+    <EmptyState title={t('No requests')}>
+      {t('Add requests to the collection, then come back.')}
     </EmptyState>
   );
 }
@@ -242,7 +244,9 @@ function Request({ candidate: { node }, beside }: { candidate: Candidate; beside
       <span className={styles.name} title={node.url ?? undefined}>
         <ItemName name={node.name} />
       </span>
-      {beside && <Badge title={t('Chạy cùng lúc với mục đứng cạnh')}>{t('cùng lúc')}</Badge>}
+      {beside && (
+        <Badge title={t('Run side by side with its neighbors')}>{t('side by side')}</Badge>
+      )}
       {node.tags.slice(0, 3).map((tag) => (
         <span key={tag} className={styles.tag}>
           {tag}

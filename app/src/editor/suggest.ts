@@ -82,23 +82,23 @@ function functionsFor(
 
 /** Những cách lấy giá trị không cần khai báo biến. */
 const sourcesOf = (): Omit<Suggestion, 'from' | 'to'>[] => {
-  const asked = t('Mã OTP');
+  const asked = t('OTP code');
   return [
     {
       label: `?${asked}`,
-      detail: t('Hỏi giá trị ngay trước khi gửi'),
+      detail: t('Ask for the value right before sending'),
       text: `{{?${asked}}}`,
       select: [3, 3 + asked.length],
     },
     {
       label: '$response(…)',
-      detail: t('Lấy từ response của request khác'),
+      detail: t("Take from another request's response"),
       text: '',
       picker: 'response',
     },
     {
       label: '$file(…)',
-      detail: t('Đọc nội dung một file'),
+      detail: t('Read a file'),
       text: "{{$file('./')}}",
       select: [11, 11],
     },

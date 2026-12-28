@@ -15,7 +15,7 @@ export function TokensLabel() {
   return (
     <>
       <KeyRound size={14} aria-hidden />
-      <span>{t('Token đã lấy')}</span>
+      <span>{t('Tokens')}</span>
     </>
   );
 }
@@ -31,8 +31,8 @@ export function TokensTab() {
     if (!problem) return <Waiting />;
     return (
       <EmptyState
-        title={t('Chưa đọc được danh sách token')}
-        actions={<Button onClick={() => void readTokens()}>{t('Thử lại')}</Button>}
+        title={t("Couldn't read the tokens")}
+        actions={<Button onClick={() => void readTokens()}>{t('Try again')}</Button>}
       >
         <span className="selectable">{sentence(problem)}</span>
       </EmptyState>
@@ -41,9 +41,9 @@ export function TokensTab() {
   const current = tokens.find(({ id }) => id === wanted) ?? tokens[0];
   if (!current) {
     return (
-      <EmptyState icon={KeyRound} title={t('Chưa có token nào')}>
+      <EmptyState icon={KeyRound} title={t('No tokens yet')}>
         {t(
-          'Token lấy bằng OAuth 2.0, request đăng nhập hoặc AWS SSO sẽ nằm ở đây. App cất chúng trong kho mã hóa của máy này, không ghi vào file của workspace.',
+          "Tokens from OAuth 2.0, a login request or AWS SSO appear here. They're kept in this machine's encrypted store, never in workspace files.",
         )}
       </EmptyState>
     );
@@ -56,7 +56,7 @@ export function TokensTab() {
         {over.length > 0 && (
           <div className={styles.foot}>
             <Button size="sm" icon={Trash2} onClick={() => void removeTokens(over)}>
-              {t('Xóa {count} token hết hạn', { count: over.length })}
+              {t('Delete {count} expired {count:token|tokens}', { count: over.length })}
             </Button>
           </div>
         )}

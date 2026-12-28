@@ -17,16 +17,18 @@ it('chưa lấy được danh sách ngôn ngữ thì nói vì sao và thử lạ
   });
   const request = { doc: blankRequest({ name: 'Thử', url: 'a' }) };
   const { unmount } = render(<SnippetView request={request} />);
-  expect(screen.queryByText('Đang viết mã…')).toBeNull();
-  expect(await screen.findByText('Đang viết mã…')).toBeVisible();
+  expect(screen.queryByText('Writing the code…')).toBeNull();
+  expect(await screen.findByText('Writing the code…')).toBeVisible();
   unmount();
 
   answer = () => Promise.reject(new Error('mất kết nối'));
   render(<SnippetView request={request} />);
   expect(await screen.findByText('Mất kết nối')).toBeVisible();
   answer = async () => [curl] as never[];
-  await userEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
   await waitFor(() =>
-    expect(screen.getByRole('textbox', { name: 'Mã của request' })).toHaveTextContent('curl a'),
+    expect(screen.getByRole('textbox', { name: 'Code for the request' })).toHaveTextContent(
+      'curl a',
+    ),
   );
 });

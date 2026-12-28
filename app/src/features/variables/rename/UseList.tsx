@@ -47,7 +47,7 @@ export function UseList({ items, name, to, onOpen }: Props) {
       ))}
       {hidden > 0 && (
         <p className={styles.more}>
-          {t('và {count} chỗ dùng khác', { count: formatNumber(hidden) })}
+          {t('and {count} more {count:use|uses}', { count: formatNumber(hidden) })}
         </p>
       )}
     </div>
@@ -74,7 +74,7 @@ function Head({ item }: { item: UsedItem }) {
         <ItemName name={name} />
         <span className={styles.path}>{path.map(namedOr).join(' › ')}</span>
       </span>
-      {unsaved && <span className={styles.unsaved}>{t('chưa lưu')}</span>}
+      {unsaved && <span className={styles.unsaved}>{t('unsaved')}</span>}
     </header>
   );
 }

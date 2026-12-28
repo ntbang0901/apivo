@@ -6,7 +6,7 @@ import { fakeEngine } from '../../../tests/engine';
 import { appSettings, fillWorld } from '../../../tests/world';
 import { SettingsEditor } from './SettingsEditor';
 
-const ENCODE = 'Tự mã hóa ký tự đặc biệt trong URL';
+const ENCODE = 'Encode special characters in the URL';
 
 beforeEach(() => {
   fakeEngine({ 'settings.defaults': () => appSettings() });
@@ -26,13 +26,13 @@ describe('cách mã hóa URL', () => {
     const { container } = app({});
     const rows = [...container.querySelectorAll<HTMLElement>('[data-setting]')];
     const names = rows.map(({ dataset }) => dataset.setting);
-    expect(names[names.indexOf(ENCODE) - 1]).toBe('Cách mã hóa URL');
+    expect(names[names.indexOf(ENCODE) - 1]).toBe('URL encoding rules');
   });
 
   it('chọn cách cũ thì công tắc tự mã hóa luôn bật, không gạt được và nói vì sao', () => {
     app({ urlRules: 'old', encodeUrl: false });
-    const encode = screen.getByRole('switch', { name: /Tự mã hóa ký tự đặc biệt/ });
-    expect(encode).toHaveAccessibleName(/Cách cũ luôn mã hóa/);
+    const encode = screen.getByRole('switch', { name: /Encode special characters/ });
+    expect(encode).toHaveAccessibleName(/The old rules always encode/);
     expect(encode).toBeChecked();
     expect(encode).toHaveAttribute('data-disabled');
   });
@@ -41,7 +41,7 @@ describe('cách mã hóa URL', () => {
     ofRequest({ urlRules: 'old', encodeUrl: false });
     const encode = screen.getByRole('combobox', { name: ENCODE });
     expect(encode).toBeDisabled();
-    expect(encode).toHaveTextContent('Bật');
+    expect(encode).toHaveTextContent('On');
   });
 
   it('request chọn cách mới thì vẫn tự tắt mã hóa được dù app dùng cách cũ', () => {
@@ -49,6 +49,6 @@ describe('cách mã hóa URL', () => {
     ofRequest({ urlRules: 'new', encodeUrl: false });
     const encode = screen.getByRole('combobox', { name: ENCODE });
     expect(encode).toBeEnabled();
-    expect(encode).toHaveTextContent('Tắt');
+    expect(encode).toHaveTextContent('Off');
   });
 });

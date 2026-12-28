@@ -36,7 +36,7 @@ interface Group {
 function grouped(tabs: TabData[]): Group[] {
   const groups = new Map<string, TabData[]>();
   for (const tab of tabs) {
-    const name = tabPlace(tab).split(' › ')[0] || t('Khác');
+    const name = tabPlace(tab).split(' › ')[0] || t('Other');
     groups.set(name, [...(groups.get(name) ?? []), tab]);
   }
   return [...groups].map(([name, list]) => ({ name, tabs: list }));
@@ -109,7 +109,7 @@ function TabSearch({ anchor, close }: { anchor: HTMLElement | null; close: () =>
     // Việc tiếp theo có thể mở hộp thoại, nên khung này đóng hẳn đã.
     setTimeout(() => void work(chosen));
   };
-  const unavailable = chosen.length ? undefined : t('Chọn ít nhất một tab');
+  const unavailable = chosen.length ? undefined : t('Pick at least one tab');
 
   let index = 0;
   return (
@@ -124,7 +124,7 @@ function TabSearch({ anchor, close }: { anchor: HTMLElement | null; close: () =>
         >
           <Popover.Popup
             className={styles.popup}
-            aria-label={t('Tìm trong các tab')}
+            aria-label={t('Search tabs')}
             finalFocus={() => anchor}
             onKeyDown={onKeyDown}
           >
@@ -135,8 +135,8 @@ function TabSearch({ anchor, close }: { anchor: HTMLElement | null; close: () =>
                 aria-expanded
                 aria-controls="tab-rows"
                 aria-activedescendant={list.length ? `tab-row-${current}` : undefined}
-                aria-label={t('Tìm theo tên, chỗ nằm hoặc URL')}
-                placeholder={t('Tìm một tab')}
+                aria-label={t('Search by name, location or URL')}
+                placeholder={t('Find a tab')}
                 value={query}
                 autoComplete="off"
                 spellCheck={false}
@@ -150,7 +150,7 @@ function TabSearch({ anchor, close }: { anchor: HTMLElement | null; close: () =>
             <div
               id="tab-rows"
               role="listbox"
-              aria-label={t('Các tab')}
+              aria-label={t('Tabs')}
               aria-multiselectable
               tabIndex={-1}
               className={styles.list}
@@ -161,12 +161,10 @@ function TabSearch({ anchor, close }: { anchor: HTMLElement | null; close: () =>
                   {tabs.map((tab) => row(tab, index++))}
                 </Fragment>
               ))}
-              {closed.length > 0 && <h3 className={styles.heading}>{t('Vừa đóng')}</h3>}
+              {closed.length > 0 && <h3 className={styles.heading}>{t('Recently closed')}</h3>}
               {closed.map((tab, at) => row(tab, open.length + at))}
               {list.length === 0 && (
-                <p className={styles.none}>
-                  {query ? t('Không tìm thấy gì khớp') : t('Chưa mở tab nào')}
-                </p>
+                <p className={styles.none}>{query ? t('Nothing matches') : t('No open tabs')}</p>
               )}
             </div>
             {all.some(isUnsavedTab) && (
@@ -177,10 +175,10 @@ function TabSearch({ anchor, close }: { anchor: HTMLElement | null; close: () =>
                   unavailable={unavailable}
                   onClick={act(saveTabs)}
                 >
-                  {t('Lưu {count} tab', { count: chosen.length })}
+                  {t('Save {count} {count:tab|tabs}', { count: chosen.length })}
                 </Button>
                 <Button size="sm" unavailable={unavailable} onClick={act(discardTabs)}>
-                  {t('Bỏ {count} tab', { count: chosen.length })}
+                  {t('Discard {count} {count:tab|tabs}', { count: chosen.length })}
                 </Button>
               </div>
             )}

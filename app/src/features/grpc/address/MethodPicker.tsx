@@ -25,7 +25,7 @@ export function MethodPicker({ id }: { id: string }) {
   };
   return (
     <Popover
-      title={t('Chọn method')}
+      title={t('Choose a method')}
       bare
       wide
       align="end"
@@ -35,14 +35,14 @@ export function MethodPicker({ id }: { id: string }) {
         <button
           type="button"
           className={styles.trigger}
-          aria-label={t('Method gRPC: {method}', { method: method || t('chưa chọn') })}
-          title={isMissing ? t('Định nghĩa không có method này') : method || undefined}
+          aria-label={t('gRPC method: {method}', { method: method || t('chưa chọn') })}
+          title={isMissing ? t('The definition has no such method') : method || undefined}
         >
           {(isMissing || view?.error) && (
             <TriangleAlert size={14} className={styles.warn} aria-hidden />
           )}
           <span className={clsx(styles.name, isMissing && styles.missing, !method && styles.none)}>
-            {method ? shortMethod(method) : t('Chọn method')}
+            {method ? shortMethod(method) : t('Choose a method')}
           </span>
           {known && <span className={styles.kind}>{kindName(known.kind)}</span>}
           {definition?.loading && <Spinner size={12} />}

@@ -21,27 +21,27 @@ export function Mount({ place, onPlace }: { place: string; onPlace: (place: stri
   };
   return (
     <div className={styles.mount}>
-      <Field id={id} label={t('Loại')}>
+      <Field id={id} label={t('Type')}>
         <Select
           id={id}
-          label={t('Loại')}
+          label={t('Type')}
           value={engine}
           options={[
             { value: 'kv2' as const, label: 'KV 2' },
             { value: 'kv1' as const, label: 'KV 1' },
-            { value: 'raw' as const, label: t('Đọc thẳng (secret động)') },
+            { value: 'raw' as const, label: t('Read directly (dynamic secret)') },
           ]}
           onChange={setEngine}
         />
       </Field>
       {engine !== 'raw' && <TextField label="Mount" value={mount} onChange={setMount} mono />}
-      <TextField label={t('Đường dẫn')} value={path} onChange={setPath} mono />
+      <TextField label={t('Path')} value={path} onChange={setPath} mono />
       <Button
         size="sm"
         disabled={!path.trim() || (engine !== 'raw' && !mount.trim())}
         onClick={use}
       >
-        {t('Dùng chỗ này')}
+        {t('Use this location')}
       </Button>
     </div>
   );

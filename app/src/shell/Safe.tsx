@@ -38,27 +38,27 @@ function Broken({ retry }: { retry: () => void }) {
   return (
     <EmptyState
       icon={CircleAlert}
-      title={t('Phần này gặp lỗi')}
+      title={t('This part ran into an error')}
       actions={
         <>
           <Button variant="primary" onClick={retry}>
-            {t('Thử lại')}
+            {t('Try again')}
           </Button>
-          <Button onClick={() => void reloadWindow()}>{t('Tải lại cửa sổ')}</Button>
-          <Button onClick={showLog}>{t('Hiện nhật ký')}</Button>
+          <Button onClick={() => void reloadWindow()}>{t('Reload window')}</Button>
+          <Button onClick={showLog}>{t('Show log')}</Button>
         </>
       }
     >
-      {t('Những phần khác vẫn dùng được, và chữ chưa lưu vẫn còn trong bản nháp.')}
+      {t('Everything else still works, and unsaved text is kept as a draft.')}
     </EmptyState>
   );
 }
 
 export function tellBrokenDialog(error: unknown): void {
   report('dialog', error);
-  toast(t('Hộp thoại vừa gặp lỗi'), {
+  toast(t('The dialog ran into an error'), {
     kind: 'error',
-    description: t('Nó đã được đóng lại. Chi tiết nằm trong nhật ký của app.'),
-    action: { label: t('Hiện nhật ký'), run: showLog },
+    description: t('It was closed. Details are in the app log.'),
+    action: { label: t('Show log'), run: showLog },
   });
 }

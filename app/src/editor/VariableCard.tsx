@@ -67,7 +67,7 @@ export function VariableCard({ name, place, variables, editNow = false, onClose 
   return (
     <Floating
       role="dialog"
-      aria-label={t('Biến {name}', { name })}
+      aria-label={t('Variable {name}', { name })}
       anchor={anchor}
       className={styles.card}
       data-own-keys="Mod+Enter"
@@ -91,13 +91,13 @@ export function VariableCard({ name, place, variables, editNow = false, onClose 
               (variable
                 ? originOf(variable)
                 : dynamic
-                  ? t('Biến có sẵn')
-                  : own !== null && t('Chưa có biến này'))}
+                  ? t('Built-in variable')
+                  : own !== null && t('No such variable yet'))}
           </span>
         </div>
         {variable?.fromVault && (
           <p className={styles.about}>
-            {t('Lấy từ mục “{name}” trong két', { name: variable.fromVault })}
+            {t('Taken from “{name}” in the vault', { name: variable.fromVault })}
           </p>
         )}
         {dynamic && <p className={styles.about}>{dynamic.about}</p>}
@@ -115,7 +115,7 @@ export function VariableCard({ name, place, variables, editNow = false, onClose 
         {inDataset && (
           <>
             <p className={clsx(styles.about, 'mono', 'selectable')}>{shownValue(inDataset)}</p>
-            <p className={styles.about}>{t('Tên này được thay bằng ID ở trên.')}</p>
+            <p className={styles.about}>{t('This name is replaced with the ID above.')}</p>
             <Button
               size="sm"
               onClick={() => {
@@ -123,7 +123,7 @@ export function VariableCard({ name, place, variables, editNow = false, onClose 
                 openItem(inDataset.scope);
               }}
             >
-              {t('Mở dataset')}
+              {t('Open dataset')}
             </Button>
           </>
         )}
@@ -150,13 +150,15 @@ export function VariableCard({ name, place, variables, editNow = false, onClose 
             />
           ))}
         {declared && inVault === null && (
-          <p className={styles.about}>{t('Chỉ đổi trên máy này, file chung giữ nguyên.')}</p>
+          <p className={styles.about}>
+            {t('Changes this machine only. The shared file stays as it is.')}
+          </p>
         )}
         {hidden.map((one) => (
           <p key={one.scope} className={styles.about}>
-            {t('Che giá trị ở {scope}: {value}', {
+            {t('Hides the value in {scope}: {value}', {
               scope: originOf(one),
-              value: shownValue(one) || t('trống'),
+              value: shownValue(one) || t('empty'),
             })}
           </p>
         ))}
@@ -181,32 +183,34 @@ function About({ expression: { source, calls, strange } }: { expression: Express
       {source.kind === 'question' && (
         <p className={styles.about}>
           {source.masked
-            ? t('App hỏi giá trị mỗi lần gửi, che đi và không nhớ lại.')
-            : t('App hỏi giá trị lúc gửi, không ghi vào file nào.')}
+            ? t('Asked on every send, hidden, and never remembered.')
+            : t('Asked when you send, and never written to a file.')}
         </p>
       )}
       {source.kind === 'file' && (
         <p className={styles.about}>
-          {t('Đọc file {path} lúc gửi.', { path: source.path || '?' })}
+          {t('Reads {path} when you send.', { path: source.path || '?' })}
         </p>
       )}
       {source.kind === 'response' && (
         <p className={styles.about}>
           {source.path
-            ? t('Lấy {path} trong response mới nhất của “{request}”.', {
+            ? t('Takes {path} from the latest response of “{request}”.', {
                 path: source.path,
                 request: plainName(source.request),
               })
-            : t('Lấy cả response mới nhất của “{request}”.', {
+            : t('Takes the whole latest response of “{request}”.', {
                 request: plainName(source.request),
               })}
         </p>
       )}
       {strange ? (
-        <p className={styles.problem}>{t('Không có hàm tên {name}', { name: strange })}</p>
+        <p className={styles.problem}>
+          {t('There is no function named {name}', { name: strange })}
+        </p>
       ) : (
         calls.length > 0 && (
-          <p className={styles.about}>{t('Rồi đưa qua: {calls}', { calls: calls.join(' → ') })}</p>
+          <p className={styles.about}>{t('Then applies: {calls}', { calls: calls.join(' → ') })}</p>
         )
       )}
     </>
@@ -230,9 +234,9 @@ function Links({ variable, onDone }: { variable: VisibleVariable; onDone: () => 
     );
   return (
     <div className={styles.links}>
-      {link(t('Mở nơi khai báo'), open)}
-      {link(t('Đổi tên…'), rename)}
-      {link(t('Tìm nơi dùng'), findUses)}
+      {link(t('Open where it is defined'), open)}
+      {link(t('Rename…'), rename)}
+      {link(t('Find uses'), findUses)}
     </div>
   );
 }

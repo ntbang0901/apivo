@@ -10,15 +10,17 @@ export const kindName = (kind: StoreKind): string =>
     hashiCorp: 'HashiCorp Vault',
     aws: 'AWS',
     onePassword: '1Password',
-    command: t('Lệnh ngoài'),
+    command: t('External command'),
   })[kind];
 
 export const kindAbout = (kind: StoreKind): string =>
   ({
-    hashiCorp: t('KV 1, KV 2 và secret động. Dùng được cả với OpenBao.'),
-    aws: t('Secrets Manager và Parameter Store.'),
-    onePassword: t('Qua lệnh op, với app 1Password trên máy hoặc service account.'),
-    command: t('Keychain của macOS, pass, Doppler, Infisical, bws hoặc lệnh bạn tự viết.'),
+    hashiCorp: t('KV 1, KV 2 and dynamic secrets. Works with OpenBao too.'),
+    aws: t('Secrets Manager and Parameter Store.'),
+    onePassword: t(
+      'Through the op command, with the 1Password app on this machine or a service account.',
+    ),
+    command: t('macOS Keychain, pass, Doppler, Infisical, bws or a command you write.'),
   })[kind];
 
 export interface Template {

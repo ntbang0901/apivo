@@ -52,7 +52,7 @@ function fill(id: string, doc: RequestDoc, keys: readonly Key[]): () => void {
 function undo(id: string, { before, parent }: Fill): void {
   fills.delete(id);
   if (!docOf(id)) {
-    toast(t('Request này đã đóng hoặc vừa được lưu nên không hoàn tác được'), { kind: 'warn' });
+    toast(t("This request was closed or just saved, so this can't be undone"), { kind: 'warn' });
     return;
   }
   editDoc<'request'>(id, before);

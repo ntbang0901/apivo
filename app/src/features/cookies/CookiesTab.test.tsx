@@ -81,19 +81,19 @@ describe('kho cookie', () => {
     await value('sid');
     // Một response vừa đặt lại giá trị trong lúc màn hình còn hiện giá trị cũ.
     jar = jar.map((one) => (one.name === 'sid' ? { ...one, value: 'moi' } : one));
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Secure của sid' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Secure for sid' }));
     await waitFor(async () => expect(await value('sid')).toHaveValue('moi'));
     expect(engine.paramsOf('cookies.put')[0]?.cookie).toMatchObject({ value: 'moi', secure: true });
   });
 
   it('bấm Enter để đổi hạn thì con trỏ ở lại ô đó', async () => {
     open();
-    const cell = await screen.findByRole('button', { name: 'Hết hạn của sid' });
-    expect(cell).toHaveTextContent('Theo phiên');
+    const cell = await screen.findByRole('button', { name: 'Expiry of sid' });
+    expect(cell).toHaveTextContent('Session');
     await userEvent.click(cell);
-    const input = screen.getByLabelText('Hết hạn của sid');
+    const input = screen.getByLabelText('Expiry of sid');
     await userEvent.type(input, '2099-01-02T03:04{Enter}');
-    const after = await screen.findByRole('button', { name: 'Hết hạn của sid' });
+    const after = await screen.findByRole('button', { name: 'Expiry of sid' });
     expect(after).toHaveTextContent('2/1/2099');
     await waitFor(() => expect(after).toHaveFocus());
   });
@@ -101,19 +101,19 @@ describe('kho cookie', () => {
   it('cookie đã hết hạn được ghi rõ bằng chữ', async () => {
     open();
     await value('cu');
-    expect(screen.getByRole('button', { name: 'Hết hạn của cu' })).toHaveTextContent('Đã hết hạn');
+    expect(screen.getByRole('button', { name: 'Expiry of cu' })).toHaveTextContent('Expired');
   });
 
   it('đi giữa các tên miền và xóa cả tên miền bằng bàn phím, rồi hoàn tác', async () => {
     const engine = open();
     await value('sid');
-    screen.getByRole('listbox', { name: 'Tên miền' }).focus();
+    screen.getByRole('listbox', { name: 'Domain' }).focus();
     await userEvent.keyboard('{ArrowDown}');
     expect(await value('lang')).toBeVisible();
     await userEvent.keyboard('{ArrowUp}{Delete}');
     await waitFor(() => expect(screen.getAllByRole('option')).toHaveLength(1));
     expect(screen.getByRole('region', { name: 'b.test' })).toBeVisible();
-    await userEvent.click(await screen.findByRole('button', { name: 'Hoàn tác' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Undo' }));
     const [undo] = engine.paramsOf('cookies.restore');
     expect(undo?.cookies.map(({ name }) => name)).toEqual(['sid', 'cu']);
   });
@@ -121,19 +121,21 @@ describe('kho cookie', () => {
   it('thêm cookie cho tên miền có dấu thì tới đúng tên miền đó', async () => {
     jar = [];
     open();
-    await userEvent.click(await screen.findByRole('button', { name: 'Thêm cookie' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Add cookie' }));
     const dialog = within(await screen.findByRole('dialog'));
-    await userEvent.type(dialog.getByRole('textbox', { name: 'Tên miền' }), 'Cửa-Hàng.test');
-    await userEvent.type(dialog.getByRole('textbox', { name: 'Tên' }), 'a');
-    await userEvent.click(dialog.getByRole('button', { name: 'Thêm' }));
-    expect(await screen.findByText('Đã thêm cookie “a”')).toBeVisible();
+    await userEvent.type(dialog.getByRole('textbox', { name: 'Domain' }), 'Cửa-Hàng.test');
+    await userEvent.type(dialog.getByRole('textbox', { name: 'Name' }), 'a');
+    await userEvent.click(dialog.getByRole('button', { name: 'Add' }));
+    expect(await screen.findByText('Added cookie “a”')).toBeVisible();
     expect(useCookieDomain.getState().domain).toMatch(/^xn--/);
   });
 
   it('tắt kho ngay tại đây thì nói rõ hậu quả', async () => {
     open();
-    await userEvent.click(await screen.findByRole('checkbox', { name: 'Dùng kho cookie khi gửi' }));
+    await userEvent.click(
+      await screen.findByRole('checkbox', { name: 'Use the cookie jar when sending' }),
+    );
     expect(useSettings.getState().send.useCookies).toBe(false);
-    expect(screen.getByText(/Đang tắt: cookie ở đây không được gửi/)).toBeVisible();
+    expect(screen.getByText(/Off: these cookies aren't sent/)).toBeVisible();
   });
 });

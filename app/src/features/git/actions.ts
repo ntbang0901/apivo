@@ -57,7 +57,8 @@ async function commitPicked(quiet = false): Promise<number | null> {
   const picked = pickedChanges();
   if (!picked.length || useGit.getState().busy) return null;
   const items = picked.flatMap(({ item }) => (item ? [item] : []));
-  if (!(await saveFirst([], t('Commit chỉ lấy nội dung đã lưu trong file.'), items))) return null;
+  if (!(await saveFirst([], t('A commit only takes what is saved in the files.'), items)))
+    return null;
   const keys = picked.map(({ key }) => key);
   for (const check of contributions('commitChecks')) {
     if (!(await check.allows(keys, quiet))) return null;
@@ -65,7 +66,7 @@ async function commitPicked(quiet = false): Promise<number | null> {
   const message = useGit.getState().message.trim() || suggestion(picked);
   const done = await during(
     'commit',
-    t('Chưa commit được'),
+    t('Could not commit'),
     () => call('git.commit', { keys, message }),
     quiet,
   );
@@ -76,58 +77,60 @@ async function commitPicked(quiet = false): Promise<number | null> {
 
 export async function commit(): Promise<boolean> {
   const count = await commitPicked();
-  if (count !== null) toast(t('Đã commit {count} mục', { count }), { kind: 'ok' });
+  if (count !== null) toast(t('Committed {count} {count:item|items}', { count }), { kind: 'ok' });
   return count !== null;
 }
 
 /** `null` khi chưa lấy về xong, kể cả khi còn xung đột chờ người dùng chọn. */
 async function pullNow(quiet = false): Promise<Pulled | null> {
-  const done = await during(
-    'pull',
-    t('Chưa lấy về được'),
-    (job) => call('git.pull', { job }),
-    quiet,
-  );
+  const done = await during('pull', t('Could not pull'), (job) => call('git.pull', { job }), quiet);
   if (!done) return null;
   const { conflicts } = done.value;
   if (!conflicts) return done.value;
   // Máy tự lấy về thì đừng giật người dùng khỏi tab đang làm.
   if (!quiet) openConflicts();
-  toast(t('Còn {count} chỗ xung đột cần bạn chọn', { count: conflicts }), {
+  toast(t('{count} {count:conflict|conflicts} need your choice', { count: conflicts }), {
     kind: 'warn',
-    ...(quiet ? { action: { label: t('Xem xung đột'), run: openConflicts } } : {}),
+    ...(quiet ? { action: { label: t('Show conflicts'), run: openConflicts } } : {}),
   });
   return null;
 }
 
 const mergedNote = ({ merged }: Pulled) =>
-  merged ? t('Đã tự ghép {count} mục hai bên cùng sửa', { count: merged }) : undefined;
+  merged
+    ? t('Merged {count} {count:item|items} changed on both sides', { count: merged })
+    : undefined;
 
 export async function pull(): Promise<boolean> {
   const pulled = await pullNow();
   if (!pulled) return false;
   const { commits } = pulled;
-  toast(commits ? t('Đã lấy về {count} commit', { count: commits }) : t('Không có gì mới'), {
-    kind: 'ok',
-    description: mergedNote(pulled),
-  });
+  toast(
+    commits
+      ? t('Pulled {count} {count:commit|commits}', { count: commits })
+      : t('Already up to date'),
+    {
+      kind: 'ok',
+      description: mergedNote(pulled),
+    },
+  );
   return true;
 }
 
 const pushNow = (quiet = false) =>
-  during('push', t('Chưa đẩy lên được'), (job) => call('git.push', { job }), quiet);
+  during('push', t('Could not push'), (job) => call('git.push', { job }), quiet);
 
 export async function push(): Promise<boolean> {
   const done = await pushNow();
   if (!done) return false;
-  toast(t('Đã đẩy nhánh {branch} lên {remote}', { ...done.value }), { kind: 'ok' });
+  toast(t('Pushed branch {branch} to {remote}', { ...done.value }), { kind: 'ok' });
   return true;
 }
 
 export async function fetchRemote(quiet = false): Promise<boolean> {
   const done = await during(
     'fetch',
-    t('Chưa hỏi được remote'),
+    t('Could not fetch'),
     (job) => call('git.fetch', { job }),
     quiet,
   );
@@ -145,7 +148,8 @@ export async function sync(quiet = false): Promise<boolean> {
   const { status } = useGit.getState();
   if (!status || status.operation) return false;
   if (!status.remotes.length) {
-    if (committed) toast(t('Đã commit {count} mục', { count: committed }), { kind: 'ok' });
+    if (committed)
+      toast(t('Committed {count} {count:item|items}', { count: committed }), { kind: 'ok' });
     return true;
   }
   const pulled = status.upstream ? await pullNow(quiet) : null;
@@ -155,15 +159,15 @@ export async function sync(quiet = false): Promise<boolean> {
   const isPushing = committed > 0 || ahead > 0 || !upstream;
   if (isPushing && !(await pushNow(quiet))) return false;
   const told = [
-    committed && t('commit {count} mục', { count: committed }),
-    pulled?.commits && t('lấy về {count} commit', { count: pulled.commits }),
-    isPushing && t('đã đẩy lên'),
+    committed && t('committed {count} {count:item|items}', { count: committed }),
+    pulled?.commits && t('pulled {count} {count:commit|commits}', { count: pulled.commits }),
+    isPushing && t('pushed'),
   ].filter(Boolean);
   if (told.length) {
     const note = pulled ? mergedNote(pulled) : undefined;
     const description = [sentence(told.join(', ')), note].filter(Boolean).join('. ');
-    toast(t('Đã đồng bộ'), { kind: 'ok', description });
-  } else if (!quiet) toast(t('Không có gì mới'), { kind: 'ok' });
+    toast(t('Synced'), { kind: 'ok', description });
+  } else if (!quiet) toast(t('Already up to date'), { kind: 'ok' });
   return true;
 }
 
@@ -173,24 +177,24 @@ export async function discard(changes: FileChange[]): Promise<void> {
   const isAgreed = await confirm({
     title:
       changes.length === 1
-        ? t('Bỏ thay đổi của “{name}”?', { name: namedOr(first?.name) })
-        : t('Bỏ thay đổi của {count} mục?', { count: changes.length }),
+        ? t('Discard the changes to “{name}”?', { name: namedOr(first?.name) })
+        : t('Discard the changes to {count} {count:item|items}?', { count: changes.length }),
     message: t(
-      'Nội dung trở về như ở commit gần nhất. Bản đang có còn lấy lại được từ thùng rác hoặc lịch sử thay đổi.',
+      'The content returns to the last commit. You can still get the current version back from the trash or the change history.',
     ),
-    confirmLabel: t('Bỏ thay đổi'),
+    confirmLabel: t('Discard changes'),
     danger: true,
   });
   if (!isAgreed) return;
-  const done = await during('discard', t('Chưa bỏ được thay đổi'), () =>
+  const done = await during('discard', t('Could not discard'), () =>
     call('git.discard', { keys: changes.map(({ key }) => key) }),
   );
-  if (done) toast(t('Đã bỏ thay đổi'), { kind: 'ok' });
+  if (done) toast(t('Changes discarded'), { kind: 'ok' });
 }
 
 export async function init(): Promise<void> {
-  const done = await during('init', t('Chưa khởi tạo được'), () => call('git.init'));
-  if (done) toast(t('Đã khởi tạo Git. Chưa có gì được commit'), { kind: 'ok' });
+  const done = await during('init', t('Could not initialize'), () => call('git.init'));
+  if (done) toast(t('Git is initialized. Nothing is committed yet'), { kind: 'ok' });
 }
 
 export function openDiff(key: string): void {
@@ -211,16 +215,18 @@ export async function openRequestPage(): Promise<void> {
   try {
     const page = await call('git.requestPage');
     if (!page) {
-      toast(t('Remote này không có trang web để tạo pull request'), { kind: 'warn' });
+      toast(t('This remote has no web page to open a pull request on'), { kind: 'warn' });
       return;
     }
     await platform.openExternal(page.url);
     if (!page.isForm) {
-      toast(t('Đã mở trang của repo'), {
-        description: t('Hãy tạo pull request ở đó. Từ lần push sau, app sẽ mở thẳng trang tạo.'),
+      toast(t('Opened the repository page'), {
+        description: t(
+          'Create the pull request there. After your next push, the app opens the form directly.',
+        ),
       });
     }
   } catch (error) {
-    toastError(t('Chưa mở được trình duyệt'), error);
+    toastError(t("Couldn't open the browser"), error);
   }
 }

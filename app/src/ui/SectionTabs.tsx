@@ -69,7 +69,7 @@ export function SectionTabs({ label, value, sections, onChange, trailing }: Prop
               }))
             }
           >
-            <IconButton label={t('Mục khác')} icon={MoreHorizontal} size="sm" />
+            <IconButton label={t('More sections')} icon={MoreHorizontal} size="sm" />
           </Menu>
         )}
         <div ref={ruler} className={styles.ruler} aria-hidden>

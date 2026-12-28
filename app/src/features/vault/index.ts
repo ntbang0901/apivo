@@ -20,7 +20,6 @@ import { lockVault } from './actions';
 import { listenForAsks } from './asks';
 import { BarredNotice } from './BarredNotice';
 import { exportVault } from './ExportDialog';
-import { english } from './english';
 import { barredFixes, barredRowFixes } from './fixes';
 import { importVault } from './ImportDialog';
 import { addItem } from './ItemDialog';
@@ -34,6 +33,7 @@ import { listenForSignIns, signIn } from './stores/signIn';
 import { askToUnlock } from './unlock';
 import { VaultStatus } from './VaultStatus';
 import { VaultLabel, VaultTab } from './VaultTab';
+import { vietnamese } from './vietnamese';
 import { useVaultView } from './view';
 
 setVaultPrompts({ unlock: async () => (await askToUnlock()) === true, add: addItem });
@@ -45,13 +45,19 @@ const stateNow = () => useVault.getState().state;
 
 export const vault: Feature = {
   id: 'vault',
-  english,
-  tabs: [{ type: 'vault', component: VaultTab, label: VaultLabel, name: () => t('Két bí mật') }],
+  vietnamese,
+  tabs: [{ type: 'vault', component: VaultTab, label: VaultLabel, name: () => t('Vault') }],
   status: [
-    { id: 'vault', title: () => t('Két bí mật'), side: 'right', order: 20, component: VaultStatus },
+    { id: 'vault', title: () => t('Vault'), side: 'right', order: 20, component: VaultStatus },
   ],
   textActions: [
-    { id: 'vault', order: 20, title: () => t('Cất vào két…'), icon: Vault, run: keepSelected },
+    {
+      id: 'vault',
+      order: 20,
+      title: () => t('Move to the vault…'),
+      icon: Vault,
+      run: keepSelected,
+    },
   ],
   responseNotices: [
     { id: 'vault', order: 30, component: BarredNotice },
@@ -64,15 +70,15 @@ export const vault: Feature = {
   commands: [
     {
       id: 'vault.open',
-      title: () => t('Mở két bí mật'),
+      title: () => t('Open the vault'),
       icon: Vault,
       menu: ['view', 330],
       run: () => openVault(),
     },
-    { id: 'vault.add', title: () => t('Thêm vào két'), icon: Plus, run: () => addItem() },
+    { id: 'vault.add', title: () => t('Add to the vault'), icon: Plus, run: () => addItem() },
     {
       id: 'keystore.add',
-      title: () => t('Nối kho bí mật ngoài…'),
+      title: () => t('Connect an external secret store…'),
       icon: Link2,
       run: async () => {
         openStores();
@@ -81,19 +87,19 @@ export const vault: Feature = {
     },
     {
       id: 'keystore.open',
-      title: () => t('Mở kho bí mật ngoài'),
+      title: () => t('Open external secret stores'),
       icon: Vault,
       run: openStores,
     },
     {
       id: 'keystore.forget',
-      title: () => t('Lấy lại mọi giá trị từ kho ngoài'),
+      title: () => t('Fetch all values from external stores again'),
       icon: RotateCcw,
       run: () => forgetValues(),
     },
     {
       id: 'vault.keep',
-      title: () => t('Cất chữ đang chọn vào két'),
+      title: () => t('Move the selected text to the vault'),
       icon: Vault,
       enabled: () => Boolean(focusedText()?.selected()),
       run: () => {
@@ -103,34 +109,40 @@ export const vault: Feature = {
     },
     {
       id: 'vault.lock',
-      title: () => t('Khóa két ngay'),
+      title: () => t('Lock the vault now'),
       icon: Lock,
       enabled: () => stateNow()?.password === true && !stateNow()?.locked,
       run: lockVault,
     },
     {
       id: 'vault.unlock',
-      title: () => t('Mở khóa két'),
+      title: () => t('Unlock the vault'),
       icon: LockOpen,
       enabled: () => stateNow()?.locked === true,
       run: () => askToUnlock(),
     },
     {
       id: 'vault.password',
-      title: () => (stateNow()?.password ? t('Đổi mật khẩu của két') : t('Đặt mật khẩu cho két')),
+      title: () =>
+        stateNow()?.password ? t('Change the vault password') : t('Set a vault password'),
       icon: KeyRound,
       run: () => changePassword(),
     },
     {
       id: 'vault.grants',
-      title: () => t('Xem quyền dùng két của script'),
+      title: () => t('Show script access to the vault'),
       icon: ShieldCheck,
       run: () => {
         useVaultView.setState({ view: 'grants' });
         openVault();
       },
     },
-    { id: 'vault.import', title: () => t('Nhập vào két'), icon: Upload, run: importVault },
-    { id: 'vault.export', title: () => t('Xuất két'), icon: Download, run: () => exportVault() },
+    { id: 'vault.import', title: () => t('Import into the vault'), icon: Upload, run: importVault },
+    {
+      id: 'vault.export',
+      title: () => t('Export the vault'),
+      icon: Download,
+      run: () => exportVault(),
+    },
   ],
 };

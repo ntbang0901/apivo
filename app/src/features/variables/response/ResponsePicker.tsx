@@ -56,7 +56,7 @@ function ResponsePicker({ close }: { close: (text?: string) => void }) {
       await sendRequest(request);
       await load(request);
     } catch (error) {
-      toastError(t('Chưa gửi được'), error);
+      toastError(t("Couldn't send"), error);
     } finally {
       setBusy(false);
     }
@@ -64,9 +64,9 @@ function ResponsePicker({ close }: { close: (text?: string) => void }) {
   const now = loaded?.id === request ? loaded : null;
   return (
     <Dialog
-      title={t('Lấy từ response của request khác')}
+      title={t("Take from another request's response")}
       size="md"
-      submitLabel={t('Chèn')}
+      submitLabel={t('Insert')}
       submitDisabled={!text}
       onClose={() => close()}
       onSubmit={() => text && close(text)}
@@ -74,8 +74,8 @@ function ResponsePicker({ close }: { close: (text?: string) => void }) {
       <div className={styles.form}>
         <SearchSelect
           label={t('Request')}
-          search={t('Tìm request')}
-          nothing={t('Không có request này')}
+          search={t('Find a request')}
+          nothing={t('No such request')}
           value={request}
           groups={groups}
           onChange={(id) => {
@@ -88,7 +88,7 @@ function ResponsePicker({ close }: { close: (text?: string) => void }) {
                 <MethodLabel method={node.method ?? ''} short /> <ItemName name={node.name} />
               </>
             ) : (
-              t('Chọn một request')
+              t('Choose a request')
             )
           }
         />
@@ -99,37 +99,37 @@ function ResponsePicker({ close }: { close: (text?: string) => void }) {
             onPick={setPath}
             action={
               <Button size="sm" busy={busy} onClick={() => void send()}>
-                {now.sample ? t('Gửi lại') : t('Gửi request này')}
+                {now.sample ? t('Send again') : t('Send this request')}
               </Button>
             }
           />
         )}
         <TextField
-          label={t('Lấy phần nào')}
+          label={t('Which part')}
           value={path}
           onChange={setPath}
           mono
           placeholder="$.data.token"
-          hint={t('Bấm vào một giá trị ở trên, hoặc gõ JSONPath. Để trống là lấy cả body.')}
+          hint={t('Click a value above, or type a JSONPath. Leave empty for the whole body.')}
         />
         <div className={styles.field}>
-          <span>{t('Khi chưa có response')}</span>
+          <span>{t('When there is no response yet')}</span>
           <Select
-            label={t('Khi chưa có response')}
+            label={t('When there is no response yet')}
             value={resend}
             options={[
-              { value: '', label: t('Báo lỗi, không tự gửi') },
-              { value: 'auto', label: t('Tự gửi request đó') },
-              { value: '15m', label: t('Tự gửi, và gửi lại khi đã quá 15 phút') },
-              { value: '1h', label: t('Tự gửi, và gửi lại khi đã quá 1 giờ') },
-              { value: 'always', label: t('Lần nào cũng gửi lại') },
+              { value: '', label: t('Report an error, never send it') },
+              { value: 'auto', label: t('Send that request') },
+              { value: '15m', label: t('Send it, and resend after 15 minutes') },
+              { value: '1h', label: t('Send it, and resend after 1 hour') },
+              { value: 'always', label: t('Resend every time') },
             ]}
             onChange={setResend}
           />
         </div>
         {node && !text && (
           <p className={styles.problem}>
-            {t('Đường dẫn có dấu ngoặc nhọn nên không viết được trong {{ }}.')}
+            {t('The path contains braces, so it cannot be written inside {{ }}.')}
           </p>
         )}
       </div>
@@ -148,7 +148,7 @@ function SampleView({ sample, problem, path, onPick, action }: SampleProps) {
   if (!sample || !response) {
     return (
       <div className={styles.nothing}>
-        {problem ?? t('Request này chưa có response nào.')} {action}
+        {problem ?? t('This request has no response yet.')} {action}
       </div>
     );
   }
@@ -166,8 +166,8 @@ function SampleView({ sample, problem, path, onPick, action }: SampleProps) {
         {json === undefined ? (
           <p className={styles.nothing}>
             {isTooLarge
-              ? t('Body quá lớn để hiện ở đây. Hãy gõ đường dẫn.')
-              : t('Body không phải JSON. Lấy được cả body, hoặc một header.')}
+              ? t('The body is too large to show here. Type the path instead.')
+              : t('The body is not JSON. You can take the whole body or a header.')}
           </p>
         ) : (
           <ul className={styles.tree} aria-label={t('Body')}>

@@ -14,18 +14,14 @@ export function Status({ id }: { id: string }) {
   const isRunning = useCalls((state) => id in state.running);
   const store = useSends((state) => state.sending[id]?.stores?.[0]);
   if (isRunning) {
-    return (
-      <Badge>{store ? t('Đang lấy giá trị từ kho “{store}”…', { store }) : t('Đang gọi')}</Badge>
-    );
+    return <Badge>{store ? t('Reading a value from “{store}”…', { store }) : t('Calling')}</Badge>;
   }
   if (!report) return null;
   const result = report.response ? report.grpc : null;
   if (!result) {
     const tone = report.state === 'cancelled' || report.state === 'skipped' ? 'plain' : 'error';
     return (
-      <Badge tone={tone}>
-        {report.state === 'notSent' ? t('Chưa gọi') : t('Không có kết quả')}
-      </Badge>
+      <Badge tone={tone}>{report.state === 'notSent' ? t('Not called yet') : t('No result')}</Badge>
     );
   }
   return (
@@ -36,13 +32,13 @@ export function Status({ id }: { id: string }) {
       </span>
       {result.kind !== 'unary' && (
         <span className={styles.number} data-shed="2">
-          {t('gửi {sent}, nhận {received} tin', {
+          {t('messages: {sent} sent, {received} received', {
             sent: formatNumber(result.sent),
             received: formatNumber(result.received),
           })}
         </span>
       )}
-      <span className={styles.number} title={t('Dung lượng nhận')} data-shed="5">
+      <span className={styles.number} title={t('Received size')} data-shed="5">
         {formatBytes(result.receivedBytes)}
       </span>
     </>
@@ -54,7 +50,7 @@ function Code({ result }: { result: GrpcResult }) {
     <Popover
       title={`${result.code} ${result.name}`}
       trigger={
-        <StatusPill tone={result.code === 0 ? 'ok' : 'error'} aria-label={t('Mã trạng thái')}>
+        <StatusPill tone={result.code === 0 ? 'ok' : 'error'} aria-label={t('Status code')}>
           {result.code}
           <span data-shed="4"> {result.name}</span>
         </StatusPill>

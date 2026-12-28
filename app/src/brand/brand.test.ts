@@ -2,7 +2,7 @@ import { tsxLanguage, typescriptLanguage } from '@codemirror/lang-javascript';
 import { render } from '@testing-library/react';
 import { createElement } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { addEnglish, setLanguage, t } from '@/i18n';
+import { addVietnamese, setLanguage, t } from '@/i18n';
 import core from '../../../crates/core/src/lib.rs?raw';
 import page from '../../index.html?raw';
 import window from '../../src-tauri/tauri.conf.json?raw';
@@ -41,7 +41,7 @@ function written(path: string, source: string): string[] {
   return found;
 }
 
-afterEach(() => setLanguage('vi'));
+afterEach(() => setLanguage('en'));
 
 describe('tên app', () => {
   it('là apivo, còn lệnh và link giữ tên mà phần ruột đang dùng', () => {
@@ -59,7 +59,7 @@ describe('tên app', () => {
   });
 
   it('được t() tự điền ở cả hai ngôn ngữ', () => {
-    addEnglish({ 'Mở {manifest} của {app} bằng {cli}': 'Open the {app} {manifest} with {cli}' });
+    addVietnamese({ 'Mở {manifest} của {app} bằng {cli}': 'Open the {app} {manifest} with {cli}' });
     const say = () => t('Mở {manifest} của {app} bằng {cli}');
     expect(say()).toBe(`Mở ${MANIFEST} của ${APP_NAME} bằng ${COMMAND}`);
     setLanguage('en');

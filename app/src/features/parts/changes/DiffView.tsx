@@ -31,7 +31,7 @@ export function DiffView({ parts, before, after, language = 'yaml', partAction }
   return (
     <div className={styles.diff}>
       <div className={styles.head}>
-        <ul className={styles.parts} aria-label={t('Phần đã đổi')}>
+        <ul className={styles.parts} aria-label={t('Changed parts')}>
           {parts.map((part) => (
             <li key={`${part.part} ${part.name} ${part.kind}`}>
               <button
@@ -50,20 +50,20 @@ export function DiffView({ parts, before, after, language = 'yaml', partAction }
             </li>
           ))}
           {!parts.length && before.text && after.text && before.text !== after.text && (
-            <li className={styles.quiet}>{t('Chỉ khác cách viết trong file')}</li>
+            <li className={styles.quiet}>{t('Only the way the file is written differs')}</li>
           )}
         </ul>
         <fieldset className={styles.layout}>
-          <legend className="sr-only">{t('Cách so§bố cục')}</legend>
+          <legend className="sr-only">{t('Compare layout')}</legend>
           <IconButton
-            label={t('Hai cột§so sánh')}
+            label={t('Side by side')}
             icon={Columns2}
             size="sm"
             active={layout === 'columns'}
             onClick={() => setLayout('columns')}
           />
           <IconButton
-            label={t('Một cột§so sánh')}
+            label={t('Inline')}
             icon={Rows2}
             size="sm"
             active={layout === 'lines'}

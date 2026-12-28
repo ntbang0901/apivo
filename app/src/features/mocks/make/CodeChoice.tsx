@@ -21,21 +21,21 @@ export function CodeChoice({
   onSync: (sync: boolean) => void;
 }) {
   const hints: Record<Answers, string> = {
-    examples: t('Trả đúng ví dụ đã lưu, chỉnh trên màn hình, không cần viết gì.'),
-    static: t('Mỗi địa chỉ một đoạn JavaScript trả một câu cố định, để bạn sửa tiếp.'),
-    stateful: t('Tạo, sửa, xóa được và nhớ dữ liệu giữa các lần gọi, có kiểm dữ liệu gửi lên.'),
+    examples: t('Returns the saved examples, adjusted on screen, nothing to write.'),
+    static: t('Each endpoint gets JavaScript returning a fixed answer, for you to edit.'),
+    stateful: t('Create, update and delete, remembered between calls, with input checks.'),
   };
   return (
     <>
       <div className={styles.field}>
-        <span className={styles.label}>{t('Trả lời bằng')}</span>
+        <span className={styles.label}>{t('Answers with')}</span>
         <Segmented
-          label={t('Trả lời bằng')}
+          label={t('Answers with')}
           value={value}
           options={[
-            { value: 'examples', label: t('Ví dụ đã lưu§nhiều') },
-            { value: 'static', label: t('Code đơn giản') },
-            { value: 'stateful', label: t('Code có dữ liệu') },
+            { value: 'examples', label: t('Saved examples') },
+            { value: 'static', label: t('Simple code') },
+            { value: 'stateful', label: t('Code with data') },
           ]}
           onChange={onChange}
         />
@@ -43,8 +43,8 @@ export function CodeChoice({
       <p className={styles.hint}>{hints[value]}</p>
       {value !== 'examples' && canSync && (
         <Switch
-          label={t('Tự cập nhật khi nguồn đổi')}
-          hint={t('Chỉ khi bạn chưa sửa code. Đã sửa thì app hỏi trước.')}
+          label={t('Update automatically when the source changes')}
+          hint={t("Only while you haven't edited the code. After that the app asks first.")}
           checked={sync}
           onChange={onSync}
         />

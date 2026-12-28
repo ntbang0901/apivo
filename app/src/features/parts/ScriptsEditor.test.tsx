@@ -22,11 +22,11 @@ function start() {
 
 it('tìm một đoạn mẫu bằng chữ trong đoạn mã rồi chèn vào script', async () => {
   const kept = start();
-  await userEvent.click(screen.getByRole('combobox', { name: 'Chèn mẫu' }));
-  const search = await screen.findByRole('combobox', { name: 'Tìm đoạn mẫu' });
+  await userEvent.click(screen.getByRole('combobox', { name: 'Insert snippet' }));
+  const search = await screen.findByRole('combobox', { name: 'Search snippets' });
   await userEvent.type(search, 'skipRequest');
   expect(screen.getAllByRole('option').map((one) => one.textContent)).toEqual([
-    'Bỏ qua, không gửi request này',
+    "Skip, don't send this request",
   ]);
   await userEvent.keyboard('{Enter}');
   expect(kept.scripts.beforeRequest).toBe('pm.execution.skipRequest();\n');

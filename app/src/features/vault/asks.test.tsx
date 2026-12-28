@@ -36,7 +36,7 @@ const dismiss = async () => {
   await userEvent.keyboard('{Escape}');
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 };
-const question = () => screen.findByRole('dialog', { name: 'Cho script dùng két?' });
+const question = () => screen.findByRole('dialog', { name: 'Let a script use the vault?' });
 
 function start(...args: Parameters<typeof fakeVault>) {
   vault = fakeVault(...args);
@@ -48,8 +48,8 @@ it('nói rõ script nào muốn mục nào, và Enter lỡ tay là từ chối',
   start([vaultItem('Khóa')]);
   await ask(script(1));
   expect(await question()).toHaveTextContent('đọc “Khóa”');
-  expect(await question()).toHaveTextContent('Tạo đơn, phần trước khi gửi');
-  await waitFor(() => expect(screen.getByRole('button', { name: 'Từ chối' })).toHaveFocus());
+  expect(await question()).toHaveTextContent('Tạo đơn, before the request');
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Deny' })).toHaveFocus());
   await userEvent.keyboard('{Enter}');
   await waitFor(() => expect(answers()).toEqual([{ id: 1, answer: 'deny' }]));
 });
@@ -68,9 +68,9 @@ it('nhiều câu hỏi thì hỏi lần lượt, mỗi câu một lần', async 
   await ask(script(3));
   await ask(script(4, { names: ['Token'], action: 'write' }));
   expect(await question()).toHaveTextContent('đọc “Khóa”');
-  await userEvent.click(screen.getByRole('button', { name: 'Cho phép lần này' }));
-  await waitFor(async () => expect(await question()).toHaveTextContent('ghi vào “Token”'));
-  await userEvent.click(screen.getByRole('button', { name: 'Luôn cho phép với collection này' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Allow this time' }));
+  await waitFor(async () => expect(await question()).toHaveTextContent('write to “Token”'));
+  await userEvent.click(screen.getByRole('button', { name: 'Always allow for this collection' }));
   await waitFor(() =>
     expect(answers()).toEqual([
       { id: 3, answer: 'once' },
@@ -92,8 +92,8 @@ it('đọc được script ngay trong câu hỏi', async () => {
   start([vaultItem('Khóa')]);
   await ask(script(11));
   expect(await question()).not.toHaveTextContent('pm.vault.get');
-  await userEvent.click(screen.getByText('Xem script'));
-  expect(await screen.findByRole('textbox', { name: 'Nội dung script' })).toHaveTextContent(
+  await userEvent.click(screen.getByText('Show script'));
+  expect(await screen.findByRole('textbox', { name: 'Script' })).toHaveTextContent(
     "pm.vault.get('Khóa')",
   );
   await dismiss();
@@ -102,10 +102,8 @@ it('đọc được script ngay trong câu hỏi', async () => {
 it('script mới có hoặc bị sửa ở ngoài app thì nói ra và mở sẵn script', async () => {
   start([vaultItem('Khóa')]);
   await ask(script(6, { changed: true }));
-  expect(await question()).toHaveTextContent('mới có hoặc bị sửa ở ngoài app');
-  expect(await screen.findByRole('textbox', { name: 'Nội dung script' })).toHaveTextContent(
-    'pm.vault.get',
-  );
+  expect(await question()).toHaveTextContent('new or was changed outside the app');
+  expect(await screen.findByRole('textbox', { name: 'Script' })).toHaveTextContent('pm.vault.get');
   await dismiss();
 });
 
@@ -113,7 +111,7 @@ it('nhiều request cùng đợi két thì chỉ hỏi mật khẩu một lần'
   start([vaultItem('Khóa')], { password: true, locked: true });
   await ask({ id: 7, run: null, about: { type: 'unlock', name: 'Khóa' } });
   await ask({ id: 8, run: null, about: { type: 'unlock', name: 'Khóa' } });
-  await userEvent.type(await screen.findByLabelText('Mật khẩu của két'), `${PASSWORD}{Enter}`);
+  await userEvent.type(await screen.findByLabelText('Vault password'), `${PASSWORD}{Enter}`);
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   expect(vault.paramsOf('vault.unlock')).toHaveLength(1);
   await waitFor(() =>
@@ -128,7 +126,7 @@ it('câu hỏi tới trước tin két vừa khóa thì vẫn hỏi mật khẩu
   start([vaultItem('Khóa')], { password: true, locked: true });
   act(() => useVault.setState({ state: { ...OPEN, password: true } }));
   await ask({ id: 12, run: null, about: { type: 'unlock', name: 'Khóa' } });
-  await userEvent.type(await screen.findByLabelText('Mật khẩu của két'), `${PASSWORD}{Enter}`);
+  await userEvent.type(await screen.findByLabelText('Vault password'), `${PASSWORD}{Enter}`);
   await waitFor(() => expect(answers()).toEqual([{ id: 12, answer: 'once' }]));
 });
 
@@ -142,15 +140,15 @@ it('két mở ra đúng lúc câu hỏi đang tới thì request vẫn được 
 it('hủy lần gửi thì hộp mở khóa của nó biến mất, còn hộp người dùng tự mở thì ở lại', async () => {
   start([vaultItem('Khóa')], { password: true, locked: true });
   await ask({ id: 14, run: null, about: { type: 'unlock', name: 'Khóa' } });
-  await screen.findByLabelText('Mật khẩu của két');
+  await screen.findByLabelText('Vault password');
   await act(async () => vault.emit({ type: 'askClosed', id: 14 }));
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 
   act(() => void askToUnlock());
-  await screen.findByLabelText('Mật khẩu của két');
+  await screen.findByLabelText('Vault password');
   await ask({ id: 15, run: null, about: { type: 'unlock', name: 'Khóa' } });
   await act(async () => vault.emit({ type: 'askClosed', id: 15 }));
-  expect(screen.getByLabelText('Mật khẩu của két')).toBeVisible();
+  expect(screen.getByLabelText('Vault password')).toBeVisible();
   await dismiss();
   expect(answers()).toEqual([]);
 });
@@ -159,7 +157,7 @@ it('không mở khóa thì mọi request đang đợi đều được trả lờ
   start([vaultItem('Khóa')], { password: true, locked: true });
   await ask({ id: 9, run: null, about: { type: 'unlock', name: 'Khóa' } });
   await ask({ id: 10, run: null, about: { type: 'unlock', name: 'Token' } });
-  await screen.findByLabelText('Mật khẩu của két');
+  await screen.findByLabelText('Vault password');
   await userEvent.keyboard('{Escape}');
   await waitFor(() =>
     expect(answers()).toEqual([
@@ -173,22 +171,22 @@ it('câu của một lần chạy thì cất đi được mà chưa trả lời,
   start([vaultItem('Khóa')], { password: true, locked: true });
   const waiting: Ask = { id: 20, run: 7, about: { type: 'unlock', name: 'Khóa' } };
   await ask(waiting);
-  await userEvent.click(await screen.findByRole('button', { name: 'Để sau' }));
+  await userEvent.click(await screen.findByRole('button', { name: 'Later' }));
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   expect(answers()).toEqual([]);
   expect(useAsks.getState().list.map(({ id }) => id)).toContain(20);
 
   act(() => showAsks([waiting]));
-  await userEvent.type(await screen.findByLabelText('Mật khẩu của két'), `${PASSWORD}{Enter}`);
+  await userEvent.type(await screen.findByLabelText('Vault password'), `${PASSWORD}{Enter}`);
   await waitFor(() => expect(answers()).toEqual([{ id: 20, answer: 'once' }]));
 });
 
 it('lần gửi lẻ cũng đợi két cùng lần chạy thì hộp không cất đi được nữa', async () => {
   start([vaultItem('Khóa')], { password: true, locked: true });
   await ask({ id: 22, run: 7, about: { type: 'unlock', name: 'Khóa' } });
-  await screen.findByRole('button', { name: 'Để sau' });
+  await screen.findByRole('button', { name: 'Later' });
   await ask({ id: 23, run: null, about: { type: 'unlock', name: 'Khóa' } });
-  expect(screen.queryByRole('button', { name: 'Để sau' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Later' })).toBeNull();
   await dismiss();
   await waitFor(() => expect(answers()).toHaveLength(2));
 });
@@ -196,7 +194,7 @@ it('lần gửi lẻ cũng đợi két cùng lần chạy thì hộp không cấ
 it('đang chạy cả collection thì phím Escape chỉ cất câu hỏi đi', async () => {
   start([vaultItem('Khóa')], { password: true, locked: true });
   await ask({ id: 24, run: 7, about: { type: 'unlock', name: 'Khóa' } });
-  await screen.findByLabelText('Mật khẩu của két');
+  await screen.findByLabelText('Vault password');
   await dismiss();
   await ask({ ...script(25), run: 7 });
   await question();
@@ -208,6 +206,6 @@ it('câu của một lần gửi không có nút cất đi, vì không có chỗ
   start([vaultItem('Khóa')]);
   await ask(script(21));
   await question();
-  expect(screen.queryByRole('button', { name: 'Để sau' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Later' })).toBeNull();
   await dismiss();
 });

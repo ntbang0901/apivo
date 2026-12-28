@@ -26,28 +26,28 @@ import { nodeOf } from '@/state/tree';
 
 const CONNECTION: Record<keyof SocketConnection, () => string> = {
   protocols: () => 'Subprotocol',
-  reconnectAttempts: () => t('Số lần nối lại khi đứt'),
-  reconnectIntervalMs: () => t('Đợi giữa hai lần'),
-  maxMessageMb: () => t('Cỡ tin lớn nhất'),
+  reconnectAttempts: () => t('Reconnect attempts after a drop'),
+  reconnectIntervalMs: () => t('Delay between attempts'),
+  maxMessageMb: () => t('Largest message size'),
 };
 
 const MATCHING: Record<keyof MockMatch, () => string> = {
-  body: () => t('So cả body'),
-  headers: () => t('So cả các header này'),
-  loose: () => t('Chấp nhận đường dẫn gõ sai chút ít'),
+  body: () => t('Compare the whole body'),
+  headers: () => t('Also compare these headers'),
+  loose: () => t('Accept slightly mistyped paths'),
 };
 
 const DEFINITION: Record<keyof GrpcDefinition, () => string> = {
-  reflection: () => t('Hỏi server (reflection)'),
-  files: () => t('File .proto'),
-  importPaths: () => t('Đường import'),
+  reflection: () => t('Server reflection'),
+  files: () => t('.proto files'),
+  importPaths: () => t('Import paths'),
 };
 
 const CALLING: Record<keyof GrpcOptions, () => string> = {
-  deadlineMs: () => t('Hạn chờ'),
-  serverName: () => t('Tên server trong chứng chỉ'),
-  showDefaults: () => t('Hiện cả trường có giá trị mặc định'),
-  maxMessageMb: () => t('Tin nhận lớn nhất'),
+  deadlineMs: () => t('Deadline'),
+  serverName: () => t('Server name in the certificate'),
+  showDefaults: () => t('Show fields with default values'),
+  maxMessageMb: () => t('Largest received message'),
 };
 
 /** Khóa app không biết thì giữ nguyên. */
@@ -60,7 +60,7 @@ export function nameIn(part: string, name: string): string | null {
     case 'settings':
       return settingTitle(name) ?? name;
     case 'scripts':
-      return name === 'beforeRequest' ? t('Trước khi gửi') : t('Sau khi nhận');
+      return name === 'beforeRequest' ? t('Pre-request') : t('Post-response');
     case 'environments':
       return nodeOf(name)?.name ?? null;
     case 'connection':
@@ -84,19 +84,19 @@ export function nameIn(part: string, name: string): string | null {
 export function describePart(change: PartChange): string {
   const { kind, lines } = change;
   const values = { part: partName(change.part) };
-  if (lines) return t('{part}: đổi {count} dòng', { ...values, count: lines });
+  if (lines) return t('{part}: {count} {count:line|lines} changed', { ...values, count: lines });
   // `text` là chữ của body hay của tin, tên đó không nói thêm được gì.
-  if (change.name === 'text') return t('{part}: đổi nội dung', values);
+  if (change.name === 'text') return t('{part}: content changed', values);
   const name = change.name && nameIn(change.part, change.name);
   if (name) {
     const named = { ...values, name };
-    if (kind === 'added') return t('{part}: thêm {name}', named);
-    if (kind === 'removed') return t('{part}: bỏ {name}', named);
-    return t('{part}: đổi {name}', named);
+    if (kind === 'added') return t('{part}: added {name}', named);
+    if (kind === 'removed') return t('{part}: removed {name}', named);
+    return t('{part}: changed {name}', named);
   }
-  if (kind === 'added') return t('{part}: thêm mới', values);
-  if (kind === 'removed') return t('{part}: đã bỏ', values);
-  return t('{part}: đã đổi', values);
+  if (kind === 'added') return t('{part}: added', values);
+  if (kind === 'removed') return t('{part}: removed', values);
+  return t('{part}: changed', values);
 }
 
 export interface Look {
@@ -105,10 +105,10 @@ export interface Look {
   tone: 'ok' | 'info' | 'error' | 'warn';
 }
 
-const added: Look = { icon: Plus, label: () => t('Thêm§việc'), tone: 'ok' };
-const changed: Look = { icon: Pencil, label: () => t('Đổi§việc'), tone: 'info' };
-const removed: Look = { icon: Trash2, label: () => t('Xóa§việc'), tone: 'error' };
-const moved: Look = { icon: ArrowRightLeft, label: () => t('Chuyển chỗ'), tone: 'info' };
+const added: Look = { icon: Plus, label: () => t('Added'), tone: 'ok' };
+const changed: Look = { icon: Pencil, label: () => t('Changed'), tone: 'info' };
+const removed: Look = { icon: Trash2, label: () => t('Deleted'), tone: 'error' };
+const moved: Look = { icon: ArrowRightLeft, label: () => t('Moved'), tone: 'info' };
 
 export const LOOKS: Record<ChangeAction | HistoryAction, Look> = {
   added,
@@ -117,9 +117,9 @@ export const LOOKS: Record<ChangeAction | HistoryAction, Look> = {
   edited: changed,
   removed,
   moved,
-  conflict: { icon: TriangleAlert, label: () => t('Xung đột'), tone: 'warn' },
-  restored: { icon: RotateCcw, label: () => t('Đưa về§việc'), tone: 'info' },
-  imported: { icon: FolderDown, label: () => t('Nhập§việc'), tone: 'ok' },
-  synced: { icon: RefreshCw, label: () => t('Nhận từ server'), tone: 'info' },
-  baseline: { icon: CircleDot, label: () => t('Bản đầu'), tone: 'info' },
+  conflict: { icon: TriangleAlert, label: () => t('Conflict'), tone: 'warn' },
+  restored: { icon: RotateCcw, label: () => t('Restored'), tone: 'info' },
+  imported: { icon: FolderDown, label: () => t('Imported'), tone: 'ok' },
+  synced: { icon: RefreshCw, label: () => t('Synced from the server'), tone: 'info' },
+  baseline: { icon: CircleDot, label: () => t('First copy'), tone: 'info' },
 };

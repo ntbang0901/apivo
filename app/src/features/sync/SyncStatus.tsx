@@ -18,7 +18,7 @@ export function SyncStatus() {
     else showArea('sidebar', 'sync');
   };
   return (
-    <StatusButton title={asks ? t('Xem chỗ cần chọn') : t('Mở mục Đồng bộ')} onClick={open}>
+    <StatusButton title={asks ? t('Resolve conflicts') : t('Open Sync')} onClick={open}>
       <Icon size={13} aria-hidden className={spinning ? styles.spin : alert ? styles.alert : ''} />
       <span>{text}</span>
     </StatusButton>

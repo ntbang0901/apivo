@@ -7,7 +7,7 @@ import styles from './sections.module.css';
 /** Chuyện gì đã xảy ra trên đường truyền, từng lượt đi về một. */
 export function NetworkSection({ id }: { id: string }) {
   const report = useSends((state) => state.reports[id]);
-  if (!report?.hops.length) return <EmptyState title={t('Chưa có gì được gửi qua mạng')} />;
+  if (!report?.hops.length) return <EmptyState title={t('Nothing was sent over the network')} />;
   const { hops, response } = report;
   return (
     <div className={styles.list}>

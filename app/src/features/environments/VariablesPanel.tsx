@@ -70,12 +70,14 @@ export function VariablesPanel({ tab: { id } }: { tab: TabData }) {
       ) : (
         <div className={styles.list}>
           {first.length > 0 && (
-            <section aria-label={t('Request này dùng')} className={styles.used}>
+            <section aria-label={t('Used by this request')} className={styles.used}>
               <header className={styles.header}>
                 <span className={styles.number}>{used.length}</span>
-                <h3 className={styles.title}>{t('Request này dùng')}</h3>
+                <h3 className={styles.title}>{t('Used by this request')}</h3>
                 {needs > 0 && (
-                  <span className={styles.needs}>{t('{count} cần giá trị', { count: needs })}</span>
+                  <span className={styles.needs}>
+                    {t('{count} {count:needs a value|need a value}', { count: needs })}
+                  </span>
                 )}
               </header>
               {first.map((name) => (
@@ -96,7 +98,7 @@ export function VariablesPanel({ tab: { id } }: { tab: TabData }) {
             onClick={() => setFolded(!isFolded)}
           >
             <ChevronDown size={12} aria-hidden />
-            {t('Tất cả biến')}
+            {t('All variables')}
           </button>
           {!isFolded && (
             <>
@@ -113,15 +115,15 @@ export function VariablesPanel({ tab: { id } }: { tab: TabData }) {
                 </Group>
               ))}
               {!hasGlobals && !query && (
-                <section aria-label={t('Biến toàn cục')} className={styles.group}>
+                <section aria-label={t('Globals')} className={styles.group}>
                   <header className={styles.header}>
                     <Badge letter="G" tone="globals" />
-                    <h3 className={styles.title}>{t('Biến toàn cục')}</h3>
+                    <h3 className={styles.title}>{t('Globals')}</h3>
                   </header>
                   <p className={styles.none}>
-                    {t('Chưa có biến toàn cục nào.')}{' '}
+                    {t('No global variables yet.')}{' '}
                     <button type="button" className={styles.link} onClick={() => openItem(GLOBALS)}>
-                      {t('Thêm§biến toàn cục')}
+                      {t('Add')}
                     </button>
                   </p>
                 </section>
@@ -165,11 +167,11 @@ function Tools({ id }: { id: string }) {
   return (
     <div className={styles.tools}>
       <Select<string | null>
-        label={t('Môi trường đang dùng')}
+        label={t('Active environment')}
         size="sm"
         value={active}
         options={[
-          { value: null, label: t('Không dùng môi trường') },
+          { value: null, label: t('No environment') },
           ...environments.map((one) => ({ value: one, label: nodes[one]?.name ?? one })),
         ]}
         onChange={chooseEnvironment}
@@ -177,11 +179,11 @@ function Tools({ id }: { id: string }) {
       <Menu
         align="end"
         items={[
-          { label: t('Thêm biến'), icon: Braces, onSelect: () => add(false) },
-          { label: t('Thêm bí mật'), icon: Lock, onSelect: () => add(true) },
+          { label: t('Add variable'), icon: Braces, onSelect: () => add(false) },
+          { label: t('Add secret'), icon: Lock, onSelect: () => add(true) },
         ]}
       >
-        <IconButton label={t('Thêm biến hoặc bí mật')} icon={Plus} size="sm" />
+        <IconButton label={t('Add variable or secret')} icon={Plus} size="sm" />
       </Menu>
     </div>
   );
@@ -233,7 +235,7 @@ function Group({ from, children }: { from: VisibleVariable; children: ReactNode 
         <h3 className={styles.title}>{title}</h3>
         {from.scope !== TRIAL && (
           <IconButton
-            label={t('Mở {name}', { name: title })}
+            label={t('Open {name}', { name: title })}
             icon={Pencil}
             size="sm"
             className={styles.open}
@@ -250,14 +252,14 @@ function Nothing() {
   return (
     <EmptyState
       icon={Braces}
-      title={t('Chưa có biến nào')}
+      title={t('No variables yet')}
       actions={
         <Button icon={Plus} onClick={() => void addEnvironment()}>
-          {t('Tạo môi trường')}
+          {t('Create environment')}
         </Button>
       }
     >
-      {t('Viết {place} trong URL, header hoặc body, rồi đặt giá trị cho nó ở đây.', {
+      {t('Write {place} in the URL, a header or the body, then set its value here.', {
         place: '{{host}}',
       })}
     </EmptyState>

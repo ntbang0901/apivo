@@ -21,7 +21,7 @@ export function SecretValue({ scope, name, saved, index }: Props) {
   const [shown, setShown] = useState(false);
   const save = async (typed: string) => {
     if (!name) return;
-    await attempt(t('Chưa cất được giá trị'), async () => {
+    await attempt(t("Couldn't store the value"), async () => {
       await call('variables.set', { scope, name, value: typed, secret: true });
       if (!shown) setText((now) => (now === typed ? null : now));
     });
@@ -34,7 +34,7 @@ export function SecretValue({ scope, name, saved, index }: Props) {
   } = useHeldText(`secret ${scope} ${name}`, save);
   const has = saved !== undefined && !saved.removed;
   const toggle = () =>
-    attempt(t('Chưa đọc được giá trị'), async () => {
+    attempt(t("Couldn't read the value"), async () => {
       if (!shown && text === null && has) {
         setText((await call('variables.reveal', { scope, name })) ?? '');
       }
@@ -44,17 +44,17 @@ export function SecretValue({ scope, name, saved, index }: Props) {
   return (
     <div className={styles.secret}>
       <ValueBox
-        aria-label={t('Giá trị bí mật, dòng {row}', { row: index + 1 })}
+        aria-label={t('Secret value, row {row}', { row: index + 1 })}
         masked={!shown}
         value={text ?? ''}
-        placeholder={has ? '••••••••' : t('Chưa có giá trị trên máy này')}
+        placeholder={has ? '••••••••' : t('No value on this machine yet')}
         disabled={!name}
         onValue={type}
         onBlur={keep}
         onEnter={keep}
       />
       <IconButton
-        label={shown ? t('Ẩn giá trị') : t('Hiện giá trị')}
+        label={shown ? t('Hide value') : t('Show value')}
         icon={shown ? EyeOff : Eye}
         size="sm"
         disabled={!has && text === null}

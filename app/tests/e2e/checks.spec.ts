@@ -13,7 +13,7 @@ const tree = (page: Page, name: RegExp) => page.getByRole('treeitem', { name });
 const results = (page: Page) => page.getByRole('list').filter({ visible: true }).last();
 
 async function send(page: Page, times: number, received: () => number) {
-  await page.getByRole('button', { name: 'Gửi', exact: true }).click();
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
   await expect.poll(received).toBe(times);
 }
 
@@ -46,8 +46,8 @@ test('kiểm tra một giá trị từ response, thấy đạt rồi thấy hỏ
 
   // Kiểm tra đặt ở folder.
   await tree(page, /Sách/).dblclick();
-  await tab(page, 'Các mục của folder', /Kiểm tra/).click();
-  await page.getByRole('button', { name: 'Mã trạng thái 200' }).click();
+  await tab(page, 'Folder sections', /Tests/).click();
+  await page.getByRole('button', { name: 'Status code 200' }).click();
   await page.keyboard.press('Meta+s');
   await expect
     .poll(async () => (await workspace.call('item.lineage', { id: folder }))[0]?.checks.length)
@@ -57,40 +57,40 @@ test('kiểm tra một giá trị từ response, thấy đạt rồi thấy hỏ
   const received = () => server.received.length;
   await send(page, 1, received);
   await rightClickBody(page, '45000');
-  await page.getByRole('menuitem', { name: 'Kiểm tra giá trị này' }).click();
-  await expect(page.getByText('Đã thêm 1 dòng vào bảng Kiểm tra')).toBeVisible();
+  await page.getByRole('menuitem', { name: 'Check this value' }).click();
+  await expect(page.getByText('Added 1 row to the Checks table')).toBeVisible();
 
-  await tab(page, 'Các mục của request', /Kiểm tra/).click();
-  await expect(page.getByRole('combobox', { name: 'Chỗ cần xem của dòng 1' })).toHaveValue('$.gia');
-  await expect(page.getByRole('combobox', { name: 'Giá trị mong đợi của dòng 1' })).toHaveValue(
+  await tab(page, 'Request sections', /Tests/).click();
+  await expect(page.getByRole('combobox', { name: 'Where to look in row 1' })).toHaveValue('$.gia');
+  await expect(page.getByRole('combobox', { name: 'Expected value in row 1' })).toHaveValue(
     '45000',
   );
-  await expect(page.getByText('Còn 1 dòng kiểm tra từ “Sách”')).toBeVisible();
+  await expect(page.getByText('1 more check from “Sách”')).toBeVisible();
 
   await send(page, 2, received);
-  await expect(page.getByRole('img', { name: 'Đạt' })).toBeVisible();
-  await expect(tab(page, 'Các mục của response', /Kết quả test/)).toContainText('2/2');
+  await expect(page.getByRole('img', { name: 'Passed' })).toBeVisible();
+  await expect(tab(page, 'Response sections', /Test results/)).toContainText('2/2');
 
   server.files.set('/gia', price(50000));
   await send(page, 3, received);
-  await expect(page.getByRole('img', { name: 'Hỏng' })).toBeVisible();
-  await expect(page.getByText('Lần gửi cuối: got 50000')).toBeVisible();
-  await tab(page, 'Các mục của response', /Kết quả test/).click();
+  await expect(page.getByRole('img', { name: 'Failed' })).toBeVisible();
+  await expect(page.getByText('Last send: got 50000')).toBeVisible();
+  await tab(page, 'Response sections', /Test results/).click();
   await expect(results(page)).toContainText('$.gia equals 45000');
   await expect(results(page)).toContainText('got 50000');
-  await expect(page.getByRole('button', { name: 'Sách, bảng Kiểm tra' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Sách, Checks table' })).toBeVisible();
 
   // Đổi thành script vẫn đạt.
   server.files.set('/gia', price(45000));
-  await page.getByRole('button', { name: 'Đổi thành script…' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Đổi thành script' });
+  await page.getByRole('button', { name: 'Turn into a script…' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Turn into a script' });
   await expect(dialog.getByRole('checkbox', { name: '$.gia equals 45000' })).toBeChecked();
-  await dialog.getByRole('button', { name: 'Đổi thành script' }).click();
+  await dialog.getByRole('button', { name: 'Turn into a script' }).click();
   const script = page.locator('.cm-content').filter({ visible: true }).first();
   await expect(script).toContainText('equals(json("$.gia"');
   await send(page, 4, received);
-  await tab(page, 'Các mục của response', /Kết quả test/).click();
-  await expect(tab(page, 'Các mục của response', /Kết quả test/)).toContainText('2/2');
+  await tab(page, 'Response sections', /Test results/).click();
+  await expect(tab(page, 'Response sections', /Test results/)).toContainText('2/2');
 });
 
 test('tạo bộ kiểm tra từ response, sửa bằng bàn phím và lưu vào file', async ({
@@ -108,21 +108,21 @@ test('tạo bộ kiểm tra từ response, sửa bằng bàn phím và lưu vào
   await page.keyboard.press('ArrowRight');
   await tree(page, /Sách/).dblclick();
   await send(page, 1, () => server.received.length);
-  await page.getByRole('button', { name: 'Việc khác với response' }).click();
-  await page.getByRole('menuitem', { name: 'Tạo kiểm tra từ response' }).click();
-  const rows = page.getByRole('list', { name: 'Các dòng kiểm tra' }).getByRole('listitem');
+  await page.getByRole('button', { name: 'More actions for the response' }).click();
+  await page.getByRole('menuitem', { name: 'Create checks from the response' }).click();
+  const rows = page.getByRole('list', { name: 'Checks' }).getByRole('listitem');
   await expect(rows).toHaveCount(5);
-  await page.getByRole('button', { name: 'Xóa dòng 2' }).click();
+  await page.getByRole('button', { name: 'Delete row 2' }).click();
   await expect(rows).toHaveCount(4);
 
-  await page.getByRole('button', { name: 'Thêm kiểm tra', exact: true }).click();
-  const value: Locator = page.getByRole('combobox', { name: 'Giá trị mong đợi của dòng 5' });
+  await page.getByRole('button', { name: 'Add a check', exact: true }).click();
+  const value: Locator = page.getByRole('combobox', { name: 'Expected value in row 5' });
   await expect(value).toBeFocused();
   await page.keyboard.press('Meta+a');
   await page.keyboard.type('201');
   await page.keyboard.press('Meta+Enter');
   await expect.poll(() => server.received.length).toBe(2);
-  await expect(page.getByText('Lần gửi cuối: got 200')).toBeVisible();
+  await expect(page.getByText('Last send: got 200')).toBeVisible();
 
   await page.keyboard.press('Meta+s');
   await expect
@@ -164,19 +164,19 @@ test('dòng có tên bị che vẫn hiện kết quả, và script lỗi thì b�
   await tree(page, /Xem giá/).dblclick();
   const received = () => server.received.length;
   await send(page, 1, received);
-  await tab(page, 'Các mục của request', /Kiểm tra/).click();
-  await expect(page.getByRole('img', { name: 'Đạt' })).toBeVisible();
+  await tab(page, 'Request sections', /Tests/).click();
+  await expect(page.getByRole('img', { name: 'Passed' })).toBeVisible();
 
-  await tab(page, 'Các mục của request', /Scripts/).click();
-  await tab(page, 'Lúc chạy script', /Sau khi nhận/).click();
+  await tab(page, 'Request sections', /Scripts/).click();
+  await tab(page, 'When to run', /Post-response/).click();
   await page.locator('.cm-content').filter({ visible: true }).first().click();
   await page.keyboard.insertText("throw new Error('hỏng rồi');");
   await send(page, 2, received);
-  await tab(page, 'Các mục của request', /Kiểm tra/).click();
+  await tab(page, 'Request sections', /Tests/).click();
   await expect(
-    page.getByText('Lần gửi cuối chưa chạy tới dòng này vì script sau khi nhận bị lỗi'),
+    page.getByText('The last send never reached this row because the After response script failed'),
   ).toBeVisible();
-  await expect(page.getByRole('img', { name: 'Đạt' })).toHaveCount(0);
+  await expect(page.getByRole('img', { name: 'Passed' })).toHaveCount(0);
 });
 
 test('dòng lệnh và lần chạy collection dùng cùng bảng kiểm tra, kết quả chạy hiện được trang hiển thị', async ({
@@ -216,14 +216,14 @@ test('dòng lệnh và lần chạy collection dùng cùng bảng kiểm tra, k�
 
   const page = await openApp();
   await tree(page, /Kho/).click({ button: 'right' });
-  await page.getByRole('menuitem', { name: 'Chạy…' }).click();
-  await page.getByRole('button', { name: 'Chạy 1 request' }).filter({ visible: true }).click();
+  await page.getByRole('menuitem', { name: 'Run…' }).click();
+  await page.getByRole('button', { name: 'Run 1 request' }).filter({ visible: true }).click();
   await page.getByRole('option', { name: /Xem giá/ }).click();
-  const detail = page.getByRole('region', { name: 'Chi tiết dòng đang chọn' });
-  await detail.getByRole('tab', { name: /Kết quả test/ }).click();
+  const detail = page.getByRole('region', { name: 'Details of the selected row' });
+  await detail.getByRole('tab', { name: /Test results/ }).click();
   await expect(detail).toContainText('$.gia equals 1');
   await expect(detail).toContainText('got 45000');
-  await detail.getByRole('tab', { name: /Hiển thị/ }).click();
+  await detail.getByRole('tab', { name: /Visualize/ }).click();
   await expect(
     detail.locator('iframe[title="Trang hiển thị"]').contentFrame().getByRole('heading'),
   ).toHaveText('Số đỏ');
@@ -249,16 +249,16 @@ test('request theo bản gốc nói bảng Kiểm tra lấy của ai trước kh
   await tree(page, /Kho/).click();
   await page.keyboard.press('ArrowRight');
   await tree(page, /Bản theo/).dblclick();
-  await tab(page, 'Các mục của request', /Kiểm tra/).click();
-  const rows = page.getByRole('list', { name: 'Các dòng kiểm tra' }).getByRole('listitem');
+  await tab(page, 'Request sections', /Tests/).click();
+  const rows = page.getByRole('list', { name: 'Checks' }).getByRole('listitem');
   await expect(rows).toHaveCount(1);
-  await expect(page.getByRole('button', { name: 'Sửa riêng ở đây' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Only here' })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Dưới 500 ms' }).click();
+  await page.getByRole('button', { name: 'Under 500 ms' }).click();
   await expect(rows).toHaveCount(2);
-  await expect(page.getByText('Scripts và Kiểm tra đang theo “Bản gốc”. Sửa ở đâu?')).toBeVisible();
-  await page.getByRole('button', { name: 'Sửa riêng ở đây' }).click();
-  await expect(page.getByText('Viết riêng ở đây, không theo “Bản gốc”')).toBeVisible();
-  await page.getByRole('button', { name: 'Dùng lại bản gốc' }).click();
+  await expect(page.getByText('Scripts and Checks: from “Original”. Edit where?')).toBeVisible();
+  await page.getByRole('button', { name: 'Only here' }).click();
+  await expect(page.getByText('Written here, not following “Original”')).toBeVisible();
+  await page.getByRole('button', { name: 'Use the original' }).click();
   await expect(rows).toHaveCount(1);
 });

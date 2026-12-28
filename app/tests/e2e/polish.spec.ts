@@ -24,7 +24,7 @@ test('bấm đúp vào nút mở hộp thoại thì hộp thoại còn đó, b�
   const page = await openApp();
   await page.keyboard.press('Meta+Comma');
   await page.getByTestId('editor').getByRole('button', { name: 'Dữ liệu' }).click();
-  await page.getByRole('button', { name: 'Xuất cài đặt…' }).dblclick();
+  await page.getByRole('button', { name: 'Export settings…' }).dblclick();
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
   await page.waitForTimeout(300);
@@ -49,7 +49,7 @@ test.describe('cửa sổ 880 px phóng 150%', () => {
     const settings = await workspace.call('settings.get', {});
     await workspace.call('settings.set', { settings: { ...settings, zoom: 150 } });
     const page = await openApp();
-    await page.getByRole('button', { name: 'Thanh bên', exact: true }).click();
+    await page.getByRole('button', { name: 'Sidebar', exact: true }).click();
     await page.getByRole('treeitem', { name: /API cửa hàng/ }).click();
     await page.getByRole('treeitem', { name: /Sách/ }).click();
     await page.getByRole('treeitem', { name: /Danh sách sách/ }).dblclick();
@@ -78,7 +78,7 @@ test.describe('cửa sổ nhỏ nhất phóng 150%', () => {
     const settings = await workspace.call('settings.get', {});
     await workspace.call('settings.set', { settings: { ...settings, zoom: 150 } });
     const page = await openApp();
-    await page.getByRole('button', { name: 'Thanh bên', exact: true }).click();
+    await page.getByRole('button', { name: 'Sidebar', exact: true }).click();
     await page.getByRole('treeitem', { name: /API cửa hàng/ }).click();
     await page.getByRole('treeitem', { name: /Sách/ }).click();
     await page.getByRole('treeitem', { name: /Danh sách sách/ }).dblclick();
@@ -118,7 +118,7 @@ test.describe('cửa sổ phóng 150%', () => {
     ).toBeVisible();
     expect(await place()).toEqual(before);
     // Body chưa hiện chữ thì chưa có gì để cuộn, bánh xe sẽ đẩy cả khung.
-    const lines = page.getByRole('region', { name: 'Body của response' }).locator('.cm-line');
+    const lines = page.getByRole('region', { name: 'Response body' }).locator('.cm-line');
     await expect(lines.first()).toHaveText(/\S/);
     await page.mouse.move((before?.x ?? 0) + 60, (before?.y ?? 0) + 70);
     await page.mouse.wheel(0, 400);
@@ -134,21 +134,21 @@ test.describe('thông báo ở cửa sổ hẹp', () => {
     const settings = await workspace.call('settings.get', {});
     await workspace.call('settings.set', { settings: { ...settings, zoom: 150 } });
     const page = await openApp();
-    await openTool(page, 'Kho cookie');
-    const dialog = page.getByRole('dialog', { name: 'Thêm cookie' });
+    await openTool(page, 'Cookie jar');
+    const dialog = page.getByRole('dialog', { name: 'Add cookie' });
     const add = async (name: string) => {
-      await page.getByRole('button', { name: 'Thêm cookie' }).click();
-      await dialog.getByLabel('Tên', { exact: true }).fill(name);
-      await dialog.getByLabel('Giá trị', { exact: true }).fill('1');
-      await dialog.getByLabel('Tên miền', { exact: true }).fill('api.example.com');
+      await page.getByRole('button', { name: 'Add cookie' }).click();
+      await dialog.getByLabel('Name', { exact: true }).fill(name);
+      await dialog.getByLabel('Value', { exact: true }).fill('1');
+      await dialog.getByLabel('Domain', { exact: true }).fill('api.example.com');
     };
     await add('a');
-    await dialog.getByRole('button', { name: 'Thêm', exact: true }).click();
-    await expect(page.getByText('Đã thêm cookie “a”')).toBeVisible();
+    await dialog.getByRole('button', { name: 'Add', exact: true }).click();
+    await expect(page.getByText('Added cookie “a”')).toBeVisible();
     await add('b');
-    await expect(page.getByText('Đã thêm cookie “a”')).toBeVisible();
-    await dialog.getByRole('button', { name: 'Thêm', exact: true }).click({ timeout: 1000 });
-    await expect(page.getByText('Đã thêm cookie “b”')).toBeVisible();
+    await expect(page.getByText('Added cookie “a”')).toBeVisible();
+    await dialog.getByRole('button', { name: 'Add', exact: true }).click({ timeout: 1000 });
+    await expect(page.getByText('Added cookie “b”')).toBeVisible();
   });
 });
 
@@ -159,16 +159,16 @@ test.describe('thông báo dài ở cửa sổ thấp', () => {
     const settings = await workspace.call('settings.get', {});
     await workspace.call('settings.set', { settings: { ...settings, zoom: 150 } });
     const page = await openApp();
-    await openTool(page, 'Kho cookie');
-    const dialog = page.getByRole('dialog', { name: 'Thêm cookie', exact: true });
-    await page.getByRole('button', { name: 'Thêm cookie' }).click();
-    await dialog.getByLabel('Tên', { exact: true }).fill('ten-cookie-rat-dai-'.repeat(8));
-    await dialog.getByLabel('Giá trị', { exact: true }).fill('1');
-    await dialog.getByLabel('Tên miền', { exact: true }).fill('api.example.com');
-    await dialog.getByRole('button', { name: 'Thêm', exact: true }).click();
-    await page.getByRole('button', { name: 'Thêm cookie' }).click();
+    await openTool(page, 'Cookie jar');
+    const dialog = page.getByRole('dialog', { name: 'Add cookie', exact: true });
+    await page.getByRole('button', { name: 'Add cookie' }).click();
+    await dialog.getByLabel('Name', { exact: true }).fill('ten-cookie-rat-dai-'.repeat(8));
+    await dialog.getByLabel('Value', { exact: true }).fill('1');
+    await dialog.getByLabel('Domain', { exact: true }).fill('api.example.com');
+    await dialog.getByRole('button', { name: 'Add', exact: true }).click();
+    await page.getByRole('button', { name: 'Add cookie' }).click();
     await expect(page.getByText(/^Đã thêm cookie/)).toBeVisible();
-    await dialog.getByRole('button', { name: 'Đóng', exact: true }).click({ timeout: 1000 });
+    await dialog.getByRole('button', { name: 'Close', exact: true }).click({ timeout: 1000 });
     await expect(dialog).toHaveCount(0);
   });
 });
@@ -185,9 +185,9 @@ test('mật khẩu gõ thẳng ở khung xác thực bị che, bấm mắt mới
   );
   const page = await openApp();
   await page.getByRole('treeitem', { name: /API/ }).click();
-  await page.getByRole('treeitem', { name: /Đăng nhập/ }).dblclick();
-  await page.getByRole('tab', { name: 'Xác thực' }).click();
-  const field = page.getByRole('combobox', { name: 'Mật khẩu', exact: true });
+  await page.getByRole('treeitem', { name: /Sign in/ }).dblclick();
+  await page.getByRole('tab', { name: 'Authorization' }).click();
+  const field = page.getByRole('combobox', { name: 'Password', exact: true });
   await field.fill('mo-khoa-{{ma}}');
   const masked = () =>
     field.evaluate((input) =>
@@ -199,7 +199,7 @@ test('mật khẩu gõ thẳng ở khung xác thực bị che, bấm mắt mới
         .join(''),
     );
   expect(await masked()).toBe('mo-khoa-');
-  await page.getByRole('button', { name: 'Hiện giá trị' }).click();
+  await page.getByRole('button', { name: 'Show value' }).click();
   expect(await masked()).toBe('');
 });
 
@@ -213,8 +213,8 @@ test('khóa riêng gõ thẳng trong khung nhiều dòng cũng bị che tới kh
   const page = await openApp();
   await page.getByRole('treeitem', { name: /API/ }).click();
   await page.getByRole('treeitem', { name: /Ký/ }).dblclick();
-  await page.getByRole('tab', { name: 'Xác thực' }).click();
-  const field = page.getByRole('textbox', { name: 'Khóa riêng' });
+  await page.getByRole('tab', { name: 'Authorization' }).click();
+  const field = page.getByRole('textbox', { name: 'Private key' });
   /** Những chữ đang đọc được trên màn hình. */
   const readable = () =>
     field.evaluate((content) => {
@@ -231,7 +231,7 @@ test('khóa riêng gõ thẳng trong khung nhiều dòng cũng bị che tới kh
   await field.press('Meta+ArrowDown');
   await page.keyboard.type(' them');
   await expect.poll(readable).toBe('{{duoi}}');
-  await page.getByRole('button', { name: 'Hiện giá trị' }).click();
+  await page.getByRole('button', { name: 'Show value' }).click();
   await expect.poll(readable).toBe('dong-mot{{duoi}} dong-hai them');
 });
 
@@ -259,7 +259,7 @@ test('file .env dài: mở hết lời chú phía trên rồi cuộn thì bảng
   openApp,
 }) => {
   const page = await openApp();
-  await page.getByRole('button', { name: 'Nhập từ file' }).first().click();
+  await page.getByRole('button', { name: 'Import from a file' }).first().click();
   const dialog = page.getByRole('dialog');
   const lines = [
     ...Array.from({ length: 80 }, (_, at) => `GOC_${at}=\${HOST}/${at}`),
@@ -267,8 +267,8 @@ test('file .env dài: mở hết lời chú phía trên rồi cuộn thì bảng
   ];
   await dialog.getByRole('textbox').first().fill(lines.join('\n'));
   await dialog.getByRole('textbox').first().press('Meta+Enter');
-  await dialog.getByRole('button', { name: /^Xem thêm/ }).click();
-  const table = dialog.getByRole('table', { name: 'Biến trong file' });
+  await dialog.getByRole('button', { name: /^Show more/ }).click();
+  const table = dialog.getByRole('table', { name: 'Variables in the file' });
   await table.hover();
   // Tên biến đang nằm ở giữa khung cuộn sau khi kéo tới nửa danh sách.
   const middle = () =>
@@ -293,22 +293,22 @@ test('sửa một request chưa lưu rồi nhân bản: bản sao gửi đúng c
 }) => {
   const collection = await workspace.add({ kind: 'collection', ...blankCollection('Kho') });
   await workspace.add(
-    { kind: 'request', ...blankRequest({ name: 'Xem', url: `${server.url}/books` }) },
+    { kind: 'request', ...blankRequest({ name: 'View', url: `${server.url}/books` }) },
     { parent: collection },
   );
   const page = await openApp();
   await page.getByRole('treeitem', { name: /Kho/ }).click();
-  const original = page.getByRole('treeitem', { name: /Xem/ });
+  const original = page.getByRole('treeitem', { name: /View/ });
   await original.dblclick();
-  const address = page.getByRole('combobox', { name: 'Địa chỉ' }).filter({ visible: true });
+  const address = page.getByRole('combobox', { name: 'URL' }).filter({ visible: true });
   await address.press('Meta+ArrowRight');
   await page.keyboard.type('?vua=sua');
   await original.click({ button: 'right' });
-  await page.getByRole('menuitem', { name: /^Nhân bản/ }).click();
+  await page.getByRole('menuitem', { name: /^Duplicate/ }).click();
   await page.getByRole('treeitem', { name: /Xem \(copy\)/ }).dblclick();
   await expect(address).toHaveText(/books\?vua=sua$/);
   await page.keyboard.press('Meta+Enter');
   await expect(page.getByText('200 OK', { exact: true }).filter({ visible: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Lịch sử', exact: true }).click();
+  await page.getByRole('button', { name: 'History', exact: true }).click();
   await expect(page.getByRole('option', { name: /books\?vua=sua/ })).toBeVisible();
 });

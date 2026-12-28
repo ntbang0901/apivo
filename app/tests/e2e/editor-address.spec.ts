@@ -19,18 +19,18 @@ test('địa chỉ và bảng đi cùng nhau, đoạn đường dẫn, máy ch�
   const page = await openApp();
   await page.getByRole('treeitem', { name: /Cửa hàng/ }).click();
   await page.getByRole('treeitem', { name: /Xem sách/ }).dblclick();
-  const address = page.getByRole('combobox', { name: 'Địa chỉ' });
+  const address = page.getByRole('combobox', { name: 'URL' });
 
   await address.click();
   await page.keyboard.press('Meta+ArrowRight');
   await page.keyboard.type('/:bookId?lang=vi');
   const params = page.getByRole('table', { name: 'Params' });
-  await expect(params.getByRole('combobox', { name: 'Tên, dòng 1' })).toHaveValue('lang');
-  const paths = page.getByRole('table', { name: 'Biến trong đường dẫn' });
-  await expect(paths.getByText('Chưa có giá trị, :bookId sẽ được gửi nguyên chữ')).toBeAttached();
+  await expect(params.getByRole('combobox', { name: 'Name, row 1' })).toHaveValue('lang');
+  const paths = page.getByRole('table', { name: 'Path variables' });
+  await expect(paths.getByText('No value yet, :bookId is sent as typed')).toBeAttached();
 
   // Bấm vào đoạn trong địa chỉ là tới ô giá trị của nó.
-  const value = paths.getByRole('combobox', { name: 'Giá trị, dòng 1' });
+  const value = paths.getByRole('combobox', { name: 'Value, row 1' });
   const box = await address.boundingBox();
   const text = await address.inputValue();
   const at = await address.evaluate(
@@ -46,7 +46,7 @@ test('địa chỉ và bảng đi cùng nhau, đoạn đường dẫn, máy ch�
   await page.mouse.click((box?.x ?? 0) + at, (box?.y ?? 0) + (box?.height ?? 0) / 2);
   await expect(value).toBeFocused();
   await page.keyboard.type('42');
-  await expect(page.getByText('Sẽ gửi tới')).toBeVisible();
+  await expect(page.getByText('Sends to')).toBeVisible();
   await expect(page.getByTitle(`${server.url}/books/42?lang=vi`)).toBeVisible();
 
   // Máy chủ viết cứng đổi thành biến, hoàn tác giữ chữ gõ thêm sau đó.
@@ -57,17 +57,17 @@ test('địa chỉ và bảng đi cùng nhau, đoạn đường dẫn, máy ch�
   await address.click();
   await page.keyboard.press('Meta+ArrowRight');
   await page.keyboard.type('&page=2');
-  await page.getByRole('button', { name: 'Hoàn tác' }).click();
+  await page.getByRole('button', { name: 'Undo' }).click();
   await expect(address).toHaveValue(`${server.url}/books/:bookId?lang=vi&page=2`);
 
-  const sections = page.getByRole('tablist', { name: 'Các mục của request' });
+  const sections = page.getByRole('tablist', { name: 'Request sections' });
   await sections.getByRole('tab', { name: /^Headers/ }).click();
-  await page.getByRole('button', { name: /header tự thêm/ }).click();
-  const added = page.getByRole('region', { name: 'App tự thêm khi gửi' });
+  await page.getByRole('button', { name: /auto-generated/ }).click();
+  const added = page.getByRole('region', { name: 'Added by the app when sending' });
   await added.getByRole('checkbox', { name: 'Tắt Accept-Encoding' }).click();
-  await added.getByRole('button', { name: 'Ghi đè User-Agent' }).click();
+  await added.getByRole('button', { name: 'Override User-Agent' }).click();
   const headers = page.getByRole('table', { name: 'Headers' });
-  await expect(headers.getByRole('combobox', { name: 'Giá trị, dòng 1' })).toBeFocused();
+  await expect(headers.getByRole('combobox', { name: 'Value, row 1' })).toBeFocused();
   await page.keyboard.type('nha-sach');
   await page.keyboard.press('Meta+Enter');
   await expect.poll(() => server.received.length).toBe(1);

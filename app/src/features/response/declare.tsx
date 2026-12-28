@@ -23,14 +23,14 @@ export async function declare(id: string, name: string): Promise<void> {
     <DeclareDialog name={name} place={scopeName(scope)} close={close} />
   ));
   if (!given) return;
-  const done = await attempt(t('Chưa khai báo được'), async () => {
+  const done = await attempt(t("Couldn't set it"), async () => {
     await declareVariable({ scope, name, ...given });
     return true;
   });
   if (!done) return;
-  toast(t('Đã khai báo {{{name}}}', { name }), {
+  toast(t('{{{name}}} is set', { name }), {
     kind: 'ok',
-    action: { label: t('Gửi lại'), run: () => void send(id) },
+    action: { label: t('Send again'), run: () => void send(id) },
   });
 }
 
@@ -39,9 +39,9 @@ async function fillVault(id: string, name: string): Promise<void> {
   await readVault();
   if (useVault.getState().items?.some((item) => item.name === name)) return openVault(name);
   if (!(await askForVaultItem({ name }))) return;
-  toast(t('Đã khai báo {{{name}}}', { name: `vault:${name}` }), {
+  toast(t('{{{name}}} is set', { name: `vault:${name}` }), {
     kind: 'ok',
-    action: { label: t('Gửi lại'), run: () => void send(id) },
+    action: { label: t('Send again'), run: () => void send(id) },
   });
 }
 
@@ -61,24 +61,26 @@ function DeclareDialog({ name, place, close }: Props) {
   const [secret, setSecret] = useState(() => soundsSecret(name));
   return (
     <Dialog
-      title={t('Khai báo biến {name}', { name })}
-      submitLabel={t('Khai báo')}
+      title={t('Set variable {name}', { name })}
+      submitLabel={t('Set')}
       submitDisabled={!value.trim()}
       onClose={() => close()}
       onSubmit={() => close({ value: value.trim(), secret })}
     >
       <TextField
-        label={t('Giá trị trong {scope}', { scope: place })}
+        label={t('Value in {scope}', { scope: place })}
         hint={
           secret
-            ? t('Giá trị nằm trong kho mã hóa của máy này, file workspace chỉ có tên biến.')
-            : t('Giá trị chỉ lưu trên máy này, không vào file workspace.')
+            ? t(
+                'The value goes to the encrypted store on this machine. Workspace files only get the name.',
+              )
+            : t('The value stays on this machine and never goes into workspace files.')
         }
         type={secret ? 'password' : 'text'}
         value={value}
         onChange={setValue}
       />
-      <Checkbox label={t('Giữ bí mật')} checked={secret} onChange={setSecret} />
+      <Checkbox label={t('Keep secret')} checked={secret} onChange={setSecret} />
     </Dialog>
   );
 }

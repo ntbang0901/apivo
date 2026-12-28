@@ -9,17 +9,17 @@ import type { MenuEntry } from '@/ui/Menu';
 import { DropHint } from './DropHint';
 import { EnvFileFact } from './EnvFileFact';
 import { EnvFileStatus } from './EnvFileStatus';
-import { english } from './english';
 import { isImportOpen, openImport, openReview, takeFiles } from './open';
 import { useImport } from './state';
+import { vietnamese } from './vietnamese';
 
 export const importing: Feature = {
   id: 'import',
-  english,
+  vietnamese,
   commands: [
     {
       id: 'import.open',
-      title: () => t('Nhập…'),
+      title: () => t('Import…'),
       shortcut: 'Mod+O',
       icon: FolderInput,
       menu: ['file', 130],
@@ -27,14 +27,14 @@ export const importing: Feature = {
     },
     {
       id: 'import.migrate',
-      title: () => t('Chuyển từ app khác…'),
+      title: () => t('Migrate from another app…'),
       icon: ArrowRightLeft,
       menu: ['file', 135],
       run: () => openImport({ page: 'migrate' }),
     },
     {
       id: 'import.review',
-      title: () => t('Xem lại những chỗ cần để ý của lần nhập vừa rồi'),
+      title: () => t('Review notes of the last import'),
       icon: ListChecks,
       enabled: () => Boolean(useImport.getState().finished?.done.notes.length),
       run: openReview,
@@ -43,7 +43,7 @@ export const importing: Feature = {
   creators: [
     {
       id: 'import',
-      title: () => t('Nhập từ file'),
+      title: () => t('Import from a file'),
       icon: FolderInput,
       order: 40,
       command: 'import.open',
@@ -67,7 +67,7 @@ export const importing: Feature = {
   status: [
     {
       id: 'envFile',
-      title: () => t('File .env của môi trường'),
+      title: () => t("Environment's .env file"),
       side: 'left',
       order: 25,
       component: EnvFileStatus,
@@ -79,7 +79,7 @@ function importInto([node, ...others]: TreeNode[]): MenuEntry[] {
   if (!node || others.length || !isGroup(node.kind)) return [];
   return [
     {
-      label: t('Nhập vào đây…'),
+      label: t('Import here…'),
       icon: FolderInput,
       onSelect: () => openImport({ place: node.id }),
     },

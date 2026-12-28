@@ -37,10 +37,10 @@ describe('soát message theo kiểu của method', () => {
   it('chỉ ra trường lạ, kiểu sai và giá trị enum không có', () => {
     const doc = '{"ma": 1, "state": "MOI", "items": {}, "paid": "true"}';
     expect(flawsOf(doc)).toEqual([
-      ['"ma"', 'shop.v1.Order không có trường “ma”'],
-      ['"MOI"', 'shop.v1.State không có giá trị này. Có: STATE_UNKNOWN, STATE_NEW'],
-      ['{}', 'Trường này là danh sách, cần [ ]'],
-      ['"true"', 'Cần true hoặc false (bool)'],
+      ['"ma"', 'shop.v1.Order has no field “ma”'],
+      ['"MOI"', 'shop.v1.State has no such value. Values: STATE_UNKNOWN, STATE_NEW'],
+      ['{}', 'This field is a list, it needs [ ]'],
+      ['"true"', 'Expected true or false (bool)'],
     ]);
   });
 
@@ -49,7 +49,7 @@ describe('soát message theo kiểu của method', () => {
     const doc = `{"items": [${items}],\n"paid": "true"}`;
     const state = EditorState.create({ doc, extensions: json() });
     expect(protoFlaws(state, orderShape).map((flaw) => flaw.message)).toEqual([
-      'Cần true hoặc false (bool)',
+      'Expected true or false (bool)',
     ]);
   });
 
@@ -61,7 +61,7 @@ describe('soát message theo kiểu của method', () => {
     const shape = { ...orderShape, messages: [{ ...order, fields: pay }] };
     const marked = (doc: string) => protoFlaws(stateOf(doc), shape).map((flaw) => flaw.message);
     expect(marked('{"card": "a", "cash": "b"}')).toEqual([
-      '“cash” và “card” cùng thuộc pay, chỉ được đặt một',
+      '“cash” and “card” both belong to pay, only one can be set',
     ]);
     expect(marked('{"card": null, "cash": "b"}')).toEqual([]);
   });
@@ -85,15 +85,15 @@ describe('soát message theo kiểu của method', () => {
         '{"count": 3000000000, "big": "-1", "notes": {"a": "x"}, "tags": [null], "stamp": [1, 300]}',
       ),
     ).toEqual([
-      ['3000000000', '3000000000 vượt quá tầm của int32'],
-      ['"-1"', '-1 vượt quá tầm của uint64'],
-      ['"a"', 'Khóa “a” không phải int32'],
-      ['null', 'Trong danh sách và map không để null được'],
-      ['300', 'Mỗi byte là một số từ 0 tới 255'],
+      ['3000000000', '3000000000 is out of range for int32'],
+      ['"-1"', '-1 is out of range for uint64'],
+      ['"a"', 'Key “a” is not int32'],
+      ['null', "null can't be used inside a list or map"],
+      ['300', 'Each byte is a number from 0 to 255'],
     ]);
     expect(marked('{"count": 1.5, "flags": {"co": "x"}}')).toEqual([
-      ['1.5', 'Cần số nguyên (int32)'],
-      ['"co"', 'Khóa “co” không phải bool'],
+      ['1.5', 'Expected an integer (int32)'],
+      ['"co"', 'Key “co” is not bool'],
     ]);
     const fine =
       '{"count": "2.0", "big": "18446744073709551615", "notes": {"-3": "x", "{{k}}": "y"}, "flags": {"true": "a"}, "stamp": [0, 255, {{b}}]}';

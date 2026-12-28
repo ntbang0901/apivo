@@ -27,19 +27,19 @@ export function CommitBox() {
       <textarea
         id={MESSAGE}
         className={styles.message}
-        aria-label={t('Lời commit')}
+        aria-label={t('Commit message')}
         aria-describedby={note}
         rows={2}
         value={message}
-        placeholder={suggested || t('Lời commit')}
+        placeholder={suggested || t('Commit message')}
         onChange={(event) => useGit.setState({ message: event.target.value })}
         onKeyDown={key}
       />
       <p id={note} className={styles.hint}>
         {!picked.length && !blocked
-          ? t('Tích chọn những mục muốn commit.')
+          ? t('Select what to commit.')
           : !message.trim() && suggested
-            ? t('Để trống thì commit với lời gợi ý trong ô.')
+            ? t('Leave empty to commit with the suggested message.')
             : ''}
       </p>
       {contributions('commitChecks').map(
@@ -54,7 +54,7 @@ export function CommitBox() {
         shortcut="Mod+Enter"
         onClick={() => void commit()}
       >
-        {t('Commit {count} mục', { count: picked.length })}
+        {t('Commit {count} {count:item|items}', { count: picked.length })}
       </Button>
     </div>
   );

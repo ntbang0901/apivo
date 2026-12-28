@@ -32,8 +32,8 @@ const dateOf = (at: number, now: number) =>
 /** Hôm nay, hôm qua, thứ trong tuần vừa rồi, xa hơn nữa thì ghi ngày. */
 export function dayTitle(at: number, now: number): string {
   const days = daysAgo(at, now);
-  if (days === 0) return t('Hôm nay');
-  if (days === 1) return t('Hôm qua');
+  if (days === 0) return t('Today');
+  if (days === 1) return t('Yesterday');
   if (days > 1 && days < 7) return formatDate(at, { weekday: 'long' });
   return dateOf(at, now);
 }
@@ -53,10 +53,10 @@ export const secondOf = (at: number, isExact = false): string =>
 /** Đặt giữa câu được: `14:05 hôm qua`. */
 export function momentOf(at: number, now: number, time = timeOf(at)): string {
   const days = daysAgo(at, now);
-  if (days === 0) return t('{time} hôm nay', { time });
-  if (days === 1) return t('{time} hôm qua', { time });
+  if (days === 0) return t('{time} today', { time });
+  if (days === 1) return t('{time} yesterday', { time });
   const day = days > 1 && days < 7 ? formatDate(at, { weekday: 'long' }) : dateOf(at, now);
-  return t('{time} ngày {day}', { time, day });
+  return t('{time} on {day}', { time, day });
 }
 
 /** Thời điểm hiện tại, đổi khi sang ngày mới để "Hôm nay" không thành nói sai qua đêm. */

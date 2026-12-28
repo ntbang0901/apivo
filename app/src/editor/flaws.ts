@@ -19,11 +19,11 @@ const all = (chars: string) => new RegExp(`[${chars}]`, 'g');
 
 export function charName(char: string): string {
   const code = `U+${(char.codePointAt(0) ?? 0).toString(16).toUpperCase().padStart(4, '0')}`;
-  if (char === ' ') return t('dấu cách');
-  if (char === '\n' || char === '\r') return t('chỗ xuống dòng');
-  if (all(INVISIBLE).test(char)) return t('ký tự vô hình {code}', { code });
-  if (all(ODD_SPACE).test(char)) return t('khoảng trắng đặc biệt {code}', { code });
-  if (all(CONTROL).test(char)) return t('ký tự điều khiển {code}', { code });
+  if (char === ' ') return t('a space');
+  if (char === '\n' || char === '\r') return t('a line break');
+  if (all(INVISIBLE).test(char)) return t('an invisible character {code}', { code });
+  if (all(ODD_SPACE).test(char)) return t('an unusual space {code}', { code });
+  if (all(CONTROL).test(char)) return t('a control character {code}', { code });
   return `“${char}”`;
 }
 
@@ -55,7 +55,7 @@ function flawAt(
 export function hiddenFlaw(value: string): Flaw | null {
   const found = find(value, all(INVISIBLE + ODD_SPACE + CONTROL));
   if (!found) return null;
-  return flawAt(found, (values) => t('Có {what} ở vị trí {at}.', values), cleaned(value));
+  return flawAt(found, (values) => t('There is {what} at position {at}.', values), cleaned(value));
 }
 
 /** Mọi thứ ngoài những ký tự mà HTTP cho phép trong tên header. */
@@ -70,7 +70,7 @@ export function headerNameFlaw(name: string): Flaw | null {
     .replace(/ +/g, '-');
   return flawAt(
     { ...found, at: start + found.at },
-    (values) => t('Tên header không được có {what}, ở vị trí {at}.', values),
+    (values) => t("A header name can't contain {what}, at position {at}.", values),
     // Tên có `{{biến}}` thì sửa hộ có thể đụng tới tên biến.
     fixed && !/[{}]/.test(name) && !NOT_TOKEN.test(fixed) ? fixed : null,
   );
@@ -84,7 +84,7 @@ export function headerValueFlaw(value: string): Flaw | null {
   if (!refused) return hiddenFlaw(value) ?? unreadable(value);
   return flawAt(
     refused,
-    (values) => t('Giá trị header có {what} ở vị trí {at} nên không gửi được.', values),
+    (values) => t("The header value has {what} at position {at}, so it can't be sent.", values),
     cleaned(value),
   );
 }
@@ -95,7 +95,7 @@ function unreadable(value: string): Flaw | null {
   return flawAt(
     found,
     (values) =>
-      t('Giá trị header có {what} ở vị trí {at}, nhiều server không đọc được chữ này.', values),
+      t('The header value has {what} at position {at}, which many servers cannot read.', values),
     null,
   );
 }
@@ -103,6 +103,6 @@ function unreadable(value: string): Flaw | null {
 export function urlFlaw(url: string): Flaw | null {
   const [scheme] = /^\s*[a-z]+:\/\/\/*(?=[?#:])/i.exec(url) ?? [];
   if (scheme === undefined) return hiddenFlaw(url);
-  const text = t('URL còn thiếu tên máy chủ ở vị trí {at}.', { at: scheme.length + 1 });
+  const text = t('The URL is missing a host at position {at}.', { at: scheme.length + 1 });
   return { from: scheme.length, to: scheme.length + 1, text, fixed: null };
 }

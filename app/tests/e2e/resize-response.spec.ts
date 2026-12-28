@@ -112,7 +112,7 @@ for (const language of ['en', 'vi'] as const) {
       await crowded(workspace, server.url);
       const page = await openApp();
       await page.getByRole('treeitem', { name: /Kho sách/ }).click();
-      await page.getByRole('treeitem', { name: /Một request/ }).dblclick();
+      await page.getByRole('treeitem', { name: /Một requests/ }).dblclick();
       await page.keyboard.press('Meta+Enter');
       await expect(page.getByRole('button', { name: /^500/ })).toBeVisible();
       const half = () => page.locator('[data-half="response"]').filter({ visible: true }).first();
@@ -148,12 +148,12 @@ test('chia đôi khung soạn thì mỗi bên tự gom theo bề ngang của mì
   await crowded(workspace, server.url);
   const page = await openApp();
   await page.getByRole('treeitem', { name: /Kho sách/ }).click();
-  await page.getByRole('treeitem', { name: /Một request/ }).dblclick();
+  await page.getByRole('treeitem', { name: /Một requests/ }).dblclick();
   await page.keyboard.press('Meta+Enter');
   await expect(page.getByRole('button', { name: /^500/ })).toBeVisible();
   await page.keyboard.press('Meta+t');
-  await page.getByRole('tab', { name: /Một request/ }).click({ button: 'right' });
-  await page.getByRole('menuitem', { name: 'Tách sang phải' }).click();
+  await page.getByRole('tab', { name: /Một requests/ }).click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Split right' }).click();
   const half = () =>
     page
       .locator('[data-tabset]')
@@ -182,7 +182,7 @@ test('bật tắt khung, chế độ tập trung và đổi chỗ hai bên khôn
   await crowded(workspace, server.url);
   const page = await openApp();
   await page.getByRole('treeitem', { name: /Kho sách/ }).click();
-  await page.getByRole('treeitem', { name: /Một request/ }).dblclick();
+  await page.getByRole('treeitem', { name: /Một requests/ }).dblclick();
   await page.keyboard.press('Meta+Enter');
   await expect(page.getByRole('button', { name: /^500/ })).toBeVisible();
   const half = page.locator('[data-half="response"]').filter({ visible: true }).first();
@@ -219,7 +219,7 @@ test('bật tắt khung, chế độ tập trung và đổi chỗ hai bên khôn
   // Nút bị cất vì hẹp vẫn còn trong menu ba chấm.
   await page.keyboard.press('Meta+Shift+Backslash');
   await page.setViewportSize({ width: 880, height: 800 });
-  await half.getByRole('button', { name: 'Cách hiện chữ' }).click();
+  await half.getByRole('button', { name: 'Text display' }).click();
   for (const name of ['Lọc body', 'Tìm trong body', 'Chép body', 'Lưu body thành file…']) {
     const button = half.locator('[data-response-row="body"]').getByRole('button', { name });
     await expect(page.getByRole('menuitem', { name }).or(button).first(), name).toBeAttached();

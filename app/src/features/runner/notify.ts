@@ -21,8 +21,8 @@ onEngine('runEnded', async ({ entry }) => {
   const { label } = stateWords(entry);
   const { done, planned } = entry.counts;
   const isGood = entry.state === 'completed' && badOf(entry.counts) === 0;
-  const title = t('Chạy xong “{name}”', { name: namedOr(entry.name) });
-  const detail = t('{state}, đã chạy {done}/{total} request', {
+  const title = t('“{name}” finished', { name: namedOr(entry.name) });
+  const detail = t('{state}, {done}/{total} requests ran', {
     state: label,
     done: formatNumber(done),
     total: formatNumber(planned),
@@ -32,6 +32,6 @@ onEngine('runEnded', async ({ entry }) => {
   toast(title, {
     kind: isGood ? 'ok' : 'warn',
     description: detail,
-    action: { label: t('Xem'), run: () => showRun(entry.id) },
+    action: { label: t('View'), run: () => showRun(entry.id) },
   });
 });

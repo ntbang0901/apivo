@@ -18,7 +18,7 @@ export function FileBody({ file, onChange, variables }: Props) {
     <div className={styles.file}>
       <div className={styles.pick}>
         <VariableField
-          label={t('Đường dẫn file')}
+          label={t('File path')}
           place="/body/file"
           value={file}
           onChange={onChange}
@@ -32,11 +32,11 @@ export function FileBody({ file, onChange, variables }: Props) {
             if (chosen) onChange(chosen);
           }}
         >
-          {t('Chọn file…')}
+          {t('Choose a file…')}
         </Button>
       </div>
       <p className={styles.hint}>
-        {t('Nội dung file được gửi nguyên vẹn. Đường dẫn tương đối tính từ thư mục workspace.')}
+        {t('The file is sent as is. Relative paths start at the workspace folder.')}
       </p>
     </div>
   );

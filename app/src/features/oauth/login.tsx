@@ -50,7 +50,7 @@ const ended = (id: string, state: LoginView['state'], error: string | null = nul
 export async function logInOrTell(request: Compose): Promise<boolean> {
   const { state, error } = await logIn(request);
   if (state === 'failed') {
-    toast(t('Chưa lấy được token'), {
+    toast(t("Couldn't get a token"), {
       kind: 'error',
       description: error ? sentence(error) : undefined,
     });

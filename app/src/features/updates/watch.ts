@@ -19,8 +19,8 @@ async function look(): Promise<void> {
   told = news.version;
   if (isSeen()) return;
   const version = shownVersion(news.version);
-  const dismiss = toast(t('Đã có {app} {version}', { version }), {
-    action: { label: t('Cập nhật'), run: openUpdate },
+  const dismiss = toast(t('{app} {version} is available', { version }), {
+    action: { label: t('Update'), run: openUpdate },
     // Không tự tắt: người dùng có thể đang không nhìn màn hình.
     timeout: 0,
   });

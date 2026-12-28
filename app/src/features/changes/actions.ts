@@ -15,19 +15,19 @@ export async function restoreItem(
   parts?: string[],
 ): Promise<boolean> {
   const why = t(
-    'Lưu trước thì bản đang có cũng nằm trong lịch sử, muốn quay lại lúc nào cũng được.',
+    'Saving first puts the current version in the history too, so you can always come back to it.',
   );
   if (!(await saveFirst([], why, [item]))) return false;
   // Lời gọi này trả về rỗng, nên phải tự đánh dấu là đã xong.
-  const done = await attempt(t('Chưa đưa về được'), async () => {
+  const done = await attempt(t('Could not restore'), async () => {
     await call('change.restore', { item, reference, ...(parts ? { parts } : {}) });
     return true;
   });
   if (!done) return false;
   historyMoved();
-  toast(t('Đã đưa về bản cũ'), {
+  toast(t('Restored the old version'), {
     kind: 'ok',
-    description: t('Bản trước đó vẫn nằm trong lịch sử.'),
+    description: t('The version before that is still in the history.'),
   });
   return true;
 }

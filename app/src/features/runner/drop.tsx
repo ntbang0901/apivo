@@ -21,7 +21,7 @@ async function takeResults(data: DataTransfer): Promise<void> {
   const files = [...data.files];
   const strange = new DataTransfer();
   const opened: number[] = [];
-  await attempt(t('Chưa mở được file kết quả'), async () => {
+  await attempt(t("Couldn't open the results file"), async () => {
     for (const file of files) {
       const text = await file.text();
       const entry = await call('run.import', { text }).catch((error) => {
@@ -48,8 +48,8 @@ export const resultDrop: FileDrop = {
     return isHere && useSession.getState().phase === 'open' && !isDialogOpen();
   },
   overlay: () => (
-    <DropHint icon={FileUp} title={t('Thả file kết quả vào đây để xem lại')}>
-      {t('File khác thì được nhập vào workspace như thường.')}
+    <DropHint icon={FileUp} title={t('Drop a results file to open it')}>
+      {t('Other files are imported into the workspace as usual.')}
     </DropHint>
   ),
   take: takeResults,

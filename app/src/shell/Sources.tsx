@@ -18,45 +18,48 @@ const SOURCES: { value: Source; icon: LucideIcon; name: () => string; about: () 
   {
     value: 'empty',
     icon: Folder,
-    name: () => t('Trống'),
-    about: () => t('Bắt đầu từ đầu, chưa có gì bên trong.'),
+    name: () => t('Empty'),
+    about: () => t('Start from scratch, with nothing inside.'),
   },
   {
     value: 'import',
     icon: FolderInput,
-    name: () => t('Từ app khác'),
-    about: () => t('Tạo xong thì mở luôn chỗ đưa dữ liệu của app cũ vào workspace này.'),
+    name: () => t('Another app'),
+    about: () =>
+      t('Once created, goes straight to bringing data from your old app into this workspace.'),
   },
   {
     value: 'project',
     icon: ServerCog,
-    name: () => t('Dự án API'),
+    name: () => t('API project'),
     about: () =>
       t(
-        'Ba môi trường Dev, Staging, Production và một bộ request mẫu. Sửa địa chỉ thành server của bạn.',
+        'Dev, Staging and Production environments with a set of sample requests. Change the addresses to your own servers.',
       ),
   },
   {
     value: 'testing',
     icon: FlaskConical,
-    name: () => t('Kiểm thử'),
+    name: () => t('Testing'),
     about: () =>
-      t('Request có sẵn kiểm tra và một file dữ liệu CSV. Gửi tới jsonplaceholder.typicode.com.'),
+      t(
+        'Requests with ready-made tests and a CSV data file. Sends to jsonplaceholder.typicode.com.',
+      ),
   },
   {
     value: 'playground',
     icon: GraduationCap,
-    name: () => t('Học thử'),
+    name: () => t('Playground'),
     about: () =>
       t(
-        'Bảy bài ngắn, gửi được ngay, không cần khóa. Gửi tới jsonplaceholder.typicode.com, dummyjson.com và api.open-meteo.com.',
+        'Seven short lessons you can send right away, no key needed. Sends to jsonplaceholder.typicode.com, dummyjson.com and api.open-meteo.com.',
       ),
   },
   {
     value: 'git',
     icon: GitBranch,
-    name: () => t('Từ Git'),
-    about: () => t('Lấy một repo về bằng Git và tài khoản Git có sẵn trên máy này.'),
+    name: () => t('From Git'),
+    about: () => t('Clone a repository with the Git and Git account already on this machine.'),
   },
 ];
 
@@ -71,7 +74,7 @@ export function Sources({ value, disabled, onChange }: SourcesProps) {
     <div className={styles.sources}>
       <div
         role="radiogroup"
-        aria-label={t('Bắt đầu từ')}
+        aria-label={t('Start from')}
         className={styles.row}
         onKeyDown={moveInRadios}
       >

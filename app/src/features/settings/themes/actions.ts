@@ -20,9 +20,9 @@ export function chooseNow(theme: Theme): void {
   }
   chooseFixed(theme);
   if (!follows) return;
-  toast(t('Đang dùng {name} cả ngày lẫn đêm', { name: themeName(theme) }), {
-    description: t('Theme này không cùng sáng tối với máy, nên app thôi đổi theo máy.'),
-    action: { label: t('Theo máy lại'), run: () => changeSettings({ theme: 'system' }) },
+  toast(t('Using {name} day and night', { name: themeName(theme) }), {
+    description: t('This theme does not match your system, so the app stopped following it.'),
+    action: { label: t('Match system again'), run: () => changeSettings({ theme: 'system' }) },
   });
 }
 

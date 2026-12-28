@@ -8,7 +8,7 @@ import { canRetest, retest } from './retest';
 
 beforeEach(() => {
   fillWorld([
-    { id: 'xem', open: true, doc: { kind: 'request', ...blankRequest({ name: 'Xem' }) } },
+    { id: 'xem', open: true, doc: { kind: 'request', ...blankRequest({ name: 'View' }) } },
   ]);
   clearReport('xem');
 });

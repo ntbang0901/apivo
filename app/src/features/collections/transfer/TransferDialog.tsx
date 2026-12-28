@@ -25,8 +25,10 @@ export async function moveTo(ids: string[]): Promise<void> {
 
 function titleFor(isMove: boolean, name: string, count: number): string {
   if (count > 1)
-    return isMove ? t('Chuyển {count} mục', { count }) : t('Chép {count} mục', { count });
-  return isMove ? t('Chuyển “{name}”', { name }) : t('Chép “{name}”', { name });
+    return isMove
+      ? t('Move {count} {count:item|items}', { count })
+      : t('Copy {count} {count:item|items}', { count });
+  return isMove ? t('Move “{name}”', { name }) : t('Copy “{name}”', { name });
 }
 
 function TransferDialog({ ids, close }: { ids: string[]; close: () => void }) {
@@ -65,7 +67,7 @@ function TransferDialog({ ids, close }: { ids: string[]; close: () => void }) {
       else revealItem(ids[0] ?? '');
       return true;
     }
-    const why = t('Workspace kia chỉ nhận nội dung đã lưu.');
+    const why = t('The other workspace only gets what has been saved.');
     if (!path || !(await saveFirst(ids, why))) return false;
     const move = { ids, to: path, place: {}, environments, isMove, ...placeOf(destination) };
     return (await transfer(move, target)) !== null;
@@ -81,17 +83,17 @@ function TransferDialog({ ids, close }: { ids: string[]; close: () => void }) {
     <Dialog
       title={titleFor(isMove, name, count)}
       size="md"
-      submitLabel={isMove ? t('Chuyển') : t('Chép')}
+      submitLabel={isMove ? t('Move') : t('Copy')}
       submitDisabled={!path || (!isHere && !survey) || (!isRoot && !parent)}
       busy={busy}
       extra={
         <Segmented
-          label={t('Cách làm')}
+          label={t('Action')}
           size="md"
           value={isMove ? 'move' : 'copy'}
           options={[
-            { value: 'move', label: t('Chuyển'), icon: FolderInput },
-            { value: 'copy', label: t('Chép'), icon: CopyIcon },
+            { value: 'move', label: t('Move'), icon: FolderInput },
+            { value: 'copy', label: t('Copy'), icon: CopyIcon },
           ]}
           onChange={(way) => setMove(way === 'move')}
         />

@@ -34,52 +34,55 @@ function useServers() {
 
 async function forget(server: ServerView): Promise<void> {
   const agreed = await confirm({
-    title: t('Bỏ server “{name}”?', { name: server.name }),
+    title: t('Remove server “{name}”?', { name: server.name }),
     message: server.workspaces.length
-      ? t('{names} sẽ thôi đồng bộ. File ở máy này giữ nguyên.', {
+      ? t('{names} will stop syncing. Files on this machine stay as they are.', {
           names: server.workspaces.join(', '),
         })
-      : t('Đăng xuất và bỏ server khỏi máy này.'),
-    confirmLabel: t('Bỏ server'),
+      : t('Sign out and remove the server from this machine.'),
+    confirmLabel: t('Remove server'),
     danger: true,
   });
-  if (agreed) await attempt(t('Chưa bỏ được'), () => call('remote.forget', { server: server.id }));
+  if (agreed)
+    await attempt(t("Couldn't remove the server"), () =>
+      call('remote.forget', { server: server.id }),
+    );
 }
 
 function Server({ server }: { server: ServerView }) {
   const { address, pin, account, workspaces } = server;
   const signOut = () =>
-    attempt(t('Chưa đăng xuất được'), () => call('remote.signOut', { server: server.id }));
+    attempt(t("Couldn't sign out"), () => call('remote.signOut', { server: server.id }));
   return (
     <li className={styles.server} aria-label={server.name}>
       <div className={styles.words}>
         <strong>{server.name}</strong>
         <span className={styles.address}>{address}</span>
         <span className={styles.dim}>
-          {account ? t('Đăng nhập: {name}', { name: account.login }) : t('Đã đăng xuất')}
+          {account ? t('Signed in as {name}', { name: account.login }) : t('Signed out')}
           {workspaces.length > 0 && ` · ${workspaces.join(', ')}`}
         </span>
       </div>
       <div className={styles.buttons}>
         {account ? (
           <Button size="sm" onClick={() => void signOut()}>
-            {t('Đăng xuất')}
+            {t('Sign out')}
           </Button>
         ) : (
           <Button size="sm" onClick={() => void openSignIn({ address, pin, login: '' })}>
-            {t('Đăng nhập')}
+            {t('Sign in')}
           </Button>
         )}
         <Button size="sm" variant="ghost" onClick={() => void forget(server)}>
-          {t('Bỏ…')}
+          {t('Remove…')}
         </Button>
       </div>
     </li>
   );
 }
 
-export const listenRow = () => t('Cách nghe tin từ server');
-const serversRow = () => t('Server đồng bộ');
+export const listenRow = () => t('Connection mode');
+const serversRow = () => t('Sync servers');
 
 export function ServerPage() {
   const showsServers = useFitsSearch(serversRow(), 'server');
@@ -97,14 +100,14 @@ function Servers() {
   return (
     <div data-setting={serversRow()} className={styles.page}>
       {problem && <Banner kind="error">{problem}</Banner>}
-      {list?.length === 0 && <p className={styles.dim}>{t('Máy này chưa thêm server nào.')}</p>}
+      {list?.length === 0 && <p className={styles.dim}>{t('No servers yet.')}</p>}
       <ul className={styles.servers}>
         {list?.map((server) => (
           <Server key={server.id} server={server} />
         ))}
       </ul>
       <Button icon={Plus} onClick={() => void openConnect()}>
-        {t('Thêm server…')}
+        {t('Add server…')}
       </Button>
     </div>
   );
@@ -118,8 +121,8 @@ function Listen() {
         {listenRow()}
         <span className={styles.hint}>
           {listen === 'auto'
-            ? t('Server báo ngay khi có gì mới.')
-            : t('Hỏi mỗi 30 giây, cho mạng hay cắt kết nối giữ lâu.')}
+            ? t('Get changes as soon as they happen.')
+            : t('Check every 30 seconds. Use this if your network drops long-lived connections.')}
         </span>
       </div>
       <Segmented<SyncListen>
@@ -127,8 +130,8 @@ function Listen() {
         label={listenRow()}
         value={listen}
         options={[
-          { value: 'auto', label: t('Tự động') },
-          { value: 'poll', label: t('Chỉ hỏi định kỳ') },
+          { value: 'auto', label: t('Automatic') },
+          { value: 'poll', label: t('Polling only') },
         ]}
         onChange={(syncListen) => changeSettings({ syncListen })}
       />

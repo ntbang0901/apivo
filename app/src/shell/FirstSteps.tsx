@@ -17,9 +17,9 @@ interface Step {
 /** Workspace còn trống thì chỉ có ba việc để bắt đầu. */
 export function FirstSteps() {
   return (
-    <section className={styles.first} aria-label={t('Bắt đầu')}>
+    <section className={styles.first} aria-label={t('Start')}>
       <Lockup size={52} />
-      <h2 className={styles.welcome}>{t('Bắt đầu từ đâu?')}</h2>
+      <h2 className={styles.welcome}>{t('Where to start?')}</h2>
       <div className={styles.steps}>
         {firstSteps().map(({ id, icon: Icon, title, about, run }) => (
           <button key={id} type="button" className={styles.step} onClick={() => void run()}>
@@ -42,7 +42,7 @@ function OtherItems() {
   return (
     <fieldset className={styles.others} aria-labelledby="start-others">
       {/* A `legend` cannot sit in one row with the buttons. */}
-      <span id="start-others">{t('Hoặc bắt đầu với')}</span>
+      <span id="start-others">{t('Or start with')}</span>
       {others.map(({ id, title, icon, run }) => (
         <Button key={id} icon={icon} onClick={() => void run()}>
           {title()}
@@ -60,30 +60,32 @@ function firstSteps(): Step[] {
     {
       id: 'request',
       icon: ArrowUpFromLine,
-      title: t('Gửi một request'),
-      about: t('Dán địa chỉ rồi gửi. Lưu lại sau cũng được.'),
+      title: t('Send a request'),
+      about: t('Paste a URL and send it. You can save it later.'),
       run: run('request'),
     },
     {
       id: 'collection',
       icon: Library,
-      title: t('Gom request theo nhóm'),
-      about: t('Collection giữ các request của một API, dùng chung địa chỉ và cách xác thực.'),
+      title: t('Group your requests'),
+      about: t('A collection holds the requests of one API, sharing an address and authorization.'),
       run: run('collection'),
     },
     importer
       ? {
           id: 'import',
           icon: importer.icon,
-          title: t('Đưa dữ liệu cũ vào'),
-          about: t('Đọc file từ Postman, Insomnia, SoapUI, OpenAPI, WSDL và lệnh curl.'),
+          title: t('Bring in what you have'),
+          about: t(
+            'Reads files from Postman, Insomnia, SoapUI, OpenAPI and WSDL, and curl commands.',
+          ),
           run: importer.run,
         }
       : {
           id: 'playground',
           icon: GraduationCap,
-          title: t('Học qua ví dụ'),
-          about: t('Tạo một workspace có sẵn bảy bài ngắn, gửi được ngay.'),
+          title: t('Learn from examples'),
+          about: t('Creates a workspace with seven short lessons, ready to send.'),
           run: () => startCreating('playground'),
         },
   ];

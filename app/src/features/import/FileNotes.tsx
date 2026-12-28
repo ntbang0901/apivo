@@ -6,7 +6,7 @@ import styles from './FileNotes.module.css';
 const SHOWN_NOTES = 5;
 
 export const unlistedWords = (count: number) =>
-  t('Còn {count} lời chú nữa không hiện ở đây', { count });
+  t('{count} more {count:note|notes} not listed here', { count });
 
 /** Vài trăm lời chú mà hiện hết thì đẩy mọi lựa chọn bên dưới ra khỏi màn hình. */
 export function FileNotes({ notes, unlisted }: { notes: ImportNote[]; unlisted: number }) {
@@ -28,7 +28,7 @@ export function FileNotes({ notes, unlisted }: { notes: ImportNote[]; unlisted: 
       </ul>
       {more > 0 && (
         <button type="button" className={styles.more} onClick={() => setIsAll(true)}>
-          {t('Xem thêm {count} chỗ', { count: more })}
+          {t('Show {count} more', { count: more })}
         </button>
       )}
     </div>

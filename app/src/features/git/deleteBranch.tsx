@@ -19,7 +19,7 @@ interface Loss {
 /** Commits that only this undo brings back get longer than the usual few seconds. */
 const LOST_FOR = 30_000;
 
-const failed = () => t('Chưa xóa được nhánh');
+const failed = () => t('Could not delete the branch');
 
 /** `true` once the branch is deleted. */
 export async function deleteBranch(name: string): Promise<boolean> {
@@ -40,9 +40,9 @@ export async function deleteBranch(name: string): Promise<boolean> {
   if (!gone) return false;
   const isLost = remote ? loss.value.unmergedWithRemote : unmerged;
   undoable(
-    t('Đã xóa nhánh {name}', { name }),
+    t('Deleted branch {name}', { name }),
     () =>
-      during('branch', t('Chưa tạo lại được nhánh'), (job) =>
+      during('branch', t('Could not restore the branch'), (job) =>
         call('git.restoreBranch', { name, job, ...gone.value }),
       ),
     { timeout: isLost ? LOST_FOR : undefined },
@@ -62,8 +62,8 @@ function ConfirmDelete({ name, loss, close }: Props) {
   const isLost = remote ? loss.unmergedWithRemote : loss.unmerged;
   return (
     <Dialog
-      title={t('Xóa nhánh {name}?', { name })}
-      submitLabel={t('Xóa nhánh')}
+      title={t('Delete branch {name}?', { name })}
+      submitLabel={t('Delete branch')}
       danger
       onClose={() => close()}
       onSubmit={() => close(remote)}
@@ -74,20 +74,20 @@ function ConfirmDelete({ name, loss, close }: Props) {
           <div data-off={!isLost || undefined}>
             <Banner kind="warn">
               {t(
-                'Nhánh này có commit chưa gộp vào đâu cả. Xóa xong thì chỉ còn lấy lại được bằng Hoàn tác.',
+                'This branch has commits that are not merged anywhere. After deleting it, only Undo brings them back.',
               )}
             </Banner>
           </div>
         )}
         {!(loss.unmerged && loss.unmergedWithRemote) && (
           <p data-off={isLost || undefined}>
-            {t('Commit của nhánh này vẫn còn ở nhánh hay tag khác.')}
+            {t('Its commits are still on another branch or tag.')}
           </p>
         )}
       </div>
       {loss.upstream && (
         <Checkbox
-          label={t('Xóa cả {branch} trên remote, với mọi người', { branch: loss.upstream })}
+          label={t('Also delete {branch} on the remote, for everyone', { branch: loss.upstream })}
           checked={remote}
           onChange={setRemote}
         />

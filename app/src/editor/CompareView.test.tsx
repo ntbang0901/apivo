@@ -14,7 +14,7 @@ it('đoạn dài giống nhau được gập lại và nói bằng tiếng của
       right={{ title: 'Bản trong file', text: `${same}\nurl: b` }}
     />,
   );
-  expect(screen.getAllByText('27 dòng giống nhau')).toHaveLength(2);
+  expect(screen.getAllByText('27 unchanged lines')).toHaveLength(2);
 });
 
 it('một cột: dòng cũ và dòng mới nằm cùng một khung', () => {
@@ -27,7 +27,7 @@ it('một cột: dòng cũ và dòng mới nằm cùng một khung', () => {
     />,
   );
   expect(screen.getAllByRole('textbox')).toHaveLength(1);
-  expect(screen.getByRole('region', { name: 'So hai bản' })).toHaveTextContent('b: 2');
+  expect(screen.getByRole('region', { name: 'Compare versions' })).toHaveTextContent('b: 2');
   expect(screen.getByRole('textbox', { name: 'Phải' })).toHaveTextContent('b: 3');
 });
 

@@ -55,7 +55,7 @@ function OtherKind({ id, kind, says }: { id: string; kind: ItemKind; says: strin
     <div className={styles.other} role="status">
       <span>{says}</span>
       <Button size="sm" onClick={() => turnInto(id, kind.kind)}>
-        {t('Đổi thành {name}', { name: kind.title() })}
+        {t('Change to {name}', { name: kind.title() })}
       </Button>
     </div>
   );

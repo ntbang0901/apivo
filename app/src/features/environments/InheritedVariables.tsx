@@ -20,8 +20,8 @@ export function InheritedVariables({ from, rows, onChange }: Props) {
     onChange([...rows, { name, value, description: '', secret, enabled: true }]);
   return (
     <ReadTable
-      title={t('Biến lấy từ môi trường khác')}
-      hint={t('Đặt riêng một biến thì môi trường này dùng giá trị ở bảng trên.')}
+      title={t('Variables from another environment')}
+      hint={t('Define a variable yourself and this environment uses the value in the table above.')}
     >
       {inherited.map((variable) => {
         const replaced = own.has(variable.name) || variable.shadowed;
@@ -36,7 +36,7 @@ export function InheritedVariables({ from, rows, onChange }: Props) {
                 {originOf(variable)}{' '}
                 {!replaced && (
                   <button type="button" onClick={() => add(variable)}>
-                    {t('Đặt riêng')}
+                    {t('Override')}
                   </button>
                 )}
               </>

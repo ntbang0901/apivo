@@ -34,7 +34,7 @@ export async function applyFix(path: string, fix: Fix): Promise<void> {
   try {
     await call('problem.fix', { path, fix });
   } catch (error) {
-    toastError(t('Chưa sửa được'), error);
+    toastError(t('Could not fix it'), error);
   }
   await checkAll();
 }

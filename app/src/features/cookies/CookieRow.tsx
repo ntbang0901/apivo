@@ -16,7 +16,7 @@ import { changeCookie, removeCookies } from './state';
 import { TextCell } from './TextCell';
 
 export const sameSiteOptions = () => [
-  { value: null, label: t('Không đặt') },
+  { value: null, label: t('Not set') },
   { value: 'lax', label: 'Lax' },
   { value: 'strict', label: 'Strict' },
   { value: 'none', label: 'None' },
@@ -45,7 +45,7 @@ export function CookieRow({ cookie, index }: { cookie: CookieView; index: number
   });
   const choose = async (some: Partial<CookieDraft>) => {
     const problem = await change(some);
-    if (problem) toast(t('Chưa sửa được cookie'), { kind: 'error', description: problem });
+    if (problem) toast(t("Couldn't change the cookie"), { kind: 'error', description: problem });
   };
   const expired = isExpired(cookie, Date.now());
   return (
@@ -57,7 +57,7 @@ export function CookieRow({ cookie, index }: { cookie: CookieView; index: number
       <td>
         <TextCell
           {...cell('name')}
-          label={t('Tên')}
+          label={t('Name')}
           value={name}
           onCommit={(text) => change({ name: text })}
         />
@@ -65,7 +65,7 @@ export function CookieRow({ cookie, index }: { cookie: CookieView; index: number
       <td className={styles.value}>
         <TextCell
           {...cell('value')}
-          label={t('Giá trị của {name}', { name })}
+          label={t('Value of {name}', { name })}
           value={cookie.value}
           onCommit={(value) => change({ value })}
         />
@@ -73,7 +73,7 @@ export function CookieRow({ cookie, index }: { cookie: CookieView; index: number
       <td>
         <TextCell
           {...cell('path')}
-          label={t('Đường dẫn của {name}', { name })}
+          label={t('Path of {name}', { name })}
           value={cookie.path}
           onCommit={(path) => change({ path })}
         />
@@ -81,7 +81,7 @@ export function CookieRow({ cookie, index }: { cookie: CookieView; index: number
       <td>
         <ExpiresCell
           {...cell('expires')}
-          label={t('Hết hạn của {name}', { name })}
+          label={t('Expiry of {name}', { name })}
           expires={cookie.expires}
           expired={expired}
           onCommit={(expires) => change({ expires })}
@@ -90,7 +90,7 @@ export function CookieRow({ cookie, index }: { cookie: CookieView; index: number
       <td className={styles.tick}>
         <Checkbox
           hideLabel
-          label={t('Secure của {name}', { name })}
+          label={t('Secure for {name}', { name })}
           checked={cookie.secure}
           onChange={(secure) => void choose({ secure })}
         />
@@ -98,7 +98,7 @@ export function CookieRow({ cookie, index }: { cookie: CookieView; index: number
       <td className={styles.tick}>
         <Checkbox
           hideLabel
-          label={t('HttpOnly của {name}', { name })}
+          label={t('HttpOnly for {name}', { name })}
           checked={cookie.httpOnly}
           onChange={(httpOnly) => void choose({ httpOnly })}
         />
@@ -107,7 +107,7 @@ export function CookieRow({ cookie, index }: { cookie: CookieView; index: number
         <Select
           plain
           size="sm"
-          label={t('SameSite của {name}', { name })}
+          label={t('SameSite for {name}', { name })}
           value={cookie.sameSite}
           options={sameSiteOptions()}
           onChange={(sameSite) => void choose({ sameSite })}
@@ -116,7 +116,7 @@ export function CookieRow({ cookie, index }: { cookie: CookieView; index: number
       <td className={styles.tick}>
         <Checkbox
           hideLabel
-          label={t('Gửi {name} cho cả tên miền con', { name })}
+          label={t('Send {name} to subdomains too', { name })}
           checked={!cookie.hostOnly}
           onChange={(wide) => void choose({ hostOnly: !wide })}
         />
@@ -124,13 +124,13 @@ export function CookieRow({ cookie, index }: { cookie: CookieView; index: number
       <td>
         <span className={styles.actions}>
           <IconButton
-            label={t('Chép giá trị của {name}', { name })}
+            label={t('Copy the value of {name}', { name })}
             icon={Copy}
             size="sm"
             onClick={() => void copyText(cookie.value)}
           />
           <IconButton
-            label={t('Xóa {name}', { name })}
+            label={t('Delete {name}', { name })}
             icon={Trash2}
             size="sm"
             onClick={() => void removeCookies([cookie])}

@@ -87,7 +87,7 @@ export function YamlTab({ tab: { id } }: { tab: TabData }) {
       const typed = useTexts.getState()[id];
       put(id, { text: typed?.text ?? now.text, saved: now.text, revision });
       setProblem(null);
-      toast(t('Đã lưu'));
+      toast(t('Saved'));
     } catch (error) {
       setProblem(errorMessage(error));
     }
@@ -104,9 +104,9 @@ export function YamlTab({ tab: { id } }: { tab: TabData }) {
     <div className={styles.text} {...keys}>
       <header className={styles.head}>
         <FileCode2 size={16} aria-hidden />
-        <span className={styles.name}>{t('File của dataset')}</span>
+        <span className={styles.name}>{t('Dataset file')}</span>
         <Button size="sm" onClick={() => void reload()}>
-          {t('Đọc lại từ file')}
+          {t('Reload from file')}
         </Button>
         <Button
           size="sm"
@@ -115,13 +115,13 @@ export function YamlTab({ tab: { id } }: { tab: TabData }) {
           disabled={!file || file.text === file.saved}
           onClick={() => void save()}
         >
-          {t('Lưu')}
+          {t('Save')}
         </Button>
       </header>
       {problem && <Banner kind="error">{problem}</Banner>}
       {file && (
         <CodeEditor
-          label={t('Nội dung YAML')}
+          label={t('YAML content')}
           language="yaml"
           value={file.text}
           stateKey={`dataset yaml ${id}`}
@@ -137,7 +137,7 @@ export function YamlLabel({ tab: { id } }: { tab: TabData }) {
   const name = useTree(({ nodes }) => nodes[id]?.name ?? '');
   const file = useTexts((texts) => fileOf(texts, id));
   const dirty = file !== undefined && file.text !== file.saved;
-  const title = name ? `${name}.yaml` : t('Dataset đã xóa');
+  const title = name ? `${name}.yaml` : t('Deleted dataset');
   return (
     <>
       <FileCode2 size={13} aria-hidden />
@@ -149,9 +149,9 @@ export function YamlLabel({ tab: { id } }: { tab: TabData }) {
 export async function leaveYaml(tabs: TabData[]): Promise<boolean> {
   if (!tabs.some(({ id }) => isDirty(id))) return true;
   const sure = await confirm({
-    title: t('Bỏ chữ chưa lưu?'),
-    message: t('Phần YAML vừa gõ chưa được ghi vào file.'),
-    confirmLabel: t('Bỏ đi'),
+    title: t('Discard unsaved text?'),
+    message: t("The YAML you typed hasn't been written to the file."),
+    confirmLabel: t('Discard'),
     danger: true,
   });
   if (sure) for (const { id } of tabs) put(id, undefined);

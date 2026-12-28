@@ -4,8 +4,8 @@ import { expect, openSection, test } from './app';
 import { fillSample } from './sample';
 
 const address = (page: Page) =>
-  page.getByRole('combobox', { name: 'Địa chỉ' }).filter({ visible: true });
-const send = (page: Page) => page.getByRole('button', { name: 'Gửi', exact: true });
+  page.getByRole('combobox', { name: 'URL' }).filter({ visible: true });
+const send = (page: Page) => page.getByRole('button', { name: 'Send', exact: true });
 
 async function openRequest(page: Page, name: RegExp): Promise<void> {
   const collection = page.getByRole('treeitem', { name: /API cửa hàng/ });
@@ -23,7 +23,7 @@ test('gõ giá trị thử cho biến chưa khai báo, gửi được, rồi th�
   const { local } = await fillSample(workspace, server.url);
   await workspace.call('state.set', { key: 'environment', value: local });
   const page = await openApp();
-  await openRequest(page, /Đăng nhập/);
+  await openRequest(page, /Sign in/);
   await address(page).click();
   await page.keyboard.press('End');
   await page.keyboard.type('?don={{mã đơn}}');
@@ -31,9 +31,9 @@ test('gõ giá trị thử cho biến chưa khai báo, gửi được, rồi th�
 
   await page.keyboard.press('ArrowLeft');
   await page.keyboard.press('Alt+Enter');
-  const card = page.getByRole('dialog', { name: 'Biến mã đơn' });
-  await expect(card.getByText('Chưa có biến này')).toBeVisible();
-  await expect(card.getByRole('textbox', { name: 'Giá trị thử' })).toBeFocused();
+  const card = page.getByRole('dialog', { name: 'Variable mã đơn' });
+  await expect(card.getByText('No such variable yet')).toBeVisible();
+  await expect(card.getByRole('textbox', { name: 'Temporary value' })).toBeFocused();
   await page.keyboard.type('A 42');
   await page.keyboard.press('Enter');
   await expect(card).toBeHidden();
@@ -45,9 +45,9 @@ test('gõ giá trị thử cho biến chưa khai báo, gửi được, rồi th�
   expect(await workspace.call('variables.local', { scope: local })).toHaveLength(1);
 
   await page.keyboard.press('Alt+Enter');
-  await expect(card.getByText('Giá trị thử', { exact: true })).toBeVisible();
+  await expect(card.getByText('Temporary value', { exact: true })).toBeVisible();
   await card.getByRole('button', { name: 'Máy tôi' }).click();
-  await expect(page.getByText('Đã khai báo {{mã đơn}}')).toBeVisible();
+  await expect(page.getByText('{{mã đơn}} is set')).toBeVisible();
   await send(page).click();
   await expect.poll(() => server.received.length).toBe(2);
   expect(server.received.at(-1)?.path).toBe('/login?don=A%2042');
@@ -65,11 +65,11 @@ test('gõ giá trị trong thẻ biến rồi bấm Gửi luôn thì giá trị 
 }) => {
   await fillSample(workspace, server.url);
   const page = await openApp();
-  await openRequest(page, /Đăng nhập/);
+  await openRequest(page, /Sign in/);
   await address(page).fill('{{host}}/login?a={{lạ}}');
   await page.keyboard.press('ArrowLeft');
   await page.keyboard.press('Alt+Enter');
-  await expect(page.getByRole('dialog', { name: 'Biến lạ' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Variable lạ' })).toBeVisible();
   await page.keyboard.type('abc');
   await send(page).click();
   await expect.poll(() => server.received.at(-1)?.path).toBe('/login?a=abc');
@@ -78,13 +78,13 @@ test('gõ giá trị trong thẻ biến rồi bấm Gửi luôn thì giá trị 
   await address(page).fill('http://127.0.0.1:8181/login?a=1');
   await page.keyboard.press('Shift+ArrowLeft');
   await page.keyboard.press('Meta+Alt+e');
-  const dialog = page.getByRole('dialog', { name: 'Lưu vào biến' });
-  await dialog.getByRole('textbox', { name: 'Tên biến' }).fill('một');
-  await expect(dialog.getByRole('checkbox', { name: /Thay cả 1 chỗ/ })).not.toBeChecked();
-  await dialog.getByRole('checkbox', { name: /Thay cả 1 chỗ/ }).click();
-  await dialog.getByRole('button', { name: 'Lưu' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Save to variable' });
+  await dialog.getByRole('textbox', { name: 'Variable name' }).fill('một');
+  await expect(dialog.getByRole('checkbox', { name: /Replace cả 1 matches/ })).not.toBeChecked();
+  await dialog.getByRole('checkbox', { name: /Replace cả 1 matches/ }).click();
+  await dialog.getByRole('button', { name: 'Save' }).click();
   await expect(address(page)).toHaveValue('http://127.0.0.{{một}}:8181/login?a={{một}}');
-  await page.getByRole('button', { name: 'Hoàn tác' }).click();
+  await page.getByRole('button', { name: 'Undo' }).click();
   await expect(address(page)).toHaveValue('http://127.0.0.1:8181/login?a=1');
 });
 
@@ -96,25 +96,25 @@ test('cất token chọn trong response vào biến bí mật rồi dùng ở re
   const { local } = await fillSample(workspace, server.url);
   await workspace.call('state.set', { key: 'environment', value: local });
   const page = await openApp();
-  await openRequest(page, /Đăng nhập/);
+  await openRequest(page, /Sign in/);
   await send(page).click();
   const token = page
-    .getByRole('region', { name: 'Body của response' })
+    .getByRole('region', { name: 'Response body' })
     .getByText('"abc123"')
     .filter({ visible: true });
   await token.click();
   await expect(page.getByText('$.token', { exact: true })).toBeVisible();
   await token.dblclick({ position: { x: 20, y: 6 } });
   await token.click({ button: 'right', position: { x: 20, y: 6 } });
-  await page.getByRole('menuitem', { name: 'Lưu đoạn đang chọn vào biến…' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Lưu vào biến' });
-  await expect(dialog.getByRole('textbox', { name: 'Tên biến' })).toHaveValue('token');
-  await expect(dialog.getByRole('switch', { name: 'Là bí mật' })).toBeChecked();
-  await dialog.getByRole('textbox', { name: 'Tên biến' }).fill('phiên');
-  await dialog.getByRole('switch', { name: 'Là bí mật' }).click();
+  await page.getByRole('menuitem', { name: 'Save selection to variable…' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Save to variable' });
+  await expect(dialog.getByRole('textbox', { name: 'Variable name' })).toHaveValue('token');
+  await expect(dialog.getByRole('switch', { name: 'Secret' })).toBeChecked();
+  await dialog.getByRole('textbox', { name: 'Variable name' }).fill('phiên');
+  await dialog.getByRole('switch', { name: 'Secret' }).click();
   await expect(dialog.getByText('••••••••')).toBeVisible();
-  await dialog.getByRole('button', { name: 'Lưu', exact: true }).click();
-  await expect(page.getByText('Đã lưu vào {{phiên}}')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByText('Saved to {{phiên}}')).toBeVisible();
 
   await openRequest(page, /Danh sách sách/);
   await address(page).click();
@@ -133,23 +133,23 @@ test('chữ đang chọn: mã hóa URL, và tạo biến thay cả những chỗ
 }) => {
   await fillSample(workspace, server.url);
   const page = await openApp();
-  await openRequest(page, /Đăng nhập/);
+  await openRequest(page, /Sign in/);
   await address(page).click();
   await page.keyboard.press('End');
   await page.keyboard.type('?a=x&b=Giày da');
   for (let step = 0; step < 7; step++) await page.keyboard.press('Shift+ArrowLeft');
   await address(page).click({ button: 'right', position: { x: 200, y: 14 } });
-  await page.getByRole('menuitem', { name: 'Mã hóa URL' }).click();
+  await page.getByRole('menuitem', { name: 'URL-encode' }).click();
   await expect(address(page)).toHaveValue('{{host}}/login?a=x&b=Gi%C3%A0y%20da');
 
   await address(page).fill('{{host}}/login?a=x&b=Giày da&c=Giày da');
   await page.keyboard.press('End');
   for (let step = 0; step < 7; step++) await page.keyboard.press('Shift+ArrowLeft');
   await page.keyboard.press('Meta+Alt+e');
-  const dialog = page.getByRole('dialog', { name: 'Lưu vào biến' });
-  await dialog.getByRole('textbox', { name: 'Tên biến' }).fill('mặt hàng');
+  const dialog = page.getByRole('dialog', { name: 'Save to variable' });
+  await dialog.getByRole('textbox', { name: 'Variable name' }).fill('mặt hàng');
   await expect(
-    dialog.getByRole('checkbox', { name: 'Thay cả 1 chỗ giống hệt khác trong request này' }),
+    dialog.getByRole('checkbox', { name: 'Also replace 1 other identical place in this request' }),
   ).toBeChecked();
   await page.keyboard.press('Enter');
   await expect(address(page)).toHaveValue('{{host}}/login?a=x&b={{mặt hàng}}&c={{mặt hàng}}');
@@ -162,16 +162,16 @@ test('request có câu hỏi thì hỏi rồi mới gửi, và gửi lại từ 
 }) => {
   await fillSample(workspace, server.url);
   const page = await openApp();
-  await openRequest(page, /Đăng nhập/);
+  await openRequest(page, /Sign in/);
   await address(page).fill('{{host}}/login?otp={{?Mã OTP}}&kho={{?Kho|HN|SG}}');
   await address(page).press('Enter');
-  const dialog = page.getByRole('dialog', { name: 'Điền trước khi gửi' });
+  const dialog = page.getByRole('dialog', { name: 'Fill in before sending' });
   await expect(dialog.getByRole('textbox', { name: 'Mã OTP' })).toBeFocused();
   expect(server.received).toHaveLength(0);
   await page.keyboard.type('493 021');
   await dialog.getByRole('combobox', { name: 'Kho' }).click();
   await page.getByRole('option', { name: 'SG' }).click();
-  await dialog.getByRole('button', { name: 'Gửi' }).click();
+  await dialog.getByRole('button', { name: 'Send' }).click();
   await expect.poll(() => server.received.at(-1)?.path).toBe('/login?otp=493%20021&kho=SG');
 
   await address(page).press('Meta+Enter');
@@ -180,13 +180,13 @@ test('request có câu hỏi thì hỏi rồi mới gửi, và gửi lại từ 
   await expect(dialog).toBeHidden();
   expect(server.received).toHaveLength(1);
 
-  await page.getByRole('navigation').getByRole('button', { name: 'Lịch sử', exact: true }).click();
+  await page.getByRole('navigation').getByRole('button', { name: 'History', exact: true }).click();
   await page
-    .getByRole('listbox', { name: 'Các lần gửi', exact: true })
+    .getByRole('listbox', { name: 'Sends', exact: true })
     .getByRole('option')
     .first()
     .click({ button: 'right' });
-  await page.getByRole('menuitem', { name: 'Gửi lại' }).click();
+  await page.getByRole('menuitem', { name: 'Send again' }).click();
   await dialog.getByRole('textbox', { name: 'Mã OTP' }).fill('7');
   await page.keyboard.press('Enter');
   await expect.poll(() => server.received.at(-1)?.path).toBe('/login?otp=7&kho=SG');
@@ -200,24 +200,24 @@ test('môi trường thật: nút Gửi có viền màu, và hỏi lại trướ
   const { production } = await fillSample(workspace, server.url);
   await workspace.call('state.set', { key: 'environment', value: production });
   const page = await openApp();
-  await openSection(page, 'Môi trường');
+  await openSection(page, 'Environments');
   await page.getByRole('button', { name: 'Production', exact: true }).first().dblclick();
-  await page.getByRole('checkbox', { name: 'Môi trường thật, cần cẩn thận' }).click();
+  await page.getByRole('checkbox', { name: 'Production environment, handle with care' }).click();
   await page
-    .getByRole('checkbox', { name: 'Hỏi lại trước khi gửi request có thể đổi dữ liệu' })
+    .getByRole('checkbox', { name: 'Ask before sending a request that may change data' })
     .click();
   await page.keyboard.press('Meta+s');
 
-  await openRequest(page, /Thêm sách/);
-  await expect(page.getByTitle('Đang dùng môi trường thật: Production')).toBeVisible();
+  await openRequest(page, /Add a sách/);
+  await expect(page.getByTitle('Using a production environment: Production')).toBeVisible();
   await send(page).click();
-  const dialog = page.getByRole('dialog', { name: 'Gửi POST trong Production?' });
-  await expect(dialog.getByRole('button', { name: 'Hủy' })).toBeFocused();
+  const dialog = page.getByRole('dialog', { name: 'Send POST in Production?' });
+  await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(dialog).toBeHidden();
   expect(server.received).toHaveLength(0);
   await send(page).click();
-  await dialog.getByRole('button', { name: 'Vẫn gửi' }).click();
+  await dialog.getByRole('button', { name: 'Send anyway' }).click();
   await expect.poll(() => server.received.at(-1)?.method).toBe('POST');
 });
 
@@ -233,16 +233,16 @@ test('lấy token từ response của request đăng nhập, và báo rõ khi ch
   await page.keyboard.press('End');
   await page.keyboard.type('&t={{$res');
   await page.getByRole('option', { name: /\$response/ }).click();
-  const dialog = page.getByRole('dialog', { name: 'Lấy từ response của request khác' });
+  const dialog = page.getByRole('dialog', { name: "Take from another request's response" });
   await dialog.getByRole('combobox', { name: 'Request' }).click();
-  await expect(page.getByRole('combobox', { name: 'Tìm request' })).toBeFocused();
+  await expect(page.getByRole('combobox', { name: 'Find a request' })).toBeFocused();
   await page.keyboard.type('dang nhap');
   await page.keyboard.press('Enter');
-  await expect(dialog.getByText('Request này chưa có response nào.')).toBeVisible();
-  await dialog.getByRole('button', { name: 'Gửi request này' }).click();
-  await dialog.getByRole('button', { name: 'Chọn $.token' }).click();
-  await expect(dialog.getByRole('textbox', { name: 'Lấy phần nào' })).toHaveValue('$.token');
-  await dialog.getByRole('button', { name: 'Chèn' }).click();
+  await expect(dialog.getByText('This request has no response yet.')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Send this request' }).click();
+  await dialog.getByRole('button', { name: 'Select $.token' }).click();
+  await expect(dialog.getByRole('textbox', { name: 'Which part' })).toHaveValue('$.token');
+  await dialog.getByRole('button', { name: 'Insert' }).click();
   await expect(address(page)).toHaveValue(
     /&t=\{\{\$response\('Đăng nhập #\w{8}', '\$\.token'\)\}\}$/,
   );
@@ -252,8 +252,8 @@ test('lấy token từ response của request đăng nhập, và báo rõ khi ch
 
   await address(page).fill("{{host}}/books?t={{$response('Thêm sách', '$.id')}}");
   await page.keyboard.press('Enter');
-  await expect(page.getByText('Request chưa được gửi')).toBeVisible();
-  await expect(page.getByText(/Thêm sách.*chưa/)).toBeVisible();
+  await expect(page.getByText("The request wasn't sent")).toBeVisible();
+  await expect(page.getByText(/Add a sách\.\*chưa/)).toBeVisible();
   await address(page).fill('{{host}}/books?h={{page | sha');
   await page.keyboard.press('End');
   await page.keyboard.type('256');
@@ -290,30 +290,33 @@ test('đổi tên biến ở mọi nơi dùng, kể cả script và chữ chưa 
     { parent: collection },
   );
   const page = await openApp();
-  await openRequest(page, /Dùng nhiều chỗ/);
+  await openRequest(page, /Use nhiều chỗ/);
   await address(page).click();
   await page.keyboard.press('End');
   await page.keyboard.type('&thêm=1');
 
   await page.getByRole('treeitem', { name: /API cửa hàng/ }).dblclick();
-  await page.getByRole('tab', { name: /^Biến/ }).filter({ visible: true }).click();
-  const name = page.getByRole('combobox', { name: 'Tên, dòng 1' }).filter({ visible: true });
+  await page
+    .getByRole('tab', { name: /^Variables/ })
+    .filter({ visible: true })
+    .click();
+  const name = page.getByRole('combobox', { name: 'Name, row 1' }).filter({ visible: true });
   await name.click();
   await page.keyboard.press('F2');
-  const dialog = page.getByRole('dialog', { name: 'Đổi tên biến host' });
-  await expect(dialog.getByRole('textbox', { name: 'Tên mới' })).toBeFocused();
+  const dialog = page.getByRole('dialog', { name: 'Rename variable host' });
+  await expect(dialog.getByRole('textbox', { name: 'New name' })).toBeFocused();
   const uses = dialog.getByRole('region', { name: 'Dùng nhiều chỗ' }).getByRole('listitem');
   await expect(uses).toHaveCount(5);
   await page.keyboard.type('page');
   await expect(dialog.getByText('đã có biến tên này')).toBeVisible();
-  await dialog.getByRole('textbox', { name: 'Tên mới' }).fill('máy chủ');
+  await dialog.getByRole('textbox', { name: 'New name' }).fill('máy chủ');
   await page.keyboard.press('Enter');
   await expect(dialog.getByRole('button', { name: /^Đổi tên ở/ })).toBeEnabled();
   await page.keyboard.press('Enter');
-  await expect(page.getByText('Đã đổi host thành máy chủ')).toBeVisible();
+  await expect(page.getByText('Renamed host to máy chủ')).toBeVisible();
   await expect(name).toHaveValue('máy chủ');
 
-  await page.getByRole('tab', { name: /Dùng nhiều chỗ/ }).click();
+  await page.getByRole('tab', { name: /Use nhiều chỗ/ }).click();
   await expect(address(page)).toHaveValue(/^\{\{máy chủ\}\}\/echo.*&thêm=1$/);
   const check = async (count: number) => {
     await send(page).click();
@@ -325,7 +328,7 @@ test('đổi tên biến ở mọi nơi dùng, kể cả script và chữ chưa 
     expect(body).toBe(`tới ${server.url} 🚚`);
   };
   await check(1);
-  await page.getByRole('button', { name: 'Hoàn tác' }).click();
+  await page.getByRole('button', { name: 'Undo' }).click();
   await expect(address(page)).toHaveValue(/^\{\{host\}\}\/echo.*&thêm=1$/);
   await check(2);
   const { variables } = (await workspace.call('item.read', { id: collection })).doc as {
@@ -343,11 +346,11 @@ test('sửa thẳng tên biến bí mật trong bảng rồi đổi theo ở nơ
   await workspace.call('state.set', { key: 'environment', value: local });
   const page = await openApp();
   await page.keyboard.press('Meta+e');
-  await page.getByRole('button', { name: 'Việc khác với Máy tôi' }).click();
-  await page.getByRole('menuitem', { name: 'Mở', exact: true }).click();
-  await page.getByRole('combobox', { name: 'Tên, dòng 2' }).fill('khóa');
-  await page.getByLabel('Giá trị bí mật, dòng 2').click();
-  const follow = page.getByRole('button', { name: 'Đổi theo…' });
+  await page.getByRole('button', { name: 'More actions for Máy tôi' }).click();
+  await page.getByRole('menuitem', { name: 'Open', exact: true }).click();
+  await page.getByRole('combobox', { name: 'Name, row 2' }).fill('khóa');
+  await page.getByLabel('Secret value, row 2').click();
+  const follow = page.getByRole('button', { name: 'Update them…' });
   await expect(follow).toBeVisible();
   await page.keyboard.type('bi-mat-2');
   await page.keyboard.press('Enter');
@@ -357,13 +360,13 @@ test('sửa thẳng tên biến bí mật trong bảng rồi đổi theo ở nơ
   };
   await expect.poll(kept).toEqual(['khóa', 'token']);
   await follow.click();
-  const dialog = page.getByRole('dialog', { name: 'Đổi tên biến token' });
-  await expect(dialog.getByRole('textbox', { name: 'Tên mới' })).toHaveValue('khóa');
+  const dialog = page.getByRole('dialog', { name: 'Rename variable token' });
+  await expect(dialog.getByRole('textbox', { name: 'New name' })).toHaveValue('khóa');
   await dialog.getByRole('button', { name: /^Đổi tên ở/ }).click();
-  await expect(page.getByText('Đã đổi token thành khóa')).toBeVisible();
+  await expect(page.getByText('Renamed token to khóa')).toBeVisible();
   expect(await kept()).toEqual(['khóa']);
 
-  await openRequest(page, /Đăng nhập/);
+  await openRequest(page, /Sign in/);
   await send(page).click();
   await expect.poll(() => server.received.length).toBe(1);
   expect(server.received[0]?.headers.authorization).toBe('Bearer bi-mat-2');
@@ -376,35 +379,35 @@ test('khung Biến: gom biến cần điền, đổi môi trường, thêm biế
 }) => {
   const { local } = await fillSample(workspace, server.url);
   const page = await openApp();
-  await openRequest(page, /Đăng nhập/);
+  await openRequest(page, /Sign in/);
   await address(page).fill('{{host}}/login?a={{mã | base64}}&b={{?Mã OTP}}');
-  if (!(await page.getByRole('combobox', { name: 'Môi trường đang dùng' }).isVisible())) {
-    await page.getByRole('button', { name: 'Biến', exact: true }).last().click();
+  if (!(await page.getByRole('combobox', { name: 'Active environment' }).isVisible())) {
+    await page.getByRole('button', { name: 'Variables', exact: true }).last().click();
   }
-  const used = page.getByRole('region', { name: 'Request này dùng' });
+  const used = page.getByRole('region', { name: 'Used by this request' });
   const lacking = used.locator('[data-lacking]');
   await expect(lacking).toHaveCount(2);
-  await expect(used.getByText('2 cần giá trị')).toBeVisible();
+  await expect(used.getByText('2 need a value')).toBeVisible();
   await expect(lacking.filter({ hasText: 'token' })).toBeVisible();
-  await page.getByRole('combobox', { name: 'Môi trường đang dùng' }).click();
+  await page.getByRole('combobox', { name: 'Active environment' }).click();
   await page.getByRole('option', { name: 'Máy tôi' }).click();
   await expect(lacking).toHaveCount(1);
   await expect(lacking.getByText('mã', { exact: true })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Thêm biến hoặc bí mật' }).click();
-  await page.getByRole('menuitem', { name: 'Thêm biến' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Thêm biến' });
-  await dialog.getByRole('textbox', { name: 'Tên biến' }).fill('mã');
-  await dialog.getByRole('textbox', { name: 'Giá trị' }).fill('A42');
+  await page.getByRole('button', { name: 'Add variable or secret' }).click();
+  await page.getByRole('menuitem', { name: 'Add variable' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Add variable' });
+  await dialog.getByRole('textbox', { name: 'Variable name' }).fill('mã');
+  await dialog.getByRole('textbox', { name: 'Value' }).fill('A42');
   await page.keyboard.press('Enter');
   await expect(lacking).toHaveCount(0);
   const read = async () => (await workspace.call('item.read', { id: local })).doc;
   expect(JSON.stringify(await read())).not.toContain('A42');
 
   await page.getByRole('button', { name: 'Mở Máy tôi' }).click();
-  const own = page.getByRole('region', { name: 'Chỉ có trên máy này' });
+  const own = page.getByRole('region', { name: 'Only on this machine' });
   await expect(own.getByText('A42')).toBeVisible();
-  await own.getByRole('button', { name: 'Ghi vào file' }).click();
+  await own.getByRole('button', { name: 'Write to file' }).click();
   await expect(own).toBeHidden();
   await page.keyboard.press('Meta+s');
   await expect.poll(async () => JSON.stringify(await read())).toContain('A42');
@@ -426,11 +429,11 @@ test('a multiline secret is shown and edited in the Variables panel without losi
   await workspace.call('state.set', { key: 'environment', value: local });
   const page = await openApp();
   await openRequest(page, /Danh sách sách/);
-  await page.getByRole('button', { name: 'Biến của request' }).click();
-  const panel = page.getByRole('complementary', { name: 'Biến' });
+  await page.getByRole('button', { name: 'Request variables' }).click();
+  const panel = page.getByRole('complementary', { name: 'Variables' });
   await panel.getByRole('button', { name: /^key/ }).first().click();
-  const box = panel.getByRole('textbox', { name: 'Giá trị của key' });
-  await panel.getByRole('button', { name: 'Hiện giá trị' }).click();
+  const box = panel.getByRole('textbox', { name: 'Value of a key' });
+  await panel.getByRole('button', { name: 'Show value' }).click();
   await expect(box).toHaveValue(pem);
   await box.press('Meta+ArrowDown');
   await box.press('End');
@@ -456,10 +459,10 @@ test('pasting a multiline key into an empty secret box keeps it open and stores 
   await workspace.call('state.set', { key: 'environment', value: local });
   const page = await openApp();
   await openRequest(page, /Danh sách sách/);
-  await page.getByRole('button', { name: 'Biến của request' }).click();
-  const panel = page.getByRole('complementary', { name: 'Biến' });
+  await page.getByRole('button', { name: 'Request variables' }).click();
+  const panel = page.getByRole('complementary', { name: 'Variables' });
   await panel.getByRole('button', { name: /^key/ }).first().click();
-  const box = panel.getByRole('textbox', { name: 'Giá trị của key' });
+  const box = panel.getByRole('textbox', { name: 'Value of a key' });
   await expect(box).toHaveAttribute('type', 'password');
   await box.evaluate((field) => {
     const data = new DataTransfer();
@@ -488,10 +491,10 @@ test('a narrow window still shows every line of a secret and the button that sho
   const value = `${'a'.repeat(64)}\nlast line`;
   await workspace.call('variables.set', { scope, name: 'token', value, secret: true });
   await openApp();
-  await openSection(page, 'Môi trường');
+  await openSection(page, 'Environments');
   await page.getByTestId('sidebar').getByText('Dev').dblclick();
-  await page.getByRole('button', { name: 'Hiện giá trị' }).click();
-  const box = page.getByLabel('Giá trị bí mật, dòng 1');
+  await page.getByRole('button', { name: 'Show value' }).click();
+  const box = page.getByLabel('Secret value, row 1');
   await expect(box).toHaveValue(value);
   const hidden = await box.evaluate((field) => field.scrollHeight - field.clientHeight);
   expect(hidden).toBe(0);

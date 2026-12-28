@@ -43,18 +43,18 @@ test('người dùng cũ mở lên thấy đúng những gì đã xếp, và kh�
   // Chưa bấm gì thì chưa ghi khóa mới.
   expect((await workspace.call('state.all')).workspace).not.toHaveProperty(['open sections']);
   await page.getByRole('treeitem', { name: /API cửa hàng/ }).click();
-  await page.getByRole('treeitem', { name: /Đăng nhập/ }).click();
+  await page.getByRole('treeitem', { name: /Sign in/ }).click();
 
   // Đang chọn Môi trường thì tab Mục sáng, mục đó mở cùng Collections.
-  const rail = page.getByRole('navigation', { name: 'Các mục chính' });
-  await expect(rail.getByRole('button', { name: 'Mục', exact: true })).toHaveAttribute(
+  const rail = page.getByRole('navigation', { name: 'Main sections' });
+  await expect(rail.getByRole('button', { name: 'Items', exact: true })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
   const sidebar = page.getByTestId('sidebar');
   const head = (name: string) => sidebar.getByRole('button', { name, exact: true });
   await expect(head('Collections')).toHaveAttribute('aria-expanded', 'true');
-  await expect(head('Môi trường')).toHaveAttribute('aria-expanded', 'true');
+  await expect(head('Environments')).toHaveAttribute('aria-expanded', 'true');
 
   // Thứ tự và mục đã ẩn áp trong từng nhóm.
   const sections = await sidebar
@@ -62,7 +62,7 @@ test('người dùng cũ mở lên thấy đúng những gì đã xếp, và kh�
     .evaluateAll((all) => all.map((one) => one.getAttribute('data-section')));
   expect(sections).toEqual(['mocks', 'environments', 'collections', 'runs', 'trash']);
   await expect(rail.getByRole('button', { name: 'Git' })).toHaveCount(0);
-  await expect(rail.getByRole('button', { name: 'Lịch sử' })).toBeVisible();
+  await expect(rail.getByRole('button', { name: 'History' })).toBeVisible();
 
   const width = (id: string) =>
     page.locator(`#${id}`).evaluate((element) => (element as HTMLElement).offsetWidth);
@@ -71,7 +71,7 @@ test('người dùng cũ mở lên thấy đúng những gì đã xếp, và kh�
   await expect.poll(() => width('side-panel')).toBe(520);
   await expect(page.locator('#drawer')).toBeVisible();
 
-  await expect(page.locator('aside')).toHaveAttribute('aria-label', 'Biến');
+  await expect(page.locator('aside')).toHaveAttribute('aria-label', 'Variables');
   const icons = page.locator('aside [data-bar-item]');
   await expect
     .poll(() => icons.evaluateAll((all) => all.map((one) => one.getAttribute('data-bar-item'))))
@@ -79,7 +79,7 @@ test('người dùng cũ mở lên thấy đúng những gì đã xếp, và kh�
 
   // Ẩn Cookie từ bản cũ không làm mất menu Công cụ.
   const status = page.getByRole('contentinfo');
-  await expect(status.getByRole('button', { name: 'Công cụ' })).toBeVisible();
+  await expect(status.getByRole('button', { name: 'Tools' })).toBeVisible();
   await expect(status.getByRole('button', { name: /Console/ })).toHaveCount(0);
 
   // Không khóa nào bị xóa.
@@ -89,5 +89,5 @@ test('người dùng cũ mở lên thấy đúng những gì đã xếp, và kh�
 
   await openApp();
   await expect.poll(() => width('sidebar')).toBe(200);
-  await expect(head('Môi trường')).toHaveAttribute('aria-expanded', 'true');
+  await expect(head('Environments')).toHaveAttribute('aria-expanded', 'true');
 });

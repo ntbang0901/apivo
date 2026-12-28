@@ -16,9 +16,9 @@ export function TargetPicker({ targets, value, onChange }: Props) {
   const current = targets.find(({ id }) => id === value);
   return (
     <SearchSelect
-      label={t('Ngôn ngữ của mã')}
-      search={t('Tìm ngôn ngữ hoặc thư viện')}
-      nothing={t('Không có ngôn ngữ này')}
+      label={t('Code language')}
+      search={t('Find a language or library')}
+      nothing={t('No such language')}
       value={value}
       groups={groups}
       onChange={onChange}

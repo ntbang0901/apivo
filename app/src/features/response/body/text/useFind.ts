@@ -169,10 +169,10 @@ export function useFind(
           clear(
             error instanceof TooSlow
               ? {
-                  short: t('Chạy quá lâu'),
-                  why: t('Biểu thức này chạy quá lâu nên đã bị dừng'),
+                  short: t('Took too long'),
+                  why: t('This expression took too long and was stopped'),
                 }
-              : { short: t('Biểu thức sai'), why: t('Biểu thức chính quy viết sai') },
+              : { short: t('Bad expression'), why: t('Invalid regular expression') },
           );
         },
       );

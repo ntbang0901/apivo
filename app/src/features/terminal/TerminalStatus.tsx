@@ -9,7 +9,7 @@ export function TerminalStatus() {
   const isOpen = drawer === 'terminal';
   return (
     <StatusButton
-      title={isOpen ? t('Đóng terminal') : t('Mở terminal')}
+      title={isOpen ? t('Close terminal') : t('Open terminal')}
       shortcut={useShortcut('view.terminal')}
       active={isOpen}
       onClick={() => (isOpen ? showArea('drawer', null) : void toggleTerminal())}

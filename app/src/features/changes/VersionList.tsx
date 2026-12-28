@@ -39,7 +39,7 @@ export function VersionList({ versions, onOpen, onRestoreAll, current }: Props) 
                 icon={RotateCcw}
                 onClick={() => onRestoreAll(version)}
               >
-                {t('Đưa tất cả về lúc này…')}
+                {t('Restore everything to this point…')}
               </Button>
             )}
           </li>
@@ -47,7 +47,7 @@ export function VersionList({ versions, onOpen, onRestoreAll, current }: Props) 
       </ol>
       {versions.length > shown && (
         <Button variant="ghost" size="sm" onClick={() => setShown(shown + PAGE)}>
-          {t('Xem thêm {count} lần cũ hơn', { count: versions.length - shown })}
+          {t('Show {count} older {count:entry|entries}', { count: versions.length - shown })}
         </Button>
       )}
     </>

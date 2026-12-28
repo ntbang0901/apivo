@@ -31,23 +31,23 @@ export function menuFor(id: string): MenuEntry[] {
   const canBeCode = node.mock?.answers === 'examples' && Boolean(node.mock.collection);
   return [
     runningMock(id)
-      ? { label: t('Dừng'), icon: Square, onSelect: () => void stopMock(id) }
-      : { label: t('Chạy'), icon: Play, onSelect: () => void startMock(id) },
-    { label: t('Chép URL'), icon: Copy, onSelect: () => void copyUrl(urlOf(id)) },
+      ? { label: t('Stop'), icon: Square, onSelect: () => void stopMock(id) }
+      : { label: t('Run'), icon: Play, onSelect: () => void startMock(id) },
+    { label: t('Copy URL'), icon: Copy, onSelect: () => void copyUrl(urlOf(id)) },
     '-',
-    { label: t('Mở'), icon: Server, onSelect: () => openItem(id) },
-    { label: t('Mở thư mục chứa file'), icon: FolderOpen, onSelect: () => void revealFile(id) },
+    { label: t('Open'), icon: Server, onSelect: () => openItem(id) },
+    { label: t('Open containing folder'), icon: FolderOpen, onSelect: () => void revealFile(id) },
     {
-      label: t('Đổi tên'),
+      label: t('Rename'),
       icon: PencilLine,
       onSelect: () => useMocks.setState({ renaming: id }),
     },
-    { label: t('Nhân bản'), icon: CopyPlus, onSelect: () => void duplicateItems([id]) },
+    { label: t('Duplicate'), icon: CopyPlus, onSelect: () => void duplicateItems([id]) },
     ...(canBeCode
-      ? [{ label: t('Chuyển thành code'), icon: FileCode2, onSelect: () => void toCode(id) }]
+      ? [{ label: t('Convert to code'), icon: FileCode2, onSelect: () => void toCode(id) }]
       : []),
     '-',
-    { label: t('Xóa'), icon: Trash2, danger: true, onSelect: () => void removeItems([id]) },
+    { label: t('Delete'), icon: Trash2, danger: true, onSelect: () => void removeItems([id]) },
   ];
 }
 
@@ -57,14 +57,14 @@ export function collectionEntries(nodes: TreeNode[]): MenuEntry[] {
   if (nodes.length !== 1 || node?.kind !== 'collection' || node.problem) return [];
   const make = () => void makeMock({ type: 'collection', id: node.id });
   const known = mocksOf(node.id);
-  if (!known.length) return [{ label: t('Dựng mock'), icon: Server, onSelect: make }];
+  if (!known.length) return [{ label: t('Build mock'), icon: Server, onSelect: make }];
   return [
     ...known.map((id) => ({
-      label: t('Mở mock {name}', { name: nameOf(nodeOf(id) ?? { id, name: '' }) }),
+      label: t('Open mock {name}', { name: nameOf(nodeOf(id) ?? { id, name: '' }) }),
       icon: Server,
       onSelect: () => openItem(id),
     })),
-    { label: t('Dựng thêm mock'), icon: CopyPlus, onSelect: make },
+    { label: t('Build another mock'), icon: CopyPlus, onSelect: make },
   ];
 }
 
@@ -73,11 +73,11 @@ export function datasetEntries(nodes: TreeNode[]): MenuEntry[] {
   if (!node || node.problem) return [];
   const make = async () => {
     const isAgreed = await confirm({
-      title: t('Dựng mock từ {name}?', { name: nameOf(node) }),
+      title: t('Build a mock from {name}?', { name: nameOf(node) }),
       message: copiesData(),
-      confirmLabel: t('Dựng mock'),
+      confirmLabel: t('Build mock'),
     });
     if (isAgreed) await makeMock({ type: 'dataset', id: node.id });
   };
-  return [{ label: t('Dựng mock'), icon: Server, onSelect: () => void make() }];
+  return [{ label: t('Build mock'), icon: Server, onSelect: () => void make() }];
 }

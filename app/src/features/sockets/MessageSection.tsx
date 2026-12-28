@@ -29,7 +29,7 @@ export function MessageSection({ id }: { id: string }) {
         <Held id={id} />
         <PayloadEditor
           id={id}
-          label={t('Nội dung tin')}
+          label={t('Message content')}
           kinds={KINDS}
           value={doc.message}
           onChange={(message) => editDoc<'websocket'>(id, { message })}
@@ -54,15 +54,15 @@ function Actions({ id }: { id: string }) {
     <>
       {loaded && !isSame && (
         <Button size="sm" onClick={() => updateSaved(id, loaded.id)}>
-          {t('Cập nhật tin đã lưu')}
+          {t('Update saved message')}
         </Button>
       )}
       {!isSame && (
         <Button size="sm" variant="ghost" icon={Save} onClick={() => saveComposed(id)}>
-          {loaded ? t('Lưu thành tin mới') : t('Lưu tin')}
+          {loaded ? t('Save as new message') : t('Save message')}
         </Button>
       )}
-      {!open && <span className={styles.off}>{t('Chưa nối')}</span>}
+      {!open && <span className={styles.off}>{t('Not connected')}</span>}
       <Button
         size="sm"
         variant="primary"
@@ -70,7 +70,7 @@ function Actions({ id }: { id: string }) {
         shortcut={open ? keys : undefined}
         onClick={() => void sendComposed(id)}
       >
-        {open ? t('Gửi') : t('Nối rồi gửi')}
+        {open ? t('Send') : t('Connect and send')}
       </Button>
     </>
   );
@@ -90,18 +90,18 @@ function Held({ id }: { id: string }) {
       actions={
         <>
           <Button size="sm" onClick={() => void allow()}>
-            {t('Cho phép máy này rồi gửi')}
+            {t('Allow this host and send')}
           </Button>
           <IconButton
             size="sm"
             icon={X}
-            label={t('Thôi, không gửi tin này')}
+            label={t("Don't send this message")}
             onClick={() => dismissHeld(id)}
           />
         </>
       }
     >
-      {t('Chưa gửi. Giá trị {name} trong két không được phép tới {host}', {
+      {t('Not sent. The vault value {name} is not allowed to reach {host}', {
         name: barred.name,
         host: barred.host,
       })}

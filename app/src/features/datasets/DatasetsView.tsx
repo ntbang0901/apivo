@@ -39,9 +39,9 @@ import { useDatasets, usePicked } from './state';
 import { openYaml } from './yaml';
 
 const ways = (): MenuEntry[] => [
-  { label: t('Dataset từ file…'), icon: FilePlus2, onSelect: () => void newFromFile() },
-  { label: t('Dữ liệu mẫu: 100 khách'), icon: Sparkles, onSelect: () => void useSample() },
-  { label: t('Sinh dữ liệu…'), icon: Wand2, onSelect: () => void openGenerate(null) },
+  { label: t('Dataset from a file…'), icon: FilePlus2, onSelect: () => void newFromFile() },
+  { label: t('Sample data: 100 customers'), icon: Sparkles, onSelect: () => void useSample() },
+  { label: t('Generate data…'), icon: Wand2, onSelect: () => void openGenerate(null) },
 ];
 
 export const useDatasetMatches = (query: string): number =>
@@ -64,32 +64,32 @@ export function DatasetsView() {
   }, [known]);
   return (
     <SidebarFrame
-      title={t('Dữ liệu')}
+      title={t('Data')}
       actions={
         <Menu align="end" items={ways}>
-          <IconButton label={t('Dataset mới')} icon={Plus} size="sm" />
+          <IconButton label={t('New dataset')} icon={Plus} size="sm" />
         </Menu>
       }
     >
       {datasets.length === 0 ? (
         <EmptyState
           icon={Database}
-          title={t('Chưa có dataset')}
+          title={t('No datasets yet')}
           actions={
             <>
               <Button icon={FilePlus2} onClick={() => void newFromFile()}>
-                {t('Chọn file…')}
+                {t('Choose a file…')}
               </Button>
               <Button icon={Sparkles} onClick={() => void useSample()}>
-                {t('Dùng dữ liệu mẫu')}
+                {t('Use sample data')}
               </Button>
               <Button icon={Wand2} onClick={() => void openGenerate(null)}>
-                {t('Sinh dữ liệu…')}
+                {t('Generate data…')}
               </Button>
             </>
           }
         >
-          {t('Hỏi file CSV, JSON, Excel bằng SQL, rồi chạy collection với từng dòng.')}
+          {t('Query CSV, JSON and Excel files with SQL, then run a collection once per row.')}
         </EmptyState>
       ) : (
         <ul className={styles.list}>
@@ -118,7 +118,7 @@ function Row({ id }: { id: string }) {
   const toggle = () =>
     useDatasets.setState((state) => ({ unfolded: { ...state.unfolded, [id]: !unfolded } }));
   const ask = async () => {
-    const name = await askName(t('Đổi tên dataset'), node.name, []);
+    const name = await askName(t('Rename dataset'), node.name, []);
     if (name) await rename(id, name);
   };
   const add = async () => {
@@ -127,16 +127,24 @@ function Row({ id }: { id: string }) {
     if (docOf(id)) await addFile(id);
   };
   const menu = (): MenuEntry[] => [
-    { label: t('Mở'), icon: Database, onSelect: () => openDataset(id) },
-    !problem && { label: t('Thêm nguồn từ file…'), icon: FilePlus2, onSelect: () => void add() },
-    { label: t('Sửa dạng YAML'), icon: FileCode, onSelect: () => void openYaml(id) },
+    { label: t('Open'), icon: Database, onSelect: () => openDataset(id) },
+    !problem && {
+      label: t('Add a source from a file…'),
+      icon: FilePlus2,
+      onSelect: () => void add(),
+    },
+    { label: t('Edit as YAML'), icon: FileCode, onSelect: () => void openYaml(id) },
     '-',
-    !problem && { label: t('Đổi tên…'), icon: PencilLine, onSelect: () => void ask() },
-    !problem && { label: t('Nhân bản'), icon: CopyPlus, onSelect: () => void duplicateItems([id]) },
-    { label: t('Hiện file'), icon: FolderOpen, onSelect: () => void revealFile(id) },
+    !problem && { label: t('Rename…'), icon: PencilLine, onSelect: () => void ask() },
+    !problem && {
+      label: t('Duplicate'),
+      icon: CopyPlus,
+      onSelect: () => void duplicateItems([id]),
+    },
+    { label: t('Show file'), icon: FolderOpen, onSelect: () => void revealFile(id) },
     ...datasetMenu(node),
     '-',
-    { label: t('Xóa'), icon: Trash2, danger: true, onSelect: () => void removeDataset(id) },
+    { label: t('Delete'), icon: Trash2, danger: true, onSelect: () => void removeDataset(id) },
   ];
   return (
     <li>
@@ -147,8 +155,8 @@ function Row({ id }: { id: string }) {
             className={styles.fold}
             aria-label={
               unfolded
-                ? t('Thu lại {name}', { name: nameOf(node) })
-                : t('Mở ra {name}', { name: nameOf(node) })
+                ? t('Collapse {name}', { name: nameOf(node) })
+                : t('Expand {name}', { name: nameOf(node) })
             }
             aria-expanded={unfolded}
             onClick={toggle}
@@ -166,12 +174,16 @@ function Row({ id }: { id: string }) {
               <ItemName name={node.name} />
             </span>
             {(problem || broken || lost) && (
-              <TriangleAlert size={13} aria-label={t('Có nguồn hỏng')} className={styles.warn} />
+              <TriangleAlert
+                size={13}
+                aria-label={t('A source has a problem')}
+                className={styles.warn}
+              />
             )}
           </button>
           <Menu align="end" items={menu}>
             <IconButton
-              label={t('Việc khác với {name}', { name: nameOf(node) })}
+              label={t('More actions for {name}', { name: nameOf(node) })}
               icon={MoreHorizontal}
               size="sm"
               className={styles.more}
@@ -199,7 +211,9 @@ function Row({ id }: { id: string }) {
               </button>
             </li>
           ))}
-          {!problem && !node.parts?.length && <li className={styles.none}>{t('Chưa có nguồn')}</li>}
+          {!problem && !node.parts?.length && (
+            <li className={styles.none}>{t('No sources yet')}</li>
+          )}
         </ul>
       )}
     </li>

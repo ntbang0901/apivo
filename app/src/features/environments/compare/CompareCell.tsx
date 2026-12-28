@@ -25,7 +25,7 @@ interface Props {
 export function CompareCell(props: Props) {
   const { id, name, secret, cell, local } = props;
   const environment = useTree(({ nodes }) => nodes[id]?.name ?? '');
-  const label = t('{name} trong {environment}', { name, environment });
+  const label = t('{name} in {environment}', { name, environment });
   return (
     <td
       className={clsx(
@@ -68,7 +68,7 @@ function PlainInput({ id, name, cell, label }: Props & { label: string }) {
       className={styles.value}
       rows={Math.min(MOST_ROWS, (typed ?? value).split('\n').length)}
       value={typed ?? value}
-      placeholder={cell.state === 'missing' ? t('Thiếu') : textIn(cell) || t('trống')}
+      placeholder={cell.state === 'missing' ? t('Missing') : textIn(cell) || t('empty')}
       spellCheck={false}
       autoComplete="off"
       onChange={(event) => setTyped(event.target.value)}
@@ -84,7 +84,7 @@ function SecretInput({ id, name, cell, local, label }: Props & { label: string }
   const done = () => {
     if (!typed) return;
     setTyped('');
-    void attempt(t('Chưa cất được giá trị'), () =>
+    void attempt(t("Couldn't store the value"), () =>
       declareVariable({ scope: id, name, value: typed, secret: true }),
     );
   };
@@ -95,7 +95,7 @@ function SecretInput({ id, name, cell, local, label }: Props & { label: string }
       className={styles.value}
       value={typed}
       placeholder={
-        has ? '••••••••' : cell.state === 'missing' ? t('Thiếu') : t('Chưa có trên máy này')
+        has ? '••••••••' : cell.state === 'missing' ? t('Missing') : t('Not on this machine yet')
       }
       autoComplete="off"
       onChange={(event) => setTyped(event.target.value)}
@@ -114,19 +114,19 @@ function Note({
   secret: boolean;
   local: LocalValue | undefined;
 }) {
-  if (cell.state === 'off') return <small>{t('Dòng này đang tắt')}</small>;
+  if (cell.state === 'off') return <small>{t('This row is turned off')}</small>;
   if (cell.state === 'inherited') {
-    return <small>{t('Lấy từ {name}', { name: nodeOf(cell.from)?.name ?? '' })}</small>;
+    return <small>{t('From {name}', { name: nodeOf(cell.from)?.name ?? '' })}</small>;
   }
-  if (cell.state === 'local') return <small>{t('Chỉ có trên máy này')}</small>;
+  if (cell.state === 'local') return <small>{t('Only on this machine')}</small>;
   if (secret && isExposed(cell)) {
-    return <small className={styles.exposed}>{t('Đang là chữ thường trong file')}</small>;
+    return <small className={styles.exposed}>{t('Plain text in the file')}</small>;
   }
   if (secret || cell.state !== 'own' || !local) return null;
-  if (local.removed) return <small>{t('Trên máy này, script đã xóa biến')}</small>;
+  if (local.removed) return <small>{t('On this machine, a script deleted the variable')}</small>;
   const own = valueText(local.value);
   return own === valueText(cell.row.value) ? null : (
-    <small title={own}>{t('Máy này đang dùng: {value}', { value: own })}</small>
+    <small title={own}>{t('This machine uses: {value}', { value: own })}</small>
   );
 }
 
@@ -147,15 +147,15 @@ function move(event: KeyboardEvent<HTMLElement>, forget: () => void): void {
 async function write(id: string, name: string, text: string): Promise<void> {
   const before = await readEnvironment(id);
   if (!before) return;
-  const done = await attempt(t('Chưa ghi được giá trị'), async () => {
+  const done = await attempt(t("Couldn't write the value"), async () => {
     await amendItem<'environment'>(id, (doc) => withValue(doc, name, text) as typeof doc);
     return true;
   });
   if (!done) return;
   undoable(
-    t('Đã sửa {name} trong {environment}', { name, environment: before.name }),
+    t('Changed {name} in {environment}', { name, environment: before.name }),
     () =>
-      attempt(t('Chưa hoàn tác được'), () =>
+      attempt(t("Couldn't undo"), () =>
         amendItem<'environment'>(id, (doc) => ({ ...doc, variables: restored(doc, before, name) })),
       ),
     { quiet: true },

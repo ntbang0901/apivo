@@ -35,13 +35,13 @@ export function Timeline({ timings, reused = false }: Props) {
         );
       })}
       <div className={styles.total}>
-        <span className={styles.name}>{t('Tổng cộng')}</span>
+        <span className={styles.name}>{t('Total')}</span>
         <span />
         <span className={styles.length}>{formatMs(total)}</span>
       </div>
       {slowest && phases.length > 1 && (
         <p className={styles.note}>
-          {t('Lâu nhất: {phase}, {percent}% tổng thời gian.', {
+          {t('Slowest: {phase}, {percent}% of the total time.', {
             phase: slowest.name,
             percent: Math.min(100, Math.round((slowest.ms / total) * 100)),
           })}
@@ -49,7 +49,7 @@ export function Timeline({ timings, reused = false }: Props) {
       )}
       {reused && (
         <p className={styles.note}>
-          {t('Dùng lại kết nối đã mở, nên không phải tìm địa chỉ và bắt tay lại.')}
+          {t('Reused an open connection, so there was no address lookup or handshake.')}
         </p>
       )}
     </div>

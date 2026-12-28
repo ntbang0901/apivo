@@ -6,8 +6,8 @@ import { docOf, useDocs } from '@/state/docs';
 import { useSends } from '@/state/send';
 import { activeItem } from '@/state/tabs';
 import { GroupChecks, RequestChecks } from './ChecksSection';
-import { english } from './english';
 import { useCheckMark } from './results';
+import { vietnamese } from './vietnamese';
 
 /** Request đang mở mà đã có response để dựng bảng. Lời gọi gRPC cũng có response, nhưng không có bảng. */
 function answered(): string | null {
@@ -22,11 +22,11 @@ const useCount = (id: string) =>
     return doc && 'checks' in doc ? doc.checks.length : 0;
   });
 
-const section = { id: 'checks', title: () => t('Kiểm tra§bảng'), order: 70, holds: ['checks'] };
+const section = { id: 'checks', title: () => t('Checks'), order: 70, holds: ['checks'] };
 
 export const checks: Feature = {
   id: 'checks',
-  english,
+  vietnamese,
   requestSections: [
     { ...section, component: RequestChecks, useMark: (id) => useCheckMark(id, useCount(id)) },
   ],
@@ -34,7 +34,7 @@ export const checks: Feature = {
   commands: [
     {
       id: 'checks.fromResponse',
-      title: () => t('Tạo kiểm tra từ response'),
+      title: () => t('Create checks from the response'),
       icon: ListChecks,
       menu: ['request', 135],
       enabled: () => answered() !== null,
@@ -52,7 +52,7 @@ export const checks: Feature = {
         report.response
           ? [
               {
-                label: t('Tạo kiểm tra từ response'),
+                label: t('Create checks from the response'),
                 icon: ListChecks,
                 onSelect: () => void checksFromResponse(id),
               },

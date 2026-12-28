@@ -56,10 +56,10 @@ export function resetLayout(): void {
   joinPanes();
   changeSettings({ requestLayout: 'rows' });
   redraw();
-  toast(t('Đã đặt lại bố cục'), {
+  toast(t('Layout reset'), {
     kind: 'ok',
     action: {
-      label: t('Hoàn tác'),
+      label: t('Undo'),
       run: () => {
         restoreAll('app', before.app);
         restoreAll('workspace', before.workspace);

@@ -22,7 +22,7 @@ function homeOf(targets: string[]): string | null {
 }
 
 const change = (home: string, work: (runs: RunConfig[]) => RunConfig[]) =>
-  attempt(t('Chưa lưu được cách chạy'), async () => {
+  attempt(t("Couldn't save the run configuration"), async () => {
     await amendItem<'collection'>(home, (doc) => ({ ...doc, runs: work(doc.runs) }));
     return true;
   });
@@ -53,34 +53,34 @@ function Choices({ tab, home, state }: { tab: string; home: string; state: RunSt
 
   const saveNew = async () => {
     const name = await ask({
-      title: t('Lưu cách chạy'),
-      label: t('Tên'),
-      placeholder: t('Ví dụ: Kiểm tra nhanh'),
-      submitLabel: t('Lưu'),
+      title: t('Save run configuration'),
+      label: t('Name'),
+      placeholder: t('Example: Smoke test'),
+      submitLabel: t('Save'),
       check: (name) =>
-        runs.some((run) => run.name === name.trim()) ? t('Tên này đã có rồi') : null,
+        runs.some((run) => run.name === name.trim()) ? t('This name is taken') : null,
     });
     if (!name) return;
     if (!(await change(home, (list) => [...list, kept(state, home, name)]))) return;
     named(name);
-    toast(t('Đã lưu “{name}” vào collection', { name }), {
+    toast(t('Saved “{name}” in the collection', { name }), {
       kind: 'ok',
-      description: t('Dòng lệnh chạy được bằng --run "{name}".', { name }),
+      description: t('The command line runs it with --run "{name}".', { name }),
     });
   };
   const update = async (name: string) => {
     const next = kept(state, home, name);
     const done = await change(home, (list) => list.map((run) => (run.name === name ? next : run)));
-    if (done) toast(t('Đã lưu “{name}” vào collection', { name }), { kind: 'ok' });
+    if (done) toast(t('Saved “{name}” in the collection', { name }), { kind: 'ok' });
   };
   const rename = async (old: string) => {
     const name = await ask({
-      title: t('Đổi tên cách chạy'),
-      label: t('Tên'),
+      title: t('Rename run configuration'),
+      label: t('Name'),
       initial: old,
       check: (name) =>
         name.trim() !== old && runs.some((run) => run.name === name.trim())
-          ? t('Tên này đã có rồi')
+          ? t('This name is taken')
           : null,
     });
     if (!name || name === old) return;
@@ -94,7 +94,7 @@ function Choices({ tab, home, state }: { tab: string; home: string; state: RunSt
     const at = runs.indexOf(removed);
     if (!(await change(home, (list) => list.filter((run) => run.name !== name)))) return;
     named('');
-    undoable(t('Đã xóa cách chạy “{name}”', { name }), async () => {
+    undoable(t('Deleted “{name}”', { name }), async () => {
       const done = await change(home, (list) =>
         list.some((run) => run.name === name) ? list : list.toSpliced(at, 0, removed),
       );
@@ -105,7 +105,7 @@ function Choices({ tab, home, state }: { tab: string; home: string; state: RunSt
   const items = (): MenuEntry[] => [
     ...(runs.length
       ? [
-          { heading: t('Cách chạy đã lưu') },
+          { heading: t('Saved configurations') },
           ...runs.map((run) => ({
             label: run.name,
             checked: run.name === own?.name,
@@ -115,20 +115,20 @@ function Choices({ tab, home, state }: { tab: string; home: string; state: RunSt
         ]
       : []),
     isChanged && {
-      label: t('Lưu thay đổi vào “{name}”', { name: own.name }),
+      label: t('Save changes to “{name}”', { name: own.name }),
       icon: Save,
       onSelect: () => void update(own.name),
     },
-    { label: t('Lưu thành cách chạy mới…'), icon: FilePlus2, onSelect: () => void saveNew() },
-    own && { label: t('Đổi tên…'), icon: PencilLine, onSelect: () => void rename(own.name) },
+    { label: t('Save as new…'), icon: FilePlus2, onSelect: () => void saveNew() },
+    own && { label: t('Rename…'), icon: PencilLine, onSelect: () => void rename(own.name) },
     {
-      label: t('Về mặc định'),
+      label: t('Back to defaults'),
       icon: RotateCcw,
       onSelect: () => changeTab(tab, { config: blankConfig() }),
     },
     own && '-',
     own && {
-      label: t('Xóa “{name}”', { name: own.name }),
+      label: t('Delete “{name}”', { name: own.name }),
       icon: Trash2,
       danger: true,
       onSelect: () => void remove(own),
@@ -137,8 +137,8 @@ function Choices({ tab, home, state }: { tab: string; home: string; state: RunSt
   return (
     <Menu align="end" items={items}>
       <Button size="sm" icon={Bookmark}>
-        {own ? own.name : t('Cách chạy đã lưu')}
-        {isChanged && ` · ${t('đã sửa')}`}
+        {own ? own.name : t('Saved configurations')}
+        {isChanged && ` · ${t('edited')}`}
       </Button>
     </Menu>
   );

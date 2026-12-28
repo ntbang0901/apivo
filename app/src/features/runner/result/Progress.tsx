@@ -35,7 +35,7 @@ export function Progress({ loaded }: { loaded: Loaded }) {
             {label}
           </span>
           <span className={styles.fact}>
-            {t('{done}/{total} request', {
+            {t('{done}/{total} requests', {
               done: formatNumber(counts.done),
               total: formatNumber(counts.planned),
             })}
@@ -43,12 +43,12 @@ export function Progress({ loaded }: { loaded: Loaded }) {
           <span className={styles.fact}>{formatMs(elapsed)}</span>
           {speed > 0 && (
             <span className={styles.fact}>
-              {t('{speed} request/giây', { speed: formatNumber(speed, speed < 10 ? 1 : 0) })}
+              {t('{speed} requests/s', { speed: formatNumber(speed, speed < 10 ? 1 : 0) })}
             </span>
           )}
           {isRunning && current && (
             <span className={styles.now}>
-              {t('Đang chạy {name}', { name: namedOr(current.name) })}
+              {t('Running {name}', { name: namedOr(current.name) })}
             </span>
           )}
           {!isRunning && (
@@ -64,7 +64,7 @@ export function Progress({ loaded }: { loaded: Loaded }) {
           kind="warn"
           actions={
             <Button size="sm" variant="primary" onClick={() => showAsks(waiting)}>
-              {t('Trả lời')}
+              {t('Answer')}
             </Button>
           }
         >
@@ -74,13 +74,13 @@ export function Progress({ loaded }: { loaded: Loaded }) {
       {lostItsVariables(loaded) && (
         <Banner kind="warn">
           {t(
-            'Đã dừng khi nhiều vòng đang chạy cùng lúc, nên những gì collection chạy dở đã đổi trong biến không được giữ.',
+            'Stopped while several iterations were running at the same time, so the variable changes of the unfinished collection were not kept.',
           )}
         </Banner>
       )}
       {summary?.writeError && (
         <Banner kind="error">
-          {t('Một phần kết quả không ghi được xuống đĩa: {why}', { why: summary.writeError })}
+          {t("Some results couldn't be written to disk: {why}", { why: summary.writeError })}
         </Banner>
       )}
       {summary?.stoppedBy && <Banner kind="warn">{sentence(summary.stoppedBy)}</Banner>}
@@ -111,18 +111,18 @@ function Bar({ counts, isRunning }: { counts: RunCounts; isRunning: boolean }) {
   const { planned, done, passed, failed, errors, skipped } = counts;
   const total = Math.max(planned, done, 1);
   const parts = [
-    { id: 'passed', count: passed, label: t('Đạt') },
-    { id: 'failed', count: failed, label: t('Hỏng') },
-    { id: 'error', count: errors, label: t('Lỗi gửi') },
-    { id: 'skipped', count: skipped, label: t('Bỏ qua') },
-    { id: 'rest', count: total - done, label: isRunning ? t('Còn lại') : t('Chưa chạy') },
+    { id: 'passed', count: passed, label: t('Passed') },
+    { id: 'failed', count: failed, label: t('Failed') },
+    { id: 'error', count: errors, label: t('Send errors') },
+    { id: 'skipped', count: skipped, label: t('Skipped') },
+    { id: 'rest', count: total - done, label: isRunning ? t('Remaining') : t('Not run') },
   ].filter(({ count }) => count > 0);
   const words = parts.map(({ label, count }) => `${label} ${formatNumber(count)}`).join(', ');
   return (
     <Tooltip content={words}>
       <div
         role="progressbar"
-        aria-label={t('Tiến độ')}
+        aria-label={t('Progress')}
         aria-valuemin={0}
         aria-valuemax={total}
         aria-valuenow={done}

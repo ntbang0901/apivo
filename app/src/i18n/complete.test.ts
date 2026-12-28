@@ -2,8 +2,8 @@ import { tsxLanguage, typescriptLanguage } from '@codemirror/lang-javascript';
 import { describe, expect, it } from 'vitest';
 import { FEATURES } from '@/features';
 import { register } from '@/shell/registry';
-import { type Dictionary, englishOf, PLACE } from '.';
-import { en } from './en';
+import { type Dictionary, PLACE, vietnameseOf } from '.';
+import { en } from './vi';
 
 const sources = import.meta.glob<string>(
   ['/src/**/*.{ts,tsx}', '!/src/**/*.test.*', '!/src/**/english.ts', '!/src/i18n/en.ts'],
@@ -55,21 +55,22 @@ register(...FEATURES);
 describe('bản tiếng Anh', () => {
   it('có đủ cho mọi câu trên màn hình', () => {
     expect(keys.length).toBeGreaterThan(500);
-    expect(keys.filter((key) => englishOf(key) === undefined)).toEqual([]);
+    expect(keys.filter((key) => vietnameseOf(key) === undefined)).toEqual([]);
   });
 
   it('mỗi câu chỉ có một bản dịch, vì bản sau đè mất bản trước ở mọi chỗ dùng câu đó', () => {
     const all: [string, Dictionary][] = [
       ['i18n', en],
-      ...FEATURES.map((feature): [string, Dictionary] => [feature.id, feature.english ?? {}]),
+      ...FEATURES.map((feature): [string, Dictionary] => [feature.id, feature.vietnamese ?? {}]),
     ];
     const seen = new Map<string, [string, string]>();
     const clashes: string[] = [];
     for (const [where, dictionary] of all) {
-      for (const [text, english] of Object.entries(dictionary)) {
-        const [before, first] = seen.get(text) ?? [where, english];
-        if (first !== english) clashes.push(`${text}: ${before} "${first}", ${where} "${english}"`);
-        else seen.set(text, [where, english]);
+      for (const [text, vietnamese] of Object.entries(dictionary)) {
+        const [before, first] = seen.get(text) ?? [where, vietnamese];
+        if (first !== vietnamese)
+          clashes.push(`${text}: ${before} "${first}", ${where} "${vietnamese}"`);
+        else seen.set(text, [where, vietnamese]);
       }
     }
     expect(clashes).toEqual([]);
@@ -77,12 +78,12 @@ describe('bản tiếng Anh', () => {
 
   it('không còn bản dịch của câu đã bỏ', () => {
     const used = new Set(keys);
-    const all = [en, ...FEATURES.map(({ english }) => english ?? {})];
+    const all = [en, ...FEATURES.map(({ vietnamese }) => vietnamese ?? {})];
     expect(all.flatMap(Object.keys).filter((key) => !used.has(key))).toEqual([]);
   });
 
   it('giữ nguyên các chỗ điền giá trị', () => {
-    expect(keys.filter((key) => shown(englishOf(key) ?? key) !== shown(key))).toEqual([]);
+    expect(keys.filter((key) => shown(vietnameseOf(key) ?? key) !== shown(key))).toEqual([]);
   });
 
   it('không sót chữ tiếng Việt nào nằm ngoài t(), và t() luôn nhận câu viết thẳng', () => {

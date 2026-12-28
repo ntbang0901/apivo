@@ -46,38 +46,38 @@ export function ItemsHead() {
   const shortcut = useShortcut('app.new');
   const more = (): MenuEntry[] => [
     {
-      label: t('Tạo từ mẫu…'),
+      label: t('Create from a template…'),
       icon: LayoutTemplate,
       onSelect: () => runCommand('template.use'),
     },
     '-',
-    { label: t('Mở hết'), icon: ChevronsUpDown, onSelect: openEverything },
-    { label: t('Thu gọn hết'), icon: ChevronsDownUp, onSelect: closeEverything },
+    { label: t('Expand all'), icon: ChevronsUpDown, onSelect: openEverything },
+    { label: t('Collapse all'), icon: ChevronsDownUp, onSelect: closeEverything },
     canPaste(null) && '-',
-    canPaste(null) && { label: t('Dán'), icon: ClipboardPaste, onSelect: () => void paste(null) },
+    canPaste(null) && { label: t('Paste'), icon: ClipboardPaste, onSelect: () => void paste(null) },
     '-',
-    { heading: t('Thứ tự các collection') },
-    view('manual', t('Tự sắp')),
-    view('name', t('Theo tên')),
-    view('recent', t('Mới dùng trước')),
+    { heading: t('Collection order') },
+    view('manual', t('Manual')),
+    view('name', t('By name')),
+    view('recent', t('Recently used first')),
     '-',
-    { label: t('Ẩn hiện mục'), items: barMenu('rail') },
-    { label: t('Thùng rác'), icon: Trash2, onSelect: () => runCommand('trash.open') },
+    { label: t('Show and hide sections'), items: barMenu('rail') },
+    { label: t('Trash'), icon: Trash2, onSelect: () => runCommand('trash.open') },
   ];
   return (
     <div className={styles.head}>
       <FilterBar />
       <Menu items={groupedCreators} search={creatorSearch()}>
-        <IconButton label={t('Tạo mới')} icon={Plus} size="sm" shortcut={shortcut} data-new />
+        <IconButton label={t('Create')} icon={Plus} size="sm" shortcut={shortcut} data-new />
       </Menu>
       <IconButton
-        label={t('Nhập dữ liệu')}
+        label={t('Import data')}
         icon={FolderDown}
         size="sm"
         onClick={() => runCommand('import.open')}
       />
       <Menu align="end" items={more}>
-        <IconButton label={t('Việc khác với cây')} icon={MoreHorizontal} size="sm" />
+        <IconButton label={t('More actions for the tree')} icon={MoreHorizontal} size="sm" />
       </Menu>
     </div>
   );

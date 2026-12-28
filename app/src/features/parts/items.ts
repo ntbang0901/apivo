@@ -22,20 +22,20 @@ export async function attempt<T>(problem: string, work: () => Promise<T>): Promi
 }
 
 export async function createItem(doc: Doc, place: Spot): Promise<string | null> {
-  const created = await attempt(t('Chưa tạo được'), () => call('item.create', { doc, place }));
+  const created = await attempt(t("Couldn't create it"), () => call('item.create', { doc, place }));
   if (!created) return null;
   await whenTree(() => Boolean(nodeOf(created.id)));
   return created.id;
 }
 
 export async function rename(id: string, name: string): Promise<void> {
-  await attempt(t('Chưa đổi được tên'), () => renameItem(id, name));
+  await attempt(t("Couldn't rename it"), () => renameItem(id, name));
 }
 
 export async function duplicateItems(ids: string[]): Promise<string[]> {
   const copies: string[] = [];
   const secrets: LeftVariables[] = [];
-  await attempt(t('Chưa nhân bản được'), async () => {
+  await attempt(t("Couldn't duplicate it"), async () => {
     for (const id of outermost(ids)) {
       const copy = await call('item.duplicate', { id, drafts: editedDocs() });
       copies.push(copy.id);
@@ -46,10 +46,15 @@ export async function duplicateItems(ids: string[]): Promise<string[]> {
   await whenTree(() => copies.every(nodeOf));
   const names = variableNames(secrets);
   undoable(
-    t('Đã nhân bản {count} mục', { count: copies.length }),
-    () => attempt(t('Chưa hoàn tác được'), () => call('item.remove', { ids: copies })),
+    t('Duplicated {count} {count:item|items}', { count: copies.length }),
+    () => attempt(t("Couldn't undo"), () => call('item.remove', { ids: copies })),
     names
-      ? { description: t('Bản sao chưa có giá trị bí mật, hãy nhập lại: {names}.', { names }) }
+      ? {
+          description: t(
+            "Secret values don't come along with the copy. Enter them again: {names}.",
+            { names },
+          ),
+        }
       : { quiet: true },
   );
   return copies;
@@ -73,7 +78,10 @@ export const describeItems = (ids: string[]): { name: string; count: number } =>
 /** Lời báo khi bản gốc đi mất và các bản theo nó thành request riêng. */
 const detachedNote = (count: number): string | undefined =>
   count
-    ? t('{count} request đang theo bản gốc bị xóa đã tách riêng, nội dung còn nguyên.', { count })
+    ? t(
+        '{count} {count:request that followed the deleted original is|requests that followed the deleted original are} now separate, with all content intact.',
+        { count },
+      )
     : undefined;
 
 /** Xóa là chuyển vào thùng rác, nên không hỏi lại mà cho hoàn tác. */
@@ -81,12 +89,12 @@ export async function removeItems(ids: string[]): Promise<boolean> {
   const items = outermost(ids);
   if (!items.length) return false;
   const { name, count } = describeItems(items);
-  const removed = await attempt(t('Chưa xóa được'), () => call('item.remove', { ids: items }));
+  const removed = await attempt(t("Couldn't delete it"), () => call('item.remove', { ids: items }));
   if (!removed) return false;
   undoable(
     count === 1
-      ? t('Đã chuyển “{name}” vào thùng rác', { name })
-      : t('Đã chuyển {count} mục vào thùng rác', { count }),
+      ? t('Moved “{name}” to the trash', { name })
+      : t('Moved {count} {count:item|items} to the trash', { count }),
     () => restore(removed.trash),
     { description: detachedNote(removed.detached) },
   );
@@ -94,7 +102,7 @@ export async function removeItems(ids: string[]): Promise<boolean> {
 }
 
 async function restore(trash: string[]): Promise<void> {
-  await attempt(t('Chưa khôi phục được'), async () => {
+  await attempt(t("Couldn't restore it"), async () => {
     // Chỗ của mỗi phần tử được ghi lúc những phần tử xóa trước nó đã đi, nên phải lấy lại ngược.
     for (const id of trash.toReversed()) await call('trash.restore', { id });
   });
@@ -115,8 +123,8 @@ export async function moveItems(ids: string[], place: Spot, title?: string): Pro
     bring = await askBeforeLeaving({
       title:
         count === 1
-          ? t('Chuyển “{name}” vào “{target}”', { name, target })
-          : t('Chuyển {count} mục vào “{target}”', { count, target }),
+          ? t('Move “{name}” to “{target}”', { name, target })
+          : t('Move {count} {count:item|items} to “{target}”', { count, target }),
       left: variables.left,
       target: variables.collection,
     });
@@ -124,24 +132,24 @@ export async function moveItems(ids: string[], place: Spot, title?: string): Pro
   }
   // Workspace khác có thể có phần tử cùng ID.
   if (!isHere()) return false;
-  const moved = await attempt(t('Chưa chuyển được'), () =>
+  const moved = await attempt(t("Couldn't move"), () =>
     call('item.move', { ids: items, place, ...(bring ? { bring } : {}) }),
   );
   if (!moved) return false;
   await whenTree(() => items.every((id) => nodeOf(id)?.parent === (place.parent ?? null)));
   const { undo, brought } = moved;
   const back = async () => {
-    await attempt(t('Chưa hoàn tác được'), () =>
+    await attempt(t("Couldn't undo"), () =>
       call('item.putBack', { places: undo, ...(brought ? { brought } : {}) }),
     );
   };
   const words =
     count === 1
-      ? t('Đã chuyển “{name}” vào “{target}”', { name, target })
-      : t('Đã chuyển {count} mục vào “{target}”', { count, target });
+      ? t('Moved “{name}” to “{target}”', { name, target })
+      : t('Moved {count} {count:item|items} to “{target}”', { count, target });
   const description =
     variables.left.length && !bring
-      ? t('Biến không đi theo: {names}.', { names: variableNames(variables.left) })
+      ? t('Variables not copied: {names}.', { names: variableNames(variables.left) })
       : undefined;
   undoable(title ?? words, back, { quiet, description });
   return true;
@@ -157,14 +165,12 @@ async function variablesLeft(
   if (!parent || !collection || ids.every((id) => home(id)?.id === collection.id)) {
     return { collection: '', left: [] };
   }
-  const needs = await attempt(t('Chưa chuyển được'), () =>
-    call('item.needs', { ids, into: parent }),
-  );
+  const needs = await attempt(t("Couldn't move"), () => call('item.needs', { ids, into: parent }));
   return needs && { collection: nameOf(collection), left: needs.variables };
 }
 
 export async function revealFile(id: string): Promise<void> {
-  await attempt(t('Chưa mở được thư mục'), async () => {
+  await attempt(t("Couldn't open the folder"), async () => {
     const { path } = await call('item.read', { id });
     await platform.reveal(path);
   });

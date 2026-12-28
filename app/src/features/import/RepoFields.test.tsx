@@ -27,10 +27,10 @@ describe('nhập từ repo Git', () => {
     await takeText(REPO);
     expect(engine.paramsOf('import.read')).toEqual([]);
     render(<InputStep />);
-    const folder = await screen.findByRole('textbox', { name: 'Thư mục trong repo' });
+    const folder = await screen.findByRole('textbox', { name: 'Folder in the repository' });
     expect(folder).toHaveValue('api');
     await userEvent.clear(folder);
-    await userEvent.click(screen.getByRole('button', { name: 'Tải về' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Download' }));
     expect(engine.paramsOf('import.read')).toEqual([
       expect.objectContaining({ sources: [{ type: 'text', text: REPO, folder: '' }] }),
     ]);
@@ -58,7 +58,7 @@ it('a self-hosted Git server of any name still offers its branches', async () =>
   await takeText(address);
   expect(engine.paramsOf('import.read')).toEqual([]);
   render(<InputStep />);
-  await userEvent.click(await screen.findByRole('button', { name: 'Tải về' }));
+  await userEvent.click(await screen.findByRole('button', { name: 'Download' }));
   expect(engine.paramsOf('import.read')).toEqual([
     expect.objectContaining({
       sources: [{ type: 'text', text: address, branch: '', folder: '' }],
@@ -79,10 +79,10 @@ it('an address changed while git is being asked no longer waits for the old answ
   render(<InputStep />);
   const box = screen.getByRole('textbox');
   await userEvent.type(box, 'https://slow.test/a{Enter}');
-  expect(await screen.findByRole('button', { name: 'Dừng' })).toBeVisible();
+  expect(await screen.findByRole('button', { name: 'Stop' })).toBeVisible();
   await userEvent.type(box, 'b');
-  expect(screen.queryByRole('button', { name: 'Dừng' })).toBeNull();
-  expect(screen.getByRole('button', { name: 'Tải về' })).toBeVisible();
+  expect(screen.queryByRole('button', { name: 'Stop' })).toBeNull();
+  expect(screen.getByRole('button', { name: 'Download' })).toBeVisible();
   answers[0]?.(null);
   await Promise.resolve();
   expect(engine.paramsOf('import.read')).toEqual([]);
@@ -122,12 +122,12 @@ it('asking for the branches again after a failure works, and the list takes the 
   begin();
   await takeText(REPO);
   render(<InputStep />);
-  const ask = await screen.findByRole('button', { name: 'Xem các nhánh' });
+  const ask = await screen.findByRole('button', { name: 'List branches' });
   await userEvent.click(ask);
   expect(await screen.findByRole('alert')).toHaveTextContent('Mất mạng');
   expect(ask).toHaveFocus();
   isDown = false;
   await userEvent.keyboard('{Enter}');
-  await vi.waitFor(() => expect(screen.getByRole('combobox', { name: 'Nhánh' })).toHaveFocus());
+  await vi.waitFor(() => expect(screen.getByRole('combobox', { name: 'Branch' })).toHaveFocus());
   expect(screen.queryByRole('alert')).toBeNull();
 });

@@ -25,115 +25,138 @@ export function secretNames(plan: ExportPlan): string {
   const names =
     plan.secrets.length > 1 ? variableNames(shown) : (shown[0]?.variables.join(', ') ?? '');
   const more = secretCount(plan) - (NAMED - left);
-  return more > 0 ? t('{names} và {count} biến nữa', { names, count: more }) : names;
+  return more > 0 ? t('{names} and {count} more', { names, count: more }) : names;
 }
 
 /** Vì sao một thứ không đi theo file, theo mã mà phần ruột đặt. */
 export function noteText(note: OmissionNote): string {
   switch (note.code) {
     case 'itemNotWritten':
-      return t('đây là {kind}, định dạng này không chứa được nên bị bỏ ra', { kind: note.kind });
+      return t('this is a {kind} item, which this format cannot hold, so it is left out', {
+        kind: note.kind,
+      });
     case 'broken':
-      return t('file đang có lỗi nên không nằm trong file xuất: {path} ({why})', {
+      return t('A file with errors is left out of the export: {path} ({why})', {
         path: note.path,
         why: note.why,
       });
     case 'inheritsFrom':
       return t(
-        'lấy biến từ “{base}”: file đã gộp đủ biến, nhưng sau này sửa “{base}” thì không đổi theo',
+        'Takes variables from “{base}”: the file holds all of them, but later changes to “{base}” do not reach it',
         { base: note.base },
       );
     case 'environmentLook':
-      return t('màu và đánh dấu môi trường thật không đi theo');
+      return t('The color and the production environment mark are not exported');
     case 'environmentDescription':
-      return t('mô tả của môi trường không đi theo');
+      return t('The environment description is not exported');
     case 'status':
-      return t('trạng thái “{status}” không đi theo', { status: note.status });
+      return t('The status “{status}” is not exported', { status: note.status });
     case 'savedRuns':
-      return t('cách chạy đã lưu không đi theo: {names}', { names: note.names });
+      return t('Run configurations are not exported: {names}', { names: note.names });
     case 'attachedEnvironments':
-      return t('danh sách môi trường đi kèm không đi theo, sang app kia phải tự chọn môi trường');
+      return t(
+        'The list of linked environments is not exported, so pick the environment yourself in the other app',
+      );
     case 'sharedHeaders':
       return t(
-        'header đặt chung ở đây được ghi thẳng vào từng request bên trong, vì Postman không có chỗ đặt chung',
+        'Headers set here are written into each request inside, because Postman has no shared place for them',
       );
     case 'ownProxy':
-      return t('proxy riêng không đi theo, sang app kia phải đặt lại');
+      return t('The proxy set here is not exported, so set it again in the other app');
     case 'headerPresets':
-      return t('mẫu header không đi theo: {names}', { names: note.names });
+      return t('Header presets are not exported: {names}', { names: note.names });
     case 'tags':
-      return t('nhãn không đi theo: {names}', { names: note.names });
+      return t('Tags are not exported: {names}', { names: note.names });
     case 'unknownKeys':
-      return t('khóa tự ghi trong file không đi theo: {names}', { names: note.names });
+      return t('Keys you added to the file by hand are not exported: {names}', {
+        names: note.names,
+      });
     case 'ownSyntax':
-      return t('chỉ {app} hiểu {names}, app khác gửi đi nguyên chữ', { names: note.names });
+      return t('Only {app} understands {names}. Other apps send it as written', {
+        names: note.names,
+      });
     case 'vaultInText':
       return t(
-        'Postman không đọc được két của {app}: {names} thành biến bí mật để trống, tên bắt đầu bằng “vault-”, hãy điền giá trị',
+        'Postman cannot read the {app} vault. You get an empty secret variable named “vault-…” for each of these, fill in the values: {names}',
         { names: note.names },
       );
     case 'vaultPointers':
-      return t('biến trỏ vào két của {app} được để trống, hãy điền giá trị: {names}', {
-        names: note.names,
-      });
+      return t(
+        'Variables that point into the {app} vault are left empty. Fill in their values: {names}',
+        {
+          names: note.names,
+        },
+      );
     case 'link':
-      return t('liên kết với request gốc không đi theo, file chứa bản đầy đủ');
+      return t('The link to the original request is not exported. The file holds the full request');
     case 'linkOutside':
-      return t('liên kết không đi theo vì request gốc không nằm trong file; file chứa bản đầy đủ');
+      return t(
+        'The link is not exported because the original request is not in the file. The file holds the full request',
+      );
     case 'savedBodies':
-      return t('chỉ body đang chọn được xuất, {count} body đã lưu khác không đi theo', {
-        count: note.count,
-      });
+      return t(
+        'Only the selected body is exported; {count} other saved {count:body is|bodies are} left out',
+        {
+          count: note.count,
+        },
+      );
     case 'baseline':
-      return t('Postman không có mốc so sánh, ví dụ làm mốc thành ví dụ thường');
+      return t(
+        'Postman has no comparison baseline, so the baseline example becomes an ordinary one',
+      );
     case 'oldUrlRules':
       return t(
-        'file Postman không ghi được cách mã hóa URL cũ, sang Postman request được gửi theo cách mới',
+        'Postman files cannot record the old URL encoding, so Postman sends the request the new way',
       );
     case 'attachment':
-      return t('file đính kèm chỉ ghi đường dẫn “{path}”, nội dung không nằm trong file xuất', {
-        path: note.path,
-      });
+      return t(
+        'Only the path “{path}” of the attached file is written. Its content is not in the export',
+        {
+          path: note.path,
+        },
+      );
     case 'authNotWritten':
       return t(
-        'kiểu xác thực “{kind}” không viết được vào file .http, request được ghi không kèm nó',
+        'The “{kind}” auth type cannot be written to a .http file, so the request is written without it',
         { kind: note.kind },
       );
     case 'awsNeedsVsCode':
-      return t('chỉ REST Client của VS Code ký được xác thực AWS');
+      return t('Only the VS Code REST Client can sign AWS auth');
     case 'restClientSkipsEnvFiles':
       return t(
-        'REST Client của VS Code không đọc http-client.env.json: muốn gửi bằng nó, chép biến ở đây vào cài đặt rest-client.environmentVariables',
+        'VS Code REST Client does not read http-client.env.json. To send with it, copy the variables from here into the rest-client.environmentVariables setting',
       );
     case 'requestScripts':
-      return t('script không chạy được trong file .http, chỉ được ghi thành chú thích');
+      return t('Scripts cannot run in a .http file, they are only written as comments');
     case 'sharedScripts':
-      return t('script chung ở đây không đi theo vào file .http');
+      return t('Shared scripts here are not written to the .http file');
     case 'requestChecks':
-      return t('bảng kiểm tra không chạy được trong file .http, chỉ được ghi thành chú thích');
+      return t('Checks cannot run in a .http file, they are only written as comments');
     case 'sharedChecks':
-      return t('bảng kiểm tra chung ở đây không đi theo vào file .http');
+      return t('Shared checks here are not written to the .http file');
     case 'readerMayNotKnow':
-      return t('trình đọc file .http có thể không hiểu {names}', { names: note.names });
+      return t('A .http file reader may not understand {names}', { names: note.names });
     case 'examplesNotWritten':
-      return t('ví dụ đã lưu không đi theo vào file .http');
+      return t('Saved examples are not written to the .http file');
     case 'bodyMarks':
-      return t('body có dòng mở đầu bằng ###, “< ” hoặc “> ”, trình đọc file .http sẽ hiểu khác');
+      return t(
+        'The body has lines starting with ###, “< ” or “> ”, which a .http file reader takes to mean something else',
+      );
     case 'binaryPart':
       return t(
-        'file “{name}” nằm sẵn trong request không viết được vào file .http, hãy đặt file đó cạnh file .http',
+        'The file “{name}” kept inside the request cannot be written into a .http file. Put it next to the .http file',
         { name: note.name },
       );
     case 'loginOutside':
       return t(
-        'request đăng nhập mà xác thực ở đây dùng không nằm trong file, nhập vào workspace khác thì phải chọn lại',
+        'The login request used by the auth here is not in the file. Choose one again after importing into another workspace',
       );
     case 'environmentsOutside':
       return t(
-        'môi trường mà collection này nhắc tới không nằm trong file, nhập vào workspace khác thì phải chọn lại',
+        'An environment this collection refers to is not in the file. Choose one again after importing into another workspace',
       );
     case 'protoFiles':
-      return t('file định nghĩa gRPC không nằm trong file xuất, chép riêng: {names}', {
+      return t('gRPC definition files are not in the exported file, copy them yourself: {names}', {
         names: note.names,
       });
     case 'postmanAuth':
@@ -144,13 +167,15 @@ export function noteText(note: OmissionNote): string {
 function authText(kind: string): string {
   if (kind === 'loginRequest') {
     return t(
-      'Postman không có kiểu lấy token từ request đăng nhập. Hãy thay bằng script chạy trước request, hoặc một kiểu OAuth 2.0. File ghi là không xác thực',
+      'Postman cannot take a token from a login request. Use a pre-request script or an OAuth 2.0 type instead. The file says there is no auth',
     );
   }
   if (kind === 'awsv4') {
-    return t('Postman không đọc được khóa từ profile AWS trên máy. Hãy điền khóa vào biến');
+    return t(
+      'Postman cannot read keys from an AWS profile on this machine. Put the keys in variables',
+    );
   }
-  return t('Postman không có cách lấy token bằng mã thiết bị. Hãy chọn cách lấy khác');
+  return t('Postman cannot get a token with a device code. Pick another way');
 }
 
 /** Loại ô có mật khẩu viết thẳng, ví dụ `header Authorization`. */
@@ -159,30 +184,30 @@ export function plainLabel({ part, field }: PlainSecret): string {
     case 'header':
       return t('header {field}', { field });
     case 'param':
-      return t('tham số {field}', { field });
+      return t('param {field}', { field });
     case 'auth':
-      return t('xác thực: {field}', { field });
+      return t('auth: {field}', { field });
     case 'url':
-      return t('địa chỉ');
+      return t('URL');
     case 'body':
-      return field ? t('body đã lưu “{field}”', { field }) : t('body');
+      return field ? t('saved body “{field}”', { field }) : t('body');
     case 'formField':
-      return field ? t('ô của form {field}', { field }) : t('ô của form');
+      return field ? t('form field {field}', { field }) : t('form field');
     case 'scriptBefore':
-      return t('script chạy trước');
+      return t('pre-request script');
     case 'scriptAfter':
-      return t('script chạy sau');
+      return t('post-response script');
     case 'check':
-      return field ? t('dòng kiểm tra {field}', { field }) : t('dòng kiểm tra');
+      return field ? t('check on {field}', { field }) : t('check');
     case 'example':
-      return t('ví dụ “{field}”', { field });
+      return t('example “{field}”', { field });
     case 'variable':
-      return t('biến {field}', { field });
+      return t('variable {field}', { field });
     case 'message':
-      return field ? t('tin “{field}”', { field }) : t('tin đang soạn');
+      return field ? t('message “{field}”', { field }) : t('the message being written');
     case 'proxy':
-      return t('proxy riêng');
+      return t('own proxy');
     case 'text':
-      return t('tên, mô tả hoặc chữ khác');
+      return t('name, description or other text');
   }
 }

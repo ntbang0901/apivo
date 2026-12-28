@@ -57,8 +57,8 @@ export function Continue() {
     <div className={styles.main}>
       {drafts.length > 0 && (
         <section>
-          <h2 className={styles.heading}>{t('Chưa lưu')}</h2>
-          <ul className={styles.list} aria-label={t('Chưa lưu')}>
+          <h2 className={styles.heading}>{t('Unsaved')}</h2>
+          <ul className={styles.list} aria-label={t('Unsaved')}>
             {drafts.map((open) => (
               <Row
                 key={open.id}
@@ -72,9 +72,9 @@ export function Continue() {
         </section>
       )}
       <section>
-        <h2 className={styles.heading}>{t('Làm tiếp')}</h2>
+        <h2 className={styles.heading}>{t('Pick up where you left off')}</h2>
         {recent.length > 0 ? (
-          <ul className={styles.list} aria-label={t('Làm tiếp')}>
+          <ul className={styles.list} aria-label={t('Pick up where you left off')}>
             {recent.map(({ id, at }) => {
               const node = nodes[id] as TreeNode;
               return (
@@ -91,7 +91,9 @@ export function Continue() {
           </ul>
         ) : (
           <p className={styles.none}>
-            {t('Request, collection và môi trường bạn mở sẽ nằm ở đây để quay lại nhanh.')}
+            {t(
+              'Requests, collections and environments you open show up here so you can get back to them.',
+            )}
           </p>
         )}
       </section>
@@ -109,9 +111,9 @@ export function OtherWorkspaces() {
   const others = inUse(useKnown((state) => state.list)).filter(({ id }) => id !== current);
   return (
     <section>
-      <h2 className={styles.heading}>{t('Workspace khác')}</h2>
+      <h2 className={styles.heading}>{t('Other workspaces')}</h2>
       {others.length > 0 && (
-        <ul className={styles.list} aria-label={t('Workspace khác')}>
+        <ul className={styles.list} aria-label={t('Other workspaces')}>
           {others.slice(0, OTHERS).map((known) => (
             <li key={known.id}>
               <ContextMenu items={() => workspaceMenu(known)}>
@@ -124,7 +126,7 @@ export function OtherWorkspaces() {
                   <WorkspaceMark name={known.name} look={known.look} />
                   <span className={styles.name}>{known.name}</span>
                   {known.starred && (
-                    <Star size={12} aria-label={t('Có sao')} className={styles.star} />
+                    <Star size={12} aria-label={t('Starred')} className={styles.star} />
                   )}
                   <span className={styles.detail}>{troubleOf(known) ?? lastPart(known.path)}</span>
                 </button>
@@ -136,14 +138,14 @@ export function OtherWorkspaces() {
       <div className={styles.more}>
         {others.length > 0 && (
           <Button size="sm" variant="ghost" onClick={() => runCommand('workspace.manage')}>
-            {t('Tất cả workspace')}
+            {t('All workspaces')}
           </Button>
         )}
         <Button size="sm" variant="ghost" onClick={() => runCommand('workspace.create')}>
-          {t('Tạo workspace…')}
+          {t('Create workspace…')}
         </Button>
         <Button size="sm" variant="ghost" onClick={() => runCommand('workspace.open')}>
-          {t('Mở thư mục…')}
+          {t('Open folder…')}
         </Button>
       </div>
     </section>

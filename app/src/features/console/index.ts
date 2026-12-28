@@ -4,12 +4,12 @@ import { toggleView } from '@/shell/areas';
 import type { Feature } from '@/shell/registry';
 import { ConsoleStatus } from './ConsoleStatus';
 import { ConsoleView } from './ConsoleView';
-import { english } from './english';
 import { clearConsole } from './state';
+import { vietnamese } from './vietnamese';
 
 export const console: Feature = {
   id: 'console',
-  english,
+  vietnamese,
   drawers: [
     { id: 'console', title: () => 'Console', icon: Logs, order: 10, component: ConsoleView },
   ],
@@ -19,7 +19,7 @@ export const console: Feature = {
   commands: [
     {
       id: 'view.console',
-      title: () => t('Mở console'),
+      title: () => t('Open console'),
       shortcut: 'Mod+Alt+J',
       icon: Logs,
       menu: ['view', 230],
@@ -27,7 +27,7 @@ export const console: Feature = {
     },
     {
       id: 'console.clear',
-      title: () => t('Xóa console'),
+      title: () => t('Clear console'),
       shortcut: 'Mod+Alt+K',
       icon: Trash2,
       menu: ['view', 235],

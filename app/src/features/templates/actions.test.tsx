@@ -7,7 +7,7 @@ import { fillWorld } from '../../../tests/world';
 import { createFrom } from './actions';
 
 beforeEach(() => {
-  document.documentElement.lang = 'vi';
+  document.documentElement.lang = 'en';
   fillWorld();
 });
 

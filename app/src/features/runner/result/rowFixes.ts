@@ -31,7 +31,7 @@ function ownFixes(
 ): FixStep[] {
   // Chạy lại là đi qua đúng các bước hỏi trước khi chạy.
   if (error?.kind === 'unanswered') {
-    const label = t('Trả lời rồi chạy lại dòng này');
+    const label = t('Answer and rerun this row');
     return [{ label, primary: true, run: () => void run() }];
   }
   if (error?.kind === 'loginNeeded' || error?.kind === 'token') {
@@ -39,7 +39,7 @@ function ownFixes(
       openRequest(items, row);
       showSection('request', id, 'auth');
     };
-    return [{ label: t('Mở Xác thực'), run: show }];
+    return [{ label: t('Open Auth'), run: show }];
   }
   return [];
 }

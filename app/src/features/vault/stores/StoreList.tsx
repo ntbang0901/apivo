@@ -36,8 +36,8 @@ export function StoreList() {
   if (!list) {
     return problem ? (
       <EmptyState
-        title={t('Chưa đọc được danh sách kho')}
-        actions={<Button onClick={() => void readKeystores()}>{t('Thử lại')}</Button>}
+        title={t("Couldn't read the list of stores")}
+        actions={<Button onClick={() => void readKeystores()}>{t('Try again')}</Button>}
       >
         <span className="selectable">{problem}</span>
       </EmptyState>
@@ -58,14 +58,14 @@ export function StoreList() {
       <Unreadable />
       <div className={styles.toolbar}>
         <Button size="sm" variant="primary" icon={Plus} onClick={() => void addStore()}>
-          {t('Nối kho')}
+          {t('Connect a store')}
         </Button>
         <span className={styles.space} />
         <Button size="sm" icon={RotateCcw} onClick={() => void forgetValues()}>
-          {t('Lấy lại mọi giá trị')}
+          {t('Fetch all values again')}
         </Button>
       </div>
-      <ul className={styles.list} aria-label={t('Các kho bí mật ngoài')}>
+      <ul className={styles.list} aria-label={t('External secret stores list')}>
         {list.map((store) => (
           <Store key={store.id} store={store} />
         ))}
@@ -80,7 +80,9 @@ function Unreadable() {
   if (!names.length) return null;
   return (
     <Banner kind="warn">
-      {t('Bản app này không đọc được {names}. Cập nhật app để dùng.', { names: names.join(', ') })}
+      {t("This version of the app can't read {names}. Update the app to use it.", {
+        names: names.join(', '),
+      })}
     </Banner>
   );
 }
@@ -89,15 +91,15 @@ function Nothing() {
   return (
     <EmptyState
       icon={Vault}
-      title={t('Chưa nối kho nào')}
+      title={t('No store connected yet')}
       actions={
         <Button variant="primary" icon={Plus} onClick={() => void addStore()}>
-          {t('Nối kho')}
+          {t('Connect a store')}
         </Button>
       }
     >
       {t(
-        'Nối HashiCorp Vault, AWS, 1Password hay một lệnh trên máy. Request vẫn viết {place}, còn giá trị được lấy từ kho lúc gửi và không nằm lại trên máy.',
+        'Connect HashiCorp Vault, AWS, 1Password or a command on this machine. Requests still say {place}; the value is fetched from the store when you send and is not kept on this machine.',
         { place: '{{vault:tên}}' },
       )}
     </EmptyState>
@@ -118,7 +120,7 @@ function Store({ store }: { store: KeystoreView }) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: sửa kết nối rồi thì kết quả cũ không còn đúng
   useEffect(() => setReach(null), [shape]);
   const replace =
-    step === 'token' ? t('Thay token…') : step === 'secretId' ? t('Thay Secret ID…') : null;
+    step === 'token' ? t('Replace token…') : step === 'secretId' ? t('Replace Secret ID…') : null;
   const isMissing = state.type === 'noCredentials' && replace === null;
   const isTokenFile =
     config.kind === 'hashiCorp' && config.auth.method === 'token' && config.auth.fromFile;
@@ -131,12 +133,12 @@ function Store({ store }: { store: KeystoreView }) {
     if (await signIn(store.id)) await check();
   };
   const more = (): MenuEntry[] => [
-    { label: t('Lấy giá trị mới'), icon: RotateCcw, onSelect: () => void forgetValues(store) },
+    { label: t('Fetch a fresh value'), icon: RotateCcw, onSelect: () => void forgetValues(store) },
     replace !== null && { label: replace, icon: KeyRound, onSelect: () => void enter() },
-    signedIn && { label: t('Đăng xuất'), icon: LogOut, onSelect: () => void signOut(store) },
-    { label: t('Sửa…'), icon: Pencil, onSelect: () => void editStore(store) },
+    signedIn && { label: t('Sign out'), icon: LogOut, onSelect: () => void signOut(store) },
+    { label: t('Edit…'), icon: Pencil, onSelect: () => void editStore(store) },
     '-',
-    { label: t('Xóa'), icon: Trash2, danger: true, onSelect: () => void removeStore(store) },
+    { label: t('Delete'), icon: Trash2, danger: true, onSelect: () => void removeStore(store) },
   ];
   return (
     <li className={styles.store} data-store={name}>
@@ -161,7 +163,7 @@ function Store({ store }: { store: KeystoreView }) {
         <p className={clsx(styles.reason, 'selectable')}>{sentence(state.reason)}</p>
       ) : isMissing && isTokenFile ? (
         <p className={styles.about}>
-          {t('Chạy {command} trong terminal rồi bấm Kiểm tra.', { command: 'vault login' })}
+          {t('Run {command} in a terminal, then select Check.', { command: 'vault login' })}
         </p>
       ) : (
         !isMissing &&
@@ -172,7 +174,7 @@ function Store({ store }: { store: KeystoreView }) {
       <div className={styles.actions}>
         {needsSignIn(store) && (
           <Button size="sm" variant="primary" icon={LogIn} onClick={() => void enter()}>
-            {t('Đăng nhập')}
+            {t('Sign in')}
           </Button>
         )}
         {replace !== null && state.type === 'failed' && (
@@ -182,27 +184,27 @@ function Store({ store }: { store: KeystoreView }) {
         )}
         {isMissing && !isTokenFile && (
           <Button size="sm" variant="primary" icon={KeyRound} onClick={() => void editStore(store)}>
-            {t('Điền khóa…')}
+            {t('Enter credentials…')}
           </Button>
         )}
         <Button size="sm" icon={Radio} busy={busy} onClick={() => void check()}>
-          {t('Kiểm tra§kho')}
+          {t('Check')}
         </Button>
         {config.kind !== 'command' && (
           <Button size="sm" icon={ListPlus} onClick={() => void addMany(store)}>
-            {t('Thêm mục từ kho…')}
+            {t('Add items from the store…')}
           </Button>
         )}
         <span className={styles.space} />
         {items > 0 ? (
           <Button size="sm" variant="ghost" onClick={() => showItems(store)}>
-            {t('{count} mục đang dùng', { count: items })}
+            {t('{count} {count:item uses|items use} it', { count: items })}
           </Button>
         ) : (
-          <span className={styles.about}>{t('Chưa mục nào dùng')}</span>
+          <span className={styles.about}>{t('No item uses it yet')}</span>
         )}
         <Menu align="end" items={more}>
-          <IconButton label={t('Việc khác với {name}', { name })} icon={Ellipsis} size="sm" />
+          <IconButton label={t('More actions for {name}', { name })} icon={Ellipsis} size="sm" />
         </Menu>
       </div>
     </li>

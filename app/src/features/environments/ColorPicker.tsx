@@ -11,10 +11,10 @@ interface Props {
 
 /** Màu giúp nhận ra ngay đang đứng ở môi trường nào, nhất là môi trường chạy thật. */
 export function ColorPicker({ value, onChange }: Props) {
-  const options = [{ value: '', name: () => t('Không màu') }, ...COLORS];
+  const options = [{ value: '', name: () => t('No color') }, ...COLORS];
   const isKnown = options.some((option) => option.value === value);
   return (
-    <div role="radiogroup" aria-label={t('Màu')} className={styles.picker}>
+    <div role="radiogroup" aria-label={t('Color')} className={styles.picker}>
       {(isKnown ? options : [...options, { value, name: () => value }]).map((option) => {
         const chosen = option.value === value;
         return (

@@ -11,10 +11,10 @@ export function MockStatus() {
   return (
     <StatusButton
       icon={Server}
-      title={t('Xem các mock đang chạy')}
+      title={t('Show running mocks')}
       onClick={() => showArea('sidebar', 'mocks')}
     >
-      {t('{count} {count:mock|mock} đang chạy', { count })}
+      {t('{count} {count:mock|mocks} running', { count })}
     </StatusButton>
   );
 }

@@ -30,10 +30,10 @@ test('lưu ba header thành mẫu rồi chèn vào request khác, gửi đi đú
   await page.keyboard.press('ArrowRight');
   await tree.getByText('Đăng nhập').click();
   await page.getByRole('tab', { name: /^Headers/ }).click();
-  await table().getByRole('button', { name: 'Lưu thành mẫu…' }).click();
-  const saving = page.getByRole('dialog', { name: 'Lưu mẫu header' });
-  await saving.getByRole('textbox', { name: 'Tên mẫu' }).fill('Kênh web');
-  await saving.getByRole('button', { name: 'Lưu mẫu' }).click();
+  await table().getByRole('button', { name: 'Save as preset…' }).click();
+  const saving = page.getByRole('dialog', { name: 'Save header preset' });
+  await saving.getByRole('textbox', { name: 'Template name' }).fill('Kênh web');
+  await saving.getByRole('button', { name: 'Save template' }).click();
   await expect(saving).toBeHidden();
   const manifest = () => readFileSync(join(workspace.path, 's1post.yaml'), 'utf8');
   await expect.poll(manifest).toContain('Kênh web');
@@ -43,10 +43,10 @@ test('lưu ba header thành mẫu rồi chèn vào request khác, gửi đi đú
     .getByRole('tab', { name: /^Headers/ })
     .filter({ visible: true })
     .click();
-  await table().getByRole('button', { name: 'Chèn mẫu…' }).click();
-  await page.getByRole('button', { name: 'Chèn mẫu Kênh web' }).click();
-  await expect(page.getByText('đổi giá trị của Accept-Language')).toBeVisible();
-  await page.getByRole('combobox', { name: 'Địa chỉ' }).filter({ visible: true }).focus();
+  await table().getByRole('button', { name: 'Insert preset…' }).click();
+  await page.getByRole('button', { name: 'Insert preset Kênh web' }).click();
+  await expect(page.getByText('changed Accept-Language')).toBeVisible();
+  await page.getByRole('combobox', { name: 'URL' }).filter({ visible: true }).focus();
   await page.keyboard.press('Meta+Enter');
   await expect(page.getByText('200 OK')).toBeVisible();
   const sent = server.received.at(-1)?.headers;

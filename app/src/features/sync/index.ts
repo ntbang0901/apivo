@@ -4,13 +4,13 @@ import type { Feature } from '@/shell/registry';
 import { addLinkHandler } from '@/state/links';
 import { openSyncView, syncNow } from './actions';
 import { openConnect } from './ConnectDialog';
-import { english } from './english';
 import { openQuestions } from './QuestionDialog';
 import { QuestionNotice } from './QuestionNotice';
 import { listenRow, ServerPage } from './ServerPage';
 import { SyncStatus } from './SyncStatus';
 import { SyncView } from './SyncView';
 import { isLinked, useSync, watchSync } from './state';
+import { vietnamese } from './vietnamese';
 
 watchSync();
 
@@ -25,20 +25,18 @@ const questions = () => useSync.getState().state?.questions ?? 0;
 
 export const sync: Feature = {
   id: 'sync',
-  english,
+  vietnamese,
   sidebar: [
     {
       id: 'sync',
-      title: () => t('Đồng bộ'),
+      title: () => t('Sync'),
       icon: CloudUpload,
       order: 40,
       place: 'tab',
       component: SyncView,
     },
   ],
-  status: [
-    { id: 'sync', title: () => t('Đồng bộ'), side: 'left', order: 16, component: SyncStatus },
-  ],
+  status: [{ id: 'sync', title: () => t('Sync'), side: 'left', order: 16, component: SyncStatus }],
   workspaceMenus: [
     {
       id: 'sync',
@@ -46,8 +44,8 @@ export const sync: Feature = {
       entries: (current) => {
         if (!current) return [];
         return linked()
-          ? [{ label: t('Mở mục Đồng bộ'), icon: CloudUpload, onSelect: openSyncView }]
-          : [{ label: t('Đồng bộ với server…'), icon: CloudUpload, onSelect: () => openConnect() }];
+          ? [{ label: t('Open Sync'), icon: CloudUpload, onSelect: openSyncView }]
+          : [{ label: t('Sync with a server…'), icon: CloudUpload, onSelect: () => openConnect() }];
       },
     },
   ],
@@ -69,10 +67,10 @@ export const sync: Feature = {
       read: (text) =>
         INVITE.test(text.trim())
           ? {
-              title: t('Đồng bộ với server này'),
+              title: t('Sync with this server'),
               detail: invite(text),
               icon: CloudUpload,
-              action: t('Mở'),
+              action: t('Open'),
               first: true,
               run: () => openConnect(invite(text)),
             }
@@ -82,7 +80,7 @@ export const sync: Feature = {
   commands: [
     {
       id: 'sync.connect',
-      title: () => t('Đồng bộ với server…'),
+      title: () => t('Sync with a server…'),
       icon: CloudUpload,
       menu: ['file', 150],
       anywhere: true,
@@ -90,7 +88,7 @@ export const sync: Feature = {
     },
     {
       id: 'sync.now',
-      title: () => t('Đồng bộ ngay'),
+      title: () => t('Sync now'),
       icon: RefreshCw,
       shortcut: 'Mod+Alt+Y',
       menu: ['file', 151],
@@ -99,14 +97,14 @@ export const sync: Feature = {
     },
     {
       id: 'sync.questions',
-      title: () => t('Xem chỗ cần chọn'),
+      title: () => t('Resolve conflicts'),
       icon: ListChecks,
       enabled: () => questions() > 0,
       run: () => openQuestions(),
     },
     {
       id: 'view.sync',
-      title: () => t('Mở mục Đồng bộ'),
+      title: () => t('Open Sync'),
       icon: CloudUpload,
       menu: ['view', 307],
       run: openSyncView,

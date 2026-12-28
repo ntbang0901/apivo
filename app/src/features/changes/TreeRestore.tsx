@@ -17,9 +17,9 @@ import styles from './changes.module.css';
 import { momentOf } from './VersionHead';
 
 const STEPS: Record<TreeStepKind, () => string> = {
-  bringBack: () => t('Lấy lại'),
-  revert: () => t('Đưa về'),
-  remove: () => t('Vào thùng rác'),
+  bringBack: () => t('Bring back'),
+  revert: () => t('Restore'),
+  remove: () => t('Move to trash'),
 };
 
 interface Props {
@@ -42,32 +42,40 @@ function TreeRestore({ id, name, reference, at, close }: Props & { close: () => 
   const apply = async () => {
     close();
     const why = t(
-      'Lưu trước thì bản đang có cũng nằm trong lịch sử, muốn quay lại lúc nào cũng được.',
+      'Saving first puts the current version in the history too, so you can always come back to it.',
     );
     if (!(await saveFirst([id], why))) return;
-    const done = await attempt(t('Chưa đưa về được'), () =>
+    const done = await attempt(t('Could not restore'), () =>
       call('change.restoreTree', { id, reference }),
     );
     if (!done) return;
     historyMoved();
-    toast(t('Đã đưa {count} mục về lúc {when}', { count: done.changed, when: momentOf(at) }), {
-      kind: 'ok',
-    });
+    toast(
+      t('Restored {count} {count:item|items} to {when}', {
+        count: done.changed,
+        when: momentOf(at),
+      }),
+      {
+        kind: 'ok',
+      },
+    );
   };
   return (
     <Dialog
-      title={t('Đưa “{name}” về lúc {when}', { name: namedOr(name), when: momentOf(at) })}
+      title={t('Restore “{name}” to {when}', { name: namedOr(name), when: momentOf(at) })}
       description={t(
-        'Mọi thứ bên trong trở về như lúc đó. Thứ tạo sau đó vào thùng rác, và bản đang có vẫn nằm trong lịch sử.',
+        'Everything inside goes back to how it was then. Things created later move to the trash, and the current versions stay in the history.',
       )}
       size="md"
-      submitLabel={t('Đưa về')}
+      submitLabel={t('Restore')}
       submitDisabled={!steps?.length}
       onClose={close}
       onSubmit={() => void apply()}
     >
       {problem && <Banner kind="error">{problem}</Banner>}
-      {steps && !steps.length && <p className={styles.quiet}>{t('Đang giống hệt lúc đó.')}</p>}
+      {steps && !steps.length && (
+        <p className={styles.quiet}>{t('It is already exactly as it was then.')}</p>
+      )}
       {steps && steps.length > 0 && <Steps steps={steps} />}
     </Dialog>
   );
@@ -77,7 +85,7 @@ function Steps({ steps }: { steps: TreeStep[] }) {
   const { first, left, showMore } = useFirst(steps, 200);
   return (
     <>
-      <ul className={styles.steps} aria-label={t('Sẽ đổi những gì')}>
+      <ul className={styles.steps} aria-label={t('What will change')}>
         {first.map((step) => (
           <li key={step.item}>
             <span className={styles.step} data-step={step.step}>

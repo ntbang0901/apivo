@@ -9,10 +9,12 @@ import { logInOrTell } from './login';
 /** Request chưa gửi được vì chưa có token: đăng nhập ngay từ chỗ báo lỗi, rồi gửi lại. */
 export function tokenFixes(id: string, { error }: SendReport) {
   if (error?.kind === 'loginNeeded') {
-    return [{ label: t('Đăng nhập rồi gửi lại'), primary: true, run: () => void logInAndSend(id) }];
+    return [
+      { label: t('Sign in and send again'), primary: true, run: () => void logInAndSend(id) },
+    ];
   }
   if (error?.kind === 'token') {
-    return [{ label: t('Xem trong console'), run: () => showArea('drawer', 'console') }];
+    return [{ label: t('Show in console'), run: () => showArea('drawer', 'console') }];
   }
   return [];
 }
@@ -23,7 +25,7 @@ async function logInAndSend(id: string): Promise<void> {
   try {
     await sendRequest(id);
   } catch (error) {
-    toastError(t('Chưa gửi được'), error);
+    toastError(t("Couldn't send"), error);
   }
 }
 
@@ -34,9 +36,9 @@ export function tokenRowFixes({ error }: SendReport, { compose, run }: RowRedo):
     try {
       if (await logInOrTell(await compose())) await run();
     } catch (error) {
-      toastError(t('Chưa chạy được'), error);
+      toastError(t("Couldn't start the run"), error);
     }
   };
-  const label = t('Đăng nhập rồi chạy lại dòng này');
+  const label = t('Sign in and rerun this row');
   return [{ label, primary: true, run: () => void logInAndRun() }];
 }

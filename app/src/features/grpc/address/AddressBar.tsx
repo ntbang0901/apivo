@@ -42,9 +42,9 @@ export function AddressBar({ id }: { id: string }) {
           <VariableField
             plain
             size="lg"
-            label={t('Địa chỉ')}
+            label={t('URL')}
             place="/url"
-            placeholder={t('Máy và cổng của server, ví dụ localhost:50051')}
+            placeholder={t('Server host and port, for example localhost:50051')}
             value={url}
             onChange={(text) => {
               typed.current = true;

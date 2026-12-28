@@ -13,24 +13,24 @@ import { HANDSHAKE } from './handshake';
 import styles from './sections.module.css';
 
 const WHY: Record<string, () => string> = {
-  host: () => t('Tên máy chủ trong URL'),
-  'content-length': () => t('Số byte của body'),
-  'content-type': () => t('Theo kiểu body'),
-  'user-agent': () => t('Tên của app này'),
-  accept: () => t('Nhận mọi loại nội dung'),
-  'accept-encoding': () => t('Các kiểu nén mà app giải được'),
-  connection: () => t('Giữ kết nối để gửi lần sau nhanh hơn'),
-  'cache-control': () => t('Bật trong Cài đặt'),
-  cookie: () => t('Từ kho cookie'),
-  authorization: () => t('Từ mục Xác thực'),
+  host: () => t('Host name from the URL'),
+  'content-length': () => t('Size of the body in bytes'),
+  'content-type': () => t('From the body type'),
+  'user-agent': () => t('Name of this app'),
+  accept: () => t('Accepts any content type'),
+  'accept-encoding': () => t('Compression formats the app can decode'),
+  connection: () => t('Keeps the connection so the next send is faster'),
+  'cache-control': () => t('Turned on in Settings'),
+  cookie: () => t('From the cookie jar'),
+  authorization: () => t('From Authorization'),
 };
 
 /** Mục quyết định giá trị của một header, để đi tới đó thay vì ghi đè. */
 const DECIDED_BY: Record<string, { section: string; label: () => string }> = {
-  authorization: { section: 'auth', label: () => t('Mở Xác thực§header') },
-  'content-type': { section: 'body', label: () => t('Mở Body') },
-  'content-length': { section: 'body', label: () => t('Mở Body') },
-  'cache-control': { section: 'settings', label: () => t('Mở Cài đặt') },
+  authorization: { section: 'auth', label: () => t('Open Authorization') },
+  'content-type': { section: 'body', label: () => t('Open Body') },
+  'content-length': { section: 'body', label: () => t('Open Body') },
+  'cache-control': { section: 'settings', label: () => t('Open Settings') },
 };
 
 /** Thứ tự cố định, để tắt bật một dòng thì nó đứng yên một chỗ. */
@@ -71,7 +71,7 @@ export function AutoToggle({ open, count, onToggle }: ToggleProps) {
       aria-expanded={open}
       onClick={onToggle}
     >
-      {open ? t('Ẩn header tự thêm') : t('{count} header tự thêm', { count })}
+      {open ? t('Hide auto-generated headers') : t('{count} auto-generated', { count })}
     </Button>
   );
 }
@@ -130,7 +130,7 @@ export function AutoHeaders({ id, preview }: { id: string; preview: PreviewView 
   const note = (header: PreviewHeader) => {
     const key = header.name.toLowerCase();
     const why = header.replaces
-      ? t('Đi thay cho dòng bạn gõ ở bảng trên')
+      ? t('Sent instead of the row you typed above')
       : (handshake(header.name) ?? WHY[key])?.();
     const decided = DECIDED_BY[key];
     return (
@@ -143,16 +143,16 @@ export function AutoHeaders({ id, preview }: { id: string; preview: PreviewView 
         )}
         {key === 'cookie' && (
           <button type="button" onClick={() => runCommand('cookies.open')}>
-            {t('Mở Cookies')}
+            {t('Open Cookies')}
           </button>
         )}
         {!handshake(header.name) && !decided && !header.secret && key !== 'cookie' && (
           <button
             type="button"
-            aria-label={t('Ghi đè {name}', { name: header.name })}
+            aria-label={t('Override {name}', { name: header.name })}
             onClick={() => override(header)}
           >
-            {t('Ghi đè§header')}
+            {t('Override')}
           </button>
         )}
       </>
@@ -162,14 +162,14 @@ export function AutoHeaders({ id, preview }: { id: string; preview: PreviewView 
     !handshake(name) && {
       toggle: {
         checked: on,
-        label: on ? t('Tắt {name}', { name }) : t('Bật {name}', { name }),
+        label: on ? t('Turn off {name}', { name }) : t('Turn on {name}', { name }),
         onChange: (next: boolean) => toggle(name, next),
       },
     };
   if (!rows.length) return null;
   return (
     <div className={styles.auto}>
-      <ReadTable title={t('App tự thêm khi gửi')} hideTitle aligned>
+      <ReadTable title={t('Added by the app when sending')} hideTitle aligned>
         {rows.map((header) => {
           const { name, value, secret, isShadowed } = header;
           const on = !hidden.includes(name.toLowerCase());
@@ -181,8 +181,8 @@ export function AutoHeaders({ id, preview }: { id: string; preview: PreviewView 
               secret={secret}
               dim
               note={
-                <span title={t('Dòng của bạn ở trên được dùng')}>
-                  {t('Dòng của bạn ở trên được dùng')}
+                <span title={t('Your row above is used instead')}>
+                  {t('Your row above is used instead')}
                 </span>
               }
             />

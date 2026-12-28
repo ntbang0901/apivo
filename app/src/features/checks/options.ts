@@ -15,17 +15,17 @@ export type Subject =
   | 'example';
 
 const SUBJECTS: Record<Subject, () => string> = {
-  status: () => t('Mã trạng thái'),
-  time: () => t('Thời gian (ms)'),
-  size: () => t('Cỡ body (byte)'),
+  status: () => t('Status code'),
+  time: () => t('Time (ms)'),
+  size: () => t('Body size (bytes)'),
   header: () => 'Header',
   cookie: () => 'Cookie',
-  body: () => t('Cả body'),
+  body: () => t('Whole body'),
   json: () => 'JSONPath',
   xpath: () => 'XPath',
-  css: () => t('Bộ chọn CSS'),
+  css: () => t('CSS selector'),
   schema: () => 'JSON Schema',
-  example: () => t('Giống ví dụ đã lưu'),
+  example: () => t('Same as saved example'),
 };
 
 const NUMBER = ['equals', 'notEquals', 'greater', 'less', 'between'];
@@ -65,24 +65,24 @@ const OPS: Record<Subject, string[]> = {
 };
 
 const OP_NAMES: Record<string, () => string> = {
-  equals: () => t('bằng'),
-  notEquals: () => t('khác'),
-  greater: () => t('lớn hơn'),
-  less: () => t('nhỏ hơn'),
-  between: () => t('trong khoảng'),
-  contains: () => t('chứa'),
-  notContains: () => t('không chứa'),
-  matches: () => t('khớp biểu thức'),
-  startsWith: () => t('bắt đầu bằng'),
-  endsWith: () => t('kết thúc bằng'),
-  type: () => t('có kiểu'),
-  exists: () => t('có'),
-  notExists: () => t('không có§phép so'),
-  empty: () => t('trống§phép so'),
-  notEmpty: () => t('không trống'),
-  length: () => t('có độ dài'),
-  every: () => t('mọi phần tử bằng'),
-  some: () => t('có phần tử bằng'),
+  equals: () => t('equals'),
+  notEquals: () => t('is not'),
+  greater: () => t('greater than'),
+  less: () => t('less than'),
+  between: () => t('between'),
+  contains: () => t('contains'),
+  notContains: () => t("doesn't contain"),
+  matches: () => t('matches regex'),
+  startsWith: () => t('starts with'),
+  endsWith: () => t('ends with'),
+  type: () => t('has type'),
+  exists: () => t('exists'),
+  notExists: () => t("doesn't exist"),
+  empty: () => t('is empty'),
+  notEmpty: () => t('is not empty'),
+  length: () => t('has length'),
+  every: () => t('every item equals'),
+  some: () => t('some item equals'),
 };
 
 export const opName = (op: string): string => OP_NAMES[op]?.() ?? op;
@@ -102,12 +102,12 @@ export const opOptions = (subject: Subject) =>
   OPS[subject].map((value) => ({ value, label: opName(value) }));
 
 export const typeOptions = () => [
-  { value: 'string', label: t('chuỗi') },
-  { value: 'number', label: t('số') },
-  { value: 'integer', label: t('số nguyên') },
-  { value: 'boolean', label: t('đúng hoặc sai') },
+  { value: 'string', label: t('string') },
+  { value: 'number', label: t('number') },
+  { value: 'integer', label: t('integer') },
+  { value: 'boolean', label: t('boolean') },
   { value: 'object', label: 'object' },
-  { value: 'array', label: t('mảng') },
+  { value: 'array', label: t('array') },
   { value: 'null', label: 'null' },
 ];
 

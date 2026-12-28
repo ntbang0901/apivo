@@ -18,7 +18,7 @@ export function Notices({ body: { info, isPlain, wanted }, isText, goTo }: Props
       {broken && isText && (
         <Banner kind="warn">
           {t(
-            'Có chỗ không đọc được theo bộ mã {charset}. Hãy chọn bộ mã khác ở nút cạnh tên loại nội dung.',
+            "Some characters can't be read as {charset}. Choose another encoding with the button next to the content type.",
             {
               charset,
             },
@@ -31,19 +31,22 @@ export function Notices({ body: { info, isPlain, wanted }, isText, goTo }: Props
           kind="warn"
           actions={
             <Button size="sm" onClick={() => goTo(problem.line, problem.column)}>
-              {t('Tới chỗ đó')}
+              {t('Go there')}
             </Button>
           }
         >
-          {t('Chưa làm đẹp được, đang hiện bản gốc. Dòng {line}, cột {column}: {message}', {
-            line: problem.line,
-            column: problem.column,
-            message: problem.message,
-          })}
+          {t(
+            "Couldn't format this, showing the raw text. Line {line}, column {column}: {message}",
+            {
+              line: problem.line,
+              column: problem.column,
+              message: problem.message,
+            },
+          )}
         </Banner>
       )}
       {isPlain && !problem && isText && (
-        <Banner>{t('Body này quá dài để làm đẹp, đang hiện bản gốc.')}</Banner>
+        <Banner>{t('This body is too long to format, showing the raw text.')}</Banner>
       )}
     </>
   );

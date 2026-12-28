@@ -40,9 +40,9 @@ export function ShortcutsPage() {
       <Group>
         <FlagLine
           of="shortcutsOn"
-          hint={t('Tắt thì mọi lệnh chỉ còn chạy từ nút, menu và bảng lệnh.')}
+          hint={t('When off, commands only run from buttons, menus and the command palette.')}
         />
-        <Line of="shortcuts" hint={t('Chọn bộ khác thì những phím bạn tự đổi được thay hết.')}>
+        <Line of="shortcuts" hint={t('Choosing another one replaces every shortcut you changed.')}>
           <KeyboardSetPicker />
         </Line>
       </Group>
@@ -50,21 +50,21 @@ export function ShortcutsPage() {
         <div className={styles.head}>
           {pressed ? (
             <Button icon={X} onClick={() => setPressed(null)}>
-              {t('Đang tìm phím')} <Kbd keys={pressed} />
+              {t('Looking for')} <Kbd keys={pressed} />
             </Button>
           ) : (
-            <SearchField label={t('Tìm theo tên lệnh')} value={query} onChange={setQuery} />
+            <SearchField label={t('Search by command name')} value={query} onChange={setQuery} />
           )}
           <span />
           <Button icon={Keyboard} onClick={() => void findByKeys()}>
-            {t('Tìm bằng cách bấm phím')}
+            {t('Find by pressing keys')}
           </Button>
         </div>
       )}
       {commands.length === 0 && (
         <EmptyState
           icon={Keyboard}
-          title={pressed ? t('Chưa lệnh nào dùng phím này') : t('Không có lệnh nào khớp')}
+          title={pressed ? t('No command uses this shortcut') : t('No matching commands')}
         />
       )}
       <Group>
@@ -83,18 +83,18 @@ function KeyboardSetPicker() {
     const set = KEYBOARD_SETS.find((one) => one.id === id);
     if (!set || id === current) return;
     changeSettings({ shortcuts: shortcutsIn(set) });
-    toast(t('Đã đổi sang bộ phím “{name}”', { name: set.title() }), {
+    toast(t('Switched to the “{name}” keyboard layout', { name: set.title() }), {
       kind: 'ok',
-      action: { label: t('Hoàn tác'), run: () => changeSettings({ shortcuts: own }) },
+      action: { label: t('Undo'), run: () => changeSettings({ shortcuts: own }) },
     });
   };
   return (
     <Select
-      label={t('Bộ phím')}
+      label={t('Keyboard layout')}
       value={current}
       options={[
         ...KEYBOARD_SETS.map(({ id, title }) => ({ value: id, label: title() })),
-        ...(current ? [] : [{ value: '', label: t('Bạn tự sắp') }]),
+        ...(current ? [] : [{ value: '', label: t('Your own') }]),
       ]}
       onChange={choose}
     />
@@ -120,14 +120,14 @@ function CommandLine({ command }: { command: Command }) {
         {title}
         {twin && (
           <span className={styles.warning}>
-            {t('Trùng phím với “{name}”.', { name: twin.title() })}
+            {t('Same shortcut as “{name}”.', { name: twin.title() })}
           </span>
         )}
       </div>
       <div className={styles.keys}>
-        {keys ? <Kbd keys={keys} /> : <span className={styles.none}>{t('Không có')}</span>}
+        {keys ? <Kbd keys={keys} /> : <span className={styles.none}>{t('None')}</span>}
         <IconButton
-          label={t('Đổi phím tắt của “{name}”', { name: title })}
+          label={t('Change the shortcut for “{name}”', { name: title })}
           icon={Pencil}
           size="sm"
           onClick={() => void change()}
@@ -155,7 +155,7 @@ function PressBox({ onPress, children }: { onPress: (keys: string) => void; chil
     <div
       role="textbox"
       tabIndex={0}
-      aria-label={t('Bấm tổ hợp phím')}
+      aria-label={t('Press a key combination')}
       data-first-focus
       className={styles.press}
       onKeyDown={press}
@@ -168,11 +168,11 @@ function PressBox({ onPress, children }: { onPress: (keys: string) => void; chil
 function FindDialog({ close }: { close: (keys?: string) => void }) {
   return (
     <Dialog
-      title={t('Tìm bằng cách bấm phím')}
-      description={t('Bấm thử một tổ hợp phím để biết lệnh nào đang dùng nó.')}
+      title={t('Find by pressing keys')}
+      description={t('Press a key combination to see which command uses it.')}
       onClose={() => close()}
     >
-      <PressBox onPress={close}>{t('Bấm tổ hợp phím')}</PressBox>
+      <PressBox onPress={close}>{t('Press a key combination')}</PressBox>
     </Dialog>
   );
 }
@@ -188,20 +188,22 @@ function RecordDialog({ command, close }: RecordProps) {
   const usable = keys !== null && canUse(keys);
   return (
     <Dialog
-      title={t('Phím tắt cho “{name}”', { name: command.title() })}
-      submitLabel={owner ? t('Lấy phím này') : t('Dùng phím này')}
+      title={t('Shortcut for “{name}”', { name: command.title() })}
+      submitLabel={owner ? t('Reassign shortcut') : t('Use this shortcut')}
       submitDisabled={!usable}
-      extra={<Button onClick={() => close('')}>{t('Không dùng phím tắt')}</Button>}
+      extra={<Button onClick={() => close('')}>{t('No shortcut')}</Button>}
       onClose={() => close()}
       onSubmit={() => keys && close(keys)}
     >
-      <PressBox onPress={setKeys}>{keys ? <Kbd keys={keys} /> : t('Bấm tổ hợp phím')}</PressBox>
+      <PressBox onPress={setKeys}>
+        {keys ? <Kbd keys={keys} /> : t('Press a key combination')}
+      </PressBox>
       {keys && !usable && (
-        <p className={styles.warning}>{t('Phải kèm ⌘, Ctrl hoặc Alt, hay dùng một phím F.')}</p>
+        <p className={styles.warning}>{t('Include ⌘, Ctrl or Alt, or use an F key.')}</p>
       )}
       {owner && (
         <p className={styles.warning}>
-          {t('“{name}” đang dùng phím này và sẽ mất nó.', { name: owner.title() })}
+          {t('“{name}” uses this shortcut and will lose it.', { name: owner.title() })}
         </p>
       )}
     </Dialog>

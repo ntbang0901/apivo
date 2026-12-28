@@ -10,18 +10,18 @@ import { CompareLabel, CompareTab } from './compare/CompareTab';
 import { EnvironmentEditor } from './EnvironmentEditor';
 import { EnvironmentPicker } from './EnvironmentPicker';
 import { EnvironmentsView, useEnvironmentMatches } from './EnvironmentsView';
-import { english } from './english';
+import { vietnamese } from './vietnamese';
 import './follow';
 import { VariablesFind } from './VariablesFind';
 import { VariablesPanel } from './VariablesPanel';
 
 export const environments: Feature = {
   id: 'environments',
-  english,
+  vietnamese,
   sidebar: [
     {
       id: 'environments',
-      title: () => t('Môi trường'),
+      title: () => t('Environments'),
       icon: Layers,
       order: 20,
       place: 'section',
@@ -34,26 +34,26 @@ export const environments: Feature = {
       type: COMPARE,
       component: CompareTab,
       label: CompareLabel,
-      name: () => t('So sánh môi trường'),
+      name: () => t('Compare environments'),
     },
   ],
   tabTools: [{ id: 'environment', order: 10, component: EnvironmentPicker }],
   sidePanels: [
     {
       id: 'variables',
-      title: () => t('Biến'),
+      title: () => t('Variables'),
       icon: Variable,
       order: 10,
       accepts: (tab) => tab?.type === 'item',
       component: VariablesPanel,
-      heading: () => t('Biến của request'),
+      heading: () => t('Request variables'),
       tools: VariablesFind,
     },
   ],
   commands: [
     {
       id: 'environment.choose',
-      title: () => t('Chọn môi trường'),
+      title: () => t('Choose environment'),
       shortcut: 'Mod+E',
       icon: Layers,
       menu: ['request', 300],
@@ -61,7 +61,7 @@ export const environments: Feature = {
     },
     {
       id: 'environment.edit',
-      title: () => t('Sửa môi trường đang dùng'),
+      title: () => t('Edit the active environment'),
       icon: Pencil,
       enabled: () => activeEnvironment() !== null,
       menu: ['request', 310],
@@ -72,21 +72,21 @@ export const environments: Feature = {
     },
     {
       id: 'environment.new',
-      title: () => t('Môi trường mới'),
+      title: () => t('New environment'),
       icon: Layers,
       menu: ['file', 120],
       run: addEnvironment,
     },
     {
       id: 'environment.globals',
-      title: () => t('Mở biến toàn cục'),
+      title: () => t('Open global variables'),
       icon: Globe,
       menu: ['request', 320],
       run: () => openItem(GLOBALS),
     },
     {
       id: 'environment.compare',
-      title: () => t('So sánh các môi trường'),
+      title: () => t('Compare environments'),
       icon: Columns3,
       menu: ['request', 330],
       enabled: () => useTree.getState().environments.length > 1,
@@ -96,7 +96,7 @@ export const environments: Feature = {
   creators: [
     {
       id: 'environment',
-      title: () => t('Môi trường§một cái'),
+      title: () => t('Environment'),
       icon: Layers,
       order: 30,
       command: 'environment.new',

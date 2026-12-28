@@ -18,51 +18,52 @@ export function VaultPage() {
   const kept = useTypedNumber(vault.storeCacheMin, (storeCacheMin) => change({ storeCacheMin }));
   return (
     <>
-      <Group title={t('Khóa két')}>
+      <Group title={t('Locking the vault')}>
         <Line
           of="vault.lockAfterMin"
-          hint={t('Chỉ có tác dụng khi két có mật khẩu. Để 0 là không tự khóa.')}
+          hint={t('Only applies when the vault has a password. 0 means never lock.')}
         >
           <NumberField
             label={titleOf('vault.lockAfterMin')}
             showLabel={false}
-            unit={t('phút')}
+            unit={t('min')}
             placeholder={String(vault.lockAfterMin)}
             {...minutes}
           />
         </Line>
-        <FlagLine of="vault.lockOnSleep" hint={t('Mở máy ra thì phải gõ mật khẩu của két lại.')} />
+        <FlagLine
+          of="vault.lockOnSleep"
+          hint={t("You'll need to type the vault password again after waking the computer.")}
+        />
       </Group>
-      <Group title={t('Kho bí mật ngoài')}>
+      <Group title={t('External secret stores')}>
         <Line
           of="vault.storeCacheMin"
           hint={t(
-            'Giá trị chỉ nằm trong bộ nhớ, tối đa 60 phút. Để 0 là mỗi request lấy lại từ kho.',
+            'Values stay in memory only, for up to 60 minutes. 0 fetches them again for every request.',
           )}
         >
           <NumberField
             label={titleOf('vault.storeCacheMin')}
             showLabel={false}
-            unit={t('phút')}
+            unit={t('min')}
             max={60}
             placeholder={String(vault.storeCacheMin)}
             {...kept}
           />
         </Line>
       </Group>
-      <Group title={t('Script')}>
+      <Group title={t('Scripts')}>
         <Line
           of="vault.scripts"
-          hint={t(
-            'Hỏi trước thì bạn chọn cho phép một lần, luôn cho phép với một collection, hoặc từ chối.',
-          )}
+          hint={t('When asked, you can allow once, always allow a collection, or deny.')}
         >
           <Segmented
             label={titleOf('vault.scripts')}
             value={vault.scripts}
             options={[
-              { value: 'ask', label: t('Hỏi trước') },
-              { value: 'never', label: t('Luôn từ chối') },
+              { value: 'ask', label: t('Ask first') },
+              { value: 'never', label: t('Always deny') },
             ]}
             onChange={(scripts) => change({ scripts })}
           />
@@ -70,7 +71,7 @@ export function VaultPage() {
       </Group>
       <div>
         <Button icon={Vault} onClick={() => openVault()}>
-          {t('Mở két bí mật')}
+          {t('Open the vault')}
         </Button>
       </div>
     </>

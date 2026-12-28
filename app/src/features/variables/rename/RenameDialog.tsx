@@ -38,13 +38,18 @@ export function RenameDialog({ scope, place, name, suggested, close }: Props) {
   const total = uses?.total ?? 0;
   return (
     <Dialog
-      title={t('Đổi tên biến {name}', { name })}
-      description={t('Khai báo ở {place}. Mọi nơi dùng biến này đổi theo, kể cả trong script.', {
-        place,
-      })}
+      title={t('Rename variable {name}', { name })}
+      description={t(
+        'Declared in {place}. Everything that uses this variable changes with it, scripts included.',
+        {
+          place,
+        },
+      )}
       size="md"
       submitLabel={
-        total > 0 ? t('Đổi tên ở {count} chỗ', { count: formatNumber(total) }) : t('Đổi tên biến')
+        total > 0
+          ? t('Rename in {count} {count:place|places}', { count: formatNumber(total) })
+          : t('Rename variable')
       }
       submitDisabled={!wanted || !fresh || !uses || taken !== null}
       onClose={() => close()}
@@ -52,14 +57,17 @@ export function RenameDialog({ scope, place, name, suggested, close }: Props) {
     >
       <div className={styles.form}>
         <TextField
-          label={t('Tên mới')}
+          label={t('New name')}
           mono
           selectOnFocus
           value={text}
           onChange={setText}
           error={
             invalid ??
-            (taken && t('{places} đã có biến tên này, hãy chọn tên khác', { places: taken }))
+            (taken &&
+              t('{places} already has a variable with this name, pick another one', {
+                places: taken,
+              }))
           }
         />
         {problem && <Banner kind="error">{problem}</Banner>}
@@ -70,7 +78,7 @@ export function RenameDialog({ scope, place, name, suggested, close }: Props) {
             {uses.items.length > 0 ? (
               <UseList items={uses.items} name={name} to={wanted} />
             ) : (
-              <p className={styles.note}>{t('Chưa có chỗ nào dùng biến này.')}</p>
+              <p className={styles.note}>{t('Nothing uses this variable yet.')}</p>
             )}
           </>
         )}
@@ -93,7 +101,7 @@ function Others({ uses, name, chosen, onChange }: OthersProps) {
     <Banner kind="warn">
       <p className={styles.line}>
         {t(
-          'Nơi khác cũng có biến tên {name}. Request đang lấy giá trị ở đó cũng đổi theo tên mới, nên hãy đổi luôn những nơi này:',
+          'Other places also declare {name}. Requests reading it from there will use the new name too, so rename it here as well:',
           { name },
         )}
       </p>
@@ -120,16 +128,18 @@ function Warnings({ uses, to }: { uses: VariableUses; to: string | undefined }) 
   const lines = [
     to &&
       clashes.length > 0 &&
-      t('{places} đã có biến tên {name}, nơi được ưu tiên hơn sẽ che nơi còn lại.', {
+      t('{places} already declares {name}. The one with higher priority will hide the other.', {
         places: listed(clashes),
         name: to,
       }),
     unsure.length > 0 &&
-      t('Script của {names} gọi biến bằng tên chỉ biết lúc chạy, hãy tự xem lại.', {
+      t('Scripts in {names} build variable names at run time. Check them yourself.', {
         names: listed(unsure),
       }),
     unread.length > 0 &&
-      t('File của {names} đang hỏng nên không tìm được trong đó.', { names: listed(unread) }),
+      t("The files of {names} are broken, so they couldn't be searched.", {
+        names: listed(unread),
+      }),
   ].filter((line) => typeof line === 'string' && line !== '');
   return (
     <>
@@ -144,7 +154,9 @@ function Warnings({ uses, to }: { uses: VariableUses; to: string | undefined }) 
       )}
       {local > 0 && (
         <p className={styles.note}>
-          {t('Trong đó có {count} giá trị riêng của máy này.', { count: formatNumber(local) })}
+          {t('{count} of them {count:is a value|are values} kept only on this machine.', {
+            count: formatNumber(local),
+          })}
         </p>
       )}
     </>

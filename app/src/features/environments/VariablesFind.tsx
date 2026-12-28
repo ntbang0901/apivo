@@ -10,7 +10,7 @@ export function VariablesFind({ tab: { id } }: { tab: TabData }) {
   return (
     <div className={styles.find}>
       <SearchField
-        label={t('Tìm biến')}
+        label={t('Find a variable')}
         value={query}
         onChange={(next) => findVariables(id, next)}
       />

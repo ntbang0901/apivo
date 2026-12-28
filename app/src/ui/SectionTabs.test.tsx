@@ -26,7 +26,7 @@ describe('hàng mục không đủ chỗ', () => {
     const user = userEvent.setup();
     render(<Bar />);
     expect(tabs()).toEqual(['Body', 'Headers', 'Cookies']);
-    await user.click(screen.getByRole('button', { name: 'Mục khác' }));
+    await user.click(screen.getByRole('button', { name: 'More sections' }));
     const menu = await screen.findByRole('menu');
     expect(within(menu).getAllByRole('menuitem')).toHaveLength(2);
     await user.click(within(menu).getByRole('menuitem', { name: 'Mạng' }));

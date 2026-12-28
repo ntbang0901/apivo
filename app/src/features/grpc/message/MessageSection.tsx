@@ -53,7 +53,7 @@ export function MessageSection({ id }: { id: string }) {
             disabled={definition?.loading}
             onClick={() => void readDefinition(id, { ask: true })}
           >
-            {t('Tải định nghĩa')}
+            {t('Load the definition')}
           </Button>
         )}
         <Button
@@ -63,12 +63,12 @@ export function MessageSection({ id }: { id: string }) {
           disabled={!method}
           onClick={() => method && void fillSample(id, method, true)}
         >
-          {t('Message mẫu')}
+          {t('Sample message')}
         </Button>
         <FormatButton id={id} />
         {several && (
           <Button size="sm" variant="ghost" icon={ListPlus} onClick={add}>
-            {t('Thêm tin')}
+            {t('Add message')}
           </Button>
         )}
         {several && running?.canSend && messages.length > 1 && (
@@ -79,7 +79,7 @@ export function MessageSection({ id }: { id: string }) {
             onMouseDown={keepCaret}
             onClick={() => void say(id, composedMessages(id))}
           >
-            {t('Gửi hết các tin')}
+            {t('Send all messages')}
           </Button>
         )}
       </div>
@@ -101,7 +101,9 @@ export function MessageSection({ id }: { id: string }) {
       </div>
       {!several && messages.length > 1 && (
         <p className={styles.note}>
-          {t('Còn {count} tin, chỉ dùng cho luồng', { count: formatNumber(messages.length - 1) })}
+          {t('{count} more {count:message|messages}, used only by streams', {
+            count: formatNumber(messages.length - 1),
+          })}
         </p>
       )}
     </div>
@@ -109,7 +111,7 @@ export function MessageSection({ id }: { id: string }) {
 }
 
 function whyNoType(method: string, view: GrpcDefinitionView | null | undefined): string {
-  if (!method) return t('Chọn method để biết kiểu message');
-  if (view?.services.length) return t('Định nghĩa không có method này');
-  return view?.error ? sentence(view.error) : t('Chưa biết kiểu message của method này');
+  if (!method) return t('Choose a method to know the message type');
+  if (view?.services.length) return t('The definition has no such method');
+  return view?.error ? sentence(view.error) : t('The message type of this method is not known yet');
 }

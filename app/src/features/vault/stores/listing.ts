@@ -29,7 +29,7 @@ export function useListing(store: KeystoreView, at: string, query: string, round
         }),
       );
       if (mine !== current.current) return;
-      if (!page) setProblem(t('Cần đăng nhập mới xem được'));
+      if (!page) setProblem(t('Sign in to see this'));
       else setListing({ next: page.next, entries: [...(before?.entries ?? []), ...page.entries] });
     } catch (error) {
       if (mine === current.current) setProblem(errorMessage(error));

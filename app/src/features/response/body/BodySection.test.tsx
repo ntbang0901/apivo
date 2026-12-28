@@ -40,18 +40,18 @@ const blank = () => {
 test('response không có body vẫn mở được trang do script dựng', async () => {
   showReport('a', blank());
   render(<ResponsePane id="a" />);
-  expect(screen.getByText('Response không có body')).toBeVisible();
+  expect(screen.getByText('The response has no body')).toBeVisible();
   await userEvent.click(screen.getByRole('button', { name: 'Trang vẽ' }));
   expect(screen.getByText('trang đã vẽ')).toBeVisible();
   await userEvent.click(screen.getByRole('button', { name: 'Body' }));
-  expect(screen.getByText('Response không có body')).toBeVisible();
+  expect(screen.getByText('The response has no body')).toBeVisible();
 });
 
 test('trong kết quả chạy collection, trang đó là một mục riêng nên không có nút chẳng làm gì', () => {
   fakeEngine({});
   showReportOf('run 1', 'a', blank());
   render(<BodySection id="run 1" />);
-  expect(screen.getByText('Response không có body')).toBeVisible();
+  expect(screen.getByText('The response has no body')).toBeVisible();
   expect(screen.queryByRole('button', { name: 'Trang vẽ' })).toBeNull();
 });
 
@@ -70,14 +70,14 @@ test('nút sang trang vẽ chỉ hiện khi đã biết có nút Bảng, nên kh
   expect(screen.queryByRole('button', { name: 'Trang vẽ' })).toBeNull();
 
   answer({ columns: ['mã'], rows: 1, found: 1, page: [] });
-  const table = await screen.findByRole('button', { name: 'Bảng' });
+  const table = await screen.findByRole('button', { name: 'Table' });
   const drawn = screen.getByRole('button', { name: 'Trang vẽ' });
   expect(table.compareDocumentPosition(drawn)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
 
   // Quay lại tab thì đã biết sẵn, cả hai nút đứng đúng chỗ ngay từ đầu.
   unmount();
   render(<ResponsePane id="c" />);
-  expect(screen.getByRole('button', { name: 'Bảng' })).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Table' })).toBeVisible();
   expect(screen.getByRole('button', { name: 'Trang vẽ' })).toBeVisible();
 });
 

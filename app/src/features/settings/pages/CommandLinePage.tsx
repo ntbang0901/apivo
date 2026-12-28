@@ -14,20 +14,18 @@ import styles from './pages.module.css';
 const EXAMPLES: { command: string; what: () => string }[] = [
   {
     command: `${COMMAND} open .`,
-    what: () => t('Mở thư mục đang đứng bằng app. “{cli} .” là cách gõ ngắn hơn.'),
+    what: () => t('Opens the current folder in the app. “{cli} .” is a shorter way.'),
   },
   {
     command: `${COMMAND} send https://example.com`,
-    what: () => t('Gửi một request rồi in response ra.'),
+    what: () => t('Sends a request and prints the response.'),
   },
   {
     command: `${COMMAND} run collection.json`,
     what: () =>
-      t(
-        'Chạy một file collection của Postman. Có test hỏng thì lệnh báo lỗi, nên dùng được trong CI.',
-      ),
+      t('Runs a Postman collection file. It fails when a test fails, so you can use it in CI.'),
   },
-  { command: `${COMMAND} --help`, what: () => t('Xem hết các lệnh và tùy chọn.') },
+  { command: `${COMMAND} --help`, what: () => t('Shows every command and option.') },
 ];
 
 export function CommandLinePage() {
@@ -37,23 +35,23 @@ export function CommandLinePage() {
   }, []);
   return (
     <>
-      <p>{t('Gửi request, chạy collection và mở workspace ngay trong terminal.')}</p>
+      <p>{t('Send requests, run collections and open workspaces right from the terminal.')}</p>
       <Group>
-        <Line title={t('Lệnh {cli} cho terminal')} hint={describe(info)}>
+        <Line title={t('The {cli} command for your terminal')} hint={describe(info)}>
           <Actions info={info} />
         </Line>
         {info?.fix && info.state !== 'absent' && <Fix command={info.fix} />}
       </Group>
-      <Group title={t('Vài lệnh để bắt đầu')}>
+      <Group title={t('A few commands to start with')}>
         {EXAMPLES.map(({ command, what }) => (
           <Line key={command} title={command} hint={what()} mono>
             <IconButton
-              label={t('Gõ sẵn vào terminal: {command}', { command })}
+              label={t('Type in the terminal: {command}', { command })}
               icon={SquareTerminal}
               onClick={() => typeInTerminal(command)}
             />
             <IconButton
-              label={t('Sao chép: {command}', { command })}
+              label={t('Copy: {command}', { command })}
               icon={Copy}
               onClick={() => void copyText(command)}
             />
@@ -65,27 +63,27 @@ export function CommandLinePage() {
 }
 
 function describe(info: CommandLineInfo | null | undefined): string {
-  if (info === undefined) return t('Đang hỏi terminal của bạn…');
+  if (info === undefined) return t('Asking your terminal…');
   if (info === null) {
-    return t('Bản đang chạy không kèm lệnh {cli} để cài.');
+    return t("This version doesn't come with an {cli} command to install.");
   }
   const { state, path, target } = info;
   switch (state) {
     case 'absent':
       return t(
-        'Sẽ đặt ở {path}, không cần mật khẩu. Terminal nằm trong app thì đã có sẵn lệnh này.',
+        'Will be placed at {path}, no password needed. The terminal inside the app already has it.',
         { path },
       );
     case 'ready':
-      return t('Đã cài ở {path}. Cập nhật app thì lệnh cũng mới theo.', { path });
+      return t('Installed at {path}. It updates together with the app.', { path });
     case 'stale':
-      return t('Lệnh ở {path} đang trỏ tới một bản app khác: {target}', {
+      return t('The command at {path} points to another copy of the app: {target}', {
         path,
         target: target ?? '',
       });
     case 'foreign':
       return t(
-        'Đã có một lệnh cùng tên ở {path}, không phải do app đặt nên app không đụng vào nó.',
+        "There is already a command with this name at {path}. The app didn't put it there, so it leaves it alone.",
         {
           path,
         },
@@ -98,31 +96,31 @@ function Actions({ info }: { info: CommandLineInfo | null | undefined }) {
   if (info === null) return null;
   const again = (
     <Button icon={RefreshCw} busy={isBusy} onClick={() => void check()}>
-      {t('Kiểm tra lại')}
+      {t('Check again')}
     </Button>
   );
   switch (info?.state) {
     case 'absent':
       return (
         <Button variant="primary" icon={Download} busy={isBusy} onClick={() => void install()}>
-          {t('Cài')}
+          {t('Install')}
         </Button>
       );
     case 'stale':
       return (
         <>
           <Button variant="primary" icon={Download} busy={isBusy} onClick={() => void install()}>
-            {t('Cập nhật')}
+            {t('Update')}
           </Button>
           <Button icon={Trash2} disabled={isBusy} onClick={() => void remove()}>
-            {t('Gỡ')}
+            {t('Remove')}
           </Button>
         </>
       );
     case 'ready':
       return (
         <Button icon={Trash2} busy={isBusy} onClick={() => void remove()}>
-          {t('Gỡ')}
+          {t('Remove')}
         </Button>
       );
     default:
@@ -134,16 +132,16 @@ function Actions({ info }: { info: CommandLineInfo | null | undefined }) {
 function Fix({ command }: { command: string }) {
   const isBusy = useCommandLine((state) => state.isBusy);
   return (
-    <Block title={t('Lệnh {cli} cho terminal')}>
+    <Block title={t('The {cli} command for your terminal')}>
       <Banner kind="warn">
         <div className={styles.fix}>
           {t(
-            'Terminal của bạn chưa tìm lệnh ở thư mục này. Chạy lệnh dưới đây một lần rồi mở terminal mới.',
+            "Your terminal doesn't look for commands in this folder yet. Run the command below once, then open a new terminal.",
           )}
           <span className={styles.command}>
             <code className="mono selectable">{command}</code>
             <IconButton
-              label={t('Sao chép lệnh sửa')}
+              label={t('Copy this command')}
               icon={Copy}
               size="sm"
               onClick={() => void copyText(command)}
@@ -151,10 +149,10 @@ function Fix({ command }: { command: string }) {
           </span>
           <span className={styles.steps}>
             <Button size="sm" icon={SquareTerminal} onClick={() => typeInTerminal(command)}>
-              {t('Gõ sẵn vào terminal')}
+              {t('Type it in the terminal')}
             </Button>
             <Button size="sm" icon={RefreshCw} busy={isBusy} onClick={() => void check()}>
-              {t('Kiểm tra lại')}
+              {t('Check again')}
             </Button>
           </span>
         </div>

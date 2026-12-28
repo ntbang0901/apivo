@@ -34,19 +34,19 @@ export function PresetTools({ rows, onChange, variables, nameAs }: Props) {
       nameAs ? headers.map((row) => ({ ...row, name: nameAs(row.name) })) : headers,
     );
     if (!added.length && !changed.length) {
-      toast(t('Bảng đã có sẵn mọi header của mẫu “{name}”', { name }));
+      toast(t('The table already has every header of “{name}”', { name }));
       return;
     }
     onChange(next);
     const said = [
-      added.length > 0 && t('thêm {names}', { names: added.join(', ') }),
-      changed.length > 0 && t('đổi giá trị của {names}', { names: changed.join(', ') }),
+      added.length > 0 && t('added {names}', { names: added.join(', ') }),
+      changed.length > 0 && t('changed {names}', { names: changed.join(', ') }),
     ];
-    hide.current = toast(t('Đã chèn mẫu “{name}”', { name }), {
+    hide.current = toast(t('Inserted preset “{name}”', { name }), {
       description: said.filter(Boolean).join('; '),
       kind: 'ok',
       action: {
-        label: t('Hoàn tác'),
+        label: t('Undo'),
         run: () => {
           onChange(undo(latest.current));
           hide.current?.();
@@ -65,10 +65,10 @@ export function PresetTools({ rows, onChange, variables, nameAs }: Props) {
   return (
     <span className={styles.tools}>
       <Button size="sm" variant="ghost" onClick={() => open()}>
-        {t('Chèn mẫu…')}
+        {t('Insert preset…')}
       </Button>
       <Button size="sm" variant="ghost" disabled={!written.length} onClick={() => open(written)}>
-        {t('Lưu thành mẫu…')}
+        {t('Save as preset…')}
       </Button>
     </span>
   );

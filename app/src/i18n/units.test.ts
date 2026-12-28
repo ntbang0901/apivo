@@ -16,6 +16,6 @@ describe('dung lượng và thời gian', () => {
     expect(formatMs(8.26)).toBe('8,3 ms');
     expect(formatMs(126.4)).toBe('126 ms');
     expect(formatMs(1250)).toBe('1,25 s');
-    expect(formatMs(65_000)).toBe('1 phút 5 s');
+    expect(formatMs(65_000)).toBe('1 min 5 s');
   });
 });

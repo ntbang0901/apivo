@@ -23,7 +23,7 @@ function control(type: 'accept' | 'reject', action: (event: MouseEvent) => void)
   const button = document.createElement('button');
   button.type = 'button';
   button.name = type;
-  button.textContent = type === 'accept' ? t('Lấy đoạn mới') : t('Giữ đoạn của tôi');
+  button.textContent = type === 'accept' ? t('Use new') : t('Keep mine');
   button.onmousedown = action;
   // Enter và phím cách trên nút chỉ sinh ra `click`.
   button.onclick = (event) => event.detail === 0 && action(event);
@@ -88,17 +88,17 @@ function MergeDialog({
   };
   return (
     <Dialog
-      title={t('Nguồn đã đổi')}
+      title={t('The source changed')}
       description={t(
-        'Màu đỏ là code của bạn, màu xanh là bản sinh từ nguồn mới. Đoạn nào không chọn thì giữ code của bạn.',
+        "Red is your code, green is generated from the new source. Parts you don't choose keep your code.",
       )}
       size="lg"
       onClose={() => close()}
       onSubmit={take}
-      submitLabel={t('Lưu code')}
+      submitLabel={t('Save code')}
       extra={
         <Button onClick={() => close({ type: 'take', main: main.generated, rest: rest.generated })}>
-          {t('Lấy cả bản mới')}
+          {t('Use the whole new version')}
         </Button>
       }
     >

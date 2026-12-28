@@ -57,7 +57,7 @@ export function PayloadView({ kind, text, size, cut = false, onMore, onSave }: P
         <Select
           size="sm"
           plain
-          label={t('Kiểu xem')}
+          label={t('View as')}
           value={shownAs}
           options={payloadOptions(KINDS)}
           onChange={(next) => setChosen({ kind: next, forBytes: isBinary(kind) })}
@@ -71,13 +71,13 @@ export function PayloadView({ kind, text, size, cut = false, onMore, onSave }: P
               aria-pressed={isPage}
               onClick={() => setPage(!isPage)}
             >
-              {t('Xem trang')}
+              {t('Show page')}
             </Button>
           )}
           <IconButton
             size="sm"
             icon={WrapText}
-            label={t('Xuống dòng')}
+            label={t('Wrap lines')}
             active={wrap}
             disabled={isShowingPage}
             onClick={() => setWrap(!wrap)}
@@ -85,19 +85,19 @@ export function PayloadView({ kind, text, size, cut = false, onMore, onSave }: P
           <IconButton
             size="sm"
             icon={Search}
-            label={t('Tìm trong nội dung')}
+            label={t('Find in content')}
             disabled={isShowingPage}
             onClick={() => view.current && openSearchPanel(view.current)}
           />
           <IconButton
             size="sm"
             icon={Copy}
-            label={t('Chép nội dung')}
-            onClick={() => void copyText(content, cut ? t('Đã chép phần đang hiện') : undefined)}
+            label={t('Copy content')}
+            onClick={() => void copyText(content, cut ? t('Copied the part shown') : undefined)}
           />
           {onSave && (
             <Button size="sm" variant="ghost" icon={Download} onClick={onSave}>
-              {t('Lưu ra file…')}
+              {t('Save to file…')}
             </Button>
           )}
         </div>
@@ -107,27 +107,27 @@ export function PayloadView({ kind, text, size, cut = false, onMore, onSave }: P
           actions={
             onMore && (
               <Button size="sm" onClick={onMore}>
-                {t('Xem thêm')}
+                {t('Show more')}
               </Button>
             )
           }
         >
-          {t('Mới hiện phần đầu của nội dung.')}
+          {t('Only the start of the content is shown.')}
         </Banner>
       )}
       {format && laidOut.problem && (
         <Banner kind="warn">
-          {t('Chưa làm đẹp được. {problem}. Đang hiện nguyên như nội dung gốc.', {
+          {t("Couldn't format it. {problem}. It is shown exactly as it is.", {
             problem: laidOut.problem,
           })}
         </Banner>
       )}
       {isShowingPage ? (
-        <iframe title={t('Trang trong tin')} srcDoc={raw} sandbox="" className={styles.page} />
+        <iframe title={t('Page in the message')} srcDoc={raw} sandbox="" className={styles.page} />
       ) : (
         <CodeEditor
           ref={view}
-          label={t('Nội dung tin')}
+          label={t('Message content')}
           value={content}
           language={languageOfPayload(shownAs)}
           wrap={wrap}

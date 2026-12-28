@@ -47,12 +47,12 @@ it('reading a broken file again says it is still broken, then hands the keyboard
       <ToastHost />
     </>,
   );
-  const again = await screen.findByRole('button', { name: 'Đọc lại' });
+  const again = await screen.findByRole('button', { name: 'Reload' });
   await userEvent.click(again);
-  expect((await screen.findAllByText('Vẫn chưa đọc được file này')).length).toBeGreaterThan(0);
+  expect((await screen.findAllByText('This file still cannot be read')).length).toBeGreaterThan(0);
   expect(again).toHaveFocus();
   isBroken = false;
   await userEvent.click(again);
-  await waitFor(() => expect(screen.queryByRole('button', { name: 'Đọc lại' })).toBeNull());
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Reload' })).toBeNull());
   await waitFor(() => expect(screen.getByRole('button', { name: 'Gửi' })).toHaveFocus());
 });

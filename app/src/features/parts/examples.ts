@@ -40,7 +40,7 @@ export async function changeExamples(request: string, work: Work): Promise<Chang
     return { ...one, id };
   };
   let old: ExampleDoc[] | null = null;
-  await attempt(t('Chưa sửa được ví dụ'), () =>
+  await attempt(t("Couldn't change the example"), () =>
     amendItem<'request'>(request, (doc) => {
       const list = isShared(doc) ? doc.examples.map(renew) : doc.examples;
       old ??= list;
@@ -59,7 +59,7 @@ const takenName = (name: string, taken: string[]): string => {
 
 /** Tên theo mã trạng thái, thêm số khi đã có ví dụ cùng tên. */
 export function suggestExampleName(status: number, reason: string, list: { name: string }[]) {
-  const name = [status || '', reason].join(' ').trim() || t('Ví dụ mới');
+  const name = [status || '', reason].join(' ').trim() || t('New example');
   return takenName(
     name,
     list.map((one) => one.name),
@@ -97,7 +97,9 @@ export async function setBaseline(request: string, id: string, isOn: boolean): P
   const name = old.find((one) => one.id === own(id))?.name ?? '';
   const before = new Set(old.filter(({ baseline }) => baseline).map((one) => one.id));
   undoable(
-    isOn ? t('“{name}” giờ là mốc của request', { name }) : t('Đã bỏ mốc “{name}”', { name }),
+    isOn
+      ? t('“{name}” is now the baseline of the request', { name })
+      : t('“{name}” is no longer the baseline', { name }),
     () =>
       changeExamples(request, (list) =>
         list.map((one) => ({ ...one, baseline: before.has(one.id) })),
@@ -111,7 +113,7 @@ export async function duplicateExamples(request: string, ids: string[]): Promise
   const changed = await changeExamples(request, (list, own) =>
     list.flatMap((one) => {
       const copy = copies.find(({ of }) => own(of) === one.id);
-      const name = t('{name} (bản sao)', { name: one.name }).trim();
+      const name = t('{name} (copy)', { name: one.name }).trim();
       return copy ? [one, { ...one, id: copy.id, name, baseline: false }] : [one];
     }),
   );
@@ -135,8 +137,8 @@ export async function removeExamples(request: string, ids: string[]): Promise<vo
   for (const tab of allTabs()) if (tab.type === EXAMPLE && isGone(tab)) removeTab(tab, true);
   const title =
     ids.length === 1
-      ? t('Đã xóa ví dụ “{name}”', { name: old.find(isGone)?.name ?? '' })
-      : t('Đã xóa {count} ví dụ', { count: ids.length });
+      ? t('Deleted the example “{name}”', { name: old.find(isGone)?.name ?? '' })
+      : t('Deleted {count} {count:example|examples}', { count: ids.length });
   // Chỉ thêm lại những ví dụ vừa xóa, để không mất ví dụ được lưu thêm trong lúc đó.
   undoable(title, async () => {
     await changeExamples(request, (now) => {

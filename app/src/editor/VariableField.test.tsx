@@ -206,9 +206,9 @@ describe('biến đi tới được bằng phím', () => {
     place();
     await userEvent.click(url());
     await userEvent.tab();
-    expect(screen.getByRole('button', { name: 'Mở thẻ biến host' })).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Open variable host' })).toHaveFocus();
     await userEvent.keyboard('{Enter}');
-    expect(screen.getByLabelText('Biến host')).toHaveAttribute('role', 'dialog');
+    expect(screen.getByLabelText('Variable host')).toHaveAttribute('role', 'dialog');
     expect(enter).not.toHaveBeenCalled();
   });
 
@@ -217,7 +217,7 @@ describe('biến đi tới được bằng phím', () => {
     await userEvent.click(url());
     await userEvent.tab();
     await userEvent.tab();
-    expect(screen.getByRole('button', { name: 'Tới giá trị của đoạn :id' })).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Go to the value of :id' })).toHaveFocus();
     await userEvent.keyboard('{Enter}');
     expect(spot).toHaveBeenCalledWith(trail[0]);
   });
@@ -232,7 +232,7 @@ describe('biến đi tới được bằng phím', () => {
         variables={[host]}
       />,
     );
-    expect(screen.queryByRole('button', { name: 'Mở thẻ biến host' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Open variable host' })).toBeNull();
   });
 });
 

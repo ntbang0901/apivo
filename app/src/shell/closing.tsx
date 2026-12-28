@@ -59,10 +59,10 @@ export async function closeTabs(
   if (answer === 'discard') offerUndo(tabs);
   for (const tab of tabs) removeTab(tab, keeps);
   if (keeps && unsaved.length) {
-    toast(t('Đã giữ lại thay đổi chưa lưu của {count} tab', { count: unsaved.length }), {
-      description: t('Mở lại tab là thấy tiếp.'),
+    toast(t('Kept the unsaved changes of {count} {count:tab|tabs}', { count: unsaved.length }), {
+      description: t('Reopen the tab to continue.'),
       action: {
-        label: t('Mở lại'),
+        label: t('Reopen'),
         run: () => unsaved.forEach((tab) => void reopenClosedTab(tab)),
       },
     });
@@ -76,8 +76,8 @@ function offerUndo(tabs: TabData[]): void {
   const [only] = tabs;
   const title =
     tabs.length === 1 && only
-      ? t('Đã đóng {name}', { name: nameIn(only) || tabName(only) })
-      : t('Đã bỏ {count} tab', { count: tabs.length });
+      ? t('Closed {name}', { name: nameIn(only) || tabName(only) })
+      : t('Discarded {count} {count:tab|tabs}', { count: tabs.length });
   undoable(title, () => putBack(closing));
 }
 
@@ -103,16 +103,19 @@ function Unsaved({ names, close }: { names: string[]; close: (answer?: Answer) =
   const one = names.length === 1;
   return (
     <Dialog
-      title={one ? t('Lưu “{name}” trước khi đóng?', { name: first }) : t('Lưu trước khi đóng?')}
+      title={one ? t('Save “{name}” before closing?', { name: first }) : t('Save before closing?')}
       description={
         one
-          ? t('Không lưu thì những gì vừa sửa sẽ mất.')
-          : t('{count} tab có thay đổi chưa lưu. Không lưu thì những gì vừa sửa sẽ mất.', {
-              count: names.length,
-            })
+          ? t("If you don't save, your latest changes will be lost.")
+          : t(
+              "{count} {count:tab has|tabs have} unsaved changes. If you don't save, they will be lost.",
+              {
+                count: names.length,
+              },
+            )
       }
-      submitLabel={one ? t('Lưu') : t('Lưu tất cả')}
-      extra={<Button onClick={() => close('discard')}>{t('Không lưu')}</Button>}
+      submitLabel={one ? t('Save') : t('Save all')}
+      extra={<Button onClick={() => close('discard')}>{t("Don't save")}</Button>}
       onClose={() => close()}
       onSubmit={() => close('save')}
     >

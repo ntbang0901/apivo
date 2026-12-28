@@ -89,6 +89,9 @@ const isGlued = (last: string, text: string): boolean =>
 function broken(source: string, at: number): EngineError {
   const lines = source.slice(0, at).split('\n');
   const detail = { line: lines.length, column: [...(lines.at(-1) ?? '')].length + 1 };
-  const message = t('dòng {line}, cột {column}: ngoặc hoặc chuỗi không đóng đúng chỗ', detail);
+  const message = t(
+    'line {line}, column {column}: a bracket or string is not closed correctly',
+    detail,
+  );
   return new EngineError({ code: 'refused', message, detail });
 }

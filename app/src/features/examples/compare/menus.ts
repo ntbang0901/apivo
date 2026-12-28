@@ -12,7 +12,7 @@ export function responseCompare(id: string, { response }: SendReport): MenuEntry
   if (!response || shownExample(id)) return [];
   return [
     {
-      label: t('So với…'),
+      label: t('Compare with…'),
       icon: GitCompare,
       onSelect: () => openCompare(id, { left: null, right: { type: 'shown' } }),
     },
@@ -24,7 +24,7 @@ export function exampleCompare(request: string, ids: string[]): MenuEntry[] {
   if (!first || rest.length) return [];
   return [
     {
-      label: second ? t('So hai ví dụ') : t('So với…'),
+      label: second ? t('Compare the two examples') : t('Compare with…'),
       icon: GitCompare,
       onSelect: () => openCompare(request, { left: first, right: second ?? null }),
     },
@@ -45,7 +45,7 @@ export function sendsCompare(sends: HistoryEntry[]): MenuAction[] {
     const id = isOne ? (older.item ?? ANY) : ANY;
     return [
       {
-        label: t('So hai response'),
+        label: t('Compare two responses'),
         icon: GitCompare,
         onSelect: () => openCompare(id, { left: choice(older), right: choice(newer) }),
       },
@@ -56,7 +56,7 @@ export function sendsCompare(sends: HistoryEntry[]): MenuAction[] {
   if (!item || !shown?.response || shown.history === older.id || shownExample(item)) return [];
   return [
     {
-      label: t('So với response đang xem'),
+      label: t('Compare with the response on screen'),
       icon: GitCompare,
       onSelect: () => openCompare(item, { left: choice(older), right: { type: 'shown' } }),
     },

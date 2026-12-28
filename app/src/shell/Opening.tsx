@@ -28,7 +28,7 @@ export function useLingering(since: number): Wait {
   return wait;
 }
 
-export const openingText = (path: string): string => t('Đang mở {name}…', { name: lastPart(path) });
+export const openingText = (path: string): string => t('Opening {name}…', { name: lastPart(path) });
 
 /** Cho biết workspace vừa chọn đang được đọc, khi vẫn còn làm được việc khác trong lúc đợi. */
 export function Opening() {
@@ -46,7 +46,7 @@ function Line({ path }: { path: string }) {
       actions={
         wait === 'stuck' && (
           <Button size="sm" variant="ghost" onClick={abandonOpening}>
-            {t('Thôi mở')}
+            {t('Stop opening')}
           </Button>
         )
       }

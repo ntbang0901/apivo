@@ -53,7 +53,7 @@ export function EntryRow({ line, timed, open, onToggle, onOpenSource }: Props) {
           <button
             type="button"
             aria-expanded={open}
-            aria-label={t('Chi tiết')}
+            aria-label={t('Details')}
             className={styles.toggle}
             onClick={onToggle}
           >
@@ -70,12 +70,12 @@ export function EntryRow({ line, timed, open, onToggle, onOpenSource }: Props) {
         {count > 1 && (
           <span
             className={styles.count}
-            title={t('Lặp lại {count} lần, lần cuối lúc {time}', {
+            title={t('Repeated {count} times, last at {time}', {
               count: formatNumber(count),
               time: formatDate(lastAt, TIME),
             })}
           >
-            {t('{count} lần', { count: formatNumber(count) })}
+            {t('{count}×', { count: formatNumber(count) })}
           </span>
         )}
         {name && (
@@ -133,22 +133,22 @@ function lookOf(body: ConsoleBody): Look {
       return {
         log: {},
         debug: { tone: 'debug' as const },
-        info: { icon: Info, tone: 'info' as const, label: t('Thông tin') },
-        warn: { icon: TriangleAlert, tone: 'warn' as const, label: t('Cảnh báo') },
-        error: { icon: CircleAlert, tone: 'error' as const, label: t('Lỗi') },
+        info: { icon: Info, tone: 'info' as const, label: t('Info') },
+        warn: { icon: TriangleAlert, tone: 'warn' as const, label: t('Warnings') },
+        error: { icon: CircleAlert, tone: 'error' as const, label: t('Errors') },
       }[body.level];
     case 'warning':
-      return { icon: TriangleAlert, tone: 'warn', label: t('Cảnh báo') };
+      return { icon: TriangleAlert, tone: 'warn', label: t('Warnings') };
     case 'query':
       return body.error
-        ? { icon: CircleAlert, tone: 'error', label: t('Lỗi') }
-        : { icon: Database, label: t('Câu hỏi dataset') };
+        ? { icon: CircleAlert, tone: 'error', label: t('Errors') }
+        : { icon: Database, label: t('Dataset query') };
     case 'keystore':
       return body.error
-        ? { icon: CircleAlert, tone: 'error', label: t('Lỗi') }
-        : { icon: Vault, label: t('Lượt gọi kho bí mật') };
+        ? { icon: CircleAlert, tone: 'error', label: t('Errors') }
+        : { icon: Vault, label: t('Secret store call') };
     case 'testFailed':
-      return { icon: FlaskConical, tone: 'error', label: t('Phép kiểm tra hỏng') };
+      return { icon: FlaskConical, tone: 'error', label: t('Failed test') };
     case 'scriptError':
       return { tone: 'error' };
     case 'traffic':

@@ -36,14 +36,14 @@ function start(finished: Promise<void> = Promise.resolve()) {
 }
 
 async function choose(format: string) {
-  await userEvent.click(await screen.findByRole('combobox', { name: 'Dạng file' }));
+  await userEvent.click(await screen.findByRole('combobox', { name: 'File format' }));
   await userEvent.click(await screen.findByRole('option', { name: format }));
 }
 
 test('sinh ra JSON thì nguồn mới đọc file JSON đó', async () => {
   const { engine, written } = start();
   await choose('JSON');
-  await userEvent.click(screen.getByRole('button', { name: 'Sinh 1.000 dòng' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Generate 1.000 row' }));
 
   await vi.waitFor(() => expect(engine.paramsOf('item.create')).toHaveLength(1));
   expect(written()).toMatchObject([{ name: 'khach_hang.json' }]);
@@ -56,7 +56,7 @@ test('câu INSERT ghi ra file người dùng chọn chứ không thành nguồn'
   vi.spyOn(platform, 'pickSavePath').mockResolvedValue('/tmp/khach.sql');
   const { engine, written } = start();
   await choose('SQL INSERT');
-  await userEvent.click(screen.getByRole('button', { name: 'Lưu ra file…' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Save to file…' }));
 
   await vi.waitFor(() => expect(written()).toMatchObject([{ to: '/tmp/khach.sql' }]));
   expect(engine.paramsOf('item.create')).toHaveLength(0);
@@ -69,10 +69,10 @@ test('hủy khi đang sinh thì phần ruột dừng, và không có dataset nà
       finish = done;
     }),
   );
-  await userEvent.click(await screen.findByRole('button', { name: 'Sinh 1.000 dòng' }));
+  await userEvent.click(await screen.findByRole('button', { name: 'Generate 1.000 row' }));
   await vi.waitFor(() => expect(written()).toHaveLength(1));
 
-  await userEvent.click(screen.getByRole('button', { name: 'Hủy' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
   expect(engine.paramsOf('dataset.cancel')).toEqual([{ job: written()[0]?.job }]);
   finish();
   await new Promise((done) => setTimeout(done));

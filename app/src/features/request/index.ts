@@ -27,14 +27,13 @@ import { BodySection as ResponseBody } from '../response/body/BodySection';
 import { bodyCommands } from '../response/body/commands';
 import { readBodyAhead } from '../response/body/reading';
 import { clearResponse } from '../response/clear';
-import { english as responseEnglish } from '../response/english';
 import { canRetest, retest } from '../response/retest';
 import { CookiesSection, useCookieCount } from '../response/sections/CookiesSection';
 import { HeadersSection as ResponseHeaders } from '../response/sections/HeadersSection';
 import { NetworkSection } from '../response/sections/NetworkSection';
 import { TestsSection, useTestFailing, useTestMark } from '../response/sections/TestsSection';
+import { vietnamese as responseVietnamese } from '../response/vietnamese';
 import { BodySection } from './body/BodySection';
-import { english } from './english';
 import { QuickTry } from './QuickTry';
 import { RequestEditor } from './RequestEditor';
 import { HeadersSection, useHeaderCount } from './sections/HeadersSection';
@@ -48,6 +47,7 @@ import {
 import { startRequest } from './start';
 import { paletteReaders } from './typed';
 import { cancel, focusAddress, send, sendAndSave } from './UrlBar';
+import { vietnamese } from './vietnamese';
 
 onAnswer(readBodyAhead);
 
@@ -71,12 +71,12 @@ const enabled = (rows: { enabled: boolean }[] = []) => rows.filter((row) => row.
 
 export const request: Feature = {
   id: 'request',
-  english: { ...english, ...responseEnglish },
+  vietnamese: { ...vietnamese, ...responseVietnamese },
   welcome: [{ id: 'quick-try', order: 10, component: QuickTry }],
   commands: [
     {
       id: 'request.new',
-      title: () => t('Request mới'),
+      title: () => t('New request'),
       shortcut: 'Mod+T',
       icon: Plus,
       menu: ['file', 100],
@@ -84,7 +84,7 @@ export const request: Feature = {
     },
     {
       id: 'request.send',
-      title: () => t('Gửi hoặc nối'),
+      title: () => t('Send or connect'),
       shortcut: 'Mod+Enter',
       icon: ArrowUpFromLine,
       enabled: () => {
@@ -99,7 +99,7 @@ export const request: Feature = {
     },
     {
       id: 'request.sendAndSave',
-      title: () => t('Gửi rồi lưu response thành file…'),
+      title: () => t('Send and save the response to a file…'),
       shortcut: 'Mod+Shift+Enter',
       icon: Download,
       enabled: () => activeRequest() !== null,
@@ -111,7 +111,7 @@ export const request: Feature = {
     },
     {
       id: 'request.address',
-      title: () => t('Tới ô địa chỉ'),
+      title: () => t('Go to the URL field'),
       shortcut: 'Mod+L',
       icon: Link,
       enabled: () => activeKind() !== null,
@@ -120,7 +120,7 @@ export const request: Feature = {
     },
     {
       id: 'request.format',
-      title: () => t('Làm đẹp phần đang soạn'),
+      title: () => t('Format what you are editing'),
       shortcut: 'Mod+B',
       icon: WandSparkles,
       enabled: canFormat,
@@ -129,7 +129,7 @@ export const request: Feature = {
     },
     {
       id: 'request.cancel',
-      title: () => t('Hủy hoặc ngắt'),
+      title: () => t('Cancel or disconnect'),
       shortcut: 'Mod+.',
       icon: Square,
       enabled: () => {
@@ -144,7 +144,7 @@ export const request: Feature = {
     },
     {
       id: 'request.retest',
-      title: () => t('Chạy lại test với response đang hiện'),
+      title: () => t('Rerun tests on the current response'),
       icon: RotateCcw,
       enabled: () => canRetest(activeRequest() ?? ''),
       menu: ['request', 130],
@@ -174,7 +174,7 @@ export const request: Feature = {
       title: () => 'Request',
       label: 'HTTP',
       blank: () => ({ kind: 'request', ...blankRequest() }),
-      go: { title: () => t('Gửi'), enabled: () => true, run: send },
+      go: { title: () => t('Send'), enabled: () => true, run: send },
       stop: { enabled: (id) => id in useSends.getState().sending, run: cancel },
     },
   ],
@@ -195,7 +195,7 @@ export const request: Feature = {
     },
     {
       id: 'auth',
-      title: () => t('Xác thực'),
+      title: () => t('Authorization'),
       order: 20,
       component: AuthSection,
       holds: ['auth'],
@@ -238,14 +238,14 @@ export const request: Feature = {
     },
     {
       id: 'settings',
-      title: () => t('Cài đặt'),
+      title: () => t('Settings'),
       order: 60,
       component: SettingsSection,
       useMark: (id) => !equal(useRequest(id)?.settings ?? blankSettings(), blankSettings()),
     },
     {
       id: 'docs',
-      title: () => t('Tài liệu'),
+      title: () => t('Docs'),
       order: 5,
       icon: TextAlignStart,
       component: DocsSection,
@@ -260,7 +260,11 @@ export const request: Feature = {
       order: 95,
       entries: (id, report) => [
         '-',
-        { label: t('Xóa response này'), icon: Eraser, onSelect: () => clearResponse(id, report) },
+        {
+          label: t('Clear this response'),
+          icon: Eraser,
+          onSelect: () => clearResponse(id, report),
+        },
       ],
     },
   ],
@@ -282,13 +286,13 @@ export const request: Feature = {
     },
     {
       id: 'tests',
-      title: () => t('Kết quả test'),
+      title: () => t('Test results'),
       order: 40,
       component: TestsSection,
       useMark: useTestMark,
       useFailing: useTestFailing,
       brief: () => 'Test',
     },
-    { id: 'network', title: () => t('Mạng'), order: 50, component: NetworkSection },
+    { id: 'network', title: () => t('Network'), order: 50, component: NetworkSection },
   ],
 };

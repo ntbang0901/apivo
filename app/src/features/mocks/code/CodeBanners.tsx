@@ -18,7 +18,7 @@ export function CodeBanners({ id, doc }: { id: string; doc: MockDoc }) {
   const compare = async () => {
     // Đang sửa dở thì lưu trước, để bản so là bản trên đĩa.
     if ((await save(id)) === null) return;
-    const files = await attempt(t('Chưa so được với nguồn'), () =>
+    const files = await attempt(t("Couldn't compare with the source"), () =>
       call('mock.syncPreview', { mock: id }),
     );
     const chosen = files && (await mergeCode(files));
@@ -33,16 +33,16 @@ export function CodeBanners({ id, doc }: { id: string; doc: MockDoc }) {
           actions={
             place && (
               <Button size="sm" onClick={() => showCode(id, place.file, place.line)}>
-                {t('Tới dòng {line}', { line: String(place.line) })}
+                {t('Go to line {line}', { line: String(place.line) })}
               </Button>
             )
           }
         >
           {problem.stale
-            ? t('Code mới bị lỗi nên mock vẫn chạy bản trước. {problem}', {
+            ? t('The new code is broken, so the mock still runs the previous version. {problem}', {
                 problem: [problem.message, problem.at].filter(Boolean).join(' · '),
               })
-            : t('Code bị lỗi. {problem}', {
+            : t('The code is broken. {problem}', {
                 problem: [problem.message, problem.at].filter(Boolean).join(' · '),
               })}
         </Banner>
@@ -53,22 +53,22 @@ export function CodeBanners({ id, doc }: { id: string; doc: MockDoc }) {
           actions={
             <>
               <Button size="sm" onClick={() => void compare()}>
-                {t('Xem khác biệt')}
+                {t('Review differences')}
               </Button>
               <Button size="sm" onClick={() => void choose({ type: 'keep' })}>
-                {t('Giữ code của tôi')}
+                {t('Keep my code')}
               </Button>
             </>
           }
         >
           {fromCollection
-            ? t('Collection đã đổi, mà code đã được bạn sửa nên chưa bị ghi đè.')
-            : t('Nguồn đã đổi, mà code đã được bạn sửa nên chưa bị ghi đè.')}
+            ? t("The collection changed, but you edited the code so it wasn't overwritten.")
+            : t("The source changed, but you edited the code so it wasn't overwritten.")}
         </Banner>
       )}
       {found?.state === 'failed' && (
         <Banner kind="warn">
-          {t('Chưa sinh lại được code từ nguồn: {problem}', { problem: found.message })}
+          {t("Couldn't regenerate the code from its source: {problem}", { problem: found.message })}
         </Banner>
       )}
     </>

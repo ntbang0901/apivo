@@ -42,21 +42,21 @@ const same = (value: string) => ({ value, label: () => value });
 export const sameAll = (...values: string[]) => values.map(same);
 export const own = (auth: AuthDoc, key: string, initial: string) => String(auth[key] ?? initial);
 
-export const username: AuthParam = { key: 'username', label: () => t('Tên đăng nhập') };
+export const username: AuthParam = { key: 'username', label: () => t('Username') };
 export const password: AuthParam = {
   key: 'password',
-  label: () => t('Mật khẩu'),
+  label: () => t('Password'),
   kind: 'secret',
 };
 
 /** Header hay query, với tên giá trị mà từng kiểu xác thực đang dùng. */
 export const placeParam = (key: string, header: string, query: string): AuthParam => ({
   key,
-  label: () => t('Đặt vào'),
+  label: () => t('Add to'),
   kind: 'choice',
   initial: header,
   choices: [
     { value: header, label: () => 'Header' },
-    { value: query, label: () => t('Param của URL') },
+    { value: query, label: () => t('URL param') },
   ],
 });

@@ -90,19 +90,22 @@ export function JsonFlawNote({ found, view }: Props) {
       actions={
         <>
           <Button size="sm" onClick={show}>
-            {t('Tới dòng {line}', { line: formatNumber(line) })}
+            {t('Go to line {line}', { line: formatNumber(line) })}
           </Button>
           {(!wrong || wrong.fix) && (
             <Button size="sm" onClick={fix}>
-              {t('Sửa hộ')}
+              {t('Fix it')}
             </Button>
           )}
         </>
       }
     >
       {what
-        ? t('Dòng {line}: {why}', { line: formatNumber(line), why: what })
-        : t('JSON có {count} chỗ hỏng: ngoặc cong, dấu phẩy thừa hoặc khoảng trắng lạ.', { count })}
+        ? t('Line {line}: {why}', { line: formatNumber(line), why: what })
+        : t(
+            'The JSON has {count} {count:problem|problems}: curly quotes, extra commas or unusual spaces.',
+            { count },
+          )}
     </Banner>
   );
 }

@@ -17,19 +17,19 @@ interface Props {
 /** Cây rút gọn, để người dùng nhận ra đây có đúng là thứ mình muốn nhập không. */
 export function Outline({ nodes, more, isOpen }: Props) {
   const [open, setOpen] = useState(isOpen);
-  if (!nodes.length) return <p className={styles.more}>{t('Chưa có request nào')}</p>;
+  if (!nodes.length) return <p className={styles.more}>{t('No requests')}</p>;
   if (!open) {
     return (
       <button type="button" className={styles.toggle} onClick={() => setOpen(true)}>
         <ChevronRight size={13} aria-hidden />
-        {t('Xem bên trong')}
+        {t('Look inside')}
       </button>
     );
   }
   return (
     <div className={styles.outline}>
       <Nodes nodes={nodes} depth={0} />
-      {more > 0 && <p className={styles.more}>{t('và {count} mục nữa', { count: more })}</p>}
+      {more > 0 && <p className={styles.more}>{t('and {count} more', { count: more })}</p>}
     </div>
   );
 }

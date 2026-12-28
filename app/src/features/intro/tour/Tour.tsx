@@ -116,7 +116,7 @@ function Card({ stop, at }: { stop: Stop; at: number }) {
           <Base.Popup className={styles.card} initialFocus={false} finalFocus={false}>
             <div className={styles.head}>
               <Base.Title className={styles.title}>{stop.title()}</Base.Title>
-              <IconButton label={t('Đóng')} icon={X} size="sm" onClick={leave} />
+              <IconButton label={t('Close')} icon={X} size="sm" onClick={leave} />
             </div>
             <Base.Description className={styles.about}>{stop.about()}</Base.Description>
             {stop.id === 'palette' && search && <Kbd keys={search} />}
@@ -126,7 +126,7 @@ function Card({ stop, at }: { stop: Stop; at: number }) {
               </span>
               {at > 0 && (
                 <Button size="sm" onClick={() => move(-1)}>
-                  {t('Lùi')}
+                  {t('Back')}
                 </Button>
               )}
               <Button
@@ -135,7 +135,7 @@ function Card({ stop, at }: { stop: Stop; at: number }) {
                 ref={focusFirst}
                 onClick={isLast ? leave : () => move(1)}
               >
-                {isLast ? t('Xong') : t('Tiếp')}
+                {isLast ? t('Done') : t('Next')}
               </Button>
             </div>
           </Base.Popup>

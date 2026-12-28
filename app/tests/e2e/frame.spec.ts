@@ -13,7 +13,7 @@ const middle = async (target: Locator) => {
   return x + width / 2;
 };
 const sidebar = (page: Page) => page.getByTestId('sidebar');
-const rail = (page: Page) => page.getByRole('navigation', { name: 'Các mục chính' });
+const rail = (page: Page) => page.getByRole('navigation', { name: 'Main sections' });
 
 async function set({ call }: TestWorkspace, more: object) {
   const settings = await call('settings.get', {});
@@ -48,7 +48,7 @@ test('hàng biểu tượng cách đều và không tràn khi thanh bên hẹp n
     expect(Math.abs(x - first - 41 * (index + 1))).toBeLessThanOrEqual(1);
   });
 
-  const line = await boxOf(page.getByRole('separator', { name: 'Cỡ của thanh bên' }));
+  const line = await boxOf(page.getByRole('separator', { name: 'Sidebar size' }));
   await page.mouse.move(line.x + line.width / 2, 300);
   await page.mouse.down();
   await page.mouse.move(120, 300, { steps: 4 });
@@ -94,8 +94,8 @@ test('ẩn hết các mục thì có lời chỉ cách lấy lại', async ({ op
     await page.getByRole('menuitem', { name: new RegExp(`^${name}`, 'i') }).click();
   }
   await expect(heads).toHaveCount(0);
-  await expect(sidebar(page).getByText('Mục nào cũng đang ẩn')).toBeVisible();
-  await sidebar(page).getByRole('button', { name: 'Hiện lại mọi mục' }).click();
+  await expect(sidebar(page).getByText('Every section is hidden')).toBeVisible();
+  await sidebar(page).getByRole('button', { name: 'Show all sections' }).click();
   await expect(sidebar(page).getByRole('button', { name: 'Môi trường' })).toBeVisible();
 });
 
@@ -119,7 +119,7 @@ test('phím ở chỗ khác thì dòng đang chọn trong cây nhạt hơn dòng
   await row('Một').click();
   await row('Hai').click();
   await page.getByRole('tab', { name: /Một/ }).click();
-  await page.getByRole('combobox', { name: 'Địa chỉ' }).filter({ visible: true }).click();
+  await page.getByRole('combobox', { name: 'URL' }).filter({ visible: true }).click();
   await expect(row('Hai')).toHaveAttribute('aria-selected', 'true');
   expect(await ground('Hai')).not.toBe(await ground('Một'));
   await page.getByRole('tree').focus();
@@ -134,14 +134,14 @@ test('tab xếp nhiều hàng: hàng đang thấy thẳng với các nút, đổ
   await fillSample(workspace, server.url);
   await set(workspace, { previewTabs: false, wrapTabs: true });
   const page = await openApp();
-  const address = page.getByRole('combobox', { name: 'Địa chỉ' }).filter({ visible: true });
+  const address = page.getByRole('combobox', { name: 'URL' }).filter({ visible: true });
   for (let at = 0; at < 24; at++) {
     await page.keyboard.press('Meta+t');
     await expect(address).toBeFocused();
     await page.keyboard.insertText(`https://b.example/things/number-${at}`);
   }
   const check = async () => {
-    const plus = await boxOf(page.getByRole('button', { name: 'Tạo request mới' }).first());
+    const plus = await boxOf(page.getByRole('button', { name: 'Create a new request' }).first());
     const tops = await page
       .locator('[data-tab-list]')
       .first()
@@ -152,9 +152,9 @@ test('tab xếp nhiều hàng: hàng đang thấy thẳng với các nút, đổ
   };
   await check();
   await page.getByRole('tab', { selected: true }).first().click({ button: 'right' });
-  await page.getByRole('menuitem', { name: 'Tách sang phải' }).click();
-  await page.getByRole('button', { name: 'Bố cục', exact: true }).click();
-  await page.getByRole('menuitem', { name: 'Đổi chỗ hai thanh bên' }).click();
+  await page.getByRole('menuitem', { name: 'Split right' }).click();
+  await page.getByRole('button', { name: 'Layout', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Swap sidebars' }).click();
   await check();
   const sideways = await page
     .locator('[data-tabset]')

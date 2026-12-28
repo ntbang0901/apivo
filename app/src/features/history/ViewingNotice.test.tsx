@@ -25,14 +25,14 @@ beforeEach(() => {
 describe('dải báo đang xem lần gửi cũ', () => {
   it('có nút sang lần khác khi lần gửi là của chính request này', () => {
     show(TAB);
-    expect(screen.getByRole('button', { name: 'Lần gửi cũ hơn' })).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Khôi phục request' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Older send' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Restore request' })).toBeVisible();
   });
 
   it('lần gửi không thuộc request nào thì không vẽ nút sang lần khác', () => {
     show(null);
-    expect(screen.getByText(/Bạn đang xem lần gửi lúc/)).toBeVisible();
-    expect(screen.queryByRole('button', { name: 'Lần gửi cũ hơn' })).toBeNull();
+    expect(screen.getByText(/You're viewing the send at/)).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Older send' })).toBeNull();
   });
 
   it('ghi giờ của chính kết quả đang hiện, kể cả khi vừa gửi lại một lần gửi cũ', () => {
@@ -47,8 +47,8 @@ describe('dải báo đang xem lần gửi cũ', () => {
 
   it('thiếu body hay mật khẩu thì nói rõ, và không cho khôi phục bản đã bị che', () => {
     show(TAB, false, false);
-    expect(screen.getByText(/Body của lần này không được giữ lại/)).toBeVisible();
-    expect(screen.getByText(/Mật khẩu gõ thẳng trong request không đọc lại được/)).toBeVisible();
-    expect(screen.queryByRole('button', { name: 'Khôi phục request' })).toBeNull();
+    expect(screen.getByText(/body wasn't kept/)).toBeVisible();
+    expect(screen.getByText(/Mật khẩu gõ thẳng in request không đọc lại được/)).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Restore request' })).toBeNull();
   });
 });

@@ -32,17 +32,17 @@ export function AwsFields({ tools, ...props }: Props) {
   return (
     <>
       <Choice
-        label={t('Khóa AWS lấy từ')}
+        label={t('AWS keys from')}
         value={draft.keySource}
         options={[
           {
             value: 'profile',
-            label: t('Profile trong ~/.aws'),
+            label: t('Profile in ~/.aws'),
             description: profiles.length
-              ? t('Đã thấy trên máy này')
-              : t('Chưa thấy profile nào trên máy này'),
+              ? t('Found on this machine')
+              : t('No profile found on this machine yet'),
           },
-          { value: 'typed', label: t('Gõ access key') },
+          { value: 'typed', label: t('Type an access key') },
         ]}
         onChange={(keySource) => change({ keySource })}
       />
@@ -52,49 +52,54 @@ export function AwsFields({ tools, ...props }: Props) {
             label="Profile"
             value={draft.profile}
             options={[
-              ...(chosen ? [] : [{ ...gone, description: t('Không thấy trên máy này') }]),
+              ...(chosen ? [] : [{ ...gone, description: t('Not found on this machine') }]),
               ...profiles.map(({ name, needsLogin }) => ({
                 value: name,
                 label: name,
-                ...(needsLogin ? { description: t('Đăng nhập bằng SSO') } : {}),
+                ...(needsLogin ? { description: t('Signs in with SSO') } : {}),
               })),
             ]}
-            hint={chosen?.problem ?? t('Khóa được đọc lúc cần, không chép vào app.')}
+            hint={chosen?.problem ?? t('Keys are read when needed and never copied into the app.')}
             onChange={(profile) => change({ profile })}
           />
         ) : (
-          text('profile', 'Profile', 'default', t('Khóa được đọc lúc cần, không chép vào app.'))
+          text(
+            'profile',
+            'Profile',
+            'default',
+            t('Keys are read when needed and never copied into the app.'),
+          )
         )
       ) : (
         <>
           {text('accessKeyId', 'Access key ID')}
           <Secret {...props} name="secretAccessKey" label="Secret access key" />
-          <Secret {...props} name="sessionToken" label={t('Session token (nếu là khóa tạm)')} />
+          <Secret {...props} name="sessionToken" label={t('Session token (for temporary keys)')} />
         </>
       )}
       {text(
         'region',
-        t('Vùng'),
+        t('Region'),
         'ap-southeast-1',
-        t('Để trống thì theo profile. Vùng ghi trong ARN thắng ô này.'),
+        t("Empty uses the profile's region. A region in the ARN wins over this box."),
       )}
       <Advanced filled={Boolean(draft.mfaSerial || draft.roleArn || draft.endpoint)}>
         {text(
           'mfaSerial',
-          t('Thiết bị MFA'),
+          t('MFA device'),
           'arn:aws:iam::123456789012:mfa/ten',
-          t('Có thiết bị MFA thì app hỏi mã 6 số, mỗi 8 giờ một lần.'),
+          t('With an MFA device the app asks for a 6-digit code, once every 8 hours.'),
         )}
         {text('roleArn', 'Role ARN', 'arn:aws:iam::123456789012:role/doc-secret')}
         {text(
           'endpoint',
-          t('Địa chỉ riêng'),
+          t('Custom endpoint'),
           'http://localhost:4566',
           t('LocalStack, VPC endpoint.'),
         )}
         {sendsPlain(draft.endpoint) && (
           <Banner kind="warn">
-            {t('Địa chỉ http:// ngoài máy này: khóa đi qua mạng không mã hóa.')}
+            {t('An http:// address outside this machine: the keys cross the network unencrypted.')}
           </Banner>
         )}
       </Advanced>
@@ -117,21 +122,23 @@ export function OnePasswordFields({ tools, lookAgain, ...props }: ToolProps) {
           kind="warn"
           actions={
             <Button size="sm" icon={RotateCcw} onClick={lookAgain}>
-              {t('Tìm lại')}
+              {t('Check again')}
             </Button>
           }
         >
-          {t('Chưa thấy lệnh op. Cài 1Password CLI, trên macOS: brew install 1password-cli.')}
+          {t(
+            "The op command wasn't found. Install the 1Password CLI, on macOS: brew install 1password-cli.",
+          )}
         </Banner>
       )}
       <Choice
-        label={t('Cách đăng nhập')}
+        label={t('Sign-in method')}
         value={draft.signIn}
         options={[
           {
             value: 'app',
-            label: t('App 1Password trên máy'),
-            description: t('App 1Password tự hỏi vân tay khi cần'),
+            label: t('1Password app on this machine'),
+            description: t('The 1Password app asks for your fingerprint when needed'),
           },
           { value: 'serviceAccount', label: 'Service account token' },
         ]}
@@ -140,9 +147,9 @@ export function OnePasswordFields({ tools, lookAgain, ...props }: ToolProps) {
       {draft.signIn === 'app' ? (
         text(
           'account',
-          t('Tài khoản§một'),
+          t('Account'),
           'congty.1password.com',
-          t('Chỉ cần khi máy có nhiều tài khoản.'),
+          t('Only needed when this machine has several accounts.'),
         )
       ) : (
         <Secret {...props} name="serviceAccountToken" label="Service account token" />
@@ -158,15 +165,15 @@ export function CommandFields({ tools, lookAgain: _, ...props }: ToolProps) {
   return (
     <>
       <Choice
-        label={t('Mẫu')}
+        label={t('Template')}
         value={current}
         options={[
           ...TEMPLATES.map(({ label, tool }) => ({
             value: label,
             label,
-            ...(tools?.found.includes(tool) ? { description: t('Đã thấy trên máy này') } : {}),
+            ...(tools?.found.includes(tool) ? { description: t('Found on this machine') } : {}),
           })),
-          { value: '', label: t('Tự viết') },
+          { value: '', label: t('Write my own') },
         ]}
         onChange={(label) => {
           const found = TEMPLATES.find((one) => one.label === label);
@@ -175,18 +182,18 @@ export function CommandFields({ tools, lookAgain: _, ...props }: ToolProps) {
       />
       {text(
         'line',
-        t('Dòng lệnh'),
+        t('Command line'),
         'kho get {name}',
         t(
-          '{place} được thay bằng chỗ lấy của từng mục. Lệnh chạy thẳng, không qua shell, nên không có ống dẫn hay biến.',
+          "{place} is replaced by each item's location. The command runs directly, not through a shell, so there are no pipes or variables.",
           { place: '{name}' },
         ),
       )}
       {text(
         'field',
-        t('Trường JSON'),
+        t('JSON field'),
         'value',
-        t('Điền khi lệnh in ra JSON. Để trống là lấy cả chữ in ra.'),
+        t('Fill in when the command prints JSON. Empty takes all of the output.'),
       )}
     </>
   );

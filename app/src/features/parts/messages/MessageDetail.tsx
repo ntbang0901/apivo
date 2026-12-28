@@ -54,19 +54,19 @@ export function MessageDetail({ log, row, isGone, onClose }: Props) {
   const save = async () => {
     try {
       const name = `tin-${row.seq}.${ENDINGS[row.kind] ?? 'bin'}`;
-      const path = await platform.pickSavePath({ title: t('Lưu tin'), name });
+      const path = await platform.pickSavePath({ title: t('Save message'), name });
       if (!path) return;
       await call('live.save', { log, seq: row.seq, path });
-      toast(t('Đã lưu tin'), { kind: 'ok', description: path });
+      toast(t('Message saved'), { kind: 'ok', description: path });
     } catch (error) {
-      toastError(t('Chưa lưu được tin'), error);
+      toastError(t("Couldn't save the message"), error);
     }
   };
   const full = formatDate(row.at, { day: 'numeric', month: 'numeric', year: 'numeric' });
   return (
     <section
       className={styles.detail}
-      aria-label={t('Chi tiết tin')}
+      aria-label={t('Message details')}
       onKeyDown={(event) => {
         // Ô tìm trong nội dung tự đóng bằng Esc trước.
         if (event.key !== 'Escape' || event.defaultPrevented || event.nativeEvent.isComposing)
@@ -81,15 +81,19 @@ export function MessageDetail({ log, row, isGone, onClose }: Props) {
           <span>{`${secondOf(row.at, true)} ${full}`}</span>
           <span>{formatBytes(row.size)}</span>
           {isOwn && read.sincePrevious !== null && (
-            <span>{t('Sau tin trước {time} giây', { time: seconds(read.sincePrevious) })}</span>
+            <span>
+              {t('{time} s after the previous message', { time: seconds(read.sincePrevious) })}
+            </span>
           )}
         </div>
-        <IconButton label={t('Đóng chi tiết')} icon={X} size="sm" onClick={onClose} />
+        <IconButton label={t('Close details')} icon={X} size="sm" onClick={onClose} />
       </header>
       <p className={styles.hint}>
-        {t('Shift+bấm một tin khác, hoặc Shift+mũi tên, để xem hai tin cách nhau bao lâu.')}
+        {t(
+          'Shift+click another message, or use Shift+arrows, to see the time between two messages.',
+        )}
       </p>
-      {isGone && <Banner kind="warn">{t('Tin này đã bị bỏ để nhường chỗ')}</Banner>}
+      {isGone && <Banner kind="warn">{t('This message was dropped to make room')}</Banner>}
       {problem && !isGone && <Banner kind="error">{problem}</Banner>}
       {content && (
         <PayloadView

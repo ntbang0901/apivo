@@ -32,7 +32,7 @@ export async function stopResending(): Promise<void> {
   const { now } = useResending.getState();
   if (!now) return;
   await call('request.cancel', { send: now.send }).catch((error) =>
-    toastError(t('Chưa dừng được'), error),
+    toastError(t("Couldn't stop the run"), error),
   );
 }
 
@@ -53,7 +53,9 @@ async function sendAgain(
 ): Promise<SendReport | null> {
   if (!sent.exact) {
     throw new Error(
-      t('Mật khẩu gõ thẳng trong request không đọc lại được. Mở request ra, điền lại rồi gửi.'),
+      t(
+        "Passwords typed directly in the request can't be read back. Open the request, fill them in, then send.",
+      ),
     );
   }
   const outgoing = outgoingFor(sent);
@@ -87,7 +89,7 @@ export async function resend(ids: number[]): Promise<void> {
         if (report.response) answered++;
         if (total === 1 && isHere()) await showResult(request, report);
       } catch (error) {
-        if (total === 1) toastError(t('Chưa gửi lại được'), error);
+        if (total === 1) toastError(t("Couldn't send again"), error);
         problem ??= errorMessage(error);
       }
     }
@@ -120,14 +122,14 @@ interface Outcome {
 function announce({ total, sent, answered, problem }: Outcome): void {
   const title =
     sent === total
-      ? t('Đã gửi lại {count} request', { count: total })
-      : t('Đã gửi lại {sent} trên {total} request', { sent, total });
+      ? t('Sent {count} {count:request|requests} again', { count: total })
+      : t('Sent {sent} of {total} requests again', { sent, total });
   const silent = sent - answered;
   toast(title, {
     kind: problem ? 'error' : silent ? 'warn' : 'ok',
     description:
       problem ??
-      (silent ? t('{count} lần không nhận được response', { count: silent }) : undefined),
+      (silent ? t('{count} {count:send|sends} got no response', { count: silent }) : undefined),
   });
 }
 

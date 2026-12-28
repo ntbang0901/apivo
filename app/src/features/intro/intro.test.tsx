@@ -46,23 +46,25 @@ beforeEach(() => {
 describe('giới thiệu lần đầu', () => {
   it('máy mới thì thấy, đi tới đi lui và nhớ đang đứng ở bước nào', async () => {
     open();
-    expect(await screen.findByRole('dialog', { name: /^Chào mừng/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Tiếp' })).toHaveFocus();
+    expect(await screen.findByRole('dialog', { name: /^Welcome/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Next' })).toHaveFocus();
     await userEvent.keyboard('{Enter}');
-    expect(screen.getByRole('dialog', { name: 'Bạn đang dùng gì?' })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'What do you use today?' })).toBeInTheDocument();
     expect(remembered().step).toBe(2);
-    await userEvent.click(screen.getByRole('button', { name: 'Lùi' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Back' }));
     expect(remembered().step).toBe(1);
   });
 
   it('tắt giữa chừng rồi mở lại thì vào đúng bước đó', async () => {
     open({ ...fresh, step: 2 });
-    expect(await screen.findByRole('dialog', { name: 'Bạn đang dùng gì?' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('dialog', { name: 'What do you use today?' }),
+    ).toBeInTheDocument();
   });
 
   it.each([1, 2, 3])('bỏ qua được ở bước %i, và không hiện lại', async (step) => {
     open({ ...fresh, step });
-    await userEvent.click(await screen.findByRole('button', { name: 'Bỏ qua' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Skipped' }));
     await waitFor(() => expect(dialog()).toBeNull());
     expect(remembered()).toMatchObject({ done: true, tourDue: true });
   });
@@ -80,7 +82,7 @@ describe('giới thiệu lần đầu', () => {
   it('đổi ngôn ngữ bằng bàn phím thì con trỏ ở lại chỗ đang chọn', async () => {
     open();
     await screen.findByRole('dialog');
-    screen.getAllByRole('radio', { name: 'Theo hệ thống' })[0]?.focus();
+    screen.getAllByRole('radio', { name: 'System' })[0]?.focus();
     await userEvent.keyboard('{ArrowRight}');
     await waitFor(() => expect(screen.getByRole('radio', { name: 'Tiếng Việt' })).toHaveFocus());
     await userEvent.keyboard('{ArrowRight}');
@@ -106,9 +108,9 @@ describe('giới thiệu lần đầu', () => {
     open({ step: 3, done: true, tourDue: false }, [known('kho')]);
     expect(dialog()).toBeNull();
     replayIntro();
-    await userEvent.click(await screen.findByRole('button', { name: 'Tiếp' }));
-    expect(screen.getByRole('dialog', { name: 'Bạn đang dùng gì?' })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Bỏ qua' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Next' }));
+    expect(screen.getByRole('dialog', { name: 'What do you use today?' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Skipped' }));
     await waitFor(() => expect(dialog()).toBeNull());
     expect(remembered()).toEqual({ step: 3, done: true, tourDue: false });
   });
@@ -116,7 +118,7 @@ describe('giới thiệu lần đầu', () => {
   it('xem lại rồi mở workspace từ đó thì phần giới thiệu nhường chỗ, không mời dạo nữa', async () => {
     open({ step: 0, done: true, tourDue: false }, [known('kho')]);
     replayIntro();
-    await userEvent.click(await screen.findByRole('button', { name: 'Tiếp' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Next' }));
     act(() => useSession.setState({ phase: 'starting' }));
     act(() => useSession.setState({ phase: 'open' }));
     await waitFor(() => expect(dialog()).toBeNull());
@@ -128,7 +130,7 @@ describe('giới thiệu lần đầu', () => {
     open({ ...fresh, step: 2 });
     await screen.findByRole('dialog');
     act(replayIntro);
-    await userEvent.click(await screen.findByRole('button', { name: 'Bỏ qua' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Skipped' }));
     await waitFor(() => expect(dialog()).toBeNull());
     expect(remembered().done).toBe(true);
   });

@@ -21,7 +21,7 @@ export function Row({ id, row, top, isSelected, onSelect }: Props) {
   const used =
     (row.example ? namedOr(row.example.name) : null) ??
     (row.note ? sentence(row.note) : null) ??
-    (row.kind === 'system' ? t('Mock tự trả lời') : '');
+    (row.kind === 'system' ? t('Answered by the mock itself') : '');
   return (
     // biome-ignore lint/a11y/useKeyWithClickEvents: phím được nhận ở cả danh sách
     <div
@@ -50,7 +50,7 @@ export function Row({ id, row, top, isSelected, onSelect }: Props) {
           <span className={clsx(styles.path, 'mono')} title={row.path}>
             {shownPath(row.path)}
           </span>
-          {row.status ? <StatusBadge status={row.status} /> : <span>{t('Không trả lời')}</span>}
+          {row.status ? <StatusBadge status={row.status} /> : <span>{t('No answer')}</span>}
           <span className={styles.used} title={used}>
             {row.fault ? `${row.fault}. ` : ''}
             {used}

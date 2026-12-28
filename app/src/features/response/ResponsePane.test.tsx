@@ -30,7 +30,7 @@ register({
       id: 'last',
       order: 10,
       useShown: (id) => (id === 'chưa biết' ? null : id !== 'mới'),
-      component: () => 'lần gửi trước',
+      component: () => 'the previous send',
     },
   ],
   emptyResponses: [{ id: 'gợi ý', order: 10, component: () => 'gợi ý' }],
@@ -42,9 +42,9 @@ test('gửi hỏng khi đang xem mục khác thì vẫn thấy lý do và đư�
   showSection('response', 'a', 'headers');
   render(<ResponsePane id="a" />);
   expect(screen.getByRole('alert')).toHaveTextContent('Server không nhận kết nối');
-  expect(screen.getByText('Request không có header nào')).toBeVisible();
+  expect(screen.getByText('The request has no headers')).toBeVisible();
 
-  await userEvent.click(screen.getByRole('button', { name: 'Xem cách sửa' }));
+  await userEvent.click(screen.getByRole('button', { name: 'See how to fix it' }));
   expect(screen.getByText('phần body')).toBeVisible();
   // Mục body tự nói lý do, không lặp lại.
   expect(screen.queryByRole('alert')).toBeNull();
@@ -63,10 +63,10 @@ test('vừa xóa response thì lần gửi trước không hiện lại ngay, c�
   showReport('c', report);
   render(<ResponsePane id="c" />);
   act(() => clearResponse('c', report));
-  expect(screen.queryByText('lần gửi trước')).toBeNull();
+  expect(screen.queryByText('the previous send')).toBeNull();
   act(() => showReport('c', sendReport({ id: 'lần 4' })));
   act(() => clearReport('c'));
-  expect(screen.getByText('lần gửi trước')).toBeVisible();
+  expect(screen.getByText('the previous send')).toBeVisible();
 });
 
 test('chưa biết có lần gửi trước hay không thì chưa hiện gợi ý', () => {

@@ -57,7 +57,7 @@ function Rows({ parts, onChange, variables }: Props) {
     onChange,
     blank: blankPart,
   });
-  const columns = [t('Tên§cột'), t('Giá trị'), 'Content-Type', t('Mô tả')];
+  const columns = [t('Key'), t('Value'), 'Content-Type', t('Description')];
   const on = parts.filter((part) => part.enabled).length;
   const all = parts.length > 0 && {
     checked: on === parts.length,
@@ -83,12 +83,12 @@ function Rows({ parts, onChange, variables }: Props) {
             <Cell className={styles.name}>
               <VariableField
                 plain
-                label={t('Tên, dòng {row}', { row: number })}
+                label={t('Name, row {row}', { row: number })}
                 place={`${place}/name`}
                 value={row.name}
                 onChange={(name) => change({ name })}
                 variables={variables}
-                placeholder={extra ? t('Tên§cột') : undefined}
+                placeholder={extra ? t('Key') : undefined}
                 dim={!row.enabled}
                 onPasteText={(text) =>
                   !row.name &&
@@ -101,10 +101,10 @@ function Rows({ parts, onChange, variables }: Props) {
               <Select
                 plain
                 size="sm"
-                label={t('Loại, dòng {row}', { row: number })}
+                label={t('Type, row {row}', { row: number })}
                 value={row.type}
                 options={[
-                  { value: 'text', label: t('Chữ') },
+                  { value: 'text', label: t('Text') },
                   { value: 'file', label: t('File') },
                 ]}
                 onChange={(type) => change({ type })}
@@ -117,12 +117,12 @@ function Rows({ parts, onChange, variables }: Props) {
                 <VariableField
                   plain
                   multiline
-                  label={t('Giá trị, dòng {row}', { row: number })}
+                  label={t('Value, row {row}', { row: number })}
                   place={`${place}/value`}
                   value={row.value}
                   onChange={(value) => change({ value })}
                   variables={variables}
-                  placeholder={extra ? t('Giá trị') : undefined}
+                  placeholder={extra ? t('Value') : undefined}
                   dim={!row.enabled}
                 />
               )}
@@ -130,13 +130,13 @@ function Rows({ parts, onChange, variables }: Props) {
             <Cell>
               <VariableField
                 plain
-                label={t('Content-Type, dòng {row}', { row: number })}
+                label={t('Content-Type, row {row}', { row: number })}
                 place={`${place}/contentType`}
                 value={row.contentType}
                 onChange={(contentType) => change({ contentType })}
                 variables={variables}
                 suggestions={headerValues('content-type')}
-                placeholder={extra ? undefined : t('Tự chọn')}
+                placeholder={extra ? undefined : t('Automatic')}
                 dim={!row.enabled}
               />
             </Cell>
@@ -144,9 +144,9 @@ function Rows({ parts, onChange, variables }: Props) {
               <PlacedInput
                 place={`${place}/description`}
                 className={styles.description}
-                aria-label={t('Mô tả, dòng {row}', { row: number })}
+                aria-label={t('Description, row {row}', { row: number })}
                 value={row.description}
-                placeholder={extra ? t('Mô tả') : undefined}
+                placeholder={extra ? t('Description') : undefined}
                 onChange={(event) => change({ description: event.target.value })}
               />
             </Cell>
@@ -182,8 +182,8 @@ function Files({ part, place, onChange }: FilesProps) {
       ))}
       {content && (
         <Chosen
-          name={part.fileName || t('Không tên')}
-          title={t('Nội dung file nằm ngay trong collection, không đọc từ máy')}
+          name={part.fileName || t('Untitled')}
+          title={t("The file's content is stored in the collection, not read from this machine")}
           place={`${place}/fileName`}
           size={sizeOfBase64(content)}
           onSave={() => {
@@ -193,7 +193,7 @@ function Files({ part, place, onChange }: FilesProps) {
         />
       )}
       <IconButton
-        label={t('Chọn file…')}
+        label={t('Choose a file…')}
         icon={FolderOpen}
         size="sm"
         onClick={async () => {
@@ -201,10 +201,10 @@ function Files({ part, place, onChange }: FilesProps) {
           if (added.length) onChange({ files: [...new Set([...files, ...added])], content: '' });
         }}
       />
-      {!files.length && !content && <span className={styles.empty}>{t('Chưa chọn file')}</span>}
+      {!files.length && !content && <span className={styles.empty}>{t('No file chosen')}</span>}
       {part.fileName && !content && (
         <span ref={sentAs} className={styles.empty}>
-          {t('gửi với tên {name}', { name: part.fileName })}
+          {t('sent as {name}', { name: part.fileName })}
         </span>
       )}
     </div>
@@ -233,14 +233,14 @@ function Chosen({ name, title, place, size, onSave, onRemove }: ChosenProps) {
       {onSave && (
         <button
           type="button"
-          title={t('Lưu file ra máy')}
-          aria-label={t('Lưu file {name} ra máy', { name })}
+          title={t('Save the file to this machine')}
+          aria-label={t('Save file {name} to this machine', { name })}
           onClick={onSave}
         >
           <Download size={11} aria-hidden />
         </button>
       )}
-      <button type="button" aria-label={t('Bỏ file {name}', { name })} onClick={onRemove}>
+      <button type="button" aria-label={t('Remove file {name}', { name })} onClick={onRemove}>
         <X size={11} aria-hidden />
       </button>
     </span>

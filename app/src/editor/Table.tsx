@@ -117,7 +117,7 @@ export function Table({ label, columns, onMove, all, children }: TableProps) {
                   checked={all.checked}
                   indeterminate={all.mixed}
                   onChange={() => all.onToggle(!all.checked)}
-                  label={t('Dùng mọi dòng')}
+                  label={t('Use all rows')}
                   hideLabel
                 />
               )}
@@ -135,7 +135,7 @@ export function Table({ label, columns, onMove, all, children }: TableProps) {
                       role="separator"
                       tabIndex={0}
                       aria-orientation="vertical"
-                      aria-label={t('Bề rộng cột {name}', { name: nameOf(column) })}
+                      aria-label={t('Width of column {name}', { name: nameOf(column) })}
                       aria-valuenow={Math.round((saved[index] ?? 1) * 100)}
                       className={styles.resizer}
                       onPointerDown={(event) => grab(event, index)}
@@ -217,7 +217,7 @@ export function TableRow({
   children,
 }: RowProps) {
   const reorder = use(ReorderContext);
-  const what = name || t('dòng {row}', { row: index + 1 });
+  const what = name || t('row {row}', { row: index + 1 });
   // Ô còn chữ thì tổ hợp này xóa chữ như mọi ô gõ; ô đã trống mới xóa cả dòng.
   const removeByKey = (event: KeyboardEvent<HTMLElement>) => {
     const { key, metaKey, ctrlKey } = event;
@@ -255,7 +255,9 @@ export function TableRow({
           <Checkbox
             checked={enabled}
             onChange={(next) => onToggle?.(next)}
-            label={enabled ? t('Tắt {name}', { name: what }) : t('Bật {name}', { name: what })}
+            label={
+              enabled ? t('Turn off {name}', { name: what }) : t('Turn on {name}', { name: what })
+            }
             hideLabel
           />
         )}
@@ -265,7 +267,7 @@ export function TableRow({
         {!extra && actions}
         {!extra && onRemove && (
           <IconButton
-            label={t('Xóa {name}', { name: what })}
+            label={t('Delete {name}', { name: what })}
             icon={Trash2}
             size="sm"
             onClick={remove}

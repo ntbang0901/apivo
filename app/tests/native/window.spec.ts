@@ -16,15 +16,15 @@ test('cửa sổ thật nối được với phần ruột, và tắt mà không
   expect(report.webMenu).toBe('bị chặn');
   expect(report.menu.map(({ title }) => title)).toEqual([
     'apivo',
-    'Tệp',
-    'Sửa',
+    'File',
+    'Edit',
     'Request',
-    'Xem',
-    'Cửa sổ',
-    'Trợ giúp',
+    'View',
+    'Window',
+    'Help',
   ]);
-  expect(report.menu[0]?.items).toContain('Thoát apivo');
-  expect(report.menu[1]?.items).toContain('Request mới');
+  expect(report.menu[0]?.items).toContain('Quit apivo');
+  expect(report.menu[1]?.items).toContain('New request');
 
   const bridge = await data.openBridge();
   await bridge.call('workspace.open', { path: data.shop.path });

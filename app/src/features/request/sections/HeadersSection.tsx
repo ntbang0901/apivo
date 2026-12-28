@@ -12,7 +12,7 @@ import styles from './sections.module.css';
 
 const setByApp = (name: string) =>
   name.trim().toLowerCase() in HANDSHAKE
-    ? t('App tự đặt header này khi xin mở WebSocket, nên dòng này không được gửi')
+    ? t('The app sets this header itself when opening a WebSocket, so this row is not sent')
     : null;
 
 /** Số trên tab: mọi header sẽ được gửi, kể cả những header app tự thêm hay nhận từ cấp trên. */

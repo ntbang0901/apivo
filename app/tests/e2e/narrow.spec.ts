@@ -26,34 +26,34 @@ test('khung hẹp: nút lọc còn trong tầm với, câu hỏi và method đ�
   const page = await openApp();
   const sidebar = page.getByRole('region', { name: 'Collections' });
   // Cửa sổ hẹp thì thanh bên tự gấp lại, bấm mục của nó mới nằm đè lên.
-  const openTree = () => page.getByRole('button', { name: 'Thanh bên', exact: true }).click();
+  const openTree = () => page.getByRole('button', { name: 'Sidebar', exact: true }).click();
   await openTree();
   await expect(page.getByRole('treeitem').first()).toBeVisible();
   const right = async (box: Locator) => {
     const { x = 0, width = 0 } = (await box.boundingBox()) ?? {};
     return x + width;
   };
-  const button = page.getByRole('button', { name: 'Điều kiện lọc' });
+  const button = page.getByRole('button', { name: 'Filters' });
   expect.soft(await right(button)).toBeLessThanOrEqual(await right(sidebar.locator('..')));
 
   await page.getByRole('treeitem', { name: /API cửa hàng/ }).click();
   await page.locator(`[data-key="${ids[0]}"]`).dblclick();
-  const address = page.getByRole('combobox', { name: 'Địa chỉ' }).filter({ visible: true });
+  const address = page.getByRole('combobox', { name: 'URL' }).filter({ visible: true });
   await address.press('Meta+ArrowRight');
   await page.keyboard.type('/x');
-  const question = page.getByText(/^Địa chỉ đang theo “Thêm sách”/);
+  const question = page.getByText(/from “Thêm sách”/);
   await expect(question).toBeVisible();
   expect.soft(await overflow(question)).toBeLessThanOrEqual(0);
-  await page.getByRole('button', { name: 'Sửa riêng ở đây' }).click();
+  await page.getByRole('button', { name: 'Only here' }).click();
 
   await workspace.call('item.remove', { ids: [login] });
   await page.keyboard.press('Meta+k');
   await page.keyboard.type('mo thung rac');
   await page.keyboard.press('Enter');
-  const trash = page.getByRole('listbox', { name: 'Thùng rác' });
-  await trash.getByRole('option', { name: /Đăng nhập/ }).click();
+  const trash = page.getByRole('listbox', { name: 'Trash' });
+  await trash.getByRole('option', { name: /Sign in/ }).click();
   expect.soft(await overflow(trash)).toBeLessThanOrEqual(0);
-  expect.soft(await overflow(trash.getByText('Đăng nhập', { exact: true }))).toBeLessThanOrEqual(0);
+  expect.soft(await overflow(trash.getByText('Sign in', { exact: true }))).toBeLessThanOrEqual(0);
   const methods = page.getByText('GET', { exact: true }).filter({ visible: true });
   for (const method of await methods.all()) expect.soft(await lines(method)).toBe(1);
 });

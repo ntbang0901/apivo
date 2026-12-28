@@ -128,10 +128,10 @@ export async function addChecks(key: string, rows: CheckDoc[], note?: string): P
   const current = docOf(id)?.doc;
   if (current?.kind !== 'request') return;
   const fresh = rows.filter((row) => !current.checks.some((one) => equal(one, row)));
-  if (!fresh.length) return void toast(t('Bảng Kiểm tra đã có dòng này'));
+  if (!fresh.length) return void toast(t('The Checks table already has this row'));
   editDoc<'request'>(id, ({ checks }) => ({ checks: [...checks, ...fresh] }));
   undoable(
-    t('Đã thêm {count} dòng vào bảng Kiểm tra', { count: fresh.length }),
+    t('Added {count} {count:row|rows} to the Checks table', { count: fresh.length }),
     () =>
       // Người dùng có thể đã sửa bảng tiếp, nên chỉ bỏ đúng những dòng vừa thêm.
       editDoc<'request'>(id, ({ checks }) => ({
@@ -162,6 +162,6 @@ export async function checksFromResponse(key: string): Promise<void> {
     const id = requestOf(key);
     if (docOf(id)) showChecks(id);
   } catch (error) {
-    toastError(t('Chưa tạo được kiểm tra từ response'), error);
+    toastError(t("Couldn't create checks from the response"), error);
   }
 }

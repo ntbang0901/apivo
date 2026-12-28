@@ -9,9 +9,9 @@ const intro = (page: Page, name: RegExp | string) => page.getByRole('dialog', { 
 const hello = (page: Page) => intro(page, /^Chào mừng đến với/);
 /** Hộp thoại đang mở. Lời mời dạo ở góc màn hình cũng mang vai `dialog` nên không đếm theo vai. */
 const opened = (page: Page) => page.locator('[data-dialog]');
-const skip = (page: Page) => page.getByRole('button', { name: 'Bỏ qua' });
-const quick = (page: Page) => page.getByRole('textbox', { name: 'Dán địa chỉ hoặc lệnh curl' });
-const switcher = (page: Page) => page.getByRole('button', { name: /^Đổi workspace, đang mở/ });
+const skip = (page: Page) => page.getByRole('button', { name: 'Skipped' });
+const quick = (page: Page) => page.getByRole('textbox', { name: 'Paste a URL or a cURL command' });
+const switcher = (page: Page) => page.getByRole('button', { name: /^Switch workspace, / });
 
 test.describe('máy mới', () => {
   test.use({ firstRun: true });
@@ -31,14 +31,14 @@ test.describe('máy mới', () => {
       .poll(() => page.evaluate(() => document.documentElement.dataset.theme))
       .toBe('cam-toi');
     await page.getByRole('radio', { name: 'Tiếng Việt' }).click();
-    await page.getByRole('button', { name: 'Tiếp' }).focus();
+    await page.getByRole('button', { name: 'Next' }).focus();
     await page.keyboard.press('Enter');
 
-    await expect(intro(page, 'Bạn đang dùng gì?')).toBeVisible();
+    await expect(intro(page, 'What do you use today?')).toBeVisible();
     await expect(page.getByRole('button', { name: /^Postman/ })).toBeFocused();
     await page.keyboard.press('Tab');
     await page.keyboard.press('Tab');
-    await expect(page.getByRole('button', { name: /^Bắt đầu mới/ })).toBeFocused();
+    await expect(page.getByRole('button', { name: /^Start fresh/ })).toBeFocused();
     await page.keyboard.press('Enter');
 
     const address = intro(page, 'Gửi request đầu tiên').getByRole('textbox');
@@ -46,7 +46,7 @@ test.describe('máy mới', () => {
     await expect(address).toBeFocused();
     await page.keyboard.press('Enter');
 
-    await expect(switcher(page)).toHaveAccessibleName('Đổi workspace, đang mở Khu nháp');
+    await expect(switcher(page)).toHaveAccessibleName('Switch workspace, Scratch space is open');
     await expect(page.getByText('200 OK').filter({ visible: true })).toBeVisible();
     await expect(page.getByText('Đây là response đầu tiên của bạn').first()).toBeVisible();
     await expect(opened(page)).toHaveCount(0);
@@ -61,8 +61,8 @@ test.describe('máy mới', () => {
     let app = await startBridge(folder, { firstRun: true });
     try {
       await page.goto(app.url);
-      await page.getByRole('button', { name: 'Tiếp' }).click();
-      await page.getByRole('button', { name: /^Bắt đầu mới/ }).click();
+      await page.getByRole('button', { name: 'Next' }).click();
+      await page.getByRole('button', { name: /^Start fresh/ }).click();
       await intro(page, 'Gửi request đầu tiên').getByRole('textbox').press('Enter');
       await expect(answered).toBeVisible();
       // Đợi bản nháp và cổng đã nhớ được ghi xuống rồi mới tắt.
@@ -88,11 +88,11 @@ test.describe('máy mới', () => {
     page,
   }) => {
     await page.goto(bridge.url);
-    await page.getByRole('button', { name: 'Tiếp' }).click();
-    await expect(intro(page, 'Bạn đang dùng gì?')).toBeVisible();
+    await page.getByRole('button', { name: 'Next' }).click();
+    await expect(intro(page, 'What do you use today?')).toBeVisible();
     await expect.poll(async () => (await bridge.call('settings.get')).intro.step).toBe(2);
     await page.reload();
-    await expect(intro(page, 'Bạn đang dùng gì?')).toBeVisible();
+    await expect(intro(page, 'What do you use today?')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(opened(page)).toHaveCount(0);
     await expect(quick(page)).toBeFocused();
@@ -107,20 +107,20 @@ test.describe('máy mới', () => {
     page,
   }) => {
     await page.goto(bridge.url);
-    await page.getByRole('button', { name: 'Tiếp' }).click();
+    await page.getByRole('button', { name: 'Next' }).click();
     await page.getByRole('button', { name: /^Postman/ }).click();
-    const create = page.getByRole('dialog', { name: 'Tạo workspace' });
+    const create = page.getByRole('dialog', { name: 'Create workspace' });
     await expect(create).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(create).toHaveCount(0);
-    await expect(intro(page, 'Bạn đang dùng gì?')).toBeVisible();
+    await expect(intro(page, 'What do you use today?')).toBeVisible();
 
     await page.getByRole('button', { name: /^App khác/ }).click();
-    await create.getByRole('textbox', { name: 'Tên' }).fill('Dữ liệu cũ 📦');
-    await create.getByRole('textbox', { name: 'Thư mục' }).fill(join(bridge.folder, 'cu'));
-    await create.getByRole('button', { name: 'Tạo', exact: true }).click();
-    await expect(page.getByRole('dialog', { name: 'Nhập', exact: true })).toBeVisible();
-    await expect(intro(page, 'Bạn đang dùng gì?')).toHaveCount(0);
+    await create.getByRole('textbox', { name: 'Name' }).fill('Dữ liệu cũ 📦');
+    await create.getByRole('textbox', { name: 'Folder' }).fill(join(bridge.folder, 'cu'));
+    await create.getByRole('button', { name: 'Create', exact: true }).click();
+    await expect(page.getByRole('dialog', { name: 'Import', exact: true })).toBeVisible();
+    await expect(intro(page, 'What do you use today?')).toHaveCount(0);
     await expect.poll(async () => (await bridge.call('settings.get')).intro.done).toBe(true);
   });
 
@@ -130,8 +130,8 @@ test.describe('máy mới', () => {
     server,
   }) => {
     await page.goto(bridge.url);
-    await page.getByRole('button', { name: 'Tiếp' }).click();
-    await page.getByRole('button', { name: /^Bắt đầu mới/ }).click();
+    await page.getByRole('button', { name: 'Next' }).click();
+    await page.getByRole('button', { name: /^Start fresh/ }).click();
     const last = intro(page, 'Gửi request đầu tiên');
     await last.getByRole('textbox').fill(`${server.url}/books`);
     await page.route('**/rpc', (route) => route.abort());
@@ -149,13 +149,13 @@ test.describe('máy mới', () => {
     page,
   }) => {
     await page.goto(bridge.url);
-    await page.getByRole('button', { name: 'Tiếp' }).click();
-    await page.getByRole('button', { name: /^Bắt đầu mới/ }).click();
+    await page.getByRole('button', { name: 'Next' }).click();
+    await page.getByRole('button', { name: /^Start fresh/ }).click();
     const address = intro(page, 'Gửi request đầu tiên').getByRole('textbox');
     await address.fill('http://127.0.0.1:1/khong-co-ai');
-    await page.getByRole('button', { name: 'Gửi thử' }).click();
+    await page.getByRole('button', { name: 'Try a call' }).click();
     await expect(opened(page)).toHaveCount(0);
-    await expect(page.getByRole('combobox', { name: 'Địa chỉ' })).toHaveValue(/khong-co-ai$/);
+    await expect(page.getByRole('combobox', { name: 'URL' })).toHaveValue(/khong-co-ai$/);
     await expect(page.getByRole('button', { name: 'Gửi', exact: true })).toBeVisible();
     await expect(page.getByText(/refused|could not connect/i).first()).toBeVisible();
   });
@@ -178,12 +178,12 @@ test('người đã có workspace không thấy giới thiệu, mở lại đư�
   await page.keyboard.type('phần giới thiệu');
   await page.keyboard.press('Enter');
   await expect(hello(page)).toBeVisible();
-  await page.getByRole('button', { name: 'Tiếp' }).click();
-  await page.getByRole('button', { name: /^Bắt đầu mới/ }).click();
+  await page.getByRole('button', { name: 'Next' }).click();
+  await page.getByRole('button', { name: /^Start fresh/ }).click();
   await intro(page, 'Gửi request đầu tiên').getByRole('textbox').press('Enter');
   await expect(opened(page)).toHaveCount(0);
   await expect(page.getByText('200 OK').filter({ visible: true })).toBeVisible();
-  await expect(switcher(page)).toHaveAccessibleName('Đổi workspace, đang mở Cửa hàng sách');
+  await expect(switcher(page)).toHaveAccessibleName('Switch workspace, Cửa hàng sách is open');
 
   const second = await page.context().newPage();
   await second.goto(bridge.url.replace('#', `#workspace=${encodeURIComponent(workspace.path)}&`));
@@ -197,5 +197,5 @@ test('bỏ qua giới thiệu xong vẫn dùng màn chào như thường', async
   });
   await page.goto(bridge.url);
   await skip(page).click();
-  await expect(page.getByRole('button', { name: 'Tạo workspace' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Create workspace' })).toBeVisible();
 });

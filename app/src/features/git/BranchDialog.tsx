@@ -35,11 +35,11 @@ export async function chooseBranch(): Promise<void> {
 let isOpening = false;
 
 async function switchTo(name: string, create: boolean): Promise<boolean> {
-  const done = await during('switch', t('Chưa chuyển được nhánh'), () =>
+  const done = await during('switch', t('Could not switch branches'), () =>
     call('git.switch', { name, create }),
   );
   if (done) {
-    toast(create ? t('Đã tạo nhánh {name}', { name }) : t('Đã sang nhánh {name}', { name }), {
+    toast(create ? t('Created branch {name}', { name }) : t('Switched to {name}', { name }), {
       kind: 'ok',
     });
   }
@@ -137,9 +137,9 @@ function BranchDialog({ first, known, close }: Props) {
     }
   };
   return (
-    <Dialog title={t('Chuyển hoặc tạo nhánh')} onClose={close} size="md">
+    <Dialog title={t('Switch or create a branch')} onClose={close} size="md">
       <SearchField
-        label={t('Tìm nhánh, hoặc gõ tên nhánh mới')}
+        label={t('Search branches, or type a new name')}
         value={query}
         onChange={(next) => {
           forget();
@@ -159,12 +159,12 @@ function BranchDialog({ first, known, close }: Props) {
               onClick={() => void pick(index)}
             >
               <span className={styles.name}>{branch.name}</span>
-              {branch.remote && <span className={styles.tag}>{t('chỉ có ở remote')}</span>}
-              {branch.current && <span className={styles.tag}>{t('đang ở đây')}</span>}
+              {branch.remote && <span className={styles.tag}>{t('remote only')}</span>}
+              {branch.current && <span className={styles.tag}>{t('current')}</span>}
             </Button>
             {!branch.current && !branch.remote && (
               <IconButton
-                label={t('Xóa nhánh {name}', { name: branch.name })}
+                label={t('Delete branch {name}', { name: branch.name })}
                 icon={Trash2}
                 size="sm"
                 onClick={async () => {
@@ -184,7 +184,7 @@ function BranchDialog({ first, known, close }: Props) {
               data-cursor={cursor === shown.length || undefined}
               onClick={() => void pick(shown.length)}
             >
-              <span className={styles.name}>{t('Tạo nhánh {name}', { name })}</span>
+              <span className={styles.name}>{t('Create branch {name}', { name })}</span>
             </Button>
           </li>
         )}

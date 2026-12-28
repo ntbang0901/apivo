@@ -42,15 +42,15 @@ test('thứ tạo và sửa bằng dòng lệnh hiện ngay trong app, bí mật
 
   await page.getByRole('treeitem', { name: /Kho sách/ }).click();
   await page.getByRole('treeitem', { name: /Danh sách/ }).dblclick();
-  await page.getByRole('button', { name: /^Môi trường:/ }).click();
+  await page.getByRole('button', { name: /^Environment:/ }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Máy chủ thử', exact: true }).click();
-  await page.getByRole('button', { name: 'Gửi', exact: true }).click();
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
   await expect(page.getByText('200 OK')).toBeVisible();
   expect(server.received.at(-1)?.headers.authorization).toBe('Bearer khoa-tu-terminal-91');
 
   // Request đang mở đổi theo file.
   await run(['request', 'update', 'Danh sách 📚', '--url', `${server.url}/books?tu=dong-lenh`]);
-  await expect(page.getByRole('combobox', { name: 'Địa chỉ' })).toContainText('tu=dong-lenh');
+  await expect(page.getByRole('combobox', { name: 'URL' })).toContainText('tu=dong-lenh');
 
   // Gửi từ terminal lấy đúng môi trường đang chọn trong app.
   await expect.poll(async () => (await run(['send', 'Danh sách 📚'])).err).toContain('Máy chủ thử');
@@ -86,14 +86,14 @@ test('sửa bằng dòng lệnh lúc app chưa mở vẫn xem lại và đưa v�
   await page.getByRole('treeitem', { name: /Kho sách/ }).click();
   await expect(page.getByRole('treeitem', { name: /Nghe đơn/ })).toContainText('WS');
   await page.getByRole('treeitem', { name: /Tạo đơn/ }).click({ button: 'right' });
-  await page.getByRole('menuitem', { name: 'Lịch sử thay đổi' }).click();
+  await page.getByRole('menuitem', { name: 'Change history' }).click();
   const versions = page.getByRole('complementary').getByRole('listitem');
-  await expect(page.getByRole('button', { name: /Body: đổi nội dung/ })).toHaveCount(1);
+  await expect(page.getByRole('button', { name: /Body: content changed/ })).toHaveCount(1);
   await versions.last().getByRole('button').first().click();
   const dialog = page.getByRole('dialog');
-  await expect(dialog.getByRole('region', { name: 'So hai bản' })).toContainText('bản một');
-  await dialog.getByRole('button', { name: 'Đưa về bản này' }).click();
-  await expect(page.getByText('Đã đưa về bản cũ')).toBeVisible();
+  await expect(dialog.getByRole('region', { name: 'Compare versions' })).toContainText('bản một');
+  await dialog.getByRole('button', { name: 'Restore this version' }).click();
+  await expect(page.getByText('Restored the old version')).toBeVisible();
   const file = join(workspace.path, 'collections/kho-sach/tao-don.yaml');
   await expect.poll(() => readFile(file, 'utf8')).toContain('bản một');
 });

@@ -38,10 +38,8 @@ async function openRequest(page: Page, name = 'Tôi là ai') {
   const collection = page.getByRole('treeitem', { name: /Cửa hàng/ }).first();
   await collection.click();
   await page.getByRole('treeitem', { name }).dblclick();
-  await expect(
-    page.getByRole('combobox', { name: 'Địa chỉ' }).filter({ visible: true }),
-  ).toBeVisible();
-  await page.getByRole('tab', { name: 'Xác thực' }).filter({ visible: true }).click();
+  await expect(page.getByRole('combobox', { name: 'URL' }).filter({ visible: true })).toBeVisible();
+  await page.getByRole('tab', { name: 'Authorization' }).filter({ visible: true }).click();
 }
 
 const field = (page: Page, name: string) =>
@@ -78,21 +76,21 @@ test('dán địa chỉ .well-known, đăng nhập trên trình duyệt rồi g�
   await addShop(workspace, provider, null);
   const page = await openApp();
   await openRequest(page);
-  await choose(page, 'Kiểu xác thực', 'OAuth 2.0');
-  await expect(field(page, 'Cách lấy token')).toContainText('PKCE');
-  await field(page, 'Địa chỉ đăng nhập').fill(`${provider.url}/.well-known/openid-configuration`);
-  await expect(field(page, 'Địa chỉ đăng nhập')).toHaveValue(`${provider.url}/authorize`);
-  await expect(field(page, 'Địa chỉ lấy token')).toHaveValue(`${provider.url}/token`);
+  await choose(page, 'Auth type', 'OAuth 2.0');
+  await expect(field(page, 'Grant type')).toContainText('PKCE');
+  await field(page, 'Auth URL').fill(`${provider.url}/.well-known/openid-configuration`);
+  await expect(field(page, 'Auth URL')).toHaveValue(`${provider.url}/authorize`);
+  await expect(field(page, 'Access token URL')).toHaveValue(`${provider.url}/token`);
   await expect(field(page, 'Scope')).toHaveValue('openid profile');
   await expect(page.getByText('Missing Client ID')).toBeVisible();
-  await expect(button(page, 'Lấy token')).toBeDisabled();
+  await expect(button(page, 'Get token')).toBeDisabled();
   await field(page, 'Client ID').fill(CLIENT.id);
   // Cổng cố định có thể đang bận khi nhiều test chạy cùng lúc.
   await field(page, 'Callback URL').fill('');
 
   // Gửi khi chưa có token: đăng nhập ngay từ chỗ báo lỗi, xong là request được gửi lại.
-  await button(page, 'Gửi').click();
-  await button(page, 'Đăng nhập rồi gửi lại').click();
+  await button(page, 'Send').click();
+  await button(page, 'Sign in and send again').click();
   await expect(ok(page)).toBeVisible();
   const [asked] = provider.received.filter(({ path }) => path === '/authorize');
   expect(asked?.query.get('code_challenge_method')).toBe('S256');
@@ -118,8 +116,8 @@ test('token sắp hết hạn thì tự làm mới, hai mươi request cùng lú
   provider.expiresIn = 5;
   const page = await openApp();
   await openRequest(page);
-  await button(page, 'Lấy token').click();
-  await expect(button(page, 'Làm mới')).toBeVisible();
+  await button(page, 'Get token').click();
+  await expect(button(page, 'Refresh')).toBeVisible();
   expect(provider.grants()).toEqual(['authorization_code']);
 
   provider.expiresIn = 3600;
@@ -137,7 +135,7 @@ test('token sắp hết hạn thì tự làm mới, hai mươi request cùng lú
   expect(sent.map(({ response }) => response?.status)).toEqual(Array(20).fill(200));
   expect(provider.grants()).toEqual(['authorization_code', 'refresh_token']);
   await expect(
-    page.getByText(/^Còn 5\d phút$|^Còn 60 phút$/).filter({ visible: true }),
+    page.getByText(/^Còn 5\\d phút\$\|\^Còn 60 minutes$/).filter({ visible: true }),
   ).toBeVisible();
 });
 
@@ -149,22 +147,22 @@ test('nhà cung cấp từ chối thì lời báo giữ nguyên lý do, sửa xo
   await addShop(workspace, provider, null);
   const page = await openApp();
   await openRequest(page);
-  await choose(page, 'Kiểu xác thực', 'OAuth 2.0');
-  await choose(page, 'Cách lấy token', 'Client Credentials');
-  await field(page, 'Địa chỉ lấy token').fill(`${provider.url}/token`);
+  await choose(page, 'Auth type', 'OAuth 2.0');
+  await choose(page, 'Grant type', 'Client Credentials');
+  await field(page, 'Access token URL').fill(`${provider.url}/token`);
   await field(page, 'Client ID').fill(CLIENT.id);
   await field(page, 'Client secret').fill('sai');
-  await button(page, 'Lấy token').click();
+  await button(page, 'Get token').click();
   const card = page.getByRole('region', { name: 'Token', exact: true });
   await expect(card.getByRole('alert')).toContainText('invalid_client');
   await expect(card.getByRole('alert')).toContainText('client secret is wrong');
 
   // Chưa lấy token mà gửi luôn thì app tự lấy, không cần bấm gì thêm.
   await field(page, 'Client secret').fill(CLIENT.secret);
-  await button(page, 'Gửi').click();
+  await button(page, 'Send').click();
   await expect(ok(page)).toBeVisible();
   expect(provider.grants()).toEqual(['client_credentials', 'client_credentials']);
-  await expect(button(page, 'Lấy token mới')).toBeVisible();
+  await expect(button(page, 'Get new token')).toBeVisible();
 });
 
 test('cửa sổ hẹp: lý do hỏng cuộn vào tầm mắt', async ({ openApp, workspace, provider, page }) => {
@@ -175,7 +173,7 @@ test('cửa sổ hẹp: lý do hỏng cuộn vào tầm mắt', async ({ openApp
   await workspace.add({ kind: 'request', ...request }, { parent });
   await openApp();
   await openRequest(page, 'Sai khóa');
-  await button(page, 'Lấy token').click();
+  await button(page, 'Get token').click();
   await expect(page.getByText(/invalid_client/).last()).toBeInViewport({ ratio: 1 });
 });
 
@@ -193,15 +191,15 @@ test('callback ở nơi khác: dán địa chỉ, sai state thì bị từ chố
   provider.asksPerson = true;
   const page = await openApp();
   await openRequest(page);
-  await button(page, 'Lấy token').click();
-  const dialog = page.getByRole('dialog', { name: 'Đăng nhập để lấy token' });
+  await button(page, 'Get token').click();
+  const dialog = page.getByRole('dialog', { name: 'Sign in to get a token' });
   await expect(dialog.getByText(/Callback URL này không ở máy bạn/)).toBeVisible();
   await expect.poll(() => provider.received.some(({ path }) => path === '/authorize')).toBe(true);
   const asked = provider.received.find(({ path }) => path === '/authorize')?.query;
   if (!asked) throw new Error('trang đăng nhập chưa được mở');
   const back = (state: string | null) =>
     `${callback}?code=${provider.codeFor(asked)}&state=${encodeURIComponent(state ?? '')}`;
-  const address = dialog.getByRole('textbox', { name: 'Dán địa chỉ sau khi đăng nhập' });
+  const address = dialog.getByRole('textbox', { name: 'Paste the URL after signing in' });
   await address.fill(back('của người khác'));
   await address.press('Enter');
   await expect(dialog.getByText(/state/)).toBeVisible();
@@ -210,7 +208,7 @@ test('callback ở nơi khác: dán địa chỉ, sai state thì bị từ chố
   await address.fill(back(asked.get('state')));
   await address.press('Enter');
   await expect(dialog).toBeHidden();
-  await button(page, 'Gửi').click();
+  await button(page, 'Send').click();
   await expect(ok(page)).toBeVisible();
 });
 
@@ -222,21 +220,21 @@ test('mã thiết bị: hiện mã, tự hỏi tới khi được cho phép, h�
   await addShop(workspace, provider, oauth(provider, 'device_code'));
   const page = await openApp();
   await openRequest(page);
-  await button(page, 'Lấy token').click();
-  const dialog = page.getByRole('dialog', { name: 'Nhập mã để đăng nhập' });
-  await expect(dialog.getByRole('status', { name: 'Mã thiết bị' })).toHaveText('WDJB-MJHT');
+  await button(page, 'Get token').click();
+  const dialog = page.getByRole('dialog', { name: 'Enter the code to sign in' });
+  await expect(dialog.getByRole('status', { name: 'Device code' })).toHaveText('WDJB-MJHT');
   await expect.poll(() => provider.grants().length).toBeGreaterThan(0);
-  await dialog.getByRole('button', { name: 'Hủy' }).click();
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
   await expect(dialog).toBeHidden();
   const asked = provider.grants().length;
   await page.waitForTimeout(1500);
   expect(provider.grants().length - asked).toBeLessThanOrEqual(1);
 
-  await button(page, 'Lấy token').click();
+  await button(page, 'Get token').click();
   await expect(dialog).toBeVisible();
   provider.approveDevice();
   await expect(dialog).toBeHidden();
-  await expect(button(page, 'Lấy token mới')).toBeVisible();
+  await expect(button(page, 'Get new token')).toBeVisible();
 });
 
 test('lấy token từ request đăng nhập: bấm chọn chỗ có token, gặp 401 thì tự đăng nhập lại', async ({
@@ -253,27 +251,27 @@ test('lấy token từ request đăng nhập: bấm chọn chỗ có token, gặ
   await workspace.add({ kind: 'request', ...login }, { parent });
   const page = await openApp();
   await openRequest(page);
-  await choose(page, 'Kiểu xác thực', 'Lấy từ request đăng nhập');
-  await button(page, 'Chọn request').click();
-  const picker = page.getByRole('dialog', { name: 'Chọn request đăng nhập' });
+  await choose(page, 'Auth type', 'From a login request');
+  await button(page, 'Choose request').click();
+  const picker = page.getByRole('dialog', { name: 'Choose the login request' });
   await picker.getByRole('searchbox').fill('cua hang');
   await picker.getByText('Đăng nhập cửa hàng').click();
-  await picker.getByRole('button', { name: 'Dùng request này' }).click();
-  await button(page, 'Chọn từ response mẫu').click();
-  const sample = page.getByRole('dialog', { name: 'Chọn chỗ có token' });
+  await picker.getByRole('button', { name: 'Use this request' }).click();
+  await button(page, 'Pick from a sample response').click();
+  const sample = page.getByRole('dialog', { name: 'Choose where the token is' });
   await expect(sample.getByRole('radio', { name: /\$\.data\.token/ })).toBeChecked();
   await expect(sample).not.toContainText(provider.issued[0] ?? 'chưa có');
-  await sample.getByRole('button', { name: 'Lấy giá trị này' }).click();
-  await expect(field(page, 'Nằm ở')).toHaveValue('$.data.token');
+  await sample.getByRole('button', { name: 'Use this value' }).click();
+  await expect(field(page, 'Located at')).toHaveValue('$.data.token');
 
   const logins = () => provider.received.filter(({ path }) => path === '/dang-nhap').length;
   provider.expiresIn = 1;
-  await button(page, 'Gửi').click();
+  await button(page, 'Send').click();
   await expect(ok(page)).toBeVisible();
   expect(logins()).toBe(2);
   await page.waitForTimeout(1200);
   provider.expiresIn = 3600;
-  await button(page, 'Gửi').click();
+  await button(page, 'Send').click();
   await expect.poll(logins).toBe(3);
   await expect(ok(page)).toBeVisible();
 });
@@ -294,16 +292,16 @@ test('danh sách token: xem bên trong, giá trị bị che tới khi bấm, xó
   );
   const page = await openApp();
   await openRequest(page);
-  await button(page, 'Lấy token').click();
-  await button(page, 'Chi tiết').click();
+  await button(page, 'Get token').click();
+  await button(page, 'Details').click();
   const pane = page.getByRole('region', { name: 'bưởi@example.com' });
   await expect(pane.getByText('Trần Thị Bưởi 🍊')).toBeVisible();
   const [access = ''] = provider.issued;
   await expect(pane).not.toContainText(access.slice(0, 40));
-  await pane.getByRole('button', { name: 'Hiện Access token' }).click();
+  await pane.getByRole('button', { name: 'Show Access token' }).click();
   await expect(pane).toContainText(access.slice(0, 40));
 
   await page.getByRole('listbox', { name: 'Token' }).press('Delete');
-  await page.getByRole('button', { name: 'Xóa', exact: true }).last().click();
-  await expect(page.getByText('Chưa có token nào')).toBeVisible();
+  await page.getByRole('button', { name: 'Delete', exact: true }).last().click();
+  await expect(page.getByText('No tokens yet')).toBeVisible();
 });

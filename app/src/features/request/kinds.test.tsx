@@ -42,8 +42,8 @@ describe('lệnh theo loại mục đang mở', () => {
   it('loại đã khai thì phím gửi gọi đúng việc của nó', () => {
     register({ id: 'fakeSocket', itemKinds: [fakeSocketKind(calls)] });
     const id = openSocket();
-    expect(findCommand('request.send')?.title()).toBe('Gửi hoặc nối');
-    expect(findCommand('request.cancel')?.title()).toBe('Hủy hoặc ngắt');
+    expect(findCommand('request.send')?.title()).toBe('Send or connect');
+    expect(findCommand('request.cancel')?.title()).toBe('Cancel or disconnect');
     expect(usable('request.cancel')).toBe(false);
     expect(usable('request.sendAndSave')).toBe(false);
     runCommand('request.send');

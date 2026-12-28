@@ -26,23 +26,23 @@ pm.test('đọc được', () => pm.expect(phien).to.be.a('string'));`;
 
   await tree.getByText('Xem đơn').dblclick();
   await expect(page.getByRole('tab', { name: /Xem đơn/, selected: true })).toBeVisible();
-  const ask = page.getByRole('dialog', { name: 'Cho script đọc cookie?' });
-  const results = page.getByRole('tab', { name: /^Kết quả test/ }).filter({ visible: true });
+  const ask = page.getByRole('dialog', { name: 'Let a script read cookies?' });
+  const results = page.getByRole('tab', { name: /^Test results/ }).filter({ visible: true });
   await page.keyboard.press('Meta+Enter');
-  await expect(ask).toContainText('đọc cookie của 127.0.0.1');
+  await expect(ask).toContainText('read the cookies of 127.0.0.1');
   // Enter lỡ tay không được cho phép gì.
-  await expect(ask.getByRole('button', { name: 'Từ chối' })).toBeFocused();
+  await expect(ask.getByRole('button', { name: 'Deny' })).toBeFocused();
   await page.keyboard.press('Enter');
-  await expect(results).toHaveText(/lỗi script/);
+  await expect(results).toHaveText(/script error/);
 
   await page.keyboard.press('Meta+Enter');
-  await ask.getByRole('button', { name: 'Luôn cho phép với collection này' }).click();
+  await ask.getByRole('button', { name: 'Always allow for this collection' }).click();
   await expect(results).toHaveText(/1\/1/);
 
-  await openTool(page, 'Kho cookie');
-  await page.getByText('Script được đọc cookie không cần hỏi (1)').click();
-  await page.getByRole('button', { name: /^Thu hồi quyền đọc cookie/ }).click();
-  await expect(page.getByText('Script được đọc cookie không cần hỏi (1)')).toHaveCount(0);
+  await openTool(page, 'Cookie jar');
+  await page.getByText('Scripts that can read cookies without asking (1)').click();
+  await page.getByRole('button', { name: /^Revoke access to/ }).click();
+  await expect(page.getByText('Scripts that can read cookies without asking (1)')).toHaveCount(0);
   await tree.getByText('Xem đơn').dblclick();
   await page.keyboard.press('Meta+Enter');
   await expect(ask).toBeVisible();

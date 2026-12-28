@@ -31,7 +31,7 @@ describe('lời khuyên theo mã trạng thái', () => {
     fillWorld([{ id: 'a', open: true, doc: { kind: 'request', ...blankRequest() } }]);
     const advice = adviceFor('a', answered(405, { Allow: 'post, ,PUT' }));
     expect(advice?.text).toContain('POST, PUT');
-    expect(advice?.steps.map(({ label }) => label)).toEqual(['Đổi sang POST', 'Đổi sang PUT']);
+    expect(advice?.steps.map(({ label }) => label)).toEqual(['Change to POST', 'Change to PUT']);
     advice?.steps[0]?.run();
     expect(docOf('a')?.doc).toMatchObject({ method: 'POST' });
   });
@@ -42,7 +42,7 @@ describe('lời khuyên theo mã trạng thái', () => {
   });
 
   it('429 và 503 nói phải chờ bao lâu, đọc được cả hai cách viết', () => {
-    expect(textOf(429, { 'Retry-After': '120' })).toContain('120 giây');
+    expect(textOf(429, { 'Retry-After': '120' })).toContain('120 seconds');
     expect(textOf(503, { 'Retry-After': 'Wed, 21 Oct 2026 07:28:00 GMT' })).toContain('2026');
     expect(textOf(503, { 'Retry-After': 'mai' })).toContain('Chờ một lúc');
   });

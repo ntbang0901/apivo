@@ -19,10 +19,10 @@ export function Status({ id, live }: { id: string; live: Live }) {
       {view.state !== 'open' && (
         <span className={clsx(styles.dot, styles[view.state])} aria-hidden />
       )}
-      {view.state === 'connecting' && !store && <span>{t('Đang nối…')}</span>}
+      {view.state === 'connecting' && !store && <span>{t('Connecting…')}</span>}
       {store && (
         <span className={styles.busy} title={store}>
-          {t('Đang lấy giá trị từ kho “{store}”…', { store })}
+          {t('Reading a value from “{store}”…', { store })}
         </span>
       )}
       {view.state === 'open' && <Connected live={live} />}
@@ -55,7 +55,7 @@ function Connected({ live: { view, isClosing } }: { live: Live }) {
   return (
     <>
       <b className={pillClass(isClosing ? 'plain' : 'ok')}>
-        {isClosing ? t('Đang ngắt…') : t('Đã nối')}
+        {isClosing ? t('Disconnecting…') : t('Connected')}
       </b>
       {/* Đồng hồ đổi từng giây thì không đọc lại cho người dùng trình đọc màn hình. */}
       <span className={styles.quiet} aria-hidden>
@@ -80,20 +80,23 @@ function Waiting({ id, live: { view } }: { id: string; live: Live }) {
     <>
       {/* Như đồng hồ ở trên: chỉ đọc một lần cho mỗi lần thử. */}
       <span aria-hidden>
-        {t('Nối lại sau {seconds} giây, lần {attempt} trong {of}', {
+        {t('Reconnecting in {seconds} s, attempt {attempt} of {of}', {
           seconds,
           attempt: next.attempt,
           of: next.of,
         })}
       </span>
       <span className="sr-only">
-        {t('Đang đợi nối lại, lần {attempt} trong {of}', { attempt: next.attempt, of: next.of })}
+        {t('Waiting to reconnect, attempt {attempt} of {of}', {
+          attempt: next.attempt,
+          of: next.of,
+        })}
       </span>
       <Button size="sm" onClick={() => void retry(id)}>
-        {t('Nối ngay')}
+        {t('Connect now')}
       </Button>
       <Button size="sm" variant="ghost" onClick={() => void disconnect(id)}>
-        {t('Thôi')}
+        {t('Stop')}
       </Button>
     </>
   );
@@ -102,24 +105,26 @@ function Waiting({ id, live: { view } }: { id: string; live: Live }) {
 function Closed({ id, live: { view } }: { id: string; live: Live }) {
   const { closed, report } = view;
   if (!closed) {
-    if (report?.state === 'cancelled') return <span>{t('Đã thôi nối')}</span>;
+    if (report?.state === 'cancelled') return <span>{t('Stopped connecting')}</span>;
     const status = report?.response?.status;
     return (
       <span>
-        {status ? t('Chưa nối được, server trả {status}', { status }) : t('Chưa nối được')}
+        {status
+          ? t("Couldn't connect, the server replied {status}", { status })
+          : t("Couldn't connect")}
       </span>
     );
   }
   const { by, code, reason } = closed;
   const said = () => {
-    if (by === 'app') return t('Đã ngắt');
-    if (by === 'lost') return t('Mất kết nối, {reason}', { reason });
-    if (by === 'fault') return t('Đã ngắt kết nối: {reason}', { reason });
+    if (by === 'app') return t('Disconnected');
+    if (by === 'lost') return t('Connection lost, {reason}', { reason });
+    if (by === 'fault') return t('Disconnected: {reason}', { reason });
     if (by === 'tooBig') return reason;
-    if (code === null) return t('Server đóng kết nối');
+    if (code === null) return t('The server closed the connection');
     return reason
-      ? t('Server đóng kết nối: {code}, {reason}', { code, reason })
-      : t('Server đóng kết nối: {code}', { code });
+      ? t('The server closed the connection: {code}, {reason}', { code, reason })
+      : t('The server closed the connection: {code}', { code });
   };
   const meaning = by === 'server' && code !== null ? meaningOf(code) : null;
   return (
@@ -128,7 +133,7 @@ function Closed({ id, live: { view } }: { id: string; live: Live }) {
       {meaning && <span className={styles.quiet}>{meaning}</span>}
       {by === 'tooBig' && (
         <Button size="sm" onClick={() => showSetting(id, 'maxMessageMb')}>
-          {t('Tăng cỡ tin lớn nhất')}
+          {t('Raise the largest message size')}
         </Button>
       )}
     </>

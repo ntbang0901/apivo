@@ -35,7 +35,7 @@ async function draftAgain(draft: OpenDoc, id: string): Promise<OpenDoc> {
 /** Cho các nháp một chỗ trong cây, giữ tên đang hiện. */
 export async function placeDrafts(ids: string[], place: Spot): Promise<void> {
   const placed: { draft: OpenDoc; id: string }[] = [];
-  await attempt(t('Chưa lưu được'), async () => {
+  await attempt(t("Couldn't save"), async () => {
     let { index } = place;
     for (const draft of present(ids)) {
       const spot = index === undefined ? place : { ...place, index: index++ };
@@ -48,10 +48,10 @@ export async function placeDrafts(ids: string[], place: Spot): Promise<void> {
   const target = namedOr(nodeOf(place.parent)?.name);
   undoable(
     placed.length === 1
-      ? t('Đã lưu “{name}” vào “{target}”', { name: shownName(first.draft), target })
-      : t('Đã lưu {count} nháp vào “{target}”', { count: placed.length, target }),
+      ? t('Saved “{name}” to “{target}”', { name: shownName(first.draft), target })
+      : t('Saved {count} {count:draft|drafts} to “{target}”', { count: placed.length, target }),
     () =>
-      attempt(t('Chưa hoàn tác được'), async () => {
+      attempt(t("Couldn't undo"), async () => {
         for (const { draft, id } of placed) {
           rewrite(await draftAgain(draft, id));
           carryReport(id, draft.id);
@@ -71,8 +71,8 @@ export function removeDrafts(ids: string[]): void {
   for (const { draft } of gone) discardTab(draft.id);
   undoable(
     gone.length === 1
-      ? t('Đã xóa nháp “{name}”', { name: shownName(first.draft) })
-      : t('Đã xóa {count} nháp', { count: gone.length }),
+      ? t('Deleted the draft “{name}”', { name: shownName(first.draft) })
+      : t('Deleted {count} {count:draft|drafts}', { count: gone.length }),
     () => {
       for (const { draft, wasOpen } of gone) {
         rewrite(draft);

@@ -25,8 +25,8 @@ const flip = (keys: string[]) =>
 
 /** Tên dưới tên mục: folder chứa nó, rồi những phần đã đổi. */
 function detail(change: FileChange): string {
-  if (change.action === 'conflict') return t('Hai bên sửa khác nhau, cần bạn chọn');
-  if (change.broken) return t('File đang hỏng nên không so theo mục được');
+  if (change.action === 'conflict') return t('Changed on both sides, needs your choice');
+  if (change.broken) return t('The file is broken, so it cannot be compared by item');
   const parts = change.parts.map(describePart).join(', ');
   return [pathIn(change), parts].filter(Boolean).join(' · ');
 }
@@ -56,11 +56,7 @@ export function ChangeList({ changes }: { changes: FileChange[] }) {
   });
   return (
     <div ref={box} className={styles.list}>
-      <ul
-        className={styles.rows}
-        style={{ height: list.getTotalSize() }}
-        aria-label={t('Thay đổi')}
-      >
+      <ul className={styles.rows} style={{ height: list.getTotalSize() }} aria-label={t('Changes')}>
         {list.getVirtualItems().map(({ index, key, start, size }) => {
           const row = rows[index];
           if (!row) return null;
@@ -73,7 +69,7 @@ export function ChangeList({ changes }: { changes: FileChange[] }) {
               <li key={key} className={styles.group} style={style}>
                 <input
                   type="checkbox"
-                  aria-label={t('Chọn cả nhóm {name}', { name })}
+                  aria-label={t('Select all of {name}', { name })}
                   disabled={!able.length}
                   checked={able.length > 0 && picked.length === able.length}
                   ref={(box) => {
@@ -97,7 +93,7 @@ export function ChangeList({ changes }: { changes: FileChange[] }) {
             <li key={key} className={styles.row} style={style} data-open={open === change.key}>
               <input
                 type="checkbox"
-                aria-label={t('Đưa {name} vào commit', { name })}
+                aria-label={t('Include {name} in the commit', { name })}
                 disabled={conflict}
                 checked={isPicked(change, toggled)}
                 onChange={() => flip([change.key])}
@@ -130,7 +126,7 @@ export function ChangeList({ changes }: { changes: FileChange[] }) {
               </button>
               {change.item && !conflict && (
                 <IconButton
-                  label={t('Bỏ thay đổi của {name}', { name })}
+                  label={t('Discard changes to {name}', { name })}
                   icon={RotateCcw}
                   size="sm"
                   className={styles.discard}

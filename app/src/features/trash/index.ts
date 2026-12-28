@@ -2,17 +2,17 @@ import { Trash2 } from 'lucide-react';
 import { t } from '@/i18n';
 import { type Feature, runCommand } from '@/shell/registry';
 import { openTab } from '@/state/tabs';
-import { english } from './english';
 import { TrashLabel, TrashView } from './TrashView';
+import { vietnamese } from './vietnamese';
 
 export const trash: Feature = {
   id: 'trash',
-  english,
+  vietnamese,
   tabs: [{ type: 'trash', component: TrashView, label: TrashLabel }],
   sidebar: [
     {
       id: 'trash',
-      title: () => t('Thùng rác'),
+      title: () => t('Trash'),
       icon: Trash2,
       order: 60,
       place: 'section',
@@ -23,7 +23,7 @@ export const trash: Feature = {
     {
       id: 'trash',
       order: 50,
-      title: () => t('Thùng rác'),
+      title: () => t('Trash'),
       icon: Trash2,
       command: 'trash.open',
       run: () => openTab({ type: 'trash', id: 'trash' }),
@@ -32,7 +32,7 @@ export const trash: Feature = {
   commands: [
     {
       id: 'trash.open',
-      title: () => t('Mở thùng rác'),
+      title: () => t('Open the trash'),
       icon: Trash2,
       menu: ['file', 350],
       run: () => openTab({ type: 'trash', id: 'trash' }),

@@ -19,12 +19,14 @@ import { usePageTheme } from './theme';
 export const TAB = 'visualizer';
 
 const words = (name: string) => ({
-  title: name ? `${name} · ${t('Trang hiển thị')}` : t('Trang hiển thị'),
-  error: t('Lỗi trong trang hiển thị'),
-  blocked: t('Trang hiển thị bị chặn một việc'),
-  blockedWhy: t('chỉ tải được script, CSS, ảnh và font qua https; không gọi mạng được'),
-  broken: t('Mẫu Handlebars bị lỗi'),
-  line: t('Dòng§của mẫu'),
+  title: name ? `${name} · ${t('Visualizer page')}` : t('Visualizer page'),
+  error: t('Error in the visualizer page'),
+  blocked: t('The visualizer page was blocked from doing something'),
+  blockedWhy: t(
+    'only scripts, CSS, images and fonts over https can be loaded; network calls are not possible',
+  ),
+  broken: t('The Handlebars template has an error'),
+  line: t('Template line'),
 });
 
 const versions = new WeakMap<VisualizerView, number>();
@@ -62,21 +64,21 @@ export function Page({ id, view, isOwnTab = false }: Props) {
     <div className={styles.page}>
       <div className={styles.tools}>
         <IconButton
-          label={t('Tải lại trang')}
+          label={t('Reload page')}
           icon={RotateCcw}
           size="sm"
           onClick={() => setReloads(reloads + 1)}
         />
         {!isOwnTab && isRequest && (
           <IconButton
-            label={t('Mở trong tab riêng')}
+            label={t('Open in its own tab')}
             icon={SquareArrowOutUpRight}
             size="sm"
             onClick={() => openTab({ type: TAB, id })}
           />
         )}
         <IconButton
-          label={t('Lưu thành file HTML…')}
+          label={t('Save as HTML file…')}
           icon={Download}
           size="sm"
           disabled={!page}
@@ -84,7 +86,7 @@ export function Page({ id, view, isOwnTab = false }: Props) {
         />
         {platform.inspectVisualizer && (
           <IconButton
-            label={t('Công cụ kiểm tra trang hiển thị')}
+            label={t('Inspect visualizer page')}
             icon={Code}
             size="sm"
             onClick={platform.inspectVisualizer}
@@ -106,7 +108,7 @@ function Frame({ name }: { name: string }) {
       const url = requestedLink(data);
       if (!url) return;
       void platform.openExternal(url);
-      toast(t('Đã mở link bằng trình duyệt'), { description: url });
+      toast(t('Opened the link in your browser'), { description: url });
     };
     // Chỉ kênh đầu tiên được nghe: nó do phần của app trong trang lập ra, trước mọi script của mẫu.
     const listen = (event: MessageEvent) => {
@@ -126,7 +128,7 @@ function Frame({ name }: { name: string }) {
     <iframe
       ref={frame}
       className={styles.frame}
-      title={t('Trang hiển thị')}
+      title={t('Visualizer page')}
       // Không bao giờ thêm `allow-same-origin`: script trong trang sẽ đọc được cả app.
       sandbox="allow-scripts"
       src={blobUrl(name)}
@@ -137,17 +139,17 @@ function Frame({ name }: { name: string }) {
 async function save(name: string): Promise<void> {
   try {
     const path = await platform.pickSavePath({
-      title: t('Lưu trang hiển thị'),
+      title: t('Save visualizer page'),
       name: 'trang-hien-thi.html',
     });
     if (!path) return;
     await call('visualizer.save', { name, path });
-    toast(t('Đã lưu trang hiển thị'), {
+    toast(t('Visualizer page saved'), {
       kind: 'ok',
       description: path,
-      action: { label: t('Hiện file'), run: () => void platform.reveal(path) },
+      action: { label: t('Show file'), run: () => void platform.reveal(path) },
     });
   } catch (error) {
-    toastError(t('Chưa lưu được trang hiển thị'), error);
+    toastError(t("Couldn't save the visualizer page"), error);
   }
 }

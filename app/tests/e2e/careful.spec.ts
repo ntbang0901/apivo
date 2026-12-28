@@ -46,14 +46,14 @@ test('real environment: a read-only request that sends a POST along still asks a
   const page = await openApp();
   await openInTree(page, 'Shop', 'Look');
 
-  await page.getByRole('button', { name: 'Gửi', exact: true }).click();
-  const dialog = page.getByRole('dialog', { name: 'Gửi GET trong Production?' });
-  await expect(dialog).toContainText('gửi kèm POST Sign in');
-  await dialog.getByRole('button', { name: 'Hủy' }).click();
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Send GET in Production?' });
+  await expect(dialog).toContainText('send POST Sign in');
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
   expect(server.received).toHaveLength(0);
 
-  await page.getByRole('button', { name: 'Gửi', exact: true }).click();
-  await dialog.getByRole('button', { name: 'Vẫn gửi' }).click();
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Send anyway' }).click();
   await expect.poll(() => server.received.map((one) => one.method)).toEqual(['POST', 'GET']);
 });
 
@@ -69,9 +69,9 @@ test('real environment: a WebSocket asks once per connection, before the first m
   const page = await openApp();
   await openInTree(page, 'Channels', 'Echo');
   const status = page.locator('[role="status"][data-state]').filter({ visible: true });
-  const list = page.getByRole('listbox', { name: 'Các tin' }).filter({ visible: true });
-  const composer = page.getByRole('textbox', { name: 'Nội dung tin' }).filter({ visible: true });
-  const dialog = page.getByRole('dialog', { name: 'Gửi tin trong Production?' });
+  const list = page.getByRole('listbox', { name: 'Messages' }).filter({ visible: true });
+  const composer = page.getByRole('textbox', { name: 'Message content' }).filter({ visible: true });
+  const dialog = page.getByRole('dialog', { name: 'Send a message in Production?' });
   const write = async (text: string) => {
     await composer.click();
     await page.keyboard.press('Meta+a');
@@ -80,14 +80,14 @@ test('real environment: a WebSocket asks once per connection, before the first m
   };
 
   await page.keyboard.press('Meta+Enter');
-  await expect(status).toContainText('Đã nối');
+  await expect(status).toContainText('Connected');
   await expect(dialog).toHaveCount(0);
 
   await write('one');
-  await dialog.getByRole('button', { name: 'Hủy' }).click();
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
   await expect(list.getByRole('option').filter({ hasText: 'one' })).toHaveCount(0);
   await write('one');
-  await dialog.getByRole('button', { name: 'Vẫn gửi' }).click();
+  await dialog.getByRole('button', { name: 'Send anyway' }).click();
   await expect(list.getByRole('option').filter({ hasText: 'one' }).first()).toBeVisible();
 
   await write('two');
@@ -95,8 +95,11 @@ test('real environment: a WebSocket asks once per connection, before the first m
   await expect(dialog).toHaveCount(0);
 
   // Disconnecting and connecting again is another connection.
-  await page.getByRole('button', { name: 'Ngắt', exact: true }).filter({ visible: true }).click();
-  await expect(status).not.toContainText('Đã nối');
-  await page.getByRole('button', { name: 'Nối rồi gửi' }).filter({ visible: true }).click();
+  await page
+    .getByRole('button', { name: 'Disconnect', exact: true })
+    .filter({ visible: true })
+    .click();
+  await expect(status).not.toContainText('Connected');
+  await page.getByRole('button', { name: 'Connect and send' }).filter({ visible: true }).click();
   await expect(dialog).toBeVisible();
 });

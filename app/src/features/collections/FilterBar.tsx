@@ -19,15 +19,13 @@ export function FilterBar() {
   return (
     <div className={styles.bar}>
       <SearchField
-        label={t('Lọc theo tên, URL, method, nhãn')}
-        placeholder={t('Lọc')}
+        label={t('Filter by name, URL, method, tag')}
+        placeholder={t('Filter')}
         value={filter.query}
         onChange={(query) => setFilter({ query })}
         lead={
           <IconButton
-            label={
-              chosen ? t('Điều kiện lọc, đang chọn {count}', { count: chosen }) : t('Điều kiện lọc')
-            }
+            label={chosen ? t('Filters, {count} active', { count: chosen }) : t('Filters')}
             icon={ListFilter}
             size="sm"
             className={styles.conditionsToggle}
@@ -40,7 +38,7 @@ export function FilterBar() {
       {isWide && <Conditions />}
       {!isWide && chosen > 0 && (
         <div className={styles.hidden}>
-          {t('Đang lọc theo {count} điều kiện', { count: chosen })}
+          {t('Filtering by {count} {count:condition|conditions}', { count: chosen })}
           <Clear />
         </div>
       )}
@@ -54,7 +52,7 @@ const Clear = () => (
     variant="ghost"
     onClick={() => setFilter({ ...NO_FILTER, query: useTreeView.getState().filter.query })}
   >
-    {t('Bỏ lọc')}
+    {t('Clear filter')}
   </Button>
 );
 
@@ -73,12 +71,12 @@ function Conditions() {
     list.includes(one) ? list.filter((other) => other !== one) : [...list, one];
   return (
     <fieldset className={styles.conditions}>
-      <legend className="sr-only">{t('Điều kiện lọc')}</legend>
+      <legend className="sr-only">{t('Filters')}</legend>
       <Chip on={unsaved} onToggle={() => setFilter({ unsaved: !unsaved })}>
-        {t('Chưa lưu')}
+        {t('Unsaved')}
       </Chip>
       <Chip on={starred} onToggle={() => setFilter({ starred: !starred })}>
-        {t('Có sao')}
+        {t('Starred')}
       </Chip>
       {all(known.methods, methods).map((method) => (
         <Chip

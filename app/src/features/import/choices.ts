@@ -26,7 +26,7 @@ export function choiceFor(file: ImportFile, place: string | null): Choice {
     environments: environment ? [] : file.environments.map(() => 'add'),
     requests: file.requests.length > 0,
     globals: file.globals.length ? 'missing' : 'skip',
-    group: t('Đã nhập'),
+    group: t('Imported'),
     place,
     ...(environment ? { dotenv: dotenvChoice(environment) } : {}),
   };
@@ -34,7 +34,7 @@ export function choiceFor(file: ImportFile, place: string | null): Choice {
 
 /** Lựa chọn sau khi đọc lại theo cách khác. Bên trong vẫn là những phần đó thì giữ những gì đã chọn. */
 export function choiceAfter(before: ImportFile, after: ImportFile, old: Choice): Choice {
-  const next = { ...choiceFor(after, old.place), group: old.group ?? t('Đã nhập'), on: old.on };
+  const next = { ...choiceFor(after, old.place), group: old.group ?? t('Imported'), on: old.on };
   if (partsOf(before) !== partsOf(after)) return next;
   const { collections, environments, globals } = old;
   return { ...next, collections, environments, globals };
@@ -123,11 +123,11 @@ export function describeDone({ items, globals, headerPresets }: ImportDone): str
 export function describe(totals: Totals & { headerPresets?: number }): string {
   const { collections, environments, requests, globals, headerPresets } = totals;
   return [
-    collections && t('{count} collection', { count: collections }),
-    requests && t('{count} request', { count: requests }),
-    environments && t('{count} môi trường', { count: environments }),
-    globals && t('{count} biến toàn cục', { count: globals }),
-    headerPresets && t('{count} mẫu header', { count: headerPresets }),
+    collections && t('{count} {count:collection|collections}', { count: collections }),
+    requests && t('{count} {count:request|requests}', { count: requests }),
+    environments && t('{count} {count:environment|environments}', { count: environments }),
+    globals && t('{count} {count:global|globals}', { count: globals }),
+    headerPresets && t('{count} {count:header preset|header presets}', { count: headerPresets }),
   ]
     .filter(Boolean)
     .join(', ');
@@ -136,13 +136,16 @@ export function describe(totals: Totals & { headerPresets?: number }): string {
 /** Bên trong một file có gì. */
 export function describeCounts(counts: ImportCounts): string {
   return [
-    counts.collections && t('{count} collection', { count: counts.collections }),
-    counts.folders && t('{count} folder', { count: counts.folders }),
-    counts.requests && t('{count} request', { count: counts.requests }),
-    counts.examples && t('{count} ví dụ', { count: counts.examples }),
-    counts.environments && t('{count} môi trường', { count: counts.environments }),
-    counts.variables && t('{count} biến', { count: counts.variables }),
-    counts.headerPresets && t('{count} mẫu header', { count: counts.headerPresets }),
+    counts.collections &&
+      t('{count} {count:collection|collections}', { count: counts.collections }),
+    counts.folders && t('{count} {count:folder|folders}', { count: counts.folders }),
+    counts.requests && t('{count} {count:request|requests}', { count: counts.requests }),
+    counts.examples && t('{count} {count:example|examples}', { count: counts.examples }),
+    counts.environments &&
+      t('{count} {count:environment|environments}', { count: counts.environments }),
+    counts.variables && t('{count} {count:variable|variables}', { count: counts.variables }),
+    counts.headerPresets &&
+      t('{count} {count:header preset|header presets}', { count: counts.headerPresets }),
   ]
     .filter(Boolean)
     .join(', ');
@@ -173,10 +176,10 @@ export function blockedBy(files: ImportFile[], choices: Record<string, Choice>):
     const choice = choices[id];
     if (!choice?.on) continue;
     if (choice.requests && !choice.place && !choice.group?.trim()) {
-      return t('Collection mới phải có tên');
+      return t('The new collection needs a name');
     }
     if (choice.dotenv && !choice.dotenv.into && !choice.dotenv.name.trim()) {
-      return t('Môi trường mới phải có tên');
+      return t('The new environment needs a name');
     }
   }
   return null;

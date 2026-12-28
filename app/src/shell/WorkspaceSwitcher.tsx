@@ -34,7 +34,7 @@ export function WorkspaceSwitcher() {
     <Base.Root open={open} onOpenChange={setOpen}>
       <Base.Trigger
         className={styles.trigger}
-        aria-label={t('Đổi workspace, đang mở {name}', { name })}
+        aria-label={t('Switch workspace, {name} is open', { name })}
       >
         <WorkspaceMark name={name} look={workspace && lookOf(workspace)} />
         <span className={styles.name}>{name}</span>
@@ -42,7 +42,11 @@ export function WorkspaceSwitcher() {
       </Base.Trigger>
       <Base.Portal>
         <Base.Positioner className={styles.positioner} sideOffset={6} align="start">
-          <Base.Popup className={styles.popup} initialFocus={input} aria-label={t('Đổi workspace')}>
+          <Base.Popup
+            className={styles.popup}
+            initialFocus={input}
+            aria-label={t('Switch workspace')}
+          >
             <Switcher input={input} />
           </Base.Popup>
         </Base.Positioner>
@@ -108,8 +112,8 @@ function Switcher({ input }: { input: React.RefObject<HTMLInputElement | null> }
           aria-expanded
           aria-controls="switcher"
           aria-activedescendant={chosen ? `switcher-${chosen.id}` : undefined}
-          aria-label={t('Tìm workspace')}
-          placeholder={t('Tìm theo tên hoặc thư mục')}
+          aria-label={t('Find a workspace')}
+          placeholder={t('Search by name or folder')}
           value={query}
           autoComplete="off"
           spellCheck={false}
@@ -121,12 +125,7 @@ function Switcher({ input }: { input: React.RefObject<HTMLInputElement | null> }
         />
       </div>
       <div className={styles.columns}>
-        <div
-          id="switcher"
-          role="listbox"
-          aria-label={t('Workspace§nhiều cái')}
-          className={styles.list}
-        >
+        <div id="switcher" role="listbox" aria-label={t('Workspaces')} className={styles.list}>
           {list.map((workspace) => (
             <Row
               key={workspace.id}
@@ -140,7 +139,7 @@ function Switcher({ input }: { input: React.RefObject<HTMLInputElement | null> }
           {list.length === 0 && (
             // Khu nháp không nằm trong danh sách, nên máy mới đứng ở đó thì danh sách trống.
             <p className={styles.none}>
-              {query ? t('Không có workspace nào khớp') : t('Chưa có workspace nào khác')}
+              {query ? t('No matching workspace') : t('No other workspace yet')}
             </p>
           )}
         </div>
@@ -172,8 +171,8 @@ function ScratchRow() {
   };
   return (
     <button type="button" className={styles.scratch} onClick={open}>
-      <WorkspaceMark name={t('Khu nháp')} look={null} />
-      <span className={styles.name}>{t('Khu nháp')}</span>
+      <WorkspaceMark name={t('Scratch space')} look={null} />
+      <span className={styles.name}>{t('Scratch space')}</span>
       <span className={styles.path}>{describeScratch(contents)}</span>
     </button>
   );
@@ -187,17 +186,17 @@ function Footer() {
   return (
     <footer className={styles.footer}>
       <Button size="sm" variant="ghost" onClick={() => run('workspace.create')}>
-        {t('Tạo workspace…')}
+        {t('Create workspace…')}
       </Button>
       <Button size="sm" variant="ghost" onClick={() => run('workspace.open')}>
-        {t('Mở thư mục…')}
+        {t('Open folder…')}
       </Button>
       <span className={styles.gap} />
       <Button size="sm" variant="ghost" onClick={() => run('workspace.settings')}>
-        {t('Cài đặt workspace này')}
+        {t('Workspace settings')}
       </Button>
       <Button size="sm" variant="ghost" onClick={() => run('workspace.manage')}>
-        {t('Tất cả workspace')}
+        {t('All workspaces')}
       </Button>
     </footer>
   );
@@ -234,8 +233,8 @@ function Row({ known, current, pointed, onPoint, onChoose }: RowProps) {
         <span className={styles.words}>
           <span className={styles.title}>
             <span className={styles.name}>{name}</span>
-            {starred && <Star size={12} aria-label={t('Có sao')} className={styles.star} />}
-            {current && <span className={styles.now}>{t('đang mở')}</span>}
+            {starred && <Star size={12} aria-label={t('Starred')} className={styles.star} />}
+            {current && <span className={styles.now}>{t('open')}</span>}
           </span>
           <PathText path={path} className={styles.path} />
         </span>

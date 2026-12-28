@@ -28,39 +28,39 @@ export function stateWords({ state, counts }: Pick<RunEntry, 'state' | 'counts'>
   const bad = badOf(counts);
   switch (state) {
     case 'running':
-      return { label: t('Đang chạy'), tone: 'info', icon: CircleDashed };
+      return { label: t('Running'), tone: 'info', icon: CircleDashed };
     case 'stopped':
-      return { label: t('Đã dừng'), tone: 'warn', icon: CirclePause };
+      return { label: t('Stopped'), tone: 'warn', icon: CirclePause };
     case 'stoppedOnFailure':
-      return { label: t('Dừng vì có request hỏng'), tone: 'error', icon: CircleX };
+      return { label: t('Stopped on a failure'), tone: 'error', icon: CircleX };
     case 'timedOut':
-      return { label: t('Dừng vì hết thời gian'), tone: 'error', icon: TimerOff };
+      return { label: t('Stopped, out of time'), tone: 'error', icon: TimerOff };
     case 'interrupted':
-      return { label: t('Bị ngắt giữa chừng'), tone: 'warn', icon: Unplug };
+      return { label: t('Interrupted'), tone: 'warn', icon: Unplug };
     case 'completed':
       if (bad) {
         return {
-          label: t('{count} request hỏng', { count: formatNumber(bad) }),
+          label: t('{count} {count:request|requests} failed', { count: formatNumber(bad) }),
           tone: 'error',
           icon: CircleX,
         };
       }
       return counts.passed
-        ? { label: t('Đạt hết'), tone: 'ok', icon: CircleCheck }
-        : { label: t('Không có gì để chấm'), tone: 'plain', icon: CircleSlash };
+        ? { label: t('All passed'), tone: 'ok', icon: CircleCheck }
+        : { label: t('No tests'), tone: 'plain', icon: CircleSlash };
   }
 }
 
 export function outcomeWords(outcome: RowOutcome): Words {
   switch (outcome) {
     case 'passed':
-      return { label: t('Đạt'), tone: 'ok', icon: CircleCheck };
+      return { label: t('Passed'), tone: 'ok', icon: CircleCheck };
     case 'failed':
-      return { label: t('Hỏng'), tone: 'error', icon: CircleX };
+      return { label: t('Failed'), tone: 'error', icon: CircleX };
     case 'error':
-      return { label: t('Lỗi gửi§của một dòng'), tone: 'error', icon: Send };
+      return { label: t('Send error'), tone: 'error', icon: Send };
     case 'skipped':
-      return { label: t('Bỏ qua'), tone: 'plain', icon: CircleSlash };
+      return { label: t('Skipped'), tone: 'plain', icon: CircleSlash };
   }
 }
 
@@ -72,4 +72,4 @@ export const problemText = ({ outcome, problem }: Pick<RunRow, 'outcome' | 'prob
 export const roughMs = (ms: number): string => (ms < 1 ? '< 1 ms' : formatMs(Math.round(ms)));
 
 export const sourceName = (source: RunSource): string =>
-  ({ app: t('App'), cli: t('Dòng lệnh'), newman: 'Newman', postman: 'Postman' })[source];
+  ({ app: t('App'), cli: t('Command line'), newman: 'Newman', postman: 'Postman' })[source];

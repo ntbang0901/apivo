@@ -16,10 +16,10 @@ test('chuyển tab đã cuộn sang khung khác thì danh sách kết quả vẫ
   await workspace.add({ kind: 'collection', ...blankCollection('Ba') });
   const page = await openApp();
   await page.getByRole('treeitem', { name: 'Một', exact: true }).click({ button: 'right' });
-  await page.getByRole('menuitem', { name: 'Chạy…' }).click();
-  const tab = page.getByRole('tab', { name: /Chạy Một/ });
+  await page.getByRole('menuitem', { name: 'Run…' }).click();
+  const tab = page.getByRole('tab', { name: /Run Một/ });
   await tab.dblclick();
-  await page.getByRole('button', { name: 'Chạy 80 request' }).click();
+  await page.getByRole('button', { name: 'Run 80 requests' }).click();
   await expect(page.getByText('80/80 request')).toBeVisible();
   const list = page.getByRole('listbox', { name: 'Kết quả từng request' });
   /** Vị trí cuộn và số dòng đang thật sự nằm trong khung nhìn. */
@@ -50,7 +50,7 @@ test('chuyển tab đã cuộn sang khung khác thì danh sách kết quả vẫ
   // Hai khung bằng nhau, mỗi khung còn một tab để không khung nào biến mất khi chuyển.
   await page.getByRole('treeitem', { name: 'Hai', exact: true }).dblclick();
   await tab.click({ button: 'right' });
-  await page.getByRole('menuitem', { name: 'Tách sang phải' }).click();
+  await page.getByRole('menuitem', { name: 'Split right' }).click();
   await page.getByRole('treeitem', { name: 'Ba', exact: true }).dblclick();
   await tab.click();
   await scrollDown();
@@ -108,9 +108,9 @@ test('hai lần chạy ở hai tab, đổi tab liên tục thì khung kết qu�
   page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
   for (const name of ['Một', 'Hai']) {
     await page.getByRole('treeitem', { name, exact: true }).click({ button: 'right' });
-    await page.getByRole('menuitem', { name: 'Chạy…' }).click();
+    await page.getByRole('menuitem', { name: 'Run…' }).click();
     await page.getByRole('tab', { name: new RegExp(`Chạy ${name}`) }).dblclick();
-    await page.getByRole('button', { name: 'Chạy 30 request' }).filter({ visible: true }).click();
+    await page.getByRole('button', { name: 'Run 30 requests' }).filter({ visible: true }).click();
     // Rời đi trước khi kết quả kịp đọc xong.
     await page.getByRole('treeitem', { name: 'Một', exact: true }).dblclick();
     await page.waitForTimeout(1500);

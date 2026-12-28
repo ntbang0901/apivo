@@ -23,9 +23,9 @@ export function ReadOptionFields({ look, options, onChange }: Props) {
   if (look.kind === 'csv') {
     return (
       <div className={styles.options}>
-        <Labelled label={t('Dấu ngăn cột')}>
+        <Labelled label={t('Delimiter')}>
           <Select
-            label={t('Dấu ngăn cột')}
+            label={t('Delimiter')}
             size="sm"
             value={csv.delimiter ?? ','}
             onChange={(delimiter) => setCsv({ delimiter })}
@@ -35,9 +35,9 @@ export function ReadOptionFields({ look, options, onChange }: Props) {
             }))}
           />
         </Labelled>
-        <Labelled label={t('Bảng mã')}>
+        <Labelled label={t('Encoding')}>
           <Select
-            label={t('Bảng mã')}
+            label={t('Encoding')}
             size="sm"
             value={csv.encoding ?? 'utf-8'}
             onChange={(encoding) => setCsv({ encoding })}
@@ -45,7 +45,7 @@ export function ReadOptionFields({ look, options, onChange }: Props) {
           />
         </Labelled>
         <Checkbox
-          label={t('Dòng đầu là tên cột')}
+          label={t('First row holds column names')}
           checked={csv.header ?? true}
           onChange={(header) => setCsv({ header })}
         />
@@ -67,7 +67,7 @@ export function ReadOptionFields({ look, options, onChange }: Props) {
         />
       </Labelled>
       <TextField
-        label={t('Bỏ qua dòng đầu')}
+        label={t('Skip first rows')}
         size="sm"
         type="number"
         min={0}
@@ -95,7 +95,7 @@ function RowsPath({ look, options, onChange }: Props) {
   return (
     <div className={styles.options}>
       <TextField
-        label={t('Đường tới mảng chứa các dòng')}
+        label={t('Path to the array of rows')}
         size="sm"
         mono
         value={typed}

@@ -34,7 +34,7 @@ export function RunningNote() {
   return (
     <>
       <span className={styles.live} aria-hidden />
-      {t('{count} đang chạy', { count })}
+      {t('{count} running', { count })}
     </>
   );
 }
@@ -52,7 +52,7 @@ export function MocksView() {
     <SidebarFrame
       title={t('Mock')}
       actions={
-        <IconButton label={t('Mock mới')} icon={Plus} size="sm" onClick={() => void newMock()} />
+        <IconButton label={t('New mock')} icon={Plus} size="sm" onClick={() => void newMock()} />
       }
     >
       <ContextMenu
@@ -70,22 +70,22 @@ export function MocksView() {
           {mocks.length === 0 && (
             <EmptyState
               icon={Server}
-              title={t('Chưa có mock')}
+              title={t('No mocks yet')}
               actions={
                 <>
                   {collections.length > 0 && (
                     <Button icon={Server} onClick={() => void newMock('collection')}>
-                      {t('Dựng từ collection…')}
+                      {t('Build from a collection…')}
                     </Button>
                   )}
                   <Button icon={Plus} onClick={() => void newMock()}>
-                    {t('Mock mới…')}
+                    {t('New mock…')}
                   </Button>
                 </>
               }
             >
               {t(
-                'Mock là server giả trên máy này, trả lời bằng ví dụ đã lưu. Dùng khi API thật chưa có, hoặc để thử lúc server chậm và lỗi.',
+                'A mock is a fake server on this machine that answers with saved examples. Use it when the real API does not exist yet, or to try a slow or failing server.',
               )}
             </EmptyState>
           )}
@@ -113,8 +113,8 @@ function Row({ node }: { node: TreeNode }) {
   const name = nameOf(node);
   const port = running?.port ?? node.mock?.port;
   const state = running
-    ? t('đang chạy ở cổng {port}', { port: String(port) })
-    : t('đã dừng, cổng {port}', { port: String(port) });
+    ? t('running on port {port}', { port: String(port) })
+    : t('stopped, port {port}', { port: String(port) });
   return (
     <li data-id={id} className={clsx(styles.row, isOpen && styles.current)}>
       {isRenaming ? (
@@ -138,15 +138,15 @@ function Row({ node }: { node: TreeNode }) {
             onKeyDown={(event) => event.key === 'Enter' && open(id)}
           >
             {node.problem ? (
-              <TriangleAlert size={13} aria-label={t('File bị hỏng')} className={styles.broken} />
+              <TriangleAlert size={13} aria-label={t('Broken file')} className={styles.broken} />
             ) : (
               <span className={clsx(styles.dot, running && styles.on)} aria-hidden />
             )}
             <span className={styles.name}>{name}</span>
-            <span className={styles.port}>{running ? `:${port}` : t('dừng')}</span>
+            <span className={styles.port}>{running ? `:${port}` : t('stopped')}</span>
           </button>
           <IconButton
-            label={running ? t('Dừng {name}', { name }) : t('Chạy {name}', { name })}
+            label={running ? t('Stop {name}', { name }) : t('Run {name}', { name })}
             icon={running ? Square : Play}
             size="sm"
             onClick={() => void (running ? stopMock(id) : startMock(id))}

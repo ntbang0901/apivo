@@ -8,12 +8,12 @@ import { GLOBALS, nodeOf } from '@/state/tree';
 import type { MenuEntry } from '@/ui/Menu';
 import { addCollection } from './actions';
 import { CollectionsView } from './CollectionsView';
-import { english } from './english';
 import { GroupEditor } from './GroupEditor';
 import { ItemsHead, useCollectionMatches } from './ItemsHead';
 import { copyLink, readLink } from './links';
 import { groupSections } from './sections';
 import { moveTo } from './transfer/TransferDialog';
+import { vietnamese } from './vietnamese';
 import { revealItem, setOpen } from './view';
 
 const activeNode = () => nodeOf(activeItem());
@@ -29,7 +29,7 @@ function moveMenu(nodes: TreeNode[]): MenuEntry[] {
   return [
     nodes.every(canMove) &&
       !isMixed && {
-        label: t('Chuyển tới…'),
+        label: t('Move to…'),
         icon: FolderInput,
         onSelect: () => void moveTo(ids),
       },
@@ -39,12 +39,12 @@ function moveMenu(nodes: TreeNode[]): MenuEntry[] {
 /** Đứng riêng vì nút Chia sẻ ở đầu request cũng dùng. */
 function shareMenu([first, ...others]: TreeNode[]): MenuEntry[] {
   if (!first || others.length) return [];
-  return [{ label: t('Sao chép link'), icon: Link, onSelect: () => void copyLink(first.id) }];
+  return [{ label: t('Copy link'), icon: Link, onSelect: () => void copyLink(first.id) }];
 }
 
 export const collections: Feature = {
   id: 'collections',
-  english,
+  vietnamese,
   sidebar: [
     {
       id: 'collections',
@@ -60,7 +60,7 @@ export const collections: Feature = {
   commands: [
     {
       id: 'collection.new',
-      title: () => t('Collection mới'),
+      title: () => t('New collection'),
       shortcut: 'Mod+Alt+N',
       icon: Library,
       menu: ['file', 110],
@@ -68,7 +68,7 @@ export const collections: Feature = {
     },
     {
       id: 'item.move',
-      title: () => t('Chuyển phần tử đang mở tới…'),
+      title: () => t('Move the open item to…'),
       icon: FolderInput,
       enabled: () => canMove(activeNode()),
       menu: ['file', 330],
@@ -76,7 +76,7 @@ export const collections: Feature = {
     },
     {
       id: 'item.copyLink',
-      title: () => t('Sao chép link tới phần tử đang mở'),
+      title: () => t('Copy a link to the open item'),
       icon: Link,
       enabled: () => activeNode() !== undefined,
       menu: ['file', 340],
@@ -84,7 +84,7 @@ export const collections: Feature = {
     },
     {
       id: 'view.revealInTree',
-      title: () => t('Hiện phần tử đang mở trong cây'),
+      title: () => t('Show the open item in the tree'),
       shortcut: 'Mod+Shift+J',
       icon: LocateFixed,
       enabled: () => activeNode() !== undefined,

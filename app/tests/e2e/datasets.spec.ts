@@ -45,9 +45,9 @@ const button = (page: Page, name: string | RegExp) =>
   page.getByRole('button', { name, exact: typeof name === 'string' }).filter({ visible: true });
 const grid = (page: Page) => page.getByRole('grid').filter({ visible: true });
 const dialog = (page: Page) => page.getByRole('dialog').last();
-const rail = (page: Page) => page.getByRole('button', { name: 'Dữ liệu', exact: true }).first();
+const rail = (page: Page) => page.getByRole('button', { name: 'Data', exact: true }).first();
 const sql = (page: Page) =>
-  page.getByRole('textbox', { name: 'Câu SQL' }).filter({ visible: true });
+  page.getByRole('textbox', { name: 'SQL query' }).filter({ visible: true });
 const part = (page: Page, name: string | RegExp) =>
   page.locator('nav').getByRole('button', { name, exact: typeof name === 'string' });
 
@@ -63,13 +63,13 @@ async function drop(page: Page, name: string, bytes: number[]): Promise<void> {
   );
   const place = page.locator('[role="tabpanel"], [role="tablist"]').first();
   await place.dispatchEvent('dragover', { dataTransfer: data });
-  await expect(page.getByText('Thả file dữ liệu vào đây')).toBeVisible();
+  await expect(page.getByText('Drop data files here')).toBeVisible();
   await place.dispatchEvent('drop', { dataTransfer: data });
 }
 
 async function run(page: Page, query: string): Promise<void> {
   await sql(page).fill(query);
-  await button(page, 'Chạy').click();
+  await button(page, 'Run').click();
 }
 
 /** Dataset mẫu 100 khách, có view `London customers`. */
@@ -119,23 +119,23 @@ test('kéo CSV windows-1258 vào, ghép với một sheet Excel, xếp, lọc r�
   const preview = dialog(page).getByRole('table');
   await expect(preview).toContainText('Nguyễn Hà');
   await expect(preview).toContainText('007');
-  await dialog(page).getByRole('button', { name: 'Tạo dataset' }).click();
+  await dialog(page).getByRole('button', { name: 'Create dataset' }).click();
   await expect(grid(page)).toContainText('Trần Bình');
 
   await drop(page, 'sales.xlsx', [...(await readFile(SHEETS))]);
   await expect(dialog(page).getByRole('table')).toContainText('1500');
-  await dialog(page).getByRole('button', { name: 'Thêm nguồn' }).click();
+  await dialog(page).getByRole('button', { name: 'Add source' }).click();
   await expect(part(page, 'sales')).toBeVisible();
 
-  await button(page, 'Câu SQL mới').click();
+  await button(page, 'New SQL query').click();
   await run(
     page,
     'SELECT k."mã", k."tên", s.tien FROM khach k JOIN sales s ON s."mã" = k."mã" ORDER BY k."mã"',
   );
   await expect(grid(page)).toContainText('Nguyễn Hà');
   await expect(grid(page)).toContainText('007');
-  await expect(page.getByText('2 dòng', { exact: true })).toBeVisible();
-  await button(page, 'Lưu thành view mới').click();
+  await expect(page.getByText('2 rows', { exact: true })).toBeVisible();
+  await button(page, 'Save as new view').click();
   await dialog(page).getByRole('textbox').fill('tiền theo khách');
   await dialog(page).getByRole('textbox').press('Enter');
   await expect(part(page, 'tiền theo khách')).toBeVisible();
@@ -144,15 +144,15 @@ test('kéo CSV windows-1258 vào, ghép với một sheet Excel, xếp, lọc r�
   await expect(first).toContainText('007');
   await grid(page).getByRole('columnheader', { name: /tien/ }).getByRole('button').click();
   await expect(first).toContainText('008');
-  await page.getByRole('searchbox', { name: 'Lọc dòng' }).filter({ visible: true }).fill('Bình');
-  await expect(page.getByText('1 trong 2 dòng')).toBeVisible();
+  await page.getByRole('searchbox', { name: 'Filter rows' }).filter({ visible: true }).fill('Bình');
+  await expect(page.getByText('1 of 2 rows')).toBeVisible();
 
   const out = join(workspace.path, '..', 'tien.csv');
-  await button(page, 'Xuất…').click();
+  await button(page, 'Export…').click();
   await page.getByRole('menuitem', { name: 'CSV', exact: true }).click();
   await dialog(page).getByRole('textbox').fill(out);
   await dialog(page).getByRole('textbox').press('Enter');
-  await expect(page.getByText('Đã xuất 2 dòng')).toBeVisible();
+  await expect(page.getByText('Exported 2 rows')).toBeVisible();
   const written = (await readFile(out, 'utf8')).replace(/^\uFEFF/, '').split(/\r?\n/);
   expect(written.slice(0, 3)).toEqual(['mã,tên,tien', '007,Nguyễn Hà,1500', '008,Trần Bình,2.5']);
 });
@@ -182,28 +182,28 @@ test('mỗi vòng một dòng của view, hết dòng theo đúng cách đã ch�
   const page = await openApp();
   await page.getByRole('treeitem', { name: 'Kho' }).click();
   await page.keyboard.press('Meta+Shift+R');
-  await page.getByRole('combobox', { name: 'Dữ liệu cho từng vòng' }).click();
+  await page.getByRole('combobox', { name: 'Data for each iteration' }).click();
   await page.getByRole('option', { name: 'Dataset' }).click();
-  await button(page, 'Thêm file…').click();
+  await button(page, 'Add file…').click();
   await dialog(page).getByRole('textbox').fill(csv);
   await dialog(page).getByRole('textbox').press('Enter');
-  await dialog(page).getByRole('button', { name: 'Tạo dataset' }).click();
-  await expect(page.getByRole('region', { name: 'Vài dòng đầu của view' })).toContainText('009');
+  await dialog(page).getByRole('button', { name: 'Create dataset' }).click();
+  await expect(page.getByRole('region', { name: 'First rows of the view' })).toContainText('009');
   const them = join(workspace.path, '..', 'them.csv');
   await writeFile(them, 'ma,ten\n101,Dũng\n');
-  await button(page, 'Thêm file vào dataset này').click();
+  await button(page, 'Add a file to this dataset').click();
   await dialog(page).getByRole('textbox').fill(them);
   await dialog(page).getByRole('textbox').press('Enter');
-  await dialog(page).getByRole('button', { name: 'Thêm nguồn' }).click();
-  const view = page.getByRole('combobox', { name: 'View làm dữ liệu' });
+  await dialog(page).getByRole('button', { name: 'Add source' }).click();
+  const view = page.getByRole('combobox', { name: 'View used as data' });
   await expect(view).toContainText('ba khach / Mọi dòng của them');
   await view.click();
-  await page.getByRole('option', { name: 'ba khach / Tất cả dòng' }).click();
-  await page.getByRole('textbox', { name: 'Số vòng', exact: true }).fill('5');
+  await page.getByRole('option', { name: 'ba khach / Tất cả rows' }).click();
+  await page.getByRole('textbox', { name: 'Iterations', exact: true }).fill('5');
 
   /** Mã khách mà mỗi vòng đã gửi, theo thứ tự vòng. */
   const sent = async (mode: string, button_: Locator, laps: number) => {
-    await page.getByRole('combobox', { name: 'Vòng nhiều hơn số dòng' }).click();
+    await page.getByRole('combobox', { name: 'More iterations than rows' }).click();
     await page.getByRole('option', { name: mode }).click();
     server.received.length = 0;
     await button_.click();
@@ -214,16 +214,16 @@ test('mỗi vòng một dòng của view, hết dòng theo đúng cách đã ch�
     expect(seen.map((one) => Number(one.get('vong')))).toEqual([...Array(laps).keys()]);
     return seen.map((one) => one.get('ma'));
   };
-  const start = button(page, /^Chạy 1 request/);
-  const back = () => page.getByRole('radio', { name: 'Cấu hình' }).click();
-  expect(await sent('Dùng lại dòng cuối', start, 5)).toEqual(['007', '008', '009', '009', '009']);
+  const start = button(page, /^Run 1 request/);
+  const back = () => page.getByRole('radio', { name: 'Setup' }).click();
+  expect(await sent('Reuse the last row', start, 5)).toEqual(['007', '008', '009', '009', '009']);
   await back();
   expect(await sent('Quay lại dòng đầu', start, 5)).toEqual(['007', '008', '009', '007', '008']);
   await back();
-  expect(await sent('Dừng khi hết dòng', start, 3)).toEqual(['007', '008', '009']);
+  expect(await sent('Stop when rows run out', start, 3)).toEqual(['007', '008', '009']);
   await back();
-  await page.getByRole('textbox', { name: 'Số vòng', exact: true }).fill('12');
-  await page.getByRole('textbox', { name: 'Số vòng chạy cùng lúc' }).fill('4');
+  await page.getByRole('textbox', { name: 'Iterations', exact: true }).fill('12');
+  await page.getByRole('textbox', { name: 'Iterations at the same time' }).fill('4');
   const looped = await sent('Quay lại dòng đầu', start, 12);
   expect(looped).toEqual(Array.from({ length: 12 }, (_, at) => ['007', '008', '009'][at % 3]));
 });
@@ -271,7 +271,7 @@ test('script sau response hỏi dataset bằng giá trị của response, cả k
   await page.getByRole('treeitem', { name: /Hỏi khách/ }).click();
   await button(page, 'Gửi').click();
   await page
-    .getByRole('tab', { name: /^Kết quả test/ })
+    .getByRole('tab', { name: /^Test results/ })
     .filter({ visible: true })
     .click();
   await expect(
@@ -285,9 +285,9 @@ test('script sau response hỏi dataset bằng giá trị của response, cả k
 
   await page.getByRole('treeitem', { name: 'Kho' }).click();
   await page.keyboard.press('Meta+Shift+R');
-  await button(page, 'Chạy 1 request').click();
-  await expect(page.getByRole('region', { name: 'Tổng kết' })).toContainText('2');
-  await expect(page.getByText(/request hỏng/)).toHaveCount(0);
+  await button(page, 'Run 1 request').click();
+  await expect(page.getByRole('region', { name: 'Summary' })).toContainText('2');
+  await expect(page.getByText(/request failed/)).toHaveCount(0);
 });
 
 test('file dữ liệu sửa, mất, YAML hỏng và đổi tên nguồn đều thấy ngay', async ({
@@ -318,14 +318,14 @@ test('file dữ liệu sửa, mất, YAML hỏng và đổi tên nguồn đều 
   await writeFile(yaml, good);
   await expect(page.getByText(where)).toHaveCount(0);
 
-  const name = page.getByRole('textbox', { name: 'Tên bảng trong SQL' });
+  const name = page.getByRole('textbox', { name: 'Table name in SQL' });
   await name.fill('hang_hoa');
   await name.press('Enter');
   await expect
     .poll(async () => (await read(workspace, id)).doc.views[0]?.query)
     .toBe('SELECT ten FROM hang_hoa');
   await part(page, 'tất cả').click();
-  await button(page, 'Chạy').click();
+  await button(page, 'Run').click();
   await expect(grid(page)).toContainText('Cục tẩy');
 });
 
@@ -340,7 +340,7 @@ test('thay file của một nguồn đang đọc tốt, file ở ngoài được
   await openDataset(page, 'Kho');
   await expect(grid(page)).toContainText('Bút bi');
 
-  await button(page, 'Thay file…').click();
+  await button(page, 'Replace file…').click();
   const asked = dialog(page).getByRole('textbox').first();
   await asked.fill(outside);
   await asked.press('Enter');
@@ -360,7 +360,7 @@ test('câu sửa dữ liệu bị từ chối, còn giá trị của biến ch�
   await workspace.call('item.save', { id: 'globals', doc, revision: globals.revision });
   const page = await openApp();
   await openDataset(page, 'Kho');
-  await button(page, 'Câu SQL mới').click();
+  await button(page, 'New SQL query').click();
   const refused = async (query: string, said: RegExp) => {
     await run(page, query);
     await expect(
@@ -414,18 +414,18 @@ test('file 200.000 dòng hiện ngay, cuộn được tới dòng cuối, và h�
   await expect(page.getByText('200.000 dòng', { exact: true })).toBeVisible({ timeout: 30_000 });
   await cell('Khách 1').click();
   await timed('tới dòng cuối', () => page.keyboard.press('End'), cell('Khách 200000'));
-  await button(page, 'Viết SQL').click();
+  await button(page, 'Write SQL').click();
   const first = await timed(
     '100 dòng đầu khi đã nạp',
-    () => button(page, 'Chạy').click(),
+    () => button(page, 'Run').click(),
     cell('Khách 1'),
   );
   expect(first).toBeLessThan(3000);
 
   await openDataset(page, 'Rất lớn');
-  await button(page, 'Dừng').click();
-  await expect(page.getByText('Đã dừng câu đang chạy.')).toBeVisible();
-  await button(page, 'Nạp lại').click();
+  await button(page, 'Stop').click();
+  await expect(page.getByText('The query was stopped.')).toBeVisible();
+  await button(page, 'Reload').click();
   await expect(cell('Khách 1')).toBeVisible({ timeout: 60_000 });
 });
 
@@ -523,17 +523,17 @@ test('dòng lệnh làm được như app, và lệnh cho CI ra đúng kết qu�
   const page = await openApp();
   await page.getByRole('treeitem', { name: 'Kho' }).click();
   await page.keyboard.press('Meta+Shift+R');
-  await page.getByRole('combobox', { name: 'Dữ liệu cho từng vòng' }).click();
+  await page.getByRole('combobox', { name: 'Data for each iteration' }).click();
   await page.getByRole('option', { name: 'Dataset' }).click();
-  await page.getByRole('combobox', { name: 'View làm dữ liệu' }).click();
+  await page.getByRole('combobox', { name: 'View used as data' }).click();
   await page.getByRole('option', { name: 'Đơn / theo nơi' }).click();
-  await page.getByRole('textbox', { name: 'Tham số 1' }).fill('Huế');
-  await expect(page.getByRole('region', { name: 'Vài dòng đầu của view' })).toContainText('008');
-  await button(page, 'Lệnh cho CI').click();
+  await page.getByRole('textbox', { name: 'Parameter 1' }).fill('Huế');
+  await expect(page.getByRole('region', { name: 'First rows of the view' })).toContainText('008');
+  await button(page, 'Command for CI').click();
   const command = await dialog(page).locator('pre').textContent();
   await page.keyboard.press('Escape');
   server.received.length = 0;
-  await button(page, 'Chạy 1 request').click();
+  await button(page, 'Run 1 request').click();
   await expect.poll(() => sent().length).toBe(2);
   const fromApp = sent();
   server.received.length = 0;
@@ -551,31 +551,31 @@ test('xóa dataset thì tab YAML đóng theo, còn chữ đang gõ thì giữ l�
   await dataset(workspace, 'Kho hàng', 'kho.csv', 'ma,ten\n1,Sách\n');
   await dataset(workspace, 'Sổ nợ', 'no.csv', 'ma,tien\n1,10\n');
   const page = await openApp();
-  const yaml = page.getByRole('textbox', { name: 'Nội dung YAML' }).filter({ visible: true });
+  const yaml = page.getByRole('textbox', { name: 'YAML content' }).filter({ visible: true });
   const remove = async (name: string) => {
     await page.getByRole('button', { name: `Việc khác với ${name}` }).click();
-    await page.getByRole('menuitem', { name: 'Xóa' }).click();
+    await page.getByRole('menuitem', { name: 'Delete' }).click();
   };
 
   await openDataset(page, 'Sổ nợ');
-  await button(page, 'Sửa dạng YAML').click();
+  await button(page, 'Edit as YAML').click();
   await expect(yaml).toContainText('Sổ nợ');
   await remove('Sổ nợ');
   await expect(page.getByRole('tab', { name: /yaml/ })).toHaveCount(0);
 
   await openDataset(page, 'Kho hàng');
-  await button(page, 'Sửa dạng YAML').click();
+  await button(page, 'Edit as YAML').click();
   await yaml.click();
   await page.keyboard.press('ControlOrMeta+End');
   await page.keyboard.type('# ghi chú');
   await remove('Kho hàng');
-  await expect(page.getByRole('tab', { name: /Dataset đã xóa/ })).toBeVisible();
+  await expect(page.getByRole('tab', { name: /Deleted dataset/ })).toBeVisible();
   await expect(yaml).toContainText('# ghi chú');
   const undo = page.getByRole('dialog', { name: /Kho hàng/ });
-  await undo.getByRole('button', { name: 'Hoàn tác' }).click();
+  await undo.getByRole('button', { name: 'Undo' }).click();
   await expect(page.getByRole('tab', { name: /Kho hàng\.yaml/ })).toBeVisible();
-  await button(page, 'Lưu').click();
-  await expect(page.getByText('Đã lưu', { exact: true })).toBeVisible();
+  await button(page, 'Save').click();
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
 });
 
 test('đổi tên view từ danh sách bên trái, tên trùng thì không cho', async ({
@@ -589,9 +589,9 @@ test('đổi tên view từ danh sách bên trái, tên trùng thì không cho',
   await openDataset(page, 'Kho hàng');
 
   await part(page, 'tất cả').click({ button: 'right' });
-  await page.getByRole('menuitem', { name: 'Đổi tên…' }).click();
+  await page.getByRole('menuitem', { name: 'Rename…' }).click();
   await dialog(page).getByRole('textbox').fill('kho');
-  await expect(dialog(page).getByRole('button', { name: 'Lưu' })).toBeDisabled();
+  await expect(dialog(page).getByRole('button', { name: 'Save' })).toBeDisabled();
   await dialog(page).getByRole('textbox').fill('toàn bộ kho');
   await dialog(page).getByRole('textbox').press('Enter');
 
@@ -612,7 +612,7 @@ test('chỉ dùng bàn phím vẫn viết được câu, lưu thành view và ch
   });
   const copied = () => page.evaluate(() => (window as unknown as { copied: string[] }).copied);
   await openDataset(page, 'Kho');
-  await button(page, 'Câu SQL mới').press('Enter');
+  await button(page, 'New SQL query').press('Enter');
   await sql(page).pressSequentially('SELECT ma, ten FROM kho WHERE ma > 1');
   await page.keyboard.press('ControlOrMeta+Enter');
   await expect(grid(page).getByRole('gridcell')).toHaveText(['2', 'Thước']);
@@ -630,5 +630,5 @@ test('chỉ dùng bàn phím vẫn viết được câu, lưu thành view và ch
   await page.keyboard.press('ControlOrMeta+Alt+c');
   await expect.poll(copied).toEqual(['Thước', '2\tThước', '{"ma":2,"ten":"Thước"}']);
   await page.keyboard.press('Shift+F10');
-  await expect(page.getByRole('menuitem', { name: 'Chép ô này' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: 'Copy cell' })).toBeVisible();
 });

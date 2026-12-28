@@ -41,24 +41,24 @@ export function LiveResponse({ id, sections }: Props) {
     <div className={styles.live}>
       <ResponseHeader
         id={id}
-        label={t('Các mục của response')}
+        label={t('Response sections')}
         sections={liveSections(sections, response.headers)}
         current={section}
         onChange={choose}
       >
         <span className={styles.receiving} data-shed="2">
-          {receiving.done ? t('Đang chạy script') : t('Đang nhận')}
+          {receiving.done ? t('Running scripts') : t('Receiving')}
         </span>
         <span className={pillClass(httpTone(response.status))}>
           {response.status}
           {response.reason && <span data-shed="4"> {response.reason}</span>}
         </span>
-        <span className={styles.number} title={t('Chờ tới lúc có header')} data-shed="6">
+        <span className={styles.number} title={t('Time until the headers')} data-shed="6">
           {formatMs(waited)}
         </span>
         <span role="status" className={styles.number} data-shed="5">
           {isEvents
-            ? t('{count} sự kiện', { count: formatNumber(receiving.events) })
+            ? t('{count} {count:event|events}', { count: formatNumber(receiving.events) })
             : formatBytes(receiving.bytes)}
         </span>
       </ResponseHeader>
@@ -69,8 +69,8 @@ export function LiveResponse({ id, sections }: Props) {
       ) : textual ? (
         <Body id={id} receiving={receiving} isEvents={isEvents} />
       ) : (
-        <EmptyState title={t('Đang nhận {size}', { size: formatBytes(receiving.bytes) })}>
-          {t('Nội dung loại này hiện khi đã nhận xong.')}
+        <EmptyState title={t('Receiving {size}', { size: formatBytes(receiving.bytes) })}>
+          {t('This kind of content shows once it has arrived in full.')}
         </EmptyState>
       )}
     </div>
@@ -97,7 +97,7 @@ function liveSections(sections: EditorSection[], headers: Incoming['response']['
   );
 }
 
-const whenDone = () => t('Xem được khi đã nhận xong');
+const whenDone = () => t('Available once the response has arrived');
 
 interface BodyProps {
   id: string;
@@ -122,7 +122,7 @@ function Body({ id, receiving, isEvents }: BodyProps) {
           pressed={mode === 'preview'}
           onClick={() => setLook({ ...look, mode: mode === 'preview' ? 'raw' : 'preview' })}
         >
-          {t('Xem trước')}
+          {t('Preview')}
         </Toggle>
       </div>
       {mode === 'preview' ? (

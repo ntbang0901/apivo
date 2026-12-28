@@ -41,7 +41,9 @@ test('lỗi của phần ruột giữ nguyên mã và chi tiết', async () => {
 
 test('mã vào cửa cũ được nói rõ', async () => {
   reply({}, 401);
-  await expect(httpTransport('cu').call(null, 'app.info', {})).rejects.toThrow('Mã vào cửa đã cũ');
+  await expect(httpTransport('cu').call(null, 'app.info', {})).rejects.toThrow(
+    'This access code is out of date',
+  );
 });
 
 test('một dòng bị cắt giữa chữ có dấu vẫn đọc đúng', async () => {

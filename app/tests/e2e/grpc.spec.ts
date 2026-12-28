@@ -10,14 +10,14 @@ import { startGrpc } from './grpcServer';
 const PROTO = join(import.meta.dirname, '../../../crates/testkit/grpc');
 
 const address = (page: Page) =>
-  page.getByRole('combobox', { name: 'Địa chỉ' }).filter({ visible: true });
+  page.getByRole('combobox', { name: 'URL' }).filter({ visible: true });
 const editor = (page: Page) =>
   page.getByRole('textbox', { name: 'Message' }).filter({ visible: true });
 const invoke = (page: Page) =>
-  page.getByRole('button', { name: 'Gọi', exact: true }).filter({ visible: true }).click();
+  page.getByRole('button', { name: 'Invoke', exact: true }).filter({ visible: true }).click();
 const shows = (page: Page, text: string | RegExp) =>
   expect(page.getByText(text).filter({ visible: true }).first()).toBeVisible();
-const messages = (page: Page) => page.getByRole('listbox', { name: 'Các tin' });
+const messages = (page: Page) => page.getByRole('listbox', { name: 'Messages' });
 const count = (page: Page, text: string | RegExp) =>
   expect(page.getByText(/^[\d.]+ tin( khớp)?$/)).toHaveText(text);
 
@@ -59,10 +59,10 @@ test('dán địa chỉ, chọn method, soạn bằng gợi ý, gọi, lưu rồ
   expect(server.of('Echo')[0]?.messages[0]?.includes('Lan')).toBe(true);
 
   await page.keyboard.press('Meta+s');
-  const dialog = page.getByRole('dialog', { name: 'Lưu mục' });
+  const dialog = page.getByRole('dialog', { name: 'Save item' });
   await dialog.getByRole('textbox', { name: 'Tên' }).fill('Đặt đơn');
   await dialog.getByText('Cửa hàng').click();
-  await dialog.getByRole('button', { name: 'Lưu', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(dialog).toHaveCount(0);
   server.stop();
 
@@ -92,21 +92,23 @@ test('server không bật reflection: chọn file .proto, chỉ thư mục còn 
     page,
     'The server does not have reflection turned on. Choose a .proto file to get the method list',
   );
-  await page.getByRole('button', { name: 'Chọn file .proto' }).click();
+  await page.getByRole('button', { name: 'Choose a .proto file' }).click();
 
-  await page.getByRole('button', { name: 'Thêm file…' }).click();
+  await page.getByRole('button', { name: 'Add file…' }).click();
   await pickPath(page, join(source, 'api/shop.proto'));
-  await page.getByRole('button', { name: 'Chép vào workspace' }).click();
+  await page.getByRole('button', { name: 'Copy into workspace' }).click();
   // Nút làm tiếp phải thấy ngay, không nằm dưới mép khung.
-  const choose = page.getByRole('button', { name: 'Chọn thư mục chứa common/page.proto' });
+  const choose = page.getByRole('button', {
+    name: 'Choose the folder that contains common/page.proto',
+  });
   await expect(choose).toBeInViewport({ ratio: 1 });
   // File import nằm ngay cạnh file được chọn thì đã được chép theo, chỉ còn file ở nhánh khác.
-  await expect(page.getByRole('list', { name: 'Chỗ hỏng trong định nghĩa' })).not.toContainText(
+  await expect(page.getByRole('list', { name: 'Problems in the definition' })).not.toContainText(
     'shared/money.proto',
   );
   await choose.click();
   await pickPath(page, join(source, 'vendor'));
-  await expect(page.getByRole('list', { name: 'Chỗ hỏng trong định nghĩa' })).toHaveCount(0);
+  await expect(page.getByRole('list', { name: 'Problems in the definition' })).toHaveCount(0);
 
   await chooseMethod(page, 'Echo');
   await tab(page, /^Message/).click();
@@ -132,7 +134,7 @@ async function findFile(folder: string, name: string): Promise<string> {
 
 async function send(page: Page, text: string): Promise<void> {
   await editor(page).fill(text);
-  await page.getByRole('button', { name: 'Gửi tin' }).filter({ visible: true }).click();
+  await page.getByRole('button', { name: 'Send message' }).filter({ visible: true }).click();
 }
 
 test('luồng hai chiều: gửi ba tin, lọc, tìm, xóa rồi khôi phục, kết thúc và xem trailer', async ({
@@ -143,28 +145,28 @@ test('luồng hai chiều: gửi ba tin, lọc, tìm, xóa rồi khôi phục, k
   const chat = { name: 'Trò chuyện', url: server.host, method: 'shop.v1.Orders/Chat' };
   const page = await openSaved({ workspace, openApp }, chat);
   await invoke(page);
-  await expect(methodBox(page)).toContainText('hai chiều');
+  await expect(methodBox(page)).toContainText('bidirectional');
   for (const name of ['Một', 'Hai', 'Ba']) await send(page, `{"customer_name": "${name}"}`);
   // Bấm nút gửi không lấy con trỏ khỏi khung soạn.
   await expect(editor(page)).toBeFocused();
   await expect.poll(() => server.of('Chat')[0]?.messages.length).toBe(3);
-  await expect(messages(page).getByRole('option', { name: /Tin nhận/ })).toHaveCount(3);
+  await expect(messages(page).getByRole('option', { name: /Received/ })).toHaveCount(3);
 
-  await page.getByRole('combobox', { name: 'Chiều của tin' }).click();
-  await page.getByRole('option', { name: 'Tin nhận', exact: true }).click();
+  await page.getByRole('combobox', { name: 'Direction' }).click();
+  await page.getByRole('option', { name: 'Received', exact: true }).click();
   await count(page, '3 tin khớp');
-  await page.getByRole('searchbox', { name: 'Tìm trong tin' }).fill('Hai');
+  await page.getByRole('searchbox', { name: 'Search messages' }).fill('Hai');
   await count(page, '1 tin khớp');
-  await page.getByRole('searchbox', { name: 'Tìm trong tin' }).fill('');
-  await page.getByRole('combobox', { name: 'Chiều của tin' }).click();
-  await page.getByRole('option', { name: 'Mọi chiều' }).click();
+  await page.getByRole('searchbox', { name: 'Search messages' }).fill('');
+  await page.getByRole('combobox', { name: 'Direction' }).click();
+  await page.getByRole('option', { name: 'Both directions' }).click();
 
-  await page.getByRole('button', { name: 'Xóa mọi tin' }).click();
+  await page.getByRole('button', { name: 'Clear all messages' }).click();
   await count(page, '0 tin');
-  await page.getByRole('button', { name: 'Hoàn tác' }).click();
-  await expect(messages(page).getByRole('option', { name: /Tin nhận/ })).toHaveCount(3);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(messages(page).getByRole('option', { name: /Received/ })).toHaveCount(3);
 
-  await page.getByRole('button', { name: 'Kết thúc gửi' }).click();
+  await page.getByRole('button', { name: 'Finish sending' }).click();
   await code(page, '0 OK');
   await shows(page, 'Server closed: 0 OK');
   // Dòng nói việc của kết nối không phải tin, nên không ghi cỡ.
@@ -176,7 +178,10 @@ test('luồng hai chiều: gửi ba tin, lọc, tìm, xóa rồi khôi phục, k
 
   await invoke(page);
   await send(page, '{"customer_name": "Bốn"}');
-  await page.getByRole('button', { name: /^Hủy/ }).filter({ visible: true }).click();
+  await page
+    .getByRole('button', { name: /^Cancel/ })
+    .filter({ visible: true })
+    .click();
   await expect.poll(() => server.of('Chat')[1]?.cancelled).toBe(true);
   server.stop();
 });
@@ -197,15 +202,15 @@ test('tin đã soạn: đổi tên, đổi chỗ, xóa bằng phím, rồi gửi
   };
   const page = await openSaved({ workspace, openApp }, collect);
   // Mở request đã lưu chưa hỏi server; hỏi ở đây để biết method nhận nhiều tin.
-  await page.getByRole('button', { name: 'Tải định nghĩa' }).click();
-  await expect(methodBox(page)).toContainText('client gửi nhiều');
-  const list = page.getByRole('list', { name: 'Các tin đã soạn' });
+  await page.getByRole('button', { name: 'Load the definition' }).click();
+  await expect(methodBox(page)).toContainText('client streaming');
+  const list = page.getByRole('list', { name: 'Composed messages' });
   const named = (name: string) => list.getByRole('button', { name, exact: true });
 
   // Bấm chuột rồi dùng phím ngay, không phải Tab tới lại.
   await named('Hai').click();
   await page.keyboard.press('F2');
-  await page.getByRole('textbox', { name: 'Tên mới' }).fill('Đơn gấp 🚚');
+  await page.getByRole('textbox', { name: 'New name' }).fill('Đơn gấp 🚚');
   await page.keyboard.press('Enter');
   // Con trỏ ở lại trên tin, và đi theo tin khi đổi chỗ.
   const first = list.getByRole('listitem').first();
@@ -217,15 +222,15 @@ test('tin đã soạn: đổi tên, đổi chỗ, xóa bằng phím, rồi gửi
   await expect(named('Đơn gấp 🚚')).toBeFocused();
   await page.keyboard.press('Delete');
   await expect(list.getByRole('listitem')).toHaveCount(1);
-  await page.getByRole('button', { name: 'Hoàn tác' }).click();
+  await page.getByRole('button', { name: 'Undo' }).click();
   await expect(list.getByRole('listitem')).toHaveCount(2);
 
   await page.keyboard.press('Meta+Enter');
-  await page.getByRole('button', { name: 'Gửi hết các tin' }).click();
+  await page.getByRole('button', { name: 'Send all messages' }).click();
   await expect.poll(() => server.of('Collect')[0]?.messages.length).toBe(2);
-  await page.getByRole('button', { name: 'Kết thúc gửi' }).click();
+  await page.getByRole('button', { name: 'Finish sending' }).click();
   await code(page, '0 OK');
-  await expect(page.getByRole('tab', { name: 'Phản hồi' })).toHaveAttribute(
+  await expect(page.getByRole('tab', { name: 'Response' })).toHaveAttribute(
     'aria-selected',
     'true',
   );
@@ -251,31 +256,33 @@ test('quá hạn chờ thì giữ tin đã gửi; TLS sai thì có nút thử l�
   );
   await invoke(page);
   await code(page, '4 DEADLINE_EXCEEDED');
-  await expect(messages(page).getByRole('option', { name: /giữ lại/ })).toBeVisible();
+  await expect(messages(page).getByRole('option', { name: /kept/ })).toBeVisible();
 
   await chooseMethod(page, 'Echo');
   await address(page).fill(`grpcs://${secure.host}`);
   await invoke(page);
   await shows(page, /chứng chỉ/i);
-  await expect(page.getByRole('button', { name: 'Mở trang Chứng chỉ' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Open Certificates' })).toBeVisible();
   await page
-    .getByRole('button', { name: 'Bỏ kiểm tra chứng chỉ cho request này rồi gọi lại' })
+    .getByRole('button', {
+      name: 'Turn off certificate verification for this request and call again',
+    })
     .click();
   await code(page, '0 OK');
-  await tab(page, /^Cài đặt/).click();
-  await expect(page.getByRole('combobox', { name: 'Kiểm tra chứng chỉ của server' })).toContainText(
-    'Tắt',
-  );
+  await tab(page, /^Settings/).click();
+  await expect(
+    page.getByRole('combobox', { name: "Verify the server's certificate" }),
+  ).toContainText('Off');
 
   await address(page).fill(`grpc://${secure.host}`);
   await invoke(page);
-  await page.getByRole('button', { name: 'Thử lại với TLS' }).click();
+  await page.getByRole('button', { name: 'Retry with TLS' }).click();
   await code(page, '0 OK');
   await expect(address(page)).toHaveValue(`grpcs://${secure.host}`);
 
   await address(page).fill(`grpcs://${plain.host}`);
   await invoke(page);
-  await page.getByRole('button', { name: 'Thử lại không TLS' }).click();
+  await page.getByRole('button', { name: 'Retry without TLS' }).click();
   await code(page, '0 OK');
   plain.stop();
   secure.stop();
@@ -301,31 +308,31 @@ test('trước khi gọi: một hộp thoại vừa hỏi câu nằm trong tin v
       messages: [{ name: '', text: '{"customer_name": "{{?Tên khách}}"}' }],
     },
   );
-  await page.getByRole('button', { name: /^Môi trường:/ }).click();
+  await page.getByRole('button', { name: /^Environment:/ }).click();
   await page
-    .getByRole('dialog', { name: 'Chọn môi trường' })
-    .getByRole('button', { name: /Đang chạy thật/ })
+    .getByRole('dialog', { name: 'Choose environment' })
+    .getByRole('button', { name: /Running thật/ })
     .first()
     .click();
 
   await invoke(page);
-  const confirm = page.getByRole('dialog', { name: 'Gọi Echo trong Đang chạy thật?' });
-  await confirm.getByRole('button', { name: 'Hủy' }).click();
+  const confirm = page.getByRole('dialog', { name: 'Call Echo in Đang chạy thật?' });
+  await confirm.getByRole('button', { name: 'Cancel' }).click();
   await expect(confirm).toHaveCount(0);
   expect(server.of('Echo')).toHaveLength(0);
 
   await invoke(page);
   await confirm.getByRole('textbox', { name: 'Tên khách' }).fill('Lan');
-  await confirm.getByRole('button', { name: 'Vẫn gọi' }).click();
+  await confirm.getByRole('button', { name: 'Call anyway' }).click();
   await code(page, '0 OK');
   expect(server.of('Echo')).toHaveLength(1);
   expect(server.of('Echo')[0]?.messages[0]?.includes('Lan')).toBe(true);
 
   // Request gRPC chưa chạy script và chưa cho request khác lấy giá trị, nên không mời làm hai việc đó.
-  const answered = page.getByRole('textbox', { name: 'Body của response' });
+  const answered = page.getByRole('textbox', { name: 'Response body' });
   await answered.getByText('"customer_name"').click({ button: 'right' });
-  await expect(page.getByRole('menuitem', { name: 'Chép giá trị' })).toBeVisible();
-  await expect(page.getByRole('menuitem', { name: 'Lưu vào biến…' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: 'Copy value' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: 'Save to variable…' })).toBeVisible();
   await expect(page.getByRole('menuitem', { name: /kiểm tra|Chép biến lấy/ })).toHaveCount(0);
   server.stop();
 });
@@ -338,10 +345,10 @@ test('collection chỉ có request gRPC thì trang chạy không nói là trốn
   await workspace.add(blankGrpc({ name: 'Đặt đơn', url: 'localhost:1' }), { parent });
   const page = await openApp();
   await page.getByRole('treeitem', { name: /Chỉ gRPC/ }).click({ button: 'right' });
-  await page.getByRole('menuitem', { name: 'Chạy…' }).click();
-  await shows(page, 'Bỏ qua 1 mục Request gRPC, chưa chạy được cả bộ.');
-  await shows(page, 'Chưa có gì chạy được ở đây');
-  await expect(page.getByText('Chưa có request nào')).toHaveCount(0);
+  await page.getByRole('menuitem', { name: 'Run…' }).click();
+  await shows(page, "Skipping 1 gRPC request item: collection runs can't run them yet.");
+  await shows(page, 'Nothing here can be run yet');
+  await expect(page.getByText('No requests')).toHaveCount(0);
 });
 
 const VALUE = 'khoa-ket-grpc/rat+bi mat=2026';
@@ -397,7 +404,7 @@ test('mục của két đi tới server, không nằm lại trong file, console 
   await tab(page, /^Metadata/)
     .first()
     .click();
-  const value = page.getByRole('combobox', { name: 'Giá trị, dòng 1' }).filter({ visible: true });
+  const value = page.getByRole('combobox', { name: 'Value, row 1' }).filter({ visible: true });
   await value.fill('{{vault:Khóa riêng}}');
   await invoke(page);
   await shows(page, /may not be sent to/);
@@ -432,7 +439,7 @@ test('hai mươi nghìn tin vẫn cuộn, tìm và gõ mượt', async ({ openAp
     await page.keyboard.type('          ', { delay: 30 });
   });
   const searching = Date.now();
-  await page.getByRole('searchbox', { name: 'Tìm trong tin' }).fill('"id": "19999"');
+  await page.getByRole('searchbox', { name: 'Search messages' }).fill('"id": "19999"');
   await count(page, '1 tin khớp');
   const found = Date.now() - searching;
   test.info().annotations.push({

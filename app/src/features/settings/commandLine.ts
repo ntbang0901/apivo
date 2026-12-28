@@ -33,18 +33,18 @@ async function work(method: Method, problem: string): Promise<boolean> {
   }
 }
 
-export const check = () => work('commandLine.info', t('Chưa hỏi được terminal'));
+export const check = () => work('commandLine.info', t("Couldn't ask your terminal"));
 
 export async function install(): Promise<void> {
-  if (!(await work('commandLine.install', t('Chưa cài được lệnh {cli}')))) return;
+  if (!(await work('commandLine.install', t("Couldn't install the {cli} command")))) return;
   if (!useCommandLine.getState().info?.reachable) return;
-  toast(t('Đã cài lệnh {cli}'), {
+  toast(t('The {cli} command is installed'), {
     kind: 'ok',
-    description: t('Mở một terminal mới rồi gõ {cli}.'),
+    description: t('Open a new terminal and type {cli}.'),
   });
 }
 
 export async function remove(): Promise<void> {
-  if (await work('commandLine.remove', t('Chưa gỡ được lệnh {cli}')))
-    undoable(t('Đã gỡ lệnh {cli}'), install);
+  if (await work('commandLine.remove', t("Couldn't remove the {cli} command")))
+    undoable(t('The {cli} command is removed'), install);
 }

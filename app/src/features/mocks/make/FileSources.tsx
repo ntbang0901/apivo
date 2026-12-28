@@ -32,10 +32,10 @@ export function DataSource({
     <>
       {first && (
         <Segmented
-          label={t('Lấy dữ liệu từ')}
+          label={t('Take the data from')}
           value={dataset === null ? 'files' : 'dataset'}
           options={[
-            { value: 'files', label: t('File CSV, JSON') },
+            { value: 'files', label: t('CSV, JSON files') },
             { value: 'dataset', label: 'Dataset' },
           ]}
           onChange={(from) => onDataset(from === 'files' ? null : first)}
@@ -56,7 +56,7 @@ export function DataSource({
           </Field>
           <p className={styles.hint}>
             {t(
-              'Mỗi nguồn của dataset thành một loại dữ liệu, liệt kê, thêm, sửa và xóa được. 20 dòng đầu là dữ liệu ban đầu.',
+              'Each source of the dataset becomes a resource you can list, add, edit and delete. Its first 20 rows are the initial data.',
             )}
           </p>
         </>
@@ -68,25 +68,25 @@ export function DataSource({
 
 function RowsSource({ paths, onChange }: { paths: string[]; onChange: (paths: string[]) => void }) {
   const pick = async () => {
-    const found = await platform.pickFiles({ title: t('Chọn file CSV hoặc JSON'), many: true });
+    const found = await platform.pickFiles({ title: t('Choose CSV or JSON files'), many: true });
     onChange([...new Set([...paths, ...found])]);
   };
   return (
     <>
       <p className={styles.hint}>
         {t(
-          'Mỗi file thành một loại dữ liệu, liệt kê, thêm, sửa và xóa được. 20 dòng đầu là dữ liệu ban đầu.',
+          'Each file becomes a resource you can list, add, change and delete. The first 20 rows are the starting data.',
         )}
       </p>
       {paths.length > 0 && (
-        <ul className={styles.files} aria-label={t('File đã chọn')}>
+        <ul className={styles.files} aria-label={t('Chosen files')}>
           {paths.map((path) => (
             <li key={path}>
               <span className="mono" title={path}>
                 {path}
               </span>
               <IconButton
-                label={t('Bỏ {name}', { name: path })}
+                label={t('Remove {name}', { name: path })}
                 icon={X}
                 size="sm"
                 onClick={() => onChange(paths.filter((one) => one !== path))}
@@ -96,7 +96,7 @@ function RowsSource({ paths, onChange }: { paths: string[]; onChange: (paths: st
         </ul>
       )}
       <Button size="sm" data-first-focus onClick={() => void pick()}>
-        {t('Chọn file…')}
+        {t('Choose a file…')}
       </Button>
     </>
   );
@@ -117,31 +117,31 @@ export function CodeSource({
   onFolder: (folder: string) => void;
 }) {
   const pick = async () => {
-    const found = await platform.pickFolder({ title: t('Chọn thư mục postman/mocks') });
+    const found = await platform.pickFolder({ title: t('Choose a postman/mocks folder') });
     if (found) onFolder(found);
   };
   return (
     <>
       <Segmented
-        label={t('Bắt đầu từ')}
+        label={t('Start from')}
         value={start}
         options={[
-          { value: 'blank', label: t('Khung code trống') },
-          { value: 'postman', label: t('Thư mục mock của Postman') },
+          { value: 'blank', label: t('Blank code') },
+          { value: 'postman', label: t('Postman mock folder') },
         ]}
         onChange={onStart}
       />
       {start === 'blank' ? (
         <p className={styles.hint}>
           {t(
-            'Một file JavaScript như server Node, có sẵn một địa chỉ để sửa. File nằm cạnh collection nên commit được.',
+            'One JavaScript file like a Node server, with one endpoint to start from. It sits next to your collections, so you can commit it.',
           )}
         </p>
       ) : (
         <>
           <div className={styles.folder}>
             <TextField
-              label={t('Thư mục')}
+              label={t('Folder')}
               showLabel={false}
               data-first-focus
               mono
@@ -150,11 +150,13 @@ export function CodeSource({
               onChange={onFolder}
             />
             <Button size="sm" onClick={() => void pick()}>
-              {t('Chọn thư mục…')}
+              {t('Choose a folder…')}
             </Button>
           </div>
           <p className={styles.hint}>
-            {t('Code và file dữ liệu được chép thành mock của app, thư mục gốc giữ nguyên.')}
+            {t(
+              'The code and data files are copied into a mock of the app; the original folder is left as is.',
+            )}
           </p>
         </>
       )}

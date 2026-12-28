@@ -22,10 +22,10 @@ const plan: RemovalPlan = {
 async function show(change: Partial<RemovalPlan>) {
   const engine = fakeEngine({ 'workspace.removal': () => ({ ...plan, ...change }) });
   render(<RemoveWorkspace known={known('kho', { name: 'Kho' })} close={close} />);
-  await screen.findByText('Mất hẳn khỏi máy này');
+  await screen.findByText('Gone from this machine permanently');
   return engine;
 }
-const confirm = () => screen.getByRole('button', { name: 'Chuyển vào thùng rác' });
+const confirm = () => screen.getByRole('button', { name: 'Move to Trash' });
 
 beforeEach(() => close.mockClear());
 
@@ -34,10 +34,10 @@ describe('hộp xóa workspace', () => {
     const data = { secrets: 2, drafts: 1, history: 0, trash: 0 };
     const engine = await show({ data, changes: 3, hasHistory: true });
     expect(screen.getAllByRole('listitem').map((line) => line.textContent)).toEqual([
-      'Gồm cả lịch sử Git nằm trong thư mục này.',
-      '3 file chưa commit.',
-      '2 giá trị bí mật',
-      '1 bản nháp chưa lưu',
+      'Includes the Git history in this folder.',
+      'Uncommitted files: 3.',
+      'Secret values: 2',
+      'Unsaved drafts: 1',
     ]);
     await userEvent.click(confirm());
     expect(engine.paramsOf('workspace.remove')).toEqual([{ id: 'kho', whole: true }]);
@@ -46,14 +46,14 @@ describe('hộp xóa workspace', () => {
 
   it('thư mục có thứ khác thì giữ lại, trừ khi người dùng tự đánh dấu', async () => {
     const engine = await show({ others: ['src', 'main.rs'] });
-    expect(screen.getByText('Giữ nguyên: src, main.rs')).toBeInTheDocument();
+    expect(screen.getByText('Left alone: src, main.rs')).toBeInTheDocument();
     await userEvent.click(confirm());
     expect(engine.paramsOf('workspace.remove')).toEqual([{ id: 'kho', whole: false }]);
   });
 
   it('xóa cả thư mục thì kể tên những file đi kèm', async () => {
     await show({ companions: ['LICENSE', 'README.md'] });
-    expect(screen.getByText('Gồm cả LICENSE, README.md.')).toBeInTheDocument();
+    expect(screen.getByText('Includes LICENSE, README.md.')).toBeInTheDocument();
   });
 
   it('đánh dấu thì mới xóa cả thư mục', async () => {

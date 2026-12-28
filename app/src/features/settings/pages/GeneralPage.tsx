@@ -17,13 +17,13 @@ export function GeneralPage() {
   const zooms = ZOOMS.includes(zoom) ? ZOOMS : [...ZOOMS, zoom].toSorted((a, b) => a - b);
   return (
     <>
-      <Group title={t('Giao diện')}>
+      <Group title={t('Appearance')}>
         <Line of="language">
           <LanguagePicker />
         </Line>
         <Line of="zoom">
           <Select
-            label={t('Cỡ giao diện')}
+            label={t('Interface size')}
             value={zoom}
             options={zooms.map((value) => ({ value, label: `${value}%` }))}
             onChange={(value) => changeSettings({ zoom: value })}
@@ -32,52 +32,56 @@ export function GeneralPage() {
         <Line of="requestLayout">
           <Segmented<RequestLayout>
             size="md"
-            label={t('Chỗ hiện response')}
+            label={t('Response position')}
             value={settings.requestLayout}
             options={[
-              { value: 'rows', label: t('Bên dưới'), icon: Rows2 },
-              { value: 'columns', label: t('Bên phải'), icon: Columns2 },
-              { value: 'auto', label: t('Tùy bề ngang'), icon: Proportions },
+              { value: 'rows', label: t('Below'), icon: Rows2 },
+              { value: 'columns', label: t('Right'), icon: Columns2 },
+              { value: 'auto', label: t('Automatic§width'), icon: Proportions },
             ]}
             onChange={(requestLayout) => changeSettings({ requestLayout })}
           />
         </Line>
         <Line
-          title={t('Đặt lại bố cục')}
-          hint={t('Các thanh, các khung và cỡ của chúng về như lúc mới cài. Không đóng tab nào.')}
+          title={t('Reset layout')}
+          hint={t(
+            'Bars, panels and their sizes go back to how they were at first. No tabs are closed.',
+          )}
         >
           <Button icon={RotateCcw} onClick={() => runCommand('view.reset')}>
-            {t('Đặt lại')}
+            {t('Reset')}
           </Button>
         </Line>
         <Line of="variableColumns">
           <Segmented<VariableColumns>
             size="md"
-            label={t('Bảng biến')}
+            label={t('Variable table')}
             value={settings.variableColumns}
             options={[
-              { value: 'one', label: t('Một cột giá trị') },
-              { value: 'two', label: t('Initial và Current') },
+              { value: 'one', label: t('One value column') },
+              { value: 'two', label: t('Initial and Current') },
             ]}
             onChange={(variableColumns) => changeSettings({ variableColumns })}
           />
         </Line>
       </Group>
-      <Group title={t('Tab và lưu')}>
+      <Group title={t('Tabs and saving')}>
         <FlagLine
           of="previewTabs"
-          hint={t('Tab mở tạm bị thay khi mở phần tử khác. Sửa hoặc bấm đúp thì tab được giữ lại.')}
+          hint={t(
+            'A preview tab is replaced when you open something else. Edit it or double-click to keep it.',
+          )}
         />
         <FlagLine of="tabIcons" />
-        <FlagLine of="wrapTabs" hint={t('Tắt thì hàng tab cuộn ngang.')} />
+        <FlagLine of="wrapTabs" hint={t('When off, the tab row scrolls sideways.')} />
         <FlagLine
           of="confirmClose"
-          hint={t('Tắt thì thay đổi được giữ làm bản nháp, mở lại tab là thấy tiếp.')}
+          hint={t('When off, your changes are kept as a draft. Reopen the tab to continue.')}
         />
         <FlagLine
           of="autoSave"
           hint={t(
-            'Ghi vào file sau khi ngừng gõ một giây. Request chưa có chỗ lưu thì vẫn đợi bạn chọn.',
+            'Writes to the file one second after you stop typing. A request without a place still waits for you to choose one.',
           )}
         />
       </Group>

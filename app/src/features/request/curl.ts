@@ -45,7 +45,7 @@ export async function pasteCurl(
     await place(id, requests, notes);
   } catch (error) {
     if (input.isConnected) replaceText(input, selectionStart, selectionEnd, text.trim());
-    toastError(t('Chưa đọc được lệnh cURL'), error);
+    toastError(t("Couldn't read the cURL command"), error);
   }
 }
 
@@ -55,9 +55,9 @@ export const isTooMany = (requests: RequestDoc[]): boolean => requests.length > 
 /** Tên của việc mở các request đọc được từ lệnh curl. */
 export function titleFor(requests: RequestDoc[]): string {
   const count = requests.length;
-  if (isTooMany(requests)) return t('Nhập {count} request từ lệnh cURL', { count });
-  if (count > 1) return t('Tạo {count} request từ lệnh cURL', { count });
-  return t('Tạo request từ lệnh cURL');
+  if (isTooMany(requests)) return t('Import {count} requests from the cURL command', { count });
+  if (count > 1) return t('Create {count} requests from the cURL command', { count });
+  return t('Create a request from the cURL command');
 }
 
 /**
@@ -77,7 +77,9 @@ export async function openCurl(
   if (!lines.length) return;
   const count = guarded.length;
   tell(
-    count > 1 ? t('Đã mở {count} request từ lệnh cURL', { count }) : t('Đã mở lệnh cURL ở tab mới'),
+    count > 1
+      ? t('Opened {count} {count:request|requests} from cURL commands', { count })
+      : t('cURL command opened in a new tab'),
     lines,
   );
 }
@@ -94,7 +96,9 @@ async function guard(requests: RequestDoc[], notes: CurlNote[], parent: string |
     return { guarded: requests, lines };
   }
   lines.push(
-    t('Không dùng xác thực của {name} vì lệnh không có.', { name: namedOr(auth.from.name) }),
+    t("Not using the auth of {name} because the command doesn't have any.", {
+      name: namedOr(auth.from.name),
+    }),
   );
   const none = { type: NO_AUTH };
   return { guarded: requests.map((one) => ({ ...one, auth: one.auth ?? none })), lines };
@@ -109,20 +113,23 @@ async function place(id: string, requests: RequestDoc[], notes: CurlNote[]): Pro
   const [only] = guarded;
   if (guarded.length === 1 && only && isFree) {
     const undo = fillEverything(id, only);
-    tell(t('Đã đọc lệnh cURL'), lines, { label: t('Hoàn tác'), run: undo });
+    tell(t('cURL command read'), lines, { label: t('Undo'), run: undo });
     return;
   }
   const first = openAll(id, guarded, parent);
   if (guarded.length === 1) {
-    tell(t('Đã mở lệnh cURL ở tab mới'), lines, {
-      label: t('Thay vào request đang mở'),
+    tell(t('cURL command opened in a new tab'), lines, {
+      label: t('Put into the open request'),
       run: () => replace(id, first),
     });
     return;
   }
   if (isFree && !docOf(id)?.saved) discardTab(id);
   openItem(first);
-  tell(t('Đã mở {count} request từ lệnh cURL', { count: guarded.length }), lines);
+  tell(
+    t('Opened {count} {count:request|requests} from cURL commands', { count: guarded.length }),
+    lines,
+  );
 }
 
 /** Mở từng request thành một tab, xếp liền sau `before`. Trả về ID của tab đầu tiên. */
@@ -143,19 +150,21 @@ function openAll(before: string | null, requests: RequestDoc[], parent: string |
 function replace(id: string, draft: string): void {
   const doc = docOf(draft)?.doc;
   if (doc?.kind !== 'request' || !docOf(id)) {
-    toast(t('Một trong hai request đã đóng nên không thay được'), { kind: 'warn' });
+    toast(t("One of the two requests is closed, so the content can't be replaced"), {
+      kind: 'warn',
+    });
     return;
   }
   const undo = fillEverything(id, doc);
   discardTab(draft);
   openItem(id);
-  tell(t('Đã thay nội dung request'), [], { label: t('Hoàn tác'), run: undo });
+  tell(t('Request content replaced'), [], { label: t('Undo'), run: undo });
 }
 
 function tell(title: string, notes: string[], action?: { label: string; run: () => void }): void {
   const shown = notes.slice(0, MOST_NOTES);
   const more = notes.length - shown.length;
-  if (more) shown.push(t('Và {count} lưu ý khác.', { count: more }));
+  if (more) shown.push(t('And {count} more {count:note|notes}.', { count: more }));
   const description = shown.join('\n');
   toast(title, {
     kind: shown.length ? 'warn' : 'ok',
@@ -167,12 +176,15 @@ function tell(title: string, notes: string[], action?: { label: string; run: () 
 
 function tooMany(count: number, text: string): void {
   toast(
-    t('Có {count} lệnh cURL, nhiều hơn {most} tab mở được một lần', { count, most: MOST_TABS }),
+    t('{count} cURL commands, more than the {most} tabs that can open at once', {
+      count,
+      most: MOST_TABS,
+    }),
     {
       kind: 'warn',
-      description: t('Dùng hộp thoại Nhập để đưa tất cả vào một collection.'),
+      description: t('Use the Import dialog to put them all in one collection.'),
       timeout: 12_000,
-      action: { label: t('Nhập'), run: () => importText(text) },
+      action: { label: t('Import'), run: () => importText(text) },
     },
   );
 }

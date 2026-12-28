@@ -25,10 +25,10 @@ export async function exportVault(items?: VaultItemView[]): Promise<void> {
     <ExportDialog count={items?.length ?? null} close={close} />
   ));
   if (!choice) return;
-  await attempt(t('Chưa xuất được két'), async () => {
+  await attempt(t("Couldn't export the vault"), async () => {
     const path = await platform.pickSavePath({
-      title: t('Xuất két thành file'),
-      name: choice.password ? t('ket-bi-mat.json') : t('ket-bi-mat-khong-ma-hoa.json'),
+      title: t('Export the vault to a file'),
+      name: choice.password ? t('vault.json') : t('vault-not-encrypted.json'),
     });
     if (!path) return;
     const how = choice.password ? { password: choice.password } : { plain: true };
@@ -36,15 +36,17 @@ export async function exportVault(items?: VaultItemView[]): Promise<void> {
     const done = await withVault(() => call('vault.export', { path, ...how, ...ids }));
     if (!done) return;
     const advice = choice.password
-      ? t('Nhớ mật khẩu của file. Mất mật khẩu thì không mở lại được file này.')
-      : t('File này chứa giá trị thật. Dùng xong hãy xóa nó.');
+      ? t("Remember the file's password. Without it, the file can't be opened.")
+      : t('This file contains the real values. Delete it when you no longer need it.');
     const skipped = done.linked
-      ? t('{count} mục lấy từ kho ngoài không nằm trong file.', { count: done.linked })
+      ? t('{count} {count:item|items} from external stores are not in the file.', {
+          count: done.linked,
+        })
       : '';
-    toast(t('Đã xuất {count} mục', { count: done.count }), {
+    toast(t('Exported {count} {count:item|items}', { count: done.count }), {
       kind: choice.password && !done.linked ? 'ok' : 'warn',
       description: [skipped, advice].filter(Boolean).join(' '),
-      action: { label: t('Hiện file'), run: () => void platform.reveal(path) },
+      action: { label: t('Show file'), run: () => void platform.reveal(path) },
     });
   });
 }
@@ -60,13 +62,17 @@ function ExportDialog({
   const [password, setPassword] = useState('');
   const [again, setAgain] = useState('');
   const [typed, setTyped] = useState('');
-  const phrase = t('không mã hóa');
+  const phrase = t('not encrypted');
   const isSealed = kind === 'sealed';
   const isReady = isSealed ? password !== '' && password === again : isSame(typed, phrase);
   return (
     <Dialog
-      title={count === null ? t('Xuất két') : t('Xuất {count} mục trong két', { count })}
-      submitLabel={t('Chọn nơi lưu…')}
+      title={
+        count === null
+          ? t('Export the vault')
+          : t('Export {count} vault {count:item|items}', { count })
+      }
+      submitLabel={t('Choose where to save…')}
       submitDisabled={!isReady}
       danger={!isSealed}
       onClose={() => close()}
@@ -74,45 +80,47 @@ function ExportDialog({
     >
       <div className={styles.row}>
         <Segmented
-          label={t('Cách ghi file')}
+          label={t('File format')}
           value={kind}
           options={[
-            { value: 'sealed', label: t('Mã hóa bằng mật khẩu') },
-            { value: 'plain', label: t('Không mã hóa') },
+            { value: 'sealed', label: t('Encrypt with a password') },
+            { value: 'plain', label: t('Not encrypted') },
           ]}
           onChange={setKind}
         />
       </div>
       {isSealed ? (
         <>
-          <p className={styles.words}>{t('Máy nhận cần {app} và mật khẩu này để mở file.')}</p>
+          <p className={styles.words}>
+            {t('The other machine needs {app} and this password to open the file.')}
+          </p>
           <TextField
             key="password"
-            label={t('Mật khẩu của file')}
+            label={t('File password')}
             type="password"
             autoComplete="new-password"
             value={password}
             onChange={setPassword}
           />
           <TextField
-            label={t('Gõ lại mật khẩu')}
+            label={t('Type the password again')}
             type="password"
             autoComplete="new-password"
             value={again}
             onChange={setAgain}
-            error={again && again !== password ? t('Hai lần gõ khác nhau') : null}
+            error={again && again !== password ? t("The two don't match") : null}
           />
         </>
       ) : (
         <>
           <Banner kind="warn">
             {t(
-              'Mọi giá trị nằm trong file dưới dạng chữ thường. Ai có file, kể cả app sao lưu hay đồng bộ thư mục, đều đọc được.',
+              'Every value is written to the file as plain text. Anyone with the file can read it, including backup and folder sync apps.',
             )}
           </Banner>
           <TextField
             key="phrase"
-            label={t('Gõ “{phrase}” để xác nhận', { phrase })}
+            label={t('Type “{phrase}” to confirm', { phrase })}
             value={typed}
             onChange={setTyped}
           />

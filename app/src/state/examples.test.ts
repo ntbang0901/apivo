@@ -29,7 +29,7 @@ describe('ví dụ trong tab riêng', () => {
   it('request theo bản gốc chỉ cho xem ví dụ, nơi giữ chúng là bản gốc', () => {
     expect(ownerOf('ok')).toBe('gốc');
     expect(itemOf({ type: 'example', id: 'lỗi' })).toBe('gốc');
-    expect(ownerOf('không có')).toBeNull();
+    expect(ownerOf('none')).toBeNull();
   });
 
   it('sửa ví dụ là sửa bản chưa lưu của request chứa nó, ví dụ khác giữ nguyên', () => {

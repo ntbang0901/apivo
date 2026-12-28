@@ -10,7 +10,6 @@ import { CompareLabel, CompareTab, compareName } from './compare/CompareTab';
 import { exampleCompare, responseCompare, sendsCompare } from './compare/menus';
 import { COMPARE, openCompare } from './compare/sides';
 import { ExampleLabel, ExampleTab } from './ExampleTab';
-import { english } from './english';
 import { exampleEntries, requestEntries, responseEntries } from './menus';
 import { exampleName } from './names';
 import { isInExample, openInExample } from './places';
@@ -18,6 +17,7 @@ import { SavedNotice } from './SavedNotice';
 import { SaveTool } from './SaveTool';
 import { saveAsExample } from './save';
 import { ShowExample, ShownNotice, shownExample } from './show';
+import { vietnamese } from './vietnamese';
 import { createExample, tryExample } from './work';
 
 const activeRequest = () => {
@@ -38,7 +38,7 @@ const activeExample = () => {
 
 export const examples: Feature = {
   id: 'examples',
-  english,
+  vietnamese,
   tabs: [
     { type: COMPARE, component: CompareTab, label: CompareLabel, name: compareName },
     {
@@ -51,7 +51,7 @@ export const examples: Feature = {
   commands: [
     {
       id: 'example.save',
-      title: () => t('Lưu response làm ví dụ'),
+      title: () => t('Save response as example'),
       shortcut: 'Mod+Shift+E',
       icon: BookmarkPlus,
       enabled: () => savable() !== null,
@@ -63,7 +63,7 @@ export const examples: Feature = {
     },
     {
       id: 'response.compare',
-      title: () => t('So response với…'),
+      title: () => t('Compare response with…'),
       icon: GitCompare,
       enabled: () => savable() !== null,
       menu: ['request', 132],
@@ -74,7 +74,7 @@ export const examples: Feature = {
     },
     {
       id: 'example.new',
-      title: () => t('Thêm ví dụ trống cho request này'),
+      title: () => t('Add an empty example to this request'),
       icon: BookmarkPlus,
       enabled: () => activeRequest() !== null,
       menu: ['request', 135],
@@ -85,7 +85,7 @@ export const examples: Feature = {
     },
     {
       id: 'example.try',
-      title: () => t('Dùng thử ví dụ đang mở'),
+      title: () => t('Try the open example'),
       icon: FlaskConical,
       enabled: () => activeExample() !== null,
       menu: ['request', 140],

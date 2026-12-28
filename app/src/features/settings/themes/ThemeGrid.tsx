@@ -22,7 +22,7 @@ interface Props {
  */
 export function ThemeGrid({ label, themes, selected, onChoose }: Props) {
   useStopPreview();
-  const contrast = t('Tương phản cao');
+  const contrast = t('High contrast');
   const hasSelected = themes.some(({ id }) => id === selected);
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.nativeEvent.isComposing) return;

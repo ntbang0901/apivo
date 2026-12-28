@@ -25,6 +25,6 @@ describe('giải thích mã trạng thái', () => {
 
   it('mã lạ thì hiểu theo chữ số đầu, ngoài chuẩn thì nói rõ', () => {
     expect(explainStatus(499 + 100)).toContain('Server gặp lỗi');
-    expect(explainStatus(999)).toContain('không nằm trong chuẩn');
+    expect(explainStatus(999)).toContain('không nằm in chuẩn');
   });
 });

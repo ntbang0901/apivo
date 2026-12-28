@@ -34,8 +34,8 @@ function Sections({ id, kind, under }: Props & { kind: Kind }) {
         row="edit"
         label={
           kind === 'request'
-            ? t('Các mục của request')
-            : t('Các mục của {name}', { name: kindTitle(kind) })
+            ? t('Request sections')
+            : t('{name} sections', { name: kindTitle(kind) })
         }
         sections={sections}
         current={current.id}

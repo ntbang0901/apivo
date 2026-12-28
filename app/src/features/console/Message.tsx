@@ -34,8 +34,8 @@ export function Message({ body }: { body: ConsoleBody }): ReactNode {
         <>
           <span className={styles.about}>
             {body.problem.phase === 'beforeRequest'
-              ? t('Script trước khi gửi của {owner}', { owner: body.problem.owner })
-              : t('Script sau khi nhận của {owner}', { owner: body.problem.owner })}
+              ? t('{owner} pre-request script', { owner: body.problem.owner })
+              : t('{owner} post-response script', { owner: body.problem.owner })}
           </span>{' '}
           <LongText text={`${body.problem.name}: ${body.problem.message}`} limit={LONG} />
         </>
@@ -76,7 +76,7 @@ function Query({
         <span className={styles.failure}>{sentence(error)}</span>
       ) : (
         <span className={styles.about}>
-          {t('{count} dòng', { count: rows ?? 0 })} · {formatMs(elapsed)}
+          {t('{count} {count:row|rows}', { count: rows ?? 0 })} · {formatMs(elapsed)}
         </span>
       )}
     </>
@@ -120,7 +120,9 @@ function Traffic({ hops, error, source }: Extract<ConsoleBody, { type: 'traffic'
       {hops.length > 0 && <span className={styles.about}>{formatMs(total)}</span>}
       {source !== 'request' && <span className={styles.about}>{sourceName(source)}</span>}
       {hops.length > 1 && (
-        <span className={styles.about}>{t('{count} lượt', { count: hops.length })}</span>
+        <span className={styles.about}>
+          {t('{count} {count:round trip|round trips}', { count: hops.length })}
+        </span>
       )}
     </span>
   );
@@ -129,8 +131,8 @@ function Traffic({ hops, error, source }: Extract<ConsoleBody, { type: 'traffic'
 const sourceName = (source: TrafficSource) =>
   ({
     request: '',
-    login: t('để đăng nhập'),
-    script: t('do script gửi'),
-    nested: t('do script chạy một request khác'),
-    token: t('để lấy token'),
+    login: t('to sign in'),
+    script: t('sent by a script'),
+    nested: t('another request run by a script'),
+    token: t('to get a token'),
   })[source];

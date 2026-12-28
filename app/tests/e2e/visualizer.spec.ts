@@ -39,7 +39,7 @@ async function open(
 }
 
 const visualize = async (page: Page) => {
-  const button = page.getByRole('button', { name: 'Hiển thị', exact: true });
+  const button = page.getByRole('button', { name: 'Visualize', exact: true });
   if ((await button.getAttribute('aria-pressed')) !== 'true') await button.click();
 };
 
@@ -101,14 +101,14 @@ test('dựng bảng bằng pm.visualizer, mở link ra ngoài, mở tab riêng v
   await expect
     .poll(() => page.evaluate(() => (window as unknown as { opened: string[] }).opened))
     .toEqual(['https://example.com/sach', 'https://example.com/cot']);
-  await expect(page.getByText('Đã mở link bằng trình duyệt').first()).toBeVisible();
+  await expect(page.getByText('Opened the link in your browser').first()).toBeVisible();
 
-  await page.getByRole('button', { name: 'Lưu thành file HTML…' }).click();
+  await page.getByRole('button', { name: 'Save as HTML file…' }).click();
   const path = join(bridge.folder, 'sach.html');
-  const dialog = page.getByRole('dialog', { name: 'Lưu trang hiển thị' });
+  const dialog = page.getByRole('dialog', { name: 'Save visualizer page' });
   await dialog.getByRole('textbox').fill(path);
   await page.keyboard.press('Enter');
-  await expect(page.getByText('Đã lưu trang hiển thị')).toBeVisible();
+  await expect(page.getByText('Visualizer page saved')).toBeVisible();
   expect(await readFile(path, 'utf8')).toContain('Số đỏ');
   const saved = await page.context().newPage();
   await saved.goto(pathToFileURL(path).href);
@@ -117,9 +117,9 @@ test('dựng bảng bằng pm.visualizer, mở link ra ngoài, mở tab riêng v
 
   // Lời báo ở góc dưới đang đè lên nút. Để chuột chỗ khác cho chúng tự tắt.
   await page.mouse.move(2, 2);
-  const notices = page.getByRole('region', { name: 'Thông báo' });
-  await expect(notices.getByRole('button', { name: 'Đóng' })).toHaveCount(0, { timeout: 10_000 });
-  await page.getByRole('button', { name: 'Mở trong tab riêng' }).click();
+  const notices = page.getByRole('region', { name: 'Notifications' });
+  await expect(notices.getByRole('button', { name: 'Close' })).toHaveCount(0, { timeout: 10_000 });
+  await page.getByRole('button', { name: 'Open in its own tab' }).click();
   await expect(page.getByRole('tab', { name: 'Hiển thị · Sách', selected: true })).toBeVisible();
   await expect(inside(page).getByRole('cell', { name: 'Số đỏ' })).toBeVisible();
 });
@@ -134,20 +134,20 @@ test('chạy lại test thì trang đang mở đổi theo script mới', async (
   const page = await open(openApp, workspace, `${server.url}/books`, show('một'));
   await visualize(page);
   await expect(inside(page).getByRole('heading')).toHaveText('một');
-  await page.getByRole('button', { name: 'Mở trong tab riêng' }).click();
+  await page.getByRole('button', { name: 'Open in its own tab' }).click();
   await expect(inside(page).getByRole('heading')).toHaveText('một');
 
-  const tabs = page.getByRole('tablist', { name: 'Các tab' });
+  const tabs = page.getByRole('tablist', { name: 'Tabs' });
   await tabs.getByRole('tab', { name: /^(GET )?Sách/ }).click();
-  await tab(page, 'Các mục của request', /Scripts/).click();
-  await tab(page, 'Lúc chạy script', /Sau khi nhận/).click();
+  await tab(page, 'Request sections', /Scripts/).click();
+  await tab(page, 'When to run', /Post-response/).click();
   await page.locator('.cm-content').filter({ visible: true }).first().click();
   await page.keyboard.press('Meta+a');
   await page.keyboard.insertText(show('hai'));
   await page.keyboard.press('Meta+Shift+P');
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.keyboard.insertText('Chạy lại test với response');
-  await page.getByRole('option', { name: /Chạy lại test với response/ }).click();
+  await page.getByRole('option', { name: /Run lại test với response/ }).click();
 
   await expect(inside(page).getByRole('heading')).toHaveText('hai');
   await tabs.getByRole('tab', { name: /Hiển thị · Sách/ }).click();
@@ -201,7 +201,7 @@ test('hàm có sẵn và hàm gửi kèm của mẫu Handlebars chạy đúng', 
     /\{\s*"a": 1\s*\}/,
     'x, y (2 và 1)',
     'SÁCH',
-    'trường trùng tên hàm: dài hôm nay',
+    'trường trùng tên hàm: dài today',
   ]);
 });
 
@@ -279,12 +279,12 @@ test('trang hiển thị không ra được khỏi khung của nó', async ({ op
   const token = new URLSearchParams(new URL(address).hash.slice(1)).get('token') ?? 'token=';
   await expect(lines.filter({ hasText: 'address:' })).not.toContainText(token);
   await expect(inside(page).getByRole('alert').first()).toContainText(
-    'Trang hiển thị bị chặn một việc',
+    'The visualizer page was blocked from doing something',
   );
 
   await inside(page).getByRole('button', { name: 'Gửi form' }).click();
   await inside(page).getByRole('button', { name: 'Đi chỗ khác' }).click();
-  await page.getByRole('button', { name: 'Tải lại trang' }).click();
+  await page.getByRole('button', { name: 'Reload page' }).click();
   await inside(page).getByRole('button', { name: 'Tự viết lại trang' }).click();
   // Chờ đủ lâu cho một request lọt ra kịp tới server.
   await page.waitForTimeout(1000);
@@ -302,9 +302,9 @@ test('vẽ response thành bảng bằng một lần bấm, và mẫu hỏng th�
   server.files.set('/books', BOOKS);
   const page = await open(openApp, workspace, `${server.url}/books`, '');
   await expect(page.getByRole('img', { name: '200' }).or(page.getByText('200'))).not.toHaveCount(0);
-  await page.getByRole('button', { name: 'Việc khác với response' }).click();
-  await page.getByRole('menuitem', { name: 'Vẽ response thành bảng' }).click();
-  await expect(page.getByRole('button', { name: 'Hiển thị', exact: true })).toHaveAttribute(
+  await page.getByRole('button', { name: 'More actions for the response' }).click();
+  await page.getByRole('menuitem', { name: 'Render the response as a table' }).click();
+  await expect(page.getByRole('button', { name: 'Visualize', exact: true })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
@@ -313,14 +313,14 @@ test('vẽ response thành bảng bằng một lần bấm, và mẫu hỏng th�
   expect(server.received).toHaveLength(1);
 
   // Đoạn mẫu trong menu "Chèn mẫu" chạy được như nó viết.
-  await tab(page, 'Các mục của request', /Scripts/).click();
-  await tab(page, 'Lúc chạy script', /Sau khi nhận/).click();
+  await tab(page, 'Request sections', /Scripts/).click();
+  await tab(page, 'When to run', /Post-response/).click();
   const editor = page.locator('.cm-content').filter({ visible: true }).first();
   await editor.click();
   await page.keyboard.press('Meta+a');
   await page.keyboard.press('Backspace');
-  await page.getByRole('combobox', { name: 'Chèn mẫu' }).click();
-  await page.getByRole('option', { name: 'Vẽ response thành bảng' }).click();
+  await page.getByRole('combobox', { name: 'Insert snippet' }).click();
+  await page.getByRole('option', { name: 'Render the response as a table' }).click();
   await page.getByRole('button', { name: 'Gửi', exact: true }).click();
   await visualize(page);
   await expect(inside(page).getByRole('rowheader', { name: 'items' })).toBeVisible();
@@ -329,6 +329,8 @@ test('vẽ response thành bảng bằng một lần bấm, và mẫu hỏng th�
   await page.keyboard.press('Meta+a');
   await page.keyboard.insertText("pm.visualizer.set('<p>\\n{{#each items}}', { items: [] });");
   await page.getByRole('button', { name: 'Gửi', exact: true }).click();
-  await expect(inside(page).getByRole('alert')).toContainText('Mẫu Handlebars bị lỗi');
-  await expect(inside(page).getByRole('alert')).toContainText('Dòng 2');
+  await expect(inside(page).getByRole('alert')).toContainText(
+    'The Handlebars template has an error',
+  );
+  await expect(inside(page).getByRole('alert')).toContainText('Line 2');
 });

@@ -44,7 +44,7 @@ function start(preview: () => Promise<RunRowsPreview>, first: RunRows | null = n
 test('ID viết tay có dấu cách vẫn chọn đúng view', async () => {
   const { seen } = start(async () => answer('An'));
 
-  await userEvent.click(screen.getByRole('combobox', { name: 'View làm dữ liệu' }));
+  await userEvent.click(screen.getByRole('combobox', { name: 'View used as data' }));
   await userEvent.click(await screen.findByRole('option', { name: 'Khách / Huế' }));
 
   expect(seen).toEqual([{ dataset: 'd 1', view: 'view của Huế', params: [] }]);
@@ -83,10 +83,10 @@ test('view có tham số chưa điền thì mời điền, chứ chưa báo lỗ
     view: 'v2',
     params: [],
   });
-  expect(screen.getByText('Điền tham số thì các dòng dữ liệu hiện ở đây.')).toBeInTheDocument();
+  expect(screen.getByText('Fill in the parameters to see the rows here.')).toBeInTheDocument();
   expect(engine.paramsOf('dataset.preview')).toHaveLength(0);
 
-  await userEvent.type(screen.getByRole('textbox', { name: 'Tham số 1' }), 'H');
+  await userEvent.type(screen.getByRole('textbox', { name: 'Parameter 1' }), 'H');
 
   expect(seen.at(-1)).toEqual({ dataset: 'd 1', view: 'v2', params: ['H'] });
   expect(await screen.findByRole('cell', { name: 'An' })).toBeInTheDocument();

@@ -7,11 +7,11 @@ import { undoable } from '../undo';
 export async function clearMessages(log: string): Promise<void> {
   try {
     await call('live.clear', { log });
-    undoable(t('Đã xóa các tin'), async () => {
+    undoable(t('Messages cleared'), async () => {
       if (await call('live.restore', { log })) return;
-      toast(t('Không còn đưa lại được các tin đã xóa'), { kind: 'warn' });
+      toast(t("The cleared messages can't be brought back anymore"), { kind: 'warn' });
     });
   } catch (error) {
-    toastError(t('Chưa xóa được các tin'), error);
+    toastError(t("Couldn't clear the messages"), error);
   }
 }

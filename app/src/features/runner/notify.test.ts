@@ -42,10 +42,10 @@ test('đang ở tab khác thì báo ở góc màn hình, app nằm nền thì nh
   engine.emit({ type: 'runEnded', entry });
   await settled();
   expect(toast).toHaveBeenCalledWith(
-    'Chạy xong “Kho”',
+    '“Kho” finished',
     expect.objectContaining({
       kind: 'warn',
-      description: '2 request hỏng, đã chạy 5/5 request',
+      description: '2 request hỏng, 5/5 requests ran',
     }),
   );
   expect(notify).not.toHaveBeenCalled();

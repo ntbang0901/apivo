@@ -8,11 +8,11 @@ import { Page } from './Page';
 afterEach(() => void delete platform.inspectVisualizer);
 
 const view = { template: '<b>{{a}}</b>', data: { a: 1 }, options: null };
-const name = 'Công cụ kiểm tra trang hiển thị';
+const name = 'Inspect visualizer page';
 const show = () => {
   fakeEngine({ 'visualizer.page': () => ({ name: 'visualizer/1' }) });
   render(<Page id="xem" view={view} />);
-  return screen.findByTitle('Trang hiển thị');
+  return screen.findByTitle('Visualizer page');
 };
 
 test('không có công cụ kiểm tra thì không vẽ nút', async () => {

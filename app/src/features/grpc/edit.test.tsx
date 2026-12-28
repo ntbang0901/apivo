@@ -36,7 +36,7 @@ const now = (id: string) => docOf(id)?.doc as unknown as GrpcDoc;
 const http = (id: string) => docOf(id)?.doc as unknown as RequestDoc;
 
 beforeEach(() => {
-  document.documentElement.lang = 'vi';
+  document.documentElement.lang = 'en';
   fakeEngine({ 'variables.visible': () => [], 'item.lineage': () => [] });
   fillWorld();
 });
@@ -48,7 +48,7 @@ async function toHttp(id: string): Promise<void> {
       <ToastHost />
     </>,
   );
-  await userEvent.click(screen.getByRole('button', { name: 'Loại request: gRPC' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Request type: gRPC' }));
   await userEvent.click(await screen.findByRole('menuitem', { name: 'HTTP' }));
 }
 
@@ -86,7 +86,7 @@ describe('đổi giữa HTTP và gRPC khi chưa lưu', () => {
     await toHttp(id);
     expect(http(id).url).toBe('https://shop.test');
     editDoc<'request'>(id, { url: 'https://shop.test/v2' });
-    await userEvent.click(await screen.findByRole('button', { name: 'Hoàn tác' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Undo' }));
     expect(now(id)).toMatchObject({ kind: 'grpc', method: 'a.B/C', url: 'https://shop.test/v2' });
   });
 });
@@ -105,12 +105,12 @@ describe('bảng metadata', () => {
       }),
     );
     render(<Metadata id={id} />);
-    expect(screen.getByTitle(/Tên này do gRPC đặt/)).toBeInTheDocument();
-    expect(screen.getByTitle(/Metadata chỉ nhận chữ không dấu/)).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Đổi chữ này sang base64' }));
+    expect(screen.getByTitle(/gRPC sets this name itself/)).toBeInTheDocument();
+    expect(screen.getByTitle(/Metadata values must be plain ASCII/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Convert this text to base64' }));
     expect(now(id).metadata[2]?.value).toBe('xJHGoW4=');
     await userEvent.click(
-      screen.getByRole('button', { name: 'Đổi thành x-ghi-chu-bin dạng base64' }),
+      screen.getByRole('button', { name: 'Change to x-ghi-chu-bin with a base64 value' }),
     );
     expect(now(id).metadata[1]).toMatchObject({ name: 'x-ghi-chu-bin', value: 'xJHGoW4=' });
   });
@@ -118,7 +118,7 @@ describe('bảng metadata', () => {
   it('tên viết thường, trừ tên biến nằm trong đó', async () => {
     const id = newDraft(blankGrpc({ metadata: [row('', '1')] }));
     render(<Metadata id={id} />);
-    const [name] = screen.getAllByRole('combobox', { name: /Tên/ });
+    const [name] = screen.getAllByRole('combobox', { name: /Name/ });
     act(() => name?.focus());
     await userEvent.paste('X-{{TenCot}}-ID');
     expect(now(id).metadata[0]?.name).toBe('x-{{TenCot}}-id');
@@ -131,7 +131,7 @@ describe('bảng metadata', () => {
   ])('giá trị -bin %s đúng hay sai như phần ruột đọc', (value, right) => {
     const id = newDraft(blankGrpc({ metadata: [row('x-raw-bin', value)] }));
     render(<Metadata id={id} />);
-    const fix = screen.queryByRole('button', { name: 'Đổi chữ này sang base64' });
+    const fix = screen.queryByRole('button', { name: 'Convert this text to base64' });
     expect(fix === null).toBe(right);
   });
 
@@ -140,11 +140,11 @@ describe('bảng metadata', () => {
     render(<Metadata id={id} />);
     expect(
       screen.getByText(
-        'Tên x-người-dùng chỉ được gồm chữ không dấu, số và - _ . nên chưa gọi được.',
+        "Name x-người-dùng can only use unaccented letters, digits and - _ . so the call can't be made yet.",
       ),
     ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /base64/ })).toBeNull();
-    expect(screen.getByTitle(/Tên metadata chỉ được gồm/)).toBeInTheDocument();
+    expect(screen.getByTitle(/Metadata names can only use/)).toBeInTheDocument();
   });
 });
 
@@ -218,7 +218,7 @@ describe('tin đã soạn', () => {
     );
     await userEvent.click(screen.getByRole('button', { name: 'Xóa B' }));
     editDoc<'grpc'>(id, { messages: [{ name: 'A', text: 'a đã sửa' }] });
-    await userEvent.click(await screen.findByRole('button', { name: 'Hoàn tác' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Undo' }));
     expect(now(id).messages).toEqual([
       { name: 'A', text: 'a đã sửa' },
       { name: 'B', text: 'b' },
@@ -281,10 +281,10 @@ describe('dùng định nghĩa cho cả collection', () => {
         <ToastHost />
       </>,
     );
-    await userEvent.click(screen.getByRole('button', { name: 'Dùng cho cả collection' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Use for the whole collection' }));
     await waitFor(() => expect(now('don').definition).toBeNull());
     expect(saved).toMatchObject({ grpc: own });
-    await userEvent.click(await screen.findByRole('button', { name: 'Hoàn tác' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Undo' }));
     await waitFor(() => expect(saved).toMatchObject({ grpc: files('proto/cu.proto') }));
     expect(now('don')).toMatchObject(own);
   });
@@ -297,12 +297,12 @@ describe('định nghĩa protobuf', () => {
       { id: 'shop', doc: { kind: 'collection', ...blankCollection('Cửa hàng') }, open: true },
       { id: 'kho', doc: { kind: 'folder', ...blankFolder('Kho') }, parent: 'shop', open: true },
     ]);
-    const source = () => screen.getByRole('combobox', { name: 'Lấy định nghĩa từ' });
+    const source = () => screen.getByRole('combobox', { name: 'Get the definition from' });
     const { rerender } = render(<GroupSection id="shop" />);
-    expect(source()).toHaveTextContent('Không đặt');
-    expect(screen.queryByText('Cấp này không đặt gì')).toBeNull();
+    expect(source()).toHaveTextContent('Not set');
+    expect(screen.queryByText('This level sets nothing')).toBeNull();
     rerender(<GroupSection id="kho" />);
-    expect(source()).toHaveTextContent('Theo cấp trên');
+    expect(source()).toHaveTextContent('Inherit');
   });
 
   it('file thiếu import thì có nút chọn thư mục chứa nó, chỉ chép phần cần', async () => {
@@ -335,7 +335,7 @@ describe('định nghĩa protobuf', () => {
       />,
     );
     await userEvent.click(
-      screen.getByRole('button', { name: 'Chọn thư mục chứa common/page.proto' }),
+      screen.getByRole('button', { name: 'Choose the folder that contains common/page.proto' }),
     );
     await waitFor(() =>
       expect(saved).toMatchObject({ files: ['proto/shop.proto'], importPaths: ['proto/chung'] }),
@@ -363,11 +363,11 @@ it('mẫu header chèn được vào metadata và hoàn tác được, tên vi�
       <ToastHost />
     </>,
   );
-  await userEvent.click(screen.getByRole('button', { name: 'Chèn mẫu…' }));
-  await userEvent.click(await screen.findByRole('button', { name: 'Chèn mẫu Nội bộ' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Insert preset…' }));
+  await userEvent.click(await screen.findByRole('button', { name: 'Insert preset Nội bộ' }));
   await waitFor(() =>
     expect(now(id).metadata).toEqual([row('x-ma', '2'), row('x-nguon', '{{nguon}}')]),
   );
-  await userEvent.click(await screen.findByRole('button', { name: 'Hoàn tác' }));
+  await userEvent.click(await screen.findByRole('button', { name: 'Undo' }));
   expect(now(id).metadata).toEqual([before]);
 });

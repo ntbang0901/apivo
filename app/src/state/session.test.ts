@@ -166,7 +166,7 @@ test('workspace mới không mở được thì ở lại chỗ cũ, chữ đang
 test('workspace mở lần trước không còn thì về màn hình chào và nói vì sao', async () => {
   onDisk({}, { lastWorkspace: '/mat' });
   await start();
-  expect(now()).toMatchObject({ phase: 'welcome', problem: 'Không thấy thư mục' });
+  expect(now()).toMatchObject({ phase: 'welcome', problem: 'Folder is missing' });
 });
 
 test('mỗi cửa sổ ở lại workspace của nó, dù cửa sổ khác vừa mở cái khác', async () => {

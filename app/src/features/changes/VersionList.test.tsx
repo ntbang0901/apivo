@@ -14,7 +14,7 @@ it('mục chưa đặt tên vẫn thấy được trong lịch sử thay đổi'
   };
   const version = { reference: 'local:1', at: 1, author: null, title: null, items: [item] };
   render(<VersionList versions={[version]} onOpen={() => {}} />);
-  expect(screen.getByRole('button', { name: /Chưa đặt tên/ })).toBeVisible();
+  expect(screen.getByRole('button', { name: /Untitled/ })).toBeVisible();
 });
 
 it('một lần nhập hàng nghìn mục thì vẽ từng khúc', async () => {
@@ -30,7 +30,7 @@ it('một lần nhập hàng nghìn mục thì vẽ từng khúc', async () => {
   const onOpen = vi.fn();
   render(<VersionList versions={[version]} onOpen={onOpen} />);
   expect(screen.getAllByRole('listitem').length).toBeLessThan(30);
-  await userEvent.click(screen.getByRole('button', { name: /Xem thêm 4980 mục/ }));
+  await userEvent.click(screen.getByRole('button', { name: /Show 4980 more/ }));
   await userEvent.click(screen.getByRole('button', { name: /Request 39$/ }));
   expect(onOpen).toHaveBeenCalledWith(version, items[39]);
 });

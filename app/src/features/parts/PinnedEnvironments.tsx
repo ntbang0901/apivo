@@ -15,12 +15,12 @@ export function PinnedEnvironments({ collection }: { collection: string }) {
   const pins = usePins(collection);
   const others = environments.filter((id) => !pins.includes(id));
   const change = (work: typeof pin, id: string) =>
-    void attempt(t('Chưa đổi được môi trường được ghim'), () => work(collection, id));
+    void attempt(t("Couldn't change the pinned environments"), () => work(collection, id));
   return (
     <div>
-      <h3 className={styles.label}>{t('Môi trường nên dùng')}</h3>
+      <h3 className={styles.label}>{t('Recommended environments')}</h3>
       {pins.length > 0 ? (
-        <ul className={styles.list} aria-label={t('Môi trường nên dùng')}>
+        <ul className={styles.list} aria-label={t('Recommended environments')}>
           {pins.map((id, index) => {
             const node = nodes[id];
             if (!node) return null;
@@ -32,17 +32,17 @@ export function PinnedEnvironments({ collection }: { collection: string }) {
                   <span className={styles.name}>{name}</span>
                 </button>
                 {index === 0 ? (
-                  <span className={styles.note}>{t('mặc định')}</span>
+                  <span className={styles.note}>{t('default')}</span>
                 ) : (
                   <IconButton
-                    label={t('Đặt {name} làm mặc định', { name })}
+                    label={t('Make {name} the default', { name })}
                     icon={Star}
                     size="sm"
                     onClick={() => change(makeDefault, id)}
                   />
                 )}
                 <IconButton
-                  label={t('Bỏ ghim {name}', { name })}
+                  label={t('Unpin {name}', { name })}
                   icon={X}
                   size="sm"
                   onClick={() => change(unpin, id)}
@@ -54,8 +54,8 @@ export function PinnedEnvironments({ collection }: { collection: string }) {
       ) : (
         <p className={styles.hint}>
           {environments.length > 0
-            ? t('Ghim một môi trường thì app tự bật nó khi bạn chuyển sang collection này.')
-            : t('Workspace chưa có môi trường nào.')}
+            ? t('Pin an environment and the app switches to it when you move to this collection.')
+            : t('This workspace has no environments yet.')}
         </p>
       )}
       {others.length > 0 && (
@@ -68,7 +68,7 @@ export function PinnedEnvironments({ collection }: { collection: string }) {
           }))}
         >
           <Button size="sm" icon={Pin}>
-            {t('Ghim môi trường')}
+            {t('Pin an environment')}
           </Button>
         </Menu>
       )}

@@ -82,11 +82,11 @@ test('việc xong dưới 200 ms thì chỉ có vạch chạy, việc lâu thì 
   expect(mistimed(sending, sent, done)).toEqual([]);
   expect(sending.filter(({ what }) => what === 'bar')).toHaveLength(1);
 
-  await page.getByRole('combobox', { name: 'Địa chỉ' }).fill(`${server.url}/slow?ms=1500`);
+  await page.getByRole('combobox', { name: 'URL' }).fill(`${server.url}/slow?ms=1500`);
   await page.keyboard.press('Meta+Enter');
   await expect(page.locator('[data-waiting="bar"]')).toBeVisible();
   // Response cũ vẫn ở đó trong lúc chờ, cùng nút Hủy và thời gian đang trôi.
-  await expect(page.getByRole('button', { name: /^Hủy/ })).toContainText(' s');
+  await expect(page.getByRole('button', { name: /^Cancel/ })).toContainText(' s');
   await expect(page.getByText('200 OK').filter({ visible: true })).toBeVisible();
 });
 
@@ -100,7 +100,7 @@ test('giảm chuyển động thì vẫn biết đang chờ mà không có gì l
   await page.keyboard.press('Meta+t');
   await page.keyboard.type(`${server.url}/slow?ms=3000`);
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('status').filter({ hasText: 'Đã gửi' })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'Sent' })).toBeVisible();
   await expect(page.locator('[data-waiting="bar"]')).toBeVisible();
   const endless = await page.evaluate(
     () =>

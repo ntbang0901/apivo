@@ -41,7 +41,7 @@ export function VaultPick({ value, onPick, suggestedName, size = 'md' }: Props) 
     if (name) onPick(vaultPlace(name));
   };
   const entries = (): MenuEntry[] => [
-    { heading: items.length ? t('Lấy từ két') : t('Két đang trống') },
+    { heading: items.length ? t('Use a vault value') : t('The vault is empty') },
     ...items.map(({ name, note }) => ({
       label: name,
       hint: vaultTrouble(name, items) ?? note,
@@ -50,19 +50,24 @@ export function VaultPick({ value, onPick, suggestedName, size = 'md' }: Props) 
     })),
     '-',
     {
-      label: isPlain ? t('Cất giá trị đang gõ vào két…') : t('Thêm vào két…'),
+      label: isPlain ? t('Move the typed value to the vault…') : t('Add to the vault…'),
       icon: Plus,
       onSelect: () => void add(),
     },
     current !== null && {
-      label: t('Mở trong két'),
+      label: t('Open in the vault'),
       icon: SquareArrowOutUpRight,
       onSelect: () => openVault(current),
     },
   ];
   return (
     <Menu items={entries} align="end">
-      <IconButton label={t('Chọn từ két')} icon={Vault} size={size} active={current !== null} />
+      <IconButton
+        label={t('Choose from the vault')}
+        icon={Vault}
+        size={size}
+        active={current !== null}
+      />
     </Menu>
   );
 }
@@ -78,10 +83,10 @@ export function VaultValue({ value }: { value: string }) {
   if (trouble) return <p className={styles.trouble}>{trouble}</p>;
   return (
     <p className={styles.value}>
-      {t('Giá trị trong két:')}{' '}
+      {t('Value in the vault:')}{' '}
       <span className={seen === null ? undefined : 'mono selectable'}>{seen ?? '••••••••'}</span>
       <IconButton
-        label={seen === null ? t('Hiện giá trị') : t('Che giá trị')}
+        label={seen === null ? t('Show value') : t('Hide value')}
         icon={seen === null ? Eye : EyeOff}
         size="sm"
         onClick={() => void toggle()}

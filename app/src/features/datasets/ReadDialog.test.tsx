@@ -35,5 +35,5 @@ test('sheet đã lưu không còn thì vẫn chọn được sheet khác', async
 
   expect(await screen.findByRole('combobox', { name: 'Sheet' })).toBeInTheDocument();
   expect(screen.getByText(/ile không có sheet "Cũ"/)).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Lưu' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
 });

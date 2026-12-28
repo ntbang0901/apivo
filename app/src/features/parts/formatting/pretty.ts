@@ -26,7 +26,7 @@ export async function pretty(text: string, kind: FormatKind, indent: string): Pr
           brace_style: 'collapse,preserve-inline' as 'preserve-inline',
         });
   if (!layoutChanges(text, next)) {
-    throw new Error(t('Làm đẹp ở đây sẽ đổi cả nội dung, nên chữ được giữ nguyên'));
+    throw new Error(t('Formatting this would change its content, so the text was kept as it is'));
   }
   return next;
 }

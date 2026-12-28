@@ -44,7 +44,7 @@ export function TrashView() {
         kind="error"
         actions={
           <Button size="sm" onClick={reload}>
-            {t('Thử lại')}
+            {t('Try again')}
           </Button>
         }
       >
@@ -56,8 +56,10 @@ export function TrashView() {
   if (!items.length) {
     return (
       <div className={styles.trash}>
-        <EmptyState icon={Trash2} title={t('Thùng rác trống')}>
-          {t('Request, folder, collection và môi trường bạn xóa sẽ nằm ở đây để lấy lại được.')}
+        <EmptyState icon={Trash2} title={t('The trash is empty')}>
+          {t(
+            'Requests, folders, collections and environments you delete stay here so you can get them back.',
+          )}
         </EmptyState>
       </div>
     );
@@ -66,7 +68,7 @@ export function TrashView() {
     <div className={styles.trash}>
       <div className={styles.bar}>
         <SearchField
-          label={t('Tìm theo tên')}
+          label={t('Search by name')}
           value={query}
           onChange={setQuery}
           className={styles.search}
@@ -76,7 +78,7 @@ export function TrashView() {
             label="Workspace"
             value={only}
             options={[
-              { value: null, label: t('Mọi workspace') },
+              { value: null, label: t('All workspaces') },
               ...[...workspaces].map(([value, label]) => ({ value, label })),
             ]}
             onChange={setWorkspace}
@@ -89,8 +91,8 @@ export function TrashView() {
           onClick={() => void purge(shown)}
         >
           {!shown.length || shown.length === items.length
-            ? t('Dọn hết…')
-            : t('Xóa hẳn {count} mục đang hiện…', { count: shown.length })}
+            ? t('Empty trash…')
+            : t('Delete the {count} shown…', { count: shown.length })}
         </Button>
       </div>
       {shown.length ? (
@@ -105,7 +107,7 @@ export function TrashView() {
         </div>
       ) : (
         <EmptyState
-          title={t('Không có gì khớp')}
+          title={t('Nothing matches')}
           actions={
             <Button
               onClick={() => {
@@ -113,7 +115,7 @@ export function TrashView() {
                 setWorkspace(null);
               }}
             >
-              {t('Bỏ lọc')}
+              {t('Clear filter')}
             </Button>
           }
         />
@@ -139,7 +141,7 @@ export function TrashLabel() {
   return (
     <>
       <Trash2 size={14} aria-hidden />
-      <span>{t('Thùng rác')}</span>
+      <span>{t('Trash')}</span>
     </>
   );
 }

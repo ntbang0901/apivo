@@ -101,8 +101,8 @@ const tried = (trials: Record<string, string>, found: VisibleVariable[]): Visibl
 
 /** Tên nơi giữ biến, để hiện cho người dùng. */
 export function originOf({ origin, scope, scopeName }: VisibleVariable): string {
-  if (scope === TRIAL) return t('Giá trị thử');
-  if (scope === VAULT) return t('Két');
+  if (scope === TRIAL) return t('Temporary value');
+  if (scope === VAULT) return t('Vault');
   const name = nameOf({ id: scope, name: scopeName });
   return origin === 'dataset' ? t('Dataset {name}', { name }) : name;
 }

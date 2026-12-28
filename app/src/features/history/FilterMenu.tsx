@@ -28,7 +28,7 @@ function entriesFor(filter: Filter): MenuEntry[] {
   const used = feedOf(EVERYTHING)?.entries.map((entry) => entry.method) ?? [];
   const methods = [...new Set([...METHODS, ...(method ? [method] : []), ...used])];
   return [
-    { heading: t('Kết quả§của một lần gửi') },
+    { heading: t('Result') },
     ...OUTCOMES.map((one) => ({
       label: outcomeName(one),
       checked: outcome === one,
@@ -45,14 +45,14 @@ function entriesFor(filter: Filter): MenuEntry[] {
     },
     '-',
     {
-      label: t('Chỉ những lần đã ghim'),
+      label: t('Pinned only'),
       checked: kept,
       onSelect: () => changeFilter({ kept: !kept }),
     },
     {
       label: collection
-        ? t('Chỉ request của “{name}”', { name: nameOf(collection) })
-        : t('Chỉ request của collection đang mở'),
+        ? t('Only requests in “{name}”', { name: nameOf(collection) })
+        : t('Only requests in the open collection'),
       checked: within !== null,
       disabled: !collection && !within,
       onSelect: () => changeFilter({ within: within ? null : (collection?.id ?? null) }),
@@ -65,7 +65,7 @@ export function FilterMenu() {
   return (
     <Menu align="end" items={() => entriesFor(filter)}>
       <IconButton
-        label={t('Lọc lịch sử')}
+        label={t('Filter history')}
         icon={ListFilter}
         size="sm"
         active={filterWords(filter).length > 0}
@@ -82,7 +82,7 @@ export function FilterLine() {
   return (
     <div className={styles.filtering}>
       <span className={styles.words}>{words.join(' · ')}</span>
-      <IconButton label={t('Bỏ lọc')} icon={X} size="sm" onClick={clear} />
+      <IconButton label={t('Clear filter')} icon={X} size="sm" onClick={clear} />
     </div>
   );
 }

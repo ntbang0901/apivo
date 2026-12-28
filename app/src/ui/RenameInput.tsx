@@ -28,7 +28,7 @@ export function RenameInput({ name, onDone }: Props) {
     <input
       // biome-ignore lint/a11y/noAutofocus: người dùng vừa bấm đổi tên
       autoFocus
-      aria-label={t('Tên mới')}
+      aria-label={t('New name')}
       className={styles.input}
       value={text}
       spellCheck={false}

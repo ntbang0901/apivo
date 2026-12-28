@@ -14,12 +14,12 @@ export function ThemePicker() {
   return (
     <Segmented
       size="md"
-      label={t('Nền')}
+      label={t('Theme')}
       value={theme}
       options={[
-        { value: 'system', label: t('Theo hệ thống'), icon: Monitor },
-        { value: 'light', label: t('Sáng'), icon: Sun },
-        { value: 'dark', label: t('Tối'), icon: Moon },
+        { value: 'system', label: t('System'), icon: Monitor },
+        { value: 'light', label: t('Light'), icon: Sun },
+        { value: 'dark', label: t('Dark'), icon: Moon },
       ]}
       onChange={(kind) => (kind === 'system' ? followSystem() : chooseKind(kind))}
     />
@@ -31,10 +31,10 @@ export function LanguagePicker() {
   return (
     <Segmented
       size="md"
-      label={t('Ngôn ngữ')}
+      label={t('Language')}
       value={language}
       options={[
-        { value: 'system', label: t('Theo hệ thống'), icon: Monitor },
+        { value: 'system', label: t('System'), icon: Monitor },
         { value: 'vi', label: 'Tiếng Việt' },
         { value: 'en', label: 'English' },
       ]}

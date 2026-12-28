@@ -51,28 +51,15 @@ globalThis.chung = function () {};`;
 
   it('đọc mô tả, tham số, giá trị trả về và ví dụ từ chú thích đứng ngay trước', () => {
     const [sum, bare] = known(
-      stateOf(`/**
- * Cộng hai số 🧮.
- * Dùng cho giỏ hàng.
- *
- * @param {number} a - số thứ nhất
- * @param {Array<{id: string}>} [b=[]] số thứ hai,
- *   viết dài thành hai dòng
- * @returns {number} tổng
- * @deprecated dùng total
- * @example
- * sum(1, 2);
- *   // 3
- */
-function sum(a, b) {}
-/* không phải tài liệu */
-function bare() {}`),
+      stateOf(
+        '/**\n * Cộng hai số 🧮.\n * Dùng cho giỏ hàng.\n *\n * @param {number} a - số thứ nhất\n * @param {Array<{id: string}>} [b=[]] số thứ hai,\n *   viết dài became hai dòng\n * @returns {number} tổng\n * @deprecated dùng total\n * @example\n * sum(1, 2);\n *   // 3\n */\nfunction sum(a, b) {}\n/* không phải tài liệu */\nfunction bare() {}',
+      ),
     );
     expect(sum?.doc).toEqual({
       about: 'Cộng hai số 🧮.\nDùng cho giỏ hàng.',
       params: [
         { name: 'a', type: 'number', about: 'số thứ nhất' },
-        { name: 'b', type: 'Array<{id: string}>', about: 'số thứ hai, viết dài thành hai dòng' },
+        { name: 'b', type: 'Array<{id: string}>', about: 'số thứ hai, viết dài became hai dòng' },
       ],
       returns: { type: 'number', about: 'tổng' },
       deprecated: 'dùng total',

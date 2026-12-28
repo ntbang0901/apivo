@@ -13,11 +13,11 @@ interface Props {
 export function CookieAsk({ about, close, later }: Props) {
   return (
     <ScriptQuestion
-      title={t('Cho script đọc cookie?')}
+      title={t('Let a script read cookies?')}
       about={about}
-      wants={t('đọc cookie của {host}', { host: about.host })}
+      wants={t('read the cookies of {host}', { host: about.host })}
       risk={t(
-        'Cookie thường là phiên đăng nhập. Script đọc được thì có thể gửi nó đi và dùng tài khoản của bạn ở {host}.',
+        'Cookies are often signed-in sessions. A script that reads them can send them elsewhere and use your account on {host}.',
         { host: about.host },
       )}
       close={close}

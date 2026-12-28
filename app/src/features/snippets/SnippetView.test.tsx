@@ -50,7 +50,7 @@ function start(write: (params: SnippetParams) => Partial<View> | Promise<Partial
   });
 }
 
-const code = () => screen.getByRole('textbox', { name: 'Mã của request' });
+const code = () => screen.getByRole('textbox', { name: 'Code for the request' });
 
 describe('khung Mã', () => {
   beforeEach(() => {
@@ -64,8 +64,8 @@ describe('khung Mã', () => {
     render(<SnippetView request={compose('a.vn')} />);
     await waitFor(() => expect(code()).toHaveTextContent('mã curl'));
 
-    await user.click(screen.getByRole('combobox', { name: 'Ngôn ngữ của mã' }));
-    await user.type(await screen.findByPlaceholderText('Tìm ngôn ngữ hoặc thư viện'), 'js fet');
+    await user.click(screen.getByRole('combobox', { name: 'Code language' }));
+    await user.type(await screen.findByPlaceholderText('Find a language or library'), 'js fet');
     await waitFor(() => expect(screen.getAllByRole('option')).toHaveLength(1));
     await user.keyboard('{Enter}');
 
@@ -95,7 +95,7 @@ describe('khung Mã', () => {
     await waitFor(() => expect(code()).toHaveTextContent('gọi a'));
     rerender(<SnippetView request={compose('b')} />);
     expect(code()).toHaveTextContent('gọi a');
-    await userEvent.click(screen.getByRole('button', { name: 'Sao chép mã' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Copy code' }));
     expect(copy).toHaveBeenCalledExactlyOnceWith('gọi b');
   });
 
@@ -111,13 +111,13 @@ describe('khung Mã', () => {
     });
     const user = userEvent.setup();
     render(<SnippetView request={compose('a')} />);
-    expect(await screen.findByText('Biến bí mật còn để tên: {{token}}.')).toBeVisible();
+    expect(await screen.findByText('Secret variables are left as names: {{token}}.')).toBeVisible();
 
-    await user.click(screen.getByRole('button', { name: 'Kèm giá trị bí mật' }));
-    expect(await screen.findByText(/Mã này kèm giá trị bí mật/)).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Include secret values' }));
+    expect(await screen.findByText(/Secret values: Mã này kèm/)).toBeVisible();
     await waitFor(() => expect(code()).toHaveTextContent('Bearer bi-mat'));
 
-    await user.click(screen.getByRole('button', { name: 'Giấu đi' }));
+    await user.click(screen.getByRole('button', { name: 'Hide them' }));
     expect(screen.queryByText(/bi-mat/)).toBeNull();
     await waitFor(() => expect(calls).toBe(3));
     act(release);
@@ -128,8 +128,8 @@ describe('khung Mã', () => {
     const engine = start(() => ({ code: 'x' }));
     const user = userEvent.setup();
     render(<SnippetView request={compose('a')} />);
-    await user.click(await screen.findByRole('button', { name: 'Cách viết mã' }));
-    const lines = await screen.findByRole('switch', { name: 'Viết trên nhiều dòng' });
+    await user.click(await screen.findByRole('button', { name: 'Code style' }));
+    const lines = await screen.findByRole('switch', { name: 'Split over several lines' });
     await user.click(lines);
     await waitFor(() =>
       expect(engine.paramsOf('snippet.create').at(-1)?.options).toEqual({ multiLine: false }),
@@ -148,14 +148,14 @@ describe('khung Mã', () => {
     render(<SnippetView request={compose('a')} />);
     expect(await screen.findByText('Đĩa đã đầy')).toBeVisible();
     isBroken = false;
-    await userEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
     await waitFor(() => expect(code()).toHaveTextContent('xong'));
   });
 
   it('file nằm ngay trong request thì bảo lưu ra máy trước, chỉ luôn chỗ lưu', async () => {
     start(() => ({ code: 'x', notes: [{ kind: 'embedded', names: ['thẻ.png', 'b.txt'] }] }));
     render(<SnippetView request={compose('a')} />);
-    const note = await screen.findByText(/thẻ\.png, b\.txt nằm ngay trong request/);
+    const note = await screen.findByText(/thẻ\.png, b\.txt nằm ngay trong requests/);
     expect(note).toHaveTextContent('tab Body');
   });
 
@@ -174,8 +174,8 @@ describe('khung Mã', () => {
     fillMemory({ app: { 'snippet styles': { curl: { timeout: 2000 } } }, workspace: {} });
     start(() => ({ code: 'x' }));
     render(<SnippetView request={compose('a')} />);
-    await userEvent.click(await screen.findByRole('button', { name: 'Cách viết mã' }));
-    const field = screen.getByRole('textbox', { name: 'Giới hạn thời gian, tính bằng giây' });
+    await userEvent.click(await screen.findByRole('button', { name: 'Code style' }));
+    const field = screen.getByRole('textbox', { name: 'Time limit, in seconds' });
     expect(field).toHaveValue('2');
     await userEvent.clear(field);
     await userEvent.type(field, '1,5');
@@ -196,8 +196,8 @@ describe('khung Mã', () => {
   it('request chưa có địa chỉ thì nói cần làm gì', async () => {
     start(() => ({ blank: true }));
     render(<SnippetView request={compose('')} />);
-    expect(await screen.findByText('Request chưa có địa chỉ')).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Sao chép mã' })).toBeDisabled();
+    expect(await screen.findByText('The request has no address yet')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Copy code' })).toBeDisabled();
   });
 });
 
@@ -220,7 +220,7 @@ describe('Sao chép thành cURL', () => {
     expect(engine.paramsOf('snippet.create')).toEqual([
       expect.objectContaining({ target: 'curl', options: { multiLine: false }, secrets: false }),
     ]);
-    const words = await screen.findByText(/Biến bí mật còn để tên: {{token}}\./);
-    expect(words).toHaveTextContent('tự kèm cookie đã lưu: phien.');
+    const words = await screen.findByText(/Secret variables are left as names: \{\{token\}\}\./);
+    expect(words).toHaveTextContent('sends the saved cookies itself: phien.');
   });
 });

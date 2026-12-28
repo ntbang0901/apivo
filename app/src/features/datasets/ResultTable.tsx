@@ -59,36 +59,38 @@ export function ResultTable({ runKey, run, name, meanwhile }: Props) {
             size={14}
             actions={
               <Button size="sm" onClick={() => cancelRun(runKey)}>
-                {t('Dừng')}
+                {t('Stop')}
               </Button>
             }
           >
             {loading
-              ? t('Đang nạp {source}: {done} trên {total}', {
+              ? t('Loading {source}: {done} of {total}', {
                   source: loading.source,
                   done: formatBytes(loading.done),
                   total: formatBytes(loading.total),
                 })
               : run.rows
-                ? t('Đang chạy, đã có {count} dòng', { count: formatNumber(run.rows) })
-                : t('Đang chạy…')}
+                ? t('Running, {count} {count:row|rows} so far', { count: formatNumber(run.rows) })
+                : t('Running…')}
           </BusyLine>
         ) : (
           run.result &&
           run.elapsed !== undefined && (
             <span role="status">
-              {t('Chạy trong {ms} ms', { ms: formatNumber(Math.round(run.elapsed)) })}
+              {t('Ran in {ms} ms', { ms: formatNumber(Math.round(run.elapsed)) })}
             </span>
           )
         )}
       </div>
       {trouble && (
         <Banner kind={trouble.kind === 'stopped' ? 'info' : 'error'}>
-          {trouble.kind === 'stopped' ? t('Đã dừng câu đang chạy.') : sentence(trouble.message)}
+          {trouble.kind === 'stopped' ? t('The query was stopped.') : sentence(trouble.message)}
         </Banner>
       )}
       {!running && run.truncated && (
-        <Banner kind="info">{t('Bảng chỉ giữ một triệu dòng đầu. Xuất ra file thì đủ.')}</Banner>
+        <Banner kind="info">
+          {t('The table keeps only the first million rows. Exporting writes all of them.')}
+        </Banner>
       )}
       {!source && meanwhile}
       {source && (
@@ -105,7 +107,7 @@ export function ResultTable({ runKey, run, name, meanwhile }: Props) {
               }))}
             >
               <Button size="sm" icon={Download} disabled={running}>
-                {t('Xuất…')}
+                {t('Export…')}
               </Button>
             </Menu>
           }

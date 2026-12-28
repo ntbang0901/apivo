@@ -16,10 +16,10 @@ export function Pins({ scenario, found, onChange }: Props) {
   const pinned = Object.entries(scenario.pins);
   return (
     <section className={styles.pins}>
-      <h4 className={styles.label}>{t('Ví dụ được ghim')}</h4>
+      <h4 className={styles.label}>{t('Pinned examples')}</h4>
       {pinned.length === 0 && (
         <p className={styles.hint}>
-          {t('Chưa ghim gì. Chọn ví dụ cho từng địa chỉ ở mục Địa chỉ.')}
+          {t('Nothing pinned yet. Choose an example for each endpoint in Endpoints.')}
         </p>
       )}
       <ul>
@@ -29,11 +29,11 @@ export function Pins({ scenario, found, onChange }: Props) {
           return (
             <li key={request} className={styles.pin}>
               <span className="mono">
-                {endpoint ? `${endpoint.method} ${endpoint.path}` : t('Request đã bị xóa')}
+                {endpoint ? `${endpoint.method} ${endpoint.path}` : t('Request was deleted')}
               </span>
-              <span>{chosen ? <ItemName name={chosen.name} /> : t('Ví dụ đã bị xóa')}</span>
+              <span>{chosen ? <ItemName name={chosen.name} /> : t('Example was deleted')}</span>
               <IconButton
-                label={t('Bỏ ghim')}
+                label={t('Unpin')}
                 icon={Trash2}
                 size="sm"
                 onClick={() => {

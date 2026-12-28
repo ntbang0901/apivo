@@ -44,8 +44,8 @@ export function Rail() {
   const onItems = current !== null && isSection(current);
   return (
     <ContextMenu items={(target) => barMenu('rail', target)}>
-      <nav className={styles.rail} data-region="rail" aria-label={t('Các mục chính')}>
-        {item(t('Mục§thanh bên'), Box, onItems, () =>
+      <nav className={styles.rail} data-region="rail" aria-label={t('Main sections')}>
+        {item(t('Items'), Box, onItems, () =>
           onItems ? choose(null) : setArea('sidebar', lastSection),
         )}
         {views

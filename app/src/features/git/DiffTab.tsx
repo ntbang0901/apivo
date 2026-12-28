@@ -25,8 +25,8 @@ export function DiffTab({ tab }: { tab: TabData }) {
   );
   if (!change) {
     return reads ? (
-      <EmptyState icon={GitCompare} title={t('Không còn thay đổi nào ở mục này')}>
-        {t('Nó đã được commit, được bỏ, hoặc file đã trở về như cũ.')}
+      <EmptyState icon={GitCompare} title={t('This item has no changes left')}>
+        {t('It was committed or discarded, or the file is back to how it was.')}
       </EmptyState>
     ) : null;
   }
@@ -42,36 +42,36 @@ export function DiffTab({ tab }: { tab: TabData }) {
           {value?.hidden || reveal ? (
             <label className={styles.check}>
               <input type="checkbox" checked={reveal} onChange={() => setReveal(!reveal)} />
-              {t('Hiện giá trị bí mật')}
+              {t('Show secret values')}
             </label>
           ) : null}
           {change.item && change.action !== 'removed' && (
             <Button size="sm" icon={ExternalLink} onClick={() => openItem(change.item ?? '')}>
-              {t('Mở§nút')}
+              {t('Open')}
             </Button>
           )}
           {path && change.action !== 'removed' && (
             <Button size="sm" icon={FileCode} onClick={() => openFile(path)}>
-              {t('Sửa file')}
+              {t('Edit file')}
             </Button>
           )}
           {change.item && (
             <Button size="sm" icon={RotateCcw} onClick={() => void discard([change])}>
-              {t('Bỏ thay đổi')}
+              {t('Discard changes')}
             </Button>
           )}
         </div>
       </div>
       {change.broken && (
-        <Banner kind="warn">{t('File đang hỏng nên chỉ so được theo dòng chữ.')}</Banner>
+        <Banner kind="warn">{t('The file is broken, so only lines are compared.')}</Banner>
       )}
       {problem && <Banner kind="error">{problem}</Banner>}
       {value && (
         <Safe place="git diff">
           <DiffView
             parts={change.parts}
-            before={{ title: t('Commit gần nhất'), text: value.old }}
-            after={{ title: t('Đang có'), text: value.new }}
+            before={{ title: t('Latest commit'), text: value.old }}
+            after={{ title: t('Current'), text: value.new }}
             language={value.yaml ? 'yaml' : 'text'}
           />
         </Safe>
@@ -85,7 +85,7 @@ export function DiffLabel({ tab }: { tab: TabData }) {
   return (
     <>
       <GitCompare size={14} aria-hidden />
-      <span className={styles.tabName}>{name === undefined ? t('Thay đổi') : namedOr(name)}</span>
+      <span className={styles.tabName}>{name === undefined ? t('Changes') : namedOr(name)}</span>
     </>
   );
 }

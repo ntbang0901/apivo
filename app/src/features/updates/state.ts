@@ -89,18 +89,20 @@ export async function restartToUpdate(): Promise<void> {
 export function reasonOf({ kind, detail }: UpdateProblem): string {
   switch (kind) {
     case 'offline':
-      return t('Không nối được tới nơi phát hành. Xem lại mạng rồi thử lại.');
+      return t('Could not reach the release server. Check your connection and try again.');
     case 'untrusted':
-      return t('Gói tải về không đúng chữ ký của {app} nên đã bị bỏ, chưa có gì được cài.');
+      return t('The download is not signed by {app}, so it was discarded. Nothing was installed.');
     case 'unsupported':
-      return t('Bản này chưa có gói cho máy của bạn.');
+      return t('This release has no package for your system.');
     case 'readOnly':
-      return t('{app} đang chạy từ chỗ vừa tải về. Kéo nó vào Applications, mở lại rồi cập nhật.');
+      return t(
+        '{app} is running from where it was downloaded. Move it to Applications, open it again, then update.',
+      );
     case 'denied':
-      return t('Chưa được phép ghi vào chỗ đang cài {app}.');
+      return t('You do not have permission to replace {app} where it is installed.');
     case 'busy':
-      return t('Một cửa sổ khác đang tải bản này.');
+      return t('Another window is already downloading this update.');
     case 'other':
-      return detail ? t('Chưa cập nhật được: {detail}', { detail }) : t('Chưa cập nhật được.');
+      return detail ? t('Could not update: {detail}', { detail }) : t('Could not update.');
   }
 }

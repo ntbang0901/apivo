@@ -46,23 +46,23 @@ export function menuFor(chosen: Chosen): MenuEntry[] {
 }
 
 const open = (id: string): MenuEntry[] => [
-  { label: t('Mở'), icon: FolderOpen, onSelect: () => openItem(id) },
+  { label: t('Open'), icon: FolderOpen, onSelect: () => openItem(id) },
   {
-    label: t('Mở ở khung bên cạnh'),
+    label: t('Open to the side'),
     icon: PanelRight,
     onSelect: () => openItem(id, { beside: true }),
   },
 ];
 
 const rename = ({ row }: Chosen): MenuEntry => ({
-  label: t('Đổi tên'),
+  label: t('Rename'),
   icon: PencilLine,
   shortcut: 'F2',
   onSelect: () => useTreeView.setState({ renaming: row.key }),
 });
 
 const remove = (chosen: Chosen): MenuEntry => ({
-  label: t('Xóa'),
+  label: t('Delete'),
   icon: Trash2,
   shortcut: 'Mod+Backspace',
   danger: true,
@@ -80,8 +80,8 @@ function itemsMenu(chosen: Chosen): MenuEntry[] {
   return [
     ...(isOne && holds
       ? [
-          { label: t('Thêm request'), icon: FilePlus2, onSelect: () => void addRequest(id) },
-          { label: t('Thêm folder'), icon: FolderPlus, onSelect: () => void addFolder(id) },
+          { label: t('Add request'), icon: FilePlus2, onSelect: () => void addRequest(id) },
+          { label: t('Add folder'), icon: FolderPlus, onSelect: () => void addFolder(id) },
           '-' as const,
         ]
       : []),
@@ -91,30 +91,30 @@ function itemsMenu(chosen: Chosen): MenuEntry[] {
     '-',
     isOne && rename(chosen),
     {
-      label: t('Nhân bản'),
+      label: t('Duplicate'),
       icon: CopyPlus,
       shortcut: 'Mod+D',
       onSelect: () => void duplicate(ids),
     },
-    { label: t('Sao chép'), icon: Copy, shortcut: 'Mod+C', onSelect: () => copyItems(ids) },
-    { label: t('Cắt'), icon: Scissors, shortcut: 'Mod+X', onSelect: () => copyItems(ids, true) },
+    { label: t('Copy'), icon: Copy, shortcut: 'Mod+C', onSelect: () => copyItems(ids) },
+    { label: t('Cut'), icon: Scissors, shortcut: 'Mod+X', onSelect: () => copyItems(ids, true) },
     isOne && {
-      label: t('Dán'),
+      label: t('Paste'),
       icon: ClipboardPaste,
       shortcut: 'Mod+V',
       disabled: !canPaste(id),
       onSelect: () => void paste(id),
     },
     isOne && {
-      label: t('Dán thành liên kết'),
+      label: t('Paste as link'),
       icon: Link2,
       disabled: !canPasteLinked(id),
       onSelect: () => void pasteLinked(id),
     },
-    isOne && first.link && { label: t('Bản gốc'), icon: Link2, items: linkMenu(first) },
+    isOne && first.link && { label: t('Original'), icon: Link2, items: linkMenu(first) },
     isOne && sort(first),
     isOne && {
-      label: t('Mở thư mục chứa file'),
+      label: t('Open containing folder'),
       icon: FolderOpen,
       onSelect: () => void revealFile(id),
     },
@@ -126,7 +126,7 @@ function itemsMenu(chosen: Chosen): MenuEntry[] {
 function star(ids: string[]): MenuEntry {
   const all = ids.every(isStarred);
   return {
-    label: all ? t('Bỏ sao') : t('Đánh dấu sao'),
+    label: all ? t('Unstar') : t('Star'),
     icon: all ? StarOff : Star,
     onSelect: () => setStarred(ids, !all),
   };
@@ -137,17 +137,17 @@ function sort({ id, kind, name, children, examples }: TreeNode): MenuEntry {
   if ((isRequest ? examples : children).length < 2) return null;
   if (isRequest) {
     return {
-      label: t('Sắp các ví dụ theo tên'),
+      label: t('Sort examples by name'),
       icon: ArrowDownAZ,
       onSelect: () => void sortExamples(id, name),
     };
   }
   return {
-    label: t('Sắp xếp bên trong'),
+    label: t('Sort contents'),
     icon: ArrowDownUp,
     items: [
-      { label: t('Theo tên'), onSelect: () => void sortChildren(id, 'name') },
-      { label: t('Theo method'), onSelect: () => void sortChildren(id, 'method') },
+      { label: t('By name'), onSelect: () => void sortChildren(id, 'name') },
+      { label: t('By method'), onSelect: () => void sortChildren(id, 'method') },
     ],
   };
 }
@@ -158,14 +158,14 @@ function draftsMenu(chosen: Chosen): MenuEntry[] {
   return [
     ...(isOne ? open(row.node.id) : []),
     isOne && {
-      label: t('Lưu vào…'),
+      label: t('Save to…'),
       icon: FolderInput,
       onSelect: () => void saveAs(row.node.id),
     },
     '-',
     isOne && rename(chosen),
     {
-      label: t('Nhân bản'),
+      label: t('Duplicate'),
       icon: CopyPlus,
       shortcut: 'Mod+D',
       onSelect: () => duplicateDrafts(ids),
@@ -177,10 +177,10 @@ function draftsMenu(chosen: Chosen): MenuEntry[] {
 
 function draftGroupMenu({ row }: Chosen): MenuEntry[] {
   return [
-    { label: t('Request mới'), icon: Plus, onSelect: () => runCommand('request.new') },
+    { label: t('New request'), icon: Plus, onSelect: () => runCommand('request.new') },
     '-',
     {
-      label: t('Xóa mọi nháp'),
+      label: t('Delete all drafts'),
       icon: Trash2,
       danger: true,
       onSelect: () => removeDrafts(row.node.children),
@@ -192,7 +192,7 @@ const sortExamples = (request: string, name: string) =>
   reorderExamples(
     request,
     (list) => list.toSorted((a, b) => byName(a.name, b.name)),
-    t('Đã sắp các ví dụ của “{name}” theo tên', { name }),
+    t('Sorted the examples of “{name}” by name', { name }),
   );
 
 function examplesMenu(chosen: Chosen): MenuEntry[] {
@@ -202,9 +202,9 @@ function examplesMenu(chosen: Chosen): MenuEntry[] {
   return [
     ...(isOne
       ? [
-          { label: t('Mở'), icon: FolderOpen, onSelect: () => openExample(first) },
+          { label: t('Open'), icon: FolderOpen, onSelect: () => openExample(first) },
           {
-            label: t('Mở ở khung bên cạnh'),
+            label: t('Open to the side'),
             icon: PanelRight,
             onSelect: () => openExample(first, { beside: true }),
           },
@@ -214,13 +214,13 @@ function examplesMenu(chosen: Chosen): MenuEntry[] {
     '-',
     isOne && rename(chosen),
     {
-      label: t('Nhân bản'),
+      label: t('Duplicate'),
       icon: CopyPlus,
       shortcut: 'Mod+D',
       onSelect: () => void duplicateExamples(row.node.id, ids),
     },
     isOne && {
-      label: t('Sao chép link'),
+      label: t('Copy link'),
       icon: Link,
       disabled: row.node.revision === '',
       onSelect: () => void copyLink(row.node.id, first),

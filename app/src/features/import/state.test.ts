@@ -107,7 +107,7 @@ test('có chỗ cần xem lại thì ở lại để hiện danh sách', async (
     items: [],
     globals: 0,
     headerPresets: 0,
-    notes: [{ file: 'a', place: 'Xem', text: 'chưa có', item: null, variable: null }],
+    notes: [{ file: 'a', place: 'View', text: 'chưa có', item: null, variable: null }],
     unlisted: 0,
   };
   const apply = vi.fn(() => done);

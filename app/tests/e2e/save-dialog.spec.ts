@@ -4,10 +4,10 @@ import { expect, test } from './app';
 
 const open = async (page: Page) => {
   await page.keyboard.press('Meta+t');
-  await page.getByRole('combobox', { name: 'Địa chỉ' }).fill('https://a.example/books');
+  await page.getByRole('combobox', { name: 'URL' }).fill('https://a.example/books');
   await page.keyboard.press('Meta+s');
-  const dialog = page.getByRole('dialog', { name: 'Lưu request' });
-  await expect(dialog.getByRole('textbox', { name: 'Tên', exact: true })).toBeFocused();
+  const dialog = page.getByRole('dialog', { name: 'Save request' });
+  await expect(dialog.getByRole('textbox', { name: 'Name', exact: true })).toBeFocused();
   return dialog;
 };
 
@@ -27,11 +27,11 @@ test('đi vào từng folder để chọn chỗ lưu, lùi ra bằng đường d
   await workspace.add({ kind: 'folder', ...blankFolder('Kho') }, { parent: shop });
   const page = await openApp();
   const dialog = await open(page);
-  const save = dialog.getByRole('button', { name: 'Lưu', exact: true });
-  const path = dialog.getByRole('navigation', { name: 'Lưu vào' });
-  await expect(path).toContainText('Chọn một collection hoặc folder');
+  const save = dialog.getByRole('button', { name: 'Save', exact: true });
+  const path = dialog.getByRole('navigation', { name: 'Save to' });
+  await expect(path).toContainText('Select a collection or folder');
   await expect(save).toBeDisabled();
-  await expect(dialog.getByRole('button', { name: 'Collection mới' })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'New collection' })).toBeVisible();
 
   const height = (await dialog.boundingBox())?.height;
   await dialog.getByRole('button', { name: 'Cửa hàng' }).click();
@@ -44,12 +44,12 @@ test('đi vào từng folder để chọn chỗ lưu, lùi ra bằng đường d
   expect((await dialog.boundingBox())?.height).toBe(height);
 
   await path.getByRole('button', { name: 'Cửa hàng' }).click();
-  await dialog.getByRole('button', { name: 'Folder mới' }).click();
+  await dialog.getByRole('button', { name: 'New folder' }).click();
   await page.keyboard.type('Báo cáo');
   await page.keyboard.press('Enter');
   await expect(path.locator('[aria-current]')).toHaveText('Báo cáo');
 
-  await dialog.getByRole('button', { name: 'Thêm mô tả' }).click();
+  await dialog.getByRole('button', { name: 'Add description' }).click();
   await page.keyboard.type('Danh sách **sách**');
   await save.click();
   await expect(dialog).toHaveCount(0);
@@ -71,8 +71,8 @@ test('chọn chỗ lưu chỉ bằng bàn phím, tìm ra cả folder nằm sâu'
   await workspace.add({ kind: 'collection', ...blankCollection('Nhân sự') });
   const page = await openApp();
   const dialog = await open(page);
-  const current = dialog.getByRole('navigation', { name: 'Lưu vào' }).locator('[aria-current]');
-  const search = dialog.getByRole('searchbox', { name: 'Tìm collection hoặc folder' });
+  const current = dialog.getByRole('navigation', { name: 'Save to' }).locator('[aria-current]');
+  const search = dialog.getByRole('searchbox', { name: 'Find a collection or folder' });
   await search.fill('đơn cũ');
   await expect(dialog.getByRole('button', { name: 'Đơn cũ Cửa hàng / Đơn hàng' })).toBeVisible();
   await page.keyboard.press('Enter');
@@ -96,13 +96,13 @@ test('chọn chỗ lưu chỉ bằng bàn phím, tìm ra cả folder nằm sâu'
 test('chưa có collection nào thì tạo ngay trong hộp', async ({ openApp }) => {
   const page = await openApp();
   const dialog = await open(page);
-  await dialog.getByRole('button', { name: 'Tạo collection' }).click();
+  await dialog.getByRole('button', { name: 'Create collection' }).click();
   await page.keyboard.type('Kho sách');
   await page.keyboard.press('Escape');
-  await expect(dialog.getByRole('button', { name: 'Tạo collection' })).toBeVisible();
-  await dialog.getByRole('button', { name: 'Tạo collection' }).click();
+  await expect(dialog.getByRole('button', { name: 'Create collection' })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Create collection' }).click();
   await page.keyboard.type('Kho sách');
   await page.keyboard.press('Enter');
-  await dialog.getByRole('button', { name: 'Lưu', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByRole('treeitem', { name: /Kho sách/ })).toBeVisible();
 });

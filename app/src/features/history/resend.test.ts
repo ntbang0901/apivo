@@ -86,7 +86,7 @@ describe('gửi lại', () => {
     void resend([1]);
     await waitFor(() => expect(useResending.getState().now?.send).toBeTruthy());
     await act(stopResending);
-    expect((await screen.findAllByText('Chưa dừng được'))[0]).toBeVisible();
+    expect((await screen.findAllByText("Couldn't stop the run"))[0]).toBeVisible();
     useResending.setState({ now: null });
   });
 

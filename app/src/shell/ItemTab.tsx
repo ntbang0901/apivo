@@ -103,11 +103,11 @@ function Changed({ id }: { id: string }) {
       kind="warn"
       actions={
         <Button size="sm" onClick={() => openConflict(id)}>
-          {t('Xem hai bản và chọn')}
+          {t('Compare and choose')}
         </Button>
       }
     >
-      {t('File này vừa bị sửa ở ngoài app, đúng vào chỗ bạn đang sửa.')}
+      {t('This file was just changed outside the app, right where you are editing.')}
     </Banner>
   );
 }
@@ -124,17 +124,17 @@ function Removed({ id }: { id: string }) {
       actions={
         <>
           <Button size="sm" onClick={close}>
-            {t('Bỏ đi')}
+            {t('Discard')}
           </Button>
           {kind && isItem(kind) && (
             <Button size="sm" onClick={() => keepAsNew(id)}>
-              {kind === 'request' ? t('Giữ thành request chưa lưu') : t('Giữ thành mục chưa lưu')}
+              {kind === 'request' ? t('Keep as an unsaved request') : t('Keep as an unsaved item')}
             </Button>
           )}
         </>
       }
     >
-      {t('File này không còn nữa, trong khi ở đây còn thay đổi chưa lưu.')}
+      {t('This file was deleted outside the app while you have unsaved changes here.')}
     </Banner>
   );
 }
@@ -148,20 +148,20 @@ function Broken({ id, problem }: { id: string; problem: string }) {
     await openDoc(id);
     // The same message stays on screen, which looks as if the button did nothing.
     if (useDocs.getState().problems[id]) {
-      hide.current = toast(t('Vẫn chưa đọc được file này'), { kind: 'warn' });
+      hide.current = toast(t('This file still cannot be read'), { kind: 'warn' });
     }
   };
   return (
     <EmptyState
       icon={FileWarning}
-      title={t('Không đọc được file này')}
+      title={t("This file can't be read")}
       actions={
         <>
           {known && (
-            <Button onClick={() => void platform.reveal(known.path)}>{t('Hiện file')}</Button>
+            <Button onClick={() => void platform.reveal(known.path)}>{t('Show file')}</Button>
           )}
           <Button variant="primary" onClick={() => void retry()}>
-            {t('Đọc lại')}
+            {t('Reload')}
           </Button>
         </>
       }

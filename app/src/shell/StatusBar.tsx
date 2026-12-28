@@ -30,7 +30,7 @@ export function StatusBar() {
         <div className={styles.side}>
           <PanelToggle
             side="left"
-            label={t('Thanh bên')}
+            label={t('Sidebar')}
             command="view.sidebar"
             open={sidebar !== null}
             onClick={() => runCommand('view.sidebar')}
@@ -41,7 +41,7 @@ export function StatusBar() {
           {side('right')}
           <PanelToggle
             side="right"
-            label={t('Khung phải')}
+            label={t('Right panel')}
             command="view.sidePanel"
             open={sidePanel !== null}
             disabled={!hasSidePanel()}

@@ -37,7 +37,7 @@ export function TableHead({ columns, places, gutter, sort, onTurn }: HeadProps) 
           style={{ left: start + gutter, width: size }}
         >
           <button type="button" onClick={() => onTurn(index)}>
-            <span>{columns[index] || t('Cột {number}', { number: index + 1 })}</span>
+            <span>{columns[index] || t('Column {number}', { number: index + 1 })}</span>
             {sort?.column === index &&
               (sort.descending ? <ArrowDown size={12} /> : <ArrowUp size={12} />)}
           </button>

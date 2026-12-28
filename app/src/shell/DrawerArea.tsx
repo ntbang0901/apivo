@@ -16,13 +16,13 @@ export function DrawerArea() {
   return (
     <section className={styles.area} aria-label={drawer.title()}>
       <SectionTabs
-        label={t('Khung dưới')}
+        label={t('Bottom panel')}
         value={drawer.id}
         sections={drawers.map(({ id, title }) => ({ id, label: title() }))}
         onChange={choose}
         trailing={
           <IconButton
-            label={t('Đóng khung dưới')}
+            label={t('Close bottom panel')}
             icon={X}
             size="sm"
             onClick={() => choose(null)}

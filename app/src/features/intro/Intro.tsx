@@ -15,9 +15,9 @@ import { Origin } from './steps/Origin';
 import { TryIt } from './steps/TryIt';
 
 const PAGES = [
-  { title: () => t('Chào mừng đến với {app}'), component: Hello },
-  { title: () => t('Bạn đang dùng gì?'), component: Origin },
-  { title: () => t('Gửi request đầu tiên'), component: TryIt },
+  { title: () => t('Welcome to {app}'), component: Hello },
+  { title: () => t('What do you use today?'), component: Origin },
+  { title: () => t('Send your first request'), component: TryIt },
 ];
 
 const NUMBERS = Array.from({ length: STEPS }, (_, at) => at + 1);
@@ -65,7 +65,7 @@ export function Intro() {
             data-tauri-drag-region={platform.hasTrafficLights || undefined}
           >
             <Button variant="ghost" onClick={closeIntro}>
-              {t('Bỏ qua§giới thiệu')}
+              {t('Skip')}
             </Button>
           </header>
           <div key={step} ref={focusMain} className={styles.sheet}>
@@ -80,7 +80,7 @@ export function Intro() {
               <div>
                 {step > 1 && (
                   <Button variant="ghost" icon={ArrowLeft} onClick={() => goTo(step - 1)}>
-                    {t('Lùi')}
+                    {t('Back')}
                   </Button>
                 )}
               </div>
@@ -90,12 +90,12 @@ export function Intro() {
                     <span key={number} className={clsx(number <= step && styles.done)} />
                   ))}
                 </span>
-                <span>{t('Bước {step}/{total}', { step, total: STEPS })}</span>
+                <span>{t('Step {step} of {total}', { step, total: STEPS })}</span>
               </div>
               <div className={styles.next}>
                 {step === 1 && (
                   <Button variant="primary" data-first-focus onClick={() => goTo(2)}>
-                    {t('Tiếp')}
+                    {t('Next')}
                   </Button>
                 )}
               </div>

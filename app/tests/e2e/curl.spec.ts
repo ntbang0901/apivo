@@ -3,7 +3,7 @@ import { expect, test } from './app';
 import { fillSample } from './sample';
 
 const address = (page: Page) =>
-  page.getByRole('combobox', { name: 'Địa chỉ' }).filter({ visible: true });
+  page.getByRole('combobox', { name: 'URL' }).filter({ visible: true });
 const tabs = (page: Page) => page.getByRole('tablist').first().getByRole('tab');
 
 /** Dán thẳng vào ô, không đi qua bộ nhớ tạm của máy đang chạy test. */
@@ -33,7 +33,7 @@ test('dán lệnh cURL nhiều dòng vào request mới rồi gửi, server nh�
   --data-raw '{"title":"Dế Mèn phiêu lưu ký 🦗","price":9007199254740993}' \\
   --compressed | jq .`,
   );
-  await expect(page.getByText('Đã đọc lệnh cURL')).toBeVisible();
+  await expect(page.getByText('cURL command read')).toBeVisible();
   await expect(page.getByText('Did not run what follows: | jq')).toBeVisible();
   await expect(address(page)).toHaveValue(`${server.url}/books?lang=vi&q=dế%20mèn`);
   await expect(tabs(page)).toHaveCount(1);
@@ -77,24 +77,24 @@ test('dán lệnh cURL vào request đang có nội dung thì mở tab mới, re
   await fillSample(workspace, server.url);
   const page = await openApp();
   await page.getByRole('treeitem', { name: /API cửa hàng/ }).click();
-  await page.getByRole('treeitem', { name: 'Đăng nhập' }).dblclick();
+  await page.getByRole('treeitem', { name: 'Sign in' }).dblclick();
   await page.getByRole('treeitem', { name: 'Sách' }).click();
   await page.getByRole('treeitem', { name: /Danh sách sách/ }).dblclick();
-  await tabs(page).filter({ hasText: 'Đăng nhập' }).click();
+  await tabs(page).filter({ hasText: 'Sign in' }).click();
   await paste(address(page), `curl ${server.url}/echo -d 'tên=Bưởi'`);
-  await expect(tabs(page)).toHaveText([/Đăng nhập/, /echo/, /Danh sách sách/]);
+  await expect(tabs(page)).toHaveText([/Sign in/, /echo/, /Danh sách sách/]);
   await expect(address(page)).toHaveValue(`${server.url}/echo`);
   await page.keyboard.press('Enter');
   await expect.poll(() => server.received.at(-1)?.body).toBe('t%C3%AAn=B%C6%B0%E1%BB%9Fi');
   // Collection có token, nhưng lệnh không có thì app không tự thêm vào.
-  await expect(page.getByText(/Không dùng xác thực của API cửa hàng/)).toBeVisible();
+  await expect(page.getByText(/Not using the auth of API cửa hàng/)).toBeVisible();
 
-  await tabs(page).filter({ hasText: 'Đăng nhập' }).click();
+  await tabs(page).filter({ hasText: 'Sign in' }).click();
   await expect(address(page)).toHaveValue('{{host}}/login');
-  await page.getByRole('button', { name: 'Thay vào request đang mở' }).click();
-  await expect(tabs(page)).toHaveText([/Đăng nhập/, /Danh sách sách/]);
+  await page.getByRole('button', { name: 'Put into the open request' }).click();
+  await expect(tabs(page)).toHaveText([/Sign in/, /Danh sách sách/]);
   await expect(address(page)).toHaveValue(`${server.url}/echo`);
-  await page.getByRole('button', { name: 'Hoàn tác' }).click();
+  await page.getByRole('button', { name: 'Undo' }).click();
   await expect(address(page)).toHaveValue('{{host}}/login');
 });
 
@@ -105,13 +105,13 @@ test('dán nhiều lệnh thì mỗi lệnh một tab, lệnh hỏng thì vẫn 
     address(page),
     '# Đơn hàng\ncurl https://a.test/orders\ncurl -X PUT https://a.test/orders/1\n\ncurl https://a.test/users',
   );
-  await expect(page.getByText('Đã mở 3 request từ lệnh cURL')).toBeVisible();
+  await expect(page.getByText('Opened 3 requests from cURL commands')).toBeVisible();
   await expect(tabs(page)).toHaveText([/\/orders/, /\/orders\/1/, /\/users/]);
   await expect(address(page)).toHaveValue('https://a.test/orders');
 
   await page.keyboard.press('Meta+t');
   await paste(address(page), "curl 'https://a.test/quên-đóng");
-  await expect(page.getByText('Chưa đọc được lệnh cURL').first()).toBeVisible();
+  await expect(page.getByText("Couldn't read the cURL command").first()).toBeVisible();
   await expect(address(page)).toHaveValue("curl 'https://a.test/quên-đóng");
 });
 
@@ -120,12 +120,12 @@ test('dán quá nhiều lệnh thì đưa hết vào một collection bằng h�
   await page.keyboard.press('Meta+t');
   const commands = Array.from({ length: 11 }, (_, at) => `curl https://a.test/don/${at + 1}`);
   await paste(address(page), commands.join('\n'));
-  await expect(page.getByText(/^Có 11 lệnh cURL/)).toBeVisible();
-  await page.getByRole('button', { name: 'Nhập', exact: true }).click();
+  await expect(page.getByText(/^11 cURL commands|11 cURL commands/)).toBeVisible();
+  await page.getByRole('button', { name: 'Import', exact: true }).click();
 
-  const preview = page.getByRole('dialog', { name: 'Xem trước khi nhập' });
+  const preview = page.getByRole('dialog', { name: 'Preview import' });
   await expect(preview.getByText(/11 request/).first()).toBeVisible();
-  await preview.getByRole('button', { name: /^Nhập / }).click();
+  await preview.getByRole('button', { name: /^Import / }).click();
   await expect(preview).toBeHidden();
   await expect(page.getByRole('treeitem', { name: /don\/11/ })).toBeVisible();
 });
@@ -147,7 +147,7 @@ test('đổi tab ngay sau khi dán lệnh hỏng thì chữ không rơi vào tab
   await tabs(page).first().click();
   await address(page).focus();
   answer();
-  await expect(page.getByText('Chưa đọc được lệnh cURL').first()).toBeVisible();
+  await expect(page.getByText("Couldn't read the cURL command").first()).toBeVisible();
   await expect(address(page)).toHaveValue('https://a.test/giữ-nguyên');
   await tabs(page).last().click();
   await expect(address(page)).toHaveValue("curl 'https://a.test/hỏng");

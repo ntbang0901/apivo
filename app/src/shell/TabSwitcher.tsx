@@ -52,7 +52,7 @@ export function TabSwitcher() {
 function List({ index }: { index: number }) {
   const tabs = useOpenTabs();
   return (
-    <div role="listbox" aria-label={t('Tab vừa xem')} tabIndex={-1} className={styles.popup}>
+    <div role="listbox" aria-label={t('Recent tabs')} tabIndex={-1} className={styles.popup}>
       {tabs.map((tab, at) => (
         <TabRow
           key={tabKey(tab)}

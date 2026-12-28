@@ -29,9 +29,9 @@ test('hàm khai ở collection có gợi ý, tài liệu khi gõ tham số và k
   await page.getByRole('treeitem', { name: /Cửa hàng/ }).click();
   await page.getByRole('treeitem', { name: /Tính tiền/ }).dblclick();
   await page.getByRole('tab', { name: 'Scripts' }).click();
-  await page.getByRole('tab', { name: 'Sau khi nhận' }).click();
+  await page.getByRole('tab', { name: 'Post-response' }).click();
 
-  const code = page.getByRole('textbox', { name: 'Sau khi nhận' });
+  const code = page.getByRole('textbox', { name: 'Post-response' });
   await code.click();
   await page.keyboard.type("pm.test('tổng', () => pm.expect(tien.");
   await expect(page.getByRole('option', { name: /cong/ })).toBeVisible();
@@ -48,7 +48,7 @@ test('hàm khai ở collection có gợi ý, tài liệu khi gõ tham số và k
   await expect(hint).toHaveCount(0);
 
   await code.getByText('cong', { exact: true }).hover();
-  const about = page.locator('.cm-tooltip').filter({ hasText: 'Khai ở Cửa hàng' });
+  const about = page.locator('.cm-tooltip').filter({ hasText: 'Declared in Cửa hàng' });
   await expect(about).toContainText('giá phải trả');
 
   await page.keyboard.press('Meta+Enter');

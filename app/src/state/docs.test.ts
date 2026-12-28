@@ -199,7 +199,7 @@ test('sang workspace khác khi còn việc đợi ghi thì không ghi nhầm và
   enterWorkspace('khác');
   const results = await Promise.allSettled([first, second]);
   enterWorkspace(null);
-  const reason = new Error('Bạn đã sang workspace khác trước khi app kịp ghi');
+  const reason = new Error('You switched to another workspace before the app could save');
   expect(results).toEqual([
     { status: 'rejected', reason },
     { status: 'rejected', reason },

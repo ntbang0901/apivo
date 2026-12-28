@@ -23,7 +23,7 @@ export function TitleBar() {
       <div className={styles.place}>
         <Items list={items.filter(({ side }) => side === 'left')} />
         <IconButton
-          label={t('Trang chủ')}
+          label={t('Home')}
           icon={House}
           size="sm"
           active={atHome}
@@ -37,7 +37,7 @@ export function TitleBar() {
       <div className={styles.tools}>
         <Items list={items.filter(({ side }) => side === 'right')} />
         <IconButton
-          label={t('Cài đặt')}
+          label={t('Settings')}
           icon={Settings}
           size="sm"
           shortcut={useShortcut('app.settings')}
@@ -62,11 +62,11 @@ function SearchButton() {
       type="button"
       className={styles.search}
       data-tour="palette"
-      aria-label={t('Tìm request, lệnh, cài đặt')}
+      aria-label={t('Search requests, commands, settings')}
       onClick={() => runCommand('app.search')}
     >
       <Search size={14} strokeWidth={1.2} absoluteStrokeWidth aria-hidden />
-      {t('Tìm§thanh tiêu đề')}
+      {t('Search')}
       {shortcut && <Kbd keys={shortcut} />}
     </button>
   );

@@ -19,20 +19,20 @@ export function StaleNotice({ id, report }: { id: string; report: SendReport }) 
       kind="warn"
       actions={
         <Button size="sm" onClick={again}>
-          {t('Lấy giá trị mới rồi gửi lại')}
+          {t('Fetch a fresh value and send again')}
         </Button>
       }
     >
       {stale
         .map(({ name, age }) =>
-          t('“{name}” lấy từ kho cách đây {count} phút', {
+          t('“{name}” was fetched from the store {count} {count:minute|minutes} ago', {
             name,
             count: Math.max(1, Math.round(age / 60_000)),
           }),
         )
         .join('. ')}
       {'. '}
-      {t('Có thể giá trị trong kho đã đổi.')}
+      {t('The value in the store may have changed.')}
     </Banner>
   );
 }

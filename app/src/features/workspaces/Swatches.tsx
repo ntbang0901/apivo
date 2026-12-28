@@ -16,12 +16,12 @@ interface SwatchesProps {
 
 export function Swatches({ accent, onChoose }: SwatchesProps) {
   const isCustom = accent !== '' && !ACCENTS.some(({ value }) => value === accent);
-  const all = [{ value: '', name: () => t('Màu của app') }, ...ACCENTS];
+  const all = [{ value: '', name: () => t('App color') }, ...ACCENTS];
   return (
     <div className={styles.colors}>
       <div
         role="radiogroup"
-        aria-label={t('Màu nhấn')}
+        aria-label={t('Accent color')}
         className={styles.swatches}
         onKeyDown={moveInRadios}
       >
@@ -72,7 +72,7 @@ function OwnColor({ accent, isCustom, onChoose }: SwatchesProps & { isCustom: bo
         <Pipette size={13} aria-hidden />
         <input
           type="color"
-          aria-label={t('Chọn trong bảng màu')}
+          aria-label={t('Pick from the color panel')}
           value={accent || '#808080'}
           onChange={(event) => {
             setText(null);
@@ -81,7 +81,7 @@ function OwnColor({ accent, isCustom, onChoose }: SwatchesProps & { isCustom: bo
         />
       </label>
       <TextField
-        label={t('Mã màu')}
+        label={t('Color code')}
         showLabel={false}
         mono
         value={text ?? accent}

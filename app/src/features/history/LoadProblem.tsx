@@ -7,9 +7,9 @@ import styles from './LoadProblem.module.css';
 export function LoadProblem({ feed, problem }: { feed: string; problem: string }) {
   return (
     <div role="alert" className={styles.failed}>
-      <span>{t('Chưa tải được lịch sử: {problem}', { problem })}</span>
+      <span>{t("Couldn't load the history: {problem}", { problem })}</span>
       <Button size="sm" onClick={() => void refreshFeed(feed)}>
-        {t('Thử lại')}
+        {t('Try again')}
       </Button>
     </div>
   );

@@ -71,10 +71,10 @@ export function SavedMessages({ id, messages }: Props) {
   };
 
   return (
-    <section className={styles.saved} aria-label={t('Tin đã lưu')}>
-      <h3 className={styles.title}>{t('Tin đã lưu')}</h3>
+    <section className={styles.saved} aria-label={t('Saved messages')}>
+      <h3 className={styles.title}>{t('Saved messages')}</h3>
       {!messages.length && (
-        <p className={styles.empty}>{t('Soạn một tin rồi bấm Lưu tin để dùng lại.')}</p>
+        <p className={styles.empty}>{t('Write a message, then press Save message to reuse it.')}</p>
       )}
       <ul className={styles.list} data-rows>
         {messages.map((one, index) => (
@@ -119,26 +119,26 @@ export function SavedMessages({ id, messages }: Props) {
             <IconButton
               size="sm"
               icon={SendHorizontal}
-              label={t('Gửi tin {name}', { name: namedOr(one.name) })}
+              label={t('Send message {name}', { name: namedOr(one.name) })}
               onClick={() => void send(id, { type: one.type, text: one.text })}
             />
             <Menu
               align="end"
               items={[
-                { label: t('Đổi tên'), shortcut: 'F2', onSelect: () => rename(one.id) },
+                { label: t('Rename'), shortcut: 'F2', onSelect: () => rename(one.id) },
                 {
-                  label: t('Chuyển lên'),
+                  label: t('Move up'),
                   disabled: index === 0,
                   onSelect: () => moveSaved(id, index, index - 1),
                 },
                 {
-                  label: t('Chuyển xuống'),
+                  label: t('Move down'),
                   disabled: index === messages.length - 1,
                   onSelect: () => moveSaved(id, index, index + 1),
                 },
                 '-',
                 {
-                  label: t('Xóa tin'),
+                  label: t('Delete message'),
                   danger: true,
                   onSelect: () => removeSaved(id, one.id),
                 },
@@ -147,7 +147,7 @@ export function SavedMessages({ id, messages }: Props) {
               <IconButton
                 size="sm"
                 icon={Ellipsis}
-                label={t('Việc khác với tin {name}', { name: namedOr(one.name) })}
+                label={t('More actions for message {name}', { name: namedOr(one.name) })}
               />
             </Menu>
           </li>

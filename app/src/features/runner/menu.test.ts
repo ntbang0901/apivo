@@ -22,7 +22,7 @@ test('mục chỉ có WebSocket thì không mời chạy, chọn lẫn với req
       entry && typeof entry === 'object' && 'label' in entry ? [entry.label] : [],
     );
   expect(labels('gia')).toEqual([]);
-  expect(labels('gia', 'xem')).toEqual(['Chạy…', 'Chạy ngay']);
+  expect(labels('gia', 'xem')).toEqual(['Run…', 'Run now']);
   expect(labels('xem', 'thu')).toEqual([]);
   // Neighbouring entries all have an icon, so the eye can follow one column of labels.
   const run = itemMenu([node('xem', 'request')]).filter(

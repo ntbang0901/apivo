@@ -33,7 +33,7 @@ export function useTestMark(id: string): string | boolean {
     const marks = [
       tests.length > 0 && `${passed}/${tests.length}`,
       // Mọi phép đều đạt mà script gãy giữa chừng thì những phép sau đó chưa hề chạy.
-      scriptErrors.length > 0 && t('lỗi script'),
+      scriptErrors.length > 0 && t('script error'),
     ];
     return marks.filter(Boolean).join(', ') || false;
   });
@@ -58,9 +58,9 @@ export function TestsSection({ id }: { id: string }) {
   if (!tests.length && !scriptErrors.length) return <Nothing id={id} />;
   const count = (state: TestState) => tests.filter((test) => test.state === state).length;
   const names: Record<TestState, string> = {
-    failed: t('Hỏng'),
-    passed: t('Đạt'),
-    skipped: t('Bỏ qua'),
+    failed: t('Failed'),
+    passed: t('Passed'),
+    skipped: t('Skipped'),
   };
   const words = fold(query.trim());
   const shown = tests.filter(
@@ -74,10 +74,10 @@ export function TestsSection({ id }: { id: string }) {
       {tests.length > 0 && (
         <div className={styles.tools}>
           <Segmented
-            label={t('Lọc phép kiểm tra')}
+            label={t('Filter tests')}
             value={wanted}
             options={[
-              { value: 'all' as Filter, label: `${t('Tất cả')} ${tests.length}` },
+              { value: 'all' as Filter, label: `${t('All')} ${tests.length}` },
               ...STATES.map((state) => ({
                 value: state,
                 label: `${names[state]} ${count(state)}`,
@@ -86,7 +86,7 @@ export function TestsSection({ id }: { id: string }) {
             onChange={setWanted}
           />
           <SearchField
-            label={t('Tìm theo tên')}
+            label={t('Search by name')}
             value={query}
             onChange={setQuery}
             className={styles.search}
@@ -100,9 +100,7 @@ export function TestsSection({ id }: { id: string }) {
         </div>
       )}
       <Rows id={id} tests={shown} names={names} scroll={page} />
-      {tests.length > 0 && !shown.length && (
-        <EmptyState title={t('Không có phép kiểm tra nào khớp')} />
-      )}
+      {tests.length > 0 && !shown.length && <EmptyState title={t('No matching tests')} />}
     </div>
   );
 }
@@ -159,7 +157,7 @@ function Retest({ id, size = 'sm' }: { id: string; size?: 'sm' | 'md' }) {
   return (
     <Tooltip content={retestNote()}>
       <Button size={size} icon={RotateCcw} busy={busy} onClick={run}>
-        {t('Chạy lại test')}
+        {t('Rerun tests')}
       </Button>
     </Tooltip>
   );
@@ -187,26 +185,26 @@ function Nothing({ id }: { id: string }) {
   return (
     <EmptyState
       icon={FlaskConical}
-      title={t('Chưa có phép kiểm tra nào')}
+      title={t('No tests yet')}
       actions={
         <>
           <Button variant="primary" onClick={() => void addRow(id)}>
-            {t('Thêm kiểm tra')}
+            {t('Add a check')}
           </Button>
           {hasResponse && (
             <Button onClick={() => void checksFromResponse(id)}>
-              {t('Tạo kiểm tra từ response')}
+              {t('Create checks from the response')}
             </Button>
           )}
           <Button variant="ghost" onClick={insert}>
-            {t('Viết bằng script')}
+            {t('Write a script instead')}
           </Button>
           <Retest id={id} size="md" />
         </>
       }
     >
       {t(
-        'Thêm một dòng vào bảng Kiểm tra của request, hoặc viết pm.test trong script Sau khi nhận. Gửi lại hoặc bấm Chạy lại test để xem kết quả.',
+        'Add a row to the request’s Checks table, or write pm.test in the After response script. Send again or run the tests again to see results.',
       )}
     </EmptyState>
   );

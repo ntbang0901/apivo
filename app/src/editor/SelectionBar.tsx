@@ -36,7 +36,7 @@ export function useSelectionBar(
   const bar = field && (
     <Floating
       role="toolbar"
-      aria-label={t('Với chữ đang chọn')}
+      aria-label={t('Selected text')}
       anchor={anchor}
       className={styles.bar}
       // Giữ con trỏ và đoạn chọn ở lại ô nhập.

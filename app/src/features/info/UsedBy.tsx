@@ -15,16 +15,16 @@ export function UsedBy({ id }: { id: string }) {
     ...collections.flatMap((collection) => {
       const pins = nodes[collection]?.environments ?? [];
       if (!pins.includes(id)) return [];
-      return [{ id: collection, note: pins[0] === id ? t('mặc định') : t('có ghim') }];
+      return [{ id: collection, note: pins[0] === id ? t('default') : t('pinned') }];
     }),
     ...environments
       .filter((other) => nodes[other]?.extends === id)
-      .map((other) => ({ id: other, note: t('lấy thêm biến từ đây') })),
+      .map((other) => ({ id: other, note: t('takes variables from here') })),
   ];
   return (
-    <Group title={t('Nơi đang dùng')}>
+    <Group title={t('Used by')}>
       {isPreset && (
-        <p className={styles.note}>{t('Được chọn sẵn khi mở workspace này lần đầu.')}</p>
+        <p className={styles.note}>{t('Preselected the first time this workspace opens.')}</p>
       )}
       {users.length > 0 ? (
         <ul className={styles.path}>
@@ -45,9 +45,7 @@ export function UsedBy({ id }: { id: string }) {
           })}
         </ul>
       ) : (
-        !isPreset && (
-          <p className={styles.note}>{t('Chưa có collection nào ghim môi trường này.')}</p>
-        )
+        !isPreset && <p className={styles.note}>{t('No collection pins this environment yet.')}</p>
       )}
     </Group>
   );

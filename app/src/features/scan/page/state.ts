@@ -51,7 +51,7 @@ export async function readPlaces(key: string): Promise<void> {
     const found = await placesOf(key);
     useScanPage.setState(({ places }) => ({ places: { ...places, [key]: found } }));
   } catch (error) {
-    toastError(t('Chưa đọc được các chỗ'), error);
+    toastError(t("Couldn't read the places"), error);
   }
 }
 
@@ -62,7 +62,9 @@ export function closePlaces(key: string): void {
 export async function readReport(): Promise<void> {
   try {
     const { values, workspaces } = await call('scan.list');
-    const named = workspaces.map((one) => (one.scratch ? { ...one, name: t('Khu nháp') } : one));
+    const named = workspaces.map((one) =>
+      one.scratch ? { ...one, name: t('Scratch space') } : one,
+    );
     useScanPage.setState({ report: { values, workspaces: named }, problem: null });
     await Promise.all(Object.keys(useScanPage.getState().places).map(readPlaces));
   } catch (error) {
@@ -78,7 +80,7 @@ async function running(isHistory: boolean, work: (job: string) => Promise<void>)
   try {
     await work(job);
   } catch (error) {
-    toastError(t('Chưa quét được'), error);
+    toastError(t("Couldn't scan"), error);
   } finally {
     useScanPage.setState({ job: null, progress: null });
   }
@@ -89,24 +91,27 @@ export const runScan = (): Promise<void> =>
   running(false, async (job) => {
     const summary = await call('scan.run', { job });
     useScanPage.setState({ failed: summary.failed });
-    if (summary.stopped) toast(t('Đã dừng quét. Những workspace chưa tới vẫn giữ kết quả cũ.'));
+    if (summary.stopped)
+      toast(t('Scan stopped. Workspaces not reached keep their earlier results.'));
   });
 
 export const searchHistory = (): Promise<void> =>
   running(true, async (job) => {
     const { workspaces, found, failed, stopped } = await call('scan.history', { job });
     useScanPage.setState({ failed });
-    if (stopped) toast(t('Đã dừng giữa chừng, lịch sử chưa xem hết'), { kind: 'warn' });
-    else if (!workspaces && !failed.length) toast(t('Chưa workspace nào nằm trong Git'));
+    if (stopped) toast(t('Stopped before the whole history was read'), { kind: 'warn' });
+    else if (!workspaces && !failed.length) toast(t('No workspace is in Git'));
     else if (found) {
-      toast(t('Thấy {count} giá trị từng được commit', { count: found }), { kind: 'warn' });
-    } else toast(t('Không thấy giá trị nào trong lịch sử Git'), { kind: 'ok' });
+      toast(t('Found {count} {count:value|values} that had been committed', { count: found }), {
+        kind: 'warn',
+      });
+    } else toast(t('No secrets found in Git history'), { kind: 'ok' });
   });
 
 export async function stopScan(): Promise<void> {
   const { job } = useScanPage.getState();
   if (!job) return;
-  await call('scan.stop', { job }).catch((error) => toastError(t('Chưa dừng quét được'), error));
+  await call('scan.stop', { job }).catch((error) => toastError(t("Couldn't stop the scan"), error));
 }
 
 export function watchScanPage(): void {

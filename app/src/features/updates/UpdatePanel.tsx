@@ -68,7 +68,7 @@ export function UpdatePanel({ bare = false }: { bare?: boolean }) {
         {isLoading && (
           <div
             role="progressbar"
-            aria-label={t('Đang tải bản mới')}
+            aria-label={t('Downloading the update')}
             aria-valuemin={0}
             aria-valuemax={100}
             {...(isUncounted ? {} : { 'aria-valuenow': percent })}
@@ -83,13 +83,13 @@ export function UpdatePanel({ bare = false }: { bare?: boolean }) {
           {news?.notes && (
             <div className={styles.notes}>
               <div className={styles.head}>
-                <h4>{t('Có gì mới')}</h4>
+                <h4>{t('What’s new')}</h4>
                 <Button
                   variant="ghost"
                   size="sm"
                   onClick={() => void platform.openExternal(RELEASES_PAGE)}
                 >
-                  {t('Mọi bản phát hành')}
+                  {t('All releases')}
                 </Button>
               </div>
               <Markdown source={news.notes} />
@@ -102,18 +102,18 @@ export function UpdatePanel({ bare = false }: { bare?: boolean }) {
 }
 
 function faceOf({ stage, news, percent, problem }: State, now: string): Face {
-  const using = t('Bản đang dùng: {version}', { version: shownVersion(now) });
+  const using = t('Current version: {version}', { version: shownVersion(now) });
   const check = () => void checkForUpdate();
   if (stage === 'checking')
-    return { title: t('Đang tìm bản mới…'), hint: using, label: t('Tìm ngay') };
+    return { title: t('Checking for updates…'), hint: using, label: t('Check now') };
   if (problem) {
     const again = stage === 'ready' ? restartToUpdate : news ? update : checkForUpdate;
     return {
       icon: CircleAlert,
       tone: 'error',
-      title: news ? t('Chưa cập nhật được') : t('Chưa hỏi được bản mới'),
+      title: news ? t('Could not update') : t('Could not check for updates'),
       hint: reasonOf(problem),
-      label: t('Thử lại'),
+      label: t('Try again'),
       run: () => void again(),
     };
   }
@@ -123,48 +123,47 @@ function faceOf({ stage, news, percent, problem }: State, now: string): Face {
       return {
         icon: CircleArrowUp,
         tone: 'accent',
-        title: t('Đã có {app} {version}', { version }),
+        title: t('{app} {version} is available', { version }),
         hint: using,
-        label: t('Tải và cài'),
+        label: t('Download and install'),
         run: () => void update(),
       };
     case 'loading':
       return {
         title:
           percent < 100
-            ? t('Đang tải {app} {version}', { version })
-            : t('Đang cài {app} {version}', { version }),
+            ? t('Downloading {app} {version}', { version })
+            : t('Installing {app} {version}', { version }),
         hint:
           percent < 100
-            ? t('{percent}%. Bạn cứ làm việc tiếp.', { percent: formatNumber(percent) })
-            : t('Sắp xong.'),
-        label: t('Tải và cài'),
+            ? t('{percent}%. You can keep working.', { percent: formatNumber(percent) })
+            : t('Almost done.'),
+        label: t('Download and install'),
       };
     case 'ready':
     case 'leaving':
       return {
         ...(stage === 'ready' && { icon: CircleCheck, run: () => void restartToUpdate() }),
         tone: 'ok',
-        title:
-          stage === 'ready' ? t('{app} {version} đã sẵn sàng', { version }) : t('Đang mở lại…'),
-        hint: t('Mở lại app để dùng bản mới. Chữ chưa lưu được giữ nguyên.'),
-        label: t('Mở lại ngay'),
+        title: stage === 'ready' ? t('{app} {version} is ready', { version }) : t('Restarting…'),
+        hint: t('Restart to finish updating. Unsaved changes are kept.'),
+        label: t('Restart now'),
       };
     case 'current':
       return {
         icon: CircleCheck,
         tone: 'ok',
-        title: t('{app} đang là bản mới nhất'),
+        title: t('{app} is up to date'),
         hint: using,
-        label: t('Tìm lại'),
+        label: t('Check again'),
         run: check,
       };
     default:
       return {
         icon: CircleArrowUp,
-        title: t('Tìm bản mới'),
+        title: t('Check for a new version'),
         hint: using,
-        label: t('Tìm ngay'),
+        label: t('Check now'),
         run: check,
       };
   }

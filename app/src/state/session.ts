@@ -51,7 +51,7 @@ export const useSession = create<{
 
 /** Khu nháp mang tên theo ngôn ngữ đang chọn, không theo chữ ghi trong file. */
 export const workspaceTitle = (workspace: WorkspaceInfo | null): string =>
-  workspace?.scratch ? t('Khu nháp') : (workspace?.name ?? '');
+  workspace?.scratch ? t('Scratch space') : (workspace?.name ?? '');
 
 let listening = false;
 /** Tin của workspace đang được nạp. Bỏ đi thì file vừa đổi lúc đó không hiện ra cho tới lần đổi sau. */
@@ -115,7 +115,7 @@ export const openWorkspace = (path: string): Promise<boolean> =>
 export const openScratch = (): Promise<boolean> =>
   inTurn(async () => {
     if (useSession.getState().workspace?.scratch) return true;
-    return switchTo(t('Khu nháp'), () => call('workspace.scratch'));
+    return switchTo(t('Scratch space'), () => call('workspace.scratch'));
   });
 
 /** Bỏ lượt mở đang chờ. `null` khi không có lượt nào. */
@@ -172,7 +172,8 @@ async function switchTo(shown: string, load: () => Promise<WorkspaceInfo>): Prom
         return !isAbandoned();
       } catch (error) {
         if (isAbandoned()) return false;
-        if (useSession.getState().phase === 'open') toastError(t('Chưa mở được workspace'), error);
+        if (useSession.getState().phase === 'open')
+          toastError(t("Couldn't open the workspace"), error);
         else await welcome(errorMessage(error));
         return false;
       }
@@ -308,7 +309,7 @@ onEngine('workspaceRemoved', () => {
     // Workspace đã mất nên những gì còn chờ ghi không còn chỗ để ghi nữa.
     await writeNow();
     await leave();
-    toast(t('Đã xóa workspace {name}', { name }));
+    toast(t('Deleted the workspace {name}', { name }));
   });
 });
 onEngine('resync', async () => {

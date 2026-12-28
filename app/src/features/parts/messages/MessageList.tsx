@@ -96,7 +96,7 @@ function Messages({ log, labels, hidden, tags = plainTags, more = [] }: Props) {
               kind="error"
               actions={
                 <Button size="sm" onClick={messages.retry}>
-                  {t('Thử lại')}
+                  {t('Try again')}
                 </Button>
               }
             >
@@ -105,7 +105,7 @@ function Messages({ log, labels, hidden, tags = plainTags, more = [] }: Props) {
           )}
           {!!data?.dropped && (
             <div className={styles.note}>
-              {t('Đã bỏ {count} tin cũ nhất để nhường chỗ', {
+              {t('Dropped the {count} oldest messages to make room', {
                 count: formatNumber(data.dropped),
               })}
             </div>
@@ -113,24 +113,29 @@ function Messages({ log, labels, hidden, tags = plainTags, more = [] }: Props) {
           {compared && current && (
             <div className={styles.note} role="status">
               <span>
-                {t('Hai tin cách nhau {time} giây', {
+                {t('{time} s between the two messages', {
                   time: seconds(Math.abs(compared.at - current.at)),
                 })}
               </span>
-              <IconButton label={t('Thôi so giờ')} icon={X} size="sm" onClick={on.stopComparing} />
+              <IconButton
+                label={t('Stop comparing times')}
+                icon={X}
+                size="sm"
+                onClick={on.stopComparing}
+              />
             </div>
           )}
           <div className={styles.frame}>
             {messages.newer > 0 && (
               <Button size="sm" icon={ArrowUp} className={styles.newer} onClick={messages.toTop}>
-                {t('{count} tin mới', { count: formatNumber(messages.newer) })}
+                {t('{count} new', { count: formatNumber(messages.newer) })}
               </Button>
             )}
             <div
               ref={box}
               role="listbox"
               tabIndex={0}
-              aria-label={t('Các tin')}
+              aria-label={t('Messages')}
               aria-multiselectable={!!second}
               aria-activedescendant={cursor ? `${rowId}-${cursor.position}` : undefined}
               className={styles.list}
@@ -160,7 +165,9 @@ function Messages({ log, labels, hidden, tags = plainTags, more = [] }: Props) {
                     >
                       {row && <RowContent row={row} tags={tags} />}
                       {data && position < data.base && (
-                        <span className={styles.gone}>{t('Tin này đã bị bỏ để nhường chỗ')}</span>
+                        <span className={styles.gone}>
+                          {t('This message was dropped to make room')}
+                        </span>
                       )}
                     </div>
                   );
@@ -169,11 +176,11 @@ function Messages({ log, labels, hidden, tags = plainTags, more = [] }: Props) {
               {data && !count && (
                 <EmptyState
                   icon={MessagesSquare}
-                  title={isFiltered ? t('Không có tin nào khớp') : t('Chưa có tin nào')}
+                  title={isFiltered ? t('No matching messages') : t('No messages yet')}
                 >
                   {isFiltered
-                    ? t('Đổi chữ cần tìm hoặc bộ lọc để thấy lại các tin.')
-                    : t('Tin gửi và tin nhận hiện ở đây, mới nhất ở trên.')}
+                    ? t('Change the search or the filters to see the messages again.')
+                    : t('Sent and received messages show up here, newest first.')}
                 </EmptyState>
               )}
             </div>

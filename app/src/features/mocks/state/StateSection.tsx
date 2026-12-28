@@ -40,7 +40,7 @@ export function StateSection({ id, doc }: { id: string; doc: MockDoc }) {
         kind="error"
         actions={
           <Button size="sm" onClick={() => setTry(tries + 1)}>
-            {t('Thử lại')}
+            {t('Try again')}
           </Button>
         }
       >
@@ -49,13 +49,13 @@ export function StateSection({ id, doc }: { id: string; doc: MockDoc }) {
     );
   }
   if (!value) {
-    return isSlow ? <p className={styles.none}>{t('Đang đọc state…')}</p> : null;
+    return isSlow ? <p className={styles.none}>{t('Reading state…')}</p> : null;
   }
   const isPast = run !== undefined;
   const isEmpty = !Object.keys(value.values).length;
 
   const set = (key: string, next: JsonValue | undefined) =>
-    attempt(t('Chưa sửa được state'), () =>
+    attempt(t("Couldn't change the state"), () =>
       call('mock.setState', {
         mock: id,
         session: value.session,
@@ -71,28 +71,30 @@ export function StateSection({ id, doc }: { id: string; doc: MockDoc }) {
     // Hoàn tác chỉ trả lại được chữ đang hiện, mà chữ đó đã che mất giá trị thật.
     if (isMasked(old)) {
       const sure = await confirm({
-        title: t('Xóa khóa {key}?', { key }),
-        message: t('Giá trị này có chỗ đang che, nên xóa rồi thì không hoàn tác được.'),
-        confirmLabel: t('Xóa khóa'),
+        title: t('Delete key {key}?', { key }),
+        message: t("Part of this value is hidden, so deleting it can't be undone."),
+        confirmLabel: t('Delete key'),
         danger: true,
       });
       if (sure) await set(key, undefined);
       return;
     }
     await set(key, undefined);
-    undoable(t('Đã xóa khóa {key}', { key }), () => set(key, old));
+    undoable(t('Deleted key {key}', { key }), () => set(key, old));
   };
   const clear = async (andLog: boolean) => {
     const sure = await confirm({
-      title: andLog ? t('Xóa cả log và state?') : t('Xóa state?'),
+      title: andLog ? t('Clear both log and state?') : t('Clear state?'),
       message: andLog
-        ? t('State của mọi phiên và log của lần chạy đang xem mất hẳn.')
-        : t('State của mọi phiên mất hẳn. Mock bắt đầu lại với dữ liệu đầu.'),
-      confirmLabel: andLog ? t('Xóa cả hai') : t('Xóa state'),
+        ? t('The state of every session and the log of the run shown are gone permanently.')
+        : t(
+            'The state of every session is gone permanently. The mock starts over with its initial data.',
+          ),
+      confirmLabel: andLog ? t('Clear both') : t('Clear state'),
       danger: true,
     });
     if (!sure) return;
-    await attempt(t('Chưa xóa được'), async () => {
+    await attempt(t("Couldn't delete it"), async () => {
       await call('mock.clearState', { mock: id });
       if (!andLog) return;
       // Lần chạy mà mục Log đang hiện: đang chọn, đang chạy, hoặc gần nhất.
@@ -109,11 +111,11 @@ export function StateSection({ id, doc }: { id: string; doc: MockDoc }) {
           kind="info"
           actions={
             <Button size="sm" onClick={() => showState(id, null)}>
-              {t('Xem state hiện tại')}
+              {t('Show current state')}
             </Button>
           }
         >
-          {t('Đây là state lúc một lần chạy đã qua kết thúc, chỉ để xem.')}
+          {t('This is the state when a past run ended, read only.')}
         </Banner>
       )}
       <div className={styles.bar}>
@@ -126,19 +128,19 @@ export function StateSection({ id, doc }: { id: string; doc: MockDoc }) {
         {!isPast && value.sessions.length > 0 && (
           <>
             <Button size="sm" icon={Trash2} onClick={() => void clear(false)}>
-              {t('Xóa state')}
+              {t('Clear state')}
             </Button>
             <Button size="sm" icon={Eraser} onClick={() => void clear(true)}>
-              {t('Xóa cả log và state')}
+              {t('Clear log and state')}
             </Button>
           </>
         )}
       </div>
       {isEmpty ? (
-        <EmptyState icon={Database} title={t('Chưa có state')}>
+        <EmptyState icon={Database} title={t('No state yet')}>
           {isPast
-            ? t('Lần chạy đó không giữ lại dữ liệu nào.')
-            : t('Code ghi bằng pm.state.set thì dữ liệu hiện ở đây, và còn lại cho lần chạy sau.')}
+            ? t('That run kept no data.')
+            : t('Data your code writes with pm.state.set shows here and stays for the next run.')}
         </EmptyState>
       ) : (
         <Values
@@ -165,16 +167,16 @@ function Sessions({
 }) {
   const several = value.sessions.length > 1 || value.sessions.some(Boolean);
   if (!several) {
-    return doc.sessions ? <span className={styles.hint}>{t('Chưa có phiên nào')}</span> : null;
+    return doc.sessions ? <span className={styles.hint}>{t('No session yet')}</span> : null;
   }
   return (
     <Select
       size="sm"
-      label={t('Phiên')}
+      label={t('Session')}
       value={value.session}
       options={value.sessions.map((one) => ({
         value: one,
-        label: one ? t('Phiên {name}', { name: one }) : t('Phiên chung'),
+        label: one ? t('Session {name}', { name: one }) : t('Shared session'),
       }))}
       onChange={onChange}
     />

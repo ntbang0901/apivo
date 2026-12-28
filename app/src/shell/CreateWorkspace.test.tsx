@@ -32,13 +32,13 @@ beforeEach(() => {
 describe('hộp tạo workspace', () => {
   it('thư mục đi theo tên cho tới khi người dùng tự gõ', async () => {
     render(<CreateWorkspace initial="project" close={close} />);
-    await userEvent.type(field('Tên'), 'kho');
-    await vi.waitFor(() => expect(field('Thư mục')).toHaveValue('/nha/s1post/kho'));
-    await userEvent.clear(field('Thư mục'));
-    await userEvent.type(field('Thư mục'), '/cho/khac');
-    await userEvent.type(field('Tên'), ' hang');
-    expect(field('Thư mục')).toHaveValue('/cho/khac');
-    await userEvent.click(screen.getByRole('button', { name: 'Tạo' }));
+    await userEvent.type(field('Name'), 'kho');
+    await vi.waitFor(() => expect(field('Folder')).toHaveValue('/nha/s1post/kho'));
+    await userEvent.clear(field('Folder'));
+    await userEvent.type(field('Folder'), '/cho/khac');
+    await userEvent.type(field('Name'), ' hang');
+    expect(field('Folder')).toHaveValue('/cho/khac');
+    await userEvent.click(screen.getByRole('button', { name: 'Create' }));
     expect(create).toHaveBeenCalledWith('/cho/khac', 'kho hang', 'project');
     await vi.waitFor(() => expect(close).toHaveBeenCalled());
   });
@@ -50,8 +50,8 @@ describe('hộp tạo workspace', () => {
         name === 'workspace' ? `/nha/s1post/${name}` : new Promise((done) => (answer = done)),
     });
     render(<CreateWorkspace initial="empty" close={close} />);
-    await vi.waitFor(() => expect(field('Thư mục')).toHaveValue('/nha/s1post/workspace'));
-    await userEvent.click(field('Tên'));
+    await vi.waitFor(() => expect(field('Folder')).toHaveValue('/nha/s1post/workspace'));
+    await userEvent.click(field('Name'));
     await userEvent.paste('kho');
     await userEvent.keyboard('{Enter}');
     expect(create).not.toHaveBeenCalled();
@@ -63,13 +63,13 @@ describe('hộp tạo workspace', () => {
 
   it('chưa có tên thì chưa tạo được', () => {
     render(<CreateWorkspace initial="empty" close={close} />);
-    expect(screen.getByRole('button', { name: 'Tạo' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Create' })).toBeDisabled();
   });
 
   it('thư mục đã là workspace thì mở, không tạo đè lên', async () => {
     folder = { isWorkspace: true };
     render(<CreateWorkspace initial="empty" close={close} />);
-    await userEvent.click(await screen.findByRole('button', { name: 'Mở' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Open' }));
     expect(open).toHaveBeenCalledWith('/nha/s1post/workspace');
     expect(create).not.toHaveBeenCalled();
   });
@@ -77,8 +77,8 @@ describe('hộp tạo workspace', () => {
   it('chuyển từ app khác: tạo xong thì mở luôn chỗ nhập', async () => {
     const run = vi.spyOn(registry, 'runCommand').mockReturnValue(undefined);
     render(<CreateWorkspace initial="import" close={close} />);
-    await userEvent.type(field('Tên'), 'kho');
-    await userEvent.click(screen.getByRole('button', { name: 'Tạo' }));
+    await userEvent.type(field('Name'), 'kho');
+    await userEvent.click(screen.getByRole('button', { name: 'Create' }));
     await vi.waitFor(() => expect(run).toHaveBeenCalledWith('import.migrate'));
     expect(create).toHaveBeenCalledWith('/nha/s1post/kho', 'kho', undefined);
     expect(close.mock.invocationCallOrder[0]).toBeLessThan(run.mock.invocationCallOrder[0] ?? 0);
@@ -105,8 +105,8 @@ describe('hộp tạo workspace', () => {
     });
     render(<CreateWorkspace initial="import" close={close} />);
     await screen.findByRole('checkbox');
-    await userEvent.type(field('Tên'), 'kho');
-    await userEvent.click(screen.getByRole('button', { name: 'Tạo' }));
+    await userEvent.type(field('Name'), 'kho');
+    await userEvent.click(screen.getByRole('button', { name: 'Create' }));
     await vi.waitFor(() => expect(close).toHaveBeenCalled());
     expect(engine.paramsOf('workspace.adopt')).toHaveLength(1);
     expect(restore).not.toHaveBeenCalled();
@@ -118,13 +118,13 @@ describe('hộp tạo workspace', () => {
     create.mockRejectedValueOnce(new Error('Ổ đĩa đầy'));
     const run = vi.spyOn(registry, 'runCommand').mockReturnValue(undefined);
     render(<CreateWorkspace initial="import" close={close} />);
-    await userEvent.type(field('Tên'), 'kho');
-    await userEvent.click(screen.getByRole('button', { name: 'Tạo' }));
+    await userEvent.type(field('Name'), 'kho');
+    await userEvent.click(screen.getByRole('button', { name: 'Create' }));
     expect(await screen.findByText(/Ổ đĩa đầy/)).toBeInTheDocument();
-    expect(field('Tên')).toHaveValue('kho');
+    expect(field('Name')).toHaveValue('kho');
     expect(close).not.toHaveBeenCalled();
     expect(run).not.toHaveBeenCalled();
-    await userEvent.type(field('Tên'), ' 2');
+    await userEvent.type(field('Name'), ' 2');
     expect(screen.queryByText(/Ổ đĩa đầy/)).not.toBeInTheDocument();
   });
 
@@ -134,16 +134,16 @@ describe('hộp tạo workspace', () => {
       'workspace.clone': () => new Promise(() => {}),
     });
     render(<CreateWorkspace initial="git" close={close} />);
-    await userEvent.type(field('Địa chỉ Git'), 'git@may-chu:nhom/kho.git');
-    await vi.waitFor(() => expect(field('Thư mục')).toHaveValue('/nha/s1post/kho'));
-    await userEvent.click(screen.getByRole('button', { name: 'Lấy về' }));
+    await userEvent.type(field('Git repository URL'), 'git@may-chu:nhom/kho.git');
+    await vi.waitFor(() => expect(field('Folder')).toHaveValue('/nha/s1post/kho'));
+    await userEvent.click(screen.getByRole('button', { name: 'Clone' }));
     const [asked] = engine.paramsOf('workspace.clone');
     const job = asked?.job ?? '';
     engine.emit({ type: 'cloneProgress', job, stage: 'receiving', percent: 40 });
-    expect(await screen.findByText('Đang tải về 40%')).toBeInTheDocument();
+    expect(await screen.findByText('Downloading về 40%')).toBeInTheDocument();
     engine.emit({ type: 'cloneProgress', job: 'lần khác', stage: 'receiving', percent: 90 });
     expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '40');
-    await userEvent.click(screen.getByRole('button', { name: 'Dừng' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Stop' }));
     expect(engine.paramsOf('workspace.stopClone')).toEqual([{ job }]);
   });
 
@@ -153,10 +153,10 @@ describe('hộp tạo workspace', () => {
     const abandon = vi.spyOn(session, 'abandonOpening').mockImplementation(() => made(false));
     const run = vi.spyOn(registry, 'runCommand').mockReturnValue(undefined);
     render(<CreateWorkspace initial="import" close={close} />);
-    await userEvent.type(field('Tên'), 'kho');
-    await userEvent.click(screen.getByRole('button', { name: 'Tạo' }));
+    await userEvent.type(field('Name'), 'kho');
+    await userEvent.click(screen.getByRole('button', { name: 'Create' }));
     await vi.waitFor(() => expect(create).toHaveBeenCalled());
-    await userEvent.click(screen.getByRole('button', { name: 'Hủy' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(abandon).toHaveBeenCalled();
     expect(close).toHaveBeenCalled();
     await new Promise((done) => setTimeout(done));

@@ -47,7 +47,7 @@ export function Welcome() {
             <Lockup size={52} />
           </h1>
           <p className={styles.about}>
-            {t('Gửi request, viết test, lưu mọi thứ thành file trên máy bạn.')}
+            {t('Send requests, write tests, and keep everything as files on your machine.')}
           </p>
         </header>
         {problem && (
@@ -57,7 +57,7 @@ export function Welcome() {
         )}
         <section className={styles.try} aria-labelledby="try-now">
           <h2 id="try-now" className={styles.lead}>
-            {t('Gửi thử ngay, chưa cần tạo gì')}
+            {t('Try a request now, nothing to set up')}
           </h2>
           {contributions('welcome').map(({ id, component: Part }) => (
             <Part key={id} />
@@ -65,7 +65,7 @@ export function Welcome() {
         </section>
         {isReturning && (
           <div className={styles.recent}>
-            {list.length > 0 && <Listed title={t('Mở gần đây')} list={list} />}
+            {list.length > 0 && <Listed title={t('Recent')} list={list} />}
             {left && <Unfinished contents={left} />}
             {archived.length > 0 && <Archived list={archived} />}
           </div>
@@ -73,16 +73,16 @@ export function Welcome() {
         <div className={styles.other}>
           <div className={styles.actions}>
             <Button icon={Plus} onClick={() => void startCreating()}>
-              {t('Tạo workspace')}
+              {t('Create workspace')}
             </Button>
             <Button icon={FolderOpen} onClick={() => void pickAndOpen()}>
-              {t('Mở thư mục')}
+              {t('Open folder')}
             </Button>
             <Button icon={FolderInput} onClick={() => void startCreating('import')}>
-              {t('Chuyển từ Postman…')}
+              {t('Migrate from Postman…')}
             </Button>
             <Button icon={GraduationCap} onClick={() => void startCreating('playground')}>
-              {t('Học thử')}
+              {t('Playground')}
             </Button>
           </div>
           <Button
@@ -91,7 +91,7 @@ export function Welcome() {
             className={styles.quiet}
             onClick={() => runCommand('intro.tour')}
           >
-            {t('Dạo một vòng')}
+            {t('Take a tour')}
           </Button>
           <Opening />
         </div>
@@ -106,8 +106,8 @@ function Unfinished({ contents }: { contents: ScratchContents }) {
     <div className={styles.list}>
       <div className={styles.item}>
         <button type="button" className={styles.open} onClick={() => void openScratch()}>
-          <WorkspaceMark name={t('Khu nháp')} look={null} />
-          <span className={styles.title}>{t('Khu nháp')}</span>
+          <WorkspaceMark name={t('Scratch space')} look={null} />
+          <span className={styles.title}>{t('Scratch space')}</span>
           <span className={styles.path}>{describeScratch(contents)}</span>
         </button>
       </div>
@@ -117,10 +117,10 @@ function Unfinished({ contents }: { contents: ScratchContents }) {
 
 function Archived({ list }: { list: KnownWorkspace[] }) {
   const [open, setOpen] = useState(false);
-  if (open) return <Listed title={t('Đã lưu trữ')} list={list} />;
+  if (open) return <Listed title={t('Archived')} list={list} />;
   return (
     <Button variant="ghost" className={styles.quiet} onClick={() => setOpen(true)}>
-      {t('Xem {count} workspace đã lưu trữ', { count: list.length })}
+      {t('Show {count} archived {count:workspace|workspaces}', { count: list.length })}
     </Button>
   );
 }
@@ -140,7 +140,7 @@ function Listed({ title, list }: { title: string; list: KnownWorkspace[] }) {
 
 function Item({ known }: { known: KnownWorkspace }) {
   const { name, path, openedAt, starred, look, presence } = known;
-  const trouble = presence === 'missing' ? t('Không thấy, bấm để tìm lại') : troubleOf(known);
+  const trouble = presence === 'missing' ? t('Missing, click to locate') : troubleOf(known);
   return (
     <ContextMenu items={() => workspaceMenu(known)}>
       <li className={styles.item}>
@@ -148,7 +148,7 @@ function Item({ known }: { known: KnownWorkspace }) {
           <WorkspaceMark name={name} look={look} />
           <span className={styles.title}>
             <span>{name}</span>
-            {starred && <Star size={12} aria-label={t('Có sao')} />}
+            {starred && <Star size={12} aria-label={t('Starred')} />}
           </span>
           <PathText path={path} className={styles.path} />
           <span className={styles.when}>
@@ -156,7 +156,7 @@ function Item({ known }: { known: KnownWorkspace }) {
           </span>
         </button>
         <IconButton
-          label={t('Bỏ khỏi danh sách, không xóa file')}
+          label={t('Remove from the list without deleting files')}
           icon={X}
           size="sm"
           onClick={() => void forget(known)}

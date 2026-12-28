@@ -4,63 +4,63 @@ import { t } from '@/i18n';
 /** Tên của các lựa chọn khi nhập, theo `id` trong `options()` của từng định dạng. */
 export const optionTexts: OptionTexts = {
   names: {
-    title: () => t('Tên request lấy từ'),
+    title: () => t('Request names from'),
     values: {
-      summary: () => t('Câu tóm tắt'),
+      summary: () => t('Summary'),
       operationId: () => 'operationId',
-      address: () => t('Địa chỉ'),
+      address: () => t('URL'),
     },
   },
   folders: {
-    title: () => t('Chia folder'),
+    title: () => t('Folders'),
     values: {
-      tags: () => t('Theo tag'),
-      paths: () => t('Theo địa chỉ'),
-      none: () => t('Không chia'),
+      tags: () => t('By tag'),
+      paths: () => t('By URL'),
+      none: () => t('No folders'),
     },
   },
   samples: {
-    title: () => t('Dữ liệu điền sẵn'),
+    title: () => t('Sample data'),
     values: {
-      examples: () => t('Giá trị ví dụ'),
-      types: () => t('Tên kiểu, như {sample}', { sample: '<string>' }),
+      examples: () => t('Example values'),
+      types: () => t('Type names, like {sample}', { sample: '<string>' }),
     },
   },
   optionalParams: {
-    title: () => t('Bật sẵn tham số không bắt buộc'),
-    hint: () => t('Tắt thì chúng vẫn nằm trong bảng, chỉ chưa gửi đi'),
+    title: () => t('Turn on optional parameters'),
+    hint: () => t('When off, they stay in the table but are not sent'),
   },
   deprecated: {
-    title: () => t('Lấy cả request đã ngừng dùng'),
-    hint: () => t('Tên có thêm chữ {word}', { word: '(deprecated)' }),
+    title: () => t('Include deprecated requests'),
+    hint: () => t('{word} is added to the name', { word: '(deprecated)' }),
   },
   examples: {
-    title: () => t('Tạo ví dụ từ các response trong đặc tả'),
+    title: () => t('Create examples from the responses in the spec'),
   },
   apiOnly: {
-    title: () => t('Chỉ lấy lời gọi API'),
-    hint: () => t('Bỏ ảnh, CSS, font và script của trang'),
+    title: () => t('API calls only'),
+    hint: () => t("Leave out the page's images, CSS, fonts and scripts"),
   },
   groupBy: {
-    title: () => t('Chia folder'),
+    title: () => t('Folders'),
     values: {
-      host: () => t('Theo máy chủ'),
-      page: () => t('Theo trang'),
+      host: () => t('By host'),
+      page: () => t('By page'),
     },
   },
   responses: {
-    title: () => t('Giữ response làm ví dụ'),
+    title: () => t('Keep responses as examples'),
   },
   soapVersion: {
-    title: () => t('Phiên bản SOAP'),
-    hint: () => t('Dùng khi service khai cả hai phiên bản'),
+    title: () => t('SOAP version'),
+    hint: () => t('Used when the service declares both versions'),
     values: {
       '1.1': () => 'SOAP 1.1',
       '1.2': () => 'SOAP 1.2',
     },
   },
   optionalElements: {
-    title: () => t('Điền cả phần tử không bắt buộc'),
-    hint: () => t('Tắt thì phong bì mẫu chỉ có phần tử bắt buộc'),
+    title: () => t('Fill in optional elements too'),
+    hint: () => t('When off, the sample envelope only has the required elements'),
   },
 };

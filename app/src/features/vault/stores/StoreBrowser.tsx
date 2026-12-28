@@ -72,7 +72,7 @@ export function StoreBrowser({ store, path, onPath, picked, onPick }: Props) {
     <div className={styles.browser}>
       <div className={styles.row}>
         <IconButton
-          label={t('Quay lại')}
+          label={t('Back')}
           icon={ArrowLeft}
           size="sm"
           disabled={!path.length}
@@ -83,7 +83,7 @@ export function StoreBrowser({ store, path, onPath, picked, onPick }: Props) {
         </span>
         <span className={styles.space} />
         <SearchField
-          label={t('Tìm theo tên')}
+          label={t('Search by name')}
           value={query}
           onChange={setQuery}
           // Enter ở ô tìm không được bấm nút chính của hộp.
@@ -95,7 +95,7 @@ export function StoreBrowser({ store, path, onPath, picked, onPick }: Props) {
           kind="error"
           actions={
             <Button size="sm" onClick={() => setRound(round + 1)}>
-              {t('Thử lại')}
+              {t('Try again')}
             </Button>
           }
         >
@@ -106,8 +106,8 @@ export function StoreBrowser({ store, path, onPath, picked, onPick }: Props) {
         <Checkbox
           label={
             listing?.next
-              ? t('Chọn cả {count} mục đã tải', { count: free.length })
-              : t('Chọn cả {count} mục ở đây', { count: free.length })
+              ? t('Select all {count} loaded', { count: free.length })
+              : t('Select all {count} here', { count: free.length })
           }
           checked={taken === free.length}
           indeterminate={taken > 0 && taken < free.length}
@@ -119,12 +119,12 @@ export function StoreBrowser({ store, path, onPath, picked, onPick }: Props) {
         {listing && entries.length === 0 && (
           <p className={styles.about}>
             {query
-              ? t('Không có tên nào khớp')
+              ? t('No matching names')
               : !at && store.config.kind === 'hashiCorp'
                 ? t(
-                    'Token này không xem được danh sách KV nào. Vẫn gõ thẳng đường dẫn của secret vào mục được.',
+                    "This token can't list any KV mount. You can still type a secret's path into the item.",
                   )
-                : t('Ở đây trống')}
+                : t('Nothing here')}
           </p>
         )}
         <ul>
@@ -154,7 +154,7 @@ export function StoreBrowser({ store, path, onPath, picked, onPick }: Props) {
                   <span className={styles.taken}>
                     {entry.name}
                     <span className={styles.about}>
-                      {t('Đã có: {name}', { name: entry.linked })}
+                      {t('Already added: {name}', { name: entry.linked })}
                     </span>
                   </span>
                 )
@@ -174,7 +174,7 @@ export function StoreBrowser({ store, path, onPath, picked, onPick }: Props) {
         </ul>
         {listing?.next && (
           <Button size="sm" busy={busy} onClick={more}>
-            {t('Tải thêm')}
+            {t('Load more')}
           </Button>
         )}
       </div>

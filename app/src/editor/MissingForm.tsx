@@ -32,10 +32,10 @@ export function MissingForm({ name, trial, where, editNow, typed, onDone }: Prop
   const add = async (scope: string) => {
     try {
       await declareVariable({ scope, name, value: text, secret });
-      toast(t('Đã khai báo {{{name}}}', { name }), { kind: 'ok', description: nameFor(scope) });
+      toast(t('{{{name}}} is set', { name }), { kind: 'ok', description: nameFor(scope) });
       onDone();
     } catch (error) {
-      toastError(t('Chưa khai báo được'), error);
+      toastError(t("Couldn't set it"), error);
     }
   };
   const submit = (event: FormEvent) => {
@@ -50,17 +50,17 @@ export function MissingForm({ name, trial, where, editNow, typed, onDone }: Prop
       <form className={styles.form} onSubmit={submit}>
         <input
           data-first-focus={editNow || undefined}
-          aria-label={t('Giá trị thử')}
+          aria-label={t('Temporary value')}
           className={styles.value}
           type={secret ? 'password' : 'text'}
           value={text}
-          placeholder={t('Giá trị')}
+          placeholder={t('Value')}
           autoComplete="off"
           spellCheck={false}
           onChange={(event) => setText(event.target.value)}
         />
         <Button type="submit" size="sm" disabled={!text || text === trial}>
-          {t('Dùng thử')}
+          {t('Try it')}
         </Button>
         {trial !== null && (
           <Button
@@ -70,25 +70,29 @@ export function MissingForm({ name, trial, where, editNow, typed, onDone }: Prop
               onDone();
             }}
           >
-            {t('Bỏ')}
+            {t('Clear')}
           </Button>
         )}
       </form>
-      <p className={styles.about}>{t('Giá trị thử nằm trong bộ nhớ, tắt app là mất.')}</p>
+      <p className={styles.about}>
+        {t('A temporary value stays in memory and is gone when the app closes.')}
+      </p>
       {/* biome-ignore lint/a11y/useSemanticElements: fieldset kéo theo viền và khoảng cách riêng */}
-      <div role="group" aria-label={t('Thêm vào')} className={styles.places}>
-        <span className={styles.about}>{t('Thêm vào')}</span>
+      <div role="group" aria-label={t('Add to')} className={styles.places}>
+        <span className={styles.about}>{t('Add to')}</span>
         {scopes.map((scope) => (
           <Button key={scope} size="sm" disabled={!text} onClick={() => void add(scope)}>
             {nameFor(scope)}
           </Button>
         ))}
-        <Checkbox label={t('Giữ bí mật')} checked={secret} onChange={setSecret} />
+        <Checkbox label={t('Keep secret')} checked={secret} onChange={setSecret} />
       </div>
       <p className={styles.about}>
         {secret
-          ? t('Giá trị nằm trong kho mã hóa của máy này, file workspace chỉ có tên biến.')
-          : t('Thêm vào thì giá trị chỉ lưu trên máy này, chưa vào file workspace.')}
+          ? t(
+              'The value goes to the encrypted store on this machine. Workspace files only get the name.',
+            )
+          : t('Adding it stores the value on this machine only, not in a workspace file yet.')}
       </p>
     </>
   );
@@ -96,5 +100,5 @@ export function MissingForm({ name, trial, where, editNow, typed, onDone }: Prop
 
 function nameFor(scope: string): string {
   const node = nodeOf(scope);
-  return node ? nameOf(node) : t('Biến toàn cục');
+  return node ? nameOf(node) : t('Globals');
 }

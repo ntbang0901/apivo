@@ -86,7 +86,7 @@ describe('lọc console', () => {
   });
 
   it('theo chữ, không phân biệt hoa thường và dấu, tìm cả trong tên request', () => {
-    expect(isShown(log('log', 'Đơn hàng'), 'all', 'don HANG')).toBe(true);
+    expect(isShown(log('log', 'Orders'), 'all', 'don HANG')).toBe(true);
     expect(isShown(log('log', 'x'), 'all', 'dang nhap')).toBe(true);
     expect(isShown(log('log', 'x'), 'all', 'y')).toBe(false);
   });

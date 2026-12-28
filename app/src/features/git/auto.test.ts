@@ -111,7 +111,7 @@ describe('tự đồng bộ', () => {
     await run(later());
     expect(recall<Auto>(AUTO_KEY, NO_AUTO).sync).toBe(true);
     expect(useGit.getState().problem?.trouble).toBe('Network');
-    expect(screen.queryByText('Chưa lấy về được')).toBeNull();
+    expect(screen.queryByText('Could not pull')).toBeNull();
   });
 
   it('chưa đăng nhập được thì tự tắt và nói lý do', async () => {
@@ -129,7 +129,7 @@ describe('tự đồng bộ', () => {
     render(createElement(ToastHost));
     await run(later());
     expect(recall<Auto>(AUTO_KEY, NO_AUTO).fetch).toBe(false);
-    expect(await screen.findByText('Đã tắt tự fetch')).toBeVisible();
+    expect(await screen.findByText('Auto fetch was turned off')).toBeVisible();
   });
 
   it('không có gì đổi thì không đẩy lên và im lặng', async () => {
@@ -141,7 +141,7 @@ describe('tự đồng bộ', () => {
     expect(steps()).toEqual([]);
     expect(engine.paramsOf('git.pull')).toHaveLength(1);
     expect(engine.paramsOf('git.push')).toEqual([]);
-    expect(screen.queryByText('Không có gì mới')).toBeNull();
+    expect(screen.queryByText('Already up to date')).toBeNull();
   });
 
   it('gặp xung đột thì không đẩy lên và tự tắt', async () => {

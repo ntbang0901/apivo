@@ -77,14 +77,14 @@ async function everyFile({ path }: TestWorkspace): Promise<string> {
 }
 
 const tree = (page: Page, name: string | RegExp) => page.getByRole('treeitem', { name });
-const preview = (page: Page) => page.getByRole('dialog', { name: 'Xem trước khi nhập' });
+const preview = (page: Page) => page.getByRole('dialog', { name: 'Preview import' });
 
 /** Mỗi tab đã mở giữ khung response của nó, nên chỉ lấy phần đang hiện. */
 const shown = (found: Locator) => found.filter({ visible: true });
 
 async function paste(page: Page, text: string): Promise<void> {
   await page.keyboard.press('Meta+o');
-  const input = page.getByRole('textbox', { name: /Hoặc dán/ });
+  const input = page.getByRole('textbox', { name: /Or paste/ });
   await expect(input).toBeFocused();
   await input.fill(text);
   await page.keyboard.press('Enter');
@@ -92,15 +92,15 @@ async function paste(page: Page, text: string): Promise<void> {
 
 async function pick(page: Page, path: string): Promise<void> {
   await page.keyboard.press('Meta+o');
-  await page.getByRole('button', { name: 'Chọn file', exact: true }).click();
-  await page.getByRole('textbox', { name: 'Đường dẫn đầy đủ' }).fill(path);
+  await page.getByRole('button', { name: 'Choose files', exact: true }).click();
+  await page.getByRole('textbox', { name: 'Full path' }).fill(path);
   await page.keyboard.press('Enter');
 }
 
 async function confirmImport(page: Page): Promise<void> {
-  await preview(page).getByRole('button', { name: 'Nhập 1 collection' }).click();
+  await preview(page).getByRole('button', { name: 'Nhập 1 collections' }).click();
   // Có chỗ cần xem lại thì app liệt kê chúng trước khi trả lại cây.
-  await page.getByRole('button', { name: 'Xong', exact: true }).click();
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
 }
 
 /** Mở lần lượt các folder trên cây. */
@@ -115,12 +115,12 @@ async function unfold(page: Page, ...names: RegExp[]): Promise<void> {
 
 async function send(page: Page, request: RegExp): Promise<void> {
   await tree(page, request).first().dblclick();
-  await page.getByRole('button', { name: 'Gửi', exact: true }).click();
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
   await expect(shown(page.getByText('200 OK'))).toBeVisible();
 }
 
 async function expectAllPassed(page: Page, count: number): Promise<void> {
-  await shown(page.getByRole('tab', { name: /^Kết quả test/ })).click();
+  await shown(page.getByRole('tab', { name: /^Test results/ })).click();
   await expect(shown(page.getByText(`Tất cả ${count}`))).toBeVisible();
   await expect(shown(page.getByText(`Đạt ${count}`))).toBeVisible();
 }
@@ -133,7 +133,7 @@ withShop('dán địa chỉ WSDL, nhập rồi gửi được lời gọi SOAP',
   }
   const page = await openApp();
   await paste(page, `${shop.url}/ws/kho.wsdl`);
-  await expect(preview(page).getByRole('combobox', { name: 'Phiên bản SOAP' })).toBeVisible();
+  await expect(preview(page).getByRole('combobox', { name: 'SOAP version' })).toBeVisible();
   await confirmImport(page);
 
   await unfold(page, /KhoService/, /^Soap/);
@@ -146,7 +146,7 @@ withShop('dán địa chỉ WSDL, nhập rồi gửi được lời gọi SOAP',
   });
   expect(call?.body).toContain('<soapenv:Body>');
   // Response về một dòng, khung xem xếp lại mỗi phần tử một dòng.
-  const body = page.getByRole('textbox', { name: 'Body của response' });
+  const body = page.getByRole('textbox', { name: 'Response body' });
   await expect(body.getByText('<con>12</con>')).toBeVisible();
 });
 
@@ -161,7 +161,7 @@ withShop(
     await confirmImport(page);
 
     await unfold(page, /Cửa hàng 🛒/, /Bộ đặt hàng/, /Đặt một món/);
-    await send(page, /Đăng nhập/);
+    await send(page, /Sign in/);
     await expectAllPassed(page, 3);
     await send(page, /Tạo đơn/);
     await expectAllPassed(page, 1);
@@ -189,9 +189,9 @@ withShop(
     await confirmImport(page);
 
     await unfold(page, /Kho hàng 📦/, /Người mua/);
-    await send(page, /Đăng nhập/);
+    await send(page, /Sign in/);
     await expectAllPassed(page, 2);
-    await unfold(page, /Đơn hàng/);
+    await unfold(page, /Orders/);
     await send(page, /Tạo đơn/);
     await expectAllPassed(page, 3);
     expect(shop.calls.at(-1)?.headers).toMatchObject({ authorization: 'Bearer phien-9' });

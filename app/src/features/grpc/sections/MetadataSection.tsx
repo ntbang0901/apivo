@@ -44,7 +44,7 @@ export function MetadataSection({ id }: { id: string }) {
         <RowNote key={index} row={row} onChange={(next) => replace(index, next)} />
       ))}
       <p className={styles.note}>
-        {t('Tên tận cùng bằng -bin mang dữ liệu nhị phân, giá trị viết bằng base64.')}
+        {t('Names ending in -bin carry binary data, written as base64.')}
       </p>
     </div>
   );
@@ -64,14 +64,17 @@ function RowNote({ row, onChange }: { row: Field; onChange: (row: Field) => void
   if (isReserved(name)) {
     return (
       <p className={styles.note}>
-        {t('{name} do gRPC đặt nên dòng này không được gửi.', { name })}
+        {t('{name} is set by gRPC, so this row is not sent.', { name })}
       </p>
     );
   }
   if (isOdd(name)) {
     return (
       <p className={styles.note}>
-        {t('Tên {name} chỉ được gồm chữ không dấu, số và - _ . nên chưa gọi được.', { name })}
+        {t(
+          "Name {name} can only use unaccented letters, digits and - _ . so the call can't be made yet.",
+          { name },
+        )}
       </p>
     );
   }
@@ -81,12 +84,12 @@ function RowNote({ row, onChange }: { row: Field; onChange: (row: Field) => void
   return (
     <p className={styles.note}>
       {binary
-        ? t('{name} mang dữ liệu nhị phân nên giá trị phải là base64.', { name })
-        : t('{name} có chữ có dấu, metadata chỉ nhận chữ không dấu.', { name })}
+        ? t('{name} carries binary data, so the value must be base64.', { name })
+        : t('{name} has non-ASCII characters, and metadata takes plain ASCII only.', { name })}
       <Button size="sm" onClick={() => onChange(encoded)}>
         {binary
-          ? t('Đổi chữ này sang base64')
-          : t('Đổi thành {name} dạng base64', { name: encoded.name })}
+          ? t('Convert this text to base64')
+          : t('Change to {name} with a base64 value', { name: encoded.name })}
       </Button>
     </p>
   );
@@ -122,13 +125,16 @@ function flawsOf({ name, value: given }: Field): RowFlaws {
   return {
     unsent,
     name: unsent
-      ? mark(t('Tên này do gRPC đặt, dòng này không được gửi.'), name)
+      ? mark(t('gRPC sets this name itself, this row is not sent.'), name)
       : odd
-        ? mark(t('Tên metadata chỉ được gồm chữ không dấu, số và - _ .'), name)
+        ? mark(t('Metadata names can only use unaccented letters, digits and - _ .'), name)
         : null,
     value:
       !unsent && !odd && !isBinary(name) && hasUnicode(value)
-        ? mark(t('Metadata chỉ nhận chữ không dấu. Dữ liệu khác thì đặt tên tận cùng -bin.'), value)
+        ? mark(
+            t('Metadata values must be plain ASCII. For other data, use a name ending in -bin.'),
+            value,
+          )
         : null,
   };
 }

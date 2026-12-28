@@ -30,23 +30,23 @@ export function worksFor(entries: HistoryEntry[]) {
   const kept = entries.every((entry) => entry.kept);
   return {
     resend: {
-      label: t('Gửi lại'),
+      label: t('Send again'),
       icon: RotateCw,
       // Mỗi lúc chỉ có một loạt gửi lại.
       disabled: useResending.getState().now !== null,
       onSelect: () => void resend(ids),
     },
     save: {
-      label: t('Lưu vào collection…'),
+      label: t('Save to collection…'),
       icon: FolderDown,
       onSelect: () => void askAndSave(ids),
     },
     keep: {
-      label: kept ? t('Bỏ ghim') : t('Ghim'),
+      label: kept ? t('Unpin') : t('Pin'),
       icon: kept ? PinOff : Pin,
       onSelect: () => void keepSends(ids, !kept),
     },
-    remove: { label: t('Xóa'), icon: Trash2, onSelect: () => void removeSends(ids) },
+    remove: { label: t('Delete'), icon: Trash2, onSelect: () => void removeSends(ids) },
   } satisfies Record<string, Work>;
 }
 
@@ -57,9 +57,9 @@ export function menuFor(entries: HistoryEntry[]): MenuEntry[] {
   return [
     ...(entries.length === 1
       ? [
-          { label: t('Mở'), icon: FolderOpen, onSelect: () => void openEntry(first) },
+          { label: t('Open'), icon: FolderOpen, onSelect: () => void openEntry(first) },
           {
-            label: t('Mở ở khung bên cạnh'),
+            label: t('Open to the side'),
             icon: PanelRight,
             onSelect: () => void openEntry(first, { beside: true }),
           },

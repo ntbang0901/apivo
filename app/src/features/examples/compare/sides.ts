@@ -105,10 +105,11 @@ export function useSide(tab: TabData, choice: Choice | null, other: Choice | nul
   const nothing: Loadable = { side: null, title: '', key: '', example: null };
   if (!choice) return nothing;
   if (choice.type === 'example') {
-    if (!example) return { ...nothing, isGone, title: isGone ? t('Ví dụ đã xóa') : t('Ví dụ') };
+    if (!example)
+      return { ...nothing, isGone, title: isGone ? t('Deleted example') : t('Examples') };
     return {
       side: { type: 'example', example },
-      title: t('Ví dụ “{name}”', { name: namedOr(example.name) }),
+      title: t('Example “{name}”', { name: namedOr(example.name) }),
       key: `example ${tokenOf(example)}`,
       example,
     };
@@ -125,7 +126,7 @@ export function useSide(tab: TabData, choice: Choice | null, other: Choice | nul
       example: null,
     };
   }
-  const title = t('Response đang xem');
+  const title = t('Response on screen');
   if (!report?.response || isPreview) return { ...nothing, title };
   const { id, response } = report;
   return { side: { type: 'report', id, response }, title, key: `report ${id}`, example: null };
@@ -142,7 +143,7 @@ export function sentTitle(sent: Sent, now: number, { isNamed, among }: Naming): 
   const { id, at, status, name } = sent;
   const second = (time: number) => Math.floor(time / 1000);
   const hasTwin = among.some((one) => one.id !== id && second(one.at) === second(at));
-  const when = t('Gửi lúc {moment}', { moment: momentOf(at, now, secondOf(at, hasTwin)) });
+  const when = t('Sent {moment}', { moment: momentOf(at, now, secondOf(at, hasTwin)) });
   const parts = [isNamed && name, when, status !== null && showStatus({ status, reason: '' })];
   return parts.filter(Boolean).join(' · ');
 }

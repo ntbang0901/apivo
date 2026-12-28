@@ -79,7 +79,9 @@ describe('bản nháp của kết nối', () => {
     const draft = blankDraft('command', 'Lệnh', null);
     expect(draftProblem({ ...draft, line: 'echo' }, [])).toContain('{name}');
     expect(draftProblem({ ...draft, line: 'echo {name}' }, [])).toBeNull();
-    expect(draftProblem({ ...draft, name: 'A' }, ['A'])).toBe('Đã có kho tên này');
+    expect(draftProblem({ ...draft, name: 'A' }, ['A'])).toBe(
+      'A store with this name already exists',
+    );
     expect(freeStoreName('AWS', ['AWS', 'AWS 2'])).toBe('AWS 3');
   });
 
@@ -93,7 +95,7 @@ describe('bản nháp của kết nối', () => {
   it('nhận ra khi khóa đăng nhập sẽ được gửi tới máy khác', () => {
     const vault = { ...blankDraft('hashiCorp', 'Vault', null), address: 'https://v:8200/' };
     const at = (change: object) => destination(configOf({ ...vault, ...change }));
-    expect(at({ namespace: 'khác' })).toBe('https://v:8200');
+    expect(at({ namespace: 'is not' })).toBe('https://v:8200');
     expect(at({ address: 'https://khac:8200' })).not.toBe(at({}));
     const aws = blankDraft('aws', 'AWS', null);
     expect(destination(configOf({ ...aws, endpoint: 'http://localhost:4566/' }))).toBe(

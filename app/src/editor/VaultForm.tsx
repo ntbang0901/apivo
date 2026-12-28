@@ -31,7 +31,7 @@ export function VaultForm({ name, item, editNow, typed, onDone }: Props) {
     try {
       return await withVault(work);
     } catch (error) {
-      toastError(t('Chưa đặt được giá trị'), error);
+      toastError(t("Couldn't set the value"), error);
       return undefined;
     }
   };
@@ -64,7 +64,7 @@ export function VaultForm({ name, item, editNow, typed, onDone }: Props) {
       <form className={styles.form} onSubmit={(event) => void submit(event)}>
         <div className={styles.secret}>
           <SecretField
-            label={t('Giá trị trong két')}
+            label={t('Value in the vault')}
             showLabel={false}
             size="sm"
             value={text}
@@ -75,11 +75,11 @@ export function VaultForm({ name, item, editNow, typed, onDone }: Props) {
             seen={seen}
             onSeen={(next) => void show(next)}
             firstFocus={editNow}
-            placeholder={has ? '••••••' : t('Giá trị')}
+            placeholder={has ? '••••••' : t('Value')}
           />
         </div>
         <Button type="submit" size="sm" disabled={!isNew}>
-          {item ? t('Đặt') : t('Thêm vào két')}
+          {item ? t('Set') : t('Add to the vault')}
         </Button>
       </form>
       <div className={styles.more}>
@@ -88,7 +88,7 @@ export function VaultForm({ name, item, editNow, typed, onDone }: Props) {
             size="sm"
             onClick={() => void attempt(() => call('vault.change', { id: item.id, enabled: true }))}
           >
-            {t('Bật lại')}
+            {t('Turn on again')}
           </Button>
         )}
         {item ? (
@@ -102,7 +102,7 @@ export function VaultForm({ name, item, editNow, typed, onDone }: Props) {
               void askForVaultItem({ name, external: true });
             }}
           >
-            {t('Lấy từ kho ngoài…')}
+            {t('Fetch from an external store…')}
           </button>
         )}
       </div>
@@ -120,7 +120,7 @@ function OpenInVault({ name, onDone }: { name: string; onDone: () => void }) {
         onDone();
       }}
     >
-      {t('Mở trong két')}
+      {t('Open in the vault')}
     </button>
   );
 }
@@ -131,13 +131,13 @@ function Linked({ item, onDone }: { item: VaultItemView; onDone: () => void }) {
   const source = useKeystoreList()?.find((one) => one.id === store);
   // Gửi request không làm két đổi, nên tuổi của giá trị phải đọc lại lúc mở thẻ.
   useEffect(() => void readVault(), []);
-  const from = storeName === null ? t('Kho đã bị xóa') : `${storeName} · ${place}`;
+  const from = storeName === null ? t('The store was deleted') : `${storeName} · ${place}`;
   const refresh = async () => {
     try {
       await call('keystore.forget', { id: store ?? '' });
-      toast(t('Lần gửi sau lấy giá trị mới từ kho'), { kind: 'ok' });
+      toast(t('The next send fetches a fresh value from the store'), { kind: 'ok' });
     } catch (error) {
-      toastError(t('Chưa làm được'), error);
+      toastError(t("Couldn't do that"), error);
     }
   };
   return (
@@ -147,18 +147,18 @@ function Linked({ item, onDone }: { item: VaultItemView; onDone: () => void }) {
       </p>
       {fetchedAt !== null && (
         <p className={styles.age}>
-          {t('Giá trị đang giữ lấy lúc: {time}', { time: formatAgo(fetchedAt) })}
+          {t('Value held since: {time}', { time: formatAgo(fetchedAt) })}
         </p>
       )}
       <div className={styles.more}>
         {source && needsSignIn(source) && (
           <Button size="sm" variant="primary" onClick={() => void askToSignIn(store ?? '')}>
-            {t('Đăng nhập')}
+            {t('Sign in')}
           </Button>
         )}
         {storeName !== null && (
           <Button size="sm" onClick={() => void refresh()}>
-            {t('Lấy giá trị mới')}
+            {t('Fetch a fresh value')}
           </Button>
         )}
         <OpenInVault name={name} onDone={onDone} />

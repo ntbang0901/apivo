@@ -4,13 +4,13 @@ import { t } from '@/i18n';
 import type { Feature } from '@/shell/registry';
 import type { MenuEntry } from '@/ui/Menu';
 import { chooseTemplate, saveAsTemplate } from './actions';
-import { english } from './english';
+import { vietnamese } from './vietnamese';
 
 function templateMenu([node, ...others]: TreeNode[]): MenuEntry[] {
   if (node?.kind !== 'collection' || others.length) return [];
   return [
     {
-      label: t('Lưu collection này làm mẫu…'),
+      label: t('Save this collection as a template…'),
       icon: LayoutTemplate,
       onSelect: () => void saveAsTemplate(node.id),
     },
@@ -19,11 +19,11 @@ function templateMenu([node, ...others]: TreeNode[]): MenuEntry[] {
 
 export const templates: Feature = {
   id: 'templates',
-  english,
+  vietnamese,
   commands: [
     {
       id: 'template.use',
-      title: () => t('Tạo collection từ mẫu…'),
+      title: () => t('Create a collection from a template…'),
       icon: LayoutTemplate,
       menu: ['file', 115],
       run: () => chooseTemplate(),
@@ -32,7 +32,7 @@ export const templates: Feature = {
   creators: [
     {
       id: 'template',
-      title: () => t('Collection từ mẫu'),
+      title: () => t('Collection from template'),
       icon: LayoutTemplate,
       order: 25,
       command: 'template.use',

@@ -18,17 +18,17 @@ export async function checkStore(store: KeystoreView): Promise<KeystoreReach | n
 }
 
 export async function forgetValues(store?: KeystoreView): Promise<void> {
-  const done = await attempt(t('Chưa làm được'), async () => {
+  const done = await attempt(t("Couldn't do that"), async () => {
     await call('keystore.forget', store ? { id: store.id } : {});
     return true;
   });
   if (done) {
-    toast(t('Lần gửi sau lấy giá trị mới từ kho'), { kind: 'ok' });
+    toast(t('The next send fetches a fresh value from the store'), { kind: 'ok' });
   }
 }
 
 export async function signOut(store: KeystoreView): Promise<void> {
-  await attempt(t('Chưa đăng xuất được'), () =>
+  await attempt(t("Couldn't sign out"), () =>
     withVault(() => call('keystore.signOut', { id: store.id })),
   );
 }
@@ -36,7 +36,7 @@ export async function signOut(store: KeystoreView): Promise<void> {
 /** Xóa rồi còn đưa lại được tới lần mở app sau. */
 export async function removeStore(store: KeystoreView): Promise<void> {
   const { id, name, items } = store;
-  const done = await attempt(t('Chưa xóa được'), () =>
+  const done = await attempt(t("Couldn't delete it"), () =>
     withVault(async () => {
       await call('keystore.remove', { id });
       return true;
@@ -44,11 +44,14 @@ export async function removeStore(store: KeystoreView): Promise<void> {
   );
   if (!done) return;
   undoable(
-    t('Đã xóa kho “{name}”', { name }),
-    () => attempt(t('Chưa hoàn tác được'), () => call('keystore.restore', { id })),
+    t('Deleted store “{name}”', { name }),
+    () => attempt(t("Couldn't undo"), () => call('keystore.restore', { id })),
     {
       description: items
-        ? t('{count} mục trong két lấy từ kho này nên chưa dùng được.', { count: items })
+        ? t(
+            "{count} {count:item|items} in the vault came from this store and can't be used for now.",
+            { count: items },
+          )
         : undefined,
     },
   );

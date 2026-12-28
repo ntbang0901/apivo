@@ -26,12 +26,12 @@ export function transformItems(text: string, replace?: (text: string) => void): 
   };
   const jwt = readJwt(text);
   return [
-    item(t('Mã hóa URL'), encodeUrl),
-    item(t('Giải mã URL'), decodeUrl),
-    item(t('Mã hóa Base64'), encodeBase64),
-    item(t('Giải mã Base64'), decodeBase64),
+    item(t('URL-encode'), encodeUrl),
+    item(t('URL-decode'), decodeUrl),
+    item(t('Base64-encode'), encodeBase64),
+    item(t('Base64-decode'), decodeBase64),
     jwt && {
-      label: t('Xem JWT'),
+      label: t('View JWT'),
       onSelect: () => void openDialog((close) => <JwtDialog jwt={jwt} onClose={() => close()} />),
     },
   ];
@@ -43,21 +43,21 @@ export function selectionMenu(field: FocusedText): MenuEntry[] {
   const text = field.selected();
   return [
     replace && {
-      label: t('Cắt'),
+      label: t('Cut'),
       icon: Scissors,
       onSelect: () => {
         platform.copy(text).then(
           () => replace(''),
-          (error) => toastError(t('Không sao chép được'), error),
+          (error) => toastError(t("Couldn't copy"), error),
         );
       },
     },
-    { label: t('Sao chép'), icon: Copy, onSelect: () => void copyText(text) },
+    { label: t('Copy'), icon: Copy, onSelect: () => void copyText(text) },
     replace && {
-      label: t('Dán'),
+      label: t('Paste'),
       icon: ClipboardPaste,
       onSelect: () => {
-        platform.paste().then(replace, (error) => toastError(t('Không dán được'), error));
+        platform.paste().then(replace, (error) => toastError(t('Could not paste'), error));
       },
     },
     '-',

@@ -17,7 +17,7 @@ export function CopyValue({ text, children, className }: Props) {
   return (
     <button
       type="button"
-      title={t('Bấm để chép')}
+      title={t('Click to copy')}
       className={className ? `${styles.value} ${className}` : styles.value}
       onClick={() => void copyText(plain)}
     >

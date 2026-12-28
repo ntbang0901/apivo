@@ -33,31 +33,31 @@ beforeEach(() => {
 
 describe('trang Workspace', () => {
   it('mới dùng đứng trước, bấm đầu cột thì đổi cách xếp', async () => {
-    expect(names()).toEqual(['Gắn sao Đang mở', 'Gắn sao Có Git', 'Gắn sao Mất']);
-    await userEvent.click(screen.getByRole('button', { name: 'Dung lượng' }));
-    expect(names()[0]).toBe('Gắn sao Có Git');
-    expect(screen.getByRole('columnheader', { name: 'Dung lượng' })).toHaveAttribute(
+    expect(names()).toEqual(['Star Unlocked', 'Star In Git', 'Star Mất']);
+    await userEvent.click(screen.getByRole('button', { name: 'Size' }));
+    expect(names()[0]).toBe('Star In Git');
+    expect(screen.getByRole('columnheader', { name: 'Size' })).toHaveAttribute(
       'aria-sort',
       'descending',
     );
   });
 
   it('nói rõ cái nào còn file chưa commit và cái nào mất thư mục', () => {
-    expect(screen.getByText('4 file chưa commit')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Tìm lại…' })).toBeInTheDocument();
+    expect(screen.getByText('Uncommitted files: 4')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Locate…' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Mất' })).not.toBeInTheDocument();
   });
 
   it('cái đã lưu trữ nằm riêng, tìm không thấy thì xóa ô tìm được ngay', async () => {
-    await userEvent.click(screen.getByRole('tab', { name: /Đã lưu trữ/ }));
-    expect(names()).toEqual(['Gắn sao Cũ']);
+    await userEvent.click(screen.getByRole('tab', { name: /Archived/ }));
+    expect(names()).toEqual(['Star Cũ']);
     await userEvent.type(screen.getByRole('searchbox'), 'zzz');
-    await userEvent.click(screen.getByText('Xóa ô tìm'));
-    expect(names()).toEqual(['Gắn sao Cũ']);
+    await userEvent.click(screen.getByText('Clear search'));
+    expect(names()).toEqual(['Star Cũ']);
   });
 
   it('gắn sao ngay trong bảng', async () => {
-    await userEvent.click(screen.getByRole('button', { name: 'Gắn sao Có Git' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Star In Git' }));
     expect(engine.paramsOf('workspace.star')).toEqual([{ id: 'Có Git', starred: true }]);
   });
 });

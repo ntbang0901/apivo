@@ -32,11 +32,11 @@ export function integerFlaw(text: string, type: string): string | null {
   if (!range) return null;
   const [bits, signed] = range;
   const value = integerOf(text);
-  if (value === null) return t('Cần số nguyên ({type})', { type });
+  if (value === null) return t('Expected an integer ({type})', { type });
   const fits = signed
     ? BigInt.asIntN(bits, value) === value
     : BigInt.asUintN(bits, value) === value;
-  return fits ? null : t('{value} vượt quá tầm của {type}', { value: text, type });
+  return fits ? null : t('{value} is out of range for {type}', { value: text, type });
 }
 
 /** Khóa của map luôn viết thành chuỗi nhưng phải đọc được theo kiểu khóa trong .proto. */
@@ -44,7 +44,7 @@ export function keyFlaw(key: string, type: string): string | null {
   const fits =
     type === 'string' ||
     (type === 'bool' ? key === 'true' || key === 'false' : integerFlaw(key, type) === null);
-  return fits ? null : t('Khóa “{key}” không phải {type}', { key, type });
+  return fits ? null : t('Key “{key}” is not {type}', { key, type });
 }
 
 export const isByte = (text: string): boolean => {

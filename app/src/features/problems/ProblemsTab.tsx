@@ -11,29 +11,29 @@ import styles from './problems.module.css';
 import { applyFix, checkAll, useProblems } from './state';
 
 const KINDS: Record<FindingCode, () => string> = {
-  broken: () => t('File hỏng'),
-  conflictMarkers: () => t('Còn dấu xung đột'),
-  unknownKey: () => t('Khóa lạ'),
-  duplicateId: () => t('ID trùng'),
-  missingReference: () => t('Tham chiếu mất'),
-  badFileName: () => t('Tên file'),
-  duplicateVariable: () => t('Biến khai báo trùng'),
-  syncCopy: () => t('Bản chép do đồng bộ'),
-  secretInFile: () => t('Bí mật trong file'),
+  broken: () => t('Broken file'),
+  conflictMarkers: () => t('Conflict markers left'),
+  unknownKey: () => t('Unknown key'),
+  duplicateId: () => t('Duplicate ID'),
+  missingReference: () => t('Missing reference'),
+  badFileName: () => t('File name'),
+  duplicateVariable: () => t('Variable declared twice'),
+  syncCopy: () => t('Copy made by syncing'),
+  secretInFile: () => t('Secret in file'),
 };
 
 function fixLabel(fix: Fix): string {
-  if (fix.type === 'newId') return t('Cấp ID mới');
-  if (fix.type === 'rename') return t('Đổi tên thành {to}', { to: fix.to });
-  return t('Bỏ khóa {key}', { key: fix.key });
+  if (fix.type === 'newId') return t('Give a new ID');
+  if (fix.type === 'rename') return t('Rename to {to}', { to: fix.to });
+  return t('Remove key {key}', { key: fix.key });
 }
 
 function Row({ finding }: { finding: Finding }) {
   const { code, message, line, column, path, fix } = finding;
   const where = line
     ? column
-      ? t('dòng {line}, cột {column}', { line, column })
-      : t('dòng {line}', { line })
+      ? t('line {line}, column {column}', { line, column })
+      : t('line {line}', { line })
     : '';
   // Đổi tên được cả thư mục, mà thư mục thì không sửa như file.
   const isFile = /\.[^/]+$/.test(path);
@@ -55,12 +55,12 @@ function Row({ finding }: { finding: Finding }) {
         )}
         {code === 'conflictMarkers' && (
           <Button size="sm" onClick={() => runCommand('git.conflicts')}>
-            {t('Giải quyết xung đột')}
+            {t('Resolve conflicts')}
           </Button>
         )}
         {isFile && (
           <Button size="sm" icon={FileCode} onClick={() => openFile(path, line)}>
-            {t('Sửa file')}
+            {t('Edit file')}
           </Button>
         )}
       </div>
@@ -80,18 +80,20 @@ export function ProblemsTab() {
   return (
     <div className={styles.page}>
       <header className={styles.head}>
-        <h2 className={styles.title}>{t('Vấn đề')}</h2>
+        <h2 className={styles.title}>{t('Problems')}</h2>
         <span className={styles.where}>
-          {list ? t('{count} vấn đề', { count: list.length }) : t('Đang soát…')}
+          {list ? t('{count} {count:problem|problems}', { count: list.length }) : t('Checking…')}
         </span>
         <Button size="sm" icon={RefreshCw} busy={checking} onClick={() => void checkAll()}>
-          {t('Soát lại')}
+          {t('Check again')}
         </Button>
       </header>
       {problem && <Banner kind="error">{problem}</Banner>}
       {list && !list.length && (
-        <EmptyState icon={CircleCheck} title={t('Không thấy vấn đề nào')}>
-          {t('Mọi file đọc được, không có ID trùng hay tham chiếu tới thứ đã mất.')}
+        <EmptyState icon={CircleCheck} title={t('No problems found')}>
+          {t(
+            'Every file can be read, with no duplicate IDs or references to things that are gone.',
+          )}
         </EmptyState>
       )}
       {first.map(([path, findings]) => (
@@ -113,7 +115,7 @@ export function ProblemsLabel() {
   return (
     <>
       <TriangleAlert size={14} aria-hidden />
-      <span>{t('Vấn đề')}</span>
+      <span>{t('Problems')}</span>
     </>
   );
 }

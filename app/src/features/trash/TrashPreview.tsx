@@ -18,28 +18,28 @@ export function TrashPreview({ items }: { items: TrashItem[] }) {
   if (!first) return null;
   const isOne = items.length === 1;
   return (
-    <section aria-label={t('Xem trước')} className={styles.preview}>
+    <section aria-label={t('Preview')} className={styles.preview}>
       <header className={styles.head}>
         {isOne && <TrashIcon item={first} />}
         <h2>
           {isOne ? (
             <ItemName name={first.name} />
           ) : (
-            t('Đang chọn {count} mục', { count: items.length })
+            t('{count} {count:item|items} selected', { count: items.length })
           )}
         </h2>
       </header>
       <div className={styles.actions}>
         <Button variant="primary" icon={RotateCcw} onClick={() => void restore(items)}>
-          {t('Khôi phục')}
+          {t('Restore')}
         </Button>
         {canGoTogether(items) && (
           <Button icon={FolderInput} onClick={() => void restoreElsewhere(items)}>
-            {t('Khôi phục vào chỗ khác…')}
+            {t('Restore elsewhere…')}
           </Button>
         )}
         <Button icon={Trash2} onClick={() => void purge(items)}>
-          {t('Xóa hẳn…')}
+          {t('Delete forever…')}
         </Button>
       </div>
       {isOne && <Facts item={first} />}
@@ -50,10 +50,10 @@ export function TrashPreview({ items }: { items: TrashItem[] }) {
 
 function Facts({ item }: { item: TrashItem }) {
   const facts = [
-    [t('Loại'), kindName(item.kind)],
-    [t('Chỗ cũ'), oldPlace(item)],
-    [t('Đã xóa'), formatMoment(item.removedAt)],
-    [t('Tự xóa hẳn'), item.expiresAt ? formatMoment(item.expiresAt) : t('Không bao giờ')],
+    [t('Type'), kindName(item.kind)],
+    [t('Old place'), oldPlace(item)],
+    [t('Deleted'), formatMoment(item.removedAt)],
+    [t('Deleted permanently'), item.expiresAt ? formatMoment(item.expiresAt) : t('Never')],
   ];
   return (
     <>
@@ -67,7 +67,7 @@ function Facts({ item }: { item: TrashItem }) {
       </dl>
       {!item.workspacePath && (
         <Banner kind="warn">
-          {t('Không còn thấy thư mục của workspace cũ, nên phải chọn workspace khác để khôi phục.')}
+          {t("The old workspace folder can't be found, so pick another workspace to restore into.")}
         </Banner>
       )}
     </>

@@ -29,7 +29,7 @@ export function shownExample(id: string): string | null {
 
 /** Hiện một ví dụ ở khung response, để xem trước hình dạng mà không phải gửi. */
 export async function showExample(id: string, example: string): Promise<void> {
-  await attempt(t('Chưa mở được ví dụ này'), async () => {
+  await attempt(t("Couldn't open this example"), async () => {
     const isHere = whileHere();
     await openOwner(example);
     const known = exampleOf(example);
@@ -54,7 +54,7 @@ export function ShowExample({ id }: { id: string }) {
         icon={BookOpen}
         onClick={() => void showExample(id, first.id)}
       >
-        {t('Xem ví dụ “{name}”', { name: namedOr(first.name) })}
+        {t('View example “{name}”', { name: namedOr(first.name) })}
       </Button>
     );
   }
@@ -67,7 +67,7 @@ export function ShowExample({ id }: { id: string }) {
       }))}
     >
       <Button size="sm" variant="ghost" icon={BookOpen}>
-        {t('Xem một ví dụ')}
+        {t('View an example')}
       </Button>
     </Menu>
   );
@@ -88,25 +88,27 @@ function Shown({ id, example }: { id: string; example: string }) {
         <div className={styles.words}>
           <strong>
             {name === undefined
-              ? t('Đây là một ví dụ, request chưa được gửi')
-              : t('Đây là ví dụ “{name}”, request chưa được gửi', { name })}
+              ? t('This is an example. The request has not been sent')
+              : t('This is the example “{name}”. The request has not been sent', { name })}
           </strong>
         </div>
         <div className={styles.actions}>
           {name !== undefined && (
             <Button size="sm" onClick={() => openExample(example)}>
-              {t('Mở ví dụ')}
+              {t('Open example')}
             </Button>
           )}
           <IconButton
-            label={t('Thôi xem ví dụ')}
+            label={t('Stop viewing the example')}
             icon={X}
             size="sm"
             onClick={() => clearReport(id)}
           />
         </div>
       </div>
-      {known?.response.cut && <p className={styles.note}>{t('Ví dụ chỉ giữ phần đầu của body')}</p>}
+      {known?.response.cut && (
+        <p className={styles.note}>{t('The example only keeps the start of the body')}</p>
+      )}
     </Banner>
   );
 }

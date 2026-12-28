@@ -27,18 +27,18 @@ export function LoginRequestToken({ request }: { request: Compose }) {
                 size="sm"
                 icon={Trash2}
                 onClick={() =>
-                  void attempt(t('Chưa bỏ được token'), () =>
+                  void attempt(t("Couldn't drop the token"), () =>
                     call('token.remove', { ids: [token.id] }),
                   )
                 }
               >
-                {t('Bỏ token để đăng nhập lại')}
+                {t('Drop token and sign in again')}
               </Button>
             </div>
           </>
         ) : (
           <span className={styles.none}>
-            {why ? sentence(why) : t('Chưa có token. App tự đăng nhập ở lần gửi đầu tiên.')}
+            {why ? sentence(why) : t('No token yet. The app signs in on the first send.')}
           </span>
         )}
       </div>

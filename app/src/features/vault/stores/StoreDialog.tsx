@@ -82,7 +82,7 @@ function StoreDialog({ store, close }: Props) {
       setChosen({ kind, name });
     };
     return (
-      <Dialog title={t('Nối kho bí mật ngoài')} onClose={() => close()} size="md">
+      <Dialog title={t('Connect an external secret store')} onClose={() => close()} size="md">
         <ul className={styles.kinds}>
           {KINDS.filter(
             (kind) => tools?.programs !== false || kind === 'hashiCorp' || kind === 'aws',
@@ -146,10 +146,10 @@ function StoreDialog({ store, close }: Props) {
     <Dialog
       title={
         store
-          ? t('Sửa “{name}”', { name: store.name })
-          : t('Nối {kind}', { kind: kindName(draft.kind) })
+          ? t('Edit “{name}”', { name: store.name })
+          : t('Connect {kind}', { kind: kindName(draft.kind) })
       }
-      submitLabel={store ? t('Lưu') : t('Nối')}
+      submitLabel={store ? t('Save') : t('Connect')}
       submitDisabled={unfit !== null}
       busy={busy}
       size="md"
@@ -159,10 +159,12 @@ function StoreDialog({ store, close }: Props) {
     >
       {problem && <Banner kind="error">{problem}</Banner>}
       <TextField
-        label={t('Tên kho')}
+        label={t('Store name')}
         value={draft.name}
         onChange={(name) => change({ name })}
-        error={taken.includes(draft.name.trim()) ? t('Đã có kho tên này') : null}
+        error={
+          taken.includes(draft.name.trim()) ? t('A store with this name already exists') : null
+        }
         data-first-focus
         // Hộp đã mở từ lúc chọn loại, nên không tự đưa phím tới đây nữa.
         autoFocus={!store}
@@ -170,7 +172,9 @@ function StoreDialog({ store, close }: Props) {
       />
       {moved && secretNames(draft).length > 0 && (store?.filled.length ?? 0) > 0 && (
         <Banner kind="warn">
-          {t('Địa chỉ đã đổi nên phải gõ lại khóa đăng nhập, để không gửi khóa cũ sang máy khác.')}
+          {t(
+            'The URL changed, so type the credentials again. The old ones are not sent to another machine.',
+          )}
         </Banner>
       )}
       {draft.kind === 'hashiCorp' && <VaultFields {...fields} tools={tools} />}
@@ -183,7 +187,7 @@ function StoreDialog({ store, close }: Props) {
       )}
       {hasSession(draft) && (
         <Checkbox
-          label={t('Nhớ đăng nhập trên máy này')}
+          label={t('Remember the sign-in on this machine')}
           checked={draft.remember}
           onChange={(remember) => change({ remember })}
         />
@@ -208,15 +212,15 @@ async function tryOut(id: string, name: string, isNew: boolean): Promise<void> {
     const { signedIn, detail } = reach;
     toast(
       signedIn
-        ? t('Kho “{name}” đã sẵn sàng', { name })
-        : t('Đã lưu kho “{name}” nhưng chưa đăng nhập', { name }),
+        ? t('Store “{name}” is ready', { name })
+        : t('Saved store “{name}” but not signed in yet', { name }),
       { kind: signedIn ? 'ok' : 'warn', description: detail },
     );
   } catch (error) {
     toast(
       isNew
-        ? t('Đã lưu kho “{name}” nhưng chưa dùng được', { name })
-        : t('Kho “{name}” chưa dùng được', { name }),
+        ? t("Saved store “{name}” but it doesn't work yet", { name })
+        : t("Store “{name}” doesn't work yet", { name }),
       { kind: 'warn', description: errorMessage(error), timeout: 20_000 },
     );
   }

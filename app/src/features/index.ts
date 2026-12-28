@@ -1,5 +1,5 @@
-import { english as shellEnglish } from '@/shell/english';
 import type { Feature } from '@/shell/registry';
+import { vietnamese as shellVietnamese } from '@/shell/vietnamese';
 import { changes } from './changes';
 import { checks } from './checks';
 import { collections } from './collections';
@@ -19,7 +19,7 @@ import { intro } from './intro';
 import { jump } from './jump';
 import { mocks } from './mocks';
 import { oauth } from './oauth';
-import { english } from './parts/english';
+import { vietnamese } from './parts/vietnamese';
 import { problems } from './problems';
 import { request } from './request';
 import { runner } from './runner';
@@ -39,7 +39,7 @@ import { visualizer } from './visualizer';
 import { workspaces } from './workspaces';
 
 /** Các thành phần nhiều tính năng dùng chung. */
-const parts: Feature = { id: 'parts', english: { ...english, ...shellEnglish } };
+const parts: Feature = { id: 'parts', vietnamese: { ...vietnamese, ...shellVietnamese } };
 
 /** Mọi tính năng của app. Thêm một tính năng là thêm một dòng ở đây. */
 export const FEATURES: Feature[] = [

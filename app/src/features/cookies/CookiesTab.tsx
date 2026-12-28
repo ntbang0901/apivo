@@ -19,7 +19,7 @@ export function CookiesLabel() {
   return (
     <>
       <Cookie size={14} aria-hidden />
-      <span>{t('Kho cookie')}</span>
+      <span>{t('Cookie jar')}</span>
     </>
   );
 }
@@ -36,8 +36,8 @@ export function CookiesTab() {
         <Jar />
       ) : problem ? (
         <EmptyState
-          title={t('Chưa đọc được kho cookie')}
-          actions={<Button onClick={() => void readJar()}>{t('Thử lại')}</Button>}
+          title={t("Couldn't read the cookie jar")}
+          actions={<Button onClick={() => void readJar()}>{t('Try again')}</Button>}
         >
           <span className="selectable">{problem}</span>
         </EmptyState>
@@ -55,19 +55,19 @@ function Toolbar() {
     <header className={styles.toolbar}>
       <div className={styles.use}>
         <Checkbox
-          label={t('Dùng kho cookie khi gửi')}
+          label={t('Use the cookie jar when sending')}
           checked={send.useCookies ?? true}
           onChange={(useCookies) => changeSettings({ send: { ...send, useCookies } })}
         />
         <span className={styles.hint}>
           {send.useCookies === false
-            ? t('Đang tắt: cookie ở đây không được gửi, cookie mới không được cất.')
-            : t('Collection và request có thể đặt riêng.')}
+            ? t("Off: these cookies aren't sent, and new ones aren't stored.")
+            : t('Collections and requests can override this.')}
         </span>
       </div>
       <div className={styles.files}>
         <Button size="sm" icon={Upload} onClick={() => void importCookies()}>
-          {t('Nhập…')}
+          {t('Import…')}
         </Button>
         <Button
           size="sm"
@@ -75,7 +75,7 @@ function Toolbar() {
           disabled={!cookies.length}
           onClick={() => void exportCookies()}
         >
-          {t('Xuất…')}
+          {t('Export…')}
         </Button>
         <Button
           size="sm"
@@ -83,7 +83,7 @@ function Toolbar() {
           disabled={!cookies.length}
           onClick={() => void removeCookies(cookies)}
         >
-          {t('Xóa hết')}
+          {t('Delete all')}
         </Button>
       </div>
     </header>
@@ -101,10 +101,10 @@ function Jar() {
     return (
       <EmptyState
         icon={Cookie}
-        title={t('Kho cookie đang trống')}
-        actions={<Button onClick={() => void askForCookie('')}>{t('Thêm cookie')}</Button>}
+        title={t('The cookie jar is empty')}
+        actions={<Button onClick={() => void askForCookie('')}>{t('Add cookie')}</Button>}
       >
-        {t('Cookie mà server đặt sẽ tự nằm ở đây và được gửi kèm ở những lần sau.')}
+        {t('Cookies set by servers land here on their own and are sent with later requests.')}
       </EmptyState>
     );
   }

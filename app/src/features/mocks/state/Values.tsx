@@ -44,19 +44,15 @@ export function Values({ values, onEdit, onRemove }: Props) {
     <>
       {keys.length > MANY && (
         <SearchField
-          label={t('Tìm theo khóa')}
+          label={t('Find by key')}
           value={query}
           onChange={setQuery}
           className={styles.search}
         />
       )}
-      {!shown.length && <p className={styles.none}>{t('Không có khóa nào khớp')}</p>}
+      {!shown.length && <p className={styles.none}>{t('No matching keys')}</p>}
       <div ref={box} className={styles.scroller}>
-        <table
-          className={styles.table}
-          aria-label={t('State của mock')}
-          aria-rowcount={shown.length}
-        >
+        <table className={styles.table} aria-label={t('Mock state')} aria-rowcount={shown.length}>
           <tbody>
             <Space height={before} />
             {rows.map(({ index, key }) => {
@@ -78,7 +74,7 @@ export function Values({ values, onEdit, onRemove }: Props) {
                   <td className={styles.actions}>
                     {onEdit && (
                       <IconButton
-                        label={t('Sửa {key}', { key: name })}
+                        label={t('Edit {key}', { key: name })}
                         icon={Pencil}
                         size="sm"
                         onClick={() => void onEdit(name, value)}
@@ -86,7 +82,7 @@ export function Values({ values, onEdit, onRemove }: Props) {
                     )}
                     {onRemove && (
                       <IconButton
-                        label={t('Xóa khóa {key}', { key: name })}
+                        label={t('Delete key {key}', { key: name })}
                         icon={Trash2}
                         size="sm"
                         onClick={() => void onRemove(name, value)}

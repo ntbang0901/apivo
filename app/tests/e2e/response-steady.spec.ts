@@ -29,7 +29,7 @@ const frames = (page: Page) =>
         .frames,
   );
 
-const address = (page: Page) => page.getByRole('combobox', { name: 'Địa chỉ' });
+const address = (page: Page) => page.getByRole('combobox', { name: 'URL' });
 const tab = (page: Page, name: RegExp) =>
   page.getByRole('tablist', { name: 'Các mục của response' }).getByRole('tab', { name });
 
@@ -41,7 +41,7 @@ test('gửi lại thì hàng mục đứng yên, body không lúc nào trống, 
   await page.keyboard.press('Meta+t');
   await page.keyboard.insertText(`${server.url}/books`);
   await page.keyboard.press('Meta+Enter');
-  await expect(page.getByRole('textbox', { name: 'Body của response' })).toContainText('total');
+  await expect(page.getByRole('textbox', { name: 'Response body' })).toContainText('total');
 
   await watch(page);
   await page.keyboard.press('Meta+Enter');
@@ -69,10 +69,15 @@ test('đang nhận thì vẫn đủ các mục ở đúng chỗ cũ, mục chưa
 
   await address(page).fill(`${server.url}/nhat-ky`);
   await page.keyboard.press('Meta+Enter');
-  await expect(page.getByRole('textbox', { name: 'Body đang nhận' })).toContainText('"dong":2');
+  await expect(page.getByRole('textbox', { name: 'Body being received' })).toContainText(
+    '"dong":2',
+  );
   await expect(page.locator('[data-waiting="bar"]')).toBeVisible();
   await expect(tab(page, /^Cookies/)).toBeDisabled();
-  await expect(tab(page, /^Cookies/)).toHaveAttribute('title', 'Xem được khi đã nhận xong');
+  await expect(tab(page, /^Cookies/)).toHaveAttribute(
+    'title',
+    'Available once the response has arrived',
+  );
   await tab(page, /^Headers/).click();
   await expect(tab(page, /^Headers/)).toHaveAttribute('aria-selected', 'true');
   expect(
@@ -82,7 +87,7 @@ test('đang nhận thì vẫn đủ các mục ở đúng chỗ cũ, mục chưa
       .evaluateAll((all) => all.map((one) => one.firstChild?.textContent)),
   ).toEqual(names);
 
-  await page.getByRole('button', { name: /^Dừng nhận/ }).click();
+  await page.getByRole('button', { name: /^Stop receiving/ }).click();
   await expect(tab(page, /^Cookies/)).toBeEnabled();
   await expect(page.locator('[data-waiting="bar"]')).toHaveCount(0);
 });

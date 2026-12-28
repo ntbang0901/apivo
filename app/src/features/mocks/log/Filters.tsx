@@ -26,7 +26,7 @@ export function Filters({
   return (
     <div className={styles.filters}>
       <TextField
-        label={t('Đường dẫn chứa')}
+        label={t('Path contains')}
         size="sm"
         mono
         value={value.path ?? ''}
@@ -37,7 +37,7 @@ export function Filters({
         label={t('Method')}
         value={value.method ?? ''}
         options={[
-          { value: '', label: t('Mọi method') },
+          { value: '', label: t('Any method') },
           ...['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'].map((one) => ({
             value: one,
             label: one,
@@ -47,14 +47,14 @@ export function Filters({
       />
       <Select
         size="sm"
-        label={t('Loại')}
+        label={t('Type')}
         value={value.kind ?? ''}
         options={[
-          { value: '', label: t('Mọi loại') },
-          { value: 'call', label: t('Lời gọi') },
-          { value: 'system', label: t('Mock tự trả lời') },
-          { value: 'script', label: t('Code in ra') },
-          { value: 'state', label: t('Đổi state') },
+          { value: '', label: t('All types') },
+          { value: 'call', label: t('Call') },
+          { value: 'system', label: t('Answered by the mock itself') },
+          { value: 'script', label: t('Code output') },
+          { value: 'state', label: t('State changes') },
         ]}
         onChange={(kind) => change({ kind })}
       />
@@ -63,33 +63,33 @@ export function Filters({
         label={t('Status')}
         value={value.status ?? ANY}
         options={[
-          { value: ANY, label: t('Mọi status') },
+          { value: ANY, label: t('Any status') },
           ...[2, 3, 4, 5].map((one) => ({ value: one, label: `${one}xx` })),
-          { value: 0, label: t('Không trả lời') },
+          { value: 0, label: t('No answer') },
         ]}
         onChange={(status) => change({ status })}
       />
       <Select
         size="sm"
-        label={t('Thời gian')}
+        label={t('Time')}
         value={value.minutes ?? ANY}
         options={[
-          { value: ANY, label: t('Mọi lúc') },
-          { value: 5, label: t('5 phút qua') },
-          { value: 60, label: t('1 giờ qua') },
-          { value: 1440, label: t('24 giờ qua') },
+          { value: ANY, label: t('Any time') },
+          { value: 5, label: t('Last 5 minutes') },
+          { value: 60, label: t('Last hour') },
+          { value: 1440, label: t('Last 24 hours') },
         ]}
         onChange={(minutes) => change({ minutes })}
       />
       <TextField
-        label={t('Tên header')}
+        label={t('Header name')}
         size="sm"
         mono
         value={value.header ?? ''}
         onChange={(header) => change({ header })}
       />
       <TextField
-        label={t('Giá trị header chứa')}
+        label={t('Header value contains')}
         size="sm"
         mono
         value={value.headerValue ?? ''}

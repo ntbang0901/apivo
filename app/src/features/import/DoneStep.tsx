@@ -22,18 +22,16 @@ export function DoneStep({ notes, unlisted, onLeave }: Props) {
     // A collection opens on its overview, which says nothing about its variables.
     if (variable) void variableTools().open?.(id, variable);
     else reveal(id);
-    toast(t('Còn {count} chỗ cần xem lại', { count: notes.length + unlisted }), {
-      action: { label: t('Mở lại danh sách'), run: openReview },
+    toast(t('{count} {count:item|items} left to review', { count: notes.length + unlisted }), {
+      action: { label: t('Open the list again'), run: openReview },
     });
   };
   return (
     <>
-      <p className={styles.about}>
-        {t('Mọi thứ đã vào workspace. Bạn nên xem lại những chỗ dưới đây.')}
-      </p>
+      <p className={styles.about}>{t('Everything is in the workspace. Review the items below.')}</p>
       {files.map((file) => (
         <section key={file} className={styles.group}>
-          {files.length > 1 && <h3 className={styles.file}>{file || t('Chữ vừa dán')}</h3>}
+          {files.length > 1 && <h3 className={styles.file}>{file || t('Pasted text')}</h3>}
           {notes
             .filter((note) => note.file === file)
             .map((note, index) => (

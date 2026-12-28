@@ -92,7 +92,7 @@ describe('bảng biến hai cột', () => {
     await userEvent.type(current(1), 'moi');
     cleanup();
     show([]);
-    await userEvent.type(screen.getByLabelText('Giá trị bí mật, dòng 3'), 'kin');
+    await userEvent.type(screen.getByLabelText('Secret value, row 3'), 'kin');
     const second = show([]);
     cleanup();
     expect(engine.paramsOf('variables.set')).toEqual([
@@ -109,7 +109,7 @@ describe('bảng biến hai cột', () => {
     const button = await screen.findByRole('button', { name: 'Persist' });
     values[0] = own('goc', 'script vừa đổi');
     await userEvent.click(button);
-    await screen.findByText('Đã ghi giá trị của “goc” vào Initial');
+    await screen.findByText('Wrote the value of “goc” into Initial');
     const [saved] = engine.paramsOf('item.save');
     expect((saved as { doc: { variables: VariableDoc[] } }).doc.variables[0]?.value).toBe(
       'script vừa đổi',
@@ -133,7 +133,7 @@ describe('bảng biến hai cột', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: 'Persist' }));
     await vi.waitFor(() => expect(initial(docOf('e')?.doc)).toBe('rieng'));
-    await userEvent.click(await screen.findByRole('button', { name: 'Hoàn tác' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Undo' }));
     await vi.waitFor(() => expect(initial(docOf('e')?.doc)).toBe('chưa lưu'));
     expect(initial(file)).toBe('chung');
   });
@@ -141,10 +141,10 @@ describe('bảng biến hai cột', () => {
   it('Persist all hỏi trước, ghi vào file rồi mới bỏ Current, và chừa biến bí mật', async () => {
     const engine = show();
     await userEvent.click(await screen.findByRole('button', { name: 'Persist all' }));
-    await userEvent.click(await screen.findByRole('button', { name: 'Ghi vào file' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Write to file' }));
 
-    expect(await screen.findByText('Đã ghi 2 giá trị vào Initial')).toBeVisible();
-    expect(screen.getByText(/Bỏ qua 1 biến bí mật/)).toBeVisible();
+    expect(await screen.findByText('Wrote 2 values into Initial')).toBeVisible();
+    expect(screen.getByText(/Ignore 1 biến bí mật/)).toBeVisible();
     const [saved] = engine.paramsOf('item.save');
     expect((saved as { doc: { variables: VariableDoc[] } }).doc.variables).toEqual([
       row('goc', 'rieng'),
@@ -161,13 +161,13 @@ describe('bảng biến hai cột', () => {
   it('Reset all bỏ Current rồi hoàn tác được, và không đụng biến bí mật', async () => {
     const engine = show();
     await userEvent.click(await screen.findByRole('button', { name: 'Reset all' }));
-    await userEvent.click(await screen.findByRole('button', { name: 'Bỏ' }));
-    await screen.findByText('Đã bỏ 2 giá trị Current');
+    await userEvent.click(await screen.findByRole('button', { name: 'Clear' }));
+    await screen.findByText('Dropped 2 Current values');
     expect(engine.paramsOf('variables.forgetAll')).toEqual([
       { scope: 'e', names: ['goc', 'cong'] },
     ]);
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Hoàn tác' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Undo' }));
     expect(engine.paramsOf('variables.setAll')).toEqual([
       {
         scope: 'e',
@@ -181,7 +181,7 @@ describe('bảng biến hai cột', () => {
 
   it('biến bí mật ghi rõ là không nằm trong file, chưa có Current thì không ghi được gì', async () => {
     show([]);
-    expect(screen.getByText('Không nằm trong file')).toBeVisible();
+    expect(screen.getByText('Not in the file')).toBeVisible();
     await vi.waitFor(() =>
       expect(screen.getByRole('button', { name: 'Persist all' })).toBeDisabled(),
     );

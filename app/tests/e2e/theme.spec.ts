@@ -29,7 +29,7 @@ test('rê tới là xem thử cả app, rời ra là về, bấm mới đổi v�
   const page = await openApp();
   await openThemes(page);
   await wears(page, 'cam-sang');
-  await page.getByRole('radio', { name: 'Một theme' }).click();
+  await page.getByRole('radio', { name: 'Single theme' }).click();
 
   await card(page, 'Dracula').hover();
   await wears(page, 'dracula');
@@ -50,17 +50,19 @@ test('theo máy thì mỗi bên một theme, máy đổi sáng tối là app đ�
   const page = await openApp();
   await openThemes(page);
   await card(page, 'Alucard').click();
-  await card(page, 'Vải Chàm').click();
+  await card(page, 'Indigo Cloth').click();
   await page.getByRole('heading', { name: 'Theme', exact: true }).hover();
   await wears(page, 'alucard');
 
   await page.emulateMedia({ colorScheme: 'dark' });
   await wears(page, 'vai-cham');
-  await expect(page.getByText('Máy đang ở chế độ tối, nên app đang dùng Vải Chàm.')).toBeVisible();
+  await expect(
+    page.getByText('Your system is in dark mode, so the app is using Vải Chàm.'),
+  ).toBeVisible();
   await page.emulateMedia({ colorScheme: 'light' });
   await wears(page, 'alucard');
 
-  await page.getByRole('radio', { name: 'Một theme' }).click();
+  await page.getByRole('radio', { name: 'Single theme' }).click();
   await page.emulateMedia({ colorScheme: 'dark' });
   await wears(page, 'alucard');
 });
@@ -109,10 +111,10 @@ test('hai cửa sổ cùng đổi theme', async ({ openApp, bridge, context }) =
   await other.getByRole('contentinfo').waitFor();
 
   await openThemes(page);
-  await page.getByRole('radio', { name: 'Một theme' }).click();
+  await page.getByRole('radio', { name: 'Single theme' }).click();
   await card(page, 'Neon Than').click();
   await wears(other, 'neon-than');
-  await page.getByRole('radio', { name: 'Theo máy sáng tối' }).click();
+  await page.getByRole('radio', { name: 'Match system' }).click();
   await wears(other, 'cam-sang');
 });
 
@@ -121,7 +123,9 @@ test('gõ tên theme trong bảng lệnh là thấy ngay, Enter là dùng, Esc l
   bridge,
 }) => {
   const page = await openApp();
-  const search = page.getByRole('combobox', { name: 'Tìm request, môi trường, lệnh, cài đặt' });
+  const search = page.getByRole('combobox', {
+    name: 'Search requests, environments, commands, settings',
+  });
 
   await page.keyboard.press('Meta+k');
   await search.fill('solarized sang');
@@ -140,16 +144,16 @@ test('gõ tên theme trong bảng lệnh là thấy ngay, Enter là dùng, Esc l
   await search.fill('theme dracula');
   await page.keyboard.press('Enter');
   await wears(page, 'dracula');
-  await expect(page.getByText('Đang dùng Dracula cả ngày lẫn đêm')).toBeVisible();
-  await page.getByRole('button', { name: 'Theo máy lại' }).click();
+  await expect(page.getByText('Using Dracula day and night')).toBeVisible();
+  await page.getByRole('button', { name: 'Match system again' }).click();
   await wears(page, 'suong-som');
 });
 
 test('đi hết lưới bằng bàn phím, Enter mới đổi', async ({ openApp }) => {
   const page = await openApp();
   await openThemes(page);
-  await page.getByRole('radio', { name: 'Một theme' }).click();
-  await card(page, 'Cam Sáng').focus();
+  await page.getByRole('radio', { name: 'Single theme' }).click();
+  await card(page, 'Ember Light').focus();
   const names = ['Cam Tối', 'Rõ Nét Sáng', 'Rõ Nét Tối'];
   for (const name of names) {
     await page.keyboard.press('ArrowRight');
@@ -157,17 +161,17 @@ test('đi hết lưới bằng bàn phím, Enter mới đổi', async ({ openApp
   }
   await wears(page, 'ro-net-toi');
   await page.keyboard.press('End');
-  await expect(card(page, 'Vải Chàm')).toBeFocused();
+  await expect(card(page, 'Indigo Cloth')).toBeFocused();
   await page.keyboard.press('Home');
   await page.keyboard.press('ArrowDown');
-  await expect(card(page, 'Cam Sáng')).not.toBeFocused();
+  await expect(card(page, 'Ember Light')).not.toBeFocused();
   await page.keyboard.press('ArrowUp');
-  await expect(card(page, 'Cam Sáng')).toBeFocused();
-  await expect(card(page, 'Cam Sáng')).toBeChecked();
+  await expect(card(page, 'Ember Light')).toBeFocused();
+  await expect(card(page, 'Ember Light')).toBeChecked();
 
   await page.keyboard.press('ArrowLeft');
   await page.keyboard.press('Enter');
-  await expect(card(page, 'Vải Chàm')).toBeChecked();
+  await expect(card(page, 'Indigo Cloth')).toBeChecked();
   await page.keyboard.press('Tab');
   await wears(page, 'vai-cham');
 });
@@ -219,14 +223,16 @@ test('chọn theme bằng bảng lệnh thì không lóe theme cũ, và con tr�
 }) => {
   const page = await openApp();
   await openThemes(page);
-  await page.getByRole('radio', { name: 'Một theme' }).click();
-  await card(page, 'Cam Sáng').focus();
+  await page.getByRole('radio', { name: 'Single theme' }).click();
+  await card(page, 'Ember Light').focus();
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('Enter');
   await expect(card(page, 'Cam Tối')).toBeChecked();
 
   await page.keyboard.press('Meta+k');
-  const search = page.getByRole('combobox', { name: 'Tìm request, môi trường, lệnh, cài đặt' });
+  const search = page.getByRole('combobox', {
+    name: 'Search requests, environments, commands, settings',
+  });
   await expect(search).toBeFocused();
   await search.fill('dracula');
   await wears(page, 'dracula');
@@ -250,7 +256,7 @@ test('chọn xong bằng phím mà con trỏ còn trên thẻ, máy đổi sáng
 }) => {
   const page = await openApp();
   await openThemes(page);
-  await card(page, 'Cam Sáng').focus();
+  await card(page, 'Ember Light').focus();
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('Enter');
   await wears(page, 'ro-net-sang');
@@ -261,9 +267,9 @@ test('chọn xong bằng phím mà con trỏ còn trên thẻ, máy đổi sáng
 test('tìm trong cài đặt ra đúng phần của theme', async ({ openApp }) => {
   const page = await openApp();
   await page.keyboard.press('Meta+Comma');
-  const search = page.getByRole('searchbox', { name: 'Tìm cài đặt' });
+  const search = page.getByRole('searchbox', { name: 'Search settings' });
   const found = page.getByRole('region', { name: 'Theme', exact: true });
-  const licenses = found.getByRole('button', { name: 'Nguồn màu và giấy phép' });
+  const licenses = found.getByRole('button', { name: 'Color sources and licenses' });
   await search.fill('tương phản');
   await expect(card(page, 'Rõ Nét Tối')).toBeVisible();
   await expect(licenses).toBeHidden();
@@ -277,7 +283,7 @@ test('chuột nằm yên trên một thẻ thì theme chọn bằng bảng lện
 }) => {
   const page = await openApp();
   await openThemes(page);
-  await page.getByRole('radio', { name: 'Một theme' }).click();
+  await page.getByRole('radio', { name: 'Single theme' }).click();
   // Bảng lệnh đang mở thì lưới không còn trong cây trợ năng, nên tìm thẻ bằng CSS.
   const nord = page.locator('[role="radio"][data-theme="nord"]');
   await nord.hover();
@@ -287,7 +293,9 @@ test('chuột nằm yên trên một thẻ thì theme chọn bằng bảng lện
     one.addEventListener('pointerover', () => one.setAttribute('data-mouse', 'back'));
   });
   await page.keyboard.press('Meta+k');
-  const search = page.getByRole('combobox', { name: 'Tìm request, môi trường, lệnh, cài đặt' });
+  const search = page.getByRole('combobox', {
+    name: 'Search requests, environments, commands, settings',
+  });
   await expect(search).toBeFocused();
   await search.fill('theme dracula');
   await expect(nord).toHaveAttribute('data-mouse', 'away');

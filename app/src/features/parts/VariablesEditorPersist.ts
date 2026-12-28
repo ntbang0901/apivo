@@ -83,13 +83,15 @@ export async function persist(
   if (!first) return;
   if (values.length > 1) {
     const ok = await confirm({
-      title: t('Ghi {count} giá trị Current vào Initial?', { count: values.length }),
-      message: t('Initial nằm trong file của workspace, ai có file cũng đọc được.'),
-      confirmLabel: t('Ghi vào file'),
+      title: t('Write {count} Current {count:value|values} into Initial?', {
+        count: values.length,
+      }),
+      message: t('Initial is stored in the workspace file, so anyone with the file can read it.'),
+      confirmLabel: t('Write to file'),
     });
     if (!ok) return;
   }
-  await attempt(t('Chưa ghi được vào file'), async () => {
+  await attempt(t('Could not write to the file'), async () => {
     const kept = (await latest(scope, values)).filter(({ removed }) => !removed);
     if (!kept.length) return;
     // Bản trong file, rồi tới bản đang soạn nếu có: Initial ở hai nơi có thể khác nhau.
@@ -106,7 +108,7 @@ export async function persist(
     });
     await forgetAll(scope, kept);
     const back = () =>
-      attempt(t('Chưa hoàn tác được'), async () => {
+      attempt(t("Couldn't undo"), async () => {
         const copies = [...before];
         await changeVariables(scope, (variables) =>
           restored(variables, copies.shift() ?? before[0] ?? [], kept),
@@ -115,10 +117,13 @@ export async function persist(
       });
     const title =
       kept.length > 1
-        ? t('Đã ghi {count} giá trị vào Initial', { count: kept.length })
-        : t('Đã ghi giá trị của “{name}” vào Initial', { name: first.name });
+        ? t('Wrote {count} {count:value|values} into Initial', { count: kept.length })
+        : t('Wrote the value of “{name}” into Initial', { name: first.name });
     const description = secrets
-      ? t('Bỏ qua {count} biến bí mật, vì ghi vào file là lộ chúng.', { count: secrets })
+      ? t(
+          'Skipped {count} secret {count:variable|variables}: writing to the file would expose them.',
+          { count: secrets },
+        )
       : undefined;
     undoable(title, back, { description });
   });
@@ -144,24 +149,24 @@ export async function reset(scope: string, values: LocalValue[], secrets = 0): P
   if (!first) return;
   if (values.length > 1) {
     const ok = await confirm({
-      title: t('Bỏ {count} giá trị Current?', { count: values.length }),
-      message: t('Máy này sẽ dùng lại Initial.'),
-      confirmLabel: t('Bỏ'),
+      title: t('Drop {count} Current {count:value|values}?', { count: values.length }),
+      message: t('This machine will use Initial again.'),
+      confirmLabel: t('Clear'),
       danger: true,
     });
     if (!ok) return;
   }
-  await attempt(t('Chưa bỏ được giá trị riêng'), async () => {
+  await attempt(t("Couldn't clear the local value"), async () => {
     const dropped = await latest(scope, values);
     if (!dropped.length) return;
     await forgetAll(scope, dropped);
-    const back = () => attempt(t('Chưa hoàn tác được'), () => setAll(scope, dropped));
+    const back = () => attempt(t("Couldn't undo"), () => setAll(scope, dropped));
     const title =
       values.length > 1
-        ? t('Đã bỏ {count} giá trị Current', { count: values.length })
-        : t('Đã bỏ giá trị Current của “{name}”', { name: first.name });
+        ? t('Dropped {count} Current {count:value|values}', { count: values.length })
+        : t('Dropped the Current value of “{name}”', { name: first.name });
     const description = secrets
-      ? t('Giữ nguyên {count} biến bí mật.', { count: secrets })
+      ? t('Kept {count} secret {count:variable|variables}.', { count: secrets })
       : undefined;
     undoable(title, back, { description });
   });

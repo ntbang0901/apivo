@@ -6,7 +6,7 @@ import { ToastHost } from '@/ui/toast';
 import { opened } from '../../../tests/workspaces';
 import { undoable, undoLast } from './undo';
 
-const button = () => screen.queryByRole('button', { name: 'Hoàn tác' });
+const button = () => screen.queryByRole('button', { name: 'Undo' });
 
 test('hoàn tác bằng phím xong thì lời báo có nút Hoàn tác biến mất', async () => {
   render(<ToastHost />);
@@ -33,7 +33,7 @@ test('bấm nút thì làm ngược đúng một lần', async () => {
   render(<ToastHost />);
   const undo = vi.fn();
   act(() => undoable('Đã xóa', undo));
-  await userEvent.click(await screen.findByRole('button', { name: 'Hoàn tác' }));
+  await userEvent.click(await screen.findByRole('button', { name: 'Undo' }));
   await act(undoLast);
   expect(undo).toHaveBeenCalledTimes(1);
 });

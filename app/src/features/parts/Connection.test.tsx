@@ -37,7 +37,7 @@ describe('thông tin kết nối', () => {
     for (const text of ['10.0.0.2:51000', '10.0.0.9:443', 'HTTP/2', 'a.vn, *.a.vn']) {
       expect(screen.getByText(text)).toBeInTheDocument();
     }
-    expect(screen.queryByRole('img', { name: 'Cảnh báo' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('img', { name: 'Warnings' })).not.toBeInTheDocument();
   });
 
   it('chứng chỉ có vấn đề thì mở sẵn và nói từng điều', () => {
@@ -49,7 +49,7 @@ describe('thông tin kết nối', () => {
         version="HTTP/1.1"
       />,
     );
-    for (const text of [/Tự ký/, /Đã hết hạn/, /Không cấp cho địa chỉ này/]) {
+    for (const text of [/Self-signed/, /Expired/, /Not issued for this address/]) {
       expect(screen.getByText(text)).toBeVisible();
     }
   });
@@ -61,8 +61,8 @@ describe('thông tin kết nối', () => {
         version="HTTP/1.1"
       />,
     );
-    expect(screen.getByText('Địa chỉ proxy')).toBeVisible();
-    expect(screen.getByText('Không mã hóa')).toBeVisible();
+    expect(screen.getByText('Proxy URL')).toBeVisible();
+    expect(screen.getByText('Not encrypted')).toBeVisible();
   });
 });
 
@@ -72,11 +72,11 @@ it('chứng chỉ client đã gửi hiện cùng những điều đáng ngờ �
     ConnectionView['tls']
   >;
   const { rerender } = render(<Connection connection={connection({ tls })} version="HTTP/1.1" />);
-  expect(screen.getByText('Chứng chỉ client đã gửi')).toBeInTheDocument();
-  expect(screen.getAllByText(/Tự ký/).length).toBeGreaterThan(0);
-  expect(screen.getAllByText('Đã hết hạn').length).toBeGreaterThan(0);
+  expect(screen.getByText('Client certificate sent')).toBeInTheDocument();
+  expect(screen.getAllByText(/Self-signed/).length).toBeGreaterThan(0);
+  expect(screen.getAllByText('Expired').length).toBeGreaterThan(0);
 
   const none = tls && { ...tls, client: { certificate: null } };
   rerender(<Connection connection={connection({ tls: none })} version="HTTP/1.1" />);
-  expect(screen.getByText(/không có chứng chỉ nào khớp địa chỉ này/)).toBeInTheDocument();
+  expect(screen.getByText(/no certificate matches this address/)).toBeInTheDocument();
 });

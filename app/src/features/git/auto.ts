@@ -51,9 +51,9 @@ export async function run(now: number): Promise<void> {
   if (problem && isPassing(problem)) return;
   const off = auto.sync ? { sync: false } : { fetch: false };
   remember(AUTO_KEY, { ...recall<Auto>(AUTO_KEY, NO_AUTO), ...off });
-  toast(auto.sync ? t('Đã tắt tự đồng bộ') : t('Đã tắt tự fetch'), {
+  toast(auto.sync ? t('Auto sync was turned off') : t('Auto fetch was turned off'), {
     kind: 'warn',
-    description: t('Lần vừa rồi không xong. Xem khung Git, sửa xong thì bật lại.'),
+    description: t('The last run did not finish. See the Git panel, fix it, then turn it back on.'),
     timeout: 15_000,
   });
 }

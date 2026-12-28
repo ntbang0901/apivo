@@ -34,7 +34,7 @@ export function Faults({ place, faults, onChange }: Props) {
       label={label}
       hint={hint}
       value={faults[key] ?? null}
-      placeholder={t('Không')}
+      placeholder={t('No')}
       // Mã dưới 200 không phải một câu trả lời lỗi.
       min={key === 'status' ? 200 : 0}
       max={max}
@@ -47,23 +47,34 @@ export function Faults({ place, faults, onChange }: Props) {
   );
   return (
     <div className={styles.fields}>
-      {number('delayMs', t('Chờ trước khi trả'), t('Giả lúc server chậm.'), 600_000, 'ms')}
-      {number('delayMaxMs', t('Chờ nhiều nhất'), t('Có thì độ chờ là ngẫu nhiên.'), 600_000, 'ms')}
-      {number('status', t('Trả status lỗi'), t('Ví dụ 500 hay 503.'), 599)}
-      {number('failFirst', t('Chỉ lỗi vài lần đầu'), t('Sau đó trả bình thường.'), 1000)}
-      {number('perMinute', t('Giới hạn mỗi phút'), t('Quá số này thì trả 429.'), 100_000)}
-      {number('chaosPercent', t('Lỗi ngẫu nhiên'), t('Phần trăm lần gọi bị lỗi 5xx.'), 100, '%')}
+      {number('delayMs', t('Wait before answering'), t('Simulate a slow server.'), 600_000, 'ms')}
+      {number('delayMaxMs', t('Longest wait'), t('When set, the wait is random.'), 600_000, 'ms')}
+      {number('status', t('Return an error status'), t('For example 500 or 503.'), 599)}
+      {number(
+        'failFirst',
+        t('Fail only the first few calls'),
+        t('After that, answer normally.'),
+        1000,
+      )}
+      {number('perMinute', t('Limit per minute'), t('Calls above this get 429.'), 100_000)}
+      {number(
+        'chaosPercent',
+        t('Random errors'),
+        t('Percentage of calls that get a 5xx error.'),
+        100,
+        '%',
+      )}
       <div className={styles.wide}>
-        <Field id={own} label={t('Cách làm đứt kết nối')}>
+        <Field id={own} label={t('Connection fault')}>
           <Select
             id={own}
-            label={t('Cách làm đứt kết nối')}
+            label={t('Connection fault')}
             value={faults.end ?? ''}
             options={[
-              { value: '', label: t('Không làm đứt') },
-              { value: 'close', label: t('Đóng ngay, không trả gì') },
-              { value: 'hang', label: t('Im lặng, để bên gọi hết giờ') },
-              { value: 'cut', label: t('Trả nửa chừng rồi đứt') },
+              { value: '', label: t('None') },
+              { value: 'close', label: t('Close immediately without a response') },
+              { value: 'hang', label: t('Never respond, until the client times out') },
+              { value: 'cut', label: t('Send half the response, then drop the connection') },
             ]}
             onChange={(end) => {
               const { end: _, ...others } = faults;
@@ -73,7 +84,7 @@ export function Faults({ place, faults, onChange }: Props) {
         </Field>
       </div>
       <label className={styles.wide}>
-        <span className={styles.label}>{t('Chỉ áp cho các địa chỉ này, mỗi dòng một cái')}</span>
+        <span className={styles.label}>{t('Only apply to these endpoints, one per line')}</span>
         <textarea
           ref={only}
           className={`${styles.area} mono`}

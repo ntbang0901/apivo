@@ -69,7 +69,7 @@ function GenerateDialog({ dataset, close }: { dataset: string | null; close: () 
   /** Câu INSERT là để nạp vào CSDL khác, nên thành file ở ngoài chứ không thành nguồn. */
   const saveSql = async () => {
     const to = await platform.pickSavePath({
-      title: t('Lưu câu INSERT'),
+      title: t('Save INSERT statements'),
       name: `${name.trim()}.sql`,
     });
     if (!to) return;
@@ -101,7 +101,7 @@ function GenerateDialog({ dataset, close }: { dataset: string | null; close: () 
         close();
       }
     } catch (error) {
-      if (!cancelled.current) toastError(t('Chưa sinh được dữ liệu'), error);
+      if (!cancelled.current) toastError(t("Couldn't generate the data"), error);
     } finally {
       setBusy(false);
     }
@@ -111,7 +111,7 @@ function GenerateDialog({ dataset, close }: { dataset: string | null; close: () 
 
   return (
     <Dialog
-      title={t('Sinh dữ liệu thử')}
+      title={t('Generate test data')}
       size="lg"
       steady
       busy={busy}
@@ -119,13 +119,13 @@ function GenerateDialog({ dataset, close }: { dataset: string | null; close: () 
       onSubmit={() => void submit()}
       submitLabel={
         format === 'sql'
-          ? t('Lưu ra file…')
-          : t('Sinh {count} dòng', { count: formatNumber(counted ? count : 0) })
+          ? t('Save to file…')
+          : t('Generate {count} {count:row|rows}', { count: formatNumber(counted ? count : 0) })
       }
       submitDisabled={!counted || !name.trim() || problem !== null}
     >
       <div className={own.presets}>
-        <span>{t('Bộ mẫu§dữ liệu')}</span>
+        <span>{t('Presets')}</span>
         {presets().map((preset) => (
           <Button
             key={preset.name}
@@ -141,36 +141,36 @@ function GenerateDialog({ dataset, close }: { dataset: string | null; close: () 
         ))}
       </div>
       <div className={styles.names}>
-        <TextField label={t('Tên')} mono value={name} onChange={setName} />
+        <TextField label={t('Name')} mono value={name} onChange={setName} />
         <Field
           id="generate-format"
-          label={t('Dạng file')}
+          label={t('File format')}
           hint={
             format === 'sql'
-              ? t('Câu INSERT để nạp vào CSDL khác, ghi ra file bạn chọn.')
-              : t('File nằm trong datasets/files và thành một nguồn.')
+              ? t('INSERT statements for another database, written to a file you choose.')
+              : t('The file goes into datasets/files and becomes a source.')
           }
         >
           <Select
             id="generate-format"
-            label={t('Dạng file')}
+            label={t('File format')}
             value={format}
             options={FORMATS}
             onChange={setFormat}
           />
         </Field>
         <TextField
-          label={t('Số dòng')}
+          label={t('Rows')}
           type="number"
           min={1}
           max={MOST}
           value={rows}
           onChange={setRows}
-          error={counted ? null : t('Từ 1 tới 1.000.000 dòng')}
+          error={counted ? null : t('Between 1 and 1,000,000 rows')}
         />
         <TextField
-          label={t('Số khởi đầu')}
-          hint={t('Cùng số này thì ra cùng dữ liệu.')}
+          label={t('Seed')}
+          hint={t('The same seed gives the same data.')}
           type="number"
           min={0}
           value={seed}
@@ -181,7 +181,7 @@ function GenerateDialog({ dataset, close }: { dataset: string | null; close: () 
         {columns.map((column, at) => (
           <div key={at} className={own.column}>
             <TextField
-              label={t('Tên cột {number}', { number: at + 1 })}
+              label={t('Name of column {number}', { number: at + 1 })}
               showLabel={false}
               size="sm"
               mono
@@ -189,7 +189,7 @@ function GenerateDialog({ dataset, close }: { dataset: string | null; close: () 
               onChange={(next) => set(at, { name: next })}
             />
             <TextField
-              label={t('Giá trị của cột {number}', { number: at + 1 })}
+              label={t('Value of column {number}', { number: at + 1 })}
               showLabel={false}
               size="sm"
               mono
@@ -197,7 +197,7 @@ function GenerateDialog({ dataset, close }: { dataset: string | null; close: () 
               onChange={(value) => set(at, { value })}
             />
             <IconButton
-              label={t('Bỏ cột {number}', { number: at + 1 })}
+              label={t('Remove column {number}', { number: at + 1 })}
               icon={X}
               size="sm"
               disabled={columns.length === 1}
@@ -210,10 +210,10 @@ function GenerateDialog({ dataset, close }: { dataset: string | null; close: () 
           icon={Plus}
           onClick={() => setColumns([...columns, { name: `cot_${columns.length + 1}`, value: '' }])}
         >
-          {t('Thêm cột')}
+          {t('Add column')}
         </Button>
         <p className={styles.note}>
-          {t('Giá trị là chữ, biến động như {sample}, hoặc {row} cho số thứ tự dòng.', {
+          {t('A value is text, dynamic variables such as {sample}, or {row} for the row number.', {
             sample: '{{$randomFullName}}',
             row: '{{$row}}',
           })}
@@ -221,7 +221,7 @@ function GenerateDialog({ dataset, close }: { dataset: string | null; close: () 
       </div>
       {problem && <Banner kind="error">{problem}</Banner>}
       {data && !problem && (
-        <section className={styles.preview} aria-label={t('Xem trước')}>
+        <section className={styles.preview} aria-label={t('Preview')}>
           <table>
             <thead>
               <tr>

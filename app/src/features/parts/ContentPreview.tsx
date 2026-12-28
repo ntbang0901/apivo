@@ -41,7 +41,7 @@ export function ContentPreview({ nodes, read }: Props) {
       {nodes.length > 1 && (
         <div ref={box} className={styles.nodes}>
           <ul
-            aria-label={t('Bên trong')}
+            aria-label={t('Inside')}
             className={styles.space}
             style={{ height: list.getTotalSize() }}
           >

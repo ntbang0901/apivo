@@ -16,7 +16,7 @@ export function ShowMore({ left, onClick }: { left: number; onClick: () => void 
   if (!left) return null;
   return (
     <Button variant="ghost" size="sm" onClick={onClick}>
-      {t('Xem thêm {count} mục', { count: left })}
+      {t('Show {count} more', { count: left })}
     </Button>
   );
 }

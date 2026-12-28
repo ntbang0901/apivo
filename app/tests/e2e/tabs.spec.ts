@@ -13,28 +13,28 @@ test('bấm một lần mở tab tạm, sửa rồi thì tab được giữ, đ�
   const tabs = page.getByRole('tablist').first();
   await page.getByRole('treeitem', { name: /API cửa hàng/ }).click();
   await page.getByRole('treeitem', { name: 'Sách' }).click();
-  await page.getByRole('treeitem', { name: /Thêm sách/ }).click();
+  await page.getByRole('treeitem', { name: /Add a sách/ }).click();
   await page.getByRole('treeitem', { name: /Danh sách sách/ }).click();
   await expect(tabs.getByRole('tab')).toHaveText([/Danh sách sách/]);
 
-  await page.getByRole('combobox', { name: 'Địa chỉ' }).click();
+  await page.getByRole('combobox', { name: 'URL' }).click();
   await page.keyboard.press('Meta+ArrowRight');
   await page.keyboard.type('&sort=price');
-  await page.getByRole('treeitem', { name: /Thêm sách/ }).click();
-  await expect(tabs.getByRole('tab')).toHaveText([/Danh sách sách/, /Thêm sách/]);
+  await page.getByRole('treeitem', { name: /Add a sách/ }).click();
+  await expect(tabs.getByRole('tab')).toHaveText([/Danh sách sách/, /Add a sách/]);
 
   await tabs.getByRole('tab', { name: /Danh sách sách/ }).click();
   await page.keyboard.press('Meta+w');
   const dialog = page.getByRole('dialog');
   await expect(dialog).toContainText('Danh sách sách');
-  await dialog.getByRole('button', { name: 'Lưu', exact: true }).click();
-  await expect(tabs.getByRole('tab')).toHaveText([/Thêm sách/]);
+  await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(tabs.getByRole('tab')).toHaveText([/Add a sách/]);
 
   await page.keyboard.press('Meta+Shift+t');
-  await expect(tabs.getByRole('tab')).toHaveText([/Thêm sách/, /Danh sách sách/]);
-  await expect(
-    page.getByRole('combobox', { name: 'Địa chỉ' }).filter({ visible: true }),
-  ).toHaveText('{{host}}/books?page={{page}}&size=20&sort=price');
+  await expect(tabs.getByRole('tab')).toHaveText([/Add a sách/, /Danh sách sách/]);
+  await expect(page.getByRole('combobox', { name: 'URL' }).filter({ visible: true })).toHaveText(
+    '{{host}}/books?page={{page}}&size=20&sort=price',
+  );
 });
 
 const tabs = (page: Page) => page.getByRole('tablist').first().getByRole('tab');
@@ -81,10 +81,10 @@ test('25 tab: tìm đúng tab, ghim, đóng hết trừ tab ghim, mở lại tab
   await expect(selected(page)).toBeFocused();
 
   await selected(page).click({ button: 'right' });
-  await page.getByRole('menuitem', { name: 'Ghim tab' }).click();
+  await page.getByRole('menuitem', { name: 'Pin tab' }).click();
   await expect(tabs(page).first()).toHaveText(/Trang 17/);
   await selected(page).click({ button: 'right' });
-  await page.getByRole('menuitem', { name: 'Đóng tất cả' }).click();
+  await page.getByRole('menuitem', { name: 'Close all' }).click();
   await expect(tabs(page)).toHaveText([/Trang 17/]);
 
   await page.keyboard.press('Meta+Shift+t');
@@ -93,7 +93,7 @@ test('25 tab: tìm đúng tab, ghim, đóng hết trừ tab ghim, mở lại tab
 
   await openApp();
   await expect(tabs(page)).toHaveText([/Trang 17/, back ?? '']);
-  await page.getByRole('button', { name: 'Tìm trong các tab' }).click();
+  await page.getByRole('button', { name: 'Search tabs' }).click();
   await expect(page.getByRole('option')).toHaveCount(25);
   await page.getByRole('option', { name: /Trang 12/ }).click();
   await expect(selected(page)).toHaveText(/Trang 12/);
@@ -121,23 +121,23 @@ test('hai tab trùng tên thì mang thêm tên folder; bản nhân đôi đóng 
   const collection = await add({ kind: 'collection', ...blankCollection('Kho') });
   for (const name of ['Cũ', 'Mới']) {
     const parent = await add({ kind: 'folder', ...blankFolder(name) }, { parent: collection });
-    await add({ kind: 'request', ...blankRequest({ name: 'Xem' }) }, { parent });
+    await add({ kind: 'request', ...blankRequest({ name: 'View' }) }, { parent });
   }
   const page = await openApp();
   await row(page, 'Kho').click();
   await row(page, 'Cũ').click();
   await row(page, 'Mới').click();
-  await row(page, 'Xem').first().dblclick();
+  await row(page, 'View').first().dblclick();
   await expect(tabs(page)).toHaveText(['GETXem']);
-  await row(page, 'Xem').last().dblclick();
+  await row(page, 'View').last().dblclick();
   await expect(tabs(page)).toHaveText(['GETXemCũ', 'GETXemMới']);
 
   await selected(page).click({ button: 'right' });
-  await page.getByRole('menuitem', { name: 'Nhân đôi tab' }).click();
-  await expect(selected(page)).toHaveText(/Xem \(bản sao\)/);
+  await page.getByRole('menuitem', { name: 'Duplicate tab' }).click();
+  await expect(selected(page)).toHaveText(/View \(copy\)/);
   await page.keyboard.press('Meta+w');
   await expect(tabs(page)).toHaveText(['GETXemCũ', 'GETXemMới']);
-  await expect(row(page, 'Xem (bản sao)')).toBeVisible();
+  await expect(row(page, 'View (copy)')).toBeVisible();
 });
 
 test('không hỏi khi đóng thì giữ bản nháp, mở lại tab là thấy tiếp', async ({
@@ -148,7 +148,7 @@ test('không hỏi khi đóng thì giữ bản nháp, mở lại tab là thấy 
   await workspace.call('settings.set', { settings: { ...settings, confirmClose: false } });
   const page = await openApp();
   await page.keyboard.press('Meta+t');
-  await page.getByRole('combobox', { name: 'Địa chỉ' }).click();
+  await page.getByRole('combobox', { name: 'URL' }).click();
   await page.keyboard.type('https://a.test/dang-do');
   await page.keyboard.press('Meta+w');
   await expect(tabs(page)).toHaveCount(0);
@@ -186,8 +186,8 @@ test('lui và tới giữa những tab đã xem, mở lại app thì bắt đầ
   workspace,
 }) => {
   const page = await openMany(workspace, openApp, ['A1', 'B2', 'C3']);
-  const back = page.getByRole('button', { name: 'Lui về tab đã xem trước đó' });
-  const forward = page.getByRole('button', { name: 'Tới tab vừa lui khỏi' });
+  const back = page.getByRole('button', { name: 'Go back to the previous tab' });
+  const forward = page.getByRole('button', { name: 'Go forward again' });
   await expect(forward).toBeDisabled();
   await back.click();
   await expect(selected(page)).toHaveText(/B2/);

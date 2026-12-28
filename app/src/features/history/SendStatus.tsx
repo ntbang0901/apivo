@@ -6,13 +6,13 @@ import { Badge, StatusBadge } from '@/ui/Labels';
 export function SendStatus({ entry: { status, error } }: { entry: HistoryEntry }) {
   if (status !== null) return <StatusBadge status={status} />;
   return error === null ? (
-    <Badge>{t('Đã hủy')}</Badge>
+    <Badge>{t('Canceled')}</Badge>
   ) : (
     <Badge tone="error" title={error}>
-      {t('Có lỗi')}
+      {t('Error')}
     </Badge>
   );
 }
 
 export const statusWords = ({ status, error }: HistoryEntry): string =>
-  status === null ? (error ?? t('Đã hủy')) : String(status);
+  status === null ? (error ?? t('Canceled')) : String(status);

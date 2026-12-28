@@ -19,7 +19,7 @@ export async function createPlace(name: string, parent: string | null): Promise<
     await whenTree(() => Boolean(nodeOf(id)));
     return id;
   } catch (error) {
-    toastError(t('Chưa tạo được'), error);
+    toastError(t("Couldn't create it"), error);
     return null;
   }
 }

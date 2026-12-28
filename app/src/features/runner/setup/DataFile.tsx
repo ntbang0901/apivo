@@ -26,9 +26,9 @@ export function DataFile({ tab, onRows }: { tab: string; onRows: (rows: number |
   const total = value?.total ?? null;
   useEffect(() => onRows(total), [total, onRows]);
   const choose = () =>
-    attempt(t('Không dùng được file này'), async () => {
+    attempt(t("Can't use this file"), async () => {
       const [picked] = await platform.pickFiles({
-        title: t('Chọn file dữ liệu'),
+        title: t('Choose a data file'),
         start: useSession.getState().workspace?.path,
         types: [{ name: 'CSV, JSON', extensions: ['csv', 'tsv', 'json', 'txt'] }],
       });
@@ -46,13 +46,13 @@ export function DataFile({ tab, onRows }: { tab: string; onRows: (rows: number |
             {path}
           </button>
           <IconButton
-            label={t('Đọc lại file')}
+            label={t('Read the file again')}
             icon={RefreshCw}
             size="sm"
             onClick={() => setReads(reads + 1)}
           />
           <IconButton
-            label={t('Bỏ file dữ liệu')}
+            label={t('Remove the data file')}
             icon={X}
             size="sm"
             onClick={() => changeConfig(tab, { data: '' })}
@@ -60,7 +60,7 @@ export function DataFile({ tab, onRows }: { tab: string; onRows: (rows: number |
         </div>
       ) : (
         <Button icon={FileSpreadsheet} onClick={() => void choose()}>
-          {t('Chọn file CSV hoặc JSON…')}
+          {t('Choose a CSV or JSON file…')}
         </Button>
       )}
       {problem && (
@@ -71,7 +71,7 @@ export function DataFile({ tab, onRows }: { tab: string; onRows: (rows: number |
       {value?.uneven && (
         <p role="status" className={styles.warning}>
           {t(
-            '{count} dòng có số ô khác số cột, đầu tiên là dòng {first}. Ô thừa bị bỏ, ô thiếu thì không có biến.',
+            "{count} {count:line has|lines have} a different number of cells than the header, starting with line {first}. Extra cells are dropped, and missing cells don't become variables.",
             value.uneven,
           )}
         </p>
@@ -87,7 +87,10 @@ function Preview({ data }: { data: RunData }) {
     <>
       <Table data={{ ...data, rows: rows.slice(0, PREVIEW) }} />
       <div className={styles.more}>
-        {t('{rows} dòng, {columns} cột', { rows: total, columns: columns.length })}
+        {t('{rows} {rows:row|rows}, {columns} {columns:column|columns}', {
+          rows: total,
+          columns: columns.length,
+        })}
         {(total > PREVIEW || columns.length > 3) && (
           <Button
             size="sm"
@@ -96,7 +99,7 @@ function Preview({ data }: { data: RunData }) {
               void openDialog((close) => <Whole data={data} onClose={() => close()} />)
             }
           >
-            {t('Xem cả bảng')}
+            {t('Show the whole table')}
           </Button>
         )}
       </div>
@@ -108,10 +111,10 @@ function Whole({ data, onClose }: { data: RunData; onClose: () => void }) {
   const { path, rows, total } = data;
   return (
     <Dialog
-      title={t('File dữ liệu')}
+      title={t('Data file')}
       description={
         rows.length < total
-          ? t('{path}, {count} dòng đầu trong {total} dòng', { path, count: rows.length, total })
+          ? t('{path}, first {count} of {total} rows', { path, count: rows.length, total })
           : path
       }
       size="lg"
@@ -129,11 +132,11 @@ const textOf = (value: JsonValue | null) =>
 function Table({ data: { columns, rows } }: { data: RunData }) {
   return (
     // biome-ignore lint/a11y/noNoninteractiveTabindex: bảng cuộn được thì bàn phím phải tới được
-    <section className={styles.scroll} aria-label={t('Các dòng của file')} tabIndex={0}>
+    <section className={styles.scroll} aria-label={t('Rows of the file')} tabIndex={0}>
       <table className={styles.table}>
         <thead>
           <tr>
-            <th scope="col">{t('Vòng')}</th>
+            <th scope="col">{t('Iteration')}</th>
             {columns.map((name) => (
               <th key={name} scope="col">
                 {name}

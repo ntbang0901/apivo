@@ -17,26 +17,26 @@ export const isSame = (typed: string, phrase: string): boolean =>
 export async function resetVault(): Promise<boolean> {
   const agreed = await openDialog<boolean>((close) => <Reset close={close} />);
   if (!agreed) return false;
-  const done = await attempt(t('Chưa đặt lại được két'), async () => {
+  const done = await attempt(t("Couldn't reset the vault"), async () => {
     await call('vault.reset');
     return true;
   });
   if (!done) return false;
-  toast(t('Đã đặt lại két'), {
+  toast(t('Vault reset'), {
     kind: 'ok',
-    description: t('Mọi giá trị đã bị xóa. Tên các mục còn đó để điền lại.'),
+    description: t('All values were deleted. Item names are still there for you to fill in again.'),
   });
   return true;
 }
 
 function Reset({ close }: { close: (agreed?: boolean) => void }) {
   const [typed, setTyped] = useState('');
-  const phrase = t('đặt lại két');
+  const phrase = t('reset vault');
   return (
     <Dialog
       danger
-      title={t('Đặt lại két?')}
-      submitLabel={t('Xóa mọi giá trị')}
+      title={t('Reset the vault?')}
+      submitLabel={t('Delete all values')}
       submitDisabled={!isSame(typed, phrase)}
       onClose={() => close(false)}
       onSubmit={() => close(true)}
@@ -44,15 +44,13 @@ function Reset({ close }: { close: (agreed?: boolean) => void }) {
       <div className={styles.words}>
         <p>
           {t(
-            'Mọi giá trị trong két bị xóa hẳn, không lấy lại được. Mật khẩu và mã khôi phục cũng bị bỏ.',
+            "Every value in the vault is deleted permanently and can't be recovered. The password and recovery code are removed too.",
           )}
         </p>
-        <p>
-          {t('Tên, ghi chú và danh sách máy của từng mục được giữ lại để bạn điền lại giá trị.')}
-        </p>
+        <p>{t('Names, notes and host lists are kept so you can fill the values in again.')}</p>
       </div>
       <TextField
-        label={t('Gõ “{phrase}” để xác nhận', { phrase })}
+        label={t('Type “{phrase}” to confirm', { phrase })}
         value={typed}
         onChange={setTyped}
       />

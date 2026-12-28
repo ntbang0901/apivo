@@ -35,13 +35,15 @@ function Old({ id, viewing }: { id: string; viewing: Viewing }) {
     <Banner>
       <div className={styles.line}>
         <div className={styles.words}>
-          <strong>{t('Bạn đang xem lần gửi lúc {moment}', { moment })}</strong>
+          <strong>{t("You're viewing the send at {moment}", { moment })}</strong>
           {!opened.bodySaved && (
-            <div>{t('Body của lần này không được giữ lại, chỉ còn mã trạng thái và header.')}</div>
+            <div>{t("This send's body wasn't kept, only the status and headers.")}</div>
           )}
           {!exact && (
             <div>
-              {t('Mật khẩu gõ thẳng trong request không đọc lại được, nên chỉ còn là ****.')}
+              {t(
+                "Passwords typed directly in the request can't be read back, so only **** is left.",
+              )}
             </div>
           )}
         </div>
@@ -54,12 +56,12 @@ function Old({ id, viewing }: { id: string; viewing: Viewing }) {
           )}
           {(latest || !isNewest) && (
             <Button size="sm" onClick={() => void showNewest(id)}>
-              {t('Về bản mới nhất')}
+              {t('Back to newest')}
             </Button>
           )}
           {differs && exact && (
             <Button size="sm" onClick={() => restoreRequest(id)}>
-              {t('Khôi phục request')}
+              {t('Restore request')}
             </Button>
           )}
         </div>
@@ -73,7 +75,7 @@ function Step({ id, by }: { id: string; by: 1 | -1 }) {
   const shortcut = useShortcut(isOlder ? 'history.older' : 'history.newer');
   return (
     <IconButton
-      label={isOlder ? t('Lần gửi cũ hơn') : t('Lần gửi mới hơn')}
+      label={isOlder ? t('Older send') : t('Newer send')}
       icon={isOlder ? ChevronLeft : ChevronRight}
       size="sm"
       shortcut={shortcut}

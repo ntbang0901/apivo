@@ -6,15 +6,15 @@ export function Hello() {
   return (
     <>
       <p className={styles.lead}>
-        {t('Gửi request, viết test, lưu mọi thứ thành file trên máy bạn.')}
+        {t('Send requests, write tests, and keep everything as files on your machine.')}
       </p>
       <p className={styles.note}>
-        {t('Không cần tài khoản. Request, môi trường và lịch sử đều nằm trên máy này.')}
+        {t('No account needed. Your requests, environments and history stay on this machine.')}
       </p>
       <div className={styles.look}>
-        <span aria-hidden>{t('Ngôn ngữ')}</span>
+        <span aria-hidden>{t('Language')}</span>
         <LanguagePicker />
-        <span aria-hidden>{t('Nền')}</span>
+        <span aria-hidden>{t('Theme')}</span>
         <ThemePicker />
       </div>
     </>

@@ -26,12 +26,12 @@ export function ShareButtons({ id }: { id: string }) {
     ];
   };
   if (!node && !isRequest) return null;
-  const copy = node ? t('Sao chép link') : t('Lưu trước thì mới có link');
+  const copy = node ? t('Copy link') : t('Save it first to get a link');
   return (
     <span className={styles.share}>
       <Menu align="end" items={entries}>
         <button type="button" className={styles.shareMenu}>
-          {t('Chia sẻ')}
+          {t('Share')}
         </button>
       </Menu>
       <Tooltip content={copy}>

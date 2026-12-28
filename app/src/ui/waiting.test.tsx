@@ -39,10 +39,10 @@ describe('chờ', () => {
 
   it('khung xương chỉ đọc "Đang tải" một lần, và chỉ khi phải đợi thật', () => {
     render(<Skeleton />);
-    expect(screen.queryByText('Đang tải')).toBeNull();
+    expect(screen.queryByText('Loading')).toBeNull();
     pass(200);
-    expect(screen.getAllByText('Đang tải')).toHaveLength(1);
-    expect(screen.getByRole('status')).toHaveTextContent('Đang tải');
+    expect(screen.getAllByText('Loading')).toHaveLength(1);
+    expect(screen.getByRole('status')).toHaveTextContent('Loading');
   });
 
   it('dòng đang làm hiện cùng nút đi kèm sau 200 ms', () => {

@@ -97,33 +97,33 @@ test('chưa quét thì mời quét, quét xong nói đã xem bao nhiêu và ch�
   expect(scan.tabs?.[0]?.type).toBe('scan');
   const report = { now: { values: [], workspaces: workspaces(null) } as ScanReport };
   const engine = open(report);
-  expect(await screen.findByText('Chưa quét lần nào')).toBeInTheDocument();
+  expect(await screen.findByText('Never scanned')).toBeInTheDocument();
   report.now = { values: [], workspaces: workspaces(Date.now()) };
-  await userEvent.click(button('Quét mọi workspace'));
-  expect(await screen.findByText('Không thấy bí mật nào viết thẳng')).toBeInTheDocument();
-  expect(screen.getByText(/5 phần tử trong 2 workspace/)).toBeInTheDocument();
+  await userEvent.click(button('Scan every workspace'));
+  expect(await screen.findByText('No plain-text secrets found')).toBeInTheDocument();
+  expect(screen.getByText(/5 phần tử in 2 workspace/)).toBeInTheDocument();
   expect(screen.getByText('/x: mất')).toBeInTheDocument();
   expect(engine.paramsOf('scan.run')).toHaveLength(1);
 });
 
 test('gom theo giá trị, mở ra thấy chỗ, cất vào biến ở từng workspace', async () => {
   const engine = open({ now: { values: [value({})], workspaces: workspaces(1) } });
-  const list = await screen.findByRole('list', { name: 'Bí mật bị lộ' });
+  const list = await screen.findByRole('list', { name: 'Exposed secrets' });
   expect(
-    within(list).getByText('2 chỗ · Kho một, Kho hai · Header Authorization trong “Request r”'),
+    within(list).getByText('2 chỗ · Kho một, Kho hai · Header Authorization in “Request r”'),
   ).toBeInTheDocument();
-  expect(within(list).getByText('Khả năng cao')).toBeInTheDocument();
+  expect(within(list).getByText('Likely')).toBeInTheDocument();
   await userEvent.click(button(/^GitHub token/));
   expect(await screen.findByText('Request s')).toBeInTheDocument();
-  expect(screen.getByText(/^Thấy lần đầu .+, lần cuối .+\.$/)).toBeInTheDocument();
-  await userEvent.click(button('Cất vào biến bí mật'));
-  expect(await screen.findByText('Đã cất vào github_pat, thay 2 chỗ')).toBeInTheDocument();
+  expect(screen.getByText(/^First seen \.\+, last seen \.\+\.$/)).toBeInTheDocument();
+  await userEvent.click(button('Move to a secret variable'));
+  expect(await screen.findByText('Kept in github_pat, replaced 2 places')).toBeInTheDocument();
   const spot = (item: string) => [{ item, pointer: '/headers/0/value', from: 6 }];
   expect(engine.paramsOf('scan.move')).toEqual([
     { drafts: [], places: spot('r'), target: { kind: 'variable' } },
     { root: '/k', drafts: [], places: spot('s'), target: { kind: 'variable' } },
   ]);
-  await userEvent.click(button('Hoàn tác'));
+  await userEvent.click(button('Undo'));
   expect(engine.paramsOf('scan.undo')).toEqual([
     { root: '/k', token: '1', drafts: [] },
     { token: '1', drafts: [] },
@@ -137,14 +137,14 @@ test('giá trị đã commit nói phải thu hồi, chọn nhiều dòng thì đ
     value({ key: 'c', masked: 'xx_••••••11', status: 'revoked' }),
   ];
   const engine = open({ now: { values, workspaces: workspaces(1) } });
-  expect(await screen.findByText(/phải thu hồi khóa hoặc đổi mật khẩu/)).toBeInTheDocument();
-  expect(screen.getByText('Đã cất, chưa thu hồi')).toBeInTheDocument();
+  expect(await screen.findByText(/revoke the key or change the password/)).toBeInTheDocument();
+  expect(screen.getByText('Moved, not revoked')).toBeInTheDocument();
   expect(screen.queryByText('xx_••••••11')).not.toBeInTheDocument();
-  expect(screen.getByRole('radio', { name: 'Cần xử lý (2)' })).toBeChecked();
-  await userEvent.click(screen.getByRole('checkbox', { name: 'Chọn tất cả' }));
-  expect(screen.getByText('Đang chọn 2')).toBeInTheDocument();
-  await userEvent.click(button('Đánh dấu…'));
-  await userEvent.click(await screen.findByRole('menuitem', { name: 'Đã thu hồi khóa' }));
+  expect(screen.getByRole('radio', { name: 'To resolve (2)' })).toBeChecked();
+  await userEvent.click(screen.getByRole('checkbox', { name: 'Select all' }));
+  expect(screen.getByText('2 selected')).toBeInTheDocument();
+  await userEvent.click(button('Mark…'));
+  await userEvent.click(await screen.findByRole('menuitem', { name: 'Key revoked' }));
   expect(engine.paramsOf('scan.mark')).toEqual([
     { keys: ['b', 'a'], status: 'revoked', reason: '' },
   ]);
@@ -153,16 +153,16 @@ test('giá trị đã commit nói phải thu hồi, chọn nhiều dòng thì đ
 test('tìm trong lịch sử Git thì nói thấy bao nhiêu giá trị từng được commit', async () => {
   const report = { now: { values: [], workspaces: workspaces(1) } as ScanReport };
   const engine = open(report);
-  await userEvent.click(await screen.findByRole('button', { name: 'Tìm trong lịch sử Git' }));
+  await userEvent.click(await screen.findByRole('button', { name: 'Search Git history' }));
   report.now = { values: [value({ committed: true, places: 0 })], workspaces: workspaces(1) };
-  expect(await screen.findByText('Thấy 1 giá trị từng được commit')).toBeInTheDocument();
+  expect(await screen.findByText('Found 1 value that had been committed')).toBeInTheDocument();
   expect(engine.paramsOf('scan.history')).toHaveLength(1);
 });
 
 test('hộp mẫu riêng cho xem app đã nhận sẵn những loại nào', async () => {
   open({ now: { values: [], workspaces: workspaces(1) } });
-  await userEvent.click(await screen.findByRole('button', { name: 'Mẫu riêng…' }));
-  await userEvent.click(await screen.findByText('App đã nhận sẵn 2 loại khóa'));
+  await userEvent.click(await screen.findByRole('button', { name: 'Custom patterns…' }));
+  await userEvent.click(await screen.findByText('The app already knows 2 kinds of keys'));
   expect(screen.getByText('AWS access key ID')).toBeVisible();
   await userEvent.keyboard('{Escape}');
 });
@@ -173,11 +173,11 @@ test('giá trị chỉ còn trong lịch sử vẫn bỏ qua được, chấp nh
     value({ key: 'b', masked: 'sk_••••••99', committed: true, status: 'accepted' }),
   ];
   const engine = open({ now: { values, workspaces: workspaces(1) } });
-  expect(await screen.findByRole('radio', { name: 'Cần xử lý (1)' })).toBeChecked();
-  await userEvent.click(button('Cách xử lý'));
-  await userEvent.click(await screen.findByRole('menuitem', { name: 'Không phải bí mật…' }));
-  expect(await screen.findByText(/chỉ máy này nhớ/)).toBeInTheDocument();
-  await userEvent.click(button('Bỏ qua giá trị này'));
+  expect(await screen.findByRole('radio', { name: 'To resolve (1)' })).toBeChecked();
+  await userEvent.click(button('Actions'));
+  await userEvent.click(await screen.findByRole('menuitem', { name: 'Not a secret…' }));
+  expect(await screen.findByText(/only this machine remembers/)).toBeInTheDocument();
+  await userEvent.click(button('Ignore this value'));
   expect(engine.paramsOf('scan.mark')).toEqual([{ keys: ['a'], status: 'ignored', reason: '' }]);
 });
 
@@ -190,7 +190,7 @@ test('file đã đổi từ lần quét trước thì quét lại đúng workspa
       },
     },
   );
-  await userEvent.click(await screen.findByRole('button', { name: 'Cất vào biến bí mật' }));
+  await userEvent.click(await screen.findByRole('button', { name: 'Move to a secret variable' }));
   // Vừa hiện ở góc màn hình, vừa đọc cho trình đọc màn hình.
   expect(await screen.findAllByText(/Kho hai: Chỗ này đã đổi/)).not.toHaveLength(0);
   expect(engine.paramsOf('scan.run').map(({ roots }) => roots)).toEqual([['/w', '/k']]);
@@ -209,11 +209,11 @@ test('đang cất thì bấm thêm không cất lần nữa', async () => {
         }),
     },
   );
-  const keep = await screen.findByRole('button', { name: 'Cất vào biến bí mật' });
+  const keep = await screen.findByRole('button', { name: 'Move to a secret variable' });
   await userEvent.dblClick(keep);
   expect(keep).toBeDisabled();
   act(() => finish());
-  expect(await screen.findAllByText('Đã cất vào khoa, thay 1 chỗ')).not.toHaveLength(0);
+  expect(await screen.findAllByText('Kept in khoa, replaced 1 place')).not.toHaveLength(0);
   expect(engine.paramsOf('scan.move')).toHaveLength(1);
 });
 
@@ -223,7 +223,7 @@ test('khu nháp mang tên theo ngôn ngữ đang chọn, không theo chữ trong
   open({ now: { values: [value({})], workspaces: all } as ScanReport });
   expect(await screen.findByText(/^2 chỗ · Kho một, Khu nháp · /)).toBeInTheDocument();
   await userEvent.click(button(/^GitHub token/));
-  expect(await screen.findByText('Khu nháp')).toBeInTheDocument();
+  expect(await screen.findByText('Scratch space')).toBeInTheDocument();
   act(() =>
     useScanPage.setState({
       job: 'j',
@@ -231,7 +231,7 @@ test('khu nháp mang tên theo ngôn ngữ đang chọn, không theo chữ trong
       progress: { done: 0, total: 2, workspace: 'k' },
     }),
   );
-  expect(await screen.findByText('Đang quét Khu nháp (1/2)')).toBeInTheDocument();
+  expect(await screen.findByText('Scanning Scratch space (1/2)')).toBeInTheDocument();
 });
 
 test('khóa trong mẫu header thì mở đúng mẫu để sửa, app không tự cất', async () => {
@@ -253,16 +253,16 @@ test('khóa trong mẫu header thì mở đúng mẫu để sửa, app không t�
     },
   );
   await userEvent.click(await screen.findByRole('button', { name: /^GitHub token/ }));
-  expect(await screen.findByText('Mẫu header “Kênh web”')).toBeInTheDocument();
+  expect(await screen.findByText('Header preset “Kênh web”')).toBeInTheDocument();
   expect(screen.getByText('Header X-Api-Key')).toBeInTheDocument();
-  await userEvent.click(button('Cất vào biến bí mật'));
+  await userEvent.click(button('Move to a secret variable'));
   expect(
     await screen.findByText(
-      '1 chỗ nằm trong code của mock, mẫu header, chú thích hoặc file đang hỏng, hãy sửa tay',
+      '1 place is in mock code, header presets, comments or broken files, edit by hand',
     ),
   ).toBeInTheDocument();
   expect(engine.paramsOf('scan.move')).toEqual([]);
   await userEvent.click(button('Mở Kênh web'));
-  const dialog = await screen.findByRole('dialog', { name: 'Sửa mẫu header' });
-  expect(within(dialog).getByRole('textbox', { name: 'Tên mẫu' })).toHaveValue('Kênh web');
+  const dialog = await screen.findByRole('dialog', { name: 'Edit header preset' });
+  expect(within(dialog).getByRole('textbox', { name: 'Template name' })).toHaveValue('Kênh web');
 });

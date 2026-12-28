@@ -22,8 +22,8 @@ export function Warnings({ id, report }: { id: string; report: SendReport }) {
         return (
           <Button key={name} size="sm" onClick={() => void declare(id, name)}>
             {item === null
-              ? t('Khai báo {name}', { name })
-              : t('Điền “{name}” trong két', { name: item })}
+              ? t('Set {name}', { name })
+              : t('Fill in “{name}” in the vault', { name: item })}
           </Button>
         );
       })}

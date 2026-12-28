@@ -19,13 +19,13 @@ const test = base.extend<{ sockets: SocketServer }>({
 });
 
 const address = (page: Page) =>
-  page.getByRole('combobox', { name: 'Địa chỉ' }).filter({ visible: true });
+  page.getByRole('combobox', { name: 'URL' }).filter({ visible: true });
 const messages = (page: Page) =>
-  page.getByRole('listbox', { name: 'Các tin' }).filter({ visible: true });
+  page.getByRole('listbox', { name: 'Messages' }).filter({ visible: true });
 const status = (page: Page) =>
   page.locator('[role="status"][data-state]').filter({ visible: true });
 const composer = (page: Page) =>
-  page.getByRole('textbox', { name: 'Nội dung tin' }).filter({ visible: true });
+  page.getByRole('textbox', { name: 'Message content' }).filter({ visible: true });
 const shown = (page: Page, name: string) =>
   page.getByRole('button', { name, exact: true }).filter({ visible: true });
 
@@ -46,11 +46,11 @@ async function fill(workspace: TestWorkspace, list: Record<string, Partial<WebSo
 }
 
 async function openSocket(page: Page, name: string) {
-  const collection = page.getByRole('treeitem', { name: /^Kết nối/ });
+  const collection = page.getByRole('treeitem', { name: /^Connection/ });
   if ((await collection.getAttribute('aria-expanded')) !== 'true') await collection.click();
   await page.getByRole('treeitem', { name }).dblclick();
   await expect(
-    page.getByRole('textbox', { name: 'Tên mục' }).filter({ visible: true }),
+    page.getByRole('textbox', { name: 'Item name' }).filter({ visible: true }),
   ).toHaveValue(name);
 }
 
@@ -77,7 +77,7 @@ test('dán địa chỉ, nối, gửi tin có biến, lưu, mở lại app vẫn
   await expect(address(page)).toContainText('/echo');
 
   await page.keyboard.press('Meta+Enter');
-  await expect(status(page)).toContainText('Đã nối');
+  await expect(status(page)).toContainText('Connected');
   await composer(page).click();
   await page.keyboard.type('chào {{$guid}}');
   await page.keyboard.press('Meta+Enter');
@@ -86,26 +86,26 @@ test('dán địa chỉ, nối, gửi tin có biến, lưu, mở lại app vẫn
   await expect(composer(page)).toContainText('{{$guid}}');
 
   await page.keyboard.press('Meta+s');
-  const dialog = page.getByRole('dialog', { name: 'Lưu mục' });
-  await expect(dialog.getByRole('textbox', { name: 'Tên' })).toBeFocused();
+  const dialog = page.getByRole('dialog', { name: 'Save item' });
+  await expect(dialog.getByRole('textbox', { name: 'Name' })).toBeFocused();
   await page.keyboard.type('Vọng lại');
-  await dialog.getByRole('button', { name: 'Collection mới' }).click();
+  await dialog.getByRole('button', { name: 'New collection' }).click();
   await page.keyboard.type('Kênh mới');
   await page.keyboard.press('Enter');
   await dialog.getByRole('button', { name: 'Lưu', exact: true }).click();
   await expect(dialog).toHaveCount(0);
   await expect(page.getByRole('treeitem', { name: /Kênh mới/ })).toBeVisible();
   // Lưu xong thì tab mang ID của file, phiên đang nối phải đi theo.
-  await expect(status(page)).toContainText('Đã nối');
+  await expect(status(page)).toContainText('Connected');
   await expect(messages(page).getByRole('option')).toHaveCount(3);
-  await shown(page, 'Ngắt').click();
-  await expect(shown(page, 'Nối')).toBeVisible();
+  await shown(page, 'Disconnect').click();
+  await expect(shown(page, 'Connect')).toBeVisible();
 
   const again = await openApp();
   await expect(address(again)).toContainText('/echo');
   await expect(composer(again)).toContainText('{{$guid}}');
   await again.keyboard.press('Meta+Enter');
-  await expect(status(again)).toContainText('Đã nối');
+  await expect(status(again)).toContainText('Connected');
   await expect.poll(() => sockets.visits.length).toBe(2);
 });
 
@@ -154,8 +154,8 @@ test('bắt tay mang token thừa hưởng, header đã gõ, cookie và subproto
     .getByRole('tab', { name: /^Headers/ })
     .filter({ visible: true })
     .click();
-  await expect(page.getByText('nên dòng này không được gửi')).toBeVisible();
-  await shown(page, 'Nối').click();
+  await expect(page.getByText('so this row is not sent')).toBeVisible();
+  await shown(page, 'Connect').click();
   await expect(status(page)).toContainText('Subprotocol: gia.v2');
   const [visit] = sockets.visits;
   expect(visit?.headers).toMatchObject({
@@ -188,35 +188,35 @@ test('server từ chối, im lặng hay chuyển hướng đều nói đúng chu
   const said = (text: string) => page.getByText(text).filter({ visible: true });
 
   await openSocket(page, 'Bị cấm');
-  await shown(page, 'Nối').click();
+  await shown(page, 'Connect').click();
   await expect(status(page)).toContainText('server trả 403');
   await expect(
     said('The server refused the connection (403). Check the Authorization tab'),
   ).toBeVisible();
   await expect(said('thiếu quyền xem giá')).toBeVisible();
-  await shown(page, 'Mở Xác thực').click();
+  await shown(page, 'Open Auth').click();
   await expect(
-    page.getByRole('tab', { name: 'Xác thực' }).filter({ visible: true }),
+    page.getByRole('tab', { name: 'Authorization' }).filter({ visible: true }),
   ).toHaveAttribute('aria-selected', 'true');
 
   await openSocket(page, 'Im lặng');
-  await shown(page, 'Nối').click();
+  await shown(page, 'Connect').click();
   await expect(said('The server sent nothing for more than 700 ms')).toBeVisible();
 
   await openSocket(page, 'Chờ mãi');
-  await shown(page, 'Nối').click();
-  await expect(status(page)).toContainText('Đang nối…');
+  await shown(page, 'Connect').click();
+  await expect(status(page)).toContainText('Connecting…');
   await page.waitForTimeout(1500);
-  await expect(status(page)).toContainText('Đang nối…');
+  await expect(status(page)).toContainText('Connecting…');
   await page.keyboard.press('Meta+.');
-  await expect(status(page)).toContainText('Đã thôi nối');
+  await expect(status(page)).toContainText('Stopped connecting');
 
   await openSocket(page, 'Chuyển hướng');
-  await shown(page, 'Nối').click();
-  await expect(status(page)).toContainText('Đã nối');
+  await shown(page, 'Connect').click();
+  await expect(status(page)).toContainText('Connected');
 
   await openSocket(page, 'Không theo');
-  await shown(page, 'Nối').click();
+  await shown(page, 'Connect').click();
   await expect(said('Server trả 302 chuyển sang /echo')).toBeVisible();
 });
 
@@ -243,23 +243,23 @@ test('đứt thì nối lại đúng số lần, bấm Thôi là dừng, đóng 
   const visits = (path: string) => sockets.visits.filter((one) => one.path === path).length;
 
   await openSocket(page, 'Hay đứt');
-  await shown(page, 'Nối').click();
+  await shown(page, 'Connect').click();
   await expect.poll(() => visits('/cut'), { timeout: 10_000 }).toBe(3);
   await expect(status(page)).toContainText('Mất kết nối');
   await page.waitForTimeout(700);
   expect(visits('/cut')).toBe(3);
 
   await openSocket(page, 'Đợi lâu');
-  await shown(page, 'Nối').click();
-  await expect(status(page)).toContainText('lần 1 trong 2');
-  await status(page).getByRole('button', { name: 'Thôi' }).click();
-  await expect(status(page)).toContainText('Đã ngắt');
+  await shown(page, 'Connect').click();
+  await expect(status(page)).toContainText('lần 1 in 2');
+  await status(page).getByRole('button', { name: 'Stop' }).click();
+  await expect(status(page)).toContainText('Disconnected');
   expect(visits('/cut')).toBe(4);
 
   await openSocket(page, 'Chào rồi đi');
-  await shown(page, 'Nối').click();
+  await shown(page, 'Connect').click();
   await expect(status(page)).toContainText('The server closed the connection: 1000, xong việc');
-  await expect(status(page)).toContainText('Đóng bình thường');
+  await expect(status(page)).toContainText('Normal close');
   await page.waitForTimeout(700);
   expect(visits('/close')).toBe(1);
 });
@@ -272,16 +272,16 @@ test('tin nhị phân, tin rỗng, tin 5 MB và chữ sai UTF-8', async ({
   await fill(workspace, { 'Đủ kiểu': { url: `${sockets.url}/odd` } });
   const page = await openApp();
   await openSocket(page, 'Đủ kiểu');
-  await shown(page, 'Nối').click();
+  await shown(page, 'Connect').click();
   await expect(status(page)).toContainText('UTF-8', { timeout: 20_000 });
   const rows = messages(page).getByRole('option');
   await expect(rows.filter({ hasText: '6 B' })).toHaveCount(1);
   await rows.filter({ hasText: '6 B' }).click();
-  const detail = page.getByRole('region', { name: 'Chi tiết tin' });
+  const detail = page.getByRole('region', { name: 'Message details' });
   await expect(detail).toContainText('ff');
   await rows.filter({ hasText: /4,77 MB/ }).click();
   await expect(detail).toContainText('"dài"');
-  await expect(shown(page, 'Nối')).toBeVisible();
+  await expect(shown(page, 'Connect')).toBeVisible();
 });
 
 test('đóng tab thì ngắt; tải lại trang thì phiên còn nguyên', async ({
@@ -292,12 +292,12 @@ test('đóng tab thì ngắt; tải lại trang thì phiên còn nguyên', async
   await fill(workspace, { 'Vọng lại': { url: `${sockets.url}/echo` } });
   const page = await openApp();
   await openSocket(page, 'Vọng lại');
-  await shown(page, 'Nối').click();
-  await expect(status(page)).toContainText('Đã nối');
-  await expect(page.getByRole('img', { name: 'Đang nối' })).toBeVisible();
+  await shown(page, 'Connect').click();
+  await expect(status(page)).toContainText('Connected');
+  await expect(page.getByRole('img', { name: 'Connected' })).toBeVisible();
 
   await page.reload();
-  await expect(status(page)).toContainText('Đã nối');
+  await expect(status(page)).toContainText('Connected');
   await composer(page).click();
   await page.keyboard.type('còn đó');
   await page.keyboard.press('Meta+Enter');
@@ -305,7 +305,7 @@ test('đóng tab thì ngắt; tải lại trang thì phiên còn nguyên', async
   expect(sockets.visits).toHaveLength(1);
 
   await page.keyboard.press('Meta+w');
-  await page.getByRole('button', { name: 'Không lưu' }).click();
+  await page.getByRole('button', { name: "Don't save" }).click();
   await expect.poll(() => sockets.visits[0]?.closedWith).toBe(1000);
 });
 
@@ -319,12 +319,12 @@ test('sang workspace khác thì ngắt, dù cửa sổ khác còn mở workspace
   await fill(workspace, { 'Vọng lại': { url: `${sockets.url}/echo` } });
   const page = await openApp();
   await openSocket(page, 'Vọng lại');
-  await shown(page, 'Nối').click();
-  await expect(status(page)).toContainText('Đã nối');
+  await shown(page, 'Connect').click();
+  await expect(status(page)).toContainText('Connected');
   await switchTo(page, 'Cửa hàng sách', 'Khác');
   await expect.poll(() => sockets.visits[0]?.closedWith).toBe(1001);
   await switchTo(page, 'Khác', 'Cửa hàng sách');
-  await expect(shown(page, 'Nối')).toBeVisible();
+  await expect(shown(page, 'Connect')).toBeVisible();
   await expect(status(page)).toHaveCount(0);
 });
 
@@ -342,8 +342,8 @@ test('token đăng nhập hết hạn lúc nối lại thì nói server từ ch�
   await fill(workspace, { 'Hết hạn': { url: `${sockets.url}/expired`, connection } });
   const page = await openApp();
   await openSocket(page, 'Hết hạn');
-  await shown(page, 'Nối').click();
-  await expect(status(page)).toContainText('Chưa nối được, server trả 401');
+  await shown(page, 'Connect').click();
+  await expect(status(page)).toContainText("Couldn't connect, the server replied 401");
   await expect(messages(page)).toContainText(
     'Could not connect yet: the server refused the connection (401)',
   );
@@ -365,7 +365,7 @@ test('nháp còn nguyên khi mở lại app, và nối được từ nháp', asy
   await page.waitForTimeout(1000);
   page = await openApp();
   await expect(composer(page)).toContainText('nháp đây');
-  await shown(page, 'Nối rồi gửi').click();
+  await shown(page, 'Connect and send').click();
   await expect(messages(page).getByRole('option').first()).toContainText('nháp đây');
 });
 
@@ -381,8 +381,8 @@ test('file bị sửa ở ngoài khi đang nối: ghép được thì ghép, tr�
   const { path } = await workspace.call('item.read', { id });
   const page = await openApp();
   await openSocket(page, 'Vọng lại');
-  await shown(page, 'Nối').click();
-  await expect(status(page)).toContainText('Đã nối');
+  await shown(page, 'Connect').click();
+  await expect(status(page)).toContainText('Connected');
   await composer(page).click();
   await page.keyboard.press('Meta+ArrowRight');
   await page.keyboard.type(' của tôi');
@@ -391,14 +391,14 @@ test('file bị sửa ở ngoài khi đang nối: ghép được thì ghép, tr�
   await writeFile(path, before.replace('/echo', '/headers'));
   await expect(address(page)).toContainText('/headers');
   await expect(composer(page)).toContainText('gốc của tôi');
-  await expect(page.getByText('Ngắt và nối lại để áp dụng')).toBeVisible();
-  await expect(status(page)).toContainText('Đã nối');
+  await expect(page.getByText('Reconnect to apply what you just changed')).toBeVisible();
+  await expect(status(page)).toContainText('Connected');
 
   await writeFile(path, before.replace('/echo', '/headers').replace('gốc', 'của file'));
-  await page.getByRole('button', { name: 'Xem hai bản và chọn' }).click();
-  const dialog = page.getByRole('dialog', { name: /vừa bị sửa ở ngoài/ });
-  await expect(dialog).toContainText('Hai bên cùng sửa');
-  await dialog.getByRole('button', { name: 'Giữ bản của tôi' }).click();
+  await page.getByRole('button', { name: 'Compare and choose' }).click();
+  const dialog = page.getByRole('dialog', { name: /changed outside the app/ });
+  await expect(dialog).toContainText('Changed on both sides');
+  await dialog.getByRole('button', { name: 'Keep mine' }).click();
   await expect.poll(() => readFile(path, 'utf8')).toContain('gốc của tôi');
   expect(sockets.visits).toHaveLength(1);
 });
@@ -439,11 +439,11 @@ test('chứng chỉ tự ký thì nói rõ, và cho bỏ kiểm tra rồi nối 
   await fill(workspace, { 'Vọng lại': { url: `${secure.url.replace('https', 'wss')}/echo` } });
   const page = await openApp();
   await openSocket(page, 'Vọng lại');
-  await shown(page, 'Nối').click();
-  await expect(status(page)).toContainText('Chưa nối được');
+  await shown(page, 'Connect').click();
+  await expect(status(page)).toContainText("Couldn't connect");
   expect(sockets.visits).toHaveLength(0);
-  await shown(page, 'Bỏ kiểm tra chứng chỉ cho kết nối này rồi nối lại').click();
-  await expect(status(page)).toContainText('Đã nối');
+  await shown(page, 'Skip certificate verification for this connection and reconnect').click();
+  await expect(status(page)).toContainText('Connected');
   await composer(page).click();
   await page.keyboard.type('qua TLS');
   await page.keyboard.press('Meta+Enter');
@@ -459,11 +459,11 @@ test('server không chào lại thì nói đang ngắt, rồi vẫn ngắt', asy
   await fill(workspace, { Lì: { url: `${sockets.url}/stubborn` } });
   const page = await openApp();
   await openSocket(page, 'Lì');
-  await shown(page, 'Nối').click();
-  await expect(status(page)).toContainText('Đã nối');
-  await shown(page, 'Ngắt').click();
-  await expect(status(page)).toContainText('Đang ngắt…');
-  await expect(status(page)).toContainText('Đã ngắt', { timeout: 10_000 });
+  await shown(page, 'Connect').click();
+  await expect(status(page)).toContainText('Connected');
+  await shown(page, 'Disconnect').click();
+  await expect(status(page)).toContainText('Disconnecting…');
+  await expect(status(page)).toContainText('Disconnected', { timeout: 10_000 });
 });
 
 test('câu hỏi trong địa chỉ chỉ hỏi lúc nối, tin gửi sau dùng lại câu trả lời', async ({
@@ -475,7 +475,7 @@ test('câu hỏi trong địa chỉ chỉ hỏi lúc nối, tin gửi sau dùng 
   await fill(workspace, { 'Vọng lại': { url: `${sockets.url}/echo?ma={{?Mã}}`, message } });
   const page = await openApp();
   await openSocket(page, 'Vọng lại');
-  await shown(page, 'Nối rồi gửi').click();
+  await shown(page, 'Connect and send').click();
   await page.getByRole('dialog').getByRole('textbox').fill('12');
   await page.keyboard.press('Enter');
   await expect(messages(page).getByRole('option').first()).toContainText('mã 12');
@@ -501,10 +501,10 @@ test('biến bí mật trong địa chỉ được che ở mọi chỗ hiện đ
   });
   const page = await openApp();
   await openSocket(page, 'Vọng lại');
-  await shown(page, 'Nối').click();
+  await shown(page, 'Connect').click();
   await expect(status(page)).toContainText('/echo?token=****');
   await expect(messages(page)).toContainText('/echo?token=****');
-  await page.getByRole('tab', { name: 'Bắt tay' }).click();
+  await page.getByRole('tab', { name: 'Handshake' }).click();
   await expect(page.locator('body')).not.toContainText(token);
 });
 
@@ -521,12 +521,10 @@ test('giá trị trong két chỉ tới máy được phép, và không nằm �
   });
   const page = await openApp();
   await openSocket(page, 'Vọng lại');
-  await shown(page, 'Nối rồi gửi').click();
-  await expect(
-    page.getByText('Chưa gửi. Giá trị khoa trong két không được phép tới'),
-  ).toBeVisible();
+  await shown(page, 'Connect and send').click();
+  await expect(page.getByText('Chưa gửi. Giá trị khoa in két không được phép tới')).toBeVisible();
   await expect(messages(page)).not.toContainText(secret);
-  await shown(page, 'Cho phép máy này rồi gửi').click();
+  await shown(page, 'Allow this host and send').click();
   await expect(messages(page).getByRole('option')).toHaveCount(3);
   await messages(page).getByRole('option').first().click();
   await expect(page.locator('body')).not.toContainText(secret);
@@ -557,19 +555,19 @@ test('dồn 120.000 tin thì cửa sổ vẫn bấm được, giữ 100.000 tin 
   };
   const before = memory();
   const start = Date.now();
-  await shown(page, 'Nối').click();
+  await shown(page, 'Connect').click();
 
   // Đang dồn tin mà đổi mục vẫn phải ăn ngay.
   const worst: number[] = [];
   const count = page.getByText(/^[\d.]+ tin$/);
   while (!(await count.textContent().catch(() => ''))?.startsWith('100.000')) {
     const asked = Date.now();
-    await page.getByRole('tab', { name: 'Bắt tay' }).click();
-    await page.getByRole('tab', { name: 'Tin nhắn' }).click();
+    await page.getByRole('tab', { name: 'Handshake' }).click();
+    await page.getByRole('tab', { name: 'Messages' }).click();
     worst.push(Date.now() - asked);
     if (Date.now() - start > 120_000) break;
   }
-  await expect(page.getByText('Đã bỏ 20.001 tin cũ nhất để nhường chỗ')).toBeVisible({
+  await expect(page.getByText('Dropped the 20.001 oldest messages to make room')).toBeVisible({
     timeout: 60_000,
   });
   process.stdout.write(
@@ -588,12 +586,12 @@ test('dồn 120.000 tin thì cửa sổ vẫn bấm được, giữ 100.000 tin 
   await composer(page).click();
   await page.keyboard.type('thêm một tin');
   await page.keyboard.press('Meta+Enter');
-  await expect(page.getByText('1 tin mới')).toBeVisible();
+  await expect(page.getByText('1 new')).toBeVisible();
   await expect(list.getByRole('option').filter({ hasText: kept ?? '' })).toHaveCount(1);
 
   const searched = Date.now();
-  await page.getByRole('searchbox', { name: 'Tìm trong tin' }).fill('đà lạt');
-  await expect(page.getByText('1 tin khớp')).toBeVisible({ timeout: 20_000 });
+  await page.getByRole('searchbox', { name: 'Search messages' }).fill('đà lạt');
+  await expect(page.getByText('1 matching')).toBeVisible({ timeout: 20_000 });
   process.stdout.write(`tìm trong 100.000 tin mất ${Date.now() - searched} ms\n`);
   await expect(list.getByRole('option')).toContainText('tin 115000 Đà Lạt mùa thu');
 });
@@ -613,33 +611,33 @@ test('ping, ngắt với mã và lý do, lưu tin nhị phân ra file đúng t�
   });
   const page = await openApp();
   await openSocket(page, 'Vọng lại');
-  await shown(page, 'Nối rồi gửi').click();
+  await shown(page, 'Connect and send').click();
   const rows = messages(page).getByRole('option');
   await expect(rows).toHaveCount(3);
   await rows.first().click();
-  const detail = page.getByRole('region', { name: 'Chi tiết tin' });
+  const detail = page.getByRole('region', { name: 'Message details' });
   await expect(detail).toContainText('00 01 02 fd fe ff');
-  await detail.getByRole('button', { name: 'Lưu ra file…' }).click();
+  await detail.getByRole('button', { name: 'Save to file…' }).click();
   const path = join(bridge.folder, 'tin.bin');
-  const field = page.getByRole('textbox', { name: 'Đường dẫn đầy đủ' });
+  const field = page.getByRole('textbox', { name: 'Full path' });
   await expect(field).toBeFocused();
   await field.fill(path);
   await page.keyboard.press('Enter');
   await expect.poll(() => readFile(path).catch(() => null)).toEqual(bytes);
 
-  await page.getByRole('button', { name: 'Việc khác với kết nối' }).click();
-  await page.getByRole('menuitem', { name: 'Gửi ping' }).click();
+  await page.getByRole('button', { name: 'More connection actions' }).click();
+  await page.getByRole('menuitem', { name: 'Send ping' }).click();
   await expect(rows.first()).toContainText(/Ping.*the server replied after [\d,]+ ms/);
 
-  await page.getByRole('button', { name: 'Việc khác với kết nối' }).click();
-  await page.getByRole('menuitem', { name: 'Ngắt với mã…' }).click();
+  await page.getByRole('button', { name: 'More connection actions' }).click();
+  await page.getByRole('menuitem', { name: 'Disconnect with a code…' }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.locator(':focus')).toHaveCount(1);
-  await dialog.getByRole('textbox', { name: 'Mã đóng' }).fill('3001');
-  await dialog.getByRole('textbox', { name: 'Lý do, không bắt buộc' }).fill('thử xong');
+  await dialog.getByRole('textbox', { name: 'Close code' }).fill('3001');
+  await dialog.getByRole('textbox', { name: 'Reason, optional' }).fill('thử xong');
   await page.keyboard.press('Enter');
   await expect.poll(() => sockets.visits[0]?.closedWith).toBe(3001);
-  await expect(status(page)).toContainText('Đã ngắt');
+  await expect(status(page)).toContainText('Disconnected');
 });
 
 test('soạn, lưu tin, đổi tên, gửi và nối đều làm được bằng bàn phím, cả ở cửa sổ hẹp', async ({
@@ -655,14 +653,14 @@ test('soạn, lưu tin, đổi tên, gửi và nối đều làm được bằng
   await composer(page).focus();
   await page.keyboard.type('một');
   await page.keyboard.press('Meta+Enter');
-  await expect(status(page)).toContainText('Đã nối');
+  await expect(status(page)).toContainText('Connected');
   await page.keyboard.press('Meta+Enter');
   await expect(messages(page).getByRole('option')).toHaveCount(3);
 
   await page.keyboard.press('Meta+k');
   await page.keyboard.type('Lưu tin đang soạn');
   await page.keyboard.press('Enter');
-  const name = page.getByRole('textbox', { name: /^Tên/ }).and(page.locator(':focus'));
+  const name = page.getByRole('textbox', { name: /^Name/ }).and(page.locator(':focus'));
   await expect(name).toHaveValue('một');
   await page.keyboard.type('Chào');
   await page.keyboard.press('Enter');
@@ -674,20 +672,20 @@ test('soạn, lưu tin, đổi tên, gửi và nối đều làm được bằng
   await shown(page, 'Gửi tin Chào hỏi').focus();
   await page.keyboard.press('Enter');
   await expect(messages(page).getByRole('option')).toHaveCount(5);
-  await shown(page, 'Việc khác với tin Chào hỏi').focus();
+  await shown(page, 'More actions for message Chào hỏi').focus();
   await page.keyboard.press('Enter');
-  await page.getByRole('menuitem', { name: 'Xóa tin' }).click();
+  await page.getByRole('menuitem', { name: 'Delete message' }).click();
   await expect(saved).toHaveCount(0);
-  await page.getByRole('button', { name: 'Hoàn tác' }).click();
+  await page.getByRole('button', { name: 'Undo' }).click();
   await expect(saved).toHaveCount(1);
 
   await composer(page).focus();
   await page.keyboard.type(' nữa');
-  await shown(page, 'Lưu thành tin mới').click();
+  await shown(page, 'Save as new message').click();
   await expect(name).toBeVisible();
   await page.keyboard.type('Đứng đầu');
   await page.keyboard.press('Enter');
-  const rows = page.getByRole('region', { name: 'Tin đã lưu' }).getByRole('listitem');
+  const rows = page.getByRole('region', { name: 'Saved messages' }).getByRole('listitem');
   await expect(rows).toContainText([/^Chào hỏi/, /^Đứng đầu/]);
   const from = await rows.last().locator('span[aria-hidden]').first().boundingBox();
   const to = await rows.first().boundingBox();
@@ -699,7 +697,7 @@ test('soạn, lưu tin, đổi tên, gửi và nối đều làm được bằng
   await expect(rows).toContainText([/^Đứng đầu/, /^Chào hỏi/]);
 
   await page.keyboard.press('Meta+.');
-  await expect(status(page)).toContainText('Đã ngắt');
+  await expect(status(page)).toContainText('Disconnected');
   await composer(page).focus();
   await page.keyboard.press('Meta+a');
   await page.keyboard.type('{{pho');

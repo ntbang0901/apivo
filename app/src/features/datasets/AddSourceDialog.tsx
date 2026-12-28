@@ -107,7 +107,7 @@ function AddSourceDialog({ path, dataset, dropped, stay = false, close }: Props)
         query: `SELECT * FROM ${sqlName(source.name)}`,
       });
       if (dataset) {
-        const wanted = t('Mọi dòng của {name}', { name: source.name });
+        const wanted = t('All rows of {name}', { name: source.name });
         const view = stay ? allRows(freeViewName(wanted, [...taken, source.name])) : null;
         const added = await change(dataset, ({ sources, views }) => ({
           sources: [...sources, source],
@@ -119,11 +119,11 @@ function AddSourceDialog({ path, dataset, dropped, stay = false, close }: Props)
         }
         return;
       }
-      const all = stay ? allRows(t('Tất cả dòng')) : null;
+      const all = stay ? allRows(t('All rows')) : null;
       const made = await createDataset(title.trim(), source, all ? [all] : [], !stay);
       if (made) close({ dataset: made, part: all?.id ?? source.id });
     } catch (error) {
-      toastError(t('Chưa thêm được nguồn'), error);
+      toastError(t("Couldn't add the source"), error);
     } finally {
       setBusy(false);
     }
@@ -136,13 +136,13 @@ function AddSourceDialog({ path, dataset, dropped, stay = false, close }: Props)
 
   return (
     <Dialog
-      title={dataset ? t('Thêm nguồn từ file') : t('Dataset mới từ file')}
+      title={dataset ? t('Add a source from a file') : t('New dataset from a file')}
       size="lg"
       steady
       busy={busy}
       onClose={() => close()}
       onSubmit={() => void submit()}
-      submitLabel={dataset ? t('Thêm nguồn') : t('Tạo dataset')}
+      submitLabel={dataset ? t('Add source') : t('Create dataset')}
       submitDisabled={
         !look || problem !== null || !name.trim() || clash || (!dataset && !title.trim())
       }
@@ -152,13 +152,13 @@ function AddSourceDialog({ path, dataset, dropped, stay = false, close }: Props)
         {look && <span>{formatBytes(look.size)}</span>}
       </p>
       <div className={styles.names}>
-        {!dataset && <TextField label={t('Tên dataset')} value={title} onChange={setTitle} />}
+        {!dataset && <TextField label={t('Dataset name')} value={title} onChange={setTitle} />}
         <TextField
-          label={t('Tên bảng trong SQL')}
+          label={t('Table name in SQL')}
           mono
           value={name}
           onChange={setName}
-          error={clash ? t('Dataset đã có nguồn hoặc view tên này') : null}
+          error={clash ? t('This dataset already has a source or view with that name') : null}
           data-first-focus
         />
       </div>
@@ -168,9 +168,14 @@ function AddSourceDialog({ path, dataset, dropped, stay = false, close }: Props)
         <>
           <PreviewTable look={look} forced={options.columns ?? {}} onForce={force} />
           <p className={styles.note}>
-            {t('Xem trước {count} dòng đầu.', { count: formatNumber(look.rows.length) })}{' '}
+            {t('Previewing the first {count} {count:row|rows}.', {
+              count: formatNumber(look.rows.length),
+            })}{' '}
             {look.ragged > 0 &&
-              t('{count} dòng có số ô lệch với dòng đầu.', { count: formatNumber(look.ragged) })}
+              t(
+                '{count} {count:row has|rows have} a different number of cells than the first row.',
+                { count: formatNumber(look.ragged) },
+              )}
           </p>
         </>
       ) : (
@@ -179,18 +184,20 @@ function AddSourceDialog({ path, dataset, dropped, stay = false, close }: Props)
       {!inside && (
         <div className={styles.copy}>
           <Checkbox
-            label={t('Chép file vào workspace')}
+            label={t('Copy the file into the workspace')}
             checked={copy}
             disabled={dropped}
             onChange={setChosen}
           />
           <p className={styles.note}>
             {dropped
-              ? t('File thả vào được chép vào datasets/files của workspace.')
+              ? t('Dropped files are copied into datasets/files in the workspace.')
               : !copy
-                ? t('Workspace chỉ ghi đường dẫn, máy khác sẽ không có file này.')
-                : t('Bản chép nằm ở datasets/files và đi cùng workspace.')}{' '}
-            {look && look.size >= COPIED && t('File lớn: Git giữ mọi phiên bản nên kho sẽ phình.')}
+                ? t("The workspace only records the path, so other machines won't have this file.")
+                : t('The copy lives in datasets/files and travels with the workspace.')}{' '}
+            {look &&
+              look.size >= COPIED &&
+              t('Large file: Git keeps every version, so the repository will grow.')}
           </p>
         </div>
       )}

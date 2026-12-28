@@ -36,13 +36,13 @@ import { COLORS } from './colors';
 function colorMenu(id: string): MenuEntry {
   const current = nodeOf(id)?.color ?? '';
   const paint = (color: string) =>
-    void attempt(t('Chưa đổi được màu'), () =>
+    void attempt(t("Couldn't change the color"), () =>
       amendItem<'environment'>(id, (doc) => ({ ...doc, color })),
     );
   return {
-    label: t('Màu'),
+    label: t('Color'),
     icon: Palette,
-    items: [{ value: '', name: () => t('Không màu') }, ...COLORS].map(({ value, name }) => ({
+    items: [{ value: '', name: () => t('No color') }, ...COLORS].map(({ value, name }) => ({
       label: name(),
       icon: value ? Layers : CircleOff,
       color: value || undefined,
@@ -60,25 +60,25 @@ function pinMenu(id: string): MenuEntry[] {
   if (!collection || name === undefined) return [];
   const pins = pinsOf(collection);
   const change = (work: typeof pin) => () =>
-    void attempt(t('Chưa đổi được môi trường được ghim'), () => work(collection, id));
+    void attempt(t("Couldn't change the pinned environments"), () => work(collection, id));
   if (!pins.includes(id)) {
-    return [{ label: t('Ghim vào {name}', { name }), icon: Pin, onSelect: change(pin) }];
+    return [{ label: t('Pin to {name}', { name }), icon: Pin, onSelect: change(pin) }];
   }
   return [
     pins[0] !== id && {
-      label: t('Đặt làm mặc định của {name}', { name }),
+      label: t('Make default for {name}', { name }),
       icon: Star,
       onSelect: change(makeDefault),
     },
-    { label: t('Bỏ ghim khỏi {name}', { name }), icon: PinOff, onSelect: change(unpin) },
+    { label: t('Unpin from {name}', { name }), icon: PinOff, onSelect: change(unpin) },
   ];
 }
 
 /** Menu của một dòng trong bộ chọn ở thanh tiêu đề. */
 export const pickerMenu = (id: string): MenuEntry[] => [
-  { label: t('Mở'), icon: Pencil, onSelect: () => leavePicker(() => openItem(id)) },
+  { label: t('Open'), icon: Pencil, onSelect: () => leavePicker(() => openItem(id)) },
   {
-    label: t('Nhân bản'),
+    label: t('Duplicate'),
     icon: CopyPlus,
     onSelect: () => leavePicker(() => void duplicateEnvironment(id)),
   },
@@ -97,15 +97,15 @@ export function menuFor(id: string): MenuEntry[] {
   const node = nodeOf(id);
   if (!node) return [];
   const open: MenuEntry[] = [
-    { label: t('Mở'), icon: Pencil, onSelect: () => openItem(id) },
+    { label: t('Open'), icon: Pencil, onSelect: () => openItem(id) },
     {
-      label: t('Mở ở khung bên cạnh'),
+      label: t('Open to the side'),
       icon: PanelRight,
       onSelect: () => openItem(id, { beside: true }),
     },
   ];
   const reveal: MenuEntry = {
-    label: t('Mở thư mục chứa file'),
+    label: t('Open containing folder'),
     icon: FolderOpen,
     onSelect: () => void revealFile(id),
   };
@@ -114,40 +114,40 @@ export function menuFor(id: string): MenuEntry[] {
   const index = environments.indexOf(id);
   return [
     activeEnvironment() === id
-      ? { label: t('Thôi dùng'), icon: CircleOff, onSelect: () => chooseEnvironment(null) }
-      : { label: t('Dùng môi trường này'), icon: Check, onSelect: () => chooseEnvironment(id) },
+      ? { label: t('Stop using'), icon: CircleOff, onSelect: () => chooseEnvironment(null) }
+      : { label: t('Use this environment'), icon: Check, onSelect: () => chooseEnvironment(id) },
     '-',
     ...open,
     ...itemMenu([node]),
     '-',
     {
-      label: t('Đổi tên'),
+      label: t('Rename'),
       icon: PencilLine,
       onSelect: () => useEnvironmentsView.setState({ renaming: id }),
     },
-    { label: t('Nhân bản'), icon: CopyPlus, onSelect: () => void duplicateEnvironment(id) },
+    { label: t('Duplicate'), icon: CopyPlus, onSelect: () => void duplicateEnvironment(id) },
     colorMenu(id),
     ...pinMenu(id),
     environments.length > 1 && {
-      label: t('So sánh các môi trường'),
+      label: t('Compare environments'),
       icon: Columns3,
       onSelect: openCompare,
     },
     '-',
     {
-      label: t('Chuyển lên'),
+      label: t('Move up'),
       icon: ArrowUp,
       disabled: index <= 0,
       onSelect: () => void shiftEnvironment(id, -1),
     },
     {
-      label: t('Chuyển xuống'),
+      label: t('Move down'),
       icon: ArrowDown,
       disabled: index >= environments.length - 1,
       onSelect: () => void shiftEnvironment(id, 1),
     },
     reveal,
     '-',
-    { label: t('Xóa'), icon: Trash2, danger: true, onSelect: () => void removeItems([id]) },
+    { label: t('Delete'), icon: Trash2, danger: true, onSelect: () => void removeItems([id]) },
   ];
 }

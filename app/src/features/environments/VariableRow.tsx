@@ -67,7 +67,7 @@ export function VariableRow({ name, variable, used = false, onCard }: Props) {
       type="button"
       className={clsx(styles.row, hidden && styles.hidden)}
       data-lacking={(used && isMissing) || undefined}
-      title={hidden ? t('Có biến cùng tên ở nơi được ưu tiên hơn') : undefined}
+      title={hidden ? t('A variable with the same name takes priority') : undefined}
       onClick={(event) => (editable(variable) ? setEditing(true) : onCard(event.currentTarget))}
       onContextMenu={(event) => {
         event.preventDefault();
@@ -81,7 +81,7 @@ export function VariableRow({ name, variable, used = false, onCard }: Props) {
         </span>
         {used && variable && <span className={styles.origin}>{originOf(variable)}</span>}
         {!used && isMissing && (
-          <span role="img" aria-label={t('chưa có giá trị')} className={styles.lack} />
+          <span role="img" aria-label={t('needs a value')} className={styles.lack} />
         )}
       </span>
     </button>
@@ -96,13 +96,13 @@ function Value({
   trouble: string | null;
 }) {
   if (trouble) return <span className={styles.missing}>{trouble}</span>;
-  if (!variable) return <em>{t('Chưa có biến này')}</em>;
+  if (!variable) return <em>{t('No such variable yet')}</em>;
   if (variable.empty) {
-    return <em>{variable.secret ? t('Chưa có trên máy này') : t('Nhập giá trị')}</em>;
+    return <em>{variable.secret ? t('Not on this machine yet') : t('Enter value')}</em>;
   }
   return (
     <>
-      {variable.secret && <Lock size={11} aria-label={t('Bí mật')} />}
+      {variable.secret && <Lock size={11} aria-label={t('Secret')} />}
       {shownValue(variable)}
     </>
   );
@@ -136,7 +136,7 @@ function ValueInput({ variable, onDone, onLeave }: InputProps) {
     try {
       await call('variables.set', { scope, name, value: likeBefore(text, value), secret });
     } catch (error) {
-      toastError(t('Chưa đặt được giá trị'), error);
+      toastError(t("Couldn't set the value"), error);
     }
   };
   const reveal = async () => {
@@ -148,7 +148,7 @@ function ValueInput({ variable, onDone, onLeave }: InputProps) {
       setBefore(kept);
       setSeen(true);
     } catch (error) {
-      toastError(t('Chưa đọc được giá trị'), error);
+      toastError(t("Couldn't read the value"), error);
     }
   };
   const hide = () => {
@@ -179,10 +179,10 @@ function ValueInput({ variable, onDone, onLeave }: InputProps) {
         className={styles.input}
         // An ordinary value, such as a long address, reads better when it wraps.
         wrap={secret ? 'off' : 'soft'}
-        aria-label={t('Giá trị của {name}', { name })}
+        aria-label={t('Value of {name}', { name })}
         masked={!seen}
         value={text}
-        placeholder={secret && !variable.empty ? '••••••' : t('Nhập giá trị')}
+        placeholder={secret && !variable.empty ? '••••••' : t('Enter value')}
         onFocus={({ target }) => target.select()}
         onValue={setText}
         onEnter={() => settle(true, onDone)}
@@ -191,7 +191,7 @@ function ValueInput({ variable, onDone, onLeave }: InputProps) {
         // The button stays put and takes no focus: if it were removed, or WebKit gave it no focus, the
         // field would think the user went elsewhere and close.
         <IconButton
-          label={seen ? t('Ẩn giá trị') : t('Hiện giá trị')}
+          label={seen ? t('Hide value') : t('Show value')}
           icon={seen ? EyeOff : Eye}
           size="sm"
           onPointerDown={(event) => event.preventDefault()}

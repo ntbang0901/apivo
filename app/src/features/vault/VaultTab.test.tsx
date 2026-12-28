@@ -65,11 +65,11 @@ describe('trang két', () => {
   it('giá trị quá ngắn thì nói trước là app không che được', async () => {
     open([]);
     void addItem();
-    const value = await screen.findByLabelText('Giá trị');
+    const value = await screen.findByLabelText('Value');
     await userEvent.type(value, 'abc');
-    expect(screen.getByText(/Ngắn hơn 4 ký tự/)).toBeVisible();
+    expect(screen.getByText(/Shorter than 4|shorter than 4/)).toBeVisible();
     await userEvent.type(value, 'd');
-    expect(screen.queryByText(/Ngắn hơn 4 ký tự/)).toBeNull();
+    expect(screen.queryByText(/Shorter than 4|shorter than 4/)).toBeNull();
     await userEvent.keyboard('{Escape}');
   });
 
@@ -77,7 +77,7 @@ describe('trang két', () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     open([vaultItem('Khóa')]);
     expect(row('Khóa')).not.toHaveTextContent('gia-tri');
-    await press('Hiện giá trị của Khóa');
+    await press('Show the value of Khóa');
     expect(await screen.findByText('gia-tri-cua-Khóa')).toBeVisible();
     act(() => vi.advanceTimersByTime(SEEN_FOR));
     expect(screen.queryByText('gia-tri-cua-Khóa')).toBeNull();
@@ -86,42 +86,42 @@ describe('trang két', () => {
   it('chép giá trị mà không phải hiện nó ra', async () => {
     const copy = vi.spyOn(platform, 'copy').mockResolvedValue();
     open([vaultItem('Khóa')]);
-    await press('Chép giá trị của Khóa');
-    expect(await screen.findByText('Đã chép giá trị của “Khóa”')).toBeVisible();
+    await press('Copy the value of Khóa');
+    expect(await screen.findByText('Copied the value of “Khóa”')).toBeVisible();
     expect(copy).toHaveBeenCalledWith('gia-tri-cua-Khóa');
     expect(screen.queryByText('gia-tri-cua-Khóa')).toBeNull();
   });
 
   it('két khóa thì hỏi mật khẩu rồi làm tiếp đúng việc vừa bấm', async () => {
     open([vaultItem('Khóa')], { password: true, locked: true });
-    await press('Hiện giá trị của Khóa');
-    const field = await screen.findByLabelText('Mật khẩu của két');
+    await press('Show the value of Khóa');
+    const field = await screen.findByLabelText('Vault password');
     await userEvent.type(field, 'sai{Enter}');
     expect(await screen.findByText('Mật khẩu chưa đúng')).toBeVisible();
     await userEvent.clear(field);
     await userEvent.type(field, `${PASSWORD}{Enter}`);
     expect(await screen.findByText('gia-tri-cua-Khóa')).toBeVisible();
-    await waitFor(() => expect(screen.queryByText('Két đang khóa')).toBeNull());
+    await waitFor(() => expect(screen.queryByText('The vault is locked')).toBeNull());
     expect(screen.getByText('gia-tri-cua-Khóa')).toBeVisible();
   });
 
   it('không mở khóa thì thôi, không báo lỗi', async () => {
     open([vaultItem('Khóa')], { password: true, locked: true });
-    await press('Hiện giá trị của Khóa');
-    await screen.findByLabelText('Mật khẩu của két');
+    await press('Show the value of Khóa');
+    await screen.findByLabelText('Vault password');
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    expect(screen.queryByText(/Chưa đọc được/)).toBeNull();
+    expect(screen.queryByText(/Could not read it/)).toBeNull();
   });
 
   it('chỉ xóa những mục đang chọn mà còn thấy trên màn hình, và hoàn tác được', async () => {
     const vault = open([vaultItem('Khóa A'), vaultItem('Khóa B'), vaultItem('Token')]);
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Chọn tất cả' }));
-    await userEvent.type(screen.getByRole('searchbox', { name: 'Tìm trong két' }), 'khoa');
-    expect(await screen.findByText('Đang chọn 2')).toBeVisible();
-    await press('Xóa');
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Select all' }));
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Search the vault' }), 'khoa');
+    expect(await screen.findByText('2 selected')).toBeVisible();
+    await press('Delete');
     await waitFor(() => expect(vault.names()).toEqual(['Token']));
-    await press('Hoàn tác');
+    await press('Undo');
     await waitFor(() => expect(vault.names()).toEqual(['Khóa A', 'Khóa B', 'Token']));
   });
 
@@ -133,19 +133,19 @@ describe('trang két', () => {
     ]);
     const names = () =>
       screen.getAllByRole('row').flatMap((line) => line.getAttribute('data-row') ?? []);
-    await userEvent.click(screen.getByRole('radio', { name: 'Chưa có giá trị' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'No value yet' }));
     expect(names()).toEqual(['Trống']);
-    await userEvent.click(screen.getByRole('radio', { name: 'Đang tắt' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Off' }));
     expect(names()).toEqual(['Tắt']);
   });
 
   it('két trống thì chỉ cách dùng và mời thêm', async () => {
     const vault = open([]);
     expect(screen.getByText(/{{vault:tên}}/)).toBeVisible();
-    await press('Thêm vào két');
-    await userEvent.type(await screen.findByLabelText('Tên'), 'Khóa mới');
-    await userEvent.type(screen.getByLabelText('Giá trị'), 'mot-bi-mat{Enter}');
-    expect(await screen.findByText('Đã cất “Khóa mới” vào két')).toBeVisible();
+    await press('Add to the vault');
+    await userEvent.type(await screen.findByLabelText('Name'), 'Khóa mới');
+    await userEvent.type(screen.getByLabelText('Value'), 'mot-bi-mat{Enter}');
+    expect(await screen.findByText('Added “Khóa mới” to the vault')).toBeVisible();
     expect(vault.paramsOf('vault.add')).toEqual([
       { name: 'Khóa mới', note: '', domains: [], value: 'mot-bi-mat' },
     ]);
@@ -157,8 +157,8 @@ describe('sửa một mục', () => {
     const vault = open([vaultItem('Khóa', { domains: ['a.vn'] })]);
     await press('Khóa');
     const dialog = await screen.findByRole('dialog', { name: 'Sửa “Khóa”' });
-    await userEvent.type(within(dialog).getByLabelText('Chỉ gửi tới'), '{Enter}*.b.vn');
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Lưu' }));
+    await userEvent.type(within(dialog).getByLabelText('Only sent to'), '{Enter}*.b.vn');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(dialog).not.toBeInTheDocument());
     expect(vault.paramsOf('vault.change')).toEqual([
       { id: 'id Khóa', name: 'Khóa', note: '', domains: ['a.vn', '*.b.vn'] },
@@ -169,7 +169,7 @@ describe('sửa một mục', () => {
   it('thay giá trị thì danh sách máy có tác dụng trước', async () => {
     const vault = open([vaultItem('Khóa')]);
     await press('Khóa');
-    await userEvent.type(await screen.findByLabelText('Giá trị'), 'moi{Enter}');
+    await userEvent.type(await screen.findByLabelText('Value'), 'moi{Enter}');
     await waitFor(() =>
       expect(vault.paramsOf('vault.setValue')).toEqual([{ id: 'id Khóa', value: 'moi' }]),
     );
@@ -180,10 +180,10 @@ describe('sửa một mục', () => {
   it('tên trùng thì nói ngay tại ô và chưa cho lưu', async () => {
     open([vaultItem('Khóa'), vaultItem('Token')]);
     await press('Khóa');
-    const name = await screen.findByLabelText('Tên');
+    const name = await screen.findByLabelText('Name');
     await userEvent.clear(name);
     await userEvent.type(name, 'Token');
-    expect(screen.getByText('Trong két đã có mục tên này')).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Lưu' })).toBeDisabled();
+    expect(screen.getByText('The vault already has an item with this name')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
   });
 });

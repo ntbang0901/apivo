@@ -48,8 +48,8 @@ export function httpTransport(token: string): Transport {
 function lost(status?: number): EngineError {
   const message =
     status === 401
-      ? t('Mã vào cửa đã cũ. Hãy mở app bằng địa chỉ mới nhất mà nó in ra.')
-      : t('Không liên lạc được với phần ruột của app. Có thể nó đã tắt.');
+      ? t('This access code is out of date. Open the app with the latest address it printed.')
+      : t("Can't reach the app's engine. It may have stopped.");
   return new EngineError({ code: 'internal', message, detail: null });
 }
 

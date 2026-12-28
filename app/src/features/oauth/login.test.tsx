@@ -43,10 +43,10 @@ afterEach(() => {
 
 test('mở trình duyệt, chờ, rồi tự đóng khi có token', async () => {
   const done = logIn(request, 'a');
-  expect(await screen.findByText('Đang chờ bạn đăng nhập')).toBeVisible();
+  expect(await screen.findByText('Waiting for you to sign in')).toBeVisible();
   expect(opened).toEqual(['https://login.example.com/a']);
   report({ state: 'exchanging' });
-  expect(screen.getByText('Đã đăng nhập, đang lấy token')).toBeVisible();
+  expect(screen.getByText('Signed in, getting the token')).toBeVisible();
   report({ state: 'done' });
   expect((await done).state).toBe('done');
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
@@ -54,7 +54,7 @@ test('mở trình duyệt, chờ, rồi tự đóng khi có token', async () => 
 
 test('hủy thì báo cho phần ruột và không coi là lỗi', async () => {
   const done = logIn(request, 'a');
-  await userEvent.click(await screen.findByRole('button', { name: 'Hủy' }));
+  await userEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
   expect(await done).toMatchObject({ state: 'cancelled', error: null });
   expect(engine.paramsOf('login.cancel')).toEqual([{ login: 'a' }]);
 });
@@ -80,9 +80,9 @@ test('quá giờ hay nhà cung cấp từ chối thì nói lý do và cho làm l
   await screen.findByRole('dialog');
   report({ state: 'failed', error: 'đã chờ 5 phút mà chưa thấy ai đăng nhập' });
   expect(screen.getByText('Đã chờ 5 phút mà chưa thấy ai đăng nhập')).toBeVisible();
-  await userEvent.click(screen.getByRole('button', { name: 'Đăng nhập lại' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Sign in again' }));
   await waitFor(() => expect(engine.paramsOf('login.begin')).toHaveLength(2));
-  await userEvent.click(await screen.findByRole('button', { name: 'Hủy' }));
+  await userEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
   expect((await done).state).toBe('cancelled');
 });
 
@@ -92,7 +92,7 @@ test('có cửa sổ đăng nhập riêng thì bắt địa chỉ ở đó, khô
   const openAuthWindow = vi.fn(async () => back);
   adoptPlatform({ ...platform, openAuthWindow });
   const done = logIn(request, 'a');
-  expect(await screen.findByText(/Đăng nhập trong cửa sổ vừa mở/)).toBeVisible();
+  expect(await screen.findByText(/Sign in in cửa sổ vừa mở/)).toBeVisible();
   expect(openAuthWindow).toHaveBeenCalledWith({ url: browser.url, callback: step.callback });
   await waitFor(() =>
     expect(engine.paramsOf('login.answer')).toEqual([{ login: 'a', address: back }]),
@@ -105,9 +105,9 @@ test('có cửa sổ đăng nhập riêng thì bắt địa chỉ ở đó, khô
 test('trang xác nhận mã thiết bị không phải trang web thì không mở', async () => {
   step = { type: 'device', code: 'WDJB-MJHT', page: 'javascript:alert(1)', filledPage: null };
   const done = logIn(request, 'a');
-  expect(await screen.findByLabelText('Mã thiết bị')).toHaveTextContent('WDJB-MJHT');
-  await userEvent.click(screen.getByRole('button', { name: 'Mở trang đăng nhập' }));
+  expect(await screen.findByLabelText('Device code')).toHaveTextContent('WDJB-MJHT');
+  await userEvent.click(screen.getByRole('button', { name: 'Open the sign-in page' }));
   expect(opened).toEqual([]);
-  await userEvent.click(screen.getByRole('button', { name: 'Hủy' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
   await done;
 });

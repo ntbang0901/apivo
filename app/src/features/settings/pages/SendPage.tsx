@@ -10,20 +10,23 @@ export function SendPage() {
     <>
       <p>
         {t(
-          'Áp dụng cho mọi request, trừ khi collection, folder hoặc chính request đó đặt khác đi.',
+          'Applies to every request unless a collection, a folder or the request itself says otherwise.',
         )}
       </p>
       <SettingsEditor settings={settings.send} onChange={(send) => changeSettings({ send })} />
-      <Group title={t('Header tự thêm')}>
-        <FlagLine of="sendNoCache" hint={t('Để server và proxy không trả lại bản đã lưu.')} />
+      <Group title={t('Automatic headers')}>
+        <FlagLine
+          of="sendNoCache"
+          hint={t('Keeps servers and proxies from returning a cached copy.')}
+        />
         <Line
           of="requestIdHeader"
           hint={t(
-            'Tên header mang mã này, để tìm lần gửi trong log của server. Trống là không gửi.',
+            'The header that carries this ID, so you can find a send in the server log. Leave empty to skip it.',
           )}
         >
           <TextField
-            label={t('Mã riêng cho mỗi lần gửi')}
+            label={t('A unique ID for every send')}
             showLabel={false}
             mono
             value={settings.requestIdHeader}
@@ -32,19 +35,22 @@ export function SendPage() {
           />
         </Line>
       </Group>
-      <Group title={t('Giới hạn')}>
-        <Line of="maxResponseMb" hint={t('Nhiều hơn thì dừng tải. 0 là không giới hạn.')}>
+      <Group title={t('Limits')}>
+        <Line of="maxResponseMb" hint={t('Stops downloading past this size. 0 means no limit.')}>
           <NumberField
-            label={t('Response lớn nhất')}
+            label={t('Largest response')}
             showLabel={false}
             unit="MB"
             value={settings.maxResponseMb}
             onChange={(size) => changeSettings({ maxResponseMb: size ?? 0 })}
           />
         </Line>
-        <Line of="scriptTimeoutMs" hint={t('Quá thì bị dừng. 0 là không giới hạn.')}>
+        <Line
+          of="scriptTimeoutMs"
+          hint={t('Scripts are stopped past this time. 0 means no limit.')}
+        >
           <NumberField
-            label={t('Script chạy lâu nhất')}
+            label={t('Longest script run')}
             showLabel={false}
             unit="ms"
             value={settings.scriptTimeoutMs}
@@ -55,14 +61,16 @@ export function SendPage() {
       <Group title={t('File')}>
         <FlagLine
           of="files.allowOutside"
-          hint={t('Tắt thì collection lấy từ người khác không lén gửi được file riêng của bạn đi.')}
+          hint={t(
+            "When off, a collection from someone else can't quietly send your private files.",
+          )}
         />
       </Group>
       <Group title="gRPC">
         <FlagLine
           of="grpcReflection"
           hint={t(
-            'Gõ xong địa chỉ request gRPC thì hỏi server bật reflection. Tắt thì chỉ hỏi khi bấm Tải lại.',
+            'After you enter a gRPC address, the app asks servers that have reflection. When off, it asks only when you click Reload.',
           )}
         />
       </Group>

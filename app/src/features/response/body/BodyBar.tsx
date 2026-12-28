@@ -68,7 +68,7 @@ export function BodyBar(props: Props) {
     try {
       await copyText((await body?.text.whole()) ?? '');
     } catch (error) {
-      toastError(t('Chưa đọc hết được body'), error);
+      toastError(t("Couldn't read the whole body"), error);
     }
   };
   const fold = (depth?: number) => () => view.current && foldDepth(view.current, depth);
@@ -77,11 +77,14 @@ export function BodyBar(props: Props) {
     row.current?.querySelector(`[data-action=${action}][data-gone]`) != null;
   const hidden = (): MenuEntry[] => {
     const entries: (MenuEntry | false)[] = [
-      isGone('filter') && { label: t('Lọc body'), onSelect: () => openTool(id, 'filterOpen') },
-      isGone('find') && { label: t('Tìm trong body'), onSelect: () => openTool(id, 'findOpen') },
-      isGone('copy') && { label: t('Chép body'), onSelect: () => void copyBody() },
+      isGone('filter') && {
+        label: t('Filter the body'),
+        onSelect: () => openTool(id, 'filterOpen'),
+      },
+      isGone('find') && { label: t('Search the body'), onSelect: () => openTool(id, 'findOpen') },
+      isGone('copy') && { label: t('Copy body'), onSelect: () => void copyBody() },
       isGone('save') && {
-        label: t('Lưu body thành file…'),
+        label: t('Save body to a file…'),
         items: saveMenu(report, response, body),
       },
     ];
@@ -90,13 +93,13 @@ export function BodyBar(props: Props) {
   };
   const more = (): MenuEntry[] => [
     ...hidden(),
-    { label: t('Xuống dòng khi hết chỗ'), checked: wrap, onSelect: () => setWrap(!wrap) },
+    { label: t('Wrap long lines'), checked: wrap, onSelect: () => setWrap(!wrap) },
     '-',
-    { label: t('Mở hết'), onSelect: () => view.current && unfoldAll(view.current) },
-    { label: t('Gấp hết'), onSelect: fold() },
-    { label: t('Gấp từ cấp {level}', { level: 1 }), onSelect: fold(1) },
-    { label: t('Gấp từ cấp {level}', { level: 2 }), onSelect: fold(2) },
-    { label: t('Gấp từ cấp {level}', { level: 3 }), onSelect: fold(3) },
+    { label: t('Expand all'), onSelect: () => view.current && unfoldAll(view.current) },
+    { label: t('Fold all'), onSelect: fold() },
+    { label: t('Fold from level {level}', { level: 1 }), onSelect: fold(1) },
+    { label: t('Fold from level {level}', { level: 2 }), onSelect: fold(2) },
+    { label: t('Fold from level {level}', { level: 3 }), onSelect: fold(3) },
   ];
   const isPreview = mode === 'preview';
   const isTable = ['json', 'msgpack', 'csv'].includes(kind);
@@ -119,7 +122,7 @@ export function BodyBar(props: Props) {
       </Menu>
       {modes.includes('preview') && (
         <Toggle icon={isTable ? Table2 : Eye} pressed={isPreview} onClick={preview}>
-          {isTable ? t('Bảng') : t('Xem trước')}
+          {isTable ? t('Table') : t('Preview')}
         </Toggle>
       )}
       {views}
@@ -127,7 +130,7 @@ export function BodyBar(props: Props) {
         {canFilter && (
           <span data-shed="5" data-action="filter">
             <IconButton
-              label={t('Lọc body')}
+              label={t('Filter the body')}
               icon={ListFilter}
               size="sm"
               shortcut={filter}
@@ -140,7 +143,7 @@ export function BodyBar(props: Props) {
         {canFind && (
           <span data-shed="4" data-action="find">
             <IconButton
-              label={t('Tìm trong body')}
+              label={t('Search the body')}
               icon={Search}
               size="sm"
               shortcut={find}
@@ -153,7 +156,7 @@ export function BodyBar(props: Props) {
           // Không có menu ba chấm thì không có chỗ cất, nên nút ở lại.
           <span data-shed={canFind ? '2' : undefined} data-action="copy">
             <IconButton
-              label={t('Chép body')}
+              label={t('Copy body')}
               icon={Copy}
               size="sm"
               onClick={() => void copyBody()}
@@ -162,12 +165,12 @@ export function BodyBar(props: Props) {
         )}
         <span data-shed={canFind ? '3' : undefined} data-action="save">
           <Menu align="end" items={() => saveMenu(report, response, body)}>
-            <IconButton label={t('Lưu body thành file…')} icon={Download} size="sm" />
+            <IconButton label={t('Save body to a file…')} icon={Download} size="sm" />
           </Menu>
         </span>
         {canFind && (
           <Menu align="end" items={more}>
-            <IconButton label={t('Cách hiện chữ')} icon={Ellipsis} size="sm" data-more />
+            <IconButton label={t('Text display')} icon={Ellipsis} size="sm" data-more />
           </Menu>
         )}
       </span>

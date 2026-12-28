@@ -42,7 +42,7 @@ export function RunMocks({ targets, config, onChange }: Props) {
     <OptionGroup title="Mock">
       <p className={styles.hint}>
         {t(
-          'Địa chỉ nào chọn mock thì mock trả lời trong lần chạy này, server thật không được gọi.',
+          'Endpoints with a mock chosen are answered by the mock in this run; the real server is not called.',
         )}
       </p>
       {bases.map((base) => (
@@ -55,7 +55,7 @@ export function RunMocks({ targets, config, onChange }: Props) {
       ))}
       {collection && (
         <Button size="sm" icon={Server} className={styles.build} onClick={() => void build()}>
-          {t('Dựng mock từ collection này')}
+          {t('Build a mock from this collection')}
         </Button>
       )}
     </OptionGroup>
@@ -76,18 +76,22 @@ function Base({
   const nodes = useTree((state) => state.nodes);
   const nameFor = (mock: string) => {
     const node = nodes[mock];
-    return node ? nameOf(node) : t('Mock đã bị xóa');
+    return node ? nameOf(node) : t('Mock was deleted');
   };
   const known = chosen && !mocks.includes(chosen.mock) ? [...mocks, chosen.mock] : mocks;
   return (
     <div className={styles.base}>
-      <Field id={id} label={base.name} hint={t('{count} request', { count: base.count })}>
+      <Field
+        id={id}
+        label={base.name}
+        hint={t('{count} {count:request|requests}', { count: base.count })}
+      >
         <Select
           id={id}
           label={base.name}
           value={chosen?.mock ?? ''}
           options={[
-            { value: '', label: t('Gửi thật') },
+            { value: '', label: t('Send to the real server') },
             ...known.map((mock) => ({
               value: mock,
               label: t('Mock {name}', { name: nameFor(mock) }),
@@ -121,13 +125,13 @@ function Scenario({
   useEffect(() => void openDoc(mock), [mock]);
   if (!doc || doc.scenarios.length < 2) return null;
   return (
-    <Field id={id} label={t('Kịch bản')}>
+    <Field id={id} label={t('Scenario')}>
       <Select
         id={id}
-        label={t('Kịch bản')}
+        label={t('Scenario')}
         value={value}
         options={[
-          { value: '', label: t('Mặc định của mock') },
+          { value: '', label: t('Mock default') },
           ...doc.scenarios.map(({ name }) => ({ value: name, label: name })),
         ]}
         onChange={onChange}

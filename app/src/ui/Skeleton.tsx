@@ -12,7 +12,7 @@ export function Skeleton({ shape = 'rows' }: { shape?: 'rows' | 'lines' }) {
     <div role="status" className={styles.skeleton}>
       {isSlow && (
         <>
-          <span className="sr-only">{t('Đang tải')}</span>
+          <span className="sr-only">{t('Loading')}</span>
           <span className={styles.bars} data-shape={shape} data-waiting="skeleton" aria-hidden>
             {WIDTHS.map((width) => (
               <span key={width} className={styles.bar} style={{ width: `${width}%` }} />

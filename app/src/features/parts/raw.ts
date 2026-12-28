@@ -49,9 +49,9 @@ function message(first: string[], headers: Pair[], body: BodyPreview, open: bool
 
 function bodyText({ text, masked, bytes, truncated }: BodyPreview, open: boolean): string {
   if (!bytes) return '';
-  if (text === null) return t('<{size} không phải là chữ>', { size: formatBytes(bytes) });
+  if (text === null) return t('<{size} that is not text>', { size: formatBytes(bytes) });
   const shown = open ? text : (masked ?? text);
   return truncated
-    ? `${shown}\n${t('<còn nữa, cả body nặng {size}>', { size: formatBytes(bytes) })}`
+    ? `${shown}\n${t('<more, the full body is {size}>', { size: formatBytes(bytes) })}`
     : shown;
 }

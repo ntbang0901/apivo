@@ -48,7 +48,7 @@ export function ComposedList({ id, chosen }: { id: string; chosen: number }) {
     if (!removed) return;
     put(before.toSpliced(index, 1), index);
     // Chỉ đưa tin đã xóa về, vì các tin còn lại có thể đã được sửa thêm.
-    undoable(t('Đã xóa tin'), () => put(messagesOf(id).toSpliced(index, 0, removed), index));
+    undoable(t('Message deleted'), () => put(messagesOf(id).toSpliced(index, 0, removed), index));
   };
   const { dragging, handleProps, dropMark } = useReorder(move);
   const onKeyDown = (event: KeyboardEvent, index: number) => {
@@ -69,9 +69,9 @@ export function ComposedList({ id, chosen }: { id: string; chosen: number }) {
     event.preventDefault();
   };
   return (
-    <ul ref={list} className={styles.list} aria-label={t('Các tin đã soạn')} data-rows>
+    <ul ref={list} className={styles.list} aria-label={t('Composed messages')} data-rows>
       {messages.map((message, index) => {
-        const name = message.name || t('Tin {number}', { number: formatNumber(index + 1) });
+        const name = message.name || t('Message {number}', { number: formatNumber(index + 1) });
         return (
           <li
             // Thứ tự là danh tính duy nhất của một tin trong file.
@@ -104,7 +104,7 @@ export function ComposedList({ id, chosen }: { id: string; chosen: number }) {
                 className={styles.name}
                 data-name
                 aria-current={index === chosen}
-                title={t('{name}. F2 đổi tên, Alt cùng mũi tên để đổi chỗ, Delete để xóa.', {
+                title={t('{name}. F2 to rename, Alt with arrows to move, Delete to remove.', {
                   name,
                 })}
                 onClick={(event) => {
@@ -119,7 +119,7 @@ export function ComposedList({ id, chosen }: { id: string; chosen: number }) {
               </button>
             )}
             <IconButton
-              label={t('Xóa {name}', { name })}
+              label={t('Delete {name}', { name })}
               icon={Trash2}
               size="sm"
               className={styles.remove}

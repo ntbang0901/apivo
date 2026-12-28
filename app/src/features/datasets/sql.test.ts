@@ -58,5 +58,5 @@ test('tên bảng lấy từ tên file, gọi được trong SQL mà không trù
   expect(freeSourceName('Khách hàng (2).csv', [])).toBe('Khách_hàng_2');
   expect(freeSourceName('2026-03.csv', [])).toBe('data_2026_03');
   expect(freeSourceName('khach.csv', ['Khach'])).toBe('khach_2');
-  expect(freeViewName('View mới', ['view mới'])).toBe('View mới 2');
+  expect(freeViewName('New view', ['view mới'])).toBe('View mới 2');
 });

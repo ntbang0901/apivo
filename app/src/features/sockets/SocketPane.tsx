@@ -14,11 +14,11 @@ import { Status } from './Status';
 import { useSockets } from './store';
 
 const sectionsOf = (failed: boolean): EditorSection[] => [
-  { id: 'messages', order: 10, title: () => t('Tin nhắn'), component: Nothing },
+  { id: 'messages', order: 10, title: () => t('Messages'), component: Nothing },
   {
     id: 'handshake',
     order: 20,
-    title: () => t('Bắt tay'),
+    title: () => t('Handshake'),
     component: Nothing,
     useMark: () => failed,
     useFailing: () => failed,
@@ -35,10 +35,10 @@ export function SocketPane({ id }: { id: string }) {
   const keys = useShortcut('request.send');
   if (!live) {
     return (
-      <EmptyState icon={MessagesSquare} title={t('Tin gửi và tin nhận sẽ hiện ở đây')}>
+      <EmptyState icon={MessagesSquare} title={t('Sent and received messages appear here')}>
         {keys && (
           <>
-            {t('Bấm Nối, hoặc')} <Kbd keys={keys} />
+            {t('Press Connect, or')} <Kbd keys={keys} />
           </>
         )}
       </EmptyState>
@@ -49,7 +49,7 @@ export function SocketPane({ id }: { id: string }) {
     <div className={styles.pane}>
       <ResponseHeader
         id={id}
-        label={t('Các mục của kết nối')}
+        label={t('Connection sections')}
         sections={sectionsOf(Boolean(live.view.report?.error))}
         current={current}
         onChange={choose}

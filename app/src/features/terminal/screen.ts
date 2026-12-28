@@ -97,7 +97,7 @@ export function createScreen({ onType, onResize }: Hooks): Screen {
       parent.append(host);
       if (!terminal.element) {
         terminal.open(host);
-        terminal.textarea?.setAttribute('aria-label', t('Gõ lệnh vào terminal'));
+        terminal.textarea?.setAttribute('aria-label', t('Type a command in the terminal'));
       }
       fitToPage();
       const watcher = new ResizeObserver(fitToPage);
@@ -151,12 +151,12 @@ function linksOf(host: HTMLElement) {
   return {
     activate(event: MouseEvent, url: string) {
       if (!(onMac ? event.metaKey : event.ctrlKey)) return;
-      platform.openExternal(url).catch((error) => toastError(t('Không mở được liên kết'), error));
+      platform.openExternal(url).catch((error) => toastError(t('Could not open the link'), error));
     },
     hover(_: MouseEvent, url: string) {
       host.title = onMac
-        ? t('Giữ ⌘ rồi bấm để mở {url}', { url })
-        : t('Giữ Ctrl rồi bấm để mở {url}', { url });
+        ? t('Hold ⌘ and click to open {url}', { url })
+        : t('Hold Ctrl and click to open {url}', { url });
     },
     leave() {
       host.title = '';

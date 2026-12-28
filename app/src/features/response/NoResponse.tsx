@@ -57,13 +57,13 @@ const NEXT: Next[] = [
   {
     command: 'checks.fromResponse',
     icon: ListChecks,
-    title: () => t('Gửi + Thêm kiểm tra từ response'),
+    title: () => t('Send + Add checks from the response'),
   },
-  { command: 'example.save', icon: BookmarkPlus, title: () => t('Gửi + Lưu làm ví dụ') },
+  { command: 'example.save', icon: BookmarkPlus, title: () => t('Send + Save as example') },
   {
     command: 'request.sendAndSave',
     icon: Download,
-    title: () => t('Gửi + Lưu response thành file'),
+    title: () => t('Send + Save the response to a file'),
     sends: true,
   },
 ];
@@ -75,7 +75,7 @@ async function sendThen(id: string, command: string): Promise<void> {
     // Lệnh làm việc với tab đang mở, nên đã sang tab hay workspace khác thì thôi.
     if (report?.response && isHere() && activeItem() === id) runCommand(command);
   } catch (error) {
-    toastError(t('Chưa gửi được'), error);
+    toastError(t("Couldn't send"), error);
   }
 }
 

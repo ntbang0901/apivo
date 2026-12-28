@@ -41,7 +41,7 @@ export function KindRadios({ kind, onChange }: Props) {
     <>
       <div
         role="radiogroup"
-        aria-label={t('Kiểu body')}
+        aria-label={t('Body type')}
         className={styles.radios}
         onKeyDown={moveInRadios}
       >
@@ -65,7 +65,7 @@ export function KindRadios({ kind, onChange }: Props) {
       <Select
         size="sm"
         className={styles.narrow}
-        label={t('Kiểu body')}
+        label={t('Body type')}
         value={current}
         options={CHOICES.map(([value, label]) => ({ value, label }))}
         onChange={pick}
@@ -75,7 +75,7 @@ export function KindRadios({ kind, onChange }: Props) {
           plain
           size="sm"
           className={styles.language}
-          label={t('Ngôn ngữ raw')}
+          label={t('Raw language')}
           value={kind as Language}
           options={languages}
           onChange={(next) => {

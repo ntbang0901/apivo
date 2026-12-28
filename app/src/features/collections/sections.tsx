@@ -37,17 +37,17 @@ function Overview({ id }: Props) {
         onDescription={(description) => editDoc<'folder'>(id, { description })}
         variables={variables}
       />
-      <aside className={styles.facts} aria-label={t('Thông tin')}>
+      <aside className={styles.facts} aria-label={t('Info')}>
         {doc.kind === 'collection' && (
           <TextField
-            label={t('Trạng thái')}
-            placeholder={t('Ví dụ: Đang làm')}
+            label={t('Status')}
+            placeholder={t('For example: In progress')}
             value={doc.status}
             onChange={(status) => editDoc<'collection'>(id, { status })}
           />
         )}
         <div>
-          <h3 className={styles.label}>{t('Nhãn')}</h3>
+          <h3 className={styles.label}>{t('Tags')}</h3>
           <TagsField
             tags={doc.tags}
             onChange={(tags) => editDoc<'folder'>(id, { tags })}
@@ -56,7 +56,7 @@ function Overview({ id }: Props) {
         </div>
         {doc.kind === 'collection' && <PinnedEnvironments collection={id} />}
         <div>
-          <h3 className={styles.label}>{t('Bên trong')}</h3>
+          <h3 className={styles.label}>{t('Inside')}</h3>
           <Contents id={id} />
         </div>
       </aside>
@@ -70,7 +70,7 @@ function Contents({ id }: Props) {
   const requests = inside.filter(({ kind }) => isItem(kind)).length;
   return (
     <p>
-      {t('{requests} request, {folders} folder', {
+      {t('{requests} {requests:request|requests}, {folders} {folders:folder|folders}', {
         requests,
         folders: inside.length - requests,
       })}
@@ -167,7 +167,7 @@ function Settings({ id }: Props) {
 export const groupSections: EditorSection[] = [
   {
     id: 'overview',
-    title: () => t('Tổng quan'),
+    title: () => t('Overview'),
     order: 10,
     component: Overview,
     holds: ['description', 'tags'],
@@ -175,7 +175,7 @@ export const groupSections: EditorSection[] = [
   },
   {
     id: 'auth',
-    title: () => t('Xác thực'),
+    title: () => t('Authorization'),
     order: 20,
     component: Auth,
     holds: ['auth'],
@@ -183,7 +183,7 @@ export const groupSections: EditorSection[] = [
   },
   {
     id: 'variables',
-    title: () => t('Biến'),
+    title: () => t('Variables'),
     order: 30,
     component: Variables,
     holds: ['variables'],
@@ -211,7 +211,7 @@ export const groupSections: EditorSection[] = [
   },
   {
     id: 'settings',
-    title: () => t('Cài đặt'),
+    title: () => t('Settings'),
     order: 60,
     component: Settings,
     holds: ['settings'],

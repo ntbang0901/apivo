@@ -31,11 +31,11 @@ export function RunData({ tab }: { tab: string }) {
   return (
     <>
       <Choice
-        label={t('Dữ liệu cho từng vòng')}
+        label={t('Data for each iteration')}
         value={mode}
         options={[
-          { value: NONE, label: t('Không dùng') },
-          { value: FILE, label: t('File CSV hoặc JSON') },
+          { value: NONE, label: t('Not used') },
+          { value: FILE, label: t('CSV or JSON file') },
           ...sources.map(({ id, title }) => ({ value: id, label: title() })),
         ]}
         onChange={pick}
@@ -43,7 +43,7 @@ export function RunData({ tab }: { tab: string }) {
       {mode === FILE && <DataFile tab={tab} onRows={setRows} />}
       {source && <source.component config={config} change={change} onRows={setRows} />}
       <NumberField
-        label={t('Số vòng')}
+        label={t('Iterations')}
         value={iterations}
         min={1}
         max={1_000_000}
@@ -53,12 +53,12 @@ export function RunData({ tab }: { tab: string }) {
       />
       {known !== null && iterations !== null && iterations > known && (
         <Choice
-          label={t('Vòng nhiều hơn số dòng')}
+          label={t('More iterations than rows')}
           value={beyond}
           options={[
-            { value: 'last', label: t('Dùng lại dòng cuối') },
-            { value: 'loop', label: t('Quay lại dòng đầu') },
-            { value: 'stop', label: t('Dừng khi hết dòng') },
+            { value: 'last', label: t('Reuse the last row') },
+            { value: 'loop', label: t('Back to the first row') },
+            { value: 'stop', label: t('Stop when rows run out') },
           ]}
           onChange={(beyond) => change({ beyond })}
         />
@@ -70,12 +70,16 @@ export function RunData({ tab }: { tab: string }) {
 /** Nói rõ số vòng sẽ chạy, vì nó đến từ cả ô này lẫn dữ liệu. */
 export function lapsHint(rows: number, iterations: number | null, beyond: RunBeyond): string {
   if (iterations !== null && iterations < rows) {
-    return t('Chỉ dùng {count} dòng đầu trong {total} dòng.', { count: iterations, total: rows });
+    return t('Uses only the first {count} of {total} rows.', { count: iterations, total: rows });
   }
   if (iterations === null || iterations === rows || beyond === 'stop') {
-    return t('Chạy {count} vòng, mỗi vòng một dòng.', { count: rows });
+    return t('Runs {count} {count:iteration|iterations}, one per row.', { count: rows });
   }
   return beyond === 'loop'
-    ? t('Dữ liệu có {total} dòng, hết thì quay lại dòng đầu.', { total: rows })
-    : t('Dữ liệu có {total} dòng, các vòng sau đó dùng lại dòng cuối.', { total: rows });
+    ? t('The data has {total} {total:row|rows}, then starts over from the first one.', {
+        total: rows,
+      })
+    : t('The data has {total} {total:row|rows}, later iterations reuse the last one.', {
+        total: rows,
+      });
 }

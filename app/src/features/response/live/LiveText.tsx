@@ -43,7 +43,7 @@ export function LiveText({ receiving }: { receiving: Receiving }) {
     let top = 0;
     const state = EditorState.create({
       extensions: [
-        viewerExtensions(t('Body đang nhận'), reading(wrap, lineNumbers)),
+        viewerExtensions(t('Body being received'), reading(wrap, lineNumbers)),
         EditorView.domEventHandlers({
           scroll: (_, { scrollDOM: { scrollTop, scrollHeight, clientHeight } }) => {
             // Chỉ người dùng mới cuộn lên. Chữ dài thêm thì đáy lùi xa mà chỗ đang xem đứng yên.

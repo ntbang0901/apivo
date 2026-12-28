@@ -15,8 +15,8 @@ export async function saveExport(
   const isFolder = !isZip && plan.files.length > 1;
   const name = isZip ? plan.zipName : plan.fileName;
   const path = isFolder
-    ? await platform.pickFolder({ title: t('Lưu các file vào thư mục nào?') })
-    : await platform.pickSavePath({ title: t('Lưu file xuất'), name });
+    ? await platform.pickFolder({ title: t('Which folder should the files go into?') })
+    : await platform.pickSavePath({ title: t('Save the export'), name });
   if (!path) return false;
   // Hộp lưu của hệ điều hành đã hỏi về đúng file được chọn, còn file trong thư mục thì chưa.
   const asked = !isFolder && platform.hasSystemDialogs;
@@ -25,20 +25,20 @@ export async function saveExport(
   const { clashes } = await write(asked);
   if (clashes.length) {
     const agreed = await confirm({
-      title: t('Thay {count} file đang có?', { count: clashes.length }),
+      title: t('Replace {count} existing {count:file|files}?', { count: clashes.length }),
       message: clashes.join(', '),
-      confirmLabel: t('Thay file'),
+      confirmLabel: t('Replace'),
       danger: true,
     });
     if (!agreed) return false;
     await write(true);
   }
   const first = isFolder ? `${path}/${plan.files[0]?.name}` : path;
-  toast(t('Đã xuất'), {
+  toast(t('Exported'), {
     kind: 'ok',
     description: path,
     action: platform.hasSystemDialogs
-      ? { label: t('Mở thư mục chứa file'), run: () => void platform.reveal(first) }
+      ? { label: t('Open containing folder'), run: () => void platform.reveal(first) }
       : undefined,
   });
   return true;

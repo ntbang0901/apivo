@@ -13,12 +13,15 @@ import { together } from './folders';
 import { addSources } from './state';
 
 const WHERE: Record<OtherApp, () => string> = {
-  insomnia: () => t('Chỉ đọc khi bạn bấm, và chỉ đọc trong:'),
+  insomnia: () => t('Nothing is read until you click, and only in:'),
   thunderClient: () =>
     t(
-      'Chỉ đọc khi bạn bấm: cài đặt của VS Code để biết bạn có đổi chỗ lưu không, rồi các thư mục dưới đây.',
+      'Nothing is read until you click: your VS Code settings, to see whether you moved the data, then the folders below.',
     ),
-  bruno: () => t('Chỉ đọc khi bạn bấm: thư mục dưới đây, rồi các thư mục collection Bruno đã mở.'),
+  bruno: () =>
+    t(
+      'Nothing is read until you click: the folder below, then the collection folders Bruno has opened.',
+    ),
 };
 
 /** Tìm dữ liệu app khác đang cất trên máy. Chỉ đọc khi người dùng bấm, và nói trước sẽ đọc đâu. */
@@ -33,10 +36,10 @@ export function FindHere({ app, name }: { app: OtherApp; name: string }) {
       <Button
         size="sm"
         icon={Search}
-        aria-label={t('Tìm trên máy này: {name}', { name })}
+        aria-label={t('Look on this machine: {name}', { name })}
         onClick={() => setRound(round + 1)}
       >
-        {t('Tìm trên máy này')}
+        {t('Look on this machine')}
       </Button>
       <p className={styles.where}>{WHERE[app]()}</p>
       <ul className={styles.folders}>
@@ -49,7 +52,7 @@ export function FindHere({ app, name }: { app: OtherApp; name: string }) {
       {found.isSlow && (
         <div className={styles.wait} role="status">
           <Spinner instant />
-          {t('Đang tìm…')}
+          {t('Searching…')}
         </div>
       )}
       {found.problem && <Banner kind="error">{found.problem}</Banner>}
@@ -61,7 +64,7 @@ export function FindHere({ app, name }: { app: OtherApp; name: string }) {
             ))}
           </ul>
         ) : (
-          <Banner>{t('Không thấy dữ liệu của {name} ở những thư mục trên.', { name })}</Banner>
+          <Banner>{t('No {name} data in the folders above.', { name })}</Banner>
         ))}
     </div>
   );
@@ -71,8 +74,8 @@ function Place({ place }: { place: FoundPlace }) {
   const now = useToday();
   const { path, shown, requests, modified } = place;
   const facts = [
-    requests === null ? null : t('{count} request', { count: requests }),
-    modified === null ? null : t('Sửa lúc {when}', { when: momentOf(modified, now) }),
+    requests === null ? null : t('{count} {count:request|requests}', { count: requests }),
+    modified === null ? null : t('Changed {when}', { when: momentOf(modified, now) }),
   ];
   return (
     <li className={styles.place}>
@@ -80,10 +83,10 @@ function Place({ place }: { place: FoundPlace }) {
       <span className={styles.facts}>{facts.filter(Boolean).join(' · ')}</span>
       <Button
         size="sm"
-        aria-label={t('Xem trước {path}', { path: shown })}
+        aria-label={t('Preview {path}', { path: shown })}
         onClick={() => void addSources([{ type: 'path', path }])}
       >
-        {t('Xem trước')}
+        {t('Preview')}
       </Button>
     </li>
   );

@@ -1,6 +1,6 @@
 import { APP_NAME, COMMAND, MANIFEST, SCAN_LIST } from '@/brand/name';
 import type { Language } from '@/engine/api';
-import { en } from './en';
+import { en } from './vi';
 
 /** Câu tiếng Việt là khóa, nên đọc code là thấy ngay chữ trên màn hình. */
 export type Dictionary = Record<string, string>;
@@ -25,7 +25,7 @@ const BRAND: Record<string, string> = {
   scanList: SCAN_LIST,
 };
 
-const english: Dictionary = { ...en };
+const vietnamese: Dictionary = { ...en };
 let language: Exclude<Language, 'system'> = 'vi';
 
 export function setLanguage(next: Language): void {
@@ -40,11 +40,11 @@ const systemLanguage = () => (/^vi\b/i.test(navigator.language) ? 'vi' : 'en');
 export const currentLanguage = () => language;
 
 /** Mỗi tính năng mang theo bản tiếng Anh của mình. */
-export function addEnglish(entries: Dictionary): void {
-  Object.assign(english, entries);
+export function addVietnamese(entries: Dictionary): void {
+  Object.assign(vietnamese, entries);
 }
 
-export const englishOf = (text: string): string | undefined => english[text];
+export const vietnameseOf = (text: string): string | undefined => vietnamese[text];
 
 /**
  * Chỉ gọi lúc đang vẽ hoặc trong hàm, vì ngôn ngữ có thể đổi khi app đang chạy.
@@ -52,7 +52,7 @@ export const englishOf = (text: string): string | undefined => english[text];
  * Chỗ điền viết là `{count}`. Bản tiếng Anh viết thêm được `{count:tab|tabs}` để chọn số ít hay số nhiều.
  */
 export function t(text: string, values?: Record<string, string | number>): string {
-  const translated = language === 'en' ? english[text] : undefined;
+  const translated = language === 'en' ? vietnamese[text] : undefined;
   const found = translated ?? text.split(SENSE, 1).join('');
   return found.replace(PLACE, (whole, name: string, one?: string, many?: string) => {
     const value = values?.[name] ?? BRAND[name];

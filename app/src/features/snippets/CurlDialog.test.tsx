@@ -29,7 +29,7 @@ beforeEach(() => {
   engine = fakeEngine({
     'curl.parse': ({ text }) => {
       if (text.includes('hỏng')) {
-        const message = 'dòng 1, cột 6: dấu nháy chưa đóng';
+        const message = 'line 1, column 6: dấu nháy chưa đóng';
         throw new EngineError({ code: 'refused', message, detail: null });
       }
       return parsed;
@@ -48,8 +48,8 @@ beforeEach(() => {
   render(<DialogHost />);
 });
 
-const command = () => screen.findByRole('textbox', { name: 'Lệnh cURL' });
-const code = () => screen.getByRole('textbox', { name: 'Mã của request' });
+const command = () => screen.findByRole('textbox', { name: 'cURL command' });
+const code = () => screen.getByRole('textbox', { name: 'Code for the request' });
 
 async function paste(text: string): Promise<void> {
   await userEvent.click(await command());
@@ -60,7 +60,7 @@ describe('đổi lệnh cURL sang mã', () => {
   it('dán là có mã, giá trị viết đúng như trong lệnh và không lấy gì từ workspace', async () => {
     void openCurlConverter();
     await waitFor(async () => expect(await command()).toHaveFocus());
-    expect(screen.getByText('Mã sẽ hiện ở đây')).toBeVisible();
+    expect(screen.getByText('The code will show up here')).toBeVisible();
     await paste("curl https://a.test/đơn -H 'Authorization: Bearer abc'");
     await waitFor(() => expect(code()).toHaveTextContent('python-requests gọi https://a.test/đơn'));
     const sent = engine.paramsOf('snippet.create').at(-1);
@@ -68,17 +68,17 @@ describe('đổi lệnh cURL sang mã', () => {
     expect(Object.keys(sent?.request ?? {})).toEqual(['doc']);
     expect(sent?.request.doc.settings.useCookies).toBe(false);
 
-    expect(screen.queryByText(/Mã này kèm giá trị bí mật/)).toBeNull();
-    await userEvent.click(screen.getByRole('button', { name: 'Cách viết mã' }));
-    await screen.findByRole('switch', { name: 'Viết trên nhiều dòng' });
-    expect(screen.queryByRole('switch', { name: 'Kèm giá trị bí mật' })).toBeNull();
-    expect(screen.queryByRole('switch', { name: 'Thay biến bằng giá trị' })).toBeNull();
+    expect(screen.queryByText(/Secret values: Mã này kèm/)).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Code style' }));
+    await screen.findByRole('switch', { name: 'Split over several lines' });
+    expect(screen.queryByRole('switch', { name: 'Include secret values' })).toBeNull();
+    expect(screen.queryByRole('switch', { name: 'Replace variables with values' })).toBeNull();
   });
 
   it('nhớ ngôn ngữ riêng, không đổi ngôn ngữ của khung Mã', async () => {
     void openCurlConverter('curl a.test');
     await waitFor(() => expect(code()).toHaveTextContent('python-requests'));
-    await userEvent.click(screen.getByRole('combobox', { name: 'Ngôn ngữ của mã' }));
+    await userEvent.click(screen.getByRole('combobox', { name: 'Code language' }));
     await userEvent.click(await screen.findByRole('option', { name: 'net/http' }));
     await waitFor(() => expect(code()).toHaveTextContent('go-http'));
     expect(recall('curl target', '', 'app')).toBe('go-http');
@@ -89,16 +89,18 @@ describe('đổi lệnh cURL sang mã', () => {
     void openCurlConverter('curl a.test');
     await waitFor(() => expect(code()).toHaveTextContent('gọi https://a.test/đơn'));
     await userEvent.type(await command(), ' hỏng');
-    expect(await screen.findByRole('alert')).toHaveTextContent('Dòng 1, cột 6: dấu nháy chưa đóng');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Line 1, cột 6: dấu nháy chưa đóng');
     expect(code()).toHaveTextContent('gọi https://a.test/đơn');
-    expect(screen.getByRole('button', { name: 'Tạo request từ lệnh cURL' })).toBeDisabled();
+    expect(
+      screen.getByRole('button', { name: 'Create a request from the cURL command' }),
+    ).toBeDisabled();
   });
 
   it('nhiều lệnh thì chọn xem từng lệnh', async () => {
     parsed.requests = ['một', 'hai'].map((name) => blankRequest({ url: `https://${name}.test` }));
     void openCurlConverter('curl một.test; curl hai.test');
     await waitFor(() => expect(code()).toHaveTextContent('gọi https://một.test'));
-    await userEvent.click(screen.getByRole('combobox', { name: 'Lệnh đang xem' }));
+    await userEvent.click(screen.getByRole('combobox', { name: 'Command shown' }));
     await userEvent.click(await screen.findByRole('option', { name: '2. GET https://hai.test' }));
     await waitFor(() => expect(code()).toHaveTextContent('gọi https://hai.test'));
   });
@@ -111,8 +113,10 @@ describe('đổi lệnh cURL sang mã', () => {
 
   it('tạo được request từ lệnh đang xem rồi đóng hộp', async () => {
     void openCurlConverter('curl a.test');
-    const dialog = await screen.findByRole('dialog', { name: 'Đổi lệnh cURL sang mã' });
-    const make = within(dialog).getByRole('button', { name: 'Tạo request từ lệnh cURL' });
+    const dialog = await screen.findByRole('dialog', { name: 'Convert a cURL command to code' });
+    const make = within(dialog).getByRole('button', {
+      name: 'Create a request from the cURL command',
+    });
     await waitFor(() => expect(make).toBeEnabled());
     await userEvent.click(make);
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());

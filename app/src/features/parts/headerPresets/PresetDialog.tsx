@@ -81,11 +81,13 @@ function PresetDialog({ rows, variables, onInsert, start, close }: Props) {
   return (
     <Dialog
       size="md"
-      title={t('Mẫu header')}
-      description={t('Cả nhóm dùng chung, vì mẫu nằm trong file của workspace.')}
+      title={t('Header presets')}
+      description={t('Shared with your team, since presets live in the workspace files.')}
       onClose={close}
       extra={
-        <Button onClick={() => setDraft({ id: '', name: '', headers: [] })}>{t('Mẫu mới')}</Button>
+        <Button onClick={() => setDraft({ id: '', name: '', headers: [] })}>
+          {t('New preset')}
+        </Button>
       }
     >
       {problem !== null ? (
@@ -93,20 +95,22 @@ function PresetDialog({ rows, variables, onInsert, start, close }: Props) {
           kind="error"
           actions={
             <Button size="sm" onClick={retry}>
-              {t('Thử lại')}
+              {t('Try again')}
             </Button>
           }
         >
-          {t('Chưa đọc được các mẫu')}. {problem}
+          {t("Couldn't read the presets")}. {problem}
         </Banner>
       ) : !presets ? (
         <Waiting />
       ) : presets.length === 0 ? (
         <p className={styles.empty}>
-          {t('Chưa có mẫu nào. Ghi các header hay dùng vào bảng rồi bấm “Lưu thành mẫu…”.')}
+          {t(
+            'No presets yet. Enter the headers you reuse in the table, then choose “Save as preset…”.',
+          )}
         </p>
       ) : (
-        <ul className={styles.list} aria-label={t('Mẫu header')}>
+        <ul className={styles.list} aria-label={t('Header presets')}>
           {presets.map((preset) => (
             <Row
               key={preset.id}
@@ -132,10 +136,12 @@ interface RowProps {
 function Row({ preset, changes, onInsert, onEdit }: RowProps) {
   const { id, name, headers } = preset;
   const remove = async () => {
-    const removed = await attempt(t('Chưa xóa được mẫu'), () => call('presets.remove', { id }));
+    const removed = await attempt(t("Couldn't delete the template"), () =>
+      call('presets.remove', { id }),
+    );
     if (!removed) return;
-    undoable(t('Đã xóa mẫu “{name}”', { name }), () =>
-      attempt(t('Chưa đưa lại được mẫu'), () => call('presets.save', removed)),
+    undoable(t('Deleted preset “{name}”', { name }), () =>
+      attempt(t("Couldn't restore the preset"), () => call('presets.save', removed)),
     );
   };
   return (
@@ -145,28 +151,28 @@ function Row({ preset, changes, onInsert, onEdit }: RowProps) {
         <span className={styles.note}>{headers.map((header) => header.name).join(', ')}</span>
         {changes.length > 0 && (
           <span className={styles.changes}>
-            {t('Chèn vào sẽ đổi giá trị của {names}', { names: changes.join(', ') })}
+            {t('Inserting will change {names}', { names: changes.join(', ') })}
           </span>
         )}
       </div>
-      <Button size="sm" onClick={onInsert} aria-label={t('Chèn mẫu {name}', { name })}>
-        {t('Chèn')}
+      <Button size="sm" onClick={onInsert} aria-label={t('Insert preset {name}', { name })}>
+        {t('Insert')}
       </Button>
       <Button
         size="sm"
         variant="ghost"
         onClick={onEdit}
-        aria-label={t('Sửa mẫu header {name}', { name })}
+        aria-label={t('Edit preset {name}', { name })}
       >
-        {t('Sửa')}
+        {t('Edit')}
       </Button>
       <Button
         size="sm"
         variant="ghost"
         onClick={() => void remove()}
-        aria-label={t('Xóa mẫu header {name}', { name })}
+        aria-label={t('Delete preset {name}', { name })}
       >
-        {t('Xóa')}
+        {t('Delete')}
       </Button>
     </li>
   );

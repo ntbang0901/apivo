@@ -80,27 +80,27 @@ export function MockEditor({ id }: { id: string }) {
   const sections: { id: MockSection; label: string; count?: number | undefined }[] = [
     {
       id: 'addresses',
-      label: t('Địa chỉ§nhiều'),
+      label: t('Endpoints'),
       count: isCode ? found?.code.length : found?.endpoints.length,
     },
     ...(isCode ? code : []),
-    { id: 'scenarios', label: t('Kịch bản§nhiều'), count: doc.scenarios.length },
+    { id: 'scenarios', label: t('Scenarios'), count: doc.scenarios.length },
     { id: 'log', label: t('Log'), count: running?.counts.total || undefined },
-    { id: 'runs', label: t('Các lần chạy') },
-    { id: 'settings', label: t('Cài đặt') },
+    { id: 'runs', label: t('Runs') },
+    { id: 'settings', label: t('Settings') },
   ];
   return (
     <div className={styles.page} ref={run}>
       <EditorHead
         id={id}
         icon={<Server size={15} aria-hidden />}
-        label={t('Tên mock')}
+        label={t('Mock name')}
         onRename={(name) => editDoc<'mock'>(id, { name })}
       >
         {!isElsewhere && scenario !== undefined && doc.scenarios.length > 1 && (
           <Select
             size="sm"
-            label={t('Kịch bản đang dùng')}
+            label={t('Active scenario')}
             value={scenario}
             options={doc.scenarios.map((one) => ({ value: one.name, label: one.name }))}
             onChange={choose}
@@ -108,45 +108,45 @@ export function MockEditor({ id }: { id: string }) {
         )}
         {running ? (
           <Button size="sm" icon={Square} onClick={() => void stopMock(id)}>
-            {t('Dừng')}
+            {t('Stop')}
           </Button>
         ) : (
           <Menu
             items={[
-              { label: t('Chạy trên máy này'), icon: Play, onSelect: () => void startMock(id) },
+              { label: t('Run on this machine'), icon: Play, onSelect: () => void startMock(id) },
               {
-                label: t('Cho máy khác trong mạng gọi'),
+                label: t('Allow other machines on the network'),
                 icon: Play,
                 onSelect: () => void startMock(id, true),
               },
             ]}
           >
             <Button size="sm" icon={Play} variant="primary">
-              {t('Chạy')}
+              {t('Run')}
             </Button>
           </Menu>
         )}
       </EditorHead>
       <div className={styles.address}>
         <span className={running ? styles.live : styles.off}>
-          {running ? t('Đang chạy') : t('Đã dừng')}
+          {running ? t('Running') : t('Stopped')}
         </span>
         <code className={`${styles.url} selectable`}>{url}</code>
-        <IconButton label={t('Chép URL')} icon={Copy} size="sm" onClick={() => void copyUrl(url)} />
+        <IconButton label={t('Copy URL')} icon={Copy} size="sm" onClick={() => void copyUrl(url)} />
         <Button
           size="sm"
           icon={Send}
           disabled={!running}
           onClick={() => openRequestTo(`${url}${sample?.path ?? '/'}`, sample?.method)}
         >
-          {t('Gửi thử')}
+          {t('Try a call')}
         </Button>
       </div>
       <Parts of="editorNotices" id={id} />
       <Banners id={id} doc={doc} found={found} />
       {isCode && <CodeBanners id={id} doc={doc} />}
       <SectionTabs
-        label={t('Mục của mock')}
+        label={t('Mock sections')}
         value={section}
         sections={sections}
         onChange={(next) => showSection(id, next as MockSection)}

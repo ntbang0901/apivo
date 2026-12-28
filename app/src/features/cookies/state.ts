@@ -76,7 +76,7 @@ export function changeCookie(
   const run = lastChange.then(async () => {
     const key = slotNow(keyOf(slot));
     const now = (await call('cookies.list')).find((one) => keyOf(one) === key);
-    if (!now) throw new Error(t('Cookie này không còn trong kho'));
+    if (!now) throw new Error(t('This cookie is no longer in the jar'));
     const { created: _, ...draft } = now;
     const next = { ...draft, ...change };
     const problem = await call('cookies.put', { cookie: next, replaces: slotOf(now) });
@@ -93,9 +93,9 @@ export function changeCookie(
 }
 
 const undoing = (remove: CookieSlot[], cookies: CookieView[]) => ({
-  label: t('Hoàn tác'),
+  label: t('Undo'),
   run: () =>
-    void attempt(t('Chưa hoàn tác được'), async () => {
+    void attempt(t("Couldn't undo"), async () => {
       await call('cookies.restore', { remove, cookies });
       await readJar();
     }),
@@ -103,7 +103,7 @@ const undoing = (remove: CookieSlot[], cookies: CookieView[]) => ({
 
 export async function removeCookies(cookies: CookieView[]): Promise<void> {
   if (!cookies.length) return;
-  const removed = await attempt(t('Chưa xóa được'), () =>
+  const removed = await attempt(t("Couldn't delete it"), () =>
     call('cookies.remove', { slots: cookies.map(slotOf) }),
   );
   if (!removed) return;
@@ -111,8 +111,8 @@ export async function removeCookies(cookies: CookieView[]): Promise<void> {
   const [first] = removed;
   toast(
     removed.length === 1 && first
-      ? t('Đã xóa cookie “{name}”', { name: first.name })
-      : t('Đã xóa {count} cookie', { count: removed.length }),
+      ? t('Deleted cookie “{name}”', { name: first.name })
+      : t('Deleted {count} {count:cookie|cookies}', { count: removed.length }),
     { action: undoing([], removed) },
   );
 }
@@ -132,12 +132,15 @@ export async function announceAdded({ added, replaced, skipped }: AddedCookies):
   if (first) useCookieDomain.setState({ domain: first.domain });
   const lines = skipped
     .slice(0, 3)
-    .map(({ line, reason }) => t('dòng {line}: {reason}', { line, reason }));
+    .map(({ line, reason }) => t('line {line}: {reason}', { line, reason }));
   const more = skipped.length > lines.length ? '…' : '';
-  toast(t('Đã thêm {count} cookie', { count: added.length }), {
+  toast(t('Added {count} {count:cookie|cookies}', { count: added.length }), {
     kind: skipped.length ? 'warn' : 'ok',
     description: skipped.length
-      ? t('Bỏ qua {count} dòng: {lines}', { count: skipped.length, lines: lines.join('; ') + more })
+      ? t('Skipped {count} {count:line|lines}: {lines}', {
+          count: skipped.length,
+          lines: lines.join('; ') + more,
+        })
       : undefined,
     action: undoing(added, replaced),
   });
@@ -146,9 +149,9 @@ export async function announceAdded({ added, replaced, skipped }: AddedCookies):
 const FILE_TYPES = [{ name: 'cookies.txt', extensions: ['txt'] }];
 
 export async function importCookies(): Promise<void> {
-  await attempt(t('Chưa nhập được cookie'), async () => {
+  await attempt(t("Couldn't import cookies"), async () => {
     const [path] = await platform.pickFiles({
-      title: t('Chọn file cookies.txt'),
+      title: t('Choose a cookies.txt file'),
       types: FILE_TYPES,
     });
     if (path) await announceAdded(await call('cookies.import', { path }));
@@ -157,23 +160,23 @@ export async function importCookies(): Promise<void> {
 
 /** Có `domain` thì chỉ xuất tên miền đó. */
 export async function exportCookies(domain?: string): Promise<void> {
-  await attempt(t('Chưa xuất được cookie'), async () => {
+  await attempt(t("Couldn't export cookies"), async () => {
     const path = await platform.pickSavePath({
-      title: t('Xuất cookie thành file'),
+      title: t('Export cookies to a file'),
       name: domain ? `cookies-${domain.replaceAll(':', '-')}.txt` : 'cookies.txt',
     });
     if (!path) return;
     const count = await call('cookies.export', { path, ...(domain ? { domain } : {}) });
-    toast(t('Đã xuất {count} cookie', { count }), {
+    toast(t('Exported {count} {count:cookie|cookies}', { count }), {
       kind: 'ok',
       description: t(
-        'Ai có file này thì dùng được phiên đăng nhập trong đó. SameSite và cookie đã hết hạn không có trong file.',
+        "Anyone with this file can use the sessions in it. SameSite and expired cookies aren't in the file.",
       ),
-      action: { label: t('Hiện file'), run: () => void platform.reveal(path) },
+      action: { label: t('Show file'), run: () => void platform.reveal(path) },
     });
   });
 }
 
 export function copyHeader(cookies: CookieView[]): void {
-  void copyText(headerOf(cookies, Date.now()), t('Đã chép nội dung header Cookie'));
+  void copyText(headerOf(cookies, Date.now()), t('Cookie header copied'));
 }

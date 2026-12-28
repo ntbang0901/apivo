@@ -189,7 +189,7 @@ export function useFind({ view, subscribe }: FindHost, json: boolean, readOnly: 
     current,
     problem:
       asked.search && !asked.valid
-        ? { short: t('Biểu thức sai'), why: reason(asked.search) }
+        ? { short: t('Bad expression'), why: reason(asked.search) }
         : null,
     zoned: view.state.field(zone, false) != null,
     replaced,

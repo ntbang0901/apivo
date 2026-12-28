@@ -23,89 +23,92 @@ import { useTypedNumber } from '../useTypedNumber';
 
 export function DataPage() {
   const { app, workspace } = useSession();
-  const open = (path: string) => attempt(t('Chưa mở được thư mục'), () => platform.reveal(path));
+  const open = (path: string) =>
+    attempt(t("Couldn't open the folder"), () => platform.reveal(path));
   return (
     <>
-      <Group title={t('Dữ liệu từ app khác')}>
+      <Group title={t('Data from other apps')}>
         <Line
-          title={t('Chuyển từ Postman hay app khác')}
-          hint={t('Nhận cả file ZIP mà Postman gửi khi bạn xuất toàn bộ dữ liệu.')}
+          title={t('Migrate from Postman or another app')}
+          hint={t('Also takes the ZIP file Postman sends when you export all your data.')}
         >
           <Button icon={ArrowRightLeft} onClick={() => runCommand('import.migrate')}>
-            {t('Chuyển…')}
+            {t('Move…')}
           </Button>
         </Line>
       </Group>
       {workspace && (
-        <Group title={t('Xuất toàn bộ dữ liệu')}>
+        <Group title={t('Export all data')}>
           <Line
-            title={t('Sao lưu cả workspace')}
+            title={t('Back up the whole workspace')}
             hint={t(
-              'File ZIP của {app} gồm mọi collection, môi trường và biến toàn cục. Giá trị bí mật, lịch sử, cookie và két không nằm trong file.',
+              'An {app} ZIP with every collection, environment and global variable. Secret values, history, cookies and the vault are not in it.',
             )}
           >
             <Button icon={Archive} onClick={() => runCommand('export.backup')}>
-              {t('Sao lưu…')}
+              {t('Back up…')}
             </Button>
           </Line>
           <Line
-            title={t('Data dump cho Postman')}
-            hint={t('File ZIP theo cách Postman xuất toàn bộ dữ liệu, để đưa sang Postman.')}
+            title={t('Data dump for Postman')}
+            hint={t('A ZIP laid out the way Postman exports all data, to take into Postman.')}
           >
             <Button icon={PackageOpen} onClick={() => runCommand('export.dump')}>
-              {t('Xuất…')}
+              {t('Export…')}
             </Button>
           </Line>
         </Group>
       )}
-      <Group title={t('Cài đặt của app')}>
+      <Group title={t('App settings')}>
         <Line
-          title={t('Mang sang máy khác')}
-          hint={t('File không có mật khẩu proxy và mật khẩu chứng chỉ, sang máy mới phải gõ lại.')}
+          title={t('Move to another machine')}
+          hint={t(
+            'The file leaves out proxy and certificate passwords. Type them again on the new machine.',
+          )}
         >
           <Button icon={Download} onClick={() => void exportSettings()}>
-            {t('Xuất cài đặt…')}
+            {t('Export settings…')}
           </Button>
           <Button icon={Upload} onClick={() => void importSettings()}>
-            {t('Nhập cài đặt…')}
+            {t('Import settings…')}
           </Button>
         </Line>
-        <Line title={t('Đưa mọi cài đặt về mặc định')}>
+        <Line title={t('Reset every setting to its default')}>
           <Button icon={RotateCcw} onClick={() => void resetSettings()}>
-            {t('Đặt lại')}
+            {t('Reset')}
           </Button>
         </Line>
       </Group>
       <Trash />
       <Datasets />
-      <Group title={t('Dữ liệu nằm ở đâu')}>
+      <Group title={t('Where your data is')}>
         {workspace && (
           <Line
-            title={t('Workspace này')}
+            title={t('This workspace')}
             hint={<span className="mono selectable">{workspace.path}</span>}
           >
             <Button icon={FolderOpen} onClick={() => void open(workspace.path)}>
-              {t('Hiện')}
+              {t('Show')}
             </Button>
           </Line>
         )}
         {app && (
           <Line
-            title={t('Lịch sử, cookie, giá trị riêng và cài đặt')}
+            title={t('History, cookies, local values and settings')}
             hint={<span className="mono selectable">{app.dataDir}</span>}
           >
             <Button icon={FolderOpen} onClick={() => void open(app.dataDir)}>
-              {t('Hiện')}
+              {t('Show')}
             </Button>
           </Line>
         )}
         {app && (
           <Line
-            title={t('Nhật ký những lần app gặp lỗi')}
+            title={t('Log of app errors')}
             hint={<span className="mono selectable">{app.logFile}</span>}
           >
             <Button icon={FolderOpen} onClick={() => void open(app.logFile)}>
-              {t('Hiện')}
+              {t('Show')}
             </Button>
           </Line>
         )}
@@ -121,7 +124,9 @@ function Datasets() {
     <Group title="Dataset">
       <Line
         of="datasets.cacheGb"
-        hint={t('File dữ liệu được nạp vào đây để hỏi nhanh. Đầy thì bản lâu không dùng bị bỏ.')}
+        hint={t(
+          'Data files are loaded here so queries are fast. When it is full, the least used copies are dropped.',
+        )}
       >
         <NumberField
           label={titleOf('datasets.cacheGb')}
@@ -142,24 +147,26 @@ function Trash() {
   const saved = useSettings((settings) => settings.trashDays);
   const days = useTypedNumber(saved, (trashDays) => changeSettings({ trashDays }));
   return (
-    <Group title={t('Thùng rác')}>
+    <Group title={t('Trash')}>
       <Line
         of="trashDays"
-        hint={t('Quá hạn thì bị xóa hẳn khi bạn mở một workspace. 0 là giữ mãi.')}
+        hint={t(
+          'Older items are deleted permanently when you open a workspace. 0 keeps them forever.',
+        )}
       >
         <NumberField
           label={titleOf('trashDays')}
           showLabel={false}
           max={3650}
-          unit={t('ngày')}
+          unit={t('days')}
           placeholder={String(saved)}
           {...days}
         />
       </Line>
       {workspace && (
-        <Line title={t('Xem và lấy lại những thứ đã xóa')}>
+        <Line title={t('See and restore what you deleted')}>
           <Button icon={Trash2} onClick={() => runCommand('trash.open')}>
-            {t('Mở thùng rác')}
+            {t('Open the trash')}
           </Button>
         </Line>
       )}

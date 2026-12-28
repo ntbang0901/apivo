@@ -18,7 +18,7 @@ export function FlawNote({ place, flaw: { text, fixed }, onFix }: Props) {
       actions={
         fixed !== null && (
           <Button size="sm" onClick={() => onFix(fixed)}>
-            {t('Sửa hộ')}
+            {t('Fix it')}
           </Button>
         )
       }

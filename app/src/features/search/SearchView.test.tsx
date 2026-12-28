@@ -106,7 +106,7 @@ beforeEach(() => {
   );
 });
 
-const box = () => screen.getByRole('textbox', { name: 'Chữ cần tìm' });
+const box = () => screen.getByRole('textbox', { name: 'Text to find' });
 
 describe('khung tìm trong workspace', () => {
   it('gửi kèm bản đang sửa, và gõ có dấu thì mới phân biệt dấu', async () => {
@@ -130,7 +130,7 @@ describe('khung tìm trong workspace', () => {
 
   it('mũi tên xuống rồi Enter mở kết quả mà con trỏ vẫn ở ô tìm', async () => {
     await userEvent.type(box(), 'v1');
-    await screen.findByText('1 chỗ trong 1 phần tử');
+    await screen.findByText('1 match in 1 item');
     await userEvent.keyboard('{ArrowDown}{Enter}');
     expect(open).toHaveBeenCalledWith('books', found.items[0]?.hits[0], false);
     expect(box()).toHaveFocus();
@@ -146,32 +146,32 @@ describe('khung tìm trong workspace', () => {
 
   it('bấm các nút quanh ô tìm thì con trỏ vẫn ở chỗ gõ tiếp được', async () => {
     await userEvent.type(box(), 'v1');
-    await userEvent.click(screen.getByRole('button', { name: 'Cả từ' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Whole word' }));
     expect(box()).toHaveFocus();
-    await userEvent.click(screen.getByRole('button', { name: 'Mở ô thay' }));
-    expect(screen.getByRole('textbox', { name: 'Thay bằng' })).toHaveFocus();
-    await userEvent.click(screen.getByRole('button', { name: 'Đóng ô thay' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Show the replace field' }));
+    expect(screen.getByRole('textbox', { name: 'Replace with' })).toHaveFocus();
+    await userEvent.click(screen.getByRole('button', { name: 'Hide the replace field' }));
     expect(box()).toHaveFocus();
-    await userEvent.click(screen.getByRole('button', { name: 'Tìm lại từ đầu' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Search again' }));
     expect(box()).toHaveFocus();
     expect(box()).toHaveValue('');
   });
 
   it('file hỏng thì nói tên, vì chữ cần tìm có thể nằm trong đó', async () => {
     await userEvent.type(box(), 'hỏng');
-    expect(await screen.findByText(/^File của Sách, Biến toàn cục bị hỏng/)).toBeVisible();
+    expect(await screen.findByText(/^File của Sách, Biến toàn cục bị failed/)).toBeVisible();
   });
 
   it('mẫu sai thì nói ngay dưới ô', async () => {
     await userEvent.type(box(), '(');
-    expect(await screen.findByText('Thiếu dấu đóng ngoặc')).toBeVisible();
+    expect(await screen.findByText('Expected đóng ngoặc')).toBeVisible();
   });
 
   it('thay trong bản đang sửa, hoàn tác thì về như cũ', async () => {
     await userEvent.type(box(), 'v1');
-    await userEvent.click(screen.getByRole('button', { name: 'Mở ô thay' }));
-    await userEvent.type(screen.getByRole('textbox', { name: 'Thay bằng' }), 'v2');
-    await userEvent.click(await screen.findByRole('button', { name: 'Thay 1 chỗ' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Show the replace field' }));
+    await userEvent.type(screen.getByRole('textbox', { name: 'Replace with' }), 'v2');
+    await userEvent.click(await screen.findByRole('button', { name: 'Replace 1 match' }));
     await vi.waitFor(() => expect(docOf('books')?.doc).toMatchObject({ url: '/v2/books' }));
     expect(docOf('books')?.dirty).toBe(true);
     expect(canUndo()).toBe(true);
@@ -183,10 +183,10 @@ describe('khung tìm trong workspace', () => {
   it('việc thay làm hỏng dữ liệu thì hỏi trước, không đồng ý thì không đổi gì', async () => {
     warnings = [{ id: 'books', name: 'Sách', problem: 'brokenJson' }];
     await userEvent.type(box(), 'v1');
-    await userEvent.click(screen.getByRole('button', { name: 'Mở ô thay' }));
-    await userEvent.click(await screen.findByRole('button', { name: 'Thay 1 chỗ' }));
-    expect(await screen.findByText(/JSON trong body sẽ sai cú pháp/)).toBeVisible();
-    await userEvent.click(screen.getByRole('button', { name: 'Hủy' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Show the replace field' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Replace 1 match' }));
+    expect(await screen.findByText(/the JSON body will no longer be valid/)).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(engine.paramsOf('search.replace')).toEqual([]);
     expect(useTarget.getState().target).toBeNull();
   });
@@ -194,8 +194,8 @@ describe('khung tìm trong workspace', () => {
   /** Tìm `v1`, mở ô thay rồi trả về nút thay. */
   async function readyToReplace() {
     await userEvent.type(box(), 'v1');
-    await userEvent.click(screen.getByRole('button', { name: 'Mở ô thay' }));
-    return screen.findByRole('button', { name: 'Thay 1 chỗ' });
+    await userEvent.click(screen.getByRole('button', { name: 'Show the replace field' }));
+    return screen.findByRole('button', { name: 'Replace 1 match' });
   }
 
   it('bấm đúp nút thay cũng chỉ thay một lần', async () => {
@@ -207,7 +207,7 @@ describe('khung tìm trong workspace', () => {
   it('chữ gõ thêm trong lúc đang thay không bị ghi đè', async () => {
     meanwhile = () => editDoc('books', { url: '/v1/books?gõ-thêm' });
     await userEvent.click(await readyToReplace());
-    await screen.findByText(/1 phần tử vừa được gõ thêm nên giữ nguyên/);
+    await screen.findByText(/1 item was edited since/);
     expect(docOf('books')?.doc).toMatchObject({ url: '/v1/books?gõ-thêm' });
   });
 
@@ -219,7 +219,7 @@ describe('khung tìm trong workspace', () => {
     editDoc('authors', { method: 'POST' });
     void undoReplace();
     expect(await screen.findByText(/^Tác giả sẽ giữ nguyên như bây giờ/)).toBeVisible();
-    await userEvent.click(screen.getByRole('button', { name: 'Hoàn tác phần còn lại' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Undo the rest' }));
     await vi.waitFor(() => expect(docOf('books')?.doc).toMatchObject({ url: '/v1/books' }));
     expect(engine.paramsOf('search.restore')).toEqual([{ items: [], skipChanged: true }]);
   });
@@ -230,8 +230,8 @@ describe('khung tìm trong workspace', () => {
     const twin = { id: 'ban-sao', name: 'Bản sao', path: '/ban-sao' } as WorkspaceInfo;
     meanwhile = () => useSession.setState({ workspace: twin });
     await userEvent.click(await readyToReplace());
-    await userEvent.click(await screen.findByRole('button', { name: 'Hoàn tác' }));
-    expect(await screen.findByText('Nó ở một workspace khác.')).toBeVisible();
+    await userEvent.click(await screen.findByRole('button', { name: 'Undo' }));
+    expect(await screen.findByText('It was made in another workspace.')).toBeVisible();
     expect(engine.paramsOf('search.restore')).toEqual([]);
     useSession.setState({ workspace: null });
   });
@@ -248,11 +248,11 @@ describe('khung tìm trong workspace', () => {
 
   it('thông báo còn lại từ workspace khác thì nói vì sao không hoàn tác được', async () => {
     await userEvent.click(await readyToReplace());
-    const undo = await screen.findByRole('button', { name: 'Hoàn tác' });
+    const undo = await screen.findByRole('button', { name: 'Undo' });
     const workspace = { id: 'khac', name: 'Khác', path: '/khac' } as WorkspaceInfo;
     useSession.setState({ workspace });
     await userEvent.click(undo);
-    expect(await screen.findByText('Nó ở một workspace khác.')).toBeVisible();
+    expect(await screen.findByText('It was made in another workspace.')).toBeVisible();
     expect(engine.paramsOf('search.restore')).toEqual([]);
     useSession.setState({ workspace: null });
   });

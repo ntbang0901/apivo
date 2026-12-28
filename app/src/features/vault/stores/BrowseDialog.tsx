@@ -17,12 +17,12 @@ function Browse({ store, close }: { store: KeystoreView; close: (place?: string)
   const at = path.at(-1)?.at ?? '';
   return (
     <Dialog
-      title={t('Chọn trong “{name}”', { name: store.name })}
+      title={t('Choose from “{name}”', { name: store.name })}
       onClose={() => close()}
       size="md"
       extra={
         isFields(store, at) && (
-          <Button onClick={() => close(at)}>{t('Dùng cả secret, không chọn trường')}</Button>
+          <Button onClick={() => close(at)}>{t('Use the whole secret, no field')}</Button>
         )
       }
     >

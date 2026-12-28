@@ -15,9 +15,9 @@ export function useTourInvite(): void {
       if (!Object.values(reports).some(({ response }) => response)) return;
       stop();
       changeIntro({ tourDue: false });
-      toast(t('Đã có response đầu tiên'), {
+      toast(t('You have your first response'), {
         kind: 'ok',
-        action: { label: t('Dạo một vòng'), run: () => void startTour() },
+        action: { label: t('Take a tour'), run: () => void startTour() },
         timeout: 20_000,
       });
     };

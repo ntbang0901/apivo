@@ -71,10 +71,10 @@ function Body({ tab, handle, className, ...menu }: Props & ComponentProps<'div'>
 function CornerButton({ tab }: { tab: TabData }) {
   const dirty = useDocs(({ docs }) => hasUnsaved(docs[itemOf(tab) ?? '']));
   const label = tab.pinned
-    ? t('Bỏ ghim tab')
+    ? t('Unpin tab')
     : dirty
-      ? t('Đóng tab, có thay đổi chưa lưu')
-      : t('Đóng tab');
+      ? t('Close tab, it has unsaved changes')
+      : t('Close tab');
   const Icon = tab.pinned ? Pin : X;
   const act = (event: MouseEvent) => {
     event.stopPropagation();
@@ -96,7 +96,7 @@ function CornerButton({ tab }: { tab: TabData }) {
 
 function About({ tab }: { tab: TabData }) {
   const dirty = useDocs(({ docs }) => hasUnsaved(docs[itemOf(tab) ?? '']));
-  const lines = [tabPlace(tab), tabAddress(tab), dirty && t('Chưa lưu')].filter(
+  const lines = [tabPlace(tab), tabAddress(tab), dirty && t('Unsaved')].filter(
     (line): line is string => Boolean(line),
   );
   return (
@@ -120,39 +120,39 @@ function tabMenu(tab: TabData, own: MenuEntry[]): MenuEntry[] {
   };
   const run = (work: (tab: TabData) => unknown) => () => void work(tab);
   return [
-    { label: t('Đóng'), shortcut: keys('tab.close'), onSelect: run(tabWork.close) },
+    { label: t('Close'), shortcut: keys('tab.close'), onSelect: run(tabWork.close) },
     {
-      label: t('Đóng các tab khác'),
+      label: t('Close other tabs'),
       disabled: othersOf(tab).length === 0,
       onSelect: run(tabWork.closeOthers),
     },
     {
-      label: t('Đóng các tab bên phải'),
+      label: t('Close tabs to the right'),
       disabled: rightOf(tab).length === 0,
       onSelect: run(tabWork.closeRight),
     },
     {
-      label: t('Đóng các tab đã lưu'),
+      label: t('Close saved tabs'),
       disabled: savedTabs().length === 0,
       onSelect: run(tabWork.closeSaved),
     },
     {
-      label: t('Đóng tất cả'),
+      label: t('Close all'),
       disabled: closableTabs().length === 0,
       onSelect: run(tabWork.closeAll),
     },
     '-',
-    { label: tab.pinned ? t('Bỏ ghim tab') : t('Ghim tab'), onSelect: run(togglePin) },
-    tab.preview && { label: t('Giữ tab này'), onSelect: run(keepTab) },
-    isItemTab(tab) && { label: t('Nhân đôi tab'), onSelect: run(tabWork.duplicate) },
+    { label: tab.pinned ? t('Unpin tab') : t('Pin tab'), onSelect: run(togglePin) },
+    tab.preview && { label: t('Keep this tab'), onSelect: run(keepTab) },
+    isItemTab(tab) && { label: t('Duplicate tab'), onSelect: run(tabWork.duplicate) },
     open &&
       hasUnsaved(open) && {
-        label: t('Bỏ thay đổi chưa lưu'),
+        label: t('Discard unsaved changes'),
         onSelect: () => void dropChanges(open.id),
       },
     '-',
-    { label: t('Tách sang phải'), disabled: alone, onSelect: run(tabWork.splitRight) },
-    { label: t('Tách xuống dưới'), disabled: alone, onSelect: run(tabWork.splitDown) },
+    { label: t('Split right'), disabled: alone, onSelect: run(tabWork.splitRight) },
+    { label: t('Split down'), disabled: alone, onSelect: run(tabWork.splitDown) },
     own.some(Boolean) && '-',
     ...own,
   ];
@@ -164,11 +164,11 @@ export function NewTabButton() {
   return (
     <ContextMenu items={newEntries}>
       <IconButton
-        label={t('Tạo request mới')}
+        label={t('Create a new request')}
         tooltip={
           <span className={styles.about}>
-            <span>{t('Tạo request mới')}</span>
-            <span className={styles.line}>{t('Chuột phải để tạo loại khác')}</span>
+            <span>{t('Create a new request')}</span>
+            <span className={styles.line}>{t('Right-click for other types')}</span>
           </span>
         }
         shortcut={shortcut}
@@ -183,5 +183,5 @@ export function NewTabButton() {
 const newEntries = (): MenuEntry[] => [
   ...creatorEntries(),
   '-',
-  { label: t('Mở lại tab vừa đóng'), onSelect: () => runCommand('tab.reopen') },
+  { label: t('Reopen closed tab'), onSelect: () => runCommand('tab.reopen') },
 ];

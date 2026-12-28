@@ -37,7 +37,7 @@ export function ToolsStatus() {
   return (
     <Menu side="top" align="end" items={items}>
       <button type="button" className={styles.item}>
-        {t('Công cụ')}
+        {t('Tools')}
       </button>
     </Menu>
   );

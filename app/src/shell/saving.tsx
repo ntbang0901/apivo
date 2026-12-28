@@ -34,7 +34,7 @@ export async function save(id: string): Promise<string | null> {
     }
     return (await settleConflict(id)) ? id : null;
   } catch (error) {
-    toastError(t('Chưa lưu được'), error);
+    toastError(t("Couldn't save"), error);
     return null;
   }
 }
@@ -44,7 +44,7 @@ export async function saveAs(id: string): Promise<string | null> {
   const open = docOf(id);
   if (!open || !isItem(open.doc.kind)) return null;
   const isRequest = open.doc.kind === 'request';
-  const title = isRequest ? t('Lưu request') : t('Lưu mục');
+  const title = isRequest ? t('Save request') : t('Save item');
   const initial = {
     name: shownName(open),
     description: open.doc.description,
@@ -67,7 +67,7 @@ export async function saveAs(id: string): Promise<string | null> {
     return placed;
   } catch (error) {
     dropField();
-    toastError(t('Chưa lưu được'), error);
+    toastError(t("Couldn't save"), error);
     return null;
   }
 }
@@ -116,11 +116,11 @@ function SaveDialog({ title, initial, close }: SaveDialogProps) {
       onClose={() => close()}
       onSubmit={(parent) => close({ name: name.trim(), description, parent })}
     >
-      <TextField label={t('Tên')} value={name} onChange={setName} autoFocus selectOnFocus />
+      <TextField label={t('Name')} value={name} onChange={setName} autoFocus selectOnFocus />
       {isDescribing ? (
         <TextArea
-          label={t('Mô tả')}
-          placeholder={t('Viết được Markdown')}
+          label={t('Description')}
+          placeholder={t('Markdown is supported')}
           value={description}
           onChange={setDescription}
           // Đã có sẵn mô tả thì con trỏ vẫn ở ô tên.
@@ -133,7 +133,7 @@ function SaveDialog({ title, initial, close }: SaveDialogProps) {
           className={styles.add}
           onClick={() => setDescribing(true)}
         >
-          {t('Thêm mô tả')}
+          {t('Add description')}
         </Button>
       )}
     </PlaceDialog>
@@ -144,5 +144,5 @@ function SaveDialog({ title, initial, close }: SaveDialogProps) {
 export function keepAsNew(id: string): void {
   const isRequest = docOf(id)?.doc.kind === 'request';
   detachDoc(id);
-  toast(isRequest ? t('Đã giữ lại thành request chưa lưu') : t('Đã giữ lại thành mục chưa lưu'));
+  toast(isRequest ? t('Kept as an unsaved request') : t('Kept as an unsaved item'));
 }

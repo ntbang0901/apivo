@@ -18,10 +18,10 @@ import { isGroup, nodeOf, outermost, useTree } from '@/state/tree';
 import type { MenuEntry } from '@/ui/Menu';
 import { aimAt, HISTORY } from './aim';
 import { resultDrop } from './drop';
-import { english } from './english';
 import { importRun } from './files';
 import { RunList } from './history/RunList';
 import { leaveRuns } from './leaving';
+import { vietnamese } from './vietnamese';
 import './notify';
 import { RunStatus } from './RunStatus';
 import { RunLabel, RunTab, runName } from './RunTab';
@@ -65,8 +65,8 @@ function runEntries(nodes: TreeNode[]): MenuEntry[] {
   if (!nodes.some(canRun) || nodes.some(({ kind }) => kind === 'environment')) return [];
   const ids = outermost(nodes.map(({ id }) => id));
   return [
-    { label: t('Chạy…'), icon: Play, onSelect: () => openSetup(ids) },
-    { label: t('Chạy ngay'), icon: Zap, onSelect: () => void runNow(ids) },
+    { label: t('Run…'), icon: Play, onSelect: () => openSetup(ids) },
+    { label: t('Run now'), icon: Zap, onSelect: () => void runNow(ids) },
   ];
 }
 
@@ -83,27 +83,27 @@ function RunsLabel() {
   return (
     <>
       <History size={14} aria-hidden />
-      <span>{t('Các lần chạy')}</span>
+      <span>{t('Runs')}</span>
     </>
   );
 }
 
 export const runner: Feature = {
   id: 'runner',
-  english,
+  vietnamese,
   tabs: [
     { type: TYPE, component: RunTab, label: RunLabel, name: runName, leave: leaveRuns },
     {
       type: LIST,
       component: () => <RunList />,
       label: RunsLabel,
-      name: () => t('Các lần chạy'),
+      name: () => t('Runs'),
     },
   ],
   status: [
     {
       id: 'runs',
-      title: () => t('Lần chạy collection'),
+      title: () => t('Collection run'),
       side: 'left',
       order: 22,
       component: RunStatus,
@@ -113,12 +113,12 @@ export const runner: Feature = {
     {
       id: 'run',
       order: 30,
-      title: () => t('Chạy cả collection'),
+      title: () => t('Run a whole collection'),
       icon: Play,
       command: 'run.open',
       note: () => {
         const command = findCommand('run.open');
-        return command && !isUsable(command) ? t('chọn trong cây trước') : undefined;
+        return command && !isUsable(command) ? t('select one in the tree first') : undefined;
       },
       run: () => runCommand('run.open'),
     },
@@ -126,7 +126,7 @@ export const runner: Feature = {
   sidebar: [
     {
       id: 'runs',
-      title: () => t('Các lần chạy'),
+      title: () => t('Runs'),
       icon: History,
       order: 50,
       place: 'section',
@@ -136,7 +136,7 @@ export const runner: Feature = {
   runWays: [
     {
       id: 'check',
-      title: () => t('Kiểm tra từng request'),
+      title: () => t('Check each request'),
       order: 10,
       options: Options,
       run: startRun,
@@ -146,7 +146,7 @@ export const runner: Feature = {
   groupSections: [
     {
       id: LIST,
-      title: () => t('Các lần chạy'),
+      title: () => t('Runs'),
       order: 70,
       component: ({ id }) => <RunList within={id} />,
     },
@@ -156,7 +156,7 @@ export const runner: Feature = {
   commands: [
     {
       id: 'run.open',
-      title: () => t('Chạy collection'),
+      title: () => t('Collection runs'),
       shortcut: 'Mod+Shift+R',
       once: true,
       icon: Play,
@@ -176,7 +176,7 @@ export const runner: Feature = {
     },
     {
       id: 'run.now',
-      title: () => t('Chạy ngay theo cấu hình lần trước'),
+      title: () => t('Run now with the last configuration'),
       once: true,
       icon: Zap,
       menu: ['request', 301],
@@ -188,7 +188,7 @@ export const runner: Feature = {
     },
     {
       id: 'run.again',
-      title: () => t('Chạy lại lần đang xem'),
+      title: () => t('Rerun the run shown here'),
       once: true,
       icon: RotateCw,
       menu: ['request', 302],
@@ -203,14 +203,14 @@ export const runner: Feature = {
     },
     {
       id: 'run.answer',
-      title: () => t('Trả lời lần chạy đang chờ'),
+      title: () => t('Answer the waiting run'),
       icon: CircleHelp,
       enabled: isWaiting,
       run: answerWaiting,
     },
     {
       id: 'run.stop',
-      title: () => t('Dừng lần chạy collection'),
+      title: () => t('Stop the collection run'),
       icon: Square,
       menu: ['request', 303],
       enabled: () => useRuns.getState().active.length > 0,
@@ -223,7 +223,7 @@ export const runner: Feature = {
     },
     {
       id: 'run.nextFailure',
-      title: () => t('Tới request hỏng kế tiếp'),
+      title: () => t('Next failed request'),
       shortcut: 'F8',
       icon: ChevronsDown,
       enabled: hasBad,
@@ -231,7 +231,7 @@ export const runner: Feature = {
     },
     {
       id: 'run.previousFailure',
-      title: () => t('Về request hỏng trước đó'),
+      title: () => t('Previous failed request'),
       shortcut: 'Shift+F8',
       icon: ChevronsUp,
       enabled: hasBad,
@@ -239,7 +239,7 @@ export const runner: Feature = {
     },
     {
       id: 'run.list',
-      title: () => t('Xem các lần chạy collection'),
+      title: () => t('Show collection runs'),
       icon: History,
       menu: ['view', 311],
       run: () => {
@@ -249,7 +249,7 @@ export const runner: Feature = {
     },
     {
       id: 'run.import',
-      title: () => t('Mở file kết quả chạy collection…'),
+      title: () => t('Open a run results file…'),
       icon: FileUp,
       run: importRun,
     },

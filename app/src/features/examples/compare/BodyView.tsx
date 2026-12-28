@@ -25,35 +25,37 @@ export function BodyView({ answers, sides, layout, ref }: Props) {
   const [left, right] = sizes.map(formatBytes);
   if (form === 'missing') {
     return (
-      <EmptyState title={t('Một bên không còn giữ body')}>
-        {t('Body quá lớn hoặc cài đặt lịch sử không giữ body, nên chỉ so được mã và header.')}
+      <EmptyState title={t('One side no longer has its body')}>
+        {t(
+          'The body was too large or history is set not to keep bodies, so only the status and headers were compared.',
+        )}
       </EmptyState>
     );
   }
   if (form === 'cut') {
     return (
-      <EmptyState title={t('Ví dụ chỉ giữ phần đầu của body')}>
-        {t('Vì vậy chỉ so được mã trạng thái và header.')}
+      <EmptyState title={t('The example only keeps the start of the body')}>
+        {t('So only the status and headers were compared.')}
       </EmptyState>
     );
   }
   if (form === 'bytes') {
     return (
       <EmptyState
-        title={bodyCount ? t('Hai body nhị phân khác nhau') : t('Hai body nhị phân giống hệt nhau')}
+        title={bodyCount ? t('The binary bodies differ') : t('The binary bodies are identical')}
       >
-        {t('Bên trái {left}, bên phải {right}.', { left: left ?? '', right: right ?? '' })}
+        {t('Left {left}, right {right}.', { left: left ?? '', right: right ?? '' })}
       </EmptyState>
     );
   }
   return (
     <>
-      {problem && <Banner kind="warn">{t('So theo từng dòng, vì {problem}.', { problem })}</Banner>}
+      {problem && (
+        <Banner kind="warn">{t('Compared line by line because {problem}.', { problem })}</Banner>
+      )}
       {texts?.rearranged && (
         <Banner>
-          {t(
-            'Bên phải đã được xếp lại theo thứ tự của bên trái, để chỗ giống nhau nằm ngang nhau.',
-          )}
+          {t('The right side was rearranged to follow the left, so matching parts line up.')}
         </Banner>
       )}
       {sides ? (
@@ -66,9 +68,9 @@ export function BodyView({ answers, sides, layout, ref }: Props) {
           language={form === 'json' ? 'json' : 'text'}
         />
       ) : (
-        <EmptyState title={t('Body quá dài để đặt cạnh nhau')}>
+        <EmptyState title={t('The body is too long to show side by side')}>
           <span className={styles.note}>
-            {t('Danh sách chỗ khác nhau vẫn được tính trên cả body.')}
+            {t('The list of differences still covers the whole body.')}
           </span>
         </EmptyState>
       )}

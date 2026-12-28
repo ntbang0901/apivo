@@ -119,7 +119,7 @@ async function dial(id: string, isLatest: () => boolean): Promise<void> {
     showSection('socket', id, refused ? 'handshake' : 'messages');
   } catch (error) {
     if (liveOf(id)?.session === session && isLatest()) put(id, before ?? null, workspace);
-    toastError(t('Chưa nối được'), error);
+    toastError(t("Couldn't connect"), error);
   }
 }
 
@@ -139,7 +139,7 @@ export async function send(id: string, message: SocketMessage): Promise<void> {
   const before = queues.get(id) ?? Promise.resolve();
   const mine = before
     .then(() => deliver(id, message))
-    .catch((error) => toastError(t('Chưa gửi được tin'), error));
+    .catch((error) => toastError(t("Couldn't send the message"), error));
   queues.set(id, mine);
   await mine;
   if (key) early.delete(key);
@@ -164,7 +164,7 @@ async function deliver(id: string, message: SocketMessage): Promise<void> {
   showSection('socket', id, 'messages');
   if (!sent.missing.length) return;
   const names = sent.missing.map((name) => `{{${name}}}`).join(', ');
-  toast(t('Đã gửi, còn biến chưa có giá trị: {names}', { names }), { kind: 'error' });
+  toast(t('Sent, but some variables have no value: {names}', { names }), { kind: 'error' });
 }
 
 export function sendComposed(id: string): Promise<void> {
@@ -206,7 +206,7 @@ export async function disconnect(id: string, code?: number, reason?: string): Pr
     });
   } catch (error) {
     mark(false);
-    toastError(t('Chưa ngắt được'), error);
+    toastError(t("Couldn't disconnect"), error);
   }
 }
 
@@ -214,14 +214,14 @@ export const retry = (id: string) =>
   ask(
     id,
     (session) => call('socket.retry', { session }),
-    () => t('Chưa nối lại được'),
+    () => t("Couldn't reconnect"),
   );
 
 export const ping = (id: string) =>
   ask(
     id,
     (session) => call('socket.ping', { session }),
-    () => t('Chưa gửi ping được'),
+    () => t("Couldn't send the ping"),
   );
 
 /** Tab đóng thì ngắt, và bỏ luôn những tin đã giữ. */
@@ -229,7 +229,7 @@ export function release(id: string): void {
   void ask(
     id,
     (session) => call('socket.disconnect', { session, forget: true }),
-    () => t('Chưa ngắt được'),
+    () => t("Couldn't disconnect"),
   );
   put(id, null);
 }

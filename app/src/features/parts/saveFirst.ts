@@ -23,10 +23,10 @@ export async function saveFirst(
   const isAgreed = await confirm({
     title:
       count === 1
-        ? t('“{name}” còn thay đổi chưa lưu', { name })
-        : t('{count} mục còn thay đổi chưa lưu', { count }),
+        ? t('“{name}” has unsaved changes', { name })
+        : t('{count} {count:item has|items have} unsaved changes', { count }),
     message: why,
-    confirmLabel: t('Lưu rồi tiếp tục'),
+    confirmLabel: t('Save and continue'),
   });
   if (!isAgreed) return false;
   for (const id of unsaved) if (!(await save(id))) return false;

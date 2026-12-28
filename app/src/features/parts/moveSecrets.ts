@@ -38,13 +38,18 @@ async function undoOne({ root, moved: { undo: token } }: Done): Promise<number> 
 }
 
 async function takeBack(done: Done[]): Promise<void> {
-  await attempt(t('Chưa hoàn tác được'), async () => {
+  await attempt(t("Couldn't undo"), async () => {
     let changed = 0;
     for (const one of done.toReversed()) changed += await undoOne(one);
     if (changed) {
-      toast(t('{count} mục đã được sửa tiếp nên để nguyên', { count: changed }), {
-        kind: 'warn',
-      });
+      toast(
+        t('{count} {count:item was|items were} edited since, so left as they are', {
+          count: changed,
+        }),
+        {
+          kind: 'warn',
+        },
+      );
     }
   });
 }
@@ -54,14 +59,17 @@ export function announce(done: Done[]): void {
   const left = done.flatMap((one) => one.moved.left);
   const count = moved.reduce((sum, one) => sum + one.places, 0);
   const names = [...new Set(moved.map((one) => one.name))].join(', ');
-  const title = t('Đã cất vào {name}, thay {count} chỗ', { name: names, count });
+  const title = t('Kept in {name}, replaced {count} {count:place|places}', { name: names, count });
   const [first] = left;
   undoable(title, () => takeBack(done), {
     description: first
-      ? t('Còn {count} chỗ chưa thay được, ví dụ trong “{name}”. Hãy sửa tay.', {
-          count: left.length,
-          name: first.name,
-        })
+      ? t(
+          '{count} {count:place|places} could not be replaced, for example in “{name}”. Edit by hand.',
+          {
+            count: left.length,
+            name: first.name,
+          },
+        )
       : undefined,
   });
 }

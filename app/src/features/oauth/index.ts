@@ -2,17 +2,17 @@ import { KeyRound } from 'lucide-react';
 import { t } from '@/i18n';
 import type { Feature } from '@/shell/registry';
 import { AwsPanel } from './AwsPanel';
-import { english } from './english';
 import { tokenFixes, tokenRowFixes } from './fixes';
 import { InheritedToken } from './InheritedToken';
 import { LoginRequestPanel } from './LoginRequestPanel';
 import { OAuthPanel } from './OAuthPanel';
 import { openTokens } from './tokens/open';
 import { TokensLabel, TokensTab } from './tokens/TokensTab';
+import { vietnamese } from './vietnamese';
 
 export const oauth: Feature = {
   id: 'oauth',
-  english,
+  vietnamese,
   authPanels: [
     { id: 'oauth2', order: 10, component: OAuthPanel, inherited: InheritedToken },
     { id: 'loginRequest', order: 20, component: LoginRequestPanel, inherited: InheritedToken },
@@ -24,13 +24,13 @@ export const oauth: Feature = {
       type: 'tokens',
       component: TokensTab,
       label: TokensLabel,
-      name: () => t('Token đã lấy'),
+      name: () => t('Tokens'),
     },
   ],
   commands: [
     {
       id: 'tokens.open',
-      title: () => t('Xem token đã lấy'),
+      title: () => t('View tokens'),
       icon: KeyRound,
       menu: ['view', 325],
       run: () => openTokens(),

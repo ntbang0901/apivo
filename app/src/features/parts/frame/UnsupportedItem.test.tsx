@@ -19,9 +19,9 @@ it('file mà app chưa soạn được thì thấy tên, địa chỉ, lời nó
   const reveal = vi.spyOn(platform, 'reveal').mockResolvedValue();
   render(<UnsupportedItem id="chat" />);
   expect(screen.getByText('WS')).toBeInTheDocument();
-  expect(screen.getByRole('textbox', { name: 'Tên mục' })).toHaveValue('Phòng chat');
-  expect(screen.getByRole('textbox', { name: 'Địa chỉ' })).toHaveValue('wss://a.test/phòng');
-  expect(screen.getByText('Bản app này chưa soạn được WebSocket.')).toBeInTheDocument();
-  await userEvent.click(screen.getByRole('button', { name: 'Hiện file' }));
+  expect(screen.getByRole('textbox', { name: 'Item name' })).toHaveValue('Phòng chat');
+  expect(screen.getByRole('textbox', { name: 'URL' })).toHaveValue('wss://a.test/phòng');
+  expect(screen.getByText("This version of the app can't edit WebSocket yet.")).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Show file' }));
   expect(reveal).toHaveBeenCalledWith('/nha/ws/Phòng chat.yaml');
 });

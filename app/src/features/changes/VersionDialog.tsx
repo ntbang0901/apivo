@@ -74,11 +74,11 @@ function VersionDialog({
                 openItem(item);
               }}
             >
-              {t('Mở§nút')}
+              {t('Open')}
             </Button>
           )}
           <fieldset className={styles.against}>
-            <legend className="sr-only">{t('So với')}</legend>
+            <legend className="sr-only">{t('Compare with')}</legend>
             {(['before', 'now'] as const).map((one) => (
               <label key={one}>
                 <input
@@ -88,25 +88,25 @@ function VersionDialog({
                   disabled={one === 'now' && value?.current === null}
                   onChange={() => setWanted(one)}
                 />
-                {one === 'before' ? t('Bản này đổi gì') : t('Khác gì với đang có')}
+                {one === 'before' ? t('What this version changed') : t('How it differs from now')}
               </label>
             ))}
           </fieldset>
           {(value?.hidden || reveal) && (
             <label className={styles.check}>
               <input type="checkbox" checked={reveal} onChange={() => setReveal(!reveal)} />
-              {t('Hiện giá trị bí mật')}
+              {t('Show secret values')}
             </label>
           )}
         </>
       }
-      submitLabel={value?.current === null ? t('Lấy lại') : t('Đưa về bản này')}
+      submitLabel={value?.current === null ? t('Bring back') : t('Restore this version')}
       submitDisabled={value === null || isSame}
       onSubmit={() => void restore()}
     >
       <div className={styles.shown}>
         {problem && <Banner kind="error">{problem}</Banner>}
-        {isSame && <Banner kind="info">{t('Đang có giống hệt bản này.')}</Banner>}
+        {isSame && <Banner kind="info">{t('The current content is exactly this version.')}</Banner>}
         {value && (
           <Safe place="version">
             <Shown
@@ -135,19 +135,19 @@ function Shown({ value, against, parts, onRestore }: ShownProps) {
     return (
       <DiffView
         parts={parts}
-        before={{ title: t('Trước bản này'), text: value.before ?? '' }}
-        after={{ title: t('Bản này'), text: value.after ?? '' }}
+        before={{ title: t('Before this version'), text: value.before ?? '' }}
+        after={{ title: t('This version'), text: value.after ?? '' }}
       />
     );
   }
   return (
     <DiffView
       parts={value.since}
-      before={{ title: t('Bản này'), text: then }}
-      after={{ title: t('Đang có'), text: value.current }}
+      before={{ title: t('This version'), text: then }}
+      after={{ title: t('Current'), text: value.current }}
       partAction={(part) => (
         <IconButton
-          label={t('Đưa riêng {part} về bản này', { part: partName(part) })}
+          label={t('Restore only {part} from this version', { part: partName(part) })}
           icon={RotateCcw}
           size="sm"
           onClick={() => onRestore(part)}

@@ -43,7 +43,9 @@ const draw = (id: string) => {
 
 test('request nhận kiểu đăng nhập của collection thấy token đang dùng và bỏ được nó', async () => {
   const engine = draw('don-hang');
-  await userEvent.click(await screen.findByRole('button', { name: 'Bỏ token để đăng nhập lại' }));
+  await userEvent.click(
+    await screen.findByRole('button', { name: 'Drop token and sign in again' }),
+  );
   expect(engine.paramsOf('token.remove')).toEqual([{ ids: ['t1'] }]);
 });
 

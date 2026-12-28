@@ -71,7 +71,7 @@ export function PayloadEditor(props: Props) {
         <Select
           size="sm"
           plain
-          label={t('Kiểu nội dung')}
+          label={t('Content type')}
           value={type}
           options={payloadOptions(kinds)}
           onChange={(type) => onChange({ type, text })}
@@ -93,8 +93,8 @@ export function PayloadEditor(props: Props) {
       {problem && (
         <Banner kind="warn">
           {isBinary(type)
-            ? t('Chưa gửi được. {problem}', { problem })
-            : t('{kind} chưa đúng. {problem}. Nội dung vẫn gửi nguyên như đã gõ.', {
+            ? t("Can't send yet. {problem}", { problem })
+            : t("{kind} isn't valid. {problem}. It is still sent exactly as typed.", {
                 kind: type.toUpperCase(),
                 problem,
               })}

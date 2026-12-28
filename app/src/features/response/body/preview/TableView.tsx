@@ -19,8 +19,8 @@ export function TableView({ view }: { view: ViewOf }) {
     <VirtualTable
       source={source}
       notTable={
-        <EmptyState title={t('Nội dung này không có dạng bảng')}>
-          {t('Bảng cần một danh sách các object, hoặc CSV có dưới 500 cột.')}
+        <EmptyState title={t("This content isn't a table")}>
+          {t('A table needs a list of objects, or CSV with fewer than 500 columns.')}
         </EmptyState>
       }
     />

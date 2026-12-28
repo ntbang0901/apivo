@@ -46,7 +46,7 @@ async function moveAll(places: ScanPlace[], target: MoveTarget) {
 async function keep(values: ScanValue[], target: MoveTarget): Promise<void> {
   if (useScanPage.getState().isKeeping) return;
   useScanPage.setState({ isKeeping: true });
-  await attempt(t('Chưa cất được'), async () => {
+  await attempt(t("Couldn't store it"), async () => {
     const places = await placesOfAll(values);
     // Code của mock, mẫu header, chú thích viết tay và file đang hỏng thì app không sửa được, chỉ chỉ
     // ra chỗ.
@@ -57,7 +57,7 @@ async function keep(values: ScanValue[], target: MoveTarget): Promise<void> {
     if (!result) return;
     const { done, failed } = result;
     if (done.length) announce(done);
-    if (failed.length) toastError(t('Chưa cất được'), failed.join('\n'));
+    if (failed.length) toastError(t("Couldn't store it"), failed.join('\n'));
     // Mẫu header còn giữ giá trị thì lời báo đã cất đã nói tới.
     const told = new Set(done.flatMap(({ moved }) => moved.left.map(({ item }) => item)));
     const broken = places.filter(
@@ -66,7 +66,7 @@ async function keep(values: ScanValue[], target: MoveTarget): Promise<void> {
     if (broken) {
       toast(
         t(
-          '{count} chỗ nằm trong code của mock, mẫu header, chú thích hoặc file đang hỏng, hãy sửa tay',
+          '{count} {count:place is|places are} in mock code, header presets, comments or broken files, edit by hand',
           {
             count: broken,
           },
@@ -85,7 +85,7 @@ export const keepValues = (values: ScanValue[]): Promise<void> =>
   keep(values, { kind: 'variable' });
 
 export async function vaultValue(value: ScanValue): Promise<void> {
-  const places = await attempt(t('Chưa cất được'), () => placesOfAll([value]));
+  const places = await attempt(t("Couldn't store it"), () => placesOfAll([value]));
   const [first] = places ?? [];
   if (!first) return;
   const suggested = { label: value.label, rule: value.rule, field: first.field };
@@ -104,7 +104,7 @@ export async function markValues(values: ScanValue[], status: ScanStatus): Promi
     if (typed === undefined) return;
     reason = typed;
   }
-  await attempt(t('Chưa đánh dấu được'), () =>
+  await attempt(t("Couldn't mark it"), () =>
     call('scan.mark', { keys: values.map(({ key }) => key), status, reason }),
   );
   await readReport();

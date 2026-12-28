@@ -33,7 +33,7 @@ export async function settleConflict(id: string): Promise<boolean> {
     // Hộp thoại để mở bao lâu cũng được, nên bản vừa chọn có thể không còn là bản trong file.
     found = await readBoth(id);
     if (found?.revision === shown.revision) break;
-    toast(t('File vừa bị sửa thêm lần nữa, bạn xem lại hai bản nhé'));
+    toast(t('The file was changed again. Take another look at both versions.'));
     answer = 'mine';
   }
   if (!found || workspace !== currentWorkspace()) return false;
@@ -48,9 +48,9 @@ export async function settleConflict(id: string): Promise<boolean> {
   if (answer === 'both' && !(await saveBeside(id, mine))) return false;
   settleDoc(id, found.theirs, saved);
   if (answer === 'theirs') {
-    toast(t('Đã lấy bản trong file'), {
+    toast(t("Switched to the file's version"), {
       kind: 'ok',
-      action: { label: t('Hoàn tác'), run: () => editDoc(id, mine) },
+      action: { label: t('Undo'), run: () => editDoc(id, mine) },
     });
   }
   return true;
@@ -64,7 +64,7 @@ async function readBoth(id: string): Promise<Reconciled | null> {
 }
 
 export function openConflict(id: string): void {
-  settleConflict(id).catch((error) => toastError(t('Chưa lưu được'), error));
+  settleConflict(id).catch((error) => toastError(t("Couldn't save"), error));
 }
 
 /**
@@ -74,7 +74,7 @@ export function openConflict(id: string): void {
 async function saveBeside(id: string, mine: Doc): Promise<boolean> {
   const parent = nodeOf(id)?.parent;
   const place = parent ? { parent, index: (nodeOf(parent)?.children.indexOf(id) ?? 0) + 1 } : {};
-  const doc: Doc = { ...mine, name: t('{name} (bản của tôi)', { name: mine.name }).trim() };
+  const doc: Doc = { ...mine, name: t('{name} (mine)', { name: mine.name }).trim() };
   if (!(await mayWrite(id, doc))) {
     toast(blockedSave(), { kind: 'warn' });
     return false;
@@ -98,35 +98,37 @@ function Conflict({ id, found: { doc, theirs, conflicts }, close }: Props) {
     const show = ({ mine, theirs, hidden }: Compared) => {
       if (stale) return;
       setSides({
-        mine: { title: t('Bản của tôi'), text: mine },
-        theirs: { title: t('Bản trong file'), text: theirs },
+        mine: { title: t('Mine'), text: mine },
+        theirs: { title: t('In the file'), text: theirs },
         hidden,
       });
     };
     call('item.compare', { mine: doc, theirs, reveal })
       .then(show)
-      .catch((error) => toastError(t('Chưa so được hai bản'), error));
+      .catch((error) => toastError(t("Couldn't compare the versions"), error));
     return () => {
       stale = true;
     };
   }, [doc, theirs, reveal]);
   return (
     <Dialog
-      title={t('“{name}” vừa bị sửa ở ngoài app', { name: nameOf({ id, name: doc.name }) })}
+      title={t('“{name}” was just changed outside the app', {
+        name: nameOf({ id, name: doc.name }),
+      })}
       description={t(
-        'Hai bên cùng sửa: {parts}. Những chỗ khác đã được ghép sẵn vào bản của bạn. Bản bạn chọn sẽ nằm trong file.',
+        'Changed on both sides: {parts}. Everything else is already merged into your version. The version you choose ends up in the file.',
         { parts: conflicts.map(partName).join(', ') },
       )}
       size="full"
-      submitLabel={t('Giữ bản của tôi')}
+      submitLabel={t('Keep mine')}
       extra={
         <>
-          <Button onClick={() => close('theirs')}>{t('Lấy bản trong file')}</Button>
+          <Button onClick={() => close('theirs')}>{t("Use the file's version")}</Button>
           {isItem(doc.kind) && (
             <Button onClick={() => close('both')}>
               {doc.kind === 'request'
-                ? t('Lưu bản của tôi thành request mới')
-                : t('Lưu bản của tôi thành mục mới')}
+                ? t('Save mine as a new request')
+                : t('Save mine as a new item')}
             </Button>
           )}
         </>
@@ -139,7 +141,7 @@ function Conflict({ id, found: { doc, theirs, conflicts }, close }: Props) {
         {sides && <CompareView left={sides.mine} right={sides.theirs} />}
       </div>
       {sides?.hidden && (
-        <Checkbox label={t('Hiện cả giá trị bí mật')} checked={reveal} onChange={setReveal} />
+        <Checkbox label={t('Show secret values too')} checked={reveal} onChange={setReveal} />
       )}
     </Dialog>
   );

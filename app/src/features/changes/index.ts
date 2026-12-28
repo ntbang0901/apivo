@@ -7,9 +7,9 @@ import { activeItem, openItem, openTab } from '@/state/tabs';
 import { GLOBALS } from '@/state/tree';
 import type { MenuEntry } from '@/ui/Menu';
 import { ActivityLabel, ActivityTab } from './ActivityTab';
-import { english } from './english';
 import { HistoryPanel } from './HistoryPanel';
 import { watchChanges } from './state';
+import { vietnamese } from './vietnamese';
 
 watchChanges();
 
@@ -26,7 +26,7 @@ function entries(nodes: TreeNode[]): MenuEntry[] {
     nodes.length === 1 &&
       first &&
       first.id !== GLOBALS && {
-        label: t('Lịch sử thay đổi'),
+        label: t('Change history'),
         icon: FileClock,
         onSelect: () => showHistoryOf(first.id),
       },
@@ -35,11 +35,11 @@ function entries(nodes: TreeNode[]): MenuEntry[] {
 
 export const changes: Feature = {
   id: 'changes',
-  english,
+  vietnamese,
   sidePanels: [
     {
       id: PANEL,
-      title: () => t('Lịch sử thay đổi'),
+      title: () => t('Change history'),
       icon: FileClock,
       order: 5,
       accepts: (tab) => tab?.type === 'item',
@@ -51,14 +51,14 @@ export const changes: Feature = {
       type: 'activity',
       component: ActivityTab,
       label: ActivityLabel,
-      name: () => t('Hoạt động'),
+      name: () => t('Activity'),
     },
   ],
   itemMenus: [{ id: 'changes', order: 95, entries }],
   commands: [
     {
       id: 'changes.panel',
-      title: () => t('Xem lịch sử thay đổi của phần tử đang mở'),
+      title: () => t('Show the change history of the open item'),
       icon: FileClock,
       enabled: () => activeItem() !== null,
       menu: ['view', 237],
@@ -66,7 +66,7 @@ export const changes: Feature = {
     },
     {
       id: 'changes.activity',
-      title: () => t('Xem hoạt động của workspace'),
+      title: () => t('Show workspace activity'),
       icon: Activity,
       menu: ['view', 340],
       run: () => openTab({ type: 'activity', id: 'activity' }),

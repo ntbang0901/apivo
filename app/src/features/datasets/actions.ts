@@ -46,7 +46,7 @@ export function openDataset(id: string, part?: Picked): void {
 }
 
 export async function pickDataFile(): Promise<string | null> {
-  const [path] = await platform.pickFiles({ title: t('Chọn file dữ liệu'), types: [DATA_FILES] });
+  const [path] = await platform.pickFiles({ title: t('Choose a data file'), types: [DATA_FILES] });
   return path ?? null;
 }
 
@@ -99,7 +99,7 @@ export async function createDataset(
 }
 
 export async function useSample(): Promise<void> {
-  const made = await attempt(t('Chưa tạo được'), () => call('dataset.sample'));
+  const made = await attempt(t("Couldn't create it"), () => call('dataset.sample'));
   if (made) openDataset(made.id);
 }
 
@@ -109,11 +109,11 @@ export async function exportResult(
   chosen: DatasetFormat,
 ): Promise<void> {
   const path = await platform.pickSavePath({
-    title: t('Xuất kết quả'),
+    title: t('Export result'),
     name: `${name}.${chosen}`,
   });
   if (!path) return;
-  const saved = await attempt(t('Chưa xuất được'), () =>
+  const saved = await attempt(t('Could not export'), () =>
     call('dataset.save', { result, path, format: formatOf(path, chosen) }),
   );
   if (saved) tellWritten(saved.rows, path);

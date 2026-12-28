@@ -114,7 +114,7 @@ const wrongIn = (page: Page) =>
 
 /** Mọi mục của hàng, kể cả những mục đang nằm trong nút "…". */
 async function eachSection(page: Page, visit: (name: string) => Promise<void>) {
-  const bar = page.getByRole('tablist', { name: /Request sections|Các mục của request/ });
+  const bar = page.getByRole('tablist', { name: /Request sections\|Các mục của requests/ });
   const more = page.getByRole('button', { name: /^(More sections|Mục khác)$/ });
   const all = [
     'Docs|Tài liệu',
@@ -179,7 +179,7 @@ test('kéo vạch chia hết cỡ hai chiều thì cả hai nửa vẫn đủ ch
   const page = await openApp();
   await page.getByRole('treeitem', { name: /Cart/ }).click();
   await page.getByRole('treeitem', { name: /Full/ }).dblclick();
-  const divider = page.getByRole('separator', { name: 'Chia chỗ cho request và response' });
+  const divider = page.getByRole('separator', { name: 'Split between request and response' });
   const height = async (half: string) =>
     (await page.locator(`[data-half="${half}"]`).boundingBox())?.height ?? 0;
   for (const window of [720, 800, 1100]) {
@@ -252,7 +252,7 @@ test('khung soạn vẫn lành khi chia đôi thành hai khung tab', async ({ op
   await page.getByRole('treeitem', { name: /Full/ }).dblclick();
   await page.keyboard.press('Meta+t');
   await page.getByRole('tab', { name: /Full/ }).click({ button: 'right' });
-  await page.getByRole('menuitem', { name: 'Tách sang phải' }).click();
+  await page.getByRole('menuitem', { name: 'Split right' }).click();
   await expect(page.locator('[data-item-editor]').filter({ visible: true })).toHaveCount(2);
   const wrong = new Set<string>();
   for (const width of [960, 1200, 1440, 1800]) {
@@ -260,7 +260,7 @@ test('khung soạn vẫn lành khi chia đôi thành hai khung tab', async ({ op
     await page.waitForTimeout(200);
     for (const one of await wrongIn(page)) wrong.add(`${one} (${width})`);
     // Ô địa chỉ còn đủ chỗ đọc được vài chục chữ, không bị ô method chiếm hết.
-    for (const url of await page.getByRole('combobox', { name: 'Địa chỉ' }).all()) {
+    for (const url of await page.getByRole('combobox', { name: 'URL' }).all()) {
       const size = (await url.boundingBox())?.width ?? 0;
       if (size < 90) wrong.add(`ô địa chỉ còn ${Math.round(size)} (${width})`);
     }

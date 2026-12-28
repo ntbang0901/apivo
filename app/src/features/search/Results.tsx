@@ -59,7 +59,7 @@ export function Results({ rows, cursor, onCursor, onKeyDown }: Props) {
       id="search-results"
       role="tree"
       tabIndex={0}
-      aria-label={t('Kết quả')}
+      aria-label={t('Results')}
       aria-activedescendant={at >= 0 ? `found-${at}` : undefined}
       className={styles.list}
       onKeyDown={press}
@@ -91,7 +91,9 @@ export function Results({ rows, cursor, onCursor, onKeyDown }: Props) {
               )}
               {row.type === 'hit' && <Hit row={row} skipped={skipped} />}
               {row.type === 'more' && (
-                <span>{t('và {count} chỗ khác', { count: formatNumber(row.count) })}</span>
+                <span>
+                  {t('and {count} more {count:match|matches}', { count: formatNumber(row.count) })}
+                </span>
               )}
             </div>
           );

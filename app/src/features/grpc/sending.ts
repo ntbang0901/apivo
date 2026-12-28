@@ -10,7 +10,7 @@ export async function say(id: string, texts: string[]): Promise<void> {
   try {
     for (const text of texts) await call('grpc.say', { send: current.send, text });
   } catch (error) {
-    toastError(t('Chưa gửi được tin'), error);
+    toastError(t("Couldn't send the message"), error);
   }
 }
 
@@ -51,6 +51,6 @@ export async function finishSending(id: string): Promise<void> {
   try {
     await call('grpc.finish', { send: current.send });
   } catch (error) {
-    toastError(t('Chưa kết thúc gửi được'), error);
+    toastError(t('Could not finish sending'), error);
   }
 }

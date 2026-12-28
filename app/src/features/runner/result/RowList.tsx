@@ -76,17 +76,20 @@ export function RowList({ tab, loaded, laps }: Props) {
     if (line.type === 'lap') {
       return [
         {
-          label: line.open ? t('Gập vòng này') : t('Mở vòng này'),
+          label: line.open ? t('Collapse this iteration') : t('Expand this iteration'),
           onSelect: () => toggle(line.iteration, !line.open),
         },
-        { label: t('Mở mọi vòng'), onSelect: () => changeLook(run, { laps: allLaps(laps, true) }) },
         {
-          label: t('Gập mọi vòng'),
+          label: t('Expand all iterations'),
+          onSelect: () => changeLook(run, { laps: allLaps(laps, true) }),
+        },
+        {
+          label: t('Collapse all iterations'),
           onSelect: () => changeLook(run, { laps: allLaps(laps, false) }),
         },
         '-',
         canRunAgain(loaded) && {
-          label: t('Chạy lại vòng này'),
+          label: t('Rerun this iteration'),
           icon: RotateCw,
           onSelect: () => void runAgain(tab, loaded, laps.get(line.iteration)?.rows ?? []),
         },
@@ -97,7 +100,7 @@ export function RowList({ tab, loaded, laps }: Props) {
 
   return (
     <List
-      label={t('Kết quả từng request')}
+      label={t('Results by request')}
       className={styles.list}
       rows={lines}
       keyOf={keyOf}

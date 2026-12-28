@@ -5,7 +5,7 @@ import { EmptyState } from '@/ui/Notice';
 export function Unreadable({ title }: { title: string }) {
   return (
     <EmptyState title={title}>
-      {t('File có thể đã hỏng, hoặc là định dạng mà máy này không đọc được.')}
+      {t("The file may be corrupted, or in a format this machine can't read.")}
     </EmptyState>
   );
 }

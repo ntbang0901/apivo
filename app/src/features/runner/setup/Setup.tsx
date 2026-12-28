@@ -12,10 +12,10 @@ export function Setup({ tab }: { tab: string }) {
   return (
     <div className={styles.setup}>
       <RequestList tab={tab} />
-      <section className={styles.options} aria-label={t('Cách chạy')}>
+      <section className={styles.options} aria-label={t('Run configuration')}>
         {ways.length > 1 && (
           <Choice
-            label={t('Cách chạy')}
+            label={t('Run configuration')}
             value={way?.id ?? ''}
             options={ways.map(({ id, title }) => ({ value: id, label: title() }))}
             onChange={(way) => changeTab(tab, { way })}

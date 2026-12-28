@@ -13,13 +13,13 @@ async function walk(page: Page, check: (screen: string) => Promise<void>) {
   await check('collection');
   await page.getByRole('treeitem', { name: 'Sách' }).first().click();
   await page.getByRole('treeitem', { name: /Danh sách sách/ }).dblclick();
-  const sections = page.getByRole('tablist', { name: 'Các mục của request' });
+  const sections = page.getByRole('tablist', { name: 'Request sections' });
   for (const tab of await sections.getByRole('tab').all()) {
     await tab.click();
     await check(`request, ${await tab.textContent()}`);
   }
   await page.keyboard.press('Meta+Enter');
-  const results = page.getByRole('tablist', { name: 'Các mục của response' });
+  const results = page.getByRole('tablist', { name: 'Response sections' });
   await expect(results).toBeVisible();
   for (const tab of await results.getByRole('tab').all()) {
     await tab.click();
@@ -30,20 +30,20 @@ async function walk(page: Page, check: (screen: string) => Promise<void>) {
   await page.keyboard.press('Meta+Alt+c');
   await check('console');
   await page.keyboard.press('Meta+Shift+e');
-  await expect(page.getByText('Đã lưu ví dụ')).toBeVisible();
+  await expect(page.getByText('Example saved')).toBeVisible();
   await check('vừa lưu ví dụ');
-  await page.getByRole('button', { name: 'Đặt làm mốc' }).click();
+  await page.getByRole('button', { name: 'Set as baseline' }).click();
   await page.keyboard.press('Meta+Enter');
   await page.getByRole('button', { name: /^(Giống|Khác) mốc/ }).click();
-  await expect(page.getByRole('region', { name: 'So hai bản' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Compare versions' })).toBeVisible();
   await check('so hai response, hai cột');
-  await page.getByRole('radio', { name: 'Một cột' }).click();
+  await page.getByRole('radio', { name: 'One column' }).click();
   await check('so hai response, một cột');
-  await page.getByRole('button', { name: 'Cách so' }).click();
+  await page.getByRole('button', { name: 'Comparison rules' }).click();
   await check('cách so');
   await page.keyboard.press('Escape');
   await page.getByRole('treeitem', { name: /200 OK/ }).dblclick();
-  await expect(page.getByRole('button', { name: 'Dùng thử' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Try it' })).toBeVisible();
   await check('ví dụ');
   await page.keyboard.press('Meta+k');
   await check('bảng lệnh');
@@ -51,21 +51,21 @@ async function walk(page: Page, check: (screen: string) => Promise<void>) {
   await page.keyboard.press('Meta+Shift+a');
   await check('danh sách tab');
   await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: 'Bố cục' }).click();
+  await page.getByRole('button', { name: 'Layout' }).click();
   await check('menu bố cục');
   await page.keyboard.press('Escape');
   await page.keyboard.press('Meta+t');
   await page.keyboard.press('Meta+s');
   await check('hộp lưu');
   await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: 'Môi trường', exact: true }).click();
+  await page.getByRole('button', { name: 'Environments', exact: true }).click();
   await page
     .getByRole('button', { name: /^Máy tôi/ })
     .first()
     .click();
   await check('môi trường');
   await page.keyboard.press('Meta+Comma');
-  const pages = page.getByRole('navigation', { name: 'Các trang cài đặt' });
+  const pages = page.getByRole('navigation', { name: 'Settings pages' });
   for (const link of await pages.getByRole('button').all()) {
     await link.click();
     await check(`cài đặt, ${await link.textContent()}`);
@@ -119,19 +119,21 @@ for (const theme of ['light', 'dark'] as const) {
       const problems = await a11yProblems(page);
       if (problems.length) found[screen] = problems;
     };
-    await page.getByRole('treeitem', { name: /Kết nối/ }).click();
+    await page.getByRole('treeitem', { name: /Connection/ }).click();
     await page.getByRole('treeitem', { name: /Vọng lại/ }).dblclick();
     await check('chưa nối');
-    await page.getByRole('button', { name: 'Nối rồi gửi' }).click();
-    await expect(page.getByRole('listbox', { name: 'Các tin' }).getByRole('option')).toHaveCount(3);
-    await page.getByRole('listbox', { name: 'Các tin' }).getByRole('option').first().click();
+    await page.getByRole('button', { name: 'Connect and send' }).click();
+    await expect(page.getByRole('listbox', { name: 'Messages' }).getByRole('option')).toHaveCount(
+      3,
+    );
+    await page.getByRole('listbox', { name: 'Messages' }).getByRole('option').first().click();
     await check('đã nối, đang xem một tin');
-    await page.getByRole('tab', { name: 'Bắt tay' }).click();
+    await page.getByRole('tab', { name: 'Handshake' }).click();
     await check('bắt tay');
-    await page.getByRole('tab', { name: 'Cài đặt' }).click();
+    await page.getByRole('tab', { name: 'Settings' }).click();
     await check('cài đặt kết nối');
-    await page.getByRole('button', { name: 'Việc khác với kết nối' }).click();
-    await page.getByRole('menuitem', { name: 'Ngắt với mã…' }).click();
+    await page.getByRole('button', { name: 'More connection actions' }).click();
+    await page.getByRole('menuitem', { name: 'Disconnect with a code…' }).click();
     await check('hộp ngắt với mã');
     await server.stop();
     expect(found).toEqual({});
@@ -146,7 +148,7 @@ test('Tab đi hết màn hình soạn request, chỗ nào cũng thấy vòng sá
   await fillSample(workspace, server.url);
   const page = await openApp();
   await page.getByRole('treeitem', { name: /API cửa hàng/ }).click();
-  await page.getByRole('treeitem', { name: /Đăng nhập/ }).click();
+  await page.getByRole('treeitem', { name: /Sign in/ }).click();
   // Đi từ đầu trang, chứ không từ dòng vừa bấm trong cây.
   await page.evaluate(() => {
     document.body.tabIndex = -1;
@@ -164,7 +166,7 @@ test('Tab đi hết màn hình soạn request, chỗ nào cũng thấy vòng sá
   expect(hidden).toEqual([]);
   expect(seen.length).toBeGreaterThan(20);
   expect(seen.length).toBeLessThan(90);
-  expect(seen.join()).toContain('Gửi');
+  expect(seen.join()).toContain('Send');
 });
 
 test('khung soạn dùng Tab để thụt dòng, Esc rồi Tab thì ra khỏi đó', async ({ openApp }) => {

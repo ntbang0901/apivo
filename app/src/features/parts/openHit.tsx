@@ -45,7 +45,7 @@ async function showText(item: { id: string; name: string }, hit: Place & TextSpo
     await openDialog((close) => (
       <Dialog
         title={title}
-        description={t('Trong {name}. Chỗ này chỉ để xem.', { name })}
+        description={t('In {name}. This is view only.', { name })}
         size="lg"
         onClose={() => close()}
         extra={
@@ -55,7 +55,7 @@ async function showText(item: { id: string; name: string }, hit: Place & TextSpo
               openItem(item.id);
             }}
           >
-            {t('Mở {name}', { name })}
+            {t('Open {name}', { name })}
           </Button>
         }
       >
@@ -67,6 +67,6 @@ async function showText(item: { id: string; name: string }, hit: Place & TextSpo
       </Dialog>
     ));
   } catch (error) {
-    toastError(t('Chưa mở được'), error);
+    toastError(t("Couldn't open it"), error);
   }
 }

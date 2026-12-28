@@ -41,29 +41,29 @@ export function LayoutStatus() {
       side="top"
       align="end"
       items={() => [
-        { heading: t('Chỗ của response') },
-        place('rows', t('Bên dưới')),
-        place('columns', t('Bên phải')),
-        place('auto', t('Tùy bề ngang còn lại')),
+        { heading: t('Response position') },
+        place('rows', t('Below')),
+        place('columns', t('Right')),
+        place('auto', t('Depends on the width')),
         '-',
-        command('view.maximizeRequest', t('Chỉ phần soạn request'), pane === 'request'),
-        command('view.maximizeResponse', t('Chỉ response'), pane === 'response'),
+        command('view.maximizeRequest', t('Request only'), pane === 'request'),
+        command('view.maximizeResponse', t('Response only'), pane === 'response'),
         '-',
-        command('view.sidebar', t('Thanh bên'), sidebar !== null),
-        command('view.drawer', t('Khung dưới'), drawer !== null),
-        command('view.sidePanel', t('Khung phải'), sidePanel !== null),
-        command('view.swapSides', t('Đổi chỗ hai thanh bên'), swapped),
-        command('view.focus', t('Chế độ tập trung'), isFocusing),
+        command('view.sidebar', t('Sidebar'), sidebar !== null),
+        command('view.drawer', t('Bottom panel'), drawer !== null),
+        command('view.sidePanel', t('Right panel'), sidePanel !== null),
+        command('view.swapSides', t('Swap sidebars'), swapped),
+        command('view.focus', t('Focus mode'), isFocusing),
         '-',
-        { heading: t('Mục trên các thanh') },
-        { label: t('Các mục chính'), items: barMenu('rail') },
-        { label: t('Thông tin thêm'), items: barMenu('panels') },
-        { label: t('Thanh dưới'), items: barMenu('status') },
+        { heading: t('Items on the bars') },
+        { label: t('Main sections'), items: barMenu('rail') },
+        { label: t('More information'), items: barMenu('panels') },
+        { label: t('Status bar'), items: barMenu('status') },
         '-',
-        command('view.reset', t('Đặt lại bố cục')),
+        command('view.reset', t('Reset layout')),
       ]}
     >
-      <button type="button" className={styles.item} aria-label={t('Bố cục')}>
+      <button type="button" className={styles.item} aria-label={t('Layout')}>
         <SlidersHorizontal size={14} strokeWidth={1.2} absoluteStrokeWidth aria-hidden />
       </button>
     </Menu>

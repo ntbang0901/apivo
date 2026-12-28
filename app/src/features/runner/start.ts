@@ -44,7 +44,7 @@ async function begin(tab: string, { targets, config, only, ...rest }: Start): Pr
   const { environment = environmentOf(config) } = rest;
   const isSaved = await saveFirst(
     outermost(targets),
-    t('Chạy collection dùng nội dung đã lưu trong file.'),
+    t('Collection runs use what is saved in the files.'),
     [...above, ...[environment, config.rows?.dataset].flatMap((id) => id || [])],
   );
   if (!isSaved) return;
@@ -55,7 +55,7 @@ async function begin(tab: string, { targets, config, only, ...rest }: Start): Pr
     ...(only ? { only } : {}),
   };
   const isHere = whileHere();
-  const work = attempt(t('Chưa chạy được'), async () => {
+  const work = attempt(t("Couldn't start the run"), async () => {
     const passed = await passGates({ run: params });
     // Người dùng có thể đã đổi ý, hoặc đã sang workspace khác trong lúc được hỏi.
     return passed && isHere() ? call('run.start', { ...params, ...passed }) : null;
@@ -82,7 +82,7 @@ export function runNow(targets: string[]): Promise<void> {
 }
 
 export async function stopRun(run: number): Promise<void> {
-  await attempt(t('Chưa dừng được'), () => call('run.stop', { run }));
+  await attempt(t("Couldn't stop the run"), () => call('run.stop', { run }));
 }
 
 /**

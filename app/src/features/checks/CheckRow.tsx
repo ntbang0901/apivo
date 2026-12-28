@@ -60,13 +60,13 @@ export const CheckRow = memo(function CheckRow(props: RowProps) {
     <li className={clsx(styles.row, !row.enabled && styles.off)}>
       <Checkbox
         hideLabel
-        label={t('Bật dòng {number}', { number })}
+        label={t('Turn on row {number}', { number })}
         checked={row.enabled}
         onChange={(enabled) => act.change(index, { ...row, enabled })}
       />
       {foreign ? (
         <p className={styles.foreign}>
-          {t('Dòng này do bản {app} mới hơn ghi, bản này chỉ giữ nguyên nó: {what}', {
+          {t('A newer {app} wrote this row; this version only keeps it as is: {what}', {
             what: `${row.check} ${row.path} ${row.is} ${valueText(row)}`,
           })}
         </p>
@@ -77,14 +77,14 @@ export const CheckRow = memo(function CheckRow(props: RowProps) {
       <span className={styles.actions}>
         <Menu align="end" items={() => act.menu(index)}>
           <IconButton
-            label={t('Việc khác với dòng {number}', { number })}
+            label={t('More for row {number}', { number })}
             icon={MoreHorizontal}
             size="sm"
           />
         </Menu>
         <IconButton
           data-remove
-          label={t('Xóa dòng {number}', { number })}
+          label={t('Delete row {number}', { number })}
           icon={Trash2}
           size="sm"
           onClick={() => act.remove(index)}
@@ -105,7 +105,7 @@ function Cells(props: RowProps) {
     <>
       <div className={styles.what}>
         <Select
-          label={t('Xem gì ở dòng {number}', { number })}
+          label={t('What to check in row {number}', { number })}
           className={styles.subject}
           value={subject}
           options={subjectOptions(examples !== null)}
@@ -113,7 +113,7 @@ function Cells(props: RowProps) {
         />
         {hasPath && (
           <VariableField
-            label={t('Chỗ cần xem của dòng {number}', { number })}
+            label={t('Where to look in row {number}', { number })}
             value={row.path}
             onChange={(path) => onChange({ ...row, path })}
             // Hai loại đường dẫn này được đọc lúc soạn, trước khi biến có giá trị.
@@ -128,22 +128,22 @@ function Cells(props: RowProps) {
         )}
         {row.check === 'example' && (
           <Select
-            label={t('Ví dụ để so ở dòng {number}', { number })}
+            label={t('Example to compare in row {number}', { number })}
             className={styles.path}
             value={row.path}
             options={[...new Set([row.path, ...(examples ?? [])])].map((name) => ({
               value: name,
-              label: name || t('Chọn ví dụ'),
+              label: name || t('Choose an example'),
             }))}
             onChange={(path) => onChange({ ...row, path })}
           />
         )}
       </div>
       {row.check === 'schema' || row.check === 'example' ? (
-        <span className={styles.fixed}>{t('khớp')}</span>
+        <span className={styles.fixed}>{t('matches')}</span>
       ) : (
         <Select
-          label={t('So thế nào ở dòng {number}', { number })}
+          label={t('How to compare in row {number}', { number })}
           value={row.is}
           options={opOptions(subject)}
           onChange={(is) => onChange(withOp(row, is))}
@@ -156,16 +156,16 @@ function Cells(props: RowProps) {
 
 const placeholderOf = (check: string): string => {
   if (check === 'header') return 'Content-Type';
-  if (check === 'cookie') return t('Tên cookie');
+  if (check === 'cookie') return t('Cookie name');
   if (check === 'xpath') return '//item[1]/name';
   if (check === 'css') return 'ul li, a@href';
-  return check === 'schema' ? t('Cả body') : '$.data.id';
+  return check === 'schema' ? t('Whole body') : '$.data.id';
 };
 
 /** Ô giá trị mong đợi, tùy phép so. */
 function Expected({ row, index, variables, autoFocus, act }: RowProps) {
   const number = index + 1;
-  const label = t('Giá trị mong đợi của dòng {number}', { number });
+  const label = t('Expected value in row {number}', { number });
   const value = valueText(row);
   const set = (next: string) => act.change(index, { ...row, value: next });
   const field = {
@@ -199,19 +199,19 @@ function Expected({ row, index, variables, autoFocus, act }: RowProps) {
       <span className={styles.range}>
         <VariableField
           {...field}
-          label={t('Từ, ở dòng {number}', { number })}
+          label={t('From, in row {number}', { number })}
           value={from}
           onChange={(next) => set(`${next}..${to}`)}
-          placeholder={t('từ')}
+          placeholder={t('from')}
         />
         <VariableField
           {...field}
           autoFocus={false}
           place={undefined}
-          label={t('Đến, ở dòng {number}', { number })}
+          label={t('To, in row {number}', { number })}
           value={to}
           onChange={(next) => set(`${from}..${next}`)}
-          placeholder={t('đến')}
+          placeholder={t('to')}
         />
       </span>
     );
@@ -222,7 +222,7 @@ function Expected({ row, index, variables, autoFocus, act }: RowProps) {
       label={label}
       value={value}
       onChange={set}
-      placeholder={t('mong đợi')}
+      placeholder={t('expected')}
     />
   );
 }
@@ -230,9 +230,9 @@ function Expected({ row, index, variables, autoFocus, act }: RowProps) {
 function Result({ result }: { result: TestView | undefined }) {
   if (!result) return <span />;
   const [Icon, label] = {
-    passed: [Check, t('Đạt')] as const,
-    failed: [X, t('Hỏng')] as const,
-    skipped: [CircleSlash, t('Bỏ qua')] as const,
+    passed: [Check, t('Passed')] as const,
+    failed: [X, t('Failed')] as const,
+    skipped: [CircleSlash, t('Skipped')] as const,
   }[result.state];
   return (
     <span className={clsx(styles.result, styles[result.state])}>
@@ -246,22 +246,22 @@ function Notes({ row, title, problem, result, isMissed }: RowProps) {
   const warning = isForeign(row)
     ? null
     : broken
-      ? t('Biểu thức chính quy không hợp lệ')
+      ? t('Invalid regular expression')
       : problem && sentence(problem);
   // Dòng viết sai thì hỏng cũng vì lý do vừa nói ở trên.
   const failed = result?.state === 'failed' && !warning ? result.message : null;
   return (
     <>
-      {row.name && <p className={styles.note}>{t('Tên test: {name}', { name: title })}</p>}
+      {row.name && <p className={styles.note}>{t('Test name: {name}', { name: title })}</p>}
       {warning && <p className={clsx(styles.note, styles.warning)}>{warning}</p>}
       {isMissed && !warning && (
         <p className={clsx(styles.note, styles.warning)}>
-          {t('Lần gửi cuối chưa chạy tới dòng này vì script sau khi nhận bị lỗi')}
+          {t('The last send never reached this row because the After response script failed')}
         </p>
       )}
       {failed && (
         <p className={clsx(styles.note, styles.failed, 'selectable')}>
-          {t('Lần gửi cuối: {message}', { message: failed })}
+          {t('Last send: {message}', { message: failed })}
         </p>
       )}
     </>

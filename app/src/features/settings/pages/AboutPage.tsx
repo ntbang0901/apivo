@@ -16,28 +16,28 @@ export function AboutPage() {
     <>
       <p>
         {t(
-          'App gọi API chạy hoàn toàn trên máy của bạn. Không tài khoản, không gửi số liệu đi đâu.',
+          'An API client that runs entirely on your machine. No account, and no data sent anywhere.',
         )}
       </p>
-      <Block title={t('Phiên bản')}>
+      <Block title={t('Version')}>
         <dl className={`${styles.facts} selectable`}>
-          <dt>{t('Phiên bản')}</dt>
+          <dt>{t('Version')}</dt>
           <dd>{shownVersion(app.version)}</dd>
-          <dt>{t('Hệ điều hành')}</dt>
+          <dt>{t('Operating system')}</dt>
           <dd>{SYSTEMS[app.platform] ?? app.platform}</dd>
-          <dt>{t('Giấy phép')}</dt>
+          <dt>{t('License')}</dt>
           <dd>Apache License 2.0</dd>
         </dl>
       </Block>
       <UpdateLines />
-      <Group title={t('Báo lỗi')}>
+      <Group title={t('Report a problem')}>
         <Line
-          title={t('Thông tin chẩn đoán')}
+          title={t('Diagnostics')}
           hint={t(
-            'Phiên bản, hệ điều hành và nhật ký của app, để dán vào nơi báo lỗi. Không có request, địa chỉ hay thư mục nào.',
+            'App version, operating system and app log, ready to paste into a bug report. Requests, addresses and folders are left out.',
           )}
         >
-          <Button onClick={() => void copyDiagnostics()}>{t('Sao chép')}</Button>
+          <Button onClick={() => void copyDiagnostics()}>{t('Copy')}</Button>
         </Line>
       </Group>
     </>

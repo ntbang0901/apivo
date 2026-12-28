@@ -31,12 +31,12 @@ export function ImportDialog({ close }: Props) {
   if (page === 'migrate') {
     return (
       <Dialog
-        title={t('Chuyển từ app khác')}
+        title={t('Migrate from another app')}
         size="md"
         onClose={leave}
         extra={
           <Button icon={ArrowLeft} onClick={startOver}>
-            {t('Quay lại')}
+            {t('Back')}
           </Button>
         }
       >
@@ -46,7 +46,7 @@ export function ImportDialog({ close }: Props) {
   }
   return (
     <Dialog
-      title={t('Nhập')}
+      title={t('Import')}
       size="md"
       onClose={leave}
       extra={
@@ -55,7 +55,7 @@ export function ImportDialog({ close }: Props) {
           icon={ArrowRightLeft}
           onClick={() => useImport.setState({ page: 'migrate', problem: null })}
         >
-          {t('Chuyển từ app khác…')}
+          {t('Migrate from another app…')}
         </Button>
       }
     >
@@ -76,21 +76,21 @@ function Preview({ leave, close }: { leave: () => void; close: () => void }) {
   };
   return (
     <Dialog
-      title={t('Xem trước khi nhập')}
+      title={t('Preview import')}
       size="lg"
       flush
       onClose={leave}
       onSubmit={() => void apply()}
-      submitLabel={what ? t('Nhập {what}', { what }) : t('Chưa chọn gì để nhập')}
+      submitLabel={what ? t('Import {what}', { what }) : t('Nothing selected')}
       submitDisabled={!what || blocked !== null || reading}
       busy={applying}
       extra={
         <>
           <Button icon={ArrowLeft} disabled={applying} onClick={startOver}>
-            {t('Quay lại')}
+            {t('Back')}
           </Button>
           <Button icon={Plus} disabled={applying || reading} onClick={() => void pickFiles()}>
-            {t('Thêm file')}
+            {t('Add files')}
           </Button>
           {blocked && <span className={styles.blocked}>{blocked}</span>}
         </>
@@ -110,16 +110,16 @@ function Done({ leave }: { leave: () => void }) {
   };
   return (
     <Dialog
-      title={t('Đã nhập {what}', { what: describeDone(finished.done) })}
+      title={t('Imported {what}', { what: describeDone(finished.done) })}
       size="md"
       onClose={leave}
       extra={
         <>
           <Button icon={Undo2} onClick={() => void undo()}>
-            {t('Hoàn tác')}
+            {t('Undo')}
           </Button>
           <Button variant="primary" className={styles.last} data-first-focus onClick={leave}>
-            {t('Xong')}
+            {t('Done')}
           </Button>
         </>
       }

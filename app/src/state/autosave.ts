@@ -21,7 +21,7 @@ async function save(id: string): Promise<void> {
   try {
     await saveDoc(id);
   } catch (error) {
-    toastError(t('Chưa tự lưu được'), error);
+    toastError(t("Couldn't save automatically"), error);
   }
 }
 

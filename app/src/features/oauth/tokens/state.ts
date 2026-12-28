@@ -40,14 +40,14 @@ export async function removeTokens(tokens: TokenView[]): Promise<void> {
   const agreed = await confirm({
     title:
       tokens.length === 1
-        ? t('Xóa token “{name}”?', { name: titleOf(first) })
-        : t('Xóa {count} token?', { count: tokens.length }),
-    message: t('Request đang dùng token bị xóa sẽ phải lấy cái mới. Không hoàn tác được.'),
-    confirmLabel: t('Xóa'),
+        ? t('Delete token “{name}”?', { name: titleOf(first) })
+        : t('Delete {count} {count:token|tokens}?', { count: tokens.length }),
+    message: t("Requests using a deleted token will need a new one. This can't be undone."),
+    confirmLabel: t('Delete'),
     danger: true,
   });
   if (!agreed) return;
-  await attempt(t('Chưa xóa được token'), () =>
+  await attempt(t("Couldn't delete the token"), () =>
     call('token.remove', { ids: tokens.map(({ id }) => id) }),
   );
 }

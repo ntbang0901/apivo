@@ -64,7 +64,7 @@ export const fallbackEntries = (text: string): Entry[] =>
       title: name,
       detail: '',
       picture: () => createElement(icon, { size: 14, 'aria-hidden': true }),
-      action: t('Tìm'),
+      action: t('Find'),
       text: prepare(name),
       run: () => run(text),
     };

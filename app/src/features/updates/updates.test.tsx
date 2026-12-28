@@ -67,11 +67,11 @@ describe('cập nhật app', () => {
   it('bấm tìm thì khung đó tự nói đang tìm rồi nói kết quả, không mở hộp thoại', async () => {
     updates.check.mockResolvedValue(null);
     show();
-    await press('Tìm ngay');
-    expect(screen.getByRole('status')).toHaveTextContent('Đang tìm bản mới');
-    expect(button('Tìm ngay')).toBeDisabled();
-    expect(await screen.findByText('apivo đang là bản mới nhất')).toBeInTheDocument();
-    expect(button('Tìm lại')).toBeEnabled();
+    await press('Check now');
+    expect(screen.getByRole('status')).toHaveTextContent('Looking for a new version');
+    expect(button('Check now')).toBeDisabled();
+    expect(await screen.findByText('apivo is up to date')).toBeInTheDocument();
+    expect(button('Check again')).toBeEnabled();
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
@@ -79,18 +79,18 @@ describe('cập nhật app', () => {
     vi.useFakeTimers();
     updates.check.mockResolvedValue(null);
     show();
-    await act(async () => button('Tìm ngay').click());
+    await act(async () => button('Check now').click());
     await act(() => vi.advanceTimersByTimeAsync(400));
-    expect(screen.getByRole('status')).toHaveTextContent('Đang tìm bản mới');
+    expect(screen.getByRole('status')).toHaveTextContent('Looking for a new version');
     await act(() => vi.advanceTimersByTimeAsync(400));
-    expect(screen.getByRole('status')).toHaveTextContent('đang là bản mới nhất');
+    expect(screen.getByRole('status')).toHaveTextContent('is up to date');
   });
 
   it('có bản mới thì xem được có gì mới, tải, rồi mở lại, đều bằng một nút đứng yên', async () => {
     const held = holdInstall();
     show();
     await act(checkForUpdate);
-    const main = await screen.findByRole('button', { name: 'Tải và cài' });
+    const main = await screen.findByRole('button', { name: 'Download and install' });
     expect(await screen.findByText('Faster search')).toBeInTheDocument();
     expect(updates.install).not.toHaveBeenCalled();
     await userEvent.click(main);
@@ -100,14 +100,14 @@ describe('cập nhật app', () => {
     act(() => held.report(41));
     expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '42');
     act(() => held.report(100));
-    expect(screen.getByRole('status')).toHaveTextContent('Đang cài apivo 0.3.0 beta');
+    expect(screen.getByRole('status')).toHaveTextContent('Installing apivo 0.3.0 beta');
     await act(async () => held.finish());
-    expect(button('Mở lại ngay')).toBe(main);
+    expect(button('Restart now')).toBe(main);
     await userEvent.click(main);
     expect(updates.restart).toHaveBeenCalledOnce();
-    expect(screen.getByRole('status')).toHaveTextContent('Đang mở lại');
+    expect(screen.getByRole('status')).toHaveTextContent('Restarting');
     expect(main).toBeDisabled();
-    expect(screen.queryByText('apivo 0.3.0 beta đã sẵn sàng')).toBeNull();
+    expect(screen.queryByText('apivo 0.3.0 beta is ready')).toBeNull();
   });
 
   it('đi làm việc khác lúc đang tải thì được nhắc khi xong', async () => {
@@ -124,8 +124,8 @@ describe('cập nhật app', () => {
       held.finish();
       await done;
     });
-    expect((await screen.findAllByText('apivo 0.3.0 beta đã sẵn sàng')).length).toBeGreaterThan(0);
-    await press('Mở lại để cập nhật');
+    expect((await screen.findAllByText('apivo 0.3.0 beta is ready')).length).toBeGreaterThan(0);
+    await press('Restart to update');
     expect(updates.restart).toHaveBeenCalledOnce();
   });
 
@@ -133,34 +133,36 @@ describe('cập nhật app', () => {
     updates.install.mockRejectedValueOnce({ kind: 'untrusted', detail: 'bad signature' });
     show();
     await act(checkForUpdate);
-    await userEvent.click(await screen.findByRole('button', { name: 'Tải và cài' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('không đúng chữ ký');
-    await press('Thử lại');
-    expect(await screen.findByRole('button', { name: 'Mở lại ngay' })).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole('button', { name: 'Download and install' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('not signed by');
+    await press('Try again');
+    expect(await screen.findByRole('button', { name: 'Restart now' })).toBeInTheDocument();
   });
 
   it('mất mạng lúc hỏi thì nói ra, thử lại được', async () => {
     updates.check.mockRejectedValueOnce({ kind: 'offline', detail: '' });
     show();
-    await press('Tìm ngay');
-    expect(await screen.findByRole('alert')).toHaveTextContent('Không nối được');
-    await press('Thử lại');
-    expect(await screen.findByRole('button', { name: 'Tải và cài' })).toBeInTheDocument();
+    await press('Check now');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Could not reach the release server',
+    );
+    await press('Try again');
+    expect(await screen.findByRole('button', { name: 'Download and install' })).toBeInTheDocument();
   });
 
   it('nút trên thanh tiêu đề mở hộp thoại, đóng lúc đang tải thì việc tải vẫn chạy', async () => {
     const held = holdInstall();
     show(false);
     await act(checkForUpdate);
-    await press('Cập nhật');
-    const dialog = await screen.findByRole('dialog', { name: 'Cập nhật app' });
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Tải và cài' }));
+    await press('Update');
+    const dialog = await screen.findByRole('dialog', { name: 'App updates' });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Download and install' }));
     act(() => held.report(12));
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(button('12%')).toBeInTheDocument();
     await act(async () => held.finish());
-    expect(button('Mở lại để cập nhật')).toBeInTheDocument();
+    expect(button('Restart to update')).toBeInTheDocument();
   });
 
   it('đang xem khung ở trang Giới thiệu thì không mở thêm hộp thoại', async () => {
@@ -176,15 +178,15 @@ describe('cập nhật app', () => {
     const stop = watchForUpdates();
     expect(updates.check).not.toHaveBeenCalled();
     await act(() => vi.advanceTimersByTimeAsync(60_000));
-    const notice = screen.getByRole('region', { name: 'Thông báo' });
-    expect(within(notice).getAllByText('Đã có apivo 0.3.0 beta').length).toBeGreaterThan(0);
-    await act(async () => within(notice).getByRole('button', { name: 'Cập nhật' }).click());
+    const notice = screen.getByRole('region', { name: 'Notifications' });
+    expect(within(notice).getAllByText('apivo 0.3.0 beta is available').length).toBeGreaterThan(0);
+    await act(async () => within(notice).getByRole('button', { name: 'Update' }).click());
     await act(() => vi.advanceTimersByTimeAsync(1000));
-    expect(screen.getByRole('dialog', { name: 'Cập nhật app' })).toBeInTheDocument();
-    expect(within(notice).queryByRole('button', { name: 'Cập nhật' })).toBeNull();
+    expect(screen.getByRole('dialog', { name: 'App updates' })).toBeInTheDocument();
+    expect(within(notice).queryByRole('button', { name: 'Update' })).toBeNull();
     await act(() => vi.advanceTimersByTimeAsync(4 * 60 * 60 * 1000));
     expect(updates.check).toHaveBeenCalledTimes(2);
-    expect(within(notice).queryByRole('button', { name: 'Cập nhật' })).toBeNull();
+    expect(within(notice).queryByRole('button', { name: 'Update' })).toBeNull();
     stop();
   });
 

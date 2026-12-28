@@ -23,20 +23,20 @@ test('request và folder tên rỗng thấy được và mở được ở cây,
   const page = await openApp();
   const tree = page.getByRole('tree');
   await page.getByRole('treeitem', { name: /Kho/ }).click();
-  await tree.getByRole('treeitem', { name: /Chưa đặt tên/ }).click();
+  await tree.getByRole('treeitem', { name: /Untitled/ }).click();
   await tree.getByRole('treeitem', { name: /GET.*Chưa đặt tên/ }).dblclick();
-  const tab = page.getByRole('tablist', { name: 'Các tab' }).getByRole('tab', {
-    name: /Chưa đặt tên/,
+  const tab = page.getByRole('tablist', { name: 'Tabs' }).getByRole('tab', {
+    name: /Untitled/,
   });
   await expect(tab.last()).toHaveAttribute('aria-selected', 'true');
-  const name = page.getByRole('textbox', { name: 'Tên request' });
+  const name = page.getByRole('textbox', { name: 'Request name' });
   await expect(name).toHaveValue('');
-  await expect(name).toHaveAttribute('placeholder', 'Chưa đặt tên');
+  await expect(name).toHaveAttribute('placeholder', 'Untitled');
   await page.keyboard.press('Meta+Enter');
   await expect(page.getByText('200 OK', { exact: true }).first()).toBeVisible();
 
-  await page.getByRole('button', { name: 'Lịch sử', exact: true }).click();
-  const sent = page.getByRole('option', { name: /Chưa đặt tên/ });
+  await page.getByRole('button', { name: 'History', exact: true }).click();
+  const sent = page.getByRole('option', { name: /Untitled/ });
   await sent.click();
   await expect(sent).toBeVisible();
   const { doc } = await workspace.call('item.read', { id: folder });
@@ -66,17 +66,17 @@ test('tên rỗng vẫn đọc được ở khung xác thực, cấu hình chạ
   await tree.getByRole('treeitem').first().click();
   await tree.getByRole('treeitem').nth(1).click();
   await tree.getByRole('treeitem').nth(2).dblclick();
-  await page.getByRole('tab', { name: 'Xác thực' }).click();
+  await page.getByRole('tab', { name: 'Authorization' }).click();
   const from = page.getByRole('paragraph').filter({ hasText: 'đặt ở' }).getByRole('button');
-  await expect(from).toHaveText('Chưa đặt tên');
+  await expect(from).toHaveText('Untitled');
 
   await tree.getByRole('treeitem').first().click({ button: 'right' });
-  await page.getByRole('menuitem', { name: 'Chạy…' }).click();
-  const planned = page.getByRole('listbox', { name: 'Request sẽ chạy' }).getByRole('option');
-  await expect(planned).toHaveText([/Chưa đặt tên/, /Chưa đặt tên/]);
-  await page.getByRole('button', { name: 'Chạy 1 request' }).click();
-  const results = page.getByRole('listbox', { name: 'Kết quả từng request' }).getByRole('option');
-  await expect(results).toHaveText([/Chưa đặt tên/, /Chưa đặt tên/]);
+  await page.getByRole('menuitem', { name: 'Run…' }).click();
+  const planned = page.getByRole('listbox', { name: 'Requests to run' }).getByRole('option');
+  await expect(planned).toHaveText([/Untitled/, /Untitled/]);
+  await page.getByRole('button', { name: 'Run 1 request' }).click();
+  const results = page.getByRole('listbox', { name: 'Results by request' }).getByRole('option');
+  await expect(results).toHaveText([/Untitled/, /Untitled/]);
 
   await page.keyboard.press('Meta+Shift+f');
   await page.keyboard.type('books');
@@ -86,17 +86,15 @@ test('tên rỗng vẫn đọc được ở khung xác thực, cấu hình chạ
 test('môi trường tên rỗng vẫn thấy được ở bộ chọn và thanh bên', async ({ openApp, workspace }) => {
   await workspace.add({ kind: 'environment', ...blankEnvironment('') });
   const page = await openApp();
-  await page.getByRole('button', { name: /^Môi trường:/ }).click();
-  const choice = page
-    .getByRole('dialog')
-    .getByRole('button', { name: 'Chưa đặt tên', exact: true });
+  await page.getByRole('button', { name: /^Environment:/ }).click();
+  const choice = page.getByRole('dialog').getByRole('button', { name: 'Untitled', exact: true });
   await choice.click();
-  await expect(page.getByRole('button', { name: 'Môi trường: Chưa đặt tên' })).toBeVisible();
-  await page.getByRole('button', { name: 'Môi trường', exact: true }).first().click();
+  await expect(page.getByRole('button', { name: 'Environment: Untitled' })).toBeVisible();
+  await page.getByRole('button', { name: 'Environments', exact: true }).first().click();
   await expect(
     page
-      .getByRole('region', { name: 'Môi trường' })
-      .getByRole('button', { name: 'Chưa đặt tên', exact: true }),
+      .getByRole('region', { name: 'Environments' })
+      .getByRole('button', { name: 'Untitled', exact: true }),
   ).toBeVisible();
 });
 
@@ -114,26 +112,28 @@ test('câu hỏi về thứ tên rỗng vẫn nói rõ đó là thứ chưa đ�
   await workspace.add({ kind: 'environment', ...blankEnvironment(''), ...real });
   const page = await openApp();
   await page.getByRole('treeitem', { name: /Kho/ }).click();
-  await page.getByRole('treeitem', { name: /Chưa đặt tên/ }).dblclick();
-  await page.getByRole('button', { name: /^Môi trường:/ }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Chưa đặt tên', exact: true }).click();
+  await page.getByRole('treeitem', { name: /Untitled/ }).dblclick();
+  await page.getByRole('button', { name: /^Environment:/ }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Untitled', exact: true }).click();
   await page.keyboard.press('Meta+Enter');
-  await expect(page.getByRole('dialog', { name: 'Gửi DELETE trong Chưa đặt tên?' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Send DELETE in Untitled?' })).toBeVisible();
   await page.keyboard.press('Escape');
 
-  const address = page.getByRole('combobox', { name: 'Địa chỉ' }).filter({ visible: true });
+  const address = page.getByRole('combobox', { name: 'URL' }).filter({ visible: true });
   await address.press('Meta+ArrowRight');
   await page.keyboard.type('?a=1');
   await page.keyboard.press('Meta+w');
-  const leaving = page.getByRole('dialog', { name: 'Lưu “Chưa đặt tên” trước khi đóng?' });
+  const leaving = page.getByRole('dialog', { name: 'Save “Untitled” before closing?' });
   await expect(leaving).toBeVisible();
 });
 
 test('biến toàn cục mang đúng tên của nó ở trang chủ', async ({ openApp }) => {
   const page = await openApp();
-  await page.getByRole('contentinfo').getByRole('button', { name: 'Biến toàn cục' }).click();
-  await expect(page.getByRole('tab', { name: 'Biến toàn cục' })).toBeVisible();
-  await page.getByRole('button', { name: 'Trang chủ' }).click();
-  const recent = page.getByRole('list', { name: 'Làm tiếp' }).getByRole('listitem');
-  await expect(recent).toHaveText([/^Biến toàn cục/]);
+  await page.getByRole('contentinfo').getByRole('button', { name: 'Globals' }).click();
+  await expect(page.getByRole('tab', { name: 'Globals' })).toBeVisible();
+  await page.getByRole('button', { name: 'Home' }).click();
+  const recent = page
+    .getByRole('list', { name: 'Pick up where you left off' })
+    .getByRole('listitem');
+  await expect(recent).toHaveText([/^Globals/]);
 });

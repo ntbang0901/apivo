@@ -58,8 +58,8 @@ export function HeadersEditor(props: Props) {
       {below}
       {inherited.length > 0 && (
         <ReadTable
-          title={t('Nhận từ cấp trên')}
-          hint={t('Muốn đổi cho riêng chỗ này, ghi một header trùng tên ở bảng trên.')}
+          title={t('Inherited')}
+          hint={t('To change one only here, add a header with the same name to the table above.')}
         >
           {inherited.map(({ value, from }) => (
             <ReadRow
@@ -86,7 +86,7 @@ function Unsent({ rows, why }: { rows: Field[]; why: (name: string) => string | 
   });
   return notes.map(({ row, name, reason }) => (
     <p key={row} className={styles.unsent}>
-      {t('Dòng {row}', { row })}, {name}: {reason}
+      {t('Row {row}', { row })}, {name}: {reason}
     </p>
   ));
 }
@@ -98,14 +98,14 @@ const flawsOf = ({ name, value }: Field): RowFlaws => ({
 
 function misspelt(name: string): Flaw | null {
   const meant = meantHeader(name);
-  const text = meant && t('Tên này gần giống {name}, có thể là gõ nhầm.', { name: meant });
+  const text = meant && t('This name is very close to {name}. Is it a typo?', { name: meant });
   return text ? { from: 0, to: name.length, text, fixed: meant } : null;
 }
 
 const nameless = (): Flaw => ({
   from: 0,
   to: 0,
-  text: t('Dòng này có giá trị mà chưa có tên header.'),
+  text: t('This row has a value but no header name.'),
   fixed: null,
 });
 
@@ -120,7 +120,7 @@ function Flaws({ rows, onChange }: Pick<Props, 'rows' | 'onChange'>) {
         ? [
             <FlawNote
               key={`${index} ${field}`}
-              place={t('Dòng {row}', { row: index + 1 })}
+              place={t('Row {row}', { row: index + 1 })}
               flaw={flaw}
               onFix={(fixed) => {
                 onChange(rows.with(index, { ...row, [field]: fixed }));

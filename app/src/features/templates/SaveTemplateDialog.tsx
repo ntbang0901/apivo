@@ -13,21 +13,21 @@ export function SaveTemplateDialog({ initial, close }: Props) {
   const [about, setAbout] = useState('');
   return (
     <Dialog
-      title={t('Lưu collection làm mẫu')}
+      title={t('Save the collection as a template')}
       description={t(
-        'Mẫu nằm trên máy này và dùng được trong mọi workspace. Giá trị bí mật không được lưu theo.',
+        "Templates stay on this machine and work in every workspace. Secret values aren't saved with them.",
       )}
-      submitLabel={t('Lưu mẫu')}
+      submitLabel={t('Save template')}
       submitDisabled={!name.trim()}
       onClose={() => close()}
       onSubmit={() => close({ name: name.trim(), about: about.trim() })}
     >
-      <TextField label={t('Tên mẫu')} value={name} onChange={setName} selectOnFocus />
+      <TextField label={t('Template name')} value={name} onChange={setName} selectOnFocus />
       <TextField
-        label={t('Mẫu này dùng để làm gì')}
+        label={t('What this template is for')}
         value={about}
         onChange={setAbout}
-        placeholder={t('Không bắt buộc')}
+        placeholder={t('Optional')}
       />
     </Dialog>
   );

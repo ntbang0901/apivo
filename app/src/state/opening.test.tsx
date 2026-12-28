@@ -47,13 +47,13 @@ test('chưa phải workspace thì hỏi, và chỉ tạo khi người dùng đ�
   const engine = folder({ hasFiles: true });
   render(<DialogHost />);
   const refused = openPath(path);
-  await screen.findByText(/không đụng tới file nào khác/);
+  await screen.findByText(/touches nothing else/);
   await userEvent.keyboard('{Escape}');
   expect(await refused).toBe(false);
   expect(engine.paramsOf('workspace.create')).toEqual([]);
 
   const agreed = openPath(path);
-  await userEvent.click(await screen.findByRole('button', { name: 'Tạo workspace' }));
+  await userEvent.click(await screen.findByRole('button', { name: 'Create workspace' }));
   expect(await agreed).toBe(true);
   expect(engine.paramsOf('workspace.create')).toEqual([{ path, name: 'cửa hàng' }]);
 });
@@ -62,7 +62,7 @@ test('app được mở ở thư mục chưa phải workspace thì hỏi, không
   const engine = folder({ hasFiles: true });
   render(<DialogHost />);
   void startAt(path);
-  await userEvent.click(await screen.findByRole('button', { name: 'Tạo workspace' }));
+  await userEvent.click(await screen.findByRole('button', { name: 'Create workspace' }));
   await vi.waitFor(() => expect(useSession.getState().workspace?.path).toBe(path));
   expect(useSession.getState().problem).toBeNull();
   expect(engine.paramsOf('workspace.open')).toEqual([]);

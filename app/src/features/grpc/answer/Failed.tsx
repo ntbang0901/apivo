@@ -39,7 +39,7 @@ export function Failed({ id, report }: { id: string; report: SendReport }) {
   return (
     <EmptyState
       icon={ICONS[state]}
-      title={state === 'notSent' ? t('Chưa gọi được') : t('Lời gọi không có kết quả')}
+      title={state === 'notSent' ? t('The call could not be made') : t('The call has no result')}
       actions={
         <>
           {steps.map(({ label, run }, index) => (
@@ -48,10 +48,10 @@ export function Failed({ id, report }: { id: string; report: SendReport }) {
             </Button>
           ))}
           {needsLogin && (
-            <Button onClick={() => showSection('grpc', id, 'auth')}>{t('Mở Xác thực')}</Button>
+            <Button onClick={() => showSection('grpc', id, 'auth')}>{t('Open Auth')}</Button>
           )}
           <Button icon={RotateCw} onClick={() => void startCall(id)}>
-            {t('Gọi lại')}
+            {t('Invoke again')}
           </Button>
         </>
       }
@@ -79,9 +79,9 @@ const retryWith = (id: string, change: Parameters<typeof editDoc<'grpc'>>[1]) =>
 
 /** Lỗi chứng chỉ và proxy sửa giống như với request HTTP. */
 function networkSteps(id: string, { kind }: Failure): Step[] {
-  const certificates = { label: t('Mở trang Chứng chỉ'), run: () => openSettings('certificates') };
+  const certificates = { label: t('Open Certificates'), run: () => openSettings('certificates') };
   if (kind === 'proxy') {
-    return [{ label: t('Mở cài đặt proxy'), run: () => void openProxy(id) }];
+    return [{ label: t('Open proxy settings'), run: () => void openProxy(id) }];
   }
   if (kind === 'clientCertificate' || kind === 'certificateFile') return [certificates];
   if (kind !== 'certificate') return [];
@@ -89,24 +89,27 @@ function networkSteps(id: string, { kind }: Failure): Step[] {
     settings: { ...settings, verifyTls: false },
   }));
   return [
-    { label: t('Bỏ kiểm tra chứng chỉ cho request này rồi gọi lại'), run: unverified },
+    {
+      label: t('Turn off certificate verification for this request and call again'),
+      run: unverified,
+    },
     certificates,
   ];
 }
 
 function hintStep(id: string, hint: GrpcHint): Step {
   if (hint.kind === 'definition') {
-    return { label: t('Mở Định nghĩa'), run: () => showSection('grpc', id, 'definition') };
+    return { label: t('Open Definition'), run: () => showSection('grpc', id, 'definition') };
   }
   if (hint.kind === 'serverName') {
     return {
-      label: t('Kiểm theo tên {name}', { name: hint.name }),
+      label: t('Verify as {name}', { name: hint.name }),
       run: retryWith(id, ({ options }) => ({ options: { ...options, serverName: hint.name } })),
     };
   }
   const isTls = hint.kind === 'useTls';
   return {
-    label: isTls ? t('Thử lại với TLS') : t('Thử lại không TLS'),
+    label: isTls ? t('Retry with TLS') : t('Retry without TLS'),
     run: retryWith(id, ({ url }) => ({ url: withScheme(url, isTls) })),
   };
 }

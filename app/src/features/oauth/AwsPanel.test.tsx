@@ -36,7 +36,7 @@ const draw = (more: Record<string, unknown> = {}) =>
 const button = (name: string) => screen.findByRole('button', { name });
 const field = (name: string) => screen.queryByRole('combobox', { name });
 async function from(option: RegExp) {
-  await userEvent.click(screen.getByRole('combobox', { name: 'Lấy khóa từ' }));
+  await userEvent.click(screen.getByRole('combobox', { name: 'Keys from' }));
   await userEvent.click(await screen.findByRole('option', { name: option }));
 }
 
@@ -51,42 +51,42 @@ test('chỉ đọc ~/.aws khi người dùng chọn lấy khóa từ profile', a
   draw({ accessKey: 'AK', secretKey: '{{khóa}}', region: 'us-east-1' });
   expect(engine.paramsOf('login.profiles')).toEqual([]);
 
-  await from(/Profile trên máy này/);
-  await userEvent.click(await button('Chọn profile'));
-  await userEvent.click(await screen.findByRole('menuitem', { name: /công ty/ }));
+  await from(/A profile on this machine/);
+  await userEvent.click(await button('Choose a profile'));
+  await userEvent.click(await screen.findByRole('menuitem', { name: /company/ }));
   expect(latest).toEqual({ type: 'awsv4', profile: 'công ty', region: 'us-east-1' });
   expect(field('Access key')).toBeNull();
 });
 
 test('đổi qua lại thì khóa đã gõ và tên profile vẫn còn', async () => {
   draw({ accessKey: 'AK', secretKey: '{{khóa}}' });
-  await from(/Profile trên máy này/);
+  await from(/A profile on this machine/);
   expect(latest).toEqual({ type: 'awsv4', profile: '' });
   await userEvent.type(screen.getByRole('combobox', { name: 'Profile' }), 'thử');
-  await from(/Khóa điền ở đây/);
+  await from(/Keys entered here/);
   expect(latest).toEqual({ type: 'awsv4', accessKey: 'AK', secretKey: '{{khóa}}' });
-  await from(/Profile trên máy này/);
+  await from(/A profile on this machine/);
   expect(latest).toEqual({ type: 'awsv4', profile: 'thử' });
 });
 
 test('mỗi loại profile nói đúng tình trạng của nó', async () => {
   status = { ...EMPTY, profile: { needsLogin: false, region: 'eu-west-1', cliUntil: null } };
   const { unmount } = draw({ profile: 'default' });
-  expect(await screen.findByText(/Khóa ghi sẵn trong profile này/)).toBeVisible();
-  expect(screen.queryByRole('button', { name: 'Đăng nhập AWS' })).toBeNull();
+  expect(await screen.findByText(/Khóa ghi sẵn in profile này/)).toBeVisible();
+  expect(screen.queryByRole('button', { name: 'Sign in to AWS' })).toBeNull();
   unmount();
 
   const until = Date.now() + 3 * 3_600_000 + 60_000;
   status = { ...EMPTY, profile: { needsLogin: true, region: null, cliUntil: until } };
   const second = draw({ profile: 'công ty' });
-  expect(await screen.findByText('Phiên đăng nhập của AWS CLI')).toBeVisible();
+  expect(await screen.findByText('AWS CLI session')).toBeVisible();
   expect(screen.getByText('Còn 3 giờ')).toBeVisible();
   second.unmount();
 
   status = { ...EMPTY, problem: 'profile này dùng role_arn' };
   draw({ profile: 'vai' });
   expect(await screen.findByText('Profile này dùng role_arn')).toBeVisible();
-  expect(screen.queryByRole('button', { name: 'Đăng nhập AWS' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Sign in to AWS' })).toBeNull();
 });
 
 test('không đọc được ~/.aws thì nói vì sao và cho đọc lại', async () => {
@@ -96,6 +96,6 @@ test('không đọc được ~/.aws thì nói vì sao và cho đọc lại', asy
   draw({ profile: '' });
   expect(await screen.findByText('Không có file credentials hay config')).toBeVisible();
   profiles = () => PROFILES;
-  await userEvent.click(await button('Đọc lại'));
-  expect(await button('Chọn profile')).toBeEnabled();
+  await userEvent.click(await button('Reload'));
+  expect(await button('Choose a profile')).toBeEnabled();
 });

@@ -53,11 +53,11 @@ export function DefinitionEditor({ value, onChange, unset, above, problems }: Pr
   };
   const addLink = async () => {
     const link = await ask({
-      title: t('Thêm link file định nghĩa'),
-      label: t('Link https tới file .proto hoặc .protoset'),
+      title: t('Add a link to a definition file'),
+      label: t('https link to a .proto or .protoset file'),
       placeholder: 'https://example.com/api/service.proto',
       check: (text) =>
-        /^https:\/\/\S+$/.test(text.trim()) ? null : t('Link phải bắt đầu bằng https://'),
+        /^https:\/\/\S+$/.test(text.trim()) ? null : t('The link must start with https://'),
     });
     if (link) await add(Promise.resolve({ files: [link], importPaths: [] }));
   };
@@ -75,7 +75,7 @@ export function DefinitionEditor({ value, onChange, unset, above, problems }: Pr
   return (
     <section
       className={clsx(styles.editor, isOver && styles.over)}
-      aria-label={t('Định nghĩa protobuf')}
+      aria-label={t('Protobuf definition')}
       onDragOver={(event) => {
         if (!event.dataTransfer.types.includes('Files')) return;
         event.preventDefault();
@@ -86,12 +86,12 @@ export function DefinitionEditor({ value, onChange, unset, above, problems }: Pr
     >
       <div className={styles.line}>
         <Select<Source>
-          label={t('Lấy định nghĩa từ')}
+          label={t('Get the definition from')}
           value={source}
           options={[
-            { value: 'above', label: unset ?? t('Theo cấp trên') },
-            { value: 'server', label: t('Hỏi server (reflection)') },
-            { value: 'files', label: t('File .proto') },
+            { value: 'above', label: unset ?? t('Inherit') },
+            { value: 'server', label: t('Server reflection') },
+            { value: 'files', label: t('.proto files') },
           ]}
           onChange={choose}
         />
@@ -100,20 +100,20 @@ export function DefinitionEditor({ value, onChange, unset, above, problems }: Pr
       {source !== 'server' && (
         <div className={styles.tools}>
           <Button size="sm" icon={FilePlus} onClick={() => void add(pickFiles())}>
-            {t('Thêm file…')}
+            {t('Add file…')}
           </Button>
           <Button size="sm" icon={FolderPlus} onClick={() => void add(pickFolder())}>
-            {t('Thêm thư mục…')}
+            {t('Add folder…')}
           </Button>
           <Button size="sm" icon={Link2} onClick={() => void addLink()}>
-            {t('Thêm link…')}
+            {t('Add link…')}
           </Button>
-          <span className={styles.hint}>{t('hoặc kéo file, thư mục vào đây')}</span>
+          <span className={styles.hint}>{t('or drag files and folders here')}</span>
         </div>
       )}
       {/* Chỗ hỏng đứng trên danh sách file, để nút sửa không tụt xuống dưới mép khung. */}
       {!!problems.length && (
-        <ul className={styles.problems} aria-label={t('Chỗ hỏng trong định nghĩa')}>
+        <ul className={styles.problems} aria-label={t('Problems in the definition')}>
           {problems.map((problem, index) => (
             // Chỗ hỏng không có gì riêng để làm khóa.
             <li key={index}>
@@ -131,16 +131,16 @@ export function DefinitionEditor({ value, onChange, unset, above, problems }: Pr
       {source === 'files' && missing.length > 0 && (
         <div className={styles.tools}>
           <Button size="sm" variant="primary" onClick={() => void add(pickMissing(missing))}>
-            {t('Chọn thư mục chứa {name}', { name: missing[0] ?? '' })}
+            {t('Choose the folder that contains {name}', { name: missing[0] ?? '' })}
           </Button>
         </div>
       )}
       {source === 'files' && (
         <>
           <List
-            title={t('File định nghĩa')}
+            title={t('Definition files')}
             rows={files}
-            empty={t('Chưa có file nào, nên app vẫn hỏi server.')}
+            empty={t('No file yet, so the app still asks the server.')}
             isBroken={(file) =>
               problems.some((problem) => problem.file && file.endsWith(problem.file))
             }
@@ -153,9 +153,9 @@ export function DefinitionEditor({ value, onChange, unset, above, problems }: Pr
             }
           />
           <List
-            title={t('Đường import')}
+            title={t('Import paths')}
             rows={importPaths}
-            empty={t('Thư mục chứa các file ở trên được tự thêm.')}
+            empty={t('Folders of the files above are added automatically.')}
             onRemove={(path) =>
               onChange({
                 reflection: false,
@@ -166,7 +166,7 @@ export function DefinitionEditor({ value, onChange, unset, above, problems }: Pr
           />
           <div className={styles.tools}>
             <Button size="sm" variant="ghost" onClick={() => void add(pickImportFolder())}>
-              {t('Thêm thư mục import…')}
+              {t('Add import folder…')}
             </Button>
           </div>
         </>
@@ -196,10 +196,10 @@ function List({ title, rows, empty, isBroken, onRemove }: ListProps) {
               {row}
             </span>
             {/^([a-z]:)?[\\/]/i.test(row) && (
-              <span className={styles.hint}>{t('máy khác không có file này')}</span>
+              <span className={styles.hint}>{t('other machines do not have this file')}</span>
             )}
             <IconButton
-              label={t('Bỏ {name}', { name: row })}
+              label={t('Remove {name}', { name: row })}
               icon={X}
               size="sm"
               onClick={() => onRemove(row)}

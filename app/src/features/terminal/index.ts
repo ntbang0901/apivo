@@ -2,14 +2,14 @@ import { Plus, SquareTerminal } from 'lucide-react';
 import { t } from '@/i18n';
 import type { Feature } from '@/shell/registry';
 import { onMac } from '@/shell/shortcuts';
-import { english } from './english';
 import { newTerminal, toggleTerminal } from './show';
 import { TerminalStatus } from './TerminalStatus';
 import { TerminalView } from './TerminalView';
+import { vietnamese } from './vietnamese';
 
 export const terminal: Feature = {
   id: 'terminal',
-  english,
+  vietnamese,
   drawers: [
     {
       id: 'terminal',
@@ -25,7 +25,7 @@ export const terminal: Feature = {
   commands: [
     {
       id: 'view.terminal',
-      title: () => t('Mở terminal'),
+      title: () => t('Open terminal'),
       // macOS dùng ⌘ kèm phím này để đổi cửa sổ.
       shortcut: onMac ? 'Ctrl+`' : 'Mod+`',
       icon: SquareTerminal,
@@ -34,7 +34,7 @@ export const terminal: Feature = {
     },
     {
       id: 'terminal.new',
-      title: () => t('Terminal mới'),
+      title: () => t('New terminal'),
       shortcut: onMac ? 'Ctrl+Shift+`' : 'Mod+Shift+`',
       icon: Plus,
       menu: ['view', 245],

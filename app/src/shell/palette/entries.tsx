@@ -42,15 +42,15 @@ export interface Entry {
 }
 
 export const GROUPS = {
-  recent: () => t('Gần đây'),
+  recent: () => t('Recent'),
   request: () => 'Request',
-  container: () => t('Collection và folder'),
-  environment: () => t('Môi trường§một cái'),
-  dataset: () => t('Dữ liệu'),
+  container: () => t('Collections and folders'),
+  environment: () => t('Environment'),
+  dataset: () => t('Data'),
   mock: () => 'Mock',
   workspace: () => 'Workspace',
-  command: () => t('Lệnh'),
-  setting: () => t('Cài đặt'),
+  command: () => t('Command'),
+  setting: () => t('Settings'),
 };
 
 type Draft = Omit<Entry, 'text'>;
@@ -114,7 +114,7 @@ function itemEntry(node: TreeNode, nodes: Record<string, TreeNode>): Entry {
     title: nameOf(node),
     detail: [...parents.map(nameOf), node.url].filter(Boolean).join(' › '),
     picture: () => <ItemIcon node={node} column />,
-    action: t('Mở'),
+    action: t('Open'),
     run: () => openItem(node.id),
     item: node.id,
     sends: node.kind === 'request',
@@ -131,7 +131,7 @@ function workspaceEntry(known: KnownWorkspace): Entry {
     title: name,
     detail: [troubleOf(known), path].filter(Boolean).join(' · '),
     picture: () => <WorkspaceMark name={name} look={look} />,
-    action: known.presence === 'missing' ? t('Tìm lại thư mục…') : t('Chuyển sang'),
+    action: known.presence === 'missing' ? t('Locate folder…') : t('Switch to it'),
     run: () => visit(known),
   });
 }
@@ -148,7 +148,7 @@ export function commandEntries(): Entry[] {
         title: command.title(),
         detail: '',
         picture: () => <Icon size={14} aria-hidden />,
-        action: t('Chạy'),
+        action: t('Run'),
         shortcut: shortcutOf(command),
         preview: command.preview,
         run: command.run,
@@ -164,13 +164,13 @@ export function commandEntries(): Entry[] {
         title,
         detail,
         picture,
-        action: t('Mở'),
+        action: t('Open'),
         run: () => openSettings(id, row),
       });
     return [
-      one(`settings.${id}`, page, t('Cài đặt')),
+      one(`settings.${id}`, page, t('Settings')),
       ...(rows?.() ?? []).map((row) =>
-        one(`settings.${id}.${row}`, row, `${t('Cài đặt')} › ${page}`, row),
+        one(`settings.${id}.${row}`, row, `${t('Settings')} › ${page}`, row),
       ),
     ];
   });
@@ -185,16 +185,16 @@ export function environmentEntries(): Entry[] {
       key: `use ${id ?? ''}`,
       kind: 'environment',
       title,
-      detail: id === active ? t('Đang dùng') : '',
+      detail: id === active ? t('In use') : '',
       active: id === active,
       picture,
-      action: t('Dùng môi trường này'),
+      action: t('Use this environment'),
       run: () => chooseEnvironment(id),
     });
   return [
     ...everyEnvironment()
       .filter(({ id }) => id !== GLOBALS)
       .map((node) => one(node.id, node.name, () => <ItemIcon node={node} column />)),
-    one(null, t('Không dùng môi trường'), () => <Layers2 size={14} aria-hidden />),
+    one(null, t('No environment'), () => <Layers2 size={14} aria-hidden />),
   ];
 }

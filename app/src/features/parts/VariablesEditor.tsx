@@ -63,26 +63,26 @@ export function VariablesEditor({ scope, rows, onChange, variables, tools }: Pro
   const all = two ? changeable(rows, local) : null;
 
   const hide = (index: number, row: VariableDoc) =>
-    attempt(t('Chưa cất được giá trị'), async () => {
+    attempt(t("Couldn't store the value"), async () => {
       const value = localOf(row.name)?.value ?? row.value;
       if (row.name && valueText(value)) {
         await call('variables.set', { scope, name: row.name, value, secret: true });
-        toast(t('Đã cất giá trị vào kho mã hóa'), {
+        toast(t('Value moved to the encrypted store'), {
           kind: 'ok',
-          description: t('Lưu lại để xóa nó khỏi file.'),
+          description: t('Save to remove it from the file.'),
         });
       }
       update(index, { secret: true, value: null });
     });
   const expose = async (index: number, row: VariableDoc) => {
     const ok = await confirm({
-      title: t('Bỏ bí mật cho “{name}”?', { name: row.name }),
-      message: t('Giá trị sẽ được ghi thành chữ thường vào file của workspace.'),
-      confirmLabel: t('Bỏ bí mật'),
+      title: t('Make “{name}” no longer secret?', { name: row.name }),
+      message: t('The value will be written as plain text in a workspace file.'),
+      confirmLabel: t('Make it plain'),
       danger: true,
     });
     if (!ok) return;
-    await attempt(t('Chưa đọc được giá trị'), async () => {
+    await attempt(t("Couldn't read the value"), async () => {
       const value = await call('variables.reveal', { scope, name: row.name });
       update(index, { secret: false, value: value ?? '' });
       await call('variables.forget', { scope, name: row.name });
@@ -90,17 +90,17 @@ export function VariablesEditor({ scope, rows, onChange, variables, tools }: Pro
   };
   /** File chỉ giữ tên mục. Giá trị cất riêng trên máy này được ưu tiên hơn, nên phải bỏ nó đi. */
   const link = (index: number, row: VariableDoc, place: string) =>
-    attempt(t('Chưa lấy được từ két'), async () => {
+    attempt(t("Couldn't use the vault value"), async () => {
       const own = row.name ? localOf(row.name) : undefined;
       const { name } = row;
       if (own && !own.removed) {
         const value = own.secret ? await call('variables.reveal', { scope, name }) : own.value;
         await call('variables.forget', { scope, name });
         const back = () =>
-          attempt(t('Chưa hoàn tác được'), () =>
+          attempt(t("Couldn't undo"), () =>
             call('variables.set', { scope, name, value, secret: own.secret }),
           );
-        undoable(t('Đã bỏ giá trị riêng của “{name}” để lấy từ két', { name }), back);
+        undoable(t('Removed the local value of “{name}” to use the vault instead', { name }), back);
       }
       update(index, { secret: true, value: place });
     });
@@ -111,18 +111,20 @@ export function VariablesEditor({ scope, rows, onChange, variables, tools }: Pro
     }
     const old = localOf(before);
     if (!before || !row.name || before === row.name || !old || localOf(row.name)) return;
-    void attempt(t('Chưa chuyển được giá trị sang tên mới'), () => copyValue(scope, old, row.name));
+    void attempt(t("Couldn't move the value to the new name"), () =>
+      copyValue(scope, old, row.name),
+    );
   };
 
   return (
-    <section aria-label={t('Biến')} className={styles.section}>
+    <section aria-label={t('Variables')} className={styles.section}>
       <header className={styles.header}>
-        <h3 className={styles.title}>{t('Biến')}</h3>
+        <h3 className={styles.title}>{t('Variables')}</h3>
         {tools}
         <div className={styles.headerEnd}>
           {all && (
             <>
-              <Tooltip content={t('Ghi mọi giá trị Current vào Initial')}>
+              <Tooltip content={t('Write every Current value into Initial')}>
                 <Button
                   size="sm"
                   disabled={!all.persist.length}
@@ -131,7 +133,7 @@ export function VariablesEditor({ scope, rows, onChange, variables, tools }: Pro
                   Persist all
                 </Button>
               </Tooltip>
-              <Tooltip content={t('Bỏ mọi giá trị Current')}>
+              <Tooltip content={t('Drop every Current value')}>
                 <Button
                   size="sm"
                   disabled={!all.reset.length}
@@ -143,7 +145,7 @@ export function VariablesEditor({ scope, rows, onChange, variables, tools }: Pro
             </>
           )}
           <IconButton
-            label={t('Hai cột Initial và Current')}
+            label={t('Initial and Current columns')}
             icon={Columns2}
             size="sm"
             active={two}
@@ -152,8 +154,12 @@ export function VariablesEditor({ scope, rows, onChange, variables, tools }: Pro
         </div>
       </header>
       <Table
-        label={t('Biến')}
-        columns={[t('Tên'), two ? { key: 'values', head: <PairHead /> } : t('Giá trị'), t('Mô tả')]}
+        label={t('Variables')}
+        columns={[
+          t('Name'),
+          two ? { key: 'values', head: <PairHead /> } : t('Value'),
+          t('Description'),
+        ]}
         onMove={move}
       >
         {list.map(({ key, row, extra }, index) => (
@@ -175,7 +181,9 @@ export function VariablesEditor({ scope, rows, onChange, variables, tools }: Pro
                 />
                 {!linkOf(row) && (
                   <IconButton
-                    label={row.secret ? t('Bỏ bí mật') : t('Giữ bí mật, không ghi vào file')}
+                    label={
+                      row.secret ? t('Make it plain') : t('Keep it secret, never written to a file')
+                    }
                     icon={row.secret ? Lock : LockOpen}
                     size="sm"
                     active={row.secret}
@@ -217,14 +225,14 @@ export function VariablesEditor({ scope, rows, onChange, variables, tools }: Pro
                       multiline
                       label={
                         two
-                          ? t('Initial, dòng {row}', { row: index + 1 })
-                          : t('Giá trị, dòng {row}', { row: index + 1 })
+                          ? t('Initial, row {row}', { row: index + 1 })
+                          : t('Value, row {row}', { row: index + 1 })
                       }
                       place={`/variables/${index}/value`}
                       value={valueText(row.value)}
                       onChange={(text) => update(index, { value: likeBefore(text, row.value) })}
                       variables={variables}
-                      placeholder={extra ? t('Giá trị') : undefined}
+                      placeholder={extra ? t('Value') : undefined}
                       dim={!row.enabled}
                     />
                   }
@@ -254,9 +262,9 @@ export function VariablesEditor({ scope, rows, onChange, variables, tools }: Pro
               <PlacedInput
                 place={`/variables/${index}/description`}
                 className={styles.description}
-                aria-label={t('Mô tả, dòng {row}', { row: index + 1 })}
+                aria-label={t('Description, row {row}', { row: index + 1 })}
                 value={row.description}
-                placeholder={extra ? t('Mô tả') : undefined}
+                placeholder={extra ? t('Description') : undefined}
                 onChange={(event) => update(index, { description: event.target.value })}
               />
             </Cell>
@@ -272,10 +280,10 @@ export function VariablesEditor({ scope, rows, onChange, variables, tools }: Pro
 function PairHead() {
   return (
     <span className={clsx(styles.pair, styles.pairHead)}>
-      <Tooltip content={t('Nằm trong file, chia sẻ được')}>
+      <Tooltip content={t('Stored in the file, can be shared')}>
         <span>Initial</span>
       </Tooltip>
-      <Tooltip content={t('Chỉ trên máy này, dùng khi gửi')}>
+      <Tooltip content={t('Only on this machine, used when sending')}>
         <span>Current</span>
       </Tooltip>
     </span>
@@ -300,7 +308,7 @@ function Values({
   );
 }
 
-const NotInFile = () => <span className={styles.none}>{t('Không nằm trong file')}</span>;
+const NotInFile = () => <span className={styles.none}>{t('Not in the file')}</span>;
 
 interface NameProps {
   row: VariableDoc;
@@ -325,12 +333,12 @@ function NameCell({ row, index, extra, variables, onChange, onRenamed, onRename 
     >
       <VariableField
         plain
-        label={t('Tên, dòng {row}', { row: index + 1 })}
+        label={t('Name, row {row}', { row: index + 1 })}
         place={`/variables/${index}/name`}
         value={row.name}
         onChange={onChange}
         variables={variables}
-        placeholder={extra ? t('Tên biến') : undefined}
+        placeholder={extra ? t('Variable name') : undefined}
         dim={!row.enabled}
         onKeyDown={(event) => {
           if (event.key !== 'F2' || !row.name) return;
@@ -356,14 +364,14 @@ function LocalNote({ scope, row, local, onKeep }: NoteProps) {
   const same = !local.removed && !local.secret && valueText(local.value) === valueText(row.value);
   if (same) return null;
   const forget = () =>
-    attempt(t('Chưa bỏ được giá trị riêng'), () => call('variables.forget', { scope, name }));
+    attempt(t("Couldn't clear the local value"), () => call('variables.forget', { scope, name }));
   const shown = local.secret ? '••••••' : valueText(local.value);
   return (
     <div className={styles.local}>
       <span className={styles.localValue}>
         {local.removed
-          ? t('Trên máy này, script đã xóa biến')
-          : t('Máy này đang dùng: {value}', { value: shown })}
+          ? t('On this machine, a script deleted the variable')
+          : t('This machine uses: {value}', { value: shown })}
       </span>
       {!local.removed && !local.secret && (
         <button
@@ -373,11 +381,11 @@ function LocalNote({ scope, row, local, onKeep }: NoteProps) {
             void forget();
           }}
         >
-          {t('Ghi vào file')}
+          {t('Write to file')}
         </button>
       )}
       <button type="button" onClick={() => void forget()}>
-        {t('Bỏ')}
+        {t('Clear')}
       </button>
     </div>
   );
@@ -391,10 +399,10 @@ function VaultLink({ place, onDrop }: { place: string; onDrop: () => void }) {
   return (
     <div className={styles.link}>
       <button type="button" className={styles.linkName} onClick={() => openVault(name)}>
-        {t('Từ két: {name}', { name })}
+        {t('From the vault: {name}', { name })}
       </button>
       {trouble && <span className={styles.trouble}>{trouble}</span>}
-      <IconButton label={t('Thôi lấy từ két')} icon={X} size="sm" onClick={onDrop} />
+      <IconButton label={t('Stop using the vault')} icon={X} size="sm" onClick={onDrop} />
     </div>
   );
 }

@@ -31,11 +31,11 @@ export function DatasetEditor({ id }: { id: string }) {
       <EditorHead
         id={id}
         icon={<Database size={16} aria-hidden />}
-        label={t('Tên dataset')}
+        label={t('Dataset name')}
         onRename={(name) => void rename(id, name)}
       >
         <Button size="sm" onClick={() => void openYaml(id)}>
-          {t('Sửa dạng YAML')}
+          {t('Edit as YAML')}
         </Button>
       </EditorHead>
       <Parts of="editorNotices" id={id} />
@@ -82,17 +82,17 @@ function Empty({ id }: { id: string }) {
   return (
     <EmptyState
       icon={Database}
-      title={t('Dataset chưa có nguồn')}
+      title={t('This dataset has no sources')}
       actions={
         <>
           <Button icon={FilePlus2} onClick={() => void addFile(id)}>
-            {t('Chọn file…')}
+            {t('Choose a file…')}
           </Button>
-          <Button onClick={() => void openGenerate(id)}>{t('Sinh dữ liệu…')}</Button>
+          <Button onClick={() => void openGenerate(id)}>{t('Generate data…')}</Button>
         </>
       }
     >
-      {t('Mỗi nguồn là một bảng hỏi được bằng SQL.')}
+      {t('Each source is a table you can query with SQL.')}
     </EmptyState>
   );
 }

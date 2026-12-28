@@ -22,7 +22,7 @@ describe('bấm ra ngoài hộp thoại', () => {
   it('đóng nó, trừ lần bấm thứ hai của cú bấm đúp vào nút vừa mở nó', async () => {
     const close = vi.fn();
     render(<Dialog title="Hỏi" onClose={close} onSubmit={nothing} />);
-    await focused(screen.getByRole('button', { name: 'Xong' }));
+    await focused(screen.getByRole('button', { name: 'Done' }));
     pressOutside(2);
     expect(close).not.toHaveBeenCalled();
     pressOutside(1);
@@ -86,7 +86,7 @@ describe('con trỏ khi hộp thoại vừa mở', () => {
     const { rerender } = render(box(true));
     await focused(screen.getByRole('dialog'));
     rerender(box(false));
-    expect(screen.getByRole('button', { name: 'Xong' })).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Done' })).toHaveFocus();
 
     screen.getByRole('button', { name: 'Khác' }).focus();
     rerender(box(true));
@@ -103,7 +103,7 @@ describe('con trỏ khi hộp thoại vừa mở', () => {
     await Promise.resolve();
     rerender(box(false));
     expect(screen.getByRole('dialog')).not.toHaveFocus();
-    await focused(screen.getByRole('button', { name: 'Xong' }));
+    await focused(screen.getByRole('button', { name: 'Done' }));
 
     screen.getByRole('dialog').focus();
     expect(screen.getByRole('dialog')).toHaveFocus();
@@ -111,10 +111,10 @@ describe('con trỏ khi hộp thoại vừa mở', () => {
 
   it('nằm ở nút chính, trừ khi nút đó làm mất dữ liệu', async () => {
     const { unmount } = render(<Dialog title="Hỏi" onClose={nothing} onSubmit={nothing} />);
-    await focused(screen.getByRole('button', { name: 'Xong' }));
+    await focused(screen.getByRole('button', { name: 'Done' }));
     unmount();
     render(<Dialog title="Xóa?" danger onClose={nothing} onSubmit={nothing} />);
-    await focused(screen.getByRole('button', { name: 'Hủy' }));
+    await focused(screen.getByRole('button', { name: 'Cancel' }));
   });
 });
 

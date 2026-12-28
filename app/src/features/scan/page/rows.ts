@@ -12,23 +12,23 @@ const RANK: Record<ScanConfidence, number> = { certain: 3, high: 2, medium: 1, l
 export function confidenceName(confidence: ScanConfidence): string {
   switch (confidence) {
     case 'certain':
-      return t('Chắc chắn');
+      return t('Certain');
     case 'high':
-      return t('Khả năng cao');
+      return t('Likely');
     case 'medium':
-      return t('Có thể');
+      return t('Possible');
     case 'low':
-      return t('Nghi ngờ');
+      return t('Doubtful');
   }
 }
 
 export function statusName({ status, committed }: ScanValue): string {
   const names: Record<ScanStatus, () => string> = {
-    new: () => t('Mới'),
-    stored: () => (committed ? t('Đã cất, chưa thu hồi') : t('Đã cất')),
-    revoked: () => t('Đã thu hồi'),
-    ignored: () => t('Không phải bí mật'),
-    accepted: () => (committed ? t('Chấp nhận, chưa thu hồi') : t('Chấp nhận để vậy')),
+    new: () => t('New'),
+    stored: () => (committed ? t('Moved, not revoked') : t('Moved§stored')),
+    revoked: () => t('Revoked'),
+    ignored: () => t('Not a secret'),
+    accepted: () => (committed ? t('Accepted, not revoked') : t('Accept as it is')),
   };
   return names[status]();
 }

@@ -43,15 +43,15 @@ async function tryNow(name: string, store: string, place: string): Promise<void>
   try {
     const { length, fields } = await call('vault.tryPlace', { store, place });
     if (length !== null) return;
-    toast(t('Đã lưu “{name}” nhưng chưa chọn trường nào', { name }), {
+    toast(t('Saved “{name}” but no field is chosen yet', { name }), {
       kind: 'warn',
-      description: t('Secret này có nhiều trường: {fields}. Sửa mục để chọn một.', {
+      description: t('This secret has several fields: {fields}. Edit the item to choose one.', {
         fields: fields.join(', '),
       }),
       timeout: 20_000,
     });
   } catch (error) {
-    toast(t('Đã lưu “{name}” nhưng chưa lấy thử được', { name }), {
+    toast(t("Saved “{name}”, but couldn't fetch it yet", { name }), {
       kind: 'warn',
       description: errorMessage(error),
       timeout: 20_000,
@@ -87,9 +87,9 @@ function ItemDialog({ item, uses = 0, draft = {}, close }: Props) {
   const others = useVaultItems().filter(({ id }) => id !== item?.id);
   const typed = name.trim().normalize();
   const nameProblem = /[{}]/.test(name)
-    ? t('Tên không được có dấu ngoặc nhọn')
+    ? t("The name can't contain braces")
     : others.some((one) => one.name === typed)
-      ? t('Trong két đã có mục tên này')
+      ? t('The vault already has an item with this name')
       : null;
 
   const show = async (next: boolean) => {
@@ -147,8 +147,8 @@ function ItemDialog({ item, uses = 0, draft = {}, close }: Props) {
   const isRenamed = item !== undefined && uses > 0 && typed !== item.name;
   return (
     <Dialog
-      title={item ? t('Sửa “{name}”', { name: item.name }) : t('Thêm vào két')}
-      submitLabel={item ? t('Lưu') : t('Thêm')}
+      title={item ? t('Edit “{name}”', { name: item.name }) : t('Add to the vault')}
+      submitLabel={item ? t('Save') : t('Add')}
       submitDisabled={!typed || nameProblem !== null || (isLinked && (!store || !place.trim()))}
       busy={busy}
       onClose={() => close()}
@@ -156,29 +156,32 @@ function ItemDialog({ item, uses = 0, draft = {}, close }: Props) {
     >
       {problem && <Banner kind="error">{problem}</Banner>}
       <TextField
-        label={t('Tên')}
+        label={t('Name')}
         value={name}
         onChange={setName}
         error={nameProblem}
         hint={
           isRenamed
-            ? t('{count} chỗ trong workspace này còn viết tên cũ, phải sửa lại theo.', {
-                count: uses,
-              })
+            ? t(
+                '{count} {count:place|places} in this workspace still {count:uses|use} the old name and will need updating.',
+                {
+                  count: uses,
+                },
+              )
             : undefined
         }
-        placeholder={t('ví dụ Khóa Stripe')}
+        placeholder={t('e.g. Stripe key')}
         selectOnFocus={!item}
         {...(item || draft.name ? {} : { 'data-first-focus': true })}
       />
-      <Field id={sourceId} label={t('Giá trị nằm ở')}>
+      <Field id={sourceId} label={t('Where the value lives')}>
         <span id={sourceId}>
           <Segmented
-            label={t('Giá trị nằm ở')}
+            label={t('Where the value lives')}
             value={source}
             options={[
-              { value: 'here', label: t('Trong két') },
-              { value: 'store', label: t('Kho ngoài') },
+              { value: 'here', label: t('In the vault') },
+              { value: 'store', label: t('External store') },
             ]}
             onChange={setSource}
           />
@@ -187,13 +190,15 @@ function ItemDialog({ item, uses = 0, draft = {}, close }: Props) {
       {isLinked ? (
         <>
           {hasKept && (
-            <Banner kind="warn">{t('Giá trị đang giữ trong két sẽ bị xóa khi lưu.')}</Banner>
+            <Banner kind="warn">
+              {t('The value kept in the vault will be deleted when you save.')}
+            </Banner>
           )}
           <LinkFields store={store} place={place} onStore={setStore} onPlace={setPlace} />
         </>
       ) : (
         <SecretField
-          label={t('Giá trị')}
+          label={t('Value')}
           value={value ?? (seen ? read : '')}
           onChange={(next) => setValue(next)}
           seen={seen}
@@ -201,7 +206,7 @@ function ItemDialog({ item, uses = 0, draft = {}, close }: Props) {
           hint={
             value !== null && value.length > 0 && value.length < MASKED_FROM
               ? t(
-                  'Ngắn hơn {count} ký tự thì app không che được trong lịch sử, console và kết quả gửi.',
+                  "The app can't mask values shorter than {count} characters in history, the console and results.",
                   { count: MASKED_FROM },
                 )
               : undefined
@@ -209,19 +214,19 @@ function ItemDialog({ item, uses = 0, draft = {}, close }: Props) {
           firstFocus={Boolean(!item && draft.name && !draft.value)}
           placeholder={
             hasKept && value === null
-              ? t('Đang có giá trị. Gõ vào đây để thay.')
-              : t('Để trống rồi điền sau cũng được')
+              ? t('Has a value. Type here to replace it.')
+              : t('You can leave this empty and fill it in later')
           }
         />
       )}
       <Field
         id={domainsId}
-        label={t('Chỉ gửi tới')}
+        label={t('Only sent to')}
         hint={
           isLinked && !domains.trim()
-            ? t('Nên điền: giá trị lấy từ kho chỉ được gửi tới những máy này.')
+            ? t('Recommended: a value from a store is only sent to these hosts.')
             : t(
-                'Mỗi dòng một máy, viết như api.example.com hoặc *.example.com, thêm cổng nếu cần. Để trống là gửi tới máy nào cũng được.',
+                'One host per line, like api.example.com or *.example.com, with a port if needed. Leave empty to allow any host.',
               )
         }
       >
@@ -236,10 +241,10 @@ function ItemDialog({ item, uses = 0, draft = {}, close }: Props) {
         />
       </Field>
       <TextField
-        label={t('Ghi chú')}
+        label={t('Note')}
         value={note}
         onChange={setNote}
-        placeholder={t('Lấy ở đâu, của ai, khi nào hết hạn')}
+        placeholder={t('Where it came from, whose it is, when it expires')}
       />
     </Dialog>
   );

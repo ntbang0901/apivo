@@ -35,17 +35,17 @@ function EditValue({
   const isBroken = typeof parsed === 'string';
   return (
     <Dialog
-      title={t('Sửa {key}', { key: name })}
+      title={t('Edit {key}', { key: name })}
       size="md"
       onClose={() => close()}
       onSubmit={() => !isBroken && close(parsed)}
-      submitLabel={t('Lưu')}
+      submitLabel={t('Save')}
       submitDisabled={isBroken}
     >
       <textarea
         data-first-focus
         className={`${styles.area} mono`}
-        aria-label={t('Giá trị JSON')}
+        aria-label={t('JSON value')}
         aria-invalid={isBroken}
         rows={14}
         // Không ngắt dòng: giá trị dài vài chục nghìn dòng mà ngắt dòng thì mở mất nhiều giây.
@@ -56,12 +56,12 @@ function EditValue({
       />
       {isMasked(old) && (
         <p className={styles.note}>
-          {t('Chỗ hiện {mask} là bí mật đang được che. Muốn sửa thì gõ giá trị thật vào chỗ đó.', {
+          {t('Parts shown as {mask} are hidden secrets. To save, type the real value there.', {
             mask: MASK,
           })}
         </p>
       )}
-      {isBroken && <p className={styles.broken}>{t('JSON chưa đúng: {why}', { why: parsed })}</p>}
+      {isBroken && <p className={styles.broken}>{t('Invalid JSON: {why}', { why: parsed })}</p>}
     </Dialog>
   );
 }

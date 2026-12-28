@@ -34,14 +34,14 @@ interface KindProps {
 function KindSelect({ name, kind, forced, onForce }: KindProps) {
   return (
     <Select
-      label={t('Kiểu của cột {name}', { name })}
+      label={t('Type of column {name}', { name })}
       size="sm"
       plain
       value={forced ?? 'auto'}
       onChange={(next: Choice) => onForce(name, next === 'auto' ? null : next)}
       display={forced ? undefined : kindName(kind)}
       options={[
-        { value: 'auto', label: t('Tự đoán') },
+        { value: 'auto', label: t('Detect') },
         { value: 'text', label: kindName('text') },
         { value: 'number', label: kindName('number') },
         { value: 'boolean', label: kindName('boolean') },
@@ -53,7 +53,7 @@ function KindSelect({ name, kind, forced, onForce }: KindProps) {
 /** Vài dòng đầu đúng như sẽ nạp, để thấy ngay cách đọc sai. */
 export function PreviewTable({ look, forced = {}, onForce, shown = SHOWN }: Props) {
   return (
-    <section className={styles.preview} aria-label={t('Xem trước')}>
+    <section className={styles.preview} aria-label={t('Preview')}>
       <table>
         <thead>
           <tr>

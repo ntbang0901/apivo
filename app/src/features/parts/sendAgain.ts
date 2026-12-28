@@ -11,6 +11,6 @@ export async function sendAgain(id: string): Promise<void> {
     if (kind && kind !== 'request') await itemKindOf(kind)?.go.run(id);
     else await sendRequest(id);
   } catch (error) {
-    toastError(t('Chưa gửi được'), error);
+    toastError(t("Couldn't send"), error);
   }
 }

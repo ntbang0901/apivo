@@ -25,7 +25,9 @@ export function EarlyRows({ source }: { source: SourceDoc }) {
     look && (
       <div className={styles.early}>
         <p className={styles.note}>
-          {t('Xem trước {count} dòng đầu.', { count: formatNumber(look.rows.length) })}
+          {t('Previewing the first {count} {count:row|rows}.', {
+            count: formatNumber(look.rows.length),
+          })}
         </p>
         <PreviewTable look={look} shown={look.rows.length} />
       </div>

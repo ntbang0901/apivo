@@ -78,12 +78,12 @@ function MismatchNote({ found, view }: { found: Mismatch; view: RefObject<Editor
       kind="warn"
       actions={
         <Button size="sm" onClick={show}>
-          {t('Tới dòng {line}', { line: formatNumber(found.line) })}
+          {t('Go to line {line}', { line: formatNumber(found.line) })}
         </Button>
       }
     >
       {found.count > 1
-        ? t('{message} (và {count} chỗ khác)', {
+        ? t('{message} (and {count} more)', {
             message: found.message,
             count: formatNumber(found.count - 1),
           })

@@ -64,8 +64,8 @@ function Screen() {
     <div className={styles.blank}>
       <EmptyState
         icon={CircleAlert}
-        title={t('Không mở được app')}
-        actions={<Button onClick={() => void start()}>{t('Thử lại')}</Button>}
+        title={t("The app couldn't start")}
+        actions={<Button onClick={() => void start()}>{t('Try again')}</Button>}
       >
         {problem}
       </EmptyState>

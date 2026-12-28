@@ -110,7 +110,7 @@ function Columns({ swapped }: { swapped: boolean }) {
       </FoldingPanel>,
       <Divider
         key="sidebar edge"
-        label={t('Cỡ của thanh bên')}
+        label={t('Sidebar size')}
         hidden={!docked.sidebar}
         onReset={() => resetSize('sidebar')}
         onNudge={(by) => nudgeSize('sidebar', swapped ? -by : by)}
@@ -119,7 +119,7 @@ function Columns({ swapped }: { swapped: boolean }) {
     [
       <Divider
         key="panel edge"
-        label={t('Cỡ của khung phải')}
+        label={t('Right panel size')}
         hidden={!docked.sidePanel}
         onReset={() => resetSize('side-panel')}
         onNudge={(by) => nudgeSize('side-panel', swapped ? by : -by)}
@@ -175,7 +175,7 @@ function Center() {
         <EditorArea />
       </Panel>
       <Divider
-        label={t('Cỡ của khung dưới')}
+        label={t('Bottom panel size')}
         hidden={drawer === null}
         onReset={() => resetSize('drawer')}
         onNudge={(by) => nudgeSize('drawer', -by)}

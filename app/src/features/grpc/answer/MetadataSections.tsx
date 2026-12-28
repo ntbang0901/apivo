@@ -30,9 +30,9 @@ function List({ id, part, empty }: { id: string; part: 'headers' | 'trailers'; e
 }
 
 export const MetadataSection = ({ id }: { id: string }) => (
-  <List id={id} part="headers" empty={t('Server không gửi metadata nào')} />
+  <List id={id} part="headers" empty={t('The server sent no metadata')} />
 );
 
 export const TrailersSection = ({ id }: { id: string }) => (
-  <List id={id} part="trailers" empty={t('Server không gửi trailer nào')} />
+  <List id={id} part="trailers" empty={t('The server sent no trailers')} />
 );

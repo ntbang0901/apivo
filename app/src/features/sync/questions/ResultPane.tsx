@@ -47,7 +47,7 @@ export function ResultPane({ question, picks, reveal, onReset }: Props) {
       stale = true;
     };
   }, [id, chosen, reveal, current, other]);
-  const left = useMemo(() => ({ title: t('Bản đang dùng'), text: current }), [current]);
+  const left = useMemo(() => ({ title: t('Current version'), text: current }), [current]);
   // Chọn một chỗ nằm sâu trong file thì khung cuộn tới đúng chỗ vừa đổi.
   const view = useRef<CompareHandle>(null);
   const before = useRef(current);
@@ -55,20 +55,20 @@ export function ResultPane({ question, picks, reveal, onReset }: Props) {
     if (mixed !== null) view.current?.bring(changedLine(before.current, mixed));
     before.current = mixed ?? current;
   }, [mixed, current]);
-  const right = useMemo(() => ({ title: t('Kết quả ghép'), text: mixed ?? '' }), [mixed]);
+  const right = useMemo(() => ({ title: t('Merge result'), text: mixed ?? '' }), [mixed]);
   return (
-    <section className={styles.result} aria-label={t('Kết quả ghép')}>
+    <section className={styles.result} aria-label={t('Merge result')}>
       <header className={styles.resultHead}>
-        <h3 className={styles.spotTitle}>{t('Kết quả ghép')}</h3>
+        <h3 className={styles.spotTitle}>{t('Merge result')}</h3>
         <span className={styles.count} role="status">
-          {t('{version}: {picked} trên {count} chỗ', {
+          {t('{version}: {picked} of {count}', {
             picked: picks.length,
             count: spots.length,
             version: otherName(question),
           })}
         </span>
         <Button size="sm" variant="ghost" disabled={!picks.length} onClick={onReset}>
-          {t('Đặt lại')}
+          {t('Reset')}
         </Button>
       </header>
       {problem ? (
@@ -77,7 +77,7 @@ export function ResultPane({ question, picks, reveal, onReset }: Props) {
         </p>
       ) : mixed === null ? (
         <p className={styles.same}>
-          {t('Giống hệt bản đang dùng. Chọn bản kia ở chỗ nào thì chỗ đó đổi ở đây.')}
+          {t('Same as the current version. Choose the other version above to see the change here.')}
         </p>
       ) : (
         <CompareView ref={view} bare layout="lines" left={left} right={right} />

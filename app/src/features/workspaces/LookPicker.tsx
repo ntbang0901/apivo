@@ -35,7 +35,7 @@ export function LookPicker({ workspace }: { workspace: WorkspaceInfo }) {
       try {
         await paintWorkspace(next, shared);
       } catch (error) {
-        toastError(t('Chưa đổi được màu'), error);
+        toastError(t("Couldn't change the color"), error);
         wearLook(lookOf(workspace));
       }
       setTrying((now) => (now === shown ? null : now));
@@ -58,15 +58,15 @@ export function LookPicker({ workspace }: { workspace: WorkspaceInfo }) {
         <>
           <Notes accent={look.accent} themes={themes} />
           <div className={styles.line}>
-            <span>{t('Phủ màu lên nền')}</span>
+            <span>{t('Tint the background')}</span>
             <Segmented
-              label={t('Phủ màu lên nền')}
+              label={t('Tint the background')}
               size="md"
               value={look.tint}
               options={[
-                { value: 'none', label: t('Không§phủ màu') },
-                { value: 'soft', label: t('Nhẹ') },
-                { value: 'strong', label: t('Đậm') },
+                { value: 'none', label: t('None') },
+                { value: 'soft', label: t('Light§weight') },
+                { value: 'strong', label: t('Strong') },
               ]}
               onChange={(tint) => paint({ ...look, tint }, isShared)}
             />
@@ -82,14 +82,14 @@ export function LookPicker({ workspace }: { workspace: WorkspaceInfo }) {
             ))}
           </div>
           <div className={styles.line}>
-            <span>{t('Ai thấy màu này')}</span>
+            <span>{t('Who sees this color')}</span>
             <Segmented
-              label={t('Ai thấy màu này')}
+              label={t('Who sees this color')}
               size="md"
               value={isShared ? 'shared' : 'own'}
               options={[
-                { value: 'own', label: t('Chỉ máy này') },
-                { value: 'shared', label: t('Mọi người mở workspace') },
+                { value: 'own', label: t('Only this machine') },
+                { value: 'shared', label: t('Everyone who opens it') },
               ]}
               onChange={move}
             />
@@ -99,7 +99,9 @@ export function LookPicker({ workspace }: { workspace: WorkspaceInfo }) {
       {ownLook && sharedLook && (
         <div className={styles.line}>
           <span className={styles.note}>
-            {t('Workspace còn có màu chung trong {manifest}, máy này đang không dùng nó.')}
+            {t(
+              'The workspace also has a shared color in {manifest}, which this machine is not using.',
+            )}
           </span>
           <Button
             size="sm"
@@ -108,7 +110,7 @@ export function LookPicker({ workspace }: { workspace: WorkspaceInfo }) {
               paint(null, false);
             }}
           >
-            {t('Dùng màu chung')}
+            {t('Use the shared color')}
           </Button>
         </div>
       )}
@@ -135,13 +137,15 @@ function Notes({ accent, themes }: { accent: string; themes: Theme[] }) {
     <>
       {looksLikeDanger(accent) && (
         <p className={styles.danger}>
-          {t('Màu này gần với đỏ của lỗi và của môi trường chạy thật, nên dễ nhìn nhầm.')}
+          {t(
+            'This color is close to the red used for errors and live environments, so it is easy to misread.',
+          )}
         </p>
       )}
       {isShifted && (
         <p className={styles.note}>
           {t(
-            'App chỉnh độ sáng của màu này cho từng theme để chữ luôn đọc được, như hai mẫu dưới.',
+            'The app adjusts how bright this color is in each theme so text stays readable, as shown below.',
           )}
         </p>
       )}

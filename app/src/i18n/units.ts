@@ -22,7 +22,7 @@ export function formatMs(ms: number): string {
   if (ms < 1000) return `${formatNumber(ms, ms < 10 ? 1 : 0)} ms`;
   if (ms < 60_000) return `${short(ms / 1000)} s`;
   const minutes = Math.floor(ms / 60_000);
-  return t('{minutes} phút {seconds} s', {
+  return t('{minutes} min {seconds} s', {
     minutes,
     seconds: formatNumber((ms % 60_000) / 1000, 0),
   });

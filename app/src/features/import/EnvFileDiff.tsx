@@ -11,9 +11,9 @@ import styles from './EnvFileDiff.module.css';
 import { fileNameOf, updateFromFile, useEnvFiles } from './envFiles';
 
 const KINDS: Record<EnvChange['kind'], { label: () => string; tone: Tone }> = {
-  added: { label: () => t('Thêm'), tone: 'ok' },
-  changed: { label: () => t('Đổi'), tone: 'info' },
-  removed: { label: () => t('Bỏ, không còn trong file'), tone: 'warn' },
+  added: { label: () => t('Add'), tone: 'ok' },
+  changed: { label: () => t('Changed'), tone: 'info' },
+  removed: { label: () => t('Remove, no longer in the file'), tone: 'warn' },
 };
 
 export function openDifferences(environment: string): void {
@@ -46,12 +46,12 @@ function EnvFileDiff({ environment, close }: Props) {
   };
   return (
     <Dialog
-      title={t('File {file} đã đổi', { file: fileNameOf(path) })}
-      description={t('Cập nhật thì môi trường “{name}” lấy các giá trị mới dưới đây.', {
+      title={t('{file} has changed', { file: fileNameOf(path) })}
+      description={t('Updating gives the environment “{name}” the new values below.', {
         name: nodeOf(environment)?.name ?? '',
       })}
       size="md"
-      submitLabel={t('Cập nhật')}
+      submitLabel={t('Update')}
       submitDisabled={!changes}
       busy={busy}
       onClose={close}
@@ -59,7 +59,7 @@ function EnvFileDiff({ environment, close }: Props) {
     >
       {problem && <Banner kind="error">{problem}</Banner>}
       {changes?.length === 0 && (
-        <p>{t('Giá trị vẫn như cũ, chỉ có chú thích trong file là khác.')}</p>
+        <p>{t('The values are the same. Only the comments in the file differ.')}</p>
       )}
       {changes && changes.length > 0 && (
         <ul className={styles.list}>
@@ -80,11 +80,11 @@ function Change({ change: { name, kind, secret, before, after } }: { change: Env
       <Badge tone={tone}>{label()}</Badge>
       <span className={styles.values}>
         {secret ? (
-          t('Giá trị bí mật nên không hiện ở đây')
+          t('Secret value, not shown here')
         ) : (
           <>
-            {before !== null && <del>{before || t('trống')}</del>}
-            {after !== null && <ins>{after || t('trống')}</ins>}
+            {before !== null && <del>{before || t('empty')}</del>}
+            {after !== null && <ins>{after || t('empty')}</ins>}
           </>
         )}
       </span>

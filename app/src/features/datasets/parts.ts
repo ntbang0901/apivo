@@ -27,7 +27,7 @@ async function read(id: string): Promise<{ draft: DatasetDoc; saved: DatasetDoc 
  * viết dở ở view khác vẫn là chữ chưa lưu. `next` được gọi cho cả file lẫn bản đang sửa.
  */
 export async function change(id: string, next: Change): Promise<boolean> {
-  const done = await attempt(t('Chưa lưu được'), async () => {
+  const done = await attempt(t("Couldn't save"), async () => {
     await amendItem<'dataset'>(id, (doc) => ({ ...doc, ...next(doc) }));
     return true;
   });
@@ -72,7 +72,7 @@ export async function renamePart(
   const docs = await read(id);
   if (!docs) return;
   // Tên bảng đổi thì các view đang đọc nó cũng phải đổi theo, cả câu trong file lẫn câu đang sửa.
-  const queries = await attempt(t('Chưa đổi được tên'), async () => {
+  const queries = await attempt(t("Couldn't rename it"), async () => {
     const found = new Map<string, string>();
     for (const doc of [docs.saved, docs.draft]) {
       const { views } = await call('dataset.renameSource', { doc, source: part, name });
@@ -93,7 +93,7 @@ export async function removePart(id: string, kind: Part, part: string): Promise<
   const at = docs?.saved[list].findIndex((one) => one.id === part) ?? -1;
   const found = docs?.saved[list][at];
   if (!docs || !found) return;
-  const usage = await attempt(t('Chưa xóa được'), () =>
+  const usage = await attempt(t("Couldn't delete it"), () =>
     call('dataset.usage', { id, doc: docs.draft, part }),
   );
   if (!usage) return;
@@ -102,12 +102,12 @@ export async function removePart(id: string, kind: Part, part: string): Promise<
     const sure = await confirm({
       title:
         kind === 'source'
-          ? t('Bỏ nguồn “{name}”?', { name: found.name })
-          : t('Bỏ view “{name}”?', { name: found.name }),
-      message: t('Những chỗ này đang dùng nó và sẽ không chạy được: {users}.', {
+          ? t('Remove source “{name}”?', { name: found.name })
+          : t('Remove view “{name}”?', { name: found.name }),
+      message: t('These use it and will stop working: {users}.', {
         users: users.join(', '),
       }),
-      confirmLabel: kind === 'source' ? t('Bỏ nguồn') : t('Bỏ view'),
+      confirmLabel: kind === 'source' ? t('Remove source') : t('Remove view'),
       danger: true,
     });
     if (!sure) return;
@@ -119,8 +119,8 @@ export async function removePart(id: string, kind: Part, part: string): Promise<
   if (!done) return;
   undoable(
     kind === 'source'
-      ? t('Đã bỏ nguồn “{name}”. File dữ liệu vẫn còn.', { name: found.name })
-      : t('Đã bỏ view “{name}”', { name: found.name }),
+      ? t('Removed source “{name}”. The data file is still there.', { name: found.name })
+      : t('Removed view “{name}”', { name: found.name }),
     async () => {
       await change(id, (doc) => ({ [list]: doc[list].toSpliced(at, 0, found as never) }));
       if (typed !== undefined) writeQuery(id, part, typed);
@@ -134,11 +134,11 @@ export async function removeDataset(id: string): Promise<void> {
   const usage = await call('dataset.usage', { id }).catch(() => null);
   if (usage?.runs.length) {
     const sure = await confirm({
-      title: t('Xóa dataset “{name}”?', { name: nodeName(id) }),
-      message: t('Những cách chạy này đang lấy dữ liệu từ nó: {runs}.', {
+      title: t('Delete dataset “{name}”?', { name: nodeName(id) }),
+      message: t('These run configurations read data from it: {runs}.', {
         runs: usage.runs.join(', '),
       }),
-      confirmLabel: t('Xóa'),
+      confirmLabel: t('Delete'),
       danger: true,
     });
     if (!sure) return;

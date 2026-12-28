@@ -60,38 +60,34 @@ export function ItemTable({ items, uses, order, onOrder, picked, onPick }: Props
   };
   return (
     <div ref={box} className={styles.scroll}>
-      <table
-        className={styles.table}
-        aria-label={t('Các mục trong két')}
-        aria-rowcount={items.length}
-      >
+      <table className={styles.table} aria-label={t('Vault items')} aria-rowcount={items.length}>
         <thead>
           <tr>
             <th scope="col" className={styles.pick}>
               <Checkbox
                 hideLabel
-                label={t('Chọn tất cả')}
+                label={t('Select all')}
                 checked={chosen > 0 && chosen === items.length}
                 indeterminate={chosen > 0 && chosen < items.length}
                 onChange={(on) => onPick(new Set(on ? items.map(({ id }) => id) : []))}
               />
             </th>
-            {heading('name', t('Tên'))}
+            {heading('name', t('Name'))}
             <th scope="col" className={styles.secret}>
-              {t('Giá trị')}
+              {t('Value')}
             </th>
             <th scope="col" className={styles.domains}>
-              {t('Chỉ gửi tới')}
+              {t('Only sent to')}
             </th>
             <th scope="col" className={styles.used}>
-              {t('Dùng ở')}
+              {t('Used in')}
             </th>
-            {heading('usedAt', t('Dùng lần cuối'))}
+            {heading('usedAt', t('Last used'))}
             <th scope="col" className={styles.on}>
-              {t('Bật')}
+              {t('On')}
             </th>
             <th scope="col" className={styles.buttons}>
-              <span className="sr-only">{t('Thao tác')}</span>
+              <span className="sr-only">{t('Actions')}</span>
             </th>
           </tr>
         </thead>

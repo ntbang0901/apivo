@@ -16,7 +16,7 @@ export function Folded<T>({ entries, render }: { entries: T[]; render: (entry: T
       {more > 0 && (
         <li>
           <button type="button" className={styles.link} onClick={() => setAll(true)}>
-            {t('Xem thêm {count} chỗ', { count: more })}
+            {t('Show {count} more', { count: more })}
           </button>
         </li>
       )}

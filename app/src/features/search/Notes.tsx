@@ -19,7 +19,7 @@ export function Notes() {
       {hidden > 0 && (
         <Banner>
           {t(
-            'Đang hiện {shown} chỗ đầu, còn {hidden} chỗ nữa. Gõ rõ hơn hoặc lọc bớt để thấy hết.',
+            'Showing the first {shown} matches, {hidden} more are hidden. Type more or add a filter to see them all.',
             {
               shown: formatNumber(shown),
               hidden: formatNumber(hidden),
@@ -30,16 +30,19 @@ export function Notes() {
       {skipped.length > 0 && (
         <Banner kind="warn">
           {t(
-            'Biểu thức này phải thử quá nhiều cách nên một phần của {names} chưa được tìm. Hãy viết biểu thức đơn giản hơn.',
+            'This expression takes too many steps, so parts of {names} were not searched. Try a simpler expression.',
             { names: listed(skipped, MOST_NAMED) },
           )}
         </Banner>
       )}
       {unread.length > 0 && (
         <Banner kind="warn">
-          {t('File của {names} bị hỏng nên chưa được tìm. Mở ra từ cây để xem lỗi.', {
-            names: listed(unread, MOST_NAMED),
-          })}
+          {t(
+            'The files of {names} are broken, so they were not searched. Open them from the tree to see why.',
+            {
+              names: listed(unread, MOST_NAMED),
+            },
+          )}
         </Banner>
       )}
     </>
@@ -51,7 +54,7 @@ export function Nothing() {
   if (busy) {
     return (
       <BusyLine size={16} className={styles.waiting}>
-        {t('Đang tìm…')}
+        {t('Searching…')}
       </BusyLine>
     );
   }
@@ -60,7 +63,7 @@ export function Nothing() {
     return (
       <p className={styles.hint}>
         {t(
-          'Tìm trong tên, địa chỉ, header, body, script, tài liệu, biến và ví dụ. Giá trị của biến bí mật không được tìm, chữ trong ô bí mật không hiện ra.',
+          'Searches names, addresses, headers, bodies, scripts, docs, variables and examples. Secret variables are never searched, and text in secret fields is never shown.',
         )}
       </p>
     );
@@ -70,8 +73,8 @@ export function Nothing() {
     wanted.places.length || wanted.methods.length || wanted.tags.length || wanted.within,
   );
   return (
-    <EmptyState title={t('Không tìm thấy gì khớp')}>
-      {isFiltered && t('Đang lọc bớt chỗ tìm. Bỏ lọc để tìm trong cả workspace.')}
+    <EmptyState title={t('Nothing matches')}>
+      {isFiltered && t('Filters are on. Clear them to search the whole workspace.')}
     </EmptyState>
   );
 }

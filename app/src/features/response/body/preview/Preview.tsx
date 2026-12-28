@@ -22,7 +22,7 @@ export function Preview({ view, info: { kind, charset, svg, piece } }: Props) {
   if (kind === 'html') {
     return (
       <iframe
-        title={t('Trang mà server trả về')}
+        title={t('Page returned by the server')}
         src={responseUrl(`${view.id}/page/${charset}`)}
         sandbox=""
         className={styles.page}
@@ -41,17 +41,17 @@ export function Preview({ view, info: { kind, charset, svg, piece } }: Props) {
 function PieceOnly({ piece }: { piece: MediaPiece }) {
   if (piece === 'opening') {
     return (
-      <EmptyState title={t('Response này chỉ là phần đầu của file')}>
+      <EmptyState title={t('This response is only the start of the file')}>
         {t(
-          'Nó mô tả file nhưng chưa có hình hay tiếng nào để phát. Request đang xin một đoạn của file, thường do header Range hoặc tham số như bytestart và byteend. Bỏ chúng đi rồi gửi lại để lấy cả file.',
+          'It describes the file but holds no picture or sound to play. The request asks for one part of the file, usually through a Range header or parameters like bytestart and byteend. Remove them and send again to get the whole file.',
         )}
       </EmptyState>
     );
   }
   return (
-    <EmptyState title={t('Response này chỉ là một đoạn giữa của file')}>
+    <EmptyState title={t('This response is only a middle part of the file')}>
       {t(
-        'Đoạn này thiếu phần đầu của file nên không phát riêng được. Request đang xin một đoạn của file, thường do header Range hoặc tham số như bytestart và byteend. Bỏ chúng đi rồi gửi lại để lấy cả file.',
+        "It can't play on its own without the start of the file. The request asks for one part of the file, usually through a Range header or parameters like bytestart and byteend. Remove them and send again to get the whole file.",
       )}
     </EmptyState>
   );
@@ -61,7 +61,7 @@ function Player({ kind, url: source }: { kind: ContentKind; url: string }) {
   const [failed, setFailed] = useState(false);
   const fail = () => setFailed(true);
   const url = usePlayable(source, fail);
-  if (failed) return <Unreadable title={t('Không phát được nội dung này')} />;
+  if (failed) return <Unreadable title={t("This content can't be played")} />;
   if (!url) return null;
   return (
     <div className={styles.media}>

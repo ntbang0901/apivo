@@ -33,19 +33,19 @@ export function ConsoleBar(props: Props) {
   return (
     <div className={styles.bar}>
       <Segmented
-        label={t('Lọc theo loại')}
+        label={t('Filter by type')}
         value={filter}
         options={[
-          { value: 'all', label: t('Tất cả') },
-          { value: 'error', label: t('Lỗi') },
-          { value: 'warn', label: t('Cảnh báo') },
-          { value: 'log', label: t('Script in ra') },
-          { value: 'network', label: t('Mạng') },
+          { value: 'all', label: t('All') },
+          { value: 'error', label: t('Errors') },
+          { value: 'warn', label: t('Warnings') },
+          { value: 'log', label: t('Script output') },
+          { value: 'network', label: t('Network') },
         ]}
         onChange={onFilter}
       />
       <SearchField
-        label={t('Tìm trong console')}
+        label={t('Search the console')}
         value={query}
         onChange={onQuery}
         className={styles.search}
@@ -53,35 +53,35 @@ export function ConsoleBar(props: Props) {
       {/* Đi cùng nhau khi hàng hẹp phải xuống dòng. */}
       <div className={styles.tools}>
         <IconButton
-          label={t('Hiện giờ ở đầu dòng')}
+          label={t('Show times')}
           icon={Clock}
           size="sm"
           active={timed}
           onClick={() => onTimed(!timed)}
         />
         <IconButton
-          label={t('Hiện giá trị bí mật')}
+          label={t('Show secret values')}
           icon={Eye}
           size="sm"
           active={unmasked}
           onClick={() => void showSecrets(!unmasked)}
         />
         <IconButton
-          label={t('Chép các dòng đang hiện')}
+          label={t('Copy the visible lines')}
           icon={Copy}
           size="sm"
           disabled={!shown.length}
           onClick={() => void copyText(report(shown))}
         />
         <IconButton
-          label={t('Lưu các dòng đang hiện thành file…')}
+          label={t('Save the visible lines to a file…')}
           icon={ArrowDownToLine}
           size="sm"
           disabled={!shown.length}
           onClick={() => void save(shown)}
         />
         <IconButton
-          label={t('Xóa console')}
+          label={t('Clear console')}
           icon={Trash2}
           size="sm"
           disabled={isEmpty}
@@ -100,10 +100,10 @@ const report = (entries: ConsoleEntry[]) =>
     .join('\n');
 
 async function save(entries: ConsoleEntry[]): Promise<void> {
-  await attempt(t('Chưa lưu được console'), async () => {
-    const path = await platform.pickSavePath({ title: t('Lưu console'), name: 'console.txt' });
+  await attempt(t("Couldn't save the console"), async () => {
+    const path = await platform.pickSavePath({ title: t('Save console'), name: 'console.txt' });
     if (!path) return;
     await call('console.save', { path, text: `${report(entries)}\n` });
-    toast(t('Đã lưu console'), { kind: 'ok', description: path });
+    toast(t('Console saved'), { kind: 'ok', description: path });
   });
 }

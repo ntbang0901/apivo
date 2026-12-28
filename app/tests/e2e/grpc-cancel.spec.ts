@@ -17,10 +17,10 @@ test('server nhận kết nối rồi im: gọi khi chưa có định nghĩa v�
   const url = `127.0.0.1:${(mute.address() as AddressInfo).port}`;
   const change = { name: 'Im lặng', url, method: 'shop.v1.Orders/Echo' };
   const page = await openSaved({ workspace, openApp }, change);
-  await button(page, 'Gọi').click();
-  await button(page, /^Hủy/).click();
+  await button(page, 'Invoke').click();
+  await button(page, /^Cancel/).click();
   await expect(page.getByText('Cancelled while asking the server')).toBeVisible();
-  await expect(button(page, 'Gọi')).toBeVisible();
+  await expect(button(page, 'Invoke')).toBeVisible();
   mute.close();
 });
 
@@ -34,16 +34,16 @@ test('tải lại trang hay sang workspace khác khi luồng còn mở thì serv
   const change = { name: 'Trò chuyện', url: server.host, method: 'shop.v1.Orders/Chat' };
   const page = await openSaved({ workspace, openApp }, change);
   const cancelled = () => server.of('Chat').map((call) => call.cancelled);
-  await button(page, 'Gọi').click();
-  await expect(button(page, 'Gửi tin')).toBeVisible();
+  await button(page, 'Invoke').click();
+  await expect(button(page, 'Send message')).toBeVisible();
   await page.reload();
   await expect.poll(cancelled).toEqual([true]);
 
-  await button(page, 'Gọi').click();
-  await expect(button(page, 'Gửi tin')).toBeVisible();
+  await button(page, 'Invoke').click();
+  await expect(button(page, 'Send message')).toBeVisible();
   const switchTo = async (name: string) => {
-    await page.getByRole('button', { name: /^Đổi workspace/ }).click();
-    await page.getByRole('combobox', { name: 'Tìm workspace' }).fill(name);
+    await page.getByRole('button', { name: /^Switch workspace/ }).click();
+    await page.getByRole('combobox', { name: 'Find a workspace' }).fill(name);
     await page.keyboard.press('Enter');
     await expect(
       page.getByRole('button', { name: `Đổi workspace, đang mở ${name}` }),
@@ -52,7 +52,7 @@ test('tải lại trang hay sang workspace khác khi luồng còn mở thì serv
   await switchTo('Việc riêng');
   await expect.poll(cancelled).toEqual([true, true]);
   await switchTo('Cửa hàng sách');
-  await expect(button(page, 'Gọi')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Mã trạng thái' })).toHaveText('1 CANCELLED');
+  await expect(button(page, 'Invoke')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Status code' })).toHaveText('1 CANCELLED');
   server.stop();
 });

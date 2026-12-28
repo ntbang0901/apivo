@@ -133,7 +133,7 @@ export function CompareView(props: Props) {
   return (
     <section
       className={styles.compare}
-      aria-label={t('So hai bản')}
+      aria-label={t('Compare versions')}
       data-bare={bare || undefined}
       data-layout={layout}
       style={look}

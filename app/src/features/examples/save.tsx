@@ -54,7 +54,7 @@ export async function saveAsExample(id: string): Promise<void> {
   if (!response || useSaves.getState().busy[id]) return;
   const workspace = currentWorkspace();
   change(workspace, (saves) => ({ ...saves, busy: { ...saves.busy, [id]: true } }));
-  const saved = await attempt(t('Chưa lưu được ví dụ'), () => save(id, report)).finally(() =>
+  const saved = await attempt(t("Couldn't save the example"), () => save(id, report)).finally(() =>
     change(workspace, (saves) => {
       const { [id]: _, ...busy } = saves.busy;
       return { ...saves, busy };
@@ -88,7 +88,7 @@ async function save(id: string, report: SendReport): Promise<Saved | null> {
   if (!isHere() || !(await addExample(id, example))) {
     if (isHere()) return null;
     throw new Error(
-      t('Bạn đã sang workspace khác trước khi lưu xong. Quay lại đó rồi lưu lần nữa.'),
+      t('You switched workspaces before it finished saving. Go back there and save again.'),
     );
   }
   return { report: report.id, example: example.id, masked, bodyDropped };
@@ -100,16 +100,16 @@ const askLarge = (body: LargeBody): Promise<KeepBody | undefined> =>
 function Large({ body, close }: { body: LargeBody; close: (keep?: KeepBody) => void }) {
   return (
     <Dialog
-      title={t('Body nặng {size}, giữ bao nhiêu?', { size: formatBytes(body.size) })}
+      title={t('The body is {size}. How much should be kept?', { size: formatBytes(body.size) })}
       description={t(
-        'Ví dụ nằm trong file của request. Giữ cả body thì file nặng theo, và Git giữ nó mãi trong lịch sử. Không giữ cả thì sau này chỉ so được mã và header với ví dụ này.',
+        'Examples live in the request file. Keeping the whole body makes that file large, and Git keeps it in history forever. Without the whole body, only the status and headers can be compared with this example later.',
       )}
       submitLabel={
         body.binary
-          ? t('Không giữ body')
-          : t('Chỉ giữ {size} đầu', { size: formatBytes(body.head) })
+          ? t('Leave the body out')
+          : t('Keep the first {size}', { size: formatBytes(body.head) })
       }
-      extra={<Button onClick={() => close('whole')}>{t('Giữ cả body')}</Button>}
+      extra={<Button onClick={() => close('whole')}>{t('Keep the whole body')}</Button>}
       onClose={() => close()}
       onSubmit={() => close('head')}
     />

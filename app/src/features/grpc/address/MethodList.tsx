@@ -76,7 +76,7 @@ export function MethodList({ id, chosen, view, loading, failed, onDone }: Props)
   return (
     <div className={styles.picker}>
       <SearchField
-        label={t('Tìm method')}
+        label={t('Search methods')}
         value={query}
         onChange={(text) => {
           setQuery(text);
@@ -94,18 +94,12 @@ export function MethodList({ id, chosen, view, loading, failed, onDone }: Props)
       <RetryOtherWay id={id} view={view} />
       {!!view?.problems.length && (
         <p className={clsx(styles.note, styles.error)}>
-          {t('Định nghĩa có {count} chỗ hỏng, xem ở mục Định nghĩa.', {
+          {t('The definition has {count} {count:problem|problems}, see the Definition section.', {
             count: view.problems.length,
           })}
         </p>
       )}
-      <div
-        ref={box}
-        id={listId}
-        role="listbox"
-        aria-label={t('Các method')}
-        className={styles.list}
-      >
+      <div ref={box} id={listId} role="listbox" aria-label={t('Methods')} className={styles.list}>
         <div role="presentation" style={{ height: list.getTotalSize() }} className={styles.space}>
           {list.getVirtualItems().map(({ index, start }) => {
             const row = rows[index] as Row;
@@ -140,7 +134,7 @@ export function MethodList({ id, chosen, view, loading, failed, onDone }: Props)
                 <span className={styles.line}>
                   <span className={styles.method}>{method.path.split('/').at(-1)}</span>
                   <span className={styles.kind}>
-                    {method.deprecated && <span className={styles.old}>{t('lỗi thời')}</span>}
+                    {method.deprecated && <span className={styles.old}>{t('deprecated')}</span>}
                     {kindName(method.kind)}
                   </span>
                 </span>
@@ -156,7 +150,7 @@ export function MethodList({ id, chosen, view, loading, failed, onDone }: Props)
       </div>
       {!view?.services.length && query.trim() && (
         <Button size="sm" variant="ghost" onClick={() => choose(query.trim())}>
-          {t('Dùng “{name}” làm tên method', { name: query.trim() })}
+          {t('Use “{name}” as the method name', { name: query.trim() })}
         </Button>
       )}
       <footer className={styles.footer}>
@@ -168,7 +162,7 @@ export function MethodList({ id, chosen, view, loading, failed, onDone }: Props)
           disabled={loading}
           onClick={() => void readDefinition(id, { ask: true, refresh: true })}
         >
-          {t('Tải lại')}
+          {t('Reload')}
         </Button>
         <Button
           size="sm"
@@ -179,7 +173,7 @@ export function MethodList({ id, chosen, view, loading, failed, onDone }: Props)
             showSection('grpc', id, 'definition');
           }}
         >
-          {t('Chọn file .proto')}
+          {t('Choose a .proto file')}
         </Button>
       </footer>
     </div>
@@ -201,7 +195,7 @@ function RetryOtherWay({ id, view }: { id: string; view: GrpcDefinitionView | nu
         void readDefinition(id, { ask: true });
       }}
     >
-      {tls ? t('Thử lại với TLS') : t('Thử lại không TLS')}
+      {tls ? t('Retry with TLS') : t('Retry without TLS')}
     </Button>
   );
 }
@@ -210,14 +204,16 @@ function Nothing({ loading, query, known }: { loading: boolean; query: string; k
   if (loading) {
     return (
       <p className={styles.note}>
-        <BusyLine size={14}>{t('Đang đọc danh sách method…')}</BusyLine>
+        <BusyLine size={14}>{t('Reading the method list…')}</BusyLine>
       </p>
     );
   }
-  if (known && query) return <p className={styles.note}>{t('Không có method nào khớp')}</p>;
+  if (known && query) return <p className={styles.note}>{t('No method matches')}</p>;
   return (
     <p className={styles.note}>
-      {t('Chưa có danh sách method. Nhập địa chỉ server có bật reflection, hoặc chọn file .proto.')}
+      {t(
+        'No method list yet. Enter the address of a server with reflection, or choose a .proto file.',
+      )}
     </p>
   );
 }
@@ -226,9 +222,9 @@ function Nothing({ loading, query, known }: { loading: boolean; query: string; k
 function sourceOf(view: GrpcDefinitionView | null): string {
   if (!view?.services.length) return '';
   if (view.source === 'files') {
-    return view.from ? t('Theo file của {name}', { name: view.from }) : t('Theo file .proto');
+    return view.from ? t('From the files of {name}', { name: view.from }) : t('From .proto files');
   }
   return view.fetchedAt
-    ? t('Từ server, {when}', { when: formatAgo(view.fetchedAt) })
-    : t('Từ server');
+    ? t('From the server, {when}', { when: formatAgo(view.fetchedAt) })
+    : t('From the server');
 }

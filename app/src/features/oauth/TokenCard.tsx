@@ -45,7 +45,7 @@ export function TokenCard({ auth, request, onToken }: Props) {
     setFailure(null);
     const { state, error } = await logIn(request, id);
     setLogin(null);
-    if (state === 'failed') setFailure({ asked, reason: error ?? t('Không rõ lý do') });
+    if (state === 'failed') setFailure({ asked, reason: error ?? t('Unknown reason') });
     if (state !== 'done') return;
     onToken?.();
     toast(words.done(), { kind: 'ok' });
@@ -58,7 +58,7 @@ export function TokenCard({ auth, request, onToken }: Props) {
   const blocked = problem ?? status?.problem ?? null;
   const missing = status?.missing ?? [];
   const why = missing.length
-    ? t('Chưa có giá trị cho {names}. Kiểm tra môi trường đang chọn.', {
+    ? t('{names} has no value. Check the active environment.', {
         names: missing.map((name) => `{{${name}}}`).join(', '),
       })
     : blocked && sentence(blocked);
@@ -72,13 +72,13 @@ export function TokenCard({ auth, request, onToken }: Props) {
           <InUse token={token} />
         ) : profile?.cliUntil && !why ? (
           <>
-            <span className={styles.name}>{t('Phiên đăng nhập của AWS CLI')}</span>
+            <span className={styles.name}>{t('AWS CLI session')}</span>
             <Life expiresAt={profile.cliUntil} />
           </>
         ) : (
           <span className={styles.none}>
             {why ??
-              (isPersonal ? words.none() : t('Chưa có token. App tự lấy ở lần gửi đầu tiên.'))}
+              (isPersonal ? words.none() : t('No token yet. The app gets one on the first send.'))}
           </span>
         )}
         <div className={styles.actions}>
@@ -102,10 +102,10 @@ export function TokenCard({ auth, request, onToken }: Props) {
             <Button
               size="sm"
               onClick={() =>
-                void cancelLogin(login).catch((error) => toastError(t('Chưa hủy được'), error))
+                void cancelLogin(login).catch((error) => toastError(t("Couldn't cancel"), error))
               }
             >
-              {t('Hủy')}
+              {t('Cancel')}
             </Button>
           )}
           {status && status.tokens.length > 0 && <Others tokens={status.tokens} />}
@@ -125,28 +125,28 @@ const isDead = ({ canRefresh, expiresAt }: TokenView): boolean =>
   !canRefresh && expiresAt !== null && expiresAt <= Date.now();
 
 const GET = {
-  none: () => t('Chưa có token.'),
-  start: () => t('Lấy token'),
-  busy: () => t('Đang lấy token'),
-  again: () => t('Lấy token mới'),
-  done: () => t('Đã lấy token'),
+  none: () => t('No token yet.'),
+  start: () => t('Get token'),
+  busy: () => t('Getting token'),
+  again: () => t('Get new token'),
+  done: () => t('Token received'),
 };
 /** Với AWS, thứ lấy về là một phiên đăng nhập, khóa thì đổi từ phiên đó mỗi khi cần. */
 const LOGIN = {
-  none: () => t('Chưa đăng nhập AWS.'),
-  start: () => t('Đăng nhập AWS'),
-  busy: () => t('Đang đăng nhập'),
-  again: () => t('Đăng nhập lại'),
-  done: () => t('Đã đăng nhập AWS'),
+  none: () => t('Not signed in to AWS.'),
+  start: () => t('Sign in to AWS'),
+  busy: () => t('Signing in'),
+  again: () => t('Sign in again'),
+  done: () => t('Signed in to AWS'),
 };
 
 function WrittenKeys() {
   return (
-    <section aria-label={t('Khóa AWS')} className={styles.card}>
+    <section aria-label={t('AWS keys')} className={styles.card}>
       <div className={styles.line}>
         <KeyRound size={16} aria-hidden className={styles.icon} />
         <span className={styles.none}>
-          {t('Khóa ghi sẵn trong profile này, không cần đăng nhập.')}
+          {t('This profile has its own keys, so no sign-in is needed.')}
         </span>
       </div>
     </section>
@@ -170,7 +170,7 @@ function Others({ tokens }: { tokens: TokenView[] }) {
   if (tokens.length === 1) {
     return (
       <Button size="sm" onClick={() => openTokens(tokens[0]?.id)}>
-        {t('Chi tiết')}
+        {t('Details')}
       </Button>
     );
   }
@@ -178,23 +178,23 @@ function Others({ tokens }: { tokens: TokenView[] }) {
     <Menu
       align="end"
       items={() => [
-        { heading: t('Dùng token') },
+        { heading: t('Use token') },
         ...tokens.map((token) => ({
           label: titleOf(token),
           hint: lifeOf(token.expiresAt, Date.now()).text,
           checked: token.active,
           onSelect: () =>
-            void attempt(t('Chưa đổi được token'), () => call('token.use', { id: token.id })),
+            void attempt(t("Couldn't switch tokens"), () => call('token.use', { id: token.id })),
         })),
         '-',
         {
-          label: t('Xem và quản lý token'),
+          label: t('View and manage tokens'),
           icon: List,
           onSelect: () => openTokens(active?.id),
         },
       ]}
     >
-      <Button size="sm">{t('Token khác')}</Button>
+      <Button size="sm">{t('Other tokens')}</Button>
     </Menu>
   );
 }

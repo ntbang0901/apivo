@@ -48,7 +48,7 @@ export function WorkspaceStep({ server, done, close }: Props) {
       .catch((error) => setFailure(errorMessage(error)));
   }, [server.id]);
   const space = spaces?.find((one) => one.id === picked);
-  const nameOf = (one: RemoteSpace) => one.name ?? t('Workspace chỉ được xem một phần');
+  const nameOf = (one: RemoteSpace) => one.name ?? t('Partially shared workspace');
   useEffect(() => {
     if (choice !== 'checkout' || !space) return;
     let stale = false;
@@ -85,17 +85,19 @@ export function WorkspaceStep({ server, done, close }: Props) {
         });
         await openWorkspace(made.path);
         if (made.complete) {
-          toast(t('Đã tải workspace về'), { kind: 'ok', description: made.path });
+          toast(t('Workspace downloaded'), { kind: 'ok', description: made.path });
         } else {
-          toast(t('Workspace chưa về đủ'), {
+          toast(t('Workspace partially downloaded'), {
             kind: 'warn',
-            description: t('Mạng đứt giữa chừng. Phần còn lại tự về khi nối lại được.'),
+            description: t(
+              'The connection was lost. The rest downloads when the server is reachable again.',
+            ),
           });
         }
       } else {
         const target = choice === 'join' ? { workspace: picked } : {};
         useSync.setState({ state: await call('sync.connect', { server: server.id, ...target }) });
-        toast(t('Đã nối với server'), { kind: 'ok' });
+        toast(t('Connected to the server'), { kind: 'ok' });
       }
       done();
     } catch (error) {
@@ -106,23 +108,23 @@ export function WorkspaceStep({ server, done, close }: Props) {
   const choices = [
     ...(canLink
       ? [
-          { value: 'new' as const, label: t('Đưa lên mới') },
-          { value: 'join' as const, label: t('Nối với bản có sẵn') },
+          { value: 'new' as const, label: t('Create on server') },
+          { value: 'join' as const, label: t('Connect to existing') },
         ]
       : []),
-    { value: 'checkout' as const, label: t('Tải về máy') },
+    { value: 'checkout' as const, label: t('Download') },
   ];
   const needsSpace = choice !== 'new';
   return (
     <Dialog
-      title={t('Chọn workspace')}
-      description={t('Đã đăng nhập vào {server} với tên {name}.', {
+      title={t('Choose a workspace')}
+      description={t('Signed in to {server} as {name}.', {
         server: server.name,
         name: server.account?.login ?? '',
       })}
       size="md"
       submitLabel={
-        choice === 'checkout' ? t('Tải về') : choice === 'join' ? t('Nối') : t('Đưa lên')
+        choice === 'checkout' ? t('Download') : choice === 'join' ? t('Connect') : t('Upload')
       }
       submitDisabled={(needsSpace && !space) || (choice === 'checkout' && !folder.trim())}
       busy={busy}
@@ -134,7 +136,7 @@ export function WorkspaceStep({ server, done, close }: Props) {
         {choices.length > 1 && (
           <Segmented<Choice>
             size="md"
-            label={t('Làm gì với workspace')}
+            label={t('What to do with this workspace')}
             value={choice}
             options={choices}
             onChange={(next) => {
@@ -145,23 +147,23 @@ export function WorkspaceStep({ server, done, close }: Props) {
         )}
         {needsSpace && !spaces && !failure && <Spinner />}
         {needsSpace && spaces?.length === 0 && (
-          <Banner>{t('Server chưa có workspace nào bạn được xem.')}</Banner>
+          <Banner>{t('There are no workspaces you can access on this server yet.')}</Banner>
         )}
         {needsSpace && spaces && spaces.length > 0 && (
           <Select
-            label={t('Workspace trên server')}
+            label={t('Workspace on server')}
             value={picked}
             options={spaces.map((one) => ({
               value: one.id,
               label: nameOf(one),
-              description: t('{count} mục', { count: one.items }),
+              description: t('{count} {count:item|items}', { count: one.items }),
             }))}
             onChange={setPicked}
           />
         )}
         {choice === 'checkout' && (
           <TextField
-            label={t('Thư mục mới trên máy này')}
+            label={t('New folder on this machine')}
             mono
             value={folder}
             onChange={setPath}
@@ -169,18 +171,18 @@ export function WorkspaceStep({ server, done, close }: Props) {
               <Button
                 icon={FolderOpen}
                 onClick={async () => {
-                  const found = await platform.pickFolder({ title: t('Chọn thư mục trống') });
+                  const found = await platform.pickFolder({ title: t('Choose an empty folder') });
                   if (found) setPath(found);
                 }}
               >
-                {t('Chọn…')}
+                {t('Choose…')}
               </Button>
             }
           />
         )}
         {preview && choice === 'new' && (
           <p className={styles.words}>
-            {t('Tạo workspace “{name}” trên server và đưa {count} mục lên.', {
+            {t('Creates “{name}” on the server and uploads {count} {count:item|items}.', {
               name: workspace?.name ?? '',
               count: preview.here,
             })}
@@ -189,7 +191,7 @@ export function WorkspaceStep({ server, done, close }: Props) {
         {preview && choice === 'join' && (
           <p className={styles.words}>
             {t(
-              'Ở máy này {here} mục, trên server {there} mục, {same} giống nhau, {differ} khác. Mục khác nhau sẽ được hỏi, mục chỉ có một bên thì chép sang bên kia.',
+              "{here} on this machine, {there} on the server: {same} identical, {differ} different. You'll choose a version for each different item. Items that exist on one side only are copied to the other.",
               preview as unknown as Record<string, number>,
             )}
           </p>
@@ -197,7 +199,7 @@ export function WorkspaceStep({ server, done, close }: Props) {
         {choice !== 'checkout' && state?.git && (
           <Banner>
             {t(
-              'Workspace này nằm trong một repo Git, nên chỉ đồng bộ khi bạn bấm: đổi nhánh sẽ đổi nhiều file, tự gửi là đẩy nhầm cho cả nhóm.',
+              'This workspace is in a Git repository, so it only syncs when you choose to. Otherwise, switching branches would send those file changes to your whole team.',
             )}
           </Banner>
         )}

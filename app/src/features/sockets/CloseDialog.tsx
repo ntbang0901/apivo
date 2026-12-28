@@ -26,22 +26,22 @@ function CloseDialog({ close }: { close: (goodbye?: Goodbye) => void }) {
   const long = new TextEncoder().encode(reason).length > MOST_REASON;
   return (
     <Dialog
-      title={t('Ngắt với mã')}
-      submitLabel={t('Ngắt')}
+      title={t('Disconnect with a code')}
+      submitLabel={t('Disconnect')}
       submitDisabled={!sendable || long}
       onClose={() => close()}
       onSubmit={() => sendable && close({ code, reason })}
     >
       <NumberField
-        label={t('Mã đóng')}
-        hint={t('1000 là đóng bình thường, 3000 tới 4999 là mã riêng của ứng dụng.')}
-        error={sendable ? null : t('Dùng 1000, hoặc một số từ 3000 tới 4999')}
+        label={t('Close code')}
+        hint={t('1000 is a normal close, 3000 to 4999 are codes of your own application.')}
+        error={sendable ? null : t('Use 1000, or a number from 3000 to 4999')}
         value={code}
         onChange={setCode}
       />
       <TextField
-        label={t('Lý do, không bắt buộc')}
-        error={long ? t('Lý do dài quá 123 byte') : null}
+        label={t('Reason, optional')}
+        error={long ? t('The reason is longer than 123 bytes') : null}
         value={reason}
         onChange={setReason}
       />

@@ -10,7 +10,7 @@ import styles from './RowList.module.css';
 import type { Line } from './rows';
 
 export const lapName = ({ iteration }: { iteration: number }) =>
-  t('Vòng {number}', { number: iteration + 1 });
+  t('Iteration {number}', { number: iteration + 1 });
 
 /** Dòng tên của một vòng. */
 export function Lap({ line }: { line: Extract<Line, { type: 'lap' }> }) {
@@ -23,10 +23,10 @@ export function Lap({ line }: { line: Extract<Line, { type: 'lap' }> }) {
       />
       <span className={styles.name}>{lapName(line)}</span>
       {line.bad > 0 && (
-        <span className={styles.bad}>{t('{count} hỏng', { count: formatNumber(line.bad) })}</span>
+        <span className={styles.bad}>{t('{count} failed', { count: formatNumber(line.bad) })}</span>
       )}
       <span className={styles.fact}>
-        {t('{count} request', { count: formatNumber(line.count) })}
+        {t('{count} {count:request|requests}', { count: formatNumber(line.count) })}
       </span>
     </>
   );
@@ -49,19 +49,19 @@ export function Row({ row, item }: { row: RunRow; item: RunItemInfo | undefined 
         )}
       </span>
       {attempt > 1 && (
-        <Badge tone="warn" title={t('Phải gửi {count} lần', { count: attempt })}>
-          {t('lần {count}', { count: attempt })}
+        <Badge tone="warn" title={t('Sent {count} times', { count: attempt })}>
+          {t('attempt {count}', { count: attempt })}
         </Badge>
       )}
       {warnings > 0 && (
-        <Badge tone="warn" title={t('{count} cảnh báo', { count: warnings })}>
+        <Badge tone="warn" title={t('{count} {count:warning|warnings}', { count: warnings })}>
           !
         </Badge>
       )}
       {tests > 0 && (
         <span
           className={clsx(styles.tests, passed < tests && styles.error)}
-          title={t('{passed} trong {total} phép kiểm tra đạt', { passed, total: tests })}
+          title={t('{passed} of {total} tests passed', { passed, total: tests })}
         >
           {passed}/{tests}
         </span>

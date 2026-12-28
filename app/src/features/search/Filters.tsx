@@ -38,7 +38,7 @@ export function Filters() {
   return (
     <div className={styles.filters}>
       <Filter
-        name={t('Chỗ')}
+        name={t('Place')}
         chosen={titles}
         entries={kinds.map(({ id, title }) => ({
           label: title(),
@@ -53,13 +53,13 @@ export function Filters() {
         entries={entries(known.methods, methods, (next) => want({ methods: next }))}
       />
       <Filter
-        name={t('Nhãn')}
+        name={t('Tags')}
         chosen={tags}
         entries={entries(known.tags, tags, (next) => want({ tags: next }))}
       />
       {any && (
         <Button size="sm" variant="ghost" onClick={clearFilters}>
-          {t('Bỏ lọc')}
+          {t('Clear filter')}
         </Button>
       )}
     </div>
@@ -92,13 +92,13 @@ export function Within() {
   const node = useTree(({ nodes }) => (within ? nodes[within] : undefined));
   if (!within) return null;
   const Icon = node?.kind === 'collection' ? Library : Folder;
-  const name = node ? namedOr(node.name) : t('nơi đã bị xóa');
+  const name = node ? namedOr(node.name) : t('a deleted place');
   return (
     <div className={styles.within}>
       <Icon size={13} aria-hidden />
-      <span title={name}>{t('Chỉ trong {name}', { name })}</span>
+      <span title={name}>{t('Only in {name}', { name })}</span>
       <IconButton
-        label={t('Tìm trong cả workspace')}
+        label={t('Search the whole workspace')}
         icon={X}
         size="sm"
         onClick={() => want({ within: null })}

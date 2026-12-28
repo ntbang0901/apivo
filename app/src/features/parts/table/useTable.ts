@@ -95,7 +95,7 @@ export function useTable(source: TableSource, filter: string, grown: number, onR
       const row = pages.at(at) ?? (await source.load(at, 1, order))?.page[0];
       return row ? await read(row.index) : null;
     } catch (error) {
-      toastError(t('Chưa đọc được dòng này'), error);
+      toastError(t("Couldn't read this row"), error);
       return null;
     }
   };

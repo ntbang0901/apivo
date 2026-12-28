@@ -14,18 +14,20 @@ const SOON = 5 * MINUTE;
 
 /** Khoảng thời gian làm tròn xuống, để không bao giờ hứa nhiều hơn thật. */
 export function spell(time: number): string {
-  if (time < MINUTE) return t('{count} giây', { count: Math.floor(time / SECOND) });
-  if (time < 2 * HOUR) return t('{count} phút', { count: Math.floor(time / MINUTE) });
-  if (time < 2 * DAY) return t('{count} giờ', { count: Math.floor(time / HOUR) });
-  return t('{count} ngày', { count: formatNumber(Math.floor(time / DAY)) });
+  if (time < MINUTE)
+    return t('{count} {count:second|seconds}', { count: Math.floor(time / SECOND) });
+  if (time < 2 * HOUR)
+    return t('{count} {count:minute|minutes}', { count: Math.floor(time / MINUTE) });
+  if (time < 2 * DAY) return t('{count} {count:hour|hours}', { count: Math.floor(time / HOUR) });
+  return t('{count} {count:day|days}', { count: formatNumber(Math.floor(time / DAY)) });
 }
 
 /** Token còn dùng được bao lâu, và mức cần chú ý. */
 export function lifeOf(expiresAt: number | null, now: number): { text: string; tone: Tone } {
-  if (expiresAt === null) return { text: t('Không rõ thời hạn'), tone: 'plain' };
+  if (expiresAt === null) return { text: t('Unknown expiry'), tone: 'plain' };
   const left = expiresAt - now;
-  if (left <= 0) return { text: t('Đã hết hạn'), tone: 'error' };
-  return { text: t('Còn {time}', { time: spell(left) }), tone: left < SOON ? 'warn' : 'ok' };
+  if (left <= 0) return { text: t('Expired'), tone: 'error' };
+  return { text: t('{time} left', { time: spell(left) }), tone: left < SOON ? 'warn' : 'ok' };
 }
 
 export const grantName = (grant: string): string =>
@@ -42,11 +44,13 @@ export function sourceOf({ from }: Pick<TokenView, 'from'>): string {
       return from.host ? `${grantName(from.grant)} · ${from.host}` : grantName(from.grant);
     case 'request': {
       const node = nodeOf(from.request);
-      return node ? t('Từ request “{name}”', { name: nameOf(node) }) : t('Từ một request đã xóa');
+      return node
+        ? t('From request “{name}”', { name: nameOf(node) })
+        : t('From a deleted request');
     }
     case 'aws':
       return `AWS SSO · ${from.host}`;
     case 'unknown':
-      return t('Không rõ nguồn');
+      return t('Unknown source');
   }
 }

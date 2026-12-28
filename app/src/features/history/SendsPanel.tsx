@@ -58,8 +58,8 @@ export function SendsPanel({ tab: { id } }: { tab: TabData }) {
   if (feed.problem && !feed.ready) {
     return (
       <EmptyState
-        title={t('Chưa đọc được lịch sử')}
-        actions={<Button onClick={() => void refreshFeed(owner)}>{t('Thử lại')}</Button>}
+        title={t("Couldn't read the history")}
+        actions={<Button onClick={() => void refreshFeed(owner)}>{t('Try again')}</Button>}
       >
         <span className="selectable">{feed.problem}</span>
       </EmptyState>
@@ -68,7 +68,7 @@ export function SendsPanel({ tab: { id } }: { tab: TabData }) {
   if (!feed.ready) return <Waiting />;
   if (!feed.entries.length) {
     return isOn ? (
-      <EmptyState icon={History} title={t('Request này chưa được gửi lần nào')} />
+      <EmptyState icon={History} title={t("This request hasn't been sent yet")} />
     ) : (
       <HistoryOff />
     );
@@ -94,7 +94,7 @@ export function SendsPanel({ tab: { id } }: { tab: TabData }) {
       <div
         role="listbox"
         tabIndex={0}
-        aria-label={t('Các lần gửi của request này')}
+        aria-label={t("This request's sends")}
         aria-activedescendant={shown === null ? undefined : optionId(shown)}
         className={styles.list}
         onKeyDown={press}
@@ -122,7 +122,7 @@ export function SendsPanel({ tab: { id } }: { tab: TabData }) {
             className={styles.older}
             onClick={() => void readMore(owner)}
           >
-            {t('Tải thêm lần gửi cũ hơn')}
+            {t('Load older sends')}
           </Button>
         )}
       </div>
@@ -144,7 +144,7 @@ function Row({ entry, isShown, menu, onOpen }: RowProps) {
   const time = timeOf(entry.at);
   const elapsed = entry.elapsed === null ? '' : formatMs(entry.elapsed);
   const size = entry.size === null ? '' : formatBytes(entry.size);
-  const words = [time, statusWords(entry), elapsed, size, entry.kept && t('Đã ghim')];
+  const words = [time, statusWords(entry), elapsed, size, entry.kept && t('Pinned')];
   return (
     // biome-ignore lint/a11y/useFocusableInteractive: danh sách giữ focus và báo dòng hiện tại bằng aria-activedescendant
     // biome-ignore lint/a11y/useKeyWithClickEvents: phím do danh sách nhận
@@ -166,7 +166,7 @@ function Row({ entry, isShown, menu, onOpen }: RowProps) {
       <span className={styles.more}>
         <Menu align="end" items={menu}>
           <IconButton
-            label={t('Việc khác với lần gửi lúc {time}', { time })}
+            label={t('More actions for the send at {time}', { time })}
             icon={MoreHorizontal}
             size="sm"
             tabIndex={-1}

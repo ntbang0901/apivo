@@ -49,15 +49,15 @@ export function openLogin(id: string, step: LoginStep): void {
     (address) => {
       if (address) answerLogin(id, address).catch(() => {});
     },
-    (error) => toastError(t('Chưa mở được cửa sổ đăng nhập'), error),
+    (error) => toastError(t("Couldn't open the sign-in window"), error),
   );
 }
 
 /** Địa chỉ có thể do server gửi tới, nên chỉ nhận trang web. */
 export function openPage(url: string): void {
   if (!/^https?:\/\//i.test(url)) {
-    toast(t('Chưa mở được trình duyệt'), { kind: 'error', description: url });
+    toast(t("Couldn't open the browser"), { kind: 'error', description: url });
     return;
   }
-  platform.openExternal(url).catch((error) => toastError(t('Chưa mở được trình duyệt'), error));
+  platform.openExternal(url).catch((error) => toastError(t("Couldn't open the browser"), error));
 }

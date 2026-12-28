@@ -9,5 +9,5 @@ export function kindName(kind: Kind): string {
   if (kind === 'folder') return 'Folder';
   if (kind === 'dataset') return 'Dataset';
   if (kind === 'mock') return 'Mock';
-  return isItem(kind) ? kindTitle(kind) : t('Môi trường§một cái');
+  return isItem(kind) ? kindTitle(kind) : t('Environment');
 }

@@ -73,21 +73,21 @@ export function Log({ mock }: { mock: string }) {
   const clear = async () => {
     if (run === null) return;
     const sure = await confirm({
-      title: t('Xóa hết log của lần chạy này?'),
-      message: t('Các dòng đã xóa không lấy lại được.'),
-      confirmLabel: t('Xóa log'),
+      title: t('Delete the whole log of this run?'),
+      message: t('Deleted lines cannot be brought back.'),
+      confirmLabel: t('Delete log'),
       danger: true,
     });
     if (!sure) return;
-    await attempt(t('Chưa xóa được'), () => call('mock.clear', { run }));
+    await attempt(t("Couldn't delete it"), () => call('mock.clear', { run }));
     select(null);
     latest();
   };
 
   if (run === null) {
     return (
-      <EmptyState icon={ScrollText} title={t('Chưa có log')}>
-        {t('Chạy mock rồi gọi vào URL của nó, mỗi lời gọi hiện thành một dòng.')}
+      <EmptyState icon={ScrollText} title={t('No log yet')}>
+        {t('Run the mock, then call its URL. Each call appears as a line.')}
       </EmptyState>
     );
   }
@@ -101,27 +101,35 @@ export function Log({ mock }: { mock: string }) {
           aria-expanded={isFiltering}
           onClick={() => setFiltering((old) => !old)}
         >
-          {t('Lọc')}
+          {t('Filter')}
         </Button>
         <span className={styles.about}>
           {shownRun &&
-            t('Lần chạy lúc {time}', {
+            t('Run at {time}', {
               time: formatDate(shownRun.at, { dateStyle: 'short', timeStyle: 'short' }),
             })}
-          {dropped > 0 && <> · {t('bỏ {count} dòng vì tới quá dồn dập', { count: dropped })}</>}
+          {dropped > 0 && (
+            <>
+              {' '}
+              ·{' '}
+              {t('dropped {count} {count:line|lines} because calls came too fast', {
+                count: dropped,
+              })}
+            </>
+          )}
         </span>
         {running && running.run !== null && running.run !== run && (
           <Button size="sm" onClick={() => look(mock, { run: running.run, seq: null })}>
-            {t('Xem lần đang chạy')}
+            {t('View the current run')}
           </Button>
         )}
-        <IconButton label={t('Xóa log')} icon={Eraser} size="sm" onClick={() => void clear()} />
+        <IconButton label={t('Delete log')} icon={Eraser} size="sm" onClick={() => void clear()} />
       </div>
       {isFiltering && <Filters value={filter} onChange={setFilter} />}
       {problem && <Banner kind="error">{problem}</Banner>}
       {waiting > 0 && (
         <Button size="sm" icon={ArrowUp} className={styles.waiting} onClick={backToTop}>
-          {t('{count} lời gọi mới', { count: waiting })}
+          {t('{count} new {count:call|calls}', { count: waiting })}
         </Button>
       )}
       <div className={clsx(styles.panes, selected !== null && styles.open)}>
@@ -129,7 +137,7 @@ export function Log({ mock }: { mock: string }) {
           ref={scroller}
           className={styles.scroller}
           role="listbox"
-          aria-label={t('Log của mock')}
+          aria-label={t('Mock log')}
           tabIndex={0}
           aria-activedescendant={isShown && selected !== null ? idOf(selected) : undefined}
           onKeyDown={move}
@@ -137,9 +145,7 @@ export function Log({ mock }: { mock: string }) {
         >
           {isReady && !rows.length && !problem && (
             <p className={styles.none}>
-              {filter === NO_FILTER
-                ? t('Chưa có lời gọi nào.')
-                : t('Không lời gọi nào khớp bộ lọc.')}
+              {filter === NO_FILTER ? t('No calls yet.') : t('No call matches the filter.')}
             </p>
           )}
           <div style={{ height: list.getTotalSize(), position: 'relative' }}>

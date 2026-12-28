@@ -46,12 +46,12 @@ function setUp(value: string, variables: VisibleVariable[], local: LocalValue[] 
   );
 }
 
-const save = () => userEvent.click(screen.getByRole('button', { name: 'Lưu vào biến' }));
+const save = () => userEvent.click(screen.getByRole('button', { name: 'Save to variable' }));
 const pick = async (name: string) => userEvent.click(await screen.findByRole('menuitem', { name }));
 
 afterEach(async () => {
   // Hộp thoại mở bằng `openDialog` còn lại giữa các test.
-  for (const close of screen.queryAllByRole('button', { name: 'Hủy' })) {
+  for (const close of screen.queryAllByRole('button', { name: 'Cancel' })) {
     await userEvent.click(close);
   }
 });
@@ -65,12 +65,12 @@ it('không có môi trường thì mở hộp thoại hỏi tên và nơi cất'
   chooseEnvironment(null);
   setUp('abc', []);
   await save();
-  expect(await screen.findByRole('dialog', { name: 'Lưu vào biến' })).toBeVisible();
+  expect(await screen.findByRole('dialog', { name: 'Save to variable' })).toBeVisible();
 });
 
 it('chọn biến của môi trường là lưu luôn, hoàn tác thì về giá trị trong file', async () => {
   setUp('Mắt biếc 🌿', [variable('tựa'), variable('khác', { origin: 'globals', scope: 'g' })]);
-  await screen.findByRole('button', { name: 'Lưu vào biến', expanded: false });
+  await screen.findByRole('button', { name: 'Save to variable', expanded: false });
   await save();
   expect(screen.queryByRole('menuitem', { name: 'khác' })).toBeNull();
   await pick('tựa');
@@ -84,7 +84,7 @@ it('chọn biến của môi trường là lưu luôn, hoàn tác thì về giá
 it('biến đã có giá trị riêng hay bí mật thì hoàn tác trả đúng giá trị đó', async () => {
   const own = { name: 'khóa', value: null, secret: true, removed: false };
   setUp('mã mới', [variable('khóa', { secret: true, value: null })], [own]);
-  await screen.findByRole('button', { name: 'Lưu vào biến', expanded: false });
+  await screen.findByRole('button', { name: 'Save to variable', expanded: false });
   await save();
   await pick('khóa');
   await expect.poll(() => engine.paramsOf('variables.keep')).toHaveLength(1);
@@ -96,10 +96,10 @@ it('biến đã có giá trị riêng hay bí mật thì hoàn tác trả đúng
 
 it('giá trị trông như bí mật mà biến chưa đánh dấu bí mật thì hỏi trong hộp thoại', async () => {
   setUp('abc', [variable('access_token')]);
-  await screen.findByRole('button', { name: 'Lưu vào biến', expanded: false });
+  await screen.findByRole('button', { name: 'Save to variable', expanded: false });
   await save();
   await pick('access_token');
-  const dialog = await screen.findByRole('dialog', { name: 'Lưu vào biến' });
+  const dialog = await screen.findByRole('dialog', { name: 'Save to variable' });
   expect(dialog).toHaveTextContent('••••••••');
   expect(engine.paramsOf('variables.keep')).toEqual([]);
 });

@@ -51,7 +51,7 @@ export const PROVIDERS: Provider[] = [
   },
   {
     name: 'Microsoft Entra',
-    asks: { label: () => t('Tenant ID hoặc tên miền'), placeholder: 'common', initial: 'common' },
+    asks: { label: () => t('Tenant ID or domain'), placeholder: 'common', initial: 'common' },
     fill: (tenant) => {
       const base = `https://login.microsoftonline.com/${tenant.trim()}/oauth2/v2.0`;
       return {
@@ -64,7 +64,7 @@ export const PROVIDERS: Provider[] = [
   },
   {
     name: 'Auth0',
-    asks: { label: () => t('Tên miền Auth0'), placeholder: 'cong-ty.auth0.com' },
+    asks: { label: () => t('Auth0 domain'), placeholder: 'cong-ty.auth0.com' },
     fill: (domain) => {
       const base = `https://${hostOf(domain)}`;
       return {
@@ -77,7 +77,7 @@ export const PROVIDERS: Provider[] = [
   },
   {
     name: 'Okta',
-    asks: { label: () => t('Tên miền Okta'), placeholder: 'cong-ty.okta.com' },
+    asks: { label: () => t('Okta domain'), placeholder: 'cong-ty.okta.com' },
     fill: (domain) => {
       const base = `https://${hostOf(domain)}/oauth2/default/v1`;
       return {
@@ -91,7 +91,7 @@ export const PROVIDERS: Provider[] = [
   {
     name: 'Keycloak',
     asks: {
-      label: () => t('Địa chỉ của realm'),
+      label: () => t('Realm address'),
       placeholder: 'https://sso.example.com/realms/cong-ty',
     },
     fill: (realm) => {

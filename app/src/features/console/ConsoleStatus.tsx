@@ -12,13 +12,13 @@ export function ConsoleStatus() {
   const open = drawer === 'console';
   return (
     <StatusButton
-      title={open ? t('Đóng console') : t('Mở console')}
+      title={open ? t('Close console') : t('Open console')}
       shortcut={useShortcut('view.console')}
       active={open}
       onClick={() => toggleView('drawer', 'console')}
     >
       Console
-      {errors > 0 && <strong>{t('{count} lỗi', { count: errors })}</strong>}
+      {errors > 0 && <strong>{t('{count} {count:error|errors}', { count: errors })}</strong>}
     </StatusButton>
   );
 }

@@ -25,12 +25,12 @@ export function OutsideNotice({ body }: { body: BodyDoc }) {
       kind="warn"
       actions={
         <Button size="sm" onClick={() => changeSettings({ files: { allowOutside: true } })}>
-          {t('Cho phép')}
+          {t('Allow')}
         </Button>
       }
     >
       {t(
-        '{files} nằm ngoài thư mục workspace. App chưa được phép đọc file ở ngoài, để collection của người khác không gửi file riêng của bạn đi.',
+        "{files} is outside the workspace folder. The app isn't allowed to read outside files yet, so that someone else's collection can't send your private files.",
         { files: outside.map(fileName).join(', ') },
       )}
     </Banner>

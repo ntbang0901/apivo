@@ -26,19 +26,19 @@ export function TagsMenu({ tab, candidates }: { tab: string; candidates: Candida
     if (!known.length) {
       return [
         {
-          heading: t('Chưa có nhãn nào'),
-          detail: t('Thêm nhãn cho folder ở mục Tổng quan, cho request ở mục Tài liệu.'),
+          heading: t('No tags yet'),
+          detail: t('Add tags to folders under Overview and to requests under Docs.'),
         },
       ];
     }
     return [
-      { heading: t('Chỉ chạy nhãn') },
+      { heading: t('Run only tags') },
       ...choices('tags', 'skipTags'),
-      { heading: t('Bỏ qua nhãn') },
+      { heading: t('Skip tags') },
       ...choices('skipTags', 'tags'),
       chosen.length > 0 && '-',
       chosen.length > 0 && {
-        label: t('Bỏ lọc theo nhãn'),
+        label: t('Clear tag filter'),
         onSelect: () => changeConfig(tab, { tags: [], skipTags: [] }),
       },
     ];
@@ -46,7 +46,7 @@ export function TagsMenu({ tab, candidates }: { tab: string; candidates: Candida
   return (
     <Menu align="end" items={items}>
       <Button size="sm" variant={chosen.length ? 'default' : 'ghost'} icon={Tag}>
-        {chosen.length ? chosen.join(', ') : t('Nhãn')}
+        {chosen.length ? chosen.join(', ') : t('Tags')}
       </Button>
     </Menu>
   );

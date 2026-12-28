@@ -256,8 +256,8 @@ const linksInView = ViewPlugin.define(
 
 function paintLinks(view: EditorView): DecorationSet {
   const title = mac
-    ? t('Giữ ⌘ rồi bấm để mở thành request mới')
-    : t('Giữ Ctrl rồi bấm để mở thành request mới');
+    ? t('⌘-click to open as a new request')
+    : t('Ctrl-click to open as a new request');
   const link = Decoration.mark({ class: 'cm-body-link', attributes: { title } });
   const ranges = view.visibleRanges.flatMap(({ from, to }) =>
     linksIn(view.state.sliceDoc(from, to), from).map((one) => link.range(one.from, one.to)),

@@ -24,7 +24,7 @@ test('⌘N mở menu tạo mới, gõ là tìm, Enter là tạo', async ({ openA
 
   await page.keyboard.press('Meta+n');
   await page.keyboard.type('zzzz');
-  await expect(menu.getByText('Không có thứ nào khớp')).toBeVisible();
+  await expect(menu.getByText('No matches')).toBeVisible();
   await page.keyboard.press('Enter');
   await expect(box).toBeFocused();
 });
@@ -50,14 +50,12 @@ test('đi trong menu tạo mới bằng mũi tên, gõ tiếp thì quay lại ô
   await expect(http).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('menu')).toHaveCount(0);
-  await expect(
-    page.getByRole('combobox', { name: 'Địa chỉ' }).filter({ visible: true }),
-  ).toBeFocused();
+  await expect(page.getByRole('combobox', { name: 'URL' }).filter({ visible: true })).toBeFocused();
 });
 
 test('rê chuột qua mục rồi gõ vẫn là tìm, thanh bên đang cất vẫn mở được', async ({ openApp }) => {
   const page = await openApp();
-  await page.getByRole('button', { name: 'Tạo mới' }).click();
+  await page.getByRole('button', { name: 'Create' }).click();
   const menu = page.getByRole('menu').first();
   const box = menu.getByRole('textbox');
   await expect(box).toBeFocused();
@@ -68,7 +66,7 @@ test('rê chuột qua mục rồi gõ vẫn là tìm, thanh bên đang cất v�
   await expect(page.getByRole('menu')).toHaveCount(0);
 
   await page.keyboard.press('Meta+\\');
-  await expect(page.getByRole('button', { name: 'Tạo mới' })).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Create' })).toBeHidden();
   await page.keyboard.press('Meta+n');
   await expect(box).toBeFocused();
   await page.mouse.click(700, 600);
@@ -79,7 +77,7 @@ test('đóng menu tạo mới bằng Esc thì con trỏ về đúng chỗ đang 
   const page = await openApp();
   const box = page.getByRole('menu').first().getByRole('textbox');
   await page.keyboard.press('Meta+t');
-  const address = page.getByRole('combobox', { name: 'Địa chỉ' }).filter({ visible: true });
+  const address = page.getByRole('combobox', { name: 'URL' }).filter({ visible: true });
   await expect(address).toBeFocused();
   await page.keyboard.type('https://');
   const peek = async () => {
@@ -93,7 +91,7 @@ test('đóng menu tạo mới bằng Esc thì con trỏ về đúng chỗ đang 
   };
   await peek();
   await page.keyboard.press('Meta+\\');
-  await expect(page.getByRole('button', { name: 'Tạo mới' })).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Create' })).toBeHidden();
   await address.click();
   await peek();
   await page.keyboard.type('a.test');

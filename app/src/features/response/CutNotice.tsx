@@ -11,8 +11,8 @@ export function CutNotice({ response }: { response: NonNullable<SendReport['resp
   return (
     <Banner kind={cut.by === 'stopped' ? 'info' : 'warn'}>
       {cut.by === 'stopped'
-        ? t('Bạn đã dừng nhận ở {size}. Phần sau đó không có trong response này.', values)
-        : t('Chỉ nhận được {size} rồi dừng: {reason}', values)}
+        ? t('You stopped at {size}. Anything after that is not in this response.', values)
+        : t('Only {size} arrived before it stopped: {reason}', values)}
     </Banner>
   );
 }

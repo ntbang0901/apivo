@@ -28,18 +28,18 @@ export function WorkspaceSettings() {
     <div className={styles.page}>
       <div className={styles.column}>
         <header>
-          <h2 className={styles.title}>{t('Cài đặt workspace')}</h2>
+          <h2 className={styles.title}>{t('Workspace settings')}</h2>
           <p className={styles.about}>
-            {t('Thay đổi được lưu ngay vào file {manifest}, trừ khi có ghi chú khác.')}
+            {t('Changes are saved to {manifest} right away, unless noted otherwise.')}
           </p>
         </header>
         {workspace.scratch ? <ScratchOnly /> : <Name workspace={workspace} />}
         {!workspace.scratch && <Folder workspace={workspace} />}
         <DefaultEnvironment workspace={workspace} />
-        <Part title={t('Màu riêng')}>
+        <Part title={t('Own color')}>
           <LookPicker workspace={workspace} />
         </Part>
-        <Part title={t('Mô tả')}>
+        <Part title={t('Description')}>
           <Description workspace={workspace} />
         </Part>
         {!workspace.scratch && <Leaving workspace={workspace} />}
@@ -52,7 +52,7 @@ export function WorkspaceSettingsLabel() {
   return (
     <>
       <SlidersHorizontal size={14} aria-hidden />
-      <span>{t('Cài đặt workspace')}</span>
+      <span>{t('Workspace settings')}</span>
     </>
   );
 }
@@ -74,31 +74,31 @@ function Name({ workspace: { id, name } }: Props) {
   const [text, setText] = useTyped({
     key: `workspace name ${id}`,
     saved: name,
-    problem: t('Chưa đổi được tên'),
+    problem: t("Couldn't rename it"),
     isValid: (text) => text.trim() !== '',
     save: async (text) => (await changeWorkspace({ id, name: text })).name,
   });
   return (
     <TextField
-      label={t('Tên')}
+      label={t('Name')}
       value={text}
       onChange={setText}
-      error={text.trim() ? null : t('Workspace phải có tên.')}
+      error={text.trim() ? null : t('A workspace needs a name.')}
     />
   );
 }
 
 function Folder({ workspace }: Props) {
   return (
-    <Part title={t('Thư mục')}>
+    <Part title={t('Folder')}>
       <div className={styles.buttons}>
         <PathText path={workspace.path} className={clsx(styles.path, 'selectable')} />
         <div className={styles.buttons}>
           <Button icon={FolderOpen} onClick={() => void platform.reveal(workspace.path)}>
-            {t('Xem trong thư mục')}
+            {t('Show in folder')}
           </Button>
           <Button icon={FolderInput} onClick={() => void startMoving(workspace)}>
-            {t('Chuyển…')}
+            {t('Move…')}
           </Button>
         </div>
       </div>
@@ -111,23 +111,25 @@ function DefaultEnvironment({ workspace: { id, environment } }: Props) {
   const isGone = environment !== null && !environments.includes(environment);
   const choose = (next: string) =>
     void changeWorkspace({ id, environment: next }).catch((error) =>
-      toastError(t('Chưa đổi được'), error),
+      toastError(t("Couldn't make the change"), error),
     );
   return (
-    <Part title={t('Môi trường mặc định')}>
+    <Part title={t('Default environment')}>
       <Select
-        label={t('Môi trường mặc định')}
+        label={t('Default environment')}
         className={styles.select ?? ''}
         value={environment ?? ''}
         options={[
-          { value: '', label: t('Không chọn sẵn') },
+          { value: '', label: t('None') },
           ...environments.map((id) => ({ value: id, label: nodes[id]?.name ?? id })),
-          ...(isGone ? [{ value: environment, label: t('Môi trường đã bị xóa') }] : []),
+          ...(isGone ? [{ value: environment, label: t('Deleted environment') }] : []),
         ]}
         onChange={choose}
       />
       <p className={styles.hint}>
-        {t('Được chọn sẵn cho người mở workspace này lần đầu. Môi trường bạn đang dùng không đổi.')}
+        {t(
+          'Preselected when someone opens this workspace for the first time. The one you are using now stays.',
+        )}
       </p>
     </Part>
   );
@@ -138,7 +140,7 @@ function Description({ workspace: { id, description } }: Props) {
   const [text, setText] = useTyped({
     key: `workspace description ${id}`,
     saved: description,
-    problem: t('Chưa lưu được mô tả'),
+    problem: t("Couldn't save the description"),
     save: async (text) => (await changeWorkspace({ id, description: text })).description,
   });
   return (
@@ -156,19 +158,21 @@ function Description({ workspace: { id, description } }: Props) {
 function Leaving({ workspace }: Props) {
   const archived = useKnown(({ list }) => list.find(({ id }) => id === workspace.id)?.archivedAt);
   return (
-    <Part title={t('Không dùng nữa')}>
+    <Part title={t('Done with it?')}>
       <div className={styles.buttons}>
         <Button icon={Archive} onClick={() => void setArchived(workspace, !archived)}>
-          {archived ? t('Bỏ lưu trữ') : t('Lưu trữ')}
+          {archived ? t('Unarchive') : t('Archive')}
         </Button>
         <Button icon={Trash2} variant="danger" onClick={() => void startRemoving(workspace)}>
-          {t('Xóa workspace…')}
+          {t('Delete workspace…')}
         </Button>
       </div>
       <p className={styles.hint}>
         {archived
-          ? t('Workspace này đang được lưu trữ nên không hiện trong các danh sách.')
-          : t('Lưu trữ chỉ ẩn workspace khỏi các danh sách, file còn nguyên và lấy lại được.')}
+          ? t('This workspace is archived, so the lists do not show it.')
+          : t(
+              'Archiving only hides the workspace from the lists. Files stay and you can bring it back.',
+            )}
       </p>
     </Part>
   );

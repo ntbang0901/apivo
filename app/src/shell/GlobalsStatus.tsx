@@ -6,8 +6,12 @@ import { StatusButton } from './StatusButton';
 export function GlobalsStatus() {
   const isActive = useTabs(({ active }) => active?.type === 'item' && active.id === GLOBALS);
   return (
-    <StatusButton title={t('Mở biến toàn cục')} active={isActive} onClick={() => openItem(GLOBALS)}>
-      {t('Biến toàn cục§thanh dưới')}
+    <StatusButton
+      title={t('Open global variables')}
+      active={isActive}
+      onClick={() => openItem(GLOBALS)}
+    >
+      {t('Globals')}
     </StatusButton>
   );
 }

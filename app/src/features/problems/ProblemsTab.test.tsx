@@ -12,7 +12,7 @@ const finding: Finding = {
   line: 3,
   column: null,
   code: 'unknownKey',
-  message: 'khóa “mau” không có trong môi trường',
+  message: 'khóa “mau” không có trong environments',
   fix: { type: 'dropKey', key: 'mau' },
 };
 
@@ -30,8 +30,8 @@ describe('tab Vấn đề', () => {
     });
     fillWorld([]);
     render(<ProblemsTab />);
-    await userEvent.click(await screen.findByRole('button', { name: 'Bỏ khóa mau' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Remove key mau' }));
     expect(engine.paramsOf('problem.fix')).toEqual([{ path: finding.path, fix: finding.fix }]);
-    expect(await screen.findByText('Không thấy vấn đề nào')).toBeVisible();
+    expect(await screen.findByText('No problems found')).toBeVisible();
   });
 });

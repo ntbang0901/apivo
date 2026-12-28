@@ -60,8 +60,8 @@ function Empty({ id }: { id: string }) {
           {views}
         </div>
       )}
-      <EmptyState title={t('Response không có body')}>
-        {t('Server chỉ trả về trạng thái và header.')}
+      <EmptyState title={t('The response has no body')}>
+        {t('The server returned only a status and headers.')}
       </EmptyState>
     </>
   );

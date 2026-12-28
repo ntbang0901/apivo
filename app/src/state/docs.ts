@@ -273,9 +273,11 @@ async function joinDoc(id: string): Promise<boolean> {
     const isJoined = !equal(doc, theirs) && !equal(doc, now.doc);
     if (isJoined && !onlyOriginChanged(open.saved.doc, theirs)) {
       toast(
-        t('Đã ghép bản mới trong file vào “{name}”', { name: nameOf({ id, name: doc.name }) }),
+        t("Merged the file's new version into “{name}”", { name: nameOf({ id, name: doc.name }) }),
         {
-          description: t('File vừa bị sửa ở ngoài app, nhưng ở chỗ khác với chỗ bạn đang sửa.'),
+          description: t(
+            'The file was just changed outside the app, but not in the parts you are editing.',
+          ),
         },
       );
     }
@@ -293,12 +295,14 @@ export function settleDoc(id: string, doc: Doc, saved: { doc: Doc; revision: str
 }
 
 export const blockedSave = (): string =>
-  t('Còn bí mật viết thẳng nên chưa ghi vào file. Xử lý ở dải báo trong khung soạn rồi lưu lại.');
+  t(
+    'Not written to the file because a secret is still in plain text. Resolve it in the notice in the editor, then save again.',
+  );
 
 /** Mục chưa lưu vừa có chỗ trong cây; tab của nó đổi sang ID mới. */
 export async function placeDoc(id: string, place: Spot, name: string): Promise<string> {
   const open = docOf(id);
-  if (!open || !isItem(open.doc.kind)) throw new Error(t('Mục này không còn mở'));
+  if (!open || !isItem(open.doc.kind)) throw new Error(t('This item is no longer open'));
   // Bản đã lưu thì vẫn còn đó, đây là thêm một bản nữa.
   const own = open.saved && open.doc.kind === 'request' ? renewExamples(open.doc) : open.doc;
   const doc: Doc = own.kind === 'request' ? { ...unlinked(own), name } : { ...own, name };
@@ -406,7 +410,7 @@ async function amendFile(
     if (!(await mayWrite(id, doc, old.doc))) {
       throw new Error(
         t(
-          'Phần này có bí mật viết thẳng, mà workspace đang chặn ghi chúng vào file. Đổi mức chặn ở trang Bí mật bị lộ',
+          'This holds a secret in plain text, and the workspace blocks writing those to files. Change the level on the Exposed secrets page',
         ),
       );
     }

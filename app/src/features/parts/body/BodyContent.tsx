@@ -26,8 +26,8 @@ interface Props {
 export function BodyContent({ id, body, change, variables }: Props) {
   if (body.type === 'none') {
     return (
-      <EmptyState title={t('Request này không có body')}>
-        {t('Chọn một kiểu ở hàng trên để bắt đầu soạn.')}
+      <EmptyState title={t('This request has no body')}>
+        {t('Pick a type in the row above to start.')}
       </EmptyState>
     );
   }
@@ -85,7 +85,7 @@ function TextBody({ id, body, change, variables }: Props) {
     <>
       <CodeEditor
         ref={view}
-        label={t('Nội dung body')}
+        label={t('Body content')}
         value={body.text}
         onChange={(text) => change({ text })}
         language={isText(body.type) ? body.type : 'text'}

@@ -6,21 +6,21 @@ import { partName } from '@/shell/partNames';
 export function kindOfSecret({ rule, label }: Pick<ScanFinding, 'rule' | 'label'>): string {
   switch (rule) {
     case 'field':
-      return t('một giá trị viết thẳng');
+      return t('a value written in plain text');
     case 'known':
-      return t('giá trị đang cất trong biến bí mật hoặc két');
+      return t('a value kept in a secret variable or the vault');
     case 'random':
-      return t('một chuỗi trông như khóa');
+      return t('a string that looks like a key');
     case 'private-key':
-      return t('khóa riêng');
+      return t('a private key');
     case 'jwt':
-      return t('một JWT');
+      return t('a JWT');
     case 'connection':
-      return t('mật khẩu trong chuỗi kết nối');
+      return t('a password in a connection string');
     case 'url-password':
-      return t('mật khẩu trong địa chỉ');
+      return t('a password in the URL');
     case 'custom':
-      return t('giá trị khớp mẫu “{name}”', { name: label });
+      return t('a value matching the pattern “{name}”', { name: label });
     default:
       return label;
   }
@@ -40,28 +40,28 @@ export function placeOfSecret({ pointer, field }: Pick<ScanFinding, 'pointer' | 
       return name ? t('Header {name}', { name }) : t('Header');
     case 'params':
     case 'pathParams':
-      return name ? t('Tham số {name}', { name }) : t('Tham số');
+      return name ? t('Parameter {name}', { name }) : t('Parameter');
     case 'auth':
-      return name ? t('Ô xác thực {name}', { name }) : t('Ô xác thực');
+      return name ? t('Auth field {name}', { name }) : t('Auth field');
     case 'variables':
-      return name ? t('Biến {name}', { name }) : t('Biến');
+      return name ? t('Variable {name}', { name }) : t('Variables');
     case 'url':
-      return t('Địa chỉ');
+      return t('URL');
     case 'savedBodies':
-      return t('Body đã lưu§một cái');
+      return t('Saved body');
     case 'body':
-      return name ? t('Ô {name} trong body', { name }) : t('Body');
+      return name ? t('Body field {name}', { name }) : t('Body');
     case 'scripts':
-      return t('Script');
+      return t('Scripts');
     case 'checks':
-      return t('Bảng kiểm tra');
+      return t('Test table');
     case 'examples':
-      return t('Ví dụ đã lưu');
+      return t('Saved example');
     case 'message':
     case 'messages':
-      return t('Tin nhắn§một cái');
+      return t('Message');
     case 'views':
-      return inner === 'query' ? t('Câu SQL') : partName(part);
+      return inner === 'query' ? t('SQL query') : partName(part);
     case 'sources':
     case 'scenarios':
     case 'match':
@@ -70,12 +70,12 @@ export function placeOfSecret({ pointer, field }: Pick<ScanFinding, 'pointer' | 
     case 'from':
       return partName(part);
     case 'settings':
-      return pointer.startsWith('/settings/proxy/') ? t('Proxy riêng') : t('Một ô');
+      return pointer.startsWith('/settings/proxy/') ? t('Own proxy') : t('A field');
     case 'description':
-      return t('Tài liệu');
+      return t('Docs');
     case 'name':
-      return t('Tên');
+      return t('Name');
     default:
-      return t('Một ô');
+      return t('A field');
   }
 }

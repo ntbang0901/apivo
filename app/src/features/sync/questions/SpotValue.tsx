@@ -39,7 +39,7 @@ interface Props {
 }
 
 export function SpotValue({ side, twin, isBrief }: Props) {
-  if (!side) return <span className={styles.absent}>{t('Không có ở bản này')}</span>;
+  if (!side) return <span className={styles.absent}>{t('Not in this version')}</span>;
   const text = spotText(side.text);
   return (
     <span className={styles.value}>
@@ -47,12 +47,12 @@ export function SpotValue({ side, twin, isBrief }: Props) {
         (text ? (
           <Marked text={text} twin={twin && twin.text !== '' ? spotText(twin.text) : null} />
         ) : (
-          <span className={styles.absent}>{t('(để trống)')}</span>
+          <span className={styles.absent}>{t('(empty)')}</span>
         ))}
-      {side.off && <Badge>{t('Đang tắt')}</Badge>}
+      {side.off && <Badge>{t('Off')}</Badge>}
       {side.more.map(({ key, text }) => (
         <span key={key} className={styles.detail}>
-          {detailName(key)}: {text || t('(để trống)')}
+          {detailName(key)}: {text || t('(empty)')}
         </span>
       ))}
     </span>

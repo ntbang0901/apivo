@@ -38,11 +38,11 @@ it('tên gõ nhầm thì hỏi và sửa một chạm, dòng thiếu tên thì n
     return <HeadersEditor rows={now} onChange={setNow} variables={[]} inherited={[]} />;
   }
   render(<Form />);
-  expect(screen.getByText(/gần giống Content-Type/)).toBeVisible();
-  expect(screen.getByText('Dòng 2: Dòng này có giá trị mà chưa có tên header.')).toBeVisible();
+  expect(screen.getByText(/very close to Content-Type/)).toBeVisible();
+  expect(screen.getByText('Line 2: This row has a value but no header name.')).toBeVisible();
   // Dòng đang tắt không được gửi nên chưa cần nhắc.
   expect(screen.queryByText(/Authorization/)).toBeNull();
-  await userEvent.click(screen.getByRole('button', { name: 'Sửa hộ' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Fix it' }));
   expect(rows[0]).toMatchObject({ name: 'Content-Type', value: 'text/csv' });
-  expect(screen.queryByText(/gần giống/)).toBeNull();
+  expect(screen.queryByText(/very close/)).toBeNull();
 });

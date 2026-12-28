@@ -29,7 +29,7 @@ export function EnvironmentEditor({ id }: { id: string }) {
       <EditorHead
         id={id}
         icon={<ItemIcon node={{ id, kind: 'environment', method: null, color: doc.color }} />}
-        label={t('Tên môi trường')}
+        label={t('Environment name')}
         onRename={isGlobals ? undefined : (name) => change(id, { name })}
       >
         {!isGlobals && <UseButton id={id} />}
@@ -39,7 +39,7 @@ export function EnvironmentEditor({ id }: { id: string }) {
         {isGlobals ? (
           <p className={styles.about}>
             {t(
-              'Mọi request trong workspace đều dùng được các biến này. Khi collection hoặc môi trường có biến cùng tên thì biến đó được dùng.',
+              'Every request in the workspace can use these variables. A variable with the same name in a collection or environment wins.',
             )}
           </p>
         ) : (
@@ -72,7 +72,7 @@ function UseButton({ id }: { id: string }) {
       icon={used ? CircleOff : Check}
       onClick={() => chooseEnvironment(used ? null : id)}
     >
-      {used ? t('Thôi dùng') : t('Dùng môi trường này')}
+      {used ? t('Stop using') : t('Use this environment')}
     </Button>
   );
 }
@@ -83,17 +83,17 @@ function Facts({ id, doc }: { id: string; doc: EnvironmentDoc }) {
   return (
     <div className={styles.facts}>
       <div className={styles.fact}>
-        <span className={styles.label}>{t('Màu')}</span>
+        <span className={styles.label}>{t('Color')}</span>
         <ColorPicker value={doc.color} onChange={(color) => change(id, { color })} />
       </div>
       {(others.length > 0 || doc.extends) && (
         <div className={styles.fact}>
-          <span className={styles.label}>{t('Lấy thêm biến từ')}</span>
+          <span className={styles.label}>{t('Take more variables from')}</span>
           <Select<string | null>
-            label={t('Lấy thêm biến từ')}
+            label={t('Take more variables from')}
             value={doc.extends}
             options={[
-              { value: null, label: t('Không lấy') },
+              { value: null, label: t('None') },
               ...others.map((other) => ({ value: other, label: nodes[other]?.name ?? other })),
             ]}
             onChange={(base) => change(id, { extends: base })}
@@ -102,19 +102,19 @@ function Facts({ id, doc }: { id: string; doc: EnvironmentDoc }) {
       )}
       <div className={styles.careful}>
         <Checkbox
-          label={t('Môi trường thật, cần cẩn thận')}
+          label={t('Production environment, handle with care')}
           checked={doc.careful}
           onChange={(careful) => change(id, { careful })}
         />
         {doc.careful && (
           <>
             <Checkbox
-              label={t('Hỏi lại trước khi gửi request có thể đổi dữ liệu')}
+              label={t('Ask before sending a request that may change data')}
               checked={doc.confirmChanges}
               onChange={(confirmChanges) => change(id, { confirmChanges })}
             />
             <p className={styles.note}>
-              {t('Chạy cả collection trong môi trường này thì luôn được hỏi lại.')}
+              {t('Running a whole collection in this environment always asks first.')}
             </p>
           </>
         )}
@@ -122,9 +122,9 @@ function Facts({ id, doc }: { id: string; doc: EnvironmentDoc }) {
       <div className={styles.description}>
         <PlacedTextField
           place="/description"
-          label={t('Mô tả')}
+          label={t('Description')}
           value={doc.description}
-          placeholder={t('Ví dụ: server thử nghiệm, dữ liệu xóa mỗi đêm')}
+          placeholder={t('For example: staging server, data is wiped every night')}
           onChange={(description) => change(id, { description })}
         />
       </div>

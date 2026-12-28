@@ -45,21 +45,21 @@ function Broken({ view, close }: { view: LoginView; close: Props['close'] }) {
   };
   return (
     <Dialog
-      title={t('Chưa lấy được token')}
+      title={t("Couldn't get a token")}
       onClose={() => close(view)}
       extra={
         <>
           <Button icon={RotateCw} variant="primary" onClick={() => close('again')}>
-            {t('Đăng nhập lại')}
+            {t('Sign in again')}
           </Button>
           <Button icon={Logs} onClick={inspect}>
-            {t('Xem trong console')}
+            {t('Show in console')}
           </Button>
         </>
       }
     >
       <Banner kind="error">
-        <span className="selectable">{sentence(view.error ?? t('Không rõ lý do'))}</span>
+        <span className="selectable">{sentence(view.error ?? t('Unknown reason'))}</span>
       </Banner>
     </Dialog>
   );
@@ -86,10 +86,10 @@ function Browser({ step, view, onClose }: StepProps<'browser'>) {
   };
   return (
     <Dialog
-      title={t('Đăng nhập để lấy token')}
+      title={t('Sign in to get a token')}
       size="md"
       steady
-      submitLabel={t('Dùng địa chỉ này')}
+      submitLabel={t('Use this URL')}
       submitDisabled={!address.trim()}
       busy={busy}
       onClose={onClose}
@@ -97,11 +97,15 @@ function Browser({ step, view, onClose }: StepProps<'browser'>) {
     >
       <p>
         {step.listens
-          ? t('Trang đăng nhập đã mở trên trình duyệt. Đăng nhập xong ở đó thì app tự nhận token.')
+          ? t(
+              'The sign-in page is open in your browser. Finish there and the app picks up the token.',
+            )
           : inWindow
-            ? t('Đăng nhập trong cửa sổ vừa mở. Xong thì app tự nhận token.')
+            ? t(
+                'Sign in using the window that just opened. The app picks up the token when you finish.',
+              )
             : t(
-                'Trang đăng nhập đã mở trên trình duyệt. Callback URL này không ở máy bạn nên app không tự nhận được, hãy dán địa chỉ vào ô bên dưới.',
+                "The sign-in page is open in your browser. This callback URL isn't on your machine, so the app can't pick it up. Paste the URL below.",
               )}
       </p>
       <div className={styles.actions}>
@@ -110,10 +114,10 @@ function Browser({ step, view, onClose }: StepProps<'browser'>) {
           onClick={() => openLogin(view.id, step)}
           {...(step.listens || inWindow ? { 'data-first-focus': true } : {})}
         >
-          {t('Mở lại trang đăng nhập')}
+          {t('Open the sign-in page again')}
         </Button>
-        <Button icon={Copy} onClick={() => void copyText(step.url, t('Đã chép địa chỉ'))}>
-          {t('Chép địa chỉ')}
+        <Button icon={Copy} onClick={() => void copyText(step.url, t('URL copied'))}>
+          {t('Copy URL')}
         </Button>
       </div>
       <Status view={view} />
@@ -121,9 +125,9 @@ function Browser({ step, view, onClose }: StepProps<'browser'>) {
         <Banner kind="warn">{sentence(view.notice)}</Banner>
       )}
       <TextField
-        label={t('Dán địa chỉ sau khi đăng nhập')}
+        label={t('Paste the URL after signing in')}
         hint={t(
-          'Dùng khi đăng nhập xong mà trình duyệt đứng ở một trang trống hoặc báo lỗi. Chép cả dòng trên thanh địa chỉ của nó.',
+          'Use this when the browser stops at an empty or error page after you sign in. Copy everything in its address bar.',
         )}
         mono
         value={address}
@@ -140,12 +144,12 @@ function Browser({ step, view, onClose }: StepProps<'browser'>) {
 
 function Device({ step, view, onClose }: StepProps<'device'>) {
   return (
-    <Dialog title={t('Nhập mã để đăng nhập')} size="md" steady onClose={onClose}>
+    <Dialog title={t('Enter the code to sign in')} size="md" steady onClose={onClose}>
       <p>
-        {t('Mở trang này trên máy nào cũng được, rồi nhập mã bên dưới.')}{' '}
+        {t('Open this page on any device, then enter the code below.')}{' '}
         <span className="selectable mono">{step.page}</span>
       </p>
-      <output className={styles.code} aria-label={t('Mã thiết bị')}>
+      <output className={styles.code} aria-label={t('Device code')}>
         {step.code}
       </output>
       <div className={styles.actions}>
@@ -155,14 +159,14 @@ function Device({ step, view, onClose }: StepProps<'device'>) {
           data-first-focus
           onClick={() => openPage(step.filledPage ?? step.page)}
         >
-          {t('Mở trang đăng nhập')}
+          {t('Open the sign-in page')}
         </Button>
-        <Button icon={Copy} onClick={() => void copyText(step.code, t('Đã chép mã'))}>
-          {t('Chép mã')}
+        <Button icon={Copy} onClick={() => void copyText(step.code, t('Code copied'))}>
+          {t('Copy code')}
         </Button>
       </div>
       <Status view={view}>
-        <Button onClick={onClose}>{t('Hủy')}</Button>
+        <Button onClick={onClose}>{t('Cancel')}</Button>
       </Status>
     </Dialog>
   );
@@ -176,10 +180,12 @@ function Status({ view: { state, until }, children }: { view: LoginView; childre
     <div className={styles.status}>
       <Spinner size={14} />
       <span role="status">
-        {state === 'exchanging' ? t('Đã đăng nhập, đang lấy token') : t('Đang chờ bạn đăng nhập')}
+        {state === 'exchanging'
+          ? t('Signed in, getting the token')
+          : t('Waiting for you to sign in')}
       </span>
       {state === 'waiting' && until !== null && (
-        <span className={styles.clock}>{t('còn {time}', { time: clock })}</span>
+        <span className={styles.clock}>{t('{time} left', { time: clock })}</span>
       )}
       {children && <div className={styles.end}>{children}</div>}
     </div>

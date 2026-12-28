@@ -27,8 +27,8 @@ export function DefinitionSection({ id }: { id: string }) {
   const from = view?.from ?? null;
   const above =
     from === null
-      ? t('Chưa cấp nào đặt file, nên app hỏi server')
-      : t('Dùng file của {name}', { name: namedOr(from) });
+      ? t('No level sets files, so the app asks the server')
+      : t('Use the files of {name}', { name: namedOr(from) });
   const shareable = collection && own && !own.reflection && own.files.length > 0;
   const holder =
     !own && view?.problems.length && parent
@@ -51,15 +51,15 @@ export function DefinitionSection({ id }: { id: string }) {
       const old = before;
       editDoc<'grpc'>(id, { definition: null });
       undoable(
-        t('Cả collection đã dùng những file này'),
+        t('The whole collection now uses these files'),
         async () => {
           await give(old);
           editDoc<'grpc'>(id, { definition: own });
         },
-        { description: old ? t('Định nghĩa collection đang đặt đã được thay.') : undefined },
+        { description: old ? t('The definition the collection had was replaced.') : undefined },
       );
     } catch (error) {
-      toastError(t('Chưa đặt được cho collection'), error);
+      toastError(t('Could not set it on the collection'), error);
     }
   };
   return (
@@ -81,12 +81,12 @@ export function DefinitionSection({ id }: { id: string }) {
               showSection('group', holder.id, 'grpc');
             }}
           >
-            {t('Sửa ở {name}', { name: namedOr(holder.name) })}
+            {t('Fix it in {name}', { name: namedOr(holder.name) })}
           </Button>
         )}
         {shareable && (
           <Button size="sm" icon={FolderTree} onClick={() => void share()}>
-            {t('Dùng cho cả collection')}
+            {t('Use for the whole collection')}
           </Button>
         )}
         <Button
@@ -96,12 +96,12 @@ export function DefinitionSection({ id }: { id: string }) {
           disabled={definition?.loading}
           onClick={() => void readDefinition(id, { ask: true, refresh: true })}
         >
-          {t('Tải lại định nghĩa')}
+          {t('Reload definition')}
         </Button>
         {definition?.loading && <Spinner size={14} />}
         {view && view.services.length > 0 && (
           <span className={styles.hint} role="status">
-            {t('{count} method', {
+            {t('{count} {count:method|methods}', {
               count: view.services.reduce((sum, service) => sum + service.methods.length, 0),
             })}
           </span>

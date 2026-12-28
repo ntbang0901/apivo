@@ -21,19 +21,19 @@ export function VisualizerTab({ tab: { id } }: { tab: TabData }) {
   return (
     <EmptyState
       icon={ChartColumn}
-      title={t('Chưa có trang để hiện')}
+      title={t('No page to show yet')}
       actions={
         <Button onClick={() => void sendRequest(id)} disabled={isSending}>
-          {t('Gửi request')}
+          {t('Send request')}
         </Button>
       }
     >
-      {t('Trang hiện ra khi script của request gọi pm.visualizer.set.')}
+      {t("The page appears when the request's script calls pm.visualizer.set.")}
     </EmptyState>
   );
 }
 
-const titled = (id: string, name: string) => `${t('Hiển thị')} · ${nameOf({ id, name })}`;
+const titled = (id: string, name: string) => `${t('Visualize')} · ${nameOf({ id, name })}`;
 
 export function tabName({ id }: TabData): string {
   const open = docOf(id);

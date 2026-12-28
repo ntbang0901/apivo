@@ -58,9 +58,9 @@ afterEach(() => {
 });
 
 test('lệnh vào đúng menu, theo thứ tự, mỗi nhóm trăm cách nhau một đường kẻ', () => {
-  expect(labels('Tệp')).toEqual(['Tạo mới', '-', 'Lưu']);
-  expect(find('Tệp', 'Lưu').shortcut).toBe('Mod+S');
-  expect(labels('Sửa')).toContain('Sao chép');
+  expect(labels('File')).toEqual(['Tạo mới', '-', 'Lưu']);
+  expect(find('File', 'Lưu').shortcut).toBe('Mod+S');
+  expect(labels('Edit')).toContain('Copy');
 });
 
 test('đổi phím tắt hay đổi trạng thái thì vẽ lại, không đổi gì thì thôi', () => {
@@ -77,10 +77,10 @@ test('đổi phím tắt hay đổi trạng thái thì vẽ lại, không đổi
 });
 
 test('chưa mở workspace thì mục cần workspace bị mờ', () => {
-  expect(find('Tệp', 'Lưu').enabled).toBe(true);
+  expect(find('File', 'Lưu').enabled).toBe(true);
   useSession.setState({ phase: 'welcome' });
   vi.runAllTimers();
-  expect(find('Tệp', 'Lưu').enabled).toBe(false);
+  expect(find('File', 'Lưu').enabled).toBe(false);
 });
 
 test('hộp thoại đang mở thì mục trong menu không làm gì', async () => {
@@ -93,5 +93,5 @@ test('hộp thoại đang mở thì mục trong menu không làm gì', async () 
   await screen.findByRole('dialog');
   find('Request', 'Gửi').run();
   expect(send).toHaveBeenCalledOnce();
-  act(() => screen.getByRole('button', { name: 'Hủy' }).click());
+  act(() => screen.getByRole('button', { name: 'Cancel' }).click());
 });

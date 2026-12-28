@@ -14,14 +14,14 @@ import { revealItem } from './view';
 export async function copyLink(item: string, example?: string): Promise<void> {
   // Link vào khu nháp chỉ máy này mở được, gửi cho người khác là vô dụng.
   if (useSession.getState().workspace?.scratch) {
-    toast(t('Khu nháp không dùng được phần này. Hãy tạo workspace từ khu nháp trước.'), {
+    toast(t("The scratch space can't do this. Create a workspace from it first."), {
       kind: 'warn',
-      action: { label: t('Tạo workspace từ đây…'), run: () => void startCreating() },
+      action: { label: t('Create a workspace from this…'), run: () => void startCreating() },
     });
     return;
   }
   const link = linkTo(item, example);
-  if (link) await copyText(link, t('Đã sao chép link'));
+  if (link) await copyText(link, t('Link copied'));
 }
 
 /** Dán link của app vào bảng lệnh thì việc duy nhất muốn làm là mở nó. */
@@ -31,10 +31,10 @@ export function readLink(text: string): TypedRow | null {
   const isHere = link.workspace === useSession.getState().workspace?.id;
   const node = isHere ? nodeOf(link.item) : undefined;
   return {
-    title: node ? t('Mở “{name}”', { name: nameOf(node) }) : t('Mở link này'),
+    title: node ? t('Open “{name}”', { name: nameOf(node) }) : t('Open this link'),
     detail: isHere ? '' : workspaceName(link.workspace),
     icon: Link,
-    action: t('Mở'),
+    action: t('Open'),
     first: true,
     run: () => openLink(text),
   };

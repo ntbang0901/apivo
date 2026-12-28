@@ -68,7 +68,7 @@ export async function format(
   const { state } = view;
   const part = chosenPart(state);
   if (!part.isWhole && cutsLiteral(state, part)) {
-    toast(t('Phần đang chọn nằm trong một chuỗi hoặc ghi chú, nên chữ được giữ nguyên'));
+    toast(t('The selection cuts through a string or comment, so the text was left as is'));
     return;
   }
   const text = state.sliceDoc(part.from, part.to);
@@ -79,7 +79,7 @@ export async function format(
       ? await pretty(text, kind, indent)
       : indented(await prettyPart(text, kind, indent), state, part.from);
   } catch (error) {
-    toast(part.isWhole ? t('Chưa làm đẹp được') : t('Chưa làm đẹp được phần đang chọn'), {
+    toast(part.isWhole ? t("Couldn't format it") : t("Couldn't format the selection"), {
       kind: 'error',
       description: errorMessage(error),
     });
@@ -89,7 +89,7 @@ export async function format(
   // Người dùng đã gõ tiếp trong lúc đợi.
   if (view.state.doc !== state.doc) return;
   if (next === text) {
-    toast(t('Phần này đã gọn sẵn'));
+    toast(t('Already formatted'));
     return;
   }
   view.dispatch(replacement(part, text, next));

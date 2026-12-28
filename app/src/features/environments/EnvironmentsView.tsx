@@ -49,10 +49,10 @@ export function EnvironmentsView() {
   const globals = nodes[GLOBALS];
   return (
     <SidebarFrame
-      title={t('Môi trường')}
+      title={t('Environments')}
       actions={
         <IconButton
-          label={t('Môi trường mới')}
+          label={t('New environment')}
           icon={Plus}
           size="sm"
           onClick={() => void addEnvironment()}
@@ -66,7 +66,7 @@ export function EnvironmentsView() {
         }}
       >
         <div className={styles.content}>
-          <ul className={styles.list} aria-label={t('Môi trường')}>
+          <ul className={styles.list} aria-label={t('Environments')}>
             {shown.map((node) => (
               <Row key={node.id} node={node} used={node.id === active} />
             ))}
@@ -74,15 +74,15 @@ export function EnvironmentsView() {
           {environments.length === 0 && (
             <EmptyState
               icon={Layers}
-              title={t('Chưa có môi trường')}
+              title={t('No environments yet')}
               actions={
                 <Button icon={Plus} onClick={() => void addEnvironment()}>
-                  {t('Tạo môi trường')}
+                  {t('Create environment')}
                 </Button>
               }
             >
               {t(
-                'Mỗi môi trường giữ một bộ giá trị, ví dụ địa chỉ server khi thử và khi chạy thật.',
+                'Each environment holds one set of values, such as the server address for testing or for production.',
               )}
             </EmptyState>
           )}
@@ -103,11 +103,11 @@ function Row({ node, used }: { node: TreeNode; used: boolean }) {
   };
   return (
     <li data-id={id} className={clsx(styles.row, current && styles.current)}>
-      <Tooltip content={used ? t('Thôi dùng') : t('Dùng môi trường này')} side="right">
+      <Tooltip content={used ? t('Stop using') : t('Use this environment')} side="right">
         <button
           type="button"
           aria-pressed={used}
-          aria-label={t('Dùng {name}', { name: namedOr(name) })}
+          aria-label={t('Use {name}', { name: namedOr(name) })}
           className={clsx(styles.use, used && styles.used)}
           onClick={() => chooseEnvironment(used ? null : id)}
         >
@@ -128,7 +128,7 @@ function Row({ node, used }: { node: TreeNode; used: boolean }) {
             <ItemName name={name} />
           </span>
           {problem && (
-            <TriangleAlert size={13} aria-label={t('File bị hỏng')} className={styles.broken} />
+            <TriangleAlert size={13} aria-label={t('Broken file')} className={styles.broken} />
           )}
         </button>
       )}
@@ -148,9 +148,9 @@ function GlobalsRow() {
         onDoubleClick={() => open(GLOBALS)}
       >
         <Globe size={14} aria-hidden />
-        <span className={styles.name}>{t('Biến toàn cục')}</span>
+        <span className={styles.name}>{t('Globals')}</span>
       </button>
-      <More id={GLOBALS} name={t('Biến toàn cục')} />
+      <More id={GLOBALS} name={t('Globals')} />
     </div>
   );
 }
@@ -159,7 +159,11 @@ function More({ id, name }: { id: string; name: string }) {
   return (
     <span className={styles.more}>
       <Menu align="end" items={() => menuFor(id)}>
-        <IconButton label={t('Việc khác với {name}', { name })} icon={MoreHorizontal} size="sm" />
+        <IconButton
+          label={t('More actions for {name}', { name })}
+          icon={MoreHorizontal}
+          size="sm"
+        />
       </Menu>
     </span>
   );

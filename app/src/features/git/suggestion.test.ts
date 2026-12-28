@@ -22,10 +22,10 @@ const change = (name: string, extra: Partial<FileChange> = {}): FileChange => ({
 describe('lời commit gợi ý', () => {
   it('một mục thì gọi tên, nhiều mục thì đếm và kèm collection chung', () => {
     expect(suggestion([])).toBe('');
-    expect(suggestion([change('Tạo đơn', { action: 'added' })])).toBe('Thêm Tạo đơn');
-    expect(suggestion([change('A'), change('B')])).toBe('Sửa 2 mục trong Cửa hàng');
+    expect(suggestion([change('Tạo đơn', { action: 'added' })])).toBe('Add a Tạo đơn');
+    expect(suggestion([change('A'), change('B')])).toBe('Sửa 2 mục in Cửa hàng');
     expect(suggestion([change('A'), change('B', { action: 'removed', trail: ['Kho'] })])).toBe(
-      'Cập nhật 2 mục',
+      'Update 2 items',
     );
   });
 });
@@ -39,8 +39,8 @@ describe('gom mục đổi', () => {
     ]);
     expect(groups.map(({ name }) => name)).toEqual([
       'Cửa hàng',
-      'Môi trường',
-      'File khác trong thư mục',
+      'Environments',
+      'Other files in the folder',
     ]);
   });
 

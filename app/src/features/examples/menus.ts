@@ -17,7 +17,7 @@ export function requestEntries(nodes: TreeNode[]): MenuEntry[] {
   if (nodes.length !== 1 || node?.kind !== 'request') return [];
   return [
     {
-      label: t('Thêm ví dụ trống'),
+      label: t('Add an empty example'),
       icon: BookmarkPlus,
       onSelect: () => void createExample(node.id),
     },
@@ -29,7 +29,7 @@ export function responseEntries(id: string, { response }: SendReport): MenuEntry
   if (!response || shownExample(id)) return [];
   return [
     {
-      label: t('Lưu làm ví dụ'),
+      label: t('Save as example'),
       icon: BookmarkPlus,
       onSelect: () => void saveAsExample(id),
     },
@@ -48,12 +48,12 @@ export function exampleEntries(
   const isBaseline = known.find((one) => one.id === id)?.baseline ?? false;
   return [
     !hasTryButton && {
-      label: t('Dùng thử'),
+      label: t('Try it'),
       icon: FlaskConical,
       onSelect: () => void tryExample(request, id),
     },
     {
-      label: isBaseline ? t('Bỏ mốc') : t('Đặt làm mốc'),
+      label: isBaseline ? t('Remove baseline') : t('Set as baseline'),
       icon: isBaseline ? FlagOff : Flag,
       onSelect: () => void setBaseline(request, id, !isBaseline),
     },

@@ -37,15 +37,15 @@ const cell = (page: Page, name: string) =>
   page.getByRole('combobox', { name, exact: true }).filter({ visible: true });
 
 async function pasteHeader(page: Page): Promise<void> {
-  await cell(page, 'Tên, dòng 1').click();
+  await cell(page, 'Name, row 1').click();
   await page.keyboard.insertText('Authorization');
-  await cell(page, 'Giá trị, dòng 1').click();
+  await cell(page, 'Value, row 1').click();
   await page.keyboard.insertText(`token ${KEY}`);
   await page.keyboard.press('Escape');
 }
 
 const notice = (page: Page) =>
-  page.getByRole('status').filter({ hasText: 'Header Authorization đang chứa' });
+  page.getByRole('status').filter({ hasText: 'Header Authorization holds' });
 const scanned = (page: Page) =>
   page.waitForResponse((reply) => Boolean(reply.request().postData()?.includes('scan.check')));
 
@@ -61,20 +61,20 @@ test('dán khóa vào header rồi lưu thì được nhắc, cất vào biến 
   await page.keyboard.press('Meta+s');
 
   await expect(notice(page)).toBeVisible();
-  await expect(notice(page)).toContainText('File này vào Git');
+  await expect(notice(page)).toContainText('This file goes into Git');
   await expect(notice(page)).not.toContainText(KEY);
   expect(await everyFile(workspace.path)).toContain(KEY);
-  await notice(page).getByRole('button', { name: 'Cách xử lý khác' }).click();
-  await page.getByRole('menuitem', { name: 'Mở trang bí mật bị lộ' }).click();
-  await expect(page.getByText('Chưa quét lần nào')).toBeVisible();
+  await notice(page).getByRole('button', { name: 'Other ways to resolve it' }).click();
+  await page.getByRole('menuitem', { name: 'Open exposed secrets' }).click();
+  await expect(page.getByText('Never scanned')).toBeVisible();
   await page.getByRole('tab', { name: /Danh sách/ }).click();
-  await notice(page).getByRole('button', { name: 'Cất vào biến bí mật' }).click();
+  await notice(page).getByRole('button', { name: 'Move to a secret variable' }).click();
 
-  await expect(page.getByText('Đã cất vào github_pat, thay 1 chỗ')).toBeVisible();
+  await expect(page.getByText('Kept in github_pat, replaced 1 place')).toBeVisible();
   await expect(notice(page)).toHaveCount(0);
-  await expect(cell(page, 'Giá trị, dòng 1')).toHaveText('token {{github_pat}}');
+  await expect(cell(page, 'Value, row 1')).toHaveText('token {{github_pat}}');
   expect(await everyFile(workspace.path)).not.toContain(KEY);
-  await page.getByRole('button', { name: 'Gửi', exact: true }).click();
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
   await expect.poll(() => server.received.at(-1)?.headers.authorization).toBe(`token ${KEY}`);
 });
 
@@ -88,10 +88,10 @@ test('đã nói không phải bí mật thì mở lại app cũng không bị nh
   await openRequest(page);
   await pasteHeader(page);
   await page.keyboard.press('Meta+s');
-  const ignore = notice(page).getByRole('button', { name: 'Không phải bí mật' });
+  const ignore = notice(page).getByRole('button', { name: 'Not a secret' });
   await ignore.click();
   await expect(notice(page)).toHaveCount(0);
-  await page.getByRole('button', { name: 'Hoàn tác' }).click();
+  await page.getByRole('button', { name: 'Undo' }).click();
   await expect(notice(page)).toBeVisible();
   expect(await readdir(workspace.path)).not.toContain('.s1post-scan');
   await ignore.click();
@@ -103,7 +103,7 @@ test('đã nói không phải bí mật thì mở lại app cũng không bị nh
   const answered = scanned(page);
   await openRequest(page);
   await answered;
-  await expect(cell(page, 'Giá trị, dòng 1')).toHaveText(`token ${KEY}`);
+  await expect(cell(page, 'Value, row 1')).toHaveText(`token ${KEY}`);
   await expect(notice(page)).toHaveCount(0);
 });
 
@@ -117,16 +117,18 @@ test('ở mức chặn thì file không đổi cho tới khi xử lý, chữ đa
   let page = await openApp();
   await openRequest(page);
   await pasteHeader(page);
-  await expect(notice(page)).toContainText('chưa được ghi vào file');
+  await expect(notice(page)).toContainText('not been written to the file');
   await page.keyboard.press('Meta+s');
-  await expect(page.getByText(/Còn bí mật viết thẳng nên chưa ghi vào file/)).toBeVisible();
+  await expect(
+    page.getByText(/Not written to the file because a secret is still in plain text/),
+  ).toBeVisible();
   expect(await everyFile(workspace.path)).not.toContain(KEY);
 
   page = await openApp();
   await openRequest(page);
-  await expect(cell(page, 'Giá trị, dòng 1')).toHaveText(`token ${KEY}`);
-  await notice(page).getByRole('button', { name: 'Cất vào biến bí mật' }).click();
-  await expect(cell(page, 'Giá trị, dòng 1')).toHaveText('token {{github_pat}}');
+  await expect(cell(page, 'Value, row 1')).toHaveText(`token ${KEY}`);
+  await notice(page).getByRole('button', { name: 'Move to a secret variable' }).click();
+  await expect(cell(page, 'Value, row 1')).toHaveText('token {{github_pat}}');
   await page.keyboard.press('Meta+s');
   await expect.poll(() => everyFile(workspace.path)).toContain('{{github_pat}}');
   expect(await everyFile(workspace.path)).not.toContain(KEY);
@@ -167,17 +169,17 @@ test('quét mọi workspace, gom theo giá trị và cất một lượt', async
     (await bridge.call('item.create', { doc, place }, id)).id;
   const books = await workspace.add({ kind: 'collection', ...blankCollection('Kho sách') });
   await addKeys(workspace.add, books, [KEY, OTHER]);
-  const films = await inSecond({ kind: 'collection', ...blankCollection('Phim') });
+  const films = await inSecond({ kind: 'collection', ...blankCollection('Video') });
   await addKeys(inSecond, films, [KEY]);
 
   const page = await openApp();
   await page.keyboard.press('Meta+k');
-  await page.keyboard.type('Mở trang bí mật bị lộ');
+  await page.keyboard.type('Open exposed secrets');
   await page.keyboard.press('Enter');
-  await expect(page.getByText('Chưa quét lần nào')).toBeVisible();
-  await page.getByRole('button', { name: 'Quét mọi workspace' }).click();
+  await expect(page.getByText('Never scanned')).toBeVisible();
+  await page.getByRole('button', { name: 'Scan every workspace' }).click();
 
-  const rows = page.getByRole('list', { name: 'Bí mật bị lộ' }).getByRole('listitem');
+  const rows = page.getByRole('list', { name: 'Exposed secrets' }).getByRole('listitem');
   await expect(rows).toHaveCount(2);
   await expect(page.getByText(/trong 2 workspace/)).toBeVisible();
   await expect(rows.filter({ hasText: '2 chỗ' })).toContainText('Cửa hàng sách, Kho hai');
@@ -191,19 +193,19 @@ test('quét mọi workspace, gom theo giá trị và cất một lượt', async
     .getByRole('button', { name: 'GitHub personal access token' })
     .click();
   await expect(rows.filter({ hasText: '2 chỗ' })).toContainText('Header Authorization');
-  await page.getByRole('checkbox', { name: 'Chọn tất cả' }).click();
-  await page.getByRole('button', { name: 'Cất vào biến bí mật' }).first().click();
+  await page.getByRole('checkbox', { name: 'Select all' }).click();
+  await page.getByRole('button', { name: 'Move to a secret variable' }).first().click();
 
-  await expect(page.getByText(/Đã cất vào .*, thay 3 chỗ/)).toBeVisible();
-  await expect(page.getByText('Không có giá trị nào ở mục này')).toBeVisible();
+  await expect(page.getByText(/Kept in \.\*, replaced 3 places/)).toBeVisible();
+  await expect(page.getByText('Nothing under this filter')).toBeVisible();
   for (const folder of [workspace.path, second]) {
     const files = await everyFile(folder);
     expect(files).not.toContain(KEY);
     expect(files).not.toContain(OTHER);
   }
-  await page.getByRole('radio', { name: 'Đã xử lý' }).click();
+  await page.getByRole('radio', { name: 'Resolved' }).click();
   await expect(rows).toHaveCount(2);
-  await expect(rows.first()).toContainText('Đã cất');
+  await expect(rows.first()).toContainText('Moved');
   expect(await appData(join(bridge.folder, 'data'))).not.toContain(KEY);
 });
 
@@ -229,14 +231,14 @@ test('mục sắp commit còn khóa thì khung Git nói trước, cất xong com
 
   const page = await openApp();
   await page.getByRole('button', { name: 'Git', exact: true }).click();
-  const warning = page.getByRole('status').filter({ hasText: 'còn bí mật viết thẳng' });
-  await expect(warning).toContainText('Header Authorization trong “Đơn 1”');
+  const warning = page.getByRole('status').filter({ hasText: 'plain-text secrets' });
+  await expect(warning).toContainText('Header Authorization in “Đơn 1”');
   await expect(warning).not.toContainText(KEY);
-  await warning.getByRole('button', { name: 'Cất vào biến bí mật' }).click();
+  await warning.getByRole('button', { name: 'Move to a secret variable' }).click();
   await expect(warning).toHaveCount(0);
-  await page.getByRole('textbox', { name: 'Lời commit' }).fill('Thêm đơn');
-  await page.getByRole('button', { name: /^Commit \d+ mục$/ }).click();
-  await expect(page.getByText('Không có gì thay đổi')).toBeVisible();
+  await page.getByRole('textbox', { name: 'Commit message' }).fill('Add a đơn');
+  await page.getByRole('button', { name: /^Commit \\d\+ items$/ }).click();
+  await expect(page.getByText('No changes')).toBeVisible();
   expect(git('log', '-p', '--all')).toContain('{{github_pat}}');
   expect(git('log', '-p', '--all')).not.toContain(KEY);
 });
@@ -270,14 +272,14 @@ test('khóa đã từng commit thì phải thu hồi, dù file hiện giờ đã
 
   const page = await openApp();
   await page.keyboard.press('Meta+k');
-  await page.keyboard.type('Mở trang bí mật bị lộ');
+  await page.keyboard.type('Open exposed secrets');
   await page.keyboard.press('Enter');
-  await page.getByRole('button', { name: 'Tìm trong lịch sử Git' }).click();
-  await expect(page.getByText('Thấy 1 giá trị từng được commit')).toBeVisible();
-  const row = page.getByRole('list', { name: 'Bí mật bị lộ' }).getByRole('listitem');
-  await expect(row).toContainText('phải thu hồi khóa');
-  await expect(row).toContainText('Không còn nằm trong file nào');
-  await expect(row.getByRole('button', { name: 'Trang quản lý khóa' })).toBeVisible();
+  await page.getByRole('button', { name: 'Search Git history' }).click();
+  await expect(page.getByText('Found 1 value that had been committed')).toBeVisible();
+  const row = page.getByRole('list', { name: 'Exposed secrets' }).getByRole('listitem');
+  await expect(row).toContainText('revoke the key');
+  await expect(row).toContainText('No longer in any file');
+  await expect(row.getByRole('button', { name: 'Manage keys' })).toBeVisible();
   expect(await appData(join(bridge.folder, 'data'))).not.toContain(KEY);
 });
 
@@ -312,27 +314,27 @@ test('khóa viết trong câu SQL và trong mock cũng được nhắc, mở đ�
 
   const page = await openApp();
   await page.getByRole('button', { name: 'Git', exact: true }).click();
-  const commit = page.getByRole('status').filter({ hasText: 'còn bí mật viết thẳng' });
-  await commit.getByRole('button', { name: 'Kịch bản trong “Cổng giả”' }).click();
-  const only = page.getByRole('textbox', { name: /Chỉ áp cho các địa chỉ này/ });
+  const commit = page.getByRole('status').filter({ hasText: 'plain-text secrets' });
+  await commit.getByRole('button', { name: 'Scenario in “Cổng giả”' }).click();
+  const only = page.getByRole('textbox', { name: /Only apply to these endpoints/ });
   await expect(only).toBeFocused();
   await expect(only).toHaveValue(`/ok\n/goi/${KEY}`);
 
-  await commit.getByRole('button', { name: 'Câu SQL trong “Đối soát”' }).click();
+  await commit.getByRole('button', { name: 'SQL query in “Đối soát”' }).click();
   const notice = page.getByRole('status').filter({ hasText: 'Câu SQL đang chứa' });
   await expect(notice).toBeVisible();
-  const sql = page.getByRole('textbox', { name: 'Câu SQL' }).filter({ visible: true });
+  const sql = page.getByRole('textbox', { name: 'SQL query' }).filter({ visible: true });
   await expect(sql).toContainText(KEY);
-  await notice.getByRole('button', { name: 'Cách xử lý khác' }).click();
-  await expect(page.getByRole('menuitem', { name: 'Mở trang bí mật bị lộ' })).toBeVisible();
-  await expect(page.getByRole('menuitem', { name: 'Cất vào két…' })).toHaveCount(0);
+  await notice.getByRole('button', { name: 'Other ways to resolve it' }).click();
+  await expect(page.getByRole('menuitem', { name: 'Open exposed secrets' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: 'Move to the vault…' })).toHaveCount(0);
   await page.keyboard.press('Escape');
-  await notice.getByRole('button', { name: 'Cất vào biến bí mật' }).click();
+  await notice.getByRole('button', { name: 'Move to a secret variable' }).click();
 
   // Địa chỉ trong mock không điền biến, nên chỗ đó phải được nói ra chứ không lặng lẽ thay hỏng.
-  await expect(page.getByText(/Còn 1 chỗ chưa thay được, ví dụ trong “Cổng giả”/)).toBeVisible();
+  await expect(page.getByText(/Còn 1 chỗ chưa thay được, ví dụ in “Cổng giả”/)).toBeVisible();
   await expect(notice).toHaveCount(0);
   await expect(sql).toContainText("'{{github_pat}}'");
-  await page.getByRole('button', { name: 'Chạy', exact: true }).filter({ visible: true }).click();
+  await page.getByRole('button', { name: 'Run', exact: true }).filter({ visible: true }).click();
   await expect(page.getByRole('gridcell', { name: KEY })).toBeVisible();
 });

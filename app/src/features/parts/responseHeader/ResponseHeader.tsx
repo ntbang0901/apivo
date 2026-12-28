@@ -80,7 +80,7 @@ export function ResponseHeader(props: Props) {
           <button
             type="button"
             className={styles.tab}
-            aria-label={t('Mục của response: {name}', { name: open?.name ?? '' })}
+            aria-label={t('Response section: {name}', { name: open?.name ?? '' })}
           >
             {open?.name}
             <ChevronDown size={14} strokeWidth={1.2} absoluteStrokeWidth aria-hidden />

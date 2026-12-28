@@ -32,18 +32,20 @@ export function RepoFields({ address, found }: Props) {
   return (
     <div className={styles.repo}>
       <p className={styles.repoNote}>
-        {t('Đây là một repo Git. App chép về bằng git và khóa đăng nhập có sẵn trên máy này.')}
+        {t(
+          'This is a Git repository. The app copies it with git and the sign-in keys already on this machine.',
+        )}
       </p>
       <Branch address={address} value={branch} />
       <TextField
-        label={t('Thư mục trong repo')}
+        label={t('Folder in the repository')}
         value={folder}
-        placeholder={t('cả repo')}
+        placeholder={t('the whole repository')}
         onChange={(next) => pick({ folder: next })}
         onKeyDown={enter}
       />
       <Button variant="primary" onClick={() => void readRepo()}>
-        {t('Tải về')}
+        {t('Download')}
       </Button>
     </div>
   );
@@ -67,21 +69,21 @@ function Branch({ address, value }: { address: string; value: string }) {
   }, [isListed]);
   if (listed) {
     const byDefault = listed.default
-      ? t('Nhánh mặc định ({name})', { name: listed.default })
-      : t('nhánh mặc định');
+      ? t('Default branch ({name})', { name: listed.default })
+      : t('default branch');
     const options = [
       { value: '', label: byDefault },
       ...listed.branches.map((name) => ({ value: name, label: name })),
     ];
     return (
-      <Field id="import-branch" label={t('Nhánh')}>
+      <Field id="import-branch" label={t('Branch')}>
         <div ref={field} className={styles.branch}>
           <SearchSelect
-            label={t('Nhánh')}
-            search={t('Tìm nhánh')}
-            nothing={t('Không thấy nhánh nào')}
+            label={t('Branch')}
+            search={t('Search branches')}
+            nothing={t('No branch found')}
             value={value}
-            groups={[{ label: t('Nhánh'), options }]}
+            groups={[{ label: t('Branch'), options }]}
             onChange={(branch) => pick({ branch })}
             display={value || byDefault}
           />
@@ -92,9 +94,9 @@ function Branch({ address, value }: { address: string; value: string }) {
   return (
     <>
       <TextField
-        label={t('Nhánh')}
+        label={t('Branch')}
         value={value}
-        placeholder={t('nhánh mặc định')}
+        placeholder={t('default branch')}
         aria-invalid={problem ? true : undefined}
         aria-describedby={problem ? 'import-branch-problem' : undefined}
         onChange={(next) => pick({ branch: next })}
@@ -105,7 +107,7 @@ function Branch({ address, value }: { address: string; value: string }) {
             busy={isAsked && !problem}
             onClick={() => setAsked(({ times }) => ({ address, times: times + 1 }))}
           >
-            {t('Xem các nhánh')}
+            {t('List branches')}
           </Button>
         }
       />

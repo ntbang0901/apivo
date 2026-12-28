@@ -26,16 +26,16 @@ function LeaveDialog({ title, left, target, close }: Props) {
   return (
     <Dialog
       title={title}
-      description={t('Biến đang dùng mà “{target}” chưa có: {names}.', {
+      description={t('Variables in use that “{target}” doesn’t have: {names}.', {
         target,
         names: variableNames(left),
       })}
-      submitLabel={t('Chuyển')}
+      submitLabel={t('Move')}
       onClose={() => close()}
       onSubmit={() => close(bring)}
     >
       <Checkbox
-        label={t('Chép các biến này sang “{target}”', { target })}
+        label={t('Copy these variables to “{target}”', { target })}
         checked={bring}
         onChange={setBring}
       />

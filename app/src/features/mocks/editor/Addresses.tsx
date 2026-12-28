@@ -33,15 +33,17 @@ export function Addresses({ id, doc, url, found }: Props) {
     return (
       <EmptyState
         icon={FileQuestion}
-        title={t('Chưa có địa chỉ nào')}
+        title={t('No endpoints yet')}
         actions={
           doc.collection && (
-            <Button onClick={() => openItem(doc.collection ?? '')}>{t('Mở collection')}</Button>
+            <Button onClick={() => openItem(doc.collection ?? '')}>
+              {t('Open the collection')}
+            </Button>
           )
         }
       >
         {t(
-          'Thêm request vào collection, gửi nó rồi bấm "Lưu thành ví dụ". Mock trả lời bằng ví dụ đó.',
+          'Add requests to the collection, send them, then press "Save as example". The mock answers with those examples.',
         )}
       </EmptyState>
     );
@@ -57,7 +59,9 @@ export function Addresses({ id, doc, url, found }: Props) {
     }));
   };
   const addExample = async (request: string) => {
-    const made = await attempt(t('Chưa tạo được ví dụ'), () => call('mock.example', { request }));
+    const made = await attempt(t("Couldn't create the example"), () =>
+      call('mock.example', { request }),
+    );
     if (!made) return;
     await reloadTree();
     openExample(made.example);
@@ -66,12 +70,15 @@ export function Addresses({ id, doc, url, found }: Props) {
     <>
       {doc.scenarios.length > 1 && scenario && (
         <p className={styles.note}>
-          {t('Ghim ví dụ ở đây được ghi vào kịch bản "{name}". Nhớ lưu để mock dùng.', {
-            name: scenario.name,
-          })}
+          {t(
+            'The example you pin here is written into the "{name}" scenario. Save so the mock uses it.',
+            {
+              name: scenario.name,
+            },
+          )}
         </p>
       )}
-      <ul className={styles.list} aria-label={t('Địa chỉ mock trả lời')}>
+      <ul className={styles.list} aria-label={t('Endpoints the mock answers')}>
         {found.endpoints.map((one) => {
           const pinned = scenario?.pins[one.request] ?? AUTO;
           const count = running?.counts.requests[one.request] ?? 0;
@@ -91,18 +98,20 @@ export function Addresses({ id, doc, url, found }: Props) {
                 </span>
               </button>
               <span className={styles.count}>
-                {running && running.run !== null && t('{count} lần gọi', { count })}
+                {running && running.run !== null && t('{count} {count:call|calls}', { count })}
               </span>
               {one.examples.length ? (
                 <Select
                   size="sm"
                   className={styles.example}
-                  label={t('Ví dụ trả về của {name}', { name })}
+                  label={t('Example returned by {name}', { name })}
                   value={pinned}
                   options={[
                     {
                       value: AUTO,
-                      label: t('Tự chọn ({count} ví dụ)', { count: one.examples.length }),
+                      label: t('Choose automatically ({count} {count:example|examples})', {
+                        count: one.examples.length,
+                      }),
                     },
                     ...one.examples.map((example) => ({
                       value: example.id,
@@ -113,11 +122,11 @@ export function Addresses({ id, doc, url, found }: Props) {
                 />
               ) : (
                 <Button size="sm" icon={Plus} onClick={() => void addExample(one.request)}>
-                  {t('Tạo ví dụ')}
+                  {t('Create example')}
                 </Button>
               )}
               <IconButton
-                label={t('Chép URL của {name}', { name })}
+                label={t('Copy the URL of {name}', { name })}
                 icon={Copy}
                 size="sm"
                 onClick={() => void copyUrl(`${url}${one.path}`)}

@@ -146,7 +146,7 @@ export function SearchField({ label, value, onChange, className, lead, ...rest }
         {...rest}
       />
       {value && (
-        <IconButton label={t('Xóa ô tìm')} icon={X} size="sm" onClick={() => onChange('')} />
+        <IconButton label={t('Clear search')} icon={X} size="sm" onClick={() => onChange('')} />
       )}
     </div>
   );

@@ -13,12 +13,12 @@ export function TimeCard({ report: { hops, elapsed } }: { report: SendReport }) 
   return (
     <div className={styles.card}>
       <div className={styles.head}>
-        <strong>{t('Thời gian')}</strong>
+        <strong>{t('Time')}</strong>
         <CopyValue className={styles.total}>{formatMs(elapsed)}</CopyValue>
       </div>
       {hops.length > 1 && (
         <section className={styles.hops}>
-          <strong>{t('{count} lượt đi về', { count: hops.length })}</strong>
+          <strong>{t('{count} {count:round trip|round trips}', { count: hops.length })}</strong>
           {hops.map(({ method, url, maskedUrl, response, timings }, index) => (
             <div key={index} className={styles.hop}>
               <MethodLabel method={method} />
@@ -27,13 +27,13 @@ export function TimeCard({ report: { hops, elapsed } }: { report: SendReport }) 
               <span className={styles.number}>{formatMs(timings.total)}</span>
             </div>
           ))}
-          <strong>{t('Lượt cuối')}</strong>
+          <strong>{t('Last round trip')}</strong>
         </section>
       )}
       <Phases hop={last} />
       {last.connection?.reused && (
         <p className={styles.advice}>
-          {t('Dùng lại kết nối đã mở, nên không phải tìm địa chỉ và bắt tay lại.')}
+          {t('Reused an open connection, so there was no address lookup or handshake.')}
         </p>
       )}
     </div>

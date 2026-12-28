@@ -50,20 +50,22 @@ async function allows(keys: string[], quiet = false): Promise<boolean> {
   try {
     result = await look(keys);
   } catch (error) {
-    toastError(t('Chưa soát được bí mật trước khi commit'), error);
+    toastError(t("Couldn't check for secrets before committing"), error);
     return false;
   }
   if (!result?.findings.length) return true;
   const found = signature(result.findings);
   if (result.mode === 'block') {
-    toast(t('Còn bí mật viết thẳng trong mục sắp commit, nên chưa commit'), { kind: 'warn' });
+    toast(t('The items to commit still hold plain-text secrets, so nothing was committed'), {
+      kind: 'warn',
+    });
     return false;
   }
   if (!quiet && useCommitScan.getState().seen === found) return true;
   if (!quiet) useCommitScan.setState({ seen: found });
-  toast(t('Mục sắp commit còn bí mật viết thẳng'), {
+  toast(t('Items to commit hold plain-text secrets'), {
     kind: 'warn',
-    description: t('Xem trong khung Git. Vẫn muốn commit thì bấm Commit lần nữa.'),
+    description: t('See the Git panel. Press Commit again to commit anyway.'),
   });
   return false;
 }
@@ -89,22 +91,22 @@ function CommitSecrets({ keys, reads }: { keys: string[]; reads: number }) {
   // File không phải phần tử và code của mock thì app không sửa hộ được.
   const movable = findings.filter((one) => one.pointer !== '' && !isMockCode(one));
   const keep = () =>
-    attempt(t('Chưa cất được'), async () => {
+    attempt(t("Couldn't store it"), async () => {
       announce([{ moved: await move(movable, { kind: 'variable' }) }]);
     });
   return (
     <Banner kind="warn">
       <strong>
         {result.mode === 'block'
-          ? t('Chưa commit được vì còn bí mật viết thẳng')
-          : t('Mục sắp commit còn bí mật viết thẳng')}
+          ? t('Blocked: plain-text secrets remain')
+          : t('Items to commit hold plain-text secrets')}
       </strong>
       <ul className={styles.list}>
         {shown.map((one) => (
           <li key={`${one.item} ${one.pointer} ${one.from} ${one.masked}`}>
             {one.pointer ? (
               <button type="button" className={styles.link} onClick={() => void showSpot(one)}>
-                {t('{place} trong “{name}”', {
+                {t('{place} in “{name}”', {
                   place: placeOfSecret(one),
                   name: namedOr(result.names[one.item] ?? ''),
                 })}
@@ -115,9 +117,9 @@ function CommitSecrets({ keys, reads }: { keys: string[]; reads: number }) {
                 className={styles.link}
                 onClick={() => void openPresetWith(one.field)}
               >
-                {t('{place} trong “{name}”', {
+                {t('{place} in “{name}”', {
                   place: t('Header {name}', { name: one.field }),
-                  name: t('Mẫu header'),
+                  name: t('Header presets'),
                 })}
               </button>
             ) : (
@@ -131,19 +133,19 @@ function CommitSecrets({ keys, reads }: { keys: string[]; reads: number }) {
       </ul>
       {hidden > 0 && (
         <button type="button" className={styles.link} onClick={() => setWhole(true)}>
-          {t('Còn {count} chỗ nữa.', { count: hidden })}
+          {t('{count} more {count:place|places}.', { count: hidden })}
         </button>
       )}
       <div className={styles.actions}>
         {movable.length > 0 && (
           <Button size="sm" variant="primary" icon={KeyRound} onClick={() => void keep()}>
-            {t('Cất vào biến bí mật')}
+            {t('Move to a secret variable')}
           </Button>
         )}
         {/* Nút này làm với mọi chỗ, nên phải cho xem hết đã. */}
         {hidden === 0 && (
           <Button size="sm" onClick={() => void ignore(findings)}>
-            {t('Không phải bí mật')}
+            {t('Not a secret')}
           </Button>
         )}
       </div>

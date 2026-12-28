@@ -76,19 +76,19 @@ function SaveValue({
     try {
       await declareVariable({ scope, name: name.trim(), value, secret });
       close({ name: name.trim(), all: all && others > 0 });
-      toast(t('Đã lưu vào {{{name}}}', { name: name.trim() }), {
+      toast(t('Saved to {{{name}}}', { name: name.trim() }), {
         kind: 'ok',
         description: scopeName(scope),
       });
     } catch (error) {
       setBusy(false);
-      toastError(t('Chưa lưu được vào biến'), error);
+      toastError(t("Couldn't save to the variable"), error);
     }
   };
   return (
     <Dialog
-      title={given === undefined ? t('Thêm biến') : t('Lưu vào biến')}
-      submitLabel={given === undefined ? t('Thêm') : t('Lưu')}
+      title={given === undefined ? t('Add variable') : t('Save to variable')}
+      submitLabel={given === undefined ? t('Add') : t('Save')}
       submitDisabled={!name.trim() || problem !== null}
       busy={busy}
       onClose={() => close()}
@@ -96,27 +96,27 @@ function SaveValue({
     >
       <div className={styles.form}>
         <TextField
-          label={t('Tên biến')}
+          label={t('Variable name')}
           value={name}
           onChange={setName}
           error={problem}
-          hint={known ? t('Biến này đã có, giá trị cũ sẽ được thay') : null}
+          hint={known ? t('This variable exists; its value will be replaced') : null}
           mono
           selectOnFocus
         />
         <div className={styles.field}>
-          <span>{t('Lưu ở')}</span>
+          <span>{t('Save in')}</span>
           <Select
-            label={t('Lưu ở')}
+            label={t('Save in')}
             value={scope}
             options={scopes.map((value) => ({ value, label: scopeName(value) }))}
             onChange={setScope}
           />
-          <span>{t('Giá trị chỉ lưu trên máy này, không vào file workspace.')}</span>
+          <span>{t('The value stays on this machine and never goes into workspace files.')}</span>
         </div>
         {given === undefined ? (
           <TextField
-            label={t('Giá trị')}
+            label={t('Value')}
             type={secret ? 'password' : 'text'}
             value={typed}
             onChange={setTyped}
@@ -124,22 +124,24 @@ function SaveValue({
           />
         ) : (
           <div className={styles.field}>
-            <span>{t('Giá trị')}</span>
+            <span>{t('Value')}</span>
             <code className={styles.preview}>
               {secret ? '••••••••' : value.slice(0, PREVIEW) + (value.length > PREVIEW ? '…' : '')}
             </code>
           </div>
         )}
         <Switch
-          label={t('Là bí mật')}
-          hint={t('Cất trong kho mã hóa của máy này và bị che trên màn hình.')}
+          label={t('Secret')}
+          hint={t("Kept in this machine's encrypted storage and masked on screen.")}
           checked={secret}
           disabled={isKept}
           onChange={setChosen}
         />
         {others > 0 && (
           <Checkbox
-            label={t('Thay cả {count} chỗ giống hệt khác trong request này', { count: others })}
+            label={t('Also replace {count} other identical {count:place|places} in this request', {
+              count: others,
+            })}
             checked={all}
             onChange={setAll}
           />
@@ -151,5 +153,5 @@ function SaveValue({
 
 function scopeName(scope: string): string {
   const node = nodeOf(scope);
-  return node ? nameOf(node) : t('Biến toàn cục');
+  return node ? nameOf(node) : t('Globals');
 }

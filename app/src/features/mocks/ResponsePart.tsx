@@ -29,7 +29,7 @@ export function MockResponse({ id }: { id: string }) {
     return (
       <p className={styles.note}>
         {t(
-          'Response này do mock chạy ở dòng lệnh trả về, nhật ký của nó nằm ở cửa sổ dòng lệnh đó.',
+          'This response came from a mock running on the command line, its log is in that terminal window.',
         )}
       </p>
     );
@@ -51,22 +51,22 @@ function Logged({ run, seq }: { run: number; seq: number }) {
       <div className={styles.part}>
         <dl className={styles.facts}>
           <dt>Mock</dt>
-          <dd>{node ? nameOf(node) : t('Mock đã bị xóa')}</dd>
-          <dt>{t('Ví dụ')}</dt>
+          <dd>{node ? nameOf(node) : t('Mock was deleted')}</dd>
+          <dt>{t('Examples')}</dt>
           <dd>
-            {record.example ? <ItemName name={record.example.name} /> : t('Không ví dụ nào khớp')}
+            {record.example ? <ItemName name={record.example.name} /> : t('No example matched')}
           </dd>
-          <dt>{t('Kịch bản')}</dt>
+          <dt>{t('Scenario')}</dt>
           <dd>{record.scenario}</dd>
           {record.fault && (
             <>
-              <dt>{t('Lỗi giả')}</dt>
+              <dt>{t('Fault')}</dt>
               <dd>{record.fault}</dd>
             </>
           )}
           {record.score !== null && (
             <>
-              <dt>{t('Điểm khớp')}</dt>
+              <dt>{t('Match score')}</dt>
               <dd>{record.score}</dd>
             </>
           )}
@@ -74,7 +74,7 @@ function Logged({ run, seq }: { run: number; seq: number }) {
         {record.note && <p className={styles.note}>{sentence(record.note)}</p>}
         {node && (
           <Button size="sm" icon={ScrollText} onClick={() => showCall(mock, run, seq)}>
-            {t('Xem trong log của mock')}
+            {t('View in the mock log')}
           </Button>
         )}
       </div>

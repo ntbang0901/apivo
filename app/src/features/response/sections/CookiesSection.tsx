@@ -25,13 +25,13 @@ export function CookiesSection({ id }: { id: string }) {
   const jar = <JarButton url={report?.hops.at(-1)?.url} />;
   if (!cookies.length) {
     return (
-      <EmptyState icon={Cookie} title={t('Response này không đặt cookie nào')} actions={jar} />
+      <EmptyState icon={Cookie} title={t("This response doesn't set any cookies")} actions={jar} />
     );
   }
-  const yes = (on: boolean) => (on ? t('Có') : '');
+  const yes = (on: boolean) => (on ? t('Yes') : '');
   const expiry = (at: number | null) => {
-    if (at === null) return t('Khi đóng phiên');
-    if (at <= Date.now()) return t('Đã hết hạn');
+    if (at === null) return t('End of session');
+    if (at <= Date.now()) return t('Expired');
     return formatDate(at, { dateStyle: 'medium', timeStyle: 'short' });
   };
   return (
@@ -40,11 +40,11 @@ export function CookiesSection({ id }: { id: string }) {
         <table className={styles.table}>
           <thead>
             <tr>
-              <th>{t('Tên')}</th>
-              <th>{t('Giá trị')}</th>
+              <th>{t('Name')}</th>
+              <th>{t('Value')}</th>
               <th>Domain</th>
               <th>Path</th>
-              <th>{t('Hết hạn')}</th>
+              <th>{t('Expires')}</th>
               <th>HttpOnly</th>
               <th>Secure</th>
               <th>SameSite</th>
@@ -65,10 +65,10 @@ export function CookiesSection({ id }: { id: string }) {
                       {cookie.refused && (
                         <div className={styles.refused}>
                           {cookie.isUnsure
-                            ? t('Có cookie cùng tên không được nhận: {why}', {
+                            ? t('A cookie with this name was rejected: {why}', {
                                 why: cookie.refused,
                               })
-                            : t('Không được nhận: {why}', { why: cookie.refused })}
+                            : t('Rejected: {why}', { why: cookie.refused })}
                         </div>
                       )}
                     </div>
@@ -80,7 +80,7 @@ export function CookiesSection({ id }: { id: string }) {
                       </span>
                       {cookie.value && (
                         <IconButton
-                          label={t('Chép giá trị')}
+                          label={t('Copy value')}
                           icon={Copy}
                           size="sm"
                           onClick={() => void copyText(cookie.value)}
@@ -108,7 +108,7 @@ export function CookiesSection({ id }: { id: string }) {
 }
 
 const checkCookie = (id: string, name: string) => ({
-  label: t('Kiểm tra cookie này luôn có'),
+  label: t('Check this cookie is always set'),
   icon: ListChecks,
   onSelect: () => void addChecks(id, [cookieCheck(name)]),
 });
@@ -118,7 +118,7 @@ function JarButton({ url = '' }: { url?: string | undefined }) {
   if (!host) return null;
   return (
     <Button size="sm" icon={Cookie} onClick={() => openCookies(host)}>
-      {t('Mở kho cookie của {host}', { host })}
+      {t('Open the cookie jar for {host}', { host })}
     </Button>
   );
 }

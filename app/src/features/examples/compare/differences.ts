@@ -26,10 +26,10 @@ interface Values {
 
 /** Câu ngắn nói bên phải khác bên trái ra sao. */
 export function wordsFor({ kind, left, right }: Values): string {
-  if (kind === 'order') return t('Đổi thứ tự');
-  if (kind === 'added') return t('Thêm {value}', { value: right ?? '' });
-  if (kind === 'removed') return t('Không còn {value}', { value: left ?? '' });
-  return t('{left} thành {right}', { left: left ?? '', right: right ?? '' });
+  if (kind === 'order') return t('Order changed');
+  if (kind === 'added') return t('Added {value}', { value: right ?? '' });
+  if (kind === 'removed') return t('Removed {value}', { value: left ?? '' });
+  return t('{left} became {right}', { left: left ?? '', right: right ?? '' });
 }
 
 export function differencesOf({ status, headers, changes }: ComparedAnswers): Difference[] {
@@ -38,7 +38,7 @@ export function differencesOf({ status, headers, changes }: ComparedAnswers): Di
     const [left, right] = status;
     list.push({
       kind: 'changed',
-      place: t('Mã trạng thái'),
+      place: t('Status code'),
       isCode: false,
       words: wordsFor({ kind: 'changed', left: String(left), right: String(right) }),
       ignores: ['status'],
@@ -54,7 +54,7 @@ export function differencesOf({ status, headers, changes }: ComparedAnswers): Di
       isCode: false,
       words:
         secret && kind === 'changed'
-          ? t('Giá trị đã đổi')
+          ? t('The value changed')
           : wordsFor({ kind, left: value(left), right: value(right) }),
       ignores: [`header:${name}`],
       target: { type: 'header', name },
@@ -65,7 +65,7 @@ export function differencesOf({ status, headers, changes }: ComparedAnswers): Di
     const line = rightLine ?? leftLine;
     list.push({
       kind,
-      place: path || t('Dòng {line}', { line: line === null ? '' : formatNumber(line) }),
+      place: path || t('Line {line}', { line: line === null ? '' : formatNumber(line) }),
       isCode: path !== '',
       words: wordsFor(change),
       ignores: path ? [...new Set([path, pattern])] : [],

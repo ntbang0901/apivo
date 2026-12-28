@@ -19,10 +19,10 @@ export function UnsupportedItem({ id }: { id: string }) {
     <div className={frame.editor}>
       <ItemHeader id={id} />
       <div className={styles.body}>
-        <input readOnly className={styles.address} aria-label={t('Địa chỉ')} value={showUrl(doc)} />
-        <p>{t('Bản app này chưa soạn được {name}.', { name: kindTitle(kind) })}</p>
+        <input readOnly className={styles.address} aria-label={t('URL')} value={showUrl(doc)} />
+        <p>{t("This version of the app can't edit {name} yet.", { name: kindTitle(kind) })}</p>
         <Button icon={FolderOpen} onClick={() => void revealFile(id)}>
-          {t('Hiện file')}
+          {t('Show file')}
         </Button>
       </div>
     </div>

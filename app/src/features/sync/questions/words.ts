@@ -7,27 +7,27 @@ import { nodeOf } from '@/state/tree';
 import { fieldName } from '../words';
 
 export const DONE: Record<AnswerWith, () => string> = {
-  mine: () => t('Đã giữ bản đang dùng'),
-  theirs: () => t('Đã lấy bản kia'),
-  picked: () => t('Đã ghép theo từng chỗ bạn chọn'),
-  merged: () => t('Đã ghép theo bản bạn sửa'),
-  both: () => t('Đã giữ cả hai bản'),
+  mine: () => t('Kept the current version'),
+  theirs: () => t('Used the other version'),
+  picked: () => t('Merged your choices'),
+  merged: () => t('Saved your merged version'),
+  both: () => t('Kept both versions'),
 };
 
 function ownerOf(who: QuestionView['currentBy']): string | null {
-  if (who.who === 'you') return t('của bạn');
-  return who.who === 'person' ? t('của {name}', { name: who.name }) : null;
+  if (who.who === 'you') return t('yours');
+  return who.who === 'person' ? t('{name}’s', { name: who.name }) : null;
 }
 
 export const mySide = ({ currentBy, currentAt }: QuestionView): string =>
-  [t('Bản đang dùng'), ownerOf(currentBy), currentAt === null ? null : formatAgo(currentAt)]
+  [t('Current version'), ownerOf(currentBy), currentAt === null ? null : formatAgo(currentAt)]
     .filter(Boolean)
     .join(' · ');
 
 export function otherName({ otherBy: who }: QuestionView): string {
-  if (who.who === 'you') return t('Bản của bạn');
-  if (who.who === 'person') return t('Bản của {name}', { name: who.name });
-  return who.who === 'had' ? t('Bản máy này từng có') : t('Bản kia');
+  if (who.who === 'you') return t('Your version');
+  if (who.who === 'person') return t('{name}’s version', { name: who.name });
+  return who.who === 'had' ? t('Earlier version from this machine') : t('Other version');
 }
 
 export const theirSide = (question: QuestionView): string =>
@@ -42,9 +42,9 @@ export function spotTitle({ part, inner, row }: SpotView): string {
 }
 
 const DETAILS: Record<string, () => string> = {
-  type: () => t('Loại'),
-  description: () => t('Mô tả'),
-  secret: () => t('Bí mật'),
+  type: () => t('Type'),
+  description: () => t('Description'),
+  secret: () => t('Secret'),
 };
 
 export const detailName = (key: string): string => DETAILS[key]?.() ?? partName(key);

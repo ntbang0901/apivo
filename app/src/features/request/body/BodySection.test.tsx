@@ -37,7 +37,7 @@ const text = () => {
 describe('BodySection', () => {
   it('làm đẹp JSON theo cách thụt dòng đã chọn trong cài đặt', async () => {
     const engine = open({ type: 'json', text: '{"a":1}' }, () => '{\n  "a": 1\n}');
-    await userEvent.click(screen.getByRole('button', { name: 'Làm đẹp' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Format' }));
     await vi.waitFor(() => expect(text()).toBe('{\n  "a": 1\n}'));
     expect(engine.paramsOf('text.format')).toEqual([
       { text: '{"a":1}', kind: 'json', indent: '    ' },
@@ -48,35 +48,35 @@ describe('BodySection', () => {
     open({ type: 'json', text: '{"a":}' }, () => {
       throw new EngineError({
         code: 'refused',
-        message: 'dòng 1, cột 6: thiếu giá trị',
+        message: 'line 1, column 6: thiếu giá trị',
         detail: null,
       });
     });
-    await userEvent.click(screen.getByRole('button', { name: 'Làm đẹp' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Format' }));
     expect(await screen.findByRole('alertdialog', { hidden: true })).toHaveTextContent(
-      'Dòng 1, cột 6: thiếu giá trị',
+      'Line 1, cột 6: thiếu giá trị',
     );
     expect(text()).toBe('{"a":}');
   });
 
   it('JSON chép từ chat bị hỏng thì có lời nhắc và sửa hộ được bằng một nút', async () => {
     open({ type: 'json', text: '{\n  “tên”: “Bưởi”,\n}' });
-    expect(await screen.findByText(/JSON có 3 chỗ hỏng/)).toBeVisible();
-    await userEvent.click(screen.getByRole('button', { name: 'Tới dòng 2' }));
+    expect(await screen.findByText(/JSON có 3 chỗ failed/)).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Go to line 2' }));
     expect(document.activeElement).toHaveClass('cm-content');
-    await userEvent.click(screen.getByRole('button', { name: 'Sửa hộ' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Fix it' }));
     expect(text()).toBe('{\n  "tên": "Bưởi"\n}');
-    await vi.waitFor(() => expect(screen.queryByText(/chỗ hỏng/)).toBeNull());
+    await vi.waitFor(() => expect(screen.queryByText(/chỗ failed/)).toBeNull());
   });
 
   it('chỉ có một chỗ hỏng thì nói đúng đó là gì', async () => {
     open({ type: 'json', text: '{\n  "a": 1,\n}' });
-    expect(await screen.findByText(/^Dòng 2: Dấu phẩy thừa/)).toBeVisible();
+    expect(await screen.findByText(/^Line 2: Extra comma/)).toBeVisible();
   });
 
   it('không mời làm đẹp thứ chưa làm đẹp được', () => {
     open({ type: 'text', text: 'chào' });
-    expect(screen.queryByRole('button', { name: 'Làm đẹp' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Format' })).not.toBeInTheDocument();
   });
 });
 
@@ -91,7 +91,7 @@ describe('kiểu body', () => {
     open({ type: 'none' });
     await user.click(screen.getByRole('radio', { name: 'raw' }));
     expect(kind()).toBe('json');
-    await user.click(screen.getByRole('combobox', { name: 'Ngôn ngữ raw' }));
+    await user.click(screen.getByRole('combobox', { name: 'Raw language' }));
     await user.click(await screen.findByRole('option', { name: 'XML' }));
     expect(kind()).toBe('xml');
     await user.click(screen.getByRole('radio', { name: 'form-data' }));
@@ -120,7 +120,7 @@ describe('kiểu body', () => {
         ],
       }),
     );
-    await user.click(screen.getByRole('combobox', { name: 'Ngôn ngữ raw' }));
+    await user.click(screen.getByRole('combobox', { name: 'Raw language' }));
     await user.click(await screen.findByRole('option', { name: 'XML' }));
     const doc = docOf('add')?.doc;
     expect(doc?.kind === 'request' && doc.headers.map((header) => header.value)).toEqual([
@@ -140,23 +140,23 @@ describe('kiểu body', () => {
 
   it('JSON trống thì nút làm đẹp mờ chứ không biến mất', () => {
     open({ type: 'json', text: '' });
-    expect(screen.getByRole('button', { name: 'Làm đẹp' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Format' })).toBeDisabled();
   });
 });
 
 describe('báo sai JSON', () => {
   it('thiếu dấu phẩy thì nói dòng nào, sai gì, và sửa hộ được', async () => {
     open({ type: 'json', text: '{\n  "a": 1\n  "b": 2\n}' });
-    expect(await screen.findByText('Dòng 2: Thiếu dấu phẩy')).toBeVisible();
-    await userEvent.click(screen.getByRole('button', { name: 'Sửa hộ' }));
+    expect(await screen.findByText('Line 2: A comma is missing')).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Fix it' }));
     expect(text()).toBe('{\n  "a": 1,\n  "b": 2\n}');
-    await vi.waitFor(() => expect(screen.queryByText(/Dòng 2:/)).toBeNull());
+    await vi.waitFor(() => expect(screen.queryByText(/Line 2:/)).toBeNull());
   });
 
   it('JSON đúng có biến đứng trần và ghi chú thì không báo gì', async () => {
     open({ type: 'json', text: '{\n  // giá\n  "price": {{price}}\n}' });
     await new Promise((done) => setTimeout(done, 600));
-    expect(screen.queryByRole('button', { name: 'Tới dòng 2' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Go to line 2' })).toBeNull();
   });
 });
 
@@ -167,26 +167,26 @@ describe('khối JSON nằm trong ô tên', () => {
     const doc = docOf('add')?.doc;
     return doc?.kind === 'request' ? doc : null;
   };
-  const offer = () => screen.queryByRole('button', { name: 'Chuyển sang raw JSON' });
+  const offer = () => screen.queryByRole('button', { name: 'Switch to raw JSON' });
 
   it('chuyển sang raw giữ nguyên từng ký tự, hoàn tác trả lại kiểu và bảng', async () => {
     open({ type: 'form', form: [row(json)] });
-    await userEvent.click(screen.getByRole('button', { name: 'Chuyển sang raw JSON' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Switch to raw JSON' }));
     expect(now()?.body).toMatchObject({ type: 'json', text: json, form: [] });
-    await userEvent.click(await screen.findByRole('button', { name: 'Hoàn tác' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Undo' }));
     expect(now()?.body).toMatchObject({ type: 'form', form: [row(json)] });
   });
 
   it('hoàn tác sau khi đã sửa chữ raw thì chữ đã sửa và header thêm sau vẫn còn', async () => {
     open({ type: 'form', form: [row(json)] });
-    await userEvent.click(screen.getByRole('button', { name: 'Chuyển sang raw JSON' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Switch to raw JSON' }));
     act(() =>
       editDoc<'request'>('add', (doc) => ({
         body: { ...doc.body, text: '{"sửa": 1}' },
         headers: [...doc.headers, row('X-Sau', '1')],
       })),
     );
-    await userEvent.click(await screen.findByRole('button', { name: 'Hoàn tác' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Undo' }));
     expect(now()?.body).toMatchObject({ type: 'form', form: [row(json)], text: '{"sửa": 1}' });
     expect(now()?.headers).toMatchObject([row('X-Sau', '1')]);
   });
@@ -202,7 +202,9 @@ describe('khối JSON nằm trong ô tên', () => {
 
   it('bấm × thì không nhắc lại', async () => {
     open({ type: 'form', form: [row(json)] });
-    await userEvent.click(screen.getByRole('button', { name: 'Đừng nhắc cho request này' }));
+    await userEvent.click(
+      screen.getByRole('button', { name: "Don't suggest this for this request" }),
+    );
     expect(offer()).toBeNull();
   });
 });

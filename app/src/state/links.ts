@@ -63,7 +63,7 @@ export async function openLink(text: string): Promise<boolean> {
     return true;
   }
   const link = parseLink(text);
-  return link ? goTo(link) : refuse(t('Link này không đúng dạng của app'));
+  return link ? goTo(link) : refuse(t("This isn't a valid app link"));
 }
 
 /** Mở đúng chỗ mà link chỉ tới, kể cả khi nó ở workspace khác. `false` khi không mở được. */
@@ -71,8 +71,8 @@ export async function goTo(link: Link): Promise<boolean> {
   if (useSession.getState().workspace?.id !== link.workspace && !(await enter(link))) return false;
   if (!nodeOf(link.item)) {
     return refuse(
-      t('Không còn thấy thứ mà link này chỉ tới'),
-      t('Có thể nó đã bị xóa hoặc chuyển đi.'),
+      t("Can't find what this link points to"),
+      t('It may have been deleted or moved.'),
     );
   }
   if (link.example && ownerOf(link.example)) openExample(link.example);
@@ -90,8 +90,8 @@ async function enter({ workspace }: Link): Promise<boolean> {
   const target = useKnown.getState().list.find(({ id }) => id === workspace);
   if (!target) {
     return refuse(
-      t('Chưa từng mở workspace này trên máy này'),
-      t('Mở thư mục của workspace đó một lần rồi dùng lại link.'),
+      t('This workspace has never been opened on this machine'),
+      t("Open that workspace's folder once, then use the link again."),
     );
   }
   const isBusy =
@@ -100,11 +100,11 @@ async function enter({ workspace }: Link): Promise<boolean> {
   const isAgreed =
     !isBusy ||
     (await confirm({
-      title: t('Chuyển sang workspace “{name}”?', { name: target.name }),
+      title: t('Switch to workspace “{name}”?', { name: target.name }),
       message: t(
-        'Ở đây còn thay đổi chưa lưu hoặc request đang gửi. Chữ chưa lưu được giữ lại, mở lại workspace này là thấy.',
+        'There are unsaved changes or running requests here. Unsaved text is kept and will be back when you reopen this workspace.',
       ),
-      confirmLabel: t('Chuyển sang'),
+      confirmLabel: t('Switch to it'),
     }));
   if (!isAgreed || !(await openWorkspace(target.path))) return false;
   await whenTabsReady();

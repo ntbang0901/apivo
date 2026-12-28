@@ -29,7 +29,7 @@ export function CallDetail({ run, seq, onClose }: Props) {
     call('mock.call', { run, seq, open }),
   );
   const save = async () => {
-    const made = await attempt(t('Chưa lưu được thành ví dụ'), () =>
+    const made = await attempt(t('Could not save as an example'), () =>
       call('mock.exampleFrom', { run, seq }),
     );
     if (!made) return;
@@ -39,14 +39,14 @@ export function CallDetail({ run, seq, onClose }: Props) {
   const record = value?.call;
   const detail = record?.detail;
   return (
-    <section className={styles.detail} aria-label={t('Chi tiết lời gọi')}>
+    <section className={styles.detail} aria-label={t('Call details')}>
       <header className={styles.head}>
         <code className={styles.line} title={record?.path}>
           {record &&
             (isNote(record) ? noteLabel(record) : `${record.method} ${shownPath(record.path)}`)}
         </code>
         {record && record.status > 0 && <StatusBadge status={record.status} />}
-        <IconButton label={t('Đóng')} icon={X} size="sm" onClick={onClose} />
+        <IconButton label={t('Close')} icon={X} size="sm" onClick={onClose} />
       </header>
       {problem && <Banner kind="error">{problem}</Banner>}
       {record && isNote(record) && (
@@ -56,27 +56,27 @@ export function CallDetail({ run, seq, onClose }: Props) {
         <Safe place="mock:call">
           <div className={styles.actions}>
             <Button size="sm" icon={FilePlus} onClick={() => void save()}>
-              {t('Lưu thành ví dụ')}
+              {t('Save as example')}
             </Button>
             <Button size="sm" icon={Send} onClick={() => openNewRequest(value.request)}>
-              {t('Mở thành request')}
+              {t('Open as request')}
             </Button>
             {value.hides && (
               <Button size="sm" icon={open ? EyeOff : Eye} onClick={() => setOpen((old) => !old)}>
-                {open ? t('Che lại') : t('Hiện giá trị đã che')}
+                {open ? t('Hide them') : t('Show hidden values')}
               </Button>
             )}
           </div>
           {record.note && <p className={styles.note}>{sentence(record.note)}</p>}
           {!detail && (
             <p className={styles.note}>
-              {t('Lúc đó lời gọi tới quá dồn dập nên phần chi tiết không được giữ.')}
+              {t('Calls came too fast at that moment, so the details were not kept.')}
             </p>
           )}
           {detail && (
             <>
-              <Part title={t('Request nhận được')} message={detail.request} />
-              <Part title={t('Response đã trả')} message={detail.response} />
+              <Part title={t('Request received')} message={detail.request} />
+              <Part title={t('Response sent')} message={detail.response} />
               {detail.candidates.length > 0 && <Why candidates={detail.candidates} />}
               {detail.notes.map((note) => (
                 <p key={note} className={styles.note}>
@@ -106,12 +106,14 @@ function Part({ title, message }: { title: string; message: Message }) {
       {message.body ? (
         <pre className={`${styles.body} selectable mono`}>{message.body}</pre>
       ) : (
-        <p className={styles.note}>{t('Không có body')}</p>
+        <p className={styles.note}>{t('No body')}</p>
       )}
       {message.base64 && (
-        <p className={styles.note}>{t('Body không phải chữ, hiện dạng base64.')}</p>
+        <p className={styles.note}>{t('The body is not text, shown as base64.')}</p>
       )}
-      {message.cut && <p className={styles.note}>{t('Body dài, chỉ giữ phần đầu.')}</p>}
+      {message.cut && (
+        <p className={styles.note}>{t('The body is long, only the beginning was kept.')}</p>
+      )}
     </>
   );
 }
@@ -119,13 +121,13 @@ function Part({ title, message }: { title: string; message: Message }) {
 function Why({ candidates }: { candidates: Candidate[] }) {
   return (
     <>
-      <h4 className={styles.title}>{t('Vì sao chọn ví dụ này')}</h4>
+      <h4 className={styles.title}>{t('Why this example was chosen')}</h4>
       <table className={styles.why}>
         <thead>
           <tr>
-            <th>{t('Ví dụ')}</th>
-            <th>{t('Điểm')}</th>
-            <th>{t('Khác lời gọi ở đâu')}</th>
+            <th>{t('Examples')}</th>
+            <th>{t('Score')}</th>
+            <th>{t('How it differs from the call')}</th>
           </tr>
         </thead>
         <tbody>
@@ -135,7 +137,7 @@ function Why({ candidates }: { candidates: Candidate[] }) {
                 <ItemName name={one.name} />
                 <div className="mono">{`${one.method} ${one.path}`}</div>
               </td>
-              <td>{one.score ?? t('Loại')}</td>
+              <td>{one.score ?? t('Type')}</td>
               <td>{one.why.join(', ')}</td>
             </tr>
           ))}

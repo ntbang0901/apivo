@@ -31,7 +31,7 @@ let parsed: { requests: RequestDoc[]; notes: CurlNote[] };
 let shopAuth: AuthDoc | null;
 
 const now = (id: string) => docOf(id)?.doc as unknown as RequestDoc;
-const input = () => screen.getByRole('combobox', { name: 'Địa chỉ' });
+const input = () => screen.getByRole('combobox', { name: 'URL' });
 /** jsdom chưa biết mở popover nên coi danh sách là đang ẩn. */
 const rows = () => screen.findAllByRole('option', { hidden: true });
 const others = (id: string) => Object.keys(useDocs.getState().docs).filter((one) => one !== id);
@@ -53,7 +53,7 @@ async function paste(text: string): Promise<void> {
 }
 
 beforeEach(() => {
-  document.documentElement.lang = 'vi';
+  document.documentElement.lang = 'en';
   parsed = { requests: [read], notes: [] };
   shopAuth = null;
   engine = fakeEngine({
@@ -113,7 +113,7 @@ describe('dán lệnh cURL vào ô địa chỉ', () => {
   it('request trống thì điền tại chỗ, ⌘Z hay nút Hoàn tác đều trả lại', async () => {
     const id = show();
     await paste('curl https://a.test/đơn-hàng -X POST');
-    expect(await screen.findByText('Đã đọc lệnh cURL')).toBeInTheDocument();
+    expect(await screen.findByText('cURL command read')).toBeInTheDocument();
     expect(now(id)).toMatchObject({ method: 'POST', url: read.url, auth: null });
     expect(others(id)).toEqual([]);
     await userEvent.type(input(), '{Control>}z{/Control}');
@@ -124,7 +124,7 @@ describe('dán lệnh cURL vào ô địa chỉ', () => {
     const id = show({ url: 'https://b.test' });
     const before = now(id);
     await paste('curl https://a.test/đơn-hàng');
-    const button = await screen.findByRole('button', { name: 'Thay vào request đang mở' });
+    const button = await screen.findByRole('button', { name: 'Put into the open request' });
     expect(now(id)).toEqual(before);
     const [draft = ''] = others(id);
     expect(now(draft).url).toBe(read.url);
@@ -137,10 +137,10 @@ describe('dán lệnh cURL vào ô địa chỉ', () => {
   it('bấm Hoàn tác khi request đã đóng thì nói vì sao không làm được', async () => {
     const id = show();
     await paste('curl https://a.test/đơn-hàng');
-    const button = await screen.findByRole('button', { name: 'Hoàn tác' });
+    const button = await screen.findByRole('button', { name: 'Undo' });
     act(() => forgetDoc(id));
     await userEvent.click(button);
-    expect(await screen.findByText(/nên không hoàn tác được/)).toBeInTheDocument();
+    expect(await screen.findByText(/cannot be undone|can't be undone/)).toBeInTheDocument();
   });
 
   it('không gửi xác thực của collection tới địa chỉ trong lệnh', async () => {
@@ -148,7 +148,9 @@ describe('dán lệnh cURL vào ô địa chỉ', () => {
     const id = show();
     await paste('curl https://a.test');
     expect(
-      await screen.findByText(/Không dùng xác thực của Cửa hàng vì lệnh không có/),
+      await screen.findByText(
+        /Not using the auth of Cửa hàng because the command doesn't have any/,
+      ),
     ).toBeInTheDocument();
     expect(now(id).auth).toEqual({ type: 'none' });
   });
@@ -160,17 +162,17 @@ describe('dán lệnh cURL vào ô địa chỉ', () => {
     }));
     show();
     await paste('curl https://a.test');
-    const words = await screen.findByText(/Bỏ cờ số 0/);
+    const words = await screen.findByText(/Skipped flag number 0/);
     expect(words).toHaveTextContent('Lệnh 2: bỏ cờ số 4');
     expect(words).not.toHaveTextContent('bỏ cờ số 5');
-    expect(words).toHaveTextContent('Và 2 lưu ý khác.');
+    expect(words).toHaveTextContent('And 2 more notes.');
   });
 
   it('nhiều lệnh thì mỗi lệnh một request', async () => {
     parsed.requests = ['một', 'hai', 'ba'].map((name) => blankRequest({ url: `https://${name}` }));
     const id = show({ url: 'https://b.test' });
     await paste('curl một; curl hai; curl ba');
-    expect(await screen.findByText('Đã mở 3 request từ lệnh cURL')).toBeInTheDocument();
+    expect(await screen.findByText('Opened 3 requests from cURL commands')).toBeInTheDocument();
     expect(others(id).map((one) => now(one).url)).toEqual([
       'https://một',
       'https://hai',
@@ -182,7 +184,7 @@ describe('dán lệnh cURL vào ô địa chỉ', () => {
     parsed.requests = Array.from({ length: 11 }, () => read);
     const id = show();
     await paste('curl a.test');
-    expect(await screen.findByText(/Có 11 lệnh cURL/)).toBeInTheDocument();
+    expect(await screen.findByText(/11 cURL commands/)).toBeInTheDocument();
     expect(others(id)).toEqual([]);
   });
 
@@ -191,7 +193,7 @@ describe('dán lệnh cURL vào ô địa chỉ', () => {
       'curl.parse': () => {
         throw new EngineError({
           code: 'refused',
-          message: 'dòng 1, cột 6: dấu nháy chưa đóng',
+          message: 'line 1, column 6: dấu nháy chưa đóng',
           detail: null,
         });
       },
@@ -217,7 +219,7 @@ describe('gợi ý địa chỉ', () => {
     const [first, second] = await rows();
     expect(first).toHaveTextContent('POSThttps://api.shop.test/ordersCửa hàng / Đơn');
     expect(first?.querySelector('mark')).toHaveTextContent('sho');
-    expect(second).toHaveTextContent('Lịch sử, 2 giờ trước');
+    expect(second).toHaveTextContent('History, 2 giờ trước');
     expect(engine.paramsOf('suggest.urls').at(-1)).toEqual({ text: 'sho', limit: 8, except: id });
   });
 
@@ -242,7 +244,7 @@ describe('gợi ý địa chỉ', () => {
     await vi.waitFor(() => expect(now(id).headers).toHaveLength(1));
     expect(engine.paramsOf('suggest.request')).toEqual([{ source: suggestions[0]?.source }]);
     expect(docOf(id)?.parent).toBe('other');
-    await userEvent.click(await screen.findByRole('button', { name: 'Hoàn tác' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Undo' }));
     expect(now(id)).toMatchObject({ url: 'shop', headers: [] });
     expect(docOf(id)?.parent).toBe('shop');
   });
@@ -274,7 +276,7 @@ describe('gửi', () => {
       'request.send': () => new Promise(() => {}),
     });
     const id = show({ method: 'POST', url: 'https://a.test/đơn-hàng' });
-    const button = () => screen.getByRole('button', { name: 'Gửi' });
+    const button = () => screen.getByRole('button', { name: 'Send' });
     await userEvent.click(button());
     await vi.waitFor(() => expect(useSends.getState().sending[id]).toBeDefined());
     const first = useSends.getState().sending[id]?.send;

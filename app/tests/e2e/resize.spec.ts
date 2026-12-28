@@ -81,8 +81,8 @@ const PANEL = { vi: 'Khung phải', en: 'Right panel' };
 
 for (const language of ['vi', 'en'] as const) {
   for (const [kind, request] of [
-    ['đầy', /Thêm sách/],
-    ['trống', /Trống/],
+    ['đầy', /Add a sách/],
+    ['trống', /Empty/],
   ] as const) {
     test(`mọi bề rộng, ${language}, request ${kind}: không gì tràn, đè hay cụt`, async ({
       openApp,
@@ -136,7 +136,7 @@ test('kéo vạch hết cỡ hai chiều, mũi tên, Enter, và cửa sổ hẹp
   server,
 }) => {
   await fill(workspace, server.url);
-  const page = await open(workspace, openApp, 'vi', /Thêm sách/);
+  const page = await open(workspace, openApp, 'vi', /Add a sách/);
   await show(page, 'Khung phải', true);
 
   await drag(page, 'Cỡ của thanh bên', 1500, 0);
@@ -161,7 +161,7 @@ test('kéo vạch hết cỡ hai chiều, mũi tên, Enter, và cửa sổ hẹp
   await page.getByRole('separator', { name: 'Cỡ của khung phải' }).dblclick();
   await expect.poll(() => width(page, 'side-panel')).toBe(340);
 
-  const split = 'Chia chỗ cho request và response';
+  const split = 'Split between request and response';
   await drag(page, split, 0, 900);
   expect(await height(page, 'response')).toBe(120);
   await drag(page, split, 0, -900);
@@ -209,7 +209,7 @@ test('chia đôi khung, đổi chỗ hai bên, chế độ tập trung, chữ 15
   server,
 }) => {
   await fill(workspace, server.url);
-  const page = await open(workspace, openApp, 'en', /Thêm sách/);
+  const page = await open(workspace, openApp, 'en', /Add a sách/);
   await page.getByRole('treeitem', { name: /Danh sách sách/ }).dblclick();
   const check = async (state: string) => {
     await settle(page);

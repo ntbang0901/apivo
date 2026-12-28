@@ -14,9 +14,9 @@ export function BarredNotice({ id }: { id: string }) {
     const { name, host } = barred;
     const allow = async () => {
       if (await allowHost(barred)) {
-        toast(t('“{name}” được phép gửi tới {host} rồi', { name, host }), {
+        toast(t('“{name}” can now be sent to {host}', { name, host }), {
           kind: 'ok',
-          description: t('Gửi lại request để script chạy lại.'),
+          description: t('Send the request again to rerun the script.'),
         });
       }
     };
@@ -26,7 +26,7 @@ export function BarredNotice({ id }: { id: string }) {
         kind="warn"
         actions={
           <Button size="sm" onClick={() => void allow()}>
-            {t('Cho phép {host}', { host })}
+            {t('Allow {host}', { host })}
           </Button>
         }
       >

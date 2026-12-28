@@ -36,9 +36,9 @@ export function ScriptAccess() {
   return (
     <details className={styles.access}>
       <summary>
-        {t('Script được đọc cookie không cần hỏi ({count})', { count: grants.length })}
+        {t('Scripts that can read cookies without asking ({count})', { count: grants.length })}
       </summary>
-      <ul aria-label={t('Quyền đọc cookie của script')}>
+      <ul aria-label={t('Script access to cookies')}>
         {grants.map((grant) => (
           <Grant key={`${grant.owner} ${grant.host}`} grant={grant} />
         ))}
@@ -49,25 +49,25 @@ export function ScriptAccess() {
 
 function Grant({ grant: { owner, name, host, at } }: { grant: CookieGrantView }) {
   const revoke = async () => {
-    const done = await attempt(t('Chưa thu hồi được'), async () => {
+    const done = await attempt(t("Couldn't revoke access"), async () => {
       await call('cookies.revoke', { owner, host });
       return true;
     });
     if (done)
-      toast(t('“{name}” không còn đọc được cookie của {host}', { name, host }), { kind: 'ok' });
+      toast(t('“{name}” can no longer read the cookies of {host}', { name, host }), { kind: 'ok' });
   };
   return (
     <li>
       <span className={styles.words}>
-        {t('“{name}” đọc được cookie của {host}', { name, host })}
-        <span className={styles.when}>{t('cho phép {when}', { when: formatAgo(at) })}</span>
+        {t('“{name}” can read the cookies of {host}', { name, host })}
+        <span className={styles.when}>{t('allowed {when}', { when: formatAgo(at) })}</span>
       </span>
       <Button
         size="sm"
         onClick={() => void revoke()}
-        aria-label={t('Thu hồi quyền đọc cookie {host} của {name}', { name, host })}
+        aria-label={t('Revoke access to {host} cookies for {name}', { name, host })}
       >
-        {t('Thu hồi')}
+        {t('Revoke')}
       </Button>
     </li>
   );

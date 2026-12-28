@@ -22,29 +22,29 @@ async function did(problem: string, work: () => Promise<unknown>): Promise<boole
 export async function removeItems(items: VaultItemView[]): Promise<boolean> {
   if (!items.length) return false;
   const ids = items.map(({ id }) => id);
-  if (!(await did(t('Chưa xóa được'), () => call('vault.remove', { ids })))) return false;
+  if (!(await did(t("Couldn't delete it"), () => call('vault.remove', { ids })))) return false;
   const [first] = items;
   undoable(
     items.length === 1 && first
-      ? t('Đã xóa “{name}” khỏi két', { name: first.name })
-      : t('Đã xóa {count} mục khỏi két', { count: items.length }),
-    () => did(t('Chưa hoàn tác được'), () => call('vault.restore', { ids })),
+      ? t('Deleted “{name}” from the vault', { name: first.name })
+      : t('Deleted {count} {count:item|items} from the vault', { count: items.length }),
+    () => did(t("Couldn't undo"), () => call('vault.restore', { ids })),
   );
   return true;
 }
 
 export async function setEnabled(item: VaultItemView, enabled: boolean): Promise<void> {
-  await did(t('Chưa đổi được'), () => call('vault.change', { id: item.id, enabled }));
+  await did(t("Couldn't make the change"), () => call('vault.change', { id: item.id, enabled }));
 }
 
 export async function copyValue(item: VaultItemView): Promise<void> {
   const value = await readValue(item);
   if (value !== null) {
-    await copyText(value, t('Đã chép giá trị của “{name}”', { name: item.name }));
+    await copyText(value, t('Copied the value of “{name}”', { name: item.name }));
   }
 }
 
 export async function lockVault(): Promise<void> {
-  if (await did(t('Chưa khóa được két'), () => call('vault.lock')))
-    toast(t('Đã khóa két'), { kind: 'ok' });
+  if (await did(t("Couldn't lock the vault"), () => call('vault.lock')))
+    toast(t('Vault locked'), { kind: 'ok' });
 }

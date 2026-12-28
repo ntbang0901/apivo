@@ -144,7 +144,7 @@ export function Dialog({
     <>
       <header className={styles.header}>
         <Base.Title className={styles.title}>{title}</Base.Title>
-        <IconButton label={t('Đóng')} icon={X} size="sm" onClick={onDismiss} />
+        <IconButton label={t('Close')} icon={X} size="sm" onClick={onDismiss} />
       </header>
       {description && (
         <Base.Description className={styles.description}>{description}</Base.Description>
@@ -160,7 +160,7 @@ export function Dialog({
           {onSubmit && (
             <>
               <Button data-cancel onClick={onClose}>
-                {cancelLabel ?? t('Hủy')}
+                {cancelLabel ?? t('Cancel')}
               </Button>
               <Button
                 type="submit"
@@ -168,7 +168,7 @@ export function Dialog({
                 disabled={submitDisabled}
                 busy={busy ?? false}
               >
-                {submitLabel ?? t('Xong')}
+                {submitLabel ?? t('Done')}
               </Button>
             </>
           )}

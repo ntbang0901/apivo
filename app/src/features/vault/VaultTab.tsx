@@ -28,7 +28,7 @@ export function VaultLabel() {
   return (
     <>
       <Vault size={14} aria-hidden />
-      <span>{t('Két bí mật')}</span>
+      <span>{t('Vault')}</span>
     </>
   );
 }
@@ -55,8 +55,8 @@ export function VaultTab() {
         )
       ) : problem ? (
         <EmptyState
-          title={t('Chưa đọc được két')}
-          actions={<Button onClick={() => void readVault()}>{t('Thử lại')}</Button>}
+          title={t("Couldn't read the vault")}
+          actions={<Button onClick={() => void readVault()}>{t('Try again')}</Button>}
         >
           <span className="selectable">{problem}</span>
         </EmptyState>
@@ -90,44 +90,44 @@ function Items({ items, isShown }: { items: VaultItemView[]; isShown: boolean })
     <>
       <div className={styles.toolbar}>
         <Button size="sm" variant="primary" icon={Plus} onClick={() => void addItem()}>
-          {t('Thêm vào két')}
+          {t('Add to the vault')}
         </Button>
         <SearchField
-          label={t('Tìm trong két')}
+          label={t('Search the vault')}
           value={query}
           onChange={search}
           className={styles.search}
         />
         <Segmented
-          label={t('Lọc các mục')}
+          label={t('Filter items')}
           value={show}
           options={[
-            { value: 'all', label: t('Tất cả') },
-            { value: 'empty', label: t('Chưa có giá trị') },
-            { value: 'off', label: t('Đang tắt') },
+            { value: 'all', label: t('All') },
+            { value: 'empty', label: t('No value yet') },
+            { value: 'off', label: t('Off') },
             ...(items.some((item) => item.store !== null)
-              ? [{ value: 'linked' as const, label: t('Từ kho ngoài') }]
+              ? [{ value: 'linked' as const, label: t('From external stores') }]
               : []),
           ]}
           onChange={setShow}
         />
         {store !== null && (
           <Button size="sm" icon={X} onClick={() => useVaultView.setState({ store: null })}>
-            {t('Chỉ kho “{name}”', { name: storeName ?? '' })}
+            {t('Store “{name}” only', { name: storeName ?? '' })}
           </Button>
         )}
         <span className={styles.space} />
         {chosen.length > 0 ? (
           <>
-            <span className={styles.count}>{t('Đang chọn {count}', { count: chosen.length })}</span>
+            <span className={styles.count}>{t('{count} selected', { count: chosen.length })}</span>
             <Button size="sm" icon={Download} onClick={() => void exportVault(chosen)}>
-              {t('Xuất…')}
+              {t('Export…')}
             </Button>
             <Button size="sm" icon={Trash2} onClick={() => void remove()}>
-              {t('Xóa')}
+              {t('Delete')}
             </Button>
             <IconButton
-              label={t('Bỏ chọn')}
+              label={t('Clear selection')}
               icon={X}
               size="sm"
               onClick={() => setPicked(new Set())}
@@ -136,10 +136,10 @@ function Items({ items, isShown }: { items: VaultItemView[]; isShown: boolean })
         ) : (
           <>
             <Button size="sm" icon={Upload} onClick={() => void importVault()}>
-              {t('Nhập…')}
+              {t('Import…')}
             </Button>
             <Button size="sm" icon={Download} onClick={() => void exportVault()}>
-              {t('Xuất…')}
+              {t('Export…')}
             </Button>
           </>
         )}
@@ -155,7 +155,7 @@ function Items({ items, isShown }: { items: VaultItemView[]; isShown: boolean })
         />
       ) : (
         <EmptyState
-          title={t('Không có mục nào khớp')}
+          title={t('No matching items')}
           actions={
             <Button
               onClick={() => {
@@ -164,7 +164,7 @@ function Items({ items, isShown }: { items: VaultItemView[]; isShown: boolean })
                 useVaultView.setState({ store: null });
               }}
             >
-              {t('Hiện tất cả')}
+              {t('Show all')}
             </Button>
           }
         />
@@ -177,20 +177,20 @@ function Nothing() {
   return (
     <EmptyState
       icon={Vault}
-      title={t('Két đang trống')}
+      title={t('The vault is empty')}
       actions={
         <>
           <Button variant="primary" icon={Plus} onClick={() => void addItem()}>
-            {t('Thêm vào két')}
+            {t('Add to the vault')}
           </Button>
           <Button icon={Upload} onClick={() => void importVault()}>
-            {t('Nhập…')}
+            {t('Import…')}
           </Button>
         </>
       }
     >
       {t(
-        'Cất token, mật khẩu và khóa API ở đây rồi viết {place} trong request của bất cứ workspace nào. Giá trị được mã hóa trên máy này, không vào file, lịch sử hay console.',
+        'Keep tokens, passwords and API keys here, then write {place} in a request in any workspace. Values are encrypted on this machine and never go into files, history or the console.',
         { place: '{{vault:tên}}' },
       )}
     </EmptyState>

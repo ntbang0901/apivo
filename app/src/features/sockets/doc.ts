@@ -6,7 +6,7 @@ export const isSocketAddress = (url: string): boolean => /^\s*wss?:\/\//i.test(u
 
 export const blankSocket = (): Doc & WebSocketDoc => ({
   kind: 'websocket',
-  name: t('WebSocket mới'),
+  name: t('New WebSocket'),
   description: '',
   tags: [],
   url: '',

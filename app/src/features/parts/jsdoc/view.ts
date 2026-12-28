@@ -42,7 +42,7 @@ export function describeFunction(found: Documented, index?: number): HTMLElement
   const box = element('div', '', styles.doc);
   box.append(signature(found, current));
   if (doc && doc.deprecated !== null) {
-    const why = `${t('Không nên dùng nữa')}. ${doc.deprecated}`.trim();
+    const why = `${t('Deprecated')}. ${doc.deprecated}`.trim();
     box.append(element('p', why, styles.deprecated));
   }
   if (doc?.about) box.append(element('p', doc.about, styles.about));
@@ -61,10 +61,11 @@ export function describeFunction(found: Documented, index?: number): HTMLElement
   }
   if (index === undefined && doc?.returns) {
     const list = element('dl');
-    list.append(...row(doc.returns, t('Trả về')));
+    list.append(...row(doc.returns, t('Returns')));
     box.append(list);
   }
   for (const example of doc?.examples ?? []) box.append(element('pre', example));
-  if (index === undefined && from) box.append(element('small', t('Khai ở {name}', { name: from })));
+  if (index === undefined && from)
+    box.append(element('small', t('Declared in {name}', { name: from })));
   return box;
 }

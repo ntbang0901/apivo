@@ -35,7 +35,9 @@ export function ScanNotices({ id }: { id: string }) {
   return (
     <div className={styles.notices}>
       {problem && (
-        <Banner kind="error">{t('Chưa soát bí mật được trọn vẹn: {problem}', { problem })}</Banner>
+        <Banner kind="error">
+          {t('Secrets could not be checked fully: {problem}', { problem })}
+        </Banner>
       )}
       {group && (
         <Notice key={laterKey(group[0] as ScanFinding)} group={group} others={others.length} />
@@ -51,15 +53,15 @@ function Why({ id, others }: { id: string; others: number }) {
   const why =
     settings?.mode === 'block'
       ? isUnwritten
-        ? t('Thay đổi chưa được ghi vào file cho tới khi xử lý xong.')
-        : t('Nó đã nằm trong file. Chưa xử lý thì không lưu được thay đổi nào.')
+        ? t('Your changes are not written to the file until this is resolved.')
+        : t('It is already in the file. No change can be saved until this is resolved.')
       : settings?.inGit
-        ? t('File này vào Git, nên ai lấy repo cũng đọc được.')
-        : t('Nó đang nằm nguyên văn trong file của workspace.');
+        ? t('This file goes into Git, so anyone with the repository can read it.')
+        : t("It's stored as plain text in the workspace files.");
   return (
     <div>
       {why}
-      {others > 0 && <> {t('Còn {count} chỗ khác.', { count: others })}</>}
+      {others > 0 && <> {t('{count} more {count:place|places}.', { count: others })}</>}
     </div>
   );
 }
@@ -86,13 +88,15 @@ function Notice({ group, others }: { group: ScanFinding[]; others: number }) {
         <div className={styles.about}>
           <div className={styles.title}>
             <strong>
-              {t('{place} đang chứa {kind}', {
+              {t('{place} holds {kind}', {
                 place: placeOfSecret(first),
                 kind: kindOfSecret(first),
               })}
             </strong>
             <code className={styles.value}>{first.masked}</code>
-            {group.length > 1 && <span>{t('ở {count} chỗ', { count: group.length })}</span>}
+            {group.length > 1 && (
+              <span>{t('in {count} {count:place|places}', { count: group.length })}</span>
+            )}
           </div>
           <Why id={first.item} others={others} />
         </div>
@@ -106,36 +110,36 @@ function Notice({ group, others }: { group: ScanFinding[]; others: number }) {
               disabled={busy !== null}
               onClick={() => void run(() => keepInVariable(group), 'variable')}
             >
-              {t('Cất vào biến bí mật')}
+              {t('Move to a secret variable')}
             </Button>
           )}
           <Menu
             items={() => [
               !(isDataset || isCode) && {
-                label: t('Cất vào két…'),
+                label: t('Move to the vault…'),
                 onSelect: () => void run(() => keepInVault(first)),
               },
               {
-                label: t('Không phải bí mật, ghi lý do…'),
+                label: t('Not a secret, with a reason…'),
                 onSelect: () => void run(() => ignoreWithReason(group)),
               },
               '-',
               {
-                label: t('Mở trang bí mật bị lộ'),
+                label: t('Open exposed secrets'),
                 onSelect: () => openTab({ type: 'scan', id: 'scan' }),
               },
             ]}
           >
-            <IconButton size="sm" icon={EllipsisVertical} label={t('Cách xử lý khác')} />
+            <IconButton size="sm" icon={EllipsisVertical} label={t('Other ways to resolve it')} />
           </Menu>
           <Button size="sm" disabled={busy !== null} onClick={() => void run(() => ignore(group))}>
-            {t('Không phải bí mật')}
+            {t('Not a secret')}
           </Button>
           <Button size="sm" variant="ghost" onClick={() => putOff(group)}>
-            {t('Để sau')}
+            {t('Later')}
           </Button>
           <Button size="sm" variant="ghost" onClick={() => void showSpot(first)}>
-            {t('Tới ô')}
+            {t('Go to field')}
           </Button>
         </div>
       </div>

@@ -40,7 +40,7 @@ describe('đọc chữ dán vào bảng lệnh', () => {
 
   it('tạo request từ địa chỉ thì các param vào đúng bảng', async () => {
     const row = await read('address', 'https://api.test/users/:id?page=2');
-    expect(row?.title).toBe('Tạo request GET https://api.test/users/:id?page=2');
+    expect(row?.title).toBe('Create request GET https://api.test/users/:id?page=2');
     row?.run?.();
     expect(tabs.openNewRequest).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -76,7 +76,7 @@ describe('lệnh cURL dán vào bảng lệnh', () => {
     tabs.useTabs.setState({ active: { type: 'item', id: 'shop' } });
     const row = await read('curl', '$ curl -X POST https://la.test/users');
     expect(row).toMatchObject({
-      title: 'Tạo request từ lệnh cURL',
+      title: 'Create a request from the cURL command',
       detail: 'POST https://la.test/users',
       first: true,
     });
@@ -89,7 +89,7 @@ describe('lệnh cURL dán vào bảng lệnh', () => {
   it('nhiều hơn số tab mở được một lần thì mời đưa vào một collection', async () => {
     fakeEngine({ 'curl.parse': () => ({ requests: Array(11).fill(doc), notes: [] }) });
     expect(await read('curl', 'curl la.test; curl la.test')).toMatchObject({
-      title: 'Nhập 11 request từ lệnh cURL',
+      title: 'Import 11 requests from the cURL command',
     });
   });
 
@@ -100,7 +100,7 @@ describe('lệnh cURL dán vào bảng lệnh', () => {
       },
     });
     const row = await read('curl', "curl 'https://api.test");
-    expect(row?.detail).toBe('Thiếu dấu nháy đóng');
+    expect(row?.detail).toBe('Expected nháy đóng');
     expect(row?.run).toBeUndefined();
   });
 });

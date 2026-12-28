@@ -5,7 +5,7 @@ import { blankBody, blankRequest, blankSettings } from '@/state/blank';
 export const blankGrpc = (grpc: Partial<GrpcDoc> = {}): Doc => ({
   kind: 'grpc',
   // Cùng tên mặc định với request HTTP, để nháp chưa đặt tên lấy tên theo địa chỉ.
-  name: t('Request mới'),
+  name: t('New request'),
   description: '',
   tags: [],
   url: '',

@@ -36,7 +36,7 @@ test('việc phải làm để sửa đứng trước nút gửi lại', () => {
   render(<Failed id="a" report={sendReport({ state: 'notSent', response: null, error })} />);
   const [first, second] = screen.getAllByRole('button');
   expect(first).toHaveTextContent('Đăng nhập');
-  expect(second).toHaveTextContent('Gửi lại');
+  expect(second).toHaveTextContent('Send again');
   first?.click();
   expect(run).toHaveBeenCalledOnce();
 });
@@ -53,7 +53,7 @@ test('header hỏng thì chỉ sang mục Headers, mã lỗi chỉ hiện một 
     keystore: null,
   };
   render(<Failed id="a" report={sendReport({ state: 'failed', response: null, error })} />);
-  expect(screen.getByRole('button', { name: 'Mở Headers' })).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Open Headers' })).toBeVisible();
   expect(screen.getByText('Tên header "X Y" không hợp lệ')).toBeVisible();
   expect(screen.getAllByText(new RegExp(code))).toHaveLength(1);
 });

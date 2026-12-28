@@ -62,11 +62,11 @@ export function PlaceField({ value, onChange, label, without, elsewhere }: Props
         size="sm"
         icon={at ? FolderPlus : Plus}
         unavailable={
-          elsewhere && at ? t('Ở workspace khác chỉ tạo được collection mới') : undefined
+          elsewhere && at ? t('In another workspace you can only create a collection') : undefined
         }
         onClick={() => setCreating(true)}
       >
-        {at ? t('Folder mới') : t('Collection mới')}
+        {at ? t('New folder') : t('New collection')}
       </Button>
     </div>
   );
@@ -80,7 +80,7 @@ export function PlaceWaiting() {
         <Spinner />
       </div>
       <Button size="sm" icon={Plus} disabled>
-        {t('Collection mới')}
+        {t('New collection')}
       </Button>
     </div>
   );
@@ -91,7 +91,7 @@ function withMade({ places, made }: Elsewhere): Places {
   const node = {
     id: TO_BE_MADE,
     kind: 'collection' as const,
-    name: t('{name} (sẽ được tạo)', { name: made }),
+    name: t('{name} (will be created)', { name: made }),
     parent: null,
     children: [],
     method: null,

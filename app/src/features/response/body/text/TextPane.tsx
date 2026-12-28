@@ -109,7 +109,7 @@ export function TextPane(props: Props) {
       }
       if (!stale) latest.current.onReady();
     };
-    pour().catch((error) => toastError(t('Chưa đọc hết được body'), error));
+    pour().catch((error) => toastError(t("Couldn't read the whole body"), error));
     return () => {
       stale = true;
     };

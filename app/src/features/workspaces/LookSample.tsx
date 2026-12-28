@@ -22,9 +22,9 @@ export function LookSample({ look, theme, name }: Props) {
       <div className={styles.window} aria-hidden>
         <div className={styles.bar}>{name}</div>
         <div className={styles.page}>
-          <span className={styles.chosen}>{t('Đang chọn')}</span>
-          <span className={styles.link}>{t('Liên kết')}</span>
-          <span className={styles.button}>{t('Gửi')}</span>
+          <span className={styles.chosen}>{t('Selected')}</span>
+          <span className={styles.link}>{t('Link')}</span>
+          <span className={styles.button}>{t('Send')}</span>
         </div>
       </div>
       <figcaption>{themeName(theme)}</figcaption>

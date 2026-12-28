@@ -14,13 +14,13 @@ import { during } from './actions';
 import styles from './git.module.css';
 import { refresh, useGit } from './state';
 
-const resolving = (work: () => Promise<unknown>) => during('merge', t('Chưa ghép được'), work);
+const resolving = (work: () => Promise<unknown>) => during('merge', t('Could not merge'), work);
 
 /** Xong hết thì tạo commit ghép, hoặc đi tiếp phần rebase còn lại. */
 async function finish(): Promise<void> {
-  const done = await during('merge', t('Chưa hoàn tất được'), () => call('git.finish'));
+  const done = await during('merge', t('Could not finish'), () => call('git.finish'));
   if (!done) return;
-  toast(done.value.left ? t('Còn xung đột ở commit tiếp theo') : t('Đã ghép xong'), {
+  toast(done.value.left ? t('The next commit has conflicts too') : t('Merge finished'), {
     kind: done.value.left ? 'warn' : 'ok',
   });
 }
@@ -41,12 +41,14 @@ function Conflict({ conflict }: { conflict: GitConflict }) {
       {deleted && (
         <p>
           {deleted === 'theirs'
-            ? t('Bên kia đã xóa mục này, còn bạn vẫn sửa nó.')
-            : t('Bạn đã xóa mục này, còn bên kia vẫn sửa nó.')}
+            ? t('They deleted this item, but you changed it.')
+            : t('You deleted this item, but they changed it.')}
         </p>
       )}
-      {whole && !deleted && <p>{t('Không tách theo trường được: chọn cả bản, hoặc sửa tay.')}</p>}
-      {hidden && <p className={styles.hint}>{t('Giá trị bí mật được che đi.')}</p>}
+      {whole && !deleted && (
+        <p>{t('It cannot be split by field: take a whole version, or edit it by hand.')}</p>
+      )}
+      {hidden && <p className={styles.hint}>{t('Secret values are hidden.')}</p>}
       {byField &&
         fields.map((field) => (
           <fieldset key={field.part} className={styles.field}>
@@ -60,9 +62,9 @@ function Conflict({ conflict }: { conflict: GitConflict }) {
                     checked={choices[field.part] === side}
                     onChange={() => setChoices({ ...choices, [field.part]: side })}
                   />
-                  {side === 'mine' ? t('Của tôi') : t('Của bên kia')}
+                  {side === 'mine' ? t('Mine') : t('Theirs')}
                 </span>
-                <pre className={styles.value}>{field[side] || t('(để trống)')}</pre>
+                <pre className={styles.value}>{field[side] || t('(empty)')}</pre>
               </label>
             ))}
           </fieldset>
@@ -74,26 +76,26 @@ function Conflict({ conflict }: { conflict: GitConflict }) {
             disabled={!chosen || busy}
             onClick={() => void resolving(() => call('git.resolve', { key, choices }))}
           >
-            {t('Ghép theo lựa chọn')}
+            {t('Merge with these choices')}
           </Button>
         )}
         <Button disabled={busy} onClick={() => take('mine')}>
-          {deleted === 'mine' ? t('Giữ việc xóa') : t('Lấy cả bản của tôi')}
+          {deleted === 'mine' ? t('Keep it deleted') : t('Use my whole version')}
         </Button>
         <Button disabled={busy} onClick={() => take('theirs')}>
-          {deleted === 'theirs' ? t('Xóa theo bên kia') : t('Lấy cả bản của bên kia')}
+          {deleted === 'theirs' ? t('Delete it, as they did') : t('Use their whole version')}
         </Button>
         {!deleted && (
           <>
             <Button variant="ghost" icon={FileCode} onClick={() => openFile(path)}>
-              {t('Sửa tay')}
+              {t('Edit by hand')}
             </Button>
             <Button
               variant="ghost"
               disabled={busy}
               onClick={() => void resolving(() => call('git.markResolved', { key }))}
             >
-              {t('Đã sửa xong')}
+              {t('Mark as resolved')}
             </Button>
           </>
         )}
@@ -125,34 +127,36 @@ export function ConflictsTab() {
       {list && !list.length && operation && outside > 0 && (
         <EmptyState
           icon={GitMerge}
-          title={t('Còn {count} file xung đột ở ngoài workspace', { count: outside })}
+          title={t('{count} conflicted {count:file|files} outside the workspace', {
+            count: outside,
+          })}
           actions={
             <>
               <Button variant="primary" onClick={() => typeInTerminal('git status')}>
-                {t('Xem trong terminal')}
+                {t('Show in the terminal')}
               </Button>
-              <Button onClick={() => void refresh()}>{t('Đọc lại')}</Button>
+              <Button onClick={() => void refresh()}>{t('Reload')}</Button>
             </>
           }
         >
           {t(
-            'App không sửa file ngoài workspace. Sửa chúng bằng công cụ khác rồi chạy git add, sau đó quay lại đây để hoàn tất.',
+            'The app does not change files outside the workspace. Fix them with another tool and run git add, then come back here to finish.',
           )}
         </EmptyState>
       )}
       {list && !list.length && !(operation && outside > 0) && (
         <EmptyState
           icon={GitMerge}
-          title={operation ? t('Đã giải quyết hết xung đột') : t('Không có gì đang ghép')}
+          title={operation ? t('All conflicts are resolved') : t('Nothing is being merged')}
           actions={
             operation ? (
               <Button variant="primary" busy={busy} onClick={() => void finish()}>
-                {t('Hoàn tất ghép')}
+                {t('Finish merge')}
               </Button>
             ) : undefined
           }
         >
-          {operation ? t('Bấm hoàn tất để tạo commit ghép.') : undefined}
+          {operation ? t('Press finish to create the merge commit.') : undefined}
         </EmptyState>
       )}
     </div>
@@ -163,7 +167,7 @@ export function ConflictsLabel() {
   return (
     <>
       <GitMerge size={14} aria-hidden />
-      <span>{t('Xung đột')}</span>
+      <span>{t('Conflict')}</span>
     </>
   );
 }

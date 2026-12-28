@@ -11,7 +11,7 @@ import { useGit } from './state';
 
 // Open dialogs live outside the rendered tree, so they would carry over to the next test.
 afterEach(async () => {
-  for (const button of screen.queryAllByRole('button', { name: 'Đóng', hidden: true })) {
+  for (const button of screen.queryAllByRole('button', { name: 'Close', hidden: true })) {
     if (button.closest('[data-dialog]')) await userEvent.click(button);
   }
 });
@@ -48,12 +48,12 @@ it('asks before deleting an unmerged branch, offers the remote one too, and can 
     </>,
   );
   void chooseBranch();
-  await userEvent.click(await screen.findByRole('button', { name: 'Xóa nhánh fix' }));
-  const dialog = await screen.findByRole('dialog', { name: 'Xóa nhánh fix?' });
-  expect(dialog).toHaveTextContent('chưa gộp vào đâu cả');
+  await userEvent.click(await screen.findByRole('button', { name: 'Delete branch fix' }));
+  const dialog = await screen.findByRole('dialog', { name: 'Delete branch fix?' });
+  expect(dialog).toHaveTextContent('not merged anywhere');
   await userEvent.click(screen.getByRole('checkbox', { name: /origin\/fix/ }));
   await userEvent.click(screen.getByRole('button', { name: 'Xóa nhánh' }));
-  await userEvent.click(await screen.findByRole('button', { name: 'Hoàn tác' }));
+  await userEvent.click(await screen.findByRole('button', { name: 'Undo' }));
   expect(engine.paramsOf('git.deleteBranch')).toMatchObject([{ name: 'fix', remote: true }]);
   expect(engine.paramsOf('git.restoreBranch')).toMatchObject([
     { name: 'fix', head: 'abc', upstream: 'origin/fix', remoteHead: 'def' },
@@ -93,9 +93,11 @@ it('keeps the list on screen and moves the keyboard to the next branch after a d
   const trash = (name: string) => screen.findByRole('button', { name: `Xóa nhánh ${name}` });
   (await trash('b')).focus();
   await userEvent.keyboard('{Enter}');
-  await vi.waitFor(() => expect(screen.queryByRole('button', { name: 'Xóa nhánh b' })).toBeNull());
+  await vi.waitFor(() =>
+    expect(screen.queryByRole('button', { name: 'Delete branch b' })).toBeNull(),
+  );
   await vi.waitFor(async () => expect(await trash('c')).toHaveFocus());
-  await userEvent.click(await screen.findByRole('button', { name: 'Hoàn tác' }));
+  await userEvent.click(await screen.findByRole('button', { name: 'Undo' }));
   act(() => useGit.setState(({ reads }) => ({ reads: reads + 1 })));
   await trash('b');
 });
@@ -121,7 +123,7 @@ it('opens with its branches already listed, so it does not grow under the pointe
   // Two presses in a row are one dialog.
   void chooseBranch();
   void chooseBranch();
-  await screen.findByRole('dialog', { name: 'Chuyển hoặc tạo nhánh' });
+  await screen.findByRole('dialog', { name: 'Switch or create a branch' });
   expect(screen.getByText('main')).toBeInTheDocument();
   expect(engine.paramsOf('git.branches')).toHaveLength(1);
 });

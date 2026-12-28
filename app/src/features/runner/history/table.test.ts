@@ -7,14 +7,14 @@ import { ANY, arrange, verdictOf } from './table';
 beforeEach(() =>
   fillWorld([
     { id: 'kho', doc: { kind: 'collection', ...blankCollection('Kho') } },
-    { id: 'xem', parent: 'kho', doc: { kind: 'request', ...blankRequest({ name: 'Xem' }) } },
+    { id: 'xem', parent: 'kho', doc: { kind: 'request', ...blankRequest({ name: 'View' }) } },
     { id: 'khac', doc: { kind: 'collection', ...blankCollection('Khác') } },
   ]),
 );
 
 const list = [
   runEntry(1, { environmentName: 'Chạy thử', elapsed: 9000 }),
-  runEntry(2, { targets: ['xem'], counts: runCounts({ failed: 2 }), name: 'Xem' }),
+  runEntry(2, { targets: ['xem'], counts: runCounts({ failed: 2 }), name: 'View' }),
   runEntry(3, { targets: ['khac'], state: 'interrupted', name: 'Khác' }),
   runEntry(4, { targets: [], source: 'newman', name: 'Bản của Newman 🎯' }),
 ];

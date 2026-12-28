@@ -12,7 +12,7 @@ test('bấm việc nên làm trong thẻ trạng thái thì thẻ đóng lại',
   showReport('a', sendReport({ response: { ...(response as ResponseView), status: 404 } }));
   render(<Summary id="a" onNetwork={() => {}} />);
   await userEvent.click(screen.getByRole('button', { name: /404/ }));
-  await userEvent.click(await screen.findByRole('button', { name: 'Mở Params' }));
+  await userEvent.click(await screen.findByRole('button', { name: 'Open Params' }));
   await expect.poll(() => screen.queryByRole('dialog')).toBeNull();
 });
 
@@ -32,7 +32,7 @@ test('tính năng khác góp được mục vào menu của response', async () 
   });
   render(<Summary id="a" onNetwork={() => {}} />);
 
-  await userEvent.click(screen.getByRole('button', { name: 'Việc khác với response' }));
+  await userEvent.click(screen.getByRole('button', { name: 'More actions for the response' }));
   expect(screen.queryByRole('separator')).toBeNull();
   await userEvent.click(await screen.findByRole('menuitem', { name: 'Giữ lại' }));
 
@@ -43,12 +43,12 @@ test('cỡ trên hàng là header cộng body nhận về, không phải body đ
   const response = { ...(sendReport().response as ResponseView), size: 5000, bodyBytes: 50 };
   showReport('a', sendReport({ response }));
   render(<Summary id="a" onNetwork={() => {}} />);
-  expect(screen.getByRole('button', { name: 'Dung lượng: 150 B' })).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Size: 150 B' })).toBeVisible();
 });
 
 test('ví dụ chưa gửi đi đâu thì hiện cỡ của body', () => {
   const response = { ...(sendReport().response as ResponseView), size: 5000, bodyBytes: 0 };
   showReport('a', sendReport({ response, hops: [] }));
   render(<Summary id="a" onNetwork={() => {}} />);
-  expect(screen.getByRole('button', { name: 'Dung lượng: 4,88 KB' })).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Size: 4.88 KB' })).toBeVisible();
 });

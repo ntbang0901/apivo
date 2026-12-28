@@ -38,7 +38,7 @@ export function undoable(
   const one: Done = { undo };
   done = [...done, one].slice(-KEPT);
   if (quiet) return;
-  const action = { label: t('Hoàn tác'), run: () => void takeBack(one) };
+  const action = { label: t('Undo'), run: () => void takeBack(one) };
   one.hide = toast(title, { description, action, timeout });
 }
 
@@ -53,5 +53,5 @@ async function takeBack(one: Done): Promise<void> {
 export async function undoLast(): Promise<void> {
   const last = done.at(-1);
   if (last) await takeBack(last);
-  else toast(t('Không còn gì để hoàn tác'));
+  else toast(t('Nothing left to undo'));
 }

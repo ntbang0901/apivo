@@ -48,25 +48,22 @@ export function CookieTable({ cookies }: { cookies: CookieView[] }) {
       <table ref={table} className={styles.table} aria-rowcount={cookies.length + 1}>
         <thead>
           <tr>
-            <th className={styles.name}>{t('Tên')}</th>
-            <th>{t('Giá trị')}</th>
-            <th className={styles.path}>{t('Đường dẫn')}</th>
-            <th className={styles.until}>{t('Hết hạn')}</th>
-            <th className={styles.secure} title={t('Chỉ gửi qua HTTPS')}>
+            <th className={styles.name}>{t('Name')}</th>
+            <th>{t('Value')}</th>
+            <th className={styles.path}>{t('Path')}</th>
+            <th className={styles.until}>{t('Expires')}</th>
+            <th className={styles.secure} title={t('Sent over HTTPS only')}>
               Secure
             </th>
-            <th
-              className={styles.httpOnly}
-              title={t('Trang web không đọc được cookie này bằng JavaScript')}
-            >
+            <th className={styles.httpOnly} title={t("Pages can't read it with JavaScript")}>
               HttpOnly
             </th>
             <th className={styles.sameSite}>SameSite</th>
-            <th className={styles.subdomains} title={t('Gửi cho cả các tên miền con')}>
-              {t('Tên miền con')}
+            <th className={styles.subdomains} title={t('Send to subdomains too')}>
+              {t('Subdomains')}
             </th>
             <th className={styles.buttons}>
-              <span className="sr-only">{t('Việc khác')}</span>
+              <span className="sr-only">{t('More actions')}</span>
             </th>
           </tr>
         </thead>

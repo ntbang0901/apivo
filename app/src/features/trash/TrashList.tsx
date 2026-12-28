@@ -100,15 +100,15 @@ export function TrashList({ items, picked, onPick, takesFocus }: Props) {
     if (!isInside) onPick(pick(order, picked, item.id, 'one'));
     const those = isInside ? chosen : [item];
     return [
-      { label: t('Khôi phục'), icon: RotateCcw, onSelect: () => void restore(those) },
+      { label: t('Restore'), icon: RotateCcw, onSelect: () => void restore(those) },
       canGoTogether(those) && {
-        label: t('Khôi phục vào chỗ khác…'),
+        label: t('Restore elsewhere…'),
         icon: FolderInput,
         onSelect: () => void restoreElsewhere(those),
       },
       '-',
       {
-        label: t('Xóa hẳn…'),
+        label: t('Delete forever…'),
         icon: Trash2,
         danger: true,
         onSelect: () => void purge(those),
@@ -122,7 +122,7 @@ export function TrashList({ items, picked, onPick, takesFocus }: Props) {
         ref={box}
         role="listbox"
         tabIndex={0}
-        aria-label={t('Thùng rác')}
+        aria-label={t('Trash')}
         aria-multiselectable
         aria-activedescendant={at >= 0 ? `trash-${picked.cursor}` : undefined}
         className={styles.list}
@@ -130,9 +130,9 @@ export function TrashList({ items, picked, onPick, takesFocus }: Props) {
         onKeyDown={press}
       >
         <div className={styles.head} style={{ height: HEAD }} aria-hidden>
-          <span>{t('Tên và chỗ cũ')}</span>
-          <span>{t('Đã xóa')}</span>
-          <span>{t('Tự xóa hẳn')}</span>
+          <span>{t('Name and old place')}</span>
+          <span>{t('Deleted')}</span>
+          <span>{t('Deleted permanently')}</span>
         </div>
         <div className={styles.space} style={{ height: list.getTotalSize() }}>
           {list.getVirtualItems().map(({ index, key, start }) => {

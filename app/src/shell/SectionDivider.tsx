@@ -87,7 +87,7 @@ export function SectionDivider({ id, stack, share }: Props) {
     <div
       role="separator"
       tabIndex={0}
-      aria-label={t('Chiều cao mục thanh bên')}
+      aria-label={t('Sidebar section height')}
       aria-orientation="horizontal"
       aria-valuenow={share}
       className={styles.divider}

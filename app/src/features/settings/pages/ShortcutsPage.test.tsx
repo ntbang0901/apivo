@@ -23,7 +23,7 @@ const own = () => useSettings.getState().shortcuts;
 
 async function record(name: string) {
   await userEvent.click(screen.getByRole('button', { name: `Đổi phím tắt của “${name}”` }));
-  const box = await screen.findByRole('textbox', { name: 'Bấm tổ hợp phím' });
+  const box = await screen.findByRole('textbox', { name: 'Press a key combination' });
   await vi.waitFor(() => expect(box).toHaveFocus());
 }
 
@@ -42,28 +42,28 @@ describe('đổi phím tắt', () => {
   it('bấm phím là ghi nhận ngay, và nhắc khi phím đó đang của lệnh khác', async () => {
     await record('Lưu');
     await userEvent.keyboard('{Control>}w{/Control}');
-    expect(screen.getByText('“Đóng tab” đang dùng phím này và sẽ mất nó.')).toBeVisible();
-    await userEvent.click(screen.getByRole('button', { name: 'Lấy phím này' }));
+    expect(screen.getByText('“Close tab” uses this shortcut and will lose it.')).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Reassign shortcut' }));
     expect(own()).toEqual({ save: 'Mod+W', close: '' });
   });
 
   it('tìm lệnh bằng cách bấm đúng tổ hợp phím của nó', async () => {
-    await userEvent.click(screen.getByRole('button', { name: 'Tìm bằng cách bấm phím' }));
-    const box = await screen.findByRole('textbox', { name: 'Bấm tổ hợp phím' });
+    await userEvent.click(screen.getByRole('button', { name: 'Find by pressing keys' }));
+    const box = await screen.findByRole('textbox', { name: 'Press a key combination' });
     await vi.waitFor(() => expect(box).toHaveFocus());
     await userEvent.keyboard('{Control>}w{/Control}');
     expect(await screen.findByText('Đóng tab')).toBeVisible();
     expect(screen.queryByText('Lưu')).toBeNull();
-    await userEvent.click(screen.getByRole('button', { name: /^Đang tìm phím/ }));
+    await userEvent.click(screen.getByRole('button', { name: /^Looking for/ }));
     expect(screen.getByText('Lưu')).toBeVisible();
   });
 
   it('phím một mình thì không dùng được, trừ các phím F', async () => {
     await record('Lưu');
     await userEvent.keyboard('a');
-    expect(screen.getByRole('button', { name: 'Dùng phím này' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Use this shortcut' })).toBeDisabled();
     await userEvent.keyboard('{F6}');
-    await userEvent.click(screen.getByRole('button', { name: 'Dùng phím này' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Use this shortcut' }));
     expect(own()).toEqual({ save: 'F6' });
   });
 });

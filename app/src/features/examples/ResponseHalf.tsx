@@ -49,7 +49,7 @@ export function ResponseHalf({ owned: { example } }: { owned: OwnedExample }) {
       <div className={styles.half}>
         <ResponseHeader
           id={id}
-          label={t('Các mục của response trong ví dụ')}
+          label={t('Sections of the response in the example')}
           sections={sectionsOf(response.headers.filter((row) => row.enabled).length)}
           current={section}
           onChange={choose}
@@ -98,7 +98,7 @@ function StatusField({ response, onChange }: StatusProps) {
     <>
       <span className={styles.dot} data-tone={statusTone(response.status)} />
       <PlacedTextField
-        label={t('Mã trạng thái của ví dụ')}
+        label={t('Status of the example')}
         showLabel={false}
         size="sm"
         place="/reason"
@@ -108,7 +108,7 @@ function StatusField({ response, onChange }: StatusProps) {
         value={text ?? showStatus(response)}
         onChange={(next) => (STATUSES.includes(next) ? pick(next) : setText(next))}
         aria-invalid={isWrong || undefined}
-        title={isWrong ? t('Mã trạng thái là số từ 100 tới 999, như 404') : undefined}
+        title={isWrong ? t('The status is a number from 100 to 999, such as 404') : undefined}
         onBlur={() => {
           done();
           // Chữ không đọc được thì trả lại mã cũ, để không ai tưởng nó đã vào ví dụ.
@@ -148,14 +148,14 @@ function Body({ id, response, change }: BodyProps) {
       <div className={styles.answerBar}>
         <Select<ResponseLanguage>
           size="sm"
-          label={t('Kiểu nội dung của body')}
+          label={t('Body content type')}
           value={response.language as ResponseLanguage}
           options={[
-            { value: '', label: t('Tự nhận theo header') },
+            { value: '', label: t('Detect from headers') },
             { value: 'json', label: 'JSON' },
             { value: 'xml', label: 'XML' },
             { value: 'html', label: 'HTML' },
-            { value: 'text', label: t('Chữ trơn') },
+            { value: 'text', label: t('Plain text') },
           ]}
           onChange={(next) => change({ language: next })}
         />
@@ -166,16 +166,16 @@ function Body({ id, response, change }: BodyProps) {
           kind="warn"
           actions={
             <Button size="sm" onClick={() => change({ cut: false })}>
-              {t('Coi như đã đủ')}
+              {t('Treat as complete')}
             </Button>
           }
         >
-          {t('Body quá dài nên lúc lưu chỉ giữ phần đầu.')}
+          {t('The body was too long, so only its start was kept when saving.')}
         </Banner>
       )}
       <CodeEditor
         ref={view}
-        label={t('Body của response trong ví dụ')}
+        label={t('Response body of the example')}
         value={response.body}
         onChange={(body) => change({ body })}
         language={language}
@@ -193,17 +193,17 @@ function Binary({ response, change }: Omit<BodyProps, 'id'>) {
   const save = () => saveEmbedded(`response.${extensionOf(response)}`, response.body);
   return (
     <EmptyState
-      title={t('Body là dữ liệu nhị phân, {size}', { size: formatBytes(size) })}
+      title={t('The body is binary data, {size}', { size: formatBytes(size) })}
       actions={
         <>
-          <Button onClick={() => void save()}>{t('Lưu thành file…')}</Button>
+          <Button onClick={() => void save()}>{t('Save to a file…')}</Button>
           <Button onClick={() => change({ body: '', base64: false, cut: false })}>
-            {t('Bỏ đi, viết body bằng chữ')}
+            {t('Discard it and write the body as text')}
           </Button>
         </>
       }
     >
-      {t('Nội dung được giữ nguyên vẹn, chỉ không sửa được như chữ.')}
+      {t("The content is kept intact, it just can't be edited as text.")}
     </EmptyState>
   );
 }

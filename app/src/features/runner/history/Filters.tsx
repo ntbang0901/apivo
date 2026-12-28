@@ -26,7 +26,7 @@ export function Filters({ wanted, onChange, list, withCollection }: Props) {
   return (
     <div className={styles.filters}>
       <SearchField
-        label={t('Tìm lần chạy')}
+        label={t('Search runs')}
         value={wanted.query}
         onChange={(query) => change({ query })}
         className={styles.search}
@@ -34,10 +34,10 @@ export function Filters({ wanted, onChange, list, withCollection }: Props) {
       {withCollection && collections.length > 1 && (
         <Select
           size="sm"
-          label={t('Collection')}
+          label={t('Collections')}
           value={wanted.collection}
           options={[
-            { value: '', label: t('Mọi collection') },
+            { value: '', label: t('All collections') },
             ...collections.map(({ id, name }) => ({ value: id, label: name })),
           ]}
           onChange={(collection) => change({ collection })}
@@ -46,10 +46,10 @@ export function Filters({ wanted, onChange, list, withCollection }: Props) {
       {environments.length > 0 && (
         <Select
           size="sm"
-          label={t('Môi trường§một cái')}
+          label={t('Environment')}
           value={wanted.environment}
           options={[
-            { value: '', label: t('Mọi môi trường') },
+            { value: '', label: t('All environments') },
             ...environments.map((name) => ({ value: name, label: name })),
           ]}
           onChange={(environment) => change({ environment })}
@@ -57,23 +57,23 @@ export function Filters({ wanted, onChange, list, withCollection }: Props) {
       )}
       <Select<Verdict>
         size="sm"
-        label={t('Kết quả§của một lần chạy')}
+        label={t('Results')}
         value={wanted.verdict}
         options={[
-          { value: 'all', label: t('Mọi kết quả') },
-          { value: 'good', label: t('Đạt hết') },
-          { value: 'bad', label: t('Có hỏng') },
-          { value: 'cut', label: t('Chưa chạy hết') },
+          { value: 'all', label: t('All results') },
+          { value: 'good', label: t('All passed') },
+          { value: 'bad', label: t('With failures') },
+          { value: 'cut', label: t('Not finished') },
         ]}
         onChange={(verdict) => change({ verdict })}
       />
       {sources.length > 1 && (
         <Select<RunSource | ''>
           size="sm"
-          label={t('Nguồn')}
+          label={t('Source')}
           value={wanted.source}
           options={[
-            { value: '', label: t('Mọi nguồn') },
+            { value: '', label: t('All sources') },
             ...sources.map((value) => ({ value, label: sourceName(value) })),
           ]}
           onChange={(source) => change({ source })}
@@ -81,20 +81,20 @@ export function Filters({ wanted, onChange, list, withCollection }: Props) {
       )}
       <Select<Order>
         size="sm"
-        label={t('Thứ tự')}
+        label={t('Order')}
         value={wanted.order}
         options={[
-          { value: 'newest', label: t('Mới nhất trước') },
-          { value: 'oldest', label: t('Cũ nhất trước') },
-          { value: 'longest', label: t('Chạy lâu nhất trước') },
-          { value: 'worst', label: t('Hỏng nhiều nhất trước') },
-          { value: 'name', label: t('Theo tên') },
+          { value: 'newest', label: t('Newest first') },
+          { value: 'oldest', label: t('Oldest first') },
+          { value: 'longest', label: t('Longest first') },
+          { value: 'worst', label: t('Most failures first') },
+          { value: 'name', label: t('By name') },
         ]}
         onChange={(order) => change({ order })}
       />
       <span className={styles.gap} />
       <Button size="sm" icon={FileUp} onClick={() => void importRun()}>
-        {t('Mở file kết quả…')}
+        {t('Open results file…')}
       </Button>
     </div>
   );

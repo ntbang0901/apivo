@@ -11,8 +11,8 @@ export function ProblemsStatus() {
   const count = useProblems((state) => state.list?.length ?? 0);
   if (!count) return null;
   return (
-    <StatusButton icon={TriangleAlert} title={t('Xem vấn đề của workspace')} onClick={openProblems}>
-      {t('{count} vấn đề', { count })}
+    <StatusButton icon={TriangleAlert} title={t('Show workspace problems')} onClick={openProblems}>
+      {t('{count} {count:problem|problems}', { count })}
     </StatusButton>
   );
 }

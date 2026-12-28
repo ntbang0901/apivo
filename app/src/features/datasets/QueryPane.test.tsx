@@ -67,7 +67,7 @@ test('phím lưu ở câu chưa lưu thì hỏi tên view, ở view đã có th�
   act(() => pick('d1', { kind: 'draft' }));
   (await editor()).focus();
   await userEvent.keyboard('{Control>}s{/Control}');
-  expect(await screen.findByRole('dialog', { name: 'Lưu thành view mới' })).toBeInTheDocument();
+  expect(await screen.findByRole('dialog', { name: 'Save as new view' })).toBeInTheDocument();
   await open('Hủy');
 
   await open('Huế');
@@ -82,7 +82,7 @@ test('bấm Viết SQL khi còn câu viết dở thì hỏi trước khi thay', 
   act(() => pick('d1', { kind: 'source', id: 's1' }));
 
   await open('Viết SQL');
-  await screen.findByText('Thay câu chưa lưu?');
+  await screen.findByText('Replace the unsaved query?');
   await open('Hủy');
   await open('Câu chưa lưu');
   expect(await typed()).toBe('SELECT dở');
@@ -96,11 +96,11 @@ test('bấm Viết SQL khi còn câu viết dở thì hỏi trước khi thay', 
 test('đổi tên và bỏ một phần làm được từ nút cạnh tên nó', async () => {
   const engine = start();
   await open('Việc khác với khach');
-  expect(await screen.findByRole('menuitem', { name: 'Đổi tên…' })).toBeInTheDocument();
+  expect(await screen.findByRole('menuitem', { name: 'Rename…' })).toBeInTheDocument();
   await userEvent.keyboard('{Escape}');
 
   await open('Việc khác với Huế');
-  await userEvent.click(await screen.findByRole('menuitem', { name: 'Bỏ view' }));
+  await userEvent.click(await screen.findByRole('menuitem', { name: 'Remove view' }));
 
   await vi.waitFor(() => expect(engine.paramsOf('dataset.usage')).toHaveLength(1));
   expect(docOf('d1')).toBeDefined();

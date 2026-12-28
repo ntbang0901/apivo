@@ -37,7 +37,7 @@ function Shown({ id }: { id: string }) {
   return (
     <>
       <IconButton
-        label={t('Các lần gửi của request này')}
+        label={t("This request's sends")}
         icon={History}
         size="sm"
         active={panel === PANEL}
@@ -46,7 +46,7 @@ function Shown({ id }: { id: string }) {
       />
       {viewing && !hasNews && (
         <span className={styles.at} data-shed="2">
-          {t('Gửi lúc {moment}', { moment: momentOf(viewing.opened.report.at, today) })}
+          {t('Sent {moment}', { moment: momentOf(viewing.opened.report.at, today) })}
         </span>
       )}
     </>
@@ -67,14 +67,14 @@ function Recent({ id }: { id: string }) {
           hint: entry.elapsed === null ? undefined : formatMs(entry.elapsed),
           onSelect: () => void showSendOrSay(id, entry.id),
         }))
-      : [{ label: t('Request này chưa gửi lần nào'), disabled: true, onSelect: () => {} }]),
+      : [{ label: t("This request hasn't been sent yet"), disabled: true, onSelect: () => {} }]),
     '-',
-    { label: t('Xem các lần gửi của request này'), icon: History, onSelect: togglePanel },
+    { label: t("View this request's sends"), icon: History, onSelect: togglePanel },
   ];
   return (
     <Menu items={items}>
       <Button size="sm" variant="ghost" icon={History}>
-        {t('Các lần gửi')}
+        {t('Sends')}
         <ChevronDown size={13} strokeWidth={1.2} absoluteStrokeWidth aria-hidden />
       </Button>
     </Menu>
@@ -87,12 +87,12 @@ export function responseEntries(id: string, { history }: SendReport): MenuEntry[
   const isKept = entry?.kept ?? false;
   return [
     {
-      label: isKept ? t('Bỏ ghim lần gửi này') : t('Ghim lần gửi này trong lịch sử'),
+      label: isKept ? t('Unpin this send') : t('Pin this send in history'),
       icon: isKept ? PinOff : Pin,
       onSelect: () => void keepSends([history], !isKept),
     },
     {
-      label: t('Xem các lần gửi của request này'),
+      label: t("View this request's sends"),
       icon: History,
       onSelect: () => showArea('sidePanel', PANEL),
     },

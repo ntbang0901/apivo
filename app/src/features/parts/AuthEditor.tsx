@@ -37,23 +37,21 @@ export function AuthEditor({ auth, onChange, variables, place, inherited }: Prop
   };
   const known = AUTH_KINDS.map((one) => ({ value: one.type, label: one.name() }));
   const options = [
-    ...(canInherit ? [{ value: INHERIT, label: t('Theo cấp trên') }] : []),
-    { value: NO_AUTH, label: t('Không xác thực') },
+    ...(canInherit ? [{ value: INHERIT, label: t('Inherit') }] : []),
+    { value: NO_AUTH, label: t('No auth') },
     ...known,
     ...(kind || type === INHERIT || type === NO_AUTH ? [] : [{ value: type, label: type }]),
   ];
   return (
     <div className={styles.editor}>
       <div className={styles.kind}>
-        <Select label={t('Kiểu xác thực')} value={type} options={options} onChange={choose} />
+        <Select label={t('Auth type')} value={type} options={options} onChange={choose} />
         {kind && <p className={styles.about}>{kind.about()}</p>}
       </div>
       <div className={styles.params}>
         {type === INHERIT && <FromAbove inherited={inherited ?? null} place={place} />}
         {type === NO_AUTH && (
-          <p className={styles.about}>
-            {t('Request được gửi đi mà không kèm thông tin đăng nhập nào.')}
-          </p>
+          <p className={styles.about}>{t('The request is sent without any credentials.')}</p>
         )}
         {Panel && auth && (
           <Safe place={`auth:${type}`}>
@@ -86,9 +84,7 @@ function FromAbove({ inherited, place }: FromAboveProps) {
   if (!inherited) {
     return (
       <p className={styles.about}>
-        {t(
-          'Chưa folder hay collection nào phía trên đặt xác thực, nên request được gửi đi không kèm thông tin đăng nhập.',
-        )}
+        {t('No folder or collection above sets auth, so the request is sent without credentials.')}
       </p>
     );
   }
@@ -97,7 +93,7 @@ function FromAbove({ inherited, place }: FromAboveProps) {
   return (
     <>
       <p className={styles.about}>
-        {t('Đang dùng {kind} đặt ở', { kind: authName(value) })}{' '}
+        {t('Using {kind} set in', { kind: authName(value) })}{' '}
         <button type="button" className={styles.link} onClick={() => openItem(from.id)}>
           <ItemName name={from.name} />
         </button>

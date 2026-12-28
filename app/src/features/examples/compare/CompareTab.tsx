@@ -62,7 +62,7 @@ export function CompareTab({ tab }: { tab: TabData }) {
     titles: [left.title, right.title] as [string, string],
   });
   const { value, problem, isSlow } = useRefreshed(key, compare, isEditing ? TYPING : 0);
-  const change = (next: RulesChange, title = t('Đã đổi cách so')) => {
+  const change = (next: RulesChange, title = t('Comparison rules changed')) => {
     if (holder) void changeRules(holder, next, title);
     else setOwn(next);
   };
@@ -72,20 +72,20 @@ export function CompareTab({ tab }: { tab: TabData }) {
       <header className={styles.head}>
         <SidePicker
           {...picker}
-          label={t('Bên trái')}
+          label={t('Left')}
           title={left.title}
           choice={choices.left}
           onChange={(next) => choose({ ...choices, left: next })}
         />
         <IconButton
-          label={t('Đổi chỗ hai bên')}
+          label={t('Swap sides')}
           icon={ArrowLeftRight}
           size="sm"
           onClick={() => choose({ left: choices.right, right: choices.left })}
         />
         <SidePicker
           {...picker}
-          label={t('Bên phải')}
+          label={t('Right')}
           title={right.title}
           choice={choices.right}
           onChange={(next) => choose({ ...choices, right: next })}
@@ -104,11 +104,11 @@ export function CompareTab({ tab }: { tab: TabData }) {
           kind="error"
           actions={
             <Button size="sm" icon={RotateCw} onClick={() => setRound(round + 1)}>
-              {t('Thử lại')}
+              {t('Try again')}
             </Button>
           }
         >
-          <span className="selectable">{t('Chưa so được: {problem}', { problem })}</span>
+          <span className="selectable">{t("Couldn't compare: {problem}", { problem })}</span>
         </Banner>
       )}
       {!isReady && (
@@ -124,7 +124,7 @@ export function CompareTab({ tab }: { tab: TabData }) {
           {...value}
           isBusy={isSlow}
           onIgnore={(place) =>
-            change((now) => withIgnored(now, place), t('Từ giờ bỏ qua {place}', { place }))
+            change((now) => withIgnored(now, place), t('Now ignoring {place}', { place }))
           }
         />
       )}
@@ -142,20 +142,20 @@ interface NotReadyProps {
 function NotReady({ id, hasSides, isGone }: NotReadyProps) {
   if (isGone) {
     return (
-      <EmptyState icon={GitCompare} title={t('Ví dụ đem so không còn nữa')}>
-        {t('Có thể nó vừa bị xóa. Chọn một response khác ở ô phía trên.')}
+      <EmptyState icon={GitCompare} title={t('The example being compared no longer exists')}>
+        {t('It may have just been deleted. Choose another response above.')}
       </EmptyState>
     );
   }
   return (
     <EmptyState
       icon={GitCompare}
-      title={hasSides ? t('Một bên chưa có response') : t('Chọn hai response để so')}
+      title={hasSides ? t('One side has no response yet') : t('Choose two responses to compare')}
       actions={id === ANY ? undefined : <Resend id={id} isBig />}
     >
       {hasSides
-        ? t('Gửi request, hoặc chọn một lần gửi trước đó ở ô phía trên.')
-        : t('Mỗi bên là response đang xem, một lần gửi trước đó, hoặc một ví dụ.')}
+        ? t('Send the request, or pick an earlier send in the field above.')
+        : t('Each side is the response on screen, an earlier send, or an example.')}
     </EmptyState>
   );
 }
@@ -171,11 +171,11 @@ function Resend({ id, isBig = false }: { id: string; isBig?: boolean }) {
       variant={isBig ? 'default' : 'ghost'}
       icon={RotateCw}
       busy={isSending}
-      aria-label={t('Gửi request')}
-      title={t('Gửi request')}
-      onClick={() => void attempt(t('Chưa gửi được'), () => sendRequest(id))}
+      aria-label={t('Send request')}
+      title={t('Send request')}
+      onClick={() => void attempt(t("Couldn't send"), () => sendRequest(id))}
     >
-      <span className={isBig ? undefined : styles.words}>{t('Gửi request')}</span>
+      <span className={isBig ? undefined : styles.words}>{t('Send request')}</span>
     </Button>
   );
 }
@@ -192,5 +192,7 @@ export function CompareLabel({ tab }: { tab: TabData }) {
 
 export function compareName({ id }: TabData): string {
   const open = useDocs.getState().docs[id];
-  return open ? t('So: {name}', { name: namedOr(shownName(open)) }) : t('So hai response');
+  return open
+    ? t('Compare: {name}', { name: namedOr(shownName(open)) })
+    : t('Compare two responses');
 }

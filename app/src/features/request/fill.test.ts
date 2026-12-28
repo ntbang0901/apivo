@@ -27,7 +27,7 @@ describe('điền request', () => {
     expect(isBlank(blankRequest({ name: 'Đơn', method: 'PUT' }))).toBe(true);
     expect(isBlank(blankRequest({ url: 'a' }))).toBe(false);
     expect(hasOnlyAddress(blankRequest({ url: 'a', params: [blankField()] }))).toBe(true);
-    expect(hasOnlyAddress(blankRequest({ url: 'a', description: 'Ghi chú' }))).toBe(false);
+    expect(hasOnlyAddress(blankRequest({ url: 'a', description: 'Note' }))).toBe(false);
   });
 
   it('điền cả request nhưng giữ tên và script, hoàn tác thì về đúng như cũ', () => {

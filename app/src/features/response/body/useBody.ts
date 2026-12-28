@@ -56,7 +56,7 @@ export async function loadBody(wanted: Wanted): Promise<Body> {
   if (!isText(info.kind) || !info.parts) return plain;
   if (xpath !== null) {
     if (info.length > MOST_MARKUP) {
-      throw new ExpressionError(t('Body này quá lớn để lọc bằng XPath'));
+      throw new ExpressionError(t('This body is too large to filter with XPath'));
     }
     const document = parseMarkup(await text.whole(), info.kind === 'html');
     const found = runXPath(document, xpath);

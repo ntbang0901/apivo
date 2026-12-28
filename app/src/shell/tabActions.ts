@@ -47,7 +47,7 @@ export const isItemTab = ({ type, id }: TabData): boolean =>
 function duplicateTab(tab: TabData): void {
   const open = docOf(tab.id);
   if (!open || !isItem(open.doc.kind)) return;
-  const name = t('{name} (bản sao)', { name: shownName(open) }).trim();
+  const name = t('{name} (copy)', { name: shownName(open) }).trim();
   const parent = open.saved ? (nodeOf(tab.id)?.parent ?? null) : open.parent;
   if (open.doc.kind !== 'request') {
     newDraft({ ...open.doc, name }, parent, { after: tab });
@@ -67,7 +67,7 @@ export async function dropChanges(id: string): Promise<void> {
     rewrite({ ...open, saved: docOf(id)?.saved ?? open.saved });
     openItem(id);
   };
-  toast(t('Đã bỏ thay đổi chưa lưu'), { action: { label: t('Hoàn tác'), run: undo } });
+  toast(t('Unsaved changes discarded'), { action: { label: t('Undo'), run: undo } });
 }
 
 /** Lệnh dùng cho tab đang làm việc. */

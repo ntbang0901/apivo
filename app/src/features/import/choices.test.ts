@@ -87,16 +87,16 @@ test('số đếm trên nút không tính file bị bỏ và biến toàn cục 
 test('thiếu tên môi trường hay tên collection mới thì chưa nhập được', () => {
   const loose = file({
     id: 'r',
-    requests: [{ kind: 'request', name: 'Xem', method: 'GET', children: [] }],
+    requests: [{ kind: 'request', name: 'View', method: 'GET', children: [] }],
   });
   const choices = { env: choiceFor(dotenv, null), r: choiceFor(loose, null) };
   expect(blockedBy([dotenv, loose], choices)).toBeNull();
   choices.r.group = ' ';
-  expect(blockedBy([dotenv, loose], choices)).toBe('Collection mới phải có tên');
+  expect(blockedBy([dotenv, loose], choices)).toBe('The new collection needs a name');
   choices.r.place = 'folder';
   expect(blockedBy([dotenv, loose], choices)).toBeNull();
   if (choices.env.dotenv) choices.env.dotenv.name = '';
-  expect(blockedBy([dotenv, loose], choices)).toBe('Môi trường mới phải có tên');
+  expect(blockedBy([dotenv, loose], choices)).toBe('The new environment needs a name');
 });
 
 test('gửi đi thì bỏ file không chọn và dòng biến không có tên', () => {
@@ -124,7 +124,7 @@ test('nhập một thứ thì lời báo gọi tên nó', () => {
       notes: [],
       unlisted: 0,
     }),
-  ).toBe('2 collection, 1 biến toàn cục');
+  ).toBe('2 collection, 1 globals');
 });
 
 test('lời báo đếm WebSocket cùng với request', () => {

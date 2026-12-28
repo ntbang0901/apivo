@@ -21,8 +21,8 @@ export function UpdateButton() {
   const isReady = stage === 'ready' || stage === 'leaving';
   const isLoading = stage === 'loading';
   const title = isReady
-    ? t('Mở lại app để dùng bản mới. Chữ chưa lưu được giữ nguyên.')
-    : t('Đã có {app} {version}', { version: shownVersion(news.version) });
+    ? t('Restart to finish updating. Unsaved changes are kept.')
+    : t('{app} {version} is available', { version: shownVersion(news.version) });
   return (
     <Tooltip content={title}>
       <button
@@ -36,8 +36,8 @@ export function UpdateButton() {
           {isLoading
             ? t('{percent}%', { percent: formatNumber(percent) })
             : isReady
-              ? t('Mở lại để cập nhật')
-              : t('Cập nhật')}
+              ? t('Restart to update')
+              : t('Update')}
         </span>
         {isLoading && (
           <span className={styles.done} style={{ transform: `scaleX(${percent / 100})` }} />

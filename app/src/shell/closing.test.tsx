@@ -79,9 +79,9 @@ describe('closeTabs', () => {
     editDoc<'request'>('saved', { name: 'Danh sách sách' });
     const closed = closeTabs([{ type: 'item', id: 'saved' }]);
     expect(
-      await screen.findByRole('dialog', { name: 'Lưu “Danh sách sách” trước khi đóng?' }),
+      await screen.findByRole('dialog', { name: 'Save “Danh sách sách” before closing?' }),
     ).toBeVisible();
-    await userEvent.click(screen.getByRole('button', { name: 'Không lưu' }));
+    await userEvent.click(screen.getByRole('button', { name: "Don't save" }));
     expect(await closed).toBe(true);
   });
 
@@ -106,9 +106,9 @@ describe('closeTabs', () => {
     editExample('ok', { name: 'Còn hàng' });
     const closed = closeTabs(tabs);
     expect(
-      await screen.findByRole('dialog', { name: 'Lưu “Tồn kho” trước khi đóng?' }),
+      await screen.findByRole('dialog', { name: 'Save “Tồn kho” before closing?' }),
     ).toBeVisible();
-    await userEvent.click(screen.getByRole('button', { name: 'Không lưu' }));
+    await userEvent.click(screen.getByRole('button', { name: "Don't save" }));
     expect(await closed).toBe(true);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
@@ -116,7 +116,7 @@ describe('closeTabs', () => {
   it('giữ nguyên tab khi người dùng đổi ý', async () => {
     editDoc<'request'>('saved', { url: 'https://b.test' });
     const closed = closeTabs([{ type: 'item', id: 'saved' }]);
-    await userEvent.click(await screen.findByRole('button', { name: 'Hủy' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
     expect(await closed).toBe(false);
     expect(useDocs.getState().docs.saved?.dirty).toBe(true);
   });
@@ -132,7 +132,7 @@ describe('Hoàn tác khi đóng tab', () => {
 
   async function discard(tabs: TabData[]) {
     const closed = closeTabs(tabs);
-    await userEvent.click(await screen.findByRole('button', { name: 'Không lưu' }));
+    await userEvent.click(await screen.findByRole('button', { name: "Don't save" }));
     await closed;
   }
 

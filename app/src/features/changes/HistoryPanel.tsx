@@ -18,14 +18,14 @@ export function HistoryPanel({ tab }: { tab: TabData }) {
   const { value: versions, problem } = useRefreshed(`${tab.id} ${stamp}`, () =>
     call('change.list', { id: tab.id }),
   );
-  if (!node) return <EmptyState title={t('Lưu request vào collection thì mới có lịch sử')} />;
+  if (!node) return <EmptyState title={t('Save the request to a collection to get a history')} />;
   const isGroup = node.kind === 'collection' || node.kind === 'folder';
   return (
     <div className={styles.panel}>
       {problem && <Banner kind="error">{problem}</Banner>}
       {versions && !versions.length && (
-        <EmptyState icon={FileClock} title={t('Chưa có thay đổi nào được ghi lại')}>
-          {t('Từ lần lưu sau, mỗi bản cũ được giữ lại ở đây.')}
+        <EmptyState icon={FileClock} title={t('No changes have been recorded yet')}>
+          {t('From the next save on, older versions are kept here.')}
         </EmptyState>
       )}
       {versions && versions.length > 0 && (

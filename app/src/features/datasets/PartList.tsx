@@ -30,16 +30,16 @@ export function PartList({ id, doc, part }: Props) {
 
   const menu = (kind: 'source' | 'view', one: { id: string; name: string }): MenuEntry[] => [
     {
-      label: t('Đổi tên…'),
+      label: t('Rename…'),
       onSelect: async () => {
         const taken = namesIn(doc).filter((name) => name !== one.name);
-        const title = kind === 'source' ? t('Đổi tên nguồn') : t('Đổi tên view');
+        const title = kind === 'source' ? t('Rename source') : t('Rename view');
         const name = await askName(title, one.name, taken);
         if (name && name !== one.name) await renamePart(id, kind, one.id, name);
       },
     },
     {
-      label: kind === 'source' ? t('Bỏ nguồn') : t('Bỏ view'),
+      label: kind === 'source' ? t('Remove source') : t('Remove view'),
       danger: true,
       onSelect: () => void removePart(id, kind, one.id),
     },
@@ -49,18 +49,18 @@ export function PartList({ id, doc, part }: Props) {
     writeDraft(id, '');
     const [view] = doc.views;
     if (view) pick(id, { kind: 'view', id: view.id });
-    undoable(t('Đã bỏ câu chưa lưu'), () => {
+    undoable(t('Discarded the unsaved query'), () => {
       writeDraft(id, typed);
       pick(id, { kind: 'draft' });
     });
   };
 
   return (
-    <nav className={styles.list} aria-label={t('Nguồn và view')}>
+    <nav className={styles.list} aria-label={t('Sources and views')}>
       <div className={styles.heading}>
-        <h3>{t('Các nguồn')}</h3>
+        <h3>{t('Sources')}</h3>
         <IconButton
-          label={t('Thêm nguồn từ file')}
+          label={t('Add a source from a file')}
           icon={Plus}
           size="sm"
           onClick={() => void addFile(id)}
@@ -86,7 +86,7 @@ export function PartList({ id, doc, part }: Props) {
       <div className={styles.heading}>
         <h3>View</h3>
         <IconButton
-          label={t('Câu SQL mới')}
+          label={t('New SQL query')}
           icon={Plus}
           size="sm"
           onClick={() => pick(id, { kind: 'draft' })}
@@ -106,13 +106,13 @@ export function PartList({ id, doc, part }: Props) {
         ))}
         {(part?.kind === 'draft' || draft) && (
           <Row
-            name={t('Câu chưa lưu')}
+            name={t('Unsaved query')}
             icon={<Terminal size={13} aria-hidden />}
             title={draft}
             draft
             current={on('draft')}
             onPick={() => pick(id, { kind: 'draft' })}
-            menu={() => [{ label: t('Bỏ câu này'), danger: true, onSelect: dropDraft }]}
+            menu={() => [{ label: t('Discard this query'), danger: true, onSelect: dropDraft }]}
           />
         )}
       </ul>
@@ -146,11 +146,11 @@ function Row({ name, icon, title, current, problem, draft, onPick, menu }: RowPr
           >
             {icon}
             {draft ? <em>{name}</em> : <span>{name}</span>}
-            {problem && <span className={styles.mark}>{t('lỗi')}</span>}
+            {problem && <span className={styles.mark}>{t('error')}</span>}
           </button>
           <Menu align="end" items={menu}>
             <IconButton
-              label={t('Việc khác với {name}', { name })}
+              label={t('More actions for {name}', { name })}
               icon={MoreHorizontal}
               size="sm"
               className={styles.more}

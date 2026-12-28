@@ -8,16 +8,16 @@ interface KindInfo {
 }
 
 export const bodyKinds = (): KindInfo[] => [
-  { value: 'none', label: t('Không có body') },
+  { value: 'none', label: t('No body') },
   { value: 'json', label: 'JSON' },
-  { value: 'multipart', label: 'form-data', description: t('Nhiều phần, gửi kèm được file') },
-  { value: 'form', label: 'x-www-form-urlencoded', description: t('Form chỉ có chữ') },
+  { value: 'multipart', label: 'form-data', description: t('Multipart, can include files') },
+  { value: 'form', label: 'x-www-form-urlencoded', description: t('Text-only form') },
   { value: 'graphql', label: 'GraphQL' },
   { value: 'xml', label: 'XML' },
-  { value: 'text', label: t('Chữ trơn') },
+  { value: 'text', label: t('Plain text') },
   { value: 'html', label: 'HTML' },
   { value: 'javascript', label: 'JavaScript' },
-  { value: 'file', label: t('File'), description: t('Cả file là body') },
+  { value: 'file', label: t('File'), description: t('The whole file is the body') },
 ];
 
 const TEXTS = ['json', 'xml', 'html', 'javascript', 'text'] as const;

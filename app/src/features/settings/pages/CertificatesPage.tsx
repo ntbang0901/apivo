@@ -34,7 +34,7 @@ export function CertificatesPage() {
   };
   const addCa = async () => {
     const picked = await platform.pickFiles({
-      title: t('Chọn file CA'),
+      title: t('Choose a CA file'),
       many: true,
       types: [CERTIFICATES],
     });
@@ -42,9 +42,13 @@ export function CertificatesPage() {
   };
   return (
     <>
-      <Group title={t('Chứng chỉ của bạn')}>
+      <Group title={t('Your certificates')}>
         <Block of="certificates" title="mTLS">
-          <p>{t('Server nào đòi chứng chỉ thì app gửi chứng chỉ có địa chỉ khớp.')}</p>
+          <p>
+            {t(
+              'When a server asks for a certificate, the app sends the one whose address matches.',
+            )}
+          </p>
           {certificates.map((certificate) => (
             <Certificate
               key={certificate.id}
@@ -55,12 +59,12 @@ export function CertificatesPage() {
           ))}
           <div>
             <Button icon={Plus} onClick={add}>
-              {t('Thêm chứng chỉ')}
+              {t('Add certificate')}
             </Button>
           </div>
         </Block>
       </Group>
-      <Group title={t('CA được tin thêm')}>
+      <Group title={t('Extra trusted CAs')}>
         <Block of="caFiles" title="CA">
           {caFiles.length > 0 && (
             <ul className={styles.list}>
@@ -68,7 +72,7 @@ export function CertificatesPage() {
                 <li key={path} className={styles.item}>
                   <span className={`${styles.path} mono selectable`}>{path}</span>
                   <IconButton
-                    label={t('Bỏ {name}', { name: path })}
+                    label={t('Remove {name}', { name: path })}
                     icon={Trash2}
                     size="sm"
                     onClick={() =>
@@ -81,23 +85,23 @@ export function CertificatesPage() {
           )}
           <div>
             <Button icon={Plus} onClick={() => void addCa()}>
-              {t('Thêm file CA')}
+              {t('Add CA file')}
             </Button>
           </div>
         </Block>
       </Group>
-      <Group title={t('Gỡ lỗi TLS')}>
+      <Group title={t('Debug TLS')}>
         <Block of="tlsKeyLog" title="SSLKEYLOGFILE Wireshark">
           <PathField
-            label={t('Ghi khóa phiên TLS ra file')}
-            hint={t('Để Wireshark giải mã được lưu lượng. Trống là không ghi.')}
+            label={t('Write TLS session keys to a file')}
+            hint={t('Lets Wireshark decrypt the traffic. Leave empty to write nothing.')}
             value={tlsKeyLog}
             toSave="tls-keys.log"
             onChange={(path) => changeSettings({ tlsKeyLog: path })}
           />
           {tlsKeyLog && (
             <p className={styles.warning}>
-              {t('Ai có file này đều đọc được những gì bạn đã gửi. Xong việc thì xóa nó đi.')}
+              {t("Anyone with this file can read what you sent. Delete it when you're done.")}
             </p>
           )}
         </Block>
@@ -116,26 +120,26 @@ function Certificate({ certificate, onChange, onRemove }: Props) {
   const { id, host, cert, key, enabled } = certificate;
   const isPfx = /\.(pfx|p12)$/i.test(cert);
   return (
-    <section className={styles.card} aria-label={host || t('Chứng chỉ mới')}>
+    <section className={styles.card} aria-label={host || t('New certificate')}>
       <div className={styles.head}>
         <Checkbox
-          label={t('Dùng chứng chỉ này')}
+          label={t('Use this certificate')}
           checked={enabled}
           onChange={(on) => onChange({ enabled: on })}
         />
         <span />
-        <IconButton label={t('Xóa chứng chỉ')} icon={Trash2} size="sm" onClick={onRemove} />
+        <IconButton label={t('Delete certificate')} icon={Trash2} size="sm" onClick={onRemove} />
       </div>
       <TextField
-        label={t('Địa chỉ')}
+        label={t('URL')}
         mono
         value={host}
         placeholder="https://*.example.com"
-        hint={t('Để trống là dùng cho mọi server.')}
+        hint={t('Leave empty to use it for every server.')}
         onChange={(next) => onChange({ host: next })}
       />
       <PathField
-        label={t('File chứng chỉ')}
+        label={t('Certificate file')}
         value={cert}
         types={[CERTIFICATES]}
         placeholder="client.pem"
@@ -143,15 +147,15 @@ function Certificate({ certificate, onChange, onRemove }: Props) {
       />
       {!isPfx && (
         <PathField
-          label={t('File khóa')}
+          label={t('Key file')}
           value={key}
           types={[KEYS]}
           placeholder="client.key"
-          hint={t('Để trống nếu khóa nằm chung file với chứng chỉ.')}
+          hint={t('Leave empty if the key is in the same file as the certificate.')}
           onChange={(path) => onChange({ key: path })}
         />
       )}
-      <SecretSetting name={id} label={t('Mật khẩu của file, nếu có')} />
+      <SecretSetting name={id} label={t('File password, if any')} />
     </section>
   );
 }

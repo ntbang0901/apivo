@@ -8,8 +8,8 @@ const labels = (entries: MenuEntry[]) =>
   );
 
 test('chỗ đã có nút Dùng thử thì menu của ví dụ không nhắc lại', () => {
-  expect(labels(exampleEntries('yeu-cau', ['vi-du']))).toEqual(['Dùng thử', 'Đặt làm mốc']);
+  expect(labels(exampleEntries('yeu-cau', ['vi-du']))).toEqual(['Try it', 'Set as baseline']);
   expect(labels(exampleEntries('yeu-cau', ['vi-du'], { hasTryButton: true }))).toEqual([
-    'Đặt làm mốc',
+    'Set as baseline',
   ]);
 });

@@ -40,21 +40,21 @@ export function DocsEditor({ id, description, onDescription, tags, onTags, varia
               className={styles.switch}
               onClick={() => setEditing(!editing)}
             >
-              {editing ? t('Xem') : t('Sửa')}
+              {editing ? t('View') : t('Edit')}
             </Button>
           )}
         </div>
       )}
       {editing && (
         <CodeEditor
-          label={t('Tài liệu')}
+          label={t('Docs')}
           value={description}
           onChange={onDescription}
           language="markdown"
           variables={variables}
           stateKey={`${id} docs`}
           place={PLACE}
-          placeholder={t('Viết bằng Markdown: # tiêu đề, **đậm**, `mã`')}
+          placeholder={t('Write in Markdown: # heading, **bold**, `code`')}
           className={styles.code}
         />
       )}
@@ -65,14 +65,14 @@ export function DocsEditor({ id, description, onDescription, tags, onTags, varia
       )}
       {!editing && !description && (
         <EmptyState
-          title={t('Chưa có tài liệu')}
+          title={t('No docs yet')}
           actions={
             <Button icon={Pencil} onClick={() => setEditing(true)}>
-              {t('Viết tài liệu')}
+              {t('Write docs')}
             </Button>
           }
         >
-          {t('Ghi lại API này dùng để làm gì và cần lưu ý điều gì.')}
+          {t('Note what this API is for and what to watch out for.')}
         </EmptyState>
       )}
     </div>

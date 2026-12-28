@@ -20,21 +20,21 @@ export function actionsFor(values: ScanValue[]): MenuEntry[] {
   const [only] = values.length === 1 ? written : [];
   return [
     {
-      label: t('Cất vào biến bí mật'),
+      label: t('Move to a secret variable'),
       disabled: !written.length,
       onSelect: () => void keepValues(written),
     },
-    ...(only ? [{ label: t('Cất vào két…'), onSelect: () => void vaultValue(only) }] : []),
+    ...(only ? [{ label: t('Move to the vault…'), onSelect: () => void vaultValue(only) }] : []),
     '-',
-    { label: t('Đã thu hồi khóa'), onSelect: () => void markValues(values, 'revoked') },
-    { label: t('Chấp nhận để vậy'), onSelect: () => void markValues(values, 'accepted') },
+    { label: t('Key revoked'), onSelect: () => void markValues(values, 'revoked') },
+    { label: t('Accept as it is'), onSelect: () => void markValues(values, 'accepted') },
     {
-      label: t('Không phải bí mật…'),
+      label: t('Not a secret…'),
       disabled: values.every(({ status }) => status === 'ignored'),
       onSelect: () => void markValues(values, 'ignored'),
     },
     {
-      label: t('Mở lại'),
+      label: t('Reopen'),
       disabled: values.every(({ status }) => status === 'new'),
       onSelect: () => void markValues(values, 'new'),
     },
@@ -59,7 +59,7 @@ export function ValueRow({ value, workspaces, picked, onPick }: Props) {
     <li className={styles.value}>
       <div className={styles.row}>
         <Checkbox
-          label={t('Chọn {name}', { name: `${kind} ${value.masked}` })}
+          label={t('Select {name}', { name: `${kind} ${value.masked}` })}
           hideLabel
           checked={picked}
           onChange={onPick}
@@ -74,11 +74,11 @@ export function ValueRow({ value, workspaces, picked, onPick }: Props) {
             <span className={styles.where}>
               {value.places ? (
                 <>
-                  {t('{count} chỗ', { count: value.places })} · {workspaces}
+                  {t('{count} {count:place|places}', { count: value.places })} · {workspaces}
                   {value.example && (
                     <>
                       {' · '}
-                      {t('{place} trong “{name}”', {
+                      {t('{place} in “{name}”', {
                         place: placeOfSecret(value.example),
                         name: value.example.name,
                       })}
@@ -86,7 +86,7 @@ export function ValueRow({ value, workspaces, picked, onPick }: Props) {
                   )}
                 </>
               ) : (
-                t('Không còn nằm trong file nào')
+                t('No longer in any file')
               )}
             </span>
           </span>
@@ -100,17 +100,17 @@ export function ValueRow({ value, workspaces, picked, onPick }: Props) {
         <span className={styles.act}>
           {value.status === 'new' && value.places > 0 && (
             <Button size="sm" disabled={isKeeping} onClick={() => void keepValues([value])}>
-              {t('Cất vào biến bí mật')}
+              {t('Move to a secret variable')}
             </Button>
           )}
         </span>
         <Menu items={actionsFor([value])} align="end">
-          <IconButton label={t('Cách xử lý')} icon={Ellipsis} size="sm" />
+          <IconButton label={t('Actions')} icon={Ellipsis} size="sm" />
         </Menu>
       </div>
       {value.committed && needsAction(value) && <Committed manage={value.manage} />}
       {value.reason && value.status !== 'new' && (
-        <div className={styles.note}>{t('Lý do: {reason}', { reason: value.reason })}</div>
+        <div className={styles.note}>{t('Reason: {reason}', { reason: value.reason })}</div>
       )}
       {places && <Places places={places} />}
       {places && <Seen value={value} />}
@@ -120,17 +120,17 @@ export function ValueRow({ value, workspaces, picked, onPick }: Props) {
 
 function Committed({ manage }: { manage: string | null }) {
   const open = (url: string) =>
-    platform.openExternal(url).catch((error) => toastError(t('Chưa mở được trình duyệt'), error));
+    platform.openExternal(url).catch((error) => toastError(t("Couldn't open the browser"), error));
   return (
     <div className={styles.committed}>
       <span>
         {t(
-          'Đã từng nằm trong commit, nên chuyển chỗ chưa đủ: phải thu hồi khóa hoặc đổi mật khẩu.',
+          'It has been committed, so moving it is not enough: revoke the key or change the password.',
         )}
       </span>
       {manage && (
         <Button size="sm" variant="ghost" icon={ExternalLink} onClick={() => void open(manage)}>
-          {t('Trang quản lý khóa')}
+          {t('Manage keys')}
         </Button>
       )}
     </div>
@@ -141,7 +141,7 @@ function Seen({ value }: { value: ScanValue }) {
   const now = useToday();
   return (
     <div className={styles.note}>
-      {t('Thấy lần đầu {first}, lần cuối {last}.', {
+      {t('First seen {first}, last seen {last}.', {
         first: momentOf(value.firstSeen, now),
         last: momentOf(value.lastSeen, now),
       })}
@@ -150,13 +150,13 @@ function Seen({ value }: { value: ScanValue }) {
 }
 
 function nameOf(place: ScanPlace): string {
-  if (isInPreset(place)) return t('Mẫu header “{name}”', { name: place.name });
-  return place.name || (isPlainFile(place) ? place.item : t('File đang hỏng'));
+  if (isInPreset(place)) return t('Header preset “{name}”', { name: place.name });
+  return place.name || (isPlainFile(place) ? place.item : t('Broken file'));
 }
 
 function partOf(place: ScanPlace): string {
   if (isInPreset(place)) return t('Header {name}', { name: place.field });
-  return place.pointer ? placeOfSecret(place) : t('Chú thích trong file');
+  return place.pointer ? placeOfSecret(place) : t('Comment in the file');
 }
 
 function Places({ places }: { places: ScanPlace[] }) {
@@ -168,16 +168,16 @@ function Places({ places }: { places: ScanPlace[] }) {
             <span className={styles.where}>{place.workspaceName}</span>
             <span>{nameOf(place)}</span>
             {place.name && <span className={styles.where}>{partOf(place)}</span>}
-            {place.ignored && <span className={styles.where}>{t('đã bỏ qua')}</span>}
+            {place.ignored && <span className={styles.where}>{t('ignored')}</span>}
           </span>
           {(!isPlainFile(place) || isInPreset(place)) && (
             <Button
               size="sm"
               variant="ghost"
-              aria-label={t('Mở {name}', { name: place.name })}
+              aria-label={t('Open {name}', { name: place.name })}
               onClick={() => void openFound(place)}
             >
-              {t('Mở')}
+              {t('Open')}
             </Button>
           )}
         </li>

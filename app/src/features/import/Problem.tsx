@@ -13,8 +13,8 @@ export function Problem({ problem }: { problem: ImportError }) {
         {line !== null && (
           <div className={styles.at}>
             {column === null
-              ? t('Ở dòng {line}', { line })
-              : t('Ở dòng {line}, cột {column}', { line, column })}
+              ? t('On line {line}', { line })
+              : t('On line {line}, column {column}', { line, column })}
           </div>
         )}
       </Banner>

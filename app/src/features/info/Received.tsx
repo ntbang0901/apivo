@@ -46,16 +46,18 @@ export function Received({ id }: { id: string }) {
 
   if (!auth && !headers.length && !scripts.length && !settings.length) {
     return (
-      <Group title={t('Nhận từ cấp trên')}>
-        <p className={styles.note}>{t('Không nhận gì từ collection hay folder chứa nó.')}</p>
+      <Group title={t('Inherited')}>
+        <p className={styles.note}>
+          {t('Inherits nothing from the collection or folders around it.')}
+        </p>
       </Group>
     );
   }
   return (
-    <Group title={t('Nhận từ cấp trên')}>
+    <Group title={t('Inherited')}>
       <ul className={styles.received}>
         {auth && (
-          <Line section="auth" from={auth.from} what={t('Xác thực')}>
+          <Line section="auth" from={auth.from} what={t('Authorization')}>
             {authName(auth.value)}
           </Line>
         )}
@@ -66,11 +68,11 @@ export function Received({ id }: { id: string }) {
         ))}
         {scripts.map(({ from, before, after }) => (
           <Line key={from.id} section="scripts" from={from} what="Script">
-            {[before && t('trước khi gửi'), after && t('sau khi nhận')].filter(Boolean).join(', ')}
+            {[before && t('pre-request'), after && t('post-response')].filter(Boolean).join(', ')}
           </Line>
         ))}
         {settings.map(({ title, from }) => (
-          <Line key={title} section="settings" from={from} what={t('Cài đặt')}>
+          <Line key={title} section="settings" from={from} what={t('Settings')}>
             {title}
           </Line>
         ))}
@@ -96,7 +98,7 @@ function Line({ section, what, from, children }: LineProps) {
       <button type="button" className={styles.line} onClick={open}>
         <span className={styles.what}>{what}</span>
         <span className={styles.which}>{children}</span>
-        <span className={styles.from}>{t('từ {name}', { name: namedOr(from.name) })}</span>
+        <span className={styles.from}>{t('from {name}', { name: namedOr(from.name) })}</span>
       </button>
     </li>
   );

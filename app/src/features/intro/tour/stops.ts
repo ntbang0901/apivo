@@ -27,9 +27,11 @@ const inEditor = (selector: string): HTMLElement | null =>
 export const STOPS: Stop[] = [
   {
     id: 'sidebar',
-    title: () => t('Thanh bên'),
+    title: () => t('Sidebar'),
     about: () =>
-      t('Collection, môi trường và lịch sử nằm ở đây. Thứ bạn lưu là file trong workspace.'),
+      t(
+        'Collections, environments and history live here. What you save is a file in the workspace.',
+      ),
     prepare: () => {
       showArea('sidebar', 'collections');
       // Cửa sổ hẹp thì khung này nằm đè lên, không cất đi thì nó che đúng những chỗ chỉ tiếp theo.
@@ -40,23 +42,26 @@ export const STOPS: Stop[] = [
   },
   {
     id: 'address',
-    title: () => t('Địa chỉ và nút Gửi'),
-    about: () => t('Gõ URL hoặc dán lệnh cURL rồi gửi. Params, header và body nằm ngay dưới.'),
+    title: () => t('URL bar and Send'),
+    about: () =>
+      t('Type a URL or paste a cURL command, then send. Params, headers and body are right below.'),
     find: () => inEditor('[data-address]')?.parentElement ?? null,
     side: 'bottom',
   },
   {
     id: 'environment',
-    title: () => t('Môi trường'),
+    title: () => t('Environments'),
     about: () =>
-      t('Đổi giữa dev, staging, production. Biến {{host}} lấy giá trị theo nơi đang chọn.'),
+      t(
+        'Switch between dev, staging and production. {{host}} takes its value from the one you pick.',
+      ),
     find: () => visible('[data-tour="environment"]'),
     side: 'bottom',
   },
   {
     id: 'response',
     title: () => t('Response'),
-    about: () => t('Trạng thái, thời gian, body và kết quả test hiện ở đây.'),
+    about: () => t('Status, time, body and test results show up here.'),
     prepare: () => {
       showPane('both');
       return undefined;
@@ -66,8 +71,8 @@ export const STOPS: Stop[] = [
   },
   {
     id: 'palette',
-    title: () => t('Bảng lệnh'),
-    about: () => t('Chưa biết thứ gì nằm đâu thì tìm request, lệnh và cài đặt ở đây.'),
+    title: () => t('Command palette'),
+    about: () => t("Can't find something? Search requests, commands and settings here."),
     find: () => visible('[data-tour="palette"]'),
     side: 'bottom',
   },

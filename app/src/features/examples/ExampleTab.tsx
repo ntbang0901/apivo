@@ -59,10 +59,16 @@ function Gone({ tab, problem }: { tab: TabData; problem: string | undefined }) {
   return (
     <EmptyState
       icon={BookmarkX}
-      title={problem ? t('Không đọc được request chứa ví dụ này') : t('Ví dụ này không còn nữa')}
-      actions={<Button onClick={() => removeTab(tab)}>{t('Đóng tab')}</Button>}
+      title={
+        problem
+          ? t("Couldn't read the request that holds this example")
+          : t('This example no longer exists')
+      }
+      actions={<Button onClick={() => removeTab(tab)}>{t('Close tab')}</Button>}
     >
-      <span className="selectable">{problem ?? t('Có thể nó đã bị xóa cùng request.')}</span>
+      <span className="selectable">
+        {problem ?? t('It may have been deleted along with its request.')}
+      </span>
     </EmptyState>
   );
 }
@@ -80,7 +86,7 @@ export function ExampleLabel({ tab: { id } }: { tab: TabData }) {
   return (
     <>
       {status > 0 && <StatusBadge status={status} />}
-      <span className={styles.label}>{open?.name ?? node?.name ?? t('Ví dụ')}</span>
+      <span className={styles.label}>{open?.name ?? node?.name ?? t('Examples')}</span>
     </>
   );
 }

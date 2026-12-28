@@ -20,8 +20,8 @@ it('file có sẵn nội dung trong collection thì hiện tên và dung lượn
   );
   expect(screen.getByText('x.txt')).toBeVisible();
   expect(screen.getByText('3 B')).toBeVisible();
-  expect(screen.queryByText('Chưa chọn file')).toBeNull();
-  await userEvent.click(screen.getByRole('button', { name: 'Bỏ file x.txt' }));
+  expect(screen.queryByText('No file chosen')).toBeNull();
+  await userEvent.click(screen.getByRole('button', { name: 'Remove file x.txt' }));
   expect(onChange).toHaveBeenLastCalledWith([{ ...part, content: '' }]);
 });
 
@@ -36,14 +36,18 @@ it('file có sẵn nội dung trong collection thì lưu ra máy được', asyn
       <ToastHost />
     </TooltipProvider>,
   );
-  await userEvent.click(screen.getByRole('button', { name: 'Lưu file anh/thẻ.png ra máy' }));
-  expect(await screen.findByText('Đã lưu file')).toBeVisible();
+  await userEvent.click(
+    screen.getByRole('button', { name: 'Save file anh/thẻ.png to this machine' }),
+  );
+  expect(await screen.findByText('File saved')).toBeVisible();
   expect(pick).toHaveBeenCalledWith(expect.objectContaining({ name: 'thẻ.png' }));
   expect(engine.paramsOf('request.saveFile')).toEqual([{ path: '/tmp/thẻ.png', content }]);
 
   // Đóng hộp chọn mà không chọn gì thì thôi.
   pick.mockResolvedValue(null);
-  await userEvent.click(screen.getByRole('button', { name: 'Lưu file anh/thẻ.png ra máy' }));
+  await userEvent.click(
+    screen.getByRole('button', { name: 'Save file anh/thẻ.png to this machine' }),
+  );
   expect(engine.paramsOf('request.saveFile')).toHaveLength(1);
 });
 

@@ -69,17 +69,17 @@ describe('các lần gửi của request đang mở', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Mất liên lạc');
     expect(options()).toHaveLength(4);
     isDown = false;
-    await userEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
   });
 
   it('đang gửi lại thì không cho bấm Gửi lại lần nữa, và có nút dừng', async () => {
     await waitFor(() => expect(options()).toHaveLength(4));
     act(() => useResending.setState({ now: { done: 0, total: 3, send: 'x' } }));
-    expect(screen.getByRole('button', { name: 'Dừng' })).toBeVisible();
-    const [more] = screen.getAllByRole('button', { name: /Việc khác với lần gửi/ });
+    expect(screen.getByRole('button', { name: 'Stop' })).toBeVisible();
+    const [more] = screen.getAllByRole('button', { name: /More actions for lần gửi/ });
     await userEvent.click(more as HTMLElement);
-    const again = await screen.findByRole('menuitem', { name: 'Gửi lại' });
+    const again = await screen.findByRole('menuitem', { name: 'Send again' });
     expect(again).toHaveAttribute('aria-disabled', 'true');
   });
 });

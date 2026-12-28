@@ -21,7 +21,7 @@ export function Masked<T>({ value, masked, children }: Props<T>) {
     <>
       {children(open ? value : masked)}{' '}
       <IconButton
-        label={open ? t('Che giá trị') : t('Hiện giá trị')}
+        label={open ? t('Hide value') : t('Show value')}
         icon={open ? EyeOff : Eye}
         size="sm"
         onClick={() => setOpen(!open)}

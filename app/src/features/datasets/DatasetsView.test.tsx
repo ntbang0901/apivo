@@ -43,7 +43,7 @@ test('file dữ liệu bị mất thì dataset có dấu ngay, chưa cần mở'
     'dataset.broken': () => [{ id: 'd1', message: 'không thấy file a.csv' }],
   });
 
-  expect(await screen.findByLabelText('Có nguồn hỏng')).toBeInTheDocument();
+  expect(await screen.findByLabelText('A source has a problem')).toBeInTheDocument();
 
   engine.emit({ type: 'dataFilesChanged' });
   await vi.waitFor(() => expect(engine.paramsOf('dataset.broken')).toHaveLength(2));
@@ -62,8 +62,8 @@ test('thêm nguồn từ menu của dataset chưa mở vẫn hỏi file', async 
     }),
   });
 
-  await userEvent.click(screen.getByRole('button', { name: 'Việc khác với Khách' }));
-  await userEvent.click(await screen.findByRole('menuitem', { name: 'Thêm nguồn từ file…' }));
+  await userEvent.click(screen.getByRole('button', { name: 'More actions for Khách' }));
+  await userEvent.click(await screen.findByRole('menuitem', { name: 'Add a source from a file…' }));
 
   await vi.waitFor(() => expect(pick).toHaveBeenCalled());
 });

@@ -21,7 +21,7 @@ test('ghim collection bằng ngôi sao: đứng đầu cả khi mở lại app, 
   let page = await openApp();
   const names = () => roots(page).locator('[class*=name]').allInnerTexts();
   await roots(page).filter({ hasText: 'Vận chuyển' }).hover();
-  await page.getByRole('button', { name: 'Đánh dấu sao cho Vận chuyển' }).click();
+  await page.getByRole('button', { name: 'Star Vận chuyển' }).click();
   await expect.poll(names).toEqual(['Vận chuyển', 'Đơn hàng', 'Kho']);
   // Bấm sao không mở hay gập collection.
   await expect(roots(page).filter({ hasText: 'Vận chuyển' })).toHaveAttribute(
@@ -32,16 +32,16 @@ test('ghim collection bằng ngôi sao: đứng đầu cả khi mở lại app, 
   page = await openApp();
   await expect.poll(names).toEqual(['Vận chuyển', 'Đơn hàng', 'Kho']);
   // Đang lọc mà ghim thì dòng không mất.
-  const filter = page.getByRole('searchbox', { name: 'Lọc theo tên, URL, method, nhãn' });
+  const filter = page.getByRole('searchbox', { name: 'Filter by name, URL, method, tag' });
   await filter.fill('kho');
   await roots(page).first().hover();
-  await page.getByRole('button', { name: 'Đánh dấu sao cho Kho' }).click();
+  await page.getByRole('button', { name: 'Star Kho' }).click();
   await expect(roots(page).filter({ hasText: 'Kho' })).toBeVisible();
   await filter.fill('');
-  await roots(page).filter({ hasText: 'Kho' }).getByRole('button', { name: 'Có sao' }).click();
+  await roots(page).filter({ hasText: 'Kho' }).getByRole('button', { name: 'Starred' }).click();
   await roots(page)
     .filter({ hasText: 'Vận chuyển' })
-    .getByRole('button', { name: 'Có sao' })
+    .getByRole('button', { name: 'Starred' })
     .click();
   await expect.poll(names).toEqual(['Đơn hàng', 'Kho', 'Vận chuyển']);
 });
@@ -55,9 +55,9 @@ test('mục gập mở được cùng lúc, nhớ qua lần mở sau, và đang 
   let page = await openApp();
   await expect(head(page, 'Môi trường')).toHaveAttribute('aria-expanded', 'false');
   await openSection(page, 'Môi trường');
-  await expect(sidebar(page).getByRole('button', { name: 'Dùng Production' })).toBeVisible();
+  await expect(sidebar(page).getByRole('button', { name: 'Use Production' })).toBeVisible();
   await expect(page.getByRole('tree')).toBeVisible();
-  const line = page.getByRole('separator', { name: 'Chiều cao mục thanh bên' });
+  const line = page.getByRole('separator', { name: 'Sidebar section height' });
   await expect(line).toHaveAttribute('aria-valuenow', '50');
 
   page = await openApp();
@@ -66,7 +66,7 @@ test('mục gập mở được cùng lúc, nhớ qua lần mở sau, và đang 
   await head(page, 'Môi trường').focus();
   await page.keyboard.press('ArrowLeft');
   await expect(head(page, 'Môi trường')).toHaveAttribute('aria-expanded', 'false');
-  await page.getByRole('searchbox', { name: 'Lọc theo tên, URL, method, nhãn' }).fill('pro');
+  await page.getByRole('searchbox', { name: 'Filter by name, URL, method, tag' }).fill('pro');
   await expect(sidebar(page).locator('[data-section="environments"] header')).toContainText('1');
   await head(page, 'Collections').focus();
   await page.keyboard.press('ArrowDown');
@@ -75,17 +75,17 @@ test('mục gập mở được cùng lúc, nhớ qua lần mở sau, và đang 
 
 test('mục Thùng rác và Các lần chạy đi thẳng tới trang của chúng', async ({ openApp }) => {
   const page = await openApp();
-  await head(page, 'Thùng rác').click();
-  await expect(page.getByRole('tab', { name: 'Thùng rác' })).toBeVisible();
-  await head(page, 'Các lần chạy').click();
-  await expect(page.getByRole('tab', { name: 'Các lần chạy' })).toBeVisible();
+  await head(page, 'Trash').click();
+  await expect(page.getByRole('tab', { name: 'Trash' })).toBeVisible();
+  await head(page, 'Runs').click();
+  await expect(page.getByRole('tab', { name: 'Runs' })).toBeVisible();
 });
 
 test('tab của request chưa đặt tên ghi phần cuối địa chỉ, rê hay Tab tới thì thấy đủ', async ({
   openApp,
 }) => {
   const page = await openApp();
-  const address = page.getByRole('combobox', { name: 'Địa chỉ' }).filter({ visible: true });
+  const address = page.getByRole('combobox', { name: 'URL' }).filter({ visible: true });
   const tabs = page.getByRole('tablist').first().getByRole('tab');
   for (const path of ['/orders/12', '/books/12']) {
     await page.keyboard.press('Meta+t');
@@ -143,29 +143,29 @@ test('khung Biến: biến thiếu đứng đầu, sửa ngay trên dòng, Esc t
   );
   const page = await openApp();
   await page.getByRole('treeitem', { name: /Giỏ/ }).click();
-  await page.getByRole('treeitem', { name: /Thêm/ }).click();
-  await page.getByRole('button', { name: 'Biến của request' }).click();
-  const used = page.getByRole('region', { name: 'Request này dùng' });
+  await page.getByRole('treeitem', { name: /Add/ }).click();
+  await page.getByRole('button', { name: 'Request variables' }).click();
+  const used = page.getByRole('region', { name: 'Used by this request' });
   await expect(used.getByRole('button')).toHaveText([/coupon/, /cartUrl/]);
-  await expect(used.getByText('1 cần giá trị')).toBeVisible();
+  await expect(used.getByText('1 needs a value')).toBeVisible();
 
   await used.getByRole('button', { name: /coupon/ }).click();
-  const input = page.getByRole('textbox', { name: 'Giá trị của coupon' });
+  const input = page.getByRole('textbox', { name: 'Value of a coupon' });
   await input.fill('bỏ');
   await input.press('Escape');
-  await expect(used.getByText('1 cần giá trị')).toBeVisible();
+  await expect(used.getByText('1 needs a value')).toBeVisible();
 
   await used.getByRole('button', { name: /coupon/ }).click();
   await input.pressSequentially('GIAM10');
   await input.press('Enter');
-  await expect(used.getByText('1 cần giá trị')).toHaveCount(0);
+  await expect(used.getByText('1 needs a value')).toHaveCount(0);
   await expect(used.locator('[data-lacking]')).toHaveCount(0);
   // Nhóm bên dưới đổi theo ngay.
   await expect(
     page.getByRole('region', { name: 'Giỏ' }).getByRole('button', { name: /coupon/ }),
   ).toContainText('GIAM10');
 
-  await page.getByRole('searchbox', { name: 'Tìm biến' }).fill('unu');
+  await page.getByRole('searchbox', { name: 'Find a variable' }).fill('unu');
   await expect(used).toHaveCount(0);
 });
 
@@ -186,10 +186,10 @@ test('khung Biến: giá trị nhiều dòng sửa xong vẫn đủ các dòng, 
   );
   const page = await openApp();
   await page.getByRole('treeitem', { name: /Kho/ }).click();
-  await page.getByRole('treeitem', { name: /Gửi/ }).click();
-  await page.getByRole('button', { name: 'Biến của request' }).click();
-  const used = page.getByRole('region', { name: 'Request này dùng' });
-  const input = page.getByRole('textbox', { name: 'Giá trị của note' });
+  await page.getByRole('treeitem', { name: /Send/ }).click();
+  await page.getByRole('button', { name: 'Request variables' }).click();
+  const used = page.getByRole('region', { name: 'Used by this request' });
+  const input = page.getByRole('textbox', { name: 'Value of a note' });
   const edit = async (keys: string[], after: string) => {
     await used.getByRole('button', { name: /note/ }).click();
     for (const key of keys) await page.keyboard.press(key);
@@ -218,13 +218,13 @@ test('khung Biến: số biến cần giá trị đếm cả mục trong két ch
   );
   const page = await openApp();
   await page.getByRole('treeitem', { name: /Kho/ }).click();
-  await page.getByRole('treeitem', { name: /Gửi/ }).click();
-  await page.getByRole('button', { name: 'Biến của request' }).click();
-  const used = page.getByRole('region', { name: 'Request này dùng' });
+  await page.getByRole('treeitem', { name: /Send/ }).click();
+  await page.getByRole('button', { name: 'Request variables' }).click();
+  const used = page.getByRole('region', { name: 'Used by this request' });
   await expect(used.locator('[data-lacking]')).toHaveCount(2);
-  await expect(used.getByText('2 cần giá trị')).toBeVisible();
+  await expect(used.getByText('2 need a value')).toBeVisible();
   // Chưa có biến toàn cục nào thì vẫn thấy chỗ của chúng và cách thêm.
-  await expect(page.getByRole('region', { name: 'Biến toàn cục' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Globals' })).toBeVisible();
 });
 
 test('khung Biến hẹp nhất, chữ tiếng Anh: tên khung vẫn đủ chữ', async ({

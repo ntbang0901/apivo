@@ -26,7 +26,7 @@ export function TokenPane({ token }: { token: TokenView }) {
   );
   const title = titleOf(token);
   const use = () =>
-    void attempt(t('Chưa đổi được token'), () => call('token.use', { id: token.id }));
+    void attempt(t("Couldn't switch tokens"), () => call('token.use', { id: token.id }));
   return (
     <section aria-label={title} className={styles.pane}>
       <header className={styles.head}>
@@ -34,39 +34,41 @@ export function TokenPane({ token }: { token: TokenView }) {
           {title}
         </h2>
         {token.active ? (
-          <Badge tone="info">{t('Đang dùng')}</Badge>
+          <Badge tone="info">{t('In use')}</Badge>
         ) : (
           <Button size="sm" icon={Check} onClick={use}>
-            {t('Dùng token này')}
+            {t('Use this token')}
           </Button>
         )}
         {token.canRefresh && <RefreshToken id={token.id} />}
         <Button size="sm" icon={Trash2} onClick={() => void removeTokens([token])}>
-          {t('Xóa')}
+          {t('Delete')}
         </Button>
       </header>
       {!token.active && (
         <p className={styles.note}>
-          {t('Có token khác cùng cách lấy đang được dùng. Chọn token này để các request dùng nó.')}
+          {t(
+            'Another token from the same configuration is in use. Choose this one to have requests use it.',
+          )}
         </p>
       )}
       <dl className={styles.facts}>
-        <Fact name={t('Nguồn')}>{sourceOf(token)}</Fact>
-        {token.name && token.name !== title && <Fact name={t('Tên')}>{token.name}</Fact>}
+        <Fact name={t('Source')}>{sourceOf(token)}</Fact>
+        {token.name && token.name !== title && <Fact name={t('Name')}>{token.name}</Fact>}
         {token.scope && <Fact name="Scope">{token.scope}</Fact>}
-        <Fact name={t('Lấy lúc')}>{moment(token.obtainedAt)}</Fact>
-        <Fact name={t('Hết hạn')}>
+        <Fact name={t('Received at')}>{moment(token.obtainedAt)}</Fact>
+        <Fact name={t('Expires')}>
           {token.expiresAt !== null && `${moment(token.expiresAt)} `}
           <Life expiresAt={token.expiresAt} />
         </Fact>
       </dl>
       <TokenValues key={issue} token={token} />
       {problem && <Banner kind="error">{sentence(problem)}</Banner>}
-      {details?.access && <Decoded title={t('Bên trong access token')} jwt={details.access} />}
-      {details?.idToken && <Decoded title={t('Bên trong ID token')} jwt={details.idToken} />}
+      {details?.access && <Decoded title={t('Inside the access token')} jwt={details.access} />}
+      {details?.idToken && <Decoded title={t('Inside the ID token')} jwt={details.idToken} />}
       {details && !details.access && (
         <p className={styles.note}>
-          {t('Access token này không phải JWT nên không đọc được gì bên trong.')}
+          {t("This access token isn't a JWT, so there's nothing to read inside.")}
         </p>
       )}
     </section>

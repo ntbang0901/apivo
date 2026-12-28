@@ -18,10 +18,10 @@ export function otherKinds(id: string): MenuEntry[] {
   const entries = contributions('itemKinds').flatMap(({ kind, from, title }) => {
     if (!from) return [];
     const name = title();
-    const label = open.saved ? t('Tạo {name} từ request này', { name }) : name;
+    const label = open.saved ? t('New {name} from this request', { name }) : name;
     return { label, onSelect: () => turnInto(id, kind) };
   });
-  return entries.length ? ['-', { heading: t('Loại khác') }, ...entries] : [];
+  return entries.length ? ['-', { heading: t('Other kinds') }, ...entries] : [];
 }
 
 /**
@@ -46,7 +46,7 @@ function change(id: string, from: From, name: string): void {
   const before = open.doc;
   // Request trống đổi sang loại khác vẫn là nháp trống, đóng lại thì không phải hỏi.
   rewrite({ ...open, doc: from(before), blank: from(blankRequest()) });
-  undoable(t('Đã đổi sang {name}', { name }), () => {
+  undoable(t('Changed to {name}', { name }), () => {
     const now = docOf(id);
     if (!now) return;
     // Địa chỉ, header… gõ thêm sau khi đổi vẫn được giữ.

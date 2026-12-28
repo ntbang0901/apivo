@@ -33,7 +33,7 @@ export function TakeDialog({ close }: { close: () => void }) {
     setFailure(null);
   };
   const pick = async () => {
-    const picked = await platform.pickFolder({ title: t('Chọn thư mục của workspace') });
+    const picked = await platform.pickFolder({ title: t("Choose the workspace's folder") });
     if (!picked) return;
     if (!sources.some((one) => one.path === picked)) {
       setOther({ name: lastPart(picked), path: picked });
@@ -56,12 +56,14 @@ export function TakeDialog({ close }: { close: () => void }) {
 
   return (
     <Dialog
-      title={t('Thêm từ workspace khác')}
+      title={t('Add from another workspace')}
       description={t(
-        'Bản chép tách riêng với bản gốc. Giá trị bí mật không đi theo, phải nhập lại ở đây.',
+        'Copies are separate from the originals. Secret values are not copied and must be entered again here.',
       )}
       size="md"
-      submitLabel={chosen.length > 0 ? t('Thêm {count} mục', { count: chosen.length }) : t('Thêm')}
+      submitLabel={
+        chosen.length > 0 ? t('Add {count} {count:item|items}', { count: chosen.length }) : t('Add')
+      }
       submitDisabled={chosen.length === 0}
       busy={busy}
       onClose={close}
@@ -70,7 +72,7 @@ export function TakeDialog({ close }: { close: () => void }) {
       <div className={styles.source}>
         {all.length > 0 && (
           <Select
-            label={t('Lấy từ workspace')}
+            label={t('Take from workspace')}
             className={styles.select ?? ''}
             value={path}
             options={all.map(({ name, path }) => ({
@@ -82,14 +84,14 @@ export function TakeDialog({ close }: { close: () => void }) {
           />
         )}
         <Button icon={FolderOpen} onClick={() => void pick()}>
-          {t('Thư mục khác…')}
+          {t('Another folder…')}
         </Button>
       </div>
       {failure && <Banner kind="error">{failure}</Banner>}
       <div className={styles.inside}>
         {!path && (
-          <EmptyState icon={Folders} title={t('Chưa có workspace nào khác')}>
-            {t('Chọn thư mục của một workspace trên máy này để lấy đồ từ đó.')}
+          <EmptyState icon={Folders} title={t('No other workspace yet')}>
+            {t('Choose the folder of a workspace on this machine to take things from it.')}
           </EmptyState>
         )}
         {problem && <Banner kind="error">{problem}</Banner>}

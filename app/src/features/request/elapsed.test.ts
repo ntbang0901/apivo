@@ -3,7 +3,7 @@ import { setLanguage } from '@/i18n';
 import { elapsed } from './elapsed';
 
 beforeEach(() => setLanguage('en'));
-afterEach(() => setLanguage('vi'));
+afterEach(() => setLanguage('en'));
 
 test('số giây tròn vẫn có phần mười, để chữ không dài ra ngắn lại', () => {
   expect([-5, 0, 4_900, 5_000, 5_100, 9_940].map(elapsed)).toEqual([

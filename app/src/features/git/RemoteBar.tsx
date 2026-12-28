@@ -28,41 +28,41 @@ export function RemoteBar({ status }: { status: GitStatus }) {
   const remote = remotes.length > 0;
   const menu = (): MenuEntry[] => [
     remote && {
-      label: t('Hỏi remote có gì mới (fetch)'),
+      label: t('Fetch from the remote'),
       icon: RefreshCw,
       disabled: !idle,
       onSelect: () => void fetchRemote(),
     },
     remote && {
-      label: t('Mở trang tạo pull request'),
+      label: t('Open the pull request page'),
       icon: GitPullRequestArrow,
       disabled: !idle || !branch,
       onSelect: () => void openRequestPage(),
     },
     {
-      label: remote ? t('Đổi địa chỉ remote…') : t('Thêm remote…'),
+      label: remote ? t('Change the remote URL…') : t('Add a remote…'),
       icon: Link,
       onSelect: () => void addRemote(),
     },
-    { label: t('Tên và email trên commit…'), icon: UserRound, onSelect: () => void setIdentity() },
+    { label: t('Name and email on commits…'), icon: UserRound, onSelect: () => void setIdentity() },
     '-',
-    { heading: t('Tự làm khi app đang mở') },
+    { heading: t('Automatic while the app is open') },
     {
-      label: t('Tự fetch'),
+      label: t('Auto fetch'),
       checked: auto.fetch,
       stay: true,
       onSelect: () => setAuto({ ...auto, fetch: !auto.fetch }),
     },
     {
-      label: t('Tự đồng bộ: commit, pull, push'),
+      label: t('Auto sync: commit, pull, push'),
       checked: auto.sync,
       stay: true,
       onSelect: () => setAuto({ ...auto, sync: !auto.sync }),
     },
     {
-      label: t('Cách nhau§tự làm'),
+      label: t('Interval'),
       items: EVERY.map((every) => ({
-        label: t('{count} phút', { count: every }),
+        label: t('{count} {count:minute|minutes}', { count: every }),
         checked: auto.every === every,
         onSelect: () => setAuto({ ...auto, every }),
       })),
@@ -76,16 +76,14 @@ export function RemoteBar({ status }: { status: GitStatus }) {
           size="sm"
           icon={GitBranch}
           className={styles.branch}
-          title={t('Chuyển hoặc tạo nhánh')}
+          title={t('Switch or create a branch')}
           disabled={!head}
           onClick={chooseBranch}
         >
-          <span className={styles.name}>
-            {branch ?? t('đứng ở commit {id}', { id: head ?? '' })}
-          </span>
+          <span className={styles.name}>{branch ?? t('at commit {id}', { id: head ?? '' })}</span>
         </Button>
         <Menu align="end" items={menu}>
-          <IconButton label={t('Việc khác với Git')} icon={MoreHorizontal} size="sm" />
+          <IconButton label={t('More Git actions')} icon={MoreHorizontal} size="sm" />
         </Menu>
       </div>
       {remote ? (
@@ -95,10 +93,10 @@ export function RemoteBar({ status }: { status: GitStatus }) {
             variant="primary"
             icon={RefreshCw}
             disabled={!idle || !branch}
-            title={t('Commit những mục đang chọn, lấy về rồi đẩy lên')}
+            title={t('Commit the selected items, pull, then push')}
             onClick={() => void sync()}
           >
-            {t('Đồng bộ')}
+            {t('Sync')}
           </Button>
           <Button
             size="sm"
@@ -121,9 +119,9 @@ export function RemoteBar({ status }: { status: GitStatus }) {
         </div>
       ) : (
         <p className={styles.hint}>
-          {t('Chưa có remote nên mới lưu trên máy này.')}{' '}
+          {t('There is no remote, so history stays on this machine.')}{' '}
           <button type="button" className={styles.link} onClick={() => void addRemote()}>
-            {t('Thêm remote…')}
+            {t('Add a remote…')}
           </button>
         </p>
       )}

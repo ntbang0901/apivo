@@ -4,7 +4,7 @@ import { t } from '@/i18n';
 
 export const payloadName = (kind: PayloadKind): string =>
   ({
-    text: t('Chữ'),
+    text: t('Text'),
     json: 'JSON',
     xml: 'XML',
     html: 'HTML',

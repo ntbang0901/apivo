@@ -42,11 +42,11 @@ export function RestoreDialog({ items, reason, close }: Props) {
     <Dialog
       title={
         items.length === 1
-          ? t('Khôi phục “{name}” vào chỗ khác', { name: namedOr(items[0]?.name) })
-          : t('Khôi phục {count} mục vào chỗ khác', { count: items.length })
+          ? t('Restore “{name}” elsewhere', { name: namedOr(items[0]?.name) })
+          : t('Restore {count} {count:item|items} elsewhere', { count: items.length })
       }
       size="md"
-      submitLabel={t('Khôi phục')}
+      submitLabel={t('Restore')}
       submitDisabled={!path || problem !== null || (!isRoot && !parent)}
       busy={busy}
       onClose={close}

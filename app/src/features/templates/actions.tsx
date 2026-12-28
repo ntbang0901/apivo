@@ -17,22 +17,22 @@ export async function chooseTemplate(first?: string): Promise<void> {
 }
 
 export async function saveAsTemplate(collection: string): Promise<void> {
-  if (!(await saveFirst([collection], t('Mẫu chỉ lấy nội dung đã lưu.')))) return;
+  if (!(await saveFirst([collection], t('A template only takes what has been saved.')))) return;
   const name = nodeOf(collection)?.name ?? '';
   const words = await openDialog<{ name: string; about: string }>((close) => (
     <SaveTemplateDialog initial={name} close={close} />
   ));
   if (!words) return;
-  const saved = await attempt(t('Chưa lưu được mẫu'), () =>
+  const saved = await attempt(t("Couldn't save the template"), () =>
     call('template.save', { item: collection, ...words }),
   );
   if (!saved) return;
-  toast(t('Đã lưu mẫu “{name}”', { name: words.name }), {
+  toast(t('Saved the template “{name}”', { name: words.name }), {
     kind: 'ok',
     description: saved.blanked.length
-      ? t('Đã bỏ trống những chỗ trông như bí mật: {names}.', { names: saved.blanked.join(', ') })
+      ? t('Left blank what looked secret: {names}.', { names: saved.blanked.join(', ') })
       : undefined,
-    action: { label: t('Xem mẫu'), run: () => void chooseTemplate(saved.id) },
+    action: { label: t('View template'), run: () => void chooseTemplate(saved.id) },
   });
 }
 
@@ -51,7 +51,7 @@ export async function createFrom(
   name: string,
   values: Record<string, string>,
 ): Promise<boolean> {
-  const done = await attempt(t('Chưa tạo được'), async () => {
+  const done = await attempt(t("Couldn't create it"), async () => {
     const { id, kept } = await call('template.use', {
       id: template,
       name,

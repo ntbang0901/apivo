@@ -24,11 +24,11 @@ export const scenarioName = (typed: string): string =>
 /** Lời dưới ô gõ tên: tên trên đĩa khác với chữ người dùng gõ. */
 export const nameHint = (typed: string, file?: (name: string) => string): string => {
   const name = scenarioName(typed);
-  if (!name) return t('Chữ thường không dấu, số, - và _. Gõ khác thì app đổi giúp.');
+  if (!name) return t('Lowercase letters, digits, - and _. Anything else is converted for you.');
   return file
-    ? t('Thành file {file}', { file: file(name) })
-    : t('Tên dùng khi gọi: {name}', { name });
+    ? t('Becomes the file {file}', { file: file(name) })
+    : t('Name used in calls: {name}', { name });
 };
 
 export const needsLetter = (typed: string): string | null =>
-  scenarioName(typed) ? null : t('Cần ít nhất một chữ cái hoặc chữ số');
+  scenarioName(typed) ? null : t('Use at least one letter or digit');

@@ -10,17 +10,17 @@ const isTyped = (auth: AuthDoc) => !isFromProfile(auth);
 export const awsv4: AuthKind = {
   type: 'awsv4',
   name: () => 'AWS Signature',
-  about: () => t('Ký request theo cách của AWS, phiên bản 4.'),
+  about: () => t('Signs the request the AWS way, version 4.'),
   params: [
     { key: 'profile', label: () => 'Profile', placeholder: 'default', shown: isFromProfile },
     { key: 'accessKey', label: () => 'Access key', shown: isTyped },
     { key: 'secretKey', label: () => 'Secret key', kind: 'secret', shown: isTyped },
-    { key: 'region', label: () => t('Vùng'), placeholder: 'us-east-1' },
-    { key: 'service', label: () => t('Dịch vụ'), placeholder: 'execute-api' },
+    { key: 'region', label: () => t('Region'), placeholder: 'us-east-1' },
+    { key: 'service', label: () => t('Service'), placeholder: 'execute-api' },
     { key: 'sessionToken', label: () => 'Session token', kind: 'secret', shown: isTyped },
     {
       key: 'addAuthDataToQuery',
-      label: () => t('Đặt chữ ký vào URL thay vì vào header'),
+      label: () => t('Put the signature in the URL instead of a header'),
       kind: 'flag',
       advanced: true,
     },

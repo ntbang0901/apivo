@@ -20,12 +20,12 @@ export function SaveTool({ id }: { id: string }) {
       icon={BookmarkPlus}
       shortcut={shortcut}
       busy={isBusy}
-      aria-label={t('Lưu làm ví dụ')}
+      aria-label={t('Save as example')}
       // Hẹp quá thì còn trong menu "…".
       data-shed="8"
       onClick={() => void saveAsExample(id)}
     >
-      <span data-shed="1">{t('Lưu làm ví dụ')}</span>
+      <span data-shed="1">{t('Save as example')}</span>
     </Button>
   );
 }

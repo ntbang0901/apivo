@@ -67,7 +67,7 @@ export function CheckTable({ id, rows, onChange, examples, variables, report }: 
     setAdded(null);
     flushSync(() => onChange((now) => now.filter((_, at) => at !== index)));
     focusAfterRemoval(table.current, index);
-    undoable(t('Đã xóa một dòng kiểm tra'), () =>
+    undoable(t('Deleted a check'), () =>
       onChange((now) => [...now.slice(0, index), gone, ...now.slice(index)]),
     );
   };
@@ -75,21 +75,21 @@ export function CheckTable({ id, rows, onChange, examples, variables, report }: 
     onChange((now) => now.map((one, at) => (at === index ? row : one)));
   const rowMenu = (row: CheckDoc, index: number): MenuEntry[] => [
     !isForeign(row) && {
-      label: t('Đặt tên cho test…'),
+      label: t('Name the test…'),
       onSelect: () =>
         void ask({
-          title: t('Tên của test'),
-          label: t('Tên hiện trong kết quả'),
+          title: t('Test name'),
+          label: t('Name shown in results'),
           initial: row.name || (titles[index] ?? ''),
         }).then((name) => name !== null && replace(index, { ...row, name })),
     },
     row.name !== '' && {
-      label: t('Để app tự đặt tên'),
+      label: t('Use the automatic name'),
       onSelect: () => replace(index, { ...row, name: '' }),
     },
-    { label: t('Nhân đôi dòng'), onSelect: () => add({ ...row }, index) },
+    { label: t('Duplicate row'), onSelect: () => add({ ...row }, index) },
     !isForeign(row) && {
-      label: t('Đổi dòng này thành script'),
+      label: t('Turn this row into a script'),
       icon: Code,
       onSelect: () => void toScript(id, [index]),
     },
@@ -109,20 +109,20 @@ export function CheckTable({ id, rows, onChange, examples, variables, report }: 
   const templates = (
     <>
       <Button size="sm" onClick={() => add(blankCheck({ value: status }))}>
-        {t('Mã trạng thái {status}', { status })}
+        {t('Status code {status}', { status })}
       </Button>
       <Button
         size="sm"
         onClick={() => add(blankCheck({ check: 'time', is: 'less', value: '500' }))}
       >
-        {t('Dưới 500 ms')}
+        {t('Under 500 ms')}
       </Button>
       <Button size="sm" onClick={() => add(jsonCheck('', 'exists'))}>
-        {t('Có trường…')}
+        {t('Has a field…')}
       </Button>
       {report?.response && (
         <Button size="sm" icon={Sparkles} onClick={() => void checksFromResponse(id)}>
-          {t('Tạo kiểm tra từ response')}
+          {t('Create checks from the response')}
         </Button>
       )}
     </>
@@ -132,7 +132,7 @@ export function CheckTable({ id, rows, onChange, examples, variables, report }: 
       <div ref={table}>
         <EmptyState
           icon={ListChecks}
-          title={t('Chưa có kiểm tra nào')}
+          title={t('No checks yet')}
           actions={
             <>
               <Button
@@ -140,14 +140,14 @@ export function CheckTable({ id, rows, onChange, examples, variables, report }: 
                 icon={Plus}
                 onClick={() => add(blankCheck({ value: status }))}
               >
-                {t('Thêm kiểm tra')}
+                {t('Add a check')}
               </Button>
               {templates}
             </>
           }
         >
           {t(
-            'Mỗi dòng là một điều phải đúng sau khi nhận response. App và dòng lệnh đều chạy được, không phải viết JavaScript.',
+            'Each row is something that must be true once the response arrives. It runs in the app and the CLI, with no JavaScript to write.',
           )}
         </EmptyState>
       </div>
@@ -155,7 +155,7 @@ export function CheckTable({ id, rows, onChange, examples, variables, report }: 
   }
   return (
     <div ref={table} className={styles.table}>
-      <ul className={styles.rows} aria-label={t('Các dòng kiểm tra')}>
+      <ul className={styles.rows} aria-label={t('Checks')}>
         {rows.map((row, index) => (
           <CheckRow
             // Ô nhập lấy chữ từ dòng nên khóa theo vị trí là đủ, và gõ không làm mất con trỏ.
@@ -177,11 +177,11 @@ export function CheckTable({ id, rows, onChange, examples, variables, report }: 
       </ul>
       <div className={styles.tools}>
         <Button size="sm" icon={Plus} onClick={() => add(blankCheck({ value: status }))}>
-          {t('Thêm kiểm tra')}
+          {t('Add a check')}
         </Button>
         {templates}
         <Button size="sm" variant="ghost" icon={Code} onClick={() => void toScript(id)}>
-          {t('Đổi thành script…')}
+          {t('Turn into a script…')}
         </Button>
       </div>
     </div>

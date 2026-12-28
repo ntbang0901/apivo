@@ -25,21 +25,21 @@ export function stateLook(state: KeystoreState): Look {
         tone: 'ok',
         text:
           state.until === null
-            ? t('Sẵn sàng')
-            : t('Sẵn sàng tới {time}', {
+            ? t('Ready')
+            : t('Ready until {time}', {
                 time: formatDate(state.until, { hour: '2-digit', minute: '2-digit' }),
               }),
       };
     case 'signedOut':
-      return { icon: CircleDashed, tone: 'warn', text: t('Chưa đăng nhập') };
+      return { icon: CircleDashed, tone: 'warn', text: t('Not signed in') };
     case 'noCredentials':
-      return { icon: CircleDashed, tone: 'warn', text: t('Chưa điền khóa') };
+      return { icon: CircleDashed, tone: 'warn', text: t('Credentials missing') };
     case 'signingIn':
-      return { icon: LoaderCircle, tone: 'plain', text: t('Đang đăng nhập') };
+      return { icon: LoaderCircle, tone: 'plain', text: t('Signing in') };
     case 'failed':
-      return { icon: CircleAlert, tone: 'error', text: t('Lần gần nhất bị lỗi') };
+      return { icon: CircleAlert, tone: 'error', text: t('Last attempt failed') };
     case 'locked':
-      return { icon: Lock, tone: 'plain', text: t('Két đang khóa') };
+      return { icon: Lock, tone: 'plain', text: t('The vault is locked') };
   }
 }
 
@@ -57,7 +57,7 @@ export function whereOf(config: Config): string {
     }
     case 'onePassword':
       return config.signIn === 'app'
-        ? [t('app 1Password'), config.account].filter(Boolean).join(' · ')
+        ? [t('1Password app'), config.account].filter(Boolean).join(' · ')
         : 'service account';
     case 'command':
       return config.line;

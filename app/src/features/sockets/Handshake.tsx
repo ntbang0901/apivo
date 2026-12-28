@@ -17,7 +17,7 @@ import type { Live } from './store';
 export function Handshake({ id, live }: { id: string; live: Live }) {
   const { report, heartbeat } = live.view;
   if (!report)
-    return <BusyLine className={styles.waiting}>{t('Đang chờ server trả lời…')}</BusyLine>;
+    return <BusyLine className={styles.waiting}>{t('Waiting for the server…')}</BusyLine>;
   const { response, error, hops, warnings, missingVariables, barred } = report;
   const skipped = report.state === 'skipped';
   // Bị từ chối thì lời server gửi kèm là thứ cần đọc trước, nên không để nó nằm cuối trang.
@@ -29,8 +29,10 @@ export function Handshake({ id, live }: { id: string; live: Live }) {
           <StatusBadge status={response.status} reason={response.reason} />
         </div>
       )}
-      {skipped && <Banner kind="warn">{t('Script đã bỏ qua nên app không nối')}</Banner>}
-      {report.state === 'cancelled' && <Banner>{t('Đã thôi nối trước khi server trả lời')}</Banner>}
+      {skipped && (
+        <Banner kind="warn">{t('A script skipped it, so the app did not connect')}</Banner>
+      )}
+      {report.state === 'cancelled' && <Banner>{t('Stopped before the server replied')}</Banner>}
       {error && (
         <Banner
           kind="error"
@@ -47,7 +49,7 @@ export function Handshake({ id, live }: { id: string; live: Live }) {
         </Banner>
       )}
       <StaleNotice id={id} report={report} />
-      {refused && <BodyBlock title={t('Body nhận được')} body={refused.body} />}
+      {refused && <BodyBlock title={t('Body received')} body={refused.body} />}
       {barred.map((one) => (
         <Banner
           key={`${one.name} ${one.host}`}
@@ -59,11 +61,11 @@ export function Handshake({ id, live }: { id: string; live: Live }) {
                 if (await allowHost(one)) await connect(id);
               }}
             >
-              {t('Cho phép máy này rồi nối lại')}
+              {t('Allow this host and reconnect')}
             </Button>
           }
         >
-          {t('Giá trị {name} trong két không được phép tới {host}', {
+          {t('The vault value {name} is not allowed to reach {host}', {
             name: one.name,
             host: one.host,
           })}
@@ -76,12 +78,12 @@ export function Handshake({ id, live }: { id: string; live: Live }) {
       ))}
       {missingVariables.length > 0 && (
         <Banner kind="warn">
-          {t('Biến chưa có giá trị: {names}', { names: missingVariables.join(', ') })}
+          {t('Variables with no value: {names}', { names: missingVariables.join(', ') })}
         </Banner>
       )}
       {heartbeat.last !== null && (
         <p className={styles.note}>
-          {t('Server đã ping {count} lần, lần cuối lúc {time}', {
+          {t('The server pinged {count} {count:time|times}, last at {time}', {
             count: heartbeat.pings,
             time: secondOf(heartbeat.last, true),
           })}

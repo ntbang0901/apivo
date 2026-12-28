@@ -15,8 +15,8 @@ export function TryIt() {
     <>
       <p className={styles.lead}>
         {value
-          ? t('Địa chỉ dưới đây do chính app mở trên máy bạn, nên không cần mạng.')
-          : t('Dán một địa chỉ hay lệnh curl rồi gửi.')}
+          ? t('The app opened this address on your machine, so it works without a network.')
+          : t('Paste an address or a curl command, then send it.')}
       </p>
       <div className={styles.try}>
         {contributions('welcome').map(({ id, component: Try }) => (

@@ -15,18 +15,18 @@ export function ScratchStrip({ onLeave }: { onLeave?: () => void }) {
       actions={
         <>
           <Button size="sm" variant="primary" onClick={run(startCreating)}>
-            {t('Tạo workspace từ đây…')}
+            {t('Create a workspace from this…')}
           </Button>
           <Button size="sm" onClick={run(() => runCommand('workspace.absorb'))}>
-            {t('Chuyển sang workspace có sẵn…')}
+            {t('Move into an existing workspace…')}
           </Button>
           <Button size="sm" variant="ghost" onClick={run(() => runCommand('export.backup'))}>
-            {t('Xuất ra file…')}
+            {t('Export to a file…')}
           </Button>
         </>
       }
     >
-      {t('Đang ở khu nháp, chỉ nằm trên máy này.')}
+      {t('This is the scratch space. It only lives on this machine.')}
     </Banner>
   );
 }
@@ -37,11 +37,11 @@ export function ScratchOnly() {
     <Banner
       actions={
         <Button size="sm" variant="primary" onClick={() => void startCreating()}>
-          {t('Tạo workspace từ đây…')}
+          {t('Create a workspace from this…')}
         </Button>
       }
     >
-      {t('Khu nháp không dùng được phần này. Hãy tạo workspace từ khu nháp trước.')}
+      {t("The scratch space can't do this. Create a workspace from it first.")}
     </Banner>
   );
 }

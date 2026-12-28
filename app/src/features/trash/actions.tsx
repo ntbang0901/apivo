@@ -27,7 +27,7 @@ export async function restore(items: TrashItem[]): Promise<void> {
       }
     }
   } catch (error) {
-    toastError(t('Chưa khôi phục được'), error);
+    toastError(t("Couldn't restore it"), error);
   }
   announce(items, done);
   for (const isRoot of [true, false]) {
@@ -45,7 +45,7 @@ export async function restoreTo(items: TrashItem[], destination: Destination): P
   if (!path) return false;
   let place = placeOf(destination);
   const done: Restored[] = [];
-  const isDone = await attempt(t('Chưa khôi phục được'), async () => {
+  const isDone = await attempt(t("Couldn't restore it"), async () => {
     for (const { id } of items) {
       const restored = await call('trash.restore', { id, workspace: path, place: {}, ...place });
       done.push(restored);
@@ -69,10 +69,10 @@ function announce(items: TrashItem[], done: Restored[]): void {
   toast(titleOf({ name, count: done.length, target: isAway ? target : '' }), {
     kind: 'ok',
     description: left.length
-      ? t('Giá trị bí mật không đi theo, hãy nhập lại: {names}.', { names: left.join(', ') })
+      ? t("Secret values didn't come along. Enter them again: {names}.", { names: left.join(', ') })
       : undefined,
     action: {
-      label: t('Mở'),
+      label: t('Open'),
       run: () => void goTo({ workspace: first.workspace, item: first.id, example: null }),
     },
   });
@@ -81,12 +81,12 @@ function announce(items: TrashItem[], done: Restored[]): void {
 function titleOf({ name, count, target }: { name?: string; count: number; target: string }) {
   if (name === undefined) {
     return target
-      ? t('Đã khôi phục {count} mục về “{target}”', { count, target })
-      : t('Đã khôi phục {count} mục', { count });
+      ? t('Restored {count} {count:item|items} to “{target}”', { count, target })
+      : t('Restored {count} {count:item|items}', { count });
   }
   return target
-    ? t('Đã khôi phục “{name}” về “{target}”', { name, target })
-    : t('Đã khôi phục “{name}”', { name });
+    ? t('Restored “{name}” to “{target}”', { name, target })
+    : t('Restored “{name}”', { name });
 }
 
 /** Việc duy nhất ở đây không lấy lại được, nên luôn hỏi trước. */
@@ -98,17 +98,19 @@ export async function purge(items: TrashItem[]): Promise<void> {
   const isAgreed = await confirm({
     title:
       count === 1
-        ? t('Xóa hẳn “{name}”?', { name: namedOr(first.name) })
-        : t('Xóa hẳn {count} mục?', { count }),
+        ? t('Delete “{name}” forever?', { name: namedOr(first.name) })
+        : t('Delete {count} {count:item|items} forever?', { count }),
     message: inside
-      ? t('Mất cả {count} phần tử nằm bên trong, và không lấy lại được.', { count: inside })
-      : t('Việc này không lấy lại được.'),
-    confirmLabel: t('Xóa hẳn'),
+      ? t("The {count} {count:item|items} inside {count:goes|go} too. This can't be undone.", {
+          count: inside,
+        })
+      : t("This can't be undone."),
+    confirmLabel: t('Delete forever'),
     danger: true,
   });
   if (!isAgreed) return;
-  await attempt(t('Chưa xóa được'), async () => {
+  await attempt(t("Couldn't delete it"), async () => {
     await call('trash.purge', { ids: items.map(({ id }) => id) });
-    toast(t('Đã xóa hẳn {count} mục', { count }), { kind: 'ok' });
+    toast(t('Deleted {count} {count:item|items} forever', { count }), { kind: 'ok' });
   });
 }

@@ -13,7 +13,7 @@ const STEPS: [unit: Intl.RelativeTimeFormatUnit, ms: number][] = [
 export function ago(at: number, now = Date.now()): string {
   const passed = now - at;
   const step = STEPS.find(([, ms]) => passed >= ms);
-  if (!step) return t('vừa xong');
+  if (!step) return t('just now');
   const words = new Intl.RelativeTimeFormat(document.documentElement.lang, { numeric: 'auto' });
   return words.format(-Math.floor(passed / step[1]), step[0]);
 }

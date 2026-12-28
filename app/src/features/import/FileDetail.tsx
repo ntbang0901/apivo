@@ -32,24 +32,27 @@ export function FileDetail({ file, choice }: Props) {
   return (
     <div data-scroll className={styles.detail}>
       <header className={styles.head}>
-        <h3 className={styles.title}>{file.name || t('Chữ vừa dán')}</h3>
+        <h3 className={styles.title}>{file.name || t('Pasted text')}</h3>
         {file.formatName && <Badge>{file.formatName}</Badge>}
       </header>
       {file.error ? (
         <Problem problem={file.error} />
       ) : (
-        <p className={styles.counts}>{describeCounts(file.counts) || t('Không có gì để nhập')}</p>
+        <p className={styles.counts}>{describeCounts(file.counts) || t('Nothing to import')}</p>
       )}
       {file.coveredBy && (
         <p className={styles.counts}>
           {t(
-            'Mọi biến trong file này đã có trong collection {name}, nên app không đặt sẵn là nhập thêm. Tích file này nếu bạn vẫn muốn có môi trường.',
+            'Every variable in this file is already in the collection {name}, so it is not selected. Tick the file if you still want the environment.',
             { name: file.coveredBy },
           )}
         </p>
       )}
       {notes.length > 0 && (
-        <Section title={t('{count} chỗ cần xem lại', { count: notes.length + unlisted })} icon>
+        <Section
+          title={t('{count} {count:item|items} to review', { count: notes.length + unlisted })}
+          icon
+        >
           <FileNotes notes={notes} unlisted={unlisted} />
         </Section>
       )}
@@ -62,7 +65,7 @@ export function FileDetail({ file, choice }: Props) {
         />
       )}
       {options.length > 0 && (
-        <Section title={t('Cách đọc file này')} aside={isRereading && <Rereading />}>
+        <Section title={t('How to read this file')} aside={isRereading && <Rereading />}>
           <OptionFields
             specs={options}
             texts={optionTexts}
@@ -100,7 +103,7 @@ export function FileDetail({ file, choice }: Props) {
           <Found
             key={index}
             name={name}
-            kind={t('Môi trường§một cái')}
+            kind={t('Environment')}
             clash={clash}
             take={choice.environments[index] ?? 'skip'}
             canSkip={isMany}
@@ -111,7 +114,7 @@ export function FileDetail({ file, choice }: Props) {
         ))
       )}
       {globals.length > 0 && (
-        <Section title={t('Biến toàn cục')}>
+        <Section title={t('Globals')}>
           <GlobalsChoice
             exists={globals.filter((one) => one.exists).length}
             value={choice.globals}
@@ -128,7 +131,7 @@ export function FileDetail({ file, choice }: Props) {
 function Rereading() {
   return (
     <BusyLine size={11} className={styles.rereading}>
-      {t('Đang đọc…')}
+      {t('Reading…')}
     </BusyLine>
   );
 }
@@ -174,7 +177,7 @@ function Found({ kind, clash, take, canSkip, onTake, children, ...found }: Found
       <div className={styles.found}>
         {canSkip && (
           <Checkbox
-            label={t('Nhập {name}', { name })}
+            label={t('Import {name}', { name })}
             hideLabel
             checked={take !== 'skip'}
             onChange={(on) => onTake(on ? 'add' : 'skip')}
@@ -185,18 +188,18 @@ function Found({ kind, clash, take, canSkip, onTake, children, ...found }: Found
       </div>
       {clash && take !== 'skip' && (
         <div className={styles.clash}>
-          <span>{t('Đã có “{name}” trong workspace.', { name: namedOr(clash.name) })}</span>
+          <span>{t('“{name}” is already in the workspace.', { name: namedOr(clash.name) })}</span>
           <Segmented<Take>
-            label={t('Khi đã có {name}', { name: namedOr(clash.name) })}
+            label={t('When {name} already exists', { name: namedOr(clash.name) })}
             value={take}
             options={[
-              { value: 'add', label: t('Tạo bản sao') },
-              { value: 'replace', label: t('Thay bản đang có') },
+              { value: 'add', label: t('Make a copy') },
+              { value: 'replace', label: t('Replace the existing one') },
             ]}
             onChange={onTake}
           />
           {take === 'replace' && (
-            <span className={styles.hint}>{t('Bản đang có sẽ vào thùng rác.')}</span>
+            <span className={styles.hint}>{t('The existing one goes to the trash.')}</span>
           )}
         </div>
       )}
@@ -206,7 +209,7 @@ function Found({ kind, clash, take, canSkip, onTake, children, ...found }: Found
 }
 
 function Names({ names }: { names: string[] }) {
-  if (!names.length) return <p className={styles.hint}>{t('Chưa có biến nào')}</p>;
+  if (!names.length) return <p className={styles.hint}>{t('No variables yet')}</p>;
   const shown = names.slice(0, 60);
   return (
     <p className={styles.names}>
@@ -214,7 +217,7 @@ function Names({ names }: { names: string[] }) {
         <code key={index}>{name}</code>
       ))}
       {names.length > shown.length &&
-        t('và {count} biến nữa', { count: names.length - shown.length })}
+        t('and {count} more {count:variable|variables}', { count: names.length - shown.length })}
     </p>
   );
 }
@@ -229,17 +232,19 @@ function GlobalsChoice({ exists, value, onChange }: GlobalsProps) {
   return (
     <div className={styles.clash}>
       <Segmented<TakeGlobals>
-        label={t('Cách nhập biến toàn cục')}
+        label={t('How to import globals')}
         value={value}
         options={[
-          { value: 'missing', label: exists ? t('Chỉ thêm biến chưa có') : t('Thêm') },
-          ...(exists ? [{ value: 'overwrite' as const, label: t('Ghi đè biến cùng tên') }] : []),
-          { value: 'skip', label: t('Không nhập') },
+          { value: 'missing', label: exists ? t('Add missing ones only') : t('Add') },
+          ...(exists ? [{ value: 'overwrite' as const, label: t('Overwrite same names') }] : []),
+          { value: 'skip', label: t('Do not import') },
         ]}
         onChange={onChange}
       />
       {exists > 0 && (
-        <span className={styles.hint}>{t('{count} biến đã có', { count: exists })}</span>
+        <span className={styles.hint}>
+          {t('{count} already {count:exists|exist}', { count: exists })}
+        </span>
       )}
     </div>
   );

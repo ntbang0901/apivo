@@ -53,9 +53,9 @@ test('ở mức chặn thì không bao giờ commit, và khung Git cho cất nga
   const Check = commitCheck.component;
   if (!Check) throw new Error('thiếu khung');
   render(<Check keys={['r']} reads={1} />);
-  expect(await screen.findByText('Header Authorization trong “Sách”')).toBeInTheDocument();
-  expect(screen.getByText('Chưa commit được vì còn bí mật viết thẳng')).toBeInTheDocument();
-  await userEvent.click(screen.getByRole('button', { name: 'Cất vào biến bí mật' }));
+  expect(await screen.findByText('Header Authorization in “Sách”')).toBeInTheDocument();
+  expect(screen.getByText('Blocked: plain-text secrets remain')).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Move to a secret variable' }));
   expect(engine.paramsOf('scan.move')).toEqual([
     {
       drafts: [],
@@ -79,12 +79,12 @@ test('khung Git: mở hết danh sách rồi mới bỏ qua được cả loạt
   if (!Check) throw new Error('thiếu khung');
   render(<Check keys={['r', 'README.md']} reads={1} />);
   expect(
-    await screen.findAllByRole('button', { name: 'Header Authorization trong “Sách”' }),
+    await screen.findAllByRole('button', { name: 'Header Authorization in “Sách”' }),
   ).toHaveLength(3);
-  expect(screen.queryByRole('button', { name: 'Không phải bí mật' })).toBeNull();
-  await userEvent.click(screen.getByRole('button', { name: 'Còn 2 chỗ nữa.' }));
+  expect(screen.queryByRole('button', { name: 'Not a secret' })).toBeNull();
+  await userEvent.click(screen.getByRole('button', { name: '2 more places.' }));
   expect(screen.getByText('README.md')).toBeInTheDocument();
-  await userEvent.click(screen.getByRole('button', { name: 'Không phải bí mật' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Not a secret' }));
   expect(engine.paramsOf('scan.ignore')[0]?.places).toHaveLength(5);
   expect(engine.paramsOf('scan.ignore')[0]?.places.at(-1)).toEqual({
     item: 'README.md',
@@ -111,8 +111,8 @@ test('khóa trong mẫu header nói rõ header nào, và mở được mẫu đ�
     </>,
   );
   await userEvent.click(
-    await screen.findByRole('button', { name: 'Header X-Api-Key trong “Mẫu header”' }),
+    await screen.findByRole('button', { name: 'Header X-Api-Key in “Header presets”' }),
   );
-  expect(await screen.findByRole('dialog', { name: 'Sửa mẫu header' })).toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: 'Cất vào biến bí mật' })).not.toBeNull();
+  expect(await screen.findByRole('dialog', { name: 'Edit header preset' })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Move to a secret variable' })).not.toBeNull();
 });

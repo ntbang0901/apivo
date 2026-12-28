@@ -107,7 +107,7 @@ export async function save(path: string, over = false): Promise<void> {
     put(path, { saved: text, revision: saved.revision, outside: false, saving: false });
     keep(path, null);
     fileWritten();
-    toast(t('Đã lưu file'), { kind: 'ok' });
+    toast(t('File saved'), { kind: 'ok' });
   } catch (error) {
     if (!here()) return;
     const moved = error instanceof EngineError && error.code === 'conflict';

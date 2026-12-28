@@ -50,7 +50,7 @@ export async function toScript(id: string, picked?: number[]): Promise<void> {
     )));
   if (!chosen?.length) return;
   const moved = doc.checks.filter((_, index) => chosen.includes(index));
-  const code = await attempt(t('Chưa đổi được thành script'), () =>
+  const code = await attempt(t("Couldn't turn them into a script"), () =>
     call('check.script', { rows: moved.map((row) => ({ ...row, enabled: true })), examples }),
   );
   if (code === null || !isHere()) return;
@@ -60,7 +60,7 @@ export async function toScript(id: string, picked?: number[]): Promise<void> {
   const afterResponse = append(before.scripts.afterResponse, code);
   const left = without(before.checks, moved);
   editDoc<'request'>(id, { scripts: { ...before.scripts, afterResponse }, checks: left });
-  undoable(t('Đã đổi {count} dòng thành script', { count: moved.length }), () =>
+  undoable(t('Turned {count} {count:row|rows} into a script', { count: moved.length }), () =>
     editDoc<'request'>(id, ({ scripts, checks }) => ({
       // Người dùng có thể đã sửa script tiếp, nên chỉ bỏ đúng đoạn vừa thêm.
       scripts: {
@@ -87,11 +87,11 @@ function Choose({ rows, titlesOf, close }: ChooseProps) {
   );
   return (
     <Dialog
-      title={t('Đổi thành script')}
+      title={t('Turn into a script')}
       description={t(
-        'Các dòng đã chọn thành pm.test trong script Sau khi nhận để bạn sửa tiếp, và rời khỏi bảng.',
+        'The selected rows become pm.test calls in the After response script for you to edit, and leave the table.',
       )}
-      submitLabel={t('Đổi thành script')}
+      submitLabel={t('Turn into a script')}
       submitDisabled={!picked.length}
       onClose={() => close()}
       onSubmit={() => close(picked)}

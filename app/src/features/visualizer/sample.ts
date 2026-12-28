@@ -13,8 +13,8 @@ import { undoable } from '../parts/undo';
  */
 export async function addSampleTable(id: string, report: string): Promise<void> {
   const isHere = whileHere();
-  const script = await attempt(t('Chưa dựng được bảng mẫu'), () =>
-    call('visualizer.sample', { id: report, name: t('Tên'), value: t('Giá trị') }),
+  const script = await attempt(t("Couldn't build the sample table"), () =>
+    call('visualizer.sample', { id: report, name: t('Name'), value: t('Value') }),
   );
   if (!isHere()) return;
   const open = docOf(id);
@@ -25,9 +25,10 @@ export async function addSampleTable(id: string, report: string): Promise<void> 
   const write = (afterResponse: string) =>
     editDoc<'request'>(id, (doc) => ({ ...doc, scripts: { ...doc.scripts, afterResponse } }));
   write(after);
-  undoable(t('Đã thêm mẫu bảng vào script sau khi nhận'), () => write(before));
-  const next = await attempt(t('Chưa chạy được script'), () => retestRequest(id));
+  undoable(t('Added a table template to the post-response script'), () => write(before));
+  const next = await attempt(t("Couldn't run the script"), () => retestRequest(id));
   if (!next || !isHere()) return;
   if (next.visualizer) showSection('response', id, 'visualize');
-  else toast(t('Chưa vẽ được bảng, xem lỗi script ở mục Kết quả test'), { kind: 'warn' });
+  else
+    toast(t("The table wasn't drawn, see the script error under Test results"), { kind: 'warn' });
 }

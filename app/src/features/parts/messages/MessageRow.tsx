@@ -8,9 +8,9 @@ import { secondOf } from '../days';
 import styles from './Messages.module.css';
 
 const SIDES: Record<MessageSide, { icon: LucideIcon; name: () => string }> = {
-  received: { icon: ArrowDownLeft, name: () => t('Tin nhận') },
-  sent: { icon: ArrowUpRight, name: () => t('Tin gửi') },
-  other: { icon: Dot, name: () => t('Việc của kết nối') },
+  received: { icon: ArrowDownLeft, name: () => t('Received') },
+  sent: { icon: ArrowUpRight, name: () => t('Sent') },
+  other: { icon: Dot, name: () => t('Connection event') },
 };
 
 export const sideName = (side: MessageSide): string => SIDES[side].name();

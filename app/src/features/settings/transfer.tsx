@@ -17,41 +17,41 @@ const JSON_FILE = { name: 'JSON', extensions: ['json'] };
 
 export async function exportSettings(): Promise<void> {
   const path = await platform.pickSavePath({
-    title: t('Xuất cài đặt'),
+    title: t('Export settings'),
     name: `${COMMAND}-settings.json`,
   });
   if (!path) return;
-  await attempt(t('Chưa xuất được cài đặt'), async () => {
+  await attempt(t("Couldn't export the settings"), async () => {
     // Thứ vừa chỉnh có thể còn đang chờ ghi.
     await writeNow();
     await call('settings.export', { path });
-    toast(t('Đã xuất cài đặt'), { kind: 'ok', description: path });
+    toast(t('Settings exported'), { kind: 'ok', description: path });
   });
 }
 
 /** File có thể do người khác đưa, nên luôn cho xem nó đổi những gì trước khi nhận. */
 export async function importSettings(): Promise<void> {
-  const [path] = await platform.pickFiles({ title: t('Nhập cài đặt'), types: [JSON_FILE] });
+  const [path] = await platform.pickFiles({ title: t('Import settings'), types: [JSON_FILE] });
   if (!path) return;
-  const read = await attempt(t('Chưa đọc được file cài đặt'), async () => {
+  const read = await attempt(t("Couldn't read the settings file"), async () => {
     await writeNow();
     return call('settings.read', { path });
   });
   if (!read) return;
   const changes = differences(useSettings.getState(), read.settings);
   if (changes.length === 0 && read.skipped.length === 0) {
-    toast(t('File này giống hệt cài đặt đang dùng'));
+    toast(t('This file matches your current settings'));
     return;
   }
   const isWanted = await openDialog<boolean>((close) => (
     <Review changes={changes} skipped={read.skipped} close={close} />
   ));
-  if (isWanted) replaceSettings(read.settings, t('Đã nhập cài đặt'));
+  if (isWanted) replaceSettings(read.settings, t('Settings imported'));
 }
 
 export async function resetSettings(): Promise<void> {
-  const defaults = await attempt(t('Chưa đặt lại được cài đặt'), () => call('settings.defaults'));
-  if (defaults) replaceSettings(defaults, t('Mọi cài đặt đã về mặc định'));
+  const defaults = await attempt(t("Couldn't reset the settings"), () => call('settings.defaults'));
+  if (defaults) replaceSettings(defaults, t('Every setting is back to its default'));
 }
 
 function replaceSettings(next: AppSettings, done: string): void {
@@ -60,7 +60,7 @@ function replaceSettings(next: AppSettings, done: string): void {
   changeSettings({ ...next, intro: before.intro });
   toast(done, {
     kind: 'ok',
-    action: { label: t('Hoàn tác'), run: () => changeSettings(before) },
+    action: { label: t('Undo'), run: () => changeSettings(before) },
   });
 }
 
@@ -73,21 +73,25 @@ interface ReviewProps {
 function Review({ changes, skipped, close }: ReviewProps) {
   return (
     <Dialog
-      title={t('Nhập cài đặt')}
+      title={t('Import settings')}
       description={
         changes.length > 0
-          ? t('{count} mục sẽ đổi. Những mục khác giữ nguyên.', { count: changes.length })
-          : t('Không có mục nào đổi.')
+          ? t('{count} {count:setting|settings} will change. The rest stay as they are.', {
+              count: changes.length,
+            })
+          : t('Nothing will change.')
       }
       size="md"
-      submitLabel={t('Nhập')}
+      submitLabel={t('Import')}
       submitDisabled={changes.length === 0}
       onClose={() => close(false)}
       onSubmit={() => close(true)}
     >
       {skipped.length > 0 && (
         <Banner kind="warn">
-          {t('Bản app này không hiểu, nên bỏ qua: {names}', { names: skipped.join(', ') })}
+          {t("This version of the app doesn't understand these, so they are skipped: {names}", {
+            names: skipped.join(', '),
+          })}
         </Banner>
       )}
       <ul className={styles.changes}>
@@ -96,7 +100,7 @@ function Review({ changes, skipped, close }: ReviewProps) {
             <span>{title}</span>
             {(before || after) && (
               <span className={styles.values}>
-                {before} <span aria-hidden>→</span> <span className="sr-only">{t('thành')}</span>
+                {before} <span aria-hidden>→</span> <span className="sr-only">{t('to§into')}</span>
                 {after}
               </span>
             )}

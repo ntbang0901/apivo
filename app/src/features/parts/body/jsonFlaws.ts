@@ -88,22 +88,22 @@ export function wrongIn({ state, hasFocus }: EditorView): Wrong | null {
 }
 
 const WHY: Record<Why, (what: string) => string> = {
-  unclosed: (what) => t('Thiếu dấu đóng cho {what}', { what }),
-  string: () => t('Chuỗi thiếu dấu ngoặc kép đóng'),
-  quote: () => t('JSON chỉ nhận ngoặc kép thẳng'),
-  key: () => t('Tên trường phải nằm trong ngoặc kép'),
-  word: (what) => t('{what} không phải giá trị JSON', { what }),
-  value: () => t('Thiếu giá trị'),
-  name: () => t('Thiếu tên trường'),
-  colon: () => t('Thiếu dấu hai chấm'),
-  comma: () => t('Thiếu dấu phẩy'),
-  extra: () => t('Dấu phẩy thừa'),
-  wrong: (what) => t('Thiếu dấu {what}', { what }),
+  unclosed: (what) => t('Missing the closing bracket for {what}', { what }),
+  string: () => t('The text is missing its closing quote'),
+  quote: () => t('JSON only accepts straight double quotes'),
+  key: () => t('Field names need double quotes'),
+  word: (what) => t('{what} is not a JSON value', { what }),
+  value: () => t('A value is missing'),
+  name: () => t('A field name is missing'),
+  colon: () => t('A colon is missing'),
+  comma: () => t('A comma is missing'),
+  extra: () => t('Extra comma'),
+  wrong: (what) => t('Expected {what}', { what }),
   escape: (what) =>
     what === '\t'
-      ? t('Dấu tab trong chuỗi JSON phải viết là {code}', { code: '\\t' })
-      : t('Dấu gạch chéo trong chuỗi JSON phải viết đôi'),
-  after: () => t('Còn chữ thừa sau JSON'),
+      ? t('A tab inside a JSON string must be written as {code}', { code: '\\t' })
+      : t('A backslash inside a JSON string must be doubled'),
+  after: () => t('Extra text after the JSON'),
 };
 
 export const whyWrong = ({ why, what = '' }: Wrong): string => WHY[why](what);
@@ -117,16 +117,19 @@ function wordsFor(kind: Flaw['kind'], text: string): { message: string; fix: str
   switch (kind) {
     case 'quote':
       return {
-        message: t('JSON chỉ nhận ngoặc kép thẳng, đây là ngoặc cong.'),
-        fix: t('Đổi thành ngoặc thẳng'),
+        message: t('JSON only accepts straight double quotes, these are curly.'),
+        fix: t('Change to straight quotes'),
       };
     case 'comma':
       return {
-        message: t('Dấu phẩy thừa, ngay sau nó là dấu đóng ngoặc.'),
-        fix: t('Bỏ dấu phẩy này'),
+        message: t('Extra comma, a closing bracket comes right after it.'),
+        fix: t('Remove this comma'),
       };
     case 'space':
-      return { message: t('JSON không nhận {what}.', { what: charName(text) }), fix: t('Sửa hộ') };
+      return {
+        message: t("JSON doesn't accept {what}.", { what: charName(text) }),
+        fix: t('Fix it'),
+      };
   }
 }
 
@@ -137,7 +140,7 @@ function diagnose(view: EditorView): Diagnostic[] {
   const flaws = flawsIn(state.doc);
   const wrong = wrongIn(view);
   if (wrong) return [structural(wrong)];
-  const all: Action = { name: t('Sửa cả {count} chỗ', { count: flaws.length }), apply: fixAll };
+  const all: Action = { name: t('Fix all {count}', { count: flaws.length }), apply: fixAll };
   return flaws.slice(0, MOST_MARKS).map(({ from, to, kind, insert }) => {
     const { message, fix: name } = wordsFor(kind, state.sliceDoc(from, from + 1));
     const fix: Action = {
@@ -154,7 +157,7 @@ function structural(wrong: Wrong): Diagnostic {
   const actions: Action[] = fix
     ? [
         {
-          name: t('Sửa hộ'),
+          name: t('Fix it'),
           apply: (view) => view.dispatch({ changes: fix, userEvent: 'input.fix' }),
         },
       ]

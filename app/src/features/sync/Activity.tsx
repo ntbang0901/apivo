@@ -19,15 +19,16 @@ function lineOf({ what, name }: LogEntry): string {
   const named = { name: namedOr(name) };
   const count = Number(name);
   const lines: Record<string, () => string> = {
-    added: () => t('Nhận thêm {name}', named),
-    updated: () => t('{name} được sửa', named),
-    moved: () => t('{name} đổi chỗ', named),
-    removed: () => t('{name} bị xóa', named),
-    unseen: () => t('Không còn được xem {name}', named),
-    restored: () => t('Đưa về lại {name}', named),
-    sent: () => t('Gửi {count} thay đổi', { count }),
-    revived: () => t('Đưa về lại {count} mục vì bên kia còn cần', { count }),
-    placeLost: () => t('{count} lần chuyển chỗ theo bản trên server', { count }),
+    added: () => t('Received {name}', named),
+    updated: () => t('{name} was changed', named),
+    moved: () => t('{name} moved', named),
+    removed: () => t('{name} was deleted', named),
+    unseen: () => t('You no longer have access to {name}', named),
+    restored: () => t('Restored {name}', named),
+    sent: () => t('Sent {count} {count:change|changes}', { count }),
+    revived: () =>
+      t('Restored {count} {count:item|items} still in use on another machine', { count }),
+    placeLost: () => t('{count} {count:move|moves} replaced by the server version', { count }),
   };
   return lines[what]?.() ?? name;
 }
@@ -85,17 +86,17 @@ function Reverse({ entry, removed }: { entry: LogEntry; removed: Removed }) {
   const back = what === 'removed' || what === 'unseen' ? bringBack(entry, removed) : null;
   if (back) {
     const restore = async () => {
-      await attempt(t('Chưa lấy lại được'), back);
+      await attempt(t("Couldn't bring it back"), back);
       removed.read();
     };
     return (
       <Button
         size="sm"
         variant="ghost"
-        aria-label={t('Lấy lại {name}', { name })}
+        aria-label={t('Bring back {name}', { name })}
         onClick={() => void restore()}
       >
-        {t('Lấy lại')}
+        {t('Bring back')}
       </Button>
     );
   }
@@ -104,7 +105,7 @@ function Reverse({ entry, removed }: { entry: LogEntry; removed: Removed }) {
     <IconButton
       size="sm"
       icon={FileClock}
-      label={t('Xem lịch sử thay đổi của {name}', { name })}
+      label={t('See the change history of {name}', { name })}
       onClick={() => {
         openItem(item);
         showArea('sidePanel', 'changes');
@@ -128,7 +129,7 @@ export function Activity({ state }: { state: LinkState }) {
     shown.filter((entry, at) => shown.findIndex(({ item }) => item === entry.item) === at),
   );
   return (
-    <Section title={t('Vừa rồi')}>
+    <Section title={t('Activity')}>
       <ul className={styles.list}>
         {shown.map((entry) => (
           <li
@@ -152,7 +153,7 @@ export function Activity({ state }: { state: LinkState }) {
           className={styles.more}
           onClick={() => runCommand('trash.open')}
         >
-          {t('Xem thứ đã xóa trong thùng rác')}
+          {t('View deleted items in Trash')}
         </Button>
       )}
     </Section>

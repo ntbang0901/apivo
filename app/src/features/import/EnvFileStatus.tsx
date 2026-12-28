@@ -13,12 +13,12 @@ export function EnvFileStatus() {
   return (
     <StatusButton
       icon={FileClock}
-      title={t('Xem file khác gì với môi trường')}
+      title={t('See how the file differs from the environment')}
       onClick={() => openDifferences(first.environment)}
     >
       {changed.length === 1
-        ? t('File {file} đã đổi', { file: fileNameOf(first.path) })
-        : t('{count} file .env đã đổi', { count: changed.length })}
+        ? t('{file} has changed', { file: fileNameOf(first.path) })
+        : t('{count} .env files have changed', { count: changed.length })}
     </StatusButton>
   );
 }

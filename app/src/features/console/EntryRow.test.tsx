@@ -35,7 +35,7 @@ test('bấm vào chữ của dòng nào là mở chi tiết của dòng đó', a
   render(<EntryRow timed line={line(failed)} open={false} onToggle={onToggle} />);
   await userEvent.click(screen.getByText(/x is not a function/));
   expect(onToggle).toHaveBeenCalledOnce();
-  await userEvent.click(screen.getByRole('button', { name: 'Chi tiết' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Details' }));
   expect(onToggle).toHaveBeenCalledTimes(2);
 });
 
@@ -59,7 +59,7 @@ test('bí mật trong URL và trong thứ script in ra chỉ hiện khi bấm xe
     <EntryRow timed line={line(sent)} open={false} onToggle={() => {}} />,
   );
   expect(document.body).not.toHaveTextContent('rat-kin');
-  await userEvent.click(screen.getByRole('button', { name: 'Hiện giá trị' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Show value' }));
   expect(document.body).toHaveTextContent('token=rat-kin');
 
   const printed: ConsoleEntry = {
@@ -77,9 +77,9 @@ test('dòng lặp lại thì đếm, dòng rất dài thì gấp', async () => {
     body: { type: 'log', level: 'log', values: [text], masked: null },
   };
   render(<EntryRow timed={false} line={line(printed, 12)} open={false} onToggle={() => {}} />);
-  expect(screen.getByText('12 lần')).toBeVisible();
+  expect(screen.getByText('12 times')).toBeVisible();
   expect(document.querySelector('time')).toBeNull();
   expect(document.body).not.toHaveTextContent('dài hết');
-  await userEvent.click(screen.getByRole('button', { name: /Hiện hết/ }));
+  await userEvent.click(screen.getByRole('button', { name: /Show hết/ }));
   expect(document.body).toHaveTextContent('dài hết');
 });

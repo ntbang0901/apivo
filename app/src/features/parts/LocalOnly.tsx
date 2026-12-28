@@ -21,15 +21,17 @@ export function LocalOnly({ scope, rows, onAdd }: Props) {
   const list = useLocalValues(scope).filter(({ name, removed }) => !removed && !declared.has(name));
   if (!list.length) return null;
   const forget = (name: string) =>
-    attempt(t('Chưa bỏ được giá trị riêng'), () => call('variables.forget', { scope, name }));
+    attempt(t("Couldn't clear the local value"), () => call('variables.forget', { scope, name }));
   const keep = ({ name, value, secret }: (typeof list)[number]) => {
     onAdd({ name, value: secret ? null : value, description: '', secret, enabled: true });
     if (!secret) void forget(name);
   };
   return (
     <ReadTable
-      title={t('Chỉ có trên máy này')}
-      hint={t('File chưa khai báo các biến này. Ai lấy workspace qua Git thì không có chúng.')}
+      title={t('Only on this machine')}
+      hint={t(
+        "The file doesn't declare these. Anyone who gets the workspace through Git won't have them.",
+      )}
     >
       {list.map((one) => (
         <ReadRow
@@ -39,10 +41,10 @@ export function LocalOnly({ scope, rows, onAdd }: Props) {
           note={
             <>
               <button type="button" onClick={() => keep(one)}>
-                {one.secret ? t('Khai báo tên trong file') : t('Ghi vào file')}
+                {one.secret ? t('Declare the name in the file') : t('Write to file')}
               </button>
               <button type="button" onClick={() => void forget(one.name)}>
-                {t('Bỏ')}
+                {t('Clear')}
               </button>
             </>
           }

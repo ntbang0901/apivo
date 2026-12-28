@@ -50,17 +50,17 @@ export function ScriptQuestion({ title, about, wants, more, risk, close, later }
         <div className={styles.answers}>
           {later && (
             <Button variant="ghost" onClick={later}>
-              {t('Để sau')}
+              {t('Later')}
             </Button>
           )}
           <Button data-first-focus onClick={() => close('deny')}>
-            {t('Từ chối')}
+            {t('Deny')}
           </Button>
           <Button onClick={() => close('always')}>
-            {single ? t('Luôn cho phép với request này') : t('Luôn cho phép với collection này')}
+            {single ? t('Always allow for this request') : t('Always allow for this collection')}
           </Button>
           <Button variant="primary" onClick={() => close('once')}>
-            {t('Cho phép lần này')}
+            {t('Allow this time')}
           </Button>
         </div>
       }
@@ -69,25 +69,25 @@ export function ScriptQuestion({ title, about, wants, more, risk, close, later }
         <Banner kind="warn">
           {single
             ? t(
-                'Request này đã được luôn cho phép, nhưng script bên dưới mới có hoặc bị sửa ở ngoài app, ví dụ khi lấy bản mới từ Git. Hãy đọc nó trước khi cho phép.',
+                'This request is always allowed, but the script below is new or was changed outside the app, for example by pulling from Git. Read it before allowing it.',
               )
             : t(
-                'Collection này đã được luôn cho phép, nhưng script bên dưới mới có hoặc bị sửa ở ngoài app, ví dụ khi lấy bản mới từ Git. Hãy đọc nó trước khi cho phép.',
+                'This collection is always allowed, but the script below is new or was changed outside the app, for example by pulling from Git. Read it before allowing it.',
               )}
         </Banner>
       )}
       <dl className={styles.facts}>
-        <dt>{t('Script muốn')}</dt>
+        <dt>{t('The script wants to')}</dt>
         <dd>{wants}</dd>
-        <dt>{t('Nằm ở')}</dt>
+        <dt>{t('Located at')}</dt>
         <dd>
           {phase === 'beforeRequest'
-            ? t('{place}, phần trước khi gửi', { place })
-            : t('{place}, phần sau khi nhận', { place })}
+            ? t('{place}, before the request', { place })
+            : t('{place}, after the response', { place })}
         </dd>
         {request !== place && (
           <>
-            <dt>{t('Đang chạy')}</dt>
+            <dt>{t('Running')}</dt>
             <dd>{request}</dd>
           </>
         )}
@@ -100,10 +100,10 @@ export function ScriptQuestion({ title, about, wants, more, risk, close, later }
         {more}
       </dl>
       <details open={isReading} onToggle={({ currentTarget }) => setIsReading(currentTarget.open)}>
-        <summary>{t('Xem script')}</summary>
+        <summary>{t('Show script')}</summary>
         {isReading && (
           <CodeEditor
-            label={t('Nội dung script')}
+            label={t('Script§content')}
             value={source}
             language="javascript"
             fit

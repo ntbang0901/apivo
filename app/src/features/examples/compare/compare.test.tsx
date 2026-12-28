@@ -91,10 +91,10 @@ describe('danh sách chỗ khác', () => {
       }),
     );
     expect(list.map(({ place, words }) => `${place}: ${words}`)).toEqual([
-      'Mã trạng thái: 200 thành 500',
-      '$.items[0].left: 5 thành 4',
+      'Mã trạng thái: 200 became 500',
+      '$.items[0].left: 5 became 4',
       '$.ghi chú: Thêm "🐸"',
-      'Dòng 1.200: Không còn dòng cũ',
+      'Line 1.200: Không còn dòng cũ',
     ]);
     expect(list.map(({ ignores }) => ignores)).toEqual([
       ['status'],
@@ -116,7 +116,7 @@ describe('danh sách chỗ khác', () => {
     expect(list).toHaveLength(1);
     expect(list[0]).toMatchObject({
       place: 'Header Set-Cookie',
-      words: 'Giá trị đã đổi',
+      words: 'The value changed',
       ignores: ['header:Set-Cookie'],
     });
   });
@@ -172,7 +172,7 @@ describe('so từ lịch sử', () => {
 });
 
 describe('khung so', () => {
-  const list = () => screen.getByRole('list', { name: 'Những chỗ khác nhau' });
+  const list = () => screen.getByRole('list', { name: 'Differences' });
 
   it('trong lúc so lại thì kết quả cũ, mục đang xem và con trỏ còn nguyên', async () => {
     const changes = [
@@ -195,7 +195,7 @@ describe('khung so', () => {
     remember('compare kho', { left: sent(7), right: sent(9) });
     render(<CompareTab tab={{ type: 'compare', id: 'kho' }} />);
     await userEvent.click(await screen.findByRole('tab', { name: /Headers/ }));
-    const first = () => within(list()).getAllByRole('button', { name: 'Bỏ qua chỗ này' })[0];
+    const first = () => within(list()).getAllByRole('button', { name: 'Ignore this' })[0];
     const button = first();
     button?.focus();
     await userEvent.keyboard('{Enter}');
@@ -229,7 +229,7 @@ describe('khung so khi thiếu một bên', () => {
     fakeEngine({ 'history.list': () => [] });
     remember('compare kho', { left: { type: 'example', id: 'ok' }, right: { type: 'shown' } });
     render(<CompareTab tab={{ type: 'compare', id: 'kho' }} />);
-    expect(await screen.findByText('Một bên chưa có response')).toBeVisible();
+    expect(await screen.findByText('One side has no response yet')).toBeVisible();
     // Bản đang mở biết trước, cây đọc lại sau.
     act(() => editDoc<'request'>('kho', { examples: [] }));
     act(() =>
@@ -237,9 +237,9 @@ describe('khung so khi thiếu một bên', () => {
         nodes: { ...nodes, kho: { ...(nodes.kho as TreeNode), examples: [] } },
       })),
     );
-    expect(await screen.findByText('Ví dụ đem so không còn nữa')).toBeVisible();
-    expect(screen.getAllByRole('button', { name: 'Gửi request' })).toHaveLength(1);
-    expect(screen.getByRole('combobox', { name: 'Bên trái' })).toHaveTextContent('Ví dụ đã xóa');
+    expect(await screen.findByText('The example being compared no longer exists')).toBeVisible();
+    expect(screen.getAllByRole('button', { name: 'Send request' })).toHaveLength(1);
+    expect(screen.getByRole('combobox', { name: 'Left' })).toHaveTextContent('Deleted example');
   });
 
   it('so hỏng thì bấm thử lại là so tiếp được', async () => {
@@ -254,10 +254,10 @@ describe('khung so khi thiếu một bên', () => {
     const sent = (id: number) => ({ type: 'sent', sent: sentOf(entryOf(id)) });
     remember('compare kho', { left: sent(7), right: sent(9) });
     render(<CompareTab tab={{ type: 'compare', id: 'kho' }} />);
-    const retry = await screen.findByRole('button', { name: 'Thử lại' });
+    const retry = await screen.findByRole('button', { name: 'Try again' });
     isLost = false;
     await userEvent.click(retry);
-    expect(await screen.findByRole('heading', { name: 'Hai bên giống nhau' })).toBeVisible();
+    expect(await screen.findByRole('heading', { name: 'Both sides match' })).toBeVisible();
     expect(screen.queryByRole('alert')).toBeNull();
   });
 });
@@ -272,7 +272,9 @@ describe('so với mốc sau mỗi lần gửi', () => {
 
   it('khác thì nói khác mấy chỗ, bấm vào thì mở khung so', async () => {
     const engine = show(answers({ count: 3 }));
-    await userEvent.click(await screen.findByRole('button', { name: 'Khác mốc 3 chỗ' }));
+    await userEvent.click(
+      await screen.findByRole('button', { name: '3 differences from baseline' }),
+    );
     expect(engine.paramsOf('example.compare')).toMatchObject([
       { left: { type: 'example', example: { id: 'mốc' } }, right: { type: 'report', id: 'kho' } },
     ]);
@@ -281,28 +283,32 @@ describe('so với mốc sau mỗi lần gửi', () => {
 
   it('body bị cắt bớt thì không dám nói là giống', async () => {
     show(answers({ form: 'cut' }));
-    expect(await screen.findByRole('button', { name: 'Chưa so hết với mốc' })).toBeVisible();
-    expect(screen.queryByText('Giống mốc')).toBeNull();
+    expect(
+      await screen.findByRole('button', { name: 'Partly compared with baseline' }),
+    ).toBeVisible();
+    expect(screen.queryByText('Matches baseline')).toBeNull();
   });
 
   it('đang so lại thì lời cũ còn đó, lâu quá mới báo là đang so', async () => {
     show(answers());
-    expect(await screen.findByRole('button', { name: 'Giống mốc' })).toBeVisible();
+    expect(await screen.findByRole('button', { name: 'Matches baseline' })).toBeVisible();
     let finish = () => {};
     fakeEngine({
       'example.compare': () => new Promise((done) => (finish = () => done(answers({ count: 2 })))),
     });
     act(() => useSends.setState({ reports: { kho: { ...answered('kho', 10), id: 'mới' } } }));
-    expect(screen.getByRole('button', { name: 'Giống mốc' })).toBeVisible();
-    expect(await screen.findByText('Đang so với mốc')).toBeVisible();
-    expect(screen.queryByText('Giống mốc')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Matches baseline' })).toBeVisible();
+    expect(await screen.findByText('Comparing with baseline')).toBeVisible();
+    expect(screen.queryByText('Matches baseline')).toBeNull();
     act(() => finish());
-    expect(await screen.findByRole('button', { name: 'Khác mốc 2 chỗ' })).toBeVisible();
+    expect(
+      await screen.findByRole('button', { name: '2 differences from baseline' }),
+    ).toBeVisible();
   });
 
   it('gõ liền vào ví dụ đang là mốc thì đợi ngừng gõ mới so lại một lần', async () => {
     const engine = show(answers());
-    await screen.findByRole('button', { name: 'Giống mốc' });
+    await screen.findByRole('button', { name: 'Matches baseline' });
     for (const name of ['m', 'mố', 'mốc mới']) act(() => editExample('mốc', { name }));
     await waitFor(() => expect(engine.paramsOf('example.compare')).toHaveLength(2));
     expect(engine.paramsOf('example.compare')[1]).toMatchObject({

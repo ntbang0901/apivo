@@ -11,19 +11,19 @@ export function Filters({ loaded: { entry } }: { loaded: Loaded }) {
   const { id: run, counts } = entry;
   const { filter, query, comparison } = useLook(run);
   const choices: [Filter, string, number][] = [
-    ['all', t('Tất cả'), counts.done],
-    ['failed', t('Hỏng'), counts.failed],
-    ['error', t('Lỗi gửi'), counts.errors],
-    ['passed', t('Đạt'), counts.passed],
-    ['skipped', t('Bỏ qua'), counts.skipped],
-    ['warned', t('Có cảnh báo'), counts.warned],
-    ['broken', t('Mới hỏng'), comparison?.broken.length ?? 0],
-    ['fixed', t('Mới hết hỏng'), comparison?.fixed.length ?? 0],
+    ['all', t('All'), counts.done],
+    ['failed', t('Failed'), counts.failed],
+    ['error', t('Send errors'), counts.errors],
+    ['passed', t('Passed'), counts.passed],
+    ['skipped', t('Skipped'), counts.skipped],
+    ['warned', t('With warnings'), counts.warned],
+    ['broken', t('Newly failed'), comparison?.broken.length ?? 0],
+    ['fixed', t('Newly fixed'), comparison?.fixed.length ?? 0],
   ];
   return (
     <div className={styles.bar}>
       <Segmented
-        label={t('Lọc kết quả')}
+        label={t('Filter results')}
         value={filter}
         options={choices
           .filter(([value, , count]) => count > 0 || value === 'all' || value === filter)
@@ -31,7 +31,7 @@ export function Filters({ loaded: { entry } }: { loaded: Loaded }) {
         onChange={(filter) => changeLook(run, { filter })}
       />
       <SearchField
-        label={t('Tìm theo tên request')}
+        label={t('Search by request name')}
         value={query}
         onChange={(query) => changeLook(run, { query })}
         className={styles.search}

@@ -1,0 +1,30 @@
+export const vietnamese = {
+  Visualize: 'Hiển thị',
+  'Visualizer page': 'Trang hiển thị',
+  'Error in the visualizer page': 'Lỗi trong trang hiển thị',
+  'The visualizer page was blocked from doing something': 'Trang hiển thị bị chặn một việc',
+  'only scripts, CSS, images and fonts over https can be loaded; network calls are not possible':
+    'chỉ tải được script, CSS, ảnh và font qua https; không gọi mạng được',
+  'The Handlebars template has an error': 'Mẫu Handlebars bị lỗi',
+  'Template line': 'Dòng',
+  'Reload page': 'Tải lại trang',
+  'Open in its own tab': 'Mở trong tab riêng',
+  'Save as HTML file…': 'Lưu thành file HTML…',
+  'Inspect visualizer page': 'Công cụ kiểm tra trang hiển thị',
+  'Opened the link in your browser': 'Đã mở link bằng trình duyệt',
+  'Save visualizer page': 'Lưu trang hiển thị',
+  'Visualizer page saved': 'Đã lưu trang hiển thị',
+  'Show file': 'Hiện file',
+  "Couldn't save the visualizer page": 'Chưa lưu được trang hiển thị',
+  'No page to show yet': 'Chưa có trang để hiện',
+  'Send request': 'Gửi request',
+  "The page appears when the request's script calls pm.visualizer.set.":
+    'Trang hiện ra khi script của request gọi pm.visualizer.set.',
+  "Couldn't build the sample table": 'Chưa dựng được bảng mẫu',
+  Name: 'Tên',
+  Value: 'Giá trị',
+  'Added a table template to the post-response script': 'Đã thêm mẫu bảng vào script sau khi nhận',
+  "Couldn't run the script": 'Chưa chạy được script',
+  "The table wasn't drawn, see the script error under Test results":
+    'Chưa vẽ được bảng, xem lỗi script ở mục Kết quả test',
+};

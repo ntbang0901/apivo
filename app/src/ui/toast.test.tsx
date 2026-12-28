@@ -11,7 +11,7 @@ afterEach(async () => {
 });
 
 // Error notices are announced by their own region, so the visible copy is hidden from the a11y tree.
-const boxes = () => screen.queryAllByRole('button', { name: 'Đóng', hidden: true });
+const boxes = () => screen.queryAllByRole('button', { name: 'Close', hidden: true });
 
 it('identical notices share one box with a count and restart its timer', async () => {
   render(<ToastHost />);
@@ -51,9 +51,9 @@ it('notices whose button does the same thing are still merged', () => {
   render(<ToastHost />);
   const run = () => {};
   act(() => {
-    toast('Có bản mới', { action: { label: 'Xem', run } });
-    toast('Có bản mới', { action: { label: 'Xem', run } });
+    toast('Có bản mới', { action: { label: 'View', run } });
+    toast('Có bản mới', { action: { label: 'View', run } });
   });
   expect(screen.getByText('×2')).toBeVisible();
-  expect(screen.getAllByRole('button', { name: 'Xem' })).toHaveLength(1);
+  expect(screen.getAllByRole('button', { name: 'View' })).toHaveLength(1);
 });

@@ -32,7 +32,7 @@ export function BaselineTool({ id }: { id: string }) {
     return (
       <span role="status" className={styles.busy}>
         <Spinner size={13} />
-        <span data-shed="2">{t('Đang so với mốc')}</span>
+        <span data-shed="2">{t('Comparing with baseline')}</span>
       </span>
     );
   }
@@ -41,9 +41,9 @@ export function BaselineTool({ id }: { id: string }) {
   const count = value?.count ?? 0;
   const state = !isSame && value ? 'different' : isPartial ? 'unknown' : 'same';
   const words = {
-    same: t('Giống mốc'),
-    different: t('Khác mốc {count} chỗ', { count }),
-    unknown: t('Chưa so hết với mốc'),
+    same: t('Matches baseline'),
+    different: t('{count} {count:difference|differences} from baseline', { count }),
+    unknown: t('Partly compared with baseline'),
   }[state];
   return (
     <Button
@@ -54,7 +54,9 @@ export function BaselineTool({ id }: { id: string }) {
       data-shed="10"
       title={
         problem ??
-        t('Mốc là ví dụ “{name}”. Bấm để xem từng chỗ.', { name: namedOr(baseline.name) })
+        t('The baseline is the example “{name}”. Select to see each difference.', {
+          name: namedOr(baseline.name),
+        })
       }
       aria-label={words}
       onClick={() =>

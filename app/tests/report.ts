@@ -78,7 +78,7 @@ export const testView = (extra: Partial<TestView> = {}): TestView => ({
   state: 'passed',
   message: null,
   phase: 'afterResponse',
-  owner: 'Xem',
+  owner: 'View',
   ownerId: 'xem',
   line: null,
   ...extra,

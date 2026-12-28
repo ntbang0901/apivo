@@ -93,7 +93,7 @@ export function ReadRow({
           </span>
           {secret && (
             <IconButton
-              label={shown ? t('Che giá trị') : t('Hiện giá trị')}
+              label={shown ? t('Hide value') : t('Show value')}
               icon={shown ? EyeOff : Eye}
               size="sm"
               onClick={() => setShown(!shown)}
@@ -105,7 +105,7 @@ export function ReadRow({
       <span className={styles.copy}>
         {line && (
           <IconButton
-            label={t('Chép cả dòng')}
+            label={t('Copy row')}
             icon={ClipboardCopy}
             size="sm"
             onClick={() => void copyText(`${line}: ${value}`)}
@@ -113,7 +113,7 @@ export function ReadRow({
         )}
         {value && (
           <IconButton
-            label={t('Chép giá trị')}
+            label={t('Copy value')}
             icon={Copy}
             size="sm"
             onClick={() => void copyText(value)}

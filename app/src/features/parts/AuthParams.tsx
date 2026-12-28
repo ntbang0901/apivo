@@ -52,7 +52,7 @@ export function AuthParams({ params, auth, children, ...rest }: ParamsProps) {
           className={styles.more}
           onClick={() => setOpen(!open)}
         >
-          {t('Tham số khác')}
+          {t('Other parameters')}
         </Button>
       )}
       {open && list(more)}
@@ -117,7 +117,7 @@ function Param({ param, auth, variables, place, onChange }: ParamProps) {
   const controls = isSecret && (
     <>
       <IconButton
-        label={seen ? t('Che giá trị') : t('Hiện giá trị')}
+        label={seen ? t('Hide value') : t('Show value')}
         icon={seen ? EyeOff : Eye}
         onClick={() => setSeen(!seen)}
       />
@@ -205,15 +205,17 @@ function Exposed({ onVault, onMove }: ExposedProps) {
       actions={
         <>
           <Button size="sm" icon={Vault} onClick={() => void onVault()}>
-            {t('Cất vào két')}
+            {t('Move to the vault')}
           </Button>
           <Button size="sm" icon={ShieldAlert} onClick={() => void onMove()}>
-            {t('Cất vào biến bí mật')}
+            {t('Move to a secret variable')}
           </Button>
         </>
       }
     >
-      {t('Giá trị này sẽ nằm trong file của workspace, ai đọc được file là thấy.')}
+      {t(
+        'This value will be written to a workspace file, where anyone who can read the file sees it.',
+      )}
     </Banner>
   );
 }

@@ -8,7 +8,7 @@ test('gõ không dấu ra đúng request, gửi luôn hoặc mở cạnh bên', 
 }) => {
   await fillSample(workspace, server.url);
   const page = await openApp();
-  const palette = page.getByRole('combobox', { name: /^Tìm request/ });
+  const palette = page.getByRole('combobox', { name: /^Find a request/ });
   const chosen = page.getByRole('option', { selected: true });
 
   await page.keyboard.press('Meta+k');
@@ -21,11 +21,11 @@ test('gõ không dấu ra đúng request, gửi luôn hoặc mở cạnh bên', 
 
   await page.keyboard.press('Meta+k');
   await page.keyboard.type('dang nhap');
-  await expect(chosen).toContainText('Đăng nhập');
+  await expect(chosen).toContainText('Sign in');
   await page.keyboard.press('Alt+Enter');
-  await expect(
-    page.getByRole('combobox', { name: 'Địa chỉ' }).filter({ visible: true }),
-  ).toHaveCount(2);
+  await expect(page.getByRole('combobox', { name: 'URL' }).filter({ visible: true })).toHaveCount(
+    2,
+  );
 
   await page.keyboard.press('Meta+k');
   await page.keyboard.type('/books/42');
@@ -45,15 +45,15 @@ test('dán địa chỉ thì tạo request, không khớp gì thì tìm trong c�
   await page.keyboard.type(`${server.url}/echo?a=1`);
   await expect(chosen).toHaveText(`Tạo request GET ${server.url}/echo?a=1`);
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('combobox', { name: 'Địa chỉ' })).toContainText('/echo');
+  await expect(page.getByRole('combobox', { name: 'URL' })).toContainText('/echo');
   await page.keyboard.press('Meta+Enter');
   await expect.poll(() => server.received.at(-1)?.path).toBe('/echo?a=1');
 
   await page.keyboard.press('Meta+k');
   await page.keyboard.type('have.status(200)');
-  await expect(chosen).toHaveText('Tìm “have.status(200)” trong cả workspace');
+  await expect(chosen).toHaveText('Search the whole workspace for “have.status(200)”');
   await page.keyboard.press('Enter');
-  await expect(page.getByText('1 chỗ trong 1 phần tử')).toBeVisible();
+  await expect(page.getByText('1 match in 1 item')).toBeVisible();
 });
 
 test('đổi môi trường và tới thẳng một dòng cài đặt', async ({ openApp, workspace, server }) => {
@@ -65,10 +65,10 @@ test('đổi môi trường và tới thẳng một dòng cài đặt', async ({
   await page.keyboard.press('Enter');
   await page.keyboard.press('Meta+k');
   await page.keyboard.type('@');
-  await expect(page.getByRole('option', { name: /Máy tôi/ })).toContainText('Đang dùng');
+  await expect(page.getByRole('option', { name: /Máy tôi/ })).toContainText('In use');
 
   await page.keyboard.press('Meta+a');
   await page.keyboard.type('phim cua vim');
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('switch', { name: /Dùng phím của Vim/ })).toBeFocused();
+  await expect(page.getByRole('switch', { name: /Use Vim keys/ })).toBeFocused();
 });

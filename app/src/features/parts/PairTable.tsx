@@ -63,7 +63,7 @@ function Row({ pair: { name, value, secret }, index }: { pair: Pair; index: numb
           </span>
           <span className={styles.tools}>
             <IconButton
-              label={t('Chép cả dòng')}
+              label={t('Copy row')}
               icon={ClipboardCopy}
               size="sm"
               onClick={() => void copyText(`${name}: ${value}`)}
@@ -82,7 +82,7 @@ function Row({ pair: { name, value, secret }, index }: { pair: Pair; index: numb
           </span>
           {isMasked && (
             <IconButton
-              label={shown ? t('Che giá trị') : t('Hiện giá trị')}
+              label={shown ? t('Hide value') : t('Show value')}
               icon={shown ? EyeOff : Eye}
               size="sm"
               onClick={() => setShown(!shown)}
@@ -91,7 +91,7 @@ function Row({ pair: { name, value, secret }, index }: { pair: Pair; index: numb
           {value && (
             <span className={styles.tools}>
               <IconButton
-                label={t('Chép giá trị')}
+                label={t('Copy value')}
                 icon={Copy}
                 size="sm"
                 onClick={() => void copyText(value)}

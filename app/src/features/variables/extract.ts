@@ -25,9 +25,9 @@ export async function extract(field: FocusedText): Promise<void> {
   // Chỗ đang chọn có thể chỉ là một phần của giá trị dài hơn, nên nó được thay riêng.
   const isUsed = putBack(field, value, saved.name);
   if (isUsed === false) {
-    toast(t('Script được giữ nguyên'), {
+    toast(t('The script was left as it is'), {
       kind: 'warn',
-      description: t('Chọn trọn một chuỗi hoặc một số thì app mới thay được bằng biến.'),
+      description: t('Select a whole string or number to have it replaced with the variable.'),
     });
   }
   if (before) replaceOthers(before, value, saved.name, isUsed ? 1 : 0);
@@ -41,9 +41,9 @@ function replaceOthers(before: OpenDoc, value: string, name: string, replaced: n
   const count = replaced + countSame(current.doc, value);
   editDoc(id, (doc) => replaceSame(doc, value, `{{${name}}}`));
   const after = docOf(id)?.doc;
-  undoable(t('Đã thay {count} chỗ bằng {{{name}}}', { count, name }), () => {
+  undoable(t('Replaced {count} {count:place|places} with {{{name}}}', { count, name }), () => {
     const now = docOf(id);
     if (now && now.doc === after) rewrite({ ...now, doc: before.doc });
-    else toast(t('Request đã được sửa tiếp nên không hoàn tác được'), { kind: 'warn' });
+    else toast(t('The request has been edited since, so this cannot be undone'), { kind: 'warn' });
   });
 }

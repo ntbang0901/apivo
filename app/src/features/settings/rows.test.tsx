@@ -24,9 +24,9 @@ const pages = (settings.settings ?? []).filter(({ rows }) => rows);
 const NOT_LISTED = [
   'Lịch sử của workspace này',
   'Workspace này',
-  'Lịch sử, cookie, giá trị riêng và cài đặt',
-  'Chuyển từ Postman hay app khác',
-  'Xem và lấy lại những thứ đã xóa',
+  'History, cookies, local values and settings',
+  'Migrate from Postman or another app',
+  'See and restore what you deleted',
   ...(settings.commands ?? []).map(({ title }) => title()),
 ];
 
@@ -47,14 +47,16 @@ describe('các dòng cài đặt', () => {
     render(<SettingsTab />);
     act(() => openSettings('editor', 'Dùng phím của Vim'));
     await vi.waitFor(() =>
-      expect(screen.getByRole('switch', { name: /Dùng phím của Vim/ })).toHaveFocus(),
+      expect(screen.getByRole('switch', { name: /Use Vim keys/ })).toHaveFocus(),
     );
   });
 
   it('đang tìm trong trang cài đặt thì vẫn tới được dòng chọn từ bảng lệnh', async () => {
     render(<SettingsTab />);
-    await userEvent.type(screen.getByRole('searchbox', { name: 'Tìm cài đặt' }), 'proxy');
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Search settings' }), 'proxy');
     act(() => openSettings('general', 'Tự lưu'));
-    await vi.waitFor(() => expect(screen.getByRole('switch', { name: /^Tự lưu/ })).toHaveFocus());
+    await vi.waitFor(() =>
+      expect(screen.getByRole('switch', { name: /^Save automatically/ })).toHaveFocus(),
+    );
   });
 });

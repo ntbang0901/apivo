@@ -57,11 +57,13 @@ function Row({ question, isOpen, onOpen }: { question: QuestionView } & RowProps
     >
       {node ? <ItemIcon node={node} column /> : <FileText size={14} aria-hidden />}
       <span className={styles.itemName}>
-        {question.item === GLOBALS ? t('Biến toàn cục') : <ItemName name={question.name} />}
+        {question.item === GLOBALS ? t('Globals') : <ItemName name={question.name} />}
       </span>
       <span className={styles.badge}>
         <span aria-hidden>{spots}</span>
-        <span className="sr-only">{t('{count} chỗ khác nhau', { count: spots })}</span>
+        <span className="sr-only">
+          {t('{count} {count:difference|differences}', { count: spots })}
+        </span>
       </span>
     </button>
   );
@@ -90,7 +92,7 @@ export function QuestionList({ groups, open, onOpen }: Props) {
     next?.click();
   };
   return (
-    <nav className={styles.items} aria-label={t('Mục có xung đột')} onKeyDown={move}>
+    <nav className={styles.items} aria-label={t('Items with conflicts')} onKeyDown={move}>
       {groups.map(({ key, title, questions }) => (
         <section key={key} aria-label={title}>
           <h3 className={styles.group} title={title}>

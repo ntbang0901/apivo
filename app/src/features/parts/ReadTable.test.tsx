@@ -15,16 +15,16 @@ describe('ReadRow', () => {
   it('che giá trị bí mật tới khi người dùng bấm xem', async () => {
     row(true);
     expect(screen.queryByText('Bearer abc')).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Hiện giá trị' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Show value' }));
     expect(screen.getByText('Bearer abc')).toBeVisible();
-    await userEvent.click(screen.getByRole('button', { name: 'Che giá trị' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Hide value' }));
     expect(screen.queryByText('Bearer abc')).not.toBeInTheDocument();
   });
 
   it('chép được giá trị thật mà không cần mở ra', async () => {
     const copy = vi.spyOn(platform, 'copy').mockResolvedValue();
     row(true);
-    await userEvent.click(screen.getByRole('button', { name: 'Chép giá trị' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Copy value' }));
     expect(copy).toHaveBeenCalledWith('Bearer abc');
   });
 
@@ -37,15 +37,15 @@ describe('ReadRow', () => {
       </ReadTable>,
     );
     expect(document.body).not.toHaveTextContent('cuối');
-    await userEvent.click(screen.getByRole('button', { name: 'Chép giá trị' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Copy value' }));
     expect(copy).toHaveBeenCalledWith(value);
-    await userEvent.click(screen.getByRole('button', { name: /^Hiện hết/ }));
+    await userEvent.click(screen.getByRole('button', { name: /^Show hết/ }));
     expect(document.body).toHaveTextContent('acuối');
   });
 
   it('giá trị thường thì hiện luôn, không có nút che', () => {
     row(false);
     expect(screen.getByText('Bearer abc')).toBeVisible();
-    expect(screen.queryByRole('button', { name: 'Hiện giá trị' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Show value' })).not.toBeInTheDocument();
   });
 });

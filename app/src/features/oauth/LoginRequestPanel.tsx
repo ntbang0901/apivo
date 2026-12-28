@@ -34,21 +34,21 @@ export function LoginRequestPanel({ auth, onChange, variables, place }: AuthPane
 
   const pick = async () => {
     const request = await pickRequest({
-      title: t('Chọn request đăng nhập'),
-      description: t('App gửi request này trước để lấy token, rồi mới gửi request của bạn.'),
-      submitLabel: t('Dùng request này'),
-      label: t('Request đăng nhập'),
+      title: t('Choose the login request'),
+      description: t('The app sends this request first to get a token, then sends yours.'),
+      submitLabel: t('Use this request'),
+      label: t('Login request'),
       accepts: (one) => one.id !== id,
     });
     if (request) change('request', request);
   };
   const pickPath = async () => {
-    const spot = await pickSpot({ title: t('Chọn chỗ có token'), request: chosen });
+    const spot = await pickSpot({ title: t('Choose where the token is'), request: chosen });
     if (spot) onChange({ ...auth, source: spot.source, path: spot.path });
   };
   const pickExpiry = async () => {
     const spot = await pickSpot({
-      title: t('Chọn ô ghi thời hạn'),
+      title: t('Choose the expiry field'),
       request: chosen,
       bodyOnly: true,
     });
@@ -56,7 +56,7 @@ export function LoginRequestPanel({ auth, onChange, variables, place }: AuthPane
   };
   return (
     <>
-      <AuthRow label={t('Request đăng nhập')}>
+      <AuthRow label={t('Login request')}>
         <div className={styles.chosen}>
           {node && (
             <button type="button" className={styles.request} onClick={() => openItem(node.id)}>
@@ -65,11 +65,11 @@ export function LoginRequestPanel({ auth, onChange, variables, place }: AuthPane
             </button>
           )}
           <Button icon={Search} variant={node ? 'default' : 'primary'} onClick={() => void pick()}>
-            {node ? t('Đổi request') : t('Chọn request')}
+            {node ? t('Change request') : t('Choose request')}
           </Button>
         </div>
         {chosen && !node && (
-          <p className={styles.gone}>{t('Request đã chọn không còn trong workspace.')}</p>
+          <p className={styles.gone}>{t('The chosen request is no longer in the workspace.')}</p>
         )}
       </AuthRow>
       <AuthParams
@@ -78,10 +78,14 @@ export function LoginRequestPanel({ auth, onChange, variables, place }: AuthPane
         )}
         {...shared}
       />
-      <Pick label={t('Chọn từ response mẫu')} disabled={!node} onPick={pickPath} />
+      <Pick label={t('Pick from a sample response')} disabled={!node} onPick={pickPath} />
       <AuthParams params={OTHERS} {...shared}>
         {auth.lifetime === 'field' && (
-          <Pick label={t('Chọn ô thời hạn từ response mẫu')} disabled={!node} onPick={pickExpiry} />
+          <Pick
+            label={t('Pick the expiry field from a sample response')}
+            disabled={!node}
+            onPick={pickExpiry}
+          />
         )}
         {node && <LoginRequestToken request={composeAuth(id, auth, place)} />}
       </AuthParams>

@@ -43,10 +43,10 @@ test('chưa cài thì biết trước lệnh sẽ nằm ở đâu, bấm một l
     'commandLine.install': () => info(),
   });
   show();
-  expect(await screen.findByText(/Sẽ đặt ở/)).toHaveTextContent(PATH);
-  await userEvent.click(await button('Cài'));
-  expect(await screen.findByText(/^Đã cài ở/)).toHaveTextContent(PATH);
-  expect(await button('Gỡ')).toBeEnabled();
+  expect(await screen.findByText(/Will be placed at/)).toHaveTextContent(PATH);
+  await userEvent.click(await button('Install'));
+  expect(await screen.findByText(/^Installed at/)).toHaveTextContent(PATH);
+  expect(await button('Remove')).toBeEnabled();
   expect(engine.paramsOf('commandLine.install')).toHaveLength(1);
 });
 
@@ -56,15 +56,15 @@ test('terminal chưa tìm ở chỗ đó thì có sẵn lệnh sửa, chép đư
   const copy = vi.spyOn(platform, 'copy').mockResolvedValue();
   show();
   expect(await screen.findByText(FIX)).toBeVisible();
-  await userEvent.click(await button('Sao chép lệnh sửa'));
+  await userEvent.click(await button('Copy this command'));
   expect(copy).toHaveBeenCalledWith(FIX);
-  await userEvent.click(await button('Gõ sẵn vào terminal'));
+  await userEvent.click(await button('Type it in the terminal'));
   expect(useTyping.getState().command).toBe(FIX);
 
   reachable = true;
-  await userEvent.click(await button('Kiểm tra lại'));
+  await userEvent.click(await button('Check again'));
   await waitFor(() => expect(screen.queryByText(FIX)).toBeNull());
-  expect(screen.getByText(/^Đã cài ở/)).toBeVisible();
+  expect(screen.getByText(/^Installed at/)).toBeVisible();
 });
 
 test('lệnh cùng tên của người khác thì chỉ báo, không có nút nào đụng tới nó', async () => {
@@ -72,10 +72,10 @@ test('lệnh cùng tên của người khác thì chỉ báo, không có nút n�
     'commandLine.info': () => info({ state: 'foreign', path: '/nha/.cargo/bin/s1post' }),
   });
   show();
-  expect(await screen.findByText(/không phải do app đặt/)).toHaveTextContent(
+  expect(await screen.findByText(/didn't put it there/)).toHaveTextContent(
     '/nha/.cargo/bin/s1post',
   );
-  expect(screen.queryByRole('button', { name: /^(Cài|Gỡ|Cập nhật)$/ })).toBeNull();
+  expect(screen.queryByRole('button', { name: /^(Install|Remove|Update)$/ })).toBeNull();
 });
 
 test('lối tắt tới bản app khác thì nói rõ đang trỏ đâu và mời cập nhật', async () => {
@@ -84,9 +84,11 @@ test('lối tắt tới bản app khác thì nói rõ đang trỏ đâu và mờ
     'commandLine.install': () => info(),
   });
   show();
-  expect(await screen.findByText(/bản app khác/)).toHaveTextContent('/Tải về/s1post.app');
-  await userEvent.click(await button('Cập nhật'));
-  expect(await screen.findByText(/^Đã cài ở/)).toBeVisible();
+  expect(await screen.findByText(/another copy of the app/)).toHaveTextContent(
+    '/Tải về/s1post.app',
+  );
+  await userEvent.click(await button('Update'));
+  expect(await screen.findByText(/^Installed at/)).toBeVisible();
 });
 
 test('gỡ xong vẫn lấy lại được', async () => {
@@ -96,10 +98,10 @@ test('gỡ xong vẫn lấy lại được', async () => {
     'commandLine.remove': () => info({ state: 'absent' }),
   });
   show();
-  await userEvent.click(await button('Gỡ'));
-  expect(await button('Cài')).toBeEnabled();
-  await userEvent.click(await button('Hoàn tác'));
-  expect(await button('Gỡ')).toBeEnabled();
+  await userEvent.click(await button('Remove'));
+  expect(await button('Install')).toBeEnabled();
+  await userEvent.click(await button('Undo'));
+  expect(await button('Remove')).toBeEnabled();
   expect(engine.paramsOf('commandLine.install')).toHaveLength(1);
 });
 
@@ -109,24 +111,26 @@ test('không cài được thì báo lý do và để thử lại', async () => 
     'commandLine.install': () => Promise.reject(new Error('ổ đĩa chỉ cho đọc')),
   });
   show();
-  await userEvent.click(await button('Cài'));
+  await userEvent.click(await button('Install'));
   expect(await screen.findAllByText(/^Ổ đĩa chỉ cho đọc/)).not.toHaveLength(0);
-  expect(await button('Cài')).toBeEnabled();
+  expect(await button('Install')).toBeEnabled();
 });
 
 test('bản không kèm lệnh thì nói vậy thay vì mời cài', async () => {
   fakeEngine();
   show();
-  expect(await screen.findByText(/không kèm lệnh s1post/)).toBeVisible();
-  expect(screen.queryByRole('button', { name: 'Cài' })).toBeNull();
+  expect(
+    await screen.findByText(/comes with no s1post command|doesn't come with an s1post command/),
+  ).toBeVisible();
+  expect(screen.queryByRole('button', { name: 'Install' })).toBeNull();
 });
 
 test('mở lại trang không khởi động shell của người dùng thêm lần nữa', async () => {
   const engine = fakeEngine({ 'commandLine.info': () => info() });
   const { unmount } = show();
-  await button('Gỡ');
+  await button('Remove');
   unmount();
   show();
-  await button('Gỡ');
+  await button('Remove');
   expect(engine.paramsOf('commandLine.info')).toHaveLength(1);
 });

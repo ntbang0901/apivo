@@ -170,7 +170,7 @@ describe('bảng tìm nhanh', () => {
     await vi.waitFor(() => expect(screen.queryByRole('combobox')).not.toBeInTheDocument());
     await vi.waitFor(() => expect(tabs.openItem).toHaveBeenCalled());
     act(() => void openPalette());
-    expect(await screen.findByText('Gần đây')).toBeVisible();
+    expect(await screen.findByText('Recent')).toBeVisible();
     expect(names()[0]).toContain('Máy tôi');
   });
 
@@ -200,6 +200,6 @@ describe('bảng tìm nhanh', () => {
     act(() => void openPalette());
     await screen.findByRole('combobox');
     await type('trong');
-    expect(names()[0]).toContain('Chưa đặt tên');
+    expect(names()[0]).toContain('Untitled');
   });
 });

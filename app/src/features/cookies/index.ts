@@ -5,37 +5,37 @@ import { useSettings } from '@/state/settings';
 import { openCookies } from '../parts/cookies';
 import { listenForAsks } from './asks';
 import { CookiesLabel, CookiesTab } from './CookiesTab';
-import { english } from './english';
 import { importCookies } from './state';
+import { vietnamese } from './vietnamese';
 
 listenForAsks();
 
 export const cookies: Feature = {
   id: 'cookies',
-  english,
+  vietnamese,
   tabs: [{ type: 'cookies', component: CookiesTab, label: CookiesLabel }],
   tools: [
     {
       id: 'cookies',
       order: 10,
-      title: () => t('Kho cookie'),
+      title: () => t('Cookie jar'),
       icon: Cookie,
       command: 'cookies.open',
-      note: () => (useSettings.getState().send.useCookies === false ? t('tắt') : undefined),
+      note: () => (useSettings.getState().send.useCookies === false ? t('off') : undefined),
       run: () => openCookies(),
     },
   ],
   commands: [
     {
       id: 'cookies.open',
-      title: () => t('Mở kho cookie'),
+      title: () => t('Open cookie jar'),
       icon: Cookie,
       menu: ['view', 320],
       run: () => openCookies(),
     },
     {
       id: 'cookies.import',
-      title: () => t('Nhập cookie từ cookies.txt'),
+      title: () => t('Import cookies from cookies.txt'),
       icon: Cookie,
       run: async () => {
         openCookies();

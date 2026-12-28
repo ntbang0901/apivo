@@ -23,18 +23,18 @@ export function Waiting({ id }: { id: string }) {
     <div className={styles.middle}>
       <div role="status" className={styles.what}>
         {store ? (
-          <p>{t('Đang lấy giá trị từ kho “{store}”…', { store })}</p>
+          <p>{t('Reading a value from “{store}”…', { store })}</p>
         ) : connecting ? (
           <Connecting key={connecting} to={connecting} />
         ) : (
           <p>
-            {connecting === null ? t('Đã gửi, đang chờ server trả lời…') : t('Đang chuẩn bị gửi…')}
+            {connecting === null ? t('Sent. Waiting for the server…') : t('Preparing the request…')}
           </p>
         )}
       </div>
       <p className={styles.clock}>{elapsed(now - (sending?.startedAt ?? now))}</p>
       <Button size="sm" onClick={() => void cancel(id)}>
-        {t('Ngừng gửi')}
+        {t('Cancel request')}
       </Button>
     </div>
   );
@@ -48,11 +48,11 @@ function Connecting({ to }: { to: string }) {
   }, []);
   return (
     <>
-      <p>{t('Đang kết nối tới {to}…', { to })}</p>
+      <p>{t('Connecting to {to}…', { to })}</p>
       {isLong && (
         <p>
           {t(
-            'Máy này chưa trả lời. Có thể nó đang tắt, hoặc mạng bạn đang dùng không tới được nó: hãy kiểm tra VPN và tường lửa.',
+            "This host hasn't answered yet. It may be down, or your network can't reach it. Check your VPN and firewall.",
           )}
         </p>
       )}

@@ -19,10 +19,10 @@ const hasExamples = (node: TreeNode) => node.examples.length > 0;
 
 async function pick(): Promise<{ request: string; example: string } | null> {
   const id = await pickRequest({
-    title: t('Chọn request đã lưu'),
-    description: t('Code so lời gọi với request này và trả ví dụ của nó.'),
-    submitLabel: t('Chèn'),
-    label: t('Request có ví dụ'),
+    title: t('Choose a saved request'),
+    description: t('The code matches calls against this request and answers with its example.'),
+    submitLabel: t('Insert'),
+    label: t('Requests with examples'),
     accepts: hasExamples,
   });
   const node = id ? nodeOf(id) : undefined;
@@ -39,7 +39,7 @@ async function pick(): Promise<{ request: string; example: string } | null> {
 
 const chooseExample = (examples: ExampleNode[]): Promise<ExampleNode | undefined> =>
   openDialog<ExampleNode>((close) => (
-    <Dialog title={t('Trả ví dụ nào?')} onClose={() => close()}>
+    <Dialog title={t('Which example?')} onClose={() => close()}>
       <ul className={styles.choices}>
         {examples.map((one, index) => (
           <li key={one.id}>
@@ -71,15 +71,15 @@ export function InsertMenu({ insert }: { insert: (code: string) => void }) {
   return (
     <Menu
       items={[
-        { label: t('So khớp một request đã lưu…'), onSelect: () => void match() },
-        { label: t('Trả một ví dụ…'), onSelect: () => void send() },
-        { label: t('Đọc state'), onSelect: () => insert(mockSnippets.readState) },
-        { label: t('Trả lỗi 500'), onSelect: () => insert(mockSnippets.fail()) },
-        { label: t('Trả chậm 2 giây'), onSelect: () => insert(mockSnippets.slow) },
+        { label: t('Match a saved request…'), onSelect: () => void match() },
+        { label: t('Send an example…'), onSelect: () => void send() },
+        { label: t('Read state'), onSelect: () => insert(mockSnippets.readState) },
+        { label: t('Answer with a 500 error'), onSelect: () => insert(mockSnippets.fail()) },
+        { label: t('Answer after 2 seconds'), onSelect: () => insert(mockSnippets.slow) },
       ]}
     >
       <Button size="sm" icon={Braces}>
-        {t('Chèn')}
+        {t('Insert')}
       </Button>
     </Menu>
   );

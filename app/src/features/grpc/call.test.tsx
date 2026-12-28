@@ -57,13 +57,13 @@ function showMessage(change: Partial<GrpcDoc>): void {
 
 /** jsdom cho mọi thứ cỡ 0, nên bấm vào ô lại trúng thanh chia đôi; đặt con trỏ thẳng vào ô. */
 async function typeAddress(url: string): Promise<void> {
-  act(() => screen.getByRole('combobox', { name: 'Địa chỉ' }).focus());
+  act(() => screen.getByRole('combobox', { name: 'URL' }).focus());
   await userEvent.paste(url);
   await userEvent.tab();
 }
 
 beforeEach(() => {
-  document.documentElement.lang = 'vi';
+  document.documentElement.lang = 'en';
   view = definitionView();
   useCalls.setState({ running: {}, logs: {}, chosen: {} });
   useDefinitions.setState({}, true);
@@ -139,23 +139,23 @@ describe('thanh địa chỉ gRPC', () => {
     });
     show({ method: 'shop.v1.Orders/Old' });
     await userEvent.click(button(/^Method gRPC/));
-    expect((await rows())[0]).toHaveTextContent('lỗi thời');
+    expect((await rows())[0]).toHaveTextContent('deprecated');
   });
 
   it('đã chọn method mà chưa có định nghĩa thì nói vậy và cho hỏi server ngay tại đó', async () => {
     view = definitionView({ services: [] });
     showMessage({ method: 'shop.v1.Orders/Create' });
-    expect(screen.queryByText('Chọn method để biết kiểu message')).toBeNull();
-    await screen.findByText('Chưa biết kiểu message của method này');
+    expect(screen.queryByText('Choose a method to know the message type')).toBeNull();
+    await screen.findByText('The message type of this method is not known yet');
     view = definitionView({ services: [], error: 'không kết nối được tới máy đó' });
-    await userEvent.click(button('Tải định nghĩa'));
+    await userEvent.click(button('Load the definition'));
     await screen.findByText('Không kết nối được tới máy đó');
     expect(engine.paramsOf('grpc.definition').at(-1)).toMatchObject({ ask: true });
   });
 
   it('method không còn trong định nghĩa thì ô soạn nói vậy', async () => {
     showMessage({ method: 'shop.v1.Orders/Gone' });
-    await screen.findByText('Định nghĩa không có method này');
+    await screen.findByText('The definition has no such method');
   });
 
   it('tìm method rồi chọn bằng bàn phím', async () => {
@@ -172,7 +172,7 @@ describe('thanh địa chỉ gRPC', () => {
     await userEvent.click(button(/^Method gRPC/));
     await rows();
     await userEvent.keyboard('khôngcómethodnày{Enter}');
-    await screen.findByText('Không có method nào khớp');
+    await screen.findByText('No method matches');
     expect(now(id).method).toBe('shop.v1.Orders/Create');
   });
 
@@ -192,7 +192,7 @@ describe('thanh địa chỉ gRPC', () => {
     });
     const id = show();
     await userEvent.click(button(/^Method gRPC/));
-    await userEvent.click(await screen.findByRole('button', { name: 'Thử lại với TLS' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Retry with TLS' }));
     expect(now(id).url).toBe('grpcs://localhost:50051');
     await waitFor(() =>
       expect(engine.paramsOf('grpc.definition').at(-1)).toMatchObject({
@@ -213,13 +213,13 @@ describe('thanh địa chỉ gRPC', () => {
     await waitFor(() => expect(useDefinitions.getState()[id]?.view).toBeDefined());
     await userEvent.click(button(/^Method gRPC/));
     await screen.findByText('Server này không dùng TLS', { selector: 'p' });
-    expect(screen.queryByRole('button', { name: 'Thử lại không TLS' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Retry without TLS' })).toBeNull();
   });
 
   it('nút khóa nói vì sao đoán vậy, bấm thì ghi scheme vào địa chỉ', async () => {
     const id = show();
     const lock = await screen.findByRole('button', {
-      name: 'Gọi không TLS, địa chỉ là máy này. Bấm để gọi qua TLS.',
+      name: 'Gọi không TLS, địa chỉ là máy này. Click to call over TLS.',
     });
     await userEvent.click(lock);
     expect(now(id).url).toBe('grpcs://localhost:50051');
@@ -235,7 +235,7 @@ describe('thanh địa chỉ gRPC', () => {
       },
     });
     const id = show({ url: '{{shop}}' });
-    const lock = await screen.findByRole('button', { name: /Địa chỉ lấy từ biến shop/ });
+    const lock = await screen.findByRole('button', { name: /URL comes from variable shop/ });
     await userEvent.click(lock);
     expect(now(id).url).toBe('{{shop}}');
   });
@@ -247,20 +247,20 @@ describe('gọi', () => {
       method: 'shop.v1.Orders/Chat',
       messages: [{ name: '', text: '{"order_id": "1"}' }],
     });
-    await screen.findByText('hai chiều');
-    await userEvent.click(button('Gọi'));
-    await userEvent.click(await screen.findByRole('button', { name: /^Gửi tin/ }));
+    await screen.findByText('bidirectional');
+    await userEvent.click(button('Invoke'));
+    await userEvent.click(await screen.findByRole('button', { name: /^Send message/ }));
     const [call] = engine.paramsOf('grpc.call');
     expect(call?.log).toContain(id);
     expect(call).toMatchObject({ request: { doc: { url: 'localhost:50051' } } });
     expect(engine.paramsOf('grpc.say')).toEqual([{ send: call?.send, text: '{"order_id": "1"}' }]);
 
-    await userEvent.click(button('Kết thúc gửi'));
+    await userEvent.click(button('Finish sending'));
     expect(engine.paramsOf('grpc.finish')).toEqual([{ send: call?.send }]);
-    expect(screen.queryByRole('button', { name: /^Gửi tin/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Send message/ })).toBeNull();
 
     await act(async () => answer(sendReport({ grpc: grpcResult({ kind: 'bidi' }) })));
-    expect(button('Gọi')).toBeVisible();
+    expect(button('Invoke')).toBeVisible();
   });
 
   it('chưa có định nghĩa vẫn gọi và hủy được ngay, luồng mở rồi mới có nút Gửi tin', async () => {
@@ -270,23 +270,23 @@ describe('gọi', () => {
       'grpc.call': () => new Promise<SendReport>(() => {}),
     });
     show({ method: 'shop.v1.Orders/Chat' });
-    await userEvent.click(button('Gọi'));
-    expect(await screen.findByRole('button', { name: /^Hủy/ })).toBeVisible();
-    expect(screen.queryByRole('button', { name: /^Gửi tin/ })).toBeNull();
+    await userEvent.click(button('Invoke'));
+    expect(await screen.findByRole('button', { name: /^Cancel/ })).toBeVisible();
+    expect(screen.queryByRole('button', { name: /^Send message/ })).toBeNull();
     expect(engine.paramsOf('grpc.definition')).not.toContainEqual(
       expect.objectContaining({ ask: true }),
     );
     kept = view;
     const log = engine.paramsOf('grpc.call')[0]?.log ?? '';
     await act(async () => engine.emit({ type: 'liveChanged', log, total: 1, last: 1, dropped: 0 }));
-    expect(await screen.findByRole('button', { name: /^Gửi tin/ })).toBeVisible();
-    expect(screen.getByRole('tab', { name: 'Các tin' })).toHaveAttribute('aria-selected', 'true');
+    expect(await screen.findByRole('button', { name: /^Send message/ })).toBeVisible();
+    expect(screen.getByRole('tab', { name: 'Messages' })).toHaveAttribute('aria-selected', 'true');
   });
 
   it('a draft saved in the middle of a call takes the answer and the history with it', async () => {
     const id = show({ method: 'shop.v1.Orders/Create' });
-    await screen.findByText('một-một');
-    await userEvent.click(button('Gọi'));
+    await screen.findByText('unary');
+    await userEvent.click(button('Invoke'));
     await waitFor(() => expect(engine.paramsOf('grpc.call')).toHaveLength(1));
     act(() => carry(id, 'saved'));
     expect(useSends.getState().sending.saved).toBeDefined();
@@ -300,21 +300,21 @@ describe('gọi', () => {
 
   it('says which external store it is waiting for while reading a value', async () => {
     show({ method: 'shop.v1.Orders/Chat' });
-    await screen.findByText('hai chiều');
-    await userEvent.click(button('Gọi'));
-    await screen.findByRole('button', { name: /^Hủy/ });
+    await screen.findByText('bidirectional');
+    await userEvent.click(button('Invoke'));
+    await screen.findByRole('button', { name: /^Cancel/ });
     const send = engine.paramsOf('grpc.call')[0]?.send ?? '';
     act(() => engine.emit({ type: 'readingStore', send, store: 'Vault', done: false }));
-    expect(screen.getByText('Đang lấy giá trị từ kho “Vault”…')).toBeInTheDocument();
+    expect(screen.getByText('Reading a value from “Vault”…')).toBeInTheDocument();
     act(() => engine.emit({ type: 'readingStore', send, store: 'Vault', done: true }));
-    expect(screen.queryByText(/Đang lấy giá trị từ kho/)).toBeNull();
+    expect(screen.queryByText(/Reading a value from/)).toBeNull();
   });
 
   it('rời workspace hay đóng cửa sổ thì hủy các lời gọi đang mở', async () => {
     show({ method: 'shop.v1.Orders/Chat' });
-    await screen.findByText('hai chiều');
-    await userEvent.click(button('Gọi'));
-    await screen.findByRole('button', { name: /^Hủy/ });
+    await screen.findByText('bidirectional');
+    await userEvent.click(button('Invoke'));
+    await screen.findByRole('button', { name: /^Cancel/ });
     await act(sayGoodbye);
     const [call] = engine.paramsOf('grpc.call');
     expect(engine.paramsOf('request.cancel')).toContainEqual({ send: call?.send });
@@ -323,18 +323,18 @@ describe('gọi', () => {
   it('lời gọi luồng xong thì vẫn ở danh sách tin, dù lần trước đang xem mục khác', async () => {
     const id = show({ method: 'shop.v1.Orders/Chat' });
     act(() => showSection('grpc-response', id, 'grpc-network'));
-    await screen.findByText('hai chiều');
-    await userEvent.click(button('Gọi'));
-    await screen.findByRole('button', { name: /^Hủy/ });
+    await screen.findByText('bidirectional');
+    await userEvent.click(button('Invoke'));
+    await screen.findByRole('button', { name: /^Cancel/ });
     await act(async () => answer(sendReport({ grpc: grpcResult({ kind: 'bidi' }) })));
-    expect(screen.getByRole('tab', { name: 'Các tin' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: 'Messages' })).toHaveAttribute('aria-selected', 'true');
   });
 
   it('gọi không được thì đang xem mục nào cũng thấy vì sao và tới được chỗ sửa', async () => {
     const id = show({ method: 'shop.v1.Orders/Create' });
     act(() => showSection('grpc-response', id, 'grpc-network'));
-    await screen.findByText('một-một');
-    await userEvent.click(button('Gọi'));
+    await screen.findByText('unary');
+    await userEvent.click(button('Invoke'));
     await act(async () =>
       answer(
         sendReport({
@@ -351,16 +351,16 @@ describe('gọi', () => {
         }),
       ),
     );
-    expect(screen.getByText('Chưa chọn method')).toBeVisible();
-    await userEvent.click(button('Xem cách sửa'));
-    expect(screen.getByRole('tab', { name: 'Phản hồi' })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByRole('button', { name: 'Gọi lại' })).toBeVisible();
+    expect(screen.getByText('Chưa chọn methods')).toBeVisible();
+    await userEvent.click(button('See how to fix it'));
+    expect(screen.getByRole('tab', { name: 'Response' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('button', { name: 'Invoke again' })).toBeVisible();
   });
 
   it('hỏng vì định nghĩa thì có nút mở mục Định nghĩa', async () => {
     show({ url: '{{shop}}', method: 'shop.v1.Orders/Create' });
-    await screen.findByText('một-một');
-    await userEvent.click(button('Gọi'));
+    await screen.findByText('unary');
+    await userEvent.click(button('Invoke'));
     await act(async () =>
       answer(
         sendReport({
@@ -378,8 +378,8 @@ describe('gọi', () => {
         }),
       ),
     );
-    await userEvent.click(button('Mở Định nghĩa'));
-    expect(screen.getByRole('tab', { name: 'Định nghĩa' })).toHaveAttribute(
+    await userEvent.click(button('Open Definition'));
+    expect(screen.getByRole('tab', { name: 'Definition' })).toHaveAttribute(
       'aria-selected',
       'true',
     );
@@ -387,23 +387,23 @@ describe('gọi', () => {
 
   it('server từ chối giá trị giữ từ lâu thì mời lấy giá trị mới rồi gọi lại', async () => {
     show({ method: 'shop.v1.Orders/Create' });
-    await screen.findByText('một-một');
-    await userEvent.click(button('Gọi'));
+    await screen.findByText('unary');
+    await userEvent.click(button('Invoke'));
     const refused = grpcResult({ code: 16, name: 'UNAUTHENTICATED' });
     const stale = [{ name: 'Khóa prod', age: 180_000 }];
     await act(async () => answer(sendReport({ grpc: refused, stale })));
-    expect(screen.getByText(/“Khóa prod” lấy từ kho cách đây 3 phút/)).toBeVisible();
-    await userEvent.click(button('Lấy giá trị mới rồi gửi lại'));
+    expect(screen.getByText(/“Khóa prod” was fetched from the store 3 minutes ago/)).toBeVisible();
+    await userEvent.click(button('Fetch a fresh value and send again'));
     await waitFor(() => expect(engine.paramsOf('grpc.call')).toHaveLength(2));
     expect(engine.paramsOf('request.send')).toEqual([]);
   });
 
   it('một-một đang chạy chỉ có nút Hủy', async () => {
     show({ method: 'shop.v1.Orders/Create' });
-    await screen.findByText('một-một');
-    await userEvent.click(button('Gọi'));
-    await userEvent.click(await screen.findByRole('button', { name: /^Hủy/ }));
-    expect(screen.queryByRole('button', { name: /^Gửi tin/ })).toBeNull();
+    await screen.findByText('unary');
+    await userEvent.click(button('Invoke'));
+    await userEvent.click(await screen.findByRole('button', { name: /^Cancel/ }));
+    expect(screen.queryByRole('button', { name: /^Send message/ })).toBeNull();
     const [call] = engine.paramsOf('grpc.call');
     expect(engine.paramsOf('request.cancel')).toEqual([{ send: call?.send }]);
   });
@@ -414,9 +414,9 @@ describe('gọi', () => {
     const tab = { id: `item:${id}`, data: { type: 'item' as const, id } };
     const root = { type: 'tabset' as const, id: 'main', tabs: [tab] };
     act(() => useTabs.setState({ model: { ...EMPTY, root } }));
-    await screen.findByText('hai chiều');
-    await userEvent.click(button('Gọi'));
-    await screen.findByRole('button', { name: /^Hủy/ });
+    await screen.findByText('bidirectional');
+    await userEvent.click(button('Invoke'));
+    await screen.findByRole('button', { name: /^Cancel/ });
     expect(engine.paramsOf('request.cancel')).toEqual([]);
     act(() => useTabs.setState({ model: EMPTY, active: null }));
     await waitFor(() => expect(engine.paramsOf('request.cancel')).toHaveLength(1));
@@ -449,6 +449,6 @@ it('gọi hỏng vì proxy riêng của collection thì mở đúng cài đặt 
   } as const;
   const shown = renderHook(() => useSection('group', 'kho', 'overview'));
   render(<Failed id="a" report={sendReport({ state: 'failed', response: null, error })} />);
-  await userEvent.click(button('Mở cài đặt proxy'));
+  await userEvent.click(button('Open proxy settings'));
   await waitFor(() => expect(shown.result.current[0]).toBe('settings'));
 });

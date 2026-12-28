@@ -87,7 +87,7 @@ function Bulk({ store, close }: { store: KeystoreView; close: () => void }) {
               failed: [],
             };
       if (found && found.links.length > MOST) {
-        setProblem(t('Mỗi lượt thêm nhiều nhất {count} mục. Hãy chọn ít hơn.', { count: MOST }));
+        setProblem(t('Each batch adds at most {count} items. Choose fewer.', { count: MOST }));
       } else if (found) {
         setReading(found);
       }
@@ -104,19 +104,25 @@ function Bulk({ store, close }: { store: KeystoreView; close: () => void }) {
       });
       if (!done) return;
       close();
-      toast(t('Đã thêm {count} mục vào két', { count: fresh.length }), { kind: 'ok' });
+      toast(t('Added {count} {count:item|items} to the vault', { count: fresh.length }), {
+        kind: 'ok',
+      });
     });
 
   return (
     <Dialog
-      title={t('Thêm mục từ “{name}”', { name: store.name })}
+      title={t('Add items from “{name}”', { name: store.name })}
       description={
         links
-          ? t('Sửa tên nếu cần. Giá trị không được chép về, mỗi lần gửi lấy từ kho.')
-          : t('Đánh dấu những thứ cần dùng. Đi qua thư mục khác vẫn giữ dấu đã chọn.')
+          ? t(
+              'Edit the names if needed. Values are not copied; each send fetches them from the store.',
+            )
+          : t('Mark what you need. Your marks stay when you move to another folder.')
       }
       submitLabel={
-        links ? t('Thêm {count} mục', { count: fresh.length }) : t('Tiếp: xem tên sẽ tạo')
+        links
+          ? t('Add {count} {count:item|items}', { count: fresh.length })
+          : t('Next: review the names')
       }
       submitDisabled={links ? fresh.length === 0 : picked.size === 0 || picked.size > MOST}
       busy={busy}
@@ -127,18 +133,18 @@ function Bulk({ store, close }: { store: KeystoreView; close: () => void }) {
       extra={
         links ? (
           <Button variant="ghost" onClick={() => setReading(null)}>
-            {t('Chọn lại')}
+            {t('Choose again')}
           </Button>
         ) : (
           <span className={styles.about} role="status">
             {busy
-              ? t('Đã đọc {done} trên {count}', { done, count: picked.size })
+              ? t('Read {done} of {count}', { done, count: picked.size })
               : picked.size > MOST
-                ? t('Đang chọn {count}, mỗi lượt nhiều nhất {most}', {
+                ? t('{count} selected, at most {most} at a time', {
                     count: picked.size,
                     most: MOST,
                   })
-                : t('Đang chọn {count}', { count: picked.size })}
+                : t('{count} selected', { count: picked.size })}
           </span>
         )
       }
@@ -148,31 +154,33 @@ function Bulk({ store, close }: { store: KeystoreView; close: () => void }) {
         <>
           {reading.failed[0] && (
             <Banner kind="warn">
-              {t('Không đọc được nên bỏ qua: {names}.', {
+              {t("Skipped because they couldn't be read: {names}.", {
                 names: reading.failed.map(({ name }) => name).join(', '),
               })}{' '}
               {reading.failed[0].reason}
             </Banner>
           )}
           <TextField
-            label={t('Tiền tố của tên')}
+            label={t('Name prefix')}
             value={prefix}
             onChange={setPrefix}
-            placeholder={t('ví dụ prod-')}
+            placeholder={t('e.g. prod-')}
             autoFocus
           />
-          <ul className={styles.preview} aria-label={t('Các mục sẽ thêm')}>
+          <ul className={styles.preview} aria-label={t('Items to add')}>
             {shown.map((link) => (
               <li key={link.place}>
                 {link.linked === null ? (
                   <input
                     className={styles.input}
-                    aria-label={t('Tên cho {place}', { place: link.place })}
+                    aria-label={t('Name for {place}', { place: link.place })}
                     value={nameOf(link)}
                     onChange={(event) => setTyped({ ...typed, [link.place]: event.target.value })}
                   />
                 ) : (
-                  <span className={styles.taken}>{t('Đã có: {name}', { name: link.linked })}</span>
+                  <span className={styles.taken}>
+                    {t('Already added: {name}', { name: link.linked })}
+                  </span>
                 )}
                 <span className={styles.place} title={link.place}>
                   {link.place}
@@ -181,12 +189,14 @@ function Bulk({ store, close }: { store: KeystoreView; close: () => void }) {
             ))}
           </ul>
           <TextField
-            label={t('Chỉ gửi tới')}
+            label={t('Only sent to')}
             value={domains}
             onChange={setDomains}
             mono
             placeholder="api.example.com, *.example.com"
-            hint={t('Chung cho mọi mục thêm lần này. Nên điền để giá trị chỉ tới được máy cần.')}
+            hint={t(
+              'Applies to every item added now. Recommended, so values only reach the hosts that need them.',
+            )}
           />
         </>
       ) : (

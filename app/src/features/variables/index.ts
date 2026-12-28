@@ -3,9 +3,9 @@ import { focusedText } from '@/editor/focused';
 import { provideTools } from '@/editor/tools';
 import { t } from '@/i18n';
 import type { Feature } from '@/shell/registry';
-import { english } from './english';
 import { extract } from './extract';
 import { openVariable } from './open';
+import { vietnamese } from './vietnamese';
 import './questions';
 import { followRename, renameVariable, showUses } from './rename';
 import { pickResponse } from './response/ResponsePicker';
@@ -22,14 +22,20 @@ provideTools({
 /** Những việc với một biến ở bất cứ ô chữ nào. */
 export const variables: Feature = {
   id: 'variables',
-  english,
+  vietnamese,
   textActions: [
-    { id: 'variable', order: 10, title: () => t('Lưu vào biến…'), icon: Variable, run: extract },
+    {
+      id: 'variable',
+      order: 10,
+      title: () => t('Save to variable…'),
+      icon: Variable,
+      run: extract,
+    },
   ],
   commands: [
     {
       id: 'variable.card',
-      title: () => t('Xem và sửa biến ở con trỏ'),
+      title: () => t('View and edit the variable at the cursor'),
       shortcut: 'Alt+Enter',
       icon: Braces,
       enabled: () => Boolean(focusedText()?.variable()),
@@ -41,7 +47,7 @@ export const variables: Feature = {
     },
     {
       id: 'variable.extract',
-      title: () => t('Tạo biến từ chữ đang chọn'),
+      title: () => t('Create a variable from the selection'),
       shortcut: 'Mod+Alt+E',
       icon: Variable,
       enabled: () => Boolean(focusedText()?.selected()),

@@ -18,8 +18,8 @@ export function ActivityTab() {
     <div className={styles.page}>
       {problem && <Banner kind="error">{problem}</Banner>}
       {versions && !versions.length && (
-        <EmptyState icon={Activity} title={t('Chưa có hoạt động nào')}>
-          {t('Tạo, sửa, chuyển, xóa hay nhập gì thì hiện ở đây.')}
+        <EmptyState icon={Activity} title={t('No activity yet')}>
+          {t('Anything you create, change, move, delete or import shows up here.')}
         </EmptyState>
       )}
       {versions && versions.length > 0 && (
@@ -44,7 +44,7 @@ export function ActivityLabel() {
   return (
     <>
       <Activity size={14} aria-hidden />
-      <span>{t('Hoạt động')}</span>
+      <span>{t('Activity')}</span>
     </>
   );
 }

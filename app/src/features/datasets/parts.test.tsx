@@ -122,7 +122,7 @@ test('xóa dataset đang được một cách chạy dùng thì kể ra và hỏ
   const work = removeDataset('d1');
 
   expect(await screen.findByText(/Kho \/ Hằng đêm/)).toBeInTheDocument();
-  await userEvent.click(screen.getByRole('button', { name: 'Hủy' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
   await work;
   expect(engine.paramsOf('item.remove')).toHaveLength(0);
 });

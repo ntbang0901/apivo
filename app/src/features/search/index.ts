@@ -3,11 +3,11 @@ import { t } from '@/i18n';
 import { showArea } from '@/shell/areas';
 import { type Feature, runCommand } from '@/shell/registry';
 import type { MenuEntry } from '@/ui/Menu';
-import { english } from './english';
 import { searchPlaces } from './places';
 import { canReplace, canUndo, replaceAll, undoReplace } from './replace';
 import { SearchView } from './SearchView';
 import { askSearch, setNext, useSearch, type Wanted } from './state';
+import { vietnamese } from './vietnamese';
 
 function openSearch(change: Partial<Wanted> = {}): void {
   showArea('sidebar', 'search');
@@ -30,11 +30,11 @@ function selected(): string {
 
 export const search: Feature = {
   id: 'search',
-  english,
+  vietnamese,
   sidebar: [
     {
       id: 'search',
-      title: () => t('Tìm kiếm'),
+      title: () => t('Search'),
       icon: Search,
       order: 30,
       place: 'tab',
@@ -44,7 +44,7 @@ export const search: Feature = {
   commands: [
     {
       id: 'search.open',
-      title: () => t('Tìm trong workspace'),
+      title: () => t('Search the workspace'),
       shortcut: 'Mod+Shift+F',
       icon: Search,
       menu: ['view', 120],
@@ -55,7 +55,7 @@ export const search: Feature = {
     },
     {
       id: 'search.replace',
-      title: () => t('Thay trong workspace'),
+      title: () => t('Replace in the workspace'),
       shortcut: 'Mod+Shift+H',
       icon: Replace,
       menu: ['view', 121],
@@ -67,7 +67,7 @@ export const search: Feature = {
     },
     {
       id: 'search.replaceAll',
-      title: () => t('Thay mọi chỗ đang chọn trong kết quả tìm'),
+      title: () => t('Replace every chosen search match'),
       icon: ReplaceAll,
       enabled: canReplace,
       run: () => {
@@ -77,7 +77,7 @@ export const search: Feature = {
     },
     {
       id: 'search.undo',
-      title: () => t('Hoàn tác lần thay gần nhất'),
+      title: () => t('Undo the last replace'),
       icon: Undo2,
       enabled: canUndo,
       run: () => undoReplace(),
@@ -94,9 +94,7 @@ export const search: Feature = {
         return [
           {
             label:
-              node.kind === 'collection'
-                ? t('Tìm trong collection này')
-                : t('Tìm trong folder này'),
+              node.kind === 'collection' ? t('Search this collection') : t('Search this folder'),
             icon: Search,
             onSelect: () => openSearch({ within: node.id }),
           },
@@ -108,7 +106,7 @@ export const search: Feature = {
     {
       id: 'replace',
       order: 20,
-      title: () => t('Tìm và thay'),
+      title: () => t('Find and replace'),
       icon: Replace,
       command: 'search.replace',
       run: () => runCommand('search.replace'),
@@ -119,7 +117,7 @@ export const search: Feature = {
       id: 'search',
       order: 10,
       icon: Search,
-      title: (text) => t('Tìm “{text}” trong cả workspace', { text }),
+      title: (text) => t('Search the whole workspace for “{text}”', { text }),
       run: (text) => openSearch({ text, within: null }),
     },
   ],

@@ -7,10 +7,12 @@ import { pickRequest } from './PickRequest';
 /** Hỏi request nào sẽ làm bản gốc của `node`. */
 export const pickOrigin = (node: TreeNode): Promise<string | undefined> =>
   pickRequest({
-    title: t('Chọn bản gốc cho “{name}”', { name: nameOf(node) }),
-    description: t('Phần viết riêng của request này được giữ nguyên, phần còn lại theo bản gốc.'),
-    submitLabel: t('Theo request này'),
-    label: t('Bản gốc'),
+    title: t('Choose an original for “{name}”', { name: nameOf(node) }),
+    description: t(
+      'The parts written here stay as they are. Everything else follows the original.',
+    ),
+    submitLabel: t('Follow this request'),
+    label: t('Original'),
     // Bản nào đang theo chính request này mà làm gốc của nó thì thành một vòng.
     accepts: (one) => !follows(one.id, node.id),
   });

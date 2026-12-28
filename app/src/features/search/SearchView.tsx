@@ -54,12 +54,12 @@ export function SearchView() {
     });
   return (
     <SidebarFrame
-      title={t('Tìm trong workspace')}
+      title={t('Search the workspace')}
       actions={
         <>
           {ids.length > 1 && (
             <IconButton
-              label={isFolded ? t('Mở hết') : t('Thu gọn hết')}
+              label={isFolded ? t('Expand all') : t('Collapse all')}
               icon={isFolded ? ChevronsUpDown : ChevronsDownUp}
               size="sm"
               onClick={foldAll}
@@ -67,7 +67,7 @@ export function SearchView() {
           )}
           {wanted.text && (
             <IconButton
-              label={t('Tìm lại từ đầu')}
+              label={t('Search again')}
               icon={Eraser}
               size="sm"
               onClick={() => {
@@ -88,7 +88,7 @@ export function SearchView() {
           {result && result.total > 0 && (
             <div className={styles.summary}>
               <span role="status">
-                {t('{count} chỗ trong {items} phần tử', {
+                {t('{count} {count:match|matches} in {items} {items:item|items}', {
                   count: formatNumber(result.total),
                   items: formatNumber(result.totalItems),
                 })}
@@ -102,7 +102,7 @@ export function SearchView() {
                   disabled={!chosen || busy}
                   onClick={() => void replaceAll()}
                 >
-                  {t('Thay {count} chỗ', { count: formatNumber(chosen) })}
+                  {t('Replace {count} {count:match|matches}', { count: formatNumber(chosen) })}
                 </Button>
               )}
             </div>

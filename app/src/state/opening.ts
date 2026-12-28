@@ -16,23 +16,23 @@ export async function openPath(given: string): Promise<boolean> {
       path: given,
     });
     if (isWorkspace) return await openWorkspace(path);
-    if (!exists) throw new Error(t('không thấy thư mục {path}', { path }));
+    if (!exists) throw new Error(t("the folder {path} doesn't exist", { path }));
     // Mở một thư mục con của workspace thì ý là chính workspace đó.
     if (inside) return await openWorkspace(inside);
     const agreed = await confirm({
-      title: t('Tạo workspace trong thư mục này?'),
+      title: t('Create a workspace in this folder?'),
       message: hasFiles
         ? t(
-            '{path} chưa phải là workspace. App sẽ thêm file {manifest} vào đó và không đụng tới file nào khác.',
+            '{path} is not a workspace yet. The app adds an {manifest} file there and touches nothing else.',
             { path },
           )
-        : t('{path} chưa phải là workspace. App sẽ tạo file {manifest} trong đó.', { path }),
-      confirmLabel: t('Tạo workspace'),
+        : t('{path} is not a workspace yet. The app creates an {manifest} file there.', { path }),
+      confirmLabel: t('Create workspace'),
     });
     if (!agreed) return false;
     return await createWorkspace(path, lastPart(path));
   } catch (error) {
-    toastError(t('Chưa mở được thư mục'), error);
+    toastError(t("Couldn't open the folder"), error);
     return false;
   }
 }
@@ -50,6 +50,6 @@ export async function startAt(given: string | null): Promise<void> {
 }
 
 export async function pickAndOpen(): Promise<void> {
-  const path = await platform.pickFolder({ title: t('Mở thư mục') });
+  const path = await platform.pickFolder({ title: t('Open folder') });
   if (path) await openPath(path);
 }

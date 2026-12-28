@@ -155,7 +155,7 @@ for (const theme of THEMES) {
     await page.keyboard.press('Meta+Enter');
     await expect(page.getByRole('button', { name: /^200/ })).toBeVisible();
     const pane = page.locator('[data-half="response"]');
-    const tabs = pane.getByRole('tablist', { name: 'Các mục của response' });
+    const tabs = pane.getByRole('tablist', { name: 'Response sections' });
     const button = (name: string | RegExp) => pane.getByRole('button', { name });
 
     const headers = tabs.getByRole('tab', { name: /Headers/ });
@@ -182,7 +182,7 @@ for (const theme of THEMES) {
     // Mở bằng chuột thì nhấn giữ đã mở menu.
     await page.keyboard.press('Escape');
 
-    const table = button('Bảng');
+    const table = button('Table');
     await check(page, 'nút bảng', table, { rest: '', hover: HOVER, press: SELECTED });
     await table.click();
     await away(page);
@@ -197,7 +197,7 @@ for (const theme of THEMES) {
 
     // Bấm chuột vào chữ thì không có vòng, đi phím tới thì có.
     await body.click();
-    const text = pane.getByRole('region', { name: 'Body của response' });
+    const text = pane.getByRole('region', { name: 'Response body' });
     const ring = () => text.evaluate((element) => getComputedStyle(element).boxShadow);
     await text.locator('.cm-line').first().click();
     expect.soft(await ring(), 'bấm chuột vào chữ').toBe('none');
@@ -206,8 +206,8 @@ for (const theme of THEMES) {
     expect.soft(await ring(), 'phím tới chữ').not.toBe('none');
 
     await status.click();
-    const value = page.getByRole('dialog', { name: 'Mã trạng thái' }).getByRole('button').first();
+    const value = page.getByRole('dialog', { name: 'Status code' }).getByRole('button').first();
     await value.hover();
-    expect.soft((await look(value)).ground, 'giá trị trong thẻ').toBe(await colorOf(page, HOVER));
+    expect.soft((await look(value)).ground, 'giá trị in thẻ').toBe(await colorOf(page, HOVER));
   });
 }

@@ -43,22 +43,22 @@ export function RemoveWorkspace({ known: { id, name, path }, close }: Props) {
   };
   return (
     <Dialog
-      title={t('Xóa workspace {name}?', { name })}
+      title={t('Delete the workspace {name}?', { name })}
       size="md"
       danger
-      submitLabel={t('Chuyển vào thùng rác')}
+      submitLabel={t('Move to Trash')}
       submitDisabled={!plan?.canTrash}
       busy={busy}
       onClose={close}
       onSubmit={() => void submit()}
-      extra={<Button onClick={() => void platform.reveal(path)}>{t('Xem trong thư mục')}</Button>}
+      extra={<Button onClick={() => void platform.reveal(path)}>{t('Show in folder')}</Button>}
     >
       {problem && <Banner kind="error">{problem}</Banner>}
       {!plan && !problem && <Spinner />}
       {plan && !plan.canTrash && (
         <Banner kind="warn">
           {t(
-            'App chưa dùng được thùng rác của máy này. Hãy tự xóa thư mục, rồi bỏ workspace khỏi danh sách.',
+            "The app can't use this machine's Trash yet. Delete the folder yourself, then remove the workspace from the list.",
           )}
         </Banner>
       )}
@@ -67,7 +67,7 @@ export function RemoveWorkspace({ known: { id, name, path }, close }: Props) {
           <Folder plan={plan} whole={whole} />
           {plan.others.length > 0 && !plan.onlyEntries && (
             <Checkbox
-              label={t('Xóa cả {count} thứ khác trong thư mục: {names}', {
+              label={t('Also delete the other items in the folder ({count}): {names}', {
                 count: plan.others.length,
                 names: listed(plan.others),
               })}
@@ -87,7 +87,7 @@ const SHOWN = 6;
 function listed(names: string[]): string {
   const shown = names.slice(0, SHOWN).join(', ');
   const more = names.length - SHOWN;
-  return more > 0 ? t('{names} và {more} thứ nữa', { names: shown, more }) : shown;
+  return more > 0 ? t('{names} and {more} more', { names: shown, more }) : shown;
 }
 
 function Part({ title, children }: { title: string; children: ReactNode }) {
@@ -101,21 +101,25 @@ function Part({ title, children }: { title: string; children: ReactNode }) {
 
 function Folder({ plan, whole }: { plan: RemovalPlan; whole: boolean }) {
   return (
-    <Part title={t('Vào thùng rác của máy, lấy lại được từ đó')}>
+    <Part title={t('Goes to the system Trash, where you can get it back')}>
       <p className={`mono selectable ${styles.path}`}>
         {whole ? plan.path : `${plan.path}/{${plan.entries.join(', ')}}`}
       </p>
       <ul>
-        {whole && plan.hasHistory && <li>{t('Gồm cả lịch sử Git nằm trong thư mục này.')}</li>}
+        {whole && plan.hasHistory && <li>{t('Includes the Git history in this folder.')}</li>}
         {whole && plan.companions.length > 0 && (
-          <li>{t('Gồm cả {names}.', { names: plan.companions.join(', ') })}</li>
+          <li>{t('Includes {names}.', { names: plan.companions.join(', ') })}</li>
         )}
-        {plan.changes ? <li>{t('{count} file chưa commit.', { count: plan.changes })}</li> : null}
+        {plan.changes ? <li>{t('Uncommitted files: {count}.', { count: plan.changes })}</li> : null}
         {!whole && plan.others.length > 0 && (
-          <li>{t('Giữ nguyên: {names}', { names: listed(plan.others) })}</li>
+          <li>{t('Left alone: {names}', { names: listed(plan.others) })}</li>
         )}
         {plan.onlyEntries && (
-          <li>{t('Chỉ xóa phần do app tạo ra, vì {reason}.', { reason: plan.onlyEntries })}</li>
+          <li>
+            {t('Only what this app created is deleted, because {reason}.', {
+              reason: plan.onlyEntries,
+            })}
+          </li>
         )}
       </ul>
     </Part>
@@ -124,13 +128,13 @@ function Folder({ plan, whole }: { plan: RemovalPlan; whole: boolean }) {
 
 function Local({ plan: { data } }: { plan: RemovalPlan }) {
   const lost = [
-    data.secrets && t('{count} giá trị bí mật', { count: data.secrets }),
-    data.drafts && t('{count} bản nháp chưa lưu', { count: data.drafts }),
-    data.history && t('{count} dòng lịch sử', { count: data.history }),
-    data.trash && t('{count} mục trong thùng rác của app', { count: data.trash }),
+    data.secrets && t('Secret values: {count}', { count: data.secrets }),
+    data.drafts && t('Unsaved drafts: {count}', { count: data.drafts }),
+    data.history && t('History entries: {count}', { count: data.history }),
+    data.trash && t("Items in the app's own trash: {count}", { count: data.trash }),
   ].filter((line) => typeof line === 'string');
   return (
-    <Part title={t('Mất hẳn khỏi máy này')}>
+    <Part title={t('Gone from this machine permanently')}>
       {lost.length > 0 ? (
         <ul>
           {lost.map((line) => (
@@ -138,7 +142,7 @@ function Local({ plan: { data } }: { plan: RemovalPlan }) {
           ))}
         </ul>
       ) : (
-        <p>{t('Không có giá trị bí mật, nháp hay lịch sử nào.')}</p>
+        <p>{t('No secret values, drafts or history.')}</p>
       )}
     </Part>
   );

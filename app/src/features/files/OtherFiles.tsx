@@ -26,7 +26,7 @@ function OtherFiles({ close }: { close: (path?: string) => void }) {
   const wanted = query.trim();
   const canCreate = value !== null && wanted !== '' && !value.includes(wanted);
   const create = async () => {
-    const made = await attempt(t('Chưa tạo được file'), () =>
+    const made = await attempt(t("Couldn't create the file"), () =>
       call('file.create', { path: wanted }),
     );
     if (!made) return;
@@ -35,21 +35,21 @@ function OtherFiles({ close }: { close: (path?: string) => void }) {
   };
   return (
     <Dialog
-      title={t('Sửa file khác trong workspace')}
+      title={t('Edit another file in the workspace')}
       size="md"
       onClose={() => close()}
       onSubmit={() => (shown[0] ? close(shown[0]) : void create())}
-      submitLabel={shown.length || !canCreate ? t('Mở§nút') : t('Tạo file')}
+      submitLabel={shown.length || !canCreate ? t('Open') : t('Create file')}
       submitDisabled={!shown.length && !canCreate}
     >
       <SearchField
-        label={t('Tìm file, hoặc gõ tên file mới')}
+        label={t('Find a file, or type the name of a new one')}
         value={query}
         onChange={setQuery}
         autoFocus
       />
       {problem && <p>{problem}</p>}
-      {value && !shown.length && !canCreate && <p>{t('Không có file nào khớp.')}</p>}
+      {value && !shown.length && !canCreate && <p>{t('No matching file.')}</p>}
       <ul className={styles.choices}>
         {shown.map((path) => (
           <li key={path}>
@@ -61,7 +61,7 @@ function OtherFiles({ close }: { close: (path?: string) => void }) {
         {canCreate && (
           <li>
             <Button variant="ghost" icon={FilePlus} onClick={() => void create()}>
-              {t('Tạo file {path}', { path: wanted })}
+              {t('Create {path}', { path: wanted })}
             </Button>
           </li>
         )}

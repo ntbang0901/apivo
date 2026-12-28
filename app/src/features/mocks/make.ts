@@ -12,7 +12,7 @@ import { showSection, startMock } from './state';
 /** A mock built from data copies its first rows into the code file, so say so before creating it. */
 export const copiesData = (): string =>
   t(
-    'Các dòng đầu được chép vào file .js của mock, file đó đi vào Git và được đồng bộ cùng workspace. Đừng dùng dữ liệu thật của người khác.',
+    "The first rows are copied into the mock's .js file, which goes into Git and is synced with the workspace. Don't use other people's real data.",
   );
 
 /**
@@ -24,7 +24,7 @@ export async function makeMock(
   { open = true, code }: { open?: boolean; code?: { mode: MockMode; sync: boolean } } = {},
 ): Promise<MadeMock | null> {
   const environment = activeEnvironment() ?? undefined;
-  const made = await attempt(t('Chưa dựng được mock'), () =>
+  const made = await attempt(t('Could not build the mock'), () =>
     call('mock.make', {
       from,
       ...(environment ? { environment } : {}),
@@ -61,7 +61,7 @@ export async function sendsOfDay(at: number): Promise<number[]> {
 }
 
 export async function makeFromDay(at: number): Promise<void> {
-  const ids = await attempt(t('Chưa đọc được lịch sử'), () => sendsOfDay(at));
+  const ids = await attempt(t("Couldn't read the history"), () => sendsOfDay(at));
   if (ids) await makeMock({ type: 'sends', ids });
 }
 

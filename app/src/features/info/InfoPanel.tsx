@@ -38,16 +38,16 @@ export function InfoPanel({ tab: { id } }: { tab: TabData }) {
       <Received id={id} />
       <EmptyState
         icon={Info}
-        title={t('Chưa lưu thành file')}
+        title={t('Not saved to a file yet')}
         actions={
           isOpen && (
             <Button icon={Save} onClick={() => void save(id)}>
-              {t('Lưu')}
+              {t('Save')}
             </Button>
           )
         }
       >
-        {t('Lưu rồi thì đường dẫn, ngày tạo và lịch sử sửa hiện ở đây.')}
+        {t('Once saved, its path, creation date and change history show up here.')}
       </EmptyState>
     </>
   );
@@ -67,7 +67,7 @@ function Place({ id }: { id: string }) {
   const nodes = useTree((state) => state.nodes);
   const path = pathTo(id, nodes);
   return (
-    <Group title={t('Vị trí')}>
+    <Group title={t('Location')}>
       <ol className={styles.path}>
         {path.map((node, depth) => (
           <li key={node.id} style={{ paddingLeft: depth * 14 }}>
@@ -95,32 +95,34 @@ function OnDisk({ id }: { id: string }) {
     <>
       <Group title="File">
         <dl className={styles.facts}>
-          <Fact name={t('Đường dẫn')} copy={facts.path} copyLabel={t('Chép đường dẫn')} mono>
+          <Fact name={t('Path')} copy={facts.path} copyLabel={t('Copy path')} mono>
             {facts.inside}
           </Fact>
-          <Fact name="ID" copy={id} copyLabel={t('Chép ID')} mono>
+          <Fact name="ID" copy={id} copyLabel={t('Copy ID')} mono>
             {id}
           </Fact>
-          <Fact name={t('Kích thước')}>{formatBytes(facts.size)}</Fact>
-          <Fact name={t('Tạo lúc')}>{when(createdAt(facts))}</Fact>
-          <Fact name={t('Sửa lúc')}>{when(facts.modified)}</Fact>
+          <Fact name={t('Size')}>{formatBytes(facts.size)}</Fact>
+          <Fact name={t('Created')}>{when(createdAt(facts))}</Fact>
+          <Fact name={t('Modified')}>{when(facts.modified)}</Fact>
         </dl>
         <div className={styles.actions}>
           <Button
             size="sm"
             icon={SquarePen}
-            onClick={() => void attempt(t('Chưa mở được file'), () => call('item.edit', { id }))}
+            onClick={() =>
+              void attempt(t("Couldn't open the file"), () => call('item.edit', { id }))
+            }
           >
-            {t('Mở bằng trình soạn thảo')}
+            {t('Open in text editor')}
           </Button>
           <Button
             size="sm"
             icon={FolderOpen}
             onClick={() =>
-              void attempt(t('Chưa mở được thư mục'), () => platform.reveal(facts.path))
+              void attempt(t("Couldn't open the folder"), () => platform.reveal(facts.path))
             }
           >
-            {t('Hiện trong thư mục')}
+            {t('Show in folder')}
           </Button>
         </div>
       </Group>
@@ -140,9 +142,9 @@ function History({ facts: { git } }: { facts: ItemFacts }) {
       <Group title="Git">
         <p className={styles.note}>
           {git.state === 'new'
-            ? t('File này chưa được commit lần nào.')
+            ? t('This file has never been committed.')
             : t(
-                'Chưa hỏi được Git về file này. Có thể máy chưa cài Git, hoặc Git trả lời quá lâu.',
+                "Couldn't ask Git about this file. Git may not be installed, or it took too long to answer.",
               )}
         </p>
       </Group>
@@ -152,12 +154,12 @@ function History({ facts: { git } }: { facts: ItemFacts }) {
   return (
     <Group title="Git">
       <dl className={styles.facts}>
-        <Fact name={t('Số commit')}>{formatNumber(commits)}</Fact>
-        <Fact name={t('Sửa gần nhất')}>
+        <Fact name={t('Commits')}>{formatNumber(commits)}</Fact>
+        <Fact name={t('Last change')}>
           <CommitLine commit={changed} />
         </Fact>
         {commits > 1 && (
-          <Fact name={t('Thêm vào từ')}>
+          <Fact name={t('Added by')}>
             <CommitLine commit={created} />
           </Fact>
         )}
@@ -178,7 +180,7 @@ function CommitLine({ commit: { id, at, author, title } }: { commit: Commit }) {
 }
 
 const when = (at: number | null) =>
-  at === null ? t('Không rõ') : formatDate(at, { dateStyle: 'medium', timeStyle: 'short' });
+  at === null ? t('Unknown') : formatDate(at, { dateStyle: 'medium', timeStyle: 'short' });
 
 interface FactProps {
   name: string;

@@ -15,16 +15,16 @@ export function SendsTo({ id }: { id: string }) {
   const { url } = preview;
   return (
     <p className={styles.sendsTo}>
-      <span>{t('Sẽ gửi tới')}</span>
+      <span>{t('Sends to')}</span>
       <code className="selectable" title={url}>
         {url}
       </code>
       <IconButton
-        label={t('Chép địa chỉ này')}
+        label={t('Copy this URL')}
         icon={Copy}
         size="sm"
         // Giá trị bí mật đã che từ phần ruột, nên bản chép cũng che.
-        onClick={() => void copyText(url, t('Đã sao chép'))}
+        onClick={() => void copyText(url, t('Copied'))}
       />
     </p>
   );

@@ -20,7 +20,7 @@ interface Answer {
 export async function askAndSave(ids: number[]): Promise<void> {
   const [first] = ids;
   if (first === undefined) return;
-  const sent = await attempt(t('Chưa mở được lần gửi này'), () =>
+  const sent = await attempt(t("Couldn't open this send"), () =>
     call('history.request', { id: first }),
   );
   if (!sent) return;
@@ -49,14 +49,16 @@ function SaveDialog({ count, initial, close }: Props) {
   const [name, setName] = useState(initial.name);
   return (
     <PlaceDialog
-      title={name === null ? t('Lưu {count} request vào collection', { count }) : t('Lưu request')}
+      title={
+        name === null ? t('Save {count} requests to a collection', { count }) : t('Save request')
+      }
       initial={initial.parent}
       disabled={name?.trim() === ''}
       onClose={() => close()}
       onSubmit={(parent) => close({ parent, name: name?.trim() ?? null })}
     >
       {name !== null && (
-        <TextField label={t('Tên')} value={name} onChange={setName} autoFocus selectOnFocus />
+        <TextField label={t('Name')} value={name} onChange={setName} autoFocus selectOnFocus />
       )}
     </PlaceDialog>
   );

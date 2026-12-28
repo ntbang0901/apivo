@@ -84,7 +84,7 @@ export function BytesView({ id, size }: { id: string; size: number }) {
       ref={box}
       // biome-ignore lint/a11y/noNoninteractiveTabindex: cần con trỏ ở đây để cuộn bằng bàn phím
       tabIndex={0}
-      aria-label={t('Từng byte của body')}
+      aria-label={t('Bytes of the body')}
       className={styles.bytes}
       onKeyDown={keyDown}
       onScroll={({ currentTarget: { scrollTop } }) => {

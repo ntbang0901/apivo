@@ -36,40 +36,40 @@ test('giá trị Current được gửi đi, file giữ Initial cho tới khi Pe
   const tree = page.getByRole('tree', { name: 'Collections' });
   const variables = async () => {
     await tree.getByRole('treeitem', { name: 'Cửa hàng', exact: true }).dblclick();
-    await page.getByRole('tab', { name: /^Biến/ }).click();
+    await page.getByRole('tab', { name: /^Variables/ }).click();
   };
   const current = (row: number) => page.getByRole('combobox', { name: `Current, dòng ${row}` });
 
   await variables();
-  await page.getByRole('button', { name: 'Hai cột Initial và Current' }).click();
+  await page.getByRole('button', { name: 'Initial and Current columns' }).click();
   await current(1).fill('rieng');
   await current(2).fill('81');
-  await page.getByLabel('Giá trị bí mật, dòng 3').fill('rat-kin');
+  await page.getByLabel('Secret value, row 3').fill('rat-kin');
   await current(1).click();
 
   // Bấm đúp mở tab thì cây gập lại, bấm thêm một lần để mở ra.
   await tree.getByRole('treeitem', { name: 'Cửa hàng', exact: true }).click();
   await tree.getByRole('treeitem', { name: /Xem sách/ }).click();
-  await page.getByRole('button', { name: 'Gửi', exact: true }).click();
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
   await expect.poll(() => server.received.at(-1)?.path).toBe('/books?g=rieng&c=81');
   expect(filesOf(workspace.path)).toContain('chung');
   expect(filesOf(workspace.path)).not.toContain('rieng');
 
   await variables();
   await page.getByRole('button', { name: 'Persist all' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Ghi vào file' }).click();
-  await expect(page.getByText('Đã ghi 2 giá trị vào Initial')).toBeVisible();
+  await page.getByRole('dialog').getByRole('button', { name: 'Write to file' }).click();
+  await expect(page.getByText('Wrote 2 values into Initial')).toBeVisible();
   expect(filesOf(workspace.path)).toContain('rieng');
   expect(filesOf(workspace.path)).not.toContain('rat-kin');
 
-  await page.getByRole('button', { name: 'Hoàn tác' }).click();
+  await page.getByRole('button', { name: 'Undo' }).click();
   await expect.poll(() => filesOf(workspace.path)).not.toContain('rieng');
   await expect(current(1)).toHaveValue('rieng');
 
   await page.getByRole('button', { name: 'Reset all' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Bỏ', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Clear', exact: true }).click();
   await expect(current(1)).toHaveValue('');
   await expect(current(1)).toHaveAttribute('placeholder', 'chung');
-  await page.getByRole('button', { name: 'Hoàn tác' }).click();
+  await page.getByRole('button', { name: 'Undo' }).click();
   await expect(current(2)).toHaveValue('81');
 });

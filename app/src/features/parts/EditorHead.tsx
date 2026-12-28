@@ -59,7 +59,7 @@ export function EditorHead({ id, icon, label, onRename, children }: Props) {
         shortcut={keys}
         onClick={() => void save(id)}
       >
-        {t('Lưu')}
+        {t('Save')}
       </Button>
     </header>
   );

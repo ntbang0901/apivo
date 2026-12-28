@@ -29,12 +29,12 @@ it('xuất không mã hóa thì phải gõ xác nhận, gõ thiếu dấu cũng 
   vi.spyOn(platform, 'pickSavePath').mockResolvedValue('/nha/ket.json');
   const vault = start([vaultItem('Khóa')], {}, { 'vault.export': () => ({ linked: 0, count: 1 }) });
   void exportVault();
-  await userEvent.click(await screen.findByRole('radio', { name: 'Không mã hóa' }));
-  const go = screen.getByRole('button', { name: 'Chọn nơi lưu…' });
+  await userEvent.click(await screen.findByRole('radio', { name: 'Not encrypted' }));
+  const go = screen.getByRole('button', { name: 'Choose where to save…' });
   expect(go).toBeDisabled();
   await type(/^Gõ “không mã hóa”/, 'khong ma hoa');
   await userEvent.click(go);
-  expect(await screen.findByText(/File này chứa giá trị thật/)).toBeVisible();
+  expect(await screen.findByText(/This file contains the real values/)).toBeVisible();
   expect(vault.paramsOf('vault.export')).toEqual([{ path: '/nha/ket.json', plain: true }]);
 });
 
@@ -43,8 +43,8 @@ it('hai lần gõ mật khẩu của file khác nhau thì chưa cho xuất', asy
   void exportVault();
   await type('Mật khẩu của file', 'mot-hai-ba');
   await type('Gõ lại mật khẩu', 'mot-hai');
-  expect(screen.getByText('Hai lần gõ khác nhau')).toBeVisible();
-  expect(screen.getByRole('button', { name: 'Chọn nơi lưu…' })).toBeDisabled();
+  expect(screen.getByText("The two don't match")).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Choose where to save…' })).toBeDisabled();
   await userEvent.keyboard('{Escape}');
 });
 
@@ -66,8 +66,8 @@ it('nhập file có mã hóa: hỏi mật khẩu, xem trước, rồi giữ bả
   void importVault();
   await type('Mật khẩu của file', 'mk{Enter}');
   expect(await screen.findByText('Lạ: Thiếu tên')).toBeVisible();
-  await userEvent.click(screen.getByRole('button', { name: 'Nhập 1 mục' }));
-  expect(await screen.findByText('Đã nhập 1 mục vào két')).toBeVisible();
+  await userEvent.click(screen.getByRole('button', { name: 'Import 1 item' }));
+  expect(await screen.findByText('Imported 1 item into the vault')).toBeVisible();
   expect(vault.paramsOf('vault.import')).toEqual([
     { path: '/nha/ket.json', password: 'mk', onTaken: 'keep' },
   ]);
@@ -79,16 +79,16 @@ it('đóng hộp mã khôi phục khi chưa cất thì nhắc và cho tạo mã 
   await type('Mật khẩu mới', 'mat khau dai');
   await type('Gõ lại mật khẩu mới', 'mat khau dai{Enter}');
   expect(await screen.findByText('AAAA-BBBB')).toBeVisible();
-  expect(screen.getByRole('button', { name: 'Xong' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Done' })).toBeDisabled();
   await userEvent.keyboard('{Escape}');
-  expect(await screen.findByText('Bạn chưa cất mã khôi phục')).toBeVisible();
+  expect(await screen.findByText("You haven't stored the recovery code")).toBeVisible();
   expect(screen.queryByText('AAAA-BBBB')).toBeNull();
 });
 
 it('đặt lại két chỉ chạy sau khi gõ đúng câu xác nhận', async () => {
   const vault = start([vaultItem('Khóa')]);
   void resetVault();
-  const go = await screen.findByRole('button', { name: 'Xóa mọi giá trị' });
+  const go = await screen.findByRole('button', { name: 'Delete all values' });
   await type(/^Gõ “đặt lại két”/, 'dat lai');
   expect(go).toBeDisabled();
   await type(/^Gõ “đặt lại két”/, ' ket');

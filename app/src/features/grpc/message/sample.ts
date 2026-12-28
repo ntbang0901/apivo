@@ -41,9 +41,9 @@ export async function fillSample(id: string, method: GrpcMethod, replace = false
     setMessage(id, index, { text });
     filled.set(id, text);
     if (!isUntouched) {
-      undoable(t('Đã thay bằng message mẫu'), () => setMessage(id, index, { text: before }));
+      undoable(t('Replaced with a sample message'), () => setMessage(id, index, { text: before }));
     }
   } catch (error) {
-    toastError(t('Chưa dựng được message mẫu'), error);
+    toastError(t('Could not build a sample message'), error);
   }
 }

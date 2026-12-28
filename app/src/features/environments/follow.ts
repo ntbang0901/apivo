@@ -32,12 +32,12 @@ function follow(active: TabData | null): void {
   const [preferred] = pins;
   if (!preferred || (before && pins.includes(before))) return;
   chooseEnvironment(preferred);
-  hide = toast(t('Đã chuyển sang môi trường {name}', { name: nodeOf(preferred)?.name ?? '' }), {
-    description: t('Đây là môi trường mặc định của {collection}.', {
+  hide = toast(t('Switched to environment {name}', { name: nodeOf(preferred)?.name ?? '' }), {
+    description: t('It is the default environment of {collection}.', {
       collection: nodeOf(collection)?.name ?? '',
     }),
     action: {
-      label: t('Quay lại§môi trường trước'),
+      label: t('Switch back'),
       run: () => {
         refused.add(collection);
         chooseEnvironment(before);

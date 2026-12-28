@@ -38,7 +38,7 @@ beforeEach(async () => {
   fillKnown(list);
   useSwitcher.setState({ open: false });
   render(<WorkspaceSwitcher />);
-  await userEvent.click(screen.getByRole('button', { name: /Đổi workspace/ }));
+  await userEvent.click(screen.getByRole('button', { name: /Switch workspace/ }));
   await vi.waitFor(() => expect(screen.getByRole('combobox')).toHaveFocus());
 });
 
@@ -69,7 +69,7 @@ describe('hộp đổi workspace', () => {
     await userEvent.keyboard('du-an/kho');
     expect(pointed()).toHaveTextContent('Kho hàng');
     await userEvent.keyboard('zzz');
-    expect(screen.getByText('Không có workspace nào khớp')).toBeInTheDocument();
+    expect(screen.getByText('No matching workspace')).toBeInTheDocument();
   });
 
   it('chỉ đọc bên trong workspace đang được trỏ tới', async () => {
@@ -80,9 +80,9 @@ describe('hộp đổi workspace', () => {
 
   it('mũi tên phải sang khung xem trước, lên xuống giữa các nút, trái là về ô tìm', async () => {
     await userEvent.keyboard('{ArrowRight}');
-    expect(screen.getByRole('button', { name: 'Mở' })).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Open' })).toHaveFocus();
     await userEvent.keyboard('{ArrowDown}');
-    expect(screen.getByRole('button', { name: 'Mở ở cửa sổ mới' })).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Open in new window' })).toHaveFocus();
     await userEvent.keyboard('{ArrowLeft}');
     expect(screen.getByRole('combobox')).toHaveFocus();
   });
@@ -92,6 +92,6 @@ describe('hộp đổi workspace', () => {
     await userEvent.keyboard('da mat{Meta>}{Enter}{/Meta}');
     expect(open).not.toHaveBeenCalled();
     expect(apart).not.toHaveBeenCalled();
-    expect(pick).toHaveBeenCalledWith({ title: 'Đã mất đang ở thư mục nào?' });
+    expect(pick).toHaveBeenCalledWith({ title: 'Which folder is Đã mất in?' });
   });
 });

@@ -9,7 +9,7 @@ export const useRoot = () => useSession(({ workspace }) => workspace?.path ?? ''
 export function usePickFiles(): (many: boolean) => Promise<string[]> {
   const root = useRoot();
   return async (many) => {
-    const files = await platform.pickFiles({ title: t('Chọn file để gửi'), start: root, many });
+    const files = await platform.pickFiles({ title: t('Choose files to send'), start: root, many });
     return files.map((file) => toStored(file, root));
   };
 }

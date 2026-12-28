@@ -46,7 +46,7 @@ test('tên tab do tính năng vẽ bị hỏng thì danh sách tab vẫn còn', 
       onClose={none}
     />,
   );
-  expect(screen.getByRole('button', { name: 'Đóng tab Kho hỏng' })).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Close tab Kho hỏng' })).toBeVisible();
 });
 
 test('lớp phủ lúc kéo file bị hỏng thì cửa sổ vẫn còn', () => {

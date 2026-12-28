@@ -19,7 +19,7 @@ export async function showValue(title: string, text: string): Promise<void> {
       onClose={() => close()}
       extra={
         <Button icon={Copy} onClick={() => void copyText(text)}>
-          {t('Chép')}
+          {t('Copy')}
         </Button>
       }
     >
@@ -48,7 +48,7 @@ export function OpenedValue({ text }: { text: string }) {
 function Plain({ text }: { text: string }) {
   return (
     <pre className={styles.value}>
-      {text.slice(0, MOST_TEXT) || <span className={styles.empty}>{t('Trống')}</span>}
+      {text.slice(0, MOST_TEXT) || <span className={styles.empty}>{t('Empty')}</span>}
       {text.length > MOST_TEXT && '…'}
     </pre>
   );

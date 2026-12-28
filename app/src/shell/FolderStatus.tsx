@@ -8,11 +8,11 @@ export function FolderStatus() {
   return (
     <StatusButton
       icon={FolderOpen}
-      title={t('Mở thư mục')}
+      title={t('Open folder')}
       shortcut={useShortcut('workspace.open')}
       onClick={() => runCommand('workspace.open')}
     >
-      {t('Mở thư mục')}
+      {t('Open folder')}
     </StatusButton>
   );
 }

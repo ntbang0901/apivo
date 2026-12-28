@@ -65,8 +65,8 @@ export function useRows<T extends object>({ rows, onChange, blank, fixed = false
         const now = latest.current;
         now.onChange(now.rows.toSpliced(index, 0, removed));
       };
-      const action = { label: t('Hoàn tác'), run };
-      offers.current.push(toast(t('Đã xóa một dòng'), { action }));
+      const action = { label: t('Undo'), run };
+      offers.current.push(toast(t('Row deleted'), { action }));
     },
     /** `over` thì những dòng mới thế chỗ dòng đang đứng, vì dòng đó còn trống. */
     insert(index: number, added: T[], over = false): void {

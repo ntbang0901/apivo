@@ -22,14 +22,14 @@ interface InsideProps {
 export function Inside({ tree, chosen, onToggle }: InsideProps) {
   if (tree.collections.length + tree.environments.length === 0) {
     return (
-      <EmptyState icon={Folders} title={t('Workspace này còn trống')}>
-        {t('Chưa có collection hay môi trường nào để lấy.')}
+      <EmptyState icon={Folders} title={t('This workspace is empty')}>
+        {t('No collections or environments to take.')}
       </EmptyState>
     );
   }
   const groups = [
     { title: 'Collection', ids: tree.collections },
-    { title: t('Môi trường'), ids: tree.environments },
+    { title: t('Environments'), ids: tree.environments },
   ];
   return groups
     .filter(({ ids }) => ids.length > 0)
@@ -68,7 +68,7 @@ function Row({ tree, node, chosen, onToggle }: RowProps) {
         <button
           type="button"
           aria-expanded={open}
-          aria-label={t('Xem bên trong {name}', { name })}
+          aria-label={t('Show what is in {name}', { name })}
           className={styles.expand}
           disabled={!node.children.length}
           onClick={() => setOpen(!open)}
@@ -78,11 +78,14 @@ function Row({ tree, node, chosen, onToggle }: RowProps) {
         <Checkbox label={name} checked={chosen} disabled={problem !== null} onChange={onToggle} />
         {problem ? (
           <span className={styles.broken}>
-            <TriangleAlert size={13} aria-hidden /> {t('File bị hỏng nên chưa lấy được')}
+            <TriangleAlert size={13} aria-hidden />{' '}
+            {t("The file is broken, so it can't be taken yet")}
           </span>
         ) : (
           base !== null && (
-            <span className={styles.count}>{t('{count} request', { count: base })}</span>
+            <span className={styles.count}>
+              {t('{count} {count:request|requests}', { count: base })}
+            </span>
           )
         )}
       </div>
@@ -104,7 +107,7 @@ function Contents({ tree, id }: { tree: TreeView; id: string }) {
         </li>
       ))}
       {lines.length > SHOWN_INSIDE && (
-        <li>{t('và {count} mục nữa', { count: lines.length - SHOWN_INSIDE })}</li>
+        <li>{t('and {count} more', { count: lines.length - SHOWN_INSIDE })}</li>
       )}
     </ul>
   );

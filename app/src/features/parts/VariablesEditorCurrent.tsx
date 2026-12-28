@@ -35,7 +35,7 @@ export function CurrentCell({ scope, row, rows, index, local, variables }: Props
       return;
     }
     const value = likeBefore(text, local?.value ?? row.value);
-    await attempt(t('Chưa cất được giá trị'), async () => {
+    await attempt(t("Couldn't store the value"), async () => {
       await call('variables.set', { scope, name: row.name, value, secret: false });
       setDraft((now) => (now === text ? null : now));
     });
@@ -44,7 +44,7 @@ export function CurrentCell({ scope, row, rows, index, local, variables }: Props
 
   const { persist: differs, reset: own } = changeable(rows, local ? [local] : []);
   const placeholder = () => {
-    if (local?.removed) return t('Script đã xóa biến trên máy này');
+    if (local?.removed) return t('A script unset this variable on this machine');
     return has ? '' : valueText(row.value);
   };
   return (
@@ -58,7 +58,7 @@ export function CurrentCell({ scope, row, rows, index, local, variables }: Props
         <VariableField
           plain
           multiline
-          label={t('Current, dòng {row}', { row: index + 1 })}
+          label={t('Current, row {row}', { row: index + 1 })}
           value={draft ?? saved}
           onChange={type}
           variables={variables}
@@ -70,14 +70,14 @@ export function CurrentCell({ scope, row, rows, index, local, variables }: Props
       {(differs.length > 0 || own.length > 0) && (
         <div className={styles.rowActions}>
           {differs.length > 0 && (
-            <Tooltip content={t('Ghi giá trị Current vào Initial, tức vào file')}>
+            <Tooltip content={t('Write the Current value into Initial, which is in the file')}>
               <button type="button" onClick={() => void persist(scope, rows, differs)}>
                 Persist
               </button>
             </Tooltip>
           )}
           {own.length > 0 && (
-            <Tooltip content={t('Bỏ giá trị Current, dùng lại Initial')}>
+            <Tooltip content={t('Drop the Current value and use Initial again')}>
               <button type="button" onClick={() => void reset(scope, own)}>
                 Reset
               </button>

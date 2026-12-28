@@ -23,7 +23,7 @@ test('object có số dài được thụt vào mà số còn nguyên, số tron
     expect(screen.getByText(/^{\s+"id": 12345678901234567890\s+}$/)).toBeVisible(),
   );
   rerender(<OpenedValue text='{"ts":"1700000000.123456"}' />);
-  expect(screen.getByRole('button', { name: '1 trường' })).toBeVisible();
+  expect(screen.getByRole('button', { name: '1 field' })).toBeVisible();
   expect(engine.paramsOf('text.format')).toHaveLength(1);
 });
 
@@ -38,12 +38,12 @@ test('bảng và danh sách sự kiện đọc hỏng thì có nút thử lại'
     'response.events': () => answer({ total: 0, found: 0, kinds: [], page: [] }),
   });
   for (const [shown, after] of [
-    [<TableView key="bảng" view={view} />, 'Bảng này chưa có dòng nào'],
+    [<TableView key="bảng" view={view} />, 'This table has no rows'],
     [<EventsView key="sự kiện" view={view} />, 'Không có sự kiện nào'],
   ] as const) {
     isLost = true;
     const { unmount } = render(shown);
-    const retry = await screen.findByRole('button', { name: 'Thử lại' });
+    const retry = await screen.findByRole('button', { name: 'Try again' });
     isLost = false;
     await userEvent.click(retry);
     expect(await screen.findByText(after)).toBeVisible();
@@ -58,7 +58,7 @@ test('tiếng và phim không phát được thì nói rõ thay vì để trình
     const info = { kind, charset: '', svg: false } as ViewInfo;
     const { container, unmount } = render(<Preview view={view} info={info} />);
     fireEvent.error(container.querySelector(kind) as HTMLElement);
-    expect(screen.getByText('Không phát được nội dung này')).toBeVisible();
+    expect(screen.getByText("This content can't be played")).toBeVisible();
     unmount();
   }
 });
@@ -66,8 +66,8 @@ test('tiếng và phim không phát được thì nói rõ thay vì để trình
 test('chỉ nhận được một đoạn của phim thì nói vậy thay vì để khung đen', () => {
   fakeEngine();
   for (const [piece, words] of [
-    ['opening', 'Response này chỉ là phần đầu của file'],
-    ['middle', 'Response này chỉ là một đoạn giữa của file'],
+    ['opening', 'This response is only the start of the file'],
+    ['middle', 'This response is only a middle part of the file'],
   ] as const) {
     const info = { kind: 'video', charset: '', svg: false, piece } as ViewInfo;
     const { container, unmount } = render(<Preview view={view} info={info} />);

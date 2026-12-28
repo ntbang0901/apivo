@@ -19,17 +19,17 @@ const ENDINGS: Record<RunFormat, string> = {
 const fileName = (name: string) => name.replace(/[\\/:*?"<>|\s]+/g, '-').slice(0, 80) || 'run';
 
 async function exportRun({ id, name }: RunEntry, format: RunFormat): Promise<void> {
-  await attempt(t('Chưa xuất được kết quả'), async () => {
+  await attempt(t("Couldn't export the results"), async () => {
     const path = await platform.pickSavePath({
-      title: t('Xuất kết quả chạy'),
+      title: t('Export run results'),
       name: `${fileName(name)}.${ENDINGS[format]}`,
     });
     if (!path) return;
     await call('run.export', { run: id, format, path });
-    toast(t('Đã xuất kết quả'), {
+    toast(t('Results exported'), {
       kind: 'ok',
-      description: t('{path}. Giá trị bí mật đã được che.', { path }),
-      action: { label: t('Hiện file'), run: () => void platform.reveal(path) },
+      description: t('{path}. Secret values are hidden.', { path }),
+      action: { label: t('Show file'), run: () => void platform.reveal(path) },
     });
   });
 }
@@ -40,19 +40,19 @@ export const exportMenu = (entry: RunEntry): MenuEntry[] => {
     onSelect: () => void exportRun(entry, format),
   });
   return [
-    one(t('JSON, mở lại được trong app…'), 'json'),
-    one(t('HTML, để gửi cho người khác xem…'), 'html'),
-    one(t('JUnit, cho hệ thống CI…'), 'junit'),
-    one(t('CSV, mở bằng bảng tính…'), 'csv'),
-    one(t('HAR, mọi lượt gửi qua mạng…'), 'har'),
+    one(t('JSON, can be opened here again…'), 'json'),
+    one(t('HTML, to share with others…'), 'html'),
+    one(t('JUnit, for CI systems…'), 'junit'),
+    one(t('CSV, for spreadsheets…'), 'csv'),
+    one(t('HAR, all network traffic…'), 'har'),
   ];
 };
 
 /** Mở lại kết quả đã xuất từ app này, hoặc file kết quả của Newman và Postman. */
 export async function importRun(): Promise<void> {
-  await attempt(t('Chưa mở được file kết quả'), async () => {
+  await attempt(t("Couldn't open the results file"), async () => {
     const [path] = await platform.pickFiles({
-      title: t('Chọn file kết quả chạy'),
+      title: t('Choose a run results file'),
       types: [{ name: 'JSON', extensions: ['json'] }],
     });
     if (!path) return;

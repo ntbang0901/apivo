@@ -21,7 +21,9 @@ export function CallButtons({ id }: { id: string }) {
   const careful = {
     'data-careful': real ? true : undefined,
     style: real?.color ? ({ '--careful': real.color } as CSSProperties) : undefined,
-    title: real ? t('Đang dùng môi trường thật: {name}', { name: namedOr(real.name) }) : undefined,
+    title: real
+      ? t('Using a production environment: {name}', { name: namedOr(real.name) })
+      : undefined,
   };
   if (!running) {
     return (
@@ -32,7 +34,7 @@ export function CallButtons({ id }: { id: string }) {
           shortcut={keys}
           onClick={() => void startCall(id)}
         >
-          {t('Gọi')}
+          {t('Invoke')}
         </Button>
       </div>
     );
@@ -49,16 +51,16 @@ export function CallButtons({ id }: { id: string }) {
               onMouseDown={keepCaret}
               onClick={() => void sayChosen(id)}
             >
-              {t('Gửi tin')}
+              {t('Send message')}
             </Button>
           </span>
           <Button icon={CheckCheck} onClick={() => void finishSending(id)}>
-            {t('Kết thúc gửi')}
+            {t('Finish sending')}
           </Button>
         </>
       )}
       <Button icon={Square} shortcut={stopKeys} onClick={() => void cancelCall(id)}>
-        {t('Hủy')}
+        {t('Cancel')}
         <Elapsed id={id} />
       </Button>
     </div>

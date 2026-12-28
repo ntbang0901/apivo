@@ -67,7 +67,7 @@ export function EnvRows({ variables, onChange }: Props) {
               <Cell>
                 <input
                   className={styles.input}
-                  aria-label={t('Tên, dòng {row}', { row: index + 1 })}
+                  aria-label={t('Name, row {row}', { row: index + 1 })}
                   value={row.name}
                   spellCheck={false}
                   autoComplete="off"
@@ -85,7 +85,7 @@ export function EnvRows({ variables, onChange }: Props) {
               </Cell>
               <Cell className={styles.secret}>
                 <Checkbox
-                  label={t('Giữ bí mật {name}', { name: row.name })}
+                  label={t('Keep {name} secret', { name: row.name })}
                   hideLabel
                   checked={row.secret}
                   onChange={(secret) => change(index, { secret })}
@@ -113,7 +113,7 @@ function ValueInput({ row, index, shown, onReveal, onChange }: ValueProps) {
     <div className={styles.value}>
       <input
         className={styles.input}
-        aria-label={t('Giá trị, dòng {row}', { row: index + 1 })}
+        aria-label={t('Value, row {row}', { row: index + 1 })}
         type={row.secret && !shown ? 'password' : 'text'}
         value={row.value}
         spellCheck={false}
@@ -122,7 +122,7 @@ function ValueInput({ row, index, shown, onReveal, onChange }: ValueProps) {
       />
       {row.secret && (
         <IconButton
-          label={shown ? t('Che giá trị') : t('Hiện giá trị')}
+          label={shown ? t('Hide value') : t('Show value')}
           icon={shown ? EyeOff : Eye}
           size="sm"
           onClick={onReveal}

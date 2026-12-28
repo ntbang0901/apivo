@@ -41,7 +41,7 @@ export function Fields({ problem, current, onKeyDown }: Props) {
     <>
       <div className={styles.inputs}>
         <IconButton
-          label={replacing ? t('Đóng ô thay') : t('Mở ô thay')}
+          label={replacing ? t('Hide the replace field') : t('Show the replace field')}
           icon={ChevronRight}
           size="sm"
           aria-expanded={replacing}
@@ -55,7 +55,7 @@ export function Fields({ problem, current, onKeyDown }: Props) {
         <div className={styles.lines}>
           <PlainField
             ref={input}
-            label={t('Chữ cần tìm')}
+            label={t('Text to find')}
             value={wanted.text}
             onChange={(text) => want({ text })}
             error={problem}
@@ -66,11 +66,13 @@ export function Fields({ problem, current, onKeyDown }: Props) {
           {replacing && (
             <PlainField
               autoFocus={wanted.text !== ''}
-              label={t('Thay bằng')}
+              label={t('Replace with')}
               value={next}
               onChange={setNext}
               hint={
-                wanted.regex ? t('$1 là nhóm thứ nhất trong ngoặc, $& là cả đoạn khớp.') : undefined
+                wanted.regex
+                  ? t('$1 is the first group in brackets, $& is the whole match.')
+                  : undefined
               }
             />
           )}
@@ -78,24 +80,28 @@ export function Fields({ problem, current, onKeyDown }: Props) {
       </div>
       <div className={styles.options}>
         <Option
-          label={t('Phân biệt hoa thường')}
+          label={t('Match case')}
           on={wanted.exactCase}
           onClick={() => want({ exactCase: !wanted.exactCase })}
         >
           Aa
         </Option>
         <Option
-          label={t('Phân biệt dấu tiếng Việt')}
+          label={t('Match diacritics')}
           on={usesMarks(wanted)}
           onClick={() => want({ marks: !usesMarks(wanted) })}
         >
-          {t('ắ')}
+          {t('é')}
         </Option>
-        <Option label={t('Cả từ')} on={wanted.word} onClick={() => want({ word: !wanted.word })}>
+        <Option
+          label={t('Whole word')}
+          on={wanted.word}
+          onClick={() => want({ word: !wanted.word })}
+        >
           <u>ab</u>
         </Option>
         <Option
-          label={t('Biểu thức chính quy')}
+          label={t('Regular expression')}
           on={wanted.regex}
           onClick={() => want({ regex: !wanted.regex })}
         >
@@ -103,7 +109,7 @@ export function Fields({ problem, current, onKeyDown }: Props) {
         </Option>
         <span className={styles.space} />
         <IconButton
-          label={t('Lọc chỗ tìm')}
+          label={t('Filter where to search')}
           icon={ListFilter}
           size="sm"
           aria-expanded={filtering}

@@ -16,7 +16,7 @@ it('gõ một method khác ngay trong menu rồi Enter là dùng, lần sau có 
     'aria-checked',
     'true',
   );
-  await userEvent.type(screen.getByRole('textbox', { name: 'Method khác' }), 'purge{Enter}');
+  await userEvent.type(screen.getByRole('textbox', { name: 'Another method' }), 'purge{Enter}');
   expect(onChange).toHaveBeenCalledWith('PURGE');
   view.rerender(<MethodMenu method="PURGE" onChange={onChange} />);
   await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
@@ -28,8 +28,10 @@ it('tên có ký tự không dùng được thì báo ngay tại ô, menu vẫn 
   const onChange = vi.fn();
   render(<MethodMenu method="GET" onChange={onChange} />);
   await open();
-  await userEvent.type(screen.getByRole('textbox', { name: 'Method khác' }), 'có dấu{Enter}');
-  expect(screen.getByRole('alert')).toHaveTextContent('Tên có ký tự không dùng được');
+  await userEvent.type(screen.getByRole('textbox', { name: 'Another method' }), 'có dấu{Enter}');
+  expect(screen.getByRole('alert')).toHaveTextContent(
+    "The name has characters that aren't allowed",
+  );
   expect(onChange).not.toHaveBeenCalled();
 });
 
@@ -38,5 +40,5 @@ it('mũi tên xuống từ mục cuối vào ô gõ', async () => {
   await open();
   screen.getAllByRole('menuitemradio').at(-1)?.focus();
   await userEvent.keyboard('{ArrowDown}');
-  expect(screen.getByRole('textbox', { name: 'Method khác' })).toHaveFocus();
+  expect(screen.getByRole('textbox', { name: 'Another method' })).toHaveFocus();
 });

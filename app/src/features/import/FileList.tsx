@@ -52,7 +52,7 @@ export function FileList({ files, ignored, ignoredCount }: Props) {
     <div className={styles.side}>
       <div className={styles.head}>
         <Checkbox
-          label={t('Nhập {chosen} trong {count} file', {
+          label={t('Import {chosen} of {count} {count:file|files}', {
             chosen: chosen.length,
             count: files.length,
           })}
@@ -66,7 +66,7 @@ export function FileList({ files, ignored, ignoredCount }: Props) {
         ref={box}
         role="listbox"
         tabIndex={0}
-        aria-label={t('Các file sẽ nhập')}
+        aria-label={t('Files to import')}
         aria-activedescendant={`import-${files.findIndex(({ id }) => id === current)}`}
         className={styles.list}
         onKeyDown={press}
@@ -91,13 +91,17 @@ export function FileList({ files, ignored, ignoredCount }: Props) {
       </div>
       {ignoredCount > 0 && (
         <details className={styles.ignored}>
-          <summary>{t('Bỏ qua {count} file không nhận ra', { count: ignoredCount })}</summary>
+          <summary>
+            {t('Skipped {count} unrecognised {count:file|files}', { count: ignoredCount })}
+          </summary>
           <ul className="selectable">
             {ignored.map((name, index) => (
               <li key={index}>{name}</li>
             ))}
             {ignoredCount > ignored.length && (
-              <li>{t('và {count} file nữa', { count: ignoredCount - ignored.length })}</li>
+              <li>
+                {t('and {count} more {count:file|files}', { count: ignoredCount - ignored.length })}
+              </li>
             )}
           </ul>
         </details>
@@ -115,12 +119,12 @@ interface RowProps {
 }
 
 function FileRow({ id, file, top, on, isCurrent }: RowProps) {
-  const name = file.name || t('Chữ vừa dán');
+  const name = file.name || t('Pasted text');
   const { error } = file;
   const noted = file.notes.length + file.unlisted;
   const start = name.lastIndexOf('/') + 1;
   const about = error
-    ? t('Không đọc được')
+    ? t('Cannot be read')
     : [file.formatName, describeCounts(file.counts)].filter(Boolean).join(' · ');
   return (
     // biome-ignore lint/a11y/useKeyWithClickEvents: phím được nghe ở cả danh sách
@@ -134,7 +138,7 @@ function FileRow({ id, file, top, on, isCurrent }: RowProps) {
       onClick={() => useImport.setState({ current: file.id })}
     >
       <Checkbox
-        label={t('Nhập {name}', { name })}
+        label={t('Import {name}', { name })}
         hideLabel
         skipTab
         checked={on}
@@ -154,7 +158,10 @@ function FileRow({ id, file, top, on, isCurrent }: RowProps) {
         <CircleAlert size={14} aria-hidden className={styles.broken} />
       ) : (
         noted > 0 && (
-          <span className={styles.noted} title={t('{count} chỗ cần xem lại', { count: noted })}>
+          <span
+            className={styles.noted}
+            title={t('{count} {count:item|items} to review', { count: noted })}
+          >
             <TriangleAlert size={13} aria-hidden />
             {noted}
           </span>

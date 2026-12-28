@@ -66,7 +66,7 @@ function Terminals() {
       screen?.paste(await platform.paste());
       screen?.focus();
     } catch (error) {
-      toastError(t('Không đọc được bộ nhớ tạm'), error);
+      toastError(t('Could not read the clipboard'), error);
     }
   };
   const copy = () => {
@@ -110,7 +110,7 @@ function Terminals() {
         {session && sessions.length > 1 && (
           <div className={styles.tabs}>
             <Segmented
-              label={t('Các terminal')}
+              label={t('Terminals')}
               value={session.id}
               options={sessions.map(({ id, name }) => ({ value: id, label: name }))}
               onChange={choose}
@@ -119,17 +119,17 @@ function Terminals() {
         )}
         <SearchField
           ref={search}
-          label={t('Tìm trong terminal')}
+          label={t('Search the terminal')}
           value={query}
           onChange={(text) => find(text, 'latest')}
           onKeyDown={onSearchKey}
           className={styles.search}
         />
         <span role="status" className={styles.none}>
-          {!isFound && t('Không thấy')}
+          {!isFound && t('No results')}
         </span>
         <IconButton
-          label={t('Xóa màn hình')}
+          label={t('Clear the screen')}
           shortcut={KEYS.clear}
           icon={Eraser}
           size="sm"
@@ -137,14 +137,14 @@ function Terminals() {
           onClick={clear}
         />
         <IconButton
-          label={t('Terminal mới')}
+          label={t('New terminal')}
           shortcut={useShortcut('terminal.new')}
           icon={Plus}
           size="sm"
           onClick={() => void newTerminal()}
         />
         <IconButton
-          label={t('Đóng terminal này')}
+          label={t('Close this terminal')}
           icon={Trash2}
           size="sm"
           disabled={!session}
@@ -155,8 +155,8 @@ function Terminals() {
       {problem && !session && (
         <EmptyState
           icon={SquareTerminal}
-          title={t('Không mở được terminal')}
-          actions={<Button onClick={() => void newTerminal()}>{t('Thử lại')}</Button>}
+          title={t('Could not open a terminal')}
+          actions={<Button onClick={() => void newTerminal()}>{t('Try again')}</Button>}
         >
           {problem}
         </EmptyState>
@@ -165,22 +165,22 @@ function Terminals() {
         <ContextMenu
           items={() => [
             {
-              label: t('Sao chép'),
+              label: t('Copy'),
               icon: Copy,
               shortcut: KEYS.copy,
               disabled: !screen.selection(),
               onSelect: copy,
             },
             {
-              label: t('Dán'),
+              label: t('Paste'),
               icon: ClipboardPaste,
               shortcut: KEYS.paste,
               onSelect: () => void paste(),
             },
-            { label: t('Chọn tất cả'), icon: TextSelect, onSelect: screen.selectAll },
+            { label: t('Select all'), icon: TextSelect, onSelect: screen.selectAll },
             '-',
             {
-              label: t('Xóa màn hình'),
+              label: t('Clear the screen'),
               icon: Eraser,
               shortcut: KEYS.clear,
               onSelect: clear,

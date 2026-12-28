@@ -42,7 +42,7 @@ function start(): void {
     badge.style.top = `${Math.max(0, y / scale - 4)}px`;
     return { label, badge };
   });
-  const hint = make(styles.hint, t('Gõ chữ trên nhãn để tới đó, Esc để thôi'));
+  const hint = make(styles.hint, t('Type a label to go there, Esc to cancel'));
   hint.setAttribute('role', 'status');
   layer.append(...badges.map(({ badge }) => badge), hint);
 

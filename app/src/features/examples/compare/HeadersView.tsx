@@ -18,7 +18,7 @@ interface Props {
 export function HeadersView({ titles: [left, right], headers, wanted }: Props) {
   const table = useRef<HTMLTableElement>(null);
   useFlash(table, wanted);
-  if (!headers.length) return <EmptyState title={t('Header hai bên giống hệt nhau')} />;
+  if (!headers.length) return <EmptyState title={t('The headers are identical')} />;
   return (
     <div className={styles.headers}>
       <table ref={table}>
@@ -38,7 +38,7 @@ export function HeadersView({ titles: [left, right], headers, wanted }: Props) {
             >
               <th scope="row">
                 <HeaderName name={header.name} />
-                {header.ignored && <span className={styles.note}>{t('không tính')}</span>}
+                {header.ignored && <span className={styles.note}>{t('not counted')}</span>}
               </th>
               <Value text={header.left} isSecret={header.secret} />
               <Value text={header.right} isSecret={header.secret} />
@@ -51,7 +51,7 @@ export function HeadersView({ titles: [left, right], headers, wanted }: Props) {
 }
 
 function Value({ text, isSecret }: { text: string | null; isSecret: boolean }) {
-  if (text === null) return <td className={styles.note}>{t('không có')}</td>;
+  if (text === null) return <td className={styles.note}>{t('none')}</td>;
   return (
     <td className="selectable">
       <Masked value={text} masked={isSecret ? '••••••••' : null}>

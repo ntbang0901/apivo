@@ -132,7 +132,7 @@ describe('phím tắt', () => {
     await screen.findByRole('dialog', { name: 'Đổi tên' });
     press('Enter');
     expect(send.run).toHaveBeenCalledOnce();
-    act(() => screen.getByRole('button', { name: 'Hủy' }).click());
+    act(() => screen.getByRole('button', { name: 'Cancel' }).click());
     stop();
   });
 

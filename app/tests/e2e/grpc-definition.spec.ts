@@ -8,7 +8,7 @@ import { startSelfSigned } from './secure';
 
 const PROTO = join(import.meta.dirname, '../../../crates/testkit/grpc');
 const FILES = ['api/shop.proto', 'api/shared/money.proto', 'vendor/common/page.proto'];
-const OUTSIDE_HINT = 'máy khác không có file này';
+const OUTSIDE_HINT = 'other machines do not have this file';
 
 /** Chép bộ file mẫu ra một thư mục nằm ngoài workspace. */
 async function protos(folder: string): Promise<string> {
@@ -20,20 +20,20 @@ async function protos(folder: string): Promise<string> {
   return source;
 }
 
-const definition = (page: Page) => page.getByRole('region', { name: 'Định nghĩa protobuf' });
+const definition = (page: Page) => page.getByRole('region', { name: 'Protobuf definition' });
 const listed = (page: Page, name: 'File định nghĩa' | 'Đường import') =>
   definition(page).getByRole('list', { name }).getByRole('listitem');
 
 async function openDefinition(page: Page): Promise<void> {
-  await tab(page, /^Định nghĩa/).click();
-  await definition(page).getByRole('combobox', { name: 'Lấy định nghĩa từ' }).click();
+  await tab(page, /^Definition/).click();
+  await definition(page).getByRole('combobox', { name: 'Get the definition from' }).click();
   await page.getByRole('option', { name: 'File .proto' }).click();
 }
 
 async function add(page: Page, button: string, path: string, how: string): Promise<void> {
   await definition(page).getByRole('button', { name: button }).click();
   await pickPath(page, path);
-  const outside = page.getByRole('dialog', { name: 'File nằm ngoài workspace' });
+  const outside = page.getByRole('dialog', { name: 'Files are outside the workspace' });
   await outside.getByRole('button', { name: how }).click();
 }
 
@@ -56,11 +56,11 @@ test('dùng thư mục tại chỗ, rồi đặt cho cả collection và hoàn t
   await page.keyboard.press('Meta+Enter');
   await code(page, '0 OK');
 
-  await tab(page, /^Định nghĩa/).click();
-  await definition(page).getByRole('button', { name: 'Bỏ' }).first().waitFor();
-  await page.getByRole('button', { name: 'Dùng cho cả collection' }).click();
-  await expect(definition(page)).toContainText('Dùng file của Cửa hàng');
-  await page.getByRole('button', { name: 'Hoàn tác' }).click();
+  await tab(page, /^Definition/).click();
+  await definition(page).getByRole('button', { name: 'Clear' }).first().waitFor();
+  await page.getByRole('button', { name: 'Use for the whole collection' }).click();
+  await expect(definition(page)).toContainText('Use the files of Cửa hàng');
+  await page.getByRole('button', { name: 'Undo' }).click();
   await expect(listed(page, 'File định nghĩa')).toHaveCount(1);
   server.stop();
 });
@@ -81,14 +81,14 @@ test('chép đè file đã sửa thì hỏi trước, thôi thì giữ nguyên b
   const before = await readFile(copy, 'utf8');
 
   await writeFile(file, before.replace('rpc Echo(Order)', 'rpc Repeat(Order)'));
-  const conflicts = page.getByRole('dialog', { name: 'Ghi đè 1 file trong workspace?' });
+  const conflicts = page.getByRole('dialog', { name: 'Overwrite 1 file in the workspace?' });
   await add(page, 'Thêm file…', file, 'Chép vào workspace');
-  await conflicts.getByRole('button', { name: 'Hủy' }).click();
+  await conflicts.getByRole('button', { name: 'Cancel' }).click();
   await expect(conflicts).toHaveCount(0);
   expect(await readFile(copy, 'utf8')).toBe(before);
 
   await add(page, 'Thêm file…', file, 'Chép vào workspace');
-  await conflicts.getByRole('button', { name: 'Ghi đè' }).click();
+  await conflicts.getByRole('button', { name: 'Overwrite' }).click();
   await expect.poll(() => readFile(copy, 'utf8')).toContain('rpc Repeat(Order)');
 });
 
@@ -127,16 +127,16 @@ test('thêm link https: chứng chỉ lạ thì báo lỗi, tin CA rồi tải l
   const host = await publish(bridge.folder);
   const page = await openSaved({ workspace, openApp }, { name: 'Từ link', url: '127.0.0.1:1' });
   await openDefinition(page);
-  await definition(page).getByRole('button', { name: 'Thêm link…' }).click();
-  const asked = page.getByRole('dialog', { name: 'Thêm link file định nghĩa' });
+  await definition(page).getByRole('button', { name: 'Add link…' }).click();
+  const asked = page.getByRole('dialog', { name: 'Add a link to a definition file' });
   await asked.getByRole('textbox').fill(`${host.url}/api/shop.proto`);
   await page.keyboard.press('Enter');
-  const problems = definition(page).getByRole('list', { name: 'Chỗ hỏng trong định nghĩa' });
+  const problems = definition(page).getByRole('list', { name: 'Problems in the definition' });
   await expect(problems).toContainText(/chứng chỉ/i);
 
   const settings = await workspace.call('settings.get');
   await workspace.call('settings.set', { settings: { ...settings, caFiles: [host.cert] } });
-  await page.getByRole('button', { name: 'Tải lại định nghĩa' }).click();
+  await page.getByRole('button', { name: 'Reload definition' }).click();
   await expect(problems).toHaveCount(0);
   await methodBox(page).click();
   await expect(page.getByRole('option', { name: /^Echo/ })).toBeVisible();

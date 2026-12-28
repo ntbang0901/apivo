@@ -27,9 +27,9 @@ it('chưa có workspace nào mà khu nháp còn đồ thì lối về khu nháp 
     'workspace.scratchContents': () => contents({ requests: 2, something: true }),
   });
   render(<Welcome />);
-  const back = await screen.findByRole('button', { name: /^Khu nháp/ });
+  const back = await screen.findByRole('button', { name: /^Scratch space/ });
   expect(within(back).getByText('2 request')).toBeVisible();
-  const create = screen.getByRole('button', { name: 'Tạo workspace' });
+  const create = screen.getByRole('button', { name: 'Create workspace' });
   expect(back.compareDocumentPosition(create)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
 });
 
@@ -39,5 +39,5 @@ it('khu nháp trống thì màn chào không nhắc tới nó', async () => {
   const engine = fakeEngine({ 'workspace.scratchContents': () => contents({}) });
   render(<Welcome />);
   await expect.poll(() => engine.paramsOf('workspace.scratchContents')).toHaveLength(1);
-  expect(screen.queryByRole('button', { name: /^Khu nháp/ })).toBeNull();
+  expect(screen.queryByRole('button', { name: /^Scratch space/ })).toBeNull();
 });

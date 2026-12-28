@@ -29,14 +29,16 @@ function start() {
   };
 }
 
-const dialog = () => screen.findByRole('dialog', { name: 'Điền cho “Đăng nhập”' });
+const dialog = () => screen.findByRole('dialog', { name: 'Fill in for “Sign in”' });
 const gone = () => waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 
 it('request được gửi kèm hỏi thì hiện hộp, Enter là trả lời', async () => {
   const { ask, withdraw, answers } = start();
   await ask(login(1));
-  expect(await dialog()).toHaveTextContent('một request khác cần response của nó');
-  expect(screen.queryByRole('button', { name: 'Để sau' })).toBeNull();
+  expect(await dialog()).toHaveTextContent(
+    'This request is sent too because another one needs its response',
+  );
+  expect(screen.queryByRole('button', { name: 'Later' })).toBeNull();
   await userEvent.type(screen.getByLabelText('Mã OTP'), '123456{Enter}');
   await gone();
   expect(answers()).toEqual([{ id: 1, answer: { filled: { 'Mã OTP': '123456' } } }]);
@@ -48,13 +50,13 @@ it('đang chạy collection thì cất đi rồi mở lại được, còn Hủy
   const { ask, answers } = start();
   await ask(login(2, 7));
   await dialog();
-  await userEvent.click(screen.getByRole('button', { name: 'Để sau' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Later' }));
   await gone();
   expect(answers()).toEqual([]);
 
   await act(async () => showAsks(useAsks.getState().list));
   await dialog();
-  await userEvent.click(screen.getByRole('button', { name: 'Hủy' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
   await gone();
   expect(answers()).toEqual([{ id: 2, answer: 'deny' }]);
 });

@@ -57,7 +57,7 @@ describe('response nguyên văn', () => {
   it('body không phải chữ hoặc bị cắt thì nói rõ', () => {
     const body = { text: null, masked: null, bytes: 2048, truncated: false };
     expect(rawResponse(hop({ response: hopResponse({ body }) }), false)).toContain(
-      '<2 KB không phải là chữ>',
+      '<2 KB that is not text>',
     );
     const long = { text: 'a', masked: null, bytes: 2048, truncated: true };
     expect(rawResponse(hop({ response: hopResponse({ body: long }) }), false)).toContain(

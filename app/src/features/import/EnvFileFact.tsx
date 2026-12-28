@@ -13,7 +13,7 @@ export function EnvFileFact({ id }: { id: string }) {
   const { path, state } = watched;
   const stop = (
     <Button size="sm" variant="ghost" onClick={() => void stopWatching(id)}>
-      {t('Thôi theo dõi')}
+      {t('Stop watching')}
     </Button>
   );
   if (state === 'same') {
@@ -21,7 +21,7 @@ export function EnvFileFact({ id }: { id: string }) {
       <div className={styles.fact}>
         <FileClock size={14} aria-hidden className={styles.icon} />
         <span className={styles.words}>
-          {t('Đang theo dõi file')} <code title={path}>{path}</code>
+          {t('Watching')} <code title={path}>{path}</code>
         </span>
         {stop}
       </div>
@@ -36,10 +36,10 @@ export function EnvFileFact({ id }: { id: string }) {
           {state === 'changed' && (
             <>
               <Button size="sm" onClick={() => openDifferences(id)}>
-                {t('Xem khác gì')}
+                {t('See differences')}
               </Button>
               <Button size="sm" onClick={() => void updateFromFile(id)}>
-                {t('Cập nhật')}
+                {t('Update')}
               </Button>
             </>
           )}
@@ -48,8 +48,8 @@ export function EnvFileFact({ id }: { id: string }) {
       }
     >
       {state === 'changed'
-        ? t('File {file} đã đổi, môi trường này vẫn đang giữ giá trị cũ.', { file })
-        : t('Không còn thấy file {path}. Các biến vẫn giữ giá trị đã nhập.', { path })}
+        ? t('{file} has changed. This environment still has the old values.', { file })
+        : t('Cannot find {path} any more. The variables keep their imported values.', { path })}
     </Banner>
   );
 }

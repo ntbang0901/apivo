@@ -13,10 +13,10 @@ interface FootProps {
 /** Nhắc phím dùng được với dòng đang chọn, và các ký tự thu hẹp việc tìm. */
 export function Foot({ entry, prefix, onPrefix }: FootProps) {
   const names: Record<Prefix, string> = {
-    '>': t('lệnh'),
-    '@': t('đổi môi trường'),
-    '#': t('nhãn'),
-    '/': t('đường dẫn API'),
+    '>': t('commands'),
+    '@': t('switch environment'),
+    '#': t('tags'),
+    '/': t('API path'),
   };
   return (
     <div className={styles.foot}>
@@ -27,12 +27,12 @@ export function Foot({ entry, prefix, onPrefix }: FootProps) {
       )}
       {entry?.sends && (
         <span>
-          <Kbd keys="Mod+Enter" /> {t('Mở và gửi')}
+          <Kbd keys="Mod+Enter" /> {t('Open and send')}
         </span>
       )}
       {entry?.item && (
         <span>
-          <Kbd keys="Alt+Enter" /> {t('Mở cạnh bên')}
+          <Kbd keys="Alt+Enter" /> {t('Open beside')}
         </span>
       )}
       <span className={styles.prefixes}>

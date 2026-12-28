@@ -33,7 +33,9 @@ const search = (text: string) => userEvent.type(screen.getByRole('searchbox'), t
 
 test('header trùng tên hiện đủ, trailer nằm riêng', () => {
   expect(screen.getAllByText('Vary')).toHaveLength(2);
-  expect(screen.getByRole('region', { name: 'Trailer, đến sau body' })).toHaveTextContent('abc');
+  expect(screen.getByRole('region', { name: 'Trailers, sent after the body' })).toHaveTextContent(
+    'abc',
+  );
 });
 
 test('bảng có hàng tiêu đề Key và Value, mỗi dòng chép được giá trị hoặc cả dòng', async () => {
@@ -42,15 +44,15 @@ test('bảng có hàng tiêu đề Key và Value, mỗi dòng chép được gi�
   const columns = within(table as HTMLElement).getAllByRole('columnheader');
   expect(columns.map((column) => column.textContent)).toEqual(['Key', 'Value']);
   const row = within(table as HTMLElement).getByRole('row', { name: /X-Tên/ });
-  await userEvent.click(within(row).getByRole('button', { name: 'Chép giá trị' }));
+  await userEvent.click(within(row).getByRole('button', { name: 'Copy value' }));
   expect(copy).toHaveBeenLastCalledWith('xin chào');
-  await userEvent.click(within(row).getByRole('button', { name: 'Chép cả dòng' }));
-  expect(copy).toHaveBeenLastCalledWith('X-Tên: xin chào');
+  await userEvent.click(within(row).getByRole('button', { name: 'Copy row' }));
+  expect(copy).toHaveBeenLastCalledWith("/didn't make this body smaller/");
 });
 
 test('giá trị bí mật che tới khi bấm xem', async () => {
   expect(screen.queryByText('id=rat-kin')).toBeNull();
-  await userEvent.click(screen.getByRole('button', { name: 'Hiện giá trị' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Show value' }));
   expect(screen.getByText('id=rat-kin')).toBeVisible();
 });
 
@@ -62,11 +64,11 @@ test('tìm theo tên lẫn giá trị, không phân biệt hoa thường', async
 
 test('tìm không lộ ra giá trị đang che có gì', async () => {
   await search('rat-kin');
-  expect(screen.getByText('Không có header nào khớp')).toBeVisible();
+  expect(screen.getByText('No matching headers')).toBeVisible();
 });
 
 test('xem được header đã gửi', async () => {
-  await userEvent.click(screen.getByRole('radio', { name: 'Đã gửi' }));
+  await userEvent.click(screen.getByRole('radio', { name: 'Sent' }));
   expect(screen.getByText('Accept')).toBeVisible();
   expect(screen.queryByText('Vary')).toBeNull();
 });
@@ -74,7 +76,7 @@ test('xem được header đã gửi', async () => {
 test('chép tất cả thì chỉ chép những dòng đang hiện, và che bí mật', async () => {
   const copy = vi.spyOn(platform, 'copy').mockResolvedValue();
   await search('e');
-  await userEvent.click(screen.getByRole('button', { name: 'Chép tất cả' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Copy all' }));
   expect(copy).toHaveBeenCalledWith(
     'Content-Type: text/html\nVary: Accept\nSet-Cookie: ****\nX-Checksum: abc',
   );

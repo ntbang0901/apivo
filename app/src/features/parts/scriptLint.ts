@@ -27,13 +27,13 @@ export function problemsIn(state: EditorState, phase: ScriptPhase): Diagnostic[]
         if (text.length < 2 || text.at(-1) !== text[0]) {
           // Bộ đọc cho chuỗi hở ăn sang dòng sau.
           const end = Math.min(to, state.doc.lineAt(from).to);
-          unclosed.push(error(from, end, t('chuỗi này chưa đóng')));
+          unclosed.push(error(from, end, t('this string is not closed')));
         }
       }
       const open = node.firstChild;
       const closer = open && CLOSERS[open.name];
       if (closer && node.lastChild?.name !== closer) {
-        const message = t('dấu “{bracket}” này chưa được đóng', { bracket: open.name });
+        const message = t('this “{bracket}” is never closed', { bracket: open.name });
         unclosed.push(error(open.from, open.to, message));
       }
       if (phase !== 'beforeRequest' || type.name !== 'MemberExpression') return;
@@ -43,7 +43,7 @@ export function problemsIn(state: EditorState, phase: ScriptPhase): Diagnostic[]
           from: object.from,
           to: object.to,
           severity: 'warning',
-          message: t('lúc này request chưa được gửi nên chưa có response'),
+          message: t('the request has not been sent yet, so there is no response'),
         });
       }
     },
@@ -60,7 +60,7 @@ function unreadable(
 ): Diagnostic {
   // Chỗ thiếu không dài chữ nào thì gạch ký tự đứng trước để còn thấy.
   const start = from === to ? Math.max(0, state.sliceDoc(0, from).trimEnd().length - 1) : from;
-  return error(start, Math.max(to, start + 1), t('chỗ này chưa đúng cú pháp JavaScript'));
+  return error(start, Math.max(to, start + 1), t('this is not valid JavaScript'));
 }
 
 export const scriptLint = (phase: ScriptPhase): Extension =>

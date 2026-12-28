@@ -19,7 +19,7 @@ export function Overview({ loaded }: { loaded: Loaded }) {
   const { comparison } = useLook(entry.id);
   return (
     // biome-ignore lint/a11y/noNoninteractiveTabindex: khung cuộn được thì bàn phím phải tới được
-    <section className={styles.page} aria-label={t('Tổng kết')} tabIndex={0}>
+    <section className={styles.page} aria-label={t('Summary§run')} tabIndex={0}>
       {comparison && <Compared loaded={loaded} comparison={comparison} />}
       {summary?.certificates.length ? <Certificates list={summary.certificates} /> : null}
       {summary?.problems.length ? <Problems loaded={loaded} summary={summary} /> : null}
@@ -34,12 +34,12 @@ const dayOf = (at: number) => formatDate(at, { dateStyle: 'medium' });
 
 function Certificates({ list }: { list: RunCertificate[] }) {
   return (
-    <Block title={t('Chứng chỉ của server')}>
+    <Block title={t('Server certificates')}>
       {list.map(({ host, subject, validTo, expired }) => (
         <Banner key={`${host} ${subject}`} kind={expired ? 'error' : 'warn'}>
           {expired
-            ? t('{host}: hết hạn từ {date}', { host, date: dayOf(validTo) })
-            : t('{host}: hết hạn vào {date}', { host, date: dayOf(validTo) })}
+            ? t('{host}: expired on {date}', { host, date: dayOf(validTo) })
+            : t('{host}: expires on {date}', { host, date: dayOf(validTo) })}
         </Banner>
       ))}
     </Block>
@@ -49,7 +49,7 @@ function Certificates({ list }: { list: RunCertificate[] }) {
 function Problems({ loaded, summary }: { loaded: Loaded; summary: RunSummary }) {
   const { entry, rows, items } = loaded;
   return (
-    <Block title={t('Lỗi giống nhau gom làm một')}>
+    <Block title={t('Problems, grouped')}>
       <ul className={styles.list}>
         {summary.problems.map(({ text, count, first }) => {
           const row = rows[first];
@@ -78,16 +78,16 @@ function Times({ summary: { times, buckets } }: { summary: RunSummary }) {
   if (!times) return null;
   const { min, average, median, p90, p95, p99, max } = times;
   const facts: [string, number][] = [
-    [t('Nhanh nhất'), min],
-    [t('Trung bình'), average],
-    [t('Trung vị'), median],
+    [t('Fastest'), min],
+    [t('Average'), average],
+    [t('Median'), median],
     ['P90', p90],
     ['P95', p95],
     ['P99', p99],
-    [t('Chậm nhất'), max],
+    [t('Slowest'), max],
   ];
   return (
-    <Block title={t('Thời gian trả lời')}>
+    <Block title={t('Response time')}>
       <TimeChart buckets={buckets} />
       <dl className={styles.times}>
         {facts.map(([name, value]) => (
@@ -109,7 +109,7 @@ function Slowest({ loaded, seqs }: { loaded: Loaded; seqs: number[] }) {
   });
   const longest = rows[0]?.elapsed || 1;
   return (
-    <Block title={t('Chậm nhất§danh sách')}>
+    <Block title={t('Slowest requests')}>
       <ul className={styles.list}>
         {rows.map((row) => (
           <li key={row.seq}>
@@ -118,7 +118,7 @@ function Slowest({ loaded, seqs }: { loaded: Loaded; seqs: number[] }) {
               <span className={styles.name}>{namedOr(items[row.item]?.name)}</span>
               {setup.iterations > 1 && (
                 <span className={styles.where}>
-                  {t('Vòng {number}', { number: row.iteration + 1 })}
+                  {t('Iteration {number}', { number: row.iteration + 1 })}
                 </span>
               )}
               <span className={styles.track} aria-hidden>
@@ -139,35 +139,35 @@ function Facts({ loaded: { entry, setup, summary } }: { loaded: Loaded }) {
   const dataset = nodeOf(config.rows?.dataset);
   const { counts, source, environmentName } = entry;
   const facts: [string, string | false][] = [
-    [t('Môi trường§một cái'), environmentName || t('Không dùng')],
-    [t('Số vòng'), formatNumber(iterations)],
-    [t('File dữ liệu'), config.data || false],
-    ['Dataset', config.rows ? (dataset ? nameOf(dataset) : t('Đã bị xóa')) : false],
-    [t('Cách chạy'), config.name || false],
-    [t('Số vòng chạy cùng lúc'), config.threads > 1 && formatNumber(config.threads)],
-    [t('Nhãn'), config.tags.join(', ') || false],
-    [t('Bỏ qua nhãn'), config.skipTags.join(', ') || false],
-    [t('Chỉ chạy lại'), only.length > 0 && t('{count} dòng', { count: only.length })],
+    [t('Environment'), environmentName || t('Not used')],
+    [t('Iterations'), formatNumber(iterations)],
+    [t('Data file'), config.data || false],
+    ['Dataset', config.rows ? (dataset ? nameOf(dataset) : t('Was deleted')) : false],
+    [t('Run configuration'), config.name || false],
+    [t('Iterations at the same time'), config.threads > 1 && formatNumber(config.threads)],
+    [t('Tags'), config.tags.join(', ') || false],
+    [t('Skip tags'), config.skipTags.join(', ') || false],
+    [t('Reran only'), only.length > 0 && t('{count} {count:row|rows}', { count: only.length })],
     [
-      t('Phép kiểm tra'),
+      t('Tests'),
       counts.tests > 0 &&
-        t('{passed} trong {total} đạt', {
+        t('{passed} of {total} passed', {
           passed: formatNumber(counts.tests - counts.testsFailed),
           total: formatNumber(counts.tests),
         }),
     ],
-    [t('Đã nhận'), summary !== null && formatBytes(summary.received)],
+    [t('Received'), summary !== null && formatBytes(summary.received)],
     [
-      t('Body không giữ lại'),
+      t('Bodies not kept'),
       Boolean(summary?.bodiesDropped) &&
-        t('{count} cái, vì vượt giới hạn dung lượng', {
+        t('{count}, over the size limit', {
           count: formatNumber(summary?.bodiesDropped ?? 0),
         }),
     ],
-    [t('Nguồn'), source !== 'app' && sourceName(source)],
+    [t('Source'), source !== 'app' && sourceName(source)],
   ];
   return (
-    <Block title={t('Lần chạy này')}>
+    <Block title={t('This run')}>
       <dl className={styles.facts}>
         {facts.map(
           ([name, value]) =>

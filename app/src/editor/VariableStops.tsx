@@ -43,7 +43,7 @@ export function VariableStops({ text, layer, input, spots, onVariable, onSpot }:
       ? []
       : {
           from,
-          label: t('Mở thẻ biến {name}', { name }),
+          label: t('Open variable {name}', { name }),
           run: () => {
             const chip = chipAt(from);
             if (chip) onVariable(chip);
@@ -55,7 +55,7 @@ export function VariableStops({ text, layer, input, spots, onVariable, onSpot }:
         .filter(({ tone }) => tone !== 'suggest')
         .map((spot) => ({
           from: spot.from,
-          label: t('Tới giá trị của đoạn {name}', { name: text.slice(spot.from, spot.to) }),
+          label: t('Go to the value of {name}', { name: text.slice(spot.from, spot.to) }),
           run: () => onSpot(spot),
         }))
     : [];

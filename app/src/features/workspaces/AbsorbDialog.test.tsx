@@ -26,12 +26,12 @@ it('khu nháp chỉ có mock vẫn chuyển được, và nói rõ mock đi cùn
   fakeEngine({ 'workspace.scratchContents': () => contents });
   const move = vi.spyOn(scratch, 'absorbScratch').mockResolvedValue();
   render(<AbsorbDialog close={() => {}} />);
-  const box = await screen.findByRole('checkbox', { name: 'Collections (0) và mock (2)' });
+  const box = await screen.findByRole('checkbox', { name: 'Collections (0) and mocks (2)' });
   expect(box).toBeChecked();
-  expect(screen.getByRole('button', { name: 'Chuyển' })).toBeEnabled();
+  expect(screen.getByRole('button', { name: 'Move' })).toBeEnabled();
   await userEvent.click(box);
-  expect(screen.getByRole('button', { name: 'Chuyển' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Move' })).toBeDisabled();
   await userEvent.click(box);
-  await userEvent.click(screen.getByRole('button', { name: 'Chuyển' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Move' }));
   expect(move).toHaveBeenCalledWith('/w', expect.objectContaining({ collections: true }));
 });

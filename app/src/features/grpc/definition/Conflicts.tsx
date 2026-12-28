@@ -17,10 +17,14 @@ export function Conflicts({ conflicts, close }: Props) {
   const shown = conflicts.find((one) => one.path === path) ?? conflicts[0];
   return (
     <Dialog
-      title={t('Ghi đè {count} file trong workspace?', { count: conflicts.length })}
-      description={t('Những file này đã có trong workspace và nội dung khác với file vừa chọn.')}
+      title={t('Overwrite {count} {count:file|files} in the workspace?', {
+        count: conflicts.length,
+      })}
+      description={t(
+        'These files already exist in the workspace and differ from the ones you chose.',
+      )}
       size="lg"
-      submitLabel={t('Ghi đè')}
+      submitLabel={t('Overwrite')}
       danger
       onClose={() => close(false)}
       onSubmit={() => close(true)}
@@ -37,8 +41,8 @@ export function Conflicts({ conflicts, close }: Props) {
         <div className={styles.compare}>
           <CompareView
             key={shown.path}
-            left={{ title: t('Đang có: {path}', { path: shown.path }), text: shown.before }}
-            right={{ title: t('Vừa chọn'), text: shown.after }}
+            left={{ title: t('Current: {path}', { path: shown.path }), text: shown.before }}
+            right={{ title: t('Chosen'), text: shown.after }}
           />
         </div>
       )}

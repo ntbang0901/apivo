@@ -47,7 +47,7 @@ export interface RowFlaws {
   missing?: string | undefined;
 }
 
-const COLUMNS = () => [t('Tên§cột'), t('Giá trị'), t('Mô tả')];
+const COLUMNS = () => [t('Key'), t('Value'), t('Description')];
 
 /** Bảng tên và giá trị, dùng cho param, header và form. */
 export function FieldTable(props: Props) {
@@ -108,7 +108,7 @@ function Rows({
             <Cell>
               <VariableField
                 plain
-                label={t('Tên, dòng {row}', { row: index + 1 })}
+                label={t('Name, row {row}', { row: index + 1 })}
                 place={placeOf(index, 'name')}
                 value={row.name}
                 onChange={(name) => update(index, { name })}
@@ -116,7 +116,7 @@ function Rows({
                 suggestions={names}
                 flaw={flaws?.name}
                 struck={flaws?.unsent}
-                placeholder={extra ? t('Tên§cột') : undefined}
+                placeholder={extra ? t('Key') : undefined}
                 readOnly={fixed}
                 dim={dim}
                 onPasteText={(text) =>
@@ -131,7 +131,7 @@ function Rows({
             <Cell>
               <VariableField
                 plain
-                label={t('Giá trị, dòng {row}', { row: index + 1 })}
+                label={t('Value, row {row}', { row: index + 1 })}
                 place={placeOf(index, 'value')}
                 value={row.value ?? ''}
                 onChange={(value) => update(index, { value })}
@@ -139,7 +139,7 @@ function Rows({
                 suggestions={valuesFor?.(row.name)}
                 flaw={flaws?.value}
                 struck={flaws?.unsent}
-                placeholder={extra ? t('Giá trị') : undefined}
+                placeholder={extra ? t('Value') : undefined}
                 multiline={multiline}
                 dim={dim}
               />
@@ -157,9 +157,9 @@ function Rows({
               <PlacedInput
                 place={placeOf(index, 'description')}
                 className={styles.description}
-                aria-label={t('Mô tả, dòng {row}', { row: index + 1 })}
+                aria-label={t('Description, row {row}', { row: index + 1 })}
                 value={row.description}
-                placeholder={extra ? t('Mô tả') : undefined}
+                placeholder={extra ? t('Description') : undefined}
                 onChange={(event) => update(index, { description: event.target.value })}
               />
             </Cell>

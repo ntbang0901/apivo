@@ -36,10 +36,10 @@ export function OAuthPanel({ auth, onChange, variables, place }: AuthPanelProps)
   /** Điền sẵn rồi báo, kèm nút trả lại những ô vừa bị thay. */
   const fill = (filling: Filling, before = auth) => {
     onChange(filled(before, filling));
-    toast(t('Đã điền các địa chỉ'), {
+    toast(t('URLs filled in'), {
       kind: 'ok',
       action: {
-        label: t('Hoàn tác'),
+        label: t('Undo'),
         run: () => onChange(putBack(latest.current, before, Object.keys(filling))),
       },
     });
@@ -70,7 +70,7 @@ export function OAuthPanel({ auth, onChange, variables, place }: AuthPanelProps)
     <>
       <AuthParams params={GRANT} {...shared} />
       {isManaged && (
-        <AuthRow label={t('Nhà cung cấp')}>
+        <AuthRow label={t('Provider')}>
           <div>
             <ProviderMenu
               busy={busy}
@@ -88,11 +88,13 @@ export function OAuthPanel({ auth, onChange, variables, place }: AuthPanelProps)
                   busy={busy}
                   onClick={() => void discover(String(auth[unread]), unread)}
                 >
-                  {t('Đọc cấu hình')}
+                  {t('Read configuration')}
                 </Button>
               }
             >
-              {t('Mới có địa chỉ cấu hình của nhà cung cấp. Đọc nó để lấy các địa chỉ đăng nhập.')}
+              {t(
+                "This is only the URL of the provider's configuration. Read it to get the sign-in URLs.",
+              )}
             </Banner>
           )}
         </AuthRow>
@@ -103,11 +105,11 @@ export function OAuthPanel({ auth, onChange, variables, place }: AuthPanelProps)
             kind="info"
             actions={
               <Button size="sm" onClick={() => onChange(withGrant(auth, grantOf(auth)))}>
-                {t('Để app tự lấy token')}
+                {t('Let the app get tokens')}
               </Button>
             }
           >
-            {t('Request đang dùng token dán sẵn trong file, không dùng token app lấy.')}
+            {t('The request uses the token pasted in the file, not one the app gets.')}
           </Banner>
         ) : null}
         {isManaged && (
@@ -170,20 +172,20 @@ function ProviderMenu({ busy, onFill, onDiscover }: MenuProps) {
   const choose = async ({ name, asks, fill }: Provider) => {
     if (!asks) return onFill(fill(''));
     const answer = await ask({
-      title: t('Điền sẵn cho {name}', { name }),
+      title: t('Fill in for {name}', { name }),
       label: asks.label(),
       placeholder: asks.placeholder,
       ...(asks.initial ? { initial: asks.initial } : {}),
-      submitLabel: t('Điền'),
+      submitLabel: t('Fill in'),
     });
     if (answer) onFill(fill(answer));
   };
   const read = async () => {
     const address = await ask({
-      title: t('Đọc cấu hình của nhà cung cấp'),
-      label: t('Địa chỉ nhà cung cấp'),
+      title: t('Read provider configuration'),
+      label: t('Provider URL'),
       placeholder: 'https://login.example.com/.well-known/openid-configuration',
-      submitLabel: t('Đọc'),
+      submitLabel: t('Read'),
     });
     if (address) onDiscover(address);
   };
@@ -196,11 +198,11 @@ function ProviderMenu({ busy, onFill, onDiscover }: MenuProps) {
           onSelect: () => void choose(provider),
         })),
         '-',
-        { label: t('Đọc từ địa chỉ .well-known…'), icon: Link2, onSelect: () => void read() },
+        { label: t('Read from a .well-known address…'), icon: Link2, onSelect: () => void read() },
       ]}
     >
       <Button size="sm" busy={busy}>
-        {t('Điền sẵn địa chỉ')}
+        {t('Fill in URLs')}
         <ChevronDown size={13} aria-hidden />
       </Button>
     </Menu>

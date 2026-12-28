@@ -30,16 +30,16 @@ export function GrpcAnswer({ id }: { id: string }) {
         <EmptyState
           title={
             store
-              ? t('Đang lấy giá trị từ kho “{store}”…', { store })
-              : t('Đã gửi, đang chờ server trả lời…')
+              ? t('Reading a value from “{store}”…', { store })
+              : t('Sent. Waiting for the server…')
           }
         />
       </div>
     ) : (
-      <EmptyState icon={SendHorizontal} title={t('Kết quả sẽ hiện ở đây')}>
+      <EmptyState icon={SendHorizontal} title={t('The result will appear here')}>
         {keys && (
           <>
-            {t('Bấm Gọi, hoặc')} <Kbd keys={keys} />
+            {t('Click Invoke, or press')} <Kbd keys={keys} />
           </>
         )}
       </EmptyState>
@@ -51,7 +51,7 @@ export function GrpcAnswer({ id }: { id: string }) {
       <ResponseHeader
         id={id}
         row="answer"
-        label={t('Các mục của kết quả')}
+        label={t('Result sections')}
         sections={sections}
         current={current.id}
         onChange={choose}

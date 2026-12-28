@@ -14,16 +14,16 @@ export function RefreshToken({ id, onStart }: { id: string; onStart?: () => void
     const returnFocus = keepFocus();
     setBusy(true);
     onStart?.();
-    const renewed = await attempt(t('Chưa làm mới được token'), () =>
+    const renewed = await attempt(t("Couldn't refresh the token"), () =>
       call('token.refresh', { id }),
     );
     setBusy(false);
     returnFocus();
-    if (renewed) toast(t('Đã làm mới token'), { kind: 'ok' });
+    if (renewed) toast(t('Token refreshed'), { kind: 'ok' });
   };
   return (
     <Button size="sm" icon={RefreshCw} busy={busy} onClick={() => void refresh()}>
-      {t('Làm mới')}
+      {t('Refresh')}
     </Button>
   );
 }

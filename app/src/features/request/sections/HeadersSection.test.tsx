@@ -61,7 +61,7 @@ beforeEach(() => {
 
 /** Nút nhớ lần bấm trước nên test sau có thể đã thấy bảng mở sẵn. */
 async function showAutomatic() {
-  const button = await screen.findByRole('button', { name: /header tự thêm/ });
+  const button = await screen.findByRole('button', { name: /auto-generated/ });
   if (button.getAttribute('aria-expanded') === 'false') await userEvent.click(button);
 }
 
@@ -69,22 +69,22 @@ describe('HeadersSection', () => {
   it('mỗi header chỉ hiện ở một nơi, và header đăng nhập bị che', async () => {
     render(<HeadersSection id="list" />);
     await showAutomatic();
-    const added = await screen.findByRole('region', { name: 'App tự thêm khi gửi' });
-    const given = screen.getByRole('region', { name: 'Nhận từ cấp trên' });
+    const added = await screen.findByRole('region', { name: 'Added by the app when sending' });
+    const given = screen.getByRole('region', { name: 'Inherited' });
     expect(within(given).getByText('X-Client')).toBeVisible();
     expect(within(added).getByText('Host')).toBeVisible();
     expect(within(added).queryByText('X-Client')).not.toBeInTheDocument();
     expect(within(added).getByText('Authorization')).toBeVisible();
     expect(within(added).queryByText('Bearer abc')).not.toBeInTheDocument();
-    expect(within(added).queryByText('Đi thay cho dòng bạn gõ ở bảng trên')).toBeNull();
+    expect(within(added).queryByText('Sent instead of the row you typed above')).toBeNull();
   });
 
   it('header đã gõ mà mục Xác thực đặt đè thì nói rõ cái nào được gửi', async () => {
     hasTyped = true;
     render(<HeadersSection id="list" />);
     await showAutomatic();
-    const added = await screen.findByRole('region', { name: 'App tự thêm khi gửi' });
-    expect(within(added).getByText('Đi thay cho dòng bạn gõ ở bảng trên')).toBeVisible();
+    const added = await screen.findByRole('region', { name: 'Added by the app when sending' });
+    expect(within(added).getByText('Sent instead of the row you typed above')).toBeVisible();
     hasTyped = false;
   });
 
@@ -92,9 +92,9 @@ describe('HeadersSection', () => {
     hasTyped = true;
     render(<HeadersSection id="list" />);
     await showAutomatic();
-    const added = await screen.findByRole('region', { name: 'App tự thêm khi gửi' });
-    expect(within(added).getByText('Dòng của bạn ở trên được dùng')).toBeVisible();
-    await userEvent.click(within(added).getByRole('button', { name: 'Ghi đè Host' }));
+    const added = await screen.findByRole('region', { name: 'Added by the app when sending' });
+    expect(within(added).getByText('Your row above is used instead')).toBeVisible();
+    await userEvent.click(within(added).getByRole('button', { name: 'Override Host' }));
     const doc = docOf('list')?.doc;
     expect(doc?.kind === 'request' && doc.headers).toMatchObject([
       { name: 'Host', value: 'a.test' },
@@ -136,8 +136,8 @@ describe('HeadersSection', () => {
     editDoc<'request'>('list', { headers: [blankField({ name: 'X Sai', value: '1' })] });
     render(<HeadersSection id="list" />);
     await showAutomatic();
-    const added = await screen.findByRole('region', { name: 'App tự thêm khi gửi' });
-    const fix = screen.getByRole('button', { name: 'Sửa hộ' });
+    const added = await screen.findByRole('region', { name: 'Added by the app when sending' });
+    const fix = screen.getByRole('button', { name: 'Fix it' });
     expect(fix.compareDocumentPosition(added)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 });

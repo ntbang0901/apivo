@@ -97,13 +97,13 @@ export function RunList({ within }: Props) {
     const picks = chosen.includes(row.id) ? chosen : [row.id];
     const idle = picks.filter((id) => !active.some((run) => run.id === id));
     return [
-      { label: t('Xem kết quả'), onSelect: () => showRun(row.id) },
+      { label: t('Show results'), onSelect: () => showRun(row.id) },
       row.state === 'running'
-        ? { label: t('Dừng'), onSelect: () => void stopRun(row.id) }
-        : { label: t('Xuất'), items: exportMenu(row) },
+        ? { label: t('Stop'), onSelect: () => void stopRun(row.id) }
+        : { label: t('Export'), items: exportMenu(row) },
       idle.length > 0 && '-',
       idle.length > 0 && {
-        label: t('Xóa {count} lần chạy', { count: idle.length }),
+        label: t('Delete {count} {count:run|runs}', { count: idle.length }),
         icon: Trash2,
         danger: true,
         onSelect: () => void remove(idle),
@@ -116,7 +116,7 @@ export function RunList({ within }: Props) {
       <Filters wanted={wanted} onChange={setWanted} list={all} withCollection={!within} />
       {rows.length ? (
         <List
-          label={t('Các lần chạy')}
+          label={t('Runs')}
           many
           rows={rows}
           keyOf={keyOf}
@@ -145,7 +145,7 @@ export function RunList({ within }: Props) {
           {(entry) => (
             <>
               <Checkbox
-                label={t('Chọn lần chạy {name}', { name: namedOr(entry.name) })}
+                label={t('Select run {name}', { name: namedOr(entry.name) })}
                 hideLabel
                 skipTab
                 checked={picked.has(entry.id)}
@@ -158,20 +158,20 @@ export function RunList({ within }: Props) {
       ) : (
         <EmptyState
           icon={SearchX}
-          title={t('Không có lần chạy nào khớp')}
-          actions={<Button onClick={() => setWanted(ANY)}>{t('Bỏ lọc')}</Button>}
+          title={t('No matching runs')}
+          actions={<Button onClick={() => setWanted(ANY)}>{t('Clear filter')}</Button>}
         />
       )}
       {chosen.length > 0 && (
-        <div role="toolbar" aria-label={t('Việc với các lần đang chọn')} className={styles.bar}>
+        <div role="toolbar" aria-label={t('Actions for selected runs')} className={styles.bar}>
           <span className={styles.words}>
-            {t('Đang chọn {count} lần chạy', { count: chosen.length })}
+            {t('{count} {count:run|runs} selected', { count: chosen.length })}
           </span>
           <Button size="sm" icon={Trash2} onClick={() => void remove(chosen)}>
-            {t('Xóa')}
+            {t('Delete')}
           </Button>
           <IconButton
-            label={t('Bỏ chọn')}
+            label={t('Clear selection')}
             icon={X}
             size="sm"
             onClick={() => setPicked(new Set())}
@@ -186,15 +186,15 @@ function Nothing() {
   return (
     <EmptyState
       icon={History}
-      title={t('Chưa có lần chạy nào')}
+      title={t('No runs yet')}
       actions={
         <Button icon={FileUp} onClick={() => void importRun()}>
-          {t('Mở file kết quả…')}
+          {t('Open results file…')}
         </Button>
       }
     >
       {t(
-        'Chạy một collection thì kết quả nằm ở đây. File kết quả của app này, Newman và Postman cũng mở xem được.',
+        'Results appear here after you run a collection. You can also open results files from this app, Newman and Postman.',
       )}
     </EmptyState>
   );

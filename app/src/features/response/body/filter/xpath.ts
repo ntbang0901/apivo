@@ -16,7 +16,7 @@ export function parseMarkup(text: string, isHtml: boolean): Document {
   const document = new DOMParser().parseFromString(text, isHtml ? 'text/html' : 'application/xml');
   if (!isHtml && document.querySelector('parsererror')) {
     throw new ExpressionError(
-      t('XML này viết sai nên không lọc được. Hãy xem ở dạng Đẹp để biết sai ở đâu'),
+      t("This XML is malformed, so it can't be filtered. Open the Pretty view to see where"),
     );
   }
   return document;
@@ -39,8 +39,8 @@ export function runXPath(document: Document, expression: string): { text: string
     const at = found === null ? null : [...expression.slice(0, found)].length;
     throw new ExpressionError(
       at === null
-        ? t('XPath này viết sai, hoặc dùng tiền tố không có trong tài liệu')
-        : t('Dấu này chưa có cặp'),
+        ? t("This XPath is invalid, or uses a prefix the document doesn't define")
+        : t('This character has no match'),
       at,
     );
   }

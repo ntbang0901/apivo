@@ -44,18 +44,18 @@ export function ThemePage() {
           hint={
             follows
               ? system === 'light'
-                ? t('Máy đang ở chế độ sáng, nên app đang dùng {name}.', { name })
-                : t('Máy đang ở chế độ tối, nên app đang dùng {name}.', { name })
-              : t('Luôn dùng một theme, kể cả khi máy đổi sáng tối.')
+                ? t('Your system is in light mode, so the app is using {name}.', { name })
+                : t('Your system is in dark mode, so the app is using {name}.', { name })
+              : t('Always uses one theme, even when your system switches between light and dark.')
           }
         >
           <Segmented
             size="md"
-            label={t('Cách dùng theme')}
+            label={t('Theme mode')}
             value={follows ? 'follow' : 'one'}
             options={[
-              { value: 'one', label: t('Một theme'), icon: Palette },
-              { value: 'follow', label: t('Theo máy sáng tối'), icon: Monitor },
+              { value: 'one', label: t('Single theme'), icon: Palette },
+              { value: 'follow', label: t('Match system'), icon: Monitor },
             ]}
             onChange={(value) => (value === 'follow' ? followSystem() : keepOneTheme())}
           />
@@ -63,30 +63,32 @@ export function ThemePage() {
       </Group>
       {!isSearching && stored.some((id) => !themeById(id)) && (
         <p className={styles.note}>
-          {t('Cài đặt đang giữ một theme mà bản app này không có, nên tạm dùng theme mặc định.')}
+          {t(
+            'Your settings name a theme this version does not have, so the default theme is used for now.',
+          )}
         </p>
       )}
       {!isSearching && workspace && lookOf(workspace)?.accent && (
         <p className={styles.note}>
           {t(
-            'Workspace này có màu riêng, nên màu nhấn trên app lấy theo màu đó. Các mẫu dưới là màu gốc của theme.',
+            'This workspace has its own color, which replaces the accent color in the app. The samples below show each theme as it is.',
           )}
         </p>
       )}
       {follows ? (
         <>
-          <Slot kind="light" title={t('Ban ngày, khi máy ở chế độ sáng')} />
-          <Slot kind="dark" title={t('Ban đêm, khi máy ở chế độ tối')} />
+          <Slot kind="light" title={t('Day, when your system is light')} />
+          <Slot kind="dark" title={t('Night, when your system is dark')} />
         </>
       ) : (
         <Block of="fixedTheme" title={wordsOf(THEMES)}>
           <ThemeGrid label="Theme" themes={THEMES} selected={shown.id} onChoose={chooseFixed} />
         </Block>
       )}
-      <Block title={t('Nguồn màu và giấy phép')}>
+      <Block title={t('Color sources and licenses')}>
         <div>
           <Button icon={Scale} onClick={() => void showLicenses()}>
-            {t('Nguồn màu và giấy phép')}
+            {t('Color sources and licenses')}
           </Button>
         </div>
       </Block>
@@ -98,7 +100,7 @@ export function ThemePage() {
 const wordsOf = (themes: Theme[]): string =>
   [
     ...themes.map(themeName),
-    ...(themes.some(({ highContrast }) => highContrast) ? [t('Tương phản cao')] : []),
+    ...(themes.some(({ highContrast }) => highContrast) ? [t('High contrast')] : []),
   ].join(' ');
 
 function Slot({ kind, title }: { kind: ThemeKind; title: string }) {
@@ -116,10 +118,10 @@ function Slot({ kind, title }: { kind: ThemeKind; title: string }) {
 
 async function showLicenses(): Promise<void> {
   await openDialog((close) => (
-    <Dialog title={t('Nguồn màu và giấy phép')} size="md" onClose={() => close()}>
+    <Dialog title={t('Color sources and licenses')} size="md" onClose={() => close()}>
       <p>
         {t(
-          'Một số theme dùng bảng màu công khai, phát hành theo giấy phép MIT. Màu chữ đã được chỉnh độ sáng so với bản gốc để dễ đọc hơn.',
+          'Some themes use public color palettes released under the MIT license. Text colors were made lighter or darker than the originals so they are easier to read.',
         )}
       </p>
       <pre className={`${styles.license} selectable`}>{licenses}</pre>

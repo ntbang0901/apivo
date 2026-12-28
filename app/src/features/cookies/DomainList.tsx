@@ -50,7 +50,11 @@ export function DomainList({ domains, current, query, onSearch }: Props) {
   return (
     <div className={styles.domains}>
       <div className={styles.search}>
-        <SearchField label={t('Tìm tên miền, tên cookie')} value={query} onChange={onSearch} />
+        <SearchField
+          label={t('Search domains and cookie names')}
+          value={query}
+          onChange={onSearch}
+        />
       </div>
       <ContextMenu
         items={(target) => {
@@ -59,18 +63,18 @@ export function DomainList({ domains, current, query, onSearch }: Props) {
           choose(domain);
           return [
             {
-              label: t('Chép thành header Cookie'),
+              label: t('Copy as Cookie header'),
               icon: ClipboardCopy,
               onSelect: () => copyHeader(domain.cookies),
             },
             {
-              label: t('Xuất tên miền này…'),
+              label: t('Export this domain…'),
               icon: Download,
               onSelect: () => void exportCookies(domain.name),
             },
             '-',
             {
-              label: t('Xóa mọi cookie của tên miền này'),
+              label: t('Delete all cookies of this domain'),
               icon: Trash2,
               shortcut: 'Mod+Backspace',
               danger: true,
@@ -82,7 +86,7 @@ export function DomainList({ domains, current, query, onSearch }: Props) {
         <div
           role="listbox"
           tabIndex={0}
-          aria-label={t('Tên miền')}
+          aria-label={t('Domain')}
           aria-activedescendant={at >= 0 ? idOf(current) : undefined}
           className={styles.list}
           onKeyDown={press}
@@ -104,7 +108,7 @@ export function DomainList({ domains, current, query, onSearch }: Props) {
               <span className={styles.count}>{cookies.length}</span>
             </div>
           ))}
-          {!domains.length && <p className={styles.none}>{t('Không có gì khớp')}</p>}
+          {!domains.length && <p className={styles.none}>{t('Nothing matches')}</p>}
         </div>
       </ContextMenu>
     </div>

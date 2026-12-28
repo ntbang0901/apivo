@@ -31,13 +31,13 @@ export function DotenvFields({ choice, path, onChange }: Props) {
   return (
     <div className={styles.fields}>
       <div className={styles.target}>
-        <Field id="import-into" label={t('Đưa vào môi trường')}>
+        <Field id="import-into" label={t('Put into environment')}>
           <Select<string | null>
             id="import-into"
-            label={t('Đưa vào môi trường')}
+            label={t('Put into environment')}
             value={into ?? null}
             options={[
-              { value: null, label: t('Môi trường mới') },
+              { value: null, label: t('New environment') },
               ...environments.map((id) => ({ value: id, label: nodes[id]?.name ?? id })),
             ]}
             onChange={target}
@@ -45,7 +45,7 @@ export function DotenvFields({ choice, path, onChange }: Props) {
         </Field>
         {!into && (
           <TextField
-            label={t('Tên môi trường mới')}
+            label={t('New environment name')}
             value={name}
             onChange={(next) => onChange({ ...choice, name: next })}
           />
@@ -53,12 +53,12 @@ export function DotenvFields({ choice, path, onChange }: Props) {
       </div>
       <p className={styles.promise}>
         {t(
-          'Giá trị chỉ được lưu trên máy này. File của workspace chỉ ghi tên biến, không ghi giá trị.',
+          'Values are kept on this machine only. Workspace files hold the variable names, not the values.',
         )}
       </p>
       {/* biome-ignore lint/a11y/noStaticElementInteractions: chỉ chặn Enter của các ô bên trong */}
       <div onKeyDown={holdEnter}>
-        <Table label={t('Biến trong file')} columns={[t('Tên'), t('Giá trị'), t('Bí mật')]}>
+        <Table label={t('Variables in the file')} columns={[t('Name'), t('Value'), t('Secret')]}>
           <EnvRows
             variables={variables}
             onChange={(next) => onChange({ ...choice, variables: next })}
@@ -67,14 +67,14 @@ export function DotenvFields({ choice, path, onChange }: Props) {
       </div>
       {path ? (
         <Checkbox
-          label={t('Theo dõi file này, báo khi nó đổi')}
+          label={t('Watch this file and tell me when it changes')}
           checked={watch}
           onChange={(next) => onChange({ ...choice, watch: next })}
         />
       ) : (
         <p className={styles.hint}>
           {t(
-            'Muốn app báo khi file đổi thì nhập bằng nút Chọn file, vì kéo thả hay dán không cho biết file nằm ở đâu.',
+            'To get notified when the file changes, import it with Choose files. Dropped or pasted content has no file path.',
           )}
         </p>
       )}

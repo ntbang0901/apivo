@@ -10,11 +10,11 @@ export function Reading() {
       className={styles.reading}
       actions={
         <Button size="sm" onClick={stopReading}>
-          {t('Dừng')}
+          {t('Stop')}
         </Button>
       }
     >
-      {t('Đang đọc…')}
+      {t('Reading…')}
     </BusyLine>
   );
 }

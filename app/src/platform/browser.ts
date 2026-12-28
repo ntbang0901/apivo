@@ -6,7 +6,7 @@ import type { Platform } from '.';
 
 /** Trình duyệt không cho biết đường dẫn thật của file, nên người dùng tự gõ. */
 const askPath = (title: string, initial = '') =>
-  ask({ title, label: t('Đường dẫn đầy đủ'), initial, placeholder: '/Users/…' });
+  ask({ title, label: t('Full path'), initial, placeholder: '/Users/…' });
 
 export const browserPlatform: Platform = {
   hasTrafficLights: false,
@@ -27,7 +27,7 @@ export const browserPlatform: Platform = {
     window.open(`${location.pathname}#${hash}`, '_blank', 'noopener');
   },
   async reveal(path) {
-    toast(t('Đường dẫn của file'), { description: path });
+    toast(t('File path'), { description: path });
   },
   copy: (text) => navigator.clipboard.writeText(text),
   paste: () => navigator.clipboard.readText(),

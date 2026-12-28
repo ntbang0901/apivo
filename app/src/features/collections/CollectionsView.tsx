@@ -18,7 +18,7 @@ export function CollectionsView() {
       title="Collections"
       actions={
         <IconButton
-          label={t('Collection mới')}
+          label={t('New collection')}
           icon={Plus}
           size="sm"
           onClick={() => void addCollection()}
@@ -33,22 +33,24 @@ export function CollectionsView() {
       {isEmpty && (
         <EmptyState
           icon={Library}
-          title={t('Chưa có collection')}
+          title={t('No collections yet')}
           actions={
             <>
               <Button icon={Plus} onClick={() => void addCollection()}>
-                {t('Tạo collection')}
+                {t('Create collection')}
               </Button>
               <Button icon={LayoutTemplate} onClick={() => runCommand('template.use')}>
-                {t('Tạo từ mẫu…')}
+                {t('Create from a template…')}
               </Button>
               <Button icon={FolderInput} onClick={() => runCommand('import.open')}>
-                {t('Nhập từ file')}
+                {t('Import from a file')}
               </Button>
             </>
           }
         >
-          {t('Collection gom các request của cùng một API, và giữ xác thực, biến dùng chung.')}
+          {t(
+            'A collection groups the requests of one API and holds their shared auth and variables.',
+          )}
         </EmptyState>
       )}
     </SidebarFrame>

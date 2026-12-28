@@ -69,10 +69,10 @@ function store(count: number) {
   return { kept, engine, changed };
 }
 
-const list = () => screen.getByRole('listbox', { name: 'Các tin' });
+const list = () => screen.getByRole('listbox', { name: 'Messages' });
 const options = () => within(list()).queryAllByRole('option');
 const texts = () => options().map((option) => option.textContent ?? '');
-const detail = () => screen.queryByRole('region', { name: 'Chi tiết tin' });
+const detail = () => screen.queryByRole('region', { name: 'Message details' });
 const option = (preview: string) =>
   options().find((one) => within(one).queryByText(preview)) as HTMLElement;
 
@@ -113,18 +113,18 @@ it('mới nhất ở trên, mỗi dòng có chiều, giờ, nhãn, thẻ, đoạ
   ]) {
     expect(newest).toContain(part);
   }
-  expect(oldest).toContain('Tin gửi');
+  expect(oldest).toContain('Sent');
   expect(screen.getByRole('status')).toHaveTextContent('2 tin');
 });
 
 it('chưa có tin thì nói tin sẽ hiện ở đâu, tin đầu tiên tự hiện', async () => {
   const { kept, changed } = store(0);
   render(<MessageList log="phiên" />);
-  expect(await screen.findByText('Chưa có tin nào')).toBeVisible();
+  expect(await screen.findByText('No messages yet')).toBeVisible();
   kept.rows.push(message(1));
   changed();
   await waitFor(() => expect(texts()[0]).toContain('tin số 1'));
-  expect(screen.queryByText('Chưa có tin nào')).toBeNull();
+  expect(screen.queryByText('No messages yet')).toBeNull();
 });
 
 it('bấm một dòng mở nội dung, mũi tên đổi tin, bấm lại hoặc Esc thì gập', async () => {
@@ -134,7 +134,7 @@ it('bấm một dòng mở nội dung, mũi tên đổi tin, bấm lại hoặc 
   await userEvent.click(option('tin số 2'));
   const shown = () => detail()?.textContent ?? '';
   await waitFor(() => expect(shown()).toContain('toàn bộ tin 2'));
-  expect(shown()).toContain('Sau tin trước 1,204 giây');
+  expect(shown()).toContain('1,204 s after the previous message');
   expect(shown()).toContain('09:30:02,413 2/1/2026');
 
   list().focus();
@@ -152,7 +152,7 @@ it('bấm một dòng mở nội dung, mũi tên đổi tin, bấm lại hoặc 
 
   // Esc khi đang ở trong khung chi tiết cũng gập, rồi phím lại về danh sách.
   await userEvent.click(option('tin số 3'));
-  (await screen.findByRole('textbox', { name: 'Nội dung tin' })).focus();
+  (await screen.findByRole('textbox', { name: 'Message content' })).focus();
   await userEvent.keyboard('{Escape}');
   expect(detail()).toBeNull();
   expect(list()).toHaveFocus();
@@ -167,9 +167,9 @@ it('giữ Shift bấm tin thứ hai thì ghi hai tin cách nhau bao lâu', async
   await user.keyboard('{Shift>}');
   await user.click(option('tin số 4'));
   await user.keyboard('{/Shift}');
-  expect(screen.getByText('Hai tin cách nhau 3,612 giây')).toBeVisible();
-  await user.click(screen.getByRole('button', { name: 'Thôi so giờ' }));
-  expect(screen.queryByText(/Hai tin cách nhau/)).toBeNull();
+  expect(screen.getByText('3,612 s between the two messages')).toBeVisible();
+  await user.click(screen.getByRole('button', { name: 'Stop comparing times' }));
+  expect(screen.queryByText(/between the two messages/)).toBeNull();
 });
 
 it('giữ Shift và mũi tên thì so giờ được bằng phím', async () => {
@@ -178,12 +178,12 @@ it('giữ Shift và mũi tên thì so giờ được bằng phím', async () => 
   await waitFor(() => expect(options()).toHaveLength(4));
   list().focus();
   await userEvent.keyboard('{ArrowDown}{Shift>}{ArrowDown}{ArrowDown}{/Shift}');
-  expect(screen.getByText('Hai tin cách nhau 2,408 giây')).toBeVisible();
+  expect(screen.getByText('2,408 s between the two messages')).toBeVisible();
   const chosen = options().filter((one) => one.getAttribute('aria-selected') === 'true');
   expect(chosen).toHaveLength(2);
   // Về lại tin đầu thì không còn gì để so.
   await userEvent.keyboard('{Shift>}{ArrowUp}{ArrowUp}{/Shift}');
-  expect(screen.queryByText(/Hai tin cách nhau/)).toBeNull();
+  expect(screen.queryByText(/between the two messages/)).toBeNull();
 });
 
 it('xóa rồi có tin mới ngay thì khung chi tiết không đổi sang tin khác', async () => {
@@ -206,7 +206,7 @@ it('đọc một chỗ mà hàng triệu tin về tiếp thì danh sách vẫn v
   await waitFor(() => expect(option('tin số 20')).toBeDefined());
   kept.dropped = 3_000_000;
   changed();
-  await screen.findByText(/Đã bỏ 3.000.000 tin/);
+  await screen.findByText(/Dropped the 3,000,000 oldest/);
   const space = list().firstElementChild as HTMLElement;
   expect(Number.parseInt(space.style.height, 10)).toBeLessThan(30_000_000);
 });
@@ -224,16 +224,16 @@ it('đang ở trên cùng thì tin mới tự hiện, đã cuộn xuống thì �
   await waitFor(() => expect(option('tin số 101')).toBeDefined());
   kept.rows.push(message(202), message(203));
   changed();
-  expect(await screen.findByRole('button', { name: '2 tin mới' })).toBeVisible();
+  expect(await screen.findByRole('button', { name: '2 new' })).toBeVisible();
   // Thêm hai dòng phía trên thì cuộn thêm đúng hai dòng.
   expect(list().scrollTop).toBe(28 * 102);
   expect(option('tin số 101')).toBeDefined();
 
-  await userEvent.click(screen.getByRole('button', { name: '2 tin mới' }));
+  await userEvent.click(screen.getByRole('button', { name: '2 new' }));
   expect(list().scrollTop).toBe(0);
   fireEvent.scroll(list());
   await waitFor(() => expect(texts()[0]).toContain('tin số 203'));
-  expect(screen.queryByRole('button', { name: /tin mới/ })).toBeNull();
+  expect(screen.queryByRole('button', { name: /new/ })).toBeNull();
 });
 
 it('tin đang đọc bị bỏ thì vẫn đứng yên và nói đã bỏ', async () => {
@@ -249,8 +249,10 @@ it('tin đang đọc bị bỏ thì vẫn đứng yên và nói đã bỏ', asyn
   kept.rows.splice(0, 20);
   kept.dropped = 20;
   changed();
-  await waitFor(() => expect(screen.getByText('Đã bỏ 20 tin cũ nhất để nhường chỗ')).toBeVisible());
-  expect(detail()?.textContent).toContain('Tin này đã bị bỏ để nhường chỗ');
+  await waitFor(() =>
+    expect(screen.getByText('Dropped the 20 oldest messages to make room')).toBeVisible(),
+  );
+  expect(detail()?.textContent).toContain('This message was dropped to make room');
   expect(detail()?.textContent).toContain('toàn bộ tin 10');
   expect(list().scrollTop).toBe(28 * 50);
 });
@@ -260,11 +262,11 @@ it('lọc theo chữ, chiều và nhãn, không thấy gì thì nói rõ', async
   kept.rows[0] = message(1, { label: 'đăng ký' });
   render(<MessageList log="phiên" labels={['đăng ký']} hidden={['nhịp']} />);
   await waitFor(() => expect(options()).toHaveLength(3));
-  await userEvent.type(screen.getByRole('searchbox', { name: 'Tìm trong tin' }), 'không có');
-  expect(await screen.findByText('Không có tin nào khớp')).toBeVisible();
-  expect(screen.getByRole('status')).toHaveTextContent('0 tin khớp');
-  await userEvent.clear(screen.getByRole('searchbox', { name: 'Tìm trong tin' }));
-  await userEvent.click(screen.getByRole('combobox', { name: 'Chiều của tin' }));
+  await userEvent.type(screen.getByRole('searchbox', { name: 'Search messages' }), 'không có');
+  expect(await screen.findByText('No matching messages')).toBeVisible();
+  expect(screen.getByRole('status')).toHaveTextContent('0 matching');
+  await userEvent.clear(screen.getByRole('searchbox', { name: 'Search messages' }));
+  await userEvent.click(screen.getByRole('combobox', { name: 'Direction' }));
   await userEvent.click(await screen.findByRole('option', { name: 'Tin nhận' }));
   await waitFor(() => expect(options()).toHaveLength(1));
   expect(engine.paramsOf('live.page').at(-1)?.filter).toEqual({
@@ -283,8 +285,8 @@ it('xóa thì hoàn tác được, lưu thì ghi đúng các tin đang lọc', a
     </>,
   );
   await waitFor(() => expect(options()).toHaveLength(2));
-  await userEvent.click(screen.getByRole('button', { name: 'Việc khác với danh sách tin' }));
-  await userEvent.click(await screen.findByRole('menuitem', { name: 'Lưu các tin ra file…' }));
+  await userEvent.click(screen.getByRole('button', { name: 'More actions for the message list' }));
+  await userEvent.click(await screen.findByRole('menuitem', { name: 'Save messages to file…' }));
   await waitFor(() =>
     expect(engine.paramsOf('live.save')).toEqual([
       { log: 'phiên', filter: {}, path: '/tmp/tin.jsonl' },
@@ -292,11 +294,11 @@ it('xóa thì hoàn tác được, lưu thì ghi đúng các tin đang lọc', a
   );
   expect(pick.mock.lastCall?.[0].name).toBe('tin-nhan.jsonl');
 
-  await userEvent.click(screen.getByRole('button', { name: 'Xóa mọi tin' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Clear all messages' }));
   kept.rows = [];
   changed();
   await waitFor(() => expect(options()).toHaveLength(0));
-  await userEvent.click(await screen.findByRole('button', { name: 'Hoàn tác' }));
+  await userEvent.click(await screen.findByRole('button', { name: 'Undo' }));
   expect(engine.paramsOf('live.restore')).toEqual([{ log: 'phiên' }]);
 });
 
@@ -306,7 +308,7 @@ it('chi tiết lưu đúng một tin', async () => {
   render(<MessageList log="phiên" />);
   await waitFor(() => expect(options()).toHaveLength(1));
   await userEvent.click(option('tin số 1'));
-  await userEvent.click(await screen.findByRole('button', { name: 'Lưu ra file…' }));
+  await userEvent.click(await screen.findByRole('button', { name: 'Save to file…' }));
   await waitFor(() =>
     expect(engine.paramsOf('live.save')).toEqual([
       { log: 'phiên', seq: 1, path: '/tmp/tin-1.txt' },

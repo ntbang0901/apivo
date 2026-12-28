@@ -3,8 +3,8 @@ import type { OptionTexts } from '../parts/OptionFields';
 
 export const OPTION_TEXTS: OptionTexts = {
   shell: {
-    title: () => t('Chạy ở'),
-    hint: () => t('Đổi dấu nháy và dấu nối dòng cho đúng cửa sổ lệnh'),
+    title: () => t('Run in'),
+    hint: () => t('Uses the quotes and line breaks that terminal expects'),
     values: {
       sh: () => 'macOS, Linux',
       cmd: () => 'Windows cmd',
@@ -12,46 +12,46 @@ export const OPTION_TEXTS: OptionTexts = {
     },
   },
   keepMethod: {
-    title: () => t('Giữ method khi chuyển hướng'),
-    hint: () => t('Không thì POST có thể thành GET ở địa chỉ mới'),
+    title: () => t('Keep the method on redirect'),
+    hint: () => t('Otherwise POST may turn into GET at the new address'),
   },
   silent: {
-    title: () => t('Ẩn thanh tiến độ'),
-    hint: () => t('Chỉ in nội dung trả về, không in tiến độ hay lỗi'),
+    title: () => t('Hide the progress meter'),
+    hint: () => t('Prints only the response, no progress or errors'),
   },
-  multiLine: { title: () => t('Viết trên nhiều dòng') },
+  multiLine: { title: () => t('Split over several lines') },
   longFlags: {
-    title: () => t('Dùng tên cờ dài'),
-    hint: () => t('Ví dụ {long} thay cho {short}', { long: '--header', short: '-H' }),
+    title: () => t('Use long flags'),
+    hint: () => t('For example {long} instead of {short}', { long: '--header', short: '-H' }),
   },
   quotes: {
-    title: () => t('Kiểu dấu nháy'),
-    values: { single: () => t('Nháy đơn'), double: () => t('Nháy kép') },
+    title: () => t('Quotes'),
+    values: { single: () => t('Single'), double: () => t('Double') },
   },
   async: {
-    title: () => t('Viết bằng async/await'),
-    hint: () => t('Tắt thì viết bằng {way}', { way: '.then()' }),
+    title: () => t('Use async/await'),
+    hint: () => t('When off, uses {way}', { way: '.then()' }),
   },
   frame: {
-    title: () => t('Kèm khung chương trình'),
-    hint: () => t('Có đủ import và hàm chính để chạy được ngay'),
+    title: () => t('Include the program around it'),
+    hint: () => t('Has the imports and main function needed to run as is'),
   },
   indentType: {
-    title: () => t('Thụt lề bằng'),
-    values: { space: () => t('Dấu cách'), tab: () => 'Tab' },
+    title: () => t('Indent with'),
+    values: { space: () => t('Spaces'), tab: () => 'Tab' },
   },
-  indentCount: { title: () => t('Số ký tự cho mỗi cấp thụt lề') },
+  indentCount: { title: () => t('Characters per indent level') },
   followRedirects: {
-    title: () => t('Đi theo chuyển hướng'),
+    title: () => t('Follow redirects'),
     values: {
-      request: () => t('Theo cài đặt của request'),
-      on: () => t('Có'),
-      off: () => t('Không'),
+      request: () => t("As in the request's settings"),
+      on: () => t('Yes'),
+      off: () => t('No'),
     },
   },
   timeout: {
-    title: () => t('Giới hạn thời gian, tính bằng giây'),
-    hint: () => t('0 là theo cài đặt của request'),
+    title: () => t('Time limit, in seconds'),
+    hint: () => t("0 means as in the request's settings"),
   },
-  trimBody: { title: () => t('Bỏ khoảng trắng ở hai đầu body') },
+  trimBody: { title: () => t('Trim spaces around the body') },
 };

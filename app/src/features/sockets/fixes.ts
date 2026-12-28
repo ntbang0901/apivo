@@ -29,20 +29,22 @@ export function fixesFor(id: string, report: SendReport): Fix[] {
     run: () => showSection('websocket', id, section),
   });
   const page = (label: string, name: string): Fix => ({ label, run: () => openSettings(name) });
-  const certificates = page(t('Mở trang Chứng chỉ'), 'certificates');
-  const proxy: Fix = { label: t('Mở cài đặt proxy'), run: () => void openProxy(id) };
-  const settings = show(t('Mở Cài đặt'), 'settings');
-  const auth = show(t('Mở Xác thực'), 'auth');
+  const certificates = page(t('Open Certificates'), 'certificates');
+  const proxy: Fix = { label: t('Open proxy settings'), run: () => void openProxy(id) };
+  const settings = show(t('Open Settings'), 'settings');
+  const auth = show(t('Open Auth'), 'auth');
 
   if (response) {
     const status = response.status;
-    if (status === 401 || status === 403) return [auth, show(t('Mở Headers'), 'headers')];
+    if (status === 401 || status === 403) return [auth, show(t('Open Headers'), 'headers')];
     if (status >= 300 && status < 400) return [settings];
-    return [show(t('Mở Params'), 'params')];
+    return [show(t('Open Params'), 'params')];
   }
   const fixes: Partial<Record<FailureKind, Fix[]>> = {
     certificate: [
-      set(t('Bỏ kiểm tra chứng chỉ cho kết nối này rồi nối lại'), { verifyTls: false }),
+      set(t('Skip certificate verification for this connection and reconnect'), {
+        verifyTls: false,
+      }),
       certificates,
     ],
     notTls: plainSocket(id),
@@ -51,9 +53,12 @@ export function fixesFor(id: string, report: SendReport): Fix[] {
     certificateFile: [certificates],
     proxy: [proxy],
     connect: error.code === 'ECONNREFUSED' ? [] : [proxy],
-    timeout: [set(t('Bỏ giới hạn chờ rồi nối lại'), { timeoutMs: 0 }), settings],
-    redirects: [set(t('Tắt tự chuyển hướng rồi nối lại'), { followRedirects: false }), settings],
-    header: [show(t('Mở Headers'), 'headers')],
+    timeout: [set(t('Remove the time limit and reconnect'), { timeoutMs: 0 }), settings],
+    redirects: [
+      set(t('Turn off automatic redirects and reconnect'), { followRedirects: false }),
+      settings,
+    ],
+    header: [show(t('Open Headers'), 'headers')],
     loginNeeded: [auth],
     token: [auth],
   };
@@ -69,5 +74,5 @@ function plainSocket(id: string): Fix[] {
     editDoc<'websocket'>(id, ({ url }) => ({ url: url.replace(secure, 'ws:') }));
     void connect(id);
   };
-  return [{ label: t('Đổi sang ws:// rồi nối lại'), run }];
+  return [{ label: t('Switch to ws:// and reconnect'), run }];
 }

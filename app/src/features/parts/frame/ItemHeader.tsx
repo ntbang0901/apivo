@@ -32,7 +32,7 @@ export function ItemHeader({ id, badge }: { id: string; badge?: ReactNode }) {
       <span className={styles.kind}>
         {isRequest ? <ArrowRightLeft {...ICON} aria-hidden /> : <ItemIcon node={iconNode(open)} />}
       </span>
-      <nav aria-label={t('Nằm trong')} className={styles.path}>
+      <nav aria-label={t('Located in')} className={styles.path}>
         {(parent ? pathTo(parent, nodes) : []).map((node) => (
           <span key={node.id} className={styles.step}>
             <button type="button" className={styles.parent} onClick={() => openItem(node.id)}>
@@ -42,7 +42,7 @@ export function ItemHeader({ id, badge }: { id: string; badge?: ReactNode }) {
           </span>
         ))}
         <Name
-          label={isRequest ? t('Tên request') : t('Tên mục')}
+          label={isRequest ? t('Request name') : t('Item name')}
           value={shownName(open)}
           onChange={(name) => editDoc<'request'>(id, { name })}
         />
@@ -56,15 +56,15 @@ export function ItemHeader({ id, badge }: { id: string; badge?: ReactNode }) {
         shortcut={saveKeys}
         onClick={() => void save(id)}
       >
-        {t('Lưu')}
+        {t('Save')}
       </Button>
       <span className={styles.divider} />
       <Menu
         align="end"
         items={() => [
-          { label: t('Lưu'), shortcut: saveKeys, onSelect: () => void save(id) },
+          { label: t('Save'), shortcut: saveKeys, onSelect: () => void save(id) },
           {
-            label: isRequest ? t('Lưu thành request khác…') : t('Lưu thành mục khác…'),
+            label: isRequest ? t('Save as another request…') : t('Save as another item…'),
             shortcut: saveAsKeys,
             onSelect: () => void saveAs(id),
           },
@@ -72,7 +72,7 @@ export function ItemHeader({ id, badge }: { id: string; badge?: ReactNode }) {
         ]}
       >
         <IconButton
-          label={isRequest ? t('Việc khác với request này') : t('Việc khác với mục này')}
+          label={isRequest ? t('More actions for this request') : t('More actions for this item')}
           icon={ChevronDown}
           size="sm"
         />

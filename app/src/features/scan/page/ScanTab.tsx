@@ -34,7 +34,7 @@ export function ScanLabel() {
   return (
     <>
       <ShieldAlert size={14} aria-hidden />
-      <span>{t('Bí mật bị lộ')}</span>
+      <span>{t('Exposed secrets')}</span>
     </>
   );
 }
@@ -51,8 +51,8 @@ export function ScanTab() {
   if (!problem) return <Waiting />;
   return (
     <EmptyState
-      title={t('Chưa đọc được kết quả quét')}
-      actions={<Button onClick={() => void readReport()}>{t('Thử lại')}</Button>}
+      title={t("Couldn't read the scan results")}
+      actions={<Button onClick={() => void readReport()}>{t('Try again')}</Button>}
     >
       <span className="selectable">{problem}</span>
     </EmptyState>
@@ -63,31 +63,31 @@ function ModeSelect() {
   const settings = useScan((scan) => scan.settings);
   if (!settings) return null;
   const set = (mode: ScanMode) =>
-    attempt(t('Chưa đổi được'), async () => {
+    attempt(t("Couldn't make the change"), async () => {
       useScan.setState({ settings: await call('scan.setMode', { mode }) });
     });
   return (
     <div className={styles.mode}>
-      <span>{t('Khi lưu workspace này')}</span>
+      <span>{t('On save in this workspace')}</span>
       <Select
-        label={t('Khi lưu workspace này')}
+        label={t('On save in this workspace')}
         size="sm"
         value={settings.mode}
         options={[
           {
             value: 'auto',
-            label: t('Nhắc khi file vào Git'),
+            label: t('Remind when files go to Git'),
             description: settings.inGit
-              ? t('Workspace này đang nằm trong Git.')
-              : t('Workspace này chưa nằm trong Git, nên đang không nhắc.'),
+              ? t('This workspace is in Git.')
+              : t('This workspace is not in Git, so nothing is reported.'),
           },
-          { value: 'warn', label: t('Luôn nhắc'), description: t('File vẫn được lưu.') },
+          { value: 'warn', label: t('Always remind'), description: t('Files are still saved.') },
           {
             value: 'block',
-            label: t('Chặn cho tới khi xử lý'),
-            description: t('Chưa xử lý thì không ghi vào file.'),
+            label: t('Block until resolved'),
+            description: t('Nothing is written to the file until resolved.'),
           },
-          { value: 'off', label: t('Không nhắc') },
+          { value: 'off', label: t("Don't remind") },
         ]}
         onChange={(mode) => void set(mode)}
       />
@@ -104,10 +104,10 @@ function RunBar() {
     return (
       <>
         <Button size="sm" variant="primary" icon={ScanSearch} onClick={() => void runScan()}>
-          {t('Quét mọi workspace')}
+          {t('Scan every workspace')}
         </Button>
         <Button size="sm" icon={History} onClick={() => void searchHistory()}>
-          {t('Tìm trong lịch sử Git')}
+          {t('Search Git history')}
         </Button>
       </>
     );
@@ -115,18 +115,18 @@ function RunBar() {
   return (
     <>
       <Button size="sm" icon={Square} onClick={() => void stopScan()}>
-        {t('Dừng quét')}
+        {t('Stop scan')}
       </Button>
       <BusyLine size={13} className={styles.running}>
         {!progress
-          ? t('Đang quét…')
+          ? t('Scanning…')
           : isHistory
-            ? t('Đang xem lịch sử {name}: {done}/{total} bản', {
+            ? t('Reading history of {name}: {done}/{total} versions', {
                 name,
                 done: progress.done,
                 total: progress.total,
               })
-            : t('Đang quét {name} ({done}/{total})', {
+            : t('Scanning {name} ({done}/{total})', {
                 name,
                 done: progress.done + 1,
                 total: progress.total,
@@ -145,12 +145,14 @@ function LastScan({ report }: { report: ScanReport }) {
   const missed = report.workspaces.length - scanned.length;
   return (
     <span className={styles.last}>
-      {t('Quét lần cuối {time}: {items} phần tử trong {count} workspace.', {
+      {t('Last scan {time}: {items} items in {count} {count:workspace|workspaces}.', {
         time: momentOf(at, now),
         items,
         count: scanned.length,
       })}
-      {missed > 0 && <> {t('{count} workspace chưa quét.', { count: missed })}</>}
+      {missed > 0 && (
+        <> {t('{count} {count:workspace|workspaces} not scanned yet.', { count: missed })}</>
+      )}
     </span>
   );
 }
@@ -184,13 +186,13 @@ function Page({ report }: { report: ScanReport }) {
         <LastScan report={report} />
         <span className={styles.space} />
         <Button size="sm" variant="ghost" onClick={() => void managePatterns(report.workspaces)}>
-          {t('Mẫu riêng…')}
+          {t('Custom patterns…')}
         </Button>
         <ModeSelect />
       </div>
       {failed.length > 0 && (
         <Banner kind="warn">
-          {t('Lần quét vừa rồi chưa trọn vẹn:')}
+          {t('The last scan was incomplete:')}
           {failed.map((line) => (
             <div key={line} className="selectable">
               {line}
@@ -201,7 +203,7 @@ function Page({ report }: { report: ScanReport }) {
       {report.values.length > 0 && (
         <div className={styles.toolbar}>
           <Checkbox
-            label={t('Chọn tất cả')}
+            label={t('Select all')}
             hideLabel
             checked={shown.length > 0 && chosen.length === shown.length}
             indeterminate={chosen.length > 0 && chosen.length < shown.length}
@@ -209,17 +211,17 @@ function Page({ report }: { report: ScanReport }) {
             onChange={(on) => setPicked(new Set(on ? shown.map(({ key }) => key) : []))}
           />
           <Segmented
-            label={t('Lọc kết quả')}
+            label={t('Filter results')}
             value={filter}
             options={[
-              { value: 'open', label: t('Cần xử lý ({count})', { count: open }) },
-              { value: 'handled', label: t('Đã xử lý') },
-              { value: 'all', label: t('Tất cả') },
+              { value: 'open', label: t('To resolve ({count})', { count: open }) },
+              { value: 'handled', label: t('Resolved') },
+              { value: 'all', label: t('All') },
             ]}
             onChange={setFilter}
           />
           <SearchField
-            label={t('Tìm trong kết quả')}
+            label={t('Search results')}
             value={query}
             onChange={setQuery}
             className={styles.search}
@@ -227,21 +229,19 @@ function Page({ report }: { report: ScanReport }) {
           <span className={styles.space} />
           {chosen.length > 0 && (
             <>
-              <span className={styles.last}>
-                {t('Đang chọn {count}', { count: chosen.length })}
-              </span>
+              <span className={styles.last}>{t('{count} selected', { count: chosen.length })}</span>
               <Button
                 size="sm"
                 busy={isKeeping}
                 onClick={() => void keepValues(chosen.filter(({ places }) => places > 0))}
               >
-                {t('Cất vào biến bí mật')}
+                {t('Move to a secret variable')}
               </Button>
               <Menu items={actionsFor(chosen)}>
-                <Button size="sm">{t('Đánh dấu…')}</Button>
+                <Button size="sm">{t('Mark…')}</Button>
               </Menu>
               <IconButton
-                label={t('Bỏ chọn')}
+                label={t('Clear selection')}
                 icon={X}
                 size="sm"
                 onClick={() => setPicked(new Set())}
@@ -251,7 +251,7 @@ function Page({ report }: { report: ScanReport }) {
         </div>
       )}
       {shown.length > 0 ? (
-        <ul className={styles.list} aria-label={t('Bí mật bị lộ')}>
+        <ul className={styles.list} aria-label={t('Exposed secrets')}>
           {first.map((value) => (
             <ValueRow
               key={value.key}
@@ -287,23 +287,25 @@ function Nothing({ report, onShowAll }: { report: ScanReport; onShowAll: () => v
     return (
       <EmptyState
         icon={ShieldCheck}
-        title={t('Không có giá trị nào ở mục này')}
-        actions={<Button onClick={onShowAll}>{t('Xem tất cả')}</Button>}
+        title={t('Nothing under this filter')}
+        actions={<Button onClick={onShowAll}>{t('Show all')}</Button>}
       />
     );
   }
   if (!hasScanned) {
     return (
-      <EmptyState icon={ScanSearch} title={isRunning ? t('Đang quét…') : t('Chưa quét lần nào')}>
+      <EmptyState icon={ScanSearch} title={isRunning ? t('Scanning…') : t('Never scanned')}>
         {t(
-          'Quét để tìm mật khẩu, token và khóa nằm trần trong mọi workspace trên máy này. Kết quả chỉ giữ mã băm và bản đã che.',
+          'Scan to find passwords, tokens and keys written in plain text in every workspace on this machine. Results keep only hashes and masked copies.',
         )}
       </EmptyState>
     );
   }
   return (
-    <EmptyState icon={ShieldCheck} title={t('Không thấy bí mật nào viết thẳng')}>
-      {t('Giá trị cất trong biến bí mật và két không nằm trong file, nên không hiện ở đây.')}
+    <EmptyState icon={ShieldCheck} title={t('No plain-text secrets found')}>
+      {t(
+        'Values kept in secret variables and the vault are not in files, so they do not show here.',
+      )}
     </EmptyState>
   );
 }

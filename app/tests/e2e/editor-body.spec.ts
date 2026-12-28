@@ -9,12 +9,12 @@ test('gõ JSON: tự đóng, báo sai khi đã rời chỗ gõ, sửa một ch�
   await page.keyboard.type(`${server.url}/echo`);
   await page.getByRole('button', { name: /^Method/ }).click();
   await page.getByRole('menuitemradio', { name: 'POST' }).click();
-  const sections = page.getByRole('tablist', { name: 'Các mục của request' });
+  const sections = page.getByRole('tablist', { name: 'Request sections' });
   await sections.getByRole('tab', { name: 'Body' }).click();
   await page.getByRole('radio', { name: 'raw' }).click();
-  const body = page.getByRole('textbox', { name: 'Nội dung body' });
+  const body = page.getByRole('textbox', { name: 'Body content' });
   const lines = body.locator('.cm-line');
-  await expect(page.getByRole('button', { name: 'Làm đẹp' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Format' })).toBeDisabled();
 
   await body.click();
   // Ngoặc và nháy tự đóng, Enter giữa hai ngoặc mở khối.
@@ -25,10 +25,10 @@ test('gõ JSON: tự đóng, báo sai khi đã rời chỗ gõ, sửa một ch�
   await page.keyboard.type('"b": "bưởi');
   await expect(lines).toHaveText(['{', '  "a": 1', '  "b": "bưởi"', '}']);
   // Con trỏ vẫn ở dòng đang gõ thì dòng trên thiếu dấu phẩy được báo, vì đã rời dòng đó.
-  await expect(page.getByText('Dòng 2: Thiếu dấu phẩy')).toBeVisible();
-  await page.getByRole('button', { name: 'Sửa hộ' }).click();
+  await expect(page.getByText('Line 2: A comma is missing')).toBeVisible();
+  await page.getByRole('button', { name: 'Fix it' }).click();
   await expect(lines.nth(1)).toHaveText('  "a": 1,');
-  await expect(page.getByText(/Dòng 2:/)).toHaveCount(0);
+  await expect(page.getByText(/Line 2:/)).toHaveCount(0);
 
   // Mod+Enter là gửi, không chèn dòng.
   const before = server.received.length;
@@ -38,7 +38,7 @@ test('gõ JSON: tự đóng, báo sai khi đã rời chỗ gõ, sửa một ch�
   await expect(lines).toHaveCount(4);
 
   await body.fill('{"a":1,"b":{{n}}}');
-  await page.getByRole('button', { name: 'Làm đẹp' }).click();
+  await page.getByRole('button', { name: 'Format' }).click();
   await expect(lines).toHaveCount(4);
   await sections.getByRole('tab', { name: 'Params' }).click();
   await sections.getByRole('tab', { name: 'Body' }).click();

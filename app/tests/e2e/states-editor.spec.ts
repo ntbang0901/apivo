@@ -66,7 +66,7 @@ for (const theme of ['cam-toi', 'cam-sang', 'ro-net-toi']) {
     await page.getByRole('treeitem', { name: /Thử/ }).dblclick();
     await expect(page.locator(':root')).toHaveAttribute('data-theme', theme);
     const color = (value: string) => themed(page, value);
-    const bar = page.getByRole('tablist', { name: 'Các mục của request' });
+    const bar = page.getByRole('tablist', { name: 'Request sections' });
 
     // Hàng mục: rê, bấm giữ, đang chọn, chọn mà rê; chữ không đậm lên nên bề ngang giữ nguyên.
     const other = bar.getByRole('tab', { name: /^Body/ });
@@ -93,7 +93,7 @@ for (const theme of ['cam-toi', 'cam-sang', 'ro-net-toi']) {
 
     // Ô địa chỉ: đang gõ thì viền highlight 1 px; ô method có viền riêng và hộp không sáng cùng.
     const box = page.locator('[data-address]');
-    const address = page.getByRole('combobox', { name: 'Địa chỉ' });
+    const address = page.getByRole('combobox', { name: 'URL' });
     const idle = await look(box);
     await address.click();
     const typing = await look(box);
@@ -116,22 +116,22 @@ for (const theme of ['cam-toi', 'cam-sang', 'ro-net-toi']) {
     expect((await look(box)).border).toBe(idle.border);
 
     // Nút Hủy rộng đúng bằng Gửi cộng mũi tên.
-    const send = page.getByRole('button', { name: 'Gửi', exact: true });
-    const more = page.getByRole('button', { name: 'Cách gửi khác' });
+    const send = page.getByRole('button', { name: 'Send', exact: true });
+    const more = page.getByRole('button', { name: 'Other ways to send' });
     const wide =
       ((await send.boundingBox())?.width ?? 0) + ((await more.boundingBox())?.width ?? 0);
     await address.fill(`${server.url}/slow?ms=5000`);
     await address.press('Enter');
-    const cancel = page.getByRole('button', { name: /^Hủy/ });
+    const cancel = page.getByRole('button', { name: /^Cancel/ });
     await expect(cancel).toBeVisible();
     expect((await cancel.boundingBox())?.width).toBeCloseTo(wide, 0);
     await cancel.click();
 
     // Bảng: dòng rê, ô đang gõ, dòng tắt, nút chỉ hiện khi rê hay đang đứng trong dòng.
     const table = page.getByRole('table', { name: 'Params' });
-    const name = table.getByRole('combobox', { name: 'Tên, dòng 1' });
+    const name = table.getByRole('combobox', { name: 'Name, row 1' });
     const row = table.locator('[data-row="0"]');
-    const remove = row.getByRole('button', { name: /^Xóa/ });
+    const remove = row.getByRole('button', { name: /^Delete/ });
     await page.mouse.move(2, 2);
     await expect(remove).toHaveCSS('opacity', '0');
     await row.hover();
@@ -140,7 +140,7 @@ for (const theme of ['cam-toi', 'cam-sang', 'ro-net-toi']) {
     );
     await expect(remove).toHaveCSS('opacity', '1');
     await page.mouse.move(2, 2);
-    const cell = row.locator('[role="cell"]:has([aria-label="Tên, dòng 1"])');
+    const cell = row.locator('[role="cell"]:has([aria-label="Tên, line 1"])');
     const before = await name.boundingBox();
     await name.click();
     expect((await look(cell)).shadow).toContain(await color('var(--highlight)'));
@@ -150,8 +150,8 @@ for (const theme of ['cam-toi', 'cam-sang', 'ro-net-toi']) {
     await expect(remove).toHaveCSS('opacity', '1');
 
     // Vạch chia cột đi được bằng phím, có vòng, và nháy đúp về cỡ gốc.
-    const resizer = table.getByRole('separator', { name: 'Bề rộng cột Tên' });
-    const column = table.getByRole('columnheader', { name: /^Tên/ });
+    const resizer = table.getByRole('separator', { name: 'Width of column Name' });
+    const column = table.getByRole('columnheader', { name: /^Name/ });
     const width = async () => (await column.boundingBox())?.width ?? 0;
     const start = await width();
     await resizer.focus();
@@ -191,15 +191,15 @@ test('biến trong ô địa chỉ: rê thì mờ rồi mở thẻ, thiếu giá
   const at = await known.boundingBox();
   await page.mouse.move((at?.x ?? 0) + 8, (at?.y ?? 0) + 4);
   await expect(known).toHaveCSS('opacity', '0.7');
-  await expect(page.getByRole('dialog', { name: 'Biến host' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Variable host' })).toBeVisible();
   await page.mouse.move(2, 2);
   await expect(known).toHaveCSS('opacity', '1');
   await page.keyboard.press('Escape');
 
-  const address = page.getByRole('combobox', { name: 'Địa chỉ' });
+  const address = page.getByRole('combobox', { name: 'URL' });
   await address.click();
   await page.keyboard.press('Alt+Tab');
-  const stop = page.getByRole('button', { name: 'Mở thẻ biến host' });
+  const stop = page.getByRole('button', { name: 'Open variable host' });
   await expect(stop).toBeFocused();
   // Vòng nằm đúng trên chữ của biến.
   const [ring, chip] = [await stop.boundingBox(), await known.boundingBox()];
@@ -207,7 +207,7 @@ test('biến trong ô địa chỉ: rê thì mờ rồi mở thẻ, thiếu giá
   expect(Math.abs((ring?.width ?? 0) - (chip?.width ?? 99))).toBeLessThan(2);
   await expect(stop).toHaveCSS('outline-style', 'solid');
   await page.keyboard.press('Enter');
-  const card = page.getByRole('dialog', { name: 'Biến host' });
+  const card = page.getByRole('dialog', { name: 'Variable host' });
   await expect(card.getByRole('textbox')).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(stop).toBeFocused();

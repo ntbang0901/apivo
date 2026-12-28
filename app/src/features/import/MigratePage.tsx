@@ -28,45 +28,45 @@ const APPS: App[] = [
     name: 'Postman',
     steps: () => [
       t(
-        'Lấy hết: vào Settings, Account settings, Account, bấm Export Data rồi Request Data Export. Postman gửi email có link tải file ZIP, link dùng được 2 ngày.',
+        'Everything: go to Settings, Account settings, Account, press Export Data, then Request Data Export. Postman emails a link to a ZIP file. The link works for 2 days.',
       ),
       t(
-        'Lấy một collection: mở menu ba chấm của nó, chọn More, Export collection. Môi trường cũng có Export trong menu ba chấm.',
+        'One collection: open its three-dot menu, choose More, Export collection. Environments also have Export in their three-dot menu.',
       ),
-      t('Tài khoản nhóm thì chỉ người quản trị mới xuất được tất cả dữ liệu.'),
+      t('On a team account only admins can export all data.'),
     ],
   },
   {
     name: 'Insomnia',
     steps: () => [
-      t('Mở Preferences, mục Data, bấm Export all data rồi chọn định dạng Insomnia v5.'),
-      t('Chỉ cần một collection thì dùng Export trong menu của collection đó.'),
+      t('Open Preferences, Data, press Export all data and choose the Insomnia v5 format.'),
+      t('For a single collection, use Export in its menu.'),
     ],
     here: 'insomnia',
   },
   {
     name: 'Hoppscotch',
     steps: () => [
-      t('Ở khung Collections, bấm Import / Export rồi chọn Export as JSON.'),
-      t('Môi trường xuất riêng, cũng bằng nút Import / Export ở khung Environments.'),
+      t('In the Collections panel, press Import / Export and choose Export as JSON.'),
+      t('Environments are exported separately, with Import / Export in the Environments panel.'),
     ],
   },
   {
     name: 'Thunder Client',
     steps: () => [
       t(
-        'Mở menu của từng collection, chọn Export. File nhận được có tên bắt đầu bằng thunder-collection.',
+        'Open the menu of each collection and choose Export. The file name starts with thunder-collection.',
       ),
-      t('Làm tương tự với từng môi trường ở mục Env.'),
-      t('Collection lưu trong dự án thì kéo thư mục thunder-tests vào cửa sổ này.'),
+      t('Do the same for each environment in the Env section.'),
+      t('For collections saved in a project, drag its thunder-tests folder onto this window.'),
     ],
     here: 'thunderClient',
   },
   {
     name: 'Bruno',
     steps: () => [
-      t('Bruno đã lưu mỗi collection thành một thư mục. Chọn thẳng thư mục đó, không cần xuất.'),
-      t('Giá trị của biến bí mật không nằm trong thư mục, nên phải nhập lại sau.'),
+      t('Bruno already keeps each collection in a folder. Choose that folder, no export needed.'),
+      t('Values of secret variables are not in the folder, so enter them again later.'),
     ],
     folder: 'only',
     here: 'bruno',
@@ -76,7 +76,7 @@ const APPS: App[] = [
     format: '.http',
     steps: () => [
       t(
-        'Chọn thư mục chứa các file .http hoặc .rest trong dự án, kể cả http-client.env.json. Không cần xuất.',
+        'Choose the project folder with your .http or .rest files, including http-client.env.json. No export needed.',
       ),
     ],
     folder: 'only',
@@ -84,16 +84,16 @@ const APPS: App[] = [
   {
     name: 'SoapUI',
     steps: () => [
-      t('SoapUI và ReadyAPI lưu mỗi project thành một file .xml. Chọn thẳng file đó.'),
-      t('Project lưu dạng thư mục (composite) thì chọn cả thư mục.'),
+      t('SoapUI and ReadyAPI save each project as one .xml file. Choose that file.'),
+      t('For a project saved as a folder (composite), choose the whole folder.'),
     ],
     folder: 'both',
   },
   {
     name: 'JMeter',
     steps: () => [
-      t('Chọn file .jmx của test plan.'),
-      t('File dữ liệu mà CSV Data Set đọc thì để cạnh file .jmx để app mang theo.'),
+      t('Choose the .jmx file of the test plan.'),
+      t('Keep the files read by CSV Data Set next to the .jmx file so the app brings them in.'),
     ],
   },
 ];
@@ -104,12 +104,12 @@ export function MigratePage() {
   const apps = APPS.filter((app) =>
     formats.some((format) => format.name.includes(app.format ?? app.name)),
   );
-  if (!apps.length) return <EmptyState title={t('Chưa tải được danh sách app')} />;
+  if (!apps.length) return <EmptyState title={t('Could not load the list of apps')} />;
   return (
     <>
       <p className={styles.about}>
         {t(
-          'Xuất dữ liệu ra file ở app cũ, rồi chọn file đó. Bạn được xem trước, chưa có gì bị ghi.',
+          'Export your data to a file in the old app, then choose that file. You get a preview first, nothing is written yet.',
         )}
       </p>
       {reading && <Reading />}
@@ -127,20 +127,20 @@ export function MigratePage() {
               <Button
                 size="sm"
                 icon={File}
-                aria-label={t('Chọn file của {name}', { name })}
+                aria-label={t('Choose the {name} files', { name })}
                 onClick={() => void pickFiles()}
               >
-                {t('Chọn file')}
+                {t('Choose files')}
               </Button>
             )}
             {folder && (
               <Button
                 size="sm"
                 icon={FolderOpen}
-                aria-label={t('Chọn thư mục của {name}', { name })}
+                aria-label={t('Choose the {name} folder', { name })}
                 onClick={() => void pickFolder()}
               >
-                {t('Chọn thư mục')}
+                {t('Choose a folder')}
               </Button>
             )}
           </div>

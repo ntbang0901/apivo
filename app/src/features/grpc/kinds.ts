@@ -3,10 +3,10 @@ import { t } from '@/i18n';
 
 export const kindName = (kind: GrpcMethodKind): string =>
   ({
-    unary: t('một-một'),
-    serverStream: t('server gửi nhiều'),
-    clientStream: t('client gửi nhiều'),
-    bidi: t('hai chiều'),
+    unary: t('unary'),
+    serverStream: t('server streaming'),
+    clientStream: t('client streaming'),
+    bidi: t('bidirectional'),
   })[kind];
 
 /** `shop.v1.Orders/Create` thành `Orders/Create`. */

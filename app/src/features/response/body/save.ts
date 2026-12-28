@@ -21,16 +21,16 @@ async function save(
   note?: string,
 ): Promise<void> {
   try {
-    const path = await platform.pickSavePath({ title: t('Lưu response'), name });
+    const path = await platform.pickSavePath({ title: t('Save response'), name });
     if (!path) return;
     await call('response.save', { id: report.id, path, ...(await prepare()) });
-    toast(t('Đã lưu response'), {
+    toast(t('Response saved'), {
       kind: 'ok',
       description: note ? `${path}. ${note}` : path,
-      action: { label: t('Hiện file'), run: () => void platform.reveal(path) },
+      action: { label: t('Show file'), run: () => void platform.reveal(path) },
     });
   } catch (error) {
-    toastError(t('Chưa lưu được response'), error);
+    toastError(t("Couldn't save the response"), error);
   }
 }
 
@@ -56,22 +56,22 @@ export function saveMenu(
   };
   const isPretty = body?.info.pretty || (body && !body.isFromView);
   return [
-    { label: t('Body gốc…'), onSelect: () => void saveRaw(report) },
+    { label: t('Raw body…'), onSelect: () => void saveRaw(report) },
     body?.results != null && language
       ? {
-          label: t('Kết quả đang lọc…'),
+          label: t('Filtered result…'),
           onSelect: () =>
             void save(report, `${base}-loc.${isLines ? 'jsonl' : ENDINGS[language]}`, shown),
         }
       : isPretty && {
-          label: t('Body đã làm đẹp…'),
+          label: t('Formatted body…'),
           onSelect: () => void save(report, name, shown),
         },
     {
-      label: t('Cả response, gồm header…'),
+      label: t('Whole response with headers…'),
       onSelect: () => {
         const { head, hidden } = headOf(response);
-        const note = hidden ? t('Header có giá trị bí mật đã được che trong file.') : undefined;
+        const note = hidden ? t('Secret header values are masked in the file.') : undefined;
         void save(report, `${base}.http`, () => ({ head }), note);
       },
     },

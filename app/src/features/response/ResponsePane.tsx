@@ -59,7 +59,7 @@ export function ResponsePane({ id }: { id: string }) {
       <ResponseHeader
         id={id}
         row="answer"
-        label={t('Các mục của response')}
+        label={t('Response sections')}
         sections={sections}
         current={current.id}
         onChange={choose}
@@ -84,7 +84,7 @@ export function ResponsePane({ id }: { id: string }) {
       {isSlow && (
         <div className={styles.stop}>
           <Button size="sm" onClick={() => void cancel(id)}>
-            {t('Ngừng gửi')}
+            {t('Cancel request')}
           </Button>
         </div>
       )}

@@ -19,8 +19,10 @@ export function SelectionBar() {
   const entries = selected.size > 1 ? entriesOf(selected) : [];
   if (entries.length < 2) return null;
   return (
-    <div role="toolbar" aria-label={t('Việc với các dòng đang chọn')} className={styles.bar}>
-      <span className={styles.words}>{t('{count} dòng', { count: entries.length })}</span>
+    <div role="toolbar" aria-label={t('Actions for the selected rows')} className={styles.bar}>
+      <span className={styles.words}>
+        {t('{count} {count:row|rows}', { count: entries.length })}
+      </span>
       {[...sendMenu(entries), ...Object.values<Work>(worksFor(entries))].map(
         ({ label, icon, disabled, onSelect }) => (
           <IconButton
@@ -33,7 +35,7 @@ export function SelectionBar() {
           />
         ),
       )}
-      <IconButton label={t('Bỏ chọn')} icon={X} size="sm" onClick={() => select([])} />
+      <IconButton label={t('Clear selection')} icon={X} size="sm" onClick={() => select([])} />
     </div>
   );
 }
@@ -45,10 +47,10 @@ export function ResendingBar() {
     <div role="status" className={styles.bar}>
       <Spinner size={14} />
       <span className={styles.words}>
-        {t('Đang gửi lại {number}/{total}', { number: now.done + 1, total: now.total })}
+        {t('Resending {number}/{total}', { number: now.done + 1, total: now.total })}
       </span>
       <Button size="sm" icon={Square} onClick={() => void stopResending()}>
-        {t('Dừng')}
+        {t('Stop')}
       </Button>
     </div>
   );

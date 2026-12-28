@@ -30,22 +30,22 @@ export function CodeAddresses({ id, doc, url, found }: Props) {
     return (
       <EmptyState
         icon={FileCode2}
-        title={t('Code chưa khai địa chỉ nào')}
+        title={t('The code declares no endpoint')}
         actions={
           <Button icon={Plus} onClick={declare}>
-            {t('Chèn dòng khai địa chỉ')}
+            {t('Insert an endpoint line')}
           </Button>
         }
       >
         {t(
-          'Mock vẫn trả lời theo code. Thêm một dòng {example} phía trên mỗi địa chỉ để thấy chúng ở đây và gọi thử.',
+          'The mock still answers as the code says. Add a {example} line above each endpoint to see them here and try them.',
           { example: '// @endpoint GET /don/:id' },
         )}
       </EmptyState>
     );
   }
   return (
-    <ul className={styles.list} aria-label={t('Địa chỉ mock trả lời')}>
+    <ul className={styles.list} aria-label={t('Endpoints the mock answers')}>
       {found.code.map((one) => {
         const address = `${one.method} ${one.path}`;
         return (
@@ -54,7 +54,7 @@ export function CodeAddresses({ id, doc, url, found }: Props) {
             <button
               type="button"
               className={styles.path}
-              title={t('Mở {file} ở dòng {line}', { file: one.file, line: one.line })}
+              title={t('Open {file} at line {line}', { file: one.file, line: one.line })}
               onClick={() => showCode(id, one.file, one.line)}
             >
               <code>{one.path}</code>
@@ -63,13 +63,13 @@ export function CodeAddresses({ id, doc, url, found }: Props) {
               </span>
             </button>
             <IconButton
-              label={t('Gọi thử {address}', { address })}
+              label={t('Try {address}', { address })}
               icon={Send}
               size="sm"
               onClick={() => void trySend(id, one.method, one.path)}
             />
             <IconButton
-              label={t('Chép URL của {name}', { name: address })}
+              label={t('Copy the URL of {name}', { name: address })}
               icon={Copy}
               size="sm"
               onClick={() => void copyUrl(`${url}${one.path}`)}

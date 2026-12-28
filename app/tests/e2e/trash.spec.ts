@@ -17,30 +17,30 @@ test('xóa collection, tìm trong thùng rác, xem bên trong rồi khôi phục
   await page.keyboard.press('Meta+Backspace');
   await row(/API kho/).click();
   await page.keyboard.press('Meta+Backspace');
-  await expect(page.getByText('Chưa có collection', { exact: true })).toBeVisible();
+  await expect(page.getByText('No collections yet', { exact: true })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Việc khác với cây' }).click();
-  await page.getByRole('menuitem', { name: 'Thùng rác' }).click();
-  const bin = page.getByRole('listbox', { name: 'Thùng rác' });
+  await page.getByRole('button', { name: 'More actions for the tree' }).click();
+  await page.getByRole('menuitem', { name: 'Trash' }).click();
+  const bin = page.getByRole('listbox', { name: 'Trash' });
   await expect(bin.getByRole('option')).toHaveCount(2);
-  await page.getByRole('searchbox', { name: 'Tìm theo tên' }).fill('cua hang');
+  await page.getByRole('searchbox', { name: 'Search by name' }).fill('cua hang');
   await expect(bin.getByRole('option')).toHaveCount(1);
-  await expect(bin.getByRole('option')).toContainText('Còn 30 ngày');
-  const preview = page.getByRole('region', { name: 'Xem trước' });
+  await expect(bin.getByRole('option')).toContainText('In 30 days');
+  const preview = page.getByRole('region', { name: 'Preview' });
   await preview.getByRole('button', { name: 'Danh sách sách' }).click();
   await expect(preview.getByText('{{host}}/books')).toBeVisible();
 
-  await preview.getByRole('button', { name: 'Khôi phục', exact: true }).click();
+  await preview.getByRole('button', { name: 'Restore', exact: true }).click();
   await expect(row(/API cửa hàng/)).toBeVisible();
   const { nodes } = await workspace.call('workspace.tree', {});
   expect(nodes[collection]?.children).toEqual(before.nodes[collection]?.children);
   expect(nodes[list]?.parent).toBe(before.nodes[list]?.parent);
 
-  await page.getByRole('button', { name: 'Bỏ lọc' }).click();
+  await page.getByRole('button', { name: 'Clear filter' }).click();
   await bin.getByRole('option', { name: /API kho/ }).click();
   await page.keyboard.press('Delete');
-  await page.getByRole('button', { name: 'Xóa hẳn', exact: true }).click();
-  await expect(page.getByText('Thùng rác trống')).toBeVisible();
+  await page.getByRole('button', { name: 'Delete forever', exact: true }).click();
+  await expect(page.getByText('The trash is empty')).toBeVisible();
   expect(await workspace.call('trash.list', {})).toEqual([]);
 });
 
@@ -61,29 +61,29 @@ test('folder cũ không còn thì được hỏi chỗ khác, kể cả ở work
   await page.keyboard.press('Meta+k');
   await page.keyboard.type('mo thung rac');
   await page.keyboard.press('Enter');
-  const bin = page.getByRole('listbox', { name: 'Thùng rác' });
+  const bin = page.getByRole('listbox', { name: 'Trash' });
   await bin.getByRole('option', { name: /Danh sách sách/ }).click();
   await page.keyboard.press('Enter');
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByText(/không còn nữa/)).toBeVisible();
   await dialog.getByText('API cửa hàng').click();
-  await dialog.getByRole('button', { name: 'Khôi phục' }).click();
-  await expect(page.getByText('Đã khôi phục “Danh sách sách”')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Restore' }).click();
+  await expect(page.getByText('Restored “Danh sách sách”')).toBeVisible();
   const { nodes } = await workspace.call('workspace.tree', {});
   expect(nodes[list]?.parent).toBe(collection);
 
-  await bin.getByRole('option', { name: /Thêm sách/ }).click({ button: 'right' });
-  await page.getByRole('menuitem', { name: 'Khôi phục vào chỗ khác…' }).click();
+  await bin.getByRole('option', { name: /Add a sách/ }).click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Restore elsewhere…' }).click();
   await dialog.getByRole('combobox', { name: 'Workspace' }).click();
   await page.getByRole('option', { name: /Kho hàng/ }).click();
-  await dialog.getByRole('button', { name: 'Collection mới' }).click();
+  await dialog.getByRole('button', { name: 'New collection' }).click();
   await page.keyboard.type('Lấy lại');
   await page.keyboard.press('Enter');
-  await dialog.getByRole('button', { name: 'Khôi phục' }).click();
-  await expect(page.getByText('Đã khôi phục “Thêm sách” về “Kho hàng”')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Restore' }).click();
+  await expect(page.getByText('Restored “Thêm sách” to “Kho hàng”')).toBeVisible();
   const there = await bridge.call('workspace.tree', {}, other.id);
   expect(Object.values(there.nodes).map((node) => node?.name)).toEqual(
-    expect.arrayContaining(['Lấy lại', 'Thêm sách']),
+    expect.arrayContaining(['Lấy lại', 'Add a sách']),
   );
 });
 test('lấy lại một thứ đã xóa chỉ bằng bàn phím', async ({ openApp, workspace, server }) => {
@@ -94,14 +94,14 @@ test('lấy lại một thứ đã xóa chỉ bằng bàn phím', async ({ openA
   await page.keyboard.press('Meta+k');
   await page.keyboard.type('mo thung rac');
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('listbox', { name: 'Thùng rác' })).toBeFocused();
+  await expect(page.getByRole('listbox', { name: 'Trash' })).toBeFocused();
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Shift+F10');
   // Menu hiện ra trước khi nhận phím, bấm sớm thì mũi tên rơi vào danh sách phía sau.
   await expect(page.getByRole('menu')).toBeFocused();
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
-  await expect(page.getByText('Đã khôi phục “Đăng nhập”')).toBeVisible();
+  await expect(page.getByText('Restored “Sign in”')).toBeVisible();
   const { nodes } = await workspace.call('workspace.tree', {});
   expect(nodes[login]).toBeDefined();
   expect(nodes[books]).toBeUndefined();

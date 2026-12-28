@@ -37,7 +37,7 @@ export async function sourcesFrom(
     files.push({ name: free, file });
     bytes += file.size;
     if (files.length > MOST.files || bytes > MOST.bytes) {
-      throw new Error(t('Nhiều dữ liệu quá để kéo thả. Hãy bấm Chọn thư mục hoặc Chọn file.'));
+      throw new Error(t('Too much data to drop. Use Choose a folder or Choose files instead.'));
     }
   };
   const walk = async (entry: FileSystemEntry, path: string): Promise<void> => {
@@ -79,7 +79,7 @@ const isFolder = (entry: FileSystemEntry): entry is FileSystemDirectoryEntry => 
 
 const fileOf = (entry: FileSystemFileEntry): Promise<File> =>
   new Promise((done, fail) =>
-    entry.file(done, () => fail(new Error(t('Không mở được {name}', { name: entry.name })))),
+    entry.file(done, () => fail(new Error(t('Could not open {name}', { name: entry.name })))),
   );
 
 async function childrenOf(folder: FileSystemDirectoryEntry): Promise<FileSystemEntry[]> {

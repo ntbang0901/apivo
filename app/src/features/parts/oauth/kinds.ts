@@ -23,50 +23,50 @@ export const GRANTS: NonNullable<AuthParam['choices']> = [
   {
     value: 'authorization_code_with_pkce',
     label: () => 'Authorization Code + PKCE',
-    about: () => t('Đăng nhập trên trình duyệt. Nên dùng khi có thể.'),
+    about: () => t('Sign in with the browser. Recommended.'),
   },
   {
     value: 'authorization_code',
     label: () => 'Authorization Code',
-    about: () => t('Đăng nhập trên trình duyệt, cho ứng dụng có client secret.'),
+    about: () => t('Sign in with the browser, for apps with a client secret.'),
   },
   {
     value: 'client_credentials',
     label: () => 'Client Credentials',
-    about: () => t('Token của chính ứng dụng, không cần ai đăng nhập.'),
+    about: () => t("The app's own token, nobody signs in."),
   },
   {
     value: 'password_credentials',
     label: () => 'Password',
-    about: () => t('Gửi thẳng tên đăng nhập và mật khẩu.'),
+    about: () => t('Sends the username and password directly.'),
   },
   {
     value: 'device_code',
     label: () => 'Device Code',
-    about: () => t('Nhập một mã ngắn trên điện thoại hoặc máy khác.'),
+    about: () => t('Enter a short code on a phone or another machine.'),
   },
   {
     value: 'implicit',
     label: () => 'Implicit',
-    about: () => t('Kiểu cũ, chỉ dùng khi server không có kiểu nào khác.'),
+    about: () => t('Legacy, only when the server offers nothing else.'),
   },
   {
     value: '',
-    label: () => t('Dán token có sẵn'),
-    about: () => t('App không tự lấy hay làm mới token.'),
+    label: () => t('Paste an existing token'),
+    about: () => t("The app won't get or refresh tokens."),
   },
 ];
 
 const disableRetry: AuthParam = {
   key: 'disableRetryRequest',
-  label: () => t('Không lấy token khác khi server trả 401'),
+  label: () => t("Don't get another token when the server answers 401"),
   kind: 'flag',
   advanced: true,
 };
 
 const prefix: AuthParam = {
   key: 'headerPrefix',
-  label: () => t('Chữ đứng trước token'),
+  label: () => t('Text before the token'),
   initial: 'Bearer',
 };
 
@@ -74,13 +74,14 @@ const prefix: AuthParam = {
 export const oauth2: AuthKind = {
   type: 'oauth2',
   name: () => 'OAuth 2.0',
-  about: () => t('Lấy access token từ máy chủ đăng nhập rồi gửi kèm request.'),
+  about: () =>
+    t('Gets an access token from an authorization server and sends it with the request.'),
   start: ({ accessToken }) =>
     accessToken ? {} : { grant_type: 'authorization_code_with_pkce', redirect_uri: CALLBACK },
   params: [
     {
       key: 'grant_type',
-      label: () => t('Cách lấy token'),
+      label: () => t('Grant type'),
       kind: 'choice',
       initial: '',
       choices: GRANTS,
@@ -88,19 +89,19 @@ export const oauth2: AuthKind = {
     { key: 'accessToken', label: () => 'Access token', kind: 'secret', shown: isPasted },
     {
       key: 'authUrl',
-      label: () => t('Địa chỉ đăng nhập'),
+      label: () => t('Auth URL'),
       placeholder: 'https://login.example.com/authorize',
       shown: uses(...BROWSER),
     },
     {
       key: 'deviceAuthUrl',
-      label: () => t('Địa chỉ xin mã thiết bị'),
+      label: () => t('Device authorization URL'),
       placeholder: 'https://login.example.com/device/code',
       shown: uses('device_code'),
     },
     {
       key: 'accessTokenUrl',
-      label: () => t('Địa chỉ lấy token'),
+      label: () => t('Access token URL'),
       placeholder: 'https://login.example.com/token',
       shown: hasTokenStep,
     },
@@ -119,18 +120,20 @@ export const oauth2: AuthKind = {
       label: () => 'Callback URL',
       placeholder: 'http://127.0.0.1/callback',
       hint: () =>
-        t('Khai đúng địa chỉ này ở trang quản lý của nhà cung cấp. Để trống thì app tự chọn cổng.'),
+        t(
+          "Register exactly this URL in your provider's console. Leave empty to let the app choose a port.",
+        ),
       shown: uses(...BROWSER),
     },
-    { key: 'tokenName', label: () => t('Tên token'), advanced: true, shown: isManaged },
+    { key: 'tokenName', label: () => t('Token name'), advanced: true, shown: isManaged },
     {
       key: 'client_authentication',
-      label: () => t('Gửi client secret'),
+      label: () => t('Client authentication'),
       kind: 'choice',
       initial: 'header',
       choices: [
-        { value: 'header', label: () => t('Trong header Authorization') },
-        { value: 'body', label: () => t('Trong body') },
+        { value: 'header', label: () => t('In the Authorization header') },
+        { value: 'body', label: () => t('In the body') },
       ],
       advanced: true,
       shown: hasTokenStep,
@@ -141,12 +144,12 @@ export const oauth2: AuthKind = {
       key: 'state',
       label: () => 'State',
       advanced: true,
-      hint: () => t('Để trống thì mỗi lần đăng nhập có một giá trị ngẫu nhiên'),
+      hint: () => t('Leave empty for a random value on each sign-in'),
       shown: uses(...BROWSER),
     },
     {
       key: 'challengeAlgorithm',
-      label: () => t('Cách tính challenge'),
+      label: () => t('Code challenge method'),
       kind: 'choice',
       initial: 'S256',
       choices: [
@@ -161,19 +164,19 @@ export const oauth2: AuthKind = {
       label: () => 'Code verifier',
       kind: 'secret',
       advanced: true,
-      hint: () => t('Để trống thì app tự tạo'),
+      hint: () => t('Leave empty to let the app generate it'),
       shown: uses('authorization_code_with_pkce'),
     },
     {
       key: 'refreshTokenUrl',
-      label: () => t('Địa chỉ làm mới'),
+      label: () => t('Refresh token URL'),
       advanced: true,
-      hint: () => t('Để trống thì dùng địa chỉ lấy token'),
+      hint: () => t('Leave empty to use the access token URL'),
       shown: hasTokenStep,
     },
     {
       key: 'useTokenType',
-      label: () => t('Token gửi đi'),
+      label: () => t('Token to send'),
       kind: 'choice',
       initial: 'access_token',
       choices: [
@@ -187,7 +190,7 @@ export const oauth2: AuthKind = {
     { ...prefix, advanced: isManaged, shown: inHeader },
     {
       key: 'autoRefresh',
-      label: () => t('Tự làm mới khi token sắp hết hạn'),
+      label: () => t('Refresh automatically before the token expires'),
       kind: 'flag',
       initial: true,
       advanced: true,
@@ -196,7 +199,7 @@ export const oauth2: AuthKind = {
     { ...disableRetry, shown: isManaged },
     {
       key: 'authRequestParams',
-      label: () => t('Tham số thêm khi mở trang đăng nhập'),
+      label: () => t('Extra auth request parameters'),
       kind: 'extras',
       places: ['request_url'],
       advanced: true,
@@ -204,7 +207,7 @@ export const oauth2: AuthKind = {
     },
     {
       key: 'tokenRequestParams',
-      label: () => t('Tham số thêm khi lấy token'),
+      label: () => t('Extra token request parameters'),
       kind: 'extras',
       places: ['request_body', 'request_url', 'request_header'],
       advanced: true,
@@ -212,7 +215,7 @@ export const oauth2: AuthKind = {
     },
     {
       key: 'refreshRequestParams',
-      label: () => t('Tham số thêm khi làm mới'),
+      label: () => t('Extra refresh request parameters'),
       kind: 'extras',
       places: ['request_body', 'request_url', 'request_header'],
       advanced: true,
@@ -224,53 +227,53 @@ export const oauth2: AuthKind = {
 /** Gửi một request khác trước, rồi lấy token trong response của nó. */
 export const loginRequest: AuthKind = {
   type: 'loginRequest',
-  name: () => t('Lấy từ request đăng nhập'),
+  name: () => t('From a login request'),
   about: () =>
-    t('App gửi request đăng nhập khi chưa có token, khi token hết hạn, hoặc gặp mã 401.'),
+    t('The app sends the login request when there is no token, when it expires, or on a 401.'),
   params: [
-    { key: 'request', label: () => t('Request đăng nhập') },
+    { key: 'request', label: () => t('Login request') },
     {
       key: 'source',
-      label: () => t('Lấy token trong'),
+      label: () => t('Take the token from'),
       kind: 'choice',
       initial: 'body',
       choices: [
-        { value: 'body', label: () => t('Body dạng JSON') },
+        { value: 'body', label: () => t('JSON body') },
         { value: 'header', label: () => 'Header' },
         { value: 'cookie', label: () => 'Cookie' },
       ],
     },
-    { key: 'path', label: () => t('Nằm ở') },
+    { key: 'path', label: () => t('Located at') },
     {
       key: 'lifetime',
-      label: () => t('Thời hạn'),
+      label: () => t('Lifetime'),
       kind: 'choice',
       initial: 'none',
       choices: [
-        { value: 'none', label: () => t('Dùng tới khi server trả 401') },
-        { value: 'minutes', label: () => t('Theo số phút') },
-        { value: 'field', label: () => t('Theo một ô trong response') },
+        { value: 'none', label: () => t('Use until the server answers 401') },
+        { value: 'minutes', label: () => t('A number of minutes') },
+        { value: 'field', label: () => t('From a field in the response') },
       ],
     },
     {
       key: 'minutes',
-      label: () => t('Số phút'),
+      label: () => t('Minutes'),
       placeholder: '60',
       shown: ({ lifetime }) => lifetime === 'minutes',
     },
     {
       key: 'expiresPath',
-      label: () => t('Ô ghi thời hạn'),
+      label: () => t('Expiry field'),
       placeholder: '$.expires_in',
-      hint: () => t('Số giây còn lại, hoặc thời điểm hết hạn'),
+      hint: () => t('Seconds left, or the expiry time'),
       shown: ({ lifetime }) => lifetime === 'field',
     },
     placeParam('addTokenTo', 'header', 'queryParams'),
-    { key: 'headerName', label: () => t('Tên header'), initial: 'Authorization', shown: inHeader },
+    { key: 'headerName', label: () => t('Header name'), initial: 'Authorization', shown: inHeader },
     { ...prefix, shown: inHeader },
     {
       key: 'queryName',
-      label: () => t('Tên param chứa token'),
+      label: () => t('Name of the param that carries the token'),
       initial: 'access_token',
       shown: (auth) => !inHeader(auth),
     },

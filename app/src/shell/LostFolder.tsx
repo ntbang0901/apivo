@@ -14,16 +14,16 @@ export function LostFolder() {
       actions={
         <>
           <Button size="sm" onClick={() => void closeWorkspace()}>
-            {t('Đóng workspace')}
+            {t('Close workspace')}
           </Button>
           <Button size="sm" variant="primary" onClick={() => void locate(workspace)}>
-            {t('Tìm lại thư mục…')}
+            {t('Locate folder…')}
           </Button>
         </>
       }
     >
       {t(
-        'Không thấy thư mục {path}. Có thể nó đã bị dời đi hoặc đổi tên. Chữ bạn đang gõ vẫn được giữ trên máy này.',
+        "Can't find the folder {path}. It may have been moved or renamed. What you are typing is still kept on this machine.",
         {
           path: workspace.path,
         },

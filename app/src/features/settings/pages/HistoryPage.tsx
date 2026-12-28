@@ -50,18 +50,18 @@ export function HistoryPage() {
         <FlagLine
           of="history.enabled"
           hint={t(
-            'Chỉ nằm trên máy này. Biến bí mật và mật khẩu trong request được che trước khi ghi. Tắt đi thì kết quả chạy collection vẫn được giữ, theo mục “Số lần chạy collection được giữ” ở dưới.',
+            'Stays on this machine. Secret variables and passwords in the request are masked before they are written. Turning it off still keeps collection run results, as set in “Number of collection runs to keep” below.',
           )}
         />
         <FlagLine
           of="history.saveResponses"
           hint={t(
-            'Body được ghi nguyên văn. Nếu server trả về token hay dữ liệu riêng thì chúng cũng nằm trong lịch sử. Tắt đi thì chỉ giữ mã trạng thái, header và kết quả kiểm tra.',
+            'Bodies are stored as they are. If the server returns tokens or private data, those are in the history too. Turn this off to keep only the status, headers and test results.',
           )}
         />
         <Line
           of="history.maxResponseMb"
-          hint={t('Lớn hơn thì không giữ body. Để 0 là không giới hạn.')}
+          hint={t('Anything larger is kept without its body. 0 means no limit.')}
         >
           <NumberField
             label={titleOf('history.maxResponseMb')}
@@ -71,7 +71,7 @@ export function HistoryPage() {
             unit="MB"
           />
         </Line>
-        <Line of="history.keep" hint={t('Cũ hơn thì tự xóa, trừ những lần đã ghim.')}>
+        <Line of="history.keep" hint={t('Older ones are deleted, except the pinned ones.')}>
           <NumberField
             label={titleOf('history.keep')}
             showLabel={false}
@@ -81,10 +81,10 @@ export function HistoryPage() {
           />
         </Line>
       </Group>
-      <Group title={t('Chạy collection')}>
+      <Group title={t('Collection runs')}>
         <Line
           of="runs.keep"
-          hint={t('Cũ hơn thì tự xóa. Body của response theo hai mục về body ở trên.')}
+          hint={t('Older ones are deleted. Response bodies follow the two body settings above.')}
         >
           <NumberField
             label={titleOf('runs.keep')}
@@ -95,8 +95,8 @@ export function HistoryPage() {
           />
         </Line>
       </Group>
-      <Group title={t('Lịch sử thay đổi')}>
-        <Line of="changes.keep" hint={t('Bản app tự giữ trên máy này. Để 0 là không giới hạn.')}>
+      <Group title={t('Change history')}>
+        <Line of="changes.keep" hint={t('Copies the app keeps on this machine. 0 means no limit.')}>
           <NumberField
             label={titleOf('changes.keep')}
             showLabel={false}
@@ -104,18 +104,21 @@ export function HistoryPage() {
             {...keepChanges}
           />
         </Line>
-        <Line of="changes.days" hint={t('Cũ hơn thì tự xóa khi mở workspace. Để 0 là giữ mãi.')}>
+        <Line
+          of="changes.days"
+          hint={t('Older ones are removed when the workspace is opened. 0 keeps them forever.')}
+        >
           <NumberField
             label={titleOf('changes.days')}
             showLabel={false}
             placeholder={String(changes.days)}
-            unit={t('ngày')}
+            unit={t('days')}
             {...keepDays}
           />
         </Line>
       </Group>
       <Group title="Mock">
-        <Line of="mocks.keep" hint={t('Tính riêng cho từng mock. Cũ hơn thì xóa cùng log của nó.')}>
+        <Line of="mocks.keep" hint={t('Counted per mock. Older runs are deleted with their logs.')}>
           <NumberField
             label={titleOf('mocks.keep')}
             showLabel={false}
@@ -125,12 +128,12 @@ export function HistoryPage() {
           />
         </Line>
       </Group>
-      <Group title={t('Đang giữ')}>
+      <Group title={t('Stored now')}>
         <Line
-          title={t('Lịch sử của workspace này')}
+          title={t("This workspace's history")}
           hint={
             usage &&
-            t('{count} lần gửi, {kept} lần đã ghim, chiếm {size}', {
+            t('{count} {count:send|sends}, {kept} pinned, {size}', {
               count: usage.count,
               kept: usage.kept,
               size: formatBytes(usage.bytes),
@@ -138,7 +141,7 @@ export function HistoryPage() {
           }
         >
           <Button icon={Trash2} onClick={() => void clearHistory()}>
-            {t('Xóa hết…')}
+            {t('Clear all…')}
           </Button>
         </Line>
       </Group>

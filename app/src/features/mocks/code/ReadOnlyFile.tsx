@@ -16,18 +16,18 @@ export function ReadOnlyFile({ file }: { file: MockFile }) {
         <code className={clsx(styles.name, 'selectable')}>{file.name}</code>
         <span className={styles.size}>{formatBytes(file.size)}</span>
         <Button size="sm" icon={FolderOpen} onClick={() => void platform.reveal(file.path)}>
-          {t('Mở thư mục chứa file')}
+          {t('Open containing folder')}
         </Button>
       </div>
       <p className={styles.hint}>
-        {t('App chỉ cho xem file này. Sửa bằng editor của bạn, mock đọc lại ngay.')}
+        {t('The app only shows this file. Edit it in your editor and the mock reloads it.')}
       </p>
       {file.text === null ? (
-        <p className={styles.hint}>{t('File này không phải chữ.')}</p>
+        <p className={styles.hint}>{t("This file isn't text.")}</p>
       ) : (
         <CodeEditor
           key={file.name}
-          label={t('Nội dung của {file}', { file: file.name })}
+          label={t('Content of {file}', { file: file.name })}
           value={file.text}
           language={file.name.endsWith('.js') ? 'javascript' : 'text'}
           className={styles.editor}

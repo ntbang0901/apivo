@@ -24,9 +24,9 @@ it('gives the keyboard back to the button after Escape in the name field', async
   fakeEngine();
   fillWorld([place('a', 'Shop')]);
   render(<Here />);
-  const button = screen.getByRole('button', { name: 'Collection mới' });
+  const button = screen.getByRole('button', { name: 'New collection' });
   await userEvent.click(button);
-  await focused(screen.getByRole('textbox', { name: 'Tên collection mới' }));
+  await focused(screen.getByRole('textbox', { name: 'New collection name' }));
   await userEvent.keyboard('{Escape}');
   await focused(button);
 });
@@ -41,7 +41,7 @@ it('creates a place once however often Enter is pressed, then goes to the search
   });
   fillWorld([place('a', 'Shop')]);
   render(<Here />);
-  await userEvent.click(screen.getByRole('button', { name: 'Collection mới' }));
+  await userEvent.click(screen.getByRole('button', { name: 'New collection' }));
   await userEvent.keyboard('Fresh{Enter}{Enter}');
   expect(engine.paramsOf('item.create')).toHaveLength(1);
   await act(async () => {
@@ -75,10 +75,12 @@ it('says why no folder can be made in another workspace instead of hiding the bu
       elsewhere={{ places, made: 'Fresh', onMake: () => {} }}
     />,
   );
-  const button = screen.getByRole('button', { name: 'Folder mới' });
+  const button = screen.getByRole('button', { name: 'New folder' });
   expect(button).toHaveAttribute('aria-disabled', 'true');
   act(() => button.focus());
-  expect(await screen.findByText('Ở workspace khác chỉ tạo được collection mới')).toBeVisible();
+  expect(
+    await screen.findByText('In another workspace you can only create a collection'),
+  ).toBeVisible();
 });
 
 it('Enter takes the place once there is nothing left to go into', async () => {
@@ -99,7 +101,7 @@ it('Enter takes the place once there is nothing left to go into', async () => {
   expect(screen.getByRole('button', { name: 'Shop' })).toHaveAttribute('aria-current');
   await userEvent.keyboard('{Enter}');
   expect(submit).toHaveBeenCalledOnce();
-  screen.getByText('Chưa có gì ở đây, sẽ đặt thẳng vào đây.').parentElement?.focus();
+  screen.getByText('Nothing here yet. It will go here.').parentElement?.focus();
   await userEvent.keyboard('{Enter}');
   expect(submit).toHaveBeenCalledTimes(2);
 });

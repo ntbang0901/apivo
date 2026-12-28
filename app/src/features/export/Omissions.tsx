@@ -25,8 +25,8 @@ export function Omissions({ notes, onLeave }: { notes: ExportNote[]; onLeave: ()
     openItem(item);
   };
   return (
-    <section className={styles.part} aria-label={t('Không đi theo file')}>
-      <h3>{t('Không đi theo file, hoặc đi theo cách khác')}</h3>
+    <section className={styles.part} aria-label={t('Not carried into the file')}>
+      <h3>{t('Left out, or carried differently')}</h3>
       {grouped(notes).map(([text, group]) => (
         <div key={text} className={styles.group}>
           <p>{sentence(text)}</p>

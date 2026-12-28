@@ -75,12 +75,12 @@ test('tìm một đoạn địa chỉ ở mọi nơi, mở đúng dòng, thay h�
   const page = await openApp();
 
   await page.keyboard.press('Meta+Shift+F');
-  const box = page.getByRole('textbox', { name: 'Chữ cần tìm' });
+  const box = page.getByRole('textbox', { name: 'Text to find' });
   await expect(box).toBeFocused();
   await page.keyboard.type('/v1/');
-  const list = page.getByRole('tree', { name: 'Kết quả' });
-  await expect(page.getByText('6 chỗ trong 2 phần tử')).toBeVisible();
-  await expect(list.getByText('Địa chỉ', { exact: true })).toHaveCount(2);
+  const list = page.getByRole('tree', { name: 'Results' });
+  await expect(page.getByText('6 matches in 2 items')).toBeVisible();
+  await expect(list.getByText('URL', { exact: true })).toHaveCount(2);
   await expect(list.getByText('Body · dòng 2')).toBeVisible();
   await expect(list.getByText('Ví dụ · Đã tạo · Địa chỉ')).toBeVisible();
 
@@ -90,20 +90,20 @@ test('tìm một đoạn địa chỉ ở mọi nơi, mở đúng dòng, thay h�
   expect(await page.evaluate(() => window.getSelection()?.toString())).toBe('/v1/');
   await expect(editor.locator('.cm-activeLine')).toContainText('gọi tiếp /v1/authors');
 
-  await page.getByRole('button', { name: 'Mở ô thay' }).click();
-  await page.getByRole('textbox', { name: 'Thay bằng' }).fill('/v2/');
+  await page.getByRole('button', { name: 'Show the replace field' }).click();
+  await page.getByRole('textbox', { name: 'Replace with' }).fill('/v2/');
   await expect(list.locator('ins').first()).toHaveText('/v2/');
-  await page.getByRole('button', { name: 'Thay 6 chỗ' }).click();
-  await expect(page.getByText('Đã thay 6 chỗ')).toBeVisible();
-  await expect(page.getByText('2 phần tử đã ghi vào file.')).toBeVisible();
-  await expect(page.getByRole('combobox', { name: 'Địa chỉ' })).toContainText('/v2/books');
+  await page.getByRole('button', { name: 'Replace 6 matches' }).click();
+  await expect(page.getByText('Replaced 6')).toBeVisible();
+  await expect(page.getByText('2 items written to file.')).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'URL' })).toContainText('/v2/books');
 
-  await page.getByRole('button', { name: /^Gửi/ }).first().click();
+  await page.getByRole('button', { name: /^Send/ }).first().click();
   await expect.poll(() => server.received.at(-1)?.path).toBe('/v2/books');
   expect(server.received.at(-1)?.body).toContain('/v2/books/2');
 
-  await page.getByRole('button', { name: 'Hoàn tác' }).click();
-  await expect(page.getByText('Đã hoàn tác lần thay')).toBeVisible();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByText('Replace undone')).toBeVisible();
   expect((await workspace.call('item.read', { id: books })).doc).toEqual(before.doc);
   expect((await workspace.call('item.read', { id: authors })).doc).toMatchObject({
     url: `${server.url}/v1/authors`,
@@ -119,19 +119,19 @@ test('thay trong request đang sửa thì chỉ đổi bản đang sửa', async
   const page = await openApp();
   await page.getByRole('treeitem', { name: /Kho sách/ }).click();
   await page.getByRole('treeitem', { name: /Tác giả/ }).dblclick();
-  const address = page.getByRole('combobox', { name: 'Địa chỉ' });
+  const address = page.getByRole('combobox', { name: 'URL' });
   await address.click();
   await page.keyboard.press('Meta+ArrowRight');
   await page.keyboard.type('?old=/v1/');
 
   await page.keyboard.press('Meta+Shift+F');
   await page.keyboard.type('/v1/');
-  await expect(page.getByText('7 chỗ trong 2 phần tử')).toBeVisible();
-  await page.getByRole('button', { name: 'Mở ô thay' }).click();
-  await page.getByRole('textbox', { name: 'Thay bằng' }).fill('/v2/');
-  await page.getByRole('checkbox', { name: 'Thay trong Tạo sách' }).click();
-  await page.getByRole('button', { name: 'Thay 2 chỗ' }).click();
-  await expect(page.getByText(/1 phần tử đang có thay đổi chưa lưu/)).toBeVisible();
+  await expect(page.getByText('7 matches in 2 items')).toBeVisible();
+  await page.getByRole('button', { name: 'Show the replace field' }).click();
+  await page.getByRole('textbox', { name: 'Replace with' }).fill('/v2/');
+  await page.getByRole('checkbox', { name: 'Replace in Tạo sách' }).click();
+  await page.getByRole('button', { name: 'Replace 2 matches' }).click();
+  await expect(page.getByText(/unsaved/)).toBeVisible();
   await expect(address).toContainText('/v2/authors');
   expect((await workspace.call('item.read', { id: authors })).doc).toMatchObject({
     url: `${server.url}/v1/authors`,
@@ -149,11 +149,11 @@ test('giá trị bí mật không bao giờ là kết quả', async ({ openApp, 
   const page = await openApp();
   await page.keyboard.press('Meta+Shift+F');
   await page.keyboard.type('bi-mat-1');
-  await expect(page.getByText('Không tìm thấy gì khớp')).toBeVisible();
+  await expect(page.getByText('Nothing matches')).toBeVisible();
 
   await page.keyboard.press('Meta+a');
   await page.keyboard.type('ghi-thang');
-  await expect(page.getByText('Có khớp trong ô bí mật')).toBeVisible();
+  await expect(page.getByText('Matches in a secret field')).toBeVisible();
   await expect(page.getByText('khoa-ghi-thang')).toHaveCount(0);
 });
 
@@ -166,17 +166,17 @@ test('tìm trong một folder, mở từ menu của cây, đi trong danh sách b
   const page = await openApp();
   await page.getByRole('treeitem', { name: /API cửa hàng/ }).click();
   await page.getByRole('treeitem', { name: /^Sách/ }).click({ button: 'right' });
-  await page.getByRole('menuitem', { name: 'Tìm trong folder này' }).click();
-  await expect(page.getByText('Chỉ trong Sách')).toBeVisible();
+  await page.getByRole('menuitem', { name: 'Search this folder' }).click();
+  await expect(page.getByText('Only in Sách')).toBeVisible();
   await page.keyboard.type('danh sach');
-  await expect(page.getByText('1 chỗ trong 1 phần tử')).toBeVisible();
+  await expect(page.getByText('1 match in 1 item')).toBeVisible();
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
   await expect(page.getByRole('tab', { name: /Danh sách sách/ })).toBeVisible();
-  await expect(page.getByRole('textbox', { name: 'Chữ cần tìm' })).toBeFocused();
+  await expect(page.getByRole('textbox', { name: 'Text to find' })).toBeFocused();
 
-  await page.getByRole('button', { name: 'Tìm trong cả workspace' }).click();
-  await expect(page.getByText('Chỉ trong Sách')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Search the whole workspace' }).click();
+  await expect(page.getByText('Only in Sách')).toHaveCount(0);
 });
 
 test('mở đúng chỗ kể cả nhãn, file gửi kèm và dòng nằm sâu trong ô', async ({
@@ -209,7 +209,7 @@ test('mở đúng chỗ kể cả nhãn, file gửi kèm và dòng nằm sâu tr
   });
   const page = await openApp();
   await page.keyboard.press('Meta+Shift+F');
-  const box = page.getByRole('textbox', { name: 'Chữ cần tìm' });
+  const box = page.getByRole('textbox', { name: 'Text to find' });
   const open = async (text: string) => {
     await box.fill(text);
     await page.locator('mark').getByText(text, { exact: true }).click();
@@ -218,11 +218,11 @@ test('mở đúng chỗ kể cả nhãn, file gửi kèm và dòng nằm sâu tr
     expect.poll(() => one.evaluate((element) => element.getAnimations().length)).toBeGreaterThan(0);
 
   await open('khóa sâu');
-  const value = page.getByRole('combobox', { name: 'Giá trị, dòng 1' });
+  const value = page.getByRole('combobox', { name: 'Value, row 1' });
   await expect(value).toBeFocused();
   expect(await value.evaluate((field) => field.scrollTop)).toBeGreaterThan(500);
   await open('khóa thử');
-  await expect(page.getByRole('textbox', { name: 'Mô tả', exact: true })).toBeFocused();
+  await expect(page.getByRole('textbox', { name: 'Description', exact: true })).toBeFocused();
   await open('khóa windows');
   await expect(page.locator('.cm-editor.cm-focused')).toBeVisible();
   expect(await page.evaluate(() => window.getSelection()?.toString())).toBe('khóa windows');
@@ -241,29 +241,29 @@ test('thay hết chỉ bằng bàn phím, sửa tiếp rồi mới hoàn tác th
   const page = await openApp();
   await page.keyboard.press('Meta+Shift+H');
   await page.keyboard.type('/v1/authors');
-  await expect(page.getByText('2 chỗ trong 2 phần tử')).toBeVisible();
+  await expect(page.getByText('2 matches in 2 items')).toBeVisible();
   await page.keyboard.press('Tab');
   await page.keyboard.type('/v2/authors');
-  await expect(page.getByRole('button', { name: 'Thay 2 chỗ' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Replace 2 matches' })).toBeEnabled();
   await page.keyboard.press('Meta+k');
   await page.keyboard.type('thay moi cho');
   await page.keyboard.press('Enter');
-  await expect(page.getByText('Đã thay 2 chỗ')).toBeVisible();
+  await expect(page.getByText('Replaced 2')).toBeVisible();
 
   await page.keyboard.press('Meta+k');
   await page.keyboard.type('tac gia');
   await page.keyboard.press('Enter');
-  const address = page.getByRole('combobox', { name: 'Địa chỉ' });
+  const address = page.getByRole('combobox', { name: 'URL' });
   await expect(address).toContainText('/v2/authors');
   await address.click();
   await page.keyboard.press('Meta+ArrowRight');
   await page.keyboard.type('/moi');
-  await page.getByRole('button', { name: 'Hoàn tác' }).click();
+  await page.getByRole('button', { name: 'Undo' }).click();
   await expect(page.getByText(/^Tác giả sẽ giữ nguyên như bây giờ/)).toBeVisible();
-  await page.getByRole('button', { name: 'Hoàn tác phần còn lại' }).click();
-  await expect(page.getByText('Đã hoàn tác lần thay')).toBeVisible();
+  await page.getByRole('button', { name: 'Undo the rest' }).click();
+  await expect(page.getByText('Replace undone')).toBeVisible();
   await expect(address).toContainText('/v2/authors/moi');
-  await expect(page.getByText(/sửa ở ngoài app/)).toHaveCount(0);
+  await expect(page.getByText(/changed outside the app/)).toHaveCount(0);
   const urlOf = async (id: string) => (await workspace.call('item.read', { id })).doc;
   expect(await urlOf(authors)).toMatchObject({ url: `${server.url}/v2/authors` });
   expect(JSON.stringify(await urlOf(books))).toContain('/v1/authors');

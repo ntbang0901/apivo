@@ -32,9 +32,9 @@ function Stale({ id }: { id: string }) {
   if (!doc || !live || !isBusy(live) || !isStale(doc, live)) return null;
   return (
     <div className={styles.stale} role="status">
-      <span>{t('Ngắt và nối lại để áp dụng những gì vừa sửa.')}</span>
+      <span>{t('Reconnect to apply what you just changed.')}</span>
       <button type="button" className={styles.again} onClick={() => void connect(id)}>
-        {t('Nối lại ngay')}
+        {t('Reconnect now')}
       </button>
     </div>
   );

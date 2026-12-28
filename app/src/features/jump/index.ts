@@ -1,16 +1,16 @@
 import { Crosshair } from 'lucide-react';
 import { t } from '@/i18n';
 import type { Feature } from '@/shell/registry';
-import { english } from './english';
 import { toggleJump } from './jump';
+import { vietnamese } from './vietnamese';
 
 export const jump: Feature = {
   id: 'jump',
-  english,
+  vietnamese,
   commands: [
     {
       id: 'app.jump',
-      title: () => t('Nhảy tới nơi bất kỳ bằng nhãn'),
+      title: () => t('Jump anywhere with labels'),
       shortcut: 'Mod+;',
       icon: Crosshair,
       anywhere: true,

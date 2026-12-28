@@ -21,10 +21,10 @@ async function createAndName(doc: Doc, place: Spot): Promise<void> {
 }
 
 export const addCollection = () =>
-  createAndName({ kind: 'collection', ...blankCollection(t('Collection mới')) }, {});
+  createAndName({ kind: 'collection', ...blankCollection(t('New collection')) }, {});
 
 export const addFolder = (parent: string) =>
-  createAndName({ kind: 'folder', ...blankFolder(t('Folder mới')) }, { parent });
+  createAndName({ kind: 'folder', ...blankFolder(t('New folder')) }, { parent });
 
 export async function addRequest(parent: string): Promise<void> {
   const id = await createItem({ kind: 'request', ...blankRequest() }, { parent });
@@ -42,7 +42,7 @@ export async function move(ids: string[], place: Spot): Promise<void> {
 }
 
 export async function copyInto(ids: string[], place: Spot): Promise<void> {
-  const copied = await attempt(t('Chưa dán được'), () =>
+  const copied = await attempt(t("Couldn't paste"), () =>
     call('item.copyTo', {
       ids: outermost(ids),
       place,
@@ -51,22 +51,22 @@ export async function copyInto(ids: string[], place: Spot): Promise<void> {
     }),
   );
   if (!copied) return;
-  const title = t('Đã chép {count} mục', { count: copied.ids.length });
+  const title = t('Copied {count} {count:item|items}', { count: copied.ids.length });
   added(copied.ids, title, leftBehind(copied.secrets));
 }
 
 export async function linkInto(ids: string[], place: Spot): Promise<void> {
-  const linked = await attempt(t('Chưa dán được'), () =>
+  const linked = await attempt(t("Couldn't paste"), () =>
     call('item.link', { ids: outermost(ids), place }),
   );
   const count = linked?.ids.length ?? 0;
-  added(linked?.ids ?? [], t('Đã dán {count} bản theo bản gốc', { count }));
+  added(linked?.ids ?? [], t('Pasted {count} linked {count:copy|copies}', { count }));
 }
 
 function added(ids: string[], title: string, description?: string): void {
   if (!ids.length) return;
   for (const id of ids) revealItem(id);
-  const undo = () => attempt(t('Chưa hoàn tác được'), () => call('item.remove', { ids }));
+  const undo = () => attempt(t("Couldn't undo"), () => call('item.remove', { ids }));
   undoable(title, undo, { description });
 }
 
@@ -95,8 +95,8 @@ export async function sortChildren(id: string, by: keyof typeof COMPARE): Promis
   if (sorted.every((node, index) => node === children[index])) return;
   const title =
     by === 'name'
-      ? t('Đã sắp “{name}” theo tên', { name: nameOf(parent) })
-      : t('Đã sắp “{name}” theo method', { name: nameOf(parent) });
+      ? t('Sorted “{name}” by name', { name: nameOf(parent) })
+      : t('Sorted “{name}” by method', { name: nameOf(parent) });
   await moveItems(
     sorted.map((node) => node.id),
     { parent: id },

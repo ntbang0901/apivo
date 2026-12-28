@@ -70,7 +70,7 @@ export function ExportDialog({
     try {
       if (await saveExport(selection, value, asZip)) close();
     } catch (error) {
-      toastError(t('Chưa xuất được'), error);
+      toastError(t('Could not export'), error);
     } finally {
       setWriting(false);
     }
@@ -79,17 +79,17 @@ export function ExportDialog({
     try {
       await copyText(await call('export.text', selection));
     } catch (error) {
-      toastError(t('Không sao chép được'), error);
+      toastError(t("Couldn't copy"), error);
     }
   };
 
   const first = nodeOf(items?.[0]);
   const name = first ? nameOf(first) : '';
   const title = !chosen
-    ? t('Xuất toàn bộ dữ liệu')
+    ? t('Export all data')
     : chosen.length === 1
-      ? t('Xuất “{name}”', { name })
-      : t('Xuất {count} mục', { count: chosen.length });
+      ? t('Export “{name}”', { name })
+      : t('Export {count} {count:item|items}', { count: chosen.length });
 
   return (
     <Dialog
@@ -97,34 +97,34 @@ export function ExportDialog({
       size="md"
       steady={isWriting}
       busy={isWriting}
-      submitLabel={withSecrets ? t('Xuất kèm bí mật') : t('Xuất')}
+      submitLabel={withSecrets ? t('Export with secrets') : t('Export')}
       submitDisabled={!value || isStale || isEmpty || isBlocked || plan.problem !== null}
       onClose={close}
       onSubmit={() => void submit()}
       extra={
         value?.isText && (
           <Button icon={Copy} disabled={isStale || isBlocked} onClick={() => void copy()}>
-            {withSecrets ? t('Sao chép kèm bí mật') : t('Sao chép')}
+            {withSecrets ? t('Copy with secrets') : t('Copy')}
           </Button>
         )
       }
     >
       {canWiden && items && (
         <Segmented
-          label={t('Xuất những gì')}
+          label={t('What to export')}
           value={isWide ? 'all' : 'here'}
           options={[
             // Không ghi tên ở đây: tên dài làm vỡ hàng nút, mà tiêu đề đã có tên rồi.
-            { value: 'here', label: t('Mục đang mở') },
-            { value: 'all', label: t('Toàn bộ dữ liệu') },
+            { value: 'here', label: t('The open item') },
+            { value: 'all', label: t('All data') },
           ]}
           onChange={(next) => setWide(next === 'all')}
         />
       )}
-      <Field id={formatId} label={t('Định dạng')} hint={FORMATS[format]?.about()}>
+      <Field id={formatId} label={t('Format')} hint={FORMATS[format]?.about()}>
         <Select
           id={formatId}
-          label={t('Định dạng')}
+          label={t('Format')}
           value={format}
           options={formats.map(({ id }) => ({ value: id, label: FORMATS[id]?.name() ?? id }))}
           onChange={(next) => {
@@ -144,7 +144,7 @@ export function ExportDialog({
       {plan.problem && (
         <Banner
           kind="error"
-          actions={<Button onClick={() => setAttempt((old) => old + 1)}>{t('Thử lại')}</Button>}
+          actions={<Button onClick={() => setAttempt((old) => old + 1)}>{t('Try again')}</Button>}
         >
           {sentence(plan.problem)}
         </Banner>
@@ -152,15 +152,15 @@ export function ExportDialog({
       {!value && !plan.problem && plan.isSlow && <Spinner instant />}
       {value && (
         <>
-          <section className={styles.files} aria-label={t('File sẽ có')}>
+          <section className={styles.files} aria-label={t('Files to be written')}>
             <Files plan={value} />
             {!value.archive && value.files.length > 1 && (
               <Segmented
-                label={t('Lưu thành')}
+                label={t('Save as')}
                 value={asZip ? 'zip' : 'folder'}
                 options={[
-                  { value: 'zip', label: t('Một file ZIP') },
-                  { value: 'folder', label: t('Các file trong một thư mục') },
+                  { value: 'zip', label: t('One ZIP file') },
+                  { value: 'folder', label: t('Files in a folder') },
                 ]}
                 onChange={(next) => setAsZip(next === 'zip')}
               />
@@ -168,7 +168,7 @@ export function ExportDialog({
           </section>
           {value.unsaved.length > 0 && (
             <Banner kind="warn">
-              {t('Còn chữ chưa lưu ở {names}. File xuất lấy bản đã lưu.', {
+              {t('There are unsaved changes in {names}. The export uses the saved version.', {
                 names: value.unsaved.join(', '),
               })}
             </Banner>
@@ -194,7 +194,7 @@ const SHOWN_FILES = 4;
 function Files({ plan }: { plan: ExportPlan }) {
   const shown = plan.files.slice(0, SHOWN_FILES + (plan.files.length === SHOWN_FILES + 1 ? 1 : 0));
   const more = plan.files.length - shown.length;
-  if (plan.files.length === 0) return <p>{t('Không có gì để xuất.')}</p>;
+  if (plan.files.length === 0) return <p>{t('Nothing to export.')}</p>;
   return (
     <ul>
       {shown.map(({ name, size }) => (
@@ -203,7 +203,7 @@ function Files({ plan }: { plan: ExportPlan }) {
           <span>{formatBytes(size)}</span>
         </li>
       ))}
-      {more > 0 && <li>{t('và {count} file nữa', { count: more })}</li>}
+      {more > 0 && <li>{t('and {count} more {count:file|files}', { count: more })}</li>}
     </ul>
   );
 }

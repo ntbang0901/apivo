@@ -79,7 +79,7 @@ export function ToastHost() {
   return (
     <Toast.Provider toastManager={manager} limit={4}>
       <Toast.Portal>
-        <Toast.Viewport className={styles.viewport} aria-label={t('Thông báo')}>
+        <Toast.Viewport className={styles.viewport} aria-label={t('Notifications')}>
           <List />
         </Toast.Viewport>
       </Toast.Portal>
@@ -117,7 +117,7 @@ function List() {
           {toast.description && button && <div className={styles.below}>{button}</div>}
         </div>
         {!toast.description && button}
-        <IconButton label={t('Đóng')} icon={X} size="sm" onClick={() => close(toast.id)} />
+        <IconButton label={t('Close')} icon={X} size="sm" onClick={() => close(toast.id)} />
       </Toast.Root>
     );
   });

@@ -14,8 +14,8 @@ const inside: TreeView = {
   environments: ['Dev'],
   mocks: [],
   nodes: {
-    Đơn: node('Đơn', 'collection', { children: ['Xem'] }),
-    Xem: node('Xem', 'request', { parent: 'Đơn', method: 'GET' }),
+    Đơn: node('Đơn', 'collection', { children: ['View'] }),
+    Xem: node('View', 'request', { parent: 'Đơn', method: 'GET' }),
     Hỏng: node('Hỏng', 'collection', {
       problem: { message: 'sai thụt dòng', line: 3, column: null, path: '' },
     }),
@@ -36,20 +36,20 @@ it('xem được bên trong, chọn nhiều thứ, và hỏng thì không chọn
   fillKnown([known('dang-mo'), known('nguon'), known('mat', { presence: 'missing' })]);
   render(<TakeDialog close={close} />);
 
-  await userEvent.click(await screen.findByRole('button', { name: 'Xem bên trong Đơn' }));
-  expect(screen.getByText('Xem')).toBeInTheDocument();
+  await userEvent.click(await screen.findByRole('button', { name: 'Show what is in Đơn' }));
+  expect(screen.getByText('View')).toBeInTheDocument();
   expect(screen.getByText('1 request')).toBeInTheDocument();
   expect(screen.getByRole('checkbox', { name: 'Hỏng' })).toHaveAttribute('aria-disabled', 'true');
-  expect(screen.getByRole('button', { name: 'Thêm' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Add' })).toBeDisabled();
 
   await userEvent.click(screen.getByRole('checkbox', { name: 'Đơn' }));
   await userEvent.click(screen.getByRole('checkbox', { name: 'Dev' }));
-  await userEvent.click(screen.getByRole('button', { name: 'Thêm 2 mục' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Add 2 items' }));
   expect(await screen.findByText(/Ổ đĩa đầy/)).toBeInTheDocument();
   expect(close).not.toHaveBeenCalled();
 
   await userEvent.click(screen.getByRole('checkbox', { name: 'Dev' }));
-  await userEvent.click(screen.getByRole('button', { name: 'Thêm 1 mục' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Add 1 item' }));
   await vi.waitFor(() => expect(close).toHaveBeenCalled());
   expect(engine.paramsOf('item.copyTo').at(-1)).toEqual({
     ids: ['Đơn'],

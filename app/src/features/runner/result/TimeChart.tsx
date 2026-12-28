@@ -9,13 +9,16 @@ export function TimeChart({ buckets }: { buckets: TimeBucket[] }) {
   const most = Math.max(...buckets.map(({ count }) => count), 1);
   if (buckets.length < 2) return null;
   return (
-    <ul className={styles.chart} aria-label={t('Phân bố thời gian trả lời')}>
+    <ul className={styles.chart} aria-label={t('Response time distribution')}>
       {buckets.map(({ to, count }, index) => {
         const from = formatMs(buckets[index - 1]?.to ?? 0);
         const words =
           to === null
-            ? t('{count} request lâu hơn {from}', { count: formatNumber(count), from })
-            : t('{count} request từ {from} tới {to}', {
+            ? t('{count} {count:request|requests} over {from}', {
+                count: formatNumber(count),
+                from,
+              })
+            : t('{count} {count:request|requests} from {from} to {to}', {
                 count: formatNumber(count),
                 from,
                 to: formatMs(to),

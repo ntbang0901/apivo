@@ -42,14 +42,14 @@ export function StylePanel({ id, target, secrets, onSecrets, onClose }: Props) {
       {onSecrets && (
         <>
           <Switch
-            label={t('Thay biến bằng giá trị')}
-            hint={t('Tắt thì giữ nguyên mọi {{biến}}')}
+            label={t('Replace variables with values')}
+            hint={t('When off, every {{variable}} stays as it is')}
             checked={resolve}
             onChange={setResolve}
           />
           <Switch
-            label={t('Kèm giá trị bí mật')}
-            hint={t('Tự tắt khi chuyển sang request khác')}
+            label={t('Include secret values')}
+            hint={t('Turns off when you switch to another request')}
             checked={secrets}
             onChange={onSecrets}
           />
@@ -71,7 +71,7 @@ export function StylePanel({ id, target, secrets, onSecrets, onClose }: Props) {
           className={styles.reset}
           onClick={() => setAll({ ...all, [target.id]: {} })}
         >
-          {t('Về cách viết mặc định')}
+          {t('Reset to defaults')}
         </Button>
       )}
     </div>

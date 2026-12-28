@@ -32,7 +32,7 @@ export function ValueForm({ variable, editNow, typed, onDone }: Props) {
       setBefore(value ?? '');
       setSeen(true);
     } catch (error) {
-      toastError(t('Chưa đọc được giá trị'), error);
+      toastError(t("Couldn't read the value"), error);
     }
   };
   const save = async () => {
@@ -40,7 +40,7 @@ export function ValueForm({ variable, editNow, typed, onDone }: Props) {
       await call('variables.set', { scope, name, value: likeBefore(text, variable.value), secret });
       return true;
     } catch (error) {
-      toastError(t('Chưa đặt được giá trị'), error);
+      toastError(t("Couldn't set the value"), error);
       return false;
     }
   };
@@ -57,19 +57,19 @@ export function ValueForm({ variable, editNow, typed, onDone }: Props) {
     <form className={styles.form} onSubmit={submit}>
       <ValueBox
         data-first-focus={editNow || undefined}
-        aria-label={t('Giá trị trên máy này')}
+        aria-label={t('Value on this machine')}
         className={styles.value}
         masked={!seen}
         value={text}
-        placeholder={secret && !seen && !variable.empty ? '••••••' : t('Chưa có giá trị')}
+        placeholder={secret && !seen && !variable.empty ? '••••••' : t('No value yet')}
         onValue={setText}
         onEnter={() => void submitNow()}
       />
       {!seen && !variable.empty && (
-        <IconButton label={t('Hiện giá trị')} icon={Eye} onClick={() => void reveal()} />
+        <IconButton label={t('Show value')} icon={Eye} onClick={() => void reveal()} />
       )}
       <Button type="submit" size="sm" disabled={text === before}>
-        {t('Đặt')}
+        {t('Set')}
       </Button>
     </form>
   );

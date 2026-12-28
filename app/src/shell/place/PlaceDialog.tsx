@@ -24,7 +24,7 @@ interface Props {
 /** Hộp hỏi lưu vào collection hay folder nào. */
 export function PlaceDialog(props: Props) {
   const { title, description, initial, disabled, onClose, onSubmit, children } = props;
-  const { submitLabel = t('Lưu'), label } = props;
+  const { submitLabel = t('Save'), label } = props;
   const [chosen, setChosen] = useState(initial);
   const [creating, setCreating] = useState(false);
   // Nơi đang mở có thể bị xóa trong lúc hộp còn đó, nên phải theo dõi cây.
@@ -50,7 +50,7 @@ export function PlaceDialog(props: Props) {
       onSubmit={() => at && onSubmit(at)}
       extra={
         <Button variant="ghost" onClick={() => setCreating(true)}>
-          {at ? t('Folder mới') : t('Collection mới')}
+          {at ? t('New folder') : t('New collection')}
         </Button>
       }
     >

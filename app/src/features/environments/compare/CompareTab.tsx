@@ -43,23 +43,25 @@ export function CompareTab() {
     return (
       <EmptyState
         icon={Layers}
-        title={t('Chưa có môi trường')}
+        title={t('No environments yet')}
         actions={
           <Button icon={Plus} onClick={() => void addEnvironment()}>
-            {t('Tạo môi trường')}
+            {t('Create environment')}
           </Button>
         }
       >
-        {t('Mỗi môi trường giữ một bộ giá trị, ví dụ địa chỉ server khi thử và khi chạy thật.')}
+        {t(
+          'Each environment holds one set of values, such as the server address for testing or for production.',
+        )}
       </EmptyState>
     );
   }
   const add = async () => {
     const name = await ask({
-      title: t('Thêm biến'),
-      label: t('Tên biến'),
+      title: t('Add variable'),
+      label: t('Variable name'),
       initial: '',
-      submitLabel: t('Thêm'),
+      submitLabel: t('Add'),
       check: nameProblem,
     });
     if (!name) return;
@@ -71,7 +73,7 @@ export function CompareTab() {
     <div className={styles.compare}>
       <header className={styles.bar}>
         <SearchField
-          label={t('Tìm biến')}
+          label={t('Find a variable')}
           value={query}
           onChange={setQuery}
           className={styles.search}
@@ -79,8 +81,8 @@ export function CompareTab() {
         <Checkbox
           label={
             missing
-              ? t('Chỉ biến còn thiếu ({count})', { count: formatNumber(missing) })
-              : t('Chỉ biến còn thiếu')
+              ? t('Missing only ({count})', { count: formatNumber(missing) })
+              : t('Missing only')
           }
           checked={onlyMissing}
           onChange={setOnlyMissing}
@@ -101,18 +103,18 @@ export function CompareTab() {
           }))}
         >
           <Button size="sm" icon={Columns3}>
-            {t('Cột')}
+            {t('Columns')}
           </Button>
         </Menu>
         <Button size="sm" icon={Plus} onClick={() => void add()}>
-          {t('Thêm biến')}
+          {t('Add variable')}
         </Button>
       </header>
       <div className={styles.scroll}>
-        <table className={styles.table} aria-label={t('So sánh các môi trường')}>
+        <table className={styles.table} aria-label={t('Compare environments')}>
           <thead>
             <tr>
-              <th scope="col">{t('Tên')}</th>
+              <th scope="col">{t('Name')}</th>
               {columns.map((id) => {
                 const node = nodes[id];
                 return (
@@ -152,13 +154,13 @@ export function CompareTab() {
         </table>
         {!shown.length && (
           <p className={styles.nothing}>
-            {rows.length ? t('Không có biến nào như vậy.') : t('Chưa có biến nào')}
+            {rows.length ? t('No variables match.') : t('No variables yet')}
           </p>
         )}
       </div>
       <p className={styles.note}>
         {t(
-          'Sửa xong một ô là ghi ngay vào file của môi trường đó. Giá trị bí mật chỉ vào kho mã hóa của máy này.',
+          "Leaving a cell writes to that environment's file right away. Secret values only go to the encrypted store on this machine.",
         )}
       </p>
     </div>
@@ -169,7 +171,7 @@ export function CompareLabel() {
   return (
     <>
       <Columns3 size={14} aria-hidden />
-      <span className={styles.label}>{t('So sánh môi trường')}</span>
+      <span className={styles.label}>{t('Compare environments')}</span>
     </>
   );
 }

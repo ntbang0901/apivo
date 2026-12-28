@@ -31,9 +31,9 @@ function Done({ id, saved }: { id: string; saved: Saved }) {
     <Banner kind="ok">
       <div className={styles.line}>
         <div className={styles.words}>
-          <strong>{t('Đã lưu ví dụ')}</strong>
+          <strong>{t('Example saved')}</strong>
           <TextField
-            label={t('Tên ví dụ')}
+            label={t('Example name')}
             showLabel={false}
             size="sm"
             selectOnFocus
@@ -50,19 +50,19 @@ function Done({ id, saved }: { id: string; saved: Saved }) {
         </div>
         <div className={styles.actions}>
           <Button size="sm" onClick={() => openExample(saved.example)}>
-            {t('Mở ví dụ')}
+            {t('Open example')}
           </Button>
           {!baseline && (
             <Button
               size="sm"
               icon={Flag}
-              title={t('Lần gửi sau sẽ được so với ví dụ này')}
+              title={t('The next send will be compared with this example')}
               onClick={() => void setBaseline(id, saved.example, true)}
             >
-              {t('Đặt làm mốc')}
+              {t('Set as baseline')}
             </Button>
           )}
-          <IconButton label={t('Cất dải này')} icon={X} size="sm" onClick={() => forgetSaved(id)} />
+          <IconButton label={t('Dismiss')} icon={X} size="sm" onClick={() => forgetSaved(id)} />
         </div>
       </div>
       <Hidden saved={saved} />
@@ -74,14 +74,16 @@ function Hidden({ saved: { masked, bodyDropped } }: { saved: Saved }) {
   if (bodyDropped) {
     return (
       <p className={styles.note}>
-        {t('Body không được giữ, vì là dữ liệu nhị phân có chứa giá trị bí mật.')}
+        {t('The body was left out because it is binary data that contains a secret value.')}
       </p>
     );
   }
   if (!masked) return null;
   return (
     <p className={styles.note}>
-      {t('Đã che {count} chỗ có giá trị bí mật trước khi ghi vào file.', { count: masked })}
+      {t('Masked {count} {count:secret value|secret values} before writing to the file.', {
+        count: masked,
+      })}
     </p>
   );
 }

@@ -33,14 +33,14 @@ function StillRunning({ name, count, close }: Props) {
     <Dialog
       title={
         count === 1
-          ? t('“{name}” chưa chạy xong', { name })
-          : t('{count} lần chạy chưa xong', { count })
+          ? t('“{name}” is still running', { name })
+          : t('{count} runs are still going', { count })
       }
       description={t(
-        'Để chạy tiếp ở nền thì thanh trạng thái cho thấy tiến độ, xong app sẽ báo. Dừng thì phần đã chạy vẫn còn trong Các lần chạy.',
+        'Keep it going and the status bar shows progress, with a notice at the end. Stop it and what already ran stays under Runs.',
       )}
-      submitLabel={t('Chạy tiếp ở nền')}
-      extra={<Button onClick={() => close('stop')}>{t('Dừng')}</Button>}
+      submitLabel={t('Keep running')}
+      extra={<Button onClick={() => close('stop')}>{t('Stop')}</Button>}
       onClose={() => close()}
       onSubmit={() => close('keep')}
     />

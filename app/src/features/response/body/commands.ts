@@ -24,7 +24,7 @@ function isBusyElsewhere(pane: HTMLElement): boolean {
 export const bodyCommands: Command[] = [
   {
     id: 'response.find',
-    title: () => t('Tìm trong response'),
+    title: () => t('Find in response'),
     shortcut: 'Mod+F',
     icon: Search,
     enabled: () => {
@@ -43,7 +43,7 @@ export const bodyCommands: Command[] = [
   },
   {
     id: 'response.filter',
-    title: () => t('Lọc response'),
+    title: () => t('Filter response'),
     shortcut: 'Mod+Alt+F',
     icon: Filter,
     enabled: () => shownBody()?.canFilter ?? false,

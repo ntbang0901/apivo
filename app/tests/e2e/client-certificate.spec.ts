@@ -13,17 +13,17 @@ test('mục Mạng cho biết chứng chỉ client nào đã gửi và nó có g
   await workspace.call('settings.change', { change });
   const page = await openApp();
   await page.keyboard.press('Meta+t');
-  await expect(page.getByRole('combobox', { name: 'Địa chỉ' })).toBeFocused();
+  await expect(page.getByRole('combobox', { name: 'URL' })).toBeFocused();
   await page.keyboard.insertText(secure.url);
   await page.keyboard.press('Meta+Enter');
-  const trust = 'Bỏ kiểm tra chứng chỉ cho request này rồi gửi lại';
+  const trust = 'Turn off certificate checks for this request and send again';
   await page.getByRole('button', { name: trust }).click();
   await expect(page.getByText('200 OK')).toBeVisible();
 
-  await page.getByRole('tab', { name: 'Mạng' }).click();
-  await expect(page.getByText('Chứng chỉ client đã gửi')).toBeVisible();
+  await page.getByRole('tab', { name: 'Network' }).click();
+  await expect(page.getByText('Client certificate sent')).toBeVisible();
   await expect(page.getByText('CN=May cua toi').first()).toBeVisible();
-  await expect(page.getByText(/Sắp hết hạn/).first()).toBeVisible();
+  await expect(page.getByText(/Expires soon/).first()).toBeVisible();
 
   // Console kể cùng chuyện đó, và không ở đâu có khóa riêng.
   await page.getByRole('button', { name: /^Console/ }).click();

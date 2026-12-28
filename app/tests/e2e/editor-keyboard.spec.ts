@@ -20,7 +20,7 @@ async function open(
 }
 
 const section = (page: Page, name: RegExp) =>
-  page.getByRole('tablist', { name: 'Các mục của request' }).getByRole('tab', { name });
+  page.getByRole('tablist', { name: 'Request sections' }).getByRole('tab', { name });
 
 test('tắt rồi bật header tự thêm bằng phím cách: dòng đứng yên, còn tên, còn con trỏ', async ({
   openApp,
@@ -31,8 +31,8 @@ test('tắt rồi bật header tự thêm bằng phím cách: dòng đứng yên
   await openApp();
   await show();
   await section(page, /^Headers/).click();
-  await page.getByRole('button', { name: /header tự thêm/ }).click();
-  const added = page.getByRole('region', { name: 'App tự thêm khi gửi' });
+  await page.getByRole('button', { name: /auto-generated/ }).click();
+  const added = page.getByRole('region', { name: 'Added by the app when sending' });
   const names = () => added.getByText(/^(User-Agent|Accept|Host)$/).allTextContents();
   await expect.poll(names).toEqual(['User-Agent', 'Accept', 'Host']);
 
@@ -69,10 +69,10 @@ test('sửa hộ, thay máy chủ, xóa dòng, chuyển sang raw JSON: con trỏ
   await openApp();
   await show();
   await section(page, /^Headers/).click();
-  await page.getByRole('button', { name: 'Sửa hộ' }).focus();
+  await page.getByRole('button', { name: 'Fix it' }).focus();
   await page.keyboard.press('Enter');
   const headers = page.getByRole('table', { name: 'Headers' });
-  const name = headers.getByRole('combobox', { name: 'Tên, dòng 1' });
+  const name = headers.getByRole('combobox', { name: 'Name, row 1' });
   await expect(name).toBeFocused();
   await expect(name).toHaveValue('Content-Type');
 
@@ -83,8 +83,8 @@ test('sửa hộ, thay máy chủ, xóa dòng, chuyển sang raw JSON: con trỏ
 
   await page.getByRole('button', { name: 'Thay máy chủ bằng {{shop}}' }).focus();
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('combobox', { name: 'Địa chỉ' })).toBeFocused();
-  await expect(page.getByRole('combobox', { name: 'Địa chỉ' })).toHaveValue('{{shop}}/x');
+  await expect(page.getByRole('combobox', { name: 'URL' })).toBeFocused();
+  await expect(page.getByRole('combobox', { name: 'URL' })).toHaveValue('{{shop}}/x');
 });
 
 test('mở khung mã lúc chưa có địa chỉ rồi gõ địa chỉ thì con trỏ ở yên trong ô', async ({
@@ -94,10 +94,10 @@ test('mở khung mã lúc chưa có địa chỉ rồi gõ địa chỉ thì con
   await openApp();
   await page.keyboard.press('Meta+t');
   await page.keyboard.press('Meta+Alt+c');
-  await expect(page.getByText('Request chưa có địa chỉ')).toBeVisible();
-  const address = page.getByRole('combobox', { name: 'Địa chỉ' });
+  await expect(page.getByText('The request has no address yet')).toBeVisible();
+  const address = page.getByRole('combobox', { name: 'URL' });
   await address.fill('https://a.test');
-  await expect(page.getByRole('region', { name: 'Mã của request' })).toContainText('a.test');
+  await expect(page.getByRole('region', { name: 'Code for the request' })).toContainText('a.test');
   await expect(address).toBeFocused();
 });
 
@@ -114,31 +114,31 @@ test('đổi giữa bảng và dạng chữ, bỏ lời nhắc, mở ô thay: co
   await openApp();
   await show();
   await section(page, /^Body/).click();
-  await page.getByRole('button', { name: 'Sửa hàng loạt' }).focus();
+  await page.getByRole('button', { name: 'Bulk edit' }).focus();
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('button', { name: 'Sửa theo từng dòng' })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Key-value edit' })).toBeFocused();
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('button', { name: 'Sửa hàng loạt' })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Bulk edit' })).toBeFocused();
 
-  await page.getByRole('button', { name: 'Đừng nhắc cho request này' }).focus();
+  await page.getByRole('button', { name: "Don't suggest this for this request" }).focus();
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('combobox', { name: 'Tên, dòng 1' })).toBeFocused();
+  await expect(page.getByRole('combobox', { name: 'Name, row 1' })).toBeFocused();
 
   await page.getByRole('radio', { name: 'raw' }).click();
-  await page.getByRole('textbox', { name: 'Nội dung body' }).click();
-  const find = page.getByRole('textbox', { name: 'Tìm', exact: true });
+  await page.getByRole('textbox', { name: 'Body content' }).click();
+  const find = page.getByRole('textbox', { name: 'Find', exact: true });
   await page.keyboard.press('Meta+Alt+f');
   await expect(find).toBeFocused();
   await page.keyboard.type('a');
   await page.keyboard.press('Escape');
   await page.keyboard.press('Meta+Alt+f');
-  await expect(page.getByRole('textbox', { name: 'Thay bằng' })).toBeFocused();
+  await expect(page.getByRole('textbox', { name: 'Replace with' })).toBeFocused();
   await page.keyboard.press('Meta+f');
   await expect(find).toBeFocused();
 
   // Khung soạn thấp thì hàng cuối của ô tìm vẫn cuộn tới được.
   await page.setViewportSize({ width: 1000, height: 560 });
-  const last = page.getByRole('radio', { name: 'Mọi chỗ' });
+  const last = page.getByRole('radio', { name: 'Everything' });
   await last.focus();
   await expect(last).toBeInViewport({ ratio: 1 });
 });
@@ -157,8 +157,8 @@ test('đổi ngôn ngữ raw là một bước hoàn tác, còn cả sau khi san
   await openApp();
   await show();
   await section(page, /^Body/).click();
-  const body = page.getByRole('textbox', { name: 'Nội dung body' });
-  const language = page.getByRole('combobox', { name: 'Ngôn ngữ raw' });
+  const body = page.getByRole('textbox', { name: 'Body content' });
+  const language = page.getByRole('combobox', { name: 'Raw language' });
   await expect(page.locator('.cm-placeholder')).toBeVisible();
   await body.click();
   await page.keyboard.type('1');

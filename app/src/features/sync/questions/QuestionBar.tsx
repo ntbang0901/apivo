@@ -35,13 +35,18 @@ export function QuestionBar(props: Props) {
       {count > 1 && (
         <div className={styles.steps}>
           <IconButton
-            label={t('Mục trước')}
+            label={t('Previous conflict')}
             icon={ChevronLeft}
             size="sm"
             onClick={() => onGo(-1)}
           />
-          <span role="status">{t('{at} trên {count}', { at, count })}</span>
-          <IconButton label={t('Mục sau')} icon={ChevronRight} size="sm" onClick={() => onGo(1)} />
+          <span role="status">{t('{at} of {count}', { at, count })}</span>
+          <IconButton
+            label={t('Next conflict')}
+            icon={ChevronRight}
+            size="sm"
+            onClick={() => onGo(1)}
+          />
         </div>
       )}
       <div className={styles.answered} role="status">
@@ -52,19 +57,19 @@ export function QuestionBar(props: Props) {
               {DONE[answered.take]()}: {answered.name}
             </span>
             <Button size="sm" variant="ghost" onClick={onUndo}>
-              {t('Hoàn tác')}
+              {t('Undo')}
             </Button>
           </>
         )}
       </div>
       {onOpen && (
-        <IconButton label={t('Mở mục này')} icon={ExternalLink} size="sm" onClick={onOpen} />
+        <IconButton label={t('Open this item')} icon={ExternalLink} size="sm" onClick={onOpen} />
       )}
       <Segmented
-        label={t('Cách xem')}
+        label={t('View§mode')}
         value={look}
         options={[
-          { value: 'spots', label: t('Từng chỗ') },
+          { value: 'spots', label: t('Fields') },
           { value: 'yaml', label: 'YAML' },
         ]}
         onChange={onLook}

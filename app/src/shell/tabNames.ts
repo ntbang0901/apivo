@@ -29,7 +29,7 @@ export function tabPlace(tab: TabData): string {
   // Ví dụ nằm trong request nên tên request cũng là một cấp.
   const inside = pathTo(id).slice(0, tab.type === 'item' ? -1 : undefined);
   if (inside.length) return inside.map(nameOf).join(' › ');
-  return docOf(id)?.saved === null ? t('Chưa lưu vào collection nào') : '';
+  return docOf(id)?.saved === null ? t('Not saved to a collection yet') : '';
 }
 
 export function tabAddress({ type, id }: TabData): string {

@@ -31,7 +31,9 @@ export function JsonPicker({ value, path, name, chosen, onPick }: Props) {
         {entries.length > 0 ? (
           <button
             type="button"
-            aria-label={open ? t('Gấp {path}', { path: own }) : t('Mở {path}', { path: own })}
+            aria-label={
+              open ? t('Collapse {path}', { path: own }) : t('Expand {path}', { path: own })
+            }
             aria-expanded={open}
             className={styles.toggle}
             onClick={() => setOpen(!open)}
@@ -44,7 +46,7 @@ export function JsonPicker({ value, path, name, chosen, onPick }: Props) {
         <button
           type="button"
           className={styles.pick}
-          aria-label={t('Chọn {path}', { path: own })}
+          aria-label={t('Choose {path}', { path: own })}
           aria-pressed={chosen === own}
           onClick={() => onPick(own)}
         >
@@ -67,7 +69,7 @@ export function JsonPicker({ value, path, name, chosen, onPick }: Props) {
           {entries.length > shown && (
             <li>
               <button type="button" className={styles.more} onClick={() => setShown(shown + STEP)}>
-                {t('Hiện thêm {count} mục', { count: Math.min(STEP, entries.length - shown) })}
+                {t('Show {count} more', { count: Math.min(STEP, entries.length - shown) })}
               </button>
             </li>
           )}
@@ -79,9 +81,9 @@ export function JsonPicker({ value, path, name, chosen, onPick }: Props) {
 
 function shortOf(value: Json): string {
   if (value instanceof LongNumber) return value.text;
-  if (Array.isArray(value)) return t('{count} phần tử', { count: value.length });
+  if (Array.isArray(value)) return t('{count} {count:item|items}', { count: value.length });
   if (value && typeof value === 'object') {
-    return t('{count} trường', { count: Object.keys(value).length });
+    return t('{count} {count:field|fields}', { count: Object.keys(value).length });
   }
   const text = JSON.stringify(value);
   return text.length > SHORT ? `${text.slice(0, SHORT)}…` : text;

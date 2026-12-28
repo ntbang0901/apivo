@@ -13,7 +13,7 @@ export function nearestScope(place: string | null): string {
   return activeEnvironment() ?? (root?.kind === 'collection' ? root.id : 'globals');
 }
 
-export const scopeName = (scope: string): string => nodeOf(scope)?.name ?? t('biến toàn cục');
+export const scopeName = (scope: string): string => nodeOf(scope)?.name ?? t('globals');
 
 const SECRET_WORDS = /token|secret|password|passwd|matkhau|apikey|accesskey|privatekey|credential/;
 
@@ -41,19 +41,19 @@ interface Move {
 export async function moveToSecret({ name, value, place }: Move): Promise<string | null> {
   const scope = nearestScope(place);
   const chosen = await ask({
-    title: t('Cất vào biến bí mật'),
-    label: t('Tên biến trong {scope}', { scope: scopeName(scope) }),
+    title: t('Move to a secret variable'),
+    label: t('Variable name in {scope}', { scope: scopeName(scope) }),
     initial: name,
-    submitLabel: t('Cất'),
+    submitLabel: t('Store'),
     check: nameProblem,
   });
   if (!chosen) return null;
   try {
     await declareVariable({ scope, name: chosen, value, secret: true });
-    toast(t('Đã cất vào {{{name}}}', { name: chosen }), { kind: 'ok' });
+    toast(t('Stored in {{{name}}}', { name: chosen }), { kind: 'ok' });
     return `{{${chosen}}}`;
   } catch (error) {
-    toastError(t('Chưa cất được'), error);
+    toastError(t("Couldn't store it"), error);
     return null;
   }
 }

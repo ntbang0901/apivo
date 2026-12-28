@@ -18,8 +18,8 @@ export const formatOf = (path: string, chosen: DatasetFormat): DatasetFormat => 
 };
 
 export const tellWritten = (rows: number, path: string): void => {
-  toast(t('Đã xuất {count} dòng', { count: rows }), {
+  toast(t('Exported {count} {count:row|rows}', { count: rows }), {
     description: path,
-    action: { label: t('Hiện file'), run: () => void platform.reveal(path) },
+    action: { label: t('Show file'), run: () => void platform.reveal(path) },
   });
 };

@@ -7,15 +7,15 @@ test('hai request đặt cạnh nhau, sửa và gửi từng bên', async ({ ope
   await page.getByRole('treeitem', { name: /API cửa hàng/ }).click();
   await page.getByRole('treeitem', { name: 'Sách' }).click();
   await page.getByRole('treeitem', { name: /Danh sách sách/ }).dblclick();
-  await page.getByRole('treeitem', { name: /Đăng nhập/ }).dblclick();
-  await page.getByRole('tab', { name: /Đăng nhập/ }).click({ button: 'right' });
-  await page.getByRole('menuitem', { name: 'Tách sang phải' }).click();
+  await page.getByRole('treeitem', { name: /Sign in/ }).dblclick();
+  await page.getByRole('tab', { name: /Sign in/ }).click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Split right' }).click();
 
   const pane = (index: number) => page.locator('[data-tabset]').nth(index);
-  const address = (index: number) => pane(index).getByRole('combobox', { name: 'Địa chỉ' });
+  const address = (index: number) => pane(index).getByRole('combobox', { name: 'URL' });
   await expect(address(0)).toHaveText(/books/);
   await expect(address(1)).toHaveText('{{host}}/login');
-  await expect(page.getByRole('tablist', { name: 'Các tab, khung 2' })).toBeVisible();
+  await expect(page.getByRole('tablist', { name: 'Tabs, pane 2' })).toBeVisible();
 
   // Phím gửi phải theo đúng khung vừa bấm vào, dù không đổi tab nào.
   await address(1).click();
@@ -24,7 +24,7 @@ test('hai request đặt cạnh nhau, sửa và gửi từng bên', async ({ ope
   await page.keyboard.press('Meta+Enter');
   // Khung hẹp nên các mục gom lại, mã trạng thái thì vẫn thấy.
   await expect(pane(1).getByRole('button', { name: /^200/ })).toBeVisible();
-  await expect(pane(0).getByRole('button', { name: 'Gửi + Lưu làm ví dụ' })).toBeVisible();
+  await expect(pane(0).getByRole('button', { name: 'Send + Save as example' })).toBeVisible();
 
   await address(0).click();
   await page.keyboard.press('Meta+Enter');

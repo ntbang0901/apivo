@@ -20,21 +20,23 @@ if (!x) return;`;
 
 it('chỉ đúng dấu ngoặc chưa đóng và chuỗi chưa đóng', () => {
   expect(problems("pm.test('a', () => {\n  pm.expect(1);\n")).toEqual([
-    '( | dấu “(” này chưa được đóng',
-    '{ | dấu “{” này chưa được đóng',
+    '( | this “(” is never closed',
+    '{ | this “{” is never closed',
   ]);
-  expect(problems("const a = 'xin chào;\nb();")).toEqual(["'xin chào; | chuỗi này chưa đóng"]);
+  expect(problems("const a = 'xin chào;\nb();")).toEqual([
+    "'xin chào; | this string is not closed",
+  ]);
 });
 
 it('lỗi khác thì chỉ chỗ đầu tiên đọc không ra', () => {
-  expect(problems('const = 1;\nvar b = ;')).toEqual(['= | chỗ này chưa đúng cú pháp JavaScript']);
+  expect(problems('const = 1;\nvar b = ;')).toEqual(['= | this is not valid JavaScript']);
   expect(problems('x = { a: 1 b: 2 };')).toHaveLength(1);
 });
 
 it('dùng response trong script trước khi gửi thì nhắc, vì lúc đó chưa có', () => {
   const code = 'pm.environment.set("id", pm.response.json().id);';
   expect(problems(code, 'beforeRequest')).toEqual([
-    'pm.response | lúc này request chưa được gửi nên chưa có response',
+    'pm.response | the request has not been sent yet, so there is no response',
   ]);
   expect(problems(code)).toEqual([]);
 });

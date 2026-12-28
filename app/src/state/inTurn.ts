@@ -5,7 +5,7 @@ const writing = new Map<string, Promise<unknown>>();
 
 /** Workspace vừa mở có thể có phần tử cùng ID, nên không được ghi nhầm vào đó. */
 export function mustBeHere(isHere: () => boolean): void {
-  if (!isHere()) throw new Error(t('Bạn đã sang workspace khác trước khi app kịp ghi'));
+  if (!isHere()) throw new Error(t('You switched to another workspace before the app could save'));
 }
 
 /**

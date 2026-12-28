@@ -9,9 +9,9 @@ askInTurn('questions', ({ run, about }, reply) => {
   return (
     <Questions
       questions={questions}
-      title={t('Điền cho “{name}”', { name: request })}
-      description={t('Request này được gửi kèm vì một request khác cần response của nó.')}
-      submitLabel={t('Gửi')}
+      title={t('Fill in for “{name}”', { name: request })}
+      description={t('This request is sent too because another one needs its response.')}
+      submitLabel={t('Send')}
       // Đang chạy cả collection thì còn mở lại được từ khung kết quả, nên cho cất đi xem cái khác.
       later={run === null ? undefined : () => reply('later')}
       close={(answers) => {

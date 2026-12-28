@@ -41,7 +41,7 @@ export function GroupChecks({ id }: { id: string }) {
   if (!doc) return null;
   return (
     <div className={styles.page}>
-      <p className={styles.hint}>{t('Các dòng ở đây áp cho mọi request bên trong.')}</p>
+      <p className={styles.hint}>{t('These rows apply to every request inside.')}</p>
       <CheckTable
         id={id}
         rows={doc.checks}
@@ -65,12 +65,12 @@ function Level({ level }: { level: ParentLevel }) {
   const count = level.checks.filter(({ enabled }) => enabled).length;
   return (
     <p className={styles.inherited}>
-      {t('Còn {count} dòng kiểm tra từ “{name}”', {
+      {t('{count} more {count:check|checks} from “{name}”', {
         count,
         name: namedOr(level.name),
       })}
       <Button size="sm" variant="ghost" onClick={() => showChecks(level.id)}>
-        {t('Mở bảng đó')}
+        {t('Open that table')}
       </Button>
     </p>
   );

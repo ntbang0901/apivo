@@ -32,7 +32,7 @@ export function ReplaceHost({ id, url, host, busy }: Props) {
     change(swapped(url, host));
     // Nút biến mất ngay sau đó, nên con trỏ về ô địa chỉ.
     currentTarget.closest('[data-address]')?.querySelector('textarea')?.focus();
-    undoable(t('Đã thay máy chủ bằng {name}', { name: token }), () => {
+    undoable(t('Host replaced with {name}', { name: token }), () => {
       const doc = docOf(id)?.doc;
       const back = doc?.kind === 'request' && swappedBack(showUrl(doc), host);
       if (back) change(back);
@@ -42,9 +42,9 @@ export function ReplaceHost({ id, url, host, busy }: Props) {
   const button = (
     <button type="button" className={styles.offer} aria-disabled={busy} onClick={replace}>
       <Variable size={14} strokeWidth={1.2} absoluteStrokeWidth aria-hidden />
-      {t('Thay máy chủ bằng')}
+      {t('Replace host with')}
       <span className={styles.name}>{token}</span>
     </button>
   );
-  return busy ? <Tooltip content={t('Đang gửi, chờ xong hãy đổi')}>{button}</Tooltip> : button;
+  return busy ? <Tooltip content={t('Sending, wait until it finishes')}>{button}</Tooltip> : button;
 }

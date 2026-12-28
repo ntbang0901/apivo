@@ -41,24 +41,26 @@ function start(extra: Parameters<typeof fakeEngine>[0] = {}) {
 test('nguồn mới không lấy được tên của một view đang có', async () => {
   start();
   void addSource({ path: '/tmp/huế.csv', dataset: 'd1', dropped: false });
-  const name = await screen.findByRole('textbox', { name: 'Tên bảng trong SQL' });
+  const name = await screen.findByRole('textbox', { name: 'Table name in SQL' });
   expect(name).toHaveValue('huế_2');
 
   await userEvent.clear(name);
   await userEvent.type(name, 'HUẾ');
 
-  expect(screen.getByText('Dataset đã có nguồn hoặc view tên này')).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Thêm nguồn' })).toBeDisabled();
+  expect(
+    screen.getByText('This dataset already has a source or view with that name'),
+  ).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Add source' })).toBeDisabled();
 });
 
 test('thêm file từ màn hình chạy thì view mới mang tên khác tên nguồn', async () => {
   const engine = start();
   const added = addSource({ path: '/tmp/moi.csv', dataset: 'd1', dropped: false, stay: true });
   await screen.findAllByRole('cell', { name: 'Lan' });
-  await userEvent.click(screen.getAllByRole('button', { name: 'Thêm nguồn' }).at(-1) as Element);
+  await userEvent.click(screen.getAllByRole('button', { name: 'Add source' }).at(-1) as Element);
 
   await vi.waitFor(() => expect(engine.paramsOf('item.save')).toHaveLength(1));
   const saved = engine.paramsOf('item.save')[0]?.doc as typeof doc;
-  expect(saved.views.map((view) => view.name)).toEqual(['Huế', 'Mọi dòng của moi']);
+  expect(saved.views.map((view) => view.name)).toEqual(['Huế', 'All rows of moi']);
   expect(await added).toEqual({ dataset: 'd1', part: saved.views[1]?.id });
 });

@@ -15,6 +15,6 @@ export function listed(ids: string[], most: number): string {
     .join(', ');
   const more = ids.length - most;
   return more > 0
-    ? t('{names} và {count} phần tử khác', { names, count: formatNumber(more) })
+    ? t('{names} and {count} {count:other item|other items}', { names, count: formatNumber(more) })
     : names;
 }

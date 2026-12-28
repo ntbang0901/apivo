@@ -28,11 +28,11 @@ export function RunTab({ tab: { id } }: { tab: TabData }) {
         <h2 className={styles.name}>{nameFor(id, loaded?.entry)}</h2>
         {shown !== null && canSetUp && (
           <Segmented
-            label={t('Đang xem')}
+            label={t('Showing')}
             value={view}
             options={[
-              { value: 'setup', label: t('Cấu hình') },
-              { value: 'result', label: t('Kết quả§của một lần chạy') },
+              { value: 'setup', label: t('Setup') },
+              { value: 'result', label: t('Results') },
             ]}
             onChange={(view) => changeTab(id, { view })}
           />
@@ -47,8 +47,8 @@ export function RunTab({ tab: { id } }: { tab: TabData }) {
         (canSetUp ? (
           <Setup tab={id} />
         ) : (
-          <EmptyState title={t('Không còn gì để chạy')}>
-            {t('Collection hay request của tab này đã bị xóa.')}
+          <EmptyState title={t('Nothing left to run')}>
+            {t('The collection or request behind this tab was deleted.')}
           </EmptyState>
         ))}
     </div>
@@ -76,12 +76,12 @@ export function RunLabel({ tab: { id } }: { tab: TabData }) {
         aria-label={words?.label}
         className={clsx(styles.icon, words && styles[words.tone])}
       />
-      <span className={styles.label}>{t('Chạy {name}', { name: nameFor(id, entry) })}</span>
+      <span className={styles.label}>{t('Run {name}', { name: nameFor(id, entry) })}</span>
     </>
   );
 }
 
 export const runName = ({ id }: TabData): string =>
-  t('Chạy {name}', {
+  t('Run {name}', {
     name: nameFor(id, useRuns.getState().opened[stateOf(id).shown ?? -1]?.entry),
   });

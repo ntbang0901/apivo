@@ -43,58 +43,60 @@ export const isCurrent = ({ id }: Pick<Known, 'id'>): boolean =>
 /** Cửa sổ mới bắt đầu từ những tab đã ghi, nên phải ghi xong cái vừa mở. */
 export async function openApart(path: string): Promise<void> {
   await writeNow();
-  await attempt(t('Chưa mở được cửa sổ mới'), async () => platform.openWindow?.(path));
+  await attempt(t("Couldn't open a new window"), async () => platform.openWindow?.(path));
 }
 
 export const setStar = ({ id }: Known, starred: boolean): Promise<boolean> =>
-  attempt(t('Chưa đổi được'), () => call('workspace.star', { id, starred }));
+  attempt(t("Couldn't make the change"), () => call('workspace.star', { id, starred }));
 
 export async function setArchived(known: Known, archived: boolean): Promise<void> {
   const { id, name } = known;
   const work = () => call('workspace.archive', { id, archived });
-  if (!(await attempt(t('Chưa đổi được'), work)) || !archived) return;
-  toast(t('Đã lưu trữ {name}', { name }), {
-    description: t('File không bị đụng tới. Tìm lại nó ở trang Workspace, mục Đã lưu trữ.'),
-    action: { label: t('Hoàn tác'), run: () => void setArchived(known, false) },
+  if (!(await attempt(t("Couldn't make the change"), work)) || !archived) return;
+  toast(t('Archived {name}', { name }), {
+    description: t('Files were not touched. Find it again on the Workspaces page, under Archived.'),
+    action: { label: t('Undo'), run: () => void setArchived(known, false) },
   });
 }
 
 export async function forget({ id, name, path }: Known): Promise<void> {
   const set = (forgotten: boolean) =>
-    attempt(t('Chưa đổi được'), () => call('workspace.forget', { id, forgotten }));
+    attempt(t("Couldn't make the change"), () => call('workspace.forget', { id, forgotten }));
   if (!(await set(true))) return;
-  toast(t('Đã bỏ {name} khỏi danh sách', { name }), {
-    description: t('File còn nguyên trong {path}. Mở lại thư mục đó là thấy như cũ.', { path }),
-    action: { label: t('Hoàn tác'), run: () => void set(false) },
+  toast(t('Removed {name} from the list', { name }), {
+    description: t('Files are still in {path}. Open that folder again to get everything back.', {
+      path,
+    }),
+    action: { label: t('Undo'), run: () => void set(false) },
   });
 }
 
 export async function renameWorkspace({ id, name }: Known): Promise<void> {
   const next = await ask({
-    title: t('Đổi tên workspace'),
-    label: t('Tên'),
+    title: t('Rename workspace'),
+    label: t('Name'),
     initial: name,
-    submitLabel: t('Đổi tên'),
+    submitLabel: t('Rename'),
   });
   if (!next || next === name) return;
-  await attempt(t('Chưa đổi được tên'), () => call('workspace.update', { id, name: next }));
+  await attempt(t("Couldn't rename it"), () => call('workspace.update', { id, name: next }));
 }
 
 /** Người dùng chỉ cho app thư mục đang ở đâu. */
 export async function locate({ id, name }: Known): Promise<void> {
-  const path = await platform.pickFolder({ title: t('{name} đang ở thư mục nào?', { name }) });
+  const path = await platform.pickFolder({ title: t('Which folder is {name} in?', { name }) });
   if (!path) return;
   const work = async () => {
     const found = await call('workspace.locate', { id, path });
-    toast(t('Đã thấy lại {name}', { name }), { kind: 'ok', description: found });
+    toast(t('Found {name}', { name }), { kind: 'ok', description: found });
   };
-  await attempt(t('Chưa thấy lại được'), work);
+  await attempt(t("Couldn't locate it"), work);
 }
 
 /** Vì sao workspace này chưa mở được, nói ngắn để hiện trong các danh sách. */
 export function troubleOf({ presence }: KnownWorkspace): string | null {
-  if (presence === 'missing') return t('Không thấy thư mục');
-  return presence === 'broken' ? t('Không đọc được {manifest}') : null;
+  if (presence === 'missing') return t('Folder is missing');
+  return presence === 'broken' ? t("Can't read {manifest}") : null;
 }
 
 /** Bấm vào một dòng trong danh sách. Thư mục đã mất thì mở không được, chỉ có thể tìm lại. */
@@ -118,61 +120,61 @@ export function workspaceMenu(known: KnownWorkspace): MenuEntry[] {
     '-',
     !isMissing &&
       !isCurrent(known) && {
-        label: t('Mở'),
+        label: t('Open'),
         icon: FolderOpen,
         onSelect: () => void openWorkspace(path),
       },
     isWhole &&
       platform.openWindow && {
-        label: t('Mở ở cửa sổ mới'),
+        label: t('Open in new window'),
         icon: ExternalLink,
         onSelect: () => void openApart(path),
       },
     isMissing && {
-      label: t('Tìm lại thư mục…'),
+      label: t('Locate folder…'),
       icon: FolderSearch,
       onSelect: () => void locate(known),
     },
     !isMissing && {
-      label: t('Xem trong thư mục'),
+      label: t('Show in folder'),
       icon: FolderOpen,
       onSelect: () => void platform.reveal(path),
     },
     '-',
     {
-      label: starred ? t('Bỏ sao') : t('Gắn sao'),
+      label: starred ? t('Unstar') : t('Star'),
       icon: starred ? StarOff : Star,
       onSelect: () => void setStar(known, !starred),
     },
     isWhole && {
-      label: t('Đổi tên…'),
+      label: t('Rename…'),
       icon: Pencil,
       onSelect: () => void renameWorkspace(known),
     },
     isCurrent(known) && {
-      label: t('Cài đặt workspace này'),
+      label: t('Workspace settings'),
       icon: SlidersHorizontal,
       onSelect: () => runCommand('workspace.settings'),
     },
     isWhole && {
-      label: t('Chuyển sang thư mục khác…'),
+      label: t('Move to another folder…'),
       icon: FolderInput,
       onSelect: () => void startMoving(known),
     },
     ...workspaceExtras(isCurrent(known)),
     '-',
     {
-      label: archivedAt ? t('Bỏ lưu trữ') : t('Lưu trữ'),
+      label: archivedAt ? t('Unarchive') : t('Archive'),
       icon: archivedAt ? ArchiveRestore : Archive,
       onSelect: () => void setArchived(known, !archivedAt),
     },
     !isCurrent(known) && {
-      label: t('Bỏ khỏi danh sách'),
+      label: t('Remove from list'),
       icon: ListX,
       onSelect: () => void forget(known),
     },
     isWhole && {
-      label: t('Xóa…'),
+      label: t('Delete…'),
       icon: Trash2,
       danger: true,
       onSelect: () => void startRemoving(known),

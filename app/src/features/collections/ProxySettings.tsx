@@ -35,12 +35,12 @@ export function ProxySettings({ id, settings, levels, variables, onChange }: Pro
         {t('Proxy')}
       </h3>
       <Select
-        label={t('Proxy cho request bên trong')}
+        label={t('Proxy for requests inside')}
         value={(proxy?.mode ?? 'inherit') as Mode}
         options={[
           { value: 'inherit', label: inheritedLabel(levels) },
-          { value: 'direct', label: t('Không dùng proxy') },
-          { value: 'custom', label: t('Proxy riêng') },
+          { value: 'direct', label: t('No proxy') },
+          { value: 'custom', label: t('Own proxy') },
         ]}
         onChange={choose}
       />
@@ -54,11 +54,10 @@ export function ProxySettings({ id, settings, levels, variables, onChange }: Pro
 function inheritedLabel(levels: ParentLevel[]): string {
   const from = levels.find((level) => level.settings.proxy);
   const proxy = from?.settings.proxy;
-  if (!from || !proxy) return t('Theo cài đặt của app');
+  if (!from || !proxy) return t('Use the app setting');
   // Tên và mật khẩu gõ liền trong địa chỉ thì không đưa ra đây.
-  const way =
-    proxy.mode === 'direct' ? t('không dùng proxy') : proxy.url.replace(/^(\w+:\/\/)?.*@/, '$1');
-  return t('Theo {name}: {value}', { name: from.name, value: way });
+  const way = proxy.mode === 'direct' ? t('no proxy') : proxy.url.replace(/^(\w+:\/\/)?.*@/, '$1');
+  return t('From {name}: {value}', { name: from.name, value: way });
 }
 
 /** Chữ gõ thẳng, không qua `{{biến}}`, nên sẽ nằm nguyên trong file. */
@@ -92,23 +91,25 @@ function CustomProxy({ id, proxy, variables, onChange }: CustomProps) {
   const hasLogin = /\/\/[^/{}]*:[^/{}]*@|^[^/{}]+:[^/{}]*@/.test(url);
   return (
     <div className={styles.fields}>
-      <span>{t('Địa chỉ proxy')}</span>
-      {field(t('Địa chỉ proxy'), 'url', { placeholder: 'http://proxy.congty.vn:8080' })}
-      <span>{t('Tên đăng nhập')}</span>
-      {field(t('Tên đăng nhập'), 'username')}
-      <span>{t('Mật khẩu')}</span>
+      <span>{t('Proxy URL')}</span>
+      {field(t('Proxy URL'), 'url', { placeholder: 'http://proxy.congty.vn:8080' })}
+      <span>{t('Username')}</span>
+      {field(t('Username'), 'username')}
+      <span>{t('Password')}</span>
       <div className={styles.password}>
-        {field(t('Mật khẩu'), 'password', { masked: !seen && isWritten(password) })}
+        {field(t('Password'), 'password', { masked: !seen && isWritten(password) })}
         <IconButton
-          label={seen ? t('Che giá trị') : t('Hiện giá trị')}
+          label={seen ? t('Hide value') : t('Show value')}
           icon={seen ? EyeOff : Eye}
           onClick={() => setSeen(!seen)}
         />
       </div>
       <p className={styles.hint}>
         {username || password
-          ? t('Địa chỉ nhận http://, socks4:// và socks5://.')
-          : t('Địa chỉ nhận http://, socks4:// và socks5://. Bỏ trống tên nếu proxy không hỏi.')}
+          ? t('The URL may start with http://, socks4:// or socks5://.')
+          : t(
+              "The URL may start with http://, socks4:// or socks5://. Leave the username empty if the proxy doesn't ask for one.",
+            )}
       </p>
       {(isWritten(password) || hasLogin) && (
         <div className={styles.warning}>
@@ -128,16 +129,18 @@ function CustomProxy({ id, proxy, variables, onChange }: CustomProps) {
                     if (moved) edit({ password: moved });
                   }}
                 >
-                  {t('Cất vào biến bí mật')}
+                  {t('Move to a secret variable')}
                 </Button>
               )
             }
           >
             {hasLogin
               ? t(
-                  'Mật khẩu ghi trong địa chỉ sẽ nằm trong file của workspace. Hãy ghi tên và mật khẩu vào hai ô riêng, dùng biến bí mật.',
+                  'A password written in the URL will be in the workspace files. Put the username and password in their own fields, using a secret variable.',
                 )
-              : t('Mật khẩu này sẽ nằm trong file của workspace, ai đọc được file là thấy.')}
+              : t(
+                  'This password will be in the workspace files, where anyone who can read them sees it.',
+                )}
           </Banner>
         </div>
       )}

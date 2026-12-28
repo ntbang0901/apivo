@@ -10,13 +10,13 @@ export function GrpcBody({ id }: { id: string }) {
   const report = useSends((state) => state.reports[id]);
   if (!report) return null;
   if (!report.response) return <Failed id={id} report={report} />;
-  if (!report.response.size) return <EmptyState title={t('Server không trả tin nào')} />;
+  if (!report.response.size) return <EmptyState title={t('The server returned no message')} />;
   const dropped = report.grpc?.dropped;
   if (!dropped) return <ResponseBody id={id} />;
   return (
     <div className={styles.kept}>
       <Banner kind="warn">
-        {t('Phản hồi chỉ giữ các tin cuối, đã bỏ {count} tin đầu.', {
+        {t('Only the last messages are kept, the first {count} were dropped.', {
           count: formatNumber(dropped),
         })}
       </Banner>

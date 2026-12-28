@@ -16,15 +16,15 @@ export function DocSummary({ doc }: { doc: Doc }) {
       {'url' in doc && (
         <p className={styles.address}>
           <MethodLabel method={doc.kind === 'request' ? doc.method : kindLabel(doc.kind)} />
-          <span className="mono selectable">{doc.url || t('Chưa có URL')}</span>
+          <span className="mono selectable">{doc.url || t('No URL yet')}</span>
         </p>
       )}
       {description && <Markdown source={description} />}
       {auth && (
         <p>
           {auth.type === 'none'
-            ? t('Không xác thực')
-            : t('Xác thực: {kind}', {
+            ? t('No auth')
+            : t('Auth: {kind}', {
                 kind: AUTH_KINDS.find(({ type }) => type === auth.type)?.name() ?? auth.type,
               })}
         </p>
@@ -33,12 +33,12 @@ export function DocSummary({ doc }: { doc: Doc }) {
       {'headers' in doc && <Fields title="Headers" fields={doc.headers} />}
       {doc.kind === 'request' && <Body body={doc.body} />}
       {'variables' in doc && doc.variables.length > 0 && (
-        <ReadTable bare title={t('Biến')}>
+        <ReadTable bare title={t('Variables')}>
           {doc.variables.map(({ name, value, secret, enabled }) => (
             <ReadRow
               key={name}
               name={name}
-              value={secret ? t('Bí mật') : textOf(value)}
+              value={secret ? t('Secret') : textOf(value)}
               dim={!enabled}
             />
           ))}
@@ -46,14 +46,14 @@ export function DocSummary({ doc }: { doc: Doc }) {
       )}
       {'scripts' in doc && (
         <>
-          <Code title={t('Script chạy trước khi gửi')} text={doc.scripts.beforeRequest} />
-          <Code title={t('Script chạy sau khi có response')} text={doc.scripts.afterResponse} />
+          <Code title={t('Pre-request script')} text={doc.scripts.beforeRequest} />
+          <Code title={t('Post-response script')} text={doc.scripts.afterResponse} />
         </>
       )}
       {doc.kind === 'request' && doc.examples.length > 0 && (
-        <p>{t('{count} ví dụ response', { count: doc.examples.length })}</p>
+        <p>{t('{count} response {count:example|examples}', { count: doc.examples.length })}</p>
       )}
-      {isEmpty(doc) && <p className={styles.none}>{t('Chưa có nội dung gì')}</p>}
+      {isEmpty(doc) && <p className={styles.none}>{t('Nothing in here yet')}</p>}
     </div>
   );
 }
@@ -98,7 +98,7 @@ function Body({ body }: { body: BodyDoc }) {
   return (
     <>
       <Code title="Body" text={query} />
-      <Code title={t('Biến của GraphQL')} text={variables} />
+      <Code title={t('GraphQL variables')} text={variables} />
     </>
   );
 }

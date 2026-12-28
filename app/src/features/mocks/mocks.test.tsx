@@ -68,13 +68,13 @@ describe('menu của collection', () => {
   it('chưa có mock thì chỉ một lần bấm là dựng', () => {
     fakeEngine();
     fillWorld([collection]);
-    expect(labels()).toEqual(['Dựng mock']);
+    expect(labels()).toEqual(['Build mock']);
   });
 
   it('có mock rồi thì mở nó, và vẫn dựng thêm được', () => {
     fakeEngine();
     fillWorld(withMock);
-    expect(labels()).toEqual(['Mở mock Kho giả', 'Dựng thêm mock']);
+    expect(labels()).toEqual(['Open mock Kho giả', 'Build another mock']);
     expect(urlOf('gia')).toBe('http://localhost:4512');
   });
 });
@@ -84,9 +84,9 @@ describe('thanh bên Mock', () => {
     fakeEngine();
     fillWorld([collection]);
     render(<MocksView />);
-    expect(screen.getByText(/server giả trên máy này/)).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Dựng từ collection…' })).toBeEnabled();
-    expect(screen.getByRole('button', { name: 'Mock mới…' })).toBeEnabled();
+    expect(screen.getByText(/server giả of máy này/)).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Build from a collection…' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'New mock…' })).toBeEnabled();
   });
 
   it('chưa có collection nào thì không mời dựng từ collection, hộp mở sẵn ở bộ mẫu', async () => {
@@ -98,18 +98,20 @@ describe('thanh bên Mock', () => {
         <DialogHost />
       </>,
     );
-    expect(screen.queryByRole('button', { name: 'Dựng từ collection…' })).toBeNull();
-    await userEvent.click(screen.getByRole('button', { name: 'Mock mới…' }));
-    expect(await screen.findByRole('radio', { name: 'Mẫu' })).toBeChecked();
+    expect(screen.queryByRole('button', { name: 'Build from a collection…' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'New mock…' }));
+    expect(await screen.findByRole('radio', { name: 'Template' })).toBeChecked();
     // Enter là dựng luôn, không phải chọn gì thêm.
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Dựng và chạy' })).toHaveFocus());
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Build and run' })).toHaveFocus(),
+    );
   });
 
   it('chạy mock ngay trên dòng của nó', async () => {
     const engine = fakeEngine();
     fillWorld(withMock);
     render(<MocksView />);
-    await userEvent.click(screen.getByRole('button', { name: /^Chạy/ }));
+    await userEvent.click(screen.getByRole('button', { name: /^Run/ }));
     expect(engine.paramsOf('mock.start')).toEqual([{ mock: 'gia', lan: false }]);
   });
 });
@@ -132,7 +134,7 @@ describe('mock từ dataset', () => {
     act(() => void newMock('data'));
     await userEvent.click(await screen.findByRole('radio', { name: 'Dataset' }));
     expect(screen.getByRole('dialog')).toHaveTextContent('đi vào Git');
-    await userEvent.click(screen.getByRole('button', { name: 'Dựng và chạy' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Build and run' }));
     await waitFor(() =>
       expect(engine.paramsOf('mock.make')).toEqual([{ from: { type: 'dataset', id: 'ds-1' } }]),
     );
@@ -143,7 +145,7 @@ describe('mock từ dataset', () => {
     fillWorld([collection]);
     render(dialog);
     act(() => void newMock('data'));
-    expect(await screen.findByRole('button', { name: 'Chọn file…' })).toBeVisible();
+    expect(await screen.findByRole('button', { name: 'Choose a file…' })).toBeVisible();
     expect(screen.queryByRole('radio', { name: 'Dataset' })).toBeNull();
   });
 
@@ -153,13 +155,13 @@ describe('mock từ dataset', () => {
     const node = useTree.getState().nodes['ds-1'];
     if (!node) throw new Error('thiếu dataset');
     const [entry] = datasetEntries([node]);
-    expect(entry).toMatchObject({ label: 'Dựng mock' });
+    expect(entry).toMatchObject({ label: 'Build mock' });
     render(dialog);
     act(() => (entry as { onSelect: () => void }).onSelect());
-    const asked = await screen.findByRole('dialog', { name: 'Dựng mock từ Cửa hàng?' });
+    const asked = await screen.findByRole('dialog', { name: 'Build a mock from Cửa hàng?' });
     expect(asked).toHaveTextContent('đi vào Git');
     expect(engine.paramsOf('mock.make')).toEqual([]);
-    await userEvent.click(within(asked).getByRole('button', { name: 'Dựng mock' }));
+    await userEvent.click(within(asked).getByRole('button', { name: 'Build mock' }));
     await waitFor(() =>
       expect(engine.paramsOf('mock.make')).toEqual([{ from: { type: 'dataset', id: 'ds-1' } }]),
     );
@@ -185,16 +187,16 @@ describe('nguồn của mock code', () => {
     fakeEngine();
     fillWorld([dataset]);
     const { rerender } = render(<CodeSettings doc={doc('ds-1')} change={() => {}} />);
-    expect(screen.getByText(/Sinh từ Cửa hàng\./)).toBeVisible();
+    expect(screen.getByText(/Generated from Cửa hàng\./)).toBeVisible();
     rerender(<CodeSettings doc={doc('6f1c2d3e-0000-4000-8000-1234567890ab')} change={() => {}} />);
-    expect(screen.getByText(/Sinh từ một phần tử đã xóa\./)).toBeVisible();
+    expect(screen.getByText(/Generated from an item that was deleted\./)).toBeVisible();
     rerender(<CodeSettings doc={doc('datasets/cua-hang.yaml')} change={() => {}} />);
-    expect(screen.getByText(/Sinh từ datasets\/cua-hang\.yaml\./)).toBeVisible();
+    expect(screen.getByText(/Generated from datasets\/cua-hang\.yaml\./)).toBeVisible();
   });
 
   it('cỡ body gõ sai thì báo ngay, vì mock sẽ bỏ qua nó', () => {
     const doc = { ...mockDoc('Kho giả', 'kho'), answers: 'code' as const };
-    const error = () => screen.queryByText(/^Gõ một số kèm đơn vị/);
+    const error = () => screen.queryByText(/^Enter a number with a unit/);
     const { rerender } = render(<CodeSettings doc={doc} change={() => {}} />);
     for (const maxBody of ['', '5mb', '200 KB', '1048576', 'Unlimited']) {
       rerender(<CodeSettings doc={{ ...doc, maxBody }} change={() => {}} />);
@@ -227,7 +229,7 @@ describe('cấu hình lần chạy', () => {
       />,
     );
     await userEvent.click(screen.getByRole('combobox', { name: '{{baseUrl}}' }));
-    await userEvent.click(await screen.findByRole('option', { name: 'Gửi thật' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Send to the real server' }));
     expect(changes.at(-1)).toEqual({ mocks: [] });
   });
 });
@@ -271,7 +273,7 @@ describe('phần Mock của response', () => {
     render(<MockResponse id="xem" />);
     expect(await screen.findByText('Còn hàng 📦')).toBeVisible();
     expect(screen.getByText('Khớp đường dẫn và method')).toBeVisible();
-    await userEvent.click(screen.getByRole('button', { name: 'Xem trong log của mock' }));
+    await userEvent.click(screen.getByRole('button', { name: 'View in the mock log' }));
     expect(useMocks.getState().looking.gia).toEqual({ run: 7, seq: 2 });
   });
 
@@ -280,7 +282,7 @@ describe('phần Mock của response', () => {
     fillWorld([]);
     useSends.setState({ reports: { xem: report('0-1') } });
     render(<MockResponse id="xem" />);
-    expect(screen.getByText(/chạy ở dòng lệnh/)).toBeVisible();
+    expect(screen.getByText(/running on the command line/)).toBeVisible();
   });
 });
 
@@ -340,9 +342,14 @@ const address = (method: string, path: string, examples = 1) => ({
 
 describe('gửi thử từ trang mock', () => {
   it.each([
-    ['địa chỉ GET có ví dụ', [address('POST', '/don'), address('GET', '/sach')], 'GET', '/sach'],
+    ['địa chỉ GET có examples', [address('POST', '/don'), address('GET', '/sach')], 'GET', '/sach'],
     ['địa chỉ duy nhất là POST', [address('POST', '/don')], 'POST', '/don'],
-    ['bỏ qua địa chỉ chưa có ví dụ', [address('GET', '/a', 0), address('PUT', '/b')], 'PUT', '/b'],
+    [
+      'bỏ qua địa chỉ chưa có examples',
+      [address('GET', '/a', 0), address('PUT', '/b')],
+      'PUT',
+      '/b',
+    ],
   ])('%s', async (_, endpoints, method, path) => {
     fakeEngine({
       'mock.endpoints': () =>
@@ -351,8 +358,8 @@ describe('gửi thử từ trang mock', () => {
     fillWorld([collection, { ...(withMock[1] as (typeof withMock)[number]), open: true }]);
     useMocks.setState({ running: [running] });
     render(<MockEditor id="gia" />);
-    await screen.findByRole('list', { name: 'Địa chỉ mock trả lời' });
-    await userEvent.click(screen.getByRole('button', { name: 'Gửi thử' }));
+    await screen.findByRole('list', { name: 'Endpoints the mock answers' });
+    await userEvent.click(screen.getByRole('button', { name: 'Try a call' }));
     const opened = Object.values(useDocs.getState().docs).find(({ doc }) => doc.kind === 'request');
     expect(opened?.doc).toMatchObject({ method, url: `http://localhost:4512${path}` });
   });
@@ -397,8 +404,8 @@ describe('log đang chạy', () => {
   it('khoảng thời gian tính ngược từ lúc đọc, ô lọc không tự đổi sang khoảng khác', async () => {
     const changes: unknown[] = [];
     const view = render(<Filters value={NO_FILTER} onChange={(one) => changes.push(one)} />);
-    await userEvent.click(screen.getByRole('combobox', { name: 'Thời gian' }));
-    await userEvent.click(await screen.findByRole('option', { name: '5 phút qua' }));
+    await userEvent.click(screen.getByRole('combobox', { name: 'Time' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Last 5 minutes' }));
     expect(changes).toEqual([{ minutes: 5 }]);
     const engine = fakeEngine({ 'mock.calls': () => ({ rows: [], more: false }) });
     const filter = { minutes: 5 };
@@ -408,8 +415,8 @@ describe('log đang chạy', () => {
     expect(Date.now() - since).toBeGreaterThanOrEqual(5 * 60_000);
     // Bỏ lọc thì về đúng trạng thái chưa lọc, để log trống nói đúng câu của nó.
     view.rerender(<Filters value={filter} onChange={(one) => changes.push(one)} />);
-    await userEvent.click(screen.getByRole('combobox', { name: 'Thời gian' }));
-    await userEvent.click(await screen.findByRole('option', { name: 'Mọi lúc' }));
+    await userEvent.click(screen.getByRole('combobox', { name: 'Time' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Any time' }));
     expect(changes.at(-1)).toBe(NO_FILTER);
   });
 });
@@ -444,9 +451,9 @@ describe('chi tiết một lời gọi', () => {
     render(<CallDetail run={1} seq={1} onClose={() => {}} />);
     expect(await screen.findByText('GET /đơn')).toBeVisible();
     expect(screen.queryByText('Bearer that')).toBeNull();
-    await userEvent.click(screen.getByRole('button', { name: 'Hiện giá trị đã che' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Show hidden values' }));
     expect(await screen.findByText('Bearer that')).toBeVisible();
-    await userEvent.click(screen.getByRole('button', { name: 'Che lại' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Hide them' }));
     await waitFor(() => expect(screen.queryByText('Bearer that')).toBeNull());
     expect(engine.paramsOf('mock.call').map(({ open }) => open)).toEqual([false, true, false]);
   });
@@ -465,13 +472,13 @@ describe('bản đang sửa chưa lưu', () => {
     useMocks.setState({ running: [running] });
     render(<MockEditor id="gia" />);
     act(() => editDoc<'request'>('ngoai', { url: '/khac' }));
-    expect(screen.queryByText(/chưa lưu/)).toBeNull();
+    expect(screen.queryByText(/unsaved/)).toBeNull();
     act(() => editDoc<'request'>('xem', { url: '/don' }));
     expect(screen.getByText(/^"Xem đơn" có thay đổi chưa lưu/)).toBeVisible();
     // Nút đầu tiên là của chính mock, ở đầu trang.
-    await userEvent.click(screen.getAllByRole('button', { name: 'Lưu' }).at(-1) as HTMLElement);
+    await userEvent.click(screen.getAllByRole('button', { name: 'Save' }).at(-1) as HTMLElement);
     expect(engine.paramsOf('item.save').map(({ id }) => id)).toEqual(['xem']);
-    await waitFor(() => expect(screen.queryByText(/chưa lưu/)).toBeNull());
+    await waitFor(() => expect(screen.queryByText(/unsaved/)).toBeNull());
   });
 });
 
@@ -499,13 +506,13 @@ describe('mock do chương trình khác chạy', () => {
     fillWorld([collection, { id: 'gia', doc: { kind: 'mock', ...doc }, open: true }]);
     useMocks.setState({ running: [elsewhere] });
     render(<MockEditor id="gia" />);
-    await screen.findByRole('list', { name: 'Địa chỉ mock trả lời' });
-    expect(screen.getByText(/chương trình khác trên máy/)).toBeVisible();
-    expect(screen.queryByText(/\d+ lần gọi/)).toBeNull();
-    expect(screen.queryByRole('combobox', { name: 'Kịch bản đang dùng' })).toBeNull();
+    await screen.findByRole('list', { name: 'Endpoints the mock answers' });
+    expect(screen.getByText(/chương trình khác of máy/)).toBeVisible();
+    expect(screen.queryByText(/\\d\+ calls/)).toBeNull();
+    expect(screen.queryByRole('combobox', { name: 'Active scenario' })).toBeNull();
     act(() => useMocks.setState({ sections: { gia: 'scenarios' } }));
     await userEvent.click(screen.getByRole('button', { name: /^cham/ }));
-    expect(screen.queryByRole('button', { name: 'Dùng ngay' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Use now' })).toBeNull();
   });
 
   it('renaming a scenario goes through the engine, as a name a header can carry', async () => {
@@ -525,15 +532,15 @@ describe('mock do chương trình khác chạy', () => {
       </>,
     );
     await userEvent.click(screen.getByRole('button', { name: /^cham/ }));
-    await userEvent.click(screen.getByRole('button', { name: 'Đổi tên kịch bản' }));
-    const field = screen.getByRole('textbox', { name: 'Tên kịch bản' });
+    await userEvent.click(screen.getByRole('button', { name: 'Rename scenario' }));
+    const field = screen.getByRole('textbox', { name: 'Scenario name' });
     expect(field).toHaveValue('cham');
     await userEvent.clear(field);
     await userEvent.type(field, 'Mac dinh');
-    expect(screen.getByRole('dialog')).toHaveTextContent('Đã có kịch bản tên này');
+    expect(screen.getByRole('dialog')).toHaveTextContent('A scenario already has this name');
     await userEvent.clear(field);
     await userEvent.type(field, 'Kho chậm');
-    await userEvent.click(screen.getByRole('button', { name: 'Đổi tên' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Rename' }));
     await waitFor(() =>
       expect(engine.paramsOf('mock.renameScenario')).toEqual([
         { mock: 'gia', from: 'cham', to: 'kho-cham' },
@@ -554,11 +561,11 @@ describe('mock do chương trình khác chạy', () => {
     useMocks.setState({ sections: { gia: 'scenarios' } });
     render(<MockEditor id="gia" />);
     await userEvent.click(screen.getByRole('button', { name: /^cham/ }));
-    screen.getByRole('button', { name: 'Đặt làm mặc định' }).focus();
+    screen.getByRole('button', { name: 'Make default' }).focus();
     await userEvent.keyboard('{Enter}');
-    expect(screen.queryByRole('button', { name: 'Đặt làm mặc định' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Make default' })).toBeNull();
     expect(screen.getByRole('button', { name: /^cham/ })).toHaveFocus();
-    screen.getByRole('button', { name: 'Xóa kịch bản' }).focus();
+    screen.getByRole('button', { name: 'Delete scenario' }).focus();
     await userEvent.keyboard('{Enter}');
     expect(screen.getByRole('button', { name: /^mac-dinh/ })).toHaveFocus();
   });
@@ -592,13 +599,13 @@ describe('thứ chưa đặt tên', () => {
     };
     fillWorld([collection, { id: 'gia', doc: { kind: 'mock', ...doc }, open: true }]);
     render(<MockEditor id="gia" />);
-    const list = await screen.findByRole('list', { name: 'Địa chỉ mock trả lời' });
-    expect(within(list).getByText('Chưa đặt tên')).toBeVisible();
+    const list = await screen.findByRole('list', { name: 'Endpoints the mock answers' });
+    expect(within(list).getByText('Untitled')).toBeVisible();
     expect(
-      within(list).getByRole('combobox', { name: 'Ví dụ trả về của Chưa đặt tên' }),
+      within(list).getByRole('combobox', { name: 'Example returned by Untitled' }),
     ).toHaveTextContent('200 · Chưa đặt tên');
     act(() => useMocks.setState({ sections: { gia: 'scenarios' } }));
-    expect(screen.getByText('GET /sach').closest('li')).toHaveTextContent('Chưa đặt tên');
+    expect(screen.getByText('GET /sach').closest('li')).toHaveTextContent('Untitled');
   });
 
   it('collection trống tên vẫn chọn được để dựng mock', async () => {
@@ -606,8 +613,8 @@ describe('thứ chưa đặt tên', () => {
     fillWorld([{ id: 'kho', doc: { kind: 'collection', ...blankCollection('') } }]);
     render(<DialogHost />);
     act(() => void newMock());
-    const picker = await screen.findByRole('combobox', { name: 'Collection có ví dụ' });
-    expect(picker).toHaveTextContent('Chưa đặt tên');
+    const picker = await screen.findByRole('combobox', { name: 'Collection with examples' });
+    expect(picker).toHaveTextContent('Untitled');
   });
 });
 
@@ -636,7 +643,7 @@ describe('mock trả lời bằng code', () => {
     );
     useMocks.setState({ sections: { gia: 'code' } });
     render(<MockEditor id="gia" />);
-    await userEvent.click(await screen.findByRole('button', { name: 'Xóa file lib/b.js' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete lib/b.js' }));
     act(() => writeCode('gia', 'lib/a.js', 'a mới'));
     await act(undoLast);
     expect(now().helpers).toEqual([
@@ -645,7 +652,7 @@ describe('mock trả lời bằng code', () => {
     ]);
 
     act(() => useMocks.setState({ sections: { gia: 'scenarios' } }));
-    await userEvent.click(screen.getByRole('button', { name: 'Xóa kịch bản' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Delete scenario' }));
     expect(now().scenarios).toMatchObject([{ name: 'khac', default: true }]);
     act(() => writeCode('gia', 'khac.js', '2 mới'));
     await act(undoLast);
@@ -660,9 +667,9 @@ describe('mock trả lời bằng code', () => {
     const now = coded([scenario('default', null, true)]);
     useMocks.setState({ sections: { gia: 'code' } });
     render(<MockEditor id="gia" />);
-    expect(await screen.findByText('Chưa đọc được default.js')).toBeVisible();
-    expect(screen.queryByRole('button', { name: 'Chèn' })).toBeNull();
-    await userEvent.click(screen.getByRole('button', { name: 'Viết lại từ đầu' }));
+    expect(await screen.findByText("Couldn't read default.js")).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Insert' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Start over' }));
     expect(now().scenarios[0]?.code).toContain('module.exports');
   });
 
@@ -678,12 +685,12 @@ describe('mock trả lời bằng code', () => {
     const go = (pointer: string) =>
       act(() => reveal({ id: 'gia', pointer, from: 6, to: 9, focus: true }));
     go('/helpers/0/code');
-    expect(await screen.findByRole('textbox', { name: 'Code của lib/gia.js' })).toHaveTextContent(
+    expect(await screen.findByRole('textbox', { name: 'Code of lib/gia.js' })).toHaveTextContent(
       'const tim = 1;',
     );
     await waitFor(() => expect(useTarget.getState().target).toBeNull());
     go('/scenarios/1/code');
-    expect(await screen.findByRole('textbox', { name: 'Code của khac.js' })).toHaveTextContent(
+    expect(await screen.findByRole('textbox', { name: 'Code of khac.js' })).toHaveTextContent(
       'const b = 2;',
     );
     go('/scenarios/1/faults/only/0');
@@ -700,13 +707,13 @@ describe('mock trả lời bằng code', () => {
         <DialogHost />
       </>,
     );
-    await userEvent.click(screen.getByRole('button', { name: 'Thêm kịch bản' }));
-    const box = screen.getByRole('textbox', { name: 'Tên kịch bản' });
+    await userEvent.click(screen.getByRole('button', { name: 'Add scenario' }));
+    const box = screen.getByRole('textbox', { name: 'Scenario name' });
     await userEvent.type(box, '!!');
-    expect(screen.getByText('Cần ít nhất một chữ cái hoặc chữ số')).toBeVisible();
+    expect(screen.getByText('Use at least one letter or digit')).toBeVisible();
     await userEvent.clear(box);
     await userEvent.type(box, `Đủ hàng ${'x'.repeat(200)}`);
-    expect(screen.getByText(/^Thành file du-hang-x+\.js$/)).toBeVisible();
+    expect(screen.getByText(/^Becomes the file du-hang-x\+\.js$/)).toBeVisible();
     await userEvent.keyboard('{Enter}');
     expect(now().scenarios[1]?.name.length).toBeLessThanOrEqual(90);
   });
@@ -723,10 +730,10 @@ describe('mock trả lời bằng code', () => {
     coded([scenario('default', '1', true)]);
     useMocks.setState({ sections: { gia: 'state' } });
     render(<MockEditor id="gia" />);
-    expect(await screen.findByText(/mất liên lạc/i)).toBeVisible();
+    expect(await screen.findByText(/lost contact|can't reach/i)).toBeVisible();
     isBroken = false;
-    await userEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
-    expect(await screen.findByText('Chưa có state')).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('No state yet')).toBeVisible();
   });
 });
 

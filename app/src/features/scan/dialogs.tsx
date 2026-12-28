@@ -25,20 +25,20 @@ export function VaultDialog({ finding, host, close }: VaultProps) {
   const domains = hosts.split(/[\s,]+/).filter(Boolean);
   return (
     <Dialog
-      title={t('Cất vào két')}
+      title={t('Move to the vault')}
       description={t(
-        'Két chỉ nằm trên máy này. Mọi chỗ đang viết giá trị này sẽ được thay bằng {reference}.',
-        { reference: `{{vault:${name.trim() || t('tên')}}}` },
+        'The vault stays on this machine. Every place holding this value will use {reference} instead.',
+        { reference: `{{vault:${name.trim() || t('name')}}}` },
       )}
-      submitLabel={t('Cất vào két')}
+      submitLabel={t('Move to the vault')}
       submitDisabled={!name.trim()}
       onClose={() => close()}
       onSubmit={() => close({ kind: 'vault', name: name.trim(), domains })}
     >
-      <TextField label={t('Tên trong két')} value={name} onChange={setName} selectOnFocus />
+      <TextField label={t('Name in the vault')} value={name} onChange={setName} selectOnFocus />
       <TextField
-        label={t('Máy được nhận giá trị này')}
-        hint={t('Cách nhau bằng dấu phẩy. Để trống là gửi tới máy nào cũng được.')}
+        label={t('Hosts allowed to receive this value')}
+        hint={t('Separate with commas. Leave empty to allow any host.')}
         value={hosts}
         onChange={setHosts}
         placeholder="api.example.com"
@@ -57,19 +57,21 @@ export function ReasonDialog({ isGone, close }: ReasonProps) {
   const [reason, setReason] = useState('');
   return (
     <Dialog
-      title={t('Không phải bí mật')}
+      title={t('Not a secret')}
       description={
         isGone
-          ? t('Giá trị không còn nằm trong file nào, nên chỉ máy này nhớ là đã bỏ qua nó.')
+          ? t(
+              'The value is no longer in any file, so only this machine remembers that it is ignored.',
+            )
           : t(
-              'Lý do được ghi vào file {scanList} của workspace, cả nhóm cùng đọc được. File không chứa giá trị.',
+              "The reason goes into the workspace's {scanList} file, readable by the whole team. The file holds no values.",
             )
       }
-      submitLabel={t('Bỏ qua giá trị này')}
+      submitLabel={t('Ignore this value')}
       onClose={() => close()}
       onSubmit={() => close(reason)}
     >
-      <TextField label={t('Lý do (không bắt buộc)')} value={reason} onChange={setReason} />
+      <TextField label={t('Reason (optional)')} value={reason} onChange={setReason} />
     </Dialog>
   );
 }

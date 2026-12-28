@@ -51,13 +51,13 @@ test('chuyển sang collection thiếu biến đang dùng thì hỏi, đồng ý
   expect(await screen.findByRole('dialog')).toHaveTextContent('goc, khoa (Cửa hàng)');
   expect(paramsOf('item.needs')).toEqual([{ ids: ['one'], into: 'store' }]);
   expect(paramsOf('item.move')).toEqual([]);
-  await userEvent.click(screen.getByRole('button', { name: 'Chuyển' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Move' }));
   expect(await done()).toBe(true);
   expect(paramsOf('item.move')).toEqual([
     { ids: ['one'], place: { parent: 'store' }, bring: true },
   ]);
 
-  await userEvent.click(await screen.findByRole('button', { name: 'Hoàn tác' }));
+  await userEvent.click(await screen.findByRole('button', { name: 'Undo' }));
   await waitFor(() => expect(paramsOf('item.putBack')).toEqual([{ places: [], brought }]));
 });
 
@@ -65,11 +65,11 @@ test('bỏ chọn chép biến thì chỉ chuyển, và lời báo nhắc biến
   const { paramsOf } = engine();
   const { done } = await move('store');
 
-  await userEvent.click(await screen.findByRole('checkbox', { name: /Chép các biến này/ }));
-  await userEvent.click(screen.getByRole('button', { name: 'Chuyển' }));
+  await userEvent.click(await screen.findByRole('checkbox', { name: /Copy các biến này/ }));
+  await userEvent.click(screen.getByRole('button', { name: 'Move' }));
   expect(await done()).toBe(true);
   expect(paramsOf('item.move')).toEqual([{ ids: ['one'], place: { parent: 'store' } }]);
-  const notes = await screen.findAllByText('Biến không đi theo: goc, khoa (Cửa hàng).');
+  const notes = await screen.findAllByText('Variables not copied: goc, khoa (Cửa hàng).');
   expect(notes.length).toBeGreaterThan(0);
 });
 
@@ -77,7 +77,7 @@ test('đổi ý thì không chuyển gì', async () => {
   const { paramsOf } = engine();
   const { done } = await move('store');
 
-  await userEvent.click(await screen.findByRole('button', { name: 'Hủy' }));
+  await userEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
   expect(await done()).toBe(false);
   expect(paramsOf('item.move')).toEqual([]);
 });
@@ -92,7 +92,7 @@ test('không mất biến nào hay vẫn trong collection cũ thì chuyển luô
     void moveItems(['one'], { parent: 'store' });
   });
   await waitFor(() => expect(paramsOf('item.move')).toHaveLength(2));
-  expect(screen.queryByRole('button', { name: 'Hủy' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Cancel' })).not.toBeInTheDocument();
 });
 
 test('đang hỏi mà sang workspace khác thì đồng ý cũng không chuyển gì ở đó', async () => {
@@ -100,7 +100,7 @@ test('đang hỏi mà sang workspace khác thì đồng ý cũng không chuyển
   fillKnown([known('cu')]);
   const { done } = await move('store');
 
-  const yes = await screen.findByRole('button', { name: 'Chuyển' });
+  const yes = await screen.findByRole('button', { name: 'Move' });
   act(() => moveTo('moi'));
   await userEvent.click(yes);
   expect(await done()).toBe(false);

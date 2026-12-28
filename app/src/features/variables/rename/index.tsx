@@ -33,24 +33,24 @@ export async function renameVariable(
   ));
   if (!chosen) return false;
   const { to } = chosen;
-  const done = await attempt(t('Chưa đổi được tên biến'), () =>
+  const done = await attempt(t("Couldn't rename the variable"), () =>
     changeTogether(async (drafts) => {
       const result = await call('variables.rename', { scope, name, ...chosen, drafts });
       return { result, items: result.items };
     }),
   );
   if (!done) return false;
-  undoable(t('Đã đổi {name} thành {to}', { name, to }), () => undoRename(done.undo), {
+  undoable(t('Renamed {name} to {to}', { name, to }), () => undoRename(done.undo), {
     description:
       done.total > 0
-        ? t('{count} chỗ dùng đã đổi theo.', { count: formatNumber(done.total) })
+        ? t('{count} {count:use|uses} changed with it.', { count: formatNumber(done.total) })
         : undefined,
   });
   return true;
 }
 
 async function undoRename(undo: string): Promise<void> {
-  await attempt(t('Chưa hoàn tác được'), () =>
+  await attempt(t("Couldn't undo"), () =>
     changeTogether(async (drafts) => {
       const list = await call('variables.undoRename', { undo, drafts });
       const items = list.map(({ id, draft, doc, revision }) => ({
@@ -79,7 +79,7 @@ export async function followRename(scope: string, from: string, to: string): Pro
   const change = async () => {
     if (rowsOf(from).length || rowsOf(to).length !== 1) return;
     // Giá trị dưới tên mới có thể đã được sửa tiếp, nên nó mới là giá trị đi theo biến.
-    const isReady = await attempt(t('Chưa chuyển được giá trị sang tên mới'), async () => {
+    const isReady = await attempt(t("Couldn't move the value to the new name"), async () => {
       const values = await call('variables.local', { scope });
       const own = values.find(({ name, removed }) => name === to && !removed);
       if (own) await copyValue(scope, own, from);
@@ -90,10 +90,16 @@ export async function followRename(scope: string, from: string, to: string): Pro
     put(to, from);
     if (!(await renameVariable(scope, from, to))) put(from, to);
   };
-  toast(t('Còn {count} chỗ dùng tên cũ {name}', { count: formatNumber(uses.total), name: from }), {
-    kind: 'warn',
-    action: { label: t('Đổi theo…'), run: () => void change() },
-  });
+  toast(
+    t('{count} {count:place still uses|places still use} {name}', {
+      count: formatNumber(uses.total),
+      name: from,
+    }),
+    {
+      kind: 'warn',
+      action: { label: t('Update them…'), run: () => void change() },
+    },
+  );
 }
 
 /** Danh sách mọi nơi dùng một biến, bấm vào là mở đúng chỗ. */
@@ -118,19 +124,19 @@ function Uses({ scope, name, close }: UsesProps) {
   };
   return (
     <Dialog
-      title={t('Nơi dùng {name}', { name })}
+      title={t('Uses of {name}', { name })}
       description={
         uses &&
         (uses.total > 0
-          ? t('{count} chỗ dùng biến khai báo ở {place}.', {
+          ? t('{count} {count:use|uses} of the variable declared in {place}.', {
               count: formatNumber(uses.total),
               place: scopeName(scope),
             })
-          : t('Chưa có chỗ nào dùng biến này.'))
+          : t('Nothing uses this variable yet.'))
       }
       size="md"
       onClose={() => close()}
-      extra={<Button onClick={() => close(true)}>{t('Đổi tên…')}</Button>}
+      extra={<Button onClick={() => close(true)}>{t('Rename…')}</Button>}
     >
       {problem && <Banner kind="error">{problem}</Banner>}
       {uses && uses.items.length > 0 && <UseList items={uses.items} name={name} onOpen={open} />}

@@ -11,30 +11,33 @@ test('biến bí mật dùng được khi gửi nhưng không nằm trong file n
 }) => {
   await fillSample(workspace, server.url);
   const page = await openApp();
-  await openSection(page, 'Môi trường');
-  await page.getByRole('button', { name: 'Dùng Máy tôi' }).click();
+  await openSection(page, 'Environments');
+  await page.getByRole('button', { name: 'Use Máy tôi' }).click();
   await page.getByRole('button', { name: 'Máy tôi', exact: true }).first().dblclick();
 
-  const table = page.getByRole('table', { name: 'Biến' });
-  await table.getByRole('combobox', { name: 'Tên, dòng 3' }).click();
+  const table = page.getByRole('table', { name: 'Variables' });
+  await table.getByRole('combobox', { name: 'Name, row 3' }).click();
   await page.keyboard.type('khoa');
-  await table.getByRole('button', { name: 'Giữ bí mật, không ghi vào file' }).nth(1).click();
-  await table.getByRole('textbox', { name: 'Giá trị bí mật, dòng 3' }).click();
+  await table
+    .getByRole('button', { name: 'Keep it secret, never written to a file' })
+    .nth(1)
+    .click();
+  await table.getByRole('textbox', { name: 'Secret value, row 3' }).click();
   await page.keyboard.type('gia-tri-rieng');
   await page.keyboard.press('Meta+s');
-  await expect(page.getByRole('button', { name: 'Lưu', exact: true })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
 
   await page.getByRole('treeitem', { name: /API cửa hàng/ }).click();
-  await page.getByRole('treeitem', { name: /Đăng nhập/ }).dblclick();
+  await page.getByRole('treeitem', { name: /Sign in/ }).dblclick();
   await page
     .getByRole('tab', { name: /^Headers/ })
     .first()
     .click();
-  await page.getByRole('combobox', { name: 'Tên, dòng 1' }).filter({ visible: true }).click();
+  await page.getByRole('combobox', { name: 'Name, row 1' }).filter({ visible: true }).click();
   await page.keyboard.type('X-Khoa');
-  await page.getByRole('combobox', { name: 'Giá trị, dòng 1' }).filter({ visible: true }).click();
+  await page.getByRole('combobox', { name: 'Value, row 1' }).filter({ visible: true }).click();
   await page.keyboard.type('{{khoa}}');
-  await page.getByRole('button', { name: 'Gửi', exact: true }).click();
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
   await expect(page.getByText('200 OK')).toBeVisible();
   expect(server.received.at(-1)?.headers['x-khoa']).toBe('gia-tri-rieng');
 
@@ -67,16 +70,16 @@ test('chuyển sang collection có môi trường riêng thì tự đổi, và q
     );
   }
   const page = await openApp();
-  const picker = page.getByRole('button', { name: /^Môi trường: / });
+  const picker = page.getByRole('button', { name: /^Environment: / });
   await page.getByRole('treeitem', { name: /API cửa hàng/ }).click();
-  await page.getByRole('treeitem', { name: /Đăng nhập/ }).dblclick();
+  await page.getByRole('treeitem', { name: /Sign in/ }).dblclick();
   await expect(picker).toHaveText('Máy tôi');
 
   await page.getByRole('treeitem', { name: /Kho vận/ }).click();
   await page.getByRole('treeitem', { name: /Tạo vận đơn/ }).dblclick();
-  await expect(page.getByText('Đã chuyển sang môi trường Production')).toBeVisible();
+  await expect(page.getByText('Switched to environment Production')).toBeVisible();
   await expect(picker).toHaveText('Production');
-  await page.getByRole('button', { name: 'Quay lại' }).click();
+  await page.getByRole('button', { name: 'Back' }).click();
   await expect(picker).toHaveText('Máy tôi');
 
   await page.getByRole('treeitem', { name: /Hủy vận đơn/ }).dblclick();
@@ -93,21 +96,21 @@ test('bộ chọn môi trường: tìm, ghim vào collection đang mở, đặt 
   const page = await openApp();
   await page.getByRole('treeitem', { name: /API cửa hàng/ }).dblclick();
   await page.keyboard.press('Meta+e');
-  const picker = page.getByRole('dialog', { name: 'Chọn môi trường' });
-  await expect(picker.getByRole('searchbox', { name: 'Tìm môi trường' })).toBeFocused();
+  const picker = page.getByRole('dialog', { name: 'Choose environment' });
+  await expect(picker.getByRole('searchbox', { name: 'Find an environment' })).toBeFocused();
   await page.keyboard.type('prod');
   await expect(picker.getByRole('button', { name: 'Máy tôi', exact: true })).toBeHidden();
   await page.keyboard.press('Enter');
   await expect(picker).toBeHidden();
-  await expect(page.getByRole('button', { name: 'Môi trường: Production' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Environment: Production' })).toBeVisible();
 
   const pin = async (name: string) => {
     await page.keyboard.press('Meta+e');
     await picker.getByRole('button', { name: `Việc khác với ${name}` }).click();
-    await page.getByRole('menuitem', { name: 'Ghim vào API cửa hàng' }).click();
+    await page.getByRole('menuitem', { name: 'Pin to API cửa hàng' }).click();
   };
   await pin('Production');
-  await expect(picker.getByRole('region', { name: 'Ghim vào API cửa hàng' })).toBeVisible();
+  await expect(picker.getByRole('region', { name: 'Pin to API cửa hàng' })).toBeVisible();
   await expect(
     picker.getByText('Production › Máy tôi › API cửa hàng › Biến toàn cục'),
   ).toBeVisible();
@@ -115,8 +118,8 @@ test('bộ chọn môi trường: tìm, ghim vào collection đang mở, đặt 
   await expect(picker).toBeHidden();
   await pin('Máy tôi');
   await page.keyboard.press('Escape');
-  const pinned = page.getByRole('list', { name: 'Môi trường nên dùng' });
-  await pinned.getByRole('button', { name: 'Đặt Máy tôi làm mặc định' }).click();
+  const pinned = page.getByRole('list', { name: 'Recommended environments' });
+  await pinned.getByRole('button', { name: 'Make Máy tôi the default' }).click();
   const read = async () => (await workspace.call('item.read', { id: collection })).doc;
   await expect.poll(read).toMatchObject({ environments: [local, production] });
 });
@@ -133,12 +136,12 @@ test('so sánh môi trường: thấy biến thiếu, điền ngay trong bảng,
   });
   const page = await openApp();
   await page.keyboard.press('Meta+e');
-  await page.getByRole('button', { name: 'So sánh các môi trường' }).click();
-  await page.getByRole('checkbox', { name: 'Chỉ biến còn thiếu (2)' }).click();
+  await page.getByRole('button', { name: 'Compare environments' }).click();
+  await page.getByRole('checkbox', { name: 'Missing only (2)' }).click();
   await page.getByRole('textbox', { name: 'price trong Staging' }).fill('120000');
   await page.getByRole('textbox', { name: 'token trong Staging' }).fill('bi-mat-2');
   await page.keyboard.press('Enter');
-  await expect(page.getByText('Không có biến nào như vậy.')).toBeVisible();
+  await expect(page.getByText('No variables match.')).toBeVisible();
   const read = async (id: string) => (await workspace.call('item.read', { id })).doc;
   await expect
     .poll(() => read(staging))
@@ -151,8 +154,8 @@ test('so sánh môi trường: thấy biến thiếu, điền ngay trong bảng,
   expect(await workspace.call('variables.reveal', { scope: staging, name: 'token' })).toBe(
     'bi-mat-2',
   );
-  await page.getByRole('checkbox', { name: 'Chỉ biến còn thiếu' }).click();
-  await page.getByRole('textbox', { name: 'price trong Máy tôi' }).fill('1');
+  await page.getByRole('checkbox', { name: 'Missing only' }).click();
+  await page.getByRole('textbox', { name: 'price in Máy tôi' }).fill('1');
   await page.keyboard.press('Tab');
   await expect.poll(() => read(local)).toMatchObject({ variables: [{ value: '1' }, {}] });
 });

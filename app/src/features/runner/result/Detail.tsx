@@ -57,7 +57,7 @@ export function Detail({ tab, loaded, row }: Props) {
   const { label, tone } = outcomeWords(row.outcome);
   const { status, elapsed, size, attempt } = row;
   return (
-    <section className={styles.detail} aria-label={t('Chi tiết dòng đang chọn')}>
+    <section className={styles.detail} aria-label={t('Details of the selected row')}>
       <header className={styles.head}>
         <Badge tone={tone}>{label}</Badge>
         <MethodLabel method={item?.method ?? 'GET'} />
@@ -65,8 +65,10 @@ export function Detail({ tab, loaded, row }: Props) {
           {item && <ItemName name={item.name} />}
         </h3>
         <div className={styles.facts}>
-          {setup.iterations > 1 && <span>{t('Vòng {number}', { number: row.iteration + 1 })}</span>}
-          {attempt > 1 && <span>{t('lần {count}', { count: attempt })}</span>}
+          {setup.iterations > 1 && (
+            <span>{t('Iteration {number}', { number: row.iteration + 1 })}</span>
+          )}
+          {attempt > 1 && <span>{t('attempt {count}', { count: attempt })}</span>}
           {status !== null && (
             <>
               <StatusBadge status={status} />
@@ -77,7 +79,7 @@ export function Detail({ tab, loaded, row }: Props) {
         </div>
         {nodeOf(item?.id) && (
           <IconButton
-            label={t('Mở request')}
+            label={t('Open request')}
             icon={FolderOpen}
             size="sm"
             onClick={() => openRequest(items, row)}
@@ -85,7 +87,7 @@ export function Detail({ tab, loaded, row }: Props) {
         )}
         {canRunAgain(loaded) && (
           <IconButton
-            label={t('Chạy lại dòng này')}
+            label={t('Rerun this row')}
             icon={RotateCw}
             size="sm"
             shortcut="R"
@@ -93,10 +95,10 @@ export function Detail({ tab, loaded, row }: Props) {
           />
         )}
         <Menu align="end" items={() => rowMenu(tab, loaded, row)}>
-          <IconButton label={t('Việc khác với dòng này')} icon={MoreHorizontal} size="sm" />
+          <IconButton label={t('More actions for this row')} icon={MoreHorizontal} size="sm" />
         </Menu>
         <IconButton
-          label={t('Về trang tổng kết')}
+          label={t('Back to the summary')}
           icon={X}
           size="sm"
           onClick={() => {
@@ -142,7 +144,7 @@ function shownSections({ report, lines, data }: RunItemView): EditorSection[] {
   const row: EditorSection[] = [
     {
       id: 'row',
-      title: () => t('Dữ liệu vòng'),
+      title: () => t('Iteration data'),
       order: 44,
       component: () => <RowData cells={data} />,
     },
@@ -192,7 +194,7 @@ function Sections({ name, row, view, fixes }: SectionsProps) {
           // Mỗi mục gọi hook riêng, nên danh sách mục khác đi thì phải dựng lại.
           key={sections.map(({ id }) => id).join(' ')}
           id={name}
-          label={t('Các mục của kết quả')}
+          label={t('Result sections')}
           sections={sections}
           current={current.id}
           onChange={choose}
@@ -204,15 +206,15 @@ function Sections({ name, row, view, fixes }: SectionsProps) {
           <EmptyState
             title={
               report.state === 'skipped'
-                ? t('Script đã bỏ qua request này')
-                : t('Request này không gửi gì đi')
+                ? t('A script skipped this request')
+                : t('This request sent nothing')
             }
           />
         )}
         {isBodyGone && (
-          <EmptyState icon={PlugZap} title={t('Body này không được giữ lại')}>
+          <EmptyState icon={PlugZap} title={t("This body wasn't kept")}>
             {t(
-              'Lần chạy hoặc cài đặt Lịch sử đặt là không giữ, hoặc đã vượt giới hạn dung lượng. Header và kết quả kiểm tra vẫn còn.',
+              'The run or the History settings said not to keep it, or it went over the size limit. Headers and test results are still here.',
             )}
           </EmptyState>
         )}
@@ -239,7 +241,7 @@ function Problem({ report, fixes }: { report: SendReport; fixes: FixStep[] }) {
           {failure.hint && <p className={styles.hint}>{sentence(failure.hint)}</p>}
           {tests.length > 0 && (
             <p className={styles.hint}>
-              {t('Request chưa được gửi, nên phép kiểm tra nào cần response đều hỏng theo.')}
+              {t('The request was never sent, so any test that needs a response failed with it.')}
             </p>
           )}
         </>
@@ -248,7 +250,9 @@ function Problem({ report, fixes }: { report: SendReport; fixes: FixStep[] }) {
           {barred.map((one) => (
             <p key={`${one.name} ${one.host}`}>{barredWords(one)}</p>
           ))}
-          {lockedScript && <p>{t('Két đang khóa nên script chưa lấy được giá trị nó cần.')}</p>}
+          {lockedScript && (
+            <p>{t('The vault is locked, so the script could not get the value it needs.')}</p>
+          )}
         </>
       )}
       {/* Nút nằm cùng cột với chữ để xuống dòng được khi khung hẹp. */}

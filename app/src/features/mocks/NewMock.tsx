@@ -25,11 +25,11 @@ export async function newMock(source?: Source): Promise<void> {
 type Template = MockTemplate | 'cart';
 
 const TEMPLATES: { value: Template; label: () => string }[] = [
-  { value: 'users', label: () => t('Người dùng') },
-  { value: 'products', label: () => t('Sản phẩm') },
-  { value: 'orders', label: () => t('Đơn hàng') },
-  { value: 'posts', label: () => t('Bài viết') },
-  { value: 'cart', label: () => t('Giỏ hàng, viết bằng JavaScript') },
+  { value: 'users', label: () => t('User') },
+  { value: 'products', label: () => t('Products') },
+  { value: 'orders', label: () => t('Orders') },
+  { value: 'posts', label: () => t('Posts') },
+  { value: 'cart', label: () => t('Shopping cart, written in JavaScript') },
 ];
 
 function NewMock({ start, close }: { start: Source | undefined; close: () => void }) {
@@ -85,28 +85,28 @@ function NewMock({ start, close }: { start: Source | undefined; close: () => voi
     else setBusy(false);
   };
   const pickFile = async () => {
-    const [file] = await platform.pickFiles({ title: t('Chọn file tài liệu API') });
+    const [file] = await platform.pickFiles({ title: t('Choose an API description file') });
     if (file) setSpec(file);
   };
   return (
     <Dialog
-      title={t('Mock mới')}
+      title={t('New mock')}
       onClose={close}
       onSubmit={() => void submit()}
-      submitLabel={t('Dựng và chạy')}
+      submitLabel={t('Build and run')}
       submitDisabled={from() === null}
       busy={busy}
       size="md"
     >
       <Segmented
-        label={t('Dựng từ')}
+        label={t('Build from')}
         value={source}
         options={[
-          { value: 'collection', label: t('Collection') },
-          { value: 'spec', label: t('Tài liệu API') },
-          { value: 'data', label: t('Dữ liệu') },
-          { value: 'json', label: t('Dán JSON') },
-          { value: 'template', label: t('Mẫu') },
+          { value: 'collection', label: t('Collections') },
+          { value: 'spec', label: t('API description') },
+          { value: 'data', label: t('Data') },
+          { value: 'json', label: t('Paste JSON') },
+          { value: 'template', label: t('Template') },
           { value: 'code', label: t('JavaScript') },
         ]}
         onChange={setSource}
@@ -114,10 +114,10 @@ function NewMock({ start, close }: { start: Source | undefined; close: () => voi
       <div className={styles.form}>
         {source === 'collection' &&
           (collections.length ? (
-            <Field id="mock-collection" label={t('Collection có ví dụ')}>
+            <Field id="mock-collection" label={t('Collection with examples')}>
               <Select
                 id="mock-collection"
-                label={t('Collection có ví dụ')}
+                label={t('Collection with examples')}
                 value={collection}
                 options={collections.map((id) => ({ value: id, label: namedOr(nodes[id]?.name) }))}
                 onChange={setCollection}
@@ -125,13 +125,13 @@ function NewMock({ start, close }: { start: Source | undefined; close: () => voi
             </Field>
           ) : (
             <p className={styles.hint}>
-              {t('Workspace chưa có collection nào. Chọn cách khác ở trên.')}
+              {t('This workspace has no collection yet. Choose another way above.')}
             </p>
           ))}
         {source === 'spec' && (
           <>
             <label className={styles.label} htmlFor="mock-spec">
-              {t('Đường dẫn file, link, hoặc nội dung OpenAPI, Swagger, RAML')}
+              {t('File path, link, or the content of an OpenAPI, Swagger or RAML document')}
             </label>
             <textarea
               id="mock-spec"
@@ -143,7 +143,7 @@ function NewMock({ start, close }: { start: Source | undefined; close: () => voi
               onChange={(event) => setSpec(event.target.value)}
             />
             <Button size="sm" onClick={() => void pickFile()}>
-              {t('Chọn file…')}
+              {t('Choose a file…')}
             </Button>
           </>
         )}
@@ -160,7 +160,7 @@ function NewMock({ start, close }: { start: Source | undefined; close: () => voi
                 onChange={setMethod}
               />
               <TextField
-                label={t('Đường dẫn')}
+                label={t('Path')}
                 showLabel={false}
                 data-first-focus
                 mono
@@ -177,7 +177,7 @@ function NewMock({ start, close }: { start: Source | undefined; close: () => voi
               />
             </div>
             <label className={styles.label} htmlFor="mock-json">
-              {t('JSON trả về')}
+              {t('JSON to return')}
             </label>
             <textarea
               id="mock-json"
@@ -208,10 +208,10 @@ function NewMock({ start, close }: { start: Source | undefined; close: () => voi
         )}
         {source === 'template' && (
           <>
-            <Field id="mock-template" label={t('Bộ mẫu')}>
+            <Field id="mock-template" label={t('Template set')}>
               <Select
                 id="mock-template"
-                label={t('Bộ mẫu')}
+                label={t('Template set')}
                 value={template}
                 options={TEMPLATES.map(({ value, label }) => ({ value, label: label() }))}
                 onChange={setTemplate}
@@ -219,8 +219,12 @@ function NewMock({ start, close }: { start: Source | undefined; close: () => voi
             </Field>
             <p className={styles.hint}>
               {template === 'cart'
-                ? t('Thêm vào giỏ, xem giỏ và thanh toán. Code nhớ giỏ giữa các lần gọi.')
-                : t('Năm địa chỉ liệt kê, xem, tạo, sửa và xóa, với dữ liệu giả đổi mỗi lần gọi.')}
+                ? t(
+                    'Add to the cart, view it and check out. The code remembers the cart between calls.',
+                  )
+                : t(
+                    'Five endpoints to list, view, create, update and delete, with fake data that changes on every call.',
+                  )}
             </p>
           </>
         )}
@@ -238,7 +242,7 @@ function NewMock({ start, close }: { start: Source | undefined; close: () => voi
           (source === 'template' && template !== 'cart') ||
           (source === 'spec' && answers === 'examples')) && (
           <p className={styles.hint}>
-            {t('Một collection mới được tạo để giữ các ví dụ, sửa ở đó là mock đổi theo.')}
+            {t('A new collection is created to hold the examples; edit it and the mock follows.')}
           </p>
         )}
       </div>

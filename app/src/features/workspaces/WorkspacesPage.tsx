@@ -31,27 +31,27 @@ export function WorkspacesPage() {
   return (
     <div className={styles.page}>
       <header className={styles.header}>
-        <h2 className={styles.title}>{t('Workspace§nhiều cái')}</h2>
+        <h2 className={styles.title}>{t('Workspaces')}</h2>
         <SearchField
-          label={t('Tìm theo tên hoặc thư mục')}
+          label={t('Search by name or folder')}
           value={query}
           onChange={setQuery}
           className={styles.search}
         />
         <Button icon={FolderOpen} onClick={() => void pickAndOpen()}>
-          {t('Mở thư mục')}
+          {t('Open folder')}
         </Button>
         <Button icon={Plus} variant="primary" onClick={() => void startCreating()}>
-          {t('Tạo workspace')}
+          {t('Create workspace')}
         </Button>
       </header>
       <SectionTabs
-        label={t('Loại workspace')}
+        label={t('Kind of workspace')}
         value={view.shown}
         sections={[
-          { id: 'all', label: t('Tất cả'), count: count('all') },
-          { id: 'git', label: t('Có Git'), count: count('git') },
-          { id: 'archived', label: t('Đã lưu trữ'), count: count('archived') },
+          { id: 'all', label: t('All'), count: count('all') },
+          { id: 'git', label: t('In Git'), count: count('git') },
+          { id: 'archived', label: t('Archived'), count: count('archived') },
         ]}
         onChange={(shown) => setView((old) => ({ ...old, shown: shown as Shown }))}
       />
@@ -111,17 +111,15 @@ function Nothing({ shown, query, onClear }: NothingProps) {
     return (
       <EmptyState
         icon={SearchX}
-        title={t('Không có workspace nào khớp')}
-        actions={<Button onClick={onClear}>{t('Xóa ô tìm')}</Button>}
+        title={t('No matching workspace')}
+        actions={<Button onClick={onClear}>{t('Clear search')}</Button>}
       />
     );
   }
   if (shown === 'archived') {
     return (
-      <EmptyState icon={Archive} title={t('Chưa lưu trữ workspace nào')}>
-        {t(
-          'Lưu trữ những workspace không còn dùng để các danh sách gọn lại. File không bị đụng tới.',
-        )}
+      <EmptyState icon={Archive} title={t('Nothing archived yet')}>
+        {t('Archive workspaces you no longer use to keep the lists short. Files are not touched.')}
       </EmptyState>
     );
   }
@@ -129,20 +127,22 @@ function Nothing({ shown, query, onClear }: NothingProps) {
     return (
       <EmptyState
         icon={FolderGit2}
-        title={t('Chưa có workspace nào nằm trong Git')}
+        title={t('No workspace is in Git yet')}
         actions={
           <Button icon={FolderGit2} onClick={() => void startCreating('git')}>
-            {t('Lấy từ Git…')}
+            {t('Clone from Git…')}
           </Button>
         }
       >
-        {t('Workspace là một thư mục, nên để trong repo code là cả nhóm dùng chung được.')}
+        {t(
+          'A workspace is a folder, so keeping it in a code repository shares it with the whole team.',
+        )}
       </EmptyState>
     );
   }
   return (
-    <EmptyState icon={Folders} title={t('Mọi workspace đều đã được lưu trữ')}>
-      {t('Tạo workspace mới, hoặc mở lại một cái trong mục Đã lưu trữ.')}
+    <EmptyState icon={Folders} title={t('Every workspace is archived')}>
+      {t('Create a new workspace, or bring one back from Archived.')}
     </EmptyState>
   );
 }
@@ -151,7 +151,7 @@ export function WorkspacesLabel() {
   return (
     <>
       <Folders size={14} aria-hidden />
-      <span>{t('Workspace§nhiều cái')}</span>
+      <span>{t('Workspaces')}</span>
     </>
   );
 }

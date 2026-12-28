@@ -89,9 +89,9 @@ export function UrlBar({ id }: { id: string }) {
         <VariableField
           plain
           size="lg"
-          label={t('Địa chỉ')}
+          label={t('URL')}
           place="/url"
-          placeholder={t('Gõ URL hoặc dán lệnh cURL')}
+          placeholder={t('Type a URL or paste a cURL command')}
           value={address}
           spots={spots}
           onSpot={toValue}
@@ -126,7 +126,7 @@ export async function send(id: string): Promise<void> {
   try {
     await sendRequest(id);
   } catch (error) {
-    toastError(t('Chưa gửi được'), error);
+    toastError(t("Couldn't send"), error);
   }
 }
 
@@ -134,7 +134,7 @@ export async function cancel(id: string): Promise<void> {
   try {
     await stopSend(id);
   } catch (error) {
-    toastError(t('Chưa hủy được'), error);
+    toastError(t("Couldn't cancel"), error);
   }
 }
 
@@ -143,14 +143,14 @@ export async function sendAndSave(id: string): Promise<void> {
     const report = await sendRequest(id);
     if (!report?.response) return;
     const path = await platform.pickSavePath({
-      title: t('Lưu response'),
+      title: t('Save response'),
       name: fileNameFor(report),
     });
     if (!path) return;
     await call('response.save', { id: report.id, path });
-    toast(t('Đã lưu response'), { kind: 'ok', description: path });
+    toast(t('Response saved'), { kind: 'ok', description: path });
   } catch (error) {
-    toastError(t('Chưa lưu được response'), error);
+    toastError(t("Couldn't save the response"), error);
   }
 }
 
@@ -165,7 +165,7 @@ function Send({ id }: { id: string }) {
       data-careful={real ? true : undefined}
       style={real?.color ? ({ '--careful': real.color } as CSSProperties) : undefined}
       title={
-        real ? t('Đang dùng môi trường thật: {name}', { name: namedOr(real.name) }) : undefined
+        real ? t('Using a production environment: {name}', { name: namedOr(real.name) }) : undefined
       }
     >
       <Button
@@ -176,21 +176,21 @@ function Send({ id }: { id: string }) {
           if (!useSends.getState().sending[id]) void send(id);
         }}
       >
-        {t('Gửi')}
+        {t('Send')}
       </Button>
       <Menu
         align="end"
         items={[
-          { label: t('Gửi'), icon: SendHorizontal, shortcut: keys, onSelect: () => void send(id) },
+          { label: t('Send'), icon: SendHorizontal, shortcut: keys, onSelect: () => void send(id) },
           {
-            label: t('Gửi rồi lưu response thành file…'),
+            label: t('Send and save the response to a file…'),
             icon: Download,
             shortcut: saveKeys,
             onSelect: () => void sendAndSave(id),
           },
         ]}
       >
-        <Button variant="primary" aria-label={t('Cách gửi khác')} className={styles.more}>
+        <Button variant="primary" aria-label={t('Other ways to send')} className={styles.more}>
           <ChevronDown size={14} aria-hidden />
         </Button>
       </Menu>
@@ -211,7 +211,7 @@ function Cancel({ id, startedAt }: { id: string; startedAt: number }) {
       onClick={() => void cancel(id)}
       className={styles.cancel}
     >
-      {isReceiving ? t('Dừng nhận') : t('Hủy')}
+      {isReceiving ? t('Stop receiving') : t('Cancel')}
       {/* Đang nhận thì chữ trên nút đã dài, và khung response đang đếm. */}
       {!isReceiving && <span className={styles.elapsed}>{elapsed(now - startedAt)}</span>}
     </Button>

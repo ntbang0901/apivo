@@ -39,21 +39,21 @@ export function Banners({ id, doc, found }: Props) {
           kind="warn"
           actions={
             <Button size="sm" onClick={() => void saveAll()}>
-              {t('Lưu')}
+              {t('Save')}
             </Button>
           }
         >
           {names.length
-            ? t('{names} có thay đổi chưa lưu, mock vẫn đang dùng bản đã lưu.', {
+            ? t('Unsaved changes in {names}; the mock still uses the saved version.', {
                 names: names.length > 3 ? `${names.slice(0, 3).join(', ')}, …` : names.join(', '),
               })
-            : t('Có thay đổi chưa lưu, mock vẫn đang dùng bản đã lưu.')}
+            : t('There are unsaved changes, the mock is still using the saved version.')}
         </Banner>
       )}
       {running?.run === null && (
         <Banner kind="info">
           {t(
-            'Mock này do một chương trình khác trên máy chạy, ví dụ lệnh {cli} mock run. Kịch bản đang dùng và số lần gọi xem ở đó.',
+            'Another program on this machine is running this mock, such as {cli} mock run. See the active scenario and call counts there.',
           )}
         </Banner>
       )}
@@ -63,18 +63,18 @@ export function Banners({ id, doc, found }: Props) {
           actions={
             doc.port !== running.port && (
               <Button size="sm" onClick={useRunningPort}>
-                {t('Đổi cổng của mock thành {port}', { port: String(running.port) })}
+                {t('Change the mock port to {port}', { port: String(running.port) })}
               </Button>
             )
           }
         >
           {running.busy.holder
-            ? t('Cổng {port} đang bị {holder} dùng nên mock chạy ở {actual}', {
+            ? t('Port {port} is used by {holder}, so the mock runs on {actual}', {
                 port: String(running.busy.port),
                 holder: running.busy.holder,
                 actual: String(running.port),
               })
-            : t('Cổng {port} đang bận nên mock chạy ở {actual}', {
+            : t('Port {port} is busy, so the mock runs on {actual}', {
                 port: String(running.busy.port),
                 actual: String(running.port),
               })}
@@ -85,11 +85,11 @@ export function Banners({ id, doc, found }: Props) {
           kind="warn"
           actions={
             <Button size="sm" icon={Copy} onClick={() => void copyUrl(running.lanUrl ?? '')}>
-              {t('Chép')}
+              {t('Copy')}
             </Button>
           }
         >
-          {t('Ai trong mạng này cũng gọi được mock, ở {url}', { url: running.lanUrl })}
+          {t('Anyone on this network can call the mock at {url}', { url: running.lanUrl })}
         </Banner>
       )}
       {found?.problem && (
@@ -98,9 +98,9 @@ export function Banners({ id, doc, found }: Props) {
           actions={
             <Select
               size="sm"
-              label={t('Chọn collection khác')}
+              label={t('Choose another collection')}
               value={doc.collection ?? ''}
-              display={t('Chọn collection khác')}
+              display={t('Choose another collection')}
               options={collections.map((one) => ({ value: one, label: namedOr(nodes[one]?.name) }))}
               onChange={(collection) => {
                 editDoc<'mock'>(id, { collection });

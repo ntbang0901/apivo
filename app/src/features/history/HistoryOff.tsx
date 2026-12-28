@@ -15,10 +15,10 @@ export function HistoryOff() {
   return (
     <EmptyState
       icon={History}
-      title={t('Lịch sử đang tắt')}
-      actions={<Button onClick={startRecording}>{t('Bật lịch sử')}</Button>}
+      title={t('History is off')}
+      actions={<Button onClick={startRecording}>{t('Turn on history')}</Button>}
     >
-      {t('Bật lên thì mỗi lần gửi được giữ lại trên máy này, để xem và gửi lại khi cần.')}
+      {t('Turn it on to keep every send on this machine, ready to review and send again.')}
     </EmptyState>
   );
 }

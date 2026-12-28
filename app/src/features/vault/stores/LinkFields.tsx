@@ -37,19 +37,19 @@ export function LinkFields({ store, place, onStore, onPlace }: Props) {
   };
   return (
     <>
-      <Field id={id} label={t('Kết nối')}>
+      <Field id={id} label={t('Connection')}>
         <Select
           id={id}
-          label={t('Kết nối')}
+          label={t('Connection')}
           value={chosen?.id ?? ''}
-          display={chosen ? undefined : t('Chọn kho')}
+          display={chosen ? undefined : t('Choose a store')}
           options={[
             ...list.map(({ id, name, config }) => ({
               value: id,
               label: name,
               description: kindName(config.kind),
             })),
-            { value: NEW, label: t('Nối kho mới…') },
+            { value: NEW, label: t('Connect a new store…') },
           ]}
           onChange={(value) => (value === NEW ? void connect() : onStore(value || null))}
         />
@@ -110,7 +110,7 @@ function PlaceField({
   return (
     <>
       <TextField
-        label={t('Chỗ lấy trong kho')}
+        label={t('Location in the store')}
         value={place}
         onChange={change}
         mono
@@ -120,7 +120,7 @@ function PlaceField({
       <div className={styles.row}>
         {kind !== 'command' && (
           <Button size="sm" icon={FolderSearch} onClick={() => void browse()}>
-            {t('Duyệt…')}
+            {t('Browse…')}
           </Button>
         )}
         <Button
@@ -130,19 +130,19 @@ function PlaceField({
           disabled={!place.trim()}
           onClick={() => void attempt(place)}
         >
-          {t('Thử lấy')}
+          {t('Try fetching')}
         </Button>
         {tried?.type === 'read' && (
           <span className={styles.got} role="status">
             <CircleCheck size={14} aria-hidden />
-            {t('Lấy được, {count} ký tự', { count: tried.length })}
+            {t('Fetched, {count} characters', { count: tried.length })}
           </span>
         )}
       </div>
       {tried?.type === 'failed' && <Banner kind="error">{tried.message}</Banner>}
       {tried?.type === 'pick' && (
         <div className={styles.pick} role="status">
-          <span>{t('Secret này có nhiều trường. Chọn một:')}</span>
+          <span>{t('This secret has several fields. Choose one:')}</span>
           <div className={styles.row}>
             {tried.fields.map((field) => (
               <Button
@@ -168,10 +168,8 @@ function PlaceField({
 
 const hintOf = (kind: KeystoreView['config']['kind']): string =>
   ({
-    hashiCorp: t('Đường dẫn của secret, rồi #tên-trường. Thêm ?version=2 để lấy bản cũ.'),
-    aws: t(
-      'Tên hoặc ARN, rồi #tên-trường nếu giá trị là JSON. ssm:/đường/dẫn cho Parameter Store.',
-    ),
-    onePassword: t('Địa chỉ op://… mà app 1Password cho chép bằng Copy Secret Reference.'),
-    command: t('Chữ được đặt vào chỗ {place} của dòng lệnh.', { place: '{name}' }),
+    hashiCorp: t('The secret path, then #field-name. Add ?version=2 for an older version.'),
+    aws: t('Name or ARN, then #field-name if the value is JSON. ssm:/path for Parameter Store.'),
+    onePassword: t('The op://… address that the 1Password app copies with Copy Secret Reference.'),
+    command: t('The text put into the {place} slot of the command line.', { place: '{name}' }),
   })[kind];

@@ -19,8 +19,8 @@ export function TemplateList({ list, ...rest }: Props) {
   const builtIn = list.filter((one) => !one.mine);
   return (
     <div className={styles.list}>
-      {mine.length > 0 && <Group title={t('Mẫu của bạn')} list={mine} group={group} {...rest} />}
-      <Group title={t('Có sẵn')} list={builtIn} group={group} {...rest} />
+      {mine.length > 0 && <Group title={t('Your templates')} list={mine} group={group} {...rest} />}
+      <Group title={t('Built in')} list={builtIn} group={group} {...rest} />
     </div>
   );
 }
@@ -54,14 +54,17 @@ function Group({ title, group, list, current, onChoose, onRemove }: GroupProps) 
                 {name}
               </span>
               {!problem && (
-                <span className={styles.count} title={t('{count} request', { count: requests })}>
+                <span
+                  className={styles.count}
+                  title={t('{count} {count:request|requests}', { count: requests })}
+                >
                   {requests}
                 </span>
               )}
             </label>
             {mine && (
               <IconButton
-                label={t('Xóa mẫu “{name}”', { name })}
+                label={t('Delete the template “{name}”', { name })}
                 icon={Trash2}
                 size="sm"
                 onClick={() => onRemove(template)}

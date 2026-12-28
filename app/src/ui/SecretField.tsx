@@ -53,7 +53,7 @@ export function SecretField(props: Props) {
           onKeyDown={press}
         />
         <IconButton
-          label={seen ? t('Che giá trị') : t('Hiện giá trị')}
+          label={seen ? t('Hide value') : t('Show value')}
           icon={seen ? EyeOff : Eye}
           size="sm"
           onClick={() => onSeen(!seen)}

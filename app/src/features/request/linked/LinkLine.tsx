@@ -31,17 +31,17 @@ export function LinkLine({ id, section, holds }: Props) {
   return linked.own.includes(part) ? (
     <div className={styles.line}>
       <PencilLine size={13} aria-hidden />
-      <span className={styles.words}>{t('Viết riêng ở đây, không theo “{name}”', { name })}</span>
+      <span className={styles.words}>{t('Written here, not following “{name}”', { name })}</span>
       <Button size="sm" variant="ghost" onClick={() => void reuse(id, part)}>
-        {t('Dùng lại bản gốc')}
+        {t('Use the original')}
       </Button>
     </div>
   ) : (
     <div className={styles.line}>
       <Link2 size={13} aria-hidden />
-      <span className={styles.words}>{t('Theo “{name}”', { name })}</span>
+      <span className={styles.words}>{t('Follows “{name}”', { name })}</span>
       <Button size="sm" variant="ghost" onClick={() => writeHere(id, [part])}>
-        {t('Sửa riêng ở đây')}
+        {t('Only here')}
       </Button>
     </div>
   );
@@ -50,7 +50,7 @@ export function LinkLine({ id, section, holds }: Props) {
 function Question({ id, section, linked }: Omit<Props, 'holds'> & { linked: Linked }) {
   const { origin, undecided, copies } = linked;
   const values = { parts: undecided.map(partName).join(', '), name: namedOr(origin?.name) };
-  const text = t('{parts} đang theo “{name}”. Sửa ở đâu?', values);
+  const text = t('{parts}: from “{name}”. Edit where?', values);
   return (
     <div role="status" className={clsx(styles.line, styles.question)}>
       <Link2 size={13} aria-hidden />
@@ -58,10 +58,10 @@ function Question({ id, section, linked }: Omit<Props, 'holds'> & { linked: Link
         {text}
       </span>
       <Button size="sm" onClick={() => writeHere(id, undecided)}>
-        {t('Sửa riêng ở đây')}
+        {t('Only here')}
       </Button>
       <Button size="sm" onClick={() => void editThere(id, undecided, section)}>
-        {t('Sửa bản gốc ({count} bản theo)', { count: copies })}
+        {t('The original ({count} {count:copy|copies})', { count: copies })}
       </Button>
     </div>
   );

@@ -33,15 +33,15 @@ export function GraphqlEditor({ id, body, change, variables }: Props) {
     <div className={styles.graphql}>
       <div className={styles.pane}>
         <div ref={heading} className={styles.heading}>
-          {t('Truy vấn')}
+          {t('Query')}
           {(names.length > 1 || chosen) && (
             <Select
               plain
               size="sm"
-              label={t('Thao tác được chạy')}
+              label={t('Operation to run')}
               value={chosen}
               options={[
-                { value: '', label: t('Để server tự chọn') },
+                { value: '', label: t('Let the server decide') },
                 ...options.map((name) => ({ value: name, label: name })),
               ]}
               onChange={(operationName) => change({ operationName })}
@@ -51,7 +51,7 @@ export function GraphqlEditor({ id, body, change, variables }: Props) {
         </div>
         <CodeEditor
           ref={queryView}
-          label={t('Truy vấn GraphQL')}
+          label={t('GraphQL query')}
           value={body.query}
           onChange={(query) => change({ query })}
           language="graphql"
@@ -64,12 +64,12 @@ export function GraphqlEditor({ id, body, change, variables }: Props) {
       </div>
       <div className={styles.pane}>
         <div className={styles.heading}>
-          {t('Biến của truy vấn')}
+          {t('Query variables')}
           {body.variables.trim() && <FormatButton id={id} view={variablesView} />}
         </div>
         <CodeEditor
           ref={variablesView}
-          label={t('Biến của truy vấn')}
+          label={t('Query variables')}
           value={body.variables}
           onChange={(text) => change({ variables: text })}
           language="json"

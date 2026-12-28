@@ -25,7 +25,7 @@ export function FocusBar() {
         shortcut={useShortcut('view.focus')}
         onClick={toggleFocusMode}
       >
-        {t('Thôi tập trung')}
+        {t('Exit focus mode')}
       </Button>
     </header>
   );

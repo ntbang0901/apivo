@@ -99,7 +99,7 @@ export function begin(options: { place?: string; page?: Page } = {}): void {
     place: options.place ?? null,
   });
   if (!get().formats.length) {
-    void attempt(t('Chưa tải được danh sách định dạng'), async () =>
+    void attempt(t('Could not load the list of formats'), async () =>
       set({ formats: await call('import.formats') }),
     );
   }
@@ -194,7 +194,7 @@ export async function addSources(added: ImportSource[]): Promise<void> {
     if (turn !== latest) return;
     set({ reading: false, pending: null });
     // Đang xem trước thì những gì đã đọc vẫn còn đó, chỉ phần vừa thêm là hỏng.
-    if (get().page === 'preview') toastError(t('Chưa đọc được'), error);
+    if (get().page === 'preview') toastError(t('Could not read it'), error);
     else set({ problem: { message: errorMessage(error), line: null, column: null } });
   }
 }
@@ -217,7 +217,7 @@ export async function addFiles(data: DataTransfer): Promise<void> {
   asking = null;
   // Mở vài nghìn file mất vài giây, không báo gì thì tưởng là thả trượt.
   set({ reading: true, problem: null });
-  const added = await attempt(t('Chưa đọc được'), () => opening);
+  const added = await attempt(t('Could not read it'), () => opening);
   if (since !== stops) return;
   if (added?.length) await addSources(added);
   else set({ reading: get().pending !== null });
@@ -230,8 +230,8 @@ function show(plan: ImportPlan, sources: ImportSource[]): void {
   const isText = sources.length === 1 && sources[0]?.type === 'text';
   if (!first) {
     const message = ignoredCount
-      ? t('Trong {count} file ở đây không có file nào nhập được', { count: ignoredCount })
-      : t('Ở đây không có file nào');
+      ? t('None of the {count} {count:file|files} here can be imported', { count: ignoredCount })
+      : t('There are no files here');
     set({ reading: false, pending: null, problem: { message, line: null, column: null } });
     return;
   }
@@ -291,7 +291,7 @@ export async function setOption(file: ImportFile, option: string, value: JsonVal
   set({ rereading: file.id });
   const turn = queue.then(async () => {
     if (!isLatest()) return null;
-    return attempt(t('Chưa đọc lại được file'), () =>
+    return attempt(t('Could not read the file again'), () =>
       call('import.options', { id, file: file.id, options }),
     );
   });
@@ -321,7 +321,7 @@ export async function applyImport(): Promise<boolean> {
   set({ applying: true });
   await queue;
   const { plan, choices } = get();
-  const done = await attempt(t('Chưa nhập được, workspace vẫn như cũ'), () =>
+  const done = await attempt(t('Could not import. The workspace is unchanged.'), () =>
     call('import.apply', { id, choices: toApply(plan?.files ?? [], choices) }),
   );
   if (!done) {
@@ -330,12 +330,12 @@ export async function applyImport(): Promise<boolean> {
   }
   const finished = { id, done };
   const isClean = done.notes.length === 0;
-  await attempt(t('Đã nhập nhưng chưa tải lại được cây'), reloadTree);
+  await attempt(t('Imported, but the tree could not be reloaded'), reloadTree);
   set({ applying: false, finished, ...(isClean ? {} : { page: 'done' }) });
   if (isClean) {
-    toast(t('Đã nhập {what}', { what: describeDone(done) }), {
+    toast(t('Imported {what}', { what: describeDone(done) }), {
       kind: 'ok',
-      action: { label: t('Hoàn tác'), run: () => void undoImport(finished) },
+      action: { label: t('Undo'), run: () => void undoImport(finished) },
     });
   }
   const [first] = [...done.items].sort((a, b) => rank(a.kind) - rank(b.kind));
@@ -353,9 +353,9 @@ export function reveal(id: string): void {
 }
 
 export async function undoImport({ id }: { id: string }): Promise<void> {
-  await attempt(t('Chưa hoàn tác được'), async () => {
+  await attempt(t("Couldn't undo"), async () => {
     await call('import.undo', { id });
     if (get().finished?.id === id) set({ finished: null });
-    toast(t('Đã hoàn tác, mọi thứ về như trước khi nhập'), { kind: 'ok' });
+    toast(t('Undone. Everything is as it was before the import.'), { kind: 'ok' });
   });
 }

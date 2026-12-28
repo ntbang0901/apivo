@@ -24,7 +24,7 @@ export function MoveWorkspace({ known: { id, name, path }, close }: Props) {
     setProblem(null);
   };
   const pick = async () => {
-    const parent = await platform.pickFolder({ title: t('Chuyển vào trong thư mục nào?') });
+    const parent = await platform.pickFolder({ title: t('Move into which folder?') });
     if (parent) change(`${parent.replace(/[\\/]+$/, '')}/${lastPart(path)}`);
   };
   const submit = async () => {
@@ -32,7 +32,7 @@ export function MoveWorkspace({ known: { id, name, path }, close }: Props) {
     try {
       const moved = await call('workspace.move', { id, path: target.trim() });
       close();
-      toast(t('Đã chuyển {name}', { name }), { kind: 'ok', description: moved });
+      toast(t('Moved {name}', { name }), { kind: 'ok', description: moved });
     } catch (error) {
       setProblem(errorMessage(error));
       setBusy(false);
@@ -40,25 +40,25 @@ export function MoveWorkspace({ known: { id, name, path }, close }: Props) {
   };
   return (
     <Dialog
-      title={t('Chuyển {name} sang thư mục khác', { name })}
+      title={t('Move {name} to another folder', { name })}
       description={t(
-        'Cả thư mục cùng mọi file bên trong được chuyển đi. Nháp, lịch sử và giá trị bí mật vẫn đi theo workspace.',
+        'The whole folder and every file in it is moved. Drafts, history and secret values stay with the workspace.',
       )}
       size="md"
-      submitLabel={t('Chuyển')}
+      submitLabel={t('Move')}
       submitDisabled={!target.trim() || target.trim() === path}
       busy={busy}
       onClose={close}
       onSubmit={() => void submit()}
     >
       <TextField
-        label={t('Chỗ mới')}
+        label={t('New location')}
         value={target}
         onChange={change}
         mono
         error={problem}
-        hint={t('Thư mục này phải trống hoặc chưa có.')}
-        action={<Button onClick={() => void pick()}>{t('Chọn…')}</Button>}
+        hint={t('This folder must be empty or not exist yet.')}
+        action={<Button onClick={() => void pick()}>{t('Choose…')}</Button>}
       />
     </Dialog>
   );

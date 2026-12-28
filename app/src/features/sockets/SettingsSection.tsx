@@ -56,7 +56,7 @@ export function SettingsSection({ id }: { id: string }) {
         <Setting name="protocols">
           <TextField
             label="Subprotocol"
-            hint={t('Cách nhau bằng dấu phẩy. Server chọn một trong số này.')}
+            hint={t('Separated by commas. The server picks one of them.')}
             mono
             value={connection.protocols.join(', ')}
             onChange={(text) => change({ protocols: split(text) })}
@@ -65,7 +65,7 @@ export function SettingsSection({ id }: { id: string }) {
         <div className={styles.numbers}>
           <Setting name="reconnectAttempts">
             <NumberField
-              label={t('Số lần nối lại khi đứt')}
+              label={t('Reconnect attempts after a drop')}
               value={connection.reconnectAttempts}
               placeholder="0"
               onChange={(reconnectAttempts) => change({ reconnectAttempts })}
@@ -73,7 +73,7 @@ export function SettingsSection({ id }: { id: string }) {
           </Setting>
           <Setting name="reconnectIntervalMs">
             <NumberField
-              label={t('Đợi giữa hai lần')}
+              label={t('Delay between attempts')}
               unit="ms"
               value={connection.reconnectIntervalMs}
               placeholder="5000"
@@ -82,8 +82,8 @@ export function SettingsSection({ id }: { id: string }) {
           </Setting>
           <Setting name="maxMessageMb">
             <NumberField
-              label={t('Cỡ tin lớn nhất')}
-              hint={t('0 là mọi cỡ.')}
+              label={t('Largest message size')}
+              hint={t('0 means any size.')}
               unit="MB"
               value={connection.maxMessageMb}
               placeholder="64"
@@ -93,7 +93,7 @@ export function SettingsSection({ id }: { id: string }) {
         </div>
       </section>
       <p className={styles.note}>
-        {t('Chờ tối đa chỉ tính cho lúc bắt tay, và tính lại sau mỗi lần chuyển hướng.')}
+        {t('The timeout covers only the handshake, and restarts after each redirect.')}
       </p>
       <SettingsEditor
         settings={doc.settings}

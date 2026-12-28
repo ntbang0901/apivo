@@ -54,7 +54,7 @@ describe('mục Lịch sử', () => {
     open();
     expect(await row(/POST a\.test\/3, 503, Đơn hàng/)).toBeVisible();
     expect(await row(/a\.test\/2, 200, .*Đã ghim/)).toBeVisible();
-    expect(await row(/a\.test\/1, không kết nối được/)).toHaveTextContent('Có lỗi');
+    expect(await row(/a\.test\/1, không kết nối được/)).toHaveTextContent('Error');
   });
 
   it('chọn một dải bằng Shift và mũi tên, xóa rồi hoàn tác được', async () => {
@@ -63,12 +63,12 @@ describe('mục Lịch sử', () => {
     select([3]);
     screen.getByRole('listbox').focus();
     await userEvent.keyboard('{Shift>}{ArrowDown}{/Shift}');
-    expect(screen.getByRole('toolbar')).toHaveTextContent('2 dòng');
+    expect(screen.getByRole('toolbar')).toHaveTextContent('2 rows');
     await userEvent.keyboard('{Delete}');
     expect(engine.paramsOf('history.remove')).toEqual([{ ids: [3, 2] }]);
     await waitFor(() => expect(screen.getAllByRole('option')).toHaveLength(1));
     expect(await row(/a\.test\/1/)).toHaveAttribute('aria-selected', 'true');
-    await userEvent.click(await screen.findByRole('button', { name: 'Hoàn tác' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Undo' }));
     expect(engine.paramsOf('history.restore')).toEqual([{ ids: [3, 2] }]);
   });
 
@@ -86,8 +86,8 @@ describe('mục Lịch sử', () => {
     open();
     await row(/a\.test\/3/);
     await userEvent.type(screen.getByRole('searchbox'), 'khong co');
-    expect(await screen.findByText('Không có lần gửi nào khớp')).toBeVisible();
-    await userEvent.click(screen.getByRole('button', { name: 'Bỏ lọc' }));
+    expect(await screen.findByText('No sends match')).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Clear filter' }));
     expect(await row(/a\.test\/3/)).toBeVisible();
     expect(screen.getByRole('searchbox')).toHaveValue('');
   });
@@ -96,18 +96,20 @@ describe('mục Lịch sử', () => {
     entries = [];
     const off = { enabled: false, saveResponses: true, maxResponseMb: 5, keep: 1000 };
     open({ history: off });
-    await userEvent.click(await screen.findByRole('button', { name: 'Bật lịch sử' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Turn on history' }));
     expect(useSettings.getState().history.enabled).toBe(true);
-    expect(await screen.findByText('Chưa gửi request nào')).toBeVisible();
+    expect(await screen.findByText('Nothing sent yet')).toBeVisible();
   });
 
   it('xóa hết phải hỏi, và nói rõ những lần đã ghim được giữ', async () => {
     const engine = open();
-    await userEvent.click(screen.getByRole('button', { name: 'Việc khác với lịch sử' }));
-    await userEvent.click(await screen.findByRole('menuitem', { name: 'Xóa hết…' }));
+    await userEvent.click(screen.getByRole('button', { name: 'More actions for history' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Clear all…' }));
     const dialog = await screen.findByRole('dialog');
-    expect(dialog).toHaveTextContent('2 lần gửi bị xóa hẳn khỏi máy. 1 lần đã ghim được giữ lại.');
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Hủy' }));
+    expect(dialog).toHaveTextContent(
+      '2 sends are deleted from this machine permanently. 1 pinned one is kept.',
+    );
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     expect(engine.paramsOf('history.clear')).toEqual([]);
   });
 });

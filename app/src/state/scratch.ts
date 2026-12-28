@@ -32,15 +32,17 @@ export async function loadScratch(): Promise<void> {
 export function describeScratch(contents: ScratchContents): string {
   const { collections, requests, mocks, environments, datasets, headerPresets, sends } = contents;
   const parts = [
-    requests && t('{count} request', { count: requests }),
-    mocks && t('{count} mock', { count: mocks }),
-    environments && t('{count} môi trường', { count: environments }),
-    datasets && t('{count} dataset', { count: datasets }),
-    headerPresets && t('{count} mẫu header', { count: headerPresets }),
-    sends && t('{count} lần gửi', { count: sends }),
+    requests && t('{count} {count:request|requests}', { count: requests }),
+    mocks && t('{count} {count:mock|mocks}', { count: mocks }),
+    environments && t('{count} {count:environment|environments}', { count: environments }),
+    datasets && t('{count} {count:dataset|datasets}', { count: datasets }),
+    headerPresets && t('{count} {count:header preset|header presets}', { count: headerPresets }),
+    sends && t('{count} {count:send|sends}', { count: sends }),
   ].filter(Boolean);
   if (parts.length) return parts.join(', ');
-  return collections ? t('{count} collection', { count: collections }) : t('biến toàn cục');
+  return collections
+    ? t('{count} {count:collection|collections}', { count: collections })
+    : t('globals');
 }
 
 /** Tab, môi trường đang chọn và chữ gõ dở, để bày lại ở workspace mà khu nháp vừa chuyển sang. */

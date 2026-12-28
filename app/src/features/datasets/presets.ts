@@ -4,7 +4,7 @@ import { t } from '@/i18n';
 export const presets = () => [
   {
     name: 'khach_hang',
-    title: t('Khách hàng'),
+    title: t('Customers'),
     columns: [
       { name: 'id', value: 'KH{{$row}}' },
       { name: 'ten', value: '{{$randomFullName}}' },
@@ -16,7 +16,7 @@ export const presets = () => [
   },
   {
     name: 'don_hang',
-    title: t('Đơn hàng'),
+    title: t('Orders'),
     columns: [
       { name: 'ma_don', value: 'DH{{$row}}' },
       { name: 'khach', value: 'KH{{$randomInt}}' },
@@ -27,7 +27,7 @@ export const presets = () => [
   },
   {
     name: 'tai_khoan',
-    title: t('Tài khoản'),
+    title: t('Accounts'),
     columns: [
       { name: 'ten_dang_nhap', value: '{{$randomUserName}}' },
       { name: 'mat_khau', value: '{{$randomPassword}}' },

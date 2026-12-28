@@ -34,9 +34,12 @@ export function formatMenu({ body, mode, look, onLook, response, kind }: Shown):
   const source = body?.info.charsetSource;
   const isDecoded = isText(kind) && kind !== 'msgpack';
   return [
-    { heading: t('Đọc body như'), detail: response.mime || t('Server không khai loại nội dung') },
     {
-      label: t('Tự nhận ({name})', { name: detected }),
+      heading: t('Read the body as'),
+      detail: response.mime || t("The server didn't declare a content type"),
+    },
+    {
+      label: t('Detect ({name})', { name: detected }),
       checked: !chosen && isLaidOut,
       onSelect: choose(null),
     },
@@ -52,10 +55,10 @@ export function formatMenu({ body, mode, look, onLook, response, kind }: Shown):
     see('base64'),
     isDecoded && '-',
     isDecoded && {
-      label: t('Bộ mã chữ'),
+      label: t('Character encoding'),
       items: [
         {
-          label: t('Tự nhận'),
+          label: t('Detect'),
           checked: !charset,
           hint: source && source !== 'chosen' ? `${body?.info.charset}, ${reasons()[source]}` : '',
           onSelect: () => onLook(withoutCharset),
@@ -71,8 +74,8 @@ export function formatMenu({ body, mode, look, onLook, response, kind }: Shown):
 }
 
 const reasons = (): Record<Exclude<CharsetSource, 'chosen'>, string> => ({
-  header: t('theo header'),
-  mark: t('theo dấu ở đầu nội dung'),
-  content: t('theo lời khai trong nội dung'),
-  default: t('mặc định'),
+  header: t('from the header'),
+  mark: t('from the byte order mark'),
+  content: t('declared in the content'),
+  default: t('default'),
 });

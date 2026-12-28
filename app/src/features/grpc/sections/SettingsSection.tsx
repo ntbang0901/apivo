@@ -19,55 +19,59 @@ export function SettingsSection({ id }: { id: string }) {
     <div className={styles.page}>
       <div className={styles.row}>
         <Words
-          name={t('Kiểm tra chứng chỉ của server')}
-          about={t('Chỉ có tác dụng khi gọi qua TLS.')}
+          name={t("Verify the server's certificate")}
+          about={t('Only applies to calls over TLS.')}
         />
         <Select<boolean | null>
-          label={t('Kiểm tra chứng chỉ của server')}
+          label={t("Verify the server's certificate")}
           value={settings.verifyTls}
           options={[
-            { value: null, label: t('Theo cấp trên') },
-            { value: true, label: t('Bật') },
-            { value: false, label: t('Tắt') },
+            { value: null, label: t('Inherit') },
+            { value: true, label: t('On') },
+            { value: false, label: t('Off') },
           ]}
           onChange={(verifyTls) => editDoc<'grpc'>(id, { settings: { ...settings, verifyTls } })}
         />
       </div>
       <div className={styles.row}>
         <Words
-          name={t('Tên server trong chứng chỉ')}
-          about={t('Điền khi chứng chỉ cấp cho tên khác với máy ghi ở địa chỉ.')}
+          name={t('Server name in the certificate')}
+          about={t(
+            'Fill in when the certificate is issued for a name other than the host in the URL.',
+          )}
         />
         <TextField
-          label={t('Tên server trong chứng chỉ')}
+          label={t('Server name in the certificate')}
           showLabel={false}
           value={options.serverName}
-          placeholder={t('Theo địa chỉ')}
+          placeholder={t('By URL')}
           onChange={(serverName) => change({ serverName })}
         />
       </div>
       <div className={styles.row}>
         <Words
-          name={t('Hạn chờ')}
-          about={t('Quá hạn thì app đóng lời gọi. Để trống là chờ tới khi server đóng.')}
+          name={t('Deadline')}
+          about={t(
+            'The app closes the call when it expires. Leave empty to wait until the server closes it.',
+          )}
         />
         <NumberField
-          label={t('Hạn chờ')}
+          label={t('Deadline')}
           showLabel={false}
           unit="ms"
           max={MOST}
           value={options.deadlineMs}
-          placeholder={t('Không giới hạn')}
+          placeholder={t('No limit')}
           onChange={(deadlineMs) => change({ deadlineMs: deadlineMs || null })}
         />
       </div>
       <div className={styles.row}>
         <Words
-          name={t('Tin nhận lớn nhất')}
-          about={t('Tin lớn hơn thì app dừng lời gọi. 0 là không giới hạn.')}
+          name={t('Largest received message')}
+          about={t('A larger message stops the call. 0 means no limit.')}
         />
         <NumberField
-          label={t('Tin nhận lớn nhất')}
+          label={t('Largest received message')}
           showLabel={false}
           unit="MB"
           max={MOST}
@@ -78,11 +82,11 @@ export function SettingsSection({ id }: { id: string }) {
       </div>
       <div className={styles.row}>
         <Words
-          name={t('Hiện cả trường có giá trị mặc định')}
-          about={t('Trường server không gửi vẫn hiện với số 0, chuỗi trống, false.')}
+          name={t('Show fields with default values')}
+          about={t('Fields the server did not send still show as 0, empty string, false.')}
         />
         <Checkbox
-          label={t('Hiện cả trường có giá trị mặc định')}
+          label={t('Show fields with default values')}
           hideLabel
           checked={options.showDefaults}
           onChange={(showDefaults) => change({ showDefaults })}

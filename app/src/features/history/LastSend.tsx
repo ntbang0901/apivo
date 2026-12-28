@@ -42,11 +42,11 @@ export function LastSend({ id }: { id: string }) {
   return (
     <div className={styles.last}>
       <div className={styles.line} data-response-row="last">
-        <span>{t('Lần gửi gần nhất, {moment}', { moment: momentOf(last.at, now) })}</span>
+        <span>{t('Last send, {moment}', { moment: momentOf(last.at, now) })}</span>
         {peek && <Facts peek={peek} />}
         <span className={styles.actions}>
           <Button size="sm" variant="ghost" icon={History} onClick={open}>
-            {t('Xem lại')}
+            {t('View')}
           </Button>
           <Button
             size="sm"
@@ -55,7 +55,7 @@ export function LastSend({ id }: { id: string }) {
             disabled={isResending}
             onClick={() => void resend([last.id])}
           >
-            {t('Gửi lại lần này')}
+            {t('Send it again')}
           </Button>
         </span>
       </div>
@@ -88,7 +88,7 @@ function usePeek(entry: number | undefined): PeekedSend | string | null {
 }
 
 function Facts({ peek: { status, reason, elapsed, received } }: { peek: PeekedSend }) {
-  if (status === null) return <span className={pillClass('error')}>{t('Không có response')}</span>;
+  if (status === null) return <span className={pillClass('error')}>{t('No response')}</span>;
   return (
     <>
       <span className={pillClass(httpTone(status))}>
@@ -107,17 +107,17 @@ function Preview({ peek, onOpen }: { peek: PeekedSend; onOpen: () => void }) {
     status === null
       ? error && sentence(error)
       : !saved
-        ? t('Body của lần này không được giữ lại, chỉ còn mã trạng thái và header.')
+        ? t("This send's body wasn't kept, only the status and headers.")
         : text === null
-          ? t('Body không phải là chữ. Bấm Xem lại để xem.')
+          ? t("The body isn't text. Choose View to see it.")
           : text === ''
-            ? t('Response không có body')
+            ? t('The response has no body')
             : null;
   if (why !== null) return <p className={styles.why}>{why}</p>;
   return (
     <section
       className={styles.preview}
-      aria-label={t('Body của lần gửi gần nhất')}
+      aria-label={t('Body of the last send')}
       // biome-ignore lint/a11y/noNoninteractiveTabindex: cần con trỏ ở đây để cuộn và để mở bằng Enter
       tabIndex={0}
       onClick={() => {
@@ -133,7 +133,9 @@ function Preview({ peek, onOpen }: { peek: PeekedSend; onOpen: () => void }) {
           <span key={index}>{line}</span>
         ))}
       </pre>
-      {more && <p className={styles.more}>{t('Còn nữa. Bấm để mở cả response.')}</p>}
+      {more && (
+        <p className={styles.more}>{t('There is more. Click to open the whole response.')}</p>
+      )}
     </section>
   );
 }

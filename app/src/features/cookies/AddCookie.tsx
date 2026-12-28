@@ -46,24 +46,24 @@ function AddCookie({ domain, close }: { domain: string; close: () => void }) {
       if (found) return;
       const typed = draft.domain.trim().replace(/^\./, '');
       useCookieDomain.setState({ domain: domainOf(`http://${typed}`) ?? typed });
-      toast(t('Đã thêm cookie “{name}”', { name: draft.name.trim() }), { kind: 'ok' });
+      toast(t('Added cookie “{name}”', { name: draft.name.trim() }), { kind: 'ok' });
       close();
     } catch (error) {
-      toastError(t('Chưa thêm được cookie'), error);
+      toastError(t("Couldn't add the cookie"), error);
     } finally {
       setBusy(false);
     }
   };
   return (
     <Dialog
-      title={t('Thêm cookie')}
-      submitLabel={t('Thêm')}
+      title={t('Add cookie')}
+      submitLabel={t('Add')}
       busy={busy}
       onClose={close}
       onSubmit={() => void submit()}
     >
       <TextField
-        label={t('Tên miền')}
+        label={t('Domain')}
         value={draft.domain}
         onChange={(domain) => change({ domain })}
         error={errorAt('domain')}
@@ -71,7 +71,7 @@ function AddCookie({ domain, close }: { domain: string; close: () => void }) {
       />
       <div className={styles.pair}>
         <TextField
-          label={t('Tên')}
+          label={t('Name')}
           mono
           value={draft.name}
           onChange={(name) => change({ name })}
@@ -79,26 +79,26 @@ function AddCookie({ domain, close }: { domain: string; close: () => void }) {
           {...(domain ? { 'data-first-focus': true } : {})}
         />
         <TextField
-          label={t('Giá trị')}
+          label={t('Value')}
           mono
           value={draft.value}
           onChange={(value) => change({ value })}
           error={errorAt('value')}
         />
         <TextField
-          label={t('Đường dẫn')}
+          label={t('Path')}
           mono
           value={draft.path}
           onChange={(path) => change({ path })}
           error={errorAt('path')}
         />
         <TextField
-          label={t('Hết hạn')}
+          label={t('Expires')}
           type="datetime-local"
           value={draft.expires === null ? '' : toInputTime(draft.expires)}
           onChange={(text) => change({ expires: fromInputTime(text) })}
           error={errorAt('expires')}
-          hint={t('Để trống là theo phiên')}
+          hint={t('Leave empty for a session cookie')}
         />
       </div>
       <Field id="same-site" label="SameSite">
@@ -118,7 +118,7 @@ function AddCookie({ domain, close }: { domain: string; close: () => void }) {
           onChange={(httpOnly) => change({ httpOnly })}
         />
         <Checkbox
-          label={t('Gửi cho cả các tên miền con')}
+          label={t('Send to subdomains too')}
           checked={!draft.hostOnly}
           onChange={(wide) => change({ hostOnly: !wide })}
         />

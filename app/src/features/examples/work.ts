@@ -32,7 +32,7 @@ async function storedRequest(id: string): Promise<RequestDoc | null> {
 /** Tạo ví dụ để viết response bằng tay, khi server chưa có hoặc chưa trả về đúng thứ cần. */
 export async function createExample(request: string): Promise<void> {
   const isHere = whileHere();
-  const doc = await attempt(t('Chưa tạo được ví dụ'), () => storedRequest(request));
+  const doc = await attempt(t("Couldn't create the example"), () => storedRequest(request));
   if (!doc || !isHere()) return;
   const example: ExampleDoc = {
     id: crypto.randomUUID(),
@@ -71,9 +71,9 @@ export async function tryExample(request: string, id: string): Promise<void> {
     nodeOf(request)?.parent ?? open.parent,
   );
   if (JSON.stringify(filled).includes('****')) {
-    toast(t('Ví dụ này có chỗ bí mật đã che thành ****'), {
+    toast(t('This example has secret values that were masked as ****'), {
       kind: 'warn',
-      description: t('Điền lại những chỗ đó rồi hãy gửi.'),
+      description: t('Fill them in again before sending.'),
     });
   }
 }

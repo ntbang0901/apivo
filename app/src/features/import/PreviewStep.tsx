@@ -24,7 +24,9 @@ export function PreviewStep() {
       )}
       {clashes > 1 && (
         <div className={styles.clashes}>
-          <span>{t('{count} mục đã có trong workspace', { count: clashes })}</span>
+          <span>
+            {t('{count} {count:item is|items are} already in the workspace', { count: clashes })}
+          </span>
           <AllClashes count={clashes} />
         </div>
       )}
@@ -46,15 +48,15 @@ function AllClashes({ count }: { count: number }) {
       const choice = choices[file.id];
       return !choice || same(settleClashes(file, choice, take), choice);
     });
-  const label = t('Cách xử lý {count} mục đã có', { count });
+  const label = t('What to do with {count} existing {count:item|items}', { count });
   const value = settled('add') ? 'add' : settled('replace') ? 'replace' : 'mixed';
   return (
     <Segmented<TakeAll>
       label={label}
       value={value}
       options={[
-        { value: 'add', label: t('Tạo bản sao hết') },
-        { value: 'replace', label: t('Thay hết') },
+        { value: 'add', label: t('Duplicate all') },
+        { value: 'replace', label: t('Replace all') },
       ]}
       onChange={(take) => {
         if (take !== 'mixed') chooseAll((file, choice) => settleClashes(file, choice, take));

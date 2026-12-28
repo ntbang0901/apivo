@@ -5,34 +5,34 @@ import { t } from '@/i18n';
 export const FORMATS: Record<string, { name: () => string; about: () => string }> = {
   postman: {
     name: () => 'Postman v2.1',
-    about: () => t('Cho Postman, Newman và các app đọc được file của Postman'),
+    about: () => t('For Postman, Newman and apps that read Postman files'),
   },
   'postman-dump': {
-    name: () => t('Data dump của Postman (ZIP)'),
-    about: () => t('Mọi thứ trong một file ZIP, theo cách Postman xuất toàn bộ dữ liệu'),
+    name: () => t('Postman data dump (ZIP)'),
+    about: () => t('Everything in one ZIP file, the way Postman exports all data'),
   },
   s1post: {
-    name: () => t('ZIP của {app}'),
-    about: () => t('Nhập lại vào {app} không mất gì, trừ giá trị bí mật'),
+    name: () => t('{app} ZIP'),
+    about: () => t('Imports back into {app} with nothing lost, except secret values'),
   },
   http: {
-    name: () => t('File .http'),
-    about: () => t('Cho JetBrains HTTP Client và VS Code REST Client'),
+    name: () => t('.http file'),
+    about: () => t('For JetBrains HTTP Client and VS Code REST Client'),
   },
 };
 
 export const optionTexts: OptionTexts = {
   split: {
-    title: () => t('Mỗi file .http chứa'),
+    title: () => t('Each .http file holds'),
     values: {
-      collection: () => t('Một collection'),
-      folder: () => t('Một folder'),
+      collection: () => t('One collection'),
+      folder: () => t('One folder'),
     },
   },
   variables: {
-    title: () => t('Biến của collection ghi ở đâu'),
+    title: () => t('Where collection variables go'),
     values: {
-      inline: () => t('Đầu mỗi file, dạng @tên'),
+      inline: () => t('At the top of each file, as @name'),
       envFile: () => 'http-client.env.json',
     },
   },

@@ -43,12 +43,14 @@ export async function openLink(key: string, link: string): Promise<void> {
     );
     const hasSomething = blocked.length > 0 || levels.some(({ auth }) => auth !== null);
     if (hasSomething) {
-      toast(t('Link này sang máy chủ khác'), {
-        description: t('Header và cách xác thực của collection đã được tắt trong request mới.'),
+      toast(t('This link points to another server'), {
+        description: t(
+          'The collection headers and authorization are turned off in the new request.',
+        ),
       });
     }
   } catch (error) {
-    toastError(t('Chưa mở được link'), error);
+    toastError(t("Couldn't open the link"), error);
   }
 }
 

@@ -65,16 +65,16 @@ function open(
 }
 
 const button = (name: string) => screen.getByRole('button', { name });
-const title = () => screen.findByText('Header Authorization đang chứa GitHub token');
+const title = () => screen.findByText('Header Authorization holds GitHub token');
 
 test('nhắc chỗ đang có khóa và cất vào biến bằng một nút', async () => {
   expect(scan.editorNotices).toHaveLength(1);
   const engine = open('auto', { now: [finding] });
   await title();
   expect(screen.getByText('ghp_••••••2X')).toBeInTheDocument();
-  expect(screen.getByText(/File này vào Git/)).toBeInTheDocument();
-  await userEvent.click(button('Cất vào biến bí mật'));
-  expect(await screen.findByText('Đã cất vào github_pat, thay 1 chỗ')).toBeInTheDocument();
+  expect(screen.getByText(/This file goes into Git/)).toBeInTheDocument();
+  await userEvent.click(button('Move to a secret variable'));
+  expect(await screen.findByText('Kept in github_pat, replaced 1 place')).toBeInTheDocument();
   expect(engine.paramsOf('scan.move')).toEqual([
     {
       drafts: [],
@@ -90,9 +90,9 @@ test('để sau thì cất lời nhắc, còn không phải bí mật thì ghi l
   };
   const engine = open('auto', found);
   await title();
-  await userEvent.click(screen.getAllByRole('button', { name: 'Để sau' })[0] as HTMLElement);
-  expect(screen.queryByText('Header Authorization đang chứa GitHub token')).toBeNull();
-  await userEvent.click(button('Không phải bí mật'));
+  await userEvent.click(screen.getAllByRole('button', { name: 'Later' })[0] as HTMLElement);
+  expect(screen.queryByText('Header Authorization holds GitHub token')).toBeNull();
+  await userEvent.click(button('Not a secret'));
   await waitFor(() => expect(engine.paramsOf('scan.ignore')).toHaveLength(1));
   expect(engine.paramsOf('scan.ignore')[0]?.places).toEqual([
     { item: 'r', pointer: '/url', from: 0 },
@@ -125,7 +125,7 @@ test('đang chặn thì file đụng nhau cũng không ghi khóa ra, dù giữ b
   await title();
   editDoc<'request'>('r', { url: 'https://cua-toi.vn' });
 
-  for (const choice of ['Lưu bản của tôi thành request mới', 'Giữ bản của tôi']) {
+  for (const choice of ['Save mine as a new request', 'Giữ bản của tôi']) {
     const settled = settleConflict('r');
     await userEvent.click(await screen.findByRole('button', { name: choice }));
     expect(await settled).toBe(false);
@@ -133,7 +133,9 @@ test('đang chặn thì file đụng nhau cũng không ghi khóa ra, dù giữ b
   }
   expect(engine.paramsOf('item.create')).toEqual([]);
   expect(engine.paramsOf('item.save')).toEqual([]);
-  expect(screen.getAllByText(/nên chưa ghi vào file\. Xử lý/).length).toBeGreaterThan(0);
+  expect(
+    screen.getAllByText(/so it was not written to the file|Not written to the file because/).length,
+  ).toBeGreaterThan(0);
 });
 
 test('không đọc được danh sách bỏ qua thì nói ra, không im lặng', async () => {
@@ -146,10 +148,10 @@ test('không đọc được danh sách bỏ qua thì nói ra, không im lặng'
 test('đang chặn: nói đúng khóa đã nằm trong file hay mới chỉ ở bản đang sửa', async () => {
   open('block', { now: [finding] });
   await title();
-  expect(screen.getByText(/Nó đã nằm trong file/)).toBeInTheDocument();
+  expect(screen.getByText(/Nó đã nằm in file/)).toBeInTheDocument();
   editDoc<'request'>('r', { url: 'https://a.vn' });
   expect(
-    await screen.findByText('Thay đổi chưa được ghi vào file cho tới khi xử lý xong.'),
+    await screen.findByText('Your changes are not written to the file until this is resolved.'),
   ).toBeInTheDocument();
 });
 
@@ -163,20 +165,20 @@ test('nhiều chỗ thì mỗi lúc nhắc một chỗ để không che ô đang
     masked: '••••••',
   };
   open('warn', { now: [own, finding] });
-  await screen.findByText('Địa chỉ đang chứa giá trị khớp mẫu “Token nội bộ”');
-  expect(screen.queryByText('Header Authorization đang chứa GitHub token')).toBeNull();
-  expect(screen.getByText(/Còn 1 chỗ khác/)).toBeInTheDocument();
-  await userEvent.click(button('Để sau'));
+  await screen.findByText('URL holds giá trị khớp mẫu “Token nội bộ”');
+  expect(screen.queryByText('Header Authorization holds GitHub token')).toBeNull();
+  expect(screen.getByText(/1 more place/)).toBeInTheDocument();
+  await userEvent.click(button('Later'));
   expect(await title()).toBeInTheDocument();
-  expect(screen.queryByText(/chỗ khác/)).toBeNull();
+  expect(screen.queryByText(/more/)).toBeNull();
 });
 
 test('cất vào két một khóa khớp mẫu riêng thì tên gợi ý lấy theo ô chứa nó', async () => {
   const own = { ...finding, rule: 'custom', label: 'Token nội bộ', field: 'X-Api-Key' };
   open('warn', { now: [own] });
-  await userEvent.click(await screen.findByRole('button', { name: 'Cách xử lý khác' }));
-  await userEvent.click(await screen.findByRole('menuitem', { name: 'Cất vào két…' }));
-  const name = await screen.findByRole('textbox', { name: 'Tên trong két' });
+  await userEvent.click(await screen.findByRole('button', { name: 'Other ways to resolve it' }));
+  await userEvent.click(await screen.findByRole('menuitem', { name: 'Move to the vault…' }));
+  const name = await screen.findByRole('textbox', { name: 'Name in the vault' });
   expect(name).toHaveValue('x-api-key');
   // Escape bấm trước lúc hộp nhận con trỏ thì rơi ra ngoài, hộp còn mở sang test sau.
   await waitFor(() => expect(name).toHaveFocus());
@@ -188,8 +190,8 @@ test('bấm nhầm “Không phải bí mật” thì hoàn tác được', asyn
   const found = { now: [finding] };
   const engine = open('auto', found);
   await title();
-  await userEvent.click(button('Không phải bí mật'));
-  await userEvent.click(await screen.findByRole('button', { name: 'Hoàn tác' }));
+  await userEvent.click(button('Not a secret'));
+  await userEvent.click(await screen.findByRole('button', { name: 'Undo' }));
   expect(engine.paramsOf('scan.ignore').map(({ undo }) => undo)).toEqual([undefined, true]);
 });
 
@@ -204,7 +206,7 @@ test('đang chặn thì phần ghi thẳng vào file, như ví dụ, cũng khôn
   const engine = open('block', { now: [] }, more);
   await waitFor(() => expect(useScan.getState().settings?.mode).toBe('block'));
   const tag = (tags: string[]) => amendItem<'request'>('r', (doc) => ({ ...doc, tags }));
-  await expect(tag(['khóa'])).rejects.toThrow(/đang chặn ghi chúng vào file/);
+  await expect(tag(['khóa'])).rejects.toThrow(/blocks writing those to files/);
   expect(engine.paramsOf('item.save')).toEqual([]);
   await tag([]);
   expect(engine.paramsOf('item.save')).toHaveLength(1);
@@ -218,17 +220,17 @@ test('dataset không mời cất vào két, vì câu SQL không đọc được 
   fillWorld([{ id: 'd', doc: { ...doc, sources: [], views: [view] }, open: true }]);
   render(<ScanNotices id="d" />);
   useScan.setState({ found: { d: [query] } });
-  expect(await screen.findByText('Câu SQL đang chứa GitHub token')).toBeInTheDocument();
-  await userEvent.click(button('Cách xử lý khác'));
-  expect(await screen.findByRole('menuitem', { name: /Mở trang bí mật/ })).toBeInTheDocument();
-  expect(screen.queryByRole('menuitem', { name: 'Cất vào két…' })).toBeNull();
+  expect(await screen.findByText('SQL query holds GitHub token')).toBeInTheDocument();
+  await userEvent.click(button('Other ways to resolve it'));
+  expect(await screen.findByRole('menuitem', { name: /Exposed secrets/ })).toBeInTheDocument();
+  expect(screen.queryByRole('menuitem', { name: 'Move to the vault…' })).toBeNull();
 });
 
 test('khóa trong code của mock thì không mời cất, vì code không đọc được biến bí mật hay két', async () => {
   open('auto', { now: [{ ...finding, pointer: '/scenarios/0/code', field: '' }] });
-  expect(await screen.findByText('Code đang chứa GitHub token')).toBeVisible();
-  expect(screen.queryByRole('button', { name: 'Cất vào biến bí mật' })).toBeNull();
-  await userEvent.click(button('Cách xử lý khác'));
-  expect(await screen.findByRole('menuitem', { name: 'Mở trang bí mật bị lộ' })).toBeVisible();
-  expect(screen.queryByRole('menuitem', { name: 'Cất vào két…' })).toBeNull();
+  expect(await screen.findByText('Code holds GitHub token')).toBeVisible();
+  expect(screen.queryByRole('button', { name: 'Move to a secret variable' })).toBeNull();
+  await userEvent.click(button('Other ways to resolve it'));
+  expect(await screen.findByRole('menuitem', { name: 'Open exposed secrets' })).toBeVisible();
+  expect(screen.queryByRole('menuitem', { name: 'Move to the vault…' })).toBeNull();
 });

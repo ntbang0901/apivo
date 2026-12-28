@@ -174,7 +174,7 @@ async function show(part: TerminalPart, isFirst: boolean): Promise<void> {
   const isStillborn = startedAt !== null && Date.now() - startedAt < STILLBORN;
   if (part.exit !== 0 && isStillborn) {
     session.screen.note(
-      t('Shell vừa mở đã thoát với mã {code}. Hãy xem lại file cấu hình của shell.', {
+      t('The shell exited right away with code {code}. Check your shell configuration file.', {
         code: part.exit,
       }),
     );
@@ -187,9 +187,9 @@ async function show(part: TerminalPart, isFirst: boolean): Promise<void> {
 export async function closeTerminal(id: string): Promise<void> {
   if (!(await call('terminal.close', { id }))) {
     const agreed = await confirm({
-      title: t('Dừng lệnh đang chạy?'),
-      message: t('Terminal này còn một lệnh chưa xong. Đóng terminal sẽ dừng lệnh đó.'),
-      confirmLabel: t('Dừng và đóng'),
+      title: t('Stop the running command?'),
+      message: t('A command is still running in this terminal. Closing the terminal will stop it.'),
+      confirmLabel: t('Stop and close'),
       danger: true,
     });
     if (!agreed) return;

@@ -30,7 +30,7 @@ export function DifferenceList({ list, count, onOpen, onIgnore }: Props) {
   const [shown, setShown] = useState(PAGE);
   const rest = Math.min(list.length - shown, PAGE);
   return (
-    <ul aria-label={t('Những chỗ khác nhau')} className={styles.list}>
+    <ul aria-label={t('Differences')} className={styles.list}>
       {list.slice(0, shown).map((one, index) => {
         const Icon = ICONS[one.kind];
         return (
@@ -54,13 +54,15 @@ export function DifferenceList({ list, count, onOpen, onIgnore }: Props) {
       {rest > 0 && (
         <li>
           <Button size="sm" variant="ghost" onClick={() => setShown(shown + PAGE)}>
-            {t('Hiện thêm {count} chỗ', { count: rest })}
+            {t('Show {count} more', { count: rest })}
           </Button>
         </li>
       )}
       {rest <= 0 && count > list.length && (
         <li className={styles.note}>
-          {t('Còn {count} chỗ khác nữa, chỉ liệt kê phần đầu.', { count: count - list.length })}
+          {t('{count} more {count:difference|differences}. Only the first ones are listed.', {
+            count: count - list.length,
+          })}
         </li>
       )}
     </ul>
@@ -71,7 +73,7 @@ export function DifferenceList({ list, count, onOpen, onIgnore }: Props) {
 function Ignore({ places, onIgnore }: { places: string[]; onIgnore: Props['onIgnore'] }) {
   const [first, ...rest] = places;
   if (!first) return null;
-  const label = t('Bỏ qua chỗ này');
+  const label = t('Ignore this');
   if (!rest.length) {
     return <IconButton label={label} icon={EyeOff} size="sm" onClick={() => onIgnore(first)} />;
   }
@@ -79,7 +81,7 @@ function Ignore({ places, onIgnore }: { places: string[]; onIgnore: Props['onIgn
     <Menu
       align="end"
       items={places.toReversed().map((place) => ({
-        label: t('Bỏ qua {place}', { place }),
+        label: t('Ignore {place}', { place }),
         onSelect: () => onIgnore(place),
       }))}
     >

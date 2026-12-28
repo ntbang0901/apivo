@@ -66,7 +66,7 @@ export function TokenList({ tokens, current }: { tokens: TokenView[]; current: s
           <span className={styles.source} title={sourceOf(token)}>
             {sourceOf(token)}
           </span>
-          {token.active && <span className={styles.used}>{t('Đang dùng')}</span>}
+          {token.active && <span className={styles.used}>{t('In use')}</span>}
         </div>
       ))}
     </div>

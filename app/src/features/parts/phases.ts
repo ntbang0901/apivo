@@ -10,12 +10,12 @@ export interface Phase {
 /** Các chặng đã xảy ra, theo thứ tự. */
 export function phasesOf({ dns, tcp, tls, send, wait, download }: TimingsView): Phase[] {
   const all = [
-    { id: 'dns', name: t('Tìm địa chỉ (DNS)'), ms: dns },
-    { id: 'tcp', name: t('Nối tới server (TCP)'), ms: tcp },
-    { id: 'tls', name: t('Bắt tay TLS'), ms: tls },
-    { id: 'send', name: t('Gửi request'), ms: send },
-    { id: 'wait', name: t('Chờ server xử lý'), ms: wait },
-    { id: 'download', name: t('Nhận response'), ms: download },
+    { id: 'dns', name: t('Look up the address (DNS)'), ms: dns },
+    { id: 'tcp', name: t('Connect to the server (TCP)'), ms: tcp },
+    { id: 'tls', name: t('TLS handshake'), ms: tls },
+    { id: 'send', name: t('Send request'), ms: send },
+    { id: 'wait', name: t('Wait for the server'), ms: wait },
+    { id: 'download', name: t('Receive the response'), ms: download },
   ] as const;
   return all.flatMap(({ ms, ...phase }) => (ms === null ? [] : { ...phase, ms }));
 }

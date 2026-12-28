@@ -15,7 +15,7 @@ export function NoAnswerBanner({ report, onFix }: { report: SendReport; onFix: (
       kind="error"
       actions={
         <Button size="sm" onClick={onFix}>
-          {t('Xem cách sửa')}
+          {t('See how to fix it')}
         </Button>
       }
     >

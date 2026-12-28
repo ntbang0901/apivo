@@ -115,7 +115,7 @@ function AskDialog({
   return (
     <Dialog
       title={title}
-      submitLabel={submitLabel ?? t('Xong')}
+      submitLabel={submitLabel ?? t('Done')}
       submitDisabled={!value.trim() || problem !== null}
       onClose={() => close()}
       onSubmit={() => close(value.trim())}

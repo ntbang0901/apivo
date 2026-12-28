@@ -95,7 +95,7 @@ beforeAll(() => {
 });
 
 beforeEach(() => {
-  document.documentElement.lang = 'vi';
+  document.documentElement.lang = 'en';
   sessionStorage.clear();
   useSockets.setState({ workspace: 'w', tabs: {} });
   showSection('websocket', 'chat', 'message');
@@ -104,49 +104,49 @@ beforeEach(() => {
 it('bấm Nối thì mở phiên theo những gì đang soạn, rồi bấm Ngắt thì đóng', async () => {
   const fake = engine({ protocol: 'chat.v2' });
   open();
-  await click('Nối');
-  expect(await screen.findByText('Đã nối')).toBeInTheDocument();
+  await click('Connect');
+  expect(await screen.findByText('Connected')).toBeInTheDocument();
   expect(screen.getByText('Subprotocol: chat.v2')).toBeInTheDocument();
   expect(fake.paramsOf('socket.connect')).toMatchObject([
     { doc: { kind: 'websocket', url: 'wss://a.test/chat' } },
   ]);
-  await click('Ngắt');
+  await click('Disconnect');
   expect(fake.paramsOf('socket.disconnect')).toEqual([{ session: fake.session() }]);
 });
 
 it('tên mục bên trái, trạng thái kết nối nằm cùng hàng đầu', async () => {
   engine();
   open();
-  await click('Nối');
-  const state = await screen.findByText('Đã nối');
+  await click('Connect');
+  const state = await screen.findByText('Connected');
   const row = state.closest('[data-response-row="head"]') as HTMLElement;
   expect(row).not.toBeNull();
   const tabs = within(row).getAllByRole('tab');
-  expect(tabs.map((tab) => tab.textContent)).toEqual(['Tin nhắn', 'Bắt tay']);
+  expect(tabs.map((tab) => tab.textContent)).toEqual(['Messages', 'Handshake']);
 });
 
 it('says which external store it is waiting for while connecting', async () => {
   const fake = engine({ state: 'connecting', since: null });
   open();
-  await click('Nối');
-  expect(await screen.findByText('Đang nối…')).toBeInTheDocument();
+  await click('Connect');
+  expect(await screen.findByText('Connecting…')).toBeInTheDocument();
   const reading = { type: 'readingStore', send: fake.session(), store: 'Vault công ty' } as const;
   act(() => fake.emit({ ...reading, done: false }));
-  expect(screen.getByText('Đang lấy giá trị từ kho “Vault công ty”…')).toBeInTheDocument();
+  expect(screen.getByText('Reading a value from “Vault công ty”…')).toBeInTheDocument();
   act(() => fake.emit({ ...reading, done: true }));
-  expect(screen.getByText('Đang nối…')).toBeInTheDocument();
+  expect(screen.getByText('Connecting…')).toBeInTheDocument();
 });
 
 it('chưa nối mà bấm gửi thì nối trước rồi gửi đúng tin đang soạn', async () => {
   const fake = engine();
   open(socket({ message: { type: 'json', text: '{"chào": 1}' } }));
-  await click('Nối rồi gửi');
+  await click('Connect and send');
   await waitFor(() => expect(fake.paramsOf('socket.send')).toHaveLength(1));
   expect(fake.paramsOf('socket.send')[0]).toMatchObject({
     session: fake.session(),
     message: { type: 'json', text: '{"chào": 1}' },
   });
-  expect(screen.getByRole('button', { name: 'Gửi' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Send' })).toBeInTheDocument();
 });
 
 it('server từ chối thì mở thẳng phần Bắt tay có lời server', async () => {
@@ -170,39 +170,42 @@ it('server từ chối thì mở thẳng phần Bắt tay có lời server', asy
   } as unknown as SocketView['report'];
   engine({ state: 'closed', report, since: null });
   open();
-  await click('Nối');
-  const tab = await screen.findByRole('tab', { name: 'Bắt tay' });
+  await click('Connect');
+  const tab = await screen.findByRole('tab', { name: 'Handshake' });
   await waitFor(() => expect(tab).toHaveAttribute('aria-selected', 'true'));
   expect(screen.getByText(/Server trả 403 thay vì mở WebSocket/)).toBeInTheDocument();
   // Nút sửa phải mở đúng mục của khung soạn.
-  await click('Mở Xác thực');
-  expect(screen.getByRole('tab', { name: 'Xác thực' })).toHaveAttribute('aria-selected', 'true');
+  await click('Open Auth');
+  expect(screen.getByRole('tab', { name: 'Authorization' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
 });
 
 it('đang đợi nối lại thì nói còn bao lâu, và cho nối ngay hay thôi', async () => {
   const fake = engine();
   open();
-  await click('Nối');
-  await screen.findByText('Đã nối');
+  await click('Connect');
+  await screen.findByText('Connected');
   const session = fake.session();
   act(() => {
     const retry = { attempt: 2, of: 5, at: Date.now() + 3000 };
     fake.emit(changed(session, { state: 'waiting', retry }));
   });
-  expect(screen.getByText('Nối lại sau 3 giây, lần 2 trong 5')).toBeInTheDocument();
-  await click('Nối ngay');
+  expect(screen.getByText('Reconnecting in 3 s, attempt 2 of 5')).toBeInTheDocument();
+  await click('Connect now');
   expect(fake.paramsOf('socket.retry')).toEqual([{ session }]);
-  const waiting = screen.getByRole('button', { name: 'Nối ngay' }).parentElement as HTMLElement;
-  await userEvent.click(within(waiting).getByRole('button', { name: 'Thôi' }));
+  const waiting = screen.getByRole('button', { name: 'Connect now' }).parentElement as HTMLElement;
+  await userEvent.click(within(waiting).getByRole('button', { name: 'Stop' }));
   expect(fake.paramsOf('socket.disconnect')).toEqual([{ session }]);
 });
 
 it('sửa header lúc đang nối thì nhắc phải nối lại mới áp dụng', async () => {
   engine();
   open();
-  await click('Nối');
-  await screen.findByText('Đã nối');
-  const note = /Ngắt và nối lại để áp dụng/;
+  await click('Connect');
+  await screen.findByText('Connected');
+  const note = /Reconnect to apply what you just changed/;
   expect(screen.queryByText(note)).not.toBeInTheDocument();
   act(() => editDoc<'websocket'>('chat', { message: { type: 'text', text: 'khác' } }));
   expect(screen.queryByText(note)).not.toBeInTheDocument();
@@ -217,7 +220,7 @@ it('sửa header lúc đang nối thì nhắc phải nối lại mới áp dụn
 it('lưu tin đang soạn, nạp lại, xóa rồi hoàn tác', async () => {
   engine();
   open(socket({ message: { type: 'text', text: 'xin chào\ndòng hai' } }));
-  await click('Lưu tin');
+  await click('Save message');
   await userEvent.keyboard('{Enter}');
   expect(current().messages).toMatchObject([{ name: 'xin chào', text: 'xin chào\ndòng hai' }]);
   act(() => editDoc<'websocket'>('chat', { message: { type: 'text', text: '' } }));
@@ -227,7 +230,7 @@ it('lưu tin đang soạn, nạp lại, xóa rồi hoàn tác', async () => {
   saved.focus();
   await userEvent.keyboard('{Delete}');
   expect(current().messages).toEqual([]);
-  await click('Hoàn tác');
+  await click('Undo');
   expect(current().messages).toHaveLength(1);
 });
 
@@ -247,13 +250,13 @@ it('két giữ tin lại thì nói máy nào, và cho phép xong là gửi lại
     },
   );
   open(socket({ message: { type: 'text', text: '{{vault:khóa}}' } }));
-  await click('Nối rồi gửi');
+  await click('Connect and send');
   expect(
-    await screen.findByText(/Giá trị khóa trong két không được phép tới a\.test/),
+    await screen.findByText(/The vault value khóa is not allowed to reach a\.test/),
   ).toBeVisible();
-  await click('Cho phép máy này rồi gửi');
+  await click('Allow this host and send');
   await waitFor(() => expect(fake.paramsOf('socket.send')).toHaveLength(2));
-  expect(screen.queryByText(/không được phép tới/)).not.toBeInTheDocument();
+  expect(screen.queryByText(/is not allowed to reach/)).not.toBeInTheDocument();
 });
 
 const tabs = (...ids: string[]) => {
@@ -280,20 +283,20 @@ it('server đóng ngay sau khi nối thì tin báo tới trước câu trả l�
     },
   );
   open();
-  await click('Nối');
-  expect(await screen.findByText('Server đóng kết nối: 1011')).toBeInTheDocument();
-  expect(screen.queryByText('Đã nối')).not.toBeInTheDocument();
+  await click('Connect');
+  expect(await screen.findByText('The server closed the connection: 1011')).toBeInTheDocument();
+  expect(screen.queryByText('Connected')).not.toBeInTheDocument();
 });
 
 it('hai tin bấm liền nhau đều được gửi, theo đúng thứ tự', async () => {
   const fake = engine();
   const saved = (id: string) => ({ id, name: id, type: 'text' as const, text: `tin ${id}` });
   open(socket({ messages: [saved('một'), saved('hai')] }));
-  await click('Nối');
-  await screen.findByText('Đã nối');
+  await click('Connect');
+  await screen.findByText('Connected');
   act(() => {
-    screen.getByRole('button', { name: 'Gửi tin một' }).click();
-    screen.getByRole('button', { name: 'Gửi tin hai' }).click();
+    screen.getByRole('button', { name: 'Send message một' }).click();
+    screen.getByRole('button', { name: 'Send message hai' }).click();
   });
   await waitFor(() => expect(fake.paramsOf('socket.send')).toHaveLength(2));
   const texts = fake.paramsOf('socket.send').map(({ message }) => message.text);
@@ -307,12 +310,12 @@ it('bấm gửi hai lần khi đang nối thì chỉ nối một lần và gửi
   });
   const fake = engine({}, { 'socket.connect': ({ session }) => waiting.then(() => view(session)) });
   open(socket({ message: { type: 'text', text: 'chào' } }));
-  await click('Nối rồi gửi');
-  await screen.findByText('Đang nối…');
-  await click('Nối rồi gửi');
+  await click('Connect and send');
+  await screen.findByText('Connecting…');
+  await click('Connect and send');
   answer();
   await waitFor(() => expect(fake.paramsOf('socket.send')).toHaveLength(1));
-  await screen.findByText('Đã nối');
+  await screen.findByText('Connected');
   expect(fake.paramsOf('socket.connect')).toHaveLength(1);
   expect(fake.paramsOf('socket.send')).toHaveLength(1);
 });
@@ -320,20 +323,20 @@ it('bấm gửi hai lần khi đang nối thì chỉ nối một lần và gửi
 it('xin ngắt mà server chưa chào lại thì nói đang ngắt', async () => {
   const fake = engine();
   open();
-  await click('Nối');
-  await screen.findByText('Đã nối');
-  await click('Ngắt');
-  expect(screen.getByText('Đang ngắt…')).toBeInTheDocument();
+  await click('Connect');
+  await screen.findByText('Connected');
+  await click('Disconnect');
+  expect(screen.getByText('Disconnecting…')).toBeInTheDocument();
   const closed = { by: 'app' as const, code: 1000, reason: '' };
   act(() => fake.emit(changed(fake.session(), { state: 'closed', closed })));
-  expect(await screen.findByText('Đã ngắt')).toBeInTheDocument();
+  expect(await screen.findByText('Disconnected')).toBeInTheDocument();
 });
 
 it('rời workspace hay đóng cửa sổ thì chào mọi server rồi mới đi', async () => {
   const fake = engine();
   open();
-  await click('Nối');
-  await screen.findByText('Đã nối');
+  await click('Connect');
+  await screen.findByText('Connected');
   await act(sayGoodbye);
   expect(fake.paramsOf('socket.disconnect')).toEqual([
     { session: fake.session(), forget: true, code: 1001 },
@@ -348,19 +351,19 @@ it('phần ruột khởi động lại thì tab không còn nói là đang nối
     { 'socket.sessions': () => (isGone ? [] : [view(fake.session())]) },
   );
   open();
-  await click('Nối');
-  await screen.findByText('Đã nối');
+  await click('Connect');
+  await screen.findByText('Connected');
   isGone = true;
   await act(restore);
-  expect(screen.queryByText('Đã nối')).not.toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Nối' })).toBeInTheDocument();
+  expect(screen.queryByText('Connected')).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Connect' })).toBeInTheDocument();
 });
 
 it('tên gợi ý cho tin đã lưu không cắt đôi emoji', async () => {
   engine();
   const text = `${'a'.repeat(39)}😀 còn nữa`;
   open(socket({ message: { type: 'text', text } }));
-  await click('Lưu tin');
+  await click('Save message');
   await userEvent.keyboard('{Enter}');
   expect(current().messages[0]?.name).toBe(`${'a'.repeat(39)}😀…`);
 });
@@ -376,17 +379,17 @@ it('kết quả tìm trong tin đã lưu đưa con trỏ tới đúng tin', asyn
 it('tin đã lưu chưa có tên vẫn có chữ để bấm và để gửi', async () => {
   engine();
   open(socket({ messages: [{ id: 'm1', name: '', type: 'text', text: 'chào' }] }));
-  const list = within(screen.getByRole('region', { name: 'Tin đã lưu' }));
-  expect(list.getByText('Chưa đặt tên')).toBeVisible();
-  expect(list.getByRole('button', { name: 'Gửi tin Chưa đặt tên' })).toBeEnabled();
+  const list = within(screen.getByRole('region', { name: 'Saved messages' }));
+  expect(list.getByText('Untitled')).toBeVisible();
+  expect(list.getByRole('button', { name: 'Send message Untitled' })).toBeEnabled();
 });
 
 it('đóng tab thì ngắt và bỏ luôn phiên', async () => {
   const fake = engine();
   open();
   tabs('chat');
-  await click('Nối');
-  await screen.findByText('Đã nối');
+  await click('Connect');
+  await screen.findByText('Connected');
   act(() => tabs());
   expect(fake.paramsOf('socket.disconnect')).toEqual([{ session: fake.session(), forget: true }]);
 });
@@ -398,7 +401,7 @@ it('xếp lại tin đã lưu bằng phím, và gửi ngay từ danh sách mà k
   screen.getByRole('button', { name: /^một/ }).focus();
   await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}');
   expect(current().messages.map(({ id }) => id)).toEqual(['hai', 'một']);
-  await click('Gửi tin một');
+  await click('Send message một');
   await waitFor(() => expect(fake.paramsOf('socket.send')).toHaveLength(1));
   expect(fake.paramsOf('socket.send')[0]).toMatchObject({ message: { text: 'tin một' } });
   expect(current().message.text).toBe('');
@@ -408,10 +411,10 @@ it('tin quá lớn làm đứt kết nối thì có nút tới đúng ô cỡ ti
   const closed = { by: 'tooBig' as const, code: 1009, reason: 'tin 80 MB lớn hơn mức 64 MB' };
   engine({ state: 'closed', closed });
   open();
-  await click('Nối');
-  await click('Tăng cỡ tin lớn nhất');
+  await click('Connect');
+  await click('Raise the largest message size');
   await waitFor(() =>
-    expect(screen.getByLabelText('Cỡ tin lớn nhất', { selector: 'input' })).toHaveFocus(),
+    expect(screen.getByLabelText('Largest message size', { selector: 'input' })).toHaveFocus(),
   );
 });
 
@@ -422,7 +425,7 @@ it('lệnh lưu tin đang ở mục khác thì quay về mục Tin và mở ô �
   useTabs.setState({ active: { type: 'item', id: 'chat' } });
   await userEvent.click(screen.getByRole('tab', { name: 'Params' }));
   act(() => runCommand('socket.saveMessage'));
-  expect(screen.getByRole('textbox', { name: /Tên mới/ })).toHaveValue('xin giá');
+  expect(screen.getByRole('textbox', { name: /New name/ })).toHaveValue('xin giá');
 });
 
 it('nối hỏng vì proxy riêng của collection thì mở đúng cài đặt của collection đó', async () => {
@@ -447,7 +450,7 @@ it('chưa đăng nhập kho ngoài thì chỗ báo lỗi bắt tay mời đăng 
     error: { kind: 'keystoreSignIn', code: '', message: 'x', hint: null, barred: null, keystore },
   });
   const labels = fixesFor('chat', report).map(({ label }) => label);
-  expect(labels).toEqual(['Đăng nhập rồi gửi lại', 'Mở kho']);
+  expect(labels).toEqual(['Sign in and send again', 'Open the store']);
 });
 
 it('bị từ chối vì giá trị giữ từ lâu thì lấy giá trị mới rồi nối lại', async () => {
@@ -455,9 +458,11 @@ it('bị từ chối vì giá trị giữ từ lâu thì lấy giá trị mới 
   const refused = { ...report, response: { ...report.response, status: 401, reason: 'No' } };
   const fake = engine({ state: 'closed', since: null, report: refused as SocketView['report'] });
   open();
-  await click('Nối');
-  expect(await screen.findByText(/“Khóa prod” lấy từ kho cách đây 3 phút/)).toBeInTheDocument();
-  await click('Lấy giá trị mới rồi gửi lại');
+  await click('Connect');
+  expect(
+    await screen.findByText(/“Khóa prod” was fetched from the store 3 minutes ago/),
+  ).toBeInTheDocument();
+  await click('Fetch a fresh value and send again');
   await waitFor(() => expect(fake.paramsOf('socket.connect')).toHaveLength(2));
   expect(fake.paramsOf('request.send')).toEqual([]);
 });
@@ -479,7 +484,7 @@ it('gửi request HTTP tới ws:// bị từ chối thì chỗ báo lỗi cho đ
   const fixes = contributions('sendFixes').flatMap(({ steps }) =>
     steps(id, { error } as SendReport),
   );
-  expect(fixes.map(({ label }) => label)).toEqual(['Đổi thành WebSocket']);
+  expect(fixes.map(({ label }) => label)).toEqual(['Change to WebSocket']);
   act(() => fixes[0]?.run());
   expect(docOf(id)?.doc).toMatchObject({ kind: 'websocket', url: 'ws://a.test' });
 });
@@ -493,7 +498,7 @@ it('request HTTP mang địa chỉ ws:// thì gợi ý đổi sang WebSocket', a
     return Editor ? <Editor id={id} /> : null;
   }
   render(<Active />);
-  expect(screen.getByText('Đây là địa chỉ WebSocket')).toBeInTheDocument();
-  await click('Đổi thành WebSocket');
+  expect(screen.getByText('This is a WebSocket URL')).toBeInTheDocument();
+  await click('Change to WebSocket');
   expect(docOf(id)?.doc).toMatchObject({ kind: 'websocket', url: 'ws://a.test/chat' });
 });

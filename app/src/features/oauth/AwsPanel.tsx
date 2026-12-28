@@ -38,24 +38,28 @@ export function AwsPanel({ auth, onChange, variables, place }: AuthPanelProps) {
   const shared = { auth, variables, place, onChange: change };
   const regionOfProfile = (param: (typeof OTHERS)[number]) =>
     isProfile && param.key === 'region'
-      ? { ...param, placeholder: '', hint: () => t('Để trống thì dùng vùng ghi trong profile.') }
+      ? {
+          ...param,
+          placeholder: '',
+          hint: () => t('Leave empty to use the region in the profile.'),
+        }
       : param;
   return (
     <>
-      <AuthRow label={t('Lấy khóa từ')}>
+      <AuthRow label={t('Keys from')}>
         <Select
-          label={t('Lấy khóa từ')}
+          label={t('Keys from')}
           value={isProfile ? 'profile' : 'typed'}
           options={[
             {
               value: 'typed',
-              label: t('Khóa điền ở đây'),
-              description: t('Access key và secret key, nên để trong biến bí mật.'),
+              label: t('Keys entered here'),
+              description: t('Access key and secret key, best kept in secret variables.'),
             },
             {
               value: 'profile',
-              label: t('Profile trên máy này'),
-              description: t('Đọc ~/.aws như AWS CLI, đăng nhập được bằng AWS SSO.'),
+              label: t('A profile on this machine'),
+              description: t('Reads ~/.aws the way the AWS CLI does. Works with AWS SSO.'),
             },
           ]}
           onChange={choose}
@@ -86,7 +90,7 @@ function Profiles({ onPick }: { onPick: (name: string) => void }) {
           kind="warn"
           actions={
             <Button size="sm" icon={RotateCw} onClick={again}>
-              {t('Đọc lại')}
+              {t('Reload')}
             </Button>
           }
         >
@@ -102,11 +106,11 @@ function Profiles({ onPick }: { onPick: (name: string) => void }) {
                 onSelect: () => onPick(profile.name),
               })),
               '-',
-              { label: t('Đọc lại ~/.aws'), icon: RotateCw, onSelect: again },
+              { label: t('Read ~/.aws again'), icon: RotateCw, onSelect: again },
             ]}
           >
             <Button size="sm" busy={value === null}>
-              {t('Chọn profile')}
+              {t('Choose a profile')}
               <ChevronDown size={13} aria-hidden />
             </Button>
           </Menu>
@@ -118,4 +122,4 @@ function Profiles({ onPick }: { onPick: (name: string) => void }) {
 
 /** Profile chưa dùng được vẫn chọn được, vì lý do đầy đủ hiện ngay dưới các ô. */
 const about = ({ region, needsLogin, problem }: AwsProfileView): string =>
-  problem ? t('Chưa dùng được') : [needsLogin && 'SSO', region].filter(Boolean).join(' · ');
+  problem ? t('Not usable') : [needsLogin && 'SSO', region].filter(Boolean).join(' · ');

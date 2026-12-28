@@ -36,7 +36,7 @@ function SaveButton({ id, work }: { id: string; work: ReturnType<typeof valueWor
       className={styles.act}
       onClick={known.length && environment ? undefined : work.saveToVariable}
     >
-      {t('Lưu vào biến')}
+      {t('Save to variable')}
     </button>
   );
   if (!known.length || !environment) return button;
@@ -46,7 +46,7 @@ function SaveButton({ id, work }: { id: string; work: ReturnType<typeof valueWor
       onSelect: work.withValue(({ text }) => keepInto(item, variable, text)),
     })),
     '-',
-    { label: t('Biến khác…'), onSelect: work.saveToVariable },
+    { label: t('Another variable…'), onSelect: work.saveToVariable },
   ];
   return (
     <Menu side="top" align="end" items={items}>
@@ -84,21 +84,23 @@ export function ValueFoot({ id, body, place, menu, lines }: Props) {
       {work && (
         <>
           <button type="button" className={styles.act} onClick={work.copyPath}>
-            {t('Chép đường dẫn')}
+            {t('Copy path')}
           </button>
           <button type="button" className={styles.act} onClick={work.copyValue}>
-            {t('Chép giá trị')}
+            {t('Copy value')}
           </button>
           <SaveButton id={id} work={work} />
         </>
       )}
       {menu && (
         <Menu side="top" align="end" items={menu}>
-          <IconButton label={t('Làm gì với chỗ này')} icon={Ellipsis} size="sm" />
+          <IconButton label={t('Actions at the cursor')} icon={Ellipsis} size="sm" />
         </Menu>
       )}
       {lines !== null && (
-        <span className={styles.size}>{t('Dài {count} dòng', { count: formatNumber(lines) })}</span>
+        <span className={styles.size}>
+          {t('{count} {count:line|lines}', { count: formatNumber(lines) })}
+        </span>
       )}
     </div>
   );

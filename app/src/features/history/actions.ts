@@ -52,17 +52,17 @@ function moveCursorPast(ids: number[]): void {
 /** Không hỏi lại mà cho hoàn tác. Trả về đã xóa được hay chưa. */
 export async function removeSends(ids: number[]): Promise<boolean> {
   if (!ids.length) return false;
-  const isDone = await attempt(t('Chưa xóa được'), async () => {
+  const isDone = await attempt(t("Couldn't delete it"), async () => {
     await call('history.remove', { ids });
     return true;
   });
   if (!isDone) return false;
   moveCursorPast(ids);
   dropEntries(ids);
-  toast(t('Đã xóa {count} lần gửi khỏi lịch sử', { count: ids.length }), {
+  toast(t('Removed {count} {count:send|sends} from history', { count: ids.length }), {
     action: {
-      label: t('Hoàn tác'),
-      run: () => void attempt(t('Chưa hoàn tác được'), () => call('history.restore', { ids })),
+      label: t('Undo'),
+      run: () => void attempt(t("Couldn't undo"), () => call('history.restore', { ids })),
     },
   });
   return true;
@@ -82,5 +82,5 @@ export async function removeSendOf(id: string, entry: number): Promise<void> {
 
 /** Lần gửi đã ghim không bị dọn đi khi lịch sử đầy, và còn lại khi xóa hết. */
 export async function keepSends(ids: number[], kept: boolean): Promise<void> {
-  await attempt(t('Chưa ghim được'), () => call('history.keep', { ids, kept }));
+  await attempt(t("Couldn't pin"), () => call('history.keep', { ids, kept }));
 }

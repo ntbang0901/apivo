@@ -17,7 +17,7 @@ const places = (findings: ScanFinding[]): ScanSpotRef[] =>
   findings.map(({ item, pointer, from }) => ({ item, pointer, from }));
 
 export async function keepInVariable(findings: ScanFinding[]): Promise<void> {
-  const moved = await attempt(t('Chưa cất được'), () => move(findings, { kind: 'variable' }));
+  const moved = await attempt(t("Couldn't store it"), () => move(findings, { kind: 'variable' }));
   if (moved) announce([{ moved }]);
 }
 
@@ -39,7 +39,9 @@ export async function keepInVault(finding: ScanFinding): Promise<void> {
     <VaultDialog finding={finding} host={hostOf(finding.item)} close={close} />
   ));
   if (!target) return;
-  const moved = await attempt(t('Chưa cất được'), () => withVault(() => move([finding], target)));
+  const moved = await attempt(t("Couldn't store it"), () =>
+    withVault(() => move([finding], target)),
+  );
   if (moved) announce([{ moved }]);
 }
 
@@ -53,10 +55,10 @@ async function setIgnored(findings: ScanFinding[], how: { reason?: string; undo?
 }
 
 export async function ignore(findings: ScanFinding[], reason = ''): Promise<void> {
-  await attempt(t('Chưa bỏ qua được'), async () => {
+  await attempt(t("Couldn't ignore it"), async () => {
     const opened = await setIgnored(findings, { reason });
-    undoable(t('Đã ghi vào {scanList}. Giá trị này sẽ không bị nhắc nữa.'), () =>
-      attempt(t('Chưa hoàn tác được'), () => setIgnored(findings, { undo: true })),
+    undoable(t('Written to {scanList}. This value will not be reported again.'), () =>
+      attempt(t("Couldn't undo"), () => setIgnored(findings, { undo: true })),
     );
     // Bản đang chờ vì bị chặn thì giờ lưu được.
     for (const open of opened) {

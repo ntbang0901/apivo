@@ -14,12 +14,12 @@ import { cancelCall, startCall, useCalls } from './calls';
 import { DefinitionSection } from './definition/DefinitionSection';
 import { GroupSection } from './definition/GroupSection';
 import { readDefinition, useDefinitions } from './definitions';
-import { english } from './english';
 import { GrpcEditor } from './GrpcEditor';
 import { MessageSection } from './message/MessageSection';
 import { MetadataSection } from './sections/MetadataSection';
 import { SettingsSection } from './sections/SettingsSection';
 import { composedMessages, finishSending, say, sayChosen } from './sending';
+import { vietnamese } from './vietnamese';
 
 const isGrpc = (kind: string) => kind === 'grpc';
 
@@ -34,18 +34,18 @@ export const startGrpc = (): string => newDraft(blankGrpc(), parentForNew(), { b
 
 export const grpc: Feature = {
   id: 'grpc',
-  english,
+  vietnamese,
   commands: [
     {
       id: 'grpc.new',
-      title: () => t('Request gRPC mới'),
+      title: () => t('New gRPC request'),
       icon: Network,
       menu: ['file', 101],
       run: () => startGrpc(),
     },
     {
       id: 'grpc.finish',
-      title: () => t('Kết thúc gửi'),
+      title: () => t('Finish sending'),
       icon: CheckCheck,
       enabled: () => running(activeGrpc())?.canSend ?? false,
       menu: ['request', 111],
@@ -53,7 +53,7 @@ export const grpc: Feature = {
     },
     {
       id: 'grpc.sendAll',
-      title: () => t('Gửi hết các tin'),
+      title: () => t('Send all messages'),
       icon: SendHorizontal,
       enabled: () => running(activeGrpc())?.canSend ?? false,
       menu: ['request', 112],
@@ -64,7 +64,7 @@ export const grpc: Feature = {
     },
     {
       id: 'grpc.reload',
-      title: () => t('Tải lại định nghĩa'),
+      title: () => t('Reload definition'),
       icon: RotateCw,
       enabled: () => activeGrpc() !== null,
       menu: ['request', 210],
@@ -74,7 +74,7 @@ export const grpc: Feature = {
   creators: [
     {
       id: 'grpc',
-      title: () => t('Request gRPC'),
+      title: () => t('gRPC request'),
       icon: Network,
       order: 11,
       requestKind: 'gRPC',
@@ -85,12 +85,12 @@ export const grpc: Feature = {
   itemKinds: [
     {
       kind: 'grpc',
-      title: () => t('Request gRPC'),
+      title: () => t('gRPC request'),
       label: 'gRPC',
       blank: () => blankGrpc(),
       from: grpcFromRequest,
       go: {
-        title: (id) => (running(id)?.canSend ? t('Gửi tin') : t('Gọi')),
+        title: (id) => (running(id)?.canSend ? t('Send message') : t('Invoke')),
         enabled: (id) => !running(id) || Boolean(running(id)?.canSend),
         run: (id) => (running(id)?.canSend ? sayChosen(id) : startCall(id)),
       },
@@ -122,7 +122,7 @@ export const grpc: Feature = {
     },
     {
       id: 'definition',
-      title: () => t('Định nghĩa'),
+      title: () => t('Definition'),
       order: 45,
       component: DefinitionSection,
       holds: ['definition'],
@@ -131,7 +131,7 @@ export const grpc: Feature = {
     },
     {
       id: 'settings',
-      title: () => t('Cài đặt'),
+      title: () => t('Settings'),
       order: 60,
       component: SettingsSection,
       holds: ['options', 'settings'],
@@ -142,7 +142,7 @@ export const grpc: Feature = {
   responseSections: [
     {
       id: 'grpc-stream',
-      title: () => t('Các tin'),
+      title: () => t('Messages'),
       order: 5,
       component: StreamSection,
       accepts: isGrpc,
@@ -150,7 +150,7 @@ export const grpc: Feature = {
     },
     {
       id: 'grpc-body',
-      title: () => t('Phản hồi'),
+      title: () => t('Response'),
       order: 10,
       component: GrpcBody,
       accepts: isGrpc,
@@ -174,7 +174,7 @@ export const grpc: Feature = {
     },
     {
       id: 'grpc-network',
-      title: () => t('Mạng'),
+      title: () => t('Network'),
       order: 50,
       component: NetworkSection,
       accepts: isGrpc,

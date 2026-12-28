@@ -29,7 +29,7 @@ export function ExampleHead({ owned: { request, example } }: { owned: OwnedExamp
   };
   return (
     <header className={styles.head}>
-      <nav aria-label={t('Nằm trong')} className={styles.path}>
+      <nav aria-label={t('Located in')} className={styles.path}>
         <button type="button" className={styles.owner} onClick={() => openItem(request)}>
           <ItemName name={shownName(open)} />
         </button>
@@ -38,7 +38,7 @@ export function ExampleHead({ owned: { request, example } }: { owned: OwnedExamp
         {baseline && <BaselineMark />}
       </nav>
       <Button size="sm" icon={FlaskConical} onClick={() => void tryExample(request, id)}>
-        {t('Dùng thử')}
+        {t('Try it')}
       </Button>
       <Button
         size="sm"
@@ -47,18 +47,18 @@ export function ExampleHead({ owned: { request, example } }: { owned: OwnedExamp
         shortcut={saveKeys}
         onClick={() => void save(request)}
       >
-        {t('Lưu')}
+        {t('Save')}
       </Button>
       <Menu
         align="end"
         items={() => [
           ...exampleMenu(request, [id], { hasTryButton: true }),
           '-',
-          { label: t('Nhân bản'), onSelect: () => void copy() },
-          { label: t('Xóa'), danger: true, onSelect: () => void removeExamples(request, [id]) },
+          { label: t('Duplicate'), onSelect: () => void copy() },
+          { label: t('Delete'), danger: true, onSelect: () => void removeExamples(request, [id]) },
         ]}
       >
-        <IconButton label={t('Việc khác với ví dụ này')} icon={MoreHorizontal} size="sm" />
+        <IconButton label={t('More actions for this example')} icon={MoreHorizontal} size="sm" />
       </Menu>
     </header>
   );
@@ -74,7 +74,7 @@ function Name({ value, onChange }: { value: string; onChange: (name: string) => 
     <span className={styles.name} data-text={(text ?? value) || namedOr('')}>
       <PlacedInput
         place="/name"
-        aria-label={t('Tên ví dụ')}
+        aria-label={t('Example name')}
         value={text ?? value}
         placeholder={namedOr('')}
         spellCheck={false}

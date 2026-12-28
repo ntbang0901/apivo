@@ -126,9 +126,9 @@ function Other({ onAdd, onUp }: { onAdd: (name: string) => void; onUp: () => voi
         className={styles.other}
         // Không thì menu mở ra là con trỏ nhảy vào đây, mũi tên và phím chữ không còn chọn method.
         tabIndex={-1}
-        aria-label={t('Method khác')}
+        aria-label={t('Another method')}
         aria-invalid={wrong || undefined}
-        placeholder={t('Gõ method khác')}
+        placeholder={t('Type another method')}
         value={text}
         spellCheck={false}
         autoComplete="off"
@@ -140,7 +140,7 @@ function Other({ onAdd, onUp }: { onAdd: (name: string) => void; onUp: () => voi
       />
       {wrong && (
         <p role="alert" className={styles.wrong}>
-          {t('Tên có ký tự không dùng được')}
+          {t("The name has characters that aren't allowed")}
         </p>
       )}
     </>

@@ -17,17 +17,17 @@ it('đang đợi kho bí mật ngoài thì nói tên kho, xong mới tới lư�
   await waitFor(() => expect(useSends.getState().sending.a).toBeDefined());
   const send = useSends.getState().sending.a?.send ?? '';
   render(<Waiting id="a" />);
-  expect(screen.getByText('Đang chuẩn bị gửi…')).toBeVisible();
+  expect(screen.getByText('Preparing the request…')).toBeVisible();
 
   const reading = (store: string, done: boolean) =>
     act(() => engine.emit({ type: 'readingStore', send, store, done }));
   reading('Vault công ty', false);
   reading('AWS', false);
-  expect(screen.getByText('Đang lấy giá trị từ kho “Vault công ty”…')).toBeVisible();
+  expect(screen.getByText('Reading a value from “Vault công ty”…')).toBeVisible();
   reading('Vault công ty', true);
-  expect(screen.getByText('Đang lấy giá trị từ kho “AWS”…')).toBeVisible();
+  expect(screen.getByText('Reading a value from “AWS”…')).toBeVisible();
   reading('AWS', true);
-  expect(screen.getByText('Đang chuẩn bị gửi…')).toBeVisible();
+  expect(screen.getByText('Preparing the request…')).toBeVisible();
   act(() => engine.emit({ type: 'sending', send, connecting: 'api.test:443' }));
-  expect(screen.getByText('Đang kết nối tới api.test:443…')).toBeVisible();
+  expect(screen.getByText('Connecting to api.test:443…')).toBeVisible();
 });

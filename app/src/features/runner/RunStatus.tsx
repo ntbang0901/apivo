@@ -18,7 +18,7 @@ export function RunStatus() {
   if (asked) {
     return (
       <StatusButton icon={CircleHelp} title={waitingWords(asked)} onClick={answerWaiting}>
-        <strong className={styles.warn}>{t('Đang chờ bạn trả lời')}</strong>
+        <strong className={styles.warn}>{t('Waiting for your answer')}</strong>
       </StatusButton>
     );
   }
@@ -27,17 +27,19 @@ export function RunStatus() {
   const button = (
     <StatusButton
       icon={Play}
-      title={t('Đang chạy {name}', { name: namedOr(first.name) })}
+      title={t('Running {name}', { name: namedOr(first.name) })}
       onClick={() => active.length === 1 && showRun(first.id)}
     >
       {active.length > 1
-        ? t('Đang chạy {count} lần', { count: active.length })
-        : t('Đang chạy {done}/{total}', {
+        ? t('{count} runs going', { count: active.length })
+        : t('Running {done}/{total}', {
             done: formatNumber(done),
             total: formatNumber(planned),
           })}
       {bad > 0 && active.length === 1 && (
-        <strong className={styles.error}>{t('{count} hỏng', { count: formatNumber(bad) })}</strong>
+        <strong className={styles.error}>
+          {t('{count} failed', { count: formatNumber(bad) })}
+        </strong>
       )}
     </StatusButton>
   );

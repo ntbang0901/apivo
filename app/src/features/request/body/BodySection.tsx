@@ -84,11 +84,11 @@ function Dropped({ id }: { id: string }) {
             editDoc<'request'>(id, { settings: { ...settings, alwaysSendBody: true } })
           }
         >
-          {t('Vẫn gửi body')}
+          {t('Send the body anyway')}
         </Button>
       }
     >
-      {t('{method} thường không có body, nên body này sẽ không được gửi.', { method: doc.method })}
+      {t("{method} usually has no body, so this body won't be sent.", { method: doc.method })}
     </Banner>
   );
 }

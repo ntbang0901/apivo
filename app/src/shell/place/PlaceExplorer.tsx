@@ -31,7 +31,7 @@ interface Props {
 /** Đi vào từng collection, folder để chọn nơi lưu, và thấy ở đó đã có gì. */
 export function PlaceExplorer(props: Props) {
   const { at, onGo, creating, onStart, onCreate, places, without = [] } = props;
-  const label = props.label ?? t('Lưu vào');
+  const label = props.label ?? t('Save to');
   const here = useTree();
   const tree = places ?? (here as Places);
   const { collections, nodes } = without.length
@@ -114,11 +114,11 @@ export function PlaceExplorer(props: Props) {
       <nav className={styles.path} aria-label={label}>
         <span className={styles.lead}>{label}</span>
         {path.length === 0 && (
-          <span className={styles.unset}>{t('Chọn một collection hoặc folder')}</span>
+          <span className={styles.unset}>{t('Select a collection or folder')}</span>
         )}
         {path.length > 0 && (
           <button type="button" className={styles.crumb} onClick={() => climb(null)}>
-            {t('Collection')}
+            {t('Collections')}
           </button>
         )}
         {path.map((node, index) => (
@@ -140,14 +140,14 @@ export function PlaceExplorer(props: Props) {
         <div ref={box} className={clsx(styles.box, styles.none)}>
           <EmptyState
             icon={Library}
-            title={t('Chưa có collection nào')}
+            title={t("You don't have any collections yet")}
             actions={
               <Button variant="primary" onClick={onStart}>
-                {t('Tạo collection')}
+                {t('Create collection')}
               </Button>
             }
           >
-            {t('Collection gom các request liên quan lại một chỗ, để dễ tìm và chạy cùng nhau.')}
+            {t('Collections group related requests, so they are easier to find and run together.')}
           </EmptyState>
         </div>
       ) : (
@@ -155,7 +155,7 @@ export function PlaceExplorer(props: Props) {
           <SearchField
             className={styles.search}
             lead={<ListFilter size={14} aria-hidden />}
-            label={t('Tìm collection hoặc folder')}
+            label={t('Find a collection or folder')}
             value={query}
             onChange={setQuery}
             onKeyDown={(event) => {
@@ -190,9 +190,7 @@ export function PlaceExplorer(props: Props) {
             ))}
             {shown.length === 0 && !creating && (
               <p className={styles.empty}>
-                {wanted
-                  ? t('Không tìm thấy gì khớp')
-                  : t('Chưa có gì ở đây, sẽ đặt thẳng vào đây.')}
+                {wanted ? t('Nothing matches') : t('Nothing here yet. It will go here.')}
               </p>
             )}
           </div>
@@ -264,7 +262,7 @@ function NewRow({ inside, start, from, onDone }: NewRowProps) {
     await onDone(name);
     isSending.current = false;
   };
-  const label = inside ? t('Tên folder mới') : t('Tên collection mới');
+  const label = inside ? t('New folder name') : t('New collection name');
   return (
     <div className={clsx(styles.row, styles.new)}>
       <span className={styles.icon}>
@@ -296,7 +294,7 @@ function NewRow({ inside, start, from, onDone }: NewRowProps) {
         disabled={!name.trim()}
         onClick={() => void done(name.trim())}
       >
-        {t('Tạo')}
+        {t('Create')}
       </Button>
     </div>
   );

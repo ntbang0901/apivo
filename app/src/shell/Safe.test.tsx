@@ -36,7 +36,7 @@ test('một phần hỏng thì phần bên cạnh vẫn còn, và lỗi được
       <p>Bên cạnh</p>
     </>,
   );
-  expect(screen.getByText('Phần này gặp lỗi')).toBeVisible();
+  expect(screen.getByText('This part ran into an error')).toBeVisible();
   expect(screen.getByText('Bên cạnh')).toBeVisible();
   expect(engine.paramsOf('app.report')).toEqual([
     expect.objectContaining({ place: 'tab:item', name: 'TypeError' }),
@@ -50,7 +50,7 @@ test('thử lại thì vẽ lại từ đầu', async () => {
     </Safe>,
   );
   isBroken = false;
-  await userEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
   expect(screen.getByText('Nội dung')).toBeVisible();
 });
 
@@ -77,7 +77,7 @@ test('tải lại cửa sổ ghi nốt những gì đang chờ rồi mới tải
       <Fragile />
     </Safe>,
   );
-  await userEvent.click(screen.getByRole('button', { name: 'Tải lại cửa sổ' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Reload window' }));
   expect(reload).toHaveBeenCalledOnce();
 });
 
@@ -94,6 +94,6 @@ test('hộp thoại hỏng thì tự đóng, và nơi mở nó không phải đ�
   });
   expect(answer).toBeUndefined();
   expect(isDialogOpen()).toBe(false);
-  expect((await screen.findAllByText('Hộp thoại vừa gặp lỗi')).length).toBeGreaterThan(0);
+  expect((await screen.findAllByText('The dialog ran into an error')).length).toBeGreaterThan(0);
   expect(engine.paramsOf('app.report')).toHaveLength(1);
 });

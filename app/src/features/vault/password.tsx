@@ -25,10 +25,12 @@ export async function changePassword(code?: string): Promise<void> {
 /** Lỡ tay đóng mất mã thì nói ngay, chứ không để tới lúc quên mật khẩu mới biết. */
 async function giveCode(code: string): Promise<void> {
   if (await showCode(code)) return;
-  toast(t('Bạn chưa cất mã khôi phục'), {
+  toast(t("You haven't stored the recovery code"), {
     kind: 'warn',
-    description: t('Quên mật khẩu mà không có mã thì mọi giá trị trong két mất hẳn.'),
-    action: { label: t('Tạo mã khôi phục mới…'), run: () => void renewCode() },
+    description: t(
+      'If you forget the password without the code, every value in the vault is lost.',
+    ),
+    action: { label: t('Create a new recovery code…'), run: () => void renewCode() },
     timeout: 20_000,
   });
 }
@@ -61,15 +63,15 @@ function PasswordDialog({ isFirst, code, close }: Props) {
   };
   return (
     <Dialog
-      title={isFirst ? t('Đặt mật khẩu cho két') : t('Đổi mật khẩu của két')}
+      title={isFirst ? t('Set a vault password') : t('Change the vault password')}
       description={
         isFirst
           ? t(
-              'Mỗi lần mở app phải gõ một lần. Két tự khóa lại khi lâu không dùng hoặc khi máy ngủ.',
+              "You'll type it once each time you open the app. The vault locks again after a while without use or when the computer sleeps.",
             )
-          : t('Mã khôi phục cũ sẽ hết dùng được, bạn nhận mã mới ngay sau đây.')
+          : t("The old recovery code will stop working. You'll get a new one next.")
       }
-      submitLabel={isFirst ? t('Đặt mật khẩu') : t('Đổi mật khẩu')}
+      submitLabel={isFirst ? t('Set password') : t('Change password')}
       submitDisabled={
         !password || isShort || again !== password || (asksCurrent && !current.trim())
       }
@@ -80,26 +82,26 @@ function PasswordDialog({ isFirst, code, close }: Props) {
       {problem && <Banner kind="error">{problem}</Banner>}
       {asksCurrent && (
         <TextField
-          label={t('Mật khẩu đang dùng, hoặc mã khôi phục')}
+          label={t('Current password or recovery code')}
           type="password"
           value={current}
           onChange={setCurrent}
         />
       )}
       <TextField
-        label={t('Mật khẩu mới')}
+        label={t('New password')}
         type="password"
         value={password}
         onChange={setPassword}
-        error={isShort ? t('Cần ít nhất {count} ký tự', { count: SHORTEST }) : null}
+        error={isShort ? t('Needs at least {count} characters', { count: SHORTEST }) : null}
         autoComplete="new-password"
       />
       <TextField
-        label={t('Gõ lại mật khẩu mới')}
+        label={t('Type the new password again')}
         type="password"
         value={again}
         onChange={setAgain}
-        error={isDifferent ? t('Hai lần gõ khác nhau') : null}
+        error={isDifferent ? t("The two don't match") : null}
         autoComplete="new-password"
       />
     </Dialog>
@@ -109,9 +111,9 @@ function PasswordDialog({ isFirst, code, close }: Props) {
 export async function removePassword(): Promise<void> {
   const done = await openDialog<true>((close) => (
     <ConfirmPassword
-      title={t('Bỏ mật khẩu của két?')}
-      description={t('Từ đó ai mở được app trên máy này là dùng được két.')}
-      submitLabel={t('Bỏ mật khẩu')}
+      title={t('Remove the vault password?')}
+      description={t('Anyone who can open the app on this machine will be able to use the vault.')}
+      submitLabel={t('Remove password')}
       danger
       run={async (current) => {
         await call('vault.clearPassword', { current });
@@ -120,15 +122,15 @@ export async function removePassword(): Promise<void> {
       onClose={() => close()}
     />
   ));
-  if (done) toast(t('Đã bỏ mật khẩu của két'), { kind: 'ok' });
+  if (done) toast(t('Vault password removed'), { kind: 'ok' });
 }
 
 export async function renewCode(): Promise<void> {
   const code = await openDialog<string>((close) => (
     <ConfirmPassword
-      title={t('Tạo mã khôi phục mới')}
-      description={t('Mã cũ hết dùng được ngay sau đó.')}
-      submitLabel={t('Tạo mã')}
+      title={t('Create a new recovery code')}
+      description={t('The old code stops working right away.')}
+      submitLabel={t('Create code')}
       run={async (current) => close((await call('vault.newCode', { current })).code)}
       onClose={() => close()}
     />
@@ -162,7 +164,7 @@ function ConfirmPassword({ run, ...dialog }: ConfirmProps) {
   return (
     <Dialog {...dialog} submitDisabled={!current.trim()} busy={busy} onSubmit={() => void submit()}>
       <TextField
-        label={t('Mật khẩu đang dùng, hoặc mã khôi phục')}
+        label={t('Current password or recovery code')}
         type="password"
         value={current}
         onChange={(text) => {

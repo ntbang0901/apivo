@@ -111,7 +111,7 @@ function Halves({ across, ...halves }: Props) {
         {halves.request}
       </Panel>
       <Divider
-        label={t('Chia chỗ cho request và response')}
+        label={t('Split between request and response')}
         onReset={() => response.current?.resize(across ? '50%' : RESPONSE.usual)}
         onNudge={nudge}
       />

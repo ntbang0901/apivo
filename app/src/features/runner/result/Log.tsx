@@ -31,7 +31,7 @@ function Line({ line }: { line: RunLine }) {
     case 'log': {
       const { level, values } = line;
       const Icon = level in ICONS ? ICONS[level as keyof typeof ICONS] : null;
-      const name = { error: t('Lỗi'), warn: t('Cảnh báo'), info: t('Thông tin') }[level as string];
+      const name = { error: t('Errors'), warn: t('Warnings'), info: t('Info') }[level as string];
       return (
         <Row tone={level} icon={Icon && <Icon size={13} role="img" aria-label={name} />}>
           {values.flatMap(readable).map((value, index) => (
@@ -44,20 +44,25 @@ function Line({ line }: { line: RunLine }) {
     }
     case 'warning':
       return (
-        <Row tone="warn" icon={<TriangleAlert size={13} role="img" aria-label={t('Cảnh báo')} />}>
+        <Row tone="warn" icon={<TriangleAlert size={13} role="img" aria-label={t('Warnings')} />}>
           <LongText text={sentence(line.text)} limit={LONG} />
         </Row>
       );
     case 'retried':
       return (
         <Row tone="warn" icon={<RotateCw size={13} aria-hidden />}>
-          {t('Lần {count} chưa đạt nên gửi lại: {why}', { count: line.attempt, why: line.problem })}
+          {t('Attempt {count} failed, sending again: {why}', {
+            count: line.attempt,
+            why: line.problem,
+          })}
         </Row>
       );
     case 'more':
       return (
         <Row tone="debug">
-          {t('Còn {count} dòng nữa không được giữ lại', { count: formatNumber(line.count) })}
+          {t('{count} more {count:line was|lines were} not kept', {
+            count: formatNumber(line.count),
+          })}
         </Row>
       );
     case 'sent':

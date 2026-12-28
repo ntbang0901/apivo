@@ -43,20 +43,20 @@ export function SidePicker({ tab, label, title, choice, choices, sends, onChange
   };
   const groups: OptionGroup<string>[] = [
     {
-      label: t('Trong khung response'),
-      options: hasReport ? [option({ type: 'shown' }, t('Response đang xem'))] : [],
+      label: t('In the response pane'),
+      options: hasReport ? [option({ type: 'shown' }, t('Response on screen'))] : [],
     },
     {
-      label: t('Ví dụ'),
+      label: t('Examples'),
       options: examples.map(({ id, name, baseline }) =>
         option(
           { type: 'example', id },
-          baseline ? t('{name} (mốc)', { name: namedOr(name) }) : namedOr(name),
+          baseline ? t('{name} (baseline)', { name: namedOr(name) }) : namedOr(name),
         ),
       ),
     },
     {
-      label: t('Các lần gửi'),
+      label: t('Sends'),
       options: sent
         .filter((one) => !hasReport || one.id !== report?.history || chosen.includes(one))
         .map((one) => option({ type: 'sent', sent: one }, sentTitle(one, now, naming))),
@@ -65,11 +65,11 @@ export function SidePicker({ tab, label, title, choice, choices, sends, onChange
   return (
     <SearchSelect
       label={label}
-      search={t('Tìm ví dụ hoặc lần gửi')}
-      nothing={t('Không thấy cái nào khớp')}
+      search={t('Search examples or sends')}
+      nothing={t('No matches')}
       value={choice ? choiceKey(choice) : ''}
       groups={groups}
-      display={title || t('Chọn một response')}
+      display={title || t('Choose a response')}
       className={styles.picker}
       onChange={(key) => {
         const next = options.get(key);

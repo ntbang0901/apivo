@@ -20,10 +20,10 @@ const program = join(
 
 const button = (page: Page, name: string | RegExp) =>
   page.getByRole('button', { name, exact: typeof name === 'string' }).filter({ visible: true });
-const results = (page: Page) => page.getByRole('listbox', { name: 'Kết quả từng request' });
-const detail = (page: Page) => page.getByRole('region', { name: 'Chi tiết dòng đang chọn' });
+const results = (page: Page) => page.getByRole('listbox', { name: 'Results by request' });
+const detail = (page: Page) => page.getByRole('region', { name: 'Details of the selected row' });
 const dialog = (page: Page, name: string) => page.getByRole('dialog', { name });
-const ended = (page: Page) => expect(button(page, 'Chạy lại')).toBeVisible({ timeout: 30_000 });
+const ended = (page: Page) => expect(button(page, 'Rerun')).toBeVisible({ timeout: 30_000 });
 
 type Parts = Parameters<typeof blankRequest>[0];
 
@@ -45,8 +45,8 @@ const prepare = (
 
 async function openSetup(page: Page, name: string): Promise<void> {
   await page.getByRole('treeitem', { name, exact: true }).click({ button: 'right' });
-  await page.getByRole('menuitem', { name: 'Chạy…' }).click();
-  await expect(page.getByRole('region', { name: 'Request sẽ chạy' })).toBeVisible();
+  await page.getByRole('menuitem', { name: 'Run…' }).click();
+  await expect(page.getByRole('region', { name: 'Requests to run' })).toBeVisible();
 }
 
 /** Két có mật khẩu và đang khóa, như sau khi mở lại máy. */
@@ -58,7 +58,7 @@ async function lockedVault(bridge: Bridge, domains: string[] = []): Promise<void
 
 async function unlock(page: Page): Promise<void> {
   const ask = dialog(page, 'Mở khóa két');
-  await ask.getByLabel('Mật khẩu của két').fill(PASSWORD);
+  await ask.getByLabel('Vault password').fill(PASSWORD);
   await page.keyboard.press('Enter');
   await expect(ask).toHaveCount(0);
 }
@@ -97,7 +97,7 @@ test('ba vòng hai luồng: câu hỏi và két mỗi thứ hỏi một lần, c
   const page = await openApp();
   await openSetup(page, 'Kho');
 
-  await button(page, 'Chạy 1 request').click();
+  await button(page, 'Run 1 request').click();
   const ask = dialog(page, 'Điền trước khi chạy');
   await ask.getByRole('textbox', { name: 'Mã OTP' }).fill('482913');
   expect(server.received).toHaveLength(0);
@@ -111,7 +111,7 @@ test('ba vòng hai luồng: câu hỏi và két mỗi thứ hỏi một lần, c
     Array(3).fill(VALUE),
   );
 
-  await button(page, 'Chạy lại 1 cái hỏng').click();
+  await button(page, 'Rerun 1 failed').click();
   await expect(ask.getByRole('textbox', { name: 'Mã OTP' })).toHaveValue('482913');
   await ask.getByRole('button', { name: 'Chạy' }).click();
   await expect(page.getByText('1/1 request')).toBeVisible();
@@ -123,7 +123,7 @@ test('ba vòng hai luồng: câu hỏi và két mỗi thứ hỏi một lần, c
     await tab.click();
     expect(await page.content()).not.toContain(VALUE);
   }
-  await detail(page).getByRole('tab', { name: 'Mạng' }).click();
+  await detail(page).getByRole('tab', { name: 'Network' }).click();
 
   const [latest] = await workspace.call('run.list');
   if (!latest) throw new Error('chưa có lần chạy nào');
@@ -149,7 +149,7 @@ test('request đăng nhập ở collection khác có câu hỏi: ba vòng hỏi 
   });
   const shop = await collection(workspace, 'Kho');
   await put(workspace, shop, {
-    name: 'Xem',
+    name: 'View',
     url: `${server.url}/books`,
     auth: { type: 'loginRequest', request: login, path: '$.token' },
   });
@@ -157,11 +157,11 @@ test('request đăng nhập ở collection khác có câu hỏi: ba vòng hỏi 
   const page = await openApp();
   await openSetup(page, 'Kho');
 
-  await button(page, 'Chạy 1 request').click();
+  await button(page, 'Run 1 request').click();
   const ask = dialog(page, 'Điền cho “Đăng nhập”');
   await ask.getByRole('textbox', { name: 'Mã OTP' }).fill('112233');
   expect(server.received).toHaveLength(0);
-  await ask.getByRole('button', { name: 'Gửi' }).click();
+  await ask.getByRole('button', { name: 'Send' }).click();
   await ended(page);
   await expect(page.getByText('3/3 request')).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -182,14 +182,14 @@ test('môi trường thật: thôi ở hộp xác nhận thì server không nh�
     careful: true,
   });
   const shop = await collection(workspace, 'Kho');
-  await put(workspace, shop, { name: 'Xem', url: `${server.url}/books?ma={{?Mã}}` });
+  await put(workspace, shop, { name: 'View', url: `${server.url}/books?ma={{?Mã}}` });
   await prepare(workspace, shop, { environment: live, iterations: 2 });
   const page = await openApp();
   await openSetup(page, 'Kho');
 
-  await button(page, 'Chạy 1 request').click();
+  await button(page, 'Run 1 request').click();
   const ask = dialog(page, 'Chạy trong Thật?');
-  await expect(ask).toContainText('Sắp gửi 2 request, số vòng: 2.');
+  await expect(ask).toContainText('About to send 2 requests, iterations: 2.');
   await expect(ask.getByRole('textbox', { name: 'Mã' })).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -207,7 +207,7 @@ test('két chặn máy chưa ghi: cho phép ngay ở dòng lỗi rồi dòng đ�
   await bridge.call('vault.add', { name: 'Khóa', value: VALUE, domains: ['api.example.com'] });
   const shop = await collection(workspace, 'Kho');
   await put(workspace, shop, {
-    name: 'Xem',
+    name: 'View',
     url: `${server.url}/books`,
     headers: [blankField({ name: 'X-Khoa', value: '{{vault:Khóa}}' })],
     scripts: {
@@ -218,15 +218,15 @@ test('két chặn máy chưa ghi: cho phép ngay ở dòng lỗi rồi dòng đ�
   await prepare(workspace, shop);
   const page = await openApp();
   await openSetup(page, 'Kho');
-  await button(page, 'Chạy 1 request').click();
+  await button(page, 'Run 1 request').click();
   await ended(page);
   expect(server.received).toHaveLength(0);
 
   await results(page).getByRole('option').first().click();
   // Phép kiểm tra vẫn chạy dù request không đi, nên phải nói vì sao nó hỏng.
-  await expect(detail(page)).toContainText('phép kiểm tra nào cần response đều hỏng theo');
+  await expect(detail(page)).toContainText('any test that needs a response failed with it');
   const { host } = new URL(server.url);
-  await expect(detail(page).getByRole('button', { name: 'Mở trong két' })).toBeVisible();
+  await expect(detail(page).getByRole('button', { name: 'Open in the vault' })).toBeVisible();
   await detail(page)
     .getByRole('button', { name: `Cho phép ${host} rồi chạy lại dòng này` })
     .click();
@@ -246,31 +246,31 @@ test('script gặp két khóa: cất câu hỏi bằng Escape, không mở thì 
   const shop = await collection(workspace, 'Kho');
   const code = "pm.test('có khóa', async () => pm.expect(await pm.vault.get('Khóa')).to.be.ok);";
   await put(workspace, shop, {
-    name: 'Xem',
+    name: 'View',
     url: `${server.url}/books`,
     scripts: { beforeRequest: '', afterResponse: code },
   });
   await prepare(workspace, shop);
   const page = await openApp();
   await openSetup(page, 'Kho');
-  await button(page, 'Chạy 1 request').click();
-  await button(page, 'Luôn cho phép với collection này').click();
+  await button(page, 'Run 1 request').click();
+  await button(page, 'Always allow for this collection').click();
   const ask = dialog(page, 'Mở khóa két');
   await expect(ask).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(ask).toHaveCount(0);
-  await expect(page.getByText('Đang chờ bạn mở khóa két')).toBeVisible();
+  await expect(page.getByText('Waiting for you to unlock the vault')).toBeVisible();
   await page.keyboard.press('Meta+k');
   await page.keyboard.type('Trả lời lần chạy');
   await page.keyboard.press('Enter');
-  await ask.getByRole('button', { name: 'Hủy' }).click();
+  await ask.getByRole('button', { name: 'Cancel' }).click();
   await ended(page);
 
   await page.keyboard.press('F8');
-  await expect(detail(page)).toContainText('script chưa lấy được giá trị nó cần');
-  await detail(page).getByRole('button', { name: 'Mở khóa két rồi chạy lại dòng này' }).click();
+  await expect(detail(page)).toContainText('the script could not get the value it needs');
+  await detail(page).getByRole('button', { name: 'Unlock the vault and rerun this row' }).click();
   await unlock(page);
-  await expect(results(page).getByRole('option', { name: /^Đạt/ })).toBeVisible();
+  await expect(results(page).getByRole('option', { name: /^Passed/ })).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   expect(await page.content()).not.toContain(VALUE);
 });
@@ -303,7 +303,7 @@ test('lệnh cho CI chạy được bằng s1post thật với đúng những bi
   const shown = dialog(page, 'Lệnh cho CI');
   const command = (await shown.locator('pre').textContent()) ?? '';
   await expect(shown).toContainText('M__OTP (Mã OTP)');
-  await expect(shown).toContainText('Máy chạy cần két có các mục: Khóa.');
+  await expect(shown).toContainText('The machine needs a vault with these items: Khóa.');
   await expect(shown).toContainText('--allow-vault-scripts');
   expect(command).not.toContain(VALUE);
 
@@ -335,14 +335,14 @@ test('script viết sai thì mở dòng đó là thấy ngay lỗi của script'
 }) => {
   const shop = await collection(workspace, 'Kho');
   await put(workspace, shop, {
-    name: 'Xem',
+    name: 'View',
     url: `${server.url}/books`,
     scripts: { beforeRequest: 'throw new Error("chưa có mã đơn")', afterResponse: '' },
   });
   await prepare(workspace, shop);
   const page = await openApp();
   await openSetup(page, 'Kho');
-  await button(page, 'Chạy 1 request').click();
+  await button(page, 'Run 1 request').click();
   await ended(page);
   await page.keyboard.press('F8');
   await expect(detail(page)).toContainText('chưa có mã đơn');
@@ -356,19 +356,19 @@ test('chứng chỉ sắp hết hạn của server có trong trang tổng kết'
   const secure = await startSelfSigned(bridge.folder);
   try {
     const shop = await collection(workspace, 'Kho');
-    await put(workspace, shop, { name: 'Xem', url: secure.url });
+    await put(workspace, shop, { name: 'View', url: secure.url });
     const settings = await workspace.call('settings.get');
     const send = { ...settings.send, verifyTls: false };
     await workspace.call('settings.set', { settings: { ...settings, send } });
     await prepare(workspace, shop);
     const page = await openApp();
     await openSetup(page, 'Kho');
-    await button(page, 'Chạy 1 request').click();
+    await button(page, 'Run 1 request').click();
     await ended(page);
-    const summary = page.getByRole('region', { name: 'Tổng kết' });
-    await expect(summary.getByText('Chứng chỉ của server')).toBeVisible();
+    const summary = page.getByRole('region', { name: 'Summary' });
+    await expect(summary.getByText('Server certificates')).toBeVisible();
     await expect(summary).toContainText('127.0.0.1');
-    await expect(summary).toContainText('hết hạn vào');
+    await expect(summary).toContainText('expires on');
   } finally {
     secure.stop();
   }

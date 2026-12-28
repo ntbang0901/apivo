@@ -30,17 +30,17 @@ export function partKind(kind: string): string {
 
 /** Khóa của monitor, file dùng chung và `s1post.yaml`, cùng những file đi theo một mock. */
 const BESIDE_PARTS: Record<string, () => string> = {
-  text: () => t('Nội dung'),
-  data: () => t('Nội dung'),
-  tooLarge: () => t('Nội dung'),
-  files: () => t('Code và dữ liệu'),
-  targets: () => t('Thứ được chạy'),
-  known: () => t('Request đã chọn'),
-  schedule: () => t('Lịch chạy'),
-  run: () => t('Cách chạy§đã lưu'),
-  send: () => t('Cách gửi'),
-  alert: () => t('Thông báo'),
-  headerPresets: () => t('Mẫu header'),
+  text: () => t('Content'),
+  data: () => t('Content'),
+  tooLarge: () => t('Content'),
+  files: () => t('Code and data'),
+  targets: () => t('Targets'),
+  known: () => t('Selected requests'),
+  schedule: () => t('Schedule'),
+  run: () => t('Saved runs'),
+  send: () => t('Sending'),
+  alert: () => t('Notifications'),
+  headerPresets: () => t('Header presets'),
 };
 
 /** Tên một trường đang đụng, như người dùng thấy ở khung soạn. */
@@ -54,35 +54,39 @@ const time = (at: number) => {
   );
 };
 
-const unsent = (count: number) => t('còn {count} thay đổi chưa gửi', { count });
+const unsent = (count: number) => t('{count} unsent {count:change|changes}', { count });
 
 /** Một dòng nói đang đồng bộ tới đâu, cho thanh dưới và đầu mục Đồng bộ. */
 export function statusOf(state: LinkState): StatusWords {
   const { phase, pending, questions, why, held, syncedAt } = state;
   if (phase === 'stopped' && why === 'removals') {
     const count = state.removals.length;
-    return { icon: TriangleAlert, text: t('{count} mục biến mất', { count }), alert: true };
+    return {
+      icon: TriangleAlert,
+      text: t('{count} missing {count:item|items}', { count }),
+      alert: true,
+    };
   }
   if (questions > 0) {
     return {
       icon: TriangleAlert,
-      text: t('{count} chỗ cần chọn', { count: questions }),
+      text: t('{count} {count:conflict|conflicts}', { count: questions }),
       alert: true,
     };
   }
-  if (phase === 'signedOut') return { icon: KeyRound, text: t('Đã đăng xuất'), alert: true };
+  if (phase === 'signedOut') return { icon: KeyRound, text: t('Signed out'), alert: true };
   if (phase === 'stopped') {
-    const text = why === 'gone' ? t('Không còn workspace trên server') : t('Đồng bộ đang dừng');
+    const text = why === 'gone' ? t('Workspace not on server') : t('Sync stopped');
     return { icon: TriangleAlert, text, alert: true };
   }
   if (phase === 'offline') {
-    const text = pending > 0 ? `${t('Mất mạng')}, ${unsent(pending)}` : t('Mất mạng');
+    const text = pending > 0 ? `${t('Offline')}, ${unsent(pending)}` : t('Offline');
     return { icon: CloudOff, text };
   }
-  if (phase === 'paused') return { icon: Pause, text: t('Đồng bộ đang tạm dừng') };
+  if (phase === 'paused') return { icon: Pause, text: t('Sync paused') };
   if (phase === 'working') {
     const text =
-      pending > 0 ? t('Đang gửi {count} thay đổi', { count: pending }) : t('Đang đồng bộ');
+      pending > 0 ? t('Sending {count} {count:change|changes}', { count: pending }) : t('Syncing');
     return { icon: RefreshCw, text, spinning: true };
   }
   if (pending > 0)
@@ -90,8 +94,8 @@ export function statusOf(state: LinkState): StatusWords {
   // Còn thứ chưa ghép hay chưa gửi được thì không nói "đã đồng bộ" trống không.
   if (syncedAt && held > 0) {
     const values = { time: time(syncedAt), count: held };
-    return { icon: CircleDashed, text: t('Đã đồng bộ {time}, {count} mục đang chờ', values) };
+    return { icon: CircleDashed, text: t('Synced {time}, {count} waiting', values) };
   }
-  const text = syncedAt ? t('Đã đồng bộ {time}', { time: time(syncedAt) }) : t('Chưa đồng bộ');
+  const text = syncedAt ? t('Synced {time}', { time: time(syncedAt) }) : t('Not synced yet');
   return { icon: syncedAt ? CircleCheck : CircleDashed, text };
 }

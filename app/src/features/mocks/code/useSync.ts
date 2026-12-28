@@ -35,7 +35,7 @@ export function useSync(id: string, doc: MockDoc) {
   }, [id, from, isDirty, version]);
 
   const choose = async (how: SyncChoice) => {
-    const next = await attempt(t('Chưa cập nhật được code'), () =>
+    const next = await attempt(t("Couldn't update the code"), () =>
       call('mock.sync', { mock: id, how }),
     );
     if (next) setFound(next);

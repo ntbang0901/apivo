@@ -17,12 +17,12 @@ import { addSources, changeText, readRepo, takeText, useImport } from './state';
 const TYPING_DELAY = 600;
 
 export async function pickFiles(): Promise<void> {
-  const paths = await platform.pickFiles({ title: t('Chọn file để nhập'), many: true });
+  const paths = await platform.pickFiles({ title: t('Choose files to import'), many: true });
   await addSources(paths.map((path) => ({ type: 'path', path })));
 }
 
 export async function pickFolder(): Promise<void> {
-  const path = await platform.pickFolder({ title: t('Chọn thư mục để nhập') });
+  const path = await platform.pickFolder({ title: t('Choose a folder to import') });
   if (path) await addSources([{ type: 'path', path }]);
 }
 
@@ -66,23 +66,23 @@ export function InputStep() {
         <FolderInput size={28} strokeWidth={1.5} aria-hidden className={styles.picture} />
         <div className={styles.lead}>
           {target
-            ? t('Kéo file hoặc thư mục vào đây để nhập vào “{name}”', { name: target })
-            : t('Kéo file hoặc thư mục vào đây')}
+            ? t('Drop files or folders here to import into “{name}”', { name: target })
+            : t('Drop files or folders here')}
         </div>
         <div className={styles.buttons}>
           <Button icon={File} onClick={() => void pickFiles()}>
-            {t('Chọn file')}
+            {t('Choose files')}
           </Button>
           <Button icon={FolderOpen} onClick={() => void pickFolder()}>
-            {t('Chọn thư mục')}
+            {t('Choose a folder')}
           </Button>
         </div>
       </div>
       <label className={styles.paste}>
         <span className={styles.label}>
           {takesCurl
-            ? t('Hoặc dán lệnh cURL, nội dung file, địa chỉ web hay địa chỉ repo Git')
-            : t('Hoặc dán nội dung file, địa chỉ web hay địa chỉ repo Git')}
+            ? t('Or paste a cURL command, file content, a URL or a Git repository URL')
+            : t('Or paste file content, a URL or a Git repository URL')}
         </span>
         <textarea
           data-import-text
@@ -114,20 +114,22 @@ export function InputStep() {
         <div className={styles.address}>
           <span>
             {isPath(text)
-              ? t('Đây là một đường dẫn trên máy này. App sẽ đọc những gì ở đó để xem trước.')
-              : t('Đây là một địa chỉ. App sẽ tải nội dung ở đó về để xem trước.')}
+              ? t(
+                  'This is a path on this machine. The app will read what is there so you can preview it.',
+                )
+              : t('This is a URL. The app will download its content for a preview.')}
           </span>
           <Button
             size="sm"
             shortcut="Enter"
             onClick={() => (address ? void takeText(text) : read(text))}
           >
-            {isPath(text) ? t('Đọc') : t('Tải về')}
+            {isPath(text) ? t('Read') : t('Download')}
           </Button>
         </div>
       ) : (
         names.length > 0 && (
-          <p className={styles.formats}>{t('Đọc được: {names}', { names: names.join(', ') })}</p>
+          <p className={styles.formats}>{t('Reads: {names}', { names: names.join(', ') })}</p>
         )
       )}
     </div>

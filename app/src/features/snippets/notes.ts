@@ -3,22 +3,23 @@ import { sentence, t } from '@/i18n';
 import { authName } from '../parts/authKinds';
 
 const GAPS: Record<Gap, () => string> = {
-  redirects: () => t('Thư viện này không tự đi theo chuyển hướng.'),
-  alwaysRedirects: () => t('Thư viện này luôn tự đi theo chuyển hướng.'),
-  timeout: () => t('Thư viện này không đặt được giới hạn thời gian.'),
-  insecure: () => t('Thư viện này không bỏ qua được bước kiểm chứng chỉ TLS.'),
-  http2: () => t('Thư viện này không chọn được HTTP/2.'),
-  pickFile: () =>
-    t('Trình duyệt chỉ đọc được file người dùng chọn, nên trang phải có ô chọn file.'),
-  formFiles: () => t('Lệnh này không gửi được file trong form, nên mã thiếu các file đó.'),
-  partDetails: () => t('Không đặt được tên file hoặc kiểu nội dung riêng cho từng phần của form.'),
-  textPartType: () => t('Không đặt được kiểu nội dung cho phần chữ của form.'),
-  method: () => t('Thư viện này không nhận method tự đặt.'),
-  headerLetters: () => t('Thư viện này báo lỗi khi header có chữ có dấu.'),
-  emptyHeader: () => t('Thư viện này bỏ mất header không có giá trị.'),
+  redirects: () => t('This library does not follow redirects on its own.'),
+  alwaysRedirects: () => t('This library always follows redirects.'),
+  timeout: () => t('This library has no time limit.'),
+  insecure: () => t('This library cannot skip checking the TLS certificate.'),
+  http2: () => t('This library cannot be told to use HTTP/2.'),
+  pickFile: () => t('Browsers only read files the user picks, so the page needs a file input.'),
+  formFiles: () => t('This command cannot send files in a form, so the code leaves them out.'),
+  partDetails: () => t('File names and content types cannot be set for each part of the form.'),
+  textPartType: () => t('The content type of text parts in the form cannot be set.'),
+  method: () => t('This library does not accept custom methods.'),
+  headerLetters: () => t('This library fails when a header contains accented letters.'),
+  emptyHeader: () => t('This library drops headers without a value.'),
   browserHeader: () =>
-    t('Trình duyệt không cho trang web tự đặt vài header của request này, như Cookie hay Host.'),
-  bodyOfGet: () => t('Thư viện này bỏ body của GET và HEAD.'),
+    t(
+      'Browsers do not let a page set some of the headers in this request, such as Cookie or Host.',
+    ),
+  bodyOfGet: () => t('This library drops the body of GET and HEAD.'),
 };
 
 const loginName = (type: string) => authName({ type });
@@ -38,31 +39,36 @@ export function explain(notes: SnippetNote[]) {
         wrong.push(sentence(note.text));
         break;
       case 'missing':
-        wrong.push(t('Chưa có giá trị cho {names}.', { names: places(note.names) }));
+        wrong.push(t('No value yet for {names}.', { names: places(note.names) }));
         break;
       case 'secrets':
-        hidden.push(t('Biến bí mật còn để tên: {names}.', { names: places(note.names) }));
+        hidden.push(
+          t('Secret variables are left as names: {names}.', { names: places(note.names) }),
+        );
         break;
       case 'masked':
-        hidden.push(t('Giá trị nhạy cảm gõ thẳng trong request đã đổi thành ****.'));
+        hidden.push(t('Sensitive values typed into the request were replaced with ****.'));
         break;
       case 'loginMasked':
         hidden.push(
-          t('Phần xác thực {login} được tính từ bí mật nên đã đổi thành ****.', {
+          t('The {login} part is computed from secrets, so it was replaced with ****.', {
             login: loginName(note.login),
           }),
         );
         break;
       case 'loginUnfilled':
         wrong.push(
-          t('Phần xác thực {login} còn là **** vì phải có đủ giá trị mới tính được.', {
-            login: loginName(note.login),
-          }),
+          t(
+            'The {login} part is still **** because it can only be computed once every value is known.',
+            {
+              login: loginName(note.login),
+            },
+          ),
         );
         break;
       case 'loginUnsupported':
         wrong.push(
-          t('Thư viện này không làm được xác thực {login}, nên mã chưa có phần đó.', {
+          t("This library can't do {login}, so the code leaves it out.", {
             login: loginName(note.login),
           }),
         );
@@ -71,30 +77,33 @@ export function explain(notes: SnippetNote[]) {
         if (note.login === 'awsv4') {
           wrong.push(
             t(
-              'Khóa AWS lấy từ profile trên máy này nên mã ghi ****. Hãy dùng SDK của AWS, hoặc ký bằng khóa của người chạy mã.',
+              'The AWS keys come from a profile on this machine, so the code has ****. Use the AWS SDK, or sign with the keys of whoever runs it.',
             ),
           );
           break;
         }
         wrong.push(
-          t('Token của {login} chưa có nên mã ghi ****. Lấy token rồi sinh lại mã.', {
-            login: loginName(note.login),
-          }),
+          t(
+            'The {login} token is missing, so the code has ****. Get a token and generate the code again.',
+            {
+              login: loginName(note.login),
+            },
+          ),
         );
         break;
       case 'loginExpires':
         others.push(
-          t('Chữ ký {login} vừa tính lúc này, có thể hết hạn sau ít phút.', {
+          t('The {login} signature was computed just now and may expire in a few minutes.', {
             login: loginName(note.login),
           }),
         );
         break;
       case 'scripts':
-        others.push(t('Script chạy trước khi gửi không có trong mã.'));
+        others.push(t('Scripts that run before sending are not part of the code.'));
         break;
       case 'cookies':
         others.push(
-          t('Khi gửi, app tự kèm cookie đã lưu: {names}. Mã không có các cookie này.', {
+          t('When sending, the app adds saved cookies: {names}. The code leaves them out.', {
             names: note.names.join(', '),
           }),
         );
@@ -102,7 +111,7 @@ export function explain(notes: SnippetNote[]) {
       case 'embedded':
         wrong.push(
           t(
-            '{names} nằm ngay trong request nên chưa có trên máy. Lưu ra máy bằng nút cạnh tên file ở tab Body rồi hãy chạy mã.',
+            '{names} is kept inside the request, not on this machine. Save it with the button next to the file name in the Body tab before running the code.',
             { names: note.names.join(', ') },
           ),
         );
@@ -110,15 +119,15 @@ export function explain(notes: SnippetNote[]) {
       case 'unchosen':
         wrong.push(
           note.names.length
-            ? t('Ô {names} chưa chọn file, nên mã ghi tạm /path/to/file.', {
+            ? t('No file is chosen for {names}, so the code uses /path/to/file for now.', {
                 names: quoted(note.names),
               })
-            : t('Body chưa chọn file, nên mã ghi tạm /path/to/file.'),
+            : t('No file is chosen for the body, so the code uses /path/to/file for now.'),
         );
         break;
       case 'files':
         others.push(
-          t('Đường dẫn file trong mã tính từ thư mục {folder}, nên hãy chạy mã ở đó.', {
+          t('File paths in the code start from the folder {folder}, so run it there.', {
             folder: note.folder,
           }),
         );

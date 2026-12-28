@@ -37,10 +37,10 @@ export function Summary({ id, onNetwork, children }: Props) {
           {
             {
               answered: '',
-              failed: t('Không có response'),
-              notSent: t('Chưa gửi'),
-              skipped: t('Đã bỏ qua'),
-              cancelled: t('Đã hủy'),
+              failed: t('No response'),
+              notSent: t('Not sent'),
+              skipped: t('Skipped'),
+              cancelled: t('Canceled'),
             }[state]
           }
         </Badge>
@@ -56,7 +56,7 @@ export function Summary({ id, onNetwork, children }: Props) {
   return (
     <>
       <HoverCard
-        label={t('Mã trạng thái')}
+        label={t('Status code')}
         content={(close) => <StatusCard id={id} report={report} onLeave={close} />}
       >
         <StatusPill tone={httpTone(status)}>
@@ -67,11 +67,11 @@ export function Summary({ id, onNetwork, children }: Props) {
       </HoverCard>
       {wasSent && (
         <span className={styles.item} data-shed="6">
-          <HoverCard label={t('Thời gian')} content={<TimeCard report={report} />}>
+          <HoverCard label={t('Time')} content={<TimeCard report={report} />}>
             <button
               type="button"
               className={styles.number}
-              aria-label={`${t('Thời gian')}: ${formatMs(report.elapsed)}`}
+              aria-label={`${t('Time')}: ${formatMs(report.elapsed)}`}
             >
               {formatMs(report.elapsed)}
             </button>
@@ -79,11 +79,11 @@ export function Summary({ id, onNetwork, children }: Props) {
         </span>
       )}
       <span className={styles.item} data-shed="5">
-        <HoverCard label={t('Dung lượng')} content={<SizeCard report={report} />}>
+        <HoverCard label={t('Size')} content={<SizeCard report={report} />}>
           <button
             type="button"
             className={styles.number}
-            aria-label={`${t('Dung lượng')}: ${formatBytes(receivedBytes(report))}`}
+            aria-label={`${t('Size')}: ${formatBytes(receivedBytes(report))}`}
           >
             {formatBytes(receivedBytes(report))}
           </button>
@@ -93,7 +93,7 @@ export function Summary({ id, onNetwork, children }: Props) {
         // Chứng chỉ có vấn đề thì không bao giờ bớt, vì người dùng sẽ không tự mở ra xem.
         <span className={styles.item} data-shed={isOdd ? undefined : 9}>
           <HoverCard
-            label={t('Kết nối')}
+            label={t('Connection')}
             content={(close) => (
               <NetworkCard
                 report={report}
@@ -123,7 +123,7 @@ function NetworkButton({ report, ...rest }: { report: SendReport } & ComponentPr
   return (
     <button
       type="button"
-      aria-label={isOdd ? t('Kết nối, chứng chỉ có vấn đề') : t('Kết nối')}
+      aria-label={isOdd ? t('Connection, certificate problem') : t('Connection')}
       className={isOdd ? styles.odd : styles.number}
       {...rest}
     >
@@ -136,7 +136,7 @@ function More({ id, report }: { id: string; report: SendReport }) {
   if (!contributions('responseMenus').length) return null;
   return (
     <Menu align="end" items={() => responseMenu(id, report)}>
-      <IconButton label={t('Việc khác với response')} icon={Ellipsis} size="sm" />
+      <IconButton label={t('More actions for the response')} icon={Ellipsis} size="sm" />
     </Menu>
   );
 }

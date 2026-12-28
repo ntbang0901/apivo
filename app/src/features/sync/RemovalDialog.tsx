@@ -32,9 +32,9 @@ function Removals({ close }: { close: () => void }) {
   const count = removals.length;
   return (
     <Dialog
-      title={t('{count} mục đã biến mất khỏi máy này', { count })}
+      title={t('{count} {count:item is|items are} missing from this machine', { count })}
       description={t(
-        'App không xóa chúng. Có thể do đổi nhánh Git, rút ổ đĩa hay xóa nhầm thư mục. Server chưa bị đụng tới.',
+        "They weren't deleted in the app. This can happen after switching Git branches, disconnecting a drive or deleting a folder. Nothing on the server has changed.",
       )}
       size="md"
       waiting={busy !== null}
@@ -48,7 +48,7 @@ function Removals({ close }: { close: () => void }) {
             disabled={busy !== null || count === 0}
             onClick={() => void answer(false)}
           >
-            {t('Lấy lại {count} mục', { count })}
+            {t('Restore {count} {count:item|items}', { count })}
           </Button>
           <Button
             variant="danger"
@@ -56,7 +56,7 @@ function Removals({ close }: { close: () => void }) {
             disabled={busy !== null || count === 0}
             onClick={() => void answer(true)}
           >
-            {t('Xóa cả trên server')}
+            {t('Delete from server')}
           </Button>
         </>
       }

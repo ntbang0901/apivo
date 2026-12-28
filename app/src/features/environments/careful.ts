@@ -31,14 +31,14 @@ async function beforeSend(
   const others = changing.map((one) => ({ method: one.method ?? 'gRPC', name: namedOr(one.name) }));
   const list = others.length > FEW ? others : undefined;
   const later = along?.chosenLater
-    ? t('Có script chọn request lúc đang chạy, nên còn có thể gửi thêm và làm đổi dữ liệu.')
+    ? t('A script also picks requests while it runs, and those may change data on the server.')
     : '';
   const sent = list
-    ? t('Lần gửi này có thể còn gửi kèm {count} request, làm đổi dữ liệu ở server:', {
+    ? t('It may also send {count} requests that change data on the server:', {
         count: list.length,
       })
     : others.length > 0 &&
-      t('Lần gửi này có thể còn gửi kèm {list}, làm đổi dữ liệu ở server.', {
+      t('This send can also send {list}, which may change data on the server.', {
         list: others.map(({ method, name }) => `${method} ${name}`).join(', '),
       });
   // The list stands below the message, so what announces it comes last.
@@ -54,38 +54,38 @@ const mayChange = ({ method }: { method: string | null }): boolean =>
 
 /** Nothing says what a server does with a message, so every message counts as one that may change data. */
 const messageWarning = (name: string, also: string): Warning => ({
-  title: t('Gửi tin trong {name}?', { name }),
+  title: t('Send a message in {name}?', { name }),
   message: join(
     t(
-      'Đây là môi trường thật, và tin gửi đi có thể đổi dữ liệu ở server. Chỉ hỏi một lần cho mỗi lần nối.',
+      'This is a production environment, and messages may change data on the server. Asked once per connection.',
     ),
     also,
   ),
-  confirmLabel: t('Vẫn gửi'),
+  confirmLabel: t('Send anyway'),
 });
 
 function warningOf(doc: Doc, also: string, name: string): Warning | null {
   if (doc.kind === 'grpc') {
     const method = doc.method.trim().split('/').at(-1) ?? '';
-    const own = t('Đây là môi trường thật, và lời gọi này có thể đổi dữ liệu ở server.');
+    const own = t('This is a production environment, and this call can change data on the server.');
     return {
-      title: t('Gọi {method} trong {name}?', { method, name }),
+      title: t('Call {method} in {name}?', { method, name }),
       message: join(own, also),
-      confirmLabel: t('Vẫn gọi'),
+      confirmLabel: t('Call anyway'),
     };
   }
   const method = doc.kind === 'request' ? doc.method.trim().toUpperCase() : '';
   const isOwn = doc.kind === 'request' && mayChange({ method });
   if (!isOwn && !also) return null;
   const own = isOwn
-    ? t('Đây là môi trường thật, và {method} có thể đổi dữ liệu ở server.', { method })
-    : t('Đây là môi trường thật.');
+    ? t('This is a production environment, and {method} may change data on the server.', { method })
+    : t('This is a production environment.');
   return {
     title: method
-      ? t('Gửi {method} trong {name}?', { method, name })
-      : t('Gửi trong {name}?', { name }),
+      ? t('Send {method} in {name}?', { method, name })
+      : t('Send in {name}?', { name }),
     message: join(own, also),
-    confirmLabel: t('Vẫn gửi'),
+    confirmLabel: t('Send anyway'),
   };
 }
 
@@ -102,11 +102,14 @@ async function beforeRun(
   if (!environment?.careful) return null;
   const { requests, iterations } = await call('run.size', run);
   return {
-    title: t('Chạy trong {name}?', { name: namedOr(environment.name) }),
-    message: t('Đây là môi trường thật. Sắp gửi {requests} request, số vòng: {iterations}.', {
-      requests: formatNumber(requests),
-      iterations: formatNumber(iterations),
-    }),
-    confirmLabel: t('Vẫn chạy'),
+    title: t('Run in {name}?', { name: namedOr(environment.name) }),
+    message: t(
+      'This is a production environment. About to send {requests} {requests:request|requests}, iterations: {iterations}.',
+      {
+        requests: formatNumber(requests),
+        iterations: formatNumber(iterations),
+      },
+    ),
+    confirmLabel: t('Run anyway'),
   };
 }

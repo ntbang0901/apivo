@@ -49,7 +49,7 @@ async function saveAll(): Promise<void> {
 const commands: Command[] = [
   {
     id: 'app.new',
-    title: () => t('Tạo mới…'),
+    title: () => t('New…'),
     shortcut: 'Mod+N',
     icon: Plus,
     menu: ['file', 90],
@@ -57,7 +57,7 @@ const commands: Command[] = [
   },
   {
     id: 'app.search',
-    title: () => t('Tìm nhanh'),
+    title: () => t('Quick search'),
     shortcut: 'Mod+K',
     icon: Search,
     hidden: true,
@@ -66,7 +66,7 @@ const commands: Command[] = [
   },
   {
     id: 'app.commands',
-    title: () => t('Mở bảng lệnh'),
+    title: () => t('Open command palette'),
     shortcut: 'Mod+Shift+P',
     hidden: true,
     menu: ['view', 110],
@@ -74,14 +74,14 @@ const commands: Command[] = [
   },
   {
     id: 'app.home',
-    title: () => t('Trang chủ'),
+    title: () => t('Home'),
     icon: House,
     menu: ['view', 120],
     run: () => openTab(HOME),
   },
   {
     id: 'app.settings',
-    title: () => t('Mở cài đặt'),
+    title: () => t('Open settings'),
     shortcut: 'Mod+,',
     icon: Settings,
     menu: ['app', 100],
@@ -89,7 +89,7 @@ const commands: Command[] = [
   },
   {
     id: 'file.save',
-    title: () => t('Lưu'),
+    title: () => t('Save'),
     shortcut: 'Mod+S',
     enabled: () => editedItem() !== null,
     menu: ['file', 300],
@@ -97,7 +97,7 @@ const commands: Command[] = [
   },
   {
     id: 'file.saveAs',
-    title: () => t('Lưu thành request khác'),
+    title: () => t('Save as another request'),
     shortcut: 'Mod+Shift+S',
     enabled: hasItem,
     menu: ['file', 310],
@@ -105,7 +105,7 @@ const commands: Command[] = [
   },
   {
     id: 'file.saveAll',
-    title: () => t('Lưu tất cả'),
+    title: () => t('Save all'),
     shortcut: 'Mod+Alt+S',
     menu: ['file', 320],
     run: saveAll,
@@ -113,7 +113,7 @@ const commands: Command[] = [
   ...layoutCommands,
   {
     id: 'view.zoomIn',
-    title: () => t('Phóng to'),
+    title: () => t('Zoom in'),
     shortcut: 'Mod+=',
     anywhere: true,
     menu: ['view', 400],
@@ -121,7 +121,7 @@ const commands: Command[] = [
   },
   {
     id: 'view.zoomOut',
-    title: () => t('Thu nhỏ'),
+    title: () => t('Zoom out'),
     shortcut: 'Mod+-',
     anywhere: true,
     menu: ['view', 410],
@@ -129,7 +129,7 @@ const commands: Command[] = [
   },
   {
     id: 'view.zoomReset',
-    title: () => t('Về cỡ gốc'),
+    title: () => t('Reset zoom'),
     shortcut: 'Mod+0',
     anywhere: true,
     menu: ['view', 420],
@@ -137,7 +137,7 @@ const commands: Command[] = [
   },
   {
     id: 'workspace.switch',
-    title: () => t('Đổi workspace'),
+    title: () => t('Switch workspace'),
     shortcut: 'Mod+Shift+O',
     icon: FolderSync,
     menu: ['file', 190],
@@ -145,7 +145,7 @@ const commands: Command[] = [
   },
   {
     id: 'workspace.create',
-    title: () => t('Tạo workspace'),
+    title: () => t('Create workspace'),
     icon: SquarePlus,
     anywhere: true,
     menu: ['file', 200],
@@ -153,7 +153,7 @@ const commands: Command[] = [
   },
   {
     id: 'workspace.open',
-    title: () => t('Mở thư mục'),
+    title: () => t('Open folder'),
     shortcut: 'Mod+Alt+O',
     icon: FolderOpen,
     anywhere: true,
@@ -162,13 +162,13 @@ const commands: Command[] = [
   },
   {
     id: 'workspace.reload',
-    title: () => t('Đọc lại mọi file của workspace'),
+    title: () => t('Reload every file in the workspace'),
     menu: ['file', 500],
     run: () => call('workspace.reload'),
   },
   {
     id: 'workspace.close',
-    title: () => t('Đóng workspace'),
+    title: () => t('Close workspace'),
     menu: ['file', 510],
     run: closeWorkspace,
   },
@@ -184,22 +184,22 @@ export const shell: Feature = {
   status: [
     {
       id: 'folder',
-      title: () => t('Mở thư mục'),
+      title: () => t('Open folder'),
       side: 'left',
       order: 1,
       component: FolderStatus,
     },
     {
       id: 'globals',
-      title: () => t('Biến toàn cục'),
+      title: () => t('Globals'),
       side: 'right',
       order: 10,
       component: GlobalsStatus,
     },
-    { id: 'tools', title: () => t('Công cụ'), side: 'right', order: 30, component: ToolsStatus },
+    { id: 'tools', title: () => t('Tools'), side: 'right', order: 30, component: ToolsStatus },
     {
       id: 'layout',
-      title: () => t('Bố cục'),
+      title: () => t('Layout'),
       side: 'right',
       order: 90,
       component: LayoutStatus,

@@ -27,13 +27,13 @@ function Editor({ id, kind }: { id: string; kind: GroupKind }) {
       <EditorHead
         id={id}
         icon={<ItemIcon node={{ id, kind, method: null, color: null }} />}
-        label={isCollection ? t('Tên collection') : t('Tên folder')}
+        label={isCollection ? t('Collection name') : t('Folder name')}
         onRename={(name) => editDoc<'folder'>(id, { name })}
       />
       <SectionBar
         id={id}
         row="edit"
-        label={isCollection ? t('Các mục của collection') : t('Các mục của folder')}
+        label={isCollection ? t('Collection sections') : t('Folder sections')}
         sections={sections}
         current={current.id}
         onChange={choose}

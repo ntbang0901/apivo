@@ -52,8 +52,8 @@ function Strip({ id, pane }: { id: string; pane: 'request' | 'response' }) {
   const keys = useShortcut(isTop ? 'view.maximizeResponse' : 'view.maximizeRequest');
   const isRequest = useDocs(({ docs }) => docs[id]?.doc.kind === 'request');
   const label = () => {
-    if (isTop) return isRequest ? t('Hiện lại phần soạn request') : t('Hiện lại phần soạn');
-    return isRequest ? t('Hiện lại response') : t('Hiện lại phần trả lời');
+    if (isTop) return isRequest ? t('Show the request again') : t('Show the editor again');
+    return isRequest ? t('Show the response again') : t('Show the replies again');
   };
   return (
     <div className={styles.strip} data-pane={pane}>

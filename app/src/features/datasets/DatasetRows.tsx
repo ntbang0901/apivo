@@ -55,9 +55,9 @@ export function DatasetRows({ config, change, onRows }: Props) {
     const added = await addSource({ path, dataset: into, dropped: false, stay: true });
     if (!added) return;
     choose(added.dataset, added.part);
-    toast(into ? t('Đã thêm file vào dataset') : t('Đã tạo dataset từ file'), {
+    toast(into ? t('Added the file to the dataset') : t('Created a dataset from the file'), {
       kind: 'ok',
-      action: { label: t('Mở'), run: () => openDataset(added.dataset) },
+      action: { label: t('Open'), run: () => openDataset(added.dataset) },
     });
   };
   const options = datasets.flatMap(({ id, doc }) => [
@@ -67,21 +67,21 @@ export function DatasetRows({ config, change, onRows }: Props) {
     })),
     ...doc.sources.map((source) => ({
       value: keyOf(id, source.id),
-      label: t('{name}, mọi dòng', { name: `${namedOr(doc.name)} / ${source.name}` }),
+      label: t('{name}, all rows', { name: `${namedOr(doc.name)} / ${source.name}` }),
     })),
   ]);
   const chosen = rows ? keyOf(rows.dataset, part?.id ?? rows.view) : '';
   if (rows && !options.some(({ value }) => value === chosen)) {
-    options.unshift({ value: chosen, label: t('View đã chọn không còn') });
+    options.unshift({ value: chosen, label: t('The chosen view is gone') });
   }
 
   return (
     <div className={styles.rows}>
       {options.length > 0 && (
         <Select
-          label={t('View làm dữ liệu')}
+          label={t('View used as data')}
           value={chosen}
-          display={chosen ? undefined : t('Chọn view hoặc nguồn…')}
+          display={chosen ? undefined : t('Choose a view or source…')}
           options={options}
           onChange={(value) => {
             const [dataset, view] = JSON.parse(value) as [string, string];
@@ -93,7 +93,7 @@ export function DatasetRows({ config, change, onRows }: Props) {
         Array.from({ length: wanted }, (_, at) => (
           <TextField
             key={at}
-            label={t('Tham số {number}', { number: at + 1 })}
+            label={t('Parameter {number}', { number: at + 1 })}
             mono
             value={rows.params?.[at] ?? ''}
             onChange={(value) => {
@@ -104,7 +104,7 @@ export function DatasetRows({ config, change, onRows }: Props) {
           />
         ))}
       {rows && lacks && (
-        <p className={styles.note}>{t('Điền tham số thì các dòng dữ liệu hiện ở đây.')}</p>
+        <p className={styles.note}>{t('Fill in the parameters to see the rows here.')}</p>
       )}
       {rows && !lacks && <Preview key={chosen} rows={rows} doc={doc} onRows={onRows} />}
       <div className={styles.actions}>
@@ -119,15 +119,15 @@ export function DatasetRows({ config, change, onRows }: Props) {
               )
             }
           >
-            {t('Mở dataset')}
+            {t('Open dataset')}
           </Button>
         )}
         <Button size="sm" icon={FilePlus2} onClick={() => void add(null)}>
-          {t('Thêm file…')}
+          {t('Add file…')}
         </Button>
         {rows && doc && (
           <Button size="sm" icon={Plus} onClick={() => void add(rows.dataset)}>
-            {t('Thêm file vào dataset này')}
+            {t('Add a file to this dataset')}
           </Button>
         )}
       </div>
@@ -168,7 +168,7 @@ function Preview({
   }
   return (
     <>
-      {isSlow && <p className={styles.note}>{t('Đang đọc dữ liệu…')}</p>}
+      {isSlow && <p className={styles.note}>{t('Reading the data…')}</p>}
       {value && <Table data={value} />}
     </>
   );
@@ -180,7 +180,7 @@ function Table({ data: { columns, rows, total } }: { data: RunRowsPreview }) {
       {/* Lưới tính chiều cao thiếu mất thanh cuộn ngang, nên khung cuộn phải nằm trong một khối. */}
       <div>
         {/* biome-ignore lint/a11y/noNoninteractiveTabindex: bảng cuộn được thì bàn phím phải tới được */}
-        <section className={styles.scroll} aria-label={t('Vài dòng đầu của view')} tabIndex={0}>
+        <section className={styles.scroll} aria-label={t('First rows of the view')} tabIndex={0}>
           <table className={styles.table}>
             <thead>
               <tr>
@@ -206,7 +206,10 @@ function Table({ data: { columns, rows, total } }: { data: RunRowsPreview }) {
         </section>
       </div>
       <p className={styles.note}>
-        {t('{rows} dòng, {columns} cột', { rows: formatNumber(total), columns: columns.length })}
+        {t('{rows} {rows:row|rows}, {columns} {columns:column|columns}', {
+          rows: formatNumber(total),
+          columns: columns.length,
+        })}
       </p>
     </>
   );

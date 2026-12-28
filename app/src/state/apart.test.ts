@@ -6,7 +6,7 @@ import { blankRequest } from './blank';
 import { docOf, openDoc, useDocs } from './docs';
 import { sendRequest, stopSend, useSends } from './send';
 
-const doc = { kind: 'request' as const, ...blankRequest({ name: 'Xem' }) };
+const doc = { kind: 'request' as const, ...blankRequest({ name: 'View' }) };
 const reportOf = (id: string) => ({ id, state: 'answered' }) as SendReport;
 const shown = () => useSends.getState().reports.xem?.id;
 

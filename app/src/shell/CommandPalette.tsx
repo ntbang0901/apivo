@@ -40,7 +40,7 @@ async function follow(entry: Entry, way: Way): Promise<void> {
   else if (item && way === 'send' && sends) {
     openItem(item);
     await openDoc(item);
-    await sendRequest(item).catch((error) => toastError(t('Chưa gửi được'), error));
+    await sendRequest(item).catch((error) => toastError(t("Couldn't send"), error));
   } else await run?.();
 }
 
@@ -135,7 +135,7 @@ function CommandPalette({ initial, close }: { initial: string; close: () => void
         <Base.Backdrop className={styles.backdrop} />
         <Base.Popup
           className={styles.popup}
-          aria-label={t('Tìm nhanh')}
+          aria-label={t('Quick search')}
           initialFocus={input}
           finalFocus={() => (before instanceof HTMLElement && before.isConnected ? before : false)}
         >
@@ -150,8 +150,8 @@ function CommandPalette({ initial, close }: { initial: string; close: () => void
               aria-expanded
               aria-controls="palette"
               aria-activedescendant={entry ? `palette-${current}` : undefined}
-              aria-label={t('Tìm request, môi trường, lệnh, cài đặt')}
-              placeholder={t('Tìm request, môi trường, lệnh, cài đặt')}
+              aria-label={t('Search requests, environments, commands, settings')}
+              placeholder={t('Search requests, environments, commands, settings')}
               value={query}
               autoComplete="off"
               autoCorrect="off"
@@ -167,7 +167,7 @@ function CommandPalette({ initial, close }: { initial: string; close: () => void
             onPoint={(entry) => setChosen(entry.key)}
             onChoose={choose}
           />
-          {!entries.length && <p className={styles.none}>{t('Không tìm thấy gì khớp')}</p>}
+          {!entries.length && <p className={styles.none}>{t('Nothing matches')}</p>}
           <Foot
             entry={entry}
             prefix={prefix}

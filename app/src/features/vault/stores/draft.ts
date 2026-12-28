@@ -206,24 +206,24 @@ export const hasSession = (draft: Draft): boolean =>
 /** Vì sao chưa lưu được, hoặc `null`. */
 export function draftProblem(draft: Draft, taken: string[]): string | null {
   const name = draft.name.trim();
-  if (!name) return t('Chưa đặt tên cho kho');
-  if (name.includes('"')) return t('Tên kho không được có dấu "');
-  if (taken.includes(name)) return t('Đã có kho tên này');
+  if (!name) return t('The store has no name yet');
+  if (name.includes('"')) return t('A store name can\'t contain "');
+  if (taken.includes(name)) return t('A store with this name already exists');
   if (draft.kind === 'hashiCorp') {
-    if (!draft.address.trim()) return t('Chưa điền địa chỉ');
-    if (draft.method === 'appRole' && !draft.roleId.trim()) return t('Chưa điền Role ID');
+    if (!draft.address.trim()) return t('The URL is missing');
+    if (draft.method === 'appRole' && !draft.roleId.trim()) return t('The Role ID is missing');
     if (draft.method === 'password' && !draft.username.trim()) {
-      return t('Chưa điền tên đăng nhập');
+      return t('The username is missing');
     }
     if (draft.method === 'jwt' && !(draft.issuer.trim() && draft.clientId.trim())) {
-      return t('Chưa điền issuer và Client ID');
+      return t('The issuer and Client ID are missing');
     }
   }
   if (draft.kind === 'aws' && draft.keySource === 'typed' && !draft.accessKeyId.trim()) {
-    return t('Chưa điền access key ID');
+    return t('The access key ID is missing');
   }
   if (draft.kind === 'command' && !draft.line.includes('{name}')) {
-    return t('Dòng lệnh phải có chỗ {place} để đặt tên mục cần lấy', { place: '{name}' });
+    return t('The command line needs a {place} slot for the name of the item', { place: '{name}' });
   }
   return null;
 }

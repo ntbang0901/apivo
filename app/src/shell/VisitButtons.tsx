@@ -10,7 +10,7 @@ export function VisitButtons() {
   return (
     <div className={styles.visits}>
       <IconButton
-        label={t('Lui về tab đã xem trước đó')}
+        label={t('Go back to the previous tab')}
         icon={ArrowLeft}
         size="sm"
         disabled={!useCanStep(-1)}
@@ -18,7 +18,7 @@ export function VisitButtons() {
         onClick={() => stepVisit(-1)}
       />
       <IconButton
-        label={t('Tới tab vừa lui khỏi')}
+        label={t('Go forward again')}
         icon={ArrowRight}
         size="sm"
         disabled={!useCanStep(1)}

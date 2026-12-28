@@ -30,16 +30,16 @@ function PasteCookies({ domain: initial, close }: { domain: string; close: () =>
       close();
       await announceAdded(done);
     } catch (error) {
-      toastError(t('Chưa thêm được cookie'), error);
+      toastError(t("Couldn't add the cookie"), error);
     } finally {
       setBusy(false);
     }
   };
   return (
     <Dialog
-      title={t('Dán cookie')}
+      title={t('Paste cookies')}
       size="md"
-      submitLabel={t('Thêm')}
+      submitLabel={t('Add')}
       submitDisabled={!text.trim()}
       busy={busy}
       onClose={close}
@@ -47,9 +47,9 @@ function PasteCookies({ domain: initial, close }: { domain: string; close: () =>
     >
       <Field
         id="cookie-text"
-        label={t('Header Cookie hoặc Set-Cookie')}
+        label={t('Cookie or Set-Cookie header')}
         error={isDomain ? null : message}
-        hint={t('Nhiều cookie Set-Cookie thì mỗi cookie một dòng.')}
+        hint={t('Put each Set-Cookie on its own line.')}
       >
         <textarea
           id="cookie-text"
@@ -68,14 +68,14 @@ function PasteCookies({ domain: initial, close }: { domain: string; close: () =>
         />
       </Field>
       <TextField
-        label={t('Tên miền')}
+        label={t('Domain')}
         value={domain}
         onChange={(next) => {
           setDomain(next);
           setProblem(null);
         }}
         error={isDomain ? message : null}
-        hint={t('Dùng cho cookie không tự ghi tên miền.')}
+        hint={t("Used for cookies that don't name a domain.")}
         placeholder="api.example.com"
       />
     </Dialog>

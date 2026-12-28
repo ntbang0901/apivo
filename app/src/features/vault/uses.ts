@@ -35,16 +35,16 @@ export function useVaultUses(isShown: boolean): VaultUse[] {
 }
 
 const PLACES: Record<string, () => string> = {
-  url: () => t('Địa chỉ'),
+  url: () => t('URL'),
   params: () => 'Params',
   pathParams: () => 'Params',
   headers: () => 'Headers',
-  auth: () => t('Xác thực'),
+  auth: () => t('Authorization'),
   body: () => 'Body',
   scripts: () => 'Scripts',
-  variables: () => t('Biến'),
-  settings: () => t('Cài đặt'),
-  description: () => t('Tài liệu'),
+  variables: () => t('Variables'),
+  settings: () => t('Settings'),
+  description: () => t('Docs'),
 };
 
 export const placeName = (place: string): string => PLACES[place]?.() ?? place;

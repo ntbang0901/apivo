@@ -116,7 +116,7 @@ export function barMenu(bar: BarId, target?: Element): MenuEntry[] {
   const items = arrange(barItems(bar), order);
   const clicked = target?.closest('[data-bar-item]')?.getAttribute('data-bar-item');
   return [
-    { heading: t('Hiện trên thanh này') },
+    { heading: t('Show on this bar') },
     ...items.map(({ id, title }) => ({
       label: title,
       checked: !hidden.includes(id),
@@ -126,12 +126,12 @@ export function barMenu(bar: BarId, target?: Element): MenuEntry[] {
       ? [
           '-' as const,
           {
-            label: t('Đưa lên trước'),
+            label: t('Move earlier'),
             disabled: !neighbour(items, hidden, clicked, -1),
             onSelect: () => moveItem(bar, clicked, -1),
           },
           {
-            label: t('Đưa ra sau'),
+            label: t('Move later'),
             disabled: !neighbour(items, hidden, clicked, 1),
             onSelect: () => moveItem(bar, clicked, 1),
           },
@@ -139,7 +139,7 @@ export function barMenu(bar: BarId, target?: Element): MenuEntry[] {
       : []),
     '-',
     {
-      label: t('Về như lúc đầu'),
+      label: t('Back to default'),
       disabled: hidden.length === 0 && order.length === 0,
       onSelect: () => resetBar(bar),
     },

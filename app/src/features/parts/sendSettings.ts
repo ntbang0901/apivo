@@ -35,100 +35,100 @@ export const HTTP_VERSIONS = [
 ] as const;
 
 export const URL_RULES = [
-  { value: 'new', label: () => t('Mới, như Postman hiện nay') },
-  { value: 'old', label: () => t('Cũ, như các bản Postman trước đây') },
+  { value: 'new', label: () => t('New, as Postman does now') },
+  { value: 'old', label: () => t('Old, as earlier Postman versions did') },
 ] as const;
 
 export const SETTING_GROUPS: { title: Text; rows: SettingRow[] }[] = [
   {
-    title: () => t('Kết nối'),
+    title: () => t('Connection'),
     rows: [
       {
         kind: 'http',
-        title: () => t('Phiên bản HTTP'),
-        hint: () => t('Tự chọn là để hai bên thỏa thuận lúc bắt tay TLS.'),
+        title: () => t('HTTP version'),
+        hint: () => t('Automatic lets both sides agree during the TLS handshake.'),
       },
       {
         kind: 'number',
         key: 'timeoutMs',
         unit: 'ms',
-        title: () => t('Chờ tối đa'),
+        title: () => t('Wait at most'),
         hint: () =>
           t(
-            'Server im lặng quá chừng này thì dừng. Response đang về đều thì không bị cắt. 0 là chờ mãi.',
+            'Stops when the server stays silent this long. A response that keeps arriving is not cut. 0 waits forever.',
           ),
       },
       {
         kind: 'flag',
         key: 'verifyTls',
-        title: () => t('Kiểm tra chứng chỉ của server'),
-        hint: () => t('Tắt khi thử với server dùng chứng chỉ tự ký.'),
+        title: () => t("Verify the server's certificate"),
+        hint: () => t('Turn off when testing a server with a self-signed certificate.'),
       },
       {
         kind: 'tls',
-        title: () => t('Phiên bản TLS được dùng'),
+        title: () => t('Allowed TLS versions'),
       },
       {
         kind: 'ciphers',
-        title: () => t('Bộ mã được dùng'),
-        hint: () => t('Tên theo OpenSSL, cách nhau bằng dấu phẩy. Trống là để tự chọn.'),
+        title: () => t('Allowed ciphers'),
+        hint: () => t('OpenSSL names, separated by commas. Leave empty to choose automatically.'),
       },
       {
         kind: 'flag',
         key: 'serverCipherOrder',
-        title: () => t('Ưu tiên thứ tự bộ mã của server'),
+        title: () => t("Prefer the server's cipher order"),
       },
     ],
   },
   {
-    title: () => t('Chuyển hướng'),
+    title: () => t('Redirects'),
     rows: [
-      { kind: 'flag', key: 'followRedirects', title: () => t('Tự đi theo chuyển hướng') },
-      { kind: 'number', key: 'maxRedirects', title: () => t('Số lần chuyển hướng tối đa') },
+      { kind: 'flag', key: 'followRedirects', title: () => t('Follow redirects') },
+      { kind: 'number', key: 'maxRedirects', title: () => t('Most redirects to follow') },
       {
         kind: 'flag',
         key: 'keepMethod',
-        title: () => t('Giữ nguyên method'),
-        hint: () => t('Bình thường POST gặp 301, 302 thì đổi thành GET.'),
+        title: () => t('Keep the method'),
+        hint: () => t('Normally a POST that gets a 301 or 302 becomes a GET.'),
       },
       {
         kind: 'flag',
         key: 'keepAuthorization',
-        title: () => t('Vẫn gửi header Authorization sang máy chủ khác'),
-        hint: () => t('Chỉ bật khi bạn tin máy chủ được chuyển tới.'),
+        title: () => t('Keep sending the Authorization header to another host'),
+        hint: () => t("Turn on only when you trust the host you're redirected to."),
       },
       {
         kind: 'flag',
         key: 'sendReferer',
-        title: () => t('Gửi header Referer khi chuyển hướng'),
+        title: () => t('Send the Referer header on redirects'),
       },
     ],
   },
   {
-    title: () => t('Nội dung'),
+    title: () => t('Content'),
     rows: [
-      { kind: 'urlRules', title: () => t('Cách mã hóa URL') },
+      { kind: 'urlRules', title: () => t('URL encoding rules') },
       {
         kind: 'flag',
         key: 'encodeUrl',
-        title: () => t('Tự mã hóa ký tự đặc biệt trong URL'),
+        title: () => t('Encode special characters in the URL'),
       },
       {
         kind: 'flag',
         key: 'useCookies',
-        title: () => t('Dùng kho cookie'),
-        hint: () => t('Gửi cookie đã lưu, và cất cookie mà response đặt.'),
+        title: () => t('Use the cookie jar'),
+        hint: () => t('Sends stored cookies and stores the ones the response sets.'),
       },
       {
         kind: 'flag',
         key: 'alwaysSendBody',
-        title: () => t('Gửi body với mọi method'),
-        hint: () => t('Kể cả GET và HEAD, là những method thường không có body.'),
+        title: () => t('Send a body with every method'),
+        hint: () => t('Including GET and HEAD, which usually have none.'),
       },
       {
         kind: 'flag',
         key: 'lenientParsing',
-        title: () => t('Chấp nhận response viết sai chuẩn HTTP'),
+        title: () => t('Accept responses that break the HTTP standard'),
       },
     ],
   },
@@ -144,7 +144,7 @@ const OWN_KEYS = {
 
 /** Tên của một khóa trong `settings`, như ở khung soạn. */
 export function settingTitle(key: string): string | undefined {
-  if (key === 'hiddenHeaders') return t('Header tự thêm đã tắt');
+  if (key === 'hiddenHeaders') return t('Auto headers turned off');
   if (key === 'proxy') return t('Proxy');
   const rows = SETTING_GROUPS.flatMap((group) => group.rows);
   return rows.find((row) => ('key' in row ? row.key : OWN_KEYS[row.kind]) === key)?.title();

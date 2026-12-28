@@ -35,9 +35,9 @@ export function SocketBar({ id }: { id: string }) {
         <VariableField
           plain
           size="lg"
-          label={t('Địa chỉ')}
+          label={t('URL')}
           place="/url"
-          placeholder={t('Gõ địa chỉ, ví dụ wss://may-chu/duong-dan')}
+          placeholder={t('Type a URL, such as wss://host/path')}
           value={showUrl(doc)}
           onChange={(text) => editCommon(id, (now) => readUrl(text, now))}
           variables={variables}
@@ -48,27 +48,31 @@ export function SocketBar({ id }: { id: string }) {
       </div>
       {open ? (
         <Button icon={Unplug} onClick={() => void disconnect(id)} shortcut={stopKeys}>
-          {t('Ngắt')}
+          {t('Disconnect')}
         </Button>
       ) : busy ? (
         <Button icon={Square} onClick={() => void disconnect(id)} shortcut={stopKeys}>
-          {t('Thôi')}
+          {t('Stop')}
         </Button>
       ) : (
         <Button variant="primary" icon={Plug} onClick={() => void connect(id)} shortcut={keys}>
-          {t('Nối')}
+          {t('Connect')}
         </Button>
       )}
       {busy && (
         <Menu
           align="end"
           items={[
-            { label: t('Nối lại'), onSelect: () => void connect(id) },
-            { label: t('Gửi ping'), disabled: !open, onSelect: () => void ping(id) },
-            { label: t('Ngắt với mã…'), disabled: !open, onSelect: () => void closeWithCode(id) },
+            { label: t('Reconnect'), onSelect: () => void connect(id) },
+            { label: t('Send ping'), disabled: !open, onSelect: () => void ping(id) },
+            {
+              label: t('Disconnect with a code…'),
+              disabled: !open,
+              onSelect: () => void closeWithCode(id),
+            },
           ]}
         >
-          <Button aria-label={t('Việc khác với kết nối')} className={styles.more}>
+          <Button aria-label={t('More connection actions')} className={styles.more}>
             <ChevronDown size={14} aria-hidden />
           </Button>
         </Menu>

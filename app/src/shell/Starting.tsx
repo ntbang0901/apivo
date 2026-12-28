@@ -74,7 +74,7 @@ function Progress({ since }: { since: number }) {
   const wait = useLingering(since);
   return (
     <div className={styles.words}>
-      <p role="status">{wait !== 'brief' && (name ? openingText(name) : t('Đang khởi động…'))}</p>
+      <p role="status">{wait !== 'brief' && (name ? openingText(name) : t('Starting…'))}</p>
       {wait === 'stuck' && <Stuck canAbandon={name !== null} />}
     </div>
   );
@@ -85,13 +85,15 @@ function Stuck({ canAbandon }: { canAbandon: boolean }) {
     <>
       <p className={styles.note} role="status">
         {canAbandon
-          ? t('Lâu hơn thường lệ. Thư mục có thể nằm ở ổ mạng hay một ổ đang ngủ.')
-          : t('Lâu hơn thường lệ. Phần ruột của app chưa trả lời.')}
+          ? t(
+              'This is taking longer than usual. The folder may be on a network drive or a sleeping disk.',
+            )
+          : t('This is taking longer than usual. The app engine has not answered yet.')}
       </p>
       {canAbandon ? (
-        <Button onClick={abandonOpening}>{t('Mở workspace khác')}</Button>
+        <Button onClick={abandonOpening}>{t('Open another workspace')}</Button>
       ) : (
-        <Button onClick={() => platform.reload()}>{t('Tải lại')}</Button>
+        <Button onClick={() => platform.reload()}>{t('Reload')}</Button>
       )}
     </>
   );

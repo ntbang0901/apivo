@@ -30,7 +30,7 @@ test('lỗi không ai đón được ghi vào nhật ký, và người dùng bi�
   expect(reports()).toEqual([
     expect.objectContaining({ place: 'window', name: 'TypeError', message: 'hỏng' }),
   ]);
-  expect((await screen.findAllByText('App vừa gặp lỗi')).length).toBeGreaterThan(0);
+  expect((await screen.findAllByText('The app ran into an error')).length).toBeGreaterThan(0);
 });
 
 test('một lỗi lặp mãi chỉ ghi một lần', () => {

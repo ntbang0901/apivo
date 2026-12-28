@@ -36,7 +36,7 @@ function AuthNote({ id }: { id: string }) {
   if (!auth || CARRIED.includes(auth.type)) return null;
   return (
     <Banner kind="warn">
-      {t('Kiểu {type} không dùng được với gRPC, chọn kiểu khác ở mục Xác thực.', {
+      {t('{type} auth does not work with gRPC, choose another type in the Auth section.', {
         type: authName(auth),
       })}
     </Banner>

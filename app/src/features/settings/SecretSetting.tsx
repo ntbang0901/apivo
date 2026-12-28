@@ -36,7 +36,7 @@ export function SecretSetting({ name, label }: Props) {
   const has = useSavedSecrets().includes(name);
   const [text, setText] = useState('');
   const set = (value: string | null) =>
-    attempt(t('Chưa cất được mật khẩu'), async () => {
+    attempt(t("Couldn't store the password"), async () => {
       await call('settings.setSecret', { name, value });
       setText('');
     });
@@ -45,10 +45,10 @@ export function SecretSetting({ name, label }: Props) {
       type="password"
       label={label}
       value={text}
-      placeholder={has ? t('Đã có, gõ để thay') : ''}
+      placeholder={has ? t('Set, type to replace it') : ''}
       onChange={setText}
       onBlur={() => text && void set(text)}
-      action={has && <Button onClick={() => void set(null)}>{t('Xóa')}</Button>}
+      action={has && <Button onClick={() => void set(null)}>{t('Delete')}</Button>}
     />
   );
 }

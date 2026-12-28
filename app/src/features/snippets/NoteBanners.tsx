@@ -21,11 +21,11 @@ export function NoteBanners({ notes, secrets, onSecrets }: Props) {
           kind="warn"
           actions={
             <Button size="sm" onClick={() => onSecrets(false)}>
-              {t('Giấu đi')}
+              {t('Hide them')}
             </Button>
           }
         >
-          {t('Mã này kèm giá trị bí mật. Ai có nó cũng dùng được khóa của bạn.')}
+          {t('This code contains secret values. Anyone who has it can use your keys.')}
         </Banner>
       )}
       {wrong.length > 0 && (
@@ -37,7 +37,7 @@ export function NoteBanners({ notes, secrets, onSecrets }: Props) {
         <Banner
           actions={
             <Button size="sm" onClick={() => onSecrets(true)}>
-              {t('Kèm giá trị bí mật')}
+              {t('Include secret values')}
             </Button>
           }
         >

@@ -17,7 +17,8 @@ async function send(page: Page, url: string) {
 }
 
 const address = (page: Page) => page.locator('[data-address]').filter({ visible: true });
-const cancel = (page: Page) => page.getByRole('button', { name: /^Hủy/ }).filter({ visible: true });
+const cancel = (page: Page) =>
+  page.getByRole('button', { name: /^Cancel/ }).filter({ visible: true });
 
 test('chưa nối được thì nói là đang kết nối tới đâu, không nói là đã gửi', async ({ openApp }) => {
   const machine = await silentMachine();
@@ -25,17 +26,17 @@ test('chưa nối được thì nói là đang kết nối tới đâu, không n
   await send(page, `https://127.0.0.1:${machine.port}/v1/chat`);
   const status = page.getByRole('status').filter({ visible: true });
   await expect(status.getByText(`Đang kết nối tới 127.0.0.1:${machine.port}…`)).toBeVisible();
-  await expect(page.getByText('Đã gửi, đang chờ server trả lời…')).toHaveCount(0);
+  await expect(page.getByText('Sent. Waiting for the server…')).toHaveCount(0);
   await expect(page.getByText(/hãy kiểm tra VPN và tường lửa/)).toBeVisible({ timeout: 8000 });
   await cancel(page).click();
-  await expect(page.getByText('Đã hủy lần gửi này')).toBeVisible();
+  await expect(page.getByText('This send was canceled')).toBeVisible();
   machine.stop();
 });
 
 test('nối được rồi thì nói là đang chờ trả lời', async ({ openApp, server }) => {
   const page = await openApp();
   await send(page, `${server.url}/slow?ms=1500`);
-  await expect(page.getByText('Đã gửi, đang chờ server trả lời…')).toBeVisible();
+  await expect(page.getByText('Sent. Waiting for the server…')).toBeVisible();
   await expect(page.getByText('200 OK').filter({ visible: true })).toBeVisible();
 });
 

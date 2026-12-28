@@ -16,23 +16,23 @@ test('collection dùng cách mã hóa URL cũ, request bên ngoài vẫn gửi t
   const page = await openApp();
 
   await page.getByRole('treeitem', { name: /API cũ/ }).dblclick();
-  await page.getByRole('tab', { name: /Cài đặt/ }).click();
-  await page.getByRole('combobox', { name: 'Cách mã hóa URL' }).click();
-  await page.getByRole('option', { name: 'Cũ, như các bản Postman trước đây' }).click();
+  await page.getByRole('tab', { name: /Settings/ }).click();
+  await page.getByRole('combobox', { name: 'URL encoding rules' }).click();
+  await page.getByRole('option', { name: 'Old, as earlier Postman versions did' }).click();
   await expect(
-    page.getByRole('combobox', { name: 'Tự mã hóa ký tự đặc biệt trong URL' }),
+    page.getByRole('combobox', { name: 'Encode special characters in the URL' }),
   ).toBeDisabled();
   await page.keyboard.press('Meta+s');
 
   const tree = page.getByRole('tree', { name: 'Collections' });
   await tree.getByRole('treeitem', { name: /API cũ/ }).click();
-  await tree.getByRole('treeitem', { name: /Tìm trong collection/ }).click();
-  await page.getByRole('button', { name: 'Gửi', exact: true }).click();
+  await tree.getByRole('treeitem', { name: /Look in collections/ }).click();
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
   await expect.poll(() => server.received.at(-1)?.path).toBe('/?q=a%28b%29%2Ac%25zz');
 
   await tree.getByRole('treeitem', { name: /API mới/ }).click();
   await tree.getByRole('treeitem', { name: /Tìm bên ngoài/ }).click();
-  await page.getByRole('button', { name: 'Gửi', exact: true }).click();
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
   await expect.poll(() => server.received.length).toBe(2);
   expect(server.received[1]?.path).toBe(TYPED);
 });

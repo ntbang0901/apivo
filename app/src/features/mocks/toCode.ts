@@ -12,7 +12,7 @@ import { showSection } from './state';
 export async function toCode(mock: string): Promise<void> {
   // Đổi ngay trong file, nên bản đang sửa dở phải lưu trước.
   if (docOf(mock)?.dirty && (await save(mock)) === null) return;
-  const made = await attempt(t('Chưa chuyển được thành code'), () => call('mock.toCode', { mock }));
+  const made = await attempt(t("Couldn't convert to code"), () => call('mock.toCode', { mock }));
   if (!made) return;
   await reloadTree();
   for (const warning of made.warnings) toast(warning, { kind: 'warn', timeout: 8_000 });

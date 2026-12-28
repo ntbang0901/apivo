@@ -23,54 +23,56 @@ export async function showCode(code: string): Promise<boolean> {
 function RecoveryCode({ code, close }: { code: string; close: (kept?: true) => void }) {
   const [kept, setKept] = useState(false);
   const save = () =>
-    attempt(t('Chưa lưu được'), async () => {
+    attempt(t("Couldn't save"), async () => {
       const path = await platform.pickSavePath({
-        title: t('Lưu mã khôi phục'),
-        name: t('ma-khoi-phuc-ket.txt'),
+        title: t('Save the recovery code'),
+        name: t('vault-recovery-code.txt'),
       });
       if (!path) return;
       await call('vault.saveCode', { path, text: contentOf(code) });
       setKept(true);
-      toast(t('Đã lưu mã khôi phục'), { kind: 'ok', description: path });
+      toast(t('Recovery code saved'), { kind: 'ok', description: path });
     });
   return (
     <Dialog
-      title={t('Mã khôi phục của két')}
+      title={t('Vault recovery code')}
       description={t(
-        'Quên mật khẩu thì chỉ còn mã này mở được két. Cất nó ở chỗ khác ngoài máy này. App không giữ lại và không hiện lại lần nữa.',
+        "If you forget the password, only this code can open the vault. Keep it somewhere other than this machine. The app doesn't store it and won't show it again.",
       )}
       onClose={() => close(kept || undefined)}
       extra={
         // Mật khẩu đã đổi rồi, nên ở đây không có gì để hủy.
         <div className={styles.answers}>
           <Button variant="primary" disabled={!kept} onClick={() => close(true)}>
-            {t('Xong')}
+            {t('Done')}
           </Button>
         </div>
       }
     >
-      <output className={styles.code} aria-label={t('Mã khôi phục')}>
+      <output className={styles.code} aria-label={t('Recovery code')}>
         {code}
       </output>
       <div className={styles.row}>
-        <Button icon={Copy} onClick={() => void copyText(code, t('Đã chép mã khôi phục'))}>
-          {t('Chép mã')}
+        <Button icon={Copy} onClick={() => void copyText(code, t('Recovery code copied'))}>
+          {t('Copy code')}
         </Button>
         <Button icon={Download} onClick={() => void save()}>
-          {t('Lưu thành file…')}
+          {t('Save to a file…')}
         </Button>
       </div>
-      <Checkbox label={t('Tôi đã cất mã này')} checked={kept} onChange={setKept} />
+      <Checkbox label={t("I've stored this code")} checked={kept} onChange={setKept} />
     </Dialog>
   );
 }
 
 const contentOf = (code: string) =>
   [
-    t('Mã khôi phục của két bí mật trong {app}'),
+    t('Recovery code for the {app} vault'),
     '',
     code,
     '',
-    t('Ai có mã này và máy của bạn thì mở được két. Tạo mã mới là mã này hết dùng được.'),
+    t(
+      'Anyone with this code and your machine can open the vault. Creating a new code makes this one stop working.',
+    ),
     '',
   ].join('\n');

@@ -9,7 +9,6 @@ import { activeItem } from '@/state/tabs';
 import { nodeOf } from '@/state/tree';
 import { clearHistory } from '../parts/history';
 import { targets } from './actions';
-import { english } from './english';
 import { HistoryView } from './HistoryView';
 import { LastSend, useHasLast } from './LastSend';
 import { worksFor } from './menu';
@@ -17,6 +16,7 @@ import { useResending } from './resend';
 import { PANEL, responseEntries, SendsButton, togglePanel } from './SendsButton';
 import { SendsPanel } from './SendsPanel';
 import { ViewingNotice } from './ViewingNotice';
+import { vietnamese } from './vietnamese';
 import { askForFocus } from './view';
 import { stepSend } from './viewing';
 
@@ -34,11 +34,11 @@ const work = (name: 'resend' | 'save' | 'keep') => worksFor(targets())[name].onS
 
 export const history: Feature = {
   id: 'history',
-  english,
+  vietnamese,
   sidebar: [
     {
       id: 'history',
-      title: () => t('Lịch sử'),
+      title: () => t('History'),
       icon: History,
       order: 20,
       place: 'tab',
@@ -48,7 +48,7 @@ export const history: Feature = {
   sidePanels: [
     {
       id: PANEL,
-      title: () => t('Các lần gửi'),
+      title: () => t('Sends'),
       icon: History,
       order: 30,
       accepts: (tab) => tab?.type === 'item' && isRequest(tab.id),
@@ -62,7 +62,7 @@ export const history: Feature = {
   commands: [
     {
       id: 'view.history',
-      title: () => t('Mở lịch sử'),
+      title: () => t('Open history'),
       shortcut: 'Mod+Shift+Y',
       icon: History,
       menu: ['view', 310],
@@ -74,7 +74,7 @@ export const history: Feature = {
     },
     {
       id: 'history.sends',
-      title: () => t('Xem các lần gửi của request này'),
+      title: () => t("View this request's sends"),
       icon: History,
       enabled: hasRequest,
       menu: ['request', 400],
@@ -82,7 +82,7 @@ export const history: Feature = {
     },
     {
       id: 'history.older',
-      title: () => t('Xem lần gửi cũ hơn'),
+      title: () => t('View the older send'),
       shortcut: 'Mod+Alt+[',
       enabled: hasRequest,
       menu: ['request', 410],
@@ -90,7 +90,7 @@ export const history: Feature = {
     },
     {
       id: 'history.newer',
-      title: () => t('Xem lần gửi mới hơn'),
+      title: () => t('View the newer send'),
       shortcut: 'Mod+Alt+]',
       enabled: hasReport,
       menu: ['request', 420],
@@ -98,28 +98,28 @@ export const history: Feature = {
     },
     {
       id: 'history.resend',
-      title: () => t('Gửi lại lần gửi đang chọn'),
+      title: () => t('Send the selected history entries again'),
       icon: RotateCw,
       enabled: () => targets().length > 0 && !useResending.getState().now,
       run: () => work('resend'),
     },
     {
       id: 'history.save',
-      title: () => t('Lưu lần gửi đang chọn vào collection…'),
+      title: () => t('Save the selected history entries to a collection…'),
       icon: FolderDown,
       enabled: () => targets().length > 0,
       run: () => work('save'),
     },
     {
       id: 'history.keep',
-      title: () => t('Ghim hoặc bỏ ghim lần gửi đang chọn'),
+      title: () => t('Pin or unpin the selected history entries'),
       icon: Pin,
       enabled: () => targets().length > 0,
       run: () => work('keep'),
     },
     {
       id: 'history.clear',
-      title: () => t('Xóa lịch sử gửi'),
+      title: () => t('Clear send history'),
       icon: Trash2,
       run: () => clearHistory(),
     },

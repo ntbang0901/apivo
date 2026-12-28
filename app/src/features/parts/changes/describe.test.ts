@@ -16,83 +16,87 @@ describe('mô tả một phần đã đổi', () => {
   beforeEach(() => useTree.setState(useTree.getInitialState(), true));
 
   it('nói bằng tên người dùng thấy', () => {
-    expect(told({ kind: 'added', name: 'X-Trace' })).toBe('Headers: thêm X-Trace');
+    expect(told({ kind: 'added', name: 'X-Trace' })).toBe('Headers: added X-Trace');
     expect(told({ part: 'pathParams', kind: 'removed', name: 'ma' })).toBe(
-      'Biến trong đường dẫn: bỏ ma',
+      'Variables in đường dẫn: bỏ ma',
     );
-    expect(told({ part: 'body', name: 'text', lines: 3 })).toBe('Body: đổi 3 dòng');
-    expect(told({ part: 'body', name: 'text' })).toBe('Body: đổi nội dung');
-    expect(told({ part: 'message', name: 'text' })).toBe('Tin đang soạn: đổi nội dung');
-    expect(told({ part: 'auth', kind: 'removed' })).toBe('Xác thực: đã bỏ');
-    expect(told({ part: 'x-la' })).toBe('x-la: đã đổi');
+    expect(told({ part: 'body', name: 'text', lines: 3 })).toBe('Body: 3 lines changed');
+    expect(told({ part: 'body', name: 'text' })).toBe('Body: content changed');
+    expect(told({ part: 'message', name: 'text' })).toBe('Current message: content changed');
+    expect(told({ part: 'auth', kind: 'removed' })).toBe('Auth: đã bỏ');
+    expect(told({ part: 'x-la' })).toBe('x-la: changed');
   });
 
   it('cài đặt và script gọi theo tên ở khung soạn, không theo khóa trong file', () => {
-    expect(told({ part: 'settings', name: 'timeoutMs' })).toBe('Cài đặt: đổi Chờ tối đa');
+    expect(told({ part: 'settings', name: 'timeoutMs' })).toBe('Settings: changed Wait at most');
     expect(told({ part: 'settings', name: 'disabledTls' })).toBe(
-      'Cài đặt: đổi Phiên bản TLS được dùng',
+      'Settings: changed Allowed TLS versions',
     );
-    expect(told({ part: 'settings', name: 'httpVersion' })).toBe('Cài đặt: đổi Phiên bản HTTP');
+    expect(told({ part: 'settings', name: 'httpVersion' })).toBe('Settings: changed HTTP version');
     expect(told({ part: 'settings', name: 'hiddenHeaders' })).toBe(
-      'Cài đặt: đổi Header tự thêm đã tắt',
+      'Settings: changed Auto headers turned off',
     );
-    expect(told({ part: 'settings', name: 'proxy' })).toBe('Cài đặt: đổi Proxy');
-    expect(told({ part: 'settings', name: 'khoaLa' })).toBe('Cài đặt: đổi khoaLa');
+    expect(told({ part: 'settings', name: 'proxy' })).toBe('Settings: changed Proxy');
+    expect(told({ part: 'settings', name: 'khoaLa' })).toBe('Settings: changed khoaLa');
     expect(told({ part: 'scripts', kind: 'added', name: 'afterResponse' })).toBe(
-      'Scripts: thêm Sau khi nhận',
+      'Scripts: added Post-response',
     );
   });
 
   it('kết nối WebSocket gọi theo tên ở khung soạn', () => {
     expect(told({ part: 'connection', kind: 'added', name: 'protocols' })).toBe(
-      'Kết nối: thêm Subprotocol',
+      'Connection: added Subprotocol',
     );
     expect(told({ part: 'connection', name: 'reconnectAttempts' })).toBe(
-      'Kết nối: đổi Số lần nối lại khi đứt',
+      'Connection: changed Reconnect attempts after a drop',
     );
     expect(told({ part: 'connection', name: 'reconnectIntervalMs' })).toBe(
-      'Kết nối: đổi Đợi giữa hai lần',
+      'Connection: changed Delay between attempts',
     );
-    expect(told({ part: 'connection', name: 'maxMessageMb' })).toBe('Kết nối: đổi Cỡ tin lớn nhất');
+    expect(told({ part: 'connection', name: 'maxMessageMb' })).toBe(
+      'Connection: changed Largest message size',
+    );
   });
 
   it('mục gRPC gọi theo tên ở khung soạn', () => {
     expect(told({ part: 'metadata', kind: 'added', name: 'x-nguon' })).toBe(
-      'Metadata: thêm x-nguon',
+      'Metadata: added x-nguon',
     );
     expect(told({ part: 'definition', name: 'importPaths' })).toBe(
-      'Định nghĩa gRPC: đổi Đường import',
+      'gRPC definition: changed Import paths',
     );
     expect(told({ part: 'options', kind: 'added', name: 'deadlineMs' })).toBe(
-      'Cài đặt lời gọi: thêm Hạn chờ',
+      'Call settings: added Deadline',
     );
     // Khóa con duy nhất của `grpc` ở collection là `definition`, nói ra chỉ lặp lại tên phần.
     expect(told({ part: 'grpc', kind: 'added', name: 'definition' })).toBe(
-      'Định nghĩa gRPC: thêm mới',
+      'gRPC definition: added',
     );
   });
 
   it('cài đặt của mock gọi theo tên ở khung soạn', () => {
     expect(told({ part: 'match', kind: 'added', name: 'body' })).toBe(
-      'Chọn ví dụ: thêm So cả body',
+      'Choose an example: added Compare the whole body',
     );
-    expect(told({ part: 'match', name: 'headers' })).toBe('Chọn ví dụ: đổi So cả các header này');
+    expect(told({ part: 'match', name: 'headers' })).toBe('Select ví dụ: đổi So cả các header này');
     expect(told({ part: 'match', kind: 'removed', name: 'loose' })).toBe(
-      'Chọn ví dụ: bỏ Chấp nhận đường dẫn gõ sai chút ít',
+      'Select ví dụ: bỏ Chấp nhận đường dẫn gõ sai chút ít',
     );
     expect(told({ part: 'scenarios', name: 'hết hàng' })).toBe('Kịch bản: đổi hết hàng');
-    expect(told({ part: 'address', name: 'environment' })).toBe('Môi trường trỏ vào mock: đã đổi');
+    expect(told({ part: 'address', name: 'environment' })).toBe(
+      'Environment pointing at the mock: changed',
+    );
   });
 
   it('không đưa ID ra màn hình', () => {
     const node = { id: 'e-1', name: 'Chạy thật' } as never;
     useTree.setState({ nodes: { 'e-1': node } });
     expect(told({ part: 'environments', kind: 'added', name: 'e-1' })).toBe(
-      'Môi trường đi kèm: thêm Chạy thật',
+      'Environments: added Chạy thật',
     );
     expect(told({ part: 'environments', kind: 'removed', name: 'da-xoa' })).toBe(
-      'Môi trường đi kèm: đã bỏ',
+      'Environments: removed',
     );
-    expect(told({ part: 'link', name: 'to' })).toBe('Request gốc: đã đổi');
+    expect(told({ part: 'link', name: 'to' })).toBe('Linked request: changed');
   });
 });

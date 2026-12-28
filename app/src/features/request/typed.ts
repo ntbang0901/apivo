@@ -40,9 +40,9 @@ function readAddress(text: string): TypedRow | null {
   if (!found) return null;
   const { method, url, sure } = found;
   return {
-    title: t('Tạo request {method} {url}', { method, url }),
+    title: t('Create request {method} {url}', { method, url }),
     icon: Plus,
-    action: t('Tạo'),
+    action: t('Create'),
     first: sure,
     run: () => startRequest({ method, ...readUrl(url, { url: '', params: [], pathParams: [] }) }),
   };
@@ -50,7 +50,7 @@ function readAddress(text: string): TypedRow | null {
 
 async function readCurl(text: string): Promise<TypedRow | null> {
   if (!isCurl(text)) return null;
-  const row = { icon: Terminal, action: t('Tạo'), first: true };
+  const row = { icon: Terminal, action: t('Create'), first: true };
   try {
     const { requests, notes } = await call('curl.parse', { text });
     const [first] = requests;
@@ -59,11 +59,11 @@ async function readCurl(text: string): Promise<TypedRow | null> {
       ...row,
       title: titleFor(requests),
       detail: `${first.method} ${first.url}`,
-      action: isTooMany(requests) ? t('Nhập') : row.action,
+      action: isTooMany(requests) ? t('Import') : row.action,
       run: () => openCurl(requests, notes, text),
     };
   } catch (error) {
-    return { ...row, title: t('Chưa đọc được lệnh cURL'), detail: errorMessage(error) };
+    return { ...row, title: t("Couldn't read the cURL command"), detail: errorMessage(error) };
   }
 }
 

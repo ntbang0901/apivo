@@ -33,16 +33,18 @@ export function ScriptsEditor({ id, scripts, onChange, forGroup = false }: Props
   const extensions = useMemo(() => [docs, scriptLint(phase)], [docs, phase]);
   useRevealWithin('/scripts', (rest) => setPhase(rest as ScriptPhase));
   const names: Record<ScriptPhase, string> = {
-    beforeRequest: t('Trước khi gửi'),
-    afterResponse: t('Sau khi nhận'),
+    beforeRequest: t('Pre-request'),
+    afterResponse: t('Post-response'),
   };
   const hints: Record<ScriptPhase, string> = {
     beforeRequest: forGroup
-      ? t('Chạy trước script của từng request bên trong. Sửa được request sắp gửi.')
-      : t('Chạy trước khi gửi. Sửa được request, đặt được biến.'),
+      ? t(
+          'Runs before the script of each request inside. It can change the request about to be sent.',
+        )
+      : t('Runs before sending. It can change the request and set variables.'),
     afterResponse: forGroup
-      ? t('Chạy trước script của từng request bên trong, sau khi có response.')
-      : t('Chạy sau khi có response. Viết phép kiểm tra ở đây.'),
+      ? t('Runs before the script of each request inside, once there is a response.')
+      : t('Runs once there is a response. Write your tests here.'),
   };
   const insert = (code: string) => {
     const editor = view.current;
@@ -58,7 +60,7 @@ export function ScriptsEditor({ id, scripts, onChange, forGroup = false }: Props
   return (
     <div className={styles.editor}>
       <div className={styles.side}>
-        <div role="tablist" aria-label={t('Lúc chạy script')} className={styles.phases}>
+        <div role="tablist" aria-label={t('When to run')} className={styles.phases}>
           {PHASES.map((one) => (
             <button
               key={one}
@@ -75,9 +77,9 @@ export function ScriptsEditor({ id, scripts, onChange, forGroup = false }: Props
         </div>
         <p className={styles.hint}>{hints[phase]}</p>
         <SearchSelect
-          label={t('Chèn mẫu')}
-          search={t('Tìm đoạn mẫu')}
-          nothing={t('Không có đoạn nào khớp')}
+          label={t('Insert snippet')}
+          search={t('Search snippets')}
+          nothing={t('No snippet matches')}
           value=""
           groups={snippetsFor(phase).map(({ title, snippets }) => ({
             label: title,
@@ -91,7 +93,7 @@ export function ScriptsEditor({ id, scripts, onChange, forGroup = false }: Props
           onChange={insert}
           display={
             <span className={styles.insertName}>
-              <Braces size={13} aria-hidden /> {t('Chèn mẫu')}
+              <Braces size={13} aria-hidden /> {t('Insert snippet')}
             </span>
           }
           className={styles.insert}

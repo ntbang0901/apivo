@@ -66,10 +66,10 @@ export async function showSend(id: string, entry: number): Promise<void> {
 }
 
 export const showSendOrSay = (id: string, entry: number): Promise<unknown> =>
-  attempt(t('Chưa mở được lần gửi này'), () => showSend(id, entry));
+  attempt(t("Couldn't open this send"), () => showSend(id, entry));
 
 export async function showNewest(id: string): Promise<void> {
-  await attempt(t('Chưa mở được lần gửi này'), async () => {
+  await attempt(t("Couldn't open this send"), async () => {
     const latest = viewingOf(id)?.latest;
     const newest = await newestOf(ownerOf(id));
     // Lịch sử đang tắt thì kết quả trong bộ nhớ không có dòng nào, nhưng vẫn là bản mới nhất.
@@ -87,7 +87,7 @@ export function forgetSend(id: string, entry: number): void {
 
 /** Sang lần gửi cũ hơn (`1`) hoặc mới hơn (`-1`) của cùng request. */
 export async function stepSend(id: string, by: 1 | -1): Promise<void> {
-  await attempt(t('Chưa mở được lần gửi này'), async () => {
+  await attempt(t("Couldn't open this send"), async () => {
     const owner = ownerOf(id);
     await openFeed(owner, { item: owner });
     const entries = () => feedOf(owner)?.entries ?? [];
@@ -95,7 +95,7 @@ export async function stepSend(id: string, by: 1 | -1): Promise<void> {
     if (place() === entries().length - 1) await readMore(owner);
     const next = entries()[place() + by];
     if (next) await showSend(id, next.id);
-    else toast(by > 0 ? t('Không còn lần gửi nào cũ hơn') : t('Đây là lần gửi mới nhất'));
+    else toast(by > 0 ? t('No older sends') : t('This is the newest send'));
   });
 }
 
@@ -151,9 +151,9 @@ export function restoreRequest(id: string): void {
   if (!viewing || doc?.kind !== 'request') return;
   const before = contentOf(doc);
   editDoc<'request'>(id, contentOf(viewing.opened.request.doc));
-  toast(t('Đã khôi phục request như lúc gửi'), {
+  toast(t('Request restored as it was sent'), {
     kind: 'ok',
-    action: { label: t('Hoàn tác'), run: () => editDoc<'request'>(id, before) },
+    action: { label: t('Undo'), run: () => editDoc<'request'>(id, before) },
   });
 }
 

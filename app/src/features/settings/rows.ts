@@ -12,7 +12,7 @@ const named = (...paths: SettingPath[]): string[] => paths.map(titleOf);
 export const ROWS = {
   general: () => [
     ...named('language', 'zoom', 'requestLayout'),
-    t('Đặt lại bố cục'),
+    t('Reset layout'),
     ...named('variableColumns', 'previewTabs', 'tabIcons', 'wrapTabs', 'confirmClose', 'autoSave'),
   ],
   // Kiểu dùng quyết định trang đang có lưới nào, mà bảng lệnh chỉ kể những dòng mở ra là thấy.
@@ -20,7 +20,7 @@ export const ROWS = {
     ...(useSettings.getState().theme === 'system'
       ? named('theme', 'dayTheme', 'nightTheme')
       : named('theme', 'fixedTheme')),
-    t('Nguồn màu và giấy phép'),
+    t('Color sources and licenses'),
   ],
   editor: () =>
     named(
@@ -64,10 +64,10 @@ export const ROWS = {
   vault: () =>
     named('vault.lockAfterMin', 'vault.lockOnSleep', 'vault.storeCacheMin', 'vault.scripts'),
   data: () => [
-    t('Sao lưu cả workspace'),
-    t('Data dump cho Postman'),
-    t('Mang sang máy khác'),
-    t('Đưa mọi cài đặt về mặc định'),
+    t('Back up the whole workspace'),
+    t('Data dump for Postman'),
+    t('Move to another machine'),
+    t('Reset every setting to its default'),
     titleOf('trashDays'),
     titleOf('datasets.cacheGb'),
   ],

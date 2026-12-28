@@ -58,12 +58,12 @@ export async function callIn<M extends Method>(
   method: M,
   ...[params]: Params<M>
 ): Promise<Api[M]['result']> {
-  if (!transport) throw new Error(t('Chưa nối với phần ruột của app'));
+  if (!transport) throw new Error(t("Not connected to the app's engine"));
   return (await transport.call(workspace, method, params ?? {})) as Api[M]['result'];
 }
 
 export function listen(handler: (envelope: Envelope) => void): () => void {
-  if (!transport) throw new Error(t('Chưa nối với phần ruột của app'));
+  if (!transport) throw new Error(t("Not connected to the app's engine"));
   return transport.listen(handler);
 }
 

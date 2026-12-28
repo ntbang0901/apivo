@@ -95,12 +95,12 @@ function Toolbar({ tabset }: { tabset: string }) {
       <NewTabButton />
       {isCovering && (
         <Button size="sm" variant="ghost" icon={Minimize2} onClick={togglePaneSize}>
-          {t('Hiện lại các khung khác')}
+          {t('Show the other panes')}
         </Button>
       )}
       <span className={styles.all}>
         <IconButton
-          label={t('Tìm trong các tab')}
+          label={t('Search tabs')}
           icon={ChevronDown}
           size="sm"
           shortcut={search}
@@ -108,7 +108,10 @@ function Toolbar({ tabset }: { tabset: string }) {
           onClick={() => void openTabSearch()}
         />
         {unsaved > 0 && (
-          <span className={styles.unsaved} title={t('{count} tab chưa lưu', { count: unsaved })}>
+          <span
+            className={styles.unsaved}
+            title={t('{count} unsaved {count:tab|tabs}', { count: unsaved })}
+          >
             {unsaved}
           </span>
         )}
@@ -196,7 +199,7 @@ export function EditorArea() {
 
 function TabContent({ tab }: { tab: TabData }) {
   const Content = kindOf(tab)?.component;
-  if (!Content) return <EmptyState title={t('Không mở được loại tab này')} />;
+  if (!Content) return <EmptyState title={t("This kind of tab can't be opened")} />;
   return (
     <Safe place={`tab:${tab.type}`} of={tab.id}>
       <Content tab={tab} />

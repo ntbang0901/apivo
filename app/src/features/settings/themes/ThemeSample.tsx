@@ -30,7 +30,7 @@ export function ThemeSample({ theme }: { theme: Theme }) {
           <span className={styles.address}>
             <span className={styles.variable}>{'{{host}}'}</span>/books
           </span>
-          <span className={styles.send}>{t('Gửi')}</span>
+          <span className={styles.send}>{t('Send')}</span>
         </span>
         <span className={styles.json}>
           {'{\n  '}

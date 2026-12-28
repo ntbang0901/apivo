@@ -13,41 +13,45 @@ export function GitStatusItem() {
   const shortcut = useShortcut('view.git');
   if (status?.state !== 'ready') return null;
   const { branch, head, ahead, behind, changes, operation } = status;
-  const name = branch ?? head ?? t('chưa có commit');
+  const name = branch ?? head ?? t('no commit yet');
   return (
     <>
       <StatusButton
         icon={GitBranch}
-        title={t('Chuyển hoặc tạo nhánh')}
+        title={t('Switch or create a branch')}
         onClick={() => (head ? chooseBranch() : showArea('sidebar', 'git'))}
       >
         <span className={styles.statusName}>{name}</span>
       </StatusButton>
       <StatusButton
         icon={operation ? TriangleAlert : undefined}
-        title={t('Mở mục Git')}
+        title={t('Open Git')}
         shortcut={shortcut}
         onClick={() => showArea('sidebar', 'git')}
       >
         {operation ? (
-          t('đang ghép dở')
+          t('merging')
         ) : (
           <>
             {behind > 0 && (
               <span className={styles.ahead}>
                 <ArrowDown size={11} aria-hidden />
-                <span className="sr-only">{t('cần lấy về')} </span>
+                <span className="sr-only">{t('behind by')} </span>
                 {behind}
               </span>
             )}
             {ahead > 0 && (
               <span className={styles.ahead}>
                 <ArrowUp size={11} aria-hidden />
-                <span className="sr-only">{t('chưa đẩy lên')} </span>
+                <span className="sr-only">{t('ahead by')} </span>
                 {ahead}
               </span>
             )}
-            <span>{t('{count} thay đổi', { count: changes.filter(({ own }) => own).length })}</span>
+            <span>
+              {t('{count} {count:change|changes}', {
+                count: changes.filter(({ own }) => own).length,
+              })}
+            </span>
           </>
         )}
       </StatusButton>

@@ -13,10 +13,13 @@ export function LockButton({ id, address }: { id: string; address: GrpcAddress |
   const why = sentence(reading.reason);
   const variable = address.variable;
   const label = variable
-    ? t('{reason}. Địa chỉ lấy từ biến {name}, sửa ở đó.', { reason: why, name: variable })
+    ? t('{reason}. The URL comes from variable {name}, change it there.', {
+        reason: why,
+        name: variable,
+      })
     : reading.tls
-      ? t('{reason}. Bấm để gọi không TLS.', { reason: why })
-      : t('{reason}. Bấm để gọi qua TLS.', { reason: why });
+      ? t('{reason}. Click to call without TLS.', { reason: why })
+      : t('{reason}. Click to call over TLS.', { reason: why });
   const toggle = () => {
     if (variable) return;
     editDoc<'grpc'>(id, ({ url }) => ({ url: withScheme(url, !reading.tls) }));

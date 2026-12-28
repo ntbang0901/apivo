@@ -19,7 +19,7 @@ export async function transfer(
   const { from, to } = params;
   const { name: shown, count } = describeItems(params.ids);
   const name = known ?? shown;
-  const done = await attempt(isMove ? t('Chưa chuyển được') : t('Chưa chép được'), () =>
+  const done = await attempt(isMove ? t("Couldn't move") : t("Couldn't copy"), () =>
     call(isMove ? 'item.moveTo' : 'item.copyTo', params),
   );
   if (!done) return null;
@@ -29,7 +29,7 @@ export async function transfer(
   undoable(
     title,
     () =>
-      attempt(t('Chưa hoàn tác được'), () =>
+      attempt(t("Couldn't undo"), () =>
         call('item.undoTransfer', {
           ...(from && { from }),
           ...(to && { to }),
@@ -46,11 +46,9 @@ export async function transfer(
 type Values = { name: string; count: number; target: string };
 
 const titleOfOne = (isMove: boolean, values: Values) =>
-  isMove
-    ? t('Đã chuyển “{name}” sang “{target}”', values)
-    : t('Đã chép “{name}” sang “{target}”', values);
+  isMove ? t('Moved “{name}” to “{target}”', values) : t('Copied “{name}” to “{target}”', values);
 
 const titleOfMany = (isMove: boolean, values: Values) =>
   isMove
-    ? t('Đã chuyển {count} mục sang “{target}”', values)
-    : t('Đã chép {count} mục sang “{target}”', values);
+    ? t('Moved {count} {count:item|items} to “{target}”', values)
+    : t('Copied {count} {count:item|items} to “{target}”', values);

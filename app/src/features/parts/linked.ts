@@ -16,12 +16,12 @@ export function linkMenu({ id, link }: TreeNode): MenuEntry[] {
   if (!link) return [];
   return [
     !link.lost && {
-      label: t('Mở bản gốc'),
+      label: t('Open original'),
       icon: ExternalLink,
       onSelect: () => openItem(link.to),
     },
-    { label: t('Theo request khác…'), icon: Link2, onSelect: () => void follow(id) },
-    { label: t('Tách thành request riêng'), icon: Unlink, onSelect: () => void detach(id) },
+    { label: t('Follow another request…'), icon: Link2, onSelect: () => void follow(id) },
+    { label: t('Detach into its own request'), icon: Unlink, onSelect: () => void detach(id) },
   ];
 }
 
@@ -31,14 +31,14 @@ export async function follow(id: string): Promise<void> {
   const old = node?.link;
   const to = node && (await pickOrigin(node));
   if (!node || !to || to === old?.to) return;
-  const problem = t('Chưa đổi được bản gốc');
+  const problem = t("Couldn't change the original");
   const done = await attempt(problem, async () => {
     await call('item.relink', { id, to });
     return true;
   });
   if (!done || !old || old.lost) return;
   const origin = namedOr(nodeOf(to)?.name);
-  undoable(t('“{name}” giờ theo “{origin}”', { name: nameOf(node), origin }), () =>
+  undoable(t('“{name}” now follows “{origin}”', { name: nameOf(node), origin }), () =>
     attempt(problem, () => call('item.relink', { id, to: old.to })),
   );
 }
@@ -53,12 +53,12 @@ export async function detach(id: string): Promise<void> {
       return true;
     });
   let old: Parameters<Parameters<typeof amendItem<'request'>>[1]>[0]['link'] = null;
-  const done = await change(t('Chưa tách được'), (doc) => {
+  const done = await change(t("Couldn't detach"), (doc) => {
     old ??= doc.link;
     return { ...doc, link: null };
   });
   if (!done) return;
-  undoable(t('“{name}” đã thành request riêng', { name: nameOf(node) }), () =>
-    change(t('Chưa hoàn tác được'), (doc) => ({ ...doc, link: old ?? null })),
+  undoable(t('“{name}” is now its own request', { name: nameOf(node) }), () =>
+    change(t("Couldn't undo"), (doc) => ({ ...doc, link: old ?? null })),
   );
 }

@@ -7,10 +7,10 @@ export interface Group {
 }
 
 function groupOf({ kind, trail, own, paths }: FileChange): string {
-  if (!own) return t('File khác trong thư mục');
-  if (kind === 'environment') return t('Môi trường');
+  if (!own) return t('Other files in the folder');
+  if (kind === 'environment') return t('Environments');
   // Gồm cả file CSV, JSON mà dataset đọc.
-  if (paths[0]?.startsWith('datasets/')) return t('Dữ liệu');
+  if (paths[0]?.startsWith('datasets/')) return t('Data');
   return trail[0] ?? 'Workspace';
 }
 

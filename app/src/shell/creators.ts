@@ -33,6 +33,6 @@ export function groupedCreators(): MenuEntry[] {
 }
 
 export const creatorSearch = () => ({
-  placeholder: t('Tìm thứ muốn tạo…'),
-  nothing: t('Không có thứ nào khớp'),
+  placeholder: t('Search…'),
+  nothing: t('No matches'),
 });

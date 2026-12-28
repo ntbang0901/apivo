@@ -31,7 +31,7 @@ export function ExpiresCell(props: Props) {
   };
   const commit = async (input: HTMLInputElement) => {
     // Gõ dở ngày giờ thì ô trả về chuỗi trống, giống hệt lúc cố ý xóa.
-    if (input.validity.badInput) return onProblem(t('Ngày giờ chưa đủ'));
+    if (input.validity.badInput) return onProblem(t('The date and time are incomplete'));
     if (text === null || text === initial) return forget();
     const found = await onCommit(fromInputTime(text));
     onProblem(found);
@@ -53,9 +53,11 @@ export function ExpiresCell(props: Props) {
             {expires === null ? (
               <span
                 className={styles.session}
-                title={t('Server không đặt hạn. App giữ cookie này tới khi bạn xóa.')}
+                title={t(
+                  'The server set no expiry. The app keeps this cookie until you delete it.',
+                )}
               >
-                {t('Theo phiên')}
+                {t('Session§expiry')}
               </span>
             ) : (
               formatDate(expires, {
@@ -68,7 +70,7 @@ export function ExpiresCell(props: Props) {
             )}
             {expired && (
               <span className={styles.expiredMark}>
-                <Badge tone="warn">{t('Đã hết hạn')}</Badge>
+                <Badge tone="warn">{t('Expired')}</Badge>
               </span>
             )}
           </span>
@@ -103,7 +105,7 @@ export function ExpiresCell(props: Props) {
         }}
       />
       <div id={id} className={problem ? styles.problem : styles.note}>
-        {problem ?? t('Xóa trống là theo phiên')}
+        {problem ?? t('Clear it for a session cookie')}
       </div>
     </>
   );

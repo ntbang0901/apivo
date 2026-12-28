@@ -23,21 +23,21 @@ export function RulesPopover({ rules, holder, unread, onChange }: Props) {
   const count = rules.ignored.length;
   return (
     <Popover
-      title={t('Cách so')}
+      title={t('Comparison rules')}
       trigger={
         <Button size="sm" variant="ghost" icon={SlidersHorizontal}>
-          {count ? t('Cách so, bỏ qua {count}', { count }) : t('Cách so')}
+          {count ? t('Comparison rules, {count} ignored', { count }) : t('Comparison rules')}
         </Button>
       }
     >
       <div className={styles.rules}>
         <Checkbox
-          label={t('Mảng đổi thứ tự vẫn là giống nhau')}
+          label={t('Ignore the order of array items')}
           checked={rules.anyOrder}
           onChange={(anyOrder) => onChange((now) => ({ ...now, anyOrder }))}
         />
         <Checkbox
-          label={t('Khóa đổi thứ tự cũng là khác nhau')}
+          label={t('Count reordered keys as differences')}
           checked={rules.keyOrder}
           onChange={(keyOrder) => onChange((now) => ({ ...now, keyOrder }))}
         />
@@ -45,10 +45,15 @@ export function RulesPopover({ rules, holder, unread, onChange }: Props) {
         <Ignored rules={rules} unread={unread} onChange={onChange} />
         <p className={styles.note}>
           {holder
-            ? t('Nằm cùng ví dụ “{name}” trong file, nên ai mở workspace này cũng so như vậy.', {
-                name: holder,
-              })
-            : t('Chỉ dùng cho khung so này. So với một ví dụ thì cách so được lưu cùng ví dụ đó.')}
+            ? t(
+                'Stored with the example “{name}”, so everyone who opens this workspace compares the same way.',
+                {
+                  name: holder,
+                },
+              )
+            : t(
+                'Used only in this view. When one side is an example, the rules are stored with it.',
+              )}
         </p>
       </div>
     </Popover>
@@ -63,8 +68,8 @@ function Key({ value, onChange }: { value: string; onChange: (key: string) => vo
   };
   return (
     <TextField
-      label={t('Ghép phần tử của mảng theo trường')}
-      hint={t('Chẳng hạn id. Để trống thì ghép theo độ giống nhau.')}
+      label={t('Match array items by field')}
+      hint={t('For example id. Leave empty to match by similarity.')}
       size="sm"
       mono
       value={text ?? value}
@@ -86,15 +91,15 @@ function Ignored({ rules, unread, onChange }: Omit<Props, 'holder'>) {
     setText('');
   };
   return (
-    <section aria-label={t('Những chỗ bỏ qua')} className={styles.ignored}>
-      <h4>{t('Những chỗ bỏ qua')}</h4>
+    <section aria-label={t('Ignored places')} className={styles.ignored}>
+      <h4>{t('Ignored places')}</h4>
       <ul>
         {rules.ignored.map((place) => (
           <li key={place}>
             <code title={place}>{place}</code>
-            {unread.includes(place) && <em>{t('không hiểu được')}</em>}
+            {unread.includes(place) && <em>{t('not understood')}</em>}
             <IconButton
-              label={t('Thôi bỏ qua {place}', { place })}
+              label={t('Stop ignoring {place}', { place })}
               icon={X}
               size="sm"
               onClick={() => onChange((now) => withoutIgnored(now, place))}
@@ -104,7 +109,7 @@ function Ignored({ rules, unread, onChange }: Omit<Props, 'holder'>) {
       </ul>
       <form className={styles.add} onSubmit={add}>
         <TextField
-          label={t('Thêm một chỗ bỏ qua')}
+          label={t('Add a place to ignore')}
           showLabel={false}
           size="sm"
           mono
@@ -113,7 +118,7 @@ function Ignored({ rules, unread, onChange }: Omit<Props, 'holder'>) {
           onChange={setText}
         />
         <Button size="sm" type="submit" disabled={!text.trim()}>
-          {t('Thêm')}
+          {t('Add')}
         </Button>
       </form>
     </section>

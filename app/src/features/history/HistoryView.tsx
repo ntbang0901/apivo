@@ -45,7 +45,7 @@ export function HistoryView() {
   useEffect(showHistory, [workspace]);
   return (
     <SidebarFrame
-      title={t('Lịch sử')}
+      title={t('History')}
       actions={
         <>
           <FilterMenu />
@@ -53,26 +53,26 @@ export function HistoryView() {
             align="end"
             items={[
               {
-                label: t('Cài đặt lịch sử'),
+                label: t('History settings'),
                 icon: Settings,
                 onSelect: () => openSettings('history'),
               },
               '-',
               {
-                label: t('Xóa hết…'),
+                label: t('Clear all…'),
                 icon: Trash2,
                 danger: true,
                 onSelect: () => void clearHistory(),
               },
             ]}
           >
-            <IconButton label={t('Việc khác với lịch sử')} icon={MoreHorizontal} size="sm" />
+            <IconButton label={t('More actions for history')} icon={MoreHorizontal} size="sm" />
           </Menu>
         </>
       }
       filter={
         <SearchField
-          label={t('Tìm theo tên, địa chỉ')}
+          label={t('Search by name or URL')}
           value={text}
           autoFocus={focuses}
           onChange={(next) => changeFilter({ text: next })}
@@ -97,8 +97,8 @@ function Content() {
     if (!feed.problem) return <Waiting />;
     return (
       <EmptyState
-        title={t('Chưa đọc được lịch sử')}
-        actions={<Button onClick={() => void refreshFeed(EVERYTHING)}>{t('Thử lại')}</Button>}
+        title={t("Couldn't read the history")}
+        actions={<Button onClick={() => void refreshFeed(EVERYTHING)}>{t('Try again')}</Button>}
       >
         <span className="selectable">{feed.problem}</span>
       </EmptyState>
@@ -111,11 +111,11 @@ function Content() {
           <Banner
             actions={
               <Button size="sm" onClick={startRecording}>
-                {t('Bật§nút bấm')}
+                {t('Turn on')}
               </Button>
             }
           >
-            {t('Lịch sử đang tắt, lần gửi mới không được ghi lại.')}
+            {t("History is off, so new sends aren't recorded.")}
           </Banner>
         )}
         <HistoryList feed={feed} />
@@ -126,15 +126,15 @@ function Content() {
     return (
       <EmptyState
         icon={SearchX}
-        title={t('Không có lần gửi nào khớp')}
-        actions={<Button onClick={clearFilter}>{t('Bỏ lọc')}</Button>}
+        title={t('No sends match')}
+        actions={<Button onClick={clearFilter}>{t('Clear filter')}</Button>}
       />
     );
   }
   if (!isOn) return <HistoryOff />;
   return (
-    <EmptyState icon={History} title={t('Chưa gửi request nào')}>
-      {t('Mỗi lần gửi sẽ hiện ở đây, kèm response, để xem và gửi lại khi cần.')}
+    <EmptyState icon={History} title={t('Nothing sent yet')}>
+      {t('Every send appears here with its response, ready to review and send again.')}
     </EmptyState>
   );
 }

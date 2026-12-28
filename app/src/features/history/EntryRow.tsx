@@ -21,7 +21,7 @@ interface Props {
 }
 
 export function EntryRow({ entry, top, selected, current }: Props) {
-  const address = shownAddress(entry.url) || t('Chưa có địa chỉ');
+  const address = shownAddress(entry.url) || t('No URL');
   const [head, tail] = splitAddress(address);
   const name = nameOfEntry(entry);
   // Request đã lưu mà tên để trống. Nháp chưa đặt tên thì mang tên mặc định nên không tính.
@@ -38,7 +38,7 @@ export function EntryRow({ entry, top, selected, current }: Props) {
     <div
       id={keyOf(entry.id)}
       role="option"
-      aria-label={[...words, entry.kept && t('Đã ghim')].filter(Boolean).join(', ')}
+      aria-label={[...words, entry.kept && t('Pinned')].filter(Boolean).join(', ')}
       aria-selected={selected}
       data-id={entry.id}
       draggable
@@ -66,7 +66,7 @@ export function EntryRow({ entry, top, selected, current }: Props) {
       <span className={styles.more}>
         <Menu align="end" items={() => menuFor([entry])}>
           <IconButton
-            label={t('Việc khác với lần gửi {address}', { address })}
+            label={t('More actions for the send to {address}', { address })}
             icon={MoreHorizontal}
             size="sm"
             tabIndex={-1}

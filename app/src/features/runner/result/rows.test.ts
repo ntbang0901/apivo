@@ -3,7 +3,7 @@ import { itemInfo, runRow } from '../../../../tests/runs';
 import { type Filter, lapsOf, linesOf, nextBad, openByDefault } from './rows';
 
 const items = [
-  itemInfo('Đăng nhập', ['Kho']),
+  itemInfo('Sign in', ['Kho']),
   itemInfo('Xem sách', ['Kho', 'Sách']),
   itemInfo('Sửa sách', ['Kho', 'Sách']),
 ];
@@ -30,12 +30,12 @@ const shown = (filter?: Filter, query?: string, isOpen = (_: number) => true) =>
 describe('các dòng kết quả', () => {
   it('gom theo vòng rồi theo folder dù các vòng chạy xen nhau', () => {
     expect(shown()).toEqual([
-      'vòng 1: 3, 1 hỏng',
+      'vòng 1: 3, 1 failed',
       0,
       'Sách',
       3,
       4,
-      'vòng 2: 2, 1 hỏng',
+      'vòng 2: 2, 1 failed',
       1,
       'Sách',
       2,
@@ -43,9 +43,9 @@ describe('các dòng kết quả', () => {
   });
 
   it('lọc theo kết quả và theo tên không dấu', () => {
-    expect(shown('error')).toEqual(['vòng 1: 1, 1 hỏng', 'Sách', 4]);
-    expect(shown('warned')).toEqual(['vòng 1: 1, 0 hỏng', 'Sách', 3]);
-    expect(shown('all', 'dang nhap')).toEqual(['vòng 1: 1, 0 hỏng', 0, 'vòng 2: 1, 0 hỏng', 1]);
+    expect(shown('error')).toEqual(['vòng 1: 1, 1 failed', 'Sách', 4]);
+    expect(shown('warned')).toEqual(['vòng 1: 1, 0 failed', 'Sách', 3]);
+    expect(shown('all', 'dang nhap')).toEqual(['vòng 1: 1, 0 failed', 0, 'vòng 2: 1, 0 failed', 1]);
     expect(shown('skipped')).toEqual([]);
   });
 
@@ -56,7 +56,7 @@ describe('các dòng kết quả', () => {
   });
 
   it('vòng đang gập chỉ còn dòng tên', () => {
-    expect(shown('all', '', (lap) => lap === 1)[1]).toBe('vòng 2: 2, 1 hỏng');
+    expect(shown('all', '', (lap) => lap === 1)[1]).toBe('vòng 2: 2, 1 failed');
   });
 
   it('nhiều vòng thì chỉ mở vòng hỏng đầu tiên', () => {

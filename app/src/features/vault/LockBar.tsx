@@ -29,12 +29,12 @@ export function LockBar() {
   return (
     <header className={styles.bar}>
       <Segmented
-        label={t('Phần của két')}
+        label={t('Vault section')}
         value={view}
         options={[
-          { value: 'items', label: t('Các mục') },
-          { value: 'stores', label: t('Kho ngoài§phần') },
-          { value: 'grants', label: t('Quyền của script') },
+          { value: 'items', label: t('Items') },
+          { value: 'stores', label: t('External stores') },
+          { value: 'grants', label: t('Script access') },
         ]}
         onChange={(view) => useVaultView.setState({ view })}
       />
@@ -42,7 +42,7 @@ export function LockBar() {
       {state && <State {...state} />}
       <Menu align="end" items={menu}>
         <Button size="sm" icon={KeyRound} disabled={!state}>
-          {t('Mật khẩu')}
+          {t('Password')}
         </Button>
       </Menu>
     </header>
@@ -51,26 +51,28 @@ export function LockBar() {
 
 function State({ password, locked }: { password: boolean; locked: boolean }) {
   const { lockAfterMin } = useSettings((settings) => settings.vault);
-  if (!password) return <StateText text={t('Chưa đặt mật khẩu, két tự mở cùng app')} />;
+  if (!password) return <StateText text={t('No password set, the vault opens with the app')} />;
   if (locked) {
     return (
       <>
-        <StateText icon={Lock} text={t('Két đang khóa')} />
+        <StateText icon={Lock} text={t('The vault is locked')} />
         <Button size="sm" variant="primary" icon={LockOpen} onClick={() => void askToUnlock()}>
-          {t('Mở khóa')}
+          {t('Unlock')}
         </Button>
       </>
     );
   }
   const text =
     lockAfterMin > 0
-      ? t('Đang mở, tự khóa sau {count} phút không dùng', { count: lockAfterMin })
-      : t('Đang mở§két');
+      ? t('Unlocked, locks after {count} {count:minute|minutes} without use', {
+          count: lockAfterMin,
+        })
+      : t('Unlocked');
   return (
     <>
       <StateText icon={LockOpen} text={text} />
       <Button size="sm" icon={Lock} onClick={() => void lockVault()}>
-        {t('Khóa ngay')}
+        {t('Lock now')}
       </Button>
     </>
   );
@@ -89,24 +91,24 @@ function menu(): MenuEntry[] {
   const { password = false, recovery = false } = useVault.getState().state ?? {};
   return [
     {
-      label: password ? t('Đổi mật khẩu…') : t('Đặt mật khẩu…'),
+      label: password ? t('Change password…') : t('Set a password…'),
       icon: KeyRound,
       onSelect: () => void changePassword(),
     },
     password && {
-      label: recovery ? t('Tạo mã khôi phục mới…') : t('Tạo mã khôi phục…'),
+      label: recovery ? t('Create a new recovery code…') : t('Create a recovery code…'),
       icon: RotateCcw,
       onSelect: () => void renewCode(),
     },
     password && {
-      label: t('Bỏ mật khẩu…'),
+      label: t('Remove password…'),
       icon: ShieldOff,
       onSelect: () => void removePassword(),
     },
     '-',
-    { label: t('Cài đặt của két'), icon: Settings, onSelect: () => openSettings('vault') },
+    { label: t('Vault settings'), icon: Settings, onSelect: () => openSettings('vault') },
     {
-      label: t('Đặt lại két…'),
+      label: t('Reset the vault…'),
       icon: TriangleAlert,
       danger: true,
       onSelect: () => void resetVault(),

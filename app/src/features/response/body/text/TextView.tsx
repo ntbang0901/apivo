@@ -84,11 +84,11 @@ export function TextView({ id, body, view }: Props) {
         <Banner
           actions={
             <Button size="sm" onClick={() => setColored(true)}>
-              {t('Vẫn tô màu')}
+              {t('Color anyway')}
             </Button>
           }
         >
-          {t('Body dài {size} nên app không tô màu, để cuộn không bị khựng.', {
+          {t('The body is {size}, so syntax colors are off to keep scrolling smooth.', {
             size: formatBytes(text.length),
           })}
         </Banner>
@@ -98,12 +98,12 @@ export function TextView({ id, body, view }: Props) {
           kind="warn"
           actions={
             <Button size="sm" onClick={() => setShown(shown + MOST_PARTS)}>
-              {t('Hiện tiếp')}
+              {t('Show more')}
             </Button>
           }
         >
           {t(
-            'Đang hiện khoảng {shown} MB đầu trong {total} MB. Tìm kiếm chỉ chạy trong phần đang hiện; chép và lưu thì vẫn đủ.',
+            'Showing about the first {shown} MB of {total} MB. Find only covers the part shown; copy and save still include everything.',
             { shown: formatNumber(shown), total: formatNumber(text.parts) },
           )}
         </Banner>
@@ -121,8 +121,8 @@ export function TextView({ id, body, view }: Props) {
               find={finding}
               json={hasRoles}
               room={() => box.current?.clientWidth ?? 0}
-              label={t('Tìm trong body')}
-              field={t('Chữ cần tìm')}
+              label={t('Search the body')}
+              field={t('Text to find')}
               input={findInput}
             />
           </div>
@@ -132,7 +132,7 @@ export function TextView({ id, body, view }: Props) {
         >
           <div className={styles.text}>
             <TextPane
-              label={t('Body của response')}
+              label={t('Response body')}
               text={text}
               shown={shown}
               language={colored ? languageOf(info.kind) : 'text'}

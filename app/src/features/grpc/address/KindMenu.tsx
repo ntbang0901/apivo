@@ -15,7 +15,7 @@ function change(open: OpenDoc, next: Doc): void {
   const before = open.doc as GrpcDoc & { kind: 'grpc' };
   const blank = open.blank && requestFromGrpc(blankGrpc() as GrpcDoc & { kind: 'grpc' });
   rewrite({ ...open, doc: next, ...(blank && { blank }) });
-  undoable(t('Đã đổi sang {name}', { name: 'HTTP' }), () => {
+  undoable(t('Changed to {name}', { name: 'HTTP' }), () => {
     const now = docOf(id);
     if (!now) return;
     const { name, description, tags, url, headers, auth } = now.doc as RequestDoc;
@@ -47,10 +47,10 @@ export function KindMenu({ id }: { id: string }) {
         return [
           { label: 'gRPC', checked: true, onSelect: () => {} },
           '-',
-          { heading: t('Loại khác') },
+          { heading: t('Other kinds') },
           {
             // Request đã có file thì không đổi tại chỗ, vì phần gRPC sẽ mất theo.
-            label: open.saved ? t('Tạo {name} từ request này', { name: 'HTTP' }) : 'HTTP',
+            label: open.saved ? t('New {name} from this request', { name: 'HTTP' }) : 'HTTP',
             onSelect: () => {
               if (open.saved) {
                 const parent = nodeOf(id)?.parent ?? null;
@@ -63,7 +63,7 @@ export function KindMenu({ id }: { id: string }) {
         ];
       }}
     >
-      <button type="button" className={styles.kind} aria-label={t('Loại request: gRPC')}>
+      <button type="button" className={styles.kind} aria-label={t('Request type: gRPC')}>
         gRPC
         <ChevronDown size={13} aria-hidden />
       </button>

@@ -6,7 +6,7 @@ describe('ký tự không thấy được', () => {
     expect(hiddenFlaw('a\u200bb\u00a0c')).toEqual({
       from: 1,
       to: 2,
-      text: 'Có ký tự vô hình U+200B ở vị trí 2.',
+      text: 'There is ký tự vô hình U+200B at position 2.',
       fixed: 'ab c',
     });
   });
@@ -21,12 +21,12 @@ describe('ký tự không thấy được', () => {
 
 describe('tên header', () => {
   it.each([
-    ['Content Type', 'Tên header không được có dấu cách, ở vị trí 8.', 'Content-Type'],
-    ['Accept:', 'Tên header không được có “:”, ở vị trí 7.', 'Accept'],
-    [' X\u200b-A', 'Tên header không được có ký tự vô hình U+200B, ở vị trí 3.', 'X-A'],
-    ['X-Tên', 'Tên header không được có “ê”, ở vị trí 4.', null],
-    ['X🙂', 'Tên header không được có “🙂”, ở vị trí 2.', null],
-    ['X(y)', 'Tên header không được có “(”, ở vị trí 2.', null],
+    ['Content Type', "A header name can't contain a space, at position 8.", 'Content-Type'],
+    ['Accept:', "A header name can't contain “:”, at position 7.", 'Accept'],
+    [' X\u200b-A', "A header name can't contain ký tự vô hình U+200B, at position 3.", 'X-A'],
+    ['X-Tên', "A header name can't contain “ê”, at position 4.", null],
+    ['X🙂', "A header name can't contain “🙂”, at position 2.", null],
+    ['X(y)', "A header name can't contain “(”, at position 2.", null],
   ])('%j', (name, text, fixed) => {
     expect(headerNameFlaw(name)).toMatchObject({ text, fixed });
   });
@@ -38,7 +38,7 @@ describe('tên header', () => {
 
 it('giá trị header có xuống dòng thì không gửi được', () => {
   const flaw = headerValueFlaw('a\r\n b');
-  expect(flaw?.text).toBe('Giá trị header có chỗ xuống dòng ở vị trí 2 nên không gửi được.');
+  expect(flaw?.text).toBe("The header value has a line break at position 2, so it can't be sent.");
   expect(flaw?.fixed).toBe('a b');
   expect(headerValueFlaw('Bearer {{token}}')).toBeNull();
 });
@@ -50,7 +50,7 @@ it('giá trị header có chữ ngoài bảng Latin-1 thì nhắc, không tự s
 });
 
 it('URL thiếu máy chủ, hoặc có khoảng trắng lạ', () => {
-  expect(urlFlaw('http://?a=1')?.text).toBe('URL còn thiếu tên máy chủ ở vị trí 8.');
+  expect(urlFlaw('http://?a=1')?.text).toBe('The URL is missing a host at position 8.');
   expect(urlFlaw('https://a.vn/b\u00a0')?.fixed).toBe('https://a.vn/b');
   expect(urlFlaw('https://')).toBeNull();
   expect(urlFlaw('{{host}}/a?b=c:d')).toBeNull();

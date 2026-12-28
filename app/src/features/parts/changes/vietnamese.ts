@@ -1,0 +1,26 @@
+import type { Dictionary } from '@/i18n';
+
+export const vietnamese: Dictionary = {
+  '{part}: added {name}': '{part}: thêm {name}',
+  '{part}: removed {name}': '{part}: bỏ {name}',
+  '{part}: changed {name}': '{part}: đổi {name}',
+  '{part}: {count} {count:line|lines} changed': '{part}: đổi {count} dòng',
+  '{part}: added': '{part}: thêm mới',
+  '{part}: removed': '{part}: đã bỏ',
+  '{part}: changed': '{part}: đã đổi',
+  '{part}: content changed': '{part}: đổi nội dung',
+  Added: 'Thêm',
+  Changed: 'Đổi',
+  Deleted: 'Đã xóa',
+  Moved: 'Chuyển chỗ',
+  Conflict: 'Xung đột',
+  Restored: 'Đưa về',
+  Imported: 'Đã nhập',
+  'Synced from the server': 'Nhận từ server',
+  'First copy': 'Bản đầu',
+  'Only the way the file is written differs': 'Chỉ khác cách viết trong file',
+  'Side by side': 'Hai cột',
+  Inline: 'Một cột',
+  'Compare layout': 'Cách so',
+  'Changed parts': 'Phần đã đổi',
+};

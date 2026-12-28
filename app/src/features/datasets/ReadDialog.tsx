@@ -61,11 +61,11 @@ function ReadDialog({ id, source, close }: { id: string; source: SourceDoc; clos
   };
   return (
     <Dialog
-      title={t('Cách đọc “{name}”', { name: source.name })}
+      title={t('How “{name}” is read', { name: source.name })}
       size="lg"
       onClose={close}
       onSubmit={() => void submit()}
-      submitLabel={t('Lưu')}
+      submitLabel={t('Save')}
       submitDisabled={!look || problem !== null}
     >
       {look && <ReadOptionFields look={look} options={options} onChange={setOptions} />}

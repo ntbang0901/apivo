@@ -79,7 +79,7 @@ function Row({ row, settings, change, levels }: RowProps) {
   // Bộ xử lý URL cũ luôn mã hóa, nên công tắc tự mã hóa không còn tác dụng.
   const rules = settings.urlRules ?? (levels && inheritedSetting(levels, app, 'urlRules').value);
   const locked = field === 'encodeUrl' && rules === 'old';
-  const hint = locked ? t('Cách cũ luôn mã hóa') : row.hint?.();
+  const hint = locked ? t('The old rules always encode') : row.hint?.();
   const own = settings[field];
   const standard = useDefaultSettings()?.send[field];
   const fits = useFitsSearch(label, hint);
@@ -121,8 +121,8 @@ function Row({ row, settings, change, levels }: RowProps) {
         <Choice
           {...props}
           options={[
-            { value: true, label: t('Bật') },
-            { value: false, label: t('Tắt') },
+            { value: true, label: t('On') },
+            { value: false, label: t('Off') },
           ]}
           onChange={(value) => change({ [field]: value })}
         />
@@ -130,7 +130,7 @@ function Row({ row, settings, change, levels }: RowProps) {
       {row.kind === 'http' && (
         <Choice
           {...props}
-          options={[{ value: 'auto', label: t('Tự chọn') }, ...HTTP_VERSIONS]}
+          options={[{ value: 'auto', label: t('Automatic') }, ...HTTP_VERSIONS]}
           onChange={(value) => change({ httpVersion: value as HttpChoice | null })}
         />
       )}
@@ -199,13 +199,13 @@ function Line({ label, hint, mark, from, reset, children }: LineProps) {
       <div className={styles.words}>
         <span>{label}</span>
         {hint && <span className={styles.hint}>{hint}</span>}
-        {from && <span className={styles.hint}>{t('Theo {name}', { name: from })}</span>}
+        {from && <span className={styles.hint}>{t('From {name}', { name: from })}</span>}
       </div>
       <div className={styles.control}>{children}</div>
       <span className={styles.reset}>
         {reset && (
           <IconButton
-            label={t('Bỏ giá trị riêng: {name}', { name: label })}
+            label={t('Clear the override: {name}', { name: label })}
             icon={RotateCcw}
             size="sm"
             onClick={reset}
@@ -234,7 +234,7 @@ function Choice({ label, own, inherited, canInherit, disabled, options, onChange
       disabled={disabled}
       value={own as string | boolean | null}
       options={[
-        ...(canInherit ? [{ value: null, label: t('Mặc định: {value}', { value: now }) }] : []),
+        ...(canInherit ? [{ value: null, label: t('Default: {value}', { value: now }) }] : []),
         ...options,
       ]}
       onChange={onChange}

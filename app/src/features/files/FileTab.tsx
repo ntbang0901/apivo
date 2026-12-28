@@ -81,10 +81,10 @@ export function FileTab({ tab }: { tab: TabData }) {
       <div className={styles.head}>
         <h2 className={styles.path}>{path}</h2>
         <span className={styles.state} role="status">
-          {dirty ? t('Chưa lưu') : ''}
+          {dirty ? t('Unsaved') : ''}
         </span>
         <Button size="sm" icon={RotateCcw} disabled={!dirty} onClick={() => void load(path, true)}>
-          {t('Bỏ chữ đã sửa')}
+          {t('Discard edits')}
         </Button>
         <Button
           size="sm"
@@ -95,7 +95,7 @@ export function FileTab({ tab }: { tab: TabData }) {
           disabled={!dirty}
           onClick={() => void save(path)}
         >
-          {t('Lưu')}
+          {t('Save')}
         </Button>
       </div>
       {file?.problem && <Banner kind="error">{sentence(file.problem)}</Banner>}
@@ -105,15 +105,15 @@ export function FileTab({ tab }: { tab: TabData }) {
           actions={
             <>
               <Button size="sm" onClick={() => void load(path, true)}>
-                {t('Đọc bản trên đĩa')}
+                {t('Load the file on disk')}
               </Button>
               <Button size="sm" variant="danger" onClick={() => void save(path, true)}>
-                {t('Ghi đè')}
+                {t('Overwrite')}
               </Button>
             </>
           }
         >
-          {t('File đã đổi trên đĩa trong lúc bạn đang sửa.')}
+          {t('The file changed on disk while you were editing.')}
         </Banner>
       )}
       {isRead && (
@@ -137,11 +137,11 @@ export function FileTab({ tab }: { tab: TabData }) {
 function Findings({ findings, onGo }: { findings: Finding[]; onGo: (line: number) => void }) {
   if (!findings.length) return null;
   return (
-    <ul className={styles.findings} aria-label={t('Chỗ cần sửa trong file')}>
+    <ul className={styles.findings} aria-label={t('Things to fix in this file')}>
       {findings.map(({ code, message, line }) => (
         <li key={`${code} ${line} ${message}`}>
           <button type="button" onClick={() => onGo(line ?? 1)}>
-            {line ? <span className={styles.line}>{t('dòng {line}', { line })}</span> : null}
+            {line ? <span className={styles.line}>{t('line {line}', { line })}</span> : null}
             {sentence(message)}
           </button>
         </li>
@@ -158,7 +158,7 @@ export function FileLabel({ tab }: { tab: TabData }) {
       <span className={styles.tabName}>{tab.id.split('/').pop()}</span>
       {dirty && (
         <span className={styles.dot}>
-          <span className="sr-only">{t('Chưa lưu')}</span>
+          <span className="sr-only">{t('Unsaved')}</span>
         </span>
       )}
     </>

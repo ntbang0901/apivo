@@ -48,7 +48,7 @@ describe('bảng lệnh tìm gì', () => {
   it('chưa gõ gì thì thứ vừa dùng đứng đầu và không lặp lại ở nhóm dưới', () => {
     const groups = find('', [books, login], [login.key]);
     expect(groups.map(({ title, entries }) => [title, entries.length])).toEqual([
-      ['Gần đây', 1],
+      ['Recent', 1],
       ['Request', 1],
     ]);
   });

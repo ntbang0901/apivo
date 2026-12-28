@@ -25,7 +25,7 @@ export async function absorbScratch(path: string, what: Omit<Absorb, 'to'>): Pro
     done = await call('workspace.absorb', { to: path, ...what });
   } catch (error) {
     if (await openScratch()) await bringBack(here);
-    toastError(t('Chưa chuyển được khu nháp'), error);
+    toastError(t("Couldn't move the scratch space"), error);
     return;
   }
   const { receipt, keptGlobals, keptFiles } = done;
@@ -33,13 +33,17 @@ export async function absorbScratch(path: string, what: Omit<Absorb, 'to'>): Pro
   const moved = what.drafts ? await bringBack(here) : { tabs: [], notes: {} };
   const said = [
     keptGlobals.length > 0 &&
-      t('Giữ giá trị của “{name}” cho: {names}', { name, names: keptGlobals.join(', ') }),
+      t('“{name}” keeps its own value for: {names}', { name, names: keptGlobals.join(', ') }),
     leftBehind([], 0, keptFiles),
   ].filter(Boolean);
   const description = said.join(' · ') || undefined;
-  undoable(t('Đã chuyển khu nháp vào “{name}”', { name }), () => giveBack(receipt, here, moved), {
-    description,
-  });
+  undoable(
+    t('Moved the scratch space into “{name}”', { name }),
+    () => giveBack(receipt, here, moved),
+    {
+      description,
+    },
+  );
 }
 
 async function giveBack(
@@ -53,7 +57,7 @@ async function giveBack(
     await writeNow();
     await call('workspace.unabsorb', { receipt });
   } catch (error) {
-    toastError(t('Chưa hoàn tác được'), error);
+    toastError(t("Couldn't undo"), error);
     return;
   }
   for (const tab of moved.tabs) removeTab(tab);

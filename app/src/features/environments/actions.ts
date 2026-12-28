@@ -15,7 +15,7 @@ export const useEnvironmentsView = create<{ renaming: string | null; picking: bo
 
 /** Tạo xong thì mở ra để điền biến, và cho đặt tên ngay trong thanh bên. */
 export async function addEnvironment(): Promise<void> {
-  const doc = { kind: 'environment' as const, ...blankEnvironment(t('Môi trường mới')) };
+  const doc = { kind: 'environment' as const, ...blankEnvironment(t('New environment')) };
   const id = await createItem(doc, {});
   if (!id) return;
   if (!activeEnvironment()) chooseEnvironment(id);

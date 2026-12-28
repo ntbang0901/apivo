@@ -65,7 +65,7 @@ function Branch({ value, initial }: { value: Container; initial: boolean }) {
           ))}
           {entries.length > shown && (
             <button type="button" className={styles.more} onClick={() => setShown(shown + STEP)}>
-              {t('Hiện thêm {count} mục', { count: Math.min(STEP, entries.length - shown) })}
+              {t('Show {count} more', { count: Math.min(STEP, entries.length - shown) })}
             </button>
           )}
         </span>
@@ -76,8 +76,8 @@ function Branch({ value, initial }: { value: Container; initial: boolean }) {
 
 const sizeOf = (value: Container) =>
   Array.isArray(value)
-    ? t('{count} phần tử', { count: value.length })
-    : t('{count} trường', { count: Object.keys(value).length });
+    ? t('{count} {count:item|items}', { count: value.length })
+    : t('{count} {count:field|fields}', { count: Object.keys(value).length });
 
 const PREVIEW = 100;
 

@@ -10,7 +10,7 @@ import { openApart } from './workspaceActions';
 export const windowCommands: Command[] = [
   {
     id: 'window.new',
-    title: () => t('Cửa sổ mới'),
+    title: () => t('New window'),
     shortcut: 'Mod+Shift+N',
     icon: AppWindow,
     enabled: () => platform.openWindow !== undefined,
@@ -22,7 +22,7 @@ export const windowCommands: Command[] = [
   },
   {
     id: 'window.close',
-    title: () => t('Đóng cửa sổ'),
+    title: () => t('Close window'),
     shortcut: 'Mod+Shift+W',
     anywhere: true,
     enabled: () => platform.closeWindow !== undefined,
@@ -31,7 +31,7 @@ export const windowCommands: Command[] = [
   },
   {
     id: 'window.reload',
-    title: () => t('Tải lại cửa sổ'),
+    title: () => t('Reload window'),
     icon: RefreshCw,
     anywhere: true,
     menu: ['view', 500],
@@ -39,7 +39,7 @@ export const windowCommands: Command[] = [
   },
   {
     id: 'window.inspect',
-    title: () => t('Công cụ cho nhà phát triển'),
+    title: () => t('Developer tools'),
     icon: SearchCode,
     anywhere: true,
     enabled: () => platform.inspect !== undefined,
@@ -48,7 +48,7 @@ export const windowCommands: Command[] = [
   },
   {
     id: 'app.log',
-    title: () => t('Hiện nhật ký của app'),
+    title: () => t('Show app log'),
     icon: FileClock,
     anywhere: true,
     menu: ['help', 200],
@@ -56,7 +56,7 @@ export const windowCommands: Command[] = [
   },
   {
     id: 'app.diagnostics',
-    title: () => t('Sao chép thông tin chẩn đoán'),
+    title: () => t('Copy diagnostics'),
     icon: ClipboardCopy,
     anywhere: true,
     menu: ['help', 210],

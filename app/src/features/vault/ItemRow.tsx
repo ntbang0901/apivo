@@ -29,7 +29,12 @@ export function ItemRow({ item, uses, picked, onPick }: Props) {
   return (
     <tr data-row={name} className={clsx(!enabled && styles.off)} aria-selected={picked}>
       <td className={styles.tick}>
-        <Checkbox hideLabel label={t('Chọn {name}', { name })} checked={picked} onChange={onPick} />
+        <Checkbox
+          hideLabel
+          label={t('Select {name}', { name })}
+          checked={picked}
+          onChange={onPick}
+        />
       </td>
       <td>
         <button type="button" className={styles.name} title={name} onClick={edit}>
@@ -50,7 +55,7 @@ export function ItemRow({ item, uses, picked, onPick }: Props) {
             {domains.join(', ')}
           </span>
         ) : (
-          <span className={styles.none}>{t('Máy nào cũng được')}</span>
+          <span className={styles.none}>{t('Any host')}</span>
         )}
       </td>
       <td>
@@ -58,7 +63,7 @@ export function ItemRow({ item, uses, picked, onPick }: Props) {
       </td>
       <td className={clsx(styles.when, styles.usedAt)}>
         {usedAt === null ? (
-          <span className={styles.none}>{t('Chưa dùng')}</span>
+          <span className={styles.none}>{t('Never used')}</span>
         ) : (
           <time title={formatDate(usedAt, { dateStyle: 'medium', timeStyle: 'short' })}>
             {formatAgo(usedAt)}
@@ -68,7 +73,7 @@ export function ItemRow({ item, uses, picked, onPick }: Props) {
       <td className={styles.tick}>
         <Checkbox
           hideLabel
-          label={enabled ? t('Tắt {name}', { name }) : t('Bật {name}', { name })}
+          label={enabled ? t('Turn off {name}', { name }) : t('Turn on {name}', { name })}
           checked={enabled}
           onChange={(on) => void setEnabled(item, on)}
         />
@@ -76,13 +81,13 @@ export function ItemRow({ item, uses, picked, onPick }: Props) {
       <td>
         <span className={styles.actions}>
           <IconButton
-            label={t('Chép {place}', { place: vaultPlace(name) })}
+            label={t('Copy {place}', { place: vaultPlace(name) })}
             icon={Braces}
             size="sm"
             onClick={() => void copyText(vaultPlace(name))}
           />
           <IconButton
-            label={t('Xóa {name}', { name })}
+            label={t('Delete {name}', { name })}
             icon={Trash2}
             size="sm"
             onClick={() => void removeItems([item])}
@@ -102,14 +107,14 @@ function Value({ item, onFill }: { item: VaultItemView; onFill: () => void }) {
   if (place !== null && storeName === null) {
     return (
       <Button size="sm" variant="ghost" icon={Unplug} className={styles.fill} onClick={onFill}>
-        {t('Kho đã bị xóa')}
+        {t('The store was deleted')}
       </Button>
     );
   }
   if (!item.hasValue) {
     return (
       <Button size="sm" variant="ghost" icon={PencilLine} className={styles.fill} onClick={onFill}>
-        {t('Điền giá trị')}
+        {t('Add a value')}
       </Button>
     );
   }
@@ -117,7 +122,7 @@ function Value({ item, onFill }: { item: VaultItemView; onFill: () => void }) {
     <span className={styles.value}>
       {place !== null && value === null ? (
         <span className={styles.from} title={`${storeName} · ${place}`}>
-          <Link2 size={13} aria-label={t('Lấy từ kho ngoài')} role="img" />
+          <Link2 size={13} aria-label={t('Fetched from an external store')} role="img" />
           <span className={styles.lines}>
             {/* In a narrow column keep the end: the secret name and its key. */}
             <PathText path={shortPlace(place)} className="mono" />
@@ -130,13 +135,13 @@ function Value({ item, onFill }: { item: VaultItemView; onFill: () => void }) {
         </span>
       )}
       <IconButton
-        label={value === null ? t('Hiện giá trị của {name}', { name }) : t('Che giá trị')}
+        label={value === null ? t('Show the value of {name}', { name }) : t('Hide value')}
         icon={value === null ? Eye : EyeOff}
         size="sm"
         onClick={() => void toggle()}
       />
       <IconButton
-        label={t('Chép giá trị của {name}', { name })}
+        label={t('Copy the value of {name}', { name })}
         icon={Copy}
         size="sm"
         onClick={() => void copyValue(item)}
@@ -146,11 +151,11 @@ function Value({ item, onFill }: { item: VaultItemView; onFill: () => void }) {
 }
 
 function Uses({ name, uses }: { name: string; uses: VaultUse[] }) {
-  if (!uses.length) return <span className={styles.none}>{t('Chưa chỗ nào')}</span>;
+  if (!uses.length) return <span className={styles.none}>{t('Nowhere')}</span>;
   const items = () => [
-    { heading: t('Trong workspace này') },
+    { heading: t('In this workspace') },
     ...uses.map((use) => ({
-      label: nodeOf(use.item)?.name ?? (use.label || t('Biến toàn cục')),
+      label: nodeOf(use.item)?.name ?? (use.label || t('Globals')),
       hint: placeName(use.place),
       onSelect: () => void openUse(use),
     })),
@@ -160,9 +165,12 @@ function Uses({ name, uses }: { name: string; uses: VaultUse[] }) {
       <button
         type="button"
         className={styles.uses}
-        aria-label={t('Xem {count} chỗ dùng {name}', { count: uses.length, name })}
+        aria-label={t('Show {count} {count:place|places} using {name}', {
+          count: uses.length,
+          name,
+        })}
       >
-        {t('{count} chỗ', { count: uses.length })}
+        {t('{count} {count:place|places}', { count: uses.length })}
       </button>
     </Menu>
   );

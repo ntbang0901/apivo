@@ -22,10 +22,10 @@ import { StepLine } from './StepLine';
 import { type Problem, refresh, useGit } from './state';
 
 const OPERATIONS = {
-  merge: () => t('Đang ghép dở (merge)'),
-  rebase: () => t('Đang rebase dở'),
-  cherryPick: () => t('Đang cherry-pick dở'),
-  revert: () => t('Đang revert dở'),
+  merge: () => t('Merge in progress'),
+  rebase: () => t('Rebase in progress'),
+  cherryPick: () => t('Cherry-pick in progress'),
+  revert: () => t('Revert in progress'),
 };
 
 /** Việc làm tiếp được ngay khi git báo lỗi. */
@@ -33,25 +33,28 @@ function nextStep({ trouble, step }: Problem) {
   if (trouble === 'Auth' || trouble === 'HostKey') {
     // Repo công khai thì lấy về không hỏi gì, nên phải chạy đúng việc vừa hỏng mới được hỏi.
     const command = step === 'push' ? 'git push' : 'git fetch';
-    return { label: t('Đăng nhập trong terminal'), run: () => typeInTerminal(command) };
+    return { label: t('Sign in from the terminal'), run: () => typeInTerminal(command) };
   }
-  if (trouble === 'NoRepo') return { label: t('Đổi địa chỉ remote…'), run: () => void addRemote() };
-  if (trouble === 'Behind') return { label: t('Lấy về (pull)'), run: () => void pull() };
+  if (trouble === 'NoRepo')
+    return { label: t('Change the remote URL…'), run: () => void addRemote() };
+  if (trouble === 'Behind') return { label: t('Pull'), run: () => void pull() };
   if (trouble === 'Identity')
-    return { label: t('Đặt tên và email'), run: () => void setIdentity() };
-  if (trouble === 'Conflict') return { label: t('Xem xung đột'), run: openConflicts };
+    return { label: t('Set name and email'), run: () => void setIdentity() };
+  if (trouble === 'Conflict') return { label: t('Show conflicts'), run: openConflicts };
   return null;
 }
 
 async function abort(): Promise<void> {
   const isAgreed = await confirm({
-    title: t('Hủy việc ghép đang dở?'),
-    message: t('Mọi thứ trở về như trước khi ghép, kể cả những lựa chọn bạn đã làm.'),
-    confirmLabel: t('Hủy ghép'),
+    title: t('Abort the merge in progress?'),
+    message: t(
+      'Everything goes back to how it was before the merge, including the choices you made.',
+    ),
+    confirmLabel: t('Abort merge'),
     danger: true,
   });
   if (!isAgreed) return;
-  await during('merge', t('Chưa hủy ghép được'), () => call('git.abort'));
+  await during('merge', t('Could not abort the merge'), () => call('git.abort'));
 }
 
 function Ready({ status }: { status: GitStatus }) {
@@ -67,17 +70,17 @@ function Ready({ status }: { status: GitStatus }) {
           actions={
             <>
               <Button size="sm" variant="primary" onClick={openConflicts}>
-                {conflicts ? t('Giải quyết') : t('Hoàn tất')}
+                {conflicts ? t('Resolve') : t('Finish')}
               </Button>
               <Button size="sm" onClick={() => void abort()}>
-                {t('Hủy ghép')}
+                {t('Abort merge')}
               </Button>
             </>
           }
         >
           {[
             OPERATIONS[operation](),
-            conflicts ? t('Còn {count} chỗ xung đột', { count: conflicts }) : '',
+            conflicts ? t('{count} {count:conflict|conflicts} left', { count: conflicts }) : '',
           ]
             .filter(Boolean)
             .join('. ')}
@@ -89,21 +92,27 @@ function Ready({ status }: { status: GitStatus }) {
           <ChangeList changes={changes} />
         </>
       ) : (
-        <EmptyState title={t('Không có gì thay đổi')}>
+        <EmptyState title={t('No changes')}>
           {status.head
-            ? t('Workspace giống hệt commit gần nhất.')
-            : t('Chưa có commit nào, và workspace chưa có gì để commit.')}
+            ? t('The workspace matches the latest commit.')
+            : t('There is no commit yet, and the workspace has nothing to commit.')}
         </EmptyState>
       )}
       {(outside > 0 || stagedOutside > 0) && (
         <p className={styles.outside}>
-          {t('Repo còn {count} file đã đổi ở ngoài workspace. App không đụng tới chúng.', {
-            count: outside,
-          })}{' '}
+          {t(
+            'The repository has {count} changed {count:file|files} outside the workspace. The app leaves {count:it|them} alone.',
+            {
+              count: outside,
+            },
+          )}{' '}
           {stagedOutside > 0 &&
-            t('{count} file trong đó đã stage sẵn, commit ở đây không gồm chúng.', {
-              count: stagedOutside,
-            })}
+            t(
+              '{count} of them {count:is|are} already staged; commits made here do not include {count:it|them}.',
+              {
+                count: stagedOutside,
+              },
+            )}
         </p>
       )}
     </div>
@@ -131,7 +140,7 @@ function Repository() {
       title="Git"
       actions={
         <IconButton
-          label={t('Đọc lại trạng thái')}
+          label={t('Refresh status')}
           icon={RefreshCw}
           size="sm"
           onClick={() => void refresh()}
@@ -151,7 +160,7 @@ function Repository() {
                   </Button>
                 )}
                 <Button size="sm" onClick={() => useGit.setState({ problem: null })}>
-                  {t('Ẩn')}
+                  {t('Hide')}
                 </Button>
               </>
             }
@@ -160,25 +169,25 @@ function Repository() {
           </Banner>
         )}
         {status === null ? (
-          !problem && <BusyLine className={styles.hint}>{t('Đang đọc Git…')}</BusyLine>
+          !problem && <BusyLine className={styles.hint}>{t('Reading Git…')}</BusyLine>
         ) : status.state === 'missing' ? (
-          <EmptyState icon={AlertTriangle} title={t('Máy này chưa có git')}>
+          <EmptyState icon={AlertTriangle} title={t('Git is not installed')}>
             {t(
-              'Cài git rồi mở lại app: trên macOS chạy xcode-select --install trong Terminal, trên Windows tải từ git-scm.com. Mọi việc khác trong app vẫn dùng bình thường.',
+              'Install git and reopen the app: on macOS run xcode-select --install in Terminal, on Windows download it from git-scm.com. Everything else in the app works as usual.',
             )}
           </EmptyState>
         ) : status.state === 'none' ? (
           <EmptyState
             icon={GitBranch}
-            title={t('Workspace chưa dùng Git')}
+            title={t('This workspace does not use Git yet')}
             actions={
               <Button variant="primary" busy={busy === 'init'} onClick={() => void init()}>
-                {t('Khởi tạo Git')}
+                {t('Initialize Git')}
               </Button>
             }
           >
             {t(
-              'Git giữ lại mọi phiên bản, và đồng bộ workspace giữa các máy hay với đồng nghiệp qua một repo chung.',
+              'Git keeps every version and syncs the workspace between machines or with colleagues through a shared repository.',
             )}
           </EmptyState>
         ) : (

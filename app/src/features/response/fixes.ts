@@ -24,13 +24,13 @@ export function fixesFor(id: string, { error }: SendReport): Step[] {
     run: () => showSection('request', id, section),
   });
   const page = (label: string, name: string): Step => ({ label, run: () => openSettings(name) });
-  const certificates = page(t('Mở trang Chứng chỉ'), 'certificates');
-  const proxy: Step = { label: t('Mở cài đặt proxy'), run: () => void openProxy(id) };
-  const settings = show(t('Mở cài đặt của request'), 'settings');
+  const certificates = page(t('Open Certificates'), 'certificates');
+  const proxy: Step = { label: t('Open proxy settings'), run: () => void openProxy(id) };
+  const settings = show(t('Open request settings'), 'settings');
 
   const fixes: Partial<Record<FailureKind, Step[]>> = {
     certificate: [
-      set(t('Bỏ kiểm tra chứng chỉ cho request này rồi gửi lại'), { verifyTls: false }),
+      set(t('Turn off certificate checks for this request and send again'), { verifyTls: false }),
       certificates,
     ],
     notTls: plainHttp(id),
@@ -39,15 +39,18 @@ export function fixesFor(id: string, { error }: SendReport): Step[] {
     certificateFile: [certificates],
     proxy: [proxy],
     connect: error.code === 'ECONNREFUSED' ? [] : [proxy],
-    timeout: [set(t('Chờ tới khi nào xong rồi gửi lại'), { timeoutMs: 0 }), settings],
-    redirects: [set(t('Tắt tự chuyển hướng rồi gửi lại'), { followRedirects: false }), settings],
-    protocol: [set(t('Chấp nhận response sai chuẩn rồi gửi lại'), { lenientParsing: true })],
-    bodyTooLarge: [page(t('Mở cài đặt cách gửi'), 'send')],
-    header: [show(t('Mở Headers'), 'headers')],
+    timeout: [set(t('Wait as long as it takes and send again'), { timeoutMs: 0 }), settings],
+    redirects: [
+      set(t('Stop following redirects and send again'), { followRedirects: false }),
+      settings,
+    ],
+    protocol: [set(t('Accept a malformed response and send again'), { lenientParsing: true })],
+    bodyTooLarge: [page(t('Open Sending settings'), 'send')],
+    header: [show(t('Open Headers'), 'headers')],
     outsideFile: [allowOutside(id)],
-    file: [show(t('Mở Body'), 'body')],
-    loginNeeded: [show(t('Mở Xác thực'), 'auth')],
-    token: [show(t('Mở Xác thực'), 'auth')],
+    file: [show(t('Open Body'), 'body')],
+    loginNeeded: [show(t('Open Auth'), 'auth')],
+    token: [show(t('Open Auth'), 'auth')],
   };
   return fixes[error.kind] ?? [];
 }
@@ -61,7 +64,7 @@ function plainHttp(id: string): Step[] {
     editDoc<'request'>(id, ({ url }) => ({ url: url.replace(secure, 'http:') }));
     void send(id);
   };
-  return [{ label: t('Đổi sang http:// rồi gửi lại'), run }];
+  return [{ label: t('Change to http:// and send again'), run }];
 }
 
 function allowOutside(id: string): Step {
@@ -71,5 +74,5 @@ function allowOutside(id: string): Step {
     await writeNow();
     await send(id);
   };
-  return { label: t('Cho phép gửi file nằm ngoài workspace rồi gửi lại'), run: () => void run() };
+  return { label: t('Allow files outside the workspace and send again'), run: () => void run() };
 }

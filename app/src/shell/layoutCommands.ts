@@ -42,21 +42,21 @@ function goToHalf(half: 'request' | 'response'): void {
 export const layoutCommands: Command[] = [
   {
     id: 'view.sidebar',
-    title: () => t('Bật tắt thanh bên'),
+    title: () => t('Toggle sidebar'),
     shortcut: 'Mod+\\',
     menu: ['view', 200],
     run: () => toggleArea('sidebar'),
   },
   {
     id: 'view.drawer',
-    title: () => t('Bật tắt khung dưới'),
+    title: () => t('Toggle bottom panel'),
     shortcut: 'Mod+J',
     menu: ['view', 210],
     run: () => toggleArea('drawer'),
   },
   {
     id: 'view.sidePanel',
-    title: () => t('Bật tắt khung phải'),
+    title: () => t('Toggle right panel'),
     shortcut: 'Mod+Shift+\\',
     enabled: hasSidePanel,
     menu: ['view', 220],
@@ -64,14 +64,14 @@ export const layoutCommands: Command[] = [
   },
   {
     id: 'view.layout',
-    title: () => t('Đổi chỗ response: bên dưới hoặc bên phải'),
+    title: () => t('Move response: below or to the right'),
     shortcut: 'Mod+Alt+V',
     menu: ['view', 240],
     run: swapLayout,
   },
   {
     id: 'view.maximizeRequest',
-    title: () => t('Phóng to phần soạn request'),
+    title: () => t('Maximize request'),
     shortcut: 'Mod+Alt+1',
     enabled: hasItem,
     menu: ['view', 300],
@@ -79,7 +79,7 @@ export const layoutCommands: Command[] = [
   },
   {
     id: 'view.maximizeResponse',
-    title: () => t('Phóng to response'),
+    title: () => t('Maximize response'),
     shortcut: 'Mod+Alt+2',
     enabled: hasItem,
     menu: ['view', 310],
@@ -89,15 +89,15 @@ export const layoutCommands: Command[] = [
     id: 'view.maximizePane',
     title: () =>
       useTabs.getState().model.maximizedTabsetId
-        ? t('Hiện lại các khung khác')
-        : t('Phóng to khung tab đang dùng'),
+        ? t('Show the other panes')
+        : t('Maximize the current pane'),
     enabled: () => tabsets(useTabs.getState().model.root).length > 1,
     menu: ['view', 320],
     run: togglePaneSize,
   },
   {
     id: 'view.focus',
-    title: () => t('Tập trung: chỉ còn khung đang làm'),
+    title: () => t('Focus mode: only the pane you work in'),
     shortcut: 'Mod+Alt+Z',
     icon: Focus,
     menu: ['view', 330],
@@ -105,49 +105,47 @@ export const layoutCommands: Command[] = [
   },
   {
     id: 'view.swapSides',
-    title: () => t('Đổi chỗ hai thanh bên'),
+    title: () => t('Swap sidebars'),
     icon: LayoutPanelLeft,
     menu: ['view', 340],
     run: swapSides,
   },
   {
     id: 'view.reset',
-    title: () => t('Đặt lại bố cục'),
+    title: () => t('Reset layout'),
     menu: ['view', 350],
     run: resetLayout,
   },
   {
     id: 'view.toRequest',
-    title: () => t('Tới phần soạn request'),
+    title: () => t('Go to request'),
     enabled: hasItem,
     menu: ['window', 280],
     run: () => goToHalf('request'),
   },
   {
     id: 'view.toResponse',
-    title: () => t('Tới response'),
+    title: () => t('Go to response'),
     enabled: hasItem,
     menu: ['window', 290],
     run: () => goToHalf('response'),
   },
   {
     id: 'view.nextRegion',
-    title: () => t('Sang vùng kế tiếp'),
+    title: () => t('Go to the next region'),
     shortcut: 'F6',
     menu: ['window', 300],
     run: () => focusRegion(1),
   },
   {
     id: 'view.previousRegion',
-    title: () => t('Về vùng phía trước'),
+    title: () => t('Go to the previous region'),
     shortcut: 'Shift+F6',
     menu: ['window', 310],
     run: () => focusRegion(-1),
   },
-  ...sectionCommands('edit', NUMBERED, (number) =>
-    t('Mở mục thứ {number} của phần soạn', { number }),
-  ),
+  ...sectionCommands('edit', NUMBERED, (number) => t('Go to request section {number}', { number })),
   ...sectionCommands('answer', `${NUMBERED}+Shift`, (number) =>
-    t('Mở mục thứ {number} của response', { number }),
+    t('Go to response section {number}', { number }),
   ),
 ];

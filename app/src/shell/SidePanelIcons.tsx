@@ -28,7 +28,7 @@ export function SidePanelIcons({ inPanel = false }: { inPanel?: boolean }) {
         className={inPanel ? styles.head : styles.closed}
         data-swapped={swapped || undefined}
         data-region="panels"
-        aria-label={t('Thông tin thêm')}
+        aria-label={t('More information')}
       >
         <div className={styles.row}>
           {panels.map(({ id, title, icon }) => (
@@ -54,7 +54,7 @@ export function SidePanelIcons({ inPanel = false }: { inPanel?: boolean }) {
             }))}
           >
             <IconButton
-              label={t('Thông tin thêm')}
+              label={t('More information')}
               icon={PanelRight}
               size="sm"
               className={styles.gathered}

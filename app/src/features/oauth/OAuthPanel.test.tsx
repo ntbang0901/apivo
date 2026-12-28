@@ -74,7 +74,7 @@ test('còn thiếu gì thì nút lấy token mờ và nói thiếu gì', async (
   status = { ...EMPTY, problem: 'chưa điền Client ID' };
   draw();
   expect(await screen.findByText('Chưa điền Client ID')).toBeVisible();
-  expect(await button('Lấy token')).toBeDisabled();
+  expect(await button('Get token')).toBeDisabled();
 
   status = { ...EMPTY, missing: ['client_id'] };
   act(() => engine.emit({ type: 'valuesChanged', scopes: [] }));
@@ -83,13 +83,13 @@ test('còn thiếu gì thì nút lấy token mờ và nói thiếu gì', async (
 
 test('lấy token hỏng thì lý do hiện ngay dưới nút', async () => {
   draw();
-  const get = await button('Lấy token');
+  const get = await button('Get token');
   await waitFor(() => expect(get).toBeEnabled());
   await userEvent.click(get);
   expect(await screen.findByText('Nhà cung cấp trả lỗi invalid_client')).toBeVisible();
   expect(get).toBeEnabled();
 
-  await userEvent.click(screen.getByRole('combobox', { name: 'Cách lấy token' }));
+  await userEvent.click(screen.getByRole('combobox', { name: 'Grant type' }));
   await userEvent.click(await screen.findByRole('option', { name: /Password/ }));
   expect(screen.queryByText('Nhà cung cấp trả lỗi invalid_client')).toBeNull();
 });
@@ -97,49 +97,46 @@ test('lấy token hỏng thì lý do hiện ngay dưới nút', async () => {
 test('nhiều token thì chọn cái khác ngay tại chỗ', async () => {
   status = { ...EMPTY, tokens: [token(), token({ id: 't2', active: false, name: 'Kho' })] };
   draw();
-  await userEvent.click(await button('Token khác'));
+  await userEvent.click(await button('Other tokens'));
   await userEvent.click(await screen.findByText('Kho'));
   expect(engine.paramsOf('token.use')).toEqual([{ id: 't2' }]);
 });
 
 test('token dán sẵn được cất khi để app tự lấy, đổi lại thì vẫn còn', async () => {
   draw({ accessToken: '{{token_cũ}}' });
-  await userEvent.click(await button('Để app tự lấy token'));
+  await userEvent.click(await button('Let the app get tokens'));
   expect(latest.accessToken).toBeUndefined();
 
-  await userEvent.click(screen.getByRole('combobox', { name: 'Cách lấy token' }));
-  await userEvent.click(await screen.findByRole('option', { name: /Dán token có sẵn/ }));
+  await userEvent.click(screen.getByRole('combobox', { name: 'Grant type' }));
+  await userEvent.click(await screen.findByRole('option', { name: /Paste an existing token/ }));
   expect(latest).toEqual({ type: 'oauth2', accessToken: '{{token_cũ}}' });
 });
 
 test('ô địa chỉ còn giữ địa chỉ cấu hình thì có nút đọc nó, scope đã có thì giữ', async () => {
   const address = 'https://a.example.com/.well-known/openid-configuration';
   draw({ grant_type: 'authorization_code_with_pkce', authUrl: address, scope: 'openid sách' });
-  await userEvent.click(await button('Đọc cấu hình'));
+  await userEvent.click(await button('Read configuration'));
   await waitFor(() => expect(latest.authUrl).toBe('https://a.example.com/dang-nhap'));
   expect(latest).toMatchObject({
     accessTokenUrl: 'https://a.example.com/token',
     scope: 'openid sách',
   });
   expect(engine.paramsOf('token.discover')[0]?.address).toBe(address);
-  expect(screen.queryByRole('button', { name: 'Đọc cấu hình' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Read configuration' })).toBeNull();
 });
 
 test('đọc địa chỉ .well-known thì điền các ô, hoàn tác trả lại như cũ', async () => {
   draw({ grant_type: 'authorization_code', authUrl: 'https://cu.example.com' });
-  await userEvent.click(await button('Điền sẵn địa chỉ'));
+  await userEvent.click(await button('Fill in URLs'));
   await userEvent.click(await screen.findByRole('menuitem', { name: /well-known/ }));
   const address = 'https://a.example.com/.well-known/openid-configuration';
-  await userEvent.type(
-    await screen.findByRole('textbox', { name: 'Địa chỉ nhà cung cấp' }),
-    address,
-  );
+  await userEvent.type(await screen.findByRole('textbox', { name: 'Provider URL' }), address);
   await userEvent.keyboard('{Enter}');
   await waitFor(() => expect(latest.authUrl).toBe('https://a.example.com/dang-nhap'));
   expect(latest).toMatchObject({ accessTokenUrl: 'https://a.example.com/token', scope: 'openid' });
   expect(engine.paramsOf('token.discover')[0]?.address).toBe(address);
 
-  await userEvent.click(await button('Hoàn tác'));
+  await userEvent.click(await button('Undo'));
   expect(latest.authUrl).toBe('https://cu.example.com');
   expect(latest.accessTokenUrl).toBeUndefined();
 });
@@ -153,10 +150,10 @@ test('không liên lạc được với phần ruột thì bấm hủy nói ra c
     },
   });
   draw();
-  const get = await button('Lấy token');
+  const get = await button('Get token');
   await waitFor(() => expect(get).toBeEnabled());
   await userEvent.click(get);
-  await userEvent.click(await button('Hủy'));
+  await userEvent.click(await button('Cancel'));
   // Lời báo lỗi còn được đọc riêng cho trình đọc màn hình, nên chữ có mặt hai lần.
-  expect((await screen.findAllByText('Chưa hủy được'))[0]).toBeVisible();
+  expect((await screen.findAllByText("Couldn't cancel"))[0]).toBeVisible();
 });

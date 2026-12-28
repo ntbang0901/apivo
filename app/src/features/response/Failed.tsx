@@ -21,10 +21,10 @@ const ICONS = {
 
 const titles = (): Record<SendState, string> => ({
   answered: '',
-  failed: t('Không nhận được response'),
-  notSent: t('Request chưa được gửi'),
-  skipped: t('Script đã bỏ qua request này'),
-  cancelled: t('Đã hủy lần gửi này'),
+  failed: t('No response received'),
+  notSent: t("The request wasn't sent"),
+  skipped: t('A script skipped this request'),
+  cancelled: t('This send was canceled'),
 });
 
 /** Vì sao không có response, và cách sửa ngay tại chỗ. */
@@ -43,12 +43,12 @@ export function Failed({ id, report }: { id: string; report: SendReport }) {
             </Button>
           ))}
           <Button icon={RotateCw} onClick={() => void send(id)}>
-            {t('Gửi lại')}
+            {t('Send again')}
           </Button>
           {/* Header đã về rồi mới hỏng thì phần nhận được nằm ở mục Mạng. */}
           {hops.at(-1)?.response && (
             <Button onClick={() => showSection('response', id, 'network')}>
-              {t('Xem mục Mạng')}
+              {t('View Network')}
             </Button>
           )}
           {fixesFor(id, report).map(({ label, run }) => (
@@ -58,7 +58,7 @@ export function Failed({ id, report }: { id: string; report: SendReport }) {
           ))}
           {state === 'failed' && contributions('drawers').some((one) => one.id === 'console') && (
             <Button variant="ghost" icon={Logs} onClick={() => showArea('drawer', 'console')}>
-              {t('Mở Console')}
+              {t('Open Console')}
             </Button>
           )}
         </>

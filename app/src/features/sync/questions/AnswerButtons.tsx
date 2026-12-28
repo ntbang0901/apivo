@@ -22,22 +22,22 @@ export function AnswerButtons({ canPick, canCopy, busy, onAnswer, onApply, onMer
         data-first-focus
         onClick={canPick ? onApply : () => onAnswer('mine')}
       >
-        {canPick ? t('Dùng kết quả ghép') : t('Giữ bản đang dùng')}
+        {canPick ? t('Use merge result') : t('Keep current')}
       </Button>
       {canPick && (
         <Button key="mine" disabled={busy} onClick={() => onAnswer('mine')}>
-          {t('Giữ hết bản đang dùng')}
+          {t('Keep all current')}
         </Button>
       )}
       <Button key="theirs" disabled={busy} onClick={() => onAnswer('theirs')}>
-        {canPick ? t('Lấy hết bản kia') : t('Lấy bản kia')}
+        {canPick ? t('Use all other') : t('Use other')}
       </Button>
       <Button key="merge" disabled={busy} onClick={onMerge}>
-        {t('Ghép tay')}
+        {t('Merge manually')}
       </Button>
       {canCopy && (
         <Button key="both" disabled={busy} onClick={() => onAnswer('both')}>
-          {t('Giữ cả hai')}
+          {t('Keep both')}
         </Button>
       )}
     </>

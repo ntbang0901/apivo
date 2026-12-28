@@ -136,12 +136,12 @@ export function QueryPane({ id, doc, part }: Props) {
   }, [at, message, current, sql]);
 
   const format = async () => {
-    const made = await attempt(t('Chưa làm đẹp được'), () => call('dataset.format', { sql }));
+    const made = await attempt(t("Couldn't format it"), () => call('dataset.format', { sql }));
     if (made) write(made.sql);
   };
   const keep = async () => {
     const taken = namesIn(doc);
-    const name = await askName(t('Lưu thành view mới'), freeViewName(t('View mới'), taken), taken);
+    const name = await askName(t('Save as new view'), freeViewName(t('New view'), taken), taken);
     if (name) await saveView(id, name, sql, part);
   };
 
@@ -154,10 +154,10 @@ export function QueryPane({ id, doc, part }: Props) {
           <div className={styles.top}>
             <div className={styles.tools}>
               <Button size="sm" variant="primary" icon={Play} shortcut="Mod+Enter" onClick={go}>
-                {t('Chạy')}
+                {t('Run')}
               </Button>
               <Button size="sm" icon={Save} disabled={!sql.trim()} onClick={() => void keep()}>
-                {t('Lưu thành view mới')}
+                {t('Save as new view')}
               </Button>
               {view && (
                 <Button
@@ -166,17 +166,17 @@ export function QueryPane({ id, doc, part }: Props) {
                   disabled={savedQuery === undefined || savedQuery === view.query}
                   onClick={() => write(savedQuery ?? '')}
                 >
-                  {t('Đặt lại')}
+                  {t('Reset')}
                 </Button>
               )}
               <Button size="sm" icon={Wand2} disabled={!sql.trim()} onClick={() => void format()}>
-                {t('Làm đẹp')}
+                {t('Format')}
               </Button>
             </div>
             <CodeEditor
               key={key}
               ref={editor}
-              label={t('Câu SQL')}
+              label={t('SQL query')}
               value={sql}
               place={view && `/views/${doc.views.indexOf(view)}/query`}
               onChange={write}
@@ -185,7 +185,7 @@ export function QueryPane({ id, doc, part }: Props) {
               variables={variables}
               completions={completions}
               extensions={keys}
-              placeholder={t('SELECT * FROM tên_nguồn')}
+              placeholder={t('SELECT * FROM source_name')}
               className={styles.editor}
             />
             {wanted > 0 && (
@@ -193,7 +193,7 @@ export function QueryPane({ id, doc, part }: Props) {
                 {values.map((value, at) => (
                   <TextField
                     key={at}
-                    label={t('Tham số {number}', { number: at + 1 })}
+                    label={t('Parameter {number}', { number: at + 1 })}
                     size="sm"
                     mono
                     value={value}
@@ -209,12 +209,12 @@ export function QueryPane({ id, doc, part }: Props) {
             )}
           </div>
         </Panel>
-        <Divider label={t('Chia chỗ cho câu SQL và kết quả')} />
+        <Divider label={t('Resize the query and the result')} />
         <Panel minSize={120}>
           {run ? (
             <ResultTable runKey={key} run={run} name={view?.name ?? doc.name} />
           ) : (
-            <p className={styles.hint}>{t('Bấm Chạy để xem kết quả ở đây.')}</p>
+            <p className={styles.hint}>{t('Press Run to see the result here.')}</p>
           )}
         </Panel>
       </Group>

@@ -10,25 +10,27 @@ test('dán thành liên kết: bản gốc đổi thì đổi theo, bản gốc 
   const page = await openApp();
   const tree = page.getByRole('tree');
   const row = (name: string | RegExp) => tree.getByRole('treeitem', { name });
-  const address = page.getByRole('combobox', { name: 'Địa chỉ' }).filter({ visible: true });
-  const send = page.getByRole('button', { name: 'Gửi', exact: true }).filter({ visible: true });
+  const address = page.getByRole('combobox', { name: 'URL' }).filter({ visible: true });
+  const send = page.getByRole('button', { name: 'Send', exact: true }).filter({ visible: true });
 
   await row(/API cửa hàng/).click();
   await row('Sách').click();
   await row('Danh sách sách').click();
   await tree.press('Meta+c');
   await row(/API cửa hàng/).click({ button: 'right' });
-  await page.getByRole('menuitem', { name: 'Dán thành liên kết' }).click();
+  await page.getByRole('menuitem', { name: 'Paste as link' }).click();
   await expect(row(/Danh sách sách/)).toHaveCount(2);
-  const copy = tree.getByRole('treeitem').filter({ has: page.getByLabel('Theo một request khác') });
+  const copy = tree
+    .getByRole('treeitem')
+    .filter({ has: page.getByLabel('Follows another request') });
   await copy.dblclick();
-  await expect(page.getByRole('button', { name: 'Theo “Danh sách sách”' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Follows “Danh sách sách”' })).toBeVisible();
 
   // Sửa vào chỗ đang theo gốc thì được hỏi, và chọn sửa bản gốc.
   await address.press('Meta+ArrowRight');
   await page.keyboard.type('&moi=1');
-  await page.getByRole('button', { name: 'Sửa bản gốc (1 bản theo)' }).click();
-  await expect(page.getByRole('button', { name: '1 bản theo request này' })).toBeVisible();
+  await page.getByRole('button', { name: 'The original (1 copy)' }).click();
+  await expect(page.getByRole('button', { name: '1 copy follows this request' })).toBeVisible();
   await expect(address).toContainText('moi=1');
   await page.keyboard.press('Meta+s');
   await copy.dblclick();
@@ -42,8 +44,8 @@ test('dán thành liên kết: bản gốc đổi thì đổi theo, bản gốc 
     .filter({ visible: true })
     .first()
     .click();
-  await page.getByRole('button', { name: 'Sửa riêng ở đây' }).click();
-  await expect(page.getByText('Viết riêng ở đây, không theo “Danh sách sách”')).toBeVisible();
+  await page.getByRole('button', { name: 'Only here' }).click();
+  await expect(page.getByText('Written here, not following “Danh sách sách”')).toBeVisible();
   await page.keyboard.press('Meta+s');
 
   await tree.focus();
@@ -51,7 +53,7 @@ test('dán thành liên kết: bản gốc đổi thì đổi theo, bản gốc 
     .first()
     .click();
   await tree.press('Meta+Backspace');
-  await expect(page.getByText(/đã tách riêng, nội dung còn nguyên/)).toBeVisible();
+  await expect(page.getByText(/now separate, with all content intact/)).toBeVisible();
   await expect(copy).toHaveCount(0);
   await row(/Danh sách sách/).dblclick();
   await send.click();

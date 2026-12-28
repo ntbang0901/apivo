@@ -38,7 +38,7 @@ test('chọn chỗ tìm thấy thì đọc nó như một nguồn bình thườn
   const { calls } = engine([place]);
   begin({ page: 'migrate' });
   render(<FindHere app="insomnia" name="Insomnia" />);
-  await user.click(screen.getByRole('button', { name: 'Tìm trên máy này: Insomnia' }));
+  await user.click(screen.getByRole('button', { name: 'Look on this machine: Insomnia' }));
   expect(await screen.findByText(/12 request/)).toBeVisible();
   await user.click(screen.getByRole('button', { name: `Xem trước ${place.shown}` }));
   expect(calls.find(({ method }) => method === 'import.read')?.params).toMatchObject({
@@ -50,6 +50,6 @@ test('không thấy gì thì nói rõ', async () => {
   const user = userEvent.setup();
   engine([]);
   render(<FindHere app="insomnia" name="Insomnia" />);
-  await user.click(screen.getByRole('button', { name: 'Tìm trên máy này: Insomnia' }));
-  expect(await screen.findByRole('status')).toHaveTextContent('Không thấy dữ liệu của Insomnia');
+  await user.click(screen.getByRole('button', { name: 'Look on this machine: Insomnia' }));
+  expect(await screen.findByRole('status')).toHaveTextContent('No Insomnia data');
 });

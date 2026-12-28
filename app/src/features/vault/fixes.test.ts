@@ -26,7 +26,7 @@ it('cho phép máy đó xong rồi mới gửi lại', async () => {
     { id: 'a', open: true, doc: { kind: 'request', ...blankRequest({ url: 'a.test' }) } },
   ]);
   const [allow] = barredFixes('a', report());
-  expect(allow).toMatchObject({ label: 'Cho phép a.test:81 rồi gửi lại', primary: true });
+  expect(allow).toMatchObject({ label: 'Allow a.test:81 and send again', primary: true });
   allow?.run();
   await expect.poll(() => engine.paramsOf('request.send')).toHaveLength(1);
   expect(engine.paramsOf('vault.allow')).toEqual([{ name: 'Khóa', host: 'a.test:81' }]);
@@ -63,9 +63,9 @@ it('dòng bị chặn thì cho phép từng máy xong mới chạy lại đúng 
   const other = { name: 'Token', host: 'b.test', redirected: false };
   const steps = barredRowFixes({ ...report(), barred: [barred, other] }, redo);
   expect(steps.map(({ label }) => label)).toEqual([
-    'Cho phép a.test:81 rồi chạy lại dòng này',
-    'Cho phép b.test rồi chạy lại dòng này',
-    'Mở trong két',
+    'Allow a.test:81 and rerun this row',
+    'Allow b.test and rerun this row',
+    'Open in the vault',
   ]);
   steps[1]?.run();
   await expect.poll(redo.count).toBe(1);
@@ -75,8 +75,8 @@ it('dòng bị chặn thì cho phép từng máy xong mới chạy lại đúng 
 it('két khóa thì mở khóa rồi chạy lại, lỗi khác không mời gì', async () => {
   const locked = report({ kind: 'vaultLocked', barred: null });
   const [unlock] = barredRowFixes(locked, row());
-  expect(unlock?.label).toBe('Mở khóa két rồi chạy lại dòng này');
+  expect(unlock?.label).toBe('Unlock the vault and rerun this row');
   expect(barredRowFixes(report({ kind: 'token', barred: null }), row())).toEqual([]);
   const [again] = barredRowFixes(sendReport({ lockedScript: true }), row());
-  expect(again?.label).toBe('Mở khóa két rồi chạy lại dòng này');
+  expect(again?.label).toBe('Unlock the vault and rerun this row');
 });

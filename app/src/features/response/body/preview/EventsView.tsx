@@ -119,12 +119,12 @@ export function EventsView({ view, live }: Props) {
   if (!info) return failure;
   if (!info.total) {
     return live !== undefined ? (
-      <EmptyState icon={Radio} title={t('Chưa có sự kiện nào')}>
-        {t('Sự kiện hiện ở đây ngay khi server gửi.')}
+      <EmptyState icon={Radio} title={t('No events yet')}>
+        {t('Events show here as soon as the server sends them.')}
       </EmptyState>
     ) : (
-      <EmptyState icon={Radio} title={t('Không có sự kiện nào')}>
-        {t('Server đóng kết nối mà chưa gửi sự kiện nào. Hãy xem ở dạng Gốc.')}
+      <EmptyState icon={Radio} title={t('No events')}>
+        {t('The server closed the connection without sending an event. Try the Raw view.')}
       </EmptyState>
     );
   }
@@ -150,17 +150,17 @@ export function EventsView({ view, live }: Props) {
       {failure}
       <div className={styles.bar}>
         <SearchField
-          label={t('Tìm trong sự kiện')}
+          label={t('Search events')}
           value={typed}
           onChange={setTyped}
           className={styles.search}
         />
         <Select<string | null>
           size="sm"
-          label={t('Loại sự kiện')}
+          label={t('Event type')}
           value={kind}
           options={[
-            { value: null, label: t('Mọi loại') },
+            { value: null, label: t('All types') },
             ...info.kinds.map(({ name, count }) => ({
               value: name,
               label: `${name} (${formatNumber(count)})`,
@@ -170,8 +170,8 @@ export function EventsView({ view, live }: Props) {
         />
         <span role="status" className={styles.count}>
           {info.found === info.total
-            ? t('{count} sự kiện', { count: formatNumber(info.total) })
-            : t('{found} trong {count} sự kiện', {
+            ? t('{count} {count:event|events}', { count: formatNumber(info.total) })
+            : t('{found} of {count} events', {
                 found: formatNumber(info.found),
                 count: formatNumber(info.total),
               })}
@@ -181,7 +181,7 @@ export function EventsView({ view, live }: Props) {
         ref={box}
         role="listbox"
         tabIndex={0}
-        aria-label={t('Các sự kiện')}
+        aria-label={t('Events')}
         aria-activedescendant={chosen === null ? undefined : `${rowId}-${chosen}`}
         className={styles.list}
         onKeyDown={keyDown}
@@ -215,7 +215,7 @@ export function EventsView({ view, live }: Props) {
               >
                 <span className={styles.number}>{event ? formatNumber(event.index + 1) : ''}</span>
                 {event?.at != null && (
-                  <span className={styles.at} title={t('Về sau header chừng này')}>
+                  <span className={styles.at} title={t('Arrived this long after the headers')}>
                     +{formatMs(event.at)}
                   </span>
                 )}
@@ -225,7 +225,7 @@ export function EventsView({ view, live }: Props) {
             );
           })}
         </div>
-        {!count && <div className={styles.none}>{t('Không có sự kiện nào khớp')}</div>}
+        {!count && <div className={styles.none}>{t('No matching events')}</div>}
       </div>
       {current && <Detail key={current.index} view={view} event={current} />}
     </div>
@@ -237,21 +237,23 @@ function Detail({ view, event }: { view: ViewOf; event: StreamEvent }) {
   useEffect(() => {
     if (!event.cut) return;
     call('response.event', { view, index: event.index }).then(setData, (error) =>
-      toastError(t('Chưa đọc được các sự kiện'), error),
+      toastError(t("Couldn't read the events"), error),
     );
   }, [view, event]);
   return (
-    <section className={styles.detail} aria-label={t('Chi tiết sự kiện')}>
+    <section className={styles.detail} aria-label={t('Event details')}>
       <header>
         <b>{event.kind}</b>
         {event.at !== null && <span>+{formatMs(event.at)}</span>}
         {event.id && <span>id: {event.id}</span>}
         {event.retry !== null && (
-          <span>{t('Nối lại sau {time}', { time: formatMs(event.retry) })}</span>
+          <span>{t('Reconnect after {time}', { time: formatMs(event.retry) })}</span>
         )}
-        {event.unfinished && <span>{t('Kết nối đóng khi sự kiện này chưa gửi xong')}</span>}
+        {event.unfinished && (
+          <span>{t('The connection closed before this event was complete')}</span>
+        )}
         <IconButton
-          label={t('Chép dữ liệu')}
+          label={t('Copy data')}
           icon={Copy}
           size="sm"
           disabled={data === null}

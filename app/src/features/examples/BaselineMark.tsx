@@ -5,9 +5,9 @@ import styles from './ExampleHead.module.css';
 /** Ví dụ này là mốc của request. */
 export function BaselineMark() {
   return (
-    <span className={styles.baseline} title={t('Mỗi lần gửi lại đều được so với ví dụ này')}>
+    <span className={styles.baseline} title={t('Every new send is compared with this example')}>
       <Flag size={11} aria-hidden />
-      {t('Mốc')}
+      {t('Baseline')}
     </span>
   );
 }

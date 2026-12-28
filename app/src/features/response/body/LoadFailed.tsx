@@ -15,7 +15,7 @@ export function LoadFailed({ message, isLoading = false, onRetry }: Props) {
       kind="error"
       actions={
         <Button size="sm" busy={isLoading} onClick={onRetry}>
-          {t('Thử lại')}
+          {t('Try again')}
         </Button>
       }
     >

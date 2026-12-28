@@ -8,10 +8,10 @@ export function ResponsePage() {
   const response = useSettings((state) => state.response);
   return (
     <>
-      <Group title={t('Nội dung')}>
+      <Group title={t('Content')}>
         <Line
           of="response.jsonFirst"
-          hint={t('Đổi riêng cho từng request được, bằng nút cạnh tên loại nội dung.')}
+          hint={t('You can override it per request with the content type button above the body.')}
         >
           <Select
             label={titleOf('response.jsonFirst')}
@@ -19,24 +19,28 @@ export function ResponsePage() {
             options={[
               {
                 value: false,
-                label: t('Theo header'),
-                description: t('Header thiếu hoặc rõ ràng là sai thì app nhìn vào nội dung.'),
+                label: t('From the header'),
+                description: t(
+                  'If the header is missing or clearly wrong, the app looks at the content.',
+                ),
               },
               {
                 value: true,
-                label: t('Thử JSON trước'),
-                description: t('Đọc được như JSON thì hiện là JSON, dù server khai loại khác.'),
+                label: t('Try JSON first'),
+                description: t(
+                  'Anything that parses as JSON is shown as JSON, whatever the server says.',
+                ),
               },
             ]}
             onChange={(jsonFirst) => changeSettings({ response: { ...response, jsonFirst } })}
           />
         </Line>
       </Group>
-      <Group title={t('Đường link')}>
+      <Group title={t('Links')}>
         <FlagLine
           of="response.keepLinkHeaders"
           hint={t(
-            'Chép header và cách xác thực của request sang request mới, chỉ khi link cùng máy chủ. Link sang máy chủ khác không bao giờ mang theo, vì trong đó có thể có bí mật.',
+            'Copies the request headers and authorization to the new request, only when the link points to the same server. Links to other servers never carry them, because they may contain secrets.',
           )}
         />
       </Group>

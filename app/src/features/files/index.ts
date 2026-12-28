@@ -8,15 +8,15 @@ import type { Feature } from '@/shell/registry';
 import { activeItem, type TabData } from '@/state/tabs';
 import { confirm } from '@/ui/dialogs';
 import type { MenuEntry } from '@/ui/Menu';
-import { english } from './english';
 import { FileLabel, FileTab } from './FileTab';
 import { chooseFile } from './OtherFiles';
 import { forget, isDirty, useFiles, watchFiles } from './state';
+import { vietnamese } from './vietnamese';
 
 watchFiles();
 
 async function editYaml(id: string): Promise<void> {
-  const found = await attempt(t('Chưa mở được file'), () => call('file.locate', { id }));
+  const found = await attempt(t("Couldn't open the file"), () => call('file.locate', { id }));
   if (found) openFile(found.path);
 }
 
@@ -26,9 +26,9 @@ async function leave(tabs: TabData[]): Promise<boolean> {
   const dirty = tabs.filter(({ id }) => isDirty(open[id]));
   if (dirty.length) {
     const isAgreed = await confirm({
-      title: t('Đóng mà không lưu file?'),
+      title: t('Close without saving the file?'),
       message: dirty.map(({ id }) => id).join(', '),
-      confirmLabel: t('Bỏ chữ đã sửa'),
+      confirmLabel: t('Discard edits'),
       danger: true,
     });
     if (!isAgreed) return false;
@@ -42,7 +42,7 @@ function entries(nodes: TreeNode[]): MenuEntry[] {
   return [
     nodes.length === 1 &&
       first && {
-        label: t('Sửa file YAML'),
+        label: t('Edit YAML file'),
         icon: FileCode,
         onSelect: () => void editYaml(first.id),
       },
@@ -51,20 +51,20 @@ function entries(nodes: TreeNode[]): MenuEntry[] {
 
 export const files: Feature = {
   id: 'files',
-  english,
+  vietnamese,
   tabs: [{ type: 'file', component: FileTab, label: FileLabel, name: (tab) => tab.id, leave }],
   itemMenus: [{ id: 'files', order: 96, entries }],
   commands: [
     {
       id: 'files.edit',
-      title: () => t('Sửa file YAML của phần tử đang mở'),
+      title: () => t('Edit the YAML file of the open item'),
       icon: FileCode,
       enabled: () => activeItem() !== null,
       run: () => editYaml(activeItem() ?? ''),
     },
     {
       id: 'files.other',
-      title: () => t('Sửa file khác trong workspace…'),
+      title: () => t('Edit another file in the workspace…'),
       icon: FolderOpen,
       menu: ['file', 355],
       run: chooseFile,

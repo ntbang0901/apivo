@@ -70,10 +70,10 @@ export function useVaultItems(): VaultItemView[] {
 /** Vì sao mục này chưa dùng được, hoặc `null` khi dùng được. */
 export function vaultTrouble(name: string, items: VaultItemView[]): string | null {
   const item = items.find((one) => one.name === name);
-  if (!item) return t('Chưa có trong két');
-  if (!item.enabled) return t('Đang tắt trong két');
-  if (item.store !== null && item.storeName === null) return t('Kho đã bị xóa');
-  return item.hasValue ? null : t('Chưa có giá trị trong két');
+  if (!item) return t('Not in the vault');
+  if (!item.enabled) return t('Turned off in the vault');
+  if (item.store !== null && item.storeName === null) return t('The store was deleted');
+  return item.hasValue ? null : t('No value in the vault');
 }
 
 export interface VaultDraft {

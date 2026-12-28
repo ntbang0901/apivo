@@ -57,11 +57,11 @@ function PickSpot({
       title={title}
       description={
         sample || failure !== null
-          ? t('App vừa gửi request đăng nhập một lần. Bấm vào giá trị cần lấy.')
-          : t('App đang gửi request đăng nhập một lần để lấy response mẫu.')
+          ? t('The app just sent the login request once. Click the value to use.')
+          : t('Sending the login request once to get a sample response.')
       }
       size="md"
-      submitLabel={t('Lấy giá trị này')}
+      submitLabel={t('Use this value')}
       submitDisabled={!chosen}
       onClose={() => close()}
       onSubmit={() => chosen && close(chosen)}
@@ -78,16 +78,18 @@ function PickSpot({
         <>
           {sample.status !== null && sample.status >= 400 && (
             <Banner kind="warn" actions={<StatusBadge status={sample.status} />}>
-              {t('Server không cho đăng nhập nên response này có thể không có token.')}
+              {t('The server refused the login, so this response may not have a token.')}
             </Banner>
           )}
           {sample.body === null && (
             <Banner>
-              {t('Body không phải JSON hoặc quá lớn, nên chỉ chọn được trong header và cookie.')}
+              {t(
+                "The body isn't JSON or is too large, so you can only pick from headers and cookies.",
+              )}
             </Banner>
           )}
-          <SearchField label={t('Tìm theo tên')} value={query} onChange={setQuery} />
-          <div role="radiogroup" aria-label={t('Giá trị trong response')} className={styles.list}>
+          <SearchField label={t('Search by name')} value={query} onChange={setQuery} />
+          <div role="radiogroup" aria-label={t('Values in the response')} className={styles.list}>
             {shown.map((spot) => (
               <label key={`${spot.source} ${spot.path}`} className={styles.row}>
                 <input
@@ -104,16 +106,16 @@ function PickSpot({
                 <span className={styles.value}>{spot.value}</span>
               </label>
             ))}
-            {!shown.length && <p className={styles.none}>{t('Không có giá trị nào khớp')}</p>}
+            {!shown.length && <p className={styles.none}>{t('No matching values')}</p>}
             {shown.length === SHOWN && (
-              <p className={styles.none}>{t('Còn nữa, gõ vài chữ để tìm')}</p>
+              <p className={styles.none}>{t('There are more. Type to search')}</p>
             )}
           </div>
         </>
       )}
       {(failure !== null || sample) && (
         <button type="button" className={styles.again} onClick={() => setRound(round + 1)}>
-          {t('Gửi lại')}
+          {t('Send again')}
         </button>
       )}
     </Dialog>

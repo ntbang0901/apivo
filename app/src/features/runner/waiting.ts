@@ -30,16 +30,16 @@ export function answerWaiting(): void {
 export function waitingWords({ about }: Ask): string {
   switch (about.type) {
     case 'questions':
-      return t('Đang chờ bạn điền câu hỏi của “{name}”', {
+      return t('Waiting for you to fill in “{name}”', {
         name: namedOr(about.request),
       });
     case 'unlock':
-      return t('Đang chờ bạn mở khóa két');
+      return t('Waiting for you to unlock the vault');
     case 'signIn':
-      return t('Đang chờ bạn đăng nhập kho “{name}”', { name: about.storeName });
+      return t('Waiting for you to sign in to “{name}”', { name: about.storeName });
     case 'script':
-      return t('Đang chờ bạn cho phép script dùng két');
+      return t('Waiting for you to let a script use the vault');
     case 'cookies':
-      return t('Đang chờ bạn cho phép script đọc cookie');
+      return t('Waiting for you to let a script read cookies');
   }
 }

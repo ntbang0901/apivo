@@ -34,8 +34,8 @@ test('file WebSocket mở được, kéo thả, nhân đôi, xóa rồi lấy l�
   const page = await openApp();
   await row(page, /API cửa hàng/).click();
   await row(page, NAME).click();
-  await expect(page.getByRole('combobox', { name: 'Địa chỉ' })).toContainText('/gia');
-  await expect(page.getByRole('button', { name: 'Nối', exact: true })).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'URL' })).toContainText('/gia');
+  await expect(page.getByRole('button', { name: 'Connect', exact: true })).toBeVisible();
 
   await row(page, NAME).dragTo(page.getByRole('treeitem', { name: /^Sách/ }));
   await expect.poll(() => parentOf(workspace, id)).toBe(books);
@@ -45,11 +45,11 @@ test('file WebSocket mở được, kéo thả, nhân đôi, xóa rồi lấy l�
   await page.keyboard.press('Meta+Backspace');
   await expect(row(page, new RegExp(NAME))).toHaveCount(1);
 
-  await page.getByRole('button', { name: 'Việc khác với cây' }).click();
-  await page.getByRole('menuitem', { name: 'Thùng rác' }).click();
-  await page.getByRole('listbox', { name: 'Thùng rác' }).getByRole('option').click();
-  const preview = page.getByRole('region', { name: 'Xem trước' });
-  await preview.getByRole('button', { name: 'Khôi phục', exact: true }).click();
+  await page.getByRole('button', { name: 'More actions for the tree' }).click();
+  await page.getByRole('menuitem', { name: 'Trash' }).click();
+  await page.getByRole('listbox', { name: 'Trash' }).getByRole('option').click();
+  const preview = page.getByRole('region', { name: 'Preview' });
+  await preview.getByRole('button', { name: 'Restore', exact: true }).click();
   await expect(row(page, new RegExp(NAME))).toHaveCount(2);
   const { nodes } = await workspace.call('workspace.tree', {});
   expect(nodes[books]?.children.map((child) => nodes[child]?.kind)).toContain('websocket');
@@ -69,16 +69,16 @@ test('tìm và thay, đổi tên biến, sửa ngoài app đều tới file WebS
   await row(page, /API cửa hàng/).click();
 
   // File viết bằng loại app chưa biết vẫn được báo là hỏng, và không bị ghi đè.
-  await row(page, /File bị hỏng/).click();
+  await row(page, /Broken file/).click();
   await expect(page.getByRole('tabpanel').filter({ visible: true })).toContainText(
     'this app version cannot open the kind "la"',
   );
 
   await page.keyboard.press('Meta+Shift+F');
   await page.keyboard.type('/gia');
-  await page.getByRole('button', { name: 'Mở ô thay' }).click();
-  await page.getByRole('textbox', { name: 'Thay bằng' }).fill('/bang-gia');
-  await page.getByRole('button', { name: /^Thay \d+ chỗ/ }).click();
+  await page.getByRole('button', { name: 'Show the replace field' }).click();
+  await page.getByRole('textbox', { name: 'Replace with' }).fill('/bang-gia');
+  await page.getByRole('button', { name: /^Replace \\d\+ matches/ }).click();
   await expect.poll(() => readFile(path, 'utf8')).toContain('{{host}}/bang-gia');
 
   const uses = await workspace.call('workspace.tree', {});
@@ -95,16 +95,16 @@ test('tìm và thay, đổi tên biến, sửa ngoài app đều tới file WebS
     message: { text: '{ "may": "{{may}}" }' },
   });
 
-  await page.getByRole('button', { name: 'Mục', exact: true }).click();
+  await page.getByRole('button', { name: 'Items', exact: true }).click();
   await row(page, NAME).click();
-  const address = page.getByRole('combobox', { name: 'Địa chỉ' }).filter({ visible: true });
+  const address = page.getByRole('combobox', { name: 'URL' }).filter({ visible: true });
   await expect(address).toContainText('{{may}}/bang-gia');
   // Đang gõ dở một tin thì file bị sửa ở ngoài: cả hai thay đổi đều phải còn.
-  await page.getByRole('textbox', { name: 'Nội dung tin' }).fill('đang gõ dở');
+  await page.getByRole('textbox', { name: 'Message content' }).fill('đang gõ dở');
   const text = await readFile(path, 'utf8');
   await writeFile(path, text.replace('/bang-gia', '/sua-ngoai-app'));
   await expect(address).toContainText('{{may}}/sua-ngoai-app');
-  await expect(page.getByRole('textbox', { name: 'Nội dung tin' })).toContainText('đang gõ dở');
+  await expect(page.getByRole('textbox', { name: 'Message content' })).toContainText('đang gõ dở');
   expect(await readFile(stranger, 'utf8')).toBe(written);
 });
 
@@ -126,23 +126,23 @@ test('chuyển sang workspace khác, rồi nhập lại từ chính file đó', 
   const page = await openApp();
   await row(page, /API cửa hàng/).click();
   await row(page, NAME).click({ button: 'right' });
-  await page.getByRole('menuitem', { name: 'Chuyển tới…' }).click();
+  await page.getByRole('menuitem', { name: 'Move to…' }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('combobox', { name: 'Workspace' }).click();
   await page.getByRole('option', { name: /Kho hàng/ }).click();
   await dialog.getByText('Nhận').click();
-  await dialog.getByRole('button', { name: 'Chuyển', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Move', exact: true }).click();
   await expect(row(page, NAME)).toHaveCount(0);
   const there = await bridge.call('workspace.tree', {}, other.id);
   expect(Object.values(there.nodes).find((node) => node?.name === NAME)?.kind).toBe('websocket');
   await expect.poll(() => parentOf(workspace, id)).toBeUndefined();
 
   await page.keyboard.press('Meta+o');
-  await page.getByRole('button', { name: 'Chọn file', exact: true }).click();
-  await page.getByRole('textbox', { name: 'Đường dẫn đầy đủ' }).fill(file);
+  await page.getByRole('button', { name: 'Choose files', exact: true }).click();
+  await page.getByRole('textbox', { name: 'Full path' }).fill(file);
   await page.keyboard.press('Enter');
-  const preview = page.getByRole('dialog', { name: 'Xem trước khi nhập' });
-  await preview.getByRole('button', { name: /^Nhập 1 / }).click();
+  const preview = page.getByRole('dialog', { name: 'Preview import' });
+  await preview.getByRole('button', { name: /^Import 1 / }).click();
   await expect
     .poll(async () => {
       const { nodes } = await workspace.call('workspace.tree', {});
@@ -161,8 +161,8 @@ test('request HTTP cũ mở ra rồi lưu lại thì file không đổi một by
   const before = await readFile(path, 'utf8');
   const page = await openApp();
   await row(page, /API cửa hàng/).click();
-  await row(page, /Đăng nhập/).click();
-  const address = page.getByRole('combobox', { name: 'Địa chỉ' }).filter({ visible: true });
+  await row(page, /Sign in/).click();
+  const address = page.getByRole('combobox', { name: 'URL' }).filter({ visible: true });
   await address.click();
   await page.keyboard.press('Meta+ArrowRight');
   await page.keyboard.type('x');

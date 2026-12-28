@@ -59,14 +59,14 @@ export function TabRow({
         )}
         <TabLabel tab={tab} />
         <span className={styles.place}>{withPlace && tabPlace(tab)}</span>
-        {tab.pinned && <Pin size={12} role="img" aria-label={t('Đã ghim')} />}
-        {dirty && <span role="img" aria-label={t('Chưa lưu')} className={styles.dot} />}
+        {tab.pinned && <Pin size={12} role="img" aria-label={t('Pinned')} />}
+        {dirty && <span role="img" aria-label={t('Unsaved')} className={styles.dot} />}
       </div>
       {onClose && (
         <button
           type="button"
           tabIndex={current ? 0 : -1}
-          aria-label={t('Đóng tab {name}', { name: tabName(tab) })}
+          aria-label={t('Close tab {name}', { name: tabName(tab) })}
           className={styles.close}
           onClick={onClose}
         >

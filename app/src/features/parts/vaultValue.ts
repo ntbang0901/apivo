@@ -8,7 +8,7 @@ import { attempt } from './items';
 
 /** `null` khi mục trống, két vẫn khóa hoặc không đọc được. */
 export async function readValue({ id }: VaultItemView): Promise<string | null> {
-  const value = await attempt(t('Chưa đọc được giá trị'), () =>
+  const value = await attempt(t("Couldn't read the value"), () =>
     withKeystore(() => withVault(() => call('vault.reveal', { id }))),
   );
   return value ?? null;

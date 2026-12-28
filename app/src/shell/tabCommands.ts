@@ -30,7 +30,7 @@ const numbered = Array.from({ length: 9 }, (_, index): Command => {
   const last = index === 8;
   return {
     id: `tab.${index + 1}`,
-    title: () => (last ? t('Tới tab cuối') : t('Tới tab thứ {number}', { number: index + 1 })),
+    title: () => (last ? t('Go to last tab') : t('Go to tab {number}', { number: index + 1 })),
     shortcut: `Mod+${index + 1}`,
     hidden: true,
     run: () => selectAt(last ? -1 : index),
@@ -40,7 +40,7 @@ const numbered = Array.from({ length: 9 }, (_, index): Command => {
 export const tabCommands: Command[] = [
   {
     id: 'tab.close',
-    title: () => t('Đóng tab'),
+    title: () => t('Close tab'),
     shortcut: 'Mod+W',
     enabled: hasTab,
     menu: ['file', 400],
@@ -48,46 +48,46 @@ export const tabCommands: Command[] = [
   },
   {
     id: 'tab.closeNow',
-    title: () => t('Đóng tab, không hỏi'),
+    title: () => t('Close tab without asking'),
     shortcut: 'Mod+Alt+W',
     enabled: hasTab,
     run: onActive(tabWork.closeNow),
   },
   {
     id: 'tab.closeOthers',
-    title: () => t('Đóng các tab khác'),
+    title: () => t('Close other tabs'),
     enabled: hasSome(othersOf),
     run: onActive(tabWork.closeOthers),
   },
   {
     id: 'tab.closeRight',
-    title: () => t('Đóng các tab bên phải'),
+    title: () => t('Close tabs to the right'),
     enabled: hasSome(rightOf),
     run: onActive(tabWork.closeRight),
   },
   {
     id: 'tab.closeSaved',
-    title: () => t('Đóng các tab đã lưu'),
+    title: () => t('Close saved tabs'),
     enabled: () => savedTabs().length > 0,
     run: tabWork.closeSaved,
   },
   {
     id: 'tab.closeAll',
-    title: () => t('Đóng tất cả tab'),
+    title: () => t('Close all tabs'),
     enabled: () => closableTabs().length > 0,
     menu: ['file', 410],
     run: tabWork.closeAll,
   },
   {
     id: 'tab.reopen',
-    title: () => t('Mở lại tab vừa đóng'),
+    title: () => t('Reopen closed tab'),
     shortcut: 'Mod+Shift+T',
     menu: ['file', 420],
     run: () => reopenClosedTab(),
   },
   {
     id: 'tab.duplicate',
-    title: () => t('Nhân đôi tab'),
+    title: () => t('Duplicate tab'),
     icon: SquareStack,
     enabled: () => {
       const tab = active();
@@ -98,7 +98,7 @@ export const tabCommands: Command[] = [
   },
   {
     id: 'tab.pin',
-    title: () => (active()?.pinned ? t('Bỏ ghim tab') : t('Ghim tab')),
+    title: () => (active()?.pinned ? t('Unpin tab') : t('Pin tab')),
     icon: Pin,
     enabled: hasTab,
     menu: ['window', 130],
@@ -106,7 +106,7 @@ export const tabCommands: Command[] = [
   },
   {
     id: 'tab.search',
-    title: () => t('Tìm trong các tab'),
+    title: () => t('Search tabs'),
     shortcut: 'Mod+Shift+A',
     icon: Search,
     menu: ['window', 90],
@@ -114,7 +114,7 @@ export const tabCommands: Command[] = [
   },
   {
     id: 'tab.back',
-    title: () => t('Lui về tab đã xem trước đó'),
+    title: () => t('Go back to the previous tab'),
     shortcut: 'Mod+Alt+Left',
     icon: ArrowLeft,
     enabled: () => canStep(-1),
@@ -123,7 +123,7 @@ export const tabCommands: Command[] = [
   },
   {
     id: 'tab.forward',
-    title: () => t('Tới tab vừa lui khỏi'),
+    title: () => t('Go forward again'),
     shortcut: 'Mod+Alt+Right',
     icon: ArrowRight,
     enabled: () => canStep(1),
@@ -132,35 +132,35 @@ export const tabCommands: Command[] = [
   },
   {
     id: 'tab.recent',
-    title: () => t('Về tab vừa xem'),
+    title: () => t('Go to the last tab'),
     shortcut: `${CTRL}+Tab`,
     hidden: true,
     run: () => stepRecent(1),
   },
   {
     id: 'tab.recentBack',
-    title: () => t('Lùi trong danh sách tab vừa xem'),
+    title: () => t('Step back through recent tabs'),
     shortcut: `${CTRL}+Shift+Tab`,
     hidden: true,
     run: () => stepRecent(-1),
   },
   {
     id: 'tab.next',
-    title: () => t('Tab kế tiếp'),
+    title: () => t('Next tab'),
     shortcut: 'Mod+Shift+]',
     menu: ['window', 100],
     run: () => selectNeighbour(1),
   },
   {
     id: 'tab.previous',
-    title: () => t('Tab phía trước'),
+    title: () => t('Previous tab'),
     shortcut: 'Mod+Shift+[',
     menu: ['window', 110],
     run: () => selectNeighbour(-1),
   },
   {
     id: 'tab.splitRight',
-    title: () => t('Tách tab sang phải'),
+    title: () => t('Split tab right'),
     shortcut: 'Mod+Alt+\\',
     enabled: hasTab,
     menu: ['window', 200],
@@ -168,7 +168,7 @@ export const tabCommands: Command[] = [
   },
   {
     id: 'tab.splitDown',
-    title: () => t('Tách tab xuống dưới'),
+    title: () => t('Split tab down'),
     enabled: hasTab,
     menu: ['window', 210],
     run: onActive(tabWork.splitDown),

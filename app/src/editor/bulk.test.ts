@@ -54,7 +54,7 @@ describe('rowsFromPaste', () => {
 
   it('chữ bình thường thì để ô nhập tự lo', () => {
     expect(rowsFromPaste('Content-Type')).toBeNull();
-    expect(rowsFromPaste('một câu\nhai dòng')).toBeNull();
+    expect(rowsFromPaste('một câu\nhai rows')).toBeNull();
     expect(rowsFromPaste('A: 1')).toBeNull();
   });
 });

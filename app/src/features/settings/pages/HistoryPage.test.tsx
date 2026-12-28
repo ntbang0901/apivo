@@ -16,7 +16,7 @@ beforeEach(() => {
 });
 
 describe('số lần gửi được giữ', () => {
-  const field = () => screen.getByLabelText('Số lần gửi được giữ');
+  const field = () => screen.getByLabelText('Number of sends to keep');
 
   it('đang gõ dở thì chưa có tác dụng, rời ô mới có', async () => {
     await userEvent.clear(field());

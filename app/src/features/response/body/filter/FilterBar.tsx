@@ -126,10 +126,10 @@ export function FilterBar(props: Props) {
   const isApplied = filter?.text === draft.trim() && filter.language === language;
   return (
     <>
-      <search className={styles.bar} aria-label={t('Lọc body')}>
+      <search className={styles.bar} aria-label={t('Filter the body')}>
         {!isMarkup && (
           <Segmented
-            label={t('Ngôn ngữ lọc')}
+            label={t('Filter language')}
             value={language}
             options={[
               { value: 'jsonpath', label: 'JSONPath' },
@@ -147,7 +147,7 @@ export function FilterBar(props: Props) {
             ref={input}
             className={styles.code}
             role="combobox"
-            aria-label={isMarkup ? 'XPath' : t('Biểu thức lọc')}
+            aria-label={isMarkup ? 'XPath' : t('Filter expression')}
             aria-expanded={open}
             aria-autocomplete="list"
             aria-controls={open ? list : undefined}
@@ -180,29 +180,29 @@ export function FilterBar(props: Props) {
                 },
               }))}
             >
-              <IconButton label={t('Biểu thức vừa dùng')} icon={History} size="sm" />
+              <IconButton label={t('Recent expressions')} icon={History} size="sm" />
             </Menu>
           )}
         </div>
         <Button size="sm" busy={isLoading} disabled={isApplied && !problem} onClick={apply}>
-          {t('Lọc')}
+          {t('Filter')}
         </Button>
         {filter && results !== null && (
           <span role="status" className={styles.status}>
-            {t('{count} kết quả', { count: formatNumber(results) })}
+            {t('{count} {count:result|results}', { count: formatNumber(results) })}
           </span>
         )}
         {problem && !isAsked && (
           <span role="status" className={clsx(styles.status, styles.error)} title={problem.message}>
-            {t('Chưa lọc được')}
+            {t("Can't filter yet")}
           </span>
         )}
         {filter && (
           <Button size="sm" onClick={onClear}>
-            {t('Bỏ lọc')}
+            {t('Clear filter')}
           </Button>
         )}
-        <IconButton label={t('Đóng ô lọc')} icon={X} size="sm" onClick={onClose} />
+        <IconButton label={t('Close filter')} icon={X} size="sm" onClick={onClose} />
       </search>
       {problem && isAsked && <Fault text={filter?.text ?? draft} problem={problem} />}
       {open && (

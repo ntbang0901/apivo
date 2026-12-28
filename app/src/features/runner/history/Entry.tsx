@@ -37,10 +37,10 @@ export function Entry({ entry, today, inside }: EntryProps) {
       </span>
       {state !== 'completed' && <Badge tone={tone}>{label}</Badge>}
       {bad > 0 && (
-        <span className={styles.bad}>{t('{count} hỏng', { count: formatNumber(bad) })}</span>
+        <span className={styles.bad}>{t('{count} failed', { count: formatNumber(bad) })}</span>
       )}
       <span className={styles.number}>
-        {t('{passed}/{total} đạt', {
+        {t('{passed}/{total} passed', {
           passed: formatNumber(counts.passed),
           total: formatNumber(counts.planned),
         })}

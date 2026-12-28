@@ -48,7 +48,7 @@ export function RawOffer({ id }: { id: string }) {
       headers: headers.map(asJson),
     });
     reveal({ id, pointer: '/body/text', from: 0, to: 0, focus: true });
-    undoable(t('Đã chuyển sang raw JSON'), () => {
+    undoable(t('Switched to raw JSON'), () => {
       if (docOf(id)) editDoc<'request'>(id, (now) => takeBack(now, doc, text));
     });
   };
@@ -63,11 +63,16 @@ export function RawOffer({ id }: { id: string }) {
   return (
     <div className={styles.offer} role="status">
       <Braces size={14} strokeWidth={1.2} absoluteStrokeWidth aria-hidden />
-      <span>{t('Ô tên đang chứa cả một khối JSON.')}</span>
+      <span>{t('The Key cell holds a whole JSON block.')}</span>
       <Button size="sm" variant="ghost" className={styles.change} onClick={change}>
-        {t('Chuyển sang raw JSON')}
+        {t('Switch to raw JSON')}
       </Button>
-      <IconButton label={t('Đừng nhắc cho request này')} icon={X} size="sm" onClick={refuse} />
+      <IconButton
+        label={t("Don't suggest this for this request")}
+        icon={X}
+        size="sm"
+        onClick={refuse}
+      />
     </div>
   );
 }

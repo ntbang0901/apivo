@@ -41,9 +41,9 @@ export function Address({ owned: { request: owner, example } }: { owned: OwnedEx
         <VariableField
           plain
           size="lg"
-          label={t('Địa chỉ trong ví dụ')}
+          label={t('URL in the example')}
           place="/url"
-          placeholder={t('Chưa ghi địa chỉ')}
+          placeholder={t('No URL recorded')}
           value={showUrl(request)}
           onChange={(text) => edit(id, (now) => readUrl(text, now))}
           variables={variables}
@@ -67,7 +67,7 @@ export function RequestHalf({ owned: { request: owner, example } }: { owned: Own
     <PlaceWithin at="/request">
       <div className={styles.half}>
         <SectionTabs
-          label={t('Các mục của request trong ví dụ')}
+          label={t('Sections of the request in the example')}
           value={section}
           onChange={choose}
           sections={[
@@ -93,7 +93,7 @@ export function RequestHalf({ owned: { request: owner, example } }: { owned: Own
               {request.pathParams.length > 0 && (
                 <FieldTable
                   fixed
-                  label={t('Biến trong đường dẫn')}
+                  label={t('Path variables')}
                   place="/pathParams"
                   rows={request.pathParams}
                   onChange={(pathParams) => change({ pathParams })}
@@ -141,7 +141,7 @@ function Body({ id, body, change, variables }: BodyProps) {
       <div className={styles.bar}>
         <Select
           size="sm"
-          label={t('Kiểu body')}
+          label={t('Body type')}
           value={body.type}
           options={bodyKinds()}
           onChange={(type) => change({ type })}
@@ -161,8 +161,8 @@ function Missing({ owner, id }: { owner: string; id: string }) {
   };
   return (
     <EmptyState
-      title={t('Ví dụ này chỉ ghi response')}
-      actions={<Button onClick={copy}>{t('Chép từ request hiện tại')}</Button>}
+      title={t('This example only records a response')}
+      actions={<Button onClick={copy}>{t('Copy from the current request')}</Button>}
     />
   );
 }

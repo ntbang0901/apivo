@@ -32,19 +32,22 @@ export async function saveTabs(tabs: TabData[]): Promise<void> {
       await placeAt(id, { parent: parent ?? '' }, shownName(open));
       saved++;
     } catch (error) {
-      toastError(t('Chưa lưu được'), error);
+      toastError(t("Couldn't save"), error);
     }
   }
-  if (saved) toast(t('Đã lưu {count} tab', { count: saved }), { kind: 'ok' });
+  if (saved) toast(t('Saved {count} {count:tab|tabs}', { count: saved }), { kind: 'ok' });
 }
 
 function AskPlace({ count, close }: { count: number; close: (parent?: string) => void }) {
   return (
     <PlaceDialog
-      title={t('Lưu request chưa lưu vào đâu?')}
-      description={t('{count} request chưa nằm trong collection nào sẽ vào chỗ bạn chọn.', {
-        count,
-      })}
+      title={t('Where should the unsaved requests go?')}
+      description={t(
+        '{count} {count:request|requests} without a collection will go where you choose.',
+        {
+          count,
+        },
+      )}
       initial={recall<string | null>(LAST_PLACE, null)}
       onClose={() => close()}
       onSubmit={close}

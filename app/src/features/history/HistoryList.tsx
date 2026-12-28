@@ -144,7 +144,7 @@ export function HistoryList({ feed }: { feed: Feed }) {
           id={LIST}
           role="listbox"
           tabIndex={0}
-          aria-label={t('Các lần gửi')}
+          aria-label={t('Sends')}
           aria-multiselectable
           aria-activedescendant={at >= 0 && cursor !== null ? keyOf(cursor) : undefined}
           className={styles.list}

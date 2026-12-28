@@ -179,7 +179,7 @@ for (const theme of THEMES) {
       ]);
       await ringed(page, 'nút Gửi', primary['bàn phím']);
 
-      const gear = page.getByRole('button', { name: 'Cài đặt', exact: true });
+      const gear = page.getByRole('button', { name: 'Settings', exact: true });
       const icon = {
         nghỉ: await look(gear),
         rê: await hovered(page, gear),
@@ -194,7 +194,7 @@ for (const theme of THEMES) {
       ]);
 
       // Đang mở thì biểu tượng tô đặc, nền lúc nghỉ vẫn trong.
-      const side = page.getByRole('contentinfo').getByRole('button', { name: 'Thanh bên' });
+      const side = page.getByRole('contentinfo').getByRole('button', { name: 'Sidebar' });
       await expect(side).toHaveAttribute('aria-pressed', 'true');
       const toggle = { nghỉ: await look(side), rê: await hovered(page, side) };
       await grounds(page, 'nút ẩn hiện thanh bên', [
@@ -204,7 +204,7 @@ for (const theme of THEMES) {
 
       await page.keyboard.press('Meta+t');
       await away(page);
-      const search = page.getByRole('button', { name: 'Tìm request, lệnh, cài đặt' });
+      const search = page.getByRole('button', { name: 'Search requests, commands, settings' });
       distinct('ô tìm trên thanh đầu', {
         nghỉ: await look(search),
         rê: await hovered(page, search),
@@ -235,8 +235,8 @@ for (const theme of THEMES) {
       ]);
       expect.soft(idle.rê.box).toBe(idle.nghỉ.box);
 
-      const env = page.getByRole('button', { name: /^Môi trường:/ });
-      const variables = page.getByRole('button', { name: 'Biến của request' });
+      const env = page.getByRole('button', { name: /^Environment:/ });
+      const variables = page.getByRole('button', { name: 'Request variables' });
       await grounds(page, 'ô môi trường', [
         [await hovered(page, env), token('selected')],
         [await hovered(page, variables), token('selected')],
@@ -245,9 +245,9 @@ for (const theme of THEMES) {
       await ringed(page, 'nửa chọn môi trường', await tabbed(page, env));
       await ringed(page, 'nửa biến', await tabbed(page, variables));
 
-      const rail = page.getByRole('navigation', { name: 'Các mục chính' });
-      const items = rail.getByRole('button', { name: 'Mục', exact: true });
-      const history = rail.getByRole('button', { name: 'Lịch sử' });
+      const rail = page.getByRole('navigation', { name: 'Main sections' });
+      const items = rail.getByRole('button', { name: 'Items', exact: true });
+      const history = rail.getByRole('button', { name: 'History' });
       const kinds = {
         nghỉ: await look(history),
         rê: await hovered(page, history),
@@ -261,7 +261,7 @@ for (const theme of THEMES) {
         [await hovered(page, items), token('selected-hover')],
       ]);
 
-      const head = page.getByTestId('sidebar').getByRole('button', { name: 'Môi trường' });
+      const head = page.getByTestId('sidebar').getByRole('button', { name: 'Environments' });
       await ringed(page, 'đầu mục', await tabbed(page, head));
 
       // Chọn dòng A, rê dòng B, rê A, rồi đi phím: bốn hình khác nhau.
@@ -285,9 +285,9 @@ for (const theme of THEMES) {
       await page.keyboard.press('ArrowDown');
       const keyed = await look(row('Hai'));
       const focus = await colorOf(page, token('focus'));
-      expect.soft(keyed.ring, 'dòng có phím: vòng quanh dòng').toContain(focus);
+      expect.soft(keyed.ring, 'line có phím: vòng quanh dòng').toContain(focus);
       expect
-        .soft(keyed.ground, 'dòng có phím: không đổi nền')
+        .soft(keyed.ground, 'line có phím: không đổi nền')
         .toBe(await colorOf(page, token('selected')));
 
       // Nút trong dòng hiện ra khi rê mà tên không nhảy.
@@ -295,7 +295,7 @@ for (const theme of THEMES) {
       const name = row('Ba').locator('[class*=name]');
       const before = await name.boundingBox();
       await row('Ba').hover();
-      await expect(row('Ba').getByRole('button', { name: /Việc khác/ })).toBeVisible();
+      await expect(row('Ba').getByRole('button', { name: /More actions/ })).toBeVisible();
       expect.soft(await name.boundingBox()).toEqual(before);
     });
 
@@ -309,8 +309,8 @@ for (const theme of THEMES) {
 
       await page.getByRole('treeitem', { name: /Ba/ }).click({ button: 'right' });
       const menu = page.getByRole('menu');
-      const plain = menu.getByRole('menuitem', { name: /^Đổi tên/ });
-      const remove = menu.getByRole('menuitem', { name: /^Xóa/ });
+      const plain = menu.getByRole('menuitem', { name: /^Rename/ });
+      const remove = menu.getByRole('menuitem', { name: /^Delete/ });
       const resting = await look(plain);
       await plain.hover();
       const pointed = await look(plain);
@@ -328,7 +328,7 @@ for (const theme of THEMES) {
       await grounds(page, 'dòng menu đi phím', [[await look(plain), token('hover')]]);
       await page.keyboard.press('Escape');
 
-      const line = page.getByRole('separator', { name: 'Cỡ của thanh bên' });
+      const line = page.getByRole('separator', { name: 'Sidebar size' });
       await line.hover({ force: true });
       await grounds(page, 'vạch chia', [[await look(line), token('highlight')]]);
       await away(page);
@@ -351,7 +351,7 @@ for (const theme of THEMES) {
       expect.soft(switches['bật và rê'].ground).not.toBe(switches.bật.ground);
       await ringed(page, 'công tắc', await tabbed(page, off));
 
-      const field = settings.getByRole('searchbox', { name: 'Tìm cài đặt' });
+      const field = settings.getByRole('searchbox', { name: 'Search settings' });
       const boxed = field.locator('..');
       const rest = await look(boxed);
       await field.click();
@@ -361,8 +361,11 @@ for (const theme of THEMES) {
       expect.soft((await look(field)).ring, 'ô đang gõ không có vòng ngoài').toBe('không');
 
       await page.keyboard.press('Meta+w');
-      await page.getByRole('button', { name: 'Trang chủ', exact: true }).click();
-      const start = page.getByRole('list', { name: 'Làm tiếp' }).getByRole('button').first();
+      await page.getByRole('button', { name: 'Home', exact: true }).click();
+      const start = page
+        .getByRole('list', { name: 'Pick up where you left off' })
+        .getByRole('button')
+        .first();
       await away(page);
       const home = {
         nghỉ: await look(start),

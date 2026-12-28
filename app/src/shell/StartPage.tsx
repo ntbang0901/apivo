@@ -58,10 +58,13 @@ function Hero() {
       <div className={styles.here}>
         <h1 className={styles.workspace}>{name}</h1>
         <p>
-          {t('{collections} collection, {environments} môi trường', {
-            collections,
-            environments,
-          })}
+          {t(
+            '{collections} {collections:collection|collections}, {environments} {environments:environment|environments}',
+            {
+              collections,
+              environments,
+            },
+          )}
         </p>
       </div>
     </header>
@@ -72,7 +75,7 @@ export function HomeLabel() {
   return (
     <>
       <House size={14} aria-hidden />
-      <span>{t('Trang chủ')}</span>
+      <span>{t('Home')}</span>
     </>
   );
 }
@@ -80,7 +83,7 @@ export function HomeLabel() {
 function Creators() {
   return (
     <section>
-      <h2 className={styles.heading}>{t('Tạo mới')}</h2>
+      <h2 className={styles.heading}>{t('Create')}</h2>
       <div className={styles.creators}>
         {contributions('creators').map(({ id, title, icon, run }) => (
           <Button key={id} icon={icon} onClick={() => void run()}>
@@ -95,7 +98,7 @@ function Creators() {
 function Shortcuts() {
   return (
     <section>
-      <h2 className={styles.heading}>{t('Phím tắt hay dùng')}</h2>
+      <h2 className={styles.heading}>{t('Handy shortcuts')}</h2>
       <dl className={styles.keys}>
         {USEFUL.map((id) => {
           const command = findCommand(id);

@@ -46,11 +46,12 @@ export function Scenarios({ id, doc, found }: Props) {
     const isTaken = (typed: string) =>
       doc.scenarios.some((one) => one.name !== from && one.name === scenarioName(typed));
     const typed = await ask({
-      title: t('Đổi tên kịch bản'),
-      label: t('Tên kịch bản'),
+      title: t('Rename scenario'),
+      label: t('Scenario name'),
       initial: from,
-      submitLabel: t('Đổi tên'),
-      check: (value) => needsLetter(value) ?? (isTaken(value) ? t('Đã có kịch bản tên này') : null),
+      submitLabel: t('Rename'),
+      check: (value) =>
+        needsLetter(value) ?? (isTaken(value) ? t('A scenario already has this name') : null),
       hint: (value) => nameHint(value, doc.answers === 'code' ? scenarioFile : undefined),
     });
     const to = typed === null ? from : scenarioName(typed);
@@ -59,9 +60,9 @@ export function Scenarios({ id, doc, found }: Props) {
   };
   const add = async () => {
     const typed = await ask({
-      title: t('Kịch bản mới'),
-      label: t('Tên kịch bản'),
-      submitLabel: t('Thêm'),
+      title: t('New scenario'),
+      label: t('Scenario name'),
+      submitLabel: t('Add'),
       check: needsLetter,
       hint: (value) => nameHint(value, doc.answers === 'code' ? scenarioFile : undefined),
     });
@@ -80,7 +81,7 @@ export function Scenarios({ id, doc, found }: Props) {
     // Chỉ trả lại kịch bản này, kẻo mất những gì sửa trong lúc lời báo còn hiện.
     const at = before.findIndex((one) => one.name === name);
     const gone = before[at];
-    undoable(t('Đã xóa kịch bản "{name}"', { name }), () =>
+    undoable(t('Deleted scenario "{name}"', { name }), () =>
       editDoc<'mock'>(id, ({ scenarios }) => {
         if (!gone || scenarios.some((one) => one.name === name)) return {};
         const others = gone.default
@@ -93,7 +94,7 @@ export function Scenarios({ id, doc, found }: Props) {
   return (
     <div className={styles.layout}>
       <div className={styles.side}>
-        <ul aria-label={t('Kịch bản§nhiều')}>
+        <ul aria-label={t('Scenarios')}>
           {doc.scenarios.map((one) => (
             <li key={one.name}>
               <button
@@ -104,16 +105,14 @@ export function Scenarios({ id, doc, found }: Props) {
                 onClick={() => choose(one.name)}
               >
                 <span className={styles.name}>{one.name}</span>
-                {running && one.name === running.scenario && (
-                  <Badge tone="ok">{t('Đang dùng')}</Badge>
-                )}
-                {one.default && <Badge>{t('Mặc định')}</Badge>}
+                {running && one.name === running.scenario && <Badge tone="ok">{t('In use')}</Badge>}
+                {one.default && <Badge>{t('Default')}</Badge>}
               </button>
             </li>
           ))}
         </ul>
         <Button size="sm" icon={Plus} onClick={() => void add()}>
-          {t('Thêm kịch bản')}
+          {t('Add scenario')}
         </Button>
       </div>
       {shown && (
@@ -134,12 +133,12 @@ export function Scenarios({ id, doc, found }: Props) {
                   );
                 }}
               >
-                {t('Đặt làm mặc định')}
+                {t('Make default')}
               </Button>
             )}
             {doc.answers === 'code' && (
               <Button size="sm" onClick={() => showCode(id, scenarioFile(shown.name))}>
-                {t('Mở code')}
+                {t('Open code')}
               </Button>
             )}
             {running && shown.name !== running.scenario && (
@@ -151,18 +150,18 @@ export function Scenarios({ id, doc, found }: Props) {
                   void useScenario(id, shown.name);
                 }}
               >
-                {t('Dùng ngay')}
+                {t('Use now')}
               </Button>
             )}
             <IconButton
-              label={t('Đổi tên kịch bản')}
+              label={t('Rename scenario')}
               icon={Pencil}
               size="sm"
               onClick={() => void rename(shown.name)}
             />
             {doc.scenarios.length > 1 && (
               <IconButton
-                label={t('Xóa kịch bản')}
+                label={t('Delete scenario')}
                 icon={Trash2}
                 size="sm"
                 onClick={(event) => {

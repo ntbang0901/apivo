@@ -5,11 +5,11 @@ probe(async () => {
   const engineCall = (method, params) => call(method, params, window.given.shop.id);
 
   // Phần ruột trả lời và báo tin được qua IPC.
-  (await until('cây collection', () => withText('[role=treeitem]', 'API cửa hàng'))).click();
+  (await until('cây collections', () => withText('[role=treeitem]', 'API cửa hàng'))).click();
   (await until('folder', () => withText('[role=treeitem]', 'Sách'))).click();
   (await until('request', () => withText('[role=treeitem]', 'Danh sách sách'))).click();
   await until('khung soạn', () => document.querySelector('[role=combobox][aria-label="Địa chỉ"]'));
-  (await until('nút gửi', () => withText('button', 'Gửi'))).click();
+  (await until('nút gửi', () => withText('button', 'Send'))).click();
   await until('response', () => withText('main', '200 OK') ?? withText('body', '200 OK'));
   await engineCall('item.create', {
     doc: { kind: 'collection', name: 'Tạo từ bên ngoài' },

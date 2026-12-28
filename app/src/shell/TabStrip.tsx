@@ -46,8 +46,8 @@ export function TabStripCare({ area }: { area: RefObject<HTMLDivElement | null> 
     const observer = new ResizeObserver(() => showSelected(area.current));
     const lists = area.current?.querySelectorAll('[data-tab-list]') ?? [];
     lists.forEach((list, index) => {
-      const name = t('Các tab, khung {number}', { number: index + 1 });
-      list.setAttribute('aria-label', lists.length > 1 ? name : t('Các tab'));
+      const name = t('Tabs, pane {number}', { number: index + 1 });
+      list.setAttribute('aria-label', lists.length > 1 ? name : t('Tabs'));
       observer.observe(list);
     });
     showSelected(area.current);
@@ -97,12 +97,12 @@ export function TabStripCare({ area }: { area: RefObject<HTMLDivElement | null> 
 export function describeMove(move: KeyboardMoveAnnouncementArgs<TabData>): string {
   const { type, tab, targetIndex, targetCount } = move;
   const name = tabName(tab.data);
-  if (type === 'drop') return t('Đã chuyển tab {name}', { name });
-  if (type === 'cancel') return t('Tab {name} vẫn ở chỗ cũ', { name });
+  if (type === 'drop') return t('Moved tab {name}', { name });
+  if (type === 'cancel') return t('Tab {name} stays where it was', { name });
   if (type === 'start') {
-    return t('Đang chuyển tab {name}. Mũi tên để chọn chỗ, Enter để thả, Escape để thôi.', {
+    return t('Moving tab {name}. Arrow keys choose a place, Enter drops it, Escape cancels.', {
       name,
     });
   }
-  return t('Chỗ {number} trên {count}', { number: targetIndex + 1, count: targetCount });
+  return t('Place {number} of {count}', { number: targetIndex + 1, count: targetCount });
 }

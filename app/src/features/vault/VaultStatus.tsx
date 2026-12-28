@@ -19,24 +19,24 @@ export function VaultStatus() {
   return (
     <>
       <StatusButton
-        title={t('Mở két bí mật')}
+        title={t('Open the vault')}
         shortcut={useShortcut('vault.open')}
         active={isOpen}
         onClick={() => openVault()}
       >
-        {t('Két')}
+        {t('Vault')}
       </StatusButton>
       {state?.password &&
         (state.locked ? (
           <StatusButton
             icon={Lock}
-            title={t('Két đang khóa. Bấm để mở khóa.')}
+            title={t('The vault is locked. Select to unlock.')}
             onClick={() => void askToUnlock()}
           />
         ) : (
           <StatusButton
             icon={LockOpen}
-            title={t('Khóa két ngay')}
+            title={t('Lock the vault now')}
             onClick={() => void lockVault()}
           />
         ))}

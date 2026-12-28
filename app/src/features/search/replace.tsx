@@ -53,11 +53,11 @@ export const canUndo = (): boolean => {
 };
 
 const PROBLEMS: Record<ReplaceProblem, () => string> = {
-  brokenJson: () => t('JSON trong body sẽ sai cú pháp'),
-  emptyName: () => t('tên sẽ trống'),
-  emptyAddress: () => t('địa chỉ sẽ trống'),
-  emptyVariable: () => t('có biến sẽ trống tên'),
-  sameVariable: () => t('có hai biến sẽ trùng tên'),
+  brokenJson: () => t('the JSON body will no longer be valid'),
+  emptyName: () => t('the name will be empty'),
+  emptyAddress: () => t('the address will be empty'),
+  emptyVariable: () => t('a variable will have no name'),
+  sameVariable: () => t('two variables will share a name'),
 };
 
 const MOST_LISTED = 8;
@@ -68,8 +68,8 @@ async function agreed({ hits, warnings, renamed }: ReplacePlan, unseen: number):
   const more = warnings.length - MOST_LISTED;
   const answer = await openDialog<boolean>((close) => (
     <Dialog
-      title={t('Thay {hits} chỗ?', { hits: formatNumber(hits) })}
-      submitLabel={t('Vẫn thay')}
+      title={t('Replace {hits} {hits:match|matches}?', { hits: formatNumber(hits) })}
+      submitLabel={t('Replace anyway')}
       danger={warnings.length > 0}
       onClose={() => close(false)}
       onSubmit={() => close(true)}
@@ -82,13 +82,17 @@ async function agreed({ hits, warnings, renamed }: ReplacePlan, unseen: number):
                 <strong>{titleOf({ id, name })}</strong>: {PROBLEMS[problem]()}
               </li>
             ))}
-            {more > 0 && <li>{t('và {count} cảnh báo khác', { count: formatNumber(more) })}</li>}
+            {more > 0 && (
+              <li>
+                {t('and {count} more {count:warning|warnings}', { count: formatNumber(more) })}
+              </li>
+            )}
           </ul>
         )}
         {renamed.length > 0 && <Renamed list={renamed} onLeave={() => close(false)} />}
         {unseen > 0 && (
           <p>
-            {t('Trong đó có {count} chỗ chưa hiện trong danh sách.', {
+            {t('{count} of them {count:is|are} not shown in the list.', {
               count: formatNumber(unseen),
             })}
           </p>
@@ -111,7 +115,7 @@ function Renamed({ list, onLeave }: RenamedProps) {
     <>
       <p>
         {t(
-          'Có {count} biến đổi tên. Những nơi đang dùng tên cũ trong cặp ngoặc nhọn không đổi theo, trừ khi chúng cũng nằm trong kết quả này.',
+          '{count} {count:variable gets|variables get} a new name. Places that use the old name in curly braces will not follow, unless they are also in these results.',
           { count: list.length },
         )}
       </p>
@@ -128,7 +132,7 @@ function Renamed({ list, onLeave }: RenamedProps) {
                   void rename(scope, from, to);
                 }}
               >
-                {t('Đổi tên ở mọi nơi dùng…')}
+                {t('Rename everywhere…')}
               </Button>
             </li>
           ))}
@@ -173,23 +177,23 @@ async function replace(): Promise<void> {
     useReplace.setState({ done });
     useSearch.setState({ skipped: {} });
     finished = performance.now();
-    toast(t('Đã thay {hits} chỗ', { hits: formatNumber(hits) }), {
+    toast(t('Replaced {hits} {hits:match|matches}', { hits: formatNumber(hits) }), {
       kind: 'ok',
       description: outcome(files.length, edited.length, drafts.length - edited.length),
-      action: { label: t('Hoàn tác'), run: () => void undoReplace(done) },
+      action: { label: t('Undo'), run: () => void undoReplace(done) },
     });
   } catch (error) {
-    toastError(t('Chưa thay gì'), error);
+    toastError(t('Nothing was replaced'), error);
   }
   void searchNow();
 }
 
 function outcome(files: number, drafts: number, missed: number): string {
-  const saved = t('{count} phần tử đã ghi vào file.', { count: formatNumber(files) });
-  const open = t('{count} phần tử đang có thay đổi chưa lưu, hãy tự lưu khi xong.', {
+  const saved = t('{count} {count:item|items} written to file.', { count: formatNumber(files) });
+  const open = t('{count} {count:item has|items have} unsaved changes, save when you are ready.', {
     count: formatNumber(drafts),
   });
-  const typed = t('{count} phần tử vừa được gõ thêm nên giữ nguyên.', {
+  const typed = t('{count} {count:item was|items were} edited meanwhile and left alone.', {
     count: formatNumber(missed),
   });
   return [files > 0 && saved, drafts > 0 && open, missed > 0 && typed].filter(Boolean).join(' ');
@@ -199,15 +203,15 @@ function outcome(files: number, drafts: number, missed: number): string {
 export const undoReplace = (wanted = useReplace.getState().done): Promise<void> =>
   once(async () => {
     const reason = whyNot(wanted);
-    if (reason) toast(t('Không hoàn tác được lần thay này'), { description: reason });
+    if (reason) toast(t("Can't undo this replace"), { description: reason });
     else if (wanted) await undo(wanted);
   });
 
 /** Thông báo "Đã thay" còn nằm đó khi người dùng đã sang việc khác. */
 function whyNot(wanted: Done | null): string | null {
   const { done } = useReplace.getState();
-  if (!wanted || wanted !== done) return t('Chỉ lần thay gần nhất mới hoàn tác được.');
-  if (wanted.workspace !== workspaceNow()) return t('Nó ở một workspace khác.');
+  if (!wanted || wanted !== done) return t('Only the latest replace can be undone.');
+  if (wanted.workspace !== workspaceNow()) return t('It was made in another workspace.');
   return null;
 }
 
@@ -227,24 +231,24 @@ async function undo(done: Done): Promise<void> {
     changed = [...changed, ...(result?.changed ?? [])];
     if (changed.length) {
       const ok = await confirm({
-        title: t('Có phần tử đã được sửa tiếp sau khi thay'),
-        message: t('{names} sẽ giữ nguyên như bây giờ. Phần còn lại trở về trước khi thay.', {
+        title: t('Some items were edited after the replace'),
+        message: t('{names} will stay as they are now. The rest goes back to before the replace.', {
           names: listed(changed, MOST_LISTED),
         }),
-        confirmLabel: t('Hoàn tác phần còn lại'),
+        confirmLabel: t('Undo the rest'),
       });
       if (!ok) return;
       result = await restore(true);
     }
     useReplace.setState({ done: null });
     if (done.workspace === workspaceNow()) for (const { id, before } of drafts) editDoc(id, before);
-    toast(t('Đã hoàn tác lần thay'), {
+    toast(t('Replace undone'), {
       kind: 'ok',
-      description: t('{count} phần tử trở về như cũ.', {
+      description: t('{count} {count:item|items} restored.', {
         count: formatNumber((result?.restored ?? 0) + drafts.length),
       }),
     });
   } catch (error) {
-    toastError(t('Chưa hoàn tác được'), error);
+    toastError(t("Couldn't undo"), error);
   }
 }

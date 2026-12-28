@@ -92,7 +92,7 @@ export function VirtualTable({ source, grown = 0, notTable, tools }: Props) {
       kind="error"
       actions={
         <Button size="sm" onClick={retry}>
-          {t('Thử lại')}
+          {t('Try again')}
         </Button>
       }
     >
@@ -120,7 +120,7 @@ export function VirtualTable({ source, grown = 0, notTable, tools }: Props) {
     const all = await readRow(at, source.row);
     if (all)
       await showValue(
-        columns[column] || t('Cột {number}', { number: column + 1 }),
+        columns[column] || t('Column {number}', { number: column + 1 }),
         all[column] ?? 'NULL',
       );
   };
@@ -159,20 +159,20 @@ export function VirtualTable({ source, grown = 0, notTable, tools }: Props) {
       {failure}
       <div className={styles.bar}>
         <SearchField
-          label={t('Lọc dòng')}
+          label={t('Filter rows')}
           value={typed}
           onChange={setTyped}
           className={styles.search}
         />
         <span role="status" className={styles.count}>
           {info.found === info.rows
-            ? t('{count} dòng', { count: formatNumber(info.rows) })
-            : t('{found} trong {count} dòng', {
+            ? t('{count} {count:row|rows}', { count: formatNumber(info.rows) })
+            : t('{found} of {count} rows', {
                 found: formatNumber(info.found),
                 count: formatNumber(info.rows),
               })}
           {info.found > MOST_ROWS &&
-            t(', chỉ hiện {most} dòng đầu', { most: formatNumber(MOST_ROWS) })}
+            t(', showing the first {most} rows', { most: formatNumber(MOST_ROWS) })}
         </span>
         {tools && <span className={styles.tools}>{tools}</span>}
       </div>
@@ -187,24 +187,24 @@ export function VirtualTable({ source, grown = 0, notTable, tools }: Props) {
           setChosen({ row, column });
           return [
             {
-              label: t('Chép ô này'),
+              label: t('Copy cell'),
               icon: Copy,
               shortcut: 'Mod+C',
               onSelect: () => void copyCell(row, column),
             },
             {
-              label: t('Chép cả dòng'),
+              label: t('Copy row'),
               shortcut: 'Mod+Shift+C',
               onSelect: () => void copyRow(row),
             },
             source.json && {
-              label: t('Chép cả dòng dạng JSON'),
+              label: t('Copy row as JSON'),
               shortcut: 'Mod+Alt+C',
               onSelect: () => void copyJson(row),
             },
             '-',
             {
-              label: t('Xem cả ô'),
+              label: t('View full cell'),
               shortcut: 'Enter',
               onSelect: () => void openCell(row, column),
             },
@@ -216,7 +216,7 @@ export function VirtualTable({ source, grown = 0, notTable, tools }: Props) {
           ref={box}
           role="grid"
           tabIndex={0}
-          aria-label={t('Bảng')}
+          aria-label={t('Table')}
           aria-rowcount={info.found + 1}
           aria-colcount={columns.length}
           aria-activedescendant={count ? `${cellId}-${chosen.row}-${chosen.column}` : undefined}
@@ -253,7 +253,7 @@ export function VirtualTable({ source, grown = 0, notTable, tools }: Props) {
           </div>
           {info.found === 0 && (
             <div className={styles.none}>
-              {info.rows ? t('Không có dòng nào khớp') : t('Bảng này chưa có dòng nào')}
+              {info.rows ? t('No matching lines') : t('This table has no rows')}
             </div>
           )}
         </div>

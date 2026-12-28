@@ -29,7 +29,7 @@ export function PathField({ label, value, onChange, types, placeholder, hint, to
       placeholder={placeholder}
       hint={hint}
       onChange={onChange}
-      action={<Button onClick={() => void pick()}>{t('Chọn…')}</Button>}
+      action={<Button onClick={() => void pick()}>{t('Choose…')}</Button>}
     />
   );
 }

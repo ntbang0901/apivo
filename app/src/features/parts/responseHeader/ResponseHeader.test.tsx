@@ -66,12 +66,12 @@ test('hàng hẹp thì bớt theo nấc, gom mục và vừa đủ thì dừng',
   render(<Row />);
   expect(screen.getByText('chữ của nút lưu')).toHaveAttribute('data-gone');
   expect(screen.getByText('12 KB')).not.toHaveAttribute('data-gone');
-  await user.click(screen.getByRole('button', { name: 'Mục của response: Body' }));
+  await user.click(screen.getByRole('button', { name: 'Response section: Body' }));
   const menu = await screen.findByRole('menu');
   expect(within(menu).getAllByRole('menuitem')).toHaveLength(2);
   await user.keyboard('{Escape}');
   await user.click(screen.getByRole('button', { name: 'Test1/2' }));
-  expect(screen.getByRole('button', { name: 'Mục của response: Kết quả test' })).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Response section: Test results' })).toBeVisible();
   // Mục đang mở đã có tên trên nút gom, không nhắc lại bên cạnh.
   expect(screen.queryByRole('button', { name: 'Test1/2' })).toBeNull();
 });

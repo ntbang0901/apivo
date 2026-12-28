@@ -45,9 +45,9 @@ async function workspaceAt(bridge: Bridge, path: string, server: string) {
 }
 
 async function commitAll(page: Page, message: string) {
-  await page.getByRole('textbox', { name: 'Lời commit' }).fill(message);
-  await page.getByRole('button', { name: /^Commit \d+ mục$/ }).click();
-  await expect(page.getByText('Không có gì thay đổi')).toBeVisible();
+  await page.getByRole('textbox', { name: 'Commit message' }).fill(message);
+  await page.getByRole('button', { name: /^Commit \\d\+ items$/ }).click();
+  await expect(page.getByText('No changes')).toBeVisible();
 }
 
 test('workspace nằm trong repo code: xem đổi theo mục, commit chỉ lấy file của workspace', async ({
@@ -74,16 +74,16 @@ test('workspace nằm trong repo code: xem đổi theo mục, commit chỉ lấy
   const page = await openApp();
   await page.getByRole('button', { name: 'Git', exact: true }).click();
   await expect(page.getByText(/Repo còn 2 file đã đổi ở ngoài workspace/)).toBeVisible();
-  await expect(page.getByText(/1 file trong đó đã stage sẵn/)).toBeVisible();
+  await expect(page.getByText(/1 file in đó đã stage sẵn/)).toBeVisible();
   await page
-    .getByRole('list', { name: 'Thay đổi' })
+    .getByRole('list', { name: 'Changes' })
     .getByRole('button', { name: /Tạo đơn/ })
     .first()
     .click();
   await expect(
-    page.getByRole('button', { name: 'Headers: thêm X-Trace', exact: true }),
+    page.getByRole('button', { name: 'Headers: added X-Trace', exact: true }),
   ).toBeVisible();
-  await expect(page.getByRole('region', { name: 'So hai bản' })).toContainText('X-Trace');
+  await expect(page.getByRole('region', { name: 'Compare versions' })).toContainText('X-Trace');
 
   await commitAll(page, 'Thêm header X-Trace');
   const touched = git(repo, 'show', '--name-only', '--format=%s', 'HEAD').trim().split('\n');
@@ -106,13 +106,13 @@ test('hai máy sửa cùng request: khác phần thì tự ghép, cùng phần t
 
   const page = await openApp();
   await page.getByRole('button', { name: 'Git', exact: true }).click();
-  await page.getByRole('button', { name: 'Khởi tạo Git' }).click();
+  await page.getByRole('button', { name: 'Initialize Git' }).click();
   await commitAll(page, 'Bắt đầu');
-  await page.getByRole('button', { name: 'Thêm remote…' }).click();
+  await page.getByRole('button', { name: 'Add a remote…' }).click();
   await page.getByRole('dialog').getByRole('textbox').fill(remote);
-  await page.getByRole('dialog').getByRole('button', { name: 'Lưu' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click();
   await page.getByRole('button', { name: 'Push', exact: true }).click();
-  await expect(page.getByText(/Đã đẩy nhánh main lên origin/)).toBeVisible();
+  await expect(page.getByText(/Pushed branch main to origin/)).toBeVisible();
 
   const there = join(bridge.folder, 'may-khac');
   git(bridge.folder, 'clone', '--quiet', remote, there);
@@ -130,7 +130,7 @@ test('hai máy sửa cùng request: khác phần thì tự ghép, cùng phần t
   await app.change({ method: 'PUT' });
   await commitAll(page, 'Đổi method');
   await page.getByRole('button', { name: 'Pull', exact: true }).click();
-  await expect(page.getByText('Đã tự ghép 1 mục hai bên cùng sửa')).toBeVisible();
+  await expect(page.getByText('Merged 1 item changed on both sides')).toBeVisible();
   expect(await app.read()).toMatchObject({
     method: 'PUT',
     url: `${server.url}/echo?tu=dong-nghiep`,
@@ -145,10 +145,10 @@ test('hai máy sửa cùng request: khác phần thì tự ghép, cùng phần t
   const conflict = page.getByRole('region', { name: 'Tạo đơn' });
   await expect(conflict.getByText('tu=ho')).toBeVisible();
   await expect(conflict.getByText('tu=minh')).toBeVisible();
-  await conflict.getByRole('radio', { name: 'Của bên kia' }).check();
-  await conflict.getByRole('button', { name: 'Ghép theo lựa chọn' }).click();
-  await page.getByRole('button', { name: 'Hoàn tất ghép' }).click();
-  await expect(page.getByText('Đã ghép xong')).toBeVisible();
+  await conflict.getByRole('radio', { name: 'Theirs' }).check();
+  await conflict.getByRole('button', { name: 'Merge with these choices' }).click();
+  await page.getByRole('button', { name: 'Finish merge' }).click();
+  await expect(page.getByText('Merge finished')).toBeVisible();
   expect((await app.read()).url).toBe(`${server.url}/echo?tu=ho`);
   expect(git(here, 'status', '--porcelain')).toBe('');
 });
@@ -183,8 +183,8 @@ test('không có Git vẫn xem lại lịch sử, đưa về bản đầu rồi 
     .first()
     .click();
   await page.getByRole('treeitem', { name: /Tạo đơn/ }).click({ button: 'right' });
-  await page.getByRole('menuitem', { name: 'Lịch sử thay đổi' }).click();
-  const versions = page.getByRole('button', { name: /Body: đổi nội dung/ });
+  await page.getByRole('menuitem', { name: 'Change history' }).click();
+  const versions = page.getByRole('button', { name: /Body: content changed/ });
   await expect(versions).toHaveCount(1);
   // Ba lần lưu liền nhau gộp thành một bản, đứng trên bản lúc tạo.
   await page
@@ -195,11 +195,11 @@ test('không có Git vẫn xem lại lịch sử, đưa về bản đầu rồi 
     .first()
     .click();
   const dialog = page.getByRole('dialog');
-  await expect(dialog.getByRole('region', { name: 'So hai bản' })).toContainText('bản một');
-  await dialog.getByRole('button', { name: 'Đưa về bản này' }).click();
-  await expect(page.getByText('Đã đưa về bản cũ')).toBeVisible();
+  await expect(dialog.getByRole('region', { name: 'Compare versions' })).toContainText('bản một');
+  await dialog.getByRole('button', { name: 'Restore this version' }).click();
+  await expect(page.getByText('Restored the old version')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Gửi', exact: true }).click();
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
   await expect.poll(() => server.received.at(-1)?.body).toBe('bản một');
 });
 
@@ -212,7 +212,7 @@ test('tạo file dữ liệu cạnh workspace chỉ bằng bàn phím, chữ ch�
   git(workspace.path, 'init', '--quiet');
   const page = await openApp();
   await page.keyboard.press('Meta+Shift+G');
-  await expect(page.getByRole('button', { name: /^Commit \d+ mục$/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Commit \\d\+ items$/ })).toBeVisible();
   await page.keyboard.press('Meta+Shift+P');
   await page.keyboard.type('Sửa file khác');
   await page.keyboard.press('Enter');
@@ -222,11 +222,11 @@ test('tạo file dữ liệu cạnh workspace chỉ bằng bàn phím, chữ ch�
   const editor = page.getByRole('textbox', { name: 'du-lieu/khách hàng.csv' });
   await expect(editor).toBeFocused();
   await expect(
-    page.getByRole('list', { name: 'Thay đổi' }).getByText('du-lieu/khách hàng.csv'),
+    page.getByRole('list', { name: 'Changes' }).getByText('du-lieu/khách hàng.csv'),
   ).toBeVisible();
 
   await page.keyboard.type('ten,diem');
-  await expect(page.getByText('Chưa lưu').first()).toBeVisible();
+  await expect(page.getByText('Unsaved').first()).toBeVisible();
   // Chữ được soát rồi mới nhớ lại, và chỗ nhớ ghi trễ một nhịp.
   await expect
     .poll(async () => JSON.stringify(await workspace.call('state.all')))
@@ -235,7 +235,7 @@ test('tạo file dữ liệu cạnh workspace chỉ bằng bàn phím, chữ ch�
   await expect(editor).toContainText('ten,diem');
   await editor.click();
   await page.keyboard.press('Meta+s');
-  await expect(page.getByText('Đã lưu file')).toBeVisible();
+  await expect(page.getByText('File saved')).toBeVisible();
   expect(await readFile(join(workspace.path, 'du-lieu/khách hàng.csv'), 'utf8')).toBe('ten,diem');
 });
 
@@ -255,18 +255,18 @@ test('file YAML hỏng hiện ở Vấn đề, sửa ngay trong app là dùng l�
   await writeFile(full, good.replace(`${server.url}/echo`, '{{host}}/echo'));
 
   const page = await openApp();
-  await page.getByRole('button', { name: '1 vấn đề' }).click();
-  await expect(page.getByText('File hỏng')).toBeVisible();
+  await page.getByRole('button', { name: '1 problem' }).click();
+  await expect(page.getByText('Broken file')).toBeVisible();
   await page.getByRole('button', { name: 'Sửa file' }).click();
   const editor = page.getByRole('textbox', { name: path });
   await expect(editor).toContainText('{{host}}/echo');
   await editor.click();
   await page.keyboard.press('Meta+a');
   await page.keyboard.insertText(good);
-  await expect(page.getByRole('list', { name: 'Chỗ cần sửa trong file' })).toHaveCount(0);
+  await expect(page.getByRole('list', { name: 'Things to fix in this file' })).toHaveCount(0);
   await page.keyboard.press('Meta+s');
-  await expect(page.getByText('Đã lưu file')).toBeVisible();
-  await expect(page.getByRole('button', { name: '1 vấn đề' })).toHaveCount(0);
+  await expect(page.getByText('File saved')).toBeVisible();
+  await expect(page.getByRole('button', { name: '1 problem' })).toHaveCount(0);
   expect(await readFile(full, 'utf8')).toBe(good);
   const { doc } = await workspace.call('item.read', { id: request });
   expect((doc as RequestDoc).url).toBe(`${server.url}/echo`);
@@ -293,14 +293,14 @@ test('deleting an unmerged branch asks first, and undo brings back the same comm
   git(repo, 'switch', '--quiet', 'main');
   const page = await openApp();
   await page.getByRole('button', { name: /^main/ }).first().click();
-  const list = page.getByRole('dialog', { name: 'Chuyển hoặc tạo nhánh' });
-  await list.getByRole('button', { name: 'Xóa nhánh sua-gia' }).click();
-  const confirm = page.getByRole('dialog', { name: 'Xóa nhánh sua-gia?' });
-  await expect(confirm).toContainText('chưa gộp vào đâu cả');
-  await confirm.getByRole('button', { name: 'Xóa nhánh' }).click();
-  await expect(list.getByRole('button', { name: 'Xóa nhánh sua-gia' })).toHaveCount(0);
+  const list = page.getByRole('dialog', { name: 'Switch or create a branch' });
+  await list.getByRole('button', { name: 'Delete branch sua-gia' }).click();
+  const confirm = page.getByRole('dialog', { name: 'Delete branch sua-gia?' });
+  await expect(confirm).toContainText('not merged anywhere');
+  await confirm.getByRole('button', { name: 'Delete branch' }).click();
+  await expect(list.getByRole('button', { name: 'Delete branch sua-gia' })).toHaveCount(0);
   expect(git(repo, 'branch', '--list', 'sua-gia')).toBe('');
-  await page.getByRole('button', { name: 'Hoàn tác' }).click();
+  await page.getByRole('button', { name: 'Undo' }).click();
   await expect.poll(() => git(repo, 'branch', '--list', 'sua-gia')).toContain('sua-gia');
   expect(git(repo, 'rev-parse', 'sua-gia')).toBe(head);
 });

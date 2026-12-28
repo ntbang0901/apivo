@@ -17,18 +17,21 @@ const test = (title: string, ...lines: string[]): Snippet => ({
 });
 
 const variables = (): SnippetGroup => ({
-  title: t('Biến'),
+  title: t('Variables'),
   snippets: [
-    { title: t('Đọc biến'), code: "const value = pm.variables.get('name');\n" },
-    { title: t('Đặt biến môi trường'), code: "pm.environment.set('name', 'value');\n" },
-    { title: t('Đặt biến collection'), code: "pm.collectionVariables.set('name', 'value');\n" },
-    { title: t('Đặt biến toàn cục'), code: "pm.globals.set('name', 'value');\n" },
-    { title: t('Xóa biến môi trường'), code: "pm.environment.unset('name');\n" },
+    { title: t('Read a variable'), code: "const value = pm.variables.get('name');\n" },
+    { title: t('Set an environment variable'), code: "pm.environment.set('name', 'value');\n" },
+    {
+      title: t('Set a collection variable'),
+      code: "pm.collectionVariables.set('name', 'value');\n",
+    },
+    { title: t('Set a global variable'), code: "pm.globals.set('name', 'value');\n" },
+    { title: t('Delete an environment variable'), code: "pm.environment.unset('name');\n" },
   ],
 });
 
 const sending = (): Snippet => ({
-  title: t('Gửi thêm một request'),
+  title: t('Send another request'),
   code: [
     "const response = await pm.sendRequest('https://postman-echo.com/get');",
     'console.log(response.json());',
@@ -37,7 +40,7 @@ const sending = (): Snippet => ({
 });
 
 const asking = (): Snippet => ({
-  title: t('Lấy dòng từ dataset'),
+  title: t('Get rows from a dataset'),
   code: [
     "const result = await pm.datasets('name').executeQuery('SELECT * FROM source LIMIT ?', [10]);",
     'for await (const row of result.rows) {',
@@ -56,12 +59,12 @@ export function snippetsFor(phase: ScriptPhase): SnippetGroup[] {
         title: t('Request'),
         snippets: [
           {
-            title: t('Thêm header'),
+            title: t('Add a header'),
             code: "pm.request.headers.upsert({ key: 'X-Name', value: 'value' });\n",
           },
-          { title: t('Thêm param'), code: "pm.request.addQueryParams('name=value');\n" },
+          { title: t('Add a param'), code: "pm.request.addQueryParams('name=value');\n" },
           {
-            title: t('Ký body bằng HMAC-SHA256'),
+            title: t('Sign the body with HMAC-SHA256'),
             code: [
               "const secret = pm.variables.get('secret');",
               "const body = pm.request.body?.raw ?? '';",
@@ -72,32 +75,35 @@ export function snippetsFor(phase: ScriptPhase): SnippetGroup[] {
           },
           sending(),
           asking(),
-          { title: t('Bỏ qua, không gửi request này'), code: 'pm.execution.skipRequest();\n' },
+          { title: t("Skip, don't send this request"), code: 'pm.execution.skipRequest();\n' },
         ],
       },
     ];
   }
   return [
     {
-      title: t('Kiểm tra'),
+      title: t('Tests'),
       snippets: [
-        test(t('Mã trạng thái là 200'), 'pm.response.to.have.status(200);'),
+        test(t('Status code is 200'), 'pm.response.to.have.status(200);'),
         test(
-          t('Mã trạng thái là một trong các mã'),
+          t('Status code is one of several'),
           'pm.expect(pm.response.code).to.be.oneOf([200, 201, 202]);',
         ),
-        test(t('Trả lời trong 500 ms'), 'pm.expect(pm.response.responseTime).to.be.below(500);'),
+        test(t('Responds within 500 ms'), 'pm.expect(pm.response.responseTime).to.be.below(500);'),
         test(
-          t('JSON có giá trị đúng'),
+          t('JSON has the right value'),
           'const json = pm.response.json();',
           "pm.expect(json.name).to.eql('value');",
         ),
-        test(t('Body có chứa chữ'), "pm.expect(pm.response.text()).to.include('text');"),
-        test(t('Có header Content-Type'), "pm.response.to.have.header('Content-Type');"),
-        test(t('Server có đặt cookie'), "pm.expect(pm.cookies.has('session')).to.be.true;"),
-        test(t('Đang chạy đúng môi trường'), "pm.expect(pm.environment.name).to.eql('Staging');"),
+        test(t('Body contains some text'), "pm.expect(pm.response.text()).to.include('text');"),
+        test(t('Has a Content-Type header'), "pm.response.to.have.header('Content-Type');"),
+        test(t('The server sets a cookie'), "pm.expect(pm.cookies.has('session')).to.be.true;"),
         test(
-          t('JSON đúng với schema'),
+          t('The right environment is in use'),
+          "pm.expect(pm.environment.name).to.eql('Staging');",
+        ),
+        test(
+          t('JSON matches a schema'),
           'const schema = {',
           "  type: 'object',",
           "  required: ['id'],",
@@ -106,9 +112,9 @@ export function snippetsFor(phase: ScriptPhase): SnippetGroup[] {
           'pm.response.to.have.jsonSchema(schema);',
         ),
         {
-          title: t('Response khớp dữ liệu trong dataset'),
+          title: t('Response matches the data in a dataset'),
           code: [
-            `pm.test(${JSON.stringify(t('Response khớp dữ liệu trong dataset'))}, async () => {`,
+            `pm.test(${JSON.stringify(t('Response matches the data in a dataset'))}, async () => {`,
             '  const json = pm.response.json();',
             "  const result = await pm.datasets('name').executeQuery(",
             "    'SELECT * FROM source WHERE id = ?',",
@@ -127,15 +133,15 @@ export function snippetsFor(phase: ScriptPhase): SnippetGroup[] {
       title: t('Response'),
       snippets: [
         {
-          title: t('Lưu một giá trị vào biến môi trường'),
+          title: t('Save a value to an environment variable'),
           code: "pm.environment.set('id', pm.response.json().id);\n",
         },
         {
-          title: t('Đổi XML thành JSON'),
+          title: t('Convert XML to JSON'),
           code: 'const json = xml2Json(pm.response.text());\n',
         },
         {
-          title: t('Vẽ response thành bảng'),
+          title: t('Render the response as a table'),
           code: [
             'const template = `',
             '  <table>',
@@ -156,13 +162,13 @@ export function snippetsFor(phase: ScriptPhase): SnippetGroup[] {
     },
     variables(),
     {
-      title: t('Lần chạy'),
+      title: t('Run§noun'),
       snippets: [
         {
-          title: t('Chọn request chạy tiếp theo'),
+          title: t('Choose the next request to run'),
           code: "pm.execution.setNextRequest('name');\n",
         },
-        { title: t('Dừng lần chạy'), code: 'pm.execution.setNextRequest(null);\n' },
+        { title: t('Stop the run'), code: 'pm.execution.setNextRequest(null);\n' },
       ],
     },
   ];
@@ -188,7 +194,7 @@ export const mockSnippets = {
     [
       'res.statusCode = 500;',
       "res.setHeader('Content-Type', 'application/json');",
-      `res.end(JSON.stringify({ error: ${quoted(t('Lỗi để thử'))} }));`,
+      `res.end(JSON.stringify({ error: ${quoted(t('Error for testing'))} }));`,
       'return;',
       '',
     ].join('\n'),

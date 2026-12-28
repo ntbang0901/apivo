@@ -19,7 +19,7 @@ function sourceName({ kind, ref }: NonNullable<MockDoc['from']>): string | null 
   if (node) return nameOf(node);
   const inWorkspace = kind === 'collection' || kind === 'dataset';
   // Không còn trong cây mà cũng không phải đường dẫn file.
-  if (inWorkspace && !/[./\\]/.test(ref)) return t('một phần tử đã xóa');
+  if (inWorkspace && !/[./\\]/.test(ref)) return t('an item that was deleted');
   return ref.split('\n').join(', ');
 }
 
@@ -36,28 +36,32 @@ export function CodeSettings({
     <>
       <h3 className={styles.title}>{t('Code')}</h3>
       <TextField
-        label={t('Body nhận sẵn tối đa')}
+        label={t('Largest body read up front')}
         hint={t(
-          "Lớn hơn thì req.body trống, code vẫn đọc được bằng req.on('data'). Ví dụ 5mb, unlimited.",
+          "Larger bodies leave req.body empty; the code can still read them with req.on('data'). For example 5mb, unlimited.",
         )}
         mono
         placeholder="5mb"
         error={
-          isSize(doc.maxBody) ? null : t('Gõ một số kèm đơn vị như 200kb hay 5mb, hoặc unlimited')
+          isSize(doc.maxBody)
+            ? null
+            : t('Enter a number with a unit, like 200kb or 5mb, or unlimited')
         }
         value={doc.maxBody ?? ''}
         onChange={(maxBody) => change({ maxBody: maxBody.trim() ? maxBody : undefined })}
       />
       <Switch
-        label={t('Mỗi phiên gọi giữ state riêng')}
-        hint={t('Phiên lấy từ header x-mock-session, không có thì từ cookie mock tự đặt.')}
+        label={t('Keep separate state per session')}
+        hint={t(
+          'The session comes from the x-mock-session header, or else from a cookie the mock sets.',
+        )}
         checked={doc.sessions ?? false}
         onChange={(sessions) => change({ sessions })}
       />
       {from && source && (
         <Switch
-          label={t('Tự cập nhật khi nguồn đổi')}
-          hint={t('Sinh từ {source}. Code đã sửa tay thì không bị ghi đè.', { source })}
+          label={t('Update automatically when the source changes')}
+          hint={t("Generated from {source}. Code you edited isn't overwritten.", { source })}
           checked={from.sync ?? false}
           onChange={(sync) => change({ from: { ...from, sync } })}
         />
@@ -71,12 +75,14 @@ export function ToCode({ id, doc }: { id: string; doc: MockDoc }) {
   if (!doc.collection) return null;
   return (
     <section className={styles.point}>
-      <h3 className={styles.title}>{t('Viết thành code')}</h3>
+      <h3 className={styles.title}>{t('Turn into code')}</h3>
       <p className={styles.hint}>
-        {t('Mỗi địa chỉ thành một đoạn JavaScript trả đúng ví dụ, rồi bạn sửa tiếp.')}
+        {t(
+          'Each endpoint becomes a piece of JavaScript that returns its example, ready for you to edit.',
+        )}
       </p>
       <Button icon={FileCode2} onClick={() => void toCode(id)}>
-        {t('Chuyển thành code')}
+        {t('Convert to code')}
       </Button>
     </section>
   );

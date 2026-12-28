@@ -24,17 +24,17 @@ function NameDialog({ title, initial, taken, close }: Props) {
   return (
     <Dialog
       title={title}
-      submitLabel={t('Lưu')}
+      submitLabel={t('Save')}
       submitDisabled={!wanted || clash}
       onClose={() => close()}
       onSubmit={() => close(wanted)}
     >
       <TextField
-        label={t('Tên')}
+        label={t('Name')}
         value={name}
         onChange={setName}
         selectOnFocus
-        error={clash ? t('Tên này đã có rồi') : null}
+        error={clash ? t('This name is taken') : null}
       />
     </Dialog>
   );

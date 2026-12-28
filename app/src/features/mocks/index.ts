@@ -5,7 +5,6 @@ import type { Feature } from '@/shell/registry';
 import { activeItem } from '@/state/tabs';
 import { useTree } from '@/state/tree';
 import { MockEditor } from './editor/MockEditor';
-import { english } from './english';
 import { MocksView, RunningNote, useMockMatches } from './MocksView';
 import { makeFromDay, makeMock } from './make';
 import { collectionEntries, datasetEntries } from './menu';
@@ -14,6 +13,7 @@ import { MockResponse, useFromMock } from './ResponsePart';
 import { RunMocks } from './RunOptions';
 import { MockStatus } from './Status';
 import { stopMock, toggleMock, useMocks } from './state';
+import { vietnamese } from './vietnamese';
 
 /** Mock của tab đang mở. */
 function openedMock(): string | null {
@@ -23,7 +23,7 @@ function openedMock(): string | null {
 
 export const mocks: Feature = {
   id: 'mocks',
-  english,
+  vietnamese,
   sidebar: [
     {
       id: 'mocks',
@@ -68,14 +68,14 @@ export const mocks: Feature = {
         const [first] = sends;
         if (!first) return [];
         const chosen = {
-          label: t('Dựng mock từ những lần gửi này'),
+          label: t('Build a mock from these sends'),
           icon: Server,
           onSelect: () => void makeMock({ type: 'sends', ids: sends.map(({ id }) => id) }),
         };
         if (sends.length > 1) return [chosen];
         // Từ một dòng thì dựng được cả từ mọi lần gửi trong ngày của nó, khỏi phải chọn từng dòng.
         const day = {
-          label: t('Dựng mock từ mọi lần gửi cùng ngày'),
+          label: t('Build a mock from all sends of that day'),
           icon: CalendarDays,
           onSelect: () => void makeFromDay(first.at),
         };
@@ -86,14 +86,14 @@ export const mocks: Feature = {
   commands: [
     {
       id: 'mock.new',
-      title: () => t('Mock mới'),
+      title: () => t('New mock'),
       icon: Server,
       menu: ['file', 115],
       run: () => void newMock(),
     },
     {
       id: 'mock.toggle',
-      title: () => t('Chạy hoặc dừng mock'),
+      title: () => t('Run or stop mock'),
       shortcut: 'Mod+Shift+M',
       icon: Play,
       menu: ['request', 500],
@@ -106,7 +106,7 @@ export const mocks: Feature = {
     },
     {
       id: 'mock.stopAll',
-      title: () => t('Dừng mọi mock'),
+      title: () => t('Stop all mocks'),
       icon: Square,
       enabled: () => useMocks.getState().running.length > 0,
       run: () => Promise.all(useMocks.getState().running.map(({ mock }) => stopMock(mock))),

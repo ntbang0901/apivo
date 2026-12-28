@@ -69,7 +69,7 @@ test('bấm Enter trên phần đọc lướt thì mở lại lần gửi đó',
   const engine = fakeEngine({ 'history.peek': () => peekOf('abc') });
   feed(3);
   render(<LastSend id="a" />);
-  const preview = await screen.findByRole('region', { name: 'Body của lần gửi gần nhất' });
+  const preview = await screen.findByRole('region', { name: 'Body of the last send' });
   preview.focus();
   await userEvent.keyboard('{Enter}');
   await expect.poll(() => engine.paramsOf('history.open')).toEqual([{ id: 3 }]);
@@ -83,7 +83,7 @@ test('không đọc được thì nói lý do chứ không chờ mãi', async ()
   });
   feed(4);
   render(<LastSend id="a" />);
-  expect(await screen.findByText(/đang khóa/i)).toBeVisible();
+  expect(await screen.findByText(/locked/i)).toBeVisible();
 });
 
 test('lần gửi hỏng thì nói lý do thành một câu', async () => {

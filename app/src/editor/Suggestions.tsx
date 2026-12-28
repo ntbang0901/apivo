@@ -30,7 +30,7 @@ export function Suggestions({ id, list, current, wide, anchor, onPoint, onPick }
     <Floating
       id={id}
       role="listbox"
-      aria-label={t('Gợi ý')}
+      aria-label={t('Suggestions')}
       anchor={anchor}
       wide={wide}
       className={clsx(styles.list, wide && styles.wide)}

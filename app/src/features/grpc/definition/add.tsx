@@ -31,7 +31,7 @@ async function copyIn(chosen: Chosen): Promise<Extra | null> {
     added = await call('grpc.add', { ...chosen, overwrite: true });
   }
   if (added.missed.length) {
-    toast(t('Nơi vừa chọn không có {names}', { names: added.missed.join(', ') }), {
+    toast(t('The chosen place does not contain {names}', { names: added.missed.join(', ') }), {
       kind: 'warn',
     });
   }
@@ -46,7 +46,7 @@ export async function addDropped(data: DataTransfer): Promise<Extra | null> {
     );
     return files.length ? await copyIn({ files }) : null;
   } catch (error) {
-    toastError(t('Chưa thêm được định nghĩa'), error);
+    toastError(t('Could not add the definition'), error);
     return null;
   }
 }
@@ -66,12 +66,12 @@ async function place(paths: string[], asFolder: boolean): Promise<Extra | null> 
   }
   const how = await openDialog<'copy' | 'keep'>((close) => (
     <Dialog
-      title={t('File nằm ngoài workspace')}
+      title={t('Files are outside the workspace')}
       description={t(
-        'Chép vào workspace thì người cùng làm cũng có. Dùng tại chỗ thì ghi đường dẫn đầy đủ, máy khác không có file đó.',
+        'Copied into the workspace, teammates get them too. Used in place, the full path is saved and other machines do not have the files.',
       )}
-      submitLabel={t('Chép vào workspace')}
-      extra={<Button onClick={() => close('keep')}>{t('Dùng tại chỗ')}</Button>}
+      submitLabel={t('Copy into workspace')}
+      extra={<Button onClick={() => close('keep')}>{t('Use in place')}</Button>}
       onClose={() => close()}
       onSubmit={() => close('copy')}
     />
@@ -83,23 +83,23 @@ async function place(paths: string[], asFolder: boolean): Promise<Extra | null> 
 export async function pickFiles(): Promise<Extra | null> {
   try {
     const paths = await platform.pickFiles({
-      title: t('Chọn file .proto'),
+      title: t('Choose a .proto file'),
       many: true,
       types: [{ name: 'Protobuf', extensions: ['proto', 'protoset', 'pb'] }],
     });
     return paths.length ? await place(paths, false) : null;
   } catch (error) {
-    toastError(t('Chưa thêm được định nghĩa'), error);
+    toastError(t('Could not add the definition'), error);
     return null;
   }
 }
 
 export async function pickFolder(): Promise<Extra | null> {
   try {
-    const path = await platform.pickFolder({ title: t('Chọn thư mục chứa file .proto') });
+    const path = await platform.pickFolder({ title: t('Choose the folder with .proto files') });
     return path ? await place([path], true) : null;
   } catch (error) {
-    toastError(t('Chưa thêm được định nghĩa'), error);
+    toastError(t('Could not add the definition'), error);
     return null;
   }
 }
@@ -114,14 +114,14 @@ export async function pickImportFolder(): Promise<Extra | null> {
 export async function pickMissing(missing: string[]): Promise<Extra | null> {
   try {
     const path = await platform.pickFolder({
-      title: t('Chọn thư mục chứa {name}', { name: missing[0] ?? '' }),
+      title: t('Choose the folder that contains {name}', { name: missing[0] ?? '' }),
     });
     if (!path) return null;
     const own = inside(path);
     if (own !== null) return { files: [], importPaths: [own] };
     return await copyIn({ paths: [path], missing });
   } catch (error) {
-    toastError(t('Chưa thêm được định nghĩa'), error);
+    toastError(t('Could not add the definition'), error);
     return null;
   }
 }

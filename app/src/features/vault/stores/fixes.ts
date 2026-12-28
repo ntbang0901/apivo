@@ -38,22 +38,22 @@ function steps(
 ): FixStep[] {
   const failure: KeystoreFailure | null = error?.keystore ?? null;
   if (!error || !failure) return [];
-  const open = { label: t('Mở kho'), run: openStores };
+  const open = { label: t('Open the store'), run: openStores };
   if (error.kind === 'keystoreSignIn') {
     const retry = async () => {
       try {
         if (await signInByName(failure.store)) await again.run();
       } catch (problem) {
-        toastError(t('Chưa gửi được'), problem);
+        toastError(t("Couldn't send"), problem);
       }
     };
     return [{ label: again.label, primary: true, run: () => void retry() }, open];
   }
-  return [{ label: t('Sửa chỗ lấy'), run: () => void editByName(failure.item) }, open];
+  return [{ label: t('Fix the location'), run: () => void editByName(failure.item) }, open];
 }
 
 export const keystoreFixes = (id: string, report: SendReport): FixStep[] =>
-  steps(report, { label: t('Đăng nhập rồi gửi lại'), run: () => sendAgain(id) });
+  steps(report, { label: t('Sign in and send again'), run: () => sendAgain(id) });
 
 export const keystoreRowFixes = (report: SendReport, { run }: RowRedo): FixStep[] =>
-  steps(report, { label: t('Đăng nhập rồi chạy lại dòng này'), run });
+  steps(report, { label: t('Sign in and rerun this row'), run });

@@ -31,7 +31,7 @@ export async function chooseMethod(page: Page, name: string): Promise<void> {
 
 /** Gõ đường dẫn vào hộp thoại thay cho hộp chọn file của máy. */
 export async function pickPath(page: Page, path: string): Promise<void> {
-  const field = page.getByRole('textbox', { name: 'Đường dẫn đầy đủ' });
+  const field = page.getByRole('textbox', { name: 'Full path' });
   await expect(field).toBeFocused();
   await field.fill(path);
   await page.keyboard.press('Enter');

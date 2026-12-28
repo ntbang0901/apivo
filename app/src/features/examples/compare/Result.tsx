@@ -55,7 +55,7 @@ export function Result({ answers, titles: [left, right], isBusy, onIgnore }: Res
         <Verdict answers={answers} />
         {masked && (
           <p className={styles.note}>
-            {t('Có chỗ bị che thành ****, nên không biết hai bên có khác nhau ở đó không.')}
+            {t('Some values are masked as ****, so it is unknown whether they differ.')}
           </p>
         )}
         {list.length > 0 && (
@@ -64,7 +64,7 @@ export function Result({ answers, titles: [left, right], isBusy, onIgnore }: Res
       </aside>
       <div className={styles.main}>
         <SectionTabs
-          label={t('Phần đem so')}
+          label={t('Compared parts')}
           value={section}
           onChange={setSection}
           sections={[
@@ -80,25 +80,25 @@ export function Result({ answers, titles: [left, right], isBusy, onIgnore }: Res
             sides && (
               <>
                 <IconButton
-                  label={t('Tới chỗ khác trước đó')}
+                  label={t('Previous difference')}
                   icon={ArrowUp}
                   size="sm"
                   disabled={!canStep}
                   onClick={() => view.current?.step(-1)}
                 />
                 <IconButton
-                  label={t('Tới chỗ khác kế tiếp')}
+                  label={t('Next difference')}
                   icon={ArrowDown}
                   size="sm"
                   disabled={!canStep}
                   onClick={() => view.current?.step(1)}
                 />
                 <Segmented
-                  label={t('Cách đặt hai bản')}
+                  label={t('Layout')}
                   value={layout}
                   options={[
-                    { value: 'columns', label: t('Hai cột'), icon: Columns2, hideLabel: true },
-                    { value: 'lines', label: t('Một cột'), icon: Rows2, hideLabel: true },
+                    { value: 'columns', label: t('Two columns'), icon: Columns2, hideLabel: true },
+                    { value: 'lines', label: t('One column'), icon: Rows2, hideLabel: true },
                   ]}
                   onChange={setLayout}
                 />
@@ -122,7 +122,7 @@ function Verdict({ answers: { count, form } }: { answers: ComparedAnswers }) {
   if (count) {
     return (
       <div role="status">
-        <h3 className={styles.verdict}>{t('Khác nhau {count} chỗ', { count })}</h3>
+        <h3 className={styles.verdict}>{t('{count} {count:difference|differences}', { count })}</h3>
       </div>
     );
   }
@@ -131,7 +131,7 @@ function Verdict({ answers: { count, form } }: { answers: ComparedAnswers }) {
     <div role="status">
       <h3 className={styles.verdict} data-same={isWhole || undefined}>
         {isWhole && <CircleCheck size={15} aria-hidden />}
-        {isWhole ? t('Hai bên giống nhau') : t('Mã và header giống nhau')}
+        {isWhole ? t('Both sides match') : t('The status and headers match')}
       </h3>
     </div>
   );

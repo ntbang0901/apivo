@@ -104,7 +104,7 @@ export function nodeOf(id: string | null | undefined): TreeNode | undefined {
 }
 
 export const nameOf = ({ id, name }: Pick<TreeNode, 'id' | 'name'>): string =>
-  id === GLOBALS ? t('Biến toàn cục') : namedOr(name);
+  id === GLOBALS ? t('Globals') : namedOr(name);
 
 /** Từ collection xuống tới chính phần tử đó. */
 export function pathTo(id: string, nodes = useTree.getState().nodes): TreeNode[] {

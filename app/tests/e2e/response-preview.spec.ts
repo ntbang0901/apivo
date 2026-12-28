@@ -2,14 +2,12 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './app';
 
 const body = (page: Page) =>
-  page.getByRole('textbox', { name: 'Body của response' }).filter({ visible: true });
+  page.getByRole('textbox', { name: 'Response body' }).filter({ visible: true });
 
 /** `arrives`: response rất lớn thì nhận xong mới có mã trạng thái, và việc đó đúng là lâu. */
 async function get(page: Page, url: string, arrives = 5000) {
   await page.keyboard.press('Meta+t');
-  await expect(
-    page.getByRole('combobox', { name: 'Địa chỉ' }).filter({ visible: true }),
-  ).toBeFocused();
+  await expect(page.getByRole('combobox', { name: 'URL' }).filter({ visible: true })).toBeFocused();
   await page.keyboard.type(url);
   await page.keyboard.press('Enter');
   const status = page.getByText('200 OK').filter({ visible: true });
@@ -30,9 +28,9 @@ test('CSV hiện thành bảng: xếp, lọc, cuộn tới dòng cuối và mở
 }) => {
   const page = await openApp();
   await get(page, `${server.url}/orders.csv?rows=100000`);
-  const table = page.getByRole('grid', { name: 'Bảng' });
+  const table = page.getByRole('grid', { name: 'Table' });
   await expect(table.getByRole('columnheader')).toHaveText(['mã', 'khách', 'tiền', 'trạng thái']);
-  await expect(page.getByText('100.000 dòng')).toBeVisible();
+  await expect(page.getByText('100.000 rows')).toBeVisible();
   await expect(table.getByRole('gridcell', { name: 'Trần "Tí" Văn' }).first()).toBeVisible();
 
   await table.getByRole('button', { name: 'tiền' }).click();
@@ -43,10 +41,10 @@ test('CSV hiện thành bảng: xếp, lọc, cuộn tới dòng cuối và mở
     'descending',
   );
 
-  await page.getByRole('searchbox', { name: 'Lọc dòng' }).fill('DH99999');
-  await expect(page.getByText('1 trong 100.000 dòng')).toBeVisible();
-  await page.getByRole('searchbox', { name: 'Lọc dòng' }).fill('');
-  await expect(page.getByText('100.000 dòng', { exact: true })).toBeVisible();
+  await page.getByRole('searchbox', { name: 'Filter rows' }).fill('DH99999');
+  await expect(page.getByText('1 of 100.000 rows')).toBeVisible();
+  await page.getByRole('searchbox', { name: 'Filter rows' }).fill('');
+  await expect(page.getByText('100.000 rows', { exact: true })).toBeVisible();
   await table.getByRole('button', { name: 'tiền' }).click();
   await table.getByRole('gridcell').first().click();
   await page.keyboard.press('End');
@@ -59,8 +57,8 @@ test('CSV hiện thành bảng: xếp, lọc, cuộn tới dòng cuối và mở
 test('JSON có danh sách object xem được thành bảng', async ({ openApp, server }) => {
   const page = await openApp();
   await get(page, `${server.url}/books`);
-  await page.getByRole('button', { name: 'Bảng' }).click();
-  const table = page.getByRole('grid', { name: 'Bảng' });
+  await page.getByRole('button', { name: 'Table' }).click();
+  const table = page.getByRole('grid', { name: 'Table' });
   await expect(table.getByRole('columnheader', { name: 'author' })).toBeVisible();
   await table
     .getByRole('gridcell', { name: /Tô Hoài/ })
@@ -76,15 +74,15 @@ test('server-sent events hiện thành danh sách, lọc theo loại và mở ch
 }) => {
   const page = await openApp();
   await get(page, `${server.url}/events`);
-  const list = page.getByRole('listbox', { name: 'Các sự kiện' });
+  const list = page.getByRole('listbox', { name: 'Events' });
   await expect(list.getByRole('option')).toHaveCount(5);
   await list.getByRole('option', { name: /price/ }).click();
-  const detail = page.getByRole('region', { name: 'Chi tiết sự kiện' });
+  const detail = page.getByRole('region', { name: 'Event details' });
   await expect(detail).toContainText('id: 3');
   await expect(detail).toContainText('Số đỏ');
 
-  await page.getByRole('searchbox', { name: 'Tìm trong sự kiện' }).fill('chào');
-  await expect(page.getByText('1 trong 5 sự kiện')).toBeVisible();
+  await page.getByRole('searchbox', { name: 'Search events' }).fill('chào');
+  await expect(page.getByText('1 of 5 events')).toBeVisible();
   await readAs(page, 'Gốc');
   await expect(body(page)).toContainText('data: dòng hai');
 });
@@ -93,13 +91,13 @@ test('ảnh SVG chỉ được vẽ, trang HTML không chạy được script', 
   const page = await openApp();
   await get(page, `${server.url}/logo.svg`);
   await expect(body(page)).toContainText('<circle');
-  await page.getByRole('button', { name: 'Xem trước', exact: true }).click();
+  await page.getByRole('button', { name: 'Preview', exact: true }).click();
   await expect(page.getByText('120 × 80 px')).toBeVisible();
 
   await get(page, `${server.url}/site`);
   await expect(body(page)).toContainText('    <li class="book">Số đỏ</li>');
   await page
-    .getByRole('button', { name: 'Xem trước', exact: true })
+    .getByRole('button', { name: 'Preview', exact: true })
     .filter({ visible: true })
     .click();
   const frame = page.frameLocator('iframe[title="Trang mà server trả về"]');
@@ -113,7 +111,7 @@ test('nội dung không phải chữ hiện từng byte, MsgPack đọc được
 }) => {
   const page = await openApp();
   await get(page, `${server.url}/bytes`);
-  const bytes = page.getByRole('region', { name: 'Từng byte của body' });
+  const bytes = page.getByRole('region', { name: 'Bytes of the body' });
   await expect(bytes).toContainText('00000000');
   await bytes.focus();
   await page.keyboard.press('End');
@@ -129,7 +127,7 @@ test('bảng và sự kiện dùng được bằng bàn phím, CSV chỉ có ti�
 }) => {
   const page = await openApp();
   await get(page, `${server.url}/orders.csv?rows=5000`);
-  const grid = page.getByRole('grid', { name: 'Bảng' });
+  const grid = page.getByRole('grid', { name: 'Table' });
   await grid.focus();
   await page.keyboard.press('End');
   // Mở ngay khi trang chứa dòng cuối có thể chưa về.
@@ -148,12 +146,12 @@ test('bảng và sự kiện dùng được bằng bàn phím, CSV chỉ có ti�
   await expect.poll(() => copied.jsonValue()).toEqual([expect.stringMatching(/^DH5000\t/)]);
 
   await get(page, `${server.url}/events`);
-  await page.getByRole('listbox', { name: 'Các sự kiện' }).filter({ visible: true }).focus();
+  await page.getByRole('listbox', { name: 'Events' }).filter({ visible: true }).focus();
   await page.keyboard.press('End');
-  await expect(page.getByRole('region', { name: 'Chi tiết sự kiện' })).toContainText('[DONE]');
+  await expect(page.getByRole('region', { name: 'Event details' })).toContainText('[DONE]');
   await page.keyboard.press('Home');
-  await expect(page.getByRole('region', { name: 'Chi tiết sự kiện' })).toContainText('Xin');
+  await expect(page.getByRole('region', { name: 'Event details' })).toContainText('Xin');
 
   await get(page, `${server.url}/empty.csv`);
-  await expect(page.getByText('Bảng này chưa có dòng nào')).toBeVisible();
+  await expect(page.getByText('This table has no rows')).toBeVisible();
 });

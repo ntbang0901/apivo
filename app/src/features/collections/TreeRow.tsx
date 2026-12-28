@@ -81,7 +81,7 @@ export function TreeRow(props: Props) {
         )}
       </span>
       {type === 'empty' ? (
-        <span>{t('Trống. Bấm để thêm request')}</span>
+        <span>{t('Empty. Click to add a request')}</span>
       ) : (
         <>
           <Icon row={row} />
@@ -95,8 +95,8 @@ export function TreeRow(props: Props) {
           {type === 'drafts' && <span className={styles.count}>{row.node.children.length}</span>}
           {type === 'item' && <Marks node={row.node} {...marks} />}
           {row.example?.baseline && (
-            <Tooltip content={t('Mốc của request, mỗi lần gửi đều được so với nó')}>
-              <Flag size={12} role="img" aria-label={t('Mốc')} className={styles.mark} />
+            <Tooltip content={t('The baseline of this request, every send is compared with it')}>
+              <Flag size={12} role="img" aria-label={t('Baseline')} className={styles.mark} />
             </Tooltip>
           )}
           {!renaming && isCollection && (
@@ -115,7 +115,7 @@ export function TreeRow(props: Props) {
 }
 
 const rawName = ({ type, node, example }: Row): string =>
-  type === 'drafts' ? t('Nháp') : (example?.name ?? node.name);
+  type === 'drafts' ? t('Drafts') : (example?.name ?? node.name);
 
 function Icon({ row: { type, node, example, open } }: { row: Row }) {
   if (type === 'drafts') return <FilePen size={14} strokeWidth={1.2} absoluteStrokeWidth />;
@@ -137,22 +137,22 @@ function Marks({ node, unsaved, starred }: MarksProps) {
     <>
       {problem && (
         <Tooltip content={`${problem.path}: ${problem.message}`}>
-          <TriangleAlert size={13} aria-label={t('File bị hỏng')} className={styles.broken} />
+          <TriangleAlert size={13} aria-label={t('Broken file')} className={styles.broken} />
         </Tooltip>
       )}
       {link &&
         (link.lost ? (
-          <Tooltip content={t('Không còn thấy bản gốc mà request này theo')}>
-            <Link2Off size={13} aria-label={t('Mất bản gốc')} className={styles.broken} />
+          <Tooltip content={t("Can't find the original this request follows")}>
+            <Link2Off size={13} aria-label={t('Original missing')} className={styles.broken} />
           </Tooltip>
         ) : (
-          <Link2 size={13} aria-label={t('Theo một request khác')} className={styles.mark} />
+          <Link2 size={13} aria-label={t('Follows another request')} className={styles.mark} />
         ))}
       {starred && node.kind !== 'collection' && (
-        <Star size={12} aria-label={t('Có sao')} className={styles.star} />
+        <Star size={12} aria-label={t('Starred')} className={styles.star} />
       )}
       {unsaved && (
-        <span role="img" aria-label={t('Chưa lưu')} title={t('Chưa lưu')} className={styles.dot} />
+        <span role="img" aria-label={t('Unsaved')} title={t('Unsaved')} className={styles.dot} />
       )}
       {status && <span className={styles.status}>{status}</span>}
     </>
@@ -175,8 +175,8 @@ function Pin({
     <span className={styles.pin}>
       <IconButton
         // Tên nút đọc vào tên của dòng, nên đã có sao thì nói đúng điều đó.
-        label={pinned ? t('Có sao') : t('Đánh dấu sao cho {name}', { name })}
-        tooltip={pinned ? t('Bỏ sao') : undefined}
+        label={pinned ? t('Starred') : t('Star {name}', { name })}
+        tooltip={pinned ? t('Unstar') : undefined}
         icon={Star}
         size="sm"
         tabIndex={isCursor ? 0 : -1}
@@ -197,7 +197,7 @@ function More({ name, items }: { name: string; items: () => MenuEntry[] }) {
     <span className={styles.more}>
       <Menu align="end" items={items}>
         <IconButton
-          label={t('Việc khác với {name}', { name })}
+          label={t('More actions for {name}', { name })}
           icon={MoreHorizontal}
           size="sm"
           tabIndex={-1}

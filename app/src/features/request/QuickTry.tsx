@@ -43,9 +43,9 @@ export function QuickTry({ initial = '', onSent }: { initial?: string; onSent?: 
         className={styles.text}
         rows={Math.min(MOST_LINES, text.split('\n').length)}
         value={text}
-        aria-label={t('Dán địa chỉ hoặc lệnh curl')}
+        aria-label={t('Paste a URL or a cURL command')}
         aria-invalid={Boolean(problem)}
-        placeholder={t('Dán địa chỉ hoặc lệnh curl')}
+        placeholder={t('Paste a URL or a cURL command')}
         spellCheck={false}
         onChange={(event) => {
           setText(event.target.value);
@@ -58,7 +58,7 @@ export function QuickTry({ initial = '', onSent }: { initial?: string; onSent?: 
         }}
       />
       <Button type="submit" variant="primary" busy={busy}>
-        {t('Gửi thử§địa chỉ')}
+        {t('Send it')}
       </Button>
       {problem && (
         <p role="alert" className={styles.problem}>

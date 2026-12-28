@@ -23,9 +23,12 @@ export function EditorPage() {
   return (
     <div data-wide className={styles.beside}>
       <Group>
-        <Line of="editor.fontFamily" hint={t('Để trống là IBM Plex Mono, font đi kèm app.')}>
+        <Line
+          of="editor.fontFamily"
+          hint={t('Leave empty for IBM Plex Mono, which comes with the app.')}
+        >
           <TextField
-            label={t('Font chữ')}
+            label={t('Font')}
             showLabel={false}
             value={editor.fontFamily}
             placeholder="JetBrains Mono"
@@ -34,7 +37,7 @@ export function EditorPage() {
         </Line>
         <Line of="editor.fontSize">
           <NumberField
-            label={t('Cỡ chữ')}
+            label={t('Font size')}
             showLabel={false}
             value={editor.fontSize}
             min={6}
@@ -45,11 +48,11 @@ export function EditorPage() {
         </Line>
         <Line of="editor.indent">
           <Select
-            label={t('Mỗi cấp thụt vào')}
+            label={t('Indent size')}
             value={editor.indent}
             options={[2, 3, 4, 8].map((value) => ({
               value,
-              label: t('{count} dấu cách', { count: value }),
+              label: t('{count} spaces', { count: value }),
             }))}
             onChange={(indent) => change({ indent })}
           />
@@ -60,11 +63,11 @@ export function EditorPage() {
         <FlagLine of="editor.closeBrackets" />
         <FlagLine of="editor.closeQuotes" />
         <FlagLine of="editor.variableSuggestions" />
-        <FlagLine of="editor.vim" hint={t('Chỉ trong các khung soạn nhiều dòng.')} />
+        <FlagLine of="editor.vim" hint={t('Only in multi-line editors.')} />
       </Group>
-      <Group title={t('Xem thử')}>
+      <Group title={t('Preview')}>
         <CodeEditor
-          label={t('Xem thử')}
+          label={t('Preview')}
           value={sample}
           onChange={setSample}
           language="json"

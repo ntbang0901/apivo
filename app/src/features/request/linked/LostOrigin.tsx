@@ -16,18 +16,18 @@ export function LostOrigin({ id }: { id: string }) {
       actions={
         <>
           <Button size="sm" onClick={() => void follow(id)}>
-            {t('Tìm bản gốc khác…')}
+            {t('Find another original…')}
           </Button>
           <Button size="sm" onClick={() => void detach(id)}>
-            {t('Tách thành request riêng')}
+            {t('Detach into its own request')}
           </Button>
         </>
       }
     >
-      {t('Không còn thấy bản gốc mà request này theo.')}{' '}
+      {t("Can't find the original this request follows.")}{' '}
       {parts
-        ? t('Phần viết riêng vẫn còn: {parts}. Các phần khác đang trống.', { parts })
-        : t('Request này không có phần nào viết riêng, nên đang trống.')}
+        ? t('Still here: {parts}. The other parts are empty.', { parts })
+        : t('Nothing was written here, so this request is empty.')}
     </Banner>
   );
 }

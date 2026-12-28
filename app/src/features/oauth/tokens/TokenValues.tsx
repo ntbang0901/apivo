@@ -20,7 +20,7 @@ export function TokenValues({ token }: { token: TokenView }) {
     ...(token.hasRefreshToken ? [{ field: 'refresh' as const, name: 'Refresh token' }] : []),
   ];
   const read = () =>
-    attempt(t('Chưa đọc được token'), () => call('token.reveal', { id: token.id }));
+    attempt(t("Couldn't read the token"), () => call('token.reveal', { id: token.id }));
   const toggle = async (field: keyof Values) => {
     if (shown[field] !== undefined) {
       const { [field]: _, ...others } = shown;
@@ -31,7 +31,7 @@ export function TokenValues({ token }: { token: TokenView }) {
   };
   const copy = async (field: keyof Values) => {
     const value = (await read())?.[field];
-    if (value) await copyText(value, t('Đã chép token'));
+    if (value) await copyText(value, t('Token copied'));
   };
   return (
     <div className={styles.values}>
@@ -44,13 +44,13 @@ export function TokenValues({ token }: { token: TokenView }) {
               {value == null ? '••••••••' : <LongText text={value} limit={LONG} />}
             </span>
             <IconButton
-              label={value == null ? t('Hiện {name}', { name }) : t('Che {name}', { name })}
+              label={value == null ? t('Show {name}', { name }) : t('Hide {name}', { name })}
               icon={value == null ? Eye : EyeOff}
               size="sm"
               onClick={() => void toggle(field)}
             />
             <IconButton
-              label={t('Chép {name}', { name })}
+              label={t('Copy {name}', { name })}
               icon={Copy}
               size="sm"
               onClick={() => void copy(field)}

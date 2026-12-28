@@ -4,9 +4,9 @@ import { toast } from '@/ui/toast';
 
 /** Báo đã cất và chỉ cách lấy ra, khi app không tự đặt được chỗ lấy vào đâu. */
 export function tellKept(name: string, place = vaultPlace(name)): void {
-  toast(t('Đã cất “{name}” vào két', { name }), {
+  toast(t('Added “{name}” to the vault', { name }), {
     kind: 'ok',
-    description: t('Viết {place} ở chỗ cần dùng.', { place }),
+    description: t('Write {place} where you need it.', { place }),
   });
 }
 

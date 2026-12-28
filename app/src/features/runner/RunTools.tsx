@@ -38,7 +38,7 @@ export function RunButton({ id }: { id: string }) {
         else openSetup([id]);
       }}
     >
-      {t('Chạy')}
+      {t('Run')}
     </Button>
   );
 }
@@ -56,7 +56,7 @@ export function SetupTools({ id, state }: { id: string; state: RunState }) {
     <>
       <SavedRuns tab={id} />
       <Button size="sm" icon={Terminal} onClick={() => openCommand(state)}>
-        {t('Lệnh cho CI')}
+        {t('Command for CI')}
       </Button>
       <Button
         variant="primary"
@@ -66,7 +66,7 @@ export function SetupTools({ id, state }: { id: string; state: RunState }) {
         shortcut={keys}
         onClick={once(() => runTab(id))}
       >
-        {t('Chạy {count} request', { count: formatNumber(count) })}
+        {t('Run {count} {count:request|requests}', { count: formatNumber(count) })}
       </Button>
     </>
   );
@@ -88,7 +88,7 @@ export function ResultTools({ id, loaded }: { id: string; loaded: Loaded }) {
           void stopRun(entry.id);
         }}
       >
-        {t('Dừng')}
+        {t('Stop')}
       </Button>
     );
   }
@@ -98,7 +98,7 @@ export function ResultTools({ id, loaded }: { id: string; loaded: Loaded }) {
       <OtherRuns id={id} loaded={loaded} />
       <Menu align="end" items={exportMenu(entry)}>
         <Button size="sm" icon={FileDown}>
-          {t('Xuất')}
+          {t('Export')}
         </Button>
       </Menu>
       {can && bad > 0 && (
@@ -107,7 +107,7 @@ export function ResultTools({ id, loaded }: { id: string; loaded: Loaded }) {
           icon={RotateCw}
           onClick={once(() => runAgain(id, loaded, badRows(loaded)))}
         >
-          {t('Chạy lại {count} cái hỏng', { count: formatNumber(bad) })}
+          {t('Rerun {count} failed', { count: formatNumber(bad) })}
         </Button>
       )}
       {can && (
@@ -119,7 +119,7 @@ export function ResultTools({ id, loaded }: { id: string; loaded: Loaded }) {
           title={sameEnvironment(loaded)}
           onClick={once(() => runAgain(id, loaded))}
         >
-          {t('Chạy lại')}
+          {t('Rerun')}
         </Button>
       )}
     </>
@@ -130,8 +130,8 @@ export function ResultTools({ id, loaded }: { id: string; loaded: Loaded }) {
 function sameEnvironment({ entry, setup }: Loaded): string | undefined {
   if (environmentOf(setup.config) === entry.environment) return undefined;
   return entry.environment
-    ? t('Vẫn dùng môi trường {name} như lần này', { name: entry.environmentName })
-    : t('Vẫn không dùng môi trường nào như lần này');
+    ? t('Still uses the {name} environment, like this run', { name: entry.environmentName })
+    : t('Still uses no environment, like this run');
 }
 
 const MOST = 12;
@@ -157,12 +157,12 @@ function OtherRuns({ id, loaded: { entry } }: { id: string; loaded: Loaded }) {
       };
     }),
     '-',
-    { label: t('Tất cả lần chạy'), icon: History, onSelect: () => runCommand('run.list') },
+    { label: t('All runs'), icon: History, onSelect: () => runCommand('run.list') },
   ];
   if (same.length < 2) {
     return (
       <IconButton
-        label={t('Tất cả lần chạy')}
+        label={t('All runs')}
         icon={History}
         size="sm"
         onClick={() => runCommand('run.list')}
@@ -172,7 +172,7 @@ function OtherRuns({ id, loaded: { entry } }: { id: string; loaded: Loaded }) {
   return (
     <Menu align="end" items={items}>
       <Button size="sm" icon={History}>
-        {t('Các lần chạy')}
+        {t('Runs')}
         <ChevronDown size={12} aria-hidden />
       </Button>
     </Menu>

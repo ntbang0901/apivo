@@ -19,16 +19,16 @@ test('sửa param dưới dạng chữ: thêm dòng và tắt dòng mà không m
   await page.getByRole('treeitem', { name: 'Sách' }).click();
   await page.getByRole('treeitem', { name: /Danh sách sách/ }).dblclick();
 
-  await page.getByRole('button', { name: 'Sửa hàng loạt' }).click();
+  await page.getByRole('button', { name: 'Bulk edit' }).click();
   await asText(page, 'Params').click();
   await page.keyboard.press('Meta+ArrowDown');
   await page.keyboard.type('\ncolor:red\n// off: 12\n');
 
-  await page.getByRole('button', { name: 'Sửa theo từng dòng' }).click();
-  await expect(page.getByRole('combobox', { name: 'Địa chỉ' })).toHaveText(
+  await page.getByRole('button', { name: 'Key-value edit' }).click();
+  await expect(page.getByRole('combobox', { name: 'URL' })).toHaveText(
     '{{host}}/books?page={{page}}&size=20&color=red',
   );
-  await expect(page.getByRole('combobox', { name: 'Tên, dòng 5' })).toHaveText('off');
+  await expect(page.getByRole('combobox', { name: 'Name, row 5' })).toHaveText('off');
 });
 
 test('form-data có cả chữ lẫn file soạn được dưới dạng chữ rồi gửi đúng', async ({
@@ -54,7 +54,7 @@ test('form-data có cả chữ lẫn file soạn được dưới dạng chữ r
   await page.getByRole('treeitem', { name: /Thử/ }).click();
   await page.getByRole('treeitem', { name: /Gửi bìa/ }).dblclick();
   await page.getByRole('tab', { name: /Body/ }).first().click();
-  await page.getByRole('button', { name: 'Sửa hàng loạt' }).click();
+  await page.getByRole('button', { name: 'Bulk edit' }).click();
   await asText(page, 'form-data').click();
   await page.keyboard.type('title: Số đỏ\ncover: @bia.txt\nhandle: \\@an');
   await page.getByRole('button', { name: 'Gửi', exact: true }).click();

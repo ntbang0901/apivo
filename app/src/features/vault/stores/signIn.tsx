@@ -49,10 +49,10 @@ export function listenForSignIns(): void {
 
 /** Những bước gõ thẳng vào hộp này, và tên của ô. */
 const TYPED: Partial<Record<Step, () => string>> = {
-  code: () => t('Mã 6 số của thiết bị MFA'),
-  password: () => t('Mật khẩu'),
-  token: () => t('Token mới'),
-  secretId: () => t('Secret ID mới'),
+  code: () => t('6-digit code of the MFA device'),
+  password: () => t('Password'),
+  token: () => t('New token'),
+  secretId: () => t('New Secret ID'),
 };
 
 interface Props {
@@ -120,7 +120,7 @@ function SignIn({ store, item, close, later }: Props) {
     } else if (wasRunning.current) {
       wasRunning.current = false;
       if (state === 'ready') close(true);
-      else setProblem(t('Lần đăng nhập này đã bị dừng. Bấm Thử lại để làm lại.'));
+      else setProblem(t('This sign-in was stopped. Select Try again to start over.'));
     }
   }, [begun, outcome, state, close]);
 
@@ -145,16 +145,18 @@ function SignIn({ store, item, close, later }: Props) {
   const url = begun?.url;
   return (
     <Dialog
-      title={t('Đăng nhập kho “{name}”', { name })}
+      title={t('Sign in to “{name}”', { name })}
       description={
         item === undefined
           ? undefined
-          : t('Request đang chờ “{name}”. Đăng nhập xong nó tự đi tiếp.', { name: item })
+          : t('The request is waiting for “{name}”. It continues by itself once you sign in.', {
+              name: item,
+            })
       }
       onClose={cancel}
       onDismiss={later ?? cancel}
       onSubmit={isTyped ? () => void submit() : undefined}
-      submitLabel={t('Đăng nhập')}
+      submitLabel={t('Sign in')}
       submitDisabled={!typed.trim()}
       busy={busy}
       steady
@@ -162,10 +164,10 @@ function SignIn({ store, item, close, later }: Props) {
         <>
           {later && (
             <Button variant="ghost" onClick={later}>
-              {t('Để sau')}
+              {t('Later')}
             </Button>
           )}
-          {!isTyped && <Button onClick={cancel}>{t('Hủy')}</Button>}
+          {!isTyped && <Button onClick={cancel}>{t('Cancel')}</Button>}
         </>
       }
     >
@@ -175,7 +177,7 @@ function SignIn({ store, item, close, later }: Props) {
           actions={
             !isTyped && (
               <Button size="sm" onClick={() => setRound(round + 1)}>
-                {t('Thử lại')}
+                {t('Try again')}
               </Button>
             )
           }
@@ -183,23 +185,23 @@ function SignIn({ store, item, close, later }: Props) {
           {problem}
         </Banner>
       )}
-      {!begun && !problem && <p className={styles.words}>{t('Đang hỏi kho…')}</p>}
+      {!begun && !problem && <p className={styles.words}>{t('Asking the store…')}</p>}
       {(step === 'browser' || step === 'device') && url && !problem && (
         <>
           <p className={styles.words}>
             {step === 'device'
               ? t(
-                  'Trang của AWS đã mở trên trình duyệt. Xem mã ở đó có đúng mã dưới đây rồi xác nhận.',
+                  'The AWS page is open in your browser. Check that its code matches the one below, then confirm.',
                 )
-              : t('Trang đăng nhập đã mở trên trình duyệt. Đăng nhập xong thì quay lại đây.')}
+              : t("The sign-in page is open in your browser. Come back here when you're done.")}
           </p>
           {begun?.code && <div className={styles.code}>{begun.code}</div>}
           <div className={styles.row}>
             <Button icon={ExternalLink} onClick={() => void platform.openExternal(url)}>
-              {t('Mở lại trang')}
+              {t('Open the page again')}
             </Button>
             <Button icon={Copy} onClick={() => void copyText(url)}>
-              {t('Chép địa chỉ')}
+              {t('Copy URL')}
             </Button>
           </div>
         </>

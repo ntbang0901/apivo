@@ -36,7 +36,7 @@ export function Secrets(props: Props) {
   );
   const keep = async () => {
     setMoving(true);
-    await attempt(t('Chưa cất được'), async () => {
+    await attempt(t("Couldn't store it"), async () => {
       announce([{ moved: await move(movable, { kind: 'variable' }) }]);
     });
     setMoving(false);
@@ -58,18 +58,18 @@ export function Secrets(props: Props) {
       {count > 0 && (
         <section className={styles.part}>
           {/* Ô chọn đứng đầu: chữ bên dưới đổi theo nó mà không đẩy nó chạy chỗ khác. */}
-          <Checkbox label={t('Ghi cả giá trị bí mật')} checked={secrets} onChange={onSecrets} />
+          <Checkbox label={t('Include secret values')} checked={secrets} onChange={onSecrets} />
           {secrets ? (
             <Banner kind="warn">
               {t(
-                '{count} giá trị bí mật sẽ nằm trong file ở dạng đọc được: {names}. Ai có file là dùng được.',
+                '{count} secret {count:value|values} will be readable in the file: {names}. Anyone with the file can use them.',
                 { count, names },
               )}
             </Banner>
           ) : (
             <p>
               {t(
-                '{count} giá trị bí mật không nằm trong file: {names}. Biến vẫn có mặt, để trống.',
+                '{count} secret {count:value is|values are} left out of the file: {names}. The variables are there, empty.',
                 { count, names },
               )}
             </p>
@@ -79,34 +79,36 @@ export function Secrets(props: Props) {
       {plan.localValues > 0 && (
         <section className={styles.part}>
           <Checkbox
-            label={t('Ghi giá trị riêng của máy này ({count} biến)', { count: plan.localValues })}
+            label={t('Write this machine’s own values ({count} {count:variable|variables})', {
+              count: plan.localValues,
+            })}
             checked={localValues}
             onChange={onLocalValues}
           />
           <p className={styles.hint}>
-            {t('Không chọn thì file ghi giá trị chung mà mọi người cùng thấy.')}
+            {t('When unchecked, the file holds the shared values that everyone sees.')}
           </p>
         </section>
       )}
       {plan.plain.length > 0 && (
-        <section className={styles.part} aria-label={t('Bí mật viết thẳng')}>
+        <section className={styles.part} aria-label={t('Secrets typed in plain text')}>
           <Banner
             kind="warn"
             actions={
               movable.length > 0 && (
                 <Button size="sm" icon={KeyRound} busy={isMoving} onClick={() => void keep()}>
-                  {t('Cất vào biến bí mật')}
+                  {t('Move to a secret variable')}
                 </Button>
               )
             }
           >
             {plan.blocked
               ? t(
-                  '{count} chỗ viết thẳng mật khẩu hay token. Workspace này đang chặn, nên xử lý xong mới xuất được.',
+                  '{count} {count:place holds|places hold} plain-text passwords or tokens. This workspace blocks them, so resolve them before exporting.',
                   { count: plan.plain.length },
                 )
               : t(
-                  '{count} chỗ viết thẳng mật khẩu hay token, chúng sẽ nằm trong file. Muốn giữ lại thì cất vào biến bí mật trước.',
+                  '{count} {count:place has|places have} a password or token typed straight in, and it will be in the file. Move it into a secret variable first to keep it out.',
                   { count: plan.plain.length },
                 )}
           </Banner>
@@ -122,7 +124,7 @@ export function Secrets(props: Props) {
                   className={`${styles.link} ${styles.go}`}
                   onClick={() => void go(secret.item, secret.pointer)}
                 >
-                  {t('Tới chỗ đó')}
+                  {t('Go there')}
                 </button>
               </li>
             )}

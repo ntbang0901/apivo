@@ -83,12 +83,12 @@ async function take(id: string, source: UrlSource): Promise<void> {
     const undo = isNew ? fillEverything(id, doc) : fillAddress(id, doc);
     // Request mới dùng luôn biến và xác thực ở chỗ của request được chọn, nếu không thì `{{biến}}` trống.
     if (isNew) moveDraft(id, parent);
-    toast(isNew ? t('Đã điền cả request') : t('Đã thay method, địa chỉ và params'), {
+    toast(isNew ? t('Whole request filled in') : t('Method, URL and params replaced'), {
       kind: 'ok',
-      action: { label: t('Hoàn tác'), run: undo },
+      action: { label: t('Undo'), run: undo },
     });
   } catch (error) {
-    toastError(t('Chưa lấy được request này'), error);
+    toastError(t("Couldn't get this request"), error);
   }
 }
 
@@ -118,6 +118,6 @@ function Address({ url, wanted }: { url: string; wanted: string }) {
 }
 
 function sourceName(source: UrlSource): string {
-  if (source.type === 'history') return t('Lịch sử, {time}', { time: ago(source.at) });
+  if (source.type === 'history') return t('History, {time}', { time: ago(source.at) });
   return source.path.slice(0, -1).join(' / ');
 }

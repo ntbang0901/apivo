@@ -35,8 +35,8 @@ test('cây 5.000 request vẫn lọc, cuộn và mở hết trong chớp mắt',
   }
   const page = await openApp();
   const tree = page.getByRole('tree');
-  await page.getByRole('button', { name: 'Việc khác với cây' }).click();
-  await page.getByRole('menuitem', { name: 'Mở hết' }).click();
+  await page.getByRole('button', { name: 'More actions for the tree' }).click();
+  await page.getByRole('menuitem', { name: 'Expand all' }).click();
   await expect(
     tree.getByRole('treeitem', { name: 'Lấy đơn hàng 0-0', exact: false }).first(),
   ).toBeVisible();

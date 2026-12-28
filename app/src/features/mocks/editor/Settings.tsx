@@ -19,7 +19,7 @@ import styles from './Settings.module.css';
 
 const named = (id: string) => {
   const node = nodeOf(id);
-  return node ? nameOf(node) : t('Đã bị xóa');
+  return node ? nameOf(node) : t('Was deleted');
 };
 
 export function Settings({ id, doc }: { id: string; doc: MockDoc }) {
@@ -29,8 +29,8 @@ export function Settings({ id, doc }: { id: string; doc: MockDoc }) {
   const match = (some: Partial<MockMatch>) => change({ match: { ...doc.match, ...some } });
   const isCode = doc.answers === 'code';
   const collectionLabel = isCode
-    ? t('Collection cho pm.mock và tên lời gọi')
-    : t('Trả lời bằng ví dụ của');
+    ? t('Collection for pm.mock and call names')
+    : t('Answer with examples from');
   return (
     <div className={styles.form}>
       <Field id={`${own}-source`} label={collectionLabel}>
@@ -39,38 +39,38 @@ export function Settings({ id, doc }: { id: string; doc: MockDoc }) {
           label={collectionLabel}
           value={doc.collection ?? ''}
           options={[
-            ...(isCode ? [{ value: '', label: t('Không dùng collection nào') }] : []),
+            ...(isCode ? [{ value: '', label: t('No collection') }] : []),
             ...collections.map((one) => ({ value: one, label: named(one) })),
             ...(doc.collection && !nodeOf(doc.collection)
-              ? [{ value: doc.collection, label: t('Collection đã bị xóa') }]
+              ? [{ value: doc.collection, label: t('Collection was deleted') }]
               : []),
           ]}
           onChange={(collection) => change({ collection: collection || null })}
         />
       </Field>
-      <Field id={`${own}-environment`} label={t('Lấy giá trị biến từ môi trường')}>
+      <Field id={`${own}-environment`} label={t('Take variable values from environment')}>
         <Select
           id={`${own}-environment`}
-          label={t('Lấy giá trị biến từ môi trường')}
+          label={t('Take variable values from environment')}
           value={doc.environment ?? ''}
           options={[
-            { value: '', label: t('Không dùng môi trường nào') },
+            { value: '', label: t('No environment') },
             ...environments.map((one) => ({ value: one, label: named(one) })),
           ]}
           onChange={(environment) => change({ environment: environment || null })}
         />
       </Field>
       <NumberField
-        label={t('Cổng')}
-        hint={t('Đổi cổng có tác dụng ở lần chạy sau.')}
+        label={t('Port')}
+        hint={t('A new port takes effect on the next run.')}
         value={doc.port}
         min={1}
         max={65_535}
         onChange={(port) => port && change({ port })}
       />
       <Switch
-        label={t('Cho trang web gọi (CORS)')}
-        hint={t('Trình duyệt ở địa chỉ khác đọc được câu trả lời.')}
+        label={t('Allow web pages to call (CORS)')}
+        hint={t('A browser on another address can read the answer.')}
         checked={doc.cors}
         onChange={(cors) => change({ cors })}
       />
@@ -78,17 +78,17 @@ export function Settings({ id, doc }: { id: string; doc: MockDoc }) {
         <CodeSettings doc={doc} change={change} />
       ) : (
         <>
-          <h3 className={styles.title}>{t('Chọn ví dụ')}</h3>
+          <h3 className={styles.title}>{t('Choose an example')}</h3>
           <Switch
-            label={t('So cả body')}
-            hint={t('Chỉ trả ví dụ có body request giống hệt.')}
+            label={t('Compare the whole body')}
+            hint={t('Only return examples whose request body is identical.')}
             checked={doc.match.body}
             onChange={(body) => match({ body })}
           />
           <HeaderNames headers={doc.match.headers} onChange={(headers) => match({ headers })} />
           <Switch
-            label={t('Chấp nhận đường dẫn gõ sai chút ít')}
-            hint={t('Tắt thì đường dẫn phải đúng từng đoạn, dễ biết mình gọi sai.')}
+            label={t('Accept slightly mistyped paths')}
+            hint={t('Off means every path segment must be right, so wrong calls are easy to spot.')}
             checked={doc.match.loose}
             onChange={(loose) => match({ loose })}
           />
@@ -111,8 +111,8 @@ function HeaderNames({
   const [typed, setTyped] = useState<string | null>(null);
   return (
     <TextField
-      label={t('So cả các header này')}
-      hint={t('Tên header, cách nhau bằng dấu phẩy.')}
+      label={t('Also compare these headers')}
+      hint={t('Header names, separated by commas.')}
       mono
       value={typed ?? headers.join(', ')}
       onBlur={() => setTyped(null)}
@@ -142,56 +142,64 @@ function Point({ id, doc }: { id: string; doc: MockDoc }) {
   const target = doc.address;
   const point = async () => {
     const base = activeEnvironment() ?? undefined;
-    const made = await attempt(t('Chưa tạo được môi trường'), () =>
+    const made = await attempt(t('Could not create the environment'), () =>
       call('mock.point', { mock: id, variable, ...(base ? { base } : {}) }),
     );
     if (!made) return;
     await reloadTree();
     chooseEnvironment(made.environment);
-    toast(t('Đang dùng môi trường "{name}"', { name: made.name }), {
+    toast(t('Now using environment "{name}"', { name: made.name }), {
       kind: 'ok',
-      description: t('Request dùng {variable} giờ gọi vào mock.', { variable }),
+      description: t('Requests using {variable} now call the mock.', { variable }),
     });
   };
   return (
     <section className={styles.point}>
-      <h3 className={styles.title}>{t('Môi trường trỏ vào mock')}</h3>
+      <h3 className={styles.title}>{t('Environment pointing at the mock')}</h3>
       <p className={styles.hint}>
-        {t('Tạo một môi trường riêng có địa chỉ là mock. Môi trường đang dùng giữ nguyên giá trị.')}
+        {t(
+          'Creates a separate environment that points at the mock. The environment in use keeps its values.',
+        )}
       </p>
       {target && nodeOf(target.environment) && (
         <p className={styles.current}>
           <span>
-            {t('Đã có "{name}", biến {variable}', {
+            {t('Already have "{name}", variable {variable}', {
               name: named(target.environment),
               variable: target.name,
             })}
           </span>
           <Button size="sm" onClick={() => chooseEnvironment(target.environment)}>
-            {t('Dùng môi trường này')}
+            {t('Use this environment')}
           </Button>
         </p>
       )}
       {variables.length ? (
         <div className={styles.line}>
           <Select
-            label={t('Biến địa chỉ')}
+            label={t('URL variable')}
             value={variable}
             options={variables.map((one) => ({
               value: one.name,
-              label: t('{name} ({count} request)', { name: one.name, count: one.count }),
+              label: t('{name} ({count} {count:request|requests})', {
+                name: one.name,
+                count: one.count,
+              }),
             }))}
             onChange={choose}
           />
           <Button icon={Server} onClick={() => void point()}>
-            {t('Tạo môi trường trỏ vào mock')}
+            {t('Create an environment pointing at the mock')}
           </Button>
         </div>
       ) : (
         <p className={styles.hint}>
-          {t('Request của collection chưa dùng biến nào làm địa chỉ, ví dụ {example}.', {
-            example: '{{baseUrl}}',
-          })}
+          {t(
+            "Requests in this collection don't use a variable for the base URL, for example {example}.",
+            {
+              example: '{{baseUrl}}',
+            },
+          )}
         </p>
       )}
     </section>

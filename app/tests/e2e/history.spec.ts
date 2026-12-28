@@ -6,11 +6,11 @@ import { expect, test } from './app';
 import { fillSample } from './sample';
 
 const address = (page: Page) =>
-  page.getByRole('combobox', { name: 'Địa chỉ' }).filter({ visible: true });
+  page.getByRole('combobox', { name: 'URL' }).filter({ visible: true });
 const status = (page: Page, text: string) =>
   page.getByText(text, { exact: true }).filter({ visible: true });
 const sent = (page: Page, name: string | RegExp) =>
-  page.getByRole('listbox', { name: 'Các lần gửi', exact: true }).getByRole('option', { name });
+  page.getByRole('listbox', { name: 'Sends', exact: true }).getByRole('option', { name });
 
 async function openTree(page: Page) {
   await page.getByRole('treeitem', { name: /API cửa hàng/ }).click();
@@ -20,7 +20,7 @@ async function openTree(page: Page) {
 /** Mở request trong cây rồi gửi, và đợi tới khi có mã trạng thái. */
 async function send(page: Page, name: string, result = '200 OK') {
   await page.getByRole('treeitem', { name: new RegExp(name) }).click();
-  await expect(page.getByRole('textbox', { name: 'Tên request' })).toHaveValue(name);
+  await expect(page.getByRole('textbox', { name: 'Request name' })).toHaveValue(name);
   await page.keyboard.press('Meta+Enter');
   await expect(status(page, result)).toBeVisible();
 }
@@ -53,24 +53,24 @@ test('tìm lần gửi bằng chữ không dấu, mở lại đúng như lúc g�
 
   await page.keyboard.press('Meta+Shift+y');
   await expect(sent(page, /./)).toHaveCount(4);
-  await page.getByRole('searchbox', { name: 'Tìm theo tên, địa chỉ' }).fill('dang NHAP');
+  await page.getByRole('searchbox', { name: 'Search by name or URL' }).fill('dang NHAP');
   await expect(sent(page, /./)).toHaveCount(1);
-  await expect(sent(page, /Đăng nhập/)).toBeVisible();
-  await page.getByRole('searchbox', { name: 'Tìm theo tên, địa chỉ' }).fill('ma=42');
+  await expect(sent(page, /Sign in/)).toBeVisible();
+  await page.getByRole('searchbox', { name: 'Search by name or URL' }).fill('ma=42');
   await expect(sent(page, /./)).toHaveCount(1);
   await sent(page, /echo/).click();
   await expect(address(page)).toHaveText(`${server.url}/echo?ma=42`);
   // Đúng lần mới nhất và không có gì phải cảnh báo, nên chỉ ghi giờ trên hàng đầu.
-  await expect(page.getByText(/^Gửi lúc .*hôm nay/)).toBeVisible();
-  await expect(page.getByText(/Bạn đang xem lần gửi lúc/)).toHaveCount(0);
+  await expect(page.getByText(/^Sent \.\*hôm nay/)).toBeVisible();
+  await expect(page.getByText(/You're viewing the send at/)).toHaveCount(0);
 
   const before = server.received.length;
   await sent(page, /echo/).click({ button: 'right' });
-  await page.getByRole('menuitem', { name: 'Gửi lại' }).click();
+  await page.getByRole('menuitem', { name: 'Send again' }).click();
   await expect(sent(page, /echo/)).toHaveCount(2);
   expect(server.received).toHaveLength(before + 1);
   expect(server.received.at(-1)?.path).toBe('/echo?ma=42');
-  await expect(page.getByText(/Bạn đang xem lần gửi lúc/)).toHaveCount(0);
+  await expect(page.getByText(/You're viewing the send at/)).toHaveCount(0);
 });
 
 test('lướt qua các lần gửi chưa lưu không để lại nháp, sửa rồi mới thành nháp', async ({
@@ -83,17 +83,17 @@ test('lướt qua các lần gửi chưa lưu không để lại nháp, sửa r�
     await workspace.call('request.send', { send: path, request });
   }
   const page = await openApp();
-  const tabs = page.getByRole('tablist', { name: 'Các tab' }).getByRole('tab');
+  const tabs = page.getByRole('tablist', { name: 'Tabs' }).getByRole('tab');
   await page.keyboard.press('Meta+Shift+y');
   for (const path of ['login', 'books', 'echo']) {
     await sent(page, new RegExp(path)).click();
     await expect(address(page)).toHaveText(`${server.url}/${path}`);
   }
   await expect(tabs).toHaveCount(1);
-  const drafts = page.getByRole('treeitem', { name: /Nháp/ });
+  const drafts = page.getByRole('treeitem', { name: /Drafts/ });
   const showTree = () => page.getByRole('button', { name: 'Mục', exact: true }).click();
   await showTree();
-  await expect(page.getByText('Chưa có collection', { exact: true })).toBeVisible();
+  await expect(page.getByText('No collections yet', { exact: true })).toBeVisible();
   await expect(drafts).toHaveCount(0);
 
   await address(page).press('Meta+ArrowRight');
@@ -118,20 +118,20 @@ test('chọn ba lần gửi rồi lưu vào collection, theo đúng thứ tự �
   await sent(page, /khong-co/).click();
   await sent(page, /login/).click({ modifiers: ['Shift'] });
   await page
-    .getByRole('toolbar', { name: 'Việc với các dòng đang chọn' })
-    .getByRole('button', { name: 'Lưu vào collection…' })
+    .getByRole('toolbar', { name: 'Actions for the selected rows' })
+    .getByRole('button', { name: 'Save to collection…' })
     .click();
-  const dialog = page.getByRole('dialog', { name: 'Lưu 3 request vào collection' });
+  const dialog = page.getByRole('dialog', { name: 'Save 3 requests to a collection' });
   await dialog.getByRole('button', { name: 'API cửa hàng' }).click();
   await dialog.getByRole('button', { name: 'Sách' }).click();
-  await dialog.getByRole('button', { name: 'Lưu', exact: true }).click();
-  await expect(page.getByText('Đã lưu 3 request vào “Sách”')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByText('Saved 3 requests to “Sách”')).toBeVisible();
   const added = async () => {
     const { nodes } = await workspace.call('workspace.tree', {});
     return (nodes[books]?.children ?? []).slice(5).map((id) => nodes[id]?.name);
   };
   expect(await added()).toEqual(['/login', '/books', '/khong-co']);
-  await page.getByRole('button', { name: 'Hoàn tác' }).click();
+  await page.getByRole('button', { name: 'Undo' }).click();
   await expect.poll(added).toEqual([]);
 });
 
@@ -144,9 +144,9 @@ test('xem lần gửi cũ của một request, về bản mới nhất, khôi ph
   const page = await openApp();
   await sendNew(page, `${server.url}/books`, '200 OK');
   await page.keyboard.press('Meta+s');
-  const dialog = page.getByRole('dialog', { name: 'Lưu request' });
+  const dialog = page.getByRole('dialog', { name: 'Save request' });
   await dialog.getByText('API cửa hàng').click();
-  await dialog.getByRole('button', { name: 'Lưu', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(status(page, '200 OK')).toBeVisible();
   await address(page).click();
   await page.keyboard.press('Meta+ArrowRight');
@@ -154,24 +154,24 @@ test('xem lần gửi cũ của một request, về bản mới nhất, khôi ph
   await page.keyboard.press('Enter');
   await expect(status(page, '404 Not Found')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Các lần gửi của request này' }).click();
-  const sends = page.getByRole('listbox', { name: 'Các lần gửi của request này' });
+  await page.getByRole('button', { name: "This request's sends" }).click();
+  const sends = page.getByRole('listbox', { name: "This request's sends" });
   await expect(sends.getByRole('option')).toHaveCount(2);
   await sends.getByRole('option', { name: /200/ }).click();
-  await expect(page.getByText(/Bạn đang xem lần gửi lúc/)).toBeVisible();
+  await expect(page.getByText(/You're viewing the send at/)).toBeVisible();
   await expect(status(page, '200 OK')).toBeVisible();
   await expect(page.getByText('Dế Mèn phiêu lưu ký').first()).toBeVisible();
   await expect(address(page)).toHaveText(`${server.url}/books/99`);
 
-  await page.getByRole('button', { name: 'Về bản mới nhất' }).click();
+  await page.getByRole('button', { name: 'Back to newest' }).click();
   await expect(status(page, '404 Not Found')).toBeVisible();
-  await expect(page.getByText(/Bạn đang xem lần gửi lúc/)).toHaveCount(0);
+  await expect(page.getByText(/You're viewing the send at/)).toHaveCount(0);
 
   await page.keyboard.press('Meta+Alt+[');
   await expect(status(page, '200 OK')).toBeVisible();
-  await page.getByRole('button', { name: 'Khôi phục request' }).click();
+  await page.getByRole('button', { name: 'Restore request' }).click();
   await expect(address(page)).toHaveText(`${server.url}/books`);
-  await page.getByRole('button', { name: 'Hoàn tác' }).click();
+  await page.getByRole('button', { name: 'Undo' }).click();
   await expect(address(page)).toHaveText(`${server.url}/books/99`);
 });
 
@@ -189,19 +189,19 @@ test('mở lại app vẫn xem được kết quả lần trước; xóa một l
   await page.reload();
   await expect(page.getByText(/Lần gửi gần nhất,/)).toBeVisible();
   // Chỉ để đọc lướt: chữ của body đã thấy, mà chưa có response nào đang xem.
-  const last = page.getByRole('region', { name: 'Body của lần gửi gần nhất' });
+  const last = page.getByRole('region', { name: 'Body of the last send' });
   await expect(last).toContainText('"token": "abc123"');
-  await expect(page.getByRole('tablist', { name: 'Các mục của response' })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Xem lại' }).click();
+  await expect(page.getByRole('tablist', { name: 'Response sections' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'View' }).click();
   await expect(status(page, '200 OK')).toBeVisible();
   await expect(page.getByText('abc123')).toBeVisible();
 
   await page.keyboard.press('Meta+Shift+y');
-  await sent(page, /Đăng nhập/).click();
+  await sent(page, /Sign in/).click();
   await page.keyboard.press('Meta+Backspace');
-  await expect(page.getByText('Chưa gửi request nào')).toBeVisible();
-  await page.getByRole('button', { name: 'Hoàn tác' }).click();
-  await expect(sent(page, /Đăng nhập/)).toBeVisible();
+  await expect(page.getByText('Nothing sent yet')).toBeVisible();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(sent(page, /Sign in/)).toBeVisible();
 });
 
 test('kéo một lần gửi qua biểu tượng Collections rồi thả vào folder', async ({
@@ -216,7 +216,7 @@ test('kéo một lần gửi qua biểu tượng Collections rồi thả vào fo
   await page.keyboard.press('Meta+Shift+y');
   await sent(page, /login/).hover();
   await page.mouse.down();
-  const rail = page.getByRole('navigation', { name: 'Các mục chính' });
+  const rail = page.getByRole('navigation', { name: 'Main sections' });
   await rail.getByRole('button', { name: 'Mục', exact: true }).hover();
   await rail
     .getByRole('button', { name: 'Mục', exact: true })
@@ -226,7 +226,7 @@ test('kéo một lần gửi qua biểu tượng Collections rồi thả vào fo
   await folder.hover();
   await folder.hover({ position: { x: 60, y: 14 } });
   await page.mouse.up();
-  await expect(page.getByText('Đã lưu 1 request vào “Sách”')).toBeVisible();
+  await expect(page.getByText('Saved 1 request to “Sách”')).toBeVisible();
   const { nodes } = await workspace.call('workspace.tree', {});
   expect(nodes[nodes[books]?.children.at(-1) ?? '']?.name).toBe('/login');
 });
@@ -242,7 +242,7 @@ test('kéo ngang qua một biểu tượng rồi đi tiếp thì mục đó khô
   await page.keyboard.press('Meta+Shift+y');
   await sent(page, /login/).hover();
   await page.mouse.down();
-  const rail = page.getByRole('navigation', { name: 'Các mục chính' });
+  const rail = page.getByRole('navigation', { name: 'Main sections' });
   const icon = await rail.getByRole('button', { name: 'Mục', exact: true }).boundingBox();
   if (!icon) throw new Error('không thấy biểu tượng Mục');
   const middle = icon.y + icon.height / 2;
@@ -252,7 +252,7 @@ test('kéo ngang qua một biểu tượng rồi đi tiếp thì mục đó khô
   // Lâu hơn thời gian phải giữ yên trên biểu tượng.
   await page.waitForTimeout(700);
   await page.mouse.up();
-  await expect(rail.getByRole('button', { name: 'Lịch sử' })).toHaveAttribute(
+  await expect(rail.getByRole('button', { name: 'History' })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
@@ -269,8 +269,8 @@ test('gửi rồi lưu thẳng response thành file bằng phím tắt', async (
   await sendNew(page, `${server.url}/books`, '200 OK');
   await page.keyboard.press('Meta+Shift+Enter');
   const path = join(bridge.folder, 'sách.json');
-  await page.getByLabel('Đường dẫn đầy đủ').fill(path);
+  await page.getByLabel('Full path').fill(path);
   await page.keyboard.press('Enter');
-  await expect(page.getByText('Đã lưu response')).toBeVisible();
+  await expect(page.getByText('Response saved')).toBeVisible();
   expect(JSON.parse(await readFile(path, 'utf8')).total).toBe(24);
 });

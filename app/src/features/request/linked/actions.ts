@@ -20,18 +20,20 @@ const originOf = (id: string) => {
 export async function editThere(id: string, parts: LinkPart[], section: string): Promise<void> {
   const origin = originOf(id);
   if (!origin) return;
-  const moved = await attempt(t('Chưa mở được bản gốc'), () => editOrigin(id, parts));
+  const moved = await attempt(t("Couldn't open the original"), () => editOrigin(id, parts));
   if (moved === null) return;
   showSection('request', origin.id, section);
   openItem(origin.id);
   if (moved) return;
-  toast(t('“{name}” đang có thay đổi khác chưa lưu ở phần này', { name: namedOr(origin.name) }), {
+  toast(t('“{name}” has other unsaved changes in this part', { name: namedOr(origin.name) }), {
     kind: 'warn',
-    description: t('Lưu bản gốc trước rồi chọn lại. Chữ vừa gõ vẫn còn ở request kia.'),
+    description: t(
+      'Save the original first, then choose again. What you typed is still in the other request.',
+    ),
   });
 }
 
 export async function reuse(id: string, part: LinkPart): Promise<void> {
-  const undo = await attempt(t('Chưa đọc được bản gốc'), () => followAgain(id, [part]));
-  if (undo) undoable(t('Đã dùng lại “{part}” của bản gốc', { part: partName(part) }), undo);
+  const undo = await attempt(t("Couldn't read the original"), () => followAgain(id, [part]));
+  if (undo) undoable(t('Now using “{part}” from the original', { part: partName(part) }), undo);
 }

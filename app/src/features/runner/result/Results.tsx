@@ -36,7 +36,7 @@ export function Results({ tab, run }: { tab: string; run: number }) {
   if (loaded) return <Shown key={run} tab={tab} loaded={loaded} />;
   if (problem) {
     return (
-      <EmptyState icon={Trash2} title={t('Không mở được lần chạy này')}>
+      <EmptyState icon={Trash2} title={t("Couldn't open this run")}>
         {sentence(problem)}
       </EmptyState>
     );
@@ -86,10 +86,10 @@ function Shown({ tab, loaded }: { tab: string; loaded: Loaded }) {
 }
 
 function Nothing({ isRunning, isEmpty }: { isRunning: boolean; isEmpty: boolean }) {
-  if (!isEmpty) return <EmptyState icon={SearchX} title={t('Không có dòng nào khớp')} />;
+  if (!isEmpty) return <EmptyState icon={SearchX} title={t('No matching lines')} />;
   return (
     <EmptyState
-      title={isRunning ? t('Đang chờ request đầu tiên…') : t('Lần này chưa chạy được request nào')}
+      title={isRunning ? t('Waiting for the first request…') : t('No request ran this time')}
     />
   );
 }
@@ -114,7 +114,7 @@ function Halves({ list, detail }: { list: ReactNode; detail: ReactNode }) {
         <Panel id={first} minSize={isWide ? 280 : 120} className={styles.half}>
           {list}
         </Panel>
-        <Divider label={t('Đổi cỡ danh sách và chi tiết')} />
+        <Divider label={t('Resize list and details')} />
         <Panel id={second} minSize={isWide ? 300 : 140} className={styles.half}>
           {detail}
         </Panel>

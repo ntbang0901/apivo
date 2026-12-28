@@ -23,9 +23,9 @@ describe('trang chủ', () => {
   it('workspace trống thì chỉ có ba việc để bắt đầu', () => {
     fillWorld();
     render(<StartPage />);
-    const steps = screen.getByRole('region', { name: 'Bắt đầu' });
+    const steps = screen.getByRole('region', { name: 'Start' });
     expect(within(steps).getAllByRole('button')).toHaveLength(3);
-    expect(screen.queryByText('Phím tắt hay dùng')).not.toBeInTheDocument();
+    expect(screen.queryByText('Handy shortcuts')).not.toBeInTheDocument();
   });
 
   it('an empty workspace also offers every item kind besides requests, taken from the kind list', async () => {
@@ -40,12 +40,12 @@ describe('trang chủ', () => {
     });
     registry.register({
       id: 'sockets-fake',
-      english: {},
+      vietnamese: {},
       creators: [creator('websocket', 'WebSocket'), creator('dataset', 'Dataset')],
       itemKinds: [{ kind: 'websocket' } as registry.ItemKind],
     });
     render(<StartPage />);
-    const others = screen.getByRole('group', { name: 'Hoặc bắt đầu với' });
+    const others = screen.getByRole('group', { name: 'Or start with' });
     expect(within(others).getAllByRole('button')).toHaveLength(1);
     await userEvent.click(within(others).getByRole('button', { name: 'WebSocket' }));
     expect(made).toEqual(['websocket']);
@@ -54,9 +54,9 @@ describe('trang chủ', () => {
   it('chưa có workspace nào khác vẫn mở được thư mục và tạo mới từ đây', async () => {
     const run = vi.spyOn(registry, 'runCommand').mockReturnValue(undefined);
     render(<StartPage />);
-    await userEvent.click(screen.getByRole('button', { name: 'Mở thư mục…' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Open folder…' }));
     expect(run).toHaveBeenCalledWith('workspace.open');
-    expect(screen.queryByRole('list', { name: 'Workspace khác' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: 'Other workspaces' })).not.toBeInTheDocument();
   });
 
   it('workspace gắn sao đứng đầu và có dấu sao; cái có vấn đề thì nói rõ', () => {
@@ -67,13 +67,13 @@ describe('trang chủ', () => {
       known('cong-ty', { starred: true }),
     ]);
     render(<StartPage />);
-    const list = screen.getByRole('list', { name: 'Workspace khác' });
+    const list = screen.getByRole('list', { name: 'Other workspaces' });
     const rows = within(list).getAllByRole('button');
     expect(rows.map((row) => row.textContent)).toEqual([
       'Ccong-tycong-ty',
       'Kkhokho',
       'HhongKhông đọc được s1post.yaml',
     ]);
-    expect(within(rows[0] as HTMLElement).getByLabelText('Có sao')).toBeInTheDocument();
+    expect(within(rows[0] as HTMLElement).getByLabelText('Starred')).toBeInTheDocument();
   });
 });

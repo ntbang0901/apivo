@@ -3,8 +3,8 @@ import type { Page } from '@playwright/test';
 import { blankCollection, blankRequest } from '../../src/state/blank';
 import { expect, test } from './app';
 
-const events = (page: Page) => page.getByRole('listbox', { name: 'Các sự kiện' });
-const address = (page: Page) => page.getByRole('combobox', { name: 'Địa chỉ' });
+const events = (page: Page) => page.getByRole('listbox', { name: 'Events' });
+const address = (page: Page) => page.getByRole('combobox', { name: 'URL' });
 
 async function sendNew(page: Page, url: string) {
   await page.keyboard.press('Meta+t');
@@ -32,19 +32,19 @@ test('sự kiện hiện ngay khi về, lọc và mở được, dừng thì scr
   await page.getByRole('treeitem', { name: /Giá sách/ }).dblclick();
   await page.keyboard.press('Meta+Enter');
 
-  await expect(page.getByText('Đang nhận', { exact: true })).toBeVisible();
+  await expect(page.getByText('Receiving', { exact: true })).toBeVisible();
   await expect(events(page).getByRole('option').first()).toContainText('tin số 1');
 
-  await page.getByRole('combobox', { name: 'Loại sự kiện' }).click();
+  await page.getByRole('combobox', { name: 'Event type' }).click();
   await page.getByRole('option', { name: /^giá/ }).click();
   await events(page).getByRole('option').first().click();
-  const detail = page.getByRole('region', { name: 'Chi tiết sự kiện' });
+  const detail = page.getByRole('region', { name: 'Event details' });
   await expect(detail).toContainText('45003');
   const rows = await events(page).getByRole('option').count();
   await expect.poll(() => events(page).getByRole('option').count()).toBeGreaterThan(rows);
 
-  await page.getByRole('button', { name: /^Dừng nhận/ }).click();
-  await expect(page.getByText(/^Bạn đã dừng nhận ở/)).toBeVisible();
+  await page.getByRole('button', { name: /^Stop receiving/ }).click();
+  await expect(page.getByText(/^You stopped at/)).toBeVisible();
   // Đang lọc và xem gì thì nhận xong vẫn còn đó.
   await expect(detail).toContainText('45003');
   await page.getByRole('tab', { name: 'Kết quả test 1/1' }).click();
@@ -62,13 +62,13 @@ test('log từng dòng hiện dần, đóng tab khi đang nhận thì kết nố
 }) => {
   const page = await openApp();
   await sendNew(page, `${server.url}/nhat-ky`);
-  const log = page.getByRole('textbox', { name: 'Body đang nhận' });
+  const log = page.getByRole('textbox', { name: 'Body being received' });
   await expect(log).toContainText('"dong":1,');
   await expect(log).toContainText('"dong":4,');
 
   await page.keyboard.press('Meta+w');
   // Đóng tab chưa lưu hỏi trước, chọn bỏ.
-  const discard = page.getByRole('button', { name: 'Không lưu' });
+  const discard = page.getByRole('button', { name: "Don't save" });
   if (await discard.isVisible()) await discard.click();
   await expect(log).toHaveCount(0);
   await sendNew(page, `${server.url}/echo`);
@@ -77,8 +77,8 @@ test('log từng dòng hiện dần, đóng tab khi đang nhận thì kết nố
 
 test('nhận xong vẫn ở đúng mục, cách xem và chỗ đang đọc', async ({ openApp, server }) => {
   const page = await openApp();
-  const stop = page.getByRole('button', { name: /^Dừng nhận/ });
-  const stopped = page.getByText(/^Bạn đã dừng nhận ở/);
+  const stop = page.getByRole('button', { name: /^Stop receiving/ });
+  const stopped = page.getByText(/^You stopped at/);
   await sendNew(page, `${server.url}/su-kien`);
   await expect(events(page)).toContainText('tin số 19', { timeout: 15_000 });
   await stop.click();
@@ -87,17 +87,17 @@ test('nhận xong vẫn ở đúng mục, cách xem và chỗ đang đọc', asy
   await expect(events(page).getByRole('option').last()).toBeInViewport();
 
   await page.getByRole('button', { name: 'Server-Sent Events' }).click();
-  await page.getByRole('menuitem', { name: 'Gốc', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Raw', exact: true }).click();
   await page.keyboard.press('Meta+Enter');
-  const text = page.getByRole('textbox', { name: 'Body đang nhận' });
+  const text = page.getByRole('textbox', { name: 'Body being received' });
   // Nhận chưa đủ lâu để kịp đọc thì khung response mở từ đầu.
   await expect(text).toContainText('tin số 19', { timeout: 15_000 });
   await expect(text).toHaveCSS('font-family', /mono/i);
   await stop.click();
   await expect(stopped).toBeVisible();
-  await expect(page.getByRole('textbox', { name: 'Body của response' })).toContainText('tin số 19');
+  await expect(page.getByRole('textbox', { name: 'Response body' })).toContainText('tin số 19');
   const fromEnd = () =>
-    page.getByRole('textbox', { name: 'Body của response' }).evaluate((body) => {
+    page.getByRole('textbox', { name: 'Response body' }).evaluate((body) => {
       const { scrollHeight, scrollTop, clientHeight } = body.closest('.cm-scroller') as Element;
       return scrollHeight - scrollTop - clientHeight;
     });
@@ -105,7 +105,7 @@ test('nhận xong vẫn ở đúng mục, cách xem và chỗ đang đọc', asy
 
   await page.keyboard.press('Meta+Enter');
   await expect(text).toBeVisible();
-  const headers = page.getByRole('tablist', { name: 'Các mục của response' }).getByRole('tab', {
+  const headers = page.getByRole('tablist', { name: 'Response sections' }).getByRole('tab', {
     name: /^Headers/,
   });
   await headers.click();
@@ -121,7 +121,7 @@ test('khung bị thu lại lúc đang nhận thì vẫn đi theo sự kiện m�
   const page = await openApp();
   await page.setViewportSize({ width: 1440, height: 900 });
   await sendNew(page, `${server.url}/su-kien`);
-  await page.getByRole('contentinfo').getByRole('button', { name: 'Khung phải' }).click();
+  await page.getByRole('contentinfo').getByRole('button', { name: 'Right panel' }).click();
   await expect(events(page)).toContainText('tin số 10');
   await page.setViewportSize({ width: 880, height: 640 });
   await expect(events(page)).toContainText('tin số 19');
@@ -156,11 +156,11 @@ test('response bắt đầu về lúc đang ở workspace khác thì quay lại 
   const other = { path: join(bridge.folder, 'rieng'), name: 'Việc riêng' };
   await bridge.call('workspace.create', other);
   const page = await openApp();
-  const switcher = page.getByRole('button', { name: /^Đổi workspace, đang mở/ });
+  const switcher = page.getByRole('button', { name: /^Switch workspace, / });
   const here = (await switcher.getAttribute('aria-label'))?.replace(/^.*đang mở /, '') ?? '';
   const goTo = async (name: string) => {
     await switcher.click();
-    await page.getByRole('combobox', { name: 'Tìm workspace' }).fill(name);
+    await page.getByRole('combobox', { name: 'Find a workspace' }).fill(name);
     await page.keyboard.press('Enter');
     await expect(switcher).toHaveAccessibleName(`Đổi workspace, đang mở ${name}`);
   };
@@ -171,7 +171,7 @@ test('response bắt đầu về lúc đang ở workspace khác thì quay lại 
   await page.waitForTimeout(2500);
   await goTo(here);
   await expect(events(page).getByRole('option')).toHaveCount(1);
-  await page.getByRole('button', { name: /^Dừng nhận/ }).click();
-  await expect(page.getByText(/^Bạn đã dừng nhận ở/)).toBeVisible();
+  await page.getByRole('button', { name: /^Stop receiving/ }).click();
+  await expect(page.getByText(/^You stopped at/)).toBeVisible();
   await expect(events(page).getByRole('option')).toHaveCount(1);
 });

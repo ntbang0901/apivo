@@ -12,10 +12,10 @@ export async function removeRuns(chosen: number[]): Promise<boolean> {
   const { active } = useRuns.getState();
   const runs = chosen.filter((run) => !active.some(({ id }) => id === run));
   if (!runs.length) {
-    toast(t('Lần chạy này chưa xong, hãy dừng nó rồi mới xóa'));
+    toast(t('This run is still going. Stop it before deleting.'));
     return false;
   }
-  const done = await attempt(t('Chưa xóa được lần chạy'), async () => {
+  const done = await attempt(t("Couldn't delete the run"), async () => {
     await call('run.remove', { runs });
     return true;
   });
@@ -27,8 +27,8 @@ export async function removeRuns(chosen: number[]): Promise<boolean> {
     }
     closeRun(run);
   }
-  undoable(t('Đã xóa {count} lần chạy', { count: runs.length }), () =>
-    attempt(t('Chưa hoàn tác được'), () => call('run.restore', { runs })),
+  undoable(t('{count} {count:run|runs} deleted', { count: runs.length }), () =>
+    attempt(t("Couldn't undo"), () => call('run.restore', { runs })),
   );
   return true;
 }

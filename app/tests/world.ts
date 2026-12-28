@@ -19,7 +19,7 @@ export const appSettings = (change: Partial<AppSettings> = {}): AppSettings => (
   fixedTheme: '',
   dayTheme: 'cam-sang',
   nightTheme: 'cam-toi',
-  language: 'vi',
+  language: 'en',
   zoom: 100,
   requestLayout: 'rows',
   variableColumns: 'one',

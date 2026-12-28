@@ -15,7 +15,7 @@ import type {
   TreeNode,
   VisibleVariable,
 } from '@/engine/api';
-import { addEnglish, type Dictionary } from '@/i18n';
+import { addVietnamese, type Dictionary } from '@/i18n';
 import { useSession } from '@/state/session';
 import type { TabData } from '@/state/tabs';
 import type { MenuAction, MenuEntry } from '@/ui/Menu';
@@ -468,7 +468,7 @@ export interface CommitCheck {
 /** Mọi thứ một tính năng góp vào cửa sổ. Khung cửa sổ không biết tên tính năng nào. */
 export interface Feature {
   id: string;
-  english?: Dictionary;
+  vietnamese?: Dictionary;
   /** Phần nằm ngay dưới tên app ở màn chào, khi chưa mở workspace nào. */
   welcome?: TryPart[];
   /** Phần luôn được vẽ, kể cả khi chưa mở workspace, như lời giới thiệu lần đầu. */
@@ -539,7 +539,7 @@ export function register(...list: Feature[]): void {
   for (const feature of list) {
     if (features.some(({ id }) => id === feature.id)) continue;
     features.push(feature);
-    if (feature.english) addEnglish(feature.english);
+    if (feature.vietnamese) addVietnamese(feature.vietnamese);
     if (feature.textActions) addTextActions(feature.textActions);
   }
 }

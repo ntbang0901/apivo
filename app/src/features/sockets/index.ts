@@ -9,7 +9,6 @@ import { clearMessages } from '../parts/messages/clear';
 import { turnInto } from '../request/otherKinds';
 import { parentForNew } from '../request/start';
 import { blankSocket, isSocketAddress, socketFrom } from './doc';
-import { english } from './english';
 import { connectOnce, disconnect, ping, sendComposed } from './live';
 import { MessageSection } from './MessageSection';
 import { SettingsSection } from './SettingsSection';
@@ -18,6 +17,7 @@ import { saveComposed, useLoadedMessage } from './saved';
 import { moved } from './sessions';
 import { isBusy, isOpen, liveOf } from './store';
 import { TabDot } from './TabDot';
+import { vietnamese } from './vietnamese';
 
 const activeSocket = () => {
   const id = activeItem();
@@ -33,18 +33,18 @@ const isSocketKind = (kind: string) => kind === 'websocket';
 
 export const sockets: Feature = {
   id: 'sockets',
-  english,
+  vietnamese,
   commands: [
     {
       id: 'socket.new',
-      title: () => t('Tạo WebSocket'),
+      title: () => t('New WebSocket'),
       icon: Cable,
       menu: ['file', 102],
       run: () => startSocket(),
     },
     {
       id: 'socket.saveMessage',
-      title: () => t('Lưu tin đang soạn'),
+      title: () => t('Save the message being written'),
       icon: Save,
       enabled: () => activeSocket() !== null,
       run: () => {
@@ -57,14 +57,14 @@ export const sockets: Feature = {
     },
     {
       id: 'socket.ping',
-      title: () => t('Gửi ping'),
+      title: () => t('Send ping'),
       icon: HeartPulse,
       enabled: () => isOpen(liveOf(activeSocket() ?? '')),
       run: () => ping(activeSocket() ?? ''),
     },
     {
       id: 'socket.clear',
-      title: () => t('Xóa danh sách tin'),
+      title: () => t('Clear the message list'),
       icon: Eraser,
       enabled: () => liveOf(activeSocket() ?? '') !== undefined,
       run: () => {
@@ -93,9 +93,9 @@ export const sockets: Feature = {
         const url = text.trim();
         if (!/^wss?:\/\/\S+$/i.test(url)) return null;
         return {
-          title: t('Tạo WebSocket {url}', { url }),
+          title: t('New WebSocket {url}', { url }),
           icon: Cable,
-          action: t('Tạo'),
+          action: t('Create'),
           first: true,
           run: () => startSocket(url),
         };
@@ -112,7 +112,7 @@ export const sockets: Feature = {
         const isOne = doc?.kind === 'request' && isSocketAddress(doc.url);
         if (!isOne || error?.code !== 'ERR_INVALID_PROTOCOL') return [];
         const run = () => turnInto(id, 'websocket');
-        return [{ label: t('Đổi thành {name}', { name: 'WebSocket' }), primary: true, run }];
+        return [{ label: t('Change to {name}', { name: 'WebSocket' }), primary: true, run }];
       },
     },
   ],
@@ -124,7 +124,7 @@ export const sockets: Feature = {
       blank: blankSocket,
       from: socketFrom,
       go: {
-        title: (id) => (isOpen(liveOf(id)) ? t('Gửi tin') : t('Nối')),
+        title: (id) => (isOpen(liveOf(id)) ? t('Send message') : t('Connect')),
         enabled: () => true,
         run: (id) => (isOpen(liveOf(id)) ? sendComposed(id) : connectOnce(id)),
       },
@@ -135,13 +135,13 @@ export const sockets: Feature = {
         const loaded = useLoadedMessage.getState()[from];
         if (loaded) useLoadedMessage.setState({ [to]: loaded });
       },
-      claims: (url) => (isSocketAddress(url) ? t('Đây là địa chỉ WebSocket') : null),
+      claims: (url) => (isSocketAddress(url) ? t('This is a WebSocket URL') : null),
     },
   ],
   requestSections: [
     {
       id: 'message',
-      title: () => t('Tin'),
+      title: () => t('Message'),
       order: 5,
       first: true,
       component: MessageSection,
@@ -150,7 +150,7 @@ export const sockets: Feature = {
     },
     {
       id: 'settings',
-      title: () => t('Cài đặt'),
+      title: () => t('Settings'),
       order: 60,
       component: SettingsSection,
       holds: ['settings', 'connection'],

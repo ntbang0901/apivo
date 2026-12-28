@@ -55,7 +55,7 @@ describe('việc với danh sách ví dụ', () => {
     expect(suggestExampleName(200, 'OK', [{ name: '200 OK' }, { name: '200 OK 2' }])).toBe(
       '200 OK 3',
     );
-    expect(suggestExampleName(0, '', [])).toBe('Ví dụ mới');
+    expect(suggestExampleName(0, '', [])).toBe('New example');
   });
 
   it('thêm ví dụ ghi thẳng vào file, còn chữ đang sửa dở ở request vẫn là chưa lưu', async () => {
@@ -77,7 +77,7 @@ describe('việc với danh sách ví dụ', () => {
 
   it('bản sao đứng ngay sau và không giành làm mốc', async () => {
     await duplicateExamples('r', ['b']);
-    expect(names()).toEqual(['a', 'b', 'b (bản sao)']);
+    expect(names()).toEqual(['a', 'b', 'b (copy)']);
     expect(file.examples[2]?.baseline).toBe(false);
   });
 
@@ -110,7 +110,7 @@ describe('việc với danh sách ví dụ', () => {
       ignore('$.b'),
       duplicateExamples('r', ['b']),
     ]);
-    expect(names()).toEqual(['Còn hàng', 'b', 'b (bản sao)']);
+    expect(names()).toEqual(['Còn hàng', 'b', 'b (copy)']);
     expect(file.examples[0]).toMatchObject({
       baseline: true,
       rules: { ignored: ['$.a', '$.b'] },

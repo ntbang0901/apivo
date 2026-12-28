@@ -23,7 +23,7 @@ test('file .env hàng nghìn biến thì chỉ vẽ những dòng gần chỗ đ
   );
 
   expect(screen.getByDisplayValue('BIEN_0')).toBeInTheDocument();
-  expect(screen.getAllByRole('textbox', { name: /^Tên, dòng/ }).length).toBeLessThan(100);
+  expect(screen.getAllByRole('textbox', { name: /^Tên, rows/ }).length).toBeLessThan(100);
 });
 
 test('bỏ một dòng thì giá trị đang xem vẫn là của đúng biến đó, không lộ sang biến khác', async () => {
@@ -46,12 +46,12 @@ test('bỏ một dòng thì giá trị đang xem vẫn là của đúng biến �
   );
   const kindOf = () =>
     screen
-      .getAllByRole('textbox', { name: /^Tên, dòng/ })
+      .getAllByRole('textbox', { name: /^Tên, rows/ })
       .map((input, at) => [
         (input as HTMLInputElement).value,
         screen.getByLabelText(`Giá trị, dòng ${at + 1}`).getAttribute('type'),
       ]);
-  await userEvent.click(screen.getAllByRole('button', { name: 'Hiện giá trị' })[1] as HTMLElement);
+  await userEvent.click(screen.getAllByRole('button', { name: 'Show value' })[1] as HTMLElement);
   await userEvent.click(screen.getByRole('button', { name: 'Xóa mot' }));
   expect(kindOf()).toEqual([
     ['hai', 'text'],

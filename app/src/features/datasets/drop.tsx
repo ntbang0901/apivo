@@ -55,7 +55,7 @@ async function take(files: File[]): Promise<void> {
       await addSource({ path, dataset: into, dropped: true });
     }
   } catch (error) {
-    toastError(t('Chưa nhận được file'), error);
+    toastError(t("Couldn't accept the file"), error);
   }
 }
 
@@ -67,13 +67,16 @@ export const dataDrop: FileDrop = {
     !isDialogOpen() &&
     (isInUse('datasets') || activeDataset() !== null),
   overlay: () => (
-    <DropHint icon={Database} title={t('Thả file dữ liệu vào đây')}>
-      {t('CSV, JSON hoặc Excel. Thả lên dataset đang mở là thêm nguồn cho nó.')}
+    <DropHint icon={Database} title={t('Drop data files here')}>
+      {t('CSV, JSON or Excel. Dropping onto an open dataset adds a source to it.')}
     </DropHint>
   ),
   take: (data) => {
     const files = [...data.files].filter((file) => isData(file.name));
     if (files.length) return take(files);
-    toastError(t('Chưa nhận được file'), t('Chỉ đọc được CSV, TSV, JSON, NDJSON và file Excel.'));
+    toastError(
+      t("Couldn't accept the file"),
+      t('Only CSV, TSV, JSON, NDJSON and Excel files can be read.'),
+    );
   },
 };

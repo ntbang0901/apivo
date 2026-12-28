@@ -1,23 +1,23 @@
 import { TriangleAlert } from 'lucide-react';
 import { t } from '@/i18n';
 import type { Feature } from '@/shell/registry';
-import { english } from './english';
 import { openProblems, ProblemsStatus } from './ProblemsStatus';
 import { ProblemsLabel, ProblemsTab } from './ProblemsTab';
 import { watchProblems } from './state';
+import { vietnamese } from './vietnamese';
 
 watchProblems();
 
 export const problems: Feature = {
   id: 'problems',
-  english,
+  vietnamese,
   tabs: [
-    { type: 'problems', component: ProblemsTab, label: ProblemsLabel, name: () => t('Vấn đề') },
+    { type: 'problems', component: ProblemsTab, label: ProblemsLabel, name: () => t('Problems') },
   ],
   status: [
     {
       id: 'problems',
-      title: () => t('Vấn đề'),
+      title: () => t('Problems'),
       side: 'left',
       order: 45,
       component: ProblemsStatus,
@@ -26,7 +26,7 @@ export const problems: Feature = {
   commands: [
     {
       id: 'problems.open',
-      title: () => t('Xem vấn đề của workspace'),
+      title: () => t('Show workspace problems'),
       icon: TriangleAlert,
       menu: ['view', 335],
       run: openProblems,

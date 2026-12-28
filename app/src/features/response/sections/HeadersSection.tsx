@@ -20,7 +20,7 @@ export function HeadersSection({ id }: { id: string }) {
   const [wanted, setWanted] = useState<Side>('received');
   const [query, setQuery] = useState('');
   if (!report?.hops.length) {
-    return <EmptyState title={t('Chưa có gì được gửi qua mạng')} />;
+    return <EmptyState title={t('Nothing was sent over the network')} />;
   }
   const { headers, trailers, sent } = headersOf(report);
   const side = report.response ? wanted : 'sent';
@@ -33,17 +33,17 @@ export function HeadersSection({ id }: { id: string }) {
       <div className={styles.tools}>
         {report.response && (
           <Segmented
-            label={t('Header của bên nào')}
+            label={t('Which side')}
             value={side}
             options={[
-              { value: 'received', label: t('Đã nhận') },
-              { value: 'sent', label: t('Đã gửi') },
+              { value: 'received', label: t('Received') },
+              { value: 'sent', label: t('Sent') },
             ]}
             onChange={setWanted}
           />
         )}
         <SearchField
-          label={t('Tìm header')}
+          label={t('Search headers')}
           value={query}
           onChange={setQuery}
           className={styles.search}
@@ -54,11 +54,13 @@ export function HeadersSection({ id }: { id: string }) {
           disabled={!copied.length}
           onClick={() => void copyHeaders(copied)}
         >
-          {t('Chép tất cả')}
+          {t('Copy all')}
         </Button>
       </div>
       {report.hops.length > 1 && side === 'sent' && (
-        <p className={styles.note}>{t('Đây là lượt gửi cuối. Các lượt trước nằm ở mục Mạng.')}</p>
+        <p className={styles.note}>
+          {t('This is the last request sent. Earlier ones are under Network.')}
+        </p>
       )}
       <PairTable
         pairs={shown}
@@ -68,7 +70,7 @@ export function HeadersSection({ id }: { id: string }) {
             : undefined
         }
       />
-      <PairTable title={t('Trailer, đến sau body')} pairs={shownTrailers} />
+      <PairTable title={t('Trailers, sent after the body')} pairs={shownTrailers} />
       {!copied.length && <EmptyState title={emptyTitle(query, side)} />}
     </div>
   );
@@ -78,26 +80,26 @@ function rowMenu(id: string, pair: Pair, received: Pair[]): MenuEntry[] {
   const check = headerCheck(pair, received);
   return [
     {
-      label: t('Chép giá trị'),
+      label: t('Copy value'),
       icon: Copy,
       onSelect: () => void copyText(pair.value),
     },
     '-',
     check && {
-      label: t('Kiểm tra giá trị này'),
+      label: t('Check this value'),
       icon: ListChecks,
       onSelect: () => void addChecks(id, [check]),
     },
     {
-      label: t('Kiểm tra header này luôn có'),
+      label: t('Check this header is always there'),
       onSelect: () => void addChecks(id, [headerExists(pair)]),
     },
   ];
 }
 
 function emptyTitle(query: string, side: Side): string {
-  if (query) return t('Không có header nào khớp');
-  return side === 'sent' ? t('Request không có header nào') : t('Server không gửi header nào');
+  if (query) return t('No matching headers');
+  return side === 'sent' ? t('The request has no headers') : t('The server sent no headers');
 }
 
 const headersOf = ({ response, hops }: SendReport) => ({
@@ -117,6 +119,6 @@ async function copyHeaders(pairs: Pair[]): Promise<void> {
   const lines = pairs.map(({ name, value, secret }) => `${name}: ${secret ? '****' : value}`);
   await copyText(
     lines.join('\n'),
-    hasSecret ? t('Đã sao chép, giá trị bí mật vẫn được che') : undefined,
+    hasSecret ? t('Copied, with secret values still hidden') : undefined,
   );
 }

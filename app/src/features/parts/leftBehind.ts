@@ -12,14 +12,19 @@ export function leftBehind(
 ): string | undefined {
   const lines = [
     secrets.length > 0 &&
-      t('Giá trị bí mật không đi theo, hãy nhập lại: {names}.', { names: variableNames(secrets) }),
-    detached > 0 &&
-      t('{count} request ở lại từng theo bản vừa chuyển nay đã tách riêng, nội dung còn nguyên.', {
-        count: detached,
+      t("Secret values didn't come along. Enter them again: {names}.", {
+        names: variableNames(secrets),
       }),
+    detached > 0 &&
+      t(
+        '{count} {count:request|requests} left in place used to follow what you moved. Now detached with nothing lost.',
+        {
+          count: detached,
+        },
+      ),
     kept.length > 0 &&
       t(
-        'Nơi nhận đã có {names} với nội dung khác nên giữ bản ở đó, hãy kiểm lại những mục dùng chúng.',
+        'The destination already has {names} with different content, so its copy was kept. Check the items that use it.',
         { names: kept.join(', ') },
       ),
   ].filter(Boolean);

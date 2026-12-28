@@ -30,8 +30,8 @@ function labels(kind: FailureKind) {
 }
 
 it('mỗi loại lỗi có việc làm tiếp ngay trên dòng', () => {
-  expect(labels('unanswered')).toEqual(['Trả lời rồi chạy lại dòng này']);
-  expect(labels('loginNeeded')).toEqual(['Đăng nhập rồi chạy lại dòng này', 'Mở Xác thực']);
-  expect(labels('token')).toEqual(['Mở Xác thực']);
+  expect(labels('unanswered')).toEqual(['Answer and rerun this row']);
+  expect(labels('loginNeeded')).toEqual(['Sign in and rerun this row', 'Open Auth']);
+  expect(labels('token')).toEqual(['Open Auth']);
   expect(labels('connect')).toEqual([]);
 });

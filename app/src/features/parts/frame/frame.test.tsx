@@ -26,7 +26,7 @@ register(...FEATURES.filter(({ id }) => id !== 'sockets'), {
 const current = (id: string) => docOf(id)?.doc as unknown as WebSocketDoc & { kind: string };
 
 beforeEach(() => {
-  document.documentElement.lang = 'vi';
+  document.documentElement.lang = 'en';
   // Trong jsdom mọi thứ nằm ở góc (0, 0) nên thanh chia nuốt mất cú bấm chuột.
   showPane('request');
   calls.length = 0;
@@ -58,17 +58,17 @@ describe('khung chung của một mục', () => {
   it('chỉ hiện những mục mà loại này dùng được và sửa đúng phần chung', async () => {
     const id = newDraft(socket({ url: 'wss://a.test/phòng' }));
     show(id);
-    const bar = screen.getByRole('tablist', { name: 'Các mục của WebSocket' });
+    const bar = screen.getByRole('tablist', { name: 'WebSocket sections' });
     expect(
       within(bar)
         .getAllByRole('tab')
         .map((tab) => tab.textContent),
-    ).toEqual(['Tài liệu', 'Params', 'Xác thực', 'Headers']);
+    ).toEqual(['Docs', 'Params', 'Authorization', 'Headers']);
     await userEvent.click(within(bar).getByRole('tab', { name: 'Headers' }));
-    await userEvent.type(screen.getByRole('combobox', { name: 'Tên, dòng 1' }), 'X-Phòng');
+    await userEvent.type(screen.getByRole('combobox', { name: 'Name, row 1' }), 'X-Phòng');
     expect(current(id).headers.map(({ name }) => name)).toEqual(['X-Phòng']);
     expect(current(id).kind).toBe('websocket');
-    expect(screen.getByRole('textbox', { name: 'Tên mục' })).toHaveValue('/phòng');
+    expect(screen.getByRole('textbox', { name: 'Item name' })).toHaveValue('/phòng');
   });
 
   it('nháp trống thì không kể, gõ địa chỉ rồi thì thành một nháp mang tên theo địa chỉ', () => {
@@ -113,7 +113,7 @@ describe('đổi loại', () => {
       url: 'https://a.test/phòng',
       headers: [{ name: 'X-A', value: '1' }],
     });
-    await userEvent.click(await screen.findByRole('button', { name: 'Hoàn tác' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Undo' }));
     expect(current(id).kind).toBe('request');
   });
 
@@ -121,7 +121,7 @@ describe('đổi loại', () => {
     render(<ItemTab tab={{ type: 'item', id: 'saved' }} />);
     await open();
     await userEvent.click(
-      await screen.findByRole('menuitem', { name: 'Tạo WebSocket từ request này' }),
+      await screen.findByRole('menuitem', { name: 'New WebSocket from this request' }),
     );
     expect(docOf('saved')?.doc.kind).toBe('request');
     const made = Object.values(useDocs.getState().docs);

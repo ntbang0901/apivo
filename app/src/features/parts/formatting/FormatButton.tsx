@@ -28,7 +28,7 @@ export function FormatButton({ id, className, disabled, view }: Props) {
       onMouseDown={(event) => event.preventDefault()}
       onClick={() => void format(id, view)}
     >
-      {t('Làm đẹp')}
+      {t('Format')}
     </Button>
   );
 }

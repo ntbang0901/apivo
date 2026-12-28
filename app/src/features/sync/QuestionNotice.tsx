@@ -13,11 +13,13 @@ export function QuestionNotice({ id }: { id: string }) {
       kind="warn"
       actions={
         <Button size="sm" onClick={() => void openQuestions(id)}>
-          {t('Xem và chọn')}
+          {t('Review')}
         </Button>
       }
     >
-      {t('Hai máy cùng sửa một chỗ ở đây. File đang giữ một bản, bản kia chờ bạn chọn.')}
+      {t(
+        'This was edited on two machines at the same time. The file keeps one version until you choose.',
+      )}
     </Banner>
   );
 }

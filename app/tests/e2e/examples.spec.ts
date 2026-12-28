@@ -8,9 +8,9 @@ import { expect, type TestWorkspace, test } from './app';
 const shown = { visible: true } as const;
 const tree = (page: Page, name: string | RegExp) => page.getByRole('treeitem', { name });
 const tab = (page: Page, name: string | RegExp) =>
-  page.getByRole('tablist', { name: 'Các tab' }).getByRole('tab', { name });
+  page.getByRole('tablist', { name: 'Tabs' }).getByRole('tab', { name });
 const body = (page: Page) =>
-  page.getByRole('textbox', { name: 'Body của response trong ví dụ' }).filter(shown);
+  page.getByRole('textbox', { name: 'Response body of the example' }).filter(shown);
 const button = (page: Page, name: string) =>
   page.getByRole('button', { name, exact: true }).filter(shown);
 
@@ -31,7 +31,7 @@ async function shop({ add }: TestWorkspace, url: string, name: string, path: str
 async function send(page: Page, name: string) {
   await tree(page, 'Kho').click();
   await tree(page, new RegExp(name)).click();
-  await expect(page.getByRole('textbox', { name: 'Tên request' })).toHaveValue(name);
+  await expect(page.getByRole('textbox', { name: 'Request name' })).toHaveValue(name);
   await page.keyboard.press('Meta+Enter');
   await expect(page.getByText('200 OK', { exact: true }).filter(shown)).toBeVisible();
 }
@@ -53,24 +53,24 @@ test('lưu response làm ví dụ, sửa rồi lưu, tải lại vẫn còn, dù
   let page = await openApp();
   await send(page, 'Tồn kho');
   await page.keyboard.press('Meta+Shift+e');
-  await expect(page.getByText('Đã lưu ví dụ')).toBeVisible();
+  await expect(page.getByText('Example saved')).toBeVisible();
   await expect(tree(page, /200 OK/)).toBeVisible();
 
-  const name = page.getByRole('textbox', { name: 'Tên ví dụ' }).filter(shown);
+  const name = page.getByRole('textbox', { name: 'Example name' }).filter(shown);
   await expect(name).toHaveValue('200 OK');
   await name.fill('Còn hàng');
   await name.press('Enter');
   await tree(page, /Còn hàng/).click();
   await expect(tab(page, /Còn hàng/)).toHaveAttribute('aria-selected', 'true');
-  await expect(
-    page.getByRole('combobox', { name: 'Địa chỉ trong ví dụ' }).filter(shown),
-  ).toHaveText('{{host}}/stock');
+  await expect(page.getByRole('combobox', { name: 'URL in the example' }).filter(shown)).toHaveText(
+    '{{host}}/stock',
+  );
   await expect(body(page)).toContainText('Vừa kiểm kho');
 
   await body(page).click();
   await page.keyboard.press('Meta+a');
   await page.keyboard.type('{ "trống": true }');
-  const saveButton = button(page, 'Lưu');
+  const saveButton = button(page, 'Save');
   await expect(saveButton).toBeEnabled();
   await page.keyboard.press('Meta+s');
   await expect(saveButton).toBeDisabled();
@@ -81,8 +81,8 @@ test('lưu response làm ví dụ, sửa rồi lưu, tải lại vẫn còn, dù
   await expect(tree(page, /Còn hàng/)).toBeVisible();
 
   const before = server.received.length;
-  await button(page, 'Dùng thử').click();
-  await expect(page.getByRole('textbox', { name: 'Tên request' }).filter(shown)).toHaveValue(
+  await button(page, 'Try it').click();
+  await expect(page.getByRole('textbox', { name: 'Request name' }).filter(shown)).toHaveValue(
     'Tồn kho – Còn hàng',
   );
   await page.keyboard.press('Meta+Enter');
@@ -108,8 +108,8 @@ test('token và cookie trong response không vào file của workspace', async (
   });
   const page = await openApp();
   await send(page, 'Đăng nhập');
-  await button(page, 'Lưu làm ví dụ').click();
-  await expect(page.getByText(/Đã che \d+ chỗ có giá trị bí mật/)).toBeVisible();
+  await button(page, 'Save as example').click();
+  await expect(page.getByText(/Secret values: Đã che \\d\+ chỗ có/)).toBeVisible();
   const { doc } = await workspace.call('item.read', { id: request });
   expect(doc.kind === 'request' && doc.examples).toHaveLength(1);
   const files = await filesOf(workspace.path);
@@ -127,22 +127,24 @@ test('viết ví dụ bằng tay, xem nó ở khung response mà không gửi g�
   const page = await openApp();
   await tree(page, 'Kho').click();
   await tree(page, /Sách mới/).click({ button: 'right' });
-  await page.getByRole('menuitem', { name: 'Thêm ví dụ trống' }).click();
-  await expect(tab(page, /Ví dụ mới/)).toHaveAttribute('aria-selected', 'true');
-  const status = page.getByRole('combobox', { name: 'Mã trạng thái của ví dụ' });
+  await page.getByRole('menuitem', { name: 'Add an empty example' }).click();
+  await expect(tab(page, /New example/)).toHaveAttribute('aria-selected', 'true');
+  const status = page.getByRole('combobox', { name: 'Status of the example' });
   await status.fill('404');
   await status.press('Enter');
   await expect(status).toHaveValue('404 Not Found');
   await body(page).click();
   await page.keyboard.type('{"lỗi":"Hết sách"}');
-  await button(page, 'Làm đẹp').click();
+  await button(page, 'Format').click();
   await expect(body(page).locator('.cm-line')).toHaveCount(3);
   await page.keyboard.press('Meta+s');
-  await expect(button(page, 'Lưu')).toBeDisabled();
+  await expect(button(page, 'Save')).toBeDisabled();
 
   await tree(page, /Sách mới/).click();
-  await button(page, 'Xem ví dụ “Ví dụ mới”').click();
-  await expect(page.getByText('Đây là ví dụ “Ví dụ mới”, request chưa được gửi')).toBeVisible();
+  await button(page, 'View example “New example”').click();
+  await expect(
+    page.getByText('This is the example “New example”. The request has not been sent'),
+  ).toBeVisible();
   await expect(page.getByText('404 Not Found', { exact: true }).filter(shown)).toBeVisible();
   await expect(page.getByText('Hết sách').filter(shown)).toBeVisible();
   expect(server.received).toHaveLength(0);
@@ -152,7 +154,7 @@ test('kết quả tìm trong ví dụ mở đúng ô của ví dụ', async ({ o
   await shop(workspace, server.url, 'Tồn kho', 'stock');
   const page = await openApp();
   await send(page, 'Tồn kho');
-  await button(page, 'Lưu làm ví dụ').click();
+  await button(page, 'Save as example').click();
   await expect(tree(page, /200 OK/)).toBeVisible();
   await page.keyboard.press('Meta+Shift+f');
   await page.keyboard.type('Vừa kiểm kho');
@@ -171,31 +173,33 @@ test('đặt mốc, server đổi dữ liệu thì báo khác mấy chỗ, bỏ 
   const request = await shop(workspace, server.url, 'Tồn kho', 'stock');
   const page = await openApp();
   await send(page, 'Tồn kho');
-  await button(page, 'Lưu làm ví dụ').click();
-  await button(page, 'Đặt làm mốc').click();
-  await expect(button(page, 'Giống mốc')).toBeVisible();
+  await button(page, 'Save as example').click();
+  await button(page, 'Set as baseline').click();
+  await expect(button(page, 'Matches baseline')).toBeVisible();
 
   await page.keyboard.press('Meta+Enter');
-  await button(page, 'Khác mốc 3 chỗ').click();
+  await button(page, '3 differences from baseline').click();
   await expect(tab(page, /So: Tồn kho/)).toHaveAttribute('aria-selected', 'true');
-  const list = page.getByRole('list', { name: 'Những chỗ khác nhau' });
+  const list = page.getByRole('list', { name: 'Differences' });
   await expect(list.getByRole('listitem')).toHaveCount(3);
-  await expect(page.getByRole('heading', { name: 'Khác nhau 3 chỗ' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '3 differences' })).toBeVisible();
   const left = list.getByRole('listitem').filter({ hasText: '$.items[0].left' });
-  await expect(left).toContainText('5 thành 4');
+  await expect(left).toContainText('5 became 4');
   await left.getByRole('button', { name: /items/ }).click();
-  await expect(page.getByRole('region', { name: 'So hai bản' })).toContainText('Vừa kiểm kho');
+  await expect(page.getByRole('region', { name: 'Compare versions' })).toContainText(
+    'Vừa kiểm kho',
+  );
 
-  await left.getByRole('button', { name: 'Bỏ qua chỗ này' }).click();
-  await page.getByRole('menuitem', { name: 'Bỏ qua $.items[*].left' }).click();
-  await expect(page.getByRole('heading', { name: 'Khác nhau 2 chỗ' })).toBeVisible();
+  await left.getByRole('button', { name: 'Ignore this' }).click();
+  await page.getByRole('menuitem', { name: 'Ignore $.items[*].left' }).click();
+  await expect(page.getByRole('heading', { name: '2 differences' })).toBeVisible();
   const { doc } = await workspace.call('item.read', { id: request });
   expect(doc.kind === 'request' && doc.examples[0]?.rules.ignored).toEqual(['$.items[*].left']);
 
   await tab(page, /GET/).click();
   await page.keyboard.press('Meta+Enter');
   await expect.poll(() => server.received.length).toBe(3);
-  await expect(button(page, 'Khác mốc 2 chỗ')).toBeVisible();
+  await expect(button(page, '2 differences from baseline')).toBeVisible();
 });
 
 test('chọn hai lần gửi trong lịch sử rồi so hai response', async ({
@@ -209,21 +213,23 @@ test('chọn hai lần gửi trong lịch sử rồi so hai response', async ({
   await page.keyboard.press('Meta+Enter');
   await expect.poll(() => server.received.length).toBe(2);
   await page.keyboard.press('Meta+Shift+y');
-  const sends = page.getByRole('listbox', { name: 'Các lần gửi', exact: true }).getByRole('option');
+  const sends = page.getByRole('listbox', { name: 'Sends', exact: true }).getByRole('option');
   await expect(sends).toHaveCount(2);
   await sends.first().click();
   await sends.last().click({ modifiers: ['Meta'] });
-  await button(page, 'So hai response').click();
-  await expect(page.getByRole('heading', { name: 'Khác nhau 3 chỗ' })).toBeVisible();
-  const list = page.getByRole('list', { name: 'Những chỗ khác nhau' });
+  await button(page, 'Compare two responses').click();
+  await expect(page.getByRole('heading', { name: '3 differences' })).toBeVisible();
+  const list = page.getByRole('list', { name: 'Differences' });
   // Lần gửi trước nằm bên trái dù trong lịch sử nó ở dưới.
-  await expect(list).toContainText('"Vừa kiểm kho" thành "Đang bán chạy"');
+  await expect(list).toContainText('"Vừa kiểm kho" became "Đang bán chạy"');
 
-  await page.getByRole('radio', { name: 'Một cột' }).click();
-  await expect(page.getByRole('region', { name: 'So hai bản' })).toContainText('Đang bán chạy');
-  await button(page, 'Tới chỗ khác kế tiếp').click();
-  await button(page, 'Đổi chỗ hai bên').click();
-  await expect(list).toContainText('"Đang bán chạy" thành "Vừa kiểm kho"');
+  await page.getByRole('radio', { name: 'One column' }).click();
+  await expect(page.getByRole('region', { name: 'Compare versions' })).toContainText(
+    'Đang bán chạy',
+  );
+  await button(page, 'Next difference').click();
+  await button(page, 'Swap sides').click();
+  await expect(list).toContainText('"Đang bán chạy" became "Vừa kiểm kho"');
 });
 
 test('trong cây: nhân bản, kéo đổi thứ tự, xóa rồi hoàn tác', async ({
@@ -234,7 +240,7 @@ test('trong cây: nhân bản, kéo đổi thứ tự, xóa rồi hoàn tác', a
   const request = await shop(workspace, server.url, 'Tồn kho', 'stock');
   const page = await openApp();
   await send(page, 'Tồn kho');
-  await button(page, 'Lưu làm ví dụ').click();
+  await button(page, 'Save as example').click();
   const names = async () => {
     const { doc } = await workspace.call('item.read', { id: request });
     return doc.kind === 'request' ? doc.examples.map(({ name }) => name) : [];
@@ -254,7 +260,7 @@ test('trong cây: nhân bản, kéo đổi thứ tự, xóa rồi hoàn tác', a
   await rows.first().click();
   await page.keyboard.press('Meta+Backspace');
   await expect.poll(names).toEqual(['200 OK']);
-  await button(page, 'Hoàn tác').last().click();
+  await button(page, 'Undo').last().click();
   await expect.poll(names).toEqual([copy, '200 OK']);
 });
 
@@ -264,12 +270,12 @@ test('request chưa lưu vào collection thì ví dụ đi theo bản nháp, và
 }) => {
   let page = await openApp();
   await page.keyboard.press('Meta+t');
-  await page.getByRole('combobox', { name: 'Địa chỉ' }).filter(shown).click();
+  await page.getByRole('combobox', { name: 'URL' }).filter(shown).click();
   await page.keyboard.type(`${server.url}/stock`);
   await page.keyboard.press('Meta+Enter');
   await expect(page.getByText('200 OK', { exact: true }).filter(shown)).toBeVisible();
-  await button(page, 'Lưu làm ví dụ').click();
-  await button(page, 'Mở ví dụ').click();
+  await button(page, 'Save as example').click();
+  await button(page, 'Open example').click();
   await body(page).click();
   await page.keyboard.press('Meta+Home');
   await page.keyboard.type('sửa');
@@ -290,30 +296,30 @@ test('bỏ qua một header thì khung so đứng yên ở mục đang xem, bấ
   const request = await shop(workspace, server.url, 'Tồn kho', 'stock');
   const page = await openApp();
   await send(page, 'Tồn kho');
-  await button(page, 'Lưu làm ví dụ').click();
-  await button(page, 'Đặt làm mốc').click();
-  await expect(button(page, 'Giống mốc')).toBeVisible();
+  await button(page, 'Save as example').click();
+  await button(page, 'Set as baseline').click();
+  await expect(button(page, 'Matches baseline')).toBeVisible();
   const { doc, revision } = await workspace.call('item.read', { id: request });
   if (doc.kind !== 'request') throw new Error('không phải request');
   for (const name of ['X-Mot', 'X-Hai']) {
     doc.examples[0]?.response.headers.push(blankField({ name, value: '1' }));
   }
   await workspace.call('item.save', { id: request, doc, revision });
-  await button(page, 'Khác mốc 2 chỗ').click();
-  const list = page.getByRole('list', { name: 'Những chỗ khác nhau' });
+  await button(page, '2 differences from baseline').click();
+  const list = page.getByRole('list', { name: 'Differences' });
   await list.getByRole('button', { name: /X-Mot/ }).click();
   const headers = page
-    .getByRole('tablist', { name: 'Phần đem so' })
+    .getByRole('tablist', { name: 'Compared parts' })
     .getByRole('tab', { name: /Headers/ });
   await expect(headers).toHaveAttribute('aria-selected', 'true');
-  const ignore = list.getByRole('button', { name: 'Bỏ qua chỗ này' });
+  const ignore = list.getByRole('button', { name: 'Ignore this' });
   await ignore.first().focus();
   await page.keyboard.press('Enter');
   await expect(list.getByRole('listitem')).toHaveCount(1);
   await expect(headers).toHaveAttribute('aria-selected', 'true');
   await expect(ignore.first()).toBeFocused();
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('heading', { name: 'Hai bên giống nhau' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Both sides match' })).toBeVisible();
 });
 
 test('chép tay file của request thì sửa ví dụ ở bản chép không đụng tới bản gốc', async ({
@@ -336,7 +342,7 @@ test('chép tay file của request thì sửa ví dụ ở bản chép không đ
     .click();
   await page.keyboard.press('ArrowRight');
   await tree(page, /Còn hàng/).dblclick();
-  const name = page.getByRole('textbox', { name: 'Tên ví dụ' });
+  const name = page.getByRole('textbox', { name: 'Example name' });
   await name.fill('Của bản chép');
   await name.press('Enter');
   await page.keyboard.press('Meta+s');
@@ -354,7 +360,7 @@ test('bấm liền nhiều việc với ví dụ thì việc nào cũng xong, kh
   const request = await shop(workspace, server.url, 'Tồn kho', 'stock');
   const page = await openApp();
   await send(page, 'Tồn kho');
-  await button(page, 'Lưu làm ví dụ').click();
+  await button(page, 'Save as example').click();
   await tree(page, /200 OK/).click();
   for (const key of ['Meta+d', 'Meta+d', 'Meta+Backspace']) await page.keyboard.press(key);
   await expect
@@ -362,6 +368,6 @@ test('bấm liền nhiều việc với ví dụ thì việc nào cũng xong, kh
       const { doc } = await workspace.call('item.read', { id: request });
       return doc.kind === 'request' ? doc.examples.map(({ name }) => name) : [];
     })
-    .toEqual(['200 OK (bản sao)', '200 OK (bản sao)']);
-  await expect(page.getByText('Chưa sửa được ví dụ')).toHaveCount(0);
+    .toEqual(['200 OK (copy)', '200 OK (copy)']);
+  await expect(page.getByText("Couldn't change the example")).toHaveCount(0);
 });

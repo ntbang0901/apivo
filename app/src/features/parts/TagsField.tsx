@@ -34,8 +34,8 @@ export function TagsField({ tags, onChange, className }: Props) {
         />
       ))}
       <input
-        aria-label={t('Thêm nhãn')}
-        placeholder={t('Thêm nhãn')}
+        aria-label={t('Add tag')}
+        placeholder={t('Add tag')}
         value={text}
         spellCheck={false}
         autoComplete="off"
@@ -62,7 +62,7 @@ function Chip({ tag, place, onRemove }: { tag: string; place: string; onRemove: 
   return (
     <span ref={box} className={styles.tag}>
       {tag}
-      <button type="button" aria-label={t('Bỏ nhãn {name}', { name: tag })} onClick={onRemove}>
+      <button type="button" aria-label={t('Remove tag {name}', { name: tag })} onClick={onRemove}>
         <X size={11} aria-hidden />
       </button>
     </span>

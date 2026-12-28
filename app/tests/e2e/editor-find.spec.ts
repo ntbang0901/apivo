@@ -9,14 +9,14 @@ test('tìm và thay trong body bằng bàn phím, lọc riêng tên trường, h
   await page.keyboard.press('Meta+t');
   await page.getByRole('tab', { name: 'Body' }).click();
   await page.getByRole('radio', { name: 'raw' }).click();
-  const body = page.getByRole('textbox', { name: 'Nội dung body' });
+  const body = page.getByRole('textbox', { name: 'Body content' });
   await body.click();
   await body.fill(BODY);
   await page.keyboard.press('Meta+ArrowUp');
 
   await page.keyboard.press('Meta+f');
   const find = page.getByRole('search');
-  const input = find.getByRole('textbox', { name: 'Tìm', exact: true });
+  const input = find.getByRole('textbox', { name: 'Find', exact: true });
   await expect(input).toBeFocused();
   await page.keyboard.type('name');
   await expect(find.getByRole('status')).toHaveText('1/4');
@@ -29,12 +29,12 @@ test('tìm và thay trong body bằng bàn phím, lọc riêng tên trường, h
   await page.keyboard.press('Meta+Alt+c');
 
   await page.keyboard.press('Meta+Alt+f');
-  await find.getByRole('radio', { name: 'Tên trường' }).click();
+  await find.getByRole('radio', { name: 'Keys' }).click();
   await expect(find.getByRole('status')).toHaveText('1/2');
-  await find.getByRole('textbox', { name: 'Thay bằng' }).fill('ten');
-  await find.getByRole('button', { name: 'Giữ kiểu hoa thường' }).click();
-  await find.getByRole('button', { name: 'Thay tất cả' }).click();
-  await expect(find.getByRole('status')).toHaveText('Đã thay 2 chỗ');
+  await find.getByRole('textbox', { name: 'Replace with' }).fill('ten');
+  await find.getByRole('button', { name: 'Preserve case' }).click();
+  await find.getByRole('button', { name: 'Replace all' }).click();
+  await expect(find.getByRole('status')).toHaveText('Replaced 2');
   await expect(body).toContainText('"ten": "name one"');
   await expect(body).toContainText('"Ten": "two"');
 
@@ -49,7 +49,7 @@ test('tìm và thay trong body bằng bàn phím, lọc riêng tên trường, h
   await page.keyboard.press('Meta+f');
   await input.fill('na(');
   await page.keyboard.press('Meta+Alt+r');
-  await expect(find.getByRole('status')).toHaveText('Biểu thức sai');
+  await expect(find.getByRole('status')).toHaveText('Bad expression');
 });
 
 test('response dùng cùng ô tìm: chữ đã tìm ở body, lọc tên trường, chọn hết, không có ô thay', async ({
@@ -58,13 +58,13 @@ test('response dùng cùng ô tìm: chữ đã tìm ở body, lọc tên trườ
 }) => {
   const page = await openApp();
   await page.keyboard.press('Meta+t');
-  const address = page.getByRole('combobox', { name: 'Địa chỉ' });
+  const address = page.getByRole('combobox', { name: 'URL' });
   await address.fill(`${server.url}/echo`);
   await page.getByRole('button', { name: /^Method/ }).click();
   await page.getByRole('menuitemradio', { name: 'POST' }).click();
   await page.getByRole('tab', { name: 'Body' }).click();
   await page.getByRole('radio', { name: 'raw' }).click();
-  const body = page.getByRole('textbox', { name: 'Nội dung body' });
+  const body = page.getByRole('textbox', { name: 'Body content' });
   await body.fill('{"{{sach}}": "sach", "kho": "sach"}');
   await body.click();
   await page.keyboard.press('Meta+f');
@@ -83,31 +83,31 @@ test('response dùng cùng ô tìm: chữ đã tìm ở body, lọc tên trườ
   await page.keyboard.press('Escape');
   await page.keyboard.press('Meta+Enter');
 
-  const response = page.getByRole('region', { name: 'Body của response' });
+  const response = page.getByRole('region', { name: 'Response body' });
   await expect(response).toContainText('kho');
   await response.locator('.cm-content').click();
   await page.keyboard.press('Meta+f');
-  const find = page.getByRole('search', { name: 'Tìm trong body' });
+  const find = page.getByRole('search', { name: 'Search the body' });
   // Chữ vừa tìm ở request còn đó.
-  await expect(find.getByRole('textbox', { name: 'Chữ cần tìm' })).toBeFocused();
-  await expect(find.getByRole('textbox', { name: 'Chữ cần tìm' })).toHaveValue('sach');
+  await expect(find.getByRole('textbox', { name: 'Text to find' })).toBeFocused();
+  await expect(find.getByRole('textbox', { name: 'Text to find' })).toHaveValue('sach');
   const status = find.getByRole('status');
   await expect(status).toHaveText(/^1\/\d+$/);
   const total = Number((await status.textContent())?.split('/')[1]);
 
-  await find.getByRole('button', { name: 'Thêm lựa chọn tìm' }).click();
-  await expect(find.getByRole('textbox', { name: 'Thay bằng' })).toHaveCount(0);
-  await find.getByRole('radio', { name: 'Tên trường' }).click();
+  await find.getByRole('button', { name: 'More find options' }).click();
+  await expect(find.getByRole('textbox', { name: 'Replace with' })).toHaveCount(0);
+  await find.getByRole('radio', { name: 'Keys' }).click();
   await expect(status).not.toHaveText(new RegExp(`/${total}$`));
-  await find.getByRole('radio', { name: 'Mọi chỗ' }).click();
+  await find.getByRole('radio', { name: 'Everything' }).click();
   await expect(status).toHaveText(new RegExp(`/${total}$`));
-  await find.getByRole('button', { name: 'Chọn mọi chỗ' }).click();
+  await find.getByRole('button', { name: 'Select all' }).click();
   await expect(response.locator('.cm-selectionBackground')).toHaveCount(total);
   await expect(response.locator('.cm-ruler i').first()).toBeAttached();
 
-  await find.getByRole('textbox', { name: 'Chữ cần tìm' }).fill('sa(');
-  await find.getByRole('button', { name: 'Biểu thức chính quy' }).click();
-  await expect(status).toHaveText('Biểu thức sai');
+  await find.getByRole('textbox', { name: 'Text to find' }).fill('sa(');
+  await find.getByRole('button', { name: 'Regular expression' }).click();
+  await expect(status).toHaveText('Bad expression');
   await page.keyboard.press('Escape');
   await expect(find).toHaveCount(0);
 });

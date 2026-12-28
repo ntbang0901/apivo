@@ -19,7 +19,7 @@ useSends.subscribe(({ reports }) => {
 export function clearResponse(id: string, report: SendReport): void {
   clearReport(id);
   useCleared.setState({ [id]: true });
-  undoable(t('Đã xóa response'), () => {
+  undoable(t('Response cleared'), () => {
     // Đã gửi lại thì kết quả mới đứng đó, không đè lên.
     if (!useSends.getState().reports[id]) showReport(id, report);
   });

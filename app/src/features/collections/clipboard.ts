@@ -86,7 +86,7 @@ async function pasteFromElsewhere(found: Clipboard, place: Spot): Promise<void> 
   const { ids, name, isCut, workspace } = found;
   if (!workspace) return;
   const from = workspace.path;
-  const needs = await attempt(t('Chưa dán được'), () => call('item.needs', { ids, from }));
+  const needs = await attempt(t("Couldn't paste"), () => call('item.needs', { ids, from }));
   if (!needs) return;
   const environments = mustAsk(needs) ? await askBeforePaste(needs) : [];
   if (!environments) return;

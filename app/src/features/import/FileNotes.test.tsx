@@ -9,7 +9,7 @@ const notes = (count: number) =>
 test('nhiều lời chú thì hiện vài dòng đầu, bấm mới hiện hết', async () => {
   render(<FileNotes notes={notes(40)} unlisted={0} />);
   expect(screen.getAllByRole('listitem')).toHaveLength(5);
-  await userEvent.click(screen.getByRole('button', { name: 'Xem thêm 35 chỗ' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Show 35 more' }));
   expect(screen.getAllByRole('listitem')).toHaveLength(40);
   expect(screen.queryByRole('button')).toBeNull();
 });
@@ -17,7 +17,7 @@ test('nhiều lời chú thì hiện vài dòng đầu, bấm mới hiện hết
 test('lời chú bị bỏ vì quá nhiều được nói ở cuối danh sách đã mở hết', async () => {
   render(<FileNotes notes={notes(10)} unlisted={3} />);
   await userEvent.click(screen.getByRole('button'));
-  expect(screen.getByText('Còn 3 lời chú nữa không hiện ở đây')).toBeVisible();
+  expect(screen.getByText('3 more notes not listed here')).toBeVisible();
 });
 
 test('chỉ dư một dòng thì hiện luôn', () => {

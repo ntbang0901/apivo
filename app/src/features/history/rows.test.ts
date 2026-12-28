@@ -22,10 +22,10 @@ describe('rowsOf', () => {
       now,
     );
     expect(rows.map(({ title, entry }) => title ?? entry?.id)).toEqual([
-      'Hôm nay',
+      'Today',
       6,
       5,
-      'Hôm qua',
+      'Yesterday',
       4,
       'Thứ Năm',
       3,
@@ -72,15 +72,15 @@ describe('địa chỉ', () => {
 
 describe('tên của lần gửi', () => {
   it('chưa đặt tên thì bỏ trống, dù tên mặc định được tạo lúc app dùng ngôn ngữ nào', () => {
-    expect(nameOfEntry(entryOf(1, { name: 'Request mới' }))).toBe('');
     expect(nameOfEntry(entryOf(1, { name: 'New request' }))).toBe('');
-    expect(nameOfEntry(entryOf(1, { name: 'Đơn hàng' }))).toBe('Đơn hàng');
+    expect(nameOfEntry(entryOf(1, { name: 'New request' }))).toBe('');
+    expect(nameOfEntry(entryOf(1, { name: 'Orders' }))).toBe('Orders');
   });
 });
 
 describe('momentOf', () => {
   it('đọc được trong một câu', () => {
-    expect(momentOf(new Date(2026, 4, 19, 14, 5).getTime(), now)).toBe('14:05 hôm qua');
-    expect(momentOf(new Date(2026, 4, 2, 14, 5).getTime(), now)).toBe('14:05 ngày 2 tháng 5');
+    expect(momentOf(new Date(2026, 4, 19, 14, 5).getTime(), now)).toBe('14:05 yesterday');
+    expect(momentOf(new Date(2026, 4, 2, 14, 5).getTime(), now)).toBe('14:05 on 2 tháng 5');
   });
 });

@@ -56,8 +56,8 @@ setGatePrompt(async (departure, questions, warnings) => {
   }
   const words =
     'run' in departure
-      ? { title: t('Điền trước khi chạy'), submit: t('Chạy') }
-      : { title: t('Điền trước khi gửi'), submit: t('Gửi') };
+      ? { title: t('Fill in before running'), submit: t('Run') }
+      : { title: t('Fill in before sending'), submit: t('Send') };
   const answers = await openDialog<Answers>((close) => (
     <Questions
       questions={questions}
@@ -87,7 +87,7 @@ type Sent = NonNullable<Warning['list']>[number];
 function SentAlong({ list }: { list: Sent[] }) {
   return (
     // biome-ignore lint/a11y/noNoninteractiveTabindex: a box that scrolls must be reachable by keyboard
-    <ul className={styles.sent} tabIndex={0} aria-label={t('Các request gửi kèm')}>
+    <ul className={styles.sent} tabIndex={0} aria-label={t('Requests also sent')}>
       {list.map(({ method, name }, index) => (
         <li key={index} title={name}>
           <span className={styles.method}>{method}</span>
@@ -128,7 +128,7 @@ export function Questions(props: Props) {
       extra={
         later && (
           <Button variant="ghost" onClick={later}>
-            {t('Để sau')}
+            {t('Later')}
           </Button>
         )
       }
@@ -159,7 +159,7 @@ export function Questions(props: Props) {
               key={name}
               label={name}
               type={masked ? 'password' : 'text'}
-              hint={masked ? t('Không nhớ lại, và bị che trong lịch sử.') : null}
+              hint={masked ? t('Not remembered, and hidden in history.') : null}
               value={answers[name] ?? ''}
               onChange={put(name)}
               selectOnFocus

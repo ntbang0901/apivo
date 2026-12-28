@@ -73,22 +73,22 @@ export function ConsoleView() {
           kind="warn"
           actions={
             <Button size="sm" onClick={() => void showSecrets(false)}>
-              {t('Che lại')}
+              {t('Hide them')}
             </Button>
           }
         >
           {t(
-            'Console đang hiện giá trị bí mật. Giá trị lấy từ két thì chỉ hiện ở những lần gửi sau khi bật. Mở lại app là che như cũ.',
+            'The console is showing secret values. Values from the vault only show for sends made after this was turned on. They are hidden again when the app restarts.',
           )}
         </Banner>
       )}
       {shown.length === 0 && (
         <EmptyState
           icon={Logs}
-          title={entries.length ? t('Không có dòng nào khớp') : t('Console đang trống')}
+          title={entries.length ? t('No matching lines') : t('The console is empty')}
         >
           {!entries.length &&
-            t('Gửi một request để xem từng lượt đi về. Script in ra đây bằng console.log.')}
+            t('Send a request to see every round trip. Scripts print here with console.log.')}
         </EmptyState>
       )}
       <ContextMenu
@@ -99,12 +99,12 @@ export function ConsoleView() {
           return entry
             ? [
                 {
-                  label: t('Chép dòng này'),
+                  label: t('Copy this line'),
                   icon: Copy,
                   onSelect: () => void copyText(textOf(entry)),
                 },
                 source && {
-                  label: t('Mở {name}', { name: namedOr(source.name) }),
+                  label: t('Open {name}', { name: namedOr(source.name) }),
                   onSelect: () => openItem(source.id),
                 },
               ]

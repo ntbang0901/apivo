@@ -30,7 +30,7 @@ export function SettingsTab() {
       <div className={styles.frame}>
         <div className={styles.side}>
           <SearchField
-            label={t('Tìm cài đặt')}
+            label={t('Search settings')}
             value={query}
             onChange={setQuery}
             onKeyDown={(event) => {
@@ -39,7 +39,7 @@ export function SettingsTab() {
               setQuery('');
             }}
           />
-          <nav className={styles.pages} aria-label={t('Các trang cài đặt')}>
+          <nav className={styles.pages} aria-label={t('Settings pages')}>
             {pages.map(({ id, title, icon: Icon }) => (
               <button
                 key={id}
@@ -83,7 +83,7 @@ interface ResultsProps {
 function Results({ query, pages, onOpen, onClear }: ResultsProps) {
   return (
     <div className={`${styles.page} ${styles.results}`}>
-      <h2 className={styles.title}>{t('Kết quả cho “{query}”', { query: query.trim() })}</h2>
+      <h2 className={styles.title}>{t('Results for “{query}”', { query: query.trim() })}</h2>
       {pages.map(({ id, title, component: Page }) => (
         <section key={id} aria-label={title()} className={styles.found}>
           <button type="button" className={styles.where} onClick={() => onOpen(id)}>
@@ -99,10 +99,10 @@ function Results({ query, pages, onOpen, onClear }: ResultsProps) {
       <div className={styles.nothing}>
         <EmptyState
           icon={SearchX}
-          title={t('Không có cài đặt nào khớp')}
-          actions={<Button onClick={onClear}>{t('Thôi tìm')}</Button>}
+          title={t('No matching settings')}
+          actions={<Button onClick={onClear}>{t('Stop searching')}</Button>}
         >
-          {t('Thử một từ khác, ví dụ proxy, font chữ hay lịch sử.')}
+          {t('Try another word, such as proxy, font or history.')}
         </EmptyState>
       </div>
     </div>
@@ -140,7 +140,7 @@ export function SettingsLabel() {
   return (
     <>
       <Settings size={14} aria-hidden />
-      <span>{t('Cài đặt')}</span>
+      <span>{t('Settings')}</span>
     </>
   );
 }

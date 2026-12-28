@@ -3,7 +3,7 @@ import { expect, test } from './app';
 import { fillSample } from './sample';
 
 const address = (page: Page) =>
-  page.getByRole('combobox', { name: 'Địa chỉ' }).filter({ visible: true });
+  page.getByRole('combobox', { name: 'URL' }).filter({ visible: true });
 const rows = (page: Page) => page.getByRole('option');
 
 test('gõ một phần địa chỉ đã gửi rồi chọn bằng bàn phím, chưa chọn thì Enter vẫn gửi', async ({
@@ -25,7 +25,7 @@ test('gõ một phần địa chỉ đã gửi rồi chọn bằng bàn phím, c
   await address(page).pressSequentially('image');
   await expect(rows(page)).toHaveCount(1);
   await expect(rows(page)).toContainText('/image');
-  await expect(rows(page)).toContainText('Lịch sử');
+  await expect(rows(page)).toContainText('History');
   await expect(rows(page)).not.toContainText('bi-mat');
   await page.keyboard.press('ArrowDown');
   await expect(rows(page)).toHaveAttribute('aria-selected', 'true');
@@ -54,14 +54,14 @@ test('chọn request trong collection thì có luôn body, params và biến c�
   const row = rows(page).filter({ hasText: 'POST' });
   await expect(row).toContainText('API cửa hàng / Sách');
   const box = await row.boundingBox();
-  const send = await page.getByRole('button', { name: 'Gửi', exact: true }).boundingBox();
+  const send = await page.getByRole('button', { name: 'Send', exact: true }).boundingBox();
   expect(box && send && box.y >= send.y + send.height).toBe(true);
   await row.click();
   await expect(address(page)).toHaveValue('{{host}}/books');
   await expect(address(page)).toBeFocused();
-  await expect(page.getByRole('navigation', { name: 'Nằm trong' })).toContainText('Sách');
+  await expect(page.getByRole('navigation', { name: 'Located in' })).toContainText('Sách');
   await page.getByRole('tab', { name: 'Body' }).first().click();
-  await expect(page.getByText('Nhật ký trong tù')).toBeVisible();
+  await expect(page.getByText('Nhật ký in tù')).toBeVisible();
 
   await address(page).focus();
   await page.keyboard.press('Meta+z');

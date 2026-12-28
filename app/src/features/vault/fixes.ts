@@ -13,11 +13,11 @@ export function barredFixes(id: string, { error }: SendReport) {
   const { name, host } = barred;
   return [
     {
-      label: t('Cho phép {host} rồi gửi lại', { host }),
+      label: t('Allow {host} and send again', { host }),
       primary: true,
       run: () => void allowAndSend(id, barred),
     },
-    { label: t('Mở trong két'), run: () => openVault(name) },
+    { label: t('Open in the vault'), run: () => openVault(name) },
   ];
 }
 
@@ -32,17 +32,17 @@ export function barredRowFixes(report: SendReport, { run }: RowRedo): FixStep[] 
     const unlock = async () => {
       if ((await askToUnlock()) === true) await run();
     };
-    const label = t('Mở khóa két rồi chạy lại dòng này');
+    const label = t('Unlock the vault and rerun this row');
     return [{ label, primary: true, run: () => void unlock() }];
   }
   const all = [error?.barred, ...barred].filter((one): one is BarredView => Boolean(one));
   const hosts = new Map(all.map((one) => [`${one.name} ${one.host}`, one]));
   const allow = [...hosts.values()].map((one) => ({
-    label: t('Cho phép {host} rồi chạy lại dòng này', { host: one.host }),
+    label: t('Allow {host} and rerun this row', { host: one.host }),
     primary: true,
     run: () => void allowHost(one).then((isAllowed) => (isAllowed ? run() : undefined)),
   }));
   const [first] = all;
   if (!first) return [];
-  return [...allow, { label: t('Mở trong két'), run: () => openVault(first.name) }];
+  return [...allow, { label: t('Open in the vault'), run: () => openVault(first.name) }];
 }

@@ -57,15 +57,15 @@ async function everyFile({ path }: TestWorkspace): Promise<string> {
 }
 
 async function givePath(page: Page, path: string): Promise<void> {
-  await page.getByRole('textbox', { name: 'Đường dẫn đầy đủ' }).fill(path);
+  await page.getByRole('textbox', { name: 'Full path' }).fill(path);
   await page.keyboard.press('Enter');
 }
 
 async function importFolder(page: Page, path: string): Promise<void> {
   await page.keyboard.press('Meta+o');
-  await page.getByRole('button', { name: 'Chọn thư mục', exact: true }).click();
+  await page.getByRole('button', { name: 'Choose a folder', exact: true }).click();
   await givePath(page, path);
-  await page.getByRole('button', { name: /^Nhập \d/ }).click();
+  await page.getByRole('button', { name: /^Import \\d/ }).click();
 }
 
 async function chooseEnvironment(page: Page, name: string): Promise<void> {
@@ -73,7 +73,7 @@ async function chooseEnvironment(page: Page, name: string): Promise<void> {
   const current = page.getByRole('button', { name: `Môi trường: ${name}` });
   if (await current.isVisible()) return;
   await page.keyboard.press('Meta+e');
-  const picker = page.getByRole('dialog', { name: 'Chọn môi trường' });
+  const picker = page.getByRole('dialog', { name: 'Choose environment' });
   await picker.getByRole('button', { name, exact: true }).click();
   await expect(picker).toBeHidden();
 }
@@ -88,14 +88,14 @@ async function openRequest(page: Page, path: RegExp[]): Promise<void> {
 }
 
 async function send(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'Gửi', exact: true }).filter({ visible: true }).click();
+  await page.getByRole('button', { name: 'Send', exact: true }).filter({ visible: true }).click();
 }
 
 async function expectPassed(page: Page, count: number): Promise<void> {
   const response = page
-    .getByRole('tablist', { name: 'Các mục của response' })
+    .getByRole('tablist', { name: 'Response sections' })
     .filter({ visible: true });
-  await response.getByRole('tab', { name: /Kết quả test/ }).click();
+  await response.getByRole('tab', { name: /Test results/ }).click();
   await expect(page.getByRole('radio', { name: `Đạt ${count}` })).toBeVisible();
   await expect(page.getByRole('radio', { name: 'Hỏng 0' })).toBeVisible();
 }
@@ -119,8 +119,8 @@ const CASES: Case[] = [
     app: 'Insomnia',
     files: ['insomnia/export-v4.json'],
     environment: 'Thử',
-    login: [/Cửa hàng/, /Đăng nhập/],
-    request: [/Cửa hàng/, /Đơn hàng/, /Danh sách/],
+    login: [/Cửa hàng/, /Sign in/],
+    request: [/Cửa hàng/, /Orders/, /Danh sách/],
     replies: { '/login': { session: 's-1' }, '/v1/orders': { items: [] } },
     passed: 2,
     headers: { authorization: 'Bearer tok-moi-truong-thu-92x', 'x-folder': 'thử' },
@@ -130,8 +130,8 @@ const CASES: Case[] = [
     app: 'Hoppscotch',
     files: ['hoppscotch/collection.json', 'hoppscotch/environments.json'],
     environment: 'Thử',
-    login: [/Cửa hàng Hopp/, /Đăng nhập/],
-    request: [/Cửa hàng Hopp/, /^Đơn/, /Chi tiết/],
+    login: [/Cửa hàng Hopp/, /Sign in/],
+    request: [/Cửa hàng Hopp/, /^Đơn/, /Details/],
     replies: { '/login': { token: 'phien-hopp' }, '/orders/42': { name: 'Lan' } },
     passed: 2,
     headers: { authorization: 'Bearer phien-hopp', 'x-folder': 'có' },
@@ -141,7 +141,7 @@ const CASES: Case[] = [
     app: 'Thunder Client',
     files: ['thunder/thunder-collection_shop.json', 'thunder/thunder-environment_staging.json'],
     environment: 'Thử',
-    login: [/Kho Thunder/, /Đăng nhập/],
+    login: [/Kho Thunder/, /Sign in/],
     request: [/Kho Thunder/, /^Đơn/, /Danh sách/],
     replies: {
       '/login': { token: 'phien-thunder' },
@@ -189,7 +189,7 @@ for (const one of CASES) {
     await copyFixtures(one.files, folder, api.url);
     const page = await openApp();
     await importFolder(page, one.files[0] === 'bruno/shop' ? join(folder, 'shop') : folder);
-    const done = page.getByRole('button', { name: 'Xong', exact: true });
+    const done = page.getByRole('button', { name: 'Done', exact: true });
     await done.click();
 
     await openRequest(page, one.login);
@@ -225,11 +225,11 @@ test('file HAR có token: nhập xong không file nào trong workspace chứa n�
   await copyFixtures(['har/shop.har'], folder, 'https://shop.test');
   const page = await openApp();
   await page.keyboard.press('Meta+o');
-  await page.getByRole('button', { name: 'Chọn file', exact: true }).click();
+  await page.getByRole('button', { name: 'Choose files', exact: true }).click();
   await givePath(page, join(folder, 'shop.har'));
-  await expect(page.getByRole('switch', { name: 'Chỉ lấy lời gọi API' })).toBeVisible();
-  await page.getByRole('button', { name: /^Nhập \d/ }).click();
-  await expect(page.getByRole('button', { name: 'Xong', exact: true })).toBeVisible();
+  await expect(page.getByRole('switch', { name: 'API calls only' })).toBeVisible();
+  await page.getByRole('button', { name: /^Import \\d/ }).click();
+  await expect(page.getByRole('button', { name: 'Done', exact: true })).toBeVisible();
   const texts = await everyFile(workspace);
   expect(texts).toContain('{{');
   for (const secret of ['mat-khau-cua-Lan-8x', 'tok-Zq8-phien-lam-viec']) {
@@ -244,12 +244,12 @@ test('tìm dữ liệu Insomnia trên máy rồi nhập', async ({ openApp, brid
   await cp(join(fixtures, 'insomnia/data'), data, { recursive: true });
   const page = await openApp();
   await page.keyboard.press('Meta+o');
-  await page.getByRole('button', { name: 'Chuyển từ app khác…' }).click();
-  await page.getByRole('button', { name: 'Tìm trên máy này: Insomnia' }).click();
+  await page.getByRole('button', { name: 'Migrate from another app…' }).click();
+  await page.getByRole('button', { name: 'Look on this machine: Insomnia' }).click();
   await expect(page.getByText('1 request')).toBeVisible();
-  await page.getByRole('button', { name: /^Xem trước .*Insomnia$/ }).click();
-  await page.getByRole('button', { name: /^Nhập \d/ }).click();
-  await page.getByRole('button', { name: 'Xong', exact: true }).click();
+  await page.getByRole('button', { name: /^Preview of \.\*Insomnia$/ }).click();
+  await page.getByRole('button', { name: /^Import \\d/ }).click();
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
   await expect(page.getByRole('treeitem', { name: /Trên máy/ })).toBeVisible();
 });
 
@@ -260,10 +260,10 @@ test('cửa sổ thấp vẫn đọc được trọn lý do một file bị hỏ
   const page = await openApp();
   await page.setViewportSize({ width: 880, height: 300 });
   await page.keyboard.press('Meta+o');
-  await page.getByRole('button', { name: 'Chọn thư mục', exact: true }).click();
+  await page.getByRole('button', { name: 'Choose a folder', exact: true }).click();
   await givePath(page, folder);
   await page.getByText('hong.har').click();
-  const reason = page.getByText('Ở dòng 1, cột 30');
+  const reason = page.getByText('On line 1, column 30');
   await reason.waitFor();
   // Chữ bị khung cắt mất vẫn có kích thước, nên phải hỏi đúng điểm đó đang vẽ gì.
   const isDrawn = await reason.evaluate((element) => {

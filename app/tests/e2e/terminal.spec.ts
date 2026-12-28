@@ -2,7 +2,8 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './app';
 
 const area = (page: Page) => page.getByRole('region', { name: 'Terminal' });
-const input = (page: Page) => area(page).getByRole('textbox', { name: 'Gõ lệnh vào terminal' });
+const input = (page: Page) =>
+  area(page).getByRole('textbox', { name: 'Type a command in the terminal' });
 const screen = (page: Page) => area(page).locator('.xterm-rows');
 
 async function openTerminal(page: Page): Promise<void> {
@@ -41,24 +42,24 @@ test('nhiều terminal cạnh nhau, đóng cái đang chạy lệnh thì hỏi t
   await enter(page, 'echo một-$((1 + 1))');
   await expect(screen(page)).toContainText('một-2');
 
-  await page.getByRole('button', { name: 'Terminal mới' }).click();
+  await page.getByRole('button', { name: 'New terminal' }).click();
   await expect(screen(page)).not.toContainText('một-2');
   await expect(input(page)).toBeFocused();
   await enter(page, "sh -c 'echo hai-$((2 + 2)); sleep 1000'");
   await expect(screen(page)).toContainText('hai-4');
 
-  const tabs = page.getByRole('radiogroup', { name: 'Các terminal' }).getByRole('radio');
+  const tabs = page.getByRole('radiogroup', { name: 'Terminals' }).getByRole('radio');
   await expect(tabs).toHaveText(['sh', 'sh 2']);
   await tabs.first().click();
   await expect(screen(page)).toContainText('một-2');
   await tabs.last().click();
 
-  await page.getByRole('button', { name: 'Đóng terminal này' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Dừng lệnh đang chạy?' });
-  await dialog.getByRole('button', { name: 'Hủy' }).click();
+  await page.getByRole('button', { name: 'Close this terminal' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Stop the running command?' });
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
   await expect(tabs).toHaveCount(2);
-  await page.getByRole('button', { name: 'Đóng terminal này' }).click();
-  await dialog.getByRole('button', { name: 'Dừng và đóng' }).click();
+  await page.getByRole('button', { name: 'Close this terminal' }).click();
+  await dialog.getByRole('button', { name: 'Stop and close' }).click();
   await expect(screen(page)).toContainText('một-2');
 
   await input(page).focus();
@@ -90,7 +91,7 @@ test('bấm chuột phải lên một chữ là chọn chữ đó để sao ché
   await enter(page, 'clear; echo chanh-$((3 + 4))');
   await expect(screen(page)).toContainText('chanh-7');
   const menu = page.getByRole('menu');
-  const copy = menu.getByRole('menuitem', { name: 'Sao chép' });
+  const copy = menu.getByRole('menuitem', { name: 'Copy' });
   const rightClick = (x: number, y: number) =>
     area(page).locator('.xterm-screen').click({ button: 'right', position: { x, y } });
 
@@ -105,7 +106,7 @@ test('bấm chuột phải lên một chữ là chọn chữ đó để sao ché
 
 test('phím tắt mở rồi đóng, trả con trỏ về chỗ cũ', async ({ openApp }) => {
   const page = await openApp();
-  const button = page.getByRole('button', { name: 'Tạo collection' });
+  const button = page.getByRole('button', { name: 'Create collection' });
   await button.focus();
   await openTerminal(page);
   await page.keyboard.press('Control+`');
@@ -119,7 +120,7 @@ test('tìm và xóa màn hình bằng phím của terminal', async ({ openApp })
   await enter(page, 'echo cam; echo quýt-$((5 + 5)); echo bưởi');
   await expect(screen(page)).toContainText('quýt-10');
   await page.keyboard.press('Meta+f');
-  const search = area(page).getByRole('searchbox', { name: 'Tìm trong terminal' });
+  const search = area(page).getByRole('searchbox', { name: 'Search the terminal' });
   await expect(search).toBeFocused();
   await page.keyboard.type('quýt-10');
   // Trong các chỗ khớp, chỉ chỗ đang đứng mới có viền.

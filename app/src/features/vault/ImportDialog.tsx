@@ -15,9 +15,9 @@ import { attempt } from '../parts/items';
 import styles from './dialogs.module.css';
 
 export async function importVault(): Promise<void> {
-  await attempt(t('Chưa đọc được file két'), async () => {
+  await attempt(t("Couldn't read the vault file"), async () => {
     const [path] = await platform.pickFiles({
-      title: t('Chọn file két xuất từ {app} hoặc Postman'),
+      title: t('Choose a vault file exported from {app} or Postman'),
       types: [{ name: 'JSON', extensions: ['json'] }],
     });
     if (!path) return;
@@ -54,12 +54,18 @@ function ImportDialog({ path, first, close }: Props) {
       if (!done) return;
       close();
       const { added, replaced, kept } = done;
-      toast(t('Đã nhập {count} mục vào két', { count: added + replaced }), {
+      toast(t('Imported {count} {count:item|items} into the vault', { count: added + replaced }), {
         kind: 'ok',
         description:
           [
-            replaced > 0 && t('{count} mục trùng tên đã được thay.', { count: replaced }),
-            kept > 0 && t('{count} mục trùng tên giữ nguyên như cũ.', { count: kept }),
+            replaced > 0 &&
+              t('{count} {count:item|items} with the same name {count:was|were} replaced.', {
+                count: replaced,
+              }),
+            kept > 0 &&
+              t('{count} {count:item|items} with the same name {count:was|were} kept as before.', {
+                count: kept,
+              }),
           ]
             .filter(Boolean)
             .join(' ') || undefined,
@@ -75,16 +81,16 @@ function ImportDialog({ path, first, close }: Props) {
     return (
       <Dialog
         key="password"
-        title={t('Mở file két')}
-        description={t('File này được mã hóa. Gõ mật khẩu đã đặt lúc xuất.')}
-        submitLabel={t('Mở file')}
+        title={t('Open the vault file')}
+        description={t('This file is encrypted. Type the password set when it was exported.')}
+        submitLabel={t('Open file')}
         submitDisabled={!password}
         busy={busy}
         onClose={close}
         onSubmit={() => void submit()}
       >
         <TextField
-          label={t('Mật khẩu của file')}
+          label={t('File password')}
           type="password"
           value={password}
           onChange={(text) => {
@@ -100,8 +106,8 @@ function ImportDialog({ path, first, close }: Props) {
     <Dialog
       key="preview"
       size="md"
-      title={t('Nhập vào két')}
-      submitLabel={t('Nhập {count} mục', {
+      title={t('Import into the vault')}
+      submitLabel={t('Import {count} {count:item|items}', {
         count: onTaken === 'keep' ? items.length - taken : items.length,
       })}
       submitDisabled={!items.length || (onTaken === 'keep' && taken === items.length)}
@@ -111,10 +117,10 @@ function ImportDialog({ path, first, close }: Props) {
     >
       {problem && <Banner kind="error">{problem}</Banner>}
       {items.length === 0 && (
-        <p className={styles.words}>{t('Trong file không có mục nào nhập được.')}</p>
+        <p className={styles.words}>{t('There is nothing to import in this file.')}</p>
       )}
       {items.length > 0 && (
-        <section className={styles.preview} aria-label={t('Các mục trong file')}>
+        <section className={styles.preview} aria-label={t('Items in the file')}>
           <ul>
             {items.map(({ name, hasValue, domains, taken }) => (
               <li key={name}>
@@ -122,8 +128,8 @@ function ImportDialog({ path, first, close }: Props) {
                   {name}
                 </span>
                 {domains.length > 0 && <span className={styles.aside}>{domains.join(', ')}</span>}
-                {!hasValue && <Badge>{t('Chưa có giá trị')}</Badge>}
-                {taken && <Badge tone="warn">{t('Trùng tên')}</Badge>}
+                {!hasValue && <Badge>{t('No value yet')}</Badge>}
+                {taken && <Badge tone="warn">{t('Same name')}</Badge>}
               </li>
             ))}
           </ul>
@@ -131,13 +137,15 @@ function ImportDialog({ path, first, close }: Props) {
       )}
       {taken > 0 && (
         <div className={styles.row}>
-          <span>{t('{count} mục đã có trong két:', { count: taken })}</span>
+          <span>
+            {t('{count} {count:item is|items are} already in the vault:', { count: taken })}
+          </span>
           <Segmented
-            label={t('Mục trùng tên')}
+            label={t('Items with the same name')}
             value={onTaken}
             options={[
-              { value: 'keep', label: t('Giữ bản trong két') },
-              { value: 'replace', label: t('Lấy bản trong file') },
+              { value: 'keep', label: t('Keep the vault version') },
+              { value: 'replace', label: t("Use the file's version") },
             ]}
             onChange={setOnTaken}
           />
@@ -145,7 +153,7 @@ function ImportDialog({ path, first, close }: Props) {
       )}
       {skipped.length > 0 && (
         <Banner kind="warn">
-          {t('{count} dòng không nhập được:', { count: skipped.length })}
+          {t("{count} {count:entry|entries} can't be imported:", { count: skipped.length })}
           {skipped.map(({ name, reason }, index) => (
             <div key={index}>{name ? `${name}: ${sentence(reason)}` : sentence(reason)}</div>
           ))}

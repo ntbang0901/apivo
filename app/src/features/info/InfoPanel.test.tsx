@@ -88,10 +88,10 @@ describe('khung thông tin', () => {
     open(FACTS);
     expect(await screen.findByText('API/Sach.yaml')).toBeVisible();
     expect(screen.getByText('2 KB')).toBeVisible();
-    expect(screen.getByText('File này chưa được commit lần nào.')).toBeVisible();
-    await userEvent.click(screen.getByRole('button', { name: 'Chép đường dẫn' }));
+    expect(screen.getByText('This file has never been committed.')).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Copy path' }));
     expect(copy).toHaveBeenCalledWith('/nha/kho/API/Sach.yaml');
-    await userEvent.click(screen.getByRole('button', { name: 'Chép ID' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Copy ID' }));
     expect(copy).toHaveBeenLastCalledWith('sach');
   });
 
@@ -112,8 +112,8 @@ describe('khung thông tin', () => {
 
   it('không nói chưa commit khi không biết, và không nhắc Git khi chẳng có repo nào', async () => {
     open({ ...FACTS, git: { state: 'unknown' } });
-    expect(await screen.findByText(/^Chưa hỏi được Git/)).toBeVisible();
-    expect(screen.queryByText('File này chưa được commit lần nào.')).toBeNull();
+    expect(await screen.findByText(/^Couldn't ask Git/)).toBeVisible();
+    expect(screen.queryByText('This file has never been committed.')).toBeNull();
     cleanup();
     open({ ...FACTS, git: { state: 'outside' } });
     expect(await screen.findByText('API/Sach.yaml')).toBeVisible();
@@ -133,12 +133,12 @@ describe('khung thông tin', () => {
       }),
     ];
     open(FACTS, levels, { headers: [blankField({ name: 'accept', value: 'của tôi' })] });
-    const section = await screen.findByRole('region', { name: 'Nhận từ cấp trên' });
+    const section = await screen.findByRole('region', { name: 'Inherited' });
     expect(within(section).getByText('Bearer Token')).toBeVisible();
     expect(within(section).getByText('X-Client')).toBeVisible();
     expect(within(section).queryByText('Accept')).toBeNull();
-    expect(within(section).getByText('trước khi gửi')).toBeVisible();
-    expect(within(section).getByText('Chờ tối đa')).toBeVisible();
+    expect(within(section).getByText('pre-request')).toBeVisible();
+    expect(within(section).getByText('Wait at most')).toBeVisible();
   });
 
   it('WebSocket cũng nhận header, xác thực và script chạy trước, không có script sau response', async () => {
@@ -148,9 +148,9 @@ describe('khung thông tin', () => {
       scripts: { beforeRequest: 'pm', afterResponse: 'pm' },
     });
     open(FACTS, [above], {}, socket({ name: 'Giá' }));
-    const section = await screen.findByRole('region', { name: 'Nhận từ cấp trên' });
+    const section = await screen.findByRole('region', { name: 'Inherited' });
     expect(within(section).getByText('Bearer Token')).toBeVisible();
     expect(within(section).getByText('X-Client')).toBeVisible();
-    expect(within(section).getByText('trước khi gửi')).toBeVisible();
+    expect(within(section).getByText('pre-request')).toBeVisible();
   });
 });

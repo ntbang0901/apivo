@@ -163,7 +163,7 @@ export function Tree() {
           })}
         </div>
         {!rows.length && isFiltering(filter) && (
-          <p className={styles.none}>{t('Không có gì khớp')}</p>
+          <p className={styles.none}>{t('Nothing matches')}</p>
         )}
       </div>
     </ContextMenu>

@@ -28,33 +28,31 @@ async function load(): Promise<void> {
 }
 
 function announce({ environment, path }: WatchedEnvFile): void {
-  toast(t('File {file} đã đổi', { file: fileNameOf(path) }), {
-    description: t('Môi trường “{name}” vẫn đang giữ giá trị cũ.', {
+  toast(t('{file} has changed', { file: fileNameOf(path) }), {
+    description: t('The environment “{name}” still has the old values.', {
       name: nodeOf(environment)?.name ?? '',
     }),
-    action: { label: t('Cập nhật'), run: () => void updateFromFile(environment) },
+    action: { label: t('Update'), run: () => void updateFromFile(environment) },
   });
 }
 
 /** Lấy giá trị mới từ file. Trả về `true` khi xong. */
 export async function updateFromFile(environment: string): Promise<boolean> {
-  const done = await attempt(t('Chưa cập nhật được'), () =>
-    call('envFile.update', { environment }),
-  );
+  const done = await attempt(t('Could not update'), () => call('envFile.update', { environment }));
   if (!done) return false;
   await load();
   toast(
-    t('Đã cập nhật {count} biến của “{name}”', {
+    t('Updated {count} {count:variable|variables} of “{name}”', {
       count: done.changes,
       name: nodeOf(environment)?.name ?? '',
     }),
-    { kind: 'ok', action: { label: t('Hoàn tác'), run: () => void undoImport(done) } },
+    { kind: 'ok', action: { label: t('Undo'), run: () => void undoImport(done) } },
   );
   return true;
 }
 
 export async function stopWatching(environment: string): Promise<void> {
-  await attempt(t('Chưa thôi theo dõi được'), async () => {
+  await attempt(t('Could not stop watching'), async () => {
     await call('envFile.forget', { environment });
     await load();
   });

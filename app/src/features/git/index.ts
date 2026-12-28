@@ -26,10 +26,10 @@ import { chooseBranch } from './BranchDialog';
 import { MESSAGE } from './CommitBox';
 import { ConflictsLabel, ConflictsTab } from './ConflictsTab';
 import { DiffLabel, DiffTab } from './DiffTab';
-import { english } from './english';
 import { GitStatusItem } from './GitStatus';
 import { GitView } from './GitView';
 import { pickedChanges, useGit, watchGit } from './state';
+import { vietnamese } from './vietnamese';
 
 watchGit();
 startAuto();
@@ -52,12 +52,12 @@ const command = (
 
 export const git: Feature = {
   id: 'git',
-  english,
+  vietnamese,
   sidebar: [
     { id: 'git', title: () => 'Git', icon: GitBranch, order: 10, place: 'tab', component: GitView },
   ],
   status: [
-    { id: 'git', title: () => t('Nhánh Git'), side: 'left', order: 15, component: GitStatusItem },
+    { id: 'git', title: () => t('Git branch'), side: 'left', order: 15, component: GitStatusItem },
   ],
   tabs: [
     { type: 'gitDiff', component: DiffTab, label: DiffLabel },
@@ -65,11 +65,11 @@ export const git: Feature = {
       type: 'gitConflicts',
       component: ConflictsTab,
       label: ConflictsLabel,
-      name: () => t('Xung đột'),
+      name: () => t('Conflict'),
     },
   ],
   commands: [
-    command('view.git', () => t('Mở mục Git'), {
+    command('view.git', () => t('Open Git'), {
       icon: GitBranch,
       shortcut: 'Mod+Shift+G',
       menu: ['view', 305],
@@ -81,44 +81,44 @@ export const git: Feature = {
       menu: ['file', 420],
       run: () => (pickedChanges().length && useGit.getState().message ? commit() : writeMessage()),
     }),
-    command('git.sync', () => t('Git: đồng bộ (commit, pull, push)'), {
+    command('git.sync', () => t('Git: sync (commit, pull, push)'), {
       icon: RefreshCw,
       enabled: hasRemote,
       menu: ['file', 421],
       run: () => sync(),
     }),
-    command('git.pull', () => t('Git: lấy về (pull)'), {
+    command('git.pull', () => t('Git: pull'), {
       icon: ArrowDownToLine,
       enabled: () => hasRemote() && Boolean(status()?.upstream),
       menu: ['file', 422],
       run: () => pull(),
     }),
-    command('git.push', () => t('Git: đẩy lên (push)'), {
+    command('git.push', () => t('Git: push'), {
       icon: ArrowUpFromLine,
       enabled: hasRemote,
       menu: ['file', 423],
       run: () => push(),
     }),
-    command('git.fetch', () => t('Git: hỏi remote có gì mới (fetch)'), {
+    command('git.fetch', () => t('Git: fetch from the remote'), {
       enabled: hasRemote,
       run: () => fetchRemote(),
     }),
-    command('git.branch', () => t('Git: chuyển hoặc tạo nhánh…'), {
+    command('git.branch', () => t('Git: switch or create a branch…'), {
       icon: GitBranch,
       enabled: () => Boolean(status()?.head),
       run: () => chooseBranch(),
     }),
-    command('git.request', () => t('Git: mở trang tạo pull request'), {
+    command('git.request', () => t('Git: open the pull request page'), {
       icon: GitPullRequestArrow,
       enabled: () => hasRemote() && Boolean(status()?.branch),
       run: () => openRequestPage(),
     }),
-    command('git.conflicts', () => t('Git: giải quyết xung đột'), {
+    command('git.conflicts', () => t('Git: resolve conflicts'), {
       icon: GitMerge,
       enabled: () => Boolean(status()?.operation),
       run: () => openConflicts(),
     }),
-    command('git.init', () => t('Khởi tạo Git cho workspace'), {
+    command('git.init', () => t('Initialize Git for this workspace'), {
       enabled: () => status()?.state === 'none' && !useSession.getState().workspace?.scratch,
       run: () => init(),
     }),

@@ -37,9 +37,9 @@ export async function take({ name, path }: Source, wanted: TreeNode[]): Promise<
   const [only] = ids;
   if (only && ids.length === 1) openItem(only);
   undoable(
-    t('Đã thêm {count} mục từ {name}', { count: ids.length, name }),
+    t('Added {count} {count:item|items} from {name}', { count: ids.length, name }),
     () =>
-      attempt(t('Chưa hoàn tác được'), () =>
+      attempt(t("Couldn't undo"), () =>
         call('item.undoTransfer', { from: path, created, trash: [], files }),
       ),
     { description: leftBehind(secrets, 0, kept) },

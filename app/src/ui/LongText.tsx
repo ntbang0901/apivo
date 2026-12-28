@@ -26,7 +26,9 @@ export function LongText({ text, limit = 160 }: Props) {
           setOpen(!open);
         }}
       >
-        {open ? t('Thu gọn') : t('Hiện hết {count} ký tự', { count: formatNumber(text.length) })}
+        {open
+          ? t('Show less')
+          : t('Show all {count} characters', { count: formatNumber(text.length) })}
       </button>
     </>
   );

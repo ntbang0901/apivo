@@ -29,29 +29,29 @@ export const DomainPane = memo(function DomainPane({ domain }: { domain: Domain 
           {name}
         </h2>
         <Button size="sm" icon={Plus} onClick={() => void askForCookie(name)}>
-          {t('Thêm cookie')}
+          {t('Add cookie')}
         </Button>
         <Button size="sm" icon={ClipboardPaste} onClick={() => void askForText(name)}>
-          {t('Dán…')}
+          {t('Paste…')}
         </Button>
         <Menu
           align="end"
           items={[
             {
-              label: t('Chép thành header Cookie'),
+              label: t('Copy as Cookie header'),
               icon: ClipboardCopy,
               disabled: !cookies.length,
               onSelect: () => copyHeader(cookies),
             },
             {
-              label: t('Xuất tên miền này…'),
+              label: t('Export this domain…'),
               icon: Download,
               disabled: !cookies.length,
               onSelect: () => void exportCookies(name),
             },
             '-',
             {
-              label: t('Xóa mọi cookie của tên miền này'),
+              label: t('Delete all cookies of this domain'),
               icon: Trash2,
               danger: true,
               disabled: !cookies.length,
@@ -59,13 +59,13 @@ export const DomainPane = memo(function DomainPane({ domain }: { domain: Domain 
             },
           ]}
         >
-          <IconButton label={t('Việc khác với tên miền này')} icon={MoreHorizontal} size="sm" />
+          <IconButton label={t('More actions for this domain')} icon={MoreHorizontal} size="sm" />
         </Menu>
       </header>
       {cookies.length ? (
         <CookieTable cookies={cookies} />
       ) : (
-        <EmptyState icon={Cookie} title={t('Chưa có cookie nào cho {name}', { name })} />
+        <EmptyState icon={Cookie} title={t('No cookies for {name} yet', { name })} />
       )}
     </section>
   );

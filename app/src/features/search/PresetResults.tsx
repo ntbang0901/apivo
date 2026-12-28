@@ -11,12 +11,12 @@ const open = ({ preset }: PresetHit) =>
 export function PresetResults({ found }: { found: PresetHit[] }) {
   if (!found.length) return null;
   return (
-    <ul className={styles.presets} aria-label={t('Mẫu header khớp')}>
+    <ul className={styles.presets} aria-label={t('Matching header presets')}>
       {found.map((one) => (
         <li key={one.preset.id}>
           <button type="button" onClick={() => open(one)}>
             <span className={styles.name}>
-              {t('Mẫu header “{name}”', { name: one.preset.name })}
+              {t('Header preset “{name}”', { name: one.preset.name })}
             </span>
             {one.hits.slice(0, 3).map((hit) => (
               <span key={hit.pointer + hit.from} className={styles.where}>
