@@ -131,6 +131,7 @@ describe('mock từ dataset', () => {
     render(dialog);
     act(() => void newMock('data'));
     await userEvent.click(await screen.findByRole('radio', { name: 'Dataset' }));
+    expect(screen.getByRole('dialog')).toHaveTextContent('đi vào Git');
     await userEvent.click(screen.getByRole('button', { name: 'Dựng và chạy' }));
     await waitFor(() =>
       expect(engine.paramsOf('mock.make')).toEqual([{ from: { type: 'dataset', id: 'ds-1' } }]),
@@ -153,7 +154,12 @@ describe('mock từ dataset', () => {
     if (!node) throw new Error('thiếu dataset');
     const [entry] = datasetEntries([node]);
     expect(entry).toMatchObject({ label: 'Dựng mock' });
+    render(dialog);
     act(() => (entry as { onSelect: () => void }).onSelect());
+    const asked = await screen.findByRole('dialog', { name: 'Dựng mock từ Cửa hàng?' });
+    expect(asked).toHaveTextContent('đi vào Git');
+    expect(engine.paramsOf('mock.make')).toEqual([]);
+    await userEvent.click(within(asked).getByRole('button', { name: 'Dựng mock' }));
     await waitFor(() =>
       expect(engine.paramsOf('mock.make')).toEqual([{ from: { type: 'dataset', id: 'ds-1' } }]),
     );

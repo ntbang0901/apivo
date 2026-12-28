@@ -374,6 +374,8 @@ test('dựng mock từ dataset, code hỏi được dataset đó', async ({ open
   await page.getByRole('button', { name: 'Dữ liệu', exact: true }).first().click();
   await button(page, 'Cửa hàng').click({ button: 'right' });
   await page.getByRole('menuitem', { name: 'Dựng mock' }).click();
+  // Dữ liệu được chép vào code trong Git, nên app hỏi trước.
+  await page.getByRole('dialog').getByRole('button', { name: 'Dựng mock' }).click();
   const url = await urlOn(page);
   await expect.poll(() => text(request, `${url}/khach/2`)).toContain('Bình');
   const added = await request.post(`${url}/khach`, { data: { ten: 'Chi' } });

@@ -4,9 +4,11 @@ import { platform } from '@/platform';
 import { useTree } from '@/state/tree';
 import { Button, IconButton } from '@/ui/Button';
 import { namedOr } from '@/ui/ItemName';
+import { Banner } from '@/ui/Notice';
 import { Select } from '@/ui/Select';
 import { Field, TextField } from '@/ui/TextField';
 import { Segmented } from '@/ui/Toggle';
+import { copiesData } from '../make';
 import styles from '../NewMock.module.css';
 
 /** Dữ liệu cho mock: file trên máy, hoặc một dataset của workspace. */
@@ -59,6 +61,7 @@ export function DataSource({
           </p>
         </>
       )}
+      <Banner kind="warn">{copiesData()}</Banner>
     </>
   );
 }

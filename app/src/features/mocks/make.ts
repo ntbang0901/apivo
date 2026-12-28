@@ -13,6 +13,12 @@ import { showSection, startMock } from './state';
  * Dựng mock rồi mở trang của nó, đã chạy sẵn: từ collection tới URL gọi được là một lần bấm.
  * `open: false` để người dùng ở lại chỗ đang làm, ví dụ đang cấu hình một lần chạy.
  */
+/** Mock dựng từ dữ liệu chép vài dòng đầu vào file code, nên phải nói trước khi tạo. */
+export const copiesData = (): string =>
+  t(
+    'Các dòng đầu được chép vào file .js của mock, và file đó đi vào Git. Đừng dùng dữ liệu thật của người khác.',
+  );
+
 export async function makeMock(
   from: MakeFrom,
   { open = true, code }: { open?: boolean; code?: { mode: MockMode; sync: boolean } } = {},

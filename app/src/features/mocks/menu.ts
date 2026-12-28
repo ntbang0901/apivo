@@ -14,8 +14,9 @@ import { duplicateItems, removeItems, revealFile } from '@/features/parts/items'
 import { t } from '@/i18n';
 import { openItem } from '@/state/tabs';
 import { nameOf, nodeOf } from '@/state/tree';
+import { confirm } from '@/ui/dialogs';
 import type { MenuEntry } from '@/ui/Menu';
-import { makeMock, mocksOf } from './make';
+import { copiesData, makeMock, mocksOf } from './make';
 import { copyUrl, runningMock, startMock, stopMock, useMocks } from './state';
 import { toCode } from './toCode';
 
@@ -70,6 +71,13 @@ export function collectionEntries(nodes: TreeNode[]): MenuEntry[] {
 export function datasetEntries(nodes: TreeNode[]): MenuEntry[] {
   const [node] = nodes;
   if (!node || node.problem) return [];
-  const make = () => void makeMock({ type: 'dataset', id: node.id });
-  return [{ label: t('Dựng mock'), icon: Server, onSelect: make }];
+  const make = async () => {
+    const isAgreed = await confirm({
+      title: t('Dựng mock từ {name}?', { name: nameOf(node) }),
+      message: copiesData(),
+      confirmLabel: t('Dựng mock'),
+    });
+    if (isAgreed) await makeMock({ type: 'dataset', id: node.id });
+  };
+  return [{ label: t('Dựng mock'), icon: Server, onSelect: () => void make() }];
 }
