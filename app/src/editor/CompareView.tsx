@@ -114,8 +114,14 @@ export function CompareView(props: Props) {
       const frame = box.current;
       if (!editor || !frame) return;
       const { doc } = editor.state;
-      const { top, height } = editor.lineBlockAt(doc.line(Math.min(line, doc.lines)).from);
-      frame.scrollTop = top - (frame.clientHeight - height) / 2;
+      const at = doc.line(Math.min(line, doc.lines)).from;
+      // Dòng cũ nằm chung khối với dòng mới và đứng trên nó, nên phải canh theo đáy khối.
+      const scroll = () => {
+        frame.scrollTop = editor.lineBlockAt(at).bottom - frame.clientHeight * 0.75;
+      };
+      scroll();
+      // Chiều cao của những dòng chưa vẽ mới chỉ là số đoán, vẽ xong thì canh lại.
+      requestAnimationFrame(() => editor.dom.isConnected && scroll());
     },
   }));
   const look = {
