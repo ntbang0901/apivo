@@ -125,6 +125,18 @@ it('tên mục bên trái, trạng thái kết nối nằm cùng hàng đầu', 
   expect(tabs.map((tab) => tab.textContent)).toEqual(['Tin nhắn', 'Bắt tay']);
 });
 
+it('đang lấy giá trị từ kho ngoài lúc nối thì nói đang đợi kho nào', async () => {
+  const fake = engine({ state: 'connecting', since: null });
+  open();
+  await click('Nối');
+  expect(await screen.findByText('Đang nối…')).toBeInTheDocument();
+  const reading = { type: 'readingStore', send: fake.session(), store: 'Vault công ty' } as const;
+  act(() => fake.emit({ ...reading, done: false }));
+  expect(screen.getByText('Đang lấy giá trị từ kho “Vault công ty”…')).toBeInTheDocument();
+  act(() => fake.emit({ ...reading, done: true }));
+  expect(screen.getByText('Đang nối…')).toBeInTheDocument();
+});
+
 it('chưa nối mà bấm gửi thì nối trước rồi gửi đúng tin đang soạn', async () => {
   const fake = engine();
   open(socket({ message: { type: 'json', text: '{"chào": 1}' } }));

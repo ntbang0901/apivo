@@ -12,13 +12,15 @@ import type { Live } from './store';
 /** Kết nối đang ở đâu, và việc làm được ngay với nó. */
 export function Status({ id, live }: { id: string; live: Live }) {
   const { view } = live;
+  const store = live.stores?.[0];
   return (
     <div className={styles.status} data-state={view.state} role="status">
       {/* Đã nối thì viên chữ xanh đã nói. */}
       {view.state !== 'open' && (
         <span className={clsx(styles.dot, styles[view.state])} aria-hidden />
       )}
-      {view.state === 'connecting' && <span>{t('Đang nối…')}</span>}
+      {view.state === 'connecting' && !store && <span>{t('Đang nối…')}</span>}
+      {store && <span>{t('Đang lấy giá trị từ kho “{store}”…', { store })}</span>}
       {view.state === 'open' && <Connected live={live} />}
       {view.state === 'waiting' && <Waiting id={id} live={live} />}
       {view.state === 'closed' && <Closed id={id} live={live} />}

@@ -282,6 +282,18 @@ describe('gọi', () => {
     expect(screen.getByRole('tab', { name: 'Các tin' })).toHaveAttribute('aria-selected', 'true');
   });
 
+  it('đang lấy giá trị từ kho ngoài thì nói đang đợi kho nào', async () => {
+    show({ method: 'shop.v1.Orders/Chat' });
+    await screen.findByText('hai chiều');
+    await userEvent.click(button('Gọi'));
+    await screen.findByRole('button', { name: /^Hủy/ });
+    const send = engine.paramsOf('grpc.call')[0]?.send ?? '';
+    act(() => engine.emit({ type: 'readingStore', send, store: 'Vault', done: false }));
+    expect(screen.getByText('Đang lấy giá trị từ kho “Vault”…')).toBeInTheDocument();
+    act(() => engine.emit({ type: 'readingStore', send, store: 'Vault', done: true }));
+    expect(screen.queryByText(/Đang lấy giá trị từ kho/)).toBeNull();
+  });
+
   it('rời workspace hay đóng cửa sổ thì hủy các lời gọi đang mở', async () => {
     show({ method: 'shop.v1.Orders/Chat' });
     await screen.findByText('hai chiều');

@@ -153,6 +153,7 @@ export const en: Dictionary = {
   'Không mở được loại tab này': "This kind of tab can't be opened",
   'Các mục chính': 'Main sections',
   'Chưa tạo được': "Couldn't create it",
+  'Đang lấy giá trị từ kho “{store}”…': 'Reading a value from “{store}”…',
   'Lưu vào': 'Save to',
   'Tìm collection hoặc folder': 'Find a collection or folder',
   'Collection mới': 'New collection',

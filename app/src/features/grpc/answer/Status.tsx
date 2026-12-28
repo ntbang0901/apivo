@@ -12,7 +12,12 @@ import styles from './Answer.module.css';
 export function Status({ id }: { id: string }) {
   const report = useSends((state) => state.reports[id]);
   const isRunning = useCalls((state) => id in state.running);
-  if (isRunning) return <Badge>{t('Đang gọi')}</Badge>;
+  const store = useSends((state) => state.sending[id]?.stores?.[0]);
+  if (isRunning) {
+    return (
+      <Badge>{store ? t('Đang lấy giá trị từ kho “{store}”…', { store }) : t('Đang gọi')}</Badge>
+    );
+  }
   if (!report) return null;
   const result = report.response ? report.grpc : null;
   if (!result) {

@@ -18,7 +18,6 @@ export const english: Dictionary = {
   'Đang chờ server trả lời…': 'Waiting for the server…',
   'Đã gửi, đang chờ server trả lời…': 'Sent. Waiting for the server…',
   'Đang chuẩn bị gửi…': 'Preparing the request…',
-  'Đang lấy giá trị từ kho “{store}”…': 'Reading a value from “{store}”…',
   'Đang kết nối tới {to}…': 'Connecting to {to}…',
   'Máy này chưa trả lời. Có thể nó đang tắt, hoặc mạng bạn đang dùng không tới được nó: hãy kiểm tra VPN và tường lửa.':
     "This host hasn't answered yet. It may be down, or your network can't reach it. Check your VPN and firewall.",

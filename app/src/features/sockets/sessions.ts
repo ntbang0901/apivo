@@ -4,7 +4,7 @@ import { call, currentWorkspace } from '@/engine/client';
 import { onEngine } from '@/state/events';
 import { beforeLeaving } from '@/state/farewell';
 import { readOwn } from '@/state/own';
-import { noteSend } from '@/state/send';
+import { noteSend, storesAfter } from '@/state/send';
 import { useSession } from '@/state/session';
 import { allTabs, type TabData, useTabs } from '@/state/tabs';
 import { release } from './live';
@@ -70,6 +70,13 @@ onEngine('socketChanged', ({ session, state, retry, closed, heartbeat, step }) =
   const view = { ...live.view, state, retry, closed, heartbeat, step };
   put(id, { ...rest, view, ...(isClosing && state === 'open' && { isClosing }) });
   if (live.view.state !== state && (state === 'open' || state === 'closed')) void refetch(session);
+});
+
+onEngine('readingStore', ({ send, store, done }) => {
+  const found = tabOf(send);
+  if (!found) return;
+  const [id, live] = found;
+  put(id, { ...live, stores: storesAfter(live.stores ?? [], store, done) });
 });
 
 onEngine('resync', () => void restore());

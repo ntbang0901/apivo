@@ -10,6 +10,8 @@ export interface Live {
   view: SocketView;
   /** Câu trả lời đã điền lúc nối, để mỗi tin gửi sau đó không hỏi lại. */
   answers?: Record<string, string>;
+  /** Tên những kho bí mật ngoài đang được đợi trả giá trị. */
+  stores?: string[];
   /** Đã đồng ý gửi tin vào môi trường thật trong lần nối này. */
   isConfirmed?: boolean;
   /** Đã xin ngắt mà server chưa chào lại. */

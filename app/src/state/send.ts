@@ -232,11 +232,14 @@ function advance(send: string, step: (current: Sending) => Partial<Sending>): vo
 
 onEngine('sending', ({ send, connecting }) => advance(send, () => ({ connecting })));
 
+/** Tên những kho đang được đợi, sau một tin bắt đầu hay xong việc đọc một kho. */
+export function storesAfter(stores: string[], store: string, done: boolean): string[] {
+  const at = stores.indexOf(store);
+  return done ? stores.filter((_, index) => index !== at) : [...stores, store];
+}
+
 onEngine('readingStore', ({ send, store, done }) =>
-  advance(send, ({ stores = [] }) => {
-    const at = stores.indexOf(store);
-    return { stores: done ? stores.filter((_, index) => index !== at) : [...stores, store] };
-  }),
+  advance(send, ({ stores = [] }) => ({ stores: storesAfter(stores, store, done) })),
 );
 
 onEngine('receiving', ({ send, id, turn, bytes, events, done }) => {

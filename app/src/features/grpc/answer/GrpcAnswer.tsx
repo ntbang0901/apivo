@@ -19,6 +19,7 @@ import { Status } from './Status';
 export function GrpcAnswer({ id }: { id: string }) {
   const report = useSends((state) => state.reports[id]);
   const running = useCalls((state) => state.running[id]);
+  const store = useSends((state) => state.sending[id]?.stores?.[0]);
   const sections = sectionsFor('responseSections', 'grpc');
   const { current, choose } = useOpenSection('grpc-response', id, sections);
   const keys = useShortcut('request.send');
@@ -26,7 +27,13 @@ export function GrpcAnswer({ id }: { id: string }) {
   if (!current) {
     return isSlow ? (
       <div role="status" className={styles.stream}>
-        <EmptyState title={t('Đã gửi, đang chờ server trả lời…')} />
+        <EmptyState
+          title={
+            store
+              ? t('Đang lấy giá trị từ kho “{store}”…', { store })
+              : t('Đã gửi, đang chờ server trả lời…')
+          }
+        />
       </div>
     ) : (
       <EmptyState icon={SendHorizontal} title={t('Kết quả sẽ hiện ở đây')}>
