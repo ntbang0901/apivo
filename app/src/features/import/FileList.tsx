@@ -119,6 +119,9 @@ function FileRow({ id, file, top, on, isCurrent }: RowProps) {
   const { error } = file;
   const noted = file.notes.length + file.unlisted;
   const start = name.lastIndexOf('/') + 1;
+  const about = error
+    ? t('Không đọc được')
+    : [file.formatName, describeCounts(file.counts)].filter(Boolean).join(' · ');
   return (
     // biome-ignore lint/a11y/useKeyWithClickEvents: phím được nghe ở cả danh sách
     <div
@@ -143,10 +146,8 @@ function FileRow({ id, file, top, on, isCurrent }: RowProps) {
           {start > 0 && <span className={styles.folder}>{name.slice(0, start)}</span>}
           <span className={styles.file}>{name.slice(start)}</span>
         </div>
-        <div className={clsx(styles.about, error && styles.broken)}>
-          {error
-            ? t('Không đọc được')
-            : [file.formatName, describeCounts(file.counts)].filter(Boolean).join(' · ')}
+        <div className={clsx(styles.about, error && styles.broken)} title={about}>
+          {about}
         </div>
       </div>
       {error ? (
