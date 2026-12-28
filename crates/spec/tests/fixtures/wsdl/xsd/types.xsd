@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <xs:schema targetNamespace="urn:kho:types" xmlns:xs="http://www.w3.org/2001/XMLSchema"
     xmlns:k="urn:kho:types" elementFormDefault="qualified">
-  <xs:include schemaLocation="ma.xsd"/>
+  <xs:include schemaLocation="codes.xsd"/>
   <xs:element name="hang" type="k:Hang"/>
   <xs:complexType name="Hang">
     <xs:sequence>

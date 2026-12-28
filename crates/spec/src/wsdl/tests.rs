@@ -4,17 +4,17 @@ use serde_json::{Value, json};
 
 use crate::{collection::tests::import_with, testing::Folder};
 
-const KHO: &str = include_str!("../../tests/fixtures/wsdl/kho.wsdl");
+const KHO: &str = include_str!("../../tests/fixtures/wsdl/warehouse.wsdl");
 const TYPES: &str = include_str!("../../tests/fixtures/wsdl/xsd/types.xsd");
-const MA: &str = include_str!("../../tests/fixtures/wsdl/xsd/ma.xsd");
+const MA: &str = include_str!("../../tests/fixtures/wsdl/xsd/codes.xsd");
 const RPC: &str = include_str!("../../tests/fixtures/wsdl/rpc.wsdl");
-const HAI: &str = include_str!("../../tests/fixtures/wsdl/hai.wsdl");
+const HAI: &str = include_str!("../../tests/fixtures/wsdl/wsdl2.wsdl");
 
-fn kho() -> Folder {
+fn warehouse() -> Folder {
     Folder::new(&[
-        ("kho.wsdl", KHO),
+        ("warehouse.wsdl", KHO),
         ("xsd/types.xsd", TYPES),
-        ("xsd/ma.xsd", MA),
+        ("xsd/codes.xsd", MA),
     ])
 }
 
@@ -58,7 +58,7 @@ fn notes(bundle: &Bundle) -> String {
 
 #[test]
 fn a_service_becomes_one_request_per_operation_with_its_envelope() {
-    let bundle = import(&kho(), "kho.wsdl", json!({}));
+    let bundle = import(&warehouse(), "warehouse.wsdl", json!({}));
     let collection = &bundle.collections[0];
     assert_eq!(collection.doc.name(), "KhoService");
     let folders: Vec<&str> = collection
@@ -110,11 +110,11 @@ fn security_and_addressing_asked_by_policy_are_put_in_the_envelope() {
   <wsdl:service"#;
     let text: &'static str = KHO.replacen("<wsdl:service", policy, 1).leak();
     let folder = Folder::new(&[
-        ("kho.wsdl", text),
+        ("warehouse.wsdl", text),
         ("xsd/types.xsd", TYPES),
-        ("xsd/ma.xsd", MA),
+        ("xsd/codes.xsd", MA),
     ]);
-    let bundle = import(&folder, "kho.wsdl", json!({}));
+    let bundle = import(&folder, "warehouse.wsdl", json!({}));
     let request = requests(&bundle.collections[0])[0];
     let body = &request.body.text;
     for expected in [
@@ -166,11 +166,11 @@ fn a_policy_applies_only_to_the_binding_that_names_it() {
         )
         .leak();
     let folder = Folder::new(&[
-        ("kho.wsdl", text),
+        ("warehouse.wsdl", text),
         ("xsd/types.xsd", TYPES),
-        ("xsd/ma.xsd", MA),
+        ("xsd/codes.xsd", MA),
     ]);
-    let secured = import(&folder, "kho.wsdl", json!({}));
+    let secured = import(&folder, "warehouse.wsdl", json!({}));
     let body = &requests(&secured.collections[0])[0].body.text;
     assert!(body.contains("wsse:UsernameToken"), "{body}");
     assert!(
@@ -179,7 +179,7 @@ fn a_policy_applies_only_to_the_binding_that_names_it() {
         notes(&secured)
     );
 
-    let open = import(&folder, "kho.wsdl", json!({ "soapVersion": "1.2" }));
+    let open = import(&folder, "warehouse.wsdl", json!({ "soapVersion": "1.2" }));
     let body = &requests(&open.collections[0])[0].body.text;
     assert!(!body.contains("wsse:"), "{body}");
     assert!(!notes(&open).contains("username"), "{}", notes(&open));
@@ -196,11 +196,11 @@ fn a_certificate_policy_is_left_to_the_user() {
   <wsdl:service"#;
     let text: &'static str = KHO.replacen("<wsdl:service", policy, 1).leak();
     let folder = Folder::new(&[
-        ("kho.wsdl", text),
+        ("warehouse.wsdl", text),
         ("xsd/types.xsd", TYPES),
-        ("xsd/ma.xsd", MA),
+        ("xsd/codes.xsd", MA),
     ]);
-    let bundle = import(&folder, "kho.wsdl", json!({}));
+    let bundle = import(&folder, "warehouse.wsdl", json!({}));
     assert!(
         !requests(&bundle.collections[0])[0]
             .body
@@ -212,7 +212,7 @@ fn a_certificate_policy_is_left_to_the_user() {
 
 #[test]
 fn the_response_and_the_faults_become_examples_with_schema_files_from_elsewhere() {
-    let bundle = import(&kho(), "kho.wsdl", json!({}));
+    let bundle = import(&warehouse(), "warehouse.wsdl", json!({}));
     let request = requests(&bundle.collections[0])[0];
     let names: Vec<&str> = request
         .examples
@@ -239,7 +239,7 @@ fn the_response_and_the_faults_become_examples_with_schema_files_from_elsewhere(
 #[test]
 fn the_user_picks_the_soap_version_and_optional_parts() {
     let options = json!({ "soapVersion": "1.2", "optionalElements": false, "examples": false });
-    let bundle = import(&kho(), "kho.wsdl", options);
+    let bundle = import(&warehouse(), "warehouse.wsdl", options);
     let request = requests(&bundle.collections[0])[0];
     assert_eq!(request.url, "{{baseUrl}}/ws/kho12");
     assert_eq!(
@@ -291,8 +291,8 @@ fn rpc_wraps_its_parameters_and_encoded_also_names_their_types() {
 
 #[test]
 fn wsdl_2_0_is_read_too() {
-    let folder = Folder::new(&[("hai.wsdl", HAI)]);
-    let bundle = import(&folder, "hai.wsdl", json!({}));
+    let folder = Folder::new(&[("wsdl2.wsdl", HAI)]);
+    let bundle = import(&folder, "wsdl2.wsdl", json!({}));
     assert_eq!(bundle.collections[0].doc.name(), "ChaoService");
     let all = requests(&bundle.collections[0]);
     let names: Vec<&str> = all.iter().map(|one| one.name.as_str()).collect();
@@ -315,8 +315,8 @@ fn wsdl_2_0_is_read_too() {
 
 #[test]
 fn a_missing_schema_is_a_note_and_the_rest_is_still_imported() {
-    let folder = Folder::new(&[("kho.wsdl", KHO)]);
-    let bundle = import(&folder, "kho.wsdl", json!({}));
+    let folder = Folder::new(&[("warehouse.wsdl", KHO)]);
+    let bundle = import(&folder, "warehouse.wsdl", json!({}));
     let notes = notes(&bundle);
     assert!(notes.contains("Could not read xsd/types.xsd"), "{notes}");
     assert!(
@@ -371,8 +371,8 @@ fn files_that_import_each_other_are_read_once() {
 #[test]
 fn pasted_text_that_mentions_web_files_says_how_to_get_them() {
     let text = KHO.replace("xsd/types.xsd", "http://kho.example/types.xsd");
-    let folder = Folder::new(&[("kho.wsdl", &text)]);
-    let bundle = import(&folder, "kho.wsdl", json!({}));
+    let folder = Folder::new(&[("warehouse.wsdl", &text)]);
+    let bundle = import(&folder, "warehouse.wsdl", json!({}));
     assert!(
         notes(&bundle).contains("Paste the address of the description file"),
         "{}",

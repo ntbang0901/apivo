@@ -10,7 +10,10 @@ const SAMPLES: &[(&str, &str)] = &[
         include_str!("../tests/fixtures/petstore-swagger.json"),
     ),
     ("a.raml", include_str!("../tests/fixtures/raml/api.raml")),
-    ("a.wsdl", include_str!("../tests/fixtures/wsdl/kho.wsdl")),
+    (
+        "a.wsdl",
+        include_str!("../tests/fixtures/wsdl/warehouse.wsdl"),
+    ),
     ("a.wadl", include_str!("../tests/fixtures/wadl/books.wadl")),
 ];
 
