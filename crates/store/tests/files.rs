@@ -16,7 +16,7 @@ fn request_file_shows_only_what_the_user_wrote() {
         name: "Tạo khách hàng".into(),
         method: "POST".into(),
         url: "{{baseUrl}}/khach-hang".into(),
-        params: vec![Field::new("nguon", "web")],
+        params: vec![Field::new("source", "web")],
         headers: vec![
             Field::new("Accept", "application/json"),
             Field {
@@ -51,7 +51,7 @@ order: 1000
 method: POST
 url: "{{{{baseUrl}}}}/khach-hang"
 params:
-- name: nguon
+- name: source
   value: web
 headers:
 - name: Accept
@@ -107,7 +107,7 @@ fn secret_values_never_reach_the_disk() {
     let mut shop = Shop::new();
     let secret = VariableDoc {
         secret: true,
-        ..VariableDoc::new("apiKey", "rat-bi-mat")
+        ..VariableDoc::new("apiKey", "very-secret")
     };
     let environment = Doc::Environment(EnvironmentDoc {
         name: "Real".into(),
@@ -116,7 +116,7 @@ fn secret_values_never_reach_the_disk() {
     });
     let id = shop.workspace.add(environment, &Place::default()).unwrap();
     let written = text_of(&shop.workspace.get(&id).unwrap().path);
-    assert!(!written.contains("rat-bi-mat"), "{written}");
+    assert!(!written.contains("very-secret"), "{written}");
     assert!(
         written.contains("- name: apiKey\n  secret: true\n"),
         "{written}"
@@ -131,7 +131,7 @@ fn secret_values_never_reach_the_disk() {
     shop.workspace
         .save(&root, Doc::Collection(collection), None)
         .unwrap();
-    assert!(!text_of(&entry.path).contains("rat-bi-mat"));
+    assert!(!text_of(&entry.path).contains("very-secret"));
 }
 
 #[test]
