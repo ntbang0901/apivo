@@ -26,7 +26,7 @@ it('gõ đúng tên nhánh rồi Enter thì sang đúng nhánh đó', async () =
   expect(engine.paramsOf('git.switch')).toEqual([{ name: 'main', create: false }]);
 });
 
-it('xóa nhánh chưa gộp thì hỏi, cho chọn xóa cả trên remote, rồi hoàn tác được', async () => {
+it('asks before deleting an unmerged branch, offers the remote one too, and can undo', async () => {
   const engine = fakeEngine({
     'git.branches': () => [{ name: 'fix', current: false, remote: false }],
     'git.branchLoss': () => ({ unmerged: true, unmergedWithRemote: true, upstream: 'origin/fix' }),

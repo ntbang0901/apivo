@@ -10,10 +10,10 @@ use crate::{ApiError, domain::vault::VaultSettings};
 
 const KEY: &str = "settings";
 
-/// Danh sách theo tên, thay cả danh sách chứ không ghép từng mục.
+/// Lists keyed by name, replaced as a whole rather than merged entry by entry.
 const WHOLE: [&str; 1] = ["shortcuts"];
 
-/// Ghép từng ô, xuống tới trong nhóm. `null` là bỏ ô đó để lấy lại mặc định.
+/// Merges field by field, down into groups. `null` removes a field to get its default back.
 pub(crate) fn merge(into: &mut Map<String, Value>, change: Map<String, Value>) {
     for (key, value) in change {
         match (into.get_mut(&key), value) {

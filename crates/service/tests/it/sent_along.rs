@@ -1,4 +1,4 @@
-//! Biết trước một lần gửi sẽ kéo theo những request nào.
+//! Knowing beforehand which requests a send will bring along.
 
 use s1post_testkit::{Reply, Server};
 use serde_json::{Value, json};
@@ -40,7 +40,7 @@ async fn requests_that_will_be_sent_first_are_listed_with_their_method() {
     ]);
     assert_eq!(found, expected);
 
-    // Response còn mới thì lần này không gửi lại.
+    // The response is still fresh, so it is not sent again this time.
     bench.send(json!({ "doc": look, "parent": shop })).await;
     let found = along(&bench, &look, &shop).await;
     assert_eq!(found, json!([{ "name": "List", "method": "GET" }]));
@@ -61,7 +61,7 @@ async fn a_response_that_is_only_read_sends_nothing() {
     assert_eq!(along(&bench, &look, &shop).await, json!([]));
 }
 
-/// Collection "Shop" có request POST "Sign in" hỏi mã, và một request có script gọi nó.
+/// Collection "Shop" with a POST "Sign in" that asks for a code, and a request whose script runs it.
 async fn calling_script(bench: &Bench, server: &Server, script: &str) -> (String, Value) {
     let shop = json!({ "kind": "collection", "name": "Shop" });
     let shop = bench.add(None, shop).await;
@@ -137,7 +137,7 @@ fn socket(header: &str, message: &str) -> Value {
     })
 }
 
-/// Một tin chỉ kéo theo những gì chính nó cần: header và script chỉ chạy lúc nối.
+/// A message only brings along what it needs itself: headers and scripts only run on connect.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_websocket_message_lists_only_what_the_message_itself_sends() {
     let bench = Bench::new().await;

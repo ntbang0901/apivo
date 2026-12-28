@@ -119,7 +119,7 @@ function Value({ item, onFill }: { item: VaultItemView; onFill: () => void }) {
         <span className={styles.from} title={`${storeName} · ${place}`}>
           <Link2 size={13} aria-label={t('Lấy từ kho ngoài')} role="img" />
           <span className={styles.lines}>
-            {/* Chỗ hẹp thì giữ đuôi, là tên secret và khóa trong nó. */}
+            {/* In a narrow column keep the end: the secret name and its key. */}
             <PathText path={shortPlace(place)} className="mono" />
             <span className={clsx(styles.cut, styles.note)}>{storeName}</span>
           </span>

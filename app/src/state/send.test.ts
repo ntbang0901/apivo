@@ -8,7 +8,7 @@ import { blankRequest } from './blank';
 import { type OpenDoc, useDocs } from './docs';
 import { cancelSend, sendRequest, tabOfSend, useSends } from './send';
 
-/** Một nháp đang gửi, server chưa trả lời. */
+/** A draft being sent while the server has not answered. */
 function inFlight() {
   let answer: (report: SendReport) => void = () => {};
   const engine = fakeEngine({
@@ -16,7 +16,7 @@ function inFlight() {
   });
   const doc = { kind: 'request' as const, ...blankRequest({ url: 'https://a.example' }) };
   fillWorld([{ id: 'draft', open: true, doc }]);
-  // Chưa lưu thì lịch sử ghi theo ID của nháp.
+  // While unsaved, history is recorded under the ID of the draft.
   useDocs.setState(({ docs }) => ({
     docs: { ...docs, draft: { ...docs.draft, saved: null } as OpenDoc },
   }));
@@ -24,7 +24,7 @@ function inFlight() {
   return { engine, done, answer: (report: SendReport) => answer(report) };
 }
 
-it('lưu nháp lúc đang gửi thì lần gửi, response và lịch sử đi theo sang mục mới', async () => {
+it('saving a draft while it is sending moves the send, response and history to the new item', async () => {
   const { engine, done, answer } = inFlight();
   await expect.poll(() => engine.paramsOf('request.send')).toHaveLength(1);
   const { send } = engine.paramsOf('request.send')[0] ?? { send: '' };
@@ -41,7 +41,7 @@ it('lưu nháp lúc đang gửi thì lần gửi, response và lịch sử đi t
   expect(engine.paramsOf('history.adopt')).toEqual([{ from: 'draft', to: 'saved' }]);
 });
 
-it('không lưu gì giữa chừng thì không đổi chủ lịch sử', async () => {
+it('does not move history when nothing was saved in between', async () => {
   const { engine, done, answer } = inFlight();
   await expect.poll(() => engine.paramsOf('request.send')).toHaveLength(1);
   answer(sendReport({ id: 'new' }));

@@ -435,7 +435,7 @@ impl App {
         self.rewrite_settings(|_| Ok(settings))
     }
 
-    /// Thay những ô có trong `change`, giữ nguyên các ô còn lại, kể cả ô cùng nhóm.
+    /// Replaces the fields present in `change` and keeps the rest, including others of the same group.
     pub(crate) fn change_settings(&self, change: Map<String, Value>) -> Result<(), ApiError> {
         self.rewrite_settings(|now| {
             let mut merged = serde_json::to_value(now)?;

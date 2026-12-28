@@ -190,7 +190,7 @@ async fn changing_one_field_of_a_group_leaves_its_other_fields() {
     assert_eq!(saved["history"]["keep"], 7);
     assert_eq!(saved["send"]["maxRedirects"], 3);
     assert_eq!(saved["send"]["verifyTls"], false);
-    // Danh sách thì thay cả danh sách.
+    // A list is replaced as a whole.
     assert_eq!(saved["shortcuts"], json!({ "tab.new": "Mod+2" }));
     assert_eq!(saved["proxy"]["bypass"], json!(["c.test"]));
 

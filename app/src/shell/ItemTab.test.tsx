@@ -5,7 +5,7 @@ import { fakeEngine } from '../../tests/engine';
 import { fillWorld } from '../../tests/world';
 import { ItemTab } from './ItemTab';
 
-it('file hỏng thì câu lỗi và chỗ hỏng nằm trên hai dòng riêng', async () => {
+it('a broken file shows the message and the place of the mistake on separate lines', async () => {
   fakeEngine({
     'item.read': () => {
       throw new Error('file sai cú pháp');

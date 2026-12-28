@@ -99,7 +99,8 @@ async fn branches(_: Ctx, params: AddressText) -> Result<RepoBranches, ApiError>
     })
 }
 
-/// Nhánh của địa chỉ mà chữ không nói là repo, ví dụ máy chủ Git tự dựng. `null` khi không phải.
+/// Branches of an address that does not read as a repository, such as a self-hosted Git server.
+/// `null` when it is not one.
 async fn probe(_: Ctx, params: AddressText) -> Result<Option<RepoBranches>, ApiError> {
     let Some(repo) = web::may_be_repo(params.text.trim()) else {
         return Ok(None);
@@ -232,8 +233,8 @@ async fn list_formats(_: Ctx, _: Nothing) -> Result<Vec<FormatInfo>, ApiError> {
     Ok(listed)
 }
 
-/// Thứ tự cho người đọc: Postman, rồi các app khác, rồi tài liệu đặc tả. Thứ tự nhận dạng là của
-/// `formats`, cái cụ thể đứng trước, nên không đổi ở đó.
+/// The order for people: Postman, then other apps, then specification documents. Detection follows
+/// the order of `formats`, most specific first, so leave that one alone.
 fn reading_rank(id: &str) -> u8 {
     let is_spec = s1post_spec::formats().iter().any(|one| one.id() == id);
     match id {

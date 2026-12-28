@@ -121,7 +121,7 @@ function ValueInput({ variable, onDone, onLeave }: InputProps) {
   const { scope, name, secret, value } = variable;
   const initial = secret ? '' : shownValue(variable);
   const [text, setText] = useState(initial);
-  /** Chữ đang có sẵn trong ô, để không cất lại thứ người dùng chỉ xem. */
+  /** The text already in the box, so a value the user only looked at is not stored again. */
   const [before, setBefore] = useState(initial);
   const [seen, setSeen] = useState(!secret);
   const isSettled = useRef(false);
@@ -140,7 +140,7 @@ function ValueInput({ variable, onDone, onLeave }: InputProps) {
     }
   };
   const reveal = async () => {
-    // Đã đọc hay đã gõ rồi thì chỉ bỏ che, đọc lại là mất chữ đang sửa.
+    // Once read or typed, only lift the mask: reading again would lose the text being edited.
     if (text !== initial) return setSeen(true);
     try {
       const kept = (await call('variables.reveal', { scope, name })) ?? '';
@@ -166,7 +166,7 @@ function ValueInput({ variable, onDone, onLeave }: InputProps) {
     settle(false, onDone);
   };
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: chỉ nghe ô nhập và nút bên trong
+    // biome-ignore lint/a11y/noStaticElementInteractions: only listens to the field and button inside
     <span
       className={styles.editing}
       onKeyDown={onKeyDown}
@@ -177,7 +177,7 @@ function ValueInput({ variable, onDone, onLeave }: InputProps) {
       <ValueBox
         autoFocus
         className={styles.input}
-        // Giá trị thường, như địa chỉ dài, đọc dễ hơn khi tự xuống dòng.
+        // An ordinary value, such as a long address, reads better when it wraps.
         wrap={secret ? 'off' : 'soft'}
         aria-label={t('Giá trị của {name}', { name })}
         masked={!seen}
@@ -188,8 +188,8 @@ function ValueInput({ variable, onDone, onLeave }: InputProps) {
         onEnter={() => settle(true, onDone)}
       />
       {secret && !variable.empty && (
-        // Nút đứng yên một chỗ và không lấy focus: nút bị gỡ, hay WebKit không cho nó focus, thì ô
-        // nhập tưởng người dùng đã đi chỗ khác và đóng lại.
+        // The button stays put and takes no focus: if it were removed, or WebKit gave it no focus, the
+        // field would think the user went elsewhere and close.
         <IconButton
           label={seen ? t('Ẩn giá trị') : t('Hiện giá trị')}
           icon={seen ? EyeOff : Eye}

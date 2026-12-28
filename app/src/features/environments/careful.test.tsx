@@ -100,7 +100,7 @@ const getRequest = () => ({
   ...blankRequest({ url: 'https://a.test' }),
 });
 
-it('request chỉ đọc mà app gửi kèm một request đổi dữ liệu thì vẫn hỏi, và kể tên nó', async () => {
+it('asks and names it when a read-only request sends along one that changes data', async () => {
   start(true, [], true, [
     { name: 'Sign in', method: 'POST' },
     { name: 'List', method: 'GET' },
@@ -113,7 +113,7 @@ it('request chỉ đọc mà app gửi kèm một request đổi dữ liệu th�
   expect(await passed).toEqual({});
 });
 
-it('request đổi dữ liệu thì câu hỏi kể cả request gửi kèm cũng đổi dữ liệu', async () => {
+it('the question for a changing request also lists what it sends along that changes data', async () => {
   start(true, [], true, [{ name: 'Chi tiết', method: null }]);
   const doc = { ...getRequest(), method: 'DELETE' };
   const passed = passGates({ send: { doc, environment: 'that' } });
@@ -124,7 +124,7 @@ it('request đổi dữ liệu thì câu hỏi kể cả request gửi kèm cũn
   expect(await passed).toBeNull();
 });
 
-it('request gửi kèm chỉ đọc thì không hỏi', async () => {
+it('does not ask when everything sent along only reads', async () => {
   start(true, [], true, [{ name: 'List', method: 'GET' }]);
   expect(await passGates({ send: { doc: getRequest(), environment: 'that' } })).toEqual({});
   expect(screen.queryByRole('dialog')).toBeNull();
@@ -139,7 +139,7 @@ it('asks before a read-only request when a script picks more requests while it r
   expect(await passed).toBeNull();
 });
 
-it('gửi tin WebSocket vào môi trường thật thì hỏi', async () => {
+it('asks before a WebSocket message goes to a real environment', async () => {
   start(true, [], true);
   const doc = { ...blankSocket(), url: 'wss://a.test' };
   const passed = passGates({ send: { doc, environment: 'that' }, isMessage: true });
@@ -149,7 +149,7 @@ it('gửi tin WebSocket vào môi trường thật thì hỏi', async () => {
   expect(await passed).toEqual({});
 });
 
-it('tin WebSocket kéo theo một request đổi dữ liệu thì câu hỏi kể tên nó', async () => {
+it('names the changing request that a WebSocket message sends along', async () => {
   start(true, [], true, [{ name: 'Sign in', method: 'POST' }]);
   const doc = { ...blankSocket(), url: 'wss://a.test' };
   const passed = passGates({ send: { doc, environment: 'that' }, isMessage: true });

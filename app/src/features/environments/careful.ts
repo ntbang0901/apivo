@@ -22,7 +22,7 @@ async function beforeSend(
   if (asking.isConfirmed || !send.environment) return null;
   const environment = await readEnvironment(send.environment);
   if (!environment?.careful || !environment.confirmChanges) return null;
-  // Không biết được thì lần gửi cũng sẽ hỏng và nói vì sao.
+  // When this cannot be worked out, the send fails too and says why.
   const along = await call('request.sentAlong', send).catch(() => null);
   const changing = along?.requests.filter(mayChange) ?? [];
   const list = changing.map((one) => `${one.method ?? 'gRPC'} ${namedOr(one.name)}`).join(', ');
@@ -40,7 +40,7 @@ async function beforeSend(
 const mayChange = ({ method }: { method: string | null }): boolean =>
   method === null || !SAFE.has(method);
 
-/** Không biết server làm gì với một tin, nên tin nào cũng tính là có thể đổi dữ liệu. */
+/** Nothing says what a server does with a message, so every message counts as one that may change data. */
 const messageWarning = (name: string, also: string): Warning => ({
   title: t('Gửi tin trong {name}?', { name }),
   message: join(

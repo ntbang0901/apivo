@@ -282,7 +282,7 @@ describe('gọi', () => {
     expect(screen.getByRole('tab', { name: 'Các tin' })).toHaveAttribute('aria-selected', 'true');
   });
 
-  it('đang lấy giá trị từ kho ngoài thì nói đang đợi kho nào', async () => {
+  it('says which external store it is waiting for while reading a value', async () => {
     show({ method: 'shop.v1.Orders/Chat' });
     await screen.findByText('hai chiều');
     await userEvent.click(button('Gọi'));

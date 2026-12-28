@@ -1,5 +1,5 @@
-//! Collection nhập vào trong một collection khác phải dùng chung bảng biến với nó. Biến trùng tên mà
-//! khác giá trị thì biến vừa nhập mang tên khác, không thì request của nó đi tới server của bản cũ.
+//! A collection imported into another one has to share its variable table. A variable with the same
+//! name and another value gets a new name, or its requests would go to the old collection's server.
 
 use std::{
     borrow::Cow,
@@ -16,12 +16,12 @@ use serde_json::Value;
 use super::{Desk, DoneNote, Job, Take, Writer};
 use crate::import::environment_variables;
 
-/// Tên biến và giá trị của nó ở collection ngoài cùng. `None` là không biết chắc giá trị.
+/// A variable name and its value in the outermost collection. `None` when the value is not certain.
 type Known = HashMap<String, Option<String>>;
 
 impl<D: Desk> Writer<'_, D> {
-    /// Bản đọc của từng file, đã đổi tên những biến không được dùng chung với nơi nhập vào. Phải làm
-    /// trước khi ghi environment, vì environment đi cùng file cũng đổi theo.
+    /// What was read from each file, with the variables that may not be shared with the destination
+    /// renamed. Runs before environments are written, as those coming with a file change too.
     pub(super) fn keep_values_apart<'p>(
         &mut self,
         jobs: &[Job<'p>],
@@ -42,7 +42,7 @@ impl<D: Desk> Writer<'_, D> {
                 lineage.last().map(|entry| entry.id.clone())
             });
             let Some(root) = root else {
-                // Không có chỗ này thì bước ghi sẽ báo lỗi.
+                // Without this place the write step reports the error.
                 bundles.push(bundle);
                 continue;
             };
@@ -91,7 +91,7 @@ impl<D: Desk> Writer<'_, D> {
         Ok(bundles)
     }
 
-    /// Giá trị mà một request trong collection `root` đang nhận được từ từng biến của nó.
+    /// The value a request in collection `root` currently gets from each of its variables.
     fn known_values(&self, root: &str) -> Result<Known, D::Error> {
         let mut known = Known::new();
         for one in self.desk.variables(root)? {
@@ -104,7 +104,7 @@ impl<D: Desk> Writer<'_, D> {
                     None => incoming(&one),
                 }
             };
-            // Hai biến cùng tên thì biến đang bật mới là giá trị được dùng.
+            // Of two variables with one name, the enabled one supplies the value.
             if one.enabled || !known.contains_key(&one.name) {
                 known.insert(one.name, value);
             }
@@ -113,7 +113,7 @@ impl<D: Desk> Writer<'_, D> {
     }
 }
 
-/// Giá trị ghi trong khai báo. Biến bí mật để trống là app cũ không xuất nó ra, nên không biết.
+/// The value written in the declaration. An empty secret was left out on export, so it is unknown.
 fn incoming(variable: &VariableDoc) -> Option<String> {
     let value = variable.value.as_ref().filter(|value| !value.is_null());
     let text = value.map(s1post_core::value_to_text).unwrap_or_default();
@@ -121,7 +121,7 @@ fn incoming(variable: &VariableDoc) -> Option<String> {
 }
 
 fn rename_in_collection(tree: &mut Tree, renames: &[(String, String)]) {
-    // Script đặt biến môi trường cùng tên rồi đọc lại bằng `{{tên}}`, nên đổi cả chỗ đó.
+    // Scripts set an environment variable of the same name and read it back with `{{name}}`.
     let scopes = Scopes {
         collection: true,
         environment: true,
@@ -130,8 +130,8 @@ fn rename_in_collection(tree: &mut Tree, renames: &[(String, String)]) {
     rename_collection_variables(tree, &mut [], renames, scopes);
 }
 
-/// Environment nhập cùng lượt được làm ra để đè lên biến của collection, nên phải đè được cả tên mới.
-/// Tên cũ giữ nguyên vì những thứ khác vẫn có thể dùng environment đó.
+/// Environments imported in the same pass exist to override collection variables, so they must
+/// override the new names too. Old names stay, as other things may still use that environment.
 fn follow_in_environments(bundles: &mut [Cow<Bundle>], renames: &[(String, String)]) {
     if renames.is_empty() {
         return;
@@ -162,12 +162,12 @@ fn follow_in_environments(bundles: &mut [Cow<Bundle>], renames: &[(String, Strin
     }
 }
 
-/// Những biến của `tree` phải mang tên khác: (tên cũ, tên mới).
+/// The variables of `tree` that need another name: (old, new).
 fn new_names(tree: &Tree, known: &Known, taken: &HashSet<String>) -> Vec<(String, String)> {
     let Doc::Collection(doc) = tree.doc.as_ref() else {
         return vec![];
     };
-    // Mỗi tên một lần, và lấy giá trị của biến đang bật.
+    // Each name once, with the value of the enabled variable.
     let mut own: Vec<&VariableDoc> = vec![];
     for one in &doc.variables {
         match own.iter_mut().find(|other| other.name == one.name) {
@@ -187,7 +187,7 @@ fn new_names(tree: &Tree, known: &Known, taken: &HashSet<String>) -> Vec<(String
             let Some(existing) = known.get(&one.name) else {
                 continue;
             };
-            // Giá trị gọi tới biến vừa đổi tên thì nghĩa của nó cũng đã khác.
+            // A value referring to a renamed variable means something else now too.
             let value = incoming(one).map(|value| {
                 renames.iter().fold(value, |value, (old, new)| {
                     renamed(&value, &in_template(&value, old), new)

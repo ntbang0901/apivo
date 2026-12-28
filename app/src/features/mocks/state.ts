@@ -139,7 +139,7 @@ export async function useScenario(mock: string, scenario: string): Promise<void>
   await refresh();
 }
 
-/** Đổi tên ghi thẳng vào file, nên chữ đang sửa phải vào file trước. `true` khi đã đổi. */
+/** Renaming writes the file, so pending edits have to reach it first. `true` once renamed. */
 export async function renameScenario(mock: string, from: string, to: string): Promise<boolean> {
   if (docOf(mock)?.dirty && (await save(mock)) === null) return false;
   const done = await attempt(t('Chưa đổi được tên kịch bản'), async () => {

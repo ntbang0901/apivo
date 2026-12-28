@@ -1,6 +1,6 @@
-//! Câu lỗi YAML cho người sửa file bằng tay.
+//! YAML error messages for someone editing a file by hand.
 
-/// `reason` là câu của thư viện, không kèm dòng và cột.
+/// `reason` is the library's message, without line and column.
 pub(super) fn explain(reason: &str, place: Option<(u64, u64)>) -> String {
     let what = match reason {
         _ if reason.contains("tabs disallowed") || reason.contains("found a tab") => {
@@ -32,7 +32,7 @@ fn located(what: &str, place: Option<(u64, u64)>) -> String {
     }
 }
 
-/// File đọc được cú pháp mà sai kiểu thì không gọi là lỗi cú pháp.
+/// A file that parses but has the wrong types is not called a syntax error.
 fn unknown(reason: &str, place: Option<(u64, u64)>) -> String {
     let is_content = ["invalid ", "missing field", "unknown "]
         .iter()

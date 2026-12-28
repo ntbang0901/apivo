@@ -508,7 +508,7 @@ describe('mock do chương trình khác chạy', () => {
     expect(screen.queryByRole('button', { name: 'Dùng ngay' })).toBeNull();
   });
 
-  it('đổi tên kịch bản đi qua phần ruột, tên gõ được đổi thành tên đi được trong header', async () => {
+  it('renaming a scenario goes through the engine, as a name a header can carry', async () => {
     const engine = fakeEngine({
       'mock.state': () => [],
       'mock.endpoints': () =>

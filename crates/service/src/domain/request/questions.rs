@@ -52,7 +52,7 @@ pub(super) async fn questions(ctx: Ctx, params: Outgoing) -> Result<Vec<Asked>, 
     Ok(found.into_iter().map(Asked::from).collect())
 }
 
-/// Như `Plan::of`. WebSocket thì chỉ giữ script chạy lúc nối, vì nó không có response cho script sau đó.
+/// Like `Plan::of`. A WebSocket keeps only the connect script, having no response for a later one.
 pub(super) async fn sending_plan(ctx: &Ctx, doc: Doc, place: &Place) -> Result<Plan, ApiError> {
     let is_socket = matches!(doc, Doc::WebSocket(_));
     let mut plan = Plan::of(ctx, doc, place).await?;
@@ -116,7 +116,7 @@ pub(crate) fn beforehand(
     Ok(ahead(collection, &options, &outside)?)
 }
 
-/// Đã có token dùng được cho xác thực này chưa, nên không phải gửi request đăng nhập của nó.
+/// Whether a usable token exists for this auth, so its login request need not be sent.
 pub(super) fn logged_in(
     ctx: &Ctx,
     options: &RunOptions,
@@ -125,7 +125,7 @@ pub(super) fn logged_in(
     let environment = options.environment.clone();
     Ok(move |auth: &Auth| {
         let info = TokenInfo::of_login(auth, "", &environment);
-        // Đọc không được thì coi như chưa có: hỏi thừa một câu còn hơn hỏng giữa chừng.
+        // Unreadable counts as missing: one question too many beats failing midway.
         let token = info.ok().and_then(|info| tokens.load(&info.key).ok()?);
         token.is_some_and(|token| token.is_fresh(false, now()))
     })

@@ -53,7 +53,7 @@ async function ready(
   const outgoing = outgoingOf(id);
   if (outgoing?.doc.kind !== 'websocket') return null;
   const isHere = whileHere();
-  // Tin gửi trên kết nối đang mở không hỏi lại điều đã hỏi trong lần nối này.
+  // A message on an open connection does not ask again what this connection already asked.
   const live = isMessage ? liveOf(id) : undefined;
   const asking = {
     ...newAsking(),

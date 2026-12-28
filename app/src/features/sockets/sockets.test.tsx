@@ -125,7 +125,7 @@ it('tên mục bên trái, trạng thái kết nối nằm cùng hàng đầu', 
   expect(tabs.map((tab) => tab.textContent)).toEqual(['Tin nhắn', 'Bắt tay']);
 });
 
-it('đang lấy giá trị từ kho ngoài lúc nối thì nói đang đợi kho nào', async () => {
+it('says which external store it is waiting for while connecting', async () => {
   const fake = engine({ state: 'connecting', since: null });
   open();
   await click('Nối');

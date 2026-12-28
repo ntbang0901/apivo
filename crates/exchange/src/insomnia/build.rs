@@ -328,7 +328,7 @@ impl Walk<'_, '_> {
         found
     }
 
-    /// Các tin đã cất của một WebSocket.
+    /// The saved messages of a WebSocket.
     fn payloads(&self, request: &str) -> Vec<Sample> {
         let found = self.source.of(request, "websocket_payload");
         found

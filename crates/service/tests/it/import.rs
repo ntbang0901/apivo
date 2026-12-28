@@ -615,7 +615,7 @@ async fn a_collection_can_go_inside_another_one() {
     assert_eq!(reveal(&bench, &root, "khoa").await, Value::Null);
 }
 
-/// Địa chỉ mà request này sẽ gọi nếu gửi ngay bây giờ.
+/// The address this request would call if it were sent now.
 async fn goes_to(bench: &Bench, id: &str, environment: Option<&str>) -> String {
     let doc = bench.call("item.read", json!({ "id": id })).await["doc"].clone();
     let parent = bench.node(id).await["parent"].clone();
@@ -707,7 +707,7 @@ async fn a_variable_of_another_value_gets_its_own_name_inside_another_collection
         .iter()
         .map(|one| one["name"].as_str().unwrap())
         .collect();
-    // `base` không trùng tên nào nên giữ nguyên, giá trị của nó trỏ sang tên mới của `host`.
+    // `base` clashes with nothing and keeps its name, while its value points at the new name of `host`.
     assert_eq!(
         names,
         ["host", "version", "token", "host 2", "base", "token 2"]

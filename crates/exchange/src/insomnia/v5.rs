@@ -87,7 +87,7 @@ fn items(list: &[Value], parent: &str, next: &mut usize, found: &mut Vec<Value>)
         let is_group = map.contains_key("children") || !map.contains_key("url");
         let url = field_of(item, "url");
         let id = field_of(&meta, "id");
-        // Địa chỉ viết bằng biến không nói được giao thức, còn ID thì nói.
+        // An address written with variables does not tell the protocol, but the ID does.
         let is_socket =
             id.starts_with("ws-req") || url.starts_with("ws://") || url.starts_with("wss://");
         let kind = if is_group {

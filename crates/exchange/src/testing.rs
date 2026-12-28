@@ -54,7 +54,7 @@ pub(crate) fn socket<'a>(bundle: &'a Bundle, name: &str) -> &'a WebSocketDoc {
     found.unwrap_or_else(|| panic!("không có WebSocket {name}: {:?}", places(bundle)))
 }
 
-/// Từng tin đã lưu, dạng `tên (loại): nội dung`.
+/// Each saved message, as `name (type): content`.
 pub(crate) fn saved_messages(socket: &WebSocketDoc) -> Vec<String> {
     let row = |one: &SavedMessage| format!("{} ({:?}): {}", one.name, one.kind, one.text);
     socket.messages.iter().map(row).collect()

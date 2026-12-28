@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './app';
 import { fillSample } from './sample';
 
-/** Thứ báo đang chờ chỉ được hiện khi việc đã lâu hơn chừng này. */
+/** A waiting sign may only appear once the work has taken longer than this. */
 const BEFORE = 200;
 
 interface Sighting {
@@ -12,12 +12,12 @@ interface Sighting {
 
 interface Watched {
   waited: Sighting[];
-  /** Lúc bấm Enter gần nhất, và lúc kết quả của lần đó hiện ra. 0 là chưa. */
+  /** When Enter was last pressed, and when the result of that press appeared. 0 means not yet. */
   sent: number;
   done: number;
 }
 
-/** Ghi lúc từng thứ báo đang chờ hiện ra mắt người dùng, xét ở từng khung hình. */
+/** Records when each waiting sign becomes visible to the user, checked on every frame. */
 async function watchWaiting(page: Page) {
   await page.addInitScript(() => {
     const seen = new WeakSet<Element>();
@@ -51,8 +51,8 @@ async function watchWaiting(page: Page) {
 }
 
 /**
- * Những thứ hiện sai lúc: trước khi việc bắt đầu từ `start` đủ lâu, hay sau khi việc đã xong ở `end`.
- * Máy đang bận làm việc lâu thật thì hiện là đúng, nên không đếm theo việc có hiện hay không.
+ * The signs shown at the wrong time: before the work started at `start` had run long enough, or after
+ * it ended at `end`. A busy machine really is slow, so whether a sign appeared at all does not count.
  */
 const mistimed = (waited: Sighting[], start: number, end: number) =>
   waited.filter(({ what, at }) => what !== 'bar' && (at - start < BEFORE || (end > 0 && at > end)));
@@ -71,7 +71,7 @@ test('việc xong dưới 200 ms thì chỉ có vạch chạy, việc lâu thì 
   expect(mistimed(opening, 0, ready)).toEqual([]);
 
   await page.keyboard.press('Meta+t');
-  // Đủ chậm để thứ hiện ngay lập tức lộ ra, đủ nhanh để không thứ nào được phép hiện.
+  // Slow enough to expose a sign shown at once, fast enough that no sign may appear.
   await page.keyboard.type(`${server.url}/slow?ms=100`);
   await page.keyboard.press('Enter');
   await expect(page.getByText('200 OK').filter({ visible: true })).toBeVisible();

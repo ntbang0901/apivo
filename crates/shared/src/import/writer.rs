@@ -46,7 +46,7 @@ pub trait Desk {
         secret: bool,
     ) -> Result<(), Self::Error>;
     fn forget_value(&mut self, scope: &str, name: &str) -> Result<(), Self::Error>;
-    /// Giá trị riêng máy này đang giữ cho một biến: `None` là không có, `Some(None)` là script đã xóa.
+    /// The value this machine keeps for a variable: `None` is none, `Some(None)` removed by a script.
     fn own_value(
         &self,
         scope: &str,

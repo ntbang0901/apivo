@@ -410,7 +410,7 @@ test('khung Biến: gom biến cần điền, đổi môi trường, thêm biế
   await expect.poll(async () => JSON.stringify(await read())).toContain('A42');
 });
 
-test('bí mật nhiều dòng xem và sửa ngay ở khung Biến mà không mất dấu xuống dòng', async ({
+test('a multiline secret is shown and edited in the Variables panel without losing its line breaks', async ({
   openApp,
   workspace,
   server,
@@ -442,7 +442,7 @@ test('bí mật nhiều dòng xem và sửa ngay ở khung Biến mà không m�
     .toBe(`${pem}\nfourth`);
 });
 
-test('dán khóa nhiều dòng vào ô bí mật đang trống thì ô không đóng và cất đủ dòng', async ({
+test('pasting a multiline key into an empty secret box keeps it open and stores every line', async ({
   openApp,
   workspace,
   server,

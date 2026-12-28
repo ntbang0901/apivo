@@ -486,19 +486,19 @@ masked: string | null, bytes: number,
 truncated: boolean, };
 
 /**
- * Xóa nhánh thì mất những gì.
+ * What deleting a branch would lose.
  */
 export type BranchLoss = { 
 /**
- * Có commit không còn nhánh hay tag nào giữ.
+ * Some commit is held by no other branch or tag.
  */
 unmerged: boolean, 
 /**
- * Như `unmerged` khi xóa cả nhánh trên remote.
+ * Like `unmerged` when the remote branch is deleted too.
  */
 unmergedWithRemote: boolean, 
 /**
- * Nhánh cùng tên trên remote, như `origin/fix`.
+ * The branch of the same name on a remote, such as `origin/fix`.
  */
 upstream: string | null, };
 
@@ -919,7 +919,7 @@ items: number, };
 
 export type Companion = { name: string, 
 /**
- * Viết hoa. `None` với request gRPC, vì không biết method nào chỉ đọc.
+ * Upper case. `None` for a gRPC request, as nothing says which method only reads.
  */
 method: string | null, };
 
@@ -1331,24 +1331,24 @@ source?: string, };
 
 export type DeleteBranch = { name: string, 
 /**
- * Xóa cả nhánh cùng tên trên remote.
+ * Also delete the branch of the same name on the remote.
  */
 remote: boolean, 
 /**
- * Tên do nơi gọi đặt, để dừng được bằng `git.stop`.
+ * Named by the caller, so `git.stop` can stop it.
  */
 job: string, };
 
 /**
- * Đủ để tạo lại đúng như trước.
+ * Enough to create it again as it was.
  */
 export type DeletedBranch = { head: string, 
 /**
- * Nhánh mà nó đang theo.
+ * The branch it was following.
  */
 upstream: string | null, 
 /**
- * Commit ở đầu nhánh trên remote, khi nhánh đó cũng bị xóa.
+ * The tip of the remote branch, when that one was deleted too.
  */
 remoteHead: string | null, };
 
@@ -4226,7 +4226,7 @@ cut: CutView | null, };
 
 export type RestoreBranch = { name: string, head: string, upstream: string | null, 
 /**
- * Có thì nhánh trên remote cũng đã bị xóa, phải đẩy lại ở commit này.
+ * When set, the remote branch was deleted too and has to be pushed back at this commit.
  */
 remoteHead: string | null, job: string, };
 

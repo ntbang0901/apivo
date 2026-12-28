@@ -8,14 +8,14 @@ import { createPlace } from './create';
 import { PlaceExplorer } from './PlaceExplorer';
 import styles from './PlaceExplorer.module.css';
 
-/** `value` khi người dùng chọn collection chưa được tạo ở workspace khác. */
+/** The `value` while the user has picked a collection not yet created in the other workspace. */
 export const TO_BE_MADE = 'moi';
 
 interface Elsewhere {
   places: Places;
-  /** Tên của collection sẽ được tạo ở đó, đứng trong danh sách như đã có. */
+  /** The name of the collection to be created there, listed as if it existed. */
   made: string | null;
-  /** Đặt tên xong là chọn luôn nó, tức `value` phải thành `TO_BE_MADE`. */
+  /** Naming it also picks it, so `value` must become `TO_BE_MADE`. */
   onMake: (name: string) => void;
 }
 
@@ -27,7 +27,7 @@ interface Props {
   elsewhere?: Elsewhere | undefined;
 }
 
-/** Chọn chỗ đặt ngay giữa một hộp thoại còn hỏi điều khác, và tạo mới tại chỗ. */
+/** Picks a place inside a dialog that asks other things too, creating new ones on the spot. */
 export function PlaceField({ value, onChange, label, without, elsewhere }: Props) {
   const [creating, setCreating] = useState(false);
   const here = useTree(({ nodes }) => nodes);
@@ -56,7 +56,7 @@ export function PlaceField({ value, onChange, label, without, elsewhere }: Props
         places={places}
         without={without}
       />
-      {/* Workspace khác chỉ tạo được collection, không tạo được folder bên trong. */}
+      {/* Another workspace can only get new collections, not folders inside one. */}
       {!(elsewhere && at) && (
         <Button size="sm" icon={at ? FolderPlus : Plus} onClick={() => setCreating(true)}>
           {at ? t('Folder mới') : t('Collection mới')}

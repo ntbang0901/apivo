@@ -1,4 +1,4 @@
-//! WebSocket trong file của app khác: đọc phần địa chỉ như một request HTTP rồi thêm các tin mẫu.
+//! WebSocket in files of other apps: read the address part like an HTTP request, then add the messages.
 
 use s1post_store::{
     Doc, PayloadKind, RequestDoc, SavedMessage, SocketMessage, Tree, WebSocketDoc, new_id,
@@ -6,14 +6,14 @@ use s1post_store::{
 
 use super::node;
 
-/// Tin mẫu như trong file. `mime` để trống thì đoán theo nội dung.
+/// A saved message as the file has it. An empty `mime` is guessed from the content.
 pub(crate) struct Sample {
     pub name: String,
     pub mime: String,
     pub text: String,
 }
 
-/// Script của `request` bị bỏ, vì WebSocket không có script. Nơi gọi tự ghi lời chú.
+/// The scripts of `request` are dropped, as a WebSocket has none. The caller writes the note.
 pub(crate) fn socket(request: RequestDoc, samples: Vec<Sample>) -> Tree {
     let messages: Vec<SavedMessage> = samples
         .into_iter()
@@ -59,7 +59,7 @@ pub(crate) fn socket(request: RequestDoc, samples: Vec<Sample>) -> Tree {
 
 fn kind(mime: &str, text: &str) -> PayloadKind {
     let mime = mime.to_ascii_lowercase();
-    // Header `Content-Type` chung cho mọi tin, mà tin như `ping` không phải JSON.
+    // A `Content-Type` header covers every message, and one such as `ping` is not JSON.
     if (mime.is_empty() || mime.ends_with("json")) && text.trim_start().starts_with(['{', '[']) {
         PayloadKind::Json
     } else if mime.ends_with("xml") {

@@ -46,7 +46,7 @@ pub(super) fn read(
     bundle: &mut Bundle,
 ) -> RequestDoc {
     let (method, url) = request_line(&block.request_line);
-    // `GRPC` đã bị loại ở nơi gọi.
+    // `GRPC` was already ruled out by the caller.
     let is_graphql = method == "GRAPHQL";
     let method = if is_graphql { "POST" } else { method };
     let mut doc = foreign::request_to(name, method, url);
@@ -156,7 +156,7 @@ fn milliseconds(value: &str) -> Option<u32> {
     number.checked_mul(scale)
 }
 
-/// Các tin của một request `WEBSOCKET`, ngăn nhau bằng dòng `===`.
+/// The messages of a `WEBSOCKET` request, separated by `===` lines.
 pub(super) fn messages(
     block: &Block,
     at: &str,

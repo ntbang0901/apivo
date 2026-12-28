@@ -1,4 +1,4 @@
-//! Đổi tên một kịch bản, cùng mọi chỗ đang gọi nó bằng tên cũ.
+//! Renaming a scenario, along with every place that calls it by the old name.
 
 use s1post_store::{Doc, MonitorDoc, RunConfig, StoreError, Workspace, is_mock_scenario};
 use serde::Deserialize;
@@ -22,7 +22,7 @@ pub(super) async fn rename(ctx: Ctx, params: RenameScenario) -> Result<(), ApiEr
         ));
     }
     let running = ctx.app.mocks().get(&ctx.space()?.id, &mock);
-    // Hỏi trước khi ghi file: đọc lại file xong là mock đang chạy rơi về kịch bản mặc định.
+    // Ask before writing: once the file is read again, a running mock falls back to the default scenario.
     let chosen = running.as_ref().map(|running| running.live.scenario());
     let (id, old, new) = (mock.clone(), from.clone(), to.clone());
     ctx.files(move |files| {
@@ -52,7 +52,7 @@ pub(super) async fn rename(ctx: Ctx, params: RenameScenario) -> Result<(), ApiEr
     Ok(())
 }
 
-/// Cách chạy đã lưu của collection và của monitor gọi kịch bản bằng tên.
+/// Saved run settings of collections and monitors call a scenario by name.
 fn follow(files: &mut Workspace, mock: &str, from: &str, to: &str) -> Result<(), StoreError> {
     let renamed = |runs: &mut [RunConfig]| {
         let mut is_changed = false;

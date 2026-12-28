@@ -20,11 +20,11 @@ interface Props {
   onStart: () => void;
   /** Chuỗi rỗng là thôi không tạo nữa. */
   onCreate: (name: string) => void;
-  /** Câu đứng đầu đường dẫn, mặc định là "Lưu vào". */
+  /** The words in front of the path, "Save to" by default. */
   label?: string | undefined;
-  /** Chọn trong một workspace khác workspace đang mở. */
+  /** Picks in a workspace other than the open one. */
   places?: Places | undefined;
-  /** Những phần tử không chọn được làm chỗ đặt, kể cả mọi thứ bên trong. */
+  /** Items that cannot be picked as the place, along with everything inside them. */
   without?: string[] | undefined;
 }
 

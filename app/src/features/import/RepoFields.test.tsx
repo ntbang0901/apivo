@@ -44,7 +44,7 @@ describe('nhập từ repo Git', () => {
   });
 });
 
-it('máy chủ Git tự dựng, tên gì cũng được, vẫn chọn được nhánh', async () => {
+it('a self-hosted Git server of any name still offers its branches', async () => {
   const address = 'https://code.cong-ty.test/nhom/kho';
   const engine = fakeEngine({
     'import.formats': () => [],

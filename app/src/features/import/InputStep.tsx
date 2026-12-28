@@ -26,7 +26,7 @@ export async function pickFolder(): Promise<void> {
   if (path) await addSources([{ type: 'path', path }]);
 }
 
-/** Repo nhận ra bằng cách hỏi git thì địa chỉ không ghi sẵn nhánh hay thư mục nào. */
+/** A repository found by asking git has no branch or folder written in its address. */
 const ANY_BRANCH = { branch: '', folder: '' };
 
 export function InputStep() {

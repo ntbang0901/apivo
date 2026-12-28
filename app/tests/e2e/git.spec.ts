@@ -272,7 +272,7 @@ test('file YAML hỏng hiện ở Vấn đề, sửa ngay trong app là dùng l�
   expect((doc as RequestDoc).url).toBe(`${server.url}/echo`);
 });
 
-test('xóa một nhánh chưa gộp thì hỏi trước, và Hoàn tác tạo lại đúng commit cũ', async ({
+test('deleting an unmerged branch asks first, and undo brings back the same commit', async ({
   openApp,
   workspace: _,
   server,

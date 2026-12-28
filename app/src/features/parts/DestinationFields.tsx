@@ -84,7 +84,7 @@ export function DestinationFields({
       {problem && <Banner kind="error">{problem}</Banner>}
       {!isRoot && (isHere || places) && (
         <PlaceField
-          // Đổi workspace thì chữ đang tìm và tên đang gõ dở không còn nghĩa.
+          // In another workspace the search text and a half-typed name mean nothing.
           key={path}
           label={t('Nơi đặt')}
           value={parent}

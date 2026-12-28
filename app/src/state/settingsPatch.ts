@@ -1,16 +1,16 @@
-/** Một lần đổi cài đặt tính tới từng ô. Ô mang `null` là bỏ đi để lấy lại mặc định. */
+/** A settings change down to single fields. A `null` field is removed to get the default back. */
 import { equal } from './equal';
 
 export type Patch = Record<string, unknown>;
 
-/** Danh sách theo tên, thay cả danh sách chứ không ghép từng mục. */
+/** Lists keyed by name, replaced as a whole rather than merged entry by entry. */
 const WHOLE = new Set(['shortcuts']);
 
 function isGroup(key: string, value: unknown): value is Patch {
   return !WHOLE.has(key) && !!value && typeof value === 'object' && !Array.isArray(value);
 }
 
-/** Những ô của `change` khác với `before`, và những ô của nhóm mà `change` đã bỏ. */
+/** The fields of `change` that differ from `before`, and the group fields that `change` dropped. */
 export function changedFields(before: Patch, change: Patch): Patch {
   const result: Patch = {};
   for (const [key, value] of Object.entries(change)) {
@@ -28,7 +28,7 @@ export function changedFields(before: Patch, change: Patch): Patch {
   return result;
 }
 
-/** Gộp `patch` vào `into`, ô sau thắng. Vẫn giữ `null` để còn gửi đi. */
+/** Merges `patch` into `into`, the later field winning. `null` is kept so that it is still sent. */
 export function gather(into: Patch, patch: Patch): void {
   for (const [key, value] of Object.entries(patch)) {
     const old = into[key];
@@ -36,7 +36,7 @@ export function gather(into: Patch, patch: Patch): void {
   }
 }
 
-/** Bộ cài đặt sau khi áp `patch`. */
+/** The settings after `patch` is applied. */
 export function patched<T extends object>(settings: T, patch: Patch): T {
   const result = { ...settings } as Patch;
   for (const [key, value] of Object.entries(patch)) {
@@ -52,7 +52,7 @@ export function patched<T extends object>(settings: T, patch: Patch): T {
   return result as T;
 }
 
-/** Bỏ khỏi `waiting` những ô đã gửi đi mà chưa bị đổi tiếp. */
+/** Removes from `waiting` the fields that were sent and not changed since. */
 export function settle(waiting: Patch, sent: Patch): void {
   for (const [key, value] of Object.entries(sent)) {
     const now = waiting[key];

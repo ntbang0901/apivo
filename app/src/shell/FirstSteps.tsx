@@ -34,14 +34,14 @@ export function FirstSteps() {
   );
 }
 
-/** Loại mục nào cây chứa được mà ba việc trên chưa nhắc tới. */
+/** The kinds of item a tree holds that the three actions above do not cover. */
 function OtherItems() {
   const kinds = new Set<string>(contributions('itemKinds').map(({ kind }) => kind));
   const others = contributions('creators').filter(({ id }) => id !== 'request' && kinds.has(id));
   if (!others.length) return null;
   return (
     <fieldset className={styles.others} aria-labelledby="start-others">
-      {/* `legend` không đứng chung hàng với các nút được. */}
+      {/* A `legend` cannot sit in one row with the buttons. */}
       <span id="start-others">{t('Hoặc bắt đầu với')}</span>
       {others.map(({ id, title, icon, run }) => (
         <Button key={id} icon={icon} onClick={() => void run()}>

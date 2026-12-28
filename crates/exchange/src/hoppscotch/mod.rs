@@ -195,7 +195,7 @@ fn collection(value: &Value, beside: &dyn Beside, bundle: &mut Bundle) {
 }
 
 impl Collection<'_> {
-    /// Hoppscotch không xuất WebSocket riêng, nên request gọi `ws://` là cách người ta cất nó ở đây.
+    /// Hoppscotch exports no separate WebSocket, so a request to `ws://` is how people keep one here.
     fn socket(&mut self, doc: RequestDoc, at: &str) -> Tree {
         if !doc.scripts.before_request.is_empty() || !doc.scripts.after_response.is_empty() {
             let lost = "WebSocket has no scripts, so the scripts were left out";

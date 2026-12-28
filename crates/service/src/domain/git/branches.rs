@@ -1,4 +1,4 @@
-//! Xóa nhánh, và tạo lại đúng chỗ cũ khi người dùng hoàn tác.
+//! Deleting a branch, and creating it again where it was when the user undoes.
 
 use std::time::Duration;
 
@@ -24,20 +24,20 @@ struct BranchName {
     name: String,
 }
 
-/// Xóa nhánh thì mất những gì.
+/// What deleting a branch would lose.
 #[derive(Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 struct BranchLoss {
-    /// Có commit không còn nhánh hay tag nào giữ.
+    /// Some commit is held by no other branch or tag.
     unmerged: bool,
-    /// Như `unmerged` khi xóa cả nhánh trên remote.
+    /// Like `unmerged` when the remote branch is deleted too.
     unmerged_with_remote: bool,
-    /// Nhánh cùng tên trên remote, như `origin/fix`.
+    /// The branch of the same name on a remote, such as `origin/fix`.
     upstream: Option<String>,
 }
 
-/// Chỉ xóa được nhánh ở máy, và không phải nhánh đang mở ở đâu đó. Hỏi trước, vì nhánh trên remote
-/// bị xóa trước bản ở máy.
+/// Only a local branch can be deleted, and not one open somewhere. Check first, as the remote branch
+/// goes before the local one.
 fn deletable(repo: &Repo, name: &str) -> Result<Branch, ApiError> {
     let all = repo.git.branches()?;
     let found = all.into_iter().find(|one| !one.remote && one.name == name);
@@ -62,7 +62,7 @@ async fn loss(ctx: Ctx, params: BranchName) -> Result<BranchLoss, ApiError> {
         let tracked = repo.git.tracked(&params.name);
         let leaving = tracked.as_ref();
         let mut unmerged_with_remote = !repo.git.is_held(&params.name, &head, leaving)?;
-        // Nhánh trên remote có thể đã đi trước bản ở máy.
+        // The remote branch may be ahead of the local one.
         if let Some(tracked) = leaving {
             unmerged_with_remote |= !repo.git.is_held(&params.name, &tracked.head, leaving)?;
         }
@@ -78,20 +78,20 @@ async fn loss(ctx: Ctx, params: BranchName) -> Result<BranchLoss, ApiError> {
 #[derive(Deserialize, TS)]
 struct DeleteBranch {
     name: String,
-    /// Xóa cả nhánh cùng tên trên remote.
+    /// Also delete the branch of the same name on the remote.
     remote: bool,
-    /// Tên do nơi gọi đặt, để dừng được bằng `git.stop`.
+    /// Named by the caller, so `git.stop` can stop it.
     job: String,
 }
 
-/// Đủ để tạo lại đúng như trước.
+/// Enough to create it again as it was.
 #[derive(Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 struct DeletedBranch {
     head: String,
-    /// Nhánh mà nó đang theo.
+    /// The branch it was following.
     upstream: Option<String>,
-    /// Commit ở đầu nhánh trên remote, khi nhánh đó cũng bị xóa.
+    /// The tip of the remote branch, when that one was deleted too.
     remote_head: Option<String>,
 }
 
@@ -101,7 +101,7 @@ async fn delete(ctx: Ctx, params: DeleteBranch) -> Result<DeletedBranch, ApiErro
         let head = repo.git.head_of(&params.name)?;
         let tracked = repo.git.tracked(&params.name);
         let mut remote_head = None;
-        // Đẩy lên remote có thể hỏng, nên làm trước khi xóa bản ở máy.
+        // Pushing to the remote can fail, so do it before deleting the local branch.
         if params.remote {
             let Some(tracked) = &tracked else {
                 return Err(ApiError::refused(
@@ -129,7 +129,7 @@ struct RestoreBranch {
     name: String,
     head: String,
     upstream: Option<String>,
-    /// Có thì nhánh trên remote cũng đã bị xóa, phải đẩy lại ở commit này.
+    /// When set, the remote branch was deleted too and has to be pushed back at this commit.
     remote_head: Option<String>,
     job: String,
 }
@@ -154,14 +154,14 @@ async fn restore(ctx: Ctx, params: RestoreBranch) -> Result<(), ApiError> {
             })?;
             return Ok(repo.git.follow(&params.name, upstream)?);
         }
-        // Nhánh được theo có thể đã mất từ lâu. Nhánh vừa tạo lại vẫn là thứ người dùng cần.
+        // The followed branch may be long gone. The branch just created is still what the user needs.
         let _ = repo.git.follow(&params.name, upstream);
         Ok(())
     })
     .await
 }
 
-/// Một lệnh nói chuyện với remote, dừng được bằng `git.stop`.
+/// A command that talks to the remote, stoppable with `git.stop`.
 fn online(
     ctx: &Ctx,
     job: &str,

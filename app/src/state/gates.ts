@@ -11,8 +11,8 @@ export interface Asking {
 export const newAsking = (): Asking => ({ answers: {}, isConfirmed: false });
 
 /**
- * Thứ sắp đi: một mục đang soạn, hoặc cả một lần chạy. `isMessage` là một tin trên kết nối đang mở,
- * khác với lúc nối.
+ * What is about to leave: an item being edited, or a whole run. `isMessage` is a message on an open
+ * connection, as opposed to opening one.
  */
 export type Departure =
   { send: Outgoing; isMessage?: boolean } | { run: Api['run.start']['params'] };

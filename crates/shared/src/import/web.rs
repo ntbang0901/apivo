@@ -116,19 +116,19 @@ pub fn address(text: &str) -> Option<Address> {
     }
 }
 
-/// Địa chỉ web mà chữ không nói nhưng vẫn có thể là một repo, nên đáng hỏi git.
+/// A web address that does not read as a repository but may be one, so git is worth asking.
 pub fn may_be_repo(text: &str) -> Option<Repo> {
     let url = Url::parse(text).ok()?;
     let is_web = matches!(url.scheme(), "http" | "https") && !text.contains(char::is_whitespace);
     let last = url.path().trim_end_matches('/').rsplit('/').next()?;
-    // Phần sau dấu `?` và đuôi file là của một file, không phải của một repo.
+    // A query string and a file extension belong to a file, not to a repository.
     if !is_web || url.query().is_some() || last.is_empty() || last.contains('.') {
         return None;
     }
     repo_at(text)
 }
 
-/// Địa chỉ này coi là chính repo, khi người dùng đã chọn nhánh hay thư mục của nó.
+/// Takes this address as the repository itself, when the user chose its branch or folder.
 pub fn repo_at(url: &str) -> Option<Repo> {
     match repo(url, "", "") {
         Address::Repo(repo) => Some(repo),

@@ -1,4 +1,4 @@
-//! Những request app sẽ tự gửi kèm một lần gửi, để hỏi trước khi chúng đổi dữ liệu.
+//! The requests the app sends along with a send by itself, to ask before they change data.
 
 use std::{collections::HashMap, time::SystemTime};
 
@@ -24,12 +24,12 @@ pub(super) struct SentAlong {
 #[derive(Serialize, TS)]
 pub(super) struct Companion {
     name: String,
-    /// Viết hoa. `None` với request gRPC, vì không biết method nào chỉ đọc.
+    /// Upper case. `None` for a gRPC request, as nothing says which method only reads.
     method: Option<String>,
 }
 
-/// Request được gửi kèm vì `$response`, vì phải đăng nhập, hay vì script gọi nó theo tên viết sẵn. Tên
-/// mà script tính lúc chạy thì phải chạy mới biết nên chỉ báo là có.
+/// Requests sent along because of `$response`, because of a login, or because a script runs them by a
+/// written name. A name the script works out while running cannot be listed, only reported.
 pub(super) async fn sent_along(ctx: Ctx, params: Outgoing) -> Result<SentAlong, ApiError> {
     let plan = match params.doc {
         doc @ Doc::Grpc(_) => Plan::keeping(&ctx, doc, &params.place).await?,
@@ -38,7 +38,7 @@ pub(super) async fn sent_along(ctx: Ctx, params: Outgoing) -> Result<SentAlong, 
         }
         doc => sending_plan(&ctx, doc, &params.place).await?,
     };
-    // Vòng đầu kể mọi request có thể gửi, để biết phải hỏi response của những request nào.
+    // The first pass lists every request that might be sent, to know whose responses to look up.
     let (every, _) = found(&ctx, &plan, HashMap::new()).await?;
     let everywhere = Everywhere::new(
         &ctx,
@@ -77,7 +77,7 @@ pub(super) async fn sent_along(ctx: Ctx, params: Outgoing) -> Result<SentAlong, 
     described.await
 }
 
-/// Gửi một tin chỉ thay biến trong chính tin đó: header, xác thực và script đã xong từ lúc nối.
+/// Sending a message only fills variables in it: headers, auth and scripts were done on connect.
 async fn message_plan(ctx: &Ctx, text: String, place: &Place) -> Result<Plan, ApiError> {
     let alone = RequestDoc {
         url: "ws://message".into(),
@@ -97,8 +97,8 @@ async fn message_plan(ctx: &Ctx, text: String, place: &Place) -> Result<Plan, Ap
     Ok(plan)
 }
 
-/// ID những request sẽ gửi kèm, khi `answered` là những request đã có response và nhận lúc nào, cùng
-/// việc có script chọn request lúc đang chạy hay không.
+/// IDs of the requests sent along, when `answered` holds those with a response and when it came, and
+/// whether some script picks a request while it runs.
 async fn found(
     ctx: &Ctx,
     plan: &Plan,

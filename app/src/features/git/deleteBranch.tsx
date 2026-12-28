@@ -1,4 +1,4 @@
-/** Xóa một nhánh: hỏi khi có thứ sẽ mất hay còn bản trên remote, rồi cho hoàn tác. */
+/** Deletes a branch: asks when something would be lost or a remote copy exists, then offers undo. */
 import { useState } from 'react';
 import { call } from '@/engine/client';
 import { undoable } from '@/features/parts/undo';
@@ -17,7 +17,7 @@ interface Loss {
 
 const failed = () => t('Chưa xóa được nhánh');
 
-/** `true` khi đã xóa. */
+/** `true` once the branch is deleted. */
 export async function deleteBranch(name: string): Promise<boolean> {
   const loss = await during('branch', failed(), () => call('git.branchLoss', { name }));
   if (!loss) return false;
@@ -45,7 +45,7 @@ export async function deleteBranch(name: string): Promise<boolean> {
 interface Props {
   name: string;
   loss: Loss;
-  /** `true` là xóa cả nhánh trên remote. Không trả gì là thôi. */
+  /** `true` also deletes the branch on the remote. No argument means cancelled. */
   close: (remote?: boolean) => void;
 }
 

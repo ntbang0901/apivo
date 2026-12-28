@@ -43,7 +43,7 @@ interface ImportState {
   text: string;
   /** Nhánh và thư mục người dùng tự chọn cho địa chỉ repo đang gõ. */
   picked: RepoPick;
-  /** Địa chỉ mà chữ không nói là repo, nhưng hỏi git thì đúng là repo. */
+  /** An address that does not read as a repository, although git says it is one. */
   probed: string | null;
   reading: boolean;
   /** File đang được đọc lại theo cách khác. */
@@ -139,7 +139,7 @@ export function startOver(): void {
   discard(id);
 }
 
-/** Đọc chữ vừa dán hay vừa bấm tải. Địa chỉ repo thì dừng lại để còn chọn nhánh và thư mục. */
+/** Reads pasted or submitted text. A repository address stops first, to choose a branch and folder. */
 export async function takeText(text: string): Promise<void> {
   const { id, page } = get();
   if (page !== 'preview') set({ text, picked: {}, probed: null, page: 'input', problem: null });
@@ -148,10 +148,10 @@ export async function takeText(text: string): Promise<void> {
     const isLeft = () => get().id !== id || get().text !== text;
     const repo = await call('import.address', { text: address }).catch(() => null);
     if (repo || isLeft()) return;
-    // Máy chủ Git tự dựng không lộ mình qua địa chỉ, phải hỏi nó bằng git.
+    // A self-hosted Git server does not show in its address, so git has to be asked.
     set({ reading: true });
     const found = await call('import.probe', { text: address }).catch(() => null);
-    // Người dùng đã bấm thôi đọc trong lúc hỏi.
+    // The user stopped the reading while git was being asked.
     if (isLeft() || !get().reading) return;
     set({ reading: false, probed: found ? address : null });
     if (found) return;
@@ -162,7 +162,7 @@ export async function takeText(text: string): Promise<void> {
 /** Đọc địa chỉ repo với nhánh và thư mục đã chọn. */
 export function readRepo(): Promise<void> {
   const { text, picked, probed } = get();
-  // Ghi cả nhánh trống: phần ruột nhờ đó biết địa chỉ này là repo chứ không phải file.
+  // Send the empty branch too: that tells the engine this address is a repository and not a file.
   const chosen = probed === text.trim() ? { branch: '', folder: '', ...picked } : picked;
   return addSources([{ type: 'text', text, ...chosen }]);
 }

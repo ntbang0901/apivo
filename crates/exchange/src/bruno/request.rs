@@ -11,7 +11,7 @@ use crate::{
     script::{Dialect, translate_expression, with_helpers},
 };
 
-/// `details` là mục `websocket` của `item`. Tin ghi đơn lẻ, hoặc là danh sách các biến thể có tên.
+/// `details` is the `websocket` entry of `item`. A message is written alone, or as named variants.
 pub(super) fn socket(item: &Value, details: &Value, at: &str, build: &mut Build) -> Tree {
     let mut doc = foreign::request_to(
         &field_of(&item["info"], "name"),

@@ -104,7 +104,7 @@ test('hai cửa sổ đổi cùng một mục cùng lúc thì cuối cùng giố
   await vi.waitFor(() => expect(useSettings.getState().zoom).toBe(150));
 });
 
-test('đổi một ô trong một nhóm thì chỉ gửi ô đó, để không đè ô cửa sổ khác vừa đổi', async () => {
+test('changing one field of a group sends only that field, leaving what another window changed', async () => {
   const start = appSettings();
   fakeEngine({ 'settings.get': () => start });
   await loadSettings();
@@ -125,7 +125,7 @@ test('đổi một ô trong một nhóm thì chỉ gửi ô đó, để không �
   ]);
 });
 
-test('bản đọc về trong lúc còn một ô chưa gửi vẫn nhận các ô khác cùng nhóm', async () => {
+test('a copy read while one field is unsent still takes the other fields of the group', async () => {
   const start = appSettings();
   fakeEngine({ 'settings.get': () => start });
   await loadSettings();

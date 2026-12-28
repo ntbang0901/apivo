@@ -5,7 +5,7 @@ import { test as base, expect, type TestWorkspace } from './app';
 import { type SocketServer, startSocketServer } from './socketServer';
 
 const test = base.extend<{ sockets: SocketServer }>({
-  // biome-ignore lint/correctness/noEmptyPattern: Playwright đòi tham số đầu phải là một object
+  // biome-ignore lint/correctness/noEmptyPattern: Playwright requires an object as the first argument
   sockets: async ({}, use) => {
     const sockets = await startSocketServer();
     await use(sockets);
@@ -29,7 +29,7 @@ async function openInTree(page: Page, collection: string, name: string): Promise
   await page.getByRole('treeitem', { name: new RegExp(name) }).dblclick();
 }
 
-test('môi trường thật: request chỉ đọc mà gửi kèm một POST thì vẫn hỏi và kể tên', async ({
+test('real environment: a read-only request that sends a POST along still asks and names it', async ({
   openApp,
   workspace,
   server,
@@ -57,7 +57,7 @@ test('môi trường thật: request chỉ đọc mà gửi kèm một POST thì
   await expect.poll(() => server.received.map((one) => one.method)).toEqual(['POST', 'GET']);
 });
 
-test('môi trường thật: WebSocket hỏi một lần cho mỗi lần nối, trước tin đầu tiên', async ({
+test('real environment: a WebSocket asks once per connection, before the first message', async ({
   openApp,
   workspace,
   sockets,
@@ -94,7 +94,7 @@ test('môi trường thật: WebSocket hỏi một lần cho mỗi lần nối, 
   await expect(list.getByRole('option').filter({ hasText: 'two' }).first()).toBeVisible();
   await expect(dialog).toHaveCount(0);
 
-  // Ngắt rồi nối lại là một lần nối khác.
+  // Disconnecting and connecting again is another connection.
   await page.getByRole('button', { name: 'Ngắt', exact: true }).filter({ visible: true }).click();
   await expect(status).not.toContainText('Đã nối');
   await page.getByRole('button', { name: 'Nối rồi gửi' }).filter({ visible: true }).click();

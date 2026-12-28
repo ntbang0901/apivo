@@ -52,8 +52,8 @@ pub fn avoid_environments(bundle: &mut Bundle, variables: &mut Variables, beside
     }
 }
 
-/// Đổi tên biến của một collection ở mọi chỗ gọi nó: chữ, script, bảng biến của collection và của
-/// các environment đi cùng. Tên mới không được trùng tên cũ nào, vì đổi lần lượt từng cặp.
+/// Renames variables of a collection wherever they are used: text, scripts, its variable table and
+/// those of the environments coming with it. No new name may equal an old one, as pairs go in turn.
 pub fn rename_collection_variables(
     tree: &mut Tree,
     environments: &mut [EnvironmentDoc],

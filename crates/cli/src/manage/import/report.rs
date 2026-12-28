@@ -277,7 +277,7 @@ pub fn done(
     Ok(exit_code(&errors, args.strict && !clean))
 }
 
-/// Nguồn nào đọc hỏng cũng là lệnh hỏng, dù những nguồn kia đã vào: CI không được tưởng là đủ.
+/// One unreadable source fails the command even though the others went in: CI must not think it all did.
 fn exit_code(errors: &[Value], strict_failed: bool) -> u8 {
     u8::from(!errors.is_empty() || strict_failed)
 }

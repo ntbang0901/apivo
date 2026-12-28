@@ -14,7 +14,7 @@ interface Props {
   /** Còn thiếu gì khác thì chưa cho lưu, dù đã chọn chỗ. */
   disabled?: boolean;
   submitLabel?: string;
-  /** Câu đứng đầu đường dẫn, mặc định là "Lưu vào". */
+  /** The words in front of the path, "Save to" by default. */
   label?: string;
   onClose: () => void;
   onSubmit: (parent: string) => void;

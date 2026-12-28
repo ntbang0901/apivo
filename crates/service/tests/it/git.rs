@@ -625,7 +625,7 @@ async fn a_self_hosted_server_tells_where_merge_requests_are_opened() {
     );
 }
 
-/// Một nhánh `sua-gia` có một commit riêng, đang đứng ở `main`.
+/// A branch `sua-gia` with one commit of its own, while standing on `main`.
 async fn side_branch(kit: &Kit, item: &str) {
     kit.bench
         .call("git.switch", json!({ "name": "sua-gia", "create": true }))
@@ -685,7 +685,7 @@ async fn the_branch_on_the_remote_goes_only_when_asked_and_can_be_pushed_back() 
         .bench
         .call("git.branchLoss", json!({ "name": "sua-gia" }))
         .await;
-    // Còn bản trên remote thì xóa nhánh ở máy không mất gì.
+    // While the remote copy stays, deleting the local branch loses nothing.
     let expected = json!({ "unmerged": false, "unmergedWithRemote": true,
         "upstream": "origin/sua-gia" });
     assert_eq!(loss, expected);
@@ -709,7 +709,7 @@ async fn the_branch_on_the_remote_goes_only_when_asked_and_can_be_pushed_back() 
         "origin/sua-gia"
     );
 
-    // Người khác đã đẩy thêm lên nhánh đó thì không xóa mất commit của họ.
+    // Someone else pushed more to that branch, so their commit is not deleted.
     let clone = kit.bench.dir().join("clone");
     let url = remote.to_str().unwrap();
     git(
@@ -730,7 +730,7 @@ async fn the_branch_on_the_remote_goes_only_when_asked_and_can_be_pushed_back() 
     );
 }
 
-/// Một repo có remote, và nhánh `sua-gia` đã đẩy lên đó. Trả về thư mục của remote.
+/// A repository with a remote and the branch `sua-gia` pushed there. Returns the remote's folder.
 async fn pushed_branch(kit: &Kit) -> std::path::PathBuf {
     let (_, item) = kit.committed().await;
     let remote = kit.bench.dir().join("remote.git");
@@ -744,7 +744,7 @@ async fn pushed_branch(kit: &Kit) -> std::path::PathBuf {
     remote
 }
 
-/// Người khác đẩy thêm một commit lên `sua-gia`.
+/// Someone else pushes one more commit to `sua-gia`.
 fn pushed_by_someone_else(kit: &Kit, remote: &Path) {
     let clone = kit.bench.dir().join("clone");
     let url = remote.to_str().unwrap();
@@ -762,7 +762,7 @@ async fn commits_only_the_remote_branch_has_are_warned_about_and_come_back() {
     let remote = pushed_branch(&kit).await;
     pushed_by_someone_else(&kit, &remote);
     kit.git(&["fetch", "-q"]);
-    // Commit của nhánh ở máy đã gộp vào `main`, còn commit mới trên remote thì chưa ở đâu cả.
+    // The local commit is merged into `main`, while the new one on the remote is nowhere yet.
     kit.git(&["merge", "-q", "sua-gia"]);
     let theirs = kit.git(&["rev-parse", "origin/sua-gia"]);
     let loss = kit

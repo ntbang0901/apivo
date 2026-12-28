@@ -83,7 +83,7 @@ test('gõ thêm sau khi kéo nháp vào folder, rồi hoàn tác thì chữ vừ
   await expect(row('/nhap/go-them')).toBeVisible();
 });
 
-test('lưu nháp lúc đang gửi thì response và lịch sử đi theo sang request mới', async ({
+test('saving a draft while it is sending moves the response and history to the new request', async ({
   openApp,
   workspace,
   server,

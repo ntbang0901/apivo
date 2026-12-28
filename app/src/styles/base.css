@@ -11,7 +11,7 @@ body,
   margin: 0;
 }
 
-/* Chữ mờ của theme chỉ đủ rõ trên nền thường. Trên nền đang chọn phải dùng chữ đậm hơn một bậc. */
+/* A theme's dim text is only readable on a plain background. A selected one needs one step stronger. */
 [aria-selected='true'],
 [aria-current='true'] {
   --text-3: var(--text-2);

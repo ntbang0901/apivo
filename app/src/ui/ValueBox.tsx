@@ -18,9 +18,9 @@ interface Props
   > {
   value: string;
   onValue: (value: string) => void;
-  /** Hiện dấu chấm thay chữ, như ô mật khẩu. */
+  /** Shows dots instead of the text, like a password field. */
   masked?: boolean;
-  /** Enter không kèm phím nào. ⇧Enter và ⌥Enter vẫn xuống dòng. */
+  /** Enter with no other key. ⇧Enter and ⌥Enter still add a line. */
   onEnter?: () => void;
   onFocus?: (event: FocusEvent<Field>) => void;
   onBlur?: () => void;
@@ -30,15 +30,15 @@ interface Props
 const MOST_ROWS = 6;
 
 /**
- * Ô cho một giá trị có thể nhiều dòng, như khóa PEM, kể cả khi giá trị đó bị che. Ô nhập một dòng tự
- * bỏ mọi dấu xuống dòng, nên giá trị đi qua đó là hỏng.
+ * A box for a value that may have several lines, such as a PEM key, even while it is masked. A one
+ * line input drops every line break, so a value passing through it is broken.
  *
- * Bị che mà chỉ một dòng thì dùng ô mật khẩu thật: hệ điều hành chặn đọc phím, trình đọc màn hình
- * không đọc chữ, và không chép ra được.
+ * Masked with a single line it uses a real password field: the system blocks key reading, screen
+ * readers do not speak the text, and it cannot be copied out.
  */
 export function ValueBox(props: Props) {
   const { value, onValue, masked, onEnter, onFocus, onBlur, className, wrap, ...rest } = props;
-  // Đã nhiều dòng thì giữ ô cao tới khi trống, để không đổi ô dưới tay người đang xóa bớt.
+  // Once multiline, stay tall until empty, so the box does not swap while the user is deleting.
   const isTall = useRef(false);
   isTall.current = value !== '' && (isTall.current || value.includes('\n'));
   const isLine = masked && !isTall.current;
@@ -46,8 +46,8 @@ export function ValueBox(props: Props) {
   const isFocused = useRef(false);
   const caret = useRef<number | null>(null);
 
-  // Đổi loại ô là thay phần tử, và React không báo mất focus lúc gỡ phần tử cũ. Ô mới có `autoFocus`
-  // thì đã tự nhận focus và có thể đã chọn hết chữ, nên con trỏ vẫn phải đặt lại.
+  // Changing the kind of box replaces the element, and React reports no blur when removing the old
+  // one. A new box with `autoFocus` has focus and may have selected all, so still place the cursor.
   const wasLine = useRef(isLine);
   useLayoutEffect(() => {
     if (wasLine.current === isLine) return;
@@ -61,7 +61,7 @@ export function ValueBox(props: Props) {
 
   const paste = (event: ClipboardEvent<Field>) => {
     const text = event.clipboardData.getData('text/plain').replace(/\r\n?/g, '\n');
-    // Token chép từ một file hay kéo theo dấu xuống dòng cuối, ô một dòng tự bỏ nó đi.
+    // A token copied from a file often brings a trailing newline, which a one line input drops itself.
     if (!text.replace(/\n+$/, '').includes('\n')) return;
     event.preventDefault();
     const { selectionStart, selectionEnd } = event.currentTarget;
@@ -86,7 +86,7 @@ export function ValueBox(props: Props) {
       onBlur?.();
     },
     onKeyDown: (event: KeyboardEvent) => {
-      // Mod+Enter là phím gửi của app, để nó đi tiếp.
+      // Mod+Enter is the app's send key, so let it through.
       const isModified = event.shiftKey || event.altKey || event.metaKey || event.ctrlKey;
       const isPlain = event.key === 'Enter' && !isModified;
       if (!onEnter || !isPlain || event.nativeEvent.isComposing) return;
@@ -101,7 +101,7 @@ export function ValueBox(props: Props) {
   const keepHidden = masked ? (event: ClipboardEvent) => event.preventDefault() : undefined;
   return (
     <textarea
-      // Dòng dài thì cuộn ngang: tự xuống dòng là không đủ chỗ cho số dòng thật của giá trị.
+      // Long lines scroll sideways: wrapping them would leave no room for the real lines of the value.
       wrap={wrap ?? 'off'}
       rows={Math.min(MOST_ROWS, value.split('\n').length)}
       className={clsx(styles.box, className)}

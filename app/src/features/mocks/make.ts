@@ -9,16 +9,16 @@ import { activeEnvironment } from '@/state/variables';
 import { toast } from '@/ui/toast';
 import { showSection, startMock } from './state';
 
-/**
- * Dựng mock rồi mở trang của nó, đã chạy sẵn: từ collection tới URL gọi được là một lần bấm.
- * `open: false` để người dùng ở lại chỗ đang làm, ví dụ đang cấu hình một lần chạy.
- */
-/** Mock dựng từ dữ liệu chép vài dòng đầu vào file code, nên phải nói trước khi tạo. */
+/** A mock built from data copies its first rows into the code file, so say so before creating it. */
 export const copiesData = (): string =>
   t(
     'Các dòng đầu được chép vào file .js của mock, và file đó đi vào Git. Đừng dùng dữ liệu thật của người khác.',
   );
 
+/**
+ * Builds a mock and opens its page, already running: one click from a collection to a URL to call.
+ * `open: false` keeps the user where they are, for example while configuring a run.
+ */
 export async function makeMock(
   from: MakeFrom,
   { open = true, code }: { open?: boolean; code?: { mode: MockMode; sync: boolean } } = {},

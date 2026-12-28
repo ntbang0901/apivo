@@ -28,9 +28,9 @@ pub struct Errand {
     pub waiting: Vec<String>,
     /// Để lấy token, không phải để xem response.
     pub for_token: bool,
-    /// Khóa của những token mà chuỗi này đang đi đăng nhập để lấy.
+    /// Keys of the tokens this chain is currently logging in to get.
     pub(crate) logins: Vec<String>,
-    /// Đồng hồ của script đang chờ lần gửi này. Hỏi người dùng thì dừng nó.
+    /// The clock of the script waiting for this send. Stop it while asking the user.
     pub clock: Option<Clock>,
 }
 

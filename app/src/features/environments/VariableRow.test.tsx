@@ -8,7 +8,7 @@ import { VariableRow } from './VariableRow';
 
 const PEM = 'first line\nsecond line\nthird line';
 
-it('bí mật nhiều dòng xem, sửa và cất được mà không mất dấu xuống dòng', async () => {
+it('a multiline secret is shown, edited and stored without losing its line breaks', async () => {
   const engine = fakeEngine({ 'variables.reveal': () => PEM, 'variables.set': () => null });
   fillWorld([]);
   const variable = {
@@ -35,7 +35,7 @@ it('bí mật nhiều dòng xem, sửa và cất được mà không mất dấu
   ]);
 });
 
-it('chỉ xem rồi đóng thì không cất lại gì', async () => {
+it('looking at a value and closing stores nothing', async () => {
   const engine = fakeEngine({ 'variables.reveal': () => PEM });
   fillWorld([]);
   const variable = {

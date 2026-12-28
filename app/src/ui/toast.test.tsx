@@ -5,15 +5,15 @@ import { closeActions, ToastHost, toast, toastError } from './toast';
 
 beforeEach(() => vi.useFakeTimers({ shouldAdvanceTime: true }));
 afterEach(async () => {
-  // Lời báo của bài trước còn đếm giờ thì tràn sang bài sau.
+  // A notice from the previous test still counting down would spill into the next one.
   await act(() => vi.advanceTimersByTimeAsync(60_000));
   vi.useRealTimers();
 });
 
-// Lời báo lỗi được đọc qua vùng riêng, nên bản nhìn thấy bị giấu khỏi cây trợ năng.
+// Error notices are announced by their own region, so the visible copy is hidden from the a11y tree.
 const boxes = () => screen.queryAllByRole('button', { name: 'Đóng', hidden: true });
 
-it('lời báo giống hệt nhau gộp một ô có đếm, và tính lại giờ đóng', async () => {
+it('identical notices share one box with a count and restart its timer', async () => {
   render(<ToastHost />);
   act(() => toastError('Chưa lưu được', new Error('đĩa đầy')));
   await act(() => vi.advanceTimersByTimeAsync(10_000));
@@ -29,7 +29,7 @@ it('lời báo giống hệt nhau gộp một ô có đếm, và tính lại gi�
   expect(screen.queryByText(/×/)).toBeNull();
 });
 
-it('khác nội dung, hay có nút làm việc khác nhau, thì không gộp', async () => {
+it('notices that differ in text or in what their button does stay apart', async () => {
   const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTimeAsync });
   render(<ToastHost />);
   const restored: string[] = [];
@@ -47,7 +47,7 @@ it('khác nội dung, hay có nút làm việc khác nhau, thì không gộp', a
   act(() => closeActions());
 });
 
-it('cùng một việc sau nút thì vẫn gộp', () => {
+it('notices whose button does the same thing are still merged', () => {
   render(<ToastHost />);
   const run = () => {};
   act(() => {

@@ -20,17 +20,17 @@ pub struct Remote {
     pub url: String,
 }
 
-/// Nhánh cùng tên trên remote mà nhánh ở máy đang theo.
+/// The branch of the same name on a remote that a local branch follows.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Tracked {
     pub remote: String,
     pub branch: String,
-    /// Commit ở đầu nhánh đó, theo lần lấy về gần nhất.
+    /// The commit at the tip of that branch, as of the last fetch.
     pub head: String,
 }
 
 impl Tracked {
-    /// Như `git branch` hiện: `origin/main`.
+    /// As `git branch` shows it: `origin/main`.
     pub fn name(&self) -> String {
         format!("{}/{}", self.remote, self.branch)
     }
@@ -59,15 +59,15 @@ impl Git {
         Ok(out.lines().filter_map(remote).collect())
     }
 
-    /// Commit ở đầu một nhánh trên máy.
+    /// The commit at the tip of a local branch.
     pub fn head_of(&self, branch: &str) -> Result<String, Error> {
         let full = format!("refs/heads/{branch}^{{commit}}");
         let out = self.text(&["rev-parse", "--verify", "--quiet", &full])?;
         Ok(out.trim().to_owned())
     }
 
-    /// `None` khi nhánh không theo nhánh nào, hoặc theo một nhánh tên khác như `main`: xóa nhánh đó
-    /// trên remote là xóa thứ người khác đang dùng.
+    /// `None` when the branch follows nothing, or follows a differently named one such as `main`:
+    /// deleting that on the remote would delete what other people use.
     pub fn tracked(&self, branch: &str) -> Option<Tracked> {
         let remote = self.setting(&format!("branch.{branch}.remote"))?;
         let merge = self.setting(&format!("branch.{branch}.merge"))?;
@@ -85,15 +85,15 @@ impl Git {
         })
     }
 
-    /// Nhánh đang được mở ở một thư mục làm việc nào đó, nên git không cho xóa.
+    /// The branch is open in some working folder, so git will not delete it.
     pub fn is_checked_out(&self, branch: &str) -> Result<bool, Error> {
         let full = format!("refs/heads/{branch}");
         let out = self.text(&["for-each-ref", "--format=%(worktreepath)", &full])?;
         Ok(!out.trim().is_empty())
     }
 
-    /// Xóa nhánh này, và cả nhánh `leaving` trên remote, thì `commit` còn nhánh hay tag nào giữ
-    /// không. Stash và những ref khác không tính, vì chúng bị bỏ lúc nào không hay.
+    /// Whether some branch or tag still holds `commit` after deleting this branch and the `leaving` one
+    /// on the remote. Stashes and other refs do not count, as they get dropped without notice.
     pub fn is_held(
         &self,
         branch: &str,
@@ -116,13 +116,13 @@ impl Git {
             .any(|one| one != own && Some(one) != remote.as_deref()))
     }
 
-    /// Xóa nhánh trên máy, kể cả khi nó chưa được gộp. Nơi gọi hỏi người dùng trước.
+    /// Deletes the local branch even when it is not merged. The caller asks the user first.
     pub fn delete_branch(&self, branch: &str) -> Result<(), Error> {
         self.run(&["branch", "-D", "--", branch], Limit::writing())?;
         Ok(())
     }
 
-    /// Xóa nhánh trên remote. Không xóa khi remote đã có commit mà máy này chưa thấy.
+    /// Deletes the branch on the remote, unless the remote has commits this machine has not seen.
     pub fn delete_remote_branch(&self, tracked: &Tracked, limit: Limit<'_>) -> Result<(), Error> {
         let full = format!("refs/heads/{}", tracked.branch);
         let lease = format!("--force-with-lease={full}:{}", tracked.head);
@@ -131,14 +131,14 @@ impl Git {
         Ok(())
     }
 
-    /// Tạo lại một nhánh đã xóa, `head` là commit cũ của nó.
+    /// Creates a deleted branch again, `head` being its old commit.
     pub fn restore_branch(&self, branch: &str, head: &str) -> Result<(), Error> {
         self.run(&["branch", "--", branch, head], Limit::writing())?;
         Ok(())
     }
 
-    /// Đẩy lại một nhánh đã xóa trên remote, ở đúng `commit` nó đang đứng lúc bị xóa. Remote đã có
-    /// nhánh đó thì không ghi đè.
+    /// Pushes a deleted remote branch back at the `commit` it was on. A branch that now exists there is
+    /// not overwritten.
     pub fn push_back(
         &self,
         remote: &str,

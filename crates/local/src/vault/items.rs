@@ -50,7 +50,7 @@ pub struct VaultChange {
     pub enabled: Option<bool>,
 }
 
-/// Số mục của một lần đưa nhiều mục vào két.
+/// The counts of one bulk write into the vault.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct VaultImported {
     pub added: usize,
@@ -126,8 +126,8 @@ impl Db {
         Ok(ids)
     }
 
-    /// Đưa một loạt mục mang theo giá trị vào két: được hết hoặc không gì cả. Mục đã có tên đó thì
-    /// được thay khi `replace`, không thì giữ nguyên.
+    /// Puts a batch of items with their values into the vault: all of them or none. An existing name is
+    /// replaced when `replace`, and kept otherwise.
     pub fn import_vault_items(
         &self,
         key: &Key,

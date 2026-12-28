@@ -167,7 +167,7 @@ async fn a_project_page_of_a_self_hosted_server_is_read_as_its_repository() {
     );
 }
 
-/// Máy chủ tự dựng tên gì cũng được, nên muốn chọn nhánh thì app phải hỏi nó bằng git.
+/// A self-hosted server can have any name, so the app has to ask it through git to offer branches.
 #[tokio::test(flavor = "multi_thread")]
 async fn any_git_server_lists_its_branches_and_gives_the_chosen_one() {
     let bench = Bench::new().await;

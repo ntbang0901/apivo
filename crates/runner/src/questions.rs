@@ -47,8 +47,8 @@ pub struct Outside<'a> {
     /// Collection chứa request này và ID của nó, từ ID, tên, hoặc `tên #đầu-của-ID`. `None` thì bỏ qua:
     /// lúc gửi sẽ báo lỗi đúng chỗ.
     pub find: &'a dyn Fn(&str) -> Option<(Collection, String)>,
-    /// Request này, theo ID hay theo chữ người dùng đã ghi, đã có response đủ mới cho `$response` nên
-    /// không phải gửi nữa.
+    /// This request, by ID or by what the user wrote, already has a response fresh enough for
+    /// `$response`, so it does not have to be sent again.
     pub has_answer: &'a dyn Fn(&str, Resend) -> bool,
 }
 
@@ -141,7 +141,7 @@ impl Ahead {
             self.requests.push(step.info.id.clone());
             let mut scripts = step.scripts.iter();
             self.chooses_later |= scripts.any(|one| chooses_while_running(&one.source));
-            // Request mà script gọi theo tên chạy ngay giữa script, lúc đó không dừng lại hỏi được.
+            // A request a script runs by name starts in the middle of the script, which cannot stop to ask.
             let called = step.scripts.iter().flat_map(|one| called_by(&one.source));
             for name in called {
                 let found = plan::find_next(&plan.steps, &all, name);

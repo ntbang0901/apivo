@@ -610,7 +610,7 @@ async fn logins_in_a_circle_do_not_block_requests_side_by_side() {
     assert_eq!(server.trail(), "");
 }
 
-/// Request đăng nhập mà dùng `$response` cũng khép được một vòng, và vòng đó chỉ lộ ra lúc chạy.
+/// A login request using `$response` can close a circle too, and it only shows while running.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn circles_through_a_response_do_not_block_requests_side_by_side() {
     let needs = |id: &str| auth("loginRequest", &json!({ "request": id, "path": "$.t" }));
@@ -626,7 +626,7 @@ async fn circles_through_a_response_do_not_block_requests_side_by_side() {
     ]);
     two_logins["item"][2]["id"] = "l1".into();
     two_logins["item"][3]["id"] = "l2".into();
-    // B đăng nhập bằng A, mà A lại cần response của B.
+    // B logs in through A, while A needs the response of B.
     let mut one_login = collection(&[uses(get("A", "/a"), "B"), with(get("B", "/b"), needs("a"))]);
     one_login["item"][0]["id"] = "a".into();
     for all in [two_logins, one_login] {

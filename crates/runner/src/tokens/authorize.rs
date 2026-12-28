@@ -189,7 +189,7 @@ impl Session {
             });
         }
         self.listener.reveal(crate::event::Reveal::Login(&auth));
-        // Đăng nhập trong trình duyệt là chờ người dùng.
+        // Logging in through the browser is waiting for the user.
         let _hold = config.grant.needs_person().then(|| self.scripts.hold());
         let token = self
             .desk(caller)

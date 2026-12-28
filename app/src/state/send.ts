@@ -59,13 +59,13 @@ export const carry = (from: string, to: string): void => {
   for (const move of carried) move(from, to);
 };
 
-/** `map` với mục của `from` chuyển sang `to`. */
+/** `map` with the entry of `from` moved to `to`. */
 function rekeyed<T>(map: Record<string, T>, from: string, to: string): Record<string, T> {
   const { [from]: moved, ...rest } = map;
   return moved ? { ...rest, [to]: moved } : map;
 }
 
-// Nháp được lưu lúc đang gửi thì lần gửi đó theo sang mục mới, để còn thấy, còn dừng được.
+// A draft saved while sending takes that send with it, so it can still be seen and stopped.
 onCarry((from, to) => {
   for (const tab of tabs.values()) if (tab.id === from) tab.id = to;
   useSends.setState(({ sending, receiving }) => ({
@@ -167,7 +167,7 @@ export async function sendRequest(id: string): Promise<SendReport | null> {
   const workspace = currentWorkspace();
   const isHere = whileHere();
   tabs.set(send, { id, workspace });
-  /** Tab đang giữ lần gửi này, đổi khi nháp được lưu giữa chừng. */
+  /** The tab holding this send, which changes when a draft is saved midway. */
   const at = () => tabs.get(send)?.id ?? id;
   useSends.setState(({ sending }) => ({
     sending: { ...sending, [id]: { send, startedAt: Date.now() } },
@@ -190,7 +190,7 @@ export async function sendRequest(id: string): Promise<SendReport | null> {
       const { [at()]: __, ...receiving } = sends.receiving;
       return { ...sends, sending, receiving };
     });
-    // Lịch sử ghi theo ID lúc bấm gửi, nên lần gửi của nháp vừa lưu phải chuyển sang mục mới.
+    // History is recorded under the ID at send time, so a draft saved since then has to move it.
     if (request.draft && at() !== request.draft && isHere()) {
       await call('history.adopt', { from: request.draft, to: at() }).catch(() => {});
     }
@@ -232,7 +232,7 @@ function advance(send: string, step: (current: Sending) => Partial<Sending>): vo
 
 onEngine('sending', ({ send, connecting }) => advance(send, () => ({ connecting })));
 
-/** Tên những kho đang được đợi, sau một tin bắt đầu hay xong việc đọc một kho. */
+/** The stores still being waited for, after one starts or finishes being read. */
 export function storesAfter(stores: string[], store: string, done: boolean): string[] {
   const at = stores.indexOf(store);
   return done ? stores.filter((_, index) => index !== at) : [...stores, store];

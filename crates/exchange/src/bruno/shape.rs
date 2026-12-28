@@ -110,7 +110,7 @@ pub(super) fn request(blocks: &[Block]) -> Value {
     document
 }
 
-/// Mỗi khối `body:ws` là một tin.
+/// Each `body:ws` block is one message.
 fn socket(found: &Blocks) -> Value {
     let messages: Vec<Value> = found
         .0

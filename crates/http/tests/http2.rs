@@ -379,8 +379,8 @@ async fn burst_stays_within_the_stream_limit() {
                 }
                 tokio::spawn(echo(request, respond));
             }
-            // Đóng socket khi client còn đang ghi là hệ điều hành gửi RST, lời tạm biệt chưa đọc mất
-            // theo, và request trên kết nối mới mở không được phép tự gửi lại.
+            // Closing the socket while the client is still writing makes the system send RST, the unread goodbye
+            // is lost with it, and a request on a fresh connection may not be resent by itself.
             tokio::time::sleep(Duration::from_millis(500)).await;
         })
         .await;
@@ -403,7 +403,7 @@ async fn burst_stays_within_the_stream_limit() {
         for handle in sends {
             handle.await.unwrap();
         }
-        // Cho 100 stream thì cả 50 request có thể đã nằm trên kết nối đầu trước khi server chào.
+        // With 100 streams all 50 requests may already be on the first connection before the server says bye.
         let most = 1 + usize::from(says_goodbye);
         let least = if limit < 50 { most } else { 1 };
         let found = server.accepted();

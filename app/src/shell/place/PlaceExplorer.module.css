@@ -170,7 +170,7 @@ button.row:is(:hover, :focus-visible) .forward {
   text-align: center;
 }
 
-/* Trong hộp thoại còn ô khác thì khung chọn có chiều cao riêng, không đẩy hộp dài ra khi vào sâu. */
+/* In a dialog with other fields the picker has its own height, so going deeper does not grow it. */
 .field {
   display: flex;
   flex-direction: column;

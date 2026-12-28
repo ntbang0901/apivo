@@ -17,14 +17,14 @@ function Held({ start = '', masked = true }: { start?: string; masked?: boolean 
 const box = () => screen.getByLabelText('value');
 const paste = (text: string) => fireEvent.paste(box(), { clipboardData: { getData: () => text } });
 
-it('bí mật một dòng nằm trong ô mật khẩu thật, để hệ điều hành và trình đọc màn hình che nó', async () => {
+it('a one-line secret sits in a real password field, masked by the system and screen readers', async () => {
   render(<Held />);
   await userEvent.type(box(), 'token');
   expect(box()).toHaveAttribute('type', 'password');
   expect(screen.getByRole('status')).toHaveTextContent('"token"');
 });
 
-it('dán một khóa nhiều dòng thì giữ đủ dòng, vẫn che, và con trỏ ở lại ô', async () => {
+it('pasting a multiline key keeps every line, stays masked and keeps the cursor in the box', async () => {
   render(<Held start="ab" />);
   await userEvent.click(box());
   paste('line one\r\nline two\n');
@@ -34,25 +34,25 @@ it('dán một khóa nhiều dòng thì giữ đủ dòng, vẫn che, và con tr
   expect(box()).toHaveFocus();
 });
 
-it('chép một token kèm dấu xuống dòng cuối thì vẫn là ô mật khẩu', () => {
+it('pasting a token with a trailing newline stays a password field', () => {
   render(<Held />);
   const wasNotTaken = paste('token\n');
   expect(wasNotTaken).toBe(true);
   expect(box()).toHaveAttribute('type', 'password');
 });
 
-it('giá trị nhiều dòng đang che thì không chép ra được', () => {
+it('a masked multiline value cannot be copied out', () => {
   render(<Held start={'one\ntwo'} />);
   expect(fireEvent.copy(box())).toBe(false);
   expect(fireEvent.cut(box())).toBe(false);
 });
 
-it('giá trị không che thì chép bình thường', () => {
+it('a value that is not masked copies as usual', () => {
   render(<Held start={'one\ntwo'} masked={false} />);
   expect(fireEvent.copy(box())).toBe(true);
 });
 
-it('ô tự nhận focus và chọn hết khi mở thì dán khóa rồi gõ tiếp vẫn không mất khóa', async () => {
+it('a field that focuses and selects itself keeps a pasted key through further typing', async () => {
   function Opened() {
     const [value, setValue] = useState('');
     return (

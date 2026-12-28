@@ -10,7 +10,7 @@ import styles from './toast.module.css';
 interface Extra {
   kind: NoticeKind;
   action?: { label: string; run: () => void } | undefined;
-  /** Lời báo này đã tới bao nhiêu lần. */
+  /** How many times this notice has arrived. */
   count: number;
 }
 
@@ -18,7 +18,7 @@ const manager = Toast.createToastManager<Extra>();
 
 const acting = new Set<string>();
 
-/** Lời báo đang hiện, theo nội dung, để lời giống hệt đếm thêm thay vì chồng thêm ô. */
+/** Notices on screen by content, so an identical one counts up instead of adding a box. */
 const shown = new Map<string, { id: string; count: number; run: (() => void) | undefined }>();
 
 interface Options {
@@ -40,11 +40,11 @@ export function toast(
 ): () => void {
   const words = JSON.stringify([kind, title, description, action?.label]);
   const last = shown.get(words);
-  // Cùng chữ mà nút làm việc khác thì gộp là mất một việc.
+  // Same words with a button that does something else: merging would lose an action.
   const same = last && last.run === action?.run ? last : undefined;
   const count = (same?.count ?? 0) + 1;
   const id = manager.add({
-    // Thêm lại đúng mã đang có thì ô cũ đổi nội dung và đếm giờ lại.
+    // Adding under the same ID replaces the old box and restarts its timer.
     ...(same && { id: same.id }),
     title,
     description,

@@ -31,7 +31,7 @@ export function useDefaultSettings(): AppSettings | null {
   return defaults;
 }
 
-/** Những ô người dùng đã đổi mà phần ruột chưa nhận. */
+/** Fields the user changed that the engine has not accepted yet. */
 const unsent: Patch = {};
 
 /** Có tin cài đặt vừa đổi tới trong lúc `unsent` còn che một phần bản đọc về. */
@@ -59,12 +59,12 @@ export function changeSettings(change: Partial<AppSettings>): void {
   writeLater(KEY, SAVE_DELAY, send);
 }
 
-/** Chỉ gửi ô đã đổi, không gửi cả bộ: bộ đang giữ có thể cũ hơn thứ cửa sổ khác vừa ghi. */
+/** Send only the changed fields: the copy held here may be older than what another window wrote. */
 async function send(): Promise<void> {
   const change = { ...unsent };
   if (!Object.keys(change).length) return;
   await call('settings.change', { change: change as Partial<AppSettings> });
-  // Ô bị đổi tiếp trong lúc đang gửi thì còn phải gửi nữa.
+  // A field changed again while it was being sent still has to be sent.
   settle(unsent, change);
   // Cửa sổ khác có thể đã ghi đè đúng mục này, không đọc lại thì hai cửa sổ khác nhau mãi.
   if (!isBehind || Object.keys(unsent).length) return;

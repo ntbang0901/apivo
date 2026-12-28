@@ -27,7 +27,7 @@ export function findPlaces(query: string, collections: string[], nodes: Nodes): 
   return collections.flatMap(inside);
 }
 
-/** Cây không còn những phần tử `gone` cùng mọi thứ bên trong chúng. */
+/** The tree without the `gone` items and everything inside them. */
 export function withoutNodes(collections: string[], nodes: Nodes, gone: string[]) {
   const hidden = new Set(gone);
   const kept = (ids: string[]) => ids.filter((id) => !hidden.has(id));

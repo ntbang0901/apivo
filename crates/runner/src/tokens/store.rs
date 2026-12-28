@@ -74,7 +74,7 @@ impl TokenInfo {
 pub struct Tokens {
     store: Box<dyn TokenStore>,
     gates: Mutex<HashMap<String, Arc<Gate<Latest>>>>,
-    /// Chuỗi đang giữ khóa bên trái thì đang chờ khóa bên phải.
+    /// The chain holding the left key is waiting for the right one.
     waits: Mutex<Vec<(String, String)>>,
     /// Khóa tạm của AWS chỉ sống vài giờ nên không cất đi đâu cả.
     roles: Mutex<HashMap<String, Role>>,
@@ -104,10 +104,10 @@ impl Tokens {
         self.store.save(info, token).map_err(TokenError::failed)
     }
 
-    /// Lấy token cho một khóa, mỗi lúc chỉ một nơi. Ai phải chờ thì nhận luôn kết quả của nơi đi trước, kể
-    /// cả khi hỏng để 20 request không thử sai mật khẩu 20 lần, và cả khi token đó sắp hết hạn.
+    /// Gets the token for a key, one caller at a time. Those waiting take the result of the one ahead,
+    /// even a failure so that 20 requests do not try a wrong password 20 times, and even a token about to expire.
     ///
-    /// `held` là những khóa mà chuỗi gọi này đang giữ.
+    /// `held` are the keys this calling chain already holds.
     pub(crate) async fn once<F>(
         &self,
         info: &TokenInfo,
@@ -121,8 +121,8 @@ impl Tokens {
         let asked = Instant::now();
         let gate = self.gate(&info.key);
         let Some(queued) = self.queue(&info.key, held) else {
-            // Chờ ở đây là hai bên chờ nhau. Đi tiếp thì chuỗi gọi tự gặp lại request đang chờ nó và
-            // báo như khi chỉ có một luồng.
+            // Waiting here would be two sides waiting for each other. Going on lets the chain meet the request
+            // that waits for it and report it as it does with one thread.
             let token = make(self.load(&info.key)?).await?;
             self.save(info, &token)?;
             return Ok(token);
@@ -148,8 +148,8 @@ impl Tokens {
         result
     }
 
-    /// Ghi rằng chuỗi giữ `held` sắp chờ `wanted`. `None` khi nơi giữ `wanted`, đi theo những gì nó
-    /// đang chờ, lại cần một khóa trong `held`.
+    /// Records that the chain holding `held` is about to wait for `wanted`. `None` when the holder of
+    /// `wanted`, followed through what it waits for, needs a key in `held`.
     fn queue(&self, wanted: &str, held: &[String]) -> Option<Queued<'_>> {
         let mut waits = self.waits.lock().unwrap_or_else(PoisonError::into_inner);
         let mut next = vec![wanted];
@@ -185,7 +185,7 @@ impl Tokens {
     }
 }
 
-/// Một lượt đang chờ khóa, rút ra khi chờ xong hay bỏ ngang.
+/// One caller waiting for a key, removed when the wait ends or is abandoned.
 struct Queued<'a> {
     waits: &'a Mutex<Vec<(String, String)>>,
     added: Vec<(String, String)>,

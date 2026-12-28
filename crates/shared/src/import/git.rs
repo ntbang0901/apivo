@@ -62,8 +62,8 @@ pub fn branches(url: &str, stop: &Stop) -> Result<RemoteRefs, String> {
         .map_err(|error| error.to_string())
 }
 
-/// Hỏi nhanh qua đúng địa chỉ đã cho xem có phải repo không. Không thử SSH: phần lớn địa chỉ được hỏi
-/// là file, và một máy chủ không mở cổng SSH thì đợi rất lâu.
+/// Quickly asks the given address whether it is a repository. SSH is not tried: most addresses asked
+/// about are files, and a server with no SSH port makes it wait very long.
 pub fn probe(url: &str, stop: &Stop) -> Option<RemoteRefs> {
     let limit = Limit {
         timeout: PROBE_LIMIT,
@@ -72,7 +72,7 @@ pub fn probe(url: &str, stop: &Stop) -> Option<RemoteRefs> {
     let found = Git::new(std::env::temp_dir())
         .remote_refs(url, limit)
         .ok()?;
-    // Trang trả lời bừa cũng được git coi là repo trống, mà repo trống thì không có gì để chọn.
+    // git also takes a page that answers anything for an empty repository, which offers no choice.
     (!found.branches.is_empty()).then_some(found)
 }
 

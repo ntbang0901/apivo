@@ -28,7 +28,7 @@ describe('trang chủ', () => {
     expect(screen.queryByText('Phím tắt hay dùng')).not.toBeInTheDocument();
   });
 
-  it('workspace trống còn lối tạo mọi loại mục khác request, lấy theo danh sách loại mục', async () => {
+  it('an empty workspace also offers every item kind besides requests, taken from the kind list', async () => {
     fillWorld();
     const made: string[] = [];
     const creator = (id: string, title: string) => ({

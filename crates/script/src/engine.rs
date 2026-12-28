@@ -65,8 +65,8 @@ impl Engine {
         self
     }
 
-    /// Môi trường cho một lần chạy: script sau thấy những gì script trước để lại. Có `clock` thì thời
-    /// gian chờ người dùng ở đây cũng không tính cho script của môi trường đã đưa nó ra.
+    /// The environment for one run: later scripts see what earlier ones left. With a `clock`, time spent
+    /// waiting for the user here does not count against the script of the environment that handed it out.
     pub fn environment_on(&self, clock: Option<&Clock>) -> Environment {
         let mut environment = self.environment();
         if let Some(clock) = clock {
@@ -104,7 +104,7 @@ pub struct Environment {
     is_closed: AtomicBool,
 }
 
-/// Đồng hồ tính hạn chạy của một môi trường, để nơi khác đang hỏi người dùng thay nó dừng được.
+/// The clock limiting an environment, so that another place asking the user for it can stop it.
 #[derive(Clone)]
 pub struct Clock(Arc<Rest>);
 
