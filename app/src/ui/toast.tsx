@@ -10,11 +10,16 @@ import styles from './toast.module.css';
 interface Extra {
   kind: NoticeKind;
   action?: { label: string; run: () => void } | undefined;
+  /** Lời báo này đã tới bao nhiêu lần. */
+  count: number;
 }
 
 const manager = Toast.createToastManager<Extra>();
 
 const acting = new Set<string>();
+
+/** Lời báo đang hiện, theo nội dung, để lời giống hệt đếm thêm thay vì chồng thêm ô. */
+const shown = new Map<string, { id: string; count: number; run: (() => void) | undefined }>();
 
 interface Options {
   description?: string | undefined;
@@ -33,14 +38,25 @@ export function toast(
   title: string,
   { description, kind = 'info', action, timeout }: Options = {},
 ): () => void {
+  const words = JSON.stringify([kind, title, description, action?.label]);
+  const last = shown.get(words);
+  // Cùng chữ mà nút làm việc khác thì gộp là mất một việc.
+  const same = last && last.run === action?.run ? last : undefined;
+  const count = (same?.count ?? 0) + 1;
   const id = manager.add({
+    // Thêm lại đúng mã đang có thì ô cũ đổi nội dung và đếm giờ lại.
+    ...(same && { id: same.id }),
     title,
     description,
     // Có nút bấm hoặc có lỗi thì để lâu hơn cho kịp đọc.
     timeout: timeout ?? (kind === 'error' ? 12_000 : action ? 8_000 : 4_000),
     priority: kind === 'error' ? 'high' : 'low',
-    data: { kind, action },
+    data: { kind, action, count },
+    onClose: () => {
+      if (shown.get(words)?.id === id) shown.delete(words);
+    },
   });
+  shown.set(words, { id, count, run: action?.run });
   if (action) acting.add(id);
   return () => manager.close(id);
 }
@@ -70,7 +86,7 @@ export function ToastHost() {
 function List() {
   const { toasts, close } = Toast.useToastManager<Extra>();
   return toasts.map((toast) => {
-    const { kind = 'info', action } = toast.data ?? {};
+    const { kind = 'info', action, count = 1 } = toast.data ?? {};
     const Icon = NOTICE_ICONS[kind];
     const button = action && (
       <Button
@@ -87,7 +103,10 @@ function List() {
       <Toast.Root key={toast.id} toast={toast} className={clsx(styles.toast, styles[kind])}>
         <Icon size={16} aria-hidden className={styles.icon} />
         <div className={styles.words}>
-          <Toast.Title className={styles.title} />
+          <div className={styles.head}>
+            <Toast.Title className={styles.title} />
+            {count > 1 && <span className={styles.count}>×{count}</span>}
+          </div>
           <Toast.Description className={styles.description} />
           {toast.description && button && <div className={styles.below}>{button}</div>}
         </div>

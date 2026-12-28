@@ -72,6 +72,19 @@
   overflow-wrap: anywhere;
 }
 
+.head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.count {
+  flex: none;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
 .title {
   margin: 0;
   font-weight: 500;

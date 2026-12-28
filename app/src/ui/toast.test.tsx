@@ -1,0 +1,59 @@
+import { act, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { closeActions, ToastHost, toast, toastError } from './toast';
+
+beforeEach(() => vi.useFakeTimers({ shouldAdvanceTime: true }));
+afterEach(async () => {
+  // Lời báo của bài trước còn đếm giờ thì tràn sang bài sau.
+  await act(() => vi.advanceTimersByTimeAsync(60_000));
+  vi.useRealTimers();
+});
+
+// Lời báo lỗi được đọc qua vùng riêng, nên bản nhìn thấy bị giấu khỏi cây trợ năng.
+const boxes = () => screen.queryAllByRole('button', { name: 'Đóng', hidden: true });
+
+it('lời báo giống hệt nhau gộp một ô có đếm, và tính lại giờ đóng', async () => {
+  render(<ToastHost />);
+  act(() => toastError('Chưa lưu được', new Error('đĩa đầy')));
+  await act(() => vi.advanceTimersByTimeAsync(10_000));
+  act(() => toastError('Chưa lưu được', new Error('đĩa đầy')));
+  act(() => toastError('Chưa lưu được', new Error('đĩa đầy')));
+  expect(boxes()).toHaveLength(1);
+  expect(screen.getByText('×3')).toBeVisible();
+  await act(() => vi.advanceTimersByTimeAsync(10_000));
+  expect(boxes()).toHaveLength(1);
+  await act(() => vi.advanceTimersByTimeAsync(3_000));
+  expect(boxes()).toHaveLength(0);
+  act(() => toastError('Chưa lưu được', new Error('đĩa đầy')));
+  expect(screen.queryByText(/×/)).toBeNull();
+});
+
+it('khác nội dung, hay có nút làm việc khác nhau, thì không gộp', async () => {
+  const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTimeAsync });
+  render(<ToastHost />);
+  const restored: string[] = [];
+  act(() => {
+    toast('Đã xóa', { action: { label: 'Hoàn tác', run: () => restored.push('a') } });
+    toast('Đã xóa', { action: { label: 'Hoàn tác', run: () => restored.push('b') } });
+    toast('Đã lưu', { kind: 'ok' });
+    toast('Đã lưu', { description: 'vào Collection' });
+  });
+  expect(boxes()).toHaveLength(4);
+  expect(screen.queryByText(/×/)).toBeNull();
+  for (const button of screen.getAllByRole('button', { name: 'Hoàn tác' }))
+    await user.click(button);
+  expect(restored.sort()).toEqual(['a', 'b']);
+  act(() => closeActions());
+});
+
+it('cùng một việc sau nút thì vẫn gộp', () => {
+  render(<ToastHost />);
+  const run = () => {};
+  act(() => {
+    toast('Có bản mới', { action: { label: 'Xem', run } });
+    toast('Có bản mới', { action: { label: 'Xem', run } });
+  });
+  expect(screen.getByText('×2')).toBeVisible();
+  expect(screen.getAllByRole('button', { name: 'Xem' })).toHaveLength(1);
+});
