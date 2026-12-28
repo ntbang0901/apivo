@@ -289,14 +289,14 @@ second(
       .getByRole('button', { name: /cần chọn/ })
       .click();
     await questionDialog(page).getByRole('button', { name: 'Giữ cả hai' }).click();
-    await expect(tree(page, /Danh sách sách \(bản/)).toBeVisible();
+    await expect(tree(page, /Danh sách sách \(.*copy\)/)).toBeVisible();
     await an.call('sync.now');
     await binh.call('sync.now');
     await binh.page
       .getByRole('treeitem', { name: /Cửa hàng 📚/ })
       .first()
       .click();
-    await expect(tree(binh.page, /Danh sách sách \(bản/)).toBeVisible();
+    await expect(tree(binh.page, /Danh sách sách \(.*copy\)/)).toBeVisible();
   },
 );
 
