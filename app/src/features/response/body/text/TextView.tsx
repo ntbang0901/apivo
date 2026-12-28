@@ -42,7 +42,7 @@ export function TextView({ id, body, view }: Props) {
   const [wrap] = useWrap();
   const [shown, setShown] = useState(() => Math.max(MOST_PARTS, pouredOf(text.key)));
   const [ready, setReady] = useState(0);
-  const [colored, setColored] = useState(text.length <= MOST_COLORED);
+  const colored = text.length <= MOST_COLORED || tools.colored === text.key;
   const [caret, setCaret] = useState<{ place: Place; hasMenu: boolean } | null>(null);
   const findInput = useCalled(id, 'findOpen');
   const pointed = useRef<Pointed | null>(null);
@@ -83,7 +83,7 @@ export function TextView({ id, body, view }: Props) {
       {!colored && languageOf(info.kind) !== 'text' && (
         <Banner
           actions={
-            <Button size="sm" onClick={() => setColored(true)}>
+            <Button size="sm" onClick={() => changeTools(id, { colored: text.key })}>
               {t('Vẫn tô màu')}
             </Button>
           }
