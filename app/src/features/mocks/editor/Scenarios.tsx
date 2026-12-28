@@ -110,7 +110,9 @@ export function Scenarios({ id, doc, found }: Props) {
       {shown && (
         <div className={styles.faults}>
           <div className={styles.actions}>
-            <h3 className={styles.title}>{shown.name}</h3>
+            <h3 className={styles.title} title={shown.name}>
+              {shown.name}
+            </h3>
             {doc.answers === 'code' && (
               <Button size="sm" onClick={() => showCode(id, scenarioFile(shown.name))}>
                 {t('Mở code')}

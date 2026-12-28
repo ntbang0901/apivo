@@ -59,6 +59,7 @@
 
 .faults {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   align-content: start;
   max-width: 560px;
@@ -74,6 +75,10 @@
 
 .title {
   flex: 1;
+  min-width: 8ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: var(--text-md);
   font-weight: 600;
 }

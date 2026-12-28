@@ -7,7 +7,7 @@ import { createInterface } from 'node:readline';
 import type { APIRequestContext, Page } from '@playwright/test';
 import { blankCollection, blankField, blankRequest } from '../../src/state/blank';
 import { exampleOf } from '../examples';
-import { expect, type TestWorkspace, test } from './app';
+import { expect, openSection, type TestWorkspace, test } from './app';
 import { commandLine } from './bridge';
 
 const shown = { visible: true } as const;
@@ -547,4 +547,33 @@ test('state nhiều nghìn khóa vẫn mở nhanh, tìm, sửa bằng bàn phím
   await expect(rows.first()).toContainText('sửa rồi');
   await find.fill('không có khóa này');
   await expect(page.getByText('Không có khóa nào khớp')).toBeVisible();
+});
+
+test('a scenario with a very long name does not push its settings off a narrow window', async ({
+  openApp,
+  workspace: _,
+  page,
+}) => {
+  await page.setViewportSize({ width: 880, height: 700 });
+  await openApp();
+  await openSection(page, 'Mock');
+  await button(page, 'Mock mới…').first().click();
+  await page.getByRole('radio', { name: 'JavaScript', exact: true }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /^Tạo|^Dựng/ })
+    .last()
+    .click();
+  await section(page, /^Kịch bản/).click();
+  await button(page, 'Đổi tên kịch bản').click();
+
+  await page.getByRole('textbox', { name: 'Tên kịch bản' }).fill('x'.repeat(100));
+  await page.keyboard.press('Enter');
+  const heading = page.getByRole('heading', { name: /^x+$/ });
+  await expect(heading).toBeVisible();
+  const past = await heading.evaluate((title) => {
+    const box = title.parentElement?.parentElement;
+    return box ? box.scrollWidth - box.clientWidth : -1;
+  });
+  expect(past).toBe(0);
 });
