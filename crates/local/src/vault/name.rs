@@ -2,21 +2,23 @@ use icu_normalizer::ComposingNormalizerBorrowed;
 
 const LONGEST: usize = 200;
 
-/// Tên như được lưu. Hai bàn phím gõ cùng một chữ có dấu có thể cho hai chuỗi byte khác nhau.
+/// The name as stored. Two keyboards typing the same accented letter can produce different bytes.
 pub fn vault_name(text: &str) -> String {
     ComposingNormalizerBorrowed::new_nfc()
         .normalize(text.trim())
         .into_owned()
 }
 
-/// Lỗi là câu nói cho người dùng.
+/// The error is a sentence for the user.
 pub fn check_vault_name(name: &str) -> Result<(), String> {
     if name.is_empty() {
-        Err("tên không được để trống".into())
+        Err("the name cannot be empty".into())
     } else if name.contains(['{', '}']) || name.contains(char::is_control) {
-        Err("tên không được có dấu ngoặc nhọn hay xuống dòng".into())
+        Err("the name cannot contain braces or line breaks".into())
     } else if name.chars().count() > LONGEST {
-        Err(format!("tên không được dài quá {LONGEST} ký tự"))
+        Err(format!(
+            "the name cannot be longer than {LONGEST} characters"
+        ))
     } else {
         Ok(())
     }

@@ -1,4 +1,4 @@
-//! Kết quả quét bí mật của máy này, gom theo giá trị trên mọi workspace.
+//! Secret scan results of this machine, grouped by value across all workspaces.
 
 use rusqlite::{Transaction, params};
 
@@ -8,7 +8,7 @@ const NEW: &str = "new";
 const STORED: &str = "stored";
 const IGNORED: &str = "ignored";
 
-/// Một chỗ lần quét vừa thấy, kèm những gì cần biết về giá trị ở đó.
+/// One place the scan just found, with what is needed to know about the value there.
 #[derive(Clone, Debug, Default)]
 pub struct ScanSeen {
     pub value: String,
@@ -44,7 +44,7 @@ pub struct ScanValueRow {
     pub first_seen: i64,
     pub last_seen: i64,
     pub places: u32,
-    /// Số chỗ đã được nói là không phải bí mật.
+    /// Places marked as not a secret.
     pub ignored: u32,
     pub workspaces: Vec<String>,
 }
@@ -58,8 +58,8 @@ pub struct ScanRunRow {
 }
 
 impl Db {
-    /// Thay kết quả cũ của workspace bằng kết quả của lần quét vừa xong. Giá trị đã cất mà còn thấy
-    /// thì thành mới lại.
+    /// Replaces the workspace's old results with those of the finished scan. A stored value that is
+    /// seen again becomes new again.
     pub fn record_scan(
         &self,
         workspace: &str,
@@ -83,8 +83,8 @@ impl Db {
         Ok(())
     }
 
-    /// Bỏ kết quả của những workspace không nằm trong `workspaces`, để chúng không đứng mãi ở việc
-    /// cần xử lý sau khi bị gỡ khỏi máy.
+    /// Drops results of workspaces not in `workspaces`, so removed ones do not stay in the to-do list
+    /// forever.
     pub fn keep_scan_workspaces(&self, workspaces: &[String]) -> Result<(), DbError> {
         let kept = serde_json::to_string(workspaces)?;
         let mut connection = self.lock();
@@ -202,8 +202,8 @@ impl Db {
         Ok(())
     }
 
-    /// Các giá trị vừa được cất khỏi workspace, trừ những chỗ `left` chưa thay được (phần tử và
-    /// địa chỉ ô). Trả về những chỗ đã bỏ, để hoàn tác thì đưa lại.
+    /// The values just moved out of the workspace, except the places `left` could not replace (item
+    /// and field path). Returns the places dropped, so undo can put them back.
     pub fn store_scan_values(
         &self,
         workspace: &str,
@@ -239,7 +239,7 @@ impl Db {
         Ok(taken)
     }
 
-    /// Hoàn tác việc cất: các chỗ cũ lại đang viết giá trị.
+    /// Undoes a move: the old places hold the value again.
     pub fn restore_scan_places(&self, places: &[(String, ScanPlaceRow)]) -> Result<(), DbError> {
         let mut connection = self.lock();
         let change = connection.transaction()?;
@@ -254,7 +254,7 @@ impl Db {
         Ok(())
     }
 
-    /// Giá trị này từng được commit.
+    /// This value was committed once.
     pub fn mark_scan_committed(&self, seen: &ScanSeen) -> Result<(), DbError> {
         self.lock().execute(
             "INSERT INTO scan_value
@@ -275,8 +275,8 @@ impl Db {
     }
 }
 
-/// Sửa tay xong thì không còn gì để nhắc. Những gì đã xử lý thì giữ để còn xem lại, trừ thứ không
-/// phải bí mật.
+/// Once fixed by hand there is nothing left to report. Handled entries are kept for review, except
+/// those marked as not a secret.
 fn drop_vanished(change: &Transaction<'_>) -> Result<(), DbError> {
     change.execute(
         "DELETE FROM scan_value WHERE status IN (?1, ?2) AND committed = 0

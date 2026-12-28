@@ -1,4 +1,4 @@
-//! Các lần chạy collection. Kết quả được ghi dần, nên tắt app giữa chừng vẫn còn phần đã chạy.
+//! Collection runs. Results are written as they arrive, so closing the app keeps what already ran.
 
 use std::io::{Read, Write};
 
@@ -8,9 +8,9 @@ use serde_json::Value;
 
 use crate::{Db, DbError, now};
 
-/// Lần chạy đang diễn ra.
+/// The run in progress.
 pub const RUNNING: &str = "running";
-/// App tắt khi lần chạy chưa xong.
+/// The app closed before the run finished.
 pub const INTERRUPTED: &str = "interrupted";
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -25,15 +25,15 @@ pub struct NewRun {
     pub config: Value,
     pub items: Value,
     pub counts: Value,
-    /// ID monitor đã chạy lần này.
+    /// ID of the monitor that started this run.
     pub monitor: Option<String>,
-    /// Vì sao monitor chạy.
+    /// Why the monitor ran.
     pub trigger: Option<String>,
-    /// Mốc giờ theo lịch mà lần chạy này phục vụ.
+    /// The scheduled time this run serves.
     pub slot: Option<i64>,
 }
 
-/// Một lần chạy, chưa kèm kết quả của từng request.
+/// One run, without the results of each request.
 #[derive(Clone, Debug, PartialEq)]
 pub struct RunRecord {
     pub id: i64,
@@ -44,7 +44,7 @@ pub struct RunRecord {
     pub environment_name: String,
     pub source: String,
     pub state: String,
-    /// Mili giây.
+    /// Milliseconds.
     pub elapsed: f64,
     pub counts: Value,
     pub monitor: Option<String>,
@@ -62,9 +62,9 @@ pub struct RunDetail {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct NewRunItem {
     pub seq: u32,
-    /// JSON của dòng trong danh sách.
+    /// JSON of the list row.
     pub row: String,
-    /// JSON của phần chi tiết.
+    /// JSON of the detail part.
     pub detail: Vec<u8>,
     pub body: Option<Vec<u8>>,
 }
@@ -99,7 +99,7 @@ impl Db {
         Ok(connection.last_insert_rowid())
     }
 
-    /// Ghi cả loạt trong một lượt: mỗi lượt là một lần chờ đĩa.
+    /// Writes a batch at once, since each write waits on the disk.
     pub fn add_run_items(
         &self,
         run: i64,
@@ -107,7 +107,7 @@ impl Db {
         counts: &Value,
         elapsed: f64,
     ) -> Result<(), DbError> {
-        // Nén trước khi giữ khóa, để cửa sổ đang đọc lịch sử không phải đợi.
+        // Compress before taking the lock, so a window reading history does not wait.
         let packed: Vec<_> = items
             .iter()
             .map(|item| (pack(&item.detail), item.body.as_deref().map(pack)))
@@ -148,7 +148,7 @@ impl Db {
         Ok(())
     }
 
-    /// Mới chạy đứng trước. Lần chạy của monitor không nằm trong danh sách này.
+    /// Newest first. Monitor runs are not listed here.
     pub fn runs(&self, workspace: &str) -> Result<Vec<RunRecord>, DbError> {
         let connection = self.lock();
         let mut query = connection.prepare_cached(&format!(
@@ -187,7 +187,7 @@ impl Db {
         }))
     }
 
-    /// JSON của các dòng, bắt đầu từ dòng thứ `from`.
+    /// JSON of the rows, starting at row `from`.
     pub fn run_rows(&self, run: i64, from: u32, limit: u32) -> Result<Vec<String>, DbError> {
         let connection = self.lock();
         let mut query = connection.prepare_cached(
@@ -197,7 +197,7 @@ impl Db {
         Ok(rows.collect::<Result<_, _>>()?)
     }
 
-    /// Phần chi tiết và body, đã giải nén.
+    /// Detail and body, decompressed.
     pub fn run_item(&self, run: i64, seq: u32) -> Result<Option<RunPart>, DbError> {
         let found: Option<(Vec<u8>, Option<Vec<u8>>)> = self
             .lock()
@@ -213,12 +213,12 @@ impl Db {
         }))
     }
 
-    /// Còn đưa lại được bằng [`Db::restore_runs`], cho tới khi [`Db::purge_runs`] xóa hẳn.
+    /// Recoverable with [`Db::restore_runs`] until [`Db::purge_runs`] deletes them for good.
     pub fn remove_runs(&self, workspace: &str, ids: &[i64]) -> Result<usize, DbError> {
         self.mark_runs(workspace, ids, Some(now()))
     }
 
-    /// Trả về số lần chạy đã đưa lại.
+    /// Returns how many runs came back.
     pub fn restore_runs(&self, workspace: &str, ids: &[i64]) -> Result<usize, DbError> {
         self.mark_runs(workspace, ids, None)
     }
@@ -237,7 +237,7 @@ impl Db {
         )?)
     }
 
-    /// Xóa hẳn những lần chạy người dùng đã xóa trước `before`.
+    /// Deletes for good the runs the user removed before `before`.
     pub fn purge_runs(&self, before: i64) -> Result<(), DbError> {
         self.lock().execute(
             "DELETE FROM run WHERE removed_at <= ?1 AND monitor IS NULL",
@@ -246,8 +246,8 @@ impl Db {
         Ok(())
     }
 
-    /// Chỉ giữ `keep` lần ghi vào sau cùng. Không tính theo giờ chạy, vì file kết quả cũ vừa mở ra thì
-    /// người dùng đang cần.
+    /// Keeps the `keep` most recently recorded runs. Not by run time, because an old results file that
+    /// was just opened is what the user wants to see.
     pub fn trim_runs(&self, workspace: &str, keep: u32) -> Result<usize, DbError> {
         Ok(self.lock().execute(
             "DELETE FROM run WHERE workspace = ?1 AND state <> 'running' AND id IN (
@@ -257,8 +257,8 @@ impl Db {
         )?)
     }
 
-    /// Lúc mở app thì không còn lần chạy nào của app đang diễn ra cả. Lần chạy của monitor thì có thể
-    /// đang chạy ở tiến trình nền, nên nó được xét riêng qua khóa của monitor.
+    /// At launch no run of the app is in progress. A monitor run may be going in the background
+    /// process, so it is judged separately through the monitor lock.
     pub(crate) fn interrupt_runs(&self) -> Result<(), DbError> {
         self.lock().execute(
             "UPDATE run SET state = ?1 WHERE state = ?2 AND monitor IS NULL",
@@ -267,7 +267,7 @@ impl Db {
         Ok(())
     }
 
-    /// Lần chạy của một monitor đã chết giữa chừng. Trả về ID những lần vừa đóng lại.
+    /// Runs of a monitor that died midway. Returns the IDs just closed.
     pub fn interrupt_monitor_runs(
         &self,
         workspace: &str,
@@ -288,13 +288,13 @@ impl Db {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RunPart {
     pub detail: Vec<u8>,
-    /// `None` khi response không có body hoặc body không được giữ.
+    /// `None` when the response has no body or the body was not kept.
     pub body: Option<Vec<u8>>,
 }
 
 pub(crate) fn pack(bytes: &[u8]) -> Vec<u8> {
     let mut packer = DeflateEncoder::new(vec![], Compression::fast());
-    // Ghi vào bộ nhớ thì không hỏng được.
+    // Writing to memory cannot fail.
     let _ = packer.write_all(bytes);
     packer.finish().unwrap_or_default()
 }

@@ -1,4 +1,4 @@
--- Nơi nào có script được đọc cookie của máy khác, và được phép đọc máy nào.
+-- Which places have scripts allowed to read another host's cookies, and for which host.
 CREATE TABLE cookie_grant (
     workspace TEXT NOT NULL,
     owner TEXT NOT NULL,
@@ -7,7 +7,7 @@ CREATE TABLE cookie_grant (
     at INTEGER NOT NULL,
     PRIMARY KEY (workspace, owner, host)
 );
--- Những script đã có lúc đồng ý cho máy đó. Script mới hay bị sửa ở ngoài app thì phải hỏi lại.
+-- Scripts present when the host was allowed. New or externally edited scripts must ask again.
 CREATE TABLE cookie_grant_script (
     workspace TEXT NOT NULL,
     owner TEXT NOT NULL,

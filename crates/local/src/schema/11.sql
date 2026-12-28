@@ -1,6 +1,6 @@
--- Kết quả quét bí mật. Không cột nào giữ giá trị: chỉ mã băm có muối của máy này và bản đã che.
+-- Secret scan results. No column holds a value: only a hash salted per machine and a masked copy.
 CREATE TABLE scan_value (
-    -- Mã băm của giá trị. Giá trị quá ngắn dò ngược được từ mã băm, nên dùng chỗ nó đứng.
+    -- Hash of the value. Short values can be guessed from a hash, so their location is used instead.
     key TEXT PRIMARY KEY,
     -- new, stored, revoked, accepted, ignored
     status TEXT NOT NULL,
@@ -9,7 +9,7 @@ CREATE TABLE scan_value (
     label TEXT NOT NULL,
     confidence TEXT NOT NULL,
     masked TEXT NOT NULL,
-    -- Từng thấy trong lịch sử Git, nên gỡ khỏi file là chưa đủ.
+    -- Seen in Git history, so removing it from files is not enough.
     committed INTEGER NOT NULL DEFAULT 0,
     first_seen INTEGER NOT NULL,
     last_seen INTEGER NOT NULL
@@ -22,16 +22,16 @@ CREATE TABLE scan_place (
     pointer TEXT NOT NULL,
     start INTEGER NOT NULL,
     stop INTEGER NOT NULL,
-    -- Tên phần tử, đã che những gì giống bí mật.
+    -- Item name, with anything that looks secret masked.
     name TEXT NOT NULL,
     field TEXT NOT NULL,
-    -- Nằm trong danh sách bỏ qua của workspace.
+    -- Listed in the workspace's ignore list.
     ignored INTEGER NOT NULL,
     PRIMARY KEY (workspace, item, pointer, start)
 );
 CREATE INDEX scan_place_by_value ON scan_place (value);
 
--- Lần quét cả workspace gần nhất.
+-- The latest scan of each whole workspace.
 CREATE TABLE scan_run (
     workspace TEXT PRIMARY KEY,
     at INTEGER NOT NULL,

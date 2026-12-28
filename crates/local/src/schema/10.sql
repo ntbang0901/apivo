@@ -1,11 +1,11 @@
 CREATE TABLE mock_run (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     workspace TEXT NOT NULL,
-    -- 'mock', hoặc loại server giả khác.
+    -- 'mock', or another kind of fake server.
     kind TEXT NOT NULL,
     owner TEXT NOT NULL,
     name TEXT NOT NULL,
-    -- 'app', 'cli', hoặc 'run' khi mock chỉ sống trong một lần chạy collection.
+    -- 'app', 'cli', or 'run' when the mock lives only for one collection run.
     source TEXT NOT NULL,
     at INTEGER NOT NULL,
     ended_at INTEGER,
@@ -21,13 +21,13 @@ CREATE TABLE mock_call (
     seq INTEGER NOT NULL,
     at INTEGER NOT NULL,
     kind TEXT NOT NULL,
-    -- Thành viên của một mô phỏng nhiều dịch vụ.
+    -- Member of a multi-service simulation.
     member TEXT,
     method TEXT NOT NULL,
     path TEXT NOT NULL,
     status INTEGER NOT NULL,
     row TEXT NOT NULL,
-    -- Phần nặng, đã nén.
+    -- The heavy part, compressed.
     detail BLOB
 ) STRICT;
 CREATE UNIQUE INDEX mock_call_by_seq ON mock_call (run, seq);

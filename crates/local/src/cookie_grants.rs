@@ -2,19 +2,19 @@ use rusqlite::params;
 
 use crate::{Db, DbError, now, vault::grants::hash};
 
-/// Một nơi có script được đọc cookie của một máy mà không phải hỏi.
+/// A place whose scripts may read one host's cookies without asking.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CookieGrant {
-    /// ID collection, hoặc ID của request không nằm trong collection nào.
+    /// Collection ID, or the ID of a request outside any collection.
     pub owner: String,
-    /// Tên lúc đồng ý.
+    /// Name at the time of consent.
     pub name: String,
     pub host: String,
     pub at: i64,
 }
 
 impl Db {
-    /// Mới đồng ý đứng trước.
+    /// Newest consent first.
     pub fn cookie_grants(&self, workspace: &str) -> Result<Vec<CookieGrant>, DbError> {
         let connection = self.lock();
         let mut query = connection.prepare_cached(
@@ -39,7 +39,7 @@ impl Db {
             .exists([workspace, owner])?)
     }
 
-    /// Đúng khi máy đó đã được cho phép và script này đã có lúc đồng ý hoặc do chính người dùng sửa.
+    /// True when the host is allowed and this script existed at consent or was edited by the user.
     pub fn allows_cookies(
         &self,
         workspace: &str,
@@ -56,7 +56,7 @@ impl Db {
             .exists([workspace, owner, host, &hash(script)])?)
     }
 
-    /// Script này đã được cho phép đọc cookie của ít nhất một máy.
+    /// This script may read the cookies of at least one host.
     pub fn knows_cookie_script(
         &self,
         workspace: &str,
@@ -72,7 +72,7 @@ impl Db {
             .exists([workspace, owner, &hash(script)])?)
     }
 
-    /// Đồng ý cho một máy, kèm những script đang có.
+    /// Allows one host, together with the current scripts.
     pub fn grant_cookies(
         &self,
         workspace: &str,
@@ -100,8 +100,8 @@ impl Db {
         Ok(())
     }
 
-    /// Chính người dùng vừa sửa script trong app: bản mới đọc được đúng những máy mà bản cũ đọc được.
-    /// Không có bản cũ thì là script họ vừa thêm vào nơi đã đồng ý.
+    /// The user edited a script in the app: the new text may read the same hosts as the old one.
+    /// Without an old text it is a script they just added to an allowed place.
     pub fn learn_cookie_script(
         &self,
         workspace: &str,

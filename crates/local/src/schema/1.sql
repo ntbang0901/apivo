@@ -5,7 +5,7 @@ CREATE TABLE workspace (
     opened_at INTEGER NOT NULL
 ) STRICT;
 
--- Trạng thái giao diện và cài đặt, giá trị là JSON. workspace trống là của cả app.
+-- UI state and settings, values as JSON. An empty workspace means app-wide.
 CREATE TABLE state (
     workspace TEXT NOT NULL,
     key TEXT NOT NULL,
@@ -13,8 +13,8 @@ CREATE TABLE state (
     PRIMARY KEY (workspace, key)
 ) STRICT, WITHOUT ROWID;
 
--- Giá trị riêng của máy này cho một biến. scope là ID của environment, collection, hoặc 'globals'.
--- value trống nghĩa là script đã xóa biến; file của workspace không bị sửa theo.
+-- This machine's own value of a variable. scope is an environment or collection ID, or 'globals'.
+-- An empty value means a script deleted the variable; the workspace file is not changed.
 CREATE TABLE local_value (
     workspace TEXT NOT NULL,
     scope TEXT NOT NULL,
@@ -23,7 +23,7 @@ CREATE TABLE local_value (
     PRIMARY KEY (workspace, scope, name)
 ) STRICT, WITHOUT ROWID;
 
--- Giá trị đã mã hóa. owner cho biết ai dùng: một scope của biến, vault, hay token OAuth.
+-- Encrypted values. owner says who uses them: a variable scope, the vault, or an OAuth token.
 CREATE TABLE secret (
     owner TEXT NOT NULL,
     name TEXT NOT NULL,
@@ -42,7 +42,7 @@ CREATE TABLE history (
     id INTEGER PRIMARY KEY,
     workspace TEXT NOT NULL,
     at INTEGER NOT NULL,
-    -- ID của request đã lưu, trống khi gửi từ tab chưa lưu.
+    -- ID of the saved request, empty for a send from an unsaved tab.
     item TEXT,
     name TEXT NOT NULL,
     method TEXT NOT NULL,
@@ -59,7 +59,7 @@ CREATE TABLE history (
 CREATE INDEX history_by_time ON history (workspace, at DESC, id DESC);
 CREATE INDEX history_by_item ON history (item, at DESC) WHERE item IS NOT NULL;
 
--- Tách riêng để liệt kê lịch sử không phải đọc qua các response lớn.
+-- Separate so listing history does not read through large responses.
 CREATE TABLE history_body (
     history INTEGER PRIMARY KEY REFERENCES history (id) ON DELETE CASCADE,
     body BLOB NOT NULL
@@ -69,7 +69,7 @@ CREATE TABLE run (
     id TEXT PRIMARY KEY,
     workspace TEXT NOT NULL,
     at INTEGER NOT NULL,
-    -- ID của collection hoặc folder được chạy.
+    -- ID of the collection or folder that was run.
     target TEXT NOT NULL,
     name TEXT NOT NULL,
     environment TEXT,
@@ -97,12 +97,12 @@ CREATE TABLE trash (
     removed_at INTEGER NOT NULL,
     kind TEXT NOT NULL,
     name TEXT NOT NULL,
-    -- Thông tin để đưa về chỗ cũ, dạng JSON.
+    -- Where to put it back, as JSON.
     origin TEXT NOT NULL
 ) STRICT;
 CREATE INDEX trash_by_time ON trash (workspace, removed_at DESC);
 
--- Tab đang sửa dở, để tắt app đột ngột cũng không mất chữ đã gõ.
+-- Tabs being edited, so a sudden exit loses no typed text.
 CREATE TABLE draft (
     workspace TEXT NOT NULL,
     id TEXT NOT NULL,

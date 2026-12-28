@@ -3,19 +3,19 @@ use rusqlite::{Connection, params};
 
 use crate::{Db, DbError, now};
 
-/// Một nơi có script được đọc két mà không phải hỏi.
+/// A place whose scripts may read the vault without asking.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct VaultGrant {
     pub workspace: String,
-    /// ID collection, hoặc ID của request không nằm trong collection nào.
+    /// Collection ID, or the ID of a request outside any collection.
     pub owner: String,
-    /// Tên lúc đồng ý, để còn hiện được khi workspace đó không mở.
+    /// Name at the time of consent, to show when that workspace is not open.
     pub name: String,
     pub at: i64,
 }
 
 impl Db {
-    /// Mới đồng ý đứng trước.
+    /// Newest consent first.
     pub fn vault_grants(&self) -> Result<Vec<VaultGrant>, DbError> {
         let connection = self.lock();
         let mut query = connection.prepare_cached(
@@ -39,7 +39,7 @@ impl Db {
             .exists([workspace, owner])?)
     }
 
-    /// Đồng ý cho đúng những script này. Đồng ý lần sau thay lần trước.
+    /// Allows exactly these scripts. A later consent replaces the earlier one.
     pub fn grant_vault(
         &self,
         workspace: &str,
@@ -84,7 +84,7 @@ impl Db {
             .exists([workspace, owner, &hash(script)])?)
     }
 
-    /// Thêm một script vào nơi đã được đồng ý, khi chính người dùng vừa sửa nó trong app.
+    /// Adds a script to an allowed place when the user just edited it in the app.
     pub fn learn_vault_script(
         &self,
         workspace: &str,

@@ -1,13 +1,13 @@
--- Tên và địa chỉ đã bỏ dấu, viết thường, để tìm.
+-- Name and address without accents, lowercased, for searching.
 ALTER TABLE history ADD COLUMN folded TEXT NOT NULL DEFAULT '';
--- Folder hoặc collection mà request chưa lưu nằm trong đó lúc gửi.
+-- Folder or collection an unsaved request was in when sent.
 ALTER TABLE history ADD COLUMN parent TEXT;
--- Request nguyên vẹn, đã mã hóa. Chỉ có khi `request` đã bị che bớt.
+-- The intact request, encrypted. Only set when `request` was redacted.
 ALTER TABLE history ADD COLUMN sealed BLOB;
--- Đã xóa nhưng còn hoàn tác được.
+-- Deleted but still undoable.
 ALTER TABLE history ADD COLUMN removed_at INTEGER;
 
--- Có đủ mọi cột dùng để lọc, nên tìm trong lịch sử dài không phải đọc tới các request và report.
+-- Covers every filter column, so searching long history does not read requests and reports.
 CREATE INDEX history_by_filter ON history (workspace, id, method, status, kept, item, folded)
     WHERE removed_at IS NULL;
 DROP INDEX history_by_item;

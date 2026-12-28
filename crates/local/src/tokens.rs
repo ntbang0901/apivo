@@ -3,16 +3,16 @@ use serde_json::Value;
 
 use crate::{Db, DbError, Key, SecretInfo, now};
 
-/// Một token trong danh sách, không kèm giá trị.
+/// One token in a list, without its value.
 #[derive(Clone, Debug, PartialEq)]
 pub struct TokenRow {
     pub id: String,
-    /// Dấu vân tay của cách lấy token này.
+    /// Fingerprint of how this token was obtained.
     pub config: String,
-    /// Đang được dùng cho `config`.
+    /// In use for `config`.
     pub active: bool,
     pub updated_at: i64,
-    /// Phần đọc được, do nơi gọi quyết định có gì.
+    /// The readable part; the caller decides what it holds.
     pub info: Value,
 }
 
@@ -23,7 +23,7 @@ pub(crate) fn owner(workspace: &str) -> String {
 }
 
 impl Db {
-    /// Ghi token và chọn luôn nó cho `config`. `id` đã có thì thay giá trị cũ.
+    /// Stores a token and selects it for `config`. An existing `id` has its value replaced.
     pub fn put_token(
         &self,
         key: &Key,
@@ -32,7 +32,7 @@ impl Db {
         info: &Value,
         value: &str,
     ) -> Result<(), DbError> {
-        // Giá trị vào trước: đứt giữa chừng thì thừa một giá trị không ai thấy, chứ không có dòng rỗng.
+        // Value first: an interruption leaves an unseen value rather than an empty row.
         self.put_secret(key, &owner(workspace), id, value, &SecretInfo::default())?;
         let mut connection = self.lock();
         let change = connection.transaction()?;
@@ -47,7 +47,7 @@ impl Db {
         Ok(())
     }
 
-    /// Thay giá trị của một token mà không đổi token đang dùng. `false` khi nó đã bị xóa.
+    /// Replaces a token's value without changing the one in use. `false` when it was deleted.
     pub fn renew_token(
         &self,
         key: &Key,
@@ -65,13 +65,13 @@ impl Db {
             params![workspace, id, now(), info.to_string()],
         )?;
         if renewed == 0 {
-            // Bị xóa ngay lúc đang ghi thì không để giá trị nằm lại.
+            // Deleted while being written: do not leave the value behind.
             self.remove_token(workspace, id)?;
         }
         Ok(renewed > 0)
     }
 
-    /// Mới lấy đứng trước.
+    /// Newest first.
     pub fn tokens(&self, workspace: &str) -> Result<Vec<TokenRow>, DbError> {
         let connection = self.lock();
         let mut query = connection.prepare_cached(&format!(
@@ -110,12 +110,12 @@ impl Db {
         self.secret(key, &owner(workspace), id)
     }
 
-    /// Dùng token này cho mọi request có cùng cách lấy.
+    /// Uses this token for every request obtained the same way.
     pub fn use_token(&self, workspace: &str, id: &str) -> Result<(), DbError> {
         choose(&self.lock(), workspace, id)
     }
 
-    /// Xóa cái đang dùng thì cái mới nhất cùng cách lấy được dùng thay.
+    /// Deleting the one in use hands over to the newest with the same configuration.
     pub fn remove_token(&self, workspace: &str, id: &str) -> Result<(), DbError> {
         let mut connection = self.lock();
         let change = connection.transaction()?;
@@ -157,7 +157,7 @@ fn choose(connection: &Connection, workspace: &str, id: &str) -> Result<(), DbEr
     Ok(())
 }
 
-/// Dùng token này khi cách lấy của nó chưa có token nào được dùng.
+/// Uses this token when its configuration has none in use yet.
 pub(crate) fn use_if_none(
     connection: &Connection,
     workspace: &str,
@@ -182,7 +182,7 @@ fn read(row: &Row<'_>) -> rusqlite::Result<TokenRow> {
         config: row.get(1)?,
         active: row.get(2)?,
         updated_at: row.get(3)?,
-        // Hỏng thì vẫn phải hiện để người dùng xóa được.
+        // A damaged one must still be listed so the user can delete it.
         info: serde_json::from_str(&info).unwrap_or_default(),
     })
 }

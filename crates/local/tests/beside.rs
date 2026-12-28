@@ -1,4 +1,4 @@
-//! App, lệnh ở terminal và tiến trình nền cùng mở một cơ sở dữ liệu.
+//! The app, a terminal command and a background process open the same database.
 
 use std::{sync::Barrier, thread};
 
@@ -27,7 +27,7 @@ fn everyone_who_opens_new_data_at_once_gets_in() {
     }
 }
 
-/// Chỉ mở thôi thì không ghi gì, nếu không mỗi lượt của tiến trình nền làm mọi cửa sổ đọc lại dữ liệu.
+/// Opening writes nothing; otherwise every background tick would make all windows reload.
 #[test]
 fn opening_data_that_is_up_to_date_changes_nothing() {
     let dir = tempfile::tempdir().unwrap();

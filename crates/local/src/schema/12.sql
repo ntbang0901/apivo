@@ -1,9 +1,9 @@
--- Định nghĩa protobuf đã hỏi server hay tải từ link, để mở lại request vẫn có danh sách method.
+-- Protobuf definitions fetched from a server or link, so reopening a request still lists its methods.
 CREATE TABLE grpc_schema (
     workspace TEXT NOT NULL,
-    -- SHA-256 của địa chỉ server hay của link, nên không token nào nằm ở đây.
+    -- SHA-256 of the server address or link, so no token is stored here.
     key TEXT NOT NULL,
-    -- `FileDescriptorSet` nén gzip.
+    -- Gzipped `FileDescriptorSet`.
     descriptor BLOB NOT NULL,
     fetched_at INTEGER NOT NULL,
     opened_at INTEGER NOT NULL,

@@ -5,7 +5,7 @@ use serde_json::Value;
 
 use crate::{Db, DbError};
 
-/// Trạng thái giao diện và cài đặt. `workspace` trống là của cả app.
+/// UI state and settings. An empty `workspace` means app-wide.
 impl Db {
     pub fn state(&self, workspace: &str, key: &str) -> Result<Option<Value>, DbError> {
         let text: Option<String> = self
@@ -30,7 +30,7 @@ impl Db {
         .collect()
     }
 
-    /// `None` là xóa, để lần đọc sau nhận giá trị mặc định.
+    /// `None` deletes, so the next read gets the default.
     pub fn set_state(
         &self,
         workspace: &str,

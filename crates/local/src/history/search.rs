@@ -17,11 +17,11 @@ const PAGE: u32 = 200;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub enum HistoryOutcome {
-    /// Mã trạng thái dưới 400.
+    /// Status below 400.
     Success,
     ClientError,
     ServerError,
-    /// Không nhận được response, kể cả khi người dùng tự hủy.
+    /// No response received, including sends the user canceled.
     NoResponse,
 }
 
@@ -29,25 +29,25 @@ pub enum HistoryOutcome {
 #[serde(rename_all = "camelCase", default)]
 #[ts(optional_fields)]
 pub struct HistoryFilter {
-    /// Các từ phải có trong tên hoặc URL, không phân biệt hoa thường và dấu tiếng Việt.
+    /// Words that must appear in the name or URL, ignoring case and accents.
     pub text: Option<String>,
     pub method: Option<String>,
     pub outcome: Option<HistoryOutcome>,
     pub kept: Option<bool>,
     pub item: Option<String>,
-    /// ID của collection hoặc folder: chỉ lấy request nằm trong đó.
+    /// Collection or folder ID: only requests inside it.
     pub within: Option<String>,
-    /// Các request nằm trong `within`, do nơi biết cây request điền vào.
+    /// The requests inside `within`, filled in by whoever knows the request tree.
     #[serde(skip)]
     #[ts(skip)]
     pub items: Option<Vec<String>>,
-    /// Chỉ lấy những dòng cũ hơn dòng này, để tải dần khi cuộn.
+    /// Only rows older than this one, for loading more while scrolling.
     pub before: Option<i64>,
     pub limit: Option<u32>,
 }
 
 impl HistoryFilter {
-    /// Câu SQL chọn ID các dòng khớp, mới gửi đứng trước, và các giá trị của nó.
+    /// The SQL selecting matching row IDs, newest first, and its values.
     pub(super) fn sql(&self, workspace: &str) -> Result<(String, Vec<Value>), DbError> {
         let mut sql =
             "SELECT id FROM history WHERE removed_at IS NULL AND workspace = ?".to_owned();
@@ -91,7 +91,7 @@ impl HistoryFilter {
     }
 }
 
-/// Chữ thường và bỏ dấu. Phải cho cùng kết quả với `fold` của giao diện.
+/// Lowercases and strips accents. Must give the same result as the UI's `fold`.
 pub fn fold(text: &str) -> String {
     let categories = CodePointMapData::<GeneralCategory>::new();
     let is_mark = |c: &char| GeneralCategoryGroup::Mark.contains(categories.get(*c));
@@ -103,7 +103,7 @@ pub fn fold(text: &str) -> String {
         .collect()
 }
 
-/// Chữ để tìm của một dòng. Địa chỉ có cả bản đọc được, vì "/khách" đi qua mạng là "/kh%C3%A1ch".
+/// Search text of one row. The address also gets a readable copy, since "/khách" travels as "/kh%C3%A1ch".
 pub(super) fn searchable(name: &str, url: &str) -> String {
     let readable = percent_decode_str(url).decode_utf8_lossy();
     let mut text = format!("{name}\n{url}");
@@ -113,7 +113,7 @@ pub(super) fn searchable(name: &str, url: &str) -> String {
     fold(&text)
 }
 
-/// Điền chữ để tìm cho các dòng có từ trước khi có cột này.
+/// Fills the search text of rows older than this column.
 pub(crate) fn fold_old_rows(change: &Transaction<'_>) -> Result<(), DbError> {
     let mut old = change.prepare("SELECT id, name, url FROM history WHERE folded = ''")?;
     let mut write = change.prepare("UPDATE history SET folded = ?2 WHERE id = ?1")?;
@@ -132,7 +132,7 @@ mod tests {
     #[test]
     fn folding_drops_case_and_every_kind_of_mark() {
         assert_eq!(fold("Đăng NHẬP khách"), "dang nhap khach");
-        // Cùng một chữ nhưng dấu đứng riêng, như macOS ghi tên file.
+        // The same text with combining marks, as macOS writes file names.
         assert_eq!(fold("Kha\u{301}ch"), "khach");
         assert_eq!(fold("Ünïcode 日本 🚀"), "unicode 日本 🚀");
     }
@@ -143,7 +143,7 @@ mod tests {
         for part in ["lay", "/khach hang", "kh%c3%a1ch", "tl=50%"] {
             assert!(text.contains(part), "{part}");
         }
-        // Mã hóa hỏng thì vẫn tìm được phần còn lại.
+        // Broken encoding still leaves the rest searchable.
         assert!(searchable("", "/a%zz%ff/b").contains("/b"));
     }
 }

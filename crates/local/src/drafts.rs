@@ -5,7 +5,7 @@ use serde_json::Value;
 
 use crate::{Db, DbError, now};
 
-/// Nội dung đang sửa dở của từng tab.
+/// Unsaved content of each tab.
 impl Db {
     pub fn drafts(&self, workspace: &str) -> Result<BTreeMap<String, Value>, DbError> {
         let connection = self.lock();

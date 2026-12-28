@@ -5,10 +5,10 @@ use ts_rs::TS;
 
 use crate::{Db, DbError, Key, now, secrets::place, tokens};
 
-/// Một workspace đã từng mở trên máy này.
+/// A workspace that has been opened on this machine.
 #[derive(Clone, Debug, PartialEq)]
 pub struct WorkspaceRow {
-    /// Khóa của mọi dữ liệu trên máy này. Thường trùng với `manifest`.
+    /// Key of all data on this machine. Usually equals `manifest`.
     pub id: String,
     /// ID ghi trong file `s1post.yaml`.
     pub manifest: String,
@@ -17,13 +17,13 @@ pub struct WorkspaceRow {
     pub opened_at: i64,
     pub starred: bool,
     pub archived_at: Option<i64>,
-    /// `false` khi người dùng đã bỏ nó khỏi danh sách.
+    /// `false` when the user removed it from the list.
     pub listed: bool,
-    /// Màu chỉ dùng trên máy này.
+    /// Colour used only on this machine.
     pub look: Option<Value>,
 }
 
-/// Những gì máy này giữ cho một workspace mà thư mục của nó không có.
+/// What this machine keeps for a workspace that its directory does not.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, TS)]
 pub struct LocalData {
     pub secrets: u32,
@@ -32,28 +32,28 @@ pub struct LocalData {
     pub trash: u32,
 }
 
-/// Những dòng đổi chủ khi một phần của workspace này sang workspace kia.
+/// Rows that change owner when part of one workspace moves to another.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Handover {
     pub history: Vec<i64>,
-    /// Không gồm lần chạy của monitor.
+    /// Monitor runs not included.
     pub runs: Vec<i64>,
-    /// ID monitor đi theo, cùng kết quả và lần chạy của nó.
+    /// Monitor IDs that move, with their results and runs.
     pub monitors: Vec<String>,
-    /// ID nháp đi theo; `Some` thì đặt luôn `parent` của nháp thành giá trị đó.
+    /// Draft IDs that move; `Some` also sets the draft's `parent` to that value.
     pub drafts: Vec<(String, Option<Value>)>,
-    /// Token đã đăng nhập, cái nên được dùng trước đứng trước.
+    /// Signed-in tokens, the one to prefer first.
     pub tokens: Vec<String>,
     pub environments: Vec<String>,
-    /// Tên chủ cũ và mới của những giá trị bí mật.
+    /// Old and new owner names of secret values.
     pub owners: Vec<(String, String)>,
-    /// ID cũ và mới của những mock: các lần chạy và `pm.state` đi theo.
+    /// Old and new mock IDs: runs and `pm.state` follow.
     pub mocks: Vec<(String, String)>,
 }
 
-/// Bí mật của workspace nằm dưới tên chủ dạng `values/<workspace>/<nơi giữ biến>`.
+/// Workspace secrets are owned by names like `values/<workspace>/<variable scope>`.
 const OWNED: &str = "instr(owner || '/', '/' || ?1 || '/') > 0";
-/// Hỏi chính cơ sở dữ liệu, để bảng thêm sau này không bị quên khi xóa workspace.
+/// Asks the database itself, so a table added later is not missed when deleting a workspace.
 const TABLES_BY_WORKSPACE: &str = "SELECT t.name FROM sqlite_master t, pragma_table_info(t.name) c
     WHERE t.type = 'table' AND t.sql NOT LIKE 'CREATE VIRTUAL%' AND c.name = 'workspace'";
 
@@ -74,7 +74,7 @@ impl Db {
         Ok(())
     }
 
-    /// Mới mở đứng trước, kể cả những cái đã lưu trữ hoặc đã bỏ khỏi danh sách.
+    /// Last opened first, including archived and unlisted ones.
     pub fn workspaces(&self) -> Result<Vec<WorkspaceRow>, DbError> {
         let connection = self.lock();
         let mut query = connection.prepare_cached(
@@ -110,7 +110,7 @@ impl Db {
         )
     }
 
-    /// Lưu trữ chỉ là ẩn khỏi các danh sách. File và dữ liệu trên máy còn nguyên.
+    /// Archiving only hides it from lists. Files and local data stay.
     pub fn archive_workspace(&self, id: &str, archived: bool) -> Result<(), DbError> {
         self.change(
             "UPDATE workspace SET archived_at = ?2 WHERE id = ?1",
@@ -125,8 +125,8 @@ impl Db {
         )
     }
 
-    /// Bỏ khỏi danh sách đã mở. Thư mục của người dùng và dữ liệu trên máy không bị đụng tới, nên mở
-    /// lại là thấy như cũ.
+    /// Removes it from the opened list. The user's directory and local data are untouched, so
+    /// reopening it restores everything.
     pub fn list_workspace(&self, id: &str, listed: bool) -> Result<(), DbError> {
         self.change(
             "UPDATE workspace SET listed = ?2 WHERE id = ?1",
@@ -148,12 +148,12 @@ impl Db {
         })
     }
 
-    /// Những lần gửi còn trong lịch sử.
+    /// Sends still in history.
     pub fn history_ids(&self, workspace: &str) -> Result<Vec<i64>, DbError> {
         self.visible_ids("history WHERE removed_at IS NULL", workspace)
     }
 
-    /// Những lần chạy còn trong danh sách. Lần chạy của monitor chỉ đi cùng monitor.
+    /// Runs still listed. Monitor runs only move with their monitor.
     pub fn run_ids(&self, workspace: &str) -> Result<Vec<i64>, DbError> {
         self.visible_ids(
             "run WHERE monitor IS NULL AND removed_at IS NULL",
@@ -169,14 +169,14 @@ impl Db {
         Ok(rows.collect::<Result<_, _>>()?)
     }
 
-    /// Đổi chủ trong một giao dịch: hỏng ở đâu thì không dòng nào đổi. Gọi lại với `from` và `to`
-    /// đảo chỗ để trả về.
+    /// Changes owner in one transaction: any failure changes no row. Call again with `from` and `to`
+    /// swapped to hand back.
     pub fn hand_over(&self, from: &str, to: &str, what: &Handover) -> Result<(), DbError> {
         let mut sealed = !what.tokens.is_empty();
         for (owner, _) in &what.owners {
             sealed |= !self.secrets(owner)?.is_empty();
         }
-        // Lấy khóa trước khi giữ kết nối, vì hệ điều hành có thể đang đợi người dùng cho phép.
+        // Get the key before holding the connection, since the OS may be waiting for the user.
         let key = sealed.then(|| self.key()).transpose()?;
         let mut connection = self.lock();
         let change = connection.transaction()?;
@@ -224,7 +224,7 @@ impl Db {
         Ok(())
     }
 
-    /// Xóa hẳn mọi thứ máy này giữ cho workspace, kể cả giá trị bí mật.
+    /// Deletes everything this machine keeps for the workspace, secrets included.
     pub fn erase_workspace(&self, id: &str) -> Result<(), DbError> {
         let mut connection = self.lock();
         let change = connection.transaction()?;
@@ -253,7 +253,7 @@ fn move_draft(
             |row| row.get(0),
         )
         .optional()?;
-    // Nháp có thể vừa được lưu thành file, khi đó không còn gì để chuyển.
+    // The draft may have just been saved to a file, leaving nothing to move.
     let Some(text) = text else { return Ok(()) };
     let mut draft: Value = serde_json::from_str(&text)?;
     if let (Some(parent), Some(fields)) = (parent, draft.as_object_mut()) {
@@ -266,8 +266,8 @@ fn move_draft(
     Ok(())
 }
 
-/// Chỗ niêm phong có tên chủ, nên đổi chủ thì phải niêm phong lại. `only` là tên của một giá trị,
-/// trống thì đổi mọi giá trị của chủ cũ.
+/// The seal includes the owner name, so changing owner means resealing. `only` names one value; empty
+/// reseals every value of the old owner.
 fn reseal(
     connection: &Connection,
     key: &Key,
@@ -298,7 +298,7 @@ fn move_tokens(
 ) -> Result<(), DbError> {
     let (old, new) = (tokens::owner(from), tokens::owner(to));
     for id in ids {
-        // Mỗi cách lấy chỉ có một token được dùng, và nơi nhận giữ cái nó đang dùng.
+        // Each configuration has one token in use, and the receiver keeps its own.
         connection.execute(
             "UPDATE token SET workspace = ?2, active = active AND NOT EXISTS (
                  SELECT 1 FROM token other
@@ -344,7 +344,7 @@ fn read(row: &Row<'_>) -> rusqlite::Result<WorkspaceRow> {
         starred: row.get(5)?,
         archived_at: row.get(6)?,
         listed: row.get(7)?,
-        // Màu hỏng thì coi như chưa chọn màu, còn hơn không hiện được danh sách.
+        // A damaged colour counts as none chosen, which beats a list that cannot be shown.
         look: look.and_then(|text| serde_json::from_str(&text).ok()),
     })
 }

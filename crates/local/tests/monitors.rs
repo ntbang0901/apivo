@@ -79,7 +79,7 @@ fn a_slot_is_claimed_once_and_a_changed_schedule_starts_over() {
     assert!(db.claim_slot("w", "m", 300).unwrap());
     assert!(!db.claim_slot("w", "m", 300).unwrap());
 
-    // Bật lại cái đang bật với cùng lịch không xóa mốc đã nhận.
+    // Enabling what is already on with the same schedule keeps the claimed slot.
     db.enable_monitor("w", "m", true, "*/5", 400).unwrap();
     assert_eq!(db.monitor_row("w", "m").unwrap().unwrap().handled, 300);
     db.enable_monitor("w", "m", true, "*/10", 500).unwrap();
@@ -87,7 +87,7 @@ fn a_slot_is_claimed_once_and_a_changed_schedule_starts_over() {
     db.follow_schedule("w", "m", "@daily", 550).unwrap();
     assert_eq!(db.monitor_row("w", "m").unwrap().unwrap().since, 550);
     db.enable_monitor("w", "m", false, "@daily", 600).unwrap();
-    // Đồng hồ thấy lịch đổi đúng lúc người dùng tạm dừng thì không được bật nó lại.
+    // A tick that sees a new schedule just as the user pauses must not turn it back on.
     db.follow_schedule("w", "m", "*/10", 650).unwrap();
     let paused = db.monitor_row("w", "m").unwrap().unwrap();
     assert_eq!((paused.enabled, paused.since), (false, 550));
@@ -114,7 +114,7 @@ fn a_binned_monitor_keeps_its_points_until_it_is_purged() {
     );
 
     db.unbin_monitor("w", "m", 20).unwrap();
-    // Vừa được lấy lại thì việc dọn đang chạy dở không được đụng tới nó.
+    // Just restored, so a cleanup still under way must leave it alone.
     db.purge_monitor("w", "m").unwrap();
     assert_eq!(db.enabled_monitors().unwrap().len(), 1);
     db.bin_monitor("w", "m", "id: m\n", "monitors/m.yaml", 30)

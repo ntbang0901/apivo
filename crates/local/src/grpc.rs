@@ -1,4 +1,4 @@
-//! Định nghĩa protobuf lấy từ server hay từ link, giữ lại giữa các lần mở app.
+//! Protobuf definitions fetched from a server or a link, kept between launches.
 
 use std::io::{Read, Write};
 
@@ -8,16 +8,16 @@ use rusqlite::{OptionalExtension, params};
 
 use crate::{Db, DbError, now};
 
-/// Bản không ai mở trong chừng này mili giây thì bỏ.
+/// Definitions nobody opens for this many milliseconds are dropped.
 const UNUSED: i64 = 90 * 24 * 60 * 60 * 1000;
 
 pub struct KeptSchema {
-    /// `FileDescriptorSet` đã giải nén.
+    /// Decompressed `FileDescriptorSet`.
     pub descriptor: Vec<u8>,
     pub fetched_at: i64,
 }
 
-/// `origin` là địa chỉ server (scheme, máy, cổng) hoặc link.
+/// `origin` is the server address (scheme, host, port) or a link.
 fn key(origin: &str) -> String {
     sha256(origin.as_bytes())
         .iter()
@@ -43,7 +43,7 @@ impl Db {
             })
             .optional()?;
         drop(connection);
-        // Bản hỏng thì coi như chưa có, lần sau hỏi lại là xong.
+        // A damaged entry counts as missing; it is simply fetched again.
         Ok(found.and_then(|(packed, fetched_at)| {
             let mut descriptor = vec![];
             GzDecoder::new(packed.as_slice())
@@ -63,7 +63,7 @@ impl Db {
         descriptor: &[u8],
     ) -> Result<(), DbError> {
         let mut packed = GzEncoder::new(vec![], Compression::default());
-        // Ghi vào bộ nhớ thì không hỏng được.
+        // Writing to memory cannot fail.
         let _ = packed.write_all(descriptor);
         let packed = packed.finish().unwrap_or_default();
         let at = now();

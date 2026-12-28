@@ -26,7 +26,7 @@ fn database() -> (tempfile::TempDir, Db) {
 #[test]
 fn a_value_is_grouped_across_workspaces_and_comes_back_when_seen_again() {
     let (_dir, db) = database();
-    db.record_scan("một", 3, &[seen("a", "x"), seen("b", "x2")])
+    db.record_scan("one", 3, &[seen("a", "x"), seen("b", "x2")])
         .unwrap();
     db.record_scan("hai", 1, &[seen("a", "y")]).unwrap();
     let values = db.scan_values().unwrap();
@@ -36,7 +36,7 @@ fn a_value_is_grouped_across_workspaces_and_comes_back_when_seen_again() {
         (2, 2, "new")
     );
 
-    db.store_scan_values("một", &["a".into()], &[]).unwrap();
+    db.store_scan_values("one", &["a".into()], &[]).unwrap();
     let still = db.scan_values().unwrap();
     assert_eq!(
         still.iter().find(|one| one.key == "a").unwrap().status,
@@ -58,8 +58,8 @@ fn a_value_is_grouped_across_workspaces_and_comes_back_when_seen_again() {
     let a = back.iter().find(|one| one.key == "a").unwrap();
     assert_eq!((a.places, a.status.as_str()), (1, "new"));
 
-    // Thấy lại thì là mới; giá trị chưa xử lý mà không còn đâu thì thôi nhắc.
-    db.record_scan("một", 3, &[seen("a", "x")]).unwrap();
+    // Seen again means new; an unhandled value that is gone is no longer reported.
+    db.record_scan("one", 3, &[seen("a", "x")]).unwrap();
     let values = db.scan_values().unwrap();
     assert_eq!(values.len(), 1);
     assert_eq!(values[0].status, "new");
@@ -69,12 +69,12 @@ fn a_value_is_grouped_across_workspaces_and_comes_back_when_seen_again() {
 #[test]
 fn a_committed_or_handled_value_is_kept_after_it_leaves_the_files() {
     let (_dir, db) = database();
-    db.record_scan("một", 1, &[seen("a", "x"), seen("b", "y")])
+    db.record_scan("one", 1, &[seen("a", "x"), seen("b", "y")])
         .unwrap();
-    db.set_scan_status(&["a".into()], "revoked", "đã đổi khóa")
+    db.set_scan_status(&["a".into()], "revoked", "key rotated")
         .unwrap();
     db.mark_scan_committed(&seen("b", "y")).unwrap();
-    db.record_scan("một", 1, &[]).unwrap();
+    db.record_scan("one", 1, &[]).unwrap();
     let values = db.scan_values().unwrap();
     assert_eq!(values.len(), 2);
     assert!(
@@ -82,15 +82,15 @@ fn a_committed_or_handled_value_is_kept_after_it_leaves_the_files() {
             .iter()
             .all(|one| one.places == 0 && one.workspaces.is_empty())
     );
-    db.erase_workspace("một").unwrap();
+    db.erase_workspace("one").unwrap();
     assert!(db.scan_runs().unwrap().is_empty());
 }
 
 #[test]
 fn finding_it_in_the_history_does_not_undo_what_was_done_about_it() {
     let (_dir, db) = database();
-    db.record_scan("một", 1, &[seen("a", "x")]).unwrap();
-    db.store_scan_values("một", &["a".into()], &[]).unwrap();
+    db.record_scan("one", 1, &[seen("a", "x")]).unwrap();
+    db.store_scan_values("one", &["a".into()], &[]).unwrap();
     db.mark_scan_committed(&seen("a", "x")).unwrap();
     let values = db.scan_values().unwrap();
     assert_eq!(

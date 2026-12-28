@@ -8,7 +8,7 @@ fn a_script_reads_only_the_hosts_it_was_allowed_for() {
     let scripts = |list: &[&str]| list.iter().map(|one| one.to_string()).collect::<Vec<_>>();
     db.grant_cookies("w", "shop", "Shop", "bank.vn", &scripts(&["cũ"]))
         .unwrap();
-    // Script mới có sau đó được đồng ý cho máy khác thì vẫn không đọc được máy trước.
+    // A script added later and allowed for another host still cannot read the first one.
     db.grant_cookies("w", "shop", "Shop", "ship.vn", &scripts(&["cũ", "mới"]))
         .unwrap();
     assert!(allows("bank.vn", "cũ") && allows("ship.vn", "mới"));

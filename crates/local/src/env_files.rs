@@ -2,12 +2,12 @@ use rusqlite::params;
 
 use crate::{Db, DbError};
 
-/// File `.env` mà một environment lấy giá trị từ đó.
+/// The `.env` file an environment takes values from.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct EnvFile {
     pub environment: String,
     pub path: String,
-    /// Dấu của file lúc đọc lần cuối.
+    /// Stamp of the file at the last read.
     pub stamp: String,
 }
 

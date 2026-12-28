@@ -3,7 +3,7 @@ use serde_json::Value;
 
 use crate::{Db, DbError};
 
-/// Một phần tử đang nằm trong thùng rác.
+/// One item in the trash.
 #[derive(Clone, Debug, PartialEq)]
 pub struct TrashEntry {
     pub id: String,
@@ -11,7 +11,7 @@ pub struct TrashEntry {
     pub removed_at: i64,
     pub kind: String,
     pub name: String,
-    /// Chỗ cũ và chỗ đang để file, chỉ phần lưu file mới cần đọc.
+    /// Where it was and where the file is now; only the file storage reads this.
     pub origin: Value,
 }
 
@@ -34,7 +34,7 @@ impl Db {
         Ok(())
     }
 
-    /// Của mọi workspace, mới xóa đứng trước.
+    /// Across workspaces, latest deletion first.
     pub fn trash(&self) -> Result<Vec<TrashEntry>, DbError> {
         let connection = self.lock();
         let mut query = connection.prepare_cached(&format!(

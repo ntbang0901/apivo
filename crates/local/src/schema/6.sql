@@ -1,8 +1,8 @@
--- Token đã lấy. Chỉ phần đọc được nằm ở đây; giá trị nằm trong bảng secret, chủ là tokens/<workspace>.
+-- Obtained tokens. Only the readable part is here; values are in secret, owned by tokens/<workspace>.
 CREATE TABLE token (
     id TEXT PRIMARY KEY,
     workspace TEXT NOT NULL,
-    -- Dấu vân tay của cách lấy. Các token cùng dấu là của nhiều tài khoản, chỉ một cái được dùng.
+    -- Fingerprint of how it was obtained. Tokens sharing one are several accounts; one is in use.
     config TEXT NOT NULL,
     active INTEGER NOT NULL,
     updated_at INTEGER NOT NULL,

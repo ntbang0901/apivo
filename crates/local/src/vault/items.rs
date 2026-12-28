@@ -5,27 +5,27 @@ use rusqlite::{Connection, ErrorCode, OptionalExtension, Row, params};
 
 use crate::{Db, DbError, Key, now};
 
-/// Một mục trong két. Không kèm giá trị.
+/// One vault item, without its value.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct VaultItem {
     pub id: String,
     pub name: String,
     pub note: String,
-    /// Chỉ được gửi tới những máy này. Trống là gửi đi đâu cũng được.
+    /// Only sent to these hosts. Empty means anywhere.
     pub domains: Vec<String>,
     pub enabled: bool,
-    /// Có giá trị cất ở đây, hoặc trỏ tới một chỗ trong kho ngoài.
+    /// Has a value stored here, or points into an external store.
     pub has_value: bool,
-    /// Trống khi mục tự giữ giá trị.
+    /// Empty when the item holds its own value.
     pub link: Option<VaultLink>,
     pub used_at: Option<i64>,
     pub updated_at: i64,
 }
 
-/// Chỗ lấy giá trị trong một kho ngoài.
+/// Where to get the value in an external store.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct VaultLink {
-    /// ID của kết nối. Kết nối có thể đã bị xóa.
+    /// Connection ID. The connection may have been deleted.
     pub store: String,
     pub place: String,
 }
@@ -37,11 +37,11 @@ pub struct NewVaultItem {
     pub note: String,
     pub domains: Vec<String>,
     pub enabled: bool,
-    /// Có thì `value` bị bỏ qua.
+    /// When set, `value` is ignored.
     pub link: Option<VaultLink>,
 }
 
-/// Phần nào `None` thì giữ nguyên.
+/// A `None` field is left unchanged.
 #[derive(Clone, Debug, Default)]
 pub struct VaultChange {
     pub name: Option<String>,
@@ -67,8 +67,8 @@ fn read(row: &Row<'_>) -> rusqlite::Result<VaultItem> {
         id: row.get(0)?,
         name: row.get(1)?,
         note: row.get(2)?,
-        // Danh sách hỏng mà coi là trống thì giá trị được gửi đi mọi nơi.
-        domains: serde_json::from_str(&domains).unwrap_or_else(|_| vec!["không-rõ.invalid".into()]),
+        // Treating a damaged list as empty would send the value anywhere.
+        domains: serde_json::from_str(&domains).unwrap_or_else(|_| vec!["unknown.invalid".into()]),
         enabled: row.get(4)?,
         has_value: row.get(5)?,
         used_at: row.get(6)?,
@@ -81,7 +81,7 @@ fn read(row: &Row<'_>) -> rusqlite::Result<VaultItem> {
 }
 
 impl Db {
-    /// Theo thứ tự tên.
+    /// In name order.
     pub fn vault_items(&self) -> Result<Vec<VaultItem>, DbError> {
         let connection = self.lock();
         let mut query = connection.prepare_cached(&format!(
@@ -101,7 +101,7 @@ impl Db {
             .optional()?)
     }
 
-    /// Trả về ID của mục mới.
+    /// Returns the ID of the new item.
     pub fn add_vault_item(&self, key: &Key, new: &NewVaultItem) -> Result<String, DbError> {
         let id = random_id()?;
         let sealed = match new.link {
@@ -112,7 +112,7 @@ impl Db {
         Ok(id)
     }
 
-    /// Thêm một loạt mục lấy từ kho ngoài: được hết hoặc không gì cả.
+    /// Adds a batch of items from an external store, all or nothing.
     pub fn add_vault_links(&self, new: &[NewVaultItem]) -> Result<Vec<String>, DbError> {
         let mut connection = self.lock();
         let change = connection.transaction()?;
@@ -173,7 +173,7 @@ impl Db {
         Ok(done)
     }
 
-    /// Cho mục lấy giá trị từ kho ngoài. Giá trị đang cất ở máy bị xóa.
+    /// Makes an item read from an external store. The value stored here is deleted.
     pub fn set_vault_link(&self, id: &str, link: &VaultLink) -> Result<(), DbError> {
         let found = self.lock().execute(
             "UPDATE vault_item SET sealed = NULL, store = ?2, place = ?3, updated_at = ?4
@@ -184,7 +184,7 @@ impl Db {
         self.flush()
     }
 
-    /// Không cần khóa, vì tên và ghi chú không nằm trong bản mã. `NoVaultItem` khi mục đã bị xóa.
+    /// Needs no key, since names and notes are not encrypted. `NoVaultItem` when the item was deleted.
     pub fn change_vault_item(&self, id: &str, change: &VaultChange) -> Result<(), DbError> {
         let domains = change
             .domains
@@ -204,8 +204,8 @@ impl Db {
         exists(found)
     }
 
-    /// `None` là bỏ giá trị, mục vẫn còn. Mục đang lấy từ kho ngoài thì thôi lấy từ đó. `NoVaultItem`
-    /// khi mục đã bị xóa.
+    /// `None` removes the value and keeps the item. An item read from an external store stops doing so.
+    /// `NoVaultItem` when the item was deleted.
     pub fn set_vault_value(&self, key: &Key, id: &str, value: Option<&str>) -> Result<(), DbError> {
         let sealed = seal(key, id, value)?;
         let found = self.lock().execute(
@@ -216,7 +216,7 @@ impl Db {
         exists(found)
     }
 
-    /// Đặt giá trị theo tên, chưa có mục thì thêm. Trả về danh sách máy của mục đó.
+    /// Sets a value by name, adding the item when missing. Returns the item's host list.
     pub fn put_vault_value(
         &self,
         key: &Key,
@@ -240,8 +240,7 @@ impl Db {
         Ok(vec![])
     }
 
-    /// Dấu nhận ra giá trị đang lưu, đổi mỗi khi nó được ghi lại. Bản chép giữ dấu này để biết mình
-    /// đã cũ.
+    /// Mark of the stored value, changed on every write. A copy keeps it to know when it is stale.
     pub fn vault_mark(&self, id: &str) -> Result<Option<String>, DbError> {
         let sealed: Option<Option<Vec<u8>>> = self
             .lock()
@@ -255,7 +254,7 @@ impl Db {
         }))
     }
 
-    /// `None` khi mục còn trống. `NoVaultItem` khi mục đã bị xóa.
+    /// `None` when the item is empty. `NoVaultItem` when it was deleted.
     pub fn vault_value(&self, key: &Key, id: &str) -> Result<Option<String>, DbError> {
         let sealed: Option<Option<Vec<u8>>> = self
             .lock()
@@ -276,12 +275,12 @@ impl Db {
         Ok(())
     }
 
-    /// Còn đưa về được bằng `restore_vault_items` tới lần mở app sau.
+    /// Recoverable with `restore_vault_items` until the next launch.
     pub fn remove_vault_items(&self, ids: &[String]) -> Result<(), DbError> {
         self.mark_removed(ids, Some(now()))
     }
 
-    /// Được hết hoặc không gì cả. `NoVaultItem` khi có mục đã bị xóa hẳn.
+    /// All or nothing. `NoVaultItem` when one was purged.
     pub fn restore_vault_items(&self, ids: &[String]) -> Result<(), DbError> {
         self.mark_removed(ids, None)
     }
@@ -309,7 +308,7 @@ impl Db {
         Ok(())
     }
 
-    /// Xóa hẳn những mục đã bỏ ở lần mở trước.
+    /// Purges items removed in the previous session.
     pub(crate) fn purge_vault(&self) -> Result<(), DbError> {
         let connection = self.lock();
         connection.execute("DELETE FROM vault_item WHERE removed_at IS NOT NULL", [])?;
@@ -371,7 +370,7 @@ fn seal(key: &Key, id: &str, value: Option<&str>) -> Result<Option<Vec<u8>>, DbE
     value.map(|value| key.seal(&place(id), value)).transpose()
 }
 
-/// Theo ID chứ không theo tên, nên đổi tên không cần mở két.
+/// Keyed by ID rather than name, so renaming needs no unlock.
 fn place(id: &str) -> String {
     format!("vault item\n{id}")
 }

@@ -5,7 +5,7 @@ edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 license.workspace = true
-description = "Dữ liệu chỉ thuộc về máy này: lịch sử, cookie, giá trị riêng của biến, giá trị bí mật"
+description = "Data that stays on this machine: history, cookies, local variable values, secrets"
 
 [dependencies]
 flate2 = "1.1"

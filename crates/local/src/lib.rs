@@ -1,7 +1,7 @@
-//! Dữ liệu chỉ thuộc về máy này: lịch sử, cookie, giá trị riêng của biến, giá trị bí mật.
+//! Data that stays on this machine: history, cookies, local variable values, secrets.
 //!
-//! Tất cả nằm trong một file SQLite ở thư mục dữ liệu của app, không bao giờ nằm trong thư mục
-//! workspace. Nhờ vậy commit workspace lên Git không kéo theo token hay kết quả của ai.
+//! It all lives in one SQLite file in the app data directory, never inside a workspace directory, so
+//! committing a workspace to Git carries nobody's tokens or results.
 
 mod changes;
 mod cookie_grants;
@@ -63,13 +63,13 @@ pub use vault::{
 };
 pub use workspaces::{Handover, LocalData, WorkspaceRow};
 
-/// Tên file trong thư mục dữ liệu của app.
+/// File name inside the app data directory.
 pub const DATABASE: &str = "s1post.db";
 
-/// Đợi chừng này khi tiến trình khác đang ghi.
+/// How long to wait while another process is writing.
 const BUSY: Duration = Duration::from_secs(5);
 
-/// Mỗi phần tử đưa dữ liệu lên thêm một phiên bản. Chỉ thêm vào cuối, không sửa cái đã phát hành.
+/// Each entry raises the data by one version. Only append; never edit a released one.
 const MIGRATIONS: [&str; 17] = [
     include_str!("schema/1.sql"),
     include_str!("schema/2.sql"),
@@ -92,23 +92,23 @@ const MIGRATIONS: [&str; 17] = [
 
 #[derive(Debug, thiserror::Error)]
 pub enum DbError {
-    #[error("cơ sở dữ liệu của app báo lỗi: {0}")]
+    #[error("the app database failed: {0}")]
     Sqlite(#[from] rusqlite::Error),
-    #[error("dữ liệu đã lưu bị hỏng: {0}")]
+    #[error("stored data is damaged: {0}")]
     Json(#[from] serde_json::Error),
-    #[error("dữ liệu do bản app mới hơn tạo ra; hãy cập nhật app")]
+    #[error("this data was written by a newer version of the app; update the app to open it")]
     Newer,
-    #[error("không giải mã được giá trị bí mật đã lưu")]
+    #[error("could not decrypt a stored secret")]
     Unsealable,
-    #[error("két đã có mục tên \"{0}\"")]
+    #[error("the vault already has an item named \"{0}\"")]
     NameTaken(String),
-    #[error("mục này không còn trong két")]
+    #[error("this item is no longer in the vault")]
     NoVaultItem,
-    #[error("đã có kho tên \"{0}\"")]
+    #[error("a store named \"{0}\" already exists")]
     StoreNameTaken(String),
-    #[error("kết nối tới kho này đã bị xóa")]
+    #[error("the connection to this store was deleted")]
     NoVaultStore,
-    #[error("mục \"{0}\" lấy từ kho ngoài nên script không sửa được")]
+    #[error("\"{0}\" comes from an external store, so scripts cannot change it")]
     Linked(String),
     #[error(transparent)]
     Key(#[from] KeyError),
@@ -121,14 +121,14 @@ pub struct Db {
 }
 
 impl Db {
-    /// Khóa nằm trong file cạnh cơ sở dữ liệu, tên là `key`.
+    /// The key is in a file named `key` next to the database.
     pub fn open(path: &Path) -> Result<Self, DbError> {
         Self::open_with(path, Arc::new(FileKey(path.with_file_name("key"))))
     }
 
     pub fn open_with(path: &Path, key: Arc<dyn KeySource>) -> Result<Self, DbError> {
         let db = Self::prepare(Connection::open(path)?, key)?;
-        // Lần trước app đã tắt trong lúc còn hoàn tác được.
+        // The app was closed while deletions could still be undone.
         db.purge_history(i64::MAX)?;
         db.purge_runs(i64::MAX)?;
         db.interrupt_runs()?;
@@ -139,12 +139,12 @@ impl Db {
         Ok(db)
     }
 
-    /// Mở cạnh một app có thể đang chạy: không xóa hẳn những gì người dùng còn hoàn tác được ở đó.
+    /// Opens beside an app that may be running, without purging what can still be undone there.
     pub fn open_beside(path: &Path, key: Arc<dyn KeySource>) -> Result<Self, DbError> {
         Self::prepare(Connection::open(path)?, key)
     }
 
-    /// Chỉ đọc, không nâng phiên bản dữ liệu của app đang cài.
+    /// Read only; never upgrades the data of the installed app.
     pub fn open_read_only(path: &Path, key: Arc<dyn KeySource>) -> Result<Self, DbError> {
         let flags = OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX;
         let connection = Connection::open_with_flags(path, flags)?;
@@ -152,7 +152,7 @@ impl Db {
         Ok(Self::around(connection, key))
     }
 
-    /// Mất khi đóng app, dùng cho test.
+    /// Lost when closed; for tests.
     pub fn in_memory() -> Result<Self, DbError> {
         Self::prepare(Connection::open_in_memory()?, Arc::new(Key::random()?))
     }
@@ -161,19 +161,19 @@ impl Db {
         mut connection: Connection,
         key_source: Arc<dyn KeySource>,
     ) -> Result<Self, DbError> {
-        // Phải đặt trước mọi lệnh khác, vì tiến trình bên cạnh có thể đang dựng bảng.
+        // Must come first, because a neighbouring process may be creating tables.
         connection.busy_timeout(BUSY)?;
         use_wal(&connection)?;
         connection.pragma_update(None, "synchronous", "normal")?;
         connection.pragma_update(None, "foreign_keys", true)?;
-        // Lịch sử và cookie đã xóa có thể chứa token, nên không được nằm lại trong file.
+        // Deleted history and cookies can hold tokens, so they must not linger in the file.
         connection.pragma_update(None, "secure_delete", true)?;
-        // App và nhiều lệnh có thể cùng ghi. Giao dịch đọc trước rồi mới ghi thì bị báo bận ngay, còn
-        // giành quyền ghi từ đầu thì được đợi tới lượt.
+        // The app and several commands may write at once. A transaction that reads then writes gets
+        // "busy" immediately, while one that takes the write lock up front waits its turn.
         connection.set_transaction_behavior(TransactionBehavior::Immediate);
         if !missing(&connection)?.is_empty() {
             let change = connection.transaction()?;
-            // Trong lúc đợi, chương trình khác có thể đã nâng cấp xong.
+            // Another program may have finished upgrading while we waited.
             let steps = missing(&change)?;
             for step in steps {
                 change.execute_batch(step)?;
@@ -195,7 +195,7 @@ impl Db {
         }
     }
 
-    /// Khóa chỉ được hỏi khi thật sự cần, vì hệ điều hành có thể hiện hộp thoại xin phép.
+    /// The key is requested only when needed, since the OS may show a permission prompt.
     pub fn key(&self) -> Result<&Key, DbError> {
         if let Some(key) = self.key.get() {
             return Ok(key);
@@ -204,9 +204,9 @@ impl Db {
         Ok(self.key.get_or_init(|| key))
     }
 
-    /// Chép nhật ký ghi vào file chính rồi làm rỗng nó, vì bản cũ của dòng vừa đổi còn nằm trong đó.
+    /// Copies the write-ahead log into the main file and empties it, since it still holds old rows.
     fn flush(&self) -> Result<(), DbError> {
-        // Trả về một dòng báo có bận hay không. Bận thì lần sau làm tiếp.
+        // Returns a row saying whether it was busy. If so, the next call finishes.
         self.lock()
             .query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |_| Ok(()))?;
         Ok(())
@@ -219,8 +219,8 @@ impl Db {
     }
 }
 
-/// WAL để cửa sổ đang đọc lịch sử không chặn lần gửi đang ghi. Riêng lần đổi sang WAL đầu tiên của một
-/// file thì SQLite báo bận ngay chứ không đợi, dù đã đặt thời gian đợi.
+/// WAL so a window reading history does not block a send being written. The first switch of a file to
+/// WAL reports "busy" immediately instead of waiting, despite the busy timeout.
 fn use_wal(connection: &Connection) -> Result<(), DbError> {
     let started = Instant::now();
     loop {
@@ -236,13 +236,13 @@ fn use_wal(connection: &Connection) -> Result<(), DbError> {
     }
 }
 
-/// Những bước nâng cấp file này chưa đi qua.
+/// Upgrade steps this file has not been through.
 fn missing(connection: &Connection) -> Result<&'static [&'static str], DbError> {
     let version: u32 = connection.pragma_query_value(None, "user_version", |row| row.get(0))?;
     MIGRATIONS.get(version as usize..).ok_or(DbError::Newer)
 }
 
-/// Mili giây từ 1970, đơn vị thời gian của mọi bảng.
+/// Unix milliseconds, the time unit of every table.
 pub fn now() -> i64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)

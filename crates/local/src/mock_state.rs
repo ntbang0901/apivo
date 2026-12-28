@@ -1,4 +1,4 @@
-//! `pm.state` của mock viết bằng code.
+//! `pm.state` of mocks written in code.
 
 use rusqlite::{OptionalExtension, params};
 
@@ -7,7 +7,7 @@ use crate::{
     runs::{pack, unpack},
 };
 
-/// Một giá trị đang giữ: phiên, khóa và JSON.
+/// One held value: session, key and JSON.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct MockStateRow {
     pub session: String,
@@ -32,7 +32,7 @@ impl Db {
         Ok(rows.collect::<Result<_, _>>()?)
     }
 
-    /// Thay toàn bộ state đang giữ của một mock.
+    /// Replaces all state held for a mock.
     pub fn set_mock_state(
         &self,
         workspace: &str,
@@ -58,7 +58,7 @@ impl Db {
         Ok(())
     }
 
-    /// Ghi state lúc một lần chạy kết thúc.
+    /// Records the state when a run ends.
     pub fn keep_mock_run_state(&self, run: i64, state: &[u8]) -> Result<(), DbError> {
         self.lock().execute(
             "UPDATE mock_run SET kept_state = ?2 WHERE id = ?1",
@@ -101,6 +101,6 @@ mod tests {
         assert_eq!(db.mock_run_state("w", run).unwrap(), None);
         db.keep_mock_run_state(run, b"{}").unwrap();
         assert_eq!(db.mock_run_state("w", run).unwrap(), Some(b"{}".to_vec()));
-        assert_eq!(db.mock_run_state("khác", run).unwrap(), None);
+        assert_eq!(db.mock_run_state("other", run).unwrap(), None);
     }
 }

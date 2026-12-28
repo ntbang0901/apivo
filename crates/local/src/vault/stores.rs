@@ -1,18 +1,18 @@
-//! Các kết nối tới kho bí mật ngoài. Cấu hình để dạng chữ; khóa đăng nhập và phiên thì mã hóa bằng khóa
-//! két, nên két khóa là kho ngoài cũng khóa.
+//! Connections to external secret stores. Settings are plain text; sign-in keys and sessions are
+//! encrypted with the vault key, so locking the vault locks external stores too.
 
 use rusqlite::{OptionalExtension, Row, params};
 
 use super::items::{random_id, taken_store};
 use crate::{Db, DbError, Key, now};
 
-/// Một kết nối, không kèm bí mật nào.
+/// One connection, without any secret.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct VaultStore {
     pub id: String,
     pub name: String,
     pub kind: String,
-    /// JSON do nơi gọi đặt.
+    /// JSON set by the caller.
     pub config: String,
     pub has_credentials: bool,
     pub updated_at: i64,
@@ -25,7 +25,7 @@ pub struct NewVaultStore {
     pub config: String,
 }
 
-/// Cột được mã hóa của một kết nối.
+/// The encrypted columns of a connection.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum StoreSecret {
     Credentials,
@@ -55,7 +55,7 @@ fn read(row: &Row<'_>) -> rusqlite::Result<VaultStore> {
 }
 
 impl Db {
-    /// Theo thứ tự tên.
+    /// In name order.
     pub fn vault_stores(&self) -> Result<Vec<VaultStore>, DbError> {
         let connection = self.lock();
         let mut query = connection.prepare_cached(&format!(
@@ -65,7 +65,7 @@ impl Db {
         Ok(rows.collect::<Result<_, _>>()?)
     }
 
-    /// `None` khi kết nối đã bị xóa.
+    /// `None` when the connection was deleted.
     pub fn vault_store(&self, id: &str) -> Result<Option<VaultStore>, DbError> {
         Ok(self
             .lock()
@@ -76,7 +76,7 @@ impl Db {
             .optional()?)
     }
 
-    /// Trả về ID của kết nối mới.
+    /// Returns the ID of the new connection.
     pub fn add_vault_store(&self, new: &NewVaultStore) -> Result<String, DbError> {
         let id = random_id()?;
         self.lock()
@@ -89,7 +89,7 @@ impl Db {
         Ok(id)
     }
 
-    /// `None` là giữ nguyên.
+    /// `None` leaves it unchanged.
     pub fn change_vault_store(
         &self,
         id: &str,
@@ -108,7 +108,7 @@ impl Db {
         exists(found)
     }
 
-    /// `None` là bỏ.
+    /// `None` removes it.
     pub fn set_store_secret(
         &self,
         key: &Key,
@@ -148,7 +148,7 @@ impl Db {
             .transpose()
     }
 
-    /// Còn đưa về được bằng `restore_vault_store` tới lần mở app sau.
+    /// Recoverable with `restore_vault_store` until the next launch.
     pub fn remove_vault_store(&self, id: &str) -> Result<(), DbError> {
         let found = self.lock().execute(
             "UPDATE vault_store SET removed_at = ?2 WHERE id = ?1 AND removed_at IS NULL",

@@ -1,4 +1,4 @@
-//! Nhật ký của các lần chạy mock.
+//! Logs of mock runs.
 
 use s1post_local::{Db, KEPT_CALLS, MockCallFilter, MockCallRow, NewMockRun};
 use serde_json::json;
@@ -102,7 +102,11 @@ fn removed_runs_can_come_back_until_the_app_is_opened_again() {
     let db = Db::open(&path).unwrap();
     let mine = run(&db, "m", "app");
     let theirs = run(&db, "m", "cli");
-    assert_eq!(db.remove_mock_runs("w", &[mine]).unwrap(), 0, "đang chạy");
+    assert_eq!(
+        db.remove_mock_runs("w", &[mine]).unwrap(),
+        0,
+        "still running"
+    );
     db.finish_mock_run(mine, "stopped").unwrap();
     assert_eq!(db.remove_mock_runs("w", &[mine]).unwrap(), 1);
     assert_eq!(db.restore_mock_runs("w", &[mine]).unwrap(), 1);
@@ -111,7 +115,7 @@ fn removed_runs_can_come_back_until_the_app_is_opened_again() {
     let db = Db::open(&path).unwrap();
     let state = |id| db.mock_run("w", id).unwrap().unwrap().state;
     assert_eq!(state(running), "interrupted");
-    // CLI có thể vẫn đang chạy cạnh app.
+    // The CLI may still be running beside the app.
     assert_eq!(state(theirs), "running");
     assert_eq!(state(mine), "stopped");
 }

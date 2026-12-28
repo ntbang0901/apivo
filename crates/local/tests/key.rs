@@ -1,4 +1,4 @@
-//! App, lệnh ở terminal và tiến trình nền có thể cùng là nơi đầu tiên cần khóa của một máy.
+//! The app, a terminal command and a background process may all be the first to need a machine's key.
 
 use std::{sync::Barrier, thread};
 

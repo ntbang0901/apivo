@@ -1,13 +1,13 @@
-//! Chỗ nhớ của việc đồng bộ. Nội dung cất dạng chữ: nghĩa của nó do nơi gọi hiểu.
+//! What syncing remembers. Content is stored as text; its meaning belongs to the caller.
 
 use rusqlite::{OptionalExtension, Transaction, params};
 
 use crate::{Db, DbError, now};
 
-/// Số dòng nhật ký đồng bộ giữ lại cho mỗi workspace.
+/// Sync log rows kept per workspace.
 const LOG_KEPT: i64 = 500;
 
-/// Một workspace đã nối với server.
+/// A workspace connected to a server.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SyncLink {
     pub workspace: String,
@@ -16,18 +16,18 @@ pub struct SyncLink {
     pub remote_workspace: String,
     /// `auto` hay `manual`.
     pub mode: String,
-    /// Nhánh Git lúc đồng bộ gần nhất.
+    /// Git branch at the last sync.
     pub branch: Option<String>,
     pub cursor: i64,
     pub seen: i64,
     pub view: String,
     pub chain: String,
-    /// Người dùng đã bấm tạm dừng.
+    /// Paused by the user.
     pub paused: bool,
     pub synced_at: Option<i64>,
 }
 
-/// Một dòng của một bảng đồng bộ. `key` là ID phần tử hay mã câu hỏi.
+/// One row of a sync table. `key` is an item ID or a conflict code.
 #[derive(Clone, Debug, PartialEq)]
 pub enum SyncRow {
     Head {
@@ -47,7 +47,7 @@ pub enum SyncRow {
         place_rev: i64,
         deleted: bool,
     },
-    /// Chỗ của file, chỉ đổi cột này.
+    /// Where the file is; changes only this column.
     Path {
         item: String,
         path: Option<String>,
@@ -88,18 +88,18 @@ pub enum SyncRow {
     NoHeld(String),
     NoOutbox,
     NoQuestion(String),
-    /// Bỏ dòng từ chối của phần tử theo đúng lý do.
+    /// Drops the item's rejection rows with exactly this reason.
     NoRefused {
         item: String,
         why: String,
     },
-    /// Bỏ mọi dòng từ chối vì lý do này.
+    /// Drops every rejection row with this reason.
     ClearRefused {
         why: String,
     },
 }
 
-/// Mọi dòng của một workspace.
+/// Every row of one workspace.
 #[derive(Debug, Default)]
 pub struct SyncRows {
     pub rows: Vec<SyncRow>,
@@ -155,7 +155,7 @@ impl Db {
         Ok(found)
     }
 
-    /// Nối mới, bỏ mọi thứ còn nhớ của lần nối trước.
+    /// Connects anew, forgetting everything from the previous connection.
     pub fn connect_sync(&self, new: &SyncLink) -> Result<(), DbError> {
         let mut connection = self.lock();
         let change = connection.transaction()?;
@@ -181,7 +181,7 @@ impl Db {
         Ok(())
     }
 
-    /// Bỏ nối: xóa hết dòng của workspace đó, không đụng file nào.
+    /// Disconnects: deletes the workspace's rows and touches no file.
     pub fn disconnect_sync(&self, workspace: &str) -> Result<(), DbError> {
         let mut connection = self.lock();
         let change = connection.transaction()?;
@@ -206,7 +206,7 @@ impl Db {
         Ok(())
     }
 
-    /// Vừa khớp với server, ở nhánh Git này nếu workspace là một repo.
+    /// Now matches the server, on this Git branch if the workspace is a repository.
     pub fn synced(&self, workspace: &str, branch: Option<&str>) -> Result<(), DbError> {
         self.lock().execute(
             "UPDATE sync_link SET synced_at = ?2, branch = ?3 WHERE workspace = ?1",
@@ -215,7 +215,7 @@ impl Db {
         Ok(())
     }
 
-    /// Mọi dòng đã cất, để dựng lại trạng thái.
+    /// Every stored row, to rebuild the state.
     pub fn sync_rows(&self, workspace: &str) -> Result<SyncRows, DbError> {
         let connection = self.lock();
         let mut rows = vec![];
@@ -323,7 +323,7 @@ impl Db {
         Ok(SyncRows { rows })
     }
 
-    /// Một lượt đồng bộ là một giao dịch.
+    /// One sync pass is one transaction.
     pub fn write_sync(&self, workspace: &str, rows: &[SyncRow]) -> Result<(), DbError> {
         let mut connection = self.lock();
         let change = connection.transaction()?;
@@ -356,7 +356,7 @@ impl Db {
         Ok(())
     }
 
-    /// Mới nhất đứng trước.
+    /// Newest first.
     pub fn sync_log(
         &self,
         workspace: &str,

@@ -1,4 +1,4 @@
-//! Các lần chạy mock và nhật ký lời gọi của chúng.
+//! Mock runs and their call logs.
 
 use rusqlite::{OptionalExtension, Row, params, params_from_iter, types::Value as Sql};
 use serde_json::Value;
@@ -8,7 +8,7 @@ use crate::{
     runs::{pack, unpack},
 };
 
-/// Mỗi lần chạy giữ từng này lời gọi mới nhất.
+/// Latest calls kept per run.
 pub const KEPT_CALLS: u64 = 5000;
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -41,9 +41,9 @@ pub struct MockCallRow {
     pub method: String,
     pub path: String,
     pub status: u16,
-    /// JSON của dòng trong danh sách.
+    /// JSON of the list row.
     pub row: String,
-    /// JSON của phần chi tiết.
+    /// JSON of the detail part.
     pub detail: Option<Vec<u8>>,
 }
 
@@ -51,13 +51,13 @@ pub struct MockCallRow {
 pub struct MockCallFilter {
     pub method: String,
     pub kind: String,
-    /// Từ status này tới status kia, 0 là không trả lời.
+    /// Status range; 0 means no answer.
     pub status: Option<(u16, u16)>,
     pub since: Option<i64>,
     pub until: Option<i64>,
-    /// Chỉ các lời gọi cũ hơn số này.
+    /// Only calls older than this number.
     pub before: Option<u64>,
-    /// Lấy cả phần chi tiết. Phần này có thể dài nửa MB mỗi dòng, nên danh sách thường không cần.
+    /// Include details. They can be half a MB per row, so lists usually skip them.
     pub with_detail: bool,
 }
 
@@ -83,7 +83,7 @@ impl Db {
         Ok(connection.last_insert_rowid())
     }
 
-    /// Cổng mà lần chạy thật sự nghe, khác cổng trong file khi cổng đó bận.
+    /// The port the run actually listens on, which differs from the file's when that one is busy.
     pub fn set_mock_run_port(&self, run: i64, port: u16) -> Result<(), DbError> {
         self.lock().execute(
             "UPDATE mock_run SET port = ?2 WHERE id = ?1",
@@ -92,14 +92,14 @@ impl Db {
         Ok(())
     }
 
-    /// Ghi cả loạt, đổi số đếm, và bỏ những lời gọi cũ quá giới hạn.
+    /// Writes a batch, updates the counts and drops calls beyond the limit.
     pub fn add_mock_calls(
         &self,
         run: i64,
         calls: &[MockCallRow],
         counts: &Value,
     ) -> Result<(), DbError> {
-        // Nén trước khi giữ khóa.
+        // Compress before taking the lock.
         let packed: Vec<_> = calls
             .iter()
             .map(|call| call.detail.as_deref().map(pack))
@@ -148,7 +148,7 @@ impl Db {
         Ok(())
     }
 
-    /// Mới chạy đứng trước. `owner` trống là của mọi mock.
+    /// Newest first. An empty `owner` means every mock.
     pub fn mock_runs(
         &self,
         workspace: &str,
@@ -175,7 +175,7 @@ impl Db {
             .optional()?)
     }
 
-    /// Lời gọi mới nhất đứng trước.
+    /// Latest call first.
     pub fn mock_calls(
         &self,
         run: i64,
@@ -240,7 +240,7 @@ impl Db {
         self.flush()
     }
 
-    /// Còn đưa lại được bằng [`Db::restore_mock_runs`] tới khi mở app lần sau.
+    /// Recoverable with [`Db::restore_mock_runs`] until the next launch.
     pub fn remove_mock_runs(&self, workspace: &str, ids: &[i64]) -> Result<usize, DbError> {
         self.mark_mock_runs(workspace, ids, Some(now()))
     }
@@ -269,8 +269,8 @@ impl Db {
         Ok(())
     }
 
-    /// Chỉ giữ `keep` lần chạy mới nhất của một mock. Mock của lần chạy collection được đếm riêng, để
-    /// chạy collection nhiều lần không đẩy mất nhật ký người dùng đang xem.
+    /// Keeps the latest `keep` runs of a mock. Mocks of collection runs are counted separately, so
+    /// repeated runs do not push out the log the user is reading.
     pub fn trim_mock_runs(&self, workspace: &str, owner: &str, keep: u32) -> Result<(), DbError> {
         let connection = self.lock();
         for of_runs in [true, false] {
@@ -286,7 +286,7 @@ impl Db {
         Ok(())
     }
 
-    /// Lúc mở app thì không còn mock nào của app đang chạy. Mock của CLI có thể vẫn đang nghe.
+    /// At launch no mock of the app is running. CLI mocks may still be listening.
     pub(crate) fn interrupt_mock_runs(&self) -> Result<(), DbError> {
         self.lock().execute(
             "UPDATE mock_run SET state = ?1 WHERE state = ?2 AND source <> 'cli'",
@@ -311,7 +311,7 @@ fn read(row: &Row<'_>) -> rusqlite::Result<MockRunRecord> {
     })
 }
 
-/// Phần chi tiết còn nén, để giải nén ngoài khóa.
+/// The detail part stays compressed so it can be unpacked outside the lock.
 fn read_call(row: &Row<'_>) -> rusqlite::Result<MockCallRow> {
     Ok(MockCallRow {
         seq: row.get::<_, i64>(0)? as u64,

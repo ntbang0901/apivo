@@ -1,7 +1,7 @@
-CREATE TABLE remote (                       -- một server mà máy này biết
-    id TEXT PRIMARY KEY,                    -- mã riêng của server đó
+CREATE TABLE remote (                       -- a server this machine knows
+    id TEXT PRIMARY KEY,                    -- the server's own identifier
     address TEXT NOT NULL,
-    pin BLOB,                               -- NULL là chứng chỉ được hệ điều hành tin
+    pin BLOB,                               -- NULL means the operating system trusts the certificate
     name TEXT NOT NULL,
     added_at INTEGER NOT NULL
 ) STRICT;
@@ -18,7 +18,7 @@ CREATE TABLE remote_session (
 ) STRICT, WITHOUT ROWID;
 
 CREATE TABLE sync_link (
-    workspace TEXT PRIMARY KEY,             -- ID trong s1post.db, không phải ID trong s1post.yaml
+    workspace TEXT PRIMARY KEY,             -- ID in s1post.db, not the ID in s1post.yaml
     remote TEXT NOT NULL,
     account TEXT NOT NULL,
     remote_workspace TEXT NOT NULL,
@@ -43,14 +43,14 @@ CREATE TABLE sync_base (
     content_rev INTEGER NOT NULL,
     place_rev INTEGER NOT NULL,
     deleted INTEGER NOT NULL,
-    path TEXT,                              -- tìm lại ID khi file đang hỏng
+    path TEXT,                              -- finds the ID again while the file is broken
     PRIMARY KEY (workspace, item)
 ) STRICT, WITHOUT ROWID;
 
 CREATE TABLE sync_applying (
     workspace TEXT NOT NULL,
     item TEXT NOT NULL,
-    before TEXT,                            -- JSON; NULL là không có phần tử đó
+    before TEXT,                            -- JSON; NULL means the item did not exist
     result TEXT,
     base TEXT,
     PRIMARY KEY (workspace, item)
@@ -92,7 +92,7 @@ CREATE TABLE sync_refused (
     PRIMARY KEY (workspace, item, why)
 ) STRICT, WITHOUT ROWID;
 
-CREATE TABLE sync_log (                     -- việc đồng bộ đã làm, để người dùng xem lại
+CREATE TABLE sync_log (                     -- what syncing did, for the user to review
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     workspace TEXT NOT NULL,
     at INTEGER NOT NULL,

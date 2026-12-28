@@ -1,4 +1,4 @@
-//! Mã hóa giá trị bí mật bằng AES-256-GCM trước khi ghi xuống đĩa.
+//! Encrypts secret values with AES-256-GCM before they reach the disk.
 
 use std::{
     fmt,
@@ -18,7 +18,7 @@ const KEY: usize = 32;
 const NONCE: usize = 12;
 const TAG: usize = 16;
 
-/// Khóa chính của app, chỉ nằm trong bộ nhớ và trong nơi cất khóa.
+/// The app's master key, held only in memory and in the key store.
 #[derive(Clone)]
 pub struct Key([u8; KEY]);
 
@@ -30,21 +30,21 @@ impl fmt::Debug for Key {
 
 #[derive(Debug, thiserror::Error)]
 pub enum KeyError {
-    #[error("không đọc được khóa mã hóa: {0}")]
+    #[error("could not read the encryption key: {0}")]
     Io(#[from] io::Error),
-    #[error("khóa mã hóa đã lưu bị hỏng")]
+    #[error("the stored encryption key is damaged")]
     Damaged,
-    #[error("chưa mở khóa phần bí mật: {0}")]
+    #[error("secrets are still locked: {0}")]
     Locked(String),
 }
 
-/// Nơi cất khóa chính, ví dụ Keychain của macOS.
+/// Where the master key is kept, for example the macOS Keychain.
 pub trait KeySource: Send + Sync {
-    /// Đọc khóa, chưa có thì tạo mới.
+    /// Reads the key, creating it when missing.
     fn key(&self) -> Result<Key, KeyError>;
 }
 
-/// Khóa đã có sẵn trong bộ nhớ.
+/// A key already in memory.
 impl KeySource for Key {
     fn key(&self) -> Result<Key, KeyError> {
         Ok(self.clone())
@@ -66,7 +66,7 @@ impl Key {
         &self.0
     }
 
-    /// `place` được gắn vào bản mã, nên chép bản mã sang chỗ khác thì không mở được.
+    /// `place` is bound to the ciphertext, so a ciphertext copied elsewhere cannot be opened.
     pub fn seal(&self, place: &str, text: &str) -> Result<Vec<u8>, DbError> {
         let mut sealed = vec![0; NONCE];
         rand_bytes(&mut sealed).map_err(|_| DbError::Unsealable)?;
@@ -102,7 +102,7 @@ impl Key {
     }
 }
 
-/// Khóa nằm trong một file chỉ chủ máy đọc được. Dùng khi không có nơi cất khóa của hệ điều hành.
+/// A key in a file only the machine owner can read, used when the OS has no key store.
 pub struct FileKey(pub PathBuf);
 
 impl KeySource for FileKey {
@@ -110,14 +110,14 @@ impl KeySource for FileKey {
         if let Some(key) = self.kept()? {
             return Ok(key);
         }
-        // App, lệnh ở terminal và tiến trình nền có thể cùng là người đầu tiên: chỉ một nơi được tạo.
+        // The app, a terminal command and a background process may all be first: only one may create it.
         let turn = private().truncate(false).open(beside(&self.0, "lock"))?;
         turn.lock()?;
         if let Some(key) = self.kept()? {
             return Ok(key);
         }
         let key = Key::random()?;
-        // Đổi tên sau khi ghi xong, nên người đọc không bao giờ thấy một khóa viết dở.
+        // Renamed after writing, so a reader never sees a half-written key.
         let draft = beside(&self.0, "new");
         let mut file = private().truncate(true).open(&draft)?;
         file.write_all(key.bytes())?;
@@ -128,7 +128,7 @@ impl KeySource for FileKey {
 }
 
 impl FileKey {
-    /// `None` khi chưa có file khóa.
+    /// `None` when there is no key file yet.
     fn kept(&self) -> Result<Option<Key>, KeyError> {
         let mut bytes = vec![];
         match File::open(&self.0) {
@@ -140,7 +140,7 @@ impl FileKey {
     }
 }
 
-/// File chỉ chủ máy đọc được.
+/// A file only the machine owner can read.
 fn private() -> OpenOptions {
     let mut options = OpenOptions::new();
     options.write(true).create(true);

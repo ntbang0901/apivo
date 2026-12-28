@@ -1,4 +1,4 @@
-//! Dựng khóa từ chữ người dùng gõ.
+//! Derives keys from text the user types.
 
 use icu_normalizer::ComposingNormalizerBorrowed;
 use openssl::{base64, pkcs5::scrypt, rand::rand_bytes};
@@ -6,13 +6,13 @@ use serde::{Deserialize, Serialize};
 
 use crate::{DbError, Key, KeyError};
 
-/// Chữ số và chữ cái dễ đọc: không có I, L, O, U để khỏi nhầm khi chép tay.
+/// Digits and letters that are easy to read: no I, L, O, U, to avoid mistakes when copying by hand.
 const LETTERS: &[u8; 32] = b"0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 const CODE: usize = 32;
 const GROUP: usize = 4;
 const SALT: usize = 16;
 
-/// Tham số của scrypt, cất cạnh bản mã để về sau tăng lên mà bản cũ vẫn mở được.
+/// scrypt parameters, stored beside the ciphertext so they can be raised later without breaking old ones.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub(super) struct Lock {
     n: u64,
@@ -34,7 +34,7 @@ impl Lock {
     }
 
     pub fn key(&self, words: &str) -> Result<Key, DbError> {
-        // File người khác đưa có thể đòi vài chục GB bộ nhớ.
+        // A file from someone else could demand tens of GB of memory.
         let allowed = self.n.is_power_of_two()
             && (2..=1 << 20).contains(&self.n)
             && (1..=16).contains(&self.r)
@@ -59,14 +59,14 @@ impl Lock {
     }
 }
 
-/// Hai bàn phím gõ cùng một chữ có dấu có thể cho hai chuỗi byte khác nhau.
+/// Two keyboards typing the same accented letter can produce different bytes.
 pub(super) fn password(text: &str) -> String {
     ComposingNormalizerBorrowed::new_nfkc()
         .normalize(text)
         .into_owned()
 }
 
-/// Mã khôi phục như lúc tạo ra, dù người dùng gõ chữ thường, thiếu gạch hay nhầm O với 0.
+/// The recovery code as generated, even when typed in lowercase, without dashes or with O for 0.
 pub(super) fn recovery_code(text: &str) -> String {
     text.chars()
         .filter(char::is_ascii_alphanumeric)
@@ -78,7 +78,7 @@ pub(super) fn recovery_code(text: &str) -> String {
         .collect()
 }
 
-/// Mã khôi phục mới, 160 bit, chia nhóm bốn chữ.
+/// A new 160-bit recovery code in groups of four.
 pub fn new_recovery_code() -> Result<String, DbError> {
     let mut bytes = [0; CODE];
     rand_bytes(&mut bytes).map_err(|_| DbError::Unsealable)?;
@@ -93,7 +93,7 @@ pub fn new_recovery_code() -> Result<String, DbError> {
     Ok(groups.join("-"))
 }
 
-/// Chữ đã mã hóa bằng mật khẩu, để ghi ra file.
+/// Text encrypted with a password, for writing to a file.
 #[derive(Serialize, Deserialize)]
 struct SealedText {
     kdf: String,
@@ -106,7 +106,7 @@ struct SealedText {
 const KDF: &str = "scrypt";
 const CIPHER: &str = "aes-256-gcm";
 
-/// Mã hóa `text` bằng mật khẩu, trả về JSON mang theo mọi thứ cần để mở lại ở máy khác.
+/// Encrypts `text` with a password; the returned JSON holds everything needed to open it elsewhere.
 pub fn seal_with(words: &str, place: &str, text: &str) -> Result<serde_json::Value, DbError> {
     let lock = Lock::new()?;
     let sealed = lock.key(&password(words))?.seal(place, text)?;
@@ -118,7 +118,7 @@ pub fn seal_with(words: &str, place: &str, text: &str) -> Result<serde_json::Val
     })?)
 }
 
-/// `Unsealable` là sai mật khẩu hoặc nội dung đã bị sửa: hai chuyện này không phân biệt được.
+/// `Unsealable` means wrong password or altered content; the two cannot be told apart.
 pub fn open_with(words: &str, place: &str, sealed: &serde_json::Value) -> Result<String, DbError> {
     let sealed: SealedText = serde_json::from_value(sealed.clone())?;
     if sealed.kdf != KDF || sealed.cipher != CIPHER {

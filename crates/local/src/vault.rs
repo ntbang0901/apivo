@@ -1,7 +1,7 @@
-//! Két bí mật: một kho chung cho mọi workspace trên máy.
+//! The vault: one secret store shared by all workspaces on this machine.
 //!
-//! Mỗi mục được mã hóa bằng một khóa két riêng. Khóa két lại được bọc bằng khóa của app, hoặc bằng mật
-//! khẩu và mã khôi phục, nên đổi mật khẩu không phải đụng tới từng mục.
+//! Each item is encrypted with a separate vault key. The vault key is wrapped by the app key, or by a
+//! password and recovery code, so changing the password does not touch each item.
 
 pub(crate) mod grants;
 mod items;
@@ -24,7 +24,7 @@ const APP: &str = "app";
 const PASSWORD: &str = "password";
 const RECOVERY: &str = "recovery";
 
-/// Két đang được khóa bằng gì.
+/// What currently locks the vault.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct VaultKeyState {
     pub password: bool,
@@ -45,7 +45,7 @@ impl Db {
         })
     }
 
-    /// Khóa két khi không đặt mật khẩu, chưa có thì tạo. `None` là phải hỏi mật khẩu.
+    /// The vault key when no password is set, created when missing. `None` means ask for the password.
     pub fn vault_key(&self) -> Result<Option<Key>, DbError> {
         if let Some((sealed, _)) = self.wrapped(APP)? {
             return unwrap(self.key()?, APP, &sealed).map(Some);
@@ -55,7 +55,7 @@ impl Db {
         }
         let key = Key::random()?;
         let sealed = wrap(self.key()?, APP, &key)?;
-        // Nơi khác vừa tạo trước thì dùng khóa của nơi đó.
+        // Someone else created it first, so use theirs.
         self.lock().execute(
             "INSERT INTO vault_key (kind, sealed) VALUES (?1, ?2) ON CONFLICT DO NOTHING",
             params![APP, sealed],
@@ -64,7 +64,7 @@ impl Db {
         unwrap(self.key()?, APP, &sealed).map(Some)
     }
 
-    /// `None` khi mật khẩu sai. Cố ý chậm, nên đừng gọi ở luồng đang phục vụ giao diện.
+    /// `None` for a wrong password. Deliberately slow, so do not call on a thread serving the UI.
     pub fn unlock_vault(&self, password: &str) -> Result<Option<Key>, DbError> {
         self.unwrap_with(PASSWORD, &lock::password(password))
     }
@@ -84,7 +84,7 @@ impl Db {
         }
     }
 
-    /// Đặt hay đổi mật khẩu. Thiếu `code` thì mã khôi phục cũ vẫn dùng được.
+    /// Sets or changes the password. Without `code` the old recovery code keeps working.
     pub fn set_vault_password(
         &self,
         key: &Key,
@@ -105,7 +105,7 @@ impl Db {
             change.execute("DELETE FROM vault_key WHERE kind = ?1", [APP])?;
             change.commit()?;
         }
-        // Bản bọc bằng khóa của app mà còn trong nhật ký ghi thì mật khẩu không chặn được ai.
+        // While the app-key wrap is still in the write-ahead log, the password stops nobody.
         self.flush()
     }
 
@@ -115,7 +115,7 @@ impl Db {
         self.flush()
     }
 
-    /// Bỏ mật khẩu: két lại tự mở.
+    /// Removes the password; the vault unlocks itself again.
     pub fn clear_vault_password(&self, key: &Key) -> Result<(), DbError> {
         let sealed = wrap(self.key()?, APP, key)?;
         let mut connection = self.lock();
@@ -126,8 +126,8 @@ impl Db {
         Ok(())
     }
 
-    /// Bỏ khóa và mọi giá trị, giữ lại tên, ghi chú và tên miền để người dùng nhập lại. Kết nối tới kho
-    /// ngoài và liên kết cũng ở lại, còn khóa đăng nhập và phiên thì không.
+    /// Drops the key and every value, keeping names, notes and domains so the user can re-enter them.
+    /// External store connections and links stay, their sign-in keys and sessions do not.
     pub fn reset_vault(&self) -> Result<(), DbError> {
         {
             let mut connection = self.lock();
@@ -151,7 +151,7 @@ impl Db {
     }
 }
 
-/// Bản mã của khóa két, và cách dựng khóa mở nó khi khóa đó là chữ người dùng gõ.
+/// The wrapped vault key, and how to derive the unwrapping key when it is text the user types.
 type Wrapped = (Vec<u8>, Option<String>);
 
 fn put(connection: &Connection, kind: &str, (sealed, lock): &Wrapped) -> Result<(), DbError> {

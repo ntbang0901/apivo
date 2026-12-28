@@ -1,15 +1,15 @@
--- Giá trị riêng của máy, đã mã hóa. value chỉ còn chữ ở những dòng cũ chưa đổi được.
+-- Local values, encrypted. value holds plain text only in old rows not yet converted.
 ALTER TABLE local_value ADD COLUMN sealed BLOB;
 
--- Các bản bọc của cùng một khóa két. kind là 'app', 'password' hoặc 'recovery'; lock là cách dựng
--- khóa bọc từ chữ người dùng gõ, dạng JSON, trống với 'app'.
+-- Wrapped copies of one vault key. kind is 'app', 'password' or 'recovery'; lock says how to derive the
+-- wrapping key from typed text, as JSON, empty for 'app'.
 CREATE TABLE vault_key (
     kind TEXT PRIMARY KEY,
     sealed BLOB NOT NULL,
     lock TEXT
 ) STRICT, WITHOUT ROWID;
 
--- sealed trống là mục chưa có giá trị, ví dụ sau khi đặt lại két.
+-- An empty sealed means the item has no value, for example after a vault reset.
 CREATE TABLE vault_item (
     id TEXT PRIMARY KEY,
     name TEXT NOT NULL,
@@ -23,7 +23,7 @@ CREATE TABLE vault_item (
 ) STRICT, WITHOUT ROWID;
 CREATE UNIQUE INDEX vault_item_by_name ON vault_item (name) WHERE removed_at IS NULL;
 
--- Nơi có script được đọc két mà không phải hỏi. owner là ID collection, hoặc ID request đứng riêng.
+-- Places whose scripts may read the vault without asking. owner is a collection or standalone request ID.
 CREATE TABLE vault_grant (
     workspace TEXT NOT NULL,
     owner TEXT NOT NULL,
@@ -32,7 +32,7 @@ CREATE TABLE vault_grant (
     PRIMARY KEY (workspace, owner)
 ) STRICT, WITHOUT ROWID;
 
--- Mã băm của những script người dùng đã đồng ý. Script khác đi thì phải hỏi lại.
+-- Hashes of the scripts the user approved. A changed script must ask again.
 CREATE TABLE vault_grant_script (
     workspace TEXT NOT NULL,
     owner TEXT NOT NULL,

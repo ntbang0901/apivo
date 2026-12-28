@@ -1,30 +1,30 @@
--- Lần chạy của monitor nằm riêng: danh sách lần chạy, việc dọn bớt và thùng rác không đụng tới chúng.
+-- Monitor runs are kept apart: the run list, cleanup and trash do not touch them.
 ALTER TABLE run ADD COLUMN monitor TEXT;
 ALTER TABLE run ADD COLUMN "trigger" TEXT;
 ALTER TABLE run ADD COLUMN slot INTEGER;
 CREATE INDEX run_by_monitor ON run (workspace, monitor, id) WHERE monitor IS NOT NULL;
 
--- Những gì máy này biết về một monitor. Chạy gì và khi nào thì nằm trong file của workspace.
+-- What this machine knows about a monitor. What it runs and when is in the workspace file.
 CREATE TABLE monitor (
     workspace TEXT NOT NULL,
     monitor TEXT NOT NULL,
     enabled INTEGER NOT NULL DEFAULT 0,
-    -- Lượt trước mốc này không tính, vì lúc đó monitor chưa bật hoặc còn mang lịch khác.
+    -- Times before this do not count: the monitor was off or had another schedule.
     since INTEGER NOT NULL DEFAULT 0,
-    -- Mốc giờ cuối đã nhận. Hai tiến trình không cùng chạy một lượt vì chỉ một bên đẩy được nó lên.
+    -- Last time slot claimed. Only one of two processes can raise it, so a run happens once.
     handled INTEGER NOT NULL DEFAULT 0,
-    -- Lịch đang theo, để biết file đã đổi lịch.
+    -- Schedule being followed, to notice when the file changes it.
     schedule TEXT NOT NULL DEFAULT '',
     failures INTEGER NOT NULL DEFAULT 0,
     health TEXT NOT NULL DEFAULT 'unknown',
     removed_at INTEGER,
-    -- Chữ và đường dẫn trong workspace của file đã xóa, để đưa về đúng chỗ.
+    -- Text and workspace path of the deleted file, to put it back.
     removed TEXT,
     removed_path TEXT,
     PRIMARY KEY (workspace, monitor)
 ) STRICT, WITHOUT ROWID;
 
--- Một lượt, kể cả lượt không chạy được. Giữ lâu hơn chi tiết của lần chạy.
+-- One run, including those that could not start. Outlives the run details.
 CREATE TABLE monitor_point (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     workspace TEXT NOT NULL,
@@ -41,9 +41,9 @@ CREATE TABLE monitor_point (
     tests INTEGER NOT NULL,
     tests_failed INTEGER NOT NULL,
     average INTEGER,
-    -- JSON `[[id, mã, mili giây, kết quả], …]`.
+    -- JSON `[[id, status, milliseconds, outcome], …]`.
     items TEXT NOT NULL
 ) STRICT;
 CREATE INDEX monitor_point_by_time ON monitor_point (workspace, monitor, at);
--- Lượt mới nhất được hỏi theo id ở mỗi lần đồng hồ dậy và mỗi dòng của danh sách.
+-- The latest run is looked up by id on every timer wake and for every list row.
 CREATE INDEX monitor_point_by_id ON monitor_point (workspace, monitor, id);

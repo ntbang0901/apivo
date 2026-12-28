@@ -1,4 +1,4 @@
-//! Lịch sử thay đổi của từng phần tử trong workspace.
+//! Change history of each item in a workspace.
 
 use std::io::{Read, Write};
 
@@ -8,13 +8,13 @@ use rusqlite::{Connection, OptionalExtension, Row, params};
 
 use crate::{Db, DbError};
 
-/// Các lần sửa bắt đầu cách nhau chưa tới chừng này được gộp làm một bản.
+/// Edits of a series that started less than this long ago are merged into one version.
 pub const MERGE_WINDOW: i64 = 2 * 60 * 1000;
 
-/// Điều đã xảy ra với phần tử.
+/// What happened to an item.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ChangeKind {
-    /// Bản có sẵn từ trước lần thay đổi đầu tiên mà app thấy.
+    /// The version that existed before the first change the app saw.
     Baseline,
     Created,
     Edited,
@@ -22,7 +22,7 @@ pub enum ChangeKind {
     Removed,
     Restored,
     Imported,
-    /// Nhận từ server.
+    /// Received from the server.
     Synced,
 }
 
@@ -53,30 +53,30 @@ impl ChangeKind {
     }
 }
 
-/// Một phần tử ngay sau một thay đổi.
+/// An item right after one change.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ItemVersion {
     pub item: String,
-    /// Loại phần tử, như trong file.
+    /// Item type, as written in the file.
     pub kind: String,
     pub name: String,
     pub parent: Option<String>,
     pub action: ChangeKind,
-    /// Chữ của file.
+    /// The file's text.
     pub text: String,
 }
 
-/// Một bản đã lưu, chưa kèm nội dung.
+/// A stored version without its content.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ChangeRow {
-    /// Tăng dần theo thời gian ghi.
+    /// Increases with write time.
     pub id: i64,
     pub item: String,
     pub kind: String,
     pub name: String,
     pub parent: Option<String>,
     pub action: ChangeKind,
-    /// Mili giây từ 1970.
+    /// Unix milliseconds.
     pub at: i64,
 }
 
@@ -97,7 +97,7 @@ fn read(row: &Row<'_>) -> rusqlite::Result<ChangeRow> {
 
 fn pack(text: &str) -> Vec<u8> {
     let mut packer = ZlibEncoder::new(vec![], Compression::default());
-    // Ghi vào bộ nhớ thì không hỏng được.
+    // Writing to memory cannot fail.
     let _ = packer.write_all(text.as_bytes());
     packer.finish().unwrap_or_default()
 }
@@ -109,8 +109,8 @@ fn unpack(bytes: &[u8]) -> String {
 }
 
 impl Db {
-    /// Ghi các bản mới theo thứ tự, rồi bỏ bớt những bản quá `keep` của mỗi phần tử (0 là giữ hết).
-    /// Bản giống hệt bản cuối cùng thì không ghi.
+    /// Records new versions in order, then drops those beyond `keep` per item (0 keeps all).
+    /// A version identical to the last one is not recorded.
     pub fn record_changes(
         &self,
         workspace: &str,
@@ -135,7 +135,7 @@ impl Db {
         Ok(())
     }
 
-    /// Bỏ những bản cũ hơn mốc này.
+    /// Drops versions older than this time.
     pub fn prune_changes(&self, workspace: &str, before: i64) -> Result<(), DbError> {
         self.lock().execute(
             "DELETE FROM change WHERE workspace = ?1 AND at < ?2",
@@ -144,7 +144,7 @@ impl Db {
         Ok(())
     }
 
-    /// Mọi bản của workspace, cũ đứng trước.
+    /// Every version of the workspace, oldest first.
     pub fn changes(&self, workspace: &str) -> Result<Vec<ChangeRow>, DbError> {
         let connection = self.lock();
         let mut query = connection.prepare_cached(&format!(
@@ -154,7 +154,7 @@ impl Db {
         Ok(rows.collect::<Result<_, _>>()?)
     }
 
-    /// Chữ của file ở bản này.
+    /// The file's text at this version.
     pub fn change_text(&self, workspace: &str, id: i64) -> Result<Option<String>, DbError> {
         let body: Option<Vec<u8>> = self
             .lock()
@@ -192,8 +192,8 @@ fn record(
         )
         .optional()?;
     let mut kind = version.action;
-    // Bản "có sẵn" chỉ để khỏi mất một nội dung chưa giữ. Đã giữ rồi thì ghi lại chỉ làm lịch sử
-    // trông như quay về bản cũ, ví dụ khi app và dòng lệnh cùng thấy một lần sửa.
+    // A baseline only exists so no unsaved content is lost. When it is already stored, recording it
+    // again would look like a revert, for example when the app and the CLI both see one edit.
     if version.action == ChangeKind::Baseline {
         let held = connection.query_row(
             "SELECT EXISTS (SELECT 1 FROM change WHERE workspace = ?1 AND item = ?2 AND hash = ?3)",
@@ -206,7 +206,7 @@ fn record(
     }
     if let Some((id, parent, action, started, known)) = last {
         let action = ChangeKind::read(&action);
-        // Phần tử đã xóa nay lại có: từ thùng rác, từ Git hay được đưa về.
+        // A deleted item is back: from the trash, from Git or brought back by hand.
         if action == ChangeKind::Removed && kind == ChangeKind::Created {
             kind = ChangeKind::Restored;
         }
@@ -253,7 +253,7 @@ mod tests {
         ItemVersion {
             item: "a".into(),
             kind: "request".into(),
-            name: "Tạo đơn".into(),
+            name: "Create order".into(),
             parent: Some("c".into()),
             action,
             text: text.into(),
@@ -277,7 +277,7 @@ mod tests {
         record(ChangeKind::Baseline, "0", 0);
         record(ChangeKind::Edited, "1", 0);
         record(ChangeKind::Edited, "2", 60_000);
-        // Loạt tính từ lần sửa đầu, nên sửa liên tục vẫn ra bản mới sau mỗi hai phút.
+        // A series counts from its first edit, so continuous editing still adds a version every two minutes.
         record(ChangeKind::Edited, "3", MERGE_WINDOW);
         record(ChangeKind::Edited, "3", MERGE_WINDOW * 5);
         record(ChangeKind::Restored, "1", MERGE_WINDOW * 5);
@@ -298,7 +298,7 @@ mod tests {
         assert_eq!(kept(&db), ["4"]);
     }
 
-    /// App và dòng lệnh cùng ghi một lần sửa: nơi ghi sau còn cầm bản cũ, không được dựng nó lại.
+    /// The app and the CLI record the same edit: the later one holds an old version and must not restore it.
     #[test]
     fn a_late_baseline_does_not_bring_an_old_state_back() {
         let db = Db::in_memory().unwrap();
@@ -311,7 +311,7 @@ mod tests {
         record(ChangeKind::Baseline, "1", 20);
         record(ChangeKind::Edited, "2", 20);
         assert_eq!(kept(&db), ["1", "2"]);
-        // File khác mọi bản đã ghi thì đó là thay đổi không ai thấy, phải giữ lại.
+        // A file unlike every recorded version is a change nobody saw, so it is kept.
         record(ChangeKind::Baseline, "3", 30);
         assert_eq!(kept(&db), ["1", "2", "3"]);
     }

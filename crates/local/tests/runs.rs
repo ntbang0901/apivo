@@ -117,7 +117,7 @@ fn only_the_latest_runs_are_kept_and_a_running_one_is_never_dropped() {
     assert_eq!(names(&db), ["Mới", "Giữa", "Đang chạy"]);
     assert!(db.run_rows(old, 0, 9).unwrap().is_empty());
     assert_eq!(db.run_item(old, 0).unwrap(), None);
-    // Người dùng bấm xóa lúc nó còn đang ghi thì không được mất chỗ ghi.
+    // Deleting while it is still recording must not lose the place being written to.
     assert_eq!(db.remove_runs("w", &[running]).unwrap(), 0);
 }
 

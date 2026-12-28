@@ -10,42 +10,42 @@ use crate::{Db, DbError, Key, now};
 pub(crate) use search::fold_old_rows;
 pub use search::{HistoryFilter, HistoryOutcome, fold};
 
-/// Một lần gửi, đủ để hiện một dòng trong lịch sử.
+/// One send, enough for one history row.
 #[derive(Clone, Debug, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct HistoryEntry {
     pub id: i64,
     pub at: i64,
-    /// ID của request đã lưu, hoặc của bản nháp khi gửi từ tab chưa lưu.
+    /// ID of the saved request, or of the draft for a send from an unsaved tab.
     pub item: Option<String>,
     pub name: String,
     pub method: String,
     pub url: String,
     pub status: Option<u16>,
-    /// Mili giây.
+    /// Milliseconds.
     pub elapsed: Option<f64>,
-    /// Số byte của body sau khi giải nén.
+    /// Body bytes after decompression.
     pub size: Option<i64>,
     pub error: Option<String>,
-    /// `send` khi người dùng bấm gửi, `run` khi chạy cả collection.
+    /// `send` when the user sent it, `run` for a collection run.
     pub source: String,
-    /// Người dùng đã ghim, nên không bị dọn theo thời gian.
+    /// Pinned by the user, so age cleanup keeps it.
     pub kept: bool,
 }
 
-/// Cả request như lúc bấm gửi và kết quả, để mở lại.
+/// The whole request as sent and its result, to open it again.
 #[derive(Clone, Debug, PartialEq)]
 pub struct HistoryDetail {
     pub entry: HistoryEntry,
     pub parent: Option<String>,
-    /// Có thể đã bị che bớt, xem [`Db::exact_history_request`].
+    /// May be partly redacted, see [`Db::exact_history_request`].
     pub request: Value,
     pub report: Value,
-    /// Bản nguyên vẹn của `request` nằm ở phần mã hóa.
+    /// The intact copy of `request` is in the encrypted part.
     pub sealed: bool,
 }
 
-/// Lịch sử đang chiếm bao nhiêu chỗ trên đĩa.
+/// Disk space history takes.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct HistoryUsage {
@@ -72,13 +72,13 @@ pub struct NewHistory {
     pub body: Vec<u8>,
 }
 
-/// Một địa chỉ đã gửi, gộp mọi lần gửi giống nhau.
+/// One sent address, merging all identical sends.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SentAddress {
     pub method: String,
     pub url: String,
     pub item: Option<String>,
-    /// ID của lần gửi mới nhất.
+    /// ID of the latest send.
     pub last: i64,
     pub at: i64,
     pub times: u32,
@@ -123,7 +123,7 @@ impl Db {
         Ok(id)
     }
 
-    /// Cất bản nguyên vẹn của request, khi bản trong `request` đã bị che bớt.
+    /// Stores the intact request when the one in `request` was redacted.
     pub fn seal_history_request(&self, key: &Key, id: i64, request: &Value) -> Result<(), DbError> {
         let sealed = key.seal(&place(id), &request.to_string())?;
         self.lock().execute(
@@ -133,7 +133,7 @@ impl Db {
         Ok(())
     }
 
-    /// `None` khi bản trong `request` đã là bản nguyên vẹn.
+    /// `None` when `request` already holds the intact copy.
     pub fn exact_history_request(&self, key: &Key, id: i64) -> Result<Option<Value>, DbError> {
         let sealed: Option<Vec<u8>> = self
             .lock()
@@ -147,7 +147,7 @@ impl Db {
         Ok(Some(serde_json::from_str(&key.open(&place(id), &sealed)?)?))
     }
 
-    /// Mới gửi đứng trước.
+    /// Newest first.
     pub fn history(
         &self,
         workspace: &str,
@@ -195,8 +195,8 @@ impl Db {
         }))
     }
 
-    /// Các địa chỉ đã gửi có chứa `text`, là chữ đã qua [`fold`]. Khớp từ đầu tên máy đứng trước,
-    /// rồi tới mới gửi; lấy nhiều nhất `limit` địa chỉ.
+    /// Sent addresses containing `text`, which has been through [`fold`]. Matches at the start of the
+    /// host name come first, then the newest; at most `limit` addresses.
     pub fn sent_addresses(
         &self,
         workspace: &str,
@@ -204,7 +204,7 @@ impl Db {
         limit: u32,
     ) -> Result<Vec<SentAddress>, DbError> {
         let connection = self.lock();
-        // Dòng đầu của `folded` là tên request, không phải địa chỉ.
+        // The first line of `folded` is the request name, not the address.
         let mut query = connection.prepare_cached(
             "SELECT method, url, item, max(id), max(at), count(*)
              FROM history INDEXED BY history_by_address
@@ -228,7 +228,7 @@ impl Db {
         Ok(rows.collect::<Result<_, _>>()?)
     }
 
-    /// `None` khi response không có body hoặc body không được lưu.
+    /// `None` when the response has no body or the body was not stored.
     pub fn history_body(&self, id: i64) -> Result<Option<Vec<u8>>, DbError> {
         Ok(self
             .lock()
@@ -237,7 +237,7 @@ impl Db {
             .optional()?)
     }
 
-    /// Nhiều nhất `most` byte đầu của body, kèm độ dài cả body. `None` như [`Db::history_body`].
+    /// The first `most` bytes of the body at most, with the full length. `None` as [`Db::history_body`].
     pub fn history_body_head(
         &self,
         id: i64,
@@ -254,14 +254,14 @@ impl Db {
             .optional()?)
     }
 
-    /// Bỏ khỏi danh sách nhưng còn đưa lại được bằng [`Db::restore_history`], cho tới khi
-    /// [`Db::purge_history`] xóa hẳn.
+    /// Removed from the list but recoverable with [`Db::restore_history`] until
+    /// [`Db::purge_history`] deletes them for good.
     pub fn remove_history(&self, workspace: &str, ids: &[i64]) -> Result<(), DbError> {
         self.mark_history(workspace, ids, "removed_at = ?3", Some(now()))?;
         Ok(())
     }
 
-    /// Trả về số dòng đã đưa lại. Dòng đã bị xóa hẳn thì không tính.
+    /// Returns how many rows came back; rows already deleted for good do not count.
     pub fn restore_history(&self, workspace: &str, ids: &[i64]) -> Result<usize, DbError> {
         self.mark_history(workspace, ids, "removed_at = ?3", None)
     }
@@ -271,7 +271,7 @@ impl Db {
         Ok(())
     }
 
-    /// Bản nháp vừa được lưu vào cây dưới một ID mới; các lần gửi của nó đi theo.
+    /// A draft was saved into the tree under a new ID; its sends follow.
     pub fn adopt_history(&self, workspace: &str, from: &str, to: &str) -> Result<(), DbError> {
         self.lock().execute(
             "UPDATE history SET item = ?3 WHERE workspace = ?1 AND item = ?2",
@@ -296,14 +296,14 @@ impl Db {
         )?)
     }
 
-    /// Xóa hẳn những dòng người dùng đã xóa trước `before`.
+    /// Deletes for good the rows the user removed before `before`.
     pub fn purge_history(&self, before: i64) -> Result<(), DbError> {
         self.lock()
             .execute("DELETE FROM history WHERE removed_at <= ?1", [before])?;
         Ok(())
     }
 
-    /// Xóa hết, trừ những dòng đã ghim, và trả chỗ lại cho đĩa.
+    /// Deletes everything except pinned rows and gives the space back to the disk.
     pub fn clear_history(&self, workspace: &str) -> Result<(), DbError> {
         let connection = self.lock();
         connection.execute(
@@ -314,7 +314,7 @@ impl Db {
         Ok(())
     }
 
-    /// Chỉ giữ `keep` dòng mới nhất không ghim.
+    /// Keeps only the newest `keep` unpinned rows.
     pub fn trim_history(&self, workspace: &str, keep: u32) -> Result<(), DbError> {
         self.lock().execute(
             "DELETE FROM history WHERE workspace = ?1 AND NOT kept AND id <= (
@@ -326,7 +326,7 @@ impl Db {
     }
 
     pub fn history_usage(&self, workspace: &str) -> Result<HistoryUsage, DbError> {
-        // `octet_length` chỉ đọc phần đầu của dòng, không phải tải cả nội dung lên.
+        // `octet_length` reads only the row header, not the whole content.
         Ok(self.lock().query_row(
             "SELECT count(*), coalesce(sum(kept), 0),
                     coalesce(sum(octet_length(request) + octet_length(report)
@@ -345,7 +345,7 @@ impl Db {
     }
 }
 
-/// Gắn bản mã với đúng dòng của nó.
+/// Binds a ciphertext to its own row.
 fn place(id: i64) -> String {
     format!("history/{id}")
 }

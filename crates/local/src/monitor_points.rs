@@ -1,4 +1,4 @@
-//! Kết quả từng lượt của một monitor: một dòng nhẹ, sống lâu hơn phần chi tiết của lần chạy.
+//! Results of each monitor run: a light row that outlives the run's details.
 
 use rusqlite::{Row, params};
 
@@ -12,7 +12,7 @@ pub struct NewPoint {
     pub trigger: String,
     pub outcome: String,
     pub note: String,
-    /// Mili giây.
+    /// Milliseconds.
     pub elapsed: u32,
     pub requests: u32,
     pub bad: u32,
@@ -30,12 +30,12 @@ pub struct PointRow {
     pub point: NewPoint,
 }
 
-/// Lọc các lượt của một monitor. Trường trống là không lọc theo nó.
+/// Filters the runs of a monitor. An empty field does not filter.
 #[derive(Clone, Debug, Default)]
 pub struct PointFilter {
     pub from: Option<i64>,
     pub to: Option<i64>,
-    /// Chỉ những lượt cũ hơn lượt có ID này, để đọc trang tiếp theo.
+    /// Only runs older than the one with this ID, to read the next page.
     pub before: Option<i64>,
     pub limit: Option<u32>,
     pub outcomes: Vec<String>,
@@ -79,7 +79,7 @@ impl Db {
         Ok(connection.last_insert_rowid())
     }
 
-    /// Mới đứng trước.
+    /// Newest first.
     pub fn points(
         &self,
         workspace: &str,
@@ -112,7 +112,7 @@ impl Db {
         Ok(rows.collect::<Result<_, _>>()?)
     }
 
-    /// Bỏ những lượt cũ hơn `before` và chỉ giữ `most` lượt mới nhất.
+    /// Drops runs older than `before` and keeps only the newest `most`.
     pub fn prune_points(
         &self,
         workspace: &str,

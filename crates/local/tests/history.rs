@@ -82,7 +82,7 @@ fn search_ignores_letter_case_and_vietnamese_marks() {
     assert_eq!(find("lay KHACH"), 2);
     assert_eq!(find("lấy"), 2);
     assert_eq!(find("/khách"), 1);
-    // Các từ nằm ở đâu cũng được, miễn là đủ.
+    // The words may be anywhere, as long as all are there.
     assert_eq!(find("  orders   lay "), 1);
     assert_eq!(find("orders khong-co"), 0);
     assert_eq!(find("50%"), 1);
@@ -150,7 +150,7 @@ fn opens_again_with_its_body() {
     assert_eq!(detail.parent.as_deref(), Some("folder"));
     assert!(!detail.sealed);
     assert_eq!(db.history_body(id).unwrap().unwrap(), b"abc");
-    // Cửa sổ của workspace khác không được đọc hay xóa.
+    // A window of another workspace cannot read or delete.
     assert!(db.history_detail("khac", id).unwrap().is_none());
     db.remove_history("khac", &[id]).unwrap();
     assert_eq!(all(&db), [id]);
@@ -288,9 +288,9 @@ fn sent_addresses_are_counted_once_each() {
     assert_eq!(brief(&found[1]), (None, 2, 1));
     assert_eq!(found.len(), 2);
     assert_eq!(db.sent_addresses("w", "a.test", 1).unwrap()[0].at, 4);
-    // Tên của request không phải địa chỉ.
+    // The request name is not an address.
     assert!(db.sent_addresses("w", "khach", 9).unwrap().is_empty());
-    // Địa chỉ cũ mà khớp từ đầu tên máy thì không bị các dòng mới hơn đẩy ra.
+    // An old address matching the start of the host name is not pushed out by newer rows.
     let id = db.add_history("w", &sent("https://orders.test/1")).unwrap();
     let first = |db: &Db| db.sent_addresses("w", "orders", 1).unwrap()[0].url.clone();
     assert_eq!(first(&db), "https://orders.test/1");

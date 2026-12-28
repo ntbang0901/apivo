@@ -4,16 +4,16 @@ use ts_rs::TS;
 
 use crate::{Db, DbError, Key, now};
 
-/// Thông tin đi kèm một giá trị bí mật, để dạng chữ vì bản thân nó không bí mật.
+/// Details that go with a secret value, in plain text since they are not secret.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", default)]
 pub struct SecretInfo {
     pub note: String,
-    /// Chỉ được gửi tới các địa chỉ này. Trống là gửi đi đâu cũng được.
+    /// Only sent to these addresses. Empty means anywhere.
     pub domains: Vec<String>,
 }
 
-/// Một giá trị bí mật trong danh sách. Không kèm giá trị.
+/// One secret in a list, without its value.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct SecretRow {
@@ -51,7 +51,7 @@ impl Db {
             .transpose()
     }
 
-    /// Có giá trị hay không, hỏi được mà không cần khóa.
+    /// Whether there is a value, answerable without the key.
     pub fn has_secret(&self, owner: &str, name: &str) -> Result<bool, DbError> {
         Ok(self
             .lock()
@@ -59,7 +59,7 @@ impl Db {
             .exists([owner, name])?)
     }
 
-    /// Theo thứ tự tên.
+    /// In name order.
     pub fn secrets(&self, owner: &str) -> Result<Vec<SecretRow>, DbError> {
         let connection = self.lock();
         let mut query = connection.prepare_cached(
@@ -91,18 +91,18 @@ impl Db {
         Ok(())
     }
 
-    /// Mọi giá trị đã chép từ két cho monitor, theo cặp nơi giữ và tên.
+    /// Every value copied from the vault for monitors, as owner and name pairs.
     pub fn monitor_copies(&self) -> Result<Vec<(String, String)>, DbError> {
         let connection = self.lock();
         let mut query = connection.prepare_cached(
-            // '0' đứng ngay sau '/', nên đây là mọi nơi giữ bắt đầu bằng "monitor/".
+            // '0' sorts right after '/', so this is every owner starting with "monitor/".
             "SELECT owner, name FROM secret WHERE owner >= 'monitor/' AND owner < 'monitor0'",
         )?;
         let rows = query.query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?;
         Ok(rows.collect::<Result<_, _>>()?)
     }
 
-    /// Bỏ mọi giá trị bí mật của một nơi dùng.
+    /// Removes every secret of one owner.
     pub fn remove_secrets(&self, owner: &str) -> Result<(), DbError> {
         self.lock()
             .execute("DELETE FROM secret WHERE owner = ?1", [owner])?;

@@ -1,4 +1,4 @@
-//! Những server máy này biết, và phiên đăng nhập của chúng. Khóa phiên chỉ nằm ở dạng mã hóa.
+//! Servers this machine knows and its sign-in sessions. Session keys are only stored encrypted.
 
 use rusqlite::{OptionalExtension, params};
 
@@ -6,10 +6,10 @@ use crate::{Db, DbError, Key, now};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RemoteRow {
-    /// Mã riêng của server.
+    /// The server's own identifier.
     pub id: String,
     pub address: String,
-    /// SHA-256 của chứng chỉ. `None` là chứng chỉ được hệ điều hành tin.
+    /// SHA-256 of the certificate. `None` means the operating system trusts it.
     pub pin: Option<Vec<u8>>,
     pub name: String,
 }
@@ -18,7 +18,7 @@ pub struct RemoteRow {
 pub struct SessionRow {
     pub remote: String,
     pub account: String,
-    /// `app` hay `cli`: mỗi chương trình một phiên, để đăng xuất nơi này không đá nơi kia.
+    /// `app` or `cli`: one session per program, so signing out of one keeps the other.
     pub client: String,
     pub login: String,
     pub name: String,
@@ -39,7 +39,7 @@ impl Db {
         Ok(())
     }
 
-    /// Theo thứ tự thêm vào.
+    /// In the order added.
     pub fn remotes(&self) -> Result<Vec<RemoteRow>, DbError> {
         let connection = self.lock();
         let mut query = connection
@@ -55,7 +55,7 @@ impl Db {
         Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
 
-    /// Bỏ server và mọi phiên của nó.
+    /// Removes the server and all its sessions.
     pub fn remove_remote(&self, id: &str) -> Result<(), DbError> {
         self.lock()
             .execute("DELETE FROM remote WHERE id = ?1", [id])?;
@@ -85,7 +85,7 @@ impl Db {
         Ok(())
     }
 
-    /// Phiên của chương trình này ở mọi server.
+    /// This program's sessions on every server.
     pub fn sessions(&self, client: &str) -> Result<Vec<SessionRow>, DbError> {
         let connection = self.lock();
         let mut query = connection.prepare_cached(

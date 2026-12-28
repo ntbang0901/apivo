@@ -1,9 +1,9 @@
--- ID ghi trong file của workspace. Chép tay một thư mục, hay dùng git worktree, thì hai thư mục có
--- cùng ID đó, nên mỗi thư mục còn có `id` riêng trên máy này. Trống nghĩa là trùng với `id`.
+-- ID written in the workspace file. A copied directory or a git worktree shares that ID, so each
+-- directory also has its own `id` on this machine. Empty means the same as `id`.
 ALTER TABLE workspace ADD COLUMN manifest TEXT NOT NULL DEFAULT '';
 ALTER TABLE workspace ADD COLUMN starred INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE workspace ADD COLUMN archived_at INTEGER;
--- 0 là người dùng đã bỏ khỏi danh sách. Dòng vẫn còn để mở lại là thấy đúng sao, màu và dữ liệu cũ.
+-- 0 means removed from the list. The row stays so reopening restores stars, colour and data.
 ALTER TABLE workspace ADD COLUMN listed INTEGER NOT NULL DEFAULT 1;
--- Màu riêng chỉ dùng trên máy này, dạng JSON. Trống là theo màu trong file.
+-- Colour used only on this machine, as JSON. Empty follows the colour in the file.
 ALTER TABLE workspace ADD COLUMN look TEXT;

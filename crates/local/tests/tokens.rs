@@ -31,7 +31,7 @@ fn one_token_is_in_use_for_each_way_of_getting_it() {
     db.use_token("w", "1").unwrap();
     assert_eq!(active(&db, "w", "a").as_deref(), Some("1"));
     assert_eq!(active(&db, "v", "a").as_deref(), Some("4"));
-    // ID của workspace khác thì không đụng được.
+    // An ID of another workspace is out of reach.
     db.use_token("w", "4").unwrap();
     db.remove_token("w", "4").unwrap();
     assert_eq!(active(&db, "w", "a").as_deref(), Some("1"));

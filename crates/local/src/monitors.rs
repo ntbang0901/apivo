@@ -1,4 +1,4 @@
-//! Trạng thái của monitor trên máy này. Định nghĩa monitor nằm trong workspace, không nằm ở đây.
+//! Monitor state on this machine. Monitor definitions live in the workspace, not here.
 
 use rusqlite::{OptionalExtension, Row, params};
 
@@ -16,7 +16,7 @@ pub struct MonitorRow {
     pub health: String,
     pub removed_at: Option<i64>,
     pub removed: Option<String>,
-    /// Đường dẫn trong workspace của file đã xóa.
+    /// Workspace path of the deleted file.
     pub removed_path: Option<String>,
 }
 
@@ -38,7 +38,7 @@ impl Db {
             .optional()?)
     }
 
-    /// Của một workspace, kể cả monitor đã xóa.
+    /// Of one workspace, deleted monitors included.
     pub fn monitor_rows(&self, workspace: &str) -> Result<Vec<MonitorRow>, DbError> {
         let connection = self.lock();
         let mut query = connection.prepare_cached(&format!(
@@ -48,7 +48,7 @@ impl Db {
         Ok(rows.collect::<Result<_, _>>()?)
     }
 
-    /// Mọi monitor đang bật trên máy này, ở mọi workspace.
+    /// Every monitor enabled on this machine, across workspaces.
     pub fn enabled_monitors(&self) -> Result<Vec<MonitorRow>, DbError> {
         let connection = self.lock();
         let mut query = connection.prepare_cached(&format!(
@@ -59,8 +59,8 @@ impl Db {
         Ok(rows.collect::<Result<_, _>>()?)
     }
 
-    /// Bật hay tắt chạy trên máy này. Vừa bật hoặc đổi lịch thì tính từ `now`, không chạy bù. Chỉ gọi
-    /// khi monitor còn file, nên dấu đã xóa, nếu có, là của lần trước Git đưa file về.
+    /// Turns running on this machine on or off. Enabling or rescheduling counts from `now` with no
+    /// catch-up. Only call while the file exists, so a deleted mark is from before Git restored it.
     pub fn enable_monitor(
         &self,
         workspace: &str,
@@ -82,8 +82,8 @@ impl Db {
         Ok(())
     }
 
-    /// File vừa đổi lịch: tính từ `now`, không chạy bù. Khác [`Db::enable_monitor`] ở chỗ không bật lại
-    /// cái người dùng vừa tạm dừng hay xóa.
+    /// The file's schedule changed: count from `now` with no catch-up. Unlike [`Db::enable_monitor`]
+    /// this does not re-enable what the user paused or deleted.
     pub fn follow_schedule(
         &self,
         workspace: &str,
@@ -99,8 +99,8 @@ impl Db {
         Ok(())
     }
 
-    /// Nhận mốc giờ `slot`. `false` nghĩa là tiến trình khác hay lượt trước đã nhận nó rồi, hoặc
-    /// monitor đã bị tạm dừng hay xóa trong lúc lượt đó đang đợi.
+    /// Claims the time `slot`. `false` means another process or an earlier tick already has it, or
+    /// the monitor was paused or deleted while this run was waiting.
     pub fn claim_slot(&self, workspace: &str, monitor: &str, slot: i64) -> Result<bool, DbError> {
         Ok(self.lock().execute(
             "UPDATE monitor SET handled = ?3
@@ -110,7 +110,7 @@ impl Db {
         )? == 1)
     }
 
-    /// Đồng hồ máy bị chỉnh lùi: mốc cũ nằm ở tương lai sẽ chặn mọi lượt tới.
+    /// The clock was set back: a slot left in the future would block every run after it.
     pub fn rewind_slot(&self, workspace: &str, monitor: &str, now: i64) -> Result<(), DbError> {
         self.lock().execute(
             "UPDATE monitor SET handled = ?3, since = min(since, ?3)
@@ -135,7 +135,7 @@ impl Db {
         Ok(())
     }
 
-    /// Giữ lại chữ của file vừa xóa. Trạng thái bật được giữ nguyên để khôi phục.
+    /// Keeps the text of the deleted file. The enabled state stays for restoring.
     pub fn bin_monitor(
         &self,
         workspace: &str,
@@ -154,7 +154,7 @@ impl Db {
         Ok(())
     }
 
-    /// Bỏ dấu đã xóa. Lượt lỡ trong lúc nằm trong thùng không chạy bù.
+    /// Clears the deleted mark. Runs missed while in the trash are not caught up.
     pub fn unbin_monitor(&self, workspace: &str, monitor: &str, now: i64) -> Result<(), DbError> {
         self.lock().execute(
             "UPDATE monitor
@@ -165,7 +165,7 @@ impl Db {
         Ok(())
     }
 
-    /// Monitor đã xóa trước `before`, ở mọi workspace.
+    /// Monitors deleted before `before`, across workspaces.
     pub fn binned_monitors(&self, before: i64) -> Result<Vec<MonitorRow>, DbError> {
         let connection = self.lock();
         let mut query = connection.prepare_cached(&format!(
@@ -175,8 +175,8 @@ impl Db {
         Ok(rows.collect::<Result<_, _>>()?)
     }
 
-    /// Xóa hẳn một monitor đã xóa, cùng kết quả, lần chạy và giá trị chép từ két. Không làm gì khi nó
-    /// vừa được lấy lại.
+    /// Purges a deleted monitor with its results, runs and values copied from the vault. Does nothing
+    /// when it has just been restored.
     pub fn purge_monitor(&self, workspace: &str, monitor: &str) -> Result<(), DbError> {
         let mut connection = self.lock();
         let change = connection.transaction()?;
@@ -198,8 +198,8 @@ impl Db {
         Ok(())
     }
 
-    /// Giữ chi tiết của `keep` lần chạy mới nhất, và của `keep_bad` lần mới nhất có lượt mang một
-    /// trong các kết quả `bad`.
+    /// Keeps the details of the latest `keep` runs, and of the latest `keep_bad` runs that have one of
+    /// the `bad` outcomes.
     pub fn trim_monitor_runs(
         &self,
         workspace: &str,
@@ -229,7 +229,7 @@ impl Db {
         Ok(())
     }
 
-    /// Các lần chạy còn giữ của một monitor, mới đứng trước.
+    /// Kept runs of one monitor, newest first.
     pub fn monitor_runs(
         &self,
         workspace: &str,
@@ -245,7 +245,7 @@ impl Db {
         Ok(rows.collect::<Result<_, _>>()?)
     }
 
-    /// Những monitor còn lần chạy ghi là đang chạy, theo cặp workspace và monitor.
+    /// Monitors that still have a run marked as running, as workspace and monitor pairs.
     pub fn running_monitors(&self) -> Result<Vec<(String, String)>, DbError> {
         let connection = self.lock();
         let mut query = connection.prepare_cached(
@@ -256,7 +256,7 @@ impl Db {
         Ok(rows.collect::<Result<_, _>>()?)
     }
 
-    /// Đổi khi một tiến trình khác vừa ghi vào cơ sở dữ liệu.
+    /// Changes when another process has written to the database.
     pub fn data_version(&self) -> Result<i64, DbError> {
         Ok(self
             .lock()

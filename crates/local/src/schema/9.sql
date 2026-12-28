@@ -1,4 +1,4 @@
--- Những bản đã lưu của từng phần tử, để xem lại và đưa về khi không có Git.
+-- Saved versions of each item, to review and restore without Git.
 CREATE TABLE change (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     workspace TEXT NOT NULL,
@@ -7,11 +7,11 @@ CREATE TABLE change (
     name TEXT NOT NULL,
     parent TEXT,
     action TEXT NOT NULL,
-    -- Lúc bắt đầu và lúc lưu cuối của một loạt lần lưu được gộp.
+    -- First and last save of a merged series.
     started_at INTEGER NOT NULL,
     at INTEGER NOT NULL,
     hash BLOB NOT NULL,
-    -- Chữ của file, nén zlib.
+    -- The file's text, zlib compressed.
     body BLOB NOT NULL
 );
 CREATE INDEX change_by_item ON change (workspace, item, id);

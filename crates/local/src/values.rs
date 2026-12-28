@@ -5,17 +5,17 @@ use serde_json::Value;
 
 use crate::{Db, DbError};
 
-/// Một dòng như đang nằm trên đĩa: chữ thường của bản app cũ, bản mã, hoặc không có gì.
+/// A row as on disk: plain text from older app versions, a ciphertext, or nothing.
 type Stored = (Option<String>, Option<Vec<u8>>);
 
 fn stored(row: &Row<'_>, from: usize) -> rusqlite::Result<Stored> {
     Ok((row.get(from)?, row.get(from + 1)?))
 }
 
-/// Giá trị riêng của máy này cho các biến không phải bí mật. Vẫn được mã hóa trên đĩa, vì người dùng
-/// hay để token trong biến thường.
+/// This machine's own values of non-secret variables. Still encrypted on disk, since users often put
+/// tokens in ordinary variables.
 impl Db {
-    /// `None` là script đã xóa biến đó.
+    /// `None` means a script deleted the variable.
     pub fn local_values(
         &self,
         workspace: &str,
@@ -39,7 +39,7 @@ impl Db {
             .collect()
     }
 
-    /// Giá trị của một biến, đủ để hỏi từng biến mà không đọc lại cả nhóm.
+    /// One variable's value, so each can be asked for without reading the whole group.
     pub fn local_value(
         &self,
         workspace: &str,
@@ -66,7 +66,7 @@ impl Db {
         Ok(text.map(|text| serde_json::from_str(&text)).transpose()?)
     }
 
-    /// `None` ghi nhận là biến đã bị xóa trên máy này.
+    /// `None` records that the variable was deleted on this machine.
     pub fn set_local_value(
         &self,
         workspace: &str,
@@ -88,8 +88,8 @@ impl Db {
         Ok(())
     }
 
-    /// Mã hóa những giá trị bản app cũ để ở dạng chữ. Chưa lấy được khóa thì để nguyên cho lần sau, vì
-    /// chữ vẫn đọc được còn hơn không mở được app.
+    /// Encrypts values older app versions left in plain text. Without the key they stay for next time,
+    /// because readable text beats an app that cannot open.
     pub(crate) fn seal_old_values(&self) -> Result<(), DbError> {
         let old: Vec<[String; 4]> = {
             let connection = self.lock();
@@ -121,7 +121,7 @@ impl Db {
         self.flush()
     }
 
-    /// Bỏ mọi giá trị riêng của một scope đã bị xóa hẳn.
+    /// Removes all local values of a permanently deleted scope.
     pub fn forget_scope(&self, workspace: &str, scope: &str) -> Result<(), DbError> {
         self.lock().execute(
             "DELETE FROM local_value WHERE workspace = ?1 AND scope = ?2",
@@ -130,7 +130,7 @@ impl Db {
         Ok(())
     }
 
-    /// Quay về dùng giá trị chung trong file.
+    /// Goes back to the shared value in the file.
     pub fn forget_local_value(
         &self,
         workspace: &str,

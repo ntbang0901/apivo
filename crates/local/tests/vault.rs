@@ -15,7 +15,7 @@ fn item(name: &str, value: &str) -> NewVaultItem {
     }
 }
 
-/// Mọi byte trong thư mục dữ liệu, gồm cả nhật ký ghi của SQLite.
+/// Every byte in the data directory, SQLite's write-ahead log included.
 fn on_disk(dir: &Path) -> Vec<u8> {
     std::fs::read_dir(dir)
         .unwrap()
@@ -83,7 +83,7 @@ fn two_items_cannot_share_a_name() {
     assert!(taken(db.change_vault_item(&other, &rename)));
     db.remove_vault_items(std::slice::from_ref(&first)).unwrap();
     db.change_vault_item(&other, &rename).unwrap();
-    // Tên đã có chủ mới thì mục cũ không về đè lên được.
+    // The name has a new owner, so the old item cannot come back over it.
     assert!(taken(db.restore_vault_items(&[first])));
 }
 
@@ -123,7 +123,7 @@ fn a_password_replaces_the_automatic_opening() {
     let db = Db::open(&path).unwrap();
     assert!(db.vault_key().unwrap().is_none());
     assert!(db.unlock_vault("sai").unwrap().is_none());
-    // Cùng chữ nhưng dấu tách rời, như khi gõ bằng bàn phím khác.
+    // The same letters with combining marks, as another keyboard types them.
     let key = db
         .unlock_vault("Mâ\u{323}t khâ\u{309}u sô\u{301} 1")
         .unwrap()
@@ -262,7 +262,7 @@ fn local_values_of_an_older_app_are_sealed_on_the_first_opening() {
     drop(raw);
     assert!(holds(&on_disk(dir.path()), "chữ-thường-cũ"));
     let db = Db::open(&path).unwrap();
-    // Nhật ký ghi cũng phải sạch ngay lúc app còn chạy.
+    // The write-ahead log must be clean too, while the app is still running.
     assert!(!holds(&on_disk(dir.path()), "chữ-thường-cũ"));
     let values = db.local_values("w", "e").unwrap();
     assert_eq!(values["token"], Some(json!("chữ-thường-cũ")));
@@ -322,7 +322,7 @@ fn a_linked_item_holds_no_value_and_scripts_cannot_write_it() {
         Err(DbError::Linked(name)) if name == "khóa"
     ));
 
-    // Gõ giá trị thì thôi lấy từ kho.
+    // Typing a value stops reading from the store.
     db.set_vault_value(&key, &id, Some("gõ tay")).unwrap();
     assert_eq!(db.vault_item("khóa").unwrap().unwrap().link, None);
     assert_eq!(
@@ -392,9 +392,9 @@ fn items_saved_before_external_stores_are_all_still_there() {
         let key = db.vault_key().unwrap().unwrap();
         db.add_vault_item(&key, &item("cũ", "giá trị cũ")).unwrap()
     };
-    // Đưa cơ sở dữ liệu về đúng như bản chưa có kho ngoài.
+    // Take the database back to the version without external stores.
     let raw = rusqlite::Connection::open(&path).unwrap();
-    // Bảng của những bản sau cũng phải bỏ, vì mở lại là các bước đó chạy lại.
+    // Tables of later versions must go too, since reopening runs those steps again.
     raw.execute_batch(
         "DROP TABLE vault_store;
          ALTER TABLE vault_item DROP COLUMN store;
