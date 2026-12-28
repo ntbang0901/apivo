@@ -29,7 +29,8 @@ pub fn options() -> Result<Options> {
     Ok(Options {
         key: Arc::new(FileKey(data_dir.join("key"))),
         data_dir,
-        shell: Shell::Off,
+        // Kho ngoài lấy giá trị bằng lệnh tìm lệnh đó theo shell này, như khi app đang mở.
+        shell: Shell::Login,
         program,
         bin_dirs: vec![],
     })

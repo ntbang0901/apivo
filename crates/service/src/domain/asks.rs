@@ -10,6 +10,7 @@ use std::{
     time::{Duration, Instant},
 };
 
+use s1post_keystore::Step;
 use s1post_runner::{Listener, Reveal};
 use serde::{Deserialize, Serialize};
 use tokio::sync::oneshot;
@@ -20,6 +21,7 @@ use crate::{
     ctx::Ctx,
     domain::{
         cookies::CookieReplies,
+        keystore,
         request::{questions::Asked, report::ScriptPhase},
         vault::VaultReplies,
     },
@@ -45,6 +47,15 @@ pub(crate) struct Replies {
     /// Câu trả lời cho những request được gửi kèm. `None` là người dùng không chịu trả lời.
     pub filled: Arc<tokio::sync::Mutex<HashMap<String, Option<String>>>>,
     pub overheard: Overheard,
+}
+
+impl Replies {
+    /// Cho lần gửi mang tên này, để dòng console của kho ngoài nằm cùng nhóm với nó.
+    pub fn of_send(send: &str) -> Self {
+        let replies = Self::default();
+        let _ = replies.vault.outside.send.set(send.to_owned());
+        replies
+    }
 }
 
 /// Bí mật mà request được gửi kèm đã dùng. Server có thể nhắc lại chúng trong response của request đang
@@ -105,6 +116,16 @@ pub enum AskAbout {
     Questions {
         request: String,
         questions: Vec<Asked>,
+    },
+    /// Request đang chờ một kho ngoài. Đăng nhập xong bằng `keystore.signIn` hay `keystore.answer` thì
+    /// nó tự đi tiếp.
+    SignIn {
+        /// ID của kết nối.
+        store: String,
+        store_name: String,
+        /// Mục đang cần.
+        item: String,
+        step: Step,
     },
     /// Request đang chờ, chưa gửi. Mở khóa bằng `vault.unlock` thì nó tự đi tiếp.
     Unlock {
@@ -181,10 +202,20 @@ struct Waiting {
 
 impl Asks {
     pub fn unlocked(&self) {
+        self.go_on(|about| matches!(about, AskAbout::Unlock { .. }));
+    }
+
+    /// Kết nối này vừa đăng nhập xong.
+    pub fn signed_in(&self, id: &str) {
+        self.go_on(|about| matches!(about, AskAbout::SignIn { store, .. } if store == id));
+    }
+
+    /// Những câu không còn gì để hỏi nữa.
+    fn go_on(&self, done: impl Fn(&AskAbout) -> bool) {
         let mut waiting = lock(&self.waiting);
         let ids: Vec<u64> = waiting
             .iter()
-            .filter(|(_, one)| matches!(one.ask.about, AskAbout::Unlock { .. }))
+            .filter(|(_, one)| done(&one.ask.about))
             .map(|(id, _)| *id)
             .collect();
         for id in ids {
@@ -276,6 +307,9 @@ fn unanswered(about: &AskAbout) -> String {
             let names: Vec<&str> = questions.iter().map(|one| one.name.as_str()).collect();
             format!("{request} hỏi {} lúc gửi", names.join(", "))
         }
+        AskAbout::SignIn {
+            store_name, item, ..
+        } => keystore::signed_out(store_name, item),
         AskAbout::Unlock { name } => format!("két đang khóa nên chưa lấy được \"{name}\""),
         AskAbout::Script { place, names, .. } => format!(
             "script của \"{place}\" chưa được luôn cho phép dùng \"{}\" trong két",

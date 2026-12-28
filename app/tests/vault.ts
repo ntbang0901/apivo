@@ -12,6 +12,10 @@ export const vaultItem = (name: string, change: Partial<VaultItemView> = {}): Va
   hasValue: true,
   usedAt: null,
   updatedAt: 0,
+  store: null,
+  place: null,
+  storeName: null,
+  fetchedAt: null,
   ...change,
 });
 

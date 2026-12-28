@@ -72,12 +72,15 @@ export function vaultTrouble(name: string, items: VaultItemView[]): string | nul
   const item = items.find((one) => one.name === name);
   if (!item) return t('Chưa có trong két');
   if (!item.enabled) return t('Đang tắt trong két');
+  if (item.store !== null && item.storeName === null) return t('Kho đã bị xóa');
   return item.hasValue ? null : t('Chưa có giá trị trong két');
 }
 
 export interface VaultDraft {
   name?: string;
   value?: string;
+  /** Mở sẵn ở phần lấy từ kho ngoài. */
+  external?: boolean;
 }
 
 /** Hộp thoại nằm ở tính năng két, còn nơi cần tới chúng là cả ô nhập. */

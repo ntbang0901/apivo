@@ -33,6 +33,10 @@ pub trait Vault: fmt::Debug + Send + Sync {
     /// mở khóa. Lỗi là câu nói cho người dùng vì sao request không gửi được.
     async fn secret(&self, name: &str) -> Result<Option<VaultSecret>, String>;
 
+    /// Những tên sắp được hỏi lần lượt, để nơi phải gọi mạng lấy trước chúng cùng lúc. Không hỏi ai và
+    /// không báo lỗi: `secret` nói sau.
+    async fn warm(&self, _names: &[String]) {}
+
     /// `pm.vault`. Có thể chờ người dùng cho phép. `Set` trả về mục vừa đặt, để giá trị đó cũng chỉ
     /// tới được những máy mà mục cho phép.
     async fn script(

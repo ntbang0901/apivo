@@ -27,7 +27,7 @@ const type = async (label: string | RegExp, text: string) =>
 
 it('xuất không mã hóa thì phải gõ xác nhận, gõ thiếu dấu cũng tính', async () => {
   vi.spyOn(platform, 'pickSavePath').mockResolvedValue('/nha/ket.json');
-  const vault = start([vaultItem('Khóa')], {}, { 'vault.export': () => ({ count: 1 }) });
+  const vault = start([vaultItem('Khóa')], {}, { 'vault.export': () => ({ linked: 0, count: 1 }) });
   void exportVault();
   await userEvent.click(await screen.findByRole('radio', { name: 'Không mã hóa' }));
   const go = screen.getByRole('button', { name: 'Chọn nơi lưu…' });

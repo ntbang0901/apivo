@@ -1,0 +1,142 @@
+//! Gửi một request tới kho và ghi lại lượt gọi đó.
+
+use std::time::{Duration, Instant};
+
+use s1post_core::{APP_NAME, Body, Headers, Request, Response, WireUrl};
+use s1post_http::{Client, SendOptions};
+use s1post_model::{Encoding, UrlDef};
+use s1post_runner::Redactor;
+
+use crate::{Call, Sessions, Trouble, TroubleKind};
+
+/// Một lượt mạng tới kho, không theo cài đặt thời gian của request.
+const PATIENCE: Duration = Duration::from_secs(20);
+const MOST: u64 = 2 * 1024 * 1024;
+
+/// Những gì cần để gọi tới một kết nối.
+pub(crate) struct Wire<'a> {
+    pub client: Client,
+    pub sessions: &'a dyn Sessions,
+    /// Tên kết nối, để ghi vào dòng console.
+    pub store: &'a str,
+    pub verify_tls: bool,
+}
+
+/// Địa chỉ gốc của kho. Chỉ nhận `http`, `https`, không kèm tài khoản hay tham số.
+pub(crate) fn base(address: &str) -> Result<WireUrl, Trouble> {
+    let address = address.trim();
+    let wrong = |why: &str| Trouble::other(format!("địa chỉ kho \"{address}\" {why}"));
+    if address.is_empty() {
+        return Err(Trouble::other("chưa điền địa chỉ của kho"));
+    }
+    let typed = if address.contains("://") {
+        address.to_owned()
+    } else {
+        format!("https://{address}")
+    };
+    let url = UrlDef::parse(&typed)
+        .to_wire(Encoding::Standard)
+        .map_err(|_| wrong("không đúng dạng"))?;
+    if !matches!(url.scheme.as_str(), "http" | "https") {
+        return Err(wrong("phải bắt đầu bằng http:// hoặc https://"));
+    }
+    if url.username.is_some() || url.query.is_some() {
+        return Err(wrong("không được kèm tài khoản hay tham số"));
+    }
+    Ok(url)
+}
+
+pub(crate) fn request(
+    method: &str,
+    url: WireUrl,
+    headers: &[(&str, &str)],
+    body: Option<(&str, String)>,
+) -> Request {
+    let mut all = Headers::new();
+    all.push("User-Agent", APP_NAME);
+    for (name, value) in headers {
+        all.push(*name, *value);
+    }
+    let mut content = Body::empty();
+    if let Some((kind, text)) = body {
+        all.push("Content-Type", kind);
+        content.push_bytes(text);
+    }
+    Request {
+        method: method.to_owned(),
+        url,
+        headers: all,
+        body: content,
+    }
+}
+
+impl Wire<'_> {
+    /// Gửi một lượt. `what` là chữ ghi ra console, không được chứa bí mật. `hidden` là những giá trị
+    /// phải che nếu server nhắc lại trong lời báo lỗi.
+    pub async fn send(
+        &self,
+        what: &str,
+        request: Request,
+        hidden: &[&str],
+    ) -> Result<Response, Trouble> {
+        let options = SendOptions {
+            follow_redirects: false,
+            use_cookies: false,
+            verify_tls: self.verify_tls,
+            timeout: Some(PATIENCE),
+            max_body: Some(MOST),
+            ..SendOptions::default()
+        };
+        let origin = request.url.origin();
+        let started = Instant::now();
+        let sent = tokio::time::timeout(PATIENCE, self.client.send(request, &options)).await;
+        let outcome = match sent {
+            Ok(Ok(exchange)) => Ok(exchange.response().clone()),
+            Ok(Err(error)) => Err(error.error.to_string()),
+            Err(_) => Err(format!("quá {} giây không trả lời", PATIENCE.as_secs())),
+        };
+        let mut redactor = Redactor::new();
+        for secret in hidden {
+            redactor.hide_encoded(secret);
+        }
+        let (status, error) = match &outcome {
+            Ok(response) => (Some(response.status), said(response)),
+            Err(reason) => (None, Some(reason.clone())),
+        };
+        self.sessions.called(&Call {
+            store: self.store.to_owned(),
+            what: what.to_owned(),
+            status,
+            elapsed: started.elapsed(),
+            error: error.map(|text| redactor.text(&text).into_owned()),
+        });
+        outcome.map_err(|reason| {
+            let reason = redactor.text(&reason).into_owned();
+            Trouble::new(
+                TroubleKind::Unreachable,
+                format!("không liên lạc được {origin}: {reason}. Kiểm tra địa chỉ, mạng và VPN"),
+            )
+        })
+    }
+}
+
+/// Lời server nói khi báo lỗi, rút gọn. Câu trả lời thành công thì không ghi gì.
+pub(crate) fn said(response: &Response) -> Option<String> {
+    if response.status < 300 {
+        return None;
+    }
+    let body: serde_json::Value = serde_json::from_slice(&response.body).unwrap_or_default();
+    let listed = body["errors"].as_array().map(|errors| {
+        let texts: Vec<&str> = errors.iter().filter_map(|error| error.as_str()).collect();
+        texts.join("; ")
+    });
+    let named = ["message", "Message", "error_description", "error"]
+        .iter()
+        .find_map(|name| body[*name].as_str().map(str::to_owned));
+    let kind = body["__type"].as_str().map(|kind| {
+        let kind = kind.rsplit('#').next().unwrap_or(kind);
+        format!("{kind}: {}", named.clone().unwrap_or_default())
+    });
+    let text = kind.or(listed).or(named).filter(|text| !text.is_empty())?;
+    Some(text.chars().take(300).collect())
+}

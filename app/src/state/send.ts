@@ -16,6 +16,8 @@ interface Sending {
   startedAt: number;
   /** `máy:cổng` đang mở kết nối tới, `null` là đã nối được và đợi trả lời. Chưa có khi còn chuẩn bị. */
   connecting?: string | null;
+  /** Tên những kho bí mật ngoài đang được đợi trả giá trị. */
+  stores?: string[];
 }
 
 /** Response đang về của một lần gửi, đã có header. */
@@ -195,15 +197,25 @@ export async function stopReceiving(): Promise<void> {
   await Promise.all([...flowing].map((send) => call('request.stop', { send }).catch(() => {})));
 }
 
-onEngine('sending', ({ send, connecting }) => {
+function advance(send: string, step: (current: Sending) => Partial<Sending>): void {
   const tab = tabs.get(send);
   if (!tab) return;
   change(tab.workspace, (sends) => {
     const current = sends.sending[tab.id];
     if (current?.send !== send) return sends;
-    return { ...sends, sending: { ...sends.sending, [tab.id]: { ...current, connecting } } };
+    const next = { ...current, ...step(current) };
+    return { ...sends, sending: { ...sends.sending, [tab.id]: next } };
   });
-});
+}
+
+onEngine('sending', ({ send, connecting }) => advance(send, () => ({ connecting })));
+
+onEngine('readingStore', ({ send, store, done }) =>
+  advance(send, ({ stores = [] }) => {
+    const at = stores.indexOf(store);
+    return { stores: done ? stores.filter((_, index) => index !== at) : [...stores, store] };
+  }),
+);
 
 onEngine('receiving', ({ send, id, turn, bytes, events, done }) => {
   const tab = tabs.get(send);

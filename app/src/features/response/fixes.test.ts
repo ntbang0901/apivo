@@ -21,7 +21,12 @@ const start = (url = 'HTTPS://a.test/b?https:') => {
 beforeEach(() => start());
 
 const fixes = (kind: FailureKind, code = '') =>
-  fixesFor('a', sendReport({ error: { kind, code, message: 'hỏng', hint: null, barred: null } }));
+  fixesFor(
+    'a',
+    sendReport({
+      error: { kind, code, message: 'hỏng', hint: null, barred: null, keystore: null },
+    }),
+  );
 const sent = () => engine.paramsOf('request.send').map(({ request }) => request.doc);
 
 it('bỏ kiểm tra chứng chỉ chỉ đổi cho request này, rồi gửi lại', async () => {

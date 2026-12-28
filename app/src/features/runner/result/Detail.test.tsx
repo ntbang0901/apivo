@@ -14,7 +14,14 @@ const unanswered = (id: string) =>
   sendReport({
     id,
     response: null,
-    error: { kind: 'unanswered', code: 'x', message: 'chưa trả lời: Mã', hint: null, barred: null },
+    error: {
+      kind: 'unanswered',
+      code: 'x',
+      message: 'chưa trả lời: Mã',
+      hint: null,
+      barred: null,
+      keystore: null,
+    },
   });
 
 it('đi nhanh sang dòng sau thì nút của dòng còn đang hiện vẫn chạy lại đúng dòng đó', async () => {

@@ -19,6 +19,7 @@ const failure = (message: string) => ({
   message,
   hint: null,
   barred: null,
+  keystore: null,
 });
 const traffic = (extra: Partial<Extract<ConsoleBody, { type: 'traffic' }>> = {}) =>
   entry({ type: 'traffic', source: 'request', hops: [hop()], error: null, ...extra });

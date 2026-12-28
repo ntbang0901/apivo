@@ -1,7 +1,7 @@
 import type { VaultItemView, VaultUse } from '@/engine/api';
 import { fold } from '@/search/match';
 
-export type Show = 'all' | 'empty' | 'off';
+export type Show = 'all' | 'empty' | 'off' | 'linked';
 
 export interface Order {
   by: 'name' | 'usedAt';
@@ -14,14 +14,32 @@ export const nextOrder = (now: Order, by: Order['by']): Order =>
 
 const names = new Intl.Collator('vi', { numeric: true, sensitivity: 'base' });
 
+interface Wanted {
+  query: string;
+  show: Show;
+  order: Order;
+  /** Chỉ những mục lấy từ kho này. */
+  store?: string | null;
+}
+
+const kindOf: Record<Show, (item: VaultItemView) => boolean> = {
+  all: () => true,
+  empty: (item) => !item.hasValue,
+  off: (item) => !item.enabled,
+  linked: (item) => item.store !== null,
+};
+
 export function shownItems(
   items: VaultItemView[],
-  { query, show, order }: { query: string; show: Show; order: Order },
+  { query, show, order, store = null }: Wanted,
 ): VaultItemView[] {
   const wanted = fold(query.trim());
-  const fits = ({ name, note, domains, enabled, hasValue }: VaultItemView) =>
-    (show === 'all' || (show === 'off' ? !enabled : !hasValue)) &&
-    [name, note, ...domains].some((text) => fold(text).includes(wanted));
+  const fits = (item: VaultItemView) =>
+    kindOf[show](item) &&
+    (store === null || item.store === store) &&
+    [item.name, item.note, ...item.domains, item.place ?? '', item.storeName ?? ''].some((text) =>
+      fold(text).includes(wanted),
+    );
   const byName = (a: VaultItemView, b: VaultItemView) => names.compare(a.name, b.name);
   const compare =
     order.by === 'name'

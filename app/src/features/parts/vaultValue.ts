@@ -2,13 +2,14 @@ import { useEffect, useState } from 'react';
 import type { VaultItemView } from '@/engine/api';
 import { call } from '@/engine/client';
 import { t } from '@/i18n';
+import { withKeystore } from '@/state/keystore';
 import { useVault, withVault } from '@/state/vault';
 import { attempt } from './items';
 
 /** `null` khi mục trống, két vẫn khóa hoặc không đọc được. */
 export async function readValue({ id }: VaultItemView): Promise<string | null> {
   const value = await attempt(t('Chưa đọc được giá trị'), () =>
-    withVault(() => call('vault.reveal', { id })),
+    withKeystore(() => withVault(() => call('vault.reveal', { id }))),
   );
   return value ?? null;
 }

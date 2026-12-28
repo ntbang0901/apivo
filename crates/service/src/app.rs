@@ -3,6 +3,7 @@ use std::{
     fs, io,
     path::{Path, PathBuf},
     sync::{Arc, Mutex, OnceLock, PoisonError, RwLock, Weak},
+    time::Duration,
 };
 
 use s1post_local::{DATABASE, Db, DbError, Key, KeySource};
@@ -19,6 +20,7 @@ use crate::{
         console::Console,
         dataset::Datasets,
         import::Imports,
+        keystore::Keystores,
         mock::Mocks,
         monitor::{Clock, Conditions, background},
         response::Responses,
@@ -35,6 +37,8 @@ use crate::{
 
 /// Khi thử app thì thứ bị xóa vào thư mục này, không vào thùng rác thật của máy.
 const TRASH: &str = "S1POST_TRASH";
+/// Khi thử app thì giá trị từ kho ngoài được coi là cũ sau chừng này mili giây.
+const STALE: &str = "S1POST_KEYSTORE_STALE_MS";
 /// Số sự kiện chờ được giữ cho một nơi nghe chậm trước khi nó phải đọc lại từ đầu.
 const EVENTS: usize = 4096;
 
@@ -99,6 +103,7 @@ struct Inner {
     /// Cổng của server cho request đầu tiên, khi đã mở.
     sample: tokio::sync::OnceCell<u16>,
     scan: ScanState,
+    keystores: Keystores,
     /// Thư mục dùng thay thùng rác của hệ điều hành.
     trash: OnceLock<PathBuf>,
     /// Thư mục dùng thay `~/.aws`.
@@ -158,7 +163,7 @@ impl App {
         let settings = AppSettings::load(&db)?;
         let routes = domain::routes();
         let datasets = Datasets::new(&options.data_dir);
-        Ok(Self(Arc::new(Inner {
+        let app = Self(Arc::new(Inner {
             db,
             data_dir: options.data_dir,
             diary,
@@ -190,12 +195,17 @@ impl App {
             conditions: OnceLock::new(),
             sample: tokio::sync::OnceCell::new(),
             scan: ScanState::default(),
+            keystores: Keystores::default(),
             trash: std::env::var_os(TRASH)
                 .map_or_else(OnceLock::new, |dir| OnceLock::from(PathBuf::from(dir))),
             aws: OnceLock::new(),
             home: OnceLock::new(),
             git_config: OnceLock::new(),
-        })))
+        }));
+        if let Some(age) = std::env::var(STALE).ok().and_then(|text| text.parse().ok()) {
+            app.use_stale_after(Duration::from_millis(age));
+        }
+        Ok(app)
     }
 
     /// Để test không đụng tới thùng rác thật của máy. Chỉ có tác dụng ở lần gọi đầu.
@@ -407,6 +417,10 @@ impl App {
         &self.0.scan
     }
 
+    pub(crate) fn keystores(&self) -> &Keystores {
+        &self.0.keystores
+    }
+
     pub(crate) fn datasets(&self) -> &Datasets {
         &self.0.datasets
     }
@@ -455,6 +469,7 @@ impl App {
         for space in self.spaces().values() {
             space.forget_runner();
         }
+        self.keystores().use_network(|| self.keystore_client());
         self.emit(None, AppEvent::SettingsChanged);
         Ok(())
     }

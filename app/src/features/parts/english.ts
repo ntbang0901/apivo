@@ -34,6 +34,10 @@ export const english: Dictionary = {
   'Lưu tin': 'Save message',
   'Đã lưu tin': 'Message saved',
   'Chưa lưu được tin': "Couldn't save the message",
+  'Lấy giá trị mới rồi gửi lại': 'Fetch a fresh value and send again',
+  '“{name}” lấy từ kho cách đây {count} phút':
+    '“{name}” was fetched from the store {count} {count:minute|minutes} ago',
+  'Có thể giá trị trong kho đã đổi.': 'The value in the store may have changed.',
   'Chi tiết tin': 'Message details',
   'Sau tin trước {time} giây': '{time} s after the previous message',
   'Đóng chi tiết': 'Close details',

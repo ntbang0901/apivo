@@ -11,6 +11,10 @@ const item = (name: string, extra: Partial<VaultItemView> = {}): VaultItemView =
   hasValue: true,
   usedAt: null,
   updatedAt: 0,
+  store: null,
+  place: null,
+  storeName: null,
+  fetchedAt: null,
   ...extra,
 });
 

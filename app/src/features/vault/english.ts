@@ -1,6 +1,14 @@
 import type { Dictionary } from '@/i18n';
 
 export const english: Dictionary = {
+  'Địa chỉ http:// ngoài máy này: khóa đi qua mạng không mã hóa.':
+    'An http:// address outside this machine: the keys cross the network unencrypted.',
+  '{count} mục lấy từ kho ngoài không nằm trong file.':
+    '{count} {count:item|items} from external stores are not in the file.',
+  'Đã lưu “{name}” nhưng chưa lấy thử được': "Saved “{name}”, but couldn't fetch it yet",
+  'Kho ngoài§phần': 'External stores',
+  'Tài khoản§một': 'Account',
+  'Kiểm tra§kho': 'Check',
   'Cất vào két…': 'Move to the vault…',
   'Cho phép {host} rồi gửi lại': 'Allow {host} and send again',
   'Cất chữ đang chọn vào két': 'Move the selected text to the vault',
@@ -201,4 +209,192 @@ export const english: Dictionary = {
     'If you forget the password without the code, every value in the vault is lost.',
   'Cho phép {host} rồi chạy lại dòng này': 'Allow {host} and rerun this row',
   'Mở khóa két rồi chạy lại dòng này': 'Unlock the vault and rerun this row',
+  'Giá trị nằm ở': 'Where the value lives',
+  'Trong két': 'In the vault',
+  'Kho ngoài': 'External store',
+  'Giá trị đang giữ trong két sẽ bị xóa khi lưu.':
+    'The value kept in the vault will be deleted when you save.',
+  'Nên điền: giá trị lấy từ kho chỉ được gửi tới những máy này.':
+    'Recommended: a value from a store is only sent to these hosts.',
+  'Lấy từ kho ngoài': 'Fetched from an external store',
+  'Từ kho ngoài': 'From external stores',
+  'Chỉ kho “{name}”': 'Store “{name}” only',
+  'Nối kho bí mật ngoài…': 'Connect an external secret store…',
+  'Mở kho bí mật ngoài': 'Open external secret stores',
+  'Lấy lại mọi giá trị từ kho ngoài': 'Fetch all values from external stores again',
+  'Chọn trong “{name}”': 'Choose from “{name}”',
+  'Dùng cả secret, không chọn trường': 'Use the whole secret, no field',
+  'Mỗi lượt thêm nhiều nhất {count} mục. Hãy chọn ít hơn.':
+    'Each batch adds at most {count} items. Choose fewer.',
+  'Đã thêm {count} mục vào két': 'Added {count} {count:item|items} to the vault',
+  'Thêm mục từ “{name}”': 'Add items from “{name}”',
+  'Sửa tên nếu cần. Giá trị không được chép về, mỗi lần gửi lấy từ kho.':
+    'Edit the names if needed. Values are not copied; each send fetches them from the store.',
+  'Đánh dấu những thứ cần dùng. Đi qua thư mục khác vẫn giữ dấu đã chọn.':
+    'Mark what you need. Your marks stay when you move to another folder.',
+  'Tiếp: xem tên sẽ tạo': 'Next: review the names',
+  'Chọn lại': 'Choose again',
+  'Tiền tố của tên': 'Name prefix',
+  'ví dụ prod-': 'e.g. prod-',
+  'Các mục sẽ thêm': 'Items to add',
+  'Tên cho {place}': 'Name for {place}',
+  'Đã có: {name}': 'Already added: {name}',
+  'Chung cho mọi mục thêm lần này. Nên điền để giá trị chỉ tới được máy cần.':
+    'Applies to every item added now. Recommended, so values only reach the hosts that need them.',
+  'Chọn kho': 'Choose a store',
+  'Nối kho mới…': 'Connect a new store…',
+  'Chỗ lấy trong kho': 'Location in the store',
+  'Duyệt…': 'Browse…',
+  'Thử lấy': 'Try it',
+  'Lấy được, {count} ký tự': 'Fetched, {count} characters',
+  'Secret này có nhiều trường. Chọn một:': 'This secret has several fields. Choose one:',
+  'Đường dẫn của secret, rồi #tên-trường. Thêm ?version=2 để lấy bản cũ.':
+    'The secret path, then #field-name. Add ?version=2 for an older version.',
+  'Tên hoặc ARN, rồi #tên-trường nếu giá trị là JSON. ssm:/đường/dẫn cho Parameter Store.':
+    'Name or ARN, then #field-name if the value is JSON. ssm:/path for Parameter Store.',
+  'Địa chỉ op://… mà app 1Password cho chép bằng Copy Secret Reference.':
+    'The op://… address that the 1Password app copies with Copy Secret Reference.',
+  'Chữ được đặt vào chỗ {place} của dòng lệnh.':
+    'The text put into the {place} slot of the command line.',
+  'Đọc thẳng (secret động)': 'Read directly (dynamic secret)',
+  'Dùng chỗ này': 'Use this location',
+  'Khóa AWS lấy từ': 'AWS keys from',
+  'Profile trong ~/.aws': 'Profile in ~/.aws',
+  'Đã thấy trên máy này': 'Found on this machine',
+  'Chưa thấy profile nào trên máy này': 'No profile found on this machine yet',
+  'Gõ access key': 'Type an access key',
+  'Đăng nhập bằng SSO': 'Signs in with SSO',
+  'Khóa được đọc lúc cần, không chép vào app.':
+    'Keys are read when needed and never copied into the app.',
+  'Session token (nếu là khóa tạm)': 'Session token (for temporary keys)',
+  'Để trống thì theo profile. Vùng ghi trong ARN thắng ô này.':
+    "Empty uses the profile's region. A region in the ARN wins over this box.",
+  'Thiết bị MFA': 'MFA device',
+  'Có thiết bị MFA thì app hỏi mã 6 số, mỗi 8 giờ một lần.':
+    'With an MFA device the app asks for a 6-digit code, once every 8 hours.',
+  'Địa chỉ riêng': 'Custom endpoint',
+  'LocalStack, VPC endpoint.': 'LocalStack, VPC endpoint.',
+  'Tìm lại': 'Check again',
+  'Chưa thấy lệnh op. Cài 1Password CLI, trên macOS: brew install 1password-cli.':
+    "The op command wasn't found. Install the 1Password CLI, on macOS: brew install 1password-cli.",
+  'Cách đăng nhập': 'Sign-in method',
+  'App 1Password trên máy': '1Password app on this machine',
+  'App 1Password tự hỏi vân tay khi cần': 'The 1Password app asks for your fingerprint when needed',
+  'Chỉ cần khi máy có nhiều tài khoản.': 'Only needed when this machine has several accounts.',
+  'Tự viết': 'Write my own',
+  '{place} được thay bằng chỗ lấy của từng mục. Lệnh chạy thẳng, không qua shell, nên không có ống dẫn hay biến.':
+    "{place} is replaced by each item's location. The command runs directly, not through a shell, so there are no pipes or variables.",
+  'Trường JSON': 'JSON field',
+  'Điền khi lệnh in ra JSON. Để trống là lấy cả chữ in ra.':
+    'Fill in when the command prints JSON. Empty takes all of the output.',
+  'Cần đăng nhập mới xem được': 'Sign in to see this',
+  'Không có tên nào khớp': 'No matching names',
+  'Ở đây trống': 'Nothing here',
+  'Tải thêm': 'Load more',
+  'Nối kho bí mật ngoài': 'Connect an external secret store',
+  'Nối {kind}': 'Connect {kind}',
+  'Tên kho': 'Store name',
+  'Đã có kho tên này': 'A store with this name already exists',
+  'Địa chỉ đã đổi nên phải gõ lại khóa đăng nhập, để không gửi khóa cũ sang máy khác.':
+    'The address changed, so type the credentials again. The old ones are not sent to another machine.',
+  'Nhớ đăng nhập trên máy này': 'Remember the sign-in on this machine',
+  'Kho “{name}” đã sẵn sàng': 'Store “{name}” is ready',
+  'Đã lưu kho “{name}” nhưng chưa dùng được': "Saved store “{name}” but it doesn't work yet",
+  'Kho “{name}” chưa dùng được': "Store “{name}” doesn't work yet",
+  'Chưa đọc được danh sách kho': "Couldn't read the list of stores",
+  'Nối kho': 'Connect a store',
+  'Lấy lại mọi giá trị': 'Fetch all values again',
+  'Các kho bí mật ngoài': 'External secret stores list',
+  'Chưa nối kho nào': 'No store connected yet',
+  'Nối HashiCorp Vault, AWS, 1Password hay một lệnh trên máy. Request vẫn viết {place}, còn giá trị được lấy từ kho lúc gửi và không nằm lại trên máy.':
+    'Connect HashiCorp Vault, AWS, 1Password or a command on this machine. Requests still say {place}; the value is fetched from the store when you send and is not kept on this machine.',
+  'Thay token…': 'Replace token…',
+  'Đăng xuất': 'Sign out',
+  'Sửa…': 'Edit…',
+  'Thêm mục từ kho…': 'Add items from the store…',
+  '{count} mục đang dùng': '{count} {count:item uses|items use} it',
+  'Chưa mục nào dùng': 'No item uses it yet',
+  'Token của lệnh vault (~/.vault-token)': 'Token of the vault command (~/.vault-token)',
+  'Đọc lúc cần, không chép': 'Read when needed, not copied',
+  'Đăng nhập trên trình duyệt (OIDC)': 'Sign in with the browser (OIDC)',
+  'Như lệnh vault login': 'Same as vault login',
+  'Dán token': 'Paste a token',
+  'Tên và mật khẩu (userpass, LDAP, Okta)': 'Username and password (userpass, LDAP, Okta)',
+  'JWT từ nhà cung cấp riêng': 'JWT from your own provider',
+  'Địa chỉ http:// ngoài máy này: token đi qua mạng không mã hóa.':
+    'An http:// address outside this machine: the token crosses the network unencrypted.',
+  'Để trống là role mặc định của Vault.': "Empty uses Vault's default role.",
+  'Để trống thì app hỏi khi cần và không cất lại.':
+    "Empty means the app asks when needed and doesn't keep it.",
+  'openid luôn được thêm vào.': 'openid is always added.',
+  'Mount của cách đăng nhập': 'Mount of the sign-in method',
+  'Địa chỉ callback': 'Callback address',
+  'Phải nằm trong danh sách được phép của nhà cung cấp.': "Must be on the provider's allowed list.",
+  'Không kiểm chứng chỉ của Vault': "Don't verify Vault's certificate",
+  'Ai chen được vào đường mạng sẽ lấy được token. Nên thêm CA của công ty ở trang Chứng chỉ thay cho tùy chọn này.':
+    "Anyone who can get in the middle of the network will get the token. Prefer adding your company's CA on the Certificates page.",
+  'Chưa đăng xuất được': "Couldn't sign out",
+  'Đã xóa kho “{name}”': 'Deleted store “{name}”',
+  '{count} mục trong két lấy từ kho này nên chưa dùng được.':
+    "{count} {count:item|items} in the vault came from this store and can't be used for now.",
+  'Lệnh ngoài': 'External command',
+  'KV 1, KV 2 và secret động. Dùng được cả với OpenBao.':
+    'KV 1, KV 2 and dynamic secrets. Works with OpenBao too.',
+  'Secrets Manager và Parameter Store.': 'Secrets Manager and Parameter Store.',
+  'Qua lệnh op, với app 1Password trên máy hoặc service account.':
+    'Through the op command, with the 1Password app on this machine or a service account.',
+  'Keychain của macOS, pass, Doppler, Infisical, bws hoặc lệnh bạn tự viết.':
+    'macOS Keychain, pass, Doppler, Infisical, bws or a command you write.',
+  'Chưa đặt tên cho kho': 'The store has no name yet',
+  'Tên kho không được có dấu "': 'A store name can\'t contain "',
+  'Chưa điền địa chỉ': 'The address is missing',
+  'Chưa điền Role ID': 'The Role ID is missing',
+  'Chưa điền tên đăng nhập': 'The username is missing',
+  'Chưa điền issuer và Client ID': 'The issuer and Client ID are missing',
+  'Chưa điền access key ID': 'The access key ID is missing',
+  'Dòng lệnh phải có chỗ {place} để đặt tên mục cần lấy':
+    'The command line needs a {place} slot for the name of the item',
+  'Đang có. Gõ vào đây để thay.': 'Saved. Type here to replace.',
+  'Nâng cao': 'Advanced',
+  'Mở kho': 'Open the store',
+  'Sửa chỗ lấy': 'Fix the location',
+  'Đăng nhập kho “{name}”': 'Sign in to “{name}”',
+  'Request đang chờ “{name}”. Đăng nhập xong nó tự đi tiếp.':
+    'The request is waiting for “{name}”. It continues by itself once you sign in.',
+  'Đang hỏi kho…': 'Asking the store…',
+  'Trang của AWS đã mở trên trình duyệt. Xem mã ở đó có đúng mã dưới đây rồi xác nhận.':
+    'The AWS page is open in your browser. Check that its code matches the one below, then confirm.',
+  'Trang đăng nhập đã mở trên trình duyệt. Đăng nhập xong thì quay lại đây.':
+    "The sign-in page is open in your browser. Come back here when you're done.",
+  'Mở lại trang': 'Open the page again',
+  'Mã 6 số của thiết bị MFA': '6-digit code of the MFA device',
+  'Token mới': 'New token',
+  'Sẵn sàng': 'Ready',
+  'Sẵn sàng tới {time}': 'Ready until {time}',
+  'Chưa đăng nhập': 'Not signed in',
+  'Chưa điền khóa': 'Credentials missing',
+  'Lần gần nhất bị lỗi': 'Last attempt failed',
+  'profile {name}': 'profile {name}',
+  'app 1Password': '1Password app',
+  'Lần đăng nhập này đã bị dừng. Bấm Thử lại để làm lại.':
+    'This sign-in was stopped. Select Try again to start over.',
+  'Secret ID mới': 'New Secret ID',
+  'Bản app này không đọc được {names}. Cập nhật app để dùng.':
+    "This version of the app can't read {names}. Update the app to use it.",
+  'Thay Secret ID…': 'Replace Secret ID…',
+  'Chạy {command} trong terminal rồi bấm Kiểm tra.':
+    'Run {command} in a terminal, then select Check.',
+  'Điền khóa…': 'Enter credentials…',
+  'Đã lưu kho “{name}” nhưng chưa đăng nhập': 'Saved store “{name}” but not signed in yet',
+  'Không thấy trên máy này': 'Not found on this machine',
+  'Đã lưu “{name}” nhưng chưa chọn trường nào': 'Saved “{name}” but no field is chosen yet',
+  'Secret này có nhiều trường: {fields}. Sửa mục để chọn một.':
+    'This secret has several fields: {fields}. Edit the item to choose one.',
+  'Đã đọc {done} trên {count}': 'Read {done} of {count}',
+  'Đang chọn {count}, mỗi lượt nhiều nhất {most}': '{count} selected, at most {most} at a time',
+  'Không đọc được nên bỏ qua: {names}.': "Skipped because they couldn't be read: {names}.",
+  'Chọn cả {count} mục đã tải': 'Select all {count} loaded',
+  'Chọn cả {count} mục ở đây': 'Select all {count} here',
+  'Token này không xem được danh sách KV nào. Vẫn gõ thẳng đường dẫn của secret vào mục được.':
+    "This token can't list any KV mount. You can still type a secret's path into the item.",
 };

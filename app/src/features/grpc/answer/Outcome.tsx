@@ -1,4 +1,5 @@
 import type { GrpcDetail, GrpcResult } from '@/engine/api';
+import { StaleNotice } from '@/features/parts/StaleNotice';
 import { sentence } from '@/i18n';
 import { useSends } from '@/state/send';
 import { Banner } from '@/ui/Notice';
@@ -19,6 +20,7 @@ export function Outcome({ id }: { id: string }) {
         </Banner>
       ))}
       {result.code !== 0 && <Refusal result={result} />}
+      <StaleNotice id={id} report={report} />
     </div>
   );
 }

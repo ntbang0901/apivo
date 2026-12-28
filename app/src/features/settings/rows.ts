@@ -61,7 +61,8 @@ export const ROWS = {
       'changes.days',
       'mocks.keep',
     ),
-  vault: () => named('vault.lockAfterMin', 'vault.lockOnSleep', 'vault.scripts'),
+  vault: () =>
+    named('vault.lockAfterMin', 'vault.lockOnSleep', 'vault.storeCacheMin', 'vault.scripts'),
   data: () => [
     t('Sao lưu cả workspace'),
     t('Data dump cho Postman'),

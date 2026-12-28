@@ -132,6 +132,8 @@ pub(super) async fn handle(
     let pause = head.headers.get("x-pause-ms");
     let pause = pause.and_then(|value| value.to_str().ok()?.parse().ok());
     let logged_in = has("authorization");
+    let refused = head.headers.get("x-refuse");
+    let refused: Option<u32> = refused.and_then(|value| value.to_str().ok()?.parse().ok());
     let at = {
         let mut calls = state.calls();
         calls.push(GrpcCall {
@@ -157,6 +159,9 @@ pub(super) async fn handle(
     let method = path.strip_prefix("/shop.v1.Orders/");
     if reflecting.is_none() && method.is_none() {
         return refuse(respond, status(12, "không có method này"));
+    }
+    if let Some(code) = refused.filter(|_| method.is_some()) {
+        return refuse(respond, status(code, ""));
     }
     if method == Some("Refuse") {
         incoming.next().await;

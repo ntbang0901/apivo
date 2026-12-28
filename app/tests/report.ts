@@ -66,6 +66,7 @@ export const sendReport = (extra: Partial<SendReport> = {}): SendReport => ({
   visualizer: null,
   barred: [],
   lockedScript: false,
+  stale: [],
   elapsed: 20,
   ...extra,
 });

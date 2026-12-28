@@ -1,0 +1,31 @@
+[package]
+name = "s1post-keystore"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "Lấy giá trị từ kho bí mật ngoài: HashiCorp Vault, AWS, 1Password, lệnh ngoài. Không biết gì về app"
+
+[dependencies]
+s1post-auth.workspace = true
+s1post-core.workspace = true
+s1post-http.workspace = true
+s1post-model.workspace = true
+s1post-oauth.workspace = true
+s1post-runner.workspace = true
+base64.workspace = true
+percent-encoding.workspace = true
+quick-xml.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+ts-rs.workspace = true
+url.workspace = true
+
+[dev-dependencies]
+s1post-http.workspace = true
+s1post-testkit.workspace = true
+tempfile.workspace = true
+
+[lints]
+workspace = true

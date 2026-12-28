@@ -42,6 +42,8 @@ export function Message({ body }: { body: ConsoleBody }): ReactNode {
       );
     case 'query':
       return <Query {...body} />;
+    case 'keystore':
+      return <Keystore {...body} />;
     case 'testFailed':
       return (
         <>
@@ -77,6 +79,25 @@ function Query({
           {t('{count} dòng', { count: rows ?? 0 })} · {formatMs(elapsed)}
         </span>
       )}
+    </>
+  );
+}
+
+function Keystore({
+  store,
+  item,
+  what,
+  status,
+  elapsed,
+  error,
+}: Extract<ConsoleBody, { type: 'keystore' }>) {
+  return (
+    <>
+      <span className={styles.about}>{item ? `${store} → ${item}` : store}</span>{' '}
+      <LongText text={what} limit={LONG} />{' '}
+      {status !== null && <span className={styles.about}>{status}</span>}{' '}
+      {error && <span className={styles.failure}>{sentence(error)}</span>}{' '}
+      <span className={styles.about}>{formatMs(elapsed)}</span>
     </>
   );
 }

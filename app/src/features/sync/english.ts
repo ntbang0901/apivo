@@ -57,7 +57,6 @@ export const english: Dictionary = {
   'Đăng xuất và bỏ server khỏi máy này.': 'Sign out and remove the server from this computer.',
   'Bỏ server': 'Remove server',
   'Chưa bỏ được': 'Could not remove it',
-  'Chưa đăng xuất được': 'Could not sign out',
   'Đăng nhập: {name}': 'Signed in as {name}',
   'Bỏ…': 'Remove…',
   'Cách nghe tin từ server': 'How to hear from the server',

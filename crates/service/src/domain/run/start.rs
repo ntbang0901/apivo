@@ -142,6 +142,7 @@ pub(crate) async fn launch(
         .await?;
     // Từ đây câu hỏi nào của lần chạy này cũng nói rõ nó thuộc lần nào.
     let _ = replies.run.set(entry.id);
+    let _ = replies.vault.outside.send.set(format!("run-{}", entry.id));
     ctx.emit(AppEvent::RunStarted {
         entry: entry.clone(),
     });

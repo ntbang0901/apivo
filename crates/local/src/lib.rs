@@ -57,8 +57,8 @@ pub use syncing::{LogRow, SyncLink, SyncRow, SyncRows};
 pub use tokens::TokenRow;
 pub use trash::TrashEntry;
 pub use vault::{
-    NewVaultItem, VaultChange, VaultGrant, VaultItem, VaultKeyState, check_vault_name,
-    new_recovery_code, open_with, seal_with, vault_name,
+    NewVaultItem, NewVaultStore, StoreSecret, VaultChange, VaultGrant, VaultItem, VaultKeyState,
+    VaultLink, VaultStore, check_vault_name, new_recovery_code, open_with, seal_with, vault_name,
 };
 pub use workspaces::{Handover, LocalData, WorkspaceRow};
 
@@ -69,7 +69,7 @@ pub const DATABASE: &str = "s1post.db";
 const BUSY: Duration = Duration::from_secs(5);
 
 /// Mỗi phần tử đưa dữ liệu lên thêm một phiên bản. Chỉ thêm vào cuối, không sửa cái đã phát hành.
-const MIGRATIONS: [&str; 16] = [
+const MIGRATIONS: [&str; 17] = [
     include_str!("schema/1.sql"),
     include_str!("schema/2.sql"),
     include_str!("schema/3.sql"),
@@ -86,6 +86,7 @@ const MIGRATIONS: [&str; 16] = [
     include_str!("schema/14.sql"),
     include_str!("schema/15.sql"),
     include_str!("schema/16.sql"),
+    include_str!("schema/17.sql"),
 ];
 
 #[derive(Debug, thiserror::Error)]
@@ -102,6 +103,12 @@ pub enum DbError {
     NameTaken(String),
     #[error("mục này không còn trong két")]
     NoVaultItem,
+    #[error("đã có kho tên \"{0}\"")]
+    StoreNameTaken(String),
+    #[error("kết nối tới kho này đã bị xóa")]
+    NoVaultStore,
+    #[error("mục \"{0}\" lấy từ kho ngoài nên script không sửa được")]
+    Linked(String),
     #[error(transparent)]
     Key(#[from] KeyError),
 }

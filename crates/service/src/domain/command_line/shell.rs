@@ -19,7 +19,7 @@ const PATIENCE: Duration = Duration::from_secs(5);
 const MARK: &str = "<s1post>";
 
 /// App mở từ Finder không có `PATH` mà terminal có, nên phải hỏi chính shell.
-pub(super) fn search_path(shell: &Shell) -> Vec<PathBuf> {
+pub(crate) fn search_path(shell: &Shell) -> Vec<PathBuf> {
     let asked = program(shell).and_then(|shell| ask(&shell, PATIENCE));
     let path = asked.or_else(|| env::var_os("PATH")).unwrap_or_default();
     env::split_paths(&path).collect()

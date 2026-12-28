@@ -22,6 +22,8 @@ pub enum ErrorCode {
     Locked,
     /// Két bí mật đang chờ mật khẩu.
     VaultLocked,
+    /// Kho ngoài cần người đăng nhập. `detail.store` là ID của kết nối.
+    KeystoreSignIn,
     Internal,
 }
 
@@ -101,8 +103,11 @@ impl From<DbError> for ApiError {
     fn from(error: DbError) -> Self {
         let code = match error {
             DbError::Unsealable | DbError::Key(_) => ErrorCode::Locked,
-            DbError::Newer | DbError::NameTaken(_) => ErrorCode::Refused,
-            DbError::NoVaultItem => ErrorCode::NotFound,
+            DbError::Newer
+            | DbError::NameTaken(_)
+            | DbError::StoreNameTaken(_)
+            | DbError::Linked(_) => ErrorCode::Refused,
+            DbError::NoVaultItem | DbError::NoVaultStore => ErrorCode::NotFound,
             DbError::Sqlite(_) | DbError::Json(_) => ErrorCode::Internal,
         };
         Self::new(code, error.to_string())

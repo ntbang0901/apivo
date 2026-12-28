@@ -7,16 +7,18 @@ pub(crate) mod grants;
 mod items;
 mod lock;
 mod name;
+mod stores;
 
 use rusqlite::{Connection, OptionalExtension, params};
 
 use crate::{Db, DbError, Key, KeyError};
 
 pub use grants::VaultGrant;
-pub use items::{NewVaultItem, VaultChange, VaultItem};
+pub use items::{NewVaultItem, VaultChange, VaultItem, VaultLink};
 use lock::Lock;
 pub use lock::{new_recovery_code, open_with, seal_with};
 pub use name::{check_vault_name, vault_name};
+pub use stores::{NewVaultStore, StoreSecret, VaultStore};
 
 const APP: &str = "app";
 const PASSWORD: &str = "password";
@@ -124,14 +126,17 @@ impl Db {
         Ok(())
     }
 
-    /// Bỏ khóa và mọi giá trị, giữ lại tên, ghi chú và tên miền để người dùng nhập lại.
+    /// Bỏ khóa và mọi giá trị, giữ lại tên, ghi chú và tên miền để người dùng nhập lại. Kết nối tới kho
+    /// ngoài và liên kết cũng ở lại, còn khóa đăng nhập và phiên thì không.
     pub fn reset_vault(&self) -> Result<(), DbError> {
         {
             let mut connection = self.lock();
             let change = connection.transaction()?;
             change.execute("DELETE FROM vault_key", [])?;
             change.execute("DELETE FROM vault_item WHERE removed_at IS NOT NULL", [])?;
+            change.execute("DELETE FROM vault_store WHERE removed_at IS NOT NULL", [])?;
             change.execute("UPDATE vault_item SET sealed = NULL", [])?;
+            change.execute("UPDATE vault_store SET sealed = NULL, session = NULL", [])?;
             change.commit()?;
         }
         self.flush()

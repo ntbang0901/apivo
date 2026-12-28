@@ -19,6 +19,7 @@ import { addItem } from './ItemDialog';
 import { ItemTable } from './ItemTable';
 import { LockBar } from './LockBar';
 import { type Order, type Show, shownItems } from './rows';
+import { StoreList } from './stores/StoreList';
 import { useVaultUses } from './uses';
 import styles from './VaultTab.module.css';
 import { useVaultView } from './view';
@@ -47,6 +48,8 @@ export function VaultTab() {
       {state && items ? (
         view === 'grants' ? (
           <GrantList />
+        ) : view === 'stores' ? (
+          <StoreList />
         ) : (
           <Items items={items} isShown={isShown} />
         )
@@ -72,10 +75,12 @@ function Items({ items, isShown }: { items: VaultItemView[]; isShown: boolean })
   const [order, setOrder] = useMemory<Order>('vault order', BY_NAME, 'app');
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   const uses = useVaultUses(isShown);
+  const store = useVaultView((view) => view.store);
   const search = (query: string) => useVaultSearch.setState({ query });
   if (!items.length) return <Nothing />;
 
-  const shown = shownItems(items, { query, show, order });
+  const shown = shownItems(items, { query, show, order, store });
+  const storeName = items.find((item) => item.store === store)?.storeName;
   // Mục đã bị lọc ra khỏi màn hình thì không được xóa hay xuất theo.
   const chosen = shown.filter(({ id }) => picked.has(id));
   const remove = async () => {
@@ -100,9 +105,17 @@ function Items({ items, isShown }: { items: VaultItemView[]; isShown: boolean })
             { value: 'all', label: t('Tất cả') },
             { value: 'empty', label: t('Chưa có giá trị') },
             { value: 'off', label: t('Đang tắt') },
+            ...(items.some((item) => item.store !== null)
+              ? [{ value: 'linked' as const, label: t('Từ kho ngoài') }]
+              : []),
           ]}
           onChange={setShow}
         />
+        {store !== null && (
+          <Button size="sm" icon={X} onClick={() => useVaultView.setState({ store: null })}>
+            {t('Chỉ kho “{name}”', { name: storeName ?? '' })}
+          </Button>
+        )}
         <span className={styles.space} />
         {chosen.length > 0 ? (
           <>
@@ -148,6 +161,7 @@ function Items({ items, isShown }: { items: VaultItemView[]; isShown: boolean })
               onClick={() => {
                 search('');
                 setShow('all');
+                useVaultView.setState({ store: null });
               }}
             >
               {t('Hiện tất cả')}

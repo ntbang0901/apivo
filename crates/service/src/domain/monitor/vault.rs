@@ -51,6 +51,17 @@ pub(crate) fn refresh(app: &App, vault: &Key) -> Result<(), DbError> {
     Ok(())
 }
 
+/// Bỏ mọi bản chép của một mục.
+pub(crate) fn drop_copies(app: &App, item: &str) -> Result<(), DbError> {
+    let db = app.db();
+    for (owner, copied) in db.monitor_copies()? {
+        if copied == item {
+            db.remove_secret(&owner, item)?;
+        }
+    }
+    Ok(())
+}
+
 /// Tên những mục đã chép cho monitor này.
 pub(super) fn names(ctx: &Ctx, monitor: &str) -> Result<Vec<String>, ApiError> {
     let db = ctx.db();
@@ -89,6 +100,11 @@ pub(super) async fn allow(ctx: Ctx, params: AllowVault) -> Result<(), ApiError> 
             let item = item.filter(|item| item.has_value).ok_or_else(|| {
                 ApiError::refused(format!("két không có giá trị cho mục \"{name}\""))
             })?;
+            if item.link.is_some() {
+                return Err(ApiError::refused(format!(
+                    "\"{name}\" comes from an external store, so a monitor can't keep a copy of it. The value is fetched on each run, which needs the vault unlocked or without a password"
+                )));
+            }
             items.push(item.id);
         }
         let owner = copy_owner(&ctx.space()?.id, &id);

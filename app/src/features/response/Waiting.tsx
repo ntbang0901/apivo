@@ -18,10 +18,13 @@ export function Waiting({ id }: { id: string }) {
     return () => clearInterval(timer);
   }, []);
   const connecting = sending?.connecting;
+  const store = sending?.stores?.[0];
   return (
     <div className={styles.middle}>
       <div role="status" className={styles.what}>
-        {connecting ? (
+        {store ? (
+          <p>{t('Đang lấy giá trị từ kho “{store}”…', { store })}</p>
+        ) : connecting ? (
           <Connecting key={connecting} to={connecting} />
         ) : (
           <p>

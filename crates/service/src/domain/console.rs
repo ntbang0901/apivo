@@ -70,6 +70,18 @@ pub enum ConsoleBody {
         elapsed: u32,
         error: Option<String>,
     },
+    /// Một lượt gọi thật tới kho ngoài. Không có body hay header, vì chúng chứa token.
+    Keystore {
+        /// Tên kết nối.
+        store: String,
+        /// Mục trong két đang cần.
+        item: Option<String>,
+        what: String,
+        status: Option<u16>,
+        /// Mili giây.
+        elapsed: u32,
+        error: Option<String>,
+    },
     ScriptError {
         problem: ScriptProblem,
     },
