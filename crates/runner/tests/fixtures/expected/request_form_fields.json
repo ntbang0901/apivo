@@ -1,7 +1,7 @@
 [
  {
   "name": "a file field with an empty src string sends an empty file",
-  "warnings": ["ô \"f\" chưa chọn file nên gửi file trống"],
+  "warnings": ["no file is selected for \"f\", so an empty file was sent"],
   "files": {"a.txt":"nội dung","b.json":"{}"},
   "collection": {
    "item": [
@@ -48,7 +48,7 @@
  },
  {
   "name": "a file field whose src is an empty variable sends an empty file",
-  "warnings": ["ô \"f\" chưa chọn file nên gửi file trống"],
+  "warnings": ["no file is selected for \"f\", so an empty file was sent"],
   "environment": [{"key":"path","value":""}],
   "files": {"a.txt":"nội dung","b.json":"{}"},
   "collection": {
@@ -95,7 +95,7 @@
  },
  {
   "name": "no file chosen raises a warning",
-  "warnings": ["ô \"f\" chưa chọn file nên gửi file trống"],
+  "warnings": ["no file is selected for \"f\", so an empty file was sent"],
   "files": {"a.txt":"nội dung","b.json":"{}"},
   "collection": {
    "item": [
@@ -142,7 +142,7 @@
  },
  {
   "name": "no file chosen but name and type set",
-  "warnings": ["ô \"f\" chưa chọn file nên gửi file trống"],
+  "warnings": ["no file is selected for \"f\", so an empty file was sent"],
   "files": {"a.txt":"nội dung","b.json":"{}"},
   "collection": {
    "item": [

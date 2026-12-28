@@ -44,9 +44,9 @@
    "console": [],
    "scriptErrors": [],
    "networkErrors": [
-    {"item":"0 pm.request.url = '';","code":"URL trống"},
-    {"item":"0 pm.request.url = null;","code":"URL trống"},
-    {"item":"0 delete pm.request.url;","code":"URL trống"}
+    {"item":"0 pm.request.url = '';","code":"the URL is empty"},
+    {"item":"0 pm.request.url = null;","code":"the URL is empty"},
+    {"item":"0 delete pm.request.url;","code":"the URL is empty"}
    ],
    "visualizers": [],
    "collection": [],

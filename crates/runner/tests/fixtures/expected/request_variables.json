@@ -40,7 +40,7 @@
  },
  {
   "name": "a name declared twice in one scope",
-  "warnings": ["biến chưa khai báo: hidden"],
+  "warnings": ["undeclared variables: hidden"],
   "environment": [
    {"key":"last","value":"1"},
    {"key":"last","value":"2"},

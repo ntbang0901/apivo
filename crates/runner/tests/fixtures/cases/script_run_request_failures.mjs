@@ -37,7 +37,7 @@ export default [
       requests[1].line = requests[1].line.replace('own=con', 'own={{own}}');
       console[1][6] = false;
     },
-    warnings: ['biến chưa khai báo: own'],
+    warnings: ['undeclared variables: own'],
   },
   {
     ...all('the sub-request gets collection auth and can set cookies', [parent("const r = await pm.execution.runRequest('con'); console.log(r.code);"), get('con')], {
@@ -49,7 +49,7 @@ export default [
   },
   {
     ...all('the sub-request\'s pre-request script fails', [parent(), get('con', { prerequest: "throw new Error('hỏng trước');", test: "pm.test('của con', () => {});" })]),
-    warnings: ['script chạy trước đã hỏng nên request không được gửi'],
+    warnings: ['the pre-request script failed, so the request was not sent'],
   },
   all('the sub-request cannot connect', [parent(), get('con', { test: "console.log('script sau của con');" }, 'http://127.0.0.1:1/con')]),
 ];

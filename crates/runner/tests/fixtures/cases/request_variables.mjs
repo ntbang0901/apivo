@@ -14,7 +14,7 @@ export default [
   },
   {
     name: 'a name declared twice in one scope',
-    warnings: ['biến chưa khai báo: hidden'],
+    warnings: ['undeclared variables: hidden'],
     environment: [v('last', '1'), v('last', '2'), v('first', '1'), v('first', '2', off), v('second', '1', off), v('second', '2')],
     collection: {
       variable: [v('col', '1'), v('col', '2'), v('hidden', '1', off)],

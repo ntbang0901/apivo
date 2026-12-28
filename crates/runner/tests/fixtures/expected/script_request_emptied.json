@@ -67,7 +67,7 @@
    "tests": [],
    "console": [],
    "scriptErrors": [],
-   "networkErrors": [{"item":"0 url","code":"URL trống"}],
+   "networkErrors": [{"item":"0 url","code":"the URL is empty"}],
    "visualizers": [],
    "collection": [],
    "environment": [],

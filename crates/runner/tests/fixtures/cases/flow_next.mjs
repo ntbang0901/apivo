@@ -55,7 +55,7 @@ export default [
   {
     name: 'an unknown name ends this iteration, the next still runs',
     iterations: 2,
-    warnings: Array(2).fill('setNextRequest chỉ tới "không có" nhưng lần chạy này không có request đó, nên vòng lặp dừng ở đây'),
+    warnings: Array(2).fill('setNextRequest points at "không có" but this run has no such request, so the iteration stops here'),
     collection: { item: [get('A', after(next('không có'))), get('B')] },
   },
   {

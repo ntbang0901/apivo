@@ -471,7 +471,7 @@
      "item": "0 A",
      "name": "bất đồng bộ",
      "status": "failed",
-     "error": {"name":"TimeoutError","message":"test không bao giờ xong: hàm done() không được gọi, hoặc Promise không kết thúc"}
+     "error": {"name":"TimeoutError","message":"the test never finished: done() was not called, or a Promise never settled"}
     },
     {"item":"0 A","name":"sau","status":"passed","error":null}
    ],

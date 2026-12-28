@@ -349,8 +349,8 @@
   "name": "an unknown name ends this iteration, the next still runs",
   "iterations": 2,
   "warnings": [
-   "setNextRequest chỉ tới \"không có\" nhưng lần chạy này không có request đó, nên vòng lặp dừng ở đây",
-   "setNextRequest chỉ tới \"không có\" nhưng lần chạy này không có request đó, nên vòng lặp dừng ở đây"
+   "setNextRequest points at \"không có\" but this run has no such request, so the iteration stops here",
+   "setNextRequest points at \"không có\" but this run has no such request, so the iteration stops here"
   ],
   "collection": {
    "item": [

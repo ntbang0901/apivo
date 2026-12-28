@@ -6,7 +6,7 @@ const file = (more) => ({ key: 'f', type: 'file', ...more });
 const notChosen = {
   ours: (expected) => { expected.console = []; },
   why: 's1post raises a warning instead of a console line, since warnings are in every report type',
-  warnings: ['ô "f" chưa chọn file nên gửi file trống'],
+  warnings: ['no file is selected for "f", so an empty file was sent'],
 };
 
 export default [

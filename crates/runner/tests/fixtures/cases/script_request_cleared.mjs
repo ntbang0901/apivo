@@ -15,7 +15,7 @@ export default [
     ...list('without a url nothing is sent', ...["= ''", '= null'].map((value) => edit(`pm.request.url ${value};`)), edit('delete pm.request.url;')),
     why: 'Postman has no error code for an empty URL; s1post says why it was not sent',
     ours: ({ networkErrors }) => {
-      for (const error of networkErrors) error.code = 'URL trống';
+      for (const error of networkErrors) error.code = 'the URL is empty';
     },
   },
   list('without a method GET is sent', edit('pm.request.method = null;'), edit('delete pm.request.method;')),

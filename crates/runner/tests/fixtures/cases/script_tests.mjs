@@ -11,7 +11,7 @@ const one = (name, lines, more = {}) => ({
 /** Each line is a pm.test named after itself. */
 const each = (...codes) => codes.map((code) => `pm.test(${JSON.stringify(code)}, () => { ${code}; });`);
 const wait = 'const wait = (value) => new Promise((resolve) => setTimeout(() => resolve(value), 5));';
-const never = { name: 'TimeoutError', message: 'test không bao giờ xong: hàm done() không được gọi, hoặc Promise không kết thúc' };
+const never = { name: 'TimeoutError', message: 'the test never finished: done() was not called, or a Promise never settled' };
 
 export default [
   one('repeated name, empty name, no function, skip, index', [
@@ -117,7 +117,7 @@ export default [
   one('jsonBody given an object always passes, with a warning', ["pm.test('sai mà vẫn đạt', () => pm.response.to.have.jsonBody({ id: 8 }));"], {
     why: 'Keeps Postman\'s result but says so, since the assertion does nothing',
     ours: ({ console }) => {
-      console.push(['warn', 'jsonBody(object) luôn đạt, giống Postman. Muốn so nội dung thì dùng pm.expect(pm.response.json()).to.eql(...).']);
+      console.push(['warn', 'jsonBody(object) always passes. To compare content use pm.expect(pm.response.json()).to.eql(...).']);
     },
   }),
 ];

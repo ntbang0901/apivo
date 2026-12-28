@@ -12,6 +12,6 @@ const flow = (name, url, reason) => ({
 });
 
 export default [
-  flow('host holding {{variable}}: the test script still runs', '{{chua_khai_bao}}/x', 'URL không hợp lệ: tên máy chủ dùng biến chưa có giá trị: {{chua_khai_bao}}'),
-  flow('empty URL: the test script still runs', '', 'URL trống'),
+  flow('host holding {{variable}}: the test script still runs', '{{chua_khai_bao}}/x', 'invalid URL: the host name uses a variable with no value: {{chua_khai_bao}}'),
+  flow('empty URL: the test script still runs', '', 'the URL is empty'),
 ];

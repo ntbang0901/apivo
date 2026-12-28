@@ -104,8 +104,8 @@
    "console": [],
    "scriptErrors": [],
    "networkErrors": [
-    {"item":"0 1","code":"không mở được file mat.txt: không có file này"},
-    {"item":"0 2","code":"không mở được file mat.txt: không có file này"}
+    {"item":"0 1","code":"could not open file mat.txt: no such file"},
+    {"item":"0 2","code":"could not open file mat.txt: no such file"}
    ],
    "visualizers": [],
    "collection": [],

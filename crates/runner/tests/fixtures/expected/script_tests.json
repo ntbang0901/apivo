@@ -941,13 +941,13 @@
      "item": "0 a",
      "name": "quên done",
      "status": "failed",
-     "error": {"name":"TimeoutError","message":"test không bao giờ xong: hàm done() không được gọi, hoặc Promise không kết thúc"}
+     "error": {"name":"TimeoutError","message":"the test never finished: done() was not called, or a Promise never settled"}
     },
     {
      "item": "0 a",
      "name": "Promise treo",
      "status": "failed",
-     "error": {"name":"TimeoutError","message":"test không bao giờ xong: hàm done() không được gọi, hoặc Promise không kết thúc"}
+     "error": {"name":"TimeoutError","message":"the test never finished: done() was not called, or a Promise never settled"}
     },
     {"item":"0 a","name":"sau","status":"passed","error":null},
     {"item":"0 b","name":"request sau","status":"passed","error":null}
@@ -1184,7 +1184,7 @@
    "console": [
     [
      "warn",
-     "jsonBody(object) luôn đạt, giống Postman. Muốn so nội dung thì dùng pm.expect(pm.response.json()).to.eql(...)."
+     "jsonBody(object) always passes. To compare content use pm.expect(pm.response.json()).to.eql(...)."
     ]
    ],
    "scriptErrors": [],

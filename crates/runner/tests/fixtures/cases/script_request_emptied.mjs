@@ -9,7 +9,7 @@ export default [
     name: 'url, method and headers assigned from unset variables become empty, not the old value',
     why: 'Postman has no error code for an empty URL; s1post says why it was not sent',
     ours: ({ networkErrors }) => {
-      networkErrors[0].code = 'URL trống';
+      networkErrors[0].code = 'the URL is empty';
     },
     collection: {
       item: ['url', 'method', 'headers'].map((part) =>

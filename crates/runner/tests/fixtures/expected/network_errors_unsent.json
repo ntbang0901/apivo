@@ -40,10 +40,10 @@
    "console": [["log","A","undefined"],["log","B","undefined"],["log","cuối",200]],
    "scriptErrors": [],
    "networkErrors": [
-    {"item":"0 A","code":"URL trống"},
+    {"item":"0 A","code":"the URL is empty"},
     {
      "item": "0 B",
-     "code": "URL không hợp lệ: cổng phải là số từ 0 đến 65535. Nếu mật khẩu trong URL có ký tự / ? # @ thì viết thành %2F %3F %23 %40"
+     "code": "invalid URL: the port must be a number from 0 to 65535. If the password in the URL has / ? # @, write them as %2F %3F %23 %40"
     }
    ],
    "visualizers": [],
@@ -91,7 +91,7 @@
    "networkErrors": [
     {
      "item": "0 A",
-     "code": "URL không hợp lệ: cổng phải là số từ 0 đến 65535. Nếu mật khẩu trong URL có ký tự / ? # @ thì viết thành %2F %3F %23 %40"
+     "code": "invalid URL: the port must be a number from 0 to 65535. If the password in the URL has / ? # @, write them as %2F %3F %23 %40"
     }
    ],
    "visualizers": [],

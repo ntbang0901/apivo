@@ -4,7 +4,7 @@ import { script } from '../helpers.mjs';
 const one = (name, listen, exec, { items = [], request = '__BASE__/a', ...rest } = {}) => ({ name, ...rest, collection: { item: [{ name: 'A', event: [script(listen, ...[exec].flat())], request }, ...items] } });
 const show = (...names) => ({ name: 'B', event: [script('prerequest', "console.log('B', " + names.map((n) => "pm.environment.get('" + n + "')").join(', ') + ');')], request: '__BASE__/b' });
 const json = (body) => ({ headers: [['Content-Type', 'application/json']], body });
-const never = 'test không bao giờ xong: hàm done() không được gọi, hoặc Promise không kết thúc';
+const never = 'the test never finished: done() was not called, or a Promise never settled';
 
 export default [
   one('an error at top level while timers are pending', 'test', "pm.test('trước', () => {}); setTimeout(() => { console.log('timer'); pm.environment.set('muon', 1); pm.test('trong timer', () => {}); }, 20); pm.environment.set('som', 1); throw new Error('giữa chừng');", { items: [show('som', 'muon')] }),

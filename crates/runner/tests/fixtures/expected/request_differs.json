@@ -531,9 +531,9 @@
    "console": [],
    "scriptErrors": [],
    "networkErrors": [
-    {"item":"0 1","code":"URL không hợp lệ: tên máy chủ dùng biến chưa có giá trị: {{thieu}}"},
-    {"item":"0 2","code":"URL không hợp lệ: cổng dùng biến chưa có giá trị: {{thieu}}"},
-    {"item":"0 3","code":"URL không hợp lệ: giao thức dùng biến chưa có giá trị: {{thieu}}"}
+    {"item":"0 1","code":"invalid URL: the host name uses a variable with no value: {{thieu}}"},
+    {"item":"0 2","code":"invalid URL: the port uses a variable with no value: {{thieu}}"},
+    {"item":"0 3","code":"invalid URL: the protocol uses a variable with no value: {{thieu}}"}
    ],
    "visualizers": [],
    "collection": [],

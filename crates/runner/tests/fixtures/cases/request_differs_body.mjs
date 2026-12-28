@@ -25,7 +25,7 @@ export default [
     ours: (expected) => {
       expected.requests = [];
       expected.console = [];
-      expected.networkErrors = ['1', '2'].map((name) => ({ item: `0 ${name}`, code: 'không mở được file mat.txt: không có file này' }));
+      expected.networkErrors = ['1', '2'].map((name) => ({ item: `0 ${name}`, code: 'could not open file mat.txt: no such file' }));
     },
     files: { 'a.txt': 'x' },
     collection: items(form([f('a', '1'), file(['a.txt', 'mat.txt'])]), post({ mode: 'file', file: { src: 'mat.txt' } }, { key: 'Content-Type', value: 'x/y' })),
