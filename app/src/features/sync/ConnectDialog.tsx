@@ -1,6 +1,6 @@
 import { type ReactNode, useState } from 'react';
 import { LINK_SCHEME } from '@/brand/name';
-import type { Peeked, ServerView } from '@/engine/api';
+import type { MovedServer, Peeked, ServerView } from '@/engine/api';
 import { call, errorMessage } from '@/engine/client';
 import { t } from '@/i18n';
 import { Dialog } from '@/ui/Dialog';
@@ -30,7 +30,12 @@ export function openSignIn(known: Known): Promise<unknown> {
 
 type Step =
   | { at: 'server' }
-  | { at: 'login'; server: Pick<Peeked, 'address' | 'pin'>; known: string | null }
+  | {
+      at: 'login';
+      server: Pick<Peeked, 'address' | 'pin'>;
+      known: string | null;
+      moved: MovedServer | null;
+    }
   | { at: 'workspace'; server: ServerView };
 
 /** Vân tay chia thành từng cặp, để so bằng mắt. */
@@ -44,7 +49,7 @@ interface Props {
 
 function Connect({ invite, known, close }: Props) {
   const [step, setStep] = useState<Step>(
-    known ? { at: 'login', server: known, known: null } : { at: 'server' },
+    known ? { at: 'login', server: known, known: null, moved: null } : { at: 'server' },
   );
   const [text, setText] = useState(invite);
   const [peeked, setPeeked] = useState<Peeked | null>(null);
@@ -67,7 +72,8 @@ function Connect({ invite, known, close }: Props) {
       setBusy(false);
     }
   };
-  const toLogin = (found: Peeked) => setStep({ at: 'login', server: found, known: found.known });
+  const toLogin = (found: Peeked) =>
+    setStep({ at: 'login', server: found, known: found.known, moved: found.moved });
   const look = () =>
     attempt(async () => {
       if (peeked) return toLogin(peeked);
@@ -164,6 +170,22 @@ function Connect({ invite, known, close }: Props) {
     children: (
       <>
         <span className={styles.address}>{step.server.address}</span>
+        {step.moved && (
+          <Banner kind="warn">
+            {t(
+              'Nơi này tự nhận là server bạn đã thêm ở {from}, nhưng địa chỉ hay chứng chỉ đã khác. Chỉ đăng nhập khi chủ server báo cho bạn về việc đổi này.',
+              { from: step.moved.from },
+            )}
+            {step.moved.workspaces.length > 0 && (
+              <>
+                {' '}
+                {t('{names} sẽ đồng bộ với địa chỉ mới.', {
+                  names: step.moved.workspaces.join(', '),
+                })}
+              </>
+            )}
+          </Banner>
+        )}
         <TextField
           label={t('Tên đăng nhập')}
           value={login}

@@ -118,6 +118,9 @@ export const english: Dictionary = {
   'Xem thứ đã xóa trong thùng rác': 'See deleted things in the trash',
   'Workspace chỉ được xem một phần': 'Partly shared workspace',
   'Đã tải workspace về': 'Downloaded the workspace',
+  'Nơi này tự nhận là server bạn đã thêm ở {from}, nhưng địa chỉ hay chứng chỉ đã khác. Chỉ đăng nhập khi chủ server báo cho bạn về việc đổi này.':
+    'This place says it is the server you added at {from}, but the address or certificate is different. Sign in only if the server owner told you about the change.',
+  '{names} sẽ đồng bộ với địa chỉ mới.': '{names} will sync with the new address.',
   'Đã nối với server': 'Connected to the server',
   'Đưa lên mới': 'Upload as new',
   'Nối với bản có sẵn': 'Join an existing one',

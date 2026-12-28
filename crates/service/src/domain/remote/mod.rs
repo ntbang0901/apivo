@@ -56,12 +56,6 @@ fn view(ctx: &Ctx, row: RemoteRow) -> Result<ServerView, ApiError> {
     let account = sessions
         .into_iter()
         .find(|session| session.remote == row.id);
-    let links = ctx.db().sync_links()?;
-    let known = ctx.db().workspaces()?;
-    let workspaces = (links.iter().filter(|link| link.remote == row.id))
-        .filter_map(|link| known.iter().find(|one| one.id == link.workspace))
-        .map(|one| one.name.clone())
-        .collect();
     Ok(ServerView {
         pin: row.pin.as_deref().map(hex),
         account: account.map(|session| Account {
@@ -69,11 +63,21 @@ fn view(ctx: &Ctx, row: RemoteRow) -> Result<ServerView, ApiError> {
             login: session.login,
             name: session.name,
         }),
+        workspaces: linked_names(ctx, &row.id)?,
         id: row.id,
         name: row.name,
         address: row.address,
-        workspaces,
     })
+}
+
+/// Tên những workspace trên máy này đang nối với server `remote`.
+fn linked_names(ctx: &Ctx, remote: &str) -> Result<Vec<String>, ApiError> {
+    let links = ctx.db().sync_links()?;
+    let known = ctx.db().workspaces()?;
+    Ok((links.iter().filter(|link| link.remote == remote))
+        .filter_map(|link| known.iter().find(|one| one.id == link.workspace))
+        .map(|one| one.name.clone())
+        .collect())
 }
 
 async fn list(ctx: Ctx, _: Nothing) -> Result<Vec<ServerView>, ApiError> {
@@ -98,6 +102,16 @@ struct Peeked {
     unconfirmed: bool,
     /// Tên server này đã được thêm từ trước.
     known: Option<String>,
+    /// Có khi nơi này tự xưng là một server đã biết mà không có gì chứng minh.
+    moved: Option<MovedServer>,
+}
+
+/// Đăng nhập là những workspace đang nối với server cũ chuyển sang nói chuyện với địa chỉ này.
+#[derive(Serialize, TS)]
+struct MovedServer {
+    /// Địa chỉ đang nhớ của server đó.
+    from: String,
+    workspaces: Vec<String>,
 }
 
 fn hex(bytes: &[u8]) -> String {
@@ -152,15 +166,32 @@ async fn peek(ctx: Ctx, params: Peek) -> Result<Peeked, ApiError> {
         hello => hello.map_err(failure)?,
     };
     let known = ctx.db().remotes()?;
+    let known = known.into_iter().find(|row| row.id == hello.server);
+    let address = server.address.to_string();
+    let moved = match &known {
+        Some(old) if !is_same_place(old, &address, server.pin) => Some(MovedServer {
+            from: old.address.clone(),
+            workspaces: linked_names(&ctx, &old.id)?,
+        }),
+        _ => None,
+    };
     Ok(Peeked {
-        address: server.address.to_string(),
+        address,
         pin: server.pin.map(|pin| hex(&pin)),
         unconfirmed,
-        known: known
-            .into_iter()
-            .find(|row| row.id == hello.server)
-            .map(|row| row.name),
+        known: known.map(|row| row.name),
+        moved,
     })
+}
+
+/// Mã server là thứ ai hỏi cũng được trả lời, nên không chứng minh gì. Cùng vân tay, hoặc cùng địa
+/// chỉ với chứng chỉ mà hệ điều hành tin, thì mới chắc là nơi cũ.
+fn is_same_place(old: &RemoteRow, address: &str, pin: Option<[u8; 32]>) -> bool {
+    match (&old.pin, pin) {
+        (Some(old), Some(new)) => *old == new,
+        (None, None) => old.address == address,
+        _ => false,
+    }
 }
 
 #[derive(Deserialize, TS)]

@@ -277,3 +277,29 @@ async fn looking_before_joining_writes_nothing() {
     assert_eq!(found["here"], 1, "{found}");
     assert_eq!(fs::read_to_string(&path).unwrap(), typed);
 }
+
+/// Mã server ai hỏi cũng biết, nên một nơi khác xưng cùng mã phải được nói rõ trước khi đăng nhập.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_place_claiming_to_be_a_known_server_is_pointed_out() {
+    let server = TestServer::start().await;
+    let (an, _binh, id) = pair(&server).await;
+    let same = an
+        .call("remote.peek", json!({ "text": link(&server) }))
+        .await;
+    assert_eq!(same["moved"], Value::Null, "{same}");
+
+    let db = rusqlite::Connection::open(an.data_dir().join("s1post.db")).unwrap();
+    db.execute(
+        "UPDATE remote SET address = 'https://that.test/', pin = x'07' WHERE id = ?1",
+        [&id],
+    )
+    .unwrap();
+    let other = an
+        .call("remote.peek", json!({ "text": link(&server) }))
+        .await;
+    assert_eq!(
+        other["moved"],
+        json!({ "from": "https://that.test/", "workspaces": ["Kho"] }),
+        "{other}"
+    );
+}
