@@ -12,6 +12,7 @@ mod find;
 mod lint;
 mod merge;
 mod pick;
+mod spots;
 mod tree;
 mod workspace;
 
@@ -38,6 +39,7 @@ pub use find::SplitKey;
 pub use lint::{Finding, FindingCode, Fix, apply_fix, lint, lint_text};
 pub use merge::{Merged, merge, merge_content, merge_lines};
 pub use pick::{Picked, passed_over, picks};
+pub use spots::{Spot, Step, choose};
 pub use tree::{Tree, id_from, new_id};
 pub use workspace::{
     Change, Content, Entry, GLOBALS, MANIFEST, MONITOR_KIND, MONITORS, Manifest, MonitorEntry,

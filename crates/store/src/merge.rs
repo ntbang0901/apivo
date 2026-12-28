@@ -173,10 +173,10 @@ fn without_replaced_parts<'a>(base: &Doc, mine: &Doc, theirs: &'a Doc) -> Cow<'a
 }
 
 /// Hai bên sửa cùng một chỗ theo hai cách khác nhau.
-struct Clash;
+pub(crate) struct Clash;
 
 /// `None` là chỗ này không có gì, hoặc đã bị xóa.
-type Side<'a> = Option<&'a Value>;
+pub(crate) type Side<'a> = Option<&'a Value>;
 
 fn values(base: Side, mine: Side, theirs: Side) -> Result<Option<Value>, Clash> {
     if mine == theirs || theirs == base {
@@ -253,7 +253,7 @@ fn lists(base: &[Value], mine: &[Value], theirs: &[Value]) -> Result<Vec<Value>,
 }
 
 /// Thứ tự của `first`, dòng chỉ có ở `second` thì đứng ngay sau dòng nó vẫn đứng sau.
-fn woven(first: &Rows, second: &Rows) -> Vec<String> {
+pub(crate) fn woven(first: &Rows, second: &Rows) -> Vec<String> {
     let mut names = first.names.clone();
     let mut at = 0;
     for name in &second.names {
@@ -268,14 +268,14 @@ fn woven(first: &Rows, second: &Rows) -> Vec<String> {
     names
 }
 
-struct Rows<'a> {
+pub(crate) struct Rows<'a> {
     rows: &'a [Value],
     names: Vec<String>,
 }
 
 impl<'a> Rows<'a> {
     /// Có dòng trùng tên thì không biết dòng nào ứng với dòng nào.
-    fn of(rows: &'a [Value]) -> Result<Self, Clash> {
+    pub(crate) fn of(rows: &'a [Value]) -> Result<Self, Clash> {
         let name = |row: &Value| match row {
             Value::String(text) => Some(text.clone()),
             // Ví dụ có ID, nên bên này đổi tên còn bên kia sửa nội dung vẫn là cùng một ví dụ.
@@ -297,9 +297,15 @@ impl<'a> Rows<'a> {
         self.get(name).is_some()
     }
 
-    fn get(&self, name: &str) -> Side<'a> {
+    pub(crate) fn get(&self, name: &str) -> Side<'a> {
         let at = self.names.iter().position(|known| known == name)?;
         self.rows.get(at)
+    }
+
+    /// Tên những dòng mà `other` cũng có, theo thứ tự ở đây.
+    pub(crate) fn shared_with(&self, other: &Self) -> Vec<&str> {
+        let names = self.names.iter().map(String::as_str);
+        names.filter(|name| other.has(name)).collect()
     }
 
     fn adds_to(&self, base: &Self) -> bool {
