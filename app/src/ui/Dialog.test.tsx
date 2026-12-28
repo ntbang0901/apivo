@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { Dialog } from './Dialog';
+import { ask, DialogHost } from './dialogs';
 import { Select } from './Select';
 import { TextField } from './TextField';
 
@@ -150,6 +151,33 @@ describe('focus after the dialog closes', () => {
     fireEvent.pointerDown(opener);
     fireEvent.click(opener);
     await focused(screen.getByRole('textbox', { name: 'Tên' }));
+    await userEvent.keyboard('{Escape}');
+    await focused(opener);
+  });
+
+  it('stays in a dialog that opens as the one before closes, then goes back to the first opener', async () => {
+    render(
+      <>
+        <button
+          type="button"
+          onClick={async () => {
+            await ask({ title: 'Một', label: 'Tên', initial: 'a' });
+            await ask({ title: 'Hai', label: 'Đường dẫn', initial: 'b' });
+          }}
+        >
+          Mở hai hộp
+        </button>
+        <DialogHost />
+      </>,
+    );
+    const opener = screen.getByRole('button', { name: 'Mở hai hộp' });
+    fireEvent.pointerDown(opener);
+    fireEvent.click(opener);
+    await focused(await screen.findByRole('textbox', { name: 'Tên' }));
+    await userEvent.keyboard('{Enter}');
+    const next = await screen.findByRole('textbox', { name: 'Đường dẫn' });
+    await new Promise((done) => setTimeout(done, 50));
+    expect(next).toHaveFocus();
     await userEvent.keyboard('{Escape}');
     await focused(opener);
   });

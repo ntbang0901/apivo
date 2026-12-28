@@ -58,6 +58,18 @@ function firstFocus(popup: HTMLElement | null, danger: boolean): HTMLElement | n
   );
 }
 
+/** What opened each dialog, for the ones that one dialog opens right as it closes. */
+const openers = new WeakMap<Element, Element | null>();
+
+function stillThere(opener: Element | null): HTMLElement | null {
+  let from: Element | null | undefined = opener;
+  while (from && !from.isConnected) {
+    const dialog: Element | null = from.closest('[data-dialog]');
+    from = dialog && openers.get(dialog);
+  }
+  return from instanceof HTMLElement && from !== document.body ? from : null;
+}
+
 export function Dialog({
   title,
   description,
@@ -80,13 +92,20 @@ export function Dialog({
   // Read before the content mounts: a field with `autoFocus` takes focus before Base UI looks, which
   // then remembers that field as the place to return to.
   const [opener] = useState(actingElement);
+  useEffect(() => {
+    if (popup.current) openers.set(popup.current, opener);
+  }, [opener]);
   const returnTo = () => {
     const now = document.activeElement;
     const isElsewhere = now && now !== document.body && !popup.current?.contains(now);
     if (isElsewhere) return false;
-    return opener instanceof HTMLElement && opener.isConnected && opener !== document.body
-      ? opener
-      : true;
+    const target = stillThere(opener);
+    if (!target) return true;
+    // Base UI would take the focus from a dialog that opens in the same step, so look again first.
+    queueMicrotask(() => {
+      if (document.activeElement === document.body) target.focus({ preventScroll: true });
+    });
+    return false;
   };
   // Lúc hộp mở mà nút chính còn mờ thì chưa có gì nhận phím, phải đợi nó bấm được rồi mới đưa tới.
   useEffect(() => {
