@@ -662,8 +662,7 @@ async fn a_deleted_branch_comes_back_at_the_same_commit() {
         )
         .await;
     assert_eq!(kit.git(&["branch", "--list", "sua-gia"]), "");
-    let back = json!({ "name": "sua-gia", "head": gone["head"], "upstream": null,
-        "pushed": false, "job": "j" });
+    let back = json!({ "name": "sua-gia", "head": gone["head"], "upstream": null, "job": "j" });
     kit.bench.call("git.restoreBranch", back).await;
     assert_eq!(kit.git(&["rev-parse", "sua-gia"]), head);
 }
@@ -700,7 +699,7 @@ async fn the_branch_on_the_remote_goes_only_when_asked_and_can_be_pushed_back() 
     assert_eq!(gone["upstream"], "origin/sua-gia");
     assert_eq!(on_remote(), "");
     let back = json!({ "name": "sua-gia", "head": gone["head"], "upstream": "origin/sua-gia",
-        "pushed": true, "job": "j" });
+        "remoteHead": gone["remoteHead"], "job": "j" });
     kit.bench.call("git.restoreBranch", back).await;
     assert_eq!(kit.git(&["rev-parse", "sua-gia"]), head);
     assert!(on_remote().contains("sua-gia"));
@@ -729,4 +728,104 @@ async fn the_branch_on_the_remote_goes_only_when_asked_and_can_be_pushed_back() 
         kit.git(&["branch", "--list", "sua-gia"])
             .contains("sua-gia")
     );
+}
+
+/// Một repo có remote, và nhánh `sua-gia` đã đẩy lên đó. Trả về thư mục của remote.
+async fn pushed_branch(kit: &Kit) -> std::path::PathBuf {
+    let (_, item) = kit.committed().await;
+    let remote = kit.bench.dir().join("remote.git");
+    kit.git(&["init", "-q", "--bare", remote.to_str().unwrap()]);
+    kit.bench
+        .call("git.addRemote", json!({ "url": remote.to_str().unwrap() }))
+        .await;
+    kit.bench.call("git.push", json!({ "job": "j" })).await;
+    side_branch(kit, &item).await;
+    kit.git(&["push", "-q", "-u", "origin", "sua-gia"]);
+    remote
+}
+
+/// Người khác đẩy thêm một commit lên `sua-gia`.
+fn pushed_by_someone_else(kit: &Kit, remote: &Path) {
+    let clone = kit.bench.dir().join("clone");
+    let url = remote.to_str().unwrap();
+    let args = ["clone", "-q", "-b", "sua-gia", url, "clone"];
+    git(&kit.bench.dir(), &kit.config, &args);
+    fs::write(clone.join("them.txt"), "x").unwrap();
+    git(&clone, &kit.config, &["add", "them.txt"]);
+    git(&clone, &kit.config, &["commit", "-qm", "of someone else"]);
+    git(&clone, &kit.config, &["push", "-q"]);
+}
+
+#[tokio::test]
+async fn commits_only_the_remote_branch_has_are_warned_about_and_come_back() {
+    let kit = Kit::new().await;
+    let remote = pushed_branch(&kit).await;
+    pushed_by_someone_else(&kit, &remote);
+    kit.git(&["fetch", "-q"]);
+    // Commit của nhánh ở máy đã gộp vào `main`, còn commit mới trên remote thì chưa ở đâu cả.
+    kit.git(&["merge", "-q", "sua-gia"]);
+    let theirs = kit.git(&["rev-parse", "origin/sua-gia"]);
+    let loss = kit
+        .bench
+        .call("git.branchLoss", json!({ "name": "sua-gia" }))
+        .await;
+    let expected = json!({ "unmerged": false, "unmergedWithRemote": true,
+        "upstream": "origin/sua-gia" });
+    assert_eq!(loss, expected);
+
+    let params = json!({ "name": "sua-gia", "remote": true, "job": "j" });
+    let gone = kit.bench.call("git.deleteBranch", params).await;
+    let mut back = gone.clone();
+    back["name"] = "sua-gia".into();
+    back["job"] = "j".into();
+    kit.bench.call("git.restoreBranch", back).await;
+    let on_remote = git(&remote, &kit.config, &["rev-parse", "sua-gia"]);
+    assert_eq!(on_remote, theirs);
+}
+
+#[tokio::test]
+async fn a_branch_open_in_another_folder_is_left_alone_on_the_remote_too() {
+    let kit = Kit::new().await;
+    let remote = pushed_branch(&kit).await;
+    let other = kit.bench.dir().join("other-tree");
+    kit.git(&["worktree", "add", "-q", other.to_str().unwrap(), "sua-gia"]);
+    for side in [false, true] {
+        let params = json!({ "name": "sua-gia", "remote": side, "job": "j" });
+        let error = kit.bench.fails("git.deleteBranch", params).await;
+        assert!(error.to_string().contains("another folder"), "{error}");
+    }
+    let listed = git(&remote, &kit.config, &["branch", "--list", "sua-gia"]);
+    assert!(listed.contains("sua-gia"), "{listed}");
+}
+
+#[tokio::test]
+async fn a_stash_does_not_count_as_keeping_the_commits_of_a_branch() {
+    let kit = Kit::new().await;
+    let (_, item) = kit.committed().await;
+    side_branch(&kit, &item).await;
+    kit.git(&["switch", "-q", "sua-gia"]);
+    kit.change(&item, |doc| doc["url"] = "https://cat.test".into())
+        .await;
+    kit.git(&["stash", "push", "-q"]);
+    kit.git(&["switch", "-q", "main"]);
+    let loss = kit
+        .bench
+        .call("git.branchLoss", json!({ "name": "sua-gia" }))
+        .await;
+    assert_eq!(loss["unmerged"], true, "{loss}");
+}
+
+#[tokio::test]
+async fn undo_follows_the_same_branch_again_even_when_its_name_differs() {
+    let kit = Kit::new().await;
+    pushed_branch(&kit).await;
+    kit.git(&["branch", "-q", "--set-upstream-to=origin/main", "sua-gia"]);
+    let params = json!({ "name": "sua-gia", "remote": false, "job": "j" });
+    let gone = kit.bench.call("git.deleteBranch", params).await;
+    let mut back = gone.clone();
+    back["name"] = "sua-gia".into();
+    back["job"] = "j".into();
+    kit.bench.call("git.restoreBranch", back).await;
+    let follows = kit.git(&["rev-parse", "--abbrev-ref", "sua-gia@{upstream}"]);
+    assert_eq!(follows.trim(), "origin/main");
 }

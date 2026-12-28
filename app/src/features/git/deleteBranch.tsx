@@ -34,16 +34,9 @@ export async function deleteBranch(name: string): Promise<boolean> {
     call('git.deleteBranch', { name, remote, job }),
   );
   if (!gone) return false;
-  const { head } = gone.value;
   undoable(t('Đã xóa nhánh {name}', { name }), () =>
     during('branch', t('Chưa tạo lại được nhánh'), (job) =>
-      call('git.restoreBranch', {
-        name,
-        head,
-        upstream: gone.value.upstream,
-        pushed: remote,
-        job,
-      }),
+      call('git.restoreBranch', { name, job, ...gone.value }),
     ),
   );
   return true;

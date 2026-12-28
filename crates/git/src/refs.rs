@@ -85,15 +85,30 @@ impl Git {
         })
     }
 
-    /// Xóa nhánh này, và cả nhánh `leaving` trên remote, thì commit `head` của nó còn nhánh hay tag
-    /// nào giữ không.
+    /// Nhánh đang được mở ở một thư mục làm việc nào đó, nên git không cho xóa.
+    pub fn is_checked_out(&self, branch: &str) -> Result<bool, Error> {
+        let full = format!("refs/heads/{branch}");
+        let out = self.text(&["for-each-ref", "--format=%(worktreepath)", &full])?;
+        Ok(!out.trim().is_empty())
+    }
+
+    /// Xóa nhánh này, và cả nhánh `leaving` trên remote, thì `commit` còn nhánh hay tag nào giữ
+    /// không. Stash và những ref khác không tính, vì chúng bị bỏ lúc nào không hay.
     pub fn is_held(
         &self,
         branch: &str,
-        head: &str,
+        commit: &str,
         leaving: Option<&Tracked>,
     ) -> Result<bool, Error> {
-        let holders = self.text(&["for-each-ref", "--contains", head, "--format=%(refname)"])?;
+        let holders = self.text(&[
+            "for-each-ref",
+            "--contains",
+            commit,
+            "--format=%(refname)",
+            "refs/heads",
+            "refs/remotes",
+            "refs/tags",
+        ])?;
         let own = format!("refs/heads/{branch}");
         let remote = leaving.map(|one| format!("refs/remotes/{}", one.name()));
         Ok(holders
@@ -122,10 +137,17 @@ impl Git {
         Ok(())
     }
 
-    /// Đẩy lại một nhánh đã xóa trên remote. Remote đã có nhánh đó thì không ghi đè.
-    pub fn push_back(&self, remote: &str, branch: &str, limit: Limit<'_>) -> Result<(), Error> {
+    /// Đẩy lại một nhánh đã xóa trên remote, ở đúng `commit` nó đang đứng lúc bị xóa. Remote đã có
+    /// nhánh đó thì không ghi đè.
+    pub fn push_back(
+        &self,
+        remote: &str,
+        branch: &str,
+        commit: &str,
+        limit: Limit<'_>,
+    ) -> Result<(), Error> {
         let full = format!("refs/heads/{branch}");
-        let both = format!("{full}:{full}");
+        let both = format!("{commit}:{full}");
         let lease = format!("--force-with-lease={full}:");
         self.run(&["push", &lease, "--", remote, &both], limit)?;
         Ok(())

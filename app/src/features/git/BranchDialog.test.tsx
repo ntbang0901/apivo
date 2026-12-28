@@ -30,7 +30,7 @@ it('xóa nhánh chưa gộp thì hỏi, cho chọn xóa cả trên remote, rồi
   const engine = fakeEngine({
     'git.branches': () => [{ name: 'fix', current: false, remote: false }],
     'git.branchLoss': () => ({ unmerged: true, unmergedWithRemote: true, upstream: 'origin/fix' }),
-    'git.deleteBranch': () => ({ head: 'abc', upstream: 'origin/fix' }),
+    'git.deleteBranch': () => ({ head: 'abc', upstream: 'origin/fix', remoteHead: 'def' }),
   });
   fillWorld([]);
   render(
@@ -48,6 +48,6 @@ it('xóa nhánh chưa gộp thì hỏi, cho chọn xóa cả trên remote, rồi
   await userEvent.click(await screen.findByRole('button', { name: 'Hoàn tác' }));
   expect(engine.paramsOf('git.deleteBranch')).toMatchObject([{ name: 'fix', remote: true }]);
   expect(engine.paramsOf('git.restoreBranch')).toMatchObject([
-    { name: 'fix', head: 'abc', upstream: 'origin/fix', pushed: true },
+    { name: 'fix', head: 'abc', upstream: 'origin/fix', remoteHead: 'def' },
   ]);
 });

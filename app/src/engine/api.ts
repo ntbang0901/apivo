@@ -1333,7 +1333,18 @@ remote: boolean,
  */
 job: string, };
 
-export type DeletedBranch = { head: string, upstream: string | null, };
+/**
+ * Đủ để tạo lại đúng như trước.
+ */
+export type DeletedBranch = { head: string, 
+/**
+ * Nhánh mà nó đang theo.
+ */
+upstream: string | null, 
+/**
+ * Commit ở đầu nhánh trên remote, khi nhánh đó cũng bị xóa.
+ */
+remoteHead: string | null, };
 
 /**
  * Đủ để người khác tìm ra lỗi trên máy này, và dán được ở nơi công khai.
@@ -4209,9 +4220,9 @@ cut: CutView | null, };
 
 export type RestoreBranch = { name: string, head: string, upstream: string | null, 
 /**
- * Nhánh trên remote cũng đã bị xóa nên phải đẩy lại.
+ * Có thì nhánh trên remote cũng đã bị xóa, phải đẩy lại ở commit này.
  */
-pushed: boolean, job: string, };
+remoteHead: string | null, job: string, };
 
 export type RestoreCookies = { 
 /**
