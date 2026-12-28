@@ -1,15 +1,17 @@
-//! Địa chỉ server gõ tay hay dán từ link mời.
+//! A server address, typed by hand or pasted from an invite link.
 
 use url::Url;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Server {
     pub address: Url,
-    /// SHA-256 của chứng chỉ server. `None` là chứng chỉ được hệ điều hành tin.
+    /// SHA-256 of the server's certificate. `None` means the operating system trusts the
+    /// certificate.
     pub pin: Option<[u8; 32]>,
 }
 
-/// Địa chỉ như người dùng gõ. Không ghi `https://` thì thêm vào; địa chỉ khác HTTPS thì không nhận.
+/// The address as the user types it. `https://` is added when missing; anything other than HTTPS is
+/// refused.
 pub fn address(text: &str) -> Option<Url> {
     let text = text.trim();
     let whole = if text.contains("://") {
@@ -22,7 +24,7 @@ pub fn address(text: &str) -> Option<Url> {
     (url.scheme() == "https" && url.host_str().is_some() && is_plain).then_some(url)
 }
 
-/// `s1post://server?at=<địa chỉ>&cert=sha256:<hex>`, do chủ server đưa.
+/// `s1post://server?at=<address>&cert=sha256:<hex>`, handed out by the server's owner.
 pub fn invite(text: &str) -> Option<Server> {
     let url = Url::parse(text.trim()).ok()?;
     if url.scheme() != "s1post" || url.host_str() != Some("server") {

@@ -5,7 +5,7 @@ edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 license.workspace = true
-description = "Nói chuyện với một server s1post: đăng nhập, đẩy kéo, chờ tin, ghim vân tay"
+description = "Talking to a s1post server: sign in, push and pull, wait for news, pin its fingerprint"
 
 [dependencies]
 s1post-core.workspace = true

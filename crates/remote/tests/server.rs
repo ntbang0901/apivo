@@ -1,4 +1,4 @@
-//! Đi qua HTTPS tới server thật.
+//! Goes over HTTPS to a real server.
 
 use std::time::Duration;
 
@@ -30,7 +30,7 @@ async fn signing_in_and_pulling_over_a_pinned_connection() {
         login: "an".into(),
         password: server.owner.password.clone(),
         client: s1post_wire::ClientKind::App,
-        name: "máy của An".into(),
+        name: "An's laptop".into(),
         stay: true,
         code: None,
     };
@@ -54,7 +54,7 @@ async fn signing_in_and_pulling_over_a_pinned_connection() {
     let heard = remote.call(WORKSPACE, Call::Pull(pull)).await.unwrap();
     assert!(matches!(heard, Heard::Forked), "{heard:?}");
     let Heard::Chain(chain) = remote.call(WORKSPACE, Call::Chain).await.unwrap() else {
-        panic!("phải trả các đời");
+        panic!("expected the epochs");
     };
     let pull = Pull {
         epoch: chain.last().unwrap().id.clone(),
@@ -68,7 +68,7 @@ async fn signing_in_and_pulling_over_a_pinned_connection() {
         .await
         .unwrap();
     assert!(matches!(heard, Heard::Resync { .. }), "{heard:?}");
-    let gone = remote.call("khong-co", Call::Pull(pull)).await.unwrap();
+    let gone = remote.call("missing", Call::Pull(pull)).await.unwrap();
     assert!(matches!(gone, Heard::Gone), "{gone:?}");
 
     let feed = remote.changes("", Duration::from_secs(1)).await.unwrap();
@@ -98,11 +98,15 @@ async fn another_certificate_stops_before_anything_is_sent() {
         ..server_of(&server)
     };
     let before = server.log().len();
-    let remote = Remote::new(client(), wrong, Some(Token::new("s1s_khong-duoc-gui")));
+    let remote = Remote::new(client(), wrong, Some(Token::new("s1s_must-not-be-sent")));
     let error = remote.hello().await.unwrap_err();
     assert!(
         matches!(error, RemoteError::WrongServer { seen: Some(_) }),
         "{error}"
     );
-    assert_eq!(server.log().len(), before, "server không được nhận gì");
+    assert_eq!(
+        server.log().len(),
+        before,
+        "the server must receive nothing"
+    );
 }

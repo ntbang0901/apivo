@@ -1,6 +1,7 @@
-//! Một server s1post nhìn từ máy người dùng. App và dòng lệnh cùng dùng.
+//! A s1post server as seen from the user's machine. Shared by the app and the command line.
 //!
-//! Không theo redirect và không dùng cookie: khóa đăng nhập chỉ đi tới đúng địa chỉ đã đăng nhập.
+//! No redirects and no cookies: the sign-in token only goes to the exact address that was signed in
+//! to.
 
 mod address;
 mod error;
@@ -21,19 +22,20 @@ use url::Url;
 pub use address::{Server, address, invite};
 pub use error::RemoteError;
 
-/// Server trả nhiều hơn chừng này là server hỏng.
+/// A server that returns more than this is broken.
 const MOST_BYTES: u64 = 32 * 1024 * 1024;
 const LIMIT: Duration = Duration::from_secs(30);
-/// Đường truyền chậm hơn chừng này mỗi giây thì coi như đứt.
+/// A connection slower than this per second counts as lost.
 const SLOWEST: usize = 64 * 1024;
 
-/// Gói gửi đi không chia nhỏ lại được, nên thời hạn phải theo cỡ của nó: hết giờ rồi gửi lại đúng
-/// gói đó trên cùng đường truyền thì không bao giờ tới nơi.
+/// A pack being sent cannot be split again, so its deadline has to follow its size: resending the
+/// same pack on the same connection after a timeout would never get it through.
 fn time_to_send(body: &[u8]) -> Duration {
     LIMIT + Duration::from_secs((body.len() / SLOWEST) as u64)
 }
 
-/// Trang đầy mà không kịp về thì máy đồng bộ xin trang ngắn hơn, và lần đó được chờ lâu hơn.
+/// When a full page does not arrive in time, the sync engine asks for a shorter one and is allowed
+/// to wait longer for it.
 fn time_to_read(pull: &Pull) -> Duration {
     match pull.limit {
         Some(limit) if (limit as usize) < MAX_OPS => LIMIT * 4,
@@ -41,7 +43,7 @@ fn time_to_read(pull: &Pull) -> Duration {
     }
 }
 
-/// Khóa đăng nhập. Không bao giờ in ra.
+/// The sign-in token. Never printed.
 #[derive(Clone, PartialEq, Eq)]
 pub struct Token(String);
 
@@ -50,7 +52,7 @@ impl Token {
         Self(text.into())
     }
 
-    /// Chỉ để cất vào kho mã hóa.
+    /// Only for putting it in the encrypted store.
     pub fn reveal(&self) -> &str {
         &self.0
     }
@@ -112,7 +114,7 @@ impl Remote {
             .await
     }
 
-    /// Chờ tối đa `wait` cho tới khi có gì mới. `tag` là dấu của lần trả lời trước.
+    /// Waits up to `wait` for something new. `tag` is the mark of the previous answer.
     pub async fn changes(&self, tag: &str, wait: Duration) -> Result<Feed, RemoteError> {
         let path = format!(
             "/api/v1/changes?tag={}&wait={}",
@@ -125,7 +127,8 @@ impl Remote {
         read(&response)
     }
 
-    /// Gửi một lời gọi của máy đồng bộ. Những câu trả lời mà máy đó tự xử được thì là `Ok`.
+    /// Sends one call of the sync engine. Answers that the engine can handle itself come back as
+    /// `Ok`.
     pub async fn call(&self, workspace: &str, call: Call) -> Result<Heard, RemoteError> {
         let base = format!("/api/v1/workspaces/{}", encode(workspace));
         let heard = match &call {
@@ -243,7 +246,7 @@ fn read<R: DeserializeOwned>(response: &Response) -> Result<R, RemoteError> {
     }
     let body: Result<s1post_wire::ErrorBody, _> = serde_json::from_slice(&response.body);
     let Ok(body) = body else {
-        // Một proxy ở giữa có thể trả lời thay khi server đang tắt.
+        // A proxy in between may answer in place of a server that is down.
         return Err(match response.status {
             502..=504 => RemoteError::Offline(format!(
                 "the server answered with status {}",
@@ -260,7 +263,7 @@ fn read<R: DeserializeOwned>(response: &Response) -> Result<R, RemoteError> {
     })
 }
 
-/// Lời từ chối mà máy đồng bộ biết phải làm gì tiếp.
+/// A refusal the sync engine knows how to carry on from.
 fn refusal(error: ErrorInfo) -> Result<Heard, RemoteError> {
     let detail = error.detail.clone().unwrap_or_default();
     Ok(match error.code {
@@ -300,7 +303,7 @@ mod tests {
     #[test]
     fn a_full_pack_gets_enough_time_on_a_slow_line() {
         let full = vec![0; s1post_wire::MAX_PACK_BYTES];
-        // 1 Mbit mỗi giây.
+        // 1 Mbit per second.
         assert!(time_to_send(&full).as_secs() as usize * 125_000 > full.len());
         assert_eq!(time_to_send(b"{}"), LIMIT);
     }

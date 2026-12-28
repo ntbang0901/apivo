@@ -2,7 +2,7 @@ use s1post_core::APP_NAME;
 use s1post_http::HttpError;
 use s1post_wire::ErrorInfo;
 
-/// Không câu nào chứa khóa đăng nhập.
+/// No message carries the sign-in token.
 #[derive(Debug, thiserror::Error)]
 pub enum RemoteError {
     #[error("could not reach the server: {0}")]
@@ -12,7 +12,7 @@ pub enum RemoteError {
          or someone may be in between. Ask the owner, then paste a new invite link"
     )]
     WrongServer {
-        /// Vân tay của chứng chỉ server vừa trình.
+        /// Fingerprint of the certificate the server just presented.
         seen: Option<[u8; 32]>,
     },
     #[error("{0}")]
