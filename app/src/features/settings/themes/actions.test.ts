@@ -21,7 +21,11 @@ beforeEach(() => {
 test('đang theo máy, chọn theme cùng phía thì chỉ đổi phía đó và vẫn theo máy', () => {
   start({});
   chooseNow(theme('alucard'));
-  expect(chosen()).toMatchObject({ theme: 'system', dayTheme: 'alucard', nightTheme: 'cam-toi' });
+  expect(chosen()).toMatchObject({
+    theme: 'system',
+    dayTheme: 'alucard',
+    nightTheme: 'ember-dark',
+  });
 });
 
 test('đang theo máy, chọn theme khác phía thì dùng nó luôn, không để chọn xong chẳng thấy gì', () => {
@@ -30,15 +34,15 @@ test('đang theo máy, chọn theme khác phía thì dùng nó luôn, không đ�
   expect(chosen()).toEqual({
     theme: 'dark',
     fixedTheme: 'dracula',
-    dayTheme: 'cam-sang',
-    nightTheme: 'cam-toi',
+    dayTheme: 'ember-light',
+    nightTheme: 'ember-dark',
   });
 });
 
 test('chuyển sang một theme thì giữ đúng theme đang thấy', () => {
-  start({ dayTheme: 'solarized-sang' });
+  start({ dayTheme: 'solarized-light' });
   keepOneTheme();
-  expect(chosen()).toMatchObject({ theme: 'light', fixedTheme: 'solarized-sang' });
+  expect(chosen()).toMatchObject({ theme: 'light', fixedTheme: 'solarized-light' });
 });
 
 test('bật theo máy thì theme đang dùng và theme cặp của nó vào đúng phía', () => {
@@ -48,13 +52,17 @@ test('bật theo máy thì theme đang dùng và theme cặp của nó vào đú
 });
 
 test('bật theo máy không đè lên theme ban ngày, ban đêm người dùng đã chọn', () => {
-  start({ theme: 'dark', fixedTheme: 'dracula', dayTheme: 'suong-som', nightTheme: 'nord' });
+  start({ theme: 'dark', fixedTheme: 'dracula', dayTheme: 'morning-mist', nightTheme: 'nord' });
   followSystem();
-  expect(chosen()).toMatchObject({ theme: 'system', dayTheme: 'suong-som', nightTheme: 'nord' });
+  expect(chosen()).toMatchObject({ theme: 'system', dayTheme: 'morning-mist', nightTheme: 'nord' });
 });
 
 test('đang ban đêm, chuyển sang một theme rồi quay lại theo máy thì theme ban ngày không đổi', () => {
   start({ theme: 'dark', fixedTheme: 'dracula', nightTheme: 'dracula' });
   followSystem();
-  expect(chosen()).toMatchObject({ theme: 'system', dayTheme: 'cam-sang', nightTheme: 'dracula' });
+  expect(chosen()).toMatchObject({
+    theme: 'system',
+    dayTheme: 'ember-light',
+    nightTheme: 'dracula',
+  });
 });

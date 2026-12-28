@@ -22,7 +22,7 @@ const styleText = () => document.getElementById('workspace-look')?.textContent ?
 
 afterEach(() => {
   wearLook(null);
-  wearTheme(theme('cam-sang'));
+  wearTheme(theme('ember-light'));
 });
 
 it('đổi qua lại giữa hai cách ghi mà không lệch màu', () => {
@@ -86,14 +86,14 @@ it('nút Gửi mang màu của workspace chứ không giữ màu của theme', (
 
 it('chấm chưa lưu màu cam giữ nguyên trong workspace có màu, chấm theo màu nhấn thì đổi theo', () => {
   const look = { accent: '#1f74d1', tint: 'none' as const };
-  expect(colorsFor(look, theme('cam-toi')).unsaved).toBeUndefined();
+  expect(colorsFor(look, theme('ember-dark')).unsaved).toBeUndefined();
   const colors = colorsFor(look, theme('dracula'));
   expect(colors.unsaved).toBe(colors.accent);
 });
 
 it('màu đủ rõ thì giữ đúng màu người dùng chọn, màu quá nhạt thì đậm lên', () => {
   const plain = { tint: 'none' as const };
-  const light = theme('cam-sang');
+  const light = theme('ember-light');
   expect(colorsFor({ ...plain, accent: '#7a1fa2' }, light).accent).toBe('#7a1fa2');
   expect(colorsFor({ ...plain, accent: '#fffde0' }, light).accent).not.toBe('#fffde0');
 });
@@ -147,6 +147,6 @@ it('nền rê, nền đang chọn và nút phụ ngả theo màu workspace mà c
       }
     }
   }
-  const tinted = colorsFor({ accent: '#1f74d1', tint: 'strong' }, theme('cam-toi'));
-  expect(tinted.hover).not.toBe(theme('cam-toi').colors.hover);
+  const tinted = colorsFor({ accent: '#1f74d1', tint: 'strong' }, theme('ember-dark'));
+  expect(tinted.hover).not.toBe(theme('ember-dark').colors.hover);
 });

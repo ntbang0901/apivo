@@ -62,7 +62,7 @@ test('một theme thì máy đổi sáng tối không đổi gì', async () => {
 
 test('khung cửa sổ của hệ điều hành theo sáng tối của theme, theo máy thì để máy lo', () => {
   const told = vi.spyOn(platform, 'setTheme').mockImplementation(() => {});
-  applyTheme(appSettings({ theme: 'light', fixedTheme: 'solarized-sang' }));
+  applyTheme(appSettings({ theme: 'light', fixedTheme: 'solarized-light' }));
   applyTheme(appSettings({ theme: 'dark', fixedTheme: 'cua-ban-sau' }));
   applyTheme(appSettings());
   expect(told.mock.calls).toEqual([['light'], ['dark'], ['system']]);
@@ -72,18 +72,18 @@ test('xem thử rồi thôi thì về đúng theme đang chọn, kể cả khi c
   applyTheme(appSettings({ theme: 'dark', fixedTheme: 'nord' }));
   previewTheme('dracula');
   expect(worn()).toBe('dracula');
-  applyTheme(appSettings({ theme: 'dark', fixedTheme: 'vai-cham' }));
+  applyTheme(appSettings({ theme: 'dark', fixedTheme: 'indigo-cloth' }));
   expect(worn()).toBe('dracula');
   previewTheme(null);
-  expect(worn()).toBe('vai-cham');
+  expect(worn()).toBe('indigo-cloth');
 });
 
 test('chọn đúng theme đang xem thử thì hết xem thử, từ đó cài đặt đổi là đổi theo', () => {
   applyTheme(appSettings({ theme: 'dark', fixedTheme: 'nord' }));
   previewTheme('dracula');
   applyTheme(appSettings({ theme: 'dark', fixedTheme: 'dracula' }));
-  applyTheme(appSettings({ theme: 'dark', fixedTheme: 'vai-cham' }));
-  expect(worn()).toBe('vai-cham');
+  applyTheme(appSettings({ theme: 'dark', fixedTheme: 'indigo-cloth' }));
+  expect(worn()).toBe('indigo-cloth');
 });
 
 test('máy đổi sáng tối giữa lúc xem thử thì về theme của phía mới', async () => {
@@ -114,4 +114,13 @@ test('chưa có gì để nhớ, hay chữ đã nhớ bị hỏng, thì để CS
   expect(reload()).toBeUndefined();
   localStorage.setItem('s1post.theme', '{hỏng');
   expect(reload()).toBeUndefined();
+});
+
+test('a theme remembered under its old id is worn under the new one on the first start', () => {
+  localStorage.setItem('s1post.theme', JSON.stringify({ day: 'suong-som', night: 'vai-cham' }));
+  expect(reload()).toBe('morning-mist');
+  turn(true);
+  expect(reload()).toBe('indigo-cloth');
+  localStorage.setItem('s1post.theme', JSON.stringify({ fixed: 'neon-than' }));
+  expect(reload()).toBe('neon-charcoal');
 });

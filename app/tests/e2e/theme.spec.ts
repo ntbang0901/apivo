@@ -28,14 +28,14 @@ test('rê tới là xem thử cả app, rời ra là về, bấm mới đổi v�
 }) => {
   const page = await openApp();
   await openThemes(page);
-  await wears(page, 'cam-sang');
+  await wears(page, 'ember-light');
   await page.getByRole('radio', { name: 'Single theme' }).click();
 
   await card(page, 'Dracula').hover();
   await wears(page, 'dracula');
   expect(await color(page, 'surface')).toBe(theme('dracula').colors.surface);
   await page.getByRole('heading', { name: 'Theme', exact: true }).hover();
-  await wears(page, 'cam-sang');
+  await wears(page, 'ember-light');
 
   await card(page, 'Nord').click();
   await page.getByRole('heading', { name: 'Theme', exact: true }).hover();
@@ -55,7 +55,7 @@ test('theo máy thì mỗi bên một theme, máy đổi sáng tối là app đ�
   await wears(page, 'alucard');
 
   await page.emulateMedia({ colorScheme: 'dark' });
-  await wears(page, 'vai-cham');
+  await wears(page, 'indigo-cloth');
   await expect(
     page.getByText('Your system is in dark mode, so the app is using Vải Chàm.'),
   ).toBeVisible();
@@ -113,9 +113,9 @@ test('hai cửa sổ cùng đổi theme', async ({ openApp, bridge, context }) =
   await openThemes(page);
   await page.getByRole('radio', { name: 'Single theme' }).click();
   await card(page, 'Neon Than').click();
-  await wears(other, 'neon-than');
+  await wears(other, 'neon-charcoal');
   await page.getByRole('radio', { name: 'Match system' }).click();
-  await wears(other, 'cam-sang');
+  await wears(other, 'ember-light');
 });
 
 test('gõ tên theme trong bảng lệnh là thấy ngay, Enter là dùng, Esc là thôi', async ({
@@ -129,15 +129,15 @@ test('gõ tên theme trong bảng lệnh là thấy ngay, Enter là dùng, Esc l
 
   await page.keyboard.press('Meta+k');
   await search.fill('solarized sang');
-  await wears(page, 'solarized-sang');
+  await wears(page, 'solarized-light');
   await page.keyboard.press('Escape');
-  await wears(page, 'cam-sang');
+  await wears(page, 'ember-light');
 
   await page.keyboard.press('Meta+k');
   await search.fill('suong som');
   await page.keyboard.press('Enter');
-  await wears(page, 'suong-som');
-  await expect.poll(async () => (await bridge.call('settings.get')).dayTheme).toBe('suong-som');
+  await wears(page, 'morning-mist');
+  await expect.poll(async () => (await bridge.call('settings.get')).dayTheme).toBe('morning-mist');
 
   // Theme tối trong lúc máy đang sáng: dùng ngay được, và nói rõ là đã thôi theo máy.
   await page.keyboard.press('Meta+k');
@@ -146,7 +146,7 @@ test('gõ tên theme trong bảng lệnh là thấy ngay, Enter là dùng, Esc l
   await wears(page, 'dracula');
   await expect(page.getByText('Using Dracula day and night')).toBeVisible();
   await page.getByRole('button', { name: 'Match system again' }).click();
-  await wears(page, 'suong-som');
+  await wears(page, 'morning-mist');
 });
 
 test('đi hết lưới bằng bàn phím, Enter mới đổi', async ({ openApp }) => {
@@ -159,7 +159,7 @@ test('đi hết lưới bằng bàn phím, Enter mới đổi', async ({ openApp
     await page.keyboard.press('ArrowRight');
     await expect(card(page, name)).toBeFocused();
   }
-  await wears(page, 'ro-net-toi');
+  await wears(page, 'high-contrast-dark');
   await page.keyboard.press('End');
   await expect(card(page, 'Indigo Cloth')).toBeFocused();
   await page.keyboard.press('Home');
@@ -173,7 +173,7 @@ test('đi hết lưới bằng bàn phím, Enter mới đổi', async ({ openApp
   await page.keyboard.press('Enter');
   await expect(card(page, 'Indigo Cloth')).toBeChecked();
   await page.keyboard.press('Tab');
-  await wears(page, 'vai-cham');
+  await wears(page, 'indigo-cloth');
 });
 
 test('màu của workspace thắng theme, rời màu đó ra là về màu của theme', async ({
@@ -197,12 +197,14 @@ test('màu của workspace thắng theme, rời màu đó ra là về màu của
   await openThemes(page);
   await card(page, 'Cam Tối').click();
   await page.getByRole('heading', { name: 'Theme', exact: true }).hover();
-  await wears(page, 'cam-toi');
-  expect(await color(page, 'accent-fill')).not.toBe(theme('cam-toi').colors['accent-fill']);
+  await wears(page, 'ember-dark');
+  expect(await color(page, 'accent-fill')).not.toBe(theme('ember-dark').colors['accent-fill']);
   expect(await color(page, 'accent-fill')).toBe(await color(page, 'accent'));
 
   await workspace.call('workspace.setLook', { look: null, shared: false });
-  await expect.poll(() => color(page, 'accent-fill')).toBe(theme('cam-toi').colors['accent-fill']);
+  await expect
+    .poll(() => color(page, 'accent-fill'))
+    .toBe(theme('ember-dark').colors['accent-fill']);
 });
 
 test('bật tăng tương phản của hệ điều hành thì viền đậm lên theo màu của theme', async ({
@@ -259,9 +261,9 @@ test('chọn xong bằng phím mà con trỏ còn trên thẻ, máy đổi sáng
   await card(page, 'Ember Light').focus();
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('Enter');
-  await wears(page, 'ro-net-sang');
+  await wears(page, 'high-contrast-light');
   await page.emulateMedia({ colorScheme: 'dark' });
-  await wears(page, 'cam-toi');
+  await wears(page, 'ember-dark');
 });
 
 test('tìm trong cài đặt ra đúng phần của theme', async ({ openApp }) => {

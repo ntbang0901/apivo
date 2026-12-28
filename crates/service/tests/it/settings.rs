@@ -152,8 +152,46 @@ async fn a_chosen_light_or_dark_from_before_themes_keeps_its_side() {
     let read = bench.call("settings.read", json!({ "path": path })).await;
     assert_eq!(read["settings"]["theme"], "dark");
     assert_eq!(read["settings"]["fixedTheme"], "");
-    assert_eq!(read["settings"]["dayTheme"], "cam-sang");
-    assert_eq!(read["settings"]["nightTheme"], "cam-toi");
+    assert_eq!(read["settings"]["dayTheme"], "ember-light");
+    assert_eq!(read["settings"]["nightTheme"], "ember-dark");
+}
+
+/// Releases up to 0.2 wrote these ids into settings.
+const RENAMED_THEMES: [(&str, &str); 9] = [
+    ("cam-sang", "ember-light"),
+    ("cam-toi", "ember-dark"),
+    ("ro-net-sang", "high-contrast-light"),
+    ("ro-net-toi", "high-contrast-dark"),
+    ("solarized-sang", "solarized-light"),
+    ("solarized-toi", "solarized-dark"),
+    ("suong-som", "morning-mist"),
+    ("vai-cham", "indigo-cloth"),
+    ("neon-than", "neon-charcoal"),
+];
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_theme_saved_under_its_old_id_opens_as_the_same_theme() {
+    let mut bench = Bench::new().await;
+    for (old, new) in RENAMED_THEMES {
+        let change = json!({ "change": { "fixedTheme": old, "dayTheme": old, "nightTheme": old } });
+        bench.call("settings.change", change).await;
+        bench = bench.restart().await;
+        let kept = bench.call("settings.get", json!({})).await;
+        for field in ["fixedTheme", "dayTheme", "nightTheme"] {
+            assert_eq!(kept[field], new, "{old} in {field}");
+        }
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_settings_file_with_old_theme_ids_is_read_as_the_new_ones() {
+    let bench = Bench::new().await;
+    let path = bench.data_dir().join("old.json");
+    let text = r#"{ "s1post": "settings", "version": 1, "settings": { "dayTheme": "suong-som", "nightTheme": "vai-cham" } }"#;
+    std::fs::write(&path, text).unwrap();
+    let read = bench.call("settings.read", json!({ "path": path })).await;
+    assert_eq!(read["settings"]["dayTheme"], "morning-mist");
+    assert_eq!(read["settings"]["nightTheme"], "indigo-cloth");
 }
 
 #[tokio::test(flavor = "multi_thread")]

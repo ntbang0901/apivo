@@ -102,10 +102,10 @@ describe('CSS sinh từ các theme', () => {
   });
 
   it('trang chưa biết theme thì mặc theme mặc định theo sáng tối của máy', () => {
-    expect(css).toContain(":root,\n:root[data-theme='cam-sang'] {");
+    expect(css).toContain(":root,\n:root[data-theme='ember-light'] {");
     const dark = css.split('@media (prefers-color-scheme: dark) {')[1] ?? '';
     expect(blockOf(dark, ':root:not([data-theme])')).toContain(
-      `--bg: ${themeById('cam-toi')?.colors.bg};`,
+      `--bg: ${themeById('ember-dark')?.colors.bg};`,
     );
   });
 
@@ -130,7 +130,7 @@ it('bảng màu công khai đi kèm nguyên văn giấy phép và dòng bản qu
 });
 
 it('hai theme Cam có nút chính màu xanh, còn chấm chưa lưu vẫn màu cam', () => {
-  for (const id of ['cam-sang', 'cam-toi']) {
+  for (const id of ['ember-light', 'ember-dark']) {
     const { colors } = themeById(id) as Theme;
     expect(colors['accent-fill'], id).toBe('#2f67cc');
     expect(toLch(colors.unsaved ?? '').hue, id).toBeCloseTo(toLch('#ff6c37').hue, 0);

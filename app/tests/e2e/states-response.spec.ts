@@ -7,7 +7,7 @@ import { expect, type TestWorkspace, test } from './app';
  * biến của theme đang mặc, khác các trạng thái kia, và không đổi cỡ.
  */
 
-const THEMES = ['cam-toi', 'cam-sang', 'ro-net-toi'] as const;
+const THEMES = ['ember-dark', 'ember-light', 'high-contrast-dark'] as const;
 
 interface Look {
   ground: string;

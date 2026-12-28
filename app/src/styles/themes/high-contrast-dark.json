@@ -1,11 +1,11 @@
 {
-  "id": "ro-net-toi",
+  "id": "high-contrast-dark",
   "name": {
     "vi": "Rõ Nét Tối",
     "en": "High Contrast Dark"
   },
   "kind": "dark",
-  "pair": "ro-net-sang",
+  "pair": "high-contrast-light",
   "order": 3,
   "highContrast": true,
   "source": {

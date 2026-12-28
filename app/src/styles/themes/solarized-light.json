@@ -1,11 +1,11 @@
 {
-  "id": "solarized-sang",
+  "id": "solarized-light",
   "name": {
     "vi": "Solarized Sáng",
     "en": "Solarized Light"
   },
   "kind": "light",
-  "pair": "solarized-toi",
+  "pair": "solarized-dark",
   "order": 7,
   "highContrast": false,
   "source": {

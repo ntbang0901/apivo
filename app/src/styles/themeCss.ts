@@ -5,8 +5,8 @@
 
 /** Theme của người chưa chọn gì, và chỗ thay cho tên theme mà bản này không có. */
 export const DEFAULT_THEMES: Record<'light' | 'dark', string> = {
-  light: 'cam-sang',
-  dark: 'cam-toi',
+  light: 'ember-light',
+  dark: 'ember-dark',
 };
 
 /** Biến màu theme nào cũng phải có, đủ và đúng. Thiếu một biến là chỗ dùng nó mất màu. */

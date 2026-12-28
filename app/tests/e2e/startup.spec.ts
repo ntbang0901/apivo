@@ -45,7 +45,7 @@ test('mở lâu thì thấy màn khởi động đúng nền tối, nói đang m
   // Cài đặt đọc được sau khi trang chạy, nên lần tải sau nền tối có ngay từ lần vẽ đầu.
   await page.reload();
   await expect.poll(() => background(page)).toBe('rgb(38, 38, 38)');
-  expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe('cam-toi');
+  expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe('ember-dark');
 
   const leave = page.getByRole('button', { name: 'Open another workspace' });
   await leave.click({ timeout: 15_000 });

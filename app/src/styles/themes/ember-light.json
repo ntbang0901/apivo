@@ -1,11 +1,11 @@
 {
-  "id": "cam-sang",
+  "id": "ember-light",
   "name": {
     "vi": "Cam Sáng",
     "en": "Ember Light"
   },
   "kind": "light",
-  "pair": "cam-toi",
+  "pair": "ember-dark",
   "order": 0,
   "highContrast": false,
   "source": {

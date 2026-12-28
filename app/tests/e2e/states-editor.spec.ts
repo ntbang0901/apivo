@@ -37,7 +37,7 @@ async function press(page: Page, el: Locator) {
   return found;
 }
 
-for (const theme of ['cam-toi', 'cam-sang', 'ro-net-toi']) {
+for (const theme of ['ember-dark', 'ember-light', 'high-contrast-dark']) {
   test(`trạng thái của phần soạn request đúng màu theme ${theme}`, async ({
     openApp,
     workspace,

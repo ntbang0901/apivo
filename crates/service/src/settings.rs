@@ -13,6 +13,19 @@ const KEY: &str = "settings";
 /// Lists keyed by name, replaced as a whole rather than merged entry by entry.
 const WHOLE: [&str; 1] = ["shortcuts"];
 
+/// Theme ids that releases up to 0.2 wrote into settings, and what each is called now.
+const RENAMED_THEMES: [(&str, &str); 9] = [
+    ("cam-sang", "ember-light"),
+    ("cam-toi", "ember-dark"),
+    ("ro-net-sang", "high-contrast-light"),
+    ("ro-net-toi", "high-contrast-dark"),
+    ("solarized-sang", "solarized-light"),
+    ("solarized-toi", "solarized-dark"),
+    ("suong-som", "morning-mist"),
+    ("vai-cham", "indigo-cloth"),
+    ("neon-than", "neon-charcoal"),
+];
+
 /// Merges field by field, down into groups. `null` removes a field to get its default back.
 pub(crate) fn merge(into: &mut Map<String, Value>, change: Map<String, Value>) {
     for (key, value) in change {
@@ -102,8 +115,8 @@ impl Default for AppSettings {
         Self {
             theme: ThemeChoice::System,
             fixed_theme: String::new(),
-            day_theme: "cam-sang".into(),
-            night_theme: "cam-toi".into(),
+            day_theme: "ember-light".into(),
+            night_theme: "ember-dark".into(),
             language: Language::En,
             zoom: 100,
             request_layout: RequestLayout::Rows,
@@ -474,6 +487,15 @@ impl AppSettings {
         self.editor.font_size = self.editor.font_size.clamp(6, 40);
         self.editor.indent = self.editor.indent.clamp(1, 8);
         self.datasets.cache_gb = self.datasets.cache_gb.clamp(1, 200);
+        for theme in [
+            &mut self.fixed_theme,
+            &mut self.day_theme,
+            &mut self.night_theme,
+        ] {
+            if let Some((_, now)) = RENAMED_THEMES.iter().find(|(old, _)| old == theme) {
+                *theme = (*now).to_owned();
+            }
+        }
         self
     }
 

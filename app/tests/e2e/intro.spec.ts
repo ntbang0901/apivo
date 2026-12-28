@@ -29,7 +29,7 @@ test.describe('máy mới', () => {
     await page.getByRole('radio', { name: 'Dark' }).click();
     await expect
       .poll(() => page.evaluate(() => document.documentElement.dataset.theme))
-      .toBe('cam-toi');
+      .toBe('ember-dark');
     await page.getByRole('radio', { name: 'Tiếng Việt' }).click();
     await page.getByRole('button', { name: 'Next' }).focus();
     await page.keyboard.press('Enter');

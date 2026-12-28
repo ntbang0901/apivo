@@ -8,14 +8,14 @@ test('đổi giao diện và ngôn ngữ có tác dụng ngay, mở lại vẫn 
   await page.getByRole('button', { name: 'Theme', exact: true }).click();
   await page.getByRole('radio', { name: 'Single theme' }).click();
   await page.getByRole('radio', { name: 'Cam Tối' }).click();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'cam-toi');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'ember-dark');
   await page.getByRole('button', { name: 'General' }).click();
   await page.getByRole('radio', { name: 'English' }).click();
   await expect(page.getByRole('heading', { name: 'General' })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 
   await openApp();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'cam-toi');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'ember-dark');
   await expect(page.getByRole('heading', { name: 'General' })).toBeVisible();
 });
 
@@ -84,7 +84,7 @@ test('mang cài đặt sang máy khác: xuất ra file, đặt lại, xem trư�
   await expect(page.getByText('Settings exported')).toBeVisible();
 
   await page.getByRole('button', { name: 'Reset' }).click();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'cam-sang');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'ember-light');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await page.getByRole('button', { name: 'General', exact: true }).click();
   await page.getByRole('radio', { name: 'Tiếng Việt' }).click();
@@ -99,7 +99,7 @@ test('mang cài đặt sang máy khác: xuất ra file, đặt lại, xem trư�
     'Theme luôn dùngMặc định → thànhCam Tối',
   ]);
   await review.getByRole('button', { name: 'Import', exact: true }).click();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'cam-toi');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'ember-dark');
 });
 
 test('bộ phím sẵn có tác dụng ngay, tắt phím tắt thì chuột vẫn làm được', async ({
