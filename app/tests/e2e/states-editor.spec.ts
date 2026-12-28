@@ -103,9 +103,12 @@ for (const theme of ['cam-toi', 'cam-sang', 'ro-net-toi']) {
     await method.hover();
     expect((await look(method)).background).toBe(await color('var(--hover)'));
     expect((await press(page, method)).background).toBe(await color('var(--selected)'));
-    // Máy bận thì cú nhấn giữ lâu tới mức menu ở lại, che mất ô địa chỉ.
-    await page.keyboard.press('Escape');
-    await expect(page.getByRole('menu')).toHaveCount(0);
+    // A slow press leaves the menu open over the address field. An Escape sent before the menu has
+    // taken the keyboard is lost, so send it until the menu is gone.
+    await expect(async () => {
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('menu')).toHaveCount(0, { timeout: 500 });
+    }).toPass();
     await address.click();
     await page.keyboard.press('Shift+Tab');
     await expect(method).toBeFocused();
