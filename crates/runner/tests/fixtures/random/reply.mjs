@@ -1,4 +1,4 @@
-// Câu trả lời của server cho những đường dẫn cố định /r0, /r1...
+// Server replies for the fixed paths /r0, /r1...
 import { brotliCompressSync, deflateSync, gzipSync } from 'node:zlib';
 
 const COOKIES = [
@@ -18,7 +18,7 @@ const PACKED = { gzip: gzipSync, br: brotliCompressSync, deflate: deflateSync };
 
 export const isRedirect = ({ status }) => status > 300 && status < 400;
 
-/** `paths` là mọi đường dẫn có câu trả lời riêng, để redirect có chỗ mà tới. */
+/** `paths` are all paths with a reply of their own, so that redirects have somewhere to go. */
 export function reply(r, { paths, plainUrls }) {
   const headers = [
     ...r.list(0, 1, () => ['Content-Type', r.pick(TYPES)]),

@@ -37,7 +37,7 @@ const sent = (name, values, more) => ({
   request: { method: 'GET', url: '__BASE__/a?z=1', auth: auth('oauth1', { ...oauth1, signatureMethod: 'PLAINTEXT', ...values }), ...more },
 });
 const edgegrid = { accessToken: 'at', clientToken: 'ct', clientSecret: 'cs', nonce: 'nn', timestamp: '20260101T00:00:00+0000' };
-/** Each pair is a request Postman signs unusably, next to a request spelling out what the user meant. */
+/** Each pair is a request the reference signs unusably, next to a request spelling out what the user meant. */
 const sameAsNext = ({ console }) => {
   for (let at = 0; at < console.length; at += 2) console[at][2] = console[at + 1][2];
 };

@@ -1,10 +1,10 @@
-// Thu nhỏ một ca đỏ. Mỗi lần thử bỏ một phần của ca rồi chạy lại cả hai bên; bản nào vẫn khác Postman ở cùng chỗ thì
-// giữ, tới khi không bỏ thêm được gì. Bản cuối in ra màn hình, chép vào cases/ được.
+// Shrinks a failing case. Each step removes part of the case and runs both sides again; a smaller case that still differs
+// from the reference in the same place is kept, until nothing more can go. The final case is printed, ready for cases/.
 //
-//   ORACLE=<như generate.mjs> node shrink.mjs <file .json> <tên ca> [chữ phải còn thấy ở chỗ khác nhau]
+//   ORACLE=<as for generate.mjs> node shrink.mjs <file .json> <case name> [text that must remain in the difference]
 //
-// Một ca hay có nhiều nguyên nhân. Đối số thứ ba giữ cho việc thu nhỏ không trượt sang nguyên nhân khác.
-// S1POST_TEST là đường dẫn file test đã build; không đặt thì gọi cargo, chậm hơn.
+// A case often has several causes. The third argument keeps shrinking from sliding to another one.
+// S1POST_TEST is the path of the built test binary; without it cargo is called, which is slower.
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -12,14 +12,14 @@ import { join } from 'node:path';
 import { runAll } from '../postman.mjs';
 
 const AT_ONCE = 24;
-// Bỏ các khóa này thì ca thành sai dạng, hoặc rơi vào một chỗ cố ý khác Postman.
+// Removing these keys makes the case malformed, or lands on a deliberate difference.
 const KEPT_KEYS = new Set(['name', 'key', 'value', 'type', 'src', 'mode', 'host', 'raw', 'listen', 'script', 'exec', 'request', 'url', 'item', 'collection']);
-// Cắt chữ trong script thì ra lỗi cú pháp, mà câu lỗi cú pháp của hai bên vốn khác nhau.
+// Cutting script text gives syntax errors, and the two sides word those differently anyway.
 const KEPT_TEXTS = new Set(['name', 'type', 'mode', 'listen', 'exec', 'method', 'language', 'bodyBase64']);
 
 function* smaller(value, key) {
   if (key === 'headers' && typeof value?.[0] === 'string') {
-    // Cặp [tên, giá trị] của header trong câu trả lời.
+    // A [name, value] header pair in a reply.
     for (const less of smaller(value[1], 'value')) yield [value[0], less];
   } else if (Array.isArray(value)) {
     for (let size = value.length; size > 0; size >>= 1) {
@@ -45,11 +45,11 @@ function* smaller(value, key) {
   }
 }
 
-/** Chỗ khác nhau của từng ca: [{path, text}]. */
+/** The differences of each case: [{path, text}]. */
 async function differences(cases) {
   const folder = mkdtempSync(join(tmpdir(), 'shrink-'));
   const file = join(folder, 'cases.json');
-  // Cách bỏ nào làm Postman sập thì không so được, coi như không giữ.
+  // A removal that crashes the reference cannot be compared, so it is not kept.
   const settled = await runAll(cases.map((test, at) => ({ ...test, name: String(at) })));
   const results = settled.filter(({ status }) => status === 'fulfilled').map(({ value }) => value);
   if (!results.length) return cases.map(() => []);
@@ -59,7 +59,7 @@ async function differences(cases) {
   const { stdout } = spawnSync(command, args, { env: { ...process.env, S1POST_CASES: file }, maxBuffer: 2 ** 30, encoding: 'utf8' });
   rmSync(folder, { recursive: true });
   if (!/^test result: ok|chỗ khác Postman/m.test(stdout)) {
-    // Một ca làm sập bộ so thì cả lô mất kết quả, nên tìm xem là ca nào.
+    // One case crashing the comparison loses the results of the whole batch, so find which one.
     if (cases.length === 1) return [[{ path: 'sập', text: stdout }]];
     const alone = [];
     for (const test of cases) alone.push(...(await differences([test])));
@@ -79,7 +79,7 @@ const { expected, why, postman, warnings, ...input } = chosen;
 const [first] = await differences([input]);
 const target = first.find(({ text }) => text.includes(wanted));
 if (!target) throw new Error('ca này không khác Postman ở chỗ cần tìm');
-// Collection không còn request nào thì s1post từ chối chạy; danh sách câu trả lời rỗng thì server không biết trả gì.
+// s1post refuses to run a collection with no request left, and an empty reply list leaves the server nothing to answer.
 const canRun = ({ collection, replies = {} }) => JSON.stringify(collection).includes('"request":') && !Object.values(replies).some((list) => list.length === 0);
 const isRed = (found) => found.some(({ path, text }) => path === target.path && text.includes(wanted));
 
@@ -93,7 +93,7 @@ for (let from = 0, improved = false; ; ) {
   }
   const batch = tries.slice(from, from + AT_ONCE);
   const red = (await differences(batch)).findIndex(isRed);
-  // Các cách bỏ đứng trước đã thử rồi, nên đi tiếp từ đây; hết lượt mới quay lại từ đầu.
+  // The removals before this one are already tried, so continue from here and start over only at the end.
   from += red < 0 ? batch.length : red;
   if (red >= 0) [best, improved] = [batch[red], true];
 }

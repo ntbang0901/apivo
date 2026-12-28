@@ -1,4 +1,4 @@
-// Old collections have no language field, so Postman reads the typed Content-Type to tell whether the body is JSON.
+// Old collections have no language field, so the reference reads the typed Content-Type to tell whether the body is JSON.
 const post = (type, more, language) => ({
   name: type,
   request: {

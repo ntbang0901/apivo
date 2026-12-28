@@ -1,4 +1,4 @@
-// Ghép các phần thành một ca hoàn chỉnh, cùng dạng với các ca trong cases/.
+// Assembles the parts into a whole case, shaped like the ones in cases/.
 import { chooser } from './choose.mjs';
 import { FILES, auth, request, runSettings, settings } from './request.mjs';
 import { isRedirect, reply } from './reply.mjs';
@@ -7,7 +7,7 @@ import { row, variables } from './values.mjs';
 
 const ODD_NAMES = ['Đăng nhập', 'a/b', 'A', ' có cách ', '{{w1}}'];
 
-// Địa chỉ server chỉ có ở dạng đầy đủ, nên muốn viết URL không có giao thức hay tách riêng cổng thì phải nhờ script.
+// The server address only exists in full, so a URL without a scheme or with a separate port needs a script to split it.
 const SPLIT =
   "pm.variables.set('bare', pm.variables.get('base').slice(7)); pm.variables.set('port', pm.variables.get('base').split(':')[2]);";
 const SPLIT_BASES = [
@@ -34,7 +34,7 @@ export function makeCase(seed, at) {
     bases: ['{{base}}', '__BASE__', '{{root}}', ...(split ? SPLIT_BASES : [])],
   };
   const names = r.list(count, count, (index) => (r.chance(0.1) ? r.pick(ODD_NAMES) : 'ABCDE'[index]));
-  // Tên trùng với request đã chạy thì setNextRequest có thể nhảy ngược và lặp mãi.
+  // A name shared with an earlier request lets setNextRequest jump backwards and loop forever.
   const later = (index) => names.slice(index + 1).filter((name) => !names.slice(0, index + 1).includes(name));
   const items = names.map((name, index) => item(r, world, { name, next: later(index).flatMap((it) => [it, `id-${it}`]) }));
   const base = [{ key: 'base', value: '__BASE__' }, { key: 'root', value: '{{base}}/v1' }];
@@ -69,18 +69,18 @@ function item(r, world, { name, next }) {
   };
 }
 
-/** Phần mà collection và folder truyền xuống cho request bên trong. */
+/** What a collection or folder passes down to the requests inside it. */
 function level(r, world) {
   return {
     event: ['prerequest', 'test'].flatMap((listen) => (r.chance(0.2) ? [script(r, world, { listen, own: false })] : [])),
     ...r.maybe(0.15, () => ({ auth: auth(r) })),
     ...r.maybe(0.1, () => ({ protocolProfileBehavior: settings(r, world) })),
-    // Postman không có biến cấp folder; khai báo ở đó thì không ai đọc được.
+    // The reference has no folder variables; nothing can read one declared there.
     ...r.maybe(0.05, () => ({ variable: variables(r, 2) })),
   };
 }
 
-/** Gom các request đứng cạnh nhau vào folder, để thứ tự chạy vẫn là thứ tự ban đầu. */
+/** Groups neighbouring requests into folders, so the run order stays the original one. */
 function nest(r, world, items, depth) {
   const out = [];
   for (let at = 0; at < items.length; ) {

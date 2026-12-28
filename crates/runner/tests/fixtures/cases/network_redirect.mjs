@@ -20,7 +20,7 @@ const send = (method, status, more, settings) => ({
   ...(settings && { protocolProfileBehavior: settings }),
 });
 const chain = { '/1': to(302, '/2'), '/2': to(302, '/3'), '/3': to(302, '/4'), '/4': { body: 'hết' } };
-/** Postman leaves the error code empty on too many redirects. */
+/** The reference leaves the error code empty on too many redirects. */
 const named = ({ networkErrors }) => {
   for (const error of networkErrors) error.code = 'ERR_TOO_MANY_REDIRECTS';
 };

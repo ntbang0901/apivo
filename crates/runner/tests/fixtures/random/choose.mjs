@@ -1,4 +1,4 @@
-/** Bộ chọn có hạt giống: cùng hạt giống thì mọi lựa chọn giống hệt nhau, trên mọi máy. */
+/** A seeded chooser: the same seed gives the same choices on every machine. */
 export function chooser(seed) {
   let state = 0;
   for (const letter of seed) state = (Math.imul(state ^ letter.codePointAt(0), 0x5bd1e995) + 0x9e3779b9) | 0;
@@ -18,11 +18,11 @@ export function chooser(seed) {
     below,
     chance,
     pick,
-    /** Từ `least` đến `most` phần tử. */
+    /** Between `least` and `most` elements. */
     list: (least, most, make) => Array.from({ length: least + below(most - least + 1) }, (_, at) => make(at)),
-    /** `undefined` khi không trúng, để rải được vào object bằng dấu `...`. */
+    /** `undefined` on a miss, so the result can be spread into an object with `...`. */
     maybe: (rate, make) => (chance(rate) ? make() : undefined),
-    /** Bảng [[trọng số, giá trị hoặc hàm tạo giá trị], ...]. */
+    /** A table of [[weight, value or function making one], ...]. */
     oneOf(table) {
       let at = next() * table.reduce((sum, [weight]) => sum + weight, 0);
       const [, made] = table.find(([weight]) => (at -= weight) < 0) ?? table[0];

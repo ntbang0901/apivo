@@ -1,4 +1,4 @@
-// Places s1post deliberately differs from Postman in variables, URLs and headers. Bodies are in request_differs_body.
+// Places s1post deliberately differs from the reference in variables, URLs and headers. Bodies are in request_differs_body.
 import { script, setBody } from '../helpers.mjs';
 
 const B = '__BASE__';
@@ -8,7 +8,7 @@ const items = (...requests) => ({ item: requests.map((request, at) => ({ name: `
 // "__BASE__" is always the whole address, so a script must split the port into a port variable.
 const port = script('prerequest', "pm.environment.set('port', pm.environment.get('base').split(':')[2]);");
 const headerOf = (request, name) => request.headers.find(([key]) => key === name);
-// The first request is a hand-written copy of what the later ones must send. Postman cannot send the later ones.
+// The first request is a hand-written copy of what the later ones must send. The reference cannot send the later ones.
 const repeatFirst = (times) => (expected) => {
   for (let at = 0; at < times; at += 1) expected.requests.push(structuredClone(expected.requests[0]));
   expected.networkErrors = [];

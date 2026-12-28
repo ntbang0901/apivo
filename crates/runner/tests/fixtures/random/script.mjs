@@ -1,4 +1,4 @@
-// Câu lệnh pm.*. Mỗi câu nằm gọn trên một dòng, để khi thu nhỏ một ca thì xóa được từng câu.
+// pm.* statements. Each fits on one line, so shrinking a case can delete them one at a time.
 import { body, url } from './request.mjs';
 import { NAMES, anyName, plain, template, value } from './values.mjs';
 
@@ -46,7 +46,7 @@ const REQUEST_READS = [
 const COOKIE_READS = [
   'pm.cookies.toObject()', "pm.cookies.get('c1')", "pm.cookies.has('c2')", "postman.getResponseCookie('c1')?.value",
 ];
-// Câu trả lời kể lại request thì có mã ngẫu nhiên của Postman trong đó, nên chỉ đọc vài phần không đổi.
+// An echoed request carries random IDs added by the reference, so only the stable parts are read.
 const ECHO_READS = ['pm.response.json().target', 'pm.response.json().method', "pm.response.headers.get('content-type')"];
 const OWN_READS = [
   'pm.response.text()', 'pm.response.json()', 'pm.response.responseSize', 'pm.response.headers.toObject()',
@@ -70,21 +70,21 @@ const JAR_CALLS = [
   ['clear'],
 ];
 
-/** Câu đọc và ghi một danh sách của Postman như pm.request.headers. */
+/** A statement reading or writing a property list such as pm.request.headers. */
 function listed(r, place, canWrite) {
-  // Hai tên chỉ khác chữ hoa chữ thường là chỗ cố ý làm khác, nên mỗi tên luôn viết một kiểu.
+  // s1post deliberately differs on names that differ only in case, so each name is always written one way.
   const pair = () => js({ key: r.pick(['X-A', 'X-S', 'a']), value: plain(r, 'word') });
   const writes = [
     () => `add(${pair()})`, () => `upsert(${pair()})`, () => `populate([${pair()}])`,
     () => "remove('X-A')", () => "remove((it) => it.value === '0')", () => 'clear()',
   ];
   if (canWrite && r.chance(0.5)) return `${place}.${r.pick(writes)()};`;
-  // Postman tràn ngăn xếp khi đổi form-data thành chữ.
+  // The reference overflows the stack when turning form-data into text.
   const reads = place.endsWith('formdata') ? LIST_READS.filter((it) => it !== 'toString()') : LIST_READS;
   return `console.log(${place}.${r.pick(reads)});`;
 }
 
-/** Câu dùng được trong cả hai loại script và ở mọi cấp. */
+/** Statements valid in both kinds of script and at every level. */
 function common(r, world) {
   const store = () => r.pick(STORES);
   const any = () => r.pick([...STORES, 'iterationData']);
@@ -95,7 +95,7 @@ function common(r, world) {
     const { kind, key } = anyName(r);
     return write(js(key), js(value(r, kind)));
   };
-  // Phạm vi đang giữ địa chỉ server thì không được xóa.
+  // The scope holding the server address must not be cleared.
   const cleared = STORES.filter((it) => it !== world.kept && it !== 'variables');
   return [
     [3, () => `console.log(pm.${any()}.get(${key()}));`],
@@ -114,7 +114,7 @@ function common(r, world) {
     [0.5, 'console.log(pm.execution.location, pm.execution.location.current);'],
     [4, () => `pm.test(${js(r.pick(['đúng', 'sai', 'a b', '']) + r.below(9))}, () => ${check(r)});`],
     [0.5, () => `pm.test('nhiều', () => { ${check(r)}; ${check(r)}; });`],
-    // Phép kiểm tra hỏng bên trong hàm async hay trong timer là chỗ cố ý làm khác, nên ở đây nó luôn đạt.
+    // s1post deliberately differs on assertions failing inside async functions or timers, so these always pass.
     [0.3, () => {
       const passes = `pm.expect(${r.pick(LITERALS)}).to.not.equal('khác')`;
       return `pm.test('có done', (done) => setTimeout(() => { ${passes}; done(); }, 1));`;
@@ -150,7 +150,7 @@ function check(r) {
   return `pm.expect(${actual}${note}).${r.chance(0.15) ? 'not.' : ''}${r.pick(CHECKS)}`;
 }
 
-/** Câu sửa hoặc đọc request, chỉ dùng trước khi gửi. */
+/** Statements editing or reading the request, only before it is sent. */
 function beforeSending(r, world) {
   const word = () => js(template(r, 'word'));
   const line = () => js(template(r, 'line'));
@@ -164,7 +164,7 @@ function beforeSending(r, world) {
     [0.4, () => `if (pm.request.body?.formdata?.upsert) ${listed(r, 'pm.request.body.formdata', true)}`],
     [1, () => `console.log(${r.pick(REQUEST_READS)});`],
     [0.7, () => `pm.request.url.query.${r.pick(['add', 'upsert'])}({ key: ${word()}, value: ${word()} });`],
-    // Sau khi gán pm.request.url bằng chữ hay object thì cả hai bên đều không còn hai hàm này, chỉ câu lỗi là khác.
+    // Once pm.request.url is assigned a string or object, neither side has these two methods; only the error text differs.
     [0.4, () => {
       const params = r.pick(["'z=1&y'", "[{ key: 'z', value: '2' }]"]);
       return `if (pm.request.url.addQueryParams) pm.request.addQueryParams(${params});`;
@@ -179,9 +179,9 @@ function beforeSending(r, world) {
   ];
 }
 
-/** Câu đọc response. `own` là khi câu trả lời do chính ca này đặt sẵn. */
+/** Statements reading the response. `own` means this case set the reply itself. */
 function afterSending(r, own) {
-  // Đường dẫn kể lại có thể còn nguyên {{biến}}; cất cả vào chính biến đó thì mỗi lượt thay chữ dài gấp đôi.
+  // An echoed path may still hold a {{variable}}; storing it into that variable doubles the text on each substitution.
   const kept = () => (own ? r.pick(['text()', "headers.get('X-R')"]) : "json().target.replaceAll('{', '(')");
   return [
     [3, () => `console.log(${r.pick(own ? OWN_READS : ECHO_READS)});`],
@@ -196,12 +196,12 @@ function afterSending(r, own) {
   ];
 }
 
-// Hai việc bất đồng bộ trong một script, hoặc một việc như vậy đứng cạnh skipRequest, thì việc nào xong trước là do may
-// rủi, nên chỉ giữ việc đầu tiên.
+// With two asynchronous statements in a script, or one next to skipRequest, which finishes first is chance, so only the
+// first is kept.
 const isAsync = (line) => /setTimeout|sendRequest|Promise|skipRequest/.test(line);
 const oneAsync = (lines) => lines.filter((line, at) => !isAsync(line) || lines.findIndex(isAsync) === at);
 
-/** Câu chỉ có ở script của chính request, vì script của folder và collection chạy cho nhiều request. */
+/** Statements only for a request's own script, since folder and collection scripts run for many requests. */
 function ofRequest(r, world, { isTest, fixed, next }) {
   const goal = () => r.oneOf([[5, () => (next.length ? r.pick(next) : null)], [1, null], [0.5, 'không có request này']]);
   const jump = [1, () => `${r.pick(['pm.execution', 'postman'])}.setNextRequest(${js(goal())});`];
@@ -212,7 +212,7 @@ function ofRequest(r, world, { isTest, fixed, next }) {
   }]];
 }
 
-/** `listen` là prerequest hay test; `next` là tên các request đứng sau, chỉ có ở script của chính request. */
+/** `listen` is prerequest or test; `next` holds the names of the later requests and is given only for a request's own script. */
 export function script(r, world, { listen, own, fixed, next }) {
   const isTest = listen === 'test';
   const table = [

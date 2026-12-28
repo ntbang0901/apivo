@@ -1,4 +1,4 @@
-// Runs cases with postman-runtime, one process each: a case that crashes Postman drags no other, and earlier cases
+// Runs cases with postman-runtime, one process each: a case that crashes the runtime drags no other, and earlier cases
 // leave nothing for later ones.
 import { fork } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -9,7 +9,7 @@ const LIMIT = 90_000;
 const ENV = { ...process.env, LC_ALL: 'en_US.UTF-8' };
 const RECORDER = fileURLToPath(new URL('./recorder.mjs', import.meta.url));
 
-/** A case's input with `expected`, Postman's result. `recorder` is the file running one case in a child process. */
+/** A case's input with `expected`, the runtime's result. `recorder` is the file running one case in a child process. */
 export function run(test, recorder = RECORDER) {
   return new Promise((done, fail) => {
     const child = fork(recorder, { stdio: ['ignore', 'ignore', 'pipe', 'ipc'], env: ENV, timeout: LIMIT, killSignal: 'SIGKILL' });

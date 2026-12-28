@@ -1,4 +1,4 @@
-// stopOnFailure (Newman: --bail failure): what counts as failed, where it stops at once, what still finishes.
+// stopOnFailure (`--bail failure` on the reference's command line): what counts as failed, where it stops at once, what still finishes.
 import { script } from '../helpers.mjs';
 
 const get = (name, ...event) => ({ name, event, request: { method: 'GET', url: `__BASE__/${encodeURIComponent(name)}` } });

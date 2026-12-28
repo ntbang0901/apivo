@@ -1,7 +1,7 @@
-// Một request: URL, header, body, xác thực và cài đặt gửi. Các chỗ cố ý khác Postman được tránh ngay khi sinh.
+// One request: URL, headers, body, auth and send settings. Deliberate differences from the reference are never generated.
 import { plain, template } from './values.mjs';
 
-/** File đặt trong thư mục làm việc, dùng cho form-data và body kiểu file. */
+/** Files placed in the working directory, for form-data and file bodies. */
 export const FILES = { 'a.txt': 'nội dung a', 'b.json': '{"b": 1}', 'ảnh.png': 'không phải ảnh thật', 'trống.csv': '' };
 
 const PATH_PIECES = [
@@ -28,9 +28,9 @@ const METHODS = [
 
 const off = (r, rate = 0.15) => r.maybe(rate, () => ({ disabled: true }));
 
-/** `fixed` là đường dẫn có câu trả lời riêng trong `replies`; không có thì server kể lại request. */
+/** `fixed` is a path with its own reply in `replies`; for any other path the server echoes the request. */
 export function url(r, world, fixed) {
-  // Postman gửi cả phần sau `#` và phần đăng nhập trong Referer khi redirect, còn s1post thì bỏ.
+  // On a redirect the reference puts the `#` part and the userinfo into Referer; s1post drops both.
   const kind = world.plainUrls || world.moved.includes(fixed) ? 'word' : 'text';
   if (!fixed && !world.plainUrls && r.chance(0.07)) return `${r.pick(['{{base}}', '__BASE__'])}${r.pick(ODD_URLS)}`;
   const word = () => template(r, kind);
@@ -61,7 +61,7 @@ function headers(r) {
   if (r.chance(0.05)) return r.list(0, 3, () => `${r.pick(['X-A', 'x-b', 'X-C'])}: ${template(r, 'line')}`).join('\n');
   const list = r.list(0, 3, () => ({ key: r.pick(HEADER_NAMES), value: template(r, 'line'), ...off(r) }));
   if (r.chance(0.2)) list.push({ key: r.pick(['Content-Type', 'content-type']), value: r.pick(TYPES), ...off(r) });
-  // Chỉ một header Cookie và tên không trùng cookie của server: hai chỗ đó cố ý làm khác.
+  // One Cookie header only, with a name the server does not set: s1post deliberately differs in both cases.
   if (r.chance(0.1)) list.push({ key: 'Cookie', value: `go_tay=${plain(r, 'word')}`, ...off(r) });
   return list;
 }
@@ -73,7 +73,7 @@ const JSON_TEXTS = [
 const GRAPHQL_VARIABLES = ['{"x": "{{t1}}"}', '{"n": {{w1}}}', '', '{hỏng', { x: '{{w2}}', y: [1] }];
 
 export function body(r, world) {
-  // Postman đọc file một lần, nên redirect giữ nguyên body thì nó treo tới hết giờ.
+  // The reference reads a file once, so a redirect that keeps the body makes it hang until the timeout.
   const files = !world.moved.length;
   const text = () => template(r, 'text');
   const pair = () => ({ key: text(), ...r.maybe(0.9, () => ({ value: r.oneOf([[9, text], [1, ''], [0.5, null]]) })), ...off(r) });
@@ -100,7 +100,7 @@ export function body(r, world) {
     [1, () => ({ mode: 'raw', raw: text(), options: { raw: { language: r.pick(['text', 'xml', 'html', 'javascript']) } } })],
     [2, () => ({ mode: 'urlencoded', urlencoded: r.list(0, 4, pair) })],
     [0.3, () => ({ mode: 'urlencoded', urlencoded: `a=${template(r, 'word')}&b=2%20c&d` })],
-    // Tắt header Content-Type thì chuỗi ngăn cách ngẫu nhiên của form-data còn nguyên trong body, không so được.
+    // With the Content-Type header off, form-data's random boundary stays in the body, which cannot be compared.
     [world.typeOff ? 0 : 2, () => ({ mode: 'formdata', formdata: r.list(0, 3, part) })],
     [files ? 1 : 0, () => ({ mode: 'file', file: r.pick([{ src: 'a.txt' }, { src: 'ảnh.png' }, { src: null }, {}]) })],
     [1, () => ({ mode: 'graphql', graphql: graphql() })],
@@ -112,7 +112,7 @@ export function body(r, world) {
 
 export function auth(r) {
   const word = () => template(r, 'word');
-  // Bản 2.0 của file collection ghi thẳng object, bản 2.1 ghi danh sách.
+  // Collection format 2.0 writes a plain object here, 2.1 writes a list.
   const old = r.chance(0.2);
   const list = (values) => (old ? values : Object.entries(values).map(([key, value]) => ({ key, value, type: 'string' })));
   const made = r.oneOf([
@@ -139,19 +139,19 @@ const forRedirects = (r) => [
 ];
 const some = (r, options) => Object.fromEntries(r.list(1, 2, () => r.pick(options)));
 
-/** Cài đặt cho cả lần chạy. Postman chỉ nhận ở mức này một phần các cài đặt của từng request. */
+/** Run-wide settings. At this level the reference accepts only some of the per-request settings. */
 export const runSettings = (r) => some(r, forRedirects(r));
 
 /** `protocolProfileBehavior`. */
 export function settings(r, world) {
-  // Không tắt content-length: Postman vẫn gửi body nên server không biết body hết ở đâu.
+  // content-length stays on: the reference still sends the body, and the server cannot tell where it ends.
   const systemHeaders = [
     'accept', 'cache-control', 'host', 'accept-encoding', 'connection', 'user-agent', ...(world.typeOff ? ['content-type'] : []),
   ];
   return some(r, [
     ...forRedirects(r), ['disableBodyPruning', true], ['followAuthorizationHeader', true], ['disableCookies', true],
     ['disabledSystemHeaders', { [r.pick(systemHeaders)]: true }],
-    // URL đã tắt mã hóa mà có dấu cách là chỗ cố ý làm khác, nên chỉ tắt khi URL toàn chữ thường.
+    // s1post deliberately differs on an unencoded URL with spaces, so encoding is off only when the URL is all plain words.
     ...(world.plainUrls ? [['disableUrlEncoding', r.chance(0.8)]] : []),
   ]);
 }

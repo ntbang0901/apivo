@@ -5,7 +5,7 @@ const base = "const base = pm.environment.get('base');";
 const get = (name, listen, code, request = `{{base}}/${name}`) => ({ name, event: [script(listen, base, ...[code].flat())], request });
 const before = (code) => get('chinh', 'prerequest', code, '{{base}}/chinh?t={{token}}');
 const environment = { base: '__BASE__', x: 'gia-tri' };
-/** Sent in turn with callbacks, since Newman 6.2.3 has no await to compare with. */
+/** Sent in turn with callbacks, since the reference's command line (6.2.3) has no await to compare with. */
 const chain = (...requests) => before(`const list = [${requests.join(', ')}]; const next = () => { if (list.length) pm.sendRequest(list.shift(), next); }; next();`);
 const token = { '/token': { headers: [['Content-Type', 'application/json']], body: '{"token":"abc"}' } };
 const refused = 'http://127.0.0.1:1/';

@@ -1,4 +1,4 @@
-// Generates random collections, runs them with postman-runtime and records results, to find differences from Postman that
+// Generates random collections, runs them with postman-runtime and records results, to find differences from it that
 // case writers did not think of.
 //
 // Usage:

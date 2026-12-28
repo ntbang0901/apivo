@@ -1,4 +1,4 @@
-// Converts what Postman or Newman report into the shape of tests/postman/shown.rs.
+// Converts what the reference reports into the shape of tests/postman/shown.rs.
 import { types } from 'node:util';
 
 /** The OS assigns a different port each time; written to file it becomes a fixed number. */
@@ -70,7 +70,7 @@ export function printed(value, above = []) {
   return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, inner(item)]));
 }
 
-/** Postman's deprecation warnings mean nothing to s1post. */
+/** The reference's deprecation warnings mean nothing to s1post. */
 export const isOwnAdvice = (level, values) => level === 'warn' && String(values[0]).startsWith('Using "');
 
 export function variables(list) {
@@ -78,7 +78,7 @@ export function variables(list) {
   return all.map(({ key, value, disabled }) => ({ key, value: value === undefined ? null : asJson(value), ...(disabled && { disabled }) }));
 }
 
-/** As when written to file, except cyclic objects: JSON cannot write them but Postman keeps them in variables. */
+/** As when written to file, except cyclic objects: JSON cannot write them but the reference keeps them in variables. */
 function asJson(value) {
   try {
     return JSON.parse(JSON.stringify(value) ?? 'null');

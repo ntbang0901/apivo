@@ -1,9 +1,9 @@
-// Biến và chữ. Mỗi biến thuộc một loại, và tên biến cho biết nó thuộc loại nào ở mọi phạm vi. Nhờ vậy một chỗ chỉ
-// nhận được loại chữ mà Postman và s1post phải xử lý giống nhau:
-//   word  đi được vào mọi chỗ, kể cả URL đã tắt mã hóa và phần đăng nhập
-//   line  một dòng ASCII, vì header có chữ ngoài ASCII là chỗ cố ý làm khác
-//   text  chữ bất kỳ
-//   data  object, chỉ để script đọc ghi, vì ghép object vào request là chỗ cố ý làm khác
+// Variables and text. Each variable has a kind, and its name tells the kind in every scope. So a place only receives
+// text that the reference and s1post must handle alike:
+//   word  fits anywhere, including unencoded URLs and userinfo
+//   line  one line of ASCII, since s1post deliberately differs on non-ASCII headers
+//   text  any text
+//   data  objects, only for scripts to read and write, since s1post deliberately differs when putting one into a request
 export const NAMES = { word: ['w1', 'w2', 'w-3'], line: ['l1', 'l 2'], text: ['t1', 'chữ', 't.3'], data: ['o1', 'o2'] };
 
 const PIECES = {
@@ -20,7 +20,7 @@ const OBJECTS = [{}, { a: 1 }, { a: { b: [1, 'x', { c: null }] }, d: '' }, [{ a:
 
 const name = (r, kind) => r.pick(NAMES[r.pick(WITHIN[kind])]);
 
-/** Chữ có thể chứa `{{biến}}` thuộc loại đó hoặc loại hẹp hơn. */
+/** Text that may hold `{{variables}}` of this kind or a narrower one. */
 export function template(r, kind) {
   const parts = r.list(1, 3, () => r.oneOf([
     [3, () => r.pick(PIECES[r.pick(WITHIN[kind])])],
@@ -35,8 +35,8 @@ export function plain(r, kind) {
 }
 
 /**
- * Giá trị cho một biến thuộc loại `kind`. Mỗi giá trị chỉ nhắc tới một biến khác: nhắc hai lần mà các biến trỏ vòng vào
- * nhau thì chữ dài gấp đôi sau mỗi lượt thay.
+ * A value for a variable of kind `kind`. A value refers to at most one other variable: with two, variables that refer
+ * to each other double the text on each substitution.
  */
 export function value(r, kind) {
   if (kind === 'data') return r.pick(OBJECTS);
@@ -55,7 +55,7 @@ export const anyName = (r) => {
   return { kind, key: r.pick(NAMES[kind]) };
 };
 
-/** Các biến của một phạm vi: có cái bị tắt, có cái trùng tên. */
+/** The variables of one scope: some disabled, some sharing a name. */
 export function variables(r, most) {
   return r.list(0, most, () => {
     const { kind, key } = anyName(r);
@@ -63,7 +63,7 @@ export function variables(r, most) {
   });
 }
 
-/** Một dòng dữ liệu. `null` ở đây là chỗ cố ý làm khác. */
+/** One data row. s1post deliberately differs on `null` here. */
 export function row(r) {
   const pairs = r.list(0, 4, () => {
     const { kind, key } = anyName(r);

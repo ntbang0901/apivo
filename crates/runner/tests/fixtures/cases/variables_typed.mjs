@@ -12,7 +12,7 @@ const list = [
 const show = "console.log(['n', 'b', 's', 't', 'k', 'd'].map((key) => pm.variables.get(key)));";
 const collection = (more) => ({ ...more, item: [{ name: 'A', event: [script('prerequest', show)], request: { method: 'POST', url: '__BASE__/a', body: { mode: 'raw', raw: '{{n}}|{{b}}|{{s}}|{{t}}|{{k}}|{{d}}' } } }] });
 
-/** Scripts read converted values like Postman, while the request and variables after the run keep the file's text. */
+/** Scripts read converted values as in the reference, while the request and variables after the run keep the file's text. */
 const keepsText = (scope) => ({
   why: 'Postman turns 007 into 7 and the text false into true right in the request',
   ours: (expected) => {
