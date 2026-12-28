@@ -1159,6 +1159,55 @@ async fn joining_two_filled_workspaces_counts_first_and_asks_only_about_differen
     );
 }
 
+/// Chép thư mục như người dùng mang cả workspace sang máy khác bằng tay.
+fn copy_tree(from: &std::path::Path, to: &std::path::Path) {
+    fs::create_dir_all(to).unwrap();
+    for entry in fs::read_dir(from).unwrap() {
+        let entry = entry.unwrap();
+        let target = to.join(entry.file_name());
+        match entry.file_type().unwrap().is_dir() {
+            true => copy_tree(&entry.path(), &target),
+            false => drop(fs::copy(entry.path(), target).unwrap()),
+        }
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn joining_a_copy_of_the_same_workspace_tells_how_much_differs_before_asking() {
+    let server = TestServer::start().await;
+    let (an, _second, id) = pair(&server).await;
+    let shared = kho(&an, &id).await;
+    let mut binh = Bench::new().await;
+    let server_id = sign_in(&binh, &server, &server.owner).await;
+    let path = binh.dir().join("chep-tay");
+    copy_tree(&an.root(), &path);
+    let opened = binh
+        .app
+        .call(None, "workspace.open", json!({ "path": path }))
+        .await
+        .unwrap();
+    binh.workspace = opened["id"].as_str().unwrap().into();
+    let copied = fs::read_dir(path.join("collections")).unwrap();
+    let folder = copied.map(|entry| entry.unwrap().path()).next().unwrap();
+    let file = fs::read_dir(&folder)
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .find(|file| fs::read_to_string(file).unwrap().contains("a.test/1"))
+        .unwrap();
+    let text = fs::read_to_string(&file).unwrap();
+    fs::write(&file, text.replace("a.test/1", "b.test/1")).unwrap();
+    binh.call("workspace.reload", json!({})).await;
+
+    let asked = json!({ "server": server_id, "workspace": shared });
+    let found = binh.call("sync.preview", asked.clone()).await;
+    assert_eq!(
+        found,
+        json!({ "here": 3, "there": 3, "same": 2, "differ": 1 })
+    );
+    let state = binh.call("sync.connect", asked).await;
+    assert_eq!(state["questions"], 1, "{state}");
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn losing_sight_puts_things_in_the_trash_and_they_come_back_as_new_items() {
     let server = TestServer::start().await;
