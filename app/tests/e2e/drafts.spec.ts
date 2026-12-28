@@ -103,6 +103,9 @@ test('saving a draft while it is sending moves the response and history to the n
   await dialog.getByText('API cửa hàng').click();
   await dialog.getByRole('button', { name: 'Lưu', exact: true }).click();
   await expect(dialog).toHaveCount(0);
+  // The tab now shows another item, yet typing goes on where it was.
+  await expect(page.getByRole('tab', { name: /Chậm/ })).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Địa chỉ' })).toBeFocused();
 
   await expect(page.getByText('200 OK').filter({ visible: true })).toBeVisible();
   const { nodes } = await workspace.call('workspace.tree', {});

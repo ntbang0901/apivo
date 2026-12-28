@@ -15,6 +15,7 @@ import { Button } from '@/ui/Button';
 import { Banner, EmptyState } from '@/ui/Notice';
 import { toast } from '@/ui/toast';
 import { openConflict } from './conflict';
+import { takeOver } from './handover';
 import { ItemIcon, iconNode } from './ItemIcon';
 import styles from './ItemTab.module.css';
 import { NodeName } from './NodeName';
@@ -39,12 +40,16 @@ export function ItemTab({ tab: { id } }: { tab: TabData }) {
     }
     wasBroken.current = problem !== undefined;
   }, [problem, open]);
+  const isOpen = open !== undefined;
+  useEffect(() => {
+    if (isOpen) takeOver(id, box.current);
+  }, [id, isOpen]);
   if (problem) return <Broken id={id} problem={problem} />;
   // Đọc file chỉ mất vài mili giây, hiện vòng quay lúc này sẽ thành nháy màn hình.
   if (!open) return null;
   const Editor = editorFor(open.doc.kind);
   return (
-    <div ref={box} className={styles.item}>
+    <div ref={box} data-item={id} className={styles.item}>
       <OutsideNotice id={id} />
       {Editor && (
         <ItemContext value={id}>

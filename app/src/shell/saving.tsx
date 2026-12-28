@@ -13,6 +13,7 @@ import { openDialog } from '@/ui/dialogs';
 import { TextArea, TextField } from '@/ui/TextField';
 import { toast, toastError } from '@/ui/toast';
 import { settleConflict } from './conflict';
+import { dropField, handOver, holdField } from './handover';
 import { PlaceDialog } from './place/PlaceDialog';
 import { itemKindOf } from './registry';
 import styles from './saving.module.css';
@@ -49,10 +50,14 @@ export async function saveAs(id: string): Promise<string | null> {
     description: open.doc.description,
     parent: nodeOf(id)?.parent ?? open.parent ?? recall<string | null>(LAST_PLACE, null),
   };
+  holdField(id);
   const answer = await openDialog<Place>((close) => (
     <SaveDialog title={title} initial={initial} close={close} />
   ));
-  if (!answer) return null;
+  if (!answer) {
+    dropField();
+    return null;
+  }
   try {
     if (answer.description !== open.doc.description) {
       editDoc<'request'>(id, { description: answer.description });
@@ -61,6 +66,7 @@ export async function saveAs(id: string): Promise<string | null> {
     remember(LAST_PLACE, answer.parent);
     return placed;
   } catch (error) {
+    dropField();
     toastError(t('Chưa lưu được'), error);
     return null;
   }
@@ -72,6 +78,7 @@ export async function placeAt(id: string, place: Spot, name: string): Promise<st
   const placed = await placeDoc(id, place, name);
   carryReport(id, placed);
   kind?.moved?.(id, placed);
+  handOver(id, placed);
   const isMoved = replaceTab({ type: 'item', id }, { type: 'item', id: placed });
   const isShown = isMoved || allTabs().some((tab) => itemOf(tab) === placed);
   if (!isShown) forgetDoc(placed);
