@@ -24,6 +24,8 @@ interface GitState {
   problem: Problem | null;
   /** Việc đang chạy, mỗi lúc một việc. */
   busy: Step | null;
+  /** An open dialog already shows what went wrong, so a notice would say it twice. */
+  isTold: boolean;
   /** Tên để dừng việc đang chạy, với những việc phải gọi ra ngoài. */
   job: string | null;
   /** Những mục người dùng đã đổi so với lựa chọn sẵn. */
@@ -37,6 +39,7 @@ const CLEAR: GitState = {
   status: null,
   problem: null,
   busy: null,
+  isTold: false,
   job: null,
   toggled: [],
   message: '',

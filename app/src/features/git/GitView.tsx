@@ -11,26 +11,15 @@ import { Button, IconButton } from '@/ui/Button';
 import { confirm } from '@/ui/dialogs';
 import { Banner, EmptyState } from '@/ui/Notice';
 import { BusyLine } from '@/ui/Spinner';
-import { during, init, openConflicts, pull, stop } from './actions';
+import { during, init, openConflicts, pull } from './actions';
 import { ChangeList } from './ChangeList';
 import { CommitBox } from './CommitBox';
 import { addRemote, setIdentity } from './dialogs';
 import styles from './git.module.css';
 import { useKeptFocus } from './keepFocus';
 import { RemoteBar } from './RemoteBar';
-import { type Problem, refresh, type Step, useGit } from './state';
-
-const STEPS: Record<Step, () => string> = {
-  init: () => t('Đang khởi tạo…'),
-  commit: () => t('Đang commit…'),
-  pull: () => t('Đang lấy về…'),
-  push: () => t('Đang đẩy lên…'),
-  fetch: () => t('Đang hỏi remote…'),
-  switch: () => t('Đang chuyển nhánh…'),
-  discard: () => t('Đang bỏ thay đổi…'),
-  merge: () => t('Đang ghép…'),
-  branch: () => t('Đang xóa hay tạo lại nhánh…'),
-};
+import { StepLine } from './StepLine';
+import { type Problem, refresh, useGit } from './state';
 
 const OPERATIONS = {
   merge: () => t('Đang ghép dở (merge)'),
@@ -133,7 +122,7 @@ export function GitView() {
 }
 
 function Repository() {
-  const { status, problem, busy, job } = useGit();
+  const { status, problem, busy } = useGit();
   useEffect(() => void refresh(), []);
   const next = problem && nextStep(problem);
   const kept = useKeptFocus();
@@ -150,22 +139,7 @@ function Repository() {
       }
     >
       <div className={styles.view} {...kept}>
-        {busy && (
-          <BusyLine
-            size={13}
-            className={styles.busy}
-            actions={
-              job &&
-              (busy === 'pull' || busy === 'push' || busy === 'fetch') && (
-                <Button size="sm" variant="ghost" onClick={stop}>
-                  {t('Dừng')}
-                </Button>
-              )
-            }
-          >
-            {STEPS[busy]()}
-          </BusyLine>
-        )}
+        <StepLine className={styles.busy} />
         {problem && (
           <Banner
             kind={problem.trouble === 'Stopped' ? 'info' : 'error'}

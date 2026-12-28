@@ -204,7 +204,7 @@ div > .hint:empty {
   list-style: none;
 }
 
-.branch {
+.option {
   display: flex;
   align-items: center;
   gap: 4px;
@@ -214,8 +214,12 @@ div > .hint:empty {
   justify-content: flex-start;
 }
 
-.branch > button:first-child,
-.branches > li:not(.branch) button {
+/* The list scrolls, so a ring outside the button is cut off at the edge. */
+.branches button:focus-visible {
+  outline-offset: -2px;
+}
+
+.option > button:first-child {
   flex: 1;
   min-width: 0;
   width: 100%;
@@ -225,7 +229,27 @@ div > .hint:empty {
   background: var(--hover);
 }
 
+/* The line waits before it says anything, and an empty one must not take the gap of the dialog. */
+.told:empty {
+  position: absolute;
+}
+
+.either {
+  display: grid;
+  align-items: start;
+}
+
+.either > * {
+  grid-area: 1 / 1;
+  margin: 0;
+}
+
+.either > [data-off] {
+  visibility: hidden;
+}
+
 .tag {
+  flex: none;
   color: var(--text-3);
   font-size: var(--text-sm);
 }

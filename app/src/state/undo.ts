@@ -25,15 +25,21 @@ interface Options {
   description?: string | undefined;
   /** Không báo ở góc màn hình, nhưng phím hoàn tác vẫn làm ngược được. */
   quiet?: boolean;
+  /** How long the notice stays, in ms, when undo is the only way back. */
+  timeout?: number | undefined;
 }
 
 /** Báo một việc vừa làm xong, kèm nút hoàn tác. Mỗi việc chỉ được làm ngược một lần. */
-export function undoable(title: string, undo: Undo, { description, quiet }: Options = {}): void {
+export function undoable(
+  title: string,
+  undo: Undo,
+  { description, quiet, timeout }: Options = {},
+): void {
   const one: Done = { undo };
   done = [...done, one].slice(-KEPT);
   if (quiet) return;
   const action = { label: t('Hoàn tác'), run: () => void takeBack(one) };
-  one.hide = toast(title, { description, action });
+  one.hide = toast(title, { description, action, timeout });
 }
 
 async function takeBack(one: Done): Promise<void> {

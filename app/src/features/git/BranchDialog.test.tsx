@@ -1,12 +1,20 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { expect, it } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
+import type { GitStatus } from '@/engine/api';
 import { DialogHost } from '@/ui/dialogs';
 import { ToastHost } from '@/ui/toast';
 import { fakeEngine } from '../../../tests/engine';
 import { fillWorld } from '../../../tests/world';
 import { chooseBranch } from './BranchDialog';
 import { useGit } from './state';
+
+// Open dialogs live outside the rendered tree, so they would carry over to the next test.
+afterEach(async () => {
+  for (const button of screen.queryAllByRole('button', { name: 'Đóng', hidden: true })) {
+    if (button.closest('[data-dialog]')) await userEvent.click(button);
+  }
+});
 
 it('gõ đúng tên nhánh rồi Enter thì sang đúng nhánh đó', async () => {
   const branch = (name: string) => ({ name, current: false, remote: false });
@@ -50,4 +58,56 @@ it('asks before deleting an unmerged branch, offers the remote one too, and can 
   expect(engine.paramsOf('git.restoreBranch')).toMatchObject([
     { name: 'fix', head: 'abc', upstream: 'origin/fix', remoteHead: 'def' },
   ]);
+});
+
+const local = (name: string) => ({ name, current: false, remote: false });
+
+function openWith(answers: Parameters<typeof fakeEngine>[0]) {
+  const engine = fakeEngine(answers);
+  fillWorld([]);
+  useGit.setState({ problem: null, busy: null });
+  render(
+    <>
+      <DialogHost />
+      <ToastHost />
+    </>,
+  );
+  chooseBranch();
+  return engine;
+}
+
+it('keeps the list on screen and moves the keyboard to the next branch after a delete', async () => {
+  let names = ['a', 'b', 'c'];
+  openWith({
+    'git.branches': () => names.map(local),
+    'git.branchLoss': () => ({ unmerged: false, unmergedWithRemote: false, upstream: null }),
+    'git.deleteBranch': ({ name }) => {
+      names = names.filter((one) => one !== name);
+      return { head: 'abc', upstream: null, remoteHead: null };
+    },
+    'git.restoreBranch': () => {
+      names = ['a', 'b', 'c'];
+      return null;
+    },
+  });
+  const trash = (name: string) => screen.findByRole('button', { name: `Xóa nhánh ${name}` });
+  (await trash('b')).focus();
+  await userEvent.keyboard('{Enter}');
+  await vi.waitFor(() => expect(screen.queryByRole('button', { name: 'Xóa nhánh b' })).toBeNull());
+  await vi.waitFor(async () => expect(await trash('c')).toHaveFocus());
+  await userEvent.click(await screen.findByRole('button', { name: 'Hoàn tác' }));
+  act(() => useGit.setState(({ reads }) => ({ reads: reads + 1 })));
+  await trash('b');
+});
+
+it('says a failure once, next to the list, until something else is typed', async () => {
+  openWith({
+    'git.branches': () => [local('a')],
+    'git.status': () => ({ changes: [] }) as unknown as GitStatus,
+    'git.switch': () => Promise.reject(new Error('Đang có file chưa commit')),
+  });
+  await userEvent.click(await screen.findByRole('button', { name: 'a' }));
+  expect(await screen.findAllByText('Đang có file chưa commit')).toHaveLength(1);
+  await userEvent.type(screen.getByRole('searchbox'), 'x');
+  expect(screen.queryByText('Đang có file chưa commit')).toBeNull();
 });

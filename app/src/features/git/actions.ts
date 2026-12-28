@@ -35,9 +35,9 @@ export async function during<T>(
       const problem = problemOf(failed, error, step);
       useGit.setState({ problem });
       // Khung Git có thể đang không mở, mà im lặng thì người dùng tưởng đã xong.
-      if (problem.trouble !== 'Stopped' && !(quiet && isPassing(problem))) {
-        toastError(failed, error);
-      }
+      const isSilent =
+        problem.trouble === 'Stopped' || useGit.getState().isTold || (quiet && isPassing(problem));
+      if (!isSilent) toastError(failed, error);
     }
     return null;
   } finally {

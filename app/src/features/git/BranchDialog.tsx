@@ -1,7 +1,8 @@
 import { Check, GitBranch, Plus, Trash2 } from 'lucide-react';
-import { type KeyboardEvent, useState } from 'react';
+import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
+import type { BranchView } from '@/engine/api';
 import { call } from '@/engine/client';
-import { useLoaded } from '@/features/parts/useLoaded';
+import { useRefreshed } from '@/features/parts/useLoaded';
 import { t } from '@/i18n';
 import { score } from '@/search/match';
 import { Button, IconButton } from '@/ui/Button';
@@ -12,6 +13,7 @@ import { toast } from '@/ui/toast';
 import { during } from './actions';
 import { deleteBranch } from './deleteBranch';
 import styles from './git.module.css';
+import { StepLine } from './StepLine';
 import { useGit } from './state';
 
 export function chooseBranch(): void {
@@ -30,16 +32,33 @@ async function switchTo(name: string, create: boolean): Promise<boolean> {
   return done !== null;
 }
 
+const NONE: BranchView[] = [];
+
+/** The last failure was about another branch, or another try. */
+function forget(): void {
+  const step = useGit.getState().problem?.step;
+  if (step === 'switch' || step === 'branch') useGit.setState({ problem: null });
+}
+
+/** Nothing the user chose holds the keyboard. */
+const isAdrift = () => {
+  const now = document.activeElement;
+  return !now || now === document.body || now.matches('[data-dialog]');
+};
+
 function BranchDialog({ close }: { close: () => void }) {
   const [query, setQuery] = useState('');
   const [at, setAt] = useState(0);
-  const busy = useGit((state) => state.busy !== null);
   const problem = useGit(({ problem }) =>
     problem?.step === 'switch' || problem?.step === 'branch' ? problem : null,
   );
   const [read, setRead] = useState(0);
-  const branches = useLoaded(`branches ${read}`, () => call('git.branches'));
-  const all = branches.value ?? [];
+  // Undo in the notice brings a branch back while this list is open.
+  const reads = useGit((state) => state.reads);
+  const branches = useRefreshed(`${read} ${reads}`, () => call('git.branches'));
+  const list = useRef<HTMLUListElement>(null);
+  const [leaving, setLeaving] = useState<{ name: string; index: number } | null>(null);
+  const all = branches.value ?? NONE;
   const name = query.trim();
   // Gõ "main" rồi Enter phải vào đúng "main", dù "domain" đứng trước trong danh sách.
   const shown = name
@@ -52,6 +71,25 @@ function BranchDialog({ close }: { close: () => void }) {
   const canCreate = name !== '' && !all.some((branch) => branch.name === name);
   const count = shown.length + (canCreate ? 1 : 0);
   const cursor = Math.min(at, Math.max(0, count - 1));
+
+  useEffect(() => {
+    useGit.setState({ isTold: true });
+    forget();
+    return () => useGit.setState({ isTold: false });
+  }, []);
+  // The row that had the keyboard is gone, so the one that took its place gets it.
+  useEffect(() => {
+    if (!leaving || all.some((branch) => branch.name === leaving.name && !branch.remote)) return;
+    setLeaving(null);
+    if (!isAdrift()) return;
+    const rows = list.current?.children ?? [];
+    const row = rows[Math.min(leaving.index, rows.length - 1)];
+    const buttons = row?.querySelectorAll('button');
+    buttons?.[buttons.length - 1]?.focus();
+  }, [leaving, all]);
+  useEffect(() => {
+    list.current?.children[cursor]?.scrollIntoView({ block: 'nearest' });
+  }, [cursor]);
 
   const pick = async (index: number) => {
     const branch = shown[index];
@@ -78,21 +116,19 @@ function BranchDialog({ close }: { close: () => void }) {
         label={t('Tìm nhánh, hoặc gõ tên nhánh mới')}
         value={query}
         onChange={(next) => {
+          forget();
           setQuery(next);
           setAt(0);
         }}
         onKeyDown={key}
         autoFocus
       />
-      {problem && <p className={styles.error}>{problem.message}</p>}
-      {branches.problem && <p className={styles.error}>{branches.problem}</p>}
-      <ul className={styles.branches}>
+      <ul ref={list} className={styles.branches}>
         {shown.map((branch, index) => (
-          <li key={`${branch.remote} ${branch.name}`} className={styles.branch}>
+          <li key={`${branch.remote} ${branch.name}`} className={styles.option}>
             <Button
               variant="ghost"
               icon={branch.current ? Check : GitBranch}
-              disabled={busy}
               data-cursor={index === cursor || undefined}
               onClick={() => void pick(index)}
             >
@@ -105,20 +141,20 @@ function BranchDialog({ close }: { close: () => void }) {
                 label={t('Xóa nhánh {name}', { name: branch.name })}
                 icon={Trash2}
                 size="sm"
-                disabled={busy}
                 onClick={async () => {
-                  if (await deleteBranch(branch.name)) setRead((one) => one + 1);
+                  if (!(await deleteBranch(branch.name))) return;
+                  setLeaving({ name: branch.name, index });
+                  setRead((one) => one + 1);
                 }}
               />
             )}
           </li>
         ))}
         {canCreate && (
-          <li>
+          <li className={styles.option}>
             <Button
               variant="ghost"
               icon={Plus}
-              disabled={busy}
               data-cursor={cursor === shown.length || undefined}
               onClick={() => void pick(shown.length)}
             >
@@ -127,6 +163,13 @@ function BranchDialog({ close }: { close: () => void }) {
           </li>
         )}
       </ul>
+      <StepLine className={styles.told} />
+      {problem && (
+        <p role="alert" className={styles.error}>
+          {problem.message}
+        </p>
+      )}
+      {branches.problem && <p className={styles.error}>{branches.problem}</p>}
     </Dialog>
   );
 }

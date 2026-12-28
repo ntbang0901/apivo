@@ -8,12 +8,16 @@ import { openDialog } from '@/ui/dialogs';
 import { Banner } from '@/ui/Notice';
 import { Checkbox } from '@/ui/Toggle';
 import { during } from './actions';
+import styles from './git.module.css';
 
 interface Loss {
   unmerged: boolean;
   unmergedWithRemote: boolean;
   upstream: string | null;
 }
+
+/** Commits that only this undo brings back get longer than the usual few seconds. */
+const LOST_FOR = 30_000;
 
 const failed = () => t('Chưa xóa được nhánh');
 
@@ -34,10 +38,14 @@ export async function deleteBranch(name: string): Promise<boolean> {
     call('git.deleteBranch', { name, remote, job }),
   );
   if (!gone) return false;
-  undoable(t('Đã xóa nhánh {name}', { name }), () =>
-    during('branch', t('Chưa tạo lại được nhánh'), (job) =>
-      call('git.restoreBranch', { name, job, ...gone.value }),
-    ),
+  const isLost = remote ? loss.value.unmergedWithRemote : unmerged;
+  undoable(
+    t('Đã xóa nhánh {name}', { name }),
+    () =>
+      during('branch', t('Chưa tạo lại được nhánh'), (job) =>
+        call('git.restoreBranch', { name, job, ...gone.value }),
+      ),
+    { timeout: isLost ? LOST_FOR : undefined },
   );
   return true;
 }
@@ -60,15 +68,23 @@ function ConfirmDelete({ name, loss, close }: Props) {
       onClose={() => close()}
       onSubmit={() => close(remote)}
     >
-      {isLost ? (
-        <Banner kind="warn">
-          {t(
-            'Nhánh này có commit chưa gộp vào đâu cả. Xóa xong thì chỉ còn lấy lại được bằng Hoàn tác.',
-          )}
-        </Banner>
-      ) : (
-        <p>{t('Commit của nhánh này vẫn còn ở nhánh hay tag khác.')}</p>
-      )}
+      {/* Both stay laid out, so ticking the box does not move it from under the pointer. */}
+      <div className={styles.either}>
+        {(loss.unmerged || loss.unmergedWithRemote) && (
+          <div data-off={!isLost || undefined}>
+            <Banner kind="warn">
+              {t(
+                'Nhánh này có commit chưa gộp vào đâu cả. Xóa xong thì chỉ còn lấy lại được bằng Hoàn tác.',
+              )}
+            </Banner>
+          </div>
+        )}
+        {!(loss.unmerged && loss.unmergedWithRemote) && (
+          <p data-off={isLost || undefined}>
+            {t('Commit của nhánh này vẫn còn ở nhánh hay tag khác.')}
+          </p>
+        )}
+      </div>
       {loss.upstream && (
         <Checkbox
           label={t('Xóa cả {branch} trên remote, với mọi người', { branch: loss.upstream })}
