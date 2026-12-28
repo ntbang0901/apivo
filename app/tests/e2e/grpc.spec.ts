@@ -162,7 +162,7 @@ test('luồng hai chiều: gửi ba tin, lọc, tìm, xóa rồi khôi phục, k
   await page.getByRole('option', { name: 'Both directions' }).click();
 
   await page.getByRole('button', { name: 'Clear all messages' }).click();
-  await count(page, '0 tin');
+  await count(page, '0 messages');
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(messages(page).getByRole('option', { name: /Received/ })).toHaveCount(3);
 

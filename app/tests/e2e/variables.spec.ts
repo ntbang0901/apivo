@@ -242,7 +242,7 @@ test('lấy token từ response của request đăng nhập, và báo rõ khi ch
   await page.keyboard.press('Enter');
   await expect(dialog.getByText('This request has no response yet.')).toBeVisible();
   await dialog.getByRole('button', { name: 'Send this request' }).click();
-  await dialog.getByRole('button', { name: 'Select $.token' }).click();
+  await dialog.getByRole('button', { name: 'Insert' }).click();
   await expect(dialog.getByRole('textbox', { name: 'Which part' })).toHaveValue('$.token');
   await dialog.getByRole('button', { name: 'Insert' }).click();
   await expect(address(page)).toHaveValue(

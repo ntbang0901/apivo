@@ -399,7 +399,7 @@ test('dựng mock từ dataset, code hỏi được dataset đó', async ({ open
   await page.getByRole('radio', { name: 'Data', exact: true }).click();
   await page.getByRole('radio', { name: 'Dataset' }).click();
   await button(page, 'Build and run').click();
-  await expect(button(page, /^hàng 2, mocks running/)).toBeVisible();
+  await expect(button(page, /^Cửa hàng 2, .*running/)).toBeVisible();
 });
 
 test('dòng lệnh sinh, chạy, liệt kê, đọc nhật ký và dừng mock', async ({

@@ -83,7 +83,7 @@ test('dán lệnh curl ở màn chào thì server nhận đúng, lệnh hỏng t
 }) => {
   await page.goto(bridge.url);
   await quick(page).fill('curl -X');
-  await page.getByRole('button', { name: 'Try it' }).click();
+  await page.getByRole('button', { name: 'Try a call' }).click();
   await expect(page.getByRole('alert')).toBeVisible();
   await expect(quick(page)).toHaveValue('curl -X');
   await expect(switcher(page)).toBeHidden();
@@ -164,7 +164,7 @@ test('ô để trống mở khu nháp ở ô địa chỉ; khu nháp không dùn
 }) => {
   await page.goto(bridge.url);
   await expect(quick(page)).toBeFocused();
-  await page.getByRole('button', { name: 'Try it' }).click();
+  await page.getByRole('button', { name: 'Try a call' }).click();
   await expect(page.getByRole('combobox', { name: 'URL' })).toBeFocused();
 
   const scratch = await bridge.call('workspace.scratch');

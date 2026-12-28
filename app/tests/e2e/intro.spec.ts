@@ -153,7 +153,7 @@ test.describe('máy mới', () => {
     await page.getByRole('button', { name: /^Start fresh/ }).click();
     const address = intro(page, 'Send your first request').getByRole('textbox');
     await address.fill('http://127.0.0.1:1/khong-co-ai');
-    await page.getByRole('button', { name: 'Try it' }).click();
+    await page.getByRole('button', { name: 'Try a call' }).click();
     await expect(opened(page)).toHaveCount(0);
     await expect(page.getByRole('combobox', { name: 'URL' })).toHaveValue(/khong-co-ai$/);
     await expect(page.getByRole('button', { name: 'Send', exact: true })).toBeVisible();

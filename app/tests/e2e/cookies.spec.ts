@@ -120,7 +120,7 @@ test('dán, thêm, nhập và xuất cookie', async ({ openApp, bridge }) => {
   await dialog.getByRole('textbox').fill(file);
   await page.keyboard.press('Enter');
   await expect(page.getByText('Added 4 cookies')).toBeVisible();
-  await expect(page.getByText(/Ignore 1 dòng/)).toBeVisible();
+  await expect(page.getByText(/Skipped 1 line/)).toBeVisible();
   await page.getByRole('searchbox', { name: 'Search domains and cookie names' }).fill('MOI');
   await expect(page.getByRole('listbox', { name: 'Domain' }).getByRole('option')).toHaveCount(1);
 });
