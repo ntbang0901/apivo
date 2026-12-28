@@ -1,6 +1,6 @@
 [
  {
-  "name": "Date.parse: chữ không có múi giờ thì hiểu theo giờ của máy",
+  "name": "Date.parse: text without time zone uses the machine's time",
   "collection": {
    "item": [
     {
@@ -73,7 +73,7 @@
   }
  },
  {
-  "name": "Date thành chữ theo giờ UTC, ngày không hợp lệ",
+  "name": "Date to text in UTC, invalid date",
   "collection": {
    "item": [
     {
@@ -123,7 +123,7 @@
    "environment": [],
    "globals": []
   },
-  "why": "Câu lỗi của JavaScript là câu của QuickJS",
+  "why": "JavaScript error messages are QuickJS's",
   "postman": {
    "console": [
     ["log","Mon, 15 Jan 2024 03:30:00 GMT","Mon, 15 Jan 2024 03:30:00 GMT"],
@@ -134,7 +134,7 @@
   }
  },
  {
-  "name": "Date với tham số",
+  "name": "Date with arguments",
   "collection": {
    "item": [
     {
@@ -192,7 +192,7 @@
   }
  },
  {
-  "name": "số thành chữ",
+  "name": "numbers to text",
   "collection": {
    "item": [
     {
@@ -262,7 +262,7 @@
   }
  },
  {
-  "name": "sắp xếp và mảng",
+  "name": "sorting and arrays",
   "collection": {
    "item": [
     {
@@ -313,7 +313,7 @@
   }
  },
  {
-  "name": "chuỗi",
+  "name": "strings",
   "collection": {
    "item": [
     {
@@ -444,7 +444,7 @@
   }
  },
  {
-  "name": "decodeURIComponent với chữ hỏng",
+  "name": "decodeURIComponent on broken text",
   "collection": {
    "item": [
     {
@@ -485,11 +485,11 @@
    "environment": [],
    "globals": []
   },
-  "why": "Câu lỗi của JavaScript là câu của QuickJS",
+  "why": "JavaScript error messages are QuickJS's",
   "postman": {"console":[["log","URIError","URI malformed"]]}
  },
  {
-  "name": "đối tượng",
+  "name": "objects",
   "collection": {
    "item": [
     {
@@ -549,7 +549,7 @@
   }
  },
  {
-  "name": "toLocaleString kiểu hay dùng để đổi múi giờ",
+  "name": "toLocaleString as commonly used to convert time zones",
   "collection": {
    "item": [
     {
@@ -596,7 +596,7 @@
   }
  },
  {
-  "name": "hẹn giờ",
+  "name": "timers",
   "collection": {
    "item": [
     {
@@ -615,7 +615,7 @@
     }
    ]
   },
-  "newman": "Newman 6.2.3 không có queueMicrotask",
+  "newman": "Newman 6.2.3 has no queueMicrotask",
   "environment": [],
   "globals": [],
   "expected": {
@@ -644,7 +644,7 @@
   }
  },
  {
-  "name": "đối số thêm của setTimeout",
+  "name": "extra setTimeout arguments",
   "collection": {
    "item": [
     {
@@ -680,11 +680,11 @@
    "environment": [],
    "globals": []
   },
-  "why": "Postman bỏ mất các đối số này, trình duyệt và Node thì đưa vào hàm",
+  "why": "Postman drops these arguments; browsers and Node pass them to the function",
   "postman": {"console":[["log","undefined","undefined"]]}
  },
  {
-  "name": "lồng hẹn giờ và async",
+  "name": "nested timers and async",
   "collection": {
    "item": [
     {
@@ -731,7 +731,7 @@
   }
  },
  {
-  "name": "chặn bằng vòng while",
+  "name": "blocking with a while loop",
   "collection": {
    "item": [
     {

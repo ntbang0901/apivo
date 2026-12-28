@@ -1,4 +1,4 @@
-// Nhận response: giải nén, response không có body, dòng đầu và header lạ, phiên bản HTTP.
+// Receiving responses: decompression, bodyless responses, unusual status lines and headers, HTTP versions.
 import { script } from '../helpers.mjs';
 
 const show = script(
@@ -8,7 +8,7 @@ const show = script(
 
 export default [
   {
-    name: 'chọn HTTP/2 nhưng URL là http:// thì vẫn gửi bằng HTTP/1.1',
+    name: 'HTTP/2 chosen for an http:// URL still sends HTTP/1.1',
     replies: { '/a': { body: 'xong' } },
     collection: {
       event: [show],
@@ -20,7 +20,7 @@ export default [
     },
   },
   {
-    name: 'insecureHTTPParser: tắt thì từ chối, bật thì nhận ký tự điều khiển trong header',
+    name: 'insecureHTTPParser: off rejects, on accepts control characters in headers',
     replies: { '/a': { headers: [['X-A', 'a\u0001b']], body: 'xong' } },
     collection: {
       event: [script('test', "console.log(pm.info.requestName, pm.response.code, pm.response.headers && pm.response.headers.get('X-A'));")],

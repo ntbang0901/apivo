@@ -1,6 +1,6 @@
 [
  {
-  "name": "sửa dữ liệu sau khi đã gọi",
+  "name": "edit data after the call",
   "collection": {
    "item": [
     {
@@ -36,7 +36,7 @@
    "environment": [],
    "globals": []
   },
-  "why": "Bảng hiện đúng dữ liệu lúc gọi pm.visualizer.set; Postman giữ chính object đó nên sửa sau cũng đổi bảng",
+  "why": "The table shows the data at the time of pm.visualizer.set; Postman keeps the object itself, so later edits change the table",
   "postman": {"visualizers":[{"item":"0 a","template":"một","data":{"a":2},"options":null}]}
  }
 ]

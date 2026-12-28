@@ -1,6 +1,6 @@
 [
  {
-  "name": "exec là chuỗi, mảng, rỗng hay thiếu; script là chuỗi hay mảng",
+  "name": "exec as string, array, empty or missing; script as string or array",
   "collection": {
    "item": [
     {
@@ -65,7 +65,7 @@
   }
  },
  {
-  "name": "event tắt, loại lạ, type lạ, và các khóa mà Postman ghi thêm khi xuất file",
+  "name": "disabled events, unknown listen and type, and keys Postman adds on export",
   "collection": {
    "item": [
     {
@@ -113,7 +113,7 @@
   }
  },
  {
-  "name": "mỗi cấp một lỗi khác nhau, test đứng trước chỗ lỗi vẫn được tính",
+  "name": "a different error per level; tests before the fault still count",
   "collection": {
    "event": [
     {"listen":"prerequest","script":{"exec":["console.log('C');","throw new RangeError('C hỏng');"]}},
@@ -202,7 +202,7 @@
   }
  },
  {
-  "name": "script sai cú pháp ở một cấp không chạy dòng nào, các cấp khác vẫn chạy",
+  "name": "a syntax error on one level runs none of its lines, other levels still run",
   "collection": {
    "event": [
     {"listen":"prerequest","script":{"exec":["console.log('C');"]}},
@@ -248,7 +248,7 @@
    "environment": [],
    "globals": []
   },
-  "why": "Câu lỗi cú pháp là của QuickJS, không phải V8",
+  "why": "Syntax error messages are QuickJS's, not V8's",
   "postman": {
    "scriptErrors": [
     {"item":"0 a","name":"SyntaxError","message":"Unexpected token '='"},

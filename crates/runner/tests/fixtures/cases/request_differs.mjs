@@ -1,14 +1,14 @@
-// Những chỗ s1post cố ý khác Postman ở biến, URL và header. Phần body nằm ở request_differs_body.
+// Places s1post deliberately differs from Postman in variables, URLs and headers. Bodies are in request_differs_body.
 import { script, setBody } from '../helpers.mjs';
 
 const B = '__BASE__';
 const h = (key, value, more) => ({ key, value, ...more });
 const raw = (text) => ({ method: 'POST', url: `${B}/a`, body: { mode: 'raw', raw: text } });
 const items = (...requests) => ({ item: requests.map((request, at) => ({ name: `${at + 1}`, request })) });
-// "__BASE__" luôn là cả địa chỉ, nên script phải tách riêng cổng ra biến port.
+// "__BASE__" is always the whole address, so a script must split the port into a port variable.
 const port = script('prerequest', "pm.environment.set('port', pm.environment.get('base').split(':')[2]);");
 const headerOf = (request, name) => request.headers.find(([key]) => key === name);
-// Request đầu là bản viết sẵn đúng thứ mà các request sau phải gửi ra. Postman không gửi được các request sau.
+// The first request is a hand-written copy of what the later ones must send. Postman cannot send the later ones.
 const repeatFirst = (times) => (expected) => {
   for (let at = 0; at < times; at += 1) expected.requests.push(structuredClone(expected.requests[0]));
   expected.networkErrors = [];
@@ -16,15 +16,15 @@ const repeatFirst = (times) => (expected) => {
 
 export default [
   {
-    name: 'biến trong method được thay',
-    why: 'Postman gửi nguyên {{m}} làm method nên luôn hỏng',
+    name: 'variables in the method are replaced',
+    why: 'Postman sends {{m}} as the method so it always fails',
     ours: repeatFirst(1),
     environment: { m: 'put' },
     collection: items({ method: 'PUT', url: `${B}/a` }, { method: '{{m}}', url: `${B}/a` }),
   },
   {
-    name: 'biến collection có type: request ghép đúng chữ ghi trong file, script vẫn đọc giá trị đã đổi kiểu',
-    why: 'Postman đổi kiểu mỗi lần đọc: "007" thành 7, "1.50" thành 1.5, "false" thành true, "[1, 2]" thành 1,2',
+    name: 'typed collection variables: the request uses the file\'s text, scripts read the converted value',
+    why: 'Postman converts on every read: "007" to 7, "1.50" to 1.5, "false" to true, "[1, 2]" to 1,2',
     ours: ({ requests, collection }) => {
       setBody(requests[0], '007 1.50 false [1, 2]');
       ['007', '1.50', 'false'].forEach((value, at) => { collection[at].value = value; });
@@ -36,8 +36,8 @@ export default [
     },
   },
   {
-    name: 'biến collection chỉ có id thì id là tên',
-    why: 'Postman bỏ qua biến này và gửi nguyên {{x}}',
+    name: 'a collection variable with only an id uses it as name',
+    why: 'Postman ignores this variable and sends {{x}} as is',
     ours: ({ requests, collection }) => {
       setBody(requests[0], '1');
       collection[0] = { key: 'x', value: '1' };
@@ -45,8 +45,8 @@ export default [
     collection: { variable: [{ id: 'x', value: '1' }], ...items(raw('{{x}}')) },
   },
   {
-    name: 'mật khẩu trong biến có / ? # hay gạch chéo ngược',
-    why: 'Postman hiểu phần sau các ký tự đó không còn là mật khẩu, nên nối sai chỗ',
+    name: 'a password in a variable containing / ? # or backslashes',
+    why: 'Postman reads what follows those characters as not part of the password and connects to the wrong place',
     ours: (expected) => {
       expected.networkErrors = [];
       const [slash] = expected.requests;
@@ -62,25 +62,25 @@ export default [
     collection: { event: [port], ...items(...['a%2Fb', '{{slash}}', '{{question}}', '{{hash}}', '{{back}}'].map((pass) => `http://u:${pass}@127.0.0.1:{{port}}/a`)) },
   },
   {
-    name: 'mật khẩu trong biến có @ hay :',
+    name: 'a password in a variable containing @ or :',
     environment: { base: B, pass: 'a@b:c' },
     collection: { event: [port], ...items('http://u:{{pass}}@127.0.0.1:{{port}}/a') },
   },
   {
-    name: 'header tự thêm: tên chương trình khác, không có Postman-Token',
-    why: 'Postman-Token chỉ để theo dõi trong hệ thống của Postman',
+    name: 'added headers: a different program name, no Postman-Token',
+    why: 'Postman-Token only serves tracking inside Postman\'s systems',
     ours: ({ console }) => { console[0] = ['log', 's1post', 'User-Agent Accept Cache-Control Host Accept-Encoding Connection']; },
     collection: { item: [{ name: 'A', event: [script('test', "const { headers } = pm.response.json(); console.log(headers[0][1].split('/')[0], headers.map(([name]) => name).join(' '));")], request: `${B}/a` }] },
   },
   {
-    name: 'hai header khác nhau mỗi chữ hoa chữ thường thì gửi cả hai',
-    why: 'Postman bỏ cái đầu mà không báo',
+    name: 'two headers differing only in case are both sent',
+    why: 'Postman drops the first without saying',
     ours: ({ requests }) => { requests[0].headers.unshift(['X-A', '1']); },
     collection: items({ method: 'GET', url: `${B}/a`, header: [h('X-A', '1'), h('x-a', '2')] }),
   },
   {
-    name: 'giá trị header có chữ ngoài ASCII gửi dạng UTF-8',
-    why: 'Postman gửi mỗi chữ Latin-1 thành một byte, còn chữ như Đ hay emoji thì báo lỗi',
+    name: 'non-ASCII header values are sent as UTF-8',
+    why: 'Postman sends each Latin-1 character as one byte, and fails on characters such as Đ or emoji',
     ours: (expected) => {
       headerOf(expected.requests[0], 'X-A')[1] = 'cà phê';
       expected.requests.push(structuredClone(expected.requests[0]));
@@ -90,43 +90,43 @@ export default [
     collection: items(...['cà phê', 'Đường 😀'].map((value) => ({ method: 'GET', url: `${B}/a`, header: [h('X-A', value)] }))),
   },
   {
-    name: 'máy chủ, cổng hay giao thức còn {{biến}} thì báo ngay tên biến',
-    why: 'Postman thử nối rồi mới báo lỗi DNS hoặc lỗi cổng, không cho biết thiếu biến nào',
+    name: 'a host, port or protocol still holding {{variable}} reports the variable name at once',
+    why: 'Postman tries to connect before reporting a DNS or port error, without saying which variable is missing',
     ours: ({ networkErrors }) => {
       ['tên máy chủ', 'cổng', 'giao thức'].forEach((part, at) => { networkErrors[at].code = `URL không hợp lệ: ${part} dùng biến chưa có giá trị: {{thieu}}`; });
     },
     collection: items('{{thieu}}/a', 'http://127.0.0.1:{{thieu}}/a', '{{thieu}}://127.0.0.1/a'),
   },
   {
-    name: 'URL object chỉ có raw thì đọc từ raw',
-    why: 'Postman gửi URL trống nên luôn hỏng',
+    name: 'a URL object with only raw is read from raw',
+    why: 'Postman sends an empty URL so it always fails',
     ours: repeatFirst(1),
     collection: items(`${B}/a/7?q=1`, { method: 'GET', url: { raw: `${B}/a/:id?q=1`, variable: [h('id', '7')] } }),
   },
   {
-    name: 'xuống dòng thừa ở cuối biến địa chỉ được bỏ',
-    why: 'Postman để dấu xuống dòng lọt vào header Host nên báo ERR_INVALID_CHAR',
+    name: 'a trailing newline in an address variable is dropped',
+    why: 'Postman lets the newline into the Host header and reports ERR_INVALID_CHAR',
     ours: repeatFirst(1),
     environment: { base: `${B}\n` },
     collection: items(`${B}/a`, '{{base}}/a'),
   },
   {
-    name: 'đoạn path dạng {type, value}',
-    why: 'Postman ghép thành [object Object]',
+    name: 'path segments in {type, value} form',
+    why: 'Postman writes [object Object]',
     ours: ({ requests }) => { requests[0].line = 'GET /x/7 HTTP/1.1'; },
     environment: { base: B },
     collection: items({ method: 'GET', url: { host: ['{{base}}'], path: [{ type: 'string', value: 'x' }, { type: 'any', value: ':id' }], variable: [h('id', '7')] } }),
   },
   {
-    name: 'giá trị query và biến path là số, true hay object vẫn được ghép vào',
-    why: 'Postman bỏ giá trị query, còn biến path thì gửi nguyên :tên',
+    name: 'numeric, true or object query and path values are still inserted',
+    why: 'Postman drops the query value and sends path variables as :name',
     ours: ({ requests }) => { requests[0].line = 'GET /5/true?n=5&z=0&t=false&o={%22a%22:1} HTTP/1.1'; },
     environment: { base: B },
     collection: items({ method: 'GET', url: { host: ['{{base}}'], path: [':n', ':t'], variable: [h('n', 5), h('t', true)], query: [h('n', 5), h('z', 0), h('t', false), h('o', { a: 1 })] } }),
   },
   {
-    name: 'tắt mã hóa URL mà còn dấu cách, tab, chữ có dấu',
-    why: 'Postman báo lỗi khi còn dấu cách hay chữ như đ, còn chữ Latin-1 như à thì gửi thành một byte',
+    name: 'URL encoding off with spaces, tabs or accented text left',
+    why: 'Postman errors on spaces or characters like đ, but sends Latin-1 ones like à as one byte',
     ours: (expected) => {
       const [latin] = expected.requests;
       latin.line = 'GET /à?q=à HTTP/1.1';
@@ -137,15 +137,15 @@ export default [
     collection: { protocolProfileBehavior: { disableUrlEncoding: true }, ...items(...['a b?q=c d', 'a\tb', 'đ?q=😀', 'à?q=à'].map((path) => `${B}/${path}`)) },
   },
   {
-    name: 'cổng viết 0 ở đầu thì bỏ số 0',
-    why: 'Postman chép nguyên vào header Host',
+    name: 'leading zeros in a port are dropped',
+    why: 'Postman copies it into the Host header',
     ours: ({ requests }) => { headerOf(requests[0], 'Host')[1] = '127.0.0.1:4242'; },
     environment: { base: B },
     collection: { event: [port], ...items('http://127.0.0.1:0{{port}}/a') },
   },
   {
-    name: 'tự gõ Transfer-Encoding: chunked thì không gửi Content-Length',
-    why: 'RFC 9112 cấm gửi cả hai, một số server từ chối',
+    name: 'a typed Transfer-Encoding: chunked suppresses Content-Length',
+    why: 'RFC 9112 forbids sending both, and some servers reject it',
     ours: ({ requests }) => { requests[0].headers = requests[0].headers.filter(([name]) => name !== 'Content-Length'); },
     collection: items({ ...raw('xin chào'), header: [h('Transfer-Encoding', 'chunked')] }),
   },

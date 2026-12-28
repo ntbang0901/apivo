@@ -1,6 +1,6 @@
 [
  {
-  "name": "không có đường dẫn",
+  "name": "no path",
   "environment": [{"key":"x","value":"á b"}],
   "collection": {
    "item": [
@@ -52,7 +52,7 @@
   }
  },
  {
-  "name": "chữ có dấu ở đường dẫn, query và sau dấu #",
+  "name": "accented text in path, query and after #",
   "environment": [{"key":"x","value":"á b"}],
   "collection": {
    "item": [
@@ -115,7 +115,7 @@
   }
  },
  {
-  "name": "biến đường dẫn và tham số đang tắt",
+  "name": "disabled path variables and params",
   "environment": [{"key":"x","value":"á b"}],
   "collection": {
    "item": [
@@ -199,7 +199,7 @@
   }
  },
  {
-  "name": "địa chỉ gõ chữ hoa và không nối được",
+  "name": "uppercase address that cannot connect",
   "environment": [{"key":"x","value":"á b"}],
   "collection": {
    "item": [

@@ -1,4 +1,4 @@
-// Collection cũ không có ô language, nên Postman nhìn Content-Type gõ tay để biết body có phải JSON không.
+// Old collections have no language field, so Postman reads the typed Content-Type to tell whether the body is JSON.
 const post = (type, more, language) => ({
   name: type,
   request: {
@@ -11,11 +11,11 @@ const post = (type, more, language) => ({
 
 export default [
   {
-    name: 'chưa chọn language nhưng gõ Content-Type JSON thì vẫn bỏ chú thích',
+    name: 'no language chosen but a typed JSON Content-Type still strips comments',
     collection: { item: [post('application/json'), post('application/json; charset=utf-8'), post('application/vnd.api+json'), post('application/problem+json; x=1')] },
   },
   {
-    name: 'Content-Type viết khác thường, bị tắt, hoặc đã chọn language khác',
+    name: 'Content-Type spelled oddly, disabled, or another language chosen',
     collection: { item: [post('APPLICATION/JSON'), post(' application/json'), post('application/json5'), post('application/a; b=+json'), post('application/json', { disabled: true }), post('application/json', {}, 'text')] },
   },
 ];

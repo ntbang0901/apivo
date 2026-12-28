@@ -1,6 +1,6 @@
 [
  {
-  "name": "dấu &, # và = trong tên, giá trị của query",
+  "name": "&, # and = in query names and values",
   "collection": {
    "item": [
     {
@@ -67,7 +67,7 @@
   }
  },
  {
-  "name": "dấu &, # và = trong body urlencoded",
+  "name": "& and = in urlencoded bodies",
   "collection": {
    "item": [
     {
@@ -116,7 +116,7 @@
   }
  },
  {
-  "name": "biến đường dẫn có đuôi",
+  "name": "path variable with an extension",
   "collection": {
    "item": [
     {
@@ -157,7 +157,7 @@
   }
  },
  {
-  "name": "biến đường dẫn đang tắt",
+  "name": "a disabled path variable",
   "collection": {
    "item": [
     {
@@ -203,7 +203,7 @@
   }
  },
  {
-  "name": "biến đường dẫn rỗng",
+  "name": "an empty path variable",
   "collection": {
    "item": [
     {
@@ -244,7 +244,7 @@
   }
  },
  {
-  "name": "biến đường dẫn trùng tên",
+  "name": "repeated path variables",
   "collection": {
    "item": [
     {
@@ -290,7 +290,7 @@
   }
  },
  {
-  "name": "biến đường dẫn chưa khai báo",
+  "name": "an undeclared path variable",
   "collection": {
    "item": [
     {
@@ -328,7 +328,7 @@
   }
  },
  {
-  "name": "mật khẩu trống trong URL, và chú thích JSON của body không được gửi",
+  "name": "empty password in the URL, and JSON body comments are not sent",
   "collection": {
    "item": [
     {
@@ -377,7 +377,7 @@
   }
  },
  {
-  "name": "body đang tắt giữ nguyên chú thích JSON",
+  "name": "a disabled body keeps its JSON comments",
   "collection": {
    "item": [
     {

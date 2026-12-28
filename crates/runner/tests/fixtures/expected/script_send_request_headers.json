@@ -1,6 +1,6 @@
 [
  {
-  "name": "header dạng object có giá trị null hay undefined thì không gửi header đó",
+  "name": "a header object with null or undefined values is not sent",
   "environment": [{"key":"base","value":"__BASE__"},{"key":"x","value":"gia-tri"}],
   "collection": {
    "item": [
@@ -60,7 +60,7 @@
   }
  },
  {
-  "name": "header trùng tên khác chữ hoa thường, giá trị là chữ rỗng và object Header có giá trị null",
+  "name": "same header in different cases, empty string values and a Header object with null value",
   "environment": [{"key":"base","value":"__BASE__"},{"key":"x","value":"gia-tri"}],
   "collection": {
    "item": [
@@ -133,7 +133,7 @@
   }
  },
  {
-  "name": "gửi lại với header của request vừa gửi: không chép độ dài và host cũ",
+  "name": "resend with the sent request's headers: the old length and host are not copied",
   "environment": [{"key":"base","value":"__BASE__"},{"key":"x","value":"gia-tri"}],
   "collection": {
    "item": [
@@ -195,7 +195,7 @@
    "environment": [{"key":"base","value":"http://127.0.0.1:4242"},{"key":"x","value":"gia-tri"}],
    "globals": []
   },
-  "why": "Postman bỏ hết header khi header là pm.request.headers; s1post gửi chúng, trừ Content-Length và Host của request cũ",
+  "why": "Postman drops every header when header is pm.request.headers; s1post sends them, except the old request's Content-Length and Host",
   "postman": {
    "requests": [
     {

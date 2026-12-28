@@ -1,9 +1,9 @@
-// pm.response với response thật trên dây: mã, lý do, cỡ, body rỗng, JSON sai, nhị phân, bảng mã khác UTF-8, và khi hỏng mạng.
+// pm.response with real responses: status, reason, size, empty body, broken JSON, binary, non-UTF-8 charsets, network failure.
 import { script } from '../helpers.mjs';
 
 const type = (value) => ({ headers: [['Content-Type', value]] });
 const label = 'console.log(pm.info.requestName);';
-/** Mỗi câu trả lời là một request, cùng chạy một đoạn script. */
+/** Each reply is a request, all running one script. */
 const each = (code, replies) => ({
   collection: {
     event: [script('test', label, ...[code].flat())],
@@ -14,7 +14,7 @@ const each = (code, replies) => ({
 
 export default [
   {
-    name: 'server không gửi lý do, mã mà Postman gọi tên khác',
+    name: 'the server sends no reason, codes Postman names differently',
     ...each('console.log(pm.response.status, pm.response.size().header);', {
       307: { status: 307, reason: '' },
       422: { status: 422, reason: '' },
@@ -22,8 +22,8 @@ export default [
     }),
   },
   {
-    name: 'contentInfo của ảnh, PDF, file nén, Excel, CSS và JavaScript',
-    newman: 'Newman 6.2.3 coi CSS là chữ thường',
+    name: 'contentInfo of images, PDF, archives, Excel, CSS and JavaScript',
+    newman: 'Newman 6.2.3 treats CSS as plain text',
     ...each('console.log(pm.response.contentInfo());', Object.fromEntries(
       ['image/png', 'application/pdf', 'application/zip', 'application/octet-stream', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'text/css', 'application/javascript', 'application/problem+json'].map((value) => [value, type(value)]),
     )),

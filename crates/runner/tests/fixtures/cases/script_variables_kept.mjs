@@ -1,4 +1,4 @@
-// Biến ở mọi phạm vi khi script đổi nó giữa nhiều request và nhiều vòng: phần nào được giữ, phần nào mất, kiểu dữ liệu ra sao.
+// Variables of every scope changed by scripts across requests and iterations: what survives and with which type.
 import { script } from '../helpers.mjs';
 
 const get = (name, events, request = `__BASE__/${name}`) => ({
@@ -9,7 +9,7 @@ const get = (name, events, request = `__BASE__/${name}`) => ({
 
 export default [
   {
-    name: 'sửa object lấy ra từ biến mà không set lại thì biến không đổi',
+    name: 'editing an object read from a variable without set leaves it unchanged',
     environment: { list: [1, 2] },
     collection: {
       item: [
@@ -23,7 +23,7 @@ export default [
     },
   },
   {
-    name: 'sửa qua danh sách values thì replaceIn trong script đó cũng thấy bản đã sửa',
+    name: 'edits through the values list are seen by replaceIn in that script',
     environment: { a: 'cu', b: 'cu', c: 'cu', d: 'cu' },
     collection: {
       item: [
@@ -41,7 +41,7 @@ export default [
     },
   },
   {
-    name: 'sửa qua danh sách values thì chỉ script đó thấy, vì chỉ set, unset và clear mới được lưu',
+    name: 'edits through the values list are seen only by that script, since only set, unset and clear are saved',
     environment: { x: 'cu', y: 'giu' },
     globals: { g: 'cu' },
     collection: {
@@ -57,7 +57,7 @@ export default [
     },
   },
   {
-    name: 'pm.iterationData set và unset chỉ có tác dụng trong script đó',
+    name: 'pm.iterationData set and unset only apply within that script',
     data: [{ x: 'mot' }, { x: 'hai' }],
     collection: {
       item: [

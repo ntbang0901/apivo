@@ -1,7 +1,7 @@
 [
  {
-  "name": "responseSize là cỡ body sau khi giải nén",
-  "newman": "Newman 6.2.3 báo cỡ nén của br bằng cỡ đã giải nén",
+  "name": "responseSize is the body size after decompression",
+  "newman": "Newman 6.2.3 reports br's compressed size as the decompressed size",
   "replies": {
    "/thuong": {
     "body": "{\"lời\":\"xin chào\",\"list\":[\"lặp lại\",\"lặp lại\",\"lặp lại\",\"lặp lại\",\"lặp lại\",\"lặp lại\",\"lặp lại\",\"lặp lại\"]}"

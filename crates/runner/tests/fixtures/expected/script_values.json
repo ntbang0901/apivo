@@ -1,6 +1,6 @@
 [
  {
-  "name": "đặt null rồi dùng ở request sau",
+  "name": "set null then use it in the next request",
   "collection": {
    "item": [
     {
@@ -61,7 +61,7 @@
   }
  },
  {
-  "name": "lấy trường không có trong response rồi lưu lại",
+  "name": "take a missing response field and save it",
   "replies": {"/a":{"headers":[["Content-Type","application/json"]],"body":{"user":{}}}},
   "collection": {
    "item": [
@@ -123,7 +123,7 @@
   }
  },
  {
-  "name": "đặt NaN và Infinity",
+  "name": "set NaN and Infinity",
   "collection": {
    "item": [
     {
@@ -184,7 +184,7 @@
   }
  },
  {
-  "name": "đặt Date",
+  "name": "set a Date",
   "collection": {
    "item": [
     {
@@ -245,7 +245,7 @@
   }
  },
  {
-  "name": "đặt mảng",
+  "name": "set an array",
   "collection": {
    "item": [
     {
@@ -304,7 +304,7 @@
    "environment": [{"key":"l","value":[1,"a",null,[2,3],{"x":1}]}],
    "globals": []
   },
-  "why": "Mảng có object bên trong thì ghép thành JSON, Postman làm mất object",
+  "why": "arrays holding objects become JSON; Postman loses the objects",
   "postman": {
    "requests": [
     {
@@ -336,7 +336,7 @@
   }
  },
  {
-  "name": "đặt mảng chữ số",
+  "name": "set an array of numbers",
   "collection": {
    "item": [
     {
@@ -395,7 +395,7 @@
   }
  },
  {
-  "name": "đặt hàm",
+  "name": "set a function",
   "collection": {
    "item": [
     {
@@ -454,7 +454,7 @@
   }
  },
  {
-  "name": "đặt boolean và số",
+  "name": "set booleans and numbers",
   "collection": {
    "item": [
     {
@@ -520,7 +520,7 @@
   }
  },
  {
-  "name": "pm.variables chỉ sống trong một request",
+  "name": "pm.variables lives for one request",
   "collection": {
    "item": [
     {
@@ -572,7 +572,7 @@
   }
  },
  {
-  "name": "đặt chuỗi có biến lồng nhau",
+  "name": "set strings holding nested variables",
   "collection": {
    "item": [
     {
@@ -633,7 +633,7 @@
   }
  },
  {
-  "name": "biến động trong giá trị script đặt",
+  "name": "dynamic variables inside script-set values",
   "collection": {
    "item": [
     {
@@ -680,7 +680,7 @@
   }
  },
  {
-  "name": "unset rồi dùng",
+  "name": "unset then use",
   "environment": [{"key":"x","value":1}],
   "collection": {
    "item": [
@@ -737,7 +737,7 @@
   }
  },
  {
-  "name": "clear rồi dùng",
+  "name": "clear then use",
   "environment": [{"key":"x","value":1}],
   "globals": [{"key":"y","value":2}],
   "collection": {
@@ -798,7 +798,7 @@
   }
  },
  {
-  "name": "tắt biến rồi has và get",
+  "name": "disable a variable then has and get",
   "environment": [{"key":"off","value":1,"disabled":true}],
   "collection": {
    "item": [
@@ -859,7 +859,7 @@
   }
  },
  {
-  "name": "hai biến trùng tên",
+  "name": "two variables with one name",
   "environment": [{"key":"a","value":1},{"key":"a","value":2}],
   "collection": {
    "item": [
@@ -920,7 +920,7 @@
   }
  },
  {
-  "name": "tên biến lạ",
+  "name": "unusual variable names",
   "collection": {
    "item": [
     {
@@ -1004,7 +1004,7 @@
   }
  },
  {
-  "name": "tên có sẵn của Object khi chưa đặt",
+  "name": "built-in Object names when unset",
   "collection": {
    "item": [
     {
@@ -1070,7 +1070,7 @@
    "environment": [],
    "globals": []
   },
-  "why": "Postman tưởng hàm có sẵn của Object là biến đã khai báo",
+  "why": "Postman mistakes built-in Object functions for declared variables",
   "postman": {
    "requests": [
     {
@@ -1106,7 +1106,7 @@
   }
  },
  {
-  "name": "khoảng trắng trong ngoặc nhọn",
+  "name": "spaces inside the braces",
   "environment": [{"key":"a","value":1},{"key":" a ","value":2}],
   "collection": {
    "item": [
@@ -1166,7 +1166,7 @@
   }
  },
  {
-  "name": "replaceIn với thứ không phải chữ",
+  "name": "replaceIn with non-strings",
   "environment": [{"key":"a","value":1}],
   "collection": {
    "item": [
@@ -1213,7 +1213,7 @@
   }
  },
  {
-  "name": "đặt giá trị lồng nhiều lớp rồi sửa object đã đọc ra",
+  "name": "set deeply nested values then edit the object read back",
   "collection": {
    "item": [
     {
@@ -1272,7 +1272,7 @@
    "environment": [{"key":"o","value":{"a":{"b":2},"c":3}}],
    "globals": []
   },
-  "why": "Object ghép thành JSON, Postman ghép thành [object Object]",
+  "why": "objects become JSON; Postman writes [object Object]",
   "postman": {
    "requests": [
     {
@@ -1303,7 +1303,7 @@
   }
  },
  {
-  "name": "vòng lặp trong object",
+  "name": "cycles in an object",
   "collection": {
    "item": [
     {
@@ -1350,7 +1350,7 @@
   }
  },
  {
-  "name": "đổi biến của dòng dữ liệu",
+  "name": "change a data row variable",
   "data": [{"d":1}],
   "collection": {
    "item": [
@@ -1412,7 +1412,7 @@
   }
  },
  {
-  "name": "dòng dữ liệu có object",
+  "name": "data rows with objects",
   "data": [{"o":{"a":[1,2]}}],
   "collection": {
    "item": [
@@ -1468,7 +1468,7 @@
    "environment": [],
    "globals": []
   },
-  "why": "Object ghép thành JSON, Postman ghép thành [object Object]",
+  "why": "objects become JSON; Postman writes [object Object]",
   "postman": {
    "requests": [
     {
@@ -1499,7 +1499,7 @@
   }
  },
  {
-  "name": "atob với base64 của JWT",
+  "name": "atob with JWT base64",
   "collection": {
    "item": [
     {
@@ -1518,7 +1518,7 @@
     }
    ]
   },
-  "newman": "atob của Newman 6.2.3 bỏ qua ký tự sai mà không báo",
+  "newman": "Newman 6.2.3 atob silently skips invalid characters",
   "environment": [],
   "globals": [],
   "expected": {
@@ -1554,7 +1554,7 @@
   }
  },
  {
-  "name": "giải mã JWT có chữ có dấu",
+  "name": "decode a JWT with accented text",
   "collection": {
    "item": [
     {
@@ -1577,7 +1577,7 @@
     }
    ]
   },
-  "newman": "atob của Newman 6.2.3 bỏ qua ký tự sai mà không báo",
+  "newman": "Newman 6.2.3 atob silently skips invalid characters",
   "environment": [],
   "globals": [],
   "expected": {

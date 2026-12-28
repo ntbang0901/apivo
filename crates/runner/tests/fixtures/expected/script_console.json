@@ -1,6 +1,6 @@
 [
  {
-  "name": "năm mức",
+  "name": "five levels",
   "collection": {
    "item": [
     {
@@ -45,7 +45,7 @@
   }
  },
  {
-  "name": "chữ, số và các giá trị đơn",
+  "name": "strings, numbers and primitives",
   "collection": {
    "item": [
     {
@@ -90,7 +90,7 @@
   }
  },
  {
-  "name": "object, mảng và chỗ trống",
+  "name": "objects, arrays and holes",
   "collection": {
    "item": [
     {
@@ -133,7 +133,7 @@
   }
  },
  {
-  "name": "Date, RegExp, Map, Set, mảng byte",
+  "name": "Date, RegExp, Map, Set, byte arrays",
   "collection": {
    "item": [
     {
@@ -189,7 +189,7 @@
    "environment": [],
    "globals": []
   },
-  "why": "Ngày không hợp lệ ở Postman thành null, Buffer thành mảng byte thường. Ta in đúng thứ mà script đã đưa vào",
+  "why": "In Postman an invalid date becomes null and a Buffer a plain byte array. We print what the script passed",
   "postman": {
    "console": [
     [
@@ -206,7 +206,7 @@
   }
  },
  {
-  "name": "object bọc giá trị đơn, object có toJSON",
+  "name": "boxed primitives, objects with toJSON",
   "collection": {
    "item": [
     {
@@ -249,7 +249,7 @@
   }
  },
  {
-  "name": "hàm",
+  "name": "functions",
   "collection": {
    "item": [
     {
@@ -287,7 +287,7 @@
   }
  },
  {
-  "name": "class riêng",
+  "name": "custom classes",
   "collection": {
    "item": [
     {
@@ -330,7 +330,7 @@
   }
  },
  {
-  "name": "lỗi",
+  "name": "errors",
   "collection": {
    "item": [
     {
@@ -385,7 +385,7 @@
   }
  },
  {
-  "name": "object trỏ vòng",
+  "name": "cyclic objects",
   "collection": {
    "item": [
     {
@@ -423,7 +423,7 @@
   }
  },
  {
-  "name": "sửa object sau khi in",
+  "name": "changing an object after printing",
   "collection": {
    "item": [
     {

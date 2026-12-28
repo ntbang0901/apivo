@@ -1,11 +1,11 @@
-// Chạy lại các ca bằng Newman thật rồi so với kết quả của postman-runtime trong expected/. Người dùng thay Newman bằng
-// s1post trong CI, nên chỗ nào Newman làm khác runtime thì phải biết.
+// Reruns the cases with the real Newman and compares with postman-runtime's results in expected/. Users replace Newman with
+// s1post in CI, so where Newman differs from the runtime must be known.
 //
-// Cách dùng: ở một thư mục tạm, chạy `npm install newman@6.2.3`, rồi
-//   NEWMAN=<thư mục tạm đó> node cross-newman.mjs [tên nhóm, hoặc đường dẫn tới file cùng dạng với expected/ ...]
+// Usage: in a temporary directory run `npm install newman@6.2.3`, then
+//   NEWMAN=<that directory> node cross-newman.mjs [group names, or paths to files shaped like expected/ ...]
 //
-// Không ghi tên thì chạy mọi nhóm. Ca có khóa "newman" là ca đã biết vì sao hai bên khác nhau; hết khác thì công cụ báo để
-// bỏ khóa đó đi. Newman không có chỗ đặt cài đặt cho cả lần chạy, trừ --ignore-redirects, nên ca dùng cài đặt khác bị bỏ qua.
+// Without names every group runs. Cases with a "newman" key have a known difference; once it disappears the tool says to
+// remove the key. Newman has no run-wide settings except --ignore-redirects, so cases using other settings are skipped.
 import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
@@ -20,7 +20,7 @@ const SELF = fileURLToPath(import.meta.url);
 const EXPECTED = fileURLToPath(new URL('./expected/', import.meta.url));
 const SCHEMA = 'https://schema.getpostman.com/json/collection/v2.1.0/collection.json';
 
-// Mỗi ca một tiến trình, và tiến trình con cũng chạy chính file này.
+// One process per case, and the child process runs this same file.
 if (process.send) process.once('message', async (given) => process.send(await record(given), () => process.exit(0)));
 else await compareAll(process.argv.slice(2));
 
@@ -103,7 +103,7 @@ async function compareAll(names) {
   if (total.khác) process.exitCode = 1;
 }
 
-/** Chỗ khác đầu tiên của mỗi phần. Phần mà Newman không ghi lại, như pm.visualizer, thì bỏ qua. */
+/** The first difference of each part. Parts Newman does not record, such as pm.visualizer, are ignored. */
 function differences(runtime, newman) {
   const found = [];
   for (const [part, list] of Object.entries(newman)) {

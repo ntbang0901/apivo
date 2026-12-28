@@ -1,4 +1,4 @@
-// Cách viết từ thời trước pm: tests[...], postman.*, responseBody, request, data, iteration và các thư viện có sẵn tên.
+// The pre-pm style: tests[...], postman.*, responseBody, request, data, iteration and libraries by bare name.
 import { script } from '../helpers.mjs';
 
 const get = (name, events, request = `__BASE__/${name}`) => ({
@@ -12,7 +12,7 @@ const replies = { '/json': json, '/xml': xml };
 
 export default [
   {
-    name: 'tests[...]: đúng sai theo giá trị, gán lại thì lấy giá trị cuối, đứng sau pm.test, không dính sang request sau',
+    name: 'tests[...]: passed by truthiness, reassigning takes the last value, listed after pm.test, not carried to the next request',
     collection: {
       item: [
         get('json', {
@@ -44,7 +44,7 @@ export default [
     replies,
   },
   {
-    name: 'postman.set, get, clear biến; sửa environment và globals trực tiếp thì không lưu',
+    name: 'postman.set, get, clear variables; direct environment and globals edits are not saved',
     environment: { cũ: '1' },
     globals: { cũ: '2' },
     collection: {
@@ -66,7 +66,7 @@ export default [
     },
   },
   {
-    name: 'data và iteration trong nhiều vòng, sửa data thì không ảnh hưởng gì',
+    name: 'data and iteration across several iterations; editing data has no effect',
     data: [{ ten: 'Hoa', so: 1 }, { ten: 'Lan', so: 2 }],
     collection: {
       item: [
@@ -79,7 +79,7 @@ export default [
     },
   },
   {
-    name: 'lodash, CryptoJS, cheerio, tv4 dùng thẳng tên, và ép kiểu cũ của collection đời đầu',
+    name: 'lodash, CryptoJS, cheerio, tv4 used by bare name, and the old type coercion of first-generation collections',
     collection: {
       item: [
         get('json', {
@@ -95,7 +95,7 @@ export default [
     replies,
   },
   {
-    name: 'setGlobalVariable và setEnvironmentVariable giữ false, 0 và chuỗi rỗng, còn lại thành chuỗi',
+    name: 'setGlobalVariable and setEnvironmentVariable keep false, 0 and empty string, the rest become strings',
     collection: {
       item: [
         get('a', {

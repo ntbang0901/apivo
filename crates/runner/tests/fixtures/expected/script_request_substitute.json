@@ -1,6 +1,6 @@
 [
  {
-  "name": "values.substitute với url: kết quả vẫn là url",
+  "name": "values.substitute with a url: the result is still a url",
   "environment": [{"key":"host","value":"may.test"},{"key":"a","value":"giá trị"},{"key":"b","value":"{{a}}!"}],
   "collection": {
    "item": [
@@ -54,7 +54,7 @@
   }
  },
  {
-  "name": "replaceIn với url, body, danh sách header và cả request",
+  "name": "replaceIn with url, body, header list and the whole request",
   "environment": [{"key":"host","value":"may.test"},{"key":"a","value":"giá trị"},{"key":"b","value":"{{a}}!"}],
   "collection": {
    "item": [
@@ -113,7 +113,7 @@
   }
  },
  {
-  "name": "Property.replaceSubstitutionsIn với object của SDK",
+  "name": "Property.replaceSubstitutionsIn with SDK objects",
   "environment": [{"key":"host","value":"may.test"},{"key":"a","value":"giá trị"},{"key":"b","value":"{{a}}!"}],
   "collection": {
    "item": [
@@ -164,7 +164,7 @@
   }
  },
  {
-  "name": "replaceIn với object thường: phần nằm trong bị sửa tại chỗ",
+  "name": "replaceIn with a plain object: nested parts are edited in place",
   "environment": [{"key":"host","value":"may.test"},{"key":"a","value":"giá trị"},{"key":"b","value":"{{a}}!"}],
   "collection": {
    "item": [
@@ -230,7 +230,7 @@
   }
  },
  {
-  "name": "replaceIn với biến gọi nhau nhiều tầng và biến đặt là undefined",
+  "name": "replaceIn with deeply chained variables and a variable set to undefined",
   "environment": [{"key":"host","value":"may.test"},{"key":"a","value":"giá trị"},{"key":"b","value":"{{a}}!"}],
   "collection": {
    "item": [

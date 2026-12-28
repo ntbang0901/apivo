@@ -1,6 +1,6 @@
 [
  {
-  "name": "url không có gì phải mã hóa",
+  "name": "a url with nothing to encode",
   "environment": [{"key":"base","value":"__BASE__"},{"key":"x","value":"Hoa Lê"}],
   "collection": {
    "item": [
@@ -85,7 +85,7 @@
   }
  },
  {
-  "name": "url có biến đường dẫn và ô query đang tắt",
+  "name": "a url with path variables and a disabled query param",
   "environment": [{"key":"base","value":"__BASE__"},{"key":"x","value":"Hoa Lê"}],
   "collection": {
    "item": [
@@ -148,7 +148,7 @@
   }
  },
  {
-  "name": "method, header đã gõ và body sau khi thay biến",
+  "name": "method, typed headers and body after substitution",
   "environment": [{"key":"base","value":"__BASE__"},{"key":"x","value":"Hoa Lê"}],
   "collection": {
    "item": [
@@ -263,7 +263,7 @@
   }
  },
  {
-  "name": "script thấy cả Content-Type tự thêm cho urlencoded và form-data",
+  "name": "scripts also see the Content-Type added for urlencoded and form-data",
   "collection": {
    "item": [
     {
@@ -322,11 +322,11 @@
    "environment": [],
    "globals": []
   },
-  "why": "Postman thiếu đúng header này trong pm.request.headers dù trên dây có gửi",
+  "why": "Postman lacks exactly this header in pm.request.headers although it goes on the wire",
   "postman": {"console":[["log","undefined"],["log","undefined"]]}
  },
  {
-  "name": "script sau khi gửi sửa pm.request thì không đổi request nào, và gửi lại được chính pm.request",
+  "name": "post-response edits to pm.request change no request, and pm.request itself can be resent",
   "environment": [{"key":"base","value":"__BASE__"},{"key":"x","value":"Hoa Lê"}],
   "collection": {
    "auth": {"type":"bearer","bearer":[{"key":"token","value":"chung"}]},

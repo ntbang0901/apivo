@@ -1,6 +1,6 @@
 [
  {
-  "name": "cookie không tên: vẫn gửi lại nhưng script không thấy",
+  "name": "nameless cookie: still sent back but scripts do not see it",
   "replies": {
    "/dat/x/y": {"headers":[["Set-Cookie","a=1"],["Set-Cookie","c"],["Set-Cookie","=d"]],"body":"xong"},
    "/dat/x/z": {"body":"xong"}

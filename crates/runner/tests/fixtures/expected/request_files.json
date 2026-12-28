@@ -1,6 +1,6 @@
 [
  {
-  "name": "form-data: Content-Type theo các đuôi file hay gặp",
+  "name": "form-data: Content-Type for common extensions",
   "files": {
    "f.json": "x",
    "f.txt": "x",
@@ -110,8 +110,8 @@
   }
  },
  {
-  "name": "form-data: một file, nhiều file, lẫn ô chữ, trùng khóa",
-  "newman": "Newman 6.2.3 chỉ gửi file đầu khi một ô có nhiều file",
+  "name": "form-data: one file, several, mixed with text fields, repeated keys",
+  "newman": "Newman 6.2.3 only sends the first file of a field with several",
   "files": {
    "a.txt": "nội dung a",
    "b.json": "{\"b\":1} // c",
@@ -213,7 +213,7 @@
   }
  },
  {
-  "name": "form-data: file trống, đuôi lạ, file ẩn, đuôi viết hoa",
+  "name": "form-data: empty file, unknown extension, hidden file, uppercase extension",
   "files": {
    "a.txt": "nội dung a",
    "b.json": "{\"b\":1} // c",
@@ -274,7 +274,7 @@
   }
  },
  {
-  "name": "form-data: tên file có dấu, nháy đơn, ngoặc, phần trăm, chấm phẩy",
+  "name": "form-data: file names with accents, single quote, brackets, percent, semicolon",
   "files": {
    "a.txt": "nội dung a",
    "b.json": "{\"b\":1} // c",
@@ -336,8 +336,8 @@
   }
  },
  {
-  "name": "form-data: đường dẫn, fileName và contentType lấy từ biến",
-  "newman": "Newman 6.2.3 chỉ gửi file đầu khi một ô có nhiều file",
+  "name": "form-data: path, fileName and contentType taken from variables",
+  "newman": "Newman 6.2.3 only sends the first file of a field with several",
   "files": {
    "a.txt": "nội dung a",
    "b.json": "{\"b\":1} // c",
@@ -398,7 +398,7 @@
   }
  },
  {
-  "name": "form-data: tự đặt fileName và contentType",
+  "name": "form-data: custom fileName and contentType",
   "files": {
    "a.txt": "nội dung a",
    "b.json": "{\"b\":1} // c",
@@ -507,7 +507,7 @@
   }
  },
  {
-  "name": "form-data: ô file bị tắt thì không đụng tới file",
+  "name": "form-data: a disabled file field does not touch the file",
   "files": {
    "a.txt": "nội dung a",
    "b.json": "{\"b\":1} // c",
@@ -564,7 +564,7 @@
   }
  },
  {
-  "name": "form-data: ô chữ còn src cũ, ô file còn value cũ",
+  "name": "form-data: a text field with a leftover src, a file field with a leftover value",
   "files": {
    "a.txt": "nội dung a",
    "b.json": "{\"b\":1} // c",
@@ -625,7 +625,7 @@
   }
  },
  {
-  "name": "body là file: đường dẫn gõ tay, dạng chữ, từ biến",
+  "name": "file body: typed path, text form, from a variable",
   "files": {
    "a.txt": "nội dung a",
    "b.json": "{\"b\":1} // c",
@@ -791,7 +791,7 @@
   }
  },
  {
-  "name": "body là file JSON không bị bỏ chú thích",
+  "name": "a JSON file body keeps its comments",
   "files": {
    "a.txt": "nội dung a",
    "b.json": "{\"b\":1} // c",
@@ -847,7 +847,7 @@
   }
  },
  {
-  "name": "body là file ghi thẳng trong collection",
+  "name": "file body written inline in the collection",
   "files": {
    "a.txt": "nội dung a",
    "b.json": "{\"b\":1} // c",
@@ -925,7 +925,7 @@
   }
  },
  {
-  "name": "GET bỏ body là file, trừ khi bật giữ lại",
+  "name": "GET drops a file body unless told to keep it",
   "files": {
    "a.txt": "nội dung a",
    "b.json": "{\"b\":1} // c",

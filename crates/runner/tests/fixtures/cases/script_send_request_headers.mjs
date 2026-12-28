@@ -1,31 +1,31 @@
-// pm.sendRequest: mọi cách gọi, mọi kiểu header và body, kết quả nhận về, lỗi mạng, và dùng kết quả cho request chính.
+// pm.sendRequest: every way of calling, every header and body shape, what comes back, network errors, using results in the main request.
 import { script } from '../helpers.mjs';
 
 const base = "const base = pm.environment.get('base');";
 const get = (name, listen, code, request = `{{base}}/${name}`) => ({ name, event: [script(listen, base, ...[code].flat())], request });
 const before = (code) => get('chinh', 'prerequest', code, '{{base}}/chinh?t={{token}}');
 const environment = { base: '__BASE__', x: 'gia-tri' };
-/** Gửi lần lượt bằng callback, vì Newman 6.2.3 chưa có await nên không đối chiếu được. */
+/** Sent in turn with callbacks, since Newman 6.2.3 has no await to compare with. */
 const chain = (...requests) => before(`const list = [${requests.join(', ')}]; const next = () => { if (list.length) pm.sendRequest(list.shift(), next); }; next();`);
 
 export default [
   {
-    name: 'header dạng object có giá trị null hay undefined thì không gửi header đó',
+    name: 'a header object with null or undefined values is not sent',
     environment,
     collection: {
       item: [chain("{ url: base + '/h', header: { 'X-A': '1', 'X-B': undefined, 'X-C': null } }")],
     },
   },
   {
-    name: 'header trùng tên khác chữ hoa thường, giá trị là chữ rỗng và object Header có giá trị null',
+    name: 'same header in different cases, empty string values and a Header object with null value',
     environment,
     collection: {
       item: [chain("{ url: base + '/h', header: { 'x-a': '1', 'X-A': '2', 'X-Rong': '' } }", "{ url: base + '/h', header: [{ key: 'X-Null', value: null }, { key: 'X-Tat', value: '1', disabled: true }] }")],
     },
   },
   {
-    name: 'gửi lại với header của request vừa gửi: không chép độ dài và host cũ',
-    why: 'Postman bỏ hết header khi header là pm.request.headers; s1post gửi chúng, trừ Content-Length và Host của request cũ',
+    name: 'resend with the sent request\'s headers: the old length and host are not copied',
+    why: 'Postman drops every header when header is pm.request.headers; s1post sends them, except the old request\'s Content-Length and Host',
     ours: ({ requests }) => {
       const { headers } = requests[1];
       const [host] = headers.splice(2, 1);

@@ -1,6 +1,6 @@
 [
  {
-  "name": "thêm ô vào danh sách rỗng và vào body không có danh sách",
+  "name": "add fields to an empty list and to a body without a list",
   "collection": {
    "item": [
     {
@@ -92,7 +92,7 @@
   }
  },
  {
-  "name": "body: null trong collection vẫn cập nhật được",
+  "name": "body: null in the collection can still be updated",
   "collection": {
    "item": [
     {
@@ -141,7 +141,7 @@
   }
  },
  {
-  "name": "hình dạng của request ít gặp",
+  "name": "unusual request shapes",
   "collection": {
    "item": [
     {

@@ -1,6 +1,6 @@
 [
  {
-  "name": "chép mọi cookie bằng String: request sau vẫn có đủ",
+  "name": "copying every cookie with String: the next request has them all",
   "replies": {
    "/a": {"headers":[["Set-Cookie","s=1; Path=/"],["Set-Cookie","v=a b+c==; Path=/x; Max-Age=3600; HttpOnly"]],"body":""}
   },
@@ -76,7 +76,7 @@
   }
  },
  {
-  "name": "đọc lại cookie có hạn rồi đặt lại chính object đó",
+  "name": "reading an expiring cookie and setting that object back",
   "replies": {"/a":{"headers":[["Set-Cookie","v=1; Path=/; Max-Age=3600"]],"body":""}},
   "collection": {
    "item": [
@@ -137,7 +137,7 @@
   }
  },
  {
-  "name": "dấu chấm phẩy và dấu bằng trong tên và giá trị không thành thuộc tính",
+  "name": "semicolons and equals in names and values do not become attributes",
   "replies": {},
   "collection": {
    "item": [
@@ -199,7 +199,7 @@
   }
  },
  {
-  "name": "maxAge do script đặt: có tuổi thì còn, bằng 0 thì xóa",
+  "name": "script-set maxAge: positive keeps, 0 deletes",
   "replies": {"/a":{"headers":[["Set-Cookie","a=1; Path=/"],["Set-Cookie","b=1; Path=/"],["Set-Cookie","c=1; Path=/"]],"body":""}},
   "collection": {
    "item": [
@@ -260,7 +260,7 @@
   }
  },
  {
-  "name": "đọc cookie của phiên rồi đặt lại chính object đó",
+  "name": "reading a session cookie and setting that object back",
   "replies": {"/a":{"headers":[["Set-Cookie","s=1; Path=/; HttpOnly"]],"body":""}},
   "collection": {
    "item": [
@@ -319,7 +319,7 @@
    "environment": [],
    "globals": []
   },
-  "why": "Postman hiểu maxAge 0 của cookie không có Max-Age là xóa, nên script mang phiên đăng nhập sang chỗ khác lại làm mất nó",
+  "why": "Postman treats maxAge 0 on a cookie without Max-Age as delete, so a script moving a session elsewhere loses it",
   "postman": {
    "requests": [
     {

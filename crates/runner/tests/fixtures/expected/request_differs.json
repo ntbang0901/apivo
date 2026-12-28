@@ -1,6 +1,6 @@
 [
  {
-  "name": "biến trong method được thay",
+  "name": "variables in the method are replaced",
   "environment": [{"key":"m","value":"put"}],
   "collection": {
    "item": [
@@ -46,7 +46,7 @@
    "environment": [{"key":"m","value":"put"}],
    "globals": []
   },
-  "why": "Postman gửi nguyên {{m}} làm method nên luôn hỏng",
+  "why": "Postman sends {{m}} as the method so it always fails",
   "postman": {
    "requests": [
     {
@@ -66,7 +66,7 @@
   }
  },
  {
-  "name": "biến collection có type: request ghép đúng chữ ghi trong file, script vẫn đọc giá trị đã đổi kiểu",
+  "name": "typed collection variables: the request uses the file's text, scripts read the converted value",
   "collection": {
    "variable": [
     {"key":"n","value":"007","type":"number"},
@@ -110,7 +110,7 @@
    "environment": [],
    "globals": []
   },
-  "why": "Postman đổi kiểu mỗi lần đọc: \"007\" thành 7, \"1.50\" thành 1.5, \"false\" thành true, \"[1, 2]\" thành 1,2",
+  "why": "Postman converts on every read: \"007\" to 7, \"1.50\" to 1.5, \"false\" to true, \"[1, 2]\" to 1,2",
   "postman": {
    "requests": [
     {
@@ -131,7 +131,7 @@
   }
  },
  {
-  "name": "biến collection chỉ có id thì id là tên",
+  "name": "a collection variable with only an id uses it as name",
   "collection": {
    "variable": [{"id":"x","value":"1"}],
    "item": [{"name":"1","request":{"method":"POST","url":"__BASE__/a","body":{"mode":"raw","raw":"{{x}}"}}}]
@@ -164,7 +164,7 @@
    "environment": [],
    "globals": []
   },
-  "why": "Postman bỏ qua biến này và gửi nguyên {{x}}",
+  "why": "Postman ignores this variable and sends {{x}} as is",
   "postman": {
    "requests": [
     {
@@ -185,7 +185,7 @@
   }
  },
  {
-  "name": "mật khẩu trong biến có / ? # hay gạch chéo ngược",
+  "name": "a password in a variable containing / ? # or backslashes",
   "environment": [
    {"key":"base","value":"__BASE__"},
    {"key":"slash","value":"a/b"},
@@ -284,7 +284,7 @@
    ],
    "globals": []
   },
-  "why": "Postman hiểu phần sau các ký tự đó không còn là mật khẩu, nên nối sai chỗ",
+  "why": "Postman reads what follows those characters as not part of the password and connects to the wrong place",
   "postman": {
    "requests": [
     {
@@ -309,7 +309,7 @@
   }
  },
  {
-  "name": "mật khẩu trong biến có @ hay :",
+  "name": "a password in a variable containing @ or :",
   "environment": [{"key":"base","value":"__BASE__"},{"key":"pass","value":"a@b:c"}],
   "collection": {
    "event": [{"listen":"prerequest","script":{"exec":["pm.environment.set('port', pm.environment.get('base').split(':')[2]);"]}}],
@@ -343,7 +343,7 @@
   }
  },
  {
-  "name": "header tự thêm: tên chương trình khác, không có Postman-Token",
+  "name": "added headers: a different program name, no Postman-Token",
   "collection": {
    "item": [
     {
@@ -388,11 +388,11 @@
    "environment": [],
    "globals": []
   },
-  "why": "Postman-Token chỉ để theo dõi trong hệ thống của Postman",
+  "why": "Postman-Token only serves tracking inside Postman's systems",
   "postman": {"console":[["log","PostmanRuntime","User-Agent Accept Cache-Control Postman-Token Host Accept-Encoding Connection"]]}
  },
  {
-  "name": "hai header khác nhau mỗi chữ hoa chữ thường thì gửi cả hai",
+  "name": "two headers differing only in case are both sent",
   "collection": {
    "item": [
     {
@@ -429,7 +429,7 @@
    "environment": [],
    "globals": []
   },
-  "why": "Postman bỏ cái đầu mà không báo",
+  "why": "Postman drops the first without saying",
   "postman": {
    "requests": [
     {
@@ -448,7 +448,7 @@
   }
  },
  {
-  "name": "giá trị header có chữ ngoài ASCII gửi dạng UTF-8",
+  "name": "non-ASCII header values are sent as UTF-8",
   "collection": {
    "item": [
     {"name":"1","request":{"method":"GET","url":"__BASE__/a","header":[{"key":"X-A","value":"cà phê"}]}},
@@ -494,7 +494,7 @@
    "environment": [],
    "globals": []
   },
-  "why": "Postman gửi mỗi chữ Latin-1 thành một byte, còn chữ như Đ hay emoji thì báo lỗi",
+  "why": "Postman sends each Latin-1 character as one byte, and fails on characters such as Đ or emoji",
   "postman": {
    "requests": [
     {
@@ -514,7 +514,7 @@
   }
  },
  {
-  "name": "máy chủ, cổng hay giao thức còn {{biến}} thì báo ngay tên biến",
+  "name": "a host, port or protocol still holding {{variable}} reports the variable name at once",
   "collection": {
    "item": [
     {"name":"1","request":"{{thieu}}/a"},
@@ -540,13 +540,13 @@
    "environment": [],
    "globals": []
   },
-  "why": "Postman thử nối rồi mới báo lỗi DNS hoặc lỗi cổng, không cho biết thiếu biến nào",
+  "why": "Postman tries to connect before reporting a DNS or port error, without saying which variable is missing",
   "postman": {
    "networkErrors": [{"item":"0 1","code":"ENOTFOUND"},{"item":"0 2","code":"ERR_SOCKET_BAD_PORT"},{"item":"0 3","code":null}]
   }
  },
  {
-  "name": "URL object chỉ có raw thì đọc từ raw",
+  "name": "a URL object with only raw is read from raw",
   "collection": {
    "item": [
     {"name":"1","request":"__BASE__/a/7?q=1"},
@@ -590,7 +590,7 @@
    "environment": [],
    "globals": []
   },
-  "why": "Postman gửi URL trống nên luôn hỏng",
+  "why": "Postman sends an empty URL so it always fails",
   "postman": {
    "requests": [
     {
@@ -609,7 +609,7 @@
   }
  },
  {
-  "name": "xuống dòng thừa ở cuối biến địa chỉ được bỏ",
+  "name": "a trailing newline in an address variable is dropped",
   "environment": [{"key":"base","value":"__BASE__\n"}],
   "collection": {"item":[{"name":"1","request":"__BASE__/a"},{"name":"2","request":"{{base}}/a"}]},
   "globals": [],
@@ -648,7 +648,7 @@
    "environment": [{"key":"base","value":"http://127.0.0.1:4242\n"}],
    "globals": []
   },
-  "why": "Postman để dấu xuống dòng lọt vào header Host nên báo ERR_INVALID_CHAR",
+  "why": "Postman lets the newline into the Host header and reports ERR_INVALID_CHAR",
   "postman": {
    "requests": [
     {
@@ -667,7 +667,7 @@
   }
  },
  {
-  "name": "đoạn path dạng {type, value}",
+  "name": "path segments in {type, value} form",
   "environment": [{"key":"base","value":"__BASE__"}],
   "collection": {
    "item": [
@@ -709,7 +709,7 @@
    "environment": [{"key":"base","value":"http://127.0.0.1:4242"}],
    "globals": []
   },
-  "why": "Postman ghép thành [object Object]",
+  "why": "Postman writes [object Object]",
   "postman": {
    "requests": [
     {
@@ -727,7 +727,7 @@
   }
  },
  {
-  "name": "giá trị query và biến path là số, true hay object vẫn được ghép vào",
+  "name": "numeric, true or object query and path values are still inserted",
   "environment": [{"key":"base","value":"__BASE__"}],
   "collection": {
    "item": [
@@ -770,7 +770,7 @@
    "environment": [{"key":"base","value":"http://127.0.0.1:4242"}],
    "globals": []
   },
-  "why": "Postman bỏ giá trị query, còn biến path thì gửi nguyên :tên",
+  "why": "Postman drops the query value and sends path variables as :name",
   "postman": {
    "requests": [
     {
@@ -788,7 +788,7 @@
   }
  },
  {
-  "name": "tắt mã hóa URL mà còn dấu cách, tab, chữ có dấu",
+  "name": "URL encoding off with spaces, tabs or accented text left",
   "collection": {
    "protocolProfileBehavior": {"disableUrlEncoding":true},
    "item": [
@@ -857,7 +857,7 @@
    "environment": [],
    "globals": []
   },
-  "why": "Postman báo lỗi khi còn dấu cách hay chữ như đ, còn chữ Latin-1 như à thì gửi thành một byte",
+  "why": "Postman errors on spaces or characters like đ, but sends Latin-1 ones like à as one byte",
   "postman": {
    "requests": [
     {
@@ -880,7 +880,7 @@
   }
  },
  {
-  "name": "cổng viết 0 ở đầu thì bỏ số 0",
+  "name": "leading zeros in a port are dropped",
   "environment": [{"key":"base","value":"__BASE__"}],
   "collection": {
    "event": [{"listen":"prerequest","script":{"exec":["pm.environment.set('port', pm.environment.get('base').split(':')[2]);"]}}],
@@ -911,7 +911,7 @@
    "environment": [{"key":"base","value":"http://127.0.0.1:4242"},{"key":"port","value":"4242"}],
    "globals": []
   },
-  "why": "Postman chép nguyên vào header Host",
+  "why": "Postman copies it into the Host header",
   "postman": {
    "requests": [
     {
@@ -929,7 +929,7 @@
   }
  },
  {
-  "name": "tự gõ Transfer-Encoding: chunked thì không gửi Content-Length",
+  "name": "a typed Transfer-Encoding: chunked suppresses Content-Length",
   "collection": {
    "item": [
     {
@@ -971,7 +971,7 @@
    "environment": [],
    "globals": []
   },
-  "why": "RFC 9112 cấm gửi cả hai, một số server từ chối",
+  "why": "RFC 9112 forbids sending both, and some servers reject it",
   "postman": {
    "requests": [
     {

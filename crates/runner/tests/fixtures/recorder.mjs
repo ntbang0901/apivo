@@ -1,5 +1,5 @@
-// Chạy một ca bằng postman-runtime và ghi lại mọi thứ mà người dùng thấy được. postman.mjs mở file này trong một tiến
-// trình riêng cho mỗi ca.
+// Runs one case with postman-runtime and records everything the user would see. postman.mjs opens this file in a
+// separate process per case.
 import { createReadStream, mkdtempSync, readFile, rmSync, stat, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
@@ -51,11 +51,11 @@ function drive(input, { environment, globals, folder }) {
     data: input.data,
     iterationCount: input.iterations,
     stopOnFailure: input.stopOnFailure,
-    // App và Newman đều bật useWhatWGUrlParser. Thiếu nó thì ký tự đặc biệt trong URL được mã hóa theo cách khác.
+    // The app and Newman enable useWhatWGUrlParser. Without it special URL characters are encoded differently.
     requester: { useWhatWGUrlParser: true, ...input.settings },
     timeout: { global: 60000, request: 10000, script: 5000 },
     fileResolver: { stat: inFolder(stat), readFile: inFolder(readFile), createReadStream: inFolder(createReadStream) },
-    // Runtime không tự tìm request cho pm.execution.runRequest, chương trình dùng nó phải tìm giúp.
+    // The runtime does not find requests for pm.execution.runRequest itself; its host must.
     script: { requestResolver: (id, _options, callback) => callback(null, only(input.collection, id)) },
   };
   let current;
@@ -64,7 +64,7 @@ function drive(input, { environment, globals, folder }) {
       if (result?.collectionVariables) seen.collection = variables(result.collectionVariables);
       const { template, data = null, options: own = null } = result?.return?.visualizer ?? {};
       if (template === undefined) continue;
-      // Mỗi request chỉ có một phần hiển thị: của script chạy sau cùng.
+      // Each request has one view: of the last script run.
       if (seen.visualizers.at(-1)?.item === current) seen.visualizers.pop();
       seen.visualizers.push({ item: current, template, data, options: own });
     }
@@ -85,12 +85,12 @@ function drive(input, { environment, globals, folder }) {
         console: (_cursor, level, ...values) => {
           if (!isOwnAdvice(level, values)) seen.console.push([level, ...values.map((value) => printed(value))]);
         },
-        // Mọi lỗi script đều tới đây, kể cả lỗi trong timer hay Promise. Phần results của prerequest và test thì thiếu
-        // các lỗi muộn đó, lại có thêm AssertionFailure khi stopOnFailure dừng vì test hỏng.
+        // Every script error arrives here, timer and Promise errors included. The prerequest and test results lack
+        // those late errors, and add an AssertionFailure when stopOnFailure stops on a failed test.
         exception: (_cursor, error) => seen.scriptErrors.push({ item: current, ...failure(error) }),
         prerequest: finished,
         test: finished,
-        // Có scriptId là request do pm.sendRequest gửi; lỗi của nó đã đưa cho script.
+        // With a scriptId it is a pm.sendRequest request; its error was already given to the script.
         request: (error, cursor) => {
           if (error && !cursor.scriptId) seen.networkErrors.push({ item: current, code: error.code ?? null });
         },
@@ -100,7 +100,7 @@ function drive(input, { environment, globals, folder }) {
   });
 }
 
-/** Collection chỉ còn request được gọi, kèm mọi folder bọc ngoài để nó vẫn thừa hưởng script, biến và xác thực. */
+/** The collection keeps only the called request, with its folders, so it still inherits scripts, variables and auth. */
 function only(collection, id) {
   const cut = (items) => {
     for (const item of items) {

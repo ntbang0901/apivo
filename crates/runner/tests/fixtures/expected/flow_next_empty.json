@@ -1,6 +1,6 @@
 [
  {
-  "name": "chuỗi rỗng là dừng, kể cả khi có request không tên",
+  "name": "an empty string stops, even when a request has no name",
   "collection": {
    "item": [
     {

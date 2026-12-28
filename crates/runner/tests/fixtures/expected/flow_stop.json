@@ -1,7 +1,7 @@
 [
  {
   "stopOnFailure": true,
-  "name": "test hỏng thì chạy hết script đó rồi dừng cả lần chạy",
+  "name": "a failed test finishes its script, then stops the whole run",
   "iterations": 2,
   "collection": {
    "item": [
@@ -58,7 +58,7 @@
  },
  {
   "stopOnFailure": true,
-  "name": "hỏng ở vòng sau thì các vòng sau nữa không chạy",
+  "name": "a failure in a later iteration stops the iterations after it",
   "data": [{"x":1},{"x":2},{"x":3}],
   "collection": {
    "item": [
@@ -124,7 +124,7 @@
  },
  {
   "stopOnFailure": true,
-  "name": "hỏng thắng setNextRequest",
+  "name": "a failure beats setNextRequest",
   "collection": {
    "item": [
     {
@@ -170,7 +170,7 @@
  },
  {
   "stopOnFailure": true,
-  "name": "mã 500, test bị bỏ qua, request bị bỏ, console.error và pm.sendRequest lỗi đều không tính là hỏng",
+  "name": "status 500, skipped tests, skipped requests, console.error and pm.sendRequest errors are not failures",
   "replies": {"/A":{"status":500}},
   "collection": {
    "item": [
@@ -248,7 +248,7 @@
  },
  {
   "stopOnFailure": true,
-  "name": "test hỏng trong setTimeout",
+  "name": "a failed test inside setTimeout",
   "collection": {
    "item": [
     {
@@ -288,7 +288,7 @@
  },
  {
   "stopOnFailure": true,
-  "name": "lỗi ném ra trong setTimeout",
+  "name": "an error thrown inside setTimeout",
   "collection": {
    "item": [
     {
@@ -325,7 +325,7 @@
    "environment": [],
    "globals": []
   },
-  "why": "Lỗi muộn cũng là lỗi script nên phải dừng. Postman báo lỗi đó rồi vẫn chạy tiếp",
+  "why": "a late error is still a script error and must stop. Postman reports it and keeps running",
   "postman": {
    "requests": [
     {
@@ -355,7 +355,7 @@
   }
  },
  {
-  "name": "không bật thì mọi chỗ hỏng đều được chạy qua",
+  "name": "without the option every failure is run past",
   "collection": {
    "item": [
     {

@@ -1,6 +1,6 @@
 [
  {
-  "name": "mẫu, dữ liệu, tùy chọn",
+  "name": "template, data, options",
   "collection": {
    "item": [
     {
@@ -45,7 +45,7 @@
   }
  },
  {
-  "name": "chỉ có mẫu",
+  "name": "template only",
   "collection": {
    "item": [
     {
@@ -83,7 +83,7 @@
   }
  },
  {
-  "name": "gọi hai lần thì lấy lần sau",
+  "name": "called twice, the last call wins",
   "collection": {
    "item": [
     {
@@ -121,7 +121,7 @@
   }
  },
  {
-  "name": "script sau thay phần hiển thị của script trước",
+  "name": "a later script replaces the earlier script's view",
   "collection": {
    "item": [
     {
@@ -162,7 +162,7 @@
   }
  },
  {
-  "name": "script sau không gọi thì phần hiển thị còn nguyên",
+  "name": "a later script not calling it leaves the view as is",
   "collection": {
    "item": [
     {
@@ -203,7 +203,7 @@
   }
  },
  {
-  "name": "clear trong cùng script",
+  "name": "clear in the same script",
   "collection": {
    "item": [
     {
@@ -241,7 +241,7 @@
   }
  },
  {
-  "name": "đối số sai kiểu thì ném lỗi",
+  "name": "wrong argument types throw",
   "collection": {
    "item": [
     {
@@ -293,7 +293,7 @@
   }
  },
  {
-  "name": "mỗi request, mỗi vòng một phần hiển thị",
+  "name": "one view per request and iteration",
   "iterations": 2,
   "collection": {
    "item": [

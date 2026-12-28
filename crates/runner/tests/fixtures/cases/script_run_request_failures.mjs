@@ -1,10 +1,10 @@
-// pm.execution.runRequest: request con chạy với script nào, biến nào, và để lại gì cho request đã gọi nó.
+// pm.execution.runRequest: which scripts and variables the sub-request runs with, and what it leaves for the caller.
 import { script } from '../helpers.mjs';
 
 const get = (name, events = {}, url = `__BASE__/${name}`) => ({ name, event: Object.entries(events).map(([listen, code]) => script(listen, ...[code].flat())), request: url });
-const all = (name, item, rest = {}) => ({ name, newman: 'Newman 6.2.3 chưa có runRequest', collection: { item, ...rest } });
+const all = (name, item, rest = {}) => ({ name, newman: 'Newman 6.2.3 does not have runRequest yet', collection: { item, ...rest } });
 const call = "try { const r = await pm.execution.runRequest('con'); console.log(r === null ? 'null' : r.code); } catch (error) { console.log('lỗi', error.name, error.code); }";
-/** Gọi request `con` rồi dừng, để nó không chạy thêm lần nữa theo thứ tự thường. */
+/** Calls request `con` then stops, so it does not run again in normal order. */
 const parent = (code = call) => get('cha', { prerequest: code, test: "pm.test('của cha', () => {}); pm.execution.setNextRequest(null);" });
 const login = get(
   'login',
@@ -17,7 +17,7 @@ const login = get(
 
 export default [
   {
-    ...all('biến đưa vào chỉ request con thấy, biến request con lưu thì request cha dùng được', [
+    ...all('variables passed in are seen only by the sub-request; variables it saves are usable by the parent', [
       get(
         'cha',
         {
@@ -32,7 +32,7 @@ export default [
       ),
       login,
     ]),
-    why: 'pm.variables.set là biến của riêng một request; ở Postman biến request con đặt lọt sang request đã gọi nó',
+    why: 'pm.variables.set is private to one request; in Postman a sub-request\'s variable leaks to its caller',
     ours: ({ requests, console }) => {
       requests[1].line = requests[1].line.replace('own=con', 'own={{own}}');
       console[1][6] = false;
@@ -40,16 +40,16 @@ export default [
     warnings: ['biến chưa khai báo: own'],
   },
   {
-    ...all('request con nhận xác thực của collection và đặt được cookie', [parent("const r = await pm.execution.runRequest('con'); console.log(r.code);"), get('con')], {
+    ...all('the sub-request gets collection auth and can set cookies', [parent("const r = await pm.execution.runRequest('con'); console.log(r.code);"), get('con')], {
       auth: { type: 'bearer', bearer: [{ key: 'token', value: 'chung' }] },
     }),
     replies: { '/con': { headers: [['Set-Cookie', 'sid=1; Path=/']], body: 'xong' } },
-    why: 'Ở postman-runtime, cookie của request con không tới request đã gọi nó, nên gọi request đăng nhập bằng runRequest không có tác dụng',
+    why: 'In postman-runtime a sub-request\'s cookies do not reach the caller, so calling a login request with runRequest has no effect',
     ours: ({ requests }) => { requests[1].headers.push(['Cookie', 'sid=1']); },
   },
   {
-    ...all('script trước của request con lỗi', [parent(), get('con', { prerequest: "throw new Error('hỏng trước');", test: "pm.test('của con', () => {});" })]),
+    ...all('the sub-request\'s pre-request script fails', [parent(), get('con', { prerequest: "throw new Error('hỏng trước');", test: "pm.test('của con', () => {});" })]),
     warnings: ['script chạy trước đã hỏng nên request không được gửi'],
   },
-  all('request con không nối được', [parent(), get('con', { test: "console.log('script sau của con');" }, 'http://127.0.0.1:1/con')]),
+  all('the sub-request cannot connect', [parent(), get('con', { test: "console.log('script sau của con');" }, 'http://127.0.0.1:1/con')]),
 ];

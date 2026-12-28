@@ -1,4 +1,4 @@
-// Cookie đi qua nhiều request: redirect, đổi host, vòng lặp, cookie gõ tay, script.
+// Cookies across requests: redirects, host changes, iterations, typed cookies, scripts.
 import { script } from '../helpers.mjs';
 
 const show = script('test', 'console.log(pm.info.requestName, pm.response.code, pm.cookies.toObject());');
@@ -16,7 +16,7 @@ const jar = { '/a': set(['a=1; Path=/', 'b=2; Path=/']), '/b': done, '/c': done,
 
 export default [
   {
-    name: 'không đi theo redirect, mã 401 và 500 đều vẫn lưu cookie',
+    name: 'without following redirects, 401 and 500 still store cookies',
     replies: {
       '/login': to('/home', ['sid=1; Path=/']),
       '/401': set(['b=1; Path=/'], { status: 401 }),
@@ -26,13 +26,13 @@ export default [
     collection: { event: [show], item: [send('/login', {}, { followRedirects: false }), send('/401'), send('/500'), send('/sau')] },
   },
   {
-    name: 'cookie giữ qua các vòng lặp',
+    name: 'cookies persist across iterations',
     iterations: 3,
     replies: { '/a': [set(['n=1; Path=/']), set(['n=2; Path=/']), set(['m=3; Path=/'])], '/b': done },
     collection: { event: [show], item: [send('/a'), send('/b')] },
   },
   {
-    name: 'Cookie gõ tay khác tên thì ghép trước cookie trong kho',
+    name: 'a typed Cookie with another name goes before jar cookies',
     replies: jar,
     environment: { sid: 'tu-bien' },
     collection: {
@@ -47,8 +47,8 @@ export default [
     },
   },
   {
-    name: 'Cookie gõ tay trùng tên với kho thì dùng cái gõ tay',
-    why: 'Postman gửi cả hai cái cùng tên, server lấy cái nào là tùy server',
+    name: 'a typed Cookie with the same name as the jar\'s wins',
+    why: 'Postman sends both with one name, and which the server reads is up to the server',
     ours: ({ requests }) => {
       cookieOf(requests[1])[1] = 'a=tay; b=2';
     },

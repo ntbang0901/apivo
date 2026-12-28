@@ -1,6 +1,6 @@
 [
  {
-  "name": "body là file: Content-Type tự thêm nằm sau Content-Length",
+  "name": "file body: the added Content-Type comes after Content-Length",
   "files": {"a.txt":"x"},
   "collection": {"item":[{"name":"A","request":{"method":"POST","url":"__BASE__/a","body":{"mode":"file","file":{"src":"a.txt"}}}}]},
   "environment": [],

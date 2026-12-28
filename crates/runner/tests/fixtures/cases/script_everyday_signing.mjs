@@ -1,4 +1,4 @@
-// Ký, băm và mã hóa bằng CryptoJS, theo các mẫu script hay gặp của cổng thanh toán và API nội bộ.
+// Signing, hashing and encryption with CryptoJS, after common payment gateway and internal API samples.
 import { run } from '../helpers.mjs';
 
 const json = (value, headers = []) => ({ headers: [['Content-Type', 'application/json'], ...headers], body: value });
@@ -7,8 +7,8 @@ const raw = (text, header = []) => ({ method: 'POST', url: '__BASE__/a', header,
 
 /* eslint-disable no-undef */
 export default [
-  // Ký request
-  run('ký HMAC SHA256 trên body và thời gian', {
+  // Sign the request
+  run('HMAC SHA256 signature over body and time', {
     environment: { secret: 'bí mật', ts: '1700000000000', id: 7 },
     request: raw('{"id": {{id}}, "ten": "Đặng"}', [{ key: 'X-Sign', value: '{{sign}}' }]),
     pre: () => {
@@ -17,7 +17,7 @@ export default [
       pm.environment.set('sign', CryptoJS.HmacSHA256(text, pm.environment.get('secret')).toString(CryptoJS.enc.Hex));
     },
   }),
-  run('ký kiểu cổng thanh toán: xếp tham số, mã hóa URL, SHA512', {
+  run('payment gateway style signature: sort parameters, URL encode, SHA512', {
     request: { method: 'GET', url: '__BASE__/a?vnp_Amount=1000000&vnp_OrderInfo=Thanh toan don hang&vnp_TxnRef=5&vnp_SecureHash={{hash}}' },
     pre: () => {
       const params = {};
@@ -27,7 +27,7 @@ export default [
       console.log(sorted);
     },
   }),
-  run('ký kiểu ví điện tử rồi viết lại body', {
+  run('e-wallet style signature, then rewrite the body', {
     request: raw(''),
     pre: () => {
       const order = { partnerCode: 'P', accessKey: 'ak', requestId: 'r1', amount: '50000', orderId: 'o1', orderInfo: 'mua hàng', extraData: '' };
@@ -37,14 +37,14 @@ export default [
       pm.request.headers.upsert({ key: 'Content-Type', value: 'application/json' });
     },
   }),
-  run('ký bằng khóa base64, chữ ký base64', {
+  run('sign with a base64 key, base64 signature', {
     pre: () => {
       const key = CryptoJS.enc.Base64.parse('c2VjcmV0LWtleS0xMjM=');
       const sign = CryptoJS.enc.Base64.stringify(CryptoJS.HmacSHA256('GET\n\n\nx-ms-date:Fri, 26 Jun 2015 23:39:12 GMT\n/acc/', key));
       pm.request.headers.add({ key: 'Authorization', value: 'SharedKey acc:' + sign });
     },
   }),
-  run('tự ghép token ba phần ký HS256', {
+  run('assemble a three-part HS256 token', {
     pre: () => {
       const url64 = (words) => CryptoJS.enc.Base64.stringify(words).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
       const part = (o) => url64(CryptoJS.enc.Utf8.parse(JSON.stringify(o)));
@@ -60,7 +60,7 @@ export default [
       pm.request.headers.add({ key: 'X-WSSE', value: 'UsernameToken Username="u", PasswordDigest="' + digest + '", Nonce="' + btoa(nonce) + '", Created="' + created + '"' });
     },
   }),
-  run('AES: mã hóa body, giải mã response', {
+  run('AES: encrypt the body, decrypt the response', {
     reply: json({ data: 'Rz8HEbLCi0VbNJaPmCVzTg==' }),
     request: raw('{"so": 1}'),
     pre: () => {
@@ -76,7 +76,7 @@ export default [
       try { console.log(JSON.stringify(wrong.toString(CryptoJS.enc.Utf8))); } catch (e) { console.log(e.message); }
     },
   }),
-  run('CryptoJS: các hàm băm khác', {
+  run('CryptoJS: other hashes', {
     test: () => {
       console.log(['MD5', 'SHA1', 'SHA224', 'SHA256', 'SHA384', 'SHA512', 'SHA3', 'RIPEMD160'].map((n) => CryptoJS[n]('Tiếng Việt').toString()));
       console.log(CryptoJS.PBKDF2('pw', 'salt', { keySize: 256 / 32, iterations: 50 }).toString());
@@ -87,13 +87,13 @@ export default [
       const h = CryptoJS.algo.HMAC.create(CryptoJS.algo.SHA256, 'k'); h.update('a'); h.update('b'); console.log(h.finalize().toString());
     },
   }),
-  run('CryptoJS: giải mã chuỗi mã hóa bằng mật khẩu', {
+  run('CryptoJS: decrypt a password-encrypted string', {
     test: () => {
       const sealed = CryptoJS.AES.encrypt(JSON.stringify({ a: 'đ' }), 'pass').toString();
       console.log(sealed.startsWith('U2FsdGVkX1'), JSON.parse(CryptoJS.AES.decrypt(sealed, 'pass').toString(CryptoJS.enc.Utf8)));
     },
   }),
-  run('Basic auth tự ghép, có chữ ngoài ASCII', {
+  run('hand-built Basic auth with non-ASCII characters', {
     environment: { user: 'an', pass: 'mật:khẩu' },
     pre: () => {
       const pair = pm.environment.get('user') + ':' + pm.environment.get('pass');
@@ -101,7 +101,7 @@ export default [
       console.log(CryptoJS.enc.Base64.stringify(CryptoJS.enc.Utf8.parse(pair)), Buffer.from(pair).toString('base64'));
     },
   }),
-  run('mã băm của body dạng urlencoded', {
+  run('hash of a urlencoded body', {
     environment: { v: '1 2' },
     request: { method: 'POST', url: '__BASE__/a', body: { mode: 'urlencoded', urlencoded: [{ key: 'b', value: '{{v}}' }, { key: 'a', value: 'đ' }, { key: 'sign', value: '{{sign}}' }, { key: 'off', value: 'x', disabled: true }] } },
     pre: () => {

@@ -1,4 +1,4 @@
-// Thay biến trong object của SDK: script ký request lấy url, body, header đã thay biến rồi băm.
+// Substitution in SDK objects: signing scripts take url, body and headers substituted, then hash.
 import { script } from '../helpers.mjs';
 
 const environment = { host: 'may.test', a: 'giá trị', b: '{{a}}!' };
@@ -16,19 +16,19 @@ const request = {
   header: [{ key: 'X-A', value: '{{a}}' }],
   body: { mode: 'raw', raw: '{"v":"{{b}}"}' },
 };
-// Chỉ xem kết quả trong script, không gửi đi đâu.
+// Only check the result in the script, send nothing.
 const one = (name, ...lines) => ({ name, environment, collection: { item: [{ name: 'A', event: [script('prerequest', ...lines, 'pm.execution.skipRequest();')], request }] } });
 const show = (code) => `console.log(${code});`;
 
 export default [
   one(
-    'values.substitute với url: kết quả vẫn là url',
+    'values.substitute with a url: the result is still a url',
     'const url = pm.environment.values.substitute(pm.request.url, null, false);',
     show('url.toString(), url.getPath(), url.getQueryString(), url.query.get("q"), url.query.count()'),
     show('pm.request.url.toString()'),
   ),
   one(
-    'replaceIn với url, body, danh sách header và cả request',
+    'replaceIn with url, body, header list and the whole request',
     show('pm.variables.replaceIn(pm.request.url).toString()'),
     'const body = pm.variables.replaceIn(pm.request.body);',
     show('body.toString(), body.isEmpty(), pm.request.body.toString()'),
@@ -37,19 +37,19 @@ export default [
     show('all.url.getPathWithQuery(), all.body.raw, all.headers.toObject(), all.method, pm.request.body.raw'),
   ),
   one(
-    'Property.replaceSubstitutionsIn với object của SDK',
+    'Property.replaceSubstitutionsIn with SDK objects',
     "const { Property } = require('postman-collection');",
     show("Property.replaceSubstitutionsIn(pm.request.url, [pm.environment.values]).toString()"),
     show("Property.replaceSubstitutionsIn(pm.request.headers.idx(0), [pm.environment.values]).toString(), pm.request.headers.idx(0).toString()"),
   ),
   one(
-    'replaceIn với object thường: phần nằm trong bị sửa tại chỗ',
+    'replaceIn with a plain object: nested parts are edited in place',
     "const mau = { a: '{{a}}', trong: { b: '{{b}}' }, list: ['{{a}}', { c: '{{b}}' }], ngay: new Date(0), so: 1 };",
     show('pm.variables.replaceIn(mau)'),
     show('mau'),
   ),
   one(
-    'replaceIn với biến gọi nhau nhiều tầng và biến đặt là undefined',
+    'replaceIn with deeply chained variables and a variable set to undefined',
     'for (let i = 0; i < 30; i += 1) pm.variables.set(`t${i}`, `${i}.{{t${i + 1}}}`);',
     show("pm.variables.replaceIn('{{t0}}')"),
     "pm.variables.set('trong', undefined);",

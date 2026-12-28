@@ -1,6 +1,6 @@
 [
  {
-  "name": "chưa chọn language nhưng gõ Content-Type JSON thì vẫn bỏ chú thích",
+  "name": "no language chosen but a typed JSON Content-Type still strips comments",
   "collection": {
    "item": [
     {
@@ -115,7 +115,7 @@
   }
  },
  {
-  "name": "Content-Type viết khác thường, bị tắt, hoặc đã chọn language khác",
+  "name": "Content-Type spelled oddly, disabled, or another language chosen",
   "collection": {
    "item": [
     {

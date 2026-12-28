@@ -1,4 +1,4 @@
-// Không có response: mã lỗi nào, script sau có chạy không, request kế tiếp là request nào.
+// No response: which error code, whether the post-response script runs, which request is next.
 import { script } from '../helpers.mjs';
 
 const after = script('test', "pm.test('script sau có chạy', () => {});", 'console.log(pm.info.requestName, pm.response.code);');
@@ -7,8 +7,8 @@ const replies = { '/b': { body: 'xong' }, '/c': { body: 'xong' } };
 const run = (...item) => ({ replies, collection: { event: [after], item: [...item, get('cuối', '__BASE__/c')] } });
 const jump = script('test', "pm.execution.setNextRequest('cuối');");
 const badPort = 'URL không hợp lệ: cổng phải là số từ 0 đến 65535. Nếu mật khẩu trong URL có ký tự / ? # @ thì viết thành %2F %3F %23 %40';
-/** URL hỏng thì ta biết ngay trước khi gửi và nói rõ chỗ sai. Mọi thứ khác phải giống một request gửi hỏng. */
-const why = 'Chỉ khác cách gọi tên lỗi: Postman thử gửi rồi mới có mã của Node, hoặc không có mã nào';
+/** A broken URL is known before sending and named. Everything else must behave like a failed send. */
+const why = 'Only the error names differ: Postman tries to send before getting Node\'s code, or has none';
 const reasons =
   (...texts) =>
   ({ networkErrors }) =>
@@ -18,13 +18,13 @@ const reasons =
 
 export default [
   {
-    name: 'URL trống hoặc sai cổng thì script sau vẫn chạy',
+    name: 'with an empty URL or bad port the post-response script still runs',
     why,
     ours: reasons('URL trống', badPort),
     ...run(get('A', ''), get('B', 'http://127.0.0.1:99999/x')),
   },
   {
-    name: 'URL sai cổng thì setNextRequest trong script sau vẫn có hiệu lực',
+    name: 'with a bad port, setNextRequest in the post-response script still applies',
     why,
     ours: reasons(badPort),
     replies,

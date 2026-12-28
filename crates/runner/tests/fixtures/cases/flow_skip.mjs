@@ -1,4 +1,4 @@
-// pm.execution.skipRequest: phần nào bị bỏ, phần nào vẫn chạy.
+// pm.execution.skipRequest: what is skipped and what still runs.
 import { script } from '../helpers.mjs';
 
 const get = (name, ...event) => ({ name, event, request: { method: 'GET', url: `__BASE__/${encodeURIComponent(name)}` } });
@@ -9,7 +9,7 @@ const skip = 'pm.execution.skipRequest();';
 
 export default [
   {
-    name: 'bỏ request và script sau, giữ biến và test đã có, rồi tới request kế tiếp',
+    name: 'skip the request and post-response scripts, keep variables and tests, go to the next request',
     collection: {
       event: [after("console.log('sau', pm.info.requestName);")],
       item: [
@@ -19,18 +19,18 @@ export default [
     },
   },
   {
-    name: 'collection bỏ request theo tên thì script của folder và request không chạy',
+    name: 'when the collection skips a request by name, folder and request scripts do not run',
     collection: {
       event: [before("console.log('collection'); if (pm.info.requestName === 'A') pm.execution.skipRequest();"), before("console.log('collection, script thứ hai');")],
       item: [folder('F', [get('A', before("console.log('A');")), get('B', before("console.log('B');"))], before("console.log('F');"))],
     },
   },
   {
-    name: 'folder bỏ mọi request bên trong',
+    name: 'a folder skips every request inside',
     collection: { item: [folder('F', [get('A'), folder('G', [get('B')])], before(skip)), get('C')] },
   },
   {
-    name: 'nhảy đặt trước khi bỏ thì vẫn có tác dụng',
+    name: 'a jump set before skipping still applies',
     collection: {
       item: [
         get('A', before("pm.execution.setNextRequest('C');", skip)),
@@ -41,20 +41,20 @@ export default [
     },
   },
   {
-    name: 'nhảy đặt sau khi bỏ thì không có tác dụng',
+    name: 'a jump set after skipping does not apply',
     collection: { item: [get('A', before(skip, "pm.execution.setNextRequest('C');")), get('B'), get('C')] },
   },
   {
-    name: 'nhảy ở script cấp trên, bỏ ở script cấp dưới',
+    name: 'jump in a parent script, skip in a child script',
     collection: { event: [before("if (pm.info.requestName === 'A') pm.execution.setNextRequest('C');")], item: [get('A', before(skip)), get('B'), get('C')] },
   },
   {
-    name: 'bỏ theo dữ liệu của từng vòng',
+    name: 'skip based on each iteration\'s data',
     data: [{ bỏ: true }, { bỏ: false }, { bỏ: 1 }],
     collection: { item: [get('A', before("if (pm.iterationData.get('bỏ')) pm.execution.skipRequest();")), get('B')] },
   },
   {
-    name: 'bỏ trong pm.test và trong setTimeout',
+    name: 'skip inside pm.test and inside setTimeout',
     collection: {
       item: [
         get('A', before("pm.test('t', () => { pm.execution.skipRequest(); }); console.log('A');")),
@@ -64,16 +64,16 @@ export default [
     },
   },
   {
-    name: 'request gọi bằng pm.sendRequest trước khi bỏ thì vẫn được gửi, nhưng không gọi lại script',
+    name: 'a pm.sendRequest made before skipping is sent, but its callback does not run',
     replies: { '/log': { body: 'đã ghi', delay: 50 } },
     collection: { item: [get('A', before("pm.sendRequest('__BASE__/log', () => console.log('trả lời'));", skip)), get('B')] },
   },
   {
-    name: 'gọi trong script sau khi gửi thì script lỗi',
+    name: 'calling it in a post-response script is a script error',
     collection: { item: [get('A', after("pm.execution.skipRequest(); console.log('còn chạy');")), get('B')] },
   },
   {
-    name: 'request bị bỏ không gửi cả khi URL sai, và không tính là lỗi mạng',
+    name: 'a skipped request is not sent even with a bad URL, and is not a network error',
     collection: { item: [{ ...get('A', before(skip)), request: 'http://127.0.0.1:1/' }, get('B')] },
   },
 ];

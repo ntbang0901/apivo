@@ -1,4 +1,4 @@
-// stopOnFailure (Newman: --bail failure): cái gì tính là hỏng, dừng ngay ở đâu, phần nào vẫn chạy nốt.
+// stopOnFailure (Newman: --bail failure): what counts as failed, where it stops at once, what still finishes.
 import { script } from '../helpers.mjs';
 
 const get = (name, ...event) => ({ name, event, request: { method: 'GET', url: `__BASE__/${encodeURIComponent(name)}` } });
@@ -13,7 +13,7 @@ const broken = 'http://127.0.0.1:1/';
 export default [
   {
     ...stop,
-    name: 'test hỏng ở script của collection thì script của folder và request không chạy',
+    name: 'a failed test in the collection script stops folder and request scripts',
     collection: {
       event: [after(fail, log('collection')), after(log('collection, script thứ hai'))],
       item: [folder('F', [get('A', after(log('A')))], after(log('F'))), get('B')],
@@ -21,22 +21,22 @@ export default [
   },
   {
     ...stop,
-    name: 'test hỏng trong script trước thì không gửi request',
+    name: 'a failed test in the pre-request script means no send',
     collection: { event: [before(fail, log('collection'))], item: [get('A', before(log('A')), after(log('sau'))), get('B')] },
   },
   {
     ...stop,
-    name: 'script trước bị lỗi thì không gửi request',
+    name: 'a failing pre-request script means no send',
     collection: { item: [get('A', before(log('A'), 'không_có();'), after(log('sau'))), get('B')] },
   },
   {
     ...stop,
-    name: 'script sau bị lỗi thì script cấp dưới không chạy',
+    name: 'a failing post-response script stops the scripts below it',
     collection: { event: [after('không_có();')], item: [get('A', after(log('A'))), get('B')] },
   },
   {
     ...stop,
-    name: 'request không gửi được thì dừng',
+    name: 'an unsendable request stops the run',
     collection: { event: [after(log('collection'))], item: [{ ...get('A', after(log('A'))), request: broken }, get('B')] },
   },
 ];

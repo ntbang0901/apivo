@@ -1,4 +1,4 @@
-// Biến path :tên và bảng query của URL dạng object.
+// :name path variables and the query table of a URL object.
 import { script } from '../helpers.mjs';
 
 const urls = (list, more) => ({
@@ -26,17 +26,17 @@ const typed = [
 
 export default [
   {
-    name: 'biến path: giá trị gõ tay, ký tự đặc biệt, có {{biến}} bên trong',
+    name: 'path variables: typed values, special characters, containing {{variables}}',
     environment: { base, v: 'a b/c' },
     collection: urls(pathValues),
   },
   {
-    name: 'biến path trống, null, thiếu value hay thiếu khai báo thì giữ nguyên :tên',
+    name: 'an empty, null, valueless or undeclared path variable stays :name',
     environment: { base, empty: '' },
     collection: urls(pathEmpty),
   },
   {
-    name: 'biến path dạng :tên.đuôi được thay phần tên, các dạng ghép khác thì không',
+    name: 'path variables like :name.ext replace the name, other joined forms do not',
     environment: { base },
     collection: urls([
       { path: [':id.json', ':id-x', 'x:id', ':ID', ':'], variable: [{ key: 'id', value: '7' }, { key: '', value: '8' }] },
@@ -45,7 +45,7 @@ export default [
     ]),
   },
   {
-    name: 'biến path trùng tên, khai hai lần, bị tắt, trỏ sang nhau, trùng tên với biến environment',
+    name: 'path variables repeated, declared twice, disabled, pointing at each other, clashing with environment variables',
     environment: { base, id: 'env', seg: ':id', n: 'id' },
     collection: urls([
       { path: [':id', ':id'], variable: [{ key: 'id', value: '7' }] },
@@ -58,42 +58,42 @@ export default [
     ]),
   },
   {
-    name: 'URL dạng chữ có :tên thì giữ nguyên',
+    name: 'a text URL with :name stays as is',
     environment: { base, id: 'env' },
     collection: { item: [{ name: 'A', request: '{{base}}/u/:id/x?y=:id' }] },
   },
   {
-    name: 'dòng query tắt, trống, null, thiếu value',
+    name: 'query rows disabled, empty, null, without value',
     environment: { base },
     collection: urls(queryRows),
   },
   {
-    name: 'ký tự đặc biệt và phần đã mã hóa trong khóa, giá trị query gõ tay',
+    name: 'special characters and encoded parts in typed query keys and values',
     environment: { base },
     collection: urls(typed),
   },
   {
-    name: 'ký tự đặc biệt trong query tới từ biến, biến rỗng',
+    name: 'special characters in the query coming from variables, empty variable',
     environment: { base, v: 'a&b=c+e%f g?h', hash: 'a#b', empty: '' },
     collection: urls([query(['x', '{{v}}'], ['{{v}}', '1'], ['z', '2']), query(['x', '{{hash}}'], ['y', '1']), query(['x', '{{empty}}'], ['{{empty}}', '1'], ['{{none}}', '{{none}}'])]),
   },
   {
-    name: 'lặp khóa query giữ đúng thứ tự, có mô tả và hash',
+    name: 'repeated query keys keep order, with description and hash',
     environment: { base },
     collection: urls([{ ...query(['x', '1'], ['y', '3', { description: 'mô tả', type: 'text' }], ['x', '2'], ['x[]', '4']), hash: 'mục 1' }]),
   },
   {
-    name: 'query là chữ, object, mảng chữ, trống, null',
+    name: 'query as text, object, text array, empty, null',
     environment: { base },
     collection: urls([{ query: 'x=1&y=a b&z' }, { query: { x: '1', y: 'a b' } }, { query: ['x=1', 'y'] }, { query: [] }, { query: null }]),
   },
   {
-    name: 'raw cũ không khớp thì theo host, path, query',
+    name: 'a stale raw that disagrees loses to host, path, query',
     environment: { base },
     collection: urls([{ raw: 'http://khac.test/cu?x=1#h', path: ['moi'], ...query(['y', '2']) }, { raw: '', path: ['moi'] }]),
   },
   {
-    name: 'script đụng vào request không làm URL đổi khác',
+    name: 'a script touching the request does not change the URL',
     environment: { base, v: 'a b/c', empty: '' },
     collection: urls([...pathValues, ...pathEmpty, ...queryRows, ...typed], { event: [script('prerequest', "pm.request.headers.add({ key: 'X-S', value: '1' });")] }),
   },

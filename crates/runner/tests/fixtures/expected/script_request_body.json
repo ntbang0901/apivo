@@ -1,6 +1,6 @@
 [
  {
-  "name": "body raw: sửa tại chỗ, gán chuỗi, gán object, update",
+  "name": "raw body: edit in place, assign string, assign object, update",
   "environment": [{"key":"x","value":"giá trị"}],
   "collection": {
    "item": [
@@ -175,7 +175,7 @@
   }
  },
  {
-  "name": "request chưa có body thì script thêm được mọi kiểu",
+  "name": "a request without a body can be given any mode by a script",
   "environment": [{"key":"x","value":"giá trị"}],
   "collection": {
    "item": [
@@ -291,7 +291,7 @@
   }
  },
  {
-  "name": "body urlencoded: add, upsert, remove, bật tắt, update bằng chuỗi",
+  "name": "urlencoded body: add, upsert, remove, enable and disable, update with a string",
   "environment": [{"key":"x","value":"giá trị"}],
   "collection": {
    "item": [
@@ -442,7 +442,7 @@
   }
  },
  {
-  "name": "file: thêm ô file, đổi file, đổi sang body là file, lấy đường dẫn từ biến",
+  "name": "file: add a file field, change the file, switch to a file body, path from a variable",
   "files": {"a.txt":"nội dung a","b.json":"{\"b\":1}"},
   "collection": {
    "item": [
@@ -625,7 +625,7 @@
   }
  },
  {
-  "name": "body graphql: sửa query và variables",
+  "name": "graphql body: edit query and variables",
   "environment": [{"key":"x","value":"giá trị"}],
   "collection": {
    "item": [
@@ -678,7 +678,7 @@
   }
  },
  {
-  "name": "đổi kiểu body: Content-Type đi theo kiểu mới, trừ khi đã gõ tay",
+  "name": "changing body mode: Content-Type follows the new mode unless typed",
   "environment": [{"key":"x","value":"giá trị"}],
   "collection": {
    "item": [
@@ -787,7 +787,7 @@
   }
  },
  {
-  "name": "tắt body hay để raw rỗng thì không gửi body, gán undefined thì vẫn gửi",
+  "name": "a disabled body or empty raw sends none, assigning undefined still sends",
   "collection": {
    "item": [
     {

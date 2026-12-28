@@ -1,4 +1,4 @@
-// Biến ở mọi phạm vi khi script đổi nó giữa nhiều request và nhiều vòng: phần nào được giữ, phần nào mất, kiểu dữ liệu ra sao.
+// Variables of every scope changed by scripts across requests and iterations: what survives and with which type.
 import { script } from '../helpers.mjs';
 
 const get = (name, events, request = `__BASE__/${name}`) => ({
@@ -11,7 +11,7 @@ const names = ['so', 'dung', 'rong', 'chuoi', 'mang', 'doi_tuong', 'khong', 'lon
 
 export default [
   {
-    name: 'kiểu của giá trị giữ nguyên khi sang request sau, ở mọi phạm vi',
+    name: 'value types are kept into the next request, in every scope',
     collection: {
       item: [
         get('a', {
@@ -25,7 +25,7 @@ export default [
     },
   },
   {
-    name: 'biến cục bộ sống tới hết lần chạy, kể cả qua vòng sau',
+    name: 'local variables live to the end of the run, across iterations too',
     iterations: 2,
     collection: {
       item: [
@@ -36,7 +36,7 @@ export default [
     },
   },
   {
-    name: 'biến cục bộ che dữ liệu, dữ liệu che environment, rồi tới collection và globals; bỏ dần từng lớp',
+    name: 'locals shadow data, data shadows environment, then collection and globals; remove layer by layer',
     environment: { x: 'env' },
     globals: { x: 'glob' },
     data: [{ x: 'data' }, { y: 'dòng này không có x' }],
@@ -59,7 +59,7 @@ export default [
     },
   },
   {
-    name: 'unset và clear chỉ đụng phạm vi của nó, đặt lại sau clear vẫn được',
+    name: 'unset and clear only touch their scope; setting after clear works',
     environment: { a: 1, b: 'env' },
     globals: { a: 2, b: 'glob' },
     collection: {
@@ -80,7 +80,7 @@ export default [
     },
   },
   {
-    name: 'biến đang tắt: script không thấy, set thì thêm biến mới',
+    name: 'a disabled variable: scripts do not see it, set adds a new one',
     environment: [{ key: 'e', value: 'cu', disabled: true }, { key: 'b', value: 1 }],
     globals: [{ key: 'g', value: 'cu', disabled: true }],
     collection: {
@@ -100,7 +100,7 @@ export default [
     },
   },
   {
-    name: 'biến lồng nhau: get trả về chữ gốc, replaceIn thay tới tận cùng, theo giá trị vừa đặt',
+    name: 'nested variables: get returns the raw text, replaceIn resolves fully with the just set values',
     environment: { base: '__BASE__', url: 'x-{{ten}}.vn', ten: 'uat' },
     globals: { chung: 'g' },
     collection: {

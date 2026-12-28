@@ -1,6 +1,6 @@
 [
  {
-  "name": "cookie: đọc sau response",
+  "name": "cookie: read after the response",
   "replies": {
    "/a": {
     "headers": [["Content-Type","application/json"],["Set-Cookie","sid=abc%20d; Path=/"],["Set-Cookie","x=\"q v\"; Path=/"]],
@@ -70,7 +70,7 @@
   }
  },
  {
-  "name": "cookie: giá trị có dấu chấm phẩy",
+  "name": "cookie: values with semicolons",
   "collection": {
    "item": [
     {
@@ -122,7 +122,7 @@
   }
  },
  {
-  "name": "cookie: chữ của cookie vừa đặt",
+  "name": "cookie: the text of a just set cookie",
   "collection": {
    "item": [
     {
@@ -142,7 +142,7 @@
     {"name":"B","request":"__BASE__/b"}
    ]
   },
-  "newman": "Newman 6.2.3 không cho await ở ngoài cùng của script",
+  "newman": "Newman 6.2.3 does not allow top-level await in scripts",
   "environment": [],
   "globals": [],
   "expected": {
@@ -189,7 +189,7 @@
   }
  },
  {
-  "name": "cookie: giá trị có ký tự đặc biệt",
+  "name": "cookie: values with special characters",
   "collection": {
    "item": [
     {
@@ -209,7 +209,7 @@
     {"name":"B","request":"__BASE__/b"}
    ]
   },
-  "newman": "Newman 6.2.3 không cho await ở ngoài cùng của script",
+  "newman": "Newman 6.2.3 does not allow top-level await in scripts",
   "environment": [],
   "globals": [],
   "expected": {
@@ -257,7 +257,7 @@
    "environment": [],
    "globals": []
   },
-  "why": "Postman hiểu cookie giá trị rỗng là giá trị không tên: jar.set(url, \"e\", \"\") gửi e, không phải e=",
+  "why": "Postman treats an empty-valued cookie as a nameless value: jar.set(url, \"e\", \"\") sends e, not e=",
   "postman": {
    "requests": [
     {
@@ -297,7 +297,7 @@
   }
  },
  {
-  "name": "sendRequest: chuỗi URL có biến",
+  "name": "sendRequest: URL string with variables",
   "environment": [{"key":"base","value":"__BASE__"},{"key":"v","value":"đ&1"}],
   "collection": {
    "item": [
@@ -355,7 +355,7 @@
   }
  },
  {
-  "name": "sendRequest: biến trong object",
+  "name": "sendRequest: variables inside objects",
   "environment": [{"key":"base","value":"__BASE__"},{"key":"v","value":"giá trị"}],
   "collection": {
    "item": [
@@ -375,7 +375,7 @@
     }
    ]
   },
-  "newman": "Newman 6.2.3 vẫn đưa cho callback một response rỗng khi lỗi mạng",
+  "newman": "Newman 6.2.3 still gives the callback an empty response on a network failure",
   "globals": [],
   "expected": {
    "requests": [
@@ -403,7 +403,7 @@
   }
  },
  {
-  "name": "sendRequest: lỗi mạng",
+  "name": "sendRequest: network failure",
   "collection": {
    "item": [
     {
@@ -422,7 +422,7 @@
     }
    ]
   },
-  "newman": "Lỗi mạng của Newman 6.2.3 không có name và message",
+  "newman": "Newman 6.2.3 network errors have no name or message",
   "environment": [],
   "globals": [],
   "expected": {
@@ -463,7 +463,7 @@
   }
  },
  {
-  "name": "sendRequest: promise và await",
+  "name": "sendRequest: promise and await",
   "collection": {
    "item": [
     {
@@ -482,7 +482,7 @@
     }
    ]
   },
-  "newman": "Newman 6.2.3 không cho await ở ngoài cùng của script",
+  "newman": "Newman 6.2.3 does not allow top-level await in scripts",
   "environment": [],
   "globals": [],
   "expected": {
@@ -522,7 +522,7 @@
   }
  },
  {
-  "name": "pm.request sau khi gửi",
+  "name": "pm.request after sending",
   "environment": [{"key":"v","value":"val 1&2"}],
   "collection": {
    "item": [

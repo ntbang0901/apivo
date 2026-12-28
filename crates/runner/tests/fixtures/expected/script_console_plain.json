@@ -1,6 +1,6 @@
 [
  {
-  "name": "object có message và stack không phải là lỗi",
+  "name": "an object with message and stack is not an error",
   "collection": {
    "item": [
     {
@@ -38,7 +38,7 @@
   }
  },
  {
-  "name": "object có khóa __proto__ đọc từ JSON",
+  "name": "an object with a __proto__ key read from JSON",
   "collection": {
    "item": [
     {

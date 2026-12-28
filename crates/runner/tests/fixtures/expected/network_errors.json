@@ -1,6 +1,6 @@
 [
  {
-  "name": "không kết nối được, tên miền sai",
+  "name": "cannot connect, wrong domain",
   "replies": {"/b":{"body":"xong"},"/c":{"body":"xong"}},
   "collection": {
    "event": [
@@ -47,7 +47,7 @@
   }
  },
  {
-  "name": "header và method chứa ký tự cấm",
+  "name": "headers and methods with forbidden characters",
   "replies": {"/b":{"body":"xong"},"/c":{"body":"xong"}},
   "collection": {
    "event": [

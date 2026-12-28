@@ -1,6 +1,6 @@
 [
  {
-  "name": "giá trị có ký tự đặc biệt: value là bản đã mã hóa, get là bản gốc",
+  "name": "values with special characters: value is encoded, get is the original",
   "environment": [{"key":"base","value":"__BASE__"}],
   "collection": {
    "item": [
@@ -62,7 +62,7 @@
   }
  },
  {
-  "name": "đặt lại cookie bằng chuỗi lấy từ toString",
+  "name": "setting a cookie back from its toString",
   "environment": [{"key":"base","value":"__BASE__"}],
   "collection": {
    "item": [

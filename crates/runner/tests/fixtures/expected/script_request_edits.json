@@ -1,6 +1,6 @@
 [
  {
-  "name": "bật và tắt header bằng upsert có disabled",
+  "name": "enable and disable headers with upsert and disabled",
   "collection": {
    "item": [
     {
@@ -71,7 +71,7 @@
   }
  },
  {
-  "name": "danh sách header và query: chèn ở vị trí 0, gán pm.request.header, giá trị null, assimilate bằng chuỗi",
+  "name": "header and query lists: insert at 0, assign pm.request.header, null values, assimilate with strings",
   "collection": {
    "item": [
     {
@@ -187,7 +187,7 @@
   }
  },
  {
-  "name": "script thêm header trùng tên với header đã gõ nhưng khác chữ hoa chữ thường",
+  "name": "a script adds a header differing only in case from a typed one",
   "collection": {
    "item": [
     {

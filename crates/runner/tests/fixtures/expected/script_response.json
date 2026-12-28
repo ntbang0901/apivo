@@ -1,6 +1,6 @@
 [
  {
-  "name": "JSON tiếng Việt, body rỗng, 204, JSON sai, HTML thay cho JSON, số lớn, BOM",
+  "name": "Vietnamese JSON, empty body, 204, broken JSON, HTML instead of JSON, big numbers, BOM",
   "collection": {
    "event": [
     {
@@ -228,7 +228,7 @@
   }
  },
  {
-  "name": "body không phải UTF-8 đọc theo charset, không khai thì đọc như UTF-8",
+  "name": "a non-UTF-8 body is read by charset, UTF-8 when undeclared",
   "collection": {
    "event": [
     {
@@ -339,7 +339,7 @@
   }
  },
  {
-  "name": "body UTF-16 có BOM đọc ra chữ đúng",
+  "name": "a UTF-16 body with BOM reads correctly",
   "collection": {
    "event": [{"listen":"test","script":{"exec":["console.log(pm.info.requestName);","console.log(pm.response.text());"]}}],
    "item": [{"name":"utf-16le","request":"__BASE__/0"}]
@@ -371,11 +371,11 @@
    "environment": [],
    "globals": []
   },
-  "why": "Postman đọc như UTF-8 nên ra ký tự hỏng",
+  "why": "Postman reads it as UTF-8 and gets broken characters",
   "postman": {"console":[["log","utf-16le"],["log","��a\u0000�\u001e"]]}
  },
  {
-  "name": "header lặp lại, tìm không phân biệt hoa thường",
+  "name": "repeated headers, case-insensitive lookup",
   "collection": {
    "event": [
     {
@@ -425,7 +425,7 @@
   }
  },
  {
-  "name": "server không gửi lý do thì script vẫn thấy tên của mã",
+  "name": "the server sends no reason but scripts still see the code's name",
   "collection": {
    "event": [
     {
@@ -512,7 +512,7 @@
   }
  },
  {
-  "name": "contentInfo của chữ và JSON",
+  "name": "contentInfo of text and JSON",
   "collection": {
    "event": [{"listen":"test","script":{"exec":["console.log(pm.info.requestName);","console.log(pm.response.contentInfo());"]}}],
    "item": [
@@ -663,8 +663,8 @@
   }
  },
  {
-  "name": "hỏng mạng: pm.response có nhưng rỗng, đọc body thì script lỗi, test trước đó vẫn tính",
-  "newman": "Newman 6.2.3 không cho khai báo lại data",
+  "name": "network failure: pm.response exists but is empty, reading the body fails the script, earlier tests still count",
+  "newman": "Newman 6.2.3 does not allow redeclaring data",
   "collection": {
    "item": [
     {
@@ -729,7 +729,7 @@
   }
  },
  {
-  "name": "cỡ của response cho HEAD không tính body",
+  "name": "response size for HEAD excludes the body",
   "collection": {
    "item": [
     {

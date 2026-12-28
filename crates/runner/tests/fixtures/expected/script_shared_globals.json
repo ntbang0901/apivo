@@ -1,6 +1,6 @@
 [
  {
-  "name": "hàm dùng chung gán không khai báo ở script của collection",
+  "name": "shared functions assigned without declaration in the collection script",
   "collection": {
    "event": [
     {"listen":"prerequest","script":{"exec":["helpers = { token: (name) => 'tk-' + name };"]}},
@@ -70,7 +70,7 @@
   }
  },
  {
-  "name": "hàm dùng chung nhận pm làm đối số",
+  "name": "shared functions take pm as an argument",
   "collection": {
    "event": [
     {
@@ -125,7 +125,7 @@
   }
  },
  {
-  "name": "hàm dùng chung giữ pm của script đã định nghĩa nó",
+  "name": "shared functions keep the pm of the script that defined them",
   "collection": {
    "event": [
     {
@@ -202,7 +202,7 @@
   }
  },
  {
-  "name": "hàm thêm vào prototype của mảng và chuỗi, vào lodash",
+  "name": "functions added to array and string prototypes, and to lodash",
   "collection": {
    "event": [
     {
@@ -285,7 +285,7 @@
   }
  },
  {
-  "name": "hàm thêm vào Object.prototype, gọi qua lodash",
+  "name": "functions added to Object.prototype, called through lodash",
   "collection": {
    "event": [
     {
@@ -370,7 +370,7 @@
   }
  },
  {
-  "name": "schema thêm vào tv4 và hàm thêm vào chai",
+  "name": "schemas added to tv4 and functions added to chai",
   "collection": {
    "event": [
     {
@@ -460,7 +460,7 @@
   }
  },
  {
-  "name": "biến gán không khai báo sống qua request sau và vòng sau",
+  "name": "undeclared variables live across later requests and iterations",
   "iterations": 2,
   "collection": {
    "item": [
@@ -547,7 +547,7 @@
   }
  },
  {
-  "name": "lấy token một lần rồi cất vào object dùng chung",
+  "name": "get a token once and keep it in a shared object",
   "replies": {"/token":{"headers":[["Content-Type","application/json"]],"body":{"token":"abc"}}},
   "collection": {
    "event": [
@@ -616,7 +616,7 @@
   }
  },
  {
-  "name": "thư viện bị sửa ở script trước",
+  "name": "a library modified by an earlier script",
   "collection": {
    "event": [
     {
@@ -673,7 +673,7 @@
   }
  },
  {
-  "name": "timer và Promise của script trước không chạy tiếp ở script sau",
+  "name": "timers and Promises of an earlier script do not continue in a later one",
   "collection": {
    "item": [
     {

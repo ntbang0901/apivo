@@ -1,4 +1,4 @@
-// Kiểu xác thực gửi được ngay, không phải chờ server hỏi: kế thừa, biến, đi cùng header gõ tay, script sửa.
+// Auth types sent without waiting for a challenge: inheritance, variables, typed headers alongside, script edits.
 import { script } from '../helpers.mjs';
 
 const auth = (type, values) => ({ type, [type]: Object.entries(values).map(([key, value]) => ({ key, value })) });
@@ -14,7 +14,7 @@ const show = after("console.log(pm.info.requestName, pm.request.auth ? pm.reques
 
 export default [
   {
-    name: 'request thắng folder, folder thắng collection, noauth chặn lại, null thì lấy của cấp trên',
+    name: 'request beats folder, folder beats collection, noauth blocks, null takes the parent\'s',
     collection: {
       event: [show],
       auth: bearer('collection'),
@@ -36,11 +36,11 @@ export default [
     },
   },
   {
-    name: 'không có xác thực ở cấp nào',
+    name: 'no auth on any level',
     collection: { event: [show], item: [get('A'), get('B', { auth: none }), get('C', { auth: { type: null } }), get('D', { auth: {} })] },
   },
   {
-    name: 'biến trong tham số: lồng nhau, đặt ngay trước khi gửi, rỗng, chưa khai báo',
+    name: 'variables in parameters: nested, set just before sending, empty, undeclared',
     environment: { t: 'một', user: 'tên {{t}}', empty: '' },
     collection: {
       event: [before("pm.variables.set('late', 'muon'); pm.environment.set('t', 'hai');"), show],
@@ -54,7 +54,7 @@ export default [
     },
   },
   {
-    name: 'basic: ô trống, ô thiếu, dấu hai chấm, tiếng Việt, số, dạng object kiểu cũ, ô lặp lại',
+    name: 'basic: empty and missing fields, colon, Vietnamese, number, legacy object form, repeated field',
     collection: {
       event: [show],
       item: [
@@ -72,7 +72,7 @@ export default [
     },
   },
   {
-    name: 'bearer: rỗng, có dấu cách, số, dạng object kiểu cũ, đã có sẵn chữ Bearer',
+    name: 'bearer: empty, with spaces, number, legacy object form, already starting with Bearer',
     collection: {
       event: [show],
       item: [
@@ -85,8 +85,8 @@ export default [
     },
   },
   {
-    name: 'ô xác thực không có giá trị',
-    why: 'Postman đổi giá trị thiếu thành chữ "undefined" hay "null" rồi gửi đi. s1post coi đó là ô trống và báo khi thiếu token',
+    name: 'an auth field without a value',
+    why: 'Postman turns a missing value into the text "undefined" or "null" and sends it. s1post treats it as empty and reports a missing token',
     ours: ({ requests, console }) => {
       for (const [at, value] of [undefined, undefined, 'Basic dTo=', 'Basic dTo='].entries()) {
         requests[at].headers = requests[at].headers.flatMap((header) => (header[0] !== 'Authorization' ? [header] : value ? [['Authorization', value]] : []));
@@ -120,7 +120,7 @@ export default [
     },
   },
   {
-    name: 'apikey trong header: đè header gõ tay cùng tên, tên hoặc giá trị rỗng',
+    name: 'apikey in a header: replaces a typed header of the same name, empty name or value',
     collection: {
       item: [
         get('A', { auth: auth('apikey', { key: 'X-Key', value: 'v', in: 'header' }) }),
@@ -137,7 +137,7 @@ export default [
     },
   },
   {
-    name: 'apikey trong query: thêm vào cuối, đè tham số cùng tên, URL chưa có query hoặc có #',
+    name: 'apikey in the query: appended, replaces a same-named param, URL without query or with #',
     collection: {
       item: [
         get('A', { auth: auth('apikey', { key: 'k', value: 'v w&=đ', in: 'query' }) }),
@@ -150,7 +150,7 @@ export default [
     },
   },
   {
-    name: 'oauth2: tiền tố tự đặt, đưa token vào query, token rỗng hoặc thiếu',
+    name: 'oauth2: custom prefix, token in the query, empty or missing token',
     collection: {
       item: [
         get('A', { auth: auth('oauth2', { accessToken: 'tok' }) }),
@@ -166,7 +166,7 @@ export default [
     },
   },
   {
-    name: 'Authorization gõ tay đi cùng xác thực',
+    name: 'a typed Authorization goes along with auth',
     collection: {
       event: [show],
       item: [
@@ -182,7 +182,7 @@ export default [
     },
   },
   {
-    name: 'script trước khi gửi đổi xác thực',
+    name: 'the pre-request script changes auth',
     collection: {
       event: [show],
       auth: bearer('cha'),

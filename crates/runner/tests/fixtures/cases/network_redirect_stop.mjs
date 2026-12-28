@@ -1,4 +1,4 @@
-// Redirect không đi tiếp: đã tắt, hoặc chỗ tới không kết nối được.
+// Redirects not followed: turned off, or an unreachable target.
 import { script } from '../helpers.mjs';
 
 const show = script(
@@ -18,8 +18,8 @@ const send = (method, status, more, settings) => ({
 
 export default [
   {
-    name: 'followRedirects chứa chữ "false"',
-    why: 'File collection sửa tay hay có chữ thay cho đúng sai. Postman coi chữ "false" là bật',
+    name: 'followRedirects holds the text "false"',
+    why: 'Hand-edited collection files sometimes use text for booleans. Postman treats the text "false" as on',
     ours: ({ requests, console }) => {
       requests.pop();
       console[0].splice(2, 3, 302, 'Found', 'đã chuyển');
@@ -28,7 +28,7 @@ export default [
     collection: { event: [show], item: [send('GET', 302, {}, { followRedirects: 'false' })] },
   },
   {
-    name: 'redirect tới chỗ không kết nối được',
+    name: 'redirect to an unreachable place',
     replies: { '/a': to(302, 'http://127.0.0.1:1/x'), '/b': arrived },
     collection: {
       event: [showAny],

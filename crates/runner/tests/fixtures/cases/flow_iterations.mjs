@@ -1,4 +1,4 @@
-// Vòng lặp và dữ liệu: mỗi vòng dùng dòng nào, cái gì được giữ sang vòng sau, và nhảy request giữa các vòng.
+// Iterations and data: which row each iteration uses, what carries to the next, and request jumps between iterations.
 import { script } from '../helpers.mjs';
 
 const get = (name, ...event) => ({ name, event, request: { method: 'GET', url: `__BASE__/${encodeURIComponent(name)}` } });
@@ -9,7 +9,7 @@ const url = (item, path) => ({ ...item, request: { method: 'GET', url: `__BASE__
 
 export default [
   {
-    name: 'mỗi dòng dữ liệu là một vòng, script biết đang ở vòng nào',
+    name: 'each data row is one iteration and scripts know which one',
     data: [{ x: 'một', n: 1 }, { x: 'hai', n: 2.5, thêm: true }],
     collection: {
       event: [before('console.log(pm.info.iteration, pm.info.iterationCount, pm.iterationData.toObject());')],
@@ -17,30 +17,30 @@ export default [
     },
   },
   {
-    name: 'nhiều vòng hơn số dòng thì dùng lại dòng cuối',
+    name: 'more iterations than rows reuse the last row',
     data: [{ x: 1 }, { x: 2 }],
     iterations: 4,
     collection: { item: [url(get('A', after("console.log(pm.info.iterationCount, pm.iterationData.get('x'));")), '/{{x}}')] },
   },
   {
-    name: 'ít vòng hơn số dòng thì các dòng sau không chạy',
+    name: 'fewer iterations than rows skip the remaining rows',
     data: [{ x: 1 }, { x: 2 }, { x: 3 }],
     iterations: 2,
     collection: { item: [url(get('A', after('console.log(pm.info.iterationCount);')), '/{{x}}')] },
   },
   {
-    name: 'nhiều vòng mà không có dữ liệu',
+    name: 'several iterations without data',
     iterations: 3,
     collection: { item: [url(get('A', before('console.log(pm.info.iteration, pm.info.iterationCount, pm.iterationData.toObject());')), '/{{x}}')] },
   },
   {
-    name: 'ô có ở dòng trước không còn ở dòng sau',
+    name: 'a cell of the previous row is gone in the next',
     environment: { x: 'env', y: 'env' },
     data: [{ x: 1, y: 1 }, { x: 2 }, { y: 3 }, {}],
     collection: { item: [url(get('A', after("console.log(pm.iterationData.has('x'), pm.variables.get('y'));")), '/{{x}}/{{y}}')] },
   },
   {
-    name: 'biến script đặt được giữ sang vòng sau ở mọi phạm vi, biến cục bộ che dữ liệu',
+    name: 'variables set by scripts survive into the next iteration in every scope, locals shadow data',
     data: [{ x: 'dòng 1' }, { x: 'dòng 2' }],
     collection: {
       variable: [{ key: 'c', value: 0 }],
@@ -55,14 +55,14 @@ export default [
     },
   },
   {
-    name: 'null dừng vòng có dữ liệu, vòng sau dùng dòng kế tiếp',
+    name: 'null ends an iteration with data, the next uses the following row',
     data: [{ x: 1 }, { x: 2 }, { x: 3 }],
     collection: {
       item: [url(get('A', after("if (pm.iterationData.get('x') === 2) pm.execution.setNextRequest(null);")), '/a/{{x}}'), url(get('B'), '/b/{{x}}')],
     },
   },
   {
-    name: 'nhảy lùi trong một vòng vẫn dùng đúng dòng của vòng đó',
+    name: 'jumping back within an iteration still uses its row',
     data: [{ lần: 1 }, { lần: 3 }],
     iterations: 3,
     collection: {
@@ -74,7 +74,7 @@ export default [
     },
   },
   {
-    name: 'nhảy ở request cuối cùng quay lại đầu, không tính là vòng mới',
+    name: 'jumping back to the start from the last request is not a new iteration',
     iterations: 2,
     collection: {
       variable: [{ key: 'đã quay', value: '' }],
@@ -85,19 +85,19 @@ export default [
     },
   },
   {
-    name: 'đặt request kế tiếp ở cuối vòng không ảnh hưởng vòng sau',
+    name: 'setting the next request at the end of an iteration does not affect the next one',
     iterations: 2,
     collection: { item: [get('A'), get('B', after(next(null)))] },
   },
   {
-    name: 'dữ liệu có đủ kiểu giá trị',
+    name: 'data with every value type',
     data: [{ chữ: 'a b', số: 0, lẻ: 0.5, đúng: true, sai: false, rỗng: '', mảng: [1, 'hai'] }],
     collection: {
       item: [url(get('A', before('console.log(pm.iterationData.toObject());', "console.log(typeof pm.iterationData.get('số'), typeof pm.iterationData.get('sai'), pm.iterationData.get('không có'));")), '/{{chữ}}/{{số}}/{{lẻ}}/{{đúng}}/{{sai}}/[{{rỗng}}]/{{mảng}}')],
     },
   },
   {
-    name: 'mảng dữ liệu rỗng chạy một vòng',
+    name: 'an empty data array runs one iteration',
     data: [],
     collection: { item: [get('A', before('console.log(pm.info.iterationCount, pm.iterationData.toObject());'))] },
   },

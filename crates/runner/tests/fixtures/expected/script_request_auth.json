@@ -1,6 +1,6 @@
 [
  {
-  "name": "sửa auth của request: update, use, gán object, authorizeUsing",
+  "name": "edit request auth: update, use, assign an object, authorizeUsing",
   "environment": [{"key":"x","value":"gia-tri"}],
   "collection": {
    "item": [
@@ -178,7 +178,7 @@
   }
  },
  {
-  "name": "bỏ auth bằng noauth, còn gán null hay undefined thì auth cũ vẫn dùng",
+  "name": "noauth removes auth, while assigning null or undefined keeps the old auth",
   "collection": {
    "item": [
     {
@@ -282,7 +282,7 @@
   }
  },
  {
-  "name": "auth kế thừa từ collection: script trước khi gửi chưa thấy, ghi đè được, script sau khi gửi thấy",
+  "name": "inherited collection auth: pre-request scripts do not see it yet, can override it, post-response scripts see it",
   "environment": [{"key":"x","value":"gia-tri"}],
   "collection": {
    "auth": {"type":"bearer","bearer":[{"key":"token","value":"chung-{{x}}","type":"string"}]},
@@ -400,7 +400,7 @@
   }
  },
  {
-  "name": "tự gõ header Authorization khi request đã có auth",
+  "name": "a typed Authorization header when the request already has auth",
   "environment": [{"key":"token","value":"moi"}],
   "collection": {
    "item": [

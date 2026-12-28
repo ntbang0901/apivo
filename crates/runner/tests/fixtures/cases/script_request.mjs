@@ -1,4 +1,4 @@
-// Script chạy trước khi gửi sửa url, query, header, method; request trên dây phải đúng như đã sửa.
+// Pre-request scripts edit url, query, headers, method; the request on the wire must match.
 import { script } from '../helpers.mjs';
 
 const edit = (name, code, request) => ({ name, event: [script('prerequest', ...[code].flat())], request });
@@ -14,11 +14,11 @@ const environment = { base: '__BASE__', x: 'gia tri' };
 
 export default [
   {
-    name: 'gán cả url: chuỗi, chuỗi có biến, object, url của chính nó cộng thêm chữ',
+    name: 'assign the whole url: string, string with variables, object, its own url plus text',
     environment,
     collection: {
       item: [
-        edit('chuỗi', "pm.request.url = '__BASE__/moi?a=1#cuoi';", '__BASE__/cu?b=2'),
+        edit('strings', "pm.request.url = '__BASE__/moi?a=1#cuoi';", '__BASE__/cu?b=2'),
         edit('biến', "pm.request.url = '{{base}}/moi/{{x}}?q={{x}}';", '__BASE__/cu?b=2'),
         edit(
           'object',
@@ -32,7 +32,7 @@ export default [
     },
   },
   {
-    name: 'sửa từng phần của url: path, query, hash, biến đường dẫn',
+    name: 'edit url parts: path, query, hash, path variables',
     environment,
     collection: {
       item: [
@@ -62,7 +62,7 @@ export default [
     },
   },
   {
-    name: 'thêm, đổi, xóa header',
+    name: 'add, change, remove headers',
     environment,
     collection: {
       item: [
@@ -94,7 +94,7 @@ export default [
     },
   },
   {
-    name: 'đổi method, và đổi nhiều phần cùng lúc bằng update',
+    name: 'change the method, and several parts at once with update',
     environment,
     collection: {
       item: [
@@ -110,7 +110,7 @@ export default [
     },
   },
   {
-    name: 'ký HMAC từ method, đường dẫn và body đã thay biến rồi gắn vào header',
+    name: 'HMAC over method, path and substituted body, added to a header',
     environment: { base: '__BASE__', id: 42, secret: 'bi-mat' },
     collection: {
       item: [
@@ -135,7 +135,7 @@ export default [
     },
   },
   {
-    name: 'request chạy lại bằng setNextRequest bắt đầu từ bản gốc, không từ bản đã sửa',
+    name: 'a request rerun by setNextRequest starts from the original, not the edited copy',
     environment: { lan: 0 },
     collection: {
       item: [

@@ -1,6 +1,6 @@
 [
  {
-  "name": "bỏ request và script sau, giữ biến và test đã có, rồi tới request kế tiếp",
+  "name": "skip the request and post-response scripts, keep variables and tests, go to the next request",
   "collection": {
    "event": [{"listen":"test","script":{"exec":["console.log('sau', pm.info.requestName);"]}}],
    "item": [
@@ -57,7 +57,7 @@
   }
  },
  {
-  "name": "collection bỏ request theo tên thì script của folder và request không chạy",
+  "name": "when the collection skips a request by name, folder and request scripts do not run",
   "collection": {
    "event": [
     {
@@ -113,7 +113,7 @@
   }
  },
  {
-  "name": "folder bỏ mọi request bên trong",
+  "name": "a folder skips every request inside",
   "collection": {
    "item": [
     {
@@ -155,7 +155,7 @@
   }
  },
  {
-  "name": "nhảy đặt trước khi bỏ thì vẫn có tác dụng",
+  "name": "a jump set before skipping still applies",
   "collection": {
    "item": [
     {
@@ -188,7 +188,7 @@
   }
  },
  {
-  "name": "nhảy đặt sau khi bỏ thì không có tác dụng",
+  "name": "a jump set after skipping does not apply",
   "collection": {
    "item": [
     {
@@ -239,7 +239,7 @@
   }
  },
  {
-  "name": "nhảy ở script cấp trên, bỏ ở script cấp dưới",
+  "name": "jump in a parent script, skip in a child script",
   "collection": {
    "event": [{"listen":"prerequest","script":{"exec":["if (pm.info.requestName === 'A') pm.execution.setNextRequest('C');"]}}],
    "item": [
@@ -280,7 +280,7 @@
   }
  },
  {
-  "name": "bỏ theo dữ liệu của từng vòng",
+  "name": "skip based on each iteration's data",
   "data": [{"bỏ":true},{"bỏ":false},{"bỏ":1}],
   "collection": {
    "item": [
@@ -353,7 +353,7 @@
   }
  },
  {
-  "name": "bỏ trong pm.test và trong setTimeout",
+  "name": "skip inside pm.test and inside setTimeout",
   "collection": {
    "item": [
     {
@@ -409,7 +409,7 @@
   }
  },
  {
-  "name": "request gọi bằng pm.sendRequest trước khi bỏ thì vẫn được gửi, nhưng không gọi lại script",
+  "name": "a pm.sendRequest made before skipping is sent, but its callback does not run",
   "replies": {"/log":{"body":"đã ghi","delay":50}},
   "collection": {
    "item": [
@@ -465,7 +465,7 @@
   }
  },
  {
-  "name": "gọi trong script sau khi gửi thì script lỗi",
+  "name": "calling it in a post-response script is a script error",
   "collection": {
    "item": [
     {
@@ -515,7 +515,7 @@
   }
  },
  {
-  "name": "request bị bỏ không gửi cả khi URL sai, và không tính là lỗi mạng",
+  "name": "a skipped request is not sent even with a bad URL, and is not a network error",
   "collection": {
    "item": [
     {

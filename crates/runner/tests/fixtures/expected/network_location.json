@@ -1,6 +1,6 @@
 [
  {
-  "name": "tương đối, bắt đầu bằng gạch chéo, tuyệt đối",
+  "name": "relative, starting with a slash, absolute",
   "replies": {
    "/b": {"body":"đến nơi"},
    "/x/y/b": {"body":"đến nơi"},
@@ -193,7 +193,7 @@
   }
  },
  {
-  "name": "chỉ có query thì quay lại đúng đường dẫn cũ",
+  "name": "a query alone returns to the same path",
   "replies": {"/a/b":[{"status":302,"headers":[["Location","?q=1"]],"body":"đã chuyển"},{"body":"đến nơi"}]},
   "collection": {
    "event": [{"listen":"test","script":{"exec":["console.log(pm.info.requestName, pm.response.text());"]}}],
@@ -239,7 +239,7 @@
   }
  },
  {
-  "name": "phần sau dấu # không gửi đi",
+  "name": "the part after # is not sent",
   "replies": {
    "/b": {"body":"đến nơi"},
    "/x/y/0": {"status":302,"headers":[["Location","/b#goc"]],"body":"đã chuyển"},
@@ -340,7 +340,7 @@
   }
  },
  {
-  "name": "dấu cách, ký tự đã mã hóa, dấu cộng, phần trăm lẻ",
+  "name": "spaces, encoded characters, plus, stray percent",
   "replies": {
    "/b": {"body":"đến nơi"},
    "/a%20b": {"body":"đến nơi"},
@@ -563,7 +563,7 @@
   }
  },
  {
-  "name": "hai Location thì theo cái đầu, tên header viết thường vẫn nhận",
+  "name": "with two Location headers the first wins; a lowercase header name works",
   "replies": {
    "/a": {"status":302,"headers":[["Location","/b"],["Location","/c"]]},
    "/d": {"status":302,"headers":[["LOCATION","/b"]]},
@@ -637,7 +637,7 @@
   }
  },
  {
-  "name": "Location viết thẳng tiếng Việt",
+  "name": "Location written directly in Vietnamese",
   "replies": {
    "/x/y/%C4%91%C6%B0%E1%BB%9Dng/%E1%BB%95i": {"body":"đến nơi"},
    "/x/y/%C3%84%C2%91%C3%86%C2%B0%C3%A1%C2%BB%C2%9Dng/%C3%A1%C2%BB%C2%95i": {"body":"đến nơi"},
@@ -685,7 +685,7 @@
    "environment": [],
    "globals": []
   },
-  "why": "Postman đọc header theo Latin-1 rồi mã hóa lần nữa nên tới sai chỗ. Ta đọc theo UTF-8 nên tới đúng đường dẫn server viết",
+  "why": "Postman reads headers as Latin-1 and encodes again, landing wrong. We read UTF-8 and reach the path the server wrote",
   "postman": {
    "requests": [
     {
@@ -715,7 +715,7 @@
   }
  },
  {
-  "name": "dấu chấm ở đầu Location tương đối",
+  "name": "dots at the start of a relative Location",
   "replies": {
    "/b": {"body":"đến nơi"},
    "/x/b": {"body":"đến nơi"},
@@ -819,7 +819,7 @@
    "environment": [],
    "globals": []
   },
-  "why": "RFC 3986 mục 5.2.4 bắt gộp ./ và ../ khi ghép Location tương đối, trình duyệt và curl cũng vậy. Postman gửi nguyên",
+  "why": "RFC 3986 section 5.2.4 requires resolving ./ and ../ when joining a relative Location, as browsers and curl do. Postman sends it as is",
   "postman": {
    "requests": [
     {
@@ -895,7 +895,7 @@
   }
  },
  {
-  "name": "dấu chấm ở giữa đường dẫn",
+  "name": "dots in the middle of the path",
   "replies": {
    "/x/z": {"body":"đến nơi"},
    "/x/./y/../z": {"body":"đến nơi"},
@@ -971,7 +971,7 @@
    "environment": [],
    "globals": []
   },
-  "why": "RFC 3986 mục 5.2.4 bắt gộp ./ và ../ khi ghép Location tương đối, trình duyệt và curl cũng vậy. Postman gửi nguyên",
+  "why": "RFC 3986 section 5.2.4 requires resolving ./ and ../ when joining a relative Location, as browsers and curl do. Postman sends it as is",
   "postman": {
    "requests": [
     {
@@ -1024,7 +1024,7 @@
   }
  },
  {
-  "name": "ký tự lạ trong Location",
+  "name": "unusual characters in Location",
   "replies": {
    "/a%22b%3Cc%3E%7Bd%7D%60[e]": {"body":"đến nơi"},
    "/a|b^c": {"body":"đến nơi"},
@@ -1160,7 +1160,7 @@
   }
  },
  {
-  "name": "Location có cổng không tồn tại",
+  "name": "Location with a port that does not exist",
   "replies": {"/a":{"status":302,"headers":[["Location","http://127.0.0.1:99999/x"]],"body":"đã chuyển"},"/b":{"body":"đến nơi"}},
   "collection": {
    "event": [{"listen":"test","script":{"exec":["console.log(pm.info.requestName, pm.response.text());"]}}],

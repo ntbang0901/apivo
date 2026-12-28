@@ -1,6 +1,6 @@
 [
  {
-  "name": "chưa chọn language, Content-Type không phải JSON thì giữ chú thích",
+  "name": "no language chosen and a non-JSON Content-Type keeps comments",
   "collection": {
    "item": [
     {

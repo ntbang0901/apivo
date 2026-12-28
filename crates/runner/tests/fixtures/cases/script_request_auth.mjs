@@ -1,4 +1,4 @@
-// Script chạy trước khi gửi sửa phần xác thực: sửa tại chỗ, thay cả auth, bỏ auth, và auth kế thừa từ collection.
+// Pre-request scripts edit auth: in place, replaced, removed, and auth inherited from the collection.
 import { script } from '../helpers.mjs';
 
 const bearer = (token) => ({ type: 'bearer', bearer: [{ key: 'token', value: token, type: 'string' }] });
@@ -12,7 +12,7 @@ const environment = { x: 'gia-tri' };
 
 export default [
   {
-    name: 'sửa auth của request: update, use, gán object, authorizeUsing',
+    name: 'edit request auth: update, use, assign an object, authorizeUsing',
     environment,
     collection: {
       item: [
@@ -30,7 +30,7 @@ export default [
     },
   },
   {
-    name: 'bỏ auth bằng noauth, còn gán null hay undefined thì auth cũ vẫn dùng',
+    name: 'noauth removes auth, while assigning null or undefined keeps the old auth',
     collection: {
       item: [
         edit('noauth', "pm.request.auth.use('noauth');", bearer('cu')),
@@ -41,7 +41,7 @@ export default [
     },
   },
   {
-    name: 'auth kế thừa từ collection: script trước khi gửi chưa thấy, ghi đè được, script sau khi gửi thấy',
+    name: 'inherited collection auth: pre-request scripts do not see it yet, can override it, post-response scripts see it',
     environment,
     collection: {
       auth: bearer('chung-{{x}}'),
@@ -55,7 +55,7 @@ export default [
     },
   },
   {
-    name: 'tự gõ header Authorization khi request đã có auth',
+    name: 'a typed Authorization header when the request already has auth',
     environment: { token: 'moi' },
     collection: {
       item: [

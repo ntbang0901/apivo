@@ -1,4 +1,4 @@
-// Cách viết từ thời trước pm: tests[...], postman.*, responseBody, request, data, iteration và các thư viện có sẵn tên.
+// The pre-pm style: tests[...], postman.*, responseBody, request, data, iteration and libraries by bare name.
 import { script } from '../helpers.mjs';
 
 const get = (name, events, request = `__BASE__/${name}`) => ({
@@ -12,7 +12,7 @@ const replies = { '/json': json, '/xml': xml };
 
 export default [
   {
-    name: 'hàm mà SugarJS gắn sẵn vào mảng, chuỗi, số và ngày',
+    name: 'methods SugarJS adds to arrays, strings, numbers and dates',
     collection: {
       item: [
         get('json', {
@@ -29,7 +29,7 @@ export default [
     replies,
   },
   {
-    name: 'hàm của SugarJS nhận tên trường, chữ tả ngày, object và chuỗi trong câu kiểm tra',
+    name: 'SugarJS methods taking field names, date text, objects and strings in assertions',
     collection: {
       item: [
         get('json', {
@@ -46,7 +46,7 @@ export default [
     replies,
   },
   {
-    name: 'hàm trùng tên do script tự viết thì được giữ, trước và sau khi SugarJS được dùng',
+    name: 'same-named functions written by the script are kept, before and after SugarJS is used',
     collection: {
       item: [
         get('json', {
@@ -64,7 +64,7 @@ export default [
     replies,
   },
   {
-    name: 'script sau thấy hàm SugarJS mà script trước đã đè hoặc đã dùng',
+    name: 'later scripts see SugarJS methods an earlier script overrode or used',
     collection: {
       item: [
         get('json', {
@@ -77,7 +77,7 @@ export default [
     replies,
   },
   {
-    name: 'gán pm.request.url bằng object có query là mảng rồi thêm tham số bằng add',
+    name: 'assign pm.request.url an object with an array query, then add params',
     collection: {
       item: [
         get('json', {

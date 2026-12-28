@@ -1,6 +1,6 @@
 [
  {
-  "name": "digest: bị hỏi thì ký rồi gửi lại cả query lẫn body",
+  "name": "digest: when challenged, sign and resend with both query and body",
   "replies": {
    "/a": [
     {
@@ -166,7 +166,7 @@
   }
  },
  {
-  "name": "digest: chọn sẵn SHA-256, mật khẩu trống, có header Authorization gõ tay",
+  "name": "digest: SHA-256 preselected, empty password, with a typed Authorization header",
   "replies": {
    "/a": [
     {
@@ -325,7 +325,7 @@
   }
  },
  {
-  "name": "digest: không hỏi, không hỏi Digest, hỏi bằng 403, hoặc đã tắt gửi lại",
+  "name": "digest: not challenged, not asked for Digest, challenged with 403, or retry turned off",
   "replies": {
    "/a": {"body":"xong"},
    "/b": {"status":401,"headers":[["WWW-Authenticate","Basic realm=\"r\""]]},
@@ -491,7 +491,7 @@
   }
  },
  {
-  "name": "digest: sai mật khẩu thì dừng sau một lần trả lời",
+  "name": "digest: a wrong password stops after one answer",
   "replies": {
    "/a": {
     "status": 401,
@@ -571,7 +571,7 @@
   }
  },
  {
-  "name": "digest: redirect trước và sau khi bị hỏi, cookie đặt ngay trên 401",
+  "name": "digest: redirect before and after the challenge, cookie set on the 401",
   "replies": {
    "/a": {"status":302,"headers":[["Location","/a2"]]},
    "/a2": [
@@ -730,7 +730,7 @@
   }
  },
  {
-  "name": "digest đặt ở request: vòng sau hỏi lại từ đầu",
+  "name": "digest on the request: the next iteration is challenged again",
   "replies": {
    "/a": [
     {
@@ -833,7 +833,7 @@
   }
  },
  {
-  "name": "digest: nonce hết hạn thì ký lại",
+  "name": "digest: an expired nonce is signed again",
   "replies": {
    "/a": [
     {
@@ -921,7 +921,7 @@
    "environment": [],
    "globals": []
   },
-  "why": "stale=true nghĩa là mật khẩu đúng, chỉ có nonce cũ (RFC 7616 mục 3.3). Postman dừng ở 401",
+  "why": "stale=true means the password is right and only the nonce is old (RFC 7616 section 3.3). Postman stops at 401",
   "postman": {
    "requests": [
     {
@@ -955,7 +955,7 @@
   }
  },
  {
-  "name": "digest: theo thuật toán, qop và danh sách lựa chọn của server",
+  "name": "digest: follows the server's algorithm, qop and option lists",
   "replies": {
    "/a": [
     {
@@ -1150,7 +1150,7 @@
    "environment": [],
    "globals": []
   },
-  "why": "Postman bỏ qua thuật toán server đòi, bỏ qua qop không có nháy hoặc có hai giá trị, và không đọc được Digest đứng sau Basic trên cùng một dòng",
+  "why": "Postman ignores the algorithm the server asks for, ignores an unquoted or two-valued qop, and cannot read a Digest after Basic on the same line",
   "postman": {
    "requests": [
     {

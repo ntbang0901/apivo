@@ -1,6 +1,6 @@
 [
  {
-  "name": "đặt biến và chọn request kế qua pm cũ thì không có tác dụng",
+  "name": "setting variables and choosing the next request through an old pm has no effect",
   "environment": [{"key":"old","value":1}],
   "globals": [{"key":"old","value":1}],
   "collection": {
@@ -84,7 +84,7 @@
   }
  },
  {
-  "name": "bỏ qua request qua pm cũ thì không có gì xảy ra",
+  "name": "skipping through an old pm does nothing",
   "environment": [{"key":"old","value":1}],
   "globals": [{"key":"old","value":1}],
   "collection": {
@@ -134,7 +134,7 @@
   }
  },
  {
-  "name": "hẹn giờ và gửi request trong hàm của script trước thì thuộc về script đang chạy",
+  "name": "timers and requests inside an earlier script's function belong to the running script",
   "environment": [{"key":"old","value":1}],
   "globals": [{"key":"old","value":1}],
   "collection": {
@@ -215,7 +215,7 @@
    "environment": [{"key":"old","value":1}],
    "globals": [{"key":"old","value":1}]
   },
-  "why": "hàm dùng chung như sleep phải chạy được ở script sau. Ở Postman thì Promise của nó không bao giờ xong mà không báo gì",
+  "why": "shared functions such as sleep must work in later scripts. In Postman their Promise silently never resolves",
   "postman": {
    "requests": [
     {
@@ -245,7 +245,7 @@
   }
  },
  {
-  "name": "số hiệu timer cũ không xóa nhầm timer của script sau",
+  "name": "an old timer id does not clear a later script's timer",
   "environment": [{"key":"old","value":1}],
   "globals": [{"key":"old","value":1}],
   "collection": {
@@ -302,11 +302,11 @@
    "environment": [{"key":"old","value":1}],
    "globals": [{"key":"old","value":1}]
   },
-  "why": "Postman đếm lại số hiệu ở mỗi script, nên clearInterval(old) xóa mất timer không liên quan",
+  "why": "Postman restarts ids per script, so clearInterval(old) clears an unrelated timer",
   "postman": {"console":[]}
  },
  {
-  "name": "console và pm.test cũ thì ghi cho script đang chạy",
+  "name": "an old console and pm.test write to the running script",
   "environment": [{"key":"old","value":1}],
   "globals": [{"key":"old","value":1}],
   "collection": {
@@ -374,7 +374,7 @@
   }
  },
  {
-  "name": "response của request trước vẫn đọc được",
+  "name": "an earlier request's response is still readable",
   "environment": [{"key":"old","value":1}],
   "globals": [{"key":"old","value":1}],
   "collection": {
@@ -433,7 +433,7 @@
   }
  },
  {
-  "name": "gán đè tên có sẵn thì script sau nhận lại bản gốc, biến tự đặt thì còn",
+  "name": "a script overriding a built-in name: the next one gets the original back, own variables stay",
   "environment": [{"key":"old","value":1}],
   "globals": [{"key":"old","value":1}],
   "collection": {
@@ -469,7 +469,7 @@
     }
    ]
   },
-  "newman": "Newman 6.2.3 không có sẵn URL nên giữ lại giá trị đã gán",
+  "newman": "Newman 6.2.3 has no built-in URL so keeps the assigned value",
   "expected": {
    "requests": [
     {
@@ -507,7 +507,7 @@
   }
  },
  {
-  "name": "biến gán trước khi script lỗi hay bị bỏ qua vẫn còn",
+  "name": "variables assigned before a script fails or skips remain",
   "environment": [{"key":"old","value":1}],
   "globals": [{"key":"old","value":1}],
   "collection": {
@@ -529,7 +529,7 @@
     }
    ]
   },
-  "newman": "Newman 6.2.3 làm mất biến gán trước khi script lỗi",
+  "newman": "Newman 6.2.3 loses variables assigned before the script failed",
   "expected": {
    "requests": [
     {
@@ -567,7 +567,7 @@
   }
  },
  {
-  "name": "this ở ngoài cùng không phải là nơi chứa biến toàn cục",
+  "name": "top-level this is not where globals live",
   "environment": [{"key":"old","value":1}],
   "globals": [{"key":"old","value":1}],
   "collection": {
@@ -630,7 +630,7 @@
   }
  },
  {
-  "name": "lỗi trong hàm của script trước chỉ đúng tên hàm",
+  "name": "an error in an earlier script's function names the right function",
   "environment": [{"key":"old","value":1}],
   "globals": [{"key":"old","value":1}],
   "collection": {

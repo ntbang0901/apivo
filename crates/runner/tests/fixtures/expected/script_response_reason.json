@@ -1,6 +1,6 @@
 [
  {
-  "name": "server không gửi lý do, mã mà Postman gọi tên khác",
+  "name": "the server sends no reason, codes Postman names differently",
   "collection": {
    "event": [
     {
@@ -68,8 +68,8 @@
   }
  },
  {
-  "name": "contentInfo của ảnh, PDF, file nén, Excel, CSS và JavaScript",
-  "newman": "Newman 6.2.3 coi CSS là chữ thường",
+  "name": "contentInfo of images, PDF, archives, Excel, CSS and JavaScript",
+  "newman": "Newman 6.2.3 treats CSS as plain text",
   "collection": {
    "event": [{"listen":"test","script":{"exec":["console.log(pm.info.requestName);","console.log(pm.response.contentInfo());"]}}],
    "item": [

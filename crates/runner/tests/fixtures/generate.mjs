@@ -1,26 +1,26 @@
-// Chạy các collection trong cases/ bằng postman-runtime rồi ghi kết quả vào expected/. cargo test chỉ đọc
-// expected/, không cần Node.
+// Runs the collections in cases/ with postman-runtime and writes the results to expected/. cargo test only reads
+// expected/ and needs no Node.
 //
-// Cách dùng: ở một thư mục tạm, chạy `npm install postman-runtime@7.57.0 postman-collection@5.3.1`, rồi
-//   ORACLE=<thư mục tạm đó> node generate.mjs [tên nhóm...]
+// Usage: in a temporary directory run `npm install postman-runtime@7.57.0 postman-collection@5.3.1`, then
+//   ORACLE=<that directory> node generate.mjs [group names...]
 //
-// Mỗi file trong cases/ xuất một mảng các trường hợp. Chữ "__BASE__" ở bất kỳ đâu là địa chỉ của server ghi lại
-// request. Ca cần gửi giá trị ngẫu nhiên thì đặt trong header "X-Random", header duy nhất không được so, rồi kiểm bằng
-// script. Các khóa của một trường hợp:
-//   name, collection   collection dạng v2.1
-//   environment, globals   object, hoặc mảng {key, value, type, disabled}
-//   data, iterations   các dòng dữ liệu và số vòng lặp
-//   settings           cài đặt cho cả lần chạy, cùng tên khóa với protocolProfileBehavior
+// Each file in cases/ exports an array of cases. "__BASE__" anywhere is the address of the server recording
+// requests. A case needing random values puts them in the "X-Random" header, the only one not compared, and checks them
+// in a script. The keys of a case:
+//   name, collection   the collection in v2.1 form
+//   environment, globals   an object, or an array of {key, value, type, disabled}
+//   data, iterations   data rows and iteration count
+//   settings           run-wide settings, keys named as in protocolProfileBehavior
 //   stopOnFailure
-//   files              {tên: nội dung}, đặt trong thư mục làm việc
-//   replies            {đường dẫn: câu trả lời, hoặc mảng để trả lần lượt}. Câu trả lời là
-//                      {status, reason, headers: [[tên, giá trị]], body | bodyBase64, delay, close}.
-//                      Đường dẫn không có trong bảng thì server kể lại request bằng JSON.
-//   ours, why          hàm sửa kết quả của Postman thành kết quả mà s1post cố ý làm khác, và lý do. Phần bị sửa vẫn
-//                      được giữ nguyên bản ở "postman".
-//   newman             vì sao Newman cho kết quả khác postman-runtime, xem cross-newman.mjs
-//   warnings           cảnh báo s1post phải phát, đúng câu và thứ tự. Postman không có cảnh báo nên không ghi khóa này
-//                      thì không so.
+//   files              {name: content}, placed in the working directory
+//   replies            {path: reply, or an array replied in turn}. A reply is
+//   {status, reason, headers: [[name, value]], body | bodyBase64, delay, close}.
+//   For a path not in the table the server echoes the request as JSON.
+//   ours, why          a function turning Postman's result into what s1post deliberately does, and why. The changed part
+//   is still kept as is under "postman".
+//   newman             why Newman differs from postman-runtime, see cross-newman.mjs
+//   warnings           warnings s1post must raise, exact text and order. Postman has none, so without this key
+//   they are not compared.
 import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -54,7 +54,7 @@ async function record({ ours, why, ...test }) {
   return { ...out, expected, why, postman: Object.fromEntries(changed) };
 }
 
-/** JSON xuống dòng khi quá dài, để file vừa ngắn vừa xem được thay đổi bằng git diff. */
+/** JSON wrapped when long, so files stay short and changes show in git diff. */
 function pretty(value, indent = '') {
   const flat = JSON.stringify(value);
   if (flat.length + indent.length <= 120 || typeof value !== 'object') return flat;

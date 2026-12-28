@@ -1,16 +1,16 @@
-// Đổi những gì Postman hay Newman báo ra về cùng một dạng với tests/postman/shown.rs.
+// Converts what Postman or Newman report into the shape of tests/postman/shown.rs.
 import { types } from 'node:util';
 
-/** Cổng do hệ điều hành cấp nên mỗi lần một khác; ghi ra file thì đổi thành số cố định. */
+/** The OS assigns a different port each time; written to file it becomes a fixed number. */
 const PORT = '4242';
 
-/** Chỉ đổi khi cổng đứng riêng, không phải một đoạn của số dài hơn. Số 0 thừa ở đầu cổng thì giữ lại. */
+/** Only replaces a port standing alone, not one inside a longer number. Extra leading zeros of the port stay. */
 export function withoutPort(value, port) {
   const text = JSON.stringify(value, (_key, item) => (typeof item === 'string' ? item.toWellFormed() : item));
   return JSON.parse(text.replaceAll(new RegExp(`(?<!\\d)(0*)${port}(?!\\d)`, 'g'), (_all, zeros) => zeros + PORT));
 }
 
-// Header mỗi chương trình tự thêm, giá trị mang tên của nó hoặc ngẫu nhiên. Người viết ca tự gõ thì vẫn so.
+// Headers each program adds, with values carrying its name or random. Those a case writer types are still compared.
 const OWN = { 'user-agent': /^PostmanRuntime\//, 'postman-token': /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/ };
 
 export function request({ line, headers, body }) {
@@ -30,7 +30,7 @@ export function request({ line, headers, body }) {
   };
 }
 
-/** Script ném được cả giá trị không phải Error, ví dụ một chuỗi. */
+/** Scripts can throw values that are not Errors, such as a string. */
 export function failure(error) {
   if (typeof error !== 'object' || error === null) return { name: 'Error', message: String(error) };
   return { name: error.name ?? 'Error', message: error.message ?? JSON.stringify(error) };
@@ -41,8 +41,8 @@ export function test(item, { name, status, error }) {
 }
 
 /**
- * Một giá trị của console, theo dạng JSON mà s1post đưa ra ngoài. Cố ý không dùng lại inspect.js của s1post: dùng chung
- * thì chỗ sai trong file đó không bao giờ hiện ra khi so.
+ * A console value in the JSON form s1post emits. Deliberately not reusing s1post's inspect.js: sharing it
+ * would hide any bug in that file from the comparison.
  */
 export function printed(value, above = []) {
   switch (typeof value) {
@@ -70,7 +70,7 @@ export function printed(value, above = []) {
   return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, inner(item)]));
 }
 
-/** Cảnh báo "sắp bỏ" của Postman không có nghĩa gì với s1post. */
+/** Postman's deprecation warnings mean nothing to s1post. */
 export const isOwnAdvice = (level, values) => level === 'warn' && String(values[0]).startsWith('Using "');
 
 export function variables(list) {
@@ -78,7 +78,7 @@ export function variables(list) {
   return all.map(({ key, value, disabled }) => ({ key, value: value === undefined ? null : asJson(value), ...(disabled && { disabled }) }));
 }
 
-/** Như lúc ghi ra file, trừ object trỏ vòng: JSON không ghi được nó nhưng Postman vẫn giữ trong biến. */
+/** As when written to file, except cyclic objects: JSON cannot write them but Postman keeps them in variables. */
 function asJson(value) {
   try {
     return JSON.parse(JSON.stringify(value) ?? 'null');
@@ -87,5 +87,5 @@ function asJson(value) {
   }
 }
 
-/** Biến viết gọn dạng object thành mảng. Kiểu và giá trị để nguyên, vì đọc kiểu là việc của bên được so. */
+/** Object-shaped variables become arrays. Type and value stay, since reading the type is the compared side's job. */
 export const listed = (from) => (Array.isArray(from) ? from : Object.entries(from ?? {}).map(([key, value]) => ({ key, value })));

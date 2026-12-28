@@ -1,13 +1,13 @@
-// Biến có kiểu: đọc ra trong script thì đổi kiểu, còn lưu lại thì tùy phạm vi.
+// Typed variables: converted when read in scripts, stored depending on scope.
 import { script } from '../helpers.mjs';
 
 const types = ['string', 'number', 'boolean', 'array', 'object', 'any', 'json'];
-const given = { null: 'null', undefined: 'undefined', number: '7', 'chữ false': "'false'", 'chữ abc': "'abc'", 'chữ 0': "'0'", object: '{ a: 1 }', 'chữ JSON': "'[1]'" };
+const given = { null: 'null', undefined: 'undefined', number: '7', 'the text false': "'false'", 'the text abc': "'abc'", 'the text 0': "'0'", object: '{ a: 1 }', 'the text JSON': "'[1]'" };
 const show = (scope, key) => `(() => { const value = ${scope}.get(${key}); return [typeof value, String(value), JSON.stringify(value)].join(' '); })()`;
 
 export default [
   ...Object.entries(given).map(([name, value]) => ({
-    name: `biến collection có kiểu, gán ${name}`,
+    name: `a typed collection variable set to ${name}`,
     collection: {
       variable: types.map((type) => ({ key: type, value: type === 'object' ? '{"b":2}' : '1', type })),
       item: [
@@ -23,7 +23,7 @@ export default [
     },
   })),
   {
-    name: 'biến khai báo sẵn kiểu',
+    name: 'variables declared with a type',
     collection: {
       variable: [
         { key: 'json', type: 'json', value: '{"a":1}' },
@@ -34,7 +34,7 @@ export default [
     },
   },
   {
-    name: 'set có kiểu chỉ đổi kiểu khi đọc ra trong script, còn lưu thì lưu giá trị gốc',
+    name: 'a typed set only changes the type read in scripts; the original value is stored',
     collection: {
       item: [{
         name: 'A',
@@ -44,7 +44,7 @@ export default [
     },
   },
   {
-    name: 'object đã set rồi sửa tiếp thì lưu bản cuối, lấy ra sửa mà không set thì không lưu',
+    name: 'an object set then edited is saved in its final form; edited after get without set it is not saved',
     environment: [{ key: 'kept', value: { y: 1 }, type: 'any' }],
     collection: {
       item: [

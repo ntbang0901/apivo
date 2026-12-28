@@ -1,6 +1,6 @@
 [
  {
-  "name": "nhảy tới theo tên, qua cả folder khác, rồi đi tiếp từ chỗ mới",
+  "name": "jump by name across folders, then continue from there",
   "collection": {
    "item": [
     {
@@ -90,7 +90,7 @@
   }
  },
  {
-  "name": "nhảy theo id, id thắng tên",
+  "name": "jump by id, and id beats name",
   "collection": {
    "item": [
     {
@@ -181,7 +181,7 @@
   }
  },
  {
-  "name": "nhảy bằng chính pm.info.requestId để chạy lại request đang chạy",
+  "name": "jump with pm.info.requestId to rerun the current request",
   "collection": {
    "variable": [{"key":"lần","value":0}],
    "item": [
@@ -265,7 +265,7 @@
   }
  },
  {
-  "name": "null dừng vòng này, vòng sau vẫn chạy",
+  "name": "null ends this iteration, the next still runs",
   "iterations": 2,
   "collection": {
    "item": [
@@ -346,7 +346,7 @@
   }
  },
  {
-  "name": "tên không có thì dừng vòng này, vòng sau vẫn chạy",
+  "name": "an unknown name ends this iteration, the next still runs",
   "iterations": 2,
   "warnings": [
    "setNextRequest chỉ tới \"không có\" nhưng lần chạy này không có request đó, nên vòng lặp dừng ở đây",
@@ -401,7 +401,7 @@
   }
  },
  {
-  "name": "tên folder, đường dẫn, sai chữ hoa hay thừa dấu cách đều là tên không có",
+  "name": "a folder name, a path, wrong case or extra spaces are all unknown names",
   "data": [{"target":"F"},{"target":"F/B"},{"target":"b"},{"target":" B "},{"target":"C"}],
   "collection": {
    "item": [
@@ -497,7 +497,7 @@
   }
  },
  {
-  "name": "tên trùng thì tới request cuối cùng có tên đó",
+  "name": "with repeated names, jump to the last request of that name",
   "collection": {
    "item": [
     {
@@ -568,7 +568,7 @@
   }
  },
  {
-  "name": "nhảy lùi tạo vòng lặp, thoát bằng biến đếm",
+  "name": "jumping back makes a loop, left with a counter",
   "collection": {
    "item": [
     {"name":"A","event":[],"request":{"method":"GET","url":"__BASE__/A"}},
@@ -696,7 +696,7 @@
   }
  },
  {
-  "name": "đặt trong script trước khi gửi thì request này vẫn gửi rồi mới nhảy",
+  "name": "set in a pre-request script, this request is still sent before jumping",
   "collection": {
    "item": [
     {
@@ -750,7 +750,7 @@
   }
  },
  {
-  "name": "script chạy sau thắng script chạy trước",
+  "name": "the later script beats the earlier one",
   "collection": {
    "event": [
     {
@@ -845,7 +845,7 @@
   }
  },
  {
-  "name": "gọi nhiều lần trong một script thì lần cuối thắng, null cũng tính",
+  "name": "with several calls in one script the last wins, null included",
   "data": [{"first":"C","last":"D"},{"first":"D","last":null},{"first":null,"last":"C"}],
   "collection": {
    "item": [
@@ -952,7 +952,7 @@
   }
  },
  {
-  "name": "giá trị không phải chữ: undefined là không đặt, giá trị rỗng hay sai là dừng, còn lại đổi ra chữ",
+  "name": "non-text values: undefined sets nothing, empty or falsy stops, the rest become text",
   "data": [{},{"v":""},{"v":0},{"v":false},{"v":{}},{"v":1},{"v":true},{"v":["C"]}],
   "collection": {
    "item": [
@@ -1201,7 +1201,7 @@
   }
  },
  {
-  "name": "null đặt trước, script sau không nói gì thì vẫn dừng",
+  "name": "null set earlier still stops when later scripts say nothing",
   "collection": {
    "item": [
     {
@@ -1243,7 +1243,7 @@
   }
  },
  {
-  "name": "cách gọi cũ postman.setNextRequest",
+  "name": "the legacy call postman.setNextRequest",
   "collection": {
    "item": [
     {
@@ -1299,7 +1299,7 @@
   }
  },
  {
-  "name": "script lỗi sau khi đặt thì vẫn nhảy",
+  "name": "a script failing after setting it still jumps",
   "collection": {
    "item": [
     {
@@ -1370,7 +1370,7 @@
   }
  },
  {
-  "name": "đặt trong pm.test hỏng và trong setTimeout",
+  "name": "set inside a failing pm.test and inside setTimeout",
   "collection": {
    "item": [
     {
@@ -1443,8 +1443,8 @@
   }
  },
  {
-  "name": "đặt sau await ở ngoài cùng",
-  "newman": "Newman 6.2.3 không cho await ở ngoài cùng của script",
+  "name": "set after a top-level await",
+  "newman": "Newman 6.2.3 does not allow top-level await in scripts",
   "collection": {
    "item": [
     {
@@ -1500,7 +1500,7 @@
   }
  },
  {
-  "name": "đặt trong callback của pm.sendRequest",
+  "name": "set inside a pm.sendRequest callback",
   "collection": {
    "item": [
     {
@@ -1567,7 +1567,7 @@
   }
  },
  {
-  "name": "request không gửi được vẫn nhảy theo script",
+  "name": "a request that cannot be sent still jumps as the script says",
   "collection": {
    "item": [
     {

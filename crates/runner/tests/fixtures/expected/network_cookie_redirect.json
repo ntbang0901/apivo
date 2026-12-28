@@ -1,6 +1,6 @@
 [
  {
-  "name": "cookie đặt trong response 302 được gửi ngay ở bước sau, bước nào đặt lại thì theo bước đó",
+  "name": "a cookie set on a 302 is sent on the next hop, and later hops override it",
   "replies": {
    "/login": {
     "status": 302,
@@ -85,7 +85,7 @@
   }
  },
  {
-  "name": "mỗi host một kho, kể cả khi redirect từ host này sang host kia",
+  "name": "one jar per host, also when redirecting between hosts",
   "replies": {
    "/a": {"headers":[["Set-Cookie","a=1; Path=/"]],"body":"xong"},
    "/x": {"status":302,"headers":[["Location","__BASE__/b"],["Set-Cookie","x=1; Path=/"]]},
@@ -188,7 +188,7 @@
   }
  },
  {
-  "name": "nhiều header Cookie cùng cách viết thì gộp làm một",
+  "name": "several Cookie headers spelled alike are merged",
   "replies": {
    "/a": {"headers":[["Set-Cookie","a=1; Path=/"],["Set-Cookie","b=2; Path=/"]],"body":"xong"},
    "/b": {"body":"xong"},
@@ -262,7 +262,7 @@
   }
  },
  {
-  "name": "Cookie gõ tay còn nguyên khi redirect trong cùng host",
+  "name": "a typed Cookie survives redirects within one host",
   "replies": {
    "/a": {"headers":[["Set-Cookie","a=1; Path=/"],["Set-Cookie","b=2; Path=/"]],"body":"xong"},
    "/r": {"status":302,"headers":[["Location","/b"],["Set-Cookie","moi=1; Path=/"],["Set-Cookie","go=doi; Path=/"]]},
@@ -328,7 +328,7 @@
   }
  },
  {
-  "name": "disableCookies: không gửi, không lưu, kể cả trong redirect",
+  "name": "disableCookies: neither send nor store, redirects included",
   "replies": {
    "/a": [{"headers":[["Set-Cookie","a=1; Path=/"]],"body":"xong"},{"headers":[["Set-Cookie","a=2; Path=/"]],"body":"xong"}],
    "/r": {"status":302,"headers":[["Location","/b"],["Set-Cookie","moi=1; Path=/"]]},

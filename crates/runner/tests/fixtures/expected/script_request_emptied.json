@@ -1,6 +1,6 @@
 [
  {
-  "name": "gán url, method, headers bằng biến chưa có giá trị thì phần đó thành rỗng, không giữ giá trị cũ",
+  "name": "url, method and headers assigned from unset variables become empty, not the old value",
   "collection": {
    "item": [
     {
@@ -73,11 +73,11 @@
    "environment": [],
    "globals": []
   },
-  "why": "Postman không có mã lỗi cho URL trống; s1post ghi rõ lý do không gửi",
+  "why": "Postman has no error code for an empty URL; s1post says why it was not sent",
   "postman": {"networkErrors":[{"item":"0 url","code":null}]}
  },
  {
-  "name": "gán body bằng null hay chuỗi rỗng thì không gửi body, xóa hẳn body hay gán auth rỗng thì vẫn gửi như cũ",
+  "name": "assigning null or empty string to body sends none; deleting body or assigning empty auth sends as before",
   "collection": {
    "item": [
     {
@@ -259,7 +259,7 @@
   }
  },
  {
-  "name": "phần đã gán rỗng thì script sau cùng request cũng thấy rỗng",
+  "name": "later scripts of the request also see what was assigned empty as empty",
   "collection": {
    "event": [
     {

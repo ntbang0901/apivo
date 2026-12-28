@@ -1,16 +1,16 @@
-// Thứ tự request trong cây folder, thứ tự script của các cấp, và script của cấp nào thấy được gì.
+// Request order in the folder tree, script order across levels, and what each level's script sees.
 import { script } from '../helpers.mjs';
 
 const get = (name, ...event) => ({ name, event, request: { method: 'GET', url: `__BASE__/${encodeURIComponent(name)}` } });
 const before = (...lines) => script('prerequest', ...lines);
 const after = (...lines) => script('test', ...lines);
 const folder = (name, item, more = {}) => ({ name, item, ...more });
-/** Hai script chỉ ghi lại tên cấp của mình, để thấy thứ tự chạy. */
+/** Two scripts that only log their level name, to show run order. */
 const say = (level) => [before(`console.log('trước ${level}');`), after(`console.log('sau ${level}');`)];
 
 export default [
   {
-    name: 'request và folder xen kẽ chạy từ trên xuống, folder rỗng bị bỏ qua',
+    name: 'requests and folders interleaved run top down, empty folders skipped',
     collection: {
       item: [
         get('A'),
@@ -22,21 +22,21 @@ export default [
     },
   },
   {
-    name: 'script chạy từ collection vào folder rồi tới request, cả trước và sau khi gửi',
+    name: 'scripts run from collection to folder to request, before and after sending',
     collection: {
       event: say('collection'),
       item: [folder('F', [folder('G', [get('A', ...say('A'))], { event: say('G') }), get('B')], { event: say('F') }), get('C', ...say('C'))],
     },
   },
   {
-    name: 'một cấp có nhiều script cùng loại thì chạy lần lượt, script đã tắt thì không chạy',
+    name: 'several scripts of one kind on a level run in order, disabled ones do not',
     collection: {
       event: [before("console.log('1');"), after("console.log('4');"), before("console.log('2');"), after("console.log('5');")],
       item: [get('A', before("console.log('3');"), { ...after("console.log('đã tắt');"), disabled: true }, after("console.log('6');"))],
     },
   },
   {
-    name: 'script lỗi không chặn script sau và không chặn request',
+    name: 'a failing script blocks neither later scripts nor the request',
     collection: {
       event: [before("console.log(1); throw new Error('collection');"), after('không_có();')],
       item: [
@@ -48,7 +48,7 @@ export default [
     },
   },
   {
-    name: 'script các cấp dùng chung biến cục bộ, biến khai báo bằng let thì không',
+    name: 'levels share local variables, but not let declarations',
     collection: {
       event: [before("let riêng = 1; pm.variables.set('chung', 'c');"), after("pm.variables.set('chung', pm.variables.get('chung') + 1);")],
       item: [
@@ -60,7 +60,7 @@ export default [
     },
   },
   {
-    name: 'script cấp trên thấy tên, id, vị trí của request đang chạy',
+    name: 'parent scripts see the running request\'s name, id and position',
     collection: {
       info: { name: 'Bộ' },
       event: [
@@ -75,7 +75,7 @@ export default [
     },
   },
   {
-    name: 'script cấp trên sửa request thì script và request bên dưới thấy ngay',
+    name: 'a request changed by a parent script is seen at once below',
     collection: {
       event: [before("pm.request.headers.add({ key: 'X-Cap', value: 'collection' });")],
       item: [
@@ -86,20 +86,20 @@ export default [
     },
   },
   {
-    name: 'script sửa request chỉ có tác dụng trong lượt đó',
+    name: 'request edits by scripts only affect that send',
     iterations: 2,
     collection: { item: [get('A', before("if (pm.info.iteration === 0) { pm.request.url.path.push('them'); pm.request.method = 'POST'; }"))] },
   },
   {
-    name: 'request không gửi được thì script sau vẫn chạy, rồi tới request kế tiếp',
+    name: 'after an unsendable request the post-response script still runs, then the next request',
     collection: {
       event: [after("console.log('collection', typeof pm.response);")],
       item: [{ ...get('A', after("console.log('A', typeof pm.response, typeof responseBody);")), request: 'http://127.0.0.1:1/' }, get('B')],
     },
   },
   {
-    name: 'item thiếu tên, thiếu id, thiếu event vẫn chạy',
-    why: 's1post coi request không có tên là có tên rỗng, giống biến không có value',
+    name: 'items without name, id or event still run',
+    why: 's1post treats an unnamed request as having an empty name, like a variable without a value',
     ours: ({ items, console }) => {
       items[0] = items[1] = '0 ';
       console[0][1] = 'string';

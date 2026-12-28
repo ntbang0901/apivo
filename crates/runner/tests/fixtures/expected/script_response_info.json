@@ -1,6 +1,6 @@
 [
  {
-  "name": "phép kiểm tra có tên so cả lý do lẫn mã",
+  "name": "named assertions compare both reason and code",
   "replies": {
    "/0": {"status":200,"reason":"OK","body":""},
    "/1": {"status":201,"reason":"OK","body":""},
@@ -537,7 +537,7 @@
   }
  },
  {
-  "name": "phép kiểm tra có tên khi không có response",
+  "name": "named assertions without a response",
   "collection": {
    "event": [
     {
@@ -637,7 +637,7 @@
   }
  },
  {
-  "name": "contentInfo với nhiều loại nội dung",
+  "name": "contentInfo for many content types",
   "collection": {
    "item": [
     {
@@ -807,7 +807,7 @@
   }
  },
  {
-  "name": "tên file lấy từ Content-Disposition",
+  "name": "file name from Content-Disposition",
   "collection": {
    "item": [
     {

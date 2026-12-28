@@ -1,12 +1,12 @@
-// Những đoạn script người ta hay chép: gọi nhiều request, viết test, ngày giờ, thư viện. Ký và mã hóa nằm ở
-// script_everyday_signing, đọc và sửa dữ liệu ở script_everyday_data.
+// Script snippets people copy: calling more requests, tests, dates, libraries. Signing and encryption are in
+// script_everyday_signing, reading and editing data in script_everyday_data.
 import { body, run } from '../helpers.mjs';
 
 const json = (value, headers = []) => ({ headers: [['Content-Type', 'application/json'], ...headers], body: value });
 
 /* eslint-disable no-undef */
 export default [
-  run('danh sách có phân trang: đi hết các trang', {
+  run('paginated list: walk every page', {
     replies: { '/list?page=1': json({ items: [1, 2], next: 2 }), '/list?page=2': json({ items: [3], next: null }) },
     environment: { page: 1, all: '[]' },
     request: '__BASE__/list?page={{page}}',
@@ -17,7 +17,7 @@ export default [
       if (next) { pm.environment.set('page', next); postman.setNextRequest(pm.info.requestName); } else { pm.environment.unset('page'); console.log(all, _.sum(all)); }
     },
   }),
-  run('gọi lại tới khi xong, tối đa ba lần', {
+  run('call again until done, at most three times', {
     reply: json({ status: 'PENDING' }),
     test: () => {
       const tries = (pm.collectionVariables.get('tries') || 0) + 1;
@@ -27,7 +27,7 @@ export default [
     },
     after: [{ name: 'B', request: '__BASE__/b' }],
   }),
-  run('đi qua một danh sách id lưu trong biến', {
+  run('walk a list of ids kept in a variable', {
     environment: { ids: '["x","y","z"]' },
     request: '__BASE__/item/{{id}}',
     pre: () => {
@@ -38,8 +38,8 @@ export default [
     test: () => { if (JSON.parse(pm.environment.get('ids')).length) pm.execution.setNextRequest('A'); },
   }),
 
-  // Dữ liệu và biến
-  run('hàm dùng chung cất trong biến rồi eval', {
+  // Data and variables
+  run('shared function stored in a variable then eval\'d', {
     environment: {},
     pre: () => {
       const utils = () => ({ add: (a, b) => a + b, check(list) { pm.test('đủ phần tử', () => pm.expect(list).to.have.lengthOf(2)); } });
@@ -54,7 +54,7 @@ export default [
       console.log(u.add(1, 2), named(3), new Function('a', pm.globals.get('body'))(4), (0, eval)('typeof pm'), (0, eval)('typeof u'));
     },
   }),
-  run('dữ liệu giả lấy từ biến động', {
+  run('fake data from dynamic variables', {
     pre: () => {
       const ask = (name, re) => { const v = pm.variables.replaceIn('{{' + name + '}}'); console.log(name, re.test(v) || v); };
       ask('$randomFirstName', /^[A-Za-z' ]+$/); ask('$randomEmail', /^\S+@\S+\.\w+$/); ask('$randomInt', /^\d{1,4}$/); ask('$guid', /^[0-9a-f-]{36}$/);
@@ -65,8 +65,8 @@ export default [
     },
   }),
 
-  // Kiểm tra
-  run('kiểu viết test cũ', {
+  // Assertions
+  run('legacy test style', {
     reply: json({ success: true, items: [{ id: 3 }, { id: 1 }] }),
     test: () => {
       var jsonData = JSON.parse(responseBody);
@@ -81,7 +81,7 @@ export default [
       tests['biến đọc được'] = environment.first === '3' || postman.getEnvironmentVariable('first') == 3;
     },
   }),
-  run('kiểm schema bằng tv4 và báo hết lỗi', {
+  run('schema check with tv4 reporting every error', {
     reply: json({ id: '1', tags: ['a', 2], extra: true }),
     test: () => {
       const schema = { type: 'object', required: ['id', 'name'], properties: { id: { type: 'integer' }, tags: { type: 'array', items: { type: 'string' } } }, additionalProperties: false };
@@ -90,7 +90,7 @@ export default [
       pm.test('đúng schema', () => { pm.expect(tv4.validate(pm.response.json(), schema), tv4.error && tv4.error.message).to.be.true; });
     },
   }),
-  run('kiểm schema bằng ajv', {
+  run('schema check with ajv', {
     reply: json({ id: 'x', email: 'sai', at: '2024-13-01' }),
     test: () => {
       const Ajv = require('ajv');
@@ -100,7 +100,7 @@ export default [
       pm.test('ajv', () => pm.expect(check(pm.response.json()), JSON.stringify(check.errors.map((e) => e.message))).to.be.true);
     },
   }),
-  run('kiểm schema bằng pm.response', {
+  run('schema check with pm.response', {
     reply: json([{ id: 1, name: 'a', at: null }, { id: 2, name: 5 }]),
     test: () => {
       const item = { type: 'object', required: ['id', 'name'], properties: { id: { type: 'integer', minimum: 1 }, name: { type: 'string' }, at: { type: ['string', 'null'] } } };
@@ -109,7 +109,7 @@ export default [
       pm.test('trượt vì thiếu', () => { pm.expect({ id: 1 }).to.have.jsonSchema(item); });
     },
   }),
-  run('danh sách xếp đúng thứ tự và không trùng', {
+  run('a list in the right order without duplicates', {
     reply: json({ rows: [{ id: 3, at: '2024-03-01T00:00:00Z' }, { id: 2, at: '2024-02-01T00:00:00Z' }, { id: 1, at: '2024-02-15T00:00:00Z' }] }),
     test: () => {
       const { rows } = pm.response.json();
@@ -119,7 +119,7 @@ export default [
       pm.test('có id 2', () => { pm.expect(_.find(rows, { id: 2 })).to.include({ at: '2024-02-01T00:00:00Z' }); pm.expect(_.map(rows, 'id')).to.include.members([1, 2]).and.not.include(9); });
     },
   }),
-  run('các câu kiểm hay chép từ mục Snippets', {
+  run('assertions commonly copied from Snippets', {
     reply: json({ value: 100, name: 'Jane', list: [1, 2, 3], nested: { a: { b: [0, 'x'] } } }),
     test: () => {
       pm.test('Status code is 200', function () { pm.response.to.have.status(200); });
@@ -134,7 +134,7 @@ export default [
       pm.test('sâu', function () { pm.expect(pm.response.json()).to.have.nested.property('nested.a.b[1]').that.equals('x'); pm.expect(pm.response.json()).to.have.keys('value', 'name'); });
     },
   }),
-  run('dòng báo lỗi của các kiểu so sánh', {
+  run('failure messages of each comparison', {
     test: () => {
       const cases = {
         a: () => pm.expect('5').to.equal(5), b: () => pm.expect({ a: 1, b: { c: [1] } }).to.eql({ a: 1, b: { c: [2] } }), c: () => pm.expect([]).to.not.be.empty, d: () => pm.expect(5).to.be.within(1, 3), e: () => pm.expect('abc').to.match(/z/),
@@ -145,7 +145,7 @@ export default [
       Object.entries(cases).forEach(([name, fn]) => pm.test(name, fn));
     },
   }),
-  run('test trong vòng lặp và test lồng dữ liệu', {
+  run('tests in loops and data-driven tests', {
     reply: json({ users: [{ n: 'A', role: 'admin' }, { n: 'B' }] }),
     test: () => {
       pm.response.json().users.forEach((user, i) => { pm.test('người ' + i + ' có quyền', () => { pm.expect(user, JSON.stringify(user)).to.have.property('role'); }); });
@@ -155,7 +155,7 @@ export default [
       (pm.response.code === 200 ? pm.test : pm.test.skip)('có điều kiện', () => {});
     },
   }),
-  run('lỗi giữa chừng không làm mất test trước đó', {
+  run('a failure midway keeps earlier tests', {
     test: () => {
       pm.test('trước', () => {});
       pm.environment.set('truoc', 1);
@@ -167,8 +167,8 @@ export default [
     after: [{ name: 'B', request: '__BASE__/b?t={{truoc}}' }],
   }),
 
-  // Ngày giờ
-  run('moment: tính và định dạng', {
+  // Dates and times
+  run('moment: arithmetic and formatting', {
     test: () => {
       const moment = require('moment');
       const at = moment.utc('2024-02-28T22:30:00Z');
@@ -177,13 +177,13 @@ export default [
       console.log(at.isBefore('2024-03-01'), at.isBetween('2024-01-01', '2024-12-31'), at.format('dddd, MMMM Do YYYY, h:mm:ss a'), at.format('[Q]Q x X'), moment.utc([2024, 0, 31]).add(1, 'month').format('L LT'), moment.months().length, moment.locale(), JSON.stringify({ at }));
     },
   }),
-  run('moment: tiếng Việt', {
+  run('moment: Vietnamese', {
     test: () => {
       const moment = require('moment');
       console.log(moment.locale('vi'), moment.utc('2024-02-28T22:30:00Z').format('dddd, D MMMM YYYY'), moment.utc('2024-02-28T22:30:00Z').format('LLLL'), moment.duration(2, 'hours').humanize());
     },
   }),
-  run('Date: hạn token, ngày kiểu Việt Nam, đầu tháng', {
+  run('Date: token expiry, Vietnamese date format, start of month', {
     test: () => {
       const now = new Date(Date.UTC(2024, 0, 31, 17, 5, 9));
       const pad = (n) => ('0' + n).slice(-2);
@@ -194,8 +194,8 @@ export default [
     },
   }),
 
-  // Gọi thêm request
-  run('đăng nhập khi token hết hạn rồi gắn vào request', {
+  // Calling more requests
+  run('sign in when the token expired, then attach it to the request', {
     environment: { base: '__BASE__', exp: 0, user: 'u' },
     replies: { '/login': json({ token: 'moi', expiresIn: 60 }) },
     pre: () => {
@@ -208,7 +208,7 @@ export default [
       });
     },
   }),
-  run('nhiều request cùng lúc bằng Promise.all', {
+  run('several requests at once with Promise.all', {
     environment: { base: '__BASE__' },
     replies: { '/1': json({ v: 1 }), '/2': json({ v: 2 }), '/3': json({ v: 3 }) },
     pre: () => {
@@ -217,7 +217,7 @@ export default [
     },
     request: '__BASE__/a?t={{tong}}',
   }),
-  run('kiểm tra bằng request khác sau khi tạo', {
+  run('verify with another request after creating', {
     environment: { base: '__BASE__' },
     reply: json({ id: 9 }),
     replies: { '/a/9': json({ id: 9, name: 'x' }) },
@@ -229,13 +229,13 @@ export default [
       pm.test('có id', () => pm.expect(id).to.equal(9));
     },
   }),
-  run('chờ một lúc trước khi gửi', {
+  run('wait a while before sending', {
     pre: () => { const start = Date.now(); setTimeout(function () { console.log('đã chờ', Date.now() - start >= 48); }, 50); },
   }),
 
-  // Cú pháp và thư viện
-  run('lodash: nhóm, tính tổng, mẫu chữ', {
-    newman: 'Newman 6.2.3 không cho khai báo lại _',
+  // Syntax and libraries
+  run('lodash: grouping, totals, string templates', {
+    newman: 'Newman 6.2.3 does not allow redeclaring _',
     reply: json([{ g: 'a', v: 1.5 }, { g: 'b', v: 2 }, { g: 'a', v: 3 }]),
     test: () => {
       const _ = require('lodash');
@@ -246,14 +246,14 @@ export default [
       console.log(_(rows).filter((r) => r.v > 1.6).map('g').uniq().value(), _.flow([_.toUpper, _.trim])(' x '), _.range(0, 6, 2), _.padStart('5', 3, '0'), _.isNil(null), _.debounce.length, _.cloneDeep(rows)[0] !== rows[0]);
     },
   }),
-  run('uuid và Buffer', {
+  run('uuid and Buffer', {
     test: () => {
       const uuid = require('uuid');
       console.log(/^[0-9a-f]{8}-[0-9a-f]{4}-4/.test(uuid.v4()), /^[0-9a-f-]{36}$/.test(uuid()), uuid.v4() !== uuid.v4(), uuid.v5 && uuid.v5('x', uuid.v5.DNS));
       console.log(Buffer.from('đá').toString('hex'), Buffer.from('c4Q=', 'base64').length, Buffer.concat([Buffer.from('a'), Buffer.alloc(2, 'b')]).toString(), Buffer.from([1, 2, 255]).readUInt16BE(1), Buffer.byteLength('đ'), Buffer.from('ab').equals(Buffer.from('ab')), JSON.stringify(Buffer.from('a')));
     },
   }),
-  run('cú pháp mới', {
+  run('modern syntax', {
     test: () => {
       class Counter { #n = 0; static made = 0; get n() { return this.#n; } add(by = 1) { this.#n += by; return this; } static of() { Counter.made++; return new this(); } }
       const o = { a: { b: null }, ['k' + 1]: 1, ...{ z: 1 } };
@@ -266,14 +266,14 @@ export default [
       try { throw new Error('x'); } catch { console.log('bắt được'); } finally { console.log('cuối'); }
     },
   }),
-  run('visualizer có bảng', {
+  run('visualizer with a table', {
     reply: json({ rows: [{ a: 1, b: '<i>' }] }),
     test: () => {
       const template = '<table>{{#each rows}}<tr><td>{{a}}</td><td>{{b}}</td><td>{{{b}}}</td></tr>{{else}}trống{{/each}}</table>';
       pm.visualizer.set(template, pm.response.json());
     },
   }),
-  run('ghi cookie vào biến', {
+  run('save cookies into a variable', {
     reply: json({}, [['Set-Cookie', 'SESSION=abc; Path=/; HttpOnly'], ['Set-Cookie', 'lang=vi; Path=/']]),
     test: () => {
       pm.environment.set('sid', pm.cookies.get('SESSION'));

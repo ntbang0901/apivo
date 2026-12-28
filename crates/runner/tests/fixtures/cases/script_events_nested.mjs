@@ -1,10 +1,10 @@
-// Script viết theo mọi hình dạng mà file collection cho phép, và script sai ở từng cấp.
+// Scripts written in every shape collection files allow, and broken scripts at each level.
 const log = (text) => `console.log('${text}');`;
 const get = (name, ...event) => ({ name, event, request: `__BASE__/${name}` });
 
 export default [
   {
-    name: 'exec là mảng lồng trong mảng vẫn chạy',
+    name: 'exec as nested arrays still runs',
     collection: {
       item: [
         get('a', { listen: 'test', script: { exec: [[log('lồng một lớp')], log('phần tử thường')] } }),

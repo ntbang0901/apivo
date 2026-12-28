@@ -1,6 +1,6 @@
 [
  {
-  "name": "dấu nháy và xuống dòng trong tên ô, tên file được mã hóa như trình duyệt",
+  "name": "quotes and newlines in field and file names are escaped as browsers do",
   "files": {"e\"f.txt":"x"},
   "collection": {
    "item": [
@@ -49,7 +49,7 @@
    "environment": [],
    "globals": []
   },
-  "why": "Postman gửi nguyên nên header của phần đó bị gãy",
+  "why": "Postman sends them raw, breaking that part's headers",
   "postman": {
    "requests": [
     {
@@ -68,7 +68,7 @@
   }
  },
  {
-  "name": "không đọc được file thì không gửi",
+  "name": "an unreadable file means no send",
   "files": {"a.txt":"x"},
   "collection": {
    "item": [
@@ -112,7 +112,7 @@
    "environment": [],
    "globals": []
   },
-  "why": "Postman bỏ phần đó rồi vẫn gửi, server nhận thiếu dữ liệu mà không ai biết",
+  "why": "Postman drops that part and sends anyway, so data goes missing unnoticed",
   "postman": {
    "requests": [
     {
@@ -149,7 +149,7 @@
   }
  },
  {
-  "name": "ô có src mà thiếu type là ô file",
+  "name": "a field with src but no type is a file field",
   "files": {"a.txt":"nội dung"},
   "collection": {
    "item": [
@@ -186,7 +186,7 @@
    "environment": [],
    "globals": []
   },
-  "why": "Postman gửi một ô chữ trống, mất file",
+  "why": "Postman sends an empty text field and loses the file",
   "postman": {
    "requests": [
     {
@@ -205,7 +205,7 @@
   }
  },
  {
-  "name": "tên file có chữ Latin-1 cũng kèm filename*",
+  "name": "Latin-1 file names also get filename*",
   "files": {"é.txt":"x"},
   "collection": {
    "item": [
@@ -247,7 +247,7 @@
    "environment": [],
    "globals": []
   },
-  "why": "Postman chỉ thêm filename* khi tên có chữ ngoài Latin-1",
+  "why": "Postman only adds filename* for names beyond Latin-1",
   "postman": {
    "requests": [
     {
@@ -266,7 +266,7 @@
   }
  },
  {
-  "name": "urlencoded trùng khóa nằm cách nhau giữ đúng thứ tự",
+  "name": "repeated urlencoded keys apart keep their order",
   "collection": {
    "item": [
     {
@@ -315,7 +315,7 @@
    "environment": [],
    "globals": []
   },
-  "why": "Postman gom các khóa trùng lại một chỗ",
+  "why": "Postman groups repeated keys together",
   "postman": {
    "requests": [
     {
@@ -335,7 +335,7 @@
   }
  },
  {
-  "name": "header trùng tên nằm cách nhau giữ đúng thứ tự",
+  "name": "repeated headers apart keep their order",
   "collection": {
    "item": [
     {
@@ -381,7 +381,7 @@
    "environment": [],
    "globals": []
   },
-  "why": "Postman gom các header trùng tên lại một chỗ",
+  "why": "Postman groups same-named headers together",
   "postman": {
    "requests": [
     {
@@ -402,7 +402,7 @@
   }
  },
  {
-  "name": "header có value null gửi giá trị trống",
+  "name": "a header with null value sends an empty value",
   "collection": {
    "item": [{"name":"1","request":{"method":"GET","url":"__BASE__/a","header":[{"key":"X-A","value":null,"type":"text"}]}}]
   },
@@ -433,7 +433,7 @@
    "environment": [],
    "globals": []
   },
-  "why": "Postman gửi chữ \"null\"",
+  "why": "Postman sends the text \"null\"",
   "postman": {
    "requests": [
     {
@@ -452,7 +452,7 @@
   }
  },
  {
-  "name": "khoảng trắng quanh tên header và method được bỏ",
+  "name": "whitespace around header names and method is trimmed",
   "collection": {
    "item": [
     {"name":"1","request":{"method":"POST","url":"__BASE__/a","header":[{"key":"X-A","value":"1","type":"text"}]}},
@@ -514,7 +514,7 @@
    "environment": [],
    "globals": []
   },
-  "why": "Postman báo ERR_INVALID_HTTP_TOKEN mà không nói sai ở đâu",
+  "why": "Postman reports ERR_INVALID_HTTP_TOKEN without saying where",
   "postman": {
    "requests": [
     {
@@ -535,7 +535,7 @@
   }
  },
  {
-  "name": "form-data giữ kiểu multipart đã gõ",
+  "name": "form-data keeps the typed multipart type",
   "collection": {
    "item": [
     {
@@ -576,7 +576,7 @@
    "environment": [],
    "globals": []
   },
-  "why": "Postman đổi multipart/mixed thành multipart/form-data",
+  "why": "Postman turns multipart/mixed into multipart/form-data",
   "postman": {
    "requests": [
     {
@@ -595,7 +595,7 @@
   }
  },
  {
-  "name": "graphql bỏ operationName trống và variables chỉ có khoảng trắng",
+  "name": "graphql drops an empty operationName and whitespace-only variables",
   "collection": {
    "item": [
     {
@@ -703,7 +703,7 @@
    "environment": [],
    "globals": []
   },
-  "why": "Postman gửi operationName rỗng làm server báo không tìm thấy thao tác, còn variables thành JSON hỏng",
+  "why": "Postman sends an empty operationName, so the server finds no operation, and variables as broken JSON",
   "postman": {
    "requests": [
     {

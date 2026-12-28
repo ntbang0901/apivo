@@ -1,6 +1,6 @@
 [
  {
-  "name": "chọn HTTP/2 nhưng URL là http:// thì vẫn gửi bằng HTTP/1.1",
+  "name": "HTTP/2 chosen for an http:// URL still sends HTTP/1.1",
   "replies": {"/a":{"body":"xong"}},
   "collection": {
    "event": [
@@ -73,7 +73,7 @@
   }
  },
  {
-  "name": "insecureHTTPParser: tắt thì từ chối, bật thì nhận ký tự điều khiển trong header",
+  "name": "insecureHTTPParser: off rejects, on accepts control characters in headers",
   "replies": {"/a":{"headers":[["X-A","a\u0001b"]],"body":"xong"}},
   "collection": {
    "event": [

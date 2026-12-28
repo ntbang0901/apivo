@@ -1,4 +1,4 @@
-// Các hàm ra chữ của url, query và body, và cách thay biến đường dẫn. Script ký request băm những chuỗi này.
+// The text functions of url, query and body, and path variable substitution. Signing scripts hash these strings.
 import { script } from '../helpers.mjs';
 
 const show = (code) => `console.log(${code});`;
@@ -8,7 +8,7 @@ const path = (name, segment, variable) =>
 
 export default [
   one(
-    'dấu &, # và = trong tên, giá trị của query',
+    '&, # and = in query names and values',
     {
       method: 'GET',
       url: { raw: '__BASE__/a', host: ['__BASE__'], path: ['a'], query: [{ key: 'ten', value: 'a&b=c#d' }, { key: 'k=1&2#', value: 'x=y %26' }] },
@@ -19,17 +19,17 @@ export default [
     show("QueryParam.unparse([{ key: '{{a&=#}}', value: '{{b&=#}}&' }, { key: 'x', value: null }])"),
   ),
   one(
-    'dấu &, # và = trong body urlencoded',
+    '& and = in urlencoded bodies',
     { method: 'POST', url: '__BASE__/a', body: { mode: 'urlencoded', urlencoded: [{ key: 'ten', value: 'a&b=c#d' }, { key: 'k=1&2#', value: 'x=y' }] } },
     show('pm.request.body.toString(), pm.request.body.urlencoded.toString()'),
   ),
-  path('biến đường dẫn có đuôi', ':id.json', [{ key: 'id', value: '7' }]),
-  path('biến đường dẫn đang tắt', ':id', [{ key: 'id', value: '1', disabled: true }]),
-  path('biến đường dẫn rỗng', ':id', [{ key: 'id', value: '' }]),
-  path('biến đường dẫn trùng tên', ':id', [{ key: 'id', value: '1' }, { key: 'id', value: '2' }]),
-  path('biến đường dẫn chưa khai báo', ':id', []),
+  path('path variable with an extension', ':id.json', [{ key: 'id', value: '7' }]),
+  path('a disabled path variable', ':id', [{ key: 'id', value: '1', disabled: true }]),
+  path('an empty path variable', ':id', [{ key: 'id', value: '' }]),
+  path('repeated path variables', ':id', [{ key: 'id', value: '1' }, { key: 'id', value: '2' }]),
+  path('an undeclared path variable', ':id', []),
   {
-    name: 'mật khẩu trống trong URL, và chú thích JSON của body không được gửi',
+    name: 'empty password in the URL, and JSON body comments are not sent',
     collection: {
       item: [
         {
@@ -44,7 +44,7 @@ export default [
     },
   },
   {
-    name: 'body đang tắt giữ nguyên chú thích JSON',
+    name: 'a disabled body keeps its JSON comments',
     collection: {
       item: [
         {

@@ -1,4 +1,4 @@
-// Từng phần của pm.request.url trong script test: URL thiếu đường dẫn, có #, có tham số tắt và biến đường dẫn.
+// Parts of pm.request.url in test scripts: a URL without path, with #, with disabled params and path variables.
 import { script } from '../helpers.mjs';
 
 const { exec } = script(
@@ -14,14 +14,14 @@ const see = (name, url) => ({
 });
 
 export default [
-  see('không có đường dẫn', '__BASE__'),
-  see('chữ có dấu ở đường dẫn, query và sau dấu #', '__BASE__/ổ?q=a b&t=%20&r=x+y#c d'),
-  see('biến đường dẫn và tham số đang tắt', {
+  see('no path', '__BASE__'),
+  see('accented text in path, query and after #', '__BASE__/ổ?q=a b&t=%20&r=x+y#c d'),
+  see('disabled path variables and params', {
     raw: '__BASE__/:id/b?x={{x}}&tat=1',
     host: ['__BASE__'],
     path: [':id', 'b'],
     query: [{ key: 'x', value: '{{x}}' }, { key: 'tat', value: '1', disabled: true }, { key: 'rong', value: '' }, { key: 'khong', value: null }],
     variable: [{ key: 'id', value: '{{x}}' }],
   }),
-  see('địa chỉ gõ chữ hoa và không nối được', 'HTTP://LocalHost:1/A?B'),
+  see('uppercase address that cannot connect', 'HTTP://LocalHost:1/A?B'),
 ];

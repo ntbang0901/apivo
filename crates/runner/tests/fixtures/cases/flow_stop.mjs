@@ -1,4 +1,4 @@
-// stopOnFailure (Newman: --bail failure): cái gì tính là hỏng, dừng ngay ở đâu, phần nào vẫn chạy nốt.
+// stopOnFailure (Newman: --bail failure): what counts as failed, where it stops at once, what still finishes.
 import { script } from '../helpers.mjs';
 
 const get = (name, ...event) => ({ name, event, request: { method: 'GET', url: `__BASE__/${encodeURIComponent(name)}` } });
@@ -12,24 +12,24 @@ const broken = 'http://127.0.0.1:1/';
 export default [
   {
     ...stop,
-    name: 'test hỏng thì chạy hết script đó rồi dừng cả lần chạy',
+    name: 'a failed test finishes its script, then stops the whole run',
     iterations: 2,
     collection: { item: [get('A', after("pm.test('đạt', () => {});", fail, "pm.test('sau chỗ hỏng', () => {});", log('hết script'))), get('B')] },
   },
   {
     ...stop,
-    name: 'hỏng ở vòng sau thì các vòng sau nữa không chạy',
+    name: 'a failure in a later iteration stops the iterations after it',
     data: [{ x: 1 }, { x: 2 }, { x: 3 }],
     collection: { item: [get('A', after("pm.test('x', () => pm.expect(pm.iterationData.get('x')).to.be.below(2));")), get('B')] },
   },
   {
     ...stop,
-    name: 'hỏng thắng setNextRequest',
+    name: 'a failure beats setNextRequest',
     collection: { item: [get('A', after("pm.execution.setNextRequest('C');", fail)), get('B'), get('C')] },
   },
   {
     ...stop,
-    name: 'mã 500, test bị bỏ qua, request bị bỏ, console.error và pm.sendRequest lỗi đều không tính là hỏng',
+    name: 'status 500, skipped tests, skipped requests, console.error and pm.sendRequest errors are not failures',
     replies: { '/A': { status: 500 } },
     collection: {
       item: [
@@ -42,13 +42,13 @@ export default [
   },
   {
     ...stop,
-    name: 'test hỏng trong setTimeout',
+    name: 'a failed test inside setTimeout',
     collection: { item: [get('A', after("setTimeout(() => pm.test('muộn', () => { throw new Error('x'); }), 5);")), get('B')] },
   },
   {
     ...stop,
-    name: 'lỗi ném ra trong setTimeout',
-    why: 'Lỗi muộn cũng là lỗi script nên phải dừng. Postman báo lỗi đó rồi vẫn chạy tiếp',
+    name: 'an error thrown inside setTimeout',
+    why: 'a late error is still a script error and must stop. Postman reports it and keeps running',
     ours: ({ requests, items }) => {
       requests.pop();
       items.pop();
@@ -56,7 +56,7 @@ export default [
     collection: { item: [get('A', after("setTimeout(() => { throw new Error('muộn'); }, 5);")), get('B')] },
   },
   {
-    name: 'không bật thì mọi chỗ hỏng đều được chạy qua',
+    name: 'without the option every failure is run past',
     collection: {
       item: [
         get('A', before(fail, 'không_có();'), after(fail)),

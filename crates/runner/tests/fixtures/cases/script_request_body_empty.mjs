@@ -1,4 +1,4 @@
-// Script chạy trước khi gửi sửa body: sửa tại chỗ, thay cả body, đổi kiểu, thêm vào request chưa có body.
+// Pre-request scripts edit the body: in place, replaced, another mode, added to a bodyless request.
 import { script } from '../helpers.mjs';
 
 const edit = (name, code, body, header) => ({
@@ -10,7 +10,7 @@ const raw = (text, language) => ({ mode: 'raw', raw: text, ...(language && { opt
 
 export default [
   {
-    name: 'gán body bằng null hay chuỗi rỗng thì không gửi body',
+    name: 'assigning null or an empty string to body sends none',
     collection: { item: [edit('null', 'pm.request.body = null;', raw('có')), edit('rỗng', "pm.request.body = '';", raw('có'))] },
   },
 ];

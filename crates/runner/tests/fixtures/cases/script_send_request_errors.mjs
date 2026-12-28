@@ -1,9 +1,9 @@
-// Lỗi mạng mà pm.sendRequest đưa cho script: trường nào, chữ gì.
+// The network errors pm.sendRequest gives scripts: which fields and text.
 import { run } from '../helpers.mjs';
 
 export default [
-  run('lỗi nào cũng liệt kê được name, message và các trường của Node', {
-    newman: 'Lỗi mạng của Newman 6.2.3 không có name và message',
+  run('every error lists name, message and Node\'s fields', {
+    newman: 'Newman 6.2.3 network errors have no name or message',
     pre: () => {
       const urls = ['http://127.0.0.1:1/x', 'http://[::1]:1/', 'http://a..b/', 'http://127.0.0.1:99999/', '{{may-chu}}/x'];
       const next = () => {

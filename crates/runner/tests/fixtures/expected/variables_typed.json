@@ -57,7 +57,7 @@
    ],
    "globals": []
   },
-  "why": "Postman đổi 007 thành 7 và chữ false thành true ngay trong request",
+  "why": "Postman turns 007 into 7 and the text false into true right in the request",
   "postman": {
    "requests": [
     {
@@ -142,7 +142,7 @@
     {"key":"d","value":5}
    ]
   },
-  "why": "Postman đổi 007 thành 7 và chữ false thành true ngay trong request",
+  "why": "Postman turns 007 into 7 and the text false into true right in the request",
   "postman": {
    "requests": [
     {
@@ -228,7 +228,7 @@
    "environment": [],
    "globals": []
   },
-  "why": "Postman đổi 007 thành 7 và chữ false thành true ngay trong request",
+  "why": "Postman turns 007 into 7 and the text false into true right in the request",
   "postman": {
    "requests": [
     {

@@ -1,6 +1,6 @@
 [
  {
-  "name": "authorizeUsing nhận một object có type và thông tin nằm cùng cấp",
+  "name": "authorizeUsing takes an object with type and details on one level",
   "collection": {
    "item": [
     {

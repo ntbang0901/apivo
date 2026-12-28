@@ -1,7 +1,7 @@
 [
  {
-  "name": "gọi hai lần trong script test",
-  "newman": "Newman 6.2.3 chưa có runRequest",
+  "name": "called twice in a test script",
+  "newman": "Newman 6.2.3 does not have runRequest yet",
   "collection": {
    "item": [
     {
@@ -105,8 +105,8 @@
   }
  },
  {
-  "name": "không await",
-  "newman": "Newman 6.2.3 chưa có runRequest",
+  "name": "without await",
+  "newman": "Newman 6.2.3 does not have runRequest yet",
   "collection": {
    "item": [
     {
@@ -166,8 +166,8 @@
   }
  },
  {
-  "name": "script của collection và folder chứa request con cũng chạy, setNextRequest trong đó không có tác dụng",
-  "newman": "Newman 6.2.3 chưa có runRequest",
+  "name": "collection and folder scripts around the sub-request run too; setNextRequest there has no effect",
+  "newman": "Newman 6.2.3 does not have runRequest yet",
   "collection": {
    "item": [
     {
@@ -253,8 +253,8 @@
   }
  },
  {
-  "name": "gọi lồng hai tầng",
-  "newman": "Newman 6.2.3 chưa có runRequest",
+  "name": "two levels of nesting",
+  "newman": "Newman 6.2.3 does not have runRequest yet",
   "collection": {
    "item": [
     {
@@ -335,8 +335,8 @@
   }
  },
  {
-  "name": "request con dùng chung biến gán không khai báo với script đang chờ nó",
-  "newman": "Newman 6.2.3 chưa có runRequest",
+  "name": "the sub-request shares undeclared globals with the waiting script",
+  "newman": "Newman 6.2.3 does not have runRequest yet",
   "collection": {
    "item": [
     {
@@ -407,8 +407,8 @@
   }
  },
  {
-  "name": "hàm của script đang chờ hẹn giờ và gửi request được cho script của request con",
-  "newman": "Newman 6.2.3 chưa có runRequest",
+  "name": "functions of the waiting script can set timers and send requests for the sub-request's script",
+  "newman": "Newman 6.2.3 does not have runRequest yet",
   "collection": {
    "item": [
     {
@@ -524,8 +524,8 @@
   }
  },
  {
-  "name": "request con gọi skipRequest",
-  "newman": "Newman 6.2.3 chưa có runRequest",
+  "name": "the sub-request calls skipRequest",
+  "newman": "Newman 6.2.3 does not have runRequest yet",
   "collection": {
    "item": [
     {
@@ -578,8 +578,8 @@
   }
  },
  {
-  "name": "test của request con hỏng và script của nó lỗi",
-  "newman": "Newman 6.2.3 chưa có runRequest",
+  "name": "the sub-request's test fails and its script errors",
+  "newman": "Newman 6.2.3 does not have runRequest yet",
   "collection": {
    "item": [
     {
@@ -656,8 +656,8 @@
   }
  },
  {
-  "name": "không có request cần gọi",
-  "newman": "Newman 6.2.3 chưa có runRequest",
+  "name": "no request to call",
+  "newman": "Newman 6.2.3 does not have runRequest yet",
   "collection": {
    "item": [
     {

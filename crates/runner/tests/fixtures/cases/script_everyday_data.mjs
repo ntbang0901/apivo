@@ -1,4 +1,4 @@
-// Đọc dữ liệu từ response, file và biến, rồi sửa body trước khi gửi.
+// Reads data from responses, files and variables, then edits the body before sending.
 import { run } from '../helpers.mjs';
 
 const json = (value, headers = []) => ({ headers: [['Content-Type', 'application/json'], ...headers], body: value });
@@ -9,8 +9,8 @@ const raw = (text, header = []) => ({ method: 'POST', url: '__BASE__/a', header,
 
 /* eslint-disable no-undef */
 export default [
-  // Đọc response
-  run('SOAP bằng xml2Json', {
+  // Read the response
+  run('SOAP with xml2Json', {
     reply: xml('<?xml version="1.0" encoding="utf-8"?><soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body><GetPriceResponse xmlns="http://x/"><Price currency="VND">15000</Price><Item><Name>Táo &amp; Lê</Name></Item><Item><Name>Cam</Name></Item><Empty/></GetPriceResponse></soap:Body></soap:Envelope>'),
     test: () => {
       const j = xml2Json(responseBody);
@@ -19,7 +19,7 @@ export default [
       pm.test('hai món', () => { pm.expect(j['soap:Envelope']['soap:Body'].GetPriceResponse.Item).to.have.lengthOf(2); });
     },
   }),
-  run('XML bằng xml2js với callback và tùy chọn', {
+  run('XML with xml2js, callback and options', {
     reply: xml('<list total="2"><user id="1"><name>An</name></user><user id="2"><name> Bình </name></user><!-- ghi chú --><note><![CDATA[<b>x</b>]]></note></list>'),
     test: () => {
       const { parseString, Parser, Builder } = require('xml2js');
@@ -30,7 +30,7 @@ export default [
       parseString('<a><b></a>', (err) => console.log(err !== null));
     },
   }),
-  run('lấy token ẩn trong trang HTML bằng cheerio', {
+  run('take a hidden token from an HTML page with cheerio', {
     reply: html('<!doctype html><html><head><meta name="csrf-token" content="T&amp;1"><title>Trang</title></head><body><form><input type="hidden" name="_token" value="abc"><input name="q"></form><table id="t"><tr><th>Mã</th><th>Giá</th></tr><tr><td>A1</td><td>10</td></tr><tr><td>B2</td><td>20</td></tr></table><ul><li class="x">1</li><li>2</li></ul></body></html>'),
     test: () => {
       const $ = cheerio.load(pm.response.text());
@@ -41,7 +41,7 @@ export default [
     },
     after: [{ name: 'B', request: { method: 'POST', url: '__BASE__/b', header: [{ key: 'X-CSRF', value: '{{csrf}}' }] } }],
   }),
-  run('lấy giá trị trong HTML bằng biểu thức chính quy', {
+  run('take a value from HTML with a regular expression', {
     reply: html('<input name="SAMLResponse" value="PHNhbWw+" /><a href="/go?code=123&amp;state=xyz">go</a>'),
     test: () => {
       const saml = pm.response.text().match(/name="SAMLResponse" value="(.+?)"/)[1];
@@ -50,7 +50,7 @@ export default [
       console.log(saml, code, state, atob(saml));
     },
   }),
-  run('id mới nằm trong header Location', {
+  run('the new id is in the Location header', {
     reply: { status: 201, headers: [['Location', 'http://x/users/42?x=1#y']], body: '' },
     test: () => {
       const id = pm.response.headers.get('location').split('/').pop().split('?')[0];
@@ -60,7 +60,7 @@ export default [
     },
     after: [{ name: 'B', request: '__BASE__/users/{{userId}}' }],
   }),
-  run('CSV có tiêu đề, dấu chấm phẩy, nháy kép', {
+  run('CSV with a header, semicolons, double quotes', {
     reply: { headers: [['Content-Type', 'text/csv; charset=utf-8']], body: 'ma;ten;gia\r\n1;"Táo; đỏ";10,5\r\n2;"Lê ""xanh""";\r\n' },
     test: () => {
       const parse = require('csv-parse/lib/sync');
@@ -69,7 +69,7 @@ export default [
       console.log(pm.response.text().split(/\r?\n/).filter(Boolean).slice(1).map((l) => l.split(';')[0]));
     },
   }),
-  run('ảnh trong response', {
+  run('an image in the response', {
     reply: { headers: [['Content-Type', 'image/png']], bodyBase64: 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==' },
     test: () => {
       const bytes = Buffer.from(pm.response.stream);
@@ -77,8 +77,8 @@ export default [
       console.log(CryptoJS.MD5(CryptoJS.lib.WordArray.create(new Uint8Array(pm.response.stream))).toString().length);
     },
   }),
-  run('GraphQL: đọc biến và kiểm lỗi', {
-    newman: 'Newman 6.2.3 không cho khai báo lại data',
+  run('GraphQL: read variables and check errors', {
+    newman: 'Newman 6.2.3 does not allow redeclaring data',
     reply: json({ data: { user: null }, errors: [{ message: 'không thấy', path: ['user'], extensions: { code: 'NOT_FOUND' } }] }),
     request: { method: 'POST', url: '__BASE__/a', body: { mode: 'graphql', graphql: { query: 'query ($id: ID!) { user(id: $id) { ten } }', variables: '{ "id": "1" }' } } },
     test: () => {
@@ -88,7 +88,7 @@ export default [
       pm.test('có mã lỗi', () => { pm.expect(errors[0]).to.have.nested.property('extensions.code', 'NOT_FOUND'); pm.expect(data.user).to.be.null; });
     },
   }),
-  run('đọc file dữ liệu trong script', {
+  run('read a data file in a script', {
     data: [{ user: 'an', tuoi: 20, ok: true }, { user: 'bình', tuoi: 17, ok: false }],
     request: '__BASE__/a?u={{user}}',
     test: () => {
@@ -96,7 +96,7 @@ export default [
       pm.test('người thứ ' + (pm.info.iteration + 1) + ': ' + pm.iterationData.get('user'), () => { pm.expect(pm.iterationData.get('tuoi')).to.be.above(18); });
     },
   }),
-  run('bỏ chú thích trong body JSON trước khi gửi', {
+  run('strip comments from a JSON body before sending', {
     environment: { n: 5 },
     request: raw('{\n  // tên\n  "url": "http://x/y", /* giữa\n dòng */ "n": {{n}}\n}'),
     pre: () => {
@@ -105,7 +105,7 @@ export default [
       pm.request.body.update({ mode: 'raw', raw: JSON.stringify(JSON.parse(done)), options: { raw: { language: 'json' } } });
     },
   }),
-  run('bỏ các trường trống khỏi body', {
+  run('drop empty fields from the body', {
     environment: { ten: 'An', email: '' },
     request: raw('{"ten":"{{ten}}","email":"{{email}}","so":null,"con":{"a":""}}'),
     pre: () => {
@@ -113,14 +113,14 @@ export default [
       pm.request.body.raw = JSON.stringify(clean(JSON.parse(pm.variables.replaceIn(pm.request.body.raw))));
     },
   }),
-  run('JSON chuẩn hóa: xếp khóa lồng nhau rồi băm', {
+  run('canonical JSON: sort nested keys then hash', {
     test: () => {
       const sort = (v) => (Array.isArray(v) ? v.map(sort) : v && typeof v === 'object' ? Object.keys(v).sort().reduce((o, k) => { o[k] = sort(v[k]); return o; }, {}) : v);
       const text = JSON.stringify(sort({ b: [3, { z: 1, a: 'é' }], a: null, 10: 'x', 9: 'y' }));
       console.log(text, CryptoJS.SHA256(text).toString());
     },
   }),
-  run('biến object: đọc, sửa, ghi lại', {
+  run('object variables: read, edit, write back', {
     environment: { gio: '{"hang":[{"id":1,"sl":2}]}' },
     test: () => {
       const cart = JSON.parse(pm.environment.get('gio'));

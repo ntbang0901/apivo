@@ -1,4 +1,4 @@
-// pm.cookies và pm.cookies.jar() qua nhiều request: thấy gì, sửa gì, request sau gửi gì.
+// pm.cookies and pm.cookies.jar() across requests: what is seen, changed and sent next.
 import { script } from '../helpers.mjs';
 
 const get = (name, ...event) => ({ name, event, request: `{{base}}/${name}` });
@@ -10,7 +10,7 @@ const environment = { base: '__BASE__' };
 
 export default [
   {
-    name: 'cookie của server theo path, bị xóa bằng Max-Age và Expires',
+    name: 'server cookies by path, deleted with Max-Age and Expires',
     environment,
     collection: {
       event: [script('prerequest', show), after(show)],
@@ -22,7 +22,7 @@ export default [
     },
   },
   {
-    name: 'get, has, one và response.cookies của request vừa gửi',
+    name: 'get, has, one and response.cookies of the just sent request',
     environment,
     collection: {
       item: [
@@ -40,7 +40,7 @@ export default [
     replies: { '/login': set('sid=1; Path=/; HttpOnly', 'ten=a%20b') },
   },
   {
-    name: 'jar set, get, getAll, unset, clear bằng callback: request ngay sau đó thấy liền',
+    name: 'jar set, get, getAll, unset, clear with callbacks: the next request sees it at once',
     environment,
     collection: {
       item: [
@@ -63,7 +63,7 @@ export default [
     },
   },
   {
-    name: 'jar.set nhận object và chuỗi, theo path; cookie của host khác không lẫn vào',
+    name: 'jar.set takes objects and strings, by path; other hosts\' cookies stay apart',
     environment,
     collection: {
       item: [
@@ -86,8 +86,8 @@ export default [
     },
   },
   {
-    name: 'jar dùng được với await',
-    newman: 'Newman 6.2.3 không cho await ở ngoài cùng của script',
+    name: 'the jar works with await',
+    newman: 'Newman 6.2.3 does not allow top-level await in scripts',
     environment,
     collection: {
       item: [
@@ -97,7 +97,7 @@ export default [
     },
   },
   {
-    name: 'header Cookie do script thêm được ghép với cookie trong kho',
+    name: 'a Cookie header added by a script is joined with jar cookies',
     environment,
     collection: {
       item: [
@@ -109,7 +109,7 @@ export default [
     replies: { '/login': set('sid=1; Path=/') },
   },
   {
-    name: 'cookie sống qua vòng lặp, và cookie từ pm.sendRequest dùng cho request chính',
+    name: 'cookies survive iterations, and pm.sendRequest cookies serve the main request',
     environment,
     iterations: 2,
     collection: {

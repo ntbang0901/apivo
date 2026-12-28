@@ -1,6 +1,6 @@
 [
  {
-  "name": "Date.parse: chữ có múi giờ hoặc chỉ có ngày",
+  "name": "Date.parse: text with time zone or date only",
   "collection": {
    "item": [
     {
@@ -72,7 +72,7 @@
   }
  },
  {
-  "name": "Date.parse: múi giờ thiếu phút, chữ t và z viết thường",
+  "name": "Date.parse: time zone without minutes, lowercase t and z",
   "collection": {
    "item": [
     {
@@ -115,11 +115,11 @@
    "environment": [],
    "globals": []
   },
-  "why": "Bộ đọc ngày của QuickJS nhận múi giờ thiếu phút mà không nhận chữ thường, ngược với V8",
+  "why": "QuickJS date parsing accepts a time zone without minutes but not lowercase letters, unlike V8",
   "postman": {"console":[["log","2024-01-15T10:30:00+07","NaN"],["log","2024-01-15t10:30:00z",1705314600000]]}
  },
  {
-  "name": "Date thành chữ theo giờ của máy",
+  "name": "Date to text in the machine's time",
   "collection": {
    "item": [
     {
@@ -227,7 +227,7 @@
   }
  },
  {
-  "name": "RegExp.$1 và các kết quả của lần khớp gần nhất",
+  "name": "RegExp.$1 and other last-match results",
   "collection": {
    "item": [
     {
@@ -268,7 +268,7 @@
    "environment": [],
    "globals": []
   },
-  "why": "QuickJS không có phần này; dùng kết quả của match hay exec thì chạy được ở cả hai",
+  "why": "QuickJS lacks this; using the result of match or exec works in both",
   "postman": {"console":[["log","12","ab","12-ab","12-ab"]]}
  },
  {
@@ -343,7 +343,7 @@
     }
    ]
   },
-  "newman": "Newman 6.2.3 không có Intl",
+  "newman": "Newman 6.2.3 has no Intl",
   "environment": [],
   "globals": [],
   "expected": {
@@ -372,7 +372,7 @@
   }
  },
  {
-  "name": "Intl múi giờ của máy",
+  "name": "Intl machine time zone",
   "collection": {
    "item": [
     {
@@ -382,7 +382,7 @@
     }
    ]
   },
-  "newman": "Newman 6.2.3 không có Intl",
+  "newman": "Newman 6.2.3 has no Intl",
   "environment": [],
   "globals": [],
   "expected": {
@@ -411,7 +411,7 @@
   }
  },
  {
-  "name": "toLocaleString với nhiều ngôn ngữ và tùy chọn",
+  "name": "toLocaleString with several locales and options",
   "collection": {
    "item": [
     {

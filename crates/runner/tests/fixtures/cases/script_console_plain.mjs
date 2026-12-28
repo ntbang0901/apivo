@@ -1,9 +1,9 @@
-// Giá trị in ra console tới được người đọc với đúng kiểu và đủ nội dung.
+// Printed values reach the reader with the right type and full content.
 import { script } from '../helpers.mjs';
 
 const one = (name, ...lines) => ({ name, collection: { item: [{ name: 'a', event: [script('test', ...lines)], request: '__BASE__/a' }] } });
 
 export default [
-  one('object có message và stack không phải là lỗi', "console.log({ message: 'Not found', stack: 'at x', status: 404 });"),
-  one('object có khóa __proto__ đọc từ JSON', `console.log(JSON.parse('{"a":1,"__proto__":{"x":1}}'));`),
+  one('an object with message and stack is not an error', "console.log({ message: 'Not found', stack: 'at x', status: 404 });"),
+  one('an object with a __proto__ key read from JSON', `console.log(JSON.parse('{"a":1,"__proto__":{"x":1}}'));`),
 ];

@@ -1,6 +1,6 @@
 [
  {
-  "name": "exec là mảng lồng trong mảng vẫn chạy",
+  "name": "exec as nested arrays still runs",
   "collection": {
    "item": [
     {

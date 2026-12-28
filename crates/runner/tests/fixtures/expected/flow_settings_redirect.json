@@ -1,6 +1,6 @@
 [
  {
-  "name": "followRedirects tắt ở collection, bật lại ở request",
+  "name": "followRedirects off on the collection, on again on the request",
   "replies": {"/di":{"status":302,"headers":[["Location","/toi"]]}},
   "collection": {
    "protocolProfileBehavior": {"followRedirects":false},
@@ -60,7 +60,7 @@
   }
  },
  {
-  "name": "cài đặt cho cả lần chạy thua cài đặt trong collection",
+  "name": "run-wide settings lose to settings in the collection",
   "settings": {"followRedirects":false},
   "replies": {"/di":{"status":302,"headers":[["Location","/toi"]]}},
   "collection": {
@@ -136,7 +136,7 @@
   }
  },
  {
-  "name": "maxRedirects vừa đủ thì tới nơi, thiếu một lần là lỗi",
+  "name": "just enough maxRedirects arrives, one fewer fails",
   "replies": {"/1":{"status":302,"headers":[["Location","/2"]]},"/2":{"status":302,"headers":[["Location","/het"]]}},
   "collection": {
    "protocolProfileBehavior": {"maxRedirects":1},
@@ -230,11 +230,11 @@
    "environment": [],
    "globals": []
   },
-  "why": "Postman không đặt mã cho lỗi này",
+  "why": "Postman sets no code for this error",
   "postman": {"networkErrors":[{"item":"0 A","code":null},{"item":"0 C","code":null}]}
  },
  {
-  "name": "followOriginalHttpMethod và removeRefererHeaderOnRedirect đặt ở folder",
+  "name": "followOriginalHttpMethod and removeRefererHeaderOnRedirect set on a folder",
   "replies": {"/a":{"status":302,"headers":[["Location","/toi"]]}},
   "collection": {
    "item": [

@@ -1,4 +1,4 @@
-// Host, Content-Length, Transfer-Encoding và những request phải bị từ chối trước khi gửi.
+// Host, Content-Length, Transfer-Encoding and requests that must be rejected before sending.
 import { script } from '../helpers.mjs';
 
 const url = '__BASE__/a';
@@ -8,17 +8,17 @@ const raw = { mode: 'raw', raw: 'x=1' };
 const hidden = (name, request) => ({ item: [{ name: 'A', protocolProfileBehavior: { disabledSystemHeaders: { [name]: true } }, request: { method: 'GET', url, ...request } }] });
 
 export default [
-  { name: 'header Host gõ tay để trống thì dùng tên máy trong URL', collection: get(h('Host', '')) },
-  { name: 'giá trị header có ký tự điều khiển thì báo lỗi', collection: get(h('X-A', 'a\u0001b')) },
-  { name: 'tắt header Host tự thêm', collection: hidden('host') },
-  { name: 'tắt Content-Length tự thêm khi không có body', collection: hidden('content-length', { method: 'POST' }) },
+  { name: 'an empty typed Host header uses the URL\'s host', collection: get(h('Host', '')) },
+  { name: 'control characters in a header value are an error', collection: get(h('X-A', 'a\u0001b')) },
+  { name: 'turn off the added Host header', collection: hidden('host') },
+  { name: 'turn off the added Content-Length without a body', collection: hidden('content-length', { method: 'POST' }) },
   {
-    name: 'Transfer-Encoding khác chunked vẫn kèm Content-Length',
+    name: 'a Transfer-Encoding other than chunked keeps Content-Length',
     collection: { item: [{ name: 'A', request: { method: 'POST', url, header: [h('Transfer-Encoding', 'identity')], body: raw } }] },
   },
   {
-    name: 'giao thức ws trong request HTTP thì báo lỗi',
-    why: 'Lỗi này của Postman không có mã. Ta gắn mã để script và báo cáo phân biệt được với lỗi khác',
+    name: 'the ws protocol in an HTTP request is an error',
+    why: 'This Postman error has no code. We add one so scripts and reports can tell it apart',
     ours: ({ networkErrors }) => {
       networkErrors[0].code = 'ERR_INVALID_PROTOCOL';
     },

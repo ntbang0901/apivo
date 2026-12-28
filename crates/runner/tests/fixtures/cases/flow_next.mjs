@@ -1,4 +1,4 @@
-// setNextRequest: nhảy tới đâu, khi nào dừng vòng, và giá trị nào thắng khi có nhiều script cùng đặt.
+// setNextRequest: where it jumps, when it ends the iteration, and which value wins when several scripts set it.
 import { script } from '../helpers.mjs';
 
 const get = (name, ...event) => ({ name, event, request: { method: 'GET', url: `__BASE__/${encodeURIComponent(name)}` } });
@@ -9,7 +9,7 @@ const folder = (name, item, ...event) => ({ name, item, event });
 
 export default [
   {
-    name: 'nhảy tới theo tên, qua cả folder khác, rồi đi tiếp từ chỗ mới',
+    name: 'jump by name across folders, then continue from there',
     collection: {
       item: [
         get('A', after(next('F'))),
@@ -21,20 +21,20 @@ export default [
     },
   },
   {
-    name: 'nhảy theo id, id thắng tên',
+    name: 'jump by id, and id beats name',
     collection: {
       item: [
         { id: 'id-a', ...get('A', after(next('id-c'))) },
         { id: 'id-b', ...get('B') },
         { id: 'id-c', ...get('C', after(next('D'), 'console.log(pm.info.requestId);')) },
         { id: 'id-d', ...get('D', after(next(null))) },
-        // Tên của request này trùng id của request khác.
+        // This request's name equals another request's id.
         { id: 'D', ...get('E', after(next('id-d'))) },
       ],
     },
   },
   {
-    name: 'nhảy bằng chính pm.info.requestId để chạy lại request đang chạy',
+    name: 'jump with pm.info.requestId to rerun the current request',
     collection: {
       variable: [{ key: 'lần', value: 0 }],
       item: [
@@ -48,29 +48,29 @@ export default [
     },
   },
   {
-    name: 'null dừng vòng này, vòng sau vẫn chạy',
+    name: 'null ends this iteration, the next still runs',
     iterations: 2,
     collection: { item: [get('A'), folder('F', [get('B', after(next(null))), get('C')]), get('D')] },
   },
   {
-    name: 'tên không có thì dừng vòng này, vòng sau vẫn chạy',
+    name: 'an unknown name ends this iteration, the next still runs',
     iterations: 2,
     warnings: Array(2).fill('setNextRequest chỉ tới "không có" nhưng lần chạy này không có request đó, nên vòng lặp dừng ở đây'),
     collection: { item: [get('A', after(next('không có'))), get('B')] },
   },
   {
-    name: 'tên folder, đường dẫn, sai chữ hoa hay thừa dấu cách đều là tên không có',
+    name: 'a folder name, a path, wrong case or extra spaces are all unknown names',
     data: ['F', 'F/B', 'b', ' B ', 'C'].map((target) => ({ target })),
     collection: {
       item: [get('A', after("pm.execution.setNextRequest(pm.iterationData.get('target'));")), folder('F', [get('B')]), get('C')],
     },
   },
   {
-    name: 'tên trùng thì tới request cuối cùng có tên đó',
+    name: 'with repeated names, jump to the last request of that name',
     collection: { item: [get('A', after(next('X'))), get('X'), folder('F', [get('X'), get('B')]), folder('G', [{ ...get('X'), request: '__BASE__/cuoi' }]), get('C')] },
   },
   {
-    name: 'nhảy lùi tạo vòng lặp, thoát bằng biến đếm',
+    name: 'jumping back makes a loop, left with a counter',
     collection: {
       item: [
         get('A'),
@@ -83,11 +83,11 @@ export default [
     },
   },
   {
-    name: 'đặt trong script trước khi gửi thì request này vẫn gửi rồi mới nhảy',
+    name: 'set in a pre-request script, this request is still sent before jumping',
     collection: { item: [get('A', before(next('C')), after("console.log('đã gửi', pm.response.code);")), get('B'), get('C')] },
   },
   {
-    name: 'script chạy sau thắng script chạy trước',
+    name: 'the later script beats the earlier one',
     collection: {
       event: [
         after("if (['A', 'C'].includes(pm.info.requestName)) pm.execution.setNextRequest('C');"),
@@ -102,7 +102,7 @@ export default [
     },
   },
   {
-    name: 'gọi nhiều lần trong một script thì lần cuối thắng, null cũng tính',
+    name: 'with several calls in one script the last wins, null included',
     data: [{ first: 'C', last: 'D' }, { first: 'D', last: null }, { first: null, last: 'C' }],
     collection: {
       item: [
@@ -114,24 +114,24 @@ export default [
     },
   },
   {
-    name: 'giá trị không phải chữ: undefined là không đặt, giá trị rỗng hay sai là dừng, còn lại đổi ra chữ',
+    name: 'non-text values: undefined sets nothing, empty or falsy stops, the rest become text',
     data: [{}, { v: '' }, { v: 0 }, { v: false }, { v: {} }, { v: 1 }, { v: true }, { v: ['C'] }],
     collection: { item: [get('A', after("pm.execution.setNextRequest(pm.iterationData.get('v'));")), get('B'), get('C'), get('1'), get('true')] },
   },
   {
-    name: 'null đặt trước, script sau không nói gì thì vẫn dừng',
+    name: 'null set earlier still stops when later scripts say nothing',
     collection: { item: [get('A', before(next(null)), after("pm.test('đã gửi', () => pm.response.to.have.status(200));")), get('B')] },
   },
   {
-    name: 'cách gọi cũ postman.setNextRequest',
+    name: 'the legacy call postman.setNextRequest',
     collection: { item: [get('A', after("postman.setNextRequest('C');")), get('B'), get('C', after('postman.setNextRequest(null);')), get('D')] },
   },
   {
-    name: 'script lỗi sau khi đặt thì vẫn nhảy',
+    name: 'a script failing after setting it still jumps',
     collection: { item: [get('A', after(next('C'), 'không_có();')), get('B'), get('C', before(next('E'), "throw new Error('hỏng');")), get('D'), get('E')] },
   },
   {
-    name: 'đặt trong pm.test hỏng và trong setTimeout',
+    name: 'set inside a failing pm.test and inside setTimeout',
     collection: {
       item: [
         get('A', after("pm.test('hỏng', () => { pm.execution.setNextRequest('C'); pm.expect(1).to.equal(2); });")),
@@ -143,16 +143,16 @@ export default [
     },
   },
   {
-    name: 'đặt sau await ở ngoài cùng',
-    newman: 'Newman 6.2.3 không cho await ở ngoài cùng của script',
+    name: 'set after a top-level await',
+    newman: 'Newman 6.2.3 does not allow top-level await in scripts',
     collection: { item: [get('A', after('await new Promise((done) => setTimeout(done, 5));', next('C'))), get('B'), get('C')] },
   },
   {
-    name: 'đặt trong callback của pm.sendRequest',
+    name: 'set inside a pm.sendRequest callback',
     collection: { item: [get('A', before("pm.sendRequest('__BASE__/con', () => pm.execution.setNextRequest('C'));")), get('B'), get('C')] },
   },
   {
-    name: 'request không gửi được vẫn nhảy theo script',
+    name: 'a request that cannot be sent still jumps as the script says',
     collection: {
       item: [
         { ...get('A', before(next('C'))), request: 'http://127.0.0.1:1/' },

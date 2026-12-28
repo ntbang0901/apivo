@@ -1,4 +1,4 @@
-// Script viết theo mọi hình dạng mà file collection cho phép, và script sai ở từng cấp.
+// Scripts written in every shape collection files allow, and broken scripts at each level.
 import { script } from '../helpers.mjs';
 
 const log = (text) => `console.log('${text}');`;
@@ -8,7 +8,7 @@ const get = (name, ...event) => ({ name, event, request: `__BASE__/${name}` });
 
 export default [
   {
-    name: 'exec là chuỗi, mảng, rỗng hay thiếu; script là chuỗi hay mảng',
+    name: 'exec as string, array, empty or missing; script as string or array',
     collection: {
       item: [
         get(
@@ -30,7 +30,7 @@ export default [
     },
   },
   {
-    name: 'event tắt, loại lạ, type lạ, và các khóa mà Postman ghi thêm khi xuất file',
+    name: 'disabled events, unknown listen and type, and keys Postman adds on export',
     collection: {
       item: [
         get(
@@ -45,7 +45,7 @@ export default [
     },
   },
   {
-    name: 'mỗi cấp một lỗi khác nhau, test đứng trước chỗ lỗi vẫn được tính',
+    name: 'a different error per level; tests before the fault still count',
     collection: {
       event: [before(log('C'), "throw new RangeError('C hỏng');"), after("pm.test('C', () => {});", "throw { name: 'Riêng', message: 'object' };")],
       item: [
@@ -65,8 +65,8 @@ export default [
     },
   },
   {
-    name: 'script sai cú pháp ở một cấp không chạy dòng nào, các cấp khác vẫn chạy',
-    why: 'Câu lỗi cú pháp là của QuickJS, không phải V8',
+    name: 'a syntax error on one level runs none of its lines, other levels still run',
+    why: 'Syntax error messages are QuickJS\'s, not V8\'s',
     ours: ({ scriptErrors }) => {
       scriptErrors[0].message = 'variable name expected';
     },

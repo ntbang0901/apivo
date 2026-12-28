@@ -1,7 +1,7 @@
 [
  {
   "stopOnFailure": true,
-  "name": "test hỏng ở script của collection thì script của folder và request không chạy",
+  "name": "a failed test in the collection script stops folder and request scripts",
   "collection": {
    "event": [
     {
@@ -54,7 +54,7 @@
  },
  {
   "stopOnFailure": true,
-  "name": "test hỏng trong script trước thì không gửi request",
+  "name": "a failed test in the pre-request script means no send",
   "collection": {
    "event": [
     {
@@ -91,7 +91,7 @@
  },
  {
   "stopOnFailure": true,
-  "name": "script trước bị lỗi thì không gửi request",
+  "name": "a failing pre-request script means no send",
   "collection": {
    "item": [
     {
@@ -122,7 +122,7 @@
  },
  {
   "stopOnFailure": true,
-  "name": "script sau bị lỗi thì script cấp dưới không chạy",
+  "name": "a failing post-response script stops the scripts below it",
   "collection": {
    "event": [{"listen":"test","script":{"exec":["không_có();"]}}],
    "item": [
@@ -163,7 +163,7 @@
  },
  {
   "stopOnFailure": true,
-  "name": "request không gửi được thì dừng",
+  "name": "an unsendable request stops the run",
   "collection": {
    "event": [{"listen":"test","script":{"exec":["console.log('collection');"]}}],
    "item": [

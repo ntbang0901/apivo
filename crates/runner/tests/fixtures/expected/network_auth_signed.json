@@ -1,6 +1,6 @@
 [
  {
-  "name": "hawk: ext, app, dlg và mã băm của body",
+  "name": "hawk: ext, app, dlg and body hash",
   "collection": {
    "event": [
     {
@@ -107,7 +107,7 @@
   }
  },
  {
-  "name": "hawk: mã băm của body form tính cả Content-Type",
+  "name": "hawk: the body hash of a form includes Content-Type",
   "collection": {
    "event": [{"listen":"test","script":{"exec":["console.log(pm.info.requestName, pm.request.headers.get('Authorization'));"]}}],
    "item": [
@@ -155,7 +155,7 @@
    "environment": [],
    "globals": []
   },
-  "why": "Chuẩn Hawk băm Content-Type cùng với body. Postman băm lúc chưa đặt Content-Type nên server kiểm sẽ thấy sai",
+  "why": "The Hawk standard hashes Content-Type with the body. Postman hashes before setting it, so a checking server sees a mismatch",
   "postman": {
    "console": [
     [
@@ -167,7 +167,7 @@
   }
  },
  {
-  "name": "oauth1: realm, callback, verifier, mã băm của body, body form",
+  "name": "oauth1: realm, callback, verifier, body hash, form body",
   "collection": {
    "event": [{"listen":"test","script":{"exec":["console.log(pm.info.requestName, pm.request.headers.get('Authorization'));"]}}],
    "item": [
@@ -336,7 +336,7 @@
   }
  },
  {
-  "name": "oauth1: đặt tham số vào header, URL hoặc body form",
+  "name": "oauth1: parameters in the header, URL or form body",
   "collection": {
    "item": [
     {
@@ -499,7 +499,7 @@
   }
  },
  {
-  "name": "hawk, oauth1: ô chưa chọn và ô bật tắt chứa chữ \"false\"",
+  "name": "hawk, oauth1: unselected fields and toggles holding the text \"false\"",
   "collection": {
    "event": [
     {
@@ -744,7 +744,7 @@
    "environment": [],
    "globals": []
   },
-  "why": "Chưa chọn cách ký thì Postman gửi chữ ký server không kiểm được, còn chữ \"false\" thì Postman coi là bật",
+  "why": "With no signature method chosen Postman sends a signature the server cannot check, and treats the text \"false\" as on",
   "postman": {
    "console": [
     ["log","A","","undefined"],
@@ -794,7 +794,7 @@
   }
  },
  {
-  "name": "oauth1: body form gõ tay cũng được đưa vào chữ ký",
+  "name": "oauth1: a hand-typed form body is signed too",
   "collection": {
    "event": [
     {
@@ -882,7 +882,7 @@
    "environment": [],
    "globals": []
   },
-  "why": "RFC 5849 mục 3.4.1.3.1 tính mọi body có Content-Type urlencoded, không riêng body do app dựng",
+  "why": "RFC 5849 section 3.4.1.3.1 covers any body with urlencoded Content-Type, not only app-built ones",
   "postman": {
    "console": [
     [
@@ -901,7 +901,7 @@
   }
  },
  {
-  "name": "edgegrid: ký body của POST, header được chọn và host trong baseURL",
+  "name": "edgegrid: signs a POST body, chosen headers and the host in baseURL",
   "collection": {
    "event": [{"listen":"test","script":{"exec":["console.log(pm.info.requestName, pm.request.headers.get('Authorization'));"]}}],
    "item": [

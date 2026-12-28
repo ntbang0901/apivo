@@ -1,6 +1,6 @@
 [
  {
-  "name": "trống hoặc thiếu Location thì dừng ở đó",
+  "name": "an empty or missing Location stops there",
   "replies": {
    "/x/y/0": {"status":302,"headers":[["Location",""]],"body":"đã chuyển"},
    "/x/y/1": {"status":302,"headers":[],"body":"đã chuyển"},
@@ -64,7 +64,7 @@
   }
  },
  {
-  "name": "Location ngoài 3xx thì không đi theo",
+  "name": "Location outside 3xx is not followed",
   "replies": {
    "/a": {"status":200,"headers":[["Location","/b"]],"body":"a"},
    "/c": {"status":201,"headers":[["location","/b"]],"body":"c"},

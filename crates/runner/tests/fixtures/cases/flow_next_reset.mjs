@@ -1,4 +1,4 @@
-// setNextRequest(undefined) bỏ lời gọi trước đó, kể cả lời gọi ở script trước của cùng request.
+// setNextRequest(undefined) cancels the earlier call, including one in an earlier script of the same request.
 import { script } from '../helpers.mjs';
 
 const flow = (name, ...events) => ({
@@ -7,17 +7,17 @@ const flow = (name, ...events) => ({
 });
 
 export default [
-  flow('null rồi undefined trong một script', script('test', 'pm.execution.setNextRequest(null); pm.execution.setNextRequest(undefined);')),
-  flow('tên rồi gọi không đối số', script('test', "pm.execution.setNextRequest('C'); pm.execution.setNextRequest();")),
-  flow('đặt ở script trước, bỏ ở script sau', script('prerequest', 'pm.execution.setNextRequest(null);'), script('test', 'pm.execution.setNextRequest(undefined);')),
-  flow('bỏ ở script trước, đặt ở script sau', script('prerequest', 'postman.setNextRequest(undefined);'), script('test', "postman.setNextRequest('C');")),
+  flow('null then undefined in one script', script('test', 'pm.execution.setNextRequest(null); pm.execution.setNextRequest(undefined);')),
+  flow('a name then a call without arguments', script('test', "pm.execution.setNextRequest('C'); pm.execution.setNextRequest();")),
+  flow('set in the pre-request script, cleared in the post-response one', script('prerequest', 'pm.execution.setNextRequest(null);'), script('test', 'pm.execution.setNextRequest(undefined);')),
+  flow('cleared in the pre-request script, set in the post-response one', script('prerequest', 'postman.setNextRequest(undefined);'), script('test', "postman.setNextRequest('C');")),
   {
-    name: 'script của collection đặt null, script của request gọi undefined',
+    name: 'the collection script sets null, the request script passes undefined',
     collection: {
       event: [script('test', 'pm.execution.setNextRequest(null);')],
       item: [{ name: 'A', event: [script('test', 'pm.execution.setNextRequest(undefined);')], request: '__BASE__/a' }, { name: 'B', request: '__BASE__/b' }],
     },
   },
-  flow('chỉ có undefined', script('test', 'postman.setNextRequest(undefined);')),
-  flow('script sau không gọi thì lời gọi trước còn nguyên', script('prerequest', "postman.setNextRequest('C');"), script('test', 'pm.test("a", () => {});')),
+  flow('only undefined', script('test', 'postman.setNextRequest(undefined);')),
+  flow('when the later script calls nothing the earlier call stands', script('prerequest', "postman.setNextRequest('C');"), script('test', 'pm.test("a", () => {});')),
 ];

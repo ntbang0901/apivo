@@ -1,6 +1,6 @@
 [
  {
-  "name": "bỏ url thì không gửi",
+  "name": "without a url nothing is sent",
   "collection": {
    "item": [
     {
@@ -53,7 +53,7 @@
    "environment": [],
    "globals": []
   },
-  "why": "Postman không có mã lỗi cho URL trống; s1post ghi rõ lý do không gửi",
+  "why": "Postman has no error code for an empty URL; s1post says why it was not sent",
   "postman": {
    "networkErrors": [
     {"item":"0 pm.request.url = '';","code":null},
@@ -63,7 +63,7 @@
   }
  },
  {
-  "name": "bỏ method thì gửi GET",
+  "name": "without a method GET is sent",
   "collection": {
    "item": [
     {
@@ -131,7 +131,7 @@
   }
  },
  {
-  "name": "bỏ headers thì mất hết header đã gõ",
+  "name": "removing headers removes every typed header",
   "collection": {
    "item": [
     {
@@ -250,7 +250,7 @@
   }
  },
  {
-  "name": "body: null và chuỗi rỗng thì bỏ, undefined và delete thì giữ",
+  "name": "body: null and empty string remove it, undefined and delete keep it",
   "collection": {
    "item": [
     {
@@ -370,7 +370,7 @@
   }
  },
  {
-  "name": "gán auth bằng giá trị rỗng thì vẫn giữ auth cũ",
+  "name": "assigning an empty auth keeps the old one",
   "collection": {
    "item": [
     {
@@ -473,7 +473,7 @@
   }
  },
  {
-  "name": "header script thêm thay cho header cùng tên khác chữ hoa thường, ở đúng chỗ cũ",
+  "name": "a script header replaces a same-named one of another case, in its old position",
   "collection": {
    "item": [
     {
@@ -638,7 +638,7 @@
   }
  },
  {
-  "name": "chèn header ở vị trí không có và gộp danh sách",
+  "name": "insert a header at a missing position and merge lists",
   "collection": {
    "item": [
     {

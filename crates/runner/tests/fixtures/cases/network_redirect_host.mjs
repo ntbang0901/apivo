@@ -1,7 +1,7 @@
-// Redirect trong cùng host và sang host khác: header, cookie, xác thực nào còn đi theo.
+// Redirects within a host and to another: which headers, cookies and auth still follow.
 import { script } from '../helpers.mjs';
 
-// Server chỉ nghe ở 127.0.0.1, nhưng "localhost" cũng tới đó và được tính là host khác.
+// The server only listens on 127.0.0.1, but "localhost" reaches it too and counts as another host.
 const before = script(
   'prerequest',
   "pm.variables.set('local', '__BASE__'.replace('127.0.0.1', 'localhost'));",
@@ -17,7 +17,7 @@ const typed = headers({ 'X-Toi': '1', Accept: 'application/json', Authorization:
 const text = { mode: 'raw', raw: 'xin chào' };
 const keep = { followAuthorizationHeader: true };
 
-/** /cung đi tiếp trong cùng host; /khac gửi từ localhost rồi sang 127.0.0.1. */
+/** /cung continues on the same host; /khac is sent from localhost and moves to 127.0.0.1. */
 const replies = {
   '/cung': to(302, '/dich'),
   '/khac': to(302, '__BASE__/dich'),
@@ -32,24 +32,24 @@ const run = (more, ...item) => ({ collection: { event: [before], ...more, item }
 
 export default [
   {
-    name: 'header gõ tay, cùng host thì giữ hết',
+    name: 'typed headers on the same host are all kept',
     replies: only('/cung', '/cung307'),
     ...run({}, same({ header: typed }), same({ method: 'POST', header: typed, body: text }, '/cung307')),
   },
   {
-    name: 'header gõ tay, khác host thì bỏ Authorization và Cookie',
-    newman: 'Newman 6.2.3 vẫn gửi Cookie gõ tay sang host khác',
+    name: 'typed headers on another host drop Authorization and Cookie',
+    newman: 'Newman 6.2.3 still sends a typed Cookie to another host',
     replies: only('/khac', '/khac307'),
     ...run({}, other({ header: typed }), other({ method: 'POST', header: typed, body: text }, '/khac307')),
   },
   {
-    name: 'followAuthorizationHeader giữ Authorization khi sang host khác',
+    name: 'followAuthorizationHeader keeps Authorization on another host',
     replies: only('/khac'),
     ...run({ protocolProfileBehavior: keep }, other({ header: headers({ Authorization: 'tay' }) }), other({ auth: basic })),
   },
-  { name: 'auth basic và bearer', replies: only('/cung', '/khac'), ...run({ auth: basic }, same(), other(), other({ auth: auth('bearer', { token: 'tk' }) })) },
+  { name: 'basic and bearer auth', replies: only('/cung', '/khac'), ...run({ auth: basic }, same(), other(), other({ auth: auth('bearer', { token: 'tk' }) })) },
   {
-    name: 'auth apikey: header vẫn sang host khác, query thì không lặp lại',
+    name: 'apikey auth: the header goes to the other host, the query is not repeated',
     replies: only('/cung', '/khac'),
     ...run(
       {},
@@ -58,7 +58,7 @@ export default [
     ),
   },
   {
-    name: 'digest: sang host khác rồi mới bị hỏi thì vẫn trả lời, đã ký rồi mới sang thì không gửi theo',
+    name: 'digest: challenged after moving to another host it answers, signed before moving it does not carry over',
     replies: {
       '/a': to(302, '__BASE__/hoi'),
       '/hoi': [{ status: 401, headers: [['WWW-Authenticate', 'Digest realm="r", nonce="n1"']] }, arrived],
@@ -68,18 +68,18 @@ export default [
     ...run({}, ...['/a', '/b'].map((path) => other({ auth: auth('digest', { username: 'u', password: 'p' }) }, path))),
   },
   {
-    name: 'sang host khác rồi quay lại thì Authorization đã mất hẳn',
+    name: 'going to another host and back loses Authorization for good',
     replies: { '/khac': to(302, '__BASE__/ve'), '/ve': to(302, '/dich'), '/dich': arrived },
     ...run({}, other({ header: headers({ Authorization: 'tay', 'X-Toi': '1' }) })),
   },
   {
-    name: 'Host gõ tay',
+    name: 'typed Host',
     replies: only('/cung', '/khac'),
     ...run({}, same({ header: headers({ Host: 'gia.vn', 'X-Toi': '1' }) }), other({ header: headers({ Host: 'gia.vn' }) })),
   },
   {
-    name: 'tên và mật khẩu trong URL thành Authorization, đi theo như auth basic',
-    why: 'RFC 9110 mục 10.1.3 cấm Referer mang tên và mật khẩu. Postman gửi cả hai',
+    name: 'user and password in the URL become Authorization, travelling like basic auth',
+    why: 'RFC 9110 section 10.1.3 forbids a Referer with user and password. Postman sends both',
     ours: ({ requests }) => {
       for (const { headers: sent } of requests) {
         const referer = sent.find(([name]) => name === 'Referer');

@@ -1,6 +1,6 @@
 [
  {
-  "name": "URL trống hoặc sai cổng thì script sau vẫn chạy",
+  "name": "with an empty URL or bad port the post-response script still runs",
   "replies": {"/b":{"body":"xong"},"/c":{"body":"xong"}},
   "collection": {
    "event": [
@@ -51,11 +51,11 @@
    "environment": [],
    "globals": []
   },
-  "why": "Chỉ khác cách gọi tên lỗi: Postman thử gửi rồi mới có mã của Node, hoặc không có mã nào",
+  "why": "Only the error names differ: Postman tries to send before getting Node's code, or has none",
   "postman": {"networkErrors":[{"item":"0 A","code":null},{"item":"0 B","code":"ERR_SOCKET_BAD_PORT"}]}
  },
  {
-  "name": "URL sai cổng thì setNextRequest trong script sau vẫn có hiệu lực",
+  "name": "with a bad port, setNextRequest in the post-response script still applies",
   "replies": {"/b":{"body":"xong"},"/c":{"body":"xong"}},
   "collection": {
    "item": [
@@ -99,7 +99,7 @@
    "environment": [],
    "globals": []
   },
-  "why": "Chỉ khác cách gọi tên lỗi: Postman thử gửi rồi mới có mã của Node, hoặc không có mã nào",
+  "why": "Only the error names differ: Postman tries to send before getting Node's code, or has none",
   "postman": {"networkErrors":[{"item":"0 A","code":"ERR_SOCKET_BAD_PORT"}]}
  }
 ]

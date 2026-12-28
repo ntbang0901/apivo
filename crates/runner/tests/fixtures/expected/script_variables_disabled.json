@@ -1,6 +1,6 @@
 [
  {
-  "name": "unset chỉ bỏ biến đang bật",
+  "name": "unset only removes enabled variables",
   "environment": [
    {"key":"on","value":"1"},
    {"key":"off","value":"2","disabled":true},
@@ -98,7 +98,7 @@
   }
  },
  {
-  "name": "clear giữ lại biến đang tắt",
+  "name": "clear keeps disabled variables",
   "environment": [
    {"key":"on","value":"1"},
    {"key":"off","value":"2","disabled":true},
@@ -196,7 +196,7 @@
   }
  },
  {
-  "name": "clear rồi đặt lại",
+  "name": "clear then set again",
   "environment": [
    {"key":"on","value":"1"},
    {"key":"off","value":"2","disabled":true},
@@ -309,7 +309,7 @@
   }
  },
  {
-  "name": "đặt một biến đang tắt thì thêm biến mới",
+  "name": "setting a disabled variable adds a new one",
   "environment": [
    {"key":"on","value":"1"},
    {"key":"off","value":"2","disabled":true},
@@ -428,7 +428,7 @@
   }
  },
  {
-  "name": "xóa rồi đặt lại, có biến mới xen giữa",
+  "name": "delete and set again with a new variable in between",
   "environment": [
    {"key":"on","value":"1"},
    {"key":"off","value":"2","disabled":true},

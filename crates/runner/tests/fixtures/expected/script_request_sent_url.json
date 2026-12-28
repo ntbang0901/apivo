@@ -1,6 +1,6 @@
 [
  {
-  "name": "url có biến, chữ có dấu, dấu cách, dấu ngoặc: script thấy bản đã mã hóa như trên dây",
+  "name": "url with variables, accents, spaces, brackets: scripts see the encoded form as on the wire",
   "environment": [{"key":"base","value":"__BASE__"},{"key":"x","value":"Hoa Lê"}],
   "collection": {
    "item": [
@@ -91,7 +91,7 @@
   }
  },
  {
-  "name": "khóa API gắn vào query cũng nằm trong url",
+  "name": "an API key added to the query is in the url too",
   "collection": {
    "auth": {
     "type": "apikey",

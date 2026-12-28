@@ -1,7 +1,7 @@
-// Giá trị đủ kiểu đặt vào biến rồi đọc ra ở script, ở {{biến}} và ở request sau.
+// Values of every type put into variables and read in scripts, {{variables}} and later requests.
 import { script } from '../helpers.mjs';
 
-// Mỗi ca một request, script chạy sau khi có response, trừ khi ghi rõ là trước.
+// One request per case; the script runs after the response unless stated.
 const one = (name, exec, { reply, before, next, ...rest } = {}) => ({
   name,
   ...rest,
@@ -16,5 +16,5 @@ const one = (name, exec, { reply, before, next, ...rest } = {}) => ({
 });
 
 export default [
-  one('thứ tự biến sau khi đặt lại', "pm.environment.set('b', 'mới'); pm.environment.unset('a'); pm.environment.set('a', 'cuối');", { environment: { a: 1, b: 2, c: 3 } }),
+  one('variable order after resetting', "pm.environment.set('b', 'mới'); pm.environment.unset('a'); pm.environment.set('a', 'cuối');", { environment: { a: 1, b: 2, c: 3 } }),
 ];

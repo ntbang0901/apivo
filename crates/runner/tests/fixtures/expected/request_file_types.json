@@ -1,6 +1,6 @@
 [
  {
-  "name": "Content-Type theo đuôi file: xml và họ hàng",
+  "name": "Content-Type by extension: xml and relatives",
   "files": {"f.xml":"x","f.xsd":"x","f.xsl":"x","f.wsdl":"x"},
   "collection": {
    "item": [
@@ -103,7 +103,7 @@
   }
  },
  {
-  "name": "Content-Type theo đuôi file: js, yaml, toml",
+  "name": "Content-Type by extension: js, yaml, toml",
   "files": {"f.js":"x","f.yaml":"x","f.yml":"x","f.toml":"x"},
   "collection": {
    "item": [
@@ -202,7 +202,7 @@
   }
  },
  {
-  "name": "Content-Type theo đuôi file: ảnh, âm thanh, phông chữ",
+  "name": "Content-Type by extension: images, audio, fonts",
   "files": {"f.ico":"x","f.psd":"x","f.wav":"x","f.m4a":"x","f.aac":"x","f.flac":"x","f.woff":"x","f.otf":"x"},
   "collection": {
    "item": [
@@ -385,7 +385,7 @@
   }
  },
  {
-  "name": "Content-Type theo đuôi file: file nén, chứng chỉ",
+  "name": "Content-Type by extension: archives, certificates",
   "files": {"f.rar":"x","f.tgz":"x","f.cer":"x"},
   "collection": {
    "item": [
@@ -468,7 +468,7 @@
   }
  },
  {
-  "name": "Content-Type theo đuôi file: các đuôi ít gặp",
+  "name": "Content-Type by extension: uncommon ones",
   "files": {
    "f.aif": "x",
    "f.aifc": "x",

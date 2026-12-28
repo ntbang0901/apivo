@@ -1,4 +1,4 @@
-// Script chạy sau khi gửi nhìn pm.request và biến request kiểu cũ: phải thấy đúng cái đã gửi, đã thay biến.
+// Post-response scripts look at pm.request and the legacy request variable: they must see what was sent, substituted.
 import { script } from '../helpers.mjs';
 
 const see = (name, code, request, ...before) => ({
@@ -17,12 +17,12 @@ const environment = { base: '__BASE__', x: 'Hoa Lê' };
 
 export default [
   {
-    name: 'url không có gì phải mã hóa',
+    name: 'a url with nothing to encode',
     environment,
     collection: { item: [see('a', url, '__BASE__/a/b?q=1&r='), see('b', url, '{{base}}/a?q={{base}}')] },
   },
   {
-    name: 'url có biến đường dẫn và ô query đang tắt',
+    name: 'a url with path variables and a disabled query param',
     environment,
     collection: {
       item: [
@@ -40,7 +40,7 @@ export default [
     },
   },
   {
-    name: 'method, header đã gõ và body sau khi thay biến',
+    name: 'method, typed headers and body after substitution',
     environment,
     collection: {
       item: [
@@ -72,8 +72,8 @@ export default [
     },
   },
   {
-    name: 'script thấy cả Content-Type tự thêm cho urlencoded và form-data',
-    why: 'Postman thiếu đúng header này trong pm.request.headers dù trên dây có gửi',
+    name: 'scripts also see the Content-Type added for urlencoded and form-data',
+    why: 'Postman lacks exactly this header in pm.request.headers although it goes on the wire',
     ours: ({ console }) => {
       console[0][1] = 'application/x-www-form-urlencoded';
       console[1][1] = 'multipart/form-data';
@@ -89,7 +89,7 @@ export default [
     },
   },
   {
-    name: 'script sau khi gửi sửa pm.request thì không đổi request nào, và gửi lại được chính pm.request',
+    name: 'post-response edits to pm.request change no request, and pm.request itself can be resent',
     environment,
     collection: {
       auth: { type: 'bearer', bearer: [{ key: 'token', value: 'chung' }] },

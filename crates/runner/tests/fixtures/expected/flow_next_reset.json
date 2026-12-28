@@ -1,6 +1,6 @@
 [
  {
-  "name": "null rồi undefined trong một script",
+  "name": "null then undefined in one script",
   "collection": {
    "item": [
     {
@@ -64,7 +64,7 @@
   }
  },
  {
-  "name": "tên rồi gọi không đối số",
+  "name": "a name then a call without arguments",
   "collection": {
    "item": [
     {
@@ -126,7 +126,7 @@
   }
  },
  {
-  "name": "đặt ở script trước, bỏ ở script sau",
+  "name": "set in the pre-request script, cleared in the post-response one",
   "collection": {
    "item": [
     {
@@ -169,7 +169,7 @@
   }
  },
  {
-  "name": "bỏ ở script trước, đặt ở script sau",
+  "name": "cleared in the pre-request script, set in the post-response one",
   "collection": {
    "item": [
     {
@@ -223,7 +223,7 @@
   }
  },
  {
-  "name": "script của collection đặt null, script của request gọi undefined",
+  "name": "the collection script sets null, the request script passes undefined",
   "collection": {
    "event": [{"listen":"test","script":{"exec":["pm.execution.setNextRequest(null);"]}}],
    "item": [
@@ -263,7 +263,7 @@
   }
  },
  {
-  "name": "chỉ có undefined",
+  "name": "only undefined",
   "collection": {
    "item": [
     {
@@ -325,7 +325,7 @@
   }
  },
  {
-  "name": "script sau không gọi thì lời gọi trước còn nguyên",
+  "name": "when the later script calls nothing the earlier call stands",
   "collection": {
    "item": [
     {

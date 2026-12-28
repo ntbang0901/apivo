@@ -1,6 +1,6 @@
 [
  {
-  "name": "sau khi gửi, pm.request.url có cả tham số do xác thực thêm vào",
+  "name": "after sending, pm.request.url includes params auth added",
   "collection": {
    "event": [{"listen":"test","script":{"exec":["console.log(pm.request.url.toString(), pm.request.url.query.toObject());"]}}],
    "item": [

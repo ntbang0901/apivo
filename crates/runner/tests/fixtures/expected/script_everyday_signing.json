@@ -1,6 +1,6 @@
 [
  {
-  "name": "ký HMAC SHA256 trên body và thời gian",
+  "name": "HMAC SHA256 signature over body and time",
   "environment": [{"key":"secret","value":"bí mật"},{"key":"ts","value":"1700000000000"},{"key":"id","value":7}],
   "replies": {},
   "collection": {
@@ -61,7 +61,7 @@
   }
  },
  {
-  "name": "ký kiểu cổng thanh toán: xếp tham số, mã hóa URL, SHA512",
+  "name": "payment gateway style signature: sort parameters, URL encode, SHA512",
   "replies": {},
   "collection": {
    "item": [
@@ -112,7 +112,7 @@
   }
  },
  {
-  "name": "ký kiểu ví điện tử rồi viết lại body",
+  "name": "e-wallet style signature, then rewrite the body",
   "replies": {},
   "collection": {
    "item": [
@@ -162,7 +162,7 @@
   }
  },
  {
-  "name": "ký bằng khóa base64, chữ ký base64",
+  "name": "sign with a base64 key, base64 signature",
   "replies": {},
   "collection": {
    "item": [
@@ -211,7 +211,7 @@
   }
  },
  {
-  "name": "tự ghép token ba phần ký HS256",
+  "name": "assemble a three-part HS256 token",
   "replies": {},
   "collection": {
    "item": [
@@ -311,7 +311,7 @@
   }
  },
  {
-  "name": "AES: mã hóa body, giải mã response",
+  "name": "AES: encrypt the body, decrypt the response",
   "replies": {"/a":{"headers":[["Content-Type","application/json"]],"body":{"data":"Rz8HEbLCi0VbNJaPmCVzTg=="}}},
   "collection": {
    "item": [
@@ -369,7 +369,7 @@
   }
  },
  {
-  "name": "CryptoJS: các hàm băm khác",
+  "name": "CryptoJS: other hashes",
   "replies": {},
   "collection": {
    "item": [
@@ -437,7 +437,7 @@
   }
  },
  {
-  "name": "CryptoJS: giải mã chuỗi mã hóa bằng mật khẩu",
+  "name": "CryptoJS: decrypt a password-encrypted string",
   "replies": {},
   "collection": {
    "item": [
@@ -485,7 +485,7 @@
   }
  },
  {
-  "name": "Basic auth tự ghép, có chữ ngoài ASCII",
+  "name": "hand-built Basic auth with non-ASCII characters",
   "environment": [{"key":"user","value":"an"},{"key":"pass","value":"mật:khẩu"}],
   "replies": {},
   "collection": {
@@ -534,7 +534,7 @@
   }
  },
  {
-  "name": "mã băm của body dạng urlencoded",
+  "name": "hash of a urlencoded body",
   "environment": [{"key":"v","value":"1 2"}],
   "replies": {},
   "collection": {

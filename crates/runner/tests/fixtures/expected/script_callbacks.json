@@ -1,6 +1,6 @@
 [
  {
-  "name": "ném lỗi ở ngoài cùng khi còn timer đang chờ",
+  "name": "an error at top level while timers are pending",
   "collection": {
    "item": [
     {
@@ -71,7 +71,7 @@
   }
  },
  {
-  "name": "ném lỗi ở ngoài cùng khi còn request con đang bay",
+  "name": "an error at top level while a sub-request is in flight",
   "collection": {
    "item": [
     {
@@ -145,7 +145,7 @@
   }
  },
  {
-  "name": "nhiều lỗi nối tiếp",
+  "name": "several errors in a row",
   "collection": {
    "item": [
     {
@@ -211,7 +211,7 @@
    "environment": [{"key":"x","value":"còn"}],
    "globals": []
   },
-  "why": "Một script chỉ có một lỗi, các lỗi sau in ra console kèm chỗ xảy ra",
+  "why": "A script has one error; later ones are printed to the console with their location",
   "postman": {
    "console": [["log","ba"],["log","B","còn"]],
    "scriptErrors": [
@@ -222,7 +222,7 @@
   }
  },
  {
-  "name": "ném thứ không phải Error ở ngoài cùng",
+  "name": "throwing a non-Error at top level",
   "collection": {
    "item": [
     {
@@ -329,7 +329,7 @@
    "environment": [],
    "globals": []
   },
-  "why": "Postman coi throw null và throw undefined như không có lỗi",
+  "why": "Postman treats throw null and throw undefined as no error",
   "postman": {
    "scriptErrors": [
     {"item":"0 A","name":"Error","message":"chỉ là chữ"},
@@ -340,7 +340,7 @@
   }
  },
  {
-  "name": "ném thứ không phải Error trong pm.test",
+  "name": "throwing a non-Error inside pm.test",
   "collection": {
    "item": [
     {
@@ -359,7 +359,7 @@
     }
    ]
   },
-  "newman": "Newman 6.2.3 tính throw null trong pm.test là đạt",
+  "newman": "Newman 6.2.3 counts throw null inside pm.test as passed",
   "environment": [],
   "globals": [],
   "expected": {
@@ -391,7 +391,7 @@
    "environment": [],
    "globals": []
   },
-  "why": "Postman báo test hỏng mà không kèm lỗi nào",
+  "why": "Postman reports a failed test without any error",
   "postman": {
    "tests": [
     {"item":"0 A","name":"chữ","status":"failed","error":{"name":"Error","message":"chỉ là chữ"}},
@@ -402,7 +402,7 @@
   }
  },
  {
-  "name": "kiểm trong callback của pm.sendRequest lồng trong pm.test, kiểm hỏng",
+  "name": "an assertion in a pm.sendRequest callback nested in pm.test fails",
   "collection": {
    "item": [
     {
@@ -426,7 +426,7 @@
     }
    ]
   },
-  "newman": "Newman 6.2.3 báo lỗi của lần gọi callback đầu, runtime mới báo lỗi của lần gọi thứ hai",
+  "newman": "Newman 6.2.3 reports the first callback call's error, the newer runtime the second call's",
   "environment": [],
   "globals": [],
   "expected": {
@@ -483,14 +483,14 @@
    "environment": [],
    "globals": []
   },
-  "why": "Hàm ném lỗi thì Postman gọi nó lần nữa với chính lỗi đó, nên lỗi báo ra là của lần gọi thứ hai. Test quên gọi done thì mất hẳn khỏi kết quả",
+  "why": "When the function throws, Postman calls it again with that error, so the reported error is from the second call. A test forgetting done disappears from the results",
   "postman": {
    "tests": [{"item":"0 A","name":"sau","status":"passed","error":null}],
    "scriptErrors": [{"item":"0 A","name":"TypeError","message":"Cannot read properties of undefined (reading 'code')"}]
   }
  },
  {
-  "name": "kiểm trong callback có bắt lỗi rồi done(err)",
+  "name": "an assertion in a callback catching the error then done(err)",
   "collection": {
    "item": [
     {
@@ -555,7 +555,7 @@
   }
  },
  {
-  "name": "kiểm trong callback không có done",
+  "name": "an assertion in a callback without done",
   "collection": {
    "item": [
     {
@@ -574,7 +574,7 @@
     }
    ]
   },
-  "newman": "Newman 6.2.3 báo lỗi của lần gọi callback đầu, runtime mới báo lỗi của lần gọi thứ hai",
+  "newman": "Newman 6.2.3 reports the first callback call's error, the newer runtime the second call's",
   "environment": [],
   "globals": [],
   "expected": {
@@ -612,11 +612,11 @@
    "environment": [],
    "globals": []
   },
-  "why": "Hàm ném lỗi thì Postman gọi nó lần nữa với chính lỗi đó, nên lỗi báo ra là của lần gọi thứ hai",
+  "why": "When the function throws, Postman calls it again with that error, so the reported error is from the second call",
   "postman": {"scriptErrors":[{"item":"0 A","name":"TypeError","message":"Cannot read properties of undefined (reading 'code')"}]}
  },
  {
-  "name": "setNextRequest trong timer muộn",
+  "name": "setNextRequest in a late timer",
   "collection": {
    "item": [
     {
@@ -672,7 +672,7 @@
   }
  },
  {
-  "name": "setNextRequest rồi ném lỗi",
+  "name": "setNextRequest then throw",
   "collection": {
    "item": [
     {
@@ -723,7 +723,7 @@
   }
  },
  {
-  "name": "skipRequest trong callback của pm.sendRequest",
+  "name": "skipRequest in a pm.sendRequest callback",
   "collection": {
    "item": [
     {
@@ -786,7 +786,7 @@
   }
  },
  {
-  "name": "sửa request trong callback muộn",
+  "name": "edit the request in a late callback",
   "replies": {"/token":{"headers":[["Content-Type","application/json"]],"body":{"t":"T-9"}}},
   "collection": {
    "item": [
@@ -848,7 +848,7 @@
   }
  },
  {
-  "name": "setInterval dừng sau ba nhịp, kiểm ở nhịp cuối",
+  "name": "setInterval stops after three ticks, assert on the last",
   "collection": {
    "item": [
     {
@@ -911,7 +911,7 @@
   }
  },
  {
-  "name": "biến đặt trong lúc request con đang bay",
+  "name": "variables set while a sub-request is in flight",
   "collection": {
    "item": [
     {
@@ -985,7 +985,7 @@
   }
  },
  {
-  "name": "lỗi trong callback của jar.set",
+  "name": "an error in a jar.set callback",
   "collection": {
    "item": [
     {
@@ -1049,7 +1049,7 @@
   }
  },
  {
-  "name": "Promise.then ném lỗi rồi catch, finally",
+  "name": "Promise.then throws, then catch and finally",
   "collection": {
    "item": [
     {
@@ -1112,7 +1112,7 @@
   }
  },
  {
-  "name": "Promise.all có một lỗi, allSettled và race",
+  "name": "Promise.all with one failure, allSettled and race",
   "collection": {
    "item": [
     {
@@ -1159,7 +1159,7 @@
   }
  },
  {
-  "name": "thứ tự: callback, promise, timer lồng nhau",
+  "name": "order: nested callbacks, promises, timers",
   "collection": {
    "item": [
     {
@@ -1217,7 +1217,7 @@
   }
  },
  {
-  "name": "test lồng trong test",
+  "name": "a test inside a test",
   "collection": {
    "item": [
     {
@@ -1275,7 +1275,7 @@
   }
  },
  {
-  "name": "return ở ngoài cùng",
+  "name": "top-level return",
   "collection": {
    "item": [
     {

@@ -1,6 +1,6 @@
 [
  {
-  "name": "thứ tự biến sau khi đặt lại",
+  "name": "variable order after resetting",
   "environment": [{"key":"a","value":1},{"key":"b","value":2},{"key":"c","value":3}],
   "collection": {
    "item": [

@@ -1,10 +1,10 @@
-// Set-Cookie: giữ cookie nào, gửi lại cho đường dẫn nào, theo thứ tự nào.
+// Set-Cookie: which cookies are kept, which paths get them back, in which order.
 import { script } from '../helpers.mjs';
 
 const show = script('test', 'console.log(pm.info.requestName, pm.cookies.toObject());');
 const set = (...values) => ({ headers: values.map((value) => ['Set-Cookie', value]), body: 'xong' });
 const get = (path) => ({ name: path, request: `__BASE__${path}` });
-/** /dat/x/y đặt cookie; các đường dẫn sau cho thấy cookie nào được gửi lại. */
+/** /dat/x/y sets cookies; the following paths show which are sent back. */
 const one = (name, values, paths = ['/dat/x/z'], more = {}) => ({
   name,
   replies: { '/dat/x/y': set(...values), ...Object.fromEntries(paths.map((path) => [path, { body: 'xong' }])) },
@@ -13,7 +13,7 @@ const one = (name, values, paths = ['/dat/x/z'], more = {}) => ({
 });
 
 export default [
-  one('giá trị có nháy, dấu bằng, dấu phẩy, dấu cách, JSON', [
+  one('values with quotes, equals, commas, spaces, JSON', [
     'a=1',
     'b="co nhay"',
     'c=x=y=z',
@@ -24,15 +24,15 @@ export default [
     'h=" "',
     'i=a b',
   ]),
-  one('giá trị trống', ['a=1', 'b='], ['/dat/x/z'], {
-    why: 'pm.cookies.get của Postman trả về chữ "undefined" cho cookie có giá trị trống',
+  one('empty value', ['a=1', 'b='], ['/dat/x/z'], {
+    why: 'Postman\'s pm.cookies.get returns the text "undefined" for an empty cookie',
     ours: ({ console }) =>
       console.forEach(([, , cookies]) => {
         cookies.b = '';
       }),
   }),
   one(
-    'Path: mặc định là thư mục của request, chỉ khớp nguyên từng đoạn',
+    'Path: defaults to the request\'s directory and matches whole segments only',
     [
       'mac-dinh=1',
       'goc=1; Path=/',
@@ -47,7 +47,7 @@ export default [
     ],
     ['/', '/dat', '/dat/', '/dat/x/y/z', '/khac/a', '/datx', '/DAT/x'],
   ),
-  one('Domain: chỉ nhận đúng host đang gọi', [
+  one('Domain: only the host being called is accepted', [
     'a=1; Domain=127.0.0.1',
     'b=1; Domain=.127.0.0.1',
     'c=1; Domain=localhost',
@@ -55,7 +55,7 @@ export default [
     'e=1; Domain=',
     'f=1; Domain=0.0.1',
   ]),
-  one('Expires và Max-Age', [
+  one('Expires and Max-Age', [
     'a=1; Expires=Wed, 09 Jun 2100 10:18:14 GMT',
     'b=1; Expires=Wed, 09 Jun 2021 10:18:14 GMT',
     'c=1; Max-Age=0',
@@ -70,7 +70,7 @@ export default [
     'l=1; Max-Age="5000"',
     'm=1; Max-Age=5000.5',
   ]),
-  one('Secure vẫn gửi qua http tới chính máy mình; HttpOnly, SameSite không chặn', [
+  one('Secure is still sent over http to the local machine; HttpOnly and SameSite do not block', [
     'a=1; Secure',
     'b=1; HttpOnly',
     'c=1; SameSite=Strict',
@@ -82,7 +82,7 @@ export default [
     'i=1; Secure=false',
   ]),
   one(
-    'thứ tự gửi: path dài trước, rồi theo lúc đặt; trùng tên khác path gửi cả hai',
+    'send order: longer paths first, then by creation; same name on different paths sends both',
     [
       'z=1; Path=/',
       'a=1; Path=/dat',
@@ -97,7 +97,7 @@ export default [
     ['/dat/x/z', '/dat', '/z'],
   ),
   {
-    name: 'ghi đè và xóa bằng response sau',
+    name: 'overwrite and delete with a later response',
     replies: {
       '/1': set('a=1; Path=/', 'b=1; Path=/', 'c=1; Path=/'),
       '/2': set('b=2; Path=/'),
@@ -107,26 +107,26 @@ export default [
     },
     collection: { event: [show], item: ['/1', '/2', '/3', '/4', '/5'].map(get) },
   },
-  one('__Secure- và __Host- sai quy tắc thì không nhận', ['__Secure-a=1', '__Host-b=1; Path=/', '__Host-c=1; Secure; Path=/; Domain=127.0.0.1', 'd=1']),
-  one('__Host- thiếu Path thì không nhận', ['__Host-a=1; Secure', 'b=1'], ['/dat/x/z'], {
+  one('__Secure- and __Host- breaking the rules are rejected', ['__Secure-a=1', '__Host-b=1; Path=/', '__Host-c=1; Secure; Path=/; Domain=127.0.0.1', 'd=1']),
+  one('__Host- without Path is rejected', ['__Host-a=1; Secure', 'b=1'], ['/dat/x/z'], {
     replies: { '/dat': set('__Host-a=1; Secure', 'b=1'), '/dat/x': { body: 'xong' } },
     collection: { event: [show], item: ['/dat', '/dat/x'].map(get) },
-    why: 'RFC 6265bis đòi phải viết rõ Path=/. Postman nhận khi thư mục mặc định cũng là /',
+    why: 'RFC 6265bis requires an explicit Path=/. Postman also accepts it when the default directory is /',
     ours: ({ requests, console }) => {
       const cookie = requests[1].headers.find(([name]) => name === 'Cookie');
       cookie[1] = 'b=1';
       console.forEach(([, , cookies]) => delete cookies['__host-a']);
     },
   }),
-  one('cookie viết thẳng tiếng Việt', ['a=bưởi'], ['/dat/x/z'], {
-    why: 'Header response đọc theo UTF-8 thay vì Latin-1. Byte gửi lại cho server thì giống nhau',
+  one('a cookie written directly in Vietnamese', ['a=bưởi'], ['/dat/x/z'], {
+    why: 'Response headers are read as UTF-8 instead of Latin-1. The bytes sent back to the server are the same',
     ours: ({ console }) =>
       console.forEach(([, , cookies]) => {
         cookies.a = 'bưởi';
       }),
   }),
-  one('Expires là ngày không có thật', ['a=1; Expires=Mon, 31 Feb 2022 10:18:14 GMT', 'b=1'], ['/dat/x/z'], {
-    why: 'Postman hiểu 31 Feb là 3 Mar nên coi cookie đã hết hạn. RFC 6265 mục 5.1.1 bắt bỏ qua ngày sai, cookie thành cookie phiên',
+  one('Expires is a date that does not exist', ['a=1; Expires=Mon, 31 Feb 2022 10:18:14 GMT', 'b=1'], ['/dat/x/z'], {
+    why: 'Postman reads 31 Feb as 3 Mar so treats the cookie as expired. RFC 6265 section 5.1.1 requires ignoring invalid dates, making it a session cookie',
     ours: ({ requests, console }) => {
       requests[1].headers.find(([name]) => name === 'Cookie')[1] = 'a=1; b=1';
       console.forEach(([, , cookies]) => {

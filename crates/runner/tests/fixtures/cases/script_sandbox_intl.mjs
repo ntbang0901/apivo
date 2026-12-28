@@ -1,4 +1,4 @@
-// Những gì có sẵn trong sandbox khi chạy thật: hàm của JavaScript, module, thư viện nạp từ biến.
+// What the sandbox offers in a real run: JavaScript functions, modules, libraries loaded from variables.
 import { script } from '../helpers.mjs';
 
 const one = (name, code, extra = {}) => ({
@@ -6,7 +6,7 @@ const one = (name, code, extra = {}) => ({
   collection: { item: [{ name: 'a', event: [script('test', ...code)], request: '__BASE__/a' }] },
   ...extra,
 });
-/** Ghi giá trị của từng biểu thức; biểu thức nào bị lỗi thì ghi tên lỗi và chạy tiếp. */
+/** Logs each expression's value; a failing one logs the error name and carries on. */
 const probe = (...expressions) =>
   expressions.map((code) => {
     const label = JSON.stringify(code);
@@ -15,9 +15,9 @@ const probe = (...expressions) =>
 
 export default [
   {
-    newman: 'Newman 6.2.3 không có Intl',
+    newman: 'Newman 6.2.3 has no Intl',
     ...one(
-      'Intl: số, tiền và ngày theo kiểu Việt Nam',
+      'Intl: numbers, currency and dates the Vietnamese way',
       probe(
         'typeof Intl',
         "new Intl.NumberFormat('vi-VN').format(1234567.5)",
@@ -28,7 +28,7 @@ export default [
     ),
   },
   {
-    ...one('atob từ chối chữ base64 thừa một dấu bằng', probe("atob('YQ=')", "atob('YQ==')")),
-    newman: 'atob của Newman 6.2.3 bỏ qua ký tự sai mà không báo',
+    ...one('atob rejects base64 with an extra equals sign', probe("atob('YQ=')", "atob('YQ==')")),
+    newman: 'Newman 6.2.3 atob silently skips invalid characters',
   },
 ];

@@ -1,4 +1,4 @@
-// setNextRequest: nhảy tới đâu, khi nào dừng vòng, và giá trị nào thắng khi có nhiều script cùng đặt.
+// setNextRequest: where it jumps, when it ends the iteration, and which value wins when several scripts set it.
 import { script } from '../helpers.mjs';
 
 const get = (name, ...event) => ({ name, event, request: { method: 'GET', url: `__BASE__/${encodeURIComponent(name)}` } });
@@ -7,7 +7,7 @@ const next = (target) => `pm.execution.setNextRequest(${JSON.stringify(target)})
 
 export default [
   {
-    name: 'chuỗi rỗng là dừng, kể cả khi có request không tên',
+    name: 'an empty string stops, even when a request has no name',
     collection: { item: [get('A', after(next(''))), get('B'), { ...get(''), request: '__BASE__/khong-ten' }] },
   },
 ];

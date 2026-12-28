@@ -1,4 +1,4 @@
-// Script chạy sau khi gửi nhìn pm.request và biến request kiểu cũ: phải thấy đúng cái đã gửi, đã thay biến.
+// Post-response scripts look at pm.request and the legacy request variable: they must see what was sent, substituted.
 import { script } from '../helpers.mjs';
 
 const see = (name, code, request, ...before) => ({
@@ -16,7 +16,7 @@ const environment = { base: '__BASE__', x: 'Hoa Lê' };
 
 export default [
   {
-    name: 'url có biến, chữ có dấu, dấu cách, dấu ngoặc: script thấy bản đã mã hóa như trên dây',
+    name: 'url with variables, accents, spaces, brackets: scripts see the encoded form as on the wire',
     environment,
     collection: {
       item: [
@@ -26,7 +26,7 @@ export default [
     },
   },
   {
-    name: 'khóa API gắn vào query cũng nằm trong url',
+    name: 'an API key added to the query is in the url too',
     collection: {
       auth: { type: 'apikey', apikey: [{ key: 'key', value: 'k' }, { key: 'value', value: 'khoa-gia' }, { key: 'in', value: 'query' }] },
       item: [see('a', url, '__BASE__/a?q=1')],

@@ -1,19 +1,19 @@
-// pm.sendRequest: mọi cách gọi, mọi kiểu header và body, kết quả nhận về, lỗi mạng, và dùng kết quả cho request chính.
+// pm.sendRequest: every way of calling, every header and body shape, what comes back, network errors, using results in the main request.
 import { script, setBody } from '../helpers.mjs';
 
 const base = "const base = pm.environment.get('base');";
 const get = (name, listen, code, request = `{{base}}/${name}`) => ({ name, event: [script(listen, base, ...[code].flat())], request });
 const before = (code) => get('chinh', 'prerequest', code, '{{base}}/chinh?t={{token}}');
 const environment = { base: '__BASE__', x: 'gia-tri' };
-/** Gửi lần lượt bằng callback, vì Newman 6.2.3 chưa có await nên không đối chiếu được. */
+/** Sent in turn with callbacks, since Newman 6.2.3 has no await to compare with. */
 const chain = (...requests) => before(`const list = [${requests.join(', ')}]; const next = () => { if (list.length) pm.sendRequest(list.shift(), next); }; next();`);
 const token = { '/token': { headers: [['Content-Type', 'application/json']], body: '{"token":"abc"}' } };
 const refused = 'http://127.0.0.1:1/';
 
 export default [
   {
-    name: 'lấy token trước khi gửi: callback, await, then, hàm async không ai chờ',
-    newman: 'Newman 6.2.3 không cho await ở ngoài cùng của script',
+    name: 'get a token before sending: callback, await, then, unawaited async function',
+    newman: 'Newman 6.2.3 does not allow top-level await in scripts',
     environment,
     collection: {
       item: [
@@ -26,8 +26,8 @@ export default [
     replies: token,
   },
   {
-    name: 'nhiều request nối tiếp bằng callback lồng nhau, và nhiều request cùng lúc',
-    newman: 'Newman 6.2.3 không cho await ở ngoài cùng của script',
+    name: 'several requests chained with nested callbacks, and several at once',
+    newman: 'Newman 6.2.3 does not allow top-level await in scripts',
     environment,
     collection: {
       item: [
@@ -41,7 +41,7 @@ export default [
     },
   },
   {
-    name: 'không thay biến và không nhận auth của collection, nhưng replaceIn thì được',
+    name: 'no variable substitution and no collection auth, but replaceIn works',
     environment,
     collection: {
       auth: { type: 'bearer', bearer: [{ key: 'token', value: 'chung' }] },
@@ -54,7 +54,7 @@ export default [
     },
   },
   {
-    name: 'header viết bằng chuỗi, mảng, object, và khóa headers viết nhầm',
+    name: 'headers as string, array, object, and a misspelled headers key',
     environment,
     collection: {
       item: [
@@ -69,7 +69,7 @@ export default [
     },
   },
   {
-    name: 'body từng kiểu, có và không có Content-Type',
+    name: 'each body mode, with and without Content-Type',
     environment,
     collection: {
       item: [
@@ -91,8 +91,8 @@ export default [
     },
   },
   {
-    name: 'urlencoded viết bằng object thường',
-    why: 'Postman gửi "undefined=", mất hết dữ liệu mà không báo',
+    name: 'urlencoded written as a plain object',
+    why: 'Postman sends "undefined=" and silently loses the data',
     ours: ({ requests }) => setBody(requests[0], 'a=1&b=x'),
     environment,
     collection: {
@@ -100,8 +100,8 @@ export default [
     },
   },
   {
-    name: 'không gửi được file: ô file bị bỏ, ô chữ vẫn gửi',
-    why: 'Postman ghi lời báo vào console của script; s1post báo bằng cảnh báo của lần chạy',
+    name: 'files cannot be sent: file fields are dropped, text fields still go',
+    why: 'Postman writes the note to the script console; s1post reports it as a run warning',
     ours: (expected) => {
       expected.console = [];
     },
@@ -117,7 +117,7 @@ export default [
     },
   },
   {
-    name: 'method, url dạng object, url có chữ có dấu, sdk.Request, auth riêng',
+    name: 'method, url object, url with accented text, sdk.Request, its own auth',
     environment,
     collection: {
       item: [
@@ -136,7 +136,7 @@ export default [
     },
   },
   {
-    name: 'kết quả nhận về: mã, lý do, body, header, cookie; mã 500 không phải là lỗi',
+    name: 'what comes back: status, reason, body, headers, cookies; status 500 is not an error',
     environment,
     collection: {
       item: [
@@ -153,8 +153,8 @@ export default [
     replies: { '/r': { status: 500, reason: 'Internal Server Error', headers: [['X-A', '1'], ['Content-Type', 'application/json'], ['Set-Cookie', 'sid=7; Path=/']], body: '{"a":"ổ"}' } },
   },
   {
-    name: 'lỗi mạng: callback nhận lỗi, await ném lỗi bắt được, request chính vẫn gửi',
-    newman: 'Newman 6.2.3 không cho await ở ngoài cùng của script',
+    name: 'network failure: the callback gets the error, await throws a catchable one, the main request still sends',
+    newman: 'Newman 6.2.3 does not allow top-level await in scripts',
     environment,
     collection: {
       item: [

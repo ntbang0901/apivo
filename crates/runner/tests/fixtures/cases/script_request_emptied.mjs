@@ -1,4 +1,4 @@
-// Script chạy trước khi gửi gán giá trị rỗng cho từng phần của request.
+// Pre-request scripts assign empty values to each part of the request.
 import { script } from '../helpers.mjs';
 
 const edit = (name, code, request) => ({ name, event: [script('prerequest', ...[code].flat())], request });
@@ -6,8 +6,8 @@ const header = Object.entries({ 'X-One': '1', 'X-Two': '2', 'X-Three': '3' }).ma
 
 export default [
   {
-    name: 'gán url, method, headers bằng biến chưa có giá trị thì phần đó thành rỗng, không giữ giá trị cũ',
-    why: 'Postman không có mã lỗi cho URL trống; s1post ghi rõ lý do không gửi',
+    name: 'url, method and headers assigned from unset variables become empty, not the old value',
+    why: 'Postman has no error code for an empty URL; s1post says why it was not sent',
     ours: ({ networkErrors }) => {
       networkErrors[0].code = 'URL trống';
     },
@@ -18,7 +18,7 @@ export default [
     },
   },
   {
-    name: 'gán body bằng null hay chuỗi rỗng thì không gửi body, xóa hẳn body hay gán auth rỗng thì vẫn gửi như cũ',
+    name: 'assigning null or empty string to body sends none; deleting body or assigning empty auth sends as before',
     collection: {
       item: ["pm.request.body = null;", "pm.request.body = '';", 'delete pm.request.body;', 'pm.request.body = undefined;', 'pm.request.auth = null;'].map((code) => ({
         name: code,
@@ -33,7 +33,7 @@ export default [
     },
   },
   {
-    name: 'phần đã gán rỗng thì script sau cùng request cũng thấy rỗng',
+    name: 'later scripts of the request also see what was assigned empty as empty',
     collection: {
       event: [script('prerequest', "pm.request.body = null; pm.request.headers = null; pm.request.method = '';")],
       item: [

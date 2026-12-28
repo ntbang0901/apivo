@@ -1,6 +1,6 @@
 [
  {
-  "name": "biến path: giá trị gõ tay, ký tự đặc biệt, có {{biến}} bên trong",
+  "name": "path variables: typed values, special characters, containing {{variables}}",
   "environment": [{"key":"base","value":"__BASE__"},{"key":"v","value":"a b/c"}],
   "collection": {
    "item": [
@@ -130,7 +130,7 @@
   }
  },
  {
-  "name": "biến path trống, null, thiếu value hay thiếu khai báo thì giữ nguyên :tên",
+  "name": "an empty, null, valueless or undeclared path variable stays :name",
   "environment": [{"key":"base","value":"__BASE__"},{"key":"empty","value":""}],
   "collection": {
    "item": [
@@ -221,7 +221,7 @@
   }
  },
  {
-  "name": "biến path dạng :tên.đuôi được thay phần tên, các dạng ghép khác thì không",
+  "name": "path variables like :name.ext replace the name, other joined forms do not",
   "environment": [{"key":"base","value":"__BASE__"}],
   "collection": {
    "item": [
@@ -309,7 +309,7 @@
   }
  },
  {
-  "name": "biến path trùng tên, khai hai lần, bị tắt, trỏ sang nhau, trùng tên với biến environment",
+  "name": "path variables repeated, declared twice, disabled, pointing at each other, clashing with environment variables",
   "environment": [{"key":"base","value":"__BASE__"},{"key":"id","value":"env"},{"key":"seg","value":":id"},{"key":"n","value":"id"}],
   "collection": {
    "item": [
@@ -450,7 +450,7 @@
   }
  },
  {
-  "name": "URL dạng chữ có :tên thì giữ nguyên",
+  "name": "a text URL with :name stays as is",
   "environment": [{"key":"base","value":"__BASE__"},{"key":"id","value":"env"}],
   "collection": {"item":[{"name":"A","request":"{{base}}/u/:id/x?y=:id"}]},
   "globals": [],
@@ -480,7 +480,7 @@
   }
  },
  {
-  "name": "dòng query tắt, trống, null, thiếu value",
+  "name": "query rows disabled, empty, null, without value",
   "environment": [{"key":"base","value":"__BASE__"}],
   "collection": {
    "item": [
@@ -600,7 +600,7 @@
   }
  },
  {
-  "name": "ký tự đặc biệt và phần đã mã hóa trong khóa, giá trị query gõ tay",
+  "name": "special characters and encoded parts in typed query keys and values",
   "environment": [{"key":"base","value":"__BASE__"}],
   "collection": {
    "item": [
@@ -685,7 +685,7 @@
   }
  },
  {
-  "name": "ký tự đặc biệt trong query tới từ biến, biến rỗng",
+  "name": "special characters in the query coming from variables, empty variable",
   "environment": [
    {"key":"base","value":"__BASE__"},
    {"key":"v","value":"a&b=c+e%f g?h"},
@@ -779,7 +779,7 @@
   }
  },
  {
-  "name": "lặp khóa query giữ đúng thứ tự, có mô tả và hash",
+  "name": "repeated query keys keep order, with description and hash",
   "environment": [{"key":"base","value":"__BASE__"}],
   "collection": {
    "item": [
@@ -829,7 +829,7 @@
   }
  },
  {
-  "name": "query là chữ, object, mảng chữ, trống, null",
+  "name": "query as text, object, text array, empty, null",
   "environment": [{"key":"base","value":"__BASE__"}],
   "collection": {
    "item": [
@@ -911,7 +911,7 @@
   }
  },
  {
-  "name": "raw cũ không khớp thì theo host, path, query",
+  "name": "a stale raw that disagrees loses to host, path, query",
   "environment": [{"key":"base","value":"__BASE__"}],
   "collection": {
    "item": [
@@ -963,7 +963,7 @@
   }
  },
  {
-  "name": "script đụng vào request không làm URL đổi khác",
+  "name": "a script touching the request does not change the URL",
   "environment": [{"key":"base","value":"__BASE__"},{"key":"v","value":"a b/c"},{"key":"empty","value":""}],
   "collection": {
    "item": [

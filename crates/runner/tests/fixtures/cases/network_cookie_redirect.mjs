@@ -1,4 +1,4 @@
-// Cookie đi qua nhiều request: redirect, đổi host, vòng lặp, cookie gõ tay, script.
+// Cookies across requests: redirects, host changes, iterations, typed cookies, scripts.
 import { script } from '../helpers.mjs';
 
 const show = script('test', 'console.log(pm.info.requestName, pm.response.code, pm.cookies.toObject());');
@@ -17,7 +17,7 @@ const jar = { '/a': set(['a=1; Path=/', 'b=2; Path=/']), '/b': done, '/c': done,
 
 export default [
   {
-    name: 'cookie đặt trong response 302 được gửi ngay ở bước sau, bước nào đặt lại thì theo bước đó',
+    name: 'a cookie set on a 302 is sent on the next hop, and later hops override it',
     replies: {
       '/login': to('/home', ['sid=1; Path=/; HttpOnly', 'rieng=1; Path=/login']),
       '/home': to('/cuoi', ['sid=2; Path=/', 'home=1; Path=/'], 301),
@@ -27,7 +27,7 @@ export default [
     collection: { event: [show], item: [send('/login', { method: 'POST', body: { mode: 'raw', raw: 'x' } }), send('/sau')] },
   },
   {
-    name: 'mỗi host một kho, kể cả khi redirect từ host này sang host kia',
+    name: 'one jar per host, also when redirecting between hosts',
     replies: { '/a': set(['a=1; Path=/']), '/x': to('__BASE__/b', ['x=1; Path=/']), '/b': set(['b=1; Path=/']), '/c': done },
     collection: {
       event: [local, show],
@@ -35,7 +35,7 @@ export default [
     },
   },
   {
-    name: 'nhiều header Cookie cùng cách viết thì gộp làm một',
+    name: 'several Cookie headers spelled alike are merged',
     replies: jar,
     collection: {
       event: [show],
@@ -43,12 +43,12 @@ export default [
     },
   },
   {
-    name: 'Cookie gõ tay còn nguyên khi redirect trong cùng host',
+    name: 'a typed Cookie survives redirects within one host',
     replies: { '/a': jar['/a'], '/r': to('/b', ['moi=1; Path=/', 'go=doi; Path=/']), '/b': done },
     collection: { event: [show], item: [send('/a'), send('/r', typed(['Cookie', 'x=tay']))] },
   },
   {
-    name: 'disableCookies: không gửi, không lưu, kể cả trong redirect',
+    name: 'disableCookies: neither send nor store, redirects included',
     replies: { '/a': [set(['a=1; Path=/']), set(['a=2; Path=/'])], '/r': to('/b', ['moi=1; Path=/']), '/b': done, '/c': done },
     collection: {
       event: [show],

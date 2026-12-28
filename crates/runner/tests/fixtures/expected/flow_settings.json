@@ -1,6 +1,6 @@
 [
  {
-  "name": "request thắng folder, folder trong thắng folder ngoài, folder thắng collection",
+  "name": "request beats folder, inner folder beats outer, folder beats collection",
   "collection": {
    "protocolProfileBehavior": {"disableBodyPruning":true},
    "item": [
@@ -140,7 +140,7 @@
   }
  },
  {
-  "name": "mỗi khóa kế thừa riêng",
+  "name": "each key inherits on its own",
   "collection": {
    "protocolProfileBehavior": {"disableBodyPruning":true,"disableUrlEncoding":true},
    "item": [
@@ -198,7 +198,7 @@
   }
  },
  {
-  "name": "disabledSystemHeaders của request thay hẳn của collection, không gộp",
+  "name": "a request's disabledSystemHeaders replaces the collection's instead of merging",
   "collection": {
    "protocolProfileBehavior": {"disabledSystemHeaders":{"accept":true,"cache-control":true}},
    "item": [
@@ -253,7 +253,7 @@
   }
  },
  {
-  "name": "tắt cookie ở folder thì trong folder không gửi và không lưu",
+  "name": "cookies disabled on a folder are neither sent nor stored inside it",
   "replies": {"/dat":{"headers":[["Set-Cookie","a=1; Path=/"]]},"/dat2":{"headers":[["Set-Cookie","b=2; Path=/"]]}},
   "collection": {
    "item": [
@@ -331,7 +331,7 @@
   }
  },
  {
-  "name": "khóa lạ và object rỗng không đổi gì",
+  "name": "unknown keys and empty objects change nothing",
   "collection": {
    "protocolProfileBehavior": {"disableBodyPruning":true,"khóaLạ":{"a":1}},
    "item": [
@@ -396,7 +396,7 @@
   }
  },
  {
-  "name": "null ở một khóa là tắt, protocolProfileBehavior null thì theo collection",
+  "name": "null turns one key off, a null protocolProfileBehavior follows the collection",
   "collection": {
    "protocolProfileBehavior": {"disableBodyPruning":true},
    "item": [

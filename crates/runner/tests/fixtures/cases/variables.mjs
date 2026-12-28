@@ -2,7 +2,7 @@ import { script, setBody } from '../helpers.mjs';
 
 export default [
   {
-    name: 'phạm vi hẹp hơn thắng, vòng lặp sau dùng dòng dữ liệu sau',
+    name: 'narrower scopes win, later iterations use later data rows',
     environment: { a: 'env', b: 'env', 'có dấu': 'ổ' },
     globals: [{ key: 'a', value: 'glob' }, { key: 'c', value: 'glob' }, { key: 'd', value: 'tắt', disabled: true }],
     data: [{ b: 'dòng 1' }, { b: 2, c: 'dòng 2' }],
@@ -18,7 +18,7 @@ export default [
     },
   },
   {
-    name: 'script sửa biến ở mọi phạm vi rồi request sau dùng',
+    name: 'scripts edit variables in every scope, the next request uses them',
     environment: { base: '__BASE__' },
     collection: {
       variable: [{ key: 'v', value: 1 }],
@@ -36,7 +36,7 @@ export default [
     },
   },
   {
-    name: 'giá trị không phải chữ được ghép vào request',
+    name: 'non-text values inserted into the request',
     environment: { none: null },
     data: [{ list: [1, 2.5, -3], nested: [1, [2, [3, null]], true], texts: ['a b', 'c,d', ''], off: false, zero: 0, small: 0.0000015, empty: [] }],
     collection: {
@@ -56,7 +56,7 @@ export default [
   },
   {
     name: 'object ra JSON',
-    why: '"[object Object]" không dùng được vào việc gì',
+    why: '"[object Object]" is of no use',
     ours: ({ requests, console }) => {
       setBody(requests[0], '{"a":{"b":[1,null]}} [{"c":1},2]');
       console[0][1] = '{"b":[1,null]}';
@@ -71,8 +71,8 @@ export default [
     },
   },
   {
-    name: 'biến không có value được ghép thành chuỗi rỗng',
-    why: 's1post coi biến chưa có giá trị là biến rỗng, nên script đọc ra "" thay vì undefined',
+    name: 'a variable without value inserts an empty string',
+    why: 's1post treats an unset variable as empty, so scripts read "" instead of undefined',
     ours: ({ console, environment, globals, collection }) => {
       console[0][1] = '';
       for (const [variable] of [environment, globals, collection]) variable.value = '';
@@ -89,8 +89,8 @@ export default [
     },
   },
   {
-    name: 'null trong một dòng dữ liệu cũng là null',
-    why: 'Postman để nguyên {{x}} trong request, trong khi replaceIn và các phạm vi khác đều cho null',
+    name: 'null in a data row is also null',
+    why: 'Postman leaves {{x}} in the request, while replaceIn and other scopes give null',
     ours: ({ requests }) => setBody(requests[0], '{"x": null}'),
     data: [{ x: null }],
     collection: {

@@ -1,6 +1,6 @@
 [
  {
-  "name": "số tiền thành chữ",
+  "name": "amounts to words",
   "replies": {},
   "collection": {
    "item": [
@@ -51,7 +51,7 @@
   }
  },
  {
-  "name": "gọi hàm không có",
+  "name": "calling a missing function",
   "replies": {},
   "collection": {
    "item": [

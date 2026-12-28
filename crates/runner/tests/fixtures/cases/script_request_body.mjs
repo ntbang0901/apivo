@@ -1,4 +1,4 @@
-// Script chạy trước khi gửi sửa body: sửa tại chỗ, thay cả body, đổi kiểu, thêm vào request chưa có body.
+// Pre-request scripts edit the body: in place, replaced, another mode, added to a bodyless request.
 import { script } from '../helpers.mjs';
 
 const edit = (name, code, body, header) => ({
@@ -10,12 +10,12 @@ const raw = (text, language) => ({ mode: 'raw', raw: text, ...(language && { opt
 const pairs = (list) => list.map(([key, value, more]) => ({ key, value, ...more }));
 const environment = { x: 'giá trị' };
 const upload = (src) => ({ mode: 'formdata', formdata: [{ key: 'f', type: 'file', src }] });
-// Có gõ Content-Type thì hai bên xếp header giống nhau, nên ca body là file chỉ còn nói về nội dung.
+// With a typed Content-Type both sides order headers alike, so the file body case is only about content.
 const typed = pairs([['Content-Type', 'x/y']]);
 
 export default [
   {
-    name: 'body raw: sửa tại chỗ, gán chuỗi, gán object, update',
+    name: 'raw body: edit in place, assign string, assign object, update',
     environment,
     collection: {
       item: [
@@ -30,19 +30,19 @@ export default [
     },
   },
   {
-    name: 'request chưa có body thì script thêm được mọi kiểu',
+    name: 'a request without a body can be given any mode by a script',
     environment,
     collection: {
       item: [
         edit('raw json', "pm.request.body = { mode: 'raw', raw: '{}', options: { raw: { language: 'json' } } };"),
-        edit('chuỗi', "pm.request.body = 'chữ';"),
+        edit('strings', "pm.request.body = 'chữ';"),
         edit('RequestBody', "const { RequestBody } = require('postman-collection'); pm.request.body = new RequestBody({ mode: 'urlencoded', urlencoded: [{ key: 'a', value: '{{x}}' }] });"),
         edit('update của request', "pm.request.update({ url: pm.request.url.toString(), method: 'PUT', body: { mode: 'formdata', formdata: [{ key: 'a', value: '1', type: 'text' }] } });"),
       ],
     },
   },
   {
-    name: 'body urlencoded: add, upsert, remove, bật tắt, update bằng chuỗi',
+    name: 'urlencoded body: add, upsert, remove, enable and disable, update with a string',
     environment,
     collection: {
       item: [
@@ -73,7 +73,7 @@ export default [
     },
   },
   {
-    name: 'file: thêm ô file, đổi file, đổi sang body là file, lấy đường dẫn từ biến',
+    name: 'file: add a file field, change the file, switch to a file body, path from a variable',
     files: { 'a.txt': 'nội dung a', 'b.json': '{"b":1}' },
     collection: {
       item: [
@@ -88,7 +88,7 @@ export default [
     },
   },
   {
-    name: 'body graphql: sửa query và variables',
+    name: 'graphql body: edit query and variables',
     environment,
     collection: {
       item: [
@@ -101,7 +101,7 @@ export default [
     },
   },
   {
-    name: 'đổi kiểu body: Content-Type đi theo kiểu mới, trừ khi đã gõ tay',
+    name: 'changing body mode: Content-Type follows the new mode unless typed',
     environment,
     collection: {
       item: [
@@ -113,7 +113,7 @@ export default [
     },
   },
   {
-    name: 'tắt body hay để raw rỗng thì không gửi body, gán undefined thì vẫn gửi',
+    name: 'a disabled body or empty raw sends none, assigning undefined still sends',
     collection: {
       item: [
         edit('disabled', 'pm.request.body.disabled = true;', raw('có')),

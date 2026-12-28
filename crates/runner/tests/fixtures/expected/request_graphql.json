@@ -1,6 +1,6 @@
 [
  {
-  "name": "query và variables gõ tay, giữ nguyên định dạng của variables",
+  "name": "typed query and variables, keeping the variables formatting",
   "collection": {
    "item": [
     {
@@ -69,7 +69,7 @@
   }
  },
  {
-  "name": "variables trống, {}, thiếu, là object",
+  "name": "variables empty, {}, missing, or an object",
   "collection": {
    "item": [
     {
@@ -186,7 +186,7 @@
   }
  },
  {
-  "name": "variables sai JSON vẫn gửi nguyên",
+  "name": "variables that are invalid JSON are sent as is",
   "collection": {
    "item": [
     {
@@ -296,7 +296,7 @@
   }
  },
  {
-  "name": "biến trong query và variables",
+  "name": "variables in query and variables",
   "environment": [{"key":"text","value":"a\"b\nc"},{"key":"n","value":7},{"key":"json","value":"{\"x\":1}"},{"key":"empty","value":""}],
   "collection": {
    "item": [
@@ -395,7 +395,7 @@
   }
  },
  {
-  "name": "query trống",
+  "name": "empty query",
   "collection": {
    "item": [
     {
@@ -505,7 +505,7 @@
   }
  },
  {
-  "name": "Content-Type gõ tay, khóa lạ",
+  "name": "typed Content-Type, unknown keys",
   "collection": {
    "item": [
     {

@@ -1,10 +1,10 @@
-// pm.response với response thật trên dây: mã, lý do, cỡ, body rỗng, JSON sai, nhị phân, bảng mã khác UTF-8, và khi hỏng mạng.
+// pm.response with real responses: status, reason, size, empty body, broken JSON, binary, non-UTF-8 charsets, network failure.
 import { script } from '../helpers.mjs';
 
 const type = (value) => ({ headers: [['Content-Type', value]] });
 const bytes = (...list) => ({ bodyBase64: Buffer.from(list).toString('base64') });
 const label = 'console.log(pm.info.requestName);';
-/** Mỗi câu trả lời là một request, cùng chạy một đoạn script. */
+/** Each reply is a request, all running one script. */
 const each = (code, replies) => ({
   collection: {
     event: [script('test', label, ...[code].flat())],
@@ -22,7 +22,7 @@ const overview = [
 
 export default [
   {
-    name: 'JSON tiếng Việt, body rỗng, 204, JSON sai, HTML thay cho JSON, số lớn, BOM',
+    name: 'Vietnamese JSON, empty body, 204, broken JSON, HTML instead of JSON, big numbers, BOM',
     ...each(overview, {
       'tiếng Việt': { ...type('application/json; charset=utf-8'), body: '{"tên":"Đỗ Thị Ổ","n":1.50,"list":[1,null,true]}' },
       rỗng: { ...type('application/json'), body: '' },
@@ -36,7 +36,7 @@ export default [
     }),
   },
   {
-    name: 'body không phải UTF-8 đọc theo charset, không khai thì đọc như UTF-8',
+    name: 'a non-UTF-8 body is read by charset, UTF-8 when undeclared',
     ...each('console.log(pm.response.text(), pm.response.size().body, pm.response.dataURI());', {
       'windows-1258': { ...type('text/plain; charset=windows-1258'), ...bytes(0x54, 0x69, 0xea, 0x6e, 0x67, 0xf0, 0xf5) },
       'ISO-8859-1': { ...type('text/plain; charset=ISO-8859-1'), ...bytes(0x63, 0x61, 0x66, 0xe9) },
@@ -46,15 +46,15 @@ export default [
     }),
   },
   {
-    name: 'body UTF-16 có BOM đọc ra chữ đúng',
-    why: 'Postman đọc như UTF-8 nên ra ký tự hỏng',
+    name: 'a UTF-16 body with BOM reads correctly',
+    why: 'Postman reads it as UTF-8 and gets broken characters',
     ours: ({ console }) => {
       console[1][1] = 'aổ';
     },
     ...each('console.log(pm.response.text());', { 'utf-16le': { ...type('text/plain'), ...bytes(0xff, 0xfe, 0x61, 0, 0xd5, 0x1e) } }),
   },
   {
-    name: 'header lặp lại, tìm không phân biệt hoa thường',
+    name: 'repeated headers, case-insensitive lookup',
     ...each(
       [
         'const { headers } = pm.response;',
@@ -65,7 +65,7 @@ export default [
     ),
   },
   {
-    name: 'server không gửi lý do thì script vẫn thấy tên của mã',
+    name: 'the server sends no reason but scripts still see the code\'s name',
     ...each("console.log(pm.response.status, pm.response.reason(), responseCode.name); pm.test('200', () => pm.response.to.be.ok);", {
       200: { status: 200, reason: '' },
       201: { status: 201, reason: '' },
@@ -73,7 +73,7 @@ export default [
     }),
   },
   {
-    name: 'contentInfo của chữ và JSON',
+    name: 'contentInfo of text and JSON',
     ...each('console.log(pm.response.contentInfo());', {
       json: { ...type('application/json; charset=utf-8'), body: '{}' },
       html: { ...type('TEXT/HTML; Charset="UTF-8"'), body: '' },
@@ -83,8 +83,8 @@ export default [
     }),
   },
   {
-    name: 'hỏng mạng: pm.response có nhưng rỗng, đọc body thì script lỗi, test trước đó vẫn tính',
-    newman: 'Newman 6.2.3 không cho khai báo lại data',
+    name: 'network failure: pm.response exists but is empty, reading the body fails the script, earlier tests still count',
+    newman: 'Newman 6.2.3 does not allow redeclaring data',
     collection: {
       item: [
         {
@@ -106,7 +106,7 @@ export default [
     },
   },
   {
-    name: 'cỡ của response cho HEAD không tính body',
+    name: 'response size for HEAD excludes the body',
     collection: { item: ['HEAD', 'GET'].map((method) => ({ name: method, event: [script('test', 'console.log(pm.response.size(), pm.response.responseSize);')], request: { method, url: '__BASE__/a' } })) },
     replies: { '/a': { body: '0123456789' } },
   },

@@ -1,6 +1,6 @@
 [
  {
-  "name": "thư viện cất trong biến, nạp bằng eval hoặc new Function",
+  "name": "libraries stored in variables, loaded with eval or new Function",
   "collection": {
    "item": [
     {
@@ -60,7 +60,7 @@
   }
  },
  {
-  "name": "btoa và atob",
+  "name": "btoa and atob",
   "collection": {
    "item": [
     {
@@ -91,7 +91,7 @@
     }
    ]
   },
-  "newman": "btoa của Newman 6.2.3 làm mất dữ liệu mà không báo",
+  "newman": "Newman 6.2.3 btoa silently loses data",
   "environment": [],
   "globals": [],
   "expected": {
@@ -134,7 +134,7 @@
   }
  },
  {
-  "name": "module có tiền tố node:, FormData, performance và từng phần của crypto-js",
+  "name": "node: prefixed modules, FormData, performance and parts of crypto-js",
   "collection": {
    "item": [
     {
@@ -189,7 +189,7 @@
    "environment": [],
    "globals": []
   },
-  "why": "Postman không có những thứ này; s1post có để script viết cho Node chạy được luôn",
+  "why": "Postman lacks these; s1post has them so scripts written for Node just run",
   "postman": {
    "console": [
     ["log","typeof require('node:util').inspect","lỗi","Error"],
@@ -201,7 +201,7 @@
   }
  },
  {
-  "name": "pm.sendRequest với url chỉ có raw",
+  "name": "pm.sendRequest with a url holding only raw",
   "collection": {
    "item": [
     {
@@ -257,7 +257,7 @@
    "environment": [],
    "globals": []
   },
-  "why": "Postman báo url rỗng và không gửi; s1post đọc luôn raw như khi mở collection",
+  "why": "Postman reports an empty url and does not send; s1post reads raw as when opening a collection",
   "postman": {
    "requests": [
     {

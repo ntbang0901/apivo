@@ -1,6 +1,6 @@
 [
  {
-  "name": "máy chủ còn {{biến}}: script test vẫn chạy",
+  "name": "host holding {{variable}}: the test script still runs",
   "environment": [{"key":"base","value":"__BASE__"}],
   "collection": {
    "item": [
@@ -55,11 +55,11 @@
    "environment": [{"key":"base","value":"http://127.0.0.1:4242"},{"key":"done","value":1}],
    "globals": []
   },
-  "why": "s1post báo lỗi ngay khi dựng URL, trước khi thử nối",
+  "why": "s1post reports the error while building the URL, before connecting",
   "postman": {"networkErrors":[{"item":"0 hỏng","code":"ENOTFOUND"}]}
  },
  {
-  "name": "URL trống: script test vẫn chạy",
+  "name": "empty URL: the test script still runs",
   "environment": [{"key":"base","value":"__BASE__"}],
   "collection": {
    "item": [
@@ -114,7 +114,7 @@
    "environment": [{"key":"base","value":"http://127.0.0.1:4242"},{"key":"done","value":1}],
    "globals": []
   },
-  "why": "s1post báo lỗi ngay khi dựng URL, trước khi thử nối",
+  "why": "s1post reports the error while building the URL, before connecting",
   "postman": {"networkErrors":[{"item":"0 hỏng","code":null}]}
  }
 ]

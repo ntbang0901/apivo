@@ -1,6 +1,6 @@
 [
  {
-  "name": "tên trùng, tên rỗng, không có hàm, skip, index",
+  "name": "repeated name, empty name, no function, skip, index",
   "collection": {
    "item": [
     {
@@ -85,7 +85,7 @@
   }
  },
  {
-  "name": "lỗi trong pm.test không dừng script, lỗi ở ngoài thì dừng",
+  "name": "an error in pm.test does not stop the script, one outside does",
   "collection": {
    "item": [
     {
@@ -179,7 +179,7 @@
   }
  },
  {
-  "name": "câu báo lỗi của pm.expect",
+  "name": "pm.expect failure messages",
   "collection": {
    "item": [
     {
@@ -353,7 +353,7 @@
   }
  },
  {
-  "name": "câu báo lỗi của pm.response.to",
+  "name": "pm.response.to failure messages",
   "collection": {
    "item": [
     {
@@ -533,7 +533,7 @@
   }
  },
  {
-  "name": "test trong setTimeout và trong callback của pm.sendRequest vẫn thuộc request này",
+  "name": "tests inside setTimeout and pm.sendRequest callbacks still belong to this request",
   "collection": {
    "item": [
     {
@@ -624,7 +624,7 @@
   }
  },
  {
-  "name": "done: gọi sau timer, gọi với lỗi, ném lỗi trước khi gọi",
+  "name": "done: called after a timer, with an error, or throwing before it",
   "collection": {
    "item": [
     {
@@ -700,7 +700,7 @@
   }
  },
  {
-  "name": "sau await ở ngoài cùng vẫn test được",
+  "name": "tests still work after a top-level await",
   "collection": {
    "item": [
     {
@@ -732,7 +732,7 @@
     "body": "{\"id\":7,\"name\":\"Hoa\",\"tags\":[\"a\",\"b\"],\"nested\":{\"x\":null}}"
    }
   },
-  "newman": "Newman 6.2.3 không cho await ở ngoài cùng của script",
+  "newman": "Newman 6.2.3 does not allow top-level await in scripts",
   "environment": [],
   "globals": [],
   "expected": {
@@ -775,7 +775,7 @@
   }
  },
  {
-  "name": "test trả về Promise: chờ xong mới tính",
+  "name": "a test returning a Promise is counted once it settles",
   "collection": {
    "item": [
     {
@@ -808,7 +808,7 @@
     "body": "{\"id\":7,\"name\":\"Hoa\",\"tags\":[\"a\",\"b\"],\"nested\":{\"x\":null}}"
    }
   },
-  "newman": "Newman 6.2.3 thoát ngay khi có Promise bị từ chối",
+  "newman": "Newman 6.2.3 exits as soon as a Promise is rejected",
   "environment": [],
   "globals": [],
   "expected": {
@@ -861,7 +861,7 @@
    "environment": [],
    "globals": []
   },
-  "why": "Postman tính là đạt ngay khi hàm trả về, lỗi xảy ra sau đó không làm test hỏng",
+  "why": "Postman passes it as soon as the function returns, so later errors do not fail it",
   "postman": {
    "tests": [
     {"item":"0 a","name":"async đạt","status":"passed","error":null},
@@ -876,7 +876,7 @@
   }
  },
  {
-  "name": "test không bao giờ xong",
+  "name": "a test that never finishes",
   "collection": {
    "item": [
     {
@@ -960,7 +960,7 @@
    "environment": [],
    "globals": []
   },
-  "why": "Postman bỏ mất test quên gọi done() và tính Promise treo là đạt, nên không ai biết test chưa chạy xong",
+  "why": "Postman drops tests that forget done() and passes hanging Promises, so nobody knows they did not finish",
   "postman": {
    "tests": [
     {"item":"0 a","name":"Promise treo","status":"passed","error":null},
@@ -970,7 +970,7 @@
   }
  },
  {
-  "name": "done gọi hai lần chỉ tính một",
+  "name": "done called twice counts once",
   "collection": {
    "item": [
     {
@@ -1031,7 +1031,7 @@
    "environment": [],
    "globals": []
   },
-  "why": "Postman báo cùng một test hai lần",
+  "why": "Postman reports one test twice",
   "postman": {
    "tests": [
     {"item":"0 a","name":"hai lần","status":"passed","error":null},
@@ -1041,7 +1041,7 @@
   }
  },
  {
-  "name": "test dùng done() giữ chỗ theo lúc gọi, test lồng nhau xếp theo lúc xong",
+  "name": "tests using done() keep their place by call order, nested ones by finish order",
   "collection": {
    "item": [
     {
@@ -1116,7 +1116,7 @@
    "environment": [],
    "globals": []
   },
-  "why": "Postman xếp test dùng done() theo lúc xong nên thứ tự đổi giữa các lần chạy",
+  "why": "Postman orders done() tests by finish time, so order changes between runs",
   "postman": {
    "tests": [
     {"item":"0 a","name":"trong","status":"passed","error":null},
@@ -1128,7 +1128,7 @@
   }
  },
  {
-  "name": "jsonBody nhận object thì luôn đạt, có cảnh báo",
+  "name": "jsonBody given an object always passes, with a warning",
   "collection": {
    "item": [
     {
@@ -1194,7 +1194,7 @@
    "environment": [],
    "globals": []
   },
-  "why": "Giữ kết quả giống Postman nhưng nói ra để người dùng biết phép kiểm tra không có tác dụng",
+  "why": "Keeps Postman's result but says so, since the assertion does nothing",
   "postman": {"console":[]}
  }
 ]

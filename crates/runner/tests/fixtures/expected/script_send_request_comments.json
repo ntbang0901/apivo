@@ -1,6 +1,6 @@
 [
  {
-  "name": "body JSON có chú thích: chú thích bị bỏ trước khi gửi, như request thường",
+  "name": "JSON body with comments: stripped before sending, like a normal request",
   "environment": [{"key":"base","value":"__BASE__"},{"key":"x","value":"gia-tri"}],
   "collection": {
    "item": [

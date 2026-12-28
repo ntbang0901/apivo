@@ -1,4 +1,4 @@
-// Body urlencoded và các ô chữ của form-data.
+// urlencoded bodies and form-data text fields.
 const url = '__BASE__/a';
 const f = (key, value, more) => ({ key, value, type: 'text', ...more });
 const type = (value, more) => ({ key: 'Content-Type', value, ...more });
@@ -19,23 +19,23 @@ const vars = { environment: { k: 'x&y', v: 'a=b&c d', empty: '' } };
 const variables = [[[f('{{k}}', '{{v}}'), f('{{empty}}', '{{empty}}'), f('c', '{{none}}')]]];
 
 export default [
-  { name: 'urlencoded: dòng tắt, trống, null, số', collection: urlencoded(...rows) },
-  { name: 'urlencoded: tiếng Việt, ngoặc vuông', collection: urlencoded(...names) },
-  { name: 'urlencoded: biến trong khóa và giá trị', ...vars, collection: urlencoded(...variables) },
+  { name: 'urlencoded: disabled, empty, null, number rows', collection: urlencoded(...rows) },
+  { name: 'urlencoded: Vietnamese, square brackets', collection: urlencoded(...names) },
+  { name: 'urlencoded: variables in keys and values', ...vars, collection: urlencoded(...variables) },
   {
-    name: 'urlencoded: ký tự đặc biệt, phần đã mã hóa, xuống dòng đều được mã hóa',
+    name: 'urlencoded: special characters, already encoded parts and newlines are all encoded',
     collection: urlencoded([[f('k &=+%?/#é', "v &=+%?/#é~!*'()-._[]{}|\\^`\"<>@:;,$")]], [[f('a%20b', 'c%26d%zz')]], [[f('a', '1\n2\r\n3\t4')]]),
   },
   {
-    name: 'urlencoded: trùng khóa nằm liền nhau gửi đủ',
+    name: 'urlencoded: adjacent repeated keys are all sent',
     collection: urlencoded([[f('a', '1'), f('a', '2'), f('a', '3', { disabled: true }), f('b', '4')]]),
   },
   {
-    name: 'urlencoded viết dạng chữ',
+    name: 'urlencoded written as text',
     collection: urlencoded(['a=1&b=2&c'], ['a%20b=1%262&c+d=e f']),
   },
   {
-    name: 'urlencoded: Content-Type gõ tay không khớp thì bị thay',
+    name: 'urlencoded: a mismatched typed Content-Type is replaced',
     collection: urlencoded(
       [[f('a', '1')], type('application/x-www-form-urlencoded; charset=UTF-8')],
       [[f('a', '1')], { key: 'X-A', value: '1' }, type('application/json'), { key: 'X-B', value: '2' }],
@@ -44,24 +44,24 @@ export default [
       [[], type('application/x-www-form-urlencoded')],
     ),
   },
-  { name: 'form-data: dòng tắt, trống, null, số', collection: formdata(...rows) },
-  { name: 'form-data: tiếng Việt, ngoặc vuông', collection: formdata(...names) },
-  { name: 'form-data: biến trong khóa và giá trị', ...vars, collection: formdata(...variables) },
+  { name: 'form-data: disabled, empty, null, number rows', collection: formdata(...rows) },
+  { name: 'form-data: Vietnamese, square brackets', collection: formdata(...names) },
+  { name: 'form-data: variables in keys and values', ...vars, collection: formdata(...variables) },
   {
-    name: 'form-data: giá trị giữ nguyên xuống dòng, nháy, trùng khóa giữ thứ tự',
+    name: 'form-data: values keep newlines and quotes, repeated keys keep order',
     collection: formdata([[f('a', '1\n2\r\n3'), f('b', '"x" & y=%20+'), f('a', '2')]]),
   },
   {
-    name: 'form-data: Content-Type riêng của từng ô',
+    name: 'form-data: per-field Content-Type',
     environment: { c: 'text/x' },
     collection: formdata([[f('a', '{"x":1}', { contentType: 'application/json' }), f('b', '1', { contentType: '{{c}}; charset=utf-8' }), f('c', '1', { contentType: null })]]),
   },
   {
-    name: 'form-data: type lạ thì gửi như ô chữ',
+    name: 'form-data: an unknown type is sent as a text field',
     collection: formdata([[f('a', '1', { type: 'default' }), f('b', '2', { type: 'xyz' }), { key: 'c', value: '3' }]]),
   },
   {
-    name: 'form-data: Content-Type gõ tay',
+    name: 'form-data: typed Content-Type',
     collection: formdata(
       [[f('a', '1')], type('multipart/form-data')],
       [[f('a', '1')], type('multipart/form-data; boundary=abc')],

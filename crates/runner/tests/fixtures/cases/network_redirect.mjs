@@ -1,4 +1,4 @@
-// Redirect: method và body đi tiếp ra sao, dừng ở đâu, script test thấy gì.
+// Redirects: how method and body travel on, where it stops, what the test script sees.
 import { script } from '../helpers.mjs';
 
 const show = script(
@@ -20,26 +20,26 @@ const send = (method, status, more, settings) => ({
   ...(settings && { protocolProfileBehavior: settings }),
 });
 const chain = { '/1': to(302, '/2'), '/2': to(302, '/3'), '/3': to(302, '/4'), '/4': { body: 'hết' } };
-/** Postman để trống mã lỗi khi quá nhiều redirect. */
+/** Postman leaves the error code empty on too many redirects. */
 const named = ({ networkErrors }) => {
   for (const error of networkErrors) error.code = 'ERR_TOO_MANY_REDIRECTS';
 };
-const whyNamed = 'Postman có lời báo nhưng không có mã. Ta dùng mã sẵn có của Node cho đúng lỗi này để script và báo cáo nhận ra';
+const whyNamed = 'Postman has a message but no code. We use Node\'s existing code for this error so scripts and reports recognise it';
 
 export default [
   {
-    name: 'GET đi theo mọi mã 3xx có Location, kể cả 304',
-    newman: 'Newman 6.2.3 báo lỗi khi 304 có kèm body',
+    name: 'GET follows every 3xx with Location, 304 included',
+    newman: 'Newman 6.2.3 reports an error when a 304 has a body',
     replies: moved(300, 304, 305, 306, 399, ...usual),
     collection: { event: [show], item: [300, 301, 302, 303, 304, 305, 306, 307, 308, 399].map((status) => send('GET', status)) },
   },
   {
-    name: 'POST thành GET không body, trừ 307 và 308',
+    name: 'POST becomes a bodyless GET except on 307 and 308',
     replies: moved(...usual),
     collection: { event: [show], item: usual.map((status) => send('POST', status, { body: json })) },
   },
   {
-    name: 'PUT, PATCH, DELETE có body',
+    name: 'PUT, PATCH, DELETE with a body',
     replies: moved(...usual),
     collection: {
       event: [show],
@@ -54,7 +54,7 @@ export default [
     },
   },
   {
-    name: 'HEAD, OPTIONS, DELETE không body',
+    name: 'HEAD, OPTIONS, DELETE without a body',
     replies: moved(...usual),
     collection: {
       event: [show],
@@ -62,7 +62,7 @@ export default [
     },
   },
   {
-    name: 'body multipart và Content-Type gõ tay còn nguyên sau 307, 308',
+    name: 'multipart body and typed Content-Type survive 307 and 308',
     replies: moved(307, 308),
     collection: {
       event: [show],
@@ -73,7 +73,7 @@ export default [
     },
   },
   {
-    name: 'followOriginalHttpMethod giữ method và body',
+    name: 'followOriginalHttpMethod keeps method and body',
     replies: moved(301, 302, 303),
     collection: {
       event: [show],
@@ -84,7 +84,7 @@ export default [
     },
   },
   {
-    name: 'Referer: tự thêm, thay cái gõ tay, hoặc bỏ theo cài đặt',
+    name: 'Referer: added, replacing a typed one, or removed by setting',
     replies: moved(302),
     collection: {
       event: [show],
@@ -101,8 +101,8 @@ export default [
     },
   },
   {
-    name: 'Referer không kèm phần sau dấu # và tên:mật khẩu',
-    why: 'RFC 9110 mục 10.1.3 cấm gửi hai phần này. Postman gửi cả hai',
+    name: 'Referer carries neither the # part nor user:password',
+    why: 'RFC 9110 section 10.1.3 forbids sending these two. Postman sends both',
     ours: ({ requests }) => {
       for (const { headers } of [requests[1], requests[3]]) {
         const referer = headers.find(([name]) => name === 'Referer');
@@ -116,7 +116,7 @@ export default [
     },
   },
   {
-    name: 'followRedirects tắt ở collection, bật lại ở folder và request',
+    name: 'followRedirects off on the collection, on again on folder and request',
     replies: moved(301, 302, 303, 307),
     collection: {
       protocolProfileBehavior: { followRedirects: false },
@@ -130,7 +130,7 @@ export default [
     },
   },
   {
-    name: 'maxRedirects vừa đủ',
+    name: 'just enough maxRedirects',
     replies: chain,
     collection: {
       event: [showAny],
@@ -138,7 +138,7 @@ export default [
     },
   },
   {
-    name: 'maxRedirects không đủ',
+    name: 'not enough maxRedirects',
     why: whyNamed,
     ours: named,
     replies: chain,
@@ -148,7 +148,7 @@ export default [
     },
   },
   {
-    name: 'redirect vòng tròn dừng sau 10 lần, request sau vẫn chạy',
+    name: 'a redirect loop stops after 10 hops and the next request still runs',
     why: whyNamed,
     ours: named,
     replies: { '/x': to(302, '/y'), '/y': to(302, '/x'), '/b': arrived },
@@ -161,7 +161,7 @@ export default [
     },
   },
   {
-    name: 'pm.sendRequest cũng đi theo redirect',
+    name: 'pm.sendRequest follows redirects too',
     replies: moved(301, 308),
     collection: {
       item: [

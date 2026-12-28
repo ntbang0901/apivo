@@ -1,7 +1,7 @@
 [
  {
-  "newman": "Newman 6.2.3 không có Intl",
-  "name": "Intl: số, tiền và ngày theo kiểu Việt Nam",
+  "newman": "Newman 6.2.3 has no Intl",
+  "name": "Intl: numbers, currency and dates the Vietnamese way",
   "collection": {
    "item": [
     {
@@ -62,7 +62,7 @@
   }
  },
  {
-  "name": "atob từ chối chữ base64 thừa một dấu bằng",
+  "name": "atob rejects base64 with an extra equals sign",
   "collection": {
    "item": [
     {
@@ -82,7 +82,7 @@
     }
    ]
   },
-  "newman": "atob của Newman 6.2.3 bỏ qua ký tự sai mà không báo",
+  "newman": "Newman 6.2.3 atob silently skips invalid characters",
   "environment": [],
   "globals": [],
   "expected": {

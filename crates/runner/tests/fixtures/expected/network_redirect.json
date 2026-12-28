@@ -1,7 +1,7 @@
 [
  {
-  "name": "GET đi theo mọi mã 3xx có Location, kể cả 304",
-  "newman": "Newman 6.2.3 báo lỗi khi 304 có kèm body",
+  "name": "GET follows every 3xx with Location, 304 included",
+  "newman": "Newman 6.2.3 reports an error when a 304 has a body",
   "replies": {
    "/r300": {"status":300,"headers":[["Location","/b"]],"body":"đã chuyển"},
    "/r304": {"status":304,"headers":[["Location","/b"]],"body":"đã chuyển"},
@@ -308,7 +308,7 @@
   }
  },
  {
-  "name": "POST thành GET không body, trừ 307 và 308",
+  "name": "POST becomes a bodyless GET except on 307 and 308",
   "replies": {
    "/r301": {"status":301,"headers":[["Location","/b"]],"body":"đã chuyển"},
    "/r302": {"status":302,"headers":[["Location","/b"]],"body":"đã chuyển"},
@@ -523,7 +523,7 @@
   }
  },
  {
-  "name": "PUT, PATCH, DELETE có body",
+  "name": "PUT, PATCH, DELETE with a body",
   "replies": {
    "/r301": {"status":301,"headers":[["Location","/b"]],"body":"đã chuyển"},
    "/r302": {"status":302,"headers":[["Location","/b"]],"body":"đã chuyển"},
@@ -766,7 +766,7 @@
   }
  },
  {
-  "name": "HEAD, OPTIONS, DELETE không body",
+  "name": "HEAD, OPTIONS, DELETE without a body",
   "replies": {
    "/r301": {"status":301,"headers":[["Location","/b"]],"body":"đã chuyển"},
    "/r302": {"status":302,"headers":[["Location","/b"]],"body":"đã chuyển"},
@@ -957,7 +957,7 @@
   }
  },
  {
-  "name": "body multipart và Content-Type gõ tay còn nguyên sau 307, 308",
+  "name": "multipart body and typed Content-Type survive 307 and 308",
   "replies": {
    "/r307": {"status":307,"headers":[["Location","/b"]],"body":"đã chuyển"},
    "/r308": {"status":308,"headers":[["Location","/b"]],"body":"đã chuyển"},
@@ -1066,7 +1066,7 @@
   }
  },
  {
-  "name": "followOriginalHttpMethod giữ method và body",
+  "name": "followOriginalHttpMethod keeps method and body",
   "replies": {
    "/r301": {"status":301,"headers":[["Location","/b"]],"body":"đã chuyển"},
    "/r302": {"status":302,"headers":[["Location","/b"]],"body":"đã chuyển"},
@@ -1241,7 +1241,7 @@
   }
  },
  {
-  "name": "Referer: tự thêm, thay cái gõ tay, hoặc bỏ theo cài đặt",
+  "name": "Referer: added, replacing a typed one, or removed by setting",
   "replies": {"/r302":{"status":302,"headers":[["Location","/b"]],"body":"đã chuyển"},"/b":{"body":"đến nơi"}},
   "collection": {
    "event": [
@@ -1384,7 +1384,7 @@
   }
  },
  {
-  "name": "Referer không kèm phần sau dấu # và tên:mật khẩu",
+  "name": "Referer carries neither the # part nor user:password",
   "replies": {"/r302":{"status":302,"headers":[["Location","/b"]],"body":"đã chuyển"},"/b":{"body":"đến nơi"}},
   "collection": {
    "event": [{"listen":"prerequest","script":{"exec":["pm.variables.set('login', '__BASE__'.replace('//', '//u:p@'));"]}}],
@@ -1456,7 +1456,7 @@
    "environment": [],
    "globals": []
   },
-  "why": "RFC 9110 mục 10.1.3 cấm gửi hai phần này. Postman gửi cả hai",
+  "why": "RFC 9110 section 10.1.3 forbids sending these two. Postman sends both",
   "postman": {
    "requests": [
     {
@@ -1511,7 +1511,7 @@
   }
  },
  {
-  "name": "followRedirects tắt ở collection, bật lại ở folder và request",
+  "name": "followRedirects off on the collection, on again on folder and request",
   "replies": {
    "/r301": {"status":301,"headers":[["Location","/b"]],"body":"đã chuyển"},
    "/r302": {"status":302,"headers":[["Location","/b"]],"body":"đã chuyển"},
@@ -1645,7 +1645,7 @@
   }
  },
  {
-  "name": "maxRedirects vừa đủ",
+  "name": "just enough maxRedirects",
   "replies": {
    "/1": {"status":302,"headers":[["Location","/2"]],"body":"đã chuyển"},
    "/2": {"status":302,"headers":[["Location","/3"]],"body":"đã chuyển"},
@@ -1770,7 +1770,7 @@
   }
  },
  {
-  "name": "maxRedirects không đủ",
+  "name": "not enough maxRedirects",
   "replies": {
    "/1": {"status":302,"headers":[["Location","/2"]],"body":"đã chuyển"},
    "/2": {"status":302,"headers":[["Location","/3"]],"body":"đã chuyển"},
@@ -1873,13 +1873,13 @@
    "environment": [],
    "globals": []
   },
-  "why": "Postman có lời báo nhưng không có mã. Ta dùng mã sẵn có của Node cho đúng lỗi này để script và báo cáo nhận ra",
+  "why": "Postman has a message but no code. We use Node's existing code for this error so scripts and reports recognise it",
   "postman": {
    "networkErrors": [{"item":"0 tối đa 0","code":null},{"item":"0 tối đa 1","code":null},{"item":"0 tối đa 2","code":null}]
   }
  },
  {
-  "name": "redirect vòng tròn dừng sau 10 lần, request sau vẫn chạy",
+  "name": "a redirect loop stops after 10 hops and the next request still runs",
   "replies": {
    "/x": {"status":302,"headers":[["Location","/y"]],"body":"đã chuyển"},
    "/y": {"status":302,"headers":[["Location","/x"]],"body":"đã chuyển"},
@@ -2046,11 +2046,11 @@
    "environment": [],
    "globals": []
   },
-  "why": "Postman có lời báo nhưng không có mã. Ta dùng mã sẵn có của Node cho đúng lỗi này để script và báo cáo nhận ra",
+  "why": "Postman has a message but no code. We use Node's existing code for this error so scripts and reports recognise it",
   "postman": {"networkErrors":[{"item":"0 A","code":null}]}
  },
  {
-  "name": "pm.sendRequest cũng đi theo redirect",
+  "name": "pm.sendRequest follows redirects too",
   "replies": {
    "/r301": {"status":301,"headers":[["Location","/b"]],"body":"đã chuyển"},
    "/r308": {"status":308,"headers":[["Location","/b"]],"body":"đã chuyển"},

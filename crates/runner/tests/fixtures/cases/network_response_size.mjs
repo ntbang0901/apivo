@@ -1,4 +1,4 @@
-// Nhận response: giải nén, response không có body, dòng đầu và header lạ, phiên bản HTTP.
+// Receiving responses: decompression, bodyless responses, unusual status lines and headers, HTTP versions.
 import { brotliCompressSync, gzipSync } from 'node:zlib';
 import { script } from '../helpers.mjs';
 
@@ -25,8 +25,8 @@ const packed = (encoding, bytes) => ({
 
 export default [
   {
-    name: 'responseSize là cỡ body sau khi giải nén',
-    newman: 'Newman 6.2.3 báo cỡ nén của br bằng cỡ đã giải nén',
+    name: 'responseSize is the body size after decompression',
+    newman: 'Newman 6.2.3 reports br\'s compressed size as the decompressed size',
     ...run(
       { thuong: { body: text }, gzip: packed('gzip', gzipSync(text)), br: packed('br', brotliCompressSync(text)) },
       {},

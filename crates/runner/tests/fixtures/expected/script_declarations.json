@@ -1,6 +1,6 @@
 [
  {
-  "name": "khai báo bằng var, let, const, function, class thì chỉ sống trong script đó; ghi đè pm, console, _ cũng vậy",
+  "name": "var, let, const, function and class declarations live only in that script; overwriting pm, console, _ too",
   "collection": {
    "event": [
     {

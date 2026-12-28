@@ -1,6 +1,6 @@
 [
  {
-  "name": "sửa object lấy ra từ biến mà không set lại thì biến không đổi",
+  "name": "editing an object read from a variable without set leaves it unchanged",
   "environment": [{"key":"list","value":[1,2]}],
   "collection": {
    "item": [
@@ -66,7 +66,7 @@
   }
  },
  {
-  "name": "sửa qua danh sách values thì replaceIn trong script đó cũng thấy bản đã sửa",
+  "name": "edits through the values list are seen by replaceIn in that script",
   "environment": [{"key":"a","value":"cu"},{"key":"b","value":"cu"},{"key":"c","value":"cu"},{"key":"d","value":"cu"}],
   "collection": {
    "item": [
@@ -114,7 +114,7 @@
   }
  },
  {
-  "name": "sửa qua danh sách values thì chỉ script đó thấy, vì chỉ set, unset và clear mới được lưu",
+  "name": "edits through the values list are seen only by that script, since only set, unset and clear are saved",
   "environment": [{"key":"x","value":"cu"},{"key":"y","value":"giu"}],
   "globals": [{"key":"g","value":"cu"}],
   "collection": {
@@ -174,7 +174,7 @@
   }
  },
  {
-  "name": "pm.iterationData set và unset chỉ có tác dụng trong script đó",
+  "name": "pm.iterationData set and unset only apply within that script",
   "data": [{"x":"mot"},{"x":"hai"}],
   "collection": {
    "item": [

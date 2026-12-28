@@ -1,6 +1,6 @@
 [
  {
-  "name": "urlencoded: dòng tắt, trống, null, số",
+  "name": "urlencoded: disabled, empty, null, number rows",
   "collection": {
    "item": [
     {
@@ -160,7 +160,7 @@
   }
  },
  {
-  "name": "urlencoded: tiếng Việt, ngoặc vuông",
+  "name": "urlencoded: Vietnamese, square brackets",
   "collection": {
    "item": [
     {
@@ -211,7 +211,7 @@
   }
  },
  {
-  "name": "urlencoded: biến trong khóa và giá trị",
+  "name": "urlencoded: variables in keys and values",
   "environment": [{"key":"k","value":"x&y"},{"key":"v","value":"a=b&c d"},{"key":"empty","value":""}],
   "collection": {
    "item": [
@@ -262,7 +262,7 @@
   }
  },
  {
-  "name": "urlencoded: ký tự đặc biệt, phần đã mã hóa, xuống dòng đều được mã hóa",
+  "name": "urlencoded: special characters, already encoded parts and newlines are all encoded",
   "collection": {
    "item": [
     {
@@ -353,7 +353,7 @@
   }
  },
  {
-  "name": "urlencoded: trùng khóa nằm liền nhau gửi đủ",
+  "name": "urlencoded: adjacent repeated keys are all sent",
   "collection": {
    "item": [
     {
@@ -405,7 +405,7 @@
   }
  },
  {
-  "name": "urlencoded viết dạng chữ",
+  "name": "urlencoded written as text",
   "collection": {
    "item": [
     {
@@ -461,7 +461,7 @@
   }
  },
  {
-  "name": "urlencoded: Content-Type gõ tay không khớp thì bị thay",
+  "name": "urlencoded: a mismatched typed Content-Type is replaced",
   "collection": {
    "item": [
     {
@@ -595,7 +595,7 @@
   }
  },
  {
-  "name": "form-data: dòng tắt, trống, null, số",
+  "name": "form-data: disabled, empty, null, number rows",
   "collection": {
    "item": [
     {
@@ -749,7 +749,7 @@
   }
  },
  {
-  "name": "form-data: tiếng Việt, ngoặc vuông",
+  "name": "form-data: Vietnamese, square brackets",
   "collection": {
    "item": [
     {
@@ -799,7 +799,7 @@
   }
  },
  {
-  "name": "form-data: biến trong khóa và giá trị",
+  "name": "form-data: variables in keys and values",
   "environment": [{"key":"k","value":"x&y"},{"key":"v","value":"a=b&c d"},{"key":"empty","value":""}],
   "collection": {
    "item": [
@@ -849,7 +849,7 @@
   }
  },
  {
-  "name": "form-data: giá trị giữ nguyên xuống dòng, nháy, trùng khóa giữ thứ tự",
+  "name": "form-data: values keep newlines and quotes, repeated keys keep order",
   "collection": {
    "item": [
     {
@@ -899,7 +899,7 @@
   }
  },
  {
-  "name": "form-data: Content-Type riêng của từng ô",
+  "name": "form-data: per-field Content-Type",
   "environment": [{"key":"c","value":"text/x"}],
   "collection": {
    "item": [
@@ -949,7 +949,7 @@
   }
  },
  {
-  "name": "form-data: type lạ thì gửi như ô chữ",
+  "name": "form-data: an unknown type is sent as a text field",
   "collection": {
    "item": [
     {
@@ -995,7 +995,7 @@
   }
  },
  {
-  "name": "form-data: Content-Type gõ tay",
+  "name": "form-data: typed Content-Type",
   "collection": {
    "item": [
     {

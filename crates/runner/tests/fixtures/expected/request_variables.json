@@ -1,6 +1,6 @@
 [
  {
-  "name": "biến tắt không che phạm vi rộng hơn, biến rỗng và null thì có",
+  "name": "a disabled variable does not shadow a wider scope, empty and null ones do",
   "environment": [{"key":"off","value":"env","disabled":true},{"key":"empty","value":""},{"key":"none","value":null}],
   "globals": [{"key":"off","value":"glob"},{"key":"empty","value":"glob"},{"key":"none","value":"glob"}],
   "collection": {
@@ -39,7 +39,7 @@
   }
  },
  {
-  "name": "tên khai hai lần trong một phạm vi",
+  "name": "a name declared twice in one scope",
   "warnings": ["biến chưa khai báo: hidden"],
   "environment": [
    {"key":"last","value":"1"},
@@ -104,7 +104,7 @@
   }
  },
  {
-  "name": "tên biến phân biệt hoa thường và khoảng trắng, có chữ tiếng Việt",
+  "name": "variable names are case and space sensitive, with Vietnamese letters",
   "environment": [
    {"key":"a b","value":"1"},
    {"key":"X","value":"2"},
@@ -159,7 +159,7 @@
   }
  },
  {
-  "name": "biến lồng nhau, trỏ vòng, ghép tên từ biến khác",
+  "name": "nested and cyclic variables, names built from other variables",
   "environment": [
    {"key":"a","value":"{{b}}"},
    {"key":"b","value":"{{c}}"},
@@ -220,7 +220,7 @@
   }
  },
  {
-  "name": "biến lồng quá 19 tầng thì dừng giữa chừng",
+  "name": "variables nested over 19 levels stop midway",
   "environment": [
    {"key":"s","value":"x{{s}}"},
    {"key":"v20","value":"cuối"},
@@ -298,7 +298,7 @@
   }
  },
  {
-  "name": "biến động: tên tự khai thì thắng, tên sai thì để nguyên",
+  "name": "dynamic variables: a declared name wins, a wrong name is left alone",
   "environment": [{"key":"$guid","value":"của tôi"}],
   "collection": {
    "item": [
@@ -341,7 +341,7 @@
   }
  },
  {
-  "name": "biến động: mỗi chỗ một giá trị mới, kể cả khi nằm trong biến khác",
+  "name": "dynamic variables: a new value per occurrence, also inside other variables",
   "environment": [{"key":"id","value":"{{$guid}}"}],
   "collection": {
    "item": [
@@ -394,7 +394,7 @@
   }
  },
  {
-  "name": "số được ghép như JavaScript viết ra",
+  "name": "numbers are inserted as JavaScript writes them",
   "data": [{"a":1e+21,"b":1e-7,"c":0.1,"d":0,"e":100,"f":1.1,"g":100000000000000000000,"h":-1.5e-9}],
   "collection": {
    "item": [
@@ -434,7 +434,7 @@
   }
  },
  {
-  "name": "ký tự $ và dấu gạch chéo trong giá trị giữ nguyên",
+  "name": "$ and backslashes in values are kept",
   "environment": [{"key":"x","value":"a$&b$1$$'\\n\n\t\""}],
   "collection": {"item":[{"name":"A","request":{"method":"POST","url":"__BASE__/a","body":{"mode":"raw","raw":"[{{x}}]"}}}]},
   "globals": [],
@@ -466,7 +466,7 @@
   }
  },
  {
-  "name": "biến khai ở folder không có tác dụng",
+  "name": "a variable declared on a folder has no effect",
   "collection": {
    "item": [
     {

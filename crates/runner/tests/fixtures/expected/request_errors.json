@@ -1,6 +1,6 @@
 [
  {
-  "name": "nối không được",
+  "name": "cannot connect",
   "environment": [{"key":"base","value":"__BASE__"}],
   "collection": {
    "item": [
@@ -57,7 +57,7 @@
   }
  },
  {
-  "name": "tên header có dấu cách",
+  "name": "header name with spaces",
   "environment": [{"key":"base","value":"__BASE__"}],
   "collection": {
    "item": [
@@ -114,7 +114,7 @@
   }
  },
  {
-  "name": "tên header có chữ tiếng Việt",
+  "name": "header name with Vietnamese characters",
   "environment": [{"key":"base","value":"__BASE__"}],
   "collection": {
    "item": [
@@ -171,7 +171,7 @@
   }
  },
  {
-  "name": "giá trị header có xuống dòng",
+  "name": "header value with a newline",
   "environment": [{"key":"base","value":"__BASE__"}],
   "collection": {
    "item": [
@@ -228,7 +228,7 @@
   }
  },
  {
-  "name": "method có dấu cách ở giữa",
+  "name": "method with a space in the middle",
   "environment": [{"key":"base","value":"__BASE__"}],
   "collection": {
    "item": [
@@ -285,7 +285,7 @@
   }
  },
  {
-  "name": "method có chữ tiếng Việt",
+  "name": "method with Vietnamese characters",
   "environment": [{"key":"base","value":"__BASE__"}],
   "collection": {
    "item": [

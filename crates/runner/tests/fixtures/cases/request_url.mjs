@@ -1,35 +1,35 @@
-// URL dạng chữ và dạng object ra dòng đầu của request thế nào. Biến path và bảng query nằm ở request_path_query.
+// How text and object URLs become the request line. Path variables and the query table are in request_path_query.
 import { script } from '../helpers.mjs';
 
 const B = '__BASE__';
 const get = (...urls) => ({ item: urls.map((url, at) => ({ name: `${at + 1}`, request: { method: 'GET', url } })) });
-// "__BASE__" luôn là cả địa chỉ, nên script phải tách riêng cổng ra biến port.
+// "__BASE__" is always the whole address, so a script must split the port into a port variable.
 const getWithPort = (...urls) => ({ event: [script('prerequest', "pm.environment.set('port', pm.environment.get('base').split(':')[2]);")], ...get(...urls) });
 
 export default [
   {
-    name: 'path trống, dấu / ? # & thừa ở cuối',
+    name: 'empty path, trailing / ? # &',
     collection: get(B, `${B}/`, `${B}/a/`, `${B}/a?`, `${B}/a?#x`, `${B}/a#x?y=1`, `${B}?x=1`, `${B}/a?x=1&`, `${B}/a?&x=1&&y=2`, `${B}/a?=`, `${B}/a??x=1?y=2`),
   },
   {
-    name: 'khoảng trắng đầu URL bị cắt, ở giữa và ở cuối thì mã hóa',
+    name: 'leading spaces of the URL are cut, inner and trailing ones encoded',
     collection: get(`  ${B}/a  `, `\n${B}/a\n`, `${B}/a b/ c ?x= 1 &y =2#e f`, `${B}/a\tb\nc?x=\t1`),
   },
   {
-    name: 'ký tự điều khiển, ký tự ẩn và BOM trong URL',
+    name: 'control characters, invisible characters and BOM in the URL',
     environment: { base: B, v: 'a\tb\nc\u0001' },
     collection: get(`${B}/a\u0001b?x=\u007f&y=\u001f`, `${B}/a\r\nb`, `${B}/\u00a0a\u2028b\ufeffc\u200b`, `\ufeff${B}/a`, '{{base}}/{{v}}?q={{v}}#{{v}}'),
   },
   {
-    name: '. .. // và gạch chéo ngược trong path',
+    name: '. .. // and backslashes in the path',
     collection: get(`${B}//a/../b/./c//d/`, `${B}/../a`, `${B}/a/..`, `${B}/a/%2e%2e/b`, `${B}/a/.../b`, `${B}\\a\\b?c\\d`),
   },
   {
-    name: 'phần đã mã hóa sẵn không bị mã hóa lại',
+    name: 'already encoded parts are not encoded again',
     collection: get(`${B}/a%2Fb%20c?x=%26&y=%2B`, `${B}/a%2fb/%E1%BB%95`, `${B}/50%/a%zzb?x=100%&y=%zz`),
   },
   {
-    name: 'tiếng Việt, emoji và ký tự đặc biệt gõ thẳng vào URL',
+    name: 'Vietnamese, emoji and special characters typed into the URL',
     collection: get(
       `${B}/tìm kiếm/😀?từ khóa=phở bò 😀#mục 1`,
       `${B}/a'b"c<d>e?x'y='"<>[]{}|\\^\``,
@@ -38,7 +38,7 @@ export default [
     ),
   },
   {
-    name: 'thiếu giao thức thì dùng http, giao thức và tên máy viết hoa vẫn được',
+    name: 'no protocol means http; uppercase protocol and host work',
     environment: { base: B, ip: '127.0.0.1' },
     collection: getWithPort(
       '127.0.0.1:{{port}}/a',
@@ -52,12 +52,12 @@ export default [
     ),
   },
   {
-    name: 'máy chủ là địa chỉ IPv6',
+    name: 'an IPv6 host',
     environment: { base: B },
     collection: getWithPort('http://[::ffff:127.0.0.1]:{{port}}/a', { protocol: 'http', host: ['[::ffff:127.0.0.1]'], port: '{{port}}', path: ['b'] }),
   },
   {
-    name: 'tên và mật khẩu trong URL thành header Authorization',
+    name: 'user and password in the URL become an Authorization header',
     environment: { base: B, user: 'tên@cty.vn', pass: 'mật khẩu: 1%2B1@' },
     collection: getWithPort(
       'http://user:pa%20ss@127.0.0.1:{{port}}/a',
@@ -69,7 +69,7 @@ export default [
     ),
   },
   {
-    name: 'Authorization gõ tay thắng tên và mật khẩu trong URL',
+    name: 'a typed Authorization beats the URL\'s user and password',
     environment: { base: B },
     collection: {
       event: getWithPort().event,
@@ -77,7 +77,7 @@ export default [
     },
   },
   {
-    name: 'biến chứa một phần của URL',
+    name: 'a variable holding part of the URL',
     environment: {
       base: B,
       slash: `${B}/`,
@@ -95,17 +95,17 @@ export default [
     collection: get('{{base}}/{{tail}}&c=3', '{{whole}}', '{{nested}}', '{{slash}}/a', '{{full}}/a', '{{base}}/{{a{{n}}}}', '{{base}}/{{a.b-c/d?e#f}}/z', '{{base}}/{{có cách}}/{{ base }}', '{{full}}&{{tail}}#{{tail}}'),
   },
   {
-    name: 'biến chưa khai báo, trỏ vòng, ngoặc lẻ',
+    name: 'undeclared, cyclic and unmatched brace variables',
     environment: { base: B, x: '{{y}}', y: '{{x}}', self: '{{self}}', inner: 'ok', empty: '' },
     collection: get('{{base}}/{{none}}/a?x={{none}}#{{none}}', '{{base}}/{{x}}', '{{base}}/{{self}}', '{{base}}/{a}/{{b/}}c/{{{inner}}}/{{}}', '{{base}}/{{empty}}/a?{{empty}}={{empty}}'),
   },
   {
-    name: 'ký tự đặc biệt nằm trong giá trị của biến',
+    name: 'special characters inside a variable value',
     environment: { base: B, v: 'a&b=c+e%f g?h', hash: 'a#b', slash: 'a/b\\c', viet: 'Đỗ "Ước"' },
     collection: get('{{base}}/{{v}}?x={{v}}&{{v}}=1', '{{base}}/{{hash}}?x=1', '{{base}}/a?x={{hash}}&y=1', '{{base}}/{{slash}}?x={{slash}}', '{{base}}/{{viet}}?x={{viet}}'),
   },
   {
-    name: 'URL dạng object: host và path là mảng hay chữ, path trống, có giao thức hay không',
+    name: 'URL object: host and path as arrays or text, empty path, with or without protocol',
     environment: { base: B },
     collection: getWithPort(
       { raw: 'http://khac.test/bo/qua', protocol: 'http', host: ['127', '0', '0', '1'], port: '{{port}}', path: ['a', 'b'], hash: 'mục 1' },
@@ -119,7 +119,7 @@ export default [
     ),
   },
   {
-    name: 'script sửa URL',
+    name: 'a script edits the URL',
     environment: { base: B, y: 'a&b' },
     collection: {
       item: [
@@ -134,7 +134,7 @@ export default [
     },
   },
   {
-    name: 'tắt mã hóa URL thì gửi nguyên, đặt ở request, folder hay collection',
+    name: 'with URL encoding off it is sent as is, set on request, folder or collection',
     environment: { base: B, v: 'a&b#c' },
     collection: {
       protocolProfileBehavior: { disableUrlEncoding: true },
@@ -155,7 +155,7 @@ export default [
     },
   },
   {
-    name: 'Authorization lấy từ URL đứng sau Content-Type của form',
+    name: 'Authorization from the URL comes after a form\'s Content-Type',
     environment: { base: B },
     collection: {
       event: getWithPort().event,

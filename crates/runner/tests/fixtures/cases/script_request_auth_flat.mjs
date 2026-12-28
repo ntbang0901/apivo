@@ -1,4 +1,4 @@
-// Script chạy trước khi gửi sửa phần xác thực: sửa tại chỗ, thay cả auth, bỏ auth, và auth kế thừa từ collection.
+// Pre-request scripts edit auth: in place, replaced, removed, and auth inherited from the collection.
 import { script } from '../helpers.mjs';
 const edit = (name, code, auth) => ({
   name,
@@ -8,7 +8,7 @@ const edit = (name, code, auth) => ({
 
 export default [
   {
-    name: 'authorizeUsing nhận một object có type và thông tin nằm cùng cấp',
+    name: 'authorizeUsing takes an object with type and details on one level',
     collection: {
       item: [
         edit('basic', "pm.request.authorizeUsing({ type: 'basic', username: 'u', password: 'p' });"),

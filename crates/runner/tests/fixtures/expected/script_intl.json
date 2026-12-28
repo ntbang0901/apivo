@@ -1,6 +1,6 @@
 [
  {
-  "name": "số, phần trăm và tiền",
+  "name": "numbers, percentages and currency",
   "collection": {
    "item": [
     {
@@ -24,7 +24,7 @@
     }
    ]
   },
-  "newman": "Newman 6.2.3 không có Intl",
+  "newman": "Newman 6.2.3 has no Intl",
   "environment": [],
   "globals": [],
   "expected": {
@@ -114,7 +114,7 @@
   }
  },
  {
-  "name": "ngày và giờ",
+  "name": "dates and times",
   "collection": {
    "item": [
     {
@@ -137,7 +137,7 @@
     }
    ]
   },
-  "newman": "Newman 6.2.3 không có Intl",
+  "newman": "Newman 6.2.3 has no Intl",
   "environment": [],
   "globals": [],
   "expected": {
@@ -319,7 +319,7 @@
   }
  },
  {
-  "name": "tên múi giờ",
+  "name": "time zone names",
   "collection": {
    "item": [
     {
@@ -447,7 +447,7 @@
   }
  },
  {
-  "name": "thứ tự chữ tiếng Việt",
+  "name": "Vietnamese collation",
   "collection": {
    "item": [
     {
@@ -468,7 +468,7 @@
     }
    ]
   },
-  "newman": "Newman 6.2.3 không có Intl",
+  "newman": "Newman 6.2.3 has no Intl",
   "environment": [],
   "globals": [],
   "expected": {
@@ -638,7 +638,7 @@
   }
  },
  {
-  "name": "số nhiều",
+  "name": "plurals",
   "collection": {
    "item": [
     {
@@ -657,7 +657,7 @@
     }
    ]
   },
-  "newman": "Newman 6.2.3 không có Intl",
+  "newman": "Newman 6.2.3 has no Intl",
   "environment": [],
   "globals": [],
   "expected": {
@@ -712,7 +712,7 @@
   }
  },
  {
-  "name": "gọi sai thì báo lỗi như JavaScript",
+  "name": "wrong calls fail as in JavaScript",
   "collection": {
    "item": [
     {
@@ -732,7 +732,7 @@
     }
    ]
   },
-  "newman": "Newman 6.2.3 không có Intl",
+  "newman": "Newman 6.2.3 has no Intl",
   "environment": [],
   "globals": [],
   "expected": {

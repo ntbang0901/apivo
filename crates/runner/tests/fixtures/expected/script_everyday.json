@@ -1,6 +1,6 @@
 [
  {
-  "name": "danh sách có phân trang: đi hết các trang",
+  "name": "paginated list: walk every page",
   "environment": [{"key":"page","value":1},{"key":"all","value":"[]"}],
   "replies": {
    "/list?page=1": {"headers":[["Content-Type","application/json"]],"body":{"items":[1,2],"next":2}},
@@ -62,7 +62,7 @@
   }
  },
  {
-  "name": "gọi lại tới khi xong, tối đa ba lần",
+  "name": "call again until done, at most three times",
   "replies": {"/a":{"headers":[["Content-Type","application/json"]],"body":{"status":"PENDING"}}},
   "collection": {
    "item": [
@@ -137,7 +137,7 @@
   }
  },
  {
-  "name": "đi qua một danh sách id lưu trong biến",
+  "name": "walk a list of ids kept in a variable",
   "environment": [{"key":"ids","value":"[\"x\",\"y\",\"z\"]"}],
   "replies": {},
   "collection": {
@@ -211,7 +211,7 @@
   }
  },
  {
-  "name": "hàm dùng chung cất trong biến rồi eval",
+  "name": "shared function stored in a variable then eval'd",
   "environment": [],
   "replies": {},
   "collection": {
@@ -274,7 +274,7 @@
   }
  },
  {
-  "name": "dữ liệu giả lấy từ biến động",
+  "name": "fake data from dynamic variables",
   "replies": {},
   "collection": {
    "item": [
@@ -340,7 +340,7 @@
   }
  },
  {
-  "name": "kiểu viết test cũ",
+  "name": "legacy test style",
   "replies": {"/a":{"headers":[["Content-Type","application/json"]],"body":{"success":true,"items":[{"id":3},{"id":1}]}}},
   "collection": {
    "item": [
@@ -401,7 +401,7 @@
   }
  },
  {
-  "name": "kiểm schema bằng tv4 và báo hết lỗi",
+  "name": "schema check with tv4 reporting every error",
   "replies": {"/a":{"headers":[["Content-Type","application/json"]],"body":{"id":"1","tags":["a",2],"extra":true}}},
   "collection": {
    "item": [
@@ -467,7 +467,7 @@
   }
  },
  {
-  "name": "kiểm schema bằng ajv",
+  "name": "schema check with ajv",
   "replies": {"/a":{"headers":[["Content-Type","application/json"]],"body":{"id":"x","email":"sai","at":"2024-13-01"}}},
   "collection": {
    "item": [
@@ -536,7 +536,7 @@
   }
  },
  {
-  "name": "kiểm schema bằng pm.response",
+  "name": "schema check with pm.response",
   "replies": {"/a":{"headers":[["Content-Type","application/json"]],"body":[{"id":1,"name":"a","at":null},{"id":2,"name":5}]}},
   "collection": {
    "item": [
@@ -604,7 +604,7 @@
   }
  },
  {
-  "name": "danh sách xếp đúng thứ tự và không trùng",
+  "name": "a list in the right order without duplicates",
   "replies": {
    "/a": {
     "headers": [["Content-Type","application/json"]],
@@ -671,7 +671,7 @@
   }
  },
  {
-  "name": "các câu kiểm hay chép từ mục Snippets",
+  "name": "assertions commonly copied from Snippets",
   "replies": {
    "/a": {
     "headers": [["Content-Type","application/json"]],
@@ -758,7 +758,7 @@
   }
  },
  {
-  "name": "dòng báo lỗi của các kiểu so sánh",
+  "name": "failure messages of each comparison",
   "replies": {},
   "collection": {
    "item": [
@@ -909,7 +909,7 @@
   }
  },
  {
-  "name": "test trong vòng lặp và test lồng dữ liệu",
+  "name": "tests in loops and data-driven tests",
   "replies": {"/a":{"headers":[["Content-Type","application/json"]],"body":{"users":[{"n":"A","role":"admin"},{"n":"B"}]}}},
   "collection": {
    "item": [
@@ -972,7 +972,7 @@
   }
  },
  {
-  "name": "lỗi giữa chừng không làm mất test trước đó",
+  "name": "a failure midway keeps earlier tests",
   "replies": {},
   "collection": {
    "item": [
@@ -1032,7 +1032,7 @@
   }
  },
  {
-  "name": "moment: tính và định dạng",
+  "name": "moment: arithmetic and formatting",
   "replies": {},
   "collection": {
    "item": [
@@ -1104,7 +1104,7 @@
   }
  },
  {
-  "name": "moment: tiếng Việt",
+  "name": "moment: Vietnamese",
   "replies": {},
   "collection": {
    "item": [
@@ -1152,7 +1152,7 @@
   }
  },
  {
-  "name": "Date: hạn token, ngày kiểu Việt Nam, đầu tháng",
+  "name": "Date: token expiry, Vietnamese date format, start of month",
   "replies": {},
   "collection": {
    "item": [
@@ -1204,7 +1204,7 @@
   }
  },
  {
-  "name": "đăng nhập khi token hết hạn rồi gắn vào request",
+  "name": "sign in when the token expired, then attach it to the request",
   "environment": [{"key":"base","value":"__BASE__"},{"key":"exp","value":0},{"key":"user","value":"u"}],
   "replies": {"/login":{"headers":[["Content-Type","application/json"]],"body":{"token":"moi","expiresIn":60}}},
   "collection": {
@@ -1266,7 +1266,7 @@
   }
  },
  {
-  "name": "nhiều request cùng lúc bằng Promise.all",
+  "name": "several requests at once with Promise.all",
   "environment": [{"key":"base","value":"__BASE__"}],
   "replies": {
    "/1": {"headers":[["Content-Type","application/json"]],"body":{"v":1}},
@@ -1351,7 +1351,7 @@
   }
  },
  {
-  "name": "kiểm tra bằng request khác sau khi tạo",
+  "name": "verify with another request after creating",
   "environment": [{"key":"base","value":"__BASE__"}],
   "replies": {
    "/a": {"headers":[["Content-Type","application/json"]],"body":{"id":9}},
@@ -1421,7 +1421,7 @@
   }
  },
  {
-  "name": "chờ một lúc trước khi gửi",
+  "name": "wait a while before sending",
   "replies": {},
   "collection": {
    "item": [
@@ -1469,8 +1469,8 @@
   }
  },
  {
-  "name": "lodash: nhóm, tính tổng, mẫu chữ",
-  "newman": "Newman 6.2.3 không cho khai báo lại _",
+  "name": "lodash: grouping, totals, string templates",
+  "newman": "Newman 6.2.3 does not allow redeclaring _",
   "replies": {"/a":{"headers":[["Content-Type","application/json"]],"body":[{"g":"a","v":1.5},{"g":"b","v":2},{"g":"a","v":3}]}},
   "collection": {
    "item": [
@@ -1531,7 +1531,7 @@
   }
  },
  {
-  "name": "uuid và Buffer",
+  "name": "uuid and Buffer",
   "replies": {},
   "collection": {
    "item": [
@@ -1579,7 +1579,7 @@
   }
  },
  {
-  "name": "cú pháp mới",
+  "name": "modern syntax",
   "replies": {},
   "collection": {
    "item": [
@@ -1654,7 +1654,7 @@
   }
  },
  {
-  "name": "visualizer có bảng",
+  "name": "visualizer with a table",
   "replies": {"/a":{"headers":[["Content-Type","application/json"]],"body":{"rows":[{"a":1,"b":"<i>"}]}}},
   "collection": {
    "item": [
@@ -1709,7 +1709,7 @@
   }
  },
  {
-  "name": "ghi cookie vào biến",
+  "name": "save cookies into a variable",
   "replies": {
    "/a": {
     "headers": [

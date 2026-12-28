@@ -1,6 +1,6 @@
 [
  {
-  "name": "header Host gõ tay để trống thì dùng tên máy trong URL",
+  "name": "an empty typed Host header uses the URL's host",
   "collection": {"item":[{"name":"A","request":{"method":"GET","url":"__BASE__/a","header":[{"key":"Host","value":""}]}}]},
   "environment": [],
   "globals": [],
@@ -30,7 +30,7 @@
   }
  },
  {
-  "name": "giá trị header có ký tự điều khiển thì báo lỗi",
+  "name": "control characters in a header value are an error",
   "collection": {"item":[{"name":"A","request":{"method":"GET","url":"__BASE__/a","header":[{"key":"X-A","value":"a\u0001b"}]}}]},
   "environment": [],
   "globals": [],
@@ -48,7 +48,7 @@
   }
  },
  {
-  "name": "tắt header Host tự thêm",
+  "name": "turn off the added Host header",
   "collection": {
    "item": [
     {
@@ -80,7 +80,7 @@
   }
  },
  {
-  "name": "tắt Content-Length tự thêm khi không có body",
+  "name": "turn off the added Content-Length without a body",
   "collection": {
    "item": [
     {
@@ -118,7 +118,7 @@
   }
  },
  {
-  "name": "Transfer-Encoding khác chunked vẫn kèm Content-Length",
+  "name": "a Transfer-Encoding other than chunked keeps Content-Length",
   "collection": {
    "item": [
     {
@@ -163,7 +163,7 @@
   }
  },
  {
-  "name": "giao thức ws trong request HTTP thì báo lỗi",
+  "name": "the ws protocol in an HTTP request is an error",
   "environment": [{"key":"base","value":"__BASE__"}],
   "collection": {
    "item": [
@@ -192,7 +192,7 @@
    "environment": [{"key":"base","value":"http://127.0.0.1:4242"},{"key":"ws","value":"ws://127.0.0.1:4242"}],
    "globals": []
   },
-  "why": "Lỗi này của Postman không có mã. Ta gắn mã để script và báo cáo phân biệt được với lỗi khác",
+  "why": "This Postman error has no code. We add one so scripts and reports can tell it apart",
   "postman": {"networkErrors":[{"item":"0 A","code":null}]}
  }
 ]

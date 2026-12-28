@@ -1,4 +1,4 @@
-// Kiểu xác thực gửi được ngay, không phải chờ server hỏi: kế thừa, biến, đi cùng header gõ tay, script sửa.
+// Auth types sent without waiting for a challenge: inheritance, variables, typed headers alongside, script edits.
 import { script } from '../helpers.mjs';
 
 const auth = (type, values) => ({ type, [type]: Object.entries(values).map(([key, value]) => ({ key, value })) });
@@ -7,7 +7,7 @@ const get = (name, own, ...event) => ({ name, event, request: { method: 'GET', u
 
 export default [
   {
-    name: 'sau khi gửi, pm.request.url có cả tham số do xác thực thêm vào',
+    name: 'after sending, pm.request.url includes params auth added',
     collection: {
       event: [after('console.log(pm.request.url.toString(), pm.request.url.query.toObject());')],
       item: [

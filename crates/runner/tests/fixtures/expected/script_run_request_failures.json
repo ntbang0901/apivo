@@ -1,7 +1,7 @@
 [
  {
-  "name": "biến đưa vào chỉ request con thấy, biến request con lưu thì request cha dùng được",
-  "newman": "Newman 6.2.3 chưa có runRequest",
+  "name": "variables passed in are seen only by the sub-request; variables it saves are usable by the parent",
+  "newman": "Newman 6.2.3 does not have runRequest yet",
   "collection": {
    "item": [
     {
@@ -89,7 +89,7 @@
    "environment": [{"key":"token","value":"t-hoa"}],
    "globals": [{"key":"g","value":"moi"}]
   },
-  "why": "pm.variables.set là biến của riêng một request; ở Postman biến request con đặt lọt sang request đã gọi nó",
+  "why": "pm.variables.set is private to one request; in Postman a sub-request's variable leaks to its caller",
   "postman": {
    "requests": [
     {
@@ -119,8 +119,8 @@
   }
  },
  {
-  "name": "request con nhận xác thực của collection và đặt được cookie",
-  "newman": "Newman 6.2.3 chưa có runRequest",
+  "name": "the sub-request gets collection auth and can set cookies",
+  "newman": "Newman 6.2.3 does not have runRequest yet",
   "collection": {
    "item": [
     {
@@ -176,7 +176,7 @@
    "environment": [],
    "globals": []
   },
-  "why": "Ở postman-runtime, cookie của request con không tới request đã gọi nó, nên gọi request đăng nhập bằng runRequest không có tác dụng",
+  "why": "In postman-runtime a sub-request's cookies do not reach the caller, so calling a login request with runRequest has no effect",
   "postman": {
    "requests": [
     {
@@ -207,8 +207,8 @@
   }
  },
  {
-  "name": "script trước của request con lỗi",
-  "newman": "Newman 6.2.3 chưa có runRequest",
+  "name": "the sub-request's pre-request script fails",
+  "newman": "Newman 6.2.3 does not have runRequest yet",
   "collection": {
    "item": [
     {
@@ -265,8 +265,8 @@
   }
  },
  {
-  "name": "request con không nối được",
-  "newman": "Newman 6.2.3 chưa có runRequest",
+  "name": "the sub-request cannot connect",
+  "newman": "Newman 6.2.3 does not have runRequest yet",
   "collection": {
    "item": [
     {

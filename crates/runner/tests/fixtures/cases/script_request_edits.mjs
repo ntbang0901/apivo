@@ -1,4 +1,4 @@
-// Script chạy trước khi gửi sửa url, query, header, method; request trên dây phải đúng như đã sửa.
+// Pre-request scripts edit url, query, headers, method; the request on the wire must match.
 import { script } from '../helpers.mjs';
 
 const edit = (name, code, request) => ({ name, event: [script('prerequest', ...[code].flat())], request });
@@ -6,7 +6,7 @@ const header = Object.entries({ 'X-One': '1', 'X-Two': '2', 'X-Three': '3' }).ma
 
 export default [
   {
-    name: 'bật và tắt header bằng upsert có disabled',
+    name: 'enable and disable headers with upsert and disabled',
     collection: {
       item: [
         edit('tắt', "pm.request.headers.upsert({ key: 'X-One', value: '1', disabled: true });", { method: 'GET', url: '__BASE__/a', header }),
@@ -19,7 +19,7 @@ export default [
     },
   },
   {
-    name: 'danh sách header và query: chèn ở vị trí 0, gán pm.request.header, giá trị null, assimilate bằng chuỗi',
+    name: 'header and query lists: insert at 0, assign pm.request.header, null values, assimilate with strings',
     collection: {
       item: [
         edit('header insert', "pm.request.headers.insert({ key: 'X-Dau', value: '0' }, 0);", { method: 'GET', url: '__BASE__/a', header }),
@@ -31,7 +31,7 @@ export default [
     },
   },
   {
-    name: 'script thêm header trùng tên với header đã gõ nhưng khác chữ hoa chữ thường',
+    name: 'a script adds a header differing only in case from a typed one',
     collection: { item: [edit('add', "pm.request.headers.add({ key: 'x-one', value: 'moi' });", { method: 'GET', url: '__BASE__/a', header })] },
   },
 ];

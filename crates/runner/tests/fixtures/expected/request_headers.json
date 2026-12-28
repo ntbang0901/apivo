@@ -1,6 +1,6 @@
 [
  {
-  "name": "dòng tắt, khóa trống, giá trị trống, null, thiếu",
+  "name": "disabled rows, empty key, empty value, null, missing",
   "collection": {
    "item": [
     {
@@ -80,7 +80,7 @@
   }
  },
  {
-  "name": "chữ hoa chữ thường của tên giữ như lúc gõ",
+  "name": "header name case is kept as typed",
   "collection": {
    "item": [
     {
@@ -124,7 +124,7 @@
   }
  },
  {
-  "name": "trùng tên thì gửi đủ",
+  "name": "repeated names are all sent",
   "collection": {
    "item": [
     {
@@ -184,7 +184,7 @@
   }
  },
  {
-  "name": "biến trong tên và giá trị, biến rỗng, biến chưa khai báo",
+  "name": "variables in names and values, empty and undeclared variables",
   "environment": [{"key":"n","value":"Name"},{"key":"v","value":"x: y"},{"key":"empty","value":""}],
   "collection": {
    "item": [
@@ -233,7 +233,7 @@
   }
  },
  {
-  "name": "giá trị có dấu hai chấm, phẩy, nháy, tab, chữ dài",
+  "name": "values with colons, commas, quotes, tabs, long text",
   "collection": {
    "item": [
     {
@@ -287,7 +287,7 @@
   }
  },
  {
-  "name": "giá trị là số, true",
+  "name": "numeric and true values",
   "collection": {
    "item": [
     {
@@ -331,7 +331,7 @@
   }
  },
  {
-  "name": "header viết dạng chữ, object, mảng chữ, trống, null",
+  "name": "headers written as text, object, text array, empty, null",
   "collection": {
    "item": [
     {"name":"1","request":{"method":"GET","url":"__BASE__/a","header":"X-A: 1\nX-B: 2:3\r\nX-C:4"}},
@@ -432,7 +432,7 @@
   }
  },
  {
-  "name": "tự gõ header mà app cũng tự thêm thì theo cái đã gõ",
+  "name": "a typed header the app also adds keeps the typed one",
   "collection": {
    "item": [
     {
@@ -572,7 +572,7 @@
   }
  },
  {
-  "name": "tự gõ User-Agent",
+  "name": "typed User-Agent",
   "collection": {
    "item": [
     {
@@ -703,7 +703,7 @@
   }
  },
  {
-  "name": "Content-Type và Content-Length gõ tay cho GET không body",
+  "name": "typed Content-Type and Content-Length on a bodyless GET",
   "collection": {
    "item": [
     {
@@ -754,7 +754,7 @@
   }
  },
  {
-  "name": "Content-Type bị tắt thì app vẫn tự thêm, để trống thì gửi trống",
+  "name": "a disabled Content-Type is still added by the app, an empty one is sent empty",
   "collection": {
    "item": [
     {
@@ -858,7 +858,7 @@
   }
  },
  {
-  "name": "Content-Length gõ tay cho POST, Expect",
+  "name": "typed Content-Length on POST, Expect",
   "collection": {
    "item": [
     {
@@ -941,7 +941,7 @@
   }
  },
  {
-  "name": "tắt header tự thêm",
+  "name": "turn off added headers",
   "collection": {
    "item": [
     {
@@ -1143,7 +1143,7 @@
   }
  },
  {
-  "name": "tắt header tự thêm ở collection: request đặt lại thì thay trọn bộ, không gộp",
+  "name": "added headers turned off on the collection: a request setting them replaces the whole list",
   "collection": {
    "protocolProfileBehavior": {"disabledSystemHeaders":{"accept":true}},
    "item": [
@@ -1203,7 +1203,7 @@
   }
  },
  {
-  "name": "script thêm, sửa, xóa header",
+  "name": "a script adds, changes and removes headers",
   "collection": {
    "item": [
     {
@@ -1257,7 +1257,7 @@
   }
  },
  {
-  "name": "content-type gõ chữ thường giữ nguyên cách viết khi app thay giá trị",
+  "name": "a lowercase typed content-type keeps its spelling when the app changes the value",
   "collection": {
    "item": [
     {

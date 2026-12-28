@@ -1,12 +1,12 @@
-// Server ghi lại request, trả lời giống hệt crate testkit để hai bên cùng nhận một thứ.
+// A server recording requests and replying exactly like the testkit crate, so both sides receive the same.
 import { createServer } from 'node:net';
 
 const REASONS = { 200: 'OK', 201: 'Created', 204: 'No Content', 301: 'Moved Permanently', 302: 'Found', 303: 'See Other', 307: 'Temporary Redirect', 308: 'Permanent Redirect', 400: 'Bad Request', 401: 'Unauthorized', 404: 'Not Found', 500: 'Internal Server Error' };
 
 /**
- * Mở server cho một ca. `real` thay "__BASE__" bằng địa chỉ của server ở mọi nơi trong một giá trị JSON.
+ * Opens a server for one case. `real` replaces "__BASE__" with the server address everywhere in a JSON value.
  *
- * Cổng trùng với một số viết sẵn trong ca thì đổi cổng khác, vì lúc ghi kết quả không phân biệt được hai số đó.
+ * A port equal to a number written in the case is swapped, since the results could not tell them apart.
  */
 export async function startServer(test) {
   const written = JSON.stringify(test);
@@ -74,7 +74,7 @@ function parse(bytes) {
   const value = (name) => headers.find(([key]) => key.toLowerCase() === name)?.[1] ?? '';
   const start = end + 4;
   if (/chunked/i.test(value('transfer-encoding'))) return parseChunks(bytes, start, { line, headers });
-  // Người viết ca gõ được Content-Length sai; coi là không có body, như testkit.
+  // Case writers can type a wrong Content-Length; treat it as no body, like testkit.
   const size = start + (/^\d+$/.test(value('content-length')) ? Number(value('content-length')) : 0);
   return bytes.length < size ? undefined : { size, request: { line, headers, body: bytes.subarray(start, size) } };
 }

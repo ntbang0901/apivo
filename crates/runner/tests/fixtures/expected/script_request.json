@@ -1,6 +1,6 @@
 [
  {
-  "name": "gán cả url: chuỗi, chuỗi có biến, object, url của chính nó cộng thêm chữ",
+  "name": "assign the whole url: string, string with variables, object, its own url plus text",
   "environment": [{"key":"base","value":"__BASE__"},{"key":"x","value":"gia tri"}],
   "collection": {
    "item": [
@@ -132,7 +132,7 @@
   }
  },
  {
-  "name": "sửa từng phần của url: path, query, hash, biến đường dẫn",
+  "name": "edit url parts: path, query, hash, path variables",
   "environment": [{"key":"base","value":"__BASE__"},{"key":"x","value":"gia tri"}],
   "collection": {
    "item": [
@@ -313,7 +313,7 @@
   }
  },
  {
-  "name": "thêm, đổi, xóa header",
+  "name": "add, change, remove headers",
   "environment": [{"key":"base","value":"__BASE__"},{"key":"x","value":"gia tri"}],
   "collection": {
    "item": [
@@ -479,7 +479,7 @@
   }
  },
  {
-  "name": "đổi method, và đổi nhiều phần cùng lúc bằng update",
+  "name": "change the method, and several parts at once with update",
   "environment": [{"key":"base","value":"__BASE__"},{"key":"x","value":"gia tri"}],
   "collection": {
    "item": [
@@ -589,7 +589,7 @@
   }
  },
  {
-  "name": "ký HMAC từ method, đường dẫn và body đã thay biến rồi gắn vào header",
+  "name": "HMAC over method, path and substituted body, added to a header",
   "environment": [{"key":"base","value":"__BASE__"},{"key":"id","value":42},{"key":"secret","value":"bi-mat"}],
   "collection": {
    "item": [
@@ -650,7 +650,7 @@
   }
  },
  {
-  "name": "request chạy lại bằng setNextRequest bắt đầu từ bản gốc, không từ bản đã sửa",
+  "name": "a request rerun by setNextRequest starts from the original, not the edited copy",
   "environment": [{"key":"lan","value":0}],
   "collection": {
    "item": [

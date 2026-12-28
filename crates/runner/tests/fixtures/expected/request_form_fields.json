@@ -1,6 +1,6 @@
 [
  {
-  "name": "ô file có src là chuỗi trống thì gửi file trống",
+  "name": "a file field with an empty src string sends an empty file",
   "warnings": ["ô \"f\" chưa chọn file nên gửi file trống"],
   "files": {"a.txt":"nội dung","b.json":"{}"},
   "collection": {
@@ -43,11 +43,11 @@
    "environment": [],
    "globals": []
   },
-  "why": "s1post phát cảnh báo thay cho dòng console, vì cảnh báo có trong mọi loại báo cáo",
+  "why": "s1post raises a warning instead of a console line, since warnings are in every report type",
   "postman": {"console":[["warn","Form param `f`, file load error: missing file source"]]}
  },
  {
-  "name": "ô file có src là biến rỗng thì gửi file trống",
+  "name": "a file field whose src is an empty variable sends an empty file",
   "warnings": ["ô \"f\" chưa chọn file nên gửi file trống"],
   "environment": [{"key":"path","value":""}],
   "files": {"a.txt":"nội dung","b.json":"{}"},
@@ -90,11 +90,11 @@
    "environment": [{"key":"path","value":""}],
    "globals": []
   },
-  "why": "s1post phát cảnh báo thay cho dòng console, vì cảnh báo có trong mọi loại báo cáo",
+  "why": "s1post raises a warning instead of a console line, since warnings are in every report type",
   "postman": {"console":[["warn","Form param `f`, file load error: missing file source"]]}
  },
  {
-  "name": "chưa chọn file thì có cảnh báo",
+  "name": "no file chosen raises a warning",
   "warnings": ["ô \"f\" chưa chọn file nên gửi file trống"],
   "files": {"a.txt":"nội dung","b.json":"{}"},
   "collection": {
@@ -137,11 +137,11 @@
    "environment": [],
    "globals": []
   },
-  "why": "s1post phát cảnh báo thay cho dòng console, vì cảnh báo có trong mọi loại báo cáo",
+  "why": "s1post raises a warning instead of a console line, since warnings are in every report type",
   "postman": {"console":[["warn","Form param `f`, file load error: missing file source"]]}
  },
  {
-  "name": "chưa chọn file nhưng đã đặt tên và kiểu",
+  "name": "no file chosen but name and type set",
   "warnings": ["ô \"f\" chưa chọn file nên gửi file trống"],
   "files": {"a.txt":"nội dung","b.json":"{}"},
   "collection": {
@@ -187,11 +187,11 @@
    "environment": [],
    "globals": []
   },
-  "why": "s1post phát cảnh báo thay cho dòng console, vì cảnh báo có trong mọi loại báo cáo",
+  "why": "s1post raises a warning instead of a console line, since warnings are in every report type",
   "postman": {"console":[["warn","Form param `f`, file load error: missing file source"]]}
  },
  {
-  "name": "contentType trống coi như không đặt",
+  "name": "an empty contentType counts as unset",
   "files": {"a.txt":"nội dung","b.json":"{}"},
   "collection": {
    "item": [
@@ -238,7 +238,7 @@
   }
  },
  {
-  "name": "ô file có nội dung base64 trong value",
+  "name": "a file field with base64 content in value",
   "files": {"a.txt":"nội dung","b.json":"{}"},
   "collection": {
    "item": [
@@ -289,7 +289,7 @@
   }
  },
  {
-  "name": "có cả file lẫn value thì lấy file",
+  "name": "with both file and value the file wins",
   "files": {"a.txt":"nội dung","b.json":"{}"},
   "collection": {
    "item": [
@@ -333,7 +333,7 @@
   }
  },
  {
-  "name": "fileName có đường dẫn thì chỉ gửi phần tên",
+  "name": "a fileName with a path sends only the name",
   "files": {"a.txt":"nội dung","b.json":"{}"},
   "collection": {
    "item": [
@@ -385,7 +385,7 @@
   }
  },
  {
-  "name": "nhiều file dùng chung một fileName",
+  "name": "several files sharing one fileName",
   "files": {"a.txt":"nội dung","b.json":"{}"},
   "collection": {
    "item": [
@@ -429,7 +429,7 @@
   }
  },
  {
-  "name": "ô chữ có fileName",
+  "name": "a text field with fileName",
   "files": {"a.txt":"nội dung","b.json":"{}"},
   "collection": {
    "item": [
@@ -473,7 +473,7 @@
   }
  },
  {
-  "name": "urlencoded là chuỗi trống thì body trống",
+  "name": "an empty urlencoded string gives an empty body",
   "collection": {"item":[{"name":"A","request":{"method":"POST","url":"__BASE__/a","body":{"mode":"urlencoded","urlencoded":""}}}]},
   "environment": [],
   "globals": [],
@@ -504,7 +504,7 @@
   }
  },
  {
-  "name": "Content-Type gõ tay có boundary trống",
+  "name": "typed Content-Type with an empty boundary",
   "files": {"a.txt":"nội dung","b.json":"{}"},
   "collection": {
    "item": [
@@ -548,7 +548,7 @@
   }
  },
  {
-  "name": "nội dung base64 của body file thiếu dấu = hoặc có xuống dòng",
+  "name": "base64 file body content missing = or containing newlines",
   "collection": {
    "item": [
     {"name":"A","request":{"method":"POST","url":"__BASE__/a","body":{"mode":"file","file":{"content":"Q09OVEVOVA"}}}},

@@ -1,6 +1,6 @@
 [
  {
-  "name": "gán body bằng null hay chuỗi rỗng thì không gửi body",
+  "name": "assigning null or an empty string to body sends none",
   "collection": {
    "item": [
     {

@@ -1,6 +1,6 @@
 [
  {
-  "name": "SOAP bằng xml2Json",
+  "name": "SOAP with xml2Json",
   "replies": {
    "/a": {
     "headers": [["Content-Type","text/xml; charset=utf-8"]],
@@ -61,7 +61,7 @@
   }
  },
  {
-  "name": "XML bằng xml2js với callback và tùy chọn",
+  "name": "XML with xml2js, callback and options",
   "replies": {
    "/a": {
     "headers": [["Content-Type","text/xml; charset=utf-8"]],
@@ -127,7 +127,7 @@
   }
  },
  {
-  "name": "lấy token ẩn trong trang HTML bằng cheerio",
+  "name": "take a hidden token from an HTML page with cheerio",
   "replies": {
    "/a": {
     "headers": [["Content-Type","text/html; charset=utf-8"]],
@@ -205,7 +205,7 @@
   }
  },
  {
-  "name": "lấy giá trị trong HTML bằng biểu thức chính quy",
+  "name": "take a value from HTML with a regular expression",
   "replies": {
    "/a": {
     "headers": [["Content-Type","text/html; charset=utf-8"]],
@@ -258,7 +258,7 @@
   }
  },
  {
-  "name": "id mới nằm trong header Location",
+  "name": "the new id is in the Location header",
   "replies": {"/a":{"status":201,"headers":[["Location","http://x/users/42?x=1#y"]],"body":""}},
   "collection": {
    "item": [
@@ -318,7 +318,7 @@
   }
  },
  {
-  "name": "CSV có tiêu đề, dấu chấm phẩy, nháy kép",
+  "name": "CSV with a header, semicolons, double quotes",
   "replies": {
    "/a": {
     "headers": [["Content-Type","text/csv; charset=utf-8"]],
@@ -371,7 +371,7 @@
   }
  },
  {
-  "name": "ảnh trong response",
+  "name": "an image in the response",
   "replies": {
    "/a": {
     "headers": [["Content-Type","image/png"]],
@@ -424,8 +424,8 @@
   }
  },
  {
-  "name": "GraphQL: đọc biến và kiểm lỗi",
-  "newman": "Newman 6.2.3 không cho khai báo lại data",
+  "name": "GraphQL: read variables and check errors",
+  "newman": "Newman 6.2.3 does not allow redeclaring data",
   "replies": {
    "/a": {
     "headers": [["Content-Type","application/json"]],
@@ -498,7 +498,7 @@
   }
  },
  {
-  "name": "đọc file dữ liệu trong script",
+  "name": "read a data file in a script",
   "data": [{"user":"an","tuoi":20,"ok":true},{"user":"bình","tuoi":17,"ok":false}],
   "replies": {},
   "collection": {
@@ -566,7 +566,7 @@
   }
  },
  {
-  "name": "bỏ chú thích trong body JSON trước khi gửi",
+  "name": "strip comments from a JSON body before sending",
   "environment": [{"key":"n","value":5}],
   "replies": {},
   "collection": {
@@ -621,7 +621,7 @@
   }
  },
  {
-  "name": "bỏ các trường trống khỏi body",
+  "name": "drop empty fields from the body",
   "environment": [{"key":"ten","value":"An"},{"key":"email","value":""}],
   "replies": {},
   "collection": {
@@ -676,7 +676,7 @@
   }
  },
  {
-  "name": "JSON chuẩn hóa: xếp khóa lồng nhau rồi băm",
+  "name": "canonical JSON: sort nested keys then hash",
   "replies": {},
   "collection": {
    "item": [
@@ -730,7 +730,7 @@
   }
  },
  {
-  "name": "biến object: đọc, sửa, ghi lại",
+  "name": "object variables: read, edit, write back",
   "environment": [{"key":"gio","value":"{\"hang\":[{\"id\":1,\"sl\":2}]}"}],
   "replies": {},
   "collection": {

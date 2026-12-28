@@ -1,6 +1,6 @@
 [
  {
-  "name": "ném lỗi trong setTimeout, các timer khác vẫn chạy",
+  "name": "an error thrown in setTimeout; other timers still run",
   "environment": [{"key":"base","value":"__BASE__"}],
   "collection": {
    "item": [
@@ -65,7 +65,7 @@
   }
  },
  {
-  "name": "ném lỗi trong callback của pm.sendRequest",
+  "name": "an error thrown in a pm.sendRequest callback",
   "environment": [{"key":"base","value":"__BASE__"}],
   "collection": {
    "item": [
@@ -140,7 +140,7 @@
   }
  },
  {
-  "name": "callback đọc response trong khi hỏng mạng",
+  "name": "the callback reads the response during a network failure",
   "environment": [{"key":"base","value":"__BASE__"}],
   "collection": {
    "item": [
@@ -163,7 +163,7 @@
     {"name":"b","request":"{{base}}/b"}
    ]
   },
-  "newman": "Newman 6.2.3 không báo lỗi ném ra trong callback khi hỏng mạng",
+  "newman": "Newman 6.2.3 does not report errors thrown in callbacks on network failures",
   "globals": [],
   "expected": {
    "requests": [
@@ -205,7 +205,7 @@
   }
  },
  {
-  "name": "Promise bị từ chối mà không ai bắt",
+  "name": "an unhandled rejected Promise",
   "environment": [{"key":"base","value":"__BASE__"}],
   "collection": {
    "item": [
@@ -229,7 +229,7 @@
     {"name":"b","request":"{{base}}/b"}
    ]
   },
-  "newman": "Newman 6.2.3 thoát ngay khi có Promise bị từ chối",
+  "newman": "Newman 6.2.3 exits as soon as a Promise is rejected",
   "globals": [],
   "expected": {
    "requests": [
@@ -272,7 +272,7 @@
   }
  },
  {
-  "name": "hàm async không ai chờ bị lỗi",
+  "name": "an unawaited async function fails",
   "environment": [{"key":"base","value":"__BASE__"}],
   "collection": {
    "item": [
@@ -287,7 +287,7 @@
     {"name":"b","request":"{{base}}/b"}
    ]
   },
-  "newman": "Newman 6.2.3 thoát ngay khi có Promise bị từ chối",
+  "newman": "Newman 6.2.3 exits as soon as a Promise is rejected",
   "globals": [],
   "expected": {
    "requests": [
@@ -329,7 +329,7 @@
   }
  },
  {
-  "name": "await ở ngoài cùng bị lỗi thì phần sau không chạy",
+  "name": "a failing top-level await stops what follows",
   "environment": [{"key":"base","value":"__BASE__"}],
   "collection": {
    "item": [
@@ -353,7 +353,7 @@
     {"name":"b","request":"{{base}}/b"}
    ]
   },
-  "newman": "Newman 6.2.3 không cho await ở ngoài cùng của script",
+  "newman": "Newman 6.2.3 does not allow top-level await in scripts",
   "globals": [],
   "expected": {
    "requests": [
@@ -395,7 +395,7 @@
   }
  },
  {
-  "name": "lỗi muộn đã bắt thì không tính",
+  "name": "a caught late error does not count",
   "environment": [{"key":"base","value":"__BASE__"}],
   "collection": {
    "item": [

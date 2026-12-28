@@ -1,4 +1,4 @@
-// Biến khai kèm type: giá trị trong file là chữ, script và request đọc ra gì.
+// Variables declared with a type: the file holds text; what scripts and requests read.
 import { script, setBody } from '../helpers.mjs';
 
 const list = [
@@ -12,9 +12,9 @@ const list = [
 const show = "console.log(['n', 'b', 's', 't', 'k', 'd'].map((key) => pm.variables.get(key)));";
 const collection = (more) => ({ ...more, item: [{ name: 'A', event: [script('prerequest', show)], request: { method: 'POST', url: '__BASE__/a', body: { mode: 'raw', raw: '{{n}}|{{b}}|{{s}}|{{t}}|{{k}}|{{d}}' } } }] });
 
-/** Script đọc ra giá trị đã đổi kiểu như Postman, còn request và biến sau lần chạy thì giữ đúng chữ trong file. */
+/** Scripts read converted values like Postman, while the request and variables after the run keep the file's text. */
 const keepsText = (scope) => ({
-  why: 'Postman đổi 007 thành 7 và chữ false thành true ngay trong request',
+  why: 'Postman turns 007 into 7 and the text false into true right in the request',
   ours: (expected) => {
     setBody(expected.requests[0], '007|false|1.50|1.50|x y|5');
     expected[scope][0].value = '007';

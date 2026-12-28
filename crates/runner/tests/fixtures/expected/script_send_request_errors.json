@@ -1,7 +1,7 @@
 [
  {
-  "name": "lỗi nào cũng liệt kê được name, message và các trường của Node",
-  "newman": "Lỗi mạng của Newman 6.2.3 không có name và message",
+  "name": "every error lists name, message and Node's fields",
+  "newman": "Newman 6.2.3 network errors have no name or message",
   "replies": {},
   "collection": {
    "item": [

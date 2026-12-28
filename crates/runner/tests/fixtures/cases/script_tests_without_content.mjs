@@ -1,4 +1,4 @@
-// pm.test và pm.expect trên response thật: thứ tự, tên, chỉ số, bất đồng bộ, và câu báo lỗi người dùng đọc được.
+// pm.test and pm.expect on real responses: order, names, indexes, async, and the failure messages users read.
 import { script } from '../helpers.mjs';
 
 const after = (...lines) => script('test', ...lines);
@@ -8,7 +8,7 @@ const one = (name, lines, more = {}) => ({
   replies: { '/a': { headers: [['Content-Type', 'application/json'], ['X-Id', '7']], body: '{"id":7,"name":"Hoa","tags":["a","b"],"nested":{"x":null}}' } },
   ...more,
 });
-/** Mỗi dòng là một pm.test có tên là chính nó. */
+/** Each line is a pm.test named after itself. */
 const each = (...codes) => codes.map((code) => `pm.test(${JSON.stringify(code)}, () => { ${code}; });`);
 
 export default [

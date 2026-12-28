@@ -1,6 +1,6 @@
 [
  {
-  "name": "biến collection có kiểu, gán null",
+  "name": "a typed collection variable set to null",
   "collection": {
    "variable": [
     {"key":"string","value":"1","type":"string"},
@@ -95,7 +95,7 @@
   }
  },
  {
-  "name": "biến collection có kiểu, gán undefined",
+  "name": "a typed collection variable set to undefined",
   "collection": {
    "variable": [
     {"key":"string","value":"1","type":"string"},
@@ -190,7 +190,7 @@
   }
  },
  {
-  "name": "biến collection có kiểu, gán number",
+  "name": "a typed collection variable set to number",
   "collection": {
    "variable": [
     {"key":"string","value":"1","type":"string"},
@@ -285,7 +285,7 @@
   }
  },
  {
-  "name": "biến collection có kiểu, gán chữ false",
+  "name": "a typed collection variable set to the text false",
   "collection": {
    "variable": [
     {"key":"string","value":"1","type":"string"},
@@ -380,7 +380,7 @@
   }
  },
  {
-  "name": "biến collection có kiểu, gán chữ abc",
+  "name": "a typed collection variable set to the text abc",
   "collection": {
    "variable": [
     {"key":"string","value":"1","type":"string"},
@@ -475,7 +475,7 @@
   }
  },
  {
-  "name": "biến collection có kiểu, gán chữ 0",
+  "name": "a typed collection variable set to the text 0",
   "collection": {
    "variable": [
     {"key":"string","value":"1","type":"string"},
@@ -570,7 +570,7 @@
   }
  },
  {
-  "name": "biến collection có kiểu, gán object",
+  "name": "a typed collection variable set to object",
   "collection": {
    "variable": [
     {"key":"string","value":"1","type":"string"},
@@ -665,7 +665,7 @@
   }
  },
  {
-  "name": "biến collection có kiểu, gán chữ JSON",
+  "name": "a typed collection variable set to the text JSON",
   "collection": {
    "variable": [
     {"key":"string","value":"1","type":"string"},
@@ -760,7 +760,7 @@
   }
  },
  {
-  "name": "biến khai báo sẵn kiểu",
+  "name": "variables declared with a type",
   "collection": {
    "variable": [
     {"key":"json","type":"json","value":"{\"a\":1}"},
@@ -816,7 +816,7 @@
   }
  },
  {
-  "name": "set có kiểu chỉ đổi kiểu khi đọc ra trong script, còn lưu thì lưu giá trị gốc",
+  "name": "a typed set only changes the type read in scripts; the original value is stored",
   "collection": {
    "item": [
     {
@@ -865,7 +865,7 @@
   }
  },
  {
-  "name": "object đã set rồi sửa tiếp thì lưu bản cuối, lấy ra sửa mà không set thì không lưu",
+  "name": "an object set then edited is saved in its final form; edited after get without set it is not saved",
   "environment": [{"key":"kept","value":{"y":1},"type":"any"}],
   "collection": {
    "item": [

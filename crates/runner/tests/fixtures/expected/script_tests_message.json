@@ -1,6 +1,6 @@
 [
  {
-  "name": "câu lỗi nêu đúng tên hàm khi trên dòng có chữ tiếng Việt",
+  "name": "the error names the right function when the line holds Vietnamese text",
   "collection": {
    "item": [
     {

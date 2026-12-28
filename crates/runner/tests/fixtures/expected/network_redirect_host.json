@@ -1,6 +1,6 @@
 [
  {
-  "name": "header gõ tay, cùng host thì giữ hết",
+  "name": "typed headers on the same host are all kept",
   "replies": {
    "/cung": {"status":302,"headers":[["Location","/dich"]]},
    "/cung307": {"status":307,"headers":[["Location","/dich"]]},
@@ -139,8 +139,8 @@
   }
  },
  {
-  "name": "header gõ tay, khác host thì bỏ Authorization và Cookie",
-  "newman": "Newman 6.2.3 vẫn gửi Cookie gõ tay sang host khác",
+  "name": "typed headers on another host drop Authorization and Cookie",
+  "newman": "Newman 6.2.3 still sends a typed Cookie to another host",
   "replies": {
    "/khac": {"status":302,"headers":[["Location","__BASE__/dich"]]},
    "/khac307": {"status":307,"headers":[["Location","__BASE__/dich"]]},
@@ -275,7 +275,7 @@
   }
  },
  {
-  "name": "followAuthorizationHeader giữ Authorization khi sang host khác",
+  "name": "followAuthorizationHeader keeps Authorization on another host",
   "replies": {"/khac":{"status":302,"headers":[["Location","__BASE__/dich"]]},"/dich":{"body":"đến nơi"}},
   "collection": {
    "event": [
@@ -372,7 +372,7 @@
   }
  },
  {
-  "name": "auth basic và bearer",
+  "name": "basic and bearer auth",
   "replies": {
    "/cung": {"status":302,"headers":[["Location","/dich"]]},
    "/khac": {"status":302,"headers":[["Location","__BASE__/dich"]]},
@@ -490,7 +490,7 @@
   }
  },
  {
-  "name": "auth apikey: header vẫn sang host khác, query thì không lặp lại",
+  "name": "apikey auth: the header goes to the other host, the query is not repeated",
   "replies": {
    "/cung": {"status":302,"headers":[["Location","/dich"]]},
    "/khac": {"status":302,"headers":[["Location","__BASE__/dich"]]},
@@ -592,7 +592,7 @@
   }
  },
  {
-  "name": "digest: sang host khác rồi mới bị hỏi thì vẫn trả lời, đã ký rồi mới sang thì không gửi theo",
+  "name": "digest: challenged after moving to another host it answers, signed before moving it does not carry over",
   "replies": {
    "/a": {"status":302,"headers":[["Location","__BASE__/hoi"]]},
    "/hoi": [{"status":401,"headers":[["WWW-Authenticate","Digest realm=\"r\", nonce=\"n1\""]]},{"body":"đến nơi"}],
@@ -738,7 +738,7 @@
   }
  },
  {
-  "name": "sang host khác rồi quay lại thì Authorization đã mất hẳn",
+  "name": "going to another host and back loses Authorization for good",
   "replies": {
    "/khac": {"status":302,"headers":[["Location","__BASE__/ve"]]},
    "/ve": {"status":302,"headers":[["Location","/dich"]]},
@@ -823,7 +823,7 @@
   }
  },
  {
-  "name": "Host gõ tay",
+  "name": "typed Host",
   "replies": {
    "/cung": {"status":302,"headers":[["Location","/dich"]]},
    "/khac": {"status":302,"headers":[["Location","__BASE__/dich"]]},
@@ -917,7 +917,7 @@
   }
  },
  {
-  "name": "tên và mật khẩu trong URL thành Authorization, đi theo như auth basic",
+  "name": "user and password in the URL become Authorization, travelling like basic auth",
   "replies": {
    "/cung": {"status":302,"headers":[["Location","/dich"]]},
    "/khac": {"status":302,"headers":[["Location","__BASE__/dich"]]},
@@ -1013,7 +1013,7 @@
    "environment": [],
    "globals": []
   },
-  "why": "RFC 9110 mục 10.1.3 cấm Referer mang tên và mật khẩu. Postman gửi cả hai",
+  "why": "RFC 9110 section 10.1.3 forbids a Referer with user and password. Postman sends both",
   "postman": {
    "requests": [
     {

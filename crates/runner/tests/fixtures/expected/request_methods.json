@@ -1,6 +1,6 @@
 [
  {
-  "name": "GET, HEAD và vài method khác không gửi body",
+  "name": "GET, HEAD and a few other methods send no body",
   "collection": {
    "item": [
     {"name":"GET","request":{"method":"GET","url":"__BASE__/a","body":{"mode":"raw","raw":"x=1"}}},
@@ -97,7 +97,7 @@
   }
  },
  {
-  "name": "DELETE, OPTIONS và method lạ vẫn gửi body",
+  "name": "DELETE, OPTIONS and unknown methods still send a body",
   "collection": {
    "item": [
     {"name":"PUT","request":{"method":"PUT","url":"__BASE__/a","body":{"mode":"raw","raw":"x=1"}}},
@@ -259,7 +259,7 @@
   }
  },
  {
-  "name": "không body: method nào có Content-Length 0",
+  "name": "no body: which methods get Content-Length 0",
   "collection": {
    "item": [
     {"name":"GET","request":{"method":"GET","url":"__BASE__/a"}},
@@ -406,7 +406,7 @@
   }
  },
  {
-  "name": "method viết thường, viết lẫn, thiếu, null",
+  "name": "method in lowercase, mixed case, missing, null",
   "collection": {
    "item": [
     {"name":"post","request":{"method":"post","url":"__BASE__/a","body":{"mode":"raw","raw":"x=1"}}},
@@ -494,7 +494,7 @@
   }
  },
  {
-  "name": "disableBodyPruning giữ body của GET và HEAD",
+  "name": "disableBodyPruning keeps the body of GET and HEAD",
   "collection": {
    "item": [
     {
@@ -570,7 +570,7 @@
   }
  },
  {
-  "name": "disableBodyPruning đặt ở folder, với các kiểu body khác",
+  "name": "disableBodyPruning on a folder, with other body modes",
   "collection": {
    "item": [
     {
@@ -648,7 +648,7 @@
   }
  },
  {
-  "name": "disableBodyPruning bật ở collection, tắt lại ở request",
+  "name": "disableBodyPruning on the collection, off again on the request",
   "collection": {
    "protocolProfileBehavior": {"disableBodyPruning":true},
    "item": [
@@ -687,7 +687,7 @@
   }
  },
  {
-  "name": "GET bỏ body nhưng giữ Content-Type gõ tay",
+  "name": "GET drops the body but keeps a typed Content-Type",
   "collection": {
    "item": [
     {
@@ -730,7 +730,7 @@
   }
  },
  {
-  "name": "body null, rỗng, thiếu mode, thiếu nội dung, bị tắt",
+  "name": "body null, empty, without mode, without content, disabled",
   "collection": {
    "item": [
     {"name":"1","request":{"method":"POST","url":"__BASE__/a","body":null}},
@@ -890,7 +890,7 @@
   }
  },
  {
-  "name": "chỉ gửi kiểu body đang chọn khi các kiểu khác còn dữ liệu",
+  "name": "only the selected body mode is sent when others hold data",
   "collection": {
    "item": [
     {

@@ -1,4 +1,4 @@
-// Script chạy trước khi gửi gán giá trị rỗng, xóa thuộc tính, và thêm header trùng tên khác chữ hoa thường.
+// Pre-request scripts assign empty values, delete properties, and add a header differing only in case.
 import { script } from '../helpers.mjs';
 
 const header = [{ key: 'X-One', value: '1' }, { key: 'X-Two', value: '2' }];
@@ -12,29 +12,29 @@ const list = (name, ...item) => ({ name, collection: { item } });
 
 export default [
   {
-    ...list('bỏ url thì không gửi', ...["= ''", '= null'].map((value) => edit(`pm.request.url ${value};`)), edit('delete pm.request.url;')),
-    why: 'Postman không có mã lỗi cho URL trống; s1post ghi rõ lý do không gửi',
+    ...list('without a url nothing is sent', ...["= ''", '= null'].map((value) => edit(`pm.request.url ${value};`)), edit('delete pm.request.url;')),
+    why: 'Postman has no error code for an empty URL; s1post says why it was not sent',
     ours: ({ networkErrors }) => {
       for (const error of networkErrors) error.code = 'URL trống';
     },
   },
-  list('bỏ method thì gửi GET', edit('pm.request.method = null;'), edit('delete pm.request.method;')),
-  list('bỏ headers thì mất hết header đã gõ', edit('pm.request.headers = null;'), edit('delete pm.request.headers;'), edit('pm.request.headers.clear();'), edit('pm.request.header = [];')),
+  list('without a method GET is sent', edit('pm.request.method = null;'), edit('delete pm.request.method;')),
+  list('removing headers removes every typed header', edit('pm.request.headers = null;'), edit('delete pm.request.headers;'), edit('pm.request.headers.clear();'), edit('pm.request.header = [];')),
   list(
-    'body: null và chuỗi rỗng thì bỏ, undefined và delete thì giữ',
+    'body: null and empty string remove it, undefined and delete keep it',
     edit('pm.request.body = null;'),
     edit("pm.request.body = '';"),
     edit('pm.request.body = undefined;'),
     edit('delete pm.request.body;'),
   ),
   list(
-    'gán auth bằng giá trị rỗng thì vẫn giữ auth cũ',
+    'assigning an empty auth keeps the old one',
     ...['null', 'undefined', "''"].map((value) =>
       edit(`pm.request.auth = ${value};`, { auth: { type: 'basic', basic: [{ key: 'username', value: 'u' }, { key: 'password', value: 'p' }] } }),
     ),
   ),
   list(
-    'header script thêm thay cho header cùng tên khác chữ hoa thường, ở đúng chỗ cũ',
+    'a script header replaces a same-named one of another case, in its old position',
     edit("pm.request.headers.add({ key: 'x-one', value: 'moi' });"),
     edit("pm.request.headers.add({ key: 'x-one', value: 'moi', disabled: true });"),
     edit("pm.request.headers.prepend({ key: 'x-two', value: 'moi' });"),
@@ -42,7 +42,7 @@ export default [
     edit("pm.request.headers.upsert({ key: 'x-one', value: 'moi' });"),
   ),
   list(
-    'chèn header ở vị trí không có và gộp danh sách',
+    'insert a header at a missing position and merge lists',
     edit("pm.request.headers.insertAfter({ key: 'X-Dau', value: '0' }, 'khong-co');"),
     edit("pm.request.headers.insert({ key: 'X-Cuoi', value: '0' }, 'khong-co');"),
     edit("pm.request.headers.assimilate([{ key: 'X-Moi', value: '3' }, { key: 'X-One', value: '4' }]);"),

@@ -1,6 +1,6 @@
 [
  {
-  "name": "cookie: đặt bằng ba cách",
+  "name": "cookie: set three ways",
   "collection": {
    "item": [
     {
@@ -61,7 +61,7 @@
   }
  },
  {
-  "name": "cookie: xóa",
+  "name": "cookie: delete",
   "replies": {
    "/a": {
     "headers": [["Content-Type","application/json"],["Set-Cookie","sid=1; Path=/"],["Set-Cookie","k=2; Path=/"]],
@@ -126,7 +126,7 @@
   }
  },
  {
-  "name": "cookie: ở prerequest thấy cookie đã có",
+  "name": "cookie: prerequest sees existing cookies",
   "replies": {"/a":{"headers":[["Content-Type","application/json"],["Set-Cookie","sid=1; Path=/"]],"body":{}}},
   "collection": {
    "item": [
@@ -181,7 +181,7 @@
   }
  },
  {
-  "name": "sendRequest: các kiểu body",
+  "name": "sendRequest: body modes",
   "collection": {
    "item": [
     {
@@ -367,7 +367,7 @@
   }
  },
  {
-  "name": "sendRequest: auth trong object và auth của request không lan sang",
+  "name": "sendRequest: auth in the object, and the request's auth does not spill over",
   "collection": {
    "item": [
     {
@@ -450,7 +450,7 @@
   }
  },
  {
-  "name": "sendRequest: response đầy đủ",
+  "name": "sendRequest: the full response",
   "replies": {"/j":{"status":201,"headers":[["Content-Type","application/json"],["X-A","1"]],"body":{"ok":1}}},
   "collection": {
    "item": [
@@ -522,7 +522,7 @@
   }
  },
  {
-  "name": "sendRequest: cookie của nó dùng cho request sau",
+  "name": "sendRequest: its cookies serve the next request",
   "replies": {"/login":{"headers":[["Content-Type","application/json"],["Set-Cookie","sess=s1; Path=/"]],"body":{}}},
   "collection": {
    "item": [
@@ -582,7 +582,7 @@
   }
  },
  {
-  "name": "sửa request trước khi gửi",
+  "name": "edit the request before sending",
   "environment": [{"key":"v","value":"val 1"}],
   "collection": {
    "item": [
@@ -638,7 +638,7 @@
   }
  },
  {
-  "name": "gán lại url của request",
+  "name": "reassign the request url",
   "environment": [{"key":"base","value":"__BASE__"}],
   "collection": {
    "item": [
@@ -681,7 +681,7 @@
   }
  },
  {
-  "name": "pm.request.url.update và getPath",
+  "name": "pm.request.url.update and getPath",
   "environment": [{"key":"v","value":"val 1"}],
   "collection": {
    "item": [
@@ -731,7 +731,7 @@
   }
  },
  {
-  "name": "auth thừa hưởng: script đọc và sửa",
+  "name": "inherited auth: a script reads and edits it",
   "auth": {"type":"bearer","bearer":[{"key":"token","value":"cha","type":"string"}]},
   "collection": {
    "auth": {"type":"bearer","bearer":[{"key":"token","value":"cha","type":"string"}]},
@@ -781,7 +781,7 @@
   }
  },
  {
-  "name": "script đặt Authorization đè auth thừa hưởng",
+  "name": "a script-set Authorization overrides inherited auth",
   "auth": {"type":"bearer","bearer":[{"key":"token","value":"cha","type":"string"}]},
   "collection": {
    "auth": {"type":"bearer","bearer":[{"key":"token","value":"cha","type":"string"}]},
@@ -960,7 +960,7 @@
   }
  },
  {
-  "name": "pm.request.body sau khi gửi form",
+  "name": "pm.request.body after sending a form",
   "environment": [{"key":"v","value":"val 1&2"}],
   "collection": {
    "item": [

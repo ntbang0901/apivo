@@ -1,4 +1,4 @@
-// Nhận response: giải nén, response không có body, dòng đầu và header lạ, phiên bản HTTP.
+// Receiving responses: decompression, bodyless responses, unusual status lines and headers, HTTP versions.
 import { brotliCompressSync, deflateRawSync, deflateSync, gzipSync, zstdCompressSync } from 'node:zlib';
 import { script } from '../helpers.mjs';
 
@@ -26,7 +26,7 @@ const plain = (reason, reply) => ({ ...reply, reason });
 
 export default [
   {
-    name: 'giải nén gzip, deflate, deflate thô, br; identity và kiểu nén lạ thì để nguyên',
+    name: 'decompresses gzip, deflate, raw deflate, br; identity and unknown encodings are left alone',
     ...run({
       gzip: packed('gzip', gzipSync(text)),
       hoa: packed('GZIP', gzipSync(text)),
@@ -38,8 +38,8 @@ export default [
     }),
   },
   {
-    name: 'giải nén cả x-gzip, zstd và nén nhiều lớp',
-    why: 'Postman trả byte còn nén, script không đọc được gì',
+    name: 'decompresses x-gzip, zstd and stacked encodings too',
+    why: 'Postman returns compressed bytes, which scripts cannot read',
     ours: ({ console }) =>
       console.forEach((line) => {
         line[5] = text;
@@ -51,8 +51,8 @@ export default [
     }),
   },
   {
-    name: 'khai là nén nhưng body không nén',
-    why: 'Postman bỏ cả response. Trả byte gốc kèm lời báo thì người dùng còn thấy server gửi gì',
+    name: 'declared compressed but the body is not',
+    why: 'Postman drops the whole response. Returning the raw bytes with a note still shows what the server sent',
     ours: (result) => {
       result.networkErrors = [];
       result.scriptErrors = [];
@@ -60,16 +60,16 @@ export default [
     },
     ...run({ gzip: packed('gzip', text), deflate: packed('deflate', text), br: packed('br', text) }),
   },
-  { name: 'gzip với body rỗng', ...run({ gzip: packed('gzip', ''), deflate: packed('deflate', '') }) },
+  { name: 'gzip with an empty body', ...run({ gzip: packed('gzip', ''), deflate: packed('deflate', '') }) },
   {
-    name: 'HEAD: có header, không có body',
+    name: 'HEAD: headers, no body',
     ...run(
       { a: { headers: [['Content-Type', 'application/json']], body: text }, b: { status: 404, body: 'không có' }, c: packed('gzip', gzipSync(text)) },
       { method: 'HEAD' },
     ),
   },
   {
-    name: '204, 205, 304 và body rỗng',
+    name: '204, 205, 304 and empty bodies',
     ...run({
       204: { status: 204 },
       205: { status: 205, reason: 'Reset Content' },
@@ -78,7 +78,7 @@ export default [
     }),
   },
   {
-    name: 'lý do tự đặt và mã không chuẩn',
+    name: 'custom reason phrases and non-standard codes',
     ...run({
       a: plain('Rat Tot', {}),
       b: plain('Khong Duoc', { status: 400, body: '{"loi":1}' }),
@@ -88,7 +88,7 @@ export default [
     }),
   },
   {
-    name: 'server đóng kết nối ngay sau response thì request sau vẫn gửi được',
+    name: 'the server closes right after the response and the next request still sends',
     replies: { '/a': { body: 'xong', close: true }, '/b': { headers: [['Connection', 'close']], body: 'xong', close: true } },
     collection: {
       event: [show],
@@ -99,7 +99,7 @@ export default [
     },
   },
   {
-    name: 'header trùng tên, header trống, header dài',
+    name: 'repeated, empty and long headers',
     ...run(
       {
         a: {
@@ -122,16 +122,16 @@ export default [
     ),
   },
   {
-    name: 'header viết thẳng tiếng Việt',
-    why: 'Postman đọc theo Latin-1 nên vỡ chữ',
+    name: 'headers written directly in Vietnamese',
+    why: 'Postman reads Latin-1 and garbles the text',
     ours: ({ console }) => {
       console[0][1] = 'tên tệp.txt';
     },
     ...run({ a: { headers: [['X-Ten', 'tên tệp.txt']], body: 'x' } }, {}, script('test', "console.log(pm.response.headers.get('X-Ten'));")),
   },
   {
-    name: 'Content-Length lặp lại, hoặc đi cùng Transfer-Encoding',
-    why: 'Postman bỏ cả response. RFC 9112 mục 6.3 cho nhận khi các số giống hệt nhau, và cho Transfer-Encoding thắng',
+    name: 'repeated Content-Length, or together with Transfer-Encoding',
+    why: 'Postman drops the whole response. RFC 9112 section 6.3 allows identical numbers and lets Transfer-Encoding win',
     ours: (result) => {
       result.networkErrors = [];
       result.scriptErrors = [];
@@ -143,7 +143,7 @@ export default [
     }),
   },
   {
-    name: 'địa chỉ tuyệt đối trong body dùng được cho request sau',
+    name: 'an absolute address in the body works for the next request',
     replies: { '/trang-1': { headers: [['Content-Type', 'application/json']], body: { next: '__BASE__/trang-2?x=1' } } },
     collection: {
       item: [

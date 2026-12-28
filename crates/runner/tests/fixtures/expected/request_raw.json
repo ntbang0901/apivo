@@ -1,6 +1,6 @@
 [
  {
-  "name": "Content-Type theo language đã chọn",
+  "name": "Content-Type by the chosen language",
   "collection": {
    "item": [
     {
@@ -198,7 +198,7 @@
   }
  },
  {
-  "name": "không có language, options trống hoặc null",
+  "name": "no language, empty or null options",
   "collection": {
    "item": [
     {"name":"1","request":{"method":"POST","url":"__BASE__/a","header":[],"body":{"mode":"raw","raw":"{\"a\":1}"}}},
@@ -304,7 +304,7 @@
   }
  },
  {
-  "name": "Content-Type gõ tay thắng language, dòng tắt thì không tính",
+  "name": "a typed Content-Type beats the language, a disabled row does not count",
   "environment": [{"key":"type","value":"a/b"},{"key":"empty","value":""}],
   "collection": {
    "item": [
@@ -498,7 +498,7 @@
   }
  },
  {
-  "name": "chữ trong raw giữ nguyên từng byte: CRLF, BOM, tiếng Việt, emoji",
+  "name": "raw text is kept byte for byte: CRLF, BOM, Vietnamese, emoji",
   "collection": {
    "item": [
     {
@@ -609,7 +609,7 @@
   }
  },
  {
-  "name": "raw trống, null, thiếu, chỉ có khoảng trắng, biến rỗng",
+  "name": "raw empty, null, missing, whitespace only, empty variable",
   "environment": [{"key":"empty","value":""}],
   "collection": {
    "item": [
@@ -735,7 +735,7 @@
   }
  },
  {
-  "name": "raw là object hay mảng thì gửi dạng JSON",
+  "name": "raw as object or array is sent as JSON",
   "collection": {
    "item": [
     {
@@ -793,7 +793,7 @@
   }
  },
  {
-  "name": "biến trong raw: có nháy, không nháy, chưa khai báo, chứa $&",
+  "name": "variables in raw: quoted, unquoted, undeclared, containing $&",
   "environment": [{"key":"n","value":7},{"key":"text","value":"a \"b\"\n$& $1 $$"},{"key":"json","value":"{\"x\": [1]}"}],
   "collection": {
    "item": [
@@ -841,7 +841,7 @@
   }
  },
  {
-  "name": "bỏ chú thích khi language là json",
+  "name": "comments are stripped when the language is json",
   "environment": [{"key":"v","value":"1 // c\n"},{"key":"w","value":"x // c"},{"key":"cut","value":"x\n\"b\":2"}],
   "collection": {
    "item": [
@@ -1087,7 +1087,7 @@
   }
  },
  {
-  "name": "Content-Type gõ tay không làm mất việc bỏ chú thích",
+  "name": "a typed Content-Type does not stop comment stripping",
   "collection": {
    "item": [
     {
@@ -1153,7 +1153,7 @@
   }
  },
  {
-  "name": "giữ chú thích khi không phải JSON",
+  "name": "comments are kept when it is not JSON",
   "collection": {
    "item": [
     {

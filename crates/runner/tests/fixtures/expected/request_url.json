@@ -1,6 +1,6 @@
 [
  {
-  "name": "path trống, dấu / ? # & thừa ở cuối",
+  "name": "empty path, trailing / ? # &",
   "collection": {
    "item": [
     {"name":"1","request":{"method":"GET","url":"__BASE__"}},
@@ -154,7 +154,7 @@
   }
  },
  {
-  "name": "khoảng trắng đầu URL bị cắt, ở giữa và ở cuối thì mã hóa",
+  "name": "leading spaces of the URL are cut, inner and trailing ones encoded",
   "collection": {
    "item": [
     {"name":"1","request":{"method":"GET","url":"  __BASE__/a  "}},
@@ -224,7 +224,7 @@
   }
  },
  {
-  "name": "ký tự điều khiển, ký tự ẩn và BOM trong URL",
+  "name": "control characters, invisible characters and BOM in the URL",
   "environment": [{"key":"base","value":"__BASE__"},{"key":"v","value":"a\tb\nc\u0001"}],
   "collection": {
    "item": [
@@ -306,7 +306,7 @@
   }
  },
  {
-  "name": ". .. // và gạch chéo ngược trong path",
+  "name": ". .. // and backslashes in the path",
   "collection": {
    "item": [
     {"name":"1","request":{"method":"GET","url":"__BASE__//a/../b/./c//d/"}},
@@ -400,7 +400,7 @@
   }
  },
  {
-  "name": "phần đã mã hóa sẵn không bị mã hóa lại",
+  "name": "already encoded parts are not encoded again",
   "collection": {
    "item": [
     {"name":"1","request":{"method":"GET","url":"__BASE__/a%2Fb%20c?x=%26&y=%2B"}},
@@ -458,7 +458,7 @@
   }
  },
  {
-  "name": "tiếng Việt, emoji và ký tự đặc biệt gõ thẳng vào URL",
+  "name": "Vietnamese, emoji and special characters typed into the URL",
   "collection": {
    "item": [
     {"name":"1","request":{"method":"GET","url":"__BASE__/tìm kiếm/😀?từ khóa=phở bò 😀#mục 1"}},
@@ -528,7 +528,7 @@
   }
  },
  {
-  "name": "thiếu giao thức thì dùng http, giao thức và tên máy viết hoa vẫn được",
+  "name": "no protocol means http; uppercase protocol and host work",
   "environment": [{"key":"base","value":"__BASE__"},{"key":"ip","value":"127.0.0.1"}],
   "collection": {
    "event": [{"listen":"prerequest","script":{"exec":["pm.environment.set('port', pm.environment.get('base').split(':')[2]);"]}}],
@@ -647,7 +647,7 @@
   }
  },
  {
-  "name": "máy chủ là địa chỉ IPv6",
+  "name": "an IPv6 host",
   "environment": [{"key":"base","value":"__BASE__"}],
   "collection": {
    "event": [{"listen":"prerequest","script":{"exec":["pm.environment.set('port', pm.environment.get('base').split(':')[2]);"]}}],
@@ -697,7 +697,7 @@
   }
  },
  {
-  "name": "tên và mật khẩu trong URL thành header Authorization",
+  "name": "user and password in the URL become an Authorization header",
   "environment": [{"key":"base","value":"__BASE__"},{"key":"user","value":"tên@cty.vn"},{"key":"pass","value":"mật khẩu: 1%2B1@"}],
   "collection": {
    "event": [{"listen":"prerequest","script":{"exec":["pm.environment.set('port', pm.environment.get('base').split(':')[2]);"]}}],
@@ -815,7 +815,7 @@
   }
  },
  {
-  "name": "Authorization gõ tay thắng tên và mật khẩu trong URL",
+  "name": "a typed Authorization beats the URL's user and password",
   "environment": [{"key":"base","value":"__BASE__"}],
   "collection": {
    "event": [{"listen":"prerequest","script":{"exec":["pm.environment.set('port', pm.environment.get('base').split(':')[2]);"]}}],
@@ -870,7 +870,7 @@
   }
  },
  {
-  "name": "biến chứa một phần của URL",
+  "name": "a variable holding part of the URL",
   "environment": [
    {"key":"base","value":"__BASE__"},
    {"key":"slash","value":"__BASE__/"},
@@ -1026,7 +1026,7 @@
   }
  },
  {
-  "name": "biến chưa khai báo, trỏ vòng, ngoặc lẻ",
+  "name": "undeclared, cyclic and unmatched brace variables",
   "environment": [
    {"key":"base","value":"__BASE__"},
    {"key":"x","value":"{{y}}"},
@@ -1122,7 +1122,7 @@
   }
  },
  {
-  "name": "ký tự đặc biệt nằm trong giá trị của biến",
+  "name": "special characters inside a variable value",
   "environment": [
    {"key":"base","value":"__BASE__"},
    {"key":"v","value":"a&b=c+e%f g?h"},
@@ -1216,7 +1216,7 @@
   }
  },
  {
-  "name": "URL dạng object: host và path là mảng hay chữ, path trống, có giao thức hay không",
+  "name": "URL object: host and path as arrays or text, empty path, with or without protocol",
   "environment": [{"key":"base","value":"__BASE__"}],
   "collection": {
    "event": [{"listen":"prerequest","script":{"exec":["pm.environment.set('port', pm.environment.get('base').split(':')[2]);"]}}],
@@ -1351,7 +1351,7 @@
   }
  },
  {
-  "name": "script sửa URL",
+  "name": "a script edits the URL",
   "environment": [{"key":"base","value":"__BASE__"},{"key":"y","value":"a&b"}],
   "collection": {
    "item": [
@@ -1432,7 +1432,7 @@
   }
  },
  {
-  "name": "tắt mã hóa URL thì gửi nguyên, đặt ở request, folder hay collection",
+  "name": "with URL encoding off it is sent as is, set on request, folder or collection",
   "environment": [{"key":"base","value":"__BASE__"},{"key":"v","value":"a&b#c"}],
   "collection": {
    "protocolProfileBehavior": {"disableUrlEncoding":true},
@@ -1544,7 +1544,7 @@
   }
  },
  {
-  "name": "Authorization lấy từ URL đứng sau Content-Type của form",
+  "name": "Authorization from the URL comes after a form's Content-Type",
   "environment": [{"key":"base","value":"__BASE__"}],
   "collection": {
    "event": [{"listen":"prerequest","script":{"exec":["pm.environment.set('port', pm.environment.get('base').split(':')[2]);"]}}],

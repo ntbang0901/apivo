@@ -1,4 +1,4 @@
-// Body raw: Content-Type theo language, chú thích trong JSON, biến và từng byte của chữ.
+// Raw bodies: Content-Type by language, comments in JSON, variables and every byte of the text.
 const url = '__BASE__/a';
 const raw = (text, language, options = { raw: { language } }) => ({ mode: 'raw', raw: text, ...(language !== undefined && { options }) });
 const type = (value, more) => ({ key: 'Content-Type', value, ...more });
@@ -6,15 +6,15 @@ const post = (...requests) => ({ item: requests.map(([body, ...header], at) => (
 
 export default [
   {
-    name: 'Content-Type theo language đã chọn',
+    name: 'Content-Type by the chosen language',
     collection: post(...['text', 'json', 'xml', 'html', 'javascript', 'yaml', 'JSON', ''].map((language) => [raw('{"a":1}', language)])),
   },
   {
-    name: 'không có language, options trống hoặc null',
+    name: 'no language, empty or null options',
     collection: post([raw('{"a":1}')], [raw('x', null)], [raw('x', null, {})], [raw('x', null, { raw: {} })], [raw('x', null, null)]),
   },
   {
-    name: 'Content-Type gõ tay thắng language, dòng tắt thì không tính',
+    name: 'a typed Content-Type beats the language, a disabled row does not count',
     environment: { type: 'a/b', empty: '' },
     collection: post(
       [raw('{"a":1}', 'json'), type('application/vnd.api+json; charset=utf-8')],
@@ -28,25 +28,25 @@ export default [
     ),
   },
   {
-    name: 'chữ trong raw giữ nguyên từng byte: CRLF, BOM, tiếng Việt, emoji',
+    name: 'raw text is kept byte for byte: CRLF, BOM, Vietnamese, emoji',
     collection: post([raw('a\r\nb\nc\rd\t', 'text')], [raw('\ufeffx')], [raw('a\u0000b')], [raw('Đường phố 😀 \u00e9 e\u0301')], [raw('{"a":  1.50,\r\n\t"a":2}', 'json')]),
   },
   {
-    name: 'raw trống, null, thiếu, chỉ có khoảng trắng, biến rỗng',
+    name: 'raw empty, null, missing, whitespace only, empty variable',
     environment: { empty: '' },
     collection: post([raw('', 'json')], [{ mode: 'raw', raw: null }], [{ mode: 'raw' }], [raw('  ', 'json')], [raw('\n')], [raw('{{empty}}', 'json')]),
   },
   {
-    name: 'raw là object hay mảng thì gửi dạng JSON',
+    name: 'raw as object or array is sent as JSON',
     collection: post([raw({ a: 1, b: [true, null] }, 'json')], [raw([1, 'x'])]),
   },
   {
-    name: 'biến trong raw: có nháy, không nháy, chưa khai báo, chứa $&',
+    name: 'variables in raw: quoted, unquoted, undeclared, containing $&',
     environment: { n: 7, text: 'a "b"\n$& $1 $$', json: '{"x": [1]}' },
     collection: post([raw('{"n": {{n}}, "t": "{{text}}", "j": {{json}}, "x": {{none}}, "k{{n}}": {}}', 'json')]),
   },
   {
-    name: 'bỏ chú thích khi language là json',
+    name: 'comments are stripped when the language is json',
     environment: { v: '1 // c\n', w: 'x // c', cut: 'x\n"b":2' },
     collection: post(
       ...[
@@ -64,11 +64,11 @@ export default [
     ),
   },
   {
-    name: 'Content-Type gõ tay không làm mất việc bỏ chú thích',
+    name: 'a typed Content-Type does not stop comment stripping',
     collection: post([raw('{"a":1 /*c*/}', 'json'), type('text/plain')], [raw('{"a":1 /*c*/}', 'json'), type('application/vnd.api+json')]),
   },
   {
-    name: 'giữ chú thích khi không phải JSON',
+    name: 'comments are kept when it is not JSON',
     collection: post([raw('{"a":1} // c', 'text')], [raw('{"a":1} // c', 'javascript')], [raw('{"a":1} // c')], [raw('{"a":1} // c', 'text'), type('application/json')]),
   },
 ];

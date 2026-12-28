@@ -1,4 +1,4 @@
-// pm.cookies và pm.cookies.jar() qua nhiều request: thấy gì, sửa gì, request sau gửi gì.
+// pm.cookies and pm.cookies.jar() across requests: what is seen, changed and sent next.
 import { script } from '../helpers.mjs';
 
 const get = (name, ...event) => ({ name, event, request: `{{base}}/${name}` });
@@ -8,7 +8,7 @@ const environment = { base: '__BASE__' };
 
 export default [
   {
-    name: 'giá trị có ký tự đặc biệt: value là bản đã mã hóa, get là bản gốc',
+    name: 'values with special characters: value is encoded, get is the original',
     environment,
     collection: {
       item: [
@@ -25,7 +25,7 @@ export default [
     replies: { '/login': set('sid=ab+cd/ef==; Path=/') },
   },
   {
-    name: 'đặt lại cookie bằng chuỗi lấy từ toString',
+    name: 'setting a cookie back from its toString',
     environment,
     collection: {
       item: [

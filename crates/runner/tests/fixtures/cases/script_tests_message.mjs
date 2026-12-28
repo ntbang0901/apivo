@@ -1,4 +1,4 @@
-// pm.test và pm.expect trên response thật: thứ tự, tên, chỉ số, bất đồng bộ, và câu báo lỗi người dùng đọc được.
+// pm.test and pm.expect on real responses: order, names, indexes, async, and the failure messages users read.
 import { script } from '../helpers.mjs';
 
 const after = (...lines) => script('test', ...lines);
@@ -10,7 +10,7 @@ const one = (name, lines, more = {}) => ({
 });
 
 export default [
-  one('câu lỗi nêu đúng tên hàm khi trên dòng có chữ tiếng Việt', [
+  one('the error names the right function when the line holds Vietnamese text', [
     "pm.test('khong dau', () => { const list = pm.response.json(); list.khongCo(); });",
     "pm.test('đọc được danh sách', () => { const list = pm.response.json(); list.khongCo(); });",
   ]),

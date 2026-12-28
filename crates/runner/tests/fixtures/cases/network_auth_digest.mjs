@@ -1,4 +1,4 @@
-// Digest: server hỏi bằng 401, client ký rồi gửi lại, ngay trong một request của lần chạy.
+// Digest: the server challenges with 401 and the client signs and resends, within one request of the run.
 import { createHash } from 'node:crypto';
 import { script } from '../helpers.mjs';
 
@@ -26,7 +26,7 @@ function answer({ path, nonce = 'n1', algorithm = 'MD5' }) {
 
 export default [
   {
-    name: 'digest: bị hỏi thì ký rồi gửi lại cả query lẫn body',
+    name: 'digest: when challenged, sign and resend with both query and body',
     replies: {
       '/a': [ask('nonce="n1", qop="auth", opaque="o", algorithm=MD5'), done],
       '/b': [ask('nonce="n1"'), done],
@@ -42,7 +42,7 @@ export default [
     },
   },
   {
-    name: 'digest: chọn sẵn SHA-256, mật khẩu trống, có header Authorization gõ tay',
+    name: 'digest: SHA-256 preselected, empty password, with a typed Authorization header',
     replies: { '/a': [ask('nonce="n1", qop="auth", algorithm=SHA-256'), done], '/b': [ask('nonce="n1"'), done], '/c': [ask('nonce="n1"'), done] },
     collection: {
       event: [show],
@@ -54,7 +54,7 @@ export default [
     },
   },
   {
-    name: 'digest: không hỏi, không hỏi Digest, hỏi bằng 403, hoặc đã tắt gửi lại',
+    name: 'digest: not challenged, not asked for Digest, challenged with 403, or retry turned off',
     replies: {
       '/a': done,
       '/b': { status: 401, headers: [['WWW-Authenticate', 'Basic realm="r"']] },
@@ -74,12 +74,12 @@ export default [
     },
   },
   {
-    name: 'digest: sai mật khẩu thì dừng sau một lần trả lời',
+    name: 'digest: a wrong password stops after one answer',
     replies: { '/a': ask('nonce="n1", qop="auth"'), '/b': done },
     collection: { event: [show], item: [get('A', '/a', digest()), get('B', '/b')] },
   },
   {
-    name: 'digest: redirect trước và sau khi bị hỏi, cookie đặt ngay trên 401',
+    name: 'digest: redirect before and after the challenge, cookie set on the 401',
     replies: {
       '/a': moved('/a2'),
       '/a2': [ask('nonce="n1"'), done],
@@ -89,14 +89,14 @@ export default [
     collection: { event: [show], item: [get('A', '/a', digest()), get('B', '/b', digest())] },
   },
   {
-    name: 'digest đặt ở request: vòng sau hỏi lại từ đầu',
+    name: 'digest on the request: the next iteration is challenged again',
     replies: { '/a': [ask('nonce="n1", qop="auth"'), done, ask('nonce="n2", qop="auth"'), done] },
     iterations: 2,
     collection: { event: [show], item: [get('A', '/a', digest())] },
   },
   {
-    name: 'digest: nonce hết hạn thì ký lại',
-    why: 'stale=true nghĩa là mật khẩu đúng, chỉ có nonce cũ (RFC 7616 mục 3.3). Postman dừng ở 401',
+    name: 'digest: an expired nonce is signed again',
+    why: 'stale=true means the password is right and only the nonce is old (RFC 7616 section 3.3). Postman stops at 401',
     ours: ({ requests, console }) => {
       requests.push(structuredClone(requests[1]));
       setHeader(requests[2], answer({ path: '/a', nonce: 'n2' }));
@@ -106,8 +106,8 @@ export default [
     collection: { event: [show], item: [get('A', '/a', digest())] },
   },
   {
-    name: 'digest: theo thuật toán, qop và danh sách lựa chọn của server',
-    why: 'Postman bỏ qua thuật toán server đòi, bỏ qua qop không có nháy hoặc có hai giá trị, và không đọc được Digest đứng sau Basic trên cùng một dòng',
+    name: 'digest: follows the server\'s algorithm, qop and option lists',
+    why: 'Postman ignores the algorithm the server asks for, ignores an unquoted or two-valued qop, and cannot read a Digest after Basic on the same line',
     ours: ({ requests, console }) => {
       setHeader(requests[1], answer({ path: '/a', algorithm: 'SHA-256' }));
       setHeader(requests[3], answer({ path: '/b' }));

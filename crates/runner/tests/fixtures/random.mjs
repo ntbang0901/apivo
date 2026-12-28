@@ -1,21 +1,21 @@
-// Sinh collection ngẫu nhiên, chạy bằng postman-runtime rồi ghi kết quả, để tìm chỗ khác Postman mà người viết ca
-// không nghĩ ra.
+// Generates random collections, runs them with postman-runtime and records results, to find differences from Postman that
+// case writers did not think of.
 //
-// Cách dùng:
-//   ORACLE=<như generate.mjs> node random.mjs <thư mục ra> <hạt giống> <số ca>
-//   S1POST_CASES=<đường dẫn đầy đủ tới thư mục ra> cargo test -p s1post-runner --test postman cases_from -- --ignored
+// Usage:
+//   ORACLE=<as for generate.mjs> node random.mjs <output dir> <seed> <number of cases>
+//   S1POST_CASES=<full path of the output dir> cargo test -p s1post-runner --test postman cases_from -- --ignored
 //
-// Lệnh đầu ghi <thư mục ra>/random-<hạt giống>.json, cùng dạng với expected/. Cùng hạt giống thì ra cùng ca; số ca lớn
-// hơn chỉ nối thêm vào cuối. Mỗi ca mở vài cổng, và máy còn giữ cổng một lúc sau khi đóng, nên chạy từng lô vài trăm ca
-// và không chạy nhiều lô cùng lúc: hết cổng thì ca nào cũng đỏ vì lỗi kết nối.
+// The first command writes <output dir>/random-<seed>.json, shaped like expected/. The same seed gives the same cases; a larger
+// count only appends. Each case opens a few ports the machine holds for a while after closing, so run batches of a few hundred
+// and not several at once: out of ports, every case fails on connection errors.
 //
-// Những chỗ cố ý khác được tránh ngay khi sinh. Vì vậy ca đỏ là lỗi của s1post,
-// hoặc là một khác biệt cố ý chưa được tránh. Thu nhỏ một ca đỏ về ca bé nhất còn đỏ:
-//   ORACLE=<như trên> node random/shrink.mjs <thư mục ra>/random-<hạt giống>.json '<tên ca>' ['<chữ>']
+// Deliberate differences are avoided while generating. So a failing case is an s1post bug,
+// or a deliberate difference not yet avoided. Shrink a failing case to the smallest still failing one:
+//   ORACLE=<as above> node random/shrink.mjs <output dir>/random-<seed>.json '<case name>' ['<text>']
 //
-// <chữ> là một đoạn phải còn thấy ở chỗ khác nhau, để việc thu nhỏ không trượt sang nguyên nhân khác của cùng ca đó.
-// Ca in ra chép được vào cases/. Khi một nguyên nhân chưa được sửa, tạm bỏ nó khỏi các bảng trong random/ để tìm tiếp
-// nguyên nhân khác.
+// <text> is a piece that must remain in the difference, so shrinking does not slide to another cause in the same case.
+// The printed case can be copied into cases/. While a cause is unfixed, drop it from the tables in random/ to keep looking
+// for others.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { runAll } from './postman.mjs';

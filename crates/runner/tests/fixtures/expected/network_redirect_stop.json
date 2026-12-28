@@ -1,6 +1,6 @@
 [
  {
-  "name": "followRedirects chứa chữ \"false\"",
+  "name": "followRedirects holds the text \"false\"",
   "replies": {"/r302":{"status":302,"headers":[["Location","/b"]],"body":"đã chuyển"},"/b":{"body":"đến nơi"}},
   "collection": {
    "event": [
@@ -47,7 +47,7 @@
    "environment": [],
    "globals": []
   },
-  "why": "File collection sửa tay hay có chữ thay cho đúng sai. Postman coi chữ \"false\" là bật",
+  "why": "Hand-edited collection files sometimes use text for booleans. Postman treats the text \"false\" as on",
   "postman": {
    "requests": [
     {
@@ -78,7 +78,7 @@
   }
  },
  {
-  "name": "redirect tới chỗ không kết nối được",
+  "name": "redirect to an unreachable place",
   "replies": {"/a":{"status":302,"headers":[["Location","http://127.0.0.1:1/x"]],"body":"đã chuyển"},"/b":{"body":"đến nơi"}},
   "collection": {
    "event": [{"listen":"test","script":{"exec":["console.log(pm.info.requestName, pm.response.code);"]}}],
