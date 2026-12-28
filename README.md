@@ -28,11 +28,14 @@ apivo is a desktop app for building, sending and testing API requests. The engin
 - **Secrets** kept in an encrypted vault, and a scanner that finds credentials before you commit them
 - **Code snippets** for 38 languages and libraries
 - **Import** from cURL, OpenAPI, Swagger, RAML, WSDL, WADL, HAR, `.http` files and other API clients
+- **Monitors** that run a collection on a schedule from your own machine
+- **Git** in the app: status, diffs, commits, branches, pull and push
+- **Sync** of a workspace between your machines through a server you run yourself. This part is young: the server is built from source and has a single owner account
 - **Command line** for running the same collections in CI
 
 ## Download
 
-macOS 14 or later, and Linux:
+macOS 14 or later, and Linux on 64-bit Intel or AMD:
 
 ```sh
 curl -fsSL https://ntbang0901.github.io/apivo/install.sh | sh
@@ -56,22 +59,43 @@ To uninstall, move `apivo.app` to the Trash on macOS, use Settings, Apps on Wind
 
 ## Building from source
 
-You need Rust 1.96, Node.js 24 and pnpm 10, plus the [Tauri system dependencies](https://tauri.app/start/prerequisites/) for your platform.
+You need Rust 1.96 (rustup picks it up from `rust-toolchain.toml`), Node.js 24, pnpm 10, Perl and make for OpenSSL, which is compiled from source, and the [Tauri system dependencies](https://tauri.app/start/prerequisites/) for your platform.
 
 ```sh
 cd app
 pnpm install
-pnpm tauri dev      # run the app in development
-pnpm tauri build    # build an installer
+pnpm tauri dev                            # run the app in development
+pnpm tauri build                          # macOS: apivo.app
+pnpm tauri build --bundles deb,appimage   # Linux packages
+pnpm tauri build --bundles nsis           # Windows installer
 ```
+
+Builds are written to `target/release`.
+
+The command line and the sync server build on their own:
+
+```sh
+cargo build --release -p s1post-cli       # target/release/s1post
+cargo build --release -p s1post-server    # target/release/s1post-server
+```
+
+To start a server, set up an empty data folder once, then run it. `setup` reads the owner's password, at least 12 characters, from standard input and prints the link the app connects with.
+
+```sh
+printf %s "$PASSWORD" | target/release/s1post-server setup --login admin --password-stdin --data ~/s1post-server
+target/release/s1post-server serve --data ~/s1post-server
+```
+
+It listens on `127.0.0.1:8443`. To reach it from other machines, give `setup` both `--listen` and `--address`; `target/release/s1post-server setup --help` also lists the certificate options.
 
 ## Testing
 
 ```sh
-cargo test          # engine and services
+cargo test                              # engine and app core
 cd app
-pnpm test           # interface unit tests
-pnpm e2e            # end-to-end tests against the real engine
+pnpm test                               # interface unit tests
+pnpm exec playwright install webkit     # once
+pnpm e2e                                # end-to-end tests against the real core
 pnpm lint
 ```
 
@@ -81,20 +105,14 @@ pnpm lint
 |---|---|
 | `app/src` | Interface: React, TypeScript, CodeMirror |
 | `app/src-tauri` | Desktop shell |
-| `crates/http`, `grpc`, `grpc-call`, `socket` | Network clients |
-| `crates/runner`, `script`, `webapi` | Collection runs and the script sandbox |
-| `crates/auth`, `oauth`, `cookies` | Request signing, tokens and the cookie jar |
-| `crates/store`, `local` | Workspace files, and data that never leaves the machine |
-| `crates/exchange`, `spec` | Import and export |
-| `crates/mock`, `dataset`, `scan`, `git`, `report` | Feature crates |
-| `crates/service` | The single entry point the interface calls |
-| `crates/cli` | Command line |
-| `crates/shared` | Workspace logic shared by the app and the command line |
-| `crates/server`, `access`, `wire` | Self-hosted sync server |
+| `app/tests` | End-to-end tests |
+| `crates` | Engine, app core, command line and sync server, in Rust |
+
+[ARCHITECTURE.md](ARCHITECTURE.md) explains what each crate does, how a request travels through them and how sync works.
 
 ## Privacy
 
-apivo has no account and no telemetry. It connects to the addresses in the requests you send, and to the Git, sync, mock and secret services you set up yourself. Apart from that, it asks this project's website whether a new version is available. You can turn that off in Settings, About.
+apivo has no account and no telemetry. It connects to the addresses your requests, scripts and authorization settings name, and to the Git, sync, mock and secret services you set up yourself. Apart from that, it asks this project's website whether a new version is available. You can turn that off in Settings, About.
 
 ## Code signing policy
 
