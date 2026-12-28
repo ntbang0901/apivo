@@ -356,9 +356,11 @@ pub(crate) async fn open(
 fn refused(port: u16, error: &std::io::Error) -> ApiError {
     ApiError::refused(match error.kind() {
         std::io::ErrorKind::PermissionDenied => {
-            format!("máy không cho app nghe ở cổng {port}. Đổi mock sang cổng từ 1024 trở lên")
+            format!(
+                "this machine does not let the app listen on port {port}. Change the mock to a port from 1024 up"
+            )
         }
-        _ => format!("không mở được cổng cho mock: {error}"),
+        _ => format!("could not open a port for the mock: {error}"),
     })
 }
 
@@ -493,7 +495,7 @@ pub(super) async fn stop(ctx: Ctx, params: MockId) -> Result<(), ApiError> {
             };
             if !running::ask_to_stop(other).await {
                 return Err(ApiError::refused(
-                    "không dừng được mock của chương trình khác. Hãy dừng nó ở nơi đã chạy",
+                    "a mock started by another program cannot be stopped here. Stop it where it was started",
                 ));
             }
         }
@@ -528,7 +530,9 @@ pub(super) async fn switch(ctx: Ctx, params: Switch) -> Result<MockRunning, ApiE
         .app
         .mocks()
         .get(&space.id, &params.mock)
-        .ok_or_else(|| ApiError::refused("mock không còn chạy. Bấm Chạy rồi đổi lại"))?;
+        .ok_or_else(|| {
+            ApiError::refused("the mock is no longer running. Press Start and switch again")
+        })?;
     // Kịch bản có thể vừa được lưu, mock chưa kịp đọc lại.
     if !running.live.plan().has_scenario(&params.scenario)
         && let Ok((plan, _)) = plan::build(&ctx, &params.mock).await
@@ -537,7 +541,7 @@ pub(super) async fn switch(ctx: Ctx, params: Switch) -> Result<MockRunning, ApiE
     }
     if !running.live.plan().has_scenario(&params.scenario) {
         return Err(ApiError::refused(format!(
-            "mock không có kịch bản \"{}\"",
+            "the mock has no scenario \"{}\"",
             params.scenario
         )));
     }

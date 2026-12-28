@@ -90,7 +90,7 @@ impl Template {
         let clash = files.iter().find(|(file, _)| root.join(file).exists());
         if let Some((file, _)) = clash {
             return Err(StoreError::Refused(format!(
-                "thư mục này đã có {file}. Hãy chọn thư mục khác cho mẫu này"
+                "this directory already has {file}. Choose another directory for this template"
             )));
         }
         let mut written = vec![];
@@ -168,7 +168,7 @@ mod tests {
             assert_eq!(found, bundled);
 
             let place = tempfile::tempdir().unwrap();
-            let workspace = template.create(place.path(), "Thử").unwrap();
+            let workspace = template.create(place.path(), "Test").unwrap();
             let environment = template.environment();
             assert!(environment.is_none_or(|id| workspace.get(id).is_ok()));
             let mut waiting: Vec<String> = workspace.collections().to_vec();
@@ -199,7 +199,7 @@ mod tests {
         let mine = place.path().join("data/posts.csv");
         fs::create_dir_all(mine.parent().unwrap()).unwrap();
         fs::write(&mine, "của tôi").unwrap();
-        let error = Template::Testing.create(place.path(), "Thử").unwrap_err();
+        let error = Template::Testing.create(place.path(), "Test").unwrap_err();
         assert!(error.to_string().contains("data/posts.csv"), "{error}");
         assert_eq!(fs::read_to_string(&mine).unwrap(), "của tôi");
         assert!(!Workspace::is_workspace(place.path()));

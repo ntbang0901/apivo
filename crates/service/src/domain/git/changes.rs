@@ -414,7 +414,7 @@ pub(super) fn find(ctx: &Ctx, repo: &Repo, keys: &[String]) -> Result<Vec<Item>,
     found.retain(|item| wanted.contains(&item.change.key));
     if found.len() < wanted.len() {
         return Err(ApiError::not_found(
-            "có thay đổi không còn nữa, có thể file vừa được sửa hay commit từ nơi khác",
+            "some changes are gone; the file may have been edited or committed elsewhere",
         ));
     }
     Ok(found)
@@ -486,7 +486,7 @@ fn raw(repo: &Repo, item: &Item) -> Result<(String, String), ApiError> {
     let path = &item.change.paths[0];
     if item.change.paths.iter().any(|path| is_env(path)) {
         return Err(ApiError::refused(
-            "file .env thường chứa khóa bí mật nên app không hiện nội dung của nó",
+            ".env files often hold secret keys, so the app does not show their content",
         ));
     }
     let old_path = item.change.paths.last().unwrap_or(path);
@@ -497,8 +497,9 @@ fn raw(repo: &Repo, item: &Item) -> Result<(String, String), ApiError> {
     let new = fs::read(repo.root.join(path)).ok();
     let read = |bytes: Option<Vec<u8>>| match bytes {
         None => Ok(String::new()),
-        Some(bytes) => text_of(&bytes)
-            .ok_or_else(|| ApiError::refused("file này không phải chữ, hoặc quá lớn để so ở đây")),
+        Some(bytes) => text_of(&bytes).ok_or_else(|| {
+            ApiError::refused("this file is not text, or is too large to compare here")
+        }),
     };
     Ok((read(old)?, read(new)?))
 }

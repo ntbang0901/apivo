@@ -85,7 +85,7 @@ async fn slots_passed_while_the_file_was_broken_are_not_blamed_on_the_machine() 
     let points = alive.points().await;
     let outcomes: Vec<&str> = points.iter().map(|(outcome, _)| outcome.as_str()).collect();
     assert_eq!(outcomes, ["blocked", "passed"], "{points:?}");
-    assert!(points[0].1.contains("dòng "), "{points:?}");
+    assert!(points[0].1.contains("line "), "{points:?}");
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -149,7 +149,7 @@ async fn a_schedule_that_never_comes_is_said_so() {
     let never = alive.text.replace("* * * * *", "0 0 31 2 *");
     assert_ne!(never, alive.text);
     fs::write(&alive.file, never).unwrap();
-    let why = "lịch này không bao giờ tới lượt";
+    let why = "this schedule never comes due";
     assert_eq!(alive.listed().await["problem"], why);
     for minute in 0..3 {
         alive.tick(soon() + minute * MINUTE).await;

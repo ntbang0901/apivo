@@ -20,7 +20,7 @@ use crate::{
 
 fn locked_out(name: String) -> CheckProblem {
     let text = format!(
-        "két đang khóa nên chưa lấy được \"{name}\". Cho monitor giữ một bản, hoặc bỏ mật khẩu két"
+        "the vault is locked, so \"{name}\" is not available. Let the monitor keep a copy, or remove the vault password"
     );
     CheckProblem {
         names: vec![name],
@@ -92,7 +92,7 @@ pub(super) fn of_run(
     }
     for name in questions {
         let text = format!(
-            "request hỏi \"{name}\" lúc gửi và không có giá trị điền sẵn, mà monitor không hỏi được ai"
+            "a request asks for \"{name}\" when sending and it has no default, and a monitor cannot ask anyone"
         );
         found.push(CheckProblem {
             names: vec![name],
@@ -114,7 +114,7 @@ pub(super) fn of_run(
             .filter(|item| item.enabled && item.has_value);
         let Some(item) = item else {
             let text =
-                format!("két không có mục \"{name}\", hoặc mục đó đang tắt hay chưa có giá trị");
+                format!("the vault has no item \"{name}\", or the item is disabled or empty");
             found.push(CheckProblem {
                 names: vec![name],
                 ..blocker(CheckKind::VaultMissing, text)
@@ -124,7 +124,8 @@ pub(super) fn of_run(
         found.extend(out_of_reach(ctx, monitor, key, &item)?);
     }
     if turned_off {
-        let text = "có script dùng két, mà script đang bị cấm dùng két trong Cài đặt > Két bí mật";
+        let text =
+            "a script uses the vault, and scripts are blocked from the vault in Settings > Vault";
         found.push(blocker(CheckKind::Script, text));
     }
     if !unallowed.is_empty() {
@@ -132,7 +133,7 @@ pub(super) fn of_run(
             .into_iter()
             .filter(|name| !name.is_empty())
             .collect();
-        let text = "có script dùng két mà chưa được luôn cho phép. Mở app, gửi request đó một lần rồi chọn Luôn cho phép, hoặc xem và cho phép bằng: s1post monitor vault <MONITOR> --allow-scripts";
+        let text = "a script uses the vault and is not yet always allowed to. Open the app, send that request once and choose Always allow, or review and allow with: s1post monitor vault <MONITOR> --allow-scripts";
         found.push(CheckProblem {
             names,
             ..blocker(CheckKind::Script, text)
@@ -141,14 +142,14 @@ pub(super) fn of_run(
     if !logins.is_empty() {
         let names: Vec<String> = logins.into_iter().collect();
         let text = format!(
-            "{} cần đăng nhập trên trình duyệt. Token hết hạn mà không tự làm mới được thì monitor bị chặn",
+            "{} needs a browser sign-in. When the token expires and cannot be refreshed, the monitor is blocked",
             names.join(", ")
         );
         found.push(note(CheckKind::Login, text, names));
     }
     if !unset.is_empty() {
         let names: Vec<String> = unset.into_iter().collect();
-        let text = format!("chưa có giá trị cho: {}", names.join(", "));
+        let text = format!("no value yet for: {}", names.join(", "));
         found.push(note(CheckKind::Variable, text, names));
     }
     if let Some(proxy) = terminal_proxy(ctx) {
@@ -235,6 +236,6 @@ fn terminal_proxy(ctx: &Ctx) -> Option<String> {
     .into_iter()
     .find(|name| std::env::var_os(name).is_some_and(|value| !value.is_empty()))?;
     Some(format!(
-        "proxy đang lấy từ biến {name} của terminal, lượt chạy nền không thấy nó. Đặt proxy trong Cài đặt"
+        "the proxy comes from the terminal variable {name}, which background runs do not see. Set the proxy in Settings"
     ))
 }

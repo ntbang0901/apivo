@@ -24,5 +24,5 @@ async fn save(_: Ctx, params: SaveEmbedded) -> Result<(), ApiError> {
     let bytes = decode_base64(&content).unwrap_or_else(|| content.into_bytes());
     tokio::fs::write(&path, bytes)
         .await
-        .map_err(|error| ApiError::refused(format!("không ghi được {}: {error}", path.display())))
+        .map_err(|error| ApiError::refused(format!("could not write {}: {error}", path.display())))
 }

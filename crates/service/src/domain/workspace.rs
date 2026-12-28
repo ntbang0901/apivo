@@ -128,7 +128,7 @@ struct CreateWorkspace {
 async fn create(ctx: Ctx, params: CreateWorkspace) -> Result<WorkspaceInfo, ApiError> {
     let name = params.name.trim().to_owned();
     if name.is_empty() {
-        return Err(ApiError::invalid("workspace phải có tên"));
+        return Err(ApiError::invalid("the workspace needs a name"));
     }
     let root = place::expand(&params.path)?;
     place::refuse_home(&root)?;
@@ -178,9 +178,9 @@ async fn read(root: PathBuf) -> Result<Workspace, ApiError> {
         }
         let shown = root.display();
         Err(ApiError::not_found(if root.is_dir() {
-            format!("{shown} không phải là một workspace của {APP_NAME}")
+            format!("{shown} is not an {APP_NAME} workspace")
         } else {
-            format!("không thấy thư mục {shown}")
+            format!("cannot find the directory {shown}")
         }))
     })
     .await?
@@ -212,7 +212,7 @@ struct UpdateWorkspace {
 async fn update(ctx: Ctx, params: UpdateWorkspace) -> Result<WorkspaceInfo, ApiError> {
     let name = params.name.map(|name| name.trim().to_owned());
     if name.as_ref().is_some_and(String::is_empty) {
-        return Err(ApiError::invalid("workspace phải có tên"));
+        return Err(ApiError::invalid("the workspace needs a name"));
     }
     let id = match params.id {
         Some(id) => id,

@@ -23,9 +23,9 @@ const PREVIEW: usize = 400;
 const WINDOW: usize = 16 * 1024;
 const PAGE: u64 = 1000;
 const REMEMBERED: usize = 4;
-const GONE: &str = "tin này đã bị bỏ để nhường chỗ";
+const GONE: &str = "this message was dropped to make room";
 /// Byte không đọc thành chữ thì không che từng đoạn được.
-const COVERED: &str = "**** tin nhị phân này chứa giá trị lấy từ két nên không hiện";
+const COVERED: &str = "**** this binary message holds a value from the vault and is not shown";
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -226,7 +226,7 @@ impl Log {
             drop(inner);
             let covered = covered(&vaulted, &data).map(Vec::from);
             return covered.ok_or(
-                "tin này chứa giá trị lấy từ két ở dạng nhị phân nên app không ghi ra file",
+                "this message holds a vault value in binary form, so the app does not write it to a file",
             );
         }
         let needle = filter.text.as_deref().unwrap_or_default().to_lowercase();

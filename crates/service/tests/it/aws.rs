@@ -200,7 +200,7 @@ async fn profiles_are_listed_and_written_keys_need_no_login() {
     assert!(
         error
             .message
-            .contains("không có file credentials hay config"),
+            .contains("there is no credentials or config file"),
         "{}",
         error.message
     );
@@ -242,7 +242,7 @@ async fn profiles_are_listed_and_written_keys_need_no_login() {
     let missing = draft(&server, "không có");
     let problem = status(&bench, &missing).await["problem"].to_string();
     assert!(
-        problem.contains("đang có: công ty, default, role"),
+        problem.contains("available: công ty, default, role"),
         "{problem}"
     );
     let refused = bench.send(missing).await;

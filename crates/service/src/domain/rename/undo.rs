@@ -184,7 +184,7 @@ pub(super) async fn undo(ctx: Ctx, params: UndoRename) -> Result<Vec<UndoneItem>
     let undo = space
         .renames
         .get(&params.undo)
-        .ok_or_else(|| ApiError::not_found("lần đổi tên này không còn hoàn tác được"))?;
+        .ok_or_else(|| ApiError::not_found("this rename can no longer be undone"))?;
     let edited = params.drafts.into_iter().map(|one| (one.id, one.doc));
     let restored = undo.restore(&ctx, &edited.collect()).await?;
     space.renames.drop(&params.undo);

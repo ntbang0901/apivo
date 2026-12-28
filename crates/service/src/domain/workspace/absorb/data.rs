@@ -87,7 +87,7 @@ fn bring(from: &Path, to: &Path, path: &str, made: &mut Vec<DataCopy>) -> Result
     });
     let kept = kept.map_err(|error| {
         ApiError::refused(format!(
-            "không chép được file dữ liệu {}: {error}",
+            "could not copy the data file {}: {error}",
             file.display()
         ))
     })?;

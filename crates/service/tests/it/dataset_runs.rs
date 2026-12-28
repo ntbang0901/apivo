@@ -100,7 +100,10 @@ async fn a_view_that_cannot_give_rows_stops_the_run_before_anything_is_sent() {
         both.message
     );
     let gone = start(json!({ "rows": from_view("không-có", "5") })).await;
-    assert_eq!(gone.message, "dataset đã chọn để chạy không còn nữa");
+    assert_eq!(
+        gone.message,
+        "the dataset chosen for this run no longer exists"
+    );
     assert_eq!(server.trail(), "");
 }
 

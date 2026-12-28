@@ -333,7 +333,7 @@ fn add_handshake(headers: &mut Vec<PreviewHeader>) {
     for (name, value) in Handshake::new(vec![]).headers() {
         headers.retain(|header| !header.name.eq_ignore_ascii_case(&name));
         let value = match name.as_str() {
-            "Sec-WebSocket-Key" => "(ngẫu nhiên mỗi lần nối)".into(),
+            "Sec-WebSocket-Key" => "(random on each connection)".into(),
             _ => value,
         };
         let pair = Pair {

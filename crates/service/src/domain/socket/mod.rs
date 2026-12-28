@@ -109,7 +109,7 @@ struct ConnectSocket {
 /// Trả về khi đã nối được hoặc bị từ chối. Đang nối phiên này thì ngắt trước, tin cũ còn nguyên.
 async fn connect(ctx: Ctx, params: ConnectSocket) -> Result<SocketView, ApiError> {
     let Doc::WebSocket(doc) = params.doc else {
-        return Err(ApiError::invalid("tài liệu này không phải WebSocket"));
+        return Err(ApiError::invalid("this document is not a WebSocket"));
     };
     life::connect(ctx, params.session, *doc, params.place).await
 }

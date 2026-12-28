@@ -108,7 +108,7 @@ pub(super) async fn list(ctx: Ctx, _: Nothing) -> Result<Vec<KnownWorkspace>, Ap
 pub(super) fn row(ctx: &Ctx, id: &str) -> Result<WorkspaceRow, ApiError> {
     ctx.db()
         .workspace(id)?
-        .ok_or_else(|| ApiError::not_found("workspace này không còn trong danh sách"))
+        .ok_or_else(|| ApiError::not_found("this workspace is no longer in the list"))
 }
 
 #[derive(Deserialize, TS)]

@@ -99,9 +99,7 @@ async fn put(ctx: Ctx, params: PutCookie) -> Result<Option<CookieProblem>, ApiEr
         let domain = &cookie.domain;
         return Ok(Some(CookieProblem::new(
             CookieField::Domain,
-            format!(
-                "cookie của {domain} chỉ gửi được cho đúng {domain}, không gửi cho tên miền con"
-            ),
+            format!("a cookie of {domain} is only sent to {domain} itself, not to subdomains"),
         )));
     }
     let slot = CookieSlot::of(&cookie);
@@ -112,7 +110,7 @@ async fn put(ctx: Ctx, params: PutCookie) -> Result<Option<CookieProblem>, ApiEr
         if taken {
             return Ok(Some(CookieProblem::new(
                 CookieField::Name,
-                "đã có cookie cùng tên ở tên miền và đường dẫn này",
+                "a cookie with this name already exists for this domain and path",
             )));
         }
         if let Some(old) = replaces {
@@ -266,18 +264,15 @@ async fn import(ctx: Ctx, params: CookieFile) -> Result<AddedCookies, ApiError> 
     let shown = params.path.display();
     let bytes = tokio::fs::read(&params.path)
         .await
-        .map_err(|error| ApiError::refused(format!("không đọc được {shown}: {error}")))?;
+        .map_err(|error| ApiError::refused(format!("could not read {shown}: {error}")))?;
     let text = String::from_utf8(bytes).map_err(|_| {
-        ApiError::refused(format!("{shown} không phải file chữ, nên không đọc được"))
+        ApiError::refused(format!("{shown} is not a text file, so it cannot be read"))
     })?;
     let (cookies, skipped) = netscape::read(&text, clock());
     if cookies.is_empty() {
         return Err(ApiError::refused(match skipped.first() {
-            Some(first) => format!(
-                "không có cookie nào dùng được; dòng {}: {}",
-                first.line, first.reason
-            ),
-            None => "file này không có cookie nào".into(),
+            Some(first) => format!("no usable cookie; line {}: {}", first.line, first.reason),
+            None => "this file has no cookies".into(),
         }));
     }
     let done = add(jar, cookies);
@@ -306,7 +301,10 @@ async fn export(ctx: Ctx, params: ExportCookies) -> Result<usize, ApiError> {
     tokio::task::spawn_blocking(move || write_private(&path, &text))
         .await?
         .map_err(|error| {
-            ApiError::refused(format!("không ghi được {}: {error}", params.path.display()))
+            ApiError::refused(format!(
+                "could not write {}: {error}",
+                params.path.display()
+            ))
         })?;
     Ok(cookies.len())
 }

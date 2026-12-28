@@ -22,7 +22,7 @@ impl Ctx {
     pub fn space(&self) -> Result<&Arc<Space>, ApiError> {
         self.space
             .as_ref()
-            .ok_or_else(|| ApiError::new(ErrorCode::NoWorkspace, "chưa mở workspace nào"))
+            .ok_or_else(|| ApiError::new(ErrorCode::NoWorkspace, "no workspace is open"))
     }
 
     /// Cài đặt áp cho việc đang làm: monitor có cách gửi riêng.

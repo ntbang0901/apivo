@@ -196,13 +196,13 @@ struct Renamed {
 
 fn check(name: &str) -> Result<(), ApiError> {
     let reason = if name.trim().is_empty() {
-        "tên biến đang trống"
+        "the variable name is empty"
     } else if name.trim() != name {
-        "tên biến không được có khoảng trắng ở hai đầu"
+        "a variable name cannot start or end with spaces"
     } else if name.contains(['{', '}', '|', '\n']) {
-        "tên biến không được có dấu { } hay |"
+        "a variable name cannot contain { } or |"
     } else if name.starts_with(['$', '?']) {
-        "tên biến không được bắt đầu bằng $ hay ?, vì đó là cách viết của biến có sẵn"
+        "a variable name cannot start with $ or ?, which mark built-in variables"
     } else {
         return Ok(());
     };
@@ -225,7 +225,7 @@ fn changes(
     let reach = asked.reach(files)?;
     if let Some(place) = reach.taken.first() {
         return Err(ApiError::refused(format!(
-            "{place} đã có biến tên {to}, hãy chọn tên khác"
+            "{place} already has a variable named {to}; choose another name"
         )));
     }
     let mut changes = vec![];
@@ -265,10 +265,10 @@ fn changes(
 
 async fn rename(ctx: Ctx, params: RenameVariable) -> Result<Renamed, ApiError> {
     let (scopes, name, to, drafts) = asked(params);
-    let to = to.ok_or_else(|| ApiError::invalid("chưa có tên mới"))?;
+    let to = to.ok_or_else(|| ApiError::invalid("the new name is missing"))?;
     check(&to)?;
     if to == name {
-        return Err(ApiError::invalid("tên mới giống hệt tên cũ"));
+        return Err(ApiError::invalid("the new name is the same as the old one"));
     }
     let held = held_values(&ctx, &scopes, &name, &to)?;
     let (old, new, places) = (name.clone(), to.clone(), scopes.clone());
@@ -350,7 +350,7 @@ fn conflict(names: &[String], undo: &Undo) -> ApiError {
     ApiError::new(
         ErrorCode::Conflict,
         format!(
-            "{} đã được sửa tiếp sau khi đổi tên nên không hoàn tác được. Muốn quay lại thì đổi tên {to} thành {from}",
+            "{} was edited after the rename, so it cannot be undone. To go back, rename {to} to {from}",
             names.join(", ")
         ),
     )

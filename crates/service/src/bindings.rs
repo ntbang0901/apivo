@@ -10,7 +10,7 @@ use ts_rs::{Config, TS, TypeVisitor};
 
 use crate::{ApiError, Envelope, domain};
 
-const HEADER: &str = "// Sinh tự động từ crates/service. Đừng sửa tay: chạy `pnpm bindings`.\n";
+const HEADER: &str = "// Generated from crates/service. Do not edit: run `pnpm bindings`.\n";
 
 pub(crate) struct Signature {
     pub params: String,
@@ -56,7 +56,7 @@ impl TypeVisitor for Types {
                 assert_eq!(
                     *id,
                     TypeId::of::<T::WithoutGenerics>(),
-                    "hai kiểu cùng tên {name}"
+                    "two types are named {name}"
                 );
                 return;
             }
@@ -82,13 +82,13 @@ pub fn bindings() -> String {
     for route in domain::routes() {
         let signature = (route.describe)(&mut types);
         let old = methods.insert(route.method, signature);
-        assert!(old.is_none(), "hai phương thức cùng tên {}", route.method);
+        assert!(old.is_none(), "two methods are named {}", route.method);
     }
     let mut out = HEADER.to_owned();
     for (_, text) in types.found.values() {
         let _ = write!(out, "\n{text}");
     }
-    out.push_str("\n/** Tham số và kết quả của từng phương thức. */\nexport interface Api {\n");
+    out.push_str("\n/** Parameters and result of each method. */\nexport interface Api {\n");
     for (method, Signature { params, result }) in methods {
         let _ = writeln!(
             out,

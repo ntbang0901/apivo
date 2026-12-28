@@ -74,7 +74,7 @@ impl Attempt {
         } = &redirect
         else {
             return Err(ApiError::refused(
-                "địa chỉ callback của kết nối phải ở máy này, như http://localhost:8250/oidc/callback",
+                "the connection's callback address must be on this machine, such as http://localhost:8250/oidc/callback",
             ));
         };
         let stop = self.ctx.app.keystores().flows.begin(&self.store.id);
@@ -104,7 +104,7 @@ impl Attempt {
             let hear = async {
                 let (address, reply) = loop {
                     let Some(Returned { address, reply }) = returned.recv().await else {
-                        return Err("app không nghe được câu trả lời nữa".to_owned());
+                        return Err("the app can no longer receive the answer".to_owned());
                     };
                     let Some(reason) = browser.stray(&address) else {
                         break (address, reply);
@@ -129,10 +129,10 @@ impl Attempt {
             let result = tokio::select! {
                 result = hear => Some(result),
                 () = listen::serve(door, path, answers, english) => {
-                    Some(Err("app không nghe được câu trả lời nữa".to_owned()))
+                    Some(Err("the app can no longer receive the answer".to_owned()))
                 }
                 () = stop.notified() => None,
-                () = sleep(PATIENCE) => Some(Err("đã chờ 5 phút mà chưa thấy đăng nhập xong".to_owned())),
+                () = sleep(PATIENCE) => Some(Err("the sign-in did not finish within 5 minutes".to_owned())),
             };
             self.ctx.app.keystores().flows.end(&self.store.id, &stop);
             match result {
@@ -152,7 +152,7 @@ impl Attempt {
         let browser = begun.map_err(|trouble| failed(&self.store.id, trouble))?;
         if !(browser.url.starts_with("https://") || browser.url.starts_with("http://")) {
             return Err(ApiError::refused(
-                "kho đưa một trang đăng nhập không phải địa chỉ web nên app không mở",
+                "the store gave a sign-in page that is not a web address, so it was not opened",
             ));
         }
         Ok(browser)
@@ -178,7 +178,7 @@ impl Attempt {
                 loop {
                     sleep(Duration::from_secs(wait)).await;
                     if now() >= device.until {
-                        return Err("mã đăng nhập đã hết hạn".to_owned());
+                        return Err("the sign-in code has expired".to_owned());
                     }
                     let desk = self.desk();
                     match self.keeper.poll_device(&self.store, &device, &desk).await {

@@ -1,6 +1,6 @@
 kind: request
 id: update
-name: Sửa
+name: Update
 order: 4000
 method: PUT
 url: "{{baseUrl}}/items/:id"
@@ -11,5 +11,5 @@ body:
   type: json
   text: |-
     {
-      "name": "Tên đã sửa"
+      "name": "Updated name"
     }

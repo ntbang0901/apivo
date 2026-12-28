@@ -1,23 +1,23 @@
 kind: request
 id: automated-tests
-name: 7. Kiểm tra tự động
+name: 7. Automated tests
 order: 7000
-description: Thời tiết ở Hà Nội lúc này. Script kiểm tra câu trả lời thay cho mắt bạn.
+description: The weather in London right now. A script checks the response so you do not have to.
 method: GET
 url: https://api.open-meteo.com/v1/forecast
 params:
 - name: latitude
-  value: "21.03"
+  value: "51.51"
 - name: longitude
-  value: "105.85"
+  value: "-0.13"
 - name: current
   value: temperature_2m,wind_speed_10m
 - name: timezone
-  value: Asia/Bangkok
+  value: Europe/London
 scripts:
   afterResponse: |-
-    pm.test('Có nhiệt độ', () => {
+    pm.test('Has a temperature', () => {
       const { current } = pm.response.json();
       pm.expect(current.temperature_2m).to.be.a('number');
-      console.log(`Hà Nội đang ${current.temperature_2m} độ`);
+      console.log(`London is at ${current.temperature_2m} degrees`);
     });

@@ -107,7 +107,7 @@ pub(super) async fn run<T: Send + 'static>(
             Ok(()) => error,
             Err(again) => ApiError {
                 message: format!(
-                    "{}. Không đưa về như cũ được: {}",
+                    "{}. Could not restore the previous state: {}",
                     error.message, again.message
                 ),
                 ..error
@@ -126,7 +126,7 @@ pub(super) async fn undo(ctx: &Ctx, done: Done) -> Result<(), (ApiError, Option<
             |step: &Step| matches!(step, Step::Removed { item, .. } if !item.path.exists());
         if desk.steps.iter().any(is_lost) {
             return Err(ApiError::refused(
-                "không hoàn tác được vì bản cũ không còn trong thùng rác",
+                "cannot undo, because the previous version is no longer in the trash",
             ));
         }
         desk.revert(false)
@@ -400,8 +400,9 @@ impl Desk<'_> {
 
     /// Thêm một file dữ liệu vào workspace. Trả về đường dẫn tính từ gốc workspace, có thể khác `path`.
     pub fn add_file(&mut self, path: &str, text: &str) -> Result<String, ApiError> {
-        let (name, created) = data::add(self.files.root(), path, text)
-            .map_err(|error| ApiError::refused(format!("không ghi được file {path}: {error}")))?;
+        let (name, created) = data::add(self.files.root(), path, text).map_err(|error| {
+            ApiError::refused(format!("could not write the file {path}: {error}"))
+        })?;
         if let Some(place) = created {
             self.steps.push(Step::Written {
                 place,
@@ -496,7 +497,10 @@ impl Desk<'_> {
                 self.touched.env_files = true;
             }
             Step::Written { place, text } => data::remove(place, text).map_err(|error| {
-                ApiError::refused(format!("không xóa được file {}: {error}", place.display()))
+                ApiError::refused(format!(
+                    "could not delete the file {}: {error}",
+                    place.display()
+                ))
             })?,
         }
         Ok(())

@@ -159,7 +159,7 @@ async fn row(ctx: Ctx, params: ReadRow) -> Result<Vec<String>, ApiError> {
     ctx.look(view, move |view| {
         let table = view.table().filter(|table| index < table.len());
         let table =
-            table.ok_or_else(|| ApiError::invalid(format!("bảng không có dòng {index}")))?;
+            table.ok_or_else(|| ApiError::invalid(format!("the table has no row {index}")))?;
         let columns = 0..table.columns.len();
         Ok(columns
             .map(|column| table.cell(index, column).1.into_owned())
@@ -290,7 +290,7 @@ async fn event(ctx: Ctx, params: ReadRow) -> Result<String, ApiError> {
     let ReadRow { view, index } = params;
     ctx.events_of(view, move |events, _| {
         let event = events.get(index);
-        let event = event.ok_or_else(|| ApiError::invalid(format!("không có sự kiện {index}")))?;
+        let event = event.ok_or_else(|| ApiError::invalid(format!("there is no event {index}")))?;
         Ok(event.data.clone())
     })
     .await

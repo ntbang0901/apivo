@@ -67,7 +67,7 @@ pub(super) async fn keep(ctx: Ctx, params: MoveParams) -> Result<ScanMoved, ApiE
         MoveTarget::Vault { .. } => Some(ctx.app.vault_key().await?.ok_or_else(|| {
             ApiError::new(
                 ErrorCode::VaultLocked,
-                "két đang khóa. Mở khóa rồi làm lại việc này",
+                "the vault is locked. Unlock it and try again",
             )
         })?),
     };
@@ -121,7 +121,7 @@ fn run<'a>(
     let secrets = chosen(scanner, &sources, places, (salt, &ctx.space()?.id))?;
     if secrets.len() > 1 && matches!(target, MoveTarget::Vault { .. }) {
         return Err(ApiError::invalid(
-            "mỗi mục trong két giữ một giá trị. Hãy cất từng giá trị một",
+            "each vault item holds one value. Move the values one at a time",
         ));
     }
     let values: Vec<&str> = secrets.iter().map(|one| one.value.as_str()).collect();
@@ -133,7 +133,7 @@ fn run<'a>(
         match target {
             MoveTarget::Variable => work.keep_in_variable(secret, users)?,
             MoveTarget::Vault { name, domains } => {
-                let key = key.ok_or_else(|| ApiError::internal("thiếu khóa của két"))?;
+                let key = key.ok_or_else(|| ApiError::internal("the vault key is missing"))?;
                 work.keep_in_vault(secret, users, key, name, domains)?;
             }
         }

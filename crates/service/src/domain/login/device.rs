@@ -39,7 +39,8 @@ impl Ask {
 
     pub async fn aws(desk: &Desk, sso: &AwsSso) -> Result<Self, ApiError> {
         let portal = TokenInfo::of_aws(sso).portal;
-        let portal = portal.ok_or_else(|| ApiError::internal("thiếu cổng đăng nhập AWS"))?;
+        let portal =
+            portal.ok_or_else(|| ApiError::internal("the AWS sign-in portal is missing"))?;
         let (client, code) = desk.aws_device(&portal).await.map_err(refused)?;
         Ok(Self {
             code,
@@ -88,7 +89,7 @@ impl Attempt {
             let last = tokio::select! {
                 last = self.poll(&ask) => last.unwrap_or_else(|reason| self.failed(reason)),
                 () = stop.notified() => LoginView::new(&self.id, LoginState::Cancelled),
-                () = sleep(life) => self.failed("mã đã hết hạn trước khi đăng nhập xong. Hãy lấy mã mới"),
+                () = sleep(life) => self.failed("the code expired before the sign-in finished. Get a new code"),
             };
             self.finish(last);
         });

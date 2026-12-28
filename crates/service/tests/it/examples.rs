@@ -247,7 +247,7 @@ async fn a_response_is_compared_with_an_example_and_with_an_old_send() {
         json!({}),
     )
     .await;
-    assert_eq!(result["count"], 4, "token đổi thật: {result:#}");
+    assert_eq!(result["count"], 4, "the token really changed: {result:#}");
 
     example["response"]["status"] = json!(0);
     example["response"]["headers"] = json!([]);
@@ -268,7 +268,7 @@ async fn a_draft_can_have_examples_and_a_lost_response_says_so() {
     assert_eq!(made["example"]["response"]["body"], "");
     params["report"] = json!("khong-co");
     let error = shop.bench.fails("example.make", params).await;
-    assert!(error.message.contains("bộ nhớ"));
+    assert!(error.message.contains("memory"));
 }
 
 #[tokio::test(flavor = "multi_thread")]

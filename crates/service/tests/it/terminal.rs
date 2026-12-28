@@ -34,7 +34,7 @@ impl Window {
             self.lost |= part["lost"].as_bool().unwrap();
             if let Some(code) = part["exit"].as_u64() {
                 let before = self.exits.insert(id.clone(), code);
-                assert_eq!(before, None, "báo thoát hai lần");
+                assert_eq!(before, None, "the exit was reported twice");
             }
             self.seen.insert(id, part["next"].as_u64().unwrap());
         }
@@ -62,7 +62,10 @@ impl Window {
         };
         match timeout(Duration::from_secs(20), reading).await {
             Ok(found) => found,
-            Err(_) => panic!("đợi mãi mà màn hình chỉ có {:?}", self.text(id)),
+            Err(_) => panic!(
+                "waited forever and the screen only shows {:?}",
+                self.text(id)
+            ),
         }
     }
 
@@ -101,7 +104,7 @@ async fn ends(pid: &str) {
         }
     };
     let ended = timeout(Duration::from_secs(5), ending).await;
-    assert!(ended.is_ok(), "tiến trình {pid} vẫn chạy");
+    assert!(ended.is_ok(), "process {pid} is still running");
 }
 
 /// Mã tiến trình của shell.
@@ -221,7 +224,7 @@ async fn the_exit_code_is_told_once() {
     }
     assert_eq!(window.exits[&id], 3);
     let more = timeout(Duration::from_millis(300), window.read(&bench)).await;
-    assert!(more.is_err(), "không còn gì mới mà vẫn trả lời");
+    assert!(more.is_err(), "nothing new, yet it still answers");
 
     bench.call("terminal.close", json!({ "id": id })).await;
     window.read(&bench).await;

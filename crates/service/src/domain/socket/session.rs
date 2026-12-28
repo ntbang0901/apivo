@@ -197,7 +197,7 @@ impl Session {
             state.pinged
         };
         let mut row = NewMessage::new(Side::Other, PayloadKind::Text, "Ping");
-        row.state = "chờ server đáp".into();
+        row.state = "waiting for the server's reply".into();
         let seq = self.log.push(row);
         lock(&self.state)
             .pings
@@ -216,7 +216,8 @@ impl Session {
             return false;
         };
         let millis = sent.elapsed().as_millis();
-        self.log.mark(seq, &format!("server đáp sau {millis} ms"));
+        self.log
+            .mark(seq, &format!("the server replied after {millis} ms"));
         true
     }
 
@@ -224,7 +225,7 @@ impl Session {
     pub fn drop_pings(&self) {
         let pings = mem::take(&mut lock(&self.state).pings);
         for (seq, _) in pings.into_values() {
-            self.log.mark(seq, "server không đáp");
+            self.log.mark(seq, "the server did not reply");
         }
     }
 
@@ -273,7 +274,7 @@ impl Session {
 }
 
 pub(super) fn not_connected() -> ApiError {
-    ApiError::refused("chưa nối")
+    ApiError::refused("not connected")
 }
 
 /// Mọi phiên của một workspace, tra theo tên.
@@ -300,7 +301,7 @@ impl Sessions {
         let others = sessions.values().filter(|session| session.name != name);
         if others.filter(|session| session.is_live()).count() >= MOST {
             return Err(ApiError::refused(format!(
-                "đang mở {MOST} kết nối. Ngắt bớt rồi nối lại"
+                "{MOST} connections are open. Disconnect some, then connect again"
             )));
         }
         let session = Arc::new(Session::new(name, doc, log));

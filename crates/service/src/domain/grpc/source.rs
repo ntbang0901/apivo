@@ -31,9 +31,9 @@ impl Loaded {
     /// Câu nói vì sao không có định nghĩa.
     pub fn why_not(&self) -> String {
         self.problems.first().map_or_else(
-            || "không đọc được định nghĩa".to_owned(),
+            || "could not read the definition".to_owned(),
             |problem| match problem.line {
-                Some(line) => format!("{} dòng {line}: {}", problem.file, problem.text),
+                Some(line) => format!("{} line {line}: {}", problem.file, problem.text),
                 None if problem.file.is_empty() => problem.text.clone(),
                 None => format!("{}: {}", problem.file, problem.text),
             },
@@ -70,7 +70,7 @@ pub(super) fn shown(key: &str) -> Result<Arc<Schema>, ApiError> {
     let found = shown.iter().find(|(other, _)| other == key);
     found
         .map(|(_, schema)| schema.clone())
-        .ok_or_else(|| ApiError::not_found("định nghĩa này không còn trong bộ nhớ, hãy tải lại"))
+        .ok_or_else(|| ApiError::not_found("this definition is no longer in memory; load it again"))
 }
 
 pub(super) fn is_link(path: &str) -> bool {

@@ -30,7 +30,7 @@ pub(super) fn replace(
     spots: &[Spot],
 ) -> Result<Replaced, ApiError> {
     let value = serde_json::to_value(&*doc)
-        .map_err(|error| ApiError::internal(format!("không đọc được phần tử: {error}")))?;
+        .map_err(|error| ApiError::internal(format!("could not read the item: {error}")))?;
     let mut done = Replaced::default();
     let mut texts = vec![];
     walk(&value, &mut |piece| {

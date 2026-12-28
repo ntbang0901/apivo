@@ -75,7 +75,7 @@ async fn restore(ctx: Ctx, params: RestoreItem) -> Result<Restored, ApiError> {
                 None => match files.restore(&removed, &place) {
                     Err(StoreError::NotFound(_)) => {
                         return Err(StoreError::Refused(
-                            "chỗ cũ của phần tử này không còn nữa; hãy chọn chỗ khác để đưa nó về"
+                            "this item's old location is gone; choose another place to restore it to"
                                 .into(),
                         ));
                     }
@@ -189,6 +189,6 @@ async fn home(ctx: &Ctx, entry: &TrashEntry, origin: &Origin) -> Result<Ctx, Api
         }
     }
     Err(ApiError::refused(
-        "không còn thấy thư mục của workspace cũ; hãy chọn workspace khác để đưa về",
+        "the old workspace directory is gone; choose another workspace to restore into",
     ))
 }

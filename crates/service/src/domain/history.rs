@@ -281,7 +281,7 @@ impl SentRequest {
 
 fn detail(db: &Db, space: &str, id: i64) -> Result<HistoryDetail, ApiError> {
     db.history_detail(space, id)?
-        .ok_or_else(|| ApiError::not_found("lần gửi này không còn trong lịch sử"))
+        .ok_or_else(|| ApiError::not_found("this entry is no longer in history"))
 }
 
 async fn sent_request(ctx: Ctx, params: HistoryId) -> Result<SentRequest, ApiError> {
@@ -440,7 +440,7 @@ pub(crate) async fn answer(ctx: &Ctx, id: i64) -> Result<(ResponseView, Option<B
         let report: SendReport = serde_json::from_value(detail(db, space, id)?.report)?;
         let response = report
             .response
-            .ok_or_else(|| ApiError::refused("lần gửi này không nhận được response"))?;
+            .ok_or_else(|| ApiError::refused("this send got no response"))?;
         let body = db.history_body(id)?.map(Bytes::from);
         let body = body.or_else(|| (response.size == 0).then(Bytes::new));
         Ok((response, body))
@@ -476,7 +476,7 @@ async fn restore(ctx: Ctx, params: HistoryIds) -> Result<(), ApiError> {
         .await?;
     if restored == 0 {
         return Err(ApiError::not_found(
-            "các lần gửi này đã bị xóa hẳn, không đưa lại được nữa",
+            "these entries were permanently deleted and cannot be restored",
         ));
     }
     ctx.emit(AppEvent::HistoryChanged);

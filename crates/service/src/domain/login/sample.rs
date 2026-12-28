@@ -44,7 +44,7 @@ pub(super) async fn sample(ctx: Ctx, params: SampleOf) -> Result<SampleView, Api
         _ => {
             let error = report
                 .error()
-                .unwrap_or_else(|| "script của request đã bỏ qua lần gửi".into());
+                .unwrap_or_else(|| "the request's script skipped the send".into());
             return Ok(SampleView {
                 error: Some(redactor.text(&error).into_owned()),
                 ..SampleView::default()

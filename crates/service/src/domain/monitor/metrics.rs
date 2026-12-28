@@ -113,9 +113,7 @@ fn percentile(sorted: &[u32], percent: usize) -> Option<u32> {
 pub(super) async fn metrics(ctx: Ctx, params: MetricsParams) -> Result<MonitorMetrics, ApiError> {
     let MetricsParams { id, from, to, bins } = params;
     if to <= from {
-        return Err(ApiError::invalid(
-            "khoảng thời gian phải kết thúc sau khi bắt đầu",
-        ));
+        return Err(ApiError::invalid("the time range must end after it starts"));
     }
     let bins = bins.clamp(1, MOST_BINS);
     // Mọi request của workspace, vì những lượt cũ có thể đã gửi request monitor nay không chạy nữa.

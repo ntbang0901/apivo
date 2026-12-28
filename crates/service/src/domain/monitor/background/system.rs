@@ -25,11 +25,11 @@ impl System {
             .args(args)
             .stdin(Stdio::null())
             .output()
-            .map_err(|error| format!("không chạy được {program}: {error}"))?;
+            .map_err(|error| format!("could not run {program}: {error}"))?;
         match done.status.success() {
             true => Ok(()),
             false => Err(format!(
-                "{program} báo lỗi: {}",
+                "{program} failed: {}",
                 String::from_utf8_lossy(&done.stderr).trim()
             )),
         }

@@ -64,7 +64,7 @@ fn found(ctx: &Ctx, name: &str) -> Result<Option<Log>, ApiError> {
 }
 
 fn kept(ctx: &Ctx, name: &str) -> Result<Log, ApiError> {
-    found(ctx, name)?.ok_or_else(|| ApiError::refused("không còn tin của phiên này"))
+    found(ctx, name)?.ok_or_else(|| ApiError::refused("the messages of this session are gone"))
 }
 
 async fn page(ctx: Ctx, params: ReadLog) -> Result<MessagePage, ApiError> {
@@ -101,7 +101,7 @@ async fn save(ctx: Ctx, params: SaveLog) -> Result<(), ApiError> {
         let content = log.export(params.seq, &filter).map_err(ApiError::refused)?;
         std::fs::write(&params.path, content).map_err(|error| {
             let path = params.path.display();
-            ApiError::refused(format!("không ghi được {path}: {error}"))
+            ApiError::refused(format!("could not write {path}: {error}"))
         })
     };
     tokio::task::spawn_blocking(write).await?

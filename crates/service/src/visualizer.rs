@@ -175,12 +175,12 @@ struct SaveVisualizer {
 async fn save(ctx: Ctx, params: SaveVisualizer) -> Result<(), ApiError> {
     let page =
         ctx.app.pages().get(&params.name).ok_or_else(|| {
-            ApiError::not_found("trang này không còn trong bộ nhớ, hãy mở lại nó")
+            ApiError::not_found("this page is no longer in memory; open it again")
         })?;
     let write = move || {
         std::fs::write(&params.path, page).map_err(|error| {
             let path = params.path.display();
-            ApiError::refused(format!("không ghi được {path}: {error}"))
+            ApiError::refused(format!("could not write {path}: {error}"))
         })
     };
     tokio::task::spawn_blocking(write).await?
@@ -200,7 +200,7 @@ async fn sample(ctx: Ctx, params: SampleTable) -> Result<String, ApiError> {
     let body = ctx.response(&params.id)?.body.clone();
     let body = body.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(&body);
     let body: Value = serde_json::from_slice(body)
-        .map_err(|_| ApiError::refused("chỉ dựng được bảng mẫu từ body JSON"))?;
+        .map_err(|_| ApiError::refused("a sample table can only be built from a JSON body"))?;
     let is_empty = match &body {
         Value::Object(fields) => fields.is_empty(),
         Value::Array(items) => items.is_empty(),
@@ -208,7 +208,7 @@ async fn sample(ctx: Ctx, params: SampleTable) -> Result<String, ApiError> {
     };
     if is_empty {
         return Err(ApiError::refused(
-            "body không có trường hay phần tử nào để xếp thành bảng",
+            "the body has no field or element to lay out as a table",
         ));
     }
     Ok(table_of(&body, [&params.name, &params.value]))
@@ -257,7 +257,7 @@ fn table_of(body: &Value, headers: [&str; 2]) -> String {
         .collect();
     let rows = if nested {
         format!(
-            "// Object và mảng lồng bên trong được viết thành JSON cho đọc được.\n\
+            "// Nested objects and arrays are written as JSON to stay readable.\n\
              const rows = {source}.map((item) =>\n  Object.fromEntries(\n    \
              Object.entries(item).map(([name, value]) => [\n      name,\n      \
              value !== null && typeof value === 'object' ? JSON.stringify(value) : value,\n    \

@@ -39,7 +39,7 @@ async fn a_file_tells_its_place_and_dates_and_what_git_knows() {
     let root = bench.root();
     git(&root, &["init", "-q"]);
     let facts = bench.call("item.facts", json!({ "id": id })).await;
-    assert_eq!(facts["git"]["state"], "new", "chưa commit lần nào");
+    assert_eq!(facts["git"]["state"], "new", "never committed");
     git(&root, &["add", "."]);
     git(&root, &["commit", "-q", "-m", "Thêm | request"]);
     bench
@@ -57,6 +57,6 @@ async fn a_file_tells_its_place_and_dates_and_what_git_knows() {
     let facts = bench.call("item.facts", json!({ "id": id })).await;
     assert_eq!(
         facts["git"]["state"], "unknown",
-        "không hỏi được thì nói là không biết"
+        "when it cannot ask it says it does not know"
     );
 }

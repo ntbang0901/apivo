@@ -147,7 +147,7 @@ async fn the_scratch_space_is_made_on_first_use_and_stays() {
     assert!(PathBuf::from(&first.path).starts_with(bench.data_dir().join("scratch")));
     let info = first.call(&bench, "workspace.info", json!({})).await;
     assert_eq!(info["scratch"], true);
-    assert_eq!(info["name"], "Khu nháp");
+    assert_eq!(info["name"], "Scratch space");
     assert_eq!(
         bench.call("workspace.info", json!({})).await["scratch"],
         false
@@ -181,7 +181,7 @@ async fn the_scratch_space_keeps_its_name_and_its_folder() {
     ] {
         let failed = bench.app.call(Some(&scratch.id), method, params).await;
         let message = failed.expect_err(method).message;
-        assert!(message.contains("khu nháp"), "{method}: {message}");
+        assert!(message.contains("scratch space"), "{method}: {message}");
     }
 }
 
@@ -280,8 +280,8 @@ async fn a_folder_that_already_has_files_gets_the_scratch_space_inside_it() {
 
     let params = json!({ "path": bench.root(), "name": "Đè" });
     let failed = bench.app.call(None, "workspace.adopt", params).await;
-    let message = failed.expect_err("đã là workspace").message;
-    assert!(message.contains("đã là một workspace"), "{message}");
+    let message = failed.expect_err("already a workspace").message;
+    assert!(message.contains("already a workspace"), "{message}");
 }
 
 /// Workspace nhận đã có một biến toàn cục trùng tên mà khác giá trị.
@@ -805,7 +805,7 @@ async fn making_a_workspace_takes_datasets_along_whatever_the_folder_holds() {
         assert_eq!(names(&bench, &made, &id).await, json!(["An", "Bình"]));
         assert!(to.join("datasets/files/khách.csv").is_file());
         let status = sources(&bench, &made, &id).await;
-        assert_eq!(status[1].0, "ready", "có sẵn file: {has_files}");
+        assert_eq!(status[1].0, "ready", "the file exists: {has_files}");
     }
 }
 

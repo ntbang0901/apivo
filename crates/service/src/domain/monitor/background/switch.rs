@@ -13,13 +13,15 @@ use crate::{ApiError, App};
 
 pub(super) fn install(app: &App) -> Result<BackgroundStatus, ApiError> {
     let refused = |why: &str| ApiError::refused(why.to_owned());
-    let (system, confirm) = system(app).ok_or_else(|| refused("không tìm thấy thư mục nhà"))?;
-    let program = app
-        .program()
-        .ok_or_else(|| refused("bản này không kèm lệnh s1post nên không chạy nền được"))?;
+    let (system, confirm) = system(app).ok_or_else(|| refused("cannot find the home directory"))?;
+    let program = app.program().ok_or_else(|| {
+        refused(
+            "this build does not include the s1post command, so it cannot run in the background",
+        )
+    })?;
     if program.to_string_lossy().contains("/AppTranslocation/") {
         return Err(refused(
-            "app đang chạy từ chỗ tạm của macOS. Hãy kéo app vào Applications rồi bật lại",
+            "the app is running from a temporary macOS location. Drag it into Applications and turn this on again",
         ));
     }
     let call = Call {
@@ -32,7 +34,9 @@ pub(super) fn install(app: &App) -> Result<BackgroundStatus, ApiError> {
         Kind::Launchd => launchd::install(&system, &call),
         Kind::Systemd => cron::uninstall(&system).and_then(|()| systemd::install(&system, &call)),
         Kind::Cron => cron::install(&system, &call),
-        Kind::None => Err("hệ điều hành này chưa chạy nền được".to_owned()),
+        Kind::None => {
+            Err("background runs are not supported on this operating system yet".to_owned())
+        }
     }
     .map_err(ApiError::refused)?;
     let mut status = read(app);
@@ -50,9 +54,9 @@ pub(super) fn install(app: &App) -> Result<BackgroundStatus, ApiError> {
             status.running = false;
             status.note = Some(match kind {
                 Kind::Launchd => format!(
-                    "macOS chưa cho chạy nền. Mở Cài đặt hệ thống, Mục đăng nhập, bật {APP_NAME}"
+                    "macOS does not allow it to run in the background yet. Open System Settings, Login Items, and enable {APP_NAME}"
                 ),
-                _ => "hệ điều hành chưa gọi được app. Xem `systemctl --user status s1post-monitor`"
+                _ => "the operating system cannot start the app yet. See `systemctl --user status s1post-monitor`"
                     .to_owned(),
             });
             return Ok(status);

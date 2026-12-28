@@ -13,7 +13,8 @@ use super::{
 };
 use crate::{ApiError, AppEvent, ctx::Ctx};
 
-const NOTHING_TO_RUN: &str = "chọn ít nhất một collection, folder hay request cho monitor chạy";
+const NOTHING_TO_RUN: &str =
+    "choose at least one collection, folder or request for the monitor to run";
 
 /// Số lượt tới được tính trước cho người đang soạn lịch.
 const AHEAD: usize = 5;
@@ -59,7 +60,7 @@ pub(super) async fn save(ctx: Ctx, params: SaveMonitor) -> Result<MonitorSummary
     } = params;
     doc.name = doc.name.trim().to_owned();
     if doc.name.is_empty() {
-        return Err(ApiError::invalid("monitor cần có tên"));
+        return Err(ApiError::invalid("the monitor needs a name"));
     }
     if doc.targets.is_empty() {
         return Err(ApiError::invalid(NOTHING_TO_RUN));

@@ -22,13 +22,13 @@ pub(super) fn routes() -> Vec<Route> {
     ]
 }
 
-/// Những thứ máy tự sinh ra và file giữ khóa, không nên vào Git.
-const IGNORED: &str = "# File của hệ điều hành và file tạm của app
+/// Generated files and files holding keys, which should not go into Git.
+const IGNORED: &str = "# Operating system files and the app's temporary files
 .DS_Store
 Thumbs.db
 .s1post-*
 !.s1post-scan
-# File môi trường thường chứa khóa thật
+# Environment files often hold real keys
 .env
 .env.*
 !.env.example
@@ -41,7 +41,9 @@ async fn init(ctx: Ctx, _: Nothing) -> Result<(), ApiError> {
     ctx.blocking(|ctx| {
         let root = ctx.space()?.root.clone();
         if Git::repo_of(&root).is_some() {
-            return Err(ApiError::refused("workspace này đã nằm trong một repo Git"));
+            return Err(ApiError::refused(
+                "this workspace is already in a Git repository",
+            ));
         }
         let git = Git::new(&root).with_config(ctx.app.git_config());
         let mut args = vec![];
@@ -53,7 +55,7 @@ async fn init(ctx: Ctx, _: Nothing) -> Result<(), ApiError> {
         let ignore = root.join(".gitignore");
         if !ignore.exists() {
             fs::write(&ignore, IGNORED).map_err(|error| {
-                ApiError::refused(format!("không ghi được .gitignore: {error}"))
+                ApiError::refused(format!("could not write .gitignore: {error}"))
             })?;
         }
         Ok(())
@@ -70,7 +72,7 @@ struct AddRemote {
 async fn add_remote(ctx: Ctx, params: AddRemote) -> Result<(), ApiError> {
     let url = params.url.trim().to_owned();
     if url.is_empty() || url.starts_with('-') || url.contains(char::is_whitespace) {
-        return Err(ApiError::invalid("địa chỉ Git chưa đúng"));
+        return Err(ApiError::invalid("the Git address is not valid"));
     }
     with_repo(&ctx, move |_, repo| {
         let has_origin = repo
@@ -135,7 +137,7 @@ fn check_name(repo: &Repo, name: &str) -> Result<(), ApiError> {
             .is_ok();
     if !ok {
         return Err(ApiError::invalid(format!(
-            "“{name}” không dùng làm tên nhánh được: tránh khoảng trắng và các dấu ~ ^ : ? * ["
+            "“{name}” cannot be a branch name: avoid spaces and ~ ^ : ? * ["
         )));
     }
     Ok(())

@@ -64,7 +64,7 @@ impl ApiError {
 
     /// Một phần của app bị panic. Chỗ hỏng đã được ghi lại ngay lúc đó.
     pub(crate) fn broken() -> Self {
-        Self::internal("app gặp lỗi bên trong, chi tiết nằm trong nhật ký của app")
+        Self::internal("the app hit an internal error; the details are in the app log")
     }
 }
 

@@ -163,7 +163,7 @@ async fn a_typed_password_is_never_readable_on_disk() {
         "body-kin-4",
     ];
     for secret in typed.into_iter().chain(["cookie-kin-1", "YW46Wng5IWtpbg"]) {
-        assert!(!holds(&bytes, secret), "{secret} nằm trên đĩa");
+        assert!(!holds(&bytes, secret), "{secret} is on disk");
     }
 
     // Người dùng mở lại thì vẫn có đủ những gì đã gõ, kể cả sau khi tắt app.
@@ -235,7 +235,7 @@ async fn passwords_typed_into_any_kind_of_body_or_script_are_not_readable_on_dis
         "trong-bien-55",
         "trong-yaml-66",
     ] {
-        assert!(!holds(&bytes, secret), "{secret} nằm trên đĩa");
+        assert!(!holds(&bytes, secret), "{secret} is on disk");
     }
     let opened = opened(&bench, &reports[0]).await;
     assert_eq!(opened["request"]["doc"]["body"]["text"], xml);
@@ -371,7 +371,11 @@ async fn removing_can_be_undone() {
     bench.call("history.remove", ids.clone()).await;
     let bench = bench.restart().await;
     let error = bench.fails("history.restore", ids).await;
-    assert!(error.message.contains("xóa hẳn"), "{}", error.message);
+    assert!(
+        error.message.contains("permanently deleted"),
+        "{}",
+        error.message
+    );
     assert_eq!(bench.call("history.list", json!({})).await, json!([]));
 }
 

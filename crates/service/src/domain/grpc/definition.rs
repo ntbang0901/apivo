@@ -237,12 +237,12 @@ pub(super) async fn shape(_: Ctx, params: TypeName) -> Result<Shape, ApiError> {
     let schema = source::shown(&params.key)?;
     schema
         .shape(&params.r#type)
-        .ok_or_else(|| ApiError::not_found("định nghĩa không có kiểu này"))
+        .ok_or_else(|| ApiError::not_found("the definition has no such type"))
 }
 
 pub(super) async fn sample(_: Ctx, params: TypeName) -> Result<String, ApiError> {
     let schema = source::shown(&params.key)?;
     schema
         .sample(&params.r#type)
-        .ok_or_else(|| ApiError::not_found("định nghĩa không có kiểu này"))
+        .ok_or_else(|| ApiError::not_found("the definition has no such type"))
 }

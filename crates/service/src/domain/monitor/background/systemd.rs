@@ -8,7 +8,7 @@ use super::{Call, System};
 
 const NAME: &str = "s1post-monitor";
 
-pub(super) const LINGER: &str = "Lịch chỉ chạy khi bạn đang đăng nhập. Muốn chạy cả khi chưa đăng nhập, chạy lệnh: loginctl enable-linger";
+pub(super) const LINGER: &str = "Schedules only run while you are signed in. To run them when signed out too, run: loginctl enable-linger";
 
 fn dir(system: &System) -> PathBuf {
     let given = std::env::var_os("XDG_CONFIG_HOME").filter(|_| !system.record);
@@ -40,19 +40,19 @@ fn service(call: &Call<'_>) -> String {
     let program = quoted(&call.program.to_string_lossy());
     // `@` đặt tên gọi của chương trình, để app biết mình đang là lệnh `s1post`.
     format!(
-        "[Unit]\nDescription=Monitor của {APP_NAME}\n\n[Service]\nType=oneshot\n{data}ExecStart=@{program} s1post monitor tick\n"
+        "[Unit]\nDescription={APP_NAME} monitors\n\n[Service]\nType=oneshot\n{data}ExecStart=@{program} s1post monitor tick\n"
     )
 }
 
 fn timing() -> String {
     format!(
-        "[Unit]\nDescription=Monitor của {APP_NAME}\n\n[Timer]\nOnCalendar=*:0/1\nPersistent=true\nAccuracySec=5s\n\n[Install]\nWantedBy=timers.target\n"
+        "[Unit]\nDescription={APP_NAME} monitors\n\n[Timer]\nOnCalendar=*:0/1\nPersistent=true\nAccuracySec=5s\n\n[Install]\nWantedBy=timers.target\n"
     )
 }
 
 pub(super) fn install(system: &System, call: &Call<'_>) -> Result<(), String> {
     let dir = dir(system);
-    let failed = |error: std::io::Error| format!("không ghi được vào {}: {error}", dir.display());
+    let failed = |error: std::io::Error| format!("could not write to {}: {error}", dir.display());
     fs::create_dir_all(&dir).map_err(failed)?;
     fs::write(dir.join(format!("{NAME}.service")), service(call)).map_err(failed)?;
     fs::write(timer(system), timing()).map_err(failed)?;

@@ -179,5 +179,5 @@ async fn a_page_is_saved_as_a_file_that_opens_by_itself() {
 
     let gone = json!({ "name": "visualizer/khong-co", "path": path });
     let error = bench.fails("visualizer.save", gone).await;
-    assert!(error.message.contains("không còn"), "{}", error.message);
+    assert!(error.message.contains("no longer"), "{}", error.message);
 }

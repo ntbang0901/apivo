@@ -197,7 +197,7 @@ pub(super) async fn make(ctx: Ctx, params: MakeMock) -> Result<MadeMock, ApiErro
         .files(move |files| {
             let found = files.get(&used)?;
             if !matches!(found.doc.as_ref(), Doc::Collection(_)) {
-                return Err(refused("mock chỉ dựng được từ một collection"));
+                return Err(refused("a mock can only be built from a collection"));
             }
             let doc = MockDoc {
                 name: free_mock_name(files, found.doc.name()),
@@ -259,7 +259,7 @@ async fn import(ctx: &Ctx, source: Value) -> Result<String, ApiError> {
                 "collections": vec!["add"; count("collections")],
                 "environments": vec!["add"; count("environments")],
                 "requests": true,
-                "group": "API từ tài liệu",
+                "group": "API from a document",
             })
         })
         .collect();
@@ -277,7 +277,7 @@ async fn import(ctx: &Ctx, source: Value) -> Result<String, ApiError> {
         .iter()
         .find_map(|file| file["error"]["message"].as_str());
     Err(ApiError::refused(why.map_or_else(
-        || "không thấy API nào trong nội dung này để dựng mock".to_owned(),
+        || "no API was found in this content to build a mock from".to_owned(),
         str::to_owned,
     )))
 }
@@ -349,16 +349,16 @@ async fn from_json(
     let method = method.trim().to_ascii_uppercase();
     let path = normal_path(path);
     if method.is_empty() || method.contains(' ') {
-        return Err(ApiError::refused("hãy ghi method, ví dụ GET"));
+        return Err(ApiError::refused("enter a method, such as GET"));
     }
     if !(200..600).contains(&status) {
-        return Err(ApiError::refused("status phải từ 200 tới 599"));
+        return Err(ApiError::refused("status must be between 200 and 599"));
     }
     if let Err(error) = serde_json::from_str::<serde::de::IgnoredAny>(&body)
         && !body.contains("{{")
     {
         return Err(ApiError::refused(format!(
-            "JSON sai ở dòng {}, cột {}",
+            "invalid JSON at line {}, column {}",
             error.line(),
             error.column()
         )));
@@ -368,7 +368,7 @@ async fn from_json(
         method,
         url: format!("{{{{{BASE}}}}}{path}"),
         examples: vec![example_of(
-            "Mẫu".into(),
+            "Example".into(),
             status,
             body,
             "application/json; charset=utf-8",
@@ -388,7 +388,7 @@ async fn from_template(ctx: &Ctx, template: MockTemplate) -> Result<String, ApiE
             } else {
                 "application/json; charset=utf-8"
             };
-            let example = example_of("Thành công".into(), address.status, address.body, kind);
+            let example = example_of("Success".into(), address.status, address.body, kind);
             RequestDoc {
                 name: address.name,
                 method: address.method.into(),

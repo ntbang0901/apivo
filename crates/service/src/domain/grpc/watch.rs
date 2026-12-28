@@ -49,13 +49,13 @@ impl Live for Watch {
             } => {
                 self.log.protect(self.recorder.vaulted());
                 let tls = connection.tls.as_ref().map_or_else(
-                    || "không TLS".to_owned(),
+                    || "no TLS".to_owned(),
                     |tls| tls.version.replace("TLSv", "TLS "),
                 );
-                self.status(format!("Đã nối, HTTP/2, {tls}"), tags(sent.iter()));
+                self.status(format!("Connected, HTTP/2, {tls}"), tags(sent.iter()));
             }
             Signal::Answered { headers } => {
-                self.status("Server gửi metadata".into(), tags(headers.iter()));
+                self.status("The server sent metadata".into(), tags(headers.iter()));
             }
             Signal::Message { outgoing, text, .. } => {
                 let side = if outgoing {

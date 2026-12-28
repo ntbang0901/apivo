@@ -107,11 +107,11 @@ fn refused(store: &str, item: &str, trouble: &Trouble) -> String {
                 false => format!(": {}", trouble.message),
             };
             format!(
-                "{SIGN_IN_NEEDED}{store}\" nên chưa lấy được mục \"{item}\"{why}. Đăng nhập rồi gửi lại"
+                "{SIGN_IN_NEEDED}{store}\", needed for item \"{item}\"{why}. Sign in and send again"
             )
         }
         _ => format!(
-            "{FETCH_FAILED}{store}\" cho mục \"{item}\": {}",
+            "{FETCH_FAILED}{store}\" for item \"{item}\": {}",
             trouble.message
         ),
     }
@@ -125,7 +125,7 @@ fn linked(app: &App, key: &Key, item: &str, link: &VaultLink) -> Result<(Store, 
         .vault_store(&link.store)
         .map_err(|error| said(error.into()))?
         .ok_or_else(|| {
-            format!("mục \"{item}\" lấy từ một kho đã bị xóa. Mở két rồi sửa mục sang kho khác")
+            format!("item \"{item}\" comes from a store that was deleted. Open the vault and point the item at another store")
         })?;
     let store = desk::store(app, key, &row).map_err(said)?;
     let place = Place::read(store.config.kind(), &link.place)

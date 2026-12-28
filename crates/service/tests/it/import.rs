@@ -188,7 +188,7 @@ async fn notes_still_lead_there_when_the_copy_got_another_name() {
         note["item"].as_str().unwrap_or_default().to_owned()
     };
     let copy = bench.node(&lead("Cửa hàng")).await;
-    assert_eq!(copy["name"], "Cửa hàng (bản sao)");
+    assert_eq!(copy["name"], "Cửa hàng (copy)");
     let environment = bench.node(&lead("URL")).await;
     assert_eq!(environment["kind"], "environment");
 }
@@ -232,7 +232,7 @@ async fn replacing_keeps_identity_and_undo_brings_the_old_one_back() {
     assert!(changed.contains(&SHOP.to_owned()));
     assert!(
         !removed.contains(&SHOP.to_owned()),
-        "tab đang mở sẽ bị đóng oan"
+        "an open tab would be closed for no reason"
     );
     assert_eq!(
         bench
@@ -266,7 +266,7 @@ async fn a_copy_stands_beside_the_original() {
     }
     assert_eq!(
         names(&bench, "collections").await,
-        ["Cửa hàng", "Cửa hàng (bản sao)", "Cửa hàng (bản sao 2)"]
+        ["Cửa hàng", "Cửa hàng (copy)", "Cửa hàng (copy 2)"]
     );
     undo(&bench).await;
     assert_eq!(names(&bench, "collections").await.len(), 2);
@@ -342,7 +342,7 @@ async fn environments_of_the_same_name_can_be_replaced() {
     assert_eq!(
         reveal(&bench, &id, "khoa").await,
         "đang-có",
-        "bản xuất ra không có giá trị bí mật"
+        "an export carries no secret values"
     );
 
     let plan = read_text(&bench, file.to_string()).await;
@@ -351,10 +351,7 @@ async fn environments_of_the_same_name_can_be_replaced() {
         json!([{ "file": plan["files"][0]["id"], "environments": ["add"] }]),
     )
     .await;
-    assert_eq!(
-        names(&bench, "environments").await,
-        ["Thử", "Thử (bản sao)"]
-    );
+    assert_eq!(names(&bench, "environments").await, ["Thử", "Thử (copy)"]);
     assert!(
         !bench
             .files()
@@ -597,7 +594,7 @@ async fn a_collection_can_go_inside_another_one() {
     assert_eq!(folder["kind"], "folder");
     assert_eq!(
         folder["doc"]["auth"]["type"], "none",
-        "không được tự lấy xác thực của nơi chứa nó"
+        "must not inherit the auth of what contains it"
     );
     let doc = bench.call("item.read", json!({ "id": root })).await["doc"].clone();
     assert_eq!(doc["variables"][0]["value"], "http://goc.test");
@@ -903,7 +900,7 @@ async fn a_broken_file_does_not_stop_the_others() {
         file("không có.json")["error"]["message"]
             .as_str()
             .unwrap()
-            .contains("không còn")
+            .contains("no longer exists")
     );
     assert!(
         file("trống.json")["error"]["message"]
@@ -1092,14 +1089,14 @@ async fn a_repository_is_cloned_without_running_its_hooks() {
     assert_eq!(
         plan["files"][0]["path"],
         Value::Null,
-        "bản chép tạm sẽ mất nên không theo dõi được"
+        "the temporary copy will be gone, so it is not followed"
     );
     let plan = read_text(&bench, format!("file://{}/khong-co", repo.display())).await;
     assert!(
         plan["files"][0]["error"]["message"]
             .as_str()
             .unwrap()
-            .contains("không có repo")
+            .contains("there is no repository")
     );
 }
 
@@ -1140,7 +1137,7 @@ async fn an_older_import_cannot_be_undone_under_a_newer_one() {
             .await;
     }
     let error = bench.fails("import.undo", json!({ "id": "trước" })).await;
-    assert!(error.message.contains("lần nhập sau"), "{}", error.message);
+    assert!(error.message.contains("later import"), "{}", error.message);
     assert!(bench.files().contains("replace"));
     for id in ["sau", "trước"] {
         bench.call("import.undo", json!({ "id": id })).await;
@@ -1168,7 +1165,7 @@ async fn undo_refuses_when_the_old_copy_is_gone_for_good() {
         .collect();
     bench.call("trash.purge", json!({ "ids": ids })).await;
     let error = bench.fails("import.undo", json!({ "id": "lần" })).await;
-    assert!(error.message.contains("thùng rác"));
+    assert!(error.message.contains("trash"));
     assert_eq!(names(&bench, "collections").await, ["Cửa hàng"]);
 }
 
@@ -1314,7 +1311,7 @@ async fn a_file_address_copied_from_a_browser_is_a_path() {
     let gone = place(&bench, "không có");
     let plan = read_text(&bench, gone.to_str().unwrap()).await;
     let message = plan["files"][0]["error"]["message"].as_str().unwrap();
-    assert!(message.contains("đường dẫn này"), "{message}");
+    assert!(message.contains("at this path"), "{message}");
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -1328,7 +1325,7 @@ async fn a_collection_without_a_name_takes_the_one_of_its_file() {
     ]);
     let plan = read(&bench, sources).await;
     let name = |at: usize| plan["files"][at]["collections"][0]["name"].clone();
-    assert_eq!([name(0), name(1)], ["kho hàng", "Chưa đặt tên"]);
+    assert_eq!([name(0), name(1)], ["kho hàng", "Untitled"]);
 }
 
 #[tokio::test(flavor = "multi_thread")]

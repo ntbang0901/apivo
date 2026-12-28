@@ -1,6 +1,6 @@
 kind: request
 id: list
-name: Danh sách
+name: List
 order: 1000
 method: GET
 url: "{{baseUrl}}/items"

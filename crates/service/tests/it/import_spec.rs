@@ -101,7 +101,11 @@ async fn a_spec_behind_a_link_brings_the_files_it_mentions() {
     let changed = bench.call("import.options", params).await;
     assert_eq!(file["counts"]["folders"], 1);
     assert_eq!(changed["counts"]["folders"], 0);
-    assert_eq!(server.trail(), seen, "đổi lựa chọn không tải lại");
+    assert_eq!(
+        server.trail(),
+        seen,
+        "changing the choice does not load again"
+    );
 
     let tree = apply(&bench, &plan).await;
     let request = item(&bench, &tree, "Thêm hàng").await;

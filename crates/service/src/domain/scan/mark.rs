@@ -82,7 +82,7 @@ async fn relist(ctx: &Ctx, keys: &[String], reason: Option<&str>) -> Result<(), 
         if reason.is_some() && touched.is_empty() {
             return Err(ApiError::new(
                 ErrorCode::Conflict,
-                "các chỗ này đã đổi từ lần quét trước. Quét lại rồi làm tiếp",
+                "these places changed since the last scan. Scan again, then continue",
             ));
         }
         // Không có gì để bỏ ra thì không tạo file mới trong workspace.

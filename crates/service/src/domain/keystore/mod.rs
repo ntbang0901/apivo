@@ -34,8 +34,8 @@ pub(crate) use unattended::{blocks_unattended, needs_screen, signed_out};
 
 /// Câu lỗi khi không lấy được giá trị mở đầu bằng một trong hai chữ này, theo sau là tên kho. Giao diện
 /// dựa vào đó để đưa nút sửa.
-pub(crate) const FETCH_FAILED: &str = "chưa lấy được giá trị từ kho \"";
-pub(crate) const SIGN_IN_NEEDED: &str = "chưa đăng nhập kho \"";
+pub(crate) const FETCH_FAILED: &str = "could not get the value from store \"";
+pub(crate) const SIGN_IN_NEEDED: &str = "not signed in to store \"";
 
 pub(crate) fn routes() -> Vec<Route> {
     let mut routes = list::routes();

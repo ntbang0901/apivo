@@ -92,7 +92,9 @@ pub(super) fn expand(disk: &Disk, files: &[String], problems: &mut Vec<Problem>)
             if found.len() + folders.len() > MOST_FILES {
                 problems.push(Problem::about(
                     file,
-                    format!("thư mục có hơn {MOST_FILES} mục, hãy chọn thư mục hẹp hơn"),
+                    format!(
+                        "the directory has more than {MOST_FILES} entries; choose a narrower one"
+                    ),
                 ));
                 return found;
             }
@@ -126,7 +128,7 @@ pub(super) fn compile(disk: &Disk, definition: &GrpcDefinition, linked: &[u8]) -
         for set in &sets {
             match disk.read(set) {
                 Some(data) => all.extend(data),
-                None => problems.push(Problem::about(set, "không đọc được file này")),
+                None => problems.push(Problem::about(set, "could not read this file")),
             }
         }
         match Schema::from_set(&all) {

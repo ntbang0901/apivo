@@ -116,7 +116,7 @@ async fn with_nobody_listening_the_login_still_has_to_be_sent_by_hand() {
     let view = item(&bench, &opened, 0).await;
     let message = view["report"]["error"]["message"].as_str().unwrap();
     assert!(
-        message.contains("phải tự mở nó ra gửi một lần"),
+        message.contains("open it and send it once yourself"),
         "{message}"
     );
     // Câu có sẵn giá trị không phải thứ đang thiếu.

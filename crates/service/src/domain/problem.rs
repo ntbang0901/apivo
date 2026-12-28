@@ -41,7 +41,7 @@ async fn fix(ctx: Ctx, params: FixProblem) -> Result<(), ApiError> {
             .any(|found| found.path == params.path && found.fix.as_ref() == Some(&params.fix));
         if !still_there {
             return Err(StoreError::Refused(
-                "vấn đề này không còn nữa, hãy xem lại danh sách".into(),
+                "this problem no longer exists; check the list again".into(),
             ));
         }
         apply_fix(&root, &params.path, &params.fix)?;

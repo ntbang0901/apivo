@@ -168,7 +168,7 @@ async fn one_click_fixes_only_what_the_check_offers() {
             json!({ "path": "../ngoai.yaml", "fix": { "type": "newId" } }),
         )
         .await;
-    assert!(refused.message.contains("không còn"), "{refused}");
+    assert!(refused.message.contains("no longer"), "{refused}");
 }
 
 #[tokio::test]

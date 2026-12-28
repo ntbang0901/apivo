@@ -62,7 +62,7 @@ struct ExportedVault {
 async fn export(ctx: Ctx, params: ExportVault) -> Result<ExportedVault, ApiError> {
     let password = params.password.filter(|password| !password.is_empty());
     if password.is_none() && params.plain != Some(true) {
-        return Err(ApiError::invalid("cần mật khẩu cho file xuất ra"));
+        return Err(ApiError::invalid("the exported file needs a password"));
     }
     let key = ctx.vault_key().await?;
     let app = ctx.app.clone();
@@ -110,7 +110,7 @@ async fn export(ctx: Ctx, params: ExportVault) -> Result<ExportedVault, ApiError
 /// Ghi trọn vẹn hoặc không ghi gì, và chỉ chủ máy đọc được.
 pub(super) fn write_private(path: &Path, text: &str) -> Result<(), ApiError> {
     let failed = |error: std::io::Error| {
-        ApiError::refused(format!("không ghi được {}: {error}", path.display()))
+        ApiError::refused(format!("could not write {}: {error}", path.display()))
     };
     let dir = path.parent().filter(|dir| !dir.as_os_str().is_empty());
     // File tạm của thư viện này chỉ chủ của nó đọc được, và giữ quyền đó sau khi đổi tên.
@@ -216,8 +216,9 @@ async fn import(ctx: Ctx, params: ImportVault) -> Result<VaultImported, ApiError
             path: params.path,
             password: params.password,
         };
-        let found = read(&from)?
-            .ok_or_else(|| ApiError::invalid("file này đã mã hóa, cần mật khẩu để mở"))?;
+        let found = read(&from)?.ok_or_else(|| {
+            ApiError::invalid("this file is encrypted; a password is needed to open it")
+        })?;
         let items: Vec<NewVaultItem> = found
             .items
             .into_iter()
@@ -264,19 +265,19 @@ fn read(from: &ReadVaultFile) -> Result<Option<Found>, ApiError> {
             };
             let text = open_with(password, PLACE, sealed).map_err(|error| match error {
                 DbError::Newer => error.into(),
-                _ => ApiError::refused("mật khẩu không đúng, hoặc file đã bị sửa"),
+                _ => ApiError::refused("wrong password, or the file was altered"),
             })?;
             serde_json::from_str(&text)?
         }
     };
     let items: Vec<Carried> = serde_json::from_value(items)
-        .map_err(|_| ApiError::refused("file két này bị hỏng nên không đọc được"))?;
+        .map_err(|_| ApiError::refused("this vault file is damaged and cannot be read"))?;
     Ok(Some(clean(items)))
 }
 
 fn parse(path: &Path) -> Result<Value, ApiError> {
     let failed = |error: std::io::Error| {
-        ApiError::refused(format!("không đọc được {}: {error}", path.display()))
+        ApiError::refused(format!("could not read {}: {error}", path.display()))
     };
     let mut text = vec![];
     let file = fs::File::open(path).map_err(failed)?;
@@ -284,11 +285,13 @@ fn parse(path: &Path) -> Result<Value, ApiError> {
         .read_to_end(&mut text)
         .map_err(failed)?;
     if text.len() as u64 > LARGEST {
-        return Err(ApiError::refused("file này quá lớn, không phải file két"));
+        return Err(ApiError::refused(
+            "this file is too large to be a vault file",
+        ));
     }
     let text = text.strip_prefix(b"\xef\xbb\xbf").unwrap_or(&text);
     serde_json::from_slice(text)
-        .map_err(|_| ApiError::refused("file này không phải JSON, hoặc đã bị hỏng"))
+        .map_err(|_| ApiError::refused("this file is not JSON, or is damaged"))
 }
 
 /// Bỏ những dòng két không chứa được. Trùng tên trong cùng file thì dòng sau thắng.
@@ -312,7 +315,7 @@ fn clean(items: Vec<Carried>) -> Found {
         if let Some(old) = found.insert(item.name.clone(), item) {
             skipped.push(SkippedSecret {
                 name: old.name,
-                reason: "có mục khác cùng tên ở sau trong file".into(),
+                reason: "a later item in the file has the same name".into(),
             });
         }
     }

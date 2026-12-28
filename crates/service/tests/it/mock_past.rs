@@ -206,7 +206,7 @@ async fn a_mock_run_by_another_program_is_shown_and_can_be_stopped() {
 
     shop.bench.call("mock.stop", json!({ "mock": mock })).await;
     let heard = tokio::time::timeout(Duration::from_secs(5), asked.recv()).await;
-    assert!(heard.is_ok(), "chương trình kia phải được xin dừng");
+    assert!(heard.is_ok(), "the other program must be asked to stop");
     live.stop().await;
     assert!(
         TcpStream::connect(("127.0.0.1", live.port()))

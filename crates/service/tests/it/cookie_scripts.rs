@@ -89,7 +89,7 @@ async fn reading_the_cookies_of_another_site_asks_first() {
     );
     let error = report["scriptErrors"][0]["message"].as_str().unwrap();
     assert!(
-        error.contains("không được phép đọc cookie của ngan-hang.test"),
+        error.contains("is not allowed to read cookies of ngan-hang.test"),
         "{error}"
     );
 

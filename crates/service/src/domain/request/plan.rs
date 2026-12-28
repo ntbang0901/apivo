@@ -51,18 +51,18 @@ impl Plan {
     /// Mục loại nào cũng được, miễn là có địa chỉ: biến, xác thực và giới hạn của cấp cha áp như
     /// với request.
     pub async fn of(ctx: &Ctx, doc: Doc, place: &Place) -> Result<Self, ApiError> {
-        let request = doc
-            .as_request()
-            .ok_or_else(|| ApiError::invalid("tài liệu này không có địa chỉ để gửi hay nối"))?;
+        let request = doc.as_request().ok_or_else(|| {
+            ApiError::invalid("this document has no address to send or connect to")
+        })?;
         Self::build(ctx, request, None, place).await
     }
 
     /// Như [`Plan::of`] nhưng mục trong collection giữ đúng loại của `doc`, cho engine gọi bằng caller
     /// của loại đó.
     pub async fn keeping(ctx: &Ctx, doc: Doc, place: &Place) -> Result<Self, ApiError> {
-        let request = doc
-            .as_request()
-            .ok_or_else(|| ApiError::invalid("tài liệu này không có địa chỉ để gửi hay nối"))?;
+        let request = doc.as_request().ok_or_else(|| {
+            ApiError::invalid("this document has no address to send or connect to")
+        })?;
         Self::build(ctx, request, Some(doc), place).await
     }
 

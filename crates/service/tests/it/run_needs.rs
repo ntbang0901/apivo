@@ -52,7 +52,7 @@ async fn run_and_reply(bench: &Bench, params: Value, reply: Value) -> (Value, us
     let waiting = bench.call("asks.list", json!({})).await;
     assert_eq!(
         waiting[0]["run"], entry["id"],
-        "câu hỏi nói rõ lần chạy đang đợi"
+        "the question says which run is waiting"
     );
     match reply.as_str() {
         Some(answer) => {
@@ -169,7 +169,7 @@ async fn a_locked_vault_is_asked_about_once_in_a_run() {
     let config = json!({ "iterations": 4, "threads": 2 });
     let params = json!({ "targets": shops, "config": config });
     let (opened, more) = run_and_reply(&bench, params.clone(), json!("deny")).await;
-    assert_eq!(more, 0, "đã nói không mở thì không hỏi nữa");
+    assert_eq!(more, 0, "once refused it does not ask again");
     assert_eq!(opened["entry"]["counts"]["errors"], 8);
     let view = item(&bench, &opened, 7).await;
     assert_eq!(view["report"]["error"]["kind"], "vaultLocked");
@@ -216,7 +216,7 @@ async fn a_request_sent_along_does_not_ask_about_the_vault_again() {
     bench.add(Some(&orders), look).await;
     let params = json!({ "targets": [orders], "config": { "iterations": 3 } });
     let (opened, more) = run_and_reply(&bench, params, json!("deny")).await;
-    assert_eq!(more, 0, "vẫn là lần chạy đó");
+    assert_eq!(more, 0, "still the same run");
     assert_eq!(opened["entry"]["counts"]["errors"], 3);
 }
 
@@ -375,7 +375,7 @@ async fn a_request_sent_along_leaves_no_more_behind_than_the_run_itself() {
     assert_eq!(
         all[1].header("Cookie"),
         Some("phien=1"),
-        "vẫn cùng một phiên"
+        "still the same session"
     );
     assert_eq!(left().await, (false, false));
 

@@ -94,7 +94,7 @@ async fn a_linked_item_sends_the_value_of_the_store_and_keeps_it_nowhere() {
         .call("request.preview", draft(server.url("/lap-lai")))
         .await;
     assert_nowhere(preview.to_string().as_bytes(), VALUE, "xem trước");
-    assert_eq!(reads(&store_server), 0, "xem trước không được gọi kho");
+    assert_eq!(reads(&store_server), 0, "a preview must not call the store");
 
     let report = bench.send(draft(server.url("/lap-lai"))).await;
     assert_eq!(report["state"], "answered", "{report}");
@@ -128,7 +128,11 @@ async fn a_linked_item_sends_the_value_of_the_store_and_keeps_it_nowhere() {
     }
 
     bench.send(draft(server.url("/a"))).await;
-    assert_eq!(reads(&store_server), 1, "trong tuổi giữ thì không lấy lại");
+    assert_eq!(
+        reads(&store_server),
+        1,
+        "within the keep time it is not fetched again"
+    );
     bench.call("keystore.forget", json!({ "id": store })).await;
     bench.send(draft(server.url("/a"))).await;
     assert_eq!(
@@ -181,7 +185,11 @@ async fn a_refused_request_drops_an_old_value_and_says_so() {
     assert_eq!(first["stale"], json!([]));
     let refused = bench.send(draft(server.url("/dang-nhap"))).await;
     assert_eq!(refused["stale"][0]["name"], "Khóa prod", "{refused}");
-    assert_eq!(server.requests().len(), 2, "không tự gửi lại");
+    assert_eq!(
+        server.requests().len(),
+        2,
+        "it does not send again by itself"
+    );
     bench.send(draft(server.url("/dang-nhap"))).await;
     assert_eq!(
         server.requests()[2].header("x-khoa"),
@@ -243,7 +251,7 @@ async fn a_store_that_cannot_answer_stops_the_request_and_a_run_waits_only_once(
         json!({ "store": "Vault công ty", "item": "Khóa prod" })
     );
     let message = report["error"]["message"].as_str().unwrap();
-    assert!(message.contains("niêm phong"), "{message}");
+    assert!(message.contains("sealed"), "{message}");
 
     let collection = bench
         .add(None, json!({ "kind": "collection", "name": "Nhiều" }))
@@ -336,7 +344,7 @@ async fn a_locked_vault_reaches_no_store_and_scripts_cannot_write_links() {
     assert!(
         report["scriptErrors"]
             .to_string()
-            .contains("lấy từ kho ngoài"),
+            .contains("comes from an external store"),
         "{report}"
     );
     let items = bench.call("vault.list", json!({})).await;
@@ -371,7 +379,7 @@ async fn a_removed_store_can_come_back_and_a_moved_one_asks_for_keys_again() {
     bench.call("keystore.remove", json!({ "id": store })).await;
     let report = bench.send(draft(server.url("/a"))).await;
     let message = report["error"]["message"].as_str().unwrap();
-    assert!(message.contains("đã bị xóa"), "{message}");
+    assert!(message.contains("was deleted"), "{message}");
     assert_eq!(
         bench.call("vault.list", json!({})).await[0]["storeName"],
         Value::Null
@@ -398,7 +406,7 @@ async fn a_removed_store_can_come_back_and_a_moved_one_asks_for_keys_again() {
     assert_eq!(
         listed["stores"][0]["filled"],
         json!([]),
-        "không gửi khóa cũ sang máy khác"
+        "the old key must not be sent to another host"
     );
 
     let out = bench.dir().join("ket.json");
@@ -467,7 +475,11 @@ async fn a_wrong_field_does_not_spoil_the_other_items_of_the_same_secret() {
     }
     run(&bench, &collection).await;
     let sent = server.requests();
-    assert_eq!(sent.len(), 1, "chỉ request dùng mục đúng được gửi");
+    assert_eq!(
+        sent.len(),
+        1,
+        "only a request using the right item may be sent"
+    );
     assert_eq!(sent[0].header("x-khoa"), Some(VALUE));
 }
 

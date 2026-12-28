@@ -216,10 +216,11 @@ async fn reveal(ctx: Ctx, params: TokenOf) -> Result<TokenValues, ApiError> {
 
 fn find(ctx: &Ctx, id: &str) -> Result<(TokenView, Sealed), ApiError> {
     let space = &ctx.space()?.id;
-    let gone = || ApiError::not_found("token này không còn trong danh sách");
+    let gone = || ApiError::not_found("this token is no longer in the list");
     let row = ctx.db().token(space, id)?.ok_or_else(gone)?;
-    let sealed = open(&ctx.app, space, id)?
-        .ok_or_else(|| ApiError::refused("không đọc được token đã lưu. Hãy xóa nó rồi lấy lại"))?;
+    let sealed = open(&ctx.app, space, id)?.ok_or_else(|| {
+        ApiError::refused("could not read the stored token. Delete it and get a new one")
+    })?;
     Ok((row.into(), sealed))
 }
 
@@ -250,10 +251,10 @@ async fn refresh(ctx: Ctx, params: TokenOf) -> Result<TokenView, ApiError> {
     let from_request = || {
         ApiError::refused(match view.facts.from {
             TokenFrom::Request { .. } => {
-                "token này lấy từ request đăng nhập. Xóa nó đi thì lần gửi sau app tự chạy lại request đó"
+                "this token comes from a login request. After you delete it, the app runs that request again on the next send"
             }
             _ => {
-                "bí mật trong két đi qua một hàm rồi mới dùng để lấy token này, nên app không giữ cách lấy. Gửi lại request thì app tự lấy token mới"
+                "a vault secret went through a function before being used to get this token, so the app did not keep how to get it. Send the request again and the app gets a new token"
             }
         })
     };
@@ -262,7 +263,7 @@ async fn refresh(ctx: Ctx, params: TokenOf) -> Result<TokenView, ApiError> {
     }
     if !view.facts.can_refresh {
         return Err(ApiError::refused(
-            "nhà cung cấp không đưa refresh token nên không làm mới được. Hãy đăng nhập lại",
+            "the provider gave no refresh token, so this one cannot be refreshed. Sign in again",
         ));
     }
     let plan = lone_plan(&view.facts.name);
@@ -276,7 +277,7 @@ async fn refresh(ctx: Ctx, params: TokenOf) -> Result<TokenView, ApiError> {
     let runner = ctx.space()?.runner(&ctx.app)?;
     let mut desk = runner
         .desk(&plan.collection, &plan.target, &options, recorder)
-        .ok_or_else(|| ApiError::internal("không dựng được nơi lấy token"))?;
+        .ok_or_else(|| ApiError::internal("could not set up the token request"))?;
     let refused = |error: TokenError| ApiError::refused(error.to_string());
     if let Some(portal) = sealed.portal {
         let info = TokenInfo {

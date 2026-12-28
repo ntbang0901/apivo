@@ -150,7 +150,7 @@ async fn a_file_that_is_gone_or_half_written_does_not_lose_the_values() {
     assert_eq!(here.state().await, "changed");
     let params = json!({ "environment": here.environment });
     let error = here.bench.fails("envFile.diff", params.clone()).await;
-    assert!(error.message.contains("dòng 2"), "{}", error.message);
+    assert!(error.message.contains("line 2"), "{}", error.message);
     fs::remove_file(&here.file).unwrap();
     assert_eq!(here.state().await, "missing");
     let error = here.bench.fails("envFile.update", params).await;
@@ -215,14 +215,14 @@ async fn an_existing_environment_keeps_what_the_file_does_not_mention() {
     let before = doc(&bench.call("item.read", json!({ "id": id })).await);
     assert_eq!(
         before[0]["value"], "http://chung.test",
-        "hỏng giữa chừng thì phải về như cũ"
+        "a failure midway must leave things as they were"
     );
     assert_eq!(before[1]["value"], "1");
     bench.call("import.apply", dotenv(false)).await;
     let after = doc(&bench.call("item.read", json!({ "id": id })).await);
     assert_eq!(
         after[0]["value"], "http://chung.test",
-        "giá trị chung của cả nhóm không bị sửa"
+        "the shared value of the whole team is not changed"
     );
     assert_eq!(
         after[1],

@@ -158,7 +158,7 @@ pub async fn heard(events: &mut Events, wanted: impl Fn(&AppEvent) -> bool) -> A
     };
     tokio::time::timeout(Duration::from_secs(10), search)
         .await
-        .expect("sự kiện phải tới")
+        .expect("the event must arrive")
 }
 
 pub fn request(name: &str, url: impl Into<String>) -> Value {

@@ -119,7 +119,7 @@ impl Ctx {
             }
             match entry.doc.as_ref() {
                 Doc::Dataset(doc) => Ok(doc.as_ref().clone()),
-                _ => Err(StoreError::Refused("phần tử này không phải dataset".into())),
+                _ => Err(StoreError::Refused("this item is not a dataset".into())),
             }
         })
         .await

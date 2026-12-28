@@ -280,7 +280,7 @@ async fn discarding_keeps_the_dropped_version_in_the_trash() {
         .map(|one| one["name"].as_str().unwrap())
         .collect();
     assert!(
-        names.contains(&"Thừa") && names.contains(&"Tên mới (bản đã bỏ)"),
+        names.contains(&"Thừa") && names.contains(&"Tên mới (discarded copy)"),
         "{names:?}"
     );
 }
@@ -472,7 +472,7 @@ async fn branches_are_listed_created_and_switched() {
         .bench
         .fails("git.switch", json!({ "name": "-f", "create": false }))
         .await;
-    assert!(bad.message.contains("tên nhánh"), "{}", bad.message);
+    assert!(bad.message.contains("branch name"), "{}", bad.message);
 }
 
 #[tokio::test]
@@ -523,7 +523,7 @@ async fn discarding_a_renamed_folder_keeps_what_is_inside_together() {
         .bench
         .fails("git.discard", json!({ "keys": [child] }))
         .await;
-    assert!(refused.to_string().contains("folder chứa nó"), "{refused}");
+    assert!(refused.to_string().contains("with its folder"), "{refused}");
 
     kit.bench
         .call("git.discard", json!({ "keys": [folder] }))

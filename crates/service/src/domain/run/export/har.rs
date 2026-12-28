@@ -130,7 +130,7 @@ fn response(hop: &HopView, body: Option<&[u8]>, mime: &str, error: Option<&str>)
             content["text"] = STANDARD.encode(body.unwrap_or_default()).into();
             content["encoding"] = "base64".into();
         }
-        None if response.body.bytes > 0 => content["comment"] = "không được giữ lại".into(),
+        None if response.body.bytes > 0 => content["comment"] = "not kept".into(),
         None => {}
     }
     json!({

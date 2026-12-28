@@ -123,7 +123,7 @@ pub(super) async fn point(ctx: Ctx, params: Point) -> Result<Pointed, ApiError> 
     let variable = params.variable.trim().to_owned();
     if variable.is_empty() || variable.contains(['{', '}']) {
         return Err(ApiError::refused(
-            "tên biến địa chỉ không được trống và không có dấu ngoặc nhọn",
+            "the address variable name cannot be empty or contain braces",
         ));
     }
     let port = running_port(&ctx, &params.mock)?;
@@ -292,7 +292,7 @@ pub(super) fn forget(app: &App, workspace: &str, address: MockAddress) {
         .forget_local_value(workspace, &address.environment, &address.name);
     if let Err(error) = gone {
         app.diary()
-            .note(&format!("không gỡ được địa chỉ của mock: {error}"));
+            .note(&format!("could not remove the mock address: {error}"));
     }
     let scopes = vec![address.environment];
     app.emit(

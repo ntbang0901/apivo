@@ -47,7 +47,7 @@ struct RunId {
 pub(crate) fn detail(ctx: &Ctx, run: i64) -> Result<RunDetail, ApiError> {
     ctx.db()
         .run(&ctx.space()?.id, run)?
-        .ok_or_else(|| ApiError::not_found("lần chạy này không còn nữa"))
+        .ok_or_else(|| ApiError::not_found("this run no longer exists"))
 }
 
 pub(super) fn entry(ctx: &Ctx, run: i64) -> Result<RunEntry, ApiError> {
@@ -128,7 +128,7 @@ async fn item(ctx: Ctx, params: RunItemId) -> Result<RunItemView, ApiError> {
         let part = ctx
             .db()
             .run_item(params.run, params.seq)?
-            .ok_or_else(|| ApiError::not_found("không có kết quả của request này"))?;
+            .ok_or_else(|| ApiError::not_found("there is no result for this request"))?;
         let Detail {
             mut report,
             lines,
@@ -167,7 +167,7 @@ struct RunIds {
 async fn remove(ctx: Ctx, params: RunIds) -> Result<(), ApiError> {
     if ctx.app.runs().is_any_of(&params.runs) {
         return Err(ApiError::refused(
-            "có lần đang chạy, hãy dừng nó trước rồi mới xóa",
+            "a run is still in progress; stop it before deleting",
         ));
     }
     ctx.blocking(move |ctx| Ok(ctx.db().remove_runs(&ctx.space()?.id, &params.runs)?))
@@ -191,7 +191,7 @@ async fn restore(ctx: Ctx, params: RunIds) -> Result<(), ApiError> {
         .await?;
     if restored == 0 {
         return Err(ApiError::not_found(
-            "các lần chạy này đã bị xóa hẳn, không đưa lại được nữa",
+            "these runs were permanently deleted and cannot be restored",
         ));
     }
     ctx.emit(AppEvent::RunsChanged);

@@ -50,13 +50,13 @@ async fn pull(ctx: crate::ctx::Ctx, params: GitJob) -> Result<Pulled, ApiError> 
     with_repo(&ctx, move |ctx, repo| {
         if repo.git.unfinished().is_some() {
             return Err(ApiError::refused(
-                "lần ghép trước còn dở. Hãy hoàn tất hoặc hủy nó rồi mới pull",
+                "the previous merge is unfinished. Finish or abort it before pulling",
             ));
         }
         let status = repo.git.status()?;
         if status.upstream.is_none() {
             return Err(ApiError::refused(
-                "nhánh này chưa theo nhánh nào trên remote. Push một lần để đặt",
+                "this branch does not track a remote branch. Push once to set it",
             ));
         }
         let before = head(&repo)?;
@@ -123,18 +123,18 @@ async fn push(ctx: crate::ctx::Ctx, params: GitJob) -> Result<Pushed, ApiError> 
         let status = repo.git.status()?;
         let Some(branch) = status.branch else {
             return Err(ApiError::refused(
-                "đang không đứng ở nhánh nào. Hãy chuyển sang một nhánh rồi push",
+                "not on any branch. Switch to a branch, then push",
             ));
         };
         if status.head.is_none() {
-            return Err(ApiError::refused("chưa có commit nào để push"));
+            return Err(ApiError::refused("there is no commit to push"));
         }
         let remotes = repo.git.remotes()?;
         let remote = remotes
             .iter()
             .find(|remote| remote.name == "origin")
             .or(remotes.first())
-            .ok_or_else(|| ApiError::refused("chưa có remote nào. Hãy thêm remote trước"))?;
+            .ok_or_else(|| ApiError::refused("there is no remote yet. Add one first"))?;
         // Nhánh đã theo một nhánh trên remote thì để git đẩy đúng chỗ người dùng đã đặt.
         let args: &[&str] = match status.upstream {
             Some(_) => &["push"],
@@ -160,9 +160,7 @@ async fn push(ctx: crate::ctx::Ctx, params: GitJob) -> Result<Pushed, ApiError> 
 async fn fetch(ctx: crate::ctx::Ctx, params: GitJob) -> Result<(), ApiError> {
     with_repo(&ctx, move |ctx, repo| {
         if repo.git.remotes()?.is_empty() {
-            return Err(ApiError::refused(
-                "chưa có remote nào. Hãy thêm remote trước",
-            ));
+            return Err(ApiError::refused("there is no remote yet. Add one first"));
         }
         let stop = ctx.app.clones().begin(&params.job);
         let fetched = online(&repo, &["fetch", "--quiet"], &stop);

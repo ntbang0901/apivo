@@ -86,7 +86,7 @@ fn has_path(path: &str, wanted: &str) -> bool {
 fn owned(ctx: &Ctx, run: i64) -> Result<MockRunRecord, ApiError> {
     ctx.db()
         .mock_run(&ctx.space()?.id, run)?
-        .ok_or_else(|| ApiError::not_found("lần chạy mock này không còn"))
+        .ok_or_else(|| ApiError::not_found("this mock run no longer exists"))
 }
 
 pub(super) async fn calls(ctx: Ctx, params: Calls) -> Result<CallPage, ApiError> {
@@ -241,7 +241,7 @@ pub(super) fn found(
     let row = ctx
         .db()
         .mock_call(run, seq)?
-        .ok_or_else(|| ApiError::not_found("lời gọi này không còn trong nhật ký"))?;
+        .ok_or_else(|| ApiError::not_found("this call is no longer in the log"))?;
     Ok((record(&row)?, record_of_run))
 }
 

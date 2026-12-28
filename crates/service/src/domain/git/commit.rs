@@ -41,15 +41,15 @@ struct Committed {
 async fn commit(ctx: Ctx, params: CommitChanges) -> Result<Committed, ApiError> {
     let message = params.message.trim().to_owned();
     if message.is_empty() {
-        return Err(ApiError::invalid("hãy viết lời nhắn cho commit"));
+        return Err(ApiError::invalid("write a commit message"));
     }
     if params.keys.is_empty() {
-        return Err(ApiError::invalid("chưa chọn thay đổi nào để commit"));
+        return Err(ApiError::invalid("no changes are selected to commit"));
     }
     with_repo(&ctx, move |ctx, repo| {
         if repo.git.unfinished().is_some() {
             return Err(ApiError::refused(
-                "đang ghép dở. Hãy giải quyết xung đột rồi bấm Hoàn tất",
+                "a merge is in progress. Resolve the conflicts, then press Finish",
             ));
         }
         let (mut found, rest) = split(ctx, &repo, &params.keys)?;
@@ -115,7 +115,7 @@ pub(super) fn split(
         .any(|key| chosen.iter().all(|item| item.change.key != *key))
     {
         return Err(ApiError::not_found(
-            "có thay đổi không còn nữa, có thể file vừa được sửa hay commit từ nơi khác",
+            "some changes are gone; the file may have been edited or committed elsewhere",
         ));
     }
     Ok((chosen, rest))
@@ -146,7 +146,9 @@ async fn identity(ctx: Ctx, params: GitIdentity) -> Result<(), ApiError> {
         params.email.trim().to_owned(),
     );
     if name.is_empty() || !email.contains('@') {
-        return Err(ApiError::invalid("cần cả tên và một địa chỉ email"));
+        return Err(ApiError::invalid(
+            "a name and an email address are both required",
+        ));
     }
     with_repo(&ctx, move |_, repo| {
         repo.git.set_setting("user.name", &name)?;

@@ -9,7 +9,7 @@ pub fn assert_nowhere(text: &[u8], value: &str, place: &str) {
     let percent: String = url::form_urlencoded::byte_serialize(value.as_bytes()).collect();
     for form in [value.to_owned(), BASE64_STANDARD.encode(value), percent] {
         let found = text.windows(form.len()).any(|part| part == form.as_bytes());
-        assert!(!found, "{place} có {form}");
+        assert!(!found, "{place} holds {form}");
     }
 }
 

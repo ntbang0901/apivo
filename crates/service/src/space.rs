@@ -132,7 +132,7 @@ impl Space {
         let was_lost = self.lost.load(Ordering::Relaxed);
         if !self.is_here(app) {
             return Err(StoreError::Refused(format!(
-                "không thấy thư mục {}. Nó đã bị dời đi, đổi tên hoặc xóa",
+                "cannot find the directory {}. It was moved, renamed or deleted",
                 self.root.display()
             )));
         }

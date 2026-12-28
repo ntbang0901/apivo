@@ -212,7 +212,7 @@ async fn a_token_pasted_while_the_request_waits_is_used_at_once() {
     bench.call("keystore.answer", answer).await;
     let report = tokio::time::timeout(Duration::from_secs(10), sending)
         .await
-        .expect("request phải đi tiếp, không hỏi lại")
+        .expect("the request must go on without asking again")
         .unwrap()
         .unwrap();
     assert_eq!(report["state"], "answered", "{report}");

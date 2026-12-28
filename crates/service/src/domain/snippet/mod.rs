@@ -142,7 +142,7 @@ enum SnippetNote {
 
 async fn create(ctx: Ctx, params: SnippetParams) -> Result<SnippetView, ApiError> {
     let target = target(&params.target)
-        .ok_or_else(|| ApiError::invalid(format!("không có ngôn ngữ {}", params.target)))?;
+        .ok_or_else(|| ApiError::invalid(format!("there is no language {}", params.target)))?;
     if params.request.doc.url.trim().is_empty() {
         return Ok(SnippetView {
             blank: true,

@@ -133,14 +133,14 @@ pub(super) struct AllowScripts {
 pub(super) async fn allow(ctx: Ctx, params: AllowScripts) -> Result<(), ApiError> {
     if ctx.app.settings().vault.scripts == VaultScripts::Never {
         return Err(ApiError::refused(
-            "script đang bị cấm dùng két trong Cài đặt > Két bí mật",
+            "scripts are blocked from the vault in Settings > Vault",
         ));
     }
     let scripts = of_monitor(&ctx, &params.id).await?;
     let changed = |source: &String| !scripts.iter().any(|one| one.source == *source);
     if params.sources.iter().any(changed) {
         return Err(ApiError::refused(
-            "script đã đổi từ lúc xem. Xem lại rồi hãy cho phép",
+            "the script changed since you reviewed it. Review it again, then allow it",
         ));
     }
     let mut places: BTreeMap<String, (String, Vec<String>)> = BTreeMap::new();

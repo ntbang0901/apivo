@@ -94,7 +94,7 @@ async fn live(ctx: Ctx, session: Arc<Session>, place: Place, first: oneshot::Sen
         });
         session.tell(&ctx);
         if !session.log.is_empty() {
-            session.note("Nối lại");
+            session.note("Reconnected");
         }
         match dial(&ctx, &session, &place).await {
             Ok(dialed) => {
@@ -115,7 +115,7 @@ async fn live(ctx: Ctx, session: Arc<Session>, place: Place, first: oneshot::Sen
                     if let Some(error) = &report.error
                         && !session.log.is_empty()
                     {
-                        session.note(format!("Chưa nối được: {}", error.message));
+                        session.note(format!("Could not connect yet: {}", error.message));
                     }
                     update(&session, |view| {
                         view.report = Some(report);
@@ -244,7 +244,7 @@ async fn relay(
         view.report = Some(opened.report);
         view.closed = None;
     }
-    let row = format!("Đã nối tới {shown}");
+    let row = format!("Connected to {shown}");
     session.note(row.clone());
     say(ctx, session, &redactor, &row);
     // Người dùng thôi đúng lúc vừa nối xong.
@@ -307,32 +307,32 @@ fn ended(last: Option<Notice>) -> (SocketClosed, String) {
         Some(code) => format!(": {code}, {reason}"),
     };
     let lost = |why: String| {
-        let row = format!("Mất kết nối, {why}");
+        let row = format!("Connection lost, {why}");
         (None, why, SocketEnd::Lost, row)
     };
     let (code, reason, by, row) = match last {
         Some(Notice::Closed { code, reason, by }) => {
             let (by, who) = match by {
-                ClosedBy::App => (SocketEnd::App, "Ngắt"),
-                ClosedBy::Server => (SocketEnd::Server, "Server đóng"),
+                ClosedBy::App => (SocketEnd::App, "Disconnected"),
+                ClosedBy::Server => (SocketEnd::Server, "The server closed"),
             };
-            let row = format!("{who} kết nối{}", said(code, &reason));
+            let row = format!("{who} the connection{}", said(code, &reason));
             (code, reason, by, row)
         }
         Some(Notice::Broken(why)) => {
-            let row = format!("Đã ngắt kết nối: {why}");
+            let row = format!("Disconnected: {why}");
             (None, why, SocketEnd::Fault, row)
         }
         Some(Notice::TooBig { size, max }) => {
             let why = format!(
-                "Tin {} MB lớn hơn mức {} MB nên kết nối đã đóng",
+                "A {} MB message is over the {} MB limit, so the connection was closed",
                 megabytes(size),
                 megabytes(max)
             );
             (None, why.clone(), SocketEnd::TooBig, why)
         }
         Some(Notice::Lost(why)) => lost(why),
-        _ => lost("server không nói lý do".into()),
+        _ => lost("the server gave no reason".into()),
     };
     (SocketClosed { code, reason, by }, row)
 }

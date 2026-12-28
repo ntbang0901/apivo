@@ -81,7 +81,7 @@ pub(super) struct Picked {
 /// Đọc những gì được chọn, đặt tên tính từ thư mục được chọn.
 fn pick(paths: &[String]) -> Result<Vec<Picked>, ApiError> {
     let unreadable = |path: &Path, error: std::io::Error| {
-        ApiError::refused(format!("không đọc được {}: {error}", path.display()))
+        ApiError::refused(format!("could not read {}: {error}", path.display()))
     };
     let mut queue: Vec<(PathBuf, String, bool)> = vec![];
     for path in paths {
@@ -96,7 +96,7 @@ fn pick(paths: &[String]) -> Result<Vec<Picked>, ApiError> {
         seen += 1;
         if seen > MOST_FILES {
             return Err(ApiError::invalid(format!(
-                "thư mục có hơn {MOST_FILES} mục, hãy chọn thư mục hẹp hơn"
+                "the directory has more than {MOST_FILES} entries; choose a narrower one"
             )));
         }
         if path.is_dir() {
@@ -122,7 +122,7 @@ fn pick(paths: &[String]) -> Result<Vec<Picked>, ApiError> {
 
 pub(super) fn bounded(path: &Path, name: &str) -> Result<Vec<u8>, ApiError> {
     let unreadable = |error: std::io::Error| {
-        ApiError::refused(format!("không đọc được {}: {error}", path.display()))
+        ApiError::refused(format!("could not read {}: {error}", path.display()))
     };
     if fs::metadata(path).map_err(unreadable)?.len() > MOST_BYTES as u64 {
         return Err(too_big(name));
@@ -137,7 +137,7 @@ fn is_definition(path: &str) -> bool {
 }
 
 fn too_big(path: &str) -> ApiError {
-    ApiError::invalid(format!("{path} lớn hơn 16 MB"))
+    ApiError::invalid(format!("{path} is larger than 16 MB"))
 }
 
 /// Đường dẫn an toàn để ghi vào trong `proto`. `None` là file không liên quan.
@@ -149,7 +149,7 @@ pub(super) fn clean(path: &str) -> Result<Option<String>, ApiError> {
     let odd = |part: &str| matches!(part, "" | "." | "..") || part.contains(':');
     if path.split('/').any(odd) {
         return Err(ApiError::invalid(format!(
-            "tên file {path} không dùng được"
+            "the file name {path} cannot be used"
         )));
     }
     Ok(Some(path))
@@ -163,7 +163,7 @@ fn read(files: Vec<NewFile>, picked: &[Picked]) -> Result<BTreeMap<String, Vec<u
         };
         let content = STANDARD
             .decode(&file.content)
-            .map_err(|_| ApiError::invalid(format!("không đọc được nội dung của {path}")))?;
+            .map_err(|_| ApiError::invalid(format!("could not read the content of {path}")))?;
         if content.len() > MOST_BYTES {
             return Err(too_big(&path));
         }
@@ -176,7 +176,7 @@ fn read(files: Vec<NewFile>, picked: &[Picked]) -> Result<BTreeMap<String, Vec<u
     }
     if found.is_empty() {
         return Err(ApiError::invalid(
-            "không có file .proto hay .protoset nào trong những gì vừa chọn",
+            "no .proto or .protoset file is among those chosen",
         ));
     }
     Ok(found)
@@ -272,7 +272,7 @@ fn copy(root: &Path, params: Params) -> Result<Added, ApiError> {
             .map_or(Ok(()), fs::create_dir_all)
             .and_then(|()| fs::write(&file, content));
         written.map_err(|error| {
-            ApiError::refused(format!("không ghi được {FOLDER}/{path}: {error}"))
+            ApiError::refused(format!("could not write {FOLDER}/{path}: {error}"))
         })?;
     }
     Ok(added)

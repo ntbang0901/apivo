@@ -273,7 +273,7 @@ impl Ready {
                 .await
                 .map_err(|error| match error.code {
                     ErrorCode::NotFound => {
-                        ApiError::refused("môi trường đã chọn để chạy không còn nữa")
+                        ApiError::refused("the environment chosen for the run no longer exists")
                     }
                     _ => error,
                 })?
@@ -288,7 +288,7 @@ impl Ready {
             (Some(from), "") => dataset::run_rows(ctx, from, None, environment.clone()).await?,
             (Some(_), _) => {
                 return Err(ApiError::refused(
-                    "chỉ lấy dữ liệu cho các vòng từ một nơi: file hoặc dataset",
+                    "iteration data can come from one place only: a file or a dataset",
                 ));
             }
         };
@@ -345,8 +345,8 @@ impl Ready {
         }
         if stages.is_empty() {
             return Err(ApiError::refused(match only.is_empty() {
-                true => "không có request nào để chạy",
-                false => "những request cần chạy lại không còn nữa",
+                true => "there is no request to run",
+                false => "the requests to run again no longer exist",
             }));
         }
         let replies = common.replies;

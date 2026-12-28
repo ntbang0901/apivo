@@ -5,8 +5,8 @@ use std::io::Write;
 use super::{Source, Written, iso};
 use crate::domain::run::result::RowOutcome;
 
-const COLUMNS: &str = "Vòng,Nơi chứa,Request,Method,URL,Kết quả,Mã,Thời gian (ms),Kích thước (byte),\
-    Test đạt,Tổng test,Lần thử,Lỗi,Lúc";
+const COLUMNS: &str = "Iteration,Location,Request,Method,URL,Result,Status,Time (ms),Size (bytes),\
+    Tests passed,Total tests,Attempts,Error,Sent at";
 
 pub(super) fn write(source: &Source<'_>, out: &mut impl Write) -> Written {
     // Thiếu dấu này thì Excel đọc tiếng Việt thành ký tự lạ.
@@ -39,10 +39,10 @@ pub(super) fn write(source: &Source<'_>, out: &mut impl Write) -> Written {
 
 fn outcome(outcome: RowOutcome) -> &'static str {
     match outcome {
-        RowOutcome::Passed => "đạt",
-        RowOutcome::Failed => "hỏng",
-        RowOutcome::Error => "lỗi gửi",
-        RowOutcome::Skipped => "bỏ qua",
+        RowOutcome::Passed => "passed",
+        RowOutcome::Failed => "failed",
+        RowOutcome::Error => "send error",
+        RowOutcome::Skipped => "skipped",
     }
 }
 

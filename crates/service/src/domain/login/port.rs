@@ -85,16 +85,16 @@ pub(in crate::domain) async fn open(
     Err(ApiError::refused(match last.kind() {
         io::ErrorKind::AddrInUse => {
             let holder = tokio::task::spawn_blocking(move || holder(wanted)).await?;
-            let holder = holder.unwrap_or_else(|| "chương trình khác".into());
+            let holder = holder.unwrap_or_else(|| "another program".into());
             format!(
-                "cổng {wanted} đang bị {holder} dùng nên app không nhận được câu trả lời đăng nhập. \
-                 Tắt chương trình đó, hoặc đổi cổng trong địa chỉ callback"
+                "port {wanted} is in use by {holder}, so the app cannot receive the sign-in answer. \
+                              Quit that program, or change the port in the callback address"
             )
         }
         io::ErrorKind::PermissionDenied => format!(
-            "máy không cho app nghe ở cổng {wanted}. Dùng cổng từ 1024 trở lên trong địa chỉ callback"
+            "this machine does not let the app listen on port {wanted}. Use a port from 1024 up in the callback address"
         ),
-        _ => format!("không mở được cổng {wanted} để nhận câu trả lời đăng nhập: {last}"),
+        _ => format!("could not open port {wanted} to receive the sign-in answer: {last}"),
     }))
 }
 
@@ -108,7 +108,7 @@ mod tests {
         let port = taken.local_addr().unwrap().port();
         let stop = Arc::default();
         let error = open("127.0.0.1", Some(port), &stop).await.err().unwrap();
-        let expected = format!("cổng {port} đang bị ");
+        let expected = format!("port {port} is in use by ");
         assert!(error.message.starts_with(&expected), "{}", error.message);
         if cfg!(target_os = "macos") {
             let pid = format!("(PID {})", std::process::id());

@@ -47,7 +47,7 @@ pub(super) fn changes(
     if scan::stamp(sources, &matches) != params.stamp {
         return Err(ApiError::new(
             ErrorCode::Conflict,
-            "workspace vừa đổi nên kết quả đang xem không còn đúng. Hãy xem lại rồi thay",
+            "the workspace just changed, so these results are out of date. Check them again, then replace",
         ));
     }
     let skip: HashMap<&str, Option<HashSet<&HitPlace>>> = params
@@ -155,13 +155,15 @@ impl Work<'_> {
 
 /// Tài liệu với chữ mới ở từng ô, mỗi ô được chỉ bằng JSON pointer.
 pub(crate) fn rewrite(doc: &Doc, texts: Vec<(String, String)>) -> Result<Doc, ApiError> {
-    let broken = |error| ApiError::internal(format!("không dựng lại được phần tử: {error}"));
+    let broken = |error| ApiError::internal(format!("could not rebuild the item: {error}"));
     let mut value = serde_json::to_value(doc).map_err(broken)?;
     let is_changed = |prefix: &str| texts.iter().any(|(pointer, _)| pointer.starts_with(prefix));
     let (has_new_url, has_new_tags) = (is_changed("/url"), is_changed("/tags/"));
     for (pointer, text) in texts {
         let Some(old) = value.pointer_mut(&pointer) else {
-            return Err(ApiError::internal(format!("không thấy ô {pointer}")));
+            return Err(ApiError::internal(format!(
+                "cannot find the field {pointer}"
+            )));
         };
         *old = retyped(old, text);
     }

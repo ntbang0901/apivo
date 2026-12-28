@@ -265,7 +265,7 @@ struct LoginAnswer {
 
 /// Địa chỉ người dùng dán, hoặc cửa sổ đăng nhập bắt được.
 async fn answer(ctx: Ctx, params: LoginAnswer) -> Result<(), ApiError> {
-    let gone = || ApiError::not_found("lần đăng nhập này đã kết thúc. Hãy bấm lấy token lại");
+    let gone = || ApiError::not_found("this sign-in has ended. Get the token again");
     let waiting = lock(&ctx.space()?.logins.0).get(&params.login).cloned();
     let (reply, result) = oneshot::channel();
     let returned = Returned {

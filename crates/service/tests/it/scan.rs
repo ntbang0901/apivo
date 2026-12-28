@@ -28,7 +28,7 @@ async fn check(bench: &Bench, items: Value) -> Vec<Value> {
     let result = bench.call("scan.check", json!({ "items": items })).await;
     assert!(
         !result.to_string().contains(&key()),
-        "không được trả giá trị"
+        "the value must not be returned"
     );
     result["findings"].as_array().unwrap().clone()
 }
@@ -100,7 +100,7 @@ async fn a_value_said_not_to_be_secret_stays_quiet_after_a_restart() {
     let gone = json!({ "item": id, "pointer": "/url", "from": 0 });
     let params = json!({ "items": [{ "id": id }], "places": [gone] });
     let error = bench.fails("scan.ignore", params).await;
-    assert!(error.message.contains("không còn"), "{}", error.message);
+    assert!(error.message.contains("no longer"), "{}", error.message);
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -199,7 +199,7 @@ async fn a_key_is_kept_as_one_secret_variable_and_replaced_everywhere() {
     assert_eq!(
         bench.files().matches(&key()).count(),
         1,
-        "chỉ còn ở bảng kiểm tra"
+        "left only in the check table"
     );
     let doc = read(&bench, &first).await;
     assert_eq!(doc["headers"][0]["value"], "token {{github_pat}}");
@@ -489,7 +489,7 @@ async fn every_workspace_is_scanned_and_values_are_grouped_without_being_stored(
     let data = app_data(&bench);
     assert!(
         !holds(&data, &key()),
-        "giá trị không được nằm trong dữ liệu của app"
+        "the value must not be in the app's data"
     );
 }
 
@@ -623,7 +623,7 @@ async fn own_patterns_are_tried_first_and_the_bad_ones_refused() {
     assert!(trial["workspaces"][1]["problem"].is_string());
     assert!(
         check(&bench, json!([{ "id": id }])).await.is_empty(),
-        "chưa lưu thì chưa bật"
+        "not on until saved"
     );
 
     let saved = bench
@@ -639,7 +639,7 @@ async fn own_patterns_are_tried_first_and_the_bad_ones_refused() {
     let error = bench
         .fails("scan.savePattern", json!({ "pattern": broad }))
         .await;
-    assert!(error.message.contains("khắp nơi"), "{}", error.message);
+    assert!(error.message.contains("everywhere"), "{}", error.message);
     bench
         .call("scan.removePattern", json!({ "id": saved[0]["id"] }))
         .await;

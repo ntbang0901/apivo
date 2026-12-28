@@ -77,25 +77,27 @@ async fn restore(ctx: Ctx, params: RestoreVersion) -> Result<(), ApiError> {
         .blocking(move |ctx| {
             let history = History::read(ctx)?;
             let version = history.version(&params.item, &Point::parse(&params.reference)?)?;
-            let old = version
-                .kept()
-                .ok_or_else(|| ApiError::refused("bản này không đọc được nên không đưa về được"))?;
+            let old = version.kept().ok_or_else(|| {
+                ApiError::refused("this version cannot be read, so it cannot be restored")
+            })?;
             let current = history.current(&params.item);
             let doc = match (&params.parts, &current) {
                 (Some(parts), Some(current)) => mix(current, &old.doc, parts)?,
                 (Some(_), None) => {
                     return Err(ApiError::refused(
-                        "phần tử này đã bị xóa, chỉ đưa về được cả phần tử",
+                        "this item was deleted; only the whole item can be restored",
                     ));
                 }
                 (None, _) => old.doc.clone(),
             };
             let parent = version.parent.clone();
             let lost_home = current.is_none()
-                && parent.as_ref().is_some_and(|parent| !history.now.contains_key(parent));
+                && parent
+                    .as_ref()
+                    .is_some_and(|parent| !history.now.contains_key(parent));
             if lost_home {
                 return Err(ApiError::refused(
-                    "nơi từng chứa phần tử này không còn. Hãy đưa collection hoặc folder đó về trước",
+                    "what contained this item is gone. Restore that collection or folder first",
                 ));
             }
             Ok((doc, parent, current.is_some()))
@@ -172,7 +174,7 @@ fn plan(
 ) -> Result<Vec<Todo>, ApiError> {
     if !then.contains_key(root) {
         return Err(ApiError::refused(
-            "lúc đó chưa có collection hay folder này",
+            "this collection or folder did not exist at that time",
         ));
     }
     let parent_then = |id: &str| then.get(id)?.parent.as_deref();

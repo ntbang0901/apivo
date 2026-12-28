@@ -58,7 +58,7 @@ impl Stage {
             scripted: has_script(events),
         };
         let (item, from) = find(nodes, &plan.target, top)
-            .ok_or_else(|| ApiError::internal("không thấy request vừa dựng"))?;
+            .ok_or_else(|| ApiError::internal("the request just built was not found"))?;
         let mut def = item.request.clone();
         def.auth = def.auth.or(from.auth);
         Ok(Self {

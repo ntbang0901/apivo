@@ -92,12 +92,12 @@ async fn files_of(app: &App, workspace: &str) -> Result<Vec<MonitorEntry>, Strin
         .db()
         .workspace(workspace)
         .map_err(|error| error.to_string())?;
-    let path = row.ok_or("app không còn nhớ workspace này")?.path;
+    let path = row.ok_or("the app no longer knows this workspace")?.path;
     let read = tokio::task::spawn_blocking(move || {
         let root = std::path::Path::new(&path);
         if !Workspace::is_workspace(root) {
             return Err(format!(
-                "không thấy workspace ở {path}. Ổ đĩa đã gắn chưa, hoặc hệ điều hành đã cho app đọc thư mục đó chưa?"
+                "cannot find a workspace at {path}. Is the drive mounted, and may the app read that directory?"
             ));
         }
         read_monitors(root).map_err(|error| error.to_string())

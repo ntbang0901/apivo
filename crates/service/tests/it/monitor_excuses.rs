@@ -136,7 +136,10 @@ async fn killed_tick(app: s1post_service::App, at: i64, alive: Duration) {
     tokio::task::spawn_blocking(move || {
         let process = tokio::runtime::Runtime::new().unwrap();
         let cut = process.block_on(async { tokio::time::timeout(alive, app.tick(at)).await });
-        assert!(cut.is_err(), "lượt tick phải còn đang đợi lúc bị tắt");
+        assert!(
+            cut.is_err(),
+            "the tick must still be waiting when it is turned off"
+        );
     })
     .await
     .unwrap();
@@ -213,7 +216,7 @@ async fn a_run_waiting_for_its_turn_does_not_blame_a_later_miss_on_an_unfinished
         assert_eq!(outcomes(&bench, id).await, ["passed", "missed", "passed"]);
         let points = bench.call("monitor.points", json!({ "id": id })).await;
         let note = points[1]["note"].as_str().unwrap();
-        assert!(note.contains("máy tắt, ngủ"), "{note}");
+        assert!(note.contains("off or asleep"), "{note}");
     }
 }
 
@@ -241,7 +244,7 @@ async fn slots_slept_through_while_a_run_is_still_going_are_noted() {
     );
     let points = bench.call("monitor.points", json!({ "id": quick })).await;
     let note = points[1]["note"].as_str().unwrap();
-    assert!(note.starts_with("lỡ 10 lượt"), "{note}");
+    assert!(note.starts_with("missed 10 runs"), "{note}");
 }
 
 /// Tiến trình nền còn sống nhờ một lượt chạy lâu. Tắt chạy nền rồi thì nó không được mở lượt mới:
@@ -281,6 +284,6 @@ async fn a_scheduled_run_that_cannot_start_is_recorded_as_blocked() {
     assert_eq!(outcomes(&bench, &id).await, ["blocked"]);
     let points = bench.call("monitor.points", json!({ "id": id })).await;
     let note = points[0]["note"].as_str().unwrap();
-    assert!(note.contains("khóa mã hóa"), "{note}");
+    assert!(note.contains("encryption key"), "{note}");
     assert_eq!(server.requests().len(), 0);
 }

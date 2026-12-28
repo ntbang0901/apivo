@@ -128,7 +128,7 @@ async fn part(ctx: Ctx, params: ReadPart) -> Result<String, ApiError> {
     let ReadPart { view, index } = params;
     ctx.look(view, move |view| {
         let part = view.part(index).map(str::to_owned);
-        part.ok_or_else(|| ApiError::invalid(format!("nội dung này không có phần {index}")))
+        part.ok_or_else(|| ApiError::invalid(format!("this content has no part {index}")))
     })
     .await
 }

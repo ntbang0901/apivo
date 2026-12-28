@@ -1,7 +1,7 @@
 kind: request
 id: use-the-value
-name: 6. Dùng giá trị vừa giữ
+name: 6. Use the kept value
 order: 6000
-description: Gửi request số 5 trước. Địa chỉ của request này lấy mã sản phẩm từ biến `maSanPham`.
+description: Send request 5 first. The URL of this request takes the product ID from the `productId` variable.
 method: GET
-url: https://dummyjson.com/products/{{maSanPham}}
+url: https://dummyjson.com/products/{{productId}}

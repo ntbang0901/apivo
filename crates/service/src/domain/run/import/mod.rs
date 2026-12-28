@@ -45,9 +45,9 @@ pub(super) async fn import(ctx: Ctx, params: ImportRun) -> Result<RunEntry, ApiE
                 (Some(text), _) => text.into_bytes(),
                 (None, Some(path)) => std::fs::read(&path).map_err(|error| {
                     let path = path.display();
-                    ApiError::refused(format!("không đọc được {path}: {error}"))
+                    ApiError::refused(format!("could not read {path}: {error}"))
                 })?,
-                (None, None) => return Err(ApiError::invalid("chưa chọn file kết quả nào")),
+                (None, None) => return Err(ApiError::invalid("no results file is selected")),
             };
             let (whole, hider) = read(&text)?;
             save(ctx, whole, &hider)
@@ -59,7 +59,7 @@ pub(super) async fn import(ctx: Ctx, params: ImportRun) -> Result<RunEntry, ApiE
 
 fn read(text: &[u8]) -> Result<(Whole, Hider), ApiError> {
     let text = text.strip_prefix("\u{feff}".as_bytes()).unwrap_or(text);
-    let broken = |error| ApiError::refused(format!("file này không phải JSON đọc được: {error}"));
+    let broken = |error| ApiError::refused(format!("this file is not readable JSON: {error}"));
     let file: Value = serde_json::from_slice(text).map_err(broken)?;
     let nothing = || Hider::whole(&Collection::default(), [], Redactor::new());
     if file["format"] == FORMAT {
@@ -75,7 +75,7 @@ fn read(text: &[u8]) -> Result<(Whole, Hider), ApiError> {
         return Ok((postman::read(&file), nothing()));
     }
     Err(ApiError::refused(
-        "đây không phải file kết quả chạy. Nhận được file JSON xuất từ app này, từ lệnh s1post run, từ Newman và từ Postman",
+        "this is not a run results file. Accepted are JSON files exported from this app, from s1post run, from Newman and from Postman",
     ))
 }
 

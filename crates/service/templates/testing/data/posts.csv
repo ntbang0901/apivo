@@ -1,4 +1,4 @@
 title,body,userId
-Bài đầu tiên,Nội dung ngắn,1
-"Có dấu phẩy, và ""ngoặc kép""",Kiểm tra chữ đặc biệt,2
-Chữ có dấu: Đường Nguyễn Huệ,Kiểm tra tiếng Việt,3
+First post,Short content,1
+"With a comma, and ""quotes""",Special characters,2
+Accented text: Café Zoë 🎉,Non-ASCII characters,3

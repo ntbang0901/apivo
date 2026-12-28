@@ -148,7 +148,10 @@ async fn a_scheduled_run_sends_the_way_its_monitor_says() {
     });
     let started = now();
     assert_eq!(scheduled_as(&bench, &shop, more, 1).await, ["failed"]);
-    assert!(now() - started >= 300, "phải nghỉ giữa hai request");
+    assert!(
+        now() - started >= 300,
+        "there must be a pause between two requests"
+    );
     let sent = server.requests();
     let targets: Vec<&str> = sent.iter().map(|one| one.target()).collect();
     assert_eq!(targets, ["/hong", "/hong", "/hong", "/doi"]);

@@ -225,7 +225,7 @@ async fn a_message_is_read_whole_in_pieces() {
     let gone = bench
         .try_call("live.message", json!({ "log": "phiên", "seq": 99 }))
         .await;
-    assert_eq!(gone.unwrap_err(), "tin này đã bị bỏ để nhường chỗ");
+    assert_eq!(gone.unwrap_err(), "this message was dropped to make room");
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -272,7 +272,7 @@ async fn values_from_the_vault_never_leave() {
     let params = json!({ "log": "phiên", "seq": 4, "path": file });
     let refused = bench.try_call("live.save", params).await.unwrap_err();
     assert!(
-        refused.starts_with("tin này chứa giá trị lấy từ két"),
+        refused.starts_with("this message holds a vault value"),
         "{refused}"
     );
 }

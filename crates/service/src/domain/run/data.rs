@@ -82,15 +82,15 @@ fn open(root: &Path, path: &str) -> Result<File, ApiError> {
     let place = root.join(path);
     let text = std::fs::read(&place).map_err(|error| {
         ApiError::refused(if error.kind() == ErrorKind::NotFound {
-            format!("không thấy file {path}. File đã bị xóa, đổi tên hoặc chuyển đi")
+            format!("cannot find the file {path}. It was deleted, renamed or moved")
         } else {
-            format!("không đọc được {}: {error}", place.display())
+            format!("could not read {}: {error}", place.display())
         })
     })?;
     let format = RowFormat::guess(&place, &text);
     let rows = parse_rows(&text, format).map_err(refused)?;
     if rows.is_empty() {
-        return Err(ApiError::refused("file không có dòng dữ liệu nào"));
+        return Err(ApiError::refused("the file has no data rows"));
     }
     let uneven = match format {
         RowFormat::Csv => uneven_lines(&text).map_err(refused)?,

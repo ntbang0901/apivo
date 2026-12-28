@@ -54,7 +54,7 @@ pub(super) async fn download(ctx: &Ctx, link: &str) -> Result<Result<Vec<u8>, St
         for file in missing {
             match downloader.get(&format!("{base}/{file}")).await {
                 Ok((content, _)) => fetched.0.insert(file, content),
-                Err(reason) => return Ok(Err(format!("không tải được {file}: {reason}"))),
+                Err(reason) => return Ok(Err(format!("could not download {file}: {reason}"))),
             };
         }
     }

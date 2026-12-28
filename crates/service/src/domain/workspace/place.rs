@@ -34,7 +34,7 @@ pub(crate) fn expand(text: &str) -> Result<PathBuf, ApiError> {
         Ok(path)
     } else {
         Err(ApiError::invalid(
-            "đường dẫn phải bắt đầu từ gốc ổ đĩa hoặc từ ~",
+            "the path must start from the drive root or from ~",
         ))
     }
 }
@@ -42,7 +42,7 @@ pub(crate) fn expand(text: &str) -> Result<PathBuf, ApiError> {
 fn home() -> Result<PathBuf, ApiError> {
     env::home_dir()
         .filter(|home| home.is_absolute())
-        .ok_or_else(|| ApiError::refused("không biết thư mục riêng của bạn nằm ở đâu"))
+        .ok_or_else(|| ApiError::refused("your home directory is unknown"))
 }
 
 #[derive(Deserialize, TS)]
@@ -83,7 +83,7 @@ pub(super) async fn inspect(_: Ctx, params: FolderPath) -> Result<FolderInfo, Ap
 pub(crate) fn refuse_home(root: &Path) -> Result<(), ApiError> {
     if holds_home(root) {
         return Err(ApiError::refused(
-            "thư mục này chứa mọi thứ khác của bạn. Hãy chọn hoặc tạo một thư mục bên trong nó",
+            "this directory holds everything else of yours. Choose or create a directory inside it",
         ));
     }
     Ok(())
@@ -131,7 +131,9 @@ pub(super) async fn locate(ctx: Ctx, params: PlaceWorkspace) -> Result<String, A
 fn find(chosen: &Path, manifest: &str) -> Result<PathBuf, ApiError> {
     if !chosen.is_dir() {
         let shown = chosen.display();
-        return Err(ApiError::not_found(format!("không thấy thư mục {shown}")));
+        return Err(ApiError::not_found(format!(
+            "cannot find the directory {shown}"
+        )));
     }
     let mut level = vec![chosen.to_owned()];
     let mut stranger = None;
@@ -147,8 +149,8 @@ fn find(chosen: &Path, manifest: &str) -> Result<PathBuf, ApiError> {
         level = level.iter().flat_map(|dir| children(dir)).collect();
     }
     Err(ApiError::refused(match stranger {
-        Some(name) => format!("thư mục này là của workspace khác, tên \"{name}\""),
-        None => "không thấy workspace này trong thư mục vừa chọn".into(),
+        Some(name) => format!("this directory belongs to another workspace named \"{name}\""),
+        None => "this workspace was not found in the chosen directory".into(),
     }))
 }
 
@@ -194,7 +196,7 @@ pub(super) async fn relocate(ctx: Ctx, params: PlaceWorkspace) -> Result<String,
 fn carry(space: Option<&Arc<Space>>, from: &Path, to: &Path) -> Result<(), ApiError> {
     if !is_empty(to) {
         return Err(ApiError::refused(format!(
-            "{} đã có file bên trong. Hãy chọn một thư mục trống hoặc chưa có",
+            "{} already has files in it. Choose a directory that is empty or does not exist",
             to.display()
         )));
     }
@@ -202,9 +204,7 @@ fn carry(space: Option<&Arc<Space>>, from: &Path, to: &Path) -> Result<(), ApiEr
     let parent = to.parent().unwrap_or(to);
     let ancestor = parent.ancestors().find(|dir| dir.exists());
     if ancestor.is_some_and(|dir| real(dir).starts_with(real(from))) {
-        return Err(ApiError::refused(
-            "không chuyển được vào bên trong chính thư mục này",
-        ));
+        return Err(ApiError::refused("a directory cannot be moved into itself"));
     }
     move_folder(space, from, to).map_err(|error| not_moved(&error))
 }
@@ -223,13 +223,13 @@ pub(super) fn move_folder(space: Option<&Arc<Space>>, from: &Path, to: &Path) ->
 
 pub(super) fn not_moved(error: &io::Error) -> ApiError {
     ApiError::refused(match error.kind() {
-        io::ErrorKind::CrossesDevices => "chỗ mới nằm ở ổ đĩa khác nên không chuyển thẳng được. \
-             Hãy tự chép thư mục sang đó rồi bấm \"Tìm lại thư mục\""
+                io::ErrorKind::CrossesDevices => "the new location is on another drive, so the directory cannot be moved there directly. \
+                                                       Copy it there yourself, then press \"Locate folder\""
             .to_owned(),
         io::ErrorKind::PermissionDenied => {
-            "không có quyền chuyển thư mục sang đó. Hãy chọn một thư mục bạn được ghi".to_owned()
+            "you may not move the directory there. Choose a directory you can write to".to_owned()
         }
-        _ => format!("không chuyển được thư mục: {error}"),
+        _ => format!("could not move the directory: {error}"),
     })
 }
 
@@ -238,14 +238,19 @@ pub(super) fn precious(ctx: &Ctx, root: &Path) -> Result<Option<String>, ApiErro
     let root = real(root);
     let holds = |path: &Path| real(path).starts_with(&root);
     if home().is_ok_and(|home| holds(&home)) || holds(ctx.app.data_dir()) {
-        return Ok(Some("thư mục này chứa thư mục riêng của bạn".into()));
+        return Ok(Some("this directory contains your home directory".into()));
     }
     let others = ctx.db().workspaces()?;
     let inner = others.iter().find(|row| {
         let path = Path::new(&row.path);
         real(path) != root && holds(path) && Workspace::is_workspace(path)
     });
-    Ok(inner.map(|row| format!("thư mục này còn chứa workspace \"{}\"", row.name)))
+    Ok(inner.map(|row| {
+        format!(
+            "this directory also contains the workspace \"{}\"",
+            row.name
+        )
+    }))
 }
 
 #[cfg(test)]
@@ -263,7 +268,7 @@ mod tests {
     #[test]
     fn a_folder_we_may_not_write_to_is_explained_without_system_words() {
         let shown = not_moved(&io::ErrorKind::PermissionDenied.into()).message;
-        assert!(shown.contains("không có quyền"), "{shown}");
+        assert!(shown.contains("may not"), "{shown}");
         assert!(!shown.contains("denied"), "{shown}");
     }
 }

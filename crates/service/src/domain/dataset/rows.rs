@@ -69,7 +69,9 @@ pub(crate) async fn run_rows(
         .dataset(&from.dataset, draft)
         .await
         .map_err(|error| match error.code {
-            ErrorCode::NotFound => ApiError::refused("dataset đã chọn để chạy không còn nữa"),
+            ErrorCode::NotFound => {
+                ApiError::refused("the dataset chosen for this run no longer exists")
+            }
             _ => error,
         })?;
     let scopes = ctx.sql_variables(environment).await?;

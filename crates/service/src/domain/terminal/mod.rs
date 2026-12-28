@@ -127,7 +127,7 @@ fn session(ctx: &Ctx, id: &str) -> Result<Arc<Session>, ApiError> {
     ctx.app
         .terminals()
         .find(&ctx.space()?.id, id)
-        .ok_or_else(|| ApiError::not_found("terminal này đã đóng"))
+        .ok_or_else(|| ApiError::not_found("this terminal is closed"))
 }
 
 #[derive(Serialize, TS)]

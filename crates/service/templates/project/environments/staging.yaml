@@ -2,7 +2,7 @@ kind: environment
 id: staging
 name: Staging
 order: 2000
-description: Bản chạy thử trước khi phát hành.
+description: The trial build before release.
 color: "#a97d00"
 variables:
 - name: baseUrl

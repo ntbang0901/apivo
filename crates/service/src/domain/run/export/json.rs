@@ -61,7 +61,7 @@ pub(super) fn write(source: &Source<'_>, out: &mut impl Write) -> Written {
         results: vec![],
     })?;
     let Value::Object(mut head) = head else {
-        unreachable!("một struct luôn thành object");
+        unreachable!("a struct always becomes an object");
     };
     head.shift_remove("results");
     // Mỗi request ghi thẳng ra file, nên không dựng cả file trong bộ nhớ.

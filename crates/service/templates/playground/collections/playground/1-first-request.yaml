@@ -1,7 +1,7 @@
 kind: request
 id: first-request
-name: 1. Request đầu tiên
+name: 1. Your first request
 order: 1000
-description: Bấm **Gửi**. Phần trả lời hiện ngay bên dưới, gồm mã trạng thái, thời gian và nội dung.
+description: Press **Send**. The response appears below with its status, time and body.
 method: GET
 url: https://jsonplaceholder.typicode.com/posts/1

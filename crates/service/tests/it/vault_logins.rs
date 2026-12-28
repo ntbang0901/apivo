@@ -100,7 +100,7 @@ async fn a_login_server_that_is_not_listed_gets_nothing_until_allowed() {
     let login = json!({ "login": "l1", "request": draft });
     let error = bench.fails("login.begin", login.clone()).await;
     assert!(
-        error.message.contains("không được phép gửi tới"),
+        error.message.contains("may not be sent to"),
         "{}",
         error.message
     );
@@ -146,7 +146,7 @@ async fn the_login_page_is_checked_before_it_is_shown() {
     assert_eq!(
         error.message,
         format!(
-            "không lấy được token: \"tên app\" trong két không được phép gửi tới {}, nên trang đăng nhập chưa được mở",
+            "could not get a token: \"tên app\" from the vault may not be sent to {}, so the sign-in page was not opened",
             server.host()
         )
     );
@@ -165,5 +165,9 @@ async fn a_token_from_a_changed_secret_says_why_it_cannot_be_refreshed_alone() {
     assert_eq!(listed["canRefresh"], false);
     let refresh = json!({ "id": listed["id"] });
     let error = bench.fails("token.refresh", refresh).await;
-    assert!(error.message.contains("trong két"), "{}", error.message);
+    assert!(
+        error.message.contains("from the vault"),
+        "{}",
+        error.message
+    );
 }

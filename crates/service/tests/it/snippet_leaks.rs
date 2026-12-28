@@ -136,7 +136,7 @@ fn forms(secret: &str) -> Vec<String> {
 
 fn expect_clean(code: &str, seed: &str, context: &str) {
     for form in secrets(seed).iter().flat_map(|secret| forms(secret)) {
-        assert!(!code.contains(&form), "{context} lộ {form}:\n{code}");
+        assert!(!code.contains(&form), "{context} leaks {form}:\n{code}");
     }
     // Mã tạm mà còn sót thì code hỏng và người dùng không hiểu nó là gì.
     assert!(!code.contains("zqx"), "{context}:\n{code}");

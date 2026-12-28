@@ -73,7 +73,7 @@ fn tell(ctx: &Ctx, send: String, say: Say) -> Result<(), ApiError> {
     let sent = lock(&OPEN).get(&key).map(|open| open.send(say).is_ok());
     match sent {
         Some(true) => Ok(()),
-        _ => Err(ApiError::refused("lời gọi này đã đóng")),
+        _ => Err(ApiError::refused("this call is closed")),
     }
 }
 

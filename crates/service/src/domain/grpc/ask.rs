@@ -68,7 +68,7 @@ pub(super) async fn ask(ctx: &Ctx, plan: &Plan) -> Result<Result<Vec<Vec<u8>>, S
         .run(&plan.collection, options, listener.clone())
         .await?;
     let item = listener.answer();
-    let text = "App hỏi danh sách method của server này";
+    let text = "The app asks this server for its list of methods";
     let note = ConsoleBody::Log {
         level: Level::Info,
         values: vec![text.into()],
@@ -83,7 +83,7 @@ pub(super) async fn ask(ctx: &Ctx, plan: &Plan) -> Result<Result<Vec<Vec<u8>>, S
     let reason = match outcome {
         Some(ItemOutcome::NotSent(reason)) => reason,
         Some(ItemOutcome::Failed(error)) => error.to_string(),
-        _ => "không hỏi được server".to_owned(),
+        _ => "could not ask the server".to_owned(),
     };
     Ok(Err(listener.redactor().text(&reason).into_owned()))
 }

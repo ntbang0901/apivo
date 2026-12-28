@@ -317,7 +317,7 @@ async fn put_back(ctx: Ctx, params: PutBack) -> Result<(), ApiError> {
     if !is_back {
         // Biến đã chép theo cũng ở lại, vì request còn cần chúng ở đây.
         return Err(ApiError::refused(
-            "chỗ cũ không còn nữa, nên phần tử vẫn nằm ở chỗ mới",
+            "the old location is gone, so the item stays where it is now",
         ));
     }
     match params.brought {

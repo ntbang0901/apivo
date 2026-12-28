@@ -94,7 +94,7 @@ pub(super) async fn begin_held(
     };
     if let Some(problem) = problem {
         let why = unreadable_file(&problem);
-        return blocked(format!("file của monitor không đọc được: {why}"));
+        return blocked(format!("the monitor file cannot be read: {why}"));
     }
     let config = config_of(&ctx, &doc, order.timeout_ms).await?;
     if order.alone {
@@ -144,7 +144,7 @@ pub(super) fn close_dead(app: &App, space: &str, monitor: &str) -> Result<(), Ap
             at: entry.at,
             trigger: entry.trigger.unwrap_or_default(),
             outcome: PointOutcome::Stopped,
-            note: "lượt này dừng giữa chừng vì app hoặc máy tắt".into(),
+            note: "this run stopped midway because the app or machine shut down".into(),
             ..MonitorPoint::default()
         };
         after(app, space, monitor, point)?;
@@ -168,7 +168,7 @@ impl App {
     ) -> Result<MonitorPoint, ApiError> {
         let space = self
             .space(workspace)
-            .ok_or_else(|| ApiError::not_found("chưa mở workspace này"))?;
+            .ok_or_else(|| ApiError::not_found("this workspace is not open"))?;
         let ctx = Ctx {
             app: self.clone(),
             space: Some(space),
@@ -184,7 +184,7 @@ impl App {
         match begin(&ctx, monitor, order).await? {
             Begun::Running { done, .. } => done.await?,
             Begun::Blocked(point) => Ok(*point),
-            Begun::Busy => Err(ApiError::refused("monitor này đang chạy")),
+            Begun::Busy => Err(ApiError::refused("this monitor is already running")),
         }
     }
 }
@@ -201,6 +201,6 @@ pub(super) async fn run_now(ctx: Ctx, params: MonitorId) -> Result<RunEntry, Api
     match begin(&ctx, &params.id, order).await? {
         Begun::Running { entry, .. } => Ok(*entry),
         Begun::Blocked(point) => Err(ApiError::refused(point.note)),
-        Begun::Busy => Err(ApiError::refused("monitor này đang chạy")),
+        Begun::Busy => Err(ApiError::refused("this monitor is already running")),
     }
 }

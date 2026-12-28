@@ -8,8 +8,11 @@ use std::{
 
 use super::{Call, System};
 
-const BEGIN: &str = "# s1post monitor: bắt đầu";
-const END: &str = "# s1post monitor: kết thúc";
+const BEGIN: &str = "# s1post monitor: begin";
+const END: &str = "# s1post monitor: end";
+/// Markers written by earlier versions, still in users' crontabs.
+const OLD_BEGIN: &str = "# s1post monitor: bắt đầu";
+const OLD_END: &str = "# s1post monitor: kết thúc";
 /// Có trong mọi dòng lịch app viết ra.
 const CALL: &str = "monitor tick";
 
@@ -23,7 +26,7 @@ fn read(system: &System) -> Result<String, String> {
         .arg("-l")
         .env("LC_ALL", "C")
         .output()
-        .map_err(|error| format!("không chạy được crontab: {error}"))?;
+        .map_err(|error| format!("could not run crontab: {error}"))?;
     match listed.status.success() {
         true => as_table(listed.stdout),
         false => no_table(&String::from_utf8_lossy(&listed.stderr)),
@@ -32,7 +35,7 @@ fn read(system: &System) -> Result<String, String> {
 
 fn as_table(listed: Vec<u8>) -> Result<String, String> {
     String::from_utf8(listed)
-        .map_err(|_| "crontab đang có chữ không phải UTF-8 nên app không sửa nó".into())
+        .map_err(|_| "crontab holds text that is not UTF-8, so the app does not edit it".into())
 }
 
 /// Chưa có crontab nào cũng là một mã lỗi. Bản của busybox nói thẳng là không mở được file.
@@ -40,12 +43,12 @@ fn no_table(why: &str) -> Result<String, String> {
     let is_empty = why.contains("no crontab for") || why.contains("No such file");
     match is_empty {
         true => Ok(String::new()),
-        false => Err(format!("không đọc được crontab: {}", why.trim())),
+        false => Err(format!("could not read crontab: {}", why.trim())),
     }
 }
 
 fn write(system: &System, table: &str) -> Result<(), String> {
-    let failed = |error: std::io::Error| format!("không ghi được crontab: {error}");
+    let failed = |error: std::io::Error| format!("could not write crontab: {error}");
     if system.record {
         fs::create_dir_all(&system.home).map_err(failed)?;
         return fs::write(system.home.join("crontab"), table).map_err(failed);
@@ -60,7 +63,7 @@ fn write(system: &System, table: &str) -> Result<(), String> {
     }
     match child.wait().map_err(failed)?.success() {
         true => Ok(()),
-        false => Err("crontab không nhận bảng lịch mới".into()),
+        false => Err("crontab rejected the new table".into()),
     }
 }
 
@@ -71,8 +74,8 @@ fn without_ours(table: &str) -> String {
     let mut kept = String::new();
     for line in table.lines() {
         match line {
-            BEGIN => inside = true,
-            END => inside = false,
+            BEGIN | OLD_BEGIN => inside = true,
+            END | OLD_END => inside = false,
             line if inside && line.contains(CALL) => inside = false,
             line => {
                 inside = false;
@@ -99,7 +102,7 @@ fn block(call: &Call<'_>) -> String {
 }
 
 fn has_ours(table: &str) -> bool {
-    table.lines().any(|line| line == BEGIN)
+    table.lines().any(|line| line == BEGIN || line == OLD_BEGIN)
 }
 
 pub(super) fn installed(system: &System) -> bool {
@@ -153,6 +156,14 @@ mod tests {
             without_ours(&table),
             "0 1 * * * sao-luu\n@daily don\n0 5 * * * gui\n"
         );
+    }
+
+    #[test]
+    fn lines_written_by_an_earlier_version_are_still_ours() {
+        let ours = "* * * * * /bin/bash -c 'exec -a s1post \"$0\" monitor tick' '/opt/s1post'";
+        let table = format!("{OLD_BEGIN}\n{ours}\n{OLD_END}\n@daily don\n");
+        assert!(has_ours(&table));
+        assert_eq!(without_ours(&table), "@daily don\n");
     }
 
     #[test]

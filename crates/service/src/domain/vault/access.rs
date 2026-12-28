@@ -94,7 +94,7 @@ impl RunVault {
             if before.stays_locked || self.ask(about).await == Answer::Deny {
                 before.stays_locked = true;
                 return Err(format!(
-                    "{LOCKED} nên chưa lấy được \"{name}\". Mở khóa két rồi gửi lại"
+                    "{LOCKED}, so \"{name}\" is not available. Unlock the vault and send again"
                 ));
             }
         }
@@ -108,7 +108,7 @@ impl RunVault {
     ) -> Result<(), String> {
         if self.ctx.app.settings().vault.scripts == VaultScripts::Never {
             return Err(
-                "script không được dùng két, vì mục này đang tắt trong Cài đặt > Két bí mật".into(),
+                "scripts cannot use the vault because it is turned off for them in Settings > Vault".into(),
             );
         }
         let space = &self.ctx.space().map_err(said)?.id;
@@ -129,7 +129,7 @@ impl RunVault {
         }
         let refused = || {
             Err(format!(
-                "script của \"{}\" không được phép dùng \"{name}\" trong két",
+                "the script of \"{}\" is not allowed to use \"{name}\" from the vault",
                 asker.owner
             ))
         };
@@ -302,7 +302,7 @@ impl Vault for QuietVault {
     }
 
     async fn script(&self, _: &ScriptAsker, _: VaultCall) -> Result<Option<VaultSecret>, String> {
-        Err("đang xem trước nên script không dùng được két".into())
+        Err("scripts cannot use the vault during a preview".into())
     }
 }
 

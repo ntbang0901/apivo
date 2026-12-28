@@ -34,32 +34,32 @@ impl MockTemplate {
     fn shape(self) -> Shape {
         match self {
             Self::Users => Shape {
-                name: "Người dùng",
-                one: "người dùng",
+                name: "Users",
+                one: "user",
                 path: "users",
                 random: r#""name": "{{$randomFullName}}", "email": "{{$randomEmail}}""#,
-                sent: r#""name": "{{$body 'name' 'Chưa đặt tên'}}", "email": "{{$body 'email' ''}}""#,
+                sent: r#""name": "{{$body 'name' 'Unnamed'}}", "email": "{{$body 'email' ''}}""#,
             },
             Self::Products => Shape {
-                name: "Sản phẩm",
-                one: "sản phẩm",
+                name: "Products",
+                one: "product",
                 path: "products",
                 random: r#""name": "{{$randomProductName}}", "price": {{$randomPrice}}"#,
-                sent: r#""name": "{{$body 'name' 'Chưa đặt tên'}}", "price": "{{$body 'price' '0'}}""#,
+                sent: r#""name": "{{$body 'name' 'Unnamed'}}", "price": "{{$body 'price' '0'}}""#,
             },
             Self::Orders => Shape {
-                name: "Đơn hàng",
-                one: "đơn hàng",
+                name: "Orders",
+                one: "order",
                 path: "orders",
                 random: r#""total": {{$randomPrice}}, "status": "{{$randomArrayElement}}", "createdAt": "{{$isoTimestamp}}""#,
-                sent: r#""total": "{{$body 'total' '0'}}", "status": "{{$body 'status' 'mới'}}""#,
+                sent: r#""total": "{{$body 'total' '0'}}", "status": "{{$body 'status' 'new'}}""#,
             },
             Self::Posts => Shape {
-                name: "Bài viết",
-                one: "bài viết",
+                name: "Posts",
+                one: "post",
                 path: "posts",
                 random: r#""title": "{{$randomPhrase}}", "body": "{{$randomLoremParagraph}}""#,
-                sent: r#""title": "{{$body 'title' 'Chưa đặt tên'}}", "body": "{{$body 'body' ''}}""#,
+                sent: r#""title": "{{$body 'title' 'Untitled'}}", "body": "{{$body 'body' ''}}""#,
             },
         }
     }
@@ -77,7 +77,7 @@ impl MockTemplate {
             ..
         } = self.shape();
         // Hàm chọn ngẫu nhiên trong mảng chỉ có chữ tiếng Anh, nên trạng thái đơn viết thẳng.
-        let random = random.replace("{{$randomArrayElement}}", "mới");
+        let random = random.replace("{{$randomArrayElement}}", "new");
         let item = |id: &str| format!("{{\"id\": {id}, {random}}}");
         let echo = |id: &str| format!("{{\"id\": \"{id}\", {sent}}}");
         let list = [item("1"), item("2"), item("3")].join(",\n  ");
@@ -92,22 +92,34 @@ impl MockTemplate {
         };
         vec![
             address(
-                format!("Danh sách {one}"),
+                format!("List {one}s"),
                 "GET",
                 &all,
                 200,
                 format!("[\n  {list}\n]"),
             ),
             address(
-                format!("Xem một {one}"),
+                format!("Get one {one}"),
                 "GET",
                 &single,
                 200,
                 item("\"{{id}}\""),
             ),
-            address(format!("Tạo {one}"), "POST", &all, 201, echo("{{$guid}}")),
-            address(format!("Sửa {one}"), "PUT", &single, 200, echo("{{id}}")),
-            address(format!("Xóa {one}"), "DELETE", &single, 204, String::new()),
+            address(
+                format!("Create {one}"),
+                "POST",
+                &all,
+                201,
+                echo("{{$guid}}"),
+            ),
+            address(format!("Update {one}"), "PUT", &single, 200, echo("{{id}}")),
+            address(
+                format!("Delete {one}"),
+                "DELETE",
+                &single,
+                204,
+                String::new(),
+            ),
         ]
     }
 }

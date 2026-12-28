@@ -91,7 +91,7 @@ pub(super) fn require(root: &Path, id: &str) -> Result<(), ApiError> {
     match manifest_at(root, id)? {
         Some(_) => Ok(()),
         None => Err(ApiError::not_found(format!(
-            "không thấy thư mục {}",
+            "cannot find the directory {}",
             root.display()
         ))),
     }

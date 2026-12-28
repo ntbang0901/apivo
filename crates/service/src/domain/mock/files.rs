@@ -76,7 +76,7 @@ pub(super) async fn files(ctx: Ctx, params: MockId) -> Result<Vec<MockFile>, Api
     ctx.files(move |files| {
         let entry = files.get(&params.mock)?;
         let (Doc::Mock(_), Some(home)) = (entry.doc.as_ref(), entry.path.parent()) else {
-            return Err(refused("không phải mock"));
+            return Err(refused("this is not a mock"));
         };
         let mut found = vec![];
         listed(&home.join("data"), "data/", &mut found);

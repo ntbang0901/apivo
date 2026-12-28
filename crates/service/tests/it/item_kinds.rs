@@ -215,7 +215,7 @@ async fn it_is_previewed_with_what_its_parents_give_it() {
     let group = json!({ "doc": { "kind": "folder", "name": "Nhóm" }, "parent": shop });
     let refused = bench.fails("request.preview", group).await;
     assert!(
-        refused.message.contains("không có địa chỉ"),
+        refused.message.contains("no address"),
         "{}",
         refused.message
     );

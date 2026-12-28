@@ -86,7 +86,7 @@ pub(super) async fn allow(ctx: Ctx, params: AllowVault) -> Result<(), ApiError> 
     let key = ctx.app.vault_key().await?.ok_or_else(|| {
         ApiError::new(
             ErrorCode::VaultLocked,
-            "két đang khóa. Mở khóa rồi làm lại việc này",
+            "the vault is locked. Unlock it and try again",
         )
     })?;
     let monitor = id.clone();
@@ -98,7 +98,7 @@ pub(super) async fn allow(ctx: Ctx, params: AllowVault) -> Result<(), ApiError> 
         for name in &names {
             let item = db.vault_item(&vault_name(name))?;
             let item = item.filter(|item| item.has_value).ok_or_else(|| {
-                ApiError::refused(format!("két không có giá trị cho mục \"{name}\""))
+                ApiError::refused(format!("the vault has no value for item \"{name}\""))
             })?;
             if item.link.is_some() {
                 return Err(ApiError::refused(format!(

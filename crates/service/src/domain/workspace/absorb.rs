@@ -94,7 +94,7 @@ struct Kept {
 pub(super) fn refuse_running(ctx: &Ctx, workspace: &str) -> Result<(), ApiError> {
     if ctx.app.runs().is_busy(workspace) || monitor::is_running(&ctx.app, workspace)? {
         return Err(ApiError::refused(
-            "khu nháp đang có lần chạy chưa xong. Hãy dừng nó rồi thử lại",
+            "the scratch space has an unfinished run. Stop it and try again",
         ));
     }
     Ok(())
@@ -119,11 +119,14 @@ pub(super) async fn absorb(ctx: Ctx, params: Absorb) -> Result<Absorbed, ApiErro
 
 /// Nơi gọi đã giữ khu nháp cho riêng mình.
 async fn move_out(ctx: &Ctx, params: Absorb) -> Result<Absorbed, ApiError> {
-    let row = scratch::current(ctx)?.ok_or_else(|| ApiError::not_found("khu nháp đang trống"))?;
+    let row =
+        scratch::current(ctx)?.ok_or_else(|| ApiError::not_found("the scratch space is empty"))?;
     let source = ctx.at(Some(row.path.clone())).await?;
     let target = ctx.at(Some(params.to.clone())).await?;
     if source.space()?.id == target.space()?.id {
-        return Err(ApiError::invalid("hãy chọn một workspace khác khu nháp"));
+        return Err(ApiError::invalid(
+            "choose a workspace other than the scratch space",
+        ));
     }
     refuse_running(ctx, &row.id)?;
     let mut receipt = Receipt {

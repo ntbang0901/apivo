@@ -23,7 +23,7 @@ pub(super) fn write(ctx: &Ctx, root: &Path, ignores: &Ignores) -> Result<(), Api
         // Không còn gì để nhớ thì trả workspace về như lúc chưa bỏ qua giá trị nào.
         return match fs::remove_file(root.join(IGNORE_FILE)) {
             Err(error) if error.kind() != io::ErrorKind::NotFound => Err(ApiError::refused(
-                format!("không ghi được file {IGNORE_FILE}: {error}"),
+                format!("could not write the {IGNORE_FILE} file: {error}"),
             )),
             _ => Ok(()),
         };
@@ -72,7 +72,9 @@ pub(super) fn at<'a>(
         item == &place.item && spot.pointer == place.pointer && spot.from == place.from
     });
     found.map(|(_, spot)| spot).ok_or_else(|| {
-        ApiError::refused("chỗ này đã đổi nên không còn thấy bí mật ở đó. Hãy xem lại rồi làm tiếp")
+        ApiError::refused(
+            "this place changed and no longer holds a secret. Check again, then continue",
+        )
     })
 }
 

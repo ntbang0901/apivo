@@ -131,7 +131,7 @@ async fn things_that_came_back_on_their_own_are_not_asked_about() {
     });
     tokio::time::timeout(Duration::from_secs(20), settled)
         .await
-        .expect("phải tự đồng bộ tiếp");
+        .expect("it must keep syncing on its own");
     assert_eq!(
         an.call("sync.state", json!({})).await["removals"],
         json!([])

@@ -49,7 +49,8 @@ pub(super) fn forget(ctx: &Ctx, result: &str) {
 
 fn known(ctx: &Ctx, result: &str) -> Result<(Arc<Kept>, PathBuf), ApiError> {
     let kept = lock(&ctx.app.datasets().kept).get(result).cloned();
-    let kept = kept.ok_or_else(|| ApiError::not_found("kết quả này đã bỏ, hãy chạy lại câu"))?;
+    let kept =
+        kept.ok_or_else(|| ApiError::not_found("this result was discarded; run the query again"))?;
     Ok((kept, ctx.app.datasets().results().path(result)))
 }
 
@@ -163,11 +164,11 @@ pub(super) fn write_table(
     fill: impl FnOnce(&mut dyn Sink) -> Result<(), Trouble>,
 ) -> Result<u64, ApiError> {
     let unwritten =
-        |error: std::io::Error| ApiError::refused(format!("không ghi được file: {error}"));
+        |error: std::io::Error| ApiError::refused(format!("could not write the file: {error}"));
     let folder = path
         .parent()
         .filter(|folder| !folder.as_os_str().is_empty());
-    let folder = folder.ok_or_else(|| ApiError::invalid("cần đường dẫn đầy đủ của file"))?;
+    let folder = folder.ok_or_else(|| ApiError::invalid("the full file path is required"))?;
     let temporary = tempfile::NamedTempFile::new_in(folder).map_err(unwritten)?;
     let table = path
         .file_stem()

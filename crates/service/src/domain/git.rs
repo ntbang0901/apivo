@@ -66,7 +66,7 @@ impl Repo {
 
     fn open(ctx: &Ctx) -> Result<Self, ApiError> {
         Self::find(&ctx.space()?.root, ctx.app.git_config())?.ok_or_else(|| {
-            ApiError::refused("workspace này chưa nằm trong repo Git nào. Hãy khởi tạo Git trước")
+            ApiError::refused("this workspace is not in a Git repository. Initialize Git first")
         })
     }
 

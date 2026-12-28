@@ -48,6 +48,6 @@ fn explain(problem: Unreadable) -> ApiError {
     };
     ApiError {
         detail: Some(json!({ "line": line, "column": column })),
-        ..ApiError::refused(format!("dòng {line}, cột {column}: {}", problem.message))
+        ..ApiError::refused(format!("line {line}, column {column}: {}", problem.message))
     }
 }

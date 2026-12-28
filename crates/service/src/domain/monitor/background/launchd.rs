@@ -99,7 +99,7 @@ fn unload(system: &System) {
 
 pub(super) fn install(system: &System, call: &Call<'_>) -> Result<(), String> {
     let path = path(system);
-    let failed = |error: std::io::Error| format!("không ghi được {}: {error}", path.display());
+    let failed = |error: std::io::Error| format!("could not write {}: {error}", path.display());
     if let Some(dir) = path.parent() {
         fs::create_dir_all(dir).map_err(failed)?;
     }
@@ -120,7 +120,7 @@ pub(super) fn uninstall(system: &System) -> Result<(), String> {
     let path = path(system);
     match fs::remove_file(&path) {
         Err(error) if error.kind() != std::io::ErrorKind::NotFound => {
-            Err(format!("không xóa được {}: {error}", path.display()))
+            Err(format!("could not delete {}: {error}", path.display()))
         }
         _ => Ok(()),
     }

@@ -138,7 +138,7 @@ pub(super) async fn from_sends(
                 let number = found[at].examples.len() + 1;
                 found[at].examples.push(ExampleDoc {
                     id: new_id(),
-                    name: format!("{} lần {number}", one.response.status),
+                    name: format!("{} take {number}", one.response.status),
                     request: Some(request_part(&request)),
                     response: one.response,
                     ..ExampleDoc::default()
@@ -149,10 +149,10 @@ pub(super) async fn from_sends(
         .await?;
     if requests.is_empty() {
         return Err(ApiError::refused(
-            "không lần gửi nào còn response dạng chữ để làm ví dụ. Hãy gửi lại rồi dựng mock",
+            "no send still has a text response to use as an example. Send again, then build the mock",
         ));
     }
-    let collection = add_collection(ctx, "API từ lịch sử".into(), requests).await?;
+    let collection = add_collection(ctx, "API from history".into(), requests).await?;
     Ok((collection, environment))
 }
 
@@ -177,7 +177,7 @@ fn add_example(
 ) -> Result<MadeFromCall, StoreError> {
     let mut doc = files.get(item)?.doc.as_ref().clone();
     let Doc::Request(request) = &mut doc else {
-        return Err(refused("chỉ request mới có ví dụ"));
+        return Err(refused("only requests have examples"));
     };
     let id = example.id.clone();
     request.examples.push(example);
@@ -222,7 +222,7 @@ fn example_from_call(call: &CallRecord, request: &RequestDoc, matched: bool) -> 
     }
     ExampleDoc {
         id: new_id(),
-        name: format!("{} từ nhật ký", response.status),
+        name: format!("{} from the log", response.status),
         request: Some(request_part(request)),
         response,
         ..ExampleDoc::default()
@@ -325,13 +325,13 @@ pub(in crate::domain::mock) async fn example(
     let example = match last {
         Some(one) => ExampleDoc {
             id: new_id(),
-            name: format!("{} từ lần gửi gần nhất", one.response.status),
+            name: format!("{} from the latest send", one.response.status),
             request: Some(request_part(&one.request)),
             response: one.response,
             ..ExampleDoc::default()
         },
         None => example_of(
-            "Mẫu".into(),
+            "Example".into(),
             200,
             "{}".into(),
             "application/json; charset=utf-8",

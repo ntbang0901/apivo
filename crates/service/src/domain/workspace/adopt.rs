@@ -21,14 +21,15 @@ pub(super) async fn adopt(ctx: Ctx, params: AdoptScratch) -> Result<WorkspaceInf
     let _alone = ctx.app.scratch().lock().await;
     let name = params.name.trim().to_owned();
     if name.is_empty() {
-        return Err(ApiError::invalid("workspace phải có tên"));
+        return Err(ApiError::invalid("the workspace needs a name"));
     }
-    let row = scratch::current(&ctx)?.ok_or_else(|| ApiError::not_found("khu nháp đang trống"))?;
+    let row =
+        scratch::current(&ctx)?.ok_or_else(|| ApiError::not_found("the scratch space is empty"))?;
     let to = place::expand(&params.path)?;
     place::refuse_home(&to)?;
     if Workspace::is_workspace(&to) {
         return Err(ApiError::refused(
-            "thư mục này đã là một workspace. Hãy chuyển khu nháp vào workspace đó",
+            "this directory is already a workspace. Move the scratch space into that workspace",
         ));
     }
     scratch::refuse(&ctx, &to.display().to_string())?;
@@ -56,7 +57,7 @@ pub(super) async fn adopt(ctx: Ctx, params: AdoptScratch) -> Result<WorkspaceInf
         .await
         .map_err(|error| {
             ApiError::refused(format!(
-                "đã tạo workspace ở {} nhưng chưa mang được khu nháp sang: {}. Khu nháp còn nguyên",
+                "created the workspace at {}, but could not bring the scratch space over: {}. The scratch space is unchanged",
                 info.path, error.message
             ))
         })?;

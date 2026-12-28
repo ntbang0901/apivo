@@ -1,6 +1,6 @@
 kind: request
 id: create
-name: Thêm
+name: Create
 order: 3000
 method: POST
 url: "{{baseUrl}}/items"
@@ -8,5 +8,5 @@ body:
   type: json
   text: |-
     {
-      "name": "Tên mới"
+      "name": "New name"
     }

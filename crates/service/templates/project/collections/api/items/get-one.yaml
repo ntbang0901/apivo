@@ -1,6 +1,6 @@
 kind: request
 id: get-one
-name: Xem một cái
+name: Get one
 order: 2000
 method: GET
 url: "{{baseUrl}}/items/:id"

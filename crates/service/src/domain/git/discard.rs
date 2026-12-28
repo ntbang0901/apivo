@@ -57,12 +57,12 @@ fn check(item: &Item) -> Result<(), ApiError> {
     let name = &item.change.name;
     if item.change.item.is_none() {
         return Err(ApiError::refused(format!(
-            "“{name}” không phải phần tử của workspace nên app không bỏ thay đổi của nó"
+            "“{name}” is not a workspace item, so the app does not discard its changes"
         )));
     }
     if item.change.broken {
         return Err(ApiError::refused(format!(
-            "“{name}” đang lỗi nên không giữ được bản hiện tại trong thùng rác. Hãy sửa nó trước"
+            "“{name}” is broken, so the current version cannot be kept in the trash. Fix it first"
         )));
     }
     Ok(())
@@ -140,7 +140,7 @@ fn copies(files: &mut Workspace, items: &[&Item]) -> Result<Vec<String>, StoreEr
         };
         let is_worth = !is_group && item.new.is_some() && !item.change.parts.is_empty();
         if is_worth && id != s1post_store::GLOBALS && files.get(id).is_ok() {
-            let name = format!("{} (bản đã bỏ)", item.change.name);
+            let name = format!("{} (discarded copy)", item.change.name);
             copies.push(files.duplicate(id, &name)?);
         }
     }
@@ -204,7 +204,7 @@ fn carry(root: &Path, from: &str, to: &str) -> Result<(), ApiError> {
         .parent()
         .map_or(Ok(()), fs::create_dir_all)
         .and_then(|()| fs::rename(root.join(from), &target))
-        .map_err(|error| ApiError::refused(format!("không chuyển được {from}: {error}")))
+        .map_err(|error| ApiError::refused(format!("could not move {from}: {error}")))
 }
 
 /// Dọn những thư mục vừa trống đi.

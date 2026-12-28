@@ -60,7 +60,7 @@ async fn discarding_a_rename_never_overwrites_the_request_that_took_the_old_name
     assert_eq!(kit.status().await["changes"], json!([]));
     let mut trash = trashed(&kit).await;
     trash.sort();
-    assert_eq!(trash, ["Tạo đơn 🛒", "Đặt hàng (bản đã bỏ)"]);
+    assert_eq!(trash, ["Tạo đơn 🛒", "Đặt hàng (discarded copy)"]);
 }
 
 #[tokio::test]
@@ -199,7 +199,10 @@ async fn discarding_leaves_no_trace_of_the_copy_in_the_history() {
         .call("git.discard", json!({ "keys": [item] }))
         .await;
     let activity = kit.bench.call("change.activity", json!({})).await;
-    assert!(!activity.to_string().contains("bản đã bỏ"), "{activity:#}");
+    assert!(
+        !activity.to_string().contains("discarded copy"),
+        "{activity:#}"
+    );
 }
 
 #[tokio::test]

@@ -29,8 +29,8 @@ use crate::{
     space::lock,
 };
 
-const TOO_MANY_SECRETS: &str = "Có body chứa quá nhiều token nên app chỉ nhớ 10.000 cái đầu. \
-     Script in lại những cái sau thì không che được.";
+const TOO_MANY_SECRETS: &str = "A body holds too many tokens, so the app only remembers the first 10,000. \
+     Scripts that print the rest will not have them masked.";
 
 /// Nghe một lần gửi: đẩy từng dòng ra console ngay khi có, và giữ lại kết quả cuối.
 pub(crate) struct Recorder {
@@ -101,7 +101,7 @@ impl Recorder {
 
     pub fn rehearsed(&self) -> Result<Arc<ItemReport>, ApiError> {
         self.answer()
-            .ok_or_else(|| ApiError::internal("không xem trước được request"))
+            .ok_or_else(|| ApiError::internal("could not preview the request"))
     }
 
     pub fn vaulted(&self) -> Redactor {
@@ -203,7 +203,7 @@ impl Recorder {
                     })
                     .collect();
                 if let ItemOutcome::NotSent(reason) = &report.outcome {
-                    let text = format!("Không gửi được: {}", redactor.text(reason));
+                    let text = format!("Could not send: {}", redactor.text(reason));
                     lines.push(ConsoleBody::Warning { text });
                 }
                 lines

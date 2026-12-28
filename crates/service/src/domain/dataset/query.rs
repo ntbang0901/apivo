@@ -145,7 +145,7 @@ async fn query(ctx: Ctx, params: RunDatasetQuery) -> Result<DatasetAnswer, ApiEr
         DatasetWhat::Sql { sql, source: None } => sql,
         DatasetWhat::Sql { .. } => {
             return Err(ApiError::refused(
-                "nguồn này là file, không có CSDL để hỏi thẳng",
+                "this source is a file, not a database that can be queried directly",
             ));
         }
     };
@@ -187,7 +187,7 @@ async fn query(ctx: Ctx, params: RunDatasetQuery) -> Result<DatasetAnswer, ApiEr
     tokio::task::spawn_blocking(move || background.run(answer));
     let first = first
         .await
-        .map_err(|_| ApiError::internal("câu dừng bất ngờ"));
+        .map_err(|_| ApiError::internal("the query stopped unexpectedly"));
     let (rows, done) = match first.and_then(|first| first.map_err(ApiError::from)) {
         Ok(first) => first,
         Err(error) => {

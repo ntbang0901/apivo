@@ -1,12 +1,12 @@
 kind: request
 id: health-check
-name: Kiểm tra server
+name: Health check
 order: 1000
-description: Gửi trước tiên để biết server có đang chạy không.
+description: Send this first to see whether the server is running.
 method: GET
 url: "{{baseUrl}}/health"
 auth:
   type: none
 scripts:
   afterResponse: |-
-    pm.test('Server đang chạy', () => pm.response.to.have.status(200));
+    pm.test('Server is up', () => pm.response.to.have.status(200));

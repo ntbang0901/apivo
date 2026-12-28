@@ -33,7 +33,7 @@ async fn until(port: u64, path: &str, wanted: &str) -> String {
         }
         tokio::time::sleep(Duration::from_millis(25)).await;
     }
-    panic!("mock không đổi sang {wanted}: {last}");
+    panic!("the mock did not switch to {wanted}: {last}");
 }
 
 fn body(answer: &str) -> Value {
@@ -112,7 +112,7 @@ async fn state_survives_a_restart_and_can_be_edited_and_cleared() {
     assert_eq!(
         state["values"]["orders"].as_array().unwrap().len(),
         1,
-        "gieo lại: {state}"
+        "reseeded: {state}"
     );
 }
 

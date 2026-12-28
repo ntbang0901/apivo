@@ -28,7 +28,7 @@ pub(crate) fn try_take(path: &Path) -> Result<Option<Held>, ApiError> {
             .open(path)
     };
     let failed = |error: std::io::Error| {
-        ApiError::refused(format!("không khóa được {}: {error}", path.display()))
+        ApiError::refused(format!("could not lock {}: {error}", path.display()))
     };
     let file = open().map_err(failed)?;
     match file.try_lock() {

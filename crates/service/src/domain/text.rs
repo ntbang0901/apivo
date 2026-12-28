@@ -44,7 +44,7 @@ async fn format(_: Ctx, params: FormatText) -> Result<String, ApiError> {
     let FormatText { text, kind, indent } = params;
     tokio::task::spawn_blocking(move || pretty(&text, kind, &indent))
         .await?
-        .ok_or_else(|| ApiError::refused("chưa làm đẹp được loại nội dung này"))?
+        .ok_or_else(|| ApiError::refused("this kind of content cannot be beautified yet"))?
         .map_err(ApiError::from)
 }
 
@@ -69,7 +69,7 @@ impl From<Problem> for ApiError {
         } = problem;
         Self {
             detail: Some(json!({ "line": line, "column": column })),
-            ..Self::refused(format!("dòng {line}, cột {column}: {message}"))
+            ..Self::refused(format!("line {line}, column {column}: {message}"))
         }
     }
 }

@@ -136,7 +136,9 @@ impl SpaceTokens {
     }
 
     fn app(&self) -> Result<App, String> {
-        self.app.upgrade().ok_or_else(|| "app đang đóng".into())
+        self.app
+            .upgrade()
+            .ok_or_else(|| "the app is closing".into())
     }
 }
 

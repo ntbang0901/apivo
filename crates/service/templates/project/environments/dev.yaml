@@ -2,7 +2,7 @@ kind: environment
 id: dev
 name: Dev
 order: 1000
-description: Server chạy trên máy của bạn.
+description: The server running on your machine.
 color: "#2a9957"
 variables:
 - name: baseUrl

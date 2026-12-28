@@ -212,7 +212,9 @@ async fn a_hundred_keys_move_out_of_a_large_workspace_in_one_go() {
 
     let work = keep_in_variable(&bench, json!([]), Value::from(places));
     let time = std::time::Duration::from_secs(30);
-    let done = tokio::time::timeout(time, work).await.expect("cất quá lâu");
+    let done = tokio::time::timeout(time, work)
+        .await
+        .expect("the move took too long");
     let names: std::collections::BTreeSet<_> = done["moved"]
         .as_array()
         .unwrap()

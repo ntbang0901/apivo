@@ -3,10 +3,10 @@ id: api
 name: API
 order: 1000
 description: |-
-  Các API của dự án. Mọi request ở đây gửi kèm `token` của môi trường đang chọn.
+  The project APIs. Every request here sends the `token` of the selected environment.
 
-  1. Mở môi trường **Dev** và sửa `baseUrl` thành địa chỉ server của bạn.
-  2. Gửi **Đăng nhập**. Token nhận được tự lưu lại cho những request sau.
+  1. Open the **Dev** environment and set `baseUrl` to the address of your server.
+  2. Send **Log in**. The token it returns is saved for later requests.
 headers:
 - name: Accept
   value: application/json

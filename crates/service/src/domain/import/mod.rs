@@ -88,7 +88,7 @@ struct RepoBranches {
 async fn branches(_: Ctx, params: AddressText) -> Result<RepoBranches, ApiError> {
     let repo = match web::address(params.text.trim()) {
         Some(web::Address::Repo(repo)) => repo,
-        _ => return Err(ApiError::invalid("đây không phải địa chỉ repo Git")),
+        _ => return Err(ApiError::invalid("this is not a Git repository address")),
     };
     let found = tokio::task::spawn_blocking(move || git::branches(&repo.url, &Stop::default()))
         .await?
@@ -172,11 +172,11 @@ impl Imports {
         let at = all
             .iter()
             .position(|(known, done)| known == id && done.space == space)
-            .ok_or_else(|| ApiError::not_found("không còn gì để hoàn tác cho lần nhập này"))?;
+            .ok_or_else(|| ApiError::not_found("there is nothing left to undo for this import"))?;
         let (_, done) = &all[at];
         if all[at + 1..].iter().any(|(_, later)| later.replaced(done)) {
             return Err(ApiError::refused(
-                "lần nhập sau đã thay những gì lần này nhập vào. Hãy hoàn tác lần nhập sau trước",
+                "a later import replaced what this one brought in. Undo the later import first",
             ));
         }
         Ok(all.remove(at).1)
@@ -210,7 +210,7 @@ fn find_plan(
     let at = plans
         .iter()
         .position(|(known, plan)| known == id && plan.space == space)
-        .ok_or_else(|| ApiError::not_found("lần nhập này đã đóng; hãy chọn lại file"))?;
+        .ok_or_else(|| ApiError::not_found("this import is closed; choose the file again"))?;
     Ok((at, plans[at].1.clone()))
 }
 
@@ -267,7 +267,7 @@ async fn read(ctx: Ctx, params: ReadSources) -> Result<ImportPlan, ApiError> {
     };
     let plan = tokio::select! {
         biased;
-        () = stop.stopped() => Err(ApiError::refused("đã hủy")),
+        () = stop.stopped() => Err(ApiError::refused("canceled")),
         plan = work => plan,
     };
     imports.finish(&params.id, &stop);
@@ -294,7 +294,7 @@ async fn options(ctx: Ctx, params: ChooseOptions) -> Result<ImportFile, ApiError
     let next = imports.put_row(&params.id, &space, row)?;
     ctx.files(move |files| Ok(view::one(&next, &params.file, files)))
         .await?
-        .ok_or_else(|| ApiError::not_found("file này không còn trong lần nhập"))
+        .ok_or_else(|| ApiError::not_found("this file is no longer part of the import"))
 }
 
 #[derive(Deserialize, TS)]

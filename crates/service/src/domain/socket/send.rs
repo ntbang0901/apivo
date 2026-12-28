@@ -65,7 +65,7 @@ pub(super) async fn send(ctx: Ctx, params: SendSocket) -> Result<SentMessage, Ap
     let max = max_mb(&lock(&session.state).view.doc);
     if max > 0 && data.len() > bytes_of(max) {
         return Err(ApiError::invalid(format!(
-            "tin {} MB lớn hơn mức {max} MB nên không gửi. Tăng cỡ tin lớn nhất ở Cài đặt",
+            "a {} MB message is over the {max} MB limit, so it was not sent. Raise the maximum message size in Settings",
             megabytes(data.len())
         )));
     }
@@ -78,7 +78,7 @@ pub(super) async fn send(ctx: Ctx, params: SendSocket) -> Result<SentMessage, Ap
         false => link.handle.text(text).await,
     };
     if sent.is_err() {
-        session.log.mark(seq, "không gửi được");
+        session.log.mark(seq, "could not be sent");
         return Err(not_connected());
     }
     Ok(SentMessage {

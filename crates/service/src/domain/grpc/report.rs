@@ -114,8 +114,9 @@ pub(super) fn hinted(report: &SendReport) -> Option<Outcome> {
     } else if message == NO_REFLECTION || message.starts_with(NO_METHOD) {
         Hint::Definition
     } else {
-        let (_, names) = message.split_once("sai tên miền: chứng chỉ cấp cho ")?;
-        let (names, _) = names.split_once(", không phải ")?;
+        let (_, names) =
+            message.split_once("host name mismatch: the certificate is issued for ")?;
+        let (names, _) = names.split_once(", not ")?;
         // Tên dạng `*.máy` không phải thứ điền vào được để kiểm.
         let mut names = names.split(", ").filter(|name| !name.contains(['*', '…']));
         Hint::ServerName(names.next()?.to_owned())
@@ -137,7 +138,8 @@ mod tests {
     use crate::domain::request::Failure;
 
     fn suggested(names: &str) -> Option<Hint> {
-        let message = format!("sai tên miền: chứng chỉ cấp cho {names}, không phải 10.0.0.1");
+        let message =
+            format!("host name mismatch: the certificate is issued for {names}, not 10.0.0.1");
         let report = SendReport {
             error: Some(Failure::not_sent(&message)),
             ..SendReport::default()

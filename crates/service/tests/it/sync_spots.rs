@@ -68,7 +68,11 @@ async fn each_place_takes_its_own_side() {
     let taken = json!([trace["key"]]);
     let mixing = json!({ "question": question["id"], "other": taken, "reveal": false });
     let mixed = an.call("sync.mixed", mixing).await;
-    assert_eq!(item(&an, &one).await["doc"], kept, "xem trước không ghi gì");
+    assert_eq!(
+        item(&an, &one).await["doc"],
+        kept,
+        "a preview writes nothing"
+    );
     let answered = an
         .call(
             "sync.answer",

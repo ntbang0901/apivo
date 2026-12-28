@@ -212,7 +212,7 @@ async fn a_cookie_file_goes_out_and_comes_back() {
 
     fs::write(&path, "không phải cookie").unwrap();
     let error = bench.fails("cookies.import", json!({ "path": path })).await;
-    assert!(error.message.contains("dòng 1"), "{}", error.message);
+    assert!(error.message.contains("line 1"), "{}", error.message);
     fs::write(&path, [0xff, 0xfe, 0]).unwrap();
     bench.fails("cookies.import", json!({ "path": path })).await;
 }

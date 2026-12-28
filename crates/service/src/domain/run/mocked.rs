@@ -22,7 +22,7 @@ impl Mocked {
         for wanted in mocks {
             if wanted.url.trim().is_empty() {
                 return Err(ApiError::refused(
-                    "hãy ghi địa chỉ gốc mà mock trả lời thay",
+                    "enter the base address the mock answers for",
                 ));
             }
             let token = s1post_mock::running::new_token();
@@ -32,7 +32,7 @@ impl Mocked {
             if !scenario.is_empty() {
                 if !opened.live.plan().has_scenario(scenario) {
                     return Err(ApiError::refused(format!(
-                        "mock \"{}\" không có kịch bản \"{scenario}\"",
+                        "mock \"{}\" has no scenario \"{scenario}\"",
                         opened.name
                     )));
                 }
@@ -70,14 +70,14 @@ fn detour(up: &Up, scopes: &Scopes) -> Result<Detour, ApiError> {
     let text = substitute(&up.url, &lookup, &mut missing);
     if let Some(name) = missing.first() {
         return Err(ApiError::refused(format!(
-            "biến {name} trong địa chỉ \"{}\" chưa có giá trị, nên không biết trỏ địa chỉ nào vào mock",
+            "variable {name} in the address \"{}\" has no value, so it is unclear which address to point at the mock",
             up.url
         )));
     }
     let url = UrlDef::parse(&text)
         .to_wire(Encoding::Standard)
         .map_err(|error| {
-            ApiError::refused(format!("địa chỉ \"{}\" không đọc được: {error}", up.url))
+            ApiError::refused(format!("cannot read the address \"{}\": {error}", up.url))
         })?;
     let port = up.mock.live.port();
     Ok(Detour {

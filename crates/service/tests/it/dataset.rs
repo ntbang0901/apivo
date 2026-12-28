@@ -206,13 +206,13 @@ async fn a_statement_that_writes_is_refused_and_a_typo_is_located() {
     let refused = run("DELETE FROM khach").await;
     assert_eq!(
         refused.message,
-        "dataset chỉ đọc được, câu này sẽ sửa dữ liệu"
+        "datasets are read-only, this statement would change data"
     );
     let typo = run("SELECT tenn FROM khach").await;
     let trouble = &typo.detail.unwrap()["trouble"];
     assert_eq!(trouble["at"], 7);
     assert!(
-        typo.message.ends_with("Có phải ten không?"),
+        typo.message.ends_with("Did you mean ten?"),
         "{}",
         typo.message
     );
@@ -259,7 +259,10 @@ async fn a_result_is_written_to_the_format_asked_for() {
             json!({ "result": answer["result"], "from": 0, "count": 1 }),
         )
         .await;
-    assert_eq!(gone.message, "kết quả này đã bỏ, hãy chạy lại câu");
+    assert_eq!(
+        gone.message,
+        "this result was discarded; run the query again"
+    );
 }
 
 #[tokio::test]
@@ -323,8 +326,8 @@ async fn datasets_with_a_lost_or_blocked_file_are_listed_without_opening_them() 
         .collect();
     assert_eq!(told.len(), 2, "{told:?}");
     let said = |id: &str| told.iter().find(|one| one.0 == id).unwrap().1;
-    assert!(said(&lost).contains("không thấy file datasets/files/khong-co.csv"));
-    assert!(said(&blocked).contains("chưa được cho đọc"));
+    assert!(said(&lost).contains("cannot find the file datasets/files/khong-co.csv"));
+    assert!(said(&blocked).contains("has not been allowed"));
 }
 
 #[tokio::test]
@@ -355,7 +358,7 @@ async fn the_yaml_text_is_saved_as_typed_and_a_wrong_line_is_named() {
             json!({ "id": id, "text": broken, "revision": read["revision"] }),
         )
         .await;
-    assert!(error.message.starts_with("dòng "), "{}", error.message);
+    assert!(error.message.starts_with("line "), "{}", error.message);
 
     let commented = format!("# ghi chú\n{text}");
     bench
@@ -490,7 +493,7 @@ async fn cancelled_generation_leaves_no_file_behind() {
     };
     let (error, _) = tokio::join!(bench.fails("dataset.generate", ask), cancel);
 
-    assert_eq!(error.message, "đã hủy");
+    assert_eq!(error.message, "canceled");
     let left = fs::read_dir(bench.root().join("datasets/files")).unwrap();
     assert_eq!(left.count(), 0);
 }
@@ -525,7 +528,7 @@ async fn the_sample_dataset_is_ready_to_query() {
     let answer = bench
         .call(
             "dataset.query",
-            json!({ "id": made["id"], "what": { "view": "khách Hà Nội" }, "job": "j" }),
+            json!({ "id": made["id"], "what": { "view": "London customers" }, "job": "j" }),
         )
         .await;
 

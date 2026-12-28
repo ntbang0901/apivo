@@ -86,7 +86,7 @@ impl KeystoreFailure {
             .into_iter()
             .find_map(|prefix| Some(reason.split_once(prefix)?.1))?;
         let (store, rest) = start.split_once('"')?;
-        let (_, item) = rest.split_once("mục \"")?;
+        let (_, item) = rest.split_once("item \"")?;
         let end = [item.find("\": "), item.find("\". ")];
         let item = &item[..end.into_iter().flatten().min()?];
         Some(Self {
@@ -175,11 +175,11 @@ impl Failure {
             message: reason.into(),
             hint: match kind {
                 FailureKind::OutsideFile => Some(
-                    "Chuyển file vào thư mục của workspace, hoặc cho phép gửi file nằm ngoài."
+                    "Move the file into the workspace directory, or allow sending files from outside it."
                         .into(),
                 ),
                 FailureKind::Token if reason.starts_with(NO_TOKEN) => {
-                    Some("Request và response của bước lấy token nằm trong console.".into())
+                    Some("The request and response of the token step are in the console.".into())
                 }
                 _ => None,
             },
@@ -201,7 +201,7 @@ impl Failure {
             kind: FailureKind::CertificateFile,
             code: "NOT_SENT".into(),
             message: reason,
-            hint: Some("Sửa lại đường dẫn hoặc mật khẩu của file ở trang Chứng chỉ.".into()),
+            hint: Some("Fix the file path or password on the Certificates page.".into()),
             barred: None,
             keystore: None,
         }
@@ -217,9 +217,9 @@ fn kind(error: &HttpError) -> FailureKind {
         HttpError::Connect { .. } => FailureKind::Connect,
         // Mã EPROTO dùng chung cho nhiều lỗi TLS, nên phải đọc cả câu.
         HttpError::Tls { reason, .. } => match code {
-            _ if reason.contains("không nói TLS") => FailureKind::NotTls,
+            _ if reason.contains("does not speak TLS") => FailureKind::NotTls,
             _ if code != "EPROTO" => FailureKind::Certificate,
-            _ if reason.contains("chứng chỉ client") => FailureKind::ClientCertificate,
+            _ if reason.contains("client certificate") => FailureKind::ClientCertificate,
             _ => FailureKind::Tls,
         },
         // Chỉ đường đồng bộ ghim chứng chỉ, request của người dùng thì không.
@@ -257,16 +257,16 @@ fn kind_of_reason(reason: &str) -> FailureKind {
         FailureKind::KeystoreSignIn
     } else if reason.contains(keystore::FETCH_FAILED) {
         FailureKind::Keystore
-    } else if reason.contains("chưa trả lời: ") {
+    } else if reason.contains("unanswered: ") {
         FailureKind::Unanswered
     } else if reason.starts_with(LOGIN_NEEDED) {
         FailureKind::LoginNeeded
     } else if reason.starts_with(NO_TOKEN) || reason.starts_with(NO_KEYS) {
         FailureKind::Token
-    } else if reason.contains(" nằm ngoài thư mục làm việc ") {
+    } else if reason.contains(" is outside the working directory ") {
         FailureKind::OutsideFile
-    } else if reason.contains("không mở được file ")
-        || reason.contains(" là thư mục, không phải file")
+    } else if reason.contains("could not open file ")
+        || reason.contains(" is a directory, not a file")
     {
         FailureKind::File
     } else if reason.contains("URL") {
@@ -279,33 +279,37 @@ fn kind_of_reason(reason: &str) -> FailureKind {
 fn hint(kind: FailureKind, error: &HttpError) -> Option<&'static str> {
     Some(match kind {
         FailureKind::Dns => {
-            "Kiểm tra tên miền có gõ đúng không, và máy có đang nối mạng hay VPN không."
+            "Check that the domain is spelled correctly and that the machine is online or connected to the VPN."
         }
         FailureKind::Connect if error.code() == "ECONNREFUSED" => {
-            "Kiểm tra server đã chạy chưa và số cổng có đúng không."
+            "Check that the server is running and the port is right."
         }
-        FailureKind::Connect => "Không tới được máy chủ. Kiểm tra mạng, VPN, tường lửa và proxy.",
+        FailureKind::Connect => {
+            "Could not reach the server. Check the network, VPN, firewall and proxy."
+        }
         FailureKind::Certificate => {
-            "Nếu tin server này, có thể bỏ kiểm tra chứng chỉ cho riêng request, hoặc thêm CA đã cấp nó."
+            "If you trust this server, turn off certificate verification for this request, or add the CA that issued it."
         }
-        FailureKind::NotTls => "Server này có vẻ không dùng TLS. Thử đổi https:// thành http://.",
-        FailureKind::Tls => "Xem lại phiên bản TLS và bộ mã trong mục Cài đặt của request.",
+        FailureKind::NotTls => {
+            "This server does not seem to use TLS. Try http:// instead of https://."
+        }
+        FailureKind::Tls => "Check the TLS version and cipher suites in the request's Settings.",
         FailureKind::ClientCertificate => {
-            "Thêm chứng chỉ client cho địa chỉ này ở trang Chứng chỉ."
+            "Add a client certificate for this address on the Certificates page."
         }
-        FailureKind::Proxy => "Xem lại proxy trong Cài đặt.",
+        FailureKind::Proxy => "Check the proxy in Settings.",
         FailureKind::Timeout => match error {
             HttpError::Timeout {
                 connecting: true, ..
-            } => "Chưa nối được tới máy chủ. Kiểm tra địa chỉ, cổng, VPN và tường lửa.",
-            _ => "Server trả lời chậm hơn giới hạn đang đặt.",
+            } => "Could not connect to the server. Check the address, port, VPN and firewall.",
+            _ => "The server took longer to answer than the current limit.",
         },
         FailureKind::Redirects => {
-            "Server chuyển hướng vòng quanh. Tắt tự chuyển hướng để xem từng bước."
+            "The server redirects in a loop. Turn off automatic redirects to see each step."
         }
-        FailureKind::Protocol => "Có thể chấp nhận response sai chuẩn cho riêng request này.",
-        FailureKind::Closed => "Thử gửi lại. Nếu vẫn vậy, xem log của server.",
-        FailureKind::BodyTooLarge => "Tăng giới hạn dung lượng response trong Cài đặt.",
+        FailureKind::Protocol => "You can accept non-standard responses for this request.",
+        FailureKind::Closed => "Try sending again. If it keeps happening, check the server log.",
+        FailureKind::BodyTooLarge => "Raise the response size limit in Settings.",
         _ => return None,
     })
 }
@@ -355,14 +359,20 @@ mod tests {
             (dns, K::Dns),
             (connect("a.vn:1"), K::Connect),
             (connect("proxy http://p:1"), K::Proxy),
-            (tls("tự ký (DEPTH_ZERO_SELF_SIGNED_CERT)"), K::Certificate),
             (
-                tls("sai tên (ERR_TLS_CERT_ALTNAME_INVALID)"),
+                tls("self-signed (DEPTH_ZERO_SELF_SIGNED_CERT)"),
                 K::Certificate,
             ),
-            (tls("cổng này không nói TLS (EPROTO)"), K::NotTls),
-            (tls("server đòi chứng chỉ client [x]"), K::ClientCertificate),
-            (tls("server đóng kết nối"), K::Tls),
+            (
+                tls("wrong name (ERR_TLS_CERT_ALTNAME_INVALID)"),
+                K::Certificate,
+            ),
+            (tls("this port does not speak TLS (EPROTO)"), K::NotTls),
+            (
+                tls("the server requires a client certificate [x]"),
+                K::ClientCertificate,
+            ),
+            (tls("the server closed the connection"), K::Tls),
             (proxy, K::Proxy),
             (
                 HttpError::Timeout {
@@ -376,9 +386,9 @@ mod tests {
             (HttpError::Closed, K::Closed),
             (HttpError::BodyTooLarge { limit: 1 }, K::BodyTooLarge),
             (HttpError::HeadersTooLarge { limit: 1 }, K::HeadersTooLarge),
-            (invalid("URL thiếu tên miền (ERR_INVALID_URL)"), K::Url),
+            (invalid("the URL has no host (ERR_INVALID_URL)"), K::Url),
             (
-                invalid("tên header sai (ERR_INVALID_HTTP_TOKEN)"),
+                invalid("invalid header name (ERR_INVALID_HTTP_TOKEN)"),
                 K::Header,
             ),
             (invalid("method sai (ERR_INVALID_HTTP_TOKEN)"), K::Invalid),
@@ -393,8 +403,8 @@ mod tests {
     #[test]
     fn the_store_and_item_are_read_back_from_the_reason() {
         for reason in [
-            "chưa đăng nhập kho \"Vault\" nên chưa lấy được mục \"khóa \"a\"\". Đăng nhập rồi gửi lại",
-            "chưa lấy được giá trị từ kho \"Vault\" cho mục \"khóa \"a\"\": không có secret",
+            "not signed in to store \"Vault\", needed for item \"khóa \"a\"\". Sign in and send again",
+            "could not get the value from store \"Vault\" for item \"khóa \"a\"\": no such secret",
         ] {
             let found = Failure::not_sent(reason).keystore.unwrap();
             assert_eq!(
@@ -403,7 +413,7 @@ mod tests {
                 "{reason}"
             );
         }
-        assert_eq!(Failure::not_sent("URL trống").keystore, None);
+        assert_eq!(Failure::not_sent("the URL is empty").keystore, None);
     }
 
     #[test]
@@ -414,8 +424,8 @@ mod tests {
                 .hint
                 .unwrap()
         };
-        assert!(hint(false).contains("chậm hơn giới hạn"));
-        assert!(hint(true).contains("Chưa nối được"));
+        assert!(hint(false).contains("longer to answer than"));
+        assert!(hint(true).contains("Could not connect"));
     }
 
     #[test]
@@ -425,12 +435,12 @@ mod tests {
             source: io::ErrorKind::ConnectionRefused.into(),
         });
         assert!(
-            shown.message.contains("nghe ở cổng này"),
+            shown.message.contains("listening on this port"),
             "{}",
             shown.message
         );
         let hint = shown.hint.unwrap();
-        assert!(!hint.contains("nghe ở cổng này"), "{hint}");
+        assert!(!hint.contains("listening on this port"), "{hint}");
     }
 
     #[test]
@@ -440,7 +450,7 @@ mod tests {
         let error = SendError {
             error: HttpError::Dns {
                 host: "rat-kin.vn".into(),
-                reason: "không có".into(),
+                reason: "none".into(),
             },
             hops: vec![],
         };

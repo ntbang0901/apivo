@@ -93,7 +93,7 @@ fn socket(url: String) -> Value {
 
 fn refused(result: Result<Opened, SendReport>) -> SendReport {
     match result {
-        Ok(opened) => panic!("không được mở: {}", opened.url),
+        Ok(opened) => panic!("should not have opened: {}", opened.url),
         Err(report) => report,
     }
 }
@@ -162,7 +162,10 @@ async fn what_does_not_open_says_why() {
     let report = refused(bench.open(socket(server.url("/403")), None).await);
     assert_eq!(report.state, SendState::Failed);
     let why = report.error.unwrap().message;
-    assert!(why.contains("Xác thực") && why.contains("Origin"), "{why}");
+    assert!(
+        why.contains("Authorization") && why.contains("Origin"),
+        "{why}"
+    );
     assert_eq!(report.response.unwrap().status, 403);
     let kept = bench.ctx.app.responses().get(&report.id).unwrap();
     assert_eq!(kept.body, "không được vào".as_bytes());

@@ -74,7 +74,7 @@ pub(crate) struct Cloned {
 pub(super) async fn clone(ctx: Ctx, params: CloneWorkspace) -> Result<Cloned, ApiError> {
     let url = params.url.trim().to_owned();
     if url.is_empty() || url.starts_with('-') {
-        return Err(ApiError::invalid("địa chỉ Git chưa đúng"));
+        return Err(ApiError::invalid("the Git address is not valid"));
     }
     let path = place::expand(&params.path)?;
     let stop = ctx.app.clones().begin(&params.job);
@@ -104,12 +104,12 @@ fn fetch(
 ) -> Result<Cloned, ApiError> {
     if !place::is_empty(path) {
         return Err(ApiError::refused(format!(
-            "{} đã có file bên trong. Hãy chọn một thư mục trống hoặc chưa có",
+            "{} already has files in it. Choose a directory that is empty or does not exist",
             path.display()
         )));
     }
     let failed = |error: std::io::Error| {
-        ApiError::refused(format!("không ghi được vào {}: {error}", path.display()))
+        ApiError::refused(format!("could not write to {}: {error}", path.display()))
     };
     let parent = path.parent().unwrap_or(path);
     fs::create_dir_all(parent).map_err(failed)?;
@@ -152,7 +152,7 @@ fn run(app: &App, job: &str, url: &str, to: &Path, stop: &AtomicBool) -> Result<
         .spawn()
         .map_err(|error| {
             ApiError::refused(format!(
-                "không chạy được lệnh git trên máy này ({error}). Hãy cài Git rồi thử lại"
+                "could not run git on this machine ({error}). Install Git and try again"
             ))
         })?;
     let reader = child.stderr.take().map(|output| {
@@ -163,7 +163,7 @@ fn run(app: &App, job: &str, url: &str, to: &Path, stop: &AtomicBool) -> Result<
         if stop.load(Ordering::Relaxed) {
             let _ = child.kill();
             let _ = child.wait();
-            return Err(ApiError::refused("đã dừng lấy về"));
+            return Err(ApiError::refused("clone canceled"));
         }
         match child.try_wait() {
             Ok(Some(status)) => break status,
@@ -239,25 +239,25 @@ fn explain(said: &str) -> String {
         "Authentication failed",
         "Permission denied (publickey",
     ]) {
-        "Git không đăng nhập được. Hãy mở terminal, lấy repo này một lần bằng `git clone` để đăng nhập, \
-         rồi thử lại"
+        "Git could not sign in. Open a terminal and run `git clone` on this repository once to sign in, \
+                  then try again"
     } else if has(&["Host key verification failed"]) {
-        "máy này chưa từng nối tới server đó. Hãy mở terminal và nối một lần bằng `ssh` để xác nhận, \
-         rồi thử lại"
+        "this machine has never connected to that server. Open a terminal and connect once with `ssh` to confirm it, \
+                  then try again"
     } else if has(&[
         "not found",
         "does not exist",
         "does not appear to be a git repository",
     ]) {
-        "không thấy repo ở địa chỉ này, hoặc tài khoản của bạn không được xem nó"
+        "there is no repository at this address, or your account cannot see it"
     } else if has(&[
         "Could not resolve host",
         "unable to access",
         "Connection refused",
     ]) {
-        "không nối được tới server chứa repo"
+        "could not reach the server holding the repository"
     } else {
-        "Git không lấy được repo này"
+        "Git could not clone this repository"
     };
     let reason = said
         .lines()

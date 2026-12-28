@@ -112,7 +112,7 @@ async fn move_to(ctx: Ctx, params: Transfer) -> Result<Transferred, ApiError> {
     let (source, target) = ends(&ctx, &params).await?;
     if source.space()?.root == target.space()?.root {
         return Err(ApiError::invalid(
-            "các phần tử này đang ở chính workspace đó",
+            "these items are already in that workspace",
         ));
     }
     let load = pack(&source, &params).await?;
@@ -223,7 +223,7 @@ fn all_readable(files: &Workspace, id: &str) -> Result<(), StoreError> {
     let entry = files.get(id)?;
     if entry.problem.is_some() {
         return Err(StoreError::Refused(format!(
-            "file của “{}” đang có lỗi nên chưa chuyển được; hãy sửa file {} trước",
+            "the file of “{}” is broken, so it cannot be moved yet; fix {} first",
             entry.doc.name(),
             entry.path.display()
         )));

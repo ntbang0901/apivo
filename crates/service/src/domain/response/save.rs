@@ -37,7 +37,7 @@ async fn save(ctx: Ctx, params: SaveResponse) -> Result<(), ApiError> {
     let write = move || {
         let mut parts: Vec<Vec<u8>> = head.map(String::into_bytes).into_iter().collect();
         let failed =
-            |error| ApiError::refused(format!("không ghi được {}: {error}", path.display()));
+            |error| ApiError::refused(format!("could not write {}: {error}", path.display()));
         let mut write = |body: &[u8]| {
             if parts.is_empty() {
                 return std::fs::write(&path, body).map_err(failed);

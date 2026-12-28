@@ -116,7 +116,7 @@ struct LinkMany {
 async fn link_many(ctx: Ctx, params: LinkMany) -> Result<(), ApiError> {
     if params.items.len() > MOST {
         return Err(ApiError::invalid(format!(
-            "mỗi lượt thêm nhiều nhất {MOST} mục"
+            "at most {MOST} items can be added at a time"
         )));
     }
     let domains = clean_domains(&params.domains.unwrap_or_default())?;

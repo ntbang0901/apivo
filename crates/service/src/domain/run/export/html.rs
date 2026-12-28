@@ -37,9 +37,9 @@ pub(super) fn write(source: &Source<'_>, out: &mut impl Write) -> Written {
         "elapsed": entry.elapsed,
         "end": entry.state,
         "cutOff": match entry.state {
-            RunState::TimedOut => Some("lần chạy hết giờ, chưa chạy hết"),
+            RunState::TimedOut => Some("the run timed out before finishing"),
             RunState::Stopped | RunState::Interrupted | RunState::Running => {
-                Some("lần chạy bị dừng giữa chừng, chưa chạy hết")
+                Some("the run was stopped before finishing")
             }
             RunState::Completed | RunState::StoppedOnFailure => None,
         },
@@ -177,7 +177,7 @@ fn sent(body: &BodyPreview) -> Vec<Value> {
             }
             vec![view]
         }
-        None => vec![json!({"omitted": "không phải là chữ"})],
+        None => vec![json!({"omitted": "not text"})],
     }
 }
 
@@ -185,7 +185,7 @@ fn received(body: Option<&[u8]>, bytes: u64) -> Value {
     let Some(body) = body else {
         return match bytes {
             0 => json!({"text": ""}),
-            _ => json!({"omitted": "không được giữ lại"}),
+            _ => json!({"omitted": "not kept"}),
         };
     };
     let (mut view, cut) = match std::str::from_utf8(body) {

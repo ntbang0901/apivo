@@ -50,7 +50,7 @@ pub(super) async fn export(ctx: Ctx, params: ExportRun) -> Result<(), ApiError> 
             run: opened(ctx, run)?,
         };
         let failed = |error: io::Error| {
-            ApiError::refused(format!("không ghi được {}: {error}", path.display()))
+            ApiError::refused(format!("could not write {}: {error}", path.display()))
         };
         // Ghi vào file bên cạnh rồi mới đổi tên, để hỏng giữa chừng không làm mất file cũ.
         let home = path.parent().unwrap_or(&path);

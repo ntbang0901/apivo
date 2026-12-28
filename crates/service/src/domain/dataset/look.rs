@@ -119,7 +119,7 @@ async fn take(ctx: Ctx, params: TakeDataFile) -> Result<DatasetTaken, ApiError> 
                 .unwrap_or_default(),
         };
         let path = keep_copy(&root, &from, &name).map_err(|error| {
-            ApiError::refused(format!("không chép được {}: {error}", from.display()))
+            ApiError::refused(format!("could not copy {}: {error}", from.display()))
         })?;
         Ok(DatasetTaken { path })
     })
@@ -142,10 +142,11 @@ async fn upload(ctx: Ctx, params: UploadDataFile) -> Result<DatasetTaken, ApiErr
     let folder = ctx.app.datasets().dropped().join(safe_name(&params.id));
     let bytes = base64::engine::general_purpose::STANDARD
         .decode(&params.data)
-        .map_err(|_| ApiError::invalid("nội dung file gửi sang bị hỏng"))?;
+        .map_err(|_| ApiError::invalid("the content of the uploaded file is damaged"))?;
     tokio::task::spawn_blocking(move || {
-        let unwritten =
-            |error: io::Error| ApiError::refused(format!("không ghi được file tạm: {error}"));
+        let unwritten = |error: io::Error| {
+            ApiError::refused(format!("could not write a temporary file: {error}"))
+        };
         fs::create_dir_all(&folder).map_err(unwritten)?;
         let path = folder.join(safe_name(&params.name));
         let mut file = fs::OpenOptions::new()
@@ -173,7 +174,7 @@ async fn trust(ctx: Ctx, params: TrustDataFile) -> Result<(), ApiError> {
     let file = resolve(&ctx.space()?.root, &params.path);
     let real = file
         .canonicalize()
-        .map_err(|_| ApiError::not_found(format!("không thấy file {}", params.path)))?;
+        .map_err(|_| ApiError::not_found(format!("cannot find the file {}", params.path)))?;
     let mut known = Trusted::read(ctx.db())?;
     if !known.contains(&real) {
         known.push(real);
@@ -372,7 +373,7 @@ async fn load(ctx: Ctx, params: LoadDatasetSource) -> Result<SourceShape, ApiErr
     let source = doc
         .source(&params.source)
         .cloned()
-        .ok_or_else(|| ApiError::not_found("dataset không còn nguồn này"))?;
+        .ok_or_else(|| ApiError::not_found("the dataset no longer has this source"))?;
     let (cache, trusted) = (ctx.dataset_cache(), ctx.trusted_files()?);
     let root = ctx.space()?.root.clone();
     let stop = ctx.app.datasets().begin(&params.job);
@@ -428,7 +429,7 @@ async fn sample(ctx: Ctx, _: Nothing) -> Result<DatasetSampled, ApiError> {
             Err(_) => Ok(fs::read(target).is_ok_and(|text| text == SAMPLE_CSV.as_bytes())),
         }
     })
-    .map_err(|error| ApiError::refused(format!("không ghi được file mẫu: {error}")))?;
+    .map_err(|error| ApiError::refused(format!("could not write the sample file: {error}")))?;
     let id = ctx
         .files(move |files| {
             let taken: Vec<&str> = files
@@ -439,8 +440,8 @@ async fn sample(ctx: Ctx, _: Nothing) -> Result<DatasetSampled, ApiError> {
                 .collect();
             let name = (1..)
                 .map(|number| match number {
-                    1 => "Khách mẫu".to_owned(),
-                    _ => format!("Khách mẫu {number}"),
+                    1 => "Sample customer".to_owned(),
+                    _ => format!("Sample customer {number}"),
                 })
                 .find(|name| !taken.contains(&name.as_str()))
                 .unwrap_or_default();
@@ -448,14 +449,14 @@ async fn sample(ctx: Ctx, _: Nothing) -> Result<DatasetSampled, ApiError> {
                 name,
                 sources: vec![SourceDoc {
                     id: new_id(),
-                    name: "khach".into(),
+                    name: "customers".into(),
                     path,
                     ..SourceDoc::default()
                 }],
                 views: vec![ViewDoc {
                     id: new_id(),
-                    name: "khách Hà Nội".into(),
-                    query: "SELECT * FROM khach\nWHERE thanh_pho = 'Hà Nội'\nORDER BY diem DESC"
+                    name: "London customers".into(),
+                    query: "SELECT * FROM customers\nWHERE city = 'London'\nORDER BY score DESC"
                         .into(),
                     ..ViewDoc::default()
                 }],

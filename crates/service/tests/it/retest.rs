@@ -79,7 +79,7 @@ async fn an_answer_that_is_gone_cannot_be_tested() {
         )
         .await;
     assert!(
-        error.message.contains("không có response"),
+        error.message.contains("has no response"),
         "{}",
         error.message
     );
@@ -91,7 +91,7 @@ async fn an_answer_that_is_gone_cannot_be_tested() {
         )
         .await;
     assert!(
-        error.message.contains("không còn trong bộ nhớ"),
+        error.message.contains("no longer in memory"),
         "{}",
         error.message
     );

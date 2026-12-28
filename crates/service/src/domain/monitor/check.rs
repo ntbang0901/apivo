@@ -125,8 +125,8 @@ pub(super) async fn problems(
     if !has_requests {
         // WebSocket và gRPC nằm trong collection nhưng không chạy cả bộ được.
         let why = match is_here {
-            true => "không có request HTTP nào để chạy trong những gì đã chọn",
-            false => "collection, folder hay request mà monitor chạy không còn nữa",
+            true => "there is no HTTP request to run in the selection",
+            false => "a collection, folder or request this monitor runs no longer exists",
         };
         found.insert(0, blocker(CheckKind::Gone, why));
     }
@@ -174,7 +174,7 @@ fn in_files(
     {
         Some(Err(_)) => found.push(blocker(
             CheckKind::Environment,
-            "môi trường đã chọn để chạy không còn nữa",
+            "the environment chosen for the run no longer exists",
         )),
         Some(Ok(entry)) => {
             if let Doc::Environment(environment) = entry.doc.as_ref()
@@ -182,7 +182,7 @@ fn in_files(
             {
                 let name = environment.name.clone();
                 let text = format!(
-                    "\"{name}\" được đánh dấu là môi trường thật, mà monitor sẽ tự gửi request tới đó"
+                    "\"{name}\" is marked as a real environment, and a monitor would send requests there on its own"
                 );
                 found.push(note(CheckKind::Careful, text, vec![name]));
             }
@@ -195,16 +195,19 @@ fn in_files(
 fn mock_problem(files: &Workspace, wanted: &RunMock) -> Option<CheckProblem> {
     let mock = files.get(&wanted.mock).ok();
     let Some((Doc::Mock(doc), entry)) = mock.map(|entry| (entry.doc.as_ref(), entry)) else {
-        let why = "mock trả lời thay cho server thật không còn nữa";
+        let why = "the mock answering instead of the real server no longer exists";
         return Some(blocker(CheckKind::Mock, why));
     };
     let scenario = wanted.scenario.trim();
     let text = if let Some(problem) = &entry.problem {
         problem.message.clone()
     } else if wanted.url.trim().is_empty() {
-        format!("chưa ghi địa chỉ gốc mà mock \"{}\" trả lời thay", doc.name)
+        format!(
+            "the base address mock \"{}\" answers for is not set",
+            doc.name
+        )
     } else if !scenario.is_empty() && doc.scenarios.iter().all(|one| one.name != scenario) {
-        format!("mock \"{}\" không có kịch bản \"{scenario}\"", doc.name)
+        format!("mock \"{}\" has no scenario \"{scenario}\"", doc.name)
     } else {
         return None;
     };

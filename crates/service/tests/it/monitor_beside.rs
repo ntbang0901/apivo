@@ -67,7 +67,7 @@ async fn a_monitor_takes_its_rows_from_a_dataset() {
     let id = monitor(&bench, every_minute("Khách giỏi", &shop, &run)).await;
 
     let problems = bench.call("monitor.check", json!({ "id": id })).await;
-    assert_eq!(problems, json!([]), "cột của dataset là giá trị của biến");
+    assert_eq!(problems, json!([]), "dataset columns are variable values");
     let point = tick(&bench, &id, 1).await;
     assert_eq!(point["outcome"], "passed", "{point}");
     assert_eq!(server.trail(), "/k/007 /k/008");
@@ -75,7 +75,11 @@ async fn a_monitor_takes_its_rows_from_a_dataset() {
     bench.call("item.remove", json!({ "ids": [dataset] })).await;
     let problems = bench.call("monitor.check", json!({ "id": id })).await;
     assert_eq!(problems[0]["kind"], "data", "{problems}");
-    assert_eq!(problems[0]["item"], Value::Null, "không còn gì để mở");
+    assert_eq!(
+        problems[0]["item"],
+        Value::Null,
+        "there is nothing left to open"
+    );
     let point = tick(&bench, &id, 2).await;
     assert_eq!(point["outcome"], "blocked", "{point}");
     assert!(
@@ -200,7 +204,7 @@ async fn a_script_reading_the_cookies_of_another_site_needs_a_lasting_permission
     let point = tick(&bench, &id, 1).await;
     assert_eq!(point["outcome"], "blocked", "{point}");
     let note = point["note"].as_str().unwrap();
-    assert!(note.contains("cookie của khac.test"), "{note}");
+    assert!(note.contains("cookies of khac.test"), "{note}");
 
     doc.as_object_mut().unwrap().remove("kind");
     let mut events = bench.app.events();
@@ -313,11 +317,7 @@ async fn git_offers_the_file_of_a_monitor_like_everything_else_the_app_writes() 
     );
     let check = json!({ "keys": [change["key"]] });
     let check = kit.bench.call("scan.commit", check).await;
-    assert_eq!(
-        check["findings"],
-        json!([]),
-        "ID của monitor không phải khóa"
-    );
+    assert_eq!(check["findings"], json!([]), "the monitor ID is not a key");
     let details = json!({ "id": kit.bench.workspace });
     let details = kit.bench.call("workspace.details", details).await;
     assert_eq!(details["changes"], 1, "{details}");

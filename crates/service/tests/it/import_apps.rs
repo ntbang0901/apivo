@@ -108,7 +108,7 @@ async fn what_other_apps_left_on_this_machine_is_found_and_imported() {
     let tree = bench.call("workspace.tree", json!({})).await;
     let names = tree["nodes"].to_string();
     for name in ["Trên máy", "Tên mới", "Trong repo"] {
-        assert!(names.contains(name), "thiếu {name}: {names}");
+        assert!(names.contains(name), "missing {name}: {names}");
     }
     // Không app nào bị ghi thêm vào thư mục của nó.
     assert_eq!(fs::read_dir(&thunder).unwrap().count(), 3);
@@ -200,9 +200,6 @@ async fn no_secret_of_an_imported_file_reaches_a_workspace_file() {
         "khoa-viet-thang-trong-file-23",
         "mat-khau-rieng-tu-61",
     ] {
-        assert!(
-            !written.contains(secret),
-            "{secret} nằm trong file workspace"
-        );
+        assert!(!written.contains(secret), "{secret} is in a workspace file");
     }
 }

@@ -97,7 +97,7 @@ fn read(path: &Path) -> Result<(String, Snapshot), ApiError> {
     let variables = parse(&bytes).map_err(|error| {
         let line = error
             .at
-            .map(|(line, _)| format!("dòng {line}: "))
+            .map(|(line, _)| format!("line {line}: "))
             .unwrap_or_default();
         ApiError::refused(format!("{line}{}", error.message))
     })?;
@@ -107,7 +107,7 @@ fn read(path: &Path) -> Result<(String, Snapshot), ApiError> {
 fn parse(bytes: &[u8]) -> Result<Vec<VariableDoc>, Unreadable> {
     let format = formats()
         .find(|format| format.id() == DOTENV)
-        .ok_or_else(|| Unreadable::new("không đọc được file .env"))?;
+        .ok_or_else(|| Unreadable::new("could not read the .env file"))?;
     let source = Source {
         name: ".env",
         bytes,
@@ -230,7 +230,7 @@ async fn compare(ctx: &Ctx, environment: String) -> Result<Compared, ApiError> {
     let ctx = ctx.clone();
     tokio::task::spawn_blocking(move || {
         let (file, old) = saved(&ctx, &environment)?
-            .ok_or_else(|| ApiError::not_found("environment này không theo dõi file .env nào"))?;
+            .ok_or_else(|| ApiError::not_found("this environment does not follow a .env file"))?;
         let (stamp, now) = read(Path::new(&file.path))?;
         let is_secret = |name: &str, value: &str| {
             let known = layer.variables.iter().find(|one| one.name == name);

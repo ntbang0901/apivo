@@ -340,5 +340,5 @@ async fn the_console_can_be_saved() {
     assert_eq!(std::fs::read_to_string(&path).unwrap(), "dòng một\n🙂");
     let bad = json!({ "path": bench.data_dir(), "text": "" });
     let error = bench.fails("console.save", bad).await;
-    assert!(error.message.starts_with("không ghi được"));
+    assert!(error.message.starts_with("could not write"));
 }

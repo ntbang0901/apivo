@@ -40,8 +40,8 @@ pub(crate) fn datasets_through(
 ) -> Arc<dyn Datasets> {
     let (find_in, cache_of, trusting) = (now.clone(), now.clone(), now);
     let find = move |wanted: &str| {
-        let ctx = find_in().ok_or("app đã tắt")?;
-        let space = ctx.space.clone().ok_or("workspace đã đóng")?;
+        let ctx = find_in().ok_or("the app has quit")?;
+        let space = ctx.space.clone().ok_or("the workspace is closed")?;
         let root = space.root.clone();
         space
             .edit(&ctx.app, |files| {
@@ -74,18 +74,18 @@ fn shown<'a>(
     let entry =
         chosen(entries, wanted, |entry| (&entry.id, entry.doc.name())).map_err(
             |same| match same.len() {
-                0 => format!("không có dataset nào tên {wanted}"),
-                _ => format!("có nhiều dataset tên {wanted}, hãy dùng ID"),
+                0 => format!("no dataset is named {wanted}"),
+                _ => format!("several datasets are named {wanted}; use the ID"),
             },
         )?;
     if let Some(problem) = &entry.problem {
         return Err(format!(
-            "file dataset {wanted} đang hỏng: {}",
+            "the file of dataset {wanted} is broken: {}",
             problem.message
         ));
     }
     match entry.doc.as_ref() {
         Doc::Dataset(doc) => Ok((entry.id.clone(), (**doc).clone())),
-        _ => Err(format!("{wanted} không phải dataset")),
+        _ => Err(format!("{wanted} is not a dataset")),
     }
 }

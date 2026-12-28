@@ -100,6 +100,6 @@ mod tests {
         });
         let error = route.call(ctx, Value::Null).await.unwrap_err();
         assert_eq!(error.code, ErrorCode::Internal);
-        assert!(error.message.contains("nhật ký"), "{}", error.message);
+        assert!(error.message.contains("log"), "{}", error.message);
     }
 }

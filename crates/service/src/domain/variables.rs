@@ -361,7 +361,7 @@ fn variables_of(files: &Workspace, scope: &str) -> Result<(Doc, Vec<VariableDoc>
 }
 
 fn no_variables() -> StoreError {
-    StoreError::Refused("phần tử này không có biến".into())
+    StoreError::Refused("this item has no variables".into())
 }
 
 /// Dòng đang có hiệu lực trong các dòng cùng tên, tức dòng cuối cùng không bị tắt.

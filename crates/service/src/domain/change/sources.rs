@@ -27,7 +27,7 @@ pub(super) enum Point {
 
 impl Point {
     pub fn parse(reference: &str) -> Result<Self, ApiError> {
-        let wrong = || ApiError::invalid("mốc lịch sử không đúng");
+        let wrong = || ApiError::invalid("the history point is not valid");
         match reference.split_once(':').ok_or_else(wrong)? {
             ("local", id) => id.parse().map(Self::Local).map_err(|_| wrong()),
             ("git", id) if !id.is_empty() && id.chars().all(|c| c.is_ascii_hexdigit()) => {
@@ -336,7 +336,7 @@ impl<'a> History<'a> {
     }
 
     pub fn version(&self, item: &str, point: &Point) -> Result<Version, ApiError> {
-        let gone = || ApiError::not_found("bản này không còn trong lịch sử");
+        let gone = || ApiError::not_found("this version is no longer in history");
         match point {
             Point::Local(id) => {
                 let rows = self.rows()?;
@@ -469,7 +469,7 @@ impl<'a> History<'a> {
         let repo = self
             .repo
             .as_ref()
-            .ok_or_else(|| ApiError::refused("workspace này không còn nằm trong repo Git"))?;
+            .ok_or_else(|| ApiError::refused("this workspace is no longer in a Git repository"))?;
         let mut args = vec!["ls-tree", "-r", "-z", "--name-only", sha, "--"];
         args.extend(Workspace::ITEM_PATHS);
         let listed = repo.git.run(&args, s1post_git::Limit::default())?;

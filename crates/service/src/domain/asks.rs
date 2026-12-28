@@ -305,19 +305,19 @@ fn unanswered(about: &AskAbout) -> String {
     match about {
         AskAbout::Questions { request, questions } => {
             let names: Vec<&str> = questions.iter().map(|one| one.name.as_str()).collect();
-            format!("{request} hỏi {} lúc gửi", names.join(", "))
+            format!("{request} asks for {} when sending", names.join(", "))
         }
         AskAbout::SignIn {
             store_name, item, ..
         } => keystore::signed_out(store_name, item),
-        AskAbout::Unlock { name } => format!("két đang khóa nên chưa lấy được \"{name}\""),
+        AskAbout::Unlock { name } => format!("the vault is locked, so \"{name}\" is not available"),
         AskAbout::Script { place, names, .. } => format!(
-            "script của \"{place}\" chưa được luôn cho phép dùng \"{}\" trong két",
+            "the script of \"{place}\" is not yet always allowed to use \"{}\" from the vault",
             names.first().map(String::as_str).unwrap_or_default()
         ),
         AskAbout::Cookies { place, host, .. } => {
             format!(
-                "script của \"{place}\" chưa được luôn cho phép đọc cookie của {host}. Mở app, gửi request đó rồi chọn Luôn cho phép"
+                "the script of \"{place}\" is not yet always allowed to read cookies of {host}. Open the app, send that request and choose Always allow"
             )
         }
     }

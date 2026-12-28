@@ -50,7 +50,7 @@ const LARGEST: u64 = 32 * 1024 * 1024;
 
 pub(super) async fn find(ctx: Ctx, params: FindData) -> Result<FoundData, ApiError> {
     let home = ctx.app.home();
-    let (home, given) = home.ok_or_else(|| ApiError::refused("không biết thư mục nhà ở đâu"))?;
+    let (home, given) = home.ok_or_else(|| ApiError::refused("the home directory is unknown"))?;
     let found = tokio::task::spawn_blocking(move || {
         let system = System::current(home, given);
         search(&system, params.app, params.look)

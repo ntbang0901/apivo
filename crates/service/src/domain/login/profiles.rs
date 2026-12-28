@@ -20,7 +20,7 @@ pub(super) struct AwsProfileView {
 
 pub(super) async fn profiles(ctx: Ctx, _: Nothing) -> Result<Vec<AwsProfileView>, ApiError> {
     let directory = ctx.app.aws();
-    let directory = directory.ok_or_else(|| ApiError::refused("không tìm thấy thư mục nhà"))?;
+    let directory = directory.ok_or_else(|| ApiError::refused("cannot find the home directory"))?;
     let found = list_aws_profiles(&directory);
     let found = found.map_err(|error| ApiError::refused(error.to_string()))?;
     Ok(found.into_iter().map(AwsProfileView::from).collect())

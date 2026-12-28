@@ -149,12 +149,12 @@ async fn a_copy_gets_a_name_that_is_still_free() {
         let node = bench.node(copy["id"].as_str().unwrap()).await;
         names.push(node["name"].clone());
     }
-    assert_eq!(names, ["Xem (bản sao)", "Xem (bản sao 2)"]);
+    assert_eq!(names, ["Xem (copy)", "Xem (copy 2)"]);
 
     let unnamed = bench.add(Some(&shop), request("", "http://a.test")).await;
     let copy = bench.call("item.duplicate", json!({ "id": unnamed })).await;
     let node = bench.node(copy["id"].as_str().unwrap()).await;
-    assert_eq!(node["name"], "(bản sao)");
+    assert_eq!(node["name"], "(copy)");
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -174,7 +174,7 @@ async fn a_copy_takes_what_is_typed_but_not_yet_saved() {
     let copy = bench.call("item.duplicate", params).await;
     let copy = copy["id"].as_str().unwrap();
     let doc = bench.call("item.read", json!({ "id": copy })).await["doc"].clone();
-    assert_eq!(doc["name"], "Xem đơn (bản sao)");
+    assert_eq!(doc["name"], "Xem đơn (copy)");
     assert_eq!(doc["url"], "http://a.test/mới");
 
     // Nằm trong folder được nhân bản cũng vậy, và tên đã đổi mà chưa lưu vẫn là tên của nó.
@@ -292,7 +292,7 @@ async fn what_a_request_receives_from_above_is_told_level_by_level() {
 
     let levels = bench.call("item.lineage", json!({ "id": orders })).await;
     let [folder, collection] = levels.as_array().unwrap().as_slice() else {
-        panic!("phải có hai cấp: {levels}");
+        panic!("two levels are required: {levels}");
     };
     assert_eq!(folder["id"], json!(orders));
     assert_eq!(folder["kind"], "folder");

@@ -103,7 +103,7 @@ pub(crate) async fn rows(bench: &Bench, run: i64, count: usize) -> Vec<Value> {
         }
         tokio::time::sleep(Duration::from_millis(25)).await;
     }
-    panic!("nhật ký không đủ {count} dòng");
+    panic!("the log does not have {count} rows");
 }
 
 /// Mock đọc lại file ngay sau khi có thay đổi, nhưng không trong chính lời gọi lưu.
@@ -114,7 +114,7 @@ async fn until(port: u64, path: &str, wanted: &str) {
         }
         tokio::time::sleep(Duration::from_millis(25)).await;
     }
-    panic!("mock không đổi sang {wanted}");
+    panic!("the mock did not switch to {wanted}");
 }
 
 pub(crate) async fn save(bench: &Bench, id: &str, change: impl FnOnce(&mut Value)) {
@@ -249,7 +249,7 @@ async fn a_missing_address_can_be_turned_into_an_example() {
         }
         tokio::time::sleep(Duration::from_millis(25)).await;
     }
-    panic!("ví dụ mới phải được mock dùng");
+    panic!("the mock must use the new example");
 }
 
 /// Lưu từ nhật ký không được biến một lời gọi thành ví dụ hỏng mà trông như đủ.
@@ -295,7 +295,7 @@ async fn an_example_saved_from_the_log_is_honest_about_what_it_kept() {
     let [long, picture, closed] = &saved[..] else {
         panic!("{saved:?}");
     };
-    assert_eq!(long["cut"], true, "body dài chỉ được giữ phần đầu");
+    assert_eq!(long["cut"], true, "only the start of a long body is kept");
     assert!(
         !long["headers"].to_string().contains('•'),
         "{}",
@@ -347,7 +347,7 @@ async fn mocks_can_be_built_without_a_collection() {
             .fails("mock.make", bad)
             .await
             .message
-            .contains("dòng 1")
+            .contains("line 1")
     );
     let nothing = json!({ "from": { "type": "spec", "source": { "type": "text", "text": "chẳng phải tài liệu" } } });
     assert!(!bench.fails("mock.make", nothing).await.message.is_empty());
@@ -462,7 +462,7 @@ async fn settles_to(bench: &Bench, environment: &Value, wanted: &str) {
         tokio::time::sleep(Duration::from_millis(25)).await;
     }
     let found = base_url(bench, environment).await;
-    panic!("môi trường vẫn trỏ {found}, không phải {wanted}");
+    panic!("the environment still points at {found}, not {wanted}");
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -611,7 +611,7 @@ async fn a_busy_port_is_reported_and_closing_the_workspace_stops_the_mock() {
         }
         tokio::time::sleep(Duration::from_millis(25)).await;
     }
-    panic!("đóng workspace thì mock phải tắt");
+    panic!("closing the workspace must stop the mock");
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -816,7 +816,10 @@ async fn a_hidden_value_can_be_seen_while_the_mock_runs() {
 
     shop.bench.call("mock.stop", json!({ "mock": mock })).await;
     let later = shop.bench.call("mock.call", ask(&log[1], true)).await;
-    assert_eq!(later["hides"], false, "hết đường xem lại thì đừng mời");
+    assert_eq!(
+        later["hides"], false,
+        "there is nowhere left to view it, so do not offer"
+    );
     assert!(!later.to_string().contains(SECRET));
     assert_not_on_disk(shop.bench.dir(), SECRET);
     assert_not_on_disk(shop.bench.dir(), "mat-khau-that-9");

@@ -79,7 +79,7 @@ fn replay(ctx: &Ctx, report: &SendReport) -> Result<Replay, ApiError> {
     let response = report
         .response
         .as_ref()
-        .ok_or_else(|| ApiError::refused("lần gửi này không có response để kiểm tra lại"))?;
+        .ok_or_else(|| ApiError::refused("this send has no response to test again"))?;
     let body = ctx.response(&report.id)?.body.clone();
     let hop = report.hops.first();
     let url = hop.map_or("", |hop| hop.url.as_str());

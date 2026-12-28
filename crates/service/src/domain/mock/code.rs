@@ -37,7 +37,7 @@ fn spec(root: &Path, source: &Value) -> Result<Spec, ApiError> {
         "file" => Spec::Content(
             STANDARD
                 .decode(text("content"))
-                .map_err(|_| ApiError::invalid("nội dung file gửi lên bị hỏng"))?,
+                .map_err(|_| ApiError::invalid("the content of the uploaded file is damaged"))?,
         ),
         _ => {
             let typed = text("text").trim();
@@ -181,8 +181,10 @@ pub(super) fn mock_doc(files: &Workspace, id: &str) -> Result<(MockDoc, String),
         Doc::Mock(doc) if entry.problem.is_none() => {
             Ok((doc.as_ref().clone(), entry.revision.clone()))
         }
-        Doc::Mock(_) => Err(refused("file của mock đang hỏng nên chưa sửa được")),
-        _ => Err(refused("không phải mock")),
+        Doc::Mock(_) => Err(refused(
+            "the mock's file is broken, so it cannot be edited yet",
+        )),
+        _ => Err(refused("this is not a mock")),
     }
 }
 
@@ -195,7 +197,7 @@ pub(super) async fn to_code(ctx: &Ctx, mock: String) -> Result<Vec<String>, ApiE
         }
         let Some(collection) = doc.collection.clone() else {
             return Err(refused(
-                "mock chưa chọn collection nên chưa có gì để viết thành code",
+                "the mock has no collection selected, so there is nothing to turn into code",
             ));
         };
         let wanted = Wanted {
@@ -213,12 +215,7 @@ pub(super) async fn to_code(ctx: &Ctx, mock: String) -> Result<Vec<String>, ApiE
         }
         let pinned = doc.scenarios.iter().filter(|one| !one.pins.is_empty());
         let warnings = pinned
-            .map(|one| {
-                format!(
-                    "kịch bản «{}» đang ghim ví dụ, code không dùng phần ghim đó",
-                    one.name
-                )
-            })
+            .map(|one| format!("scenario «{}» pins examples; code ignores pins", one.name))
             .collect();
         files.save(&mock, Doc::Mock(Box::new(doc)), Some(&revision))?;
         Ok(warnings)

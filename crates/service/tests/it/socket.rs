@@ -66,7 +66,7 @@ async fn until<T>(what: &str, mut probe: impl AsyncFnMut() -> Option<T>) -> T {
         }
         tokio::time::sleep(Duration::from_millis(20)).await;
     }
-    panic!("chờ mãi không thấy {what}");
+    panic!("waited forever without seeing {what}");
 }
 
 async fn line_with(bench: &Bench, session: &str, part: &str) -> String {
@@ -124,7 +124,10 @@ async fn a_connection_sends_and_receives() {
     assert_eq!(closed["closed"]["by"], "app");
     assert_eq!(closed["closed"]["code"], 4001);
     let lines = lines(&bench, "a").await;
-    assert!(lines[0].starts_with("other Đã nối tới ws://"), "{lines:?}");
+    assert!(
+        lines[0].starts_with("other Connected to ws://"),
+        "{lines:?}"
+    );
     assert_eq!(
         lines[1..3],
         ["sent chào {{chuaCo}}", "received chào {{chuaCo}}"]
@@ -140,7 +143,7 @@ async fn a_connection_sends_and_receives() {
 
     let late = json!({ "session": "a", "message": { "text": "x" }, "place": {} });
     let error = bench.fails("socket.send", late).await;
-    assert_eq!(error.message, "chưa nối");
+    assert_eq!(error.message, "not connected");
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -172,7 +175,7 @@ async fn a_refusal_says_why_and_keeps_the_answer() {
     assert_eq!(refused["report"]["state"], "failed");
     let message = refused["report"]["error"]["message"].as_str().unwrap();
     assert!(
-        message.contains("403") && message.contains("Xác thực"),
+        message.contains("403") && message.contains("Authorization"),
         "{message}"
     );
     assert!(message.contains("Origin"), "{message}");
@@ -255,7 +258,7 @@ async fn a_dropped_connection_is_retried_as_often_as_asked() {
     assert!(
         lines
             .iter()
-            .any(|line| line.contains("Mất kết nối, server không nói lý do"))
+            .any(|line| line.contains("Connection lost, the server gave no reason"))
     );
 
     let polite = with(
@@ -387,7 +390,7 @@ async fn connecting_again_keeps_the_messages() {
     told(&bench, "a").await;
     let lines = lines(&bench, "a").await;
     assert!(lines.contains(&"received một".into()), "{lines:?}");
-    assert!(lines.contains(&"other Nối lại".into()), "{lines:?}");
+    assert!(lines.contains(&"other Reconnected".into()), "{lines:?}");
     until("đóng kết nối cũ", async || {
         (server.closes() == [1000]).then_some(())
     })
@@ -411,7 +414,10 @@ async fn no_more_than_twenty_connections_stay_open() {
     }
     let one_more = json!({ "session": "thừa", "doc": doc(server.url("/echo")), "place": {} });
     let error = bench.fails("socket.connect", one_more.clone()).await;
-    assert_eq!(error.message, "đang mở 20 kết nối. Ngắt bớt rồi nối lại");
+    assert_eq!(
+        error.message,
+        "20 connections are open. Disconnect some, then connect again"
+    );
     // Nối lại cái đang mở thì không tính thêm.
     connect(&bench, "3", doc(server.url("/echo"))).await;
     disconnect(&bench, "3").await;
@@ -457,7 +463,7 @@ async fn a_message_too_big_ends_the_connection() {
     assert_eq!(done["closed"]["by"], "tooBig", "{done}");
     assert_eq!(
         done["closed"]["reason"],
-        "Tin 2 MB lớn hơn mức 1 MB nên kết nối đã đóng"
+        "A 2 MB message is over the 1 MB limit, so the connection was closed"
     );
     assert_eq!(server.requests().len(), 1);
 
@@ -472,7 +478,7 @@ async fn a_message_too_big_ends_the_connection() {
     let params = json!({ "session": "b", "message": { "text": large }, "place": {} });
     let error = bench.fails("socket.send", params).await;
     assert!(
-        error.message.contains("lớn hơn mức 1 MB"),
+        error.message.contains("over the 1 MB limit"),
         "{}",
         error.message
     );
@@ -547,7 +553,7 @@ async fn the_address_takes_what_the_collection_gives() {
     assert!(headers.contains("bearer the-cua-api"), "{headers}");
     assert!(headers.contains("gia.v2"), "{headers}");
     let console = bench.call("console.list", json!({})).await.to_string();
-    assert!(console.contains("Đã nối tới"), "{console}");
+    assert!(console.contains("Connected to"), "{console}");
 
     let skip = json!({ "beforeRequest": "pm.execution.skipRequest()" });
     let folder = json!({ "kind": "folder", "name": "Bỏ", "scripts": skip });

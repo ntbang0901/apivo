@@ -55,7 +55,7 @@ async fn facts(ctx: Ctx, params: FileOf) -> Result<ItemFacts, ApiError> {
             path.parent().unwrap_or(&path)
         };
         let meta = std::fs::metadata(shown).map_err(|error| {
-            ApiError::refused(format!("không đọc được {}: {error}", shown.display()))
+            ApiError::refused(format!("could not read {}: {error}", shown.display()))
         })?;
         Ok(ItemFacts {
             path: shown.display().to_string(),
@@ -85,7 +85,7 @@ async fn edit(ctx: Ctx, params: FileOf) -> Result<(), ApiError> {
         .await?;
     if !path.is_file() {
         return Err(ApiError::refused(
-            "folder này chưa có file mô tả. Sửa và lưu nó trong app một lần thì file sẽ có",
+            "this folder has no description file yet. Edit and save it in the app once to create it",
         ));
     }
     editor(&path)
@@ -93,7 +93,7 @@ async fn edit(ctx: Ctx, params: FileOf) -> Result<(), ApiError> {
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .spawn()
-        .map_err(|error| ApiError::refused(format!("không mở được trình soạn thảo: {error}")))?;
+        .map_err(|error| ApiError::refused(format!("could not open the editor: {error}")))?;
     Ok(())
 }
 

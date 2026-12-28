@@ -124,7 +124,7 @@ impl Session {
     pub fn write(&self, bytes: &[u8]) -> Result<(), ApiError> {
         lock(&self.writer)
             .write_all(bytes)
-            .map_err(|_| ApiError::refused("terminal này đã xong, không gõ thêm được nữa"))
+            .map_err(|_| ApiError::refused("this terminal has exited and takes no more input"))
     }
 
     pub fn resize(&self, size: PtySize) -> Result<(), ApiError> {
@@ -156,13 +156,13 @@ fn command(shell: &Shell, root: &Path) -> Result<CommandBuilder, ApiError> {
     let mut command = match shell {
         Shell::Off => {
             return Err(ApiError::refused(
-                "terminal không dùng được ở đây, vì nơi mở app này đã tắt nó",
+                "the terminal is not available here because whoever opened the app turned it off",
             ));
         }
         Shell::Login => CommandBuilder::new_default_prog(),
         Shell::Program(path) if path.is_file() => CommandBuilder::new(path),
         Shell::Program(path) => {
-            let message = format!("không có shell nào ở {}", path.display());
+            let message = format!("there is no shell at {}", path.display());
             return Err(ApiError::refused(message));
         }
     };
@@ -192,7 +192,7 @@ fn path_with(command: &CommandBuilder, tools: PathBuf) -> Option<OsString> {
 }
 
 fn refused(error: impl std::fmt::Display) -> ApiError {
-    ApiError::refused(format!("không mở được terminal: {error:#}"))
+    ApiError::refused(format!("could not open the terminal: {error:#}"))
 }
 
 struct Screen {

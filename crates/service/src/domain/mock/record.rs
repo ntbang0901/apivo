@@ -105,7 +105,7 @@ pub(super) fn start(
                 let saved = serde_json::to_value(&counts).unwrap_or_default();
                 if let Err(error) = app.db().add_mock_calls(run, &rows, &saved) {
                     app.diary()
-                        .note(&format!("không ghi được nhật ký mock: {error}"));
+                        .note(&format!("could not write the mock log: {error}"));
                 }
                 let rows = if batch.len() > SHOWN {
                     vec![]

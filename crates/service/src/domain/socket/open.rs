@@ -121,7 +121,8 @@ pub(crate) async fn open(
             if let Some(chosen) = &protocol
                 && !asked.any(|one| one.trim() == chosen)
             {
-                let warning = format!("server chọn subprotocol “{chosen}” mà bạn không xin");
+                let warning =
+                    format!("the server chose subprotocol “{chosen}”, which you did not request");
                 report.warnings.push(warning);
             }
             Ok(Opened {
@@ -158,25 +159,29 @@ fn refusal(response: &ResponseView, typed_origin: bool, redactor: &Redactor) -> 
     };
     match status {
         401 | 403 => {
-            let mut why = format!("server không cho nối ({status}). Kiểm tra mục Xác thực");
+            let mut why = format!(
+                "the server refused the connection ({status}). Check the Authorization section"
+            );
             if status == 403 && !typed_origin {
-                why += ". Vài server đòi header Origin";
+                why += ". Some servers require an Origin header";
             }
             why
         }
         426 => match header("Upgrade") {
-            Some(wanted) => format!("server đòi giao thức {wanted} (426), không phải WebSocket"),
-            None => format!("server trả {status} thay vì mở WebSocket"),
+            Some(wanted) => {
+                format!("the server requires the {wanted} protocol (426), not WebSocket")
+            }
+            None => format!("the server returned {status} instead of opening a WebSocket"),
         },
         300..=399 => match header("Location") {
             Some(to) => format!(
-                "server trả {status} chuyển sang {}. Bật chuyển hướng ở Cài đặt, hoặc sửa địa chỉ",
+                "the server returned {status}, redirecting to {}. Turn on redirects in Settings, or fix the address",
                 redactor.url(to)
             ),
-            None => format!("server trả {status} thay vì mở WebSocket"),
+            None => format!("the server returned {status} instead of opening a WebSocket"),
         },
-        500.. => format!("server đang lỗi ({status}) nên không mở WebSocket"),
-        _ => format!("server trả {status} thay vì mở WebSocket. Kiểm tra đường dẫn"),
+        500.. => format!("the server is failing ({status}), so no WebSocket was opened"),
+        _ => format!("the server returned {status} instead of opening a WebSocket. Check the path"),
     }
 }
 

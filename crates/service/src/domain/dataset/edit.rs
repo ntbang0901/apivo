@@ -34,7 +34,7 @@ async fn text(ctx: Ctx, params: ReadDatasetText) -> Result<DatasetText, ApiError
         files.reload()?;
         let entry = files.get(&params.id)?;
         if entry.kind != Kind::Dataset {
-            return Err(StoreError::Refused("phần tử này không phải dataset".into()));
+            return Err(StoreError::Refused("this item is not a dataset".into()));
         }
         let text = fs::read_to_string(&entry.path).map_err(|source| StoreError::Io {
             path: entry.path.clone(),

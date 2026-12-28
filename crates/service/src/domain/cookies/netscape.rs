@@ -41,7 +41,7 @@ fn cookie(line: &str, now: i64) -> Result<CookieDraft, String> {
     let (Some(domain), Some(subdomains), Some(path), Some(secure), Some(expires), Some(name)) =
         (next(), next(), next(), next(), next(), next())
     else {
-        return Err("không đủ bảy cột cách nhau bằng tab".into());
+        return Err("fewer than seven tab-separated columns".into());
     };
     // Cột cuối bị bỏ hẳn khi giá trị trống.
     let value = next().unwrap_or_default();
@@ -49,7 +49,7 @@ fn cookie(line: &str, now: i64) -> Result<CookieDraft, String> {
     let expires: f64 = expires
         .trim()
         .parse()
-        .map_err(|_| "cột thời điểm hết hạn không phải là số".to_owned())?;
+        .map_err(|_| "the expiry column is not a number".to_owned())?;
     let cookie = CookieDraft {
         name: name.into(),
         value: value.into(),
@@ -124,6 +124,6 @@ mod tests {
         assert_eq!(cookies[0].value, "1");
         let lines: Vec<usize> = skipped.iter().map(|skipped| skipped.line).collect();
         assert_eq!(lines, [2, 3, 4, 5]);
-        assert!(skipped[2].reason.contains("đã qua"));
+        assert!(skipped[2].reason.contains("past"));
     }
 }

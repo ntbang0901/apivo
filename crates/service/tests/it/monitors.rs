@@ -116,7 +116,7 @@ async fn a_due_monitor_runs_exactly_once() {
     assert_eq!(
         runs,
         json!([]),
-        "lần chạy của monitor không vào lịch sử của người dùng"
+        "monitor runs do not enter the user's history"
     );
 }
 
@@ -169,7 +169,10 @@ async fn missed_slots_are_recorded_and_caught_up_once() {
     assert_eq!(watched.outcomes(&monitor).await, ["missed", "passed"]);
     let missed = &watched.points(&monitor).await[0];
     assert!(
-        missed["note"].as_str().unwrap().starts_with("lỡ 12 lượt"),
+        missed["note"]
+            .as_str()
+            .unwrap()
+            .starts_with("missed 12 runs"),
         "{missed}"
     );
     assert_eq!(watched.server.requests().len(), 1);
@@ -270,7 +273,7 @@ async fn runs_of_a_monitor_do_not_push_out_the_runs_made_by_hand() {
     };
     assert!(
         open(&points[0]["run"]).await.is_err(),
-        "chi tiết cũ đã được dọn"
+        "old details have been cleaned up"
     );
     let newest = open(&points[5]["run"]).await.unwrap();
     assert_eq!(newest["entry"]["monitor"], monitor);
@@ -317,7 +320,7 @@ async fn a_folder_that_cannot_be_read_is_reported_once_per_missed_time() {
         points[0]["note"]
             .as_str()
             .unwrap()
-            .contains("không thấy workspace")
+            .contains("cannot find a workspace")
     );
 }
 

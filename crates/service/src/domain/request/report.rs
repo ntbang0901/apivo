@@ -446,11 +446,11 @@ impl VisualizerView {
 /// Engine chỉ báo biến thiếu bằng một lời nhắc, nên phải đọc lại tên từ đó.
 fn missing_variables(warnings: &[String]) -> Vec<String> {
     let names = |warning: &String| {
-        if let Some(list) = warning.strip_prefix("biến chưa khai báo: ") {
+        if let Some(list) = warning.strip_prefix("undeclared variables: ") {
             return Some(list.split(", ").map(str::to_owned).collect());
         }
         // Tên mục trong két có thể có dấu phẩy, nên tách ở đầu của từng chỗ `vault:tên`.
-        let list = warning.strip_prefix("két không có mục dùng được cho: vault:")?;
+        let list = warning.strip_prefix("no usable vault item for: vault:")?;
         let names = list.split(", vault:").map(|name| format!("vault:{name}"));
         Some(names.collect::<Vec<_>>())
     };
@@ -597,7 +597,7 @@ impl BodyPreview {
                 // Không đọc cả file chỉ để xem trước.
                 s1post_core::Part::File { path, .. } => {
                     let name = path.file_name().unwrap_or_default().to_string_lossy();
-                    start.extend(format!("<nội dung file {name}>").into_bytes());
+                    start.extend(format!("<content of file {name}>").into_bytes());
                 }
             }
             if start.len() > limit {

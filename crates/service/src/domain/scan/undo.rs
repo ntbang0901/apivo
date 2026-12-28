@@ -158,7 +158,7 @@ pub(super) struct ScanUndone {
 /// Đưa về những phần tử chưa ai sửa thêm. Còn phần tử nào dùng tên biến thì giá trị đã cất được giữ.
 pub(super) async fn undo(ctx: Ctx, params: UndoParams) -> Result<ScanUndone, ApiError> {
     let ctx = ctx.at(params.root).await?;
-    let gone = || ApiError::refused("không còn hoàn tác được việc cất này");
+    let gone = || ApiError::refused("this move can no longer be undone");
     let space = ctx.space()?.id.clone();
     let undo = {
         let mut undos = ctx.app.scan().undos();

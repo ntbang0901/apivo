@@ -24,17 +24,17 @@ const LONGEST_NAME: usize = 100;
 
 fn check_name(name: &str) -> Result<(), ApiError> {
     if name.is_empty() {
-        return Err(ApiError::invalid("chưa đặt tên cho kho"));
+        return Err(ApiError::invalid("the store needs a name"));
     }
     // Câu lỗi để tên trong dấu nháy kép, giao diện tìm tên theo đó.
     if name.contains('"') || name.chars().any(char::is_control) {
         return Err(ApiError::invalid(
-            "tên kho không được có dấu \" hay xuống dòng",
+            "a store name cannot contain \" or line breaks",
         ));
     }
     if name.chars().count() > LONGEST_NAME {
         return Err(ApiError::invalid(format!(
-            "tên kho dài nhất {LONGEST_NAME} ký tự"
+            "a store name can be at most {LONGEST_NAME} characters"
         )));
     }
     Ok(())
@@ -43,16 +43,16 @@ fn check_name(name: &str) -> Result<(), ApiError> {
 fn check_config(ctx: &Ctx, config: &Config) -> Result<(), ApiError> {
     if config.runs_programs() && matches!(ctx.app.shell(), crate::Shell::Off) {
         return Err(ApiError::refused(
-            "bản này không được chạy chương trình trên máy nên không dùng được loại kho này",
+            "this build may not run programs on this machine, so this store type is not available",
         ));
     }
     let missing = match config {
-        Config::HashiCorp(vault) => vault.address.trim().is_empty().then_some("địa chỉ"),
-        Config::Command(command) => command.line.trim().is_empty().then_some("dòng lệnh"),
+        Config::HashiCorp(vault) => vault.address.trim().is_empty().then_some("address"),
+        Config::Command(command) => command.line.trim().is_empty().then_some("command"),
         Config::Aws(_) | Config::OnePassword(_) => None,
     };
     if let Some(what) = missing {
-        return Err(ApiError::invalid(format!("chưa điền {what} của kho")));
+        return Err(ApiError::invalid(format!("the store's {what} is missing")));
     }
     if let Config::Command(command) = config {
         check_line(&command.line).map_err(|trouble| ApiError::invalid(trouble.message))?;
@@ -135,7 +135,7 @@ async fn change(ctx: Ctx, params: ChangeKeystore) -> Result<ChangedKeystore, Api
     let config = params.config.unwrap_or_else(|| old.config.clone());
     if config.kind() != old.config.kind() {
         return Err(ApiError::invalid(
-            "không đổi được loại kho. Hãy nối một kho mới",
+            "the store type cannot be changed. Connect a new store",
         ));
     }
     check_config(&ctx, &config)?;
@@ -188,7 +188,7 @@ async fn change(ctx: Ctx, params: ChangeKeystore) -> Result<ChangedKeystore, Api
 fn found(ctx: &Ctx, id: &str) -> Result<VaultStore, ApiError> {
     ctx.db()
         .vault_store(id)?
-        .ok_or_else(|| ApiError::new(ErrorCode::NotFound, "kho này đã bị xóa"))
+        .ok_or_else(|| ApiError::new(ErrorCode::NotFound, "this store was deleted"))
 }
 
 #[derive(Deserialize, TS)]

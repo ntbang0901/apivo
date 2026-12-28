@@ -1,14 +1,14 @@
 kind: request
 id: add-params
-name: 2. Thêm tham số
+name: 2. Add params
 order: 2000
-description: Đổi chữ ở tham số `q` rồi gửi lại. Bỏ dấu chọn của `limit` để lấy nhiều hơn.
+description: Change the text of the `q` param and send again. Uncheck `limit` to get more results.
 method: GET
 url: https://dummyjson.com/products/search
 params:
 - name: q
   value: phone
-  description: Chữ cần tìm
+  description: Text to search for
 - name: limit
   value: "5"
 - name: select

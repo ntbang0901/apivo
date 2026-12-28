@@ -219,7 +219,7 @@ fn add(repo: &Repo, path: &str) -> Result<(), ApiError> {
 fn write(repo: &Repo, path: &str, text: &str) -> Result<(), ApiError> {
     let full = repo.root.join(path);
     let failed =
-        |error: std::io::Error| ApiError::refused(format!("không ghi được {path}: {error}"));
+        |error: std::io::Error| ApiError::refused(format!("could not write {path}: {error}"));
     if let Some(dir) = full.parent() {
         fs::create_dir_all(dir).map_err(failed)?;
     }
@@ -428,7 +428,7 @@ fn pick(repo: &Repo, key: &str) -> Result<Unmerged, ApiError> {
     unmerged(repo)?
         .into_iter()
         .find(|one| one.key == key)
-        .ok_or_else(|| ApiError::not_found("chỗ xung đột này đã được giải quyết rồi"))
+        .ok_or_else(|| ApiError::not_found("this conflict has already been resolved"))
 }
 
 async fn resolve(ctx: Ctx, params: ResolveConflict) -> Result<ConflictsLeft, ApiError> {
@@ -475,11 +475,11 @@ fn combine(
 ) -> Result<(), ApiError> {
     let (Some((doc, conflicts)), Some(theirs)) = (one.merged(), one.parsed(THEIRS)) else {
         return Err(ApiError::refused(
-            "chỗ này không ghép theo từng trường được. Hãy chọn cả bản của một bên",
+            "this one cannot be merged field by field. Take one whole side",
         ));
     };
     if conflicts.iter().any(|part| !choices.contains_key(part)) {
-        return Err(ApiError::invalid("còn trường chưa chọn lấy bản nào"));
+        return Err(ApiError::invalid("some fields still have no side chosen"));
     }
     let (mut doc, theirs) = (
         serde_json::to_value(doc)?,
@@ -518,12 +518,12 @@ async fn mark(ctx: Ctx, params: MarkResolved) -> Result<ConflictsLeft, ApiError>
                 .any(|line| line.starts_with("<<<<<<<") || line.starts_with(">>>>>>>"))
             {
                 return Err(ApiError::refused(format!(
-                    "{path} còn dấu <<<<<<< của git. Sửa cho hết rồi mới đánh dấu được"
+                    "{path} still has Git's <<<<<<< markers. Fix them all before marking it resolved"
                 )));
             }
             if kind_of(path).is_some() && changes::read(path, &bytes).parsed.is_none() {
                 return Err(ApiError::refused(format!(
-                    "{path} chưa đọc được. Mở khung sửa file để xem lỗi ở dòng nào"
+                    "{path} cannot be read yet. Open the file editor to see which line is wrong"
                 )));
             }
         }
@@ -540,7 +540,7 @@ async fn mark(ctx: Ctx, params: MarkResolved) -> Result<ConflictsLeft, ApiError>
 async fn finish(ctx: Ctx, _: Nothing) -> Result<ConflictsLeft, ApiError> {
     with_repo(&ctx, |ctx, repo| {
         if waiting(&repo)? > 0 {
-            return Err(ApiError::refused("còn chỗ xung đột chưa giải quyết"));
+            return Err(ApiError::refused("some conflicts are still unresolved"));
         }
         advance(&repo)?;
         let (_, left) = settle(ctx, &repo)?;
@@ -557,7 +557,7 @@ async fn abort(ctx: Ctx, _: Nothing) -> Result<(), ApiError> {
             Some(Unfinished::Rebase) => "rebase",
             Some(Unfinished::CherryPick) => "cherry-pick",
             Some(Unfinished::Revert) => "revert",
-            None => return Err(ApiError::refused("không có lần ghép nào đang dở")),
+            None => return Err(ApiError::refused("no merge is in progress")),
         };
         repo.git.run(&[command, "--abort"], Limit::writing())?;
         ctx.space()?.edit(&ctx.app, |files| files.reload())?;

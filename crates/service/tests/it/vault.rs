@@ -85,7 +85,7 @@ async fn a_host_not_on_the_list_gets_nothing_until_allowed() {
     let report = bench.send(request.clone()).await;
     assert!(server.requests().is_empty());
     let error = &report["error"];
-    assert_eq!(report["state"], "notSent", "không có gì ra khỏi máy");
+    assert_eq!(report["state"], "notSent", "nothing left the machine");
     assert_eq!(error["kind"], "vaultHost");
     assert_eq!(
         error["barred"],
@@ -327,7 +327,7 @@ async fn closing_the_last_window_refuses_what_it_was_asked() {
         tokio::time::timeout(patience, bench.send(request)).await
     };
     let (report, ()) = tokio::join!(sending, close);
-    let report = report.expect("lần gửi phải thôi chờ");
+    let report = report.expect("the send must stop waiting");
     assert_eq!(report["error"]["kind"], "vaultLocked");
 }
 

@@ -157,7 +157,7 @@ impl App {
     ) -> Result<Self, ApiError> {
         prepare(&options.data_dir).map_err(|error| {
             let place = options.data_dir.display();
-            ApiError::refused(format!("không dùng được thư mục dữ liệu {place}: {error}"))
+            ApiError::refused(format!("cannot use the data directory {place}: {error}"))
         })?;
         let db = database(&options.data_dir.join(DATABASE), options.key)?;
         let settings = AppSettings::load(&db)?;
@@ -255,7 +255,7 @@ impl App {
             .0
             .routes
             .get(method)
-            .ok_or_else(|| ApiError::invalid(format!("không có phương thức {method}")))?;
+            .ok_or_else(|| ApiError::invalid(format!("there is no method {method}")))?;
         let ctx = Ctx {
             space: workspace.and_then(|id| self.space(id)),
             app: self.clone(),

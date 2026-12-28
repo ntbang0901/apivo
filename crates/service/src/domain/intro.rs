@@ -48,7 +48,8 @@ async fn sample(ctx: Ctx, params: SampleParams) -> Result<SampleServer, ApiError
 }
 
 async fn open(wanted: Option<u16>) -> Result<u16, ApiError> {
-    let failed = |error| ApiError::refused(format!("không mở được cổng trên máy này: {error}"));
+    let failed =
+        |error| ApiError::refused(format!("could not open a port on this machine: {error}"));
     let bind = |port| TcpListener::bind((Ipv4Addr::LOCALHOST, port));
     let listener = match bind(wanted.unwrap_or(0)).await {
         // Cổng cũ đã có người dùng thì lấy cổng khác.

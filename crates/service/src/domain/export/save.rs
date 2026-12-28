@@ -35,11 +35,11 @@ pub(super) fn save(
     let mut drafts = vec![];
     for (path, bytes) in targets {
         let failed = |error: io::Error| {
-            ApiError::refused(format!("không ghi được {}: {error}", path.display()))
+            ApiError::refused(format!("could not write {}: {error}", path.display()))
         };
         if path.is_dir() {
             return Err(ApiError::refused(format!(
-                "{} là một thư mục, hãy chọn tên file",
+                "{} is a directory; choose a file name",
                 path.display()
             )));
         }
@@ -56,7 +56,7 @@ pub(super) fn save(
     for (draft, path) in drafts {
         draft.persist(path).map_err(|error| {
             ApiError::refused(format!(
-                "không ghi được {}: {}",
+                "could not write {}: {}",
                 path.display(),
                 error.error
             ))

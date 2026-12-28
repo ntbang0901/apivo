@@ -75,7 +75,7 @@ pub(super) async fn set(ctx: Ctx, params: SetLook) -> Result<WorkspaceInfo, ApiE
         Some(look) if look.accent.is_empty() => Some(look),
         Some(look) => Some(Look {
             accent: hex(&look.accent)
-                .ok_or_else(|| ApiError::invalid("màu phải có dạng #rrggbb"))?,
+                .ok_or_else(|| ApiError::invalid("a color must look like #rrggbb"))?,
             ..look
         }),
         None => None,

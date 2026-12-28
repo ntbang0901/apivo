@@ -28,13 +28,13 @@ const DOMAINS: [&str; 5] = [
 pub(super) fn read(whole: &Value) -> Result<Vec<Carried>, ApiError> {
     let rows = rows(whole).ok_or_else(|| {
         ApiError::refused(
-            "không thấy danh sách bí mật nào trong file này. Nếu file được mã hóa ở app khác, hãy \
-             xuất lại ở dạng không mã hóa rồi nhập",
+                        "no list of secrets was found in this file. If another app encrypted it, export it again \
+                          without encryption, then import"
         )
     })?;
     let items: Vec<Carried> = rows.iter().filter_map(item).collect();
     if items.is_empty() {
-        return Err(ApiError::refused("file này không có bí mật nào để nhập"));
+        return Err(ApiError::refused("this file has no secrets to import"));
     }
     Ok(items)
 }

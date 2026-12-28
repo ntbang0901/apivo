@@ -83,7 +83,7 @@ pub(crate) async fn refuse_new_secrets(
     }
     let judge = judge(ctx).await?;
     if judge.count(kind, path, new)? > judge.count(kind, path, old)? {
-        return Err(blocked("chữ này"));
+        return Err(blocked("this text"));
     }
     Ok(())
 }
@@ -99,15 +99,15 @@ pub(crate) async fn refuse_new_secrets_in_preset(
     }
     let judge = judge(ctx).await?;
     if judge.in_headers(new).len() > judge.in_headers(old).len() {
-        return Err(blocked("mẫu này"));
+        return Err(blocked("this pattern"));
     }
     Ok(())
 }
 
 fn blocked(what: &str) -> ApiError {
     ApiError::refused(format!(
-        "{what} có bí mật viết thẳng, mà workspace đang chặn ghi chúng vào file. Thay bằng tên \
-         biến, hoặc đổi mức chặn ở trang Bí mật bị lộ"
+        "{what} holds a secret in plain text, and this workspace blocks writing them to files. Replace it with a variable \
+                      name, or change the blocking level on the Exposed secrets page"
     ))
 }
 

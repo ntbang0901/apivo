@@ -86,7 +86,7 @@ async fn the_question_says_who_asks_for_what() {
         })
     );
     let error = report["scriptErrors"][0]["message"].as_str().unwrap();
-    assert!(error.contains("không được phép dùng \"khóa\""), "{error}");
+    assert!(error.contains("is not allowed to use \"khóa\""), "{error}");
 
     let (report, _) = shop.send_and(&doc, "once").await;
     assert!(passed(&report), "{report}");
@@ -155,7 +155,7 @@ async fn scripts_can_be_kept_out_entirely() {
     let _events = shop.bench.app.events();
     let report = shop.send(&shop.doc().await).await;
     let error = report["scriptErrors"][0]["message"].as_str().unwrap();
-    assert!(error.contains("đang tắt trong Cài đặt"), "{error}");
+    assert!(error.contains("turned off for them in Settings"), "{error}");
 }
 
 #[tokio::test(flavor = "multi_thread")]

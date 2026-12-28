@@ -643,7 +643,7 @@ async fn a_slow_search_stops_when_asked() {
     };
     let started = Instant::now();
     let (result, ()) = tokio::join!(work, stop);
-    assert_eq!(result.unwrap_err().message, "đã dừng tìm");
+    assert_eq!(result.unwrap_err().message, "search stopped");
     assert!(started.elapsed() < Duration::from_secs(2));
 }
 

@@ -11,7 +11,7 @@ async fn an_empty_workspace_has_nothing_to_export() {
         let path = bench.dir().join("trong.zip");
         let params = json!({ "format": format, "path": path });
         let error = bench.fails("export.write", params).await;
-        assert_eq!(error.message, "không có gì để xuất");
+        assert_eq!(error.message, "there is nothing to export");
         assert!(!path.exists());
     }
 }

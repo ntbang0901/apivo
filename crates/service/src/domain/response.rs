@@ -186,7 +186,7 @@ impl Responses {
 impl Ctx {
     pub(crate) fn response(&self, id: &str) -> Result<Arc<StoredResponse>, ApiError> {
         self.app.responses().get(id).ok_or_else(|| {
-            ApiError::not_found("response này không còn trong bộ nhớ; hãy gửi lại request")
+            ApiError::not_found("this response is no longer in memory; send the request again")
         })
     }
 }

@@ -15,7 +15,7 @@ use crate::{
 pub(super) fn saved(row: &VaultStore) -> Result<Settings, ApiError> {
     serde_json::from_str(&row.config).map_err(|_| {
         ApiError::refused(format!(
-            "kho \"{}\" có cấu hình mà bản app này không đọc được. Hãy cập nhật app",
+            "store \"{}\" has settings this version of the app cannot read. Update the app",
             row.name
         ))
     })
@@ -45,7 +45,7 @@ pub(super) fn open_store(app: &App, key: &Key, id: &str) -> Result<Store, ApiErr
     let row = app
         .db()
         .vault_store(id)?
-        .ok_or_else(|| ApiError::new(ErrorCode::NotFound, "kho này đã bị xóa"))?;
+        .ok_or_else(|| ApiError::new(ErrorCode::NotFound, "this store was deleted"))?;
     store(app, key, &row)
 }
 

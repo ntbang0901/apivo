@@ -177,7 +177,7 @@ pub(super) async fn show(ctx: Ctx, params: ShowCommand) -> Result<RunCommand, Ap
     let own = params.clone();
     let found = ctx.files(move |files| Found::read(files, &own)).await?;
     if found.course.legs.is_empty() {
-        return Err(ApiError::refused("không có request nào để chạy"));
+        return Err(ApiError::refused("there is no request to run"));
     }
     ctx.blocking(move |ctx| build(ctx, &params, &found)).await
 }

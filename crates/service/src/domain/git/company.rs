@@ -150,7 +150,7 @@ pub(super) fn dragged(
     });
     match taken {
         Some(other) => Err(ApiError::refused(format!(
-            "tên file cũ giờ là của “{}”. Hãy bỏ thay đổi của cả hai, hoặc đổi tên mục đó trước",
+            "the old file name now belongs to “{}”. Discard the changes of both, or rename that item first",
             other.change.name
         ))),
         None => Ok(dragged),
@@ -165,7 +165,7 @@ fn refuse_homeless(root: &Path, item: &Item, restored: &[&str]) -> Result<(), Ap
     });
     if is_homeless {
         return Err(ApiError::refused(format!(
-            "“{}” đổi chỗ cùng folder chứa nó. Hãy bỏ thay đổi của folder đó",
+            "“{}” moved along with its folder. Discard that folder's changes",
             item.change.name
         )));
     }
@@ -178,7 +178,7 @@ fn refuse_guests(group: &Item, staying: &[Item]) -> Result<(), ApiError> {
         .find(|other| other.old.is_some() && holds(group, other));
     match guest {
         Some(guest) => Err(ApiError::refused(format!(
-            "“{}” mới thêm đang chứa “{}” chuyển từ chỗ khác vào. Hãy chuyển nó ra trước",
+            "the new “{}” holds “{}”, moved in from elsewhere. Move it out first",
             group.change.name, guest.change.name
         ))),
         None => Ok(()),

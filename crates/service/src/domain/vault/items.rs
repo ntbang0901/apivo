@@ -217,7 +217,10 @@ async fn allow(ctx: Ctx, params: AllowHost) -> Result<(), ApiError> {
         .db()
         .vault_item(&vault_name(&params.name))?
         .ok_or_else(|| {
-            ApiError::not_found(format!("trong két không còn mục \"{}\"", params.name))
+            ApiError::not_found(format!(
+                "the vault no longer has an item \"{}\"",
+                params.name
+            ))
         })?;
     // Danh sách trống đã là máy nào cũng được. Thêm một máy vào đó lại thành chỉ máy ấy.
     if item.domains.is_empty() {

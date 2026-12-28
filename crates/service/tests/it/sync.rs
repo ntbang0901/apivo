@@ -971,7 +971,7 @@ async fn the_scratch_workspace_is_not_shared() {
         .call("remote.workspaces", json!({ "server": id }))
         .await;
     assert!(
-        !spaces.to_string().contains("Khu nháp"),
+        !spaces.to_string().contains("Scratch space"),
         "không được tạo gì trên server: {spaces}"
     );
 }

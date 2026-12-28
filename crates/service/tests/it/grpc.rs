@@ -82,7 +82,7 @@ async fn wait_for(bench: &Bench, log: &str, wanted: &str) {
         }
         tokio::time::sleep(Duration::from_millis(10)).await;
     }
-    panic!("không thấy {wanted}: {:?}", lines_of(bench, log).await);
+    panic!("cannot find {wanted}: {:?}", lines_of(bench, log).await);
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -198,7 +198,7 @@ async fn metadata_that_cannot_be_sent_stops_the_call_but_not_the_method_list() {
     );
     let report = call(&bench, request).await;
     assert!(
-        report.to_string().contains("x-ghi-chu có chữ ngoài ASCII"),
+        report.to_string().contains("x-ghi-chu has non-ASCII text"),
         "{report}"
     );
 }
@@ -238,7 +238,7 @@ async fn app_does_not_ask_by_itself_in_a_careful_environment_or_when_switched_of
     assert_eq!(found["services"], json!([]));
     assert!(server.calls().is_empty());
     let found = definition(&bench, &request, json!({ "ask": true })).await;
-    assert!(!methods(&found).is_empty(), "bấm tay thì vẫn hỏi");
+    assert!(!methods(&found).is_empty(), "invoking by hand still asks");
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -267,8 +267,8 @@ async fn call_reports_status_body_message_log_and_console() {
     assert!(body["text"].as_str().unwrap().contains("An"), "{body}");
     let lines = lines(&bench).await;
     let texts: Vec<&str> = lines.iter().map(|(_, text)| text.as_str()).collect();
-    assert_eq!(texts[0], "Đã nối, HTTP/2, không TLS");
-    assert_eq!(*texts.last().unwrap(), "Server đóng: 0 OK");
+    assert_eq!(texts[0], "Connected, HTTP/2, no TLS");
+    assert_eq!(*texts.last().unwrap(), "The server closed: 0 OK");
     assert_eq!(lines.iter().filter(|(side, _)| side == "sent").count(), 1);
     assert_eq!(
         lines.iter().filter(|(side, _)| side == "received").count(),
@@ -296,7 +296,7 @@ async fn open_stream_takes_commands_and_cancel_closes_it() {
     assert_eq!(report["grpc"]["received"], 1, "{report}");
     assert_eq!(
         bench.fails("grpc.say", say).await.message,
-        "lời gọi này đã đóng"
+        "this call is closed"
     );
 
     let running = {
@@ -416,7 +416,7 @@ async fn files_are_copied_missing_imports_are_named_and_edits_are_seen() {
     let escape = upload(&[("../../x.proto", "")]);
     assert_eq!(
         bench.fails("grpc.add", escape).await.message,
-        "tên file ../../x.proto không dùng được"
+        "the file name ../../x.proto cannot be used"
     );
 }
 
@@ -441,7 +441,7 @@ async fn a_chosen_file_is_copied_with_the_imports_found_around_it() {
     assert_eq!(added["files"], json!(["proto/shop.proto"]), "{added}");
     assert_eq!(added["importPaths"], json!(["proto"]));
     for copied in ["proto/shared/money.proto", "proto/common/page.proto"] {
-        assert!(bench.root().join(copied).exists(), "thiếu {copied}");
+        assert!(bench.root().join(copied).exists(), "missing {copied}");
     }
     assert!(!bench.root().join("proto/unrelated.proto").exists());
     let mut request = request("localhost:1", "shop.v1.Orders/Echo", "{}");
@@ -490,7 +490,7 @@ async fn a_definition_file_that_is_gone_is_named_in_the_reason() {
     request["doc"]["definition"] = json!({ "files": ["proto/khong-co.proto"] });
     let view = definition(&bench, &request, json!({})).await;
     assert_eq!(
-        view["error"], "proto/khong-co.proto: không đọc được file này",
+        view["error"], "proto/khong-co.proto: could not read this file",
         "{view}"
     );
 }
@@ -649,7 +649,7 @@ async fn certificate_trouble_keeps_its_kind_even_when_the_server_is_still_being_
     let why = report["error"]["message"].as_str().unwrap();
     let hint = report["error"]["hint"].as_str().unwrap_or_default();
     assert!(
-        format!("{why} {hint}").contains("chứng chỉ client"),
+        format!("{why} {hint}").contains("client certificate"),
         "{report}"
     );
 }

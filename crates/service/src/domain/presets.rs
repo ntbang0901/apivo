@@ -48,10 +48,10 @@ async fn save(ctx: Ctx, params: SavePreset) -> Result<Vec<HeaderPreset>, ApiErro
         .headers
         .retain(|header| !header.name.trim().is_empty());
     if preset.name.is_empty() {
-        return Err(ApiError::invalid("chưa đặt tên cho mẫu"));
+        return Err(ApiError::invalid("the preset needs a name"));
     }
     if preset.headers.is_empty() {
-        return Err(ApiError::invalid("mẫu chưa có header nào"));
+        return Err(ApiError::invalid("the preset has no headers"));
     }
     // Đưa lại mẫu vừa xóa thì không thêm gì mới vào file.
     if at.is_none() {
@@ -66,7 +66,7 @@ async fn save(ctx: Ctx, params: SavePreset) -> Result<Vec<HeaderPreset>, ApiErro
             |other: &HeaderPreset| other.id != preset.id && other.name.to_lowercase() == name;
         if presets.iter().any(taken) {
             return Err(ApiError::invalid(format!(
-                "đã có mẫu tên \"{}\", hãy đặt tên khác",
+                "a preset named \"{}\" already exists; choose another name",
                 preset.name
             )));
         }

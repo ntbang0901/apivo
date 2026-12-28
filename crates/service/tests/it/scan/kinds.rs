@@ -259,7 +259,7 @@ async fn a_blocked_workspace_refuses_a_new_key_typed_as_yaml() {
 
     let typed = annotated(&bench, &id, &key().replace("q7", "z8")).await;
     let error = bench.fails("dataset.saveText", typed).await;
-    assert!(error.message.contains("đang chặn"), "{}", error.message);
+    assert!(error.message.contains("blocks"), "{}", error.message);
     assert_eq!(dataset_text(&bench, &id).await, before);
 
     // Khóa đã có sẵn trong file không cản việc sửa chỗ khác.

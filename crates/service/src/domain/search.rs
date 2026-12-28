@@ -169,7 +169,7 @@ async fn find(ctx: Ctx, params: SearchParams) -> Result<SearchResult, ApiError> 
         result = work => result?,
         () = stop.notified() => {
             stopped.store(true, Ordering::Relaxed);
-            return Err(ApiError::refused("đã dừng tìm"));
+            return Err(ApiError::refused("search stopped"));
         }
     };
     space.finish(&search);

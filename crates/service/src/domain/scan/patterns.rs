@@ -26,7 +26,7 @@ fn refuse(problem: PatternProblem) -> ApiError {
 
 fn save(ctx: &Ctx, patterns: &[CustomPattern]) -> Result<(), ApiError> {
     let value = serde_json::to_value(patterns)
-        .map_err(|error| ApiError::internal(format!("không ghi được danh sách mẫu: {error}")))?;
+        .map_err(|error| ApiError::internal(format!("could not save the pattern list: {error}")))?;
     ctx.db().set_state("", PATTERNS_KEY, Some(&value))?;
     ctx.app.emit(None, AppEvent::ScanChanged);
     Ok(())
@@ -51,21 +51,24 @@ pub(super) async fn add(ctx: Ctx, params: SavePattern) -> Result<Vec<CustomPatte
     let mut pattern = params.pattern;
     pattern.name = pattern.name.trim().to_owned();
     if pattern.name.is_empty() {
-        return Err(ApiError::invalid("mẫu cần có tên để biết nó tìm cái gì"));
+        return Err(ApiError::invalid(
+            "the pattern needs a name saying what it finds",
+        ));
     }
     pattern.check().map_err(refuse)?;
     let mut patterns = ctx.custom_patterns()?;
     if pattern.id.is_empty() {
         if patterns.len() >= MOST {
             return Err(ApiError::refused(format!(
-                "đã có {MOST} mẫu. Xóa bớt rồi thêm mẫu mới"
+                "there are already {MOST} patterns. Delete some before adding more"
             )));
         }
         pattern.id = s1post_scan::new_salt();
         patterns.push(pattern);
     } else {
         let old = patterns.iter_mut().find(|old| old.id == pattern.id);
-        *old.ok_or_else(|| ApiError::new(ErrorCode::NotFound, "không còn mẫu này"))? = pattern;
+        *old.ok_or_else(|| ApiError::new(ErrorCode::NotFound, "this pattern no longer exists"))? =
+            pattern;
     }
     save(&ctx, &patterns)?;
     Ok(patterns)

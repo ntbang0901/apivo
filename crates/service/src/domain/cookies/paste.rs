@@ -18,14 +18,17 @@ pub(super) fn read(text: &str, host: &str, now: i64) -> Result<Vec<CookieDraft>,
         .filter(|(_, line)| !line.trim().is_empty())
         .collect();
     if lines.is_empty() {
-        return Err(CookieProblem::new(CookieField::Text, "chưa có gì để thêm"));
+        return Err(CookieProblem::new(
+            CookieField::Text,
+            "there is nothing to add yet",
+        ));
     }
     let many = lines.len() > 1;
     let mut found = vec![];
     for (at, line) in lines {
         let read = one(line, host, now).map_err(|mut problem| {
             if many && problem.field == CookieField::Text {
-                problem.message = format!("dòng {}: {}", at + 1, problem.message);
+                problem.message = format!("line {}: {}", at + 1, problem.message);
             }
             problem
         })?;
@@ -74,7 +77,7 @@ fn set_cookie(text: &str, host: &str, now: i64) -> Result<CookieDraft, CookiePro
     let cookie = everything(&jar).pop().ok_or_else(|| {
         CookieProblem::new(
             CookieField::Text,
-            "cookie này đã hết hạn, đặt vào là bị xóa ngay",
+            "this cookie has expired, so setting it deletes it right away",
         )
     })?;
     Ok(cookie.cookie)
@@ -89,7 +92,7 @@ fn pairs(text: &str, host: &str) -> Result<Vec<CookieDraft>, CookieProblem> {
             let shown: String = part.chars().take(20).collect();
             CookieProblem::new(
                 CookieField::Text,
-                format!("\"{shown}\" không có dạng tên=giá trị"),
+                format!("\"{shown}\" is not in name=value form"),
             )
         })?;
         let cookie = CookieDraft {
@@ -146,9 +149,9 @@ mod tests {
         assert_eq!(wrong("a=1", "").field, CookieField::Domain);
         assert_eq!(wrong("a=1", "https://a.test/x").field, CookieField::Domain);
         assert_eq!(wrong("a=1", "a.test:8080").field, CookieField::Domain);
-        assert!(wrong("a=1\nchữ", "a.test").message.starts_with("dòng 2"));
+        assert!(wrong("a=1\nchữ", "a.test").message.starts_with("line 2"));
         // Dòng trống cũng được tính, để số dòng khớp với ô đang dán.
-        assert!(wrong("a=1\n\nchữ", "a.test").message.starts_with("dòng 3"));
+        assert!(wrong("a=1\n\nchữ", "a.test").message.starts_with("line 3"));
         assert_eq!(
             wrong("a=1; Domain=b.test", "a.test").field,
             CookieField::Text
@@ -156,7 +159,7 @@ mod tests {
         assert!(
             wrong("a=1; Max-Age=0", "a.test")
                 .message
-                .contains("hết hạn")
+                .contains("expired")
         );
     }
 }

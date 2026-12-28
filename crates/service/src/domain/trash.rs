@@ -276,7 +276,7 @@ fn find(app: &App, id: &str) -> Result<(TrashEntry, Origin), ApiError> {
     let entry = app
         .db()
         .trash_entry(id)?
-        .ok_or_else(|| ApiError::not_found("phần tử này không còn trong thùng rác"))?;
+        .ok_or_else(|| ApiError::not_found("this item is no longer in the trash"))?;
     let origin = serde_json::from_value(entry.origin.clone())?;
     Ok((entry, origin))
 }
@@ -299,7 +299,7 @@ fn discard(app: &App, id: &str) -> Result<(), ApiError> {
     if let Some(dir) = own_dir(app, &origin) {
         match fs::remove_dir_all(dir) {
             Err(error) if error.kind() != std::io::ErrorKind::NotFound => {
-                return Err(ApiError::refused(format!("không xóa được: {error}")));
+                return Err(ApiError::refused(format!("could not delete: {error}")));
             }
             _ => {}
         }

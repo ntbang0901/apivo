@@ -45,9 +45,9 @@ impl Everywhere {
         let doc = ctx
             .files(move |files| Ok(files.get(&id).ok().map(|entry| entry.doc.clone())))
             .await?
-            .ok_or_else(|| ApiError::not_found("request này không còn trong workspace"))?;
+            .ok_or_else(|| ApiError::not_found("this request is no longer in the workspace"))?;
         let Doc::Request(doc) = doc.as_ref() else {
-            return Err(ApiError::invalid("chỉ gửi được một request"));
+            return Err(ApiError::invalid("only a request can be sent"));
         };
         let name = doc.name.clone();
         let compose = Compose {
@@ -74,7 +74,7 @@ impl Everywhere {
             parents: vec![],
             index: 0,
         };
-        let why = "App tự gửi request này vì việc khác đang cần kết quả của nó.";
+        let why = "The app sends this request on its own because something else needs its result.";
         let line = ConsoleBody::Log {
             level: Level::Info,
             values: vec![why.into()],
@@ -107,7 +107,7 @@ impl Everywhere {
         }
         recorder
             .answer()
-            .ok_or_else(|| ApiError::internal("request chạy xong mà không có kết quả"))
+            .ok_or_else(|| ApiError::internal("the request finished without a result"))
     }
 
     /// Hỏi người dùng ngay lúc cần gửi `request`. Câu đã hỏi trong lần gửi hay lần chạy này thì dùng
@@ -126,7 +126,7 @@ impl Everywhere {
         let alone = self.ctx.monitor.as_ref().is_some_and(|of| of.alone);
         if !alone && !self.ctx.app.is_heard() {
             return Err(ApiError::refused(format!(
-                "{request} hỏi {missing} lúc gửi, nên phải tự mở nó ra gửi một lần"
+                "{request} asks for {missing} when sending, so open it and send it once yourself"
             )));
         }
         // Giữ suốt lúc hỏi, để nhiều vòng cùng cần thì chỉ hiện một câu.
@@ -155,9 +155,7 @@ impl Everywhere {
             answer.map(|answer| (name.clone(), answer))
         });
         answered.collect::<Option<_>>().ok_or_else(|| {
-            ApiError::refused(format!(
-                "chưa trả lời: {missing}, nên {request} chưa được gửi"
-            ))
+            ApiError::refused(format!("unanswered: {missing}, so {request} was not sent"))
         })
     }
 }

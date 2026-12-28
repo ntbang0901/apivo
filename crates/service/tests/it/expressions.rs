@@ -142,7 +142,7 @@ async fn answers_are_asked_first_and_never_written_down() {
         preview["warnings"][0]
             .as_str()
             .unwrap()
-            .contains("chưa trả lời")
+            .contains("unanswered")
     );
 
     let mut answered = compose;
@@ -225,7 +225,7 @@ async fn a_token_comes_from_a_login_request_in_another_collection() {
     assert_eq!(report["state"], "notSent");
     let message = report["error"]["message"].as_str().unwrap();
     assert!(
-        message.contains("chưa có response nào của Đăng nhập"),
+        message.contains("there is no response of Đăng nhập yet"),
         "{message}"
     );
     assert_eq!(server.trail(), "");
@@ -250,13 +250,13 @@ async fn a_token_comes_from_a_login_request_in_another_collection() {
         first["body"]["values"][0]
             .as_str()
             .unwrap()
-            .contains("tự gửi")
+            .contains("on its own")
     );
     let history = bench.call("history.list", json!({})).await;
     assert_eq!(
         history.as_array().unwrap().len(),
         1,
-        "request được gửi kèm không vào lịch sử"
+        "a request sent on behalf does not enter history"
     );
     let kept = bench
         .call("variables.visible", json!({ "item": accounts }))
@@ -357,7 +357,7 @@ async fn collections_waiting_for_each_other_stop() {
     let doc = draft(server.url("/a"), "{{$response('Hai', '$.x', 'auto')}}");
     let report = bench.send(json!({ "doc": doc, "item": ids[0] })).await;
     let message = report["error"]["message"].as_str().unwrap();
-    assert!(message.contains("cần response của nhau"), "{message}");
+    assert!(message.contains("need each other's responses"), "{message}");
     assert_eq!(server.trail(), "");
 }
 
@@ -381,9 +381,9 @@ async fn a_login_that_needs_the_request_waiting_for_it_stops() {
     let id = bench.add(Some(&orders), order.clone()).await;
     let send = bench.send(json!({ "doc": order, "item": id }));
     let report = timeout(Duration::from_secs(20), send).await;
-    let report = report.expect("hai request chờ nhau mãi");
+    let report = report.expect("two requests wait on each other forever");
     let message = report["error"]["message"].as_str().unwrap();
-    assert!(message.contains("cần response của nhau"), "{message}");
+    assert!(message.contains("need each other's responses"), "{message}");
     assert_eq!(server.trail(), "");
 }
 

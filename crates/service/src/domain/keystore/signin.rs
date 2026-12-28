@@ -90,7 +90,7 @@ impl Attempt {
         let keeper = ctx.app.keeper()?;
         let step = keeper
             .step(&store)
-            .ok_or_else(|| ApiError::refused("kho này không có gì phải đăng nhập"))?;
+            .ok_or_else(|| ApiError::refused("this store needs no sign-in"))?;
         Ok(Self {
             ctx,
             key,
@@ -171,7 +171,7 @@ struct AnswerKeystore {
 async fn answer(ctx: Ctx, params: AnswerKeystore) -> Result<(), ApiError> {
     let mut attempt = Attempt::new(ctx, &params.id).await?;
     if params.value.is_empty() {
-        return Err(ApiError::invalid("chưa gõ gì"));
+        return Err(ApiError::invalid("nothing was entered"));
     }
     let desk = attempt.desk();
     match attempt.step {
@@ -195,7 +195,7 @@ async fn answer(ctx: Ctx, params: AnswerKeystore) -> Result<(), ApiError> {
             attempt.keeper.sign_out(&attempt.store, &desk);
         }
         Step::Browser | Step::Device => {
-            return Err(ApiError::refused("kho này đăng nhập trên trình duyệt"));
+            return Err(ApiError::refused("this store signs in with the browser"));
         }
     }
     attempt.signed_in();

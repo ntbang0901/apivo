@@ -62,8 +62,8 @@ pub(crate) fn routes() -> Vec<Route> {
 /// Vì sao file của monitor không đọc được, kèm chỗ phải sửa.
 fn unreadable_file(problem: &Problem) -> String {
     let place = match (problem.line, problem.column) {
-        (Some(line), Some(column)) => format!("dòng {line}, cột {column}: "),
-        (Some(line), None) => format!("dòng {line}: "),
+        (Some(line), Some(column)) => format!("line {line}, column {column}: "),
+        (Some(line), None) => format!("line {line}: "),
         (None, _) => String::new(),
     };
     format!("{place}{}", problem.message)

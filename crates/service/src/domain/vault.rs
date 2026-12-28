@@ -26,7 +26,7 @@ use lock::Open;
 pub(crate) use usage::{builds_names, collect as items_named_in};
 
 /// Câu lỗi khi request cần két mà két vẫn khóa mở đầu bằng chữ này.
-pub(crate) const LOCKED: &str = "két đang khóa";
+pub(crate) const LOCKED: &str = "the vault is locked";
 
 pub(crate) fn routes() -> Vec<Route> {
     let mut routes = lock::routes();

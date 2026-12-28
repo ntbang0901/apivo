@@ -140,7 +140,7 @@ async fn the_app_sends_what_curl_sends() {
         bench.send(json!({ "doc": parsed["requests"][0] })).await;
         let requests = server.requests();
         let [theirs, ours] = &requests[before..] else {
-            panic!("{command}: nhận {} request", requests.len() - before);
+            panic!("{command}: got {} requests", requests.len() - before);
         };
         let (ours, theirs) = (Sent::of(ours), Sent::of(theirs));
         if ours != theirs {
@@ -183,7 +183,7 @@ async fn notes_and_errors_say_which_command() {
     assert_eq!(error.code, ErrorCode::Refused);
     assert_eq!(error.detail, Some(json!({ "line": 1, "column": 14 })));
     assert!(
-        error.message.starts_with("dòng 1, cột 14: "),
+        error.message.starts_with("line 1, column 14: "),
         "{}",
         error.message
     );

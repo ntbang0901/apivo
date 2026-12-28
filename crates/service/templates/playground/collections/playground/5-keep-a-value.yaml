@@ -1,10 +1,10 @@
 kind: request
 id: keep-a-value
-name: 5. Giữ lại giá trị
+name: 5. Keep a value
 order: 5000
 description: |-
-  Script chạy sau khi có trả lời lấy mã của sản phẩm đầu tiên và cất vào biến `maSanPham`. Đăng nhập
-  rồi giữ token cũng làm y như vậy.
+  A post-response script takes the ID of the first product and saves it in the `productId` variable.
+  Keeping a token after logging in works the same way.
 method: GET
 url: https://dummyjson.com/products/search
 params:
@@ -12,7 +12,7 @@ params:
   value: laptop
 scripts:
   afterResponse: |-
-    pm.test('Có ít nhất một sản phẩm', () => {
+    pm.test('Has at least one product', () => {
       pm.expect(pm.response.json().products).to.not.be.empty;
     });
-    pm.collectionVariables.set('maSanPham', pm.response.json().products[0].id);
+    pm.collectionVariables.set('productId', pm.response.json().products[0].id);

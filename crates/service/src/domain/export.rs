@@ -113,7 +113,7 @@ async fn build(ctx: &Ctx, selection: Selection) -> Result<Built, ApiError> {
     let writer = *writers()
         .iter()
         .find(|writer| writer.id() == selection.format)
-        .ok_or_else(|| ApiError::invalid("không có định dạng này"))?;
+        .ok_or_else(|| ApiError::invalid("there is no such format"))?;
     let options = selection.options.clone().unwrap_or_default();
     let selected = gather(ctx, selection, writer).await?;
     ctx.blocking(move |_| {
@@ -138,8 +138,8 @@ fn is_blocked(ctx: &Ctx, plain: &[PlainSecret]) -> Result<bool, ApiError> {
 fn refuse_blocked(ctx: &Ctx, built: &Built) -> Result<(), ApiError> {
     if is_blocked(ctx, &built.selected.plain)? {
         return Err(ApiError::refused(
-            "còn bí mật viết thẳng mà workspace này đang chặn. Hãy cất vào biến bí mật hoặc nói đó \
-             không phải bí mật rồi xuất lại",
+            "a secret written in plain text is blocked in this workspace. Move it to a secret variable \
+                          or mark it as not a secret, then export again",
         ));
     }
     Ok(())
@@ -228,13 +228,13 @@ async fn write(ctx: Ctx, params: WriteExport) -> Result<Written, ApiError> {
     ctx.blocking(move |_| {
         if has_secrets && save::is_inside(&path, &workspace) {
             return Err(ApiError::refused(
-                "file này có giá trị bí mật nên không lưu vào thư mục workspace, vì Git sẽ thấy nó. \
-                 Hãy chọn chỗ khác",
+                                "this file holds secret values, so it cannot be saved in the workspace directory, where \
+                                  Git would see it. Choose another location",
             ));
         }
         let files = built.output.files;
         if files.is_empty() {
-            return Err(ApiError::refused("không có gì để xuất"));
+            return Err(ApiError::refused("there is nothing to export"));
         }
         let single = files.len() == 1 && !built.is_archive;
         let targets = if built.is_archive || as_zip {
@@ -258,9 +258,7 @@ async fn text(ctx: Ctx, params: Selection) -> Result<String, ApiError> {
     refuse_blocked(&ctx, &built)?;
     match <[_; 1]>::try_from(built.output.files) {
         Ok([file]) if !built.is_archive => String::from_utf8(file.bytes)
-            .map_err(|_| ApiError::internal("file xuất không phải là chữ")),
-        _ => Err(ApiError::refused(
-            "chỉ sao chép được khi kết quả là một file chữ",
-        )),
+            .map_err(|_| ApiError::internal("the exported file is not text")),
+        _ => Err(ApiError::refused("only a text file result can be copied")),
     }
 }

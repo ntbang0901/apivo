@@ -1,6 +1,6 @@
 kind: request
 id: delete
-name: Xóa
+name: Delete
 order: 5000
 method: DELETE
 url: "{{baseUrl}}/items/:id"

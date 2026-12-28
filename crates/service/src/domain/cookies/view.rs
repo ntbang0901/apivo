@@ -99,24 +99,24 @@ impl CookieDraft {
             ..self
         };
         if cookie.name.is_empty() && !nameless {
-            return wrong(CookieField::Name, "cookie phải có tên");
+            return wrong(CookieField::Name, "a cookie needs a name");
         }
         if cookie.name.contains(['=', ';']) || has_control(&cookie.name) {
             return wrong(
                 CookieField::Name,
-                "tên không được chứa dấu =, dấu ; và ký tự điều khiển",
+                "a name cannot contain =, ; or control characters",
             );
         }
         if cookie.value.contains(';') || has_control(&cookie.value) {
             return wrong(
                 CookieField::Value,
-                "giá trị không được chứa dấu ; và ký tự điều khiển",
+                "a value cannot contain ; or control characters",
             );
         }
         if !cookie.path.starts_with('/') || cookie.path.contains(';') || has_control(&cookie.path) {
             return wrong(
                 CookieField::Path,
-                "đường dẫn phải bắt đầu bằng / và không chứa dấu ;",
+                "a path must start with / and cannot contain ;",
             );
         }
         Ok(cookie)
@@ -130,7 +130,7 @@ impl CookieDraft {
         if age.is_some_and(|age| age <= 0) {
             return Err(CookieProblem::new(
                 CookieField::Expires,
-                "thời điểm này đã qua, cookie sẽ không bao giờ được gửi",
+                "this time is in the past, so the cookie would never be sent",
             ));
         }
         jar.set_at(&self.url(), &self.set_cookie(age), now)
@@ -188,18 +188,18 @@ pub(super) fn domain(text: &str) -> Result<String, CookieProblem> {
     let text = text.strip_prefix('.').unwrap_or(text);
     let wrong = |message: &str| Err(CookieProblem::new(CookieField::Domain, message));
     if text.is_empty() {
-        return wrong("cần tên miền, ví dụ api.example.com");
+        return wrong("enter a domain, such as api.example.com");
     }
     if text.contains('/') {
-        return wrong("chỉ ghi tên miền, không kèm https:// và đường dẫn");
+        return wrong("enter only the domain, without https:// or a path");
     }
     match Host::parse(text) {
         Ok(Host::Domain(name)) => Ok(name),
         Ok(Host::Ipv4(ip)) => Ok(ip.to_string()),
         Ok(Host::Ipv6(ip)) => Ok(ip.to_string()),
         Err(_) if text.contains(':') => {
-            wrong("cookie dùng chung cho mọi cổng, nên chỉ ghi tên miền, không kèm cổng")
+            wrong("cookies apply to every port, so enter the domain without a port")
         }
-        Err(_) => wrong("tên miền này không hợp lệ"),
+        Err(_) => wrong("this domain is not valid"),
     }
 }

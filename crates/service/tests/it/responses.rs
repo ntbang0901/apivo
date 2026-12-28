@@ -131,7 +131,7 @@ async fn letters_follow_the_charset() {
     let error = bench
         .fails("response.view", json!({ "view": unknown }))
         .await;
-    assert_eq!(error.message, "app không biết bộ mã tcvn");
+    assert_eq!(error.message, "the app does not know the charset tcvn");
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -397,7 +397,7 @@ async fn a_response_is_saved_in_every_form() {
 
     let nowhere = json!({ "id": view["id"], "path": bench.root().join("không có/a.json") });
     let error = bench.fails("response.save", nowhere).await;
-    assert!(error.message.starts_with("không ghi được "));
+    assert!(error.message.starts_with("could not write "));
 }
 
 #[tokio::test(flavor = "multi_thread")]

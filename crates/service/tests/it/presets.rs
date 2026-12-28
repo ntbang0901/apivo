@@ -44,7 +44,7 @@ async fn presets_are_saved_in_the_workspace_file_and_can_be_edited_and_removed()
         .fails("presets.save", preset("", "json", second.clone()))
         .await
         .message;
-    assert!(taken.contains("đã có mẫu tên"), "{taken}");
+    assert!(taken.contains("a preset named"), "{taken}");
     let edited = bench
         .call("presets.save", preset(&id, "Đăng nhập cũ", second))
         .await;

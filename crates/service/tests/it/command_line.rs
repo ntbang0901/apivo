@@ -89,7 +89,10 @@ async fn it_goes_where_the_terminal_already_looks() {
     let before = machine.info().await;
     assert_eq!(before["state"], "absent");
     assert!(is_at(&before, &machine.path(BREW)), "{before}");
-    assert!(!machine.path(BREW).exists(), "mới hỏi thì chưa được ghi gì");
+    assert!(
+        !machine.path(BREW).exists(),
+        "only asked, so nothing may be written yet"
+    );
 
     let after = machine.install().await;
     assert_eq!(after["state"], "ready");

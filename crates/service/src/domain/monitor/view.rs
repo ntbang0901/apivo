@@ -105,7 +105,7 @@ pub(super) async fn found(ctx: &Ctx, id: &str) -> Result<MonitorEntry, ApiError>
     ctx.files(move |files| files.monitor(&id).cloned())
         .await
         .map_err(|error| match error.code {
-            crate::ErrorCode::NotFound => ApiError::not_found("monitor này không còn nữa"),
+            crate::ErrorCode::NotFound => ApiError::not_found("this monitor no longer exists"),
             _ => error,
         })
 }

@@ -1,9 +1,9 @@
 kind: request
 id: use-variables
-name: 4. Dùng biến
+name: 4. Use variables
 order: 4000
 description: |-
-  Chỗ nào viết `{{tên}}` được thay bằng giá trị của biến. Biến `base` và `nguoiDung` nằm ở tab
-  **Biến** của collection. Đổi `nguoiDung` thành `2` rồi gửi lại.
+  Wherever you write `{{name}}`, the value of that variable is used. The variables `base` and `userId`
+  are in the **Variables** tab of the collection. Change `userId` to `2` and send again.
 method: GET
-url: "{{base}}/users/{{nguoiDung}}"
+url: "{{base}}/users/{{userId}}"

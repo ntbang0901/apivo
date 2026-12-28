@@ -38,7 +38,7 @@ async fn id_of(bench: &Bench, name: &str) -> String {
     let nodes = tree["nodes"].as_object().unwrap();
     let found = nodes.iter().find(|(_, node)| node["name"] == name);
     found
-        .unwrap_or_else(|| panic!("không có {name}: {tree:#}"))
+        .unwrap_or_else(|| panic!("there is no {name}: {tree:#}"))
         .0
         .clone()
 }
@@ -83,7 +83,7 @@ fn assert_passed(report: &Value) {
 fn assert_not_written(bench: &Bench, secrets: &[&str]) {
     let files = bench.files();
     for secret in secrets {
-        assert!(!files.contains(secret), "{secret} nằm trong file: {files}");
+        assert!(!files.contains(secret), "{secret} is in the file: {files}");
     }
 }
 

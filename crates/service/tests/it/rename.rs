@@ -396,12 +396,12 @@ async fn a_name_that_is_taken_or_unusable_is_refused() {
         (&json!([]), &json!(["Thật"]))
     );
     for (to, reason) in [
-        ("b", "đã có biến tên b"),
-        ("", "đang trống"),
-        ("a", "giống hệt"),
-        ("x}", "không được có dấu"),
-        ("$x", "bắt đầu bằng"),
-        (" x", "khoảng trắng"),
+        ("b", "already has a variable named b"),
+        ("", "is empty"),
+        ("a", "same as the old one"),
+        ("x}", "cannot contain"),
+        ("$x", "cannot start with"),
+        (" x", "spaces"),
     ] {
         let error = bench
             .fails("variables.rename", ask(&shop, "a", to, json!({})))
@@ -468,7 +468,7 @@ async fn a_value_kept_only_on_this_machine_is_never_overwritten() {
             .fails("variables.rename", ask(&local, from, to, json!({})))
             .await;
         assert!(
-            error.message.contains("đã có biến tên"),
+            error.message.contains("already has a variable named"),
             "{}",
             error.message
         );

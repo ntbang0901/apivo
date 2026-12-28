@@ -2,7 +2,7 @@ kind: environment
 id: production
 name: Production
 order: 3000
-description: Dữ liệu thật của khách hàng. Xem kỹ trước khi gửi request sửa hoặc xóa.
+description: Real customer data. Look twice before sending a request that changes or deletes.
 color: "#e5484d"
 variables:
 - name: baseUrl

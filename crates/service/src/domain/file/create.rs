@@ -21,21 +21,21 @@ fn add(root: &Path, wanted: &str) -> Result<FilePath, ApiError> {
         .all(|name| !name.is_empty() && is_portable(name))
     {
         return Err(ApiError::invalid(format!(
-            "“{path}” không đặt làm tên file được trên mọi máy"
+            "“{path}” cannot be used as a file name on every system"
         )));
     }
-    let refused = || ApiError::refused(format!("không tạo được {path} từ đây"));
+    let refused = || ApiError::refused(format!("cannot create {path} from here"));
     if parts.iter().any(|name| name.eq_ignore_ascii_case(".git")) || is_env(&path) {
         return Err(refused());
     }
     if kind_of(&path).is_some() || path == "s1post.yaml" {
         return Err(ApiError::refused(
-            "đây là chỗ của collection và môi trường. Hãy tạo chúng trong thanh bên",
+            "this is where collections and environments live. Create them in the sidebar",
         ));
     }
     let failed = |error: io::Error| match error.kind() {
-        io::ErrorKind::AlreadyExists => ApiError::refused(format!("đã có {path}")),
-        _ => ApiError::refused(format!("không tạo được {path}: {error}")),
+        io::ErrorKind::AlreadyExists => ApiError::refused(format!("{path} already exists")),
+        _ => ApiError::refused(format!("cannot create {path}: {error}")),
     };
     let full = root.join(&path);
     let dir = full.parent().ok_or_else(refused)?;

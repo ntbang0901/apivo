@@ -244,7 +244,7 @@ async fn apply(ctx: Ctx, params: UseTemplate) -> Result<TemplateUsed, ApiError> 
             }
         }
         if doc.name.is_empty() {
-            return Err(ApiError::invalid("collection phải có tên"));
+            return Err(ApiError::invalid("the collection needs a name"));
         }
     }
     let tree = template.tree.plant();
@@ -286,14 +286,14 @@ struct SavedTemplate {
 async fn save(ctx: Ctx, params: SaveTemplate) -> Result<SavedTemplate, ApiError> {
     let name = params.name.trim().to_owned();
     if name.is_empty() {
-        return Err(ApiError::invalid("mẫu phải có tên"));
+        return Err(ApiError::invalid("the template needs a name"));
     }
     let item = params.item.clone();
     let tree = ctx
         .files(move |files| match files.get(&item)?.kind {
             Kind::Collection => files.tree(&item),
             _ => Err(StoreError::Refused(
-                "chỉ lưu được cả một collection làm mẫu".into(),
+                "only a whole collection can be saved as a template".into(),
             )),
         })
         .await?;
@@ -337,7 +337,7 @@ fn known_secrets(ctx: &Ctx, collection: &str) -> Result<Vec<String>, ApiError> {
 async fn remove(ctx: Ctx, params: TemplateId) -> Result<(), ApiError> {
     let folder = folder(&ctx);
     if !saved_ids(&folder)?.contains(&params.id) {
-        return Err(ApiError::not_found("không còn mẫu này"));
+        return Err(ApiError::not_found("this template no longer exists"));
     }
     fs::remove_file(path(&folder, &params.id)).map_err(|error| unusable(&error))
 }
@@ -373,7 +373,7 @@ fn write(folder: &Path, id: &str, text: &str) -> Result<(), ApiError> {
 }
 
 fn unusable(error: &io::Error) -> ApiError {
-    ApiError::refused(format!("không dùng được thư mục mẫu của app: {error}"))
+    ApiError::refused(format!("cannot use the app's template directory: {error}"))
 }
 
 fn load(ctx: &Ctx, id: &str, language: TemplateLanguage) -> Result<Template, ApiError> {
@@ -384,11 +384,11 @@ fn load(ctx: &Ctx, id: &str, language: TemplateLanguage) -> Result<Template, Api
     let folder = folder(ctx);
     // Chỉ mở file có trong danh sách, để ID lạ không dẫn ra ngoài thư mục này.
     if !saved_ids(&folder)?.iter().any(|known| known == id) {
-        return Err(ApiError::not_found("không còn mẫu này"));
+        return Err(ApiError::not_found("this template no longer exists"));
     }
     let text = fs::read_to_string(path(&folder, id)).map_err(|error| unusable(&error))?;
     serde_json::from_str(&text)
-        .map_err(|error| ApiError::refused(format!("file của mẫu này đã hỏng: {error}")))
+        .map_err(|error| ApiError::refused(format!("this template's file is damaged: {error}")))
 }
 
 /// Mẫu có sẵn viết script và body thành mảng các dòng cho dễ đọc; ở đây chúng được ghép lại.

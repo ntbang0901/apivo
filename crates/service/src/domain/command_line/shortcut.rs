@@ -73,8 +73,8 @@ impl Shortcuts {
     pub fn install(&self) -> Result<(), ApiError> {
         if is_temporary(&self.program) {
             return Err(ApiError::refused(format!(
-                "macOS đang chạy app ở một chỗ tạm. Hãy kéo {APP_NAME} vào thư mục Ứng dụng, mở lại \
-                 từ đó rồi cài"
+                "macOS is running the app from a temporary location. Drag {APP_NAME} into the Applications \
+                              folder, open it again from there, then install"
             )));
         }
         let path = match self.found() {
@@ -85,7 +85,7 @@ impl Shortcuts {
         };
         link(&self.program, &path).map_err(|error| {
             let shown = path.display();
-            ApiError::refused(format!("không đặt được lệnh vào {shown}: {error}"))
+            ApiError::refused(format!("cannot install the command at {shown}: {error}"))
         })
     }
 
@@ -99,7 +99,7 @@ impl Shortcuts {
         }
         fs::remove_file(&path).map_err(|error| {
             let shown = path.display();
-            ApiError::refused(format!("không gỡ được {shown}: {error}"))
+            ApiError::refused(format!("cannot remove {shown}: {error}"))
         })
     }
 }
@@ -107,7 +107,7 @@ impl Shortcuts {
 fn not_ours(path: &Path) -> ApiError {
     let shown = path.display();
     ApiError::refused(format!(
-        "lệnh s1post ở {shown} không phải do app đặt, nên app không đụng vào nó"
+        "the app did not install the s1post command at {shown}, so it is left alone"
     ))
 }
 

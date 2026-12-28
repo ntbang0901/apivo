@@ -63,7 +63,7 @@ pub(crate) fn is_env(path: &str) -> bool {
 
 /// File có thật nằm trong workspace, đã đi hết mọi symlink.
 fn inside(root: &Path, path: &str) -> Result<PathBuf, ApiError> {
-    let wrong = || ApiError::refused(format!("không mở được {path} từ đây"));
+    let wrong = || ApiError::refused(format!("cannot open {path} from here"));
     let plain = Path::new(path).components().all(|part| match part {
         Component::Normal(name) => {
             let name = name.to_string_lossy();
@@ -77,7 +77,7 @@ fn inside(root: &Path, path: &str) -> Result<PathBuf, ApiError> {
     let full = root
         .join(path)
         .canonicalize()
-        .map_err(|_| ApiError::not_found(format!("không còn file {path}")))?;
+        .map_err(|_| ApiError::not_found(format!("the file {path} is gone")))?;
     let root = root.canonicalize().map_err(|_| wrong())?;
     // Symlink có thể trỏ ra ngoài, hay trỏ vào chính những chỗ vừa chặn ở trên.
     let real = full.strip_prefix(&root).map_err(|_| wrong())?;
@@ -95,12 +95,12 @@ fn text_of(full: &Path, path: &str) -> Result<String, ApiError> {
     let size = fs::metadata(full).map_or(0, |metadata| metadata.len());
     if size > LIMIT {
         return Err(ApiError::refused(format!(
-            "{path} lớn hơn 2 MB, hãy mở bằng trình soạn thảo khác"
+            "{path} is larger than 2 MB; open it in another editor"
         )));
     }
     let bytes = fs::read(full).map_err(|error| ApiError::refused(error.to_string()))?;
     String::from_utf8(bytes)
-        .map_err(|_| ApiError::refused(format!("{path} không phải file văn bản UTF-8")))
+        .map_err(|_| ApiError::refused(format!("{path} is not a UTF-8 text file")))
 }
 
 async fn read(ctx: Ctx, params: FilePath) -> Result<FileText, ApiError> {
@@ -165,7 +165,7 @@ fn replace(files: &mut Workspace, root: &Path, params: SaveFile) -> Result<Saved
     if revision(old.as_bytes()) != params.revision {
         return Err(ApiError::new(
             ErrorCode::Conflict,
-            "file đã đổi trên đĩa từ lúc mở",
+            "the file changed on disk after it was opened",
         ));
     }
     let windows = old.contains("\r\n") && !params.text.contains('\r');
@@ -175,7 +175,7 @@ fn replace(files: &mut Workspace, root: &Path, params: SaveFile) -> Result<Saved
         params.text
     };
     if let Some(message) = leaked(&params.path, &old, &text) {
-        return Err(ApiError::refused(format!("chưa lưu: {message}")));
+        return Err(ApiError::refused(format!("not saved: {message}")));
     }
     write_atomically(&full, &text)?;
     files.reload()?;

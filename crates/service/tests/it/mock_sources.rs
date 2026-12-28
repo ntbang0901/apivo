@@ -27,7 +27,7 @@ async fn until(port: u64, path: &str, wanted: &str) -> String {
         }
         tokio::time::sleep(Duration::from_millis(25)).await;
     }
-    panic!("mock không đổi sang {wanted}: {last}");
+    panic!("the mock did not switch to {wanted}: {last}");
 }
 
 fn source(name: &str, path: &str) -> Value {

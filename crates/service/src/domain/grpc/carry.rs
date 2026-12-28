@@ -139,10 +139,12 @@ fn write_missing(to: &Path, files: Vec<(String, Vec<u8>)>) -> Result<Carried, Ap
                         carried.files.push(path);
                         continue;
                     }
-                    Err(error) => format!("không ghi được {path} ở workspace nhận: {error}"),
+                    Err(error) => {
+                        format!("could not write {path} in the receiving workspace: {error}")
+                    }
                 }
             }
-            Err(error) => format!("không đọc được {path} ở workspace nhận: {error}"),
+            Err(error) => format!("could not read {path} in the receiving workspace: {error}"),
         };
         discard(to, &carried.files);
         return Err(ApiError::refused(failed));

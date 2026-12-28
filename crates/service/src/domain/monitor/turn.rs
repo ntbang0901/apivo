@@ -1,5 +1,6 @@
 //! Một monitor tại một thời điểm: có lượt phải chạy không, và việc nhận mốc giờ của lượt đó.
 
+use s1post_core::plural;
 use s1post_local::MonitorRow;
 use s1post_monitor::Schedule;
 use s1post_store::{Missed, MonitorEntry};
@@ -65,7 +66,7 @@ pub(super) fn consider(
             app,
             row,
             at,
-            format!("file của monitor không đọc được: {why}"),
+            format!("the monitor file cannot be read: {why}"),
         )?;
         pass_by(app, row, at)?;
         return Ok(None);
@@ -109,19 +110,22 @@ pub(super) fn consider(
     let skips = schedule.missed == Missed::Skip;
     let missed = (slots.count >= 2 || at - slots.last > LATE).then(|| {
         let why = match waited {
-            true => "lượt trước chạy chưa xong",
-            false => "máy tắt, ngủ hoặc app không mở",
+            true => "the previous run had not finished",
+            false => "the machine was off or asleep, or the app was closed",
         };
         let then = if skips {
-            "không chạy bù"
+            "no catch-up run"
         } else {
-            "chạy bù một lần"
+            "one catch-up run"
         };
         MonitorPoint {
             at,
             slot: Some(slots.last),
             outcome: PointOutcome::Missed,
-            note: format!("lỡ {} lượt vì {why}; {then}", slots.count),
+            note: format!(
+                "missed {} because {why}; {then}",
+                plural(slots.count, "run")
+            ),
             ..MonitorPoint::default()
         }
     });

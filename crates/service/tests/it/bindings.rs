@@ -12,6 +12,6 @@ fn the_typescript_types_are_up_to_date() {
     let saved = fs::read_to_string(&path).unwrap_or_default();
     assert!(
         saved == now,
-        "app/src/engine/api.ts đã cũ, chạy `pnpm bindings` trong app/"
+        "app/src/engine/api.ts is stale, run `pnpm bindings` in app/"
     );
 }

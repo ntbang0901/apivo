@@ -150,15 +150,15 @@ impl SavedRequests for Everywhere {
         let Some(id) = self.find(request).await? else {
             // Phần xác thực chỉ tới request bằng ID, mà ID thì người dùng không đọc ra gì.
             return Err(if errand.for_token {
-                "request này không còn trong workspace".into()
+                "this request is no longer in the workspace".into()
             } else {
                 let name = plain_name(request);
-                format!("không có request nào tên \"{name}\" trong workspace này")
+                format!("no request in this workspace is named \"{name}\"")
             });
         };
         if errand.waiting.contains(&id) {
             return Err(
-                "các request này cần response của nhau, nên không request nào gửi được trước"
+                "these requests need each other's responses, so none of them can be sent first"
                     .into(),
             );
         }

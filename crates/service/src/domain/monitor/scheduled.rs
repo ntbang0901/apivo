@@ -37,7 +37,7 @@ async fn workspace_of(app: &App, id: &str) -> Result<Ctx, ApiError> {
         None => {
             let row = app.db().workspace(id)?;
             let path = row
-                .ok_or_else(|| ApiError::not_found("app không còn nhớ workspace này"))?
+                .ok_or_else(|| ApiError::not_found("the app no longer knows this workspace"))?
                 .path;
             let files = tokio::task::spawn_blocking(move || Workspace::open(path)).await??;
             Space::quiet(app, id.to_owned(), files)?

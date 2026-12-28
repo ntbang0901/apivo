@@ -144,7 +144,11 @@ async fn only_the_broken_places_run_again() {
         "targets": [shop], "config": {}, "only": [{ "item": "đã-xóa", "iteration": 0 }],
     });
     let error = bench.fails("run.start", params).await;
-    assert!(error.message.contains("không còn nữa"), "{}", error.message);
+    assert!(
+        error.message.contains("no longer exists"),
+        "{}",
+        error.message
+    );
 }
 
 #[tokio::test]
@@ -178,7 +182,7 @@ async fn tags_and_ticks_choose_what_runs() {
     let error = bench
         .fails("run.start", json!({ "targets": [shop], "config": config }))
         .await;
-    assert_eq!(error.message, "không có request nào để chạy");
+    assert_eq!(error.message, "there is no request to run");
     assert_eq!(
         bench
             .call("run.list", json!({}))
@@ -409,8 +413,8 @@ async fn a_bad_data_file_is_refused_before_anything_is_sent() {
         .await;
     for (name, text, reason) in [
         ("a.json", "[{\"a\": 1}, 2]", "phần tử thứ 2"),
-        ("b.csv", "a,b\n1,\"2", "dòng 2"),
-        ("c.csv", "a,b\n", "không có dòng dữ liệu nào"),
+        ("b.csv", "a,b\n1,\"2", "line 2"),
+        ("c.csv", "a,b\n", "no data rows"),
     ] {
         fs::write(bench.root().join(name), text).unwrap();
         let params = json!({ "targets": [shop], "config": { "data": name } });
@@ -421,7 +425,7 @@ async fn a_bad_data_file_is_refused_before_anything_is_sent() {
         .fails("run.data", json!({ "path": "không-có.csv" }))
         .await;
     assert!(
-        error.message.contains("không thấy file không-có.csv"),
+        error.message.contains("cannot find the file không-có.csv"),
         "{}",
         error.message
     );

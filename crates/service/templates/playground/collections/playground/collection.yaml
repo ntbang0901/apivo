@@ -1,21 +1,21 @@
 kind: collection
 id: playground
-name: Học thử
+name: Playground
 order: 1000
 description: |-
-  Bảy request nhỏ, làm lần lượt từ trên xuống. Mỗi request có phần ghi chú nói nó dạy điều gì.
+  Seven small requests to go through from top to bottom. The notes of each one say what it teaches.
 
-  Các request này gửi tới ba server công khai, không cần khóa:
+  They call three public servers and need no key:
 
   - `jsonplaceholder.typicode.com`
   - `dummyjson.com`
   - `api.open-meteo.com`
 
-  Đừng gõ thông tin thật của bạn vào đây.
+  Do not enter your real information here.
 variables:
 - name: base
   value: https://jsonplaceholder.typicode.com
-- name: nguoiDung
+- name: userId
   value: "1"
-- name: maSanPham
+- name: productId
   value: "1"

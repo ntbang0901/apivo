@@ -1,8 +1,8 @@
 kind: environment
 id: test-server
-name: Server thử
+name: Test server
 order: 1000
-description: Server công khai, không cần khóa.
+description: A public server that needs no key.
 color: "#3d7be8"
 variables:
 - name: baseUrl

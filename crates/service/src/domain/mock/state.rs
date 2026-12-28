@@ -212,7 +212,7 @@ fn real_name<'a>(
     let mut same = names.filter(|name| mask.body(name) == shown);
     match (same.next(), same.next()) {
         (Some(_), Some(_)) => Err(ApiError::refused(format!(
-            "có nhiều tên cùng hiện là {shown} vì chứa bí mật đang được che, chưa rõ là tên nào"
+            "several names show as {shown} because of masked secrets, so it is unclear which one is meant"
         ))),
         (Some(name), None) => Ok(name.clone()),
         (None, _) => Ok(shown),
@@ -233,7 +233,7 @@ pub(super) async fn set_state(ctx: Ctx, params: SetMockState) -> Result<(), ApiE
             |value: Option<&Value>| value.is_some_and(|one| one.to_string().contains(MASK));
         if has_mask(params.value.as_ref()) && has_mask(old) {
             return Err(ApiError::refused(format!(
-                "chỗ hiện {MASK} là bí mật đang được che, hãy gõ giá trị thật vào đó"
+                "where {MASK} shows, a secret is masked; type the real value there"
             )));
         }
         let (mut all, live) = current(ctx, &params.mock)?;

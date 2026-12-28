@@ -1,26 +1,26 @@
 kind: collection
 id: post-tests
-name: Kiểm thử bài viết
+name: Post tests
 order: 1000
 description: |-
-  Mỗi request có vài kiểm tra viết bằng `pm.test`. Gửi một request rồi xem tab kết quả kiểm tra.
+  Each request has a few tests written with `pm.test`. Send one and open the Test Results tab.
 
-  Mẫu này gửi request tới **jsonplaceholder.typicode.com**, một server công khai để thử, không lưu
-  gì lại. Sửa `baseUrl` để kiểm thử server của bạn.
+  This template calls **jsonplaceholder.typicode.com**, a public test server that stores nothing.
+  Change `baseUrl` to test your own server.
 
-  File `data/posts.csv` có các cột trùng tên với biến `title`, `body` và `userId`. Mỗi dòng là
-  một bộ giá trị cho một lượt chạy.
+  The columns of `data/posts.csv` match the variables `title`, `body` and `userId`. Each row is the
+  set of values for one iteration.
 headers:
 - name: Accept
   value: application/json
 scripts:
   afterResponse: |-
-    // Chạy sau mọi request trong collection.
-    pm.test('Trả lời trong 3 giây', () => pm.expect(pm.response.responseTime).to.be.below(3000));
+    // Runs after every request in the collection.
+    pm.test('Responds within 3 seconds', () => pm.expect(pm.response.responseTime).to.be.below(3000));
 variables:
 - name: title
-  value: Bài đầu tiên
+  value: First post
 - name: body
-  value: Nội dung thử
+  value: Sample content
 - name: userId
   value: "1"

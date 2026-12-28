@@ -88,12 +88,15 @@ async fn details_count_what_is_inside_and_what_git_has_not_committed() {
     let details = bench
         .call("workspace.details", json!({ "id": bench.workspace }))
         .await;
-    assert_eq!(details["changes"], 5, "chỉ đếm file của workspace");
+    assert_eq!(
+        details["changes"], 5,
+        "only the workspace's files are counted"
+    );
     fs::write(bench.root().join(".s1post-scan"), "").unwrap();
     let details = bench
         .call("workspace.details", json!({ "id": bench.workspace }))
         .await;
-    assert_eq!(details["changes"], 6, "danh sách bỏ qua cũng vào Git");
+    assert_eq!(details["changes"], 6, "the ignore list also goes to Git");
     let row = known(&bench, &bench.workspace).await;
     assert_eq!(row["branch"], "nhánh/thử");
 }
@@ -206,7 +209,7 @@ async fn a_folder_taken_away_is_reported_and_never_recreated() {
     let error = bench.fails("item.create", params).await;
     assert_eq!(error.code, ErrorCode::Refused);
     assert!(
-        error.message.contains("không thấy thư mục"),
+        error.message.contains("cannot find the directory"),
         "{}",
         error.message
     );
@@ -254,10 +257,14 @@ async fn moving_keeps_private_data_and_refuses_unsafe_places() {
     let to = |path: &Path| json!({ "id": bench.workspace, "path": path });
     let full = bench.data_dir();
     let error = bench.fails("workspace.move", to(&full)).await;
-    assert!(error.message.contains("đã có file"), "{}", error.message);
+    assert!(
+        error.message.contains("already has files"),
+        "{}",
+        error.message
+    );
     let inside = bench.root().join("trong/nua");
     let error = bench.fails("workspace.move", to(&inside)).await;
-    assert!(error.message.contains("bên trong"), "{}", error.message);
+    assert!(error.message.contains("inside"), "{}", error.message);
     assert!(!bench.root().join("trong").exists());
 
     let mut events = bench.app.events();

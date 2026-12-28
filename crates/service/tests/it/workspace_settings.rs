@@ -150,9 +150,13 @@ async fn a_repo_is_cloned_and_its_workspaces_are_found() {
     let cloned = bench.call("workspace.clone", params.clone()).await;
     assert_eq!(cloned["workspaces"], json!([to.join("api")]));
     let left: Vec<_> = fs::read_dir(bench.dir().join("ve")).unwrap().collect();
-    assert_eq!(left.len(), 1, "không để lại chỗ tạm");
+    assert_eq!(left.len(), 1, "no temporary place may be left");
     let error = bench.fails("workspace.clone", params).await;
-    assert!(error.message.contains("đã có file"), "{}", error.message);
+    assert!(
+        error.message.contains("already has files"),
+        "{}",
+        error.message
+    );
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -162,7 +166,7 @@ async fn a_failed_clone_leaves_nothing_and_says_why() {
     let params = json!({ "url": bench.dir().join("khong-co"), "path": to, "job": "j" });
     let error = bench.fails("workspace.clone", params).await;
     assert!(
-        error.message.contains("không thấy repo"),
+        error.message.contains("there is no repository"),
         "{}",
         error.message
     );
@@ -184,7 +188,7 @@ async fn a_running_clone_can_be_stopped() {
         .call("workspace.stopClone", json!({ "job": "j" }))
         .await;
     let error = running.await.unwrap().unwrap_err();
-    assert!(error.message.contains("đã dừng"), "{}", error.message);
+    assert!(error.message.contains("canceled"), "{}", error.message);
     assert_eq!(fs::read_dir(bench.dir().join("ve")).unwrap().count(), 0);
 }
 

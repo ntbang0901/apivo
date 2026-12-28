@@ -67,7 +67,7 @@ pub(crate) async fn prepare(
     let runner = ctx.space()?.runner(&ctx.app)?;
     let options = plan.options(ctx);
     let desk = runner.desk(&plan.collection, &plan.target, &options, recorder.clone());
-    let desk = desk.ok_or_else(|| ApiError::internal("không thấy request vừa dựng"))?;
+    let desk = desk.ok_or_else(|| ApiError::internal("the request just built was not found"))?;
     Ok(Prepared {
         auth,
         config,
@@ -155,7 +155,7 @@ impl Prepared {
     pub(super) fn way(&self) -> Result<Way, ApiError> {
         if !self.missing.is_empty() {
             return Err(ApiError::refused(format!(
-                "biến chưa có giá trị: {}. Kiểm tra môi trường đang chọn",
+                "variables without a value: {}. Check the selected environment",
                 self.missing.join(", ")
             )));
         }
@@ -164,12 +164,12 @@ impl Prepared {
             return match login.map_err(|error| ApiError::refused(error.reason()))? {
                 AwsLogin::Sso(sso) => Ok(Way::Aws(sso)),
                 AwsLogin::Keys(_) => Err(ApiError::refused(
-                    "profile này có khóa ghi sẵn nên không cần đăng nhập",
+                    "this profile has its own keys, so no sign-in is needed",
                 )),
             };
         }
         let config = self.config.clone().ok_or_else(|| {
-            ApiError::refused("request này không dùng OAuth 2.0, hoặc chưa chọn cách lấy token")
+            ApiError::refused("this request does not use OAuth 2.0, or has no grant type selected")
         })?;
         config
             .check()

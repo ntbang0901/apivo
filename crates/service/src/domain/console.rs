@@ -244,5 +244,5 @@ async fn save(_: Ctx, params: SaveConsole) -> Result<(), ApiError> {
     let SaveConsole { path, text } = params;
     tokio::fs::write(&path, text)
         .await
-        .map_err(|error| ApiError::refused(format!("không ghi được {}: {error}", path.display())))
+        .map_err(|error| ApiError::refused(format!("could not write {}: {error}", path.display())))
 }

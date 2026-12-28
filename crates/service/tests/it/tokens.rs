@@ -107,7 +107,7 @@ async fn signing_in_on_the_browser_gives_the_request_its_token() {
     // Trang lạ gọi vào thì bị từ chối, và app vẫn chờ người dùng.
     let page = visit(&format!("{callback}?code=la&state=doan-mo"));
     assert!(
-        page.starts_with("HTTP/1.1 400") && page.contains("state không khớp"),
+        page.starts_with("HTTP/1.1 400") && page.contains("state does not match"),
         "{page}"
     );
     assert!(visit(&callback.replace("/callback", "/favicon.ico")).starts_with("HTTP/1.1 404"));
@@ -181,7 +181,7 @@ async fn the_address_can_be_pasted_when_the_callback_is_elsewhere() {
         )
         .await;
     assert!(
-        error.message.contains("state không khớp"),
+        error.message.contains("state does not match"),
         "{}",
         error.message
     );
@@ -190,7 +190,7 @@ async fn the_address_can_be_pasted_when_the_callback_is_elsewhere() {
     bench.call("login.answer", good.clone()).await;
     assert_eq!(finished(&mut events).await["state"], "done");
     let error = bench.fails("login.answer", good).await;
-    assert!(error.message.contains("đã kết thúc"));
+    assert!(error.message.contains("has ended"));
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -332,7 +332,7 @@ async fn a_device_code_is_polled_until_the_user_is_done() {
     let console = bench.call("console.list", json!({})).await;
     let tokens = console.as_array().unwrap().iter();
     let polls = tokens.filter(|line| line["body"]["hops"][0]["url"] == server.url("/token"));
-    assert_eq!(polls.count(), 1, "lượt hỏi chưa xong thì không ghi");
+    assert_eq!(polls.count(), 1, "an unfinished poll records nothing");
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -354,7 +354,7 @@ async fn a_kind_without_a_person_is_fetched_by_sending_and_can_be_renewed_from_t
     assert_eq!(
         missing["missing"],
         json!([]),
-        "biến có khai báo thì không thiếu"
+        "a declared variable is not missing"
     );
     let set = json!({ "scope": shop, "name": "khoa", "value": "kh0a-that", "secret": true });
     bench.call("variables.set", set).await;
@@ -542,7 +542,7 @@ async fn status_names_what_is_missing_and_never_asks_the_provider() {
         .fails("login.begin", json!({ "login": "a", "request": draft }))
         .await;
     assert!(
-        error.message.contains("biến chưa có giá trị: id app"),
+        error.message.contains("variables without a value: id app"),
         "{}",
         error.message
     );

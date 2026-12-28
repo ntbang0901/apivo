@@ -145,7 +145,7 @@ impl Ctx {
         self.app.vault_key().await?.ok_or_else(|| {
             ApiError::new(
                 ErrorCode::VaultLocked,
-                "két đang khóa. Mở khóa rồi làm lại việc này",
+                "the vault is locked. Unlock it and try again",
             )
         })
     }
@@ -201,8 +201,8 @@ async fn unlock(ctx: Ctx, params: UnlockVault) -> Result<(), ApiError> {
         .await?;
     let Some(key) = key else {
         return Err(ApiError::refused(match recovery {
-            true => "mã khôi phục không đúng. Xem lại từng nhóm bốn chữ rồi thử lại",
-            false => "mật khẩu không đúng. Thử lại, hoặc dùng mã khôi phục",
+            true => "the recovery code is wrong. Check each group of four and try again",
+            false => "wrong password. Try again, or use the recovery code",
         }));
     };
     ctx.app.keep_vault_open(key);
@@ -214,7 +214,7 @@ async fn unlock(ctx: Ctx, params: UnlockVault) -> Result<(), ApiError> {
 async fn close(ctx: Ctx, _: Nothing) -> Result<(), ApiError> {
     if !ctx.db().vault_key_state()?.password {
         return Err(ApiError::refused(
-            "két chưa có mật khẩu nên khóa lại cũng tự mở ra. Hãy đặt mật khẩu trước",
+            "the vault has no password, so it would unlock itself again. Set a password first",
         ));
     }
     ctx.app.lock_vault();
@@ -232,7 +232,7 @@ fn confirm(app: &App, words: Option<&str>) -> Result<Key, ApiError> {
         None => app
             .db()
             .unlock_vault_with_code(words)?
-            .ok_or_else(|| ApiError::refused("mật khẩu đang dùng không đúng")),
+            .ok_or_else(|| ApiError::refused("the current password is wrong")),
     }
 }
 
@@ -254,7 +254,7 @@ struct RecoveryCode {
 async fn set_password(ctx: Ctx, params: SetPassword) -> Result<RecoveryCode, ApiError> {
     if params.password.chars().count() < SHORTEST_PASSWORD {
         return Err(ApiError::invalid(format!(
-            "mật khẩu phải có ít nhất {SHORTEST_PASSWORD} ký tự"
+            "the password needs at least {SHORTEST_PASSWORD} characters"
         )));
     }
     let (key, code) = ctx

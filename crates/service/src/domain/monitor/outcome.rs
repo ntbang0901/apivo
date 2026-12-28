@@ -37,10 +37,10 @@ impl Watch {
         }
         if conditions::has_slept(app, &self.since) {
             point.outcome = PointOutcome::Slept;
-            point.note = "máy ngủ giữa lúc đang chạy".into();
+            point.note = "the machine slept during the run".into();
         } else if point.items.iter().all(|item| item.1.is_none()) && !conditions::has_route(app) {
             point.outcome = PointOutcome::Offline;
-            point.note = "máy không có mạng".into();
+            point.note = "the machine was offline".into();
         }
     }
 }
@@ -64,7 +64,7 @@ pub(super) async fn finish(
                     at: started.at,
                     trigger: started.trigger.unwrap_or_default(),
                     outcome: PointOutcome::Error,
-                    note: "không ghi được kết quả của lần chạy".into(),
+                    note: "the run result could not be saved".into(),
                     ..MonitorPoint::default()
                 },
             };
@@ -109,7 +109,7 @@ fn point_of(ctx: &Ctx, of: &OfMonitor, entry: &RunEntry) -> Result<MonitorPoint,
         if let Some(problem) = &row.problem {
             if problem.starts_with(LOGIN_NEEDED) && login.is_none() {
                 login = Some(format!(
-                    "{name}: {problem}. Mở app rồi gửi request này một lần để đăng nhập lại"
+                    "{name}: {problem}. Open the app and send this request once to sign in again"
                 ));
             }
             first_problem.get_or_insert_with(|| format!("{name}: {problem}"));
@@ -132,9 +132,9 @@ fn point_of(ctx: &Ctx, of: &OfMonitor, entry: &RunEntry) -> Result<MonitorPoint,
     };
     let note = match outcome {
         PointOutcome::Passed => summary.write_error.clone().unwrap_or_default(),
-        PointOutcome::Stopped => "đã dừng giữa chừng".into(),
+        PointOutcome::Stopped => "stopped midway".into(),
         PointOutcome::Blocked => refused.first().cloned().or(login).unwrap_or_default(),
-        PointOutcome::TimedOut => "quá thời gian cho một lượt".into(),
+        PointOutcome::TimedOut => "a run exceeded its time limit".into(),
         _ => first_problem.or(summary.stopped_by).unwrap_or_default(),
     };
     Ok(MonitorPoint {

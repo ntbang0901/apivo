@@ -305,7 +305,7 @@ impl View {
 }
 
 fn unknown(charset: &str) -> ApiError {
-    ApiError::invalid(format!("app không biết bộ mã {charset}"))
+    ApiError::invalid(format!("the app does not know the charset {charset}"))
 }
 
 fn charset_of(of: &ViewOf, body: &[u8]) -> Result<(&'static str, CharsetSource), ApiError> {
@@ -325,7 +325,7 @@ fn charset_of(of: &ViewOf, body: &[u8]) -> Result<(&'static str, CharsetSource),
 
 fn run(text: &str, kind: ContentKind, filter: &Filter) -> Result<Filtered, ApiError> {
     if !matches!(kind, ContentKind::Json | ContentKind::MsgPack) {
-        return Err(ApiError::invalid("JSONPath và jq chỉ lọc được JSON"));
+        return Err(ApiError::invalid("JSONPath and jq can only filter JSON"));
     }
     let run = match filter.language {
         FilterLanguage::JsonPath => jsonpath::filter,

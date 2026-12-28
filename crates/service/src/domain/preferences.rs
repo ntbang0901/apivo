@@ -60,16 +60,16 @@ async fn read(ctx: Ctx, params: SettingsPath) -> Result<ReadSettings, ApiError> 
     })
     .await??;
     let whole: Value = serde_json::from_str(&text)
-        .map_err(|_| ApiError::refused("file này không phải JSON, hoặc đã bị hỏng"))?;
+        .map_err(|_| ApiError::refused("this file is not JSON, or is damaged"))?;
     let (Some(KIND), Some(Value::Object(given))) =
         (whole["s1post"].as_str(), whole.get("settings"))
     else {
         return Err(ApiError::refused(format!(
-            "đây không phải file cài đặt của {APP_NAME}. Hãy chọn file được lưu bằng nút Xuất cài đặt"
+            "this is not an {APP_NAME} settings file. Choose a file saved with the Export settings button"
         )));
     };
     let Value::Object(mut now) = serde_json::to_value(ctx.app.settings().as_ref())? else {
-        return Err(ApiError::internal("cài đặt không phải là một object"));
+        return Err(ApiError::internal("the settings are not an object"));
     };
     let mut skipped = vec![];
     for (key, value) in given {

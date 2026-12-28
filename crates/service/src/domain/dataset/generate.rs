@@ -87,7 +87,7 @@ async fn run(ctx: Ctx, params: GenerateData) -> Result<GeneratedData, ApiError> 
             keep(&root, &name, |target| {
                 Ok(target.symlink_metadata().is_err())
             })
-            .map_err(|error| ApiError::refused(format!("không tạo được file: {error}")))
+            .map_err(|error| ApiError::refused(format!("could not create the file: {error}")))
         };
         let name = params.name.filter(|name| !name.trim().is_empty());
         let given = match params.to {

@@ -70,7 +70,7 @@ async fn settings_travel_in_a_file_without_any_password() {
     assert_eq!(read["settings"]["shortcuts"]["tab.close"], "");
     assert_eq!(read["skipped"], json!([]));
     let kept = bench.call("settings.get", json!({})).await;
-    assert_eq!(kept["zoom"], 100, "đọc file chưa phải là áp dụng");
+    assert_eq!(kept["zoom"], 100, "reading a file is not yet applying it");
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -199,7 +199,7 @@ async fn changing_one_field_of_a_group_leaves_its_other_fields() {
     let saved = bench.call("settings.get", json!({})).await;
     assert_eq!(
         saved["send"]["maxRedirects"], 10,
-        "xóa một ô là về mặc định"
+        "clearing a field restores the default"
     );
     assert_eq!(saved["send"]["verifyTls"], false);
 }

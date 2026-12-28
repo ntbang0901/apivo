@@ -73,7 +73,9 @@ async fn every_file_tells_the_same_story_without_secrets() {
         junit.contains("tests=\"6\" failures=\"2\" errors=\"2\""),
         "{junit}"
     );
-    assert!(junit.contains("classname=\"Cửa hàng &lt;b&gt;.Đơn, &quot;mới&quot;.Ảnh (vòng 2)\""));
+    assert!(
+        junit.contains("classname=\"Cửa hàng &lt;b&gt;.Đơn, &quot;mới&quot;.Ảnh (iteration 2)\"")
+    );
     assert!(junit.contains("type=\"ECONNREFUSED\""));
 
     let csv = export(&bench, &run, "csv").await;
@@ -269,13 +271,13 @@ async fn results_of_postman_become_rounds() {
 async fn a_file_of_something_else_is_refused() {
     let bench = Bench::new().await;
     for (name, text, reason) in [
-        ("a.json", "{\"info\": {}}", "không phải file kết quả chạy"),
-        ("b.json", "<xml>", "không phải JSON"),
-        ("c.json", "", "không phải JSON"),
+        ("a.json", "{\"info\": {}}", "not a run results file"),
+        ("b.json", "<xml>", "not readable JSON"),
+        ("c.json", "", "not readable JSON"),
         (
             "d.json",
             "{\"format\": \"s1post-run\", \"results\": 5}",
-            "không phải JSON",
+            "not readable JSON",
         ),
     ] {
         let path = bench.dir().join(name);

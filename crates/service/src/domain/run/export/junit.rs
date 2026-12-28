@@ -25,7 +25,7 @@ pub(super) fn write(source: &Source<'_>, out: &mut impl Write) -> Written {
 fn suite(one: &One<'_>) -> Suite {
     let round = match one.row.iteration {
         0 => String::new(),
-        iteration => format!(" (vòng {})", iteration + 1),
+        iteration => format!(" (iteration {})", iteration + 1),
     };
     let path = &one.info.path;
     let name = std::slice::from_ref(&one.info.name);
@@ -44,9 +44,9 @@ fn suite(one: &One<'_>) -> Suite {
 fn cut_off(source: &Source<'_>) -> Option<Suite> {
     let entry = &source.run.entry;
     let why = match entry.state {
-        RunState::TimedOut => "lần chạy hết giờ, chưa chạy hết",
+        RunState::TimedOut => "the run timed out before finishing",
         RunState::Stopped | RunState::Interrupted | RunState::Running => {
-            "lần chạy bị dừng giữa chừng, chưa chạy hết"
+            "the run was stopped before finishing"
         }
         RunState::Completed | RunState::StoppedOnFailure => return None,
     };
@@ -81,7 +81,7 @@ fn cases(one: &One<'_>) -> Vec<Case> {
         let tests = report.tests.iter().filter(|test| test.phase == phase);
         cases.extend(tests.map(case));
         let when = match phase {
-            ScriptPhase::BeforeRequest => "trước khi gửi",
+            ScriptPhase::BeforeRequest => "before request",
             ScriptPhase::AfterResponse => "test",
         };
         let sends = one
@@ -90,7 +90,7 @@ fn cases(one: &One<'_>) -> Vec<Case> {
             .iter()
             .filter(|send| send.phase == phase);
         cases.extend(sends.map(|send| Case {
-            name: format!("Script {when} gửi {}", send.request),
+            name: format!("{when} script sends {}", send.request),
             problem: Some(error(
                 send.code.as_deref().unwrap_or("NotSent"),
                 &send.message,
@@ -99,7 +99,7 @@ fn cases(one: &One<'_>) -> Vec<Case> {
         }));
         let scripts = report.script_errors.iter().filter(|one| one.phase == phase);
         cases.extend(scripts.map(|script| Case {
-            name: format!("Script {when} của \"{}\"", script.owner),
+            name: format!("{when} script of \"{}\"", script.owner),
             problem: Some(error(
                 &script.name,
                 &script.message,

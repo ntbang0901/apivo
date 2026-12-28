@@ -14,7 +14,7 @@ use super::{OpenWorkspace, WorkspaceInfo, entry, known, open, read};
 use crate::{ApiError, ctx::Ctx, route::Nothing};
 
 /// Tên ghi trong file. Giao diện hiện tên theo ngôn ngữ đang chọn.
-const NAME: &str = "Khu nháp";
+const NAME: &str = "Scratch space";
 const FOLDER: &str = "scratch";
 
 fn folder(ctx: &Ctx) -> PathBuf {
@@ -28,7 +28,7 @@ pub(crate) fn holds(ctx: &Ctx, path: &Path) -> bool {
 pub(super) fn refuse(ctx: &Ctx, path: &str) -> Result<(), ApiError> {
     if holds(ctx, Path::new(path)) {
         return Err(ApiError::refused(
-            "đây là khu nháp nên không làm được việc này. Hãy tạo workspace từ khu nháp trước",
+            "this is the scratch space, so this cannot be done here. Create a workspace from it first",
         ));
     }
     Ok(())
