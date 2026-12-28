@@ -1,15 +1,15 @@
 use serde_json::{Map, Number, Value as Json};
 
-/// Một chỗ trong một file của đặc tả.
+/// A place in one file of the spec.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct At {
-    /// Số thứ tự của file trong `Files`.
+    /// Index of the file in `Files`.
     pub file: u16,
-    /// Vị trí tính bằng byte từ đầu file.
+    /// Position in bytes from the start of the file.
     pub offset: u32,
 }
 
-/// Một giá trị trong file, nhớ được chỗ nó đứng để lời báo lỗi chỉ đúng dòng.
+/// A value in the file that remembers where it stands, so errors point at the right line.
 #[derive(Clone, Debug, Default)]
 pub struct Node {
     pub at: At,
@@ -21,12 +21,12 @@ pub enum Value {
     #[default]
     Null,
     Bool(bool),
-    /// Nguyên văn trong file, vì `1.10` có thể là số phiên bản và số lớn không được làm tròn.
+    /// As written in the file, since `1.10` may be a version and big numbers must not be rounded.
     Number(Box<str>),
     Text(Box<str>),
     List(Vec<Node>),
     Map(Vec<(Box<str>, Node)>),
-    /// `!include` của RAML, chưa thay bằng nội dung file.
+    /// RAML `!include`, not yet replaced by the file content.
     Include(Box<str>),
 }
 
@@ -49,7 +49,7 @@ impl Node {
         Self::new(at, Value::Map(entries.collect()))
     }
 
-    /// Bản sao thiếu một khóa.
+    /// A copy without one key.
     pub fn without(mut self, key: &str) -> Self {
         if let Value::Map(entries) = &mut self.value {
             entries.retain(|(name, _)| **name != *key);
@@ -57,7 +57,7 @@ impl Node {
         self
     }
 
-    /// Khóa viết hai lần thì lần sau thắng, như mọi bộ đọc JSON.
+    /// A key written twice: the last wins, like every JSON reader.
     pub fn get(&self, key: &str) -> Option<&Self> {
         let mut entries = self.entries().iter();
         entries
@@ -94,7 +94,7 @@ impl Node {
         }
     }
 
-    /// Chữ, hoặc số và đúng sai mà người viết quên đặt trong dấu nháy.
+    /// A string, or a number or boolean whose author forgot the quotes.
     pub fn plain(&self) -> Option<&str> {
         match &self.value {
             Value::Text(text) | Value::Number(text) => Some(text),
@@ -104,12 +104,12 @@ impl Node {
         }
     }
 
-    /// Chữ ở khóa này, trống khi không có.
+    /// The text at this key, empty when absent.
     pub fn string(&self, key: &str) -> &str {
         self.get(key).and_then(Self::plain).unwrap_or_default()
     }
 
-    /// Các chữ trong danh sách ở khóa này. Chỉ một chữ đứng riêng cũng nhận.
+    /// The strings of the list at this key. A single bare string is accepted too.
     pub fn strings(&self, key: &str) -> Vec<&str> {
         let Some(node) = self.get(key) else {
             return vec![];

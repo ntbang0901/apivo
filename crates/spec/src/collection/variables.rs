@@ -1,16 +1,16 @@
 use s1post_store::VariableDoc;
 use serde_json::Value;
 
-/// Biến của collection, không cái nào trùng tên.
+/// Collection variables, all with distinct names.
 #[derive(Default)]
 pub(super) struct Variables {
     list: Vec<VariableDoc>,
-    /// Ai đang giữ biến nào, để hỏi lại lần nữa vẫn ra đúng biến đó.
+    /// Who holds which variable, so that asking again gives the same one.
     owners: Vec<(String, String)>,
 }
 
 impl Variables {
-    /// Tên biến dành cho `owner`. Tên `wanted` đã có chủ khác thì thêm `suffix`, rồi tới số.
+    /// Variable name for `owner`. If another owner has `wanted`, add `suffix`, then a number.
     pub fn claim(&mut self, owner: &str, wanted: &str, suffix: &str, new: VariableDoc) -> String {
         if let Some((_, name)) = self.owners.iter().find(|(known, _)| known == owner) {
             return name.clone();
@@ -36,7 +36,7 @@ impl Variables {
         }
     }
 
-    /// Giá trị hiện có, trống khi chưa có.
+    /// Current value, empty when there is none yet.
     pub fn text(&self, name: &str) -> &str {
         let one = self.list.iter().find(|one| one.name == name);
         let value = one.and_then(|one| one.value.as_ref()?.as_str());
@@ -56,7 +56,7 @@ pub(super) fn plain(value: &str, description: &str) -> VariableDoc {
     }
 }
 
-/// Biến bí mật chưa có giá trị, chờ người dùng điền.
+/// A secret variable with no value, waiting for the user.
 pub(super) fn secret(description: &str) -> VariableDoc {
     VariableDoc {
         secret: true,
@@ -65,7 +65,7 @@ pub(super) fn secret(description: &str) -> VariableDoc {
     }
 }
 
-/// Bỏ những ký tự làm hỏng `{{tên}}` và `:tên`.
+/// Remove characters that break `{{name}}` and `:name`.
 pub(super) fn clean_name(name: &str) -> String {
     let fits = |c: char| c.is_alphanumeric() || c == '_' || c == '-';
     let clean: String = name
@@ -74,13 +74,13 @@ pub(super) fn clean_name(name: &str) -> String {
         .collect();
     match clean.trim_matches('_') {
         "" => "value".to_owned(),
-        // Dấu gạch ở đầu là một phần của tên, trừ khi nó thay cho ký tự lạ.
+        // A leading hyphen is part of the name unless it replaced a strange character.
         _ if fits(name.chars().next().unwrap_or('+')) => clean.trim_end_matches('_').to_owned(),
         inner => inner.to_owned(),
     }
 }
 
-/// `petstore auth` thành `PetstoreAuth`, để nối vào sau một tên khác.
+/// `petstore auth` becomes `PetstoreAuth`, to be appended to another name.
 pub(super) fn pascal(name: &str) -> String {
     let words = name.split(|c: char| !c.is_alphanumeric());
     words

@@ -6,30 +6,30 @@ use s1post_store::Tree;
 use super::Builder;
 use crate::files::Issue;
 
-/// Lời chú trùng nhau ở nhiều chỗ hơn thế này thì gộp thành một.
+/// A note repeated in more places than this is merged into one.
 const MOST_SAME: usize = 3;
 const MOST: usize = 200;
 
-/// Lời chú gom lại trong lúc dựng, gắn với ID vì lúc đó chưa biết request nằm ở folder nào.
+/// Notes gathered while building, keyed by ID because the request's folder is not known yet.
 #[derive(Default)]
 pub(super) struct Notes {
     all: Vec<(String, String)>,
-    /// Lời chú, rồi những nơi đã nói nó.
+    /// The note, then the places that said it.
     said: HashMap<String, HashSet<String>>,
 }
 
 impl Notes {
-    /// `id` trống là nói về cả collection.
+    /// An empty `id` means the whole collection.
     pub fn add(&mut self, id: &str, text: impl Into<String>) {
         let text = text.into();
-        // Điều đã nói về cả collection thì không nhắc lại ở từng request.
+        // What was already said about the whole collection is not repeated on each request.
         let places = self.said.entry(text.clone()).or_default();
         if !places.contains("") && places.insert(id.to_owned()) {
             self.all.push((id.to_owned(), text));
         }
     }
 
-    /// Trả về những lời chú kể ra được, và số lời bị bỏ vì quá nhiều.
+    /// Returns the notes worth listing, and how many were dropped for being too many.
     pub fn finish(&mut self, collection: &Tree) -> (Vec<Note>, usize) {
         let mut places = HashMap::new();
         for child in &collection.children {
@@ -52,7 +52,10 @@ impl Notes {
                 same.insert(text, usize::MAX);
                 notes.push(Note {
                     place,
-                    text: format!("{text}. {} chỗ khác cũng vậy", count - 1),
+                    text: match count - 1 {
+                        1 => format!("{text}. Also applies to 1 other place"),
+                        others => format!("{text}. Also applies to {others} other places"),
+                    },
                 });
             }
         }

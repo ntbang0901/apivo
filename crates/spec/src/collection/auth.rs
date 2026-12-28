@@ -1,4 +1,4 @@
-//! Chọn cách xác thực cho collection và cho từng request.
+//! Pick the authentication of the collection and of each request.
 
 use std::collections::HashMap;
 
@@ -7,26 +7,26 @@ use s1post_store::{AuthDoc, Field};
 use super::{Builder, scheme::kind};
 use crate::model::{Need, Operation, Param, Place, Scheme, Security};
 
-/// Phần xác thực chung cho cả collection.
+/// Authentication shared by the whole collection.
 #[derive(Default)]
 pub(super) struct Shared<'a> {
     pub auth: Option<AuthDoc>,
-    /// Tên các scheme của cách chung. `None` là collection không đặt gì.
+    /// Scheme names of the shared method. `None` means the collection sets nothing.
     way: Option<Vec<&'a str>>,
-    /// Quyền mà các operation cần tới, theo tên scheme.
+    /// Scopes the operations need, by scheme name.
     pub scopes: HashMap<&'a str, Vec<&'a str>>,
 }
 
-/// Những gì một request cần thêm để được xác thực.
+/// What a request still needs in order to authenticate.
 #[derive(Default)]
 pub(super) struct Access {
-    /// `None` là dùng cách chung của collection.
+    /// `None` means it uses the collection's method.
     pub auth: Option<AuthDoc>,
     pub headers: Vec<Field>,
     pub params: Vec<Field>,
-    /// Tên, giá trị, mô tả.
+    /// Name, value, description.
     pub cookies: Vec<(String, String, String)>,
-    /// Header hay param mà cách xác thực đã điền, nên không điền lần nữa từ danh sách tham số.
+    /// Headers or params the auth method already fills, so the parameter list does not fill them again.
     pub covers: Vec<(Place, String)>,
 }
 
@@ -43,7 +43,7 @@ impl Access {
 }
 
 impl<'a> Builder<'_, 'a> {
-    /// Chọn cách dùng chung: cách ghi ở đầu đặc tả, không có thì cách mà nhiều operation dùng nhất.
+    /// Pick the shared method: the one declared at the top of the spec, else the one most operations use.
     pub(super) fn share_auth(&mut self) {
         let api = self.api;
         let securities = api
@@ -74,7 +74,7 @@ impl<'a> Builder<'_, 'a> {
                     None => counts.push((names, security, 1)),
                 }
             }
-            // `max_by_key` lấy cái cuối khi bằng nhau, mà cái đầu mới là cái ổn định.
+            // `max_by_key` keeps the last of equals, while the first is the stable choice.
             let most = counts.iter().map(|(.., count)| *count).max();
             found = counts
                 .iter()
@@ -87,8 +87,8 @@ impl<'a> Builder<'_, 'a> {
                 self.notes.add(
                     "",
                     format!(
-                        "Đặc tả khai cách xác thực {} nhưng không nói request nào cần tới. Nếu API \
-                         đòi, hãy đặt ở mục xác thực của collection",
+                        "The spec declares the auth method {} but no request says it needs it. If the API \
+                        requires it, set it in the Authorization settings of the collection",
                         names.join(", ")
                     ),
                 );
@@ -100,7 +100,7 @@ impl<'a> Builder<'_, 'a> {
         self.shared.way = self.pick(security).map(|way| names(way));
     }
 
-    /// Webhook và callback không mang theo khóa của API.
+    /// Webhooks and callbacks do not carry the API's key.
     pub(super) fn no_access(&self) -> Access {
         Access {
             auth: self.shared.auth.is_some().then(|| kind("none", [])),
@@ -129,7 +129,7 @@ impl<'a> Builder<'_, 'a> {
         access
     }
 
-    /// Cách đầu tiên mà app làm được trọn vẹn. `None` là không cần xác thực, hoặc không làm được cách nào.
+    /// The first method the app can do completely. `None` means no auth is needed, or none can be done.
     fn pick<'w>(&self, ways: &'w Security<'a>) -> Option<&'w Vec<Need<'a>>> {
         let is_usable = |need: &Need| {
             let scheme = self.scheme(need.scheme);
@@ -153,7 +153,7 @@ impl<'a> Builder<'_, 'a> {
         let mut access = Access::default();
         let way = self.pick(security).cloned().unwrap_or_default();
         let chosen = names(&way).join(" + ");
-        // Hai cách chỉ khác nhau phạm vi thì cùng tên, kể ra không giúp người dùng chọn được gì.
+        // Two methods that differ only in scopes share a name, listing them would not help the user choose.
         let mut others: Vec<String> = vec![];
         for one in security {
             let one = names(one).join(" + ");
@@ -165,8 +165,8 @@ impl<'a> Builder<'_, 'a> {
             self.notes.add(
                 id,
                 format!(
-                    "Có nhiều cách xác thực. Đang dùng {chosen}, ngoài ra còn {}",
-                    others.join(" hoặc ")
+                    "There are several auth methods. Using {chosen}; also available: {}",
+                    others.join(" or ")
                 ),
             );
         }
@@ -175,7 +175,7 @@ impl<'a> Builder<'_, 'a> {
                 self.unsupported(need, id);
             }
         }
-        // Khóa API đặt được ở bảng header và param, nên nhường mục xác thực cho cách khác.
+        // An API key can go in the header or params table, leaving the auth settings to another method.
         let is_key = |need: &&Need| matches!(self.scheme(need.scheme), Some(Scheme::ApiKey { .. }));
         let is_usable = |need: &&Need| {
             !matches!(
@@ -214,7 +214,7 @@ impl<'a> Builder<'_, 'a> {
                         _ => access.headers.push(field),
                     }
                 }
-                // Google tách hai đường lấy cùng một token thành hai cách phải dùng cùng lúc.
+                // Google splits two flows that get the same token into two methods that would have to be used together.
                 Scheme::OAuth(_) if is_oauth => {}
                 _ => self.unsupported(need, id),
             }
@@ -225,15 +225,19 @@ impl<'a> Builder<'_, 'a> {
     fn unsupported(&mut self, need: &Need<'a>, id: &str) {
         let name = need.scheme;
         let text = match self.scheme(name) {
-            None => format!("Cách xác thực {name} không được khai trong đặc tả nên bị bỏ qua"),
+            None => format!("Auth method {name} is not declared in the spec, so it was skipped"),
             Some(Scheme::ClientCertificate) => format!(
-                "Cách xác thực {name} dùng chứng chỉ của máy khách. Thêm chứng chỉ trong phần cài \
-                 đặt trước khi gửi"
+                "Auth method {name} uses a client certificate. Add the certificate in Settings \
+                before sending"
             ),
             Some(Scheme::Unknown(kind)) => {
-                format!("Cách xác thực {name} thuộc kiểu {kind} mà app chưa biết nên bị bỏ qua")
+                format!(
+                    "Auth method {name} has type {kind}, which the app does not support, so it was skipped"
+                )
             }
-            Some(_) => format!("Cách xác thực {name} phải dùng cùng lúc, hãy tự thêm vào request"),
+            Some(_) => format!(
+                "Auth method {name} has to be combined with another, add it to the request yourself"
+            ),
         };
         self.notes.add(id, text);
     }

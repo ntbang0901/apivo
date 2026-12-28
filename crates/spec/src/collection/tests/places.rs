@@ -231,13 +231,13 @@ fn what_is_broken_is_told_with_its_line_and_place() {
     let notes = notes(&bundle);
     assert_eq!(
         notes[0],
-        ": POST /a bị bỏ qua vì nội dung của nó không phải một nhóm (dòng 9)"
+        ": POST /a was skipped because its content is not a mapping (line 9)"
     );
     assert_eq!(
         notes[2..],
         [
-            "Thú / Xem: Tham số thứ 1 bị bỏ qua: thiếu mục in cho biết nó nằm ở đâu (dòng 7)",
-            "Thú / Xem: #/không không có trong đặc tả (dòng 8)",
+            "Thú / Xem: Parameter 1 was skipped: the in field that says where it goes is missing (line 7)",
+            "Thú / Xem: #/không is not in the spec (line 8)",
         ]
     );
 }
@@ -265,20 +265,20 @@ fn versions_that_cannot_be_read_say_so() {
     for (text, expected) in [
         (
             "{\"swaggerVersion\":\"1.2\",\"apis\":[]}",
-            "app chưa đọc được Swagger 1.2, chỉ đọc được 2.0",
+            "Swagger 1.2 is not supported yet, only 2.0",
         ),
         (
             "openapi: 4.0.0",
-            "app chưa đọc được OpenAPI 4.0.0, chỉ đọc được 3.0, 3.1 và 3.2",
+            "OpenAPI 4.0.0 is not supported yet, only 3.0, 3.1 and 3.2",
         ),
         (
             "openapi: 3.0.0\npaths: {}",
-            "đặc tả này không khai request nào",
+            "this spec declares no requests",
         ),
         (
             "openapi: 3.0.0\npaths:\n  /a: 1",
-            "đặc tả này không có request nào dùng được: /a không có request nào vì nội dung của nó \
-             không phải một nhóm (dòng 3)",
+            "this spec has no usable request: /a has no requests because its content is not \
+            a mapping (line 3)",
         ),
     ] {
         let source = Source {

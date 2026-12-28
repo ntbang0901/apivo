@@ -5,7 +5,7 @@ edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 license.workspace = true
-description = "Đọc tài liệu mô tả API: OpenAPI, Swagger, WSDL, WADL, RAML"
+description = "Read API description documents: OpenAPI, Swagger, WSDL, WADL, RAML"
 
 [dependencies]
 percent-encoding.workspace = true

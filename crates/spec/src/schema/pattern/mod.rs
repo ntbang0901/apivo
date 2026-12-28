@@ -1,4 +1,4 @@
-//! Biểu thức chính quy như JavaScript hiểu, vừa để so chữ vừa để dựng một chữ khớp với nó.
+//! Regular expressions as JavaScript reads them, both to match text and to build matching text.
 
 mod parse;
 mod run;
@@ -6,7 +6,7 @@ mod run;
 use parse::Parser;
 use run::{MOST_STEPS, Run};
 
-/// Mẫu dạng `[a-z]{1,60000}` không cần dựng chữ dài tới mức đó.
+/// A pattern like `[a-z]{1,60000}` does not need text that long.
 const MOST_REPEATS: usize = 10_000;
 
 pub struct Pattern {
@@ -21,7 +21,7 @@ enum Re {
     Repeat(Box<Re>, usize, usize),
     Start,
     End,
-    /// `true` là đứng ở ranh giới của một từ.
+    /// `true` means at a word boundary.
     Edge(bool),
     Look {
         inside: Box<Re>,
@@ -52,11 +52,11 @@ impl Set {
 }
 
 impl Pattern {
-    /// `None` khi mẫu có phần chưa hiểu.
+    /// `None` when part of the pattern is not understood.
     pub fn parse(text: &str) -> Option<Self> {
         let mut text = text;
         let mut ignores_case = false;
-        // Có nơi chép nguyên cách viết của JavaScript, `/^a$/i`.
+        // Some copy the JavaScript notation as is, `/^a$/i`.
         if let Some((inside, flags)) = text
             .strip_prefix('/')
             .and_then(|rest| rest.rsplit_once('/'))
@@ -90,7 +90,7 @@ impl Pattern {
             || run.steps > MOST_STEPS
     }
 
-    /// Một chữ khớp với mẫu và dài trong khoảng cho phép. `turn` khác nhau thì cố cho ra chữ khác nhau.
+    /// Text matching the pattern within the allowed length. Different `turn`s try to give different text.
     pub fn example(&self, least: usize, most: usize, turn: usize) -> Option<String> {
         let extras = [0, 1, 2, 3, 5, 8, 16, 32, 64];
         let extras = extras
@@ -112,7 +112,7 @@ impl Pattern {
     }
 }
 
-/// `None` khi có phần không ký tự nào khớp được.
+/// `None` when some part matches no character.
 fn build(re: &Re, extra: usize, branch: usize, turn: usize, text: &mut String) -> Option<()> {
     match re {
         Re::One(set) => text.push(pick(set, turn)?),
@@ -136,7 +136,7 @@ fn build(re: &Re, extra: usize, branch: usize, turn: usize, text: &mut String) -
     Some(())
 }
 
-/// Ưu tiên chữ và số dễ đọc.
+/// Prefer readable letters and digits.
 fn pick(set: &Set, turn: usize) -> Option<char> {
     let common = ('a'..='z').chain('A'..='Z').chain('0'..='9');
     let common = common.chain("-_. /:@#+=,;!?()[]{}*&%$~\"'\\|<>^`".chars());
@@ -185,8 +185,8 @@ mod tests {
             ("/^abc$/i", "ABC", "abd"),
             (r"^\S(?:.*\S)?$", "a b", " a"),
         ] {
-            assert!(matches(pattern, good), "{pattern} phải khớp {good}");
-            assert!(!matches(pattern, bad), "{pattern} không được khớp {bad}");
+            assert!(matches(pattern, good), "{pattern} must match {good}");
+            assert!(!matches(pattern, bad), "{pattern} must not match {bad}");
         }
     }
 

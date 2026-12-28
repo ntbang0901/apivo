@@ -6,12 +6,12 @@ use crate::{
     model::{Operation, Param, Place, Style},
 };
 
-/// Địa chỉ của một request, đã tách thành các phần như trong `RequestDoc`.
+/// The address of a request, split into the parts `RequestDoc` uses.
 #[derive(Default)]
 pub(super) struct Address {
     pub url: String,
     pub path_params: Vec<Field>,
-    /// Phần sau dấu `?` ghi ngay trong đường dẫn.
+    /// What follows a `?` written inside the path itself.
     pub params: Vec<Field>,
 }
 
@@ -41,7 +41,7 @@ impl<'a> Builder<'_, 'a> {
             url: self.base_of(operation),
             ..Address::default()
         };
-        // Phần sau dấu `#` chỉ để phân biệt các operation có cùng đường dẫn, không được gửi đi.
+        // What follows `#` only tells apart operations that share a path, it is not sent.
         let path = operation.path.split('#').next().unwrap_or_default();
         let (path, query) = path.split_once('?').unwrap_or((path, ""));
         for segment in path.strip_prefix('/').unwrap_or(path).split('/') {
@@ -83,7 +83,7 @@ impl<'a> Builder<'_, 'a> {
         address
     }
 
-    /// `{tên}` đứng giữa một đoạn thì không viết thành `:tên` được, nên dùng biến.
+    /// A `{name}` in the middle of a segment cannot be written as `:name`, so it becomes a variable.
     fn inline(&mut self, segment: &str, operation: &Operation<'a>, id: &str) -> String {
         let mut text = String::new();
         let mut rest = segment;
@@ -107,7 +107,7 @@ impl<'a> Builder<'_, 'a> {
             params.find(|param| param.name == name && param.place == place)
         };
         let Some(param) = of(Place::Path).or_else(|| of(Place::Query)) else {
-            let text = format!("địa chỉ có {{{name}}} nhưng đặc tả không khai nó là gì");
+            let text = format!("the address has {{{name}}} but the spec does not declare it");
             self.issue(id, &Issue::new(operation.at, text));
             return ("string".into(), String::new());
         };
@@ -124,7 +124,7 @@ impl<'a> Builder<'_, 'a> {
         }
     }
 
-    /// Địa chỉ của callback là một biểu thức lấy dữ liệu từ request gốc, ví dụ
+    /// A callback address is an expression that takes data from the original request, for example
     /// `{$request.body#/url}/done`.
     fn callback(&mut self, expression: &str) -> Address {
         let mut address = Address::default();

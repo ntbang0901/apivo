@@ -2,7 +2,7 @@ use serde_json::json;
 
 use super::*;
 
-/// Cả tham số lẫn địa chỉ của request duy nhất ở `path`.
+/// Parameters and address of the only request at `path`.
 fn request_of(path: &str, params: Value, options: Value) -> RequestDoc {
     let bundle = import_json(
         json!({ "openapi": "3.0.3", "paths": { path: { "get": { "parameters": params } } } }),
@@ -67,7 +67,7 @@ fn optional_params_wait_until_they_are_wanted() {
     let request = request_of("/a", params.clone(), json!({}));
     assert_eq!(
         rows(&request.params),
-        ["bắt buộc=1", "sort=tăng (tắt)", "filter={\"a\":1} (tắt)"]
+        ["bắt buộc=1", "sort=tăng (off)", "filter={\"a\":1} (off)"]
     );
     assert_eq!(
         request.params[1].description,
@@ -76,9 +76,9 @@ fn optional_params_wait_until_they_are_wanted() {
     assert_eq!(
         rows(&request.headers),
         [
-            "X-Trace=123e4567-e89b-42d3-a456-426614174000 (tắt)",
+            "X-Trace=123e4567-e89b-42d3-a456-426614174000 (off)",
             "Cookie=sid=1; lang=vi",
-            "Cookie=theme=tối (tắt)",
+            "Cookie=theme=tối (off)",
         ]
     );
     let request = request_of("/a", params, json!({ "optionalParams": true }));
@@ -99,7 +99,7 @@ fn names_of_types_take_the_place_of_data() {
     ]);
     let request = request_of("/{id}", params, json!({ "samples": "types" }));
     assert_eq!(rows(&request.path_params), ["id=<integer>"]);
-    assert_eq!(rows(&request.params), ["q=<string> (tắt)"]);
+    assert_eq!(rows(&request.params), ["q=<string> (off)"]);
 }
 
 #[test]

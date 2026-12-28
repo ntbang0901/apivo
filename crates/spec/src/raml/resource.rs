@@ -1,4 +1,4 @@
-//! Cây tài nguyên của RAML thành danh sách địa chỉ và operation.
+//! The RAML resource tree into a list of addresses and operations.
 
 use super::{Converter, merge, named, operation::has_media};
 use crate::read::{At, Node, Value};
@@ -17,7 +17,7 @@ impl Converter<'_> {
         Node::new(root.at, Value::Map(paths))
     }
 
-    /// `inherited` là các tham số nằm trong phần địa chỉ của tài nguyên cha.
+    /// `inherited` are the parameters in the address part of the parent resource.
     fn resources(
         &mut self,
         node: &Node,
@@ -70,7 +70,7 @@ impl Converter<'_> {
         }
     }
 
-    /// Đắp tài nguyên lên `type` của nó, và lên `type` của `type` đó.
+    /// Apply the resource's `type`, and the `type` of that `type`.
     fn with_resource_type(&mut self, resource: Node, path: &str, depth: usize) -> Node {
         let Some((name, values)) = resource.get("type").and_then(applied) else {
             return resource;
@@ -81,7 +81,7 @@ impl Converter<'_> {
         let at = resource.at;
         let from = resource.get("type").map_or(at, |node| node.at);
         let Some(full) = self.full_name(&self.resource_types, &name, from.file) else {
-            self.issue(from, format!("không có resourceType nào tên là {name}"));
+            self.issue(from, format!("there is no resourceType named {name}"));
             return resource;
         };
         let known = self.resource_types.iter().find(|(known, _)| *known == full);
@@ -96,7 +96,7 @@ impl Converter<'_> {
         merge::over(resource.without("type"), base.without("usage"))
     }
 
-    /// Đắp phương thức lên các trait của nó và của tài nguyên chứa nó.
+    /// Apply to a method its traits and those of the resource that holds it.
     fn with_traits(&mut self, method: Node, resource: &Node, path: &str, name: &str) -> Node {
         let mut whole = method;
         let own = whole.get("is").cloned();
@@ -106,7 +106,7 @@ impl Converter<'_> {
                     continue;
                 };
                 let Some(full) = self.full_name(&self.traits, &trait_name, one.at.file) else {
-                    self.issue(one.at, format!("không có trait nào tên là {trait_name}"));
+                    self.issue(one.at, format!("there is no trait named {trait_name}"));
                     continue;
                 };
                 values.extend(reserved(path, one.at));
@@ -125,14 +125,14 @@ impl Converter<'_> {
     fn filled(&mut self, declared: &Node, values: &[(String, Node)], at: At) -> Node {
         let mut missing = vec![];
         let node = merge::fill(declared, values, &mut missing);
-        // `methodName` chỉ biết được khi đắp vào từng phương thức.
+        // `methodName` is only known when applying to each method.
         for name in missing.iter().filter(|name| *name != "methodName") {
-            self.issue(at, format!("chưa cho giá trị của <<{name}>>"));
+            self.issue(at, format!("no value given for <<{name}>>"));
         }
         node
     }
 
-    /// Một bên ghi kiểu nội dung còn bên kia không thì phải viết lại cho giống nhau mới đắp được.
+    /// When one side states the media type and the other does not, they have to be rewritten alike to merge.
     fn same_body(&self, own: Node, base: Node) -> (Node, Node) {
         let has_media = |node: &Node| node.get("body").is_some_and(has_media);
         if own.has("body") && base.has("body") && has_media(&own) != has_media(&base) {
@@ -157,7 +157,7 @@ impl Converter<'_> {
     }
 }
 
-/// `tên` hoặc `{tên: {tham số: giá trị}}`.
+/// `name` or `{name: {parameter: value}}`.
 fn applied(node: &Node) -> Option<(String, Vec<(String, Node)>)> {
     if let Some(name) = node.plain() {
         return Some((name.to_owned(), vec![]));
@@ -166,7 +166,7 @@ fn applied(node: &Node) -> Option<(String, Vec<(String, Node)>)> {
     Some((name.to_string(), named(Some(values))))
 }
 
-/// Tham số mà RAML tự cho mọi resourceType và trait.
+/// Parameters RAML provides to every resourceType and trait.
 fn reserved(path: &str, at: At) -> [(String, Node); 2] {
     let last = path
         .rsplit('/')
@@ -180,7 +180,7 @@ fn reserved(path: &str, at: At) -> [(String, Node); 2] {
     ]
 }
 
-/// `post?` trong resourceType chỉ có nghĩa khi tài nguyên tự khai `post`.
+/// `post?` in a resourceType only applies when the resource declares `post` itself.
 fn without_unused(mut base: Node, own: &Node) -> Node {
     if let Value::Map(entries) = &mut base.value {
         entries.retain_mut(|(key, _)| {

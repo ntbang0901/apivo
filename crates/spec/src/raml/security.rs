@@ -15,7 +15,7 @@ impl Converter<'_> {
         Node::new(at, Value::Map(entries))
     }
 
-    /// `securedBy: [a, {b: {scopes: […]}}, null]`, trong đó `null` là không cần gì.
+    /// `securedBy: [a, {b: {scopes: […]}}, null]`, where `null` means nothing is needed.
     pub(super) fn secured_by(&mut self, node: &Node) -> Node {
         let ways = match &node.value {
             Value::List(items) => items.as_slice(),
@@ -88,7 +88,7 @@ fn scheme(node: &Node) -> Node {
         "OAuth 1.0" => Node::map_at(at, vec![("type", text("oauth1"))]),
         "Digest Authentication" => http("digest"),
         kind => {
-            // Kiểu tự đặt chỉ nói nó cần thêm header hay param nào.
+            // A custom type only says which headers or params it adds.
             let described = node.get("describedBy").unwrap_or(&Node::EMPTY);
             let places = [("header", "headers"), ("query", "queryParameters")];
             let first = places.into_iter().find_map(|(place, key)| {

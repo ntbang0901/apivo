@@ -1,4 +1,4 @@
-//! Một mẩu của content model: phần tử, nhóm, lựa chọn, cùng số lần được lặp.
+//! A piece of a content model: element, group, choice, with its occurrence limits.
 
 use super::{DEEPEST, MOST_COPIES, MOST_ELEMENTS, Sampler};
 use crate::xsd::{Def, owned};
@@ -28,7 +28,7 @@ impl<'a> Sampler<'_, 'a> {
                     && self.depth <= DEEPEST
                 {
                     self.occurrence(least, most);
-                    // Nhóm có thể nhắc lại chính nó, nên tính như một cấp lùi vào khi đệ quy.
+                    // A group may refer to itself, so count it as an indentation level when recursing.
                     self.count += 1;
                     for child in group.node.elements() {
                         self.particle(Def {
@@ -38,19 +38,19 @@ impl<'a> Sampler<'_, 'a> {
                     }
                 }
             }
-            "any" => self.comment("Phần tử tùy ý"),
+            "any" => self.comment("Any element"),
             _ => {}
         }
     }
 
     fn occurrence(&mut self, least: u32, most: u32) {
         if least == 0 {
-            self.comment("Không bắt buộc");
+            self.comment("Optional");
         }
         match most {
             0 | 1 => {}
-            u32::MAX => self.comment("Lặp lại được"),
-            most => self.comment(&format!("Tối đa {most} lần")),
+            u32::MAX => self.comment("Repeatable"),
+            most => self.comment(&format!("At most {most} times")),
         }
     }
 
@@ -102,9 +102,9 @@ impl<'a> Sampler<'_, 'a> {
             .collect();
         self.occurrence(least, most);
         if names.len() > 1 {
-            self.comment(&format!("Chọn một trong: {}", names.join(", ")));
+            self.comment(&format!("Choose one of: {}", names.join(", ")));
         }
-        // Lựa chọn đầu tiên viết ra được gì thì dùng nó.
+        // The first choice that writes something is used.
         for child in node.elements() {
             let before = self.out.len();
             let child = Def { node: child, unit };

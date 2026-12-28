@@ -1,4 +1,4 @@
-//! Đọc tài liệu mô tả API rồi dựng thành collection.
+//! Read API description documents and build collections from them.
 
 mod collection;
 #[cfg(test)]
@@ -26,7 +26,7 @@ pub use operations::{ApiOperation, ApiReply, Described, operations};
 
 use format::{OpenApi, Raml, Swagger};
 
-/// Các định dạng đọc được, cái cụ thể đứng trước cái chung chung.
+/// Supported formats, the specific ones before the general ones.
 pub fn formats() -> &'static [&'static dyn Format] {
     &[&OpenApi, &Swagger, &Raml, &wsdl::Wsdl, &wadl::Wadl]
 }

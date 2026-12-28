@@ -1,4 +1,4 @@
-//! Dựng collection từ dịch vụ đã đọc: mỗi port một folder, mỗi operation một request.
+//! Build a collection from the service read: a folder per port, a request per operation.
 
 use std::{collections::HashMap, sync::Arc};
 
@@ -27,7 +27,7 @@ pub struct Settings {
 pub struct Input<'s, 'a> {
     pub api: &'s Api,
     pub schemas: &'s Schemas<'a>,
-    /// Tiền tố mà WSDL và schema đang dùng, để phong bì đọc quen mắt.
+    /// Prefixes used by the WSDL and schemas, so the envelope reads familiarly.
     pub prefixes: &'s [(String, String)],
     pub beside: &'s dyn Beside,
     pub name: String,
@@ -43,7 +43,7 @@ pub fn build(input: &Input, settings: Settings) -> Bundle {
     let id = id_from(&format!("wsdl {}", input.name));
     let mut addresses = Addresses::default();
     let mut hidden = Variables::default();
-    // Địa chỉ dịch vụ có thể viết tương đối so với nơi WSDL được tải về.
+    // The service address may be relative to where the WSDL was downloaded from.
     let from = input.beside.address();
     let services = ports
         .iter()
@@ -132,7 +132,7 @@ pub fn build(input: &Input, settings: Settings) -> Bundle {
     bundle
 }
 
-/// WSDL hay được chép từ máy chủ nội bộ sang chỗ khác mà vẫn ghi địa chỉ cũ.
+/// A WSDL is often copied from an internal server while still naming the old address.
 fn note_other_server(bundle: &mut Bundle, place: &str, endpoint: &Endpoint, from: Option<&str>) {
     let (Some(origin), Some(from)) = (&endpoint.origin, from) else {
         return;
@@ -141,14 +141,14 @@ fn note_other_server(bundle: &mut Bundle, place: &str, endpoint: &Endpoint, from
         bundle.note(
             place,
             format!(
-                "WSDL ghi địa chỉ dịch vụ là {origin}, khác máy chủ đã tải WSDL. Gửi không được thì \
-                 đổi biến của địa chỉ này"
+                "The WSDL gives the service address as {origin}, not the server it was downloaded from. If sending fails, \
+                change the variable for this address"
             ),
         );
     }
 }
 
-/// Dịch vụ khai cả hai phiên bản SOAP thì chỉ lấy phiên bản người dùng chọn.
+/// A service declaring both SOAP versions only gets the one the user chose.
 fn chosen<'p>(ports: &'p [Port], wanted: Soap, bundle: &mut Bundle) -> Vec<&'p Port> {
     let both = |port: &Port| {
         ports
@@ -160,7 +160,7 @@ fn chosen<'p>(ports: &'p [Port], wanted: Soap, bundle: &mut Bundle) -> Vec<&'p P
         bundle.note(
             "",
             format!(
-                "Dịch vụ khai cả SOAP 1.1 và 1.2; đã lấy {}. Muốn lấy {other} thì chọn ở \"Phiên bản SOAP\" trước khi nhập",
+                "The service declares both SOAP 1.1 and 1.2; imported {}. To import {other}, choose it under \"SOAP version\" before importing",
                 wanted.label()
             ),
         );
@@ -214,7 +214,7 @@ fn request(
     if settings.examples {
         if let Some(output) = &operation.output {
             let body = envelopes.response(operation, output);
-            examples.push(example("Response mẫu".into(), 200, "OK", body));
+            examples.push(example("Sample response".into(), 200, "OK", body));
         }
         for fault in &operation.faults {
             let body = envelopes.fault(operation, fault);

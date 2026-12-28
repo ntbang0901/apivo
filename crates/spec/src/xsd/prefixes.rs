@@ -1,10 +1,10 @@
-//! Tiền tố không gian tên của XML mẫu.
+//! Namespace prefixes of sample XML.
 
 use quick_xml::escape::escape;
 
 use super::{SOAP_ENCODING, XSD, XSI};
 
-/// Tiền tố của mọi không gian tên đã dùng, để khai một lần ở thẻ ngoài cùng.
+/// Prefix of every namespace used, to declare once on the outermost tag.
 #[derive(Default)]
 pub struct Prefixes {
     used: Vec<(String, String)>,
@@ -12,7 +12,7 @@ pub struct Prefixes {
 }
 
 impl Prefixes {
-    /// Tiền tố muốn dùng cho một không gian tên, thường là cái WSDL đang dùng.
+    /// The prefix wanted for a namespace, usually the one the WSDL uses.
     pub fn prefer(&mut self, namespace: &str, prefix: &str) {
         let is_reserved =
             ["soapenv", "soapenc", "xsi", "xsd", "xml", "xmlns", ""].contains(&prefix);
@@ -49,7 +49,7 @@ impl Prefixes {
         prefix.to_owned()
     }
 
-    /// Các thuộc tính `xmlns:…`, theo thứ tự dùng tới.
+    /// The `xmlns:…` attributes, in order of first use.
     pub fn declarations(&self) -> String {
         let one =
             |(space, prefix): &(String, String)| format!(" xmlns:{prefix}=\"{}\"", escape(space));

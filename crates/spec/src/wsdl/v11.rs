@@ -17,7 +17,7 @@ use operation::operation;
 const SOAP_11: &str = "http://schemas.xmlsoap.org/wsdl/soap/";
 const SOAP_12: &str = "http://schemas.xmlsoap.org/wsdl/soap12/";
 
-/// Những khai báo của mọi file, tra theo tên đầy đủ.
+/// Declarations of every file, looked up by full name.
 #[derive(Default)]
 struct Declared<'a> {
     messages: HashMap<Name, &'a Element>,
@@ -69,7 +69,7 @@ pub fn read(sources: &Sources) -> Api {
             let binding = owned(port.resolve(port.value("binding")));
             let Some((_, binding)) = all.bindings.iter().find(|(name, _)| *name == binding) else {
                 api.notes.push(format!(
-                    "Port {} trỏ tới binding không có trong WSDL nên bị bỏ",
+                    "Port {} points to a binding that is not in the WSDL, so it was skipped",
                     port.value("name")
                 ));
                 continue;
@@ -94,7 +94,7 @@ pub fn read(sources: &Sources) -> Api {
                     });
                 }
                 None => api.notes.push(format!(
-                    "Port {} không gọi bằng SOAP nên app bỏ qua",
+                    "Port {} does not use SOAP, so the app skipped it",
                     port.value("name")
                 )),
             }
@@ -103,7 +103,7 @@ pub fn read(sources: &Sources) -> Api {
     api
 }
 
-/// WSDL chỉ tả giao diện, không khai địa chỉ: vẫn dựng request, địa chỉ để người dùng điền.
+/// A WSDL describing only the interface has no address: still build the requests and let the user fill it in.
 fn abstract_ports<'a>(all: &Declared<'a>, policies: &Policies<'a>, api: &mut Api) {
     for ((_, name), binding) in &all.bindings {
         if let Some((interface, soap, operations)) = read_binding(all, binding, &mut api.notes) {
@@ -123,11 +123,11 @@ fn abstract_ports<'a>(all: &Declared<'a>, policies: &Policies<'a>, api: &mut Api
     }
     if !api.ports.is_empty() {
         api.notes
-            .push("WSDL không khai địa chỉ dịch vụ. Điền địa chỉ vào biến baseUrl".into());
+            .push("The WSDL declares no service address. Put it in the baseUrl variable".into());
     }
 }
 
-/// `None` khi binding không dùng SOAP.
+/// `None` when the binding does not use SOAP.
 fn read_binding(
     all: &Declared,
     binding: &Element,
@@ -144,7 +144,7 @@ fn read_binding(
     let interface = owned(binding.resolve(binding.value("type")));
     let Some(port_type) = lookup(&all.port_types, &interface) else {
         notes.push(format!(
-            "Binding {} trỏ tới portType không có trong WSDL",
+            "Binding {} points to a portType that is not in the WSDL",
             binding.value("name")
         ));
         return Some((interface, soap, vec![]));
@@ -157,14 +157,14 @@ fn read_binding(
             .children_named("operation")
             .filter(|one| one.value("name") == name)
             .collect();
-        // Cùng tên thì phân biệt bằng tên của `input`.
+        // With equal names, tell them apart by the name of `input`.
         let described = same
             .iter()
             .find(|one| one.child("input").map_or("", |input| input.value("name")) == input_name)
             .or_else(|| same.first());
         let Some(described) = described else {
             notes.push(format!(
-                "Operation {name} không có trong portType nên bị bỏ"
+                "Operation {name} is not in the portType, so it was skipped"
             ));
             continue;
         };
@@ -173,7 +173,7 @@ fn read_binding(
     Some((interface, soap, operations))
 }
 
-/// Ba không gian tên mà các đời WS-Addressing dùng cho thuộc tính `Action`.
+/// The three namespaces the WS-Addressing generations use for the `Action` attribute.
 pub(super) fn addressing_action(operation: &Element) -> String {
     const SPACES: [&str; 3] = [
         "http://www.w3.org/2006/05/addressing/wsdl",

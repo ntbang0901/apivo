@@ -91,20 +91,20 @@ fn template_segments_and_forms() {
     let bundle = import_with(&folder(), "sach.wadl", json!({ "optionalParams": true }));
     let collection = &bundle.collections[0];
     let Doc::Request(delete) = collection.children[0].children[2].doc.as_ref() else {
-        panic!("phải là request");
+        panic!("expected a request");
     };
     assert_eq!(delete.method, "DELETE");
     assert_eq!(delete.url, "{{baseUrl}}/v1/books/:id");
     assert_eq!(delete.path_params[0].value.as_deref(), Some("1"));
     let Doc::Request(login) = collection.children[1].doc.as_ref() else {
-        panic!("phải là request");
+        panic!("expected a request");
     };
     assert_eq!(login.body.kind, BodyKind::Form);
     assert_eq!(login.body.form[1].name, "mật khẩu");
     assert!(login.body.form[1].enabled);
 }
 
-/// Resource viết như Jersey sinh ra: biểu thức trong ngoặc, vài tham số trong một đoạn, tham số matrix.
+/// A resource as Jersey generates it: regex in braces, several parameters in one segment, matrix parameters.
 #[test]
 fn unusual_paths_keep_every_parameter() {
     let text = r#"<application xmlns="http://wadl.dev.java.net/2009/02"><resources base="http://a.test/">
@@ -115,14 +115,14 @@ fn unusual_paths_keep_every_parameter() {
     let bundle = import_with(&Folder::new(&[("a.wadl", text)]), "a.wadl", json!({}));
     let collection = &bundle.collections[0];
     let Doc::Request(doc) = collection.children[0].doc.as_ref() else {
-        panic!("phải là request");
+        panic!("expected a request");
     };
     assert_eq!(doc.name, "GET /don/{ma}.json/{tu}-{den}");
     assert_eq!(doc.url, "{{baseUrl}}/don/:ma.json/{{tu}}-{{den}};phien=x1");
     assert_eq!(doc.path_params.len(), 1);
     assert_eq!(doc.path_params[0].value.as_deref(), Some("7"));
     let Doc::Collection(collection) = collection.doc.as_ref() else {
-        panic!("phải là collection");
+        panic!("expected a collection");
     };
     let variables: Vec<&str> = collection
         .variables
@@ -140,7 +140,7 @@ fn credentials_in_the_base_address_become_secret_variables() {
     let bundle = import_with(&Folder::new(&[("a.wadl", text)]), "a.wadl", json!({}));
     let collection = &bundle.collections[0];
     let Doc::Request(doc) = collection.children[0].doc.as_ref() else {
-        panic!("phải là request");
+        panic!("expected a request");
     };
     assert_eq!(doc.url, "{{baseUrl}}/v1/don");
     assert_eq!(doc.params[0].value.as_deref(), Some("{{apiKey}}"));
@@ -149,7 +149,7 @@ fn credentials_in_the_base_address_become_secret_variables() {
         "{{password}}"
     );
     let Doc::Collection(collection) = collection.doc.as_ref() else {
-        panic!("phải là collection");
+        panic!("expected a collection");
     };
     let secrets = collection.variables.iter().filter(|one| one.secret);
     assert_eq!(secrets.count(), 2, "{:?}", collection.variables);

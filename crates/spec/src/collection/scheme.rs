@@ -1,5 +1,5 @@
-//! Đổi một cách xác thực của đặc tả thành phần xác thực của app. Mọi giá trị bí mật đều trỏ tới biến chờ
-//! người dùng điền.
+//! Turn a spec's auth method into the app's auth settings. Every secret value points to a variable waiting
+//! for the user to fill it in.
 
 use s1post_store::{AuthDoc, VariableDoc};
 use serde_json::{Map, Value};
@@ -87,7 +87,7 @@ impl<'a> Builder<'_, 'a> {
 
     fn oauth(&mut self, name: &'a str, flows: &[Flow<'a>]) -> AuthDoc {
         let Some(flow) = flows.first() else {
-            // Không biết lấy token ở đâu thì chỉ còn cách dán vào.
+            // With no way to fetch a token, pasting one is all that is left.
             let token = self.secret(name, "accessToken");
             return oauth2([("accessToken", token)]);
         };
@@ -96,7 +96,7 @@ impl<'a> Builder<'_, 'a> {
             self.notes.add(
                 "",
                 format!(
-                    "OAuth 2.0 ({name}) có nhiều cách lấy token. Đang dùng {}, ngoài ra còn {}",
+                    "OAuth 2.0 ({name}) offers several grant types. Using {}; also available: {}",
                     flow_name(flow.kind),
                     others.join(", ")
                 ),
@@ -131,14 +131,14 @@ impl<'a> Builder<'_, 'a> {
         oauth2(params)
     }
 
-    /// Đặc tả chỉ cho địa chỉ cấu hình của nhà cung cấp, các địa chỉ đăng nhập nằm trong đó.
+    /// The spec only gives the provider's configuration URL, which holds the sign-in URLs.
     fn open_id(&mut self, name: &'a str, url: &str) -> AuthDoc {
         let address = self.beside_server(url);
         self.notes.add(
             "",
             format!(
-                "Cách xác thực {name} dùng OpenID Connect. Ở mục xác thực, bấm Đọc cấu hình để lấy các \
-                 địa chỉ đăng nhập từ {address}"
+                "Auth method {name} uses OpenID Connect. In the Authorization settings, click Read configuration to get the \
+                sign-in URLs from {address}"
             ),
         );
         let mut scopes = self.needed_scopes(name);
@@ -154,7 +154,7 @@ impl<'a> Builder<'_, 'a> {
         ])
     }
 
-    /// Quyền mà các operation cần tới.
+    /// Scopes the operations need.
     fn needed_scopes(&self, name: &str) -> Vec<&'a str> {
         let known = self.shared.scopes.get(name);
         known.cloned().unwrap_or_default()
@@ -168,7 +168,7 @@ impl<'a> Builder<'_, 'a> {
         self.token(scheme, role, variables::secret(self.about(scheme)))
     }
 
-    /// Mô tả của cách xác thực thường nói đăng ký app ở đâu.
+    /// The description of an auth method often says where to register an app.
     fn client(&mut self, scheme: &str) -> String {
         self.token(scheme, "clientId", variables::plain("", self.about(scheme)))
     }

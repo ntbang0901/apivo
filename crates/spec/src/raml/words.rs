@@ -1,4 +1,4 @@
-//! Các hàm đổi chữ của RAML, ví dụ `<<tên | !singularize>>`.
+//! RAML string functions, such as `<<name | !singularize>>`.
 
 pub(super) fn change(text: &str, function: &str) -> String {
     match function.trim_start_matches('!') {
@@ -79,7 +79,7 @@ fn camel(text: &str) -> String {
         .collect()
 }
 
-/// `userId` và `user-id` đều là hai từ.
+/// `userId` and `user-id` are both two words.
 fn split(text: &str) -> Vec<String> {
     let mut words = vec![String::new()];
     let mut was_lower = false;

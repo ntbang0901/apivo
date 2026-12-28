@@ -69,14 +69,14 @@ fn only_the_broken_part_is_left_out() {
             assert_eq!(
                 shown(&api.operations[0].issues),
                 [
-                    "tham số thứ 2 bị bỏ qua: thiếu tên (dòng 8)",
-                    "tham số thứ 3 bị bỏ qua: #/không/có không có trong đặc tả (dòng 9)",
-                    "response 200 bị bỏ qua: #/thiếu không có trong đặc tả (dòng 10)",
+                    "parameter 2 was skipped: the name is missing (line 8)",
+                    "parameter 3 was skipped: #/không/có is not in the spec (line 9)",
+                    "response 200 was skipped: #/thiếu is not in the spec (line 10)",
                 ]
             );
             let general = shown(&api.issues);
-            assert!(general[0].starts_with("GET /a bị bỏ qua"), "{general:?}");
-            assert!(general[0].ends_with("(dòng 4)"), "{general:?}");
+            assert!(general[0].starts_with("GET /a was skipped"), "{general:?}");
+            assert!(general[0].ends_with("(line 4)"), "{general:?}");
             assert_eq!(general.len(), 3);
         },
     );
@@ -96,15 +96,15 @@ fn a_part_of_the_wrong_shape_is_never_dropped_in_silence() {
             assert_eq!(
                 shown(0),
                 [
-                    "mục parameters bị bỏ qua vì nó phải là một danh sách (dòng 5)",
-                    "body bị bỏ trống vì nội dung của nó không phải một nhóm (dòng 6)",
-                    "mục responses bị bỏ qua vì nó phải là một nhóm có tên (dòng 7)",
-                    "mục callbacks bị bỏ qua vì nó phải là một nhóm có tên (dòng 8)",
+                    "parameters was skipped because it must be a list (line 5)",
+                    "the body was left empty because its content is not a mapping (line 6)",
+                    "responses was skipped because it must be a mapping (line 7)",
+                    "callbacks was skipped because it must be a mapping (line 8)",
                 ]
             );
             assert_eq!(
                 shown(1),
-                ["response 200 bị bỏ qua vì nội dung của nó không phải một nhóm (dòng 11)"]
+                ["response 200 was skipped because its content is not a mapping (line 11)"]
             );
             assert_eq!(api.operations[1].responses.len(), 1);
         },
@@ -121,9 +121,9 @@ fn an_operation_written_twice_is_kept_once() {
             assert_eq!(api.operations[1].summary, "mới");
             assert_eq!(
                 api.issues[0].text,
-                "GET /a được khai hai lần, app lấy lần khai sau"
+                "GET /a is declared twice, the app used the last one"
             );
-            assert_eq!(files.describe(api.issues[0].at), "dòng 7");
+            assert_eq!(files.describe(api.issues[0].at), "line 7");
         },
     );
 }

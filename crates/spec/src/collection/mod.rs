@@ -1,4 +1,4 @@
-//! Dựng collection từ mô hình chung của một API.
+//! Build a collection from the common model of an API.
 
 mod address;
 mod auth;
@@ -28,14 +28,14 @@ use crate::{
     schema::{Sampler, Schemas, Side},
 };
 
-/// Những gì người dùng chọn lúc nhập.
+/// What the user chose when importing.
 #[derive(Clone, Copy, Debug)]
 pub struct Settings {
     pub names: Names,
     pub folders: Folders,
-    /// Bật sẵn cả những tham số không bắt buộc.
+    /// Also enable the parameters that are not required.
     pub optional: bool,
-    /// Ghi tên kiểu, như `<string>`, thay cho dữ liệu mẫu.
+    /// Write type names, such as `<string>`, instead of sample data.
     pub types: bool,
     pub deprecated: bool,
     pub examples: bool,
@@ -59,14 +59,14 @@ struct Builder<'s, 'a> {
     schemas: &'s Schemas<'a>,
     api: &'s Api<'a>,
     settings: Settings,
-    /// ID của collection. Mọi ID bên trong suy ra từ nó, để nhập lại thì nhận ra phần tử cũ.
+    /// ID of the collection. Every ID inside derives from it, so importing again recognises the old items.
     id: String,
     variables: Variables,
     shared: Shared<'a>,
     notes: Notes,
 }
 
-/// Loại lời gọi, vì webhook và callback không đi tới máy chủ của API.
+/// Kind of call, since webhooks and callbacks do not go to the API's server.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Target {
     Api,
@@ -159,8 +159,8 @@ impl<'s, 'a> Builder<'s, 'a> {
         }
         self.notes.add(
             "",
-            "Các request trong folder Webhooks là lời gọi mà API sẽ gửi tới máy chủ của bạn. \
-             Đặt địa chỉ nhận chúng vào biến webhookUrl để gửi thử",
+            "The requests in the Webhooks folder are calls the API will send to your server. \
+            To try them, put the address that receives them in the webhookUrl variable",
         );
         Some(self.folder("Webhooks", "Webhooks", String::new(), children))
     }
@@ -177,16 +177,16 @@ impl<'s, 'a> Builder<'s, 'a> {
         }
         self.notes.add(
             "",
-            "Các request trong folder Callbacks là lời gọi mà API sẽ gửi lại cho bạn, tới địa chỉ \
-             bạn đã đưa. Đặt địa chỉ đó vào các biến mà chúng dùng để gửi thử",
+            "The requests in the Callbacks folder are calls the API will send back to you, at the address \
+            you gave it. To try them, put that address in the variables they use",
         );
         Some(self.folder("Callbacks", "Callbacks", String::new(), children))
     }
 }
 
 impl<'a> Builder<'_, 'a> {
-    /// Nhiều operation hay dùng chung một callback thì chỉ cần một request. Hai callback khác nhau lại hay
-    /// cùng gửi tới một địa chỉ, nên phải so cả nội dung mới biết có trùng không.
+    /// Many operations often share one callback, which then needs a single request. Two different callbacks may also
+    /// send to the same address, so the content has to be compared to know whether they are the same.
     fn callback_in(
         &mut self,
         operation: &Operation<'a>,

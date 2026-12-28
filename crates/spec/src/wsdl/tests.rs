@@ -35,7 +35,7 @@ fn requests(tree: &Tree) -> Vec<&RequestDoc> {
 
 fn variables(bundle: &Bundle) -> Vec<(String, String)> {
     let Doc::Collection(doc) = bundle.collections[0].doc.as_ref() else {
-        panic!("phải là collection");
+        panic!("expected a collection");
     };
     doc.variables
         .iter()
@@ -90,7 +90,7 @@ fn a_service_becomes_one_request_per_operation_with_its_envelope() {
   <soapenv:Body>
     <tns:TraCuu>
       <ma>SP-0000</ma>
-      <!--Không bắt buộc-->
+      <!--Optional-->
       <kho>string</kho>
     </tns:TraCuu>
   </soapenv:Body>
@@ -98,8 +98,8 @@ fn a_service_becomes_one_request_per_operation_with_its_envelope() {
 "#
     );
     let notes = notes(&bundle);
-    assert!(notes.contains("Port Get không gọi bằng SOAP"), "{notes}");
-    assert!(notes.contains("SOAP 1.1 và 1.2"), "{notes}");
+    assert!(notes.contains("Port Get does not use SOAP"), "{notes}");
+    assert!(notes.contains("SOAP 1.1 and 1.2"), "{notes}");
 }
 
 #[test]
@@ -131,7 +131,7 @@ fn security_and_addressing_asked_by_policy_are_put_in_the_envelope() {
     s1post_exchange::xml::parse(body.as_bytes()).unwrap();
     assert!(request.scripts.before_request.contains("CryptoJS"));
     let Doc::Collection(doc) = bundle.collections[0].doc.as_ref() else {
-        panic!("phải là collection");
+        panic!("expected a collection");
     };
     let password = doc
         .variables
@@ -139,12 +139,12 @@ fn security_and_addressing_asked_by_policy_are_put_in_the_envelope() {
         .find(|one| one.name == "password")
         .unwrap();
     assert!(password.secret);
-    // Biến mà script đặt trước khi gửi cũng được khai, để body không tô chúng là biến thiếu.
+    // Variables the script sets before sending are declared too, so the body does not flag them as missing.
     for name in ["wsse_created", "wsse_expires", "wsse_digest", "wsse_nonce"] {
         assert!(doc.variables.iter().any(|one| one.name == name), "{name}");
     }
     assert!(
-        notes(&bundle).contains("điền biến username và password"),
+        notes(&bundle).contains("fill in the username and password"),
         "{}",
         notes(&bundle)
     );
@@ -174,7 +174,7 @@ fn a_policy_applies_only_to_the_binding_that_names_it() {
     let body = &requests(&secured.collections[0])[0].body.text;
     assert!(body.contains("wsse:UsernameToken"), "{body}");
     assert!(
-        !notes(&secured).contains("chứng chỉ"),
+        !notes(&secured).contains("certificate"),
         "{}",
         notes(&secured)
     );
@@ -184,7 +184,7 @@ fn a_policy_applies_only_to_the_binding_that_names_it() {
     assert!(!body.contains("wsse:"), "{body}");
     assert!(!notes(&open).contains("username"), "{}", notes(&open));
     let Doc::Collection(doc) = open.collections[0].doc.as_ref() else {
-        panic!("phải là collection");
+        panic!("expected a collection");
     };
     assert!(doc.variables.iter().all(|one| one.name != "password"));
 }
@@ -207,7 +207,7 @@ fn a_certificate_policy_is_left_to_the_user() {
             .text
             .contains("wsse:Security")
     );
-    assert!(notes(&bundle).contains("chứng chỉ"), "{}", notes(&bundle));
+    assert!(notes(&bundle).contains("certificate"), "{}", notes(&bundle));
 }
 
 #[test]
@@ -219,13 +219,13 @@ fn the_response_and_the_faults_become_examples_with_schema_files_from_elsewhere(
         .iter()
         .map(|one| one.name.as_str())
         .collect();
-    assert_eq!(names, ["Response mẫu", "Fault LoiHang"]);
+    assert_eq!(names, ["Sample response", "Fault LoiHang"]);
     let ok = &request.examples[0].response;
     assert_eq!(ok.status, 200);
     assert!(ok.body.contains("<k:hang>"), "{}", ok.body);
     assert!(ok.body.contains("xmlns:k=\"urn:kho:types\""), "{}", ok.body);
     assert!(ok.body.contains("<k:ton>1</k:ton>"), "{}", ok.body);
-    assert!(ok.body.contains("<!--Lặp lại được-->"), "{}", ok.body);
+    assert!(ok.body.contains("<!--Repeatable-->"), "{}", ok.body);
     let fault = &request.examples[1].response;
     assert_eq!(fault.status, 500);
     assert!(
@@ -318,7 +318,7 @@ fn a_missing_schema_is_a_note_and_the_rest_is_still_imported() {
     let folder = Folder::new(&[("kho.wsdl", KHO)]);
     let bundle = import(&folder, "kho.wsdl", json!({}));
     let notes = notes(&bundle);
-    assert!(notes.contains("Không đọc được xsd/types.xsd"), "{notes}");
+    assert!(notes.contains("Could not read xsd/types.xsd"), "{notes}");
     assert!(
         requests(&bundle.collections[0])[0]
             .body
@@ -342,7 +342,7 @@ fn credentials_in_the_service_address_become_secret_variables() {
     assert_eq!(auth.params["username"], "ann");
     assert_eq!(auth.params["password"], "{{password}}");
     let Doc::Collection(doc) = bundle.collections[0].doc.as_ref() else {
-        panic!("phải là collection");
+        panic!("expected a collection");
     };
     let secrets = doc.variables.iter().filter(|one| one.secret).count();
     assert_eq!(secrets, 2, "{:?}", doc.variables);
@@ -374,7 +374,7 @@ fn pasted_text_that_mentions_web_files_says_how_to_get_them() {
     let folder = Folder::new(&[("kho.wsdl", &text)]);
     let bundle = import(&folder, "kho.wsdl", json!({}));
     assert!(
-        notes(&bundle).contains("Dán địa chỉ của file mô tả"),
+        notes(&bundle).contains("Paste the address of the description file"),
         "{}",
         notes(&bundle)
     );

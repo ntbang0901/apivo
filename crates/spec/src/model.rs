@@ -1,11 +1,11 @@
-//! Mô hình chung cho mọi đời đặc tả. Nó chỉ nói API có gì, không biết sẽ được dùng để làm gì.
+//! The common model for every spec generation. It only says what an API has, not how it will be used.
 
 use crate::{
     files::Issue,
     read::{At, Node},
 };
 
-/// Một API đọc từ đặc tả. Chữ và schema đều mượn từ các file đã đọc.
+/// An API read from a spec. Text and schemas are borrowed from the files read.
 #[derive(Default)]
 pub struct Api<'a> {
     pub title: &'a str,
@@ -19,19 +19,19 @@ pub struct Api<'a> {
     pub servers: Vec<Server<'a>>,
     pub tags: Vec<Tag<'a>>,
     pub operations: Vec<Operation<'a>>,
-    /// Những lời gọi mà chính API này gửi tới nơi khác.
+    /// Calls this API itself sends elsewhere.
     pub webhooks: Vec<Operation<'a>>,
     pub schemes: Vec<NamedScheme<'a>>,
-    /// Trống là đặc tả không nói gì.
+    /// Empty means the spec says nothing.
     pub security: Option<Security<'a>>,
-    /// Chỗ hỏng không thuộc operation nào.
+    /// Problems that belong to no operation.
     pub issues: Vec<Issue>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Link<'a> {
     pub url: &'a str,
-    /// Trống khi không có chữ nào ngoài địa chỉ.
+    /// Empty when there is no text besides the address.
     pub text: &'a str,
 }
 
@@ -44,7 +44,7 @@ pub struct Contact<'a> {
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Server<'a> {
-    /// Có thể còn `{tên}` của các biến, và có thể là địa chỉ tương đối.
+    /// May still hold `{name}` variables, and may be a relative address.
     pub url: String,
     pub name: &'a str,
     pub description: &'a str,
@@ -62,14 +62,14 @@ pub struct ServerVariable<'a> {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Tag<'a> {
     pub name: &'a str,
-    /// Tên để hiện, khi khác với tên dùng để gắn vào operation.
+    /// Display name, when it differs from the name used to attach to operations.
     pub title: &'a str,
     pub description: &'a str,
     pub docs: Option<Link<'a>>,
     pub parent: Option<&'a str>,
 }
 
-/// Các cách xác thực được chấp nhận, mỗi cách có thể đòi nhiều thứ cùng lúc. Trống là không cần.
+/// Accepted auth methods, each may require several things at once. Empty means none is needed.
 pub type Security<'a> = Vec<Vec<Need<'a>>>;
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
@@ -81,7 +81,7 @@ pub struct Need<'a> {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct NamedScheme<'a> {
     pub name: &'a str,
-    /// Hay nói phải lấy khóa hay token ở đâu.
+    /// Or says where to get the key or token.
     pub description: &'a str,
     pub kind: Scheme<'a>,
 }
@@ -91,7 +91,7 @@ pub enum Scheme<'a> {
     Basic,
     Bearer,
     Digest,
-    /// Kiểu khác của header `Authorization`, ví dụ `DPoP`.
+    /// Another kind of `Authorization` header, such as `DPoP`.
     Http(&'a str),
     ApiKey {
         name: &'a str,
@@ -116,7 +116,7 @@ pub struct Flow<'a> {
     pub scopes: Vec<&'a str>,
 }
 
-/// Đứng trước là cách nên dùng hơn khi có nhiều cách.
+/// Listed first is preferred when there are several.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum FlowKind {
     AuthorizationCode,
@@ -129,7 +129,7 @@ pub enum FlowKind {
 #[derive(Clone, Debug, Default)]
 pub struct Operation<'a> {
     pub method: String,
-    /// Còn nguyên `{tên}`. Với webhook là tên của nó, với callback là biểu thức chỉ nơi nhận.
+    /// Still holds `{name}`. For a webhook this is its name, for a callback the expression naming the receiver.
     pub path: &'a str,
     pub id: &'a str,
     pub summary: &'a str,
@@ -140,12 +140,12 @@ pub struct Operation<'a> {
     pub params: Vec<Param<'a>>,
     pub body: Option<Body<'a>>,
     pub responses: Vec<Response<'a>>,
-    /// `None` là theo cách chung của cả API.
+    /// `None` means the method shared by the whole API.
     pub security: Option<Security<'a>>,
-    /// Trống là dùng server chung.
+    /// Empty means the shared servers.
     pub servers: Vec<Server<'a>>,
     pub callbacks: Vec<Operation<'a>>,
-    /// Những phần của operation đã bị bỏ vì hỏng.
+    /// Parts of the operation dropped because they are broken.
     pub issues: Vec<Issue>,
     pub at: At,
 }
@@ -156,7 +156,7 @@ pub enum Place {
     Query,
     Header,
     Cookie,
-    /// Cả phần sau dấu `?` là một giá trị.
+    /// Everything after the `?` is one value.
     QueryString,
 }
 
@@ -180,9 +180,9 @@ pub struct Param<'a> {
     pub is_deprecated: bool,
     pub description: &'a str,
     pub style: Style,
-    /// Mỗi phần tử của mảng hay mỗi trường của object đứng riêng.
+    /// Each array element or object field stands on its own.
     pub explodes: bool,
-    /// Có thì giá trị được viết theo kiểu nội dung này, ví dụ JSON, thay cho `style`.
+    /// When set, the value is written in this media type, such as JSON, instead of `style`.
     pub media: Option<&'a str>,
     pub schema: Option<&'a Node>,
     pub examples: Vec<Example<'a>>,
@@ -194,18 +194,18 @@ pub struct Body<'a> {
     pub contents: Vec<Content<'a>>,
 }
 
-/// Một cách viết nội dung của body hay response.
+/// One media type of a body or response.
 #[derive(Clone, Debug, Default)]
 pub struct Content<'a> {
     pub media: &'a str,
     pub schema: Option<&'a Node>,
     pub examples: Vec<Example<'a>>,
-    /// Các ô của form khi đặc tả khai từng ô thay vì khai một object.
+    /// Form fields when the spec declares each field instead of one object.
     pub fields: Vec<Param<'a>>,
     pub encodings: Vec<(&'a str, Encoding<'a>)>,
 }
 
-/// Cách viết một ô của form.
+/// How one form field is written.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Encoding<'a> {
     pub media: Option<&'a str>,
@@ -215,7 +215,7 @@ pub struct Encoding<'a> {
 
 #[derive(Clone, Debug)]
 pub struct Response<'a> {
-    /// `200`, `2XX` hoặc `default`.
+    /// `200`, `2XX` or `default`.
     pub status: &'a str,
     pub description: &'a str,
     pub headers: Vec<Param<'a>>,
@@ -224,7 +224,7 @@ pub struct Response<'a> {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Example<'a> {
-    /// Trống khi ví dụ không có tên.
+    /// Empty when the example has no name.
     pub name: &'a str,
     pub summary: &'a str,
     pub value: ExampleValue<'a>,
@@ -233,7 +233,7 @@ pub struct Example<'a> {
 #[derive(Clone, Copy, Debug)]
 pub enum ExampleValue<'a> {
     Data(&'a Node),
-    /// Nguyên văn của nội dung gửi đi hay nhận về.
+    /// The exact content sent or received.
     Raw(&'a str),
 }
 
@@ -260,7 +260,7 @@ impl<'a> Example<'a> {
 }
 
 impl Content<'_> {
-    /// Phần chính của kiểu nội dung, chữ thường, không kèm `; charset=…`.
+    /// Essence of the media type, lower case, without `; charset=…`.
     pub fn kind(&self) -> String {
         essence(self.media)
     }

@@ -1,4 +1,4 @@
-//! XML Schema của WSDL và WADL: gom các khai báo từ nhiều file rồi dựng XML mẫu.
+//! XML Schema of WSDL and WADL: gather declarations from several files, then build sample XML.
 
 mod content;
 mod load;
@@ -19,10 +19,10 @@ pub const XSD: &str = "http://www.w3.org/2001/XMLSchema";
 pub const XSI: &str = "http://www.w3.org/2001/XMLSchema-instance";
 pub const SOAP_ENCODING: &str = "http://schemas.xmlsoap.org/soap/encoding/";
 
-/// Không gian tên và tên.
+/// Namespace and name.
 pub type Name = (String, String);
 
-/// Những gì một thẻ `<schema>` quyết định cho mọi khai báo bên trong.
+/// What one `<schema>` element decides for every declaration inside it.
 #[derive(Clone, Copy)]
 pub struct Unit<'a> {
     pub namespace: &'a str,
@@ -43,14 +43,14 @@ pub struct Schemas<'a> {
     groups: HashMap<Name, Def<'a>>,
     attributes: HashMap<Name, Def<'a>>,
     attribute_groups: HashMap<Name, Def<'a>>,
-    /// Kiểu nào mở rộng kiểu nào, theo thứ tự đọc được.
+    /// Which type extends which, in the order read.
     derived: HashMap<Name, Vec<Name>>,
-    /// Phần tử nào thay được cho phần tử nào.
+    /// Which element can substitute which.
     substitutes: HashMap<Name, Vec<Name>>,
 }
 
 impl<'a> Schemas<'a> {
-    /// `namespace` là của schema chứa nó khi file được `include` không tự khai.
+    /// `namespace` is that of the containing schema when an `include`d file declares none.
     pub fn add(&mut self, schema: &'a Element, namespace: &'a str) {
         let own = schema.value("targetNamespace");
         let unit = Unit {
@@ -59,7 +59,7 @@ impl<'a> Schemas<'a> {
             qualified_attributes: schema.value("attributeFormDefault") == "qualified",
         };
         let mut declarations: Vec<&Element> = schema.elements().collect();
-        // Khai báo trong `redefine` thay khai báo cũ, nên đọc sau cùng.
+        // Declarations in `redefine` replace the old ones, so read them last.
         let redefined = schema
             .children_named("redefine")
             .flat_map(Element::elements);
@@ -106,7 +106,7 @@ impl<'a> Schemas<'a> {
         into.insert(key, def);
     }
 
-    /// Tìm một phần tử toàn cục.
+    /// Look up a global element.
     pub fn element(&self, name: &Name) -> Option<Def<'a>> {
         lookup(&self.elements, name)
     }
@@ -115,7 +115,7 @@ impl<'a> Schemas<'a> {
         lookup(&self.types, name)
     }
 
-    /// Kiểu đầu tiên mở rộng `base` mà không trừu tượng.
+    /// The first non-abstract type that extends `base`.
     fn concrete(&self, base: &Name) -> Option<Name> {
         let is_concrete = |name: &&Name| {
             self.type_of(name)
@@ -124,7 +124,7 @@ impl<'a> Schemas<'a> {
         self.derived.get(base)?.iter().find(is_concrete).cloned()
     }
 
-    /// Phần tử đầu tiên thay được cho phần tử trừu tượng `head`.
+    /// The first element that can substitute the abstract element `head`.
     fn substitute(&self, head: &Name) -> Option<Def<'a>> {
         let found = self.substitutes.get(head)?.iter();
         let mut found = found.filter_map(|name| self.element(name));
@@ -144,8 +144,8 @@ impl<'a> Schemas<'a> {
     }
 }
 
-/// File viết tay hay nhắc tên mà không kèm không gian tên đúng, nên khi chỉ có một khai báo mang tên đó
-/// thì hiểu là nó.
+/// Hand-written files often name things without the right namespace, so when only one declaration has that name
+/// it is taken to be it.
 pub fn lookup<T: Copy>(known: &HashMap<Name, T>, name: &Name) -> Option<T> {
     if let Some(found) = known.get(name) {
         return Some(*found);

@@ -12,15 +12,15 @@ use crate::{
 };
 
 const DEEPEST: usize = 100;
-/// Vài schema nhắc lẫn nhau đủ tạo ra hàng tỉ đường đi. Đi tới đây mà chưa thấy sai thì coi là đúng.
+/// A few schemas referring to each other can make billions of paths. Reaching this without a failure counts as valid.
 const MOST_STEPS: usize = 200_000;
 
-/// Chỗ đầu tiên không khớp với schema.
+/// The first place that does not match the schema.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Mismatch {
-    /// Đường đi tới chỗ đó, ví dụ `["items", "0", "id"]`.
+    /// Path to that place, for example `["items", "0", "id"]`.
     pub path: Vec<String>,
-    /// Từ khóa của schema bị vi phạm.
+    /// The schema keyword that was violated.
     pub rule: &'static str,
 }
 
@@ -31,7 +31,7 @@ pub(super) fn broken(rule: &'static str) -> Checked {
 }
 
 impl<'a> Schemas<'a> {
-    /// Kiểm một giá trị theo những từ khóa app hiểu. Từ khóa lạ và `format` không làm giá trị sai.
+    /// Check a value against the keywords the app understands. Unknown keywords and `format` do not fail a value.
     pub fn check(&self, value: &Json, node: &'a Node, side: Side) -> Checked {
         self.steps.set(0);
         self.checked(value, node, side, 0)
@@ -59,7 +59,7 @@ impl<'a> Schemas<'a> {
             && let Ok(target) = self.refs.follow(node)
         {
             let place = (std::ptr::from_ref(target), std::ptr::from_ref(value));
-            // Schema nhắc lại chính nó cho cùng một giá trị thì không nói thêm điều gì.
+            // A schema referring to itself for the same value adds nothing.
             if !self.checking.borrow().contains(&place) {
                 self.checking.borrow_mut().push(place);
                 let found = deeper(value, target);
@@ -71,7 +71,7 @@ impl<'a> Schemas<'a> {
         if !types.is_empty() && !types.iter().any(|one| is_type(value, *one)) {
             return broken("type");
         }
-        // `enum: [1, 2]` ở một trường kiểu chữ là quên dấu nháy.
+        // `enum: [1, 2]` on a string field means forgotten quotes.
         let is_loose = types.contains(&Type::String);
         if let Some(values) = node.get("enum")
             && !values.list().is_empty()
@@ -247,7 +247,7 @@ impl<'a> Schemas<'a> {
         Ok(())
     }
 
-    /// Trường chỉ dành cho chiều ngược lại, kể cả khi điều đó ghi ở schema được nhắc tới.
+    /// A field meant only for the other direction, even when said by a referenced schema.
     pub fn is_hidden(&self, nodes: &[&'a Node], side: Side) -> bool {
         let hides = |node: &&'a Node| {
             side.hides(node)
@@ -271,7 +271,7 @@ fn entries<'a>(node: &'a Node, key: &str) -> &'a [(Box<str>, Node)] {
     node.get(key).map(Node::entries).unwrap_or_default()
 }
 
-/// Schema của phần tử thứ `index`, theo cả cách ghi mới lẫn cách ghi cũ (`items` là danh sách).
+/// Schema of element `index`, in both the new and the old notation (`items` as a list).
 pub(super) fn item_schema(node: &Node, index: usize) -> Option<&Node> {
     let items = node.get("items");
     let places = node.get("prefixItems").or(items).map(Node::list);

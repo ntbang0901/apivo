@@ -1,4 +1,4 @@
-//! Những giá trị mà người viết đặc tả đã cho sẵn.
+//! Values the spec author already provided.
 
 use serde_json::Value as Json;
 
@@ -9,17 +9,17 @@ use crate::{
 };
 
 impl<'a> Sampler<'_, 'a> {
-    /// Ví dụ, giá trị mặc định hay giá trị đầu tiên trong danh sách mà người viết đặc tả đã cho.
+    /// The example, default or first enum value the spec author provided.
     pub fn authored(&self, node: &'a Node) -> Option<Json> {
         self.given(&self.schemas.shape(&[node]), &[node])
     }
 
-    /// Ví dụ như người viết muốn nói, và nó có hợp với schema không.
+    /// The example as the author meant it, and whether it fits the schema.
     pub fn written(&self, example: &Node, schema: Option<&'a Node>) -> (Json, bool) {
         let nodes: Vec<&Node> = schema.into_iter().collect();
         let types = self.schemas.shape(&nodes).types();
         let mut value = meant(example, &types);
-        // JSON viết sẵn trong một chuỗi, khi schema không nói đó là chuỗi.
+        // JSON written inside a string, when the schema does not say it is a string.
         if let Json::String(text) = &value
             && text.trim_start().starts_with(['{', '['])
             && !types.contains(&Type::String)
@@ -45,7 +45,7 @@ impl<'a> Sampler<'_, 'a> {
         });
         let defaults = shape.all("default").filter(|node| !is_blank(node));
         let written = examples.chain(defaults).map(|node| meant(node, &types));
-        // Trong mảng không được trùng thì mọi phần tử đều lấy cùng một ví dụ là sai.
+        // In a unique-items array, giving every element the same example is wrong.
         let written = written.filter(|_| self.turn == 0);
         let choices = shape.find("enum").map(Node::list).unwrap_or_default();
         let turn = self.turn.checked_rem(choices.len()).unwrap_or(0);
@@ -61,7 +61,7 @@ impl<'a> Sampler<'_, 'a> {
             .find(|value| self.schemas.is_valid(value, nodes, self.side))
     }
 
-    /// Ví dụ của cả object hay kèm những trường chỉ server mới được trả về.
+    /// An example for a whole object that may include fields only the server returns.
     fn without_hidden(&self, value: Json, nodes: &[&'a Node]) -> Json {
         if !matches!(value, Json::Object(_) | Json::Array(_)) {
             return value;
@@ -92,7 +92,7 @@ impl<'a> Sampler<'_, 'a> {
     }
 }
 
-/// Giá trị người viết muốn nói: `example: 10` ở trường kiểu chữ là `"10"`, và ngược lại.
+/// The value the author meant: `example: 10` on a string field is `"10"`, and the reverse.
 fn meant(node: &Node, types: &[Type]) -> Json {
     let has = |kind| types.contains(&kind);
     match &node.value {
@@ -107,7 +107,7 @@ fn meant(node: &Node, types: &[Type]) -> Json {
     }
 }
 
-/// `default: ""` hay `default: []` đúng nhưng không cho người dùng thấy gì.
+/// `default: ""` or `default: []` is valid but shows the user nothing.
 fn is_blank(node: &Node) -> bool {
     match &node.value {
         Value::Null => true,

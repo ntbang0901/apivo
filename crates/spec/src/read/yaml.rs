@@ -1,4 +1,4 @@
-//! Đọc YAML 1.2 kèm vị trí.
+//! Read YAML 1.2 with positions.
 
 use std::{borrow::Cow, collections::HashMap};
 
@@ -9,7 +9,7 @@ use super::{
     node::{At, Node, Value},
 };
 
-/// Một file nhỏ dùng `*tên` chồng lên nhau có thể nở ra hàng tỉ phần tử.
+/// A small file stacking `*name` aliases can expand into billions of elements.
 const MOST_COPIED: usize = 500_000;
 const DEEPEST: usize = 200;
 
@@ -20,8 +20,8 @@ pub fn parse(text: &str, file: u16) -> Result<Node, Broken> {
     })
 }
 
-/// YAML cấm ký tự điều khiển, nhưng file thật vẫn có. Chữ thay vào dài đúng bằng chữ cũ để vị trí không
-/// lệch.
+/// YAML forbids control characters, but real files have them. The replacement is exactly as long, so positions do not
+/// shift.
 fn without_controls(text: &str) -> Option<String> {
     let is_bad = |c: char| c.is_control() && !matches!(c, '\n' | '\r' | '\t' | '\u{85}');
     text.contains(is_bad).then(|| {
@@ -37,7 +37,7 @@ fn without_controls(text: &str) -> Option<String> {
 fn read(text: &str, file: u16) -> Result<Node, Broken> {
     let options = granit_parser::options! {
         emit_comments: false,
-        // Tên trong đặc tả, ví dụ một đường dẫn kèm query, có khi dài hơn mức mặc định.
+        // Names in a spec, such as a path with a query, can exceed the default limit.
         simple_key_max_lookahead: 16 * 1024,
     };
     let mut builder = Builder {
@@ -64,7 +64,7 @@ fn read(text: &str, file: u16) -> Result<Node, Broken> {
 struct Builder {
     file: u16,
     open: Vec<Open>,
-    /// Các phần có `&tên`, theo số mà bộ tách từ đặt cho chúng.
+    /// Parts with `&name`, by the number the tokenizer gave them.
     known: HashMap<usize, Node>,
     room: usize,
     done: Option<Node>,
@@ -74,7 +74,7 @@ struct Open {
     node: Node,
     anchor: usize,
     key: Option<Box<str>>,
-    /// Các khóa lấy từ `<<`, khóa viết thẳng cùng tên sẽ thay chúng.
+    /// Keys taken from `<<`; keys written directly with the same name replace them.
     merged: Vec<Box<str>>,
 }
 
@@ -107,7 +107,7 @@ impl Builder {
                 self.room = self
                     .room
                     .checked_sub(size(&node))
-                    .ok_or("các chỗ dùng lại bằng dấu * nở ra quá lớn")?;
+                    .ok_or("the * aliases expand into something too large")?;
                 self.close(node, 0)
             }
             _ => Ok(()),
@@ -116,7 +116,7 @@ impl Builder {
 
     fn start(&mut self, node: Node, anchor: usize) -> Result<(), &'static str> {
         if self.open.len() > DEEPEST {
-            return Err("các phần lồng vào nhau quá sâu");
+            return Err("the nesting is too deep");
         }
         self.open.push(Open {
             node,
@@ -159,7 +159,7 @@ impl Builder {
     }
 }
 
-/// `<<: *chung` thêm những khóa chưa có.
+/// `<<: *shared` adds the keys not present yet.
 fn merge(entries: &mut Vec<(Box<str>, Node)>, node: Node) {
     match node.value {
         Value::Map(more) => {
@@ -201,7 +201,7 @@ fn scalar(text: Cow<'_, str>, style: ScalarStyle, tag: Option<Cow<'_, Tag>>) -> 
         "false" | "False" | "FALSE" => Value::Bool(false),
         _ => {
             let number = text.strip_prefix('+').unwrap_or(&text);
-            // `007` và `0x1F` hầu như luôn là mã chứ không phải số để tính.
+            // `007` and `0x1F` are nearly always codes rather than numbers to compute with.
             let is_number = number.starts_with(|c: char| c.is_ascii_digit() || c == '-')
                 && serde_json::from_str::<serde_json::Number>(number).is_ok();
             if is_number {
@@ -216,23 +216,23 @@ fn scalar(text: Cow<'_, str>, style: ScalarStyle, tag: Option<Cow<'_, Tag>>) -> 
 fn broken(error: &ScanError, text: &str) -> Broken {
     use ErrorKind as Kind;
     let reason = match error.kind() {
-        Kind::UnclosedQuotedScalar => "chuỗi này không có dấu nháy đóng",
+        Kind::UnclosedQuotedScalar => "this string has no closing quote",
         Kind::UnclosedFlowCollection { .. }
         | Kind::UnexpectedEofFlowMapping
         | Kind::UnexpectedEofFlowSequence
-        | Kind::UnexpectedEofImplicitFlowMapping => "thiếu dấu đóng ngoặc } hoặc ]",
+        | Kind::UnexpectedEofImplicitFlowMapping => "a closing } or ] is missing",
         Kind::ExpectedFlowMappingSeparator | Kind::ExpectedFlowSequenceSeparator => {
-            "thiếu dấu phẩy, hoặc thiếu dấu đóng ngoặc"
+            "a comma or a closing bracket is missing"
         }
         Kind::TabNotAllowed
         | Kind::TabInBlockIndentation
         | Kind::TabInIndentation
-        | Kind::TabAtBlockScalarStart => "thụt lề bằng dấu tab, YAML chỉ nhận dấu cách",
-        Kind::UnknownAnchor => "dấu * ở đây nhắc tới một tên chưa được đặt bằng dấu &",
+        | Kind::TabAtBlockScalarStart => "indented with a tab, YAML only accepts spaces",
+        Kind::UnknownAnchor => "the * here refers to a name not yet defined with &",
         Kind::MappingValueNotAllowed | Kind::InvalidColonPlacement => {
-            "dấu hai chấm không đúng chỗ. Chữ có dấu hai chấm thì phải đặt trong dấu nháy"
+            "a colon in the wrong place. Text containing a colon must be quoted"
         }
-        Kind::SimpleKeyExpected | Kind::InvalidSimpleKey => "thiếu dấu hai chấm sau tên",
+        Kind::SimpleKeyExpected | Kind::InvalidSimpleKey => "a colon is missing after the name",
         Kind::ExpectedBlockMappingKey
         | Kind::ExpectedBlockSequenceEntry
         | Kind::InvalidIndentation
@@ -240,11 +240,11 @@ fn broken(error: &ScanError, text: &str) -> Broken {
         | Kind::InvalidQuotedScalarIndent
         | Kind::InvalidFlowScalarIndent
         | Kind::MappingKeyNotAllowed
-        | Kind::BlockSequenceEntryNotAllowed => "dòng này thụt lề không khớp với các dòng ở trên",
-        Kind::UnexpectedCharacter { .. } => {
-            "chữ bắt đầu bằng ký tự đặc biệt thì phải đặt trong dấu nháy"
+        | Kind::BlockSequenceEntryNotAllowed => {
+            "this line's indentation does not match the lines above"
         }
-        _ => "chỗ này không đúng cú pháp YAML",
+        Kind::UnexpectedCharacter { .. } => "text starting with a special character must be quoted",
+        _ => "this is not valid YAML",
     };
     Broken {
         reason: reason.to_owned(),

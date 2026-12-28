@@ -1,4 +1,4 @@
-//! File cụt hay bị xáo trộn chỉ được cho ra lời báo lỗi, không bao giờ làm app dừng.
+//! A truncated or scrambled file may only produce an error, never crash the app.
 
 use s1post_exchange::{Alone, Chosen, Source};
 use serde_json::{Map, json};
@@ -14,7 +14,7 @@ const SAMPLES: &[(&str, &str)] = &[
     ("a.wadl", include_str!("../tests/fixtures/wadl/books.wadl")),
 ];
 
-/// Dãy số giả ngẫu nhiên có hạt giống cố định, để lần nào hỏng cũng hỏng lại được.
+/// Pseudo-random numbers with a fixed seed, so every failure can be reproduced.
 struct Dice(u64);
 
 impl Dice {

@@ -10,7 +10,7 @@ const METHODS: [&str; 9] = [
 ];
 
 impl<'a> Reader<'_, 'a> {
-    /// Mọi operation ở một địa chỉ. Phần nào hỏng thì chỉ phần đó bị bỏ.
+    /// Every operation at one path. Only the broken part is dropped.
     pub(super) fn path_item(
         &self,
         path: &'a str,
@@ -21,18 +21,17 @@ impl<'a> Reader<'_, 'a> {
         let item = match self.refs.follow(node) {
             Ok(item) => item,
             Err(issue) => {
-                let text = format!("các request ở {path} bị bỏ qua: {}", issue.text);
+                let text = format!("requests at {path} were skipped: {}", issue.text);
                 issues.push(Issue::new(issue.at, text));
                 node
             }
         };
         if !item.is_map() {
-            let text =
-                format!("{path} không có request nào vì nội dung của nó không phải một nhóm");
+            let text = format!("{path} has no requests because its content is not a mapping");
             issues.push(Issue::new(node.at, text));
             return;
         }
-        // Cạnh `$ref` vẫn có thể khai thêm tham số hay request của riêng địa chỉ này.
+        // Parameters or requests of this path may still be declared next to `$ref`.
         let mut owners = vec![item];
         if !std::ptr::eq(item, node) {
             owners.push(node);
@@ -52,11 +51,11 @@ impl<'a> Reader<'_, 'a> {
                 }
                 Ok(found) => issues.push(Issue::new(
                     found.at,
-                    format!("{method} {path} bị bỏ qua vì nội dung của nó không phải một nhóm"),
+                    format!("{method} {path} was skipped because its content is not a mapping"),
                 )),
                 Err(issue) => issues.push(Issue::new(
                     issue.at,
-                    format!("{method} {path} bị bỏ qua: {}", issue.text),
+                    format!("{method} {path} was skipped: {}", issue.text),
                 )),
             }
         }
@@ -120,15 +119,15 @@ impl<'a> Reader<'_, 'a> {
                 }
                 Err(issue) => operation.issues.push(Issue::new(
                     issue.at,
-                    format!("callback {name} bị bỏ qua: {}", issue.text),
+                    format!("callback {name} was skipped: {}", issue.text),
                 )),
             }
         }
         operation
     }
 
-    /// Tham số của operation thay cho tham số cùng tên khai chung ở địa chỉ. Phần thứ hai là những thứ
-    /// Swagger 2.0 khai như tham số nhưng thật ra nằm trong body.
+    /// Operation parameters replace path-level ones of the same name. The second part holds what Swagger 2.0 declares as
+    /// parameters but really goes in the body.
     fn params(
         &self,
         node: &'a Node,
@@ -163,7 +162,7 @@ impl<'a> Reader<'_, 'a> {
                     Ok(None) => {}
                     Err(issue) => issues.push(Issue::new(
                         issue.at,
-                        format!("tham số thứ {} bị bỏ qua: {}", index + 1, issue.text),
+                        format!("parameter {} was skipped: {}", index + 1, issue.text),
                     )),
                 }
             }
@@ -175,7 +174,7 @@ impl<'a> Reader<'_, 'a> {
         let node = node.get("requestBody")?;
         match self.refs.follow(node) {
             Ok(body) if !body.is_map() => {
-                let text = "body bị bỏ trống vì nội dung của nó không phải một nhóm";
+                let text = "the body was left empty because its content is not a mapping";
                 issues.push(Issue::new(body.at, text));
                 None
             }
@@ -184,7 +183,7 @@ impl<'a> Reader<'_, 'a> {
                 contents: self.contents(body, issues),
             }),
             Err(issue) => {
-                let text = format!("body bị bỏ trống: {}", issue.text);
+                let text = format!("the body was left empty: {}", issue.text);
                 issues.push(Issue::new(issue.at, text));
                 None
             }
@@ -248,7 +247,7 @@ impl<'a> Reader<'_, 'a> {
     }
 }
 
-/// Lời mô tả viết ngay cạnh `$ref` nói rõ hơn lời ở chỗ được nhắc tới.
+/// A description written next to `$ref` says more than the one at the target.
 pub(super) fn described<'a>(node: &'a Node, found: &'a str) -> &'a str {
     match node.string("description") {
         "" => found,
@@ -256,7 +255,7 @@ pub(super) fn described<'a>(node: &'a Node, found: &'a str) -> &'a str {
     }
 }
 
-/// Swagger 2.0 không có chỗ cho ví dụ của body, nên nhiều công cụ tự đặt ra khóa riêng.
+/// Swagger 2.0 has no place for body examples, so many tools invent their own key.
 fn swagger_examples<'a>(body: &'a Node, media: &str) -> Vec<crate::model::Example<'a>> {
     let examples = body.get("x-examples").or_else(|| body.get("x-example"));
     let mut entries = examples.map(Node::entries).unwrap_or_default().iter();

@@ -1,11 +1,11 @@
-//! Đọc JSON kèm vị trí. Dấu phẩy thừa ở cuối được bỏ qua, vì file viết tay hay có.
+//! Read JSON with positions. A trailing comma is ignored, since hand-written files often have one.
 
 use super::{
     Broken,
     node::{At, Node, Value},
 };
 
-/// Đủ cho mọi đặc tả thật, và còn xa mới tràn ngăn xếp.
+/// Enough for any real spec, and still far from overflowing the stack.
 const DEEPEST: usize = 200;
 
 pub fn parse(text: &str, file: u16) -> Result<Node, Broken> {
@@ -18,7 +18,7 @@ pub fn parse(text: &str, file: u16) -> Result<Node, Broken> {
     let node = parser.value(0)?;
     match parser.peek() {
         None => Ok(node),
-        Some(_) => Err(parser.broken("thừa chữ ở sau phần kết thúc của JSON")),
+        Some(_) => Err(parser.broken("there is extra text after the end of the JSON")),
     }
 }
 
@@ -30,7 +30,7 @@ struct Parser<'t> {
 }
 
 impl Parser<'_> {
-    /// Ký tự kế tiếp, sau khi bỏ khoảng trắng.
+    /// The next character, after skipping whitespace.
     fn peek(&mut self) -> Option<u8> {
         while let Some(b' ' | b'\t' | b'\n' | b'\r') = self.bytes.get(self.at) {
             self.at += 1;
@@ -41,7 +41,7 @@ impl Parser<'_> {
     fn broken(&self, reason: &str) -> Broken {
         let reason = match self.bytes.get(self.at) {
             Some(_) => reason,
-            None => "file kết thúc giữa chừng, có thể nó bị cắt cụt",
+            None => "the file ends too early, it may be truncated",
         };
         Broken {
             reason: reason.to_owned(),
@@ -56,7 +56,7 @@ impl Parser<'_> {
             offset: self.at as u32,
         };
         if depth > DEEPEST {
-            return Err(self.broken("các phần lồng vào nhau quá sâu"));
+            return Err(self.broken("the nesting is too deep"));
         }
         let value = match next {
             Some(b'{') => self.map(depth)?,
@@ -79,16 +79,16 @@ impl Parser<'_> {
                 }
                 Some(b'"') => {}
                 _ => {
-                    return Err(self.broken("ở đây phải là một tên trong dấu nháy kép, hoặc dấu }"));
+                    return Err(self.broken("expected a name in double quotes, or }"));
                 }
             }
             let key = self.string()?;
             if self.peek() != Some(b':') {
-                return Err(self.broken("thiếu dấu hai chấm sau tên"));
+                return Err(self.broken("a colon is missing after the name"));
             }
             self.at += 1;
             entries.push((key.into(), self.value(depth + 1)?));
-            self.separator(b'}', "thiếu dấu phẩy, hoặc thiếu dấu } để đóng")?;
+            self.separator(b'}', "a comma or a closing } is missing")?;
         }
     }
 
@@ -97,7 +97,7 @@ impl Parser<'_> {
         let mut items = vec![];
         while self.peek() != Some(b']') {
             items.push(self.value(depth + 1)?);
-            self.separator(b']', "thiếu dấu phẩy, hoặc thiếu dấu ] để đóng")?;
+            self.separator(b']', "a comma or a closing ] is missing")?;
         }
         self.at += 1;
         Ok(Value::List(items))
@@ -129,7 +129,7 @@ impl Parser<'_> {
                 None => {
                     self.at = start;
                     return Err(Broken {
-                        reason: "chuỗi này không có dấu nháy đóng".into(),
+                        reason: "this string has no closing quote".into(),
                         offset: start,
                     });
                 }
@@ -140,7 +140,7 @@ impl Parser<'_> {
         if !has_escape {
             return Ok(inside.to_owned());
         }
-        // Xuống dòng và tab viết thẳng trong chuỗi là sai chuẩn, nhưng ý người viết vẫn rõ.
+        // Raw newlines and tabs inside a string are not standard, but the intent is clear.
         let clean: String = inside
             .chars()
             .map(|c| match c {
@@ -151,7 +151,7 @@ impl Parser<'_> {
             })
             .collect();
         serde_json::from_str(&format!("\"{clean}\"")).map_err(|_| Broken {
-            reason: "chuỗi này có dấu \\ viết sai".into(),
+            reason: "this string has an invalid \\ escape".into(),
             offset: start,
         })
     }
@@ -161,7 +161,7 @@ impl Parser<'_> {
         let is_part = |c: char| c.is_ascii_digit() || matches!(c, '+' | '-' | '.' | 'e' | 'E');
         let text = &rest[..rest.find(|c| !is_part(c)).unwrap_or(rest.len())];
         if serde_json::from_str::<serde_json::Number>(text).is_err() {
-            return Err(self.broken("số này viết sai"));
+            return Err(self.broken("this number is invalid"));
         }
         self.at += text.len();
         Ok(Value::Number(text.into()))
@@ -180,6 +180,6 @@ impl Parser<'_> {
                 return Ok(value);
             }
         }
-        Err(self.broken("chỗ này không phải một giá trị JSON"))
+        Err(self.broken("this is not a JSON value"))
     }
 }

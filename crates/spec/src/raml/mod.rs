@@ -1,4 +1,4 @@
-//! Đọc RAML 0.8 và 1.0 bằng cách đổi sang hình dạng của OpenAPI, giữ nguyên vị trí từng chỗ.
+//! Read RAML 0.8 and 1.0 by converting to the shape of OpenAPI, keeping the position of everything.
 
 mod expression;
 mod include;
@@ -24,22 +24,22 @@ struct Converter<'f> {
     files: &'f mut Files,
     beside: &'f dyn Beside,
     issues: Vec<Issue>,
-    /// Phiên bản 0.8 có vài mặc định khác hẳn.
+    /// Version 0.8 has some quite different defaults.
     is_old: bool,
-    /// File của thư viện nào thì tên viết trong đó hiểu theo thư viện ấy, ví dụ `kho.`.
+    /// Names written in a library file are understood within that library, such as `kho.`.
     scopes: HashMap<u16, String>,
     types: Named,
     traits: Named,
     resource_types: Named,
     security: Named,
-    /// Kiểu nội dung cho body không ghi rõ.
+    /// Media type of bodies that do not state one.
     media: Vec<String>,
 }
 
-/// Theo thứ tự khai báo.
+/// In declaration order.
 type Named = Vec<(String, Node)>;
 
-/// Đổi file chính sang OpenAPI. Trả về những chỗ hỏng đã bỏ qua.
+/// Convert the root file to OpenAPI. Returns the problems that were skipped.
 pub fn convert(files: &mut Files, beside: &dyn Beside) -> Result<Vec<Issue>, Unreadable> {
     let mut converter = Converter {
         is_old: files.text(0).starts_with("#%RAML 0.8"),
@@ -71,7 +71,7 @@ pub fn convert(files: &mut Files, beside: &dyn Beside) -> Result<Vec<Issue>, Unr
 }
 
 impl Converter<'_> {
-    /// File chính với mọi `!include` đã mở. Overlay và Extension được đắp lên file mà nó bổ sung.
+    /// The root file with every `!include` expanded. An Overlay or Extension is applied onto the file it extends.
     fn root(&mut self) -> Result<Node, Unreadable> {
         let mut root = self.expanded_file(0, 0);
         for _ in 0..10 {
@@ -81,7 +81,7 @@ impl Converter<'_> {
             let file = self.files.open(base, self.beside);
             let file = file.map_err(|reason| {
                 Unreadable::new(format!(
-                    "file này chỉ bổ sung cho {base}, mà không đọc được {base}: {reason}"
+                    "this file only extends {base}, and {base} could not be read: {reason}"
                 ))
             })?;
             let base = self.expanded_file(file, 0);
@@ -90,11 +90,11 @@ impl Converter<'_> {
         Ok(root)
     }
 
-    /// Gom những thứ được đặt tên trong một file, và trong các thư viện mà nó dùng.
+    /// Collect the named things of a file and of the libraries it uses.
     fn collect(&mut self, root: &Node, scope: &str) {
         for (alias, library) in named(root.get("uses")) {
             let inner = format!("{scope}{alias}.");
-            // Hai thư viện dùng lẫn nhau thì tên dài ra mãi.
+            // With two libraries using each other, names grow forever.
             if inner.matches('.').count() < 10 {
                 self.scopes.insert(library.at.file, inner.clone());
                 self.collect(&library, &inner);
@@ -118,7 +118,7 @@ impl Converter<'_> {
         }
     }
 
-    /// Tên đầy đủ của thứ được nhắc tới bằng `name` trong file `file`.
+    /// Full name of what `name` refers to inside file `file`.
     fn full_name(&self, list: &Named, name: &str, file: u16) -> Option<String> {
         let mut scope = self.scopes.get(&file).map_or("", String::as_str);
         loop {
@@ -162,7 +162,7 @@ impl Converter<'_> {
     }
 }
 
-/// RAML 0.8 viết các thứ có tên thành danh sách, mỗi phần tử là một nhóm.
+/// RAML 0.8 writes named things as a list where each element is a mapping.
 fn named(node: Option<&Node>) -> Vec<(String, Node)> {
     let groups = match node {
         None => return vec![],

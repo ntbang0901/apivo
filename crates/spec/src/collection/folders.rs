@@ -1,4 +1,4 @@
-//! Xếp request vào folder theo tag hoặc theo đường dẫn.
+//! Sort requests into folders by tag or by path.
 
 use std::sync::Arc;
 
@@ -55,7 +55,7 @@ impl<'a> Builder<'_, 'a> {
             };
             let known = tags.iter().position(|tag| tag.name == *name);
             let at = known.unwrap_or_else(|| {
-                // Tag dùng mà không khai trong danh sách chung.
+                // Tags used but not declared in the top-level list.
                 tags.push(Tag {
                     name,
                     title: name,
@@ -72,7 +72,7 @@ impl<'a> Builder<'_, 'a> {
             let name = tags[at].parent?;
             tags.iter().position(|tag| tag.name == name)
         };
-        // Tag cha khai vòng tròn thì coi như không có cha, nếu không cả vòng biến mất.
+        // Tags whose parents form a loop are treated as having none, or the whole loop would vanish.
         let is_loop = |at: usize| {
             let steps = std::iter::successors(parent(at), |at| parent(*at));
             steps.take(tags.len()).any(|one| one == at)
@@ -115,7 +115,7 @@ impl<'a> Builder<'_, 'a> {
         for (operation, tree) in placed {
             root.place(operation.path, tree);
         }
-        // Phần đầu mà địa chỉ nào cũng có, như `/api/v1`, không giúp phân loại gì.
+        // A prefix every address has, such as `/api/v1`, does not help grouping.
         while root.items.is_empty() && root.branches.len() == 1 {
             root = root.branches.remove(0);
         }
@@ -133,7 +133,7 @@ impl<'a> Builder<'_, 'a> {
                     ..inner
                 };
             }
-            // Folder chỉ có một request thì bấm thêm một lần mà không gọn hơn.
+            // A folder with a single request costs an extra click and saves no space.
             if one.count() < 2 {
                 items.append(&mut one.items);
                 continue;

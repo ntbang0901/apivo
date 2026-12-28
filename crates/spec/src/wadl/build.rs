@@ -1,4 +1,4 @@
-//! Resource lồng nhau thành folder, method thành request.
+//! Nested resources become folders, methods become requests.
 
 use std::{cell::RefCell, collections::HashMap, sync::Arc};
 
@@ -11,7 +11,7 @@ use s1post_store::{AuthDoc, CollectionDoc, Doc, Field, FolderDoc, Tree, Variable
 use super::request::{Call, request};
 use crate::xsd::{Schemas, Sources};
 
-/// Resource type, method và representation khai một lần ở cấp ngoài rồi được nhắc bằng `href="#id"`.
+/// Resource types, methods and representations declared once at the top and referenced by `href="#id"`.
 pub struct Declarations<'a> {
     pub named: HashMap<&'a str, &'a Element>,
 }
@@ -29,7 +29,7 @@ impl<'a> Declarations<'a> {
         Self { named }
     }
 
-    /// Phần tử được nhắc bằng `href`, hoặc chính nó.
+    /// The element referenced by `href`, or the element itself.
     pub fn follow(&self, element: &'a Element) -> &'a Element {
         match element.value("href").rsplit_once('#') {
             Some((_, id)) => self.named.get(id).copied().unwrap_or(element),
@@ -49,11 +49,11 @@ pub struct Builder<'s, 'a> {
     pub schemas: &'s Schemas<'a>,
     pub prefixes: &'s [(String, String)],
     pub settings: Settings,
-    /// Biến cho những chỗ trống nằm giữa một đoạn đường dẫn.
+    /// Variables for blanks in the middle of a path segment.
     pub variables: RefCell<Vec<VariableDoc>>,
 }
 
-/// Một đoạn đường dẫn đã ghép từ cha tới con, và tham số chung của các method bên dưới.
+/// A path segment joined from parent to child, and the parameters shared by the methods below.
 #[derive(Clone, Default)]
 pub struct Path<'a> {
     pub url: String,
@@ -110,7 +110,7 @@ pub fn build(
         children.extend(builder.resources(resources, &base, &owner, 0));
     }
     if children.is_empty() {
-        return Err(Unreadable::new("WADL này không khai method nào"));
+        return Err(Unreadable::new("This WADL declares no methods"));
     }
     let mut variables = addresses.variables;
     variables.extend(hidden.list.iter().cloned());
@@ -136,11 +136,11 @@ pub fn build(
     Ok(bundle)
 }
 
-/// Resource lồng nhau ít khi quá vài cấp; sâu hơn là các `resource_type` nhắc lẫn nhau.
+/// Nested resources rarely exceed a few levels; deeper means `resource_type`s referring to each other.
 const DEEPEST: usize = 32;
 
 impl<'a> Builder<'_, 'a> {
-    /// Hai resource cùng cấp được phép trùng đường dẫn, nhưng mỗi cái phải có ID riêng.
+    /// Two sibling resources may share a path, but each needs its own ID.
     fn resources(
         &self,
         parent: &'a Element,
@@ -162,7 +162,7 @@ impl<'a> Builder<'_, 'a> {
         found
     }
 
-    /// Folder cho resource có nhiều thứ bên trong, còn resource chỉ có một method thì là một request.
+    /// A resource with several things inside becomes a folder, one with a single method a request.
     fn resource(
         &self,
         resource: &'a Element,
@@ -233,7 +233,7 @@ impl<'a> Builder<'_, 'a> {
     }
 }
 
-/// `{id: [0-9]+}` còn `{id}`.
+/// `{id: [0-9]+}` becomes `{id}`.
 fn without_patterns(segment: &str) -> String {
     let mut out = String::new();
     let mut rest = segment;

@@ -5,7 +5,7 @@ use crate::{
     read::Node,
 };
 
-/// Mục `security`: danh sách các cách, mỗi cách là một nhóm scheme phải có cùng lúc.
+/// The `security` section: a list of alternatives, each a group of schemes required together.
 pub(super) fn needs(node: &Node) -> Security<'_> {
     let ways = expect::one_or_many(node).iter().map(|way| {
         way.entries()
@@ -34,7 +34,7 @@ impl<'a> Reader<'_, 'a> {
                 }),
                 Err(issue) => api.issues.push(Issue::new(
                     issue.at,
-                    format!("cách xác thực {name} bị bỏ qua: {}", issue.text),
+                    format!("auth method {name} was skipped: {}", issue.text),
                 )),
             }
         }
@@ -62,7 +62,7 @@ fn scheme(node: &Node) -> Scheme<'_> {
         "openIdConnect" => Scheme::OpenId {
             url: node.string("openIdConnectUrl"),
         },
-        // Chỉ RAML có kiểu này.
+        // Only RAML has this type.
         "oauth1" => Scheme::OAuth1,
         "mutualTLS" => Scheme::ClientCertificate,
         other => Scheme::Unknown(other),
@@ -76,7 +76,7 @@ fn flows(node: &Node) -> Vec<Flow<'_>> {
             .iter()
             .filter_map(|(name, flow)| read_flow(name, flow))
             .collect(),
-        // Swagger 2.0 chỉ có một luồng cho mỗi scheme.
+        // Swagger 2.0 has a single flow per scheme.
         None => read_flow(node.string("flow"), node).into_iter().collect(),
     };
     flows.sort_by_key(|flow| flow.kind);

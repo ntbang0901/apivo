@@ -3,7 +3,7 @@ use serde_json::{Value as Json, json};
 use super::*;
 use crate::{files::Files, testing::Folder};
 
-/// Mẫu cho schema `root` của một file, sau khi đã chắc rằng nó hợp lệ.
+/// The sample of schema `root` of a file, after making sure it is valid.
 fn sample_as(document: &Json, side: Side, names_types: bool) -> Json {
     let text = document.to_string();
     let folder = Folder::new(&[("a.json", &text)]);
@@ -174,7 +174,7 @@ fn a_branch_that_makes_the_whole_value_valid_is_chosen() {
         sample_with(json!({ "$ref": "#/s/Tagged" }), schemas),
         json!({ "t": "loại-a" })
     );
-    // Nhánh đầu khớp cả hai nên sai với `oneOf`, nhánh sau thì chỉ khớp một.
+    // The first branch matches both, so it fails `oneOf`; the next matches only one.
     assert_eq!(
         sample(
             json!({ "oneOf": [{ "type": "number" }, { "type": "integer" }, { "type": "string" }] })

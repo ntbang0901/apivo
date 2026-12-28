@@ -1,4 +1,4 @@
-//! Dựng một giá trị mẫu hợp lệ. Cùng một schema thì lần nào cũng ra cùng một giá trị.
+//! Build a valid sample value. The same schema always gives the same value.
 
 mod given;
 mod object;
@@ -8,26 +8,26 @@ use serde_json::{Value as Json, json};
 use super::{Group, Schemas, Shape, Side, Type, is_never, last_name};
 use crate::{read::Node, refs::reference};
 
-/// Số giá trị trong một mẫu. Đủ để thấy hình dạng, chưa tới mức body dài hàng nghìn dòng.
+/// Values in one sample. Enough to show the shape without a body thousands of lines long.
 const ROOM: usize = 300;
-/// Tính cả những giá trị dựng thử rồi bỏ. Các trường bắt buộc nhắc lẫn nhau đủ nở ra hàng tỉ giá trị.
+/// Includes trial values later dropped. Required fields referring to each other can expand into billions.
 const MOST_BUILT: usize = 5_000;
-/// Quá mức này thì chỉ còn những trường bắt buộc.
+/// Beyond this only required fields are filled.
 const DEEPEST_OPTIONAL: usize = 7;
 const DEEPEST: usize = 32;
-/// Số lần được dựng thử để chọn nhánh của `oneOf`, cho cả mẫu.
+/// Trials to pick a `oneOf` branch, for the whole sample.
 const MOST_TRIES: usize = 400;
-/// Số bước kiểm các giá trị dựng thử. Quá mức này thì lấy luôn nhánh đầu, không thử nữa.
+/// Check steps for trial values. Beyond this the first branch is taken without trying.
 const MOST_CHECKED: usize = 500_000;
-/// `minItems` lớn hơn thế này thì mẫu chấp nhận thiếu phần tử.
+/// Above this `minItems` the sample accepts having too few elements.
 const MOST_ITEMS: usize = 200;
 
 pub struct Sampler<'s, 'a> {
     schemas: &'s Schemas<'a>,
     side: Side,
-    /// Ghi tên kiểu, như `<string>`, thay cho dữ liệu.
+    /// Write type names, such as `<string>`, instead of data.
     names_types: bool,
-    /// Các schema đang dựng dở, để schema nhắc lại chính nó không nở ra mãi.
+    /// Schemas being built, so a self-referencing one does not expand forever.
     open: Vec<*const Node>,
     room: usize,
     built: usize,
@@ -35,12 +35,12 @@ pub struct Sampler<'s, 'a> {
     checked: usize,
     turn: usize,
     depth: usize,
-    /// Giá trị vừa dựng thiếu phần bắt buộc vì schema quay lại chính nó. Trường không bắt buộc nào chứa
-    /// nó thì bỏ đi còn hơn.
+    /// The value just built lacks a required part because the schema loops back to itself. An optional field holding
+    /// it is better left out.
     is_cut: bool,
 }
 
-/// Trường cho biết object thuộc loại nào, và giá trị của nó.
+/// The field that says what kind the object is, and its value.
 type Tag = (String, String);
 
 impl<'s, 'a> Sampler<'s, 'a> {
@@ -69,13 +69,13 @@ impl<'s, 'a> Sampler<'s, 'a> {
         self.value(&[node], true).unwrap_or(Json::Null)
     }
 
-    /// `None` là bỏ trống trường này được và nên bỏ. `must` là bằng mọi giá phải có một giá trị.
+    /// `None` means the field can and should be left empty. `must` requires a value at any cost.
     fn value(&mut self, nodes: &[&'a Node], must: bool) -> Option<Json> {
         self.room = self.room.saturating_sub(1);
         self.built += 1;
         let shape = self.schemas.shape(nodes);
         let is_open = self.is_open(&shape);
-        // Có nhiều nhánh thì còn cơ hội tìm được nhánh không quay lại đây.
+        // With several branches one may still not loop back here.
         let has_way_out = must && !shape.groups.is_empty();
         let is_too_far = self.depth > DEEPEST || self.built > MOST_BUILT;
         if is_too_far || is_open && !has_way_out {
@@ -112,7 +112,7 @@ impl<'s, 'a> Sampler<'s, 'a> {
             self.is_cut = false;
             let mut next = shape.clone();
             let tag = tag_of(group.owner, reference(branch)).or_else(|| tag.clone());
-            // Tên dùng cho XML và cho trường phân loại là của nhánh được chọn.
+            // The XML name and the discriminator name belong to the chosen branch.
             next.name = reference(branch).map(last_name).or(next.name);
             self.schemas.gather(branch, &mut next, 0);
             let value = self.build(next, nodes, tag);
@@ -130,7 +130,7 @@ impl<'s, 'a> Sampler<'s, 'a> {
         first.unwrap_or(Json::Null)
     }
 
-    /// Nhánh chỉ có `null` và nhánh quay lại schema đang dựng thì để sau cùng.
+    /// Branches that are only `null` or loop back to a schema being built come last.
     fn in_order(&self, group: Group<'a>) -> Vec<&'a Node> {
         let mut branches: Vec<&Node> = group.branches.iter().collect();
         branches.retain(|branch| !is_never(branch));
@@ -181,7 +181,7 @@ impl<'s, 'a> Sampler<'s, 'a> {
     }
 }
 
-/// Giá trị nhỏ nhất đúng kiểu, dùng khi không thể đi sâu hơn.
+/// The smallest value of the right type, used when going deeper is impossible.
 fn smallest(shape: &Shape) -> Json {
     let types = shape.types();
     if types.contains(&Type::Null) {
@@ -197,15 +197,15 @@ fn smallest(shape: &Shape) -> Json {
     }
 }
 
-/// Khi schema được chọn qua `oneOf` có `discriminator`.
+/// When the schema is chosen through a `oneOf` with a `discriminator`.
 fn tag_of(owner: &Node, reference: Option<&str>) -> Option<Tag> {
     tag_name(owner, Some(last_name(reference?)))
 }
 
-/// Tên của schema `name` trong trường phân loại mà `owner` khai.
+/// Name of schema `name` in the discriminator that `owner` declares.
 fn tag_name(owner: &Node, name: Option<&str>) -> Option<Tag> {
     let discriminator = owner.get("discriminator")?;
-    // Swagger 2.0 ghi thẳng tên trường.
+    // Swagger 2.0 gives the field name directly.
     let property = discriminator
         .text()
         .or_else(|| discriminator.get("propertyName")?.text())?;

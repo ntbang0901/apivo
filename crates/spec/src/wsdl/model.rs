@@ -1,4 +1,4 @@
-//! Dịch vụ SOAP rút ra từ WSDL 1.1 hoặc 2.0, trước khi dựng thành collection.
+//! A SOAP service extracted from WSDL 1.1 or 2.0, before being turned into a collection.
 
 use super::policy::Policy;
 use crate::xsd::Name;
@@ -8,7 +8,7 @@ pub struct Api {
     pub name: String,
     pub documentation: String,
     pub ports: Vec<Port>,
-    /// Những chỗ đã bỏ qua.
+    /// What was skipped.
     pub notes: Vec<String>,
 }
 
@@ -34,11 +34,11 @@ impl Soap {
     }
 }
 
-/// Một địa chỉ dịch vụ cùng cách gọi nó.
+/// One service address and how to call it.
 pub struct Port {
     pub service: String,
     pub name: String,
-    /// Hai port cùng `interface` là một dịch vụ khai hai phiên bản SOAP.
+    /// Two ports with the same `interface` are one service declaring both SOAP versions.
     pub interface: Name,
     pub soap: Soap,
     pub address: String,
@@ -51,21 +51,21 @@ pub struct Operation {
     pub name: String,
     pub documentation: String,
     pub action: String,
-    /// `wsaw:Action` hay `wsam:Action` khai ở input, trống khi không khai.
+    /// `wsaw:Action` or `wsam:Action` declared on the input, empty when not declared.
     pub addressing_action: String,
-    /// `rpc` thì tham số nằm trong một phần tử mang tên operation.
+    /// With `rpc` the parameters sit inside an element named after the operation.
     pub rpc: bool,
-    /// SOAP encoding: mỗi phần tử ghi thêm kiểu của nó.
+    /// SOAP encoding: every element also states its type.
     pub encoded: bool,
     pub input: Message,
-    /// `None` là lời gọi một chiều.
+    /// `None` is a one-way call.
     pub output: Option<Message>,
     pub faults: Vec<Fault>,
 }
 
 #[derive(Default)]
 pub struct Message {
-    /// Không gian tên của phần tử bọc ngoài khi là `rpc`.
+    /// Namespace of the wrapper element for `rpc`.
     pub namespace: String,
     pub body: Vec<Part>,
     pub headers: Vec<Part>,

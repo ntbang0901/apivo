@@ -1,23 +1,23 @@
-//! Chữ và số mẫu theo `format`, `pattern` và các giới hạn.
+//! Sample strings and numbers from `format`, `pattern` and limits.
 
 use serde_json::Value as Json;
 
 use super::{Schemas, Shape};
 use crate::read::{Node, json_number};
 
-/// `minLength` lớn hơn mức này thì chữ mẫu chỉ làm request khó đọc.
+/// Above this `minLength` the sample text would only make the request hard to read.
 const LONGEST: usize = 10_000;
 
-/// Giá trị mẫu của các `format` hay gặp. `turn` khác 0 thì ra giá trị khác, để mảng không trùng nhau.
+/// Sample values for common `format`s. A non-zero `turn` gives a different value, so array items do not repeat.
 fn by_format(format: &str, turn: usize) -> Option<String> {
     let day = turn % 28 + 1;
     let number = turn % 250 + 1;
     Some(match format {
         "date-time" | "datetime" | "iso8601" | "timestamp" => format!("2026-01-{day:02}T09:30:00Z"),
-        // Hai kiểu ngày giờ riêng của RAML.
+        // Two date types specific to RAML.
         "datetime-only" => format!("2026-01-{day:02}T09:30:00"),
         "time-only" => format!("09:30:{:02}", turn % 60),
-        // Kiểu ngày của RAML 0.8 và của header HTTP. Ngày 1 tháng 1 năm 2026 là thứ năm.
+        // The date type of RAML 0.8 and of HTTP headers. 1 January 2026 is a Thursday.
         "http-date" => {
             let week = ["Thu", "Fri", "Sat", "Sun", "Mon", "Tue", "Wed"];
             format!("{}, {day:02} Jan 2026 09:30:00 GMT", week[(day - 1) % 7])
@@ -51,7 +51,7 @@ fn by_format(format: &str, turn: usize) -> Option<String> {
     })
 }
 
-/// Giới hạn dạng `1e40` được kéo về mức còn cộng trừ được mà không tràn.
+/// A limit like `1e40` is pulled back to where addition does not overflow.
 fn whole_number(node: &Node, round: fn(f64) -> f64) -> Option<i128> {
     const MOST: i128 = 10_i128.pow(30);
     let text = node.plain()?;
@@ -95,7 +95,7 @@ impl<'a> Schemas<'a> {
         }
         let mut letters = text.chars().rev().cycle();
         let size = text.chars().count().clamp(length, most.max(length));
-        // Cắt ở đầu để phần số phân biệt các giá trị còn lại.
+        // Cut at the start so the numeric part still tells the values apart.
         let mut cut: Vec<char> = letters.by_ref().take(size).collect();
         cut.reverse();
         cut.into_iter().collect()
@@ -162,7 +162,7 @@ impl<'a> Schemas<'a> {
             } else {
                 times
             };
-            // `3 * 0.1` ra 0.30000000000000004, nên làm tròn theo số chữ số của bước.
+            // `3 * 0.1` gives 0.30000000000000004, so round to the digits of the step.
             let digits = step
                 .to_string()
                 .split_once('.')

@@ -38,7 +38,7 @@ fn json_goes_first_and_other_bodies_stay_one_click_away() {
             ("XML", text("<a>1</a>")),
         ]
     );
-    // Chọn body khác rồi vẫn quay lại được body ban đầu.
+    // Switching to another body still allows going back to the first one.
     assert_eq!(request.saved_bodies[0].body, request.body);
     assert_eq!(rows(&request.headers), [""; 0]);
 }
@@ -126,8 +126,8 @@ fn fields_of_a_form_become_rows() {
         [
             "tên=Mèo",
             "nhãn=a,b",
-            "chủ={\"id\":1} (tắt)",
-            "ảnh=string (tắt)"
+            "chủ={\"id\":1} (off)",
+            "ảnh=string (off)"
         ]
     );
     assert_eq!(form.body.form[0].description, "Tên thú");

@@ -1,4 +1,4 @@
-//! Dịch vụ REST tả bằng WADL.
+//! REST services described with WADL.
 
 mod build;
 mod request;

@@ -1,5 +1,5 @@
-//! Nhập hàng loạt đặc tả thật để so số request, body mẫu và địa chỉ. Đặc tả không nằm trong repo, nên
-//! test chỉ chạy khi biến `S1POST_SPECS` chỉ tới thư mục chứa chúng.
+//! Import many real specs and compare request counts, sample bodies and addresses. The specs are not in the repo, so
+//! the test only runs when `S1POST_SPECS` points to the folder holding them.
 
 use std::{
     collections::{BTreeMap, HashSet},
@@ -40,7 +40,7 @@ struct Total {
 }
 
 #[test]
-#[ignore = "cần thư mục đặc tả thật trong S1POST_SPECS"]
+#[ignore = "needs the folder of real specs in S1POST_SPECS"]
 fn real_specs_are_imported_whole() {
     let Some(dir) = std::env::var_os("S1POST_SPECS") else {
         return;
@@ -69,7 +69,7 @@ fn real_specs_are_imported_whole() {
         let bundle = match read {
             Ok(bundle) => bundle,
             Err(error) => {
-                println!("HỎNG {} {error} {:?}", short(path, &dir), error.at);
+                println!("FAILED {} {error} {:?}", short(path, &dir), error.at);
                 continue;
             }
         };
@@ -79,7 +79,7 @@ fn real_specs_are_imported_whole() {
         total.requests += requests.len();
         if operations != requests.len() {
             println!(
-                "LỆCH {} {operations} operation, {} request",
+                "MISMATCH {} {operations} operations, {} requests",
                 short(path, &dir),
                 requests.len()
             );
@@ -87,14 +87,14 @@ fn real_specs_are_imported_whole() {
         let mut ids = HashSet::new();
         bundle.collections[0].visit(&mut |tree| {
             if !ids.insert(tree.id.clone()) {
-                println!("TRÙNG ID {} {}", short(path, &dir), tree.doc.name());
+                println!("DUPLICATE ID {} {}", short(path, &dir), tree.doc.name());
             }
         });
         for request in &requests {
             total.addresses += 1;
             match filled(request, &bundle).parse::<url::Url>() {
                 Ok(_) => total.parsed += 1,
-                Err(error) => println!("ĐỊA CHỈ {} {} {error}", short(path, &dir), request.url),
+                Err(error) => println!("ADDRESS {} {} {error}", short(path, &dir), request.url),
             }
             if request.body.kind == BodyKind::Xml {
                 let mut reader = quick_xml::Reader::from_str(&request.body.text);
@@ -107,7 +107,7 @@ fn real_specs_are_imported_whole() {
             }
         }
         println!(
-            "{:>6} ms {:>5} request {:>4} lời chú  {}",
+            "{:>6} ms {:>5} requests {:>4} notes  {}",
             time.as_millis(),
             requests.len(),
             bundle.notes.len(),
@@ -120,7 +120,7 @@ fn real_specs_are_imported_whole() {
         }
     }
     println!(
-        "đọc được {}/{} file, {} operation, {} request, mẫu hợp lệ {}/{}, địa chỉ đúng {}/{}",
+        "read {}/{} files, {} operations, {} requests, valid samples {}/{}, correct addresses {}/{}",
         total.read,
         total.files,
         total.operations,
@@ -157,7 +157,7 @@ fn spec_files(dir: &Path, found: &mut Vec<PathBuf>) {
     }
 }
 
-/// Đếm thẳng trên file, và thử mọi schema JSON mà operation dùng.
+/// Count directly on the file, and try every JSON schema the operations use.
 fn operations_in(
     bytes: &[u8],
     beside: &Dir,
@@ -210,7 +210,7 @@ fn operations_in(
                     *count += 1;
                     if *count <= 12 {
                         println!(
-                            "MẪU {} {} {} {side:?} {} ở {}",
+                            "SAMPLE {} {} {} {side:?} {} at {}",
                             path.file_name().unwrap_or_default().to_string_lossy(),
                             operation.method,
                             operation.path,
@@ -243,7 +243,7 @@ fn requests(bundle: &Bundle) -> Vec<RequestDoc> {
     found
 }
 
-/// Địa chỉ sau khi thay mọi biến và mọi đoạn `:tên`.
+/// The address after replacing every variable and every `:name` segment.
 fn filled(request: &RequestDoc, bundle: &Bundle) -> String {
     let Doc::Collection(collection) = bundle.collections[0].doc.as_ref() else {
         return String::new();
@@ -260,7 +260,7 @@ fn filled(request: &RequestDoc, bundle: &Bundle) -> String {
         }
     }
     if url.contains("{{") {
-        return format!("còn biến: {url}");
+        return format!("unresolved variable: {url}");
     }
     url
 }

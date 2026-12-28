@@ -1,4 +1,4 @@
-//! Một phương thức của RAML thành một operation: tham số, body và các response.
+//! A RAML method into an operation: parameters, body and responses.
 
 use super::{Converter, named, types};
 use crate::read::{Node, Value};
@@ -71,7 +71,7 @@ impl Converter<'_> {
                 .find(|(known, _)| known.trim_end_matches('?') == name);
             let mut node =
                 declared.map_or(Node::map_at(method.at, vec![]), |(_, node)| node.clone());
-            // RAML tự hiểu tên này, không cần khai.
+            // RAML knows this name itself, no declaration needed.
             if name == "mediaTypeExtension" && declared.is_none() {
                 node = Node::map_at(
                     method.at,
@@ -82,7 +82,7 @@ impl Converter<'_> {
         }
         for (place, key) in [("query", "queryParameters"), ("header", "headers")] {
             for (name, node) in named(method.get(key)) {
-                // RAML 0.8 cho ghi nhiều cách khai cho cùng một tham số.
+                // RAML 0.8 allows several declarations for the same parameter.
                 let node = node.list().first().cloned().unwrap_or(node);
                 let (name, is_required) = types::presence(&name, &node, !self.is_old);
                 found.push(self.parameter(name, place, &node, is_required));
@@ -139,7 +139,7 @@ impl Converter<'_> {
 
     fn media_type(&mut self, node: &Node) -> Node {
         let at = node.at;
-        // Form của RAML 0.8 khai từng ô như khai tham số.
+        // RAML 0.8 form fields are declared like parameters.
         let schema = match node.get("formParameters") {
             Some(fields) => {
                 let mut required = vec![];

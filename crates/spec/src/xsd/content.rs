@@ -1,4 +1,4 @@
-//! Một `complexType` sau khi đã gộp phần thừa kế: thuộc tính, các phần tử con, hoặc chữ.
+//! A `complexType` after merging inheritance: attributes, child elements, or text.
 
 use s1post_exchange::xml::Element;
 
@@ -9,16 +9,16 @@ const DEEPEST: usize = 32;
 #[derive(Default)]
 pub(super) struct Content<'a> {
     pub attributes: Vec<Attribute>,
-    /// Các khối `sequence`, `choice`, `all`, `group`, theo thứ tự của kiểu gốc trước.
+    /// The `sequence`, `choice`, `all` and `group` blocks, those of the base type first.
     pub particles: Vec<Def<'a>>,
-    /// Có khi phần tử chỉ chứa chữ.
+    /// Set when the element only holds text.
     pub text: Option<String>,
-    /// Kiểu phần tử của một mảng viết theo SOAP encoding.
+    /// Element type of an array written in SOAP encoding.
     pub array_of: Option<Name>,
 }
 
 pub(super) struct Attribute {
-    /// Không gian tên, trống khi thuộc tính không cần tiền tố.
+    /// Namespace, empty when the attribute needs no prefix.
     pub space: String,
     pub name: String,
     pub value: String,
@@ -55,7 +55,7 @@ impl<'a> Schemas<'a> {
                                 }
                                 self.gather(def, content, depth + 1);
                             }
-                            // `restriction` khai lại toàn bộ phần tử con.
+                            // `restriction` redeclares all the child elements.
                             "restriction" if base == (SOAP_ENCODING.into(), "Array".into()) => {
                                 content.array_of = array_type(step);
                                 if content.array_of.is_none() {
@@ -83,7 +83,7 @@ impl<'a> Schemas<'a> {
                 Some(base) => content.text = Some(self.value_of(base.node)),
                 None => content.text = Some(self.named_value(&base.0, &base.1)),
             }
-            // Giới hạn thêm ở bước này thu hẹp giá trị của kiểu gốc.
+            // Further limits at this step narrow the values of the base type.
             if step.name == "restriction" && step.child("enumeration").is_some() {
                 content.text = step
                     .child("enumeration")
@@ -149,7 +149,7 @@ impl<'a> Schemas<'a> {
     }
 }
 
-/// `wsdl:arrayType="tns:Item[]"` ghi trên thuộc tính `soapenc:arrayType`.
+/// `wsdl:arrayType="tns:Item[]"` written on the `soapenc:arrayType` attribute.
 fn array_type(restriction: &Element) -> Option<Name> {
     let attribute = restriction.children_named("attribute").find_map(|one| {
         let found = one.attribute_in("http://schemas.xmlsoap.org/wsdl/", "arrayType")?;

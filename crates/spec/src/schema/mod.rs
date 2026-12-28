@@ -1,4 +1,4 @@
-//! JSON Schema như đặc tả API dùng: gộp các phần của nó, kiểm một giá trị, và dựng giá trị mẫu.
+//! JSON Schema as API specs use it: merge its parts, check a value, and build a sample value.
 
 mod check;
 pub(crate) mod pattern;
@@ -27,7 +27,7 @@ pub use sample::Sampler;
 use shape::{Group, is_never, own_types};
 pub use shape::{Shape, Type};
 
-/// Giá trị đi theo chiều nào, vì có trường chỉ server mới được trả về hay chỉ client mới được gửi.
+/// Which way the value travels, since some fields are only returned by the server or only sent by the client.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Side {
     Request,
@@ -35,7 +35,7 @@ pub enum Side {
 }
 
 impl Side {
-    /// Trường này không có mặt ở chiều này.
+    /// This field is absent in this direction.
     fn hides(self, node: &Node) -> bool {
         node.is_on(match self {
             Self::Request => "readOnly",
@@ -44,14 +44,14 @@ impl Side {
     }
 }
 
-/// Mọi schema của một đặc tả. Mỗi schema là một `Node` trong file, không có bản sao nào.
+/// All schemas of a spec. Each schema is a `Node` of the file, with no copies.
 pub struct Schemas<'a> {
     pub refs: Refs<'a>,
     patterns: RefCell<HashMap<&'a str, Option<Rc<Pattern>>>>,
     issues: RefCell<Vec<Issue>>,
-    /// Số bước của lần kiểm đang chạy.
+    /// Steps taken by the current check.
     steps: Cell<usize>,
-    /// Schema đang kiểm dở và giá trị mà nó đang kiểm.
+    /// The schema being checked and the value it is checking.
     checking: RefCell<Vec<(*const Node, *const Json)>>,
 }
 
@@ -76,7 +76,7 @@ impl<'a> Schemas<'a> {
         shape
     }
 
-    /// Hình dạng của một giá trị đã có: mỗi `oneOf` hay `anyOf` đi theo nhánh mà giá trị đó khớp.
+    /// The shape of an existing value: every `oneOf` or `anyOf` takes the branch the value matches.
     pub fn shape_of(&self, value: &Json, nodes: &[&'a Node], side: Side) -> Shape<'a> {
         let mut shape = self.shape(nodes);
         for _ in 0..DEEPEST_NESTING {
@@ -94,7 +94,7 @@ impl<'a> Schemas<'a> {
         shape
     }
 
-    /// Người viết đặc tả đã cho sẵn một giá trị.
+    /// The spec author provided a value.
     pub fn authors(&self, node: &'a Node) -> bool {
         let shape = self.shape(&[node]);
         let keys = [
@@ -108,11 +108,11 @@ impl<'a> Schemas<'a> {
         keys.iter().any(|key| shape.find(key).is_some())
     }
 
-    /// Nội dung là byte chứ không phải chữ.
+    /// The content is bytes rather than text.
     pub fn is_file(&self, node: &'a Node) -> bool {
         let shape = self.shape(&[node]);
         let is = |key: &str, value: &str| shape.all(key).any(|one| one.plain() == Some(value));
-        // OpenAPI 3.1 nói một phần là file bằng cách ghi kiểu nội dung mà không ghi cách mã hóa.
+        // OpenAPI 3.1 says a part is a file by giving a media type without an encoding.
         let media = shape.find("contentMediaType").and_then(Node::text);
         let is_media =
             media.is_some_and(|media| !media.contains("json") && !media.starts_with("text/"));
@@ -122,7 +122,7 @@ impl<'a> Schemas<'a> {
             || is_media && shape.find("contentEncoding").is_none()
     }
 
-    /// Những `$ref` hỏng gặp phải từ lần hỏi trước.
+    /// Broken `$ref`s met since the last call.
     pub fn take_issues(&self) -> Vec<Issue> {
         self.issues.take()
     }
@@ -164,7 +164,7 @@ impl<'a> Schemas<'a> {
         }
     }
 
-    /// `None` khi mẫu dùng cú pháp mà app chưa hiểu.
+    /// `None` when the pattern uses syntax the app does not understand.
     fn pattern(&self, text: &'a str) -> Option<Rc<Pattern>> {
         let mut known = self.patterns.borrow_mut();
         let read = || Pattern::parse(text).map(Rc::new);

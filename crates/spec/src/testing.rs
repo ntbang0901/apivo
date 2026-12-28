@@ -1,10 +1,10 @@
-//! Đồ dùng chung cho test của crate này.
+//! Shared test helpers of this crate.
 
 use std::{collections::BTreeMap, io};
 
 use s1post_exchange::Beside;
 
-/// Các file nằm cạnh nhau trong bộ nhớ.
+/// Files sitting next to each other in memory.
 #[derive(Default)]
 pub struct Folder {
     files: BTreeMap<String, String>,
@@ -30,10 +30,7 @@ impl Folder {
 impl Beside for Folder {
     fn read(&self, reference: &str) -> io::Result<Vec<u8>> {
         let text = self.files.get(reference).ok_or_else(|| {
-            io::Error::new(
-                io::ErrorKind::NotFound,
-                format!("không có file {reference}"),
-            )
+            io::Error::new(io::ErrorKind::NotFound, format!("no file {reference}"))
         })?;
         Ok(text.clone().into_bytes())
     }

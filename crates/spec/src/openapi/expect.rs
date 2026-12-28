@@ -1,5 +1,5 @@
-//! Lấy một mục theo đúng hình dạng của nó. Mục sai hình dạng thì bỏ qua và nói ra, vì người dùng sẽ
-//! tưởng đặc tả vốn không có phần đó.
+//! Take a section in the shape it should have. A wrongly shaped one is skipped and reported, or the user would
+//! think the spec never had it.
 
 use crate::{
     files::Issue,
@@ -11,7 +11,7 @@ pub(super) fn list<'a>(owner: &'a Node, key: &str, issues: &mut Vec<Issue>) -> &
         return &[];
     };
     if !matches!(node.value, Value::List(_) | Value::Null) {
-        let text = format!("mục {key} bị bỏ qua vì nó phải là một danh sách");
+        let text = format!("{key} was skipped because it must be a list");
         issues.push(Issue::new(node.at, text));
     }
     node.list()
@@ -26,13 +26,13 @@ pub(super) fn group<'a>(
         return &[];
     };
     if !matches!(node.value, Value::Map(_) | Value::Null) {
-        let text = format!("mục {key} bị bỏ qua vì nó phải là một nhóm có tên");
+        let text = format!("{key} was skipped because it must be a mapping");
         issues.push(Issue::new(node.at, text));
     }
     node.entries()
 }
 
-/// Chỉ có một phần tử nên người viết quên dấu gạch của danh sách.
+/// A single element means the author forgot the list dash.
 pub(super) fn one_or_many(node: &Node) -> &[Node] {
     if node.is_map() {
         std::slice::from_ref(node)

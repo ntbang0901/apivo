@@ -1,9 +1,9 @@
-//! Khai báo kiểu của RAML thành JSON Schema.
+//! RAML type declarations into JSON Schema.
 
 use super::{Converter, named};
 use crate::read::{At, Node, Value};
 
-/// Những mục có cùng tên và cùng nghĩa ở cả hai bên.
+/// Facets with the same name and meaning on both sides.
 const SAME: [&str; 18] = [
     "enum",
     "default",
@@ -31,20 +31,20 @@ impl Converter<'_> {
     pub(super) fn all_types(&mut self, at: At) -> Node {
         let mut entries = vec![];
         for (name, node) in self.types.clone() {
-            // Kiểu khai trong `types` mà không nói gì thì là chuỗi, trừ khi nó có trường.
+            // A type declared in `types` that says nothing is a string, unless it has fields.
             let schema = self.schema(&node, "string", 0);
             entries.push((name.into(), schema));
         }
         Node::new(at, Value::Map(entries))
     }
 
-    /// `fallback` là kiểu khi khai báo không ghi kiểu nào.
+    /// `fallback` is the type when the declaration states none.
     pub(super) fn schema(&mut self, node: &Node, fallback: &str, depth: usize) -> Node {
         let at = node.at;
         if depth > DEEPEST {
             return Node::map_at(at, vec![]);
         }
-        // JSON Schema nằm trong một file riêng.
+        // A JSON Schema in its own file.
         if node.is_map() && self.files.is_json(at.file) {
             return node.clone();
         }
@@ -65,19 +65,19 @@ impl Converter<'_> {
             return match self.files.open_text(text, at) {
                 Ok(file) => self.files.file(file).clone(),
                 Err(issue) => {
-                    self.issue(at, format!("JSON Schema sai cú pháp: {}", issue.text));
+                    self.issue(at, format!("JSON Schema syntax error: {}", issue.text));
                     Node::map_at(at, vec![])
                 }
             };
         }
-        // Không đọc XSD, nên chỉ biết là có body.
+        // XSD is not read, so all that is known is that there is a body.
         if start.starts_with('<') {
             return Node::map_at(at, vec![]);
         }
         self.expression(text, at)
     }
 
-    /// Kiểu kế thừa từ nhiều kiểu.
+    /// A type inheriting from several types.
     fn joined(&mut self, items: &[Node], at: At, depth: usize) -> Node {
         let mut parts: Vec<Node> = vec![];
         for item in items {
@@ -92,7 +92,7 @@ impl Converter<'_> {
         let mut entries: Vec<(Box<str>, Node)> = match base {
             Some(base) => {
                 let schema = self.schema(base, "", depth + 1);
-                // `$ref` trong JSON Schema tính từ gốc của nó, nên nó phải đứng thành một phần riêng.
+                // `$ref` in a JSON Schema resolves from its own root, so it must be a separate part.
                 if self.files.is_json(schema.at.file) {
                     let list = Node::new(at, Value::List(vec![schema]));
                     vec![("allOf".into(), list)]
@@ -124,7 +124,7 @@ impl Converter<'_> {
         }
         let example = examples(node).into_iter().next();
         entries.extend(example.map(|(_, value)| ("example".into(), value)));
-        // Ở RAML 0.8, `repeat` là được gửi nhiều lần.
+        // In RAML 0.8, `repeat` means it can be sent several times.
         if node.is_on("repeat") {
             let one = Node::new(at, Value::Map(std::mem::take(&mut entries)));
             entries.push(("type".into(), Node::text_at(at, "array")));
@@ -177,7 +177,7 @@ impl Converter<'_> {
         }
     }
 
-    /// RAML ghi trường phân loại ở kiểu cha, còn giá trị ở kiểu con.
+    /// RAML puts the discriminator on the parent type and its value on the child.
     fn discriminator(&self, node: &Node) -> Option<(Box<str>, Node)> {
         let at = node.at;
         if let Some(name) = node.get("discriminator") {
@@ -203,7 +203,7 @@ impl Converter<'_> {
     }
 }
 
-/// Tên thật và có bắt buộc không. `tên?` là không bắt buộc, trừ khi `required` được ghi rõ.
+/// The real name and whether it is required. `name?` is optional unless `required` is stated.
 pub(super) fn presence<'n>(name: &'n str, node: &Node, by_default: bool) -> (&'n str, bool) {
     if let Some(is_required) = node.flag("required") {
         return (name, is_required);
@@ -214,7 +214,7 @@ pub(super) fn presence<'n>(name: &'n str, node: &Node, by_default: bool) -> (&'n
     }
 }
 
-/// Các ví dụ và tên của chúng. Ví dụ không tên thì tên trống.
+/// The examples and their names. An unnamed example has an empty name.
 pub(super) fn examples(node: &Node) -> Vec<(String, Node)> {
     let mut found = vec![];
     if let Some(one) = node
@@ -234,7 +234,7 @@ pub(super) fn examples(node: &Node) -> Vec<(String, Node)> {
     found
 }
 
-/// Ví dụ có thể được gói lại để ghi thêm mô tả, khi đó giá trị nằm ở `value`.
+/// An example may be wrapped to add a description, in which case the value is in `value`.
 fn bare(node: &Node) -> Node {
     let extra = ["value", "strict", "displayName", "description"];
     let is_wrapped = node.has("value")

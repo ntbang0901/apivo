@@ -1,4 +1,4 @@
-//! Đọc chữ trong file thành cây có vị trí.
+//! Read the text of a file into a tree with positions.
 
 mod json;
 mod node;
@@ -6,11 +6,11 @@ mod yaml;
 
 pub use node::{At, Node, Value, json_number};
 
-/// Chỗ làm cả file không đọc được.
+/// The spot that makes the whole file unreadable.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Broken {
     pub reason: String,
-    /// Tính bằng byte từ đầu file.
+    /// In bytes from the start of the file.
     pub offset: usize,
 }
 
@@ -19,12 +19,12 @@ pub fn parse(text: &str, file: u16) -> Result<Node, Broken> {
         return yaml::parse(text, file);
     }
     json::parse(text, file).or_else(|broken| {
-        // YAML cũng có thể mở đầu bằng ngoặc. Nếu cách nào cũng hỏng thì lời của JSON rõ hơn.
+        // YAML may also start with a bracket. If both fail, the JSON message is clearer.
         yaml::parse(text, file).map_err(|_| broken)
     })
 }
 
-/// Dòng và cột tính từ 1.
+/// Line and column counted from 1.
 pub fn line_and_column(text: &str, offset: usize) -> (usize, usize) {
     let mut end = offset.min(text.len());
     while !text.is_char_boundary(end) {
@@ -116,16 +116,16 @@ mod tests {
     fn broken_files_say_where_and_why() {
         let (reason, at) = fails("{\n  \"a\": 1\n  \"b\": 2\n}");
         assert_eq!(at, (3, 3));
-        assert!(reason.contains("dấu phẩy"), "{reason}");
+        assert!(reason.contains("comma"), "{reason}");
         let (reason, at) = fails("{\n  \"a\": {");
         assert_eq!(at, (2, 9));
-        assert!(reason.contains("cắt cụt"), "{reason}");
+        assert!(reason.contains("truncated"), "{reason}");
         let (reason, at) = fails("a: 1\nb: 'chưa đóng\n");
         assert_eq!(at.0, 2);
-        assert!(reason.contains("dấu nháy đóng"), "{reason}");
+        assert!(reason.contains("closing quote"), "{reason}");
         let (reason, at) = fails("a:\n  b: 1\n c: 2\n");
         assert_eq!(at.0, 3);
-        assert!(reason.contains("thụt lề"), "{reason}");
+        assert!(reason.contains("indent"), "{reason}");
     }
 
     #[test]
@@ -135,8 +135,8 @@ mod tests {
             let copies = vec![format!("*a{}", level - 1); 10].join(", ");
             text += &format!("a{level}: &a{level} [{copies}]\n");
         }
-        assert!(fails(&text).0.contains("quá lớn"));
-        assert!(fails(&"[".repeat(100_000)).0.contains("quá sâu"));
+        assert!(fails(&text).0.contains("too large"));
+        assert!(fails(&"[".repeat(100_000)).0.contains("too deep"));
         assert!(parse(&"- ".repeat(100_000), 0).is_err());
     }
 }

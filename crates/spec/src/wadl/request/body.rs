@@ -1,4 +1,4 @@
-//! Body mẫu và ví dụ response, dựng từ representation.
+//! Sample bodies and response examples, built from representations.
 
 use s1post_exchange::xml::Element;
 use s1post_store::{
@@ -13,7 +13,7 @@ use crate::{
     xsd::{Sampler, Shape, owned},
 };
 
-/// XML theo phần tử mà representation nhắc tới, trống khi schema không có phần tử đó.
+/// XML for the element the representation names, empty when the schema has no such element.
 fn xml_sample(builder: &Builder, representation: &Element) -> Option<String> {
     let element = representation.attribute("element")?;
     let name = owned(representation.resolve(element));
@@ -25,7 +25,7 @@ fn xml_sample(builder: &Builder, representation: &Element) -> Option<String> {
     sampler.shape(&Shape::Element(name));
     let text = sampler.take();
     let declarations = sampler.prefixes.declarations();
-    // Khai không gian tên ở thẻ ngoài cùng.
+    // Declare the namespaces on the outermost tag.
     let at = text.find(['>', ' '])?;
     Some(format!("{}{declarations}{}", &text[..at], &text[at..]))
 }
@@ -127,7 +127,7 @@ fn is_content_type(field: &Field) -> bool {
     field.name.eq_ignore_ascii_case("content-type")
 }
 
-/// Mỗi response khai trong WADL thành một ví dụ, và kiểu của cái đầu tiên thành header `Accept`.
+/// Each response declared in WADL becomes an example, and the first one's type the `Accept` header.
 pub(super) fn responses(builder: &Builder, doc: &mut RequestDoc, method: &Element, owner: &str) {
     let mut accept = None;
     for response in method.children_named("response") {

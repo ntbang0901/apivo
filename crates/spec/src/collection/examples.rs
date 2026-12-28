@@ -9,7 +9,7 @@ use crate::{
 const MOST: usize = 30;
 
 impl<'a> Builder<'_, 'a> {
-    /// Mỗi response một mẫu, hoặc mỗi ví dụ có tên một mẫu.
+    /// One sample per response, or one per named example.
     pub(super) fn examples(&mut self, operation: &Operation<'a>, id: &str) -> Vec<ExampleDoc> {
         let mut found: Vec<ExampleDoc> = vec![];
         let has_success = operation
@@ -49,14 +49,14 @@ impl<'a> Builder<'_, 'a> {
         let dropped = found.len().saturating_sub(MOST);
         if dropped > 0 {
             found.truncate(MOST);
-            let text = format!("Chỉ giữ {MOST} ví dụ đầu, bỏ {dropped} ví dụ");
+            let text = format!("Kept only the first {MOST} examples, {dropped} dropped");
             self.notes.add(id, text);
         }
         found
     }
 
     fn header_value(&self, header: &crate::model::Param<'a>) -> serde_json::Value {
-        // Header trả về chỉ có trong mẫu, nên lấy mẫu như tham số là đủ.
+        // Response headers only exist in samples, so sampling them like parameters is enough.
         self.param_value(header)
     }
 
@@ -72,7 +72,7 @@ impl<'a> Builder<'_, 'a> {
             return vec![(String::new(), Some(content), String::new())];
         }
         let mut samples = self.samples(content, Side::Response);
-        // Có ví dụ của người viết rồi thì không cần thêm mẫu tự dựng.
+        // With the author's examples present, no generated sample is needed.
         if samples.len() > 1 && samples.len() > content.examples.len() {
             samples.remove(0);
         }
@@ -93,7 +93,7 @@ impl<'a> Builder<'_, 'a> {
     }
 }
 
-/// `2XX` là mọi mã bắt đầu bằng 2. `default` là mọi mã chưa kể tên, thường là lỗi.
+/// `2XX` is every status starting with 2. `default` is every status not listed, usually errors.
 fn status(text: &str, has_success: bool) -> u16 {
     match text.to_ascii_uppercase().as_str() {
         "DEFAULT" if has_success => 0,

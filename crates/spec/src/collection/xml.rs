@@ -1,4 +1,4 @@
-//! Viết dữ liệu ra XML theo mục `xml` của schema.
+//! Write data as XML following the `xml` section of the schema.
 
 use serde_json::Value as Json;
 
@@ -29,7 +29,7 @@ pub(super) fn write<'a>(
     };
     let name = own_name(&shape).or(shape.name).unwrap_or("root");
     if let Json::Array(items) = value {
-        // Mảng ở ngoài cùng vẫn cần một phần tử bao ngoài, vì XML chỉ có một gốc.
+        // A top-level array still needs a wrapping element, since XML has a single root.
         writer.open(name, &shape, "", 0);
         writer.out += ">\n";
         writer.items(items, name, &shape, 1);
@@ -107,7 +107,7 @@ impl<'a> Writer<'_, 'a> {
         self.close(name, shape, depth);
     }
 
-    /// Phần tử của mảng mang tên ghi ở `items`, không có thì lấy tên của mảng.
+    /// Array elements take the name given in `items`, else the array's name.
     fn items(&mut self, items: &[Json], name: &str, shape: &Shape<'a>, depth: usize) {
         let nodes: Vec<&Node> = shape.all("items").filter(|node| node.is_map()).collect();
         for item in items {

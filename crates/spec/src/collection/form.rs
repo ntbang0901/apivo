@@ -12,12 +12,12 @@ pub(super) fn is_form(kind: &str) -> bool {
     kind == "application/x-www-form-urlencoded" || kind.starts_with("multipart/")
 }
 
-/// Một ô của form, và giá trị mẫu của nó.
+/// One field of a form and its sample value.
 struct Cell<'a> {
     param: Param<'a>,
     value: Json,
     is_file: bool,
-    /// Kiểu nội dung riêng của phần này trong multipart.
+    /// Own media type of this part in multipart.
     media: String,
 }
 
@@ -91,7 +91,7 @@ impl<'a> Builder<'_, 'a> {
         cells
     }
 
-    /// Trường có trong ví dụ mà schema không khai tên.
+    /// Fields present in the example that the schema does not name.
     fn unknown_cell(
         &self,
         content: &Content<'a>,
@@ -129,7 +129,7 @@ impl<'a> Builder<'_, 'a> {
                 .is_some_and(|items| items.iter().any(|item| item.is_object() || item.is_array()));
         let is_multipart = content.kind().starts_with("multipart/");
         let media = encoding.media.filter(|media| !media.contains([',', '*']));
-        // Không nói gì thì object đi dưới dạng JSON.
+        // With nothing said, an object travels as JSON.
         let as_json = nested && !is_own;
         let json = media
             .filter(|media| is_json(&essence(media)))

@@ -17,13 +17,13 @@ const MOST_SAVED: usize = 30;
 #[derive(Default)]
 pub(super) struct Bodies {
     pub main: BodyDoc,
-    /// Mọi body để chọn, gồm cả cái đang dùng: chọn cái khác rồi vẫn quay lại được.
+    /// Every body to choose from, including the one in use, so switching away can be undone.
     pub saved: Vec<SavedBody>,
-    /// Header `Content-Type`, khi kiểu nội dung khác với kiểu app tự đặt.
+    /// The `Content-Type` header, when the media type differs from what the app sets.
     pub media: Option<Field>,
 }
 
-/// Một nội dung mẫu: dữ liệu còn phải viết ra theo kiểu nội dung, hoặc chữ đã viết sẵn.
+/// One sample content: data still to be written out for its media type, or ready-made text.
 #[derive(Clone, Debug)]
 pub(super) enum Sample {
     Data(Json),
@@ -38,7 +38,7 @@ impl<'a> Builder<'_, 'a> {
         for content in &contents {
             for (name, sample) in self.samples(content, Side::Request) {
                 let body = self.write_body(content, &sample);
-                // `application/json`, `text/json` và `application/*+json` hay được kể cùng lúc.
+                // `application/json`, `text/json` and `application/*+json` are often listed together.
                 if name.is_empty() && found.iter().any(|(_, known)| *known == body) {
                     continue;
                 }
@@ -58,14 +58,14 @@ impl<'a> Builder<'_, 'a> {
         let Some((_, main)) = found.first() else {
             return Bodies::default();
         };
-        // Stripe khai form không có ô nào cho mọi request GET.
+        // Stripe declares a form without fields for every GET request.
         if found.len() == 1 && main.kind == BodyKind::Form && main.form.is_empty() {
             return Bodies::default();
         }
         Bodies {
             main: main.clone(),
             media: contents[0].needs_header(main.kind).map(|media| {
-                // Đổi sang body khác thì phải tự sửa header, nên kể ra các kiểu để chọn.
+                // Switching bodies means fixing the header by hand, so list the types to choose from.
                 let all: Vec<&str> = contents.iter().map(|one| one.media).collect();
                 Field {
                     description: with_choices("", &all),
@@ -81,8 +81,8 @@ impl<'a> Builder<'_, 'a> {
         }
     }
 
-    /// Các mẫu của một nội dung, cái dùng trước đứng đầu. Ví dụ sai so với schema thì nhường chỗ cho mẫu
-    /// tự dựng, nhưng vẫn được giữ vì có khi chính schema mới là chỗ ghi sai.
+    /// The samples of one content, the one to use first. An example that contradicts the schema gives way to a generated
+    /// sample, but is kept, since sometimes the schema is what is wrong.
     pub(super) fn samples(&self, content: &Content<'a>, side: Side) -> Vec<(String, Sample)> {
         let mut good = vec![];
         let mut bad = vec![];
@@ -171,7 +171,7 @@ impl<'a> Builder<'_, 'a> {
         }
     }
 
-    /// Viết dữ liệu ra chữ theo kiểu nội dung.
+    /// Write the data as text in its media type.
     pub(super) fn write(&self, content: &Content<'a>, sample: &Sample, side: Side) -> String {
         let value = match sample {
             Sample::Ready(text) => return text.clone(),
@@ -184,7 +184,7 @@ impl<'a> Builder<'_, 'a> {
         if is_json(&kind) || kind.contains('*') {
             return pretty(value);
         }
-        // Mỗi dòng một giá trị.
+        // One value per line.
         if ["ndjson", "jsonl", "json-seq", "json-lines"]
             .iter()
             .any(|one| kind.contains(one))
@@ -212,7 +212,7 @@ fn label(media: &str) -> String {
 }
 
 impl Content<'_> {
-    /// Kiểu nội dung khi nó khác với kiểu mà app tự đặt cho loại body này.
+    /// The media type when it differs from what the app sets for this body kind.
     fn needs_header(&self, kind: BodyKind) -> Option<String> {
         let own = match kind {
             BodyKind::Json => "application/json",
@@ -221,7 +221,7 @@ impl Content<'_> {
             BodyKind::JavaScript => "application/javascript",
             BodyKind::Text => "text/plain",
             BodyKind::File => "",
-            // App tự đặt, vì `boundary` chỉ biết lúc gửi.
+            // The app sets it itself, since the `boundary` is only known when sending.
             _ => return None,
         };
         let is_known = self.kind() == own || self.media.contains('*') || !self.media.contains('/');

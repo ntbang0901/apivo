@@ -5,11 +5,11 @@ use crate::{
 };
 
 const DEEPEST: usize = 60;
-/// Một file nhỏ nhắc lại chính nó nhiều lần có thể nở ra rất lớn.
+/// A small file that references itself many times can expand enormously.
 const MOST_INCLUDES: usize = 20_000;
 
 impl Converter<'_> {
-    /// Bản sao của một file, với mọi `!include` và `uses` thay bằng nội dung thật.
+    /// A copy of a file with every `!include` and `uses` replaced by the real content.
     pub(super) fn expanded_file(&mut self, file: u16, depth: usize) -> Node {
         let mut root = self.files.file(file).clone();
         let mut count = 0;
@@ -65,7 +65,7 @@ impl Converter<'_> {
             Ok(file) => {
                 let mut scope = self.scopes.get(&from).cloned().unwrap_or_default();
                 let root = self.files.file(file).clone();
-                // Mảnh có `uses` riêng thì tên thư viện trong đó chỉ mảnh ấy hiểu.
+                // A fragment with its own `uses` is the only one that understands its library names.
                 if root.has("uses") {
                     scope += &format!("#{file}.");
                 }
@@ -73,13 +73,13 @@ impl Converter<'_> {
                 Some(root)
             }
             Err(reason) => {
-                self.issue(node.at, format!("không đọc được {whole}: {reason}"));
+                self.issue(node.at, format!("could not read {whole}: {reason}"));
                 None
             }
         }
     }
 
-    /// `uses: {tên: đường dẫn}` thành `uses: {tên: nội dung}`.
+    /// `uses: {name: path}` becomes `uses: {name: content}`.
     fn libraries(&mut self, uses: &mut Node, depth: usize, count: &mut usize) {
         let Value::Map(entries) = &mut uses.value else {
             return;
@@ -91,7 +91,7 @@ impl Converter<'_> {
             *count += 1;
             let found = self.included(library, &path);
             *library = found.unwrap_or_default();
-            // Mỗi tầng thư viện tính như nhiều tầng thường, để hai thư viện dùng lẫn nhau sớm dừng.
+            // Each library level counts as several plain ones, so two libraries using each other stop early.
             self.expand(library, depth + 8, count);
         }
     }

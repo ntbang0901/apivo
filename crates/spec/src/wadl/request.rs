@@ -1,4 +1,4 @@
-//! Một method của WADL thành một request.
+//! A WADL method into a request.
 
 mod body;
 
@@ -100,7 +100,7 @@ fn add_param(builder: &Builder, doc: &mut RequestDoc, matrix: &mut Vec<Field>, p
         .map_or_else(|| sample_of(builder, param), str::to_owned);
     let mut description = documentation(param);
     if options.len() > 1 {
-        description = format!("{description} Một trong: {}", options.join(", "));
+        description = format!("{description} One of: {}", options.join(", "));
     }
     let field = Field {
         description: description.trim().to_owned(),

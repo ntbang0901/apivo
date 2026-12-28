@@ -1,4 +1,4 @@
-//! Một operation của binding, cùng các message nó gửi và nhận.
+//! One operation of a binding, with the messages it sends and receives.
 
 use s1post_exchange::xml::Element;
 
@@ -40,7 +40,7 @@ pub(super) fn operation(
             },
             ..Message::default()
         };
-        // `soap:header` kể ra phần nào của message đi ở đầu phong bì.
+        // `soap:header` names which part of the message goes in the envelope header.
         let mut in_header = vec![];
         if let Some(bound_side) = bound.child(side) {
             for header in bound_side.children_named("header") {
@@ -93,7 +93,7 @@ pub(super) fn operation(
 fn parts_of(all: &Declared, reference: &Element, notes: &mut Vec<String>) -> Option<Vec<Part>> {
     let name = owned(reference.resolve(reference.value("message")));
     let Some(message) = lookup(&all.messages, &name) else {
-        notes.push(format!("WSDL không khai message {}", name.1));
+        notes.push(format!("The WSDL does not declare message {}", name.1));
         return None;
     };
     Some(

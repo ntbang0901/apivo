@@ -70,7 +70,7 @@ impl<'a> Builder<'_, 'a> {
             headers.insert(0, media);
         }
 
-        // Xếp theo tag thì tên folder đã nói tag đầu tiên.
+        // When grouped by tag, the folder name already states the first tag.
         let is_said = self.settings.folders == Folders::Tags && !operation.tags.is_empty();
         let tags = &operation.tags[usize::from(is_said)..];
         let request = RequestDoc {
@@ -106,7 +106,7 @@ impl<'a> Builder<'_, 'a> {
         text::paragraphs(&[summary, operation.description, body, &docs])
     }
 
-    /// Cả phần sau dấu `?` là một giá trị. Object thì tách được thành từng dòng.
+    /// Everything after the `?` is one value. An object can be split into rows.
     fn whole_query(&self, param: &Param<'a>) -> Vec<Field> {
         let value = self.param_value(param);
         let is_form = param.media.is_none_or(|media| media.contains("urlencoded"));
@@ -131,7 +131,7 @@ impl<'a> Builder<'_, 'a> {
         }]
     }
 
-    /// Chuẩn nói bỏ qua tham số `Accept`, nhưng giá trị ghi rõ ở đó là kiểu mà API muốn.
+    /// The standard says to ignore an `Accept` parameter, but a value given there is the type the API wants.
     fn written_accept(&self, param: &Param<'a>) -> Option<String> {
         let sampler = self.sampler(Side::Request);
         let own = param.examples.first().map(|_| self.param_value(param));
@@ -140,7 +140,7 @@ impl<'a> Builder<'_, 'a> {
     }
 }
 
-/// Kiểu nội dung của response thành công đầu tiên.
+/// Media type of the first successful response.
 fn wanted_media(operation: &Operation) -> Option<String> {
     let responses = &operation.responses;
     let good = responses.iter().find(|one| one.status.starts_with('2'));
@@ -152,7 +152,7 @@ fn wanted_media(operation: &Operation) -> Option<String> {
 
 type Cookie = (String, String, String);
 
-/// Cookie nào cũng đi trong cùng một header. Cookie đang tắt thì để riêng để còn bật được.
+/// All cookies go into one header. Disabled cookies are kept apart so they can still be enabled.
 fn cookie_rows(on: Vec<Cookie>, off: Vec<Cookie>) -> Vec<Field> {
     let mut rows = vec![];
     if !on.is_empty() {

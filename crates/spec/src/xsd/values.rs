@@ -1,15 +1,15 @@
-//! Giá trị mẫu hợp lệ cho các kiểu đơn giản.
+//! Valid sample values for simple types.
 
 use s1post_exchange::xml::Element;
 
 use super::{Schemas, XSD, owned};
 use crate::schema::pattern::Pattern;
 
-/// Đường thừa kế giữa các kiểu đơn giản ngắn thôi; dài hơn thì là các kiểu nhắc lẫn nhau.
+/// Inheritance chains of simple types are short; longer means types referring to each other.
 const DEEPEST: usize = 16;
 const LONGEST: usize = 200;
 
-/// Các giới hạn gom được trên đường thừa kế. Cái khai ở kiểu gần người dùng nhất thắng.
+/// Limits gathered along the inheritance chain. The one declared nearest the user wins.
 #[derive(Default)]
 struct Facets<'a> {
     first_choice: Option<&'a str>,
@@ -47,7 +47,7 @@ impl<'a> Facets<'a> {
 }
 
 impl Schemas<'_> {
-    /// Một giá trị mẫu của kiểu đơn giản có tên.
+    /// A sample value of a named simple type.
     pub(crate) fn named_value(&self, space: &str, name: &str) -> String {
         if space == XSD {
             return builtin(name, &Facets::default());
@@ -58,7 +58,7 @@ impl Schemas<'_> {
         }
     }
 
-    /// `simple` là một thẻ `<simpleType>`, hoặc bất cứ thứ gì chứa `restriction`.
+    /// `simple` is a `<simpleType>` element, or anything containing a `restriction`.
     pub(super) fn value_of(&self, simple: &Element) -> String {
         let mut facets = Facets::default();
         let mut node = simple;
@@ -152,7 +152,7 @@ fn builtin(name: &str, facets: &Facets) -> String {
     }
 }
 
-/// Chữ theo `pattern` và giới hạn độ dài.
+/// Text according to `pattern` and length limits.
 fn text(facets: &Facets) -> String {
     let least = facets
         .length

@@ -1,4 +1,4 @@
-//! Viết giá trị của tham số theo `style` và `explode`.
+//! Write parameter values according to `style` and `explode`.
 
 use s1post_store::Field;
 use serde_json::Value as Json;
@@ -10,11 +10,11 @@ use crate::{
     schema::Side,
 };
 
-/// Danh sách giá trị dài hơn thế này thì mô tả không kể hết.
+/// A longer list of values is not spelled out in the description.
 const MOST_CHOICES: usize = 20;
 
 impl<'a> Builder<'_, 'a> {
-    /// Giá trị mẫu của một tham số.
+    /// The sample value of one parameter.
     pub(super) fn param_value(&self, param: &Param<'a>) -> Json {
         let sampler = self.sampler(Side::Request);
         if !self.settings.types {
@@ -24,7 +24,7 @@ impl<'a> Builder<'_, 'a> {
             });
             let written: Vec<(Json, bool)> = written.collect();
             let valid = written.iter().find(|(_, is_valid)| *is_valid);
-            // Chữ không hợp kiểu, ví dụ `1,2,3` cho một mảng, thường là cách viết sẵn của giá trị.
+            // Text that does not fit the type, such as `1,2,3` for an array, is usually a ready-made form of the value.
             let text = || written.iter().find(|(value, _)| !is_nested(value));
             if let Some((value, _)) = valid.or_else(text) {
                 return value.clone();
@@ -41,7 +41,7 @@ impl<'a> Builder<'_, 'a> {
         }
     }
 
-    /// Mô tả, kèm các giá trị được nhận khi chỉ có vài giá trị.
+    /// The description, with the accepted values when there are only a few.
     pub(super) fn describe(&self, param: &Param<'a>) -> String {
         let choices = param.schema.map(|schema| {
             let shape = self.schemas.shape(&[schema]);
@@ -60,7 +60,7 @@ impl<'a> Builder<'_, 'a> {
         }
     }
 
-    /// Các dòng của tham số trong bảng query hay form.
+    /// The rows of the parameter in the query or form table.
     pub(super) fn rows(&self, param: &Param<'a>, value: &Json) -> Vec<Field> {
         let description = self.describe(param);
         let row = |(name, value): (String, String)| Field {
@@ -94,7 +94,7 @@ fn is_nested(value: &Json) -> bool {
     matches!(value, Json::Array(_) | Json::Object(_))
 }
 
-/// Giá trị đứng một mình: chữ thì không có dấu nháy, thứ lồng nhau thì viết bằng JSON.
+/// A value on its own: text without quotes, nested things written as JSON.
 pub(super) fn plain(value: &Json) -> String {
     match value {
         Json::Null => String::new(),
@@ -103,7 +103,7 @@ pub(super) fn plain(value: &Json) -> String {
     }
 }
 
-/// Các cặp tên và giá trị của một tham số ở query, form hay cookie.
+/// Name and value pairs of a query, form or cookie parameter.
 pub(super) fn pairs(param: &Param, value: &Json) -> Vec<(String, String)> {
     let one = |text: String| vec![(param.name.to_owned(), text)];
     if param.media.is_some() {
@@ -136,7 +136,7 @@ pub(super) fn pairs(param: &Param, value: &Json) -> Vec<(String, String)> {
     }
 }
 
-/// `a[b][c]=1`, cách mà các API dùng `deepObject` vẫn hiểu dù chuẩn không nói tới tầng thứ hai.
+/// `a[b][c]=1`: APIs using `deepObject` still understand it although the standard says nothing about a second level.
 fn deep(name: String, value: &Json, found: &mut Vec<(String, String)>) {
     match value {
         Json::Object(map) => {
@@ -153,7 +153,7 @@ fn deep(name: String, value: &Json, found: &mut Vec<(String, String)>) {
     }
 }
 
-/// Giá trị ở đường dẫn hay header, thứ chỉ có một chỗ để viết.
+/// A path or header value, which has only one place to be written.
 pub(super) fn spread(param: &Param, value: &Json) -> String {
     if param.media.is_some() {
         return in_media(param, value);
@@ -203,7 +203,7 @@ fn joined(param: &Param, value: &Json) -> String {
 
 fn in_media(param: &Param, value: &Json) -> String {
     let kind = essence(param.media.unwrap_or_default());
-    // Chữ mẫu cho nội dung JSON thường đã là JSON viết sẵn.
+    // Sample text for JSON content is usually ready-made JSON already.
     let is_ready = matches!(value, Json::String(text) if text.starts_with(['{', '[', '"']));
     if is_json(&kind) && !is_ready {
         return value.to_string();

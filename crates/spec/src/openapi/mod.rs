@@ -1,4 +1,4 @@
-//! Đọc OpenAPI 3.0, 3.1, 3.2 và Swagger 2.0 thành mô hình chung.
+//! Read OpenAPI 3.0, 3.1, 3.2 and Swagger 2.0 into the common model.
 
 mod expect;
 mod operation;
@@ -16,11 +16,11 @@ use crate::{
     refs::Refs,
 };
 
-/// Người đọc, mang theo những gì ghi một lần cho cả file.
+/// The reader, carrying what is declared once for the whole file.
 struct Reader<'r, 'a> {
     refs: &'r Refs<'a>,
     is_swagger: bool,
-    /// Kiểu nội dung mà Swagger 2.0 khai chung cho mọi operation.
+    /// Media types Swagger 2.0 declares for all operations.
     consumes: Vec<&'a str>,
     produces: Vec<&'a str>,
 }
@@ -77,7 +77,7 @@ impl<'a> Reader<'_, 'a> {
             if !path.starts_with('/') {
                 api.issues.push(Issue::new(
                     item.at,
-                    format!("địa chỉ {path} phải bắt đầu bằng dấu /, app đã tự thêm"),
+                    format!("the path {path} must start with /, the app added it"),
                 ));
             }
             self.path_item(path, item, &mut api.operations, &mut api.issues);
@@ -93,7 +93,7 @@ impl<'a> Reader<'_, 'a> {
     }
 }
 
-/// Khai hai lần thì lần sau thắng, như mọi bộ đọc JSON.
+/// When declared twice the last wins, like every JSON reader.
 fn keep_last(operations: &mut Vec<Operation>, issues: &mut Vec<Issue>) {
     let mut last = HashMap::new();
     for (index, one) in operations.iter().enumerate() {
@@ -108,7 +108,7 @@ fn keep_last(operations: &mut Vec<Operation>, issues: &mut Vec<Issue>) {
         index += 1;
         if kept + 1 != index {
             let (method, path) = (&one.method, one.path);
-            let text = format!("{method} {path} được khai hai lần, app lấy lần khai sau");
+            let text = format!("{method} {path} is declared twice, the app used the last one");
             issues.push(Issue::new(at, text));
         }
         kept + 1 == index
@@ -129,7 +129,7 @@ fn tags(list: &Node) -> Vec<Tag<'_>> {
 }
 
 fn tag(node: &Node) -> Option<Tag<'_>> {
-    // Chỉ ghi tên, không ghi `name:`, là lỗi hay gặp.
+    // Writing only the name, without `name:`, is a common mistake.
     let name = node.plain().unwrap_or_else(|| node.string("name"));
     let title = ["x-displayName", "summary"]
         .into_iter()
@@ -169,7 +169,7 @@ fn servers(node: &Node) -> Vec<Server<'_>> {
         .collect()
 }
 
-/// Swagger 2.0 tách địa chỉ thành ba mục. Có cả http và https thì https được dùng.
+/// Swagger 2.0 splits the address into three fields. With both http and https, https is used.
 fn swagger_server(root: &Node) -> Server<'_> {
     let host = root.string("host").trim();
     let base = root.string("basePath").trim();
@@ -187,7 +187,7 @@ fn swagger_server(root: &Node) -> Server<'_> {
     Server {
         url: match host {
             "" => format!("{slash}{base}"),
-            // Có file ghi cả giao thức vào `host`.
+            // Some files put the scheme into `host`.
             host if host.contains("://") => format!("{host}{slash}{base}"),
             host => format!("{scheme}://{host}{slash}{base}"),
         },

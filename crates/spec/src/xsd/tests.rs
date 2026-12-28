@@ -73,11 +73,11 @@ fn a_sample_follows_the_order_and_the_limits_of_the_schema() {
   <ns1:id>1</ns1:id>
   <ns1:state>mới</ns1:state>
   <ns1:code>AAA-00</ns1:code>
-  <!--Không bắt buộc-->
+  <!--Optional-->
   <ns1:day>2026-01-01</ns1:day>
-  <!--Lặp lại được-->
+  <!--Repeatable-->
   <ns1:line qty="1">AAA-00</ns1:line>
-  <!--Chọn một trong: card, cash-->
+  <!--Choose one of: card, cash-->
   <ns1:card>string</ns1:card>
   <ns1:tên>string</ns1:tên>
   <ns1:by>ai đó</ns1:by>
@@ -97,7 +97,7 @@ fn optional_parts_can_be_left_out() {
 fn a_type_that_holds_itself_stops() {
     let text = sample(SCHEMA, "tree", true);
     assert_eq!(text.matches("<ns1:child").count(), 2, "{text}");
-    assert!(text.contains("chứa chính nó"), "{text}");
+    assert!(text.contains("contains itself"), "{text}");
 }
 
 #[test]
@@ -113,7 +113,7 @@ fn local_elements_of_an_unqualified_schema_have_no_prefix() {
     let text = sample(&schema, "order", true);
     assert!(text.starts_with("<ns1:order "), "{text}");
     assert!(text.contains("\n  <id>1</id>"), "{text}");
-    // Phần tử toàn cục được nhắc tới thì vẫn có tiền tố.
+    // A referenced global element still gets a prefix.
     assert!(text.contains("<ns1:tên>"), "{text}");
 }
 

@@ -249,8 +249,8 @@ fn an_operation_that_differs_keeps_its_own_way() {
     assert_eq!(
         notes(&bundle),
         [
-            "4: Có nhiều cách xác thực. Đang dùng chung, ngoài ra còn riêng",
-            "6: Cách xác thực lạ không được khai trong đặc tả nên bị bỏ qua",
+            "4: There are several auth methods. Using chung; also available: riêng",
+            "6: Auth method lạ is not declared in the spec, so it was skipped",
         ]
     );
 }

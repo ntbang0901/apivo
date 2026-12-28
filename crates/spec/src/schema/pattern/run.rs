@@ -1,10 +1,10 @@
-//! So một chữ với mẫu, thử lần lượt mọi cách.
+//! Match text against a pattern by trying every way in turn.
 
 use super::{Re, is_word};
 
-/// Quá số bước này thì mẫu thuộc loại chạy mãi không xong, coi như khớp.
+/// Beyond this many steps the pattern is one that never finishes, so treat it as matching.
 pub(super) const MOST_STEPS: usize = 200_000;
-/// Mỗi bước đi sâu thêm một tầng gọi hàm, nên phải dừng trước khi tràn ngăn xếp.
+/// Each step goes one call deeper, so stop before the stack overflows.
 const DEEPEST_RUN: usize = 800;
 
 pub(super) struct Run<'t> {
@@ -81,7 +81,7 @@ impl Run<'_> {
     }
 
     fn repeat(&mut self, inside: &Re, least: usize, most: usize, at: usize, next: Next) -> bool {
-        // Lặp một ký tự thì đi bằng vòng lặp, để chữ dài không làm tràn ngăn xếp.
+        // A single repeated character uses a loop, so long text does not overflow the stack.
         if matches!(inside, Re::One(_)) {
             let mut end = at;
             while end - at < most && self.go(inside, end, &mut |_, _| true) {

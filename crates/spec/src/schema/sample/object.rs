@@ -1,4 +1,4 @@
-//! Mẫu cho mảng và object, tính cả giới hạn số phần tử.
+//! Samples for arrays and objects, honouring size limits.
 
 use serde_json::{Map, Value as Json};
 
@@ -54,7 +54,7 @@ impl<'a> Sampler<'_, 'a> {
             .filter_map(Node::plain)
         {
             if !properties.iter().any(|(known, _)| *known == name) {
-                // Trường bắt buộc nhưng không khai: chỉ biết điều chung cho mọi trường lạ.
+                // Required but not declared: only what holds for any unknown field is known.
                 properties.push((name, shape.all("additionalProperties").collect()));
             }
         }
@@ -110,7 +110,7 @@ impl<'a> Sampler<'_, 'a> {
         map.into()
     }
 
-    /// Object dạng bảng tra thì không khai tên trường nào, nên thêm một trường để thấy hình dạng.
+    /// A map-like object declares no field names, so add one field to show the shape.
     fn fill_up(&mut self, shape: &Shape<'a>, declared: usize, map: &mut Map<String, Json>) {
         let least = shape
             .all("minProperties")
@@ -156,7 +156,7 @@ impl<'a> Sampler<'_, 'a> {
     }
 }
 
-/// Một phần có `additionalProperties: false` thì cấm cả trường khai ở phần khác.
+/// A part with `additionalProperties: false` also bans fields declared by other parts.
 fn allows(shape: &Shape, name: &str) -> bool {
     shape.parts.iter().all(|part| {
         let closed = part.get("additionalProperties").is_some_and(is_never);

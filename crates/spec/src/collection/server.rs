@@ -7,7 +7,7 @@ use crate::model::{Operation, Server};
 const NOWHERE: &str = "http://localhost";
 
 impl<'a> Builder<'_, 'a> {
-    /// Đặt biến `baseUrl`. Có nhiều máy chủ thì mỗi máy chủ thành một môi trường.
+    /// Set the `baseUrl` variable. With several servers, each one becomes an environment.
     pub(super) fn servers(&mut self) -> Vec<EnvironmentDoc> {
         let mut servers = self.api.servers.clone();
         if servers.is_empty() {
@@ -19,12 +19,12 @@ impl<'a> Builder<'_, 'a> {
         let first = &servers[0];
         let url = self.whole(&first.url);
         let is_nowhere = url.starts_with(NOWHERE) && !first.url.contains("://");
-        // Đặc tả chỉ có webhook thì không request nào dùng tới biến này.
+        // A spec with only webhooks has no request that uses this variable.
         if is_nowhere && !self.api.operations.is_empty() {
             self.notes.add(
                 "",
-                "Đặc tả không ghi máy chủ nằm ở đâu. Sửa biến baseUrl của collection thành địa chỉ \
-                 thật trước khi gửi",
+                "The spec does not say where the server is. Change the baseUrl variable of the collection to the real \
+                address before sending",
             );
         }
         let new = variables::plain("", first.description);
@@ -58,7 +58,7 @@ impl<'a> Builder<'_, 'a> {
         environments
     }
 
-    /// Phần đứng trước đường dẫn của một request.
+    /// What goes in front of the path of a request.
     pub(super) fn base_of(&mut self, operation: &Operation<'a>) -> String {
         let Some(server) = operation.servers.first() else {
             return "{{baseUrl}}".into();
@@ -80,7 +80,7 @@ impl<'a> Builder<'_, 'a> {
         )
     }
 
-    /// Địa chỉ đầy đủ với `{tên}` đổi thành biến, và giá trị của các biến đó.
+    /// The full address with `{name}` turned into variables, and the values of those variables.
     fn address(&mut self, server: &Server<'a>) -> (String, Vec<VariableDoc>) {
         let whole = self.whole(&server.url);
         let mut url = String::new();
@@ -97,8 +97,8 @@ impl<'a> Builder<'_, 'a> {
             });
             if known.is_none() {
                 let text = format!(
-                    "Địa chỉ {} dùng {{{name}}} nhưng đặc tả không nói giá trị của nó. \
-                     Điền vào biến {name}",
+                    "The address {} uses {{{name}}} but the spec does not give its value. \
+                    Fill in the variable {name}",
                     server.url
                 );
                 self.notes.add("", text);
@@ -118,7 +118,7 @@ impl<'a> Builder<'_, 'a> {
         (url.trim_end_matches('/').to_owned(), own)
     }
 
-    /// Ghép địa chỉ tương đối với nơi đã tải đặc tả về.
+    /// Resolve a relative address against where the spec was downloaded from.
     fn whole(&self, address: &str) -> String {
         let address = address.trim();
         if let Some(whole) = with_host(address) {
@@ -127,14 +127,14 @@ impl<'a> Builder<'_, 'a> {
         let from = self.schemas.refs.files.address();
         let from = from.and_then(|from| url::Url::parse(from).ok());
         match from.and_then(|from| from.join(address).ok()) {
-            // Thư viện mã hóa `{tên}` thành `%7Btên%7D`.
+            // The library encodes `{name}` as `%7Bname%7D`.
             Some(url) => url.to_string().replace("%7B", "{").replace("%7D", "}"),
             None => format!("{NOWHERE}/{}", without_dots(address)),
         }
     }
 
-    /// Địa chỉ tương đối ở ngoài mục `servers`, như nơi lấy token, tính từ máy chủ của API chứ không từ
-    /// chỗ đặt đặc tả. Viết bằng biến khi được, để đổi môi trường thì nó đổi theo.
+    /// Relative addresses outside `servers`, such as the token URL, resolve against the API server rather than the
+    /// spec location. Written with a variable when possible, so they follow the environment.
     pub(super) fn beside_server(&self, address: &str) -> String {
         let address = address.trim();
         if let Some(whole) = with_host(address) {
@@ -151,7 +151,7 @@ impl<'a> Builder<'_, 'a> {
     }
 }
 
-/// Địa chỉ đầy đủ, khi nó có ghi máy chủ.
+/// The full address, when it names a server.
 fn with_host(address: &str) -> Option<String> {
     if let Some(rest) = address.strip_prefix("//") {
         return Some(format!("https://{rest}"));
@@ -163,12 +163,12 @@ fn with_host(address: &str) -> Option<String> {
     if head == "localhost" {
         return Some(format!("http://{address}"));
     }
-    // Quên ghi `https://` là lỗi hay gặp.
+    // Leaving out `https://` is a common mistake.
     let is_host = head.contains('.') && !head.starts_with('.');
     is_host.then(|| format!("https://{address}"))
 }
 
-/// Bỏ các đoạn `/`, `./` và `../` ở đầu.
+/// Strip leading `/`, `./` and `../` segments.
 fn without_dots(path: &str) -> &str {
     let mut rest = path;
     while let Some(next) = ["/", "./", "../"]
@@ -180,7 +180,7 @@ fn without_dots(path: &str) -> &str {
     rest
 }
 
-/// Phần trước, tên trong ngoặc, phần sau.
+/// The part before, the name in braces, the part after.
 pub(super) fn next_name(text: &str) -> Option<(&str, &str, &str)> {
     let (before, rest) = text.split_once('{')?;
     let (name, after) = rest.split_once('}')?;

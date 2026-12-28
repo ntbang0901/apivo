@@ -1,4 +1,4 @@
-//! Đọc chữ của mẫu thành cây.
+//! Parse the text of a pattern into a tree.
 
 use super::{Item, Re, Set, is_word};
 
@@ -73,7 +73,7 @@ impl Parser {
                         self.at -= 1;
                         bounds
                     }
-                    // `{` không theo sau bởi số lần thì là một ký tự thường.
+                    // A `{` not followed by a count is a literal.
                     None => {
                         self.at = start;
                         return Some(one);
@@ -83,7 +83,7 @@ impl Parser {
             _ => return Some(one),
         };
         self.at += 1;
-        // Lặp ít hay lặp nhiều trước chỉ đổi thứ tự thử.
+        // Lazy or greedy only changes the order of attempts.
         let _ = self.eat("?") || self.eat("+");
         Some(Re::Repeat(Box::new(one), least, most))
     }
@@ -148,9 +148,9 @@ impl Parser {
                 self.at += 1;
                 Some(Re::Edge(false))
             }
-            // Nhắc lại nhóm đã khớp.
+            // Back-reference to a matched group.
             '1'..='9' => None,
-            // Đầu và cuối chuỗi trong các ngôn ngữ khác.
+            // Start and end of string in other languages.
             'A' => {
                 self.at += 1;
                 Some(Re::Start)
@@ -166,7 +166,7 @@ impl Parser {
         }
     }
 
-    /// Phần đứng sau dấu `\`, dùng được cả trong lẫn ngoài ngoặc vuông.
+    /// What follows `\`, valid both inside and outside brackets.
     fn escaped(&mut self) -> Option<Item> {
         let c = self.peek()?;
         self.at += 1;
@@ -233,7 +233,7 @@ impl Parser {
             let c = self.peek()?;
             self.at += 1;
             let first = match c {
-                // `[]` trong JavaScript không khớp với gì, còn ở nơi khác dấu này là một ký tự.
+                // `[]` matches nothing in JavaScript, while elsewhere it is a literal.
                 ']' if !items.is_empty() || is_negated => break,
                 '\\' if self.peek() == Some('b') => {
                     self.at += 1;

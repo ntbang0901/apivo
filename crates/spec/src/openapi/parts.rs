@@ -1,4 +1,4 @@
-//! Tham số, nội dung, ví dụ và response.
+//! Parameters, contents, examples and responses.
 
 use super::{Reader, expect, operation::described};
 use crate::{
@@ -15,9 +15,14 @@ impl<'a> Reader<'_, 'a> {
             "header" => Place::Header,
             "cookie" => Place::Cookie,
             "querystring" => Place::QueryString,
-            "" => return Err(Issue::new(node.at, "thiếu mục in cho biết nó nằm ở đâu")),
+            "" => {
+                return Err(Issue::new(
+                    node.at,
+                    "the in field that says where it goes is missing",
+                ));
+            }
             other => {
-                let text = format!("không biết đặt tham số vào {other}");
+                let text = format!("cannot place a parameter in {other}");
                 return Err(Issue::new(node.at, text));
             }
         };
@@ -27,12 +32,12 @@ impl<'a> Reader<'_, 'a> {
     pub(super) fn param_at(&self, node: &'a Node, place: Place) -> Result<Param<'a>, Issue> {
         let name = node.string("name");
         if name.is_empty() {
-            return Err(Issue::new(node.at, "thiếu tên"));
+            return Err(Issue::new(node.at, "the name is missing"));
         }
         Ok(self.described(name, node, place))
     }
 
-    /// Phần chung của tham số và header của response, thứ có tên nằm ở ngoài.
+    /// The shared part of parameters and response headers, whose name lives outside.
     fn described(&self, name: &'a str, node: &'a Node, place: Place) -> Param<'a> {
         let first = match place {
             Place::Path | Place::Header => Style::Simple,
@@ -52,7 +57,7 @@ impl<'a> Reader<'_, 'a> {
         };
         let content = node.get("content").and_then(|all| all.entries().first());
         let content = content.map(|(media, content)| (&**media, content));
-        // Swagger 2.0 ghi kiểu dữ liệu ngay trong tham số, nên chính nó cũng là một schema.
+        // Swagger 2.0 puts the data type on the parameter itself, so it is also a schema.
         let own = self.is_swagger || node.has("type");
         let schema = match content {
             Some((_, content)) => content.get("schema"),
@@ -80,7 +85,7 @@ impl<'a> Reader<'_, 'a> {
                 Ok(content) => contents.push(self.content(media, content)),
                 Err(issue) => issues.push(Issue::new(
                     issue.at,
-                    format!("nội dung {media} bị bỏ qua: {}", issue.text),
+                    format!("content {media} was skipped: {}", issue.text),
                 )),
             }
         }
@@ -108,12 +113,12 @@ impl<'a> Reader<'_, 'a> {
         }
     }
 
-    /// `example`, rồi tới từng cái trong `examples`.
+    /// `example`, then each of `examples`.
     fn examples(&self, node: &'a Node) -> Vec<Example<'a>> {
         let one = node.get("example").or_else(|| node.get("x-example"));
         let mut found: Vec<Example> = one.map(Example::data).into_iter().collect();
         let many = node.get("examples");
-        // Chép cách viết của JSON Schema, một danh sách giá trị không tên.
+        // Some copy the JSON Schema style, an unnamed list of values.
         found.extend(
             many.map(Node::list)
                 .unwrap_or_default()
@@ -159,11 +164,11 @@ impl<'a> Reader<'_, 'a> {
                 }
                 Ok(found) => issues.push(Issue::new(
                     found.at,
-                    format!("response {status} bị bỏ qua vì nội dung của nó không phải một nhóm"),
+                    format!("response {status} was skipped because its content is not a mapping"),
                 )),
                 Err(issue) => issues.push(Issue::new(
                     issue.at,
-                    format!("response {status} bị bỏ qua: {}", issue.text),
+                    format!("response {status} was skipped: {}", issue.text),
                 )),
             }
         }

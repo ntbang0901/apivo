@@ -1,4 +1,4 @@
-//! Biểu thức kiểu của RAML, ví dụ `(Mèo | Chó)[]`.
+//! Biểu thức kiểu của RAML, ví dụ `(Cat | Dog)[]`.
 
 use super::Converter;
 use crate::read::{At, Node, Value};
@@ -6,7 +6,7 @@ use crate::read::{At, Node, Value};
 const DEEPEST: usize = 50;
 
 impl Converter<'_> {
-    /// Schema cho một biểu thức kiểu viết ở `at`.
+    /// The schema of a type expression written at `at`.
     pub(super) fn expression(&mut self, text: &str, at: At) -> Node {
         let mut parser = Parser {
             rest: text.trim(),
@@ -17,7 +17,7 @@ impl Converter<'_> {
         match found {
             Some(node) if parser.rest.is_empty() => node,
             _ => {
-                self.issue(at, format!("không hiểu kiểu {text}"));
+                self.issue(at, format!("unknown type {text}"));
                 Node::map_at(at, vec![])
             }
         }
@@ -30,7 +30,7 @@ impl Converter<'_> {
                 .map(|(key, value)| (*key, Node::text_at(at, value)));
             Node::map_at(at, entries.collect())
         };
-        // Kiểu tự đặt được phép trùng tên với kiểu có sẵn của phiên bản khác, như `date`.
+        // A custom type may share its name with a built-in of another version, such as `date`.
         if let Some(full) = self.full_name(&self.types, name, at.file) {
             let pointer = full.replace('~', "~0").replace('/', "~1");
             return simple(&[("$ref", &format!("#/components/schemas/{pointer}"))]);
@@ -47,7 +47,7 @@ impl Converter<'_> {
             "datetime" => simple(&[("type", "string"), ("format", "date-time")]),
             "date" => simple(&[("type", "string"), ("format", "http-date")]),
             _ => {
-                self.issue(at, format!("không có kiểu nào tên là {name}"));
+                self.issue(at, format!("there is no type named {name}"));
                 simple(&[])
             }
         }

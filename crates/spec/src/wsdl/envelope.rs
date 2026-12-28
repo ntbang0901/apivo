@@ -1,9 +1,9 @@
-//! Phong bì SOAP mẫu cho request, response và fault.
+//! Sample SOAP envelopes for requests, responses and faults.
 
 use super::model::{Fault, Message, Operation, Part, PartContent, Soap};
 use crate::xsd::{SOAP_ENCODING, Sampler, Schemas, Shape};
 
-/// Lùi vào sẵn cho nội dung nằm trong `Header` và `Body`.
+/// Ready indentation for content inside `Header` and `Body`.
 const INSIDE: usize = 2;
 
 pub struct Envelopes<'s, 'a> {
@@ -14,7 +14,7 @@ pub struct Envelopes<'s, 'a> {
 }
 
 impl Envelopes<'_, '_> {
-    /// `first` là những dòng đứng đầu `Header`, trước phần message khai.
+    /// `first` are the lines at the top of `Header`, before what the message declares.
     pub fn request(&self, operation: &Operation, first: &str) -> String {
         self.message(operation, &operation.input, &operation.name, first)
     }

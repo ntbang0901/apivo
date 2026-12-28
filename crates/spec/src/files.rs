@@ -1,4 +1,4 @@
-//! Các file của một đặc tả.
+//! The files of a spec.
 
 use std::{cell::OnceCell, collections::HashMap};
 
@@ -7,10 +7,10 @@ use s1post_exchange::{Beside, Unreadable, decode};
 
 use crate::read::{self, At, Node, Value, line_and_column};
 
-/// Đặc tả thật chia nhiều nhất vài nghìn file. Hơn thế thì có lẽ là các file nhắc lẫn nhau mãi.
+/// Real specs have at most a few thousand files. More than that probably means files that reference each other forever.
 const MOST_FILES: usize = 10_000;
 
-/// Một chỗ sai trong đặc tả, đã bỏ qua để đọc tiếp phần còn lại.
+/// A problem in the spec that was skipped so the rest could be read.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Issue {
     pub text: String,
@@ -28,21 +28,21 @@ impl Issue {
 
 pub struct Files {
     files: Vec<File>,
-    /// Theo đường dẫn tính từ file chính. Lỗi là lý do không đọc được, để nói khi có chỗ cần tới nó.
+    /// By path relative to the root file. The error says why it could not be read, to report where it is needed.
     pub known: HashMap<String, Result<u16, String>>,
-    /// Đặc tả đã đổi sang hình dạng của OpenAPI, khi file gốc viết bằng ngôn ngữ khác.
+    /// The spec converted to the shape of OpenAPI, when the source is written in another language.
     converted: Option<Node>,
     address: Option<String>,
 }
 
 struct File {
-    /// Trống với file chính.
+    /// Empty for the root file.
     path: String,
     text: String,
-    /// Nơi bắt đầu của từng dòng, tính khi có lời chú đầu tiên.
+    /// Start of each line, computed at the first diagnostic.
     lines: OnceCell<Vec<usize>>,
     root: Node,
-    /// Chữ nằm trong một file khác, ví dụ JSON Schema viết trong chuỗi, thì báo lỗi ở chỗ chứa nó.
+    /// Text living inside another file, such as a JSON Schema written in a string, reports errors where it is held.
     within: Option<At>,
 }
 
@@ -60,14 +60,14 @@ impl File {
 }
 
 impl Files {
-    /// Đọc file chính và mọi file nó nhắc tới, trực tiếp hay qua file khác.
+    /// Read the root file and every file it references, directly or through other files.
     pub fn load(bytes: &[u8], beside: &dyn Beside) -> Result<Self, Unreadable> {
         let mut files = Self::alone(bytes, beside)?;
         files.open_mentioned(0, beside);
         Ok(files)
     }
 
-    /// Chỉ đọc file chính.
+    /// Read the root file only.
     pub fn alone(bytes: &[u8], beside: &dyn Beside) -> Result<Self, Unreadable> {
         let mut files = Self {
             files: vec![],
@@ -80,14 +80,14 @@ impl Files {
         Ok(files)
     }
 
-    /// Đọc mọi file được nhắc tới bằng `$ref` trong file thứ `next` và các file sau nó.
+    /// Read every file referenced by `$ref` in file number `next` and the files after it.
     pub fn open_mentioned(&mut self, mut next: usize, beside: &dyn Beside) {
         while next < self.files.len() {
             let mut wanted = vec![];
             outside_references(&self.files[next].root, &mut wanted);
             let base = self.files[next].path.clone();
             for reference in wanted {
-                // Hỏng thì chỗ cần tới file đó sẽ nói lý do.
+                // If broken, the place that needs the file will say why.
                 let _ = self.open(&join(&base, &reference), beside);
             }
             next += 1;
@@ -102,7 +102,7 @@ impl Files {
             }
             end => match read::parse(&text, file) {
                 Ok(root) => root,
-                // Đuôi lạ, ví dụ file nhạc làm ví dụ, thì không đòi nó phải có cú pháp gì.
+                // Unknown extensions, such as a music file used as an example, need not have any syntax.
                 Err(_) if end.is_some_and(|(_, end)| !is_data(end)) => {
                     let is_binary = text.contains(['\0', '\u{fffd}']);
                     let at = At { file, offset: 0 };
@@ -130,13 +130,13 @@ impl Files {
         Ok(file)
     }
 
-    /// Đọc một file nằm cạnh file chính. Đã đọc rồi thì thôi.
+    /// Read a file next to the root file. Does nothing if already read.
     pub fn open(&mut self, path: &str, beside: &dyn Beside) -> Result<u16, String> {
         if let Some(known) = self.known.get(path) {
             return known.clone();
         }
         let opened = if self.files.len() >= MOST_FILES {
-            Err(format!("đặc tả này nhắc tới hơn {MOST_FILES} file"))
+            Err(format!("this spec references more than {MOST_FILES} files"))
         } else {
             beside
                 .read(path)
@@ -144,7 +144,7 @@ impl Files {
                 .and_then(|bytes| {
                     self.add(path.to_owned(), decode(&bytes).into_owned())
                         .map_err(|error| match error.at {
-                            Some((line, _)) => format!("dòng {line} của file đó, {error}"),
+                            Some((line, _)) => format!("line {line} of that file, {error}"),
                             None => error.to_string(),
                         })
                 })
@@ -153,7 +153,7 @@ impl Files {
         opened
     }
 
-    /// Thêm một phần chữ có cú pháp riêng, ví dụ JSON Schema nằm trong một chuỗi của file khác.
+    /// Add a piece of text with its own syntax, such as a JSON Schema inside a string of another file.
     pub fn open_text(&mut self, text: &str, within: At) -> Result<u16, Issue> {
         let file = self
             .add(String::new(), text.to_owned())
@@ -186,18 +186,18 @@ impl Files {
         self.address.as_deref()
     }
 
-    /// "dòng 12", kèm tên file khi chỗ đó không nằm trong file chính.
+    /// "line 12", with the file name when the place is not in the root file.
     pub fn describe(&self, at: At) -> String {
         let file = &self.files[usize::from(at.file)];
         if let Some(within) = file.within {
             return self.describe(within);
         }
         let (line, column) = file.line_and_column(at.offset as usize);
-        // Cả file nằm trên một dòng thì số dòng không giúp được gì.
+        // With the whole file on one line, a line number does not help.
         let place = if line == 1 && !file.text.trim_end().contains('\n') {
-            format!("cột {column}")
+            format!("column {column}")
         } else {
-            format!("dòng {line}")
+            format!("line {line}")
         };
         match file.path.as_str() {
             "" => place,
@@ -205,7 +205,7 @@ impl Files {
         }
     }
 
-    /// JSON Schema nằm trong đặc tả viết bằng ngôn ngữ khác vẫn tính `#/…` từ gốc của chính nó.
+    /// A JSON Schema inside a spec written in another language still resolves `#/…` from its own root.
     pub fn is_converted(&self, file: u16) -> bool {
         self.converted.is_some() && !self.is_json(file)
     }
@@ -220,7 +220,7 @@ fn is_data(end: &str) -> bool {
     matches!(end, "json" | "yaml" | "yml" | "raml")
 }
 
-/// Phần chỉ file của mọi `$ref` trỏ ra ngoài.
+/// The file part of every `$ref` pointing outside.
 fn outside_references(node: &Node, wanted: &mut Vec<String>) {
     for (key, value) in node.entries() {
         if matches!(&**key, "$ref" | "externalValue")
@@ -238,7 +238,7 @@ fn outside_references(node: &Node, wanted: &mut Vec<String>) {
     }
 }
 
-/// Đường dẫn tính từ file chính của một file được nhắc tới trong `base`.
+/// Path relative to the root file of a file referenced from `base`.
 pub fn join(base: &str, reference: &str) -> String {
     if reference.contains("://") {
         return reference.to_owned();
@@ -248,7 +248,7 @@ pub fn join(base: &str, reference: &str) -> String {
         return whole.map_or_else(|_| reference.to_owned(), Into::into);
     }
     let reference = percent_decode_str(reference).decode_utf8_lossy();
-    // Đường dẫn tính từ gốc của máy chủ, chỉ có nghĩa khi đặc tả được tải từ web.
+    // A path from the server root only means something when the spec was downloaded from the web.
     let from_root = reference.starts_with('/');
     let base = if from_root { "" } else { base };
     let start = if from_root || base.starts_with('/') {

@@ -1,4 +1,4 @@
-//! Dịch vụ SOAP tả bằng WSDL 1.1 hoặc 2.0.
+//! SOAP services described with WSDL 1.1 or 2.0.
 
 mod build;
 mod envelope;
@@ -59,8 +59,8 @@ impl Format for Wsdl {
         if api.ports.iter().all(|port| port.operations.is_empty()) {
             let reason = api.notes.first().or(sources.missing.first());
             return Err(Unreadable::new(match reason {
-                Some(reason) => format!("WSDL này không có operation SOAP nào dùng được. {reason}"),
-                None => "WSDL này không khai operation SOAP nào".into(),
+                Some(reason) => format!("This WSDL has no usable SOAP operation. {reason}"),
+                None => "This WSDL declares no SOAP operations".into(),
             }));
         }
         let schemas = sources.schemas();
@@ -97,7 +97,7 @@ impl Format for Wsdl {
     }
 }
 
-/// Tên file không kèm đuôi, khi WSDL không tự đặt tên.
+/// File name without extension, when the WSDL does not name itself.
 fn file_stem(name: &str) -> String {
     let stem = name.split(['.', '?']).find(|part| !part.is_empty());
     stem.unwrap_or("WSDL").to_owned()

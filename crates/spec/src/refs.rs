@@ -1,4 +1,4 @@
-//! Đi theo `$ref` từ chỗ này sang chỗ khác, kể cả sang file khác.
+//! Follow `$ref` from one place to another, across files too.
 
 use std::{
     borrow::Cow,
@@ -15,7 +15,7 @@ use crate::{
 
 const LONGEST_CHAIN: usize = 50;
 
-/// Đi theo `$ref`. Mỗi chỗ chỉ tìm một lần, vì một đặc tả lớn nhắc lại cùng một chỗ hàng nghìn lần.
+/// Follow `$ref`. Each target is looked up once, since a large spec repeats the same one thousands of times.
 pub struct Refs<'a> {
     pub files: &'a Files,
     found: RefCell<Found<'a>>,
@@ -31,7 +31,7 @@ impl<'a> Refs<'a> {
         }
     }
 
-    /// Chỗ mà `node` trỏ tới, hoặc chính nó khi nó không trỏ đi đâu.
+    /// Where `node` points, or itself when it points nowhere.
     pub fn follow(&self, node: &'a Node) -> Result<&'a Node, Issue> {
         let mut here = node;
         for _ in 0..LONGEST_CHAIN {
@@ -44,11 +44,14 @@ impl<'a> Refs<'a> {
         }
         Err(Issue::new(
             node.at,
-            format!("{} trỏ vòng về chính nó", reference(node).unwrap_or("$ref")),
+            format!(
+                "{} refers back to itself",
+                reference(node).unwrap_or("$ref")
+            ),
         ))
     }
 
-    /// Nơi `reference` trỏ tới khi nó được viết trong `file`.
+    /// Where `reference` points when written in `file`.
     pub fn target(&self, file: u16, reference: &'a str) -> Result<&'a Node, String> {
         match self.found.borrow_mut().entry((file, reference)) {
             Entry::Occupied(known) => known.get().clone(),
@@ -68,10 +71,10 @@ impl<'a> Refs<'a> {
                 Some(Err(_)) if is_bare_name(reference) => {
                     return files
                         .component(reference)
-                        .ok_or_else(|| format!("{reference} không có trong đặc tả"));
+                        .ok_or_else(|| format!("{reference} is not in the spec"));
                 }
-                Some(Err(reason)) => return Err(format!("không đọc được {path}: {reason}")),
-                None => return Err(format!("{reference} không có trong đặc tả")),
+                Some(Err(reason)) => return Err(format!("could not read {path}: {reason}")),
+                None => return Err(format!("{reference} is not in the spec")),
             }
         };
         let root = if files.is_converted(file) {
@@ -86,12 +89,12 @@ impl<'a> Refs<'a> {
             None if inside.is_empty() => Some(root),
             None => named(root, inside),
         };
-        found.ok_or_else(|| format!("{reference} không có trong đặc tả"))
+        found.ok_or_else(|| format!("{reference} is not in the spec"))
     }
 }
 
 impl Files {
-    /// `$ref: Pet` là cách viết sai chuẩn nhưng hay gặp.
+    /// `$ref: Pet` is non-standard but common.
     fn component(&self, name: &str) -> Option<&Node> {
         let root = self.root();
         let places = [
@@ -124,7 +127,7 @@ fn step<'n>(node: &'n Node, key: &str) -> Option<&'n Node> {
     node.list().get(key.parse::<usize>().ok()?)
 }
 
-/// `#tên` trỏ tới phần có `$anchor: tên`.
+/// `#name` points at the part with `$anchor: name`.
 fn named<'n>(node: &'n Node, name: &str) -> Option<&'n Node> {
     let keys = ["$anchor", "$dynamicAnchor", "$id"];
     if keys
@@ -182,17 +185,17 @@ mod tests {
         ]);
         assert_eq!(
             follow(&files, "x").unwrap_err(),
-            "#/không có không có trong đặc tả (dòng 1)"
+            "#/không có is not in the spec (line 1)"
         );
         assert!(
             follow(&files, "y")
                 .unwrap_err()
-                .starts_with("không đọc được b.yaml: ")
+                .starts_with("could not read b.yaml: ")
         );
-        assert!(follow(&files, "z").unwrap_err().contains("trỏ vòng"));
+        assert!(follow(&files, "z").unwrap_err().contains("refers back"));
         let cut = follow(&files, "w").unwrap_err();
         assert!(
-            cut.starts_with("không đọc được c.yaml: dòng 2 của file đó, "),
+            cut.starts_with("could not read c.yaml: line 2 of that file, "),
             "{cut}"
         );
     }

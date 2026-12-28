@@ -9,7 +9,7 @@ use serde_json::{Map, Value, json};
 
 use crate::testing::Folder;
 
-/// Nhập file `main` trong thư mục với các lựa chọn cho trước.
+/// Import file `main` of a folder with the given options.
 pub fn import_with(folder: &Folder, main: &str, options: Value) -> Bundle {
     let source = Source {
         name: main,
@@ -25,7 +25,7 @@ pub fn import_with(folder: &Folder, main: &str, options: Value) -> Bundle {
         .unwrap()
 }
 
-/// Nhập phần `paths` của một đặc tả OpenAPI 3.0.
+/// Import the `paths` section of an OpenAPI 3.0 spec.
 fn import_paths(paths: Value) -> Bundle {
     import_json(json!({ "openapi": "3.0.3", "paths": paths }), json!({}))
 }
@@ -42,7 +42,7 @@ fn import(text: &str) -> Bundle {
 pub fn collection(bundle: &Bundle) -> &CollectionDoc {
     match bundle.collections[0].doc.as_ref() {
         Doc::Collection(doc) => doc,
-        _ => panic!("phải là collection"),
+        _ => panic!("expected a collection"),
     }
 }
 
@@ -58,7 +58,7 @@ pub fn requests(bundle: &Bundle) -> Vec<&RequestDoc> {
     found
 }
 
-/// Cây viết gọn: `Folder[Request, Request]`.
+/// Compact tree: `Folder[Request, Request]`.
 pub fn outline(trees: &[Tree]) -> String {
     let one = |tree: &Tree| match tree.doc.as_ref() {
         Doc::Folder(FolderDoc { name, .. }) => format!("{name}[{}]", outline(&tree.children)),
@@ -69,7 +69,7 @@ pub fn outline(trees: &[Tree]) -> String {
 
 pub fn rows(fields: &[Field]) -> Vec<String> {
     let one = |field: &Field| {
-        let off = if field.enabled { "" } else { " (tắt)" };
+        let off = if field.enabled { "" } else { " (off)" };
         format!(
             "{}={}{off}",
             field.name,
@@ -136,7 +136,7 @@ fn a_small_api_becomes_a_collection_ready_to_send() {
         ("POST", "{{baseUrl}}/pets/:petId")
     );
     assert_eq!(rows(&request.path_params), ["petId=5"]);
-    assert_eq!(rows(&request.params), ["dry=true (tắt)"]);
+    assert_eq!(rows(&request.params), ["dry=true (off)"]);
     assert_eq!(request.params[0].description, "Chạy thử");
     assert_eq!(
         rows(&request.headers),
@@ -174,7 +174,7 @@ fn examples_beyond_the_limit_are_counted() {
     assert!(
         found
             .iter()
-            .any(|note| note == "/a: Chỉ giữ 30 ví dụ đầu, bỏ 5 ví dụ"),
+            .any(|note| note == "/a: Kept only the first 30 examples, 5 dropped"),
         "{found:?}"
     );
 }

@@ -1,4 +1,4 @@
-//! So một giá trị với các từ khóa không cần đi sâu vào bên trong nó.
+//! Check a value against keywords that need no look inside it.
 
 use serde_json::Value as Json;
 
@@ -8,7 +8,7 @@ use super::{
 };
 use crate::read::{Node, Value};
 
-/// Các giá trị được nhận của từng phần tử mà lại ghi nhầm ở mảng.
+/// Allowed values of each element, declared on the array by mistake.
 pub(super) fn is_about_items(types: &[Type], values: &Node) -> bool {
     let is_list = |one: &Node| matches!(one.value, Value::List(_) | Value::Null);
     types.contains(&Type::Array) && !values.list().iter().any(is_list)
@@ -55,7 +55,7 @@ pub(super) fn is_same(value: &Json, node: &Node, is_loose: bool) -> bool {
     }
 }
 
-/// So số nguyên lớn không qua số thực, vì số thực chỉ đúng tới 2^53.
+/// Compare big integers without floats, which are only exact up to 2^53.
 fn compare(value: &Json, limit: &Node) -> Option<std::cmp::Ordering> {
     let limit = limit.plain()?;
     let whole = |value: &Json| {
@@ -77,7 +77,7 @@ pub(super) fn number(value: &Json, node: &Node) -> Checked {
     ];
     for (closed, open, wrong) in rules {
         let order = against(closed);
-        // OpenAPI 3.0 ghi `exclusiveMinimum: true` cạnh `minimum`, từ 3.1 nó là chính con số.
+        // OpenAPI 3.0 writes `exclusiveMinimum: true` next to `minimum`; from 3.1 it is the number itself.
         if order == Some(wrong) || (order == Some(Equal) && node.is_on(open)) {
             return broken(closed);
         }

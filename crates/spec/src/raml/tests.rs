@@ -38,8 +38,8 @@ fn libraries_types_traits_and_resource_types_come_together() {
     assert_eq!(
         notes(&bundle),
         [
-            ": Có nhiều cách xác thực. Đang dùng oauth, ngoài ra còn khóa",
-            ": OAuth 2.0 (oauth) có nhiều cách lấy token. Đang dùng Authorization Code, ngoài ra còn Implicit",
+            ": There are several auth methods. Using oauth; also available: khóa",
+            ": OAuth 2.0 (oauth) offers several grant types. Using Authorization Code; also available: Implicit",
         ]
     );
     assert_eq!(
@@ -73,7 +73,7 @@ fn libraries_types_traits_and_resource_types_come_together() {
     };
     assert_eq!(
         rows(&list.params),
-        ["q=string (tắt)", "page=1", "size=1 (tắt)"]
+        ["q=string (off)", "page=1", "size=1 (off)"]
     );
     assert_eq!(list.params[2].description, "Tối đa 50 cho song");
     let song = "{\"mã\":1,\"tên\":\"Nắngấm\",\"dài\":30,\"casĩ\":[{\"tên\":\"string\",\"tuổi\":1.5}],\"pháthành\":\"2026-01-01\"}";
@@ -120,13 +120,13 @@ fn the_older_version_has_its_own_defaults() {
     let found = requests(&bundle);
     assert_eq!(
         rows(&found[0].params),
-        ["sort=string", "tag=a (tắt)", "page=1 (tắt)"]
+        ["sort=string", "tag=a (off)", "page=1 (off)"]
     );
     assert_eq!(
         compact(&found[0].examples[0].response.body),
         "{\"tên\":\"string\"}"
     );
-    assert_eq!(rows(&found[1].body.form), ["name=Mèo", "note=string (tắt)"]);
+    assert_eq!(rows(&found[1].body.form), ["name=Mèo", "note=string (off)"]);
     assert_eq!(notes(&bundle), [""; 0]);
 }
 
@@ -140,10 +140,10 @@ fn what_is_missing_is_told_and_the_rest_still_comes() {
     assert_eq!(
         notes,
         [
-            ": Không đọc được mất.raml: không có file mất.raml (dòng 5)",
-            ": Không có resourceType nào tên là lạ (dòng 7)",
-            ": Không có trait nào tên là không có (dòng 9)",
-            ": Không có kiểu nào tên là Y (dòng 10)",
+            ": Could not read mất.raml: no file mất.raml (line 5)",
+            ": There is no resourceType named lạ (line 7)",
+            ": There is no trait named không có (line 9)",
+            ": There is no type named Y (line 10)",
         ]
     );
 }

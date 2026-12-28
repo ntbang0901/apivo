@@ -50,13 +50,13 @@ pub fn read(sources: &Sources) -> Api {
             let binding = owned(endpoint.resolve(endpoint.value("binding")));
             let Some(binding) = all.bindings.get(&binding) else {
                 api.notes.push(format!(
-                    "Endpoint {name} trỏ tới binding không có trong WSDL"
+                    "Endpoint {name} points to a binding that is not in the WSDL"
                 ));
                 continue;
             };
             if binding.value("type") != SOAP {
                 api.notes.push(format!(
-                    "Endpoint {name} không gọi bằng SOAP nên app bỏ qua"
+                    "Endpoint {name} does not use SOAP, so the app skipped it"
                 ));
                 continue;
             }

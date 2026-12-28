@@ -14,7 +14,7 @@ pub struct OpenApi;
 pub struct Swagger;
 pub struct Raml;
 
-/// Mọi đặc tả đều đi qua cùng một mô hình nên có chung các lựa chọn.
+/// Every spec goes through the same model, so they share these options.
 const OPTIONS: &[OptionSpec] = &[
     choice("names", &["summary", "operationId", "address"]),
     choice("folders", &["tags", "paths", "none"]),
@@ -23,7 +23,7 @@ const OPTIONS: &[OptionSpec] = &[
     DEPRECATED,
     EXAMPLES,
 ];
-/// RAML không có tag và `operationId`.
+/// RAML has no tags and no `operationId`.
 const RAML_OPTIONS: &[OptionSpec] = &[
     choice("names", &["summary", "address"]),
     choice("folders", &["paths", "none"]),
@@ -37,7 +37,7 @@ const OPTIONAL: OptionSpec = toggle("optionalParams", false);
 const DEPRECATED: OptionSpec = toggle("deprecated", true);
 const EXAMPLES: OptionSpec = toggle("examples", true);
 
-/// Giá trị đầu là mặc định.
+/// The first value is the default.
 pub(crate) const fn choice(id: &'static str, values: &'static [&'static str]) -> OptionSpec {
     OptionSpec {
         id,
@@ -81,7 +81,7 @@ impl Format for OpenApi {
         let files = Files::load(source.bytes, beside)?;
         let version = files.root().string("openapi");
         if !version.starts_with('3') {
-            return Err(unknown_version("OpenAPI", version, "3.0, 3.1 và 3.2"));
+            return Err(unknown_version("OpenAPI", version, "3.0, 3.1 and 3.2"));
         }
         import(&files, options, vec![])
     }
@@ -136,7 +136,7 @@ impl Format for Raml {
         RAML_OPTIONS
     }
 
-    /// Các mảnh như `#%RAML 1.0 DataType` không tự đứng được, nên không nhận là một API.
+    /// Fragments such as `#%RAML 1.0 DataType` do not stand alone, so they are not accepted as an API.
     fn recognizes(&self, source: &Source) -> bool {
         let head = source.head();
         let first = head.lines().next().unwrap_or_default().trim_end();
@@ -156,7 +156,7 @@ impl Format for Raml {
         let head = source.head();
         let version = head.split_whitespace().nth(1).unwrap_or_default();
         if !matches!(version, "0.8" | "1.0") {
-            return Err(unknown_version("RAML", version, "0.8 và 1.0"));
+            return Err(unknown_version("RAML", version, "0.8 and 1.0"));
         }
         let mut files = Files::alone(source.bytes, beside)?;
         let issues = raml::convert(&mut files, beside)?;
@@ -166,12 +166,12 @@ impl Format for Raml {
 
 fn unknown_version(name: &str, version: &str, known: &str) -> Unreadable {
     Unreadable::new(match version {
-        "" => format!("file không ghi phiên bản {name}, app đọc được {known}"),
-        version => format!("app chưa đọc được {name} {version}, chỉ đọc được {known}"),
+        "" => format!("the file does not state a {name} version, the app reads {known}"),
+        version => format!("{name} {version} is not supported yet, only {known}"),
     })
 }
 
-/// `issues` là những chỗ hỏng đã gặp trước đó.
+/// `issues` are the problems met earlier.
 fn import(files: &Files, options: &Chosen, mut issues: Vec<Issue>) -> Result<Bundle, Unreadable> {
     let refs = Refs::new(files);
     let mut api = openapi::read(&refs);
@@ -180,12 +180,9 @@ fn import(files: &Files, options: &Chosen, mut issues: Vec<Issue>) -> Result<Bun
     if api.operations.is_empty() && api.webhooks.is_empty() {
         let reason = api.issues.first().map(|issue| {
             let place = files.describe(issue.at);
-            format!(
-                "đặc tả này không có request nào dùng được: {} ({place})",
-                issue.text
-            )
+            format!("this spec has no usable request: {} ({place})", issue.text)
         });
-        let reason = reason.unwrap_or_else(|| "đặc tả này không khai request nào".into());
+        let reason = reason.unwrap_or_else(|| "this spec declares no requests".into());
         return Err(Unreadable::new(reason));
     }
     let settings = Settings {
@@ -207,7 +204,7 @@ fn import(files: &Files, options: &Chosen, mut issues: Vec<Issue>) -> Result<Bun
     Ok(collection::build(&Schemas::new(refs), &api, settings))
 }
 
-/// Khóa có thể nằm cuối một file lớn, vì công cụ sinh ra đặc tả hay xếp khóa theo bảng chữ cái.
+/// The key may sit at the end of a large file, since spec generators often sort keys alphabetically.
 fn has_key(source: &Source, wanted: &[&str]) -> bool {
     let text = decode(source.bytes);
     if text.trim_start().starts_with('{') {

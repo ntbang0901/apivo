@@ -1,11 +1,11 @@
-//! Chữ dành cho người đọc: tên và mô tả.
+//! Text meant for people: names and descriptions.
 
 use super::Names;
 use crate::model::{Api, Link, Operation};
 
 const LONGEST_NAME: usize = 200;
 
-/// Một dòng, không dài quá mức một cái tên.
+/// One line, no longer than a name should be.
 pub(super) fn one_line(text: &str, most: usize) -> String {
     let words: Vec<&str> = text.split_whitespace().collect();
     let line = words.join(" ");
@@ -34,7 +34,7 @@ pub(super) fn name(operation: &Operation, names: Names) -> String {
     }
 }
 
-/// Các đoạn Markdown cách nhau một dòng trống, bỏ những đoạn không có gì.
+/// Markdown paragraphs separated by a blank line, dropping empty ones.
 pub(super) fn paragraphs(parts: &[&str]) -> String {
     let parts: Vec<&str> = parts.iter().map(|part| part.trim()).collect();
     let mut kept: Vec<&str> = vec![];
@@ -51,14 +51,14 @@ pub(super) fn link(link: Option<Link>) -> String {
         Some(Link { url: "", text }) => text.to_owned(),
         Some(Link { url, text }) => {
             let text = one_line(if text.is_empty() { url } else { text }, LONGEST_NAME);
-            // Ngoặc trong chữ và khoảng trắng trong địa chỉ đều làm hỏng link của Markdown.
+            // Brackets in text and spaces in an address both break a Markdown link.
             format!("[{}](<{}>)", text.replace(['[', ']'], ""), url.trim())
         }
         None => String::new(),
     }
 }
 
-/// Mô tả của collection: lời giới thiệu, tài liệu ngoài, rồi một dòng về phiên bản và người giữ API.
+/// Collection description: introduction, external docs, then a line about the version and the API's maintainer.
 pub(super) fn about(api: &Api) -> String {
     let version = match api.version.trim() {
         "" => String::new(),

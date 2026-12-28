@@ -1,5 +1,5 @@
-//! Các operation của một đặc tả ở dạng tự đứng được, để sinh mock: mọi `$ref` đã thay bằng nội dung, mỗi câu
-//! trả lời có sẵn một giá trị mẫu.
+//! The operations of a spec in self-contained form, to generate mocks: every `$ref` is inlined and every
+//! response comes with a sample value.
 
 use s1post_exchange::{Beside, Unreadable};
 use serde_json::{Map, Value as Json, json};
@@ -13,7 +13,7 @@ use crate::{
     schema::{Sampler, Schemas, Side},
 };
 
-/// Schema nở ra quá chừng này phần thì phần còn lại nhận mọi giá trị.
+/// A schema that expands beyond this many parts accepts any value for the rest.
 const MOST_PARTS: usize = 5_000;
 const DEEPEST: usize = 24;
 
@@ -26,13 +26,13 @@ pub struct Described {
 #[derive(Clone, Debug, Default)]
 pub struct ApiOperation {
     pub method: String,
-    /// Đoạn thay đổi viết `:tên`.
+    /// A changing segment is written `:name`.
     pub path: String,
     pub name: String,
     pub needs_auth: bool,
-    /// Tên header hay query mà nguồn dùng để gửi khóa.
+    /// Header or query name the source uses to send the key.
     pub keys: Vec<String>,
-    /// JSON Schema của body gửi lên, khi nó là JSON.
+    /// JSON Schema of the request body, when it is JSON.
     pub body: Option<Json>,
     pub replies: Vec<ApiReply>,
 }
@@ -40,15 +40,15 @@ pub struct ApiOperation {
 #[derive(Clone, Debug, Default)]
 pub struct ApiReply {
     pub status: u16,
-    /// Kiểu nội dung, trống khi không có body.
+    /// Media type, empty when there is no body.
     pub media: String,
     pub schema: Option<Json>,
     pub sample: Json,
-    /// `sample` là ví dụ người viết đặc tả cho sẵn.
+    /// `sample` is the example the spec author provided.
     pub is_example: bool,
 }
 
-/// Đọc OpenAPI, Swagger hay RAML.
+/// Read OpenAPI, Swagger or RAML.
 pub fn operations(bytes: &[u8], beside: &dyn Beside) -> Result<Described, Unreadable> {
     let files = if bytes.starts_with(b"#%RAML") {
         let mut files = Files::alone(bytes, beside)?;
@@ -59,7 +59,7 @@ pub fn operations(bytes: &[u8], beside: &dyn Beside) -> Result<Described, Unread
         let root = files.root();
         if !root.has("openapi") && !root.has("swagger") {
             return Err(Unreadable::new(
-                "mock sinh được từ tài liệu OpenAPI, Swagger hoặc RAML",
+                "mocks can be generated from OpenAPI, Swagger or RAML documents",
             ));
         }
         files
@@ -69,7 +69,7 @@ pub fn operations(bytes: &[u8], beside: &dyn Beside) -> Result<Described, Unread
     let mut sampler = Sampler::new(&schemas, Side::Response, false);
     let operations = api.operations.iter().map(|one| {
         let security = one.security.as_ref().or(api.security.as_ref());
-        // Một cách để trống là xác thực không bắt buộc.
+        // An empty alternative means auth is optional.
         let needs_auth =
             security.is_some_and(|ways| !ways.is_empty() && ways.iter().all(|way| !way.is_empty()));
         let body = one
@@ -186,12 +186,12 @@ fn replies<'a>(
 struct Walk<'r, 'a> {
     refs: &'r Refs<'a>,
     side: Side,
-    /// Các đích `$ref` đang mở, để schema nhắc lại chính nó không nở ra mãi.
+    /// The `$ref` targets currently open, so a self-referencing schema does not expand forever.
     open: Vec<*const Node>,
     parts: usize,
 }
 
-/// JSON Schema không còn `$ref`, viết theo đời ajv đọc được.
+/// A JSON Schema without `$ref`, written in a draft ajv can read.
 fn standalone<'a>(refs: &Refs<'a>, node: &'a Node, side: Side) -> Json {
     let mut walk = Walk {
         refs,
@@ -213,7 +213,7 @@ const SINGLE: [&str; 7] = [
 ];
 const LISTS: [&str; 3] = ["allOf", "anyOf", "oneOf"];
 const MAPS: [&str; 2] = ["properties", "patternProperties"];
-/// Chỉ để đọc, hoặc của riêng OpenAPI mà ajv không hiểu đúng.
+/// Only for reading, or specific to OpenAPI and misread by ajv.
 const DROPPED: [&str; 14] = [
     "$ref",
     "$schema",
@@ -283,7 +283,7 @@ impl<'a> Walk<'_, 'a> {
         }
     }
 
-    /// Trường chỉ server trả về thì client không bắt buộc gửi, và ngược lại.
+    /// A field only the server returns is not required from the client, and the reverse.
     fn required(&self, node: &'a Node, out: &mut Map<String, Json>) {
         let hidden = match self.side {
             Side::Request => "readOnly",
@@ -303,7 +303,7 @@ impl<'a> Walk<'_, 'a> {
     }
 }
 
-/// `nullable` và `exclusiveMinimum: true` của OpenAPI 3.0 viết lại theo JSON Schema.
+/// Rewrite OpenAPI 3.0 `nullable` and `exclusiveMinimum: true` as JSON Schema.
 fn older(node: &Node, out: &mut Map<String, Json>) {
     if node.is_on("nullable") || node.is_on("x-nullable") {
         if let Some(kind @ Json::String(_)) = out.get_mut("type") {
@@ -368,7 +368,7 @@ mod tests {
           "200": { "description": "ok", "content": { "application/json": { "schema": {
             "allOf": [{ "$ref": "#/components/schemas/Node" }, { "type": "object", "required": ["kind"], "properties": { "kind": { "enum": ["a", "b"] } } }]
           } } } },
-          "404": { "description": "không có", "content": { "application/json": { "schema": {
+          "404": { "description": "not found", "content": { "application/json": { "schema": {
             "oneOf": [{ "type": "object", "required": ["error"], "properties": { "error": { "type": "string" } } }, { "type": "string" }]
           } } } }
         }
@@ -404,7 +404,7 @@ mod tests {
         assert_eq!(body["properties"]["children"]["items"], json!({}));
         assert!(!body.to_string().contains("$ref"));
         for reply in &put.replies {
-            // Schema đã viết lại vẫn nhận giá trị mẫu dựng từ schema gốc.
+            // The rewritten schema still accepts the sample built from the original one.
             let schema = reply.schema.as_ref().unwrap().to_string();
             let files = Files::alone(schema.as_bytes(), &Alone).unwrap();
             let schemas = Schemas::new(Refs::new(&files));

@@ -1,4 +1,4 @@
-//! WS-Security và WS-Addressing mà WSDL khai bằng WS-Policy: viết sẵn vào phong bì của request.
+//! WS-Security and WS-Addressing declared by the WSDL through WS-Policy: written into the request envelope.
 
 use std::collections::{HashMap, HashSet};
 
@@ -15,22 +15,22 @@ use crate::xsd::{Name, Sources};
 const USERNAME: &str = "username";
 const PASSWORD: &str = "password";
 
-/// Đòi hỏi của WS-Policy áp lên một port.
+/// What WS-Policy demands of a port.
 #[derive(Clone, Copy, Default)]
 pub struct Policy {
     token: bool,
     digest: bool,
     timestamp: bool,
-    /// Đòi ký hoặc mã hóa phong bì, việc app không làm được.
+    /// Requires signing or encrypting the envelope, which the app cannot do.
     certificate: bool,
     addressing: bool,
 }
 
-/// Các policy đã đặt tên, để theo `wsp:PolicyReference`.
+/// Named policies, to follow `wsp:PolicyReference`.
 pub struct Policies<'a> {
     by_id: HashMap<&'a str, &'a Element>,
-    /// Có chỗ nào chỉ policy bằng tên không. Không thì không biết policy nào của binding nào, nên
-    /// xét cả file.
+    /// Whether anything refers to a policy by name. If not, which policy belongs to which binding is unknown, so
+    /// the whole file is considered.
     named: bool,
     whole: Policy,
 }
@@ -54,17 +54,17 @@ impl<'a> Policies<'a> {
         }
     }
 
-    /// Đòi hỏi tính trên cả file.
+    /// Demands computed over the whole file.
     pub fn whole(&self) -> Policy {
         self.whole
     }
 
-    /// `scopes` là port, binding, portType và service của một port.
+    /// `scopes` are the port, binding, portType and service of one port.
     pub fn of(&self, scopes: &[&'a Element]) -> Policy {
         if !self.named {
             return self.whole;
         }
-        // Service chứa mọi port, nên chỉ lấy những gì nằm thẳng trong nó.
+        // A service holds every port, so only take what sits directly in it.
         let mut waiting: Vec<&Element> = scopes
             .iter()
             .flat_map(|one| match one.name.as_str() {
@@ -93,7 +93,7 @@ impl<'a> Policies<'a> {
     }
 }
 
-/// `wsu:Id` hay `xml:id` của một policy.
+/// `wsu:Id` or `xml:id` of a policy.
 fn id_of(element: &Element) -> Option<&str> {
     element
         .attributes()
@@ -101,7 +101,7 @@ fn id_of(element: &Element) -> Option<&str> {
         .map(|(_, value)| value)
 }
 
-/// Tên những policy mà phần tử này chỉ tới, bằng `PolicyReference` hay `wsp:PolicyURIs`.
+/// Names of the policies this element refers to, through `PolicyReference` or `wsp:PolicyURIs`.
 fn references(element: &Element) -> Vec<&str> {
     let direct = (element.name == "PolicyReference").then(|| element.value("URI"));
     let listed = element
@@ -127,12 +127,12 @@ impl Policy {
         }
     }
 
-    /// Thiếu chữ ký thì thẻ UsernameToken một mình không qua được, nên để người dùng viết cả.
+    /// Without a signature a UsernameToken alone does not pass, so let the user write both.
     fn signs_in(&self) -> bool {
         self.token && !self.certificate
     }
 
-    /// Biến phải điền khi một trong các port đòi đăng nhập.
+    /// Variables to fill when one of the ports requires sign-in.
     pub fn variables(ports: &[Policy]) -> Vec<VariableDoc> {
         if !ports.iter().any(Policy::signs_in) {
             return vec![];
@@ -142,7 +142,7 @@ impl Policy {
         vec![VariableDoc::new(USERNAME, ""), password]
     }
 
-    /// Các dòng thêm vào `Header` và đoạn script chạy trước mỗi lần gửi.
+    /// Lines added to `Header` and the script that runs before each send.
     pub fn header(&self, operation: &Operation, interface: &Name, to: &str) -> (String, String) {
         let mut lines = vec![];
         let mut script = String::new();
@@ -177,28 +177,28 @@ impl Policy {
         if ports.iter().any(Policy::signs_in) {
             bundle.note(
                 "",
-                "Đã viết sẵn thẻ WS-Security UsernameToken vào Header, điền biến username và \
-                 password của collection trước khi gửi",
+                "A WS-Security UsernameToken element is already in the Header, fill in the username and \
+                password variables of the collection before sending",
             );
         }
         if ports.iter().any(|one| one.certificate) {
             bundle.note(
                 "",
-                "Dịch vụ đòi WS-Security bằng chứng chỉ hoặc SAML. App chưa ký được phong bì, hãy \
-                 viết thẻ wsse:Security vào <soapenv:Header> của request",
+                "The service requires WS-Security with a certificate or SAML. The app cannot sign the envelope, \
+                write the wsse:Security element into the <soapenv:Header> of the request",
             );
         }
         if ports.iter().any(|one| one.addressing) {
             bundle.note(
                 "",
-                "Đã viết sẵn các thẻ wsa:Action, wsa:To, wsa:MessageID theo WS-Addressing mà dịch \
-                 vụ khai",
+                "The wsa:Action, wsa:To and wsa:MessageID elements are already written, following the WS-Addressing the \
+                service declares",
             );
         }
     }
 }
 
-/// Không khai Action thì theo SOAPAction, không có nữa thì theo quy tắc đặt mặc định của W3C.
+/// Without a declared Action use SOAPAction, and failing that the W3C default rule.
 fn action(operation: &Operation, interface: &Name) -> String {
     let declared = [&operation.addressing_action, &operation.action];
     if let Some(found) = declared.into_iter().find(|one| !one.is_empty()) {

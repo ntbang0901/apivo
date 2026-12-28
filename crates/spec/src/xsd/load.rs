@@ -1,4 +1,4 @@
-//! Đọc WSDL hay WADL cùng mọi file nó `import` hay `include`, và gom các schema trong đó.
+//! Read a WSDL or WADL with every file it `import`s or `include`s, and gather their schemas.
 
 use std::collections::HashSet;
 
@@ -12,11 +12,11 @@ use crate::files::join;
 
 pub const WSDL_11: &str = "http://schemas.xmlsoap.org/wsdl/";
 pub const WSDL_20: &str = "http://www.w3.org/ns/wsdl";
-/// Mọi đời của WADL đều có chữ này trong không gian tên.
+/// Every generation of WADL has this text in its namespace.
 pub const WADL: &str = "wadl";
 
 const MOST_FILES: usize = 500;
-/// Schema chuẩn mà công cụ nào cũng nhắc tới, app đã hiểu sẵn nên không cần đọc.
+/// Standard schemas every tool references, already known to the app so there is no need to read them.
 const BUILT_IN: [&str; 2] = [
     "http://schemas.xmlsoap.org/soap/encoding/",
     "http://www.w3.org/XML/1998/namespace",
@@ -24,14 +24,14 @@ const BUILT_IN: [&str; 2] = [
 
 pub struct Loaded {
     pub document: Document,
-    /// Không gian tên của file `include` nó, cho schema không tự khai.
+    /// Namespace of the file that `include`s it, for a schema that declares none.
     pub inherited: String,
 }
 
 pub struct Sources {
-    /// File chính đứng đầu.
+    /// The root file comes first.
     pub files: Vec<Loaded>,
-    /// Những file nhắc tới mà không đọc được, kèm lý do cho người dùng.
+    /// Referenced files that could not be read, with the reason shown to the user.
     pub missing: Vec<String>,
 }
 
@@ -57,7 +57,7 @@ pub fn load(bytes: &[u8], beside: &dyn Beside) -> Result<Sources, Unreadable> {
         }
         if seen.len() > MOST_FILES {
             sources.missing.push(format!(
-                "File này nhắc tới hơn {MOST_FILES} file khác, phần còn lại bị bỏ"
+                "This file references more than {MOST_FILES} other files, the rest were skipped"
             ));
             break;
         }
@@ -93,7 +93,7 @@ impl Sources {
         schemas
     }
 
-    /// Mọi tiền tố khai ở bất cứ đâu trong các file.
+    /// Every prefix declared anywhere in the files.
     pub fn prefixes(&self) -> Vec<(String, String)> {
         let mut found = vec![];
         for file in &self.files {
@@ -110,31 +110,31 @@ impl Sources {
     }
 }
 
-/// `None` khi đó lại là file gốc `root`: hai file nhắc lẫn nhau thì không đọc nó lần nữa.
+/// `None` when that is the root file `root`: two files including each other do not read it again.
 fn read(path: &str, root: &[u8], beside: &dyn Beside) -> Result<Option<Document>, String> {
     if path.contains("://") && beside.address().is_none() {
         return Err(format!(
-            "Chưa đọc {path} vì nó ở trên mạng. Dán địa chỉ của file mô tả vào để app tải được cả file này"
+            "{path} was not read because it is on the network. Paste the address of the description file so the app can download this one too"
         ));
     }
     let bytes = beside
         .read(path)
-        .map_err(|error| format!("Không đọc được {path}: {error}"))?;
+        .map_err(|error| format!("Could not read {path}: {error}"))?;
     if bytes == root {
         return Ok(None);
     }
     xml::parse(&bytes).map(Some).map_err(|error| {
         let line = error.at.map_or(0, |(line, _)| line);
-        format!("Không đọc được {path}, dòng {line}: {error}")
+        format!("Could not read {path}, line {line}: {error}")
     })
 }
 
-/// Những file mà `file` nhắc tới.
+/// The files that `file` references.
 fn mentioned(path: &str, file: &Loaded, into: &mut Vec<Wanted>) {
     let root = &file.document.root;
     let mut all = vec![root];
     all.extend(root.descendants());
-    // Đẩy ngược để lấy ra theo đúng thứ tự trong file.
+    // Push in reverse so they come out in file order.
     for element in all.iter().rev() {
         let is_wsdl = [WSDL_11, WSDL_20].contains(&&*element.namespace);
         let location = match (element.name.as_str(), &*element.namespace) {
@@ -157,7 +157,7 @@ fn mentioned(path: &str, file: &Loaded, into: &mut Vec<Wanted>) {
     }
 }
 
-/// Không gian tên của schema chứa thẻ `include`.
+/// Namespace of the schema that holds the `include` element.
 fn including(root: &Element, include: &Element, inherited: &str) -> String {
     let mut schemas = vec![root];
     schemas.extend(root.descendants());

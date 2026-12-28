@@ -1,4 +1,4 @@
-//! Dựng XML mẫu theo schema: đúng thứ tự, đúng không gian tên, kèm lời chú ngắn cho chỗ tùy chọn.
+//! Build sample XML from a schema: right order, right namespaces, with short comments on optional spots.
 
 use quick_xml::escape::escape;
 
@@ -6,16 +6,16 @@ use super::{
     Def, Name, SOAP_ENCODING, Schemas, XSD, XSI, content::Content, owned, prefixes::Prefixes,
 };
 
-/// Kiểu tự chứa chính nó được viết ra chừng này lớp.
+/// A type that contains itself is written this many levels deep.
 const SAME_TYPE: usize = 2;
 const DEEPEST: usize = 32;
-/// Schema của hệ thống lớn sinh ra mẫu dài vô tận; chừng này là đủ để sửa tay.
+/// Schemas of large systems give endless samples; this is enough to edit by hand.
 const MOST_ELEMENTS: usize = 1500;
 const MOST_COPIES: u32 = 3;
 
 mod particle;
 
-/// Phần tử cần viết: một phần tử toàn cục của schema, hoặc một tên thẻ mang một kiểu.
+/// The element to write: a global element of the schema, or a tag name with a type.
 pub enum Shape {
     Element(Name),
     Typed { tag: String, kind: Name },
@@ -24,9 +24,9 @@ pub enum Shape {
 pub struct Sampler<'s, 'a> {
     schemas: &'s Schemas<'a>,
     pub prefixes: Prefixes,
-    /// Có viết cả những phần tử và thuộc tính không bắt buộc không.
+    /// Whether to write the optional elements and attributes too.
     fill_optional: bool,
-    /// SOAP encoding đòi mọi phần tử ghi kiểu của nó.
+    /// SOAP encoding requires every element to state its type.
     pub encoded: bool,
     out: String,
     depth: usize,
@@ -48,7 +48,7 @@ impl<'s, 'a> Sampler<'s, 'a> {
         }
     }
 
-    /// Chữ đã viết, lùi vào `depth` cấp kể từ đây.
+    /// The text written, indented `depth` levels from here.
     pub fn start(&mut self, depth: usize) {
         self.out.clear();
         self.depth = depth;
@@ -95,7 +95,7 @@ impl<'s, 'a> Sampler<'s, 'a> {
                 }
                 None => {
                     let tag = self.prefixes.qualified(&name.0, &name.1);
-                    self.comment("Schema không khai phần tử này");
+                    self.comment("The schema does not declare this element");
                     self.line(&format!("<{tag}/>"));
                 }
             },
@@ -103,7 +103,7 @@ impl<'s, 'a> Sampler<'s, 'a> {
         }
     }
 
-    /// Viết phần tử theo một khai báo `<element>`.
+    /// Write an element from an `<element>` declaration.
     fn declared(&mut self, tag: &str, def: Def<'a>) {
         self.count += 1;
         let Def { node, unit } = def;
@@ -159,7 +159,7 @@ impl<'s, 'a> Sampler<'s, 'a> {
             let attributes = self.kind_attribute(kind.clone()) + attributes;
             return self.leaf(tag, &attributes, &value);
         }
-        // Kiểu trừu tượng không dùng được trực tiếp, nên chọn một kiểu mở rộng nó và ghi rõ.
+        // An abstract type cannot be used directly, so pick one that extends it and say which.
         if def.node.value("abstract") == "true"
             && let Some(concrete) = self.schemas.concrete(kind)
         {
@@ -178,7 +178,7 @@ impl<'s, 'a> Sampler<'s, 'a> {
         };
         let same = self.open_types.iter().filter(|open| **open == kind).count();
         if same >= SAME_TYPE {
-            self.comment("Kiểu này chứa chính nó, mẫu dừng ở đây");
+            self.comment("This type contains itself, the sample stops here");
             return self.line(&format!("<{tag}{attributes}/>"));
         }
         self.open_types.push(kind);
@@ -188,7 +188,7 @@ impl<'s, 'a> Sampler<'s, 'a> {
 
     fn complex(&mut self, tag: &str, def: Def<'a>, mut attributes: String) {
         if self.depth > DEEPEST || self.count >= MOST_ELEMENTS {
-            self.comment("Mẫu dừng ở đây cho gọn");
+            self.comment("The sample stops here for brevity");
             return self.line(&format!("<{tag}{attributes}/>"));
         }
         let content = self.schemas.content(def);
@@ -227,7 +227,7 @@ impl<'s, 'a> Sampler<'s, 'a> {
         let kind = self.prefixes.qualified(&item.0, &item.1);
         attributes += &format!(" {soapenc}:arrayType=\"{kind}[1]\"");
         let array = self.kind_attribute((SOAP_ENCODING.into(), "Array".into()));
-        // Hai `xsi:type` trên một thẻ là XML hỏng, nên bỏ tên kiểu đã ghi theo khai báo.
+        // Two `xsi:type`s on one tag is broken XML, so drop the type name written from the declaration.
         if !array.is_empty() {
             let typed = format!(" {}:type=\"", self.prefixes.of(XSI));
             if let Some(start) = attributes.find(&typed) {

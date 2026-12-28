@@ -1,9 +1,9 @@
-//! Đắp phần khai riêng lên phần dùng chung, và thay `<<tham số>>`.
+//! Overlay own declarations on shared ones, and replace `<<parameter>>`.
 
 use super::words;
 use crate::read::{Node, Value};
 
-/// `own` thắng ở những chỗ cả hai cùng nói.
+/// `own` wins where both say something.
 pub(super) fn over(own: Node, base: Node) -> Node {
     let at = own.at;
     match (own.value, base.value) {
@@ -29,7 +29,7 @@ pub(super) fn over(own: Node, base: Node) -> Node {
     }
 }
 
-/// Bản sao với mọi `<<tên>>` thay bằng giá trị. Tên không có giá trị thì để nguyên và báo lại.
+/// A copy with every `<<name>>` replaced by its value. Names without a value are left and reported.
 pub(super) fn fill(node: &Node, values: &[(String, Node)], missing: &mut Vec<String>) -> Node {
     match &node.value {
         Value::Text(text) if text.contains("<<") => {
