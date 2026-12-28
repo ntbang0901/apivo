@@ -162,7 +162,7 @@ describe('đọc chữ ở luồng khác', () => {
     const reader = new Reader([`a\n  ${'x'.repeat(2 * 1024 * 1024)}`]);
     expect((await reader.outline()).ends[0]).toBe(3);
     expect(started).toHaveLength(1);
-    await vi.advanceTimersByTimeAsync(10_000);
+    await vi.advanceTimersByTimeAsync(10);
     expect(started[0]?.isStuck).toBe(true);
   });
 });

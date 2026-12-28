@@ -39,7 +39,10 @@ export function createResponder(): (question: Question) => Answer {
 const PATIENCE = 8000;
 /** Người dùng đã gõ tiếp thì lần tìm cũ chỉ được chạy thêm chừng này. */
 const GRACE = 300;
-/** Mỗi worker là một máy JavaScript riêng kèm một bản chữ, nên hỏi xong một lúc thì bỏ. */
+/**
+ * Mỗi worker là một máy JavaScript riêng kèm một bản chữ, nên hỏi xong thì bỏ. Đang tìm thì đợi thêm chừng
+ * này, vì người dùng hay gõ tiếp.
+ */
 const REST = 5000;
 /** Chữ ngắn hơn thế này thì tính dáng thụt vào ngay tại chỗ, nhanh hơn cả việc mở worker. */
 const SMALL = 1024 * 1024;
@@ -115,15 +118,14 @@ export class Reader {
     });
   }
 
+  private rest(wait: number): void {
+    clearTimeout(this.resting);
+    this.resting = setTimeout(() => this.drop(), wait);
+  }
+
   private runNext(): void {
     const job = this.running ? undefined : this.waiting.shift();
-    if (!job) {
-      if (!this.running && this.worker) {
-        clearTimeout(this.resting);
-        this.resting = setTimeout(() => this.drop(), REST);
-      }
-      return;
-    }
+    if (!job) return;
     clearTimeout(this.resting);
     this.running = job;
     this.worker ??= this.start();
@@ -133,6 +135,7 @@ export class Reader {
       clearTimeout(this.timer);
       this.running = null;
       job.resolve(data);
+      this.rest(job.question.kind === 'find' ? REST : 0);
       this.runNext();
     };
     this.stopAfter(PATIENCE, new TooSlow());
