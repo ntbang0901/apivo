@@ -2,15 +2,15 @@ import { blankCollection, blankEnvironment, blankRequest } from '../../src/state
 import { expect, test } from './app';
 
 const RECIPES = [
-  'Mã trạng thái là 200',
+  'Status code is 200',
   'Status code is one of several',
-  'Trả lời trong 500 ms',
-  'JSON có giá trị đúng',
-  'Body có chứa chữ',
-  'Server có đặt cookie',
-  'Đang chạy đúng môi trường',
-  'Có header Content-Type',
-  'JSON đúng với schema',
+  'Responds within 500 ms',
+  'JSON has the right value',
+  'Body contains some text',
+  'The server sets a cookie',
+  'The right environment is in use',
+  'Has a Content-Type header',
+  'JSON matches a schema',
 ];
 
 test('mọi mẫu kiểm tra chèn từ danh sách đều chạy được và đạt', async ({

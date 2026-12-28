@@ -19,10 +19,10 @@ async function switchTo(page: Page, name: string) {
   await switcher(page).click();
   await page.getByRole('combobox', { name: 'Find a workspace' }).fill(name);
   await page.keyboard.press('Enter');
-  await expect(switcher(page)).toHaveAccessibleName(`Đổi workspace, đang mở ${name}`);
+  await expect(switcher(page)).toHaveAccessibleName(`Switch workspace, ${name} is open`);
 }
 
-async function openPage(page: Page, name: 'Tất cả workspace' | 'Cài đặt workspace này') {
+async function openPage(page: Page, name: 'All workspaces' | 'Workspace settings') {
   await switcher(page).click();
   await page.getByRole('button', { name }).click();
 }
@@ -115,7 +115,7 @@ test('lưu trữ thì biến khỏi các danh sách, và tìm lại được', a
   const path = join(bridge.folder, 'cu');
   await bridge.call('workspace.create', { path, name: 'Dự án cũ' });
   const page = await openApp();
-  await openPage(page, 'Tất cả workspace');
+  await openPage(page, 'All workspaces');
   const table = page.getByRole('table', { name: 'Workspace' });
   await table.getByRole('button', { name: 'More actions for Dự án cũ' }).click();
   await page.getByRole('menuitem', { name: 'Archive' }).click();
@@ -141,7 +141,7 @@ test('đặt màu riêng, tải lại vẫn còn, và mỗi nền có một bả
   const accent = () =>
     page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--accent'));
   const before = await accent();
-  await openPage(page, 'Cài đặt workspace này');
+  await openPage(page, 'Workspace settings');
   await page.getByRole('radio', { name: 'Teal' }).click();
   await page.getByRole('radio', { name: 'Everyone who opens it' }).click();
   await expect
@@ -228,7 +228,7 @@ test('xóa workspace trong repo code chỉ lấy đi file của app', async ({
   await mkdir(join(workspace.path, '.git'));
   await writeFile(join(workspace.path, 'main.rs'), 'fn main() {}');
   const page = await openApp();
-  await openPage(page, 'Cài đặt workspace này');
+  await openPage(page, 'Workspace settings');
   await page.getByRole('button', { name: 'Delete workspace…' }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog).toContainText('{s1post.yaml, collections}');
@@ -270,9 +270,9 @@ test('lấy repo từ Git về rồi mở workspace nằm bên trong', async ({ 
 test('cửa sổ hẹp vẫn đủ nút, không phải kéo ngang', async ({ page, openApp }) => {
   await page.setViewportSize({ width: 880, height: 700 });
   await openApp();
-  await openPage(page, 'Cài đặt workspace này');
+  await openPage(page, 'Workspace settings');
   await expect(page.getByRole('button', { name: 'Move…' })).toBeInViewport({ ratio: 1 });
-  await openPage(page, 'Tất cả workspace');
+  await openPage(page, 'All workspaces');
   const title = page.getByRole('heading', { name: 'Workspace', exact: true });
   const create = page.getByRole('button', { name: 'Create workspace', exact: true });
   await expect(create).toBeInViewport({ ratio: 1 });

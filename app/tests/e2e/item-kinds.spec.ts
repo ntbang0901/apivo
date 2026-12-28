@@ -35,7 +35,7 @@ test('file WebSocket mở được, kéo thả, nhân đôi, xóa rồi lấy l�
   await row(page, /API cửa hàng/).click();
   await row(page, NAME).click();
   await expect(page.getByRole('combobox', { name: 'URL' })).toContainText('/gia');
-  await expect(page.getByRole('button', { name: 'Nối', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Connect', exact: true })).toBeVisible();
 
   await row(page, NAME).dragTo(page.getByRole('treeitem', { name: /^Sách/ }));
   await expect.poll(() => parentOf(workspace, id)).toBe(books);

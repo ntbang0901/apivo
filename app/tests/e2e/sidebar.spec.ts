@@ -8,7 +8,7 @@ const head = (page: Page, name: string) => sidebar(page).getByRole('button', { n
 const roots = (page: Page) => page.locator('[role="treeitem"][aria-level="1"]');
 
 async function collections({ add }: TestWorkspace) {
-  for (const name of ['Đơn hàng', 'Kho', 'Vận chuyển']) {
+  for (const name of ['Orders', 'Kho', 'Vận chuyển']) {
     await add({ kind: 'collection', ...blankCollection(name) });
   }
 }
@@ -22,7 +22,7 @@ test('ghim collection bằng ngôi sao: đứng đầu cả khi mở lại app, 
   const names = () => roots(page).locator('[class*=name]').allInnerTexts();
   await roots(page).filter({ hasText: 'Vận chuyển' }).hover();
   await page.getByRole('button', { name: 'Star Vận chuyển' }).click();
-  await expect.poll(names).toEqual(['Vận chuyển', 'Đơn hàng', 'Kho']);
+  await expect.poll(names).toEqual(['Vận chuyển', 'Orders', 'Kho']);
   // Bấm sao không mở hay gập collection.
   await expect(roots(page).filter({ hasText: 'Vận chuyển' })).toHaveAttribute(
     'aria-expanded',
@@ -30,7 +30,7 @@ test('ghim collection bằng ngôi sao: đứng đầu cả khi mở lại app, 
   );
 
   page = await openApp();
-  await expect.poll(names).toEqual(['Vận chuyển', 'Đơn hàng', 'Kho']);
+  await expect.poll(names).toEqual(['Vận chuyển', 'Orders', 'Kho']);
   // Đang lọc mà ghim thì dòng không mất.
   const filter = page.getByRole('searchbox', { name: 'Filter by name, URL, method, tag' });
   await filter.fill('kho');
@@ -43,7 +43,7 @@ test('ghim collection bằng ngôi sao: đứng đầu cả khi mở lại app, 
     .filter({ hasText: 'Vận chuyển' })
     .getByRole('button', { name: 'Starred' })
     .click();
-  await expect.poll(names).toEqual(['Đơn hàng', 'Kho', 'Vận chuyển']);
+  await expect.poll(names).toEqual(['Orders', 'Kho', 'Vận chuyển']);
 });
 
 test('mục gập mở được cùng lúc, nhớ qua lần mở sau, và đang lọc thì ghi số dòng khớp', async ({
@@ -53,19 +53,19 @@ test('mục gập mở được cùng lúc, nhớ qua lần mở sau, và đang 
 }) => {
   await fillSample(workspace, server.url);
   let page = await openApp();
-  await expect(head(page, 'Môi trường')).toHaveAttribute('aria-expanded', 'false');
-  await openSection(page, 'Môi trường');
+  await expect(head(page, 'Environments')).toHaveAttribute('aria-expanded', 'false');
+  await openSection(page, 'Environments');
   await expect(sidebar(page).getByRole('button', { name: 'Use Production' })).toBeVisible();
   await expect(page.getByRole('tree')).toBeVisible();
   const line = page.getByRole('separator', { name: 'Sidebar section height' });
   await expect(line).toHaveAttribute('aria-valuenow', '50');
 
   page = await openApp();
-  await expect(head(page, 'Môi trường')).toHaveAttribute('aria-expanded', 'true');
+  await expect(head(page, 'Environments')).toHaveAttribute('aria-expanded', 'true');
   // Bàn phím: trái là gập, phải là mở, xuống là vào danh sách.
-  await head(page, 'Môi trường').focus();
+  await head(page, 'Environments').focus();
   await page.keyboard.press('ArrowLeft');
-  await expect(head(page, 'Môi trường')).toHaveAttribute('aria-expanded', 'false');
+  await expect(head(page, 'Environments')).toHaveAttribute('aria-expanded', 'false');
   await page.getByRole('searchbox', { name: 'Filter by name, URL, method, tag' }).fill('pro');
   await expect(sidebar(page).locator('[data-section="environments"] header')).toContainText('1');
   await head(page, 'Collections').focus();

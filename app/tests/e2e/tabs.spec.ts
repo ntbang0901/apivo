@@ -119,14 +119,14 @@ test('hai tab trùng tên thì mang thêm tên folder; bản nhân đôi đóng 
 }) => {
   const { add } = workspace;
   const collection = await add({ kind: 'collection', ...blankCollection('Kho') });
-  for (const name of ['Cũ', 'Mới']) {
+  for (const name of ['Cũ', 'New']) {
     const parent = await add({ kind: 'folder', ...blankFolder(name) }, { parent: collection });
     await add({ kind: 'request', ...blankRequest({ name: 'Xem' }) }, { parent });
   }
   const page = await openApp();
   await row(page, 'Kho').click();
   await row(page, 'Cũ').click();
-  await row(page, 'Mới').click();
+  await row(page, 'New').click();
   await row(page, 'Xem').first().dblclick();
   await expect(tabs(page)).toHaveText(['GETXem']);
   await row(page, 'Xem').last().dblclick();

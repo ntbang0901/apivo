@@ -84,7 +84,7 @@ test('hộp thoại đang mở thì nhãn chỉ nằm trong hộp đó', async (
   }
   await page.keyboard.press('Escape');
   await expect(dialog).toBeVisible();
-  await jumpTo(page, 'button', 'Hủy');
+  await jumpTo(page, 'button', 'Cancel');
   await expect(dialog).toHaveCount(0);
 });
 

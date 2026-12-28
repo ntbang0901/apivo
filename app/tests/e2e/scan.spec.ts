@@ -181,7 +181,7 @@ test('quét mọi workspace, gom theo giá trị và cất một lượt', async
 
   const rows = page.getByRole('list', { name: 'Exposed secrets' }).getByRole('listitem');
   await expect(rows).toHaveCount(2);
-  await expect(page.getByText(/trong 2 workspace/)).toBeVisible();
+  await expect(page.getByText(/in 2 workspaces/)).toBeVisible();
   await expect(rows.filter({ hasText: '2 places' })).toContainText('Cửa hàng sách, Kho hai');
   await expect(page.locator('body')).not.toContainText(KEY);
   const data = await appData(join(bridge.folder, 'data'));

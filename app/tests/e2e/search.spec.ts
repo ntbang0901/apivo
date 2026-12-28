@@ -183,8 +183,8 @@ test('mở đúng chỗ kể cả nhãn, file gửi kèm và dòng nằm sâu tr
   openApp,
   workspace: { add },
 }) => {
-  const lines = Array.from({ length: 60 }, (_, index) => `dòng ${index}`);
-  lines[50] = 'dòng 50 có khóa sâu';
+  const lines = Array.from({ length: 60 }, (_, index) => `line ${index}`);
+  lines[50] = 'line 50 có khóa sâu';
   const variable = blankField({ name: 'dài', value: lines.join('\n') });
   await add({
     kind: 'environment',

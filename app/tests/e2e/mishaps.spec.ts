@@ -38,7 +38,7 @@ test('một khung hỏng thì chỉ khung đó báo lỗi, tải lại cửa s�
   await expect(page.getByText('200 OK', { exact: true })).toBeVisible();
 
   await page.unroute('**/rpc');
-  await page.getByRole('button', { name: 'Tải lại cửa sổ' }).click();
+  await page.getByRole('button', { name: 'Reload window' }).click();
   await expect(page.getByRole('listbox', { name: 'Sends', exact: true })).toBeVisible();
   await expect(page.getByText('This part ran into an error')).toBeHidden();
 });
@@ -66,7 +66,7 @@ test('tải lại cửa sổ ngay khi vừa gõ thì chữ vẫn còn', async ({
   await expect(address).toBeFocused();
   await page.keyboard.type('https://a.test/vua-go');
   const loaded = page.waitForEvent('load');
-  await run(page, 'Tải lại cửa sổ');
+  await run(page, 'Reload window');
   await loaded;
   await expect(address).toHaveText('https://a.test/vua-go');
 });

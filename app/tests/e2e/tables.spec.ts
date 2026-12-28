@@ -6,7 +6,7 @@ import { expect, test } from './app';
 import { fillSample } from './sample';
 
 const asText = (page: Page, table: string) =>
-  page.getByRole('textbox', { name: `${table} dưới dạng chữ` });
+  page.getByRole('textbox', { name: `${table} as text` });
 
 test('sửa param dưới dạng chữ: thêm dòng và tắt dòng mà không mất chữ nào', async ({
   openApp,

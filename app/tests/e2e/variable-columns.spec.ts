@@ -38,7 +38,7 @@ test('giá trị Current được gửi đi, file giữ Initial cho tới khi Pe
     await tree.getByRole('treeitem', { name: 'Cửa hàng', exact: true }).dblclick();
     await page.getByRole('tab', { name: /^Variables/ }).click();
   };
-  const current = (row: number) => page.getByRole('combobox', { name: `Current, dòng ${row}` });
+  const current = (row: number) => page.getByRole('combobox', { name: `Current, row ${row}` });
 
   await variables();
   await page.getByRole('button', { name: 'Initial and Current columns' }).click();

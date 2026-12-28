@@ -43,7 +43,7 @@ test('dán địa chỉ thì tạo request, không khớp gì thì tìm trong c�
 
   await page.keyboard.press('Meta+k');
   await page.keyboard.type(`${server.url}/echo?a=1`);
-  await expect(chosen).toHaveText(`Tạo request GET ${server.url}/echo?a=1`);
+  await expect(chosen).toHaveText(`Create request GET ${server.url}/echo?a=1`);
   await page.keyboard.press('Enter');
   await expect(page.getByRole('combobox', { name: 'URL' })).toContainText('/echo');
   await page.keyboard.press('Meta+Enter');

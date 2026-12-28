@@ -139,7 +139,7 @@ test('một chỗ hỏng trong đặc tả thì báo đúng dòng, phần còn l
   const line = text.split('\n').findIndex((one) => one.includes('hỏng')) + 1;
   await paste(page, text);
   const notes = preview(page).getByRole('region', { name: /review/ });
-  await expect(notes).toContainText(`dòng ${line}`);
+  await expect(notes).toContainText(`line ${line}`);
   await preview(page).getByRole('button', { name: 'Nhập 1 collections' }).click();
   await page.getByRole('button', { name: 'Done' }).click();
   await tree(page, /Sách/).last().click();

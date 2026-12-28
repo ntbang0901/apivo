@@ -207,7 +207,7 @@ test('thêm dòng kiểm tra từ một giá trị, chạy được ngay và ho�
   await get(page, `${server.url}/books`);
   await body(page).getByText('"id": 1001').getByText('1001').click();
   await page.getByRole('button', { name: 'Actions at the cursor' }).click();
-  await menuItem(page, 'Kiểm tra giá trị này').click();
+  await menuItem(page, 'Check this value').click();
   await expect(page.getByText('Added 1 row to the Checks table')).toBeVisible();
   await expect(page.getByRole('menu')).toHaveCount(0);
   await page.keyboard.press('Meta+Enter');
@@ -243,7 +243,7 @@ test('lưu ra file: body gốc, bản đang lọc và cả response kèm header'
   expect(await save('Formatted body…', 'báo cáo.json', at('dep.json'))).toBe(
     '{\n    "total": 3\n}',
   );
-  const whole = await save('Cả response, gồm header…', 'báo cáo.http', at('ca.http'));
+  const whole = await save('Whole response with headers…', 'báo cáo.http', at('ca.http'));
   expect(whole).toMatch(/^HTTP\/1\.1 200 OK\r\n[\s\S]*content-type: application\/json/i);
   expect(whole.endsWith('\r\n\r\n{"total":3}')).toBe(true);
 
@@ -331,9 +331,9 @@ test('giá trị không có đường dẫn thì chép và lưu được, còn v
     await expect(menuItem(page, 'Copy value')).toBeVisible();
     await expect(menuItem(page, 'Save to variable…')).toBeVisible();
     for (const name of [
-      'Chép đường dẫn',
-      'Lọc theo đường dẫn này',
-      'Kiểm tra giá trị này',
+      'Copy path',
+      'Filter by this path',
+      'Check this value',
       'Check this field is always there',
     ]) {
       await expect(menuItem(page, name)).toBeHidden();

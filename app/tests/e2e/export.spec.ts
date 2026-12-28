@@ -48,7 +48,7 @@ async function givePath(page: Page, path: string): Promise<void> {
 
 async function exportFromTree(page: Page, name: RegExp): Promise<void> {
   await tree(page, name).first().click({ button: 'right' });
-  await page.getByRole('menuitem', { name: 'Xuất…' }).click();
+  await page.getByRole('menuitem', { name: 'Export…' }).click();
 }
 
 const target = (bridge: Bridge, name: string) => join(bridge.folder, name);
@@ -135,8 +135,8 @@ test('xuất toàn bộ dữ liệu từ Cài đặt rồi nhập vào workspace
   await page.getByTestId('editor').getByRole('button', { name: 'Data', exact: true }).click();
 
   for (const [button, name] of [
-    ['Sao lưu…', 'sao-luu.zip'],
-    ['Xuất…', 'dump.zip'],
+    ['Back up…', 'sao-luu.zip'],
+    ['Export…', 'dump.zip'],
   ] as const) {
     await page.getByRole('button', { name: button, exact: true }).click();
     const dialog = page.getByRole('dialog', { name: 'Export all data' });
@@ -299,7 +299,7 @@ test('xuất một môi trường từ menu của nó, giá trị bí mật ở 
   await page.getByRole('button', { name: 'Máy thật', exact: true }).first().click({
     button: 'right',
   });
-  await page.getByRole('menuitem', { name: 'Xuất…' }).click();
+  await page.getByRole('menuitem', { name: 'Export…' }).click();
   const dialog = page.getByRole('dialog', { name: 'Export “Máy thật”' });
   await expect(dialog.getByText('Máy thật.postman_environment.json')).toBeVisible();
   const file = target(bridge, 'moi-truong.json');
@@ -336,7 +336,7 @@ test('xuất biến toàn cục từ menu rồi kéo file vào workspace khác �
   await page.getByRole('button', { name: 'Globals', exact: true }).first().click({
     button: 'right',
   });
-  await page.getByRole('menuitem', { name: 'Xuất…' }).click();
+  await page.getByRole('menuitem', { name: 'Export…' }).click();
   const dialog = page.getByRole('dialog', { name: 'Export “Biến toàn cục”' });
   await expect(dialog.getByText('Cửa hàng sách.postman_globals.json')).toBeVisible();
   const file = target(bridge, 'toan-cuc.json');

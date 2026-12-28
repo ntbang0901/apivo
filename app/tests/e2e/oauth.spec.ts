@@ -122,7 +122,7 @@ test('token sắp hết hạn thì tự làm mới, hai mươi request cùng lú
 
   provider.expiresIn = 3600;
   const { doc } = await workspace.call('item.read', { id: me });
-  if (doc.kind !== 'request') throw new Error('đọc nhầm phần tử');
+  if (doc.kind !== 'request') throw new Error('đọc nhầm items');
   const { kind: _, ...request } = doc;
   const sent = await Promise.all(
     Array.from({ length: 20 }, (_, at) =>
@@ -135,7 +135,9 @@ test('token sắp hết hạn thì tự làm mới, hai mươi request cùng lú
   expect(sent.map(({ response }) => response?.status)).toEqual(Array(20).fill(200));
   expect(provider.grants()).toEqual(['authorization_code', 'refresh_token']);
   await expect(
-    page.getByText(/^Còn 5\d phút$|^Còn 60 phút$/).filter({ visible: true }),
+    page
+      .getByText(/^5\d minutes left$|^59 minutes left$|^60 minutes left$/)
+      .filter({ visible: true }),
   ).toBeVisible();
 });
 

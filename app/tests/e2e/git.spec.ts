@@ -85,9 +85,9 @@ test('workspace nằm trong repo code: xem đổi theo mục, commit chỉ lấy
   ).toBeVisible();
   await expect(page.getByRole('region', { name: 'Compare versions' })).toContainText('X-Trace');
 
-  await commitAll(page, 'Thêm header X-Trace');
+  await commitAll(page, 'Add a header X-Trace');
   const touched = git(repo, 'show', '--name-only', '--format=%s', 'HEAD').trim().split('\n');
-  expect(touched[0]).toBe('Thêm header X-Trace');
+  expect(touched[0]).toBe('Add a header X-Trace');
   expect(touched.slice(2).every((file) => file.startsWith('api/collections/'))).toBe(true);
   expect(git(repo, 'status', '--porcelain')).toBe('A  ghi-chu.txt\n M main.py\n');
 });
@@ -107,7 +107,7 @@ test('hai máy sửa cùng request: khác phần thì tự ghép, cùng phần t
   const page = await openApp();
   await page.getByRole('button', { name: 'Git', exact: true }).click();
   await page.getByRole('button', { name: 'Initialize Git' }).click();
-  await commitAll(page, 'Bắt đầu');
+  await commitAll(page, 'Start');
   await page.getByRole('button', { name: 'Add a remote…' }).click();
   await page.getByRole('dialog').getByRole('textbox').fill(remote);
   await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click();
@@ -128,7 +128,7 @@ test('hai máy sửa cùng request: khác phần thì tự ghép, cùng phần t
 
   await colleague('/echo', '/echo?tu=dong-nghiep');
   await app.change({ method: 'PUT' });
-  await commitAll(page, 'Đổi method');
+  await commitAll(page, 'Đổi methods');
   await page.getByRole('button', { name: 'Pull', exact: true }).click();
   await expect(page.getByText('Merged 1 item changed on both sides')).toBeVisible();
   expect(await app.read()).toMatchObject({

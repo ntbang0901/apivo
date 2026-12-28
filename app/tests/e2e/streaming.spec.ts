@@ -47,7 +47,7 @@ test('sự kiện hiện ngay khi về, lọc và mở được, dừng thì scr
   await expect(page.getByText(/^You stopped at/)).toBeVisible();
   // Đang lọc và xem gì thì nhận xong vẫn còn đó.
   await expect(detail).toContainText('45003');
-  await page.getByRole('tab', { name: 'Kết quả test 1/1' }).click();
+  await page.getByRole('tab', { name: 'Test results 1/1' }).click();
   await expect(page.getByText('đã nhận tin đầu')).toBeVisible();
 
   const sends = await workspace.call('history.list', {});
@@ -162,7 +162,7 @@ test('response bắt đầu về lúc đang ở workspace khác thì quay lại 
     await switcher.click();
     await page.getByRole('combobox', { name: 'Find a workspace' }).fill(name);
     await page.keyboard.press('Enter');
-    await expect(switcher).toHaveAccessibleName(`Đổi workspace, đang mở ${name}`);
+    await expect(switcher).toHaveAccessibleName(`Switch workspace, ${name} is open`);
   };
   await sendNew(page, `${server.url}/mot-tin-tre`);
   await expect.poll(() => [...server.open]).toEqual(['/mot-tin-tre']);

@@ -23,7 +23,7 @@ test('bấm đúp vào nút mở hộp thoại thì hộp thoại còn đó, b�
 }) => {
   const page = await openApp();
   await page.keyboard.press('Meta+Comma');
-  await page.getByTestId('editor').getByRole('button', { name: 'Dữ liệu' }).click();
+  await page.getByTestId('editor').getByRole('button', { name: 'Data' }).click();
   await page.getByRole('button', { name: 'Export settings…' }).dblclick();
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
@@ -57,7 +57,7 @@ test.describe('cửa sổ 880 px phóng 150%', () => {
     await page.keyboard.press('Meta+Enter');
     await expect(head(page).getByRole('button', { name: /^200/ })).toBeVisible();
 
-    for (const name of ['Cookies', 'Kết quả test', 'Mạng']) {
+    for (const name of ['Cookies', 'Test results', 'Network']) {
       await openSection(page, name);
       await expect(folded(page, name)).toBeInViewport({ ratio: 1 });
     }
@@ -239,7 +239,7 @@ test('trang cài đặt không cuộn ngang dù đường dẫn dài và khung h
   const page = await openApp();
   await page.setViewportSize({ width: 960, height: 640 });
   await page.keyboard.press('Meta+Comma');
-  for (const name of ['Phím tắt', 'Dữ liệu']) {
+  for (const name of ['Shortcuts', 'Data']) {
     await page.getByTestId('editor').getByRole('button', { name, exact: true }).click();
     await expect(
       page.getByTestId('editor').getByRole('heading', { name, exact: true }),

@@ -40,7 +40,7 @@ async function startShop() {
     const file = files.get(path);
     if (file !== undefined) return void response.end(file);
     calls.push({ path, headers: request.headers, body: Buffer.concat(chunks).toString() });
-    const [type, content] = answers[path] ?? ['text/plain', 'không có'];
+    const [type, content] = answers[path] ?? ['text/plain', 'none'];
     response.writeHead(answers[path] ? 200 : 404, { 'content-type': type }).end(content);
   });
   await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
@@ -126,9 +126,9 @@ async function expectAllPassed(page: Page, count: number): Promise<void> {
 }
 
 withShop('dán địa chỉ WSDL, nhập rồi gửi được lời gọi SOAP', async ({ openApp, shop }) => {
-  const wsdl = await fixture('spec/tests/fixtures/wsdl/kho.wsdl');
+  const wsdl = await fixture('spec/tests/fixtures/wsdl/warehouse.wsdl');
   shop.files.set('/ws/kho.wsdl', wsdl.replaceAll('http://kho.example:8080', shop.url));
-  for (const name of ['types.xsd', 'ma.xsd']) {
+  for (const name of ['types.xsd', 'codes.xsd']) {
     shop.files.set(`/ws/xsd/${name}`, await fixture(`spec/tests/fixtures/wsdl/xsd/${name}`));
   }
   const page = await openApp();
@@ -191,7 +191,7 @@ withShop(
     await unfold(page, /Kho hàng 📦/, /Người mua/);
     await send(page, /Đăng nhập/);
     await expectAllPassed(page, 2);
-    await unfold(page, /Đơn hàng/);
+    await unfold(page, /Orders/);
     await send(page, /Tạo đơn/);
     await expectAllPassed(page, 3);
     expect(shop.calls.at(-1)?.headers).toMatchObject({ authorization: 'Bearer phien-9' });

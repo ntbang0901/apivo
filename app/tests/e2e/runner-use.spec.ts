@@ -117,7 +117,7 @@ test('chạy lại dùng môi trường của lần đó, dù app đã sang môi
     await page.getByRole('button', { name: /^Environment: / }).click();
     const picker = page.getByRole('dialog', { name: 'Choose environment' });
     await picker.getByRole('button', { name, exact: true }).click();
-    await expect(button(page, `Môi trường: ${name}`)).toBeVisible();
+    await expect(button(page, `Environment: ${name}`)).toBeVisible();
   };
   await use('Try');
   await openSetup(page);
@@ -207,7 +207,7 @@ test('số gõ quá tay được giữ trong khoảng chạy được', async ({
   await put(workspace, id, 'A', `${server.url}/books`);
   const page = await openApp();
   await openSetup(page);
-  for (const name of ['Nghỉ giữa hai request', 'Cách nhau']) {
+  for (const name of ['Delay between requests', 'Wait between']) {
     await page.getByLabel(name).fill('99999999999');
     await expect(page.getByLabel(name)).toHaveValue('3600000');
   }

@@ -10,7 +10,7 @@ test('collection dùng cách mã hóa URL cũ, request bên ngoài vẫn gửi t
   const collection = await workspace.add({ kind: 'collection', name: 'API cũ' } as never);
   const request = (name: string) =>
     ({ kind: 'request', name, method: 'GET', url: `${server.url}${TYPED}` }) as never;
-  await workspace.add(request('Tìm trong collection'), { parent: collection } as never);
+  await workspace.add(request('Tìm trong collections'), { parent: collection } as never);
   const other = await workspace.add({ kind: 'collection', name: 'API mới' } as never);
   await workspace.add(request('Tìm bên ngoài'), { parent: other } as never);
   const page = await openApp();
@@ -26,7 +26,7 @@ test('collection dùng cách mã hóa URL cũ, request bên ngoài vẫn gửi t
 
   const tree = page.getByRole('tree', { name: 'Collections' });
   await tree.getByRole('treeitem', { name: /API cũ/ }).click();
-  await tree.getByRole('treeitem', { name: /Tìm trong collection/ }).click();
+  await tree.getByRole('treeitem', { name: /Tìm trong collections/ }).click();
   await page.getByRole('button', { name: 'Send', exact: true }).click();
   await expect.poll(() => server.received.at(-1)?.path).toBe('/?q=a%28b%29%2Ac%25zz');
 

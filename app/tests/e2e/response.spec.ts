@@ -157,7 +157,7 @@ test('console 5.000 dòng vẫn mượt và không lộ bí mật trong URL', as
 
   const search = page.getByRole('searchbox', { name: 'Search the console' });
   const startedAt = Date.now();
-  await search.fill('dòng 2500');
+  await search.fill('line 2500');
   await expect(log.locator('[data-entry]')).toHaveCount(1);
   expect(Date.now() - startedAt).toBeLessThan(1000);
 

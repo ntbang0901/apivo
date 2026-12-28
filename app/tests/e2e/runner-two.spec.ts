@@ -21,7 +21,7 @@ test('chuyển tab đã cuộn sang khung khác thì danh sách kết quả vẫ
   await tab.dblclick();
   await page.getByRole('button', { name: 'Run 80 requests' }).click();
   await expect(page.getByText('80/80 request')).toBeVisible();
-  const list = page.getByRole('listbox', { name: 'Kết quả từng request' });
+  const list = page.getByRole('listbox', { name: 'Results by request' });
   /** Vị trí cuộn và số dòng đang thật sự nằm trong khung nhìn. */
   const seen = () =>
     list.evaluate((box) => {
@@ -109,7 +109,7 @@ test('hai lần chạy ở hai tab, đổi tab liên tục thì khung kết qu�
   for (const name of ['Một', 'Hai']) {
     await page.getByRole('treeitem', { name, exact: true }).click({ button: 'right' });
     await page.getByRole('menuitem', { name: 'Run…' }).click();
-    await page.getByRole('tab', { name: new RegExp(`Chạy ${name}`) }).dblclick();
+    await page.getByRole('tab', { name: new RegExp(`Run ${name}`) }).dblclick();
     await page.getByRole('button', { name: 'Run 30 requests' }).filter({ visible: true }).click();
     // Rời đi trước khi kết quả kịp đọc xong.
     await page.getByRole('treeitem', { name: 'Một', exact: true }).dblclick();
@@ -119,8 +119,8 @@ test('hai lần chạy ở hai tab, đổi tab liên tục thì khung kết qu�
   const blank: string[] = [];
   const look = async (when: string) => {
     for (const [role, name] of [
-      ['listbox', 'Kết quả từng request'],
-      ['region', 'Tổng kết'],
+      ['listbox', 'Results by request'],
+      ['region', 'Summary'],
     ] as const) {
       const shown = page.getByRole(role, { name }).filter({ visible: true });
       const box = (await shown.count()) === 1 ? await shown.boundingBox() : null;
@@ -133,7 +133,7 @@ test('hai lần chạy ở hai tab, đổi tab liên tục thì khung kết qu�
   };
   for (let turn = 0; turn < 40; turn += 1) {
     const name = turn % 2 ? 'Một' : 'Hai';
-    await page.getByRole('tab', { name: new RegExp(`Chạy ${name}`) }).click();
+    await page.getByRole('tab', { name: new RegExp(`Run ${name}`) }).click();
     if (turn % 7 === 0) await page.setViewportSize({ width: turn % 14 ? 1280 : 900, height: 720 });
     await page.waitForTimeout(turn % 3 === 0 ? 120 : 10);
     await look(`lượt ${turn}`);

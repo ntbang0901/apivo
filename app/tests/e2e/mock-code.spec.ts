@@ -16,7 +16,7 @@ const button = (page: Page, name: string | RegExp) =>
 const section = (page: Page, name: string | RegExp) =>
   page.getByRole('tab', { name }).filter(shown).first();
 const editor = (page: Page, file = 'default.js') =>
-  page.getByRole('textbox', { name: `Code của ${file}` });
+  page.getByRole('textbox', { name: `Code of ${file}` });
 
 const order = { khach: 'Lan 🌷', tong: 120 };
 
@@ -83,7 +83,7 @@ async function openMocks(page: Page) {
 }
 
 /** Dựng mock code từ collection qua hộp "Mock mới", trả URL của nó. */
-async function build(page: Page, answers: 'Code đơn giản' | 'Code có dữ liệu') {
+async function build(page: Page, answers: 'Simple code' | 'Code with data') {
   await openMocks(page);
   await button(page, 'New mock…').click();
   await page.getByRole('radio', { name: answers }).click();
@@ -109,7 +109,7 @@ test('từ collection ra mock nhớ được đơn, thiếu trường thì kể 
 }) => {
   await shop(workspace);
   const page = await openApp();
-  const url = await build(page, 'Code có dữ liệu');
+  const url = await build(page, 'Code with data');
 
   const made = await request.post(`${url}/orders`, { data: order });
   expect(made.status()).toBe(201);
@@ -260,7 +260,7 @@ test('collection đổi thì code chưa sửa tự cập nhật, code đã sửa
 }) => {
   const { listed } = await shop(workspace);
   const page = await openApp();
-  const url = await build(page, 'Code đơn giản');
+  const url = await build(page, 'Simple code');
   await expect.poll(() => text(request, `${url}/orders`)).toContain('An');
 
   const change = async (name: string) => {
@@ -280,15 +280,15 @@ test('collection đổi thì code chưa sửa tự cập nhật, code đã sửa
   await expect.poll(() => text(request, `${url}/orders`)).toContain('Bình');
 
   await section(page, 'Code').click();
-  await retype(page, (code) => code.replace('Bình', 'Của tôi'));
-  await expect.poll(() => text(request, `${url}/orders`)).toContain('Của tôi');
+  await retype(page, (code) => code.replace('Bình', 'Mine'));
+  await expect.poll(() => text(request, `${url}/orders`)).toContain('Mine');
   await change('Cường');
   const warned = page.getByText(/^The collection changed, but you edited the code/);
   await expect(warned).toBeVisible();
   await button(page, 'Review differences').click();
   const dialog = page.getByRole('dialog', { name: 'The source changed' });
   await expect(dialog).toContainText('Cường');
-  await expect(dialog).toContainText('Của tôi');
+  await expect(dialog).toContainText('Mine');
   await expect(dialog.locator('.cm-scroller')).toHaveCSS('font-family', /mono/i);
   await page.keyboard.press('Escape');
   const file = join(workspace.path, 'mocks/don-hang/default.js');
@@ -310,7 +310,7 @@ test('collection đổi thì code chưa sửa tự cập nhật, code đã sửa
 test('mỗi phiên một state, mở lại app vẫn còn', async ({ openApp, workspace, request }) => {
   await shop(workspace);
   let page = await openApp();
-  const url = await build(page, 'Code có dữ liệu');
+  const url = await build(page, 'Code with data');
   await section(page, 'Settings').click();
   await page.getByRole('switch', { name: /Keep separate state per session/ }).click();
   await page.keyboard.press('Meta+s');
@@ -470,7 +470,7 @@ test('chèn so khớp một request đã lưu, code trả đúng ví dụ của 
 }) => {
   await shop(workspace);
   const page = await openApp();
-  const url = await build(page, 'Code đơn giản');
+  const url = await build(page, 'Simple code');
   await section(page, 'Code').click();
   await editor(page).fill('module.exports = (req, res) => {\n\n};');
   // Đặt con trỏ vào dòng trống giữa hàm.
@@ -536,7 +536,7 @@ test('state nhiều nghìn khóa vẫn mở nhanh, tìm, sửa bằng bàn phím
   await expect(rows.first()).toContainText('khóa 10');
   await find.press('Tab');
   await page.keyboard.press('Tab');
-  await button(page, 'Sửa khóa 10').focus();
+  await button(page, 'Edit key khóa 10').focus();
   await page.keyboard.press('Enter');
   const box = page.getByRole('textbox', { name: 'JSON value' });
   await expect(box).toBeFocused();

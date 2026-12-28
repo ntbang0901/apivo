@@ -57,7 +57,7 @@ async function lockedVault(bridge: Bridge, domains: string[] = []): Promise<void
 }
 
 async function unlock(page: Page): Promise<void> {
-  const ask = dialog(page, 'Mở khóa két');
+  const ask = dialog(page, 'Unlock the vault');
   await ask.getByLabel('Vault password').fill(PASSWORD);
   await page.keyboard.press('Enter');
   await expect(ask).toHaveCount(0);
@@ -98,7 +98,7 @@ test('ba vòng hai luồng: câu hỏi và két mỗi thứ hỏi một lần, c
   await openSetup(page, 'Kho');
 
   await button(page, 'Run 1 request').click();
-  const ask = dialog(page, 'Điền trước khi chạy');
+  const ask = dialog(page, 'Fill in before running');
   await ask.getByRole('textbox', { name: 'Mã OTP' }).fill('482913');
   expect(server.received).toHaveLength(0);
   await ask.getByRole('button', { name: 'Run' }).click();
@@ -141,7 +141,7 @@ test('request đăng nhập ở collection khác có câu hỏi: ba vòng hỏi 
   server,
 }) => {
   server.files.set('/dang-nhap', '{"token":"tk-1"}');
-  const accounts = await collection(workspace, 'Tài khoản');
+  const accounts = await collection(workspace, 'Accounts');
   const login = await put(workspace, accounts, {
     name: 'Đăng nhập',
     url: `${server.url}/dang-nhap`,
@@ -158,7 +158,7 @@ test('request đăng nhập ở collection khác có câu hỏi: ba vòng hỏi 
   await openSetup(page, 'Kho');
 
   await button(page, 'Run 1 request').click();
-  const ask = dialog(page, 'Điền cho “Đăng nhập”');
+  const ask = dialog(page, 'Fill in for “Đăng nhập”');
   await ask.getByRole('textbox', { name: 'Mã OTP' }).fill('112233');
   expect(server.received).toHaveLength(0);
   await ask.getByRole('button', { name: 'Send' }).click();
@@ -188,7 +188,7 @@ test('môi trường thật: thôi ở hộp xác nhận thì server không nh�
   await openSetup(page, 'Kho');
 
   await button(page, 'Run 1 request').click();
-  const ask = dialog(page, 'Chạy trong Thật?');
+  const ask = dialog(page, 'Run in Thật?');
   await expect(ask).toContainText('About to send 2 requests, iterations: 2.');
   await expect(ask.getByRole('textbox', { name: 'Code' })).toBeFocused();
   await page.keyboard.press('Escape');
@@ -228,7 +228,7 @@ test('két chặn máy chưa ghi: cho phép ngay ở dòng lỗi rồi dòng đ�
   const { host } = new URL(server.url);
   await expect(detail(page).getByRole('button', { name: 'Open in the vault' })).toBeVisible();
   await detail(page)
-    .getByRole('button', { name: `Cho phép ${host} rồi chạy lại dòng này` })
+    .getByRole('button', { name: `Allow ${host} and rerun this row` })
     .click();
   await expect(results(page).getByRole('option', { name: /^Đạt|200/ })).toBeVisible();
   expect(sentValue(server.received.at(-1)?.headers['x-khoa'])).toBe(VALUE);
@@ -255,7 +255,7 @@ test('script gặp két khóa: cất câu hỏi bằng Escape, không mở thì 
   await openSetup(page, 'Kho');
   await button(page, 'Run 1 request').click();
   await button(page, 'Always allow for this collection').click();
-  const ask = dialog(page, 'Mở khóa két');
+  const ask = dialog(page, 'Unlock the vault');
   await expect(ask).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(ask).toHaveCount(0);
@@ -299,8 +299,8 @@ test('lệnh cho CI chạy được bằng s1post thật với đúng những bi
   await prepare(workspace, shop);
   const page = await openApp();
   await openSetup(page, 'Kho');
-  await button(page, 'Lệnh cho CI').click();
-  const shown = dialog(page, 'Lệnh cho CI');
+  await button(page, 'Command for CI').click();
+  const shown = dialog(page, 'Command for CI');
   const command = (await shown.locator('pre').textContent()) ?? '';
   await expect(shown).toContainText('M__OTP (Mã OTP)');
   await expect(shown).toContainText('The machine needs a vault with these items: Khóa.');

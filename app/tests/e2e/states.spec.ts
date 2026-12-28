@@ -205,7 +205,7 @@ for (const theme of THEMES) {
       await page.keyboard.press('Meta+t');
       await away(page);
       const search = page.getByRole('button', { name: 'Search requests, commands, settings' });
-      distinct('ô tìm trên thanh đầu', {
+      distinct('ô tìm of thanh đầu', {
         nghỉ: await look(search),
         rê: await hovered(page, search),
         'bàn phím': await tabbed(page, search),
@@ -237,13 +237,13 @@ for (const theme of THEMES) {
 
       const env = page.getByRole('button', { name: /^Environment:/ });
       const variables = page.getByRole('button', { name: 'Request variables' });
-      await grounds(page, 'ô môi trường', [
+      await grounds(page, 'ô environments', [
         [await hovered(page, env), token('selected')],
         [await hovered(page, variables), token('selected')],
       ]);
       // Hai nửa có vòng riêng, Tab dừng hai lần.
-      await ringed(page, 'nửa chọn môi trường', await tabbed(page, env));
-      await ringed(page, 'nửa biến', await tabbed(page, variables));
+      await ringed(page, 'nửa chọn environments', await tabbed(page, env));
+      await ringed(page, 'nửa variables', await tabbed(page, variables));
 
       const rail = page.getByRole('navigation', { name: 'Main sections' });
       const items = rail.getByRole('button', { name: 'Items', exact: true });
@@ -275,7 +275,7 @@ for (const theme of THEMES) {
         chọn: await look(row('Một')),
         'chọn và rê': await hovered(page, row('Một')),
       };
-      await grounds(page, 'dòng cây', [
+      await grounds(page, 'line cây', [
         [chosen['không chọn'], 'none'],
         [chosen.rê, token('hover')],
         [chosen.chọn, token('selected')],
@@ -316,7 +316,7 @@ for (const theme of THEMES) {
       const pointed = await look(plain);
       await remove.hover();
       const danger = await look(remove);
-      await grounds(page, 'dòng menu', [
+      await grounds(page, 'line menu', [
         [resting, 'none'],
         [pointed, token('hover')],
         [danger, token('danger-fill')],
@@ -325,7 +325,7 @@ for (const theme of THEMES) {
       // Đi phím tới cùng ra màu như rê.
       await away(page);
       await plain.focus();
-      await grounds(page, 'dòng menu đi phím', [[await look(plain), token('hover')]]);
+      await grounds(page, 'line menu đi phím', [[await look(plain), token('hover')]]);
       await page.keyboard.press('Escape');
 
       const line = page.getByRole('separator', { name: 'Sidebar size' });
@@ -373,8 +373,8 @@ for (const theme of THEMES) {
         'bấm giữ': await pressed(page, start),
         'bàn phím': await tabbed(page, start),
       };
-      distinct('dòng trang chủ', home);
-      await grounds(page, 'dòng trang chủ', [
+      distinct('line trang chủ', home);
+      await grounds(page, 'line trang chủ', [
         [home.rê, token('hover')],
         [home['bấm giữ'], token('selected')],
       ]);

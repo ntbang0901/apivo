@@ -144,7 +144,7 @@ test('chọn nhãn thì chỉ chạy request mang nhãn, bốn vòng cùng lúc 
   const names = Array.from({ length: 24 }, (_, index) => `sách-${index}`);
   await writeFile(join(workspace.path, 'nhieu.csv'), `ten\n${names.join('\n')}\n`);
   const { doc, revision } = await workspace.call('item.read', { id: find });
-  if (doc.kind !== 'request') throw new Error('phải là request');
+  if (doc.kind !== 'request') throw new Error('phải là requests');
   const check =
     "pm.test('Đúng tên của vòng này', () => pm.expect(pm.response.json().url).to.include(encodeURIComponent(ten)));";
   await workspace.call('item.save', {
@@ -239,7 +239,7 @@ test('xuất rồi mở lại: JUnit có đúng phép hỏng, JSON nhập lại 
   const page = await openApp();
   await page.getByRole('treeitem', { name: 'Kho sách' }).dblclick();
   await page.keyboard.press('Meta+k');
-  await page.keyboard.type('Xem các lần chạy collection');
+  await page.keyboard.type('Show collection runs');
   await page.keyboard.press('Enter');
   const runs = page.getByRole('listbox', { name: 'Runs' }).getByRole('option');
   await expect(runs).toHaveCount(2);

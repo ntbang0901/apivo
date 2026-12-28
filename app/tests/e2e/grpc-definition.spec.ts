@@ -21,7 +21,7 @@ async function protos(folder: string): Promise<string> {
 }
 
 const definition = (page: Page) => page.getByRole('region', { name: 'Protobuf definition' });
-const listed = (page: Page, name: 'File định nghĩa' | 'Đường import') =>
+const listed = (page: Page, name: 'Definition files' | 'Import paths') =>
   definition(page).getByRole('list', { name }).getByRole('listitem');
 
 async function openDefinition(page: Page): Promise<void> {
@@ -47,10 +47,10 @@ test('dùng thư mục tại chỗ, rồi đặt cho cả collection và hoàn t
   const url = server.host;
   const page = await openSaved({ workspace, openApp }, { name: 'Tại chỗ', url });
   await openDefinition(page);
-  await add(page, 'Thêm thư mục…', join(source, 'api'), 'Dùng tại chỗ');
-  await add(page, 'Thêm thư mục import…', join(source, 'vendor'), 'Dùng tại chỗ');
-  await expect(listed(page, 'File định nghĩa')).toContainText([OUTSIDE_HINT]);
-  await expect(listed(page, 'Đường import')).toHaveCount(2);
+  await add(page, 'Add folder…', join(source, 'api'), 'Use in place');
+  await add(page, 'Add import folder…', join(source, 'vendor'), 'Use in place');
+  await expect(listed(page, 'Definition files')).toContainText([OUTSIDE_HINT]);
+  await expect(listed(page, 'Import paths')).toHaveCount(2);
   await chooseMethod(page, 'Echo');
   await tab(page, /^Message/).click();
   await page.keyboard.press('Meta+Enter');
@@ -61,7 +61,7 @@ test('dùng thư mục tại chỗ, rồi đặt cho cả collection và hoàn t
   await page.getByRole('button', { name: 'Use for the whole collection' }).click();
   await expect(definition(page)).toContainText('Use the files of Cửa hàng');
   await page.getByRole('button', { name: 'Undo' }).click();
-  await expect(listed(page, 'File định nghĩa')).toHaveCount(1);
+  await expect(listed(page, 'Definition files')).toHaveCount(1);
   server.stop();
 });
 
@@ -74,20 +74,20 @@ test('chép đè file đã sửa thì hỏi trước, thôi thì giữ nguyên b
   const file = join(source, 'api/shop.proto');
   const page = await openSaved({ workspace, openApp }, { name: 'Chép đè', url: '127.0.0.1:1' });
   await openDefinition(page);
-  await add(page, 'Thêm file…', file, 'Chép vào workspace');
-  await expect(listed(page, 'File định nghĩa')).toHaveCount(1);
-  const [kept] = await listed(page, 'File định nghĩa').allInnerTexts();
+  await add(page, 'Add file…', file, 'Copy into workspace');
+  await expect(listed(page, 'Definition files')).toHaveCount(1);
+  const [kept] = await listed(page, 'Definition files').allInnerTexts();
   const copy = join(workspace.path, String(kept).trim());
   const before = await readFile(copy, 'utf8');
 
   await writeFile(file, before.replace('rpc Echo(Order)', 'rpc Repeat(Order)'));
   const conflicts = page.getByRole('dialog', { name: 'Overwrite 1 file in the workspace?' });
-  await add(page, 'Thêm file…', file, 'Chép vào workspace');
+  await add(page, 'Add file…', file, 'Copy into workspace');
   await conflicts.getByRole('button', { name: 'Cancel' }).click();
   await expect(conflicts).toHaveCount(0);
   expect(await readFile(copy, 'utf8')).toBe(before);
 
-  await add(page, 'Thêm file…', file, 'Chép vào workspace');
+  await add(page, 'Add file…', file, 'Copy into workspace');
   await conflicts.getByRole('button', { name: 'Overwrite' }).click();
   await expect.poll(() => readFile(copy, 'utf8')).toContain('rpc Repeat(Order)');
 });
@@ -102,7 +102,7 @@ test('kéo file .proto vào thì chép vào workspace', async ({ openApp, worksp
     return transfer;
   });
   await definition(page).dispatchEvent('drop', { dataTransfer: data });
-  await expect(listed(page, 'File định nghĩa')).toContainText(['kho.proto']);
+  await expect(listed(page, 'Definition files')).toContainText(['kho.proto']);
   await methodBox(page).click();
   await expect(page.getByRole('option', { name: /^Lay/ })).toBeVisible();
 });

@@ -83,7 +83,7 @@ test('server-sent events hiện thành danh sách, lọc theo loại và mở ch
 
   await page.getByRole('searchbox', { name: 'Search events' }).fill('chào');
   await expect(page.getByText('1 of 5 events')).toBeVisible();
-  await readAs(page, 'Gốc');
+  await readAs(page, 'Raw');
   await expect(body(page)).toContainText('data: dòng hai');
 });
 

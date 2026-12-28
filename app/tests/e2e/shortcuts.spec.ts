@@ -63,7 +63,7 @@ test('chép cURL và mở bảng phím tắt chỉ bằng phím', async ({ openA
   const copied = await page.evaluate(() => (window as unknown as { copied: string[] }).copied);
   expect(copied[0]).toContain(`curl --location '${server.url}/login'`);
   await page.keyboard.press('Meta+Slash');
-  await selected(page, 'Cài đặt');
+  await selected(page, 'Settings');
 });
 
 test('chép thông tin chẩn đoán từ bảng lệnh, không kèm địa chỉ đã gửi', async ({
@@ -108,13 +108,13 @@ test('nhảy qua lại giữa request và response, cả khi một nửa đang c
     await page.keyboard.press('Enter');
   };
   const half = (name: string) => page.locator(`[data-half="${name}"]:focus-within`);
-  await run('Tới response');
+  await run('Go to response');
   await expect(half('response')).toHaveCount(1);
-  await run('Tới phần soạn request');
+  await run('Go to request');
   await expect(half('request')).toHaveCount(1);
   await page.keyboard.press('Meta+Alt+Digit1');
   await expect(page.locator('[data-half="response"]')).toHaveCount(0);
-  await run('Tới response');
+  await run('Go to response');
   await expect(half('response')).toHaveCount(1);
 });
 

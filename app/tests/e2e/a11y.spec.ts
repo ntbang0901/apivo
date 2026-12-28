@@ -31,10 +31,14 @@ async function walk(page: Page, check: (screen: string) => Promise<void>) {
   await check('console');
   await page.keyboard.press('Meta+Shift+e');
   await expect(page.getByText('Example saved')).toBeVisible();
-  await check('vừa lưu ví dụ');
+  await check('vừa lưu examples');
   await page.getByRole('button', { name: 'Set as baseline' }).click();
   await page.keyboard.press('Meta+Enter');
-  await page.getByRole('button', { name: /^(Giống|Khác) mốc/ }).click();
+  await page
+    .getByRole('button', {
+      name: /^(Matches|[0-9]+ differences? from|Partly compared with) baseline|Matches baseline/,
+    })
+    .click();
   await expect(page.getByRole('region', { name: 'Compare versions' })).toBeVisible();
   await check('so hai response, hai cột');
   await page.getByRole('radio', { name: 'One column' }).click();
@@ -63,7 +67,7 @@ async function walk(page: Page, check: (screen: string) => Promise<void>) {
     .getByRole('button', { name: /^Máy tôi/ })
     .first()
     .click();
-  await check('môi trường');
+  await check('the environment');
   await page.keyboard.press('Meta+Comma');
   const pages = page.getByRole('navigation', { name: 'Settings pages' });
   for (const link of await pages.getByRole('button').all()) {

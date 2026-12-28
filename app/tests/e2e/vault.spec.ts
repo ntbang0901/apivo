@@ -76,7 +76,7 @@ test('thêm một mục rồi dùng trong header: server nhận đúng, còn app
   const dialog = page.getByRole('dialog', { name: 'Add to the vault' });
   await expect(dialog.getByRole('textbox', { name: 'Name' })).toBeFocused();
   await page.keyboard.type('Khóa thanh toán');
-  await dialog.getByRole('textbox', { name: 'Giá trị' }).fill(VALUE);
+  await dialog.getByRole('textbox', { name: 'Value' }).fill(VALUE);
   await page.keyboard.press('Enter');
   await expect(page.getByRole('table', { name: 'Vault items' })).toContainText('Khóa thanh toán');
   await expect(page.getByText(VALUE)).toHaveCount(0);
@@ -85,13 +85,11 @@ test('thêm một mục rồi dùng trong header: server nhận đúng, còn app
   await visible(page, 'tab', /^Headers/).click();
   await visible(page, 'combobox', 'Name, row 1').click();
   await page.keyboard.type('X-Khoa');
-  await visible(page, 'combobox', 'Giá trị, dòng 1').click();
+  await visible(page, 'combobox', 'Value, row 1').click();
   await page.keyboard.type('{{vault:kh');
   await expect(page.getByRole('option', { name: /Khóa thanh toán/ })).toBeVisible();
   await page.keyboard.press('Enter');
-  await expect(visible(page, 'combobox', 'Giá trị, dòng 1')).toHaveValue(
-    '{{vault:Khóa thanh toán}}',
-  );
+  await expect(visible(page, 'combobox', 'Value, row 1')).toHaveValue('{{vault:Khóa thanh toán}}');
   await send(page);
   await expect(status(page)).toBeVisible();
   const received = String(server.received.at(-1)?.headers['x-khoa']);
@@ -145,7 +143,7 @@ test('chỉ gửi tới những máy đã ghi, và chuyển hướng sang máy k
     await page.keyboard.press('Meta+a');
     await page.keyboard.type(`${other.url}/echo`);
     await page.keyboard.press('Meta+Enter');
-    const allow = page.getByRole('button', { name: `Cho phép ${otherHost} rồi gửi lại` });
+    const allow = page.getByRole('button', { name: `Allow ${otherHost} and send again` });
     await expect(allow).toBeVisible();
     await expect(
       page
@@ -228,7 +226,7 @@ test('đặt mật khẩu, khóa két, gửi thì được hỏi mật khẩu r�
   });
   const page = await openApp();
   await vaultButton(page).click();
-  await page.getByRole('button', { name: 'Mật khẩu', exact: true }).click();
+  await page.getByRole('button', { name: 'Password', exact: true }).click();
   await page.getByRole('menuitem', { name: 'Set a password…' }).click();
   const setting = page.getByRole('dialog', { name: 'Set a vault password' });
   await expect(setting.getByLabel('New password', { exact: true })).toBeFocused();
@@ -345,7 +343,7 @@ test('cất token đang gõ vào két, thêm mục còn thiếu, đều ngay t�
   await expect(page.getByText('token-go-tay')).toBeVisible();
 
   await visible(page, 'tab', /^Headers/).click();
-  const header = visible(page, 'combobox', 'Giá trị, dòng 1');
+  const header = visible(page, 'combobox', 'Value, row 1');
   await header.click();
   await page.keyboard.press('End');
   for (let step = 0; step < 'abc-123-def'.length; step++) {
@@ -443,7 +441,7 @@ test('bôi chọn chữ trong ô thì có nút tạo biến và nút cất vào 
   const page = await openApp();
   await openRequest(page);
   await visible(page, 'tab', /^Headers/).click();
-  const header = visible(page, 'combobox', 'Giá trị, dòng 1');
+  const header = visible(page, 'combobox', 'Value, row 1');
   await header.click();
   await page.keyboard.press('End');
   for (let step = 0; step < 'abc-123-def'.length; step++) {

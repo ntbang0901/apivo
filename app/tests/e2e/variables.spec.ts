@@ -404,7 +404,7 @@ test('khung Biến: gom biến cần điền, đổi môi trường, thêm biế
   const read = async () => (await workspace.call('item.read', { id: local })).doc;
   expect(JSON.stringify(await read())).not.toContain('A42');
 
-  await page.getByRole('button', { name: 'Mở Máy tôi' }).click();
+  await page.getByRole('button', { name: 'Open Máy tôi' }).click();
   const own = page.getByRole('region', { name: 'Only on this machine' });
   await expect(own.getByText('A42')).toBeVisible();
   await own.getByRole('button', { name: 'Write to file' }).click();
@@ -421,7 +421,7 @@ test('a multiline secret is shown and edited in the Variables panel without losi
   const { local } = await fillSample(workspace, server.url);
   const pem = 'first line\nsecond line\nthird line';
   const { doc } = await workspace.call('item.read', { id: local });
-  if (doc.kind !== 'environment') throw new Error('không phải môi trường');
+  if (doc.kind !== 'environment') throw new Error('không phải environments');
   const key = { name: 'key', value: null, secret: true, enabled: true, description: '' };
   const variables = [...doc.variables, key];
   await workspace.call('item.save', { id: local, doc: { ...doc, variables } });
@@ -452,7 +452,7 @@ test('pasting a multiline key into an empty secret box keeps it open and stores 
 }) => {
   const { local } = await fillSample(workspace, server.url);
   const { doc } = await workspace.call('item.read', { id: local });
-  if (doc.kind !== 'environment') throw new Error('không phải môi trường');
+  if (doc.kind !== 'environment') throw new Error('không phải environments');
   const key = { name: 'key', value: null, secret: true, enabled: true, description: '' };
   const variables = [...doc.variables, key];
   await workspace.call('item.save', { id: local, doc: { ...doc, variables } });

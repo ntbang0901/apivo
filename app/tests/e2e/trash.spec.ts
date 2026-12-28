@@ -77,13 +77,13 @@ test('folder cũ không còn thì được hỏi chỗ khác, kể cả ở work
   await dialog.getByRole('combobox', { name: 'Workspace' }).click();
   await page.getByRole('option', { name: /Kho hàng/ }).click();
   await dialog.getByRole('button', { name: 'New collection' }).click();
-  await page.keyboard.type('Lấy lại');
+  await page.keyboard.type('Bring back');
   await page.keyboard.press('Enter');
   await dialog.getByRole('button', { name: 'Restore' }).click();
   await expect(page.getByText('Restored “Thêm sách” to “Kho hàng”')).toBeVisible();
   const there = await bridge.call('workspace.tree', {}, other.id);
   expect(Object.values(there.nodes).map((node) => node?.name)).toEqual(
-    expect.arrayContaining(['Lấy lại', 'Thêm sách']),
+    expect.arrayContaining(['Bring back', 'Thêm sách']),
   );
 });
 test('lấy lại một thứ đã xóa chỉ bằng bàn phím', async ({ openApp, workspace, server }) => {

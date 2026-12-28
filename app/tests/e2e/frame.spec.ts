@@ -67,10 +67,10 @@ test('mục trống mà thấp thì vẫn đọc được từ dòng đầu, nú
 }) => {
   await page.setViewportSize({ width: 1200, height: 640 });
   await openApp();
-  for (const name of ['Môi trường', 'Mock', 'Dữ liệu']) await openSection(page, name);
+  for (const name of ['Environments', 'Mock', 'Data']) await openSection(page, name);
   for (const [id, title, action] of [
-    ['mocks', 'Chưa có mock', 'Mock mới…'],
-    ['datasets', 'Chưa có dataset', 'Sinh dữ liệu…'],
+    ['mocks', 'No mocks yet', 'New mock…'],
+    ['datasets', 'No datasets yet', 'Generate data…'],
   ] as const) {
     const section = sidebar(page).locator(`[data-section="${id}"]`);
     const top = await boxOf(section.locator('[data-body]'));
@@ -96,7 +96,7 @@ test('ẩn hết các mục thì có lời chỉ cách lấy lại', async ({ op
   await expect(heads).toHaveCount(0);
   await expect(sidebar(page).getByText('Every section is hidden')).toBeVisible();
   await sidebar(page).getByRole('button', { name: 'Show all sections' }).click();
-  await expect(sidebar(page).getByRole('button', { name: 'Môi trường' })).toBeVisible();
+  await expect(sidebar(page).getByRole('button', { name: 'Environments' })).toBeVisible();
 });
 
 test('phím ở chỗ khác thì dòng đang chọn trong cây nhạt hơn dòng của tab đang mở', async ({

@@ -25,7 +25,7 @@ test('chưa nối được thì nói là đang kết nối tới đâu, không n
   const page = await openApp();
   await send(page, `https://127.0.0.1:${machine.port}/v1/chat`);
   const status = page.getByRole('status').filter({ visible: true });
-  await expect(status.getByText(`Đang kết nối tới 127.0.0.1:${machine.port}…`)).toBeVisible();
+  await expect(status.getByText(`Connecting to 127.0.0.1:${machine.port}…`)).toBeVisible();
   await expect(page.getByText('Sent. Waiting for the server…')).toHaveCount(0);
   await expect(page.getByText(/check your VPN and firewall/i)).toBeVisible({ timeout: 8000 });
   await cancel(page).click();
@@ -57,7 +57,8 @@ test('đồng hồ chạy mà ô địa chỉ và nút Hủy không đổi bề 
         .join();
     const button = () => {
       const all = [...document.querySelectorAll('button')];
-      return all.find((one) => one.textContent?.startsWith('Hủy'))?.getBoundingClientRect().width;
+      return all.find((one) => one.textContent?.startsWith('Cancel'))?.getBoundingClientRect()
+        .width;
     };
     // Qua cả lúc tròn giây lẫn lúc từ một chữ số sang hai chữ số.
     const end = performance.now() + 12_500;

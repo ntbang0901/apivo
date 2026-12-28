@@ -7,7 +7,7 @@ test('đổi giao diện và ngôn ngữ có tác dụng ngay, mở lại vẫn 
   await page.keyboard.press('Meta+Comma');
   await page.getByRole('button', { name: 'Theme', exact: true }).click();
   await page.getByRole('radio', { name: 'Single theme' }).click();
-  await page.getByRole('radio', { name: 'Cam Tối' }).click();
+  await page.getByRole('radio', { name: 'Ember Dark' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'ember-dark');
   await page.getByRole('button', { name: 'General' }).click();
   await page.getByRole('radio', { name: 'English' }).click();
@@ -73,7 +73,7 @@ test('mang cài đặt sang máy khác: xuất ra file, đặt lại, xem trư�
   await page.keyboard.press('Meta+Comma');
   await page.getByRole('button', { name: 'Theme', exact: true }).click();
   await page.getByRole('radio', { name: 'Single theme' }).click();
-  await page.getByRole('radio', { name: 'Cam Tối' }).click();
+  await page.getByRole('radio', { name: 'Ember Dark' }).click();
   await page.getByTestId('editor').getByRole('button', { name: 'Data' }).click();
   await page.getByRole('button', { name: 'Export settings…' }).click();
   const path = join(bridge.folder, 'cài đặt của tôi.json');

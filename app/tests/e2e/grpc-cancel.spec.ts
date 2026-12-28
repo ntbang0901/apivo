@@ -42,11 +42,11 @@ test('tải lại trang hay sang workspace khác khi luồng còn mở thì serv
   await button(page, 'Invoke').click();
   await expect(button(page, 'Send message')).toBeVisible();
   const switchTo = async (name: string) => {
-    await page.getByRole('button', { name: /^Đổi workspace/ }).click();
+    await page.getByRole('button', { name: /^Switch workspace/ }).click();
     await page.getByRole('combobox', { name: 'Find a workspace' }).fill(name);
     await page.keyboard.press('Enter');
     await expect(
-      page.getByRole('button', { name: `Đổi workspace, đang mở ${name}` }),
+      page.getByRole('button', { name: `Switch workspace, ${name} is open` }),
     ).toBeVisible();
   };
   await switchTo('Việc riêng');

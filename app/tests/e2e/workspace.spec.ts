@@ -16,17 +16,17 @@ test('lần đầu mở app: tạo workspace, tạo collection, rồi mở lại
 
   await page.getByRole('button', { name: 'Create collection' }).click();
   await expect(page.getByRole('textbox', { name: 'New name' })).toBeFocused();
-  await page.keyboard.type('Đơn hàng');
+  await page.keyboard.type('Orders');
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('treeitem', { name: 'Đơn hàng' })).toBeVisible();
+  await expect(page.getByRole('treeitem', { name: 'Orders' })).toBeVisible();
 
   const files = (await readdir(folder, { recursive: true })).filter((name) =>
     name.endsWith('.yaml'),
   );
   const texts = await Promise.all(files.map((name) => readFile(join(folder, name), 'utf8')));
-  expect(texts.join('\n')).toContain('Đơn hàng');
+  expect(texts.join('\n')).toContain('Orders');
 
   await page.goto(bridge.url);
-  await expect(page.getByRole('treeitem', { name: 'Đơn hàng' })).toBeVisible();
+  await expect(page.getByRole('treeitem', { name: 'Orders' })).toBeVisible();
   await expect(page.getByText('Dự án mới').first()).toBeVisible();
 });

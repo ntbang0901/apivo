@@ -41,7 +41,7 @@ test.describe('máy mới', () => {
     await expect(page.getByRole('button', { name: /^Start fresh/ })).toBeFocused();
     await page.keyboard.press('Enter');
 
-    const address = intro(page, 'Gửi request đầu tiên').getByRole('textbox');
+    const address = intro(page, 'Send your first request').getByRole('textbox');
     await expect(address).toHaveValue(/^http:\/\/127\.0\.0\.1:\d+\/xin-chao$/);
     await expect(address).toBeFocused();
     await page.keyboard.press('Enter');
@@ -63,7 +63,7 @@ test.describe('máy mới', () => {
       await page.goto(app.url);
       await page.getByRole('button', { name: 'Next' }).click();
       await page.getByRole('button', { name: /^Start fresh/ }).click();
-      await intro(page, 'Gửi request đầu tiên').getByRole('textbox').press('Enter');
+      await intro(page, 'Send your first request').getByRole('textbox').press('Enter');
       await expect(answered).toBeVisible();
       // Đợi bản nháp và cổng đã nhớ được ghi xuống rồi mới tắt.
       await expect
@@ -132,7 +132,7 @@ test.describe('máy mới', () => {
     await page.goto(bridge.url);
     await page.getByRole('button', { name: 'Next' }).click();
     await page.getByRole('button', { name: /^Start fresh/ }).click();
-    const last = intro(page, 'Gửi request đầu tiên');
+    const last = intro(page, 'Send your first request');
     await last.getByRole('textbox').fill(`${server.url}/books`);
     await page.route('**/rpc', (route) => route.abort());
     await page.keyboard.press('Enter');
@@ -151,7 +151,7 @@ test.describe('máy mới', () => {
     await page.goto(bridge.url);
     await page.getByRole('button', { name: 'Next' }).click();
     await page.getByRole('button', { name: /^Start fresh/ }).click();
-    const address = intro(page, 'Gửi request đầu tiên').getByRole('textbox');
+    const address = intro(page, 'Send your first request').getByRole('textbox');
     await address.fill('http://127.0.0.1:1/khong-co-ai');
     await page.getByRole('button', { name: 'Try a call' }).click();
     await expect(opened(page)).toHaveCount(0);
@@ -180,7 +180,7 @@ test('người đã có workspace không thấy giới thiệu, mở lại đư�
   await expect(hello(page)).toBeVisible();
   await page.getByRole('button', { name: 'Next' }).click();
   await page.getByRole('button', { name: /^Start fresh/ }).click();
-  await intro(page, 'Gửi request đầu tiên').getByRole('textbox').press('Enter');
+  await intro(page, 'Send your first request').getByRole('textbox').press('Enter');
   await expect(opened(page)).toHaveCount(0);
   await expect(page.getByText('200 OK').filter({ visible: true })).toBeVisible();
   await expect(switcher(page)).toHaveAccessibleName('Switch workspace, Cửa hàng sách is open');

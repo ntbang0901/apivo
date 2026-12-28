@@ -106,7 +106,7 @@ test('bộ chọn môi trường: tìm, ghim vào collection đang mở, đặt 
 
   const pin = async (name: string) => {
     await page.keyboard.press('Meta+e');
-    await picker.getByRole('button', { name: `Việc khác với ${name}` }).click();
+    await picker.getByRole('button', { name: `More actions for ${name}` }).click();
     await page.getByRole('menuitem', { name: 'Pin to API cửa hàng' }).click();
   };
   await pin('Production');

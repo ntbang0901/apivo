@@ -7,9 +7,9 @@ const ok = (page: Page) => page.getByText('200 OK', { exact: true }).filter({ vi
 const row = (page: Page, name: string) =>
   page
     .getByRole('row')
-    .filter({ has: page.getByRole('textbox', { name: `Giá trị của ${name}`, exact: true }) });
+    .filter({ has: page.getByRole('textbox', { name: `Value of a ${name}`, exact: true }) });
 const value = (page: Page, name: string) =>
-  page.getByRole('textbox', { name: `Giá trị của ${name}`, exact: true });
+  page.getByRole('textbox', { name: `Value of a ${name}`, exact: true });
 
 async function sendNew(page: Page, url: string) {
   await page.keyboard.press('Meta+t');

@@ -64,7 +64,7 @@ async function shop(bridge: Bridge, url: string, slow = false) {
     const place = parent ? { parent } : {};
     return (await bridge.call('item.create', { doc, place }, id)).id;
   };
-  const collection = await add('Đơn hàng', 'collection');
+  const collection = await add('Orders', 'collection');
   const request = {
     method: 'GET',
     url: `${url}/${slow ? 'cham' : 'don'}`,
@@ -92,34 +92,34 @@ test('tạo, chạy, xem lại, tạm dừng, xóa, lấy lại và bật chạy
   try {
     const { id, path } = await shop(bridge, server.url);
     const at = ['--workspace', path];
-    const created = await s1post(bridge, ['create', '--collection', 'Đơn hàng', ...at]);
+    const created = await s1post(bridge, ['create', '--collection', 'Orders', ...at]);
     expect(created.code, created.err).toBe(0);
     expect(created.out).toContain('Result: passed. 1 request');
     const listed = await s1post(bridge, ['list', ...at]);
-    expect(listed.out).toContain('Đơn hàng');
+    expect(listed.out).toContain('Orders');
     // App đang mở thấy đúng monitor vừa tạo bằng dòng lệnh, và lượt của nó.
     const seen = async () => {
       const all = await bridge.call('monitor.list', undefined, id);
       return all.map((one) => [one.name, one.health]);
     };
-    await expect.poll(seen).toEqual([['Đơn hàng', 'healthy']]);
+    await expect.poll(seen).toEqual([['Orders', 'healthy']]);
     expect(await bridge.call('run.list', undefined, id)).toEqual([]);
 
     server.state.status = 500;
-    const failed = await s1post(bridge, ['run', 'Đơn hàng', ...at]);
+    const failed = await s1post(bridge, ['run', 'Orders', ...at]);
     expect(failed.code, failed.out).toBe(1);
     expect(failed.out).toContain('Danh sách đơn');
-    const runs = await s1post(bridge, ['runs', 'Đơn hàng', ...at]);
+    const runs = await s1post(bridge, ['runs', 'Orders', ...at]);
     expect(runs.out).toContain('tests failed');
-    const metrics = await s1post(bridge, ['metrics', 'Đơn hàng', '--json', ...at]);
+    const metrics = await s1post(bridge, ['metrics', 'Orders', '--json', ...at]);
     expect(JSON.parse(metrics.out).total).toMatchObject({ runs: 2, failed: 1 });
 
     for (const args of [['pause'], ['delete', '--yes'], ['restore']]) {
       const [command, ...flags] = args as [string, ...string[]];
-      const ran = await s1post(bridge, [command, 'Đơn hàng', ...flags, ...at]);
+      const ran = await s1post(bridge, [command, 'Orders', ...flags, ...at]);
       expect(ran.code, ran.err).toBe(0);
     }
-    const back = await s1post(bridge, ['runs', 'Đơn hàng', '--json', ...at]);
+    const back = await s1post(bridge, ['runs', 'Orders', '--json', ...at]);
     expect(JSON.parse(back.out)).toHaveLength(2);
 
     const on = await s1post(bridge, ['background', 'on', '--json']);

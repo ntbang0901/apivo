@@ -23,7 +23,7 @@ const count = (page: Page, text: string | RegExp) =>
 
 async function newGrpc(page: Page): Promise<void> {
   await page.keyboard.press('Meta+k');
-  await page.keyboard.type('Request gRPC mới');
+  await page.keyboard.type('New gRPC request');
   await page.keyboard.press('Enter');
   await expect(address(page)).toBeFocused();
 }
@@ -154,9 +154,9 @@ test('luồng hai chiều: gửi ba tin, lọc, tìm, xóa rồi khôi phục, k
 
   await page.getByRole('combobox', { name: 'Direction' }).click();
   await page.getByRole('option', { name: 'Received', exact: true }).click();
-  await count(page, '3 tin khớp');
+  await count(page, '3 matching');
   await page.getByRole('searchbox', { name: 'Search messages' }).fill('Hai');
-  await count(page, '1 tin khớp');
+  await count(page, '1 matching');
   await page.getByRole('searchbox', { name: 'Search messages' }).fill('');
   await page.getByRole('combobox', { name: 'Direction' }).click();
   await page.getByRole('option', { name: 'Both directions' }).click();
@@ -272,7 +272,7 @@ test('quá hạn chờ thì giữ tin đã gửi; TLS sai thì có nút thử l�
   await tab(page, /^Settings/).click();
   await expect(
     page.getByRole('combobox', { name: "Verify the server's certificate" }),
-  ).toContainText('Tắt');
+  ).toContainText('Off');
 
   await address(page).fill(`grpc://${secure.host}`);
   await invoke(page);
@@ -440,7 +440,7 @@ test('hai mươi nghìn tin vẫn cuộn, tìm và gõ mượt', async ({ openAp
   });
   const searching = Date.now();
   await page.getByRole('searchbox', { name: 'Search messages' }).fill('"id": "19999"');
-  await count(page, '1 tin khớp');
+  await count(page, '1 matching');
   const found = Date.now() - searching;
   test.info().annotations.push({
     type: 'số đo',

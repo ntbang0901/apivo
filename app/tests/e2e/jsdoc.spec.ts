@@ -52,5 +52,5 @@ test('hàm khai ở collection có gợi ý, tài liệu khi gõ tham số và k
   await expect(about).toContainText('giá phải trả');
 
   await page.keyboard.press('Meta+Enter');
-  await expect(page.getByRole('tab', { name: 'Kết quả test 1/1' })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Test results 1/1' })).toBeVisible();
 });

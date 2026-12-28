@@ -112,7 +112,7 @@ test('hai cửa sổ cùng đổi theme', async ({ openApp, bridge, context }) =
 
   await openThemes(page);
   await page.getByRole('radio', { name: 'Single theme' }).click();
-  await card(page, 'Neon Than').click();
+  await card(page, 'Neon Charcoal').click();
   await wears(other, 'neon-charcoal');
   await page.getByRole('radio', { name: 'Match system' }).click();
   await wears(other, 'ember-light');
@@ -154,7 +154,7 @@ test('đi hết lưới bằng bàn phím, Enter mới đổi', async ({ openApp
   await openThemes(page);
   await page.getByRole('radio', { name: 'Single theme' }).click();
   await card(page, 'Ember Light').focus();
-  const names = ['Cam Tối', 'Rõ Nét Sáng', 'Rõ Nét Tối'];
+  const names = ['Ember Dark', 'High Contrast Light', 'High Contrast Dark'];
   for (const name of names) {
     await page.keyboard.press('ArrowRight');
     await expect(card(page, name)).toBeFocused();
@@ -195,7 +195,7 @@ test('màu của workspace thắng theme, rời màu đó ra là về màu của
   });
   await expect.poll(() => color(page, 'accent-fill')).not.toBe(own);
   await openThemes(page);
-  await card(page, 'Cam Tối').click();
+  await card(page, 'Ember Dark').click();
   await page.getByRole('heading', { name: 'Theme', exact: true }).hover();
   await wears(page, 'ember-dark');
   expect(await color(page, 'accent-fill')).not.toBe(theme('ember-dark').colors['accent-fill']);
@@ -229,7 +229,7 @@ test('chọn theme bằng bảng lệnh thì không lóe theme cũ, và con tr�
   await card(page, 'Ember Light').focus();
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('Enter');
-  await expect(card(page, 'Cam Tối')).toBeChecked();
+  await expect(card(page, 'Ember Dark')).toBeChecked();
 
   await page.keyboard.press('Meta+k');
   const search = page.getByRole('combobox', {
@@ -248,7 +248,7 @@ test('chọn theme bằng bảng lệnh thì không lóe theme cũ, và con tr�
   });
   await page.keyboard.press('Enter');
   await expect(card(page, 'Dracula')).toBeChecked();
-  await expect(card(page, 'Cam Tối')).toBeFocused();
+  await expect(card(page, 'Ember Dark')).toBeFocused();
   await wears(page, 'dracula');
   expect((await seen.jsonValue()).filter((name) => name !== 'dracula')).toEqual([]);
 });
@@ -273,11 +273,11 @@ test('tìm trong cài đặt ra đúng phần của theme', async ({ openApp }) 
   const found = page.getByRole('region', { name: 'Theme', exact: true });
   const licenses = found.getByRole('button', { name: 'Color sources and licenses' });
   await search.fill('tương phản');
-  await expect(card(page, 'Rõ Nét Tối')).toBeVisible();
+  await expect(card(page, 'High Contrast Dark')).toBeVisible();
   await expect(licenses).toBeHidden();
   await search.fill('giấy phép');
   await expect(licenses).toBeVisible();
-  await expect(card(page, 'Rõ Nét Tối')).toBeHidden();
+  await expect(card(page, 'High Contrast Dark')).toBeHidden();
 });
 
 test('chuột nằm yên trên một thẻ thì theme chọn bằng bảng lệnh không bị thẻ đó đè', async ({

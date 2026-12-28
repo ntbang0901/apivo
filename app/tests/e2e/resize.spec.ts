@@ -76,13 +76,13 @@ async function sweep(page: Page, state: string, wrong: Map<string, string>) {
   }
 }
 
-const SIDEBAR = { vi: 'Thanh bên', en: 'Sidebar' };
-const PANEL = { vi: 'Khung phải', en: 'Right panel' };
+const SIDEBAR = { vi: 'Sidebar', en: 'Sidebar' };
+const PANEL = { vi: 'Right panel', en: 'Right panel' };
 
 for (const language of ['vi', 'en'] as const) {
   for (const [kind, request] of [
     ['đầy', /Thêm sách/],
-    ['trống', /Trống/],
+    ['empty', /Trống/],
   ] as const) {
     test(`mọi bề rộng, ${language}, request ${kind}: không gì tràn, đè hay cụt`, async ({
       openApp,
@@ -137,20 +137,20 @@ test('kéo vạch hết cỡ hai chiều, mũi tên, Enter, và cửa sổ hẹp
 }) => {
   await fill(workspace, server.url);
   const page = await open(workspace, openApp, 'vi', /Thêm sách/);
-  await show(page, 'Khung phải', true);
+  await show(page, 'Right panel', true);
 
-  await drag(page, 'Cỡ của thanh bên', 1500, 0);
+  await drag(page, 'Sidebar size', 1500, 0);
   expect(await width(page, 'sidebar')).toBe(420);
   expect(await width(page, 'center')).toBeGreaterThanOrEqual(439);
-  await drag(page, 'Cỡ của thanh bên', -250, 0);
+  await drag(page, 'Sidebar size', -250, 0);
   expect(await width(page, 'sidebar')).toBe(200);
-  await drag(page, 'Cỡ của khung phải', -1500, 0);
+  await drag(page, 'Right panel size', -1500, 0);
   expect(await width(page, 'side-panel')).toBe(520);
-  await drag(page, 'Cỡ của khung phải', 300, 0);
+  await drag(page, 'Right panel size', 300, 0);
   expect(await width(page, 'side-panel')).toBe(240);
   expect(await page.evaluate(probeLayout)).toEqual([]);
 
-  const line = page.getByRole('separator', { name: 'Cỡ của thanh bên' });
+  const line = page.getByRole('separator', { name: 'Sidebar size' });
   await line.focus();
   await page.keyboard.press('ArrowRight');
   await expect.poll(() => width(page, 'sidebar')).toBe(216);
@@ -158,7 +158,7 @@ test('kéo vạch hết cỡ hai chiều, mũi tên, Enter, và cửa sổ hẹp
   await expect.poll(() => width(page, 'sidebar')).toBe(200);
   await page.keyboard.press('Enter');
   await expect.poll(() => width(page, 'sidebar')).toBe(279);
-  await page.getByRole('separator', { name: 'Cỡ của khung phải' }).dblclick();
+  await page.getByRole('separator', { name: 'Right panel size' }).dblclick();
   await expect.poll(() => width(page, 'side-panel')).toBe(340);
 
   const split = 'Split between request and response';
@@ -176,21 +176,21 @@ test('kéo vạch hết cỡ hai chiều, mũi tên, Enter, và cửa sổ hẹp
   await expect.poll(() => width(page, 'sidebar')).toBe(260);
   await page.setViewportSize({ width: 800, height: 800 });
   await expect(page.locator('aside')).toHaveCount(0);
-  await toggle(page, 'Khung phải').click();
+  await toggle(page, 'Right panel').click();
   await expect(page.locator('[data-floating="right"] aside')).toBeVisible();
   await page.keyboard.press('Meta+Shift+\\');
   await expect(page.locator('aside')).toHaveCount(0);
-  await toggle(page, 'Khung phải').click();
+  await toggle(page, 'Right panel').click();
   await page.locator('[data-floating="right"] aside').getByRole('heading', { level: 2 }).click();
   await page.keyboard.press('Escape');
   await expect(page.locator('aside')).toHaveCount(0);
   // Phím còn ở nút vừa mở khung thì Esc cũng đóng được nó.
-  await toggle(page, 'Khung phải').focus();
+  await toggle(page, 'Right panel').focus();
   await page.keyboard.press('Enter');
   await expect(page.locator('[data-floating="right"] aside')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.locator('aside')).toHaveCount(0);
-  await toggle(page, 'Khung phải').click();
+  await toggle(page, 'Right panel').click();
   await page.setViewportSize({ width: 1440, height: 800 });
   await expect.poll(() => width(page, 'side-panel')).toBe(340);
   await expect.poll(() => width(page, 'sidebar')).toBe(279);

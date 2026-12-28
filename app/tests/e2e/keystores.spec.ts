@@ -131,7 +131,7 @@ test('nối Vault bằng token, gửi giá trị mới sau khi đổi, và khôn
   const page = await openApp();
 
   await openVaultTab(page);
-  await section(page, 'Kho ngoài');
+  await section(page, 'External store');
   await page.getByRole('button', { name: 'Connect a store' }).first().click();
   await page.getByRole('button', { name: /HashiCorp Vault/ }).click();
   const form = page.getByRole('dialog', { name: 'Connect HashiCorp Vault' });
@@ -140,23 +140,23 @@ test('nối Vault bằng token, gửi giá trị mới sau khi đổi, và khôn
   await form.getByRole('combobox', { name: 'Sign-in method' }).click();
   await page.getByRole('option', { name: 'Paste a token' }).click();
   await form.getByLabel('Token', { exact: true }).fill(TOKEN);
-  await form.getByRole('button', { name: 'Nối', exact: true }).click();
+  await form.getByRole('button', { name: 'Connect', exact: true }).click();
   await expect(page.getByText('Store “Vault” is ready')).toBeVisible();
   const row = page.getByRole('listitem').filter({ hasText: 'No item uses it yet' });
   await expect(row).toContainText('Ready');
 
-  await section(page, 'Các mục');
+  await section(page, 'Items');
   await page.getByRole('button', { name: 'Add to the vault' }).last().click();
   const item = page.getByRole('dialog', { name: 'Add to the vault' });
   await item.getByRole('textbox', { name: 'Name' }).fill('Khóa prod');
-  await item.getByRole('radio', { name: 'Kho ngoài' }).click();
+  await item.getByRole('radio', { name: 'External store' }).click();
   await item.getByRole('combobox', { name: 'Connection' }).click();
   await page.getByRole('option', { name: /Vault/ }).click();
   await item
     .getByRole('textbox', { name: 'Location in the store' })
     .fill('secret/app/prod#password');
   await item.getByRole('button', { name: 'Try fetching' }).click();
-  await expect(item.getByRole('status')).toHaveText(`Lấy được, ${FIRST.length} ký tự`);
+  await expect(item.getByRole('status')).toHaveText(`Fetched, ${FIRST.length} characters`);
   await expect(item.getByRole('textbox', { name: 'Location in the store' })).toHaveValue(
     'kv2:secret:app/prod#password',
   );
@@ -173,7 +173,7 @@ test('nối Vault bằng token, gửi giá trị mới sau khi đổi, và khôn
   vault.secrets.set('app/prod', { password: SECOND, note: OTHER });
   wanted = SECOND;
   await openVaultTab(page);
-  await section(page, 'Kho ngoài');
+  await section(page, 'External store');
   await page.getByRole('button', { name: 'More actions for Vault' }).click();
   await page.getByRole('menuitem', { name: 'Fetch a fresh value' }).click();
   await requestTab(page).click();
@@ -232,7 +232,7 @@ test('chưa đăng nhập thì hỏi ngay lúc gửi, đăng nhập xong request
   const popup = page.context().waitForEvent('page');
   await send(page);
   const dialog = page.getByRole('dialog', { name: 'Sign in to “Kho công ty”' });
-  await expect(dialog).toContainText('Request đang chờ “Khóa prod”');
+  await expect(dialog).toContainText('is waiting for “Khóa prod”');
   await (await popup).close();
   await expect(status(page, '200 OK')).toBeVisible();
   await expect(dialog).toHaveCount(0);
@@ -246,7 +246,7 @@ test('chưa đăng nhập thì hỏi ngay lúc gửi, đăng nhập xong request
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
   await openVaultTab(page);
-  await section(page, 'Kho ngoài');
+  await section(page, 'External store');
   await page.getByRole('button', { name: 'More actions for Kho công ty' }).click();
   await page.getByRole('menuitem', { name: 'Sign out' }).click();
   await expect(page.getByRole('listitem').filter({ hasText: 'Not signed in' })).toBeVisible();
@@ -385,7 +385,7 @@ test('thêm hàng loạt từ một thư mục, rồi xóa kho và hoàn tác', 
   await workspace.call('vault.add', { name: 'stripe.key', value: 'da-co-san' });
   const page = await openApp();
   await openVaultTab(page);
-  await section(page, 'Kho ngoài');
+  await section(page, 'External store');
   await page.getByRole('button', { name: 'Add items from the store…' }).click();
   const dialog = page.getByRole('dialog', { name: 'Add items from “Kho công ty”' });
   await dialog.getByRole('button', { name: 'secret/' }).click();
@@ -409,7 +409,7 @@ test('thêm hàng loạt từ một thư mục, rồi xóa kho và hoàn tác', 
   await expect(
     page.getByText("3 items in the vault came from this store and can't be used for now."),
   ).toBeVisible();
-  await section(page, 'Các mục');
+  await section(page, 'Items');
   await expect(page.getByRole('row', { name: /Khóa prod/ })).toContainText('The store was deleted');
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(page.getByRole('row', { name: /Khóa prod/ })).toContainText('Kho công ty');
@@ -421,7 +421,7 @@ test('nối kho chỉ bằng bàn phím, và phím không rơi ra ngoài khi h�
 }) => {
   const page = await openApp();
   await openVaultTab(page);
-  await section(page, 'Kho ngoài');
+  await section(page, 'External store');
   await page.getByRole('button', { name: 'Connect a store' }).first().focus();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('button', { name: /HashiCorp Vault/ })).toBeFocused();
@@ -451,7 +451,7 @@ test('token hỏng thì kho nói rõ và thay được ngay ở dòng đó', asy
   await connect(workspace, token, 'kv2:secret:app/prod#password', { token: 'token-da-het-han' });
   const page = await openApp();
   await openVaultTab(page);
-  await section(page, 'Kho ngoài');
+  await section(page, 'External store');
   const row = page.getByRole('listitem').filter({ hasText: 'Kho công ty' });
   await row.getByRole('button', { name: 'Checks' }).click();
   await expect(row).toContainText('The token has expired or no longer works');
@@ -478,7 +478,7 @@ test('lần đăng nhập bị dừng ở nơi khác thì hộp nói rõ, và đ
   const id = await connect(workspace, hashiCorp(vault, auth), 'kv2:secret:app/prod#password');
   const page = await openApp();
   await openVaultTab(page);
-  await section(page, 'Kho ngoài');
+  await section(page, 'External store');
   const row = page.locator('[data-store="Kho công ty"]');
   await row.getByRole('button', { name: 'Đăng nhập' }).click();
   const dialog = page.getByRole('dialog', { name: 'Sign in to “Kho công ty”' });

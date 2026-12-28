@@ -218,13 +218,19 @@ test('mỗi vòng một dòng của view, hết dòng theo đúng cách đã ch�
   const back = () => page.getByRole('radio', { name: 'Setup' }).click();
   expect(await sent('Reuse the last row', start, 5)).toEqual(['007', '008', '009', '009', '009']);
   await back();
-  expect(await sent('Quay lại dòng đầu', start, 5)).toEqual(['007', '008', '009', '007', '008']);
+  expect(await sent('Back to the first row', start, 5)).toEqual([
+    '007',
+    '008',
+    '009',
+    '007',
+    '008',
+  ]);
   await back();
   expect(await sent('Stop when rows run out', start, 3)).toEqual(['007', '008', '009']);
   await back();
   await page.getByRole('textbox', { name: 'Iterations', exact: true }).fill('12');
   await page.getByRole('textbox', { name: 'Iterations at the same time' }).fill('4');
-  const looped = await sent('Quay lại dòng đầu', start, 12);
+  const looped = await sent('Back to the first row', start, 12);
   expect(looped).toEqual(Array.from({ length: 12 }, (_, at) => ['007', '008', '009'][at % 3]));
 });
 
@@ -553,7 +559,7 @@ test('xóa dataset thì tab YAML đóng theo, còn chữ đang gõ thì giữ l�
   const page = await openApp();
   const yaml = page.getByRole('textbox', { name: 'YAML content' }).filter({ visible: true });
   const remove = async (name: string) => {
-    await page.getByRole('button', { name: `Việc khác với ${name}` }).click();
+    await page.getByRole('button', { name: `More actions for ${name}` }).click();
     await page.getByRole('menuitem', { name: 'Delete' }).click();
   };
 

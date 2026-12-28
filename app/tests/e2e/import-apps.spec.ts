@@ -65,12 +65,12 @@ async function importFolder(page: Page, path: string): Promise<void> {
   await page.keyboard.press('Meta+o');
   await page.getByRole('button', { name: 'Choose a folder', exact: true }).click();
   await givePath(page, path);
-  await page.getByRole('button', { name: /^Import \\d/ }).click();
+  await page.getByRole('button', { name: /^Nhập \d/ }).click();
 }
 
 async function chooseEnvironment(page: Page, name: string): Promise<void> {
   // Môi trường vừa nhập có thể đã được ghim làm mặc định của collection.
-  const current = page.getByRole('button', { name: `Môi trường: ${name}` });
+  const current = page.getByRole('button', { name: `Environment: ${name}` });
   if (await current.isVisible()) return;
   await page.keyboard.press('Meta+e');
   const picker = page.getByRole('dialog', { name: 'Choose environment' });
@@ -120,7 +120,7 @@ const CASES: Case[] = [
     files: ['insomnia/export-v4.json'],
     environment: 'Try',
     login: [/Cửa hàng/, /Đăng nhập/],
-    request: [/Cửa hàng/, /Đơn hàng/, /Danh sách/],
+    request: [/Cửa hàng/, /Orders/, /Danh sách/],
     replies: { '/login': { session: 's-1' }, '/v1/orders': { items: [] } },
     passed: 2,
     headers: { authorization: 'Bearer tok-moi-truong-thu-92x', 'x-folder': 'thử' },
@@ -179,7 +179,7 @@ const CASES: Case[] = [
 ];
 
 for (const one of CASES) {
-  test(`chuyển từ ${one.app}: nhập rồi gửi request, test trong đó đạt`, async ({
+  test(`chuyển từ ${one.app}: nhập rồi gửi request, test of đó passed`, async ({
     openApp,
     workspace,
     bridge,
@@ -228,7 +228,7 @@ test('file HAR có token: nhập xong không file nào trong workspace chứa n�
   await page.getByRole('button', { name: 'Choose files', exact: true }).click();
   await givePath(page, join(folder, 'shop.har'));
   await expect(page.getByRole('switch', { name: 'API calls only' })).toBeVisible();
-  await page.getByRole('button', { name: /^Import \\d/ }).click();
+  await page.getByRole('button', { name: /^Nhập \d/ }).click();
   await expect(page.getByRole('button', { name: 'Done', exact: true })).toBeVisible();
   const texts = await everyFile(workspace);
   expect(texts).toContain('{{');
@@ -248,7 +248,7 @@ test('tìm dữ liệu Insomnia trên máy rồi nhập', async ({ openApp, brid
   await page.getByRole('button', { name: 'Look on this machine: Insomnia' }).click();
   await expect(page.getByText('1 request')).toBeVisible();
   await page.getByRole('button', { name: /^Preview of .*Insomnia$/ }).click();
-  await page.getByRole('button', { name: /^Import \\d/ }).click();
+  await page.getByRole('button', { name: /^Nhập \d/ }).click();
   await page.getByRole('button', { name: 'Done', exact: true }).click();
   await expect(page.getByRole('treeitem', { name: /On this machine/ })).toBeVisible();
 });

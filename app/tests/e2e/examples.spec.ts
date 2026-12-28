@@ -300,7 +300,7 @@ test('bỏ qua một header thì khung so đứng yên ở mục đang xem, bấ
   await button(page, 'Set as baseline').click();
   await expect(button(page, 'Matches baseline')).toBeVisible();
   const { doc, revision } = await workspace.call('item.read', { id: request });
-  if (doc.kind !== 'request') throw new Error('không phải request');
+  if (doc.kind !== 'request') throw new Error('không phải requests');
   for (const name of ['X-Mot', 'X-Hai']) {
     doc.examples[0]?.response.headers.push(blankField({ name, value: '1' }));
   }
@@ -329,7 +329,7 @@ test('chép tay file của request thì sửa ví dụ ở bản chép không đ
 }) => {
   const request = await shop(workspace, server.url, 'Tồn kho', 'stock');
   const { doc, revision } = await workspace.call('item.read', { id: request });
-  if (doc.kind !== 'request') throw new Error('không phải request');
+  if (doc.kind !== 'request') throw new Error('không phải requests');
   doc.examples.push(exampleOf('vi-du-1', { name: 'Còn hàng' }));
   await workspace.call('item.save', { id: request, doc, revision });
   const page = await openApp();

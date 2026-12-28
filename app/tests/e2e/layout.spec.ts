@@ -28,8 +28,8 @@ test('sắp bố cục, tải lại còn nguyên, đặt lại rồi vẫn hoàn
   await fillSample(workspace, server.url);
   const page = await openApp();
   await openList(page);
-  await layoutMenu(page, 'Bên phải');
-  await layoutMenu(page, 'Đổi chỗ hai thanh bên');
+  await layoutMenu(page, 'Right');
+  await layoutMenu(page, 'Swap sidebars');
   await page.keyboard.press('Meta+j');
   await page.getByRole('navigation', { name: 'Main sections' }).click({ button: 'right' });
   await page.getByRole('menuitem', { name: 'Environments' }).click();
@@ -47,7 +47,7 @@ test('sắp bố cục, tải lại còn nguyên, đặt lại rồi vẫn hoàn
   await openApp();
   await check();
 
-  await layoutMenu(page, 'Đặt lại bố cục');
+  await layoutMenu(page, 'Reset layout');
   await expect(page.getByRole('region', { name: 'Console' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Environments', exact: true })).toBeVisible();
   const request = await box(page, '[data-half="request"]');
@@ -111,7 +111,7 @@ test('đổi cỡ khung bằng Alt và bánh xe, bấm đúp thì về cỡ đ�
     .toBeLessThan(3);
 
   const width = (await box(page, '#sidebar')).width;
-  const edge = page.getByRole('separator', { name: 'Cỡ của thanh bên' });
+  const edge = page.getByRole('separator', { name: 'Sidebar size' });
   await edge.focus();
   await page.keyboard.press('ArrowRight');
   await expect.poll(async () => (await box(page, '#sidebar')).width).toBeGreaterThan(width);
@@ -159,8 +159,8 @@ test('cửa sổ nhỏ lại rồi rộng ra thì các khung về đúng cỡ ng
     await page.mouse.move(from.x + x, from.y + y, { steps: 5 });
     await page.mouse.up();
   };
-  await drag('Cỡ của thanh bên', 80, 0);
-  await drag('Cỡ của khung dưới', 0, -110);
+  await drag('Sidebar size', 80, 0);
+  await drag('Bottom panel size', 0, -110);
   const sizes = async () => [
     Math.round((await box(page, '#sidebar')).width),
     Math.round((await box(page, '#drawer')).height),
@@ -176,7 +176,7 @@ test('cửa sổ nhỏ lại rồi rộng ra thì các khung về đúng cỡ ng
   await openApp();
   await expect.poll(sizes).toEqual(wanted);
 
-  await drag('Cỡ của thanh bên', -300, 0);
+  await drag('Sidebar size', -300, 0);
   await expect(page.getByRole('tree')).toHaveCount(0);
   await page.keyboard.press('Meta+Backslash');
   await expect.poll(sizes).toEqual(wanted);
