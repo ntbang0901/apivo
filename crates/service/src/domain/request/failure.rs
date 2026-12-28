@@ -280,7 +280,7 @@ fn hint(kind: FailureKind, error: &HttpError) -> Option<&'static str> {
             "Kiểm tra tên miền có gõ đúng không, và máy có đang nối mạng hay VPN không."
         }
         FailureKind::Connect if error.code() == "ECONNREFUSED" => {
-            "Không có chương trình nào nghe ở cổng này. Kiểm tra server đã chạy chưa và số cổng."
+            "Kiểm tra server đã chạy chưa và số cổng có đúng không."
         }
         FailureKind::Connect => "Không tới được máy chủ. Kiểm tra mạng, VPN, tường lửa và proxy.",
         FailureKind::Certificate => {
@@ -414,6 +414,17 @@ mod tests {
         };
         assert!(hint(false).contains("chậm hơn giới hạn"));
         assert!(hint(true).contains("Chưa nối được"));
+    }
+
+    #[test]
+    fn the_hint_does_not_say_the_error_a_second_time() {
+        let shown = failure(HttpError::Connect {
+            address: "127.0.0.1:9".into(),
+            source: io::ErrorKind::ConnectionRefused.into(),
+        });
+        assert!(shown.message.contains("nghe ở cổng này"), "{}", shown.message);
+        let hint = shown.hint.unwrap();
+        assert!(!hint.contains("nghe ở cổng này"), "{hint}");
     }
 
     #[test]
