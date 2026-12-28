@@ -1,4 +1,4 @@
-//! Máy người dùng trong bộ nhớ, để chạy được rất nhiều chuỗi.
+//! A user's machine held in memory, so that very many sequences can run.
 
 use std::collections::HashMap;
 
@@ -7,10 +7,11 @@ use s1post_sync::{Delta, Disk, Node, Snapshot, State, Trouble};
 use s1post_wire::Place;
 use serde_json::json;
 
-/// Khoảng cách nhỏ để hay hết chỗ chèn, buộc đánh số lại cả dãy như store thật.
+/// Small gap so inserts often run out of room, forcing the whole row to be renumbered as the real
+/// store does.
 const STEP: i64 = 3;
 
-/// Máy bị tắt ngang: mọi việc với đĩa hỏng cho tới khi mở lại.
+/// The machine was switched off abruptly: every disk operation fails until it is opened again.
 #[derive(Default)]
 pub struct Fuse {
     pub left: Option<usize>,
@@ -20,7 +21,7 @@ pub struct Fuse {
 impl Fuse {
     pub fn alive(&self) -> Result<(), Trouble> {
         match self.dead {
-            true => Err(Trouble::Failed("máy đã tắt".into())),
+            true => Err(Trouble::Failed("the machine is off".into())),
             false => Ok(()),
         }
     }
@@ -42,7 +43,7 @@ pub struct Mem {
     pub nodes: Snapshot,
     hidden: HashMap<String, Content>,
     trashed: Vec<(String, String)>,
-    /// Cất đi vì không còn thấy được. Người dùng mở lại được từ thùng rác.
+    /// Put away because it can no longer be seen. The user can open it again from the trash.
     aside: Vec<(String, Content)>,
     pub saved: State,
     fuse: Fuse,
@@ -87,7 +88,7 @@ pub fn text(content: &Content) -> String {
     serde_json::to_string(content).unwrap()
 }
 
-/// Việc người dùng làm trên một máy.
+/// What a user does on one machine.
 pub trait User: Disk {
     fn tree(&mut self) -> Snapshot {
         self.snapshot().unwrap()
@@ -97,16 +98,16 @@ pub trait User: Disk {
     fn relocate(&mut self, id: &str, parent: Option<&str>, index: usize);
     fn remove(&mut self, id: &str);
     fn spoil(&mut self, id: &str);
-    /// `false` là file không còn ở chỗ cũ.
+    /// `false` when the file is no longer where it was.
     fn repair(&mut self, id: &str) -> bool;
     fn set_fuse(&mut self, writes: Option<usize>);
-    /// Mở máy lại sau khi bị tắt ngang.
+    /// Opens the machine again after it was switched off abruptly.
     fn revive(&mut self);
-    /// Chính người dùng đã xóa phần tử này.
+    /// The user deleted this item themselves.
     fn discarded(&self, id: &str) -> bool;
-    /// Mọi chữ đang nằm trong những thứ bị cất đi.
+    /// All text held in things that were put away.
     fn aside(&self) -> String;
-    /// Mở lại một thứ đã cất, thành phần tử mới. Trả về nội dung của nó.
+    /// Opens something put away again as a new item. Returns its content.
     fn take_aside(&mut self) -> Option<Content>;
 }
 
@@ -114,7 +115,8 @@ pub fn kind_of(content: &Content) -> &str {
     content["kind"].as_str().unwrap()
 }
 
-/// Tên và mô tả ban đầu của workspace, giống nhau ở mọi máy.
+/// The initial workspace name and description, the same on every machine. The name has accents on
+/// purpose, because users do name workspaces like that.
 pub fn manifest() -> Node {
     let content = json!({ "kind": "workspace", "name": "Thử" });
     Node {
@@ -214,7 +216,7 @@ impl User for Mem {
         let Some(node) = self.nodes.get_mut(id) else {
             return false;
         };
-        // Bản hỏng đã bị cất đi rồi bản trên server quay lại.
+        // The broken copy was put away and then the server's version came back.
         let Some(content) = self.hidden.remove(id) else {
             return false;
         };
@@ -244,7 +246,7 @@ impl User for Mem {
     }
 }
 
-/// Nội dung đúng như app ghi xuống file.
+/// Content exactly as the app writes it to file.
 pub fn canonical(value: serde_json::Value) -> Content {
     content_of(&serde_json::from_value(value).unwrap()).unwrap()
 }

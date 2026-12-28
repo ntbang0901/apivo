@@ -1,5 +1,5 @@
-//! Kho thật của `s1post-server` trong bộ nhớ, gọi thẳng hàm, quyền do `s1post-access` trả lời. Chỉ bỏ
-//! lớp HTTP, để chạy được rất nhiều chuỗi.
+//! The real store of `s1post-server` in memory, called as functions, with rights answered by
+//! `s1post-access`. Only the HTTP layer is skipped, so very many sequences can run.
 
 use std::collections::HashMap;
 
@@ -16,7 +16,7 @@ use serde_json::Value;
 
 const WORKSPACE: &str = "w-1";
 const TEAM: &str = "t-1";
-const PEOPLE: [&str; 5] = ["an", "binh", "nguoi-0", "nguoi-1", "nguoi-2"];
+const PEOPLE: [&str; 5] = ["an", "binh", "user-0", "user-1", "user-2"];
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Can {
@@ -25,7 +25,7 @@ pub enum Can {
     Write,
 }
 
-/// Vai trò trên cả workspace. Người không có vai trò nào ở đây chỉ còn quyền trên từng collection.
+/// A role on the whole workspace. Someone without one only has rights on single collections.
 #[derive(Clone, Copy)]
 pub enum Role {
     Editor,
@@ -52,7 +52,7 @@ pub struct Server {
     db: Connection,
     blobs: Blobs,
     _dir: tempfile::TempDir,
-    /// Tên, ID tài khoản và khóa của từng người.
+    /// Name, account ID and key of each person.
     people: HashMap<&'static str, (String, [u8; 32])>,
     now: i64,
     pub log: Vec<(String, Push, Answer)>,
@@ -81,14 +81,14 @@ fn connect() -> Connection {
 }
 
 impl Server {
-    /// Một workspace mà ai cũng sửa được.
+    /// A workspace everyone can edit.
     pub fn new() -> Self {
         let dir = tempfile::tempdir().unwrap();
         let mut db = connect();
         open::migrate(&mut db, open::SERVER_STEPS).unwrap();
         db.execute_batch(
             "INSERT INTO meta (one, server, seq, floor) VALUES (1, 's', 0, 0);
-             INSERT INTO team (id, name) VALUES ('t-1', 'Nhóm');",
+             INSERT INTO team (id, name) VALUES ('t-1', 'Team');",
         )
         .unwrap();
         let mut made = Self {
@@ -110,7 +110,7 @@ impl Server {
             let key = NewCredential {
                 account: &id,
                 kind: "key",
-                name: "thử",
+                name: "test",
                 client: None,
                 limits: "{}",
                 expires_at: None,
@@ -120,7 +120,7 @@ impl Server {
         }
         let owner = made.people["an"].0.clone();
         made.write(|tx| {
-            workspaces::create(tx, TEAM, &owner, None, Some(WORKSPACE), "Chung").map(drop)
+            workspaces::create(tx, TEAM, &owner, None, Some(WORKSPACE), "Shared").map(drop)
         })
         .unwrap();
         for name in PEOPLE {
@@ -130,7 +130,7 @@ impl Server {
         made
     }
 
-    /// Một việc ghi trong giao dịch riêng, như một việc của luồng ghi.
+    /// One write in its own transaction, like one job of the writer thread.
     fn write<T>(&mut self, work: impl FnOnce(&Tx) -> Result<T, Trouble>) -> Result<T, Trouble> {
         self.now += 1;
         self.db.execute_batch("BEGIN IMMEDIATE").unwrap();
@@ -158,7 +158,7 @@ impl Server {
         Ok((who, pass))
     }
 
-    /// Mỗi lần khởi động là một đời mới.
+    /// Every start is a new epoch.
     pub fn start(&mut self) {
         epoch::start(&self.db, self.now).unwrap();
     }
@@ -167,13 +167,13 @@ impl Server {
         self.db.serialize("main").unwrap().to_vec()
     }
 
-    /// Có người chép file kho cũ đè lên rồi mở lại.
+    /// Someone copied an old store file over and opened it again.
     pub fn put_back(&mut self, bytes: &[u8]) {
         let mut db = connect();
         db.deserialize_read_exact("main", bytes, bytes.len(), false)
             .unwrap();
         self.db = db;
-        if !crate::is_broken("doi") {
+        if !crate::is_broken("epoch") {
             self.start();
         }
     }
@@ -199,21 +199,21 @@ impl Server {
         self.db.execute(sql, values).unwrap();
     }
 
-    /// Cho `name` một vai trò trên cả workspace, bỏ mọi quyền riêng.
+    /// Gives `name` a role on the whole workspace, dropping every separate right.
     pub fn join(&mut self, name: &str, role: Role) {
         let account = self.people[name].0.clone();
         self.drop_roles(&account, None);
         self.add_role(&account, None, role.name());
     }
 
-    /// Mời ra khỏi workspace.
+    /// Removes from the workspace.
     pub fn remove(&mut self, name: &str) {
         self.drop_roles(&self.people[name].0, None);
     }
 
-    /// Đổi quyền của `name` trên một collection. Vai trò trên cả workspace chỉ cộng thêm quyền, nên
-    /// ai đang là thành viên thì thành khách: giữ quyền cũ trên từng collection đang có, không có gì
-    /// trên collection tạo sau này, và không tạo được collection mới.
+    /// Changes `name`'s rights on one collection. A role on the whole workspace only adds rights,
+    /// so a member becomes a guest: they keep their rights on each existing collection, have none
+    /// on collections created later, and cannot create new ones.
     pub fn grant(&mut self, name: &str, root: &str, can: Can) {
         let account = self.people[name].0.clone();
         let query = "SELECT role FROM role_grant WHERE holder = ?1 AND scope = 'workspace'";
@@ -240,18 +240,18 @@ impl Server {
         }
     }
 
-    /// Ai đang chỉ được xem thì cho sửa.
+    /// Lets whoever can only view edit.
     pub fn let_viewers_write(&mut self) {
         let sql = "UPDATE OR REPLACE role_grant SET role = 'editor' WHERE role = 'viewer'";
         self.db.execute(sql, []).unwrap();
     }
 
-    /// Còn vào được workspace không: khách không còn quyền trên collection nào thì không.
+    /// Whether they can still enter the workspace: a guest without rights on any collection cannot.
     pub fn enters(&self, name: &str) -> bool {
         self.entered(name).is_ok()
     }
 
-    /// Người này có tạo được collection mới không.
+    /// Whether this person can create a new collection.
     pub fn creates(&self, name: &str) -> bool {
         let who = self.caller(name);
         let on = On::Workspace(WORKSPACE);
@@ -284,7 +284,7 @@ impl Server {
         reply(done.map(|received| received.answer))
     }
 
-    /// Quên mọi câu trả lời đã cất, để gửi lại một gói là gói được xét lại.
+    /// Forgets every stored answer, so that a resent pack is judged again.
     pub fn forget_answers(&mut self) {
         self.db.execute("DELETE FROM push", []).unwrap();
     }
@@ -306,8 +306,8 @@ impl Server {
 
     pub fn pull(&mut self, name: &str, asked: &Pull) -> Reply<Page> {
         let mut asked = asked.clone();
-        // Server so mốc dọn với lúc bắt đầu kéo, không so từng trang.
-        if crate::is_broken("moc-don") && asked.after != 0 {
+        // The server compares the cleanup mark with when the pull began, not page by page.
+        if crate::is_broken("cleanup-mark") && asked.after != 0 {
             asked.began = None;
         }
         reply(self.read(name, |reading| reading.pull(&asked)))
@@ -351,7 +351,7 @@ impl Server {
         rows.unwrap().map(Result::unwrap).collect()
     }
 
-    /// Những câu hỏi còn mở.
+    /// Questions still open.
     pub fn questions(&self) -> Vec<Question> {
         let sql =
             "SELECT id, item, fields, mine, theirs, seq FROM question WHERE settled_at IS NULL";
@@ -382,7 +382,7 @@ impl Server {
         self.db.query_row(query, [id], |r| r.get(0)).unwrap()
     }
 
-    /// Đi ngược lên cha để biết phần tử ngoài cùng, không tin cột `root`.
+    /// Walk up the parents to find the outermost item, without trusting the `root` column.
     pub fn true_root(&self, id: &str) -> String {
         let mut at = id.to_owned();
         while let Some(parent) = self.parent_of(&at) {

@@ -1,5 +1,5 @@
-//! Monitor và file định nghĩa gRPC dưới dạng phần tử đồng bộ. Chúng không nằm trong cây, nên đứng ở
-//! cấp ngoài cùng và có loại riêng.
+//! Monitors and gRPC definition files as synced items. They are not in the tree, so they stand at
+//! the outermost level with a kind of their own.
 
 use std::{fs, path::Path, time::SystemTime};
 
@@ -9,16 +9,16 @@ use serde_json::Value;
 
 use crate::{Node, state::Reason};
 
-/// Một thứ nằm ngoài cây đang có trên máy.
+/// Something outside the tree that is on this machine.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Beside {
     Monitor,
-    /// Đường dẫn tính từ gốc workspace.
+    /// Path from the workspace root.
     File(String),
 }
 
 impl Beside {
-    /// Nội dung đang nằm trên đĩa.
+    /// Content currently on disk.
     pub(crate) fn content(&self, ws: &Workspace, id: &str) -> Option<Content> {
         match self {
             Self::Monitor => ws.raw_monitor(id).ok().flatten(),
@@ -26,7 +26,7 @@ impl Beside {
         }
     }
 
-    /// Bỏ khỏi workspace, giữ một bản trong `trash`.
+    /// Removes it from the workspace, keeping a copy in `trash`.
     pub(crate) fn discard(
         &self,
         ws: &mut Workspace,
@@ -58,15 +58,16 @@ impl Beside {
     }
 }
 
-/// Loại của phần tử giữ một file định nghĩa. `name` là đường dẫn tính từ gốc workspace.
+/// Kind of the item that holds a definition file. `name` is a path from the workspace root.
 pub const FILE: &str = "file";
-/// Lớn hơn thế này thì không đọc vào bộ nhớ.
+/// Anything larger than this is not read into memory.
 const MOST_BYTES: u64 = 16 << 20;
-/// Thay cho nội dung của file lớn quá: nó ghi cỡ file, và phần tử mang nó không bao giờ được gửi.
+/// Stands in for the content of an oversized file: it records the size, and the item carrying it is
+/// never sent.
 pub(crate) const TOO_LARGE: &str = "tooLarge";
 
-/// Cùng một đường dẫn thì cùng ID trên mọi máy. Không phân biệt hoa thường, vì ổ đĩa của macOS và
-/// Windows coi đó là một file.
+/// The same path gives the same ID on every machine. Case is ignored, because macOS and Windows
+/// disks treat those as one file.
 pub fn file_id(path: &str) -> String {
     let name = path.to_lowercase();
     let id = uuid::Uuid::new_v5(&uuid::Uuid::NAMESPACE_URL, name.as_bytes());
@@ -77,8 +78,8 @@ pub(crate) fn file_path(content: &Content) -> Option<&str> {
     content.get("name").and_then(Value::as_str)
 }
 
-/// File chữ đi dưới dạng chữ để hai bên sửa hai dòng khác nhau thì ghép được, còn lại đi dưới dạng
-/// byte.
+/// Text files travel as text so that edits to different lines on both sides can be merged; the rest
+/// travel as bytes.
 pub(crate) fn file_content(path: &str, bytes: &[u8]) -> Content {
     let is_text = path == s1post_store::SHARED_FILE
         || [
@@ -106,7 +107,7 @@ pub(crate) fn file_bytes(content: &Content) -> Option<Vec<u8>> {
     }
 }
 
-/// Đọc file đang nằm ở `path`. `None` là không đọc được.
+/// Reads the file at `path`. `None` means it cannot be read.
 pub(crate) fn read_file(path: &str, on_disk: &Path) -> Option<Content> {
     let size = fs::metadata(on_disk).ok()?.len();
     if size > MOST_BYTES {
@@ -124,8 +125,8 @@ pub(crate) fn stamp(on_disk: &Path) -> Option<(SystemTime, u64)> {
     Some((meta.modified().ok()?, meta.len()))
 }
 
-/// Server đưa về một phần tử file mà máy này không ghi được: đường dẫn không an toàn, ID không khớp
-/// với đường dẫn, hoặc thiếu nội dung.
+/// The server delivered a file item this machine cannot write: an unsafe path, an ID that does not
+/// match the path, or missing content.
 pub(crate) fn misfit_file(id: &str, node: &Node) -> Option<Reason> {
     let fits = file_path(&node.content)
         .is_some_and(|path| s1post_store::is_shared_path(path) && file_id(path) == id);

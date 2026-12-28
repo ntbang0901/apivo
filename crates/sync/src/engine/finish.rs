@@ -1,4 +1,5 @@
-//! Đã kéo tới trang cuối: ghép, ghi ý định, ghi file, ghi bản nền, đóng gói thứ còn khác.
+//! The last page has been pulled: merge, record intent, write files, record the base, pack what
+//! still differs.
 
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 
@@ -15,9 +16,9 @@ use crate::{
     state::{Applying, Asking, Disk, Refusal, Refused, Trouble},
 };
 
-/// Từ chừng này phần tử biến mất mà không phải do app xóa thì dừng lại hỏi.
+/// When this many items vanish without the app deleting them, stop and ask.
 const MANY_REMOVALS: usize = 10;
-/// Chừa chỗ cho phần vỏ của gói.
+/// Room left for the envelope of a pack.
 const PACK_ROOM: usize = MAX_PACK_BYTES - 64 * 1024;
 
 pub(super) struct Pulled {
@@ -25,13 +26,13 @@ pub(super) struct Pulled {
     pub questions: Vec<Question>,
     pub next: i64,
     pub view: String,
-    /// Kéo lại từ đầu.
+    /// Pull again from the start.
     pub full: bool,
 }
 
 impl Engine {
-    /// Lần trước tắt giữa lúc ghi: cái nào đã ghi xong thì nhận bản nền của nó. Phải làm trước mọi
-    /// việc khác, kẻo thứ đồng bộ vừa cất đi bị hiểu là người dùng xóa.
+    /// The last run stopped while writing: for whatever was written, take its base. This has to
+    /// happen before anything else, or what sync put away would be read as deleted by the user.
     pub(super) fn adopt(&mut self, now: &Snapshot) {
         for (id, done) in std::mem::take(&mut self.state.applying) {
             let here = side(now, &id);
@@ -40,17 +41,18 @@ impl Engine {
                     Some(base) => drop(self.state.base.insert(id, base)),
                     None => drop(self.state.base.remove(&id)),
                 }
-            } else if here != done.before && here.is_some() && !broken("nhan-muon") {
-                // Có người sửa file trong lúc app đang tắt. Không biết họ sửa trên bản cũ hay bản
-                // mới, nên coi như không có bản nền: chỗ nào khác server thì hỏi. Kéo lại từ đầu vì
-                // tin về phần tử này có thể không còn được nhắc lại.
+            } else if here != done.before && here.is_some() && !broken("adopt-late") {
+                // Someone edited the file while the app was closed. There is no telling whether
+                // they edited the old or the new version, so treat it as having no base: ask
+                // wherever it differs from the server. Pull from the start because news of this
+                // item may never be repeated.
                 self.state.base.remove(&id);
                 self.state.view.clear();
             }
         }
     }
 
-    /// `local` là cây ở máy trước khi ghi những gì vừa kéo về.
+    /// `local` is the tree on this machine before what was just pulled is written.
     fn take_questions(
         &mut self,
         questions: Vec<Question>,
@@ -62,8 +64,8 @@ impl Engine {
             if !question.settled {
                 open.insert(question.id.clone());
             }
-            // Bản ở máy còn chưa gửi thì mới hơn: hoặc vừa trả lời, hoặc chỗ đụng lại vừa xảy ra ở
-            // đây.
+            // An unsent copy on this machine is newer: either it was just answered, or the clash
+            // just happened again here.
             let known = self.state.questions.get(&question.id);
             if known.is_some_and(|known| known.unsent) {
                 continue;
@@ -98,7 +100,7 @@ impl Engine {
         let now = disk.snapshot()?;
         self.adopt(&now);
         if full {
-            // Kéo lại từ đầu mà không thấy nhắc tới thì là không còn thấy được.
+            // Not mentioned when pulling from the start means it can no longer be seen.
             let known = (self.state.base.iter()).filter(|(_, base)| !base.deleted);
             for (id, _) in known {
                 got.entry(id.clone()).or_insert_with(|| News {
@@ -126,9 +128,10 @@ impl Engine {
             if !(asking.question.settled && asking.unsent && got.contains_key(item)) {
                 continue;
             }
-            // Ghép làm đổi đúng phần tử vừa được chọn: lựa chọn đó không còn đúng với chữ đang có.
+            // The merge changed the very item that was just chosen: that choice no longer matches
+            // the current text.
             let text = |tree: &Snapshot| tree.get(item).map(|node| node.content.clone());
-            if text(&now) != text(&plan.target) && !broken("tra-loi-cu") {
+            if text(&now) != text(&plan.target) && !broken("old-answer") {
                 asking.question.settled = false;
             } else {
                 let base = plan.base.get(item);
@@ -136,8 +139,9 @@ impl Engine {
             }
         }
         for question in &plan.questions {
-            // Ghép ra đúng câu cũ thì chỗ đụng đó lại vừa xảy ra, kể cả khi người khác đã trả lời
-            // câu cũ mà máy này chưa hay. Nên lúc nào cũng gửi lại là đang mở.
+            // Merging into the same old question means the clash happened again, even if someone
+            // else answered the old one and this machine has not heard. So always resend it as
+            // open.
             let own = self.state.questions.get(&question.id);
             let asking = Asking {
                 question: question.clone(),
@@ -163,12 +167,12 @@ impl Engine {
                 self.state.applying.insert((*id).clone(), applying);
             }
         }
-        // Câu hỏi kéo về phải nằm xuống cùng lúc với ý định ghi. Ghi file trước mà tắt máy, rồi
-        // server bị chép lùi, thì máy này gửi lại đúng bản đã thắng tạm mà không ai còn biết là nó
-        // từng đụng.
+        // Pulled questions have to be stored together with the write intent. If files were written
+        // first, the machine then stopped and the server was rolled back, this machine would resend
+        // the version that provisionally won, and nobody would know it had ever clashed.
         let mut open = HashSet::new();
         let mut late = questions;
-        if !broken("hoi-sau") {
+        if !broken("ask-later") {
             self.take_questions(std::mem::take(&mut late), &got, &now, &mut open);
         }
         if !self.state.applying.is_empty() || !plan.questions.is_empty() {
@@ -190,7 +194,8 @@ impl Engine {
         self.pack(disk, &plan, writes)
     }
 
-    /// Câu hỏi của phần tử không còn thấy thì bỏ, trừ câu có chữ mới chỉ nằm ở máy này.
+    /// Drop questions of items no longer visible, except those with new text that only lives on
+    /// this machine.
     fn drop_hidden_questions(
         &mut self,
         got: &BTreeMap<String, News>,
@@ -252,7 +257,7 @@ impl Engine {
         notes.undone += plan.notes.undone;
     }
 
-    /// Đóng gói những gì còn khác với server, hoặc kết thúc lượt.
+    /// Pack what still differs from the server, or end the run.
     fn pack(&mut self, disk: &mut impl Disk, plan: &Plan, writes: usize) -> Result<(), Trouble> {
         let mut ops = operations(&self.state, &plan.target);
         if disk.unsure() {
@@ -273,18 +278,19 @@ impl Engine {
             }
         }
         let (ops, rest, mut room) = self.fill(ops);
-        // Câu hỏi chỉ đi khi nội dung nó nói tới đã ở trên server hoặc nằm ngay trong gói này. Nội
-        // dung có thể chưa đi được vì gói đầy, vì file đang hỏng, hay vì folder cha chưa lên được.
+        // A question only goes once the content it talks about is on the server or in this very
+        // pack. The content may not have gone yet because the pack is full, the file is broken, or
+        // the parent folder is not up yet.
         let going: HashSet<&String> = (ops.iter())
             .filter(|op| op.content.is_some() || op.delete)
             .map(|op| &op.id)
             .collect();
         let waits = |question: &Question| {
             let item = &question.item;
-            if broken("goi-chia") || going.contains(item) {
+            if broken("split-pack") || going.contains(item) {
                 return false;
             }
-            if broken("cho-du") {
+            if broken("room-enough") {
                 return rest.iter().any(|op| op.id == *item && op.content.is_some());
             }
             let base = self.state.base.get(item).filter(|base| !base.deleted);
@@ -295,8 +301,8 @@ impl Engine {
                     base.is_none_or(|base| base.content != node.content)
                         && refused.is_none_or(|refused| refused.content != node.content)
                 }
-                // Lệnh xóa chưa đi: để câu hỏi lên trước thì người khác trả lời xong rồi mới thấy
-                // nó bị xóa.
+                // The delete has not gone yet: sending the question first would let someone answer
+                // it and only then see it deleted.
                 None => base.is_some(),
             }
         };
@@ -324,8 +330,8 @@ impl Engine {
         self.commit(disk)
     }
 
-    /// Chưa vừa gói này thì để gói sau. Phần tử to hơn cả một gói thì không bao giờ gửi được, nên nó
-    /// và những thứ nằm trong nó đứng riêng ra, không giữ chân ai.
+    /// What does not fit this pack goes in the next. An item larger than a whole pack can never be
+    /// sent, so it and what is inside it are set aside without holding anyone up.
     fn fill(&mut self, ops: Vec<Op>) -> (Vec<Op>, Vec<Op>, usize) {
         let mut room = PACK_ROOM;
         let (mut going, mut rest) = (vec![], vec![]);
@@ -367,7 +373,7 @@ fn author(got: &BTreeMap<String, News>, id: &str) -> String {
     item.map(|remote| remote.by.clone()).unwrap_or_default()
 }
 
-/// Cây ở máy đang mang đúng những phần mà bên bị ghép đã sửa.
+/// The tree here carries exactly the parts that the merged side edited.
 fn held_theirs(local: &Snapshot, question: &Question) -> bool {
     local.get(&question.item).is_some_and(|node| {
         let same = |field: &String| node.content.get(field) == question.theirs.get(field);
@@ -380,7 +386,7 @@ fn side(tree: &Snapshot, id: &str) -> Option<(Content, s1post_wire::Place)> {
     Some((node.content.clone(), node.place.clone()))
 }
 
-/// Ghi từ trên xuống, cất từ dưới lên. Trả về số việc đã làm.
+/// Write from the top down, put away from the bottom up. Returns the number of operations done.
 fn write(
     disk: &mut impl Disk,
     now: &Snapshot,

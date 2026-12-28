@@ -1,4 +1,4 @@
-//! Những gì máy này nhớ giữa các lượt, và cách nói chuyện với đĩa.
+//! What this machine remembers between runs, and how to talk to the disk.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -6,23 +6,23 @@ use s1post_store::Content;
 use s1post_wire::{Epoch, Place, Push, Question, Remote};
 use serde::{Deserialize, Serialize};
 
-/// Hai phần tử có ID cố định trên mọi máy: biến toàn cục, và tên cùng mô tả của workspace.
+/// Two items with fixed IDs on every machine: the globals, and the workspace name and description.
 pub const GLOBALS: &str = s1post_store::GLOBALS;
 pub const MANIFEST: &str = "manifest";
 
-/// Một phần tử như đang nằm trên đĩa.
+/// An item as it is on disk.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Node {
     pub kind: String,
     pub place: Place,
     pub content: Content,
-    /// File không đọc được: biết nó còn đó, biết nó nằm ở đâu, không biết bên trong có gì.
+    /// An unreadable file: we know it is still there and where it is, not what is inside.
     pub broken: bool,
 }
 
 pub type Snapshot = BTreeMap<String, Node>;
 
-/// Điều server và máy này cùng biết ở lần đồng bộ gần nhất.
+/// What the server and this machine both knew at the last sync.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Base {
     pub kind: String,
@@ -46,15 +46,15 @@ impl From<&Remote> for Base {
     }
 }
 
-/// Vì sao một thay đổi từ server chưa ghi được xuống file.
+/// Why a change from the server could not be written to file yet.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Reason {
-    /// File ở máy đang hỏng.
+    /// The file on this machine is broken.
     Broken,
-    /// Loại phần tử bản app này chưa biết.
+    /// An item kind this app version does not know.
     Newer,
-    /// Không có chỗ đặt nó trong workspace.
+    /// There is nowhere in the workspace to put it.
     NotTaken,
 }
 
@@ -64,26 +64,26 @@ pub struct Held {
     pub remote: Remote,
 }
 
-/// Một file đang ghi dở, kèm bản nền sẽ nhận khi ghi xong.
+/// A file being written, with the base it takes once writing is done.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Applying {
-    /// Bản ở máy ngay trước khi ghi.
+    /// The local copy right before writing.
     pub before: Option<(Content, Place)>,
     pub result: Option<(Content, Place)>,
-    /// `None` là phần tử không còn thấy được, nên không còn bản nền.
+    /// `None` means the item can no longer be seen, so there is no base any more.
     pub base: Option<Base>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Refusal {
-    /// Chỉ có quyền xem.
+    /// View access only.
     Denied,
-    /// Server không bao giờ nhận được bản này.
+    /// The server can never accept this version.
     Invalid,
 }
 
-/// Nội dung đã bị từ chối: giữ ở máy, chưa sửa thêm thì thôi gửi.
+/// Refused content: kept on this machine and not sent again until it is edited further.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Refused {
     pub content: Content,
@@ -91,24 +91,26 @@ pub struct Refused {
     pub why: Refusal,
 }
 
-/// Một câu hỏi máy này đang giữ.
+/// A question this machine holds.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Asking {
     pub question: Question,
-    /// Chưa gửi lên server.
+    /// Not sent to the server yet.
     pub unsent: bool,
-    /// Server không nhận vì người này không được sửa phần tử đó. Chỉ có ở máy này.
+    /// The server did not take it because this person may not edit that item. Exists only on this
+    /// machine.
     pub own: bool,
-    /// Người ở phía bên kia chỗ đụng. Trống khi không biết.
+    /// The person on the other side of the clash. Empty when unknown.
     pub by: String,
-    /// `by` viết `question.theirs`: máy này là bên ghép, nên `question.mine` là chữ người dùng ở đây.
-    /// Không thì `by` là người ghép và viết `question.mine`.
+    /// `by` wrote `question.theirs`: this machine did the merge, so `question.mine` is the user's
+    /// text here. Otherwise `by` did the merge and wrote `question.mine`.
     #[serde(default)]
     pub by_theirs: bool,
-    /// Máy này từng giữ `question.theirs` trước khi nghe tới câu hỏi do máy khác gửi.
+    /// This machine held `question.theirs` before hearing of the question sent by the other
+    /// machine.
     #[serde(default)]
     pub had: bool,
-    /// Lúc máy này nghe tới câu hỏi, mili giây.
+    /// When this machine heard of the question, in milliseconds.
     pub at: i64,
 }
 
@@ -116,22 +118,22 @@ pub struct Asking {
 #[serde(default)]
 pub struct State {
     pub cursor: i64,
-    /// Số lớn nhất từng nghe từ server, trong câu trả lời đẩy hay kéo.
+    /// Highest number ever heard from the server, in a push or pull answer.
     pub seen: i64,
-    /// Dấu quyền. Trống là phải kéo lại từ đầu.
+    /// Permission mark. Empty means pulling from the start is required.
     pub view: String,
     pub chain: Vec<Epoch>,
     pub base: BTreeMap<String, Base>,
-    /// Thay đổi đã nhận nhưng chưa ghi được xuống file.
+    /// Changes received but not yet written to file.
     pub held: BTreeMap<String, Held>,
     pub applying: BTreeMap<String, Applying>,
-    /// Gói đang chờ câu trả lời. Gửi lại đúng gói này thì server không làm hai lần.
+    /// The pack waiting for an answer. Resending exactly this pack makes the server act only once.
     pub outbox: Option<Push>,
     pub questions: BTreeMap<String, Asking>,
     pub refused: BTreeMap<String, Refused>,
-    /// Việc chuyển hoặc xóa đã bị từ chối: đưa về như server.
+    /// A move or delete that was refused: put back as on the server.
     pub undo: BTreeSet<String>,
-    /// ID đã có ở chỗ không thấy được: cất bản ở máy sang thùng rác.
+    /// The ID already exists somewhere unseen: put the local copy in the trash.
     pub taken: BTreeSet<String>,
 }
 
@@ -143,7 +145,7 @@ pub struct Head {
     pub chain: Vec<Epoch>,
 }
 
-/// Chỉ những dòng đã đổi so với lần ghi trước. `None` là bỏ dòng đó.
+/// Only the rows changed since the last write. `None` removes the row.
 #[derive(Debug, Default)]
 pub struct Delta {
     pub head: Option<Head>,
@@ -244,30 +246,31 @@ impl Delta {
 
 #[derive(Debug, thiserror::Error)]
 pub enum Trouble {
-    /// File đổi ngay trong lúc đồng bộ, ví dụ do trình soạn thảo. Bỏ lượt này và chụp lại.
+    /// A file changed while syncing, for example by an editor. Drop this run and take a new
+    /// snapshot.
     #[error("a file changed while syncing")]
     Changed,
     #[error("{0}")]
     Failed(String),
 }
 
-/// Thư mục làm việc trên một máy và chỗ nhớ đi kèm.
+/// The working folder on one machine and its memory.
 pub trait Disk {
     fn snapshot(&mut self) -> Result<Snapshot, Trouble>;
     fn put(&mut self, id: &str, node: &Node) -> Result<(), Trouble>;
-    /// Bỏ khỏi workspace vào chỗ lấy lại được. `aside` là vì không còn quyền xem, không phải vì ai
-    /// đã xóa. `by` là người đã xóa, khi biết.
+    /// Removes it from the workspace to somewhere it can be recovered from. `aside` means because
+    /// it may no longer be seen, not because anyone deleted it. `by` is who deleted it, when known.
     fn trash(&mut self, id: &str, aside: bool, by: &str) -> Result<(), Trouble>;
-    /// Mọi file vừa ghi đã nằm trên đĩa.
+    /// Every file just written is on disk.
     fn settle(&mut self) -> Result<(), Trouble>;
     fn load(&mut self) -> Result<State, Trouble>;
-    /// Ghi một lượt là một giao dịch.
+    /// One write is one transaction.
     fn commit(&mut self, change: &Delta) -> Result<(), Trouble>;
-    /// Có file hỏng mà không biết là phần tử nào, nên đừng kết luận phần tử nào đã bị xóa.
+    /// There is a broken file whose item is unknown, so do not conclude that any item was deleted.
     fn unsure(&self) -> bool {
         false
     }
-    /// Trong những phần tử không còn ở máy, cái nào chính app đã xóa.
+    /// Of the items no longer on this machine, those the app itself deleted.
     fn explained(&mut self, ids: &[String]) -> Result<BTreeSet<String>, Trouble> {
         Ok(ids.iter().cloned().collect())
     }

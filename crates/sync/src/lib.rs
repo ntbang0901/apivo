@@ -1,10 +1,10 @@
-//! Luật đồng bộ một workspace với server, và máy trạng thái chạy chúng.
+//! The rules for syncing a workspace with a server, and the state machine that runs them.
 //!
-//! Crate này không tự gọi mạng và không tự mở file: [`Engine`] đưa ra lời gọi cần gửi rồi nhận câu
-//! trả lời, còn mọi việc với đĩa đi qua [`Disk`]. App, dòng lệnh và bài mô phỏng nhờ vậy chạy đúng
-//! một bản luật.
+//! This crate neither calls the network nor opens files: [`Engine`] hands out the call to send and
+//! takes the answer, and everything involving the disk goes through [`Disk`]. That way the app, the
+//! command line and the simulation run exactly the same rules.
 //!
-//! Mỗi chú thích "vì sao" ở đây là một lần đã mất chữ trong mô phỏng. Đừng gọn chúng lại.
+//! Every "why" comment here stands for text once lost in the simulation. Do not trim them.
 
 mod beside;
 mod engine;

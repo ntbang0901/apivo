@@ -1,4 +1,4 @@
-//! Máy trạng thái: đưa ra lời gọi kế tiếp, nhận câu trả lời, ghi xuống đĩa.
+//! The state machine: offers the next call, takes the answer, writes to disk.
 
 mod back;
 mod finish;
@@ -33,11 +33,11 @@ pub enum Heard {
         view: String,
         seq: i64,
     },
-    /// Mất mạng: không biết server đã nhận hay chưa.
+    /// No network: unknown whether the server received it.
     Lost,
-    /// Khóa đăng nhập không còn dùng được.
+    /// The sign-in token no longer works.
     NoKey,
-    /// Workspace không còn trên server, hoặc không còn được thấy.
+    /// The workspace is no longer on the server, or can no longer be seen.
     Gone,
 }
 
@@ -45,14 +45,14 @@ pub enum Heard {
 pub enum Why {
     NoKey,
     Gone,
-    /// Nhiều phần tử biến mất mà không phải do app xóa: chờ người dùng trả lời.
+    /// Many items vanished without the app deleting them: waiting for the user to answer.
     Removals(Vec<String>),
 }
 
 #[derive(Debug)]
 pub enum Step {
     Call(Call),
-    /// Đã khớp với server.
+    /// In step with the server.
     Done(Report),
     Stop(Why),
 }
@@ -63,13 +63,13 @@ pub enum ChangeKind {
     Updated,
     Moved,
     Removed,
-    /// Rời workspace vì không còn được thấy.
+    /// Left the workspace because it can no longer be seen.
     Unseen,
-    /// Được đưa về như trên server, vì việc xóa hay chuyển ở máy này không được nhận.
+    /// Put back as on the server, because a delete or move on this machine was not accepted.
     Restored,
 }
 
-/// Một phần tử vừa đổi theo server.
+/// An item that just changed to follow the server.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Change {
     pub id: String,
@@ -79,11 +79,11 @@ pub struct Change {
     pub by: String,
 }
 
-/// Những gì đã làm từ lần khớp trước.
+/// What was done since the last time both sides matched.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Report {
     pub changes: Vec<Change>,
-    /// Số thay đổi server đã nhận.
+    /// Number of changes the server accepted.
     pub sent: usize,
     pub notes: Notes,
 }
@@ -97,9 +97,9 @@ enum Stage {
         view: String,
         began: Option<i64>,
     },
-    /// Server đã sang đời khác, phải hỏi các đời của nó.
+    /// The server is on another epoch; its epochs have to be asked for.
     Forked,
-    /// Server đã bị chép lùi: đang hỏi các phần tử như lúc nó còn nhớ.
+    /// The server was rolled back: asking for items as it still remembers them.
     Back {
         chain: Vec<Epoch>,
         lost: i64,
@@ -111,21 +111,21 @@ enum Stage {
 
 pub struct Engine {
     state: State,
-    /// Bản đã nằm trong chỗ nhớ, để chỉ ghi những dòng đã đổi.
+    /// The copy already in the store, so only changed rows are written.
     saved: State,
     stage: Stage,
     stopped: Option<Why>,
     report: Report,
     allowed: BTreeSet<String>,
     now: i64,
-    /// Số phần tử tối đa của một trang kéo.
+    /// Largest number of items in one pull page.
     pub page: u32,
-    /// Số thay đổi tối đa của một gói đẩy.
+    /// Largest number of changes in one push pack.
     pub pack: usize,
 }
 
 impl Engine {
-    /// Nhận ngay những file đang ghi dở, trước khi người dùng kịp sửa thêm trong app.
+    /// Take in half-written files right away, before the user can edit them further in the app.
     pub fn open(disk: &mut impl Disk) -> Result<Self, Trouble> {
         let state = disk.load()?;
         let mut engine = Self {
@@ -144,7 +144,7 @@ impl Engine {
     }
 
     fn recover(&mut self, disk: &mut impl Disk) -> Result<(), Trouble> {
-        if !self.state.applying.is_empty() && !broken("nhan-muon") {
+        if !self.state.applying.is_empty() && !broken("adopt-late") {
             let now = disk.snapshot()?;
             self.adopt(&now);
             self.commit(disk)?;
@@ -152,7 +152,7 @@ impl Engine {
         Ok(())
     }
 
-    /// Một lượt hỏng giữa chừng thì bỏ hết những gì còn trong bộ nhớ, như vừa mở lại.
+    /// A run that fails midway drops everything left in memory, as if just reopened.
     fn reset(&mut self, disk: &mut impl Disk) -> Result<(), Trouble> {
         self.stage = Stage::Idle;
         self.state = disk.load()?;
@@ -173,7 +173,7 @@ impl Engine {
         &self.state
     }
 
-    /// Giờ hiện tại, mili giây, để ghi lúc nghe tới một câu hỏi.
+    /// The current time in milliseconds, to record when a question was heard of.
     pub fn clock(&mut self, now: i64) {
         self.now = now;
     }
@@ -234,7 +234,7 @@ impl Engine {
             next, view, began, ..
         } = &self.stage
         else {
-            unreachable!("mọi chặng khác đã trả lời ở trên");
+            unreachable!("every other stage was answered above");
         };
         Step::Call(Call::Pull(Pull {
             epoch,
@@ -264,9 +264,9 @@ impl Engine {
             Heard::Gone => self.stop(Why::Gone),
             Heard::Forked => self.stage = Stage::Forked,
             Heard::Resync { view, seq } => {
-                // Quyền có thể đổi rồi đổi lại trong lúc đang ghi dở. Dấu cũ không còn nói đúng thư
-                // mục này nữa, nên bỏ nó trước khi ghi file đầu tiên.
-                if !broken("dau") {
+                // Rights can change and change back while writing is under way. The old mark no
+                // longer describes this folder correctly, so drop it before writing the first file.
+                if !broken("mark") {
                     self.state.view.clear();
                 }
                 self.stage = Stage::Pulling {
@@ -291,7 +291,8 @@ impl Engine {
                 else {
                     return Ok(());
                 };
-                // Nhớ ngay lúc nghe, vì tin này có thể được ghi xuống file rồi máy tắt trước khi xong.
+                // Remember it as soon as it is heard, because this news may be written to file and
+                // the machine stop before finishing.
                 self.state.seen = self.state.seen.max(page.next);
                 got.extend(page.items.into_iter().map(|news| (news.id.clone(), news)));
                 questions.extend(page.questions);
@@ -326,13 +327,13 @@ impl Engine {
         self.stopped = Some(why);
     }
 
-    /// Đăng nhập lại xong, hoặc người dùng bấm thử lại.
+    /// Signed in again, or the user pressed retry.
     pub fn resume(&mut self) {
         self.stopped = None;
         self.stage = Stage::Idle;
     }
 
-    /// Người dùng xác nhận đúng là đã xóa những phần tử đang chờ.
+    /// The user confirms that the waiting items really were deleted.
     pub fn allow_removals(&mut self) {
         if let Some(Why::Removals(ids)) = self.stopped.take() {
             self.allowed.extend(ids);
@@ -340,8 +341,8 @@ impl Engine {
         self.stage = Stage::Idle;
     }
 
-    /// Những phần tử biến mất đã tự về đủ (cắm lại ổ đĩa, đổi lại nhánh Git) thì thôi chờ người dùng.
-    /// Trả về những phần tử còn đang chờ.
+    /// Stop waiting for the user once the vanished items are all back by themselves (drive plugged
+    /// in again, Git branch switched back). Returns the items still waiting.
     pub fn recheck_removals(&mut self, local: &Snapshot) -> Vec<String> {
         let Some(Why::Removals(ids)) = &mut self.stopped else {
             return vec![];
@@ -354,7 +355,7 @@ impl Engine {
         missing
     }
 
-    /// Người dùng muốn lấy lại: ghi lại từ bản nền ở lượt sau.
+    /// The user wants them back: rewrite from the base on the next run.
     pub fn restore_removals(&mut self, disk: &mut impl Disk) -> Result<(), Trouble> {
         if let Some(Why::Removals(ids)) = self.stopped.take() {
             self.state.undo.extend(ids);
@@ -363,7 +364,7 @@ impl Engine {
         self.commit(disk)
     }
 
-    /// Người dùng đã chọn xong một câu hỏi. Gọi sau khi file đã mang bản được chọn.
+    /// The user has settled a question. Call after the file holds the chosen version.
     pub fn answer(&mut self, disk: &mut impl Disk, id: &str) -> Result<(), Trouble> {
         let Some(asking) = self.state.questions.get_mut(id) else {
             return Ok(());
@@ -379,7 +380,7 @@ impl Engine {
         self.commit(disk)
     }
 
-    /// Hoàn tác một lần chọn: câu hỏi mở lại như trước khi chọn.
+    /// Undoes a choice: the question opens again as it was before.
     pub fn reopen(&mut self, disk: &mut impl Disk, mut asking: Asking) -> Result<(), Trouble> {
         asking.question.settled = false;
         asking.unsent |= !asking.own;

@@ -1,4 +1,5 @@
-//! Workspace trên đĩa dưới dạng bản chụp. App, dòng lệnh và bài mô phỏng đọc ghi qua đúng chỗ này.
+//! A workspace on disk as a snapshot. The app, the command line and the simulation all read and
+//! write through here.
 
 use std::{
     collections::HashMap,
@@ -19,24 +20,26 @@ use crate::{
     beside::{self, Beside, FILE},
 };
 
-/// Hai lần ghi liền nhau có thể cùng giờ sửa, nên file vừa sửa trong khoảng này luôn đọc lại.
+/// Two writes close together can share a modification time, so a file changed within this window is
+/// always read again.
 const FRESH: Duration = Duration::from_secs(2);
-/// Loại của phần tử giữ tên và mô tả workspace.
+/// Kind of the item holding the workspace name and description.
 const WORKSPACE: &str = "workspace";
 
-/// Lúc sửa, độ dài và nội dung của file ở lần đọc trước.
+/// Modification time, length and content of a file at the previous read.
 type Cached = (SystemTime, u64, Arc<Content>);
 
 #[derive(Default)]
 pub struct Tracked {
-    /// Lần cuối đọc được thì phần tử nào nằm ở đâu, tính từ gốc workspace. File hỏng không còn cho
-    /// biết ID của nó.
+    /// Where each item was the last time it could be read, from the workspace root. A broken file
+    /// no longer tells its ID.
     paths: HashMap<PathBuf, String>,
-    /// ID trong store của những file mà ID thật khác đi.
+    /// The ID used in the store for files whose real ID differs.
     aliases: HashMap<String, String>,
     cache: HashMap<PathBuf, Cached>,
-    /// Nội dung lúc chụp, theo ID trong store, để không đè lên thứ vừa sửa từ ngoài. Dùng chung với
-    /// `cache`: chép sâu mười nghìn phần tử thêm một lần là thấy được trên đồng hồ.
+    /// Content at snapshot time, by store ID, so that something just edited from outside is not
+    /// overwritten. Shared with `cache`: one more deep copy of ten thousand items shows on the
+    /// clock.
     seen: HashMap<String, Arc<Content>>,
     unsure: bool,
 }
@@ -45,7 +48,7 @@ fn relative(ws: &Workspace, path: &Path) -> PathBuf {
     path.strip_prefix(ws.root()).unwrap_or(path).to_owned()
 }
 
-/// Mọi trường của `s1post.yaml` trừ số định dạng và ID, vốn là của riêng từng máy.
+/// Every field of `s1post.yaml` except the format number and the ID, which belong to each machine.
 fn manifest_node(manifest: &Manifest) -> Node {
     let mut content = Content::from_iter([("kind".to_owned(), WORKSPACE.into())]);
     if let Ok(Value::Object(mut fields)) = serde_json::to_value(manifest) {
@@ -57,7 +60,7 @@ fn manifest_node(manifest: &Manifest) -> Node {
 }
 
 fn put_manifest(ws: &mut Workspace, content: &Content) -> Result<(), StoreError> {
-    // File vừa bị sửa từ ngoài thì chụp lại rồi mới ghi.
+    // A file was just edited from outside: take a new snapshot before writing.
     if ws.reload_manifest()? {
         return Err(StoreError::Conflict {
             id: MANIFEST.into(),
@@ -75,7 +78,7 @@ fn put_manifest(ws: &mut Workspace, content: &Content) -> Result<(), StoreError>
     ws.set_manifest(manifest)
 }
 
-/// Phần tử đứng ở cấp ngoài cùng, không có thứ tự. Nội dung trống là file không đọc được.
+/// An item at the outermost level, without an order. Empty content means the file cannot be read.
 fn top_node(kind: &str, content: Option<Content>) -> Node {
     Node {
         kind: kind.into(),
@@ -96,22 +99,22 @@ impl Tracked {
         }
     }
 
-    /// Đường dẫn của từng phần tử ở lần đọc được gần nhất.
+    /// Path of each item at the most recent successful read.
     pub fn paths(&self) -> &HashMap<PathBuf, String> {
         &self.paths
     }
 
-    /// Có file hỏng mà không biết là phần tử nào.
+    /// There is a broken file whose item is unknown.
     pub fn unsure(&self) -> bool {
         self.unsure
     }
 
-    /// ID mà store đang dùng cho phần tử này.
+    /// The ID the store is using for this item.
     pub fn store_id<'a>(&'a self, id: &'a str) -> &'a str {
         self.aliases.get(id).map_or(id, String::as_str)
     }
 
-    /// Đọc lại từ đĩa. Không đổi gì thì không đọc lại file nào.
+    /// Reads from disk again. Files that did not change are not reread.
     pub fn snapshot(&mut self, ws: &mut Workspace) -> Result<Snapshot, StoreError> {
         ws.reload()?;
         ws.reload_manifest()?;
@@ -119,7 +122,7 @@ impl Tracked {
         self.look(ws)
     }
 
-    /// Như [`Tracked::snapshot`] trên cây đang có, và không ghi gì vào file nào.
+    /// Like [`Tracked::snapshot`] on the current tree, writing nothing to any file.
     pub fn look(&mut self, ws: &Workspace) -> Result<Snapshot, StoreError> {
         self.aliases.clear();
         self.seen.clear();
@@ -156,7 +159,8 @@ impl Tracked {
                 kind: kind.as_str().unwrap_or_default().to_owned(),
                 place: Place {
                     parent: entry.parent.as_deref().map(name),
-                    // Số của file chưa ghi thứ tự, giữ dưới mức JSON còn chính xác.
+                    // The number for a file without a recorded order, kept below the limit where
+                    // JSON stays exact.
                     order: entry.order.min(1 << 52),
                 },
                 broken: content.is_none(),
@@ -184,7 +188,7 @@ impl Tracked {
         })
     }
 
-    /// Nội dung của một file, chỉ đọc lại khi nó đã đổi.
+    /// The content of one file, reread only when it has changed.
     fn remembered(
         &mut self,
         path: &Path,
@@ -224,7 +228,8 @@ impl Tracked {
                         real.clone()
                     }
                     None => {
-                        // Không đọc được cả dòng ID thì không biết đó là monitor nào.
+                        // When not even the ID line can be read, there is no telling which monitor
+                        // it is.
                         self.unsure |= id == id_from(&at.to_string_lossy());
                         id
                     }
@@ -242,7 +247,8 @@ impl Tracked {
     ) -> Result<(), StoreError> {
         for path in ws.shared_files()? {
             let id = beside::file_id(&path);
-            // Hai file chỉ khác chữ hoa thường thì một file đi, file kia ở lại máy.
+            // Of two files differing only in letter case, one travels and the other stays on this
+            // machine.
             if snapshot.contains_key(&id) {
                 continue;
             }
@@ -259,7 +265,7 @@ impl Tracked {
         Ok(())
     }
 
-    /// Ghi một phần tử. Trả về file vừa ghi.
+    /// Writes one item. Returns the file written.
     pub fn put(
         &mut self,
         ws: &mut Workspace,
@@ -271,7 +277,8 @@ impl Tracked {
             return Ok(ws.root().join("s1post.yaml"));
         }
         let own = self.store_id(id).to_owned();
-        // Đọc lại file ngay trước khi ghi đè: trình soạn thảo ngoài không biết tới khóa của app.
+        // Read the file again right before overwriting: external editors know nothing about the
+        // app's lock.
         self.untouched(ws, &own)?;
         if node.kind == MONITOR_KIND || node.kind == FILE {
             let path = self.put_beside(ws, &own, node)?;
@@ -312,14 +319,15 @@ impl Tracked {
             path.ok_or_else(|| StoreError::Refused("this file cannot be renamed here".into()))?;
         let bytes = beside::file_bytes(&node.content)
             .ok_or_else(|| StoreError::Refused(format!("could not read the contents of {path}")))?;
-        // File vừa có ở đây mà lúc chụp chưa thấy thì chụp lại rồi mới ghép.
+        // A file that exists now but was not seen at snapshot time: take a new snapshot before
+        // merging.
         if !self.seen.contains_key(id) && ws.shared_file(path)?.exists() {
             return Err(StoreError::Conflict { id: id.to_owned() });
         }
         ws.write_shared(path, &bytes)
     }
 
-    /// Thứ nằm ngoài cây mà lần chụp gần nhất đã thấy.
+    /// Things outside the tree that the last snapshot saw.
     pub fn beside(&self, own: &str) -> Option<Beside> {
         let seen = self.seen.get(own)?;
         match seen.get("kind")?.as_str()? {
@@ -329,8 +337,8 @@ impl Tracked {
         }
     }
 
-    /// Chuyển phần tử cùng mọi thứ bên trong vào `trash`. `None` khi nó đã đi cùng folder chứa nó,
-    /// hay là biến toàn cục, thứ không có chỗ trong thùng rác.
+    /// Moves the item and everything inside into `trash`. `None` when it already went with its
+    /// parent folder, or is the globals, which have no place in the trash.
     pub fn remove(
         &mut self,
         ws: &mut Workspace,
@@ -361,8 +369,8 @@ impl Tracked {
         Ok(None)
     }
 
-    /// Trình soạn thảo ngoài không biết tới khóa của app, nên đọc lại file ngay trước khi ghi đè hay
-    /// cất nó. Khác với lúc chụp là `Conflict`.
+    /// External editors know nothing about the app's lock, so read the file again right before
+    /// overwriting or putting it away. Differing from the snapshot is `Conflict`.
     pub fn untouched(&self, ws: &Workspace, own: &str) -> Result<(), StoreError> {
         let Some(seen) = self.seen.get(own) else {
             return Ok(());
@@ -377,7 +385,7 @@ impl Tracked {
         }
     }
 
-    /// Nhớ lại phần tử nào đang nằm ở đâu, để khi file hỏng vẫn biết nó là ai.
+    /// Remembers where each item is, so that a broken file can still be identified.
     pub fn learn(&mut self, ws: &Workspace) {
         let items = (ws.entries()).map(|entry| (&entry.id, &entry.path, entry.problem.is_some()));
         let monitors =

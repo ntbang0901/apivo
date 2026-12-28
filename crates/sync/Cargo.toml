@@ -5,10 +5,10 @@ edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 license.workspace = true
-description = "Luật đồng bộ một workspace với server, không tự gọi mạng hay mở file"
+description = "Rules for syncing a workspace with a server, without calling the network or opening files itself"
 
 [features]
-# Chỉ cho test: bỏ từng luật một để chắc là có bài thử canh nó.
+# For tests only: switches rules off one at a time to make sure a test watches each.
 broken-rules = []
 
 [dependencies]

@@ -1,5 +1,6 @@
-//! Chuỗi thao tác ngẫu nhiên trên nhiều máy, và ba điều phải đúng ở cuối: mọi máy giống server,
-//! không chữ nào mất mà không ai được hỏi, và server không xóa thứ không ai bấm xóa.
+//! Random sequences of actions on several machines, and three things that must hold at the end:
+//! every machine matches the server, no text is lost without anyone being asked, and the server
+//! deletes nothing that nobody deleted.
 
 use std::{
     collections::{BTreeSet, HashSet},
@@ -54,11 +55,11 @@ pub struct Tally {
 pub struct Setup {
     pub machines: usize,
     pub actions: usize,
-    /// File kho trên server bị chép lùi, không qua lệnh khôi phục.
+    /// The server's store file is copied back to an older one, bypassing the restore command.
     pub roll_back: bool,
-    /// Quyền của từng người trên từng collection đổi liên tục, kể cả mất cả workspace.
+    /// Each person's rights on each collection keep changing, including losing the whole workspace.
     pub rights: bool,
-    /// Mỗi máy ít được nối mạng, nên gói đẩy dài.
+    /// Each machine is rarely online, so push packs are long.
     pub mostly_offline: bool,
 }
 
@@ -77,16 +78,17 @@ impl Setup {
 pub struct Words {
     count: usize,
     ids: u64,
-    /// File hỏng không còn ở chỗ cũ thì chữ của nó phải nằm trong đồ đã cất, không được coi là đã xóa.
+    /// When a broken file is no longer in place, its text must be among the things put away, not
+    /// counted as deleted.
     strict: bool,
-    /// Chữ đã thật sự nằm trong một file ở một máy.
+    /// Text that really reached a file on some machine.
     wrote: HashSet<String>,
-    /// Chữ bị thay hoặc xóa bởi người đang nhìn thấy nó.
+    /// Text replaced or deleted by someone who was looking at it.
     replaced: HashSet<String>,
 }
 
 impl Words {
-    /// ID sinh từ số đếm, để cùng một seed cho lại đúng một chuỗi.
+    /// IDs come from a counter, so the same seed gives the same sequence.
     fn new_id(&mut self) -> String {
         self.ids += 1;
         let (high, low) = (Rng(self.ids).next(), Rng(self.ids ^ 0xABCD).next());
@@ -94,7 +96,7 @@ impl Words {
     }
     fn new_word(&mut self) -> String {
         self.count += 1;
-        format!("tu{}z", self.count)
+        format!("wd{}z", self.count)
     }
     fn wrote(&mut self, content: &Content) {
         self.wrote.extend(words(&text(content)));
@@ -110,7 +112,7 @@ pub fn words(text: &str) -> BTreeSet<String> {
     text.split(|c: char| !c.is_ascii_alphanumeric())
         .filter(|w| {
             w.len() > 3
-                && w.starts_with("tu")
+                && w.starts_with("wd")
                 && w.ends_with('z')
                 && w[2..w.len() - 1].bytes().all(|b| b.is_ascii_digit())
         })
@@ -118,7 +120,7 @@ pub fn words(text: &str) -> BTreeSet<String> {
         .collect()
 }
 
-const NAMES: [&str; 4] = ["Đăng nhập", "Lấy sách", "Tạo đơn", "Danh sách"];
+const NAMES: [&str; 4] = ["Sign in", "List books", "Create order", "Đơn hàng"];
 
 fn fresh(rng: &mut Rng, kind: &str, words: &mut Words) -> Content {
     let mut doc = json!({ "kind": kind, "name": NAMES[rng.below(4)] });
@@ -147,10 +149,10 @@ fn change(rng: &mut Rng, content: &Content, words: &mut Words) -> Content {
         } else {
             "description"
         };
-        doc[key] = format!("Nhóm {word}").into();
+        doc[key] = format!("Group {word}").into();
         return doc.as_object().unwrap().clone();
     }
-    // Đổi loại tại chỗ, giữ những phần hai loại cùng có.
+    // Change the kind in place, keeping the parts both kinds have.
     if is_item(&kind) && rng.chance(12) {
         let other = if kind == "request" {
             "websocket"
@@ -176,7 +178,7 @@ fn change(rng: &mut Rng, content: &Content, words: &mut Words) -> Content {
     match rng.below(9) {
         0 | 1 if is_item(&kind) => doc["url"] = format!("https://a.test/{word}").into(),
         2 => doc["name"] = NAMES[rng.below(4)].into(),
-        3 => doc["name"] = format!("Tên {word}").into(),
+        3 => doc["name"] = format!("Name {word}").into(),
         4 if kind == "request" => {
             doc["scripts"] = json!({ "beforeRequest": format!("// {word}\nlet a = 1;") })
         }
@@ -299,7 +301,7 @@ fn act<U: User>(
     }
 }
 
-/// Mạng: mất lúc đi, mất lúc về, tới hai lần, hoặc ổn.
+/// Network: lost on the way out, lost on the way back, delivered twice, or fine.
 #[derive(Clone, Copy, PartialEq)]
 pub enum Net {
     Fine,
@@ -360,14 +362,15 @@ impl<U: User> Client<U> {
         engine
     }
 
-    /// Máy tắt rồi mở lại: chỉ còn những gì đã ghi và những file đã nằm trên đĩa.
+    /// The machine is switched off and opened again: only what was recorded and the files already
+    /// on disk remain.
     pub fn reboot(&mut self) {
         self.disk.revive();
         self.engine = Self::start(&mut self.disk, self.page, self.pack);
         self.quiet = false;
     }
 
-    /// `Err` là máy bị tắt ngang giữa lúc ghi.
+    /// `Err` means the machine was switched off in the middle of writing.
     pub fn step(&mut self, server: &mut Server, net: Net) -> Result<(), ()> {
         self.quiet = false;
         if net == Net::LostGoing {
@@ -392,9 +395,9 @@ impl<U: User> Client<U> {
                     && let (Call::Push(push), Heard::Answer(first)) = (&call, &heard)
                 {
                     let Reply::Fine(again) = server.push(&self.name, push) else {
-                        panic!("gửi lại phải được trả lời");
+                        panic!("a resend must be answered");
                     };
-                    assert_eq!(*first, again, "gửi lại phải nhận đúng câu trả lời cũ");
+                    assert_eq!(*first, again, "a resend must get the same answer as before");
                 }
                 if net == Net::LostComing {
                     heard = Heard::Lost;
@@ -409,7 +412,7 @@ impl<U: User> Client<U> {
     }
 }
 
-/// Thứ một người được thấy trên server.
+/// What one person may see on the server.
 fn seen_by(server: &Server, name: &str) -> Snapshot {
     let alive = server.all().into_iter().filter(|r| !r.deleted);
     alive
@@ -430,13 +433,18 @@ fn differ(a: &Snapshot, b: &Snapshot) -> String {
     let mut out = String::new();
     for id in a.keys().chain(b.keys()).collect::<BTreeSet<_>>() {
         if a.get(id) != b.get(id) {
-            out += &format!("{id}\n  máy    {:?}\n  server {:?}\n", a.get(id), b.get(id));
+            out += &format!(
+                "{id}\n  machine {:?}\n  server {:?}\n",
+                a.get(id),
+                b.get(id)
+            );
         }
     }
     out
 }
 
-/// `ID=<đầu ID>` in mỗi lần chỗ nằm của phần tử đó đổi, để hiểu một chuỗi hỏng.
+/// `ID=<start of ID>` prints every change of that item's position, to understand a failing
+/// sequence.
 fn trace<U: User>(what: &str, clients: &mut [Client<U>], server: &Server, last: &mut String) {
     let Ok(only) = std::env::var("ID") else {
         return;
@@ -452,37 +460,28 @@ fn trace<U: User>(what: &str, clients: &mut [Client<U>], server: &Server, last: 
             .filter(|(id, _)| id.starts_with(&only))
         {
             now += &format!(
-                "  {name} file {id} hỏng={} {}\n",
+                "  {name} file {id} broken={} {}\n",
                 node.broken,
                 text(&node.content)
             );
         }
         for (id, base) in state.base.iter().filter(|(id, _)| id.starts_with(&only)) {
             now += &format!(
-                "  {name} nền {id} {}/{} xóa={}\n",
+                "  {name} base {id} {}/{} deleted={}\n",
                 base.content_rev, base.place_rev, base.deleted
             );
         }
         let dirty = (&state.view, state.cursor, state.seen);
         let marks = [
+            ("held", state.held.keys().any(|id| id.starts_with(&only))),
             (
-                "chờ ghép",
-                state.held.keys().any(|id| id.starts_with(&only)),
-            ),
-            (
-                "từ chối",
+                "refused",
                 state.refused.keys().any(|id| id.starts_with(&only)),
             ),
+            ("taken", state.taken.iter().any(|id| id.starts_with(&only))),
+            ("undo", state.undo.iter().any(|id| id.starts_with(&only))),
             (
-                "đã có chỗ khác",
-                state.taken.iter().any(|id| id.starts_with(&only)),
-            ),
-            (
-                "hoàn lại",
-                state.undo.iter().any(|id| id.starts_with(&only)),
-            ),
-            (
-                "đang ghi",
+                "writing",
                 state.applying.keys().any(|id| id.starts_with(&only)),
             ),
         ];
@@ -493,21 +492,24 @@ fn trace<U: User>(what: &str, clients: &mut [Client<U>], server: &Server, last: 
         }
         let ops = state.outbox.iter().flat_map(|push| &push.ops);
         for op in ops.filter(|op| op.id.starts_with(&only)) {
-            now += &format!("  {name} gói xóa={} nền={:?}\n", op.delete, op.base_content);
+            now += &format!(
+                "  {name} pack delete={} base={:?}\n",
+                op.delete, op.base_content
+            );
         }
         now += &format!(
-            "  {name} dấu={:?} con trỏ={} thấy={}\n",
+            "  {name} view={:?} cursor={} seen={}\n",
             dirty.0, dirty.1, dirty.2
         );
     }
     for r in server.all().iter().filter(|r| r.id.starts_with(&only)) {
         now += &format!(
-            "  SERVER {} {}/{} xóa={} seq={} root={}\n",
+            "  SERVER {} {}/{} deleted={} seq={} root={}\n",
             r.id, r.content_rev, r.place_rev, r.deleted, r.seq, r.root
         );
         for n in 0..3 {
-            let who = format!("nguoi-{n}");
-            now += &format!("  SERVER {who} quyền {:?}\n", server.can(&who, &r.root));
+            let who = format!("user-{n}");
+            now += &format!("  SERVER {who} rights {:?}\n", server.can(&who, &r.root));
         }
     }
     if now != *last {
@@ -522,7 +524,7 @@ fn trace<U: User>(what: &str, clients: &mut [Client<U>], server: &Server, last: 
     }
 }
 
-/// Trả về lỗi kèm mô tả khi một trong các điều phải đúng lại sai.
+/// Returns an error with a description when one of the things that must hold does not.
 pub fn run<U: User>(
     seed: u64,
     setup: &Setup,
@@ -543,14 +545,14 @@ pub fn run<U: User>(
     let mut clients: Vec<Client<U>> = (0..setup.machines)
         .map(|n| {
             let pack = if small_packs { 1 + rng.below(6) } else { 500 };
-            Client::new(&format!("nguoi-{n}"), make(n), page, pack)
+            Client::new(&format!("user-{n}"), make(n), page, pack)
         })
         .collect();
     let mut spoiled = vec![vec![]; setup.machines];
     let mut removed: HashSet<String> = HashSet::new();
     let mut copy: Option<Vec<u8>> = None;
     let mut copy_at = rng.below(setup.actions);
-    // Mỗi máy có lúc dài không mạng.
+    // Each machine has long stretches without a network.
     let mut offline = vec![0usize; setup.machines];
     let mut last = String::new();
     let mut banned = vec![false; setup.machines];
@@ -560,8 +562,8 @@ pub fn run<U: User>(
         if rng.chance(20)
             && let Some(content) = clients[who].disk.take_aside()
         {
-            // Mở lại thứ đã cất vào một collection của mình.
-            let home = canonical(json!({ "kind": "collection", "name": "Của tôi" }));
+            // Open something put away again, into a collection of their own.
+            let home = canonical(json!({ "kind": "collection", "name": "Mine" }));
             let id = words.new_id();
             clients[who].disk.create(&id, None, 0, &home);
             clients[who]
@@ -575,7 +577,7 @@ pub fn run<U: User>(
             .collect();
         if !open.is_empty() && rng.chance(30) {
             let q = &open[rng.below(open.len())];
-            // Để nguyên bản đang có, hoặc lấy hẳn một trong hai bản.
+            // Keep the current version, or take one of the two as it is.
             let here = clients[who]
                 .disk
                 .tree()
@@ -614,7 +616,7 @@ pub fn run<U: User>(
         let after: HashSet<String> = clients[who].disk.tree().into_keys().collect();
         removed.extend(before.difference(&after).cloned());
         trace(
-            &format!("việc {at} máy {who}"),
+            &format!("action {at} machine {who}"),
             &mut clients,
             &server,
             &mut last,
@@ -624,9 +626,9 @@ pub fn run<U: User>(
                 .filter(|r| r.place.parent.is_none() && r.id != MANIFEST)
                 .map(|r| r.id)
                 .collect();
-            // Người số 0 luôn thấy hết, như chủ server.
-            let name = format!("nguoi-{}", 1 + rng.below(setup.machines - 1));
-            let out = banned[name["nguoi-".len()..].parse::<usize>().unwrap()];
+            // Person 0 always sees everything, like the server's owner.
+            let name = format!("user-{}", 1 + rng.below(setup.machines - 1));
+            let out = banned[name["user-".len()..].parse::<usize>().unwrap()];
             match rng.below(8) {
                 _ if out => {}
                 0 => server.join(&name, Role::Editor),
@@ -638,14 +640,14 @@ pub fn run<U: User>(
                 }
                 _ => {}
             }
-            // Được vào lại thì người dùng bấm đồng bộ tiếp.
-            let n: usize = name["nguoi-".len()..].parse().unwrap();
+            // Once let back in, the user presses sync again.
+            let n: usize = name["user-".len()..].parse().unwrap();
             if !banned[n] && server.enters(&name) {
                 clients[n].engine.resume();
             }
         }
         if setup.rights && rng.chance(5) {
-            // Bị mời ra khỏi workspace, hoặc được mời lại.
+            // Removed from the workspace, or invited back.
             let n = 1 + rng.below(setup.machines - 1);
             banned[n] = !banned[n];
             if banned[n] {
@@ -695,7 +697,7 @@ pub fn run<U: User>(
                     tally.crashes += 1;
                     clients[n].disk.revive();
                     if rng.chance(25) {
-                        // Sửa file bằng trình soạn thảo ngoài lúc app đang tắt.
+                        // Edit files with an external editor while the app is closed.
                         let before: HashSet<String> = clients[n].disk.tree().into_keys().collect();
                         act(&mut rng, &mut clients[n].disk, &mut words, &mut spoiled[n]);
                         let after: HashSet<String> = clients[n].disk.tree().into_keys().collect();
@@ -704,7 +706,7 @@ pub fn run<U: User>(
                     clients[n].reboot();
                 }
                 trace(
-                    &format!("bước {at} máy {n} mạng={} tắt={crashed}", net as u8),
+                    &format!("step {at} machine {n} net={} crashed={crashed}", net as u8),
                     &mut clients,
                     &server,
                     &mut last,
@@ -721,25 +723,26 @@ pub fn run<U: User>(
         if banned || !server.enters(&client.name) {
             server.join(&client.name, Role::Editor);
         }
-        // Người bị dừng vì mất quyền bấm đồng bộ tiếp. Kho bị chép lùi cũng trả lại quyền cũ, nên
-        // không biết trước được ai đang dừng.
+        // People stopped for losing rights press sync again. A rolled back store also brings old
+        // rights back, so there is no telling in advance who is stopped.
         client.engine.resume();
     }
-    // Ai đang chỉ được xem thì cho sửa, để bản đang giữ ở máy đi được. Ai không thấy thì vẫn không thấy.
+    // Whoever can only view is now allowed to edit, so the version kept on their machine can go.
+    // Whoever cannot see still cannot.
     server.let_viewers_write();
-    // Có mạng lại, không ai sửa nữa: phải tự yên.
+    // Back online with no more edits: it has to settle by itself.
     let mut calm = 0;
     while calm < 2 {
         tally.settle_steps += 1;
         if tally.settle_steps > 100 {
-            return Err(format!("seed {seed}: không yên"));
+            return Err(format!("seed {seed}: never settled"));
         }
         let mut all = true;
         for client in &mut clients {
             for _ in 0..200 {
                 let _ = client.step(&mut server, Net::Fine);
                 trace(
-                    &format!("cuối {}", client.name),
+                    &format!("final {}", client.name),
                     std::slice::from_mut(client),
                     &server,
                     &mut last,
@@ -751,7 +754,7 @@ pub fn run<U: User>(
             all &= client.quiet;
         }
         calm = if all { calm + 1 } else { 0 };
-        // Yên cả vòng mới tính, vì máy đi sau có thể vừa gửi thêm.
+        // Only a whole quiet round counts, because a later machine may have just sent something.
         let cursors: BTreeSet<i64> = clients.iter().map(|c| c.engine.state().cursor).collect();
         if cursors.len() > 1 {
             calm = 0;
@@ -765,7 +768,7 @@ pub fn run<U: User>(
         &removed,
         &mut tally,
     )?;
-    // Gửi lại mọi gói đã nhận: không dòng nào đổi.
+    // Resend every accepted pack: no row may change.
     if tally.rolled_back == 0 && !setup.roll_back && !setup.rights {
         let log = std::mem::take(&mut server.log);
         let epoch = server.chain().last().unwrap().id.clone();
@@ -786,7 +789,9 @@ pub fn run<U: User>(
                 let _ = server.push(name, &push);
             }
             if server.seq() != before {
-                return Err(format!("seed {seed}: gửi lại lượt {round} làm đổi dữ liệu"));
+                return Err(format!(
+                    "seed {seed}: resending round {round} changed the data"
+                ));
             }
             server.forget_answers();
         }
@@ -804,7 +809,7 @@ fn verify<U: User>(
 ) -> Result<(), String> {
     for r in server.all().iter().filter(|r| !r.deleted) {
         if server.true_root(&r.id) != r.root {
-            return Err(format!("seed {seed}: cột root sai ở {}", r.id));
+            return Err(format!("seed {seed}: wrong root column at {}", r.id));
         }
     }
     let mut live = BTreeSet::new();
@@ -814,8 +819,9 @@ fn verify<U: User>(
         let mut tree = client.disk.tree();
         let kept = seen_by(server, &client.name);
         live.extend(tree.values().flat_map(|n| self::words(&text(&n.content))));
-        // Thứ server từ chối thì ở lại máy, thôi gửi: hai ID cố định mà người này không được thấy bản
-        // của server, và với khách là collection tự tạo cùng mọi thứ trong đó.
+        // What the server refuses stays on the machine and is no longer sent: the two fixed IDs
+        // when this person may not see the server's copy, and for a guest the collection they made
+        // with everything in it.
         let refused = &client.engine.state().refused;
         let guest = !server.creates(&client.name);
         let local = |id: &str| {
@@ -835,18 +841,18 @@ fn verify<U: User>(
         tree.retain(|id, _| !stays.contains(id));
         if tree != kept {
             return Err(format!(
-                "seed {seed}: {} khác server\n{}",
+                "seed {seed}: {} differs from the server\n{}",
                 client.name,
                 differ(&tree, &kept)
             ));
         }
         if top_down(&tree).len() != tree.len() {
-            return Err(format!("seed {seed}: cây có vòng hoặc mồ côi"));
+            return Err(format!("seed {seed}: the tree has a loop or an orphan"));
         }
         aside.extend(self::words(&client.disk.aside()));
         let questions = &client.engine.state().questions;
         let sent: BTreeSet<&String> = (questions.iter())
-            // Câu hỏi về thứ chỉ nằm ở máy này thì chờ cùng nó.
+            // A question about something that only lives on this machine waits with it.
             .filter(|(_, a)| !a.question.settled && !a.own && !stays.contains(&a.question.item))
             .map(|(id, _)| id)
             .collect();
@@ -858,7 +864,7 @@ fn verify<U: User>(
         let wanted: BTreeSet<&String> = all.iter().filter(visible).map(|q| &q.id).collect();
         if sent != wanted {
             return Err(format!(
-                "seed {seed}: {} không thấy đúng câu hỏi: {sent:?} {wanted:?}",
+                "seed {seed}: {} does not see the right questions: {sent:?} {wanted:?}",
                 client.name
             ));
         }
@@ -874,13 +880,15 @@ fn verify<U: User>(
             || asked.contains(word)
             || aside.contains(word);
         if !kept {
-            return Err(format!("seed {seed}: mất chữ {word} mà không ai hỏi"));
+            return Err(format!(
+                "seed {seed}: text {word} was lost and nobody was asked"
+            ));
         }
     }
     for r in server.all().iter().filter(|r| r.deleted) {
         if !removed.contains(&r.id) {
             return Err(format!(
-                "seed {seed}: server xóa {} mà không ai bấm xóa",
+                "seed {seed}: the server deleted {} though nobody deleted it",
                 r.id
             ));
         }
@@ -898,13 +906,15 @@ fn verify<U: User>(
     Ok(())
 }
 
-/// Một chuỗi trên máy trong bộ nhớ, hoặc trên file thật ở `dir`.
+/// One sequence on in-memory machines, or on real files in `dir`.
 pub fn one(seed: u64, setup: &Setup, dir: Option<&Path>) -> Result<Tally, String> {
     let run = std::panic::AssertUnwindSafe(|| match dir {
         None => run(seed, setup, |_| Mem::new()),
         Some(dir) => {
             let dir = dir.join(seed.to_string());
-            let out = run(seed, setup, |n| Files::new(&dir.join(format!("may-{n}"))));
+            let out = run(seed, setup, |n| {
+                Files::new(&dir.join(format!("machine-{n}")))
+            });
             let _ = std::fs::remove_dir_all(&dir);
             out
         }
@@ -912,7 +922,7 @@ pub fn one(seed: u64, setup: &Setup, dir: Option<&Path>) -> Result<Tally, String
     std::panic::catch_unwind(run).unwrap_or_else(|_| Err(format!("seed {seed}: panic")))
 }
 
-/// Chạy `count` chuỗi trên mọi nhân, dừng sớm khi có chuỗi hỏng.
+/// Runs `count` sequences on every core, stopping early on a failure.
 pub fn many(kind: &str, count: u64, dir: Option<&Path>) {
     let next = AtomicU64::new(1);
     let bad = Mutex::new(vec![]);
@@ -959,7 +969,7 @@ pub fn many(kind: &str, count: u64, dir: Option<&Path>) {
         .map(|why| why.chars().take(3000).collect())
         .collect();
     assert!(bad.is_empty(), "{kind}: {}", shown.join("\n"));
-    // Bài thử phải thật sự đi qua những chỗ khó, không thì sạch cũng không nói được gì.
+    // The test has to actually go through the hard cases, or a clean run proves nothing.
     assert!(
         total.words > 0 && total.answered > 0 && total.crashes > 0,
         "{total:?}"
@@ -1002,7 +1012,7 @@ fn real_files_lose_nothing() {
     many("both", long.unwrap_or(12), Some(dir.path()));
 }
 
-/// Chạy lại một chuỗi để tìm lỗi: `S1POST_SIM_ONE=back:1803`, thêm `:files` để dùng file thật.
+/// Replay one sequence to find a bug: `S1POST_SIM_ONE=back:1803`, add `:files` to use real files.
 #[test]
 fn replay() {
     let Ok(asked) = std::env::var("S1POST_SIM_ONE") else {

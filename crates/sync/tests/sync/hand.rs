@@ -1,5 +1,5 @@
-//! Những luật mà chuỗi ngẫu nhiên hiếm khi chạm tới, viết thành từng tình huống. Cuối file là bài
-//! bỏ từng luật một để chắc rằng luật nào cũng có người canh.
+//! Rules that random sequences rarely reach, written as individual scenarios. At the end of the
+//! file, a test switches rules off one at a time to make sure every rule is watched.
 
 use std::collections::BTreeSet;
 
@@ -38,30 +38,30 @@ fn sync(client: &mut Machine, server: &mut Server) {
             return;
         }
     }
-    panic!("{} không yên", client.name);
+    panic!("{} never settled", client.name);
 }
 
 impl Team {
-    /// Hai máy đã khớp một collection có hai request.
+    /// Two machines in step on a collection with two requests.
     fn new() -> Self {
         let mut team = Self {
             server: Server::new(),
             an: Client::new("an", Mem::new(), 500, 500),
             binh: Client::new("binh", Mem::new(), 500, 500),
         };
-        let collection = canonical(json!({ "kind": "collection", "name": "Sách" }));
+        let collection = canonical(json!({ "kind": "collection", "name": "Books" }));
         team.an.disk.create(COLLECTION, None, 0, &collection);
         team.an.disk.create(
             FIRST,
             Some(COLLECTION),
             0,
-            &request("Một", "https://a.test/1"),
+            &request("One", "https://a.test/1"),
         );
         team.an.disk.create(
             SECOND,
             Some(COLLECTION),
             1,
-            &request("Hai", "https://a.test/2"),
+            &request("Two", "https://a.test/2"),
         );
         team.an();
         team.binh();
@@ -97,7 +97,7 @@ fn open(client: &Machine) -> Vec<Question> {
     open.map(|asking| asking.question.clone()).collect()
 }
 
-/// Bên xóa thấy chữ giống hệt bản nền, nhưng bên kia vừa chọn lại đúng bản đó.
+/// The deleting side sees text identical to the base, but the other side just chose that very version again.
 fn an_item_picked_again_survives_its_deletion() {
     let mut team = Team::new();
     Team::set_url(&mut team.binh, FIRST, "https://b.test/x");
@@ -111,7 +111,7 @@ fn an_item_picked_again_survives_its_deletion() {
     assert!(team.on_server(FIRST));
 }
 
-/// Bước tới khi máy sắp gửi một gói, chưa gửi.
+/// Steps until the machine is about to send a pack, without sending it.
 fn until_pushing(client: &mut Machine, server: &mut Server) {
     for _ in 0..30 {
         if client.engine.state().outbox.is_some() {
@@ -119,17 +119,17 @@ fn until_pushing(client: &mut Machine, server: &mut Server) {
         }
         client.step(server, Net::Fine).unwrap();
     }
-    panic!("{} không đóng gói nào", client.name);
+    panic!("{} never built a pack", client.name);
 }
 
-/// Hai máy cùng sửa địa chỉ của `id`, `binh` chưa đồng bộ.
+/// Both machines edit the URL of `id`; `binh` has not synced yet.
 fn clash(team: &mut Team, id: &str) {
     Team::set_url(&mut team.binh, id, "https://binh.test");
     Team::set_url(&mut team.an, id, "https://an.test");
     team.an();
 }
 
-/// Câu hỏi từng bị từ chối, nay được nhận, thì thôi là câu chỉ có ở máy này.
+/// A question once refused and now accepted no longer exists only on this machine.
 fn a_question_refused_once_becomes_shared_when_accepted() {
     let mut team = Team::new();
     team.server.grant("binh", COLLECTION, Can::See);
@@ -139,9 +139,9 @@ fn a_question_refused_once_becomes_shared_when_accepted() {
     let question = open(&team.binh)[0].id.clone();
     assert!(
         team.server.questions().is_empty(),
-        "chỉ xem thì không ghi được câu hỏi"
+        "with view access a question cannot be recorded"
     );
-    // Chỗ đụng lại xảy ra, và quyền được trả lại đúng lúc gói đang đi.
+    // The clash happens again, and the right is given back while the pack is on its way.
     team.binh
         .disk
         .saved
@@ -156,7 +156,7 @@ fn a_question_refused_once_becomes_shared_when_accepted() {
     assert!(!team.binh.engine.state().questions[&question].own);
 }
 
-/// Thứ đang chờ ghép mà cũ hơn bản sao lưu thì không hỏi lại: server có khi đã dọn dấu của nó.
+/// Something waiting to be merged that is older than the backup is not asked about again: the server may have cleaned up its mark.
 fn a_held_removal_older_than_the_copy_is_not_asked_again() {
     let mut team = Team::new();
     team.binh.disk.spoil(FIRST);
@@ -164,7 +164,7 @@ fn a_held_removal_older_than_the_copy_is_not_asked_again() {
     team.an();
     team.binh();
     let copy = team.server.copy();
-    Team::set_url(&mut team.an, SECOND, "https://a.test/moi");
+    Team::set_url(&mut team.an, SECOND, "https://a.test/new");
     team.an();
     team.binh();
     team.server.put_back(&copy);
@@ -178,7 +178,7 @@ fn a_held_removal_older_than_the_copy_is_not_asked_again() {
     assert_eq!(asked, Some(vec![SECOND.to_owned()]));
 }
 
-/// Kéo lại từ đầu thì bỏ dấu quyền ngay, kẻo quyền đổi lại giữa lúc đang ghi mà không ai hay.
+/// Pulling from the start drops the permission mark at once, or rights could change back during the write unnoticed.
 fn the_old_view_is_dropped_before_pulling_again() {
     let mut team = Team::new();
     team.server.grant("binh", COLLECTION, Can::See);
@@ -186,17 +186,17 @@ fn the_old_view_is_dropped_before_pulling_again() {
     assert_eq!(team.binh.engine.state().view, "");
 }
 
-/// Quyền đổi giữa lúc gói đang đi thì dấu cũ không còn đúng, dù không việc nào bị từ chối.
+/// Rights changing while a pack is on its way make the old mark wrong, even when nothing is refused.
 fn a_view_that_changed_under_a_push_is_dropped() {
     let mut team = Team::new();
     Team::set_url(&mut team.binh, FIRST, "https://binh.test");
     until_pushing(&mut team.binh, &mut team.server);
-    team.server.grant("binh", "khac", Can::See);
+    team.server.grant("binh", "other", Can::See);
     team.binh.step(&mut team.server, Net::Fine).unwrap();
     assert_eq!(team.binh.engine.state().view, "");
 }
 
-/// Câu hỏi kéo về nằm xuống cùng lúc với ý định ghi, trước khi file đầu tiên mang bản thắng tạm.
+/// A pulled question is stored together with the write intent, before the first file carries the provisional winner.
 fn a_pulled_question_is_kept_before_any_file_is_written() {
     let mut team = Team::new();
     Team::set_url(&mut team.an, FIRST, "https://an.test");
@@ -209,23 +209,23 @@ fn a_pulled_question_is_kept_before_any_file_is_written() {
     assert_eq!(team.binh.disk.saved.questions.len(), 1);
 }
 
-/// Câu hỏi không đi trước nội dung nó nói tới khi gói đã đầy.
+/// A question does not go ahead of the content it talks about when the pack is full.
 fn a_question_waits_for_the_next_pack() {
     let mut team = Team::new();
     team.binh.engine.pack = 1;
     clash(&mut team, SECOND);
-    Team::set_url(&mut team.binh, FIRST, "https://binh.test/truoc");
+    Team::set_url(&mut team.binh, FIRST, "https://binh.test/before");
     until_pushing(&mut team.binh, &mut team.server);
     let push = team.binh.engine.state().outbox.clone().unwrap();
     assert_eq!((push.ops.len(), push.ops[0].id.as_str()), (1, FIRST));
     assert_eq!(push.questions, []);
 }
 
-/// Nội dung chưa đi được vì folder cha đang hỏng thì câu hỏi cũng chờ.
+/// When content cannot go because its parent folder is broken, the question waits too.
 fn a_question_waits_for_a_folder_that_cannot_go_yet() {
     let mut team = Team::new();
     clash(&mut team, FIRST);
-    let folder = canonical(json!({ "kind": "folder", "name": "Mới" }));
+    let folder = canonical(json!({ "kind": "folder", "name": "New" }));
     team.binh.disk.create("f-1", Some(COLLECTION), 2, &folder);
     team.binh.disk.relocate(FIRST, Some("f-1"), 0);
     team.binh.disk.spoil("f-1");
@@ -234,14 +234,14 @@ fn a_question_waits_for_a_folder_that_cannot_go_yet() {
     assert!(team.server.questions().is_empty());
 }
 
-/// Câu hỏi nói về nội dung đi cùng gói, mà nội dung không vào được thì câu hỏi cũng chưa vào.
+/// A question about content in the same pack does not go in when that content cannot.
 fn a_question_waits_for_its_content() {
     let mut team = Team::new();
     let base = team.an.engine.state().base[FIRST].clone();
     let epoch = team.server.chain().last().unwrap().id.clone();
-    let mine = request("Một", "https://an.test");
+    let mine = request("One", "https://an.test");
     let push = Push {
-        id: "goi-cu".into(),
+        id: "old-pack".into(),
         epoch,
         atomic: false,
         ops: vec![Op {
@@ -265,17 +265,17 @@ fn a_question_waits_for_its_content() {
         }],
     };
     let Reply::Fine(answer) = team.server.push("an", &push) else {
-        panic!("server phải trả lời");
+        panic!("the server must answer");
     };
     assert_eq!(answer.questions, [Asked::Later]);
     assert!(team.server.questions().is_empty());
 }
 
-/// Tắt giữa lúc ghi: file đã ghi xong nhận bản nền ngay lúc mở, trước khi người dùng sửa thêm.
+/// Stopped while writing: written files take their base as soon as it opens, before the user edits them further.
 fn files_written_before_a_crash_are_adopted_at_once() {
     let mut team = Team::new();
-    Team::set_url(&mut team.an, FIRST, "https://a.test/mot");
-    Team::set_url(&mut team.an, SECOND, "https://a.test/hai");
+    Team::set_url(&mut team.an, FIRST, "https://a.test/first");
+    Team::set_url(&mut team.an, SECOND, "https://a.test/second");
     team.an();
     team.binh.disk.set_fuse(Some(1));
     let crashed = (0..10).any(|_| team.binh.step(&mut team.server, Net::Fine).is_err());
@@ -285,18 +285,18 @@ fn files_written_before_a_crash_are_adopted_at_once() {
     let written: BTreeSet<&str> = ([FIRST, SECOND].into_iter())
         .filter(|id| Team::url(&mut team.binh, id) != format!("https://a.test/{}", &id[2..]))
         .collect();
-    let edited = *written.first().expect("một file đã ghi xong");
-    Team::set_url(&mut team.binh, edited, "https://binh.test/sau");
+    let edited = *written.first().expect("one file had been written");
+    Team::set_url(&mut team.binh, edited, "https://binh.test/later");
     team.binh();
-    assert_eq!(open(&team.binh), [], "bị hỏi về chữ của chính mình");
+    assert_eq!(open(&team.binh), [], "asked about its own text");
     team.an();
-    assert_eq!(Team::url(&mut team.an, edited), "https://binh.test/sau");
+    assert_eq!(Team::url(&mut team.an, edited), "https://binh.test/later");
 }
 
-/// Kéo lại từ đầu mà không còn thấy thì cất đi, không coi là đã xóa.
+/// Not seen when pulling from the start means put away, not deleted.
 fn losing_sight_of_a_collection_removes_nothing_on_the_server() {
     let mut team = Team::new();
-    let other = canonical(json!({ "kind": "collection", "name": "Khác" }));
+    let other = canonical(json!({ "kind": "collection", "name": "Other" }));
     team.an.disk.create("c-2", None, 1, &other);
     team.an();
     team.binh();
@@ -307,7 +307,7 @@ fn losing_sight_of_a_collection_removes_nothing_on_the_server() {
     assert!(team.on_server(FIRST));
 }
 
-/// Máy vắng lâu đã quên hẳn một phần tử, mà bản sao lưu được chép đè lên thì còn nó.
+/// A long-absent machine forgot an item entirely, while the backup copied over the server still has it.
 fn an_item_forgotten_here_comes_back_with_the_old_copy() {
     let mut team = Team::new();
     let copy = team.server.copy();
@@ -320,17 +320,17 @@ fn an_item_forgotten_here_comes_back_with_the_old_copy() {
     team.binh();
     assert!(
         team.binh.disk.tree().contains_key(FIRST),
-        "không nhận lại phần tử server còn"
+        "did not take back an item the server still has"
     );
 }
 
-/// Khách không tạo được collection. Kéo request vào collection tự tạo thì request về chỗ cũ, kẻo từ
-/// đó sửa gì trong nó cũng không tới được ai.
+/// A guest cannot create collections. A request dragged into a collection they made themselves goes
+/// back where it was, or nothing edited in it afterwards would reach anyone.
 fn a_move_into_a_collection_that_may_not_be_made_is_taken_back() {
     let mut team = Team::new();
     team.server.grant("binh", COLLECTION, Can::Write);
     team.binh();
-    let own = canonical(json!({ "kind": "collection", "name": "Riêng" }));
+    let own = canonical(json!({ "kind": "collection", "name": "Own" }));
     team.binh.disk.create("c-9", None, 1, &own);
     team.binh.disk.relocate(FIRST, Some("c-9"), 0);
     team.binh();
@@ -338,7 +338,7 @@ fn a_move_into_a_collection_that_may_not_be_made_is_taken_back() {
     assert_eq!(place(&mut team.binh).as_deref(), Some(COLLECTION));
     assert!(
         team.binh.disk.tree().contains_key("c-9"),
-        "mất collection riêng"
+        "the own collection was lost"
     );
     Team::set_url(&mut team.binh, FIRST, "https://binh.test");
     team.binh();
@@ -346,22 +346,22 @@ fn a_move_into_a_collection_that_may_not_be_made_is_taken_back() {
     assert_eq!(Team::url(&mut team.an, FIRST), "https://binh.test");
 }
 
-/// Phần tử to hơn cả một gói đứng đầu hàng không được giữ chân những thứ đứng sau: báo xong là
-/// mọi thứ gửi được đã lên.
+/// An item larger than a whole pack at the head of the line must not hold back what follows:
+/// reporting done means everything sendable has gone up.
 #[test]
 fn an_item_too_big_to_send_does_not_hold_back_the_rest() {
     let mut team = Team::new();
     let huge = canonical(json!({
         "kind": "request",
-        "name": "Quá lớn",
+        "name": "Too big",
         "description": "x".repeat(9 * 1024 * 1024),
     }));
-    team.an.disk.create("a-lon", Some(COLLECTION), 2, &huge);
-    let small = request("Nhỏ", "https://a.test/nho");
-    team.an.disk.create("z-nho", Some(COLLECTION), 3, &small);
+    team.an.disk.create("a-big", Some(COLLECTION), 2, &huge);
+    let small = request("Small", "https://a.test/small");
+    team.an.disk.create("z-small", Some(COLLECTION), 3, &small);
     team.an();
-    assert!(team.on_server("z-nho"));
-    assert!(!team.on_server("a-lon"));
+    assert!(team.on_server("z-small"));
+    assert!(!team.on_server("a-big"));
 }
 
 pub fn all() -> [(&'static str, fn()); 13] {
@@ -423,27 +423,27 @@ fn each_hand_written_case_holds() {
     }
 }
 
-/// Luật của máy khách, rồi hai luật của server mà lớp bọc bỏ được. Luật còn lại của server do test
-/// của `s1post-server` canh.
+/// The client's rules, then the two server rules the wrapper can switch off. The server's other
+/// rules are watched by the tests of `s1post-server`.
 const RULES: [&str; 14] = [
-    "an-la-xoa",
-    "xoa-chu",
-    "nhan-muon",
-    "dau",
-    "dau-doi",
-    "cau-rieng",
-    "cho-ghep",
-    "lui-khong-keo",
-    "tra-loi-cu",
-    "hoi-sau",
-    "goi-chia",
-    "cho-du",
-    "doi",
-    "moc-don",
+    "hidden-is-deleted",
+    "delete-loses-text",
+    "adopt-late",
+    "mark",
+    "mark-changed",
+    "own-question",
+    "drop-waiting",
+    "rewind-without-pull",
+    "old-answer",
+    "ask-later",
+    "split-pack",
+    "room-enough",
+    "epoch",
+    "cleanup-mark",
 ];
 
-/// Bỏ luật nào thì phải có một tình huống hay một chuỗi đỏ. Luật không ai canh là luật sẽ có người
-/// gọn mất.
+/// Switching off any rule must turn a scenario or a sequence red. A rule nobody watches is a rule
+/// someone will tidy away.
 #[test]
 fn every_rule_has_someone_watching_it() {
     let mut unwatched = vec![];

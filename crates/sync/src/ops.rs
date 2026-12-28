@@ -1,4 +1,4 @@
-//! Những thay đổi ở máy mà server chưa biết.
+//! Changes on this machine that the server does not know yet.
 
 use std::collections::HashSet;
 
@@ -6,7 +6,7 @@ use s1post_wire::Op;
 
 use crate::{Node, Snapshot, plan::top_down, state::State};
 
-/// Thêm và sửa đi từ trên xuống, xóa đi từ dưới lên và đi sau cùng.
+/// Creates and updates go from the top down; deletes go from the bottom up, and last.
 pub fn operations(state: &State, local: &Snapshot) -> Vec<Op> {
     let mut ops = vec![];
     let mut absent: HashSet<String> = HashSet::new();
@@ -20,7 +20,7 @@ pub fn operations(state: &State, local: &Snapshot) -> Vec<Op> {
             refused.content == node.content
                 && (base.is_some() || refused.parent == node.place.parent)
         });
-        // Còn thay đổi chưa ghép được thì đừng gửi gì đè lên nó.
+        // While some change has not been merged, do not send anything over it.
         if node.broken || homeless || state.held.contains_key(&id) || (denied && base.is_none()) {
             if base.is_none() {
                 absent.insert(id);

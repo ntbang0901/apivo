@@ -1,4 +1,4 @@
-//! Server đã trả lời gói đang chờ.
+//! The server has answered the pending pack.
 
 use s1post_wire::{Answer, Asked, Outcome};
 
@@ -23,8 +23,8 @@ impl Engine {
                 why,
             };
             match outcome {
-                // Chỉ nhận số của phần mình vừa gửi. Phần kia có thể đã đổi trên server mà máy này
-                // chưa kéo.
+                // Only take the number of the part just sent. The other part may have changed on
+                // the server without this machine having pulled it.
                 &Outcome::Done {
                     content_rev,
                     place_rev,
@@ -75,7 +75,7 @@ impl Engine {
                     let refused = refused(Refusal::Invalid);
                     self.state.refused.insert(op.id.clone(), refused);
                 }
-                // Hai ID cố định không được cất đi: giữ ở máy, thôi gửi.
+                // The two fixed IDs are never put away: keep them on this machine and stop sending.
                 Outcome::Taken if op.id == GLOBALS || op.id == MANIFEST => {
                     let refused = refused(Refusal::Denied);
                     self.state.refused.insert(op.id.clone(), refused);
@@ -86,36 +86,40 @@ impl Engine {
                 _ => {}
             }
         }
-        // Quyền đổi rồi đổi lại trước lần kéo tới thì dấu nhìn như chưa từng đổi. Khi đó thứ vừa bị
-        // từ chối không bao giờ được gửi lại, và câu hỏi vừa gửi lên không bao giờ nghe được là đã
-        // có người trả lời.
+        // If rights change and change back before the next pull, the mark looks unchanged. Then
+        // what was just refused is never sent again, and a question just sent never hears that
+        // someone answered it.
         let refused = (answer.ops.iter())
             .any(|outcome| matches!(outcome, Outcome::Denied | Outcome::Taken))
             || answer.questions.contains(&Asked::Refused);
-        if (refused || !broken("dau-doi")) && answer.view != self.state.view {
+        if (refused || !broken("mark-changed")) && answer.view != self.state.view {
             self.state.view.clear();
         }
         for (question, accepted) in push.questions.iter().zip(&answer.questions) {
             let Some(asking) = self.state.questions.get_mut(&question.id) else {
                 continue;
             };
-            // Vừa trả lời trong lúc gói mang câu hỏi còn đang đi: câu trả lời vẫn chờ gửi.
+            // Answered while the pack carrying the question was still on its way: the answer is
+            // still waiting to be sent.
             if *accepted == Asked::Later || asking.question.settled != question.settled {
                 continue;
             }
             asking.unsent = false;
             match (question.settled, *accepted) {
-                // Giữ lại cả câu đã trả lời: server bị chép lùi thì câu trả lời mất, phải hỏi lại.
+                // Keep answered ones too: if the server is rolled back the answer is lost and has
+                // to be asked again.
                 (true, Asked::Done) => asking.question.seq = answer.seq,
                 (true, Asked::Open) => asking.question.settled = false,
-                // Không được sửa phần tử thì cũng không được trả lời hộ. Bỏ câu ở máy rồi kéo lại
-                // từ đầu: còn thấy được phần tử đó thì câu hỏi tự về lại.
+                // Without the right to edit the item there is no right to answer for it either.
+                // Drop the question here and pull from the start: if the item is still visible, the
+                // question comes back on its own.
                 (true, _) => {
                     self.state.questions.remove(&question.id);
                     self.state.view.clear();
                 }
-                // Từng bị từ chối, nay nhận: thôi coi là câu chỉ có ở máy này.
-                (false, Asked::Done) if broken("cau-rieng") => {}
+                // Refused before, accepted now: no longer treat it as existing only on this
+                // machine.
+                (false, Asked::Done) if broken("own-question") => {}
                 (false, Asked::Done) => asking.own = false,
                 (false, _) => asking.own = true,
             }

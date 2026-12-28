@@ -1,5 +1,5 @@
-//! Server vừa khởi động lại. Nếu nó đã bị chép lùi thì lùi bản nền về đúng chỗ server còn nhớ, để
-//! những gì máy này biết thêm trở thành thay đổi chưa gửi.
+//! The server just restarted. If it was rolled back, roll the base back to where the server still
+//! remembers, so that what this machine knows beyond that becomes unsent changes.
 
 use std::collections::BTreeMap;
 
@@ -11,7 +11,7 @@ use crate::{
     state::{Disk, Trouble},
 };
 
-/// Số phần tử hỏi trong một lượt.
+/// Number of items asked about in one go.
 pub(super) const BATCH: usize = 500;
 
 impl Engine {
@@ -25,7 +25,7 @@ impl Engine {
             true => i64::MAX,
             false => shared_until(&chain, &self.state.chain),
         };
-        // Chưa biết đời nào, hoặc chỉ là tắt mở lại: gói đang chờ vẫn dùng được.
+        // No epoch known yet, or just a restart: the pending pack is still usable.
         if self.state.chain.is_empty() || self.state.seen <= lost {
             self.state.chain = chain;
             return self.commit(disk);
@@ -37,7 +37,7 @@ impl Engine {
         let base = (self.state.base.iter())
             .filter(|(_, base)| gone(base.content_rev) || gone(base.place_rev));
         let held = (self.state.held.iter()).filter(|(_, held)| {
-            broken("cho-ghep") || gone(held.remote.content_rev) || gone(held.remote.place_rev)
+            broken("drop-waiting") || gone(held.remote.content_rev) || gone(held.remote.place_rev)
         });
         let mut waiting: Vec<String> = base
             .map(|(id, _)| id.clone())
@@ -65,7 +65,8 @@ impl Engine {
         self.apply_back(disk)
     }
 
-    /// Hỏi đủ rồi mới đổi trạng thái và ghi một lần: đứt mạng ở giữa thì làm lại từ đầu.
+    /// Change state and write once, only after everything has been asked: a dropped connection
+    /// midway means starting over.
     fn apply_back(&mut self, disk: &mut impl Disk) -> Result<(), Trouble> {
         let is_complete = matches!(&self.stage, Stage::Back { waiting, .. } if waiting.is_empty());
         if !is_complete {
@@ -92,7 +93,8 @@ impl Engine {
             let Some(base) = self.state.base.get_mut(&id) else {
                 continue;
             };
-            // Lùi từng phần: phần không bị mất thì giữ, kẻo chữ cũ ở máy bị hiểu là vừa sửa.
+            // Roll back part by part: keep what was not lost, or the old text on this machine would
+            // be read as a new edit.
             if gone(base.content_rev) {
                 base.kind.clone_from(&old.kind);
                 base.content.clone_from(&old.content);
@@ -106,19 +108,23 @@ impl Engine {
         for asking in self.state.questions.values_mut() {
             let seq = asking.question.seq;
             if seq > lost || seq == 0 {
-                // Số cũ là của nhánh đã mất. Giữ lại thì lần chép lùi sau sẽ tưởng nó vẫn còn trên
-                // server.
+                // The old number belongs to the lost branch. Keeping it would make the next
+                // rollback think it is still on
+                // the server.
                 asking.question.seq = 0;
                 asking.question.settled = false;
                 asking.unsent = true;
             }
         }
-        // Thứ đang chờ ghép có thể là thay đổi cũ hơn bản sao lưu, bỏ đi là không bao giờ nhận lại.
+        // What is waiting to be merged may be a change older than the backup; dropping it means
+        // never getting it again.
         for (id, mut held) in std::mem::take(&mut self.state.held) {
-            let is_lost =
-                broken("cho-ghep") || gone(held.remote.content_rev) || gone(held.remote.place_rev);
+            let is_lost = broken("drop-waiting")
+                || gone(held.remote.content_rev)
+                || gone(held.remote.place_rev);
             if !is_lost {
-                // Hỏi lại thì có khi server đã dọn, và sẽ không bao giờ nhắc nữa.
+                // Asking again may come after the server has cleaned up, and then it is never
+                // mentioned again.
                 self.state.held.insert(id, held);
                 continue;
             }
@@ -127,8 +133,8 @@ impl Engine {
                     held.remote = old.clone();
                     self.state.held.insert(id, held);
                 }
-                // Server không biết phần tử này: bản nền của nó cũng là của nhánh đã mất.
-                _ if broken("cho-ghep") => {}
+                // The server does not know this item: its base also belongs to the lost branch.
+                _ if broken("drop-waiting") => {}
                 _ => drop(self.state.base.remove(&id)),
             }
         }
@@ -137,9 +143,9 @@ impl Engine {
         self.state.taken.clear();
         self.state.cursor = self.state.cursor.min(lost);
         self.state.chain = chain;
-        // Nhánh đã mất có thể đã làm máy này quên hẳn một phần tử (server dọn dấu xóa), mà bản sao
-        // lưu thì còn nó. Chỉ kéo lại từ đầu mới biết.
-        if !broken("lui-khong-keo") {
+        // The lost branch may have made this machine forget an item entirely (the server cleans up
+        // deletion marks) while the backup still has it. Only pulling from the start reveals that.
+        if !broken("rewind-without-pull") {
             self.state.view.clear();
         }
         self.commit(disk)

@@ -1,4 +1,5 @@
-//! Máy người dùng thật: thư mục YAML do `s1post-store` quản, đọc ghi qua đúng chỗ app dùng.
+//! A real user's machine: a folder of YAML managed by `s1post-store`, read and written through the
+//! same code the app uses.
 
 use std::{
     collections::HashMap,
@@ -20,7 +21,7 @@ pub struct Files {
     tracked: Tracked,
     fuse: Fuse,
     hidden: HashMap<String, Vec<u8>>,
-    /// File hỏng đã bị cất đi, rồi bản trên server quay lại và lại hỏng lần nữa.
+    /// Broken files that were put away, then the server's version came back and broke again.
     older: Vec<Vec<u8>>,
 }
 
@@ -101,7 +102,7 @@ impl Disk for Files {
     }
     fn trash(&mut self, id: &str, aside: bool, _: &str) -> Result<(), Trouble> {
         self.fuse.burn()?;
-        let trash = self.trash.join(if aside { "cat-di" } else { "dong-bo" });
+        let trash = self.trash.join(if aside { "aside" } else { "synced" });
         self.tracked
             .remove(&mut self.ws, id, &trash)
             .map(drop)
@@ -110,7 +111,7 @@ impl Disk for Files {
     fn settle(&mut self) -> Result<(), Trouble> {
         self.fuse.alive()
     }
-    /// Mở lại từ đầu như app vừa khởi động.
+    /// Opens again from scratch, as if the app had just started.
     fn load(&mut self) -> Result<State, Trouble> {
         self.fuse.alive()?;
         self.ws = Workspace::open(&self.root).map_err(failed)?;
@@ -182,7 +183,7 @@ impl User for Files {
         self.ws.relocate(&[own], &place).unwrap();
     }
     fn remove(&mut self, id: &str) {
-        let trash = self.trash.join("nguoi-dung");
+        let trash = self.trash.join("by-user");
         self.tracked.remove(&mut self.ws, id, &trash).unwrap();
     }
     fn spoil(&mut self, id: &str) {
@@ -190,20 +191,20 @@ impl User for Files {
         let path = self.ws.get(&own).unwrap().path.clone();
         self.older
             .extend(self.hidden.insert(id.into(), fs::read(&path).unwrap()));
-        fs::write(&path, format!("# hong {id}\nurl: {{{{host}}}}/x\n  - [")).unwrap();
+        fs::write(&path, format!("# broken {id}\nurl: {{{{host}}}}/x\n  - [")).unwrap();
         self.ws.reload().unwrap();
     }
     fn repair(&mut self, id: &str) -> bool {
-        let mark = format!("# hong {id}\n");
+        let mark = format!("# broken {id}\n");
         let Some(good) = self.hidden.remove(id) else {
             return false;
         };
         let Some(path) = find(&self.root, &mark) else {
             assert!(
-                find(&self.trash.join("dong-bo"), &mark).is_none(),
-                "đồng bộ vứt file hỏng"
+                find(&self.trash.join("synced"), &mark).is_none(),
+                "sync threw away a broken file"
             );
-            if find(&self.trash.join("cat-di"), &mark).is_some() {
+            if find(&self.trash.join("aside"), &mark).is_some() {
                 self.hidden.insert(id.into(), good);
             }
             return false;
@@ -219,13 +220,13 @@ impl User for Files {
         self.fuse = Fuse::default();
     }
     fn discarded(&self, id: &str) -> bool {
-        find(&self.trash.join("nguoi-dung"), &format!("# hong {id}\n")).is_some()
+        find(&self.trash.join("by-user"), &format!("# broken {id}\n")).is_some()
     }
     fn aside(&self) -> String {
         let mut all: String = (self.hidden.values().chain(&self.older))
             .map(|bytes| String::from_utf8_lossy(bytes))
             .collect();
-        everything(&self.trash.join("cat-di"), &mut all);
+        everything(&self.trash.join("aside"), &mut all);
         all
     }
     fn take_aside(&mut self) -> Option<Content> {
