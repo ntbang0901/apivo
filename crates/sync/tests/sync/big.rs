@@ -1,5 +1,9 @@
 //! Workspace mười nghìn request: lượt chụp sau không đọc lại file cũ, sửa một file thì gửi đúng một
 //! phần tử.
+//!
+//! Mốc 100 ms chỉ có nghĩa khi máy rảnh và phần đọc file được tối ưu, nên chỉ kiểm khi được yêu cầu:
+//! `S1POST_TIMING=1 cargo test -p s1post-sync --test sync ten_thousand
+//! --config 'profile.dev.package.s1post-store.opt-level=3'`
 
 use std::{fs, thread, time::Duration, time::Instant};
 
@@ -60,6 +64,9 @@ fn ten_thousand_requests_are_read_once_and_one_edit_sends_one_item() {
         warm < cold / 2,
         "lần hai đọc lại file: {cold:?} rồi {warm:?}"
     );
+    if std::env::var_os("S1POST_TIMING").is_some() {
+        assert!(warm < Duration::from_millis(100), "lần hai mất {warm:?}");
+    }
 
     let state = caught_up(&again);
     assert_eq!(operations(&state, &again), []);
