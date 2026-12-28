@@ -190,6 +190,12 @@ pub enum AppEvent {
     },
     /// Một mock vừa bật, tắt, đổi kịch bản, hoặc lịch sử chạy của mock đã đổi.
     MocksChanged,
+    /// Whoever remembers a scenario by name, such as run settings not saved yet, has to follow.
+    ScenarioRenamed {
+        mock: String,
+        from: String,
+        to: String,
+    },
     /// Những lời gọi mock vừa nhận, gom lại chừng mỗi 100 ms.
     MockCalls {
         #[ts(type = "number")]

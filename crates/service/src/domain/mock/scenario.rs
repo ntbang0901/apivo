@@ -62,6 +62,7 @@ pub(super) async fn rename(ctx: Ctx, params: RenameScenario) -> Result<(), ApiEr
         running.live.use_scenario(&to, faults);
     }
     ctx.emit(AppEvent::MocksChanged);
+    ctx.emit(AppEvent::ScenarioRenamed { mock, from, to });
     Ok(())
 }
 

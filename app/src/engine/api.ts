@@ -164,7 +164,7 @@ done: number, total: number,
 /**
  * ID của workspace đang quét.
  */
-workspace: string, } | { "type": "mocksChanged" } | { "type": "mockCalls", run: number, 
+workspace: string, } | { "type": "mocksChanged" } | { "type": "scenarioRenamed", mock: string, from: string, to: string, } | { "type": "mockCalls", run: number, 
 /**
  * Trống khi quá nhiều dòng cùng lúc: giao diện đọc lại từ nhật ký.
  */

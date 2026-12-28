@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
 import type { RunConfig, RunEntry } from '@/engine/api';
 import { contributions, type RunWay } from '@/shell/registry';
-import { recall, remember, useMemory } from '@/state/memory';
+import { onEngine } from '@/state/events';
+import { recall, recallAll, remember, useMemory } from '@/state/memory';
 import { allTabs, goToTab, openTab, type TabData, tabKey, useTabs } from '@/state/tabs';
 import { nameOf, nodeOf, pathTo, useTree } from '@/state/tree';
 import { namedOr } from '@/ui/ItemName';
@@ -30,7 +31,8 @@ export function resultOf(id: string): number | null {
   return id.startsWith(RESULT) ? Number(id.slice(RESULT.length)) : null;
 }
 
-const keyOf = (id: string) => `run ${id}`;
+const KEY = 'run ';
+const keyOf = (id: string) => `${KEY}${id}`;
 
 /** Chọn lại đúng những thứ đó thì vào đúng tab cũ, dù bấm theo thứ tự khác. */
 export const tabFor = (targets: string[]) => targets.toSorted().join('+');
@@ -71,6 +73,19 @@ useTabs.subscribe(({ model }, before) => {
 
 export const changeConfig = (id: string, change: Partial<RunConfig>): void =>
   changeTab(id, { config: { ...stateOf(id).config, ...change } });
+
+// The settings of a tab live only here until the user saves them, so the engine can't rename them.
+onEngine('scenarioRenamed', ({ mock, from, to }) => {
+  const tabs = recallAll('workspace', (key) => key.startsWith(KEY)) as Record<string, RunState>;
+  for (const [key, tab] of Object.entries(tabs)) {
+    const mocks = tab.config.mocks.map((one) =>
+      one.mock === mock && one.scenario === from ? { ...one, scenario: to } : one,
+    );
+    if (mocks.some((one, at) => one !== tab.config.mocks[at])) {
+      remember(key, { ...tab, config: { ...tab.config, mocks } });
+    }
+  }
+});
 
 export function useRunTab(id: string): RunState {
   const [saved] = useMemory<RunState | null>(keyOf(id), null);

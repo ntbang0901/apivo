@@ -1,10 +1,11 @@
 use std::{fs, time::Duration};
 
+use s1post_service::AppEvent;
 use serde_json::{Value, json};
 
 use crate::{
     mock::{Shop, http, save, start},
-    support::{Bench, leaks::assert_not_on_disk},
+    support::{Bench, heard, leaks::assert_not_on_disk},
 };
 
 /// Giá trị của biến bí mật mà `Shop` khai, nên app biết để che.
@@ -415,7 +416,13 @@ async fn a_renamed_scenario_takes_its_file_and_every_mention_with_it() {
         bench.fails("mock.renameScenario", params).await;
     }
     let params = json!({ "mock": mock, "from": "slow", "to": "cham" });
+    let mut events = bench.app.events();
     bench.call("mock.renameScenario", params).await;
+    heard(&mut events, |event| {
+        matches!(event, AppEvent::ScenarioRenamed { mock: one, from, to }
+            if *one == mock && from == "slow" && to == "cham")
+    })
+    .await;
 
     let now = doc(bench, &mock).await;
     let names: Vec<&str> = now["scenarios"]
