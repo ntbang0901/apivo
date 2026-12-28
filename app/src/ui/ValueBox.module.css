@@ -1,0 +1,9 @@
+.box {
+  resize: none;
+  line-height: 18px;
+}
+
+/* Không có loại textarea nào che chữ, còn mọi webview app chạy trên đều hiểu thuộc tính này. */
+.box[data-masked] {
+  -webkit-text-security: disc;
+}

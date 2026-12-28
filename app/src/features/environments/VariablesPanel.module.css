@@ -199,7 +199,14 @@ button.row:hover .cell {
   background: var(--warn);
 }
 
+.editing {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
 .input {
+  flex: 1;
   align-self: stretch;
   min-width: 0;
   padding: 0 8px;

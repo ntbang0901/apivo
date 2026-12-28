@@ -1,0 +1,54 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { expect, it } from 'vitest';
+import type { VisibleVariable } from '@/engine/api';
+import { fakeEngine } from '../../../tests/engine';
+import { fillWorld } from '../../../tests/world';
+import { VariableRow } from './VariableRow';
+
+const PEM = 'first line\nsecond line\nthird line';
+
+it('bí mật nhiều dòng xem, sửa và cất được mà không mất dấu xuống dòng', async () => {
+  const engine = fakeEngine({ 'variables.reveal': () => PEM, 'variables.set': () => null });
+  fillWorld([]);
+  const variable = {
+    name: 'key',
+    scope: 'env',
+    scopeName: 'Dev',
+    origin: 'environment',
+    value: null,
+    secret: true,
+    empty: false,
+    shadowed: false,
+  } as unknown as VisibleVariable;
+  render(<VariableRow name="key" variable={variable} onCard={() => {}} />);
+  await userEvent.click(screen.getByRole('button', { name: /key/ }));
+  const box = screen.getByRole('textbox', { name: 'Giá trị của key' });
+  expect(box).toHaveAttribute('data-masked', 'true');
+  await userEvent.click(screen.getByRole('button', { name: 'Hiện giá trị' }));
+  expect(box).toHaveValue(PEM);
+  expect(box).not.toHaveAttribute('data-masked');
+  await userEvent.click(box);
+  await userEvent.keyboard('{Control>}{End}{/Control}{Shift>}{Enter}{/Shift}fourth{Enter}');
+  expect(engine.paramsOf('variables.set')).toEqual([
+    { scope: 'env', name: 'key', value: `${PEM}\nfourth`, secret: true },
+  ]);
+});
+
+it('chỉ xem rồi đóng thì không cất lại gì', async () => {
+  const engine = fakeEngine({ 'variables.reveal': () => PEM });
+  fillWorld([]);
+  const variable = {
+    name: 'key',
+    scope: 'env',
+    origin: 'environment',
+    value: null,
+    secret: true,
+    empty: false,
+  } as unknown as VisibleVariable;
+  render(<VariableRow name="key" variable={variable} onCard={() => {}} />);
+  await userEvent.click(screen.getByRole('button', { name: /key/ }));
+  await userEvent.click(screen.getByRole('button', { name: 'Hiện giá trị' }));
+  await userEvent.click(document.body);
+  expect(engine.paramsOf('variables.set')).toEqual([]);
+});

@@ -5,6 +5,7 @@ import { call } from '@/engine/client';
 import { t } from '@/i18n';
 import { Button, IconButton } from '@/ui/Button';
 import { toastError } from '@/ui/toast';
+import { ValueBox } from '@/ui/ValueBox';
 import { shownValue } from './template';
 import type { Keep } from './VariableCard';
 import styles from './VariableCard.module.css';
@@ -44,23 +45,25 @@ export function ValueForm({ variable, editNow, typed, onDone }: Props) {
     }
   };
   useImperativeHandle<Keep, Keep>(typed, () => (text === before ? null : () => void save()));
-  const submit = async (event: FormEvent) => {
+  const submitNow = async () => {
+    if (text !== before && (await save())) onDone();
+  };
+  const submit = (event: FormEvent) => {
     event.preventDefault();
     event.stopPropagation();
-    if (await save()) onDone();
+    void submitNow();
   };
   return (
-    <form className={styles.form} onSubmit={(event) => void submit(event)}>
-      <input
+    <form className={styles.form} onSubmit={submit}>
+      <ValueBox
         data-first-focus={editNow || undefined}
         aria-label={t('Giá trị trên máy này')}
         className={styles.value}
-        type={seen ? 'text' : 'password'}
+        masked={!seen}
         value={text}
         placeholder={secret && !seen && !variable.empty ? '••••••' : t('Chưa có giá trị')}
-        autoComplete="off"
-        spellCheck={false}
         onChange={(event) => setText(event.target.value)}
+        onEnter={() => void submitNow()}
       />
       {!seen && !variable.empty && (
         <IconButton label={t('Hiện giá trị')} icon={Eye} onClick={() => void reveal()} />

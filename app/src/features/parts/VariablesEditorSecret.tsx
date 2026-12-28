@@ -4,6 +4,7 @@ import type { LocalValue } from '@/engine/api';
 import { call } from '@/engine/client';
 import { t } from '@/i18n';
 import { IconButton } from '@/ui/Button';
+import { ValueBox } from '@/ui/ValueBox';
 import { useHeldText } from './heldText';
 import { attempt } from './items';
 import styles from './VariablesEditor.module.css';
@@ -42,19 +43,15 @@ export function SecretValue({ scope, name, saved, index }: Props) {
     });
   return (
     <div className={styles.secret}>
-      <input
+      <ValueBox
         aria-label={t('Giá trị bí mật, dòng {row}', { row: index + 1 })}
-        type={shown ? 'text' : 'password'}
+        masked={!shown}
         value={text ?? ''}
         placeholder={has ? '••••••••' : t('Chưa có giá trị trên máy này')}
-        autoComplete="off"
-        spellCheck={false}
         disabled={!name}
         onChange={(event) => type(event.target.value)}
         onBlur={keep}
-        onKeyDown={(event) => {
-          if (event.key === 'Enter' && !event.nativeEvent.isComposing) keep();
-        }}
+        onEnter={keep}
       />
       <IconButton
         label={shown ? t('Ẩn giá trị') : t('Hiện giá trị')}

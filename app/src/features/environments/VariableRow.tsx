@@ -1,6 +1,6 @@
 import clsx from 'clsx';
-import { Lock } from 'lucide-react';
-import { type ChangeEvent, type FocusEvent, type KeyboardEvent, useRef, useState } from 'react';
+import { Eye, Lock } from 'lucide-react';
+import { type KeyboardEvent, useRef, useState } from 'react';
 import { shownValue } from '@/editor/template';
 import { likeBefore } from '@/editor/ValueForm';
 import type { VaultItemView, VisibleVariable } from '@/engine/api';
@@ -9,7 +9,9 @@ import { t } from '@/i18n';
 import { setTrial, TRIAL } from '@/state/trials';
 import { originOf } from '@/state/variables';
 import { useVaultItems, VAULT, vaultItemOf, vaultTrouble } from '@/state/vault';
+import { IconButton } from '@/ui/Button';
 import { toastError } from '@/ui/toast';
+import { ValueBox } from '@/ui/ValueBox';
 import styles from './VariablesPanel.module.css';
 
 interface Props {
@@ -106,11 +108,6 @@ function Value({
   );
 }
 
-type Field = HTMLInputElement | HTMLTextAreaElement;
-
-const MOST_ROWS = 6;
-const rowsOf = (text: string) => Math.min(MOST_ROWS, text.split('\n').length);
-
 interface InputProps {
   variable: VisibleVariable;
   /** Xong bằng phím, con trỏ về lại dòng. */
@@ -122,8 +119,11 @@ interface InputProps {
 /** Sửa ngay trên dòng: Enter hay rời ô là đặt giá trị của máy này, ⇧Enter xuống dòng, Esc là bỏ. */
 function ValueInput({ variable, onDone, onLeave }: InputProps) {
   const { scope, name, secret, value } = variable;
-  const before = secret ? '' : shownValue(variable);
-  const [text, setText] = useState(before);
+  const initial = secret ? '' : shownValue(variable);
+  const [text, setText] = useState(initial);
+  /** Chữ đang có sẵn trong ô, để không cất lại thứ người dùng chỉ xem. */
+  const [before, setBefore] = useState(initial);
+  const [seen, setSeen] = useState(!secret);
   const isSettled = useRef(false);
   const settle = (keep: boolean, then: () => void) => {
     if (isSettled.current) return;
@@ -139,29 +139,45 @@ function ValueInput({ variable, onDone, onLeave }: InputProps) {
       toastError(t('Chưa đặt được giá trị'), error);
     }
   };
+  const reveal = async () => {
+    try {
+      const kept = (await call('variables.reveal', { scope, name })) ?? '';
+      setText(kept);
+      setBefore(kept);
+      setSeen(true);
+    } catch (error) {
+      toastError(t('Chưa đọc được giá trị'), error);
+    }
+  };
   const onKeyDown = (event: KeyboardEvent) => {
-    if (event.nativeEvent.isComposing) return;
-    if (event.key !== 'Enter' && event.key !== 'Escape') return;
-    if (event.key === 'Enter' && (event.shiftKey || event.altKey)) return;
+    if (event.nativeEvent.isComposing || event.key !== 'Escape') return;
     event.preventDefault();
     event.stopPropagation();
-    settle(event.key === 'Enter', onDone);
+    settle(false, onDone);
   };
-  const field = {
-    className: styles.input,
-    'aria-label': t('Giá trị của {name}', { name }),
-    value: text,
-    placeholder: secret && !variable.empty ? '••••••' : t('Nhập giá trị'),
-    autoComplete: 'off',
-    spellCheck: false,
-    onFocus: ({ target }: FocusEvent<Field>) => target.select(),
-    onChange: ({ target }: ChangeEvent<Field>) => setText(target.value),
-    onKeyDown,
-    onBlur: () => settle(true, onLeave),
-  };
-  // Ô một dòng tự bỏ mọi dấu xuống dòng, nên giá trị nhiều dòng mà sửa trong đó là hỏng.
-  // biome-ignore lint/a11y/noAutofocus: ô vừa hiện ra theo cú bấm của người dùng
-  if (!secret) return <textarea autoFocus rows={rowsOf(text)} {...field} />;
-  // biome-ignore lint/a11y/noAutofocus: như trên
-  return <input autoFocus type="password" {...field} />;
+  return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: chỉ nghe ô nhập và nút bên trong
+    <span
+      className={styles.editing}
+      onKeyDown={onKeyDown}
+      onBlur={({ currentTarget, relatedTarget }) => {
+        if (!currentTarget.contains(relatedTarget)) settle(true, onLeave);
+      }}
+    >
+      <ValueBox
+        autoFocus
+        className={styles.input}
+        aria-label={t('Giá trị của {name}', { name })}
+        masked={!seen}
+        value={text}
+        placeholder={secret && !variable.empty ? '••••••' : t('Nhập giá trị')}
+        onFocus={({ target }) => target.select()}
+        onChange={({ target }) => setText(target.value)}
+        onEnter={() => settle(true, onDone)}
+      />
+      {!seen && !variable.empty && (
+        <IconButton label={t('Hiện giá trị')} icon={Eye} size="sm" onClick={() => void reveal()} />
+      )}
+    </span>
+  );
 }
