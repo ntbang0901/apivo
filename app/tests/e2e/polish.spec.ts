@@ -7,7 +7,7 @@ import { fillSample } from './sample';
 /** Hàng đầu của response: khung hẹp thì các mục gom thành một nút, rộng thì là hàng tab. */
 const head = (page: Page) => page.locator('[data-response-row="head"]').filter({ visible: true });
 const folded = (page: Page, name = '') =>
-  head(page).getByRole('button', { name: new RegExp(`^Mục của response: ${name}`) });
+  head(page).getByRole('button', { name: new RegExp(`^Response section: ${name}`) });
 
 async function openSection(page: Page, name: string) {
   const tab = head(page).getByRole('tab', { name: new RegExp(`^${name}`) });

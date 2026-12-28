@@ -141,9 +141,9 @@ test('viết ví dụ bằng tay, xem nó ở khung response mà không gửi g�
   await expect(button(page, 'Save')).toBeDisabled();
 
   await tree(page, /Sách mới/).click();
-  await button(page, 'View example “Ví dụ mới”').click();
+  await button(page, 'View example “New example”').click();
   await expect(
-    page.getByText('This is the example “Ví dụ mới”. The request has not been sent'),
+    page.getByText('This is the example “New example”. The request has not been sent'),
   ).toBeVisible();
   await expect(page.getByText('404 Not Found', { exact: true }).filter(shown)).toBeVisible();
   await expect(page.getByText('Hết sách').filter(shown)).toBeVisible();
@@ -158,7 +158,7 @@ test('kết quả tìm trong ví dụ mở đúng ô của ví dụ', async ({ o
   await expect(tree(page, /200 OK/)).toBeVisible();
   await page.keyboard.press('Meta+Shift+f');
   await page.keyboard.type('Vừa kiểm kho');
-  await page.getByRole('treeitem', { name: /Ví dụ · 200 OK · Body/ }).click();
+  await page.getByRole('treeitem', { name: /Example · 200 OK · Body/ }).click();
   await expect(tab(page, /200 OK/)).toHaveAttribute('aria-selected', 'true');
   await expect
     .poll(() => page.evaluate(() => String(document.getSelection())))
@@ -179,7 +179,7 @@ test('đặt mốc, server đổi dữ liệu thì báo khác mấy chỗ, bỏ 
 
   await page.keyboard.press('Meta+Enter');
   await button(page, '3 differences from baseline').click();
-  await expect(tab(page, /So: Tồn kho/)).toHaveAttribute('aria-selected', 'true');
+  await expect(tab(page, /Compare: Tồn kho/)).toHaveAttribute('aria-selected', 'true');
   const list = page.getByRole('list', { name: 'Differences' });
   await expect(list.getByRole('listitem')).toHaveCount(3);
   await expect(page.getByRole('heading', { name: '3 differences' })).toBeVisible();

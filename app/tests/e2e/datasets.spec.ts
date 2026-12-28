@@ -198,7 +198,7 @@ test('mỗi vòng một dòng của view, hết dòng theo đúng cách đã ch�
   const view = page.getByRole('combobox', { name: 'View used as data' });
   await expect(view).toContainText('ba khach / All rows of them');
   await view.click();
-  await page.getByRole('option', { name: 'ba khach / Tất cả rows' }).click();
+  await page.getByRole('option', { name: 'ba khach / All rows' }).click();
   await page.getByRole('textbox', { name: 'Iterations', exact: true }).fill('5');
 
   /** Mã khách mà mỗi vòng đã gửi, theo thứ tự vòng. */
@@ -301,7 +301,7 @@ test('file dữ liệu sửa, mất, YAML hỏng và đổi tên nguồn đều 
   workspace,
 }) => {
   const id = await dataset(workspace, 'Kho', 'kho.csv', 'ma,ten\n1,Bút bi\n', [
-    ['tất cả', 'SELECT ten FROM kho'],
+    ['Keep all', 'SELECT ten FROM kho'],
   ]);
   const data = join(workspace.path, 'datasets/files/kho.csv');
   const page = await openApp();
@@ -330,7 +330,7 @@ test('file dữ liệu sửa, mất, YAML hỏng và đổi tên nguồn đều 
   await expect
     .poll(async () => (await read(workspace, id)).doc.views[0]?.query)
     .toBe('SELECT ten FROM hang_hoa');
-  await part(page, 'tất cả').click();
+  await part(page, 'Keep all').click();
   await button(page, 'Run').click();
   await expect(grid(page)).toContainText('Cục tẩy');
 });
@@ -589,12 +589,12 @@ test('đổi tên view từ danh sách bên trái, tên trùng thì không cho',
   workspace,
 }) => {
   const id = await dataset(workspace, 'Kho hàng', 'kho.csv', 'ma,ten\n1,Sách\n', [
-    ['tất cả', 'SELECT * FROM kho'],
+    ['Keep all', 'SELECT * FROM kho'],
   ]);
   const page = await openApp();
   await openDataset(page, 'Kho hàng');
 
-  await part(page, 'tất cả').click({ button: 'right' });
+  await part(page, 'Keep all').click({ button: 'right' });
   await page.getByRole('menuitem', { name: 'Rename…' }).click();
   await dialog(page).getByRole('textbox').fill('kho');
   await expect(dialog(page).getByRole('button', { name: 'Save' })).toBeDisabled();

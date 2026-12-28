@@ -53,7 +53,7 @@ async function signIn(who: Machine, sync: SyncServer): Promise<string> {
 const status = (page: Page) => page.getByRole('contentinfo');
 const tree = (page: Page, name: string | RegExp) => page.getByRole('treeitem', { name }).first();
 const panel = (page: Page) => page.getByRole('region', { name: 'Sync' });
-const questionDialog = (page: Page) => page.getByRole('dialog', { name: /Select bản cho/ });
+const questionDialog = (page: Page) => page.getByRole('dialog', { name: /Resolve conflict in/ });
 
 async function openPanel(page: Page) {
   await page.getByRole('button', { name: 'Sync', exact: true }).first().click();
@@ -352,7 +352,7 @@ second(
     // Bản đang dùng là của máy kia, vì nó gửi sau.
     await expect(place('URL').getByRole('radio').first()).toBeChecked();
     const result = dialog.getByRole('region', { name: 'Merge result' });
-    await expect(result).toContainText('0 of 2 chỗ');
+    await expect(result).toContainText('0 of 2');
 
     // Chỉ dùng phím: tới chỗ thứ hai, mũi tên đổi bản, rồi về nút chính.
     await place('Headers › X-Trace').getByRole('radio').first().focus();
@@ -361,7 +361,7 @@ second(
     await page.keyboard.press('ArrowRight');
     await expect(place('Headers › X-Trace').getByRole('radio').last()).toBeChecked();
     await expect(result).toContainText('cua-an');
-    await expect(result).toContainText('1 of 2 chỗ');
+    await expect(result).toContainText('1 of 2');
     expect(await footer.boundingBox()).toEqual(before);
     await footer.press('Enter');
     await expect(dialog).toBeHidden();

@@ -57,7 +57,7 @@ test('theo máy thì mỗi bên một theme, máy đổi sáng tối là app đ�
   await page.emulateMedia({ colorScheme: 'dark' });
   await wears(page, 'indigo-cloth');
   await expect(
-    page.getByText('Your system is in dark mode, so the app is using Vải Chàm.'),
+    page.getByText('Your system is in dark mode, so the app is using Indigo Cloth.'),
   ).toBeVisible();
   await page.emulateMedia({ colorScheme: 'light' });
   await wears(page, 'alucard');

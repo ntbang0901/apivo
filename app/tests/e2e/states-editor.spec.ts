@@ -140,7 +140,7 @@ for (const theme of ['ember-dark', 'ember-light', 'high-contrast-dark']) {
     );
     await expect(remove).toHaveCSS('opacity', '1');
     await page.mouse.move(2, 2);
-    const cell = row.locator('[role="cell"]:has([aria-label="Tên, line 1"])');
+    const cell = row.locator('[role="cell"]:has([aria-label="Name, row 1"])');
     const before = await name.boundingBox();
     await name.click();
     expect((await look(cell)).shadow).toContain(await color('var(--highlight)'));
@@ -150,7 +150,7 @@ for (const theme of ['ember-dark', 'ember-light', 'high-contrast-dark']) {
     await expect(remove).toHaveCSS('opacity', '1');
 
     // Vạch chia cột đi được bằng phím, có vòng, và nháy đúp về cỡ gốc.
-    const resizer = table.getByRole('separator', { name: 'Width of column Tên' });
+    const resizer = table.getByRole('separator', { name: 'Width of column Name' });
     const column = table.getByRole('columnheader', { name: /^Name/ });
     const width = async () => (await column.boundingBox())?.width ?? 0;
     const start = await width();

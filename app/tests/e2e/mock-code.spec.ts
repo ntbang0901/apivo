@@ -184,7 +184,7 @@ test('sửa code thì lần gọi sau đổi, code hỏng thì bản cũ chạy 
   await expect(page.getByText(/^The new code is broken/)).toBeVisible();
   expect(await text(request, `${url}/hello`)).toContain('Chào bạn');
   await section(page, /^URL/).click();
-  await button(page, /^Tới dòng \d+/).click();
+  await button(page, /^Go to line \d+/).click();
   await expect(editor(page)).toBeFocused();
 
   // Sửa bằng editor bên ngoài.

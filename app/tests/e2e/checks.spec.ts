@@ -225,7 +225,7 @@ test('dòng lệnh và lần chạy collection dùng cùng bảng kiểm tra, k�
   await expect(detail).toContainText('got 45000');
   await detail.getByRole('tab', { name: /Visualize/ }).click();
   await expect(
-    detail.locator('iframe[title="Trang hiển thị"]').contentFrame().getByRole('heading'),
+    detail.locator('iframe[title="Visualizer page"]').contentFrame().getByRole('heading'),
   ).toHaveText('Số đỏ');
 });
 

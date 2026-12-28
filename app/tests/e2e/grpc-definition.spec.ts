@@ -132,7 +132,7 @@ test('thêm link https: chứng chỉ lạ thì báo lỗi, tin CA rồi tải l
   await asked.getByRole('textbox').fill(`${host.url}/api/shop.proto`);
   await page.keyboard.press('Enter');
   const problems = definition(page).getByRole('list', { name: 'Problems in the definition' });
-  await expect(problems).toContainText(/chứng chỉ/i);
+  await expect(problems).toContainText(/certificate/i);
 
   const settings = await workspace.call('settings.get');
   await workspace.call('settings.set', { settings: { ...settings, caFiles: [host.cert] } });

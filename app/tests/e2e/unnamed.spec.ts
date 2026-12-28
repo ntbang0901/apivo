@@ -123,7 +123,7 @@ test('câu hỏi về thứ tên rỗng vẫn nói rõ đó là thứ chưa đ�
   await address.press('Meta+ArrowRight');
   await page.keyboard.type('?a=1');
   await page.keyboard.press('Meta+w');
-  const leaving = page.getByRole('dialog', { name: 'Save “Chưa đặt tên” before closing?' });
+  const leaving = page.getByRole('dialog', { name: 'Save “Untitled” before closing?' });
   await expect(leaving).toBeVisible();
 });
 

@@ -163,7 +163,7 @@ test('xuất file .http rồi nhập lại, gửi được', async ({ openApp, w
   await expect(dialog).toBeHidden();
 
   await importFile(page, join(folder, 'Cửa hàng 😀.http'));
-  await page.getByRole('button', { name: /^Nhập 1 collections/ }).click();
+  await page.getByRole('button', { name: /^Import 1 collection/ }).click();
   await tree(page, /^Cửa hàng 😀$/)
     .last()
     .press('ArrowRight');

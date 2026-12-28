@@ -100,7 +100,7 @@ test('ảnh SVG chỉ được vẽ, trang HTML không chạy được script', 
     .getByRole('button', { name: 'Preview', exact: true })
     .filter({ visible: true })
     .click();
-  const frame = page.frameLocator('iframe[title="Trang mà server trả về"]');
+  const frame = page.frameLocator('iframe[title="Page returned by the server"]');
   await expect(frame.getByRole('heading', { name: 'Cửa hàng sách' })).toBeVisible();
   expect(await page.evaluate(() => 'hacked' in window)).toBe(false);
 });

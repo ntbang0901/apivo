@@ -261,7 +261,7 @@ test('quá hạn chờ thì giữ tin đã gửi; TLS sai thì có nút thử l�
   await chooseMethod(page, 'Echo');
   await address(page).fill(`grpcs://${secure.host}`);
   await invoke(page);
-  await shows(page, /chứng chỉ/i);
+  await shows(page, /certificate/i);
   await expect(page.getByRole('button', { name: 'Open Certificates' })).toBeVisible();
   await page
     .getByRole('button', {

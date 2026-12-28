@@ -38,7 +38,9 @@ test('tìm cài đặt, thấy mục đã đổi, đưa về mặc định', asy
   await page.getByRole('switch', { name: 'Close quotes automatically' }).click();
   await expect(page.getByRole('region', { name: 'General' })).toBeHidden();
   await expect(page.getByRole('region', { name: 'Editor' })).toBeVisible();
-  await page.getByRole('button', { name: 'Changed. Reset to default: Tự đóng dấu nháy' }).click();
+  await page
+    .getByRole('button', { name: 'Changed. Reset to default: Close quotes automatically' })
+    .click();
   await expect(page.getByRole('switch', { name: 'Close quotes automatically' })).toBeChecked();
 
   await search.fill('khôngcógìnhưvậy');
@@ -93,8 +95,8 @@ test('mang cài đặt sang máy khác: xuất ra file, đặt lại, xem trư�
   await page.keyboard.press('Enter');
   const review = page.getByRole('dialog', { name: 'Import settings' });
   await expect(review.getByRole('listitem')).toHaveText([
-    'Cách dùng themeTheo máy sáng tối → thànhMột theme tối',
-    'Theme luôn dùngMặc định → thànhCam Tối',
+    'Theme modeMatch system → Single dark theme',
+    'Single themeDefault → Ember Dark',
   ]);
   await review.getByRole('button', { name: 'Import', exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'ember-dark');

@@ -58,7 +58,7 @@ const problemsOf = (half: Locator) =>
 
 const sections = async (page: Page, half: Locator, check: (section: string) => Promise<void>) => {
   const list = half.getByRole('tablist').first();
-  for (const name of [/^Headers/, /^Cookies/, /^(Kết quả test|Test results)/, /^Body/]) {
+  for (const name of [/^Headers/, /^Cookies/, /^Test results/, /^Body/]) {
     if (await list.isVisible()) await list.getByRole('tab', { name }).click();
     else {
       await half.getByRole('button', { name: /^(Response section):/ }).click();
@@ -117,7 +117,7 @@ for (const language of ['en', 'vi'] as const) {
       await expect(page.getByRole('button', { name: /^500/ })).toBeVisible();
       const half = () => page.locator('[data-half="response"]').filter({ visible: true }).first();
 
-      const failures = await sweep(page, 'dưới', half);
+      const failures = await sweep(page, 'Below', half);
       await page.setViewportSize({ width: 1440, height: 800 });
       const tall = await dragTo(page, half(), 800, 0);
       failures.push(...(await problemsOf(half())));
@@ -127,7 +127,7 @@ for (const language of ['en', 'vi'] as const) {
       await bridge.call('settings.change', { change: { requestLayout: 'columns' } });
       await page.setViewportSize({ width: 1440, height: 800 });
       await expect.poll(async () => (await half().boundingBox())?.x ?? 0).toBeGreaterThan(600);
-      failures.push(...(await sweep(page, 'bên phải', half)));
+      failures.push(...(await sweep(page, 'Right', half)));
       await page.setViewportSize({ width: 1440, height: 800 });
       const wide = await dragTo(page, half(), 0, 400);
       failures.push(...(await problemsOf(half())));
