@@ -1,4 +1,4 @@
-//! Kiểm tra chứng chỉ, phiên bản, bộ mã và chứng chỉ client.
+//! Certificate checks, versions, cipher suites and client certificates.
 
 mod common;
 
@@ -20,7 +20,7 @@ use s1post_http::{
     TlsVersion,
 };
 
-/// Tên miền thử nghiệm đều trỏ về máy này.
+/// The test host names all point to this machine.
 fn config(extra_ca: &[&Temp]) -> ClientConfig {
     let resolve = ["server.test", "other.test", "a.wild.test"].map(|host| ResolveOverride {
         host: host.into(),
@@ -109,14 +109,14 @@ async fn bad_certificates_are_refused_with_the_reason() {
     let middle = issue(middle, Some(&stranger));
     let cases = [
         (
-            "tự ký",
+            "self-signed",
             "DEPTH_ZERO_SELF_SIGNED_CERT",
             "server.test",
             issue(spec(), None),
             vec![],
         ),
         (
-            "hết hạn",
+            "expired",
             "CERT_HAS_EXPIRED",
             "server.test",
             issue(
@@ -129,7 +129,7 @@ async fn bad_certificates_are_refused_with_the_reason() {
             vec![],
         ),
         (
-            "chưa tới ngày",
+            "not valid yet",
             "CERT_NOT_YET_VALID",
             "server.test",
             issue(
@@ -142,14 +142,14 @@ async fn bad_certificates_are_refused_with_the_reason() {
             vec![],
         ),
         (
-            "sai tên miền",
+            "host name mismatch",
             "ERR_TLS_CERT_ALTNAME_INVALID",
             "other.test",
             issue(spec(), Some(&root)),
             vec![],
         ),
         (
-            "sai tên miền",
+            "host name mismatch",
             "ERR_TLS_CERT_ALTNAME_INVALID",
             "127.0.0.1",
             issue(
@@ -162,7 +162,7 @@ async fn bad_certificates_are_refused_with_the_reason() {
             vec![],
         ),
         (
-            "hết hạn",
+            "expired",
             "CERT_HAS_EXPIRED",
             "server.test",
             issue(
@@ -175,21 +175,21 @@ async fn bad_certificates_are_refused_with_the_reason() {
             vec![],
         ),
         (
-            "không tin CA",
+            "untrusted CA",
             "UNABLE_TO_VERIFY_LEAF_SIGNATURE",
             "server.test",
             issue(spec(), Some(&stranger)),
             vec![],
         ),
         (
-            "không tin CA",
+            "untrusted CA",
             "UNABLE_TO_GET_ISSUER_CERT_LOCALLY",
             "server.test",
             issue(spec(), Some(&middle)),
             vec![middle.cert.clone()],
         ),
         (
-            "không tin CA",
+            "untrusted CA",
             "SELF_SIGNED_CERT_IN_CHAIN",
             "server.test",
             issue(spec(), Some(&stranger)),
@@ -209,10 +209,10 @@ async fn bad_certificates_are_refused_with_the_reason() {
         assert_eq!(error.code(), code);
         assert!(
             server.requests().is_empty(),
-            "{code}: request không được rời máy"
+            "{code}: the request must not leave the machine"
         );
 
-        // Tắt kiểm tra thì gửi được, nhưng vẫn phải nói chứng chỉ sai ở đâu.
+        // With verification off it can be sent, but it still has to say what is wrong with the certificate.
         let exchange = send_with(&client, get(&url), &unverified()).await.unwrap();
         let tls = exchange
             .last()
@@ -223,7 +223,7 @@ async fn bad_certificates_are_refused_with_the_reason() {
             .clone()
             .unwrap();
         assert!(tls.verify_error.unwrap().contains(code), "{code}");
-        // Kết nối chưa kiểm tra không được dùng lại cho lần gửi có kiểm tra.
+        // An unverified connection must not be reused for a send with verification.
         let error = fail(&client, get(&url), &options()).await;
         assert_eq!(error.code(), code);
     }
@@ -240,7 +240,7 @@ async fn wrong_name_message_lists_what_the_certificate_is_for() {
     );
     let ca = file("self.pem", pem(&[&identity.cert]));
     let server = tls_server(acceptor(&identity, &[]), replies).await;
-    // Tin thẳng chứng chỉ tự ký của server cũng phải được.
+    // Trusting the server's self-signed certificate directly must work too.
     let client = Client::new(config(&[&ca])).unwrap();
     send(&client, get(&server.https("a.wild.test", "/"))).await;
     let error = fail(&client, get(&server.https("other.test", "/")), &options()).await;
@@ -253,8 +253,8 @@ async fn wrong_name_message_lists_what_the_certificate_is_for() {
 
 #[tokio::test]
 async fn system_roots_are_loaded_and_do_not_trust_strangers() {
-    // Không có mạng để thử một trang thật, nên chỉ kiểm tra là kho CA của macOS nạp được và
-    // một chứng chỉ lạ bị từ chối.
+    // There is no network to try a real site, so only check that the macOS CA store loads and that an
+    // unknown certificate is rejected.
     let server = tls_server(acceptor(&issue(Spec::default(), None), &[]), replies).await;
     let error = fail(&client(), get(&server.https("localhost", "/")), &options()).await;
     assert_eq!(error.code(), "DEPTH_ZERO_SELF_SIGNED_CERT");
@@ -309,10 +309,10 @@ async fn versions_can_be_turned_off_one_by_one() {
         let error = fail(&client, get(&url), &with(vec![version])).await;
         assert!(matches!(error, HttpError::Tls { .. }), "{name}: {error:?}");
         if matches!(version, Tls10 | Tls11) {
-            // Mặc định không hạ mức an toàn, và phải chỉ cách nối tới server cũ.
+            // The default does not lower security, and must say how to reach an old server.
             let error = fail(&client, get(&url), &options()).await;
             assert!(
-                error.to_string().contains("tắt TLS 1.2 và 1.3"),
+                error.to_string().contains("turn off TLS 1.2 and 1.3"),
                 "{name}: {error}"
             );
         }
@@ -371,7 +371,7 @@ async fn chosen_ciphers_are_used() {
     );
 }
 
-/// Server đòi chứng chỉ client do ca ký, trả lại tên trong chứng chỉ nhận được cùng độ dài chuỗi.
+/// A server requiring a client certificate signed by `ca`; it returns the name in the certificate and the chain length.
 async fn demanding(identity: &Cert, ca: &Cert, version: SslVersion) -> Server {
     let mut builder = acceptor(identity, &[]);
     let mut store = X509StoreBuilder::new().unwrap();
@@ -461,7 +461,7 @@ async fn a_certificate_counts_only_when_the_server_asks_for_it() {
     })
     .unwrap();
     for version in [SslVersion::TLS1_2, SslVersion::TLS1_3] {
-        // Server không hỏi thì không có gì được gửi đi, dù app có chứng chỉ khớp.
+        // The server does not ask, so nothing is sent even though the app has a matching certificate.
         let mut quiet = acceptor(&m.server, &[]);
         quiet.set_max_proto_version(Some(version)).unwrap();
         let server = tls_server(quiet, replies).await;
@@ -469,7 +469,7 @@ async fn a_certificate_counts_only_when_the_server_asks_for_it() {
         let connection = exchange.last().connection.clone().unwrap();
         assert_eq!(connection.tls.unwrap().client, None);
 
-        // Server hỏi mà không đòi, app không có chứng chỉ thì ghi là đã bị hỏi.
+        // The server asks without requiring and the app has no certificate: it is recorded as asked.
         let mut asking = acceptor(&m.server, &[]);
         asking.set_verify(SslVerifyMode::PEER);
         asking.set_max_proto_version(Some(version)).unwrap();
@@ -503,7 +503,7 @@ async fn client_certificates_in_every_format() {
     let key_file = file("client.key", &plain_key);
     let locked = file("locked.key", &locked_key);
     let old = file("old.key", &old_key);
-    // Khóa đứng trước, chứng chỉ trung gian đứng trước chứng chỉ client: thứ tự lộn xộn hay gặp.
+    // Key first, intermediate before the client certificate: a common jumbled order.
     let mixed = file(
         "mixed.pem",
         [&plain_key[..], &pem(&[&m.middle.cert, &m.client.cert])].concat(),
@@ -561,18 +561,18 @@ async fn client_certificates_in_every_format() {
             assert!(sent.issuer.ends_with("CN=Client Middle"), "{}", sent.issuer);
             assert!(sent.valid_to > sent.valid_from);
         }
-        // Không có chứng chỉ: TLS 1.3 chỉ báo sau khi bắt tay xong.
+        // No certificate: TLS 1.3 only reports it after the handshake.
         let bare = Client::new(config(&[&m.trust])).unwrap();
         let error = fail(&bare, get(&url), &options()).await;
         assert!(
-            matches!(&error, HttpError::Tls { reason, .. } if reason.contains("chứng chỉ client")),
+            matches!(&error, HttpError::Tls { reason, .. } if reason.contains("client certificate")),
             "{error:?}"
         );
     }
 }
 
-/// Test riêng một file nhị phân thì chắc hơn, nhưng provider nạp cho cả tiến trình; ở đây chỉ
-/// cần biết PFX cũ đọc được.
+/// A separate test binary would be safer, but the provider loads for the whole process; here it only
+/// matters that old PFX files can be read.
 #[tokio::test]
 async fn legacy_pfx_is_readable() {
     let m = material();
@@ -611,26 +611,38 @@ fn unreadable_certificate_files_fail_at_construction() {
     };
     let missing = CertSource::Pfx(PathBuf::from("/no/such.p12"));
     for (source, passphrase, reason) in [
-        (pem_source(&junk, None), None, "không có chứng chỉ"),
-        (pem_source(&cert_file, None), None, "không có khóa riêng"),
-        (pem_source(&cert_file, Some(&other_key)), None, "không khớp"),
+        (pem_source(&junk, None), None, "no PEM certificate"),
+        (
+            pem_source(&cert_file, None),
+            None,
+            "no readable PEM private key",
+        ),
+        (
+            pem_source(&cert_file, Some(&other_key)),
+            None,
+            "does not match",
+        ),
         (
             pem_source(&cert_file, Some(&locked)),
             None,
-            "chưa nhập mật khẩu",
+            "no passphrase was entered",
         ),
         (
             pem_source(&cert_file, Some(&locked)),
             Some("s3cret-wrong"),
-            "sai mật khẩu",
+            "wrong passphrase",
         ),
         (
             CertSource::Pfx(p12.0.clone()),
             Some("s3cret-wrong"),
-            "sai mật khẩu",
+            "wrong passphrase",
         ),
-        (CertSource::Pfx(p12.0.clone()), None, "chưa nhập mật khẩu"),
-        (CertSource::Pfx(junk.0.clone()), None, "không phải PFX"),
+        (
+            CertSource::Pfx(p12.0.clone()),
+            None,
+            "no passphrase was entered",
+        ),
+        (CertSource::Pfx(junk.0.clone()), None, "not a PFX file"),
         (missing, None, "/no/such.p12"),
     ] {
         let config = ClientConfig {
@@ -645,7 +657,7 @@ fn unreadable_certificate_files_fail_at_construction() {
     let config = config(&[&junk]);
     assert!(
         Client::new(config).is_err(),
-        "extra_ca hỏng cũng phải báo ngay"
+        "a broken extra_ca must be reported right away too"
     );
 }
 
@@ -721,7 +733,10 @@ async fn key_log_has_the_format_wireshark_reads() {
     .unwrap();
     send(&client, get(&server.https("server.test", "/"))).await;
     let text = std::fs::read_to_string(&log.0).unwrap();
-    assert!(text.starts_with("# cũ\n"), "không được xóa nội dung cũ");
+    assert!(
+        text.starts_with("# cũ\n"),
+        "the old content must not be erased"
+    );
     for label in ["CLIENT_HANDSHAKE_TRAFFIC_SECRET", "SERVER_TRAFFIC_SECRET_0"] {
         let line = text.lines().find(|l| l.starts_with(label)).expect(label);
         let fields: Vec<_> = line.split(' ').collect();
@@ -731,7 +746,7 @@ async fn key_log_has_the_format_wireshark_reads() {
     }
 }
 
-/// Lời chào dài hơn một gói TCP làm nhiều server và thiết bị lọc ở giữa đóng kết nối.
+/// A ClientHello longer than one TCP packet makes many servers and middleboxes close the connection.
 #[tokio::test]
 async fn greeting_fits_in_one_packet() {
     let (tell, mut told) = tokio::sync::mpsc::unbounded_channel();
@@ -745,9 +760,9 @@ async fn greeting_fits_in_one_packet() {
     .await;
     let host = format!("{}.localhost", "a".repeat(60));
     let error = fail(&client(), get(&server.https(&host, "/")), &options()).await;
-    // Chưa tới được server thì hỏng kèm lý do, thay vì đợi mãi.
+    // Not reaching the server yet fails with the reason instead of waiting forever.
     let len = told.try_recv().unwrap_or_else(|_| panic!("{error}"));
-    assert!(len < 1000, "ClientHello dài {len} byte");
+    assert!(len < 1000, "the ClientHello is {len} bytes");
 }
 
 #[tokio::test]
@@ -772,7 +787,7 @@ async fn plain_server_behind_https_is_explained() {
 async fn body_that_ends_with_the_connection_needs_no_goodbye() {
     let identity = issue(Spec::default(), None);
     let ca = file("self.pem", pem(&[&identity.cert]));
-    // Conn bị bỏ mà không gửi close_notify, giống nhiều server thật.
+    // The connection is dropped without close_notify, like many real servers.
     let server = tls_server(acceptor(&identity, &[]), |mut conn| async move {
         conn.request().await;
         conn.send("HTTP/1.1 200 OK\r\n\r\nto the end").await;
@@ -838,8 +853,8 @@ async fn a_pinned_certificate_replaces_name_and_expiry_checks() {
         matches!(error, HttpError::WrongServer { seen: Some(seen) } if seen == pin),
         "{error}"
     );
-    // Kết nối đã ghim đúng không được dùng lại cho lần ghim khác, và không byte nào tới server.
+    // A correctly pinned connection is not reused for another pin, and not a byte reaches the server.
     assert_eq!(server.requests().len(), 1);
-    // Không ghim thì vẫn kiểm như thường.
+    // Without a pin it is verified as usual.
     assert!(client.send(request, &options()).await.is_err());
 }

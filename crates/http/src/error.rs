@@ -6,44 +6,44 @@ use crate::Barred;
 
 #[derive(Debug, thiserror::Error)]
 pub enum HttpError {
-    #[error("không tìm thấy địa chỉ của {host}: {reason}")]
+    #[error("could not find the address of {host}: {reason}")]
     Dns { host: String, reason: String },
-    #[error("không kết nối được tới {address}: {}", explain(source))]
+    #[error("could not connect to {address}: {}", explain(source))]
     Connect { address: String, source: io::Error },
-    #[error("bắt tay TLS với {host} thất bại: {reason}")]
+    #[error("TLS handshake with {host} failed: {reason}")]
     Tls { host: String, reason: String },
-    /// Vân tay chứng chỉ khác với vân tay đã ghim. `seen` trống khi server không trình chứng chỉ.
+    /// The certificate differs from the pinned fingerprint. `seen` is empty when the server sends none.
     #[error("the server at this address presented a certificate other than the pinned one")]
     WrongServer { seen: Option<[u8; 32]> },
-    #[error("proxy {proxy} báo lỗi: {reason}")]
+    #[error("proxy {proxy} failed: {reason}")]
     Proxy { proxy: String, reason: String },
-    /// `connecting` là hết giờ từ lúc còn đang nối, server chưa nhận được gì.
+    /// `connecting` means the time ran out while still connecting, so the server received nothing.
     #[error("{}", silence(*limit, *connecting))]
     Timeout { limit: Duration, connecting: bool },
-    #[error("quá {max} lần chuyển hướng")]
+    #[error("more than {max} redirects")]
     TooManyRedirects { max: u32 },
-    #[error("server trả lời sai chuẩn HTTP: {0}")]
+    #[error("the server sent an invalid HTTP response: {0}")]
     Protocol(String),
-    #[error("server đóng kết nối trước khi trả lời xong")]
+    #[error("the server closed the connection before the response was complete")]
     Closed,
-    #[error("người dùng đã dừng nhận")]
+    #[error("receiving was stopped")]
     Stopped,
-    #[error("response lớn hơn giới hạn {}", size(*limit))]
+    #[error("the response is larger than the limit of {}", size(*limit))]
     BodyTooLarge { limit: u64 },
-    #[error("header của response lớn hơn giới hạn {}", size(*limit as u64))]
+    #[error("the response headers are larger than the limit of {}", size(*limit as u64))]
     HeadersTooLarge { limit: usize },
     #[error("{}", barred(.0))]
     Barred(Barred),
-    #[error("request không gửi được: {0}")]
+    #[error("the request could not be sent: {0}")]
     InvalidRequest(String),
-    #[error("không đọc được {path}: {}", explain(source))]
+    #[error("could not read {path}: {}", explain(source))]
     File { path: PathBuf, source: io::Error },
-    #[error("lỗi mạng: {}", explain(.0))]
+    #[error("network error: {}", explain(.0))]
     Io(#[from] io::Error),
 }
 
 impl HttpError {
-    /// Mã lỗi kiểu Node (`ECONNREFUSED`, `ENOTFOUND`, `ETIMEDOUT`…) vì script cũ so sánh với các mã này.
+    /// Node-style error codes (`ECONNREFUSED`, `ENOTFOUND`, `ETIMEDOUT`…): old scripts compare against them.
     pub fn code(&self) -> &'static str {
         match self {
             Self::Dns { .. } => "ENOTFOUND",
@@ -82,43 +82,47 @@ fn barred(
 ) -> String {
     if *redirected {
         format!(
-            "server chuyển hướng sang {host}, nơi \"{secret}\" trong két không được phép tới, nên dừng ở đây"
+            "the server redirected to {host}, which \"{secret}\" from the vault may not be sent to, so the request stopped here"
         )
     } else {
-        format!("\"{secret}\" trong két không được phép gửi tới {host}, nên request chưa được gửi")
+        format!(
+            "\"{secret}\" from the vault may not be sent to {host}, so the request was not sent"
+        )
     }
 }
 
 fn silence(limit: Duration, connecting: bool) -> String {
     let limit = limit.as_millis();
     if connecting {
-        format!("quá {limit} mili giây mà chưa kết nối được")
+        format!("could not connect within {limit} ms")
     } else {
-        format!("server im lặng quá {limit} mili giây")
+        format!("the server sent nothing for more than {limit} ms")
     }
 }
 
-/// Lỗi hệ điều hành hay gặp, viết cho người không quen với chúng.
+/// Common operating system errors, worded for people who do not know them.
 pub(crate) fn explain(error: &io::Error) -> String {
     use io::ErrorKind as K;
     let text = match error.kind() {
-        K::ConnectionRefused => "máy đó từ chối, có thể chưa có chương trình nào nghe ở cổng này",
-        K::ConnectionReset | K::ConnectionAborted | K::BrokenPipe | K::UnexpectedEof => {
-            "phía kia cắt ngang kết nối"
+        K::ConnectionRefused => {
+            "the connection was refused; check that something is listening on that port"
         }
-        K::TimedOut => "không thấy trả lời",
-        K::HostUnreachable => "không tới được máy này, có thể nó đang tắt hoặc ở mạng khác",
-        K::NetworkUnreachable => "không ra được mạng, hãy kiểm tra kết nối mạng hoặc VPN",
-        K::AddrNotAvailable => "máy hết cổng trống, hoặc địa chỉ này không dùng được",
-        K::NotFound => "không có file này",
-        K::PermissionDenied => "không có quyền",
-        K::IsADirectory => "đây là thư mục, không phải file",
+        K::ConnectionReset | K::ConnectionAborted | K::BrokenPipe | K::UnexpectedEof => {
+            "the other side dropped the connection"
+        }
+        K::TimedOut => "no response",
+        K::HostUnreachable => "the host is unreachable; it may be off or on another network",
+        K::NetworkUnreachable => "the network is unreachable; check your connection or VPN",
+        K::AddrNotAvailable => "no free local port, or this address cannot be used",
+        K::NotFound => "no such file",
+        K::PermissionDenied => "permission denied",
+        K::IsADirectory => "this is a folder, not a file",
         _ => return error.to_string(),
     };
     text.to_owned()
 }
 
-/// Cùng cách tính với lúc gõ giới hạn: 1 KB là 1000 byte.
+/// Same units as the size limit setting: 1 KB is 1000 bytes.
 fn size(bytes: u64) -> String {
     match bytes {
         n if n >= 1_000_000 => format!("{} MB", tenths(n, 1_000_000)),
@@ -149,9 +153,9 @@ fn io_code(error: &io::Error) -> &'static str {
     }
 }
 
-/// Mã nằm trong ngoặc ở cuối câu báo lỗi: người dùng tra cứu được, và `code()` đọc lại được.
+/// The code sits in parentheses at the end of the message, so people can look it up and `code()` can read it back.
 pub(crate) fn tagged(reason: &str, code: &str) -> String {
-    debug_assert!(CODES.contains(&code), "{code} chưa có trong bảng");
+    debug_assert!(CODES.contains(&code), "{code} is not in the table");
     format!("{reason} ({code})")
 }
 
@@ -193,10 +197,10 @@ const CODES: &[&str] = &[
     "UNABLE_TO_VERIFY_LEAF_SIGNATURE",
 ];
 
-/// Gửi thất bại. `hops` giữ những lượt đã đi được, để console vẫn hiện cho người dùng xem.
+/// A failed send. `hops` keeps the exchanges that did happen, so the console can still show them.
 ///
-/// Khi header của response đã về mà body bị đứt, lượt cuối vẫn có `response` với phần body
-/// nhận được tới lúc đó.
+/// When the response headers arrived but the body was cut off, the last hop still has a `response` with
+/// the body received up to that point.
 #[derive(thiserror::Error)]
 #[error("{error}")]
 pub struct SendError {
@@ -205,7 +209,7 @@ pub struct SendError {
     pub hops: Vec<Hop>,
 }
 
-/// Header của các lượt có thể chứa mật khẩu, mà lỗi thì hay bị in nguyên ra log.
+/// Hop headers may hold passwords, and errors tend to be printed straight into logs.
 impl fmt::Debug for SendError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("SendError")
@@ -221,13 +225,13 @@ mod tests {
 
     #[test]
     fn code_is_read_back_from_the_reason() {
-        let expired = tagged("chứng chỉ đã hết hạn (hôm qua)", "CERT_HAS_EXPIRED");
+        let expired = tagged("the certificate expired (yesterday)", "CERT_HAS_EXPIRED");
         let tls = |reason: &str| HttpError::Tls {
             host: "h".into(),
             reason: reason.into(),
         };
         assert_eq!(tls(&expired).code(), "CERT_HAS_EXPIRED");
-        assert_eq!(tls("server im lặng (lạ)").code(), "EPROTO");
+        assert_eq!(tls("the server went quiet (odd)").code(), "EPROTO");
         assert_eq!(
             HttpError::Protocol("x".into()).code(),
             "HPE_INVALID_CONSTANT"
@@ -252,22 +256,22 @@ mod tests {
         for (error, text) in [
             (
                 HttpError::BodyTooLarge { limit: 8_388_608 },
-                "giới hạn 8.4 MB",
+                "limit of 8.4 MB",
             ),
             (
                 HttpError::HeadersTooLarge { limit: 64_000 },
-                "giới hạn 64 KB",
+                "limit of 64 KB",
             ),
-            (HttpError::BodyTooLarge { limit: 20 }, "giới hạn 20 byte"),
+            (HttpError::BodyTooLarge { limit: 20 }, "limit of 20 bytes"),
         ] {
             assert!(error.to_string().ends_with(text), "{error}");
         }
-        // Số 61 là ECONNREFUSED trên macOS, 111 trên Linux.
+        // 61 is ECONNREFUSED on macOS, 111 on Linux.
         let number = if cfg!(target_os = "macos") { 61 } else { 111 };
         let refused = HttpError::Connect {
             address: "a".into(),
             source: io::Error::from_raw_os_error(number),
         };
-        assert!(refused.to_string().contains("từ chối"), "{refused}");
+        assert!(refused.to_string().contains("refused"), "{refused}");
     }
 }

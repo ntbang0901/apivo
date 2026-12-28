@@ -1,4 +1,4 @@
-//! Request HTTP/1.1 đi ra đúng từng byte.
+//! HTTP/1.1 requests go out byte for byte.
 
 mod common;
 
@@ -63,7 +63,7 @@ async fn length_is_added_only_where_postman_adds_it() {
         ("PATCH", Some("0")),
         ("PURGE", Some("0")),
     ] {
-        // HEAD không nhận body nên server ở trên sẽ làm lệch kết nối; mỗi lượt một kết nối mới.
+        // HEAD takes no body, so the server above would desync the connection; a new one each time.
         let mut request = request(method, &server.url("/"));
         request.headers.push("Connection", "close");
         send(&client, request).await;
@@ -168,14 +168,14 @@ impl CookieStore for Jar {
         (url.path != "/none").then(|| format!("at={}", url.path))
     }
 
-    /// Từ chối mọi cookie tên `b`.
+    /// Refuses every cookie named `b`.
     fn store(&self, url: &WireUrl, set_cookie: &[String]) -> Vec<RefusedCookie> {
         let entry = (url.path.clone(), set_cookie.to_vec());
         self.stored.lock().unwrap().push(entry);
         let refused = set_cookie.iter().filter(|text| text.starts_with("b="));
         let refuse = |_| RefusedCookie {
             name: "b".into(),
-            reason: "vì sao".into(),
+            reason: "why".into(),
         };
         refused.map(refuse).collect()
     }
@@ -219,7 +219,7 @@ async fn cookies_from_the_store_follow_the_ones_the_user_wrote() {
         expected
     );
     let stored = jar.stored.lock().unwrap();
-    assert_eq!(stored.len(), 3, "tắt cookie thì không được ghi");
+    assert_eq!(stored.len(), 3, "nothing is stored with cookies off");
     assert_eq!(
         stored[0],
         ("/one".into(), vec!["a=1; Path=/".into(), "b=2".into()])
@@ -270,7 +270,7 @@ async fn file_that_changed_size_is_an_error() {
     assert_eq!(error.code(), "ENOENT");
 }
 
-/// File đổi độ dài sau khi đã gửi một phần: server không được nhận đủ số byte đã hứa.
+/// The file changes length after part of it was sent: the server must not get the promised number of bytes.
 #[tokio::test]
 async fn file_truncated_while_sending_is_an_error() {
     let path = temp_path("truncated");
@@ -306,7 +306,7 @@ async fn file_truncated_while_sending_is_an_error() {
 async fn expect_waits_for_the_go_ahead() {
     let server = server(|mut conn| async move {
         conn.head().await;
-        // Body không được tới trước khi có 100.
+        // The body must not arrive before the 100.
         let early = tokio::time::timeout(Duration::from_millis(200), conn.more()).await;
         assert!(early.is_err());
         conn.send("HTTP/1.1 100 Continue\r\n\r\n").await;
@@ -327,7 +327,7 @@ async fn expect_waits_for_the_go_ahead() {
     assert_eq!(exchange.response().body, "hello");
     assert!(
         started.elapsed() < Duration::from_millis(900),
-        "phải gửi ngay khi có 100"
+        "it must be sent as soon as the 100 arrives"
     );
 }
 
@@ -352,7 +352,7 @@ async fn expect_gives_up_waiting_after_a_second() {
 
 #[tokio::test]
 async fn wrong_length_is_sent_as_written_but_costs_the_connection() {
-    // Người dùng cố ý ghi sai để thử server. Phần dư không được dính vào request sau.
+    // The user writes a wrong value on purpose to test the server. The extra must not stick to the next request.
     let server = server(|mut conn| async move {
         while conn.request().await.is_some() {
             conn.send(OK).await;
@@ -367,7 +367,7 @@ async fn wrong_length_is_sent_as_written_but_costs_the_connection() {
     for (header, options) in [
         (Some(("Content-Length", "3")), &options()),
         (Some(("Content-Length", "5")), &options()),
-        // Không có độ dài nên server coi như không có body.
+        // Without a length, the server takes it that there is no body.
         (None, &unsized_body),
     ] {
         let mut request = post(&server.url("/"), "hello");
@@ -451,7 +451,7 @@ async fn refused_expectation_keeps_the_body_home() {
             conn.head().await;
             conn.send("HTTP/1.1 417 Expectation Failed\r\nContent-Length: 2\r\n\r\n")
                 .await;
-            // Lâu hơn thời gian client chịu đợi 100: hết giờ cũng không được gửi body nữa.
+            // Longer than the client waits for 100: even after that the body must not be sent.
             tokio::time::sleep(Duration::from_millis(1200)).await;
             conn.send("no").await;
             conn.closed().await;
@@ -463,9 +463,9 @@ async fn refused_expectation_keeps_the_body_home() {
     request.headers.push("Expect", "100-continue");
     let client = client();
     assert_eq!(send(&client, request).await.response().status, 417);
-    // Kết nối còn nợ body nên phải bị đóng chứ không dùng lại.
+    // The connection still owes a body, so it must be closed rather than reused.
     let rest = tokio::time::timeout(Duration::from_secs(5), after_head.recv()).await;
-    assert_eq!(rest.expect("kết nối không được đóng").unwrap(), b"");
+    assert_eq!(rest.expect("the connection was not closed").unwrap(), b"");
     send(&client, get(&server.url("/"))).await;
     assert_eq!(server.accepted(), 2);
 }
@@ -476,7 +476,7 @@ async fn early_answer_is_read_while_the_body_is_still_going_out() {
         conn.head().await;
         conn.send("HTTP/1.1 413 Too Large\r\nContent-Length: 3\r\n\r\nbig")
             .await;
-        // Không đọc body nữa; giữ kết nối mở để bên gửi bị nghẽn.
+        // Stop reading the body; keep the connection open so the sender is stuck.
         std::future::pending::<()>().await;
     })
     .await;
@@ -502,7 +502,7 @@ async fn early_answer_followed_by_a_close_is_still_read() {
     }
 }
 
-/// Server vừa nhận vừa trả lại: bên gửi phải đọc trong lúc ghi, nếu không cả hai cùng kẹt.
+/// The server receives and answers at once: the sender has to read while writing, or both deadlock.
 #[tokio::test]
 async fn full_duplex_echo_does_not_deadlock() {
     const LEN: usize = 32 << 20;

@@ -5,8 +5,8 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use super::{Proxy, bracketed, socks};
 use crate::{HttpError, ProxyKind, ResolveOverride, h1::HeadReader, net::BoxIo};
 
-/// Nhờ proxy nối tới `host:port`. Sau hàm này `io` dùng được như nối thẳng, trừ những byte trả về:
-/// chúng đến từ đích, đã bị đọc kèm câu trả lời của proxy, và chỉ có khi đích là bên nói trước.
+/// Asks the proxy to connect to `host:port`. Afterwards `io` works like a direct connection, except for
+/// the returned bytes: they came from the target along with the proxy's answer, only when it speaks first.
 pub(crate) async fn open_tunnel(
     io: &mut BoxIo,
     proxy: &Proxy,
@@ -36,7 +36,7 @@ pub(super) enum Fail {
 
 impl From<std::io::Error> for Fail {
     fn from(_: std::io::Error) -> Self {
-        Self::Proxy("đóng kết nối giữa chừng".into())
+        Self::Proxy("it closed the connection midway".into())
     }
 }
 
@@ -60,21 +60,26 @@ async fn http_connect(io: &mut BoxIo, proxy: &Proxy, host: &str, port: u16) -> R
             Err(error) => return Err(Fail::Proxy(error.to_string())),
         }
         if io.read_buf(&mut buf).await? == 0 {
-            return Err(Fail::Proxy("đóng kết nối trước khi trả lời CONNECT".into()));
+            return Err(Fail::Proxy(
+                "it closed the connection before answering CONNECT".into(),
+            ));
         }
     };
     match head.status {
         200..300 => Ok(buf.freeze()),
         407 => Err(Fail::Proxy(login_problem(&head.headers, proxy))),
         status => {
-            let reason = format!("không mở đường tới {target}: {status} {}", head.reason);
+            let reason = format!(
+                "it could not open a tunnel to {target}: {status} {}",
+                head.reason
+            );
             Err(Fail::Proxy(reason.trim_end().to_owned()))
         }
     }
 }
 
-/// Gõ lại mật khẩu mãi cũng vô ích, có khi còn bị khóa tài khoản, nếu proxy đòi kiểu đăng nhập
-/// mà ta chưa biết.
+/// Typing the password again is useless, and may even lock the account, when the proxy asks for a kind
+/// of login we do not know.
 fn login_problem(headers: &Headers, proxy: &Proxy) -> String {
     let schemes: Vec<&str> = headers
         .get_all("Proxy-Authenticate")
@@ -84,10 +89,10 @@ fn login_problem(headers: &Headers, proxy: &Proxy) -> String {
     let has_basic = schemes.iter().any(|s| s.eq_ignore_ascii_case("Basic"));
     if !schemes.is_empty() && !has_basic {
         let schemes = schemes.join(", ").escape_debug().to_string();
-        return format!("đòi đăng nhập kiểu {schemes}, hiện chỉ hỗ trợ kiểu Basic (407)");
+        return format!("it asks for {schemes} authentication, and only Basic is supported (407)");
     }
     match proxy.authorization() {
-        None => "đòi tên và mật khẩu (407)".into(),
-        Some(_) => "không chấp nhận tên và mật khẩu đã nhập (407)".into(),
+        None => "it requires a username and password (407)".into(),
+        Some(_) => "it rejected the username and password (407)".into(),
     }
 }

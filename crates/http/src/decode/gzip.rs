@@ -2,14 +2,14 @@ use flate2::{Crc, Decompress};
 
 use super::{DecodeFail, Layer, Output, corrupt, deflate::inflate, truncated};
 
-/// Tên file và ghi chú trong phần đầu gzip không có giới hạn, nên phải tự đặt.
+/// The file name and comment in a gzip header have no limit, so one is set here.
 const MAX_HEADER: usize = 64 * 1024;
 
 enum State {
     Header(Vec<u8>),
     Body,
     Trailer(Vec<u8>),
-    /// Sau phần nén là dữ liệu lạ. Các công cụ gzip khác cũng bỏ qua phần này.
+    /// Unknown data after the compressed part. Other gzip tools ignore it too.
     Ignore,
 }
 
@@ -17,7 +17,7 @@ pub(super) struct Gzip {
     state: State,
     engine: Decompress,
     crc: Crc,
-    /// Một file gzip có thể gồm nhiều phần nối nhau.
+    /// A gzip file may be several members back to back.
     members: usize,
 }
 
@@ -48,7 +48,7 @@ impl Layer for Gzip {
                             self.state = State::Body;
                         }
                         Ok(None) if seen.len() <= MAX_HEADER => return Ok(()),
-                        Ok(None) => return Err(corrupt("phần đầu gzip quá dài")),
+                        Ok(None) => return Err(corrupt("the gzip header is too long")),
                         Err(_) if self.members > 0 => self.state = State::Ignore,
                         Err(reason) => return Err(corrupt(reason)),
                     }
@@ -72,7 +72,7 @@ impl Layer for Gzip {
                         let sum = u32::from_le_bytes([a, b, c, d]);
                         let len = u32::from_le_bytes([e, f, g, h]);
                         if sum != self.crc.sum() || len != self.crc.amount() {
-                            return Err(corrupt("dữ liệu gzip sai mã kiểm tra"));
+                            return Err(corrupt("the gzip data has a wrong checksum"));
                         }
                         self.members += 1;
                         self.state = State::Header(vec![]);
@@ -92,14 +92,14 @@ impl Layer for Gzip {
     }
 }
 
-/// Độ dài phần đầu gzip (RFC 1952 mục 2.3), hoặc `None` khi chưa đủ byte.
+/// The length of the gzip header (RFC 1952 section 2.3), or `None` until enough bytes are in.
 fn header_len(data: &[u8]) -> Result<Option<usize>, &'static str> {
     if data
         .iter()
         .zip([0x1f, 0x8b, 8])
         .any(|(got, want)| *got != want)
     {
-        return Err("nội dung không phải gzip");
+        return Err("the content is not gzip");
     }
     let Some(flags) = data.get(3) else {
         return Ok(None);

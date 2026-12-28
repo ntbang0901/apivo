@@ -2,27 +2,27 @@ use std::{fmt, net::IpAddr, path::PathBuf, sync::Arc};
 
 use s1post_core::CookieStore;
 
-/// Cấu hình chung cho mọi request của một client.
+/// Settings shared by every request of one client.
 #[derive(Clone, Default)]
 pub struct ClientConfig {
-    /// File PEM chứa CA tin thêm, ngoài CA của hệ điều hành.
+    /// PEM file with extra trusted CAs, on top of the operating system's.
     pub extra_ca: Vec<PathBuf>,
-    /// Chọn chứng chỉ client theo URL; mục khớp đầu tiên được dùng.
+    /// Picks a client certificate by URL; the first match wins.
     pub client_certs: Vec<ClientCert>,
-    /// Ghi khóa phiên TLS để Wireshark giải mã được traffic.
+    /// Writes TLS session keys so Wireshark can decrypt the traffic.
     pub key_log: Option<PathBuf>,
     pub proxy: ProxyConfig,
-    /// Ép tên miền về một địa chỉ, như `curl --resolve`.
+    /// Forces a host name to one address, like `curl --resolve`.
     pub resolve: Vec<ResolveOverride>,
     pub cookies: Option<Arc<dyn CookieStore>>,
 }
 
 #[derive(Clone)]
 pub struct ClientCert {
-    /// Mẫu URL, ví dụ `https://*.example.com:443/*`. Rỗng nghĩa là mọi URL.
+    /// URL pattern such as `https://*.example.com:443/*`. Empty means every URL.
     ///
-    /// Mẫu có scheme mà không ghi cổng thì chỉ khớp cổng mặc định của scheme, giống Postman.
-    /// Muốn mọi cổng thì ghi `:*`.
+    /// A pattern with a scheme and no port only matches the default port of that scheme, as in Postman.
+    /// Write `:*` for any port.
     pub matches: Vec<String>,
     pub source: CertSource,
     pub passphrase: Option<String>,
@@ -40,7 +40,7 @@ impl fmt::Debug for ClientCert {
 
 #[derive(Clone, Debug)]
 pub enum CertSource {
-    /// `key` là `None` khi khóa nằm chung file với chứng chỉ.
+    /// `key` is `None` when the key is in the same file as the certificate.
     Pem {
         cert: PathBuf,
         key: Option<PathBuf>,
@@ -50,11 +50,11 @@ pub enum CertSource {
 
 #[derive(Clone, Debug, Default)]
 pub struct ProxyConfig {
-    /// Quy tắc khớp đầu tiên được dùng, xét trước biến môi trường và hệ điều hành.
+    /// The first matching rule wins, and rules come before environment variables and the system.
     pub rules: Vec<ProxyRule>,
-    /// Đọc `HTTPS_PROXY`, `HTTP_PROXY`, `ALL_PROXY` theo thứ tự đó, và `NO_PROXY`.
+    /// Read `HTTPS_PROXY`, `HTTP_PROXY`, `ALL_PROXY` in that order, and `NO_PROXY`.
     pub from_environment: bool,
-    /// Đọc proxy đặt trong System Settings của macOS.
+    /// Read the proxy set in macOS System Settings.
     pub from_system: bool,
 }
 
@@ -62,25 +62,25 @@ pub struct ProxyConfig {
 pub enum ProxyKind {
     Http,
     Socks4,
-    /// Proxy tự phân giải tên miền.
+    /// The proxy resolves host names.
     Socks4a,
     Socks5,
-    /// Proxy tự phân giải tên miền.
+    /// The proxy resolves host names.
     Socks5h,
 }
 
 #[derive(Clone)]
 pub struct ProxyRule {
-    /// Mẫu URL. Rỗng nghĩa là mọi URL.
+    /// URL pattern. Empty means every URL.
     pub matches: Vec<String>,
-    /// Mẫu URL hoặc tên miền không đi qua proxy.
+    /// URL patterns or host names that do not go through the proxy.
     pub bypass: Vec<String>,
     pub kind: ProxyKind,
     pub host: String,
     pub port: u16,
     pub username: Option<String>,
     pub password: Option<String>,
-    /// Luôn mở đường hầm `CONNECT`, kể cả với URL `http://`.
+    /// Always open a `CONNECT` tunnel, even for `http://` URLs.
     pub tunnel: bool,
 }
 
@@ -102,7 +102,7 @@ impl fmt::Debug for ProxyRule {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ResolveOverride {
     pub host: String,
-    /// `None` nghĩa là mọi cổng.
+    /// `None` means every port.
     pub port: Option<u16>,
     pub address: IpAddr,
 }

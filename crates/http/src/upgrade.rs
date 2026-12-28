@@ -1,4 +1,4 @@
-//! Xin đổi giao thức, và nhận lại kết nối khi server trả lời 101.
+//! Asking to switch protocols, and getting the connection back when the server answers 101.
 
 use std::{
     borrow::Cow,
@@ -14,9 +14,9 @@ use tokio::io::{AsyncRead, AsyncWrite, ReadBuf};
 
 use crate::net::BoxIo;
 
-/// Có trong [`crate::SendOptions`] thì lần gửi xin đổi giao thức: request đi ra là một GET không body,
-/// trên HTTP/1.1, mang thêm những header ở đây. Server trả lời 101 thì [`Upgrade::take`] có kết nối.
-/// Các bản `clone` dùng chung chỗ nhận.
+/// When set in [`crate::SendOptions`], the send asks to switch protocols: the request goes out as a GET
+/// with no body, over HTTP/1.1, with the headers given here. If the server answers 101, [`Upgrade::take`]
+/// has the connection. Clones share the same slot.
 #[derive(Clone, Default)]
 pub struct Upgrade {
     headers: Vec<(String, String)>,
@@ -32,8 +32,8 @@ struct Given {
 }
 
 impl Upgrade {
-    /// `headers` thay những header cùng tên của request. `path` thay đường dẫn, `query` là những tham số
-    /// nối thêm vào sau.
+    /// `headers` replace request headers of the same name. `path` replaces the path, and `query` holds
+    /// parameters appended at the end.
     pub fn new(
         headers: Vec<(String, String)>,
         path: Option<String>,
@@ -47,12 +47,12 @@ impl Upgrade {
         }
     }
 
-    /// Kết nối đã đổi giao thức, chỉ lấy được một lần.
+    /// The switched connection; it can only be taken once.
     pub fn take(&self) -> Option<Upgraded> {
         self.given().io.take()
     }
 
-    /// Địa chỉ của request trước khi đường dẫn và tham số bị đổi.
+    /// The address of the request before its path and parameters were changed.
     pub fn asked(&self) -> Option<WireUrl> {
         self.given().asked.clone()
     }
@@ -98,7 +98,7 @@ impl Upgrade {
     }
 }
 
-/// `ws://…` và `wss://…` viết lại thành `http://…` và `https://…`, địa chỉ khác giữ nguyên.
+/// Rewrites `ws://…` and `wss://…` as `http://…` and `https://…`; other addresses are unchanged.
 pub(crate) fn http_location(location: &str) -> Cow<'_, str> {
     for (socket, plain) in [("ws:", "http:"), ("wss:", "https:")] {
         let start = location.get(..socket.len());
@@ -109,14 +109,14 @@ pub(crate) fn http_location(location: &str) -> Cow<'_, str> {
     location.into()
 }
 
-/// Header thường mang token nên không in ra.
+/// Headers often carry tokens, so they are not printed.
 impl fmt::Debug for Upgrade {
     fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
         out.debug_struct("Upgrade").finish_non_exhaustive()
     }
 }
 
-/// Kết nối sau 101. Những byte server gửi liền sau câu trả lời được đọc ra trước.
+/// The connection after 101. Bytes the server sent right after its answer are read out first.
 pub struct Upgraded {
     io: BoxIo,
     early: BytesMut,

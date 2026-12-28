@@ -7,14 +7,14 @@ use crate::{Halt, ProxyRule, Upgrade};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum VersionChoice {
-    /// HTTP/2 khi server đồng ý qua ALPN, không thì HTTP/1.1.
+    /// HTTP/2 when the server agrees through ALPN, otherwise HTTP/1.1.
     #[default]
     Auto,
     Http1,
-    /// Chỉ HTTP/2 với `https://`. Với `http://` thì vẫn là HTTP/1.1, giống Postman: người chọn
-    /// HTTP/2 cho server thật hay đổi URL sang server đang viết trên máy.
+    /// HTTP/2 only for `https://`. `http://` still uses HTTP/1.1: people who pick HTTP/2 for a real
+    /// server often switch the URL to one they are writing on their own machine.
     Http2,
-    /// Chỉ HTTP/2. Với `http://` thì gửi thẳng HTTP/2 không hỏi trước.
+    /// HTTP/2 only. For `http://`, HTTP/2 is sent with prior knowledge.
     Http2Direct,
 }
 
@@ -26,82 +26,82 @@ pub enum TlsVersion {
     Tls13,
 }
 
-/// Kết nối nào được dùng cho lần gửi này.
+/// Which connection this send may use.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum ConnectionUse {
-    /// Dùng lại kết nối rảnh nếu có.
+    /// Reuse an idle connection if there is one.
     #[default]
     Shared,
-    /// Các lần gửi cùng số đi trên cùng một kết nối và không chia cho ai khác.
-    /// NTLM cần điều này vì nó xác thực kết nối, không xác thực từng request.
+    /// Sends with the same number share one connection that nobody else gets.
+    /// NTLM needs this because it authenticates the connection, not each request.
     Pinned(u64),
 }
 
 #[derive(Clone)]
 pub struct SendOptions {
     pub version: VersionChoice,
-    /// Server được im lặng nhiều nhất bao lâu, giống Postman. Có thêm dữ liệu hay sang lượt
-    /// redirect mới thì tính lại từ đầu. `None` là không giới hạn.
+    /// How long the server may stay silent. New data or a new redirect hop starts the count again.
+    /// `None` means no limit.
     pub timeout: Option<Duration>,
     pub follow_redirects: bool,
     pub max_redirects: u32,
-    /// Giữ method và body với mọi mã 3xx. Tắt thì chỉ 307 và 308 giữ.
+    /// Keep the method and body on every 3xx status. When off, only 307 and 308 keep them.
     pub keep_method_on_redirect: bool,
-    /// Vẫn gửi `Authorization` khi redirect sang origin khác.
+    /// Still send `Authorization` when redirected to another origin.
     pub keep_authorization_on_redirect: bool,
     pub send_referer_on_redirect: bool,
     pub verify_tls: bool,
-    /// SHA-256 của chứng chỉ server phải trình ra. Có thì thay cho mọi kiểm tra tên và hạn, và
-    /// chứng chỉ khác thì không byte nào được gửi.
+    /// SHA-256 of the certificate the server must present. When set, it replaces every name and expiry
+    /// check, and not one byte is sent to a different certificate.
     pub pin: Option<[u8; 32]>,
-    /// Tên dùng cho SNI và để kiểm chứng chỉ thay cho máy trong URL.
+    /// The name used for SNI and to verify the certificate, instead of the host in the URL.
     pub server_name: Option<String>,
     pub disabled_tls: Vec<TlsVersion>,
-    /// Tên cipher của OpenSSL, gồm cả bộ của TLS 1.3. Rỗng là dùng mặc định.
+    /// OpenSSL cipher names, TLS 1.3 suites included. Empty means the defaults.
     pub ciphers: Vec<String>,
-    /// Chấp nhận response sai chuẩn HTTP/1.1.
+    /// Accept responses that break the HTTP/1.1 standard.
     pub lenient: bool,
-    /// Tính trên body đã giải nén. `None` là không giới hạn.
+    /// Counted on the decompressed body. `None` means no limit.
     pub max_body: Option<u64>,
     pub max_headers: Option<usize>,
-    /// Gửi body bằng `Transfer-Encoding: chunked` thay cho `Content-Length`.
+    /// Send the body with `Transfer-Encoding: chunked` instead of `Content-Length`.
     pub chunked: bool,
     pub use_cookies: bool,
-    /// Tên viết thường của những header không được tự thêm. Client xét `host` và
-    /// `content-length`, những tên khác thuộc về bên dựng request.
+    /// Lowercase names of headers that must not be added automatically. The client looks at `host` and
+    /// `content-length`; other names belong to whoever builds the request.
     pub hidden_headers: Vec<String>,
-    /// Tên các header theo thứ tự muốn gửi, dùng khi gửi lại cho giống lần trước. Header không
-    /// có tên ở đây đứng cuối. Rỗng là theo thứ tự trong request.
+    /// Header names in the order to send them, used to resend the way it was sent before. Headers not
+    /// listed go last. Empty means the order in the request.
     pub header_order: Vec<String>,
     pub connection: ConnectionUse,
-    /// `None` là theo cấu hình của client.
+    /// `None` follows the client configuration.
     pub proxy: Option<ProxyOverride>,
     pub observer: Option<Arc<dyn Observer>>,
-    /// Bấm thì lần gửi kết thúc bằng [`HttpError::Stopped`](crate::HttpError::Stopped).
+    /// Triggering it ends the send with [`HttpError::Stopped`](crate::HttpError::Stopped).
     pub halt: Option<Arc<Halt>>,
     pub guard: Option<Arc<dyn Guard>>,
-    /// Xin đổi giao thức trên chính kết nối này, như WebSocket.
+    /// Asks to switch protocols on this same connection, as WebSocket does.
     pub upgrade: Option<Upgrade>,
-    /// Những địa chỉ gốc được trả lời ở nơi khác.
+    /// Base addresses that are answered somewhere else.
     pub detours: Vec<Detour>,
 }
 
-/// Request có URL dưới một địa chỉ gốc thì đi thẳng tới `to` bằng HTTP thường, không qua proxy. Mọi
-/// thứ khác (chữ ký, cookie, quy tắc bí mật, báo cáo) vẫn theo URL trong request.
+/// A request whose URL is under a base address goes straight to `to` over plain HTTP, without a proxy.
+/// Everything else (signatures, cookies, secret rules, reports) still follows the URL in the request.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Detour {
     pub tls: bool,
     pub host: String,
     pub port: u16,
-    /// Phần đầu của đường dẫn thuộc địa chỉ gốc, không có `/` ở cuối. Phần này được bỏ khi gửi đi.
+    /// The path prefix of the base address, with no trailing `/`. It is removed when sending.
     pub base: String,
     pub to: SocketAddr,
-    /// Tên nơi trả lời, ghi vào thông tin kết nối.
+    /// The name of whoever answers, recorded in the connection details.
     pub name: String,
 }
 
 impl Detour {
-    /// Đường dẫn còn lại sau địa chỉ gốc, hoặc `None` khi URL không nằm dưới địa chỉ này.
+    /// The path left after the base address, or `None` when the URL is not under this address.
     fn rest<'a>(&self, url: &'a WireUrl) -> Option<&'a str> {
         let host = |host: &str| host.trim_end_matches('.').to_ascii_lowercase();
         if url.is_tls() != self.tls
@@ -115,7 +115,7 @@ impl Detour {
     }
 }
 
-/// Nơi trả lời thay cho URL này. Địa chỉ gốc dài hơn được chọn trước.
+/// Who answers instead of this URL. The longest base address wins.
 pub(crate) fn detour_of<'a>(detours: &'a [Detour], url: &WireUrl) -> Option<(&'a Detour, String)> {
     let found = detours
         .iter()
@@ -163,51 +163,51 @@ impl Default for SendOptions {
 }
 
 impl SendOptions {
-    /// Người dùng đã tắt việc tự thêm header này.
+    /// The user turned off adding this header automatically.
     pub fn hides(&self, name: &str) -> bool {
         let hidden = |other: &String| other.eq_ignore_ascii_case(name);
         self.hidden_headers.iter().any(hidden)
     }
 }
 
-/// Proxy của riêng một lần gửi, gồm cả các lượt redirect của nó.
+/// The proxy of one send, including its redirect hops.
 #[derive(Clone, Debug)]
 pub enum ProxyOverride {
     Direct,
-    /// Nằm trong `Arc` để [`SendOptions`] không phình ra: nó đi theo mọi tầng gọi lồng nhau.
+    /// Behind an `Arc` so [`SendOptions`] stays small: it travels through every nested call.
     Via(Arc<ProxyRule>),
 }
 
-/// Người gác cửa: được hỏi trước mỗi lượt đi ra mạng, kể cả lượt do redirect.
+/// The doorkeeper: asked before every exchange goes out, redirects included.
 pub trait Guard: Send + Sync {
-    /// Bỏ khỏi `request` những phần không được tới máy trong URL của nó, rồi trả về lời báo. Phần
-    /// không bỏ được thì từ chối cả lượt. `redirected` là máy trước bảo đi tới đây, không phải người
-    /// dùng.
+    /// Removes from `request` what may not reach the host in its URL and returns a notice. When a part
+    /// cannot be removed, the whole exchange is refused. `redirected` means the previous server sent
+    /// us here, not the user.
     fn check(&self, request: &mut Request, redirected: bool) -> Result<Option<String>, Barred>;
 }
 
-/// Bí mật này không được phép tới máy đó.
+/// This secret may not be sent to that host.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Barred {
     pub secret: String,
-    /// Tên máy, kèm cổng khi URL có ghi.
+    /// The host, with the port when the URL has one.
     pub host: String,
     pub redirected: bool,
 }
 
-/// Nhận tin trong lúc gửi, để hiện dần response dài hoặc luồng SSE.
+/// Receives events while sending, to show a long response or an SSE stream as it arrives.
 pub trait Observer: Send + Sync {
     fn on_progress(&self, progress: Progress);
 }
 
 #[derive(Clone, Debug)]
 pub enum Progress {
-    /// Không còn kết nối rảnh nào nên phải mở kết nối mới tới nơi này, là server hoặc proxy.
+    /// No idle connection was available, so a new one has to be opened to this server or proxy.
     Connecting { to: String },
-    /// Đã có kết nối và bắt đầu gửi.
+    /// Connected and sending has started.
     Sending,
-    /// Header của response đã về. Mỗi lần redirect báo một lần.
+    /// The response headers arrived. Reported once per redirect.
     Started { status: u16, headers: Headers },
-    /// Một đoạn body đã giải nén.
+    /// A chunk of decompressed body.
     Chunk(Bytes),
 }

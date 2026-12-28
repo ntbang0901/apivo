@@ -21,7 +21,7 @@ fn key(host: impl ToString) -> Key {
     }
 }
 
-/// Đầu phía client và đầu phía server của một kết nối thật.
+/// The client end and the server end of a real connection.
 async fn connect(listener: &TcpListener) -> (TcpStream, TcpStream) {
     let client = TcpStream::connect(listener.local_addr().unwrap());
     let (client, server) = tokio::join!(client, listener.accept());
@@ -55,9 +55,9 @@ async fn connection_is_forgotten_after_a_minute_even_if_the_machine_slept() {
         (ago(0, 0), true),
         (ago(50, 50), true),
         (ago(70, 70), false),
-        // Máy ngủ một tiếng: Instant đứng yên, chỉ đồng hồ treo tường chạy.
+        // The machine sleeps for an hour: Instant stands still, only the wall clock moves.
         (ago(1, 3600), false),
-        // Người dùng chỉnh đồng hồ lùi lại.
+        // The user sets the clock back.
         (ago(70, 0), false),
     ] {
         let (pool, key) = (Pool::default(), key("a.test"));
@@ -85,7 +85,7 @@ async fn oldest_connections_go_first_when_there_are_too_many() {
     assert_eq!(kept.iter().filter(|kept| **kept).count(), MAX_IDLE);
 }
 
-/// Như TLS khi server gửi vé phiên hay đổi khóa: byte tới nơi mà không có dữ liệu nào.
+/// Like TLS when the server sends session tickets or a key update: bytes arrive with no data in them.
 struct OnlyTickets(TcpStream);
 
 impl AsyncRead for OnlyTickets {

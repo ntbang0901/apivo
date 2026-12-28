@@ -6,7 +6,7 @@ use super::{
 };
 use crate::HttpError;
 
-/// Header về từng byte một: chỉ được báo đủ ở đúng byte cuối, và không ăn lẹm vào body.
+/// Headers arriving one byte at a time: reported complete only at the very last byte, without eating into the body.
 #[test]
 fn head_completes_exactly_at_the_blank_line() {
     let raw = b"\r\nHTTP/1.1 200 OK\r\nX: 1\r\n\r\n\r\nbody";
@@ -21,7 +21,7 @@ fn head_completes_exactly_at_the_blank_line() {
             return;
         }
     }
-    panic!("không nhận ra hết header");
+    panic!("the end of the headers was not found");
 }
 
 #[test]
@@ -52,7 +52,7 @@ fn greeting_explains_what_is_on_the_other_side() {
     };
     assert!(says(&[0x15, 3, 1, 0, 2, 2]).contains("https://"));
     assert!(says(&[0, 0, 18, 4, 0]).contains("HTTP/2"));
-    assert!(says(b"220 ftp").contains("không nói HTTP"));
+    assert!(says(b"220 ftp").contains("does not speak HTTP"));
 }
 
 #[test]
@@ -71,6 +71,9 @@ fn chunk_boundaries_can_fall_anywhere() {
         };
         assert_eq!(body, b"abc0123456789");
         assert_eq!(trailers.get("t"), Some("v"));
-        assert!(b"NEXT".starts_with(&buf), "phần sau body phải còn nguyên");
+        assert!(
+            b"NEXT".starts_with(&buf),
+            "what follows the body must be intact"
+        );
     }
 }

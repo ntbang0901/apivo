@@ -1,4 +1,4 @@
-//! Chặn trước khi gửi những request mà server sẽ hiểu sai.
+//! Stops requests the server would misread before they are sent.
 
 use s1post_core::{Header, Request};
 
@@ -8,7 +8,7 @@ pub(crate) fn validate(request: &Request) -> Result<(), HttpError> {
     let invalid = |reason: &str, code: &str| Err(HttpError::InvalidRequest(tagged(reason, code)));
     if !is_token(&request.method) {
         return invalid(
-            "method chỉ được gồm chữ, số và dấu nối, không có dấu cách hay xuống dòng",
+            "a method may only contain letters, digits and hyphens, with no spaces or line breaks",
             "ERR_INVALID_HTTP_TOKEN",
         );
     }
@@ -16,16 +16,16 @@ pub(crate) fn validate(request: &Request) -> Result<(), HttpError> {
     match url.scheme.as_str() {
         "http" | "https" => {}
         "ws" | "wss" => {
-            let reason = "đây là địa chỉ WebSocket, request HTTP cần http:// hoặc https://";
+            let reason = "this is a WebSocket address; an HTTP request needs http:// or https://";
             return invalid(reason, "ERR_INVALID_PROTOCOL");
         }
         other => {
-            let reason = format!("không hỗ trợ giao thức \"{}\"", other.escape_debug());
+            let reason = format!("the protocol \"{}\" is not supported", other.escape_debug());
             return invalid(&reason, "ERR_INVALID_PROTOCOL");
         }
     }
     if url.host.is_empty() {
-        return invalid("URL thiếu tên miền", "ERR_INVALID_URL");
+        return invalid("the URL has no host name", "ERR_INVALID_URL");
     }
     if url
         .host
@@ -33,19 +33,22 @@ pub(crate) fn validate(request: &Request) -> Result<(), HttpError> {
         .any(|b| b <= b' ' || b == 0x7f || b"/\\?#@".contains(&b))
     {
         return invalid(
-            "tên miền trong URL có ký tự không hợp lệ",
+            "the host name in the URL has characters that are not allowed",
             "ERR_INVALID_URL",
         );
     }
     if url.target().bytes().any(|b| b <= b' ' || b == 0x7f) {
         return invalid(
-            "URL còn dấu cách, xuống dòng hoặc ký tự điều khiển chưa mã hóa",
+            "the URL still has unencoded spaces, line breaks or control characters",
             "ERR_UNESCAPED_CHARACTERS",
         );
     }
     for header in &request.headers {
         if !is_token(&header.name) {
-            let reason = format!("tên header \"{}\" không hợp lệ", header.name.escape_debug());
+            let reason = format!(
+                "the header name \"{}\" is not valid",
+                header.name.escape_debug()
+            );
             return invalid(&reason, "ERR_INVALID_HTTP_TOKEN");
         }
         if let Some(reason) = hidden_character(header) {
@@ -55,17 +58,17 @@ pub(crate) fn validate(request: &Request) -> Result<(), HttpError> {
     Ok(())
 }
 
-/// Chỉ nêu ký tự và vị trí, không in giá trị: đây thường là token hoặc mật khẩu.
+/// Names only the character and its position, never the value: it is usually a token or password.
 fn hidden_character(header: &Header) -> Option<String> {
     let mut characters = header.value.chars().enumerate();
     let (at, found) = characters.find(|(_, c)| c.is_ascii_control() && *c != '\t')?;
     let kind = match found {
-        '\r' | '\n' => "ký tự xuống dòng".to_owned(),
-        other => format!("ký tự ẩn U+{:04X}", other as u32),
+        '\r' | '\n' => "a line break".to_owned(),
+        other => format!("a hidden character U+{:04X}", other as u32),
     };
     let name = &header.name;
     Some(format!(
-        "giá trị của header \"{name}\" có {kind} ở vị trí {}",
+        "the value of header \"{name}\" has {kind} at position {}",
         at + 1
     ))
 }
@@ -90,10 +93,10 @@ mod tests {
             })
         };
         for (value, expected) in [
-            ("s3cret\u{1}", "U+0001 ở vị trí 7"),
-            ("\u{7f}s3cret", "U+007F ở vị trí 1"),
+            ("s3cret\u{1}", "U+0001 at position 7"),
+            ("\u{7f}s3cret", "U+007F at position 1"),
             ("s3cret\0", "U+0000"),
-            ("s3cret\n", "xuống dòng"),
+            ("s3cret\n", "line break"),
         ] {
             let text = reason(value).unwrap();
             assert!(

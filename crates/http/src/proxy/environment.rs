@@ -6,7 +6,7 @@ use super::{
 };
 use crate::{HttpError, ProxyRule, error::tagged};
 
-/// Biến môi trường về proxy, đọc một lần lúc tạo client.
+/// Proxy environment variables, read once when the client is built.
 #[derive(Default)]
 pub(super) struct Environment {
     http: Option<Setting>,
@@ -14,7 +14,7 @@ pub(super) struct Environment {
     no_proxy: Vec<String>,
 }
 
-/// Biến đang được dùng, giữ cả tên để câu lỗi chỉ đúng chỗ phải sửa.
+/// The variable in use, with its name so the error message points at what to fix.
 #[derive(Clone)]
 struct Setting {
     name: String,
@@ -23,8 +23,8 @@ struct Setting {
 
 impl Environment {
     pub fn read(get: impl Fn(&str) -> Option<String>) -> Self {
-        // Bản viết hoa trước, và https lùi về HTTP_PROXY, đều giống Postman. ALL_PROXY thì Postman
-        // không đọc, nên chỉ dùng khi không có biến nào ở trên.
+        // Uppercase first, and https falls back to HTTP_PROXY, both as in Postman. Postman does not read
+        // ALL_PROXY, so it is only used when none of the above is set.
         let any = |names: &[&str]| {
             let mut all = names
                 .iter()
@@ -61,7 +61,8 @@ impl Environment {
         match ProxyRule::parse(value) {
             Ok(rule) => Ok(Some(Proxy::new(&rule))),
             Err(reason) => {
-                let reason = format!("địa chỉ proxy trong biến môi trường {name} {reason}");
+                let reason =
+                    format!("the proxy address in the environment variable {name} {reason}");
                 let reason = tagged(&reason, "ERR_INVALID_URL");
                 Err(HttpError::InvalidRequest(reason))
             }

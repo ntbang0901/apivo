@@ -1,4 +1,4 @@
-//! SOCKS4, 4a, 5 (RFC 1928, 1929) và 5h.
+//! SOCKS4, 4a, 5 (RFC 1928, 1929) and 5h.
 
 use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 
@@ -10,7 +10,7 @@ use crate::{
     net::{BoxIo, lookup},
 };
 
-/// Đích gửi cho proxy: đã có địa chỉ, hay để proxy tự tìm.
+/// The target given to the proxy: an address, or a name for the proxy to resolve.
 enum Target {
     Address(IpAddr),
     Name(String),
@@ -31,11 +31,15 @@ pub(super) async fn connect(
         Err(_) => {
             let found = lookup(host, port, overrides).await.map_err(Fail::Other)?;
             let is_v4 = |a: &&SocketAddr| a.is_ipv4();
-            // Ưu tiên IPv4 vì proxy SOCKS thường không ra được IPv6, và tên localhost ở đây
-            // là localhost của proxy.
+            // Prefer IPv4 because SOCKS proxies often have no IPv6, and localhost here is the
+            // proxy's localhost.
             let address = found.addresses.iter().find(is_v4);
             let address = address.or_else(|| found.addresses.first().filter(|_| !v4_only));
-            let missing = || Fail::Proxy(format!("chỉ nhận IPv4, mà {host} không có địa chỉ IPv4"));
+            let missing = || {
+                Fail::Proxy(format!(
+                    "it only takes IPv4, and {host} has no IPv4 address"
+                ))
+            };
             Target::Address(address.ok_or_else(missing)?.ip())
         }
     };
@@ -49,13 +53,15 @@ pub(super) async fn connect(
 async fn socks4(io: &mut BoxIo, proxy: &Proxy, target: Target, port: u16) -> Result<(), Fail> {
     let user = proxy.username.as_deref().unwrap_or_default();
     if user.contains('\0') {
-        return Err(Fail::Proxy("tên đăng nhập không hợp lệ".into()));
+        return Err(Fail::Proxy("the username is not valid".into()));
     }
-    // 0.0.0.1 là dấu hiệu của 4a: tên miền nằm ở cuối.
+    // 0.0.0.1 marks 4a: the host name comes at the end.
     let (ip, name) = match target {
         Target::Address(IpAddr::V4(ip)) => (ip, None),
         Target::Address(IpAddr::V6(_)) => {
-            return Err(Fail::Proxy("SOCKS4 không nối được tới địa chỉ IPv6".into()));
+            return Err(Fail::Proxy(
+                "SOCKS4 cannot connect to an IPv6 address".into(),
+            ));
         }
         Target::Name(name) => (Ipv4Addr::new(0, 0, 0, 1), Some(name)),
     };
@@ -74,10 +80,12 @@ async fn socks4(io: &mut BoxIo, proxy: &Proxy, target: Target, port: u16) -> Res
     io.read_exact(&mut reply).await?;
     match reply[1] {
         90 => Ok(()),
-        92 | 93 => Err(Fail::Proxy("từ chối tên đăng nhập".into())),
-        91 => Err(Fail::Proxy("từ chối, hoặc không nối được tới đích".into())),
+        92 | 93 => Err(Fail::Proxy("it rejected the username".into())),
+        91 => Err(Fail::Proxy(
+            "it refused, or could not connect to the target".into(),
+        )),
         code => Err(Fail::Proxy(format!(
-            "trả lời mã lạ {code}, có thể đây không phải SOCKS4"
+            "it answered with the unknown code {code}; this may not be SOCKS4"
         ))),
     }
 }
@@ -94,14 +102,14 @@ async fn socks5(io: &mut BoxIo, proxy: &Proxy, target: Target, port: u16) -> Res
         [5, 2] if has_login => login(io, proxy).await?,
         [5, 2 | 0xff] => {
             return Err(Fail::Proxy(if has_login {
-                "không nhận cách đăng nhập bằng tên và mật khẩu".into()
+                "it does not accept username and password authentication".into()
             } else {
-                "đòi tên và mật khẩu".into()
+                "it requires a username and password".into()
             }));
         }
         _ => {
             return Err(Fail::Proxy(
-                "trả lời sai, có thể đây không phải SOCKS5".into(),
+                "it answered incorrectly; this may not be SOCKS5".into(),
             ));
         }
     }
@@ -118,7 +126,7 @@ async fn socks5(io: &mut BoxIo, proxy: &Proxy, target: Target, port: u16) -> Res
         }
         Target::Name(name) => {
             message.push(3);
-            message.push(short_len(&name, "tên miền")?);
+            message.push(short_len(&name, "host name")?);
             message.extend(name.as_bytes());
         }
     }
@@ -131,12 +139,12 @@ async fn socks5(io: &mut BoxIo, proxy: &Proxy, target: Target, port: u16) -> Res
     if reply[1] != 0 {
         return Err(Fail::Proxy(refusal(reply[1])));
     }
-    // Địa chỉ mà proxy dùng để nối ra; phải đọc hết để không lẫn vào dữ liệu sau.
+    // The address the proxy connected from; read all of it so it does not mix into later data.
     let address_len = match reply[3] {
         1 => 4,
         4 => 16,
         3 => io.read_u8().await? as usize,
-        _ => return Err(Fail::Proxy("trả lời sai chuẩn SOCKS5".into())),
+        _ => return Err(Fail::Proxy("its answer is not valid SOCKS5".into())),
     };
     let mut rest = vec![0; address_len + 2];
     io.read_exact(&mut rest).await?;
@@ -147,11 +155,8 @@ async fn login(io: &mut BoxIo, proxy: &Proxy) -> Result<(), Fail> {
     let mut message = vec![1];
     let password = proxy.password.as_deref().unwrap_or_default();
     for (text, what) in [
-        (
-            proxy.username.as_deref().unwrap_or_default(),
-            "tên đăng nhập",
-        ),
-        (password, "mật khẩu"),
+        (proxy.username.as_deref().unwrap_or_default(), "username"),
+        (password, "password"),
     ] {
         message.push(short_len(text, what)?);
         message.extend(text.as_bytes());
@@ -163,25 +168,23 @@ async fn login(io: &mut BoxIo, proxy: &Proxy) -> Result<(), Fail> {
     if reply[1] == 0 {
         Ok(())
     } else {
-        Err(Fail::Proxy(
-            "không chấp nhận tên và mật khẩu đã nhập".into(),
-        ))
+        Err(Fail::Proxy("it rejected the username and password".into()))
     }
 }
 
 fn short_len(text: &str, what: &str) -> Result<u8, Fail> {
-    let too_long = |_| Fail::Proxy(format!("{what} dài quá 255 byte"));
+    let too_long = |_| Fail::Proxy(format!("the {what} is longer than 255 bytes"));
     u8::try_from(text.len()).map_err(too_long)
 }
 
 fn refusal(code: u8) -> String {
     match code {
-        2 => "quy tắc của proxy không cho nối tới đích này".into(),
-        3 => "không tới được mạng của đích".into(),
-        4 => "không tới được đích, hoặc không tìm thấy tên miền".into(),
-        5 => "đích từ chối kết nối".into(),
-        6 => "nối tới đích quá lâu".into(),
-        8 => "không hỗ trợ loại địa chỉ này".into(),
-        code => format!("không nối được tới đích (mã {code})"),
+        2 => "its rules do not allow connecting to this target".into(),
+        3 => "the target network is unreachable".into(),
+        4 => "the target is unreachable, or its name was not found".into(),
+        5 => "the target refused the connection".into(),
+        6 => "connecting to the target took too long".into(),
+        8 => "it does not support this address type".into(),
+        code => format!("it could not connect to the target (code {code})"),
     }
 }

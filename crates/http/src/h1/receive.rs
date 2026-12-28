@@ -1,4 +1,4 @@
-//! Đọc response và đưa body vào sink.
+//! Reads the response and feeds the body into the sink.
 
 use std::time::Instant;
 
@@ -21,13 +21,13 @@ use crate::{
 };
 
 const READ: usize = 64 * 1024;
-/// Chặn server gửi 1xx không dứt.
+/// Stops a server that sends 1xx forever.
 const MAX_INTERIM: usize = 1000;
 
 pub(super) struct Received {
-    /// Đã đọc hết body.
+    /// The body was read to the end.
     pub whole: bool,
-    /// Kết nối còn dùng tiếp được không, xét theo phía response.
+    /// Whether the connection can be reused, as far as the response is concerned.
     pub keep_alive: bool,
 }
 
@@ -52,7 +52,7 @@ pub(super) async fn receive(
             }
             interim += 1;
             if interim > MAX_INTERIM {
-                return Err(HttpError::Protocol("quá nhiều response 1xx".into()));
+                return Err(HttpError::Protocol("too many 1xx responses".into()));
             }
             let started = (!buf.is_empty()).then(Instant::now);
             trace.with(|c| c.first_byte = started);

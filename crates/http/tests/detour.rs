@@ -1,4 +1,4 @@
-//! Gửi tới mock mà URL giữ nguyên địa chỉ thật.
+//! Sending to a mock while the URL keeps the real address.
 
 mod common;
 
@@ -38,7 +38,7 @@ async fn a_request_under_the_base_address_goes_to_the_mock_instead() {
     options.detours = vec![detour(true, "api.khong-co-that.vn", 443, "/api", &mock)];
     let exchange = fetch(&options, "https://API.khong-co-that.vn/api/don/7?moi=1").await;
     let hop = exchange.hops().next().unwrap();
-    // Báo cáo vẫn ghi địa chỉ thật, và nói rõ lượt này đi vào mock.
+    // The report still records the real address, and says this exchange went to the mock.
     assert_eq!(hop.request.url.host.to_lowercase(), "api.khong-co-that.vn");
     assert_eq!(hop.request.url.path, "/api/don/7");
     let connection = hop.connection.as_ref().unwrap();

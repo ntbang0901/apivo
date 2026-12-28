@@ -1,4 +1,4 @@
-//! Chứng chỉ và server TLS sinh lúc chạy.
+//! Certificates and TLS servers generated at run time.
 
 use std::{future::Future, path::PathBuf, pin::Pin, sync::Arc};
 
@@ -38,7 +38,7 @@ pub fn rsa_key(bits: u32) -> PKey<Private> {
 pub struct Spec<'a> {
     pub name: &'a str,
     pub alt: &'a [&'a str],
-    /// Hiệu lực, tính bằng ngày so với hôm nay.
+    /// Validity, in days relative to today.
     pub days: (i64, i64),
     pub key: PKey<Private>,
     pub is_ca: bool,
@@ -56,7 +56,7 @@ impl Default for Spec<'_> {
     }
 }
 
-/// Không có issuer thì chứng chỉ tự ký.
+/// Without an issuer the certificate is self-signed.
 pub fn issue(spec: Spec<'_>, issuer: Option<&Cert>) -> Cert {
     let now = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -113,7 +113,7 @@ pub fn authority(name: &str) -> Cert {
     issue(spec, None)
 }
 
-/// File tạm, tự xóa khi dùng xong.
+/// A temporary file, deleted when done.
 pub struct Temp(pub PathBuf);
 
 impl Drop for Temp {
@@ -142,7 +142,7 @@ pub fn acceptor(identity: &Cert, chain: &[&X509]) -> SslAcceptorBuilder {
     builder
 }
 
-/// Server TLS trên 127.0.0.1. Bắt tay hỏng thì đóng kết nối và chờ kết nối sau.
+/// A TLS server on 127.0.0.1. A failed handshake closes the connection and waits for the next one.
 pub async fn tls_server<F, Fut>(acceptor: SslAcceptorBuilder, handler: F) -> Server
 where
     F: Fn(Conn) -> Fut + Send + Sync + 'static,

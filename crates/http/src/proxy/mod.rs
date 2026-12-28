@@ -1,4 +1,4 @@
-//! Chọn proxy cho từng URL và mở đường qua proxy.
+//! Picks the proxy for each URL and opens the way through it.
 
 mod address;
 mod bypass;
@@ -21,7 +21,7 @@ pub(crate) struct Proxy {
     pub username: Option<String>,
     pub password: Option<String>,
     pub tunnel: bool,
-    /// `Proxy-Authorization` người dùng gõ trong request, thắng tên và mật khẩu trong cấu hình.
+    /// A `Proxy-Authorization` typed in the request wins over the name and password in the settings.
     pub typed: Option<String>,
 }
 
@@ -38,7 +38,7 @@ impl Proxy {
         }
     }
 
-    /// Địa chỉ để hiện cho người dùng, không bao giờ kèm mật khẩu.
+    /// The address shown to the user, never with the password.
     pub fn label(&self) -> String {
         let scheme = match self.kind {
             ProxyKind::Http => "http",
@@ -50,12 +50,12 @@ impl Proxy {
         format!("{scheme}://{}", bracketed(&self.host, self.port))
     }
 
-    /// Request `http://` đi qua proxy HTTP thì gửi thẳng cho proxy, không cần đường hầm.
+    /// An `http://` request through an HTTP proxy goes straight to the proxy, with no tunnel.
     pub fn forwards(&self, is_tls: bool) -> bool {
         self.kind == ProxyKind::Http && !self.tunnel && !is_tls
     }
 
-    /// Giá trị của `Proxy-Authorization`.
+    /// The value of `Proxy-Authorization`.
     pub fn authorization(&self) -> Option<String> {
         if self.typed.is_some() {
             return self.typed.clone();

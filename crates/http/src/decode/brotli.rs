@@ -51,7 +51,7 @@ impl Layer for Brotli {
                     self.ended = true;
                     return Ok(());
                 }
-                BrotliResult::ResultFailure => return Err(corrupt("dữ liệu br bị hỏng")),
+                BrotliResult::ResultFailure => return Err(corrupt("the br data is corrupt")),
             }
         }
     }

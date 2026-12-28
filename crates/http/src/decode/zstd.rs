@@ -4,7 +4,7 @@ use super::{DecodeFail, Layer, OUT, Output, corrupt, truncated};
 
 pub(super) struct Zstd {
     engine: DCtx<'static>,
-    /// Đang ở ranh giới giữa hai khung, nơi dừng lại là hợp lệ.
+    /// At a boundary between two frames, where stopping is valid.
     between_frames: bool,
     frames: usize,
     ignore: bool,
@@ -12,7 +12,7 @@ pub(super) struct Zstd {
 
 impl Zstd {
     pub fn new() -> Result<Self, String> {
-        let engine = DCtx::try_create().ok_or("không đủ bộ nhớ để giải nén zstd")?;
+        let engine = DCtx::try_create().ok_or("not enough memory to decompress zstd")?;
         Ok(Self {
             engine,
             between_frames: true,
@@ -39,7 +39,7 @@ impl Layer for Zstd {
                 }
                 Err(code) => {
                     let name = get_error_name(code);
-                    return Err(corrupt(format!("dữ liệu zstd bị hỏng: {name}")));
+                    return Err(corrupt(format!("the zstd data is corrupt: {name}")));
                 }
             };
             let filled = output.pos();

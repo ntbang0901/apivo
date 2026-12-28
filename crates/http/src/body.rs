@@ -8,7 +8,7 @@ use crate::HttpError;
 
 const PIECE: usize = 64 * 1024;
 
-/// Đọc body của request thành từng đoạn nhỏ. File được đọc dần, không nạp hết vào bộ nhớ.
+/// Reads the request body in small chunks. Files are streamed, not loaded into memory.
 pub(crate) struct BodyReader {
     parts: std::vec::IntoIter<Part>,
     current: Source,
@@ -67,13 +67,17 @@ async fn read_piece(file: &mut File, left: &mut u64) -> io::Result<Bytes> {
     let mut piece = BytesMut::zeroed(want);
     let got = file.read(&mut piece).await?;
     if got == 0 {
-        return Err(io::Error::other("file ngắn đi trong lúc đang gửi"));
+        return Err(io::Error::other(
+            "the file got shorter while it was being sent",
+        ));
     }
     piece.truncate(got);
     *left -= got as u64;
-    // Kiểm tra trước khi giao đoạn cuối: giao xong rồi thì server đã coi request là đủ.
+    // Check before handing over the last chunk: once it is sent, the server considers the request complete.
     if *left == 0 && file.read(&mut [0]).await? > 0 {
-        return Err(io::Error::other("file dài ra trong lúc đang gửi"));
+        return Err(io::Error::other(
+            "the file got longer while it was being sent",
+        ));
     }
     Ok(piece.freeze())
 }
@@ -86,13 +90,14 @@ async fn open(path: &PathBuf, len: u64) -> Result<File, HttpError> {
     let file = File::open(path).await.map_err(fail)?;
     let now = file.metadata().await.map_err(fail)?.len();
     if now != len {
-        let reason = format!("file dài {now} byte, lúc chuẩn bị gửi là {len} byte");
+        let reason =
+            format!("the file is now {now} bytes, but was {len} bytes when the send was prepared");
         return Err(fail(io::Error::other(reason)));
     }
     Ok(file)
 }
 
-/// Xem trước mọi file của body, để lỗi hiện ra trước khi nối tới server.
+/// Checks every file of the body up front, so errors show before connecting to the server.
 pub(crate) async fn check_files(body: &Body) -> Result<(), HttpError> {
     for part in body.parts() {
         if let Part::File { path, len } = part {

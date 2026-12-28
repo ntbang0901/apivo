@@ -1,4 +1,4 @@
-//! Server thô và vài hàm dựng request dùng chung cho các test.
+//! A raw server and a few request builders shared by the tests.
 #![allow(dead_code)]
 
 pub mod pki;
@@ -25,7 +25,7 @@ use tokio::{
 pub trait Io: AsyncRead + AsyncWrite + Send + Unpin {}
 impl<T: AsyncRead + AsyncWrite + Send + Unpin> Io for T {}
 
-/// Một request đúng như server nhận được, chưa sửa gì.
+/// A request exactly as the server received it, untouched.
 #[derive(Clone, Debug, Default)]
 pub struct Received {
     pub head: Vec<u8>,
@@ -63,13 +63,13 @@ pub struct Conn {
     pub io: Box<dyn Io>,
     pub buf: Vec<u8>,
     pub index: usize,
-    /// Địa chỉ của chính server này.
+    /// The address of this server.
     pub addr: SocketAddr,
     log: Arc<Mutex<Vec<Received>>>,
 }
 
 impl Conn {
-    /// Đọc thêm. Trả về false khi phía kia đã đóng.
+    /// Reads more. Returns false once the other side has closed.
     pub async fn more(&mut self) -> bool {
         let mut chunk = [0; 16 * 1024];
         match self.io.read(&mut chunk).await {
@@ -104,7 +104,7 @@ impl Conn {
         Some(self.buf.drain(..len).collect())
     }
 
-    /// Đọc trọn một request. Body chunked được giữ nguyên cả khung.
+    /// Reads one whole request. A chunked body keeps its framing.
     pub async fn request(&mut self) -> Option<Received> {
         let mut received = self.head().await?;
         let chunked = received
@@ -129,7 +129,7 @@ impl Conn {
         let _ = self.io.flush().await;
     }
 
-    /// Đợi tới khi client đóng kết nối.
+    /// Waits until the client closes the connection.
     pub async fn closed(&mut self) {
         while self.more().await {}
     }
@@ -170,7 +170,7 @@ impl Server {
     }
 }
 
-/// Mỗi kết nối chạy một lần hàm này. Kết nối đóng khi hàm kết thúc.
+/// Runs this function once per connection. The connection closes when the function ends.
 pub async fn server<F, Fut>(handler: F) -> Server
 where
     F: Fn(Conn) -> Fut + Send + Sync + 'static,
@@ -192,7 +192,7 @@ where
     .await
 }
 
-/// Như server(), nhưng cho phép bọc thêm một lớp (TLS) quanh kết nối.
+/// Like server(), but allows wrapping the connection in another layer (TLS).
 pub async fn wrapped<W, WFut, F, Fut>(address: &str, wrap: W, handler: F) -> Server
 where
     W: Fn(TcpStream) -> WFut + Send + Sync + 'static,
@@ -234,7 +234,7 @@ where
     }
 }
 
-/// Trả lời mọi request bằng đúng một đoạn byte, giữ kết nối mở.
+/// Answers every request with exactly these bytes, keeping the connection open.
 pub async fn always(reply: impl AsRef<[u8]>) -> Server {
     let reply = reply.as_ref().to_vec();
     server(move |mut conn| {
@@ -248,7 +248,7 @@ pub async fn always(reply: impl AsRef<[u8]>) -> Server {
     .await
 }
 
-/// Trả lời một request rồi đóng kết nối.
+/// Answers one request and closes the connection.
 pub async fn once(reply: impl AsRef<[u8]>) -> Server {
     let reply = reply.as_ref().to_vec();
     server(move |mut conn| {
@@ -318,7 +318,7 @@ pub fn options() -> SendOptions {
     SendOptions::default()
 }
 
-/// Gửi, và làm hỏng test nếu bị treo, để lỗi hiện ra thay vì đứng im.
+/// Sends, and fails the test if it hangs, so the error shows instead of standing still.
 pub async fn send_with(
     client: &Client,
     request: Request,
@@ -326,7 +326,7 @@ pub async fn send_with(
 ) -> Result<Exchange, Box<SendError>> {
     tokio::time::timeout(Duration::from_secs(20), client.send(request, options))
         .await
-        .expect("send bị treo")
+        .expect("send hung")
 }
 
 pub async fn send(client: &Client, request: Request) -> Exchange {
@@ -337,7 +337,7 @@ pub async fn fail(client: &Client, request: Request, options: &SendOptions) -> H
     send_with(client, request, options).await.unwrap_err().error
 }
 
-/// Số ngẫu nhiên lặp lại được, để test hỏng thì chạy lại vẫn hỏng.
+/// Repeatable random numbers, so a failing test fails again.
 pub struct Rng(pub u64);
 
 impl Rng {

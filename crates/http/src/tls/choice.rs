@@ -24,16 +24,16 @@ const VERSIONS: [(TlsVersion, SslVersion, SslOptions); 4] = [
     ),
 ];
 
-/// Phiên bản và bộ mã sẽ dùng, sau khi đã gộp các lựa chọn của người dùng.
+/// The versions and cipher suites to use, after merging the user's choices.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub(super) struct Choice {
-    /// Bật hay tắt, theo thứ tự của `VERSIONS`.
+    /// On or off, in the order of `VERSIONS`.
     enabled: [bool; 4],
-    /// Bộ mã cho TLS 1.2 trở xuống. Rỗng là dùng mặc định.
+    /// Cipher suites for TLS 1.2 and below. Empty means the defaults.
     old: Vec<String>,
-    /// Bộ mã cho TLS 1.3. Rỗng là dùng mặc định.
+    /// Cipher suites for TLS 1.3. Empty means the defaults.
     new: Vec<String>,
-    /// Cho phép khóa ngắn, SHA-1 và các bộ mã yếu.
+    /// Allow short keys, SHA-1 and weak cipher suites.
     weak: bool,
 }
 
@@ -42,7 +42,7 @@ impl Choice {
         let mut enabled = VERSIONS.map(|(version, ..)| !disabled.contains(&version));
         if !enabled.contains(&true) {
             return Err(HttpError::InvalidRequest(
-                "mọi phiên bản TLS đều đang bị tắt".into(),
+                "every TLS version is turned off".into(),
             ));
         }
         let (mut old, mut new) = (vec![], vec![]);
@@ -51,12 +51,13 @@ impl Choice {
             if is_new { &mut new } else { &mut old }.push(name);
         }
         if !old.is_empty() || !new.is_empty() {
-            // Chỉ chọn bộ mã của một nhóm thì nhóm kia không được âm thầm dùng mặc định.
+            // Picking suites of one group only must not leave the other silently on its defaults.
             enabled[..3].iter_mut().for_each(|e| *e &= !old.is_empty());
             enabled[3] &= !new.is_empty();
             if !enabled.contains(&true) {
                 return Err(HttpError::InvalidRequest(
-                    "các bộ mã đã chọn không dùng được với phiên bản TLS đang bật".into(),
+                    "the selected cipher suites cannot be used with the enabled TLS versions"
+                        .into(),
                 ));
             }
         }
@@ -79,7 +80,7 @@ impl Choice {
         }
         if self.weak {
             context.set_security_level(0);
-            // SSL_OP_LEGACY_SERVER_CONNECT: server đời cũ không biết RFC 5746.
+            // SSL_OP_LEGACY_SERVER_CONNECT: old servers do not know RFC 5746.
             context.set_options(SslOptions::from_bits_retain(0x4));
         }
         if !self.old.is_empty() {
@@ -92,9 +93,9 @@ impl Choice {
     }
 }
 
-/// Kiểm tra tên bộ mã, đổi tên kiểu IANA sang tên OpenSSL. Trả về kèm "có phải của TLS 1.3".
+/// Checks a cipher suite name and maps IANA names to OpenSSL names. Also returns whether it is TLS 1.3.
 fn classify(name: &str) -> Result<(String, bool), HttpError> {
-    let unknown = || HttpError::InvalidRequest(format!("OpenSSL không có bộ mã \"{name}\""));
+    let unknown = || HttpError::InvalidRequest(format!("OpenSSL has no cipher suite \"{name}\""));
     if name.contains('\0') || name.contains(':') {
         return Err(unknown());
     }
@@ -104,7 +105,7 @@ fn classify(name: &str) -> Result<(String, bool), HttpError> {
         Some(converted) => converted.to_owned(),
         None => name.to_owned(),
     };
-    // Mục như !aNULL hay @SECLEVEL=1 không tự nó là một bộ mã nên không kiểm tra riêng được.
+    // Entries such as !aNULL or @SECLEVEL=1 are not suites by themselves, so they cannot be checked alone.
     if !name.starts_with(['!', '-', '+', '@']) {
         let probe = SslContextBuilder::new(SslMethod::tls_client()).and_then(|mut context| {
             context.set_security_level(0);

@@ -1,8 +1,8 @@
-//! HTTP client tự viết: gửi đúng từng byte header người dùng gõ, và đo riêng từng pha kết nối.
+//! A hand-written HTTP client: sends header bytes exactly as typed and times each connection phase.
 //!
-//! Một lần gửi đi qua các module theo thứ tự: `client` (vòng redirect), `hop` (một lượt, gửi lại
-//! khi kết nối cũ đã chết), `route` (proxy, TLS, mở kết nối), `h1` hoặc `h2` (nói chuyện với
-//! server), `sink` (giải nén và giữ body). `trace` ghi lại mọi thứ trên đường đi.
+//! One send goes through the modules in order: `client` (redirect loop), `hop` (one exchange, resent
+//! when the old connection died), `route` (proxy, TLS, opening the connection), `h1` or `h2` (talking
+//! to the server), `sink` (decompressing and keeping the body). `trace` records everything on the way.
 
 mod body;
 mod client;

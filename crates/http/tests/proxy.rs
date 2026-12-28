@@ -1,4 +1,4 @@
-//! Đi qua proxy HTTP và SOCKS.
+//! Going through HTTP and SOCKS proxies.
 
 mod common;
 
@@ -61,7 +61,7 @@ async fn plain_requests_are_handed_to_the_proxy() {
     assert_eq!(
         proxy.accepted(),
         1,
-        "một kết nối tới proxy phục vụ mọi server"
+        "one proxy connection serves every server"
     );
 
     let connection = exchange.last().connection.as_ref().unwrap();
@@ -110,7 +110,7 @@ async fn tunnel_hides_the_request_from_the_proxy() {
                     .contains("Proxy-Authorization")
             );
         }
-        assert_eq!(proxy.requests().len(), 1, "đường hầm được dùng lại");
+        assert_eq!(proxy.requests().len(), 1, "the tunnel is reused");
         assert_eq!(
             proxy.requests()[0].text(),
             format!(
@@ -123,7 +123,7 @@ async fn tunnel_hides_the_request_from_the_proxy() {
     }
 }
 
-/// Người dùng gõ header này cho proxy. Server đích không được thấy mật khẩu của proxy.
+/// The user types this header for the proxy. The target server must not see the proxy password.
 #[tokio::test]
 async fn a_typed_proxy_login_goes_to_the_proxy_only() {
     let server = always(OK).await;
@@ -144,7 +144,7 @@ async fn a_typed_proxy_login_goes_to_the_proxy_only() {
         assert!(!shown.contains("Proxy-Authorization"));
         let inside = server.requests().pop().unwrap().text();
         assert!(!inside.to_lowercase().contains("proxy"), "{inside}");
-        // Request không gõ header thì không được dùng chung đường hầm đã đăng nhập.
+        // A request without the typed header must not share the tunnel that already logged in.
         assert!(
             send_with(&client, get("http://a.test/"), &options())
                 .await
@@ -158,12 +158,12 @@ async fn login_kinds_we_cannot_do_are_named() {
     for (asked, reason) in [
         (
             "NTLM\r\nProxy-Authenticate: Negotiate",
-            "kiểu NTLM, Negotiate",
+            "asks for NTLM, Negotiate",
         ),
-        ("Digest realm=\"a\", nonce=\"b\"", "kiểu Digest"),
+        ("Digest realm=\"a\", nonce=\"b\"", "asks for Digest"),
         (
             "NTLM\r\nProxy-Authenticate: Basic realm=\"a\"",
-            "không chấp nhận",
+            "rejected the username and password",
         ),
     ] {
         let proxy = always(format!(
@@ -216,10 +216,10 @@ async fn proxy_that_wants_a_login_says_so() {
     let proxy = tunnel_proxy(nowhere.addr, Some(LOGIN)).await;
     let bare = rule(ProxyKind::Http, &proxy);
     for (rule, reason) in [
-        (bare.clone(), "đòi tên và mật khẩu (407)"),
+        (bare.clone(), "requires a username and password (407)"),
         (
             with_login(bare, "wr0ng"),
-            "không chấp nhận tên và mật khẩu đã nhập (407)",
+            "rejected the username and password (407)",
         ),
     ] {
         assert!(!format!("{rule:?}").contains("wr0ng"));
@@ -234,7 +234,7 @@ async fn proxy_that_wants_a_login_says_so() {
         assert!(!format!("{error} {error:?} {:?}", error.hops).contains("wr0ng"));
     }
 
-    // Không có đường hầm thì 407 là một response bình thường, có trang giải thích của proxy.
+    // Without a tunnel, a 407 is an ordinary response with the proxy's explanation page.
     let proxy =
         always("HTTP/1.1 407 Proxy Authentication Required\r\nContent-Length: 2\r\n\r\nno").await;
     let exchange = send(
@@ -258,9 +258,9 @@ async fn proxy_failures_are_not_blamed_on_the_server() {
             "HTTP/1.1 502 Bad Gateway\r\nContent-Length: 0\r\n\r\n",
             "502 Bad Gateway",
         ),
-        ("", "đóng kết nối"),
+        ("", "closed the connection"),
         ("SSH-2.0-OpenSSH\r\n\r\n", "HTTP"),
-        ("HTTP/1.1 200 OK\r\n\r\nextra", "thừa"),
+        ("HTTP/1.1 200 OK\r\n\r\nextra", "extra data"),
     ] {
         let proxy = once(reply).await;
         let error = fail(
@@ -278,7 +278,7 @@ async fn proxy_failures_are_not_blamed_on_the_server() {
     let dead = rule(ProxyKind::Socks5, &proxy);
     let addr = proxy.addr;
     drop(proxy);
-    // Đợi cổng thật sự đóng: tác vụ của server bị hủy ở lượt chạy sau.
+    // Wait for the port to really close: the server task is dropped on a later turn.
     while tokio::net::TcpStream::connect(addr).await.is_ok() {
         tokio::task::yield_now().await;
     }
@@ -341,8 +341,8 @@ async fn socks_logins_and_refusals() {
     let base = rule(ProxyKind::Socks5, &proxy);
     send(&through(with_login(base.clone(), "s3cret")), get(url)).await;
     for (rule, reason) in [
-        (base.clone(), "đòi tên và mật khẩu"),
-        (with_login(base.clone(), "wr0ng"), "không chấp nhận"),
+        (base.clone(), "requires a username and password"),
+        (with_login(base.clone(), "wr0ng"), "rejected"),
         (with_login(base, &"wr0ng".repeat(60)), "255"),
     ] {
         let error = fail(&through(rule), get(url), &options()).await;
@@ -350,10 +350,10 @@ async fn socks_logins_and_refusals() {
         assert!(!format!("{error:?}").contains("wr0ng"));
     }
     for (kind, code, reason) in [
-        (ProxyKind::Socks5, 5, "đích từ chối kết nối"),
-        (ProxyKind::Socks5, 2, "quy tắc"),
-        (ProxyKind::Socks4, 91, "từ chối"),
-        (ProxyKind::Socks4a, 93, "tên đăng nhập"),
+        (ProxyKind::Socks5, 5, "the target refused the connection"),
+        (ProxyKind::Socks5, 2, "rules"),
+        (ProxyKind::Socks4, 91, "refused"),
+        (ProxyKind::Socks4a, 93, "rejected the username"),
     ] {
         let (proxy, _) = socks_proxy(server.addr, None, code).await;
         let error = fail(&through(rule(kind, &proxy)), get(url), &options()).await;
@@ -362,11 +362,11 @@ async fn socks_logins_and_refusals() {
             "{error}"
         );
     }
-    // Người dùng chọn nhầm loại proxy.
+    // The user picked the wrong kind of proxy.
     for kind in [ProxyKind::Socks5, ProxyKind::Socks4] {
         let http = server_that_answers_anything().await;
         let error = fail(&through(rule(kind, &http)), get(url), &options()).await;
-        assert!(error.to_string().contains("không phải SOCKS"), "{error}");
+        assert!(error.to_string().contains("not be SOCKS"), "{error}");
     }
 }
 
@@ -405,7 +405,7 @@ async fn bypassed_and_unmatched_urls_go_direct() {
     }
 }
 
-/// Biến môi trường là của cả tiến trình nên phải thử trong một tiến trình con.
+/// Environment variables belong to the whole process, so they have to be tested in a child process.
 #[tokio::test]
 async fn environment_variables_are_honoured() {
     const CHILD: &str = "S1POST_HTTP_TEST_CHILD";
@@ -422,7 +422,7 @@ async fn environment_variables_are_honoured() {
             send(&client, get("http://a.test/")).await.response().body,
             "proxy"
         );
-        // Server trên chính máy này không đi qua proxy của biến môi trường.
+        // A server on this very machine does not go through the proxy of the environment variables.
         let local = send(&client, get(&format!("http://127.0.0.1:{port}/"))).await;
         assert_eq!(local.response().body, "ok");
         return;

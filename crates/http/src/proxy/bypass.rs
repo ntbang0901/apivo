@@ -7,12 +7,12 @@ use crate::{
     pattern::{Pattern, host_matches, split_port},
 };
 
-/// Cách hiểu một tên miền trần trong danh sách bỏ qua.
+/// How to read a bare host name in the bypass list.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum Style {
-    /// `example.com` chỉ khớp chính nó.
+    /// `example.com` matches only itself.
     Exact,
-    /// `example.com` khớp cả tên miền con, theo thói quen của `NO_PROXY`.
+    /// `example.com` matches its subdomains too, as `NO_PROXY` is usually read.
     Suffix,
 }
 
@@ -53,7 +53,7 @@ fn matches(entry: &str, url: &WireUrl, style: Style) -> bool {
         || (style == Style::Suffix && host_matches(&format!("*.{host}"), &url.host))
 }
 
-/// `10.0.0.0/8`, hoặc `169.254/16` như macOS viết. `None` khi không phải dạng này.
+/// `10.0.0.0/8`, or `169.254/16` as macOS writes it. `None` when not in this form.
 fn in_network(entry: &str, host: &str) -> Option<bool> {
     let (network, bits) = entry.split_once('/')?;
     let bits: u32 = bits.parse().ok()?;

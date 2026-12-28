@@ -8,18 +8,18 @@ use tokio::sync::oneshot;
 
 use crate::{HttpError, ResolveOverride};
 
-/// Server dev thường chỉ nghe IPv4. Postman cũng chỉ đợi ::1 chừng này.
+/// Dev servers often listen on IPv4 only. Postman waits this long for ::1 too.
 const LOCALHOST_V6: Duration = Duration::from_millis(500);
 
 pub(crate) struct Found {
     pub addresses: Vec<SocketAddr>,
-    /// Đã phải hỏi hệ điều hành, tức là có một bước DNS để đo.
+    /// The operating system had to be asked, so there is a DNS step to time.
     pub asked_system: bool,
-    /// Giới hạn riêng cho mỗi địa chỉ chưa phải cuối cùng.
+    /// A limit for each address that is not the last one.
     pub first_limit: Option<Duration>,
 }
 
-/// Dạng dùng để so sánh tên miền: chữ thường, bỏ dấu chấm cuối.
+/// The form used to compare host names: lowercase, without the trailing dot.
 pub(crate) fn normalize(host: &str) -> String {
     host.strip_suffix('.').unwrap_or(host).to_ascii_lowercase()
 }
@@ -58,14 +58,14 @@ pub(crate) async fn lookup(
     })
 }
 
-/// Dùng luồng riêng thay cho `spawn_blocking`: getaddrinfo có thể treo hàng chục giây, và runtime của
-/// tokio khi tắt sẽ đứng đợi mọi việc `spawn_blocking` đang chạy.
+/// Uses its own thread instead of `spawn_blocking`: getaddrinfo can hang for tens of seconds, and a
+/// tokio runtime shutting down waits for everything `spawn_blocking` is running.
 async fn ask_system(host: &str, port: u16) -> Result<Vec<SocketAddr>, HttpError> {
     let fail = |reason: String| HttpError::Dns {
         host: host.to_owned(),
         reason,
     };
-    // URL ghi vùng IPv6 là %25en0, còn hệ điều hành hiểu %en0.
+    // A URL writes an IPv6 zone as %25en0, but the operating system expects %en0.
     let name = host.replace("%25", "%");
     let (answer, waiting) = oneshot::channel();
     thread::Builder::new()
@@ -77,13 +77,17 @@ async fn ask_system(host: &str, port: u16) -> Result<Vec<SocketAddr>, HttpError>
         .map_err(|error| fail(error.to_string()))?;
     let mut addresses = match waiting.await {
         Ok(Ok(addresses)) => addresses,
-        Ok(Err(_)) => return Err(fail("tên miền không tồn tại hoặc máy đang mất mạng".into())),
-        Err(_) => return Err(fail("luồng phân giải tên miền bị dừng".into())),
+        Ok(Err(_)) => {
+            return Err(fail(
+                "the name does not exist, or this machine is offline".into(),
+            ));
+        }
+        Err(_) => return Err(fail("the name lookup was interrupted".into())),
     };
     let mut seen = std::collections::HashSet::new();
     addresses.retain(|address| seen.insert(*address));
     if addresses.is_empty() {
-        return Err(fail("tên miền không có địa chỉ nào".into()));
+        return Err(fail("the name has no address".into()));
     }
     Ok(addresses)
 }

@@ -1,13 +1,13 @@
-//! Đọc địa chỉ proxy viết gọn: `http://ten:matkhau@host:cong`, thiếu phần nào thì theo mặc định.
+//! Reads a short proxy address, `http://user:password@host:port`; missing parts take the defaults.
 
 use crate::{ProxyKind, ProxyRule, location::percent_decode, pattern::split_port};
 
 impl ProxyRule {
-    /// Quy tắc áp cho mọi URL. Lỗi là lý do viết cho người đọc, không bao giờ chứa mật khẩu.
+    /// A rule for every URL. The error is a reason written for people and never contains the password.
     pub fn parse(text: &str) -> Result<Self, String> {
         let text = text.trim();
         let (scheme, rest) = text.split_once("://").unwrap_or(("http", text));
-        // Tách tên và mật khẩu trước mọi thứ khác, vì mật khẩu chưa mã hóa có thể chứa / # ? và @.
+        // Split off the name and password first, because an unencoded password may contain / # ? and @.
         let (login, rest) = match rest.rsplit_once('@') {
             Some((login, rest)) => (Some(login), rest),
             None => (None, rest),
@@ -20,26 +20,26 @@ impl ProxyRule {
             "socks4a" => (ProxyKind::Socks4a, 1080),
             "socks5" | "socks" => (ProxyKind::Socks5, 1080),
             "socks5h" => (ProxyKind::Socks5h, 1080),
-            "https" => return Err("dùng https://, chưa hỗ trợ nối TLS tới proxy".into()),
+            "https" => return Err("uses https://, and TLS to a proxy is not supported".into()),
             other => {
                 let other = other.escape_debug();
                 return Err(format!(
-                    "dùng {other}://, chỉ hỗ trợ http://, socks4:// và socks5://"
+                    "uses {other}://, and only http://, socks4:// and socks5:// are supported"
                 ));
             }
         };
         if host.is_empty() {
-            return Err("thiếu tên máy".into());
+            return Err("has no host name".into());
         }
         let port = match port {
             None | Some("") => default_port,
-            // Không in phần sau dấu hai chấm: gõ thiếu dấu @ thì đó là mật khẩu.
-            Some(port) => port.parse().map_err(|_| "có cổng không hợp lệ")?,
+            // Do not print what follows the colon: with a forgotten @, that is the password.
+            Some(port) => port.parse().map_err(|_| "has an invalid port")?,
         };
         let host = match url::Host::parse(host) {
             Ok(url::Host::Ipv6(ip)) => ip.to_string(),
             Ok(host) => host.to_string(),
-            Err(_) => return Err("có tên máy không hợp lệ".into()),
+            Err(_) => return Err("has an invalid host name".into()),
         };
         let decode = |text: &str| String::from_utf8_lossy(&percent_decode(text)).into_owned();
         let login = login.map(|login| login.split_once(':').unwrap_or((login, "")));
@@ -101,7 +101,7 @@ mod tests {
             "http://me:s3cret@h:99999",
             "http://me:s3/cret@",
             "http://me:s3cret@a b",
-            // Quên phần sau dấu @.
+            // The part after @ was forgotten.
             "http://me:s3cret",
             "me:s3cret",
         ] {

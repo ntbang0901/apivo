@@ -1,4 +1,4 @@
-//! Từ `Request` của người dùng tới danh sách header sẽ đi ra dây.
+//! From the user's `Request` to the list of headers that goes on the wire.
 
 use s1post_core::{Header, Headers, Request};
 
@@ -11,13 +11,13 @@ pub(crate) enum Framing {
     Chunked,
 }
 
-/// Header đã đủ để gửi, kèm cách gửi body tương ứng.
+/// Headers ready to send, with the matching way to send the body.
 #[derive(Clone, Debug)]
 pub(crate) struct Outgoing {
     pub headers: Headers,
     pub framing: Framing,
     pub expect_continue: bool,
-    /// Sau khi trả lời xong, kết nối có dùng tiếp được không, xét theo phía request.
+    /// Whether the connection can be reused after the response, as far as the request is concerned.
     pub keep_alive: bool,
 }
 
@@ -35,12 +35,12 @@ pub(crate) fn outgoing(
     let mut cookie = cookies(&request.headers, cookie);
     for header in &request.headers {
         if header.name.eq_ignore_ascii_case("Host") && !typed_host {
-            // Dòng Host bỏ trống, thường vì biến rỗng: server nào cũng từ chối.
+            // An empty Host line, usually from an empty variable: every server rejects it.
             if !options.hides("Host") {
                 headers.push(&header.name, request.url.host_header());
             }
         } else if header.name.eq_ignore_ascii_case("Cookie") {
-            // RFC 6265 mục 5.4: một request chỉ có một header Cookie.
+            // RFC 6265 section 5.4: a request has only one Cookie header.
             if let Some(all) = cookie.take() {
                 headers.push(&header.name, all);
             }
@@ -49,7 +49,7 @@ pub(crate) fn outgoing(
         }
     }
     let body_len = request.body.len();
-    // Đúng chỗ Postman đặt cookie lấy trong kho.
+    // Exactly where Postman puts the cookies from the jar.
     if (is_form(&headers) || body_len == 0)
         && let Some(stored) = cookie.take()
     {
@@ -59,8 +59,8 @@ pub(crate) fn outgoing(
     if let Some(stored) = cookie {
         headers.push("Cookie", stored);
     }
-    // Người dùng được phép ghi độ dài sai, hoặc không ghi, để thử server. Nhưng server sẽ hiểu
-    // lệch request sau nếu dùng lại kết nối.
+    // The user may write a wrong length, or none, to test a server. But the server would then misread
+    // the next request if the connection were reused.
     let length = headers.get("Content-Length");
     let honest = match framing {
         Framing::Length => {
@@ -77,7 +77,7 @@ pub(crate) fn outgoing(
     }
 }
 
-/// Chọn cách gửi body và thêm header cho biết body dài bao nhiêu.
+/// Picks how to send the body and adds the header that says how long it is.
 fn frame(headers: &mut Headers, request: &Request, options: &SendOptions) -> Framing {
     let len = request.body.len();
     if has_token(headers, "Transfer-Encoding", "chunked") {
@@ -111,7 +111,7 @@ fn is_filled(value: Option<&str>) -> bool {
     value.is_some_and(|value| !value.trim().is_empty())
 }
 
-/// Xếp lại theo thứ tự của lần gửi trước. Header lần trước chưa có thì đứng cuối.
+/// Reorders to match the previous send. Headers it did not have go last.
 fn arrange(headers: &Headers, order: &[String]) -> Headers {
     let mut taken = vec![false; order.len()];
     let mut placed: Vec<(usize, &Header)> = vec![];
@@ -131,10 +131,10 @@ fn arrange(headers: &Headers, order: &[String]) -> Headers {
         .collect()
 }
 
-/// Mọi cookie của request, viết trong một header: cái người dùng gõ rồi tới cái trong kho.
+/// Every cookie of the request in one header: the ones typed, then the ones from the jar.
 ///
-/// Cookie trong kho trùng tên với cái đã gõ thì bỏ. Postman gửi cả hai, nhưng gõ lại một cookie
-/// thường là để thay nó.
+/// A jar cookie with the same name as a typed one is dropped. Postman sends both, but typing a cookie
+/// again is usually meant to replace it.
 fn cookies(headers: &Headers, stored: Option<String>) -> Option<String> {
     let name = |cookie: &str| Some(cookie.split_once('=')?.0.trim().to_owned());
     let typed: Vec<&str> = headers.get_all("Cookie").collect();
@@ -148,7 +148,7 @@ fn cookies(headers: &Headers, stored: Option<String>) -> Option<String> {
         !cookie.is_empty() && name(cookie).is_none_or(|name| !names.contains(&name))
     });
     let kept = kept.collect::<Vec<_>>().join("; ");
-    // Chỉ một dòng gõ tay và không có gì để nối thì giữ đúng từng ký tự.
+    // Only one hand-written line and nothing to append: keep it byte for byte.
     if kept.is_empty()
         && let [only] = typed[..]
     {
@@ -162,7 +162,7 @@ fn cookies(headers: &Headers, stored: Option<String>) -> Option<String> {
     (!typed.is_empty() || !parts.is_empty()).then(|| parts.join("; "))
 }
 
-/// Header dạng danh sách (`a, b`) có chứa từ này không.
+/// Whether a list header (`a, b`) contains this word.
 pub(crate) fn has_token(headers: &Headers, name: &str, token: &str) -> bool {
     headers
         .get_all(name)
@@ -170,7 +170,7 @@ pub(crate) fn has_token(headers: &Headers, name: &str, token: &str) -> bool {
         .any(|item| item.trim().eq_ignore_ascii_case(token))
 }
 
-/// Làm hai lần cũng như một lần (RFC 9110 mục 9.2.2).
+/// Doing it twice is the same as doing it once (RFC 9110 section 9.2.2).
 pub(crate) fn is_idempotent(method: &str) -> bool {
     matches!(
         method,
@@ -178,7 +178,7 @@ pub(crate) fn is_idempotent(method: &str) -> bool {
     )
 }
 
-/// Các method mà Postman không gửi `Content-Length: 0` khi thiếu body.
+/// The methods for which Postman sends no `Content-Length: 0` when there is no body.
 fn is_bodyless(method: &str) -> bool {
     matches!(
         method,

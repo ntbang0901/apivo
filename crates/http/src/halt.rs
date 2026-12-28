@@ -2,8 +2,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use tokio::sync::Notify;
 
-/// Nút dừng của một lần gửi, bấm từ nơi khác. Khác với bỏ future: phần đã nhận vẫn nằm trong lỗi
-/// trả về.
+/// The stop button of one send, pressed from elsewhere. Unlike dropping the future, what was already
+/// received stays in the returned error.
 #[derive(Default)]
 pub struct Halt {
     stopped: AtomicBool,
@@ -21,7 +21,7 @@ impl Halt {
     }
 
     pub async fn stopped(&self) {
-        // Đăng ký trước rồi mới xem cờ, để lần bấm nằm giữa hai việc không bị lỡ.
+        // Register before reading the flag, so a press between the two is not missed.
         let pressed = self.wake.notified();
         if !self.is_stopped() {
             pressed.await;

@@ -1,4 +1,4 @@
-//! Proxy đặt trong System Settings của macOS.
+//! The proxy set in macOS System Settings.
 
 use std::{collections::HashMap, process::Command};
 
@@ -16,12 +16,12 @@ pub(super) struct Settings {
     https: Option<(String, u16)>,
     socks: Option<(String, u16)>,
     exceptions: Vec<String>,
-    /// Bỏ qua proxy với tên không có dấu chấm.
+    /// Skip the proxy for names without a dot.
     skip_simple_names: bool,
 }
 
 impl Settings {
-    /// Gọi `scutil` có sẵn của macOS: API tương ứng của hệ điều hành cần code unsafe để đọc.
+    /// Runs the `scutil` that ships with macOS: the matching system API needs unsafe code to read.
     pub fn read() -> Self {
         let output = Command::new("/usr/sbin/scutil").arg("--proxy").output();
         output.map_or_else(
@@ -76,7 +76,7 @@ impl Settings {
         };
         let (kind, (host, port)) = match (direct, &self.socks) {
             (Some(server), _) => (ProxyKind::Http, server),
-            // macOS để proxy SOCKS tự phân giải tên miền.
+            // macOS lets a SOCKS proxy resolve names itself.
             (None, Some(server)) => (ProxyKind::Socks5h, server),
             (None, None) => return None,
         };
@@ -137,7 +137,7 @@ mod tests {
             label(&settings, "http", "a.com").unwrap(),
             "http://10.0.0.1:8080"
         );
-        // Proxy HTTPS đang tắt nên rơi xuống SOCKS.
+        // The HTTPS proxy is off, so this falls through to SOCKS.
         assert_eq!(
             label(&settings, "https", "a.com").unwrap(),
             "socks5h://[fd00::1]:1080"

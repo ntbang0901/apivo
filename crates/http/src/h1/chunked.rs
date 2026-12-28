@@ -5,7 +5,7 @@ use s1post_core::Headers;
 use super::head::{collect, describe, find_end, mask, require_crlf};
 use crate::HttpError;
 
-/// Dòng ghi kích thước có thể kèm phần mở rộng, nhưng dài hơn mức này là có chuyện.
+/// A size line may carry extensions, but one longer than this means something is wrong.
 const MAX_LINE: usize = 16 * 1024;
 const MAX_TRAILERS: usize = 1024 * 1024;
 
@@ -67,7 +67,7 @@ impl Chunked {
                     };
                     if misplaced {
                         return Err(HttpError::protocol(
-                            "đoạn dữ liệu dài hơn kích thước đã ghi",
+                            "a chunk is longer than its declared size",
                             "HPE_INVALID_CHUNK_SIZE",
                         ));
                     }
@@ -92,7 +92,7 @@ impl Chunked {
             }
             None if buf.len() <= MAX_LINE => Ok(None),
             _ => Err(HttpError::protocol(
-                "dòng ghi kích thước đoạn quá dài",
+                "a chunk size line is too long",
                 "HPE_INVALID_CHUNK_SIZE",
             )),
         }
@@ -147,7 +147,5 @@ fn size(line: &[u8]) -> Result<u64, HttpError> {
         .ok()
         .filter(|_| valid)
         .and_then(|digits| u64::from_str_radix(digits, 16).ok())
-        .ok_or_else(|| {
-            HttpError::protocol("kích thước đoạn không hợp lệ", "HPE_INVALID_CHUNK_SIZE")
-        })
+        .ok_or_else(|| HttpError::protocol("invalid chunk size", "HPE_INVALID_CHUNK_SIZE"))
 }

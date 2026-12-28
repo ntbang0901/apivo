@@ -1,4 +1,4 @@
-//! Một lượt request và response trên một stream HTTP/2.
+//! One request and response on an HTTP/2 stream.
 
 mod alert;
 mod reason;
@@ -37,12 +37,12 @@ use crate::{
     trace::Trace,
 };
 
-/// Cửa sổ nhận lớn để tải nhanh cả khi đường truyền có độ trễ cao.
+/// A large receive window keeps downloads fast even on high-latency links.
 const STREAM_WINDOW: u32 = 4 << 20;
 const CONNECTION_WINDOW: u32 = 16 << 20;
 const MAX_HEADERS: u32 = 8 << 20;
 
-/// Bản `clone` dùng chung một kết nối. Bản cuối cùng mất đi thì kết nối đóng.
+/// Clones share one connection. It closes when the last one is gone.
 #[derive(Clone)]
 pub(crate) struct H2 {
     sender: client::SendRequest<Bytes>,
@@ -63,8 +63,8 @@ impl H2 {
         let mut builder = client::Builder::new();
         builder
             .enable_push(false)
-            // Chưa nhận SETTINGS thì chưa biết server cho bao nhiêu stream cùng lúc. Gửi ồ ạt
-            // ngay từ đầu sẽ bị từ chối hàng loạt.
+            // Until SETTINGS arrives, the number of concurrent streams the server allows is unknown.
+            // Flooding it from the start gets them refused in bulk.
             .initial_max_send_streams(1)
             .initial_window_size(STREAM_WINDOW)
             .initial_connection_window_size(CONNECTION_WINDOW)
@@ -74,8 +74,8 @@ impl H2 {
             .handshake::<_, Bytes>(io)
             .await
             .map_err(|error| alert::explain(&alert, failure(error, host, false).error, host))?;
-        // Một tác vụ riêng giữ nhịp cho mọi stream. Lỗi của kết nối tới tay từng stream rồi
-        // nên ở đây không cần báo lại.
+        // A separate task drives every stream. Connection errors already reach each stream, so there
+        // is nothing to report here.
         let driver = tokio::spawn(async move {
             let _ = connection.await;
         });
@@ -100,12 +100,12 @@ impl H2 {
         Arc::ptr_eq(&self.driver, &other.driver)
     }
 
-    /// Ngoài bản trong kho còn ai giữ kết nối này không.
+    /// Whether anyone besides the pool still holds this connection.
     pub fn is_shared(&self) -> bool {
         Arc::strong_count(&self.driver) > 1
     }
 
-    /// Mở một stream chưa đóng chiều gửi.
+    /// Opens a stream whose sending side is not closed yet.
     pub async fn open(
         &self,
         request: http::Request<()>,
@@ -142,7 +142,7 @@ impl H2 {
         let exchanged = poll_fn(|cx| {
             if active && let Poll::Ready(result) = sending.as_mut().poll(cx) {
                 active = false;
-                // Server không nhận nữa (None) thì cứ đọc tiếp: nó có thể đã trả lời xong.
+                // The server takes no more (None), so keep reading: it may already have finished answering.
                 if let Err(Some(error)) = result {
                     return Poll::Ready(Err(Failure::give_up(error)));
                 }
@@ -236,7 +236,7 @@ async fn receive(
     let reading = read_body(&mut body, host, trace);
     match skim {
         None => reading.await,
-        // Bỏ dở thì chỉ stream này bị hủy, kết nối vẫn dùng tiếp được.
+        // Abandoning it cancels only this stream; the connection stays usable.
         Some(skim) => {
             skim.whole(reading).await;
             Ok(())
@@ -267,7 +267,7 @@ async fn read_body(body: &mut RecvStream, host: &str, trace: &Trace) -> Result<(
     end(trace).map_err(Failure::give_up)
 }
 
-/// Thư viện h2 chỉ báo "sai giao thức" khi body không dài đúng như `Content-Length`.
+/// The h2 library only reports "protocol error" when the body does not match `Content-Length`.
 fn wrong_length(trace: &Trace) -> Option<Failure> {
     let (declared, received) = trace.with(|c| {
         let headers = &c.response.as_ref()?.headers;
@@ -275,8 +275,8 @@ fn wrong_length(trace: &Trace) -> Option<Failure> {
         Some((declared, c.sink.as_ref()?.received()))
     })?;
     (declared != received).then(|| {
-        // Không nêu độ dài thật: thư viện giữ lại đoạn làm lệch nên số đã nhận chưa phải là đủ.
-        let reason = format!("body không dài đúng {declared} byte như Content-Length đã ghi");
+        // The real length is not given: the library holds back the mismatching chunk, so the count so far is partial.
+        let reason = format!("the body is not the {declared} bytes declared by Content-Length");
         Failure::give_up(HttpError::Protocol(tagged(
             &reason,
             "ERR_HTTP2_STREAM_ERROR",

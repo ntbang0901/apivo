@@ -1,5 +1,5 @@
-//! Proxy HTTP và SOCKS nhỏ. Mọi đích đều được nối tới một địa chỉ cho trước, nên test không
-//! bao giờ ra ngoài máy.
+//! Small HTTP and SOCKS proxies. Every target is connected to a given address, so tests never leave
+//! the machine.
 
 use std::{
     net::SocketAddr,
@@ -13,14 +13,14 @@ use tokio::{
 
 use super::{Conn, Server, server};
 
-/// Nối hai đầu, kèm những byte đã lỡ đọc trước.
+/// Joins both ends, along with the bytes already read ahead.
 async fn relay(mut conn: Conn, to: SocketAddr) {
     let mut target = TcpStream::connect(to).await.unwrap();
     target.write_all(&conn.buf).await.unwrap();
     let _ = copy_bidirectional(&mut conn.io, &mut target).await;
 }
 
-/// Mở đường hầm khi Proxy-Authorization đúng như mong đợi, không thì 407.
+/// Opens the tunnel when Proxy-Authorization is what was expected, otherwise 407.
 pub async fn tunnel_proxy(to: SocketAddr, authorization: Option<&'static str>) -> Server {
     server(move |mut conn| async move {
         let request = conn.request().await.unwrap();
@@ -37,7 +37,7 @@ pub async fn tunnel_proxy(to: SocketAddr, authorization: Option<&'static str>) -
     .await
 }
 
-/// Những gì client nói với proxy SOCKS: đăng nhập, rồi loại địa chỉ, địa chỉ và cổng.
+/// What the client told the SOCKS proxy: the login, then the address type, address and port.
 pub type Heard = Arc<Mutex<Vec<String>>>;
 
 pub async fn socks_proxy(
@@ -110,12 +110,12 @@ async fn socks5(
         1 => format!("v4 {:?}", conn.take(4).await?),
         3 => format!("name {}", text(conn).await?),
         4 => format!("v6 {:?}", conn.take(16).await?),
-        other => panic!("loại địa chỉ lạ {other}"),
+        other => panic!("unknown address type {other}"),
     };
     let port = conn.take(2).await?;
     let port = u16::from_be_bytes([port[0], port[1]]);
     log.lock().unwrap().push(format!("{host} {port}"));
-    // Trả địa chỉ dạng tên miền: độ dài thay đổi, dễ đọc sai nhất.
+    // Return the address as a host name: its length varies, the easiest to read wrong.
     conn.send([&[5, refuse, 0, 3, 5][..], b"proxy", &[0, 80]].concat())
         .await;
     (refuse == 0).then_some(())

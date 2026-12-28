@@ -1,4 +1,4 @@
-//! Giải nén nhìn từ phía người gọi: body, số byte, observer và bom nén.
+//! Decompression as seen by the caller: body, byte counts, observer and decompression bombs.
 
 mod common;
 
@@ -50,21 +50,21 @@ async fn layers_are_undone_and_both_sizes_are_known() {
         assert_eq!(
             response.headers.get("content-encoding"),
             Some(encoding),
-            "header giữ nguyên"
+            "the headers are unchanged"
         );
     }
 }
 
 #[tokio::test]
 async fn lying_about_compression_shows_the_raw_bytes() {
-    // Chưa bung ra được chữ nào.
+    // Nothing could be decompressed yet.
     let cut = gzip(b"hello hello hello")[..10].to_vec();
     let rar = b"Rar! not a known encoding".to_vec();
     for (encoding, body) in [
         ("gzip", b"{\"plain\":1}".to_vec()),
         ("gzip", cut),
         ("br", b"plain".to_vec()),
-        // Đọc như deflate thô thì bung ra rác cho tới hết mà không gặp lỗi nào.
+        // Read as raw deflate, it turns into garbage all the way without ever failing.
         (
             "deflate",
             "{\"lời\":\"xin chào\",\"list\":[\"lặp lại\"]}".into(),
@@ -77,7 +77,7 @@ async fn lying_about_compression_shows_the_raw_bytes() {
         assert_eq!(exchange.response().body, body, "{encoding}");
         let reason = exchange.response().decode_error.clone().unwrap();
         assert!(reason.contains(encoding), "{reason}");
-        // Body hỏng không làm hỏng kết nối.
+        // A broken body does not break the connection.
         send(&client, get(&server.url("/"))).await;
         assert_eq!(server.accepted(), 1);
     }
@@ -112,7 +112,7 @@ async fn too_many_layers_are_left_alone() {
     let exchange = send(&client(), get(&server.url("/"))).await;
     assert_eq!(exchange.response().body, "hello");
     let reason = exchange.response().decode_error.clone().unwrap();
-    assert!(reason.contains("8 lớp"), "{reason}");
+    assert!(reason.contains("8 layers"), "{reason}");
 
     let packed = (0..8).fold(b"hello".to_vec(), |data, _| gzip(&data));
     let server = always(encoded(&list(8), &packed)).await;
@@ -197,11 +197,11 @@ async fn compressed_events_are_seen_as_they_arrive() {
     let sending = tokio::spawn(async move { send_with(&client, request, &options).await });
     let mut expected = String::new();
     for event in 0..3 {
-        // Server chỉ gửi sự kiện sau khi sự kiện trước đã tới tay người xem.
+        // The server only sends an event after the previous one reached the viewer.
         expected += &format!("data: {event}\n\n");
         while *watcher.text.lock().unwrap() != expected.as_bytes() {
             let seen = tokio::time::timeout(Duration::from_secs(5), watcher.seen.notified());
-            seen.await.expect("sự kiện bị giữ lại");
+            seen.await.expect("the event was held back");
         }
         next.notify_one();
     }

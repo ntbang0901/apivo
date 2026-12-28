@@ -1,4 +1,4 @@
-//! TLS bằng OpenSSL: kiểm tra chứng chỉ, chọn phiên bản và bộ mã, chứng chỉ client.
+//! TLS with OpenSSL: certificate checks, version and cipher choice, client certificates.
 
 mod asked;
 mod choice;
@@ -35,11 +35,11 @@ use crate::{
 use choice::Choice;
 use identity::Identity;
 
-/// Danh sách mặc định của OpenSSL, trừ các nhóm kháng lượng tử. Khóa của chúng làm lời chào dài
-/// quá một gói TCP, và không ít server cũ thấy vậy thì đóng kết nối, lúc được lúc không.
+/// OpenSSL's default list without the post-quantum groups. Their keys make the ClientHello longer than
+/// one TCP packet, and quite a few old servers then close the connection, now and then.
 const GROUPS: &str = "X25519:P-256:X448:P-384:P-521:ffdhe2048:ffdhe3072";
 
-/// Mọi thứ làm cho hai kết nối TLS khác nhau. Kết nối chỉ được dùng lại khi trùng hết.
+/// Everything that makes two TLS connections differ. A connection is reused only when all of it matches.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub(crate) struct TlsKey {
     choice: Choice,
@@ -94,7 +94,7 @@ impl Tls {
             identities.push((patterns, identity::load(cert)?));
         }
         let key_log = config.key_log.as_ref().map(|path| {
-            // Ai đọc được file này đều giải mã được traffic.
+            // Whoever reads this file can decrypt the traffic.
             let mut options = File::options();
             options.create(true).append(true);
             #[cfg(unix)]
@@ -124,7 +124,7 @@ impl Tls {
         Ok(TlsKey {
             choice: Choice::new(&options.disabled_tls, &options.ciphers)?,
             identity: candidates.position(|(patterns, _)| any_matches(patterns, url)),
-            // Ghim đã nói đúng chứng chỉ nào, nên chuỗi, tên và hạn không còn quyết định gì.
+            // The pin already names the exact certificate, so chain, name and expiry decide nothing.
             verify: options.verify_tls && options.pin.is_none(),
             pin: options.pin,
             server_name: options.server_name.clone(),
@@ -177,7 +177,7 @@ impl Tls {
         }
         let tls = self.clone();
         let (choice, identity) = id.clone();
-        // Lần đầu phải đọc cả kho CA của macOS, mất vài chục mili giây.
+        // The first read of the whole macOS CA store takes some tens of milliseconds.
         let built = tokio::task::spawn_blocking(move || tls.build(&choice, identity)).await;
         let context = built
             .map_err(|e| HttpError::Io(std::io::Error::other(e)))?
@@ -196,7 +196,7 @@ impl Tls {
                 | SslMode::ACCEPT_MOVING_WRITE_BUFFER
                 | SslMode::RELEASE_BUFFERS,
         );
-        // Nhiều server đóng thẳng TCP thay vì chào tạm biệt; độ dài body đã cho biết đủ hay thiếu.
+        // Many servers just close TCP instead of saying goodbye; the body length already tells if it is complete.
         context.set_options(SslOptions::IGNORE_UNEXPECTED_EOF | SslOptions::NO_COMPRESSION);
         context.set_groups_list(GROUPS)?;
         context.set_cert_store(roots::store(&self.extra_ca)?);

@@ -1,4 +1,4 @@
-//! Ghép header `Location` với URL hiện tại (RFC 3986 mục 5.2), mã hóa giống Postman.
+//! Joins the `Location` header with the current URL (RFC 3986 section 5.2), encoding as Postman does.
 
 use s1post_core::WireUrl;
 
@@ -13,7 +13,7 @@ pub(crate) fn resolve(base: &WireUrl, location: &str) -> Result<WireUrl, HttpErr
     let text = location.trim();
     let (text, fragment) = cut(text, '#');
     let (text, query) = cut(text, '?');
-    // Trình duyệt và Postman đều coi \ trong đường dẫn là /.
+    // Browsers and Postman both treat \ in a path as /.
     let text = text.replace('\\', "/");
 
     let (scheme, rest) = match scheme_of(&text) {
@@ -23,7 +23,7 @@ pub(crate) fn resolve(base: &WireUrl, location: &str) -> Result<WireUrl, HttpErr
     if let Some(scheme) = &scheme
         && !matches!(scheme.as_str(), "http" | "https")
     {
-        return bad("trỏ tới giao thức không hỗ trợ", "ERR_INVALID_PROTOCOL");
+        return bad("points to an unsupported protocol", "ERR_INVALID_PROTOCOL");
     }
 
     let mut url = base.clone();
@@ -50,16 +50,16 @@ pub(crate) fn resolve(base: &WireUrl, location: &str) -> Result<WireUrl, HttpErr
                 None | Some("") => None,
                 Some(port) => match port.parse() {
                     Ok(port) => Some(port),
-                    Err(_) => return bad("có cổng không hợp lệ", "ERR_SOCKET_BAD_PORT"),
+                    Err(_) => return bad("has an invalid port", "ERR_SOCKET_BAD_PORT"),
                 },
             };
             if host.is_empty() {
-                return bad("thiếu tên miền", "ERR_INVALID_URL");
+                return bad("has no host name", "ERR_INVALID_URL");
             }
             url.host = match url::Host::parse(host) {
                 Ok(url::Host::Ipv6(ip)) => ip.to_string(),
                 Ok(host) => host.to_string(),
-                Err(_) => return bad("có tên miền không hợp lệ", "ENOTFOUND"),
+                Err(_) => return bad("has an invalid host name", "ENOTFOUND"),
             };
             url.path = if path.is_empty() {
                 "/".into()
@@ -67,7 +67,7 @@ pub(crate) fn resolve(base: &WireUrl, location: &str) -> Result<WireUrl, HttpErr
                 encode(path, IN_PATH)
             };
         }
-        None if scheme.is_some() => return bad("thiếu tên miền", "ERR_INVALID_URL"),
+        None if scheme.is_some() => return bad("has no host name", "ERR_INVALID_URL"),
         None if rest.is_empty() => {
             if query.is_none() {
                 url.query = base.query.clone();
@@ -82,7 +82,7 @@ pub(crate) fn resolve(base: &WireUrl, location: &str) -> Result<WireUrl, HttpErr
     Ok(url)
 }
 
-/// Bỏ phần `tên:mật khẩu@` trước khi đưa vào thông báo lỗi.
+/// Removes the `name:password@` part before it goes into an error message.
 fn without_login(location: &str) -> String {
     let Some(start) = location.find("//").map(|at| at + 2) else {
         return location.to_owned();
@@ -113,13 +113,13 @@ fn scheme_of(text: &str) -> Option<usize> {
     valid.then_some(len)
 }
 
-/// Ký tự phải mã hóa ở từng chỗ, ngoài dấu cách, ký tự điều khiển và chữ ngoài ASCII. Lấy theo
-/// Postman, vì server có thể so đường dẫn từng ký tự hoặc ký tên trên URL.
+/// Characters to encode in each position, besides spaces, control characters and non-ASCII. Taken
+/// from Postman, because a server may compare the path byte for byte or verify a signature of the URL.
 const IN_PATH: &[u8] = b"\"<>`{}";
 const IN_QUERY: &[u8] = b"\"<>'";
 const IN_LOGIN: &[u8] = b"\"'<>\\^`{|}";
 
-/// `%xx` có sẵn và cả `%` lẻ được giữ nguyên.
+/// Existing `%xx` and lone `%` are left as they are.
 fn encode(text: &str, special: &[u8]) -> String {
     let mut out = String::with_capacity(text.len());
     for byte in text.bytes() {
@@ -192,8 +192,9 @@ mod tests {
         resolve(&base(), location).map_or_else(|e| e.to_string(), |url| url.to_string())
     }
 
-    /// Giống Postman, trừ hai chỗ. Postman đọc header theo Latin-1 nên chữ ngoài ASCII bị mã hóa
-    /// hai lần và tới sai nơi. Nó cũng gửi nguyên `./` và `../`, còn ở đây gộp theo RFC 3986.
+    /// The same as Postman except in two places. Postman reads headers as Latin-1, so non-ASCII text is
+    /// encoded twice and goes to the wrong place. It also sends `./` and `../` as is; here they are
+    /// resolved per RFC 3986.
     #[test]
     fn relative_and_absolute_forms() {
         for (location, expected) in [

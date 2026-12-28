@@ -1,4 +1,4 @@
-//! Kết nối cũ chết ngay lúc gửi: khi nào được tự gửi lại, khi nào phải báo lỗi.
+//! An old connection dies right at send time: when to resend automatically, and when to report the error.
 
 mod common;
 
@@ -15,7 +15,7 @@ use s1post_core::Request;
 use s1post_http::{Client, ClientConfig, HttpError, SendOptions, VersionChoice};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
-/// Kết nối đầu trả lời một lần, nhận trọn request thứ hai rồi đóng mà không nói gì.
+/// The first connection answers once, takes the whole second request and closes without a word.
 async fn reads_then_dies(mut conn: Conn) {
     conn.request().await;
     conn.send(OK).await;
@@ -26,7 +26,7 @@ async fn reads_then_dies(mut conn: Conn) {
     }
 }
 
-/// Đóng bằng RST thay vì FIN, như server đặt SO_LINGER bằng 0 hoặc một số tường lửa.
+/// Closes with an RST instead of a FIN, like a server with SO_LINGER at 0 or some firewalls.
 async fn server_that_cuts() -> Server {
     let abrupt = |io: tokio::net::TcpStream| async {
         io.set_zero_linger().unwrap();
@@ -100,11 +100,11 @@ async fn harmless_request_is_sent_again() {
     }
 }
 
-/// Kết nối đầu đóng khi request thứ hai còn đang bay tới.
+/// The first connection closes while the second request is still in flight.
 ///
-/// Trên cùng một máy thì gói tin đi quá nhanh để hai việc này trùng nhau, nên server giả vờ:
-/// đóng chiều gửi ngay khi thấy byte đầu tiên, rồi đợi như thể đường truyền có độ trễ. Nó không
-/// đọc nốt nên hệ điều hành trả lời bằng RST, y như khi dữ liệu tới một kết nối đã đóng.
+/// On one machine packets travel too fast for the two to overlap, so the server fakes it: it closes its
+/// sending side on the first byte, then waits as if the line had latency. It does not read the rest, so
+/// the operating system answers with an RST, just as when data reaches a closed connection.
 async fn closes_too_early(mut conn: Conn) {
     if conn.index > 0 {
         return replies(conn).await;
@@ -138,7 +138,7 @@ async fn post_that_came_too_late_is_sent_again() {
     }
 }
 
-/// Một frame HTTP/2 viết tay, để server làm được những việc mà crate h2 không cho làm.
+/// A hand-written HTTP/2 frame, so the server can do what the h2 crate does not allow.
 fn frame(kind: u8, flags: u8, stream: u32, payload: &[u8]) -> Vec<u8> {
     let mut out = (payload.len() as u32).to_be_bytes()[1..].to_vec();
     out.extend([kind, flags]);
@@ -154,7 +154,7 @@ const END_STREAM: u8 = 1;
 const END_HEADERS: u8 = 4;
 const ACK: u8 = 1;
 
-/// Đọc tới khi client gửi trọn request trên stream này. Trả về false khi kết nối đóng trước.
+/// Reads until the client has sent the whole request on this stream. Returns false if the connection closes first.
 async fn whole_stream(conn: &mut Conn, stream: u32) -> bool {
     loop {
         let Some(head) = conn.take(9).await else {
@@ -171,7 +171,7 @@ async fn whole_stream(conn: &mut Conn, stream: u32) -> bool {
     }
 }
 
-/// Server HTTP/2 trả lời request đầu, nhận trọn request thứ hai rồi gửi goodbye và đóng.
+/// An HTTP/2 server that answers the first request, takes the whole second one, then sends goodbye and closes.
 async fn h2_that_dies(goodbye: Vec<u8>) -> (Server, Arc<AtomicUsize>) {
     let count = Arc::new(AtomicUsize::new(0));
     let counter = count.clone();
@@ -189,7 +189,7 @@ async fn h2_that_dies(goodbye: Vec<u8>) -> (Server, Arc<AtomicUsize>) {
                 if conn.index == 0 && stream == 3 {
                     return conn.send(&goodbye).await;
                 }
-                // 0x88 là ":status: 200" trong bảng có sẵn của HPACK.
+                // 0x88 is ":status: 200" in the HPACK static table.
                 let answer = frame(HEADERS, END_STREAM | END_HEADERS, stream, &[0x88]);
                 conn.send(answer).await;
             }

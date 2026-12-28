@@ -1,5 +1,5 @@
-//! Mẫu URL cho chứng chỉ client và proxy, cùng cú pháp với Postman (`https://*.example.com:443/*`)
-//! nhưng dễ tính hơn: thiếu scheme, cổng hay đường dẫn đều được.
+//! URL patterns for client certificates and proxies, in Postman's syntax (`https://*.example.com:443/*`)
+//! but more lenient: the scheme, port and path are all optional.
 
 use s1post_core::WireUrl;
 
@@ -24,7 +24,7 @@ enum Schemes {
 #[derive(Clone, Copy, Debug)]
 enum Port {
     Any,
-    /// Cổng mặc định của scheme.
+    /// The default port of the scheme.
     Default,
     Exact(u16),
     Never,
@@ -82,7 +82,7 @@ impl Pattern {
     }
 }
 
-/// Danh sách rỗng nghĩa là mọi URL.
+/// An empty list means every URL.
 pub(crate) fn any_matches(patterns: &[Pattern], url: &WireUrl) -> bool {
     patterns.is_empty() || patterns.iter().any(|p| p.matches(url))
 }
@@ -101,7 +101,7 @@ fn schemes(text: Option<&str>) -> Schemes {
     }
 }
 
-/// Tách cổng, không nhầm với dấu hai chấm của IPv6.
+/// Splits off the port without mistaking the colons of IPv6 for it.
 pub(crate) fn split_port(authority: &str) -> (&str, Option<&str>) {
     match authority.rsplit_once(':') {
         Some((host, port)) if host.ends_with(']') || !host.contains(':') => (host, Some(port)),
@@ -109,7 +109,7 @@ pub(crate) fn split_port(authority: &str) -> (&str, Option<&str>) {
     }
 }
 
-/// `*.example.com` khớp cả `example.com`, giống Postman.
+/// `*.example.com` also matches `example.com`, as in Postman.
 pub(crate) fn host_matches(pattern: &str, host: &str) -> bool {
     let host = normalize(host);
     glob(pattern, &host)
@@ -118,7 +118,7 @@ pub(crate) fn host_matches(pattern: &str, host: &str) -> bool {
             .is_some_and(|rest| glob(rest, &host))
 }
 
-/// So khớp với `*` là chuỗi bất kỳ. Không đệ quy nên mẫu nhiều dấu `*` vẫn nhanh.
+/// Matches with `*` as any string. Not recursive, so patterns with many `*` stay fast.
 fn glob(pattern: &str, text: &str) -> bool {
     let mut parts = pattern.split('*');
     let first = parts.next().unwrap_or_default();
@@ -157,7 +157,7 @@ mod tests {
         }
     }
 
-    /// Cột kết quả lấy từ Postman (`UrlMatchPattern.test`).
+    /// The result column comes from Postman (`UrlMatchPattern.test`).
     #[test]
     fn agrees_with_postman_on_its_own_patterns() {
         let urls = [

@@ -7,7 +7,7 @@ use crate::{
     proxy::Chooser, redirect, tls::Tls, trace::Trace,
 };
 
-/// Dùng chung được giữa nhiều luồng; bản `clone` dùng chung kết nối.
+/// Safe to share between threads; a `clone` shares the connections.
 #[derive(Clone)]
 pub struct Client {
     pub(crate) inner: Arc<Inner>,
@@ -22,7 +22,7 @@ pub(crate) struct Inner {
 }
 
 impl Client {
-    /// Báo lỗi ngay khi file chứng chỉ không đọc được, thay vì đợi tới lúc gửi.
+    /// Fails right away when a certificate file cannot be read, instead of at send time.
     pub fn new(config: ClientConfig) -> Result<Self, HttpError> {
         let inner = Inner {
             tls: Arc::new(Tls::new(&config)?),
@@ -36,7 +36,7 @@ impl Client {
         })
     }
 
-    /// Client giống hệt nhưng có kho cookie và kết nối riêng.
+    /// An identical client with its own cookie jar and connections.
     #[must_use]
     pub fn with_cookies(&self, cookies: Arc<dyn CookieStore>) -> Self {
         let Inner {
@@ -56,11 +56,11 @@ impl Client {
         }
     }
 
-    /// Gửi một request và theo redirect. Hủy bằng cách bỏ future này.
+    /// Sends one request and follows redirects. Cancel by dropping the future.
     ///
-    /// Header đi ra đúng thứ tự và chữ hoa thường như trong `request`. Client chỉ tự thêm
-    /// `Host`, `Content-Length` hoặc `Transfer-Encoding` khi chúng chưa có, và nối cookie trong
-    /// kho vào sau header `Cookie` đã gõ.
+    /// Headers go out in the order and letter case found in `request`. The client only adds `Host`,
+    /// `Content-Length` or `Transfer-Encoding` when they are missing, and appends the jar's cookies
+    /// after the `Cookie` header that was typed.
     pub async fn send(
         &self,
         mut request: Request,
@@ -81,7 +81,7 @@ impl Client {
         let result = match &options.halt {
             None => sending.await,
             Some(halt) => tokio::select! {
-                // Đã nhận xong đúng lúc bấm dừng thì vẫn là trọn vẹn.
+                // Everything had already arrived when stop was pressed, so it is still complete.
                 biased;
                 result = sending => result,
                 () = halt.stopped() => Err(HttpError::Stopped),
@@ -151,7 +151,7 @@ pub(crate) fn pass(
     Ok(())
 }
 
-/// Bỏ cuộc khi không có gì tiến triển suốt `limit`. Tải lâu mà dữ liệu vẫn về đều thì không sao.
+/// Gives up when nothing progresses for `limit`. A long download is fine while data keeps arriving.
 async fn unless_silent(
     limit: Duration,
     trace: &Trace,

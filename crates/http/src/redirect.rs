@@ -6,31 +6,31 @@ use crate::{HttpError, SendOptions, location, prepare::is_form, upgrade};
 
 pub(crate) struct Next {
     pub request: Request,
-    /// Thứ tự header, giữ theo lượt trước như Postman.
+    /// Header order, kept from the previous hop as Postman does.
     pub order: Vec<String>,
-    /// Những gì người dùng gõ mà không được gửi tiếp.
+    /// What the user typed that is not sent on.
     pub warning: Option<String>,
 }
 
-/// Thời gian đợi phần còn lại của body khi sẽ đi tiếp. Đọc hết thì kết nối dùng lại được, nhưng có
-/// server quên ghi độ dài hoặc hứa một body không bao giờ tới.
+/// How long to wait for the rest of a body when moving on anyway. Reading it all lets the connection be
+/// reused, but some servers forget the length or promise a body that never comes.
 const PATIENCE: Duration = Duration::from_millis(200);
 
-/// Dài hơn mức này thì mở kết nối mới còn nhanh hơn đọc nốt.
+/// Past this size, opening a new connection is faster than reading the rest.
 const MOST: u64 = 1 << 20;
 
-/// Cách đọc body của response mà ta sẽ đi theo `Location`: đọc qua loa, hỏng cũng không sao.
+/// How to read the body of a response whose `Location` will be followed: skim it, failure is fine.
 pub(crate) struct Skim(Duration);
 
-/// `None` khi body này là kết quả cuối, phải đọc cho đủ.
+/// `None` when this body is the final result and has to be read completely.
 pub(crate) fn skim(status: u16, headers: &Headers, options: &SendOptions) -> Option<Skim> {
     let followed = options.follow_redirects && target(status, headers).is_some();
-    // Không được để người gửi hết kiên nhẫn trước.
+    // Must not run out of patience before the sender does.
     let limit = options.timeout.map_or(PATIENCE, |limit| limit / 2);
     followed.then(|| Skim(limit.min(PATIENCE)))
 }
 
-/// Giới hạn body, tính cả trường hợp chỉ đọc qua loa.
+/// The body limit, including the case of only skimming.
 pub(crate) fn body_limit(skim: Option<&Skim>, options: &SendOptions) -> Option<u64> {
     match skim {
         Some(_) => Some(options.max_body.unwrap_or(MOST).min(MOST)),
@@ -39,19 +39,19 @@ pub(crate) fn body_limit(skim: Option<&Skim>, options: &SendOptions) -> Option<u
 }
 
 impl Skim {
-    /// Trả về đã đọc hết body chưa.
+    /// Returns whether the body was read to the end.
     pub async fn whole<E>(self, reading: impl Future<Output = Result<(), E>>) -> bool {
         matches!(tokio::time::timeout(self.0, reading).await, Ok(Ok(())))
     }
 }
 
-/// Nơi response này bảo đi tới.
+/// Where this response says to go.
 fn target(status: u16, headers: &Headers) -> Option<&str> {
     let target = headers.get("Location").map(str::trim);
     target.filter(|target| (300..400).contains(&status) && !target.is_empty())
 }
 
-/// Request cho lượt kế tiếp, hoặc `None` khi response này là kết quả cuối.
+/// The request for the next hop, or `None` when this response is the final result.
 pub(crate) fn next(
     request: &Request,
     hop: &Hop,
@@ -63,7 +63,7 @@ pub(crate) fn next(
     let Some(target) = target(response.status, &response.headers) else {
         return Ok(None);
     };
-    // Server WebSocket hay chuyển hướng bằng địa chỉ `ws://`, mà kết nối thì mở như `http://`.
+    // WebSocket servers may redirect to a `ws://` address, and that connection opens like `http://`.
     let target = match &options.upgrade {
         Some(_) => upgrade::http_location(target),
         None => target.into(),
@@ -86,7 +86,7 @@ pub(crate) fn next(
             next.headers.remove(name);
         }
     }
-    // Postman tính lại Host ở mọi lần redirect, kể cả khi vẫn cùng server.
+    // Postman recomputes Host on every redirect, even on the same server.
     let mut recomputed = vec!["Host"];
     let form = is_form(&next.headers)
         .then(|| next.headers.get("Content-Type").map(str::to_owned))
@@ -110,7 +110,7 @@ pub(crate) fn next(
     if options.send_referer_on_redirect {
         let mut from = request.url.clone();
         from.fragment = None;
-        // Giữ cách viết hoa thường mà người dùng đã gõ.
+        // Keep the letter case the user typed.
         let existing = next
             .headers
             .iter()
@@ -121,7 +121,7 @@ pub(crate) fn next(
     if !options.hides("Host") {
         next.headers.push("Host", url.host_header());
     }
-    // Chỉ khi chính Location mang tên đăng nhập, không phải khi nó thừa hưởng từ URL trước.
+    // Only when Location itself carries a login, not when it was inherited from the previous URL.
     let brought = !same_origin || url.username != request.url.username;
     if let Some(user) = &url.username
         && brought
@@ -134,9 +134,9 @@ pub(crate) fn next(
         next.headers.push("Content-Type", kind);
     }
     let warning = (!dropped.is_empty()).then(|| {
-        let names = dropped.join(" và ");
+        let names = dropped.join(" and ");
         format!(
-            "chuyển hướng sang máy khác ({}) nên không gửi kèm {names}",
+            "redirected to another host ({}), so the request was sent without {names}",
             url.origin()
         )
     });
@@ -151,7 +151,7 @@ pub(crate) fn next(
     }))
 }
 
-/// Tên và mật khẩu trong URL đang ở dạng `%xx`.
+/// The name and password in a URL are in `%xx` form.
 fn basic(user: &str, password: Option<&str>) -> String {
     let mut pair = location::percent_decode(user);
     pair.push(b':');

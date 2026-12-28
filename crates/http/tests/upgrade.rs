@@ -1,4 +1,4 @@
-//! Xin đổi giao thức và nhận lại kết nối sau câu trả lời 101.
+//! Asking to switch protocols and getting the connection back after the 101 answer.
 
 mod common;
 
@@ -30,7 +30,7 @@ fn asking(upgrade: &Upgrade) -> SendOptions {
     }
 }
 
-/// Đổi giao thức rồi gửi lại đúng những byte nhận được, sau một lời chào đi liền câu trả lời.
+/// Switches protocols, then echoes the bytes received, after a greeting sent right with the answer.
 async fn switches(mut conn: Conn) {
     if conn.head().await.is_none() {
         return;
@@ -42,9 +42,11 @@ async fn switches(mut conn: Conn) {
     }
 }
 
-/// Đọc lời chào đã tới cùng câu trả lời, rồi gửi một đoạn và đọc lại nó.
+/// Reads the greeting that arrived with the answer, then sends a piece and reads it back.
 async fn talk(upgrade: &Upgrade) {
-    let mut io = upgrade.take().expect("phải có kết nối sau 101");
+    let mut io = upgrade
+        .take()
+        .expect("there must be a connection after 101");
     let mut hello = vec![0; "chào".len()];
     io.read_exact(&mut hello).await.unwrap();
     assert_eq!(hello, "chào".as_bytes());
@@ -180,7 +182,7 @@ async fn tls_with_own_authority_and_client_certificate_stays_on_http1() {
         .cert_store_mut()
         .add_cert(root.cert.clone())
         .unwrap();
-    // Server thích h2 hơn: client mà chào h2 thì không đổi giao thức được nữa.
+    // The server prefers h2: a client offering h2 could no longer switch protocols.
     demanding.set_alpn_select_callback(|_, offered| {
         select_next_proto(b"\x02h2\x08http/1.1", offered).ok_or(AlpnError::NOACK)
     });

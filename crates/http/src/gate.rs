@@ -2,8 +2,8 @@ use std::time::Duration;
 
 use tokio::sync::watch;
 
-/// Thời gian chờ server cho phép gửi body. Server cũ không hiểu `Expect` sẽ im lặng, nên không
-/// được chờ mãi.
+/// How long to wait for the server to allow the body. Old servers that do not understand `Expect`
+/// stay silent, so this cannot wait forever.
 const PATIENCE: Duration = Duration::from_secs(1);
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -13,7 +13,7 @@ enum Signal {
     Stop,
 }
 
-/// Cổng giữ body lại khi có `Expect: 100-continue`. Bên đọc mở cổng, bên ghi chờ.
+/// Holds the body back when there is `Expect: 100-continue`. The reader opens the gate, the writer waits.
 pub(crate) struct Gate(watch::Sender<Signal>);
 
 impl Gate {
@@ -32,7 +32,7 @@ impl Gate {
         });
     }
 
-    /// Server đã trả lời xong mà không cần body.
+    /// The server finished its response without needing the body.
     pub fn refuse(&self) {
         self.0.send_if_modified(|signal| {
             let waiting = *signal == Signal::Wait;
@@ -47,7 +47,7 @@ impl Gate {
         *self.0.borrow() == Signal::Wait
     }
 
-    /// Trả về có được gửi body không.
+    /// Returns whether the body may be sent.
     pub async fn wait(&self) -> bool {
         let mut signal = self.0.subscribe();
         let changed = signal.wait_for(|s| *s != Signal::Wait);

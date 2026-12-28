@@ -1,4 +1,4 @@
-//! Một lượt request và response trên một kết nối HTTP/1.1.
+//! One request and response on an HTTP/1.1 connection.
 
 mod chunked;
 mod framing;
@@ -33,7 +33,7 @@ use crate::{
 };
 use receive::receive;
 
-/// Body nhỏ hơn mức này được ghép vào cùng lần ghi với header, đỡ một gói tin.
+/// Bodies smaller than this go in the same write as the headers, saving a packet.
 const JOIN: usize = 16 * 1024;
 
 pub(crate) struct H1 {
@@ -43,17 +43,17 @@ pub(crate) struct H1 {
 
 pub(crate) struct Job<'a> {
     pub method: &'a str,
-    /// Phần thứ hai của dòng đầu: đường dẫn, hoặc URL đầy đủ khi đi qua proxy.
+    /// The second part of the first line: the path, or the full URL when going through a proxy.
     pub target: &'a str,
     pub outgoing: &'a Outgoing,
     pub body: BodyReader,
     pub options: &'a SendOptions,
     pub host: &'a str,
-    /// Kết nối đứt thì phải tìm hiểu server đã nhận request chưa rồi mới được gửi lại.
+    /// When the connection drops, find out whether the server got the request before resending it.
     pub careful: bool,
 }
 
-/// Dòng đầu và header, đúng từng byte như sẽ gửi.
+/// The first line and headers, byte for byte as they will be sent.
 pub(crate) fn head_bytes(method: &str, target: &str, headers: &Headers) -> Vec<u8> {
     let mut out = format!("{method} {target} HTTP/1.1\r\n").into_bytes();
     for header in headers {
@@ -67,9 +67,9 @@ pub(crate) fn head_bytes(method: &str, target: &str, headers: &Headers) -> Vec<u
 }
 
 enum SendFail {
-    /// Không đọc được body của chính mình: phải bỏ cả request.
+    /// Could not read our own body: the whole request has to be abandoned.
     Source(HttpError),
-    /// Server không nhận nữa. Có thể nó đã trả lời rồi, nên cứ đọc tiếp.
+    /// The server takes no more. It may already have answered, so keep reading.
     Wire,
 }
 
@@ -81,9 +81,9 @@ impl H1 {
         }
     }
 
-    /// Kết nối rảnh còn dùng được không. Có dữ liệu tới lúc đang rảnh cũng là hỏng.
+    /// Whether an idle connection is still usable. Data arriving while idle also means broken.
     pub fn is_idle(&mut self) -> bool {
-        // Đọc thử trước, vì TLS còn gửi những gói không phải dữ liệu, như vé phiên hay đổi khóa.
+        // Try reading first, because TLS also sends packets that are not data, such as session tickets or key updates.
         let mut byte = [0; 1];
         let mut byte = ReadBuf::new(&mut byte);
         let mut cx = Context::from_waker(Waker::noop());
@@ -91,7 +91,7 @@ impl H1 {
         self.buf.is_empty() && read.is_pending()
     }
 
-    /// Trả lại kết nối khi còn dùng tiếp được.
+    /// Returns the connection when it can still be used.
     pub async fn exchange(self, job: Job<'_>, trace: &Trace) -> Result<Option<Self>, Failure> {
         let Self { io, mut buf } = self;
         let (mut reader, mut writer) = tokio::io::split(io);
@@ -114,8 +114,8 @@ impl H1 {
                 trace
             ));
             let mut active = true;
-            // Đọc và ghi cùng lúc: server có thể trả lời trước khi nhận hết body, hoặc vừa
-            // nhận vừa trả, khi đó chỉ ghi mà không đọc thì hai bên cùng kẹt.
+            // Read and write at the same time: the server may answer before it has the whole body, or
+            // answer while receiving, and then only writing without reading deadlocks both sides.
             poll_fn(|cx| {
                 if active && let Poll::Ready(result) = sending.as_mut().poll(cx) {
                     active = false;
@@ -159,22 +159,22 @@ impl H1 {
     }
 }
 
-/// Server ghi Content-Length ngắn hơn body, hoặc gửi body cho một response không được có.
+/// The server declared a Content-Length shorter than the body, or sent a body where none is allowed.
 fn left_over(buf: &[u8], trace: &Trace) -> Option<String> {
-    // Vài server cũ gửi thừa một dòng trống, không đáng nhắc.
+    // Some old servers send one extra blank line, not worth mentioning.
     let extra = !buf.iter().all(|b| matches!(b, b'\r' | b'\n'));
     let status = trace.with(|c| c.response.as_ref().map(|response| response.status));
     (extra && status != Some(101)).then(|| {
         format!(
-            "server gửi thừa ít nhất {} byte sau khi hết body, có thể Content-Length bị sai",
+            "the server sent at least {} extra bytes after the body; Content-Length may be wrong",
             buf.len()
         )
     })
 }
 
 async fn advice(error: &HttpError, io: &BoxIo, careful: bool, trace: &Trace) -> Advice {
-    // RST tới mà không có FIN đi trước thì không nói lên điều gì: server có thể đã nhận và xử lý
-    // xong rồi mới cắt ngang.
+    // An RST without a FIN before it says nothing: the server may have received and processed the
+    // request before cutting the connection.
     let unclear = trace.with(|c| c.heard || c.reset);
     match error {
         HttpError::Closed if careful && !unclear && closed_before_arrival(io.socket()).await => {
@@ -185,7 +185,7 @@ async fn advice(error: &HttpError, io: &BoxIo, careful: bool, trace: &Trace) -> 
     }
 }
 
-/// Trả về đã gửi trọn request chưa.
+/// Returns whether the whole request was sent.
 async fn transmit(
     writer: &mut (impl AsyncWrite + Unpin),
     mut out: Vec<u8>,
@@ -233,7 +233,7 @@ async fn transmit(
     Ok(true)
 }
 
-/// Ghi hết, và ghi nhận mỗi khi phía kia lấy thêm được một phần.
+/// Writes everything, noting each time the other side takes more.
 async fn write_all(
     writer: &mut (impl AsyncWrite + Unpin),
     mut data: &[u8],

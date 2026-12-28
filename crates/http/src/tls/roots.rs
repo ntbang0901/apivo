@@ -9,10 +9,10 @@ use openssl::{
     },
 };
 
-/// Có sẵn trên mọi máy macOS, dùng khi không đọc được Keychain.
+/// Present on every macOS machine, used when the Keychain cannot be read.
 const FALLBACK: &str = "/etc/ssl/cert.pem";
 
-/// CA mà macOS tin, đọc một lần cho cả tiến trình. CA thêm vào Keychain sau đó cần mở lại app.
+/// The CAs macOS trusts, read once per process. CAs added to the Keychain later need an app restart.
 fn system() -> &'static [X509] {
     static ROOTS: OnceLock<Vec<X509>> = OnceLock::new();
     ROOTS.get_or_init(|| {
@@ -31,7 +31,7 @@ fn system() -> &'static [X509] {
 
 pub(super) fn store(extra: &[X509]) -> Result<X509Store, ErrorStack> {
     let mut store = X509StoreBuilder::new()?;
-    // Người dùng thêm CA trung gian, hay chính chứng chỉ của server, thì cũng tin.
+    // Intermediate CAs or even the server certificate added by the user are trusted too.
     store.set_flags(X509VerifyFlags::PARTIAL_CHAIN)?;
     for cert in system().iter().chain(extra) {
         store.add_cert(cert.clone())?;

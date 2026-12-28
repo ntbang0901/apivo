@@ -1,5 +1,5 @@
-//! Một stream HTTP/2 mở hai chiều: gửi thêm trong lúc đang nhận, cho giao thức như gRPC. Khác
-//! [`Client::send`] ở chỗ body không biết trước và response không được gom lại.
+//! An HTTP/2 stream open in both directions: more is sent while receiving, for protocols like gRPC.
+//! Unlike [`Client::send`], the body is not known up front and the response is not collected.
 
 use std::{future::poll_fn, sync::Arc, time::Duration};
 
@@ -23,33 +23,33 @@ pub struct Duplex {
     pub upload: Upload,
     pub download: Download,
     pub connection: Connection,
-    /// Thời gian tra tên, nối TCP và bắt tay TLS. `None` khi dùng lại kết nối có sẵn.
+    /// Time for DNS, TCP and the TLS handshake. `None` when an open connection was reused.
     pub dns: Option<Duration>,
     pub tcp: Option<Duration>,
     pub tls: Option<Duration>,
-    /// Header đã đi, đã đổi sang dạng HTTP/2.
+    /// The headers that went out, already in HTTP/2 form.
     pub headers: Headers,
 }
 
-/// Chiều gửi. Bỏ đi mà chưa [`Upload::finish`] là hủy stream.
+/// The sending side. Dropping it before [`Upload::finish`] cancels the stream.
 pub struct Upload {
     stream: SendStream<Bytes>,
     _keep: H2,
 }
 
-/// Chiều nhận. Bỏ đi giữa chừng là hủy stream, không đóng kết nối chung.
+/// The receiving side. Dropping it early cancels the stream and keeps the shared connection open.
 pub struct Download {
     response: Option<ResponseFuture>,
     body: Option<RecvStream>,
     host: String,
-    /// Số byte đã đưa cho nơi gọi mà chưa trả lại cửa sổ.
+    /// Bytes given to the caller whose window has not been returned yet.
     held: usize,
     keep: H2,
 }
 
 impl Client {
-    /// Gửi phần đầu của `request` qua HTTP/2 và để stream mở. Body của `request` không được gửi:
-    /// gửi bằng [`Upload::send`]. Không cookie, không theo chuyển hướng.
+    /// Sends the head of `request` over HTTP/2 and leaves the stream open. The body of `request` is not
+    /// sent; use [`Upload::send`]. No cookies, no redirects.
     pub async fn open(
         &self,
         mut request: Request,
@@ -90,7 +90,9 @@ impl Client {
         loop {
             let Lease { wire, info } = shared(&self.inner, &route, fresh, &trace).await?;
             let Wire::H2(h2) = wire else {
-                return Err(HttpError::Protocol("server không nói HTTP/2".into()));
+                return Err(HttpError::Protocol(
+                    "the server does not speak HTTP/2".into(),
+                ));
             };
             let (built, headers) = wire::request(&request, &outgoing)?;
             match h2.open(built).await {
@@ -115,7 +117,7 @@ impl Client {
                         headers,
                     });
                 }
-                // Kết nối cũ đã chết mà chưa gửi được gì thì mở lại một lần.
+                // The old connection died before anything was sent, so open a new one once.
                 Err(_) if info.reused && !fresh => {
                     self.inner.pool.forget(&route.key, &h2);
                     fresh = true;
@@ -130,7 +132,7 @@ impl Client {
 }
 
 impl Upload {
-    /// Đợi server cho chỗ rồi gửi. `false` khi server không nhận nữa.
+    /// Waits for the server to make room, then sends. `false` when the server takes no more.
     pub async fn send(&mut self, mut data: Bytes) -> bool {
         while !data.is_empty() {
             self.stream.reserve_capacity(data.len());
@@ -145,9 +147,9 @@ impl Upload {
         true
     }
 
-    /// Báo là phía này đã gửi xong.
+    /// Tells the server this side has finished sending.
     pub fn finish(&mut self) {
-        // Server đã đóng stream thì không còn gì để báo.
+        // The server already closed the stream, so there is nobody to tell.
         let _ = self.stream.send_data(Bytes::new(), true);
     }
 
@@ -157,7 +159,7 @@ impl Upload {
 }
 
 impl Download {
-    /// Mã HTTP và header của response. Gọi một lần, trước [`Download::data`].
+    /// HTTP status and response headers. Call once, before [`Download::data`].
     pub async fn head(&mut self) -> Result<(u16, Headers), HttpError> {
         let response = self.response.take().ok_or(HttpError::Closed)?;
         let (head, body) = response
@@ -168,8 +170,8 @@ impl Download {
         Ok((head.status.as_u16(), wire::collect(&head.headers)))
     }
 
-    /// Đoạn kế tiếp; `None` khi server đã gửi hết body. Đoạn trước được tính là xử lý xong lúc này,
-    /// nên server gửi nhanh hơn nơi gọi đọc thì phải đợi.
+    /// The next chunk; `None` once the server has sent the whole body. The previous chunk counts as
+    /// handled at this point, so a server that sends faster than the caller reads has to wait.
     pub async fn data(&mut self) -> Result<Option<Bytes>, HttpError> {
         let Some(body) = self.body.as_mut() else {
             return Err(HttpError::Closed);
@@ -184,7 +186,7 @@ impl Download {
         Ok(Some(data))
     }
 
-    /// Gọi sau khi [`Download::data`] trả `None`.
+    /// Call after [`Download::data`] returns `None`.
     pub async fn trailers(&mut self) -> Result<Headers, HttpError> {
         let Some(body) = self.body.as_mut() else {
             return Ok(Headers::new());

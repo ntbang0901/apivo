@@ -8,13 +8,13 @@ use crate::{
     decode::{DecodeFail, Decoder},
 };
 
-/// Phần thừa cho dữ liệu nén lớn hơn dữ liệu gốc, chuyện thường gặp với body nhỏ.
+/// Slack for compressed data larger than the original, common with small bodies.
 const RAW_SLACK: u64 = 64 * 1024;
 
-/// Nơi nhận body: giải nén, kiểm tra giới hạn, báo cho observer, rồi giữ lại.
+/// Where the body goes: decompressed, checked against the limit, shown to the observer, then kept.
 pub(crate) struct BodySink {
     decoder: Option<Decoder>,
-    /// Byte trên dây, giữ lại phòng khi giải nén hỏng. Rỗng khi body không nén.
+    /// The bytes on the wire, kept in case decompression fails. Empty when the body is not compressed.
     raw: BytesMut,
     body: BytesMut,
     received: u64,
@@ -31,8 +31,8 @@ pub(crate) struct Outcome {
     pub warning: Option<String>,
 }
 
-/// Dữ liệu nén gần như không bao giờ là chữ đọc được. Body thế này là server khai nén mà quên nén,
-/// và vài kiểu nén vẫn bung được nó ra rác.
+/// Compressed data is almost never readable text. A body like that means the server declared compression
+/// and forgot to apply it, and some formats can still "decompress" it into garbage.
 fn is_text(raw: &[u8]) -> bool {
     std::str::from_utf8(raw).is_ok_and(|text| {
         let mut characters = text.chars();
@@ -79,24 +79,26 @@ impl BodySink {
         }
     }
 
-    /// Hết body: kiểm tra dữ liệu nén có trọn vẹn không.
+    /// End of body: check that the compressed data is complete.
     ///
-    /// Có server chỉ đẩy dữ liệu ra mà không ghi phần đuôi. Chữ đã giải nén được vẫn đúng nên
-    /// giữ lại, như trình duyệt và Postman.
+    /// Some servers push the data out and never write the trailer. The text decompressed so far is still
+    /// right, so it is kept, as browsers and Postman do.
     pub fn end(&mut self) -> Result<(), HttpError> {
         match self.decoder.take().map(|decoder| decoder.finish()) {
             Some(Err(reason)) if self.body.is_empty() || is_text(&self.raw) => {
                 self.fall_back_to_raw(reason)
             }
             Some(Err(reason)) => {
-                self.warning = Some(format!("{reason}, chỉ giữ phần giải nén được"));
+                self.warning = Some(format!(
+                    "{reason}; kept only the part that could be decompressed"
+                ));
                 Ok(())
             }
             _ => Ok(()),
         }
     }
 
-    /// Số byte trên dây đã nhận.
+    /// Number of bytes received on the wire.
     pub fn received(&self) -> u64 {
         self.received
     }
@@ -128,7 +130,7 @@ impl BodySink {
         let seen = !std::mem::take(&mut self.body).is_empty();
         let raw = std::mem::take(&mut self.raw);
         if seen {
-            // Observer đã hiện một phần bản giải nén; trộn thêm byte thô vào chỉ làm rối.
+            // The observer already showed part of the decompressed text; mixing raw bytes in only confuses.
             self.observer = None;
         }
         self.accept(&raw)

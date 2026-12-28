@@ -1,6 +1,6 @@
 use crate::HttpError;
 
-/// Lỗi của một lượt gửi, kèm việc nên làm tiếp.
+/// The error of one send, with what to do next.
 pub(crate) struct Failure {
     pub error: HttpError,
     pub advice: Advice,
@@ -16,13 +16,13 @@ impl Failure {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Advice {
     GiveUp,
-    /// Kết nối cũ đã chết trước khi request tới nơi, nên gửi lại là an toàn.
+    /// The old connection died before the request arrived, so sending again is safe.
     Stale,
-    /// Kết nối đứt mà không rõ server đã nhận request chưa. Gửi lại một POST lúc này có thể
-    /// thành đặt hàng hai lần.
+    /// The connection dropped and it is unknown whether the server got the request. Sending a POST
+    /// again now could place an order twice.
     Unknown,
-    /// Server nói rõ là chưa xử lý request này, gửi lại luôn an toàn.
+    /// The server said it did not process this request, so sending again is always safe.
     NotProcessed,
-    /// Server đòi dùng HTTP/1.1 (`HTTP_1_1_REQUIRED`).
+    /// The server requires HTTP/1.1 (`HTTP_1_1_REQUIRED`).
     UseHttp1,
 }

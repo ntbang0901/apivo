@@ -1,4 +1,4 @@
-//! Đọc dòng trạng thái và header của response HTTP/1.x.
+//! Reads the status line and headers of an HTTP/1.x response.
 
 use std::borrow::Cow;
 
@@ -8,8 +8,8 @@ use s1post_core::{Headers, HttpVersion};
 
 use crate::HttpError;
 
-/// Khi người dùng không đặt giới hạn: đủ lớn cho mọi server thật, mà vẫn chặn được luồng
-/// header không bao giờ dứt.
+/// Used when the user sets no limit: large enough for any real server, and still stops a header stream
+/// that never ends.
 const DEFAULT_LIMIT: usize = 8_000_000;
 
 #[derive(Debug)]
@@ -18,14 +18,14 @@ pub(crate) struct Head {
     pub status: u16,
     pub reason: String,
     pub headers: Headers,
-    /// Số byte trên dây, gồm cả dòng trống cuối.
+    /// Number of bytes on the wire, including the final blank line.
     pub len: usize,
 }
 
 pub(crate) struct HeadReader {
     lenient: bool,
     limit: Option<usize>,
-    /// Đã tìm dòng trống tới đây, để khỏi quét lại từ đầu mỗi khi có thêm vài byte.
+    /// The blank line has been searched up to here, so a few more bytes do not rescan from the start.
     scanned: usize,
 }
 
@@ -38,7 +38,7 @@ impl HeadReader {
         }
     }
 
-    /// Lấy phần đầu ra khỏi `buf`. `None` khi chưa về đủ.
+    /// Takes the head out of `buf`. `None` until it has fully arrived.
     pub fn next(&mut self, buf: &mut BytesMut) -> Result<Option<Head>, HttpError> {
         let limit = self.limit.unwrap_or(DEFAULT_LIMIT);
         if self.scanned == 0 {
@@ -61,32 +61,32 @@ impl HeadReader {
     }
 }
 
-/// Báo ngay khi phía kia không nói HTTP, vì server như vậy thường im lặng chờ và ta sẽ đợi mãi.
+/// Fails at once when the other side does not speak HTTP, because such a server often just waits silently.
 fn check_greeting(buf: &[u8]) -> Result<(), HttpError> {
     let start = &buf[blank_lines(buf)..];
     if start.iter().zip(b"HTTP/").all(|(got, want)| got == want) {
         return Ok(());
     }
     let reason = match start {
-        [0x15 | 0x16, 3, ..] => "cổng này dùng TLS, hãy thử lại với https://",
+        [0x15 | 0x16, 3, ..] => "this port uses TLS; try https://",
         [0x15 | 0x16] => return Ok(()),
         [0, 0, _, 4, ..] => {
-            "cổng này chỉ nói HTTP/2 không mã hóa, muốn gửi thì phải ép dùng HTTP/2 (--http 2)"
+            "this port only speaks unencrypted HTTP/2; force HTTP/2 to send to it (--http 2)"
         }
         [0, ..] if start.len() < 4 => return Ok(()),
-        _ => "phía kia không nói HTTP",
+        _ => "the other side does not speak HTTP",
     };
     Err(HttpError::protocol(reason, "HPE_INVALID_CONSTANT"))
 }
 
-/// Server cũ hay gửi thừa dòng trống sau response trước đó.
+/// Old servers often send an extra blank line after the previous response.
 fn blank_lines(buf: &[u8]) -> usize {
     buf.iter()
         .position(|b| !matches!(b, b'\r' | b'\n'))
         .unwrap_or(buf.len())
 }
 
-/// Vị trí ngay sau dòng trống kết thúc header.
+/// The position right after the blank line that ends the headers.
 pub(super) fn find_end(buf: &[u8], from: usize) -> Option<usize> {
     let from = from.max(blank_lines(buf));
     let rest = buf.get(from..)?;
@@ -135,7 +135,7 @@ fn parse(raw: &[u8], lenient: bool) -> Result<Head, HttpError> {
     }
 }
 
-/// httparse bỏ phần chữ khi có ký tự ngoài ASCII, nên phải tự lấy.
+/// httparse drops the reason phrase when it has non-ASCII characters, so it is read here.
 fn reason(raw: &[u8]) -> String {
     let start = &raw[blank_lines(raw)..];
     let line = start.split(|b| *b == b'\n').next().unwrap_or_default();
@@ -145,8 +145,8 @@ fn reason(raw: &[u8]) -> String {
     text(rest.get(3..).unwrap_or_default().trim_ascii())
 }
 
-/// httparse luôn từ chối ký tự điều khiển trong giá trị header. Khi được phép nới lỏng thì đưa cho nó
-/// bản đã thay bằng byte nó nhận, rồi `collect` lấy lại byte thật theo vị trí.
+/// httparse always rejects control characters in header values. When leniency is allowed, it gets a copy
+/// with them replaced by a byte it accepts, and `collect` takes the real bytes back by position.
 pub(super) fn mask(raw: &[u8], lenient: bool) -> Cow<'_, [u8]> {
     let is_control = |b: &u8| b.is_ascii_control() && !matches!(b, b'\t' | b'\r' | b'\n' | 0);
     if !lenient || !raw.iter().any(is_control) {
@@ -156,7 +156,7 @@ pub(super) fn mask(raw: &[u8], lenient: bool) -> Cow<'_, [u8]> {
     raw.iter().map(swap).collect()
 }
 
-/// `parsed` trỏ vào `masked`, bản cùng độ dài với `raw`.
+/// `parsed` points into `masked`, which has the same length as `raw`.
 pub(super) fn collect(parsed: &[httparse::Header<'_>], masked: &[u8], raw: &[u8]) -> Headers {
     let mut headers = Headers::new();
     for header in parsed {
@@ -167,7 +167,7 @@ pub(super) fn collect(parsed: &[httparse::Header<'_>], masked: &[u8], raw: &[u8]
     headers
 }
 
-/// Header nhiều dòng kiểu cũ: mỗi chỗ xuống dòng thay bằng một dấu cách (RFC 9112 mục 5.2).
+/// Old-style folded headers: each line break becomes one space (RFC 9112 section 5.2).
 fn unfold(value: String) -> String {
     if !value.contains('\n') {
         return value;
@@ -176,7 +176,7 @@ fn unfold(value: String) -> String {
     lines.join(" ")
 }
 
-/// UTF-8 nếu đọc được, không thì latin-1 như HTTP đời đầu.
+/// UTF-8 when it decodes, otherwise latin-1 as early HTTP did.
 pub(crate) fn text(bytes: &[u8]) -> String {
     match std::str::from_utf8(bytes) {
         Ok(text) => text.to_owned(),
@@ -189,7 +189,7 @@ pub(super) fn require_crlf(raw: &[u8]) -> Result<(), HttpError> {
     for &byte in &raw[blank_lines(raw)..] {
         if byte == b'\n' && previous != b'\r' {
             return Err(HttpError::protocol(
-                "dòng kết thúc bằng LF thay vì CRLF; bật chế độ chấp nhận response sai chuẩn để đọc",
+                "a line ends with LF instead of CRLF; allow non-standard responses to read it",
                 "HPE_CR_EXPECTED",
             ));
         }
@@ -201,20 +201,20 @@ pub(super) fn require_crlf(raw: &[u8]) -> Result<(), HttpError> {
 pub(super) fn describe(error: Bad) -> HttpError {
     let (reason, code) = match error {
         Bad::HeaderName => (
-            "tên header trong response có ký tự không hợp lệ",
+            "a header name in the response has invalid characters",
             "HPE_INVALID_HEADER_TOKEN",
         ),
         Bad::HeaderValue => (
-            "giá trị header trong response có ký tự không hợp lệ",
+            "a header value in the response has invalid characters",
             "HPE_INVALID_HEADER_TOKEN",
         ),
-        Bad::NewLine => ("xuống dòng sai chỗ trong header", "HPE_CR_EXPECTED"),
+        Bad::NewLine => ("misplaced line break in the headers", "HPE_CR_EXPECTED"),
         Bad::Status => (
-            "mã trạng thái không phải là số có ba chữ số",
+            "the status code is not a three-digit number",
             "HPE_INVALID_STATUS",
         ),
-        Bad::Version => ("phiên bản HTTP lạ", "HPE_INVALID_CONSTANT"),
-        _ => ("dòng trạng thái không hợp lệ", "HPE_INVALID_CONSTANT"),
+        Bad::Version => ("unknown HTTP version", "HPE_INVALID_CONSTANT"),
+        _ => ("invalid status line", "HPE_INVALID_CONSTANT"),
     };
     HttpError::protocol(reason, code)
 }

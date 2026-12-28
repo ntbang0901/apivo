@@ -9,7 +9,7 @@ const BROTLI: &[u8] = &[
     0xd7, 0x74, 0xa0, 0xba, 0xbf, 0x7a, 0x0c, 0x2d, 0x2d, 0x5c, 0x82, 0xb8, 0x0d, 0x97, 0x2a, 0x04,
     0x86, 0x02, 0x01, 0x5a, 0x70, 0xe1, 0x0d,
 ];
-/// 200 MB số 0 nén lại còn vài trăm byte.
+/// 200 MB of zeros compresses to a few hundred bytes.
 const BROTLI_BOMB: &[u8] = &[
     0xcb, 0xff, 0xff, 0x3f, 0xf8, 0x27, 0x00, 0xe2, 0xb1, 0x40, 0x20, 0xf7, 0xfe, 0x8f, 0xff, 0xff,
     0x7f, 0xf0, 0x4f, 0x00, 0xc4, 0x61, 0x11, 0x80, 0xee, 0xfd, 0x1f, 0xff, 0xff, 0xff, 0xe0, 0x9f,
@@ -34,7 +34,7 @@ const BROTLI_BOMB: &[u8] = &[
     0x27, 0x00, 0xe2, 0xb0, 0x00, 0x40, 0xf7, 0xfe, 0x0f,
 ];
 
-/// JSON 101 895 byte có 1500 dòng. Không có bộ nén br bằng Rust ở đây nên dùng file nén sẵn bằng Node.
+/// A 101,895 byte JSON with 1500 lines. There is no br compressor in Rust here, so Node compressed the file beforehand.
 const BROTLI_JSON: &[u8] = include_bytes!("../../tests/fixtures/large.json.br");
 
 fn text() -> Vec<u8> {
@@ -66,10 +66,10 @@ fn zstd(data: &[u8]) -> Vec<u8> {
     out
 }
 
-/// Bung theo từng đoạn dài `step` byte.
+/// Decompresses in pieces of `step` bytes.
 fn decode(coding: &str, data: &[u8], step: usize) -> Result<Vec<u8>, String> {
     let headers = [("Content-Encoding", coding)].into_iter().collect();
-    let mut decoder = Decoder::for_headers(&headers)?.expect("có nén");
+    let mut decoder = Decoder::for_headers(&headers)?.expect("compressed");
     let mut all = vec![];
     for piece in data.chunks(step) {
         let result = decoder.push(piece, &mut |out| {
@@ -98,7 +98,7 @@ fn every_coding_survives_any_chunk_size() {
     ] {
         for step in [1, 2, 3, 7, 1000] {
             let result = decode(coding, &data, step);
-            assert_eq!(result.unwrap(), text(), "{coding} từng {step} byte");
+            assert_eq!(result.unwrap(), text(), "{coding} in steps of {step} bytes");
         }
     }
 }
@@ -122,7 +122,7 @@ fn output_larger_than_the_buffer_comes_out_whole() {
     }
 }
 
-/// JSON không quá dễ nén, để dữ liệu nén dài nhiều đoạn 16 KB như khi đọc từ mạng.
+/// JSON that does not compress too well, so the output spans several 16 KB pieces as when read from the network.
 fn orders(len: usize, seed: u64) -> Vec<u8> {
     let mut random = seed;
     let mut out = b"[".to_vec();
@@ -192,7 +192,7 @@ fn random_bodies_survive_random_chunks() {
             let result = decode(coding, &data, step);
             assert!(
                 result.as_ref() == Ok(&text),
-                "vòng {round}: {coding}, {len} byte, từng {step} byte"
+                "round {round}: {coding}, {len} bytes, in steps of {step} bytes"
             );
         }
     }
@@ -224,12 +224,12 @@ fn corrupt_and_truncated_data_is_reported() {
     };
     assert_eq!(
         decode("gzip", b"not gzip", 8).unwrap_err(),
-        "nội dung không phải gzip"
+        "the content is not gzip"
     );
     assert!(
         decode("gzip", &flip(gzip(&text()), 6), 9)
             .unwrap_err()
-            .contains("mã kiểm tra")
+            .contains("wrong checksum")
     );
     assert!(decode("br", b"\xff\xff\xff\xff", 9).is_err());
     assert!(decode("zstd", b"not zstd", 9).is_err());
@@ -242,12 +242,12 @@ fn corrupt_and_truncated_data_is_reported() {
     ] {
         for cut in [1, 5, data.len() - 1] {
             let error = decode(coding, &data[..cut], 4).unwrap_err();
-            assert!(error.contains("cắt giữa chừng"), "{coding} {cut}: {error}");
+            assert!(error.contains("is cut off"), "{coding} {cut}: {error}");
         }
         assert_eq!(
             decode(coding, b"", 1).unwrap(),
             b"",
-            "body rỗng không phải là lỗi"
+            "an empty body is not an error"
         );
     }
 }
@@ -263,7 +263,7 @@ fn unknown_coding_and_plain_bodies() {
     assert!(Decoder::for_headers(&chunked).unwrap().is_none());
 }
 
-/// Bom nén phải dừng ngay khi bên nhận từ chối, không bung hết rồi mới kiểm tra.
+/// A decompression bomb must stop as soon as the receiver refuses, not expand fully and then check.
 #[test]
 fn bomb_stops_as_soon_as_the_receiver_refuses() {
     let headers = [("Content-Encoding", "br")].into_iter().collect();

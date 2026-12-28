@@ -1,4 +1,4 @@
-//! HTTP/2 qua TLS và h2c, nói chuyện với server của crate h2.
+//! HTTP/2 over TLS and h2c, talking to a server built with the h2 crate.
 
 mod common;
 
@@ -33,7 +33,7 @@ async fn accept(conn: Conn) -> Option<H2Server> {
         .ok()
 }
 
-/// Chạy mỗi stream trong một tác vụ riêng cho tới khi kết nối đóng.
+/// Runs each stream in its own task until the connection closes.
 async fn serve<F, Fut>(mut connection: H2Server, handler: F)
 where
     F: Fn(Incoming, SendResponse<Bytes>) -> Fut,
@@ -86,7 +86,7 @@ async fn read_all(mut body: RecvStream) -> Vec<u8> {
     all
 }
 
-/// Gửi lại đúng body đã nhận, tôn trọng cửa sổ của client.
+/// Echoes the body it received, respecting the client's window.
 async fn echo(request: Incoming, mut respond: SendResponse<Bytes>) {
     let mut body = Bytes::from(read_all(request.into_body()).await);
     let mut stream = respond.send_response(reply(200), body.is_empty()).unwrap();
@@ -249,11 +249,12 @@ async fn version_choice_decides_what_is_offered() {
     assert_eq!(exchange.response().version, HttpVersion::Http11);
     let error = fail(&s.client, get(&old.https("localhost", "/")), &http2()).await;
     assert!(
-        error.to_string().contains("không hỗ trợ HTTP/2") || matches!(error, HttpError::Tls { .. }),
+        error.to_string().contains("does not support HTTP/2")
+            || matches!(error, HttpError::Tls { .. }),
         "{error}"
     );
 
-    // Server hỗ trợ cả hai mà người dùng chọn HTTP/1.1.
+    // The server supports both and the user picks HTTP/1.1.
     let both = tls_server(
         offering(acceptor(&s.identity, &[]), b"\x02h2\x08http/1.1"),
         replies,
@@ -263,7 +264,7 @@ async fn version_choice_decides_what_is_offered() {
         version: VersionChoice::Http1,
         ..options()
     };
-    // Kết nối ghim để xác thực NTLM, thứ không chạy được trên HTTP/2.
+    // A pinned connection for NTLM authentication, which cannot run over HTTP/2.
     let pinned = SendOptions {
         connection: ConnectionUse::Pinned(1),
         ..options()
@@ -360,7 +361,7 @@ async fn simultaneous_requests_share_one_connection() {
     assert_eq!((server.accepted(), reused), (1, 19));
 }
 
-/// Server chỉ cho vài stream cùng lúc, và nói điều đó sau khi client đã sẵn sàng gửi ồ ạt.
+/// The server allows only a few concurrent streams, and says so after the client is ready to flood it.
 #[tokio::test]
 async fn burst_stays_within_the_stream_limit() {
     for (limit, says_goodbye) in [(1, false), (5, false), (5, true), (100, true)] {
@@ -390,8 +391,8 @@ async fn burst_stays_within_the_stream_limit() {
                 let (client, body) = (client.clone(), format!("{n}").repeat(2000));
                 let mut request = post(&server.url("/"), body.clone());
                 if says_goodbye {
-                    // Server đóng kết nối quá sớm thì lời tạm biệt có thể mất trên đường, khi đó
-                    // chỉ request làm lại được mới tự gửi lại.
+                    // If the server closes the connection too early, the goodbye may get lost on the way, and then
+                    // only requests that are safe to repeat are resent.
                     request.method = "PUT".into();
                 }
                 tokio::spawn(async move {
@@ -416,7 +417,7 @@ async fn burst_stays_within_the_stream_limit() {
 
 #[tokio::test]
 async fn goodbye_from_the_server_moves_to_a_new_connection() {
-    // Server chào tạm biệt sau mỗi request: request sau phải đi kết nối mới, không được hỏng.
+    // The server says goodbye after every request: the next one must use a new connection, not fail.
     let server = server(|conn| async move {
         let mut connection = accept(conn).await.unwrap();
         if let Some(Ok((_, respond))) = connection.accept().await {
@@ -483,7 +484,7 @@ async fn reset_stream_fails_alone() {
     let client = client();
     let error = fail(&client, post(&server.url("/reset"), "x"), &http2()).await;
     assert!(
-        matches!(&error, HttpError::Protocol(r) if r.contains("hủy stream")),
+        matches!(&error, HttpError::Protocol(r) if r.contains("reset the HTTP/2 stream")),
         "{error:?}"
     );
     assert_eq!(error.code(), "ERR_HTTP2_STREAM_ERROR");
@@ -494,7 +495,7 @@ async fn reset_stream_fails_alone() {
     send_with(&client, get(&server.url("/")), &http2())
         .await
         .unwrap();
-    assert_eq!(server.accepted(), 1, "kết nối vẫn dùng tiếp");
+    assert_eq!(server.accepted(), 1, "the connection is still in use");
 }
 
 #[tokio::test]
@@ -516,7 +517,7 @@ async fn unfinished_body_does_not_hold_up_a_redirect() {
         .unwrap();
     assert_eq!(exchange.response().body, "ok");
     assert!(started.elapsed() < Duration::from_secs(1));
-    assert_eq!(server.accepted(), 1, "kết nối vẫn dùng tiếp");
+    assert_eq!(server.accepted(), 1, "the connection is still in use");
 }
 
 #[tokio::test]
@@ -529,7 +530,7 @@ async fn a_body_of_the_wrong_length_is_explained() {
     })
     .await;
     let error = fail(&client(), get(&server.url("/")), &http2()).await;
-    assert!(error.to_string().contains("đúng 9 byte"), "{error}");
+    assert!(error.to_string().contains("the 9 bytes"), "{error}");
     assert_eq!(error.code(), "ERR_HTTP2_STREAM_ERROR");
 }
 
@@ -572,7 +573,7 @@ async fn early_answer_stops_the_upload() {
     let server = h2c(|request, mut respond| async move {
         let mut stream = respond.send_response(reply(413), false).unwrap();
         stream.send_data("too big".into(), true).unwrap();
-        // Bỏ body chưa đọc: h2 gửi RST_STREAM(NO_ERROR) theo đúng chuẩn.
+        // Dropping an unread body: h2 sends RST_STREAM(NO_ERROR), as the standard says.
         drop(request);
     })
     .await;
@@ -611,7 +612,7 @@ async fn trailers_and_expect_work() {
     let exchange = send_with(&client(), request, &http2()).await.unwrap();
     assert!(
         started.elapsed() < Duration::from_millis(900),
-        "phải đi ngay khi có 100"
+        "it must go as soon as the 100 arrives"
     );
     assert_eq!(exchange.response().body, "waited");
     assert_eq!(exchange.response().trailers.get("grpc-status"), Some("0"));
@@ -651,13 +652,13 @@ async fn dropping_one_request_leaves_the_others_and_the_client_leaves_nothing() 
     let client = client();
     let options = http2();
     tokio::select! {
-        _ = client.send(get(&server.url("/hang")), &options) => panic!("server có trả lời đâu"),
+        _ = client.send(get(&server.url("/hang")), &options) => panic!("the server never answers"),
         _ = got.notified() => {}
     }
     let soon = Duration::from_secs(5);
     tokio::time::timeout(soon, reset.notified())
         .await
-        .expect("stream không bị hủy");
+        .expect("the stream was not cancelled");
     send_with(&client, get(&server.url("/")), &http2())
         .await
         .unwrap();
@@ -665,7 +666,7 @@ async fn dropping_one_request_leaves_the_others_and_the_client_leaves_nothing() 
     drop(client);
     tokio::time::timeout(soon, gone.notified())
         .await
-        .expect("kết nối không đóng");
+        .expect("the connection did not close");
     drop(server);
     let deadline = std::time::Instant::now() + soon;
     while tokio::runtime::Handle::current()
@@ -673,7 +674,10 @@ async fn dropping_one_request_leaves_the_others_and_the_client_leaves_nothing() 
         .num_alive_tasks()
         > before
     {
-        assert!(std::time::Instant::now() < deadline, "còn tác vụ sót lại");
+        assert!(
+            std::time::Instant::now() < deadline,
+            "tasks are left behind"
+        );
         tokio::task::yield_now().await;
     }
 }
@@ -693,7 +697,7 @@ async fn demand_for_a_client_certificate_is_named_after_the_handshake() {
     let url = server.https("localhost", "/");
     let error = fail(&client, get(&url), &options()).await;
     assert!(
-        matches!(&error, HttpError::Tls { reason, .. } if reason.contains("chứng chỉ client")),
+        matches!(&error, HttpError::Tls { reason, .. } if reason.contains("client certificate")),
         "{error:?}"
     );
 }

@@ -1,4 +1,4 @@
-//! Đọc response HTTP/1.x, kể cả những kiểu sai chuẩn hay gặp.
+//! Reading HTTP/1.x responses, including the common ways of breaking the standard.
 
 mod common;
 
@@ -234,7 +234,7 @@ async fn broken_answers_are_protocol_errors() {
     }
 }
 
-/// Server không nói HTTP thường im lặng chờ, nên phải báo ngay chứ không đợi hết header.
+/// A server that does not speak HTTP often waits silently, so report it at once instead of waiting for the headers.
 #[tokio::test]
 async fn foreign_greeting_fails_at_once_even_if_the_server_keeps_waiting() {
     let server = server(|mut conn| async move {
@@ -335,15 +335,15 @@ struct Watch(Mutex<Vec<String>>);
 impl Observer for Watch {
     fn on_progress(&self, progress: Progress) {
         self.0.lock().unwrap().push(match progress {
-            Progress::Connecting { to } => format!("tới {to}"),
-            Progress::Sending => "gửi".into(),
+            Progress::Connecting { to } => format!("to {to}"),
+            Progress::Sending => "send".into(),
             Progress::Started { status, headers } => format!("{status} {}", headers.len()),
             Progress::Chunk(bytes) => String::from_utf8_lossy(&bytes).into_owned(),
         });
     }
 }
 
-/// Luồng SSE không bao giờ kết thúc: từng đoạn phải tới tay ngay.
+/// An SSE stream never ends: each piece must arrive at once.
 #[tokio::test]
 async fn observer_sees_chunks_while_the_answer_is_still_open() {
     let (go, wait) = tokio::sync::oneshot::channel::<()>();
@@ -383,8 +383,8 @@ async fn observer_sees_chunks_while_the_answer_is_still_open() {
     assert_eq!(
         *watch.0.lock().unwrap(),
         [
-            &format!("tới {address}"),
-            "gửi",
+            &format!("to {address}"),
+            "send",
             "200 1",
             "data: 1\n\n",
             "data: 2\n\n"
@@ -392,7 +392,7 @@ async fn observer_sees_chunks_while_the_answer_is_still_open() {
     );
 }
 
-/// Cắt cùng một response ở những chỗ bất kỳ thì kết quả không được đổi.
+/// Cutting the same response at arbitrary places must not change the result.
 #[tokio::test]
 async fn any_split_into_tcp_segments_gives_the_same_answer() {
     let chunked = format!(
@@ -443,14 +443,14 @@ async fn any_split_into_tcp_segments_gives_the_same_answer() {
                 .clone();
             assert_eq!(
                 response.body, "Wikipedia in \r\n\r\nchunks.",
-                "lượt {round}"
+                "round {round}"
             );
             assert_eq!(response.trailers.len(), trailers);
         }
         assert_eq!(
             server.accepted(),
             1,
-            "phải đọc hết từng response để dùng lại kết nối"
+            "each response must be read completely to reuse the connection"
         );
     }
 }

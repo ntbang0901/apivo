@@ -1,4 +1,4 @@
-//! Redirect, đối chiếu với kết quả chạy Postman thật.
+//! Redirects, checked against results from running real Postman.
 
 mod common;
 
@@ -12,8 +12,8 @@ use s1post_core::{CookieStore, RefusedCookie, WireUrl};
 use s1post_http::{Client, ClientConfig, HttpError, Observer, Progress, SendOptions};
 use serde::Deserialize;
 
-/// Một ô trong ma trận mã × method × origin × tùy chọn. second là request thứ hai mà server
-/// nhận được từ Postman, đã bỏ các header Postman tự thêm vào mọi request.
+/// One cell of the status × method × origin × option matrix. `second` is the second request the server
+/// got from Postman, without the headers Postman adds to every request.
 #[derive(Deserialize)]
 struct Case {
     code: u16,
@@ -30,8 +30,8 @@ struct Second {
     body: String,
 }
 
-/// Trả lời đường dẫn /r bằng một response cho trước, mọi đường khác bằng 200. PORT trong
-/// response được thay bằng cổng của chính server.
+/// Answers /r with the given response and every other path with 200. PORT in the response is replaced
+/// with the server's own port.
 async fn redirecting(reply: impl Into<String>) -> Server {
     let reply = Arc::new(reply.into());
     server(move |mut conn| {
@@ -142,7 +142,7 @@ async fn which_answers_are_followed() {
     }
 }
 
-/// Server cũ hay quên Content-Length ở 302, hoặc hứa một body rồi không gửi.
+/// Old servers often forget Content-Length on a 302, or promise a body and never send it.
 #[tokio::test]
 async fn an_unfinished_body_does_not_hold_up_the_redirect() {
     for head in [
@@ -280,7 +280,7 @@ async fn login_in_the_url_becomes_a_header_but_never_a_referer() {
         "Basic bmV3OnBAc3M="
     );
 
-    // Vẫn cùng server thì header người dùng tự gõ được giữ, không bị Location thay mất.
+    // Still the same server, so headers typed by the user are kept, not replaced by Location.
     let server = redirecting(to(302, "http://new:pw@127.0.0.1:PORT/t")).await;
     let mut request = get(&server.url("/r"));
     request.headers.push("Authorization", "Mine");
@@ -291,7 +291,7 @@ async fn login_in_the_url_becomes_a_header_but_never_a_referer() {
     );
 }
 
-/// Kho cookie đơn giản nhất: nhớ theo tên miền, không xét đường dẫn hay hạn.
+/// The simplest cookie jar: remembers by host name, ignoring path and expiry.
 #[derive(Default)]
 struct Jar(Mutex<Vec<(String, String)>>);
 
@@ -398,7 +398,7 @@ async fn cookies_count_as_soon_as_the_head_arrives() {
     }
 }
 
-/// Cùng tên miền nhưng sang https hay về http thì vẫn là nơi khác, giống Postman.
+/// The same host over https or back over http is still another place, as in Postman.
 #[tokio::test]
 async fn secrets_stay_home_when_the_scheme_changes() {
     let identity = issue(Spec::default(), None);
@@ -438,7 +438,7 @@ async fn secrets_stay_home_when_the_scheme_changes() {
         let warnings: Vec<_> = exchange.hops().flat_map(|hop| &hop.warnings).collect();
         assert_eq!(warnings.len(), 1, "{warnings:?}");
         assert!(
-            warnings[0].contains("Authorization và Cookie"),
+            warnings[0].contains("Authorization and Cookie"),
             "{warnings:?}"
         );
         assert!(!warnings[0].contains("tok"), "{warnings:?}");

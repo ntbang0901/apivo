@@ -1,4 +1,4 @@
-//! Mở kết nối TCP: tìm địa chỉ rồi thử lần lượt.
+//! Opens TCP connections: resolves the addresses, then tries them in turn.
 
 mod dns;
 mod prefixed;
@@ -17,9 +17,9 @@ pub(crate) use prefixed::Prefixed;
 
 use crate::{HttpError, ResolveOverride, tls, trace::Trace};
 
-/// Kết nối đã mở, có thể đang bọc trong TLS.
+/// An open connection, possibly wrapped in TLS.
 pub(crate) trait Io: AsyncRead + AsyncWrite + Send + Sync + Unpin {
-    /// Socket nằm dưới cùng, để hỏi thẳng hệ điều hành về nó.
+    /// The socket at the bottom, to ask the operating system about it directly.
     fn socket(&self) -> &TcpStream;
 }
 pub(crate) type BoxIo = Box<dyn Io>;
@@ -36,15 +36,15 @@ impl Io for SslStream<BoxIo> {
     }
 }
 
-/// Còn địa chỉ khác để thử thì không đợi một địa chỉ câm quá lâu.
+/// With another address left to try, do not wait long on a silent one.
 const PER_ADDRESS: Duration = Duration::from_secs(3);
-/// Địa chỉ cuối cùng thì đợi lâu hơn, nhưng không theo hệ điều hành: macOS đợi 75 giây, Linux hơn hai
-/// phút mới chịu nói là máy đó không trả lời.
+/// The last address gets longer, but not the system default: macOS waits 75 seconds and Linux more than
+/// two minutes before saying the host does not answer.
 const LAST_ADDRESS: Duration = Duration::from_secs(30);
-/// Đủ cho một vòng đi về tới server ở bên kia trái đất.
+/// Enough for one round trip to a server on the other side of the world.
 const ROUND_TRIP: Duration = Duration::from_millis(500);
 
-/// Tìm địa chỉ, nối tới, và ghi thời gian từng bước vào `trace`.
+/// Resolves, connects, and times each step into `trace`.
 pub(crate) async fn dial(
     host: &str,
     port: u16,
@@ -66,7 +66,7 @@ pub(crate) async fn dial(
         address: address.map_or_else(|| host.to_owned(), |a| a.to_string()),
         source,
     })?;
-    // Request nhỏ phải đi ngay, không đợi gộp gói tin.
+    // Small requests must leave at once, without waiting to be batched.
     stream.set_nodelay(true)?;
     Ok(stream)
 }
@@ -98,11 +98,11 @@ async fn within<T>(
     result.unwrap_or_else(|_| Err(io::ErrorKind::TimedOut.into()))
 }
 
-/// Gọi sau khi server đã đóng kết nối đàng hoàng (FIN): nó đóng trước khi request tới nơi, hay
-/// sau khi nhận?
+/// Call after the server closed the connection cleanly (FIN): did it close before the request arrived,
+/// or after receiving it?
 ///
-/// Nếu đóng trước, máy phía server trả lời dữ liệu tới muộn bằng một gói RST, chậm nhất là sau
-/// một vòng đi về.
+/// If it closed first, the server's machine answers late data with an RST, at most one round trip
+/// later.
 pub(crate) async fn closed_before_arrival(socket: &TcpStream) -> bool {
     let deadline = Instant::now() + ROUND_TRIP;
     loop {
@@ -116,8 +116,8 @@ pub(crate) async fn closed_before_arrival(socket: &TcpStream) -> bool {
     }
 }
 
-/// Phía kia cắt ngang kết nối (RST) thay vì đóng đàng hoàng. Ghi vào kết nối đã bị cắt thì hệ
-/// điều hành báo `BrokenPipe`.
+/// The other side cut the connection (RST) instead of closing it cleanly. Writing to a connection
+/// already cut is reported by the operating system as `BrokenPipe`.
 pub(crate) fn was_reset(error: &io::Error) -> bool {
     use io::ErrorKind as K;
     matches!(
@@ -126,7 +126,7 @@ pub(crate) fn was_reset(error: &io::Error) -> bool {
     )
 }
 
-/// Lỗi khi đọc hoặc ghi trên kết nối đã mở.
+/// Errors while reading or writing on an open connection.
 pub(crate) fn read_error(error: io::Error, host: &str) -> HttpError {
     use io::ErrorKind as K;
     if let Some(reason) = tls::read_failure(&error) {

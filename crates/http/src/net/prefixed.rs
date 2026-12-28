@@ -12,7 +12,7 @@ use tokio::{
 
 use super::{BoxIo, Io};
 
-/// Kết nối mà vài byte đầu đã lỡ được đọc ra: trả chúng lại trước khi đọc tiếp.
+/// A connection whose first bytes were already read: hand them back before reading more.
 pub(crate) struct Prefixed {
     early: Bytes,
     io: BoxIo,

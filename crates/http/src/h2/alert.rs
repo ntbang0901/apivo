@@ -1,5 +1,5 @@
-//! Với TLS 1.3, server từ chối chứng chỉ client sau khi bắt tay xong. Crate `h2` chỉ giữ lại loại
-//! lỗi I/O nên câu của OpenSSL phải được chép lại ngay lúc đọc.
+//! With TLS 1.3, the server rejects a client certificate after the handshake. The `h2` crate only keeps
+//! the kind of an I/O error, so the OpenSSL message has to be copied as it is read.
 
 use std::{
     io,
@@ -12,7 +12,7 @@ use tokio::io::{AsyncRead, AsyncWrite, ReadBuf};
 
 use crate::{HttpError, net::BoxIo, tls};
 
-/// Câu về TLS của lỗi đọc đầu tiên, nếu có.
+/// The TLS message of the first read error, if any.
 pub(super) type Alert = Arc<OnceLock<String>>;
 
 pub(super) struct Watched {
@@ -31,7 +31,7 @@ impl Watched {
     }
 }
 
-/// Kết nối đứt vì server báo lỗi TLS thì nói ra lỗi đó thay cho "đã đóng kết nối".
+/// When the connection dropped because of a TLS alert, report that instead of "connection closed".
 pub(super) fn explain(alert: &Alert, error: HttpError, host: &str) -> HttpError {
     match alert.get() {
         Some(reason) if matches!(error, HttpError::Closed | HttpError::Io(_)) => HttpError::Tls {

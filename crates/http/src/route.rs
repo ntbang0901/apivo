@@ -1,4 +1,4 @@
-//! Đường đi của một lượt gửi: qua proxy nào, TLS ra sao, phiên bản HTTP nào.
+//! The route of one send: through which proxy, with what TLS, over which HTTP version.
 
 use std::time::Instant;
 
@@ -18,9 +18,9 @@ use crate::{
 
 pub(crate) struct Route {
     pub key: Key,
-    /// Có thể ra HTTP/2, nên các request đầu tiên nên đợi nhau để dùng chung kết nối.
+    /// May turn out to be HTTP/2, so the first requests should wait for each other and share a connection.
     pub may_share: bool,
-    /// Tên nơi trả lời thay và dòng đầu của request gửi tới đó.
+    /// The name of whoever answers instead, and the first line of the request sent there.
     pub detour: Option<(String, String)>,
 }
 
@@ -37,12 +37,12 @@ impl Route {
             Some(ProxyOverride::Direct) => None,
             Some(ProxyOverride::Via(rule)) => Some(Proxy::new(rule)),
         };
-        // Chỉ HTTP/1.1 đổi được giao thức, và proxy chuyển tiếp thì không giữ kết nối lại cho ai.
+        // Only HTTP/1.1 can switch protocols, and a forwarding proxy holds no connection for anyone.
         let upgrades = options.upgrade.is_some();
         let alpn = match (options.version, options.connection) {
             _ if upgrades => Alpn::Http1,
             (VersionChoice::Http2 | VersionChoice::Http2Direct, _) => Alpn::Http2,
-            // Xác thực theo kết nối (NTLM) không dùng được trên HTTP/2.
+            // Connection-based authentication (NTLM) does not work over HTTP/2.
             (VersionChoice::Auto, ConnectionUse::Shared) if !http1_only => Alpn::Both,
             _ => Alpn::Http1,
         };
@@ -72,7 +72,7 @@ impl Route {
         })
     }
 
-    /// Đường thẳng bằng HTTP thường tới nơi trả lời thay.
+    /// A straight plain HTTP line to whoever answers instead.
     pub fn direct(detour: &Detour, target: String) -> Self {
         Self {
             key: Key {
@@ -86,7 +86,7 @@ impl Route {
         }
     }
 
-    /// Proxy nhận request và tự gửi tiếp, thay vì mở đường hầm.
+    /// The proxy receives the request and sends it on itself, instead of opening a tunnel.
     pub fn forwarder(&self) -> Option<&Proxy> {
         self.key
             .proxy
@@ -94,13 +94,13 @@ impl Route {
             .filter(|_| self.key.origin.is_none())
     }
 
-    /// `Proxy-Authorization` gõ tay đã nằm trong lệnh CONNECT, không được đi tiếp tới server.
+    /// A hand-typed `Proxy-Authorization` already went in the CONNECT, and must not reach the server.
     pub fn keeps_proxy_login(&self) -> bool {
         let tunnels = |proxy: &Proxy| proxy.kind == ProxyKind::Http;
         self.key.origin.is_some() && self.key.proxy.as_ref().is_some_and(tunnels)
     }
 
-    /// Mở kết nối mới, ghi thời gian từng bước vào `trace`.
+    /// Opens a new connection, timing each step into `trace`.
     pub async fn open(&self, inner: &Inner, trace: &Trace) -> Result<Lease, HttpError> {
         let resolve = &inner.resolve;
         let stream = match (&self.key.proxy, &self.key.origin) {
@@ -108,7 +108,11 @@ impl Route {
                 .await
                 .map_err(|error| via_proxy(error, proxy))?,
             (None, Some((host, port))) => dial(host, *port, resolve, trace).await?,
-            (None, None) => return Err(HttpError::InvalidRequest("không rõ gửi đi đâu".into())),
+            (None, None) => {
+                return Err(HttpError::InvalidRequest(
+                    "there is nowhere to send it".into(),
+                ));
+            }
         };
         let mut info = Connection {
             local: stream.local_addr().ok(),
@@ -125,12 +129,12 @@ impl Route {
             trace.with(|c| c.tcp = Some(c.tcp.unwrap_or_default() + started.elapsed()));
             trace.touch();
             if !early.is_empty() {
-                // HTTP/2 không TLS thì server gửi SETTINGS ngay khi có kết nối. Còn lại client nói
-                // trước, nên byte tới sớm là của proxy tự thêm.
+                // Without TLS, an HTTP/2 server sends SETTINGS as soon as the connection opens. Otherwise
+                // the client speaks first, so bytes that arrive early were added by the proxy.
                 if !self.key.cleartext_h2 {
                     return Err(HttpError::Proxy {
                         proxy: proxy.label(),
-                        reason: "gửi dữ liệu thừa sau khi mở đường hầm".into(),
+                        reason: "it sent extra data after opening the tunnel".into(),
                     });
                 }
                 io = Box::new(Prefixed::new(early, io));
@@ -154,7 +158,8 @@ impl Route {
             if key.alpn == Alpn::Http2 && !multiplexed {
                 trace.with(|c| c.connection = Some(info));
                 return Err(HttpError::Protocol(
-                    "server không hỗ trợ HTTP/2 (không chọn h2 khi bắt tay TLS)".into(),
+                    "the server does not support HTTP/2 (it did not pick h2 in the TLS handshake)"
+                        .into(),
                 ));
             }
         }
@@ -167,7 +172,7 @@ impl Route {
     }
 }
 
-/// Nói rõ là không tới được proxy, để người dùng không đi tìm lỗi ở server.
+/// Says clearly that the proxy was unreachable, so people do not look for the fault in the server.
 fn via_proxy(error: HttpError, proxy: &Proxy) -> HttpError {
     match error {
         HttpError::Connect { source, .. } => HttpError::Connect {

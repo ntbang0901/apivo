@@ -1,4 +1,4 @@
-//! Dùng lại kết nối, tìm địa chỉ, quá giờ và hủy giữa chừng.
+//! Connection reuse, name resolution, timeouts and cancelling midway.
 
 mod common;
 
@@ -24,7 +24,7 @@ async fn second_request_reuses_the_connection_and_says_so() {
         always("HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n2\r\nok\r\n0\r\n\r\n").await;
     let client = client();
     let first = send(&client, get(&server.url("/1"))).await;
-    // Bản clone dùng chung kho kết nối.
+    // A clone shares the connection pool.
     let second = send(&client.clone(), post(&server.url("/2"), "body")).await;
     assert_eq!(server.accepted(), 1);
 
@@ -71,7 +71,7 @@ async fn either_side_can_ask_to_close() {
             ("X", "y"),
             1,
         ),
-        // Server nói sẽ đóng ngay sau một giây, nên không kịp dùng lại an toàn.
+        // The server says it closes in one second, too soon to reuse safely.
         (
             "HTTP/1.1 200 OK\r\nKeep-Alive: timeout=1, max=9\r\nContent-Length: 0\r\n\r\n",
             ("X", "y"),
@@ -82,7 +82,7 @@ async fn either_side_can_ask_to_close() {
             ("X", "y"),
             1,
         ),
-        // Dư byte sau response: không biết chúng thuộc về ai.
+        // Extra bytes after the response: nobody knows who they belong to.
         (
             "HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\njunk",
             ("X", "y"),
@@ -122,8 +122,8 @@ async fn idle_connection_closed_by_the_server_is_replaced() {
     }
 }
 
-/// Nhiều server và proxy gửi 408 rồi mới đóng kết nối rảnh. Nó không phải là câu trả lời cho
-/// request kế tiếp.
+/// Many servers and proxies send 408 before closing an idle connection. It is not the answer to the
+/// next request.
 #[tokio::test]
 async fn notice_sent_to_an_idle_connection_is_not_an_answer() {
     let (idle, noticed) = (Arc::new(Notify::new()), Arc::new(Notify::new()));
@@ -151,13 +151,13 @@ async fn notice_sent_to_an_idle_connection_is_not_an_answer() {
             assert_eq!(exchange.response().status, 200, "{url}");
             idle.notify_one();
             noticed.notified().await;
-            // Phía client không có sự kiện nào cho biết gói tin đã tới nơi.
+            // The client gets no event telling that the packet has arrived.
             tokio::time::sleep(Duration::from_millis(20)).await;
         }
     }
 }
 
-/// Kết nối đầu trả lời một lần, tới request thứ hai thì gửi last rồi đóng.
+/// The first connection answers once; on the second request it sends `last` and closes.
 async fn dies_on_second_request(last: &'static str) -> Server {
     server(move |mut conn| async move {
         conn.request().await;
@@ -171,7 +171,7 @@ async fn dies_on_second_request(last: &'static str) -> Server {
 
 #[tokio::test]
 async fn one_dead_connection_means_the_others_are_not_tried() {
-    // Server khởi động lại thì mọi kết nối rảnh cùng chết. Thử lần lượt từng cái sẽ hết lượt.
+    // When the server restarts, every idle connection dies at once. Trying them one by one would run out of tries.
     let barrier = Arc::new(Barrier::new(6));
     let server = server(move |mut conn| {
         let barrier = barrier.clone();
@@ -214,7 +214,7 @@ async fn request_is_never_repeated_once_the_server_has_spoken() {
             assert_eq!(server.requests().len(), 2, "{method} {last:?}");
         }
     }
-    // Kết nối mới tinh mà server đóng thì có thể nó đã xử lý rồi: cũng không gửi lại.
+    // A brand new connection closed by the server may already have been processed: do not resend either.
     let server = once("").await;
     let error = fail(&client(), post(&server.url("/"), "pay"), &options()).await;
     assert_eq!(error.code(), "ECONNRESET");
@@ -223,7 +223,7 @@ async fn request_is_never_repeated_once_the_server_has_spoken() {
 
 #[tokio::test]
 async fn simultaneous_requests_get_their_own_connections() {
-    // Không request nào được trả lời cho tới khi cả tám cùng tới nơi.
+    // No request is answered until all eight have arrived.
     let barrier = Arc::new(Barrier::new(8));
     let server = server(move |mut conn| {
         let barrier = barrier.clone();
@@ -278,7 +278,7 @@ async fn pinned_requests_share_one_private_connection() {
     assert_eq!(local[2], local[5]);
     assert!(local[0] != local[2] && local[0] != local[3] && local[2] != local[3]);
 
-    // Gửi cùng lúc thì xếp hàng trên kết nối ghim, không mở thêm.
+    // Concurrent sends queue on the pinned connection instead of opening more.
     let sends = (0..5).map(|_| {
         let (client, request) = (client.clone(), get(&server.url("/")));
         let options = pinned(1);
@@ -294,7 +294,7 @@ async fn pinned_requests_share_one_private_connection() {
     assert_eq!(server.accepted(), 3);
 }
 
-/// Server im lặng, báo khi nhận xong request và khi client đóng kết nối.
+/// A silent server that reports when it has the request and when the client closes the connection.
 async fn silent() -> (Server, Arc<Notify>, Arc<Notify>) {
     let (got, gone) = (Arc::new(Notify::new()), Arc::new(Notify::new()));
     let (tell_got, tell_gone) = (got.clone(), gone.clone());
@@ -314,7 +314,7 @@ async fn silent() -> (Server, Arc<Notify>, Arc<Notify>) {
 async fn soon(notify: &Notify) {
     tokio::time::timeout(Duration::from_secs(5), notify.notified())
         .await
-        .expect("kết nối không được đóng");
+        .expect("the connection was not closed");
 }
 
 #[tokio::test]
@@ -326,7 +326,7 @@ async fn dropping_the_future_closes_the_connection() {
         .num_alive_tasks();
     let options = options();
     tokio::select! {
-        _ = client.send(get(&server.url("/")), &options) => panic!("server có trả lời đâu"),
+        _ = client.send(get(&server.url("/")), &options) => panic!("the server never answers"),
         _ = got.notified() => {}
     }
     soon(&gone).await;
@@ -358,7 +358,10 @@ async fn silence_ends_the_send_and_keeps_what_happened() {
     assert!(started.elapsed() >= limit);
     assert!(matches!(error.error, HttpError::Timeout { limit: l, .. } if l == limit));
     assert_eq!(error.error.code(), "ESOCKETTIMEDOUT");
-    assert_eq!(error.to_string(), "server im lặng quá 200 mili giây");
+    assert_eq!(
+        error.to_string(),
+        "the server sent nothing for more than 200 ms"
+    );
     assert_eq!(error.hops.len(), 2);
     assert_eq!(error.hops[0].response.as_ref().unwrap().status, 302);
     let last = &error.hops[1];
@@ -390,7 +393,7 @@ async fn silence_in_the_middle_of_a_body_keeps_the_part_received() {
     assert_eq!(error.hops[0].response.as_ref().unwrap().body, "part");
 }
 
-/// Mỗi khoảng lặng đều ngắn hơn giới hạn, còn cả lần gửi thì lâu hơn nhiều.
+/// Every quiet gap is shorter than the limit, while the whole send takes much longer.
 #[tokio::test]
 async fn a_slow_but_steady_server_is_not_cut_off() {
     const PAUSE: Duration = Duration::from_millis(120);
@@ -449,11 +452,11 @@ async fn a_long_upload_is_not_silence() {
 async fn timeout_before_anything_was_sent_says_so() {
     let (mute, _, _) = silent().await;
     let options = with(|o| o.timeout = Some(Duration::from_millis(150)));
-    // Nối được TCP nhưng server không bắt tay TLS, nên request chưa hề đi.
+    // TCP connects but the server never does the TLS handshake, so the request never left.
     let url = mute.url("/").replace("http:", "https:");
     let error = fail(&client(), get(&url), &options).await;
     assert_eq!(error.code(), "ETIMEDOUT");
-    assert_eq!(error.to_string(), "quá 150 mili giây mà chưa kết nối được");
+    assert_eq!(error.to_string(), "could not connect within 150 ms");
 }
 
 #[tokio::test]
@@ -492,14 +495,14 @@ async fn refused_connection_names_the_address() {
     assert_eq!(
         error.hops.len(),
         1,
-        "console vẫn phải thấy request đã định gửi"
+        "the console must still show the request that was about to be sent"
     );
     assert!(error.hops[0].response.is_none());
 }
 
 #[tokio::test]
 async fn unknown_name_is_a_dns_error() {
-    // Nhãn dài quá 63 ký tự: hệ điều hành từ chối ngay, không hỏi ra mạng.
+    // A label longer than 63 characters: the system rejects it without asking the network.
     let host = "a".repeat(70) + ".test";
     let error = fail(&client(), get(&format!("http://{host}/")), &options()).await;
     assert!(
@@ -548,7 +551,7 @@ async fn overrides_replace_dns_and_are_tried_in_order() {
         address,
     };
     let client = Client::new(ClientConfig {
-        // Không ai nghe ở ::1 trên cổng này nên phải chuyển sang địa chỉ sau.
+        // Nothing listens on ::1 at this port, so it has to move on to the next address.
         resolve: vec![
             rule(Ipv6Addr::LOCALHOST.into()),
             rule(Ipv4Addr::LOCALHOST.into()),
@@ -566,7 +569,7 @@ async fn overrides_replace_dns_and_are_tried_in_order() {
         server.requests()[0].header("host").unwrap(),
         format!("API.test:{port}")
     );
-    // Khác chữ hoa thường vẫn là cùng một server.
+    // Different letter case is still the same server.
     send(&client, get(&format!("http://api.test:{port}/"))).await;
     assert_eq!(server.accepted(), 1);
 }

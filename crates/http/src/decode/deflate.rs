@@ -2,7 +2,7 @@ use flate2::{Decompress, FlushDecompress, Status};
 
 use super::{DecodeFail, Layer, OUT, Output, corrupt, truncated};
 
-/// Bung `data`, trả về số byte đã dùng và luồng nén đã hết chưa.
+/// Inflates `data`; returns the number of bytes used and whether the compressed stream has ended.
 pub(super) fn inflate(
     engine: &mut Decompress,
     data: &[u8],
@@ -15,7 +15,7 @@ pub(super) fn inflate(
         let (before_in, before_out) = (engine.total_in(), engine.total_out());
         let status = engine
             .decompress(&data[used..], &mut buffer, FlushDecompress::None)
-            .map_err(|_| corrupt(format!("dữ liệu {kind} bị hỏng")))?;
+            .map_err(|_| corrupt(format!("the {kind} data is corrupt")))?;
         used += (engine.total_in() - before_in) as usize;
         let produced = (engine.total_out() - before_out) as usize;
         if produced > 0 {
@@ -24,17 +24,17 @@ pub(super) fn inflate(
         if status == Status::StreamEnd {
             return Ok((used, true));
         }
-        // Có lượt chỉ đẩy ra phần còn trong cửa sổ mà chưa đọc thêm byte nào, nên phải xét cả hai.
+        // Some turns only flush what is left in the window without reading a byte, so check both.
         if produced == 0 && engine.total_in() == before_in {
             return Ok((used, false));
         }
     }
 }
 
-/// `deflate` trong HTTP là zlib, nhưng nhiều server gửi deflate thô.
+/// `deflate` in HTTP means zlib, but many servers send raw deflate.
 pub(super) struct Deflate {
     engine: Option<Decompress>,
-    /// Giữ byte đầu tới khi có đủ hai byte để phân biệt hai dạng.
+    /// Holds the first byte until there are two to tell the two forms apart.
     start: Vec<u8>,
     ended: bool,
 }

@@ -1,4 +1,4 @@
-//! Dừng giữa chừng: phần đã nhận vẫn còn, và báo là do người dùng dừng.
+//! Stopping midway: what was received stays, and it is reported as stopped by the user.
 
 mod common;
 

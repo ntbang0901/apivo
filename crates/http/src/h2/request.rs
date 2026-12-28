@@ -1,4 +1,4 @@
-//! Đổi request sang dạng HTTP/2.
+//! Turns the request into its HTTP/2 form.
 
 use http::{HeaderMap, HeaderName, HeaderValue, Uri};
 use s1post_core::{Headers, Request};
@@ -12,14 +12,14 @@ pub(crate) fn size(headers: &Headers) -> usize {
     headers.iter().map(|h| h.name.len() + h.value.len()).sum()
 }
 
-/// Dựng request HTTP/2 và danh sách header thật sự được gửi (chữ thường, đã bỏ phần của HTTP/1).
+/// Builds the HTTP/2 request and the list of headers really sent (lowercase, HTTP/1 parts removed).
 pub(crate) fn request(
     request: &Request,
     outgoing: &Outgoing,
 ) -> Result<(http::Request<()>, Headers), HttpError> {
     let invalid =
-        |what: &str| HttpError::InvalidRequest(format!("{what} không gửi được qua HTTP/2"));
-    // Dạng HTTP/2 của Host, bắt buộc phải có dù người dùng đã tắt header Host.
+        |what: &str| HttpError::InvalidRequest(format!("{what} cannot be sent over HTTP/2"));
+    // The HTTP/2 form of Host, required even when the user turned the Host header off.
     let host = request.url.host_header();
     let authority = outgoing.headers.get("Host").unwrap_or(&host);
     let scheme = if request.url.is_tls() {
@@ -32,7 +32,7 @@ pub(crate) fn request(
         .authority(authority)
         .path_and_query(request.url.target())
         .build()
-        .map_err(|_| invalid("URL hoặc header Host"))?;
+        .map_err(|_| invalid("this URL or Host header"))?;
 
     let mut kept = Headers::new();
     let mut map = HeaderMap::new();
@@ -49,14 +49,14 @@ pub(crate) fn request(
     }
     let mut built = http::Request::new(());
     *built.method_mut() =
-        http::Method::from_bytes(request.method.as_bytes()).map_err(|_| invalid("method này"))?;
+        http::Method::from_bytes(request.method.as_bytes()).map_err(|_| invalid("this method"))?;
     *built.uri_mut() = uri;
     *built.version_mut() = http::Version::HTTP_2;
     *built.headers_mut() = map;
     Ok((built, kept))
 }
 
-/// RFC 9113 mục 8.2.2 cấm các header này; server tuân thủ sẽ hủy stream nếu nhận được.
+/// RFC 9113 section 8.2.2 forbids these headers; a compliant server resets the stream when it gets them.
 fn is_connection_header(name: &str, value: &str, all: &Headers) -> bool {
     match name {
         "host" | "connection" | "keep-alive" | "proxy-connection" | "transfer-encoding"

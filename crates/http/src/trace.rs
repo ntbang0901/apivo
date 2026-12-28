@@ -7,10 +7,10 @@ use s1post_core::{Connection, CookieStore, Hop, RefusedCookie, Response, SentReq
 
 use crate::{Observer, Progress, sink::BodySink};
 
-/// Những gì đã xảy ra trong lần gửi, ghi dần từng bước.
+/// What happened during the send, recorded step by step.
 ///
-/// Nằm ngoài future gửi: khi quá giờ, future bị bỏ giữa chừng mà các lượt đã đi vẫn còn để
-/// báo cho người dùng.
+/// Lives outside the send future: on timeout the future is dropped midway, and the exchanges already made
+/// are still there to report to the user.
 pub(crate) struct Trace {
     state: Mutex<State>,
     cookies: Option<Arc<dyn CookieStore>>,
@@ -20,7 +20,7 @@ pub(crate) struct Trace {
 struct State {
     done: Vec<Hop>,
     current: Option<Current>,
-    /// Lần cuối có gì đó tiến triển, để biết server đã im lặng bao lâu.
+    /// The last time something progressed, to know how long the server has been silent.
     active: Instant,
 }
 
@@ -33,9 +33,9 @@ pub(crate) struct Current {
     pub send_from: Option<Instant>,
     pub sent: Option<Instant>,
     pub first_byte: Option<Instant>,
-    /// Đã nhận byte nào chưa, kể cả response 1xx. Quyết định có được gửi lại hay không.
+    /// Whether any byte arrived, 1xx responses included. Decides whether resending is allowed.
     pub heard: bool,
-    /// Phía kia đã cắt ngang kết nối, xem `net::was_reset`.
+    /// The other side cut the connection, see `net::was_reset`.
     pub reset: bool,
     pub response: Option<Response>,
     pub sink: Option<BodySink>,
@@ -46,7 +46,7 @@ pub(crate) struct Current {
 }
 
 impl Trace {
-    /// `cookies` là nơi cất cookie của các response, `None` là không cất.
+    /// `cookies` is where the cookies of responses are stored, `None` to store none.
     pub fn new(cookies: Option<Arc<dyn CookieStore>>) -> Self {
         let state = State {
             done: vec![],
@@ -65,7 +65,7 @@ impl Trace {
         self
     }
 
-    /// Bắt đầu mở kết nối tới nơi này.
+    /// Starts opening a connection to this server.
     pub fn connect(&self, host: &str, port: u16) {
         let host = match host.contains(':') {
             true => format!("[{host}]"),
@@ -76,7 +76,7 @@ impl Trace {
         });
     }
 
-    /// Bắt đầu gửi request trên kết nối đã có.
+    /// Starts sending the request over an open connection.
     pub fn send(&self) {
         self.with(|c| c.send_from = Some(Instant::now()));
         self.report(Progress::Sending);
@@ -110,7 +110,7 @@ impl Trace {
         });
     }
 
-    /// Xóa dấu vết của lần thử trước khi gửi lại trên kết nối khác. Mốc bắt đầu giữ nguyên.
+    /// Clears the traces of an attempt before resending on another connection. The start time stays.
     pub fn restart(&self) {
         self.with(|c| {
             (c.connection, c.response, c.sink) = (None, None, None);
@@ -121,12 +121,12 @@ impl Trace {
         });
     }
 
-    /// Chỉ gọi sau begin(); trước đó thì bỏ qua.
+    /// Only call after begin(); ignored before that.
     pub fn with<R: Default>(&self, change: impl FnOnce(&mut Current) -> R) -> R {
         self.lock().current.as_mut().map(change).unwrap_or_default()
     }
 
-    /// Vừa có tiến triển: nối xong một bước, gửi hoặc nhận thêm được dữ liệu.
+    /// Something just progressed: a connect step finished, or more data was sent or received.
     pub fn touch(&self) {
         self.lock().active = Instant::now();
     }
@@ -135,13 +135,13 @@ impl Trace {
         self.lock().active
     }
 
-    /// Chưa gửi được byte nào của request, nên server chưa hề biết tới nó.
+    /// Not a byte of the request has been sent, so the server never heard of it.
     pub fn is_connecting(&self) -> bool {
         self.with(|c| c.send_from.is_none())
     }
 
-    /// Header của response đã về. Cookie có hiệu lực từ lúc này, dù body sau đó bị đứt hay treo
-    /// tới hết giờ.
+    /// The response headers arrived. Cookies take effect from now, even if the body is later cut off or
+    /// stalls until the time runs out.
     pub fn answer(&self, response: Response, sink: BodySink) {
         let set = response.headers.get_all("Set-Cookie").map(str::to_owned);
         let set: Vec<String> = set.collect();
@@ -157,7 +157,7 @@ impl Trace {
         }
     }
 
-    /// Gắn lời báo vào lượt đang gửi, hoặc lượt vừa xong.
+    /// Attaches a notice to the exchange being sent, or the one just finished.
     pub fn warn(&self, text: String) {
         let mut state = self.lock();
         let State { done, current, .. } = &mut *state;
@@ -167,7 +167,7 @@ impl Trace {
         }
     }
 
-    /// Chốt lượt hiện tại và trả về bản sao để xét redirect.
+    /// Closes the current exchange and returns a copy for deciding on a redirect.
     pub fn finish(&self) -> Option<Hop> {
         let mut state = self.lock();
         let hop = state.current.take()?.into_hop();
@@ -212,7 +212,7 @@ impl Current {
     fn timings(&self, end: Instant) -> Timings {
         let from = self.send_from.unwrap_or(end);
         let first = self.first_byte.unwrap_or(end);
-        // Server có thể trả lời khi body còn đang gửi, lúc đó không có thời gian chờ.
+        // The server may answer while the body is still being sent; there is no waiting time then.
         let sent = self.sent.unwrap_or(first).min(first);
         Timings {
             started_at: self.started_at,

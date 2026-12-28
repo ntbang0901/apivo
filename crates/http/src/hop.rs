@@ -1,4 +1,4 @@
-//! Một lượt gửi: lấy hoặc mở kết nối, gửi, đọc, và gửi lại khi kết nối cũ hóa ra đã chết.
+//! One exchange: get or open a connection, send, read, and resend when the old connection turns out dead.
 
 use std::time::Duration;
 
@@ -19,7 +19,7 @@ use crate::{
     validate::validate,
 };
 
-/// Lần đầu, một lần vì kết nối cũ đã chết, một lần vì server đòi HTTP/1.1.
+/// The first try, one for a dead old connection, one for a server that requires HTTP/1.1.
 const MAX_ATTEMPTS: usize = 3;
 
 pub(crate) async fn run(
@@ -146,7 +146,7 @@ pub(crate) async fn shared(
 
 type Broken = Option<h2::H2>;
 
-/// Trả lại kết nối khi còn dùng tiếp được.
+/// Returns the connection to the pool when it can still be used.
 async fn exchange(
     request: &Request,
     outgoing: &Outgoing,
@@ -230,8 +230,8 @@ async fn exchange(
     }
 }
 
-/// Mật khẩu proxy do cấu hình thêm vào, người dùng không gõ nó trong request, nên không để
-/// lọt vào console hay báo cáo.
+/// The proxy password is added from the settings, the user never typed it into the request, so it
+/// must not reach the console or reports.
 fn shown(mut headers: s1post_core::Headers, route: &Route) -> s1post_core::Headers {
     let secret = route.forwarder().and_then(|proxy| proxy.authorization());
     if secret.is_some() && headers.get("Proxy-Authorization") == secret.as_deref() {
@@ -241,14 +241,14 @@ fn shown(mut headers: s1post_core::Headers, route: &Route) -> s1post_core::Heade
 }
 
 fn give_back(inner: &Inner, route: &Route, lease: Lease, trace: &Trace) {
-    // Kết nối HTTP/2 đã nằm sẵn trong kho từ lúc mở.
+    // The HTTP/2 connection has been in the pool since it was opened.
     if let Wire::H1(conn) = lease.wire {
         let keep = trace.with(|c| server_patience(&c.response.as_ref()?.headers));
         inner.pool.put(&route.key, conn, lease.info, keep);
     }
 }
 
-/// Server báo sẽ đóng sau bao lâu (`Keep-Alive: timeout=5`). Bớt một giây để khỏi chạy đua với nó.
+/// How soon the server says it will close (`Keep-Alive: timeout=5`). One second is taken off to avoid racing it.
 fn server_patience(headers: &s1post_core::Headers) -> Option<Duration> {
     let value = headers.get("Keep-Alive")?;
     let seconds = value.split(',').find_map(|part| {

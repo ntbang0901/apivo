@@ -1,4 +1,4 @@
-//! Server và proxy hỏng ở mọi chỗ có thể: cắt ngang, im lặng, nhỏ giọt.
+//! Servers and proxies broken in every possible way: cutting off, going silent, trickling.
 
 mod common;
 
@@ -31,7 +31,7 @@ fn through(kind: ProxyKind, proxy: &Server, tunnel: bool) -> Client {
     .unwrap()
 }
 
-/// Kết nối thứ n nhận đúng n byte đầu của script rồi bị đóng.
+/// Connection n gets exactly the first n bytes of the script and is then closed.
 async fn cut_later_each_time(script: Vec<u8>) -> Server {
     server(move |mut conn| {
         let part = script[..conn.index.min(script.len())].to_vec();
@@ -77,7 +77,7 @@ async fn proxy_cut_at_any_byte_is_blamed_on_the_proxy() {
         let client = through(kind, &proxy, true);
         for cut in 0..=len {
             let error = fail(&client, get("http://a.test/"), &options()).await;
-            // Nhận đủ câu trả lời thì đường hầm đã mở, từ đó là lỗi của server.
+            // Once the whole answer arrived, the tunnel is open and errors are the server's from then on.
             let of_proxy = matches!(error, HttpError::Proxy { .. });
             let of_server = matches!(error, HttpError::Closed);
             let expected = if cut < len { of_proxy } else { of_server };
@@ -90,7 +90,7 @@ async fn proxy_cut_at_any_byte_is_blamed_on_the_proxy() {
 async fn time_limit_holds_in_every_phase() {
     const LIMIT: Duration = Duration::from_millis(300);
     let mute = server(|mut conn| async move { conn.closed().await }).await;
-    // Không đọc byte nào, nên body lớn bị nghẽn giữa đường.
+    // Reads nothing, so a large body gets stuck halfway.
     let deaf = server(|conn| async move {
         std::future::pending::<()>().await;
         drop(conn);
@@ -172,7 +172,7 @@ async fn huge_headers_arrive_whole() {
     assert_eq!(response.body, "ok");
 }
 
-/// Đọc lại từ đầu mỗi khi có thêm một byte thì header dài sẽ tốn thời gian theo bình phương.
+/// Rescanning from the start on every new byte would take quadratic time on a long header.
 #[tokio::test]
 async fn header_that_trickles_in_byte_by_byte_costs_little() {
     let reply = format!(

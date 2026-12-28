@@ -17,7 +17,7 @@ use crate::{
     pattern::{Pattern, any_matches},
 };
 
-/// Người dùng đổi mạng trong lúc app đang mở thì chậm nhất chừng này là thấy.
+/// A network change while the app is open is noticed within this time at the latest.
 const FRESH: Duration = Duration::from_secs(5);
 
 pub(crate) struct Chooser {
@@ -47,8 +47,8 @@ impl Chooser {
         if let Some(proxy) = self.by_rule(url) {
             return Ok(Some(proxy));
         }
-        // Biến môi trường và macOS áp cho mọi request, nên không được chặn việc thử server
-        // đang chạy ngay trên máy. Quy tắc tự đặt thì làm đúng như đã ghi.
+        // Environment variables and macOS apply to every request, so they must not get in the way of
+        // testing a server running on this machine. Rules set by hand are followed as written.
         if is_loopback(&url.host) {
             return Ok(None);
         }
@@ -63,7 +63,7 @@ impl Chooser {
         Ok(None)
     }
 
-    /// Quy tắc khớp nhưng có tên trong danh sách bỏ qua thì xét tiếp quy tắc sau, giống Postman.
+    /// When a rule matches but the host is on its bypass list, the next rule is tried, as in Postman.
     fn by_rule(&self, url: &WireUrl) -> Option<Proxy> {
         let (_, rule) = self.rules.iter().find(|(patterns, rule)| {
             any_matches(patterns, url) && !bypasses(&rule.bypass, url, Style::Exact)

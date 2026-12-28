@@ -1,4 +1,4 @@
-//! Kho kết nối đang rảnh, và kết nối ghim cho NTLM.
+//! The pool of idle connections, and the pinned connections for NTLM.
 
 use std::{
     collections::HashMap,
@@ -14,19 +14,19 @@ use crate::{h1::H1, h2::H2, proxy::Proxy, tls::TlsKey};
 #[cfg(test)]
 mod tests;
 
-/// Lâu hơn mức này thì router và tường lửa hay âm thầm quên kết nối.
+/// Beyond this, routers and firewalls tend to forget the connection silently.
 const IDLE: Duration = Duration::from_secs(60);
-/// Tính trên mọi server. App mở từ Finder chỉ được có 256 file và kết nối cùng lúc.
+/// Across all servers. An app opened from Finder only gets 256 files and connections at once.
 const MAX_IDLE: usize = 64;
 
-/// Hai request dùng chung kết nối được khi mọi mục ở đây giống nhau.
+/// Two requests can share a connection when every field here is the same.
 #[derive(Clone, PartialEq, Eq, Hash)]
 pub(crate) struct Key {
-    /// Nơi nhận request. `None` khi proxy chuyển tiếp: một kết nối tới proxy phục vụ mọi server.
+    /// Who receives the request. `None` when a proxy forwards: one proxy connection serves every server.
     pub origin: Option<(String, u16)>,
     pub proxy: Option<Proxy>,
     pub tls: Option<TlsKey>,
-    /// Gửi thẳng HTTP/2 không qua TLS.
+    /// HTTP/2 sent directly without TLS.
     pub cleartext_h2: bool,
 }
 
@@ -35,14 +35,14 @@ pub(crate) enum Wire {
     H2(H2),
 }
 
-/// Kết nối lấy ra để dùng cho một lượt gửi.
+/// A connection taken out for one exchange.
 pub(crate) struct Lease {
     pub wire: Wire,
     pub info: Connection,
 }
 
-/// Mốc thời gian còn đúng sau khi máy ngủ: trên macOS, `Instant` đứng yên trong lúc ngủ, còn
-/// kết nối thì đã bị router quên từ lâu.
+/// A timestamp that stays right after the machine sleeps: on macOS `Instant` stands still during sleep,
+/// while the router forgot the connection long ago.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 struct Moment {
     awake: Instant,
@@ -75,7 +75,7 @@ struct Slot {
     idle: Vec<Idle>,
     h2: Option<(H2, Connection, Moment)>,
     opening: Arc<AsyncMutex<()>>,
-    /// Lần nối gần nhất không ra HTTP/2, nên không cần xếp hàng chờ dùng chung nữa.
+    /// The last connect did not end up on HTTP/2, so there is no need to queue for sharing anymore.
     parallel: bool,
 }
 
@@ -93,7 +93,7 @@ pub(crate) struct Pool {
     pins: Mutex<HashMap<u64, Arc<AsyncMutex<Pinned>>>>,
 }
 
-/// Kết nối của một số ghim. Redirect sang server khác thì server đó có kết nối riêng.
+/// Connections of one pin number. A redirect to another server gets its own connection there.
 #[derive(Default)]
 pub(crate) struct Pinned(HashMap<Key, (Lease, Moment)>);
 
@@ -143,7 +143,7 @@ impl Pool {
         drop_excess(&mut slots);
     }
 
-    /// Bỏ kết nối HTTP/2 đã hỏng, trừ khi người khác đã thay bằng cái mới.
+    /// Drops the broken HTTP/2 connection, unless someone already replaced it with a new one.
     pub fn forget(&self, key: &Key, h2: &H2) {
         if let Some(slot) = lock(&self.slots).get_mut(key)
             && slot
@@ -155,8 +155,8 @@ impl Pool {
         }
     }
 
-    /// Các request đầu tiên tới cùng một server HTTPS phải lần lượt mở kết nối: nếu nó ra
-    /// HTTP/2 thì những request sau đi chung. `None` nghĩa là không cần chờ.
+    /// The first requests to one HTTPS server take turns opening a connection: if it turns out to be
+    /// HTTP/2, the later ones share it. `None` means there is no need to wait.
     pub async fn queue(&self, key: &Key) -> Option<OwnedMutexGuard<()>> {
         let opening = {
             let mut slots = lock(&self.slots);
@@ -171,12 +171,12 @@ impl Pool {
         (!parallel).then_some(turn)
     }
 
-    /// Không ra HTTP/2, hoặc nối hỏng: những người đang chờ cứ tự mở kết nối cùng lúc.
+    /// Not HTTP/2, or the connect failed: those waiting just open their own connections at once.
     pub fn go_parallel(&self, key: &Key) {
         lock(&self.slots).entry(key.clone()).or_default().parallel = true;
     }
 
-    /// Giữ chỗ của một số ghim. Lần gửi sau cùng số phải đợi lần trước xong.
+    /// Holds the place of a pin number. The next send with the same number waits for the previous one.
     pub async fn pin(&self, number: u64) -> OwnedMutexGuard<Pinned> {
         let pinned = {
             let mut pins = lock(&self.pins);
@@ -202,13 +202,13 @@ impl Pinned {
         self.0.insert(key.clone(), (lease, Moment::now()));
     }
 
-    /// Lần dùng gần nhất, `None` khi không còn kết nối nào.
+    /// Last use, `None` when no connection is left.
     fn last_used(&self) -> Option<Moment> {
         self.0.values().map(|(_, used)| *used).max()
     }
 }
 
-/// Bỏ số ghim đã lâu không dùng, và số ghim cũ nhất khi có quá nhiều. Số đang dùng thì không đụng.
+/// Drops pin numbers unused for a long time, and the oldest ones when there are too many. Numbers in use stay.
 fn drop_old_pins(pins: &mut HashMap<u64, Arc<AsyncMutex<Pinned>>>) {
     let mut idle: Vec<(Moment, u64)> = vec![];
     pins.retain(|number, pinned| {
@@ -249,7 +249,7 @@ fn prune(slots: &mut HashMap<Key, Slot>) {
     });
 }
 
-/// Bỏ các kết nối rảnh lâu nhất, tính trên mọi server.
+/// Drops the connections idle the longest, across all servers.
 fn drop_excess(slots: &mut HashMap<Key, Slot>) {
     let mut idle: Vec<Moment> = slots.values().flat_map(Slot::idle_since).collect();
     if idle.len() <= MAX_IDLE {

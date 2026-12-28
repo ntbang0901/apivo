@@ -1,6 +1,6 @@
-//! Số kết nối mở và bộ nhớ không được tăng theo số request, số server hay cỡ file.
+//! Open connections and memory must not grow with the number of requests, servers or file size.
 //!
-//! Mọi thứ ở đây đo trên cả tiến trình nên các phép đo phải chạy lần lượt.
+//! Everything here is measured on the whole process, so the measurements must run one at a time.
 
 mod common;
 
@@ -12,12 +12,12 @@ use tokio::sync::{Mutex, mpsc};
 
 static ALONE: Mutex<()> = Mutex::const_new(());
 
-/// Số file và socket đang mở của tiến trình này.
+/// Files and sockets this process has open.
 fn open_files() -> usize {
     std::fs::read_dir("/dev/fd").unwrap().count()
 }
 
-/// Server đóng đầu của nó chậm hơn client một chút.
+/// The server closes its end a little later than the client.
 async fn settles_below(limit: usize) -> usize {
     let deadline = Instant::now() + Duration::from_secs(5);
     loop {
@@ -41,7 +41,7 @@ async fn open_connections_stay_few() {
     assert_eq!(server.accepted(), 1);
     assert!(settles_below(before + 2).await <= before + 2);
 
-    // Mỗi kết nối tốn hai socket vì server nằm cùng tiến trình.
+    // Each connection costs two sockets because the server is in the same process.
     let limit = before + 2 * 64 + 10;
     for number in 0..200 {
         let pinned = SendOptions {
@@ -53,7 +53,10 @@ async fn open_connections_stay_few() {
             .unwrap();
     }
     let open = settles_below(limit).await;
-    assert!(open <= limit, "{open} sau 200 số ghim, lúc đầu {before}");
+    assert!(
+        open <= limit,
+        "{open} after 200 pin numbers, {before} at the start"
+    );
 
     let limit = open + 2 * 64 + 10;
     for n in 0..200 {
@@ -61,7 +64,10 @@ async fn open_connections_stay_few() {
         send(&client, get(&url)).await;
     }
     let open = settles_below(limit).await;
-    assert!(open <= limit, "{open} sau 200 server, lúc đầu {before}");
+    assert!(
+        open <= limit,
+        "{open} after 200 servers, {before} at the start"
+    );
 }
 
 fn memory_mb() -> u64 {
@@ -74,7 +80,7 @@ fn memory_mb() -> u64 {
     text.trim().parse::<u64>().unwrap() / 1024
 }
 
-/// Bỏ dữ liệu ngay khi đọc, đo bộ nhớ sau mỗi 20 MB.
+/// Discards data as it is read, measuring memory every 20 MB.
 struct Meter {
     since: usize,
     tell: mpsc::UnboundedSender<u64>,
@@ -153,8 +159,11 @@ async fn large_file_is_not_loaded_into_memory() {
             (peak, samples) = (peak.max(now), samples + 1);
         }
         assert!(samples >= 9, "{samples}");
-        assert!(peak < before + 40, "{version:?}: {before} MB rồi {peak} MB");
-        println!("{version:?}: {before} MB, cao nhất {peak} MB");
+        assert!(
+            peak < before + 40,
+            "{version:?}: {before} MB then {peak} MB"
+        );
+        println!("{version:?}: {before} MB, peak {peak} MB");
     }
     std::fs::remove_file(path).unwrap();
 }

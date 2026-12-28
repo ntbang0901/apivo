@@ -1,4 +1,4 @@
-//! Body của response dài tới đâu (RFC 9112 mục 6.3).
+//! Where the body of a response ends (RFC 9112 section 6.3).
 
 use s1post_core::{Headers, HttpVersion};
 
@@ -30,7 +30,7 @@ pub(super) fn of(method: &str, head: &Head) -> Result<Framed, HttpError> {
         HttpVersion::Http10 => has_token(headers, "Connection", "keep-alive"),
         _ => !has_token(headers, "Connection", "close"),
     };
-    // Vừa có độ dài vừa có chunked là dấu hiệu hai bên hiểu khác nhau, không dùng tiếp được.
+    // Having both a length and chunked means the two sides disagree, so the connection cannot be reused.
     let ambiguous = length == Length::Chunked && headers.contains("Content-Length");
     Ok(Framed {
         length,
@@ -57,14 +57,14 @@ fn body_length(headers: &Headers) -> Result<Length, HttpError> {
     for value in headers.get_all("Content-Length").flat_map(|v| v.split(',')) {
         let value = value.trim();
         if value.is_empty() || !value.bytes().all(|b| b.is_ascii_digit()) {
-            return Err(bad_length("Content-Length không phải là số"));
+            return Err(bad_length("Content-Length is not a number"));
         }
         let parsed: u64 = value
             .parse()
-            .map_err(|_| bad_length("Content-Length quá lớn"))?;
+            .map_err(|_| bad_length("Content-Length is too large"))?;
         if length.is_some_and(|before| before != parsed) {
             return Err(HttpError::protocol(
-                "có nhiều Content-Length khác nhau",
+                "there are several different Content-Length values",
                 "HPE_UNEXPECTED_CONTENT_LENGTH",
             ));
         }
