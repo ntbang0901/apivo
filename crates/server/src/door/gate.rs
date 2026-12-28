@@ -1,4 +1,5 @@
-//! Hỏi khóa ở cửa, trước khi đọc thân: người lạ không bắt được server đọc 8 MB.
+//! Asks for the key at the door, before the body is read: a stranger cannot make the server read 8
+//! MB.
 
 use s1post_access::{Access, Act, Caller, Limits, Need, On, Pass, allowed};
 use s1post_wire::ErrorCode;
@@ -31,7 +32,7 @@ pub(super) async fn gate<N: Need>(call: &Call) -> Result<Pass<N>, Trouble> {
     })
 }
 
-/// Thấy mà không được làm: nói vì khóa bị giới hạn, hay ai cấp được quyền.
+/// Visible but not allowed: say whether the key is limited, or who can grant the right.
 fn explain(
     access: &Access,
     who: &Caller,
@@ -59,7 +60,7 @@ fn explain(
             .path(on)?
             .is_some_and(|path| allowed(&unlimited, &path).has(act));
         if without_limits {
-            let message = "khóa đang dùng bị giới hạn nên không làm được việc này";
+            let message = "this key is limited and cannot do this";
             return Ok(ApiError::new(error.code, message));
         }
     }

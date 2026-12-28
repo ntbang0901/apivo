@@ -1,5 +1,5 @@
-//! Vài kết nối chỉ đọc. Mỗi lời gọi nằm trong một giao dịch đọc, để số thứ tự và nội dung cùng một
-//! thời điểm.
+//! A few read-only connections. Each call runs inside one read transaction, so the sequence number
+//! and the content are from the same moment.
 
 use std::{
     path::Path,
@@ -19,7 +19,7 @@ pub struct Readers {
     turns: Arc<Semaphore>,
 }
 
-/// Trả kết nối về kho kể cả khi việc đọc bị panic.
+/// Returns the connection to the pool even when the read panics.
 struct Borrowed {
     idle: Arc<Mutex<Vec<Connection>>>,
     db: Option<Connection>,
@@ -72,7 +72,7 @@ impl Readers {
         };
         tokio::task::spawn_blocking(run)
             .await
-            .unwrap_or_else(|_| Err(Trouble::Internal("một việc đọc bị panic".into())))
+            .unwrap_or_else(|_| Err(Trouble::Internal("a read panicked".into())))
     }
 }
 

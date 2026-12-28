@@ -1,4 +1,4 @@
-//! Server thật qua HTTPS, và chính file chạy `s1post-server`.
+//! A real server over HTTPS, and the real `s1post-server` executable.
 
 mod accounts;
 mod binary;

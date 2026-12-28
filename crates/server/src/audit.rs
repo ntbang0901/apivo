@@ -1,5 +1,6 @@
-//! Nhật ký chỉ thêm, ghi trong cùng giao dịch với việc được ghi. Không bao giờ có token hay giá trị
-//! trong `detail`.
+//! The append-only audit log, written in the same transaction as what it records. Never a token or
+//! a value
+//! in `detail`.
 
 mod read;
 
@@ -17,14 +18,14 @@ use crate::{data::Writer, door::error::Trouble};
 
 const MINUTE: i64 = 60_000;
 
-/// Một việc đáng ghi.
+/// Something worth recording.
 pub struct Entry<'a> {
     pub team: Option<&'a str>,
     pub actor: Option<&'a str>,
     pub credential: Option<&'a str>,
     pub ip: Option<&'a str>,
     pub act: &'a str,
-    /// Dạng `loại:mã`, ví dụ `workspace:w-1`.
+    /// In the form `kind:id`, for example `workspace:w-1`.
     pub place: &'a str,
     pub allowed: bool,
     pub times: i64,
@@ -69,7 +70,7 @@ pub fn write(db: &Connection, at: i64, entry: &Entry) -> Result<(), Trouble> {
 
 const FLUSHED: usize = 10_000;
 
-/// Một lượt bị từ chối, trước khi gom.
+/// One refused call, before grouping.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
 pub struct Refusal {
     pub actor: Option<String>,
@@ -80,12 +81,12 @@ pub struct Refusal {
     pub place: String,
 }
 
-/// Lượt bị từ chối gom theo người, việc và phút trong bộ nhớ, mỗi nhóm ghi một dòng có `times`: người
-/// dò quyền không làm đầy ổ được.
+/// Refused calls are grouped in memory by person, action and minute, and each group becomes one row
+/// with `times`: someone probing permissions cannot fill the disk.
 #[derive(Default)]
 pub struct Denials(Mutex<HashMap<Group, (Refusal, i64)>>);
 
-/// Người, việc và phút.
+/// Person, action and minute.
 type Group = (Option<String>, String, i64);
 
 impl Denials {
@@ -98,7 +99,7 @@ impl Denials {
         pending.entry(key).or_insert_with(|| (refusal.clone(), 0)).1 += 1;
     }
 
-    /// Ghi những phút đã qua hẳn trước `now`.
+    /// Writes the minutes that are wholly past `now`.
     pub async fn flush(&self, writer: &Writer, now: i64) -> Result<(), Trouble> {
         let due: Vec<(i64, Refusal, i64)> = {
             let mut pending = self.0.lock().unwrap_or_else(PoisonError::into_inner);

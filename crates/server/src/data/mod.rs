@@ -1,4 +1,4 @@
-//! Kho: một thư mục gồm hai file SQLite và các nội dung lớn.
+//! The store: a folder with two SQLite files and the large content.
 
 pub mod blob;
 pub mod clean;
@@ -23,7 +23,7 @@ pub struct Store {
     pub dir: PathBuf,
     pub writer: Writer,
     pub readers: Readers,
-    /// Luồng ghi riêng của `runs.db`, để số đếm và kết quả chạy không làm chậm việc đẩy.
+    /// A separate writer for `runs.db`, so counters and run results do not slow down pushes.
     pub runs: Writer,
     pub blobs: Arc<Blobs>,
     pub clock: Clock,
@@ -31,7 +31,8 @@ pub struct Store {
 }
 
 impl Store {
-    /// Mở và nâng kho ở `dir`. `notify` được gọi sau mỗi lần ghi có đổi gì đó.
+    /// Opens and upgrades the store in `dir`. `notify` is called after every write that changed
+    /// something.
     pub fn open(
         dir: &Path,
         clock: Clock,
@@ -66,7 +67,8 @@ impl Store {
         })
     }
 
-    /// Mở đời mới. `serve` gọi trước khi mở cổng, không cần biết vì sao mình khởi động.
+    /// Starts a new epoch. `serve` calls it before opening the port, without needing to know why it
+    /// started.
     pub async fn new_epoch(&self) -> Result<(), Trouble> {
         self.writer.run(|tx| epoch::start(tx.db, tx.now)).await
     }

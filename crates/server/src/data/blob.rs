@@ -1,5 +1,5 @@
-//! Nội dung theo mã băm của chính nó. Nhỏ thì nằm trong DB, từ 64 KB thì ra file, ghi một lần rồi
-//! không sửa.
+//! Content stored under its own hash. Small content lives in the database, from 64 KB on it goes to
+//! a file, written once and never changed.
 
 use std::{
     fs::{self, File},
@@ -31,7 +31,8 @@ impl Blobs {
         self.dir.join(hash.get(..2).unwrap_or("xx")).join(hash)
     }
 
-    /// Chỗ ghi dở. Đổi tên vào chỗ thật bằng [`Blobs::adopt`], trong luồng ghi.
+    /// Where a file is written before it is complete. [`Blobs::adopt`] renames it into place, on
+    /// the writer thread.
     pub fn draft(&self) -> Result<PathBuf, Trouble> {
         Ok(self.dir.join("tmp").join(random::hex_id::<16>()?))
     }
@@ -50,8 +51,8 @@ impl Blobs {
         Ok(hash)
     }
 
-    /// Nhận một file đã ghi xong và đã `fsync` ở chỗ [`Blobs::draft`]. File nhỏ thì chép vào DB, bản
-    /// nháp để người gọi xóa.
+    /// Takes a file that is completely written and `fsync`ed at its [`Blobs::draft`] path. A small
+    /// one is copied into the database, and the caller removes the draft.
     pub fn adopt(&self, tx: &Tx, draft: &Path, hash: &str, size: usize) -> Result<(), Trouble> {
         if size < INLINE {
             return self.row(tx, hash, size, Some(&fs::read(draft)?));
@@ -65,7 +66,7 @@ impl Blobs {
         let folder = target.parent().unwrap_or(&self.dir);
         if !folder.exists() {
             super::open::private_dir(folder)?;
-            // Mất điện mà tên thư mục mới chưa nằm trên đĩa thì file bên trong cũng mất.
+            // If power fails before the new folder name is on disk, the file inside is lost too.
             File::open(&self.dir)?.sync_all()?;
         }
         fs::rename(draft, &target)?;
@@ -82,7 +83,7 @@ impl Blobs {
         Ok(())
     }
 
-    /// Trống khi không có nội dung nào mang mã đó.
+    /// Empty when no content has that hash.
     pub fn get(&self, db: &Connection, hash: &str) -> Result<Option<Vec<u8>>, Trouble> {
         let row: Option<Option<Vec<u8>>> = db
             .prepare_cached("SELECT data FROM blob WHERE hash = ?1")?
@@ -95,12 +96,13 @@ impl Blobs {
         })
     }
 
-    /// Mọi file trong thư mục nội dung chưa ai ghi vào kể từ `moment`, kể cả file ghi dở.
+    /// Every file in the content folder that nobody has written to since `moment`, unfinished ones
+    /// included.
     pub fn older_than(&self, moment: SystemTime) -> Result<Vec<PathBuf>, Trouble> {
         let mut old = vec![];
         for folder in fs::read_dir(&self.dir)? {
             let folder = folder?;
-            // Hệ điều hành và người dùng có thể để thứ khác vào đây.
+            // The operating system and users may put other things in here.
             if !folder.file_type()?.is_dir() {
                 continue;
             }
@@ -114,7 +116,7 @@ impl Blobs {
         Ok(old)
     }
 
-    /// Có dòng nào trong DB cho file này không. File ghi dở thì không bao giờ có.
+    /// Whether the database has a row for this file. An unfinished file never does.
     pub fn is_known(&self, db: &Connection, file: &Path) -> Result<bool, Trouble> {
         let name = file.file_name().map(|name| name.to_string_lossy());
         let known = db

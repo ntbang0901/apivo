@@ -1,7 +1,8 @@
-//! Server tự dựng của s1post: giữ bản chung của cả nhóm.
+//! s1post's self-hosted server: keeps the team's shared copy.
 //!
-//! Đi từ ngoài vào: `listen` nhận kết nối, `door` hỏi khóa và quyền, `sync` và `account` làm việc, `data`
-//! ghi xuống đĩa. Quyền hỏi ở đúng một chỗ, crate `s1post-access`.
+//! From the outside in: `listen` accepts connections, `door` asks for keys and rights, `sync` and
+//! `account` do the work, `data` writes to disk. Rights are asked in exactly one place, the
+//! `s1post-access` crate.
 
 pub mod account;
 mod app;
@@ -28,7 +29,8 @@ pub use app::{App, Surroundings};
 use config::Config;
 use door::{Endpoint, error::Trouble};
 
-/// Mọi đường của server. Router, lệnh `doors` và OpenAPI đều dựng từ đúng danh sách này.
+/// Every route of the server. The router, the `doors` command and OpenAPI are all built from this
+/// one list.
 pub fn endpoints() -> Vec<Endpoint> {
     [
         hello::endpoints(),
@@ -42,7 +44,7 @@ pub fn endpoints() -> Vec<Endpoint> {
     .collect()
 }
 
-/// Server đang nghe.
+/// A listening server.
 pub struct Running {
     pub app: Arc<App>,
     listening: listen::Listening,
@@ -54,7 +56,8 @@ impl Running {
         self.listening.address
     }
 
-    /// Tắt êm: thôi nhận, chờ lượt đang chạy, ghi nốt nhật ký rồi đóng kho.
+    /// Shuts down gently: stops accepting, waits for running calls, writes the rest of the log,
+    /// then closes the store.
     pub async fn stop(self) {
         self.listening.stop().await;
         self.chores.abort();
@@ -68,11 +71,11 @@ impl Running {
     }
 }
 
-/// Mở kho ở `dir`, mở đời mới rồi mới mở cổng.
+/// Opens the store in `dir` and starts a new epoch before opening the port.
 pub async fn start(dir: &Path, config: Config, around: Surroundings) -> Result<Running, Trouble> {
     if !command::is_set_up(dir)? {
         return Err(Trouble::conflict(
-            "thư mục dữ liệu chưa được chuẩn bị, chạy s1post-server setup trước",
+            "the data folder has not been set up yet; run s1post-server setup first",
         ));
     }
     let tls = tls::Tls::open(dir, &config)?.map(Arc::new);
@@ -87,7 +90,7 @@ pub async fn start(dir: &Path, config: Config, around: Surroundings) -> Result<R
     })
 }
 
-/// Việc định kỳ: dọn lúc mở và mỗi ngày, ghi lượt bị từ chối, đọc lại chứng chỉ đã đổi.
+/// Periodic work: clean up at start and daily, write refused calls, reread a changed certificate.
 async fn chores(app: Arc<App>, tls: Option<Arc<tls::Tls>>) {
     const EVERY: Duration = Duration::from_secs(60);
     let mut cleaned_on = None;

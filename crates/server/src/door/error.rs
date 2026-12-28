@@ -2,13 +2,13 @@ use s1post_access::Denied;
 use s1post_wire::{ErrorBody, ErrorCode, ErrorInfo};
 use serde_json::{Value, json};
 
-/// Lỗi trả cho người gọi. `message` là câu tiếng Việt cho người đọc.
+/// The error a caller gets back. `message` is for a person to read.
 #[derive(Clone, Debug)]
 pub struct ApiError {
     pub code: ErrorCode,
     pub message: String,
     pub detail: Option<Value>,
-    /// Số giây nên chờ trước khi gọi lại.
+    /// Seconds to wait before calling again.
     pub retry_after: Option<u64>,
 }
 
@@ -34,7 +34,8 @@ impl ApiError {
     }
 }
 
-/// Mọi cách một việc hỏng. `Internal` chỉ vào log, người gọi chỉ biết mã lượt gọi.
+/// Every way a piece of work can fail. `Internal` only goes to the log; the caller only gets the
+/// request ID.
 #[derive(Debug)]
 pub enum Trouble {
     Api(ApiError),
@@ -55,13 +56,14 @@ impl Trouble {
     pub fn unauthorized() -> Self {
         Self::api(
             ErrorCode::Unauthorized,
-            "cần đăng nhập: khóa thiếu, sai, hết hạn hoặc đã bị thu",
+            "sign-in required: the key is missing, wrong, expired or revoked",
         )
     }
 
-    /// Không có và không được thấy phải giống nhau, nên chỉ có một câu và không kèm gì.
+    /// Not existing and not being allowed to see must look the same, so there is one message with
+    /// nothing attached.
     pub fn not_found() -> Self {
-        Self::api(ErrorCode::NotFound, "không tìm thấy")
+        Self::api(ErrorCode::NotFound, "not found")
     }
 
     pub fn forbidden(message: &str) -> Self {
@@ -71,17 +73,17 @@ impl Trouble {
     pub fn forbidden_ask(who: Vec<String>) -> Self {
         Self::with(
             ErrorCode::Forbidden,
-            "bạn không được làm việc này",
+            "you do not have permission to do this",
             json!({ "askTo": who }),
         )
     }
 
-    /// Cần nhập lại `password`, hoặc nhập `code`.
+    /// `password` must be entered again, or `code` entered.
     pub fn confirm(need: &str) -> Self {
         let message = if need == "code" {
-            "nhập mã xác thực hai lớp"
+            "enter the two-factor code"
         } else {
-            "nhập lại mật khẩu để làm tiếp"
+            "re-enter your password to continue"
         };
         Self::with(ErrorCode::Confirm, message, json!({ "need": need }))
     }
@@ -101,14 +103,14 @@ impl Trouble {
     pub fn forked() -> Self {
         Self::api(
             ErrorCode::Forked,
-            "server đã khởi động lại hoặc dữ liệu đã bị thay, cần so lại",
+            "the server restarted or its data was replaced; compare again",
         )
     }
 
     pub fn resync(view: &str, seq: i64) -> Self {
         Self::with(
             ErrorCode::Resync,
-            "cần kéo lại từ đầu",
+            "a pull from the start is required",
             json!({ "view": view, "seq": seq }),
         )
     }
@@ -118,13 +120,13 @@ impl Trouble {
     }
 
     pub fn too_many(seconds: u64) -> Self {
-        let mut error = ApiError::new(ErrorCode::TooMany, "gọi quá nhiều, chờ rồi thử lại");
+        let mut error = ApiError::new(ErrorCode::TooMany, "too many calls; wait, then try again");
         error.retry_after = Some(seconds.max(1));
         Self::Api(error)
     }
 
     pub fn busy() -> Self {
-        let mut error = ApiError::new(ErrorCode::Busy, "server đang bận, thử lại sau giây lát");
+        let mut error = ApiError::new(ErrorCode::Busy, "the server is busy; try again in a moment");
         error.retry_after = Some(1);
         Self::Api(error)
     }
@@ -135,7 +137,7 @@ impl From<Denied> for Trouble {
         match denied {
             Denied::Unknown => Self::unauthorized(),
             Denied::Hidden => Self::not_found(),
-            Denied::Forbidden => Self::forbidden("bạn không được làm việc này"),
+            Denied::Forbidden => Self::forbidden("you do not have permission to do this"),
             Denied::Broken(error) => Self::Internal(error),
         }
     }

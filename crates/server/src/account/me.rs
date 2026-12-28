@@ -1,4 +1,4 @@
-//! "Tôi là ai": tài khoản, team, vai trò và khóa đang dùng.
+//! "Who am I": account, team, roles and the key in use.
 
 use axum::http::Method;
 use rusqlite::{Connection, OptionalExtension, params};
@@ -13,12 +13,7 @@ use crate::door::{Call, Endpoint, error::Trouble};
 pub struct Nothing {}
 
 pub fn endpoints() -> Vec<Endpoint> {
-    vec![Endpoint::session(
-        Method::GET,
-        "/api/v1/me",
-        "Tôi là ai",
-        me,
-    )]
+    vec![Endpoint::session(Method::GET, "/api/v1/me", "Who am I", me)]
 }
 
 async fn me(call: Call, _: Caller, _: Nothing) -> Result<Me, Trouble> {

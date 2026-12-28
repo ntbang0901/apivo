@@ -1,4 +1,4 @@
-//! Log ra stdout, mỗi lượt gọi một dòng JSON. Không có query, header, thân hay ID trong đường dẫn.
+//! Log to stdout, one line of JSON per call. No query, headers, body or IDs from the path.
 
 use std::sync::{Arc, Mutex, PoisonError};
 
@@ -15,12 +15,12 @@ impl Log {
     pub fn stdout() -> Self {
         Self(Arc::new(|line| {
             use std::io::Write as _;
-            // Đầu nhận log đã đóng thì server vẫn chạy.
+            // The server keeps running when whatever reads the log has closed.
             let _ = writeln!(std::io::stdout(), "{line}");
         }))
     }
 
-    /// Giữ lại trong bộ nhớ, cho test.
+    /// Kept in memory, for tests.
     pub fn memory() -> (Self, Arc<Mutex<Vec<String>>>) {
         let lines = Arc::new(Mutex::new(vec![]));
         let kept = lines.clone();
@@ -65,13 +65,13 @@ pub struct Call<'a> {
     pub millis: u128,
 }
 
-/// Lỗi ngoài một lượt gọi, chỗ không có `Log` trong tay.
+/// An error outside a call, where there is no `Log` at hand.
 pub fn problem(text: &str) {
     Log::stdout().error(s1post_local::now(), None, text);
 }
 
-/// Lời báo lỗi hay trích nguyên giá trị làm nó hỏng, mà giá trị đó có thể là dữ liệu của người dùng.
-/// Giống `diary::scrub` của app.
+/// Error messages often quote the value that caused them, and that value may be user data. Same as
+/// the app's `diary::scrub`.
 pub fn scrub(text: &str) -> String {
     let words: Vec<String> = text.split(' ').map(without_path).collect();
     let text = without_quotes(&words.join(" "));
@@ -116,8 +116,8 @@ mod tests {
 
     #[test]
     fn quoted_values_and_address_paths_do_not_reach_the_log() {
-        let text = scrub("sai kiểu \"hunter2 bí mật\" ở https://a:b@may.test/p?k=v và `x`");
-        assert_eq!(text, "sai kiểu \"…\" ở https://may.test/… và `…`");
+        let text = scrub("invalid type \"hunter2 bí mật\" at https://a:b@host.test/p?k=v and `x`");
+        assert_eq!(text, "invalid type \"…\" at https://host.test/… and `…`");
         assert_eq!(scrub(&"é".repeat(400)).chars().count(), LONGEST + 1);
     }
 }

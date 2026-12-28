@@ -1,4 +1,5 @@
-//! Báo có thay đổi: máy khách treo một câu hỏi, có gì mới họ được thấy thì server trả lời.
+//! Change notification: a client leaves a question hanging, and the server answers when there is
+//! something new it may see.
 
 use std::{sync::Arc, time::Duration};
 
@@ -20,7 +21,7 @@ use crate::{
 };
 
 const LONGEST_WAIT: u64 = 25;
-/// Gom các thay đổi liền nhau thành một lần trả lời.
+/// Gathers changes that come close together into one answer.
 const GATHER: Duration = Duration::from_millis(300);
 
 pub struct Hub {
@@ -41,12 +42,12 @@ impl Hub {
     pub fn publisher(&self) -> Box<dyn Fn(Changes) + Send> {
         let news = self.news.clone();
         Box::new(move |changes| {
-            // Không ai đang chờ thì thôi.
+            // Nobody is waiting, so never mind.
             let _ = news.send(Arc::new(changes));
         })
     }
 
-    /// Số câu hỏi đang treo.
+    /// Number of questions hanging.
     pub fn waiting(&self) -> usize {
         self.news.receiver_count()
     }
@@ -62,10 +63,10 @@ impl Hub {
 
 #[derive(Deserialize, JsonSchema)]
 pub struct Asked {
-    /// Dấu nhận được lần trước, chỉ chép lại.
+    /// The mark received last time, only copied back.
     #[serde(default)]
     tag: String,
-    /// Số giây chịu chờ, tối đa 25.
+    /// Seconds willing to wait, 25 at most.
     #[serde(default)]
     wait: u64,
 }
@@ -74,7 +75,7 @@ pub fn endpoints() -> Vec<Endpoint> {
     vec![Endpoint::session(
         axum::http::Method::GET,
         "/api/v1/changes",
-        "Chờ có gì mới trong các workspace của mình",
+        "Wait for changes in your workspaces",
         changes,
     )]
 }
@@ -114,7 +115,8 @@ fn concerns(changes: &Changes, who: &Caller, now: &Feed) -> bool {
             .any(|head| changes.workspaces.contains(&head.id))
 }
 
-/// Đọc lại từ đầu, kể cả khóa: khóa vừa bị thu thì câu đang chờ nhận 401.
+/// Read again from the start, the key included: a key revoked meanwhile gets a 401 on the waiting
+/// request.
 async fn look(call: &Call) -> Result<Feed, Trouble> {
     call.read(|db, access, who| {
         let ids: Vec<String> = db

@@ -1,4 +1,5 @@
-//! Mọi thứ một server đang chạy giữ: kho, cấu hình, và những con đếm chỉ nằm trong bộ nhớ.
+//! Everything a running server holds: the store, the configuration and the counters kept only in
+//! memory.
 
 use std::{path::Path, sync::OnceLock};
 
@@ -24,13 +25,13 @@ pub struct App {
     pub attempts: Attempts,
     pub denials: Denials,
     pub changes: Hub,
-    /// Mã riêng của server, không đổi khi đổi địa chỉ.
+    /// The server's own ID, which stays when its address changes.
     pub server_id: String,
-    /// Địa chỉ của chính mình, như trình duyệt ghi trong header `Origin`. Đặt khi đã mở cổng.
+    /// Its own address, as a browser writes it in the `Origin` header. Set once the port is open.
     pub origin: OnceLock<String>,
 }
 
-/// Những thứ test thay được.
+/// What tests can replace.
 pub struct Surroundings {
     pub clock: Clock,
     pub log: Log,
@@ -48,7 +49,7 @@ impl Default for Surroundings {
 }
 
 impl App {
-    /// Mở kho đã `setup` và mở đời mới.
+    /// Opens a store that has been set up and starts a new epoch.
     pub async fn open(dir: &Path, config: Config, around: Surroundings) -> Result<Self, Trouble> {
         let changes = Hub::default();
         let store = Store::open(dir, around.clock.clone(), changes.publisher())?;
@@ -56,7 +57,7 @@ impl App {
             .readers
             .read(|db| Ok(db.query_row("SELECT server FROM meta", [], |r| r.get(0))?))
             .await?;
-        // Trước khi nhận lượt gọi nào, không hỏi vì sao mình khởi động.
+        // Before taking any call, so there is no asking why it started.
         store.new_epoch().await?;
         Ok(Self {
             origin: OnceLock::new(),
@@ -72,9 +73,9 @@ impl App {
         })
     }
 
-    /// Ghi nhớ một lượt bị từ chối ở cửa, vào nhật ký của team người gọi.
+    /// Records a call refused at the door in the audit log of the caller's team.
     pub fn denied(&self, call: &Call, account: &str, team: Option<String>) {
-        // ID ở đây do người gọi tự viết, dài bao nhiêu cũng được.
+        // The ID here is written by the caller and can be of any length.
         let short = |id: &str| id.chars().take(LONGEST_ID).collect::<String>();
         let place = match (call.spot.workspace.as_str(), call.spot.item.as_str()) {
             ("", "") => String::new(),

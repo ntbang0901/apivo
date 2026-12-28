@@ -1,4 +1,4 @@
-//! Đẩy, kéo, workspace và file đính kèm qua mạng.
+//! Push, pull, workspaces and attached files over the network.
 
 use s1post_server::testing::{Person, TestServer};
 use serde_json::{Value, json};
@@ -6,7 +6,7 @@ use sha2::{Digest, Sha256};
 
 use crate::support::{epoch, key, push, request_op};
 
-/// Kéo tới hết như một máy mới.
+/// Pulls to the end like a new machine.
 async fn pull_all(server: &TestServer, who: &Person) -> Vec<Value> {
     let epoch = epoch(server, who).await;
     let (mut view, mut after, mut began) = (String::new(), 0, None);
@@ -37,7 +37,7 @@ fn named<'a>(items: &'a [Value], id: &str) -> &'a Value {
     &items
         .iter()
         .find(|news| news["id"] == id)
-        .unwrap_or_else(|| panic!("thiếu {id}: {items:?}"))["item"]
+        .unwrap_or_else(|| panic!("missing {id}: {items:?}"))["item"]
 }
 
 #[tokio::test]
@@ -46,7 +46,7 @@ async fn two_machines_changing_one_request_the_later_one_is_told_it_is_stale() {
     let a = server.person("linh", Some("editor")).await;
     let b = server.person("giang", Some("editor")).await;
     let ops = vec![
-        request_op("c1", None, "Đơn hàng"),
+        request_op("c1", None, "Orders"),
         request_op("r1", Some("c1"), "Đăng nhập 🔑"),
     ];
     let (status, body) = push(&server, &a, ops).await;
@@ -56,16 +56,16 @@ async fn two_machines_changing_one_request_the_later_one_is_told_it_is_stale() {
         json!({ "id": "r1", "kind": "request", "baseContent": base,
                 "content": { "kind": "request", "name": name, "so": 9_007_199_254_740_993_u64 } })
     };
-    assert!(push(&server, &a, vec![change("của a")]).await.1["ops"][0]["done"].is_object());
+    assert!(push(&server, &a, vec![change("a's")]).await.1["ops"][0]["done"].is_object());
     assert_eq!(
-        push(&server, &b, vec![change("của b")]).await.1["ops"][0],
+        push(&server, &b, vec![change("b's")]).await.1["ops"][0],
         "stale"
     );
     let items = pull_all(&server, &b).await;
     let r1 = named(&items, "r1");
-    assert_eq!(r1["content"]["name"], "của a");
+    assert_eq!(r1["content"]["name"], "a's");
     assert_eq!(r1["by"], "linh");
-    // Số lớn hơn 2^53 đi về nguyên vẹn.
+    // A number larger than 2^53 makes the round trip intact.
     assert_eq!(r1["content"]["so"].to_string(), "9007199254740993");
 
     let (status, versions) = b.get("/workspaces/w-1/items/r1/versions").await;
@@ -88,7 +88,7 @@ async fn a_server_put_back_to_old_data_is_noticed_and_still_answers_what_it_has(
     push(
         &server,
         &owner,
-        vec![request_op("c1", None, "trước khi chép")],
+        vec![request_op("c1", None, "before the copy")],
     )
     .await;
     let before = epoch(&server, &owner).await;
@@ -96,7 +96,7 @@ async fn a_server_put_back_to_old_data_is_noticed_and_still_answers_what_it_has(
     let (_, body) = push(
         &server,
         &owner,
-        vec![request_op("r1", Some("c1"), "sẽ mất")],
+        vec![request_op("r1", Some("c1"), "will be lost")],
     )
     .await;
     let lost_at = body["seq"].as_i64().unwrap();
@@ -116,7 +116,7 @@ async fn a_server_put_back_to_old_data_is_noticed_and_still_answers_what_it_has(
     assert_eq!(status, 200, "{body}");
     assert_eq!(
         body["items"][0]["item"]["content"]["name"],
-        "trước khi chép"
+        "before the copy"
     );
     assert!(body["items"][1]["item"].is_null(), "{body}");
 }
@@ -125,10 +125,10 @@ async fn a_server_put_back_to_old_data_is_noticed_and_still_answers_what_it_has(
 async fn workspaces_are_created_changed_removed_and_brought_back() {
     let server = TestServer::start().await;
     let an = &server.owner;
-    let new = json!({ "name": "  Thanh toán  ", "id": "w-2" });
+    let new = json!({ "name": "  Payments  ", "id": "w-2" });
     let (status, made) = an.call("POST", "/workspaces", new.clone()).await;
     assert_eq!(status, 200, "{made}");
-    assert_eq!(made["name"], "Thanh toán");
+    assert_eq!(made["name"], "Payments");
     assert!(made["can"].as_array().unwrap().contains(&json!("settings")));
     let (status, body) = an.call("POST", "/workspaces", new).await;
     assert_eq!(
@@ -139,9 +139,9 @@ async fn workspaces_are_created_changed_removed_and_brought_back() {
         assert_eq!(an.call("POST", "/workspaces", bad).await.0, 400);
     }
 
-    // Người chỉ có quyền trên một collection không được biết tên workspace.
-    push(&server, an, vec![request_op("c1", None, "Công khai")]).await;
-    let guest = server.person("khach", Some("viewer")).await;
+    // Someone with rights on a single collection may not learn the workspace name.
+    push(&server, an, vec![request_op("c1", None, "Public one")]).await;
+    let guest = server.person("guest", Some("viewer")).await;
     let account = guest.account.clone();
     server
         .write(move |tx| {
@@ -161,16 +161,16 @@ async fn workspaces_are_created_changed_removed_and_brought_back() {
     assert!(list[0]["name"].is_null(), "{list}");
     assert_eq!(list[0]["items"], 1);
     let (status, body) = guest
-        .call("PATCH", "/workspaces/w-1", json!({ "name": "đổi" }))
+        .call("PATCH", "/workspaces/w-1", json!({ "name": "changed" }))
         .await;
     assert_eq!(status, 404, "{body}");
 
-    let change = json!({ "name": "Chi trả", "audience": "team", "teamRole": "editor" });
+    let change = json!({ "name": "Billing", "audience": "team", "teamRole": "editor" });
     let (status, changed) = an.call("PATCH", "/workspaces/w-2", change).await;
     assert_eq!(status, 200, "{changed}");
     assert_eq!(
         (changed["name"].as_str(), changed["teamRole"].as_str()),
-        (Some("Chi trả"), Some("editor"))
+        (Some("Billing"), Some("editor"))
     );
     assert_eq!(
         an.call("DELETE", "/workspaces/w-2", Value::Null).await.0,
@@ -178,7 +178,7 @@ async fn workspaces_are_created_changed_removed_and_brought_back() {
     );
     assert_eq!(an.get("/workspaces/w-2").await.0, 404);
     let (status, back) = an.call("POST", "/workspaces/w-2/restore", json!({})).await;
-    assert_eq!((status, back["name"].as_str()), (200, Some("Chi trả")));
+    assert_eq!((status, back["name"].as_str()), (200, Some("Billing")));
 }
 
 #[tokio::test]
@@ -186,7 +186,7 @@ async fn someone_who_may_only_look_is_told_who_can_give_the_right() {
     let server = TestServer::start().await;
     let viewer = server.person("xem", Some("viewer")).await;
     let (status, body) = viewer
-        .call("PATCH", "/workspaces/w-1", json!({ "name": "đổi" }))
+        .call("PATCH", "/workspaces/w-1", json!({ "name": "changed" }))
         .await;
     assert_eq!(
         (status, body["error"]["code"].as_str()),
@@ -196,11 +196,11 @@ async fn someone_who_may_only_look_is_told_who_can_give_the_right() {
 
     let (read, _) = key(&server.owner, json!({ "acts": "read" })).await;
     let (status, body) = read
-        .call("PATCH", "/workspaces/w-1", json!({ "name": "đổi" }))
+        .call("PATCH", "/workspaces/w-1", json!({ "name": "changed" }))
         .await;
     assert_eq!(status, 403);
     assert!(
-        body["error"]["message"].as_str().unwrap().contains("khóa"),
+        body["error"]["message"].as_str().unwrap().contains("key"),
         "{body}"
     );
 }
@@ -209,7 +209,7 @@ async fn someone_who_may_only_look_is_told_who_can_give_the_right() {
 async fn a_file_is_kept_once_whole_and_read_only_through_an_item_that_uses_it() {
     let server = TestServer::start().await;
     let an = server.owner.clone();
-    push(&server, &an, vec![request_op("c1", None, "Ảnh")]).await;
+    push(&server, &an, vec![request_op("c1", None, "Image")]).await;
     for size in [10, 200_000] {
         let bytes: Vec<u8> = (0..size).map(|n| (n % 251) as u8).collect();
         let hash: String = Sha256::digest(&bytes)
@@ -219,7 +219,7 @@ async fn a_file_is_kept_once_whole_and_read_only_through_an_item_that_uses_it() 
         let path = format!("/api/v1/workspaces/w-1/blobs/{hash}");
         assert_eq!(an.send("GET", &path, vec![]).await.status, 404);
         let put = format!("{path}?item=c1");
-        let wrong = an.send("PUT", &put, b"khac".to_vec()).await;
+        let wrong = an.send("PUT", &put, b"other".to_vec()).await;
         assert_eq!(
             (
                 wrong.status,
@@ -237,7 +237,8 @@ async fn a_file_is_kept_once_whole_and_read_only_through_an_item_that_uses_it() 
         assert_eq!(head.headers["content-length"], size.to_string().as_str());
         assert!(head.body.is_empty());
 
-        // Biết mã băm mà không đọc được phần tử đang dùng thì như không có.
+        // Knowing the hash without being able to read the item using it is as if there were
+        // nothing.
         let stranger = server.person(&format!("la{size}"), None).await;
         assert_eq!(stranger.send("GET", &path, vec![]).await.status, 404);
         assert_eq!(stranger.send("PUT", &put, bytes.clone()).await.status, 404);
@@ -248,14 +249,14 @@ async fn a_file_is_kept_once_whole_and_read_only_through_an_item_that_uses_it() 
     let drafts = std::fs::read_dir(server.data().join("blobs/tmp"))
         .unwrap()
         .count();
-    assert_eq!(drafts, 0, "không để lại file ghi dở");
+    assert_eq!(drafts, 0, "no unfinished file is left");
 }
 
 #[tokio::test]
 async fn a_file_over_the_limit_is_refused() {
     let server = TestServer::start_with(|config| config.limits.blob = 1000, false).await;
     let an = server.owner.clone();
-    push(&server, &an, vec![request_op("c1", None, "Ảnh")]).await;
+    push(&server, &an, vec![request_op("c1", None, "Image")]).await;
     let path = format!("/api/v1/workspaces/w-1/blobs/{}?item=c1", "0".repeat(64));
     let reply = an.send("PUT", &path, vec![1; 5000]).await;
     assert_eq!(reply.status, 413);
@@ -280,7 +281,7 @@ async fn a_pack_that_cannot_be_read_says_so_without_writing_anything() {
         .call(
             "POST",
             "/workspaces/w-1/push",
-            json!({ "id": "p", "epoch": "cũ" }),
+            json!({ "id": "p", "epoch": "old" }),
         )
         .await;
     assert_eq!(
@@ -293,7 +294,8 @@ async fn a_pack_that_cannot_be_read_says_so_without_writing_anything() {
 async fn calling_too_often_is_answered_with_when_to_come_back() {
     let server = TestServer::start_with(|_| {}, true).await;
     let an = &server.owner;
-    // Dồn được 100 lượt rồi mỗi giây thêm 20, nên máy bận tới đâu cũng cạn trước 1.000 lượt.
+    // A burst of 100 calls plus 20 a second runs out before 1,000 calls however busy the machine
+    // is.
     let mut refused = None;
     for _ in 0..1000 {
         let reply = an.send("GET", "/api/v1/me", vec![]).await;
@@ -302,10 +304,10 @@ async fn calling_too_often_is_answered_with_when_to_come_back() {
             break;
         }
     }
-    let refused = refused.expect("phải có lượt bị từ chối");
+    let refused = refused.expect("some call must be refused");
     assert_eq!(refused.status, 429);
     assert!(refused.headers.contains_key("retry-after"));
-    // Chờ một giây thì gọi lại được.
+    // After waiting a second, calls work again.
     server.clock.advance(std::time::Duration::from_secs(1));
     assert_eq!(an.get("/me").await.0, 200);
 }
@@ -314,8 +316,8 @@ async fn calling_too_often_is_answered_with_when_to_come_back() {
 async fn pushes_are_counted_for_the_team_and_rights_are_named_as_the_app_reads_them() {
     let server = TestServer::start().await;
     push(&server, &server.owner, vec![request_op("c1", None, "a")]).await;
-    // Gói gửi lại vì không nghe trả lời thì vẫn là một lượt.
-    let pack = json!({ "id": "gửi lại", "epoch": epoch(&server, &server.owner).await,
+    // A pack resent because no answer was heard still counts as one call.
+    let pack = json!({ "id": "resent", "epoch": epoch(&server, &server.owner).await,
         "ops": [request_op("c2", None, "b")] });
     for _ in 0..2 {
         let (status, _) = server

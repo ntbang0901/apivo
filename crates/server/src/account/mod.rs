@@ -1,4 +1,4 @@
-//! Tài khoản và các khóa để gọi. Token gốc không bao giờ được lưu, chỉ SHA-256 của nó.
+//! Accounts and the keys used to call. The raw token is never stored, only its SHA-256.
 
 pub mod attempts;
 mod keys;
@@ -34,13 +34,13 @@ pub fn token_hash(token: &str) -> [u8; 32] {
     Sha256::digest(token.as_bytes()).into()
 }
 
-/// Tên đăng nhập không phân biệt hoa thường, cũng không phân biệt cách gõ dấu.
+/// Login names ignore letter case and the way accents were typed.
 pub fn normal_login(login: &str) -> String {
     password::normal(login).trim().to_lowercase()
 }
 
 pub struct NewAccount<'a> {
-    /// `person`, `service`, `robot`, `link` hoặc `guest`.
+    /// `person`, `service`, `robot`, `link` or `guest`.
     pub kind: &'a str,
     pub team: Option<&'a str>,
     pub login: Option<&'a str>,
@@ -58,16 +58,16 @@ pub fn create(db: &Connection, now: i64, account: &NewAccount) -> Result<String,
 
 pub struct NewCredential<'a> {
     pub account: &'a str,
-    /// `session`, `key` hoặc `reset`.
+    /// `session`, `key` or `reset`.
     pub kind: &'a str,
     pub name: &'a str,
     pub client: Option<&'a str>,
-    /// `KeyLimits` dạng JSON.
+    /// `KeyLimits` as JSON.
     pub limits: &'a str,
     pub expires_at: Option<i64>,
 }
 
-/// ID và token của một khóa vừa cấp. Token chỉ tồn tại trong câu trả lời này.
+/// ID and token of a key just issued. The token only exists in this answer.
 pub struct Issued {
     pub id: String,
     pub token: String,
@@ -102,7 +102,8 @@ pub fn issue(db: &Connection, now: i64, new: &NewCredential) -> Result<Issued, T
     Ok(Issued { id, token })
 }
 
-/// Thu mọi khóa còn hiệu lực khớp `kinds` của một tài khoản, trừ `keep`. Trả ID những khóa vừa thu.
+/// Revokes every live key of the given `kinds` of an account, except `keep`. Returns the IDs
+/// revoked.
 pub fn revoke_all(
     db: &Connection,
     now: i64,
@@ -125,7 +126,7 @@ pub fn revoke_all(
     Ok(revoked)
 }
 
-/// Khóa đang dùng để gọi.
+/// The key making the call.
 #[derive(Clone, Debug)]
 pub struct Badge {
     pub id: String,
@@ -138,7 +139,7 @@ pub struct Badge {
     pub expires_at: Option<i64>,
 }
 
-/// Lần nhập mật khẩu có hiệu lực chừng này.
+/// Entering the password stays valid this long.
 const FRESH: i64 = 10 * 60 * 1000;
 
 impl Badge {
@@ -173,8 +174,9 @@ pub fn team_of(db: &Connection, account: &str) -> Result<Option<String>, Trouble
     Ok(team.flatten())
 }
 
-/// Tên vài người cấp được quyền: admin của workspace hay của team đang hỏi (bỏ trống chỗ không liên
-/// quan), rồi chủ server. Trong workspace đối tác chỉ kể những người mà người hỏi được biết tên.
+/// Names of a few people who can grant the right: admins of the workspace or team in question
+/// (leave the irrelevant one empty), then the server's owner. In a partner workspace only people
+/// whose names the asker may know are listed.
 pub fn who_can_grant(
     access: &Access,
     workspace: &str,

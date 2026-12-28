@@ -1,4 +1,4 @@
-//! Đoạn đường chung mọi lượt gọi phải đi: router, nhận khóa, đếm lượt, ghi log.
+//! The stretch of road every call takes: router, key, rate limit, log.
 
 use std::{
     collections::HashMap,
@@ -26,24 +26,25 @@ use super::{
 };
 use crate::{account, app::App, config::TlsMode, log, random};
 
-/// Địa chỉ của đầu kết nối, do phần nhận kết nối gắn vào mỗi lượt gọi.
+/// The address of the peer, attached to each call by the connection code.
 #[derive(Clone, Copy, Debug)]
 pub struct Peer(pub SocketAddr);
 
-/// Router của đúng những đường trong danh sách.
+/// A router of exactly the routes in the list.
 pub fn router(app: &Arc<App>, endpoints: Vec<Endpoint>) -> Router {
     let mut router = Router::new();
     for endpoint in endpoints {
         let endpoint = Arc::new(endpoint);
         let app = app.clone();
         let filter = MethodFilter::try_from(endpoint.method.clone())
-            .unwrap_or_else(|_| panic!("phương thức lạ ở {}", endpoint.path));
+            .unwrap_or_else(|_| panic!("unknown method on {}", endpoint.path));
         router = router.route(
             endpoint.path,
             on(
                 filter,
                 move |path: Result<RawPathParams, RawPathParamsRejection>, request: Request| {
-                    // Đường dẫn không phải chữ thì để trống: vẫn hỏi khóa, rồi không tìm thấy.
+                    // A path that is not text is left empty: the key is still asked for, then
+                    // nothing is found.
                     let spot = spot(endpoint.door, path.ok().as_ref(), request.uri().query());
                     dispatch(app.clone(), Some(endpoint.clone()), spot, request)
                 },
@@ -117,7 +118,7 @@ async fn dispatch(
     let done = AssertUnwindSafe(enter(endpoint, call, request, &mut account))
         .catch_unwind()
         .await
-        .unwrap_or_else(|_| Err(Trouble::Internal("một lượt gọi bị panic".into())));
+        .unwrap_or_else(|_| Err(Trouble::Internal("a call panicked".into())));
     let mut response = done.unwrap_or_else(|trouble| {
         if let Trouble::Internal(error) = &trouble {
             app.log.error(app.clock.now(), Some(&request_id), error);
@@ -148,7 +149,7 @@ fn refuse(trouble: Trouble, request_id: &str) -> Response {
         Trouble::Api(error) => error,
         Trouble::Internal(_) => ApiError::new(
             ErrorCode::Internal,
-            "server gặp lỗi, xem log của server theo mã lượt gọi",
+            "the server failed; look up the request ID in the server log",
         ),
     };
     let status =
@@ -162,7 +163,7 @@ fn refuse(trouble: Trouble, request_id: &str) -> Response {
     response
 }
 
-/// Người gọi là ai, còn lượt không, rồi mới tới việc của đường.
+/// Who the caller is and whether they have calls left, and only then the work of the route.
 async fn enter(
     endpoint: Option<Arc<Endpoint>>,
     mut call: Call,
@@ -170,10 +171,11 @@ async fn enter(
     account: &mut Option<String>,
 ) -> Result<Response, Trouble> {
     let app = call.app.clone();
-    // Trang web lạ mở trong trình duyệt của người trong mạng không được gọi vào đây.
+    // A foreign web page open in the browser of someone on the network must not be able to call
+    // here.
     if request.uri().path().starts_with("/api") && foreign_origin(&app, request.headers()) {
         return Err(Trouble::forbidden(
-            "trang web khác không được gọi server này",
+            "other websites may not call this server",
         ));
     }
     let take = |bucket: Bucket| {
@@ -201,7 +203,7 @@ async fn enter(
         }
         None => None,
     };
-    // Khóa sai cũng tính lượt theo địa chỉ, kẻo dò khóa không tốn gì.
+    // Wrong keys also count against the address, or guessing keys would cost nothing.
     let Some((who, badge)) = found else {
         take(Bucket::Address(call.ip))?;
         return Err(Trouble::unauthorized());
@@ -213,7 +215,8 @@ async fn enter(
     (endpoint.run)(call, Some(who), request).await
 }
 
-/// Khóa chỉ nhận ở header: query và cookie dễ lọt vào log hay bị trang lạ gửi hộ.
+/// Keys are only accepted in a header: query strings and cookies end up in logs or get sent by
+/// foreign pages.
 fn bearer(headers: &HeaderMap) -> Option<&str> {
     let value = headers.get(header::AUTHORIZATION)?.to_str().ok()?;
     let (scheme, token) = value.split_once(' ')?;
@@ -231,8 +234,8 @@ fn foreign_origin(app: &App, headers: &HeaderMap) -> bool {
     })
 }
 
-/// Chỉ sau proxy đã khai mới tin `X-Forwarded-For`, và lấy địa chỉ ngoài cùng bên phải không phải
-/// của một proxy: mọi thứ bên trái nó do người gọi tự viết được.
+/// `X-Forwarded-For` is only trusted behind a declared proxy, taking the rightmost address that is
+/// not a proxy: the caller can write everything to its left.
 fn client_ip(app: &App, request: &Request) -> IpAddr {
     let peer = request
         .extensions()

@@ -1,4 +1,5 @@
-//! Vòng nhận kết nối: HTTPS (hay HTTP trần sau proxy đã khai), chỉ HTTP/1.1, mọi việc chờ đều có hạn.
+//! The accept loop: HTTPS (or plain HTTP behind a declared proxy), HTTP/1.1 only, every wait has a
+//! deadline.
 
 use std::{net::SocketAddr, pin::Pin, sync::Arc, time::Duration};
 
@@ -25,7 +26,7 @@ use crate::{
 const CONNECTIONS: u32 = 2000;
 const HANDSHAKE: Duration = Duration::from_secs(10);
 const HEADERS: Duration = Duration::from_secs(10);
-/// Chờ lượt đang chạy chừng này rồi tắt.
+/// How long to wait for running calls before shutting down.
 const LAST_CALLS: Duration = Duration::from_secs(10);
 
 pub struct Listening {
@@ -36,7 +37,7 @@ pub struct Listening {
 }
 
 impl Listening {
-    /// Thôi nhận, trả lời ngay cho người đang chờ tin, chờ các lượt đang chạy.
+    /// Stops accepting, answers those waiting for news at once, and waits for running calls.
     pub async fn stop(self) {
         self.app.changes.stop();
         let _ = self.accepting.await;
@@ -50,7 +51,10 @@ pub async fn listen(
     tls: Option<Arc<Tls>>,
 ) -> Result<Listening, Trouble> {
     let listener = bind(app.config.listen).map_err(|error| {
-        Trouble::conflict(&format!("không nghe được ở {}: {error}", app.config.listen))
+        Trouble::conflict(&format!(
+            "could not listen on {}: {error}",
+            app.config.listen
+        ))
     })?;
     let address = listener.local_addr()?;
     let own = match &app.config.address {
@@ -68,13 +72,14 @@ pub async fn listen(
     })
 }
 
-/// Hàng chờ dài hơn mặc định: cả nhóm cùng nối lại sau khi server khởi động. macOS tự cắt còn 128.
+/// A longer backlog than the default: the whole team reconnects at once after a restart. macOS caps
+/// it at 128.
 fn bind(address: SocketAddr) -> std::io::Result<TcpListener> {
     let socket = match address {
         SocketAddr::V4(_) => TcpSocket::new_v4()?,
         SocketAddr::V6(_) => TcpSocket::new_v6()?,
     };
-    // Khởi động lại ngay thì cổng cũ còn kết nối đang đóng dở.
+    // After an immediate restart the old port still has connections closing.
     #[cfg(unix)]
     socket.set_reuseaddr(true)?;
     socket.bind(address)?;
@@ -99,13 +104,13 @@ async fn accept(
         let (stream, peer) = match accepted {
             Ok(accepted) => accepted,
             Err(error) => {
-                // Hết file mô tả thì nghỉ một chút thay vì quay vòng.
+                // Out of file descriptors: pause briefly instead of spinning.
                 app.log.error(app.clock.now(), None, &error.to_string());
                 tokio::time::sleep(Duration::from_millis(100)).await;
                 continue;
             }
         };
-        // Ai không phải proxy đã khai thì đóng luôn, không trả lời.
+        // Anyone who is not a declared proxy is dropped without an answer.
         if only_proxies && !trusted.contains(&peer.ip().to_canonical()) {
             continue;
         }
@@ -118,7 +123,8 @@ async fn accept(
             let _ = stream.set_nodelay(true);
             match tls {
                 None => serve(app, stream, router, peer).await,
-                // Bắt tay ở việc riêng và có hạn, kẻo một máy chậm chặn mọi máy sau.
+                // The handshake runs in its own task with a deadline, or one slow machine would
+                // block all those after it.
                 Some(tls) => {
                     if let Some(stream) = handshake(&tls, stream).await {
                         serve(app, stream, router, peer).await;
@@ -129,7 +135,7 @@ async fn accept(
     }
 }
 
-/// Chờ tới khi server được bảo tắt. Không giữ khóa đọc của kênh qua `await`.
+/// Waits until the server is told to stop. Does not hold the channel's read lock across an `await`.
 async fn stopped(stopping: &mut watch::Receiver<bool>) {
     let _ = stopping.wait_for(|stop| *stop).await;
 }

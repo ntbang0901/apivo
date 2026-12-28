@@ -16,7 +16,7 @@ mod judged;
 
 use judged::Judged;
 
-/// Một gói đang được nhận.
+/// A pack being received.
 pub(super) struct Receiving<'a, 'b> {
     pub tx: &'a Tx<'b>,
     pub who: &'a Caller,
@@ -26,11 +26,11 @@ pub(super) struct Receiving<'a, 'b> {
 
 pub struct Received {
     pub answer: Answer,
-    /// Gói này đã nhận từ trước, đây là câu trả lời cũ.
+    /// This pack was already received; this is the earlier answer.
     pub again: bool,
 }
 
-/// Cả gói trong một việc của luồng ghi: quyền hỏi trong chính giao dịch này.
+/// The whole pack in one job of the writer: rights are asked in this very transaction.
 pub fn push(
     tx: &Tx,
     who: &Caller,
@@ -50,12 +50,12 @@ pub fn push(
     if push.id.is_empty() || push.id.len() > 100 {
         return Err(Trouble::invalid_field(
             "id",
-            "mã gói dài từ 1 tới 100 ký tự",
+            "a pack ID must be 1 to 100 characters",
         ));
     }
     if push.ops.len() > MAX_OPS || push.questions.len() > MAX_OPS {
         return Err(Trouble::too_large(
-            "một gói tối đa 500 phần tử và 500 câu hỏi",
+            "one pack holds at most 500 items and 500 questions",
         ));
     }
     if let Some(answer) = receiving.answered(&push.id)? {
@@ -87,7 +87,7 @@ pub fn push(
         .questions
         .iter()
         .map(|question| {
-            // Nội dung của phần tử có đi cùng gói không, và có vào được không.
+            // Whether the item's content came in the same pack, and whether it could go in.
             let sent = push
                 .ops
                 .iter()
@@ -133,7 +133,8 @@ pub fn push(
 }
 
 impl Receiving<'_, '_> {
-    /// Máy khách gửi lại khi không nghe trả lời, nên cùng mã gói thì trả nguyên câu cũ.
+    /// The client resends when it hears no answer, so the same pack ID gets exactly the earlier
+    /// answer.
     fn answered(&self, id: &str) -> Result<Option<Answer>, Trouble> {
         let old: Option<String> = self
             .tx
@@ -194,7 +195,8 @@ impl Receiving<'_, '_> {
             op.place.is_some() || op.delete,
             now.as_ref().map(|n| n.row.place_rev),
         );
-        // Loại đi cùng nội dung: gói chỉ đổi chỗ không được kéo loại cũ của máy gửi về.
+        // The kind travels with the content: a pack that only moves must not bring back the
+        // sender's old kind.
         let kind = match &now {
             Some(now) if op.content.is_none() => now.row.kind.clone(),
             _ => op.kind.clone(),
@@ -224,7 +226,7 @@ impl Receiving<'_, '_> {
         })
     }
 
-    /// Ghi dòng hiện tại và thêm một bản vào lịch sử.
+    /// Writes the current row and adds a version to the history.
     fn put(&self, id: &str, item: &Stored, seq: i64) -> Result<(), Trouble> {
         let row = &item.row;
         self.tx
@@ -280,8 +282,8 @@ impl Receiving<'_, '_> {
         Ok(())
     }
 
-    /// Cả nhánh đổi phần tử ngoài cùng theo folder vừa chuyển. Mỗi phần tử nhận số mới, để người vừa
-    /// thấy được nó thì nhận được, người vừa hết thấy thì biết mà bỏ.
+    /// The whole branch takes the outermost item of the folder just moved. Each item gets a new
+    /// number, so those who can now see it receive it and those who no longer can learn to drop it.
     fn move_inside(&self, id: &str, old: &str, root: &str) -> Result<(), Trouble> {
         let mut pending = vec![id.to_owned()];
         while let Some(parent) = pending.pop() {
@@ -314,7 +316,8 @@ impl Receiving<'_, '_> {
                 "INSERT OR REPLACE INTO item_left (workspace, item, root, seq) VALUES (?1, ?2, ?3, ?4)",
             )?
             .execute(params![self.workspace, id, root, seq])?;
-        // Câu hỏi đi theo phần tử, nên người vừa thấy phần tử cũng phải nhận được câu hỏi.
+        // Questions follow their item, so whoever just gained sight of the item must receive them
+        // too.
         let asked: Vec<String> = self
             .tx
             .db
@@ -330,7 +333,8 @@ impl Receiving<'_, '_> {
         Ok(())
     }
 
-    /// Sửa phần tử thì lịch sử đã có ai và lúc nào; riêng xóa một phần tử ngoài cùng thì ghi nhật ký.
+    /// For edits the history already says who and when; deleting an outermost item additionally
+    /// goes into the audit log.
     fn note_removed(&self, id: &str, item: &Stored) -> Result<(), Trouble> {
         let (content, _) = super::content(self.tx.db, self.tx.blobs, &item.blob)?;
         let entry = audit::Entry {

@@ -1,4 +1,4 @@
-//! Các bản cũ của một phần tử.
+//! The old versions of an item.
 
 use rusqlite::{OptionalExtension, params};
 use s1post_wire::{Remote, Version};
@@ -9,7 +9,7 @@ use crate::door::error::Trouble;
 const PAGE: usize = 100;
 
 impl Reading<'_> {
-    /// Mới nhất trước. Bản từng nằm ở chỗ người này không được đọc thì không kể.
+    /// Newest first. Versions that once sat where this person may not read are not listed.
     pub fn versions(
         &self,
         id: &str,
@@ -26,7 +26,8 @@ impl Reading<'_> {
         let mut readable = Readable::new(self.db, self.now, self.who, workspace);
         let mut names = Names::new(self.db, self.now, self.who, self.pass);
         let mut versions = vec![];
-        // Đếm sau khi lọc quyền: trang ngắn hơn `limit` thì người xem hiểu là đã hết.
+        // Count after filtering by rights: a page shorter than `limit` tells the viewer it is the
+        // last.
         while versions.len() < limit
             && let Some(row) = rows.next()?
         {

@@ -1,4 +1,4 @@
-//! Quy định của team về khóa API: hạn dài nhất cho khóa mới.
+//! Team rules for API keys: the longest lifetime of a new key.
 
 use axum::http::Method;
 use rusqlite::params;
@@ -18,15 +18,15 @@ const PATH: &str = "/api/v1/team/key-policy";
 #[derive(Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct KeyPolicy {
-    /// `null` là không giới hạn.
+    /// `null` means no limit.
     pub max_days: Option<i64>,
 }
 
 #[derive(Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Change {
-    /// `null` là không giới hạn. Phải ghi ra: thiếu trường mà hiểu là `null` thì một lượt gọi nhầm bỏ mất
-    /// giới hạn. Khóa đã có không đổi.
+    /// `null` means no limit. It has to be written out: if a missing field meant `null`, a mistaken
+    /// call would drop the limit. Existing keys do not change.
     #[serde(deserialize_with = "Option::deserialize")]
     #[schemars(required)]
     max_days: Option<i64>,
@@ -38,14 +38,14 @@ pub fn endpoints() -> Vec<Endpoint> {
             Method::GET,
             PATH,
             Target::Team,
-            "Hạn dài nhất của khóa mới",
+            "Longest lifetime of a new key",
             read,
         ),
         Endpoint::key(
             Method::PATCH,
             PATH,
             Target::Team,
-            "Đặt hạn dài nhất cho khóa mới",
+            "Set the longest lifetime of a new key",
             change,
         ),
     ]
@@ -79,14 +79,14 @@ async fn change(
     if max_days.is_some_and(|days| !(1..=LONGEST_DAYS).contains(&days)) {
         return Err(Trouble::invalid_field(
             "maxDays",
-            format!("maxDays là số ngày từ 1 tới {LONGEST_DAYS}, hoặc null"),
+            format!("maxDays must be between 1 and {LONGEST_DAYS}, or null"),
         ));
     }
     let (spot, ip) = (call.spot.clone(), call.ip.to_string());
     call.write(move |tx, access, who| {
         let pass = spot.pass::<need::TeamSettings>(access, who)?;
         let team = pass.path.team.as_deref().ok_or_else(Trouble::not_found)?;
-        // Chỉ đổi khóa của mình, các quy định khác giữ nguyên.
+        // Only the key rules change; other rules stay as they are.
         let mut policy = policy_of(tx.db, team)?;
         match max_days {
             Some(days) => policy["keyMaxDays"] = days.into(),

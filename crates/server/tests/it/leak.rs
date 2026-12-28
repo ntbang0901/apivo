@@ -1,4 +1,4 @@
-//! Mật khẩu, token và giá trị biến bí mật không nằm ở đâu; nội dung phần tử không vào log.
+//! Passwords, tokens and secret variable values are stored nowhere; item content never reaches the log.
 
 use std::path::Path;
 
@@ -31,12 +31,12 @@ async fn passwords_tokens_and_secrets_are_written_nowhere_and_content_stays_out_
     let mut server = TestServer::start().await;
     let an = server.owner.clone();
     let linh = server.person("linh", Some("editor")).await;
-    let content = "NOI-DUNG-RIENG-7f3a91";
-    let value = "GIA-TRI-BI-MAT-0c55d2";
-    let typed = "GO-NHAM-O-MAT-KHAU-b81e4";
-    let new_password = format!("{}-doi-9a2c", linh.password);
+    let content = "PRIVATE-CONTENT-7f3a91";
+    let value = "SECRET-VALUE-0c55d2";
+    let typed = "TYPED-IN-PASSWORD-BOX-b81e4";
+    let new_password = format!("{}-changed-9a2c", linh.password);
 
-    let item = "ID-PHAN-TU-9d1f";
+    let item = "ITEM-ID-9d1f";
     assert_eq!(
         push(&server, &an, vec![request_op(item, None, content)])
             .await
@@ -54,7 +54,7 @@ async fn passwords_tokens_and_secrets_are_written_nowhere_and_content_stays_out_
                      "variables": [{ "name": "k", "secret": true, "value": value }] } });
     let (_, body) = push(&server, &an, vec![secret]).await;
     assert_eq!(body["ops"][0], "invalid");
-    // Lỗi đọc thân trích giá trị cho người gửi, nhưng không được vào log.
+    // A body read error quotes the value back to the sender, but it must not reach the log.
     let broken = format!("{{\"id\": \"p\", \"epoch\": \"{content}\", \"ops\": \"{value}\"}}");
     let reply = an
         .send("POST", "/api/v1/workspaces/w-1/push", broken.into_bytes())
@@ -85,7 +85,7 @@ async fn passwords_tokens_and_secrets_are_written_nowhere_and_content_stays_out_
     let newest = rotated["token"].as_str().unwrap().to_owned();
     assert_eq!(ci.get("/me").await.0, 401);
     assert_eq!(an.get(&format!("/keys/{newest}")).await.0, 404);
-    assert_eq!(an.with("s1k_khong-co-that-12345").get("/me").await.0, 401);
+    assert_eq!(an.with("s1k_not-a-key-12345").get("/me").await.0, 401);
     let code = server
         .write(|tx| {
             let account: String =
@@ -107,9 +107,9 @@ async fn passwords_tokens_and_secrets_are_written_nowhere_and_content_stays_out_
     let files = files_under(server.data());
     assert!(
         log.contains("/api/v1/workspaces/{ws}/push"),
-        "log phải có đường như lúc khai"
+        "the log must have the route as declared"
     );
-    assert!(!log.contains(item), "ID trong đường dẫn không vào log");
+    assert!(!log.contains(item), "IDs in the path do not reach the log");
     let secrets = [
         &an.password,
         &an.token,
@@ -124,12 +124,12 @@ async fn passwords_tokens_and_secrets_are_written_nowhere_and_content_stays_out_
         &value.to_owned(),
     ];
     for secret in secrets {
-        assert!(!log.contains(secret.as_str()), "trong log: {secret}");
+        assert!(!log.contains(secret.as_str()), "in the log: {secret}");
         for (name, bytes) in &files {
-            assert!(!holds(bytes, secret), "trong {name}: {secret}");
+            assert!(!holds(bytes, secret), "in {name}: {secret}");
         }
     }
-    assert!(!log.contains(content), "nội dung phần tử trong log");
-    // Kiểm chính phép tìm: nội dung phần tử thì phải có trong kho.
+    assert!(!log.contains(content), "item content in the log");
+    // Check the search itself: item content must be found in the store.
     assert!(files.iter().any(|(_, bytes)| holds(bytes, content)));
 }

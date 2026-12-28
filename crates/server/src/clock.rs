@@ -1,4 +1,4 @@
-//! Giờ của server. Test đẩy được giờ tới để khỏi chờ thật.
+//! The server's clock. Tests can push it forward instead of really waiting.
 
 use std::{
     sync::{
@@ -14,7 +14,7 @@ pub const DAY: i64 = 24 * 60 * 60 * 1000;
 pub struct Clock(Arc<AtomicI64>);
 
 impl Clock {
-    /// Mili giây từ 1970.
+    /// Milliseconds since 1970.
     pub fn now(&self) -> i64 {
         s1post_local::now() + self.0.load(Ordering::Relaxed)
     }
@@ -25,10 +25,10 @@ impl Clock {
     }
 }
 
-/// Giờ UTC dạng `2026-12-27T01:02:03.004Z`.
+/// UTC time like `2026-12-27T01:02:03.004Z`.
 pub fn utc(millis: i64) -> String {
     let (days, rest) = (millis.div_euclid(DAY), millis.rem_euclid(DAY));
-    // Đổi số ngày từ 1970 sang lịch: thuật toán civil_from_days của Howard Hinnant.
+    // Days since 1970 to calendar date: Howard Hinnant's civil_from_days algorithm.
     let z = days + 719_468;
     let era = z.div_euclid(146_097);
     let day_of_era = z.rem_euclid(146_097);

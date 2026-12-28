@@ -1,4 +1,4 @@
-//! Xem và xuất nhật ký.
+//! Viewing and exporting the audit log.
 
 use axum::{
     body::Body,
@@ -30,22 +30,22 @@ struct Filter {
     actor: Option<String>,
     #[serde(default)]
     act: Option<String>,
-    /// Mili giây từ 1970.
+    /// Milliseconds since 1970.
     #[serde(default)]
     from: Option<i64>,
     #[serde(default)]
     to: Option<i64>,
-    /// Chỉ lấy dòng cũ hơn số thứ tự này.
+    /// Only rows older than this sequence number.
     #[serde(default)]
     before: Option<i64>,
     #[serde(default)]
     limit: Option<i64>,
-    /// `json` (mặc định) hoặc `csv`.
+    /// `json` (default) or `csv`.
     #[serde(default)]
     format: Option<String>,
 }
 
-/// Mới nhất trước. `server_wide` thì kèm cả những dòng không thuộc team nào.
+/// Newest first. `server_wide` also includes rows that belong to no team.
 fn lines(
     db: &Connection,
     team: &str,
@@ -124,8 +124,8 @@ fn csv(lines: &[AuditLine]) -> String {
     out
 }
 
-/// Tên người dùng đặt nằm trong nhật ký, nên ô mở đầu bằng dấu của công thức được thêm dấu nháy để
-/// bảng tính không chạy nó.
+/// Names typed by users end up in the log, so a cell starting with a formula character gets a quote
+/// added, to keep spreadsheets from running it.
 fn quoted(cell: &str) -> String {
     let formula = cell.starts_with(['=', '+', '-', '@', '\t', '\r']);
     let safe = if formula {
@@ -142,7 +142,7 @@ pub fn endpoints() -> Vec<Endpoint> {
             Method::GET,
             "/api/v1/audit",
             Target::Team,
-            "Nhật ký của team, dạng JSON hoặc CSV",
+            "Team audit log, as JSON or CSV",
             read,
         )
         .reading_query::<Filter>(),
@@ -165,12 +165,16 @@ async fn read(call: Call, _: Pass<need::Audit>, request: Request) -> Result<Resp
     match filter.format.as_deref() {
         None | Some("json") => Ok(json_of(&page(&call, filter).await?)),
         Some("csv") => export(call, filter).await,
-        Some(_) => Err(Trouble::invalid_field("format", "format là json hoặc csv")),
+        Some(_) => Err(Trouble::invalid_field(
+            "format",
+            "format must be json or csv",
+        )),
     }
 }
 
-/// Không ghi `limit` thì lấy hết. Gửi từng trang, vì cả nhật ký có thể lớn hơn bộ nhớ của máy chủ; hỏng
-/// giữa chừng thì kết nối bị cắt, người tải biết là file thiếu.
+/// Without `limit`, everything is returned. Sent page by page, because the whole log can be larger
+/// than the server's memory; on a failure midway the connection is cut, so the downloader knows the
+/// file is incomplete.
 async fn export(call: Call, mut filter: Filter) -> Result<Response, Trouble> {
     let everything = filter.limit.is_none();
     filter.limit.get_or_insert(EXPORT_PAGE);

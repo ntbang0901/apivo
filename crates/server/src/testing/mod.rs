@@ -1,5 +1,5 @@
-//! Dựng server thật trong test: HTTPS trên 127.0.0.1, thư mục tạm, chứng chỉ sinh lúc chạy, đồng hồ
-//! đẩy tới được. Mật khẩu và khóa đều sinh lúc chạy.
+//! Runs a real server in tests: HTTPS on 127.0.0.1, a temporary folder, a certificate made at run
+//! time, a clock that can be pushed forward. Passwords and keys are all made at run time.
 
 mod client;
 
@@ -29,16 +29,16 @@ use crate::{
 
 pub use client::{Client, Person, Reply};
 
-/// Workspace có sẵn của mọi server thử.
+/// The workspace every test server has.
 pub const WORKSPACE: &str = "w-1";
 
 pub struct TestServer {
     pub address: SocketAddr,
-    /// `sha256:<hex>` của chứng chỉ.
+    /// `sha256:<hex>` of the certificate.
     pub pin: String,
     pub clock: Clock,
     pub team: String,
-    /// Chủ server, người đã tạo workspace.
+    /// The server owner, who created the workspace.
     pub owner: Person,
     dir: tempfile::TempDir,
     config: Config,
@@ -47,7 +47,7 @@ pub struct TestServer {
     log: (Log, Arc<Mutex<Vec<String>>>),
 }
 
-/// Một bản chép của kho, để giả lập chép đè dữ liệu cũ.
+/// A copy of the store, to simulate old data being copied over.
 pub struct Backup {
     _dir: tempfile::TempDir,
     file: PathBuf,
@@ -66,15 +66,15 @@ impl TestServer {
         Self::start_with(|_| {}, false).await
     }
 
-    /// `limited`: giữ giới hạn lượt gọi như server thật.
+    /// `limited`: keeps the rate limits of a real server.
     pub async fn start_with(tune: impl FnOnce(&mut Config), limited: bool) -> Self {
-        let dir = tempfile::tempdir().expect("thư mục tạm");
+        let dir = tempfile::tempdir().expect("temporary folder");
         let mut config = Config {
             listen: SocketAddr::from(([127, 0, 0, 1], 0)),
             ..Config::default()
         };
         tune(&mut config);
-        let owner_password = random::token("").expect("số ngẫu nhiên");
+        let owner_password = random::token("").expect("random number");
         let options = Options {
             data: dir.path().to_owned(),
             login: "an".into(),
@@ -104,7 +104,7 @@ impl TestServer {
         let account = made.account;
         let token = server.session(&account).await;
         server.owner = server.person_of(account, "an", owner_password, token);
-        let new = json!({ "name": "Chung", "id": WORKSPACE });
+        let new = json!({ "name": "Shared", "id": WORKSPACE });
         let (status, body) = server.owner.call("POST", "/workspaces", new).await;
         assert_eq!(status, 200, "{body}");
         server
@@ -122,14 +122,14 @@ impl TestServer {
         };
         let running = crate::start(self.dir.path(), self.config.clone(), around)
             .await
-            .expect("mở server");
-        // Mở lại thì vẫn đúng cổng cũ.
+            .expect("open the server");
+        // Reopening keeps the same port.
         self.address = running.address();
         self.config.listen = self.address;
         self.running = Some(running);
     }
 
-    /// Tắt êm, như khi nhận SIGTERM.
+    /// Shuts down gently, as on SIGTERM.
     pub async fn stop(&mut self) {
         if let Some(running) = self.running.take() {
             running.stop().await;
@@ -142,21 +142,21 @@ impl TestServer {
     }
 
     pub fn copy(&self) -> Backup {
-        let dir = tempfile::tempdir().expect("thư mục tạm");
+        let dir = tempfile::tempdir().expect("temporary folder");
         let file = dir.path().join("server.db");
-        let db = rusqlite::Connection::open(self.data().join("server.db")).expect("mở kho");
-        db.execute("VACUUM INTO ?1", [file.to_str().expect("đường dẫn")])
-            .expect("chép kho");
+        let db = rusqlite::Connection::open(self.data().join("server.db")).expect("open the store");
+        db.execute("VACUUM INTO ?1", [file.to_str().expect("path")])
+            .expect("copy the store");
         Backup { _dir: dir, file }
     }
 
-    /// Chép đè kho cũ rồi mở lại.
+    /// Copies an old store over and reopens.
     pub async fn put_back(&mut self, backup: Backup) {
         self.stop().await;
         for tail in ["-wal", "-shm"] {
             let _ = std::fs::remove_file(self.data().join(format!("server.db{tail}")));
         }
-        std::fs::copy(&backup.file, self.data().join("server.db")).expect("chép đè");
+        std::fs::copy(&backup.file, self.data().join("server.db")).expect("copy over");
         self.up().await;
     }
 
@@ -164,7 +164,7 @@ impl TestServer {
         self.dir.path()
     }
 
-    /// Mọi dòng log tới lúc này.
+    /// Every log line so far.
     pub fn log(&self) -> Vec<String> {
         self.log
             .1
@@ -174,15 +174,20 @@ impl TestServer {
     }
 
     pub fn app(&self) -> &Arc<crate::App> {
-        &self.running.as_ref().expect("server đang tắt").app
+        &self.running.as_ref().expect("the server is stopped").app
     }
 
-    /// Ghi thẳng vào kho, cho những thứ bản này chưa có đường tạo.
+    /// Writes straight to the store, for things this version has no route to create yet.
     pub async fn write<T: Send + 'static>(
         &self,
         work: impl FnOnce(&Tx) -> Result<T, Trouble> + Send + 'static,
     ) -> T {
-        self.app().store.writer.run(work).await.expect("ghi kho")
+        self.app()
+            .store
+            .writer
+            .run(work)
+            .await
+            .expect("write to the store")
     }
 
     fn client(&self) -> Client {
@@ -199,7 +204,7 @@ impl TestServer {
         }
     }
 
-    /// Người lạ chưa có khóa.
+    /// A stranger without a key.
     pub fn anonymous(&self) -> Person {
         self.person_of(String::new(), "", String::new(), String::new())
     }
@@ -210,7 +215,7 @@ impl TestServer {
             let new = NewCredential {
                 account: &account,
                 kind: "session",
-                name: "máy thử",
+                name: "test machine",
                 client: Some("app"),
                 limits: "{}",
                 expires_at: None,
@@ -220,11 +225,11 @@ impl TestServer {
         .await
     }
 
-    /// Người mới có vai trò `role` trên workspace mặc định; `None` là người không liên quan, không ở
-    /// team nào. Khóa là một phiên không hết hạn.
+    /// A new person with role `role` on the default workspace; `None` is an unrelated person in no
+    /// team. The key is a session that does not expire.
     pub async fn person(&self, name: &str, role: Option<&str>) -> Person {
-        let password = random::token("").expect("số ngẫu nhiên");
-        let phc = password::hash(password.clone()).await.expect("băm");
+        let password = random::token("").expect("random number");
+        let phc = password::hash(password.clone()).await.expect("hash");
         let (login, role, team) = (
             account::normal_login(name),
             role.map(str::to_owned),
@@ -256,7 +261,7 @@ impl TestServer {
     }
 }
 
-/// Chứng chỉ của server thử, cho test tự nối.
+/// Certificate of the test server, for tests that connect on their own.
 pub fn fingerprint_of(data: &Path) -> String {
-    tls::fingerprint(&tls::own_files(data).0).expect("đọc chứng chỉ")
+    tls::fingerprint(&tls::own_files(data).0).expect("read the certificate")
 }

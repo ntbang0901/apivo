@@ -1,4 +1,4 @@
-//! Đẩy, kéo và dọn, gọi thẳng hàm trên một kho thật.
+//! Push, pull and cleanup, calling the functions directly on a real store.
 
 mod clean;
 mod pull;
@@ -32,7 +32,7 @@ fn open(dir: &Path, clock: &Clock) -> Arc<Store> {
 }
 
 impl World {
-    /// Một team, một người chủ `an` và workspace `w-1`.
+    /// One team, one owner `an` and workspace `w-1`.
     pub async fn new() -> Self {
         let dir = tempfile::tempdir().unwrap();
         let clock = Clock::default();
@@ -42,7 +42,7 @@ impl World {
             .writer
             .run(|tx| {
                 tx.db
-                    .execute("INSERT INTO team (id, name) VALUES ('t1', 'Nhóm')", [])?;
+                    .execute("INSERT INTO team (id, name) VALUES ('t1', 'Team')", [])?;
                 Ok(())
             })
             .await
@@ -53,14 +53,15 @@ impl World {
             .store
             .writer
             .run(move |tx| {
-                workspaces::create(tx, "t1", &an.account, None, Some(WS), "Chung").map(drop)
+                workspaces::create(tx, "t1", &an.account, None, Some(WS), "Shared").map(drop)
             })
             .await
             .unwrap();
         world
     }
 
-    /// Người mới với các vai trò `(scope, root, role)` trên `w-1`. Token là khóa API không giới hạn.
+    /// A new person with the roles `(scope, root, role)` on `w-1`. The token is an API key without
+    /// limits.
     pub async fn person(&self, name: &str, roles: &[(&str, &str, &str)]) -> Person {
         self.person_limited(name, roles, "{}").await
     }
@@ -98,7 +99,7 @@ impl World {
                 let key = NewCredential {
                     account: &account,
                     kind: "key",
-                    name: "thử",
+                    name: "test",
                     client: None,
                     limits: &limits,
                     expires_at: None,
@@ -134,7 +135,7 @@ impl World {
             .await
     }
 
-    /// Đẩy một gói mới và trả kết quả từng phần tử.
+    /// Pushes a new pack and returns the result for each item.
     pub async fn push(&self, who: &Person, ops: Vec<Op>) -> Vec<Outcome> {
         self.push_with(who, ops, vec![]).await.ops
     }
@@ -179,7 +180,7 @@ impl World {
         self.read(who, move |reading| reading.pull(&asked)).await
     }
 
-    /// Kéo từ đầu tới hết, tự lấy dấu quyền như máy khách mới.
+    /// Pulls from the start to the end, taking the permission mark like a new client.
     pub async fn everything(&self, who: &Person) -> Page {
         let mut asked = Pull {
             epoch: self.epoch().await,
@@ -215,17 +216,17 @@ impl World {
         all
     }
 
-    /// Chép kho hiện tại ra một file.
+    /// Copies the current store to a file.
     pub fn copy_to(&self, target: &Path) {
         let db = rusqlite::Connection::open(self.dir.path().join("server.db")).unwrap();
         db.execute("VACUUM INTO ?1", [target.to_str().unwrap()])
             .unwrap();
     }
 
-    /// Tắt rồi mở lại, có thể với file kho cũ chép đè vào.
+    /// Shuts down and reopens, optionally with an old store file copied over it.
     pub async fn restart(self, old: Option<&Path>) -> Self {
         let Self { dir, store, clock } = self;
-        drop(Arc::into_inner(store).expect("còn việc đang giữ kho"));
+        drop(Arc::into_inner(store).expect("something still holds the store"));
         if let Some(old) = old {
             for tail in ["-wal", "-shm"] {
                 let _ = std::fs::remove_file(dir.path().join(format!("server.db{tail}")));
@@ -300,6 +301,6 @@ pub fn revs(outcome: &Outcome) -> (i64, i64) {
             content_rev,
             place_rev,
         } => (*content_rev, *place_rev),
-        other => panic!("không vào được: {other:?}"),
+        other => panic!("could not enter: {other:?}"),
     }
 }

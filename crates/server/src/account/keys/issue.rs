@@ -1,4 +1,4 @@
-//! Tạo khóa mới và đổi token của khóa đang có.
+//! Creating a key and rotating the token of an existing one.
 
 use rusqlite::{OptionalExtension, params};
 use s1post_access::Caller;
@@ -28,10 +28,10 @@ pub struct Create {
     name: String,
     #[serde(default)]
     limits: KeyLimits,
-    /// Bỏ trống là 90 ngày, `null` là không hết hạn.
+    /// Left out means 90 days, `null` means it never expires.
     #[serde(default, deserialize_with = "present")]
     days: Option<Option<i64>>,
-    /// Tạo khóa cho một tài khoản dịch vụ của team.
+    /// Creates a key for one of the team's service accounts.
     #[serde(default)]
     for_service: Option<String>,
 }
@@ -43,12 +43,12 @@ fn present<'de, D: Deserializer<'de>>(from: D) -> Result<Option<Option<i64>>, D:
 #[derive(Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Rotate {
-    /// Token cũ còn dùng được thêm chừng này giờ, tối đa 168.
+    /// How many more hours the old token keeps working, 168 at most.
     #[serde(default)]
     grace_hours: i64,
 }
 
-/// Cấp một dòng khóa mới và trả token của nó.
+/// Issues a new key row and returns its token.
 fn cut(
     tx: &Tx,
     account: &str,
@@ -84,7 +84,7 @@ pub async fn create(call: Call, who: Caller, asked: Create) -> Result<NewKey, Tr
         if acts.is_some_and(|acts| !["read", "run", "write", "backup"].contains(&acts)) {
             return Err(Trouble::invalid_field(
                 "limits.acts",
-                "acts là read, run, write hoặc backup",
+                "acts must be read, run, write or backup",
             ));
         }
         let account = match &asked.for_service {
@@ -112,18 +112,19 @@ pub async fn create(call: Call, who: Caller, asked: Create) -> Result<NewKey, Tr
             None => Some(longest.map_or(DEFAULT_DAYS, |longest| longest.min(DEFAULT_DAYS))),
         };
         if days.is_some_and(|days| !(1..=LONGEST_DAYS).contains(&days)) {
-            return Err(Trouble::invalid_field("days", format!("days là số ngày từ 1 tới {LONGEST_DAYS}")));
+            return Err(Trouble::invalid_field("days", format!("days must be between 1 and \
+                {LONGEST_DAYS}")));
         }
         if let Some(longest) = longest
             && days.is_none_or(|days| days > longest)
         {
             return Err(Trouble::invalid_field(
                 "days",
-                format!("team chỉ cho khóa sống tối đa {longest} ngày"),
+                format!("the team limits keys to {longest} days at most"),
             ));
         }
         let mut expires_at = days.map(|days| tx.now + days * DAY);
-        // Không nói hạn thì khóa con lấy hạn của khóa cha nếu hạn đó sớm hơn.
+        // Without an expiry, a child key takes the parent's expiry when that is earlier.
         if asked.days.is_none()
             && keeper.is_key
             && let Some(parent) = keeper.expires_at
@@ -145,27 +146,30 @@ pub async fn rotate(call: Call, who: Caller, asked: Rotate) -> Result<NewKey, Tr
     if !(0..=LONGEST_GRACE).contains(&asked.grace_hours) {
         return Err(Trouble::invalid_field(
             "graceHours",
-            "graceHours từ 0 tới 168",
+            "graceHours must be between 0 and 168",
         ));
     }
     call.write(move |tx, access, who| {
         let found = find(tx.db, access, who, &keeper, &id)?;
-        // Hỏi sau khi biết khóa có thật với người này, kẻo ID bịa trả lời khác ID không được thấy.
+        // Ask after knowing the key really exists for this person, so a made-up ID does not answer
+        // differently from a hidden one.
         if !confirmed {
             return Err(Trouble::confirm("password"));
         }
         let old = &found.info;
-        // Xoay khóa của người khác là cầm được token mang tên họ.
+        // Rotating someone else's key would mean holding a token in their name.
         if old.account != who.account && !found.service {
-            return Err(Trouble::forbidden("chỉ chủ khóa mới đổi được token của nó"));
+            return Err(Trouble::forbidden(
+                "only the key's owner can rotate its token",
+            ));
         }
         if state_of(old, tx.now) != "active" {
             return Err(Trouble::conflict(
-                "khóa đã thu, tắt hay hết hạn thì không xoay được",
+                "a revoked, disabled or expired key cannot be rotated",
             ));
         }
         let longest = team_rule(tx.db, found.team.as_deref())?;
-        // Khóa mới sống đúng bằng hạn ban đầu của khóa cũ, tính lại từ bây giờ.
+        // The new key lives as long as the old key originally did, counted from now.
         let mut expires_at = old
             .expires_at
             .map(|until| tx.now + (until - old.created_at));

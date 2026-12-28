@@ -1,5 +1,5 @@
-//! `server.yaml` trong thư mục dữ liệu. Khóa lạ thì dừng: gõ sai `trustedProxies` mà bị bỏ qua là mở
-//! toang cửa.
+//! `server.yaml` in the data folder. An unknown key stops the server: a mistyped `trustedProxies`
+//! that was silently ignored would leave the door wide open.
 
 use std::{
     fs,
@@ -16,13 +16,13 @@ pub const FILE: &str = "server.yaml";
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum TlsMode {
-    /// Chứng chỉ tự ký, app nhận ra bằng vân tay.
+    /// Self-signed certificate, recognized by the app by its fingerprint.
     #[default]
     #[serde(rename = "self")]
     SelfSigned,
-    /// Chứng chỉ của người dùng, đọc lại khi file đổi.
+    /// The user's own certificate, reread when the file changes.
     Files,
-    /// HTTP trần sau một proxy lo TLS.
+    /// Plain HTTP behind a proxy that handles TLS.
     Proxy,
 }
 
@@ -30,7 +30,7 @@ pub enum TlsMode {
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
 pub struct Config {
     pub listen: SocketAddr,
-    /// Địa chỉ người khác dùng. Trống thì suy từ `listen`.
+    /// The address others use. Empty means it is derived from `listen`.
     pub address: Option<String>,
     pub tls: TlsMode,
     pub certificate: Option<PathBuf>,
@@ -41,7 +41,7 @@ pub struct Config {
     pub limits: Sizes,
 }
 
-/// Số ngày giữ lịch sử và nhật ký.
+/// Days to keep history and the audit log.
 #[derive(Clone, Copy, Debug, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct KeepDays {
@@ -52,19 +52,19 @@ pub struct KeepDays {
 #[derive(Clone, Copy, Debug, Deserialize)]
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
 pub struct Session {
-    /// Phiên "giữ đăng nhập" hết hạn sau chừng này ngày không dùng.
+    /// A "stay signed in" session expires after this many days without use.
     pub idle_days: i64,
-    /// Và không bao giờ sống quá chừng này ngày.
+    /// And it never lives longer than this many days.
     pub max_days: i64,
 }
 
 #[derive(Clone, Copy, Debug, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Sizes {
-    /// Byte của thân một lượt gọi JSON.
+    /// Bytes in the body of a JSON call.
     #[serde(deserialize_with = "bytes")]
     pub push: usize,
-    /// Byte của một file đính kèm.
+    /// Bytes in one attached file.
     #[serde(deserialize_with = "bytes")]
     pub blob: usize,
 }
@@ -121,7 +121,7 @@ impl From<KeepDays> for Keep {
     }
 }
 
-/// `8MB`, `512KB` hay một số byte.
+/// `8MB`, `512KB` or a number of bytes.
 fn bytes<'de, D: Deserializer<'de>>(from: D) -> Result<usize, D::Error> {
     let text = String::deserialize(from)?;
     let text = text.trim();
@@ -134,25 +134,25 @@ fn bytes<'de, D: Deserializer<'de>>(from: D) -> Result<usize, D::Error> {
         "KB" => 1 << 10,
         "MB" => 1 << 20,
         "GB" => 1 << 30,
-        _ => return Err(D::Error::custom("cỡ viết dạng 512KB, 8MB hay 1GB")),
+        _ => return Err(D::Error::custom("write sizes like 512KB, 8MB or 1GB")),
     };
     number
         .parse::<usize>()
         .ok()
         .and_then(|number| number.checked_mul(unit))
         .filter(|&size| size > 0)
-        .ok_or_else(|| D::Error::custom("cỡ viết dạng 512KB, 8MB hay 1GB"))
+        .ok_or_else(|| D::Error::custom("write sizes like 512KB, 8MB or 1GB"))
 }
 
 impl Config {
     pub fn load(dir: &Path) -> Result<Self, Trouble> {
         let text = fs::read_to_string(dir.join(FILE))
-            .map_err(|error| Trouble::invalid(format!("không đọc được {FILE}: {error}")))?;
+            .map_err(|error| Trouble::invalid(format!("could not read {FILE}: {error}")))?;
         Self::parse(&text)
     }
 
     pub fn parse(text: &str) -> Result<Self, Trouble> {
-        // File toàn chú thích thì dùng mặc định.
+        // A file of only comments means the defaults.
         let blank = text
             .lines()
             .all(|line| line.trim().is_empty() || line.trim_start().starts_with('#'));
@@ -160,7 +160,7 @@ impl Config {
             Self::default()
         } else {
             serde_saphyr::from_str(text)
-                .map_err(|error| Trouble::invalid(format!("{FILE} sai: {error}")))?
+                .map_err(|error| Trouble::invalid(format!("invalid {FILE}: {error}")))?
         };
         config.check()?;
         Ok(config)
@@ -169,35 +169,36 @@ impl Config {
     pub fn check(&self) -> Result<(), Trouble> {
         let wrong = |message: &str| Err(Trouble::invalid(format!("{FILE}: {message}")));
         if self.keep.history < 1 || self.keep.audit < 1 {
-            return wrong("keep.history và keep.audit ít nhất là 1 ngày");
+            return wrong("keep.history and keep.audit must be at least 1 day");
         }
         if self.session.idle_days < 1 || self.session.max_days < self.session.idle_days {
-            return wrong("session.idleDays ít nhất là 1 và không lớn hơn session.maxDays");
+            return wrong("session.idleDays must be at least 1 and no larger than session.maxDays");
         }
         if self.tls == TlsMode::Files && (self.certificate.is_none() || self.key.is_none()) {
-            return wrong("tls: files cần cả certificate và key");
+            return wrong("tls: files needs both certificate and key");
         }
         if self.tls != TlsMode::Files && (self.certificate.is_some() || self.key.is_some()) {
-            return wrong("certificate và key chỉ dùng với tls: files");
+            return wrong("certificate and key are only used with tls: files");
         }
         if self.tls == TlsMode::Proxy {
             if !self.listen.ip().is_loopback() && self.trusted_proxies.is_empty() {
                 return wrong(
-                    "tls: proxy là HTTP trần, nên listen phải là loopback hoặc phải khai trustedProxies",
+                    "tls: proxy is plain HTTP, so listen must be a loopback address or \
+                        trustedProxies must be set",
                 );
             }
         } else if !self.trusted_proxies.is_empty() {
-            return wrong("trustedProxies chỉ dùng với tls: proxy");
+            return wrong("trustedProxies is only used with tls: proxy");
         }
         if let Some(address) = &self.address
             && !address.starts_with("https://")
         {
-            return wrong("address phải bắt đầu bằng https://");
+            return wrong("address must start with https://");
         }
         Ok(())
     }
 
-    /// Địa chỉ in vào link mời và link đặt lại mật khẩu, không có gạch cuối.
+    /// The address printed in invite links and password reset links, without a trailing slash.
     pub fn address(&self) -> String {
         match &self.address {
             Some(address) => address.trim_end_matches('/').to_owned(),
@@ -206,7 +207,7 @@ impl Config {
     }
 }
 
-/// Phần đầu của một địa chỉ như trình duyệt gửi trong header `Origin`.
+/// The first part of an address, as the browser sends it in the `Origin` header.
 pub fn origin(address: &str) -> String {
     let lower = address.to_ascii_lowercase();
     let (scheme, rest) = lower.split_once("://").unwrap_or(("https", &lower));
@@ -244,8 +245,8 @@ mod tests {
         assert_eq!(config.limits.push, 512 << 10);
         assert_eq!(config.limits.blob, 100 << 20);
         assert_eq!(config.address(), "https://127.0.0.1:8443");
-        assert_eq!(Config::parse("# trống\n").unwrap().keep.audit, 180);
-        assert!(Config::parse("limits: { push: nhieu }\n").is_err());
+        assert_eq!(Config::parse("# empty\n").unwrap().keep.audit, 180);
+        assert!(Config::parse("limits: { push: lots }\n").is_err());
     }
 
     #[test]

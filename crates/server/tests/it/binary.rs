@@ -1,4 +1,4 @@
-//! Chạy chính file `s1post-server` trong một thư mục tạm.
+//! Runs the real `s1post-server` executable in a temporary folder.
 
 use std::{
     io::Write as _,
@@ -17,7 +17,7 @@ pub fn command(data: &Path, args: &[&str]) -> Command {
     command
 }
 
-/// Chạy một lệnh, đưa `typed` vào stdin.
+/// Runs one command, feeding `typed` to stdin.
 pub fn run(data: &Path, args: &[&str], typed: &str) -> Output {
     let mut child = command(data, args)
         .stdin(Stdio::piped())
@@ -45,7 +45,7 @@ pub fn free_address() -> SocketAddr {
         .unwrap()
 }
 
-/// `setup` rồi trả địa chỉ sẽ nghe.
+/// Runs `setup` and returns the address it will listen on.
 pub fn set_up(data: &Path, password: &str) -> SocketAddr {
     let address = free_address();
     let listen = address.to_string();
@@ -62,7 +62,7 @@ pub fn set_up(data: &Path, password: &str) -> SocketAddr {
     address
 }
 
-/// Server đang chạy trong tiến trình riêng, tắt ngang khi ra khỏi phạm vi.
+/// A server running in its own process, killed when it goes out of scope.
 pub struct Serving(pub Child);
 
 impl Drop for Serving {
@@ -83,7 +83,7 @@ pub async fn serve(data: &Path, address: SocketAddr, log: Stdio) -> Serving {
         }
         assert!(
             started.elapsed() < Duration::from_secs(20),
-            "server không lên"
+            "the server did not come up"
         );
         tokio::time::sleep(Duration::from_millis(20)).await;
     }
@@ -103,9 +103,9 @@ pub async fn sign_in(data: &Path, address: SocketAddr, password: &str) -> Person
 #[tokio::test(flavor = "multi_thread")]
 async fn a_folder_is_set_up_once_then_served_and_stopped_politely() {
     let dir = tempfile::tempdir().unwrap();
-    let data = dir.path().join("du-lieu");
+    let data = dir.path().join("data");
 
-    // Chưa setup thì không mở cổng nào.
+    // Without setup no port is opened.
     let early = run(&data, &["serve"], "");
     assert!(!early.status.success());
     assert!(
@@ -115,11 +115,11 @@ async fn a_folder_is_set_up_once_then_served_and_stopped_politely() {
     );
     assert!(!data.join("server.db").exists());
 
-    let password = format!("chữ dài cho chắc {}", std::process::id());
+    let password = format!("a long enough passphrase {}", std::process::id());
     let short = run(
         &data,
         &["setup", "--login", "an", "--password-stdin"],
-        "ngan",
+        "short",
     );
     assert!(!short.status.success());
     assert!(
@@ -164,7 +164,7 @@ async fn a_folder_is_set_up_once_then_served_and_stopped_politely() {
     let again = run(&data, &args, &password);
     assert!(!again.status.success());
     assert!(
-        text(&again.stderr).contains("đã có dữ liệu"),
+        text(&again.stderr).contains("already holds"),
         "{}",
         text(&again.stderr)
     );
@@ -175,7 +175,7 @@ async fn a_folder_is_set_up_once_then_served_and_stopped_politely() {
         assert!(doors.contains(endpoint.path), "{}", endpoint.path);
     }
     assert!(
-        doors.contains("không khóa: chưa đăng nhập thì chưa có khóa"),
+        doors.contains("no key needed: there is no key before signing in"),
         "{doors}"
     );
     let listed: Value =
@@ -189,11 +189,11 @@ async fn a_folder_is_set_up_once_then_served_and_stopped_politely() {
     let serving = serve(&data, address, std::fs::File::create(&log).unwrap().into()).await;
     let an = sign_in(&data, address, &password).await;
     assert_eq!(an.get("/me").await.0, 200);
-    // Một thư mục chỉ một server.
+    // One folder, one server.
     let second = run(&data, &["serve"], "");
     assert!(!second.status.success());
 
-    // Đặt lại mật khẩu chạy được khi server đang chạy.
+    // Resetting a password works while the server is running.
     let link = run(&data, &["reset-password", "an"], "");
     let printed = text(&link.stdout);
     assert!(link.status.success(), "{}", text(&link.stderr));
@@ -202,7 +202,7 @@ async fn a_folder_is_set_up_once_then_served_and_stopped_politely() {
         .nth(1)
         .and_then(|rest| rest.split_whitespace().next())
         .unwrap();
-    let new = format!("{password} mới");
+    let new = format!("{password} new");
     let (status, body) = an
         .with("")
         .call(
@@ -213,11 +213,11 @@ async fn a_folder_is_set_up_once_then_served_and_stopped_politely() {
         .await;
     assert_eq!(status, 200, "{body}");
     assert_eq!(an.get("/me").await.0, 401);
-    let newer = format!("{password} mới nữa");
+    let newer = format!("{password} newer");
     let set = run(&data, &["reset-password", "an", "--password-stdin"], &newer);
     assert!(set.status.success(), "{}", text(&set.stderr));
     let an = sign_in(&data, address, &newer).await;
-    let unknown = run(&data, &["reset-password", "khong-co"], "");
+    let unknown = run(&data, &["reset-password", "nobody"], "");
     assert!(!unknown.status.success());
 
     #[cfg(unix)]
@@ -230,7 +230,7 @@ async fn a_folder_is_set_up_once_then_served_and_stopped_politely() {
             .to_owned();
         let waiting =
             tokio::spawn(async move { an.get(&format!("/changes?tag={tag}&wait=25")).await.0 });
-        // Không nhìn được vào tiến trình kia, nên cho câu hỏi đủ lâu để tới nơi.
+        // There is no looking into the other process, so give the request long enough to arrive.
         tokio::time::sleep(Duration::from_secs(1)).await;
         let started = Instant::now();
         assert!(
@@ -246,8 +246,7 @@ async fn a_folder_is_set_up_once_then_served_and_stopped_politely() {
         assert!(started.elapsed() < Duration::from_secs(5));
         let lines = std::fs::read_to_string(&log).unwrap();
         for line in lines.lines() {
-            serde_json::from_str::<Value>(line)
-                .unwrap_or_else(|_| panic!("không phải JSON: {line}"));
+            serde_json::from_str::<Value>(line).unwrap_or_else(|_| panic!("not JSON: {line}"));
         }
         assert!(lines.contains("\"route\":\"/api/v1/changes\""), "{lines}");
     }

@@ -1,4 +1,4 @@
-//! Đăng nhập bằng mật khẩu và đặt lại mật khẩu.
+//! Signing in with a password and resetting it.
 
 use axum::http::Method;
 use rusqlite::{OptionalExtension, params};
@@ -14,7 +14,7 @@ use crate::{
     door::{Call, Endpoint, error::Trouble},
 };
 
-/// Phiên không giữ đăng nhập sống chừng này.
+/// A session that is not kept signed in lives this long.
 pub const SHORT_SESSION: i64 = 12 * 60 * 60 * 1000;
 const RESET_LIFE: i64 = 60 * 60 * 1000;
 
@@ -31,15 +31,15 @@ pub fn endpoints() -> Vec<Endpoint> {
         Endpoint::open(
             Method::POST,
             "/api/v1/login",
-            "chưa đăng nhập thì chưa có khóa",
-            "Đăng nhập bằng mật khẩu",
+            "there is no key before signing in",
+            "Sign in with a password",
             sign_in,
         ),
         Endpoint::open(
             Method::POST,
             "/api/v1/password/reset",
-            "người quên mật khẩu không có khóa, chỉ có mã dùng một lần",
-            "Đặt lại mật khẩu bằng mã",
+            "someone who forgot their password has no key, only a one-time code",
+            "Reset a password with a code",
             reset,
         ),
     ]
@@ -48,7 +48,7 @@ pub fn endpoints() -> Vec<Endpoint> {
 fn wrong() -> Trouble {
     Trouble::Api(crate::door::error::ApiError::new(
         s1post_wire::ErrorCode::Unauthorized,
-        "sai tên đăng nhập hoặc mật khẩu",
+        "wrong login name or password",
     ))
 }
 
@@ -59,7 +59,10 @@ async fn sign_in(call: Call, asked: Login) -> Result<SignedIn, Trouble> {
         return Err(wrong());
     }
     if asked.name.chars().count() > 200 {
-        return Err(Trouble::invalid_field("name", "tên máy dài nhất 200 ký tự"));
+        return Err(Trouble::invalid_field(
+            "name",
+            "a device name can be at most 200 characters",
+        ));
     }
     app.attempts
         .start(&login, call.ip, app.clock.now())
@@ -113,7 +116,8 @@ async fn sign_in(call: Call, asked: Login) -> Result<SignedIn, Trouble> {
         }
     };
     app.attempts.succeeded(&login, call.ip);
-    // Bật và kiểm mã hai lớp thuộc phần đăng nhập sau này; đã bật thì không cho qua bằng mật khẩu.
+    // Turning on and checking two-factor codes belongs to later sign-in work; once on, a password
+    // alone does not get through.
     if found.second_factor {
         return Err(Trouble::confirm("code"));
     }
@@ -183,13 +187,14 @@ pub struct Reset {
 #[derive(Serialize, JsonSchema)]
 pub struct Done {}
 
-/// Tạo mã đặt lại mật khẩu, dùng một lần, sống một giờ. Mã cũ của người đó hết hiệu lực.
+/// Creates a password reset code, used once, valid for one hour. The person's earlier code stops
+/// working.
 pub fn issue_reset(db: &rusqlite::Connection, now: i64, account: &str) -> Result<String, Trouble> {
     revoke_all(db, now, account, &["reset"], None)?;
     let code = NewCredential {
         account,
         kind: "reset",
-        name: "đặt lại mật khẩu",
+        name: "password reset",
         client: None,
         limits: "{}",
         expires_at: Some(now + RESET_LIFE),
@@ -197,7 +202,7 @@ pub fn issue_reset(db: &rusqlite::Connection, now: i64, account: &str) -> Result
     Ok(issue(db, now, &code)?.token)
 }
 
-/// Đặt mật khẩu mới và đăng xuất mọi nơi. Khóa API còn nguyên.
+/// Sets a new password and signs out everywhere. API keys stay as they are.
 pub fn set_password(
     db: &rusqlite::Connection,
     now: i64,
@@ -227,7 +232,12 @@ async fn reset(call: Call, asked: Reset) -> Result<Done, Trouble> {
                 |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
             )
             .optional()?
-            .ok_or_else(|| Trouble::invalid("mã đặt lại mật khẩu sai, đã dùng hoặc hết hạn"))
+            .ok_or_else(|| {
+                Trouble::invalid(
+                    "the password reset code is wrong, already used or \
+                expired",
+                )
+            })
         };
     let (_, login, _) = app.store.readers.read(code).await?;
     password::check_policy("password", &asked.password, &login)?;
@@ -236,7 +246,8 @@ async fn reset(call: Call, asked: Reset) -> Result<Done, Trouble> {
     app.store
         .writer
         .run(move |tx| {
-            // Đọc lại trong giao dịch ghi: hai lượt cùng một mã thì chỉ một lượt được.
+            // Read again inside the write transaction: of two calls with the same code only one
+            // succeeds.
             let (account, _, team) = code(tx.db)?;
             let revoked = set_password(tx.db, tx.now, &account, &phc, None)?;
             tx.changed(|c| c.credentials.extend(revoked));

@@ -1,4 +1,4 @@
-//! Quên những thứ đã quá hạn giữ. Chia từng đợt nhỏ để không chặn người đang đẩy.
+//! Forgets what is past its retention. Works in small batches so it does not block people pushing.
 
 mod files;
 
@@ -8,17 +8,17 @@ use super::{Store, Tx};
 use crate::{clock::DAY, door::error::Trouble};
 
 const ROWS: i64 = 500;
-/// Phiên và khóa đã hết hạn hay bị thu còn được giữ lại để xem thêm chừng này ngày.
+/// Expired or revoked sessions and keys are kept this many days longer for review.
 const DEAD_KEYS: i64 = 30;
 
-/// Hạn giữ, tính bằng ngày.
+/// Retention, in days.
 #[derive(Clone, Copy, Debug)]
 pub struct Keep {
     pub history: i64,
     pub audit: i64,
 }
 
-/// Dòng ghi số thứ tự đầu mỗi ngày, để về sau biết mốc dọn.
+/// Rows recording the first sequence number of each day, to find the cleanup mark later.
 pub fn mark_day(tx: &Tx) -> Result<(), Trouble> {
     tx.db
         .prepare_cached("INSERT OR IGNORE INTO day (day, seq) SELECT ?1, seq FROM meta")?
@@ -53,10 +53,10 @@ pub async fn clean(store: &Store, keep: Keep) -> Result<(), Trouble> {
     files::sweep(store).await
 }
 
-/// Một đợt quên, trả về số dòng vừa xóa.
+/// One round of forgetting. Returns the number of rows deleted.
 type Forgetting = fn(&Tx, i64) -> Result<usize, Trouble>;
 
-/// Thứ tự có ý nghĩa: câu trả lời cũ trước, rồi phần tử, rồi bản cũ của thứ đã quên.
+/// The order matters: old answers first, then items, then old versions of what was forgotten.
 const FORGETTING: [Forgetting; 6] = [
     forget_questions,
     files::hand_over,
@@ -66,8 +66,8 @@ const FORGETTING: [Forgetting; 6] = [
     forget_marks,
 ];
 
-/// Quên ngay mọi thứ trước số `before`, không đợi hết hạn giữ. Cho bài thử của crate khác, nơi việc
-/// dọn phải xảy ra đúng lúc bài thử muốn.
+/// Forgets everything before sequence number `before` at once, without waiting for retention. For
+/// tests of other crates, where cleanup has to happen exactly when the test wants it.
 #[cfg(feature = "testing")]
 pub fn forget_before(tx: &Tx, before: i64) -> Result<(), Trouble> {
     tx.db
@@ -78,7 +78,8 @@ pub fn forget_before(tx: &Tx, before: i64) -> Result<(), Trouble> {
     Ok(())
 }
 
-/// Nâng mốc trước khi xóa: máy nào kéo giữa hai đợt đều phải thấy mốc mới và kéo lại từ đầu.
+/// Raise the mark before deleting: a machine pulling between two batches must see the new mark and
+/// pull from the start.
 fn raise_floor(tx: &Tx, history: i64) -> Result<i64, Trouble> {
     mark_day(tx)?;
     let oldest = tx.now / DAY - history;
@@ -104,7 +105,8 @@ fn forget_questions(tx: &Tx, before: i64) -> Result<usize, Trouble> {
     )?)
 }
 
-/// Quên phần tử đã xóa. Phần tử còn câu hỏi thì chưa quên, phần tử ngoài cùng còn thứ trỏ tới cũng vậy.
+/// Forgets deleted items. An item with a question is kept, and so is an outermost item something
+/// still points to.
 fn forget_items(tx: &Tx, before: i64) -> Result<usize, Trouble> {
     let gone: Vec<(String, String)> = tx
         .db
@@ -121,7 +123,8 @@ fn forget_items(tx: &Tx, before: i64) -> Result<usize, Trouble> {
         tx.db
             .prepare_cached("DELETE FROM item WHERE workspace = ?1 AND id = ?2")?
             .execute([workspace, id])?;
-        // Quên phần tử thì quên quyền riêng của nó, kẻo quyền đó áp vào phần tử tạo lại cùng ID.
+        // Forgetting an item forgets its own grants, or they would apply to an item later recreated
+        // with the same ID.
         tx.db
             .prepare_cached(
                 "DELETE FROM role_grant WHERE scope = 'root' AND place = ?1 AND root = ?2",
@@ -131,7 +134,8 @@ fn forget_items(tx: &Tx, before: i64) -> Result<usize, Trouble> {
     Ok(gone.len())
 }
 
-/// Mỗi phần tử giữ lại bản cuối trước mốc; phần tử đã quên thì bỏ hết. Bản có ghim thì không đụng.
+/// Each item keeps its last version before the mark; a forgotten item keeps none. Pinned versions
+/// are left alone.
 fn forget_versions(tx: &Tx, before: i64) -> Result<usize, Trouble> {
     Ok(tx.db.execute(
         "DELETE FROM item_version WHERE (workspace, seq) IN (
@@ -171,9 +175,9 @@ fn due_workspaces(tx: &Tx, history: i64) -> Result<Vec<String>, Trouble> {
     Ok(ids)
 }
 
-/// Bỏ một phần của workspace, trả đúng khi đã hết.
+/// Removes one portion of a workspace. Returns true once nothing is left.
 fn forget_workspace(tx: &Tx, workspace: &str) -> Result<bool, Trouble> {
-    // Đã bắt đầu dọn thì không lấy lại được nữa, xem `workspaces::remove`.
+    // Once cleanup has started it cannot be undone, see `workspaces::remove`.
     tx.db.execute(
         "UPDATE workspace SET removed_at = 0 WHERE id = ?1",
         [workspace],

@@ -1,5 +1,6 @@
-//! Một luồng ghi duy nhất: gom nhiều việc vào một giao dịch, mỗi việc một `SAVEPOINT`, và chỉ trả lời
-//! sau khi `COMMIT` xong. Nhanh hơn nhiều lần so với để mỗi kết nối tự mở giao dịch.
+//! A single writer thread: several jobs gathered into one transaction, each in its own `SAVEPOINT`,
+//! answered only after `COMMIT`. Many times faster than letting each connection open its own
+//! transaction.
 
 use std::{
     cell::RefCell,
@@ -20,15 +21,15 @@ const QUEUE: usize = 256;
 const BATCH: usize = 64;
 const WATCH: Duration = Duration::from_secs(10);
 
-/// Những gì một đợt ghi vừa đổi, để báo cho người đang chờ.
+/// What one batch of writes changed, to tell those waiting.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Changes {
     pub workspaces: HashSet<String>,
-    /// Tài khoản vừa đổi quyền hay trạng thái.
+    /// Accounts whose rights or state just changed.
     pub accounts: HashSet<String>,
-    /// Khóa vừa bị thu hay tắt.
+    /// Keys just revoked or disabled.
     pub credentials: HashSet<String>,
-    /// Đổi thứ đụng tới nhiều người, ai cũng phải xem lại.
+    /// Something that affects many people changed, so everyone has to look again.
     pub everyone: bool,
 }
 
@@ -45,10 +46,10 @@ impl Changes {
     }
 }
 
-/// Giao dịch đang mở của một việc.
+/// The open transaction of one job.
 pub struct Tx<'a> {
     pub db: &'a Connection,
-    /// Mili giây từ 1970.
+    /// Milliseconds since 1970.
     pub now: i64,
     pub blobs: &'a Blobs,
     changes: RefCell<Changes>,
@@ -70,7 +71,7 @@ impl<'a> Tx<'a> {
 }
 
 trait Job: Send {
-    /// Trả đúng khi việc này hỏng, cần quay lui phần nó đã ghi.
+    /// Returns true when this job failed and what it wrote has to be rolled back.
     fn run(&mut self, tx: &Tx) -> bool;
     fn finish(self: Box<Self>, committed: Result<(), Trouble>);
 }
@@ -87,7 +88,7 @@ impl<T: Send, F: FnOnce(&Tx) -> Result<T, Trouble> + Send> Job for Typed<T, F> {
             return true;
         };
         let result = catch_unwind(AssertUnwindSafe(|| work(tx)))
-            .unwrap_or_else(|_| Err(Trouble::Internal("một việc ghi bị panic".into())));
+            .unwrap_or_else(|_| Err(Trouble::Internal("a write panicked".into())));
         let failed = result.is_err();
         self.result = Some(result);
         failed
@@ -95,13 +96,13 @@ impl<T: Send, F: FnOnce(&Tx) -> Result<T, Trouble> + Send> Job for Typed<T, F> {
 
     fn finish(self: Box<Self>, committed: Result<(), Trouble>) {
         let result = match (self.result, committed) {
-            // Lỗi của riêng việc này nói rõ hơn lỗi của cả đợt.
+            // The job's own error says more than the batch's.
             (Some(Err(own)), _) => Err(own),
             (_, Err(batch)) => Err(batch),
             (Some(done), Ok(())) => done,
-            (None, Ok(())) => Err(Trouble::Internal("việc ghi chưa chạy".into())),
+            (None, Ok(())) => Err(Trouble::Internal("the write did not run".into())),
         };
-        // Người chờ đã bỏ đi thì thôi.
+        // Whoever was waiting has left, never mind.
         let _ = self.reply.send(result);
     }
 }
@@ -115,9 +116,10 @@ pub struct Writing {
     pub db: Connection,
     pub clock: Clock,
     pub blobs: Arc<Blobs>,
-    /// Gọi sau mỗi `COMMIT` có đổi gì đó.
+    /// Called after every `COMMIT` that changed something.
     pub notify: Box<dyn Fn(Changes) + Send>,
-    /// Mở đời mới khi đồng hồ của máy nhảy, vì máy ảo có thể vừa quay về ảnh chụp cũ.
+    /// Starts a new epoch when the machine's clock jumps, because a virtual machine may just have
+    /// returned to an old snapshot.
     pub watch_clock: bool,
 }
 
@@ -133,7 +135,7 @@ impl Writer {
         })
     }
 
-    /// Chạy `work` trong giao dịch chung và trả kết quả sau khi đã nằm trên đĩa.
+    /// Runs `work` in the shared transaction and returns the result once it is on disk.
     pub async fn run<T: Send + 'static>(
         &self,
         work: impl FnOnce(&Tx) -> Result<T, Trouble> + Send + 'static,
@@ -148,12 +150,12 @@ impl Writer {
         queue.try_send(Box::new(job)).map_err(|_| Trouble::busy())?;
         answer
             .await
-            .unwrap_or_else(|_| Err(Trouble::Internal("luồng ghi đã dừng".into())))
+            .unwrap_or_else(|_| Err(Trouble::Internal("the writer thread has stopped".into())))
     }
 }
 
 impl Drop for Writer {
-    /// Ghi nốt những việc đã nhận rồi mới dừng.
+    /// Finishes the accepted jobs before stopping.
     fn drop(&mut self) {
         drop(self.queue.take());
         if let Some(thread) = self.thread.take() {
@@ -194,7 +196,7 @@ fn run(mut writing: Writing, jobs: &mpsc::Receiver<Box<dyn Job>>) {
     }
 }
 
-/// Chạy các việc đang chờ trong một giao dịch. Việc chưa kịp chạy thì ở lại cho đợt sau.
+/// Runs the waiting jobs in one transaction. Those not reached stay for the next batch.
 fn batch(writing: &mut Writing, waiting: &mut VecDeque<Box<dyn Job>>) {
     let now = writing.clock.now();
     let transaction = match writing
@@ -222,9 +224,10 @@ fn batch(writing: &mut Writing, waiting: &mut VecDeque<Box<dyn Job>>) {
             broken = Some(error.to_string());
         } else {
             let failed = job.run(&tx);
-            // Đầy ổ hay lỗi đĩa thì SQLite tự quay lui cả giao dịch.
+            // On a full disk or a disk error SQLite rolls the whole transaction back by itself.
             if transaction.is_autocommit() {
-                broken = Some("giao dịch bị SQLite hủy, thường là do hết chỗ trên đĩa".into());
+                broken =
+                    Some("SQLite aborted the transaction, usually because the disk is full".into());
             } else {
                 let end = if failed {
                     "ROLLBACK TO job; RELEASE job"
@@ -243,7 +246,7 @@ fn batch(writing: &mut Writing, waiting: &mut VecDeque<Box<dyn Job>>) {
         Some(error) => Err(error),
         None => transaction.commit().map_err(|error| error.to_string()),
     };
-    // `commit` hỏng hay bị bỏ qua thì `Transaction` tự quay lui khi ra khỏi hàm.
+    // If `commit` fails or is skipped, `Transaction` rolls back on leaving the function.
     if committed.is_ok() && !changes.is_empty() {
         (writing.notify)(changes);
     }

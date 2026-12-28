@@ -1,5 +1,5 @@
-//! Chứng chỉ của server. Với chứng chỉ tự ký, app nhận ra server bằng SHA-256 của nó, không bằng tên
-//! hay hạn.
+//! The server's certificate. With a self-signed one, the app recognizes the server by its SHA-256,
+//! not by name or expiry.
 
 use std::{
     fs,
@@ -28,13 +28,13 @@ use crate::{
 
 const YEARS: u32 = 10;
 
-/// Chỗ của cặp tự ký trong thư mục dữ liệu.
+/// Where the self-signed pair lives in the data folder.
 pub fn own_files(data: &Path) -> (PathBuf, PathBuf) {
     let dir = data.join("tls");
     (dir.join("cert.pem"), dir.join("key.pem"))
 }
 
-/// Sinh khóa P-256 và chứng chỉ tự ký, nếu chưa có.
+/// Generates a P-256 key and a self-signed certificate if there is none.
 pub fn ensure_own(data: &Path) -> Result<(), Trouble> {
     let (cert, key) = own_files(data);
     if cert.exists() && key.exists() {
@@ -67,31 +67,31 @@ fn generate() -> Result<(Vec<u8>, Vec<u8>), Trouble> {
     Ok((cert.build().to_pem()?, key.private_key_to_pem_pkcs8()?))
 }
 
-/// `sha256:<hex>` của chứng chỉ đầu tiên trong file.
+/// `sha256:<hex>` of the first certificate in the file.
 pub fn fingerprint(certificate: &Path) -> Result<String, Trouble> {
     let cert = X509::from_pem(&read(certificate)?)?;
     let digest = cert.digest(MessageDigest::sha256())?;
     Ok(format!("sha256:{}", random::hex(&digest)))
 }
 
-/// Lỗi của máy không nói file nào.
+/// The system's error does not say which file.
 fn read(path: &Path) -> Result<Vec<u8>, Trouble> {
     fs::read(path)
-        .map_err(|error| Trouble::invalid(format!("không đọc được {}: {error}", path.display())))
+        .map_err(|error| Trouble::invalid(format!("could not read {}: {error}", path.display())))
 }
 
-/// Cặp chứng chỉ và khóa này có dùng được không.
+/// Whether this certificate and key can be used.
 pub fn check(certificate: &Path, key: &Path) -> Result<(), Trouble> {
     acceptor(certificate, key)
         .map(drop)
-        .map_err(|error| Trouble::invalid(format!("không dùng được chứng chỉ: {error}")))
+        .map_err(|error| Trouble::invalid(format!("the certificate cannot be used: {error}")))
 }
 
 fn acceptor(certificate: &Path, key: &Path) -> Result<SslAcceptor, Trouble> {
     let mut chain = X509::stack_from_pem(&read(certificate)?)?.into_iter();
     let first = chain
         .next()
-        .ok_or_else(|| Trouble::invalid("file chứng chỉ không có chứng chỉ nào"))?;
+        .ok_or_else(|| Trouble::invalid("the certificate file holds no certificate"))?;
     let mut builder = SslAcceptor::mozilla_intermediate_v5(SslMethod::tls_server())?;
     builder.set_certificate(&first)?;
     for next in chain {
@@ -99,14 +99,14 @@ fn acceptor(certificate: &Path, key: &Path) -> Result<SslAcceptor, Trouble> {
     }
     builder.set_private_key(&*PKey::private_key_from_pem(&read(key)?)?)?;
     builder.check_private_key()?;
-    // Hàng trăm kết nối đang chờ tin thì trả lại bộ đệm của chúng.
+    // With hundreds of connections waiting for news, give their buffers back.
     builder.set_mode(SslMode::RELEASE_BUFFERS);
     Ok(builder.build())
 }
 
 type Stamp = (Option<SystemTime>, Option<SystemTime>);
 
-/// Bộ nhận TLS đang dùng, thay được khi file của người dùng đổi.
+/// The TLS acceptor in use, replaceable when the user's file changes.
 pub struct Tls {
     certificate: PathBuf,
     key: PathBuf,
@@ -114,7 +114,7 @@ pub struct Tls {
 }
 
 impl Tls {
-    /// Trống khi `tls: proxy`.
+    /// Empty with `tls: proxy`.
     pub fn open(data: &Path, config: &Config) -> Result<Option<Self>, Trouble> {
         let (certificate, key) = match (config.tls, &config.certificate, &config.key) {
             (TlsMode::Proxy, ..) => return Ok(None),
@@ -125,8 +125,9 @@ impl Tls {
             }
         };
         let stamp = stamp(&certificate, &key);
-        let acceptor = acceptor(&certificate, &key)
-            .map_err(|error| Trouble::invalid(format!("không dùng được chứng chỉ: {error}")))?;
+        let acceptor = acceptor(&certificate, &key).map_err(|error| {
+            Trouble::invalid(format!("the certificate cannot be used: {error}"))
+        })?;
         Ok(Some(Self {
             current: RwLock::new((Arc::new(acceptor), stamp)),
             certificate,
@@ -139,7 +140,7 @@ impl Tls {
         current.0.clone()
     }
 
-    /// Đọc lại nếu file đã đổi. Bản mới hỏng thì giữ bản đang dùng.
+    /// Rereads if the file changed. A broken new version keeps the current one.
     pub fn reload(&self) -> Result<bool, Trouble> {
         let now = stamp(&self.certificate, &self.key);
         let same = {
@@ -172,7 +173,7 @@ mod tests {
         let (certificate, key) = own_files(dir.path());
         let old = tls.acceptor();
         assert!(!tls.reload().unwrap());
-        fs::write(&certificate, "không phải chứng chỉ").unwrap();
+        fs::write(&certificate, "not a certificate").unwrap();
         assert!(tls.reload().is_err());
         assert!(Arc::ptr_eq(&old, &tls.acceptor()));
         fs::remove_file(&certificate).unwrap();

@@ -1,4 +1,5 @@
-//! Số đo cỡ lớn trên file chạy thật. Không đặt ngưỡng; chạy tay bằng `-- --ignored --nocapture`.
+//! Measurements at scale on the real executable. No thresholds; run by hand with `-- --ignored
+//! --nocapture`.
 
 use std::{
     process::{Command, Stdio},
@@ -19,19 +20,19 @@ fn memory(pid: u32) -> f64 {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-#[ignore = "đo, không kiểm"]
+#[ignore = "measures, does not check"]
 async fn ten_thousand_items_and_two_hundred_waiting_machines() {
     let dir = tempfile::tempdir().unwrap();
-    let data = dir.path().join("du-lieu");
-    let password = format!("chữ dài cho chắc {}", std::process::id());
+    let data = dir.path().join("data");
+    let password = format!("a long enough passphrase {}", std::process::id());
     let address = set_up(&data, &password);
     let serving = serve(&data, address, Stdio::null()).await;
     let pid = serving.0.id();
     let an = sign_in(&data, address, &password).await;
-    let new = json!({ "name": "Chung", "id": "w-1" });
+    let new = json!({ "name": "Shared", "id": "w-1" });
     assert_eq!(an.call("POST", "/workspaces", new).await.0, 200);
     tokio::time::sleep(Duration::from_secs(1)).await;
-    println!("rảnh: {:.1} MB", memory(pid));
+    println!("idle: {:.1} MB", memory(pid));
 
     let (_, chain) = an.get("/workspaces/w-1/chain").await;
     let epoch = chain[0]["id"].as_str().unwrap().to_owned();
@@ -51,7 +52,7 @@ async fn ten_thousand_items_and_two_hundred_waiting_machines() {
         let (status, body) = an.call("POST", "/workspaces/w-1/push", body).await;
         assert_eq!(status, 200, "{body}");
     }
-    println!("đẩy 10.000: {} ms", started.elapsed().as_millis());
+    println!("push 10,000: {} ms", started.elapsed().as_millis());
 
     let started = Instant::now();
     let path = format!("/workspaces/w-1/pull?epoch={epoch}");
@@ -74,7 +75,7 @@ async fn ten_thousand_items_and_two_hundred_waiting_machines() {
     }
     assert_eq!(pulled, 10_000);
     println!(
-        "kéo 10.000: {} ms, bộ nhớ {:.1} MB",
+        "pull 10,000: {} ms, memory {:.1} MB",
         started.elapsed().as_millis(),
         memory(pid)
     );
@@ -85,7 +86,8 @@ async fn ten_thousand_items_and_two_hundred_waiting_machines() {
         .to_owned();
     let mut waiting = vec![];
     for n in 0..200 {
-        // Nối từng đợt cho vừa hàng chờ của macOS và vừa giới hạn lượt của một khóa (dồn 100, 20 một giây).
+        // Connect in waves to fit macOS's queue and one key's rate limit (burst of 100, 20 a
+        // second).
         if n % 40 == 39 {
             tokio::time::sleep(Duration::from_secs(2)).await;
         }
@@ -93,7 +95,7 @@ async fn ten_thousand_items_and_two_hundred_waiting_machines() {
         waiting.push(tokio::spawn(async move { who.get(&path).await.0 }));
     }
     tokio::time::sleep(Duration::from_secs(1)).await;
-    println!("200 máy chờ tin: {:.1} MB", memory(pid));
+    println!("200 machines waiting for news: {:.1} MB", memory(pid));
     for one in waiting {
         assert_eq!(one.await.unwrap(), 200);
     }

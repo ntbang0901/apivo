@@ -1,5 +1,5 @@
-//! Khóa API. Quyền thật của một khóa luôn là phần chung của quyền người tạo lúc gọi và giới hạn của
-//! khóa, nên người tạo mất quyền thì khóa cũng mất.
+//! API keys. What a key can really do is always the intersection of its creator's rights at the
+//! time of the call and the key's limits, so when the creator loses a right the key loses it too.
 
 use axum::http::Method;
 use rusqlite::params;
@@ -28,12 +28,12 @@ pub(super) const LONGEST_DAYS: i64 = 100 * 365;
 
 #[derive(Deserialize, JsonSchema)]
 pub struct Filter {
-    /// `mine` (mặc định) hoặc `team`.
+    /// `mine` (default) or `team`.
     #[serde(default)]
     scope: Option<String>,
     #[serde(default)]
     q: Option<String>,
-    /// `active`, `off`, `expired` hoặc `revoked`.
+    /// `active`, `off`, `expired` or `revoked`.
     #[serde(default)]
     state: Option<String>,
 }
@@ -49,31 +49,31 @@ pub struct Patch {
 
 pub fn endpoints() -> Vec<Endpoint> {
     vec![
-        Endpoint::session(Method::POST, "/api/v1/keys", "Tạo khóa API", create),
-        Endpoint::session(Method::GET, "/api/v1/keys", "Liệt kê khóa API", list),
+        Endpoint::session(Method::POST, "/api/v1/keys", "Create an API key", create),
+        Endpoint::session(Method::GET, "/api/v1/keys", "List API keys", list),
         Endpoint::session(
             Method::POST,
             "/api/v1/keys/revoke",
-            "Thu nhiều khóa",
+            "Revoke several keys",
             revoke_many,
         ),
-        Endpoint::session(Method::GET, "/api/v1/keys/{id}", "Xem một khóa", read_one),
+        Endpoint::session(Method::GET, "/api/v1/keys/{id}", "Get a key", read_one),
         Endpoint::session(
             Method::PATCH,
             "/api/v1/keys/{id}",
-            "Đổi tên, tắt bật khóa",
+            "Rename, disable or enable a key",
             patch,
         ),
         Endpoint::session(
             Method::POST,
             "/api/v1/keys/{id}/rotate",
-            "Đổi token của khóa",
+            "Rotate a key's token",
             rotate,
         ),
         Endpoint::session(
             Method::DELETE,
             "/api/v1/keys/{id}",
-            "Thu một khóa",
+            "Revoke a key",
             revoke_one,
         ),
     ]
@@ -125,11 +125,16 @@ async fn list(call: Call, who: Caller, asked: Filter) -> Result<Vec<KeyInfo>, Tr
             None | Some("mine") => false,
             Some("team") => {
                 if keeper.is_key || !manages_team(access, who, team.as_deref())? {
-                    return Err(Trouble::forbidden("bạn không quản lý khóa của team"));
+                    return Err(Trouble::forbidden("you do not manage the team's keys"));
                 }
                 true
             }
-            Some(_) => return Err(Trouble::invalid_field("scope", "scope là mine hoặc team")),
+            Some(_) => {
+                return Err(Trouble::invalid_field(
+                    "scope",
+                    "scope must be mine or team",
+                ));
+            }
         };
         let sql = format!(
             "SELECT {COLUMNS} FROM credential c JOIN account a ON a.id = c.account
@@ -144,7 +149,7 @@ async fn list(call: Call, who: Caller, asked: Filter) -> Result<Vec<KeyInfo>, Tr
         if state.is_some_and(|state| !STATES.contains(&state)) {
             return Err(Trouble::invalid_field(
                 "state",
-                "state là active, off, expired hoặc revoked",
+                "state must be active, off, expired or revoked",
             ));
         }
         let wanted = asked.q.as_deref().unwrap_or_default().to_lowercase();
@@ -171,14 +176,14 @@ async fn patch(call: Call, who: Caller, asked: Patch) -> Result<KeyInfo, Trouble
     let confirmed = call.confirmed().is_ok();
     call.write(move |tx, access, who| {
         let found = find(tx.db, access, who, &keeper, &id)?;
-        // Đụng khóa của người khác là việc nặng.
+        // Touching someone else's key is a sensitive act.
         if found.info.account != who.account && !confirmed {
             return Err(Trouble::confirm("password"));
         }
         if asked.off == Some(false) {
             if ["expired", "revoked"].contains(&state_of(&found.info, tx.now)) {
                 return Err(Trouble::conflict(
-                    "khóa đã thu hay hết hạn thì không bật lại được, tạo khóa mới",
+                    "a revoked or expired key cannot be re-enabled; create a new one",
                 ));
             }
             within(&keeper, &found.info.limits, found.info.expires_at)?;

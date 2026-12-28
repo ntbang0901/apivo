@@ -1,4 +1,5 @@
-//! Đường HTTP của đẩy, kéo, bản cũ và workspace. Mỗi việc hỏi quyền lại trong giao dịch của nó.
+//! HTTP routes for push, pull, old versions and workspaces. Each one asks for rights again inside
+//! its own transaction.
 
 use axum::http::Method;
 use rusqlite::params;
@@ -36,84 +37,90 @@ pub fn endpoints() -> Vec<Endpoint> {
         Endpoint::session(
             Method::GET,
             "/api/v1/workspaces",
-            "Các workspace vào được",
+            "List the workspaces you can enter",
             list,
         ),
         Endpoint::key(
             Method::POST,
             "/api/v1/workspaces",
             Target::Team,
-            "Tạo workspace",
+            "Create a workspace",
             create,
         ),
-        Endpoint::key(Method::GET, ONE, Target::Inside, "Một workspace", read_one),
+        Endpoint::key(
+            Method::GET,
+            ONE,
+            Target::Inside,
+            "Get a workspace",
+            read_one,
+        ),
         Endpoint::key(
             Method::PATCH,
             ONE,
             Target::Workspace,
-            "Đổi workspace",
+            "Update a workspace",
             change,
         ),
         Endpoint::key(
             Method::DELETE,
             ONE,
             Target::Workspace,
-            "Xóa workspace",
+            "Delete a workspace",
             remove,
         ),
         Endpoint::key(
             Method::POST,
             "/api/v1/workspaces/{ws}/restore",
             Target::Removed,
-            "Lấy lại workspace đã xóa",
+            "Restore a deleted workspace",
             restore,
         ),
         Endpoint::key(
             Method::POST,
             "/api/v1/workspaces/{ws}/push",
             Target::Inside,
-            "Đẩy thay đổi; từng phần tử hỏi quyền sửa, tạo hay xóa",
+            "Push changes; each item is checked for permission to edit, create or delete",
             send,
         ),
         Endpoint::key(
             Method::GET,
             "/api/v1/workspaces/{ws}/pull",
             Target::Inside,
-            "Kéo thay đổi của những phần tử được đọc",
+            "Pull changes of the items you can read",
             pull,
         ),
         Endpoint::key(
             Method::GET,
             "/api/v1/workspaces/{ws}/chain",
             Target::Inside,
-            "Các đời của server",
+            "List the server's epochs",
             chain,
         ),
         Endpoint::key(
             Method::POST,
             "/api/v1/workspaces/{ws}/at",
             Target::Inside,
-            "Phần tử như lúc server ở một số thứ tự",
+            "Items as they were at a sequence number",
             at,
         ),
         Endpoint::key(
             Method::GET,
             "/api/v1/workspaces/{ws}/items/{id}/versions",
             Target::Item,
-            "Các bản cũ của một phần tử",
+            "List an item's old versions",
             versions,
         ),
         Endpoint::key(
             Method::GET,
             "/api/v1/workspaces/{ws}/items/{id}/versions/{seq}",
             Target::Item,
-            "Một bản cũ",
+            "Get an old version",
             version,
         ),
     ]
 }
 
-/// Đọc trong một giao dịch, với quyền của người gọi lúc này.
+/// Reads in one transaction, with the caller's rights as of now.
 async fn reading<T: Send + 'static>(
     call: &Call,
     work: impl FnOnce(&Reading) -> Result<T, Trouble> + Send + 'static,
@@ -166,7 +173,7 @@ async fn create(
             )
         })
         .await?;
-    // Đọc lại khóa: vai trò Admin vừa cấp chưa có trong lần đọc trước.
+    // Read the key again: the Admin role just granted was not in the earlier read.
     info(&call, id).await
 }
 
@@ -218,7 +225,7 @@ async fn send(call: Call, _: Pass<need::See>, pack: Push) -> Result<Answer, Trou
     Ok(received.answer)
 }
 
-/// Cộng số đếm theo ngày, ở `runs.db`. Đếm hỏng thì việc đã làm vẫn là đã làm.
+/// Adds to the daily counts in `runs.db`. A failed count leaves the work done all the same.
 async fn count(call: &Call, team: String, meter: &'static str) {
     let now = call.app.clock.now();
     let counted = call

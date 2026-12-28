@@ -1,5 +1,5 @@
-//! Đặt lại mật khẩu từ máy chủ. Chạy được cả khi server đang chạy: chỉ mở file dữ liệu, không giữ
-//! khóa thư mục.
+//! Resets a password from the server's machine. Works while the server is running: it only opens
+//! the data files and does not take the folder lock.
 
 use std::path::Path;
 
@@ -19,7 +19,7 @@ pub async fn reset_password(
     new: Option<String>,
 ) -> Result<String, Trouble> {
     if !super::is_set_up(data)? {
-        return Err(Trouble::conflict("thư mục dữ liệu chưa được chuẩn bị"));
+        return Err(Trouble::conflict("the data folder has not been set up yet"));
     }
     let wanted = account::normal_login(name);
     let phc = match new {
@@ -39,17 +39,20 @@ pub async fn reset_password(
             |r| Ok((r.get(0)?, r.get(1)?)),
         )
         .optional()?
-        .ok_or_else(|| Trouble::invalid(format!("không có tài khoản nào tên {wanted}")))?;
+        .ok_or_else(|| Trouble::invalid(format!("there is no account named {wanted}")))?;
     let text = match &phc {
         Some(phc) => {
             login::set_password(&tx, now, &account, phc, None)?;
-            format!("Đã đặt mật khẩu mới cho {wanted} và đăng xuất mọi máy. Khóa API vẫn còn.")
+            format!(
+                "Set a new password for {wanted} and signed out every device. API keys still \
+                work."
+            )
         }
         None => {
             let code = login::issue_reset(&tx, now, &account)?;
             format!(
-                "Link dùng một lần, trong một giờ:\n{}/reset?code={code}\n\n\
-                 Hoặc đặt thẳng: {}",
+                "One-time link, valid for one hour:\n{}/reset?code={code}\n\nOr set it directly: \
+                    {}",
                 Config::load(data)?.address(),
                 super::typed(data, &format!("reset-password {wanted} --password-stdin"))
             )

@@ -1,4 +1,4 @@
-//! Những đường nói về chính server: còn sống không, đăng nhập bằng cách nào, có những đường nào.
+//! Routes about the server itself: whether it is alive, how to sign in, which routes exist.
 
 use axum::{
     http::{Method, StatusCode, header},
@@ -13,7 +13,7 @@ use crate::{
     door::{Call, Endpoint, error::Trouble, openapi},
 };
 
-/// Số của bộ đường dưới `/api/v1`.
+/// Version number of the routes under `/api/v1`.
 const API: u32 = 1;
 
 pub fn endpoints() -> Vec<Endpoint> {
@@ -21,27 +21,27 @@ pub fn endpoints() -> Vec<Endpoint> {
         Endpoint::raw_open(
             Method::GET,
             "/healthz",
-            "máy giám sát chỉ cần biết server còn làm việc không",
-            "Còn làm việc không",
+            "a monitoring system only needs to know the server is working",
+            "Health check",
             health,
         ),
         Endpoint::open(
             Method::GET,
             "/api/v1/hello",
-            "app cần biết cách đăng nhập trước khi có khóa",
-            "Chào",
+            "the app needs to know how to sign in before it has a key",
+            "Greeting",
             hello,
         ),
         Endpoint::session(
             Method::GET,
             "/api/v1/openapi.json",
-            "Mô tả mọi đường theo OpenAPI",
+            "OpenAPI description of every route",
             described,
         ),
     ]
 }
 
-/// Đọc được và luồng ghi còn nhận việc. Không nói gì hơn.
+/// The store is readable and the writer still takes work. It says nothing more.
 async fn health(call: Call) -> Result<Response, Trouble> {
     let store = &call.app.store;
     let read = store

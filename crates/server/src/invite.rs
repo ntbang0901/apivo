@@ -1,5 +1,5 @@
-//! Link mời, dựng lại từ cấu hình mỗi lần cần: chủ server hay đổi `listen` và `address` sau khi chuẩn bị,
-//! link in ra lúc đó thành cũ.
+//! The invite link, rebuilt from the configuration whenever needed: the owner often changes
+//! `listen` and `address` after setup, which would leave a link printed back then out of date.
 
 use std::path::Path;
 
@@ -11,7 +11,7 @@ use crate::{
 
 pub struct Invite {
     pub link: String,
-    /// Trống khi TLS do proxy lo.
+    /// Empty when the proxy handles TLS.
     pub fingerprint: Option<String>,
 }
 
@@ -25,7 +25,7 @@ impl Invite {
         let fingerprint = certificate.as_deref().map(tls::fingerprint).transpose()?;
         let address = config.address();
         let link = match (config.tls, &fingerprint) {
-            // Chứng chỉ có chuỗi tin được thì app kiểm như mọi trang HTTPS.
+            // A certificate with a trusted chain is checked by the app like any HTTPS site.
             (TlsMode::SelfSigned, Some(pin)) => format!("s1post://server?at={address}&cert={pin}"),
             _ => format!("s1post://server?at={address}"),
         };

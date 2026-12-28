@@ -1,4 +1,4 @@
-//! Máy khách của test: kết nối HTTPS nhận server bằng vân tay, và một người gọi.
+//! The test client: an HTTPS connection that recognizes the server by fingerprint, and a caller.
 
 use std::{net::SocketAddr, pin::Pin};
 
@@ -14,7 +14,7 @@ use tokio_openssl::SslStream;
 
 use crate::random;
 
-/// Kết nối HTTPS nhận server bằng vân tay chứng chỉ.
+/// An HTTPS connection that recognizes the server by its certificate fingerprint.
 #[derive(Clone)]
 pub struct Client {
     address: SocketAddr,
@@ -72,12 +72,12 @@ impl Client {
             .and_then(|cert| cert.digest(MessageDigest::sha256()).ok())
             .map(|digest| format!("sha256:{}", random::hex(&digest)));
         if shown.as_deref() != Some(&self.pin) {
-            return Err(other("vân tay chứng chỉ khác".into()));
+            return Err(other("the certificate fingerprint differs".into()));
         }
         Ok(stream)
     }
 
-    /// Một lượt gọi trên một kết nối mới. `path` là đường đầy đủ.
+    /// One call on a new connection. `path` is the full path.
     pub async fn send(
         &self,
         method: &str,
@@ -113,19 +113,19 @@ impl Client {
     }
 }
 
-/// Một người gọi vào server.
+/// One caller of the server.
 #[derive(Clone, Default)]
 pub struct Person {
     pub account: String,
     pub login: String,
     pub password: String,
-    /// Trống là gọi không kèm khóa.
+    /// Empty calls without a key.
     pub token: String,
     pub client: Client,
 }
 
 impl Person {
-    /// Cùng người, dùng khóa khác.
+    /// The same person with another key.
     pub fn with(&self, token: &str) -> Person {
         Person {
             token: token.into(),
@@ -133,7 +133,7 @@ impl Person {
         }
     }
 
-    /// `path` tính từ sau `/api/v1`.
+    /// `path` starts after `/api/v1`.
     pub async fn call(&self, method: &str, path: &str, body: Value) -> (u16, Value) {
         let body = match body {
             Value::Null => vec![],
@@ -147,7 +147,7 @@ impl Person {
         self.call("GET", path, Value::Null).await
     }
 
-    /// Gọi với đường đầy đủ và thân thô.
+    /// Calls with a full path and a raw body.
     pub async fn send(&self, method: &str, path: &str, body: Vec<u8>) -> Reply {
         let bearer = format!("Bearer {}", self.token);
         let headers: &[(&str, &str)] = match self.token.is_empty() {
@@ -157,6 +157,6 @@ impl Person {
         self.client
             .send(method, path, headers, body)
             .await
-            .expect("gọi server")
+            .expect("call the server")
     }
 }

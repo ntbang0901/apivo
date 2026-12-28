@@ -1,4 +1,4 @@
-//! `server.yaml` lúc chuẩn bị: dựng từ các cờ, hoặc đọc file chủ server đã viết sẵn.
+//! `server.yaml` during setup: built from the flags, or read from a file the owner already wrote.
 
 use std::path::Path;
 
@@ -22,7 +22,8 @@ pub fn of(options: &Options) -> Result<Config, Trouble> {
     if options.data.join(config::FILE).exists() {
         if flags_given(options) {
             return Err(Trouble::invalid(
-                "đã có server.yaml trong thư mục: sửa file đó, hoặc xóa nó rồi chạy lại với các cờ",
+                "the folder already has a server.yaml: edit that file, or delete it and run again \
+                    with the flags",
             ));
         }
         return Config::load(&options.data);
@@ -40,23 +41,24 @@ pub fn of(options: &Options) -> Result<Config, Trouble> {
     config.check()?;
     if config.address.is_none() && config.listen.ip().is_unspecified() {
         return Err(Trouble::invalid(
-            "nghe ở mọi địa chỉ thì phải ghi thêm --address, là địa chỉ người khác dùng để vào",
+            "listening on every address also needs --address, the address others use to reach the \
+                server",
         ));
     }
     Ok(config)
 }
 
-/// Chỉ ghi những gì người dùng đã chọn, phần còn lại là mặc định ghi sẵn thành chú thích.
+/// Write only what the user chose; the rest are defaults recorded as comments.
 pub fn write(options: &Options, data: &Path) -> Result<(), Trouble> {
     let path = data.join(config::FILE);
     if path.exists() {
         return Ok(());
     }
-    // Chuỗi JSON cũng là chuỗi YAML hợp lệ.
+    // A JSON string is also a valid YAML string.
     let quoted = |text: &str| serde_json::Value::from(text).to_string();
     let mut text = String::from(
-        "# Cấu hình của s1post-server. Sửa xong thì chạy lại server.\n\
-         # Mặc định: listen 127.0.0.1:8443, tls self,\n\
+        "# s1post-server configuration. Restart the server after editing.\n\
+         # Defaults: listen 127.0.0.1:8443, tls self,\n\
          # keep { history: 90, audit: 180 }, session { idleDays: 30, maxDays: 180 },\n\
          # limits { push: 8MB, blob: 100MB }\n",
     );

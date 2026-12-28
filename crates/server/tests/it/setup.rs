@@ -1,4 +1,4 @@
-//! Chuẩn bị thư mục dữ liệu và những gì dòng lệnh nói ra.
+//! Setting up the data folder and what the command line says.
 
 use std::{fs, path::Path};
 
@@ -11,9 +11,9 @@ use s1post_server::{
 
 use crate::binary::{command, run, set_up, text};
 
-const PASSWORD: &str = "một câu đủ dài để thử";
+const PASSWORD: &str = "a sentence long enough to test";
 
-/// Chạy `setup` với các cờ thêm, trả mã thoát có đạt không và những gì in ra.
+/// Runs `setup` with extra flags; returns whether it succeeded and what it printed.
 fn setup(data: &Path, flags: &[&str]) -> (bool, String) {
     let args = [&["setup", "--login", "an", "--password-stdin"], flags].concat();
     let done = run(data, &args, PASSWORD);
@@ -30,18 +30,18 @@ fn pair(dir: &Path) {
 #[test]
 fn a_wrong_certificate_is_named_and_leaves_nothing_behind() {
     let dir = tempfile::tempdir().unwrap();
-    let data = dir.path().join("du-lieu");
+    let data = dir.path().join("data");
     let (one, two) = (dir.path().join("one"), dir.path().join("two"));
     pair(&one);
     pair(&two);
     let certificate = tls::own_files(&one).0;
     let certificate = certificate.to_str().unwrap();
-    let missing = dir.path().join("khong-co.pem");
+    let missing = dir.path().join("missing.pem");
     let flags = ["--tls", "files", "--certificate", certificate, "--key"];
     let (done, said) = setup(&data, &[&flags[..], &[missing.to_str().unwrap()]].concat());
-    assert!(!done && said.contains("khong-co.pem"), "{said}");
+    assert!(!done && said.contains("missing.pem"), "{said}");
     assert!(!data.exists());
-    // Khóa của chứng chỉ khác.
+    // The key of another certificate.
     let other = tls::own_files(&two).1;
     let (done, _) = setup(&data, &[&flags[..], &[other.to_str().unwrap()]].concat());
     assert!(!done && !data.exists());
@@ -54,7 +54,7 @@ fn a_wrong_certificate_is_named_and_leaves_nothing_behind() {
 #[test]
 fn certificate_paths_do_not_depend_on_where_the_server_is_started() {
     let dir = tempfile::tempdir().unwrap();
-    let data = dir.path().join("du-lieu");
+    let data = dir.path().join("data");
     pair(dir.path());
     let args = "setup --login an --password-stdin --tls files --certificate tls/cert.pem --key tls/key.pem";
     let typed = dir.path().join("typed");
@@ -79,7 +79,7 @@ fn a_folder_with_other_things_in_it_is_not_taken_over() {
     assert!(!done && said.contains("ảnh cưới.txt"), "{said}");
     assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 1);
 
-    // Ổ mới gắn vào, hay lần chuẩn bị trước đứt giữa chừng, thì vẫn dùng được.
+    // A newly mounted disk, or a setup interrupted earlier, can still be used.
     let dir = tempfile::tempdir().unwrap();
     fs::create_dir(dir.path().join("lost+found")).unwrap();
     fs::write(dir.path().join(".DS_Store"), "").unwrap();
@@ -94,13 +94,13 @@ fn data_that_cannot_be_read_is_not_called_unprepared() {
     let dir = tempfile::tempdir().unwrap();
     fs::write(
         dir.path().join("server.db"),
-        "đây không phải kho".repeat(100),
+        "this is not a store".repeat(100),
     )
     .unwrap();
     assert!(command::is_set_up(dir.path()).is_err());
     let done = run(dir.path(), &["serve"], "");
     let said = text(&done.stderr);
-    assert!(said.contains("không mở được"), "{said}");
+    assert!(said.contains("could not open"), "{said}");
 }
 
 #[test]
@@ -114,7 +114,7 @@ fn blank_names_fall_back_to_the_usual_ones() {
             Ok((r.get(0)?, r.get(1)?))
         })
         .unwrap();
-    assert_eq!(names, ("an".into(), "Nhóm".into()));
+    assert_eq!(names, ("an".into(), "Team".into()));
 }
 
 #[test]
@@ -134,12 +134,12 @@ fn the_invite_follows_the_address_in_the_settings() {
     set_up(dir.path(), PASSWORD);
     fs::write(
         dir.path().join("server.yaml"),
-        "address: https://nhom.test:8443/\n",
+        "address: https://team.test:8443/\n",
     )
     .unwrap();
     let said = text(&run(dir.path(), &["doors"], "").stdout);
     let pin = fingerprint_of(dir.path());
-    let link = format!("s1post://server?at=https://nhom.test:8443&cert={pin}");
+    let link = format!("s1post://server?at=https://team.test:8443&cert={pin}");
     assert!(said.contains(&link), "{said}");
 }
 
@@ -172,5 +172,5 @@ fn help_speaks_one_language() {
         }
     }
     let said = text(&run(dir.path(), &["doors"], "").stdout);
-    assert!(said.contains("cần quyền sửa"), "{said}");
+    assert!(said.contains("needs permission to edit"), "{said}");
 }

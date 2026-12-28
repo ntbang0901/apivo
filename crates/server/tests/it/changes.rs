@@ -1,4 +1,4 @@
-//! Câu hỏi treo chờ tin.
+//! Questions left hanging for news.
 
 use std::time::{Duration, Instant};
 
@@ -8,14 +8,14 @@ use tokio::{task::JoinHandle, time::timeout};
 
 use crate::support::{push, request_op};
 
-/// Treo một câu hỏi với dấu hiện tại.
+/// Leaves a question hanging with the current mark.
 fn waiting(who: &Person, tag: &Value, wait: u64) -> JoinHandle<(u16, Value)> {
     let who = who.clone();
     let path = format!("/changes?tag={}&wait={wait}", tag.as_str().unwrap());
     tokio::spawn(async move { who.get(&path).await })
 }
 
-/// Chờ tới khi server đang giữ đủ `count` câu hỏi, chứ không đoán bằng thời gian.
+/// Waits until the server holds `count` questions, rather than guessing from elapsed time.
 async fn held(server: &TestServer, count: usize) {
     let all = async {
         while server.app().changes.waiting() < count {
@@ -24,7 +24,7 @@ async fn held(server: &TestServer, count: usize) {
     };
     timeout(Duration::from_secs(30), all)
         .await
-        .expect("server không nhận đủ câu hỏi");
+        .expect("the server did not receive all the questions");
 }
 
 async fn now(who: &Person) -> Value {
@@ -37,28 +37,28 @@ async fn now(who: &Person) -> Value {
 async fn a_change_wakes_only_those_who_can_see_it() {
     let server = TestServer::start().await;
     let an = server.owner.clone();
-    let new = json!({ "name": "Riêng", "id": "w-2" });
+    let new = json!({ "name": "Separate", "id": "w-2" });
     assert_eq!(an.call("POST", "/workspaces", new).await.0, 200);
     let linh = server.person("linh", Some("viewer")).await;
     let first = now(&linh).await;
     assert_eq!(first["workspaces"][0]["id"], "w-1");
     assert_eq!(first["workspaces"].as_array().unwrap().len(), 1);
-    // Cùng dấu, hết giờ chờ thì trả đúng dấu cũ.
+    // Same mark: when the wait runs out the old mark comes back.
     let quiet = waiting(&linh, &first["tag"], 1).await.unwrap().1;
     assert_eq!(quiet["tag"], first["tag"]);
 
     let asking = waiting(&linh, &first["tag"], 20);
     held(&server, 1).await;
     let other = json!({ "id": "p2", "epoch": crate::support::epoch(&server, &an).await,
-                        "ops": [request_op("c9", None, "ở chỗ khác")] });
+                        "ops": [request_op("c9", None, "somewhere else")] });
     assert_eq!(an.call("POST", "/workspaces/w-2/push", other).await.0, 200);
     tokio::time::sleep(Duration::from_millis(600)).await;
     assert!(
         !asking.is_finished(),
-        "việc ở workspace khác không đánh thức"
+        "activity in another workspace does not wake it"
     );
     let started = Instant::now();
-    push(&server, &an, vec![request_op("c1", None, "mới")]).await;
+    push(&server, &an, vec![request_op("c1", None, "new")]).await;
     let (status, news) = timeout(Duration::from_secs(5), asking)
         .await
         .unwrap()
@@ -106,7 +106,8 @@ async fn two_hundred_machines_wait_and_all_hear_of_one_change() {
     let server = TestServer::start().await;
     let an = server.owner.clone();
     let tag = now(&an).await["tag"].clone();
-    // Hàng chờ kết nối của macOS chỉ 128 chỗ, nên nối từng đợt như máy khách thật tự giãn ra.
+    // macOS only queues 128 connections, so connect in waves, as real clients spread themselves
+    // out.
     let mut asking = vec![];
     for _ in 0..4 {
         asking.extend((0..50).map(|_| waiting(&an, &tag, 25)));
@@ -115,7 +116,7 @@ async fn two_hundred_machines_wait_and_all_hear_of_one_change() {
     held(&server, 200).await;
     assert!(asking.iter().all(|one| !one.is_finished()));
     let started = Instant::now();
-    push(&server, &an, vec![request_op("c1", None, "tin mới")]).await;
+    push(&server, &an, vec![request_op("c1", None, "news")]).await;
     for one in asking {
         let (status, body) = timeout(Duration::from_secs(20), one)
             .await
@@ -124,5 +125,5 @@ async fn two_hundred_machines_wait_and_all_hear_of_one_change() {
         assert_eq!(status, 200, "{body}");
         assert_ne!(body["tag"], tag);
     }
-    println!("200 máy nghe tin sau {:?}", started.elapsed());
+    println!("200 machines heard after {:?}", started.elapsed());
 }

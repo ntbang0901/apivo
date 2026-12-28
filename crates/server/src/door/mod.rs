@@ -1,5 +1,6 @@
-//! Cửa vào: mỗi đường là một [`Endpoint`] khai khóa ngay lúc dựng, và không có cách nào khác gắn đường
-//! vào router. Từ cùng danh sách đó ra router, lệnh `doors` và OpenAPI.
+//! The way in: each route is an [`Endpoint`] that declares its key when built, and there is no
+//! other way to attach a route to the router. The router, the `doors` command and OpenAPI all come
+//! from that one list.
 
 mod body;
 mod call;
@@ -15,17 +16,17 @@ pub use call::{Call, Spot};
 pub use dispatch::{Peer, router};
 pub use endpoint::{Door, Endpoint, Shape};
 
-/// Chỗ hỏi quyền, lấy từ `{ws}` và `{id}` trong đường dẫn.
+/// Where rights are asked, taken from `{ws}` and `{id}` in the path.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Target {
     Server,
-    /// Team trong query `team`, không có thì team của người gọi.
+    /// The team in the `team` query, or else the caller's team.
     Team,
     Workspace,
-    /// Workspace đã xóa mà chưa dọn.
+    /// A workspace deleted but not yet cleaned up.
     Removed,
-    /// Vào được workspace: xem cả workspace, hoặc có quyền trên vài phần tử trong đó.
+    /// Can enter the workspace: view all of it, or have rights on a few items inside.
     Inside,
-    /// Phần tử ở `{id}`, hoặc ở query `item`.
+    /// The item at `{id}`, or in the `item` query.
     Item,
 }

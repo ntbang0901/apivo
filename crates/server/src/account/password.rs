@@ -1,4 +1,4 @@
-//! Mật khẩu: chính sách và băm scrypt. Một lần băm tốn 32 MB, nên tối đa hai lần cùng lúc.
+//! Passwords: the policy and scrypt hashing. One hash takes 32 MB, so at most two run at once.
 
 use std::sync::OnceLock;
 
@@ -16,28 +16,28 @@ const SHORTEST: usize = 12;
 const LONGEST: usize = 1024;
 const AT_ONCE: usize = 2;
 
-/// `field` là tên ô người dùng đã gõ mật khẩu này vào.
+/// `field` is the name of the input this password was typed into.
 pub fn check_policy(field: &str, password: &str, login: &str) -> Result<(), Trouble> {
     let length = normal(password).chars().count();
     if length < SHORTEST {
         return Err(Trouble::invalid_field(
             field,
-            "mật khẩu cần ít nhất 12 ký tự",
+            "the password needs at least 12 characters",
         ));
     }
     if length > LONGEST {
-        return Err(Trouble::invalid_field(field, "mật khẩu quá dài"));
+        return Err(Trouble::invalid_field(field, "the password is too long"));
     }
     if super::normal_login(password) == super::normal_login(login) {
         return Err(Trouble::invalid_field(
             field,
-            "mật khẩu không được trùng tên đăng nhập",
+            "the password must differ from the login name",
         ));
     }
     Ok(())
 }
 
-/// Cùng một chữ Việt gõ theo hai cách phải ra cùng một chuỗi.
+/// The same accented text typed two different ways has to give the same string.
 pub(super) fn normal(text: &str) -> String {
     ComposingNormalizerBorrowed::new_nfkc()
         .normalize(text)
@@ -66,12 +66,12 @@ fn hash_now(password: &str) -> Result<String, Trouble> {
 pub enum Checked {
     Wrong,
     Right,
-    /// Đúng, nhưng băm bằng tham số cũ nên cần băm lại.
+    /// Correct, but hashed with old parameters, so it should be hashed again.
     Stale,
 }
 
 fn verify_now(password: &str, phc: &str) -> Result<Checked, Trouble> {
-    let broken = || Trouble::Internal("mật khẩu lưu bị hỏng".into());
+    let broken = || Trouble::Internal("the stored password is damaged".into());
     let mut parts = phc.split('$').skip(1);
     let (Some("scrypt"), Some(params), Some(salt), Some(hash)) =
         (parts.next(), parts.next(), parts.next(), parts.next())
@@ -102,14 +102,15 @@ async fn off_thread<T: Send + 'static>(
     let _turn = TURNS.acquire().await.map_err(|_| Trouble::busy())?;
     tokio::task::spawn_blocking(work)
         .await
-        .unwrap_or_else(|_| Err(Trouble::Internal("băm mật khẩu bị panic".into())))
+        .unwrap_or_else(|_| Err(Trouble::Internal("hashing the password panicked".into())))
 }
 
 pub async fn hash(password: String) -> Result<String, Trouble> {
     off_thread(move || hash_now(&password)).await
 }
 
-/// `phc` trống là tài khoản không tồn tại: vẫn băm một lần, để thời gian trả lời không tiết lộ điều đó.
+/// An empty `phc` means the account does not exist: hash once anyway, so response time does not
+/// give that away.
 pub async fn verify(password: String, phc: Option<String>) -> Result<Checked, Trouble> {
     off_thread(move || match phc {
         Some(phc) => verify_now(&password, &phc),

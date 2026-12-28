@@ -1,4 +1,4 @@
-//! Dòng lệnh `s1post-server`.
+//! The `s1post-server` command line.
 
 mod args;
 mod doors;
@@ -47,8 +47,8 @@ pub fn run(typed: Vec<OsString>) -> ExitCode {
             ExitCode::SUCCESS
         }
         Err(error) => {
-            // `eprintln!` làm chương trình chết khi terminal đã đóng.
-            let _ = writeln!(io::stderr(), "Lỗi: {error}");
+            // `eprintln!` kills the program once the terminal has closed.
+            let _ = writeln!(io::stderr(), "Error: {error}");
             ExitCode::FAILURE
         }
     }
@@ -70,7 +70,7 @@ async fn execute(cli: args::Cli) -> Result<String, Trouble> {
     }
 }
 
-/// Lệnh để người dùng chép chạy tiếp, kèm `--data` khi thư mục không phải chỗ mặc định.
+/// The next command for the user to copy, with `--data` when the folder is not the default.
 fn typed(data: &Path, rest: &str) -> String {
     if args::default_data().is_ok_and(|usual| usual == data) {
         return format!("s1post-server {rest}");
@@ -83,7 +83,7 @@ fn say(text: &str) {
     let _ = writeln!(io::stdout(), "{text}");
 }
 
-/// Mật khẩu đọc từ stdin, bỏ dấu xuống dòng cuối.
+/// Password read from stdin, without the trailing newline.
 fn read_password() -> Result<String, Trouble> {
     let mut text = String::new();
     io::stdin().take(8 * 1024).read_to_string(&mut text)?;

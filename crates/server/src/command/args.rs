@@ -7,19 +7,19 @@ use crate::{config::TlsMode, door::error::Trouble};
 const HELP: &str = "\
 {about}
 
-Cách dùng: {usage}
+Usage: {usage}
 
 {all-args}{after-help}";
 
 #[derive(Parser)]
 #[command(
     name = "s1post-server",
-    override_usage = "s1post-server <LỆNH> [TÙY CHỌN]",
+    override_usage = "s1post-server <COMMAND> [OPTIONS]",
     version,
-    about = "Server tự dựng của s1post: giữ bản chung của cả nhóm",
+    about = "s1post's self-hosted server: keeps the team's shared copy",
     help_template = HELP,
-    subcommand_help_heading = "Lệnh",
-    subcommand_value_name = "LỆNH",
+    subcommand_help_heading = "Commands",
+    subcommand_value_name = "COMMAND",
     disable_help_subcommand = true,
     disable_help_flag = true,
     disable_version_flag = true,
@@ -29,39 +29,39 @@ pub struct Cli {
     #[command(subcommand)]
     pub command: Command,
 
-    /// Thư mục dữ liệu. Không ghi thì lấy biến S1POST_SERVER_DATA, rồi chỗ mặc định của máy
-    #[arg(long, global = true, value_name = "THƯ MỤC", help_heading = "Khác")]
+    /// Data folder. Defaults to S1POST_SERVER_DATA, then the machine's usual place
+    #[arg(long, global = true, value_name = "DIR", help_heading = "Other")]
     pub data: Option<PathBuf>,
-    /// In trợ giúp
-    #[arg(short = 'h', long, global = true, action = ArgAction::Help, help_heading = "Khác")]
+    /// Print help
+    #[arg(short = 'h', long, global = true, action = ArgAction::Help, help_heading = "Other")]
     help: Option<bool>,
-    /// In số phiên bản
-    #[arg(short = 'V', long, action = ArgAction::Version, help_heading = "Khác")]
+    /// Print the version
+    #[arg(short = 'V', long, action = ArgAction::Version, help_heading = "Other")]
     version: Option<bool>,
 }
 
 #[derive(Subcommand)]
 pub enum Command {
-    /// Chuẩn bị một thư mục trống: cấu hình, chứng chỉ, tài khoản chủ server
-    #[command(help_template = HELP, next_help_heading = "Tùy chọn", override_usage = "s1post-server setup --login <TÊN> --password-stdin [TÙY CHỌN]")]
+    /// Set up an empty folder: configuration, certificate and the owner account
+    #[command(help_template = HELP, next_help_heading = "Options", override_usage = "s1post-server setup --login <NAME> --password-stdin [OPTIONS]")]
     Setup(Box<SetupArgs>),
-    /// Chạy server tới khi bấm Ctrl-C
-    #[command(help_template = HELP, next_help_heading = "Tùy chọn", override_usage = "s1post-server serve [TÙY CHỌN]")]
+    /// Run the server until Ctrl-C
+    #[command(help_template = HELP, next_help_heading = "Options", override_usage = "s1post-server serve [OPTIONS]")]
     Serve,
-    /// In mọi đường vào và khóa của từng đường
-    #[command(help_template = HELP, next_help_heading = "Tùy chọn", override_usage = "s1post-server doors [TÙY CHỌN]")]
+    /// List every route and what key each one needs
+    #[command(help_template = HELP, next_help_heading = "Options", override_usage = "s1post-server doors [OPTIONS]")]
     Doors {
-        /// In dạng JSON
+        /// Print as JSON
         #[arg(long)]
         json: bool,
     },
-    /// Đặt lại mật khẩu cho một tài khoản
-    #[command(help_template = HELP, next_help_heading = "Tùy chọn", override_usage = "s1post-server reset-password <TÊN> [TÙY CHỌN]")]
+    /// Reset the password of an account
+    #[command(help_template = HELP, next_help_heading = "Options", override_usage = "s1post-server reset-password <NAME> [OPTIONS]")]
     ResetPassword {
-        /// Tên đăng nhập
-        #[arg(value_name = "TÊN", help_heading = "Tham số")]
+        /// Login name
+        #[arg(value_name = "NAME", help_heading = "Arguments")]
         login: String,
-        /// Đặt thẳng mật khẩu đọc từ stdin, thay vì in link dùng một lần
+        /// Set the password read from stdin instead of printing a one-time link
         #[arg(long)]
         password_stdin: bool,
     },
@@ -69,34 +69,34 @@ pub enum Command {
 
 #[derive(Args)]
 pub struct SetupArgs {
-    /// Tên đăng nhập của chủ server
-    #[arg(long, value_name = "TÊN")]
+    /// Login name of the server owner
+    #[arg(long, value_name = "NAME")]
     pub login: String,
-    /// Đọc mật khẩu từ stdin, để nó không nằm trong lịch sử lệnh
+    /// Read the password from stdin, so it stays out of the shell history
     #[arg(long, required = true)]
     pub password_stdin: bool,
-    /// Tên hiện ra của chủ server
-    #[arg(long, value_name = "TÊN")]
+    /// Display name of the server owner
+    #[arg(long, value_name = "NAME")]
     pub name: Option<String>,
-    /// Tên team đầu tiên
-    #[arg(long, value_name = "TÊN")]
+    /// Name of the first team
+    #[arg(long, value_name = "NAME")]
     pub team: Option<String>,
-    /// Chỗ server nghe, mặc định 127.0.0.1:8443
-    #[arg(long, value_name = "IP:CỔNG")]
+    /// Address the server listens on, 127.0.0.1:8443 by default
+    #[arg(long, value_name = "IP:PORT")]
     pub listen: Option<SocketAddr>,
-    /// Địa chỉ người khác dùng để vào, ví dụ https://192.168.1.10:8443
-    #[arg(long, value_name = "ĐỊA CHỈ")]
+    /// Address others use to reach it, for example https://192.168.1.10:8443
+    #[arg(long, value_name = "URL")]
     pub address: Option<String>,
-    /// self (chứng chỉ tự ký), files (chứng chỉ của bạn) hoặc proxy (sau Caddy, nginx)
-    #[arg(long, value_name = "KIỂU", value_parser = tls_mode)]
+    /// self (self-signed certificate), files (your own certificate) or proxy (behind Caddy, nginx)
+    #[arg(long, value_name = "MODE", value_parser = tls_mode)]
     pub tls: Option<TlsMode>,
-    /// File chứng chỉ, dùng với --tls files
+    /// Certificate file, used with --tls files
     #[arg(long, value_name = "FILE")]
     pub certificate: Option<PathBuf>,
-    /// File khóa riêng, dùng với --tls files
+    /// Private key file, used with --tls files
     #[arg(long, value_name = "FILE")]
     pub key: Option<PathBuf>,
-    /// Địa chỉ của proxy được tin, dùng với --tls proxy; ghi nhiều lần nếu có nhiều proxy
+    /// Address of a trusted proxy, used with --tls proxy; repeat for several proxies
     #[arg(long, value_name = "IP")]
     pub trusted_proxy: Vec<std::net::IpAddr>,
 }
@@ -106,7 +106,7 @@ fn tls_mode(text: &str) -> Result<TlsMode, String> {
         "self" => Ok(TlsMode::SelfSigned),
         "files" => Ok(TlsMode::Files),
         "proxy" => Ok(TlsMode::Proxy),
-        _ => Err("chọn self, files hoặc proxy".into()),
+        _ => Err("choose self, files or proxy".into()),
     }
 }
 
@@ -124,5 +124,5 @@ pub fn default_data() -> Result<PathBuf, Trouble> {
     };
     std::env::var_os(home)
         .map(|home| PathBuf::from(home).join(under))
-        .ok_or_else(|| Trouble::invalid("không biết để dữ liệu ở đâu, chỉ ra bằng --data"))
+        .ok_or_else(|| Trouble::invalid("no default place for the data; pass it with --data"))
 }

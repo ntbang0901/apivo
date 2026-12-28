@@ -1,4 +1,5 @@
-//! Tắt ngang server giữa lúc nhiều máy đang đẩy: thứ đã báo "đã nhận" phải còn.
+//! Kills the server while many machines are pushing: whatever was reported as received must still
+//! be there.
 
 use std::{
     process::Stdio,
@@ -14,7 +15,7 @@ use crate::binary::{serve, set_up, sign_in};
 
 const ROUNDS: u64 = 20;
 
-/// Đẩy liên tục, ghi lại ID của những gói đã được trả lời.
+/// Pushes continuously, recording the IDs of the packs that were answered.
 async fn pusher(
     who: Person,
     n: usize,
@@ -27,7 +28,7 @@ async fn pusher(
             return;
         }
         let id = format!("m{n}-{round}");
-        // Thỉnh thoảng có nội dung đủ lớn để ra file riêng.
+        // Now and then the content is large enough to go to its own file.
         let size = if round % 5 == 0 { 70_000 } else { 100 };
         let pack = json!({ "id": id, "epoch": epoch, "atomic": true, "ops": [{
             "id": id, "kind": "collection",
@@ -69,13 +70,13 @@ async fn pusher(
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn nothing_acknowledged_is_lost_when_the_server_is_killed_at_any_moment() {
     let dir = tempfile::tempdir().unwrap();
-    let data = dir.path().join("du-lieu");
-    let password = format!("chữ dài cho chắc {}", std::process::id());
+    let data = dir.path().join("data");
+    let password = format!("a long enough passphrase {}", std::process::id());
     let address = set_up(&data, &password);
 
     let serving = serve(&data, address, Stdio::null()).await;
     let an = sign_in(&data, address, &password).await;
-    let new = json!({ "name": "Chung", "id": "w-1" });
+    let new = json!({ "name": "Shared", "id": "w-1" });
     assert_eq!(an.call("POST", "/workspaces", new).await.0, 200);
     let mut keys = vec![];
     for _ in 0..4 {
@@ -92,7 +93,7 @@ async fn nothing_acknowledged_is_lost_when_the_server_is_killed_at_any_moment() 
         .collect();
     for round in 0..ROUNDS {
         let serving = serve(&data, address, Stdio::null()).await;
-        // Thời điểm tắt rải đều từ vài mili giây tới gần nửa giây.
+        // Kill times are spread from a few milliseconds to almost half a second.
         let pause = 5 + (round * 137 + u64::from(std::process::id())) % 450;
         tokio::time::sleep(Duration::from_millis(pause)).await;
         drop(serving);
@@ -104,7 +105,7 @@ async fn nothing_acknowledged_is_lost_when_the_server_is_killed_at_any_moment() 
 
     let db = rusqlite::Connection::open(data.join("server.db")).unwrap();
     let acked = acked.lock().unwrap().clone();
-    assert!(acked.len() > 50, "chỉ {} gói được trả lời", acked.len());
+    assert!(acked.len() > 50, "only {} packs were answered", acked.len());
     for id in &acked {
         let size: i64 = db
             .query_row(
@@ -114,7 +115,7 @@ async fn nothing_acknowledged_is_lost_when_the_server_is_killed_at_any_moment() 
                 [id],
                 |r| r.get(0),
             )
-            .unwrap_or_else(|_| panic!("mất {id}"));
+            .unwrap_or_else(|_| panic!("lost {id}"));
         if size >= 64 * 1024 {
             let hash: String = db
                 .query_row("SELECT blob FROM item WHERE id = ?1", [id], |r| r.get(0))
@@ -133,8 +134,5 @@ async fn nothing_acknowledged_is_lost_when_the_server_is_killed_at_any_moment() 
         .exists([])
         .unwrap();
     assert!(!broken);
-    println!(
-        "{} gói đã trả lời đều còn sau {ROUNDS} lần tắt ngang",
-        acked.len()
-    );
+    println!("all {} answered packs survived {ROUNDS} kills", acked.len());
 }

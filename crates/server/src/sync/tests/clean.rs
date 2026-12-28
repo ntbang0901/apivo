@@ -73,7 +73,7 @@ async fn old_deletions_are_forgotten_but_not_what_is_still_needed() {
 
     world.clock.advance(Duration::from_secs(2 * 24 * 60 * 60));
     clean(&world.store, KEEP).await.unwrap();
-    // r1 và r3 đã quên, r2 còn câu hỏi mở; bản có ghim của r3 còn nguyên.
+    // r1 and r3 are forgotten, r2 still has an open question; r3's pinned version is intact.
     assert_eq!(count(&world, "SELECT count(*) FROM item").await, 2);
     assert_eq!(
         count(
@@ -93,7 +93,7 @@ async fn old_deletions_are_forgotten_but_not_what_is_still_needed() {
     );
     assert_eq!(count(&world, "SELECT count(*) FROM push").await, 0);
     assert!(count(&world, "SELECT floor FROM meta").await > 0);
-    // Nội dung lớn của r1 không còn ai nhắc tới thì file cũng đi.
+    // Nothing refers to r1's large content any more, so the file goes too.
     let files = std::fs::read_dir(world.dir.path().join("blobs"))
         .unwrap()
         .map(|d| d.unwrap().path())
@@ -162,7 +162,7 @@ async fn a_deletion_is_kept_for_the_whole_time_the_owner_asked() {
     world
         .push(&a, vec![delete("c1", "collection", revs(&made[0]))])
         .await;
-    // Qua nửa đêm là sang ngày khác, nhưng chưa đủ một ngày.
+    // Past midnight it is another day, but not yet a full day old.
     let to_midnight = crate::clock::DAY - world.clock.now() % crate::clock::DAY;
     world
         .clock
@@ -174,7 +174,7 @@ async fn a_deletion_is_kept_for_the_whole_time_the_owner_asked() {
     assert_eq!(count(&world, "SELECT count(*) FROM item").await, 0);
 }
 
-/// Ghi như thể `root` vừa nhận một file đính kèm.
+/// Writes as if `root` had just received an attached file.
 async fn attach(world: &World, hash: &'static str, root: &'static str) {
     world
         .store
@@ -210,10 +210,10 @@ async fn files_of_a_forgotten_collection_go_with_it_unless_it_was_inside_another
             ],
         )
         .await;
-    attach(&world, "mat-theo", "c1").await;
+    attach(&world, "left-behind", "c1").await;
     attach(&world, "con-dung", "c2").await;
     let place = |n: usize| revs(&made[n]).1;
-    // c2 vào trong c3, r1 của nó ra đứng thẳng dưới c3, rồi c1 và c2 bị xóa.
+    // c2 moves into c3, its r1 moves out to sit directly under c3, then c1 and c2 are deleted.
     let moved = world
         .push(
             &a,
@@ -238,7 +238,7 @@ async fn files_of_a_forgotten_collection_go_with_it_unless_it_was_inside_another
         "SELECT count(*) FROM blob_use WHERE hash = 'con-dung' AND root = 'c3'",
     );
     assert_eq!(left.await, 1);
-    let gone = "SELECT count(*) FROM blob WHERE hash = 'mat-theo'";
+    let gone = "SELECT count(*) FROM blob WHERE hash = 'left-behind'";
     assert_eq!(count(&world, gone).await, 0);
 }
 
@@ -249,12 +249,12 @@ async fn half_written_files_are_swept_even_beside_something_that_is_not_ours() {
     std::fs::write(blobs.join(".DS_Store"), "x").unwrap();
     std::fs::create_dir_all(blobs.join("ab")).unwrap();
     let old = std::time::SystemTime::now() - Duration::from_secs(2 * 24 * 60 * 60);
-    let names = [blobs.join("ab/abcd"), blobs.join("tmp/do-dang")];
+    let names = [blobs.join("ab/abcd"), blobs.join("tmp/unfinished")];
     for name in &names {
         let file = std::fs::File::create(name).unwrap();
         file.set_modified(old).unwrap();
     }
-    let fresh = blobs.join("tmp/dang-ghi");
+    let fresh = blobs.join("tmp/in-progress");
     std::fs::write(&fresh, "x").unwrap();
     clean(&world.store, KEEP).await.unwrap();
     assert!(names.iter().all(|name| !name.exists()));

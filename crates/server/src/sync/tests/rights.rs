@@ -1,11 +1,11 @@
-//! Ai đẩy được gì, và ai nghe được gì.
+//! Who may push what, and who hears what.
 
 use s1post_wire::{News, Outcome, Page, Pull};
 
 use super::*;
 
 async fn seeded(world: &World) -> Person {
-    let a = world.editor("chu").await;
+    let a = world.editor("owner").await;
     let made = world
         .push(
             &a,
@@ -47,14 +47,14 @@ async fn pushes_are_checked_item_by_item() {
     let reading = world
         .person_limited("may", &[("workspace", "", "editor")], r#"{"acts":"read"}"#)
         .await;
-    let change = edit("r1", "request", c1, "đổi");
+    let change = edit("r1", "request", c1, "changed");
     for who in [&viewer, &reading] {
         assert_eq!(
             world.push(who, vec![change.clone()]).await,
             [Outcome::Denied]
         );
     }
-    // Sửa được c1 mà thôi: không giật được r2 về, không đẩy r1 sang c2, không tạo collection.
+    // Can only edit c1: cannot pull r2 over, cannot push r1 into c2, cannot create a collection.
     let giang = world.person("giang", &[("root", "c1", "editor")]).await;
     let (r2_content, r2_place) = rev_of(&world, &owner, "r2").await;
     let (_, r1_place) = rev_of(&world, &owner, "r1").await;
@@ -83,12 +83,12 @@ async fn pushes_are_checked_item_by_item() {
 #[tokio::test]
 async fn deleting_a_collection_reaches_someone_who_only_had_that_collection() {
     let world = World::new().await;
-    let owner = world.editor("chu").await;
+    let owner = world.editor("owner").await;
     let made = world
         .push(&owner, vec![new_item("c1", "collection", None)])
         .await;
-    let khach = world.person("khach", &[("root", "c1", "viewer")]).await;
-    let before = world.everything(&khach).await;
+    let guest = world.person("guest", &[("root", "c1", "viewer")]).await;
+    let before = world.everything(&guest).await;
     assert_eq!(ids(&before), [("c1", true)]);
     revs(
         &world
@@ -97,10 +97,10 @@ async fn deleting_a_collection_reaches_someone_who_only_had_that_collection() {
     );
     let after = world
         .pull_page(
-            &khach,
+            &guest,
             Pull {
                 epoch: world.epoch().await,
-                view: view(&world, &khach).await,
+                view: view(&world, &guest).await,
                 after: before.next,
                 limit: None,
                 began: None,
@@ -131,8 +131,8 @@ async fn view(world: &World, who: &Person) -> String {
 async fn a_folder_moved_out_of_sight_leaves_only_its_ids() {
     let world = World::new().await;
     let owner = seeded(&world).await;
-    let khach = world.person("khach", &[("root", "c1", "viewer")]).await;
-    let seen = world.everything(&khach).await;
+    let guest = world.person("guest", &[("root", "c1", "viewer")]).await;
+    let seen = world.everything(&guest).await;
     let (_, f1_place) = rev_of(&world, &owner, "f1").await;
     revs(
         &world
@@ -143,29 +143,29 @@ async fn a_folder_moved_out_of_sight_leaves_only_its_ids() {
     world
         .push(
             &owner,
-            vec![edit("r1", "request", r1, "chữ không được thấy")],
+            vec![edit("r1", "request", r1, "text that must not be seen")],
         )
         .await;
     let asked = Pull {
         epoch: world.epoch().await,
-        view: view(&world, &khach).await,
+        view: view(&world, &guest).await,
         after: seen.next,
         limit: None,
         began: None,
     };
-    let page = world.pull_page(&khach, asked).await.unwrap();
+    let page = world.pull_page(&guest, asked).await.unwrap();
     assert_eq!(ids(&page), [("f1", false), ("r1", false)]);
     assert!(
         !serde_json::to_string(&page)
             .unwrap()
-            .contains("chữ không được thấy")
+            .contains("text that must not be seen")
     );
-    // Chuyển về thì nhận lại đủ nội dung.
+    // Moved back, the full content arrives again.
     let (_, f1_place) = rev_of(&world, &owner, "f1").await;
     world
         .push(&owner, vec![move_to("f1", "folder", f1_place, Some("c1"))])
         .await;
-    let back = world.everything(&khach).await;
+    let back = world.everything(&guest).await;
     assert_eq!(ids(&back), [("c1", true), ("f1", true), ("r1", true)]);
 }
 
@@ -173,17 +173,17 @@ async fn a_folder_moved_out_of_sight_leaves_only_its_ids() {
 async fn a_right_that_changes_between_pages_starts_the_pull_over() {
     let world = World::new().await;
     seeded(&world).await;
-    let khach = world.person("khach", &[("root", "c1", "viewer")]).await;
+    let guest = world.person("guest", &[("root", "c1", "viewer")]).await;
     let asked = Pull {
         epoch: world.epoch().await,
-        view: view(&world, &khach).await,
+        view: view(&world, &guest).await,
         after: 0,
         limit: Some(1),
         began: None,
     };
-    let first = world.pull_page(&khach, asked.clone()).await.unwrap();
+    let first = world.pull_page(&guest, asked.clone()).await.unwrap();
     assert!(first.more);
-    let account = khach.account.clone();
+    let account = guest.account.clone();
     world
         .store
         .writer
@@ -201,7 +201,7 @@ async fn a_right_that_changes_between_pages_starts_the_pull_over() {
         after: first.next,
         ..asked
     };
-    match world.pull_page(&khach, next).await {
+    match world.pull_page(&guest, next).await {
         Err(Trouble::Api(error)) => assert_eq!(error.code, s1post_wire::ErrorCode::Resync),
         other => panic!("{:?}", other.map(|p| p.next)),
     }
@@ -232,7 +232,7 @@ async fn a_collection_put_inside_another_makes_its_own_members_start_over() {
     world
         .push(&owner, vec![new_item("c3", "collection", None)])
         .await;
-    // Còn quyền trên c3 nên vẫn vào được workspace sau khi c1 đi mất.
+    // Still has rights on c3, so can still enter the workspace after c1 is gone.
     let roles = [("root", "c1", "editor"), ("root", "c3", "viewer")];
     let giang = world.person("giang", &roles).await;
     let mut asked = Pull {
@@ -244,7 +244,7 @@ async fn a_collection_put_inside_another_makes_its_own_members_start_over() {
     };
     let seen = world.everything(&giang).await;
     let Err(Trouble::Api(first)) = world.pull_page(&giang, asked.clone()).await else {
-        panic!("máy chưa có dấu quyền phải được bảo kéo lại");
+        panic!("a machine without a permission mark must be told to pull again");
     };
     asked.view = first.detail.unwrap()["view"].as_str().unwrap().into();
     asked.after = seen.next;
@@ -257,7 +257,7 @@ async fn a_collection_put_inside_another_makes_its_own_members_start_over() {
             .await[0],
     );
     let Err(Trouble::Api(after)) = world.pull_page(&giang, asked).await else {
-        panic!("quyền trên c1 không còn hiệu lực thì phải kéo lại");
+        panic!("once the rights on c1 are gone it must pull again");
     };
     assert_eq!(after.code, s1post_wire::ErrorCode::Resync);
 }

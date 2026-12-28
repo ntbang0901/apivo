@@ -5,8 +5,8 @@ use s1post_wire::{Asked, Question, holds_secret};
 use super::{push::Receiving, stored};
 use crate::{data::epoch, door::error::Trouble};
 
-/// Số phận một câu hỏi đi trong gói. `sent`: nội dung của phần tử có đi cùng gói không, và có vào
-/// được không.
+/// What happens to a question carried in a pack. `sent`: whether the item's content came in the
+/// same pack, and whether it could go in.
 pub(super) fn ask(
     receiving: &Receiving,
     question: &Question,
@@ -17,7 +17,7 @@ pub(super) fn ask(
     if question.id.is_empty() || question.id.len() > 100 {
         return Ok(Asked::Refused);
     }
-    // Ai không sửa được phần tử thì cũng không được ghi chữ vào câu hỏi của nó.
+    // Whoever cannot edit the item may not write text into its questions either.
     let Some(item) = stored(db, workspace, &question.item)? else {
         return Ok(Asked::Refused);
     };
@@ -35,12 +35,12 @@ pub(super) fn ask(
         return Ok(Asked::Refused);
     }
     if sent == Some(false) {
-        // Câu hỏi nói về bản đã ghép. Bản đó chưa lên mà người khác trả lời trước thì lúc nó lên, câu
-        // trả lời bị đè mà không ai biết.
+        // The question is about the merged version. If that version is not up yet and someone else
+        // answers first, the answer is overwritten unnoticed when it arrives.
         return Ok(Asked::Later);
     }
-    // Trả lời trên nội dung cũ thì chưa tính: máy khác vừa đẩy bản của họ lên, chữ người này chọn giữ
-    // có thể không còn.
+    // An answer given on old content does not count yet: another machine just pushed theirs, and
+    // the text this person chose to keep may be gone.
     let settled = question.settled
         && (sent.is_some() || item.row.deleted || item.row.content_rev == question.on);
     let known: Option<(String, bool)> = db
@@ -49,7 +49,8 @@ pub(super) fn ask(
         )?
         .query_row([workspace, &question.id], |r| Ok((r.get(0)?, r.get(1)?)))
         .optional()?;
-    // Quyền vừa hỏi là của phần tử ghi trong gói, nên câu hỏi phải đúng là của phần tử đó.
+    // The rights just checked are those of the item named in the pack, so the question has to be
+    // about that very item.
     if known.as_ref().is_some_and(|(of, _)| *of != question.item) {
         return Ok(Asked::Refused);
     }

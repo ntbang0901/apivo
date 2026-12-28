@@ -1,4 +1,4 @@
-//! Số ngẫu nhiên của OpenSSL, dùng cho mã, token và muối.
+//! OpenSSL random numbers, used for IDs, tokens and salts.
 
 use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
 
@@ -14,7 +14,7 @@ pub fn hex_id<const N: usize>() -> Result<String, Trouble> {
     Ok(hex(&bytes::<N>()?))
 }
 
-/// 32 byte ngẫu nhiên dạng base64url, đứng sau tiền tố cho biết loại.
+/// 32 random bytes as base64url, after a prefix that says what kind it is.
 pub fn token(prefix: &str) -> Result<String, Trouble> {
     Ok(format!(
         "{prefix}{}",

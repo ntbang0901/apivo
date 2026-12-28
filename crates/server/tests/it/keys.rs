@@ -1,4 +1,4 @@
-//! Khóa API và nhật ký.
+//! API keys and the audit log.
 
 use std::time::Duration;
 
@@ -21,13 +21,13 @@ fn token(who: &Person, body: &Value) -> Person {
 async fn a_key_is_shown_once_and_lasts_ninety_days_unless_told_otherwise() {
     let server = TestServer::start().await;
     let linh = server.person("linh", Some("editor")).await;
-    let (status, body) = make(&linh, json!({ "name": "CI của Linh" })).await;
+    let (status, body) = make(&linh, json!({ "name": "Linh's CI" })).await;
     assert_eq!(
         (status, body["error"]["detail"]["need"].as_str()),
         (403, Some("password"))
     );
     confirmed(&linh).await;
-    let (status, made) = make(&linh, json!({ "name": "CI của Linh" })).await;
+    let (status, made) = make(&linh, json!({ "name": "Linh's CI" })).await;
     assert_eq!(status, 200, "{made}");
     let secret = made["token"].as_str().unwrap().to_owned();
     assert!(secret.starts_with("s1k_"));
@@ -39,19 +39,19 @@ async fn a_key_is_shown_once_and_lasts_ninety_days_unless_told_otherwise() {
     assert_eq!(list.as_array().unwrap().len(), 1);
     assert!(
         !list.to_string().contains(&secret),
-        "token chỉ hiện lúc tạo"
+        "the token is only shown at creation"
     );
 
-    let (_, forever) = make(&linh, json!({ "name": "mãi", "days": null })).await;
+    let (_, forever) = make(&linh, json!({ "name": "forever", "days": null })).await;
     assert!(forever["key"]["expiresAt"].is_null(), "{forever}");
     server.clock.advance(91 * DAY);
     let used = token(&linh, &made);
     assert_eq!(used.get("/me").await.0, 401);
     assert_eq!(token(&linh, &forever).get("/me").await.0, 200);
     let (_, expired) = linh.get("/keys?state=expired").await;
-    assert_eq!(expired[0]["name"], "CI của Linh");
-    // Xác nhận chỉ có hiệu lực 10 phút.
-    assert_eq!(make(&linh, json!({ "name": "muộn" })).await.0, 403);
+    assert_eq!(expired[0]["name"], "Linh's CI");
+    // A confirmation only lasts 10 minutes.
+    assert_eq!(make(&linh, json!({ "name": "late" })).await.0, 403);
 }
 
 #[tokio::test]
@@ -66,20 +66,22 @@ async fn the_team_sets_the_longest_life_and_may_forbid_keys() {
         })
     };
     rule(r#"{"keyMaxDays": 30}"#).await;
-    let (status, body) = make(&linh, json!({ "name": "dài quá", "days": 31 })).await;
+    let (status, body) = make(&linh, json!({ "name": "too long", "days": 31 })).await;
     assert_eq!(
         (status, body["error"]["detail"]["field"].as_str()),
         (400, Some("days"))
     );
     assert_eq!(
-        make(&linh, json!({ "name": "mãi", "days": null })).await.0,
+        make(&linh, json!({ "name": "forever", "days": null }))
+            .await
+            .0,
         400
     );
-    let (status, made) = make(&linh, json!({ "name": "vừa" })).await;
+    let (status, made) = make(&linh, json!({ "name": "just right" })).await;
     assert_eq!(status, 200, "{made}");
     rule(r#"{"noKeys": true}"#).await;
-    assert_eq!(make(&linh, json!({ "name": "cấm" })).await.0, 403);
-    let (status, body) = make(&linh, json!({ "name": "lạ", "limits": { "moi": 1 } })).await;
+    assert_eq!(make(&linh, json!({ "name": "banned" })).await.0, 403);
+    let (status, body) = make(&linh, json!({ "name": "odd", "limits": { "new": 1 } })).await;
     assert_eq!(status, 400, "{body}");
 }
 
@@ -88,7 +90,7 @@ async fn a_key_is_never_more_than_its_maker_right_now() {
     let server = TestServer::start().await;
     let linh = server.person("linh", Some("editor")).await;
     let (ci, _) = key(&linh, json!({ "acts": "write" })).await;
-    let (status, body) = push(&server, &ci, vec![request_op("c1", None, "Đơn hàng")]).await;
+    let (status, body) = push(&server, &ci, vec![request_op("c1", None, "Orders")]).await;
     assert_eq!(
         (status, body["ops"][0]["done"].is_object()),
         (200, true),
@@ -112,10 +114,10 @@ async fn keys_can_be_renamed_switched_off_rotated_and_revoked() {
     let (ci, id) = key(&linh, json!({ "acts": "read" })).await;
     let path = format!("/keys/{id}");
     let patch = |body: Value| linh.call("PATCH", &path, body);
-    let (status, body) = patch(json!({ "name": "Pipeline đêm", "off": true })).await;
+    let (status, body) = patch(json!({ "name": "Nightly pipeline", "off": true })).await;
     assert_eq!(
         (status, body["name"].as_str(), body["off"].as_bool()),
-        (200, Some("Pipeline đêm"), Some(true))
+        (200, Some("Nightly pipeline"), Some(true))
     );
     assert_eq!(ci.get("/me").await.0, 401);
     assert_eq!(patch(json!({ "off": false })).await.0, 200);
@@ -174,11 +176,11 @@ async fn a_key_that_manages_keys_only_makes_narrower_ones() {
     }
     let (status, _) = make(
         &boss,
-        json!({ "name": "lâu", "limits": { "acts": "read" }, "days": 365 }),
+        json!({ "name": "long-lived", "limits": { "acts": "read" }, "days": 365 }),
     )
     .await;
     assert_eq!(status, 403);
-    // Khóa của chính nó rộng bằng nó nên không tự xoay được, nhưng tự thu được.
+    // Its own key is as wide as itself, so it cannot rotate itself, but it can revoke itself.
     let rotate = format!("/keys/{boss_id}/rotate");
     assert_eq!(boss.call("POST", &rotate, json!({})).await.0, 403);
     let (status, body) = boss
@@ -201,8 +203,8 @@ async fn an_admin_sees_and_revokes_the_keys_of_the_team() {
     let (ci, id) = key(&linh, json!({})).await;
     key(&an, json!({})).await;
 
-    // Người thường không thấy khóa của người khác, và ID đó với họ như không có.
-    let other = server.person("khac", Some("editor")).await;
+    // A regular user does not see other people's keys, and to them that ID does not exist.
+    let other = server.person("other", Some("editor")).await;
     assert_eq!(other.get("/keys?scope=team").await.0, 403);
     assert_eq!(other.get(&format!("/keys/{id}")).await.0, 404);
     let (status, _) = other
@@ -214,7 +216,7 @@ async fn an_admin_sees_and_revokes_the_keys_of_the_team() {
     assert_eq!(status, 200, "{all}");
     assert_eq!(all.as_array().unwrap().len(), 1);
     assert_eq!(all[0]["accountName"], "linh");
-    // Đổi token của người khác là cầm được khóa mang tên họ.
+    // Rotating someone else's token would mean holding a key in their name.
     confirmed(&an).await;
     let (status, _) = an
         .call("POST", &format!("/keys/{id}/rotate"), json!({}))
@@ -246,7 +248,7 @@ async fn the_audit_log_tells_who_did_what_and_groups_what_was_refused() {
         let (status, _) = ci.call("DELETE", "/workspaces/w-1", Value::Null).await;
         assert_eq!(status, 403);
     }
-    // Lượt bị từ chối gom theo phút, ghi khi phút đó đã qua.
+    // Refused calls are grouped by minute and written once that minute is over.
     server.clock.advance(Duration::from_secs(120));
     let app = server.app();
     app.denials
@@ -254,7 +256,7 @@ async fn the_audit_log_tells_who_did_what_and_groups_what_was_refused() {
         .await
         .unwrap();
 
-    // Không có vai trò nào ở team thì nhật ký của team như không có.
+    // Without any role on the team, the team's audit log does not exist.
     assert_eq!(linh.get("/audit").await.0, 404);
     let (status, lines) = an.get("/audit").await;
     assert_eq!(status, 200, "{lines}");
@@ -281,7 +283,7 @@ async fn the_audit_log_tells_who_did_what_and_groups_what_was_refused() {
     assert!(csv.starts_with("seq,at,team,actor,actorName"), "{csv}");
     assert!(
         csv.contains("\"'=linh\""),
-        "tên mở đầu bằng = không được thành công thức"
+        "a name starting with = must not become a formula"
     );
     for secret in [&ci.token, &linh.token, &linh.password] {
         assert!(!csv.contains(secret.as_str()));
@@ -294,13 +296,14 @@ async fn the_owner_of_a_team_sets_how_long_new_keys_may_live() {
     let an = server.owner.clone();
     let linh = server.person("linh", Some("editor")).await;
     confirmed(&linh).await;
-    let (_, forever) = make(&linh, json!({ "name": "cũ", "days": null })).await;
+    let (_, forever) = make(&linh, json!({ "name": "old", "days": null })).await;
 
     let path = "/team/key-policy";
     assert_eq!(an.get(path).await.1, json!({ "maxDays": null }));
     let (status, _) = linh.call("PATCH", path, json!({ "maxDays": 7 })).await;
     assert_eq!(status, 404);
-    // Thân thiếu trường không được hiểu thành "bỏ giới hạn", và số quá lớn thì không cộng vào giờ được.
+    // A body missing a field must not be read as "drop the limit", and a huge number cannot be
+    // added to a time.
     for wrong in [
         json!({ "maxDays": 0 }),
         json!({}),
@@ -311,10 +314,10 @@ async fn the_owner_of_a_team_sets_how_long_new_keys_may_live() {
     let (status, body) = an.call("PATCH", path, json!({ "maxDays": 30 })).await;
     assert_eq!((status, body), (200, json!({ "maxDays": 30 })));
     assert_eq!(
-        make(&linh, json!({ "name": "dài", "days": 31 })).await.0,
+        make(&linh, json!({ "name": "long", "days": 31 })).await.0,
         400
     );
-    // Khóa đã có thì không đổi.
+    // Existing keys do not change.
     assert_eq!(token(&linh, &forever).get("/me").await.0, 200);
     let (_, lines) = an.get("/audit?act=team.keyPolicy").await;
     assert_eq!(lines[0]["detail"]["maxDays"], 30);
@@ -323,7 +326,9 @@ async fn the_owner_of_a_team_sets_how_long_new_keys_may_live() {
         200
     );
     assert_eq!(
-        make(&linh, json!({ "name": "mãi", "days": null })).await.0,
+        make(&linh, json!({ "name": "forever", "days": null }))
+            .await
+            .0,
         200
     );
 }
@@ -333,7 +338,8 @@ async fn using_a_key_never_pushes_its_end_back() {
     let server = TestServer::start().await;
     let linh = server.person("linh", Some("editor")).await;
     let (ci, id) = key(&linh, json!({})).await;
-    // Lần dùng đầu ghi giờ dùng; hạn lúc đó đọc trước khi khóa bị xoay thì không được ghi đè lại.
+    // The first use records the time; an expiry read before the key was rotated must not be written
+    // back.
     let credential = id.clone();
     let badge = server
         .write(move |tx| s1post_server::account::badge(tx.db, &credential))
@@ -384,7 +390,7 @@ async fn what_cannot_be_done_to_a_key_is_said_and_not_pretended() {
     let (_, id) = key(an, json!({})).await;
     let path = format!("/keys/{id}");
     assert_eq!(an.call("DELETE", &path, Value::Null).await.0, 200);
-    // Khóa đã thu không sống lại, nên không được trả lời như vừa bật xong.
+    // A revoked key does not come back, so it must not be answered as if it had just been enabled.
     let (status, _) = an.call("PATCH", &path, json!({ "off": false })).await;
     assert_eq!(status, 409);
     let (status, body) = an.get("/keys?state=hong").await;

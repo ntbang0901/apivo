@@ -13,7 +13,7 @@ pub const RUNS_DB: &str = "runs.db";
 pub const SERVER_STEPS: &[&str] = &[include_str!("schema/1.sql")];
 pub const RUNS_STEPS: &[&str] = &[include_str!("runs/1.sql")];
 
-/// Tạo thư mục mà chỉ chủ máy vào được.
+/// Creates a folder only the machine's owner can enter.
 pub fn private_dir(dir: &Path) -> std::io::Result<()> {
     fs::create_dir_all(dir)?;
     #[cfg(unix)]
@@ -24,7 +24,7 @@ pub fn private_dir(dir: &Path) -> std::io::Result<()> {
     Ok(())
 }
 
-/// Ghi một file chỉ chủ máy đọc được, thay file cũ nếu có.
+/// Writes a file only the owner can read, replacing any old one.
 pub fn private_file(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     use std::io::Write as _;
     let mut options = OpenOptions::new();
@@ -36,19 +36,19 @@ pub fn private_file(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     file.sync_all()
 }
 
-/// Giữ cho hai server không mở chung một thư mục. Nhả khi file được đóng.
+/// Keeps two servers from opening the same folder. Released when the file is closed.
 pub fn lock(dir: &Path) -> Result<File, Trouble> {
     let file = File::create(dir.join("lock"))?;
     match file.try_lock() {
         Ok(()) => Ok(file),
         Err(TryLockError::WouldBlock) => Err(Trouble::conflict(
-            "đã có một server khác đang mở thư mục dữ liệu này",
+            "another server already has this data folder open",
         )),
         Err(TryLockError::Error(error)) => Err(error.into()),
     }
 }
 
-/// `durable`: đã trả lời là đã nằm trên đĩa, kể cả khi mất điện.
+/// `durable`: once answered, it is on disk, even through a power cut.
 pub fn connect(path: &Path, durable: bool) -> Result<Connection, Trouble> {
     let db = Connection::open(path)?;
     db.busy_timeout(Duration::from_secs(5))?;
@@ -66,7 +66,7 @@ pub fn migrate(db: &mut Connection, steps: &[&str]) -> Result<(), Trouble> {
     let version: u32 = db.pragma_query_value(None, "user_version", |row| row.get(0))?;
     let missing = steps.get(version as usize..).ok_or_else(|| {
         Trouble::conflict(
-            "dữ liệu do một bản s1post-server mới hơn tạo ra, hãy cập nhật rồi mở lại",
+            "the data was created by a newer s1post-server; update, then open it again",
         )
     })?;
     if missing.is_empty() {
@@ -81,7 +81,7 @@ pub fn migrate(db: &mut Connection, steps: &[&str]) -> Result<(), Trouble> {
     Ok(())
 }
 
-/// Mở hai file dữ liệu, nâng lên bản mới nhất và trả kết nối của `server.db`.
+/// Opens both data files, upgrades them and returns the connection to `server.db`.
 pub fn prepare(dir: &Path) -> Result<Connection, Trouble> {
     let mut db = connect(&dir.join(SERVER_DB), true)?;
     migrate(&mut db, SERVER_STEPS)?;
@@ -104,7 +104,7 @@ mod tests {
         db.pragma_update(None, "user_version", 99).unwrap();
         drop(db);
         let error = prepare(dir.path()).unwrap_err();
-        assert!(error.to_string().contains("mới hơn"), "{error}");
+        assert!(error.to_string().contains("newer"), "{error}");
     }
 
     #[test]

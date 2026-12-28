@@ -1,4 +1,4 @@
-//! `openapi.json`, dựng từ đúng danh sách đường mà router dùng.
+//! `openapi.json`, built from the very list of routes the router uses.
 
 use schemars::{Schema, generate::SchemaSettings};
 use serde_json::{Map, Value, json};
@@ -62,7 +62,7 @@ fn path_parameters(path: &str) -> Vec<Value> {
         .collect()
 }
 
-/// Chỗ hỏi quyền mà đường đọc từ query, xem [`Target`].
+/// Where rights are asked when the route reads it from the query, see [`Target`].
 fn asked_place(endpoint: &Endpoint) -> Option<Value> {
     let (name, required) = match endpoint.door {
         Door::Key(_, Target::Team) => ("team", false),

@@ -6,7 +6,8 @@ use s1post_wire::{Rights, Row, Tree, Want};
 
 use crate::{door::error::Trouble, sync::stored};
 
-/// Cây và quyền như luật chung cần. Luật không trả lỗi, nên lỗi đọc được cất lại để hỏi sau.
+/// The tree and rights the shared rules need. The rules return no errors, so read errors are kept
+/// to be checked afterwards.
 pub(super) struct Judged<'a> {
     pub db: &'a Connection,
     pub now: i64,

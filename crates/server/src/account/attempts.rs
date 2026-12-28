@@ -1,4 +1,4 @@
-//! Chậm dần khi có người dò mật khẩu.
+//! Slows down whoever is guessing passwords.
 
 use std::{
     collections::HashMap,
@@ -9,7 +9,7 @@ use std::{
 const ACCOUNT_TRIES: u32 = 5;
 const ADDRESS_TRIES: u32 = 20;
 const LONGEST_WAIT: i64 = 60_000;
-/// Lâu không thử gì thì quên số lần sai.
+/// After this long without a try, the count of failures is forgotten.
 const FORGET: i64 = 15 * 60 * 1000;
 const KEPT: usize = 10_000;
 
@@ -19,14 +19,14 @@ enum Who {
     Address(IpAddr),
 }
 
-/// Số lần sai liền, chỉ giữ trong bộ nhớ. Không khóa hẳn tài khoản: khóa hẳn là cách để người lạ khóa
-/// chủ nhà.
+/// Consecutive failures, kept in memory only. The account is never locked outright: locking it is
+/// how a stranger would lock out its owner.
 #[derive(Default)]
 pub struct Attempts(Mutex<HashMap<Who, (u32, i64)>>);
 
 impl Attempts {
-    /// Ghi trước là sai, để nhiều lượt cùng lúc không lọt; đúng thì [`Attempts::succeeded`] gỡ ra.
-    /// Phải chờ thì trả số giây.
+    /// Records a failure in advance, so parallel tries cannot slip through; on success
+    /// [`Attempts::succeeded`] removes it. When a wait is required, returns the number of seconds.
     pub fn start(&self, login: &str, ip: IpAddr, now: i64) -> Result<(), u64> {
         let keys = [
             (Who::Login(login.into()), ACCOUNT_TRIES),
@@ -56,8 +56,8 @@ impl Attempts {
         Ok(())
     }
 
-    /// Thời gian chờ tính từ lúc biết là sai, không phải từ lúc bắt đầu thử: băm mật khẩu khi máy bận
-    /// có thể lâu hơn cả khoảng chờ.
+    /// The wait counts from when the try is known to have failed, not from when it began: hashing a
+    /// password on a busy machine can take longer than the whole wait.
     pub fn failed(&self, login: &str, ip: IpAddr, now: i64) {
         let mut tries = self.0.lock().unwrap_or_else(PoisonError::into_inner);
         for key in [Who::Login(login.into()), Who::Address(ip)] {
@@ -103,10 +103,10 @@ mod tests {
         for n in 0..20 {
             attempts.start(&format!("u{n}"), ip, 0).unwrap();
         }
-        assert!(attempts.start("một người mới", ip, 0).is_err());
+        assert!(attempts.start("a new person", ip, 0).is_err());
         attempts
-            .start("một người mới", IpAddr::from([10, 0, 0, 2]), 0)
+            .start("a new person", IpAddr::from([10, 0, 0, 2]), 0)
             .unwrap();
-        attempts.start("một người mới", ip, FORGET).unwrap();
+        attempts.start("a new person", ip, FORGET).unwrap();
     }
 }

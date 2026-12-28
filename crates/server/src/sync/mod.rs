@@ -1,4 +1,5 @@
-//! Đẩy, kéo, bản cũ, workspace. Hàm nào cũng đòi `Pass` và lấy ID workspace từ trong đó.
+//! Push, pull, old versions, workspaces. Every function asks for a `Pass` and takes the workspace
+//! ID from it.
 
 pub mod ask;
 pub mod at;
@@ -24,7 +25,7 @@ pub fn endpoints() -> Vec<crate::door::Endpoint> {
         .collect()
 }
 
-/// ID workspace và team của một lời gọi đã qua cửa.
+/// Workspace ID and team of a call that got through the door.
 pub fn space<N: s1post_access::Need>(pass: &Pass<N>) -> Result<(&str, &str), Trouble> {
     match (&pass.path.workspace, &pass.path.team) {
         (Some(workspace), Some(team)) => Ok((&workspace.id, team)),
@@ -32,7 +33,7 @@ pub fn space<N: s1post_access::Need>(pass: &Pass<N>) -> Result<(&str, &str), Tro
     }
 }
 
-/// Dòng hiện tại của một phần tử trong kho.
+/// The current row of an item in the store.
 #[derive(Clone)]
 pub(crate) struct Stored {
     pub row: Row,
@@ -69,7 +70,7 @@ pub(crate) fn stored(
     Ok(found)
 }
 
-/// Quyền đọc theo phần tử ngoài cùng, hỏi một lần cho mỗi root trong một lời gọi.
+/// Read rights by outermost item, asked once per root within a call.
 pub(crate) struct Readable<'a> {
     access: Access<'a>,
     who: &'a Caller,
@@ -102,10 +103,10 @@ impl<'a> Readable<'a> {
     }
 }
 
-/// Tên người sửa, như người đang xem được biết.
+/// Editor names, as the viewer is allowed to know them.
 pub(crate) struct Names {
     known: HashMap<String, String>,
-    /// Trong workspace đối tác, chỉ những người này được hiện tên.
+    /// In a partner workspace, only these people's names are shown.
     visible: Option<std::collections::HashSet<String>>,
 }
 
@@ -146,15 +147,15 @@ pub(crate) fn content(
 ) -> Result<(Content, usize), Trouble> {
     let bytes = blobs
         .get(db, hash)?
-        .ok_or_else(|| Trouble::Internal(format!("mất nội dung {hash}")))?;
+        .ok_or_else(|| Trouble::Internal(format!("content {hash} is missing")))?;
     Ok((serde_json::from_slice(&bytes)?, bytes.len()))
 }
 
-/// Cột đọc ra `Remote`, theo đúng thứ tự [`remote`] chờ.
+/// Columns that read out as `Remote`, in the order [`remote`] expects.
 pub(crate) const REMOTE: &str =
     "kind, root, parent, position, content_rev, place_rev, deleted, seq, changed_by, blob";
 
-/// Một dòng của `item` hay `item_version`, chưa đọc nội dung.
+/// One row of `item` or `item_version`, content not read yet.
 pub(crate) struct Line {
     pub id: String,
     pub stored: Stored,
@@ -162,7 +163,7 @@ pub(crate) struct Line {
     pub by: String,
 }
 
-/// `row` có ID ở cột đầu, rồi tới [`REMOTE`].
+/// `row` has the ID in the first column, then [`REMOTE`].
 pub(crate) fn line(r: &rusqlite::Row) -> rusqlite::Result<Line> {
     Ok(Line {
         id: r.get(0)?,
@@ -185,7 +186,7 @@ pub(crate) fn line(r: &rusqlite::Row) -> rusqlite::Result<Line> {
     })
 }
 
-/// Ghép nội dung và tên vào một dòng. Trả kèm số byte nội dung.
+/// Joins content and name into a row. Also returns the number of content bytes.
 pub(crate) fn remote(
     db: &Connection,
     blobs: &Blobs,

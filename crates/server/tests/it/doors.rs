@@ -1,5 +1,5 @@
-//! Quét mọi đường: đường nào có khóa thì người không có khóa, người không liên quan, khóa đã thu và khóa
-//! chỉ đọc đều không qua được. Thêm một đường là tự vào bài này.
+//! Sweeps every route: no route with a key lets through a caller without one, an unrelated person,
+//! a revoked key or a read-only key. Adding a route puts it into this test.
 
 use s1post_access::Act;
 use s1post_server::{
@@ -16,7 +16,7 @@ use tokio::{
 
 use crate::support::{key, push, request_op};
 
-/// Bản chép của những đường không khóa. Thêm một đường là đỏ: phải nghĩ rồi mới sửa ở đây.
+/// A copy of the routes without a key. Adding one turns this red: think first, then change it here.
 const OPEN: &[&str] = &[
     "GET /healthz",
     "GET /api/v1/hello",
@@ -56,7 +56,7 @@ async fn call(who: &Person, endpoint: &Endpoint, path: &str) -> (u16, Value) {
     let method = endpoint.method.as_str();
     let body = match method {
         "GET" | "DELETE" | "HEAD" => vec![],
-        // Thân hỏng: đường có khóa phải từ chối vì khóa trước khi đọc tới nó.
+        // A broken body: a route with a key has to refuse because of the key before reading it.
         _ => b"{ hong".to_vec(),
     };
     let reply = who.send(method, path, body).await;
@@ -74,7 +74,7 @@ fn without_request_id(mut body: Value) -> Value {
 async fn every_way_in_asks_for_its_lock() {
     let server = TestServer::start().await;
     let owner = server.owner.clone();
-    let (status, body) = push(&server, &owner, vec![request_op("c1", None, "Đơn hàng")]).await;
+    let (status, body) = push(&server, &owner, vec![request_op("c1", None, "Orders")]).await;
     assert_eq!(status, 200, "{body}");
     let stranger = server.person("la", None).await;
     let (read_only, _) = key(&owner, json!({ "acts": "read" })).await;
@@ -106,41 +106,41 @@ async fn every_way_in_asks_for_its_lock() {
         let path = filled(&endpoint, "w-1", "c1", &ids);
 
         let (status, _) = call(&server.anonymous(), &endpoint, &path).await;
-        assert_eq!(status, 401, "không khóa: {name}");
+        assert_eq!(status, 401, "no key: {name}");
         let (status, _) = call(&revoked, &endpoint, &path).await;
-        assert_eq!(status, 401, "khóa đã thu: {name}");
+        assert_eq!(status, 401, "revoked key: {name}");
 
         match endpoint.door {
             Door::Key(act, target) => {
-                // Người lạ không có team nên chỉ ra team của chủ nhà.
+                // A stranger has no team, so they can only name the owner's team.
                 let path = match target {
                     Target::Team => format!("{path}?team={}", server.team),
                     _ => path,
                 };
                 let (status, hidden) = call(&stranger, &endpoint, &path).await;
-                assert_eq!(status, 404, "người lạ: {name} {hidden}");
-                let made_up = filled(&endpoint, "w-bia", "bia", &ids);
+                assert_eq!(status, 404, "stranger: {name} {hidden}");
+                let made_up = filled(&endpoint, "w-made-up", "made-up", &ids);
                 let made_up = match target {
-                    Target::Team => format!("{made_up}?team=bia"),
+                    Target::Team => format!("{made_up}?team=made-up"),
                     _ => made_up,
                 };
                 let (status, missing) = call(&stranger, &endpoint, &made_up).await;
-                assert_eq!(status, 404, "ID bịa: {name}");
+                assert_eq!(status, 404, "made-up ID: {name}");
                 if !head {
                     assert_eq!(
                         without_request_id(hidden),
                         without_request_id(missing),
-                        "giấu khác với không có: {name}"
+                        "hidden differs from missing: {name}"
                     );
                 }
                 if !matches!(act, Act::See | Act::Read | Act::Audit) {
                     let (status, body) = call(&read_only, &endpoint, &path).await;
-                    assert!([403, 404].contains(&status), "khóa chỉ đọc: {name} {body}");
+                    assert!([403, 404].contains(&status), "read-only key: {name} {body}");
                 }
             }
             Door::Session if endpoint.path.contains("{id}") => {
                 let (status, body) = stranger_on(&stranger, &endpoint, &path).await;
-                assert_eq!(status, 404, "ID của người khác: {name} {body}");
+                assert_eq!(status, 404, "someone else's ID: {name} {body}");
             }
             _ => {}
         }
@@ -149,11 +149,12 @@ async fn every_way_in_asks_for_its_lock() {
     assert_eq!(
         sessions.as_array().unwrap().len(),
         1,
-        "phiên của chủ còn nguyên"
+        "the owner's session is intact"
     );
 }
 
-/// Đường `session` đọc thân trước khi tra ID, nên người lạ phải gửi thân đúng dạng.
+/// A `session` route reads the body before looking up the ID, so the stranger has to send a
+/// well-formed body.
 async fn stranger_on(who: &Person, endpoint: &Endpoint, path: &str) -> (u16, Value) {
     let method = endpoint.method.as_str();
     let body = match method {
@@ -176,7 +177,7 @@ async fn a_key_that_only_reads_pushes_nothing() {
     );
 }
 
-/// Gửi phần đầu báo thân 9 MB mà không gửi thân, rồi xem server nói gì.
+/// Sends a head announcing a 9 MB body without sending it, then sees what the server says.
 async fn announce(who: &Person) -> String {
     let mut stream = who.client.connect().await.unwrap();
     let head = format!(
@@ -188,7 +189,9 @@ async fn announce(who: &Person) -> String {
     stream.write_all(head.as_bytes()).await.unwrap();
     let mut answer = vec![0; 1024];
     let answered = timeout(Duration::from_secs(3), stream.read(&mut answer)).await;
-    let read = answered.expect("server đang chờ đọc thân").unwrap();
+    let read = answered
+        .expect("the server is waiting to read the body")
+        .unwrap();
     String::from_utf8_lossy(&answer[..read]).into_owned()
 }
 
@@ -266,7 +269,7 @@ async fn health_hello_and_the_description_of_every_way_in() {
         names.contains(&"ws") && names.contains(&"after"),
         "{names:?}"
     );
-    // Cả thứ đường thô đọc từ query, và chỗ hỏi quyền nằm ngoài đường dẫn.
+    // Also what a raw route reads from the query, and where rights are asked outside the path.
     for (path, method, name) in [
         ("/api/v1/audit", "get", "format"),
         ("/api/v1/audit", "get", "team"),
@@ -281,7 +284,7 @@ async fn health_hello_and_the_description_of_every_way_in() {
 async fn unknown_paths_and_foreign_web_pages_are_turned_away() {
     let server = TestServer::start().await;
     let owner = &server.owner;
-    let (status, body) = owner.get("/khong-co").await;
+    let (status, body) = owner.get("/missing").await;
     assert_eq!(
         (status, body["error"]["code"].as_str()),
         (404, Some("notFound"))
@@ -302,7 +305,7 @@ async fn unknown_paths_and_foreign_web_pages_are_turned_away() {
             .unwrap();
         assert_eq!(reply.status, expected, "{origin}");
     }
-    // Khóa không nhận qua query hay cookie.
+    // Keys are not accepted in the query or a cookie.
     let path = format!("/api/v1/me?token={}", owner.token);
     let cookie = format!("token={}", owner.token);
     let reply = owner

@@ -5,12 +5,12 @@ use crate::{Surroundings, config::Config, door::error::Trouble, invite::Invite, 
 pub async fn serve(data: &Path) -> Result<(), Trouble> {
     if !super::is_set_up(data)? {
         return Err(Trouble::conflict(&format!(
-            "{} chưa được chuẩn bị, chạy s1post-server setup trước",
+            "{} has not been set up yet; run s1post-server setup first",
             data.display()
         )));
     }
     let config = Config::load(data)?;
-    // Đăng ký trước khi mở cổng, kẻo tín hiệu tới sớm giết ngang tiến trình.
+    // Register before opening the port, or an early signal would kill the process outright.
     let stop = stop_signal()?;
     let running = crate::start(data, config.clone(), Surroundings::default()).await?;
     Log::stdout().line(serde_json::json!({

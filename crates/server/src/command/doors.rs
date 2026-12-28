@@ -1,4 +1,4 @@
-//! In mọi đường vào, lấy từ chính danh sách mà server dùng.
+//! Prints every route, from the same list the server uses.
 
 use std::path::Path;
 
@@ -30,14 +30,14 @@ pub fn doors(data: &Path, as_json: bool) -> Result<String, Trouble> {
         });
         return Ok(serde_json::to_string_pretty(&all)?);
     }
-    let mut text = format!("Nghe ở {} bằng {protocol}.\n", config.listen);
-    // Chưa chuẩn bị thì chưa có chứng chỉ để mời ai.
+    let mut text = format!("Listening on {} over {protocol}.\n", config.listen);
+    // Before setup there is no certificate to invite anyone with.
     if super::is_set_up(data)? {
         let invite = Invite::of(data, &config)?;
         if let Some(pin) = &invite.fingerprint {
-            text += &format!("Vân tay chứng chỉ: {pin}\n");
+            text += &format!("Certificate fingerprint: {pin}\n");
         }
-        text += &format!("Link mời: {}\n", invite.link);
+        text += &format!("Invite link: {}\n", invite.link);
     }
     text.push('\n');
     for endpoint in &endpoints {
@@ -53,53 +53,53 @@ pub fn doors(data: &Path, as_json: bool) -> Result<String, Trouble> {
 
 fn lock(door: Door) -> String {
     match door {
-        Door::Open(why) => format!("không khóa: {why}"),
-        Door::Session => "khóa bất kỳ, chỉ tới được phần mình có quyền".into(),
+        Door::Open(why) => format!("no key needed: {why}"),
+        Door::Session => "any key, reaching only what it has rights to".into(),
         Door::Key(act, target) => {
             let place = match target {
-                Target::Server => "ở cả server",
-                Target::Team => "ở team",
-                Target::Workspace => "ở workspace",
-                Target::Removed => "ở workspace đã xóa",
-                Target::Inside => "trong workspace, hỏi theo từng phần tử",
-                Target::Item => "ở phần tử",
+                Target::Server => "on the server",
+                Target::Team => "on the team",
+                Target::Workspace => "on the workspace",
+                Target::Removed => "on a deleted workspace",
+                Target::Inside => "inside the workspace, checked item by item",
+                Target::Item => "on the item",
             };
-            format!("cần quyền {} {place}", name(act))
+            format!("needs permission to {} {place}", name(act))
         }
     }
 }
 
 fn name(act: Act) -> &'static str {
     match act {
-        Act::See => "thấy tên",
-        Act::Read => "đọc",
-        Act::Run => "chạy",
-        Act::Comment => "bình luận",
-        Act::Fork => "tách bản riêng",
-        Act::Export => "xuất",
-        Act::Edit => "sửa",
-        Act::Create => "tạo",
-        Act::Remove => "xóa",
-        Act::Deploy => "triển khai",
-        Act::Share => "chia sẻ",
-        Act::Publish => "công bố",
-        Act::Settings => "đổi cài đặt",
-        Act::Members => "quản lý thành viên",
-        Act::UseSecret => "dùng bí mật",
-        Act::RevealSecret => "xem bí mật",
-        Act::ManageSecret => "quản lý bí mật",
-        Act::TeamMembers => "quản lý người",
-        Act::TeamSettings => "đổi cài đặt",
-        Act::Keys => "quản lý khóa API",
-        Act::Audit => "xem nhật ký",
-        Act::Billing => "xem chi phí",
-        Act::Groups => "quản lý nhóm",
-        Act::CreateWorkspace => "tạo workspace",
-        Act::ApprovePublic => "duyệt thứ công khai",
-        Act::Catalog => "quản lý danh mục",
-        Act::Governance => "đặt quy định",
-        Act::ServerSettings => "đổi cài đặt",
-        Act::Backup => "sao lưu",
+        Act::See => "see the name",
+        Act::Read => "read",
+        Act::Run => "run",
+        Act::Comment => "comment",
+        Act::Fork => "fork",
+        Act::Export => "export",
+        Act::Edit => "edit",
+        Act::Create => "create",
+        Act::Remove => "delete",
+        Act::Deploy => "deploy",
+        Act::Share => "share",
+        Act::Publish => "publish",
+        Act::Settings => "change settings",
+        Act::Members => "manage members",
+        Act::UseSecret => "use secrets",
+        Act::RevealSecret => "reveal secrets",
+        Act::ManageSecret => "manage secrets",
+        Act::TeamMembers => "manage people",
+        Act::TeamSettings => "change settings",
+        Act::Keys => "manage API keys",
+        Act::Audit => "view the audit log",
+        Act::Billing => "view billing",
+        Act::Groups => "manage groups",
+        Act::CreateWorkspace => "create workspaces",
+        Act::ApprovePublic => "approve public items",
+        Act::Catalog => "manage the catalog",
+        Act::Governance => "set policies",
+        Act::ServerSettings => "change settings",
+        Act::Backup => "back up",
     }
 }
 

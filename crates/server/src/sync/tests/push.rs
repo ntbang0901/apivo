@@ -17,14 +17,14 @@ async fn the_second_machine_to_change_the_same_thing_gets_stale() {
         .await;
     let (base, _) = revs(&made[1]);
     let first = world
-        .push(&a, vec![edit("r1", "request", base, "bản của a")])
+        .push(&a, vec![edit("r1", "request", base, "a's version")])
         .await;
     revs(&first[0]);
     let second = world
         .push(
             &b,
             vec![
-                edit("r1", "request", base, "bản của b"),
+                edit("r1", "request", base, "b's version"),
                 new_item("r2", "request", Some("c1")),
             ],
         )
@@ -34,7 +34,7 @@ async fn the_second_machine_to_change_the_same_thing_gets_stale() {
     let page = world.everything(&b).await;
     let r1 = page.items.iter().find(|n| n.id == "r1").unwrap();
     let r1 = r1.item.as_ref().unwrap();
-    assert_eq!(r1.content["name"], "bản của a");
+    assert_eq!(r1.content["name"], "a's version");
     assert_eq!(r1.by, "a");
 }
 
@@ -48,7 +48,7 @@ async fn an_atomic_pack_goes_in_whole_or_not_at_all() {
         atomic: true,
         ops: vec![
             new_item("c1", "collection", None),
-            new_item("r1", "request", Some("khong-co")),
+            new_item("r1", "request", Some("missing")),
         ],
         questions: vec![],
     };
@@ -72,7 +72,7 @@ async fn a_pack_sent_again_gets_the_same_answer_and_writes_nothing() {
     let answer = one.unwrap();
     assert_eq!(two.unwrap(), answer);
     let world = world.restart(None).await;
-    // Đời đã đổi, nên gói cũ phải gửi kèm đời mới mới được nghe lại câu trả lời.
+    // The epoch changed, so the old pack must be sent with the new epoch to hear its answer again.
     let again = Push {
         epoch: world.epoch().await,
         ..push
@@ -92,7 +92,7 @@ async fn a_secret_value_is_refused_and_never_written() {
     let world = World::new().await;
     let a = world.editor("a").await;
     let mut op = new_item("e1", "environment", None);
-    let secret = "mat-khau-that-khong-duoc-luu".repeat(3000);
+    let secret = "real-password-never-stored".repeat(3000);
     op.content = json!({"kind": "environment", "variables": [{"name": "k", "secret": true, "value": secret}]})
         .as_object()
         .cloned();
@@ -134,8 +134,8 @@ fn question(settled: bool, on: i64) -> Question {
         id: "q1".into(),
         item: "r1".into(),
         fields: vec!["name".into()],
-        mine: content("request", "của tôi"),
-        theirs: content("request", "của họ"),
+        mine: content("request", "mine"),
+        theirs: content("request", "theirs"),
         seq: 0,
         settled,
         on,
@@ -159,7 +159,7 @@ async fn questions_reach_everyone_and_are_answered_on_the_right_version() {
     let asked = world.push_with(&a, vec![], vec![question(false, 0)]).await;
     assert_eq!(asked.questions, [Asked::Done]);
     assert_eq!(world.everything(&b).await.questions.len(), 1);
-    // Trả lời trên nội dung đã cũ thì câu hỏi vẫn mở.
+    // Answering on content that is already old leaves the question open.
     let late = world
         .push_with(&b, vec![], vec![question(true, base - 1)])
         .await;
@@ -186,7 +186,7 @@ async fn a_question_waits_for_its_content_and_viewers_may_not_ask() {
         )
         .await;
     let (base, _) = revs(&made[1]);
-    let stale = vec![edit("r1", "request", base - 1, "không vào")];
+    let stale = vec![edit("r1", "request", base - 1, "must not go in")];
     let answer = world.push_with(&a, stale, vec![question(false, 0)]).await;
     assert_eq!(answer.questions, [Asked::Later]);
     let answer = world
@@ -211,8 +211,8 @@ async fn a_question_is_answered_only_through_the_item_it_belongs_to() {
         .await;
     let (other, _) = revs(&made[2]);
     world.push_with(&a, vec![], vec![question(false, 0)]).await;
-    // Người này chỉ sửa được c2, mà gửi câu trả lời mang mã câu hỏi của r1.
-    let outsider = world.person("ngoai", &[("root", "c2", "editor")]).await;
+    // This person can only edit c2, yet sends an answer carrying the ID of r1's question.
+    let outsider = world.person("outsider", &[("root", "c2", "editor")]).await;
     let borrowed = Question {
         item: "c2".into(),
         ..question(true, other)
@@ -239,10 +239,13 @@ async fn a_pack_that_only_moves_does_not_bring_back_the_old_kind() {
     let (content_rev, place_rev) = revs(&made[2]);
     revs(
         &world
-            .push(&a, vec![edit("r1", "websocket", content_rev, "đổi loại")])
+            .push(
+                &a,
+                vec![edit("r1", "websocket", content_rev, "change kind")],
+            )
             .await[0],
     );
-    // Máy này chưa hay chuyện đổi loại, chỉ kéo sang collection khác.
+    // This machine has not heard of the change of kind and only pulls another collection.
     revs(
         &world
             .push(&a, vec![move_to("r1", "request", place_rev, Some("c2"))])

@@ -26,7 +26,7 @@ async fn a_failing_or_panicking_job_loses_only_its_own_writes() {
     let dir = tempfile::tempdir().unwrap();
     let store = Arc::new(store(dir.path()));
     let (go, wait) = std::sync::mpsc::channel::<()>();
-    // Giữ luồng ghi lại để ba việc sau vào chung một đợt.
+    // Hold the writer so the next three jobs end up in one batch.
     let holding = {
         let store = store.clone();
         tokio::spawn(async move {
@@ -48,8 +48,8 @@ async fn a_failing_or_panicking_job_loses_only_its_own_writes() {
                 .run(move |tx| {
                     add_day(tx, day)?;
                     match how {
-                        "panic" => panic!("hỏng"),
-                        "fail" => Err(Trouble::invalid("không")),
+                        "panic" => panic!("broken"),
+                        "fail" => Err(Trouble::invalid("no")),
                         _ => Ok(()),
                     }
                 })

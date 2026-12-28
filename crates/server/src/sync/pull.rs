@@ -40,7 +40,8 @@ impl Reading<'_> {
             let (id, seq) = (one.id.clone(), one.seq);
             if readable.root(&one.stored.row.root)? && self.in_its_root(workspace, &one)? {
                 let (item, size) = remote(self.db, self.blobs, &mut names, one)?;
-                // Trang luôn mang ít nhất một phần tử, kẻo một phần tử lớn làm máy khách đứng mãi.
+                // A page always carries at least one item, or one large item would leave the client
+                // stuck.
                 if bytes > 0 && bytes + size > MAX_PACK_BYTES {
                     cut = true;
                     break;
@@ -54,7 +55,7 @@ impl Reading<'_> {
             last = seq;
         }
         let more = more || cut;
-        // Đọc trong cùng giao dịch với các dòng, nên không có gì lọt giữa hai lần.
+        // Read in the same transaction as the rows, so nothing slips in between the two.
         let next = if more { last } else { epoch::seq(self.db)? };
         let (questions, cut_at) = self.questions(workspace, asked.after, next, &mut readable)?;
         let (next, more) = cut_at.map_or((next, more), |seq| (seq, true));
@@ -68,7 +69,8 @@ impl Reading<'_> {
         })
     }
 
-    /// Quyền đã đổi, hoặc máy vắng tới mức server đã quên vài lệnh xóa: kéo lại từ đầu.
+    /// Rights changed, or the machine was away so long the server forgot some deletions: pull from
+    /// the start.
     fn check_mark(&self, workspace: &str, asked: &Pull) -> Result<(), Trouble> {
         let access = Access {
             db: self.db,
@@ -78,8 +80,9 @@ impl Reading<'_> {
         let floor: i64 = self
             .db
             .query_row("SELECT floor FROM meta", [], |r| r.get(0))?;
-        // Phần tử lâu không ai đụng có số nhỏ hơn mốc dọn, nên đang kéo từ đầu thì so lúc bắt đầu chứ
-        // không so từng trang, nếu không máy mới không bao giờ qua được trang thứ hai.
+        // An item nobody has touched for long has a number below the cleanup mark, so a pull from
+        // the start compares with when it began rather than page by page, or a new machine would
+        // never get past the second page.
         if asked.view != view || asked.began.unwrap_or(asked.after) < floor {
             return Err(Trouble::resync(&view, epoch::seq(self.db)?));
         }
@@ -104,7 +107,8 @@ impl Reading<'_> {
         Ok((lines, more))
     }
 
-    /// Cột `root` lệch một lần là lộ dữ liệu, nên trước khi đưa ra lại đi ngược `parent` để so.
+    /// A `root` column that is wrong even once leaks data, so walk `parent` again to check before
+    /// handing anything out.
     fn in_its_root(&self, workspace: &str, one: &Line) -> Result<bool, Trouble> {
         if one.stored.row.deleted {
             return Ok(true);
@@ -124,12 +128,13 @@ impl Reading<'_> {
         }
         let right = at == one.stored.row.root;
         if !right {
-            crate::log::problem(&format!("cột root lệch ở workspace {workspace}"));
+            crate::log::problem(&format!("root column mismatch in workspace {workspace}"));
         }
         Ok(right)
     }
 
-    /// Thứ đã chuyển từ chỗ người này thấy sang chỗ họ không thấy: chỉ báo ID, không kèm nội dung.
+    /// Things moved from where this person can see to where they cannot: report only the ID,
+    /// without content.
     fn gone_from_sight(
         &self,
         workspace: &str,
@@ -159,7 +164,8 @@ impl Reading<'_> {
         Ok(())
     }
 
-    /// Kèm số thứ tự để dừng trang ở đó, khi các câu hỏi quá nhiều chữ cho một trang.
+    /// With the sequence number, to end the page there when the questions hold too much text for
+    /// one page.
     fn questions(
         &self,
         workspace: &str,

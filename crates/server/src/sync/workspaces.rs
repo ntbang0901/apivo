@@ -1,4 +1,4 @@
-//! Tạo, đổi, xóa workspace và kể thông tin của nó.
+//! Creating, updating, deleting and describing workspaces.
 
 use rusqlite::{Connection, OptionalExtension, params};
 use s1post_access::{Access, Act, Caller, Pass, allowed, need};
@@ -13,12 +13,15 @@ const LONGEST_NAME: usize = 200;
 pub fn name_of(name: &str) -> Result<&str, Trouble> {
     let name = name.trim();
     if name.is_empty() || name.chars().count() > LONGEST_NAME {
-        return Err(Trouble::invalid_field("name", "tên dài từ 1 tới 200 ký tự"));
+        return Err(Trouble::invalid_field(
+            "name",
+            "a name must be 1 to 200 characters",
+        ));
     }
     Ok(name)
 }
 
-/// Người tạo được làm Admin của workspace, kẻo tạo xong lại không vào được.
+/// The creator becomes the workspace's Admin, or they could not enter what they just created.
 pub fn create(
     tx: &Tx,
     team: &str,
@@ -38,7 +41,7 @@ pub fn create(
             if !fits {
                 return Err(Trouble::invalid_field(
                     "id",
-                    "ID chỉ gồm chữ không dấu, số, gạch và chấm",
+                    "an ID may only hold unaccented letters, digits, dashes and dots",
                 ));
             }
             id.to_owned()
@@ -50,7 +53,7 @@ pub fn create(
         .prepare("SELECT 1 FROM workspace WHERE id = ?1")?
         .exists([&id])?;
     if taken {
-        return Err(Trouble::conflict("ID workspace này đã có người dùng"));
+        return Err(Trouble::conflict("this workspace ID is already taken"));
     }
     tx.db.execute(
         "INSERT INTO workspace (id, team, owner, name, created_at) VALUES (?1, ?2, ?3, ?4, ?5)",
@@ -77,16 +80,16 @@ pub fn create(
     Ok(id)
 }
 
-/// Những gì đổi được của một workspace. Trường trống thì giữ nguyên.
+/// What can be changed on a workspace. Empty fields stay as they are.
 #[derive(serde::Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct Change {
     #[serde(default)]
     pub name: Option<String>,
-    /// `invited` hoặc `team`.
+    /// `invited` or `team`.
     #[serde(default)]
     pub audience: Option<String>,
-    /// `viewer` hoặc `editor`.
+    /// `viewer` or `editor`.
     #[serde(default)]
     pub team_role: Option<String>,
 }
@@ -97,7 +100,7 @@ pub fn change(tx: &Tx, pass: &Pass<need::Settings>, change: &Change) -> Result<(
     let allowed = |value: &Option<String>, field: &str, values: [&str; 2]| match value {
         Some(value) if !values.contains(&value.as_str()) => Err(Trouble::invalid_field(
             field,
-            format!("{field} là {} hoặc {}", values[0], values[1]),
+            format!("{field} must be {} or {}", values[0], values[1]),
         )),
         _ => Ok(()),
     };
@@ -125,10 +128,10 @@ pub fn change(tx: &Tx, pass: &Pass<need::Settings>, change: &Change) -> Result<(
     Ok(())
 }
 
-/// Xóa chỉ là đánh dấu; dữ liệu còn nguyên tới khi quá hạn giữ.
+/// Deleting only marks; the data stays until retention runs out.
 pub fn remove(tx: &Tx, pass: &Pass<need::Settings>, removed: bool) -> Result<(), Trouble> {
     let (workspace, team) = space(pass)?;
-    // `removed_at` bằng 0 là đã dọn dở, lấy lại thì chỉ còn một phần.
+    // `removed_at` of 0 means half cleaned up, and restoring would only bring back part of it.
     let done = tx.db.execute(
         "UPDATE workspace SET removed_at = ?2 WHERE id = ?1 AND removed_at IS NOT 0",
         params![workspace, removed.then_some(tx.now)],
@@ -156,8 +159,8 @@ pub fn remove(tx: &Tx, pass: &Pass<need::Settings>, removed: bool) -> Result<(),
     Ok(())
 }
 
-/// Số lớn nhất của phần tử hay câu hỏi mà người này thấy được, và số phần tử còn sống họ thấy. Không
-/// dùng số chung của server, kẻo người ở chỗ khác biết có ai đó đang làm việc.
+/// The highest number of an item or question this person can see, and how many live items they see.
+/// The server-wide number is not used, or people elsewhere would know someone is working.
 pub fn visible(
     db: &Connection,
     now: i64,
@@ -204,7 +207,8 @@ pub fn info(
             |r| r.get(0),
         )
         .optional()?;
-    // Chỉ kể việc làm được trên cả workspace; quyền trên từng phần tử hỏi lúc làm.
+    // Only lists what can be done on the whole workspace; rights on single items are asked when
+    // acting.
     let acts = allowed(who, &pass.path);
     let can = Act::ALL_ACTS
         .iter()
@@ -225,14 +229,14 @@ pub fn info(
     })
 }
 
-/// Tên việc như app đọc: `manageSecret`, `createWorkspace`.
+/// Act names as the app reads them: `manageSecret`, `createWorkspace`.
 fn lower_first(name: &str) -> String {
     let mut letters = name.chars();
     let first = letters.next().map(|letter| letter.to_ascii_lowercase());
     first.into_iter().chain(letters).collect()
 }
 
-/// Mọi workspace người này vào được.
+/// Every workspace this person can enter.
 pub fn list(db: &Connection, now: i64, who: &Caller) -> Result<Vec<WorkspaceInfo>, Trouble> {
     let ids: Vec<String> = db
         .prepare("SELECT id FROM workspace WHERE removed_at IS NULL ORDER BY name, id")?

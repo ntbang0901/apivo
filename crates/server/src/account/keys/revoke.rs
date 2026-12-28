@@ -1,4 +1,4 @@
-//! Thu khóa.
+//! Revoking keys.
 
 use rusqlite::params;
 use s1post_access::Caller;
@@ -20,10 +20,10 @@ use crate::{
 pub struct Revoke {
     #[serde(default)]
     ids: Vec<String>,
-    /// Thu mọi khóa của team, hoặc của riêng mình khi không quản lý khóa team.
+    /// Revoke every key of the team, or only your own when you do not manage team keys.
     #[serde(default)]
     all: bool,
-    /// Phải là `revoke` khi `all`.
+    /// Must be `revoke` when `all` is set.
     #[serde(default)]
     confirm: String,
 }
@@ -76,11 +76,13 @@ pub async fn revoke_many(call: Call, who: Caller, asked: Revoke) -> Result<Revok
     if asked.all && asked.confirm != "revoke" {
         return Err(Trouble::invalid_field(
             "confirm",
-            "thu tất cả thì gửi kèm confirm là revoke",
+            "to revoke all keys, send confirm set to revoke",
         ));
     }
     if asked.ids.len() > 500 {
-        return Err(Trouble::too_large("thu tối đa 500 khóa một lần"));
+        return Err(Trouble::too_large(
+            "at most 500 keys can be revoked at once",
+        ));
     }
     let ip = call.ip.to_string();
     let confirmed = call.confirmed().is_ok();
@@ -102,12 +104,13 @@ pub async fn revoke_many(call: Call, who: Caller, asked: Revoke) -> Result<Revok
         let mut revoked = 0;
         let mut own_key = None;
         for id in ids {
-            // Một ID không thấy được thì cả lượt hỏng, không thu nửa chừng.
+            // One ID that is not visible fails the whole call; nothing is revoked halfway.
             let found = find(tx.db, access, who, &keeper, &id)?;
             if found.info.account != who.account && !confirmed {
                 return Err(Trouble::confirm("password"));
             }
-            // Khóa đang gọi thu sau cùng, kẻo giữa chừng nó hết quyền thu những khóa còn lại.
+            // The calling key is revoked last, or it would lose the right to revoke the rest
+            // midway.
             if found.info.id == who.credential {
                 own_key = Some(found);
                 continue;

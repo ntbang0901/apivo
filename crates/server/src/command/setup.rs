@@ -1,5 +1,5 @@
-//! Chuẩn bị một thư mục trống thành server có chủ. Vì `serve` không mở cổng khi chưa có chủ, không có
-//! lúc nào người lạ vào trước thành chủ.
+//! Turns an empty folder into a server with an owner. `serve` does not open the port without an
+//! owner, so a stranger can never get in first and become the owner.
 
 use std::{
     net::{IpAddr, SocketAddr},
@@ -40,14 +40,14 @@ pub struct Options {
     pub trusted_proxies: Vec<IpAddr>,
 }
 
-/// Những gì người dựng server cần chép cho người khác.
+/// What the person setting up the server needs to pass on to others.
 #[derive(Debug)]
 pub struct Made {
     pub address: String,
     pub listen: SocketAddr,
-    /// Đứng sau proxy mà chưa khai proxy nào.
+    /// Behind a proxy, with no proxy declared.
     pub proxy_unnamed: bool,
-    /// Trống khi TLS do proxy lo.
+    /// Empty when the proxy handles TLS.
     pub fingerprint: Option<String>,
     pub invite: String,
     pub account: String,
@@ -58,15 +58,17 @@ pub async fn setup(mut options: Options) -> Result<Made, Trouble> {
     let data = options.data.clone();
     if is_set_up(&data)? {
         return Err(Trouble::conflict(
-            "thư mục này đã có dữ liệu của một server, không chuẩn bị đè lên",
+            "this folder already holds a server's data; it will not be overwritten",
         ));
     }
     let login = account::normal_login(&options.login);
     if login.is_empty() || login.chars().count() > 100 {
-        return Err(Trouble::invalid("tên đăng nhập dài từ 1 tới 100 ký tự"));
+        return Err(Trouble::invalid(
+            "the login name must be 1 to 100 characters",
+        ));
     }
     password::check_policy("password", &options.password, &login)?;
-    // `serve` thường chạy từ thư mục khác.
+    // `serve` often runs from another folder.
     for file in [&mut options.certificate, &mut options.key]
         .into_iter()
         .flatten()
@@ -74,13 +76,15 @@ pub async fn setup(mut options: Options) -> Result<Made, Trouble> {
         *file = absolute(&*file)?;
     }
     let config = settings::of(&options)?;
-    // Hỏng thì phải hỏng trước khi ghi gì, để sửa cờ rồi chạy lại được.
+    // A failure has to happen before anything is written, so the flags can be fixed and the command
+    // rerun.
     folder::check(&data)?;
     if let (Some(certificate), Some(key)) = (&config.certificate, &config.key) {
         tls::check(certificate, key)?;
     }
-    open::private_dir(&data)
-        .map_err(|error| Trouble::invalid(format!("không tạo được {}: {error}", data.display())))?;
+    open::private_dir(&data).map_err(|error| {
+        Trouble::invalid(format!("could not create {}: {error}", data.display()))
+    })?;
     settings::write(&options, &data)?;
     FileKey(data.join("key"))
         .key()
@@ -92,10 +96,10 @@ pub async fn setup(mut options: Options) -> Result<Made, Trouble> {
     let phc = password::hash(options.password).await?;
     let store = Store::open(&data, Clock::default(), Box::new(|_| {}))?;
     let team = random::hex_id::<12>()?;
-    let team_name = written(options.team).unwrap_or_else(|| "Nhóm".into());
+    let team_name = written(options.team).unwrap_or_else(|| "Team".into());
     let name = written(options.name).unwrap_or_else(|| options.login.trim().into());
     let made_team = team.clone();
-    // Tài khoản ghi sau cùng, trong một giao dịch: đứt giữa chừng thì chạy lại được.
+    // The account is written last, in one transaction: if interrupted, it can simply be run again.
     let account = store
         .writer
         .run(move |tx| {
@@ -141,7 +145,7 @@ pub async fn setup(mut options: Options) -> Result<Made, Trouble> {
     })
 }
 
-/// Bỏ khoảng trắng quanh tên, tên trống coi như không ghi.
+/// Trims a name; an empty one counts as not given.
 fn written(name: Option<String>) -> Option<String> {
     name.map(|name| name.trim().to_owned())
         .filter(|name| !name.is_empty())
@@ -163,28 +167,27 @@ pub async fn from_command(data: PathBuf, asked: SetupArgs) -> Result<String, Tro
     };
     let made = setup(options).await?;
     let mut text = format!(
-        "Đã chuẩn bị xong ở {}.\n\nĐịa chỉ: {}\n",
+        "Setup finished in {}.\n\nAddress: {}\n",
         data.display(),
         made.address
     );
     if let Some(pin) = &made.fingerprint {
-        text += &format!("Vân tay chứng chỉ: {pin}\n");
+        text += &format!("Certificate fingerprint: {pin}\n");
     }
-    text += &format!("Link mời: {}\n", made.invite);
+    text += &format!("Invite link: {}\n", made.invite);
     if made.proxy_unnamed {
         text += &format!(
-            "\nChưa khai proxy nên server thấy mọi người ở cùng một địa chỉ: một người thử sai mật khẩu nhiều lần thì cả \
-             nhóm phải chờ. Cho proxy ghi header X-Forwarded-For rồi thêm vào server.yaml dòng\n\
-             trustedProxies: [{}]\n",
-            made.listen.ip()
+            "\nNo proxy is declared, so the server sees everyone at one address: when one person mistypes a password many times, \
+                 the whole team has to wait. Have the proxy set the X-Forwarded-For header, then add this line to server.yaml\n\
+                 trustedProxies: [{}]\n",
         );
     } else if made.listen.ip().is_loopback() && made.fingerprint.is_some() {
         text += &format!(
-            "\nServer chỉ nghe trên máy này. Muốn máy khác vào được, sửa listen và address trong server.yaml, \
-                 rồi lấy link mời mới bằng: {}\n",
+            "\nThe server only listens on this machine. To let other machines in, change listen and address in server.yaml, \
+                 then get a new invite link with: {}\n",
             typed(&data, "doors")
         );
     }
-    text += &format!("\nChạy server bằng: {}", typed(&data, "serve"));
+    text += &format!("\nRun the server with: {}", typed(&data, "serve"));
     Ok(text)
 }

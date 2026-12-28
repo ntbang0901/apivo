@@ -1,7 +1,8 @@
-//! Số thứ tự chung cho cả server, và các đời của nó.
+//! The sequence number shared by the whole server, and its epochs.
 //!
-//! Mỗi lần khởi động là một đời mới và số thứ tự nhảy một đoạn dài. Đó là thứ duy nhất làm máy khách
-//! nhận ra dữ liệu đã bị thay bằng bản cũ, nên không được bỏ dù trông như thừa.
+//! Each start is a new epoch and the sequence number jumps a long way. That is the only way a
+//! client notices the data was replaced with an older copy, so it must not be removed even though
+//! it looks redundant.
 
 use std::time::{Instant, SystemTime};
 
@@ -57,7 +58,7 @@ pub fn next(db: &Connection) -> Result<i64, Trouble> {
     Ok(query.query_row([], |row| row.get(0))?)
 }
 
-/// Đồng hồ treo tường đi lệch đồng hồ đơn điệu quá một phút.
+/// The wall clock drifted more than a minute from the monotonic clock.
 pub fn jumped(before: (SystemTime, Instant), now: (SystemTime, Instant)) -> bool {
     let real = now.1.duration_since(before.1);
     let wall = now.0.duration_since(before.0);

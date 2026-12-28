@@ -1,7 +1,7 @@
 use s1post_server::testing::{Person, TestServer};
 use serde_json::{Value, json};
 
-/// Phiên của `who`, vừa nhập lại mật khẩu nên làm được việc nặng.
+/// A session of `who` that just re-entered the password, so it can do sensitive things.
 pub async fn confirmed(who: &Person) -> &Person {
     let (status, body) = who
         .call("POST", "/me/confirm", json!({ "password": who.password }))
@@ -10,14 +10,14 @@ pub async fn confirmed(who: &Person) -> &Person {
     who
 }
 
-/// Khóa API mới của `who`, trả người gọi bằng khóa đó và ID khóa.
+/// A new API key of `who`; returns the caller using that key and the key's ID.
 pub async fn key(who: &Person, limits: Value) -> (Person, String) {
     confirmed(who).await;
     let (status, body) = who
         .call(
             "POST",
             "/keys",
-            json!({ "name": "khóa thử", "limits": limits }),
+            json!({ "name": "test key", "limits": limits }),
         )
         .await;
     assert_eq!(status, 200, "{body}");
@@ -50,7 +50,7 @@ pub async fn epoch(server: &TestServer, who: &Person) -> String {
         .into()
 }
 
-/// Đẩy một gói mới và trả câu trả lời.
+/// Pushes a new pack and returns the answer.
 pub async fn push(server: &TestServer, who: &Person, ops: Vec<Value>) -> (u16, Value) {
     let epoch = epoch(server, &server.owner).await;
     let id = format!("{:x}", rand_id());

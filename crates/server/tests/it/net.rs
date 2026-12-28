@@ -1,4 +1,4 @@
-//! HTTPS, chứng chỉ của người dùng, và HTTP trần sau proxy.
+//! HTTPS, the user's own certificate, and plain HTTP behind a proxy.
 
 use std::{net::SocketAddr, time::Duration};
 
@@ -17,7 +17,7 @@ use tokio::{
     time::{Instant, timeout},
 };
 
-/// Gửi một lượt HTTP trần, trả cả câu trả lời. Trống là bị đóng ngay.
+/// Sends one plain HTTP request and returns the whole answer. Empty means closed at once.
 async fn plain(address: SocketAddr, request: String) -> String {
     let mut stream = TcpStream::connect(address).await.unwrap();
     let mut answer = vec![];
@@ -27,10 +27,11 @@ async fn plain(address: SocketAddr, request: String) -> String {
     String::from_utf8_lossy(&answer).into_owned()
 }
 
-/// Server sau proxy với danh sách proxy được tin, trả địa chỉ của đầu gọi như server ghi lại.
+/// A server behind a proxy with a list of trusted proxies; returns the caller's address as the
+/// server records it.
 async fn seen_address(trusted: &[&str], forwarded: &str) -> Option<String> {
     let dir = tempfile::tempdir().unwrap();
-    let password = format!("chữ dài cho chắc {}", std::process::id());
+    let password = format!("a long enough passphrase {}", std::process::id());
     let proxies: Vec<_> = trusted.iter().map(|ip| ip.parse().unwrap()).collect();
     let listen = SocketAddr::from(([127, 0, 0, 1], 0));
     let options = Options {
@@ -89,10 +90,10 @@ async fn a_forwarded_address_is_believed_only_from_a_declared_proxy() {
     let forwarded = "203.0.113.9, 198.51.100.7, 127.0.0.1";
     let behind = seen_address(&["127.0.0.1"], forwarded).await;
     assert_eq!(behind.as_deref(), Some("198.51.100.7"));
-    // Chỉ loopback, không khai proxy: ai cũng viết được header đó nên bỏ qua.
+    // Loopback only and no proxy declared: anyone can write that header, so it is ignored.
     let direct = seen_address(&[], forwarded).await;
     assert_eq!(direct.as_deref(), Some("127.0.0.1"));
-    // Đầu nối không phải proxy đã khai thì đóng ngay, không trả lời.
+    // A peer that is not a declared proxy is closed at once, without an answer.
     assert_eq!(seen_address(&["10.9.9.9"], forwarded).await, None);
 }
 
@@ -110,7 +111,10 @@ async fn a_half_done_handshake_blocks_nobody_and_is_cut() {
         timeout(Duration::from_secs(20), silent.read_to_end(&mut rest)).await,
         timeout(Duration::from_secs(20), half.read_to_end(&mut rest)).await,
     ] {
-        assert!(read.is_ok(), "kết nối dở không được giữ mãi");
+        assert!(
+            read.is_ok(),
+            "a half-open connection must not be held forever"
+        );
     }
     assert!(started.elapsed() >= Duration::from_secs(9));
 }
@@ -139,7 +143,7 @@ async fn a_certificate_of_the_owners_own_is_used() {
     .await;
     assert_eq!(server.pin, pin);
     assert_eq!(server.owner.get("/me").await.0, 200);
-    let stranger = Client::new(server.address, "sha256:khac");
+    let stranger = Client::new(server.address, "sha256:other");
     assert!(stranger.send("GET", "/healthz", &[], vec![]).await.is_err());
     assert!(!server.data().join("tls").exists());
 }

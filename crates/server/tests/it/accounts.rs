@@ -1,4 +1,4 @@
-//! Đăng nhập, phiên, mật khẩu.
+//! Signing in, sessions, passwords.
 
 use std::time::{Duration, Instant};
 
@@ -26,12 +26,12 @@ async fn signed_in(server: &TestServer, who: &Person, stay: bool) -> Person {
 async fn signing_in_tells_who_you_are() {
     let server = TestServer::start().await;
     let linh = server.person("Linh", Some("editor")).await;
-    // Tên đăng nhập không phân biệt hoa thường.
+    // Login names are not case sensitive.
     let (status, body) = login(&server, "  LINH ", &linh.password, false).await;
     assert_eq!(status, 200, "{body}");
     assert!(body["token"].as_str().unwrap().starts_with("s1s_"));
     assert_eq!(body["me"]["account"]["name"], "Linh");
-    assert_eq!(body["me"]["team"]["name"], "Nhóm");
+    assert_eq!(body["me"]["team"]["name"], "Team");
     assert_eq!(body["me"]["roles"][0]["role"], "editor");
     assert_eq!(body["me"]["key"]["kind"], "session");
 
@@ -61,7 +61,7 @@ async fn a_short_session_ends_after_twelve_hours_and_a_kept_one_after_thirty_idl
     assert_eq!(short.get("/me").await.0, 200);
     server.clock.advance(2 * HOUR);
     assert_eq!(short.get("/me").await.0, 401);
-    // Dùng đều thì phiên giữ đăng nhập được đẩy hạn ra, tới trần 180 ngày.
+    // Regular use pushes out the expiry of a kept session, up to a ceiling of 180 days.
     for _ in 0..6 {
         server.clock.advance(29 * DAY);
         assert_eq!(kept.get("/me").await.0, 200);
@@ -93,7 +93,7 @@ async fn sessions_can_be_signed_out_one_by_one_or_all_others() {
     let (status, body) = second
         .call("POST", "/sessions/revoke-others", json!({}))
         .await;
-    // Phiên thử của `person` và phiên thứ ba.
+    // The test session of `person` and the third session.
     assert_eq!((status, body["revoked"].as_i64()), (200, Some(2)), "{body}");
     assert_eq!(third.get("/me").await.0, 401);
     assert_eq!(second.get("/me").await.0, 200);
@@ -107,21 +107,21 @@ async fn changing_the_password_signs_other_machines_out_and_says_keys_stay() {
     let linh = server.person("linh", Some("editor")).await;
     let other = signed_in(&server, &linh, true).await;
     let (key, _) = crate::support::key(&linh, json!({})).await;
-    let new = format!("{}-mới", linh.password);
+    let new = format!("{}-new", linh.password);
 
-    let wrong = json!({ "old": "không phải", "new": new });
+    let wrong = json!({ "old": "not this one", "new": new });
     let (status, body) = linh.call("POST", "/me/password", wrong).await;
     assert_eq!(
         (status, body["error"]["detail"]["field"].as_str()),
         (400, Some("old"))
     );
-    let short = json!({ "old": linh.password, "new": "ngắn" });
+    let short = json!({ "old": linh.password, "new": "short" });
     let (status, body) = linh.call("POST", "/me/password", short).await;
     assert_eq!(
         (status, body["error"]["detail"]["field"].as_str()),
         (400, Some("new"))
     );
-    // Khóa API không đổi được mật khẩu, kẻo khóa CI lộ là mất tài khoản.
+    // An API key cannot change the password, or a leaked CI key would cost the account.
     let change = json!({ "old": linh.password, "new": new });
     assert_eq!(
         key.call("POST", "/me/password", change.clone()).await.0,
@@ -132,7 +132,7 @@ async fn changing_the_password_signs_other_machines_out_and_says_keys_stay() {
     assert_eq!(status, 200, "{body}");
     assert_eq!(body["keptKeys"], 1);
     assert!(
-        body["message"].as_str().unwrap().contains("khóa API"),
+        body["message"].as_str().unwrap().contains("API keys"),
         "{body}"
     );
     assert_eq!(other.get("/me").await.0, 401);
@@ -147,7 +147,7 @@ async fn five_wrong_passwords_make_the_right_one_wait() {
     let server = TestServer::start().await;
     let linh = server.person("linh", Some("editor")).await;
     for _ in 0..5 {
-        let (status, body) = login(&server, "linh", "đoán bừa thôi mà", false).await;
+        let (status, body) = login(&server, "linh", "just a wild guess", false).await;
         assert_eq!(
             (status, body["error"]["code"].as_str()),
             (401, Some("unauthorized"))
@@ -175,17 +175,17 @@ async fn an_unknown_name_answers_like_a_wrong_password() {
     server.person("linh", Some("editor")).await;
     let timed = async |name: &str| {
         let started = Instant::now();
-        let (status, body) = login(&server, name, "đoán bừa thôi mà", false).await;
+        let (status, body) = login(&server, name, "just a wild guess", false).await;
         (status, body["error"]["message"].clone(), started.elapsed())
     };
-    // Lượt đầu với tên lạ còn phải dựng mã băm giả.
-    timed("khong-co").await;
+    // The first try with an unknown name still has to build the dummy hash.
+    timed("nobody").await;
     let known = timed("linh").await;
-    let unknown = timed("khong-co-that").await;
+    let unknown = timed("nobody-at-all").await;
     assert_eq!((known.0, &known.1), (unknown.0, &unknown.1));
     assert!(
         unknown.2 * 4 > known.2 && known.2 * 4 > unknown.2,
-        "tên có thật {:?}, tên lạ {:?}",
+        "real name {:?}, unknown name {:?}",
         known.2,
         unknown.2
     );
@@ -233,9 +233,9 @@ async fn a_reset_link_works_once_and_signs_everyone_out() {
         .write(move |tx| s1post_server::account::login::issue_reset(tx.db, tx.now, &account))
         .await;
     assert!(code.starts_with("s1p_"));
-    // Mã đặt lại mật khẩu không phải khóa để gọi.
+    // A password reset code is not a key that can make calls.
     assert_eq!(linh.with(&code).get("/me").await.0, 401);
-    let new = format!("{}-mới", linh.password);
+    let new = format!("{}-new", linh.password);
     let reset = json!({ "token": code, "password": new });
     let nobody = server.anonymous();
     let (status, body) = nobody.call("POST", "/password/reset", reset.clone()).await;
@@ -244,7 +244,7 @@ async fn a_reset_link_works_once_and_signs_everyone_out() {
     assert_eq!(nobody.call("POST", "/password/reset", reset).await.0, 400);
     assert_eq!(login(&server, "linh", &new, false).await.0, 200);
 
-    // Mã hết hạn sau một giờ.
+    // The code expires after an hour.
     let account = linh.account.clone();
     let code = server
         .write(move |tx| s1post_server::account::login::issue_reset(tx.db, tx.now, &account))
@@ -259,7 +259,8 @@ async fn a_reset_link_works_once_and_signs_everyone_out() {
 async fn a_name_with_marks_signs_in_however_the_marks_were_typed() {
     let server = TestServer::start().await;
     let hang = server.person("Hằng", Some("editor")).await;
-    // Cùng chữ "ằ", gõ thành một ký tự hay chữ a kèm hai dấu rời.
+    // The same accented letter, typed as one character or as the letter a followed by two separate
+    // marks.
     for name in ["h\u{1eb1}ng", "ha\u{306}\u{300}ng"] {
         let (status, body) = login(&server, name, &hang.password, false).await;
         assert_eq!(status, 200, "{body}");
@@ -270,7 +271,7 @@ async fn a_name_with_marks_signs_in_however_the_marks_were_typed() {
 async fn a_machine_name_that_is_too_long_is_not_blamed_on_the_password() {
     let server = TestServer::start().await;
     let an = &server.owner;
-    let body = json!({ "login": an.login, "password": an.password, "name": "máy".repeat(100) });
+    let body = json!({ "login": an.login, "password": an.password, "name": "box".repeat(100) });
     let (status, body) = server.anonymous().call("POST", "/login", body).await;
     assert_eq!(
         (status, body["error"]["detail"]["field"].as_str()),

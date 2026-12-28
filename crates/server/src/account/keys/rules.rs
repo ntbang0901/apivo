@@ -1,5 +1,5 @@
-//! Ai quản lý được khóa nào: chỉ thấy khóa của mình hoặc của team mình lo, và khóa thì không bao giờ
-//! sinh ra khóa rộng hơn nó.
+//! Who manages which key: you only see your own keys or those of a team you look after, and a key
+//! never creates a key wider than itself.
 
 use rusqlite::{Connection, OptionalExtension, Row};
 use s1post_access::{Access, Caller, Limits, On, narrower, need};
@@ -7,10 +7,10 @@ use s1post_wire::{KeyInfo, KeyLimits};
 
 use crate::door::{Call, error::Trouble};
 
-/// Người đang quản lý khóa: một phiên, hoặc khóa được bật quyền quản lý khóa của chính mình.
+/// Who is managing keys: a session, or a key allowed to manage its owner's keys.
 pub(super) struct Keeper {
     pub limits: Limits,
-    /// Khóa API gọi thay cho phiên, nên chỉ đụng được khóa hẹp hơn nó.
+    /// An API key standing in for a session can only touch keys narrower than itself.
     pub is_key: bool,
     pub expires_at: Option<i64>,
 }
@@ -19,7 +19,7 @@ pub(super) fn keeper(call: &Call, who: &Caller) -> Result<Keeper, Trouble> {
     let badge = call.badge.as_ref().ok_or_else(Trouble::unauthorized)?;
     let is_key = badge.kind != "session";
     if is_key && !who.limits.keys {
-        return Err(Trouble::forbidden("khóa này không được quản lý khóa khác"));
+        return Err(Trouble::forbidden("this key may not manage other keys"));
     }
     Ok(Keeper {
         limits: who.limits.clone(),
@@ -52,7 +52,7 @@ pub(super) fn manages_team(
     }
 }
 
-/// Một dòng khóa cùng chủ của nó.
+/// One key row with its owner.
 pub(super) struct Stored {
     pub info: KeyInfo,
     pub team: Option<String>,
@@ -85,7 +85,8 @@ pub(super) fn stored(r: &Row) -> rusqlite::Result<Stored> {
     })
 }
 
-/// Khóa người gọi được thấy: của mình, hoặc của team mình quản lý. Còn lại thì như không có.
+/// Keys the caller may see: their own, or those of a team they manage. The rest might as well not
+/// exist.
 pub(super) fn find(
     db: &Connection,
     access: &Access,
@@ -111,7 +112,8 @@ pub(super) fn find(
     Err(Trouble::not_found())
 }
 
-/// Khóa gọi thay phiên chỉ được tạo, xoay hay bật lại khóa không rộng hơn và không lâu hơn nó.
+/// A key standing in for a session can only create, rotate or re-enable keys no wider and no
+/// longer-lived than itself.
 pub(super) fn within(
     keeper: &Keeper,
     child: &KeyLimits,
@@ -127,13 +129,14 @@ pub(super) fn within(
     };
     if child.keys || outlives || !narrower(&limits_of(child), &keeper.limits) {
         return Err(Trouble::forbidden(
-            "khóa này chỉ quản lý được khóa hẹp hơn, hết hạn không muộn hơn và không quản lý khóa khác",
+            "this key can only manage keys that are narrower, expire no later and cannot manage \
+                other keys",
         ));
     }
     Ok(())
 }
 
-/// Quy định của team về khóa: cấm hẳn, hay hạn dài nhất tính bằng ngày.
+/// Team rules for keys: forbidden entirely, or a longest lifetime in days.
 pub(super) fn team_rule(db: &Connection, team: Option<&str>) -> Result<Option<i64>, Trouble> {
     let Some(team) = team else {
         return Ok(None);
@@ -143,7 +146,7 @@ pub(super) fn team_rule(db: &Connection, team: Option<&str>) -> Result<Option<i6
     })?;
     let policy: serde_json::Value = serde_json::from_str(&text)?;
     if policy["noKeys"].as_bool() == Some(true) {
-        return Err(Trouble::forbidden("team không cho dùng khóa API"));
+        return Err(Trouble::forbidden("the team does not allow API keys"));
     }
     Ok(policy["keyMaxDays"].as_i64())
 }
@@ -153,7 +156,7 @@ pub(super) fn name_of(name: &str) -> Result<&str, Trouble> {
     if name.is_empty() || name.chars().count() > 200 {
         return Err(Trouble::invalid_field(
             "name",
-            "tên khóa dài từ 1 tới 200 ký tự",
+            "a key name must be 1 to 200 characters",
         ));
     }
     Ok(name)

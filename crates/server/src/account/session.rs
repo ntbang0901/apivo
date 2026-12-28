@@ -1,4 +1,4 @@
-//! Phiên đăng nhập: liệt kê, đăng xuất, xác nhận lại và đổi mật khẩu.
+//! Sign-in sessions: listing, signing out, confirming again and changing the password.
 
 use std::{net::IpAddr, sync::Arc};
 
@@ -24,23 +24,24 @@ use crate::{
     door::{Call, Endpoint, error::Trouble},
 };
 
-/// Giờ dùng và hạn chỉ ghi lại khi cách lần trước chừng này, kẻo mỗi lần đọc thành một lần ghi.
+/// Last use and expiry are only written when this far from the previous write, or every read would
+/// become a write.
 const STALE: i64 = 5 * 60 * 1000;
 
-/// Ghi lần dùng khóa, và đẩy hạn của phiên giữ đăng nhập ra xa.
+/// Records that a key was used, and pushes the expiry of a kept session further out.
 pub async fn touch(app: &Arc<App>, credential: &str, badge: &Badge, ip: IpAddr) {
     let now = app.clock.now();
     if badge.used_at.is_some_and(|at| now - at < STALE) {
         return;
     }
-    // Phiên giữ đăng nhập là phiên có hạn ban đầu dài hơn phiên ngắn.
+    // A kept session is one whose original lifetime is longer than a short session's.
     let stays = badge.kind == "session"
         && badge
             .expires_at
             .is_some_and(|until| until - badge.created_at > SHORT_SESSION);
     let session = app.config.session;
-    // Chỉ phiên giữ đăng nhập được đẩy hạn. Khóa khác giữ nguyên hạn trong kho: hạn trong `badge` đọc từ
-    // trước, ghi lại là hồi sinh một token vừa bị xoay.
+    // Only kept sessions get their expiry pushed out. Other keys keep the stored expiry: the expiry
+    // in `badge` was read earlier, and writing it back would revive a token just rotated.
     let expires = stays
         .then(|| (now + session.idle_days * DAY).min(badge.created_at + session.max_days * DAY));
     let (credential, ip) = (credential.to_owned(), ip.to_string());
@@ -56,7 +57,7 @@ pub async fn touch(app: &Arc<App>, credential: &str, badge: &Badge, ip: IpAddr) 
             Ok(())
         })
         .await;
-    // Luồng ghi đang đầy thì lần sau ghi: lượt gọi này không hỏng vì thế.
+    // The writer is full, so record it next time: this call does not fail over that.
     if let Err(error) = written {
         app.log.error(now, None, &error.to_string());
     }
@@ -82,7 +83,7 @@ pub struct Change {
 #[serde(rename_all = "camelCase")]
 pub struct Changed {
     pub revoked_sessions: usize,
-    /// Khóa API không bị thu khi đổi mật khẩu.
+    /// API keys are not revoked when the password changes.
     pub kept_keys: i64,
     pub message: String,
 }
@@ -92,32 +93,32 @@ pub fn endpoints() -> Vec<Endpoint> {
         Endpoint::session(
             Method::GET,
             "/api/v1/sessions",
-            "Các phiên đang đăng nhập",
+            "List active sessions",
             list,
         ),
         Endpoint::session(
             Method::DELETE,
             "/api/v1/sessions/{id}",
-            "Đăng xuất một máy",
+            "Sign out one device",
             revoke_one,
         ),
         Endpoint::session(
             Method::POST,
             "/api/v1/sessions/revoke-others",
-            "Đăng xuất mọi máy khác",
+            "Sign out all other devices",
             revoke_others,
         ),
-        Endpoint::session(Method::POST, "/api/v1/logout", "Đăng xuất", logout),
+        Endpoint::session(Method::POST, "/api/v1/logout", "Sign out", logout),
         Endpoint::session(
             Method::POST,
             "/api/v1/me/confirm",
-            "Nhập lại mật khẩu trước việc nặng",
+            "Re-enter the password before a sensitive action",
             confirm,
         ),
         Endpoint::session(
             Method::POST,
             "/api/v1/me/password",
-            "Đổi mật khẩu",
+            "Change the password",
             change_password,
         ),
     ]
@@ -240,7 +241,8 @@ async fn logout(call: Call, _: Caller, _: Nothing) -> Result<Done, Trouble> {
     .await
 }
 
-/// Kiểm mật khẩu của người đang đăng nhập, có đếm lần sai: phiên bị lấy mất không được dò thoải mái.
+/// Checks the signed-in person's password, counting failures: a stolen session must not get to
+/// guess freely.
 async fn check_own(call: &Call, field: &str, password: String) -> Result<String, Trouble> {
     let app = &call.app;
     let (login, phc): (String, String) = call
@@ -258,7 +260,7 @@ async fn check_own(call: &Call, field: &str, password: String) -> Result<String,
         .map_err(Trouble::too_many)?;
     if password::verify(password, Some(phc)).await? == password::Checked::Wrong {
         app.attempts.failed(&login, call.ip, app.clock.now());
-        return Err(Trouble::invalid_field(field, "mật khẩu không đúng"));
+        return Err(Trouble::invalid_field(field, "wrong password"));
     }
     app.attempts.succeeded(&login, call.ip);
     Ok(login)
@@ -295,9 +297,10 @@ async fn change_password(call: Call, _: Caller, asked: Change) -> Result<Changed
         )?;
         note(tx, who, &ip, "password.change", json!({}))?;
         let message = match kept_keys {
-            0 => "đã đổi mật khẩu và đăng xuất các máy khác".to_owned(),
+            0 => "password changed and other devices signed out".to_owned(),
             _ => format!(
-                "đã đổi mật khẩu và đăng xuất các máy khác; {kept_keys} khóa API vẫn dùng được, thu ở phần khóa nếu cần"
+                "password changed and other devices signed out; {kept_keys} API keys still work, \
+                    revoke them under keys if needed"
             ),
         };
         Ok(Changed {

@@ -1,5 +1,5 @@
-//! File đính kèm. Server chỉ giữ: ai đọc được một file thì hỏi theo phần tử đang dùng nó, không bao
-//! giờ theo mã băm.
+//! Attached files. The server only holds them: who may read a file is asked through the item using
+//! it, never by hash.
 
 use std::time::Duration;
 
@@ -32,21 +32,21 @@ pub fn endpoints() -> Vec<Endpoint> {
             Method::PUT,
             PATH,
             Target::Item,
-            "Gửi một file đính kèm cho phần tử ở query item",
+            "Upload a file attached to the item in the item query",
             put,
         ),
         Endpoint::raw::<need::See, _, _>(
             Method::GET,
             PATH,
             Target::Inside,
-            "Lấy một file; cần quyền đọc phần tử đang dùng nó",
+            "Download a file; needs permission to read the item using it",
             get,
         ),
         Endpoint::raw::<need::See, _, _>(
             Method::HEAD,
             PATH,
             Target::Inside,
-            "Hỏi có file đó không; cần quyền đọc phần tử đang dùng nó",
+            "Check whether a file exists; needs permission to read the item using it",
             get,
         ),
     ]
@@ -60,25 +60,27 @@ fn wanted(call: &Call) -> Result<String, Trouble> {
     }
     Err(Trouble::invalid_field(
         "sha256",
-        "mã là SHA-256 viết 64 ký tự hex thường",
+        "the hash is a SHA-256 written as 64 lowercase hex characters",
     ))
 }
 
-/// Xóa file ghi dở khi lượt gửi không xong, kể cả khi người gửi bỏ ngang.
+/// Removes the unfinished file when an upload does not complete, including when the sender gives
+/// up.
 struct Draft(std::path::PathBuf);
 
 impl Drop for Draft {
     fn drop(&mut self) {
-        // Đã đổi tên vào chỗ thật thì không còn gì để xóa.
+        // Once renamed into place there is nothing left to remove.
         let _ = std::fs::remove_file(&self.0);
     }
 }
 
-/// Luôn đòi đủ nội dung, kể cả khi server đã có: nói "đã có rồi" là tiết lộ.
+/// Always ask for the full content, even when the server already has it: saying "already here"
+/// would disclose that.
 async fn put(call: Call, _: Pass<need::Edit>, request: Request) -> Result<Response, Trouble> {
     let hash = wanted(&call)?;
     let limit = call.app.config.limits.blob;
-    let too_large = || Trouble::too_large("file lớn hơn mức server cho phép");
+    let too_large = || Trouble::too_large("the file is larger than the server allows");
     let declared = request
         .headers()
         .get(header::CONTENT_LENGTH)
@@ -94,11 +96,11 @@ async fn put(call: Call, _: Pass<need::Edit>, request: Request) -> Result<Respon
     loop {
         let next = tokio::time::timeout(SLOWEST_PIECE, pieces.next())
             .await
-            .map_err(|_| Trouble::invalid("gửi file quá chậm"))?;
+            .map_err(|_| Trouble::invalid("the file was sent too slowly"))?;
         let Some(piece) = next else {
             break;
         };
-        let piece = piece.map_err(|_| Trouble::invalid("không đọc được file đang gửi"))?;
+        let piece = piece.map_err(|_| Trouble::invalid("could not read the file being sent"))?;
         size += piece.len();
         if size > limit {
             return Err(too_large());
@@ -110,7 +112,7 @@ async fn put(call: Call, _: Pass<need::Edit>, request: Request) -> Result<Respon
     if random::hex(&digest.finalize()) != hash {
         return Err(Trouble::invalid_field(
             "sha256",
-            "nội dung không khớp mã đã báo",
+            "the content does not match the announced hash",
         ));
     }
     let spot = call.spot.clone();
@@ -163,7 +165,7 @@ async fn get(call: Call, _: Pass<need::See>, request: Request) -> Result<Respons
                 )
                 .optional()?
                 .ok_or_else(Trouble::not_found)?;
-            // Mở ngay ở đây, lúc dòng còn đó thì file còn đó.
+            // Open it right here: while the row exists, so does the file.
             let held = match data {
                 Some(data) => Held::Inline(data),
                 None => Held::File(std::fs::File::open(blobs.path(&hash))?),

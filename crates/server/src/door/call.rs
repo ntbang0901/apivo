@@ -1,5 +1,5 @@
-//! Một lượt gọi đã qua cửa. Việc nào đọc hay ghi nội dung thì nhận lại khóa và hỏi quyền lần nữa
-//! ngay trong giao dịch của nó, kẻo quyền vừa bị gỡ vẫn lọt.
+//! A call that got through the door. Whatever reads or writes content gets the key back and asks
+//! for rights again inside its own transaction, so a right just removed cannot slip through.
 
 use std::{any::Any, net::IpAddr, sync::Arc};
 
@@ -13,13 +13,13 @@ use crate::{
     data::Tx,
 };
 
-/// Chỗ lượt gọi này nhắm tới.
+/// What this call is aimed at.
 #[derive(Clone, Debug)]
 pub struct Spot {
     pub target: Target,
     pub workspace: String,
     pub item: String,
-    /// `{seq}` hay `{sha256}` ở cuối đường dẫn.
+    /// `{seq}` or `{sha256}` at the end of the path.
     pub last: String,
     pub team: Option<String>,
 }
@@ -42,12 +42,14 @@ impl Spot {
             Target::Removed => access.check_removed(who, workspace),
             Target::Item => access.check(who, On::Item(workspace, &self.item)),
             Target::Inside => {
-                // `enter` chỉ cho `Pass<See>`, nên đường loại này không đòi được việc gì hơn.
+                // `enter` only grants `Pass<See>`, so a route of this kind cannot ask for more.
                 let entered: Box<dyn Any> = Box::new(access.enter(who, workspace)?);
                 return entered
                     .downcast::<Pass<N>>()
                     .map(|pass| *pass)
-                    .map_err(|_| Trouble::Internal("đường loại Inside chỉ đi với See".into()));
+                    .map_err(|_| {
+                        Trouble::Internal("a route of the Inside kind only goes with See".into())
+                    });
             }
         };
         Ok(pass?)
@@ -58,16 +60,16 @@ pub struct Call {
     pub app: Arc<App>,
     pub request_id: String,
     pub ip: IpAddr,
-    /// Đường như lúc khai, ví dụ `/api/v1/workspaces/{ws}/push`.
+    /// The route as declared, for example `/api/v1/workspaces/{ws}/push`.
     pub route: &'static str,
     pub spot: Spot,
-    /// Trống ở đường không khóa.
+    /// Empty on a route without a key.
     pub badge: Option<Badge>,
     pub(super) hash: [u8; 32],
 }
 
 impl Call {
-    /// Đọc trong một giao dịch, với quyền của người gọi lúc này.
+    /// Reads in one transaction, with the caller's rights as of now.
     pub async fn read<T: Send + 'static>(
         &self,
         work: impl FnOnce(&Connection, &Access, &Caller) -> Result<T, Trouble> + Send + 'static,
@@ -84,7 +86,7 @@ impl Call {
             .await
     }
 
-    /// Ghi qua luồng ghi, với quyền hỏi trong chính giao dịch đó.
+    /// Writes through the writer thread, with rights asked in that same transaction.
     pub async fn write<T: Send + 'static>(
         &self,
         work: impl FnOnce(&Tx, &Access, &Caller) -> Result<T, Trouble> + Send + 'static,
@@ -108,17 +110,19 @@ impl Call {
         self.badge.as_ref().ok_or_else(Trouble::unauthorized)
     }
 
-    /// Việc chỉ làm được từ một phiên đăng nhập: khóa CI bị lộ không được đá chủ nhà ra khỏi máy.
+    /// Things only a sign-in session may do: a leaked CI key must not be able to throw the owner
+    /// out of their devices.
     pub fn session_only(&self) -> Result<(), Trouble> {
         if self.badge()?.kind == "session" {
             return Ok(());
         }
         Err(Trouble::forbidden(
-            "việc này phải làm từ một phiên đăng nhập, khóa API không làm được",
+            "this has to be done from a sign-in session; an API key cannot do it",
         ))
     }
 
-    /// Việc nặng làm bằng phiên thì phải vừa nhập lại mật khẩu. Khóa API không phải xác nhận.
+    /// Sensitive actions from a session need the password entered again recently. API keys do not
+    /// confirm.
     pub fn confirmed(&self) -> Result<(), Trouble> {
         let badge = self.badge()?;
         if badge.kind == "session" && !badge.is_fresh(self.app.clock.now()) {

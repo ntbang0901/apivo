@@ -23,7 +23,7 @@ async fn a_new_machine_gets_an_old_workspace_in_three_pages() {
             revs(o);
         });
     }
-    // Một lần xóa cũ để mốc dọn vượt qua số của mọi phần tử.
+    // An old deletion so the cleanup mark passes every item's number.
     let page = world.everything(&a).await;
     let last = page.items.last().unwrap().item.as_ref().unwrap();
     let gone = delete(&last.id, "request", (last.content_rev, last.place_rev));
@@ -57,7 +57,7 @@ async fn a_new_machine_gets_an_old_workspace_in_three_pages() {
         pages += 1;
         got += page.items.len();
         asked.after = page.next;
-        // Dọn chạy giữa hai trang của lần kéo từ đầu thì không phải làm lại.
+        // Cleanup running between two pages of a pull from the start must not make it begin again.
         clean(&world.store, KEEP).await.unwrap();
         if !page.more {
             break;
@@ -127,7 +127,7 @@ async fn a_restored_server_is_noticed_and_tells_what_it_still_has() {
     let old = world.dir.path().join("cu.db");
     world.copy_to(&old);
     let newer = world
-        .push(&a, vec![edit("c1", "collection", base, "bản mới")])
+        .push(&a, vec![edit("c1", "collection", base, "new version")])
         .await;
     let (seen, _) = revs(&newer[0]);
     let client: Vec<Epoch> = world
@@ -161,7 +161,7 @@ async fn a_restored_server_is_noticed_and_tells_what_it_still_has() {
     let at = At {
         epoch: world.epoch().await,
         seq: shared,
-        ids: vec!["c1".into(), "khong-co".into()],
+        ids: vec!["c1".into(), "missing".into()],
     };
     let news = world.read(&a, move |r| r.at(&at)).await.unwrap();
     assert_eq!(news[0].item.as_ref().unwrap().content_rev, base);
@@ -177,7 +177,7 @@ async fn old_versions_are_listed_and_read() {
         .await;
     let (base, place) = revs(&made[0]);
     world
-        .push(&a, vec![edit("c1", "collection", base, "hai")])
+        .push(&a, vec![edit("c1", "collection", base, "two")])
         .await;
     let mut moved = move_to("c1", "collection", place, None);
     moved.place.as_mut().unwrap().order = 9;
@@ -214,7 +214,7 @@ async fn ten_thousand_items_are_pushed_and_pulled() {
     let pushed = start.elapsed();
     let start = std::time::Instant::now();
     let page = world.everything(&a).await;
-    println!("đẩy 10.000: {pushed:?}, kéo hết: {:?}", start.elapsed());
+    println!("push 10,000: {pushed:?}, pull all: {:?}", start.elapsed());
     assert_eq!(page.items.len(), 10_000);
 }
 
@@ -263,14 +263,14 @@ async fn many_large_questions_come_in_several_pages() {
         .push(&a, vec![new_item("c1", "collection", None)])
         .await;
     for n in 0..5 {
-        let mut long = content("collection", "dài");
+        let mut long = content("collection", "long");
         long.insert("x".into(), "y".repeat(3 << 20).into());
         let question = Question {
             id: format!("q{n}"),
             item: "c1".into(),
             fields: vec![],
             mine: long,
-            theirs: content("collection", "khác"),
+            theirs: content("collection", "other"),
             seq: 0,
             settled: false,
             on: 0,

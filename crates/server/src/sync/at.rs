@@ -1,4 +1,5 @@
-//! Phần tử như lúc server ở một số thứ tự: máy khách hỏi khi server bị chép lùi.
+//! Items as they were when the server was at a sequence number: the client asks when the server has
+//! been rolled back.
 
 use rusqlite::{OptionalExtension, params};
 use s1post_wire::{At, MAX_OPS, MAX_PACK_BYTES, News};
@@ -7,15 +8,15 @@ use super::{Names, REMOTE, Readable, line, pull::Reading, remote, space, stored}
 use crate::{data::epoch, door::error::Trouble};
 
 impl Reading<'_> {
-    /// `item` trống khi server không biết phần tử đó, hoặc người gọi không được thấy nó, bây giờ hay
-    /// lúc đó. Hai trường hợp nhìn giống nhau.
+    /// `item` is empty when the server does not know the item, or the caller may not see it, now or
+    /// then. The two look the same.
     pub fn at(&self, asked: &At) -> Result<Vec<News>, Trouble> {
         let (workspace, _) = space(self.pass)?;
         if asked.epoch != epoch::current(self.db)? {
             return Err(Trouble::forked());
         }
         if asked.ids.len() > MAX_OPS {
-            return Err(Trouble::too_large("hỏi tối đa 500 phần tử một lần"));
+            return Err(Trouble::too_large("ask about at most 500 items at once"));
         }
         let mut readable = Readable::new(self.db, self.now, self.who, workspace);
         let mut names = Names::new(self.db, self.now, self.who, self.pass);
@@ -41,7 +42,9 @@ impl Reading<'_> {
                     let (found, size) = remote(self.db, self.blobs, &mut names, then)?;
                     bytes += size;
                     if bytes > 4 * MAX_PACK_BYTES {
-                        return Err(Trouble::too_large("quá nhiều nội dung, hỏi ít phần tử hơn"));
+                        return Err(Trouble::too_large(
+                            "too much content; ask about fewer items",
+                        ));
                     }
                     item = Some(found);
                 }

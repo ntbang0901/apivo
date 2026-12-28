@@ -1,4 +1,4 @@
-//! Ba cách dựng một đường, ứng với ba loại khóa.
+//! Three ways to build a route, one for each kind of key.
 
 use std::sync::Arc;
 
@@ -12,9 +12,9 @@ use super::{Call, Target, body::json, body::params, error::Trouble, gate::gate};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Door {
-    /// Không khóa, kèm lý do.
+    /// No key, with the reason.
     Open(&'static str),
-    /// Có khóa hợp lệ là đủ: chỉ đụng thứ của chính người gọi.
+    /// Any valid key is enough: it only touches the caller's own things.
     Session,
     Key(Act, Target),
 }
@@ -22,7 +22,7 @@ pub enum Door {
 type Work = BoxFuture<'static, Result<Response, Trouble>>;
 type Run = Arc<dyn Fn(Call, Option<Caller>, Request) -> Work + Send + Sync>;
 
-/// Kiểu nhận và trả, cho OpenAPI.
+/// Request and response types, for OpenAPI.
 #[derive(Clone, Copy)]
 pub struct Shape {
     pub takes_inline: fn(&mut SchemaGenerator) -> Schema,
@@ -45,15 +45,15 @@ pub struct Endpoint {
     pub path: &'static str,
     pub door: Door,
     pub says: &'static str,
-    /// Trống ở đường nhận hay trả nội dung thô.
+    /// Empty on routes that take or return raw content.
     pub shape: Option<Shape>,
-    /// Query của đường thô, chỉ để mô tả trong OpenAPI.
+    /// Query of a raw route, only used to describe it in OpenAPI.
     pub(super) query: Option<fn(&mut SchemaGenerator) -> Schema>,
     pub(super) run: Run,
 }
 
 impl Endpoint {
-    /// Kể cho OpenAPI biết đường thô này đọc gì từ query.
+    /// Tells OpenAPI what this raw route reads from the query.
     pub fn reading_query<P: JsonSchema>(mut self) -> Self {
         self.query = Some(P::json_schema);
         self
@@ -138,7 +138,8 @@ impl Endpoint {
         let run: Run = Arc::new(move |call, _, request| {
             let work = work.clone();
             Box::pin(async move {
-                // Hỏi khóa trước khi đọc thân: người lạ không bắt được server đọc 8 MB.
+                // Ask for the key before reading the body: a stranger cannot make the server read 8
+                // MB.
                 let pass = gate::<N>(&call).await?;
                 let params = params(&call, request).await?;
                 Ok(json(&work(call, pass, params).await?))
@@ -155,7 +156,7 @@ impl Endpoint {
         }
     }
 
-    /// Đường nhận hay trả nội dung thô, vẫn khai khóa như thường.
+    /// A route that takes or returns raw content, still declaring its key as usual.
     pub fn raw<N, F, W>(
         method: Method,
         path: &'static str,
