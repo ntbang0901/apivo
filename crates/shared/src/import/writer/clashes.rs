@@ -62,13 +62,17 @@ impl<D: Desk> Writer<'_, D> {
                     rename_in_collection(&mut bundle.to_mut().collections[at], &renames);
                     all.extend(renames.iter().cloned());
                     for (old, new) in &renames {
+                        let mut text = format!(
+                            "this name already holds another value here, so the imported \
+                             variable is now {new}"
+                        );
+                        if environments.contains(old) {
+                            text += &format!(". Your environments that set {old} don't reach it");
+                        }
                         self.done.notes.push(DoneNote {
                             file: row.name.clone(),
                             place: old.clone(),
-                            text: format!(
-                                "this name already holds another value here, so the imported \
-                                 variable is now {new}"
-                            ),
+                            text,
                             item: Some(root.clone()),
                         });
                     }

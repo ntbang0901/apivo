@@ -791,6 +791,48 @@ async fn an_environment_imported_with_a_renamed_variable_still_overrides_it() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_renamed_variable_says_when_an_environment_no_longer_reaches_it() {
+    let bench = Bench::new().await;
+    let doc = json!({
+        "kind": "collection", "name": "Old",
+        "variables": [
+            { "name": "host", "value": "http://old.test" },
+            { "name": "version", "value": "v1" },
+        ],
+    });
+    let root = bench.add(None, doc).await;
+    let staging = json!({
+        "kind": "environment", "name": "Staging",
+        "variables": [{ "name": "host", "value": "http://staging.test" }],
+    });
+    bench.add(None, staging).await;
+    let file = api(
+        "New",
+        json!([
+            { "key": "host", "value": "http://new.test" },
+            { "key": "version", "value": "v2" },
+        ]),
+        "{{host}}/{{version}}",
+        "",
+    );
+    let plan = read_text(&bench, file).await;
+    let choice = json!([{ "file": plan["files"][0]["id"], "collections": ["add"], "place": root }]);
+    let done = apply(&bench, choice).await;
+    let said = |place: &str| {
+        let notes = done["notes"].as_array().unwrap();
+        let note = notes.iter().find(|note| note["place"] == place).unwrap();
+        note["text"].as_str().unwrap().to_owned()
+    };
+    let host = said("host");
+    assert!(
+        host.contains("environments that set host don't reach it"),
+        "{host}"
+    );
+    let version = said("version");
+    assert!(!version.contains("environments"), "{version}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn loose_requests_need_a_place() {
     let bench = Bench::new().await;
     let text = "kind: request\nid: r1\nname: Lẻ loi\nmethod: GET\nurl: http://a.test/x\n";
