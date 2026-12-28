@@ -34,7 +34,7 @@ test('chọn profile AWS SSO, đăng nhập ngay chỗ báo lỗi rồi request 
   await field('Service').fill('execute-api');
   await field('Keys from').click();
   await page.getByRole('option', { name: /A profile on this machine/ }).click();
-  await expect(page.getByText(/Khóa ghi sẵn in profile này/)).toBeVisible();
+  await expect(page.getByText(/This profile has its own keys/)).toBeVisible();
   await button('Choose a profile').click();
   await page.getByRole('menuitem', { name: /kho hàng/ }).click();
   await expect(field('Profile')).toHaveValue('kho hàng');

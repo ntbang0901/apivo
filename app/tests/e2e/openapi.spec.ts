@@ -57,14 +57,14 @@ test('nhập đặc tả từ địa chỉ web, điền token rồi gửi đư�
   const page = await openApp();
   await paste(page, `${server.url}/docs/shop.yaml`);
   await page.keyboard.press('Enter');
-  await expect(preview(page).getByText('1 collection, 2 folder, 3 request')).toBeVisible();
+  await expect(preview(page).getByText('1 collection, 2 folders, 3 requests')).toBeVisible();
   await preview(page).getByRole('combobox', { name: 'Folders' }).click();
   await page.getByRole('option', { name: 'By URL' }).click();
   await expect(preview(page).getByText('1 collection, 3 request')).toBeVisible();
   await preview(page).getByRole('combobox', { name: 'Folders' }).click();
   await page.getByRole('option', { name: 'By tag' }).click();
-  await expect(preview(page).getByText('1 collection, 2 folder, 3 request')).toBeVisible();
-  await preview(page).getByRole('button', { name: 'Nhập 1 collections' }).click();
+  await expect(preview(page).getByText('1 collection, 2 folders, 3 requests')).toBeVisible();
+  await preview(page).getByRole('button', { name: 'Import 1 collection' }).click();
 
   await tree(page, /Cửa hàng 📚/).dblclick();
   await page.getByRole('tab', { name: /^Variables/ }).click();
@@ -122,7 +122,7 @@ paths:
   await paste(page, folder);
   await page.keyboard.press('Enter');
   await expect(preview(page).getByText('1 collection, 1 request')).toBeVisible();
-  await preview(page).getByRole('button', { name: 'Nhập 1 collections' }).click();
+  await preview(page).getByRole('button', { name: 'Import 1 collection' }).click();
   await tree(page, /Ghi kho/).dblclick();
   await page.getByRole('button', { name: 'Send', exact: true }).click();
   await expect(page.getByText('200 OK')).toBeVisible();
@@ -140,7 +140,7 @@ test('một chỗ hỏng trong đặc tả thì báo đúng dòng, phần còn l
   await paste(page, text);
   const notes = preview(page).getByRole('region', { name: /review/ });
   await expect(notes).toContainText(`line ${line}`);
-  await preview(page).getByRole('button', { name: 'Nhập 1 collections' }).click();
+  await preview(page).getByRole('button', { name: 'Import 1 collection' }).click();
   await page.getByRole('button', { name: 'Done' }).click();
   await tree(page, /Sách/).last().click();
   await tree(page, /Danh sách sách/).dblclick();

@@ -144,7 +144,7 @@ test('từ collection ra mock nhớ được đơn, thiếu trường thì kể 
   await section(page, 'State').click();
   const table = page.getByRole('table', { name: 'Mock state' });
   await expect(table).toContainText('orders');
-  await button(page, 'Sửa orders').click();
+  await button(page, 'Edit orders').click();
   await page.getByRole('textbox', { name: 'JSON value' }).fill('[{"id":7,"khach":"Đào"}]');
   await button(page, 'Save').click();
   await expect.poll(() => text(request, `${url}/orders/7`)).toContain('Đào');
@@ -346,7 +346,7 @@ test('mỗi phiên một state, mở lại app vẫn còn', async ({ openApp, wo
   await expect(page.getByRole('list', { name: 'Runs' })).toContainText('1 answered 404');
   await button(page, 'View state').click();
   await expect(table).toContainText('orders');
-  await expect(button(page, 'Sửa orders')).toHaveCount(0);
+  await expect(button(page, 'Edit orders')).toHaveCount(0);
 
   page = await openApp();
   await page
@@ -561,7 +561,7 @@ test('a scenario with a very long name does not push its settings off a narrow w
   await page.getByRole('radio', { name: 'JavaScript', exact: true }).click();
   await page
     .getByRole('dialog')
-    .getByRole('button', { name: /^Tạo|^Dựng/ })
+    .getByRole('button', { name: /^Create|^Build/ })
     .last()
     .click();
   await section(page, /^Scenario/).click();

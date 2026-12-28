@@ -133,7 +133,7 @@ test.describe('người mới', () => {
 
   test('được mời dạo một lần sau response đầu tiên', async ({ bridge, page }) => {
     await page.goto(bridge.url);
-    await page.getByRole('button', { name: 'Skipped' }).click();
+    await page.getByRole('button', { name: 'Skip' }).click();
     await page.getByRole('textbox', { name: 'Paste a URL or a cURL command' }).press('Enter');
     const address = page.getByRole('combobox', { name: 'URL' });
     const sample = await bridge.call('intro.sample');
@@ -163,7 +163,7 @@ test.describe('người mới', () => {
     server,
   }) => {
     await page.goto(bridge.url);
-    await page.getByRole('button', { name: 'Skipped' }).click();
+    await page.getByRole('button', { name: 'Skip' }).click();
     await page.getByRole('button', { name: 'Take a tour' }).click();
     await expect(card(page, 'Sidebar')).toBeVisible();
     await page.keyboard.press('Escape');

@@ -6,10 +6,10 @@ import { expect, test } from './app';
 import { startBridge } from './bridge';
 
 const intro = (page: Page, name: RegExp | string) => page.getByRole('dialog', { name });
-const hello = (page: Page) => intro(page, /^Chào mừng đến với/);
+const hello = (page: Page) => intro(page, /^Welcome to/);
 /** Hộp thoại đang mở. Lời mời dạo ở góc màn hình cũng mang vai `dialog` nên không đếm theo vai. */
 const opened = (page: Page) => page.locator('[data-dialog]');
-const skip = (page: Page) => page.getByRole('button', { name: 'Skipped' });
+const skip = (page: Page) => page.getByRole('button', { name: 'Skip' });
 const quick = (page: Page) => page.getByRole('textbox', { name: 'Paste a URL or a cURL command' });
 const switcher = (page: Page) => page.getByRole('button', { name: /^Switch workspace, / });
 
@@ -46,7 +46,7 @@ test.describe('máy mới', () => {
     await expect(address).toBeFocused();
     await page.keyboard.press('Enter');
 
-    await expect(switcher(page)).toHaveAccessibleName('Switch workspace, Khu nháp is open');
+    await expect(switcher(page)).toHaveAccessibleName('Switch workspace, Scratch space is open');
     await expect(page.getByText('200 OK').filter({ visible: true })).toBeVisible();
     await expect(page.getByText('Đây là response đầu tiên của bạn').first()).toBeVisible();
     await expect(opened(page)).toHaveCount(0);
@@ -153,7 +153,7 @@ test.describe('máy mới', () => {
     await page.getByRole('button', { name: /^Start fresh/ }).click();
     const address = intro(page, 'Send your first request').getByRole('textbox');
     await address.fill('http://127.0.0.1:1/khong-co-ai');
-    await page.getByRole('button', { name: 'Try a call' }).click();
+    await page.getByRole('button', { name: 'Try it' }).click();
     await expect(opened(page)).toHaveCount(0);
     await expect(page.getByRole('combobox', { name: 'URL' })).toHaveValue(/khong-co-ai$/);
     await expect(page.getByRole('button', { name: 'Send', exact: true })).toBeVisible();

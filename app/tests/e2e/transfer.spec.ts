@@ -45,7 +45,7 @@ test('chọn ba request rồi chuyển sang workspace khác, chuyển nhầm th�
   // Hai môi trường có biến mà các request này dùng, nên được hỏi mang theo.
   await expect(dialog.getByRole('checkbox', { name: 'Production' })).toBeChecked();
   await dialog.getByRole('checkbox', { name: 'Production' }).click();
-  await expect(dialog.getByText(/Giá trị bí mật ở lại máy này.*token \(Máy tôi\)/)).toBeVisible();
+  await expect(dialog.getByText(/Secret values are not copied.*token \(Máy tôi\)/)).toBeVisible();
   await dialog.getByRole('button', { name: 'Move', exact: true }).click();
 
   await expect(page.getByText('Moved 3 items to “Kho hàng”')).toBeVisible();

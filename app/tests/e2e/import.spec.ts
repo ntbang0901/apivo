@@ -55,9 +55,9 @@ test('nhập collection của Postman rồi gửi được request trong đó', 
 
   const preview = page.getByRole('dialog', { name: 'Preview import' });
   await expect(
-    preview.getByText('1 collection, 1 folder, 2 request, 1 ví dụ, 2 variables'),
+    preview.getByText('1 collection, 1 folder, 2 requests, 1 example, 2 variables'),
   ).toBeVisible();
-  await preview.getByRole('button', { name: 'Nhập 1 collections' }).click();
+  await preview.getByRole('button', { name: 'Import 1 collection' }).click();
   await expect(preview).toBeHidden();
   await expect(page.getByText('Imported “Cửa hàng 😀”')).toBeVisible();
 
@@ -88,7 +88,7 @@ test('lần đầu mở app: chuyển từ Postman sang rồi gửi được req
 
   await page.getByRole('button', { name: 'Choose the Postman files' }).click();
   await givePath(page, file);
-  await page.getByRole('button', { name: 'Nhập 1 collections' }).click();
+  await page.getByRole('button', { name: 'Import 1 collection' }).click();
   await tree(page, /^Sách/).click();
   await tree(page, /Danh sách sách/).dblclick();
   await page.getByRole('button', { name: 'Send', exact: true }).click();
@@ -104,14 +104,14 @@ test('nhập lại collection đã có: thay bản cũ, rồi hoàn tác', async
   await writeFile(file, JSON.stringify(shopCollection(server.url)));
   const page = await openApp();
   await pick(page, file);
-  await page.getByRole('button', { name: 'Nhập 1 collections' }).click();
+  await page.getByRole('button', { name: 'Import 1 collection' }).click();
   await expect(tree(page, /Cửa hàng 😀/)).toBeVisible();
 
   await writeFile(file, JSON.stringify(shopCollection(server.url, 'Cửa hàng mới')));
   await pick(page, file);
   await expect(page.getByText('“Cửa hàng 😀” is already in the workspace.')).toBeVisible();
   await page.getByRole('radio', { name: 'Replace the existing one' }).click();
-  await page.getByRole('button', { name: 'Nhập 1 collections' }).click();
+  await page.getByRole('button', { name: 'Import 1 collection' }).click();
   await expect(tree(page, /Cửa hàng mới/)).toBeVisible();
   await expect(tree(page, /Cửa hàng 😀/)).toBeHidden();
 
@@ -146,7 +146,7 @@ test('nhập cả bản sao lưu ZIP của Postman từ trang cài đặt', asyn
   await page.getByRole('button', { name: 'Move…' }).click();
   await page.getByRole('button', { name: 'Choose the Postman files' }).click();
   await givePath(page, file);
-  await page.getByRole('button', { name: 'Nhập 1 collection, 1 môi trường, 1 globals' }).click();
+  await page.getByRole('button', { name: 'Import 1 collection, 1 environment, 1 global' }).click();
   await expect(tree(page, /Cửa hàng 😀/)).toBeVisible();
   const { environments } = await workspace.call('workspace.tree');
   expect(environments).toHaveLength(1);
@@ -161,7 +161,7 @@ test('nhập file .env, rồi cập nhật khi file đổi', async ({ openApp, w
   await expect(table.getByRole('checkbox', { name: 'Keep API_KEY secret' })).toBeChecked();
   await expect(table.getByRole('checkbox', { name: 'Keep HOST secret' })).not.toBeChecked();
   await page.getByRole('checkbox', { name: 'Watch this file and tell me when it changes' }).click();
-  await page.getByRole('button', { name: 'Nhập 1 environments' }).click();
+  await page.getByRole('button', { name: 'Import 1 environment' }).click();
   await expect(page.getByText('Watching')).toBeVisible();
 
   await writeFile(file, 'HOST=http://b.vn\nAPI_KEY=khoa-sau\nMOI=1\n');
@@ -196,7 +196,7 @@ test('thả nhiều file một lúc: file hỏng báo rõ dòng, file khác vẫ
   const files = page.getByRole('listbox', { name: 'Files to import' });
   await files.getByRole('option', { name: /hong\.json/ }).click();
   await expect(page.getByText('On line 3, column 12')).toBeVisible();
-  await page.getByRole('button', { name: 'Nhập 1 collections, 1 environment' }).click();
+  await page.getByRole('button', { name: 'Import 1 collection, 1 environment' }).click();
   await expect(tree(page, /Cửa hàng 😀/)).toBeVisible();
 });
 
@@ -207,7 +207,7 @@ test('dán nội dung ở bất cứ đâu trong hộp nhập là xem trước l
   await input.fill('{"info": ');
   await expect(page.getByText('On line 1, column 9')).toBeVisible();
   await input.fill(JSON.stringify(shopCollection(server.url)));
-  await expect(page.getByRole('button', { name: 'Nhập 1 collections' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Import 1 collection' })).toBeEnabled();
   await page.getByRole('button', { name: 'Back' }).click();
   await expect(input).toBeVisible();
   await page.keyboard.press('Escape');
@@ -227,7 +227,7 @@ test('nhập vào trong một collection đang có thì thành folder ở đó',
   await page
     .getByRole('textbox', { name: /Or paste/ })
     .fill(JSON.stringify(shopCollection(server.url)));
-  await page.getByRole('button', { name: 'Nhập 1 collections' }).click();
+  await page.getByRole('button', { name: 'Import 1 collection' }).click();
   // Biến `host` đã có ở collection chứa nó, nên giá trị cũ được giữ và người dùng được báo.
   await expect(page.getByText('already has this variable')).toBeVisible();
   await page.getByRole('button', { name: 'Done' }).click();
@@ -256,7 +256,9 @@ test('chọn file rồi nhập mà chỉ dùng bàn phím', async ({ openApp, br
   }
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press(' ');
-  await expect(page.getByRole('button', { name: 'Nhập 1 collections', exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Import 1 collection', exact: true }),
+  ).toBeVisible();
   await page.keyboard.press('Enter');
   await expect(tree(page, 'Cửa hàng 😀')).toBeVisible();
   expect((await workspace.call('workspace.tree')).environments).toEqual([]);

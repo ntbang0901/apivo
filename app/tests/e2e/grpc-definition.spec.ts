@@ -27,7 +27,7 @@ const listed = (page: Page, name: 'Definition files' | 'Import paths') =>
 async function openDefinition(page: Page): Promise<void> {
   await tab(page, /^Definition/).click();
   await definition(page).getByRole('combobox', { name: 'Get the definition from' }).click();
-  await page.getByRole('option', { name: 'File .proto' }).click();
+  await page.getByRole('option', { name: '.proto files' }).click();
 }
 
 async function add(page: Page, button: string, path: string, how: string): Promise<void> {

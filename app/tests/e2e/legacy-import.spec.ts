@@ -98,7 +98,7 @@ async function pick(page: Page, path: string): Promise<void> {
 }
 
 async function confirmImport(page: Page): Promise<void> {
-  await preview(page).getByRole('button', { name: 'Nhập 1 collections' }).click();
+  await preview(page).getByRole('button', { name: 'Import 1 collection' }).click();
   // Có chỗ cần xem lại thì app liệt kê chúng trước khi trả lại cây.
   await page.getByRole('button', { name: 'Done', exact: true }).click();
 }
@@ -121,8 +121,8 @@ async function send(page: Page, request: RegExp): Promise<void> {
 
 async function expectAllPassed(page: Page, count: number): Promise<void> {
   await shown(page.getByRole('tab', { name: /^Test results/ })).click();
-  await expect(shown(page.getByText(`Tất cả ${count}`))).toBeVisible();
-  await expect(shown(page.getByText(`Đạt ${count}`))).toBeVisible();
+  await expect(shown(page.getByText(`All ${count}`))).toBeVisible();
+  await expect(shown(page.getByText(`Passed ${count}`))).toBeVisible();
 }
 
 withShop('dán địa chỉ WSDL, nhập rồi gửi được lời gọi SOAP', async ({ openApp, shop }) => {

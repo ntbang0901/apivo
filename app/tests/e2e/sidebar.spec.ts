@@ -150,7 +150,7 @@ test('khung Biến: biến thiếu đứng đầu, sửa ngay trên dòng, Esc t
   await expect(used.getByText('1 needs a value')).toBeVisible();
 
   await used.getByRole('button', { name: /coupon/ }).click();
-  const input = page.getByRole('textbox', { name: 'Value of a coupon' });
+  const input = page.getByRole('textbox', { name: 'Value of coupon' });
   await input.fill('bỏ');
   await input.press('Escape');
   await expect(used.getByText('1 needs a value')).toBeVisible();
@@ -189,7 +189,7 @@ test('khung Biến: giá trị nhiều dòng sửa xong vẫn đủ các dòng, 
   await page.getByRole('treeitem', { name: /Send/ }).click();
   await page.getByRole('button', { name: 'Request variables' }).click();
   const used = page.getByRole('region', { name: 'Used by this request' });
-  const input = page.getByRole('textbox', { name: 'Value of a note' });
+  const input = page.getByRole('textbox', { name: 'Value of note' });
   const edit = async (keys: string[], after: string) => {
     await used.getByRole('button', { name: /note/ }).click();
     for (const key of keys) await page.keyboard.press(key);

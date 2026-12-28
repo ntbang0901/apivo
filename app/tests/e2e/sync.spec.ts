@@ -149,11 +149,11 @@ second(
     const login = page.getByRole('dialog', { name: 'Sign in to the server' });
     await login.getByRole('textbox', { name: 'Username' }).fill('an');
     await login.getByLabel('Password').fill('sai-roi-nhe-ban');
-    await login.getByRole('button', { name: 'Đăng nhập' }).click();
+    await login.getByRole('button', { name: 'Sign in' }).click();
     await expect(login.getByRole('alert')).toBeVisible();
     await expect(login.getByRole('textbox', { name: 'Username' })).toHaveValue('an');
     await login.getByLabel('Password').fill(sync.password);
-    await login.getByRole('button', { name: 'Đăng nhập' }).click();
+    await login.getByRole('button', { name: 'Sign in' }).click();
     const choose = page.getByRole('dialog', { name: 'Choose a workspace' });
     await expect(choose.getByText('đưa 3 mục lên')).toBeVisible();
     await choose.getByRole('button', { name: 'Upload' }).click();

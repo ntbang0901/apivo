@@ -65,7 +65,7 @@ async function importFolder(page: Page, path: string): Promise<void> {
   await page.keyboard.press('Meta+o');
   await page.getByRole('button', { name: 'Choose a folder', exact: true }).click();
   await givePath(page, path);
-  await page.getByRole('button', { name: /^Nhập \d/ }).click();
+  await page.getByRole('button', { name: /^Import \d/ }).click();
 }
 
 async function chooseEnvironment(page: Page, name: string): Promise<void> {
@@ -96,7 +96,7 @@ async function expectPassed(page: Page, count: number): Promise<void> {
     .getByRole('tablist', { name: 'Response sections' })
     .filter({ visible: true });
   await response.getByRole('tab', { name: /Test results/ }).click();
-  await expect(page.getByRole('radio', { name: `Đạt ${count}` })).toBeVisible();
+  await expect(page.getByRole('radio', { name: `Passed ${count}` })).toBeVisible();
   await expect(page.getByRole('radio', { name: 'Hỏng 0' })).toBeVisible();
 }
 
@@ -228,7 +228,7 @@ test('file HAR có token: nhập xong không file nào trong workspace chứa n�
   await page.getByRole('button', { name: 'Choose files', exact: true }).click();
   await givePath(page, join(folder, 'shop.har'));
   await expect(page.getByRole('switch', { name: 'API calls only' })).toBeVisible();
-  await page.getByRole('button', { name: /^Nhập \d/ }).click();
+  await page.getByRole('button', { name: /^Import \d/ }).click();
   await expect(page.getByRole('button', { name: 'Done', exact: true })).toBeVisible();
   const texts = await everyFile(workspace);
   expect(texts).toContain('{{');
@@ -248,7 +248,7 @@ test('tìm dữ liệu Insomnia trên máy rồi nhập', async ({ openApp, brid
   await page.getByRole('button', { name: 'Look on this machine: Insomnia' }).click();
   await expect(page.getByText('1 request')).toBeVisible();
   await page.getByRole('button', { name: /^Preview of .*Insomnia$/ }).click();
-  await page.getByRole('button', { name: /^Nhập \d/ }).click();
+  await page.getByRole('button', { name: /^Import \d/ }).click();
   await page.getByRole('button', { name: 'Done', exact: true }).click();
   await expect(page.getByRole('treeitem', { name: /On this machine/ })).toBeVisible();
 });

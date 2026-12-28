@@ -80,8 +80,10 @@ test('gõ giá trị trong thẻ biến rồi bấm Gửi luôn thì giá trị 
   await page.keyboard.press('Meta+Alt+e');
   const dialog = page.getByRole('dialog', { name: 'Save to variable' });
   await dialog.getByRole('textbox', { name: 'Variable name' }).fill('một');
-  await expect(dialog.getByRole('checkbox', { name: /Replace cả 1 matches/ })).not.toBeChecked();
-  await dialog.getByRole('checkbox', { name: /Replace cả 1 matches/ }).click();
+  await expect(
+    dialog.getByRole('checkbox', { name: /Also replace 1 other identical place/ }),
+  ).not.toBeChecked();
+  await dialog.getByRole('checkbox', { name: /Also replace 1 other identical place/ }).click();
   await dialog.getByRole('button', { name: 'Save' }).click();
   await expect(address(page)).toHaveValue('http://127.0.0.{{một}}:8181/login?a={{một}}');
   await page.getByRole('button', { name: 'Undo' }).click();
@@ -432,7 +434,7 @@ test('a multiline secret is shown and edited in the Variables panel without losi
   await page.getByRole('button', { name: 'Request variables' }).click();
   const panel = page.getByRole('complementary', { name: 'Variables' });
   await panel.getByRole('button', { name: /^key/ }).first().click();
-  const box = panel.getByRole('textbox', { name: 'Value of a key' });
+  const box = panel.getByRole('textbox', { name: 'Value of key' });
   await panel.getByRole('button', { name: 'Show value' }).click();
   await expect(box).toHaveValue(pem);
   await box.press('Meta+ArrowDown');
@@ -462,7 +464,7 @@ test('pasting a multiline key into an empty secret box keeps it open and stores 
   await page.getByRole('button', { name: 'Request variables' }).click();
   const panel = page.getByRole('complementary', { name: 'Variables' });
   await panel.getByRole('button', { name: /^key/ }).first().click();
-  const box = panel.getByRole('textbox', { name: 'Value of a key' });
+  const box = panel.getByRole('textbox', { name: 'Value of key' });
   await expect(box).toHaveAttribute('type', 'password');
   await box.evaluate((field) => {
     const data = new DataTransfer();

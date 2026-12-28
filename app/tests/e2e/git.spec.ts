@@ -74,7 +74,7 @@ test('workspace nằm trong repo code: xem đổi theo mục, commit chỉ lấy
   const page = await openApp();
   await page.getByRole('button', { name: 'Git', exact: true }).click();
   await expect(page.getByText(/2 changed files outside the workspace/)).toBeVisible();
-  await expect(page.getByText(/1 file in đó đã stage sẵn/)).toBeVisible();
+  await expect(page.getByText(/1 of them is already staged/)).toBeVisible();
   await page
     .getByRole('list', { name: 'Changes' })
     .getByRole('button', { name: /Tạo đơn/ })

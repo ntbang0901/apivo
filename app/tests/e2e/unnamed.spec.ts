@@ -89,7 +89,7 @@ test('môi trường tên rỗng vẫn thấy được ở bộ chọn và thanh
   await page.getByRole('button', { name: /^Environment:/ }).click();
   const choice = page.getByRole('dialog').getByRole('button', { name: 'Untitled', exact: true });
   await choice.click();
-  await expect(page.getByRole('button', { name: 'Environment: Chưa đặt tên' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Environment: Untitled' })).toBeVisible();
   await page.getByRole('button', { name: 'Environments', exact: true }).first().click();
   await expect(
     page
@@ -116,7 +116,7 @@ test('câu hỏi về thứ tên rỗng vẫn nói rõ đó là thứ chưa đ�
   await page.getByRole('button', { name: /^Environment:/ }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Untitled', exact: true }).click();
   await page.keyboard.press('Meta+Enter');
-  await expect(page.getByRole('dialog', { name: 'Send DELETE in Chưa đặt tên?' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Send DELETE in Untitled?' })).toBeVisible();
   await page.keyboard.press('Escape');
 
   const address = page.getByRole('combobox', { name: 'URL' }).filter({ visible: true });

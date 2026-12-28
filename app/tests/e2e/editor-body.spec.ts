@@ -25,7 +25,7 @@ test('gõ JSON: tự đóng, báo sai khi đã rời chỗ gõ, sửa một ch�
   await page.keyboard.type('"b": "bưởi');
   await expect(lines).toHaveText(['{', '  "a": 1', '  "b": "bưởi"', '}']);
   // Con trỏ vẫn ở dòng đang gõ thì dòng trên thiếu dấu phẩy được báo, vì đã rời dòng đó.
-  await expect(page.getByText('Line 2: Thiếu dấu phẩy')).toBeVisible();
+  await expect(page.getByText('Line 2: A comma is missing')).toBeVisible();
   await page.getByRole('button', { name: 'Fix it' }).click();
   await expect(lines.nth(1)).toHaveText('  "a": 1,');
   await expect(page.getByText(/Line 2:/)).toHaveCount(0);

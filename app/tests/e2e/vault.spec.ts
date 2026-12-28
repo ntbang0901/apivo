@@ -189,7 +189,7 @@ test('script phải hỏi mới được dùng két, cho phép rồi vẫn thu h
     .filter({ visible: true });
 
   await send(page);
-  await expect(ask).toContainText('đọc “Khóa ký”');
+  await expect(ask).toContainText('read “Khóa ký”');
   await expect(ask).toContainText('Thanh toán');
   await ask.getByRole('button', { name: 'Deny' }).click();
   await expect(status(page)).toBeVisible();

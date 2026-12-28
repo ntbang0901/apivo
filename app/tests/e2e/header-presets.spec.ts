@@ -32,7 +32,7 @@ test('lưu ba header thành mẫu rồi chèn vào request khác, gửi đi đú
   await page.getByRole('tab', { name: /^Headers/ }).click();
   await table().getByRole('button', { name: 'Save as preset…' }).click();
   const saving = page.getByRole('dialog', { name: 'Save header preset' });
-  await saving.getByRole('textbox', { name: 'Template name' }).fill('Kênh web');
+  await saving.getByRole('textbox', { name: 'Preset name' }).fill('Kênh web');
   await saving.getByRole('button', { name: 'Save template' }).click();
   await expect(saving).toBeHidden();
   const manifest = () => readFileSync(join(workspace.path, 's1post.yaml'), 'utf8');

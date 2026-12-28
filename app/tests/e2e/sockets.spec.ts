@@ -189,7 +189,7 @@ test('server từ chối, im lặng hay chuyển hướng đều nói đúng chu
 
   await openSocket(page, 'Bị cấm');
   await shown(page, 'Connect').click();
-  await expect(status(page)).toContainText('server trả 403');
+  await expect(status(page)).toContainText('the server replied 403');
   await expect(
     said('The server refused the connection (403). Check the Authorization tab'),
   ).toBeVisible();
@@ -245,7 +245,7 @@ test('đứt thì nối lại đúng số lần, bấm Thôi là dừng, đóng 
   await openSocket(page, 'Hay đứt');
   await shown(page, 'Connect').click();
   await expect.poll(() => visits('/cut'), { timeout: 10_000 }).toBe(3);
-  await expect(status(page)).toContainText('Mất kết nối');
+  await expect(status(page)).toContainText('Connection lost');
   await page.waitForTimeout(700);
   expect(visits('/cut')).toBe(3);
 
@@ -279,7 +279,7 @@ test('tin nhị phân, tin rỗng, tin 5 MB và chữ sai UTF-8', async ({
   await rows.filter({ hasText: '6 B' }).click();
   const detail = page.getByRole('region', { name: 'Message details' });
   await expect(detail).toContainText('ff');
-  await rows.filter({ hasText: /4,77 MB/ }).click();
+  await rows.filter({ hasText: /4\.77 MB/ }).click();
   await expect(detail).toContainText('"dài"');
   await expect(shown(page, 'Connect')).toBeVisible();
 });
@@ -522,7 +522,9 @@ test('giá trị trong két chỉ tới máy được phép, và không nằm �
   const page = await openApp();
   await openSocket(page, 'Vọng lại');
   await shown(page, 'Connect and send').click();
-  await expect(page.getByText('Chưa gửi. Giá trị khoa in két không được phép tới')).toBeVisible();
+  await expect(
+    page.getByText('Not sent. The vault value khoa is not allowed to reach'),
+  ).toBeVisible();
   await expect(messages(page)).not.toContainText(secret);
   await shown(page, 'Allow this host and send').click();
   await expect(messages(page).getByRole('option')).toHaveCount(3);

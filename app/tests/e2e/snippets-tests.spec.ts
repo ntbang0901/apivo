@@ -40,5 +40,5 @@ test('mọi mẫu kiểm tra chèn từ danh sách đều chạy được và đ
   }
   await page.keyboard.press('Meta+Enter');
   const all = `${RECIPES.length}/${RECIPES.length}`;
-  await expect(page.getByRole('tab', { name: `Kết quả test ${all}` })).toBeVisible();
+  await expect(page.getByRole('tab', { name: `Test results ${all}` })).toBeVisible();
 });

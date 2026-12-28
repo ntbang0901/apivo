@@ -248,7 +248,7 @@ test('thay hết chỉ bằng bàn phím, sửa tiếp rồi mới hoàn tác th
   await page.keyboard.press('Meta+k');
   await page.keyboard.type('thay moi cho');
   await page.keyboard.press('Enter');
-  await expect(page.getByText('Replaced 2')).toBeVisible();
+  await expect(page.getByText('Replaced 2 matches')).toBeVisible();
 
   await page.keyboard.press('Meta+k');
   await page.keyboard.type('tac gia');

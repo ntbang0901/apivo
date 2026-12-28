@@ -131,7 +131,7 @@ test('nối Vault bằng token, gửi giá trị mới sau khi đổi, và khôn
   const page = await openApp();
 
   await openVaultTab(page);
-  await section(page, 'External store');
+  await section(page, 'External stores');
   await page.getByRole('button', { name: 'Connect a store' }).first().click();
   await page.getByRole('button', { name: /HashiCorp Vault/ }).click();
   const form = page.getByRole('dialog', { name: 'Connect HashiCorp Vault' });
@@ -173,7 +173,7 @@ test('nối Vault bằng token, gửi giá trị mới sau khi đổi, và khôn
   vault.secrets.set('app/prod', { password: SECOND, note: OTHER });
   wanted = SECOND;
   await openVaultTab(page);
-  await section(page, 'External store');
+  await section(page, 'External stores');
   await page.getByRole('button', { name: 'More actions for Vault' }).click();
   await page.getByRole('menuitem', { name: 'Fetch a fresh value' }).click();
   await requestTab(page).click();
@@ -246,7 +246,7 @@ test('chưa đăng nhập thì hỏi ngay lúc gửi, đăng nhập xong request
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
   await openVaultTab(page);
-  await section(page, 'External store');
+  await section(page, 'External stores');
   await page.getByRole('button', { name: 'More actions for Kho công ty' }).click();
   await page.getByRole('menuitem', { name: 'Sign out' }).click();
   await expect(page.getByRole('listitem').filter({ hasText: 'Not signed in' })).toBeVisible();
@@ -385,7 +385,7 @@ test('thêm hàng loạt từ một thư mục, rồi xóa kho và hoàn tác', 
   await workspace.call('vault.add', { name: 'stripe.key', value: 'da-co-san' });
   const page = await openApp();
   await openVaultTab(page);
-  await section(page, 'External store');
+  await section(page, 'External stores');
   await page.getByRole('button', { name: 'Add items from the store…' }).click();
   const dialog = page.getByRole('dialog', { name: 'Add items from “Kho công ty”' });
   await dialog.getByRole('button', { name: 'secret/' }).click();
@@ -421,7 +421,7 @@ test('nối kho chỉ bằng bàn phím, và phím không rơi ra ngoài khi h�
 }) => {
   const page = await openApp();
   await openVaultTab(page);
-  await section(page, 'External store');
+  await section(page, 'External stores');
   await page.getByRole('button', { name: 'Connect a store' }).first().focus();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('button', { name: /HashiCorp Vault/ })).toBeFocused();
@@ -451,7 +451,7 @@ test('token hỏng thì kho nói rõ và thay được ngay ở dòng đó', asy
   await connect(workspace, token, 'kv2:secret:app/prod#password', { token: 'token-da-het-han' });
   const page = await openApp();
   await openVaultTab(page);
-  await section(page, 'External store');
+  await section(page, 'External stores');
   const row = page.getByRole('listitem').filter({ hasText: 'Kho công ty' });
   await row.getByRole('button', { name: 'Checks' }).click();
   await expect(row).toContainText('The token has expired or no longer works');
@@ -478,7 +478,7 @@ test('lần đăng nhập bị dừng ở nơi khác thì hộp nói rõ, và đ
   const id = await connect(workspace, hashiCorp(vault, auth), 'kv2:secret:app/prod#password');
   const page = await openApp();
   await openVaultTab(page);
-  await section(page, 'External store');
+  await section(page, 'External stores');
   const row = page.locator('[data-store="Kho công ty"]');
   await row.getByRole('button', { name: 'Đăng nhập' }).click();
   const dialog = page.getByRole('dialog', { name: 'Sign in to “Kho công ty”' });
@@ -517,7 +517,7 @@ test('dòng lệnh liên kết, thử và chạy với cùng dữ liệu', async
     });
   await run(['secret', 'link', 'Khóa prod', '--from', 'Kho công ty', '--at', 'secret/app/prod']);
   const checked = await run(['secret', 'check']);
-  expect(checked.stdout).toBe(`Khóa prod: lấy được, ${FIRST.length} ký tự\n`);
+  expect(checked.stdout).toBe(`Khóa prod: fetched, ${FIRST.length} characters\n`);
   const ran = await run(['run', 'collections/thanh-toan']);
   expect(`${ran.stdout}${ran.stderr}`).not.toContain(FIRST);
   expect(server.received.at(-1)?.headers['x-khoa']).toBe(FIRST);

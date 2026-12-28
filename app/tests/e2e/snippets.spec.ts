@@ -56,14 +56,14 @@ test('xem mã của request bằng nhiều ngôn ngữ mà không lộ bí mật
   await expect(code(page)).toContainText('curl -L ');
 
   await page.getByRole('button', { name: 'Include secret values' }).click();
-  await expect(page.getByText(/Secret values: Mã này kèm/)).toBeVisible();
+  await expect(page.getByText(/This code contains secret values/)).toBeVisible();
   await expect(code(page)).toContainText("-u 'an:bi-mat-1'");
 
   await page.waitForTimeout(500);
   await page.reload();
   await expect(code(page)).toContainText('curl -L ');
   await expect(code(page)).toContainText("-u 'an:{{token}}'");
-  await expect(page.getByText(/Secret values: Mã này kèm/)).toBeHidden();
+  await expect(page.getByText(/This code contains secret values/)).toBeHidden();
 });
 
 test('gửi xong mà server đặt cookie thì khung Mã nhắc rằng mã không mang theo cookie đó', async ({

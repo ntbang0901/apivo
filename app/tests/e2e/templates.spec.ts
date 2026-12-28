@@ -46,7 +46,7 @@ test('lưu collection làm mẫu thì bỏ lại giá trị bí mật, rồi xó
   await page.getByRole('menuitem', { name: 'Save this collection as a template…' }).click();
   await page.getByRole('textbox', { name: 'Template name' }).fill('Kho của tôi');
   await page.keyboard.press('Enter');
-  await expect(page.getByText(/Đã bỏ trống .*X-Api-Key/)).toBeVisible();
+  await expect(page.getByText(/Left blank what looked secret: .*X-Api-Key/)).toBeVisible();
   const folder = join(bridge.folder, 'data', 'templates');
   const [saved = ''] = await readdir(folder);
   const content = await readFile(join(folder, saved), 'utf8');

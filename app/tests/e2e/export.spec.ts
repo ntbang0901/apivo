@@ -70,7 +70,7 @@ test('xuất collection sau hai lần bấm, không kèm bí mật, nhập lại
   await exportFromTree(page, /Cửa hàng/);
 
   const dialog = page.getByRole('dialog', { name: 'Export “Cửa hàng 😀”' });
-  await expect(dialog.getByText('1 giá trị bí mật không nằm in file: khoa.')).toBeVisible();
+  await expect(dialog.getByText('1 secret value is left out of the file: khoa.')).toBeVisible();
   await expect(dialog.getByText('Cửa hàng 😀.postman_collection.json')).toBeVisible();
   const file = target(bridge, 'cua-hang.json');
   await dialog.getByRole('button', { name: 'Export', exact: true }).click();
@@ -83,7 +83,7 @@ test('xuất collection sau hai lần bấm, không kèm bí mật, nhập lại
 
   await importFile(page, file);
   await page.getByRole('radio', { name: 'Make a copy', exact: true }).check();
-  await page.getByRole('button', { name: 'Nhập 1 collections' }).click();
+  await page.getByRole('button', { name: 'Import 1 collection' }).click();
   await expect(tree(page, /Cửa hàng/)).toHaveCount(2);
   // Chỉ mở bản sao, để request gửi đi chắc chắn là của bản vừa nhập.
   await tree(page, /Cửa hàng 😀 \(/).press('ArrowRight');
@@ -155,7 +155,7 @@ test('xuất file .http rồi nhập lại, gửi được', async ({ openApp, w
   await exportFromTree(page, /Cửa hàng/);
   const dialog = page.getByRole('dialog', { name: 'Export “Cửa hàng 😀”' });
   await dialog.getByRole('combobox', { name: 'Format' }).click();
-  await page.getByRole('option', { name: 'File .http' }).click();
+  await page.getByRole('option', { name: '.http file' }).click();
   await dialog.getByRole('radio', { name: 'Files in a folder' }).click();
   const folder = target(bridge, 'http');
   await dialog.getByRole('button', { name: 'Export', exact: true }).click();
@@ -186,7 +186,7 @@ test('đổi định dạng thì danh sách file đổi theo, một file chữ t
   const dialog = page.getByRole('dialog', { name: 'Export “Cửa hàng 😀”' });
   await expect(dialog.getByRole('button', { name: 'Copy' })).toBeVisible();
   await dialog.getByRole('combobox', { name: 'Format' }).click();
-  await page.getByRole('option', { name: 'File .http' }).click();
+  await page.getByRole('option', { name: '.http file' }).click();
   await expect(dialog.getByText('Cửa hàng 😀.http')).toBeVisible();
   await expect(dialog.getByText('http-client.private.env.json')).toBeVisible();
   await expect(dialog.getByRole('button', { name: 'Copy' })).toBeHidden();

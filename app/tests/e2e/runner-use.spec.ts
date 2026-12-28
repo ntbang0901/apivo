@@ -133,7 +133,7 @@ test('chạy lại dùng môi trường của lần đó, dù app đã sang môi
   await page.getByRole('radio', { name: 'Setup' }).click();
   await button(page, 'Run 1 request').click();
   await expect.poll(paths).toEqual(['/thu', '/thu', '/that']);
-  await expect(summary(page)).toContainText('ở môi trường Thử');
+  await expect(summary(page)).toContainText('in the Try environment');
 });
 
 test('lần đang chạy thì không mời xóa, dừng rồi mới xóa được', async ({

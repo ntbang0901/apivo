@@ -208,7 +208,7 @@ test('thư mục bị dời đi thì báo rõ, tìm lại là làm tiếp đư�
   await mkdir(away);
   await rename(workspace.path, join(away, 'kho'));
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
-  await expect(page.getByRole('alert')).toContainText('Folder is missing');
+  await expect(page.getByRole('alert')).toContainText("Can't find the folder");
 
   await page.getByRole('button', { name: 'Locate folder…' }).click();
   await page.getByRole('textbox', { name: 'Full path' }).fill(away);

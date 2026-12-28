@@ -4,7 +4,7 @@ import { blankCollection } from '../../src/state/blank';
 import { expect, type TestWorkspace } from './app';
 
 export const methodBox = (page: Page) =>
-  page.getByRole('button', { name: /^Method gRPC/ }).filter({ visible: true });
+  page.getByRole('button', { name: /^gRPC method/ }).filter({ visible: true });
 export const tab = (page: Page, name: RegExp) =>
   page.getByRole('tab', { name }).filter({ visible: true });
 export const code = (page: Page, text: string) =>

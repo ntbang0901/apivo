@@ -256,7 +256,7 @@ test('request theo bản gốc nói bảng Kiểm tra lấy của ai trước kh
 
   await page.getByRole('button', { name: 'Under 500 ms' }).click();
   await expect(rows).toHaveCount(2);
-  await expect(page.getByText('Scripts và Kiểm tra: from “Bản gốc”. Edit where?')).toBeVisible();
+  await expect(page.getByText('Scripts and Checks: from “Bản gốc”. Edit where?')).toBeVisible();
   await page.getByRole('button', { name: 'Only here' }).click();
   await expect(page.getByText('Written here, not following “Bản gốc”')).toBeVisible();
   await page.getByRole('button', { name: 'Use the original' }).click();

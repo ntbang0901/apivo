@@ -196,7 +196,7 @@ test('mỗi vòng một dòng của view, hết dòng theo đúng cách đã ch�
   await dialog(page).getByRole('textbox').press('Enter');
   await dialog(page).getByRole('button', { name: 'Add source' }).click();
   const view = page.getByRole('combobox', { name: 'View used as data' });
-  await expect(view).toContainText('ba khach / Mọi dòng của them');
+  await expect(view).toContainText('ba khach / All rows of them');
   await view.click();
   await page.getByRole('option', { name: 'ba khach / Tất cả rows' }).click();
   await page.getByRole('textbox', { name: 'Iterations', exact: true }).fill('5');
@@ -417,7 +417,7 @@ test('file 200.000 dòng hiện ngay, cuộn được tới dòng cuối, và h�
     () => openDataset(page, 'Lớn'),
     early.or(cell('Khách 1')).first(),
   );
-  await expect(page.getByText('200.000 rows', { exact: true })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText('200,000 rows', { exact: true })).toBeVisible({ timeout: 30_000 });
   await cell('Khách 1').click();
   await timed('tới dòng cuối', () => page.keyboard.press('End'), cell('Khách 200000'));
   await button(page, 'Write SQL').click();
