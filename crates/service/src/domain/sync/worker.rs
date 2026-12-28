@@ -53,6 +53,9 @@ pub(crate) async fn work(weak: WeakApp, session: Arc<Session>) {
         if news.is_none() {
             news = Some(app.sync().watch(&app, &link.remote));
         }
+        if let Err(error) = session.recheck_removals(&app, &space).await {
+            note(&app, &error);
+        }
         let status = session.status();
         let may_run = !link.paused
             && !status.signed_out

@@ -14,6 +14,40 @@ async fn url(bench: &Bench, id: &str) -> Value {
     item(bench, id).await["doc"]["url"].clone()
 }
 
+#[tokio::test(flavor = "multi_thread")]
+async fn things_that_came_back_on_their_own_are_not_asked_about() {
+    let server = TestServer::start().await;
+    let (an, _binh, _) = pair(&server).await;
+    let shop = find(&an, "Cửa hàng 📚").await;
+    for number in 0..10 {
+        an.add(
+            Some(&shop),
+            request(&format!("R{number}"), "https://a.test"),
+        )
+        .await;
+    }
+    sync(&an).await;
+    let folder = an.root().join("collections");
+    let kept = an.dir().join("ban-chep");
+    fs::rename(&folder, &kept).unwrap();
+    let state = sync(&an).await;
+    assert_eq!(state["why"], "removals", "{state}");
+    // Cắm lại ổ đĩa hay đổi lại nhánh Git: mọi thứ về đủ, không còn gì để hỏi.
+    let mut events = an.app.events();
+    fs::rename(&kept, &folder).unwrap();
+    let settled = heard(&mut events, |event| {
+        let event = serde_json::to_value(event).unwrap();
+        event["type"] == "syncChanged" && event["state"]["phase"] == "idle"
+    });
+    tokio::time::timeout(Duration::from_secs(20), settled)
+        .await
+        .expect("phải tự đồng bộ tiếp");
+    assert_eq!(
+        an.call("sync.state", json!({})).await["removals"],
+        json!([])
+    );
+}
+
 /// Máy đi qua một đường mà bài thử giữ câu trả lời lại được.
 async fn behind(proxy: &CuttingProxy, server: &TestServer) -> (Bench, String) {
     let bench = Bench::new().await;

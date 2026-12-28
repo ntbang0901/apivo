@@ -59,6 +59,7 @@ async fn state(ctx: Ctx, _: Nothing) -> Result<LinkState, ApiError> {
 /// Chạy một lượt ngay, kể cả ở chế độ bấm tay, rồi trả trạng thái sau lượt đó.
 pub(super) async fn run_now(ctx: &Ctx) -> Result<LinkState, ApiError> {
     let (space, session) = linked(ctx)?;
+    session.recheck_removals(&ctx.app, &space).await?;
     session.with_open(|engine| {
         if session.status().stopped != Some(StopReason::Removals) {
             engine.resume();

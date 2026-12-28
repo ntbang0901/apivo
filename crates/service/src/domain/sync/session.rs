@@ -171,6 +171,32 @@ impl Session {
         });
     }
 
+    /// Đang dừng vì nhiều phần tử biến mất: chúng về đủ rồi thì đi tiếp, về một phần thì chỉ còn hỏi
+    /// về phần còn thiếu.
+    pub async fn recheck_removals(
+        self: &std::sync::Arc<Self>,
+        app: &App,
+        space: &std::sync::Arc<Space>,
+    ) -> Result<(), ApiError> {
+        if self.status().stopped != Some(StopReason::Removals) {
+            return Ok(());
+        }
+        let missing = self
+            .with_engine(app, space, |engine, disk| {
+                use s1post_sync::Disk;
+                let local = disk.snapshot()?;
+                Ok(engine.recheck_removals(&local))
+            })
+            .await?;
+        self.set_status(|status| {
+            status.removals.retain(|one| missing.contains(&one.id));
+            if missing.is_empty() {
+                status.stopped = None;
+            }
+        });
+        Ok(())
+    }
+
     /// Đếm những thay đổi server chưa nhận.
     pub async fn count_pending(
         self: &std::sync::Arc<Self>,

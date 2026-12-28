@@ -9,7 +9,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use s1post_wire::{Answer, At, Epoch, News, Page, Pull, Push, Question, Remote};
 
 use crate::{
-    Notes,
+    Notes, Snapshot,
     rules::broken,
     state::{Asking, Delta, Disk, State, Trouble},
 };
@@ -338,6 +338,20 @@ impl Engine {
             self.allowed.extend(ids);
         }
         self.stage = Stage::Idle;
+    }
+
+    /// Những phần tử biến mất đã tự về đủ (cắm lại ổ đĩa, đổi lại nhánh Git) thì thôi chờ người dùng.
+    /// Trả về những phần tử còn đang chờ.
+    pub fn recheck_removals(&mut self, local: &Snapshot) -> Vec<String> {
+        let Some(Why::Removals(ids)) = &mut self.stopped else {
+            return vec![];
+        };
+        ids.retain(|id| !local.contains_key(id));
+        let missing = ids.clone();
+        if missing.is_empty() {
+            self.resume();
+        }
+        missing
     }
 
     /// Người dùng muốn lấy lại: ghi lại từ bản nền ở lượt sau.
