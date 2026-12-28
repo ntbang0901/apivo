@@ -120,6 +120,13 @@ export function composeOf(id: string): Compose | null {
   return outgoing && composed(outgoing);
 }
 
+/** History is recorded under the ID at send time, so a draft saved since then has to move it. */
+export async function adoptHistory(send: string, draft: string | null | undefined): Promise<void> {
+  const to = tabOfSend(send);
+  if (!draft || !to || to === draft) return;
+  await call('history.adopt', { from: draft, to }).catch(() => {});
+}
+
 type Prepare = (id: string, report: SendReport) => Promise<unknown>;
 const preparing = new Set<Prepare>();
 /** Việc nên xong trước khi kết quả hiện ra, để cả khung đổi một lần thay vì trống rồi mới có chữ. */
@@ -190,10 +197,7 @@ export async function sendRequest(id: string): Promise<SendReport | null> {
       const { [at()]: __, ...receiving } = sends.receiving;
       return { ...sends, sending, receiving };
     });
-    // History is recorded under the ID at send time, so a draft saved since then has to move it.
-    if (request.draft && at() !== request.draft && isHere()) {
-      await call('history.adopt', { from: request.draft, to: at() }).catch(() => {});
-    }
+    if (isHere()) await adoptHistory(send, request.draft);
   }
 }
 

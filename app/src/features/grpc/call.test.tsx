@@ -7,6 +7,7 @@ import { blankCollection, blankSettings } from '@/state/blank';
 import { docOf, useDoc } from '@/state/docs';
 import { sayGoodbye } from '@/state/farewell';
 import { showSection, useSection } from '@/state/sections';
+import { carry, useSends } from '@/state/send';
 import { EMPTY, newDraft, useTabs } from '@/state/tabs';
 import { ToastHost } from '@/ui/toast';
 import { type FakeEngine, fakeEngine } from '../../../tests/engine';
@@ -280,6 +281,21 @@ describe('gọi', () => {
     await act(async () => engine.emit({ type: 'liveChanged', log, total: 1, last: 1, dropped: 0 }));
     expect(await screen.findByRole('button', { name: /^Gửi tin/ })).toBeVisible();
     expect(screen.getByRole('tab', { name: 'Các tin' })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('a draft saved in the middle of a call takes the answer and the history with it', async () => {
+    const id = show({ method: 'shop.v1.Orders/Create' });
+    await screen.findByText('một-một');
+    await userEvent.click(button('Gọi'));
+    await waitFor(() => expect(engine.paramsOf('grpc.call')).toHaveLength(1));
+    act(() => carry(id, 'saved'));
+    expect(useSends.getState().sending.saved).toBeDefined();
+    await act(async () => answer(sendReport({ id: 'new' })));
+    await waitFor(() =>
+      expect(engine.paramsOf('history.adopt')).toEqual([{ from: id, to: 'saved' }]),
+    );
+    expect(useSends.getState().reports.saved?.id).toBe('new');
+    expect(useSends.getState().sending.saved).toBeUndefined();
   });
 
   it('says which external store it is waiting for while reading a value', async () => {

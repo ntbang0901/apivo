@@ -9,7 +9,15 @@ import { passGates } from '@/state/gates';
 import { beforeLeaving as beforeClosing } from '@/state/leaving';
 import { readOwn, WINDOW, writeOwn } from '@/state/own';
 import { showSection } from '@/state/sections';
-import { noteSend, onCarry, outgoingOf, showReport, useSends } from '@/state/send';
+import {
+  adoptHistory,
+  noteSend,
+  onCarry,
+  outgoingOf,
+  showReport,
+  tabOfSend,
+  useSends,
+} from '@/state/send';
 import { allTabs, keepTab, useTabs } from '@/state/tabs';
 import { toastError } from '@/ui/toast';
 import { methodsOf, readDefinition, useDefinitions } from './definitions';
@@ -134,7 +142,8 @@ export async function startCall(id: string): Promise<void> {
       useSends.setState(({ sending: { [tab]: __, ...sending } }) => ({ sending }));
       return { ...calls, running };
     });
-    if (!kind && isHere()) void readDefinition(id);
+    if (!kind && isHere()) void readDefinition(tabOfSend(send) ?? id);
+    if (isHere()) await adoptHistory(send, request.draft);
   }
 }
 
@@ -189,9 +198,6 @@ onCarry((from, to) => {
   if (!moved) return;
   const { [from]: _, ...rest } = running;
   useCalls.setState({ running: { ...rest, [to]: moved } });
-  useSends.setState(({ sending: { [from]: going, ...sending } }) => ({
-    sending: going ? { ...sending, [to]: going } : sending,
-  }));
 });
 
 /** Không cửa sổ nào khác biết tới những luồng này, nên rời đi mà không hủy là chúng mở mãi. */
