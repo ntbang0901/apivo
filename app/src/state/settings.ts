@@ -6,6 +6,7 @@ import { setLanguage } from '@/i18n';
 import { platform } from '@/platform';
 import { onEngine } from './events';
 import { writeLater } from './later';
+import { changedFields, gather, type Patch, patched, settle } from './settingsPatch';
 import { applyTheme } from './theme';
 
 const SAVE_DELAY = 250;
@@ -30,40 +31,41 @@ export function useDefaultSettings(): AppSettings | null {
   return defaults;
 }
 
-/** Những mục người dùng đã đổi mà phần ruột chưa nhận. */
-const unsent: Partial<AppSettings> = {};
+/** Những ô người dùng đã đổi mà phần ruột chưa nhận. */
+const unsent: Patch = {};
 
 /** Có tin cài đặt vừa đổi tới trong lúc `unsent` còn che một phần bản đọc về. */
 let isBehind = false;
 
 /** Mỗi lượt đang đọc gom những mục người dùng đổi mà bản đọc về có thể chưa có. */
-const reading = new Set<Partial<AppSettings>>();
+const reading = new Set<Patch>();
 
 export async function loadSettings(): Promise<void> {
-  const since: Partial<AppSettings> = { ...unsent };
+  const since: Patch = { ...unsent };
   reading.add(since);
   try {
-    apply({ ...(await call('settings.get')), ...since });
+    apply(patched(await call('settings.get'), since));
   } finally {
     reading.delete(since);
   }
 }
 
 export function changeSettings(change: Partial<AppSettings>): void {
-  Object.assign(unsent, change);
-  for (const since of reading) Object.assign(since, change);
-  apply({ ...useSettings.getState(), ...change });
+  const now = useSettings.getState();
+  const fields = changedFields(now as unknown as Patch, change);
+  gather(unsent, fields);
+  for (const since of reading) gather(since, fields);
+  apply(patched(now, fields));
   writeLater(KEY, SAVE_DELAY, send);
 }
 
-/** Chỉ gửi mục đã đổi, không gửi cả bộ: bộ đang giữ có thể cũ hơn thứ cửa sổ khác vừa ghi. */
+/** Chỉ gửi ô đã đổi, không gửi cả bộ: bộ đang giữ có thể cũ hơn thứ cửa sổ khác vừa ghi. */
 async function send(): Promise<void> {
   const change = { ...unsent };
-  await call('settings.change', { change });
-  // Mục bị đổi tiếp trong lúc đang gửi thì còn phải gửi nữa.
-  for (const key of Object.keys(change) as (keyof AppSettings)[]) {
-    if (unsent[key] === change[key]) delete unsent[key];
-  }
+  if (!Object.keys(change).length) return;
+  await call('settings.change', { change: change as Partial<AppSettings> });
+  // Ô bị đổi tiếp trong lúc đang gửi thì còn phải gửi nữa.
+  settle(unsent, change);
   // Cửa sổ khác có thể đã ghi đè đúng mục này, không đọc lại thì hai cửa sổ khác nhau mãi.
   if (!isBehind || Object.keys(unsent).length) return;
   isBehind = false;

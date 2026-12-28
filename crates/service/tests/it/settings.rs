@@ -167,3 +167,39 @@ async fn a_theme_this_build_does_not_know_is_kept() {
     assert_eq!(kept["theme"], "dark");
     assert_eq!(kept["fixedTheme"], "cua-ban-sau");
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn changing_one_field_of_a_group_leaves_its_other_fields() {
+    let bench = Bench::new().await;
+    for change in [
+        json!({ "history": { "enabled": false } }),
+        json!({ "history": { "keep": 7 } }),
+        json!({ "send": { "maxRedirects": 3 } }),
+        json!({ "send": { "verifyTls": false } }),
+        json!({ "shortcuts": { "tab.close": "Mod+1" } }),
+        json!({ "shortcuts": { "tab.new": "Mod+2" } }),
+        json!({ "proxy": { "bypass": ["a.test", "b.test"] } }),
+        json!({ "proxy": { "bypass": ["c.test"] } }),
+    ] {
+        bench
+            .call("settings.change", json!({ "change": change }))
+            .await;
+    }
+    let saved = bench.call("settings.get", json!({})).await;
+    assert_eq!(saved["history"]["enabled"], false);
+    assert_eq!(saved["history"]["keep"], 7);
+    assert_eq!(saved["send"]["maxRedirects"], 3);
+    assert_eq!(saved["send"]["verifyTls"], false);
+    // Danh sách thì thay cả danh sách.
+    assert_eq!(saved["shortcuts"], json!({ "tab.new": "Mod+2" }));
+    assert_eq!(saved["proxy"]["bypass"], json!(["c.test"]));
+
+    let cleared = json!({ "change": { "send": { "maxRedirects": null } } });
+    bench.call("settings.change", cleared).await;
+    let saved = bench.call("settings.get", json!({})).await;
+    assert_eq!(
+        saved["send"]["maxRedirects"], 10,
+        "xóa một ô là về mặc định"
+    );
+    assert_eq!(saved["send"]["verifyTls"], false);
+}

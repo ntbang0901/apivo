@@ -103,3 +103,37 @@ test('hai cửa sổ đổi cùng một mục cùng lúc thì cuối cùng giố
   await written;
   await vi.waitFor(() => expect(useSettings.getState().zoom).toBe(150));
 });
+
+test('đổi một ô trong một nhóm thì chỉ gửi ô đó, để không đè ô cửa sổ khác vừa đổi', async () => {
+  const start = appSettings();
+  fakeEngine({ 'settings.get': () => start });
+  await loadSettings();
+  const engine = fakeEngine({ 'settings.get': () => start });
+  const { history, send, shortcuts } = useSettings.getState();
+  changeSettings({ history: { ...history, keep: 7 } });
+  changeSettings({ send: { ...send, maxRedirects: null, verifyTls: false } });
+  changeSettings({ shortcuts: { ...shortcuts, 'tab.close': 'Mod+1' } });
+  await writeNow();
+  expect(engine.paramsOf('settings.change')).toEqual([
+    {
+      change: {
+        history: { keep: 7 },
+        send: { maxRedirects: null, verifyTls: false },
+        shortcuts: { 'tab.close': 'Mod+1' },
+      },
+    },
+  ]);
+});
+
+test('bản đọc về trong lúc còn một ô chưa gửi vẫn nhận các ô khác cùng nhóm', async () => {
+  const start = appSettings();
+  fakeEngine({ 'settings.get': () => start });
+  await loadSettings();
+  const theirs = appSettings({ history: { ...start.history, enabled: false } });
+  const engine = fakeEngine({ 'settings.get': () => theirs });
+  changeSettings({ history: { ...useSettings.getState().history, keep: 7 } });
+  engine.emit({ type: 'settingsChanged' });
+  await vi.waitFor(() => expect(useSettings.getState().history.enabled).toBe(false));
+  expect(useSettings.getState().history.keep).toBe(7);
+  await writeNow();
+});

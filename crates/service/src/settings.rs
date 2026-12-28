@@ -3,11 +3,32 @@ use std::collections::BTreeMap;
 use s1post_local::Db;
 use s1post_store::{HttpChoice, SendSettings, UrlRules};
 use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value};
 use ts_rs::TS;
 
 use crate::{ApiError, domain::vault::VaultSettings};
 
 const KEY: &str = "settings";
+
+/// Danh sách theo tên, thay cả danh sách chứ không ghép từng mục.
+const WHOLE: [&str; 1] = ["shortcuts"];
+
+/// Ghép từng ô, xuống tới trong nhóm. `null` là bỏ ô đó để lấy lại mặc định.
+pub(crate) fn merge(into: &mut Map<String, Value>, change: Map<String, Value>) {
+    for (key, value) in change {
+        match (into.get_mut(&key), value) {
+            (Some(Value::Object(old)), Value::Object(new)) if !WHOLE.contains(&key.as_str()) => {
+                merge(old, new);
+            }
+            (_, Value::Null) => {
+                into.remove(&key);
+            }
+            (_, value) => {
+                into.insert(key, value);
+            }
+        }
+    }
+}
 
 /// Cài đặt của cả app. Mục nào thiếu trong bản đã lưu thì lấy giá trị mặc định.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
