@@ -185,6 +185,10 @@ export interface Creator {
   title: Text;
   icon: LucideIcon;
   order: number;
+  /** Tên ngắn của một loại request. Menu tạo mới gom những loại này vào mục Request. */
+  requestKind?: string;
+  /** Những từ khác cũng tìm ra mục này trong menu tạo mới. */
+  keywords?: string;
   /** Lệnh làm cùng việc này, để hiện phím tắt. */
   command?: string;
   run: () => unknown;

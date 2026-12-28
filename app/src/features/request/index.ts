@@ -161,6 +161,8 @@ export const request: Feature = {
       title: () => 'Request',
       icon: ArrowUpFromLine,
       order: 10,
+      requestKind: 'HTTP',
+      keywords: 'http rest api',
       command: 'request.new',
       run: () => startRequest(),
     },

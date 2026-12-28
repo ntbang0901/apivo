@@ -1,19 +1,25 @@
 import { ContextMenu as BaseContextMenu } from '@base-ui/react/context-menu';
 import { Menu as Base } from '@base-ui/react/menu';
+import clsx from 'clsx';
 import { Check, ChevronRight, type LucideIcon } from 'lucide-react';
 import {
+  type FocusEvent,
   type KeyboardEvent,
   type MouseEvent,
   type ReactElement,
   type ReactNode,
   useCallback,
+  useRef,
   useState,
 } from 'react';
+import { score } from '@/search/match';
 import { Kbd } from './Kbd';
 import styles from './Menu.module.css';
 
 export interface MenuAction {
   label: string;
+  /** Những từ khác cũng tìm ra mục này. */
+  keywords?: string | undefined;
   onSelect: () => void;
   icon?: LucideIcon | undefined;
   /** Phím tắt dạng `Mod+S`. */
@@ -45,11 +51,19 @@ export type MenuEntry = MenuAction | Submenu | Heading | '-' | false | null | un
 
 type Align = 'start' | 'center' | 'end';
 
+/** Ô tìm ở đầu menu. */
+interface Search {
+  placeholder: string;
+  /** Hiện khi không tìm thấy gì. */
+  nothing: string;
+}
+
 interface MenuProps {
   /** Hàm được gọi mỗi lần mở, để danh sách luôn mới. */
   items: MenuEntry[] | (() => MenuEntry[]);
   /** Nút mở menu. */
   children: ReactElement;
+  search?: Search;
   align?: Align;
   side?: 'top' | 'bottom' | 'left' | 'right';
   /** Chỉ cần khi có nơi khác cũng mở được menu này, ví dụ một phím tắt. */
@@ -57,13 +71,20 @@ interface MenuProps {
   onOpenChange?: (open: boolean) => void;
 }
 
-export function Menu({ items, children, align = 'start', side = 'bottom', ...control }: MenuProps) {
+export function Menu({
+  items,
+  children,
+  search,
+  align = 'start',
+  side = 'bottom',
+  ...control
+}: MenuProps) {
   return (
     <Base.Root {...control}>
       <Base.Trigger render={children as ReactElement<Record<string, unknown>>} />
       <Base.Portal>
         <Base.Positioner className={styles.positioner} sideOffset={4} align={align} side={side}>
-          <Popup items={items} />
+          <Popup items={items} search={search} />
         </Base.Positioner>
       </Base.Portal>
     </Base.Root>
@@ -126,6 +147,7 @@ export interface Point {
 
 interface MenuAtProps {
   items: MenuEntry[];
+  search?: Search;
   /** Chỗ vừa bấm chuột phải. */
   at: Point;
   onClose: () => void;
@@ -135,7 +157,7 @@ interface MenuAtProps {
  * Menu mở sẵn ở một chỗ, cho nơi chỉ thỉnh thoảng mới thay menu của hệ điều hành. `ContextMenu` thì
  * luôn chặn menu đó, kể cả khi không có mục nào để hiện.
  */
-export function MenuAt({ items, at, onClose }: MenuAtProps) {
+export function MenuAt({ items, search, at, onClose }: MenuAtProps) {
   const anchor = { getBoundingClientRect: () => new DOMRect(at.x, at.y, 0, 0) };
   return (
     <Base.Root open onOpenChange={(open) => !open && onClose()}>
@@ -147,17 +169,102 @@ export function MenuAt({ items, at, onClose }: MenuAtProps) {
           side="bottom"
           sideOffset={2}
         >
-          <Popup items={items} />
+          <Popup items={items} search={search} />
         </Base.Positioner>
       </Base.Portal>
     </Base.Root>
   );
 }
 
-function Popup({ items }: { items: MenuEntry[] | (() => MenuEntry[]) }) {
+interface PopupProps {
+  items: MenuEntry[] | (() => MenuEntry[]);
+  search?: Search | undefined;
+}
+
+function Popup({ items, search }: PopupProps) {
+  const entries = typeof items === 'function' ? items() : items;
+  if (search) return <Searchable items={entries} search={search} />;
   return (
     <Base.Popup className={styles.popup}>
-      <Entries items={typeof items === 'function' ? items() : items} />
+      <Entries items={entries} />
+    </Base.Popup>
+  );
+}
+
+/** Các mục khớp, mục khớp hơn đứng trước. Mục trong menu con hiện thẳng ra. */
+function matching(items: MenuEntry[], query: string): MenuEntry[] {
+  const actions = items.flatMap((entry) => {
+    if (!entry || entry === '-' || 'heading' in entry) return [];
+    return 'items' in entry ? (matching(entry.items, '') as MenuAction[]) : [entry];
+  });
+  if (!query) return actions;
+  return actions
+    .map((action) => ({ action, points: score(query, action.label, action.keywords) }))
+    .filter(({ points }) => points > 0)
+    .toSorted((a, b) => b.points - a.points)
+    .map(({ action }) => action);
+}
+
+/** Con trỏ gõ ở ô tìm từ lúc mở; mũi tên đi vào danh sách, gõ tiếp thì quay lại ô tìm. */
+function Searchable({ items, search }: { items: MenuEntry[]; search: Search }) {
+  const [query, setQuery] = useState('');
+  const box = useRef<HTMLInputElement>(null);
+  const wanted = query.trim();
+  const shown = wanted ? matching(items, wanted) : items;
+  const isSettled = useRef(false);
+  const settle = () => {
+    isSettled.current = true;
+  };
+  // Mở bằng phím thì thư viện đưa con trỏ tới mục đầu, sau khi ô tìm đã nhận nó.
+  const keepInBox = (event: FocusEvent) => {
+    if (!isSettled.current && event.target !== box.current) box.current?.focus();
+  };
+  const keys = (event: KeyboardEvent<HTMLElement>) => {
+    settle();
+    const { key, nativeEvent } = event;
+    const isText = key.length === 1 && !event.metaKey && !event.ctrlKey && !event.altKey;
+    if (event.target !== box.current) {
+      // Menu hiểu chữ gõ là nhảy tới mục bắt đầu bằng chữ đó; ở đây gõ là tìm tiếp.
+      if ((isText && key !== ' ') || key === 'Backspace') {
+        box.current?.focus();
+        event.stopPropagation();
+      }
+      return;
+    }
+    if (key === 'Escape' || key === 'Tab') return;
+    event.stopPropagation();
+    if (nativeEvent.isComposing) return;
+    // Mục đầu đã sáng sẵn, nên mũi tên xuống đi tới mục thứ hai.
+    const found = [...event.currentTarget.querySelectorAll<HTMLElement>('[role=menuitem]')];
+    const next = key === 'ArrowDown' ? (found[1] ?? found[0]) : key === 'ArrowUp' && found.at(-1);
+    if (next) next.focus();
+    else if (key === 'Enter') found[0]?.click();
+    if (next || key === 'Enter') event.preventDefault();
+  };
+  return (
+    <Base.Popup
+      className={clsx(styles.popup, styles.searchable)}
+      onKeyDownCapture={keys}
+      onFocusCapture={keepInBox}
+      onPointerMoveCapture={settle}
+    >
+      <input
+        ref={box}
+        // biome-ignore lint/a11y/noAutofocus: mở menu này là để gõ tìm
+        autoFocus
+        type="text"
+        className={styles.search}
+        placeholder={search.placeholder}
+        aria-label={search.placeholder}
+        spellCheck={false}
+        autoComplete="off"
+        value={query}
+        onChange={(event) => setQuery(event.target.value)}
+      />
+      <div className={styles.found}>
+        <Entries items={shown} />
+        {shown.length === 0 && <div className={styles.nothing}>{search.nothing}</div>}
+      </div>
     </Base.Popup>
   );
 }

@@ -1,4 +1,4 @@
-import { FolderOpen, FolderSync, House, Search, Settings, SquarePlus } from 'lucide-react';
+import { FolderOpen, FolderSync, House, Plus, Search, Settings, SquarePlus } from 'lucide-react';
 import { call } from '@/engine/client';
 import { t } from '@/i18n';
 import { docOf } from '@/state/docs';
@@ -14,6 +14,7 @@ import { GlobalsStatus } from './GlobalsStatus';
 import { ItemLabel, ItemTab } from './ItemTab';
 import { LayoutStatus } from './LayoutStatus';
 import { layoutCommands } from './layoutCommands';
+import { openNewMenu } from './NewMenu';
 import type { Command, Feature } from './registry';
 import { HOME, HomeLabel, StartPage } from './StartPage';
 import { save, saveAs } from './saving';
@@ -46,6 +47,14 @@ async function saveAll(): Promise<void> {
 }
 
 const commands: Command[] = [
+  {
+    id: 'app.new',
+    title: () => t('Tạo mới…'),
+    shortcut: 'Mod+N',
+    icon: Plus,
+    menu: ['file', 90],
+    run: openNewMenu,
+  },
   {
     id: 'app.search',
     title: () => t('Tìm nhanh'),

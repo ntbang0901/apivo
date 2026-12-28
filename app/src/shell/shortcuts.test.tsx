@@ -44,6 +44,13 @@ describe('phím tắt', () => {
   });
   const own = () => useSettings.getState().shortcuts;
 
+  it('phím gốc nhường cho lệnh mà người dùng đã gán phím đó', () => {
+    useSettings.setState({ shortcuts: { plain: 'Mod+S' } });
+    expect(assignedTo(plain)).toBe('Mod+S');
+    expect(assignedTo(save)).toBeUndefined();
+    expect(commandFor('Mod+S')?.id).toBe('plain');
+  });
+
   it('đọc được tổ hợp phím dù Option và Shift làm đổi ký tự', () => {
     const press = (some: Partial<KeyboardEvent>) =>
       pressedKeys(

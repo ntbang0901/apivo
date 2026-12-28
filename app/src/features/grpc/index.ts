@@ -77,6 +77,7 @@ export const grpc: Feature = {
       title: () => t('Request gRPC'),
       icon: Network,
       order: 11,
+      requestKind: 'gRPC',
       command: 'grpc.new',
       run: () => startGrpc(),
     },

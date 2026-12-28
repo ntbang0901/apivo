@@ -10,7 +10,8 @@ import { keepTab, type TabData, tabsetOf, togglePin } from '@/state/tabs';
 import { IconButton } from '@/ui/Button';
 import { ContextMenu, type MenuEntry } from '@/ui/Menu';
 import { Tooltip } from '@/ui/Tooltip';
-import { contributions, findCommand, runCommand } from './registry';
+import { creatorEntries } from './creators';
+import { findCommand, runCommand } from './registry';
 import { shortcutOf, useShortcut } from './shortcuts';
 import styles from './TabHandle.module.css';
 import { TabLabel } from './TabLabel';
@@ -180,15 +181,7 @@ export function NewTabButton() {
 }
 
 const newEntries = (): MenuEntry[] => [
-  ...contributions('creators').map(({ title, icon, command, run }) => {
-    const known = command ? findCommand(command) : undefined;
-    return {
-      label: title(),
-      icon,
-      shortcut: known && shortcutOf(known),
-      onSelect: () => void run(),
-    };
-  }),
+  ...creatorEntries(),
   '-',
   { label: t('Mở lại tab vừa đóng'), onSelect: () => runCommand('tab.reopen') },
 ];

@@ -42,9 +42,19 @@ function keyName({ key, code }: Pressed): string | null {
   return NAMES[key] ?? key;
 }
 
+/** Người dùng đã đưa phím gốc của lệnh này cho lệnh khác thì lệnh này không còn phím nào. */
+function keysOf(
+  { id, shortcut }: Command,
+  chosen: Record<string, string> | undefined,
+): string | undefined {
+  if (chosen?.[id] !== undefined) return chosen[id];
+  const isTaken = !!shortcut && Object.values(chosen ?? {}).includes(shortcut);
+  return isTaken ? undefined : shortcut;
+}
+
 /** Phím đã gán cho lệnh, kể cả lúc người dùng đang tắt mọi phím tắt. */
 export function assignedTo(command: Command): string | undefined {
-  return useSettings.getState().shortcuts?.[command.id] ?? command.shortcut;
+  return keysOf(command, useSettings.getState().shortcuts);
 }
 
 /** Phím đang chạy được lệnh này. */
@@ -53,10 +63,10 @@ export function shortcutOf(command: Command): string | undefined {
 }
 
 export function useShortcut(id: string): string | undefined {
-  const own = useSettings(({ shortcuts }) => shortcuts?.[id]);
+  const chosen = useSettings(({ shortcuts }) => shortcuts);
   const isOff = useSettings(({ shortcutsOn }) => shortcutsOn === false);
   const command = contributions('commands').find((command) => command.id === id);
-  return (!isOff && (own ?? command?.shortcut)) || undefined;
+  return (!isOff && command && keysOf(command, chosen)) || undefined;
 }
 
 export function commandFor(keys: string): Command | undefined {

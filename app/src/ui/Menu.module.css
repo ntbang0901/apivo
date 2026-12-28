@@ -24,6 +24,40 @@
   outline: none;
 }
 
+.searchable {
+  display: flex;
+  flex-direction: column;
+  width: 216px;
+  padding: 0;
+  overflow: hidden;
+}
+
+.search {
+  flex: none;
+  height: 28px;
+  margin: 6px 6px 0;
+  padding: 0 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  outline: none;
+}
+
+.search:focus {
+  border-color: var(--text-3);
+}
+
+.found {
+  min-height: 0;
+  padding: 6px;
+  overflow-y: auto;
+}
+
+.nothing {
+  padding: 4px 6px;
+  color: var(--text-3);
+}
+
 .item {
   display: flex;
   align-items: center;
@@ -42,6 +76,15 @@
 .item[data-highlighted],
 .item[data-popup-open] {
   outline: none;
+  background: var(--hover);
+}
+
+/* Con trỏ còn ở ô tìm thì mục đầu sáng lên, vì Enter sẽ chọn nó. */
+.search:focus + .found .item {
+  background: transparent;
+}
+
+.search:focus + .found .item:first-child {
   background: var(--hover);
 }
 
