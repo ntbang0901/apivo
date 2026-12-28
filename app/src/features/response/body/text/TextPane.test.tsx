@@ -78,6 +78,21 @@ test('gắn lại thì chữ, con trỏ và đoạn gập có ngay, không đọ
   expect(engine.paramsOf('response.part')).toHaveLength(2);
 });
 
+test('chưa ai đặt con trỏ thì dựng lại cũng không báo con trỏ đang ở đâu', async () => {
+  const { made } = served('chỉ đọc');
+  const text = made();
+  const first = show(text);
+  await waitFor(() => expect(first.ready).toHaveBeenCalled());
+  first.unmount();
+  for (const again of [text, made()]) {
+    const onPlace = vi.fn();
+    const next = show(again, onPlace);
+    await waitFor(() => expect(next.ready).toHaveBeenCalled());
+    expect(onPlace).not.toHaveBeenCalled();
+    next.unmount();
+  }
+});
+
 test('chữ đã bỏ khỏi bộ nhớ thì đọc lại rồi vẫn về đúng con trỏ và đoạn gập', async () => {
   const { engine, made, whole } = served('đọc lại');
   const first = show(made());

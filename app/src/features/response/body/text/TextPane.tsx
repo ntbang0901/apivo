@@ -43,8 +43,11 @@ interface Props {
 /** Chỉ nhớ chỗ đang đọc. Chữ lấy lại từ `BodyText`, để không có bản nào sống lâu hơn body. */
 interface Saved {
   poured: number;
-  /** Chỗ đang bôi đen, hoặc chỉ là con trỏ. */
-  selection: { anchor: number; head: number };
+  /**
+   * Chỗ đang bôi đen, hoặc chỉ là con trỏ. `null` khi chưa ai đặt con trỏ, để dựng lại không tự hiện
+   * đường dẫn ở chân body.
+   */
+  selection: { anchor: number; head: number } | null;
   folds: ReturnType<EditorState['field']>;
   scroll: StateEffect<unknown>;
 }
@@ -66,6 +69,8 @@ export function TextPane(props: Props) {
   const box = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
   const poured = useRef(0);
+  /** Đã có con trỏ đặt trong chữ. */
+  const isPlaced = useRef(false);
   /** Chỗ đọc đã nhớ, đợi chữ đổ vào đủ rồi mới đặt lại được. */
   const pending = useRef<Saved | null>(null);
   const latest = useRef(props);
@@ -94,7 +99,7 @@ export function TextPane(props: Props) {
     ];
     const state = EditorState.create({
       doc: typeof first === 'string' ? first : '',
-      ...(back ? { selection: back.selection } : {}),
+      ...(back?.selection ? { selection: back.selection } : {}),
       extensions,
     });
     const next = new EditorView({
@@ -102,16 +107,22 @@ export function TextPane(props: Props) {
       state,
       ...(back ? { scrollTo: back.scroll } : {}),
     });
-    next.dispatch({ effects: callbacks.reconfigure(listeners(latest)) });
+    next.dispatch({ effects: callbacks.reconfigure(listeners(latest, isPlaced)) });
     // Đặt lại đúng con trỏ cũ, chỉ để nơi nghe biết nó đang ở đâu.
-    if (back) {
-      next.dispatch({ selection: next.state.selection });
-      settleNow(next);
-    }
+    if (back?.selection) next.dispatch({ selection: next.state.selection });
+    if (back) settleNow(next);
     view.current = next;
     return () => {
       // Chưa kịp về chỗ cũ thì chỗ đang đứng không đáng nhớ.
-      if (!pending.current) keep(text.key, next, poured.current, scrolled.of(next));
+      if (!pending.current) {
+        const { anchor, head } = next.state.selection.main;
+        keep(text.key, {
+          poured: poured.current,
+          selection: isPlaced.current ? { anchor, head } : null,
+          folds: next.state.field(foldState, false),
+          scroll: scrolled.of(next),
+        });
+      }
       next.destroy();
       view.current = null;
     };
@@ -196,10 +207,11 @@ export function TextPane(props: Props) {
   );
 }
 
-function listeners(latest: { current: Props }) {
+function listeners(latest: { current: Props }, isPlaced: { current: boolean }) {
   return [
     EditorView.updateListener.of(({ selectionSet, state }) => {
       if (!selectionSet) return;
+      isPlaced.current = true;
       const { head } = state.selection.main;
       const line = state.doc.lineAt(head);
       latest.current.onPlace({ line: line.number, column: head - line.from });
@@ -242,22 +254,16 @@ function goBack(view: EditorView, { selection, folds, scroll }: Saved): void {
   (folds as DecorationSet | undefined)?.between(0, view.state.doc.length, (from, to) => {
     found.push(foldEffect.of({ from, to }));
   });
-  view.dispatch({ selection, effects: found });
+  view.dispatch({ ...(selection ? { selection } : {}), effects: found });
   settleNow(view);
 }
 
 /** Hỏi một vị trí thì khung phải đo và cuộn ngay, thay vì đợi khung hình sau mới nhảy tới chỗ cũ. */
 const settleNow = (view: EditorView) => void view.elementAtHeight(0);
 
-function keep(key: string, view: EditorView, poured: number, scroll: Saved['scroll']): void {
-  const { anchor, head } = view.state.selection.main;
+function keep(key: string, place: Saved): void {
   saved.delete(key);
-  saved.set(key, {
-    poured,
-    selection: { anchor, head },
-    folds: view.state.field(foldState, false),
-    scroll,
-  });
+  saved.set(key, place);
   const [oldest] = saved.keys();
   if (saved.size > KEPT && oldest !== undefined) saved.delete(oldest);
 }
