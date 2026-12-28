@@ -9,266 +9,267 @@ fn check(cases: &[(&str, &str, Act, On, &str)]) {
         .iter()
         .filter_map(|&(what, key, act, on, want)| {
             let got = ask(&db, key, act, on);
-            (got != want).then(|| format!("{what}: {got}, cần {want}"))
+            (got != want).then(|| format!("{what}: {got}, want {want}"))
         })
         .collect();
     assert!(wrong.is_empty(), "{wrong:#?}");
 }
 
-/// Vai trò trên workspace.
+/// Roles on a workspace.
 #[test]
 fn roles_on_a_workspace() {
     check(&[
         (
-            "Developer xem request ở workspace cả team",
+            "a Developer views a request in a team-wide workspace",
             "em",
             Act::Read,
-            On::Item("chung", "r1"),
-            "được",
+            On::Item("shared", "r1"),
+            "ok",
         ),
         (
-            "Developer sửa request đó",
+            "a Developer edits that request",
             "em",
             Act::Edit,
-            On::Item("chung", "r1"),
+            On::Item("shared", "r1"),
             "403",
         ),
         (
-            "Editor sửa",
+            "an Editor edits",
             "chi",
             Act::Edit,
-            On::Item("chung", "r1"),
-            "được",
+            On::Item("shared", "r1"),
+            "ok",
         ),
         (
-            "Editor đổi cài đặt workspace",
+            "an Editor changes workspace settings",
             "chi",
             Act::Settings,
-            On::Workspace("chung"),
+            On::Workspace("shared"),
             "403",
         ),
         (
-            "Workspace Admin thêm người",
+            "a Workspace Admin adds people",
             "dung",
             Act::Members,
-            On::Workspace("chung"),
-            "được",
+            On::Workspace("shared"),
+            "ok",
         ),
         (
-            "Developer xem workspace kín cùng team",
+            "a Developer views a private workspace of the same team",
             "em",
             Act::Read,
-            On::Item("kin", "c1"),
+            On::Item("private", "c1"),
             "404",
         ),
         (
-            "ID không có",
+            "an ID that does not exist",
             "em",
             Act::Read,
-            On::Item("kin", "khong-co"),
+            On::Item("private", "missing"),
             "404",
         ),
         (
-            "Người team khác",
+            "someone from another team",
             "tm",
             Act::Read,
-            On::Item("chung", "r1"),
+            On::Item("shared", "r1"),
             "404",
         ),
     ]);
 }
 
-/// Vai trò trên từng phần tử.
+/// Roles on single items.
 #[test]
 fn roles_on_single_items() {
     check(&[
         (
-            "Viewer có Editor riêng ở c1 sửa request nằm sâu trong c1",
+            "a Viewer with their own Editor role on c1 edits a request deep inside c1",
             "giang",
             Act::Edit,
-            On::Item("chung", "r1"),
-            "được",
+            On::Item("shared", "r1"),
+            "ok",
         ),
         (
-            "Người đó sửa collection bên cạnh",
+            "that person edits the collection next to it",
             "giang",
             Act::Edit,
-            On::Item("chung", "c2"),
+            On::Item("shared", "c2"),
             "403",
         ),
         (
-            "Người đó tạo collection mới trong workspace",
+            "that person creates a new collection in the workspace",
             "giang",
             Act::Create,
-            On::Workspace("chung"),
+            On::Workspace("shared"),
             "403",
         ),
         (
-            "Editor c1 ở workspace chung, mở c1 trùng ID ở workspace kín",
+            "an Editor of c1 in the shared workspace opens the c1 with the same ID in the private \
+                one",
             "giang",
             Act::Read,
-            On::Item("kin", "c1"),
+            On::Item("private", "c1"),
             "404",
         ),
         (
-            "Qua group: sửa mock",
-            "nhieu",
+            "through a group: edit a mock",
+            "multi",
             Act::Edit,
-            On::Item("chung", "m1"),
-            "được",
+            On::Item("shared", "m1"),
+            "ok",
         ),
         (
-            "Qua group thứ hai: tạm dừng monitor",
-            "nhieu",
+            "through a second group: pause a monitor",
+            "multi",
             Act::Edit,
-            On::Item("chung", "mon1"),
-            "được",
+            On::Item("shared", "mon1"),
+            "ok",
         ),
         (
-            "Qua group: spec không được cấp",
-            "nhieu",
+            "through a group: a spec that was not granted",
+            "multi",
             Act::Edit,
-            On::Item("chung", "s1"),
+            On::Item("shared", "s1"),
             "403",
         ),
         (
-            "Group manager sửa thành viên group của mình",
+            "a Group manager edits their group's members",
             "hoa",
             Act::Groups,
             On::Crowd("g-qa"),
-            "được",
+            "ok",
         ),
         (
-            "Group manager sửa group khác",
+            "a Group manager edits another group",
             "hoa",
             Act::Groups,
             On::Crowd("g-dev"),
             "403",
         ),
         (
-            "Runner của flow chạy được",
+            "a Runner of a flow can run it",
             "flow",
             Act::Run,
-            On::Item("chung", "fl1"),
-            "được",
+            On::Item("shared", "fl1"),
+            "ok",
         ),
         (
-            "Runner của flow không đọc được nội dung",
+            "a Runner of a flow cannot read its content",
             "flow",
             Act::Read,
-            On::Item("chung", "fl1"),
+            On::Item("shared", "fl1"),
             "403",
         ),
         (
-            "Quản lý một folder của danh mục riêng",
+            "managing one folder of a separate catalog",
             "net",
             Act::Catalog,
-            On::Item("kin", "nf"),
-            "được",
+            On::Item("private", "nf"),
+            "ok",
         ),
         (
-            "Người đó với phần còn lại của workspace",
+            "that person on the rest of the workspace",
             "net",
             Act::Read,
-            On::Item("kin", "c9"),
+            On::Item("private", "c9"),
             "404",
         ),
     ]);
 }
 
-/// Quản trị.
+/// Administration.
 #[test]
 fn administration() {
     check(&[
         (
-            "Super Admin đọc workspace kín",
+            "a Super Admin reads a private workspace",
             "an",
             Act::Read,
-            On::Item("kin", "c1"),
-            "được",
+            On::Item("private", "c1"),
+            "ok",
         ),
         (
-            "Admin của team thêm thành viên",
+            "a team Admin adds a member",
             "binh",
             Act::TeamMembers,
             On::Team("t1"),
-            "được",
+            "ok",
         ),
         (
-            "Admin của team đọc workspace kín",
+            "a team Admin reads a private workspace",
             "binh",
             Act::Read,
-            On::Item("kin", "c1"),
+            On::Item("private", "c1"),
             "404",
         ),
         (
-            "Admin của team giao lại workspace kín khi chủ nghỉ",
+            "a team Admin hands over a private workspace when its owner leaves",
             "binh",
             Act::Members,
-            On::Workspace("kin"),
-            "được",
+            On::Workspace("private"),
+            "ok",
         ),
         (
-            "Admin team này với team khác",
+            "an Admin of one team on another team",
             "binh",
             Act::TeamMembers,
             On::Team("t2"),
             "404",
         ),
         (
-            "Organization Manager đọc workspace của team trong tổ chức",
+            "an Organization Manager reads a workspace of a team in the organization",
             "om",
             Act::Edit,
-            On::Item("kin", "c1"),
-            "được",
+            On::Item("private", "c1"),
+            "ok",
         ),
         (
-            "Organization Manager với team ngoài tổ chức",
+            "an Organization Manager on a team outside the organization",
             "om",
             Act::TeamMembers,
             On::Team("t3"),
             "404",
         ),
         (
-            "Organization Manager đổi cài đặt server",
+            "an Organization Manager changes server settings",
             "om",
             Act::ServerSettings,
             On::Server,
             "404",
         ),
         (
-            "Team Manager t2 sửa kho",
+            "the t2 Team Manager edits the second team's collection",
             "tm",
             Act::Edit,
-            On::Item("kho", "k1"),
-            "được",
+            On::Item("second", "k1"),
+            "ok",
         ),
         (
-            "Billing xem hóa đơn",
+            "Billing views invoices",
             "bill",
             Act::Billing,
             On::Team("t1"),
-            "được",
+            "ok",
         ),
         (
-            "Billing thêm thành viên",
+            "Billing adds a member",
             "bill",
             Act::TeamMembers,
             On::Team("t1"),
             "403",
         ),
         (
-            "Community Manager duyệt workspace công khai",
+            "a Community Manager approves a public workspace",
             "cm",
             Act::ApprovePublic,
-            On::Workspace("mo"),
-            "được",
+            On::Workspace("public"),
+            "ok",
         ),
         (
-            "Community Manager sửa workspace kín",
+            "a Community Manager edits a private workspace",
             "cm",
             Act::Edit,
-            On::Item("kin", "c1"),
+            On::Item("private", "c1"),
             "404",
         ),
     ]);
@@ -279,334 +280,346 @@ fn administration() {
 fn secrets() {
     check(&[
         (
-            "Workspace Editor đọc giá trị secret chung",
+            "a Workspace Editor reads the value of a shared secret",
             "chi",
             Act::RevealSecret,
-            On::Item("chung", "bi-mat"),
+            On::Item("shared", "team-key"),
             "403",
         ),
         (
-            "Người được chia: dùng",
+            "someone it is shared with: use",
             "hoa",
             Act::UseSecret,
-            On::Item("chung", "bi-mat"),
-            "được",
+            On::Item("shared", "team-key"),
+            "ok",
         ),
         (
-            "Người được chia: xem giá trị",
+            "someone it is shared with: reveal the value",
             "hoa",
             Act::RevealSecret,
-            On::Item("chung", "bi-mat"),
+            On::Item("shared", "team-key"),
             "403",
         ),
         (
-            "Security Manager xem giá trị",
+            "a Security Manager reveals the value",
             "sec",
             Act::RevealSecret,
-            On::Item("chung", "bi-mat"),
-            "được",
+            On::Item("shared", "team-key"),
+            "ok",
         ),
         (
-            "Chủ secret riêng",
+            "the owner of a personal secret",
             "em",
             Act::RevealSecret,
-            On::Item("chung", "rieng-em"),
-            "được",
+            On::Item("shared", "em-key"),
+            "ok",
         ),
         (
-            "Workspace công khai không kèm secret",
+            "a public workspace does not include secrets",
             "",
             Act::UseSecret,
-            On::Item("mo", "xs"),
+            On::Item("public", "xs"),
             "403",
         ),
     ]);
 }
 
-/// Khách, đối tác, người lạ.
+/// Guests, partners, strangers.
 #[test]
 fn guests_partners_and_strangers() {
     check(&[
         (
-            "Khách xem collection được mời",
-            "khach",
+            "a Guest views the collection they were invited to",
+            "guest",
             Act::Read,
-            On::Item("chung", "r1"),
-            "được",
+            On::Item("shared", "r1"),
+            "ok",
         ),
         (
-            "Khách xem collection bên cạnh",
-            "khach",
+            "a Guest views the collection next to it",
+            "guest",
             Act::Read,
-            On::Item("chung", "r2"),
+            On::Item("shared", "r2"),
             "404",
         ),
         (
-            "Khách xem workspace (tên, thành viên)",
-            "khach",
+            "a Guest views the workspace (name, members)",
+            "guest",
             Act::See,
-            On::Workspace("chung"),
+            On::Workspace("shared"),
             "404",
         ),
         (
-            "Khách sửa",
-            "khach",
+            "a Guest edits",
+            "guest",
             Act::Edit,
-            On::Item("chung", "r1"),
+            On::Item("shared", "r1"),
             "403",
         ),
         (
-            "Khách ở team đã cấm khách",
-            "khach",
+            "a Guest in a team that blocks guests",
+            "guest",
             Act::Read,
-            On::Item("chat", "h1"),
+            On::Item("strict", "h1"),
             "404",
         ),
         (
-            "Partner Editor sửa",
+            "a Partner Editor edits",
             "dt1",
             Act::Edit,
-            On::Item("doitac", "p1"),
-            "được",
+            On::Item("partners", "p1"),
+            "ok",
         ),
         (
-            "Partner Editor đưa monitor lên server",
+            "a Partner Editor deploys a monitor to the server",
             "dt1",
             Act::Deploy,
-            On::Item("doitac", "p1"),
+            On::Item("partners", "p1"),
             "403",
         ),
         (
-            "Partner xem workspace khác của team dù team được mở",
+            "a Partner views another team workspace even though the team is open",
             "dt1",
             Act::Read,
-            On::Item("chung", "r1"),
+            On::Item("shared", "r1"),
             "404",
         ),
         (
-            "Partner Lead mời thêm người",
+            "a Partner Lead invites more people",
             "lead",
             Act::Members,
-            On::Workspace("doitac"),
-            "được",
+            On::Workspace("partners"),
+            "ok",
         ),
         (
-            "Developer thường tự vào Partner Workspace để 'cả team'",
+            "a regular Developer joins a Partner Workspace set to the whole team",
             "em",
             Act::Read,
-            On::Item("doitac", "p1"),
+            On::Item("partners", "p1"),
             "404",
         ),
         (
             "Partner Manager",
             "pm",
             Act::Members,
-            On::Workspace("doitac"),
-            "được",
+            On::Workspace("partners"),
+            "ok",
         ),
         (
-            "Người lạ đọc workspace công khai",
+            "a stranger reads a public workspace",
             "",
             Act::Read,
-            On::Item("mo", "x1"),
-            "được",
+            On::Item("public", "x1"),
+            "ok",
         ),
         (
-            "Người lạ chạy request từ server",
+            "a stranger runs a request from the server",
             "",
             Act::Run,
-            On::Item("mo", "x1"),
+            On::Item("public", "x1"),
             "403",
         ),
-        ("Người lạ sửa", "", Act::Edit, On::Item("mo", "x1"), "403"),
         (
-            "Người lạ với workspace thường",
+            "a stranger edits",
+            "",
+            Act::Edit,
+            On::Item("public", "x1"),
+            "403",
+        ),
+        (
+            "a stranger on a normal workspace",
             "",
             Act::See,
-            On::Workspace("chung"),
+            On::Workspace("shared"),
             "404",
         ),
     ]);
 }
 
-/// Khóa, tài khoản dịch vụ, người nghỉ việc.
+/// Keys, service accounts, people who left.
 #[test]
 fn keys_service_accounts_and_leavers() {
     check(&[
-        ("CI sửa", "k-ci", Act::Edit, On::Item("chung", "r1"), "được"),
         (
-            "CI cùng tài khoản, khóa chỉ đọc",
-            "k-ci-doc",
+            "CI edits",
+            "k-ci",
             Act::Edit,
-            On::Item("chung", "r1"),
+            On::Item("shared", "r1"),
+            "ok",
+        ),
+        (
+            "CI, same account, read-only key",
+            "k-ci-read",
+            Act::Edit,
+            On::Item("shared", "r1"),
             "403",
         ),
         (
-            "CI ra ngoài workspace của nó",
+            "CI outside its workspace",
             "k-ci",
             Act::Read,
-            On::Item("kin", "c1"),
+            On::Item("private", "c1"),
             "404",
         ),
         (
-            "Khóa chỉ đọc một collection",
+            "a read-only key for one collection",
             "k-link",
             Act::Read,
-            On::Item("chung", "r1"),
-            "được",
+            On::Item("shared", "r1"),
+            "ok",
         ),
         (
-            "Khóa đó đọc collection khác",
+            "that key reads another collection",
             "k-link",
             Act::Read,
-            On::Item("chung", "c2"),
+            On::Item("shared", "c2"),
             "404",
         ),
         (
-            "Khóa đó đọc c1 trùng ID ở workspace kín",
+            "that key reads the c1 with the same ID in the private workspace",
             "k-link",
             Act::Read,
-            On::Item("kin", "c1"),
+            On::Item("private", "c1"),
             "404",
         ),
         (
-            "Khóa hẹp của Super Admin không mở rộng ra",
+            "a Super Admin's narrow key does not widen",
             "k-an-c1",
             Act::Read,
-            On::Item("kin", "c1"),
+            On::Item("private", "c1"),
             "404",
         ),
         (
-            "Khóa hẹp của Super Admin không sửa được",
+            "a Super Admin's narrow key cannot edit",
             "k-an-c1",
             Act::Edit,
-            On::Item("chung", "c1"),
+            On::Item("shared", "c1"),
             "403",
         ),
         (
-            "Khóa chỉ chạy",
-            "k-chay",
+            "a run-only key",
+            "k-run",
             Act::Run,
-            On::Item("chung", "r1"),
-            "được",
+            On::Item("shared", "r1"),
+            "ok",
         ),
         (
-            "Khóa hết hạn",
-            "k-het",
+            "an expired key",
+            "k-expired",
             Act::Read,
-            On::Item("chung", "r1"),
+            On::Item("shared", "r1"),
             "401",
         ),
         (
-            "Khóa có giới hạn bản này chưa biết",
-            "k-la",
+            "a key with a limit this version does not know",
+            "k-unknown",
             Act::Read,
-            On::Item("chung", "r1"),
+            On::Item("shared", "r1"),
             "404",
         ),
         (
-            "Khóa có giới hạn không đọc được",
-            "k-rac",
+            "a key with unreadable limits",
+            "k-junk",
             Act::Read,
-            On::Item("chung", "r1"),
+            On::Item("shared", "r1"),
             "401",
         ),
         (
-            "Người đã nghỉ, phiên cũ",
-            "nghi",
+            "someone who has left, old session",
+            "removed",
             Act::Read,
-            On::Item("chung", "r1"),
+            On::Item("shared", "r1"),
             "401",
         ),
         (
-            "Người bị khóa",
-            "khoa",
+            "a locked account",
+            "locked",
             Act::Read,
-            On::Item("chung", "r1"),
+            On::Item("shared", "r1"),
             "401",
         ),
         (
-            "Vai trò có hạn đã hết",
-            "het",
+            "an expired time-limited role",
+            "expired",
             Act::Read,
-            On::Item("kin", "c1"),
+            On::Item("private", "c1"),
             "404",
         ),
         (
-            "Vai trò lạ trong bảng không cho gì",
+            "an unknown role in the table grants nothing",
             "chi",
             Act::Read,
-            On::Item("chat", "h1"),
+            On::Item("strict", "h1"),
             "404",
         ),
     ]);
 }
 
-/// Quy định của team.
+/// Team rules.
 #[test]
 fn team_rules() {
     check(&[
         (
-            "Team đóng băng: đọc",
+            "frozen team: read",
             "chi",
             Act::Read,
-            On::Item("lanh", "l1"),
-            "được",
+            On::Item("frozen", "l1"),
+            "ok",
         ),
         (
-            "Team đóng băng: xuất dữ liệu ra",
+            "frozen team: export data",
             "chi",
             Act::Export,
-            On::Item("lanh", "l1"),
-            "được",
+            On::Item("frozen", "l1"),
+            "ok",
         ),
         (
-            "Team đóng băng: sửa",
+            "frozen team: edit",
             "chi",
             Act::Edit,
-            On::Item("lanh", "l1"),
+            On::Item("frozen", "l1"),
             "403",
         ),
         (
-            "Cấm xuất: Editor xuất",
+            "export blocked: an Editor exports",
             "dung",
             Act::Export,
-            On::Item("chat", "h1"),
+            On::Item("strict", "h1"),
             "403",
         ),
         (
-            "Quy định không đọc được thì theo bản chặt nhất",
+            "unreadable rules fall back to the strictest",
             "giang",
             Act::Export,
-            On::Item("hong", "z1"),
+            On::Item("broken", "z1"),
             "403",
         ),
     ]);
 }
 
-/// Robot của monitor.
+/// A monitor's robot.
 #[test]
 fn monitor_robots() {
     check(&[
         (
-            "Robot đọc collection được giao",
+            "the Robot reads the collection it was given",
             "k-robot",
             Act::Read,
-            On::Item("chung", "r1"),
-            "được",
+            On::Item("shared", "r1"),
+            "ok",
         ),
         (
-            "Robot đọc collection khác cùng workspace",
+            "the Robot reads another collection in the same workspace",
             "k-robot",
             Act::Read,
-            On::Item("chung", "c2"),
+            On::Item("shared", "c2"),
             "404",
         ),
         (
-            "Robot sửa",
+            "the Robot edits",
             "k-robot",
             Act::Edit,
-            On::Item("chung", "r1"),
+            On::Item("shared", "r1"),
             "403",
         ),
     ]);
@@ -618,7 +631,11 @@ fn partners_of_different_companies_do_not_see_each_other() {
     let access = Access { db: &db, now: NOW };
     let names = |key: &str| {
         let who = access.identify(key.as_bytes()).unwrap();
-        let mut list: Vec<_> = access.people(&who, "doitac").unwrap().into_iter().collect();
+        let mut list: Vec<_> = access
+            .people(&who, "partners")
+            .unwrap()
+            .into_iter()
+            .collect();
         list.sort();
         list.join(",")
     };
@@ -634,95 +651,95 @@ fn nobody_gives_more_than_they_have() {
     key(&db, "k-ci-ghi", "ci", r#"{"acts":"write"}"#, None);
     let cases = [
         (
-            "Editor của c1 mời khách xem c1",
+            "an Editor of c1 invites a guest to view c1",
             "giang",
-            "khach",
+            "guest",
             "root",
-            "chung",
+            "shared",
             "c1",
             "viewer",
             None,
             "Ok(false)",
         ),
         (
-            "Editor của c1 mời vào cả workspace",
+            "an Editor of c1 invites into the whole workspace",
             "giang",
             "em",
             "workspace",
-            "chung",
+            "shared",
             "",
             "editor",
             None,
             "Err(Denied(Forbidden))",
         ),
         (
-            "Khách mời thêm khách",
-            "khach",
+            "a guest invites another guest",
+            "guest",
             "em",
             "root",
-            "chung",
+            "shared",
             "c1",
             "viewer",
             None,
             "Err(Denied(Forbidden))",
         ),
         (
-            "Partner Lead mời người công ty mình",
+            "a Partner Lead invites someone from their own company",
             "lead",
             "dt2",
             "workspace",
-            "doitac",
+            "partners",
             "",
             "partnerViewer",
             Some("acme"),
             "Ok(false)",
         ),
         (
-            "Partner Lead mời dưới tên công ty khác",
+            "a Partner Lead invites under another company's name",
             "lead",
             "dt3",
             "workspace",
-            "doitac",
+            "partners",
             "",
             "partnerViewer",
             Some("beta"),
             "Err(OtherParty)",
         ),
         (
-            "Partner Lead cho quyền sửa, thứ mình không có",
+            "a Partner Lead gives edit rights, which they do not have",
             "lead",
             "lead",
             "workspace",
-            "doitac",
+            "partners",
             "",
             "partnerEditor",
             Some("acme"),
             "Err(MoreThanYours)",
         ),
         (
-            "Partner Lead tự lên Workspace Admin",
+            "a Partner Lead makes themselves Workspace Admin",
             "lead",
             "lead",
             "workspace",
-            "doitac",
+            "partners",
             "",
             "admin",
             Some("acme"),
             "Err(MoreThanYours)",
         ),
         (
-            "Cho vai trò đối tác trong workspace nội bộ",
+            "giving a partner role in an internal workspace",
             "dung",
             "dt1",
             "workspace",
-            "chung",
+            "shared",
             "",
             "partnerEditor",
             None,
             "Err(NoSuchRole)",
         ),
         (
-            "Admin tự làm Security Manager",
+            "an Admin makes themselves Security Manager",
             "binh",
             "binh",
             "team",
@@ -733,7 +750,7 @@ fn nobody_gives_more_than_they_have() {
             "Err(Denied(Forbidden))",
         ),
         (
-            "Admin tự làm Super Admin",
+            "an Admin makes themselves Super Admin",
             "binh",
             "binh",
             "server",
@@ -744,22 +761,22 @@ fn nobody_gives_more_than_they_have() {
             "Err(Denied(Hidden))",
         ),
         (
-            "Admin giao workspace kín cho người khác: được, có dấu riêng",
+            "an Admin gives a private workspace to someone else: allowed, and marked",
             "binh",
             "chi",
             "workspace",
-            "kin",
+            "private",
             "",
             "admin",
             None,
             "Ok(true)",
         ),
         (
-            "Khóa ghi của CI mời người",
+            "a CI write key invites people",
             "k-ci-ghi",
             "em",
             "root",
-            "chung",
+            "shared",
             "c1",
             "editor",
             None,
@@ -784,33 +801,39 @@ fn nobody_gives_more_than_they_have() {
 fn only_session_and_api_keys_open_the_door() {
     let db = world();
     exec(&db, "UPDATE credential SET kind = 'reset' WHERE id = 'chi'");
-    assert_eq!(ask(&db, "chi", Act::Read, On::Item("chung", "r1")), "401");
+    assert_eq!(ask(&db, "chi", Act::Read, On::Item("shared", "r1")), "401");
     exec(
         &db,
         "UPDATE credential SET kind = 'session', off_at = 1 WHERE id = 'chi'",
     );
-    assert_eq!(ask(&db, "chi", Act::Read, On::Item("chung", "r1")), "401");
+    assert_eq!(ask(&db, "chi", Act::Read, On::Item("shared", "r1")), "401");
     exec(&db, "UPDATE credential SET off_at = NULL WHERE id = 'chi'");
-    assert_eq!(ask(&db, "chi", Act::Read, On::Item("chung", "r1")), "được");
+    assert_eq!(ask(&db, "chi", Act::Read, On::Item("shared", "r1")), "ok");
 }
 
 #[test]
 fn a_key_with_an_unknown_limit_does_not_work() {
     let db = world();
-    key(&db, "k-moi", "chi", r#"{"ipAllow":["10.0.0.1"]}"#, None);
-    assert_eq!(ask(&db, "k-moi", Act::Read, On::Item("chung", "r1")), "401");
+    key(&db, "k-new", "chi", r#"{"ipAllow":["10.0.0.1"]}"#, None);
+    assert_eq!(
+        ask(&db, "k-new", Act::Read, On::Item("shared", "r1")),
+        "401"
+    );
 }
 
 #[test]
 fn only_the_super_admin_takes_backups_and_a_backup_key_does_nothing_else() {
     let db = world();
-    key(&db, "k-sao", "an", r#"{"acts":"backup"}"#, None);
-    assert_eq!(ask(&db, "k-sao", Act::Backup, On::Server), "được");
-    assert_eq!(ask(&db, "k-sao", Act::Read, On::Item("chung", "r1")), "404");
-    assert_eq!(ask(&db, "k-sao", Act::ServerSettings, On::Server), "404");
+    key(&db, "k-super", "an", r#"{"acts":"backup"}"#, None);
+    assert_eq!(ask(&db, "k-super", Act::Backup, On::Server), "ok");
+    assert_eq!(
+        ask(&db, "k-super", Act::Read, On::Item("shared", "r1")),
+        "404"
+    );
+    assert_eq!(ask(&db, "k-super", Act::ServerSettings, On::Server), "404");
     for who in ["om", "tm", "binh", "dung"] {
-        assert_ne!(ask(&db, who, Act::Backup, On::Server), "được", "{who}");
-        assert_ne!(ask(&db, who, Act::Backup, On::Team("t1")), "được", "{who}");
+        assert_ne!(ask(&db, who, Act::Backup, On::Server), "ok", "{who}");
+        assert_ne!(ask(&db, who, Act::Backup, On::Team("t1")), "ok", "{who}");
     }
 }
 
@@ -822,23 +845,24 @@ fn entering_needs_the_workspace_or_one_top_level_item() {
         let who = access.identify(key.as_bytes()).unwrap();
         access.enter(&who, ws).map(|pass| pass.whole())
     };
-    assert_eq!(enter("chi", "chung"), Ok(true));
-    // Khách chỉ có c1: vào được, nhưng không được coi là thấy cả workspace.
-    assert_eq!(enter("khach", "chung"), Ok(false));
-    assert!(enter("khach", "kin").is_err());
-    // Collection bị xóa thì người chỉ có quyền trên nó vẫn vào được để nghe tin xóa.
+    assert_eq!(enter("chi", "shared"), Ok(true));
+    // A guest only has c1: they can enter, but do not count as seeing the whole workspace.
+    assert_eq!(enter("guest", "shared"), Ok(false));
+    assert!(enter("guest", "private").is_err());
+    // When the collection is deleted, someone with rights only on it can still enter to hear about
+    // it.
     exec(
         &db,
-        "UPDATE item SET deleted = 1 WHERE workspace = 'chung' AND id = 'c1'",
+        "UPDATE item SET deleted = 1 WHERE workspace = 'shared' AND id = 'c1'",
     );
-    assert_eq!(enter("khach", "chung"), Ok(false));
+    assert_eq!(enter("guest", "shared"), Ok(false));
     exec(
         &db,
-        "UPDATE workspace SET removed_at = 1 WHERE id = 'chung'",
+        "UPDATE workspace SET removed_at = 1 WHERE id = 'shared'",
     );
-    assert!(enter("chi", "chung").is_err());
+    assert!(enter("chi", "shared").is_err());
     let who = access.identify(b"dung").unwrap();
-    let back = access.check_removed::<s1post_access::need::Settings>(&who, "chung");
+    let back = access.check_removed::<s1post_access::need::Settings>(&who, "shared");
     assert!(back.is_ok());
 }
 
@@ -847,15 +871,24 @@ fn the_view_mark_follows_only_what_decides_this_person() {
     let db = world();
     let view = |who: &str| {
         let access = Access { db: &db, now: NOW };
-        access.view(&access.identify(who.as_bytes()).unwrap(), "chung")
+        access.view(&access.identify(who.as_bytes()).unwrap(), "shared")
     };
     let before = view("giang");
     assert_eq!(before.len(), 16);
-    // Thêm phần tử, hay đổi quyền ở workspace khác, thì không ai phải kéo lại từ đầu.
-    common::item(&db, "chung", "c5", "collection", None, "c5");
-    grant(&db, "giang", "workspace", "kin", "", "editor", None, None);
+    // Adding an item, or changing rights in another workspace, makes nobody pull everything again.
+    common::item(&db, "shared", "c5", "collection", None, "c5");
+    grant(
+        &db,
+        "giang",
+        "workspace",
+        "private",
+        "",
+        "editor",
+        None,
+        None,
+    );
     assert_eq!(view("giang"), before);
-    grant(&db, "giang", "root", "chung", "c2", "viewer", None, None);
+    grant(&db, "giang", "root", "shared", "c2", "viewer", None, None);
     let after = view("giang");
     assert_ne!(after, before);
     exec(

@@ -3,7 +3,7 @@ use serde::Deserialize;
 
 use crate::Access;
 
-/// Nơi một việc xảy ra, sau khi đã tra ra đủ các cấp chứa nó.
+/// Where an act happens, with every containing level looked up.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Path {
     pub org: Option<String>,
@@ -11,7 +11,7 @@ pub struct Path {
     pub frozen: bool,
     pub policy: Policy,
     pub workspace: Option<Space>,
-    /// ID và loại của phần tử ngoài cùng.
+    /// ID and kind of the outermost item.
     pub root: Option<(String, String)>,
     pub crowd: Option<String>,
 }
@@ -24,7 +24,7 @@ pub struct Space {
     pub team_role: String,
 }
 
-/// Quy định của team. Chỉ bớt quyền, không thêm.
+/// Team rules. They only take rights away, never add them.
 #[derive(Clone, Debug, Default, PartialEq, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Policy {
@@ -34,7 +34,7 @@ pub struct Policy {
 }
 
 impl Policy {
-    /// Đọc không được thì theo bản chặt nhất.
+    /// Used when they cannot be read: the strictest rules.
     const STRICTEST: Self = Self {
         block_export: true,
         block_guests: true,
@@ -48,12 +48,12 @@ pub enum On<'a> {
     Team(&'a str),
     Crowd(&'a str),
     Workspace(&'a str),
-    /// Workspace và ID một phần tử trong đó.
+    /// A workspace and the ID of an item in it.
     Item(&'a str, &'a str),
 }
 
 impl Access<'_> {
-    /// Trống khi chỗ đó không tồn tại.
+    /// Empty when the place does not exist.
     pub fn path(&self, on: On) -> rusqlite::Result<Option<Path>> {
         self.path_of(on, false)
     }

@@ -1,5 +1,6 @@
-//! Cấp một vai trò. Luật: không ai cho được thứ mình không có. Chỗ lệch duy nhất là người lo thành viên
-//! của team giao lại một workspace, và lần đó có dấu riêng trong nhật ký.
+//! Granting a role. The rule: nobody can give what they do not have. The one exception is a team's
+//! member manager handing a workspace to someone else, and that is marked separately in the audit
+//! log.
 
 use rusqlite::params;
 
@@ -33,7 +34,7 @@ impl From<rusqlite::Error> for Refused {
 }
 
 impl Access<'_> {
-    /// Trả đúng khi đây là lần giao lại workspace vượt quyền của người cấp.
+    /// True when this handed over a workspace beyond the granter's own rights.
     pub fn give(&self, who: &Caller, gift: &Gift) -> Result<bool, Refused> {
         let on = match gift.scope {
             "team" => On::Team(gift.place),
@@ -44,7 +45,8 @@ impl Access<'_> {
         let path = self.path(on)?.ok_or(Refused::Denied(Denied::Hidden))?;
         let mine = allowed(who, &path);
         let need = match (gift.scope, gift.role) {
-            // Vai trò với tới nội dung hay secret của cả team thì Admin không tự cấp được.
+            // An Admin cannot grant themselves a role that reaches the content or secrets of a
+            // whole team.
             ("server" | "org", _) | ("team", "teamManager" | "securityManager") => {
                 Act::ServerSettings
             }
@@ -62,8 +64,8 @@ impl Access<'_> {
         if gift.scope != "team" {
             let space = path.workspace.as_ref();
             let kind = path.root.as_ref().map(|r| r.1.as_str());
-            // Vai trò không cho gì ở chỗ này thì từ chối: để lại một dòng vô hại thì ngày workspace đổi
-            // loại nó sẽ thành có hại.
+            // Refuse a role that grants nothing here: a harmless leftover row would turn harmful
+            // the day the workspace changes type.
             if caps(gift.scope, gift.role, space, kind, path.root.is_some()) == Acts::NONE {
                 return Err(Refused::NoSuchRole);
             }
@@ -96,8 +98,8 @@ impl Access<'_> {
         Ok(takeover)
     }
 
-    /// Vai trò này có cho thứ người cấp không có không. Có thì từ chối, trừ người lo thành viên của team
-    /// giao lại một workspace.
+    /// Whether this role gives something the granter lacks. That is refused, except for a team's
+    /// member manager handing over a workspace.
     fn grows(&self, who: &Caller, gift: &Gift, path: &Path) -> Result<bool, Refused> {
         let holder = Caller::holding(vec![Grant {
             scope: gift.scope.into(),

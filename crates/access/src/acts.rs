@@ -9,7 +9,7 @@ macro_rules! acts {
             pub const ALL_ACTS: &[Act] = &[$(Act::$name),*];
         }
 
-        /// Tên việc dùng làm tham số kiểu cho `Pass`.
+        /// Act names, used as the type parameter of `Pass`.
         pub mod need {
             $(pub struct $name;
             impl super::Need for $name {
@@ -33,7 +33,7 @@ acts! {
     Backup = 28,
 }
 
-/// Một tập việc.
+/// A set of acts.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub struct Acts(pub u64);
 
@@ -77,6 +77,6 @@ pub(crate) const LEAD: Acts = Acts::of(&[
     Members,
 ]);
 pub(crate) const PUBLIC: Acts = Acts::of(&[See, Read, Fork]);
-/// Khóa chỉ đọc và team bị đóng băng chỉ còn những việc này.
+/// All that a read-only key or a frozen team can still do.
 pub(crate) const HARMLESS: Acts = Acts::of(&[See, Read, Export, Audit]);
 pub(crate) const SECRET: Acts = Acts::of(&[UseSecret, RevealSecret, ManageSecret]);

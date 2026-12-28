@@ -1,4 +1,4 @@
-//! Bảng vai trò. Mọi luật nằm ở đây, trong các hàm thuần.
+//! The role table. Every rule lives here, in pure functions.
 
 use serde::Deserialize;
 
@@ -9,15 +9,15 @@ use crate::{
     path::{Path, Space},
 };
 
-/// Giới hạn của một khóa. Trường lạ thì từ chối: một giới hạn bản này chưa biết không được thành không
-/// giới hạn.
+/// Limits of a key. Unknown fields are rejected: a limit this version does not know must not turn
+/// into no limit.
 #[derive(Clone, Debug, Default, PartialEq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Limits {
     pub acts: Option<String>,
     pub workspace: Option<String>,
     pub root: Option<String>,
-    /// Được quản lý khóa khác của cùng tài khoản.
+    /// May manage other keys of the same account.
     pub keys: bool,
 }
 
@@ -30,7 +30,8 @@ pub(crate) struct Grant {
     pub party: Option<String>,
 }
 
-/// Người này được làm gì ở chỗ này. Vai trò chỉ cộng thêm quyền; các lớp sau chỉ bớt đi.
+/// What this person may do in this place. Roles only add rights; the later layers only take them
+/// away.
 pub fn allowed(who: &Caller, path: &Path) -> Acts {
     let mut acts = Acts::NONE;
     let space = path.workspace.as_ref();
@@ -60,7 +61,8 @@ pub fn allowed(who: &Caller, path: &Path) -> Acts {
     {
         acts = acts.or(Acts::of(&[See, Groups]));
     }
-    // Secret không bao giờ theo vai trò của workspace: phải được cấp riêng, hoặc là Security Manager.
+    // Secrets never follow a workspace role: they are granted separately, or held by a Security
+    // Manager.
     if kind != Some("secret") {
         acts = acts.without(SECRET);
     }
@@ -81,7 +83,8 @@ fn covers(grant: &Grant, path: &Path) -> bool {
         "org" => is(path.org.as_ref()),
         "team" => is(path.team.as_ref()),
         "workspace" => is(workspace),
-        // Hai workspace chép từ một mẫu có thể chứa cùng ID, nên phải so cả workspace.
+        // Two workspaces copied from one template can hold the same IDs, so the workspace has to be
+        // compared too.
         "root" => {
             is(workspace)
                 && !(path.policy.block_guests && grant.role == "guestViewer")
@@ -91,7 +94,7 @@ fn covers(grant: &Grant, path: &Path) -> bool {
     }
 }
 
-/// Thêm vai trò mới là thêm một dòng ở đây, không đổi bảng dữ liệu.
+/// A new role is one new line here, with no change to the data tables.
 pub(crate) fn caps(
     scope: &str,
     role: &str,
@@ -108,7 +111,8 @@ pub(crate) fn caps(
         ("org", "orgManager") | ("team", "teamManager") => {
             Acts::ALL.without(of(&[ServerSettings, Backup, RevealSecret, UseSecret]))
         }
-        // Admin lo người và cài đặt. Nội dung workspace kín thì không đọc được, chỉ thấy là có.
+        // An Admin looks after people and settings. The content of a private workspace stays
+        // unreadable; they only see that it exists.
         ("team", "admin") if in_root => Acts::NONE,
         ("team", "admin") if space.is_some() => of(&[See, Members]),
         ("team", "admin") => of(&[
@@ -154,19 +158,20 @@ pub(crate) fn caps(
     }
 }
 
-/// Trần của một giới hạn `acts`.
+/// Ceiling of an `acts` limit.
 fn acts_of(limit: Option<&str>) -> Acts {
     match limit {
         None => Acts::ALL,
         Some("read") => HARMLESS,
         Some("run") => HARMLESS.or(Acts::of(&[Run])),
-        // Khóa trong pipeline mà bị lộ thì không được dùng để mời người hay mở ra ngoài.
-        // Đọc được mọi thứ khóa chỉ đọc đọc được, kẻo khóa ghi không sinh nổi một khóa đọc.
+        // A pipeline key that leaks must not be able to invite people or open anything to the
+        // outside. It reads everything a read-only key reads, or a write key could not create a
+        // read key.
         Some("write") => WRITE
             .or(Acts::of(&[UseSecret, Audit]))
             .without(Acts::of(&[Share, Publish])),
         Some("backup") => Acts::of(&[Backup]),
-        // Giới hạn mà bản này chưa biết thì coi như không cho gì.
+        // A limit this version does not know allows nothing.
         Some(_) => Acts::NONE,
     }
 }
@@ -183,7 +188,7 @@ fn ceiling(limits: &Limits, path: &Path) -> Acts {
     acts_of(limits.acts.as_deref())
 }
 
-/// Giới hạn `child` có nằm trọn trong `parent` không, để khóa này không sinh ra khóa rộng hơn nó.
+/// Whether limit `child` lies entirely within `parent`, so a key cannot create a wider one.
 pub fn narrower(child: &Limits, parent: &Limits) -> bool {
     let inside =
         |wanted: &Option<String>, given: &Option<String>| wanted.is_none() || wanted == given;

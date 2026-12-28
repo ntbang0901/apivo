@@ -1,11 +1,11 @@
-//! Những thế không ai nghĩ ra được: dựng ngẫu nhiên rồi kiểm luật giữ nguyên.
+//! Situations nobody would think of: build them at random, then check the rules still hold.
 
 mod common;
 
 use common::{account, empty, grant, item, key, team, workspace};
 use s1post_access::{Access, Act, Gift, On, allowed, need};
 
-/// Số giả ngẫu nhiên lặp lại được, để lỗi tìm ra thì chạy lại thấy đúng nó.
+/// Repeatable pseudo-random numbers, so a failure found once shows up again on a rerun.
 struct Dice(u64);
 
 impl Dice {
@@ -101,7 +101,7 @@ fn two_people_giving_each_other_roles_never_gain_anything() {
             all
         };
         let before = together();
-        // Người lo thành viên của team thì được giao workspace của team đó cho mình.
+        // A team's member manager may be handed that team's workspaces.
         let admin = [0, 1].map(|t| before[t] & (1 << Act::TeamMembers as u64) != 0);
         for _ in 0..40 {
             let (scope, place, root, role) = any(&mut dice);
@@ -129,13 +129,13 @@ fn two_people_giving_each_other_roles_never_gain_anything() {
             if grown != 0 {
                 assert!(
                     admin[team] && grown & secret == 0,
-                    "thế {round}, chỗ {at}: {grown:b}"
+                    "round {round}, place {at}: {grown:b}"
                 );
                 takeovers += 1;
             }
         }
     }
-    // Bài chỉ có nghĩa khi nhiều lần cấp được nhận.
+    // The test only means something when many grants are accepted.
     assert!(given > 1000, "{given}");
     assert!(takeovers > 0);
 }
@@ -186,7 +186,7 @@ fn listing_what_is_seen_agrees_with_asking_one_by_one() {
                 item(
                     &db,
                     &ws,
-                    &format!("{root}-con"),
+                    &format!("{root}-child"),
                     "request",
                     Some(&root),
                     &root,
@@ -218,16 +218,23 @@ fn listing_what_is_seen_agrees_with_asking_one_by_one() {
                 let all = access.seen(&who, &ws, act);
                 for n in 0..5 {
                     let root = format!("i{n}");
-                    let child = format!("{root}-con");
+                    let child = format!("{root}-child");
                     let on = On::Item(&ws, &child);
                     let one = match act {
                         Act::Read => access.check::<need::Read>(&who, on).is_ok(),
                         _ => access.check::<need::Edit>(&who, on).is_ok(),
                     };
-                    assert_eq!(one, all.contains(&root), "thế {round}: {ws} {root} {act:?}");
-                    // Không vai trò nào mà vẫn đọc được thì chỉ có thể là workspace công khai.
+                    assert_eq!(
+                        one,
+                        all.contains(&root),
+                        "round {round}: {ws} {root} {act:?}"
+                    );
+                    // Reading with no role at all can only happen on a public workspace.
                     if grants == 0 && one {
-                        assert!(open && act == Act::Read, "thế {round}: {ws} {root} lộ");
+                        assert!(
+                            open && act == Act::Read,
+                            "round {round}: {ws} {root} leaked"
+                        );
                     }
                 }
             }
