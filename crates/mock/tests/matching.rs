@@ -1,4 +1,4 @@
-//! Ví dụ nào được chọn, và vì sao.
+//! Which example is picked, and why.
 
 mod support;
 
@@ -40,7 +40,7 @@ async fn each_kind_of_path_difference_costs_points() {
         ("GET /orders", 110),
         ("GET /orders/", 105),
         ("GET /Orders", 100),
-        // Đoạn `:id` không có giá trị ghi sẵn.
+        // The `:id` segment has no recorded value.
         ("GET /orders/77", 90),
         ("GET /users/456", 89),
         ("GET /users/456/", 85),
@@ -48,7 +48,7 @@ async fn each_kind_of_path_difference_costs_points() {
     ] {
         assert_eq!(score(&shop, line).await, Some(expected), "{line}");
     }
-    // Đường dẫn viết rõ thắng đường dẫn có chỗ trống.
+    // A literal path wins over a path with a placeholder.
     assert_eq!(got(&shop, "GET /orders/stats").await, (200, "tk".into()));
     assert_eq!(got(&shop, "POST /orders").await, (201, "tạo".into()));
 }
@@ -60,20 +60,20 @@ async fn a_path_that_matches_nothing_says_what_is_closest() {
     let body: Value = serde_json::from_str(&body).unwrap();
     assert_eq!(status, 404);
     assert_eq!(body["error"]["name"], "mockRequestNotFoundError");
-    assert_eq!(body["error"]["message"], "không ví dụ nào khớp GET /ordres");
+    assert_eq!(body["error"]["message"], "no example matches GET /ordres");
     assert_eq!(body["error"]["nearest"][0]["path"], "/orders");
     assert_eq!(
         body["error"]["nearest"][0]["why"],
-        "đoạn \"ordres\" không phải \"orders\""
+        "the segment \"ordres\" is not \"orders\""
     );
     assert_eq!(body["error"]["nearest"].as_array().unwrap().len(), 3);
     let (_, body) = got(&shop, "DELETE /orders").await;
-    assert!(body.contains("method là GET"), "{body}");
+    assert!(body.contains("the method is GET"), "{body}");
     assert!(body.contains(r#""method":"GET""#), "{body}");
     let lost = reply(&shop, "GET /ordres", &[], "").await;
     assert_eq!(
         lost.why.note.as_deref(),
-        Some("gần nhất là GET /orders, đoạn \"ordres\" không phải \"orders\"")
+        Some("closest is GET /orders, the segment \"ordres\" is not \"orders\"")
     );
 }
 
@@ -82,10 +82,10 @@ async fn an_address_without_examples_is_named_as_such() {
     let shop = Shop::new(vec![request("GET", "{{baseUrl}}/trong", vec![])]);
     let (status, body) = got(&shop, "GET /trong").await;
     assert_eq!(status, 404);
-    assert!(body.contains("chưa có ví dụ nào"), "{body}");
+    assert!(body.contains("has no example yet"), "{body}");
     assert_eq!(shop.plan().endpoints()[0].path, "/trong");
 
-    // Địa chỉ khác có ví dụ thì log vẫn nói đúng việc phải làm, không chỉ sang địa chỉ đó.
+    // Another address has examples, yet the log still says what to do instead of pointing there.
     let shop = Shop::new(vec![
         request("GET", "{{baseUrl}}/co", vec![example("x", 200, "x")]),
         request("POST", "{{baseUrl}}/trong", vec![]),
@@ -93,7 +93,7 @@ async fn an_address_without_examples_is_named_as_such() {
     let lost = reply(&shop, "POST /trong", &[], "").await;
     assert_eq!(
         lost.why.note.as_deref(),
-        Some("POST /trong có trong collection nhưng request này chưa có ví dụ nào")
+        Some("POST /trong is in the collection, but this request has no example yet")
     );
 }
 
@@ -150,7 +150,7 @@ async fn query_parameters_pick_among_examples_of_one_request() {
         .flat_map(|one| &one.why)
         .collect();
     assert!(
-        why.iter().any(|one| *one == "thiếu tham số status"),
+        why.iter().any(|one| *one == "parameter status is missing"),
         "{why:?}"
     );
 }
@@ -230,10 +230,10 @@ async fn headers_and_body_count_when_asked_to() {
             (reply.status, text_of(&reply))
         }
     };
-    // Body bằng nhau được cộng điểm dù không bắt buộc, và so theo giá trị chứ không theo chữ.
+    // An equal body scores extra even when not required, compared by value rather than text.
     assert_eq!(send(&[], r#"{"id":"x","n":1.0}"#).await.1, "a");
     assert_eq!(send(&[], r#"{"n":9007199254740993}"#).await.1, "b");
-    // Số lớn khác nhau một đơn vị vẫn là khác.
+    // Large numbers differing by one are still different.
     assert_eq!(
         send(
             &[("x-mock-match-request-body", "true")],
@@ -334,11 +334,11 @@ async fn two_thousand_examples_are_searched_quickly() {
         );
     }
     let each = started.elapsed() / 20;
-    // Bản debug trên máy đang bận chậm hơn bản phát hành nhiều lần; chỉ bắt cách dò làm chậm hẳn.
+    // A debug build on a busy machine is many times slower than a release; only catch probing that is clearly slow.
     assert!(each.as_millis() < 500, "{each:?}");
 }
 
-/// Ghim cho `/orders/:id` không được chiếm luôn `/orders/stats`, vốn là một request khác.
+/// Pinning `/orders/:id` must not take over `/orders/stats`, which is another request.
 #[tokio::test]
 async fn a_pinned_example_answers_only_for_its_own_request() {
     let mut open = request("GET", "/orders/:id", vec![example("mot", 200, "1")]);

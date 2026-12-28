@@ -1,4 +1,4 @@
-//! Mock nghe thật trên một cổng.
+//! A mock listening for real on a port.
 
 mod support;
 
@@ -120,8 +120,8 @@ async fn a_busy_port_moves_the_mock_and_names_the_holder() {
     live.stop().await;
 }
 
-/// Server đang phát triển thường nghe ở mọi địa chỉ. Mock mở được cùng cổng ở riêng `127.0.0.1` thì
-/// lời gọi tới server đó âm thầm đi vào mock.
+/// A server under development often listens on every address. If the mock could open the same port on `127.0.0.1`
+/// alone, calls to that server would silently go to the mock.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_port_held_on_every_address_is_busy_too() {
     for everywhere in ["0.0.0.0:0", "[::]:0"] {
@@ -145,7 +145,7 @@ async fn a_port_just_released_by_a_mock_can_be_used_again() {
     again.stop().await;
 }
 
-/// Form có file đính kèm không đọc được thành chữ, nhưng các ô chữ trong đó vẫn có thể là bí mật.
+/// A form with an attached file cannot be read as text, but its text fields may still be secrets.
 #[tokio::test(flavor = "multi_thread")]
 async fn secrets_beside_a_file_are_hidden_too() {
     let (live, heard) = start(shop().plan(), PortChoice::Any).await;
@@ -176,7 +176,7 @@ async fn secrets_beside_a_file_are_hidden_too() {
     live.stop().await;
 }
 
-/// Đọc hết một body vài chục MB để tìm bí mật thì người gọi phải đợi việc ghi nhật ký.
+/// Reading a whole body of tens of MB to find secrets would make the caller wait for the logging.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_long_body_is_masked_only_as_far_as_it_is_kept() {
     let long = format!("{}kín{}", "ă".repeat(100_000), "b".repeat(3 << 20));
@@ -228,7 +228,7 @@ async fn the_first_calls_fail_then_answer_normally() {
         seen.push(status(&send(port, "GET /a", &[], "").await).to_owned());
     }
     assert_eq!(seen, ["503", "503", "200"]);
-    // Đổi kịch bản thì đếm lại, và header chọn kịch bản cho riêng một lời gọi.
+    // Switching scenario restarts the counts, and a header picks the scenario for one call.
     live.use_scenario("default", None);
     assert_eq!(status(&send(port, "GET /a", &[], "").await), "200");
     let one = send(port, "GET /a", &[("x-mock-scenario", "loi")], "").await;
@@ -272,7 +272,7 @@ async fn too_many_calls_are_refused_and_delays_apply_to_the_rest() {
     let refused = send(port, "GET /a", &[], "").await;
     assert_eq!(status(&refused), "429", "{refused}");
     assert!(refused.to_lowercase().contains("retry-after:"), "{refused}");
-    // `only` không gồm POST.
+    // `only` does not include POST.
     let started = Instant::now();
     assert_eq!(status(&send(port, "POST /b", &[], "").await), "201");
     assert!(started.elapsed() < Duration::from_millis(150));
@@ -324,7 +324,7 @@ async fn stopping_does_not_wait_for_calls_left_hanging() {
         .unwrap();
     let mut byte = [0];
     let waiting = tokio::time::timeout(Duration::from_millis(200), stream.read(&mut byte)).await;
-    assert!(waiting.is_err(), "không được trả lời");
+    assert!(waiting.is_err(), "there must be no answer");
     assert_eq!(heard.0.lock().unwrap()[0].status, 0);
     let started = Instant::now();
     live.stop().await;
@@ -348,12 +348,15 @@ async fn a_caller_who_gives_up_on_a_hanging_call_is_let_go() {
         .await
         .unwrap();
     tokio::time::sleep(Duration::from_millis(100)).await;
-    // Bên gọi hết giờ và đóng đầu gửi: mock phải bỏ kết nối, không giữ nó tới lúc dừng.
+    // The caller timed out and closed its sending side: the mock must drop the connection, not keep it until stopping.
     stream.shutdown().await.unwrap();
     let mut answer = vec![];
     let closed = stream.read_to_end(&mut answer);
     let closed = tokio::time::timeout(Duration::from_secs(5), closed).await;
-    assert!(closed.is_ok(), "mock còn giữ kết nối đã bỏ");
+    assert!(
+        closed.is_ok(),
+        "the mock still holds an abandoned connection"
+    );
     assert!(answer.is_empty(), "{answer:?}");
     live.stop().await;
 }
@@ -371,7 +374,7 @@ async fn a_body_too_large_to_read_is_mentioned_in_the_log() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_mock_too_busy_to_answer_a_ping_stays_listed() {
-    // Cổng nhận kết nối mà chưa trả lời, như một mock trên máy đang quá tải.
+    // A port that accepts connections but has not answered, like a mock on an overloaded machine.
     let slow = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let data = tempfile::tempdir().unwrap();
     let entry = running::Running {
@@ -387,7 +390,10 @@ async fn a_mock_too_busy_to_answer_a_ping_stays_listed() {
     let listed = running::list_in(data.path(), &entry).unwrap();
     assert!(running::all(data.path()).await.is_empty());
     let file = data.path().join(format!("running/{}.json", entry.port));
-    assert!(file.exists(), "mock còn sống không được bị xóa khỏi sổ");
+    assert!(
+        file.exists(),
+        "a live mock must not be removed from the register"
+    );
     drop(listed);
 }
 
@@ -438,7 +444,7 @@ async fn other_programs_find_running_mocks_and_dead_entries_are_dropped() {
         let mode = std::fs::metadata(file).unwrap().permissions().mode();
         assert_eq!(mode & 0o777, 0o600);
     }
-    // Không có token thì địa chỉ dành riêng cũng như địa chỉ lạ.
+    // Without the token a reserved address is like an unknown one.
     assert_eq!(
         status(&send(live.port(), "GET /__s1post/ping", &[], "").await),
         "404"
@@ -449,7 +455,7 @@ async fn other_programs_find_running_mocks_and_dead_entries_are_dropped() {
     live.stop().await;
 }
 
-/// Giá trị của mọi header mang tên này.
+/// The values of every header with this name.
 fn values<'a>(answer: &'a str, wanted: &str) -> Vec<&'a str> {
     let head = answer.split("\r\n\r\n").next().unwrap_or("");
     head.lines()
@@ -459,8 +465,8 @@ fn values<'a>(answer: &'a str, wanted: &str) -> Vec<&'a str> {
         .collect()
 }
 
-/// Ví dụ lưu từ server thật mang theo header CORS của server đó. Trình duyệt từ chối câu trả lời có
-/// hai nguồn được phép, và với lời gọi kèm cookie thì `*` không mở header nào.
+/// Examples saved from a real server carry that server's CORS headers. A browser refuses an answer with two
+/// allowed origins, and for a call with cookies `*` exposes no header.
 #[tokio::test(flavor = "multi_thread")]
 async fn recorded_cors_headers_do_not_fight_with_the_mocks_own() {
     let mut saved = example("ok", 200, "{}");
@@ -489,7 +495,7 @@ async fn recorded_cors_headers_do_not_fight_with_the_mocks_own() {
     }
     live.stop().await;
 
-    // Tắt CORS thì ví dụ nói sao mock trả vậy.
+    // With CORS off the mock returns whatever the example says.
     shop.set(|mock| mock.cors = false);
     let (live, _) = start(shop.plan(), PortChoice::Any).await;
     let answer = send(live.port(), "GET /a", &origin, "").await;
@@ -520,7 +526,7 @@ async fn faults_are_limited_by_the_address_as_it_is_written() {
     assert_eq!(status(&answer), "503", "{answer}");
 }
 
-/// File sửa tay có thể ghi bất cứ số nào, mà mã dưới 200 không trả được.
+/// A hand-edited file may hold any number, and statuses under 200 cannot be returned.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_fault_status_that_cannot_be_sent_is_explained() {
     let shop = with_faults(MockFaults {

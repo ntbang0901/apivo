@@ -1,4 +1,4 @@
-//! Mock sinh từ dataset, và `pm.datasets` trong code của mock.
+//! Mocks generated from a dataset, and `pm.datasets` in mock code.
 
 mod support;
 
@@ -40,7 +40,7 @@ fn add_dataset(shop: &mut Shop, name: &str, sources: Vec<SourceDoc>) -> String {
         .unwrap()
 }
 
-/// Một workspace có dataset "Cửa hàng": bảng `khach` 25 dòng và bảng `don hang`.
+/// A workspace with the dataset "Cửa hàng": table `khach` with 25 rows and table `don hang`.
 fn shop() -> (Shop, String) {
     let mut shop = Shop::new(vec![]);
     let root = shop.workspace.root().to_owned();
@@ -90,7 +90,7 @@ fn made(shop: &Shop, reference: &str, outside: &dyn Fn(&Path) -> bool) -> Result
 
 struct Running {
     live: s1post_mock::Live,
-    /// Code `require` file cạnh mock lúc chạy, nên thư mục phải còn.
+    /// Code `require`s files next to the mock at run time, so the folder has to stay.
     _shop: Shop,
 }
 
@@ -126,7 +126,7 @@ async fn call(live: &Running, line: &str, body: &str) -> (u16, Value) {
 #[tokio::test(flavor = "multi_thread")]
 async fn every_source_of_a_dataset_becomes_a_resource_of_its_first_rows() {
     let (shop, id) = shop();
-    // Chỉ tới bằng ID, tên hay đường dẫn file đều ra cùng một code.
+    // Pointing by ID, name or file path all gives the same code.
     let by_id = made(&shop, &id, &never).unwrap();
     assert_eq!(by_id.name, "Cửa hàng");
     assert_eq!(made(&shop, "cửa hàng", &never).unwrap().main, by_id.main);
@@ -140,7 +140,7 @@ async fn every_source_of_a_dataset_becomes_a_resource_of_its_first_rows() {
     assert_eq!(status, 200, "{all}");
     let rows = all.as_array().unwrap();
     assert_eq!(rows.len(), 20, "{all}");
-    // Kiểu của cột giữ như dataset đọc: số là số, đúng sai là đúng sai.
+    // Column types are kept as the dataset reads them: numbers stay numbers, booleans stay booleans.
     assert_eq!(rows[1], json!({ "id": 2, "ten": "Khách 2", "vip": true }));
     let order = call(&live, "GET /don-hang", "").await.1;
     assert_eq!(order[0]["tong"], 1.5, "{order}");
@@ -158,14 +158,14 @@ fn a_dataset_never_copies_a_file_outside_the_workspace_into_code() {
     fs::write(&outside, "id,mat\n1,chi-rieng-may-nay\n").unwrap();
     let id = add_dataset(&mut shop, "Lạ", vec![source("rieng", "../rieng.csv")]);
     let refused = made(&shop, &id, &never).unwrap_err();
-    assert!(refused.contains("nằm ngoài workspace"), "{refused}");
-    // Người dùng máy này đã cho đọc thì được.
+    assert!(refused.contains("is outside the workspace"), "{refused}");
+    // Allowed once the user of this machine has permitted it.
     let allowed = made(&shop, &id, &|_| true).unwrap();
     assert!(allowed.main.contains("chi-rieng-may-nay"));
 
     let empty = add_dataset(&mut shop, "Trống", vec![]);
     let refused = made(&shop, &empty, &never).unwrap_err();
-    assert!(refused.contains("chưa có nguồn"), "{refused}");
+    assert!(refused.contains("has no source yet"), "{refused}");
     let found = dataset_of(&shop.workspace, "không có", &never).unwrap();
     assert!(found.is_none());
 }
@@ -183,14 +183,14 @@ fn a_source_file_outside_the_workspace_is_read_only_when_allowed() {
         ..MockFrom::default()
     };
     let refused = from_source(&shop.workspace, &from, &Fetched::Nothing, &never).unwrap_err();
-    assert!(refused.contains("nằm ngoài workspace"), "{refused}");
+    assert!(refused.contains("is outside the workspace"), "{refused}");
     let real: PathBuf = outside.canonicalize().unwrap();
     let allowed = |file: &Path| file == real;
     let made = from_source(&shop.workspace, &from, &Fetched::Nothing, &allowed).unwrap();
     assert!(made.main.contains("chi-rieng-may-nay"));
 }
 
-/// Dataset "Cửa hàng" cho code hỏi, kết quả để trong `home`.
+/// The dataset "Cửa hàng" for code to query, results kept in `home`.
 fn script_data(shop: &Shop, home: &Path) -> ScriptData {
     let root = shop.workspace.root().to_owned();
     let found = dataset_of(&shop.workspace, "Cửa hàng", &never).unwrap();
@@ -244,7 +244,7 @@ async fn code_queries_a_dataset_with_what_the_request_asked_for() {
         );
     }
     live.stop().await;
-    // Kết quả đọc dở của các lần hỏi không nằm lại trên đĩa.
+    // Half-read results of the queries do not stay on disk.
     let left = fs::read_dir(temp.path().join("kq")).map_or(0, Iterator::count);
     assert_eq!(left, 0);
 }

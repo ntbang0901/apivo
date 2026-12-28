@@ -1,4 +1,4 @@
-//! Body và header của ví dụ lấy dữ liệu từ lời gọi, biến và hàm sinh giá trị.
+//! The body and headers of an example take data from the call, variables and generator functions.
 
 mod support;
 
@@ -77,7 +77,7 @@ async fn variables_work_but_secrets_never_leave() {
         text_of(&answered),
         "cua-hang.vn {{token}} {{khoa}} {{vault:x}} {{env:HOME}}"
     );
-    assert!(shop.plan().warnings()[0].contains("dùng biến bí mật token"));
+    assert!(shop.plan().warnings()[0].contains("uses the secret variable token"));
 }
 
 #[tokio::test]
@@ -134,7 +134,7 @@ async fn path_segments_read_the_same_as_named_ones() {
     assert_eq!(text, "Nguyễn An|Nguyễn An");
 }
 
-/// Chữ gửi lên có dấu nháy hay xuống dòng mà chép thẳng vào giữa hai dấu nháy thì JSON hỏng.
+/// Text sent with quotes or line breaks, copied straight between two quotes, would break the JSON.
 #[tokio::test]
 async fn text_put_inside_a_json_string_keeps_the_json_readable() {
     let shop = saying(
@@ -149,7 +149,7 @@ async fn text_put_inside_a_json_string_keeps_the_json_readable() {
     assert_eq!(value["chep"], body);
     assert_eq!(value["ma"], "a\"b");
     assert_eq!(value["giu"], "{{la}}");
-    // Không phải JSON thì chữ gửi lên được giữ nguyên hình.
+    // What is not JSON keeps the sent text as it is.
     let plain = saying("ten: \"{{$body 'ten'}}\"");
     let text = render(&plain, "POST /u/1/z", &[], r#"{"ten":"a\"b"}"#).await;
     assert_eq!(text, "ten: \"a\"b\"");

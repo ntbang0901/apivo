@@ -1,4 +1,4 @@
-#![allow(dead_code, reason = "mỗi file test chỉ dùng một phần")]
+#![allow(dead_code, reason = "each test file only uses part of this")]
 
 use std::sync::{
     Arc, Mutex,
@@ -105,12 +105,12 @@ impl Shop {
         self
     }
 
-    /// Sửa file của mock.
+    /// Edits the mock's file.
     pub fn set(&mut self, change: impl FnOnce(&mut MockDoc)) {
         let entry = self.workspace.get(&self.mock).unwrap();
         let mut doc = entry.doc.as_ref().clone();
         let Doc::Mock(mock) = &mut doc else {
-            panic!("không phải mock");
+            panic!("not a mock");
         };
         change(mock);
         self.workspace.save(&self.mock, doc, None).unwrap();
@@ -121,7 +121,7 @@ impl Shop {
     }
 }
 
-/// `GET /a?b=1` cùng header và body thành lời gọi.
+/// Turns `GET /a?b=1` with headers and body into a call.
 pub fn call(line: &str, headers: &[(&str, &str)], body: &str) -> Incoming {
     let (method, target) = line.split_once(' ').unwrap();
     let (path, query) = match target.split_once('?') {
@@ -161,13 +161,13 @@ pub fn text_of(reply: &Reply) -> String {
     }
 }
 
-/// Status và body của câu trả lời.
+/// Status and body of the answer.
 pub async fn got(shop: &Shop, line: &str) -> (u16, String) {
     let reply = reply(shop, line, &[], "").await;
     (reply.status, text_of(&reply))
 }
 
-/// Điểm của ví dụ được chọn.
+/// The score of the picked example.
 pub async fn score(shop: &Shop, line: &str) -> Option<i32> {
     reply(shop, line, &[], "").await.why.score
 }
@@ -181,7 +181,7 @@ impl Watcher for Heard {
     }
 }
 
-/// Che mọi chỗ có chữ "kín", và đếm số byte đã phải đọc.
+/// Masks every occurrence of "kín", and counts how many bytes had to be read.
 struct Hide(Arc<AtomicUsize>);
 
 impl Mask for Hide {
@@ -231,7 +231,7 @@ pub async fn start_with(
     (live, heard)
 }
 
-/// Gửi một request HTTP/1.1 và đọc tới khi server đóng.
+/// Sends one HTTP/1.1 request and reads until the server closes.
 pub async fn send(port: u16, line: &str, headers: &[(&str, &str)], body: &str) -> String {
     let mut stream = TcpStream::connect(("127.0.0.1", port)).await.unwrap();
     let (method, target) = line.split_once(' ').unwrap();

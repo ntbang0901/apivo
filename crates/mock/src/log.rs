@@ -1,4 +1,4 @@
-//! Nhật ký lời gọi: thứ mock kể lại cho nơi đang chạy nó, luôn ở dạng đã che.
+//! The call log: what the mock tells whoever runs it, always masked.
 
 use std::collections::BTreeMap;
 
@@ -7,7 +7,7 @@ use ts_rs::TS;
 
 use crate::examples::Candidate;
 
-/// Mỗi body trong nhật ký giữ tối đa chừng này.
+/// Each body in the log keeps at most this much.
 pub const KEPT_BODY: usize = 256 * 1024;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -15,16 +15,16 @@ pub const KEPT_BODY: usize = 256 * 1024;
 pub enum CallKind {
     #[default]
     Call,
-    /// Việc mock tự làm, ví dụ trả lời câu hỏi CORS của trình duyệt.
+    /// Something the mock did by itself, such as answering the browser's CORS question.
     System,
-    /// Code của mock in ra, chấm test hay báo lỗi.
+    /// The mock's code printed, ran a test or failed.
     Script,
-    /// Code đổi `pm.state`.
+    /// The code changed `pm.state`.
     State,
 }
 
 impl CallKind {
-    /// Tên lưu trong nhật ký.
+    /// The name stored in the log.
     pub fn name(self) -> &'static str {
         match self {
             Self::Call => "call",
@@ -40,31 +40,31 @@ impl CallKind {
 pub struct CallRecord {
     #[ts(type = "number")]
     pub seq: u64,
-    /// Mili giây từ 1970.
+    /// Milliseconds since 1970.
     #[ts(type = "number")]
     pub at: u64,
     pub kind: CallKind,
     pub method: String,
-    /// Kèm phần sau dấu `?`.
+    /// Includes the part after `?`.
     pub path: String,
-    /// 0 khi không trả lời.
+    /// 0 when there was no answer.
     pub status: u16,
     pub elapsed_ms: u32,
     pub example: Option<ExampleRef>,
     pub scenario: String,
-    /// Lỗi giả đã áp.
+    /// The fault applied.
     pub fault: Option<String>,
-    /// Một câu nói vì sao kết quả như vậy.
+    /// One sentence on why the result is what it is.
     pub note: Option<String>,
     pub score: Option<i32>,
-    /// Bỏ trống khi lời gọi tới dồn dập quá mức ghi kịp.
+    /// Left empty when calls arrive faster than they can be recorded.
     pub detail: Option<CallDetail>,
-    /// Số thứ tự của lời gọi mà dòng `script` hay `state` này thuộc về.
+    /// The number of the call this `script` or `state` line belongs to.
     #[ts(type = "number | null")]
     pub call: Option<u64>,
 }
 
-/// Đếm nhanh các lời gọi của một lần chạy.
+/// Quick counts of the calls of one run.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", default)]
 pub struct MockCounts {
@@ -72,9 +72,9 @@ pub struct MockCounts {
     pub matched: u32,
     pub unmatched: u32,
     pub faulted: u32,
-    /// Số lời gọi không ghi kịp.
+    /// Number of calls not recorded in time.
     pub dropped: u32,
-    /// Số lần gọi của từng request.
+    /// Number of calls of each request.
     pub requests: BTreeMap<String, u32>,
 }
 
@@ -96,7 +96,7 @@ impl MockCounts {
     }
 }
 
-/// Ví dụ đã được dùng để trả lời.
+/// The example used to answer.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 pub struct ExampleRef {
     pub request: String,
@@ -118,13 +118,13 @@ pub struct CallDetail {
 pub struct Message {
     pub headers: Vec<(String, String)>,
     pub body: String,
-    /// `body` là base64 vì không phải chữ.
+    /// `body` is base64 because it is not text.
     pub base64: bool,
-    /// Chỉ giữ phần đầu.
+    /// Only the start is kept.
     pub cut: bool,
 }
 
-/// Lời gọi còn nguyên giá trị bí mật. Chỉ nằm trong bộ nhớ của mock đang chạy.
+/// A call with its secrets intact. Only lives in the memory of the running mock.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RawCall {
     pub path: String,
@@ -132,18 +132,18 @@ pub struct RawCall {
     pub response: Message,
 }
 
-/// Che giá trị bí mật trước khi lời gọi rời khỏi mock.
+/// Masks secrets before a call leaves the mock.
 pub trait Mask: Send + Sync {
-    /// Một header hoặc tham số.
+    /// One header or parameter.
     fn field(&self, name: &str, value: &str) -> String;
     fn url(&self, url: &str) -> String;
     fn body(&self, text: &str) -> String;
 }
 
-/// Nơi nhận nhật ký. Không được chặn, vì gọi ngay trên đường trả lời.
+/// Where log lines go. Must not block, since it is called right on the answering path.
 pub trait Watcher: Send + Sync {
     fn record(&self, call: CallRecord);
 
-    /// Một chương trình khác trên máy, có đúng token, xin mock dừng.
+    /// Another program on this machine, with the right token, asks the mock to stop.
     fn stop_asked(&self) {}
 }

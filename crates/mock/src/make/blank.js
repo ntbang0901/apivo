@@ -1,4 +1,4 @@
-// Mock viết bằng JavaScript. Ghi `// @endpoint` trên mỗi địa chỉ để nó hiện trong danh sách.
+// A mock written in JavaScript. Put `// @endpoint` above each address so it shows in the list.
 const http = require('http');
 
 http.createServer((req, res) => {
@@ -7,7 +7,7 @@ http.createServer((req, res) => {
   // @endpoint GET /hello
   if (req.method === 'GET' && path === '/hello') {
     res.setHeader('Content-Type', 'application/json');
-    res.end(JSON.stringify({ message: 'Xin chào' }));
+    res.end(JSON.stringify({ message: 'Hello' }));
     return;
   }
 

@@ -1,4 +1,4 @@
-//! Một môi trường đang chạy code của một kịch bản, và người canh nó.
+//! An environment running the code of one scenario, and its watchdog.
 
 use std::{
     collections::HashMap,
@@ -24,11 +24,11 @@ use crate::{
     record::Recorder,
 };
 
-/// Code không quay lại nhận việc trong chừng này thì coi là chạy mãi.
+/// Code that does not come back for a job within this is considered to run forever.
 const STUCK: Duration = Duration::from_secs(10);
-/// Chờ câu trả lời lâu nhất.
+/// The longest wait for an answer.
 const SILENT: Duration = Duration::from_secs(120);
-/// Bản cũ còn được chừng này để trả lời nốt sau khi có bản mới.
+/// The old version gets this long to finish answering after a new one is up.
 const LAST_ANSWERS: Duration = Duration::from_secs(5);
 const WATCH_EVERY: Duration = Duration::from_millis(100);
 const PING_EVERY: Duration = Duration::from_secs(1);
@@ -37,13 +37,13 @@ pub(super) struct Run {
     host: Arc<RunHost>,
     deliveries: mpsc::UnboundedSender<Delivery>,
     environment: Arc<Environment>,
-    /// Có giá trị khi môi trường không còn dùng được.
+    /// Set when the environment is no longer usable.
     ended: watch::Sender<Option<CodeProblem>>,
     ready: watch::Receiver<bool>,
     tasks: Mutex<Vec<JoinHandle<()>>>,
 }
 
-/// Câu trả lời khi chính code làm hỏng lời gọi.
+/// The answer when the code itself breaks the call.
 fn failed(status: u16, problem: &CodeProblem) -> Reply {
     let mut reply = error(status, "mockScriptError", &problem.message);
     if let Some(at) = &problem.at {
@@ -132,7 +132,7 @@ impl Run {
                 }
                 None => CodeProblem {
                     scenario: running.host.scenario.clone(),
-                    message: "code đã dừng nên mock phải chạy lại nó".into(),
+                    message: "the code stopped, so the mock has to run it again".into(),
                     at: None,
                     stale: false,
                 },
@@ -158,7 +158,7 @@ impl Run {
         );
     }
 
-    /// Đánh dấu môi trường đã hỏng và trả lời mọi lời gọi còn chờ.
+    /// Marks the environment broken and answers every call still waiting.
     fn end(&self, status: u16, problem: CodeProblem) {
         self.ended.send_if_modified(|ended| {
             let first = ended.is_none();
@@ -181,14 +181,14 @@ impl Run {
         self.environment.close();
         let problem = CodeProblem {
             scenario: self.host.scenario.clone(),
-            message: "mock đã dừng".into(),
+            message: "the mock stopped".into(),
             at: None,
             stale: false,
         };
         self.end(503, problem);
     }
 
-    /// Đợi các lời gọi đang dở rồi dừng.
+    /// Waits for pending calls, then stops.
     pub async fn retire(&self) {
         let started = Instant::now();
         while !lock(&self.host.pending).is_empty() && started.elapsed() < LAST_ANSWERS {
@@ -207,13 +207,16 @@ impl Run {
             {
                 let problem = CodeProblem {
                     scenario: self.host.scenario.clone(),
-                    message: format!("code chạy quá {} giây không dừng ở {file}", STUCK.as_secs()),
+                    message: format!(
+                        "the code ran for more than {} seconds without stopping in {file}",
+                        STUCK.as_secs()
+                    ),
                     at: None,
                     stale: false,
                 };
                 self.report(&problem);
                 self.end(503, problem);
-                // Bỏ việc đang chạy code thì engine ngắt nó.
+                // Dropping the job running the code makes the engine interrupt it.
                 for task in lock(&self.tasks).drain(..) {
                     task.abort();
                 }
@@ -236,7 +239,7 @@ impl Run {
         self.ended.borrow().is_some()
     }
 
-    /// Đợi code đăng ký xong server, hoặc hỏng.
+    /// Waits until the code has registered its server, or fails.
     pub async fn ready(&self) -> Result<(), CodeProblem> {
         let mut ready = self.ready.clone();
         let mut ended = self.ended.subscribe();
@@ -251,7 +254,7 @@ impl Run {
         };
         Err(problem.unwrap_or_else(|| CodeProblem {
             scenario: self.host.scenario.clone(),
-            message: "code đã dừng trước khi nhận request".into(),
+            message: "the code stopped before receiving requests".into(),
             at: None,
             stale: false,
         }))
@@ -271,7 +274,7 @@ impl Run {
         {
             let mut pending = lock(&self.host.pending);
             pending.insert(id, Pending::new(call, sender));
-            // Hỏng ngay trước lúc này thì không ai trả lời nữa.
+            // It failed just before this point, so nobody will answer.
             if let Some(problem) = self.ended.borrow().clone() {
                 pending.remove(&id);
                 return failed(503, &problem);
@@ -280,17 +283,17 @@ impl Run {
         let _ = self.deliveries.send(Delivery::Call { value, body });
         match tokio::time::timeout(SILENT, reply).await {
             Ok(Ok(reply)) => reply,
-            Ok(Err(_)) => error(503, "mockScriptError", "mock đã dừng trước khi trả lời"),
+            Ok(Err(_)) => error(503, "mockScriptError", "the mock stopped before answering"),
             Err(_) => {
                 lock(&self.host.pending).remove(&id);
-                let message = format!("code không trả lời sau {} giây", SILENT.as_secs());
+                let message = format!("the code did not answer after {} seconds", SILENT.as_secs());
                 error(504, "mockScriptError", &message)
             }
         }
     }
 }
 
-/// Chỗ đầu tiên trong stack trace, dạng `file:dòng:cột`.
+/// The first place in the stack trace, as `file:line:column`.
 fn first_place(stack: &str) -> Option<String> {
     let frame = stack
         .lines()

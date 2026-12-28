@@ -1,4 +1,4 @@
-//! Từ một lời gọi tới một câu trả lời.
+//! From one call to one answer.
 
 use std::{cell::RefCell, sync::Arc, time::Duration};
 
@@ -15,14 +15,14 @@ use crate::{
     template::Template,
 };
 
-/// Một lời gọi đã nhận đủ.
+/// A call received in full.
 #[derive(Clone, Debug, Default)]
 pub struct Incoming {
     pub method: String,
-    /// Bắt đầu bằng `/`, còn nguyên mã hóa phần trăm.
+    /// Starts with `/`, still percent-encoded.
     pub path: String,
     pub query: Option<String>,
-    /// Tên viết thường.
+    /// Lowercase name.
     pub headers: Vec<(String, String)>,
     pub body: Bytes,
 }
@@ -47,20 +47,20 @@ impl Incoming {
     }
 }
 
-/// Body trả về, gồm cả những cách cố ý trả sai.
+/// The body returned, including the deliberately wrong ways.
 #[derive(Debug)]
 pub enum ReplyBody {
     Whole(Bytes),
-    /// Từng phần một, tới khi đầu gửi đóng.
+    /// Piece by piece, until the sending end closes.
     Stream(Parts),
-    /// Hứa `total` byte, gửi `sent` rồi đóng.
+    /// Promises `total` bytes, sends `sent` and closes.
     Cut {
         sent: Bytes,
         total: usize,
     },
-    /// Đóng kết nối mà không trả gì.
+    /// Closes the connection without answering.
     Close,
-    /// Không bao giờ trả lời.
+    /// Never answers.
     Hang,
 }
 
@@ -73,7 +73,7 @@ pub struct Reply {
     pub why: Why,
 }
 
-/// Vì sao có câu trả lời này.
+/// Why this answer was given.
 #[derive(Debug, Default)]
 pub struct Why {
     pub example: Option<ExampleRef>,
@@ -83,21 +83,21 @@ pub struct Why {
     pub notes: Vec<String>,
 }
 
-/// Điều người chạy mock đang áp lên lời gọi.
+/// What the person running the mock is applying to calls.
 #[derive(Default)]
 pub struct Ask<'a> {
     pub scenario: Option<&'a MockScenario>,
-    /// Status của lỗi giả.
+    /// The status of the fault.
     pub status: Option<u16>,
 }
 
-/// Một cách làm ra câu trả lời.
+/// One way of producing an answer.
 #[async_trait]
 pub trait Answer: Send + Sync {
     async fn answer(&self, call: &Incoming, ask: &Ask<'_>) -> Reply;
 }
 
-/// Trả lời bằng ví dụ đã lưu.
+/// Answer with a saved example.
 pub struct Examples(pub Arc<Plan>);
 
 #[async_trait]
@@ -120,7 +120,7 @@ fn json_reply(status: u16, value: &Value) -> Reply {
     }
 }
 
-/// Lỗi do chính mock nói ra, cùng hình dạng để app đang thử đọc được.
+/// The mock's own errors, in one shape so the app under test can read them.
 pub(crate) fn error(status: u16, name: &str, message: &str) -> Reply {
     json_reply(
         status,
@@ -157,7 +157,7 @@ fn respond(plan: &Plan, call: &Incoming, ask: &Ask<'_>) -> Reply {
                 reply.why.note = Some(match search.candidates.first() {
                     Some(one) if !one.why.is_empty() && !search.is_bare => {
                         let why = one.why.join(", ");
-                        format!("gần nhất là {} {}, {why}", one.method, one.path)
+                        format!("closest is {} {}, {why}", one.method, one.path)
                     }
                     _ => message,
                 });
@@ -169,13 +169,17 @@ fn respond(plan: &Plan, call: &Incoming, ask: &Ask<'_>) -> Reply {
     reply
 }
 
-/// Câu trả lời khi lỗi giả không có ví dụ nào mang đúng status.
+/// The answer when a fault has no example with that status.
 pub(crate) fn fault(status: u16) -> Reply {
     if !(200..=999).contains(&status) {
-        let message = format!("lỗi giả ghi status {status} nên mock không trả được");
+        let message = format!("the fault asks for status {status}, which the mock cannot return");
         return error(500, "mockFaultError", &message);
     }
-    error(status, "mockFaultError", "mock cố ý trả lỗi này")
+    error(
+        status,
+        "mockFaultError",
+        "the mock returned this error on purpose",
+    )
 }
 
 fn from_found(plan: &Plan, call: &Incoming, forced: Option<u16>, found: Found<'_>) -> Reply {
@@ -210,12 +214,12 @@ fn from_found(plan: &Plan, call: &Incoming, forced: Option<u16>, found: Found<'_
     reply.why.score = found.score;
     reply.why.note = found
         .pinned
-        .then(|| "ví dụ được ghim trong kịch bản".to_owned());
+        .then(|| "the example is pinned in the scenario".to_owned());
     reply.why.notes.extend(template.notes.into_inner());
     reply
 }
 
-/// Những header nói về cách chở body lúc ghi lại, không còn đúng khi trả lại.
+/// Headers describing how the body was carried when recorded, no longer true when replayed.
 const DROPPED: [&str; 6] = [
     "content-length",
     "content-encoding",
@@ -248,7 +252,7 @@ fn guessed_type(example: &Example, is_text: bool) -> String {
     format!("{kind}; charset=utf-8")
 }
 
-/// Chữ lưu trong file luôn là UTF-8, dù server gốc nói bảng mã khác.
+/// Text stored in the file is always UTF-8, even if the original server declared another charset.
 fn as_utf8(kind: &str) -> String {
     kind.split(';')
         .map(|part| {
@@ -262,7 +266,10 @@ fn as_utf8(kind: &str) -> String {
 pub(crate) fn from_example(example: &Example, call: &Incoming, template: &Template<'_>) -> Reply {
     let mut notes = vec![];
     if example.status < 200 || example.status > 999 {
-        let message = format!("ví dụ có status {} nên mock không trả được", example.status);
+        let message = format!(
+            "the example has status {}, which the mock cannot return",
+            example.status
+        );
         return error(500, "mockExampleError", &message);
     }
     let is_text = std::str::from_utf8(&example.response_body).is_ok();
@@ -274,7 +281,9 @@ pub(crate) fn from_example(example: &Example, call: &Incoming, template: &Templa
         }
         let value = template.render(value);
         if !is_token(name) || value.chars().any(|c| c.is_control() && c != '\t') {
-            notes.push(format!("bỏ header {name:?} vì viết sai"));
+            notes.push(format!(
+                "dropped the header {name:?} because it is malformed"
+            ));
             continue;
         }
         let value = if lower == "content-type" && is_text {
@@ -321,7 +330,7 @@ pub(crate) fn from_example(example: &Example, call: &Incoming, template: &Templa
 }
 
 impl Reply {
-    /// Áp cách kết thúc của lỗi giả lên câu trả lời đã có.
+    /// Applies the way a fault ends to the existing answer.
     pub(crate) fn ended(mut self, end: FaultEnd) -> Self {
         self.body = match (end, self.body) {
             (FaultEnd::Close, _) => ReplyBody::Close,

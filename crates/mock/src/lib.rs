@@ -1,4 +1,4 @@
-//! Server giả chạy trên máy, trả lời bằng ví dụ đã lưu trong một collection.
+//! A local mock server answering with the examples saved in a collection.
 
 mod answer;
 mod code;

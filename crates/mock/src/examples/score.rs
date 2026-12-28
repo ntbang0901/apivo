@@ -1,4 +1,4 @@
-//! Chọn ví dụ cho một lời gọi.
+//! Picks the example for a call.
 
 use s1post_store::MockScenario;
 use serde::{Deserialize, Serialize};
@@ -11,20 +11,20 @@ use super::{
 };
 use crate::{answer::Incoming, plan::Plan};
 
-/// Ví dụ đã được xét cho một lời gọi.
+/// An example considered for a call.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 pub struct Candidate {
     pub request: String,
     pub example: String,
-    /// Tên request và tên ví dụ.
+    /// Request name and example name.
     pub name: String,
-    /// Bỏ trống ở nhật ký ghi từ trước.
+    /// Left empty in logs recorded earlier.
     #[serde(default)]
     pub method: String,
     pub path: String,
-    /// `null` khi bị loại.
+    /// `null` when ruled out.
     pub score: Option<i32>,
-    /// Vì sao bị loại hoặc khác lời gọi ở đâu.
+    /// Why it was ruled out or where it differs from the call.
     pub why: Vec<String>,
 }
 
@@ -32,20 +32,20 @@ pub(crate) struct Found<'a> {
     pub endpoint: &'a Endpoint,
     pub example: &'a Example,
     pub captured: Vec<(String, String)>,
-    /// `null` khi được chỉ đích danh chứ không chấm điểm.
+    /// `null` when picked by name rather than scored.
     pub score: Option<i32>,
     pub pinned: bool,
 }
 
 pub(crate) struct Search<'a> {
     pub found: Result<Found<'a>, String>,
-    /// Những ví dụ gần nhất, tốt nhất đứng đầu.
+    /// The closest examples, best first.
     pub candidates: Vec<Candidate>,
-    /// Lời gọi đúng một request chưa có ví dụ nào.
+    /// The call matches a request that has no example yet.
     pub is_bare: bool,
 }
 
-/// Số ví dụ giữ lại để giải thích.
+/// Number of examples kept for the explanation.
 const KEPT: usize = 5;
 
 struct Considered<'a> {
@@ -54,11 +54,11 @@ struct Considered<'a> {
     fit: Option<Fit>,
     score: Option<i32>,
     why: Vec<String>,
-    /// Càng lớn càng gần với lời gọi, để gợi ý khi không ví dụ nào khớp.
+    /// Larger is closer to the call, for suggestions when no example matches.
     closeness: usize,
 }
 
-/// Điểm cao nhất trong hai cách đọc đường dẫn.
+/// The higher score of the two ways of reading the path.
 fn best(paths: &[Path], called: &Called, loose: bool) -> Result<Fit, String> {
     let mut failure = String::new();
     let mut found: Option<Fit> = None;
@@ -100,7 +100,7 @@ fn shared_segments(paths: &[Path], called: &Called) -> usize {
         .unwrap_or(0)
 }
 
-/// Phần điểm của tham số, và những chỗ khác nhau.
+/// The score of the parameters, and the differences.
 fn params(example: &Example, sent: &[(String, String)]) -> (i32, Vec<String>) {
     if example.params.is_empty() && sent.is_empty() {
         return (10, vec![]);
@@ -118,20 +118,20 @@ fn params(example: &Example, sent: &[(String, String)]) -> (i32, Vec<String>) {
             matched += 1;
             left.swap_remove(at);
         } else if let Some(at) = left.iter().position(|(n, _)| n == name) {
-            why.push(format!("tham số {name} khác giá trị"));
+            why.push(format!("parameter {name} has another value"));
             left.swap_remove(at);
         } else {
-            why.push(format!("thiếu tham số {name}"));
+            why.push(format!("parameter {name} is missing"));
         }
     }
     for (name, _) in left {
         total += 1;
-        why.push(format!("thừa tham số {name}"));
+        why.push(format!("parameter {name} is extra"));
     }
     (10 * matched / total.max(1), why)
 }
 
-/// Tên các header phải trùng, theo cài đặt hoặc theo header điều khiển của lời gọi.
+/// The names of headers that must match, from the settings or the call's control header.
 fn required_headers(plan: &Plan, call: &Incoming) -> Vec<String> {
     match call.header("x-mock-match-request-headers") {
         Some(list) => list
@@ -160,7 +160,9 @@ fn consider<'a>(
         closeness: shared_segments(&example.paths, called),
     };
     if example.method != method {
-        considered.why.push(format!("method là {}", example.method));
+        considered
+            .why
+            .push(format!("the method is {}", example.method));
         return considered;
     }
     considered.closeness += 1;
@@ -188,7 +190,7 @@ fn consider<'a>(
         };
         if !same {
             is_dropped = true;
-            considered.why.push(format!("header {name} khác"));
+            considered.why.push(format!("header {name} differs"));
         }
     }
     let must_match_body = call
@@ -201,11 +203,11 @@ fn consider<'a>(
     if must_match_body {
         if likeness != Likeness::Equal {
             is_dropped = true;
-            considered.why.push("body khác".into());
+            considered.why.push("the body differs".into());
         }
     } else {
         bonus = match likeness {
-            // Không gửi body thì chẳng có gì để thưởng cho ví dụ nào.
+            // Without a sent body there is nothing to reward any example with.
             _ if call.body.is_empty() => 0,
             Likeness::Equal => 5,
             Likeness::SameQuery => 3,
@@ -246,7 +248,7 @@ fn candidate(one: &Considered) -> Candidate {
     }
 }
 
-/// Tên ví dụ hoặc ID được gửi trong header. Chấp nhận cả dạng `<gì đó>-<ID>`.
+/// The example name or ID sent in a header. Also accepts the form `<something>-<ID>`.
 fn is_named(example: &Example, wanted: &str) -> bool {
     !example.id.is_empty()
         && wanted
@@ -294,7 +296,7 @@ pub(crate) fn choose<'a>(
         pinned,
     };
 
-    // Chỉ đích danh bằng header thì không cần khớp gì khác.
+    // Picked by a header, nothing else has to match.
     let by_id = call.header("x-mock-response-id").map(str::trim);
     let by_name = call.header("x-mock-response-name").map(str::trim);
     if by_id.is_some() || by_name.is_some() {
@@ -306,13 +308,16 @@ pub(crate) fn choose<'a>(
             .iter()
             .filter(|one| wanted(one.example))
             .collect();
-        // Nhiều ví dụ trùng tên thì lấy cái của đúng đường dẫn.
+        // With several examples of one name, take the one of the right path.
         matches.sort_by_key(|one| std::cmp::Reverse(one.closeness));
         let found = match matches.first() {
             Some(one) => Ok(direct(one, None, false)),
             None => Err(match by_id {
-                Some(id) => format!("không có ví dụ nào mang ID \"{id}\""),
-                None => format!("không có ví dụ nào tên \"{}\"", by_name.unwrap_or_default()),
+                Some(id) => format!("there is no example with ID \"{id}\""),
+                None => format!(
+                    "there is no example named \"{}\"",
+                    by_name.unwrap_or_default()
+                ),
             }),
         };
         return Search {
@@ -330,7 +335,7 @@ pub(crate) fn choose<'a>(
         };
     }
 
-    // Đứng đầu là điểm cao nhất; bằng điểm thì ví dụ trả 200 đứng trước, rồi tới ID.
+    // The highest score comes first; on a tie the example answering 200, then by ID.
     let top = considered.first().and_then(|one| one.score);
     let winner = top.and_then(|top| {
         let tied = considered.iter().filter(|one| one.score == Some(top));
@@ -347,11 +352,11 @@ pub(crate) fn choose<'a>(
     let found = winner.ok_or_else(|| {
         let asked = format!("{} {}", call.method, call.path);
         if is_bare {
-            format!("{asked} có trong collection nhưng request này chưa có ví dụ nào")
+            format!("{asked} is in the collection, but this request has no example yet")
         } else if let Some(code) = code.filter(|_| considered.is_empty()) {
-            format!("không có ví dụ nào trả status {code}")
+            format!("there is no example with status {code}")
         } else {
-            format!("không ví dụ nào khớp {asked}")
+            format!("no example matches {asked}")
         }
     });
     Search {
@@ -361,8 +366,8 @@ pub(crate) fn choose<'a>(
     }
 }
 
-/// Ví dụ mà kịch bản ghim cho request đang được gọi. Request được gọi là request có đường dẫn khớp
-/// nhất, nên ghim ở `/orders/:id` không chiếm `/orders/stats` của request khác.
+/// The example the scenario pins to the request being called. That request is the one whose path matches best,
+/// so pinning `/orders/:id` does not take over `/orders/stats` of another request.
 fn pinned<'a, 'b>(
     considered: &'b [Considered<'a>],
     scenario: &MockScenario,

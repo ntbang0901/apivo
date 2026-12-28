@@ -1,4 +1,4 @@
-//! Mọi thứ một mock cần để trả lời, đọc sẵn từ workspace.
+//! Everything a mock needs to answer, read up front from the workspace.
 
 use std::{
     collections::{HashMap, HashSet},
@@ -14,20 +14,20 @@ use crate::{
     examples::{Book, EndpointView},
 };
 
-/// Lỗi giữ cho mock không chạy được, viết cho người dùng.
+/// The error that keeps a mock from running, written for the user.
 #[derive(Debug, PartialEq, Eq, thiserror::Error)]
 pub enum MockError {
-    #[error("không có mock này trong workspace, có thể nó vừa bị xóa")]
+    #[error("this mock is not in the workspace; it may have just been deleted")]
     NotFound,
-    #[error("file của mock không đọc được: {0}")]
+    #[error("could not read the mock file: {0}")]
     Broken(String),
-    #[error("mock chưa chọn collection. Mở phần Cài đặt của mock để chọn")]
+    #[error("the mock has no collection selected. Open the mock's Settings and choose one")]
     NoCollection,
-    #[error("collection của mock không còn. Mở phần Cài đặt của mock để chọn collection khác")]
+    #[error("the mock's collection no longer exists. Open the mock's Settings and choose another")]
     CollectionGone,
 }
 
-/// Biến dùng được trong mock. Giá trị bí mật bị bỏ ngay ở đây nên không thể lọt vào câu trả lời.
+/// Variables usable in a mock. Secret values are dropped right here, so they cannot slip into an answer.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Variables {
     values: HashMap<String, String>,
@@ -47,7 +47,7 @@ impl Variables {
         for layer in layers {
             for variable in &layer.values {
                 let name = &variable.key;
-                // Phạm vi ưu tiên hơn đã khai tên này thì nó thắng, kể cả khi nó là bí mật.
+                // A higher priority scope already declared this name, so it wins, even when it is a secret.
                 if all.values.contains_key(name) || all.secrets.contains(name) {
                     continue;
                 }
@@ -73,14 +73,14 @@ impl Variables {
         self.secrets.contains(name)
     }
 
-    /// Thay biến trong chữ, để nguyên tên chưa biết.
+    /// Substitutes variables in the text, leaving unknown names.
     pub fn fill(&self, text: &str) -> String {
         let lookup = |name: &str| self.get(name).map(str::to_owned);
         substitute(text, &lookup, &mut vec![])
     }
 }
 
-/// Ảnh chụp của một mock lúc đọc. File đổi thì đọc lại và thay cho bản đang chạy.
+/// A snapshot of a mock as read. When files change it is read again and replaces the running one.
 pub struct Plan {
     pub id: String,
     pub name: String,
@@ -92,19 +92,19 @@ pub struct Plan {
     default_scenario: String,
     pub(crate) book: Book,
     pub(crate) variables: Variables,
-    /// Có khi mock trả lời bằng code.
+    /// Set when the mock answers with code.
     pub(crate) code: Option<Arc<CodePlan>>,
-    /// Địa chỉ mà code khai báo bằng `// @endpoint`. Vắng mặt khi mock trả lời bằng ví dụ.
+    /// The addresses the code declares with `// @endpoint`. Absent when the mock answers with examples.
     pub declared: Option<Vec<CodeEndpoint>>,
 }
 
 impl Plan {
-    /// `scopes` là biến của môi trường mock đã chọn, của collection và biến toàn cục.
+    /// `scopes` are the variables of the mock's chosen environment, of the collection and the globals.
     pub fn read(files: &Workspace, id: &str, scopes: &Scopes) -> Result<Self, MockError> {
         let doc = Self::doc(files, id)?;
         let is_code = doc.answers == MockAnswers::Code;
         let variables = Variables::new(scopes);
-        // Code tự trả lời được nên không cần collection; có thì dùng để `pm.mock` và đặt tên lời gọi.
+        // Code can answer by itself, so no collection is needed; when there is one it serves `pm.mock` and names calls.
         let (collection, book) = match &doc.collection {
             Some(collection) => {
                 let found = files.get(collection);
@@ -143,7 +143,7 @@ impl Plan {
         })
     }
 
-    /// Cài đặt ghi trong file của mock.
+    /// The settings written in the mock file.
     pub fn doc<'a>(files: &'a Workspace, id: &str) -> Result<&'a MockDoc, MockError> {
         let entry = files.get(id).map_err(|_| MockError::NotFound)?;
         if let Some(problem) = &entry.problem {
@@ -167,7 +167,7 @@ impl Plan {
         self.scenario(name).is_some()
     }
 
-    /// Request của collection có đường dẫn khớp lời gọi nhất, kể cả request chưa có ví dụ.
+    /// The collection request whose path best matches the call, including requests with no example.
     pub fn request_for(&self, method: &str, path: &str) -> Option<&str> {
         self.book.request_for(method, path)
     }
@@ -176,7 +176,7 @@ impl Plan {
         self.book.views()
     }
 
-    /// Những điều người dùng nên biết: request không đọc được, ví dụ dùng biến bí mật.
+    /// What the user should know: unreadable requests, examples using secret variables.
     pub fn warnings(&self) -> &[String] {
         &self.book.warnings
     }

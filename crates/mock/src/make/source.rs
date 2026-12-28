@@ -1,4 +1,4 @@
-//! Sinh lại code từ nguồn ghi trong mock, và cho biết code đang có đã bị sửa tay chưa.
+//! Generates code again from the source recorded in the mock, and tells whether the current code was edited by hand.
 
 use std::{
     fs, io,
@@ -14,7 +14,7 @@ use s1post_store::{
 
 use super::{Made, Origin, Table, code_hash, collection_operations, make, table, tree_operations};
 
-/// File nguồn lớn hơn chừng này thì không đọc.
+/// Source files larger than this are not read.
 const LARGEST: u64 = 64 << 20;
 const HELPER: &str = "rest";
 
@@ -22,7 +22,7 @@ pub fn is_link(source: &str) -> bool {
     source.starts_with("http://") || source.starts_with("https://")
 }
 
-/// Đường dẫn ghi trong mock: tương đối là tính từ thư mục workspace.
+/// The path recorded in the mock: relative means relative to the workspace folder.
 pub fn source_path(root: &Path, source: &str) -> PathBuf {
     match (source.strip_prefix("~/"), std::env::home_dir()) {
         (Some(rest), Some(home)) => home.join(rest),
@@ -30,7 +30,7 @@ pub fn source_path(root: &Path, source: &str) -> PathBuf {
     }
 }
 
-/// Đường dẫn để ghi vào mock: file nằm trong workspace thì ghi tương đối, để máy khác kéo về vẫn đọc được.
+/// The path to record in the mock: a file inside the workspace is recorded relative, so it still reads after a pull on another machine.
 pub fn stored_path(root: &Path, path: &Path) -> String {
     let full = path.canonicalize().unwrap_or_else(|_| path.to_owned());
     let root = root.canonicalize().unwrap_or_else(|_| root.to_owned());
@@ -38,35 +38,35 @@ pub fn stored_path(root: &Path, path: &Path) -> String {
     kept.to_string_lossy().into_owned()
 }
 
-/// File ngoài workspace này có được đọc không. Đường dẫn đưa vào là đường thật, đã gỡ lối tắt.
+/// Whether this file outside the workspace may be read. The given path is the real one, with links resolved.
 pub type MayRead<'a> = &'a dyn Fn(&Path) -> bool;
 
-/// Mock có thể đến từ repo của người khác, và code sinh ra mang theo nội dung file. Nên file ngoài
-/// workspace chỉ được đọc khi người dùng máy này đã cho.
+/// A mock may come from someone else's repository, and generated code carries the file's content. So a file outside
+/// the workspace is only read when the user of this machine has allowed it.
 pub(super) fn allowed(root: &Path, path: &Path, may_read: MayRead<'_>) -> Result<(), String> {
     let shown = path.display();
     let real = path
         .canonicalize()
-        .map_err(|_| format!("không còn đọc được file {shown}"))?;
+        .map_err(|_| format!("the file {shown} can no longer be read"))?;
     let inside = root.canonicalize().is_ok_and(|root| real.starts_with(root));
     if inside || may_read(&real) {
         return Ok(());
     }
     Err(format!(
-        "file {shown} nằm ngoài workspace và chưa được cho đọc trên máy này"
+        "the file {shown} is outside the workspace and reading it has not been allowed on this machine"
     ))
 }
 
 fn read(path: &Path) -> Result<Vec<u8>, String> {
     let shown = path.display();
-    let meta = fs::metadata(path).map_err(|_| format!("không còn đọc được file {shown}"))?;
+    let meta = fs::metadata(path).map_err(|_| format!("the file {shown} can no longer be read"))?;
     if !meta.is_file() || meta.len() > LARGEST {
-        return Err(format!("{shown} không phải file, hoặc lớn hơn 64 MB"));
+        return Err(format!("{shown} is not a file, or is larger than 64 MB"));
     }
-    fs::read(path).map_err(|error| format!("không đọc được {shown}: {error}"))
+    fs::read(path).map_err(|error| format!("could not read {shown}: {error}"))
 }
 
-/// Đọc file mà đặc tả nhắc tới, không ra ngoài `limit`.
+/// Reads a file the specification refers to, without leaving `limit`.
 struct Folder {
     dir: PathBuf,
     limit: PathBuf,
@@ -82,7 +82,7 @@ impl Beside for Folder {
     }
 }
 
-/// Phần cạnh một đặc tả được đọc: cả workspace khi file nằm trong đó, không thì thư mục của file.
+/// What may be read next to a specification: the whole workspace when the file is in it, otherwise the file's folder.
 fn beside(root: &Path, file: &Path) -> Folder {
     let full = |path: &Path| path.canonicalize().unwrap_or_else(|_| path.to_owned());
     let dir = full(file.parent().unwrap_or(root));
@@ -103,7 +103,7 @@ impl Beside for Alone {
     }
 }
 
-/// Code từ một đặc tả đã đọc được. `file` trống là nội dung dán vào hay tải từ link.
+/// Code from a specification already read. An empty `file` means the content was pasted or fetched from a link.
 pub fn from_spec(
     root: &Path,
     bytes: &[u8],
@@ -116,10 +116,10 @@ pub fn from_spec(
     };
     let described = described.map_err(|error| error.message)?;
     if described.operations.is_empty() {
-        return Err("tài liệu không khai operation nào".into());
+        return Err("the document declares no operation".into());
     }
     let title = if described.title.is_empty() {
-        "tài liệu API".into()
+        "API document".into()
     } else {
         described.title
     };
@@ -150,10 +150,11 @@ fn from_files(root: &Path, from: &MockFrom, may_read: MayRead<'_>) -> Result<Mad
         })
         .collect::<Result<_, _>>()?;
     if tables.is_empty() {
-        return Err("chưa chọn file dữ liệu nào".into());
+        return Err("no data file has been chosen".into());
     }
     let names: Vec<&str> = tables.iter().map(|one| one.name.as_str()).collect();
-    let title = format!("bảng {}", names.join(", "));
+    let noun = if names.len() == 1 { "table" } else { "tables" };
+    let title = format!("{noun} {}", names.join(", "));
     let name = tables[0].name.clone();
     Ok(from_tables(&title, name, &tables, from))
 }
@@ -163,21 +164,21 @@ fn from_tables(title: &str, name: String, tables: &[Table], from: &MockFrom) -> 
     Made { name, ..made }
 }
 
-/// Tên và các operation của một file collection Postman.
+/// The name and operations of a Postman collection file.
 fn from_file(path: &Path) -> Result<(String, Vec<ApiOperation>), String> {
     let collection = Collection::parse(&read(path)?)
-        .map_err(|error| format!("không đọc được collection {}: {error}", path.display()))?;
+        .map_err(|error| format!("could not read the collection {}: {error}", path.display()))?;
     let tree = collection_from_model(&collection);
     Ok((collection.name, tree_operations(&tree)))
 }
 
-/// Phần của nguồn mà người gọi đọc hộ, vì việc đó chậm hoặc cần thứ crate này không có.
+/// The part of the source the caller reads, because it is slow or needs something this crate does not have.
 #[derive(Debug)]
 pub enum Fetched {
     Nothing,
-    /// Tài liệu tải từ link.
+    /// A document fetched from a link.
     Document(Vec<u8>),
-    /// Các bảng của dataset tên `name`.
+    /// The tables of the dataset called `name`.
     Tables {
         name: String,
         tables: Vec<Table>,
@@ -199,27 +200,27 @@ pub fn from_source(
                     entry.doc.name().to_owned(),
                     collection_operations(files, &from.source),
                 ),
-                // Không phải ID trong workspace thì là file collection, như khi sinh bằng dòng lệnh.
+                // Not an ID in the workspace means a collection file, as when generating from the command line.
                 Err(_) => {
                     let path = source_path(root, &from.source);
                     if !path.is_file() {
-                        return Err("collection nguồn của mock không còn".into());
+                        return Err("the mock's source collection no longer exists".into());
                     }
                     allowed(root, &path, may_read)?;
                     from_file(&path)?
                 }
             };
             if operations.is_empty() {
-                return Err("collection nguồn chưa có request nào".into());
+                return Err("the source collection has no request yet".into());
             }
-            let title = format!("collection «{name}»");
+            let title = format!("collection “{name}”");
             let made = make(&title, Origin::Operations(&operations), from.mode);
             Ok(Made { name, ..made })
         }
         MockSourceKind::Spec => match fetched {
             Fetched::Document(bytes) => from_spec(root, bytes, None, from),
             _ if from.source.is_empty() || is_link(&from.source) => {
-                Err("chưa tải được tài liệu nguồn".into())
+                Err("the source document has not been fetched".into())
             }
             _ => {
                 let path = source_path(root, &from.source);
@@ -230,16 +231,16 @@ pub fn from_source(
         MockSourceKind::Rows => from_files(root, from, may_read),
         MockSourceKind::Dataset => match fetched {
             Fetched::Tables { name, tables } => {
-                let title = format!("dataset «{name}»");
+                let title = format!("dataset “{name}”");
                 Ok(from_tables(&title, name.clone(), tables, from))
             }
-            _ => Err("chưa đọc được dataset nguồn".into()),
+            _ => Err("the source dataset has not been read".into()),
         },
-        MockSourceKind::Sample => Ok(make("Giỏ hàng", Origin::Cart, from.mode)),
+        MockSourceKind::Sample => Ok(make("Shopping cart", Origin::Cart, from.mode)),
     }
 }
 
-/// Dấu của hai file sinh ra như đang có trong mock.
+/// The mark of the two generated files as they are in the mock now.
 fn current_hash(doc: &MockDoc) -> String {
     let main = doc.default_scenario().and_then(|one| one.code.as_deref());
     let helpers = doc.helpers.iter().flatten();
@@ -250,14 +251,14 @@ fn current_hash(doc: &MockDoc) -> String {
     code_hash(main.unwrap_or_default(), rest.unwrap_or_default())
 }
 
-/// Nguồn so với code đang có.
+/// The source compared with the current code.
 #[derive(Debug, PartialEq, Eq)]
 pub enum Freshness {
-    /// Nguồn không đổi kể từ lần sinh trước.
+    /// The source has not changed since the last generation.
     Current,
-    /// Nguồn đã đổi, code chưa ai sửa.
+    /// The source changed and nobody edited the code.
     Untouched,
-    /// Nguồn đã đổi, code cũng đã sửa tay.
+    /// The source changed and the code was edited by hand too.
     Edited,
 }
 
@@ -274,7 +275,7 @@ pub fn freshness(doc: &MockDoc, made: &Made) -> Freshness {
     }
 }
 
-/// Đặt code vừa sinh vào kịch bản mặc định và `lib/rest.js`. Kịch bản khác giữ nguyên.
+/// Puts the generated code into the default scenario and `lib/rest.js`. Other scenarios stay.
 pub fn apply(doc: &mut MockDoc, made: &Made) {
     write(doc, &made.main, Some(&made.rest));
     if let Some(from) = &mut doc.from {
@@ -282,7 +283,7 @@ pub fn apply(doc: &mut MockDoc, made: &Made) {
     }
 }
 
-/// Đặt code vào kịch bản mặc định, và `lib/rest.js` khi có.
+/// Puts code into the default scenario, and `lib/rest.js` when given.
 pub fn write(doc: &mut MockDoc, main: &str, rest: Option<&str>) {
     let name = doc.default_scenario().map(|one| one.name.clone());
     if let Some(scenario) = doc

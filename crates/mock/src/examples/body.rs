@@ -1,4 +1,4 @@
-//! Đọc body của lời gọi tới, và so nó với body của ví dụ.
+//! Reads the body of the incoming call and compares it with the body of an example.
 
 use percent_encoding::percent_decode_str;
 use s1post_store::{BodyDoc, BodyKind, PartKind};
@@ -6,22 +6,22 @@ use serde_json::Value;
 
 use crate::{answer::Incoming, json_text::each_variable, plan::Variables};
 
-/// Giống nhau tới đâu.
+/// How alike they are.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Likeness {
     Equal,
-    /// GraphQL cùng câu truy vấn nhưng khác biến.
+    /// The same GraphQL query with different variables.
     SameQuery,
     Different,
 }
 
-/// Một tên hay giá trị trong query hoặc form, dấu `+` là khoảng trắng.
+/// A name or value in a query or form, `+` being a space.
 pub(crate) fn decoded(part: &str) -> String {
     let part = part.replace('+', " ");
     percent_decode_str(&part).decode_utf8_lossy().into_owned()
 }
 
-/// Các cặp của `a=1&b=2`.
+/// The pairs of `a=1&b=2`.
 pub(crate) fn pairs(text: &str) -> Vec<(String, String)> {
     text.split('&')
         .filter(|pair| !pair.is_empty())
@@ -32,7 +32,7 @@ pub(crate) fn pairs(text: &str) -> Vec<(String, String)> {
         .collect()
 }
 
-/// Các trường của body form hoặc multipart. Với phần là file thì giá trị là tên file.
+/// The fields of a form or multipart body. For a file part the value is the file name.
 pub(crate) fn fields(call: &Incoming) -> Option<Vec<(String, String)>> {
     let kind = call.header("content-type")?;
     let lower = kind.to_ascii_lowercase();
@@ -101,7 +101,7 @@ pub(crate) fn compare(example: &BodyDoc, call: &Incoming, variables: &Variables)
             let mine = mine.map(|part| {
                 let value = match part.kind {
                     PartKind::Text => part.value.as_str(),
-                    // Tên file trên máy này không nói gì về file được gửi tới.
+                    // The file name on this machine says nothing about the file that is sent.
                     PartKind::File => "{{file}}",
                 };
                 (&part.name, value)
@@ -137,7 +137,7 @@ fn graphql(example: &BodyDoc, text: &str, variables: &Variables) -> Likeness {
     }
 }
 
-/// Các từ và dấu của một câu GraphQL, nên khoảng trắng, xuống dòng và dấu phẩy không tính.
+/// The words and punctuation of a GraphQL query, so whitespace, line breaks and commas do not count.
 fn tokens(query: &str) -> Vec<String> {
     let mut list = vec![];
     let mut word = String::new();
@@ -175,7 +175,7 @@ fn parse(text: &str) -> Option<Value> {
     serde_json::from_str(text.trim()).ok()
 }
 
-/// Như [`parse`], với `{{biến}}` chưa biết giá trị đứng ở chỗ của một số hay một object.
+/// Like [`parse`], with a `{{variable}}` of unknown value standing where a number or object goes.
 pub(crate) fn parse_open(text: &str) -> Option<Value> {
     parse(text).or_else(|| {
         parse(&each_variable(text, |variable, is_quoted| {
@@ -188,7 +188,7 @@ pub(crate) fn parse_open(text: &str) -> Option<Value> {
     })
 }
 
-/// Cả chữ là một `{{biến}}` chưa biết giá trị.
+/// The whole text is one `{{variable}}` of unknown value.
 fn is_open(text: &str) -> bool {
     let name = text
         .strip_prefix("{{")
@@ -196,7 +196,7 @@ fn is_open(text: &str) -> bool {
     name.is_some_and(|name| !name.is_empty() && !name.contains("{{"))
 }
 
-/// Hai chữ giống nhau, với mỗi `{{biến}}` chưa biết giá trị thay cho một đoạn chữ không rỗng.
+/// Two texts match when each `{{variable}}` of unknown value stands for a non-empty piece of text.
 pub(crate) fn same_text(mine: &str, theirs: &str) -> bool {
     let mut left = mine;
     let mut rest = theirs;
@@ -213,7 +213,7 @@ pub(crate) fn same_text(mine: &str, theirs: &str) -> bool {
                 None => return false,
             }
         } else {
-            // Bỏ qua ít nhất một chữ cho biến đứng trước.
+            // Skip at least one character for the variable before.
             let Some(first) = rest.chars().next() else {
                 return false;
             };
@@ -249,7 +249,7 @@ fn json_matches(mine: &Value, theirs: &Value) -> bool {
         (Value::Array(mine), Value::Array(theirs)) => {
             mine.len() == theirs.len() && mine.iter().zip(theirs).all(|(a, b)| json_matches(a, b))
         }
-        // `1` và `1.0` là một số, còn hai số nguyên lớn thì phải giữ đủ chữ số.
+        // `1` and `1.0` are one number, while two large integers must keep all digits.
         (Value::Number(a), Value::Number(b)) if a.is_f64() || b.is_f64() => {
             a.as_f64() == b.as_f64()
         }

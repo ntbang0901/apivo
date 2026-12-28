@@ -1,4 +1,4 @@
-//! `require` một file cạnh mock. Không đường nào, kể cả symlink, ra được ngoài thư mục `mocks`.
+//! `require` of a file next to the mock. No path, symlinks included, gets out of the `mocks` folder.
 
 use std::{
     fs,
@@ -8,10 +8,10 @@ use std::{
 use s1post_model::parse_csv_text;
 use serde_json::{Map, Value, json};
 
-/// Mỗi file được `require` tối đa chừng này.
+/// Each `require`d file is at most this large.
 const LARGEST: u64 = 16 << 20;
 
-/// Đường dẫn tính từ thư mục của mock, viết bằng `/`.
+/// A path relative to the mock folder, written with `/`.
 fn shown(home: &Path, path: &Path) -> String {
     let (base, lead) = match path.strip_prefix(home) {
         Ok(_) => (home, ""),
@@ -51,14 +51,14 @@ fn value(extension: &str, bytes: &[u8]) -> Result<Value, String> {
     Ok(Value::Array(rows.collect()))
 }
 
-/// `name` được `require` từ file `from`. Trả `{ path, code }` với JavaScript, `{ path, value }` với
-/// dữ liệu.
+/// `name` is `require`d from the file `from`. Returns `{ path, code }` for JavaScript, `{ path, value }` for
+/// data.
 pub(super) fn require(home: &Path, from: &str, name: &str) -> Result<Value, String> {
     let refuse = |why: &str| format!("require('{name}'): {why}");
-    let outside = || refuse("nằm ngoài thư mục mocks nên không đọc");
+    let outside = || refuse("it is outside the mocks folder, so it was not read");
     let missing = || {
-        let mut error = refuse("không có file này cạnh mock");
-        error.push_str(". Chỉ đọc được file .js, .json và .csv");
+        let mut error = refuse("there is no such file next to the mock");
+        error.push_str(". Only .js, .json and .csv files can be read");
         error
     };
     let home = home.canonicalize().map_err(|_| missing())?;
@@ -84,16 +84,16 @@ pub(super) fn require(home: &Path, from: &str, name: &str) -> Result<Value, Stri
     }
     let size = fs::metadata(&path).map_err(|_| missing())?.len();
     if size > LARGEST {
-        return Err(refuse("file lớn hơn 16 MB nên không đọc"));
+        return Err(refuse("the file is larger than 16 MB, so it was not read"));
     }
     let bytes = fs::read(&path).map_err(|_| missing())?;
     let path = shown(&home, &path);
     if extension == "js" {
-        let code = String::from_utf8(bytes).map_err(|_| refuse("file không phải chữ UTF-8"))?;
+        let code = String::from_utf8(bytes).map_err(|_| refuse("the file is not UTF-8 text"))?;
         return Ok(json!({ "path": path, "code": code }));
     }
     let value = value(extension, &bytes)
-        .map_err(|error| refuse(&format!("file dữ liệu không đọc được: {error}")))?;
+        .map_err(|error| refuse(&format!("could not read the data file: {error}")))?;
     Ok(json!({ "path": path, "value": value }))
 }
 
@@ -109,7 +109,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path();
         for (path, content) in [
-            ("secret.js", "không được đọc"),
+            ("secret.js", "must not be read"),
             ("mocks/shop/lib/rest.js", "exports.a = 1"),
             ("mocks/shop/data/items.csv", "id,name\n1,Trà\n"),
             ("mocks/_lib/money.js", "exports.b = 2"),
@@ -147,13 +147,16 @@ mod tests {
         let absolute = dir.path().join("secret.js").display().to_string();
         for name in ["../../secret.js", "./link.js", absolute.as_str()] {
             let refused = require(&home, "default.js", name).unwrap_err();
-            assert!(refused.contains("ngoài thư mục mocks"), "{name}: {refused}");
-            assert!(!refused.contains("không được đọc"));
+            assert!(
+                refused.contains("outside the mocks folder"),
+                "{name}: {refused}"
+            );
+            assert!(!refused.contains("must not be read"));
         }
         assert!(
             require(&home, "default.js", "./none")
                 .unwrap_err()
-                .contains("không có file")
+                .contains("no such file")
         );
     }
 }

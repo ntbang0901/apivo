@@ -1,4 +1,4 @@
-//! Những gì code của một mock cần, đọc sẵn từ workspace.
+//! What a mock's code needs, read up front from the workspace.
 
 use std::{
     collections::HashMap,
@@ -14,33 +14,33 @@ use ts_rs::TS;
 use super::matching::Refs;
 use crate::plan::Variables;
 
-/// Body lớn hơn thế này thì mock trả 413, dù cài đặt là gì.
+/// The mock returns 413 for bodies larger than this, whatever the setting.
 pub(crate) const HARD_BODY_LIMIT: usize = 200 << 20;
 const USUAL_BODY_LIMIT: usize = 5 << 20;
-/// Biến môi trường thắng cài đặt cỡ body của mọi mock.
+/// An environment variable overrides the body size setting of every mock.
 const MAX_BODY_VARIABLE: &str = "S1POST_MOCK_MAX_BODY";
 
 pub(crate) struct CodePlan {
     pub name: String,
-    /// Thư mục của mock.
+    /// The mock folder.
     pub home: PathBuf,
-    /// Code theo tên kịch bản.
+    /// Code by scenario name.
     pub scripts: HashMap<String, String>,
     pub max_body: usize,
     pub sessions: bool,
     pub refs: Refs,
     pub variables: Variables,
-    /// Biến code đọc được qua `pm`, không có giá trị bí mật.
+    /// Variables the code can read through `pm`, without secret values.
     pub scopes: Scopes,
-    /// Đổi khi phải chạy lại code: file code, file dữ liệu hay giá trị biến đã khác.
+    /// Changes when the code has to run again: code files, data files or variable values differ.
     pub fingerprint: u64,
 }
 
-/// Địa chỉ khai bằng dòng `// @endpoint`.
+/// Addresses declared with `// @endpoint` lines.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct CodeEndpoint {
-    /// Đường dẫn tính từ thư mục của mock.
+    /// A path relative to the mock folder.
     pub file: String,
     pub line: u32,
     pub method: String,
@@ -63,7 +63,7 @@ fn declared(file: &str, code: &str) -> impl Iterator<Item = CodeEndpoint> {
     })
 }
 
-/// Địa chỉ mà các kịch bản và file dùng chung của mock khai báo.
+/// The addresses declared by the scenarios and shared files of the mock.
 pub fn endpoints(doc: &MockDoc) -> Vec<CodeEndpoint> {
     let mut all = vec![];
     for scenario in &doc.scenarios {
@@ -77,7 +77,7 @@ pub fn endpoints(doc: &MockDoc) -> Vec<CodeEndpoint> {
     all
 }
 
-/// `5mb`, `200 KB`, `1048576` hay `unlimited`, tính ra byte và không quá [`HARD_BODY_LIMIT`].
+/// `5mb`, `200 KB`, `1048576` or `unlimited`, turned into bytes and at most [`HARD_BODY_LIMIT`].
 pub fn parse_size(text: &str) -> Option<usize> {
     let text = text.trim().to_ascii_lowercase();
     if text == "unlimited" {
@@ -173,7 +173,7 @@ mod tests {
 
     #[test]
     fn endpoint_comments_are_listed_with_their_line() {
-        let code = "// đầu file\n// @endpoint get /orders/:id\n  //@endpoint POST /orders\n// @endpoint sai\n";
+        let code = "// top of file\n// @endpoint get /orders/:id\n  //@endpoint POST /orders\n// @endpoint sai\n";
         let doc = MockDoc {
             scenarios: vec![MockScenario {
                 name: "default".into(),

@@ -1,4 +1,4 @@
-//! `pm.state`: dữ liệu mà code của mock giữ giữa các lời gọi, riêng theo từng phiên.
+//! `pm.state`: data a mock's code keeps between calls, separately per session.
 
 use std::{
     collections::{BTreeMap, HashMap},
@@ -7,12 +7,12 @@ use std::{
 
 use serde_json::{Map, Value, json};
 
-/// Một phiên giữ tối đa chừng này byte.
+/// One session holds at most this many bytes.
 pub const MAX_SESSION: usize = 16 << 20;
-/// Quá số này thì bỏ phiên lâu không dùng nhất.
+/// Past this many, the session unused the longest is dropped.
 const KEPT_SESSIONS: usize = 200;
 
-/// Toàn bộ state, theo phiên rồi theo khóa. Phiên rỗng là phiên chung khi mock không tách phiên.
+/// All state, by session then by key. The empty session is the shared one when the mock does not split sessions.
 pub type Sessions = BTreeMap<String, BTreeMap<String, Value>>;
 
 #[derive(Debug, Default)]
@@ -26,11 +26,11 @@ struct Session {
 struct Inner {
     sessions: HashMap<String, Session>,
     clock: u64,
-    /// Tăng mỗi lần dữ liệu đổi, để nơi lưu biết có gì mới.
+    /// Increases on every change, so whoever saves it knows there is something new.
     version: u64,
 }
 
-/// State của một mock đang chạy, chung cho mọi kịch bản.
+/// The state of a running mock, shared by every scenario.
 #[derive(Debug, Default)]
 pub struct State(Mutex<Inner>);
 
@@ -57,7 +57,7 @@ impl State {
         self.0.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    /// Một lệnh của `pm.state`. `None` là `undefined`.
+    /// One `pm.state` command. `None` is `undefined`.
     pub fn apply(
         &self,
         session: &str,
@@ -67,7 +67,7 @@ impl State {
     ) -> Result<Option<Value>, String> {
         let mut inner = self.lock();
         let inner = &mut *inner;
-        // Phiên chỉ đọc cũng là phiên đang dùng.
+        // A session that is only read is in use too.
         inner.clock += 1;
         if let Some(one) = inner.sessions.get_mut(session) {
             one.used = inner.clock;
@@ -111,11 +111,13 @@ impl State {
                     "increment" => {
                         if !given.is_number() {
                             return Err(format!(
-                                "pm.state.increment(\"{key}\"): số cộng thêm phải là một số"
+                                "pm.state.increment(\"{key}\"): the amount to add must be a number"
                             ));
                         }
                         let next = sum(current.as_ref(), &given).ok_or_else(|| {
-                            format!("pm.state.increment(\"{key}\"): giá trị đang có không phải số")
+                            format!(
+                                "pm.state.increment(\"{key}\"): the current value is not a number"
+                            )
                         })?;
                         (next.clone(), Some(next))
                     }
@@ -125,7 +127,7 @@ impl State {
                             Some(Value::Array(list)) => list,
                             Some(_) => {
                                 return Err(format!(
-                                    "pm.state.{method}(\"{key}\"): giá trị đang có không phải mảng"
+                                    "pm.state.{method}(\"{key}\"): the current value is not an array"
                                 ));
                             }
                         };
@@ -140,7 +142,7 @@ impl State {
                         };
                         (Value::Array(list), Some(answer))
                     }
-                    other => return Err(format!("pm.state không có {other}")),
+                    other => return Err(format!("pm.state has no {other}")),
                 };
                 inner.put(session, key, next)?;
                 Ok(answer)
@@ -160,20 +162,20 @@ impl State {
             .collect()
     }
 
-    /// Xóa mọi phiên.
+    /// Removes every session.
     pub fn clear(&self) {
         let mut inner = self.lock();
         inner.sessions.clear();
         inner.version += 1;
     }
 
-    /// Nạp lại state đã lưu từ lần chạy trước.
+    /// Loads state saved by a previous run.
     pub fn load(&self, sessions: Sessions) {
         let mut inner = self.lock();
         for (session, values) in sessions {
             inner.clock += 1;
             for (key, value) in values {
-                // Giá trị quá cỡ chỉ có khi file lưu bị sửa tay.
+                // An oversized value only happens when the saved file was edited by hand.
                 let _ = inner.put(&session, &key, value);
             }
         }
@@ -191,7 +193,7 @@ impl Inner {
         if total > MAX_SESSION {
             let limit = MAX_SESSION >> 20;
             return Err(format!(
-                "pm.state quá {limit} MB nên không lưu được \"{key}\""
+                "pm.state is over {limit} MB, so \"{key}\" was not saved"
             ));
         }
         self.version += 1;
@@ -242,7 +244,7 @@ mod tests {
         assert_eq!(run(&state, "increment", json!(3)), Ok(Some(json!(5))));
         let failed = run(&state, "push", json!(1)).unwrap_err();
         assert!(
-            failed.contains("\"k\"") && failed.contains("mảng"),
+            failed.contains("\"k\"") && failed.contains("array"),
             "{failed}"
         );
         assert_eq!(run(&state, "delete", json!(null)), Ok(Some(json!(true))));
@@ -263,7 +265,7 @@ mod tests {
         let kept = state.snapshot();
         assert_eq!(kept.len(), KEPT_SESSIONS);
         assert!(!kept.contains_key("0") && kept.contains_key("1"));
-        // Phiên chỉ đọc vẫn là phiên đang dùng.
+        // A session that is only read is still in use.
         state.apply("1", "get", Some("k"), None).unwrap();
         run_in(&state, "mới");
         let kept = state.snapshot();
@@ -282,7 +284,7 @@ mod tests {
         assert!(run(&state, "set", big.clone()).is_ok());
         assert!(
             run(&state, "set", big.clone()).is_ok(),
-            "ghi đè không cộng dồn"
+            "writing over must not accumulate"
         );
         let failed = state.apply("", "set", Some("khác"), Some(big)).unwrap_err();
         assert!(failed.contains("16 MB"), "{failed}");

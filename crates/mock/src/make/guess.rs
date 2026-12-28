@@ -1,5 +1,5 @@
-//! Đoán dữ liệu giả hợp với tên và kiểu của trường. Chỉ đổi giá trị mà schema không ràng buộc, nên câu
-//! trả lời vẫn đúng schema.
+//! Guesses fake data fitting a field's name and type. Only values the schema does not constrain are changed, so
+//! the response still fits the schema.
 
 use serde_json::{Value, json};
 
@@ -17,7 +17,7 @@ const PEOPLE: [&str; 10] = [
 ];
 const GOODS: [&str; 3] = ["products", "items", "goods"];
 
-/// Tên trường, bỏ `_`, `-` và chữ hoa, với biến động ứng với nó.
+/// Field names without `_`, `-` and capitals, with the dynamic variable for each.
 const NAMES: &[(&[&str], &str)] = &[
     (&["email", "emailaddress"], "$randomEmail"),
     (
@@ -94,7 +94,7 @@ fn plain(field: &str) -> String {
     kept.flat_map(char::to_lowercase).collect()
 }
 
-/// Biến động cho một trường chữ. `resource` là tên nhóm bản ghi, để `name` của người khác `name` của hàng.
+/// The dynamic variable for a text field. `resource` is the record group, so a person's `name` differs from a product's.
 fn by_name(field: &str, resource: &str) -> Option<String> {
     let field = plain(field);
     let resource = resource.to_lowercase();
@@ -195,8 +195,11 @@ fn number(schema: Option<&Value>, field: &str, index: usize) -> Option<Value> {
     {
         return None;
     }
-    // `45` dễ đọc hơn `45.0`.
-    #[expect(clippy::cast_possible_truncation, reason = "các số trong bảng đều nhỏ")]
+    // `45` reads better than `45.0`.
+    #[expect(
+        clippy::cast_possible_truncation,
+        reason = "the numbers in the table are all small"
+    )]
     Some(if value.fract() == 0.0 {
         json!(value as i64)
     } else {
@@ -204,7 +207,7 @@ fn number(schema: Option<&Value>, field: &str, index: usize) -> Option<Value> {
     })
 }
 
-/// Thay các giá trị mẫu trong `value` bằng dữ liệu đoán được. `index` là thứ tự bản ghi.
+/// Replaces the sample values in `value` with guessed data. `index` is the position of the record.
 pub(super) fn fill(
     value: &mut Value,
     schema: Option<&Value>,

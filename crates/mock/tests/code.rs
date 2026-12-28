@@ -1,4 +1,4 @@
-//! Mock trả lời bằng code, nghe thật trên một cổng.
+//! A mock answering with code, listening for real on a port.
 
 mod support;
 
@@ -36,11 +36,14 @@ async fn get(live: &Live, line: &str) -> String {
     body(&send(live.port(), line, &[], "").await).to_owned()
 }
 
-/// Đợi tới khi `check` đúng, để test không phụ thuộc vào máy nhanh chậm.
+/// Waits until `check` is true, so the test does not depend on the machine's speed.
 async fn until(mut check: impl FnMut() -> bool) {
     let started = Instant::now();
     while !check() {
-        assert!(started.elapsed() < Duration::from_secs(15), "đợi quá lâu");
+        assert!(
+            started.elapsed() < Duration::from_secs(15),
+            "waited too long"
+        );
         tokio::time::sleep(Duration::from_millis(20)).await;
     }
 }
@@ -149,9 +152,13 @@ async fn saved_code_replaces_the_running_one_only_when_it_starts() {
             .is_some_and(|at| at.starts_with("default.js:")),
         "{problem:?}"
     );
-    assert_eq!(get(&live, "GET /a").await, "2", "bản cũ vẫn trả lời");
+    assert_eq!(
+        get(&live, "GET /a").await,
+        "2",
+        "the old version still answers"
+    );
 
-    // Sửa file ngoài app cũng được nhận.
+    // Editing the file outside the app is picked up too.
     let root = shop.workspace.root().join("mocks/cua-hang");
     fs::write(
         root.join("default.js"),
@@ -172,7 +179,7 @@ async fn saved_code_replaces_the_running_one_only_when_it_starts() {
     while get(&live, "GET /a").await != "n=2" {
         assert!(
             started.elapsed() < Duration::from_secs(10),
-            "bản mới không tới"
+            "the new version did not arrive"
         );
         tokio::time::sleep(Duration::from_millis(50)).await;
     }
@@ -190,7 +197,10 @@ async fn endless_code_is_cut_off_and_state_stays() {
     let started = Instant::now();
     let stuck = send(live.port(), "GET /loop", &[], "").await;
     assert_eq!(status(&stuck), "503", "{stuck}");
-    assert!(body(&stuck).contains("code chạy quá 10 giây không dừng ở default.js"));
+    assert!(
+        body(&stuck)
+            .contains("the code ran for more than 10 seconds without stopping in default.js")
+    );
     assert!(
         started.elapsed() < Duration::from_secs(14),
         "{:?}",
@@ -202,7 +212,7 @@ async fn endless_code_is_cut_off_and_state_stays() {
             && row
                 .note
                 .as_deref()
-                .is_some_and(|note| note.contains("10 giây"))
+                .is_some_and(|note| note.contains("10 seconds"))
     }));
     live.stop().await;
 }
@@ -278,11 +288,11 @@ fn saved(method: &str, url: &str, json: &str, id_name: &str) -> RequestDoc {
     one
 }
 
-/// Mỗi dòng là một quy tắc của `matchRequest`: request đã lưu, lời gọi tới, khớp hay không.
+/// Each row is one rule of `matchRequest`: the saved request, the incoming call, whether they match.
 #[tokio::test(flavor = "multi_thread")]
 async fn match_request_follows_each_rule() {
     let cases: &[(RequestDoc, &str, &str, bool)] = &[
-        // Method và đường dẫn.
+        // Method and path.
         (saved("GET", "/a/b", "", "c0"), "GET /a/b", "", true),
         (saved("GET", "/a/b", "", "c1"), "POST /a/b", "", false),
         (saved("GET", "/a/b", "", "c2"), "GET /a/B", "", false),
@@ -483,7 +493,7 @@ async fn a_saved_example_is_sent_and_a_wrong_name_fails() {
     assert!(lower.contains("x-a: 1") && lower.contains("x-b: code") && !lower.contains("x-b: 2"));
     let by_id = send(port, "POST /d", &[("x-ref", "het")], "").await;
     assert_eq!(status(&by_id), "409", "{by_id}");
-    // Dạng mà nút "Chèn" viết ra. Đổi tên request sau đó vẫn đúng, và tên có dấu # hay / cũng được.
+    // The form the "Insert" button writes. Renaming the request later keeps working, and names with # or / are fine.
     let id: String = request_id.chars().take(8).collect();
     for (name, wanted) in [
         (format!("POST /d #{id}/ok"), "201"),
@@ -501,11 +511,11 @@ async fn a_saved_example_is_sent_and_a_wrong_name_fails() {
     let wrong = send(port, "POST /d", &[("x-ref", "Cửa hàng/không có")], "").await;
     assert_eq!(status(&wrong), "500", "{wrong}");
     assert!(
-        body(&wrong).contains("không có request hay ví dụ"),
+        body(&wrong).contains("there is no request or example"),
         "{wrong}"
     );
     let many = send(port, "POST /d", &[("x-ref", "Cửa hàng/POST /d")], "").await;
-    assert!(body(&many).contains("nhiều ví dụ"), "{many}");
+    assert!(body(&many).contains("several examples"), "{many}");
     assert!(
         heard
             .0
@@ -533,9 +543,9 @@ async fn a_status_or_header_http_cannot_send_is_an_error_not_a_quiet_200() {
     };";
     let (live, _) = start(coded(vec![], code).plan(), PortChoice::Any).await;
     for (path, wanted) in [
-        ("/so", "res.statusCode là 99"),
-        ("/chu", "res.statusCode là abc"),
-        ("/lon", "res.statusCode là 1000"),
+        ("/so", "res.statusCode is 99"),
+        ("/chu", "res.statusCode is abc"),
+        ("/lon", "res.statusCode is 1000"),
         ("/ten", "X Tên"),
         ("/dong", "X-A"),
         ("/trong", "X-A"),
@@ -543,7 +553,7 @@ async fn a_status_or_header_http_cannot_send_is_an_error_not_a_quiet_200() {
         let answer = send(live.port(), &format!("GET {path}"), &[], "").await;
         assert_eq!(status(&answer), "500", "{path}: {answer}");
         assert!(body(&answer).contains(wanted), "{path}: {answer}");
-        // Giá trị trả về được kiểm sau khi hàm đã xong nên không có dòng nào để chỉ.
+        // The returned value is checked after the function finished, so there is no line to point at.
         let has_place = body(&answer).contains("default.js:");
         assert_eq!(has_place, path != "/lon", "{path}: {answer}");
         assert!(!answer.to_lowercase().contains("set-cookie"), "{answer}");
@@ -629,7 +639,7 @@ async fn a_working_scenario_does_not_hide_the_broken_one() {
     for scenario in ["default", "khac"] {
         send(live.port(), "GET /", &[("x-mock-scenario", scenario)], "").await;
     }
-    // Kịch bản lành chạy xong sau kịch bản hỏng.
+    // The healthy scenario finishes after the broken one.
     shop.set(|mock| {
         mock.scenarios[0].code = Some("module.exports = (".into());
         mock.scenarios[1].code = Some(
@@ -645,7 +655,7 @@ async fn a_working_scenario_does_not_hide_the_broken_one() {
         }
         assert!(started.elapsed() < Duration::from_secs(10), "{answer}");
     }
-    let problem = live.code_problem().expect("kịch bản default đang hỏng");
+    let problem = live.code_problem().expect("the default scenario is broken");
     assert_eq!(problem.scenario, "default");
     shop.set(|mock| mock.scenarios[0].code = Some("module.exports = () => ({});".into()));
     live.swap(shop.plan());
@@ -672,7 +682,7 @@ async fn a_stream_is_only_cut_when_the_reader_falls_behind() {
     live.stop().await;
 }
 
-/// Bộ nhớ đang dùng của tiến trình test, tính bằng MB.
+/// Memory in use by the test process, in MB.
 fn resident() -> u64 {
     let pid = std::process::id().to_string();
     let out = std::process::Command::new("ps")
@@ -686,7 +696,7 @@ fn resident() -> u64 {
         / 1024
 }
 
-/// Đọc một câu trả lời trên kết nối còn giữ mở.
+/// Reads one answer on a connection kept open.
 async fn exchange(stream: &mut TcpStream, buffer: &mut Vec<u8>) {
     stream
         .write_all(b"POST /a HTTP/1.1\r\nHost: x\r\nContent-Type: application/json\r\nContent-Length: 9\r\n\r\n{\"n\":123}")
@@ -696,7 +706,7 @@ async fn exchange(stream: &mut TcpStream, buffer: &mut Vec<u8>) {
     let mut part = [0; 1024];
     loop {
         let read = stream.read(&mut part).await.unwrap();
-        assert!(read > 0, "server đóng kết nối");
+        assert!(read > 0, "the server closed the connection");
         buffer.extend_from_slice(&part[..read]);
         if buffer.ends_with(b"123") {
             return;
@@ -706,7 +716,7 @@ async fn exchange(stream: &mut TcpStream, buffer: &mut Vec<u8>) {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn fifty_thousand_calls_do_not_pile_up_memory() {
-    // Bộ nhớ đo được là của cả tiến trình, nên bài này phải ở riêng một mình.
+    // The memory measured is of the whole process, so this test has to be alone.
     if std::env::var_os("ALONE").is_none() {
         let name = "fifty_thousand_calls_do_not_pile_up_memory";
         let out = std::process::Command::new(std::env::current_exe().unwrap())
@@ -731,12 +741,12 @@ async fn fifty_thousand_calls_do_not_pile_up_memory() {
     let before = resident();
     for at in 0..50_000 {
         exchange(&mut stream, &mut buffer).await;
-        // Nhật ký của test giữ mọi dòng, nên phải bỏ để chỉ đo phần của mock.
+        // The test's log keeps every line, so drop it to measure only the mock's part.
         if at % 500 == 0 {
             heard.0.lock().unwrap().clear();
         }
     }
     let grown = resident().saturating_sub(before);
-    assert!(grown <= 60, "tăng {grown} MB");
+    assert!(grown <= 60, "grew by {grown} MB");
     live.stop().await;
 }

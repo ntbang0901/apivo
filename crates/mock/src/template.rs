@@ -1,4 +1,4 @@
-//! Thay `{{...}}` trong body và header của ví dụ bằng dữ liệu của lời gọi.
+//! Replaces `{{...}}` in the body and headers of an example with data from the call.
 
 use std::cell::RefCell;
 
@@ -17,14 +17,14 @@ use crate::{
     plan::Variables,
 };
 
-/// Chèn vào giữa hai dấu `{` của chữ lấy từ lời gọi, để nó không bị đọc thành biến.
+/// Inserted between the two `{` of text taken from the call, so it is not read as a variable.
 const GUARD: char = '\u{10F5E1}';
-/// Đứng đầu tên của những biến nằm giữa hai dấu nháy của JSON.
+/// Prefixes the names of variables that sit between two quotes of JSON.
 const QUOTED: char = '\u{10F5E2}';
 
 pub(crate) struct Template<'a> {
     pub call: &'a Incoming,
-    /// Giá trị các đoạn `:ten` và `{{ten}}` của đường dẫn.
+    /// The values of the `:name` and `{{name}}` segments of the path.
     pub captured: &'a [(String, String)],
     pub variables: &'a Variables,
     pub notes: RefCell<Vec<String>>,
@@ -42,13 +42,13 @@ fn escape(value: &str) -> String {
     out
 }
 
-/// Chữ đặt được vào giữa hai dấu nháy của JSON.
+/// Text that can be placed between two JSON quotes.
 fn quoted(value: &str) -> String {
     let text = Value::from(value).to_string();
     text[1..text.len() - 1].to_owned()
 }
 
-/// Các chuỗi trong ngoặc đơn hoặc kép sau tên hàm. `None` khi viết khác thế.
+/// The single or double quoted strings after a function name. `None` when written otherwise.
 fn arguments(mut rest: &str) -> Option<Vec<&str>> {
     let mut list = vec![];
     loop {
@@ -66,7 +66,7 @@ fn arguments(mut rest: &str) -> Option<Vec<&str>> {
     }
 }
 
-/// `a.0.b`, với `\.` là dấu chấm nằm trong tên.
+/// `a.0.b`, with `\.` being a dot inside a name.
 fn steps(path: &str) -> Vec<String> {
     let mut steps = vec![String::new()];
     let mut letters = path.chars().peekable();
@@ -96,7 +96,7 @@ fn text_of(value: &Value) -> String {
     }
 }
 
-/// Một giá trị thì là chính nó, nhiều giá trị thì là mảng JSON.
+/// One value is itself; several values are a JSON array.
 fn joined(mut values: Vec<String>) -> Option<String> {
     match values.len() {
         0 => None,
@@ -114,8 +114,8 @@ impl Template<'_> {
         substitute(text, &lookup, &mut vec![]).replace([GUARD, QUOTED], "")
     }
 
-    /// Như [`Template::render`], còn chữ lấy từ lời gọi mà đứng giữa hai dấu nháy thì viết theo luật
-    /// của JSON, kẻo một dấu nháy hay dòng mới trong đó làm hỏng cả câu trả lời.
+    /// Like [`Template::render`], but text from the call standing between two quotes is written by JSON rules,
+    /// or a quote or newline in it would break the whole answer.
     pub fn render_json(&self, text: &str) -> String {
         if !text.contains("{{") {
             return text.to_owned();
@@ -155,14 +155,16 @@ impl Template<'_> {
             let value = arguments(rest).and_then(|args| self.request_value(function, &args));
             if value.is_none() {
                 self.note(format!(
-                    "giữ nguyên {{{{{name}}}}} vì lời gọi không có giá trị đó"
+                    "kept {{{{{name}}}}} because the call has no such value"
                 ));
             }
             return value.map(|value| given(&value));
         }
         let unsupported = ["vault:", "env:", "?", "$response"];
         if unsupported.iter().any(|start| name.starts_with(start)) {
-            self.note(format!("mock không tính được {{{{{name}}}}} nên để nguyên"));
+            self.note(format!(
+                "the mock could not compute {{{{{name}}}}}, so it was kept as is"
+            ));
             return None;
         }
         if let Some((_, value)) = self.captured.iter().find(|(one, _)| one == name) {
@@ -173,7 +175,7 @@ impl Template<'_> {
         }
         if self.variables.is_secret(name) {
             self.note(format!(
-                "{name} là biến bí mật nên để nguyên {{{{{name}}}}}"
+                "{name} is a secret variable, so {{{{{name}}}}} was kept"
             ));
             return None;
         }
@@ -250,7 +252,7 @@ impl Template<'_> {
                 let at: usize = first?.parse().ok()?;
                 let path = call.path.trim_matches('/');
                 let segment = path.split('/').filter(|one| !one.is_empty()).nth(at);
-                // Tách rồi mới giải mã, để `%2F` vẫn nằm trong một đoạn. Giống giá trị của `:ten`.
+                // Split before decoding, so `%2F` stays inside one segment. The same for `:name` values.
                 segment
                     .map(|one| percent_decode_str(one).decode_utf8_lossy().into_owned())
                     .or_else(default)
@@ -275,10 +277,10 @@ impl Context for Template<'_> {
     }
 
     fn file(&self, _: &str) -> Result<Vec<u8>, String> {
-        Err("mock không đọc file trên máy".into())
+        Err("the mock does not read local files".into())
     }
 
     fn response(&self, _: &ResponseRef) -> Result<Option<String>, String> {
-        Err("mock không lấy được response của request khác".into())
+        Err("the mock cannot get the response of another request".into())
     }
 }

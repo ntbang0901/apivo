@@ -1,4 +1,4 @@
-//! Body gửi ra ngoài: đủ, chảy dần, hoặc đứt giữa chừng.
+//! The outgoing body: complete, streamed, or cut off midway.
 
 use std::{
     pin::Pin,
@@ -44,7 +44,7 @@ impl Body for Out {
                 if let Some(bytes) = sent.take().filter(|bytes| !bytes.is_empty()) {
                     return data(bytes);
                 }
-                // Nhường một lượt để phần đã đưa được ghi ra trước khi kết nối đóng.
+                // Yield once so what was handed over gets written before the connection closes.
                 if !*waited {
                     *waited = true;
                     context.waker().wake_by_ref();
@@ -67,7 +67,7 @@ impl Body for Out {
 }
 
 impl Out {
-    /// `None` khi kết nối phải bị treo.
+    /// `None` when the connection has to hang.
     pub fn of(body: ReplyBody) -> Result<Option<Self>, Closed> {
         Ok(Some(match body {
             ReplyBody::Whole(bytes) => Self::Full(Some(bytes)),

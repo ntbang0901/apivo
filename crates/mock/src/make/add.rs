@@ -1,4 +1,4 @@
-//! Thêm mock mới vào workspace, dùng chung cho app và dòng lệnh.
+//! Adds a new mock to the workspace, shared by the app and the command line.
 
 use std::{fs, path::Path};
 
@@ -10,7 +10,7 @@ use s1post_store::{
 use super::{Made, apply};
 use crate::plan::Plan;
 
-/// Tên chưa mock nào dùng.
+/// A name no mock uses yet.
 pub fn free_mock_name(files: &Workspace, name: &str) -> String {
     let taken = |name: &str| {
         let mocks = files.mocks().iter().filter_map(|id| files.get(id).ok());
@@ -25,7 +25,7 @@ pub fn free_mock_name(files: &Workspace, name: &str) -> String {
         .unwrap_or_else(|| name.to_owned())
 }
 
-/// Cổng đầu tiên chưa mock nào trong workspace dùng.
+/// The first port no mock in the workspace uses.
 pub fn free_mock_port(files: &Workspace) -> u16 {
     let used: Vec<u16> = files
         .mocks()
@@ -38,7 +38,7 @@ pub fn free_mock_port(files: &Workspace) -> u16 {
         .unwrap_or(MOCK_PORT)
 }
 
-/// Mock code mới với tên và cổng chưa ai dùng, chưa ghi vào workspace.
+/// A new code mock with an unused name and port, not yet written to the workspace.
 pub fn new_code_mock(files: &Workspace, name: &str, environment: Option<String>) -> MockDoc {
     MockDoc {
         name: free_mock_name(files, name),
@@ -49,7 +49,7 @@ pub fn new_code_mock(files: &Workspace, name: &str, environment: Option<String>)
     }
 }
 
-/// Thêm một mock có code vừa sinh. `from` trống thì không có nguồn để giữ khớp.
+/// Adds a mock with freshly generated code. With an empty `from` there is no source to stay in step with.
 pub fn add_code_mock(
     files: &mut Workspace,
     made: &Made,
@@ -57,7 +57,7 @@ pub fn add_code_mock(
     environment: Option<String>,
 ) -> Result<String, StoreError> {
     let mut doc = new_code_mock(files, &made.name, environment);
-    // Chỉ collection nằm trong workspace mới cung cấp được ví dụ cho `pm.mock`.
+    // Only a collection inside the workspace can give examples to `pm.mock`.
     doc.collection = from
         .as_ref()
         .map(|from| from.source.clone())
@@ -70,7 +70,7 @@ pub fn add_code_mock(
     files.add(Doc::Mock(Box::new(doc)), &Place::default())
 }
 
-/// Thêm mock đọc từ thư mục của Postman, kèm file dữ liệu. Trả ID và những gì không chuyển được.
+/// Adds a mock read from a Postman folder, with its data files. Returns the ID and what could not be converted.
 pub fn add_postman(
     files: &mut Workspace,
     one: PostmanMock,
@@ -89,7 +89,7 @@ pub fn add_postman(
     let mut warnings: Vec<String> = one
         .warnings
         .into_iter()
-        .map(|warning| format!("«{name}»: {warning}"))
+        .map(|warning| format!("“{name}”: {warning}"))
         .collect();
     let id = files.add(Doc::Mock(Box::new(doc)), &Place::default())?;
     let home = files.get(&id)?.path.parent().map(Path::to_owned);
@@ -102,7 +102,7 @@ pub fn add_postman(
             .map_or(Ok(()), fs::create_dir_all)
             .and_then(|()| fs::write(&target, bytes));
         if written.is_err() {
-            warnings.push(format!("«{name}»: chưa chép được `{}`", file.display()));
+            warnings.push(format!("“{name}”: could not copy `{}`", file.display()));
         }
     }
     Ok((id, warnings))

@@ -1,22 +1,22 @@
-//! Đường dẫn của ví dụ so với đường dẫn gọi tới, và điểm của từng cách lệch.
+//! Compares the path of an example with the called path, and scores each way of differing.
 
 use percent_encoding::percent_decode_str;
 use similar::TextDiff;
 
 use super::body::same_text;
 
-/// Đoạn gõ sai tối đa chừng này thì chế độ chấp nhận lệch nhỏ vẫn coi là trùng.
+/// A segment mistyped by at most this much still counts as equal in loose mode.
 const CLOSE_ENOUGH: f32 = 0.8;
 
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) enum Segment {
     Exact(String),
-    /// `:ten`, kèm giá trị ghi trong ví dụ.
+    /// `:name`, with the value written in the example.
     Param {
         name: String,
         value: Option<String>,
     },
-    /// Còn `{{biến}}` chưa biết giá trị. Có tên khi cả đoạn là một biến.
+    /// Holds a `{{variable}}` of unknown value. Named when the whole segment is one variable.
     Open {
         text: String,
         name: Option<String>,
@@ -29,7 +29,7 @@ pub(crate) struct Path {
     pub trailing: bool,
 }
 
-/// Đường dẫn gọi tới, đã giải mã phần trăm.
+/// The called path, percent-decoded.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Called {
     pub segments: Vec<String>,
@@ -39,7 +39,7 @@ pub(crate) struct Called {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct Fit {
     pub score: i32,
-    /// Giá trị của các đoạn `:ten` và `{{ten}}` lấy từ đường dẫn gọi tới.
+    /// The values of the `:name` and `{{name}}` segments taken from the called path.
     pub captured: Vec<(String, String)>,
 }
 
@@ -47,7 +47,7 @@ fn decode(text: &str) -> String {
     percent_decode_str(text).decode_utf8_lossy().into_owned()
 }
 
-/// Đoạn rỗng cuối là dấu `/` thừa; một mình nó là gốc.
+/// A trailing empty segment is a surplus `/`; on its own it is the root.
 fn split<'a>(segments: impl IntoIterator<Item = &'a str>) -> (Vec<&'a str>, bool) {
     let mut list: Vec<&str> = segments.into_iter().collect();
     let trailing = list.last() == Some(&"");
@@ -96,7 +96,7 @@ impl Path {
         Self { segments, trailing }
     }
 
-    /// Chữ để người đọc nhận ra đường dẫn.
+    /// Text by which people recognise the path.
     pub fn shown(&self) -> String {
         let mut out = String::new();
         for segment in &self.segments {
@@ -116,11 +116,11 @@ impl Path {
         out
     }
 
-    /// `Err` nói đường dẫn khác ở đâu.
+    /// `Err` says where the paths differ.
     pub fn fit(&self, called: &Called, loose: bool) -> Result<Fit, String> {
         if self.segments.len() != called.segments.len() {
             return Err(format!(
-                "đường dẫn có {} đoạn, lời gọi có {} đoạn",
+                "the segment counts differ: {} in the path, {} in the call",
                 self.segments.len(),
                 called.segments.len()
             ));
@@ -136,13 +136,13 @@ impl Path {
                 Segment::Exact(mine) if mine.to_lowercase() == theirs.to_lowercase() => {
                     other_case = true;
                 }
-                // Hai mã định danh khác nhau ở cùng chỗ là hai bản ghi của cùng một loại.
+                // Two different identifiers in the same place are two records of one kind.
                 Segment::Exact(mine) if is_id(mine) && is_id(theirs) => dropped_ids += 1,
                 Segment::Exact(mine) if loose && mistyped == 0 && is_close(mine, theirs) => {
                     mistyped += 1;
                 }
                 Segment::Exact(mine) => {
-                    return Err(format!("đoạn \"{theirs}\" không phải \"{mine}\""));
+                    return Err(format!("the segment \"{theirs}\" is not \"{mine}\""));
                 }
                 Segment::Param { name, value } => {
                     if value.as_deref() != Some(theirs.as_str()) {
@@ -151,7 +151,7 @@ impl Path {
                     fit.captured.push((name.clone(), theirs.clone()));
                 }
                 Segment::Open { text, .. } if !same_text(text, theirs) => {
-                    return Err(format!("đoạn \"{theirs}\" không phải \"{text}\""));
+                    return Err(format!("the segment \"{theirs}\" is not \"{text}\""));
                 }
                 Segment::Open { name, .. } => {
                     penalty += 20;
@@ -167,7 +167,7 @@ impl Path {
         penalty += mistyped * 30;
         penalty += dropped_ids * 21;
         if self.trailing != called.trailing {
-            // Bỏ đoạn mã định danh rồi còn lệch dấu `/` thì tổng trừ 25 chứ không cộng đủ 5.
+            // With the identifier segment left out there is still a `/` mismatch, so take off 25 in total instead of adding 5.
             penalty += if dropped_ids > 0 { 4 } else { 5 };
         }
         fit.score = 100 - penalty;
@@ -175,7 +175,7 @@ impl Path {
     }
 }
 
-/// Toàn chữ số, UUID, hoặc từ 8 ký tự trở lên có cả chữ lẫn số.
+/// All digits, a UUID, or 8 or more characters with both letters and digits.
 fn is_id(text: &str) -> bool {
     let digits = text.chars().filter(char::is_ascii_digit).count();
     let is_number = !text.is_empty() && digits == text.len();

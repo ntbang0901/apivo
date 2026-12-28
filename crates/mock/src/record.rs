@@ -1,4 +1,4 @@
-//! Ghi những dòng nhật ký không phải lời gọi, như `console.log` của code.
+//! Writes the log lines that are not calls, such as the code's `console.log`.
 
 use std::{
     sync::{
@@ -10,7 +10,7 @@ use std::{
 
 use crate::log::{CallKind, CallRecord, Mask, Watcher};
 
-/// Một dòng console dài hơn thế này thì cắt.
+/// A console line longer than this is cut.
 const LONGEST_NOTE: usize = 4096;
 
 #[derive(Clone)]
@@ -39,7 +39,7 @@ impl Recorder {
         note: &str,
         call: Option<u64>,
     ) {
-        // Che trước rồi mới cắt, để không còn nửa giá trị bí mật.
+        // Mask before cutting, so half a secret is not left.
         let mut note = self.mask.body(note);
         if let Some((end, _)) = note.char_indices().nth(LONGEST_NOTE) {
             note.truncate(end);

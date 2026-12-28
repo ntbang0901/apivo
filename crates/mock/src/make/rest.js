@@ -1,5 +1,5 @@
-// Phần chung của mock: chọn địa chỉ, kiểm tra body, phân trang và giữ dữ liệu bằng pm.state.
-// Sinh lại mock thì file này được viết lại.
+// The shared part of the mock: routing, body checks, paging and data kept with pm.state.
+// Generating the mock again rewrites this file.
 const Ajv = require('ajv');
 
 const ajv = new Ajv({ allErrors: true, unknownFormats: 'ignore' });
@@ -10,7 +10,7 @@ const failure = (status, name, message, details) => ({ status, body: { error: { 
 const notFound = (message) => failure(404, 'mockRequestNotFoundError', message);
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 
-// Chuỗi có `{{…}}`, như `{{$randomEmail}}`, được thay lúc trả lời.
+// Strings containing `{{…}}`, such as `{{$randomEmail}}`, are filled in when answering.
 function fill(value) {
   if (typeof value === 'string') return value.includes('{{') ? pm.variables.replaceIn(value) : value;
   if (Array.isArray(value)) return value.map(fill);
@@ -37,7 +37,7 @@ function match(pattern, parts) {
   return params;
 }
 
-// Địa chỉ viết cụ thể được thử trước địa chỉ có `:tên`.
+// Literal addresses are tried before addresses with `:name`.
 const rank = (pattern) => pattern.split('/').map((part) => (part.startsWith(':') ? '1' : '0')).join('');
 
 function router(routes) {
@@ -51,14 +51,14 @@ function router(routes) {
       const params = method === req.method && match(pattern, parts);
       if (params) return handle(req, params, res);
     }
-    return notFound(`không có địa chỉ nào khớp ${req.method} ${req.url}`);
+    return notFound(`no address matches ${req.method} ${req.url}`);
   };
 }
 
-// `author` và header máy khách tự gắn như `Postman-Token` không phải là đăng nhập.
+// `author` and headers the client adds by itself, such as `Postman-Token`, are not a login.
 const CREDENTIAL = /^(?!postman-token$).*(?:auth(?!ors?(?![a-z]))|token|api[-_]?key)/i;
 
-// Có gửi kèm thông tin xác thực gì cũng được chấp nhận, thiếu hẳn thì trả 401.
+// Any credentials are accepted; with none at all the answer is 401.
 function secured(handle, keys = []) {
   const known = new Set(keys.map((name) => name.toLowerCase()));
   return (req, params, res) => {
@@ -67,7 +67,7 @@ function secured(handle, keys = []) {
     const names = [...Object.keys(req.headers), ...Object.keys(req.query)];
     const isKey = (name) => CREDENTIAL.test(name) || known.has(name.toLowerCase());
     if (!hasCookie && !names.some(isKey)) {
-      return failure(401, 'unauthorized', 'thiếu thông tin xác thực');
+      return failure(401, 'unauthorized', 'credentials are missing');
     }
     return handle(req, params, res);
   };
@@ -77,7 +77,7 @@ function reply(status, body, type) {
   return () => ({ status, headers: type ? { 'Content-Type': type } : {}, body: fill(body) });
 }
 
-// PATCH chỉ gửi phần cần đổi, nên không trường nào bắt buộc.
+// PATCH only sends what changes, so no field is required.
 function relaxed(schema) {
   if (!isObject(schema)) return schema;
   const { required, allOf, anyOf, oneOf, ...rest } = schema;
@@ -87,10 +87,10 @@ function relaxed(schema) {
 }
 
 const SAYS = {
-  required: () => 'bắt buộc phải có',
-  additionalProperties: () => 'không được phép',
-  type: (params) => `phải là ${params.type}`,
-  enum: (params) => `phải là một trong: ${params.allowedValues.join(', ')}`,
+  required: () => 'is required',
+  additionalProperties: () => 'is not allowed',
+  type: (params) => `must be ${params.type}`,
+  enum: (params) => `must be one of: ${params.allowedValues.join(', ')}`,
 };
 
 function wrong(error) {
@@ -101,17 +101,17 @@ function wrong(error) {
   return { field, message: SAYS[error.keyword]?.(error.params) ?? error.message };
 }
 
-// Trả câu từ chối khi body sai, không thì `undefined`.
+// Returns the refusal when the body is wrong, otherwise `undefined`.
 function checker(schema, status) {
   const validate = schema && ajv.compile(schema);
   return (req) => {
     let details;
-    if (typeof req.body === 'string') details = [{ field: 'body', message: 'không đọc được thành JSON' }];
+    if (typeof req.body === 'string') details = [{ field: 'body', message: 'cannot be read as JSON' }];
     else if (validate && !validate(req.body)) details = validate.errors.map(wrong);
-    else if (!validate && !isObject(req.body)) details = [{ field: 'body', message: 'phải là một object JSON' }];
+    else if (!validate && !isObject(req.body)) details = [{ field: 'body', message: 'must be a JSON object' }];
     else return undefined;
     const lines = [...new Set(details.map((one) => `${one.field} ${one.message}`))];
-    return failure(status, 'validationError', `body không hợp lệ: ${lines.join('; ')}`, details);
+    return failure(status, 'validationError', `invalid body: ${lines.join('; ')}`, details);
   };
 }
 
@@ -127,7 +127,7 @@ function paged(items, query) {
   return { total: found.length, page, size: asked || found.length, items: shown };
 }
 
-// Vỏ bọc của danh sách trong ví dụ, như `{ data: [...], total }`, với các số đếm tính lại.
+// The wrapper of a list in an example, such as `{ data: [...], total }`, with the counts recalculated.
 function counted(extra, page) {
   return Object.fromEntries(
     Object.entries(extra).map(([name, value]) => {
@@ -139,7 +139,7 @@ function counted(extra, page) {
   );
 }
 
-// Một loại dữ liệu có thêm, đọc, sửa, xóa. Bản ghi nằm trong pm.state dưới khóa `name`.
+// One kind of data with create, read, update and delete. Records live in pm.state under the key `name`.
 function resource(name, options) {
   const { id = 'id', key = 'id', numeric = true, seed = [], defaults = {}, list, one } = options;
 
@@ -153,14 +153,14 @@ function resource(name, options) {
   };
   const save = (items) => pm.state.set(name, items);
   const wrapped = (record) => (one ? { [one]: record } : record);
-  // Đoạn cha trong đường dẫn, như `:userId`, lọc theo trường cùng tên khi bản ghi có trường đó.
+  // A parent segment of the path, such as `:userId`, filters by the field of that name when the record has it.
   const under = (record, params) =>
     Object.entries(params).every(
       ([field, value]) => field === key || !Object.hasOwn(record, field) || String(record[field]) === value,
     );
   const position = (items, params) =>
     items.findIndex((record) => String(record[id]) === params[key] && under(record, params));
-  const missing = (params) => notFound(`không có ${name} với ${id} = ${params[key]}`);
+  const missing = (params) => notFound(`there is no ${name} with ${id} = ${params[key]}`);
 
   const nextId = (items) => {
     if (!numeric) return pm.variables.replaceIn('{{$guid}}');
@@ -188,10 +188,10 @@ function resource(name, options) {
         const refused = refuse(req);
         if (refused) return refused;
         const items = await load();
-        // Khóa tự nhiên như `sku` do client đặt; `id` thì luôn do server.
+        // A natural key such as `sku` is set by the client; `id` is always set by the server.
         const given = id === 'id' ? undefined : req.body[id];
         if (given !== undefined && items.some((record) => String(record[id]) === String(given))) {
-          return failure(409, 'conflict', `đã có ${name} với ${id} = ${given}`);
+          return failure(409, 'conflict', `there is already a ${name} with ${id} = ${given}`);
         }
         const record = { ...fill(defaults), ...parents(items, params), ...req.body, [id]: given ?? nextId(items) };
         items.push(record);
@@ -208,7 +208,7 @@ function resource(name, options) {
         const at = position(items, params);
         if (at < 0) return missing(params);
         const old = items[at];
-        // PUT thay cả bản ghi, chỉ giữ những trường do server đặt.
+        // PUT replaces the whole record, keeping only the fields the server sets.
         const server = [...Object.keys(defaults), ...Object.keys(params)];
         const kept = partial ? old : Object.fromEntries(Object.entries(old).filter(([field]) => server.includes(field)));
         items[at] = { ...kept, ...req.body, [id]: old[id] };

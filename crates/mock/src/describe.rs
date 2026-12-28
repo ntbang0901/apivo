@@ -1,4 +1,4 @@
-//! Lời gọi và câu trả lời, viết lại cho nhật ký.
+//! The call and the answer, rewritten for the log.
 
 use crate::{
     answer::{Incoming, Reply, ReplyBody},
@@ -21,7 +21,7 @@ fn message(mask: &dyn Mask, headers: &[(String, String)], body: &[u8]) -> Messag
     }
 }
 
-/// Phần body tới được tay người gọi.
+/// The part of the body that reached the caller.
 fn sent(reply: &Reply) -> &[u8] {
     match &reply.body {
         ReplyBody::Whole(bytes) => bytes,
@@ -45,7 +45,7 @@ pub(crate) fn raw(call: &Incoming, reply: &Reply) -> RawCall {
     }
 }
 
-/// Dòng nhật ký, đã che. Số thứ tự, kịch bản và thời gian do server điền.
+/// One log line, masked. The server fills in the sequence number, scenario and time.
 pub(crate) fn describe(
     mask: &dyn Mask,
     call: &Incoming,

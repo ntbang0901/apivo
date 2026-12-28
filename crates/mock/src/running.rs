@@ -1,4 +1,4 @@
-//! Sổ những mock đang chạy trên máy, để app và CLI thấy nhau.
+//! The register of mocks running on this machine, so the app and the CLI see each other.
 
 use std::{
     fs, io,
@@ -22,23 +22,23 @@ const ANSWER_WITHIN: Duration = Duration::from_millis(500);
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Running {
-    /// ID của mock.
+    /// The mock ID.
     pub mock: String,
     pub name: String,
-    /// Thư mục workspace.
+    /// The workspace folder.
     pub workspace: PathBuf,
     pub port: u16,
     pub token: String,
     pub pid: u32,
-    /// Do lệnh `s1post mock run` ghi, nên tiến trình chỉ lo việc chạy mock này.
+    /// Written by `s1post mock run`, so the process only runs this mock.
     #[serde(default)]
     pub command: bool,
-    /// Giờ tiến trình bắt đầu, để không kết thúc nhầm chương trình khác được cấp lại số `pid`.
+    /// When the process started, so another program given the same `pid` is not ended by mistake.
     #[serde(default)]
     pub started: Option<String>,
 }
 
-/// Giờ bắt đầu của một tiến trình đang chạy, như `ps` in ra. `None` khi không biết được.
+/// The start time of a running process, as `ps` prints it. `None` when unknown.
 pub fn started_at(pid: u32) -> Option<String> {
     if !cfg!(unix) {
         return None;
@@ -51,7 +51,7 @@ pub fn started_at(pid: u32) -> Option<String> {
         .ok()?;
     let text = String::from_utf8_lossy(&output.stdout);
     let (state, started) = text.trim().split_once(char::is_whitespace)?;
-    // Tiến trình đã chết mà cha chưa nhận thì không còn chạy gì.
+    // A dead process its parent has not collected is not running anything.
     let is_running = output.status.success() && !state.starts_with('Z');
     is_running.then(|| started.trim().to_owned())
 }
@@ -60,7 +60,7 @@ pub fn new_token() -> String {
     format!("{:032x}", rand::rng().random::<u128>())
 }
 
-/// Dòng trong sổ, mất khi bị hủy.
+/// A line in the register, removed when dropped.
 pub struct Listed(PathBuf);
 
 impl Drop for Listed {
@@ -73,7 +73,7 @@ fn folder(data: &Path) -> PathBuf {
     data.join("running")
 }
 
-/// File chứa token nên chỉ chủ máy đọc được.
+/// The file holds a token, so only the machine's owner may read it.
 pub fn list_in(data: &Path, running: &Running) -> io::Result<Listed> {
     let folder = folder(data);
     fs::create_dir_all(&folder)?;
@@ -89,15 +89,15 @@ pub fn list_in(data: &Path, running: &Running) -> io::Result<Listed> {
 }
 
 enum Asked {
-    /// ID mock trả lời.
+    /// The mock ID that answered.
     Mock(String),
-    /// Không ai nghe, hoặc chương trình khác đã lấy cổng.
+    /// Nobody is listening, or another program took the port.
     Gone,
-    /// Chưa kịp trả lời, ví dụ máy đang quá tải.
+    /// No answer yet, for instance when the machine is overloaded.
     Silent,
 }
 
-/// Gửi một trong hai lời gọi dành riêng.
+/// Sends one of the two reserved calls.
 async fn ask(running: &Running, path: &str) -> Asked {
     let work = async {
         let mut stream = TcpStream::connect((Ipv4Addr::LOCALHOST, running.port))
@@ -122,8 +122,8 @@ async fn ask(running: &Running, path: &str) -> Asked {
     }
 }
 
-/// Những mock còn trả lời. Dòng của chương trình đã chết thì bị dọn.
-/// Mock chỉ chậm trả lời thì vắng mặt lần này nhưng vẫn còn trong sổ.
+/// The mocks that still answer. Lines of dead programs are cleared.
+/// A mock that is merely slow is missing this time but stays in the register.
 pub async fn all(data: &Path) -> Vec<Running> {
     let Ok(entries) = fs::read_dir(folder(data)) else {
         return vec![];
@@ -147,8 +147,8 @@ pub async fn all(data: &Path) -> Vec<Running> {
     live
 }
 
-/// Mọi dòng đang có trong sổ, không hỏi ai. Gọi sau [`all`] thì không còn dòng của chương trình đã
-/// chết, mà vẫn còn dòng của mock đang bận chưa kịp trả lời.
+/// Every line in the register, without asking anyone. After [`all`] there are no lines of dead programs,
+/// but busy mocks that have not answered yet are still there.
 pub fn listed(data: &Path) -> Vec<Running> {
     let Ok(entries) = fs::read_dir(folder(data)) else {
         return vec![];
@@ -158,7 +158,7 @@ pub fn listed(data: &Path) -> Vec<Running> {
     paths.filter_map(read).collect()
 }
 
-/// Xin chương trình đang chạy mock đó dừng nó. `false` khi không ai trả lời.
+/// Asks the program running that mock to stop it. `false` when nobody answers.
 pub async fn ask_to_stop(running: &Running) -> bool {
     matches!(ask(running, STOP).await, Asked::Mock(_))
 }

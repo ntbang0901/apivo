@@ -1,4 +1,4 @@
-//! Phần của một body được giữ lại trong nhật ký.
+//! The part of a body kept in the log.
 
 use std::borrow::Cow;
 
@@ -6,12 +6,12 @@ use base64::{Engine, engine::general_purpose::STANDARD};
 
 use crate::log::{KEPT_BODY, Mask};
 
-/// Đọc thừa chừng này rồi bỏ đi sau khi che, để không sót nửa giá trị bí mật ở chỗ cắt.
+/// This much extra is read and dropped after masking, so half a secret is not left at the cut.
 const EDGE: usize = 64 * 1024;
-/// Mỗi byte không phải chữ được đổi thành một chữ từ đây trở đi trong lúc che, rồi đổi lại.
+/// Each non-text byte is turned into a character from here on while masking, then turned back.
 const FIRST_BYTE: u32 = 0xF_0000;
 
-/// Không che gì, cho bản chỉ nằm trong bộ nhớ.
+/// Masks nothing, for the copy that only lives in memory.
 pub(crate) struct Bare;
 
 impl Mask for Bare {
@@ -30,12 +30,12 @@ impl Mask for Bare {
 
 pub(crate) struct Kept {
     pub text: String,
-    /// `text` là base64 vì body không phải chữ.
+    /// `text` is base64 because the body is not text.
     pub base64: bool,
     pub cut: bool,
 }
 
-/// Người gọi đợi việc này xong mới nhận được câu trả lời, nên chỉ đọc phần đầu của body dài.
+/// The caller only gets the answer once this is done, so only the start of a long body is read.
 pub(crate) fn kept(mask: &dyn Mask, body: &[u8]) -> Kept {
     let whole = std::str::from_utf8(body);
     let (text, is_all_read) = match whole {
@@ -71,7 +71,7 @@ pub(crate) fn kept(mask: &dyn Mask, body: &[u8]) -> Kept {
     }
 }
 
-/// Phần đầu vừa giới hạn, không cắt giữa một chữ.
+/// The start that fits the limit, without cutting a character.
 fn first_part(text: &str, limit: usize) -> &str {
     let mut end = limit.min(text.len());
     while !text.is_char_boundary(end) {

@@ -1,4 +1,4 @@
-//! Câu trả lời chảy dần: code ghi vào một đầu, kết nối gửi đi ở đầu kia.
+//! A streamed answer: code writes into one end, the connection sends from the other.
 
 use std::{
     sync::{
@@ -11,19 +11,19 @@ use std::{
 use bytes::Bytes;
 use tokio::sync::mpsc;
 
-/// Bên gọi đọc chậm mà phần đang chờ gửi vượt chừng này thì kết nối bị cắt, để mock không phình bộ nhớ.
+/// When the caller reads slowly and the pending part exceeds this, the connection is cut so the mock's memory does not swell.
 const MOST_WAITING: usize = 64 << 20;
 
-/// Kết nối bị đóng mà không trả lời.
+/// The connection was closed without an answer.
 #[derive(Debug, thiserror::Error)]
-#[error("đóng kết nối")]
+#[error("close the connection")]
 pub struct Closed;
 
 #[derive(Debug)]
 pub(crate) enum Refused {
-    /// Bên gọi đã đi.
+    /// The caller has left.
     Gone,
-    /// Bên gọi đọc quá chậm nên kết nối bị cắt.
+    /// The caller read too slowly, so the connection was cut.
     TooSlow,
 }
 
@@ -32,10 +32,10 @@ pub(crate) struct Sending {
     waiting: Arc<AtomicUsize>,
 }
 
-/// Đầu nhận của một câu trả lời chảy dần.
+/// The receiving end of a streamed answer.
 #[derive(Debug)]
 pub struct Parts {
-    /// `None` là bị cắt giữa chừng.
+    /// `None` means cut off midway.
     parts: mpsc::UnboundedReceiver<Option<Bytes>>,
     waiting: Arc<AtomicUsize>,
 }

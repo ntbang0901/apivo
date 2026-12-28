@@ -1,4 +1,4 @@
-//! Mock trả lời bằng code JavaScript đặt cạnh nó.
+//! A mock that answers with the JavaScript code next to it.
 
 mod files;
 mod host;
@@ -30,28 +30,28 @@ use crate::{
     record::Recorder,
 };
 
-/// Chỗ code đang hỏng.
+/// Where the code is failing.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct CodeProblem {
     pub scenario: String,
     pub message: String,
-    /// `file:dòng:cột`, đường dẫn tính từ thư mục của mock.
+    /// `file:line:column`, the path relative to the mock folder.
     pub at: Option<String>,
-    /// Bản chạy được trước đó vẫn đang trả lời.
+    /// The previous working version is still answering.
     pub stale: bool,
 }
 
 impl CodeProblem {
     fn shown(&self) -> String {
         match &self.at {
-            Some(at) => format!("{} ở {at}", self.message),
+            Some(at) => format!("{} at {at}", self.message),
             None => self.message.clone(),
         }
     }
 }
 
-/// Bản đọc mock mới nhất. Môi trường đang chạy thấy ngay request, ví dụ và biến đã đổi.
+/// The latest reading of the mock. A running environment sees changed requests, examples and variables at once.
 #[derive(Clone)]
 pub(crate) struct Current(Arc<RwLock<Arc<CodePlan>>>);
 
@@ -71,17 +71,17 @@ impl Current {
 struct Inner {
     engine: Engine,
     current: Current,
-    /// Môi trường theo tên kịch bản, mở ở lời gọi đầu tiên.
+    /// Environments by scenario name, opened on the first call.
     runs: Mutex<HashMap<String, Arc<Run>>>,
     state: Arc<State>,
     recorder: Recorder,
     datasets: Option<Arc<dyn Datasets>>,
     port: u16,
-    /// Chỗ hỏng theo tên kịch bản.
+    /// Failures by scenario name.
     problems: Mutex<BTreeMap<String, CodeProblem>>,
 }
 
-/// Code của một mock đang chạy. State còn nguyên khi code được sửa.
+/// The code of a running mock. State survives editing the code.
 #[derive(Clone)]
 pub(crate) struct Code(Arc<Inner>);
 
@@ -134,8 +134,8 @@ impl Code {
         })
     }
 
-    /// Chờ môi trường mới sẵn sàng và ghi lại chỗ hỏng của kịch bản. Code đã được lưu lại trong lúc chờ
-    /// thì kết quả này không còn đúng: bỏ, và trả `false`.
+    /// Waits for the new environment to be ready and records where the scenario fails. If the code was saved
+    /// again while waiting, this result is stale: drop it and return `false`.
     async fn check(&self, run: &Run, scenario: &str, fingerprint: u64, has_older: bool) -> bool {
         let found = run.ready().await;
         let mut problems = lock(&self.0.problems);
@@ -164,7 +164,7 @@ impl Code {
     ) -> Reply {
         let plan = self.plan();
         let Some(code) = plan.scripts.get(scenario) else {
-            let message = format!("kịch bản \"{scenario}\" chưa có file {scenario}.js");
+            let message = format!("the scenario \"{scenario}\" has no {scenario}.js file yet");
             return error(500, "mockScriptError", &message);
         };
         let (run, is_new) = {
@@ -186,7 +186,7 @@ impl Code {
         run.call(id, session, call, plan.max_body).await
     }
 
-    /// Thay bản đọc mock. Code đổi thì dựng môi trường mới, và chỉ thay môi trường cũ khi bản mới chạy được.
+    /// Replaces the reading of the mock. When the code changed, builds a new environment and only replaces the old one if it runs.
     pub fn update(&self, plan: Arc<CodePlan>, scenario: &str) {
         let changed = self.plan().fingerprint != plan.fingerprint;
         self.0.current.set(plan.clone());

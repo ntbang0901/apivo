@@ -1,6 +1,6 @@
-//! Đọc chỗ đứng của `{{...}}` trong một chữ JSON chưa thay biến, nên chưa đọc được như JSON.
+//! Reads where each `{{...}}` sits in JSON text before substitution, when it cannot be read as JSON yet.
 
-/// Viết lại từng `{{...}}`. `change` nhận cả hai cặp ngoặc, và `true` khi nó nằm giữa hai dấu nháy.
+/// Rewrites every `{{...}}`. `change` receives it with both braces, and `true` when it sits between two quotes.
 pub(crate) fn each_variable(text: &str, change: impl Fn(&str, bool) -> String) -> String {
     let mut out = String::with_capacity(text.len());
     let mut is_inside = false;

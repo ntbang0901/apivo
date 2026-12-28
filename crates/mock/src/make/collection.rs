@@ -1,11 +1,11 @@
-//! Collection nhìn như một đặc tả: mỗi request là một operation, ví dụ đã lưu là câu trả lời.
+//! A collection seen as a specification: each request is an operation, its saved examples the responses.
 
 use s1post_model::UrlDef;
 use s1post_spec::{ApiOperation, ApiReply};
 use s1post_store::{AuthDoc, BodyKind, Doc, ExampleDoc, RequestDoc, Tree, Workspace};
 use serde_json::{Map, Value, json};
 
-/// Đoạn đường dẫn: biến và số viết thẳng đều thành `:tên`.
+/// A path segment: variables and literal numbers all become `:name`.
 fn segment(text: &str, taken: &mut Vec<String>) -> String {
     let name = if let Some(name) = text.strip_prefix(':') {
         Some(name)
@@ -39,7 +39,7 @@ fn segment(text: &str, taken: &mut Vec<String>) -> String {
     format!(":{name}")
 }
 
-/// Số, hoặc UUID.
+/// A number or a UUID.
 fn is_id(text: &str) -> bool {
     let is_number = !text.is_empty() && text.bytes().all(|one| one.is_ascii_digit());
     let groups: Vec<&str> = text.split('-').collect();
@@ -58,7 +58,7 @@ fn path(url: &str) -> String {
     format!("/{}", kept.join("/"))
 }
 
-/// Schema đoán từ một giá trị mẫu: kiểu của từng trường, và trường nào trong mẫu cũng là bắt buộc.
+/// A schema guessed from a sample value: the type of each field, and every field in the sample is required.
 fn inferred(value: &Value) -> Value {
     match value {
         Value::Null => json!({}),
@@ -93,7 +93,7 @@ fn reply(saved: &ExampleDoc) -> Option<ApiReply> {
         .iter()
         .find(|one| one.enabled && one.name.eq_ignore_ascii_case("content-type"))
         .and_then(|one| one.value.as_deref());
-    // Ảnh và file không viết được vào code.
+    // Images and files cannot be written into code.
     if response.base64 {
         return None;
     }
@@ -161,7 +161,7 @@ fn walk(tree: &Tree, inherited: Option<&AuthDoc>, found: &mut Vec<ApiOperation>)
         Doc::Request(request) => {
             let auth = request.auth.as_ref().or(inherited);
             let one = operation(request, auth);
-            // Hai request cùng địa chỉ thường là hai trường hợp của một operation.
+            // Two requests on the same address are usually two cases of one operation.
             match found
                 .iter_mut()
                 .find(|other| other.method == one.method && other.path == one.path)

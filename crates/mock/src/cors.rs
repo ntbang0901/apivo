@@ -1,4 +1,4 @@
-//! Header để trang web ở nguồn khác gọi được mock.
+//! Headers that let web pages of another origin call the mock.
 
 use crate::answer::Incoming;
 
@@ -8,15 +8,15 @@ pub(crate) fn is_preflight(call: &Incoming) -> bool {
         && call.header("access-control-request-method").is_some()
 }
 
-/// Header mock tự viết khi bật CORS.
+/// Headers the mock writes itself when CORS is on.
 pub(crate) fn is_own(name: &str) -> bool {
     name.to_ascii_lowercase().starts_with("access-control-")
 }
 
-/// Trả lại đúng những gì trình duyệt hỏi, để cả lời gọi kèm cookie cũng được phép.
+/// Echoes exactly what the browser asked for, so that calls with cookies are allowed too.
 ///
-/// `answered` là tên các header của câu trả lời: với lời gọi kèm cookie, trình duyệt hiểu `*` là một
-/// header tên `*`, nên phải kể từng tên.
+/// `answered` holds the header names of the answer: for a call with cookies the browser reads `*` as a header
+/// named `*`, so every name has to be listed.
 pub(crate) fn headers<'a>(
     call: &Incoming,
     answered: impl Iterator<Item = &'a str>,

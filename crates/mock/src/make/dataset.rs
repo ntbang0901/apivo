@@ -1,4 +1,4 @@
-//! Dataset làm nguồn của mock: mỗi nguồn file là một bảng.
+//! A dataset as the source of a mock: each file source is one table.
 
 use std::path::{Path, PathBuf};
 
@@ -10,11 +10,11 @@ use super::{
     source::{allowed, source_path},
 };
 
-/// Dataset đã tìm thấy.
+/// The dataset that was found.
 #[derive(Clone, Debug)]
 pub struct DatasetPick {
     pub name: String,
-    /// Đường dẫn file của các nguồn tính từ đây.
+    /// Source file paths are relative to this.
     pub root: PathBuf,
     pub doc: DatasetDoc,
 }
@@ -32,8 +32,8 @@ fn picked(root: &Path, doc: &DatasetDoc) -> DatasetPick {
     }
 }
 
-/// `wanted` là ID hay tên dataset của workspace, hoặc đường dẫn tới một file dataset. `None` là không
-/// có dataset nào như vậy.
+/// `wanted` is the ID or name of a workspace dataset, or the path of a dataset file. `None` means there is
+/// no such dataset.
 pub fn dataset_of(
     files: &Workspace,
     wanted: &str,
@@ -51,8 +51,8 @@ pub fn dataset_of(
             .find(|entry| entry.path.canonicalize().ok() == real);
         let Some(entry) = listed else {
             let doc = dataset_file(&path)
-                .map_err(|error| format!("không đọc được dataset {wanted}: {error}"))?;
-            // File đứng ngoài `datasets/` thì đường dẫn nguồn tính từ thư mục của nó.
+                .map_err(|error| format!("could not read the dataset {wanted}: {error}"))?;
+            // For a file outside `datasets/`, source paths are relative to its folder.
             return Ok(Some(picked(path.parent().unwrap_or(root), &doc)));
         };
         entry
@@ -60,29 +60,29 @@ pub fn dataset_of(
         match chosen(entries, wanted, |entry| (&entry.id, entry.doc.name())) {
             Ok(entry) => entry,
             Err(same) if same.is_empty() => return Ok(None),
-            Err(_) => return Err(format!("có nhiều dataset tên {wanted}, hãy dùng ID")),
+            Err(_) => return Err(format!("several datasets are named {wanted}; use the ID")),
         }
     };
     if let Some(problem) = &found.problem {
         return Err(format!(
-            "file dataset {wanted} đang hỏng: {}",
+            "the dataset file {wanted} is broken: {}",
             problem.message
         ));
     }
     match found.doc.as_ref() {
         Doc::Dataset(doc) => Ok(Some(picked(root, doc))),
-        _ => Err(format!("{wanted} không phải dataset")),
+        _ => Err(format!("{wanted} is not a dataset")),
     }
 }
 
-/// Những dòng đầu của từng nguồn. Đọc file lớn mất nhiều giây, nên đừng gọi khi đang khóa workspace.
+/// The first rows of each source. Reading a large file takes seconds, so do not call while holding the workspace lock.
 pub fn dataset_tables(
     pick: &DatasetPick,
     cache: &Cache,
     outside: MayRead<'_>,
 ) -> Result<Vec<Table>, String> {
     if pick.doc.sources.is_empty() {
-        return Err(format!("dataset «{}» chưa có nguồn nào", pick.name));
+        return Err(format!("the dataset “{}” has no source yet", pick.name));
     }
     let files = Files {
         root: &pick.root,
@@ -90,7 +90,7 @@ pub fn dataset_tables(
     };
     let tables = pick.doc.sources.iter().map(|source| {
         let rows = first_rows(cache, files, source, rows::SEEDS)
-            .map_err(|trouble| format!("nguồn «{}»: {trouble}", source.name))?;
+            .map_err(|trouble| format!("source “{}”: {trouble}", source.name))?;
         Ok(Table {
             name: source.name.clone(),
             rows,
@@ -99,5 +99,5 @@ pub fn dataset_tables(
     tables.collect()
 }
 
-/// Câu lỗi khi nguồn ghi trong mock trỏ tới dataset đã mất. Chỗ đó thường là một ID, không đáng hiện.
-pub const DATASET_GONE: &str = "dataset nguồn của mock không còn";
+/// The error when the source recorded in a mock points at a dataset that is gone. That is usually an ID, not worth showing.
+pub const DATASET_GONE: &str = "the mock's source dataset no longer exists";

@@ -1,4 +1,4 @@
-//! Danh sách địa chỉ và ví dụ của một collection.
+//! The list of addresses and examples of a collection.
 
 use std::collections::HashMap;
 
@@ -12,13 +12,13 @@ use ts_rs::TS;
 use super::path::{Called, Path};
 use crate::plan::Variables;
 
-/// Một request của collection.
+/// One request of the collection.
 #[derive(Debug)]
 pub(crate) struct Endpoint {
     pub request: String,
     pub name: String,
     pub method: String,
-    /// Đường dẫn như người dùng viết, và đường dẫn sau khi thay biến.
+    /// The path as the user wrote it, and the path after variable substitution.
     pub paths: Vec<Path>,
     pub examples: Vec<Example>,
 }
@@ -29,7 +29,7 @@ pub(crate) struct Example {
     pub name: String,
     pub method: String,
     pub paths: Vec<Path>,
-    /// Chỉ các dòng đang bật, đã thay biến.
+    /// Enabled rows only, variables substituted.
     pub params: Vec<(String, Option<String>)>,
     pub headers: Vec<(String, String)>,
     pub body: BodyDoc,
@@ -45,7 +45,7 @@ pub(crate) struct Book {
     pub warnings: Vec<String>,
 }
 
-/// Một địa chỉ mà mock trả lời được, hoặc sẽ trả lời được khi có ví dụ.
+/// An address the mock can answer, or will once it has an example.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, TS)]
 pub struct EndpointView {
     pub request: String,
@@ -74,8 +74,9 @@ impl Book {
         if let Some(problem) = &entry.problem {
             let name = entry.doc.name();
             let reason = &problem.message;
-            self.warnings
-                .push(format!("bỏ qua «{name}» vì file không đọc được: {reason}"));
+            self.warnings.push(format!(
+                "skipped “{name}” because its file could not be read: {reason}"
+            ));
         }
         if let Doc::Request(request) = entry.doc.as_ref()
             && entry.problem.is_none()
@@ -106,7 +107,7 @@ impl Book {
                     &example.name
                 };
                 self.warnings.push(format!(
-                    "ví dụ «{example}» dùng biến bí mật {name} nên mock để nguyên {{{{{name}}}}}"
+                    "the example “{example}” uses the secret variable {name}, so the mock kept {{{{{name}}}}}"
                 ));
             }
         }
@@ -213,7 +214,7 @@ pub(crate) fn example(
             .map(|(name, value)| (name, value.unwrap_or_default()))
             .collect(),
         body: request.body.clone(),
-        // Ví dụ viết tay thường bỏ trống mã trạng thái.
+        // Hand-written examples often leave the status code empty.
         status: if response.status == 0 {
             200
         } else {
@@ -249,8 +250,8 @@ pub(crate) fn rows(rows: &[Field], variables: &Variables) -> Vec<(String, Option
         .collect()
 }
 
-/// Hai cách đọc đường dẫn: phần sau host đúng như đã viết, và đường dẫn sau khi thay biến. Cách sau
-/// thấy được tiền tố nằm trong biến địa chỉ gốc, ví dụ `/v2`.
+/// Two ways of reading the path: what follows the host exactly as written, and the path after substitution. The
+/// latter sees a prefix hidden in the base URL variable, such as `/v2`.
 pub(crate) fn paths(request: &ExampleRequest, variables: &Variables) -> Vec<Path> {
     let values: HashMap<&str, String> = request
         .path_params

@@ -1,4 +1,4 @@
-//! Trả lời bằng ví dụ đã lưu trong collection.
+//! Answers with the examples saved in the collection.
 
 pub(crate) mod body;
 mod book;

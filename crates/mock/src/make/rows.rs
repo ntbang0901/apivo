@@ -1,4 +1,4 @@
-//! Mỗi bảng CSV hay JSON thành một loại dữ liệu thêm, đọc, sửa, xóa được.
+//! Each CSV or JSON table becomes one kind of data with create, read, update and delete.
 
 use s1post_model::parse_csv_text;
 use serde_json::{Map, Value};
@@ -8,7 +8,7 @@ use super::{
     stateful::{self, Id},
 };
 
-/// Chừng này dòng đầu làm bản ghi ban đầu.
+/// This many first rows become the initial records.
 pub(super) const SEEDS: usize = 20;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -17,13 +17,13 @@ pub struct Table {
     pub rows: Vec<Map<String, Value>>,
 }
 
-/// Đọc file CSV hoặc JSON thành bảng.
+/// Reads a CSV or JSON file into a table.
 pub fn table(name: &str, bytes: &[u8], is_json: bool) -> Result<Table, String> {
-    let refuse = |why: &str| format!("không sinh được mock từ «{name}»: {why}");
+    let refuse = |why: &str| format!("could not generate a mock from “{name}”: {why}");
     let rows = if is_json {
         let bytes = bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(bytes);
         let value: Value = serde_json::from_slice(bytes)
-            .map_err(|error| refuse(&format!("JSON hỏng ({error})")))?;
+            .map_err(|error| refuse(&format!("the JSON is broken ({error})")))?;
         let list = match value {
             Value::Array(list) => Some(list),
             Value::Object(fields) => {
@@ -35,7 +35,8 @@ pub fn table(name: &str, bytes: &[u8], is_json: bool) -> Result<Table, String> {
             }
             _ => None,
         };
-        let shape = "cần một mảng object, hoặc object có đúng một mảng object";
+        let shape =
+            "an array of objects, or an object with exactly one array of objects, is expected";
         list.ok_or_else(|| refuse(shape))?
             .into_iter()
             .map(|one| match one {
@@ -52,7 +53,7 @@ pub fn table(name: &str, bytes: &[u8], is_json: bool) -> Result<Table, String> {
         rows.collect()
     };
     if rows.is_empty() {
-        return Err(refuse("file không có dòng dữ liệu nào"));
+        return Err(refuse("the file has no data rows"));
     }
     Ok(Table {
         name: name.to_owned(),

@@ -1,4 +1,4 @@
-//! Sinh code cho mock từ operation của một đặc tả hay collection, từ bảng dữ liệu, hoặc giỏ hàng mẫu.
+//! Generates mock code from the operations of a specification or collection, from data tables, or as a sample cart.
 
 mod add;
 mod collection;
@@ -23,21 +23,21 @@ pub use source::{
 
 const REST: &str = include_str!("rest.js");
 const CART: &str = include_str!("cart.js");
-/// Code trống để người dùng tự viết, có sẵn một địa chỉ.
+/// Empty code for the user to write, with one address in place.
 pub const BLANK: &str = include_str!("blank.js");
 
 #[derive(Clone, Copy, Debug)]
 pub enum Origin<'a> {
     Operations(&'a [ApiOperation]),
-    /// Mock từ bảng luôn có dữ liệu.
+    /// A mock from tables always has data.
     Tables(&'a [Table]),
     Cart,
 }
 
-/// Code vừa sinh: kịch bản mặc định và file dùng chung `lib/rest.js`.
+/// The generated code: the default scenario and the shared file `lib/rest.js`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Made {
-    /// Tên gợi ý cho mock mới.
+    /// Suggested name for the new mock.
     pub name: String,
     pub main: String,
     pub rest: String,
@@ -49,8 +49,8 @@ impl Made {
     }
 }
 
-/// Dấu của code, để biết người dùng đã sửa sau khi sinh hay chưa. FNV-1a, vì dấu này nằm trong file và phải
-/// giữ nguyên giữa các bản của app.
+/// A mark of the code, to know whether the user edited it after generation. FNV-1a, because the mark is stored in
+/// the file and has to stay the same across app versions.
 pub fn code_hash(main: &str, rest: &str) -> String {
     let bytes = main.bytes().chain([0]).chain(rest.bytes());
     let hash = bytes.fold(0xcbf2_9ce4_8422_2325_u64, |hash, byte| {
@@ -93,7 +93,7 @@ fn success(status: u16) -> bool {
     (200..300).contains(&status)
 }
 
-/// Câu trả lời cố định: ví dụ thành công đầu tiên, không có thì dữ liệu dựng từ schema.
+/// A fixed response: the first successful example, otherwise data built from the schema.
 fn fixed(operation: &ApiOperation) -> String {
     let replies = &operation.replies;
     let chosen = replies
@@ -137,7 +137,7 @@ fn fixed(operation: &ApiOperation) -> String {
     }
 }
 
-/// Chữ đặt được vào một dòng chú thích: không có gì JavaScript coi là xuống dòng.
+/// Text that fits in one comment line: nothing JavaScript treats as a line break.
 fn comment(text: &str) -> String {
     let breaks = |c: char| c.is_control() || matches!(c, '\u{2028}' | '\u{2029}');
     text.chars()
@@ -148,7 +148,7 @@ fn comment(text: &str) -> String {
 fn written(title: &str, script: &Script) -> String {
     let title = comment(title);
     let mut parts = vec![format!(
-        "// Mock sinh từ {title}. Sửa thoải mái: khi nguồn đổi, app hỏi trước khi ghi đè phần bạn đã sửa.\n\
+        "// Mock generated from {title}. Edit freely: when the source changes, the app asks before overwriting what you changed.\n\
          const http = require('http');\n\
          const rest = require('./lib/rest');"
     )];
@@ -168,14 +168,14 @@ fn written(title: &str, script: &Script) -> String {
     parts.join("\n\n")
 }
 
-/// `title` là tên nguồn, chỉ để ghi ở đầu file.
+/// `title` is the source name, only written at the top of the file.
 pub fn make(title: &str, origin: Origin<'_>, mode: MockMode) -> Made {
     let script = match origin {
         Origin::Operations(operations) => match mode {
             MockMode::Stateful => stateful::script(operations),
             MockMode::Static => {
                 let routes = operations.iter().map(|one| {
-                    // Mock cố định không đòi xác thực.
+                    // A fixed mock does not require authentication.
                     Route {
                         method: one.method.clone(),
                         path: one.path.clone(),

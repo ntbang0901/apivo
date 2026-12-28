@@ -1,8 +1,8 @@
-//! Viết một giá trị JSON thành chữ JavaScript gọn, dễ sửa tay.
+//! Writes a JSON value as compact JavaScript that is easy to edit by hand.
 
 use serde_json::Value;
 
-/// Dòng dài hơn chừng này thì xuống dòng.
+/// Lines longer than this are wrapped.
 const WIDTH: usize = 100;
 
 pub(super) fn text(value: &str) -> String {
@@ -14,7 +14,7 @@ fn key(name: &str) -> String {
         && name
             .chars()
             .all(|one| one.is_ascii_alphanumeric() || "_$".contains(one));
-    // Viết trần thì `__proto__` đổi prototype thay vì thành một khóa.
+    // Written bare, `__proto__` would change the prototype instead of becoming a key.
     if name == "__proto__" {
         format!("[{}]", text(name))
     } else if plain {
@@ -42,7 +42,7 @@ fn inline(value: &Value) -> String {
     }
 }
 
-/// `indent` là số khoảng trắng đầu dòng đang viết.
+/// `indent` is the number of spaces at the start of the line being written.
 pub(super) fn literal(value: &Value, indent: usize) -> String {
     let short = inline(value);
     if indent + short.len() <= WIDTH {

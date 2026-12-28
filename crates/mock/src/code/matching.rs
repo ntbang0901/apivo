@@ -1,5 +1,5 @@
-//! `pm.mock.matchRequest` và `pm.mock.sendExample`: tìm request hay ví dụ đã lưu theo cách code gọi tên
-//! nó, rồi so lời gọi tới với nó.
+//! `pm.mock.matchRequest` and `pm.mock.sendExample`: finds a saved request or example the way code names
+//! it, then compares the incoming call with it.
 
 use std::{collections::HashMap, sync::Arc};
 
@@ -19,16 +19,16 @@ use crate::{
 
 struct Known {
     id: String,
-    /// Tên từ collection xuống, ngăn bằng `/`.
+    /// Names from the collection down, separated by `/`.
     path: String,
     doc: Arc<Doc>,
 }
 
-/// Mọi request của workspace, chụp lúc đọc mock.
+/// Every request of the workspace, captured when the mock is read.
 #[derive(Default)]
 pub(crate) struct Refs(Vec<Known>);
 
-/// `short` là tám ký tự đầu của `id`. Ngắn hơn thế thì tên nào có dấu `#` cũng có thể trùng.
+/// `short` is the first eight characters of `id`. Any shorter and any name with a `#` could clash.
 fn is_short(id: &str, short: &str) -> bool {
     id == short || (short.len() == 8 && id.starts_with(short))
 }
@@ -67,8 +67,8 @@ impl Refs {
         })
     }
 
-    /// Request theo ID, `Tên #a1b2c3d4` hay đường dẫn tên. Thêm `/tên ví dụ` là chỉ tới ví dụ của nó; ví
-    /// dụ cũng gọi được thẳng bằng ID hay `Tên #a1b2c3d4`.
+    /// A request by ID, `Name #a1b2c3d4` or name path. Appending `/example name` points at its example; an
+    /// example can also be named directly by ID or `Name #a1b2c3d4`.
     fn find(&self, reference: &str) -> Result<(&str, &RequestDoc, Option<&ExampleDoc>), String> {
         for (known, request) in self.requests() {
             if known.id == reference || known.path == reference {
@@ -86,7 +86,7 @@ impl Refs {
                 return Ok((&known.id, request, Some(example)));
             }
         }
-        // Tên đứng trước chỉ để người đọc: đổi tên rồi thì ID vẫn đúng.
+        // The name in front is only for reading: the ID stays right after a rename.
         for (at, _) in reference.match_indices(" #") {
             let rest = &reference[at + 2..];
             let (id, example) = match rest.split_once('/') {
@@ -100,7 +100,7 @@ impl Refs {
                 };
                 let found = request.examples.iter().find(|one| one.name == name);
                 let found = found.ok_or_else(|| {
-                    format!("request \"{}\" không có ví dụ \"{name}\"", request.name)
+                    format!("the request \"{}\" has no example \"{name}\"", request.name)
                 })?;
                 return Ok((&known.id, request, Some(found)));
             }
@@ -112,26 +112,26 @@ impl Refs {
             }
         }
         Err(format!(
-            "không có request hay ví dụ \"{reference}\" trong workspace"
+            "there is no request or example \"{reference}\" in the workspace"
         ))
     }
 
-    /// Ví dụ để `sendExample` trả, kèm request của nó.
+    /// The example `sendExample` returns, with its request.
     pub fn example(&self, reference: &str) -> Result<(&str, &RequestDoc, &ExampleDoc), String> {
         match self.find(reference)? {
             (id, request, Some(example)) => Ok((id, request, example)),
             (id, request, None) => match request.examples.as_slice() {
                 [only] => Ok((id, request, only)),
-                [] => Err(format!("request \"{reference}\" chưa có ví dụ nào")),
+                [] => Err(format!("the request \"{reference}\" has no example yet")),
                 _ => Err(format!(
-                    "request \"{reference}\" có nhiều ví dụ; thêm tên ví dụ vào cuối, ví dụ \"{reference}/{}\"",
+                    "the request \"{reference}\" has several examples; append an example name, for instance \"{reference}/{}\"",
                     request.examples[0].name
                 )),
             },
         }
     }
 
-    /// `call` có khớp request được chỉ không. Không so header.
+    /// Whether `call` matches the named request. Headers are not compared.
     pub fn matches(
         &self,
         reference: &str,
@@ -180,7 +180,7 @@ fn same_path(saved: &ExampleRequest, path: &str, variables: &Variables) -> bool 
     paths(saved, variables).iter().any(fits)
 }
 
-/// Mỗi khóa đã lưu phải có ở lời gọi. Khóa lặp lại thì lấy giá trị cuối.
+/// Every saved key has to be in the call. A repeated key takes the last value.
 fn same_query(saved: &ExampleRequest, call: &Incoming, variables: &Variables) -> bool {
     let mine: HashMap<String, Option<String>> = if saved.params.is_empty() {
         let query = UrlDef::parse(&saved.url).query.into_iter();
@@ -195,7 +195,7 @@ fn same_query(saved: &ExampleRequest, call: &Incoming, variables: &Variables) ->
         rows(&saved.params, variables).into_iter().collect()
     };
     let theirs: HashMap<String, String> = call.query_pairs().into_iter().collect();
-    // Chữ đã lưu được đọc như server đọc nó khi được gửi đi.
+    // Saved text is read the way the server reads it when sent.
     mine.iter().all(|(key, value)| {
         theirs.get(&decoded(key)).is_some_and(|sent| {
             value
@@ -226,7 +226,7 @@ fn fits(saved: &Value, sent: &Value) -> bool {
         (Value::Array(saved), Value::Array(sent)) => {
             saved.len() == sent.len() && saved.iter().zip(sent).all(|(a, b)| fits(a, b))
         }
-        // `1` và `1.0` là một số, còn hai số nguyên lớn thì phải giữ đủ chữ số.
+        // `1` and `1.0` are one number, while two large integers must keep all digits.
         (Value::Number(a), Value::Number(b)) if a.is_f64() || b.is_f64() => {
             a.as_f64() == b.as_f64()
         }

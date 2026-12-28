@@ -1,4 +1,4 @@
-//! Code sinh ra chạy được và trả lời đúng như đặc tả.
+//! The generated code runs and answers as the specification says.
 
 mod support;
 
@@ -20,7 +20,7 @@ const KEY: [(&str, &str); 2] = [("Content-Type", "application/json"), ("X-Api-Ke
 
 struct Running {
     live: Live,
-    /// Code `require` file cạnh mock lúc chạy, nên thư mục phải còn.
+    /// Code `require`s files next to the mock at run time, so the folder has to stay.
     _shop: Shop,
 }
 
@@ -58,7 +58,7 @@ async fn call(live: &Live, line: &str, headers: &[(&str, &str)], body: &str) -> 
     (status, value)
 }
 
-/// Một mock khác dùng ajv để kiểm một giá trị theo schema.
+/// Another mock that uses ajv to check a value against a schema.
 async fn checker() -> Running {
     let code = "const Ajv = require('ajv');
 module.exports = (req) => {
@@ -86,8 +86,12 @@ async fn fits(
         .unwrap();
     let reply = operation.replies.iter().find(|one| one.status == got.0);
     let schema = reply.and_then(|one| one.schema.as_ref());
-    let schema =
-        schema.unwrap_or_else(|| panic!("{method} {path} không khai mã {} với {}", got.0, got.1));
+    let schema = schema.unwrap_or_else(|| {
+        panic!(
+            "{method} {path} does not declare status {} with {}",
+            got.0, got.1
+        )
+    });
     let asked = json!({ "schema": schema, "value": got.1 }).to_string();
     let (_, said) = call(checker, "POST /", &JSON, &asked).await;
     assert_eq!(said, "ok", "{method} {path} {}", got.1);
@@ -189,7 +193,7 @@ async fn a_stateful_mock_from_openapi_creates_reads_updates_and_deletes() {
     .await;
     assert_eq!(refused.0, 422, "{}", refused.1);
     let message = refused.1["error"]["message"].as_str().unwrap();
-    assert!(message.contains("customerName bắt buộc"), "{message}");
+    assert!(message.contains("customerName is required"), "{message}");
     assert!(message.contains("total should be >= 0"), "{message}");
     let both =
         r#"{"customerName":"An","email":"a@b.co","total":1,"payment":{"card":"x","cash":true}}"#;
@@ -312,7 +316,7 @@ async fn every_answer_of_both_modes_fits_its_schema() {
             ("GET /items/ABC", "GET", "/items/:sku"),
         ] {
             let got = call(&live, line, &JSON, "").await;
-            // Mock có dữ liệu chỉ có những bản ghi đã gieo.
+            // A mock with data only has the seeded records.
             if got.0 != 404 {
                 fits(&checker, &ops, method, path, &got).await;
             }
@@ -345,7 +349,7 @@ async fn a_key_is_accepted_under_the_name_the_source_gives_it() {
     let live = run(&made).await;
     assert_eq!(call(&live, "GET /a", &[], "").await.0, 401);
     assert_eq!(call(&live, "GET /a?khac=1", &[], "").await.0, 401);
-    // Trông giống đăng nhập mà không phải.
+    // Looks like a login but is not.
     assert_eq!(call(&live, "GET /a?author=An", &[], "").await.0, 401);
     let own = [("Postman-Token", "1")];
     assert_eq!(call(&live, "GET /a", &own, "").await.0, 401);
@@ -405,7 +409,7 @@ async fn a_collection_becomes_a_mock_with_its_saved_examples_as_seed() {
     ]);
     let ops = collection_operations(&shop.workspace, &shop.collection);
     let made = make(
-        "collection «Cửa hàng»",
+        "collection “Cửa hàng”",
         Origin::Operations(&ops),
         MockMode::Stateful,
     );
@@ -495,7 +499,7 @@ async fn tables_and_the_cart_sample_run() {
     assert_eq!(created.1, json!({ "id": 2, "name": "Bình" }));
     assert_eq!(call(&live, "POST /users", &JSON, "[1]").await.0, 400);
     live.live.stop().await;
-    assert!(table("x", b"{}", true).unwrap_err().contains("«x»"));
+    assert!(table("x", b"{}", true).unwrap_err().contains("“x”"));
     assert!(table("x", b"a,b\n", false).is_err());
 
     let live = run(&make("mẫu", Origin::Cart, MockMode::Stateful)).await;
@@ -549,7 +553,7 @@ fn a_changed_source_only_replaces_code_nobody_touched() {
         .code
         .push_str("// của tôi\n");
     assert_eq!(freshness(&doc, &second), Freshness::Edited);
-    // Người dùng tự ghép cho bằng bản mới thì không còn gì để hỏi.
+    // Once the user brings it in line with the new version, there is nothing left to ask.
     doc.helpers.as_mut().unwrap()[0]
         .code
         .clone_from(&second.rest);

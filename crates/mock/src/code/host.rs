@@ -1,4 +1,4 @@
-//! Phía Rust của code đang chạy: giao request cho nó và làm những việc nó xin.
+//! The Rust side of running code: hands it requests and does what it asks for.
 
 use std::{
     collections::{HashMap, VecDeque},
@@ -26,7 +26,7 @@ use crate::{
     template::Template,
 };
 
-/// Kết quả dài mà code không đọc hết vẫn nằm trên đĩa. Mock chạy cả ngày, nên chỉ giữ chừng này cái.
+/// Long results the code did not read to the end stay on disk. A mock runs all day, so only this many are kept.
 const OPEN_RESULTS: usize = 32;
 
 pub(super) enum Delivery {
@@ -34,11 +34,11 @@ pub(super) enum Delivery {
         value: Value,
         body: Option<Bytes>,
     },
-    /// Để vòng nhận request chạy một lượt, nhờ vậy phát hiện được code đang kẹt.
+    /// Lets the request loop take one turn, which reveals code that is stuck.
     Ping,
 }
 
-/// Một lời gọi đang chờ code trả lời.
+/// A call waiting for the code to answer.
 pub(super) struct Pending {
     pub call: Arc<Incoming>,
     pub sender: Option<oneshot::Sender<Reply>>,
@@ -54,7 +54,7 @@ impl Pending {
         }
     }
 
-    /// Bên gọi đã đi nên câu trả lời không còn ai nhận.
+    /// The caller has left, so nobody receives the answer.
     pub fn is_abandoned(&self) -> bool {
         match &self.sender {
             Some(sender) => sender.is_closed(),
@@ -65,7 +65,7 @@ impl Pending {
 
 #[derive(Clone, Copy)]
 pub(super) struct Pulse {
-    /// Từ lúc code nhận việc mà chưa quay lại xin việc kế tiếp.
+    /// Since the code took a job and has not come back for the next one.
     pub busy_since: Option<Instant>,
     pub delivered: Instant,
 }
@@ -76,12 +76,12 @@ pub(super) struct RunHost {
     pub state: Arc<State>,
     pub recorder: Recorder,
     pub datasets: Option<Arc<dyn Datasets>>,
-    /// Kết quả còn mở, cũ nhất đứng đầu.
+    /// Results still open, oldest first.
     pub cursors: Mutex<VecDeque<u32>>,
     pub deliveries: tokio::sync::Mutex<mpsc::UnboundedReceiver<Delivery>>,
     pub pending: Mutex<HashMap<u64, Pending>>,
     pub pulse: Mutex<Pulse>,
-    /// Lời gọi mà đoạn code đang chạy lo, để dòng console gắn vào nó.
+    /// The call the running code handles, so console lines are attached to it.
     pub call: Mutex<Option<u64>>,
     pub ready: watch::Sender<bool>,
 }
@@ -139,9 +139,9 @@ impl RunHost {
             let place = if at.is_empty() {
                 String::new()
             } else {
-                format!(" ở {at}")
+                format!(" at {at}")
             };
-            format!("code ném lỗi{place}: {}", text(error, "message"))
+            format!("the code threw an error{place}: {}", text(error, "message"))
         });
         let mut is_closed = false;
         if let Some(head) = operation.get("head")
@@ -173,7 +173,7 @@ impl RunHost {
             let sent = sending.send(chunk);
             is_closed = sent.is_err();
             if matches!(sent, Err(Refused::TooSlow)) {
-                let note = "câu trả lời bị cắt vì bên gọi đọc quá chậm";
+                let note = "the answer was cut because the caller reads too slowly";
                 self.row("error", "", note, Some(id), CallKind::Script);
             }
         }
@@ -265,7 +265,7 @@ impl RunHost {
             },
         });
         reply.why.notes.extend(template.notes.into_inner());
-        // Header code đặt thay cho header cùng tên của ví dụ.
+        // Headers set by the code replace the example's headers of the same name.
         let own_headers = header_list(&operation["headers"]);
         reply.headers.retain(|(name, _)| {
             !own_headers
@@ -280,7 +280,7 @@ impl RunHost {
     }
 }
 
-/// Request như code nhìn thấy.
+/// The request as the code sees it.
 pub(super) fn describe(id: u64, session: &str, call: &Incoming, too_large: bool) -> Value {
     let url = match &call.query {
         Some(query) => format!("{}?{query}", call.path),
@@ -331,43 +331,44 @@ impl Host for RunHost {
 
     fn test(&self, result: &TestResult) {
         let note = match &result.status {
-            TestStatus::Failed(error) => format!("test hỏng: {}: {}", result.name, error.message),
-            TestStatus::Passed => format!("test đạt: {}", result.name),
-            TestStatus::Skipped => format!("test bỏ qua: {}", result.name),
+            TestStatus::Failed(error) => format!("test failed: {}: {}", result.name, error.message),
+            TestStatus::Passed => format!("test passed: {}", result.name),
+            TestStatus::Skipped => format!("test skipped: {}", result.name),
         };
         let call = *lock(&self.call);
         self.row("test", "", &note, call, CallKind::Script);
     }
 
     async fn send_request(&self, _request: Value) -> Result<SendReply, HostError> {
-        Err(refuse("mock không gửi request"))
+        Err(refuse("a mock does not send requests"))
     }
 
     async fn run_request(&self, call: RunCall) -> RunReply {
         RunReply {
-            reply: Err(refuse("mock không chạy request")),
+            reply: Err(refuse("a mock does not run requests")),
             scopes: call.scopes,
         }
     }
 
     async fn cookies(&self, _call: CookieCall) -> Result<Vec<CookieView>, HostError> {
-        Err(refuse("mock không có cookie"))
+        Err(refuse("a mock has no cookies"))
     }
 
     async fn vault(&self, _call: VaultCall) -> Result<Option<String>, HostError> {
-        Err(refuse("mock không đọc được secret"))
+        Err(refuse("a mock cannot read secrets"))
     }
 
     async fn dataset(&self, call: DatasetCall) -> Result<Value, HostError> {
         let Some(datasets) = &self.datasets else {
-            return Err(refuse("ở đây không có dataset nào cho pm.datasets dùng"));
+            return Err(refuse("there are no datasets here for pm.datasets"));
         };
         match call {
             DatasetCall::Open(query) => {
                 let asking = *lock(&self.call);
                 let opened = datasets.open(*query).await;
                 let note = match &opened.result {
-                    Ok(cursor) => format!("{} dòng: {}", cursor.rows, opened.sql),
+                    Ok(cursor) if cursor.rows == 1 => format!("1 row: {}", opened.sql),
+                    Ok(cursor) => format!("{} rows: {}", cursor.rows, opened.sql),
                     Err(error) => error.clone(),
                 };
                 self.row("dataset", &opened.dataset, &note, asking, CallKind::Script);
@@ -436,7 +437,7 @@ impl Host for RunHost {
             "state" => self.state(&operation),
             "match" => self.matches(&operation),
             "example" => self.example(&operation),
-            other => Err(refuse(format!("mock không có việc {other}"))),
+            other => Err(refuse(format!("a mock has no operation {other}"))),
         }
     }
 }

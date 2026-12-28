@@ -1,5 +1,5 @@
-//! Mock có dữ liệu: cặp `/x` và `/x/:id` có operation tạo thì thành một loại dữ liệu thêm, đọc, sửa, xóa
-//! được; operation còn lại trả một câu cố định.
+//! A mock with data: a `/x` and `/x/:id` pair with a create operation becomes one kind of data with create, read,
+//! update and delete; every other operation returns a fixed response.
 
 use s1post_spec::{ApiOperation, ApiReply};
 use serde_json::{Map, Value, json};
@@ -8,7 +8,7 @@ use super::{Route, Script, fixed, guess, js, success};
 
 const SEEDS: usize = 5;
 const MOST_SEEDS: usize = 20;
-/// Tên đã có nghĩa trong JavaScript hoặc trong file sinh ra.
+/// Names that already mean something in JavaScript or in the generated file.
 const TAKEN: &[&str] = &[
     "arguments",
     "await",
@@ -69,7 +69,7 @@ const TAKEN: &[&str] = &[
     "exports",
 ];
 
-/// Các đoạn của đường dẫn, đoạn thay đổi ghi thành `:`.
+/// The segments of a path, variable ones written `:`.
 fn shape(path: &str) -> Vec<&str> {
     let segments = path.split('/').filter(|one| !one.is_empty());
     segments
@@ -100,7 +100,7 @@ fn identifier(words: &[&str]) -> String {
     name
 }
 
-/// Tên chưa dùng, lấy thêm đoạn đứng trước khi trùng.
+/// An unused name, taking the preceding segment while it clashes.
 pub(super) fn free_name(taken: &mut Vec<String>, literals: &[&str]) -> String {
     let fits = |name: &str, taken: &[String]| {
         !TAKEN.contains(&name) && !taken.iter().any(|one| one == name)
@@ -121,12 +121,12 @@ pub(super) fn free_name(taken: &mut Vec<String>, literals: &[&str]) -> String {
 }
 
 struct Group<'a> {
-    /// Hình của `/x`.
+    /// The shape of `/x`.
     base: Vec<&'a str>,
     list: Option<&'a ApiOperation>,
     create: &'a ApiOperation,
     read: Option<&'a ApiOperation>,
-    /// Operation đầu tiên trên `/x/:id`, cho tên của đoạn cuối.
+    /// The first operation on `/x/:id`, for the name of the last segment.
     item: &'a ApiOperation,
 }
 
@@ -188,7 +188,7 @@ fn answer(operation: Option<&ApiOperation>) -> Option<&ApiReply> {
     })
 }
 
-/// Trường chứa mảng bản ghi khi danh sách được bọc trong một object.
+/// The field holding the array of records when the list is wrapped in an object.
 fn list_field(sample: &Value) -> Option<String> {
     let fields = sample.as_object()?;
     let preferred = ["data", "items", "results", "records", "content"];
@@ -201,7 +201,7 @@ fn list_field(sample: &Value) -> Option<String> {
     })
 }
 
-/// Trường chứa bản ghi khi một bản ghi được bọc, như `{ data: { id } }`.
+/// The field holding the record when one record is wrapped, as in `{ data: { id } }`.
 fn one_field(sample: &Value, id: &str) -> Option<String> {
     let fields = sample.as_object()?;
     if fields.contains_key(id) {
@@ -231,12 +231,12 @@ fn is_number(value: &Value) -> bool {
 #[derive(Clone, Copy, PartialEq)]
 pub(super) enum Id {
     Number,
-    /// Số viết thành chữ.
+    /// A number written as a string.
     Digits,
     Uuid,
 }
 
-/// Đặt id cho bản ghi thứ `index` khi nó chưa có.
+/// Gives record `index` an id when it has none.
 pub(super) fn number_record(record: &mut Value, id: &str, kind: Id, index: usize) {
     let Some(fields) = record.as_object_mut() else {
         return;
@@ -250,13 +250,13 @@ pub(super) fn number_record(record: &mut Value, id: &str, kind: Id, index: usize
         Id::Digits => json!(number.to_string()),
         Id::Uuid => json!(format!("00000000-0000-4000-8000-{number:012}")),
     };
-    // Id đứng đầu cho dễ đọc.
+    // The id goes first to read easily.
     let rest = std::mem::take(fields);
     fields.insert(id.to_owned(), value);
     fields.extend(rest);
 }
 
-/// Schema có ràng buộc thì không bịa được id khác với giá trị mẫu.
+/// When the schema has constraints, no id different from the sample value can be invented.
 fn is_fixed(schema: Option<&Value>) -> bool {
     let limits = ["enum", "const", "pattern", "minLength", "maxLength"];
     schema.is_some_and(|one| limits.iter().any(|key| one.get(key).is_some()))
@@ -354,7 +354,7 @@ fn records(group: &Group<'_>, key: &str, name: &str) -> Records {
         let mut filled = Value::Object(fields.clone());
         guess::fill(&mut filled, schema, "", name, 0);
         if let Value::Object(filled) = filled {
-            // Server tự đặt: trường client không gửi được, và trường câu trả lời luôn có mà client được bỏ.
+            // Set by the server: fields the client cannot send, and fields the response always has that the client may omit.
             defaults = filled
                 .into_iter()
                 .filter(|(field, _)| {
@@ -388,7 +388,7 @@ fn requires(schema: &Value, field: &str) -> bool {
             .is_some_and(|all| all.iter().any(|one| requires(one, field)))
 }
 
-/// Mã trả về khi body sai.
+/// The status returned when the body is wrong.
 fn invalid(operation: &ApiOperation) -> u16 {
     let has = operation.replies.iter().any(|one| one.status == 422);
     if has { 422 } else { 400 }
@@ -396,12 +396,12 @@ fn invalid(operation: &ApiOperation) -> u16 {
 
 struct Declared {
     name: String,
-    /// Schema đã viết thành hằng, kèm tên hằng.
+    /// The schema written as a constant, with the constant's name.
     schemas: Vec<(Value, String)>,
 }
 
 impl Declared {
-    /// Tùy chọn của `create` và `update`.
+    /// The options of `create` and `update`.
     fn writing(
         &mut self,
         operation: &ApiOperation,

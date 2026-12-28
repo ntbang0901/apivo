@@ -1,4 +1,4 @@
-//! Cố ý làm sai: chậm, quá tải, lỗi, đứt kết nối.
+//! Deliberate failures: slowness, overload, errors, dropped connections.
 
 use std::{
     collections::{HashMap, VecDeque},
@@ -12,11 +12,11 @@ use s1post_store::{FaultEnd, MockFaults};
 use crate::answer::Incoming;
 
 const WINDOW: Duration = Duration::from_secs(60);
-/// Header đặt độ chờ cho riêng một lời gọi, tối đa ba phút.
+/// A header setting the delay of one call, at most three minutes.
 const LONGEST_DELAY: u64 = 180_000;
 const CHAOS: [u16; 4] = [500, 502, 503, 504];
 
-/// Số đếm của một lần chạy. Đổi kịch bản là đếm lại.
+/// Counters of one run. Switching scenario restarts them.
 #[derive(Debug, Default)]
 pub(crate) struct Gate {
     recent: VecDeque<Instant>,
@@ -26,15 +26,15 @@ pub(crate) struct Gate {
 #[derive(Debug, Default, PartialEq, Eq)]
 pub(crate) struct Judged {
     pub delay: Duration,
-    /// Số giây nên đợi, khi bị từ chối vì gọi quá nhiều.
+    /// How many seconds to wait, when rejected for calling too often.
     pub retry_after: Option<u64>,
-    /// Status thay cho status của ví dụ.
+    /// A status replacing the example's.
     pub status: Option<u16>,
     pub end: Option<FaultEnd>,
     pub label: Option<String>,
 }
 
-/// `*` thay cho đoạn chữ bất kỳ.
+/// `*` stands for any piece of text.
 fn matches(pattern: &str, text: &str) -> bool {
     let mut pieces = pattern.split('*');
     let Some(mut rest) = pieces.next().and_then(|first| text.strip_prefix(first)) else {
@@ -53,7 +53,7 @@ fn matches(pattern: &str, text: &str) -> bool {
     rest.ends_with(last)
 }
 
-/// Dòng trống là do ô nhập để lại, không phải một địa chỉ.
+/// A blank line is left over from the input field, not an address.
 fn applies(only: &[String], method: &str, path: &str) -> bool {
     let mut patterns = only
         .iter()
@@ -62,12 +62,12 @@ fn applies(only: &[String], method: &str, path: &str) -> bool {
     let Some(first) = patterns.next() else {
         return true;
     };
-    // Người viết gõ `/đơn hàng`, còn lời gọi mang `/%C4%91%C6%A1n%20h%C3%A0ng`.
+    // The author types `/đơn hàng`, while the call carries `/%C4%91%C6%A1n%20h%C3%A0ng`.
     let decoded = |text: &str| percent_decode_str(text).decode_utf8_lossy().into_owned();
     let path = decoded(path);
     std::iter::once(first).chain(patterns).any(|line| {
         let (wanted, pattern) = match line.split_once(' ') {
-            // Đường dẫn cũng có thể chứa khoảng trắng.
+            // A path may contain spaces too.
             Some((word, rest)) if !word.contains('/') => (Some(word), rest.trim()),
             _ => (None, line),
         };
@@ -94,7 +94,10 @@ impl Gate {
                     .front()
                     .map_or(WINDOW, |at| WINDOW - (now - *at));
                 judged.retry_after = Some(free.as_millis().div_ceil(1000).max(1) as u64);
-                judged.label = Some(format!("quá {limit} lần gọi trong một phút"));
+                judged.label = Some(match limit {
+                    1 => "over the limit of 1 call per minute".into(),
+                    _ => format!("over the limit of {limit} calls per minute"),
+                });
                 return judged;
             }
             self.recent.push_back(now);
@@ -121,13 +124,16 @@ impl Gate {
             *count = count.saturating_add(1);
             if *count <= first {
                 selected = true;
-                // Chỉ đặt cách kết thúc thì lời gọi bị chọn đứt kết nối chứ không đổi status.
+                // With only an end set, the chosen call drops its connection and keeps its status.
                 judged.status = faults.status.or(faults.end.is_none().then_some(503));
-                judged.label = Some(format!("{first} lần gọi đầu bị lỗi"));
+                judged.label = Some(match first {
+                    1 => "the first call fails".into(),
+                    _ => format!("the first {first} calls fail"),
+                });
             }
         } else if let Some(status) = faults.status {
             judged.status = Some(status);
-            judged.label = Some(format!("luôn trả {status}"));
+            judged.label = Some(format!("always returns {status}"));
         }
         if let Some(percent) = faults.chaos_percent.filter(|percent| *percent > 0)
             && !selected
@@ -135,7 +141,7 @@ impl Gate {
         {
             selected = true;
             judged.status = Some(CHAOS[rand::rng().random_range(0..CHAOS.len())]);
-            judged.label = Some(format!("lỗi ngẫu nhiên {percent}%"));
+            judged.label = Some(format!("random errors {percent}%"));
         }
         let is_selective = faults.fail_first.is_some() || faults.chaos_percent.is_some();
         if let Some(end) = faults.end
@@ -144,9 +150,9 @@ impl Gate {
             judged.end = Some(end);
             judged.label = Some(
                 match end {
-                    FaultEnd::Close => "đóng kết nối",
-                    FaultEnd::Hang => "không trả lời",
-                    FaultEnd::Cut => "gửi nửa body rồi đóng",
+                    FaultEnd::Close => "close the connection",
+                    FaultEnd::Hang => "never answer",
+                    FaultEnd::Cut => "send half the body and close",
                 }
                 .into(),
             );

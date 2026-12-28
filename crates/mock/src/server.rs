@@ -1,4 +1,4 @@
-//! Server HTTP của một mock đang chạy.
+//! The HTTP server of a running mock.
 
 use std::{
     collections::VecDeque,
@@ -48,11 +48,11 @@ use crate::{
     stream::Closed,
 };
 
-/// Header chỉ ra lời gọi này trong nhật ký, dạng `<số lần chạy>-<số thứ tự>`.
+/// A header identifying this call in the log, as `<run number>-<sequence number>`.
 pub const MOCK_HEADER: &str = "X-S1post-Mock";
-/// Chọn kịch bản cho riêng một lời gọi.
+/// Picks the scenario for one call.
 pub const SCENARIO_HEADER: &str = "x-mock-scenario";
-/// Phiên của lời gọi khi mock code tách state theo phiên. Không có header thì dùng cookie.
+/// The session of a call when mock code keeps state per session. Without the header the cookie is used.
 pub const SESSION_HEADER: &str = "x-mock-session";
 pub const SESSION_COOKIE: &str = "pm_mock_session";
 pub(crate) const TOKEN_HEADER: &str = "x-s1post-token";
@@ -60,32 +60,32 @@ pub(crate) const PING: &str = "/__s1post/ping";
 pub(crate) const STOP: &str = "/__s1post/stop";
 
 const LARGEST_BODY: usize = 32 << 20;
-/// Giữ bản chưa che của chừng này lời gọi mới nhất.
+/// Keeps the unmasked copy of this many latest calls.
 const KEPT_RAW: usize = 200;
-/// Dừng mock thì đợi các câu trả lời đang gửi dở tới chừng này rồi cắt.
+/// Stopping a mock waits this long for answers being sent, then cuts them.
 const LAST_WORDS: Duration = Duration::from_secs(1);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PortChoice {
-    /// Cổng này, bận thì lấy cổng khác.
+    /// This port, or another one if it is busy.
     Wanted(u16),
-    /// Đúng cổng này.
+    /// Exactly this port.
     Exact(u16),
     Any,
 }
 
 pub struct Options {
-    /// Số của lần chạy, nằm trong header nhận ra lời gọi.
+    /// The run number, part of the header identifying a call.
     pub run: u64,
-    /// Cho máy khác trong mạng gọi.
+    /// Let other machines on the network call.
     pub lan: bool,
-    /// Ai có token này thì hỏi và dừng được mock.
+    /// Whoever has this token can ask about and stop the mock.
     pub token: String,
-    /// Dataset cho `pm.datasets` của mock code.
+    /// Datasets for `pm.datasets` in mock code.
     pub datasets: Option<Arc<dyn Datasets>>,
 }
 
-/// Cổng muốn dùng đang bận.
+/// The wanted port is busy.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Busy {
     pub port: u16,
@@ -94,7 +94,7 @@ pub struct Busy {
 
 struct Chosen {
     scenario: String,
-    /// Lỗi giả chỉnh cho lần chạy này, thay cho lỗi ghi trong file.
+    /// Faults adjusted for this run, replacing the ones in the file.
     faults: Option<MockFaults>,
     gate: Gate,
 }
@@ -106,7 +106,7 @@ struct Shared {
     options: Options,
     recorder: Recorder,
     raw: Mutex<VecDeque<(u64, RawCall)>>,
-    /// Có khi mock trả lời bằng code.
+    /// Set when the mock answers with code.
     code: Mutex<Option<Code>>,
 }
 
@@ -114,7 +114,7 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-/// Một mock đang nghe. Bỏ đi là ngừng nhận lời gọi.
+/// A listening mock. Dropping it stops taking calls.
 pub struct Live {
     shared: Arc<Shared>,
     port: u16,
@@ -210,34 +210,34 @@ impl Live {
         self.shared.plan()
     }
 
-    /// Số của lần chạy khi nó chỉ có sau lúc đã nghe, vì nhật ký ghi cả cổng thật.
+    /// The run number when it is only known after listening, because the log records the real port too.
     pub fn record_as(&self, run: u64) {
         self.shared.run.store(run, Ordering::Relaxed);
     }
 
-    /// Lời gọi còn nguyên giá trị bí mật, để người dùng tự bấm xem. `None` khi đã quá cũ.
+    /// A call with secrets intact, for the user to reveal. `None` once too old.
     pub fn raw(&self, seq: u64) -> Option<RawCall> {
         let raw = lock(&self.shared.raw);
         let found = raw.iter().find(|(one, _)| *one == seq);
         found.map(|(_, call)| call.clone())
     }
 
-    /// Số dòng nhật ký đã đánh số: lời gọi, và với mock code thì cả dòng in của nó.
+    /// Number of numbered log lines: calls, and with mock code also its printed lines.
     pub fn calls(&self) -> u64 {
         self.shared.recorder.seq.load(Ordering::Relaxed)
     }
 
-    /// State của mock code. `None` với mock trả lời bằng ví dụ.
+    /// The state of mock code. `None` for a mock answering with examples.
     pub fn state(&self) -> Option<Arc<State>> {
         lock(&self.shared.code).as_ref().map(Code::state)
     }
 
-    /// Chỗ code đang hỏng. Bản code chạy được gần nhất vẫn trả lời.
+    /// Where the code is failing. The last working version still answers.
     pub fn code_problem(&self) -> Option<CodeProblem> {
         lock(&self.shared.code).as_ref().and_then(Code::problem)
     }
 
-    /// Đổi nội dung mà không đóng cổng. Kịch bản đang chọn được giữ nếu vẫn còn.
+    /// Changes the content without closing the port. The chosen scenario is kept if it still exists.
     pub fn swap(&self, plan: Plan) {
         let mut chosen = lock(&self.shared.chosen);
         if !plan.has_scenario(&chosen.scenario) {
@@ -269,7 +269,7 @@ impl Live {
             .unwrap_or_else(PoisonError::into_inner) = Arc::new(plan);
     }
 
-    /// Đổi kịch bản từ lời gọi kế tiếp. Số đếm lỗi giả bắt đầu lại.
+    /// Switches scenario from the next call. Fault counters start over.
     pub fn use_scenario(&self, name: &str, faults: Option<MockFaults>) {
         let mut chosen = lock(&self.shared.chosen);
         name.clone_into(&mut chosen.scenario);
@@ -277,13 +277,13 @@ impl Live {
         chosen.gate = Gate::default();
     }
 
-    /// Kịch bản đang chạy, và lỗi giả chỉnh riêng cho lần này.
+    /// The running scenario, and the faults adjusted for this run.
     pub fn scenario(&self) -> (String, Option<MockFaults>) {
         let chosen = lock(&self.shared.chosen);
         (chosen.scenario.clone(), chosen.faults.clone())
     }
 
-    /// Đóng cổng và cắt mọi kết nối còn lại.
+    /// Closes the port and cuts every remaining connection.
     pub async fn stop(&self) {
         let _ = self.stopping.send(true);
         if let Some(code) = lock(&self.shared.code).as_ref() {
@@ -321,17 +321,17 @@ impl Shared {
 }
 
 async fn accept(listener: TcpListener, shared: Arc<Shared>, mut stopped: watch::Receiver<bool>) {
-    // Không bật `half_close`: bên gọi đóng đầu gửi là đã bỏ cuộc, kết nối đang bị treo phải được dọn.
+    // `half_close` is off: a caller closing its sending side has given up, and a hanging connection must be cleared.
     let server = auto::Builder::new(TokioExecutor::new());
     let graceful = GracefulShutdown::new();
     let mut connections = JoinSet::new();
     loop {
         let stream = tokio::select! {
             accepted = listener.accept() => accepted,
-            // Bên gửi bị hủy cũng là tín hiệu dừng.
+            // A dropped sender is a stop signal too.
             _ = stopped.wait_for(|stop| *stop) => break,
         };
-        // Hết file descriptor thì đợi một chút rồi nhận tiếp.
+        // Out of file descriptors: wait a little, then accept again.
         let Ok((stream, _)) = stream else {
             tokio::time::sleep(Duration::from_millis(50)).await;
             continue;
@@ -351,7 +351,7 @@ async fn accept(listener: TcpListener, shared: Arc<Shared>, mut stopped: watch::
     connections.shutdown().await;
 }
 
-/// `true` đi kèm khi body lớn quá `limit` nên bị bỏ.
+/// The `true` that comes with it means the body exceeded `limit` and was dropped.
 async fn receive(request: Request<Received>, limit: usize) -> Result<(Incoming, bool), Infallible> {
     let (head, body) = request.into_parts();
     let headers = head.headers.iter().map(|(name, value)| {
@@ -395,7 +395,7 @@ async fn serve(shared: Arc<Shared>, request: Request<Received>) -> Result<Respon
     let seq = shared.recorder.next();
     let (mut reply, kind, scenario, fault) = if is_body_dropped && is_code {
         let megabytes = HARD_BODY_LIMIT >> 20;
-        let message = format!("body lớn hơn {megabytes} MB");
+        let message = format!("the body is larger than {megabytes} MB");
         let reply = error(413, "mockPayloadTooLargeError", &message);
         let scenario = lock(&shared.chosen).scenario.clone();
         (reply, CallKind::Call, scenario, None)
@@ -405,12 +405,12 @@ async fn serve(shared: Arc<Shared>, request: Request<Received>) -> Result<Respon
     if is_body_dropped && !is_code {
         let megabytes = LARGEST_BODY >> 20;
         reply.why.notes.push(format!(
-            "body của lời gọi lớn hơn {megabytes} MB nên mock không đọc"
+            "the call's body is larger than {megabytes} MB, so the mock did not read it"
         ));
     }
     let plan = shared.plan();
     if plan.cors {
-        // Ví dụ lưu từ server thật mang header CORS của server đó; giữ lại là có hai nguồn được phép.
+        // Examples saved from a real server carry its CORS headers; keeping them would give two allowed origins.
         reply.headers.retain(|(name, _)| !cors::is_own(name));
         let answered = reply.headers.iter().map(|(name, _)| name.as_str());
         let added = cors::headers(&call, answered.chain([MOCK_HEADER]));
@@ -449,7 +449,7 @@ async fn serve(shared: Arc<Shared>, request: Request<Received>) -> Result<Respon
     Ok(response)
 }
 
-/// Câu trả lời cho một lời gọi, kèm kịch bản và lỗi giả đã áp.
+/// The answer for one call, with the scenario and fault applied.
 async fn decide(
     shared: &Shared,
     seq: u64,
@@ -472,7 +472,7 @@ async fn decide(
         let mut reply = error(204, "", "");
         reply.headers.clear();
         reply.body = ReplyBody::Whole(Bytes::new());
-        reply.why.note = Some("trả lời câu hỏi CORS của trình duyệt".into());
+        reply.why.note = Some("answered the browser's CORS question".into());
         return (reply, CallKind::System, name, None);
     }
     let faults = match (own, adjusted) {
@@ -487,7 +487,7 @@ async fn decide(
             let mut reply = error(
                 429,
                 "mockRateLimitError",
-                "gọi quá nhiều, hãy đợi rồi gọi lại",
+                "too many calls, wait and call again",
             );
             reply
                 .headers
@@ -496,7 +496,7 @@ async fn decide(
         }
         None => {
             let reply = match (&code, judged.status) {
-                // Lỗi giả trả ngay, không chạy code.
+                // A fault returns at once, without running code.
                 (Some(_), Some(status)) => fault(status),
                 (Some(code), None) => answer_by_code(code, seq, &name, call).await,
                 (None, status) => {
@@ -513,7 +513,7 @@ async fn decide(
     reply.delay = judged.delay;
     if let Some(wanted) = asked.filter(|_| own.is_none()) {
         reply.why.notes.push(format!(
-            "không có kịch bản \"{wanted}\" nên dùng \"{name}\""
+            "there is no scenario \"{wanted}\", so \"{name}\" was used"
         ));
     }
     (reply, CallKind::Call, name, judged.label)
