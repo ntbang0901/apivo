@@ -39,7 +39,7 @@ test('bảng và danh sách sự kiện đọc hỏng thì có nút thử lại'
   });
   for (const [shown, after] of [
     [<TableView key="bảng" view={view} />, 'This table has no rows'],
-    [<EventsView key="sự kiện" view={view} />, 'Không có sự kiện nào'],
+    [<EventsView key="sự kiện" view={view} />, 'No events'],
   ] as const) {
     isLost = true;
     const { unmount } = render(shown);

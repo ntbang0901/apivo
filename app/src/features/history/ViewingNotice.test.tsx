@@ -41,14 +41,16 @@ describe('dải báo đang xem lần gửi cũ', () => {
     const request = sentOf(entryOf(1, { item: TAB, at: old.getTime() }));
     const report = { ...reportOf('gui-lai', 2), at: again.getTime() };
     act(() => view(TAB, { request, bodySaved: true, report }, true));
-    expect(screen.getByText(/16:45/)).toBeVisible();
+    expect(screen.getByText(/04:45 PM/)).toBeVisible();
     expect(screen.queryByText(/08:15/)).toBeNull();
   });
 
   it('thiếu body hay mật khẩu thì nói rõ, và không cho khôi phục bản đã bị che', () => {
     show(TAB, false, false);
     expect(screen.getByText(/body wasn't kept/)).toBeVisible();
-    expect(screen.getByText(/Mật khẩu gõ thẳng in request không đọc lại được/)).toBeVisible();
+    expect(
+      screen.getByText(/Passwords typed directly in the request can't be read back/),
+    ).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Restore request' })).toBeNull();
   });
 });

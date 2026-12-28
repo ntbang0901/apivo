@@ -52,7 +52,7 @@ it('asks before deleting an unmerged branch, offers the remote one too, and can 
   const dialog = await screen.findByRole('dialog', { name: 'Delete branch fix?' });
   expect(dialog).toHaveTextContent('not merged anywhere');
   await userEvent.click(screen.getByRole('checkbox', { name: /origin\/fix/ }));
-  await userEvent.click(screen.getByRole('button', { name: 'Xóa nhánh' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Delete branch' }));
   await userEvent.click(await screen.findByRole('button', { name: 'Undo' }));
   expect(engine.paramsOf('git.deleteBranch')).toMatchObject([{ name: 'fix', remote: true }]);
   expect(engine.paramsOf('git.restoreBranch')).toMatchObject([
@@ -90,7 +90,7 @@ it('keeps the list on screen and moves the keyboard to the next branch after a d
       return null;
     },
   });
-  const trash = (name: string) => screen.findByRole('button', { name: `Xóa nhánh ${name}` });
+  const trash = (name: string) => screen.findByRole('button', { name: `Delete branch ${name}` });
   (await trash('b')).focus();
   await userEvent.keyboard('{Enter}');
   await vi.waitFor(() =>

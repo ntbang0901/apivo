@@ -57,7 +57,7 @@ const show = (values: LocalValue[] = local, more: Parameters<typeof fakeEngine>[
   return engine;
 };
 
-const current = (at: number) => screen.getByRole('combobox', { name: `Current, dòng ${at}` });
+const current = (at: number) => screen.getByRole('combobox', { name: `Current, row ${at}` });
 
 describe('bảng biến hai cột', () => {
   it('cất giá trị Current khi rời ô, và chỉ khi nó đổi', async () => {
@@ -144,7 +144,7 @@ describe('bảng biến hai cột', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Write to file' }));
 
     expect(await screen.findByText('Wrote 2 values into Initial')).toBeVisible();
-    expect(screen.getByText(/Ignore 1 biến bí mật/)).toBeVisible();
+    expect(screen.getByText(/Skipped 1 secret variable/)).toBeVisible();
     const [saved] = engine.paramsOf('item.save');
     expect((saved as { doc: { variables: VariableDoc[] } }).doc.variables).toEqual([
       row('goc', 'rieng'),

@@ -22,8 +22,8 @@ beforeEach(() => {
 const pages = (settings.settings ?? []).filter(({ rows }) => rows);
 /** Chỉ để xem, hoặc trùng với một lệnh đã có trong bảng lệnh. */
 const NOT_LISTED = [
-  'Lịch sử của workspace này',
-  'Workspace này',
+  "This workspace's history",
+  'This workspace',
   'History, cookies, local values and settings',
   'Migrate from Postman or another app',
   'See and restore what you deleted',
@@ -45,7 +45,7 @@ describe('các dòng cài đặt', () => {
   it('mở thẳng tới một dòng thì con trỏ nằm ở chỗ chỉnh, không ở nút đưa về mặc định', async () => {
     fillWorld([], { editor: { ...appSettings().editor, vim: true } });
     render(<SettingsTab />);
-    act(() => openSettings('editor', 'Dùng phím của Vim'));
+    act(() => openSettings('editor', 'Use Vim keys'));
     await vi.waitFor(() =>
       expect(screen.getByRole('switch', { name: /Use Vim keys/ })).toHaveFocus(),
     );
@@ -54,7 +54,7 @@ describe('các dòng cài đặt', () => {
   it('đang tìm trong trang cài đặt thì vẫn tới được dòng chọn từ bảng lệnh', async () => {
     render(<SettingsTab />);
     await userEvent.type(screen.getByRole('searchbox', { name: 'Search settings' }), 'proxy');
-    act(() => openSettings('general', 'Tự lưu'));
+    act(() => openSettings('general', 'Save automatically'));
     await vi.waitFor(() =>
       expect(screen.getByRole('switch', { name: /^Save automatically/ })).toHaveFocus(),
     );

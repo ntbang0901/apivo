@@ -39,7 +39,7 @@ describe('ReadRow', () => {
     expect(document.body).not.toHaveTextContent('cuối');
     await userEvent.click(screen.getByRole('button', { name: 'Copy value' }));
     expect(copy).toHaveBeenCalledWith(value);
-    await userEvent.click(screen.getByRole('button', { name: /^Show hết/ }));
+    await userEvent.click(screen.getByRole('button', { name: /^Show all/ }));
     expect(document.body).toHaveTextContent('acuối');
   });
 

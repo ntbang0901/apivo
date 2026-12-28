@@ -24,7 +24,9 @@ describe('tạo collection từ mẫu', () => {
     render(<ToastHost />);
     await createFrom('mau', 'Từ mẫu', {});
     expect(
-      await screen.findByText(/Nơi nhận đã có proto\/shop\.proto với nội dung khác/),
+      await screen.findByText(
+        /The destination already has proto\/shop\.proto with different content/,
+      ),
     ).toBeVisible();
   });
 });

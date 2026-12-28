@@ -68,7 +68,7 @@ describe('cập nhật app', () => {
     updates.check.mockResolvedValue(null);
     show();
     await press('Check now');
-    expect(screen.getByRole('status')).toHaveTextContent('Looking for a new version');
+    expect(screen.getByRole('status')).toHaveTextContent('Checking for updates…');
     expect(button('Check now')).toBeDisabled();
     expect(await screen.findByText('apivo is up to date')).toBeInTheDocument();
     expect(button('Check again')).toBeEnabled();
@@ -81,7 +81,7 @@ describe('cập nhật app', () => {
     show();
     await act(async () => button('Check now').click());
     await act(() => vi.advanceTimersByTimeAsync(400));
-    expect(screen.getByRole('status')).toHaveTextContent('Looking for a new version');
+    expect(screen.getByRole('status')).toHaveTextContent('Checking for updates…');
     await act(() => vi.advanceTimersByTimeAsync(400));
     expect(screen.getByRole('status')).toHaveTextContent('is up to date');
   });

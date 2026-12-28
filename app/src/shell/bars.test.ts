@@ -50,11 +50,11 @@ test('đổi chỗ thì trên thanh phải thấy đổi, hết chỗ thì khôn
     return items.filter(({ side }) => side === 'left').map(({ id }) => id);
   };
   expect(left()).toEqual(['một', 'hai']);
-  expect(menuOf('một')('Đưa lên trước')?.disabled).toBe(true);
-  expect(menuOf('hai')('Đưa ra sau')?.disabled).toBe(true);
-  menuOf('một')('Đưa ra sau')?.onSelect();
+  expect(menuOf('một')('Move earlier')?.disabled).toBe(true);
+  expect(menuOf('hai')('Move later')?.disabled).toBe(true);
+  menuOf('một')('Move later')?.onSelect();
   expect(left()).toEqual(['hai', 'một']);
-  menuOf('một')('Đưa lên trước')?.onSelect();
+  menuOf('một')('Move earlier')?.onSelect();
   expect(left()).toEqual(['một', 'hai']);
-  expect(menuOf('phải')('Đưa lên trước')?.disabled).toBe(true);
+  expect(menuOf('phải')('Move earlier')?.disabled).toBe(true);
 });

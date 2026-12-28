@@ -22,8 +22,8 @@ const change = (name: string, extra: Partial<FileChange> = {}): FileChange => ({
 describe('lời commit gợi ý', () => {
   it('một mục thì gọi tên, nhiều mục thì đếm và kèm collection chung', () => {
     expect(suggestion([])).toBe('');
-    expect(suggestion([change('Tạo đơn', { action: 'added' })])).toBe('Add a Tạo đơn');
-    expect(suggestion([change('A'), change('B')])).toBe('Sửa 2 mục in Cửa hàng');
+    expect(suggestion([change('Tạo đơn', { action: 'added' })])).toBe('Add Tạo đơn');
+    expect(suggestion([change('A'), change('B')])).toBe('Update 2 items in Cửa hàng');
     expect(suggestion([change('A'), change('B', { action: 'removed', trail: ['Kho'] })])).toBe(
       'Update 2 items',
     );

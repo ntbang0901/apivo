@@ -20,6 +20,8 @@ const unquote = (literal: string) =>
 function readTexts(path: string, source: string) {
   const { parser } = path.endsWith('.tsx') ? tsxLanguage : typescriptLanguage;
   const texts = { translated: [] as string[], computed: [] as string[], loose: [] as string[] };
+  // Where the sentence handed to t() starts: its arguments are still walked, because they can call t() too.
+  const sentences = new Set<number>();
   parser.parse(source).iterate({
     enter({ name, from, to, node }) {
       const text = source.slice(from, to);
@@ -27,12 +29,14 @@ function readTexts(path: string, source: string) {
         const call = node.parent;
         const first = node.firstChild?.nextSibling;
         if (call?.name !== 'CallExpression' || source.slice(call.from, from) !== 't') return;
-        const isLiteral = first?.name === 'String';
-        if (!isLiteral) texts.computed.push(`${path}: t${text}`);
-        else texts.translated.push(unquote(source.slice(first.from, first.to)));
-        // Going further in would count the string just read as untranslated text.
-        return !isLiteral;
+        if (first?.name !== 'String') texts.computed.push(`${path}: t${text}`);
+        else {
+          sentences.add(first.from);
+          texts.translated.push(unquote(source.slice(first.from, first.to)));
+        }
+        return;
       }
+      if (sentences.has(from)) return;
       const isText = name === 'String' || name === 'TemplateString' || name === 'JSXText';
       const isKept = SAME_EVERYWHERE.some((kept) => text.includes(kept));
       const own = name === 'TemplateString' ? text.replace(/\$\{[^}]*\}/g, '') : text;

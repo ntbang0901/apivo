@@ -119,12 +119,12 @@ describe('thanh địa chỉ gRPC', () => {
 
   it('chọn method thì điền message mẫu vào ô còn trống', async () => {
     const id = show();
-    await userEvent.click(button(/^Method gRPC/));
+    await userEvent.click(button(/^gRPC method/));
     const found = await rows();
     expect(found.map((row) => row.textContent)).toEqual([
-      'Createmột-mộtTạo đơn.',
-      'Watchserver gửi nhiềuTheo dõi đơn.',
-      'Chathai chiều',
+      'CreateunaryTạo đơn.',
+      'Watchserver streamingTheo dõi đơn.',
+      'Chatbidirectional',
     ]);
     await userEvent.click(found[0] as HTMLElement);
     expect(now(id).method).toBe('shop.v1.Orders/Create');
@@ -138,7 +138,7 @@ describe('thanh địa chỉ gRPC', () => {
       ],
     });
     show({ method: 'shop.v1.Orders/Old' });
-    await userEvent.click(button(/^Method gRPC/));
+    await userEvent.click(button(/^gRPC method/));
     expect((await rows())[0]).toHaveTextContent('deprecated');
   });
 
@@ -160,7 +160,7 @@ describe('thanh địa chỉ gRPC', () => {
 
   it('tìm method rồi chọn bằng bàn phím', async () => {
     const id = show({ messages: [{ name: '', text: '{}' }] });
-    await userEvent.click(button(/^Method gRPC/));
+    await userEvent.click(button(/^gRPC method/));
     await rows();
     await userEvent.keyboard('dõi{Enter}');
     expect(now(id).method).toBe('shop.v1.Orders/Watch');
@@ -169,7 +169,7 @@ describe('thanh địa chỉ gRPC', () => {
 
   it('đã có danh sách mà gõ không khớp method nào thì Enter không đổi method', async () => {
     const id = show({ method: 'shop.v1.Orders/Create', messages: [{ name: '', text: '{}' }] });
-    await userEvent.click(button(/^Method gRPC/));
+    await userEvent.click(button(/^gRPC method/));
     await rows();
     await userEvent.keyboard('khôngcómethodnày{Enter}');
     await screen.findByText('No method matches');
@@ -179,7 +179,7 @@ describe('thanh địa chỉ gRPC', () => {
   it('chưa có danh sách thì Enter nhận tên method gõ tay', async () => {
     view = definitionView({ services: [] });
     const id = show();
-    await userEvent.click(button(/^Method gRPC/));
+    await userEvent.click(button(/^gRPC method/));
     await userEvent.keyboard('shop.v1.Orders/Create{Enter}');
     expect(now(id).method).toBe('shop.v1.Orders/Create');
   });
@@ -191,7 +191,7 @@ describe('thanh địa chỉ gRPC', () => {
       hint: { kind: 'useTls' },
     });
     const id = show();
-    await userEvent.click(button(/^Method gRPC/));
+    await userEvent.click(button(/^gRPC method/));
     await userEvent.click(await screen.findByRole('button', { name: 'Retry with TLS' }));
     expect(now(id).url).toBe('grpcs://localhost:50051');
     await waitFor(() =>
@@ -211,7 +211,7 @@ describe('thanh địa chỉ gRPC', () => {
     });
     const id = show({ url: '{{shop}}', method: 'shop.v1.Orders/Create' });
     await waitFor(() => expect(useDefinitions.getState()[id]?.view).toBeDefined());
-    await userEvent.click(button(/^Method gRPC/));
+    await userEvent.click(button(/^gRPC method/));
     await screen.findByText('Server này không dùng TLS', { selector: 'p' });
     expect(screen.queryByRole('button', { name: 'Retry without TLS' })).toBeNull();
   });
@@ -351,7 +351,7 @@ describe('gọi', () => {
         }),
       ),
     );
-    expect(screen.getByText('Chưa chọn methods')).toBeVisible();
+    expect(screen.getByText('Chưa chọn method')).toBeVisible();
     await userEvent.click(button('See how to fix it'));
     expect(screen.getByRole('tab', { name: 'Response' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('button', { name: 'Invoke again' })).toBeVisible();

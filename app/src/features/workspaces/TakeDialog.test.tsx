@@ -14,8 +14,8 @@ const inside: TreeView = {
   environments: ['Dev'],
   mocks: [],
   nodes: {
-    Đơn: node('Đơn', 'collection', { children: ['View'] }),
-    Xem: node('View', 'request', { parent: 'Đơn', method: 'GET' }),
+    Đơn: node('Đơn', 'collection', { children: ['Xem'] }),
+    Xem: node('Xem', 'request', { parent: 'Đơn', method: 'GET' }),
     Hỏng: node('Hỏng', 'collection', {
       problem: { message: 'sai thụt dòng', line: 3, column: null, path: '' },
     }),
@@ -37,7 +37,7 @@ it('xem được bên trong, chọn nhiều thứ, và hỏng thì không chọn
   render(<TakeDialog close={close} />);
 
   await userEvent.click(await screen.findByRole('button', { name: 'Show what is in Đơn' }));
-  expect(screen.getByText('View')).toBeInTheDocument();
+  expect(screen.getByText('Xem')).toBeInTheDocument();
   expect(screen.getByText('1 request')).toBeInTheDocument();
   expect(screen.getByRole('checkbox', { name: 'Hỏng' })).toHaveAttribute('aria-disabled', 'true');
   expect(screen.getByRole('button', { name: 'Add' })).toBeDisabled();

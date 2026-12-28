@@ -40,7 +40,7 @@ test('chọn chỗ tìm thấy thì đọc nó như một nguồn bình thườn
   render(<FindHere app="insomnia" name="Insomnia" />);
   await user.click(screen.getByRole('button', { name: 'Look on this machine: Insomnia' }));
   expect(await screen.findByText(/12 request/)).toBeVisible();
-  await user.click(screen.getByRole('button', { name: `Xem trước ${place.shown}` }));
+  await user.click(screen.getByRole('button', { name: `Preview ${place.shown}` }));
   expect(calls.find(({ method }) => method === 'import.read')?.params).toMatchObject({
     sources: [{ type: 'path', path: place.path }],
   });

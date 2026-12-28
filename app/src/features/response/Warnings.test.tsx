@@ -54,7 +54,7 @@ test('thiếu mấy chục biến thì lời nhắc vẫn gọn', async () => {
   show(...Array.from({ length: 60 }, (_, index) => `bien_${index}`));
   expect(screen.getAllByRole('button', { name: /^Set/ })).toHaveLength(3);
   expect(screen.queryByText(/bien_59/)).toBeNull();
-  await userEvent.click(screen.getByRole('button', { name: /Show hết/ }));
+  await userEvent.click(screen.getByRole('button', { name: /Show all/ }));
   expect(screen.getByText(/bien_59/)).toBeVisible();
 });
 
@@ -64,6 +64,6 @@ test('mục còn thiếu trong két thì điền được ngay, két đã có m�
   show('vault:Khóa', 'vault:Trống');
   await userEvent.click(screen.getByRole('button', { name: 'Fill in “Khóa” in the vault' }));
   await expect.poll(() => vault.paramsOf('vault.list').length).toBeGreaterThan(0);
-  await userEvent.click(screen.getByRole('button', { name: 'Fill in “Empty” in the vault' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Fill in “Trống” in the vault' }));
   await expect.poll(() => useVaultSearch.getState().query).toBe('Trống');
 });

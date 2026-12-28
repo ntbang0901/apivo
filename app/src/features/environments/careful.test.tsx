@@ -107,7 +107,7 @@ it('asks and names it when a read-only request sends along one that changes data
   ]);
   const passed = passGates({ send: { doc: getRequest(), environment: 'that' } });
   const dialog = await screen.findByRole('dialog', { name: 'Send GET in Thật?' });
-  expect(dialog).toHaveTextContent('may also send POST Sign in, which may change data');
+  expect(dialog).toHaveTextContent('can also send POST Sign in, which may change data');
   expect(dialog).not.toHaveTextContent('List');
   await userEvent.click(screen.getByRole('button', { name: 'Send anyway' }));
   expect(await passed).toEqual({});
@@ -118,7 +118,7 @@ it('lists what is sent along one by one when there is a lot of it', async () => 
   start(true, [], true, steps);
   void passGates({ send: { doc: getRequest(), environment: 'that' } });
   const dialog = await screen.findByRole('dialog', { name: 'Send GET in Thật?' });
-  expect(dialog).toHaveTextContent('also send 3 requests that change data on the server:');
+  expect(dialog).toHaveTextContent('may also send 3 requests that change data on the server:');
   const rows = within(screen.getByRole('list', { name: 'Requests also sent' }));
   expect(rows.getAllByRole('listitem').map((one) => one.textContent)).toEqual([
     'POSTOne',
@@ -135,7 +135,7 @@ it('the question for a changing request also lists what it sends along that chan
   const passed = passGates({ send: { doc, environment: 'that' } });
   const dialog = await screen.findByRole('dialog', { name: 'Send DELETE in Thật?' });
   expect(dialog).toHaveTextContent('DELETE may change data on the server.');
-  expect(dialog).toHaveTextContent('gửi kèm gRPC Chi tiết');
+  expect(dialog).toHaveTextContent('also send gRPC Chi tiết');
   await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
   expect(await passed).toBeNull();
 });
@@ -150,7 +150,7 @@ it('asks before a read-only request when a script picks more requests while it r
   start(true, [], true, [], true);
   const passed = passGates({ send: { doc: getRequest(), environment: 'that' } });
   const dialog = await screen.findByRole('dialog', { name: 'Send GET in Thật?' });
-  expect(dialog).toHaveTextContent('script chọn request lúc mocks running');
+  expect(dialog).toHaveTextContent('script also picks requests while it runs');
   await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
   expect(await passed).toBeNull();
 });

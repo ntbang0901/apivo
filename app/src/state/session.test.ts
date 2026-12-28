@@ -29,7 +29,7 @@ function onDisk(folders: Record<string, WorkspaceInfo>, app: Record<string, stri
   return fakeEngine({
     'workspace.open': ({ path }) => {
       const found = folders[path];
-      if (!found) throw new Error('không thấy thư mục');
+      if (!found) throw new Error('folder not found');
       return found;
     },
     'workspace.info': () => folders[useSession.getState().workspace?.path ?? ''] as WorkspaceInfo,
@@ -166,7 +166,7 @@ test('workspace mới không mở được thì ở lại chỗ cũ, chữ đang
 test('workspace mở lần trước không còn thì về màn hình chào và nói vì sao', async () => {
   onDisk({}, { lastWorkspace: '/mat' });
   await start();
-  expect(now()).toMatchObject({ phase: 'welcome', problem: 'Folder is missing' });
+  expect(now()).toMatchObject({ phase: 'welcome', problem: 'Folder not found' });
 });
 
 test('mỗi cửa sổ ở lại workspace của nó, dù cửa sổ khác vừa mở cái khác', async () => {

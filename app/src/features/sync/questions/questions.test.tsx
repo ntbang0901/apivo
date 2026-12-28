@@ -88,7 +88,7 @@ const show = async (...questions: QuestionView[]) => {
     </>,
   );
   void openQuestions();
-  return await screen.findByRole('dialog', { name: `Chọn bản cho “${questions[0]?.name}”` });
+  return await screen.findByRole('dialog', { name: `Resolve conflict in “${questions[0]?.name}”` });
 };
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
 const result = () => screen.getByRole('region', { name: 'Merge result' });
@@ -102,7 +102,7 @@ it('hai chỗ đụng: mặc định bản đang dùng, chọn riêng từng ch�
 
   await userEvent.click(choices('URL').getByRole('radio', { name: /Lan’s version/ }));
   expect(choices('URL').getByRole('radio', { name: /Lan’s version/ })).toBeChecked();
-  expect(result()).toHaveTextContent('1 of 3 chỗ');
+  expect(result()).toHaveTextContent('1 of 3');
   await waitFor(() => expect(result()).toHaveTextContent('ghép /url'));
 
   await userEvent.click(button('Reset'));
@@ -113,7 +113,7 @@ it('hai chỗ đụng: mặc định bản đang dùng, chọn riêng từng ch�
     .getByRole('radio', { name: /Current version/ })
     .focus();
   await userEvent.keyboard('{ArrowRight}');
-  await userEvent.click(button('Dùng kết quả ghép'));
+  await userEvent.click(button('Use merge result'));
   await waitFor(() =>
     expect(engine.paramsOf('sync.answer')).toEqual([
       { question: 'q-Đăng nhập', take: 'picked', other: ['/url'] },
@@ -129,7 +129,7 @@ it('mỗi chỗ gọi đúng tên, bản không có và dòng đang tắt đều
     'Not in this version',
   );
   expect(header.getByRole('radio', { name: /Current version/ })).toHaveTextContent('Off');
-  expect(choices('Scripts › Trước khi gửi').getAllByRole('radio')).toHaveLength(2);
+  expect(choices('Scripts › Pre-request').getAllByRole('radio')).toHaveLength(2);
   await userEvent.click(button('Close'));
 });
 
@@ -143,9 +143,9 @@ it('hai giá trị bí mật che rồi trông như nhau thì nói là chúng kh�
 });
 
 it.each([
-  ['Giữ hết bản đang dùng', 'mine'],
-  ['Lấy hết bản kia', 'theirs'],
-  ['Dùng kết quả ghép', 'mine'],
+  ['Keep all current', 'mine'],
+  ['Use all other', 'theirs'],
+  ['Use merge result', 'mine'],
 ])('có nhiều chỗ thì "%s" vẫn là một lần bấm', async (name, take) => {
   await show(question('Đăng nhập', [URL, HEADER]));
   await userEvent.click(button(name));
@@ -194,14 +194,14 @@ it('nhiều mục thì gom theo collection, qua lại không mất chỗ đã ch
   const items = within(screen.getByRole('navigation', { name: 'Items with conflicts' }));
   expect(items.getAllByRole('heading').map((one) => one.textContent)).toEqual([
     'Kho',
-    'Environments',
+    'Environment',
   ]);
   expect(items.getAllByRole('button').map((one) => one.getAttribute('title'))).toEqual([
     'Một',
     'Hai',
     'Thật',
   ]);
-  expect(items.getByRole('button', { name: /Một\.\*2 differences/ })).toHaveAttribute(
+  expect(items.getByRole('button', { name: /Một.*2 differences/ })).toHaveAttribute(
     'aria-current',
     'true',
   );
@@ -213,7 +213,7 @@ it('nhiều mục thì gom theo collection, qua lại không mất chỗ đã ch
   expect(screen.getByText('1 of 3')).toBeVisible();
   expect(choices('URL').getByRole('radio', { name: /Lan’s version/ })).toBeChecked();
 
-  await userEvent.click(button('Dùng kết quả ghép'));
+  await userEvent.click(button('Use merge result'));
   expect(await screen.findByRole('dialog', { name: 'Resolve conflict in “Hai”' })).toBeVisible();
   expect(screen.getByText('1 of 2')).toBeVisible();
   list = [first, ...list];

@@ -18,12 +18,12 @@ describe('mô tả một phần đã đổi', () => {
   it('nói bằng tên người dùng thấy', () => {
     expect(told({ kind: 'added', name: 'X-Trace' })).toBe('Headers: added X-Trace');
     expect(told({ part: 'pathParams', kind: 'removed', name: 'ma' })).toBe(
-      'Variables in đường dẫn: bỏ ma',
+      'Path variables: removed ma',
     );
     expect(told({ part: 'body', name: 'text', lines: 3 })).toBe('Body: 3 lines changed');
     expect(told({ part: 'body', name: 'text' })).toBe('Body: content changed');
     expect(told({ part: 'message', name: 'text' })).toBe('Current message: content changed');
-    expect(told({ part: 'auth', kind: 'removed' })).toBe('Auth: đã bỏ');
+    expect(told({ part: 'auth', kind: 'removed' })).toBe('Authorization: removed');
     expect(told({ part: 'x-la' })).toBe('x-la: changed');
   });
 
@@ -78,11 +78,13 @@ describe('mô tả một phần đã đổi', () => {
     expect(told({ part: 'match', kind: 'added', name: 'body' })).toBe(
       'Choose an example: added Compare the whole body',
     );
-    expect(told({ part: 'match', name: 'headers' })).toBe('Select ví dụ: đổi So cả các header này');
-    expect(told({ part: 'match', kind: 'removed', name: 'loose' })).toBe(
-      'Select ví dụ: bỏ Chấp nhận đường dẫn gõ sai chút ít',
+    expect(told({ part: 'match', name: 'headers' })).toBe(
+      'Choose an example: changed Also compare these headers',
     );
-    expect(told({ part: 'scenarios', name: 'hết hàng' })).toBe('Kịch bản: đổi hết hàng');
+    expect(told({ part: 'match', kind: 'removed', name: 'loose' })).toBe(
+      'Choose an example: removed Accept slightly mistyped paths',
+    );
+    expect(told({ part: 'scenarios', name: 'hết hàng' })).toBe('Scenarios: changed hết hàng');
     expect(told({ part: 'address', name: 'environment' })).toBe(
       'Environment pointing at the mock: changed',
     );

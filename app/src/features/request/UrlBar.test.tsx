@@ -162,7 +162,7 @@ describe('dán lệnh cURL vào ô địa chỉ', () => {
     }));
     show();
     await paste('curl https://a.test');
-    const words = await screen.findByText(/Skipped flag number 0/);
+    const words = await screen.findByText(/Bỏ cờ số 0/);
     expect(words).toHaveTextContent('Lệnh 2: bỏ cờ số 4');
     expect(words).not.toHaveTextContent('bỏ cờ số 5');
     expect(words).toHaveTextContent('And 2 more notes.');
@@ -219,7 +219,7 @@ describe('gợi ý địa chỉ', () => {
     const [first, second] = await rows();
     expect(first).toHaveTextContent('POSThttps://api.shop.test/ordersCửa hàng / Đơn');
     expect(first?.querySelector('mark')).toHaveTextContent('sho');
-    expect(second).toHaveTextContent('History, 2 giờ trước');
+    expect(second).toHaveTextContent('History, 2 hours ago');
     expect(engine.paramsOf('suggest.urls').at(-1)).toEqual({ text: 'sho', limit: 8, except: id });
   });
 

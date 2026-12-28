@@ -91,10 +91,10 @@ describe('danh sách chỗ khác', () => {
       }),
     );
     expect(list.map(({ place, words }) => `${place}: ${words}`)).toEqual([
-      'Mã trạng thái: 200 became 500',
+      'Status code: 200 became 500',
       '$.items[0].left: 5 became 4',
-      '$.ghi chú: Thêm "🐸"',
-      'Line 1.200: Không còn dòng cũ',
+      '$.ghi chú: Added "🐸"',
+      'Line 1,200: Removed dòng cũ',
     ]);
     expect(list.map(({ ignores }) => ignores)).toEqual([
       ['status'],

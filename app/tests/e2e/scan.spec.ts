@@ -196,7 +196,7 @@ test('quét mọi workspace, gom theo giá trị và cất một lượt', async
   await page.getByRole('checkbox', { name: 'Select all' }).click();
   await page.getByRole('button', { name: 'Move to a secret variable' }).first().click();
 
-  await expect(page.getByText(/Kept in \.\*, replaced 3 places/)).toBeVisible();
+  await expect(page.getByText(/Kept in .*, replaced 3 places/)).toBeVisible();
   await expect(page.getByText('Nothing under this filter')).toBeVisible();
   for (const folder of [workspace.path, second]) {
     const files = await everyFile(folder);

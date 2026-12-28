@@ -159,12 +159,12 @@ describe('khung tìm trong workspace', () => {
 
   it('file hỏng thì nói tên, vì chữ cần tìm có thể nằm trong đó', async () => {
     await userEvent.type(box(), 'hỏng');
-    expect(await screen.findByText(/^File của Sách, Biến toàn cục bị failed/)).toBeVisible();
+    expect(await screen.findByText(/^The files of Sách, Globals are broken/)).toBeVisible();
   });
 
   it('mẫu sai thì nói ngay dưới ô', async () => {
     await userEvent.type(box(), '(');
-    expect(await screen.findByText('Expected đóng ngoặc')).toBeVisible();
+    expect(await screen.findByText('Thiếu dấu đóng ngoặc')).toBeVisible();
   });
 
   it('thay trong bản đang sửa, hoàn tác thì về như cũ', async () => {
@@ -207,7 +207,7 @@ describe('khung tìm trong workspace', () => {
   it('chữ gõ thêm trong lúc đang thay không bị ghi đè', async () => {
     meanwhile = () => editDoc('books', { url: '/v1/books?gõ-thêm' });
     await userEvent.click(await readyToReplace());
-    await screen.findByText(/1 item was edited since/);
+    await screen.findByText(/1 item was edited meanwhile/);
     expect(docOf('books')?.doc).toMatchObject({ url: '/v1/books?gõ-thêm' });
   });
 
@@ -218,7 +218,7 @@ describe('khung tìm trong workspace', () => {
     await vi.waitFor(() => expect(canUndo()).toBe(true));
     editDoc('authors', { method: 'POST' });
     void undoReplace();
-    expect(await screen.findByText(/^Tác giả sẽ giữ nguyên như bây giờ/)).toBeVisible();
+    expect(await screen.findByText(/^Tác giả will stay as they are now/)).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: 'Undo the rest' }));
     await vi.waitFor(() => expect(docOf('books')?.doc).toMatchObject({ url: '/v1/books' }));
     expect(engine.paramsOf('search.restore')).toEqual([{ items: [], skipChanged: true }]);

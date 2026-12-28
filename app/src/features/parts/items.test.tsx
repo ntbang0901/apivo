@@ -65,7 +65,7 @@ test('bỏ chọn chép biến thì chỉ chuyển, và lời báo nhắc biến
   const { paramsOf } = engine();
   const { done } = await move('store');
 
-  await userEvent.click(await screen.findByRole('checkbox', { name: /Copy các biến này/ }));
+  await userEvent.click(await screen.findByRole('checkbox', { name: /Copy these variables/ }));
   await userEvent.click(screen.getByRole('button', { name: 'Move' }));
   expect(await done()).toBe(true);
   expect(paramsOf('item.move')).toEqual([{ ids: ['one'], place: { parent: 'store' } }]);

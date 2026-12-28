@@ -23,10 +23,10 @@ test('người dùng SoapUI và JMeter được chỉ file cần chọn', () => 
   useImport.setState({ formats });
   render(<MigratePage />);
   const soapui = screen.getByRole('region', { name: 'SoapUI' });
-  expect(soapui).toHaveTextContent('file .xml');
+  expect(soapui).toHaveTextContent('.xml file');
   expect(soapui).toHaveTextContent('composite');
   expect(screen.getByRole('button', { name: 'Choose the SoapUI files' })).toBeVisible();
   expect(screen.getByRole('button', { name: 'Choose the SoapUI folder' })).toBeVisible();
-  expect(screen.getByRole('region', { name: 'JMeter' })).toHaveTextContent('file .jmx');
+  expect(screen.getByRole('region', { name: 'JMeter' })).toHaveTextContent('.jmx file');
   expect(screen.getByRole('button', { name: 'Choose the JMeter files' })).toBeVisible();
 });

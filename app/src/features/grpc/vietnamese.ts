@@ -17,6 +17,7 @@ export const vietnamese: Dictionary = {
   'Open Definition': 'Mở Định nghĩa',
   'Choose a method': 'Chọn method',
   'gRPC method: {method}': 'Method gRPC: {method}',
+  'none chosen': 'chưa chọn',
   'The definition has no such method': 'Định nghĩa không có method này',
   'Search methods': 'Tìm method',
   'The definition has {count} {count:problem|problems}, see the Definition section.':

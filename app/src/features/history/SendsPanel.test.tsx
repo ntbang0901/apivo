@@ -77,7 +77,7 @@ describe('các lần gửi của request đang mở', () => {
     await waitFor(() => expect(options()).toHaveLength(4));
     act(() => useResending.setState({ now: { done: 0, total: 3, send: 'x' } }));
     expect(screen.getByRole('button', { name: 'Stop' })).toBeVisible();
-    const [more] = screen.getAllByRole('button', { name: /More actions for lần gửi/ });
+    const [more] = screen.getAllByRole('button', { name: /More actions for the send/ });
     await userEvent.click(more as HTMLElement);
     const again = await screen.findByRole('menuitem', { name: 'Send again' });
     expect(again).toHaveAttribute('aria-disabled', 'true');

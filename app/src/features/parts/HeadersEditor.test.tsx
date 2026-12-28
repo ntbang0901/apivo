@@ -39,7 +39,7 @@ it('tên gõ nhầm thì hỏi và sửa một chạm, dòng thiếu tên thì n
   }
   render(<Form />);
   expect(screen.getByText(/very close to Content-Type/)).toBeVisible();
-  expect(screen.getByText('Line 2: This row has a value but no header name.')).toBeVisible();
+  expect(screen.getByText('Row 2: This row has a value but no header name.')).toBeVisible();
   // Dòng đang tắt không được gửi nên chưa cần nhắc.
   expect(screen.queryByText(/Authorization/)).toBeNull();
   await userEvent.click(screen.getByRole('button', { name: 'Fix it' }));

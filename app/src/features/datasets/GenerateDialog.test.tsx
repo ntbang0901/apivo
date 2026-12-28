@@ -43,7 +43,7 @@ async function choose(format: string) {
 test('sinh ra JSON thì nguồn mới đọc file JSON đó', async () => {
   const { engine, written } = start();
   await choose('JSON');
-  await userEvent.click(screen.getByRole('button', { name: 'Generate 1.000 row' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Generate 1,000 rows' }));
 
   await vi.waitFor(() => expect(engine.paramsOf('item.create')).toHaveLength(1));
   expect(written()).toMatchObject([{ name: 'khach_hang.json' }]);
@@ -69,7 +69,7 @@ test('hủy khi đang sinh thì phần ruột dừng, và không có dataset nà
       finish = done;
     }),
   );
-  await userEvent.click(await screen.findByRole('button', { name: 'Generate 1.000 row' }));
+  await userEvent.click(await screen.findByRole('button', { name: 'Generate 1,000 rows' }));
   await vi.waitFor(() => expect(written()).toHaveLength(1));
 
   await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));

@@ -33,9 +33,9 @@ beforeEach(() => {
 
 describe('trang Workspace', () => {
   it('mới dùng đứng trước, bấm đầu cột thì đổi cách xếp', async () => {
-    expect(names()).toEqual(['Star Unlocked', 'Star In Git', 'Star Mất']);
+    expect(names()).toEqual(['Star Đang mở', 'Star Có Git', 'Star Mất']);
     await userEvent.click(screen.getByRole('button', { name: 'Size' }));
-    expect(names()[0]).toBe('Star In Git');
+    expect(names()[0]).toBe('Star Có Git');
     expect(screen.getByRole('columnheader', { name: 'Size' })).toHaveAttribute(
       'aria-sort',
       'descending',
@@ -57,7 +57,7 @@ describe('trang Workspace', () => {
   });
 
   it('gắn sao ngay trong bảng', async () => {
-    await userEvent.click(screen.getByRole('button', { name: 'Star In Git' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Star Có Git' }));
     expect(engine.paramsOf('workspace.star')).toEqual([{ id: 'Có Git', starred: true }]);
   });
 });

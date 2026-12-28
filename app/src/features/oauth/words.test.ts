@@ -28,12 +28,12 @@ beforeEach(() => {
 it('thời gian còn lại luôn làm tròn xuống', () => {
   expect(spell(59_999)).toBe('59 seconds');
   expect(spell(3_599_999)).toBe('59 minutes');
-  expect(spell(7_200_000)).toBe('2 giờ');
+  expect(spell(7_200_000)).toBe('2 hours');
   expect(spell(400 * 86_400_000)).toBe('400 days');
 });
 
 it('sắp hết hạn, đã hết hạn và không rõ thời hạn đều nói thành chữ', () => {
-  expect(lifeOf(NOW + 60_000, NOW)).toEqual({ text: 'Còn 1 minutes', tone: 'warn' });
+  expect(lifeOf(NOW + 60_000, NOW)).toEqual({ text: '1 minute left', tone: 'warn' });
   expect(lifeOf(NOW, NOW)).toEqual({ text: 'Expired', tone: 'error' });
   expect(lifeOf(null, NOW)).toEqual({ text: 'Unknown expiry', tone: 'plain' });
 });

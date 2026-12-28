@@ -36,7 +36,7 @@ describe('score', () => {
       .map(({ name }) => name);
 
   it('tìm được khi gõ không dấu', () => {
-    expect(best('dang nhap', ['Sign in', 'Sign out'])).toEqual(['Sign in']);
+    expect(best('dang nhap', ['Đăng nhập', 'Đăng xuất'])).toEqual(['Đăng nhập']);
   });
 
   it('tên bắt đầu bằng từ đang gõ đứng trước, rồi tới đầu một từ, rồi tới giữa từ', () => {

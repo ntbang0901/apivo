@@ -100,7 +100,7 @@ describe('lệnh cURL dán vào bảng lệnh', () => {
       },
     });
     const row = await read('curl', "curl 'https://api.test");
-    expect(row?.detail).toBe('Expected nháy đóng');
+    expect(row?.detail).toBe('Thiếu dấu nháy đóng');
     expect(row?.run).toBeUndefined();
   });
 });

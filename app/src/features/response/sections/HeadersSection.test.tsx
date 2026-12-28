@@ -47,7 +47,7 @@ test('bảng có hàng tiêu đề Key và Value, mỗi dòng chép được gi�
   await userEvent.click(within(row).getByRole('button', { name: 'Copy value' }));
   expect(copy).toHaveBeenLastCalledWith('xin chào');
   await userEvent.click(within(row).getByRole('button', { name: 'Copy row' }));
-  expect(copy).toHaveBeenLastCalledWith("/didn't make this body smaller/");
+  expect(copy).toHaveBeenLastCalledWith('X-Tên: xin chào');
 });
 
 test('giá trị bí mật che tới khi bấm xem', async () => {

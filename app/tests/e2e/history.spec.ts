@@ -61,7 +61,7 @@ test('tìm lần gửi bằng chữ không dấu, mở lại đúng như lúc g�
   await sent(page, /echo/).click();
   await expect(address(page)).toHaveText(`${server.url}/echo?ma=42`);
   // Đúng lần mới nhất và không có gì phải cảnh báo, nên chỉ ghi giờ trên hàng đầu.
-  await expect(page.getByText(/^Sent \.\*hôm nay/)).toBeVisible();
+  await expect(page.getByText(/^Sent .*today/)).toBeVisible();
   await expect(page.getByText(/You're viewing the send at/)).toHaveCount(0);
 
   const before = server.received.length;

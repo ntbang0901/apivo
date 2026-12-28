@@ -78,7 +78,7 @@ test('còn thiếu gì thì nút lấy token mờ và nói thiếu gì', async (
 
   status = { ...EMPTY, missing: ['client_id'] };
   act(() => engine.emit({ type: 'valuesChanged', scopes: [] }));
-  expect(await screen.findByText(/Chưa có giá trị cho \{\{client_id\}\}/)).toBeVisible();
+  expect(await screen.findByText(/\{\{client_id\}\} has no value/)).toBeVisible();
 });
 
 test('lấy token hỏng thì lý do hiện ngay dưới nút', async () => {

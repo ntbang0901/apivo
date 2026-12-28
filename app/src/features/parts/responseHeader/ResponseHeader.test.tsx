@@ -71,7 +71,7 @@ test('hàng hẹp thì bớt theo nấc, gom mục và vừa đủ thì dừng',
   expect(within(menu).getAllByRole('menuitem')).toHaveLength(2);
   await user.keyboard('{Escape}');
   await user.click(screen.getByRole('button', { name: 'Test1/2' }));
-  expect(screen.getByRole('button', { name: 'Response section: Test results' })).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Response section: Kết quả test' })).toBeVisible();
   // Mục đang mở đã có tên trên nút gom, không nhắc lại bên cạnh.
   expect(screen.queryByRole('button', { name: 'Test1/2' })).toBeNull();
 });

@@ -28,7 +28,7 @@ it('chưa có workspace nào mà khu nháp còn đồ thì lối về khu nháp 
   });
   render(<Welcome />);
   const back = await screen.findByRole('button', { name: /^Scratch space/ });
-  expect(within(back).getByText('2 request')).toBeVisible();
+  expect(within(back).getByText('2 requests')).toBeVisible();
   const create = screen.getByRole('button', { name: 'Create workspace' });
   expect(back.compareDocumentPosition(create)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
 });

@@ -47,9 +47,9 @@ test('lọc theo kết quả và tìm theo tên', async () => {
     { name: 'Có tên', state: 'passed' },
     { name: 'Có ảnh', state: 'skipped' },
   );
-  await click('radio', 'Hỏng 1');
+  await click('radio', 'Failed 1');
   expect(names()).toEqual([expect.stringContaining('Có giá')]);
-  await click('radio', 'Tất cả 3');
+  await click('radio', 'All 3');
   await userEvent.type(screen.getByRole('searchbox'), 'co anh');
   expect(names()).toEqual([expect.stringContaining('Có ảnh')]);
   await userEvent.type(screen.getByRole('searchbox'), ' không có');
@@ -78,7 +78,7 @@ test('script đã được sửa ngắn đi thì tới dòng cuối', async () =
 
 test('request chưa lưu có ID lạ thì vẫn mở đúng tab của nó', async () => {
   show({ owner: 'Nháp', ownerId: 'phần ruột tự đặt', line: 2 });
-  await click('button', 'Drafts, line 2');
+  await click('button', 'Nháp, line 2');
   expect((await aimed())[0]).toBe('a');
 });
 
@@ -98,7 +98,7 @@ test('mọi phép đều đạt mà script lỗi thì tên mục vẫn báo', ()
   };
   expect(markOf({})).toBe(false);
   expect(markOf({ tests: [testView()] })).toBe('1/1');
-  expect(markOf({ tests: [testView()], scriptErrors: [problem] })).toBe('1/1, lỗi script');
+  expect(markOf({ tests: [testView()], scriptErrors: [problem] })).toBe('1/1, script error');
   expect(markOf({ scriptErrors: [problem] })).toBe('script error');
 });
 
@@ -129,7 +129,7 @@ test('chưa có gì thì thêm được một dòng kiểm tra mã trạng thái
 test('hàng nghìn phép kiểm tra thì chỉ vẽ những dòng gần chỗ đang xem', async () => {
   show(...Array.from({ length: 5000 }, (_, index) => ({ name: `phép ${index}` })));
   expect(names().length).toBeLessThan(100);
-  expect(screen.getByRole('radio', { name: 'Tất cả 5000' })).toBeVisible();
+  expect(screen.getByRole('radio', { name: 'All 5000' })).toBeVisible();
   await userEvent.type(screen.getByRole('searchbox'), 'phép 4999');
   expect(names()).toEqual([expect.stringContaining('phép 4999')]);
 });

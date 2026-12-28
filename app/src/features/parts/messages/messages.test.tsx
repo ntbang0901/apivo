@@ -103,8 +103,8 @@ it('mới nhất ở trên, mỗi dòng có chiều, giờ, nhãn, thẻ, đoạ
   await waitFor(() => expect(options()).toHaveLength(2));
   const [newest, oldest] = texts();
   for (const part of [
-    'Tin nhận',
-    '09:30:02,413',
+    'Received',
+    '09:30:02.413',
     'giá',
     'qos: 1',
     'tin số 2',
@@ -114,7 +114,7 @@ it('mới nhất ở trên, mỗi dòng có chiều, giờ, nhãn, thẻ, đoạ
     expect(newest).toContain(part);
   }
   expect(oldest).toContain('Sent');
-  expect(screen.getByRole('status')).toHaveTextContent('2 tin');
+  expect(screen.getByRole('status')).toHaveTextContent('2 messages');
 });
 
 it('chưa có tin thì nói tin sẽ hiện ở đâu, tin đầu tiên tự hiện', async () => {
@@ -134,8 +134,8 @@ it('bấm một dòng mở nội dung, mũi tên đổi tin, bấm lại hoặc 
   await userEvent.click(option('tin số 2'));
   const shown = () => detail()?.textContent ?? '';
   await waitFor(() => expect(shown()).toContain('toàn bộ tin 2'));
-  expect(shown()).toContain('1,204 s after the previous message');
-  expect(shown()).toContain('09:30:02,413 2/1/2026');
+  expect(shown()).toContain('1.204 s after the previous message');
+  expect(shown()).toContain('09:30:02.413 AM 1/2/2026');
 
   list().focus();
   await userEvent.keyboard('{ArrowDown}');
@@ -167,7 +167,7 @@ it('giữ Shift bấm tin thứ hai thì ghi hai tin cách nhau bao lâu', async
   await user.keyboard('{Shift>}');
   await user.click(option('tin số 4'));
   await user.keyboard('{/Shift}');
-  expect(screen.getByText('3,612 s between the two messages')).toBeVisible();
+  expect(screen.getByText('3.612 s between the two messages')).toBeVisible();
   await user.click(screen.getByRole('button', { name: 'Stop comparing times' }));
   expect(screen.queryByText(/between the two messages/)).toBeNull();
 });
@@ -178,7 +178,7 @@ it('giữ Shift và mũi tên thì so giờ được bằng phím', async () => 
   await waitFor(() => expect(options()).toHaveLength(4));
   list().focus();
   await userEvent.keyboard('{ArrowDown}{Shift>}{ArrowDown}{ArrowDown}{/Shift}');
-  expect(screen.getByText('2,408 s between the two messages')).toBeVisible();
+  expect(screen.getByText('2.408 s between the two messages')).toBeVisible();
   const chosen = options().filter((one) => one.getAttribute('aria-selected') === 'true');
   expect(chosen).toHaveLength(2);
   // Về lại tin đầu thì không còn gì để so.
@@ -267,7 +267,7 @@ it('lọc theo chữ, chiều và nhãn, không thấy gì thì nói rõ', async
   expect(screen.getByRole('status')).toHaveTextContent('0 matching');
   await userEvent.clear(screen.getByRole('searchbox', { name: 'Search messages' }));
   await userEvent.click(screen.getByRole('combobox', { name: 'Direction' }));
-  await userEvent.click(await screen.findByRole('option', { name: 'Tin nhận' }));
+  await userEvent.click(await screen.findByRole('option', { name: 'Received' }));
   await waitFor(() => expect(options()).toHaveLength(1));
   expect(engine.paramsOf('live.page').at(-1)?.filter).toEqual({
     side: 'received',

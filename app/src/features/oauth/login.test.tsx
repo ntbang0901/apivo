@@ -92,7 +92,7 @@ test('có cửa sổ đăng nhập riêng thì bắt địa chỉ ở đó, khô
   const openAuthWindow = vi.fn(async () => back);
   adoptPlatform({ ...platform, openAuthWindow });
   const done = logIn(request, 'a');
-  expect(await screen.findByText(/Sign in in cửa sổ vừa mở/)).toBeVisible();
+  expect(await screen.findByText(/Sign in using the window that just opened/)).toBeVisible();
   expect(openAuthWindow).toHaveBeenCalledWith({ url: browser.url, callback: step.callback });
   await waitFor(() =>
     expect(engine.paramsOf('login.answer')).toEqual([{ login: 'a', address: back }]),

@@ -135,7 +135,9 @@ test('token sắp hết hạn thì tự làm mới, hai mươi request cùng lú
   expect(sent.map(({ response }) => response?.status)).toEqual(Array(20).fill(200));
   expect(provider.grants()).toEqual(['authorization_code', 'refresh_token']);
   await expect(
-    page.getByText(/^Còn 5\\d phút\$\|\^Còn 60 minutes$/).filter({ visible: true }),
+    page
+      .getByText(/^5\d minutes left$|^60 minutes left$|^59 minutes left$/)
+      .filter({ visible: true }),
   ).toBeVisible();
 });
 

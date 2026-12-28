@@ -191,7 +191,7 @@ function Nothing() {
     >
       {t(
         'Keep tokens, passwords and API keys here, then write {place} in a request in any workspace. Values are encrypted on this machine and never go into files, history or the console.',
-        { place: '{{vault:tên}}' },
+        { place: '{{vault:name}}' },
       )}
     </EmptyState>
   );

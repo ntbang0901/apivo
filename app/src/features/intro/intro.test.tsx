@@ -64,7 +64,7 @@ describe('giới thiệu lần đầu', () => {
 
   it.each([1, 2, 3])('bỏ qua được ở bước %i, và không hiện lại', async (step) => {
     open({ ...fresh, step });
-    await userEvent.click(await screen.findByRole('button', { name: 'Skipped' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Skip' }));
     await waitFor(() => expect(dialog()).toBeNull());
     expect(remembered()).toMatchObject({ done: true, tourDue: true });
   });
@@ -75,7 +75,7 @@ describe('giới thiệu lần đầu', () => {
     open();
     await screen.findByRole('dialog');
     expect(name()).toHaveAttribute('display', 'none');
-    await userEvent.click(screen.getByRole('radio', { name: 'English' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Tiếng Việt' }));
     await waitFor(() => expect(name()).not.toHaveAttribute('display', 'none'));
   });
 
@@ -110,7 +110,7 @@ describe('giới thiệu lần đầu', () => {
     replayIntro();
     await userEvent.click(await screen.findByRole('button', { name: 'Next' }));
     expect(screen.getByRole('dialog', { name: 'What do you use today?' })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Skipped' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Skip' }));
     await waitFor(() => expect(dialog()).toBeNull());
     expect(remembered()).toEqual({ step: 3, done: true, tourDue: false });
   });
@@ -130,7 +130,7 @@ describe('giới thiệu lần đầu', () => {
     open({ ...fresh, step: 2 });
     await screen.findByRole('dialog');
     act(replayIntro);
-    await userEvent.click(await screen.findByRole('button', { name: 'Skipped' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Skip' }));
     await waitFor(() => expect(dialog()).toBeNull());
     expect(remembered().done).toBe(true);
   });

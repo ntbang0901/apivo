@@ -61,7 +61,7 @@ describe('response nguyên văn', () => {
     );
     const long = { text: 'a', masked: null, bytes: 2048, truncated: true };
     expect(rawResponse(hop({ response: hopResponse({ body: long }) }), false)).toContain(
-      'a\n<còn nữa, cả body nặng 2 KB>',
+      'a\n<more, the full body is 2 KB>',
     );
   });
 

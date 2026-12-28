@@ -89,7 +89,9 @@ describe('đổi lệnh cURL sang mã', () => {
     void openCurlConverter('curl a.test');
     await waitFor(() => expect(code()).toHaveTextContent('gọi https://a.test/đơn'));
     await userEvent.type(await command(), ' hỏng');
-    expect(await screen.findByRole('alert')).toHaveTextContent('Line 1, cột 6: dấu nháy chưa đóng');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Line 1, column 6: dấu nháy chưa đóng',
+    );
     expect(code()).toHaveTextContent('gọi https://a.test/đơn');
     expect(
       screen.getByRole('button', { name: 'Create a request from the cURL command' }),

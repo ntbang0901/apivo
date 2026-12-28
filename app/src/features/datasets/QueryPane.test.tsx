@@ -39,13 +39,13 @@ function start() {
 }
 
 const editor = async () =>
-  EditorView.findFromDOM(await screen.findByRole('textbox', { name: 'Câu SQL' })) as EditorView;
+  EditorView.findFromDOM(await screen.findByRole('textbox', { name: 'SQL query' })) as EditorView;
 const typed = async () => (await editor()).state.doc.toString();
 const open = (name: string) => userEvent.click(screen.getByRole('button', { name }));
 
 test('câu chưa lưu được nhớ lại, và vẫn nằm trong danh sách khi xem phần khác', async () => {
   const engine = start();
-  await open('Câu SQL mới');
+  await open('New SQL query');
   const view = await editor();
   act(() => view.dispatch({ changes: { from: 0, insert: 'SELECT dở' } }));
   await vi.waitFor(() =>
@@ -56,7 +56,7 @@ test('câu chưa lưu được nhớ lại, và vẫn nằm trong danh sách khi
 
   await open('Huế');
   expect(await typed()).toBe('SELECT 1');
-  await open('Câu chưa lưu');
+  await open('Unsaved query');
 
   expect(await typed()).toBe('SELECT dở');
 });
@@ -68,7 +68,7 @@ test('phím lưu ở câu chưa lưu thì hỏi tên view, ở view đã có th�
   (await editor()).focus();
   await userEvent.keyboard('{Control>}s{/Control}');
   expect(await screen.findByRole('dialog', { name: 'Save as new view' })).toBeInTheDocument();
-  await open('Hủy');
+  await open('Cancel');
 
   await open('Huế');
   (await editor()).focus();
@@ -81,25 +81,25 @@ test('bấm Viết SQL khi còn câu viết dở thì hỏi trước khi thay', 
   act(() => writeDraft('d1', 'SELECT dở'));
   act(() => pick('d1', { kind: 'source', id: 's1' }));
 
-  await open('Viết SQL');
+  await open('Write SQL');
   await screen.findByText('Replace the unsaved query?');
-  await open('Hủy');
-  await open('Câu chưa lưu');
+  await open('Cancel');
+  await open('Unsaved query');
   expect(await typed()).toBe('SELECT dở');
 
   await open('khach');
-  await open('Viết SQL');
-  await open('Thay câu');
+  await open('Write SQL');
+  await open('Replace');
   expect(await typed()).toBe('SELECT * FROM khach\nLIMIT 100');
 });
 
 test('đổi tên và bỏ một phần làm được từ nút cạnh tên nó', async () => {
   const engine = start();
-  await open('Việc khác với khach');
+  await open('More actions for khach');
   expect(await screen.findByRole('menuitem', { name: 'Rename…' })).toBeInTheDocument();
   await userEvent.keyboard('{Escape}');
 
-  await open('Việc khác với Huế');
+  await open('More actions for Huế');
   await userEvent.click(await screen.findByRole('menuitem', { name: 'Remove view' }));
 
   await vi.waitFor(() => expect(engine.paramsOf('dataset.usage')).toHaveLength(1));

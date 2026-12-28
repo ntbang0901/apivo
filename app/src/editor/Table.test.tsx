@@ -79,7 +79,7 @@ describe('bảng tên và giá trị', () => {
     await user.keyboard('{Meta>}{Backspace}{/Meta}');
     await waitFor(() => expect(cell('Value, row 1')).toHaveFocus());
     expect(cell('Value, row 1')).toHaveValue('2');
-    screen.getByRole('button', { name: 'Xóa b' }).focus();
+    screen.getByRole('button', { name: 'Delete b' }).focus();
     await user.keyboard('{Enter}');
     // Không còn dòng nào thì đứng ở dòng trống.
     await waitFor(() => expect(cell('Name, row 1')).toHaveFocus());
@@ -103,7 +103,7 @@ describe('bảng tên và giá trị', () => {
     }
     render(<Switching />);
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Xóa cũ' }));
+    await user.click(screen.getByRole('button', { name: 'Delete cũ' }));
     await screen.findByRole('button', { name: 'Undo' });
     await user.click(screen.getByRole('button', { name: 'đổi mục' }));
     await user.click(screen.getByRole('button', { name: 'đổi mục' }));

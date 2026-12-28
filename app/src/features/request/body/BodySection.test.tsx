@@ -54,14 +54,14 @@ describe('BodySection', () => {
     });
     await userEvent.click(screen.getByRole('button', { name: 'Format' }));
     expect(await screen.findByRole('alertdialog', { hidden: true })).toHaveTextContent(
-      'Line 1, cột 6: thiếu giá trị',
+      'Line 1, column 6: thiếu giá trị',
     );
     expect(text()).toBe('{"a":}');
   });
 
   it('JSON chép từ chat bị hỏng thì có lời nhắc và sửa hộ được bằng một nút', async () => {
     open({ type: 'json', text: '{\n  “tên”: “Bưởi”,\n}' });
-    expect(await screen.findByText(/JSON có 3 chỗ failed/)).toBeVisible();
+    expect(await screen.findByText(/The JSON has 3 problems/)).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: 'Go to line 2' }));
     expect(document.activeElement).toHaveClass('cm-content');
     await userEvent.click(screen.getByRole('button', { name: 'Fix it' }));

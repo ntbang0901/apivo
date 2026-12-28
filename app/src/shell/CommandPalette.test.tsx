@@ -182,7 +182,7 @@ describe('bảng tìm nhanh', () => {
     act(() => void openPalette());
     await screen.findByRole('combobox');
     await type('kho');
-    expect(names()).toEqual(['Kkho-sáchKhông thấy thư mục · /du-an/kho-sách', 'Tìm thêm kho']);
+    expect(names()).toEqual(['Kkho-sáchFolder is missing · /du-an/kho-sách', 'Tìm thêm kho']);
     await userEvent.keyboard('{Enter}');
     await vi.waitFor(() => expect(visit).toHaveBeenCalledWith(lost));
   });

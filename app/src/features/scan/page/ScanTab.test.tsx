@@ -101,7 +101,7 @@ test('chưa quét thì mời quét, quét xong nói đã xem bao nhiêu và ch�
   report.now = { values: [], workspaces: workspaces(Date.now()) };
   await userEvent.click(button('Scan every workspace'));
   expect(await screen.findByText('No plain-text secrets found')).toBeInTheDocument();
-  expect(screen.getByText(/5 phần tử in 2 workspace/)).toBeInTheDocument();
+  expect(screen.getByText(/5 items in 2 workspaces/)).toBeInTheDocument();
   expect(screen.getByText('/x: mất')).toBeInTheDocument();
   expect(engine.paramsOf('scan.run')).toHaveLength(1);
 });
@@ -110,12 +110,12 @@ test('gom theo giá trị, mở ra thấy chỗ, cất vào biến ở từng wo
   const engine = open({ now: { values: [value({})], workspaces: workspaces(1) } });
   const list = await screen.findByRole('list', { name: 'Exposed secrets' });
   expect(
-    within(list).getByText('2 chỗ · Kho một, Kho hai · Header Authorization in “Request r”'),
+    within(list).getByText('2 places · Kho một, Kho hai · Header Authorization in “Request r”'),
   ).toBeInTheDocument();
   expect(within(list).getByText('Likely')).toBeInTheDocument();
   await userEvent.click(button(/^GitHub token/));
   expect(await screen.findByText('Request s')).toBeInTheDocument();
-  expect(screen.getByText(/^First seen \.\+, last seen \.\+\.$/)).toBeInTheDocument();
+  expect(screen.getByText(/^First seen .+, last seen .+\.$/)).toBeInTheDocument();
   await userEvent.click(button('Move to a secret variable'));
   expect(await screen.findByText('Kept in github_pat, replaced 2 places')).toBeInTheDocument();
   const spot = (item: string) => [{ item, pointer: '/headers/0/value', from: 6 }];
@@ -221,7 +221,7 @@ test('khu nháp mang tên theo ngôn ngữ đang chọn, không theo chữ trong
   const [first, second] = workspaces(1);
   const all = [first, { ...second, name: 'chữ trong file', scratch: true }];
   open({ now: { values: [value({})], workspaces: all } as ScanReport });
-  expect(await screen.findByText(/^2 chỗ · Kho một, Khu nháp · /)).toBeInTheDocument();
+  expect(await screen.findByText(/^2 places · Kho một, Scratch space · /)).toBeInTheDocument();
   await userEvent.click(button(/^GitHub token/));
   expect(await screen.findByText('Scratch space')).toBeInTheDocument();
   act(() =>
@@ -262,7 +262,7 @@ test('khóa trong mẫu header thì mở đúng mẫu để sửa, app không t�
     ),
   ).toBeInTheDocument();
   expect(engine.paramsOf('scan.move')).toEqual([]);
-  await userEvent.click(button('Mở Kênh web'));
+  await userEvent.click(button('Open Kênh web'));
   const dialog = await screen.findByRole('dialog', { name: 'Edit header preset' });
-  expect(within(dialog).getByRole('textbox', { name: 'Template name' })).toHaveValue('Kênh web');
+  expect(within(dialog).getByRole('textbox', { name: 'Preset name' })).toHaveValue('Kênh web');
 });

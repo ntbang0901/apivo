@@ -77,9 +77,9 @@ test('dòng lặp lại thì đếm, dòng rất dài thì gấp', async () => {
     body: { type: 'log', level: 'log', values: [text], masked: null },
   };
   render(<EntryRow timed={false} line={line(printed, 12)} open={false} onToggle={() => {}} />);
-  expect(screen.getByText('12 times')).toBeVisible();
+  expect(screen.getByText('12×')).toBeVisible();
   expect(document.querySelector('time')).toBeNull();
   expect(document.body).not.toHaveTextContent('dài hết');
-  await userEvent.click(screen.getByRole('button', { name: /Show hết/ }));
+  await userEvent.click(screen.getByRole('button', { name: /Show all/ }));
   expect(document.body).toHaveTextContent('dài hết');
 });

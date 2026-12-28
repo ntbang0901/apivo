@@ -141,7 +141,7 @@ describe('trang két', () => {
 
   it('két trống thì chỉ cách dùng và mời thêm', async () => {
     const vault = open([]);
-    expect(screen.getByText(/{{vault:tên}}/)).toBeVisible();
+    expect(screen.getByText(/{{vault:name}}/)).toBeVisible();
     await press('Add to the vault');
     await userEvent.type(await screen.findByLabelText('Name'), 'Khóa mới');
     await userEvent.type(screen.getByLabelText('Value'), 'mot-bi-mat{Enter}');
@@ -156,7 +156,7 @@ describe('sửa một mục', () => {
   it('không đụng tới giá trị thì không gửi giá trị nào đi', async () => {
     const vault = open([vaultItem('Khóa', { domains: ['a.vn'] })]);
     await press('Khóa');
-    const dialog = await screen.findByRole('dialog', { name: 'Sửa “Khóa”' });
+    const dialog = await screen.findByRole('dialog', { name: 'Edit “Khóa”' });
     await userEvent.type(within(dialog).getByLabelText('Only sent to'), '{Enter}*.b.vn');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(dialog).not.toBeInTheDocument());

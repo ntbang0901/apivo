@@ -30,7 +30,7 @@ describe('readExpression', () => {
   it('câu hỏi: lựa chọn khác với hàm', () => {
     expect(read('?Kho|HN|SG')).toMatchObject({ source: { name: 'Kho', masked: false }, calls: [] });
     expect(read('?*Mật khẩu | sha256')).toMatchObject({
-      source: { name: 'Password', masked: true },
+      source: { name: 'Mật khẩu', masked: true },
       calls: ['sha256'],
     });
     expect(read('?Mã=123|base64')?.calls).toEqual([]);
@@ -50,7 +50,7 @@ describe('readExpression', () => {
   });
 
   it('bỏ phần ID mà bộ chọn thêm vào tên', () => {
-    expect(plainName('Đăng nhập #1a2b3c4d')).toBe('Sign in');
+    expect(plainName('Đăng nhập #1a2b3c4d')).toBe('Đăng nhập');
     expect(plainName('Đơn #12')).toBe('Đơn #12');
   });
 });

@@ -15,7 +15,7 @@ describe('thời gian từng chặng', () => {
   it('dùng lại kết nối thì nói rõ vì sao thiếu các chặng đầu', () => {
     render(<Timeline timings={{ ...timings, dns: null, tcp: null, tls: null }} reused />);
     expect(screen.queryByText('TLS handshake')).not.toBeInTheDocument();
-    expect(screen.getByText(/Use lại kết nối đã mở/)).toBeVisible();
+    expect(screen.getByText(/Reused an open connection/)).toBeVisible();
   });
 
   it('mọi chặng đều quá nhanh thì không gọi tên chặng nào', () => {

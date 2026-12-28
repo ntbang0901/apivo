@@ -61,7 +61,7 @@ describe('đổi giữa HTTP và gRPC khi chưa lưu', () => {
       body: { ...blankRequest().body, type: 'json', text: '{"order_id":"1"}' },
     });
     const change = otherKinds(id).find(
-      (one) => one && one !== '-' && 'onSelect' in one && one.label === 'Request gRPC',
+      (one) => one && one !== '-' && 'onSelect' in one && one.label === 'gRPC request',
     );
     (change as { onSelect: () => void }).onSelect();
     expect(now(id)).toMatchObject({
@@ -156,7 +156,7 @@ describe('cài đặt', () => {
   it('số quá lớn dừng ở mức phần ruột đọc được', async () => {
     const id = newDraft(blankGrpc());
     render(<Settings id={id} />);
-    for (const name of ['Hạn chờ', 'Tin nhận lớn nhất']) {
+    for (const name of ['Deadline', 'Largest received message']) {
       await userEvent.type(screen.getByRole('textbox', { name }), '99999999999999999999');
     }
     expect(now(id).options).toMatchObject({
@@ -216,7 +216,7 @@ describe('tin đã soạn', () => {
         <ToastHost />
       </>,
     );
-    await userEvent.click(screen.getByRole('button', { name: 'Xóa B' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Delete B' }));
     editDoc<'grpc'>(id, { messages: [{ name: 'A', text: 'a đã sửa' }] });
     await userEvent.click(await screen.findByRole('button', { name: 'Undo' }));
     expect(now(id).messages).toEqual([
@@ -237,7 +237,7 @@ describe('hoàn tác trong ô soạn', () => {
       }),
     );
     render(<MessageSection id={id} />);
-    await userEvent.click(screen.getByRole('button', { name: 'Xóa A' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Delete A' }));
     const editor = EditorView.findFromDOM(screen.getByRole('textbox', { name: 'Message' }));
     if (!editor) throw new Error('chưa có ô soạn');
     undo(editor);

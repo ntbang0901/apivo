@@ -47,9 +47,9 @@ it('lưu các header đang có thành mẫu, nhắc khi token ghi thẳng', asyn
   const { engine } = start([], rows);
   await userEvent.click(screen.getByRole('button', { name: 'Save as preset…' }));
   const dialog = await screen.findByRole('dialog', { name: 'Save header preset' });
-  expect(dialog).toHaveTextContent('“Authorization” đang ghi thẳng giá trị');
+  expect(dialog).toHaveTextContent('“Authorization” has its value written out');
   await userEvent.type(
-    within(dialog).getByRole('textbox', { name: 'Template name' }),
+    within(dialog).getByRole('textbox', { name: 'Preset name' }),
     'Đăng nhập{Enter}',
   );
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
@@ -73,7 +73,7 @@ it('chèn mẫu thì nói trước header nào đổi, và hoàn tác được',
   await waitFor(() =>
     expect(table.rows).toEqual([row('Accept', 'text/csv'), row('X-Kênh', 'web')]),
   );
-  expect(await screen.findByText('added X-Kênh; đổi giá trị của Accept')).toBeInTheDocument();
+  expect(await screen.findByText('added X-Kênh; changed Accept')).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
   expect(table.rows).toEqual(before);
 });

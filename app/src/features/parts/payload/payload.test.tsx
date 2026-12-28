@@ -88,11 +88,13 @@ it('JSON sai thì nói chỗ sai mà vẫn để gửi, hex sai thì chưa gửi
     'text.encode': () => fail('line 1: “x” không phải chữ số hệ mười sáu (0-9, a-f)'),
   });
   render(<Composer start={{ type: 'json', text: '{' }} />);
-  expect(await screen.findByText(/Line 2, cột 1/)).toHaveTextContent('vẫn gửi nguyên');
+  expect(await screen.findByText(/Line 2, column 1/)).toHaveTextContent(
+    'still sent exactly as typed',
+  );
 
   await userEvent.click(screen.getByRole('combobox', { name: 'Content type' }));
   await userEvent.click(await screen.findByRole('option', { name: 'Hex' }));
-  expect(await screen.findByText(/Couldn't send/)).toHaveTextContent('“x”');
+  expect(await screen.findByText(/Can't send yet/)).toHaveTextContent('“x”');
   expect(engine.paramsOf('text.encode')).toContainEqual({ kind: 'hex', text: '{' });
 });
 

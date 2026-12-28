@@ -122,11 +122,11 @@ test('không đọc được thì nói vì sao và thử lại được', async 
   let isBroken = true;
   open({
     'export.plan': () => {
-      if (isBroken) throw new Error('không thấy thư mục');
+      if (isBroken) throw new Error('folder not found');
       return plan();
     },
   });
-  expect(await screen.findByRole('alert')).toHaveTextContent('Folder is missing');
+  expect(await screen.findByRole('alert')).toHaveTextContent('Folder not found');
   expect(button('Export')).toBeDisabled();
   isBroken = false;
   await userEvent.click(button('Try again'));
@@ -198,7 +198,7 @@ test('chọn tiếng Anh thì câu về thứ không đi theo và nhãn chỗ vi
   const dialog = within(screen.getAllByRole('dialog').at(-1) as HTMLElement);
   expect(await dialog.findByText('· auth: token')).toBeVisible();
   expect(dialog.getByText(/Headers set here are written into each request/)).toBeVisible();
-  expect(dialog.getByText(/1 other saved body stays behind/)).toBeVisible();
+  expect(dialog.getByText(/1 other saved body is left out/)).toBeVisible();
 });
 
 test('biến toàn cục được gọi đúng tên ở chỗ viết thẳng và chỗ không đi theo', async () => {
@@ -220,7 +220,7 @@ test('biến toàn cục được gọi đúng tên ở chỗ viết thẳng và
   await waitFor(() => expect(screen.getAllByRole('dialog').length).toBeGreaterThan(0));
   const dialog = within(screen.getAllByRole('dialog').at(-1) as HTMLElement);
   expect(await dialog.findByRole('button', { name: 'Globals' })).toBeVisible();
-  expect(dialog.getByText('· biến token').parentElement).toHaveTextContent('Globals');
+  expect(dialog.getByText('· variable token').parentElement).toHaveTextContent('Globals');
 });
 
 test('workspace chặn thì chưa xuất được, cất vào biến ngay tại đây rồi tính lại', async () => {
@@ -273,12 +273,12 @@ test('nhiều nơi có bí mật cùng tên thì nói rõ của nơi nào, và q
   let secrets = [token('a', 'Máy tôi'), token('b', 'Production'), token('globals', 'globals')];
   open({ 'export.plan': () => plan({ secrets }) });
   const dialog = await latest();
-  expect(await dialog.findByText(/^3 giá trị bí mật không nằm in file/)).toHaveTextContent(
-    'token (Máy tôi); token (Production); token (Biến toàn cục).',
+  expect(await dialog.findByText(/^3 secret values are left out of the file/)).toHaveTextContent(
+    'token (Máy tôi); token (Production); token (Globals).',
   );
   secrets = [{ item: 'a', name: 'Kho', variables: many }];
   await userEvent.click(dialog.getByRole('checkbox', { name: 'Include secret values' }));
-  expect(await dialog.findByText(/khoa11 and 18 more/)).toHaveTextContent('Secret values: 30');
+  expect(await dialog.findByText(/khoa11 and 18 more/)).toHaveTextContent('30 secret values');
 });
 
 test('chuyển sang xuất toàn bộ thì tên hộp thoại đổi theo', async () => {

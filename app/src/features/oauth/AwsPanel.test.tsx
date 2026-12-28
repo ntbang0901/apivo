@@ -53,7 +53,7 @@ test('chỉ đọc ~/.aws khi người dùng chọn lấy khóa từ profile', a
 
   await from(/A profile on this machine/);
   await userEvent.click(await button('Choose a profile'));
-  await userEvent.click(await screen.findByRole('menuitem', { name: /company/ }));
+  await userEvent.click(await screen.findByRole('menuitem', { name: /công ty/ }));
   expect(latest).toEqual({ type: 'awsv4', profile: 'công ty', region: 'us-east-1' });
   expect(field('Access key')).toBeNull();
 });
@@ -72,7 +72,7 @@ test('đổi qua lại thì khóa đã gõ và tên profile vẫn còn', async (
 test('mỗi loại profile nói đúng tình trạng của nó', async () => {
   status = { ...EMPTY, profile: { needsLogin: false, region: 'eu-west-1', cliUntil: null } };
   const { unmount } = draw({ profile: 'default' });
-  expect(await screen.findByText(/Khóa ghi sẵn in profile này/)).toBeVisible();
+  expect(await screen.findByText(/This profile has its own keys/)).toBeVisible();
   expect(screen.queryByRole('button', { name: 'Sign in to AWS' })).toBeNull();
   unmount();
 
@@ -80,7 +80,7 @@ test('mỗi loại profile nói đúng tình trạng của nó', async () => {
   status = { ...EMPTY, profile: { needsLogin: true, region: null, cliUntil: until } };
   const second = draw({ profile: 'công ty' });
   expect(await screen.findByText('AWS CLI session')).toBeVisible();
-  expect(screen.getByText('Còn 3 giờ')).toBeVisible();
+  expect(screen.getByText('3 hours left')).toBeVisible();
   second.unmount();
 
   status = { ...EMPTY, problem: 'profile này dùng role_arn' };

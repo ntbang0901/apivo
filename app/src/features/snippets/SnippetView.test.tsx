@@ -114,7 +114,7 @@ describe('khung Mã', () => {
     expect(await screen.findByText('Secret variables are left as names: {{token}}.')).toBeVisible();
 
     await user.click(screen.getByRole('button', { name: 'Include secret values' }));
-    expect(await screen.findByText(/Secret values: Mã này kèm/)).toBeVisible();
+    expect(await screen.findByText(/This code contains secret values/)).toBeVisible();
     await waitFor(() => expect(code()).toHaveTextContent('Bearer bi-mat'));
 
     await user.click(screen.getByRole('button', { name: 'Hide them' }));
@@ -155,19 +155,21 @@ describe('khung Mã', () => {
   it('file nằm ngay trong request thì bảo lưu ra máy trước, chỉ luôn chỗ lưu', async () => {
     start(() => ({ code: 'x', notes: [{ kind: 'embedded', names: ['thẻ.png', 'b.txt'] }] }));
     render(<SnippetView request={compose('a')} />);
-    const note = await screen.findByText(/thẻ\.png, b\.txt nằm ngay trong requests/);
-    expect(note).toHaveTextContent('tab Body');
+    const note = await screen.findByText(/thẻ\.png, b\.txt is kept inside the request/);
+    expect(note).toHaveTextContent('Body tab');
   });
 
   it('chưa chọn file thì nói rõ mã đang ghi tạm đường dẫn nào', async () => {
     let names = ['đơn', 'ảnh'];
     start(() => ({ code: 'x', notes: [{ kind: 'unchosen', names }] }));
     const { rerender } = render(<SnippetView request={compose('a')} />);
-    const note = await screen.findByText(/Ô "đơn", "ảnh" chưa chọn file/);
+    const note = await screen.findByText(/No file is chosen for "đơn", "ảnh"/);
     expect(note).toHaveTextContent('/path/to/file');
     names = [];
     rerender(<SnippetView request={compose('b')} />);
-    expect(await screen.findByText(/Body chưa chọn file/)).toHaveTextContent('/path/to/file');
+    expect(await screen.findByText(/No file is chosen for the body/)).toHaveTextContent(
+      '/path/to/file',
+    );
   });
 
   it('giới hạn thời gian gõ bằng giây, phần ruột vẫn nhận mili giây', async () => {
@@ -221,6 +223,6 @@ describe('Sao chép thành cURL', () => {
       expect.objectContaining({ target: 'curl', options: { multiLine: false }, secrets: false }),
     ]);
     const words = await screen.findByText(/Secret variables are left as names: \{\{token\}\}\./);
-    expect(words).toHaveTextContent('sends the saved cookies itself: phien.');
+    expect(words).toHaveTextContent('the app adds saved cookies: phien.');
   });
 });

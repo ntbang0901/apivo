@@ -67,6 +67,6 @@ it('mọi mục của cài đặt đều được kể khi khác', () => {
 it('theme trong file cài đặt mà bản này không có thì nói rõ, kể cả khi tên trùng hàm có sẵn', () => {
   for (const fixedTheme of ['cua-ban-sau', 'constructor', '__proto__']) {
     const [found] = differences(appSettings(), appSettings({ fixedTheme }));
-    expect(found?.after).toBe(`${fixedTheme} (bản app này không có)`);
+    expect(found?.after).toBe(`${fixedTheme} (not in this version)`);
   }
 });

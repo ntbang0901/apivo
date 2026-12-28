@@ -83,7 +83,7 @@ test('không đọc được thì nói lý do chứ không chờ mãi', async ()
   });
   feed(4);
   render(<LastSend id="a" />);
-  expect(await screen.findByText(/locked/i)).toBeVisible();
+  expect(await screen.findByText(/đang khóa/i)).toBeVisible();
 });
 
 test('lần gửi hỏng thì nói lý do thành một câu', async () => {

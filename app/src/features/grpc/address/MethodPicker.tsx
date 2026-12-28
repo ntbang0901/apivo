@@ -35,7 +35,7 @@ export function MethodPicker({ id }: { id: string }) {
         <button
           type="button"
           className={styles.trigger}
-          aria-label={t('gRPC method: {method}', { method: method || t('chưa chọn') })}
+          aria-label={t('gRPC method: {method}', { method: method || t('none chosen') })}
           title={isMissing ? t('The definition has no such method') : method || undefined}
         >
           {(isMissing || view?.error) && (

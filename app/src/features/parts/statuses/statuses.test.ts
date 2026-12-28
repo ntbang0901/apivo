@@ -24,7 +24,7 @@ describe('giải thích mã trạng thái', () => {
   });
 
   it('mã lạ thì hiểu theo chữ số đầu, ngoài chuẩn thì nói rõ', () => {
-    expect(explainStatus(499 + 100)).toContain('Server gặp lỗi');
-    expect(explainStatus(999)).toContain('không nằm in chuẩn');
+    expect(explainStatus(499 + 100)).toContain('The server failed');
+    expect(explainStatus(999)).toContain('not part of the HTTP standard');
   });
 });

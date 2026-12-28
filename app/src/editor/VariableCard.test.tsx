@@ -42,7 +42,7 @@ beforeEach(() => {
 
 it('biến chưa khai báo: giá trị thử chỉ nằm trong bộ nhớ', () => {
   show('mã đơn');
-  const input = screen.getByLabelText('Giá trị thử');
+  const input = screen.getByLabelText('Temporary value');
   expect(button('Try it')).toBeDisabled();
   fireEvent.change(input, { target: { value: '42 🎉' } });
   fireEvent.click(button('Try it'));
@@ -59,21 +59,21 @@ it('đang gõ mà bấm hay Tab sang chỗ khác thì giá trị được giữ,
   const elsewhere = outside('button');
 
   const first = open('mã đơn');
-  typeIn('Giá trị thử', '42');
-  fireEvent.keyDown(screen.getByLabelText('Giá trị thử'), { key: 'Escape' });
+  typeIn('Temporary value', '42');
+  fireEvent.keyDown(screen.getByLabelText('Temporary value'), { key: 'Escape' });
   fireEvent.pointerDown(elsewhere);
   expect(trials()).toEqual({});
   first.unmount();
 
   const again = open('mã đơn');
-  typeIn('Giá trị thử', '42');
+  typeIn('Temporary value', '42');
   fireEvent.pointerDown(elsewhere);
   expect(trials()).toEqual({ 'mã đơn': '42' });
   again.unmount();
 
   const third = open('mã khác');
-  typeIn('Giá trị thử', '7');
-  fireEvent.focusIn(elsewhere, { relatedTarget: screen.getByLabelText('Giá trị thử') });
+  typeIn('Temporary value', '7');
+  fireEvent.focusIn(elsewhere, { relatedTarget: screen.getByLabelText('Temporary value') });
   expect(trials()).toEqual({ 'mã đơn': '42', 'mã khác': '7' });
   third.unmount();
 
@@ -83,8 +83,11 @@ it('đang gõ mà bấm hay Tab sang chỗ khác thì giá trị được giữ,
   second.unmount();
 
   const last = open('host', [variable('host')]);
-  typeIn('Giá trị trên máy này', 'y');
-  fireEvent.keyDown(screen.getByLabelText('Giá trị trên máy này'), { key: 'Enter', metaKey: true });
+  typeIn('Value on this machine', 'y');
+  fireEvent.keyDown(screen.getByLabelText('Value on this machine'), {
+    key: 'Enter',
+    metaKey: true,
+  });
   await vi.waitFor(() =>
     expect(engine.paramsOf('variables.set')).toEqual([
       { scope: 'env', name: 'host', value: 'y', secret: false },
@@ -109,7 +112,7 @@ it('nói biến đang che giá trị nào, và không lộ giá trị bí mật'
     variable('token', { scope: 'c', scopeName: 'Cửa hàng', value: 'cũ', shadowed: true }),
   ]);
   expect(screen.getByText('Hides the value in Cửa hàng: cũ')).toBeInTheDocument();
-  expect(screen.getByLabelText('Giá trị trên máy này')).toHaveAttribute('type', 'password');
+  expect(screen.getByLabelText('Value on this machine')).toHaveAttribute('type', 'password');
   expect(screen.queryByText('No such variable yet')).toBeNull();
 });
 
@@ -117,7 +120,7 @@ it('biến nằm trong một hàm thì sửa đúng biến còn thiếu', () => 
   show('token | hmacSha256(khóa)', [variable('token')]);
   expect(screen.getByText('khóa')).toBeInTheDocument();
   expect(screen.getByText('Then applies: hmacSha256(khóa)')).toBeInTheDocument();
-  expect(screen.getByLabelText('Giá trị thử')).toBeInTheDocument();
+  expect(screen.getByLabelText('Temporary value')).toBeInTheDocument();
 });
 
 it('mục của két nằm trong một hàm: điền ngay ở đây, bấm sang chỗ khác vẫn được cất', async () => {

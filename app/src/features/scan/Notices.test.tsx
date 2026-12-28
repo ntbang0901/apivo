@@ -125,7 +125,7 @@ test('đang chặn thì file đụng nhau cũng không ghi khóa ra, dù giữ b
   await title();
   editDoc<'request'>('r', { url: 'https://cua-toi.vn' });
 
-  for (const choice of ['Save mine as a new request', 'Giữ bản của tôi']) {
+  for (const choice of ['Save mine as a new request', 'Keep mine']) {
     const settled = settleConflict('r');
     await userEvent.click(await screen.findByRole('button', { name: choice }));
     expect(await settled).toBe(false);
@@ -148,7 +148,7 @@ test('không đọc được danh sách bỏ qua thì nói ra, không im lặng'
 test('đang chặn: nói đúng khóa đã nằm trong file hay mới chỉ ở bản đang sửa', async () => {
   open('block', { now: [finding] });
   await title();
-  expect(screen.getByText(/Nó đã nằm in file/)).toBeInTheDocument();
+  expect(screen.getByText(/It is already in the file/)).toBeInTheDocument();
   editDoc<'request'>('r', { url: 'https://a.vn' });
   expect(
     await screen.findByText('Your changes are not written to the file until this is resolved.'),
@@ -165,7 +165,7 @@ test('nhiều chỗ thì mỗi lúc nhắc một chỗ để không che ô đang
     masked: '••••••',
   };
   open('warn', { now: [own, finding] });
-  await screen.findByText('URL holds giá trị khớp mẫu “Token nội bộ”');
+  await screen.findByText('URL holds a value matching the pattern “Token nội bộ”');
   expect(screen.queryByText('Header Authorization holds GitHub token')).toBeNull();
   expect(screen.getByText(/1 more place/)).toBeInTheDocument();
   await userEvent.click(button('Later'));
@@ -222,7 +222,7 @@ test('dataset không mời cất vào két, vì câu SQL không đọc được 
   useScan.setState({ found: { d: [query] } });
   expect(await screen.findByText('SQL query holds GitHub token')).toBeInTheDocument();
   await userEvent.click(button('Other ways to resolve it'));
-  expect(await screen.findByRole('menuitem', { name: /Exposed secrets/ })).toBeInTheDocument();
+  expect(await screen.findByRole('menuitem', { name: /exposed secrets/i })).toBeInTheDocument();
   expect(screen.queryByRole('menuitem', { name: 'Move to the vault…' })).toBeNull();
 });
 

@@ -84,7 +84,7 @@ describe('thanh bên Mock', () => {
     fakeEngine();
     fillWorld([collection]);
     render(<MocksView />);
-    expect(screen.getByText(/server giả of máy này/)).toBeVisible();
+    expect(screen.getByText(/fake server on this machine/)).toBeVisible();
     expect(screen.getByRole('button', { name: 'Build from a collection…' })).toBeEnabled();
     expect(screen.getByRole('button', { name: 'New mock…' })).toBeEnabled();
   });
@@ -133,7 +133,7 @@ describe('mock từ dataset', () => {
     render(dialog);
     act(() => void newMock('data'));
     await userEvent.click(await screen.findByRole('radio', { name: 'Dataset' }));
-    expect(screen.getByRole('dialog')).toHaveTextContent('đi vào Git');
+    expect(screen.getByRole('dialog')).toHaveTextContent('goes into Git');
     await userEvent.click(screen.getByRole('button', { name: 'Build and run' }));
     await waitFor(() =>
       expect(engine.paramsOf('mock.make')).toEqual([{ from: { type: 'dataset', id: 'ds-1' } }]),
@@ -159,7 +159,7 @@ describe('mock từ dataset', () => {
     render(dialog);
     act(() => (entry as { onSelect: () => void }).onSelect());
     const asked = await screen.findByRole('dialog', { name: 'Build a mock from Cửa hàng?' });
-    expect(asked).toHaveTextContent('đi vào Git');
+    expect(asked).toHaveTextContent('goes into Git');
     expect(engine.paramsOf('mock.make')).toEqual([]);
     await userEvent.click(within(asked).getByRole('button', { name: 'Build mock' }));
     await waitFor(() =>
@@ -474,7 +474,7 @@ describe('bản đang sửa chưa lưu', () => {
     act(() => editDoc<'request'>('ngoai', { url: '/khac' }));
     expect(screen.queryByText(/unsaved/)).toBeNull();
     act(() => editDoc<'request'>('xem', { url: '/don' }));
-    expect(screen.getByText(/^"Xem đơn" có thay đổi chưa lưu/)).toBeVisible();
+    expect(screen.getByText(/^Unsaved changes in "Xem đơn"/)).toBeVisible();
     // Nút đầu tiên là của chính mock, ở đầu trang.
     await userEvent.click(screen.getAllByRole('button', { name: 'Save' }).at(-1) as HTMLElement);
     expect(engine.paramsOf('item.save').map(({ id }) => id)).toEqual(['xem']);
@@ -507,7 +507,7 @@ describe('mock do chương trình khác chạy', () => {
     useMocks.setState({ running: [elsewhere] });
     render(<MockEditor id="gia" />);
     await screen.findByRole('list', { name: 'Endpoints the mock answers' });
-    expect(screen.getByText(/chương trình khác of máy/)).toBeVisible();
+    expect(screen.getByText(/Another program on this machine/)).toBeVisible();
     expect(screen.queryByText(/\\d\+ calls/)).toBeNull();
     expect(screen.queryByRole('combobox', { name: 'Active scenario' })).toBeNull();
     act(() => useMocks.setState({ sections: { gia: 'scenarios' } }));
@@ -603,7 +603,7 @@ describe('thứ chưa đặt tên', () => {
     expect(within(list).getByText('Untitled')).toBeVisible();
     expect(
       within(list).getByRole('combobox', { name: 'Example returned by Untitled' }),
-    ).toHaveTextContent('200 · Chưa đặt tên');
+    ).toHaveTextContent('200 · Untitled');
     act(() => useMocks.setState({ sections: { gia: 'scenarios' } }));
     expect(screen.getByText('GET /sach').closest('li')).toHaveTextContent('Untitled');
   });
@@ -713,7 +713,7 @@ describe('mock trả lời bằng code', () => {
     expect(screen.getByText('Use at least one letter or digit')).toBeVisible();
     await userEvent.clear(box);
     await userEvent.type(box, `Đủ hàng ${'x'.repeat(200)}`);
-    expect(screen.getByText(/^Becomes the file du-hang-x\+\.js$/)).toBeVisible();
+    expect(screen.getByText(/^Becomes the file du-hang-x+\.js$/)).toBeVisible();
     await userEvent.keyboard('{Enter}');
     expect(now().scenarios[1]?.name.length).toBeLessThanOrEqual(90);
   });
@@ -730,7 +730,7 @@ describe('mock trả lời bằng code', () => {
     coded([scenario('default', '1', true)]);
     useMocks.setState({ sections: { gia: 'state' } });
     render(<MockEditor id="gia" />);
-    expect(await screen.findByText(/lost contact|can't reach/i)).toBeVisible();
+    expect(await screen.findByText(/mất liên lạc/i)).toBeVisible();
     isBroken = false;
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByText('No state yet')).toBeVisible();

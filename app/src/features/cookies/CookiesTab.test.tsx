@@ -53,7 +53,7 @@ beforeEach(() => {
   ];
 });
 
-const value = (name: string) => screen.findByRole('textbox', { name: `Giá trị của ${name}` });
+const value = (name: string) => screen.findByRole('textbox', { name: `Value of ${name}` });
 
 describe('kho cookie', () => {
   it('kho có hàng nghìn cookie thì chỉ vẽ những dòng gần chỗ đang xem', async () => {
@@ -94,7 +94,7 @@ describe('kho cookie', () => {
     const input = screen.getByLabelText('Expiry of sid');
     await userEvent.type(input, '2099-01-02T03:04{Enter}');
     const after = await screen.findByRole('button', { name: 'Expiry of sid' });
-    expect(after).toHaveTextContent('2/1/2099');
+    expect(after).toHaveTextContent('1/2/2099');
     await waitFor(() => expect(after).toHaveFocus());
   });
 

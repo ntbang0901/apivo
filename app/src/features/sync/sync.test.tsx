@@ -52,14 +52,14 @@ const noon = new Date().setHours(12, 0, 0, 0);
 
 describe('dòng trạng thái đồng bộ', () => {
   it.each([
-    [{ phase: 'offline', pending: 4 }, 'Mất mạng, còn 4 thay đổi chưa gửi'],
-    [{ phase: 'working', pending: 4 }, 'Đang gửi 4 thay đổi'],
-    [{ phase: 'idle', pending: 2 }, 'Còn 2 thay đổi chưa gửi'],
-    [{ phase: 'signedOut', pending: 2 }, 'Đã đăng xuất'],
-    [{ phase: 'offline', questions: 2 }, '2 chỗ cần chọn'],
-    [{ phase: 'stopped', why: 'gone' }, 'Không còn workspace trên server'],
-    [{ phase: 'idle' }, 'Chưa đồng bộ'],
-    [{ phase: 'idle', held: 2, syncedAt: noon }, 'Synced 12:00, 2 waiting'],
+    [{ phase: 'offline', pending: 4 }, 'Offline, 4 unsent changes'],
+    [{ phase: 'working', pending: 4 }, 'Sending 4 changes'],
+    [{ phase: 'idle', pending: 2 }, '2 unsent changes'],
+    [{ phase: 'signedOut', pending: 2 }, 'Signed out'],
+    [{ phase: 'offline', questions: 2 }, '2 conflicts'],
+    [{ phase: 'stopped', why: 'gone' }, 'Workspace not on server'],
+    [{ phase: 'idle' }, 'Not synced yet'],
+    [{ phase: 'idle', held: 2, syncedAt: noon }, 'Synced 12:00 PM, 2 waiting'],
   ] as const)('%o', (change, words) => {
     expect(statusOf(state(change)).text).toBe(words);
   });
@@ -97,7 +97,7 @@ it('chứng chỉ lạ thì bắt so vân tay rồi mới hỏi mật khẩu, sa
   await userEvent.click(next);
   await userEvent.type(await screen.findByRole('textbox', { name: 'Username' }), 'an');
   await userEvent.type(screen.getByLabelText('Password'), 'abc');
-  await userEvent.click(screen.getByRole('button', { name: 'Đăng nhập' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
   expect(await screen.findByRole('alert')).toHaveTextContent('Sai tên hoặc mật khẩu');
   expect(screen.getByRole('textbox', { name: 'Username' })).toHaveValue('an');
   // Gõ lại là đè lên mật khẩu sai, không phải bấm chuột xóa trước.
@@ -166,7 +166,7 @@ it('nhiều chỗ thì đi qua lại được, chọn xong sang chỗ kế và h
   );
   void openQuestions();
   expect(
-    await screen.findByRole('dialog', { name: 'Resolve conflict in “Sign in”' }),
+    await screen.findByRole('dialog', { name: 'Resolve conflict in “Đăng nhập”' }),
   ).toBeVisible();
   expect(screen.getByText('1 of 2')).toBeVisible();
   // Vừa mở, nút đầu tiên ở đáy hộp đang được chọn: mũi tên phải chạy ngay từ đó.
@@ -204,14 +204,14 @@ it('danh sách câu hỏi tới trễ thì nút đầu tiên vẫn được ch�
 });
 
 it.each([
-  [{ who: 'you' }, { who: 'person', name: 'Lan' }, 'Current version · yours', 'Bản của Lan'],
+  [{ who: 'you' }, { who: 'person', name: 'Lan' }, 'Current version · yours', 'Lan’s version'],
   [
     { who: 'person', name: 'Lan' },
     { who: 'had' },
     'Current version · Lan’s',
-    'Bản máy này từng có',
+    'Earlier version from this machine',
   ],
-  [{ who: 'unknown' }, { who: 'unknown' }, 'Bản đang dùng', 'Bản kia'],
+  [{ who: 'unknown' }, { who: 'unknown' }, 'Current version', 'Other version'],
 ] as const)(
   'mỗi cột nói đúng bản đó của ai và từ lúc nào: %o %o',
   async (currentBy, otherBy, left, right) => {
@@ -221,8 +221,8 @@ it.each([
     useSync.setState({ state: state({ questions: 1 }) });
     render(<DialogHost />);
     void openQuestions();
-    expect(await screen.findByText(`${left} · 2 phút trước`)).toBeVisible();
-    expect(screen.getByText(`${right} · 3 phút trước`)).toBeVisible();
+    expect(await screen.findByText(`${left} · 2 minutes ago`)).toBeVisible();
+    expect(screen.getByText(`${right} · 3 minutes ago`)).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: 'Close' }));
   },
 );
@@ -255,7 +255,7 @@ it('ở khu nháp chỉ tải workspace của nhóm về được, không đưa 
   await userEvent.click(await screen.findByRole('button', { name: 'Next' }));
   await userEvent.type(screen.getByLabelText('Username'), 'an');
   await userEvent.type(screen.getByLabelText('Password'), 'mat-khau-thu');
-  await userEvent.click(screen.getByRole('button', { name: 'Đăng nhập' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
   expect(await screen.findByRole('button', { name: 'Download' })).toBeVisible();
   expect(screen.queryByText('Create on server')).toBeNull();
   await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
@@ -431,8 +431,8 @@ it('nơi xưng là server đã biết mà địa chỉ khác thì nói rõ trư�
   render(<DialogHost />);
   void openConnect('noi-khac');
   await userEvent.click(await screen.findByRole('button', { name: 'Next' }));
-  expect(await screen.findByText(/server you added at https:\/\/may-nhom\//)).toBeVisible();
-  expect(screen.getByText(/Kho, Đơn hàng sẽ đồng bộ với nơi này/)).toBeVisible();
+  expect(await screen.findByText(/the one you added at https:\/\/may-nhom\//)).toBeVisible();
+  expect(screen.getByText(/Kho, Đơn hàng will sync with this server/)).toBeVisible();
   await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
 });
 

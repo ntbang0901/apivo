@@ -64,7 +64,7 @@ it('dán nhiều cặp vào ô tên thành nhiều dòng, khối JSON thì giữ
       <Form />
     </TooltipProvider>,
   );
-  const name = (row: number) => screen.getByRole('combobox', { name: `Tên, dòng ${row}` });
+  const name = (row: number) => screen.getByRole('combobox', { name: `Name, row ${row}` });
   await userEvent.click(name(1));
   await userEvent.paste('tên: Số đỏ\ngiá: 45000');
   // Dòng trống đang đứng được thế chỗ, không nằm lại thành một dòng rỗng.

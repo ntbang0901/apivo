@@ -27,11 +27,11 @@ describe('rowsOf', () => {
       5,
       'Yesterday',
       4,
-      'Thứ Năm',
+      'Thursday',
       3,
-      '13 tháng 5',
+      'May 13',
       2,
-      '20 tháng 5, 2025',
+      'May 20, 2025',
       1,
     ]);
   });
@@ -80,7 +80,7 @@ describe('tên của lần gửi', () => {
 
 describe('momentOf', () => {
   it('đọc được trong một câu', () => {
-    expect(momentOf(new Date(2026, 4, 19, 14, 5).getTime(), now)).toBe('14:05 yesterday');
-    expect(momentOf(new Date(2026, 4, 2, 14, 5).getTime(), now)).toBe('14:05 on 2 tháng 5');
+    expect(momentOf(new Date(2026, 4, 19, 14, 5).getTime(), now)).toBe('02:05 PM yesterday');
+    expect(momentOf(new Date(2026, 4, 2, 14, 5).getTime(), now)).toBe('02:05 PM on May 2');
   });
 });

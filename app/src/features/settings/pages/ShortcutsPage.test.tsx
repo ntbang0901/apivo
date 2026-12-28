@@ -22,7 +22,7 @@ register({
 const own = () => useSettings.getState().shortcuts;
 
 async function record(name: string) {
-  await userEvent.click(screen.getByRole('button', { name: `Đổi phím tắt của “${name}”` }));
+  await userEvent.click(screen.getByRole('button', { name: `Change the shortcut for “${name}”` }));
   const box = await screen.findByRole('textbox', { name: 'Press a key combination' });
   await vi.waitFor(() => expect(box).toHaveFocus());
 }
@@ -42,7 +42,7 @@ describe('đổi phím tắt', () => {
   it('bấm phím là ghi nhận ngay, và nhắc khi phím đó đang của lệnh khác', async () => {
     await record('Lưu');
     await userEvent.keyboard('{Control>}w{/Control}');
-    expect(screen.getByText('“Close tab” uses this shortcut and will lose it.')).toBeVisible();
+    expect(screen.getByText('“Đóng tab” uses this shortcut and will lose it.')).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: 'Reassign shortcut' }));
     expect(own()).toEqual({ save: 'Mod+W', close: '' });
   });

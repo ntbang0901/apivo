@@ -6,7 +6,7 @@ describe('ký tự không thấy được', () => {
     expect(hiddenFlaw('a\u200bb\u00a0c')).toEqual({
       from: 1,
       to: 2,
-      text: 'There is ký tự vô hình U+200B at position 2.',
+      text: 'There is an invisible character U+200B at position 2.',
       fixed: 'ab c',
     });
   });
@@ -23,7 +23,11 @@ describe('tên header', () => {
   it.each([
     ['Content Type', "A header name can't contain a space, at position 8.", 'Content-Type'],
     ['Accept:', "A header name can't contain “:”, at position 7.", 'Accept'],
-    [' X\u200b-A', "A header name can't contain ký tự vô hình U+200B, at position 3.", 'X-A'],
+    [
+      ' X\u200b-A',
+      "A header name can't contain an invisible character U+200B, at position 3.",
+      'X-A',
+    ],
     ['X-Tên', "A header name can't contain “ê”, at position 4.", null],
     ['X🙂', "A header name can't contain “🙂”, at position 2.", null],
     ['X(y)', "A header name can't contain “(”, at position 2.", null],

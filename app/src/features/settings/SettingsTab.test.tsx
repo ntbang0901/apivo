@@ -25,7 +25,7 @@ describe('trang cài đặt', () => {
 
   it('tìm không dấu ra dòng ở trang khác, và chỉnh được ngay ở đó', async () => {
     await open('general');
-    await search('dau nhay');
+    await search('quotes');
     const page = screen.getByRole('region', { name: 'Editor' });
     await userEvent.click(within(page).getByRole('switch', { name: 'Close quotes automatically' }));
     expect(useSettings.getState().editor.closeQuotes).toBe(false);
@@ -35,7 +35,7 @@ describe('trang cài đặt', () => {
 
   it('tìm theo tên trang ra cả trang, tìm tên lệnh ra phím tắt, bấm tên trang thì tới đó', async () => {
     await open('general');
-    await search('chuyển hướng');
+    await search('redirect');
     expect(screen.getByRole('switch', { name: /^Keep the method/ })).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: 'Clear search' }));
     await search('xem các phím');

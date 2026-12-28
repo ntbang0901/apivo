@@ -47,7 +47,7 @@ function start(...args: Parameters<typeof fakeVault>) {
 it('nói rõ script nào muốn mục nào, và Enter lỡ tay là từ chối', async () => {
   start([vaultItem('Khóa')]);
   await ask(script(1));
-  expect(await question()).toHaveTextContent('đọc “Khóa”');
+  expect(await question()).toHaveTextContent('read “Khóa”');
   expect(await question()).toHaveTextContent('Tạo đơn, before the request');
   await waitFor(() => expect(screen.getByRole('button', { name: 'Deny' })).toHaveFocus());
   await userEvent.keyboard('{Enter}');
@@ -67,7 +67,7 @@ it('nhiều câu hỏi thì hỏi lần lượt, mỗi câu một lần', async 
   await ask(script(3));
   await ask(script(3));
   await ask(script(4, { names: ['Token'], action: 'write' }));
-  expect(await question()).toHaveTextContent('đọc “Khóa”');
+  expect(await question()).toHaveTextContent('read “Khóa”');
   await userEvent.click(screen.getByRole('button', { name: 'Allow this time' }));
   await waitFor(async () => expect(await question()).toHaveTextContent('write to “Token”'));
   await userEvent.click(screen.getByRole('button', { name: 'Always allow for this collection' }));

@@ -23,9 +23,9 @@ it('a multiline secret is shown, edited and stored without losing its line break
   } as unknown as VisibleVariable;
   render(<VariableRow name="key" variable={variable} onCard={() => {}} />);
   await userEvent.click(screen.getByRole('button', { name: /key/ }));
-  expect(screen.getByLabelText('Value of a key')).toHaveAttribute('type', 'password');
+  expect(screen.getByLabelText('Value of key')).toHaveAttribute('type', 'password');
   await userEvent.click(screen.getByRole('button', { name: 'Show value' }));
-  const box = screen.getByRole('textbox', { name: 'Value of a key' });
+  const box = screen.getByRole('textbox', { name: 'Value of key' });
   expect(box).toHaveValue(PEM);
   expect(box).not.toHaveAttribute('data-masked');
   await userEvent.click(box);
@@ -69,9 +69,9 @@ it('hiding a value that was only looked at takes it out of the box', async () =>
   await userEvent.click(screen.getByRole('button', { name: 'Show value' }));
   await userEvent.click(screen.getByRole('button', { name: 'Hide value' }));
   // A masked multiline box still reads out to a screen reader, so it must not hold the secret.
-  expect(screen.getByLabelText('Value of a key')).toHaveValue('');
+  expect(screen.getByLabelText('Value of key')).toHaveValue('');
   await userEvent.click(screen.getByRole('button', { name: 'Show value' }));
-  expect(screen.getByRole('textbox', { name: 'Value of a key' })).toHaveValue(PEM);
+  expect(screen.getByRole('textbox', { name: 'Value of key' })).toHaveValue(PEM);
   await userEvent.click(screen.getByRole('button', { name: 'Hide value' }));
   await userEvent.click(document.body);
   expect(engine.paramsOf('variables.set')).toEqual([]);

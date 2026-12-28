@@ -72,7 +72,7 @@ describe('trang chủ', () => {
     expect(rows.map((row) => row.textContent)).toEqual([
       'Ccong-tycong-ty',
       'Kkhokho',
-      'HhongKhông đọc được s1post.yaml',
+      "HhongCan't read s1post.yaml",
     ]);
     expect(within(rows[0] as HTMLElement).getByLabelText('Starred')).toBeInTheDocument();
   });

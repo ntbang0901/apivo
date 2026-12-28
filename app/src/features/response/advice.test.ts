@@ -44,7 +44,7 @@ describe('lời khuyên theo mã trạng thái', () => {
   it('429 và 503 nói phải chờ bao lâu, đọc được cả hai cách viết', () => {
     expect(textOf(429, { 'Retry-After': '120' })).toContain('120 seconds');
     expect(textOf(503, { 'Retry-After': 'Wed, 21 Oct 2026 07:28:00 GMT' })).toContain('2026');
-    expect(textOf(503, { 'Retry-After': 'mai' })).toContain('Chờ một lúc');
+    expect(textOf(503, { 'Retry-After': 'mai' })).toContain('Wait a moment');
   });
 });
 
@@ -56,7 +56,7 @@ describe('415: chuyển body sang JSON', () => {
     });
     fillWorld([{ id: 'a', open: true, doc: { kind: 'request', ...doc } }]);
     return adviceFor('a', answered(415))?.steps.find(
-      ({ label }) => label === 'Chuyển body sang JSON',
+      ({ label }) => label === 'Switch the body to JSON',
     );
   };
   const sent = () => {

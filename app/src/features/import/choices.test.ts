@@ -124,7 +124,7 @@ test('nhập một thứ thì lời báo gọi tên nó', () => {
       notes: [],
       unlisted: 0,
     }),
-  ).toBe('2 collection, 1 globals');
+  ).toBe('2 collections, 1 global');
 });
 
 test('lời báo đếm WebSocket cùng với request', () => {
@@ -134,6 +134,6 @@ test('lời báo đếm WebSocket cùng với request', () => {
     name: `${at}`,
   }));
   expect(describeDone({ items, globals: 0, headerPresets: 0, notes: [], unlisted: 0 })).toBe(
-    '3 request',
+    '3 requests',
   );
 });

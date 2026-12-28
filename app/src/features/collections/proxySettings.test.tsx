@@ -26,10 +26,10 @@ function start(settings: Partial<SendSettings> = {}, levels: ParentLevel[] = [])
 it('mặc định theo cấp trên, chọn proxy riêng thì hiện chỗ ghi địa chỉ', async () => {
   const kept = start();
   const choice = screen.getByRole('combobox', { name: 'Proxy for requests inside' });
-  expect(choice).toHaveTextContent('Theo cài đặt của app');
+  expect(choice).toHaveTextContent('Use the app setting');
   await userEvent.click(choice);
   // The list opens on the next frame, which a busy machine delivers late.
-  await userEvent.click(await screen.findByRole('option', { name: 'Proxy riêng' }));
+  await userEvent.click(await screen.findByRole('option', { name: 'Own proxy' }));
   await userEvent.type(screen.getByRole('combobox', { name: 'Proxy URL' }), 'p.test:3128');
   expect(kept.settings.proxy).toEqual({ mode: 'custom', url: 'p.test:3128' });
 });
@@ -38,7 +38,7 @@ it('chọn thử cách khác rồi quay lại thì địa chỉ đã gõ còn ng
   const proxy = { mode: 'custom', url: 'p.test:3128', username: 'an' } as const;
   const kept = start({ proxy });
   const choice = screen.getByRole('combobox', { name: 'Proxy for requests inside' });
-  for (const name of ['Không dùng proxy', 'Theo cài đặt của app', 'Proxy riêng']) {
+  for (const name of ['No proxy', 'Use the app setting', 'Own proxy']) {
     await userEvent.click(choice);
     await userEvent.click(await screen.findByRole('option', { name }));
   }
@@ -48,7 +48,7 @@ it('chọn thử cách khác rồi quay lại thì địa chỉ đã gõ còn ng
 it('mật khẩu ghi thẳng thì nhắc cất vào biến bí mật, ghi bằng biến thì thôi', () => {
   start({ proxy: { mode: 'custom', url: 'p.test', username: 'an', password: 'abc' } });
   const warning = screen.getByRole('status');
-  expect(warning).toHaveTextContent('nằm in file của workspace');
+  expect(warning).toHaveTextContent('will be in the workspace files');
   expect(within(warning).getByRole('button', { name: 'Move to a secret variable' })).toBeEnabled();
 });
 

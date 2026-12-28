@@ -62,7 +62,7 @@ it('kể những nơi được đọc cookie không cần hỏi, và thu hồi �
   await userEvent.click(
     await screen.findByText('Scripts that can read cookies without asking (1)'),
   );
-  const revoke = 'Revoke access to ngan-hang.vn cookies for Orders';
+  const revoke = 'Revoke access to ngan-hang.vn cookies for Đơn hàng';
   await userEvent.click(screen.getByRole('button', { name: revoke }));
   expect(engine.paramsOf('cookies.revoke')).toEqual([{ owner: 'c1', host: 'ngan-hang.vn' }]);
   await waitFor(() => expect(screen.queryByText(/without asking/)).not.toBeInTheDocument());

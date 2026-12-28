@@ -140,7 +140,7 @@ describe('hộp tạo workspace', () => {
     const [asked] = engine.paramsOf('workspace.clone');
     const job = asked?.job ?? '';
     engine.emit({ type: 'cloneProgress', job, stage: 'receiving', percent: 40 });
-    expect(await screen.findByText('Downloading về 40%')).toBeInTheDocument();
+    expect(await screen.findByText('Downloading 40%')).toBeInTheDocument();
     engine.emit({ type: 'cloneProgress', job: 'lần khác', stage: 'receiving', percent: 90 });
     expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '40');
     await userEvent.click(screen.getByRole('button', { name: 'Stop' }));

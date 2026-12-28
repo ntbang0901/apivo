@@ -100,7 +100,7 @@ function Nothing() {
     >
       {t(
         'Connect HashiCorp Vault, AWS, 1Password or a command on this machine. Requests still say {place}; the value is fetched from the store when you send and is not kept on this machine.',
-        { place: '{{vault:tên}}' },
+        { place: '{{vault:name}}' },
       )}
     </EmptyState>
   );

@@ -253,7 +253,7 @@ test('lấy token từ response của request đăng nhập, và báo rõ khi ch
   await address(page).fill("{{host}}/books?t={{$response('Thêm sách', '$.id')}}");
   await page.keyboard.press('Enter');
   await expect(page.getByText("The request wasn't sent")).toBeVisible();
-  await expect(page.getByText(/Add a sách\.\*chưa/)).toBeVisible();
+  await expect(page.getByText(/Add a sách.*chưa/)).toBeVisible();
   await address(page).fill('{{host}}/books?h={{page | sha');
   await page.keyboard.press('End');
   await page.keyboard.type('256');

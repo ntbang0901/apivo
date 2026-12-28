@@ -29,7 +29,7 @@ function start() {
   };
 }
 
-const dialog = () => screen.findByRole('dialog', { name: 'Fill in for “Sign in”' });
+const dialog = () => screen.findByRole('dialog', { name: 'Fill in for “Đăng nhập”' });
 const gone = () => waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 
 it('request được gửi kèm hỏi thì hiện hộp, Enter là trả lời', async () => {

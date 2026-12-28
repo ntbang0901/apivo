@@ -53,7 +53,7 @@ describe('mục Lịch sử', () => {
   it('đọc đủ kết quả cho trình đọc màn hình, không chỉ bằng màu', async () => {
     open();
     expect(await row(/POST a\.test\/3, 503, Đơn hàng/)).toBeVisible();
-    expect(await row(/a\.test\/2, 200, .*Đã ghim/)).toBeVisible();
+    expect(await row(/a\.test\/2, 200, .*Pinned/)).toBeVisible();
     expect(await row(/a\.test\/1, không kết nối được/)).toHaveTextContent('Error');
   });
 
