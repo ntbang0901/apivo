@@ -151,6 +151,14 @@ function ValueInput({ variable, onDone, onLeave }: InputProps) {
       toastError(t('Chưa đọc được giá trị'), error);
     }
   };
+  const hide = () => {
+    setSeen(false);
+    // A masked multiline box is still read out by screen readers, so drop a value that was only
+    // looked at. Typed text has to stay.
+    if (text !== before) return;
+    setText(initial);
+    setBefore(initial);
+  };
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.nativeEvent.isComposing || event.key !== 'Escape') return;
     event.preventDefault();
@@ -187,7 +195,7 @@ function ValueInput({ variable, onDone, onLeave }: InputProps) {
           icon={seen ? EyeOff : Eye}
           size="sm"
           onPointerDown={(event) => event.preventDefault()}
-          onClick={() => (seen ? setSeen(false) : void reveal())}
+          onClick={() => (seen ? hide() : void reveal())}
         />
       )}
     </span>

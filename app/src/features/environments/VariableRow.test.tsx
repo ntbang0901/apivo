@@ -52,3 +52,27 @@ it('chỉ xem rồi đóng thì không cất lại gì', async () => {
   await userEvent.click(document.body);
   expect(engine.paramsOf('variables.set')).toEqual([]);
 });
+
+it('hiding a value that was only looked at takes it out of the box', async () => {
+  const engine = fakeEngine({ 'variables.reveal': () => PEM, 'variables.set': () => null });
+  fillWorld([]);
+  const variable = {
+    name: 'key',
+    scope: 'env',
+    origin: 'environment',
+    value: null,
+    secret: true,
+    empty: false,
+  } as unknown as VisibleVariable;
+  render(<VariableRow name="key" variable={variable} onCard={() => {}} />);
+  await userEvent.click(screen.getByRole('button', { name: /key/ }));
+  await userEvent.click(screen.getByRole('button', { name: 'Hiện giá trị' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Ẩn giá trị' }));
+  // A masked multiline box still reads out to a screen reader, so it must not hold the secret.
+  expect(screen.getByLabelText('Giá trị của key')).toHaveValue('');
+  await userEvent.click(screen.getByRole('button', { name: 'Hiện giá trị' }));
+  expect(screen.getByRole('textbox', { name: 'Giá trị của key' })).toHaveValue(PEM);
+  await userEvent.click(screen.getByRole('button', { name: 'Ẩn giá trị' }));
+  await userEvent.click(document.body);
+  expect(engine.paramsOf('variables.set')).toEqual([]);
+});
