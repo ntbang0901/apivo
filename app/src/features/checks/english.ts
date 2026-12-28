@@ -61,8 +61,8 @@ export const english = {
   'Dưới 500 ms': 'Under 500 ms',
   'Có trường…': 'Has a field…',
   'Chưa có kiểm tra nào': 'No checks yet',
-  'Mỗi dòng là một điều phải đúng sau khi nhận response. App, dòng lệnh và Postman đều chạy được, không phải viết JavaScript.':
-    'Each row is something that must be true once the response arrives. It runs in the app, the CLI and Postman, with no JavaScript to write.',
+  'Mỗi dòng là một điều phải đúng sau khi nhận response. App và dòng lệnh đều chạy được, không phải viết JavaScript.':
+    'Each row is something that must be true once the response arrives. It runs in the app and the CLI, with no JavaScript to write.',
   'Các dòng kiểm tra': 'Checks',
   'Đổi thành script…': 'Turn into a script…',
   'Đổi thành script': 'Turn into a script',

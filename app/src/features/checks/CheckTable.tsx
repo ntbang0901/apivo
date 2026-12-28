@@ -147,7 +147,7 @@ export function CheckTable({ id, rows, onChange, examples, variables, report }: 
           }
         >
           {t(
-            'Mỗi dòng là một điều phải đúng sau khi nhận response. App, dòng lệnh và Postman đều chạy được, không phải viết JavaScript.',
+            'Mỗi dòng là một điều phải đúng sau khi nhận response. App và dòng lệnh đều chạy được, không phải viết JavaScript.',
           )}
         </EmptyState>
       </div>
