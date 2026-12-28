@@ -1,4 +1,4 @@
-//! Gửi một request tới kho và ghi lại lượt gọi đó.
+//! Sends one request to a store and records the call.
 
 use std::time::{Duration, Instant};
 
@@ -9,25 +9,25 @@ use s1post_runner::Redactor;
 
 use crate::{Call, Sessions, Trouble, TroubleKind};
 
-/// Một lượt mạng tới kho, không theo cài đặt thời gian của request.
+/// One network call to a store, not following the request's timing settings.
 const PATIENCE: Duration = Duration::from_secs(20);
 const MOST: u64 = 2 * 1024 * 1024;
 
-/// Những gì cần để gọi tới một kết nối.
+/// What is needed to call a connection.
 pub(crate) struct Wire<'a> {
     pub client: Client,
     pub sessions: &'a dyn Sessions,
-    /// Tên kết nối, để ghi vào dòng console.
+    /// Connection name, for the console line.
     pub store: &'a str,
     pub verify_tls: bool,
 }
 
-/// Địa chỉ gốc của kho. Chỉ nhận `http`, `https`, không kèm tài khoản hay tham số.
+/// The store's base address. Only `http` and `https`, without credentials or parameters.
 pub(crate) fn base(address: &str) -> Result<WireUrl, Trouble> {
     let address = address.trim();
-    let wrong = |why: &str| Trouble::other(format!("địa chỉ kho \"{address}\" {why}"));
+    let wrong = |why: &str| Trouble::other(format!("store address \"{address}\" {why}"));
     if address.is_empty() {
-        return Err(Trouble::other("chưa điền địa chỉ của kho"));
+        return Err(Trouble::other("no store address yet"));
     }
     let typed = if address.contains("://") {
         address.to_owned()
@@ -36,12 +36,12 @@ pub(crate) fn base(address: &str) -> Result<WireUrl, Trouble> {
     };
     let url = UrlDef::parse(&typed)
         .to_wire(Encoding::Standard)
-        .map_err(|_| wrong("không đúng dạng"))?;
+        .map_err(|_| wrong("is not valid"))?;
     if !matches!(url.scheme.as_str(), "http" | "https") {
-        return Err(wrong("phải bắt đầu bằng http:// hoặc https://"));
+        return Err(wrong("must start with http:// or https://"));
     }
     if url.username.is_some() || url.query.is_some() {
-        return Err(wrong("không được kèm tài khoản hay tham số"));
+        return Err(wrong("must not include credentials or parameters"));
     }
     Ok(url)
 }
@@ -71,8 +71,8 @@ pub(crate) fn request(
 }
 
 impl Wire<'_> {
-    /// Gửi một lượt. `what` là chữ ghi ra console, không được chứa bí mật. `hidden` là những giá trị
-    /// phải che nếu server nhắc lại trong lời báo lỗi.
+    /// Sends one call. `what` is the text written to the console and must not hold secrets.
+    /// `hidden` lists values to mask if the server repeats them in an error.
     pub async fn send(
         &self,
         what: &str,
@@ -93,7 +93,7 @@ impl Wire<'_> {
         let outcome = match sent {
             Ok(Ok(exchange)) => Ok(exchange.response().clone()),
             Ok(Err(error)) => Err(error.error.to_string()),
-            Err(_) => Err(format!("quá {} giây không trả lời", PATIENCE.as_secs())),
+            Err(_) => Err(format!("no answer within {} seconds", PATIENCE.as_secs())),
         };
         let mut redactor = Redactor::new();
         for secret in hidden {
@@ -114,13 +114,16 @@ impl Wire<'_> {
             let reason = redactor.text(&reason).into_owned();
             Trouble::new(
                 TroubleKind::Unreachable,
-                format!("không liên lạc được {origin}: {reason}. Kiểm tra địa chỉ, mạng và VPN"),
+                format!(
+                    "could not reach {origin}: {reason}. Check the address, the network and \
+                    the VPN"
+                ),
             )
         })
     }
 }
 
-/// Lời server nói khi báo lỗi, rút gọn. Câu trả lời thành công thì không ghi gì.
+/// What the server says when it reports an error, shortened. A successful answer records nothing.
 pub(crate) fn said(response: &Response) -> Option<String> {
     if response.status < 300 {
         return None;

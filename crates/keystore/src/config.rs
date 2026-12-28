@@ -1,4 +1,4 @@
-//! Cấu hình của từng loại kho, phần không bí mật.
+//! Configuration of each kind of store, the non-secret part.
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -21,7 +21,7 @@ impl Kind {
         }
     }
 
-    /// Chỗ trong kho là cả dòng chữ, không tách `?` hay `#`.
+    /// The location in the store is the whole text, without splitting on `?` or `#`.
     pub fn takes_whole_line(self) -> bool {
         matches!(self, Self::OnePassword | Self::Command)
     }
@@ -46,7 +46,7 @@ impl Config {
         }
     }
 
-    /// Nơi nhận khóa đăng nhập. Đổi nơi này thì khóa cũ không được gửi theo.
+    /// Where the credentials are sent. Changing it means the old credentials do not follow.
     pub fn destination(&self) -> String {
         match self {
             Self::HashiCorp(vault) => vault.address.trim().trim_end_matches('/').to_owned(),
@@ -56,18 +56,19 @@ impl Config {
         }
     }
 
-    /// Phải chạy chương trình trên máy, nên bị cấm khi app không được chạy lệnh.
+    /// Needs to run a program on this machine, so it is blocked when the app may not run commands.
     pub fn runs_programs(&self) -> bool {
         matches!(self, Self::OnePassword(_) | Self::Command(_))
     }
 
-    /// Mỗi lượt lấy có thể hiện hộp xin phép của app khác, nên không dùng được khi không có ai.
+    /// Each fetch may bring up another app's permission prompt, so it cannot be used when nobody is
+    /// there.
     pub fn asks_on_screen(&self) -> bool {
         matches!(self, Self::OnePassword(one) if one.sign_in == OnePasswordSignIn::App)
     }
 }
 
-/// HashiCorp Vault, hoặc OpenBao vì cùng giao thức.
+/// HashiCorp Vault, or OpenBao since it speaks the same protocol.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", default)]
 pub struct HashiCorp {
@@ -77,7 +78,7 @@ pub struct HashiCorp {
     pub auth: VaultAuth,
 }
 
-/// Ô để trống là dùng mặc định của Vault.
+/// An empty box means Vault's default.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(
     tag = "method",
@@ -85,7 +86,7 @@ pub struct HashiCorp {
     rename_all_fields = "camelCase"
 )]
 pub enum VaultAuth {
-    /// Đăng nhập trên trình duyệt bằng OIDC do chính Vault đặt.
+    /// Browser sign-in with OIDC set up by Vault itself.
     Oidc {
         #[serde(default)]
         mount: String,
@@ -94,7 +95,7 @@ pub enum VaultAuth {
         #[serde(default)]
         redirect: String,
     },
-    /// Token gõ tay, hoặc đọc `~/.vault-token` lúc cần.
+    /// A typed token, or `~/.vault-token` read when needed.
     Token {
         #[serde(default)]
         from_file: bool,
@@ -111,7 +112,7 @@ pub enum VaultAuth {
         mount: String,
         username: String,
     },
-    /// ID token từ nhà cung cấp riêng, lấy bằng Authorization Code và PKCE.
+    /// An ID token from a separate provider, obtained with Authorization Code and PKCE.
     Jwt {
         issuer: String,
         client_id: String,
@@ -151,20 +152,20 @@ impl PasswordKind {
     }
 }
 
-/// AWS Secrets Manager và Parameter Store.
+/// AWS Secrets Manager and Parameter Store.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", default)]
 pub struct AwsStore {
     pub region: String,
     pub keys: AwsKeySource,
-    /// ARN hoặc số sê-ri của thiết bị MFA.
+    /// ARN or serial number of the MFA device.
     pub mfa_serial: String,
     pub role_arn: String,
-    /// Thay cho địa chỉ của AWS, ví dụ LocalStack hay VPC endpoint.
+    /// Replaces the AWS endpoint, for example LocalStack or a VPC endpoint.
     pub endpoint: String,
 }
 
-/// Khóa AWS lấy từ đâu.
+/// Where AWS keys come from.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(
     tag = "source",
@@ -172,12 +173,12 @@ pub struct AwsStore {
     rename_all_fields = "camelCase"
 )]
 pub enum AwsKeySource {
-    /// Một profile trong `~/.aws`, đọc lúc cần.
+    /// A profile in `~/.aws`, read when needed.
     Profile {
         #[serde(default)]
         profile: String,
     },
-    /// Secret access key và session token nằm trong khóa đăng nhập của kết nối.
+    /// The secret access key and session token are in the connection's credentials.
     Typed { access_key_id: String },
 }
 
@@ -193,24 +194,24 @@ impl Default for AwsKeySource {
 #[serde(rename_all = "camelCase", default)]
 pub struct OnePassword {
     pub sign_in: OnePasswordSignIn,
-    /// Địa chỉ hoặc ID tài khoản, khi máy có nhiều tài khoản.
+    /// Account URL or ID, when the machine has several accounts.
     pub account: String,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub enum OnePasswordSignIn {
-    /// App 1Password đang mở trên máy, nó tự hỏi vân tay.
+    /// The 1Password app running on this machine; it asks for the fingerprint itself.
     #[default]
     App,
     ServiceAccount,
 }
 
-/// Một lệnh do người dùng gõ, có chỗ `{name}`.
+/// A command typed by the user, with a `{name}` placeholder.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", default)]
 pub struct CommandStore {
     pub line: String,
-    /// Lệnh in JSON thì lấy trường này. Trống là lấy cả chữ in ra.
+    /// Take this field when the command prints JSON. Empty takes everything printed.
     pub field: String,
 }

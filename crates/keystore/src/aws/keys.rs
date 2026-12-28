@@ -1,4 +1,4 @@
-//! Khóa AWS đi từ đâu tới lượt gọi: khóa của kết nối hay profile, rồi MFA, rồi role.
+//! How AWS keys get to a call: the connection's or the profile's key, then MFA, then the role.
 
 use std::collections::HashMap;
 
@@ -12,9 +12,9 @@ use crate::{
     wire::said,
 };
 
-/// Khóa sắp hết hạn trong chừng này thì xin lại.
+/// A key that expires within this is requested again.
 const MARGIN: i64 = 60_000;
-/// `sts:GetSessionToken` cho tối đa 36 giờ, 8 giờ là đủ một ngày làm việc.
+/// `sts:GetSessionToken` allows at most 36 hours; 8 hours covers a working day.
 const MFA_SECONDS: &str = "28800";
 const ROLE_SECONDS: &str = "3600";
 
@@ -59,15 +59,13 @@ impl Aws<'_> {
         }
     }
 
-    /// Khóa gõ tay hoặc của profile, trước MFA và role.
+    /// The typed or profile key, before MFA and role.
     async fn base_keys(&self) -> Result<Keys, Trouble> {
         match &self.config.keys {
             AwsKeySource::Typed { access_key_id } => {
                 let secret = self.store.credentials.get(SECRET_ACCESS_KEY);
                 let (false, Some(secret)) = (access_key_id.trim().is_empty(), secret) else {
-                    return Err(Trouble::other(
-                        "chưa điền access key ID và secret access key",
-                    ));
+                    return Err(Trouble::other("no access key ID and secret access key yet"));
                 };
                 Ok(Keys {
                     access_key: access_key_id.trim().to_owned(),
@@ -81,7 +79,7 @@ impl Aws<'_> {
                     .keeper
                     .aws
                     .as_ref()
-                    .ok_or_else(|| Trouble::other("không tìm thấy thư mục ~/.aws"))?;
+                    .ok_or_else(|| Trouble::other("the ~/.aws folder was not found"))?;
                 let login = load_aws_profile(directory, profile)
                     .map_err(|error| Trouble::other(error.to_string()))?;
                 match login {
@@ -97,7 +95,7 @@ impl Aws<'_> {
         }
     }
 
-    /// Khóa để ký lượt gọi tới kho.
+    /// The key that signs calls to the store.
     pub(super) async fn working(&self) -> Result<Keys, Trouble> {
         let gate = self.keeper.login_lock(&self.store.id);
         let _gate = gate.lock().await;
@@ -116,7 +114,13 @@ impl Aws<'_> {
             let session = session.filter(|session| session.more["kind"] == "mfa" && alive(session));
             session
                 .and_then(|session| keys_of(&session, self.profile_region()))
-                .ok_or_else(|| Trouble::new(TroubleKind::Code, "cần mã 6 số của thiết bị MFA"))?
+                .ok_or_else(|| {
+                    Trouble::new(
+                        TroubleKind::Code,
+                        "enter the 6-digit code from the \
+                    MFA device",
+                    )
+                })?
         } else {
             self.base_keys().await?
         };
@@ -137,11 +141,15 @@ impl Aws<'_> {
         Ok(assumed)
     }
 
-    /// Đổi khóa dài hạn cùng mã MFA lấy phiên tạm, rồi giữ phiên đó.
+    /// Exchanges the long-term key and an MFA code for a temporary session, then keeps that
+    /// session.
     pub(crate) async fn enter_code(&self, code: &str) -> Result<(), Trouble> {
         let code = code.trim();
         if code.len() != 6 || !code.chars().all(|digit| digit.is_ascii_digit()) {
-            return Err(Trouble::new(TroubleKind::Code, "mã MFA gồm đúng 6 chữ số"));
+            return Err(Trouble::new(
+                TroubleKind::Code,
+                "an MFA code is exactly 6 digits",
+            ));
         }
         let keys = self.base_keys().await?;
         let form = [
@@ -159,7 +167,8 @@ impl Aws<'_> {
         Ok(())
     }
 
-    /// Bỏ khóa tạm đang giữ. `expired` thì bỏ cả phiên MFA, để hỏi mã mới.
+    /// Drops the temporary key being held. With `expired`, drops the MFA session too, so a new code
+    /// is asked for.
     pub(super) fn drop_keys(&self, expired: bool) {
         crate::keeper::lock(&self.keeper.temporary).remove(&self.store.id);
         if expired && self.uses_mfa() {
@@ -167,7 +176,7 @@ impl Aws<'_> {
         }
     }
 
-    /// Một lượt gọi STS. Trả về chữ của các thẻ trong câu trả lời XML.
+    /// One STS call. Returns the text of the tags in the XML answer.
     pub(super) async fn sts(
         &self,
         keys: &Keys,
@@ -195,18 +204,18 @@ impl Aws<'_> {
                 if message.contains("MultiFactorAuthentication") {
                     return Err(Trouble::new(
                         TroubleKind::Code,
-                        "AWS không nhận mã MFA này. Đợi mã mới rồi gõ lại",
+                        "AWS did not accept this MFA code. Wait for a new code and type it again",
                     ));
                 }
                 let mut trouble = self.refused(&answer, &region);
                 if trouble.kind == TroubleKind::Other || action == "AssumeRole" {
-                    trouble.message = format!("AWS không cho {action}: {message}");
+                    trouble.message = format!("AWS refused {action}: {message}");
                 }
                 return Err(trouble);
             }
             let why = said(&answer).unwrap_or_default();
             return Err(Trouble::other(format!(
-                "AWS trả mã {} {why}",
+                "AWS returned status {} {why}",
                 answer.status
             )));
         }
@@ -250,7 +259,7 @@ fn credentials(
         fields
             .get(name)
             .cloned()
-            .ok_or_else(|| Trouble::other("AWS trả lời thiếu khóa tạm"))
+            .ok_or_else(|| Trouble::other("the AWS answer has no temporary key"))
     };
     let keys = Keys {
         access_key: get("AccessKeyId")?,
@@ -264,7 +273,7 @@ fn credentials(
     Ok((keys, until))
 }
 
-/// Chữ trong từng thẻ lá. Câu trả lời của STS không có hai thẻ cùng tên mang nghĩa khác nhau.
+/// The text of each leaf tag. No STS answer has two tags of the same name with different meanings.
 pub(super) fn xml(body: &[u8]) -> HashMap<String, String> {
     let text = String::from_utf8_lossy(body);
     let mut reader = Reader::from_str(&text);

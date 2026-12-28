@@ -1,4 +1,4 @@
-//! Chỗ trong kho viết thành một dòng chữ: `đường/dẫn[?version=…][#trường]`.
+//! A location in a store written as one line of text: `path/to[?version=…][#field]`.
 
 use std::fmt;
 
@@ -8,9 +8,9 @@ use crate::Kind;
 pub struct Place {
     pub path: String,
     pub version: Option<String>,
-    /// Không mở đầu bằng `/` là tên khóa, mở đầu bằng `/` là JSON Pointer.
+    /// A name without a leading `/` is a key; with a leading `/` it is a JSON Pointer.
     pub field: Option<String>,
-    /// Đường dẫn là cả dòng chữ, không có gì phải mã hóa.
+    /// The path is the whole line, with nothing to encode.
     whole: bool,
 }
 
@@ -18,7 +18,7 @@ impl Place {
     pub fn read(kind: Kind, text: &str) -> Result<Self, String> {
         let text = text.trim();
         if text.is_empty() {
-            return Err("chưa ghi chỗ lấy trong kho".into());
+            return Err("no location in the store yet".into());
         }
         if kind.takes_whole_line() {
             return Ok(Self {
@@ -42,15 +42,15 @@ impl Place {
                 Some(version) if !version.is_empty() => Some(version.to_owned()),
                 _ => {
                     return Err(format!(
-                        "sau dấu ? chỉ viết được version=…, không phải \"{query}\". Đường dẫn có dấu ? \
-                         thì viết %3F"
+                        "only version=… can follow ?, not \"{query}\". For a path that contains \
+                            ?, write %3F"
                     ));
                 }
             },
         };
         let path = unescape(path);
         if path.is_empty() {
-            return Err("chưa ghi đường dẫn trước dấu # hay ?".into());
+            return Err("no path before # or ?".into());
         }
         Ok(Self {
             path,
@@ -60,7 +60,7 @@ impl Place {
         })
     }
 
-    /// Cùng chỗ đó, với đường dẫn ghi đủ.
+    /// The same location, with the full path.
     pub(crate) fn with_path(&self, path: String) -> Self {
         Self {
             path,
@@ -69,7 +69,8 @@ impl Place {
     }
 
     pub fn with_field(&self, name: &str) -> Self {
-        // Tên mở đầu bằng `/` viết thẳng ra sẽ bị đọc thành JSON Pointer, tên rỗng thì như không ghi trường.
+        // A name starting with `/` written as is would be read as a JSON Pointer, and an empty name
+        // would look like no field at all.
         let field = match name.is_empty() || name.starts_with('/') {
             true => format!("/{}", name.replace('~', "~0").replace('/', "~1")),
             false => name.to_owned(),
@@ -80,7 +81,8 @@ impl Place {
         }
     }
 
-    /// Phần chỉ ra tài liệu, không kèm trường. Các trường của một tài liệu dùng chung một lượt lấy.
+    /// The part that points to the document, without the field. Fields of one document share one
+    /// fetch.
     pub fn document_only(&self) -> Self {
         Self {
             field: None,
@@ -105,14 +107,14 @@ impl fmt::Display for Place {
     }
 }
 
-/// Đường dẫn đưa vào chỗ lấy thì `%`, `?`, `#` phải viết thành mã.
+/// A path placed into a location needs `%`, `?` and `#` written as codes.
 pub(crate) fn escape(path: &str) -> String {
     path.replace('%', "%25")
         .replace('?', "%3F")
         .replace('#', "%23")
 }
 
-/// Chỉ ba mã app tự viết ra. `%` đứng một mình được giữ nguyên.
+/// Only the three codes the app writes itself. A lone `%` is left alone.
 pub(crate) fn unescape(path: &str) -> String {
     let mut out = String::with_capacity(path.len());
     let mut rest = path;
@@ -163,7 +165,7 @@ mod tests {
         assert_eq!(
             read("a").with_field("/x~y").to_string(),
             "a#/~1x~0y",
-            "tên trường mở đầu bằng / không bị hiểu là JSON Pointer"
+            "a field name starting with / is not read as a JSON Pointer"
         );
         assert_eq!(read("a").with_field("").to_string(), "a#/");
     }

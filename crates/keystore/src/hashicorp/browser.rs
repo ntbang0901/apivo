@@ -1,4 +1,4 @@
-//! Đăng nhập trên trình duyệt: OIDC do Vault đặt, hoặc ID token từ nhà cung cấp riêng.
+//! Browser sign-in: Vault's own OIDC, or an ID token from a separate provider.
 
 use std::collections::HashMap;
 
@@ -34,7 +34,8 @@ impl Pending {
         match self {
             Self::Oidc { state, .. } => {
                 (query_of(returned).get("state") != Some(state)).then(|| {
-                    "từ chối câu trả lời vì state không khớp: nó thuộc về một lần đăng nhập khác"
+                    "rejected the answer because the state does not match: it belongs to another \
+                        sign-in"
                         .into()
                 })
             }
@@ -46,7 +47,7 @@ impl Pending {
     }
 }
 
-/// `url` có thể chỉ là đường dẫn: trình duyệt đưa về địa chỉ không có tên máy.
+/// `url` may be only a path: the browser is sent back to an address without a host name.
 fn query_of(url: &str) -> HashMap<String, String> {
     let query = url.split_once('?').map_or("", |(_, query)| query);
     let query = query.split('#').next().unwrap_or_default();
@@ -84,15 +85,17 @@ impl Vault<'_> {
                         .map(|text| format!(" ({text})"))
                         .unwrap_or_default();
                     return Err(Trouble::other(format!(
-                        "Vault không đưa trang đăng nhập{why}. Thường là role chưa cho phép địa chỉ \
-                         {redirect_uri}: nhờ người quản lý thêm vào allowed_redirect_uris"
+                        "Vault did not return a sign-in page{why}. Usually the role does not \
+                            allow {redirect_uri} yet: ask its administrator to add it to \
+                            allowed_redirect_uris"
                     )));
                 }
                 let query = query_of(url);
                 let get = |name: &str| query.get(name).cloned().unwrap_or_default();
                 if get("state").is_empty() {
                     return Err(Trouble::other(
-                        "trang đăng nhập Vault đưa ra thiếu state nên app không nhận được câu trả lời",
+                        "the sign-in page from Vault has no state, so the app cannot receive the \
+                            answer",
                     ));
                 }
                 Ok(Browser {
@@ -129,7 +132,7 @@ impl Vault<'_> {
                     .with("client_authentication", "body");
                 let config = OAuth::read(&auth)
                     .map_err(failed)?
-                    .ok_or_else(|| Trouble::other("thiếu cấu hình đăng nhập"))?;
+                    .ok_or_else(|| Trouble::other("the sign-in configuration is missing"))?;
                 let authorization =
                     Authorization::new(&config, redirect_uri.clone()).map_err(failed)?;
                 let mount = match mount.trim().trim_matches('/') {
@@ -148,7 +151,7 @@ impl Vault<'_> {
                 })
             }
             _ => Err(Trouble::other(
-                "kết nối này không đăng nhập bằng trình duyệt",
+                "this connection does not sign in through the browser",
             )),
         }
     }
@@ -160,7 +163,8 @@ impl Vault<'_> {
         Provider::read(&answer).map_err(failed)
     }
 
-    /// Nhà cung cấp không phải Vault nên luôn kiểm chứng chỉ, dù kết nối đã bỏ kiểm.
+    /// The provider is not Vault, so its certificate is always checked, even when the connection
+    /// skips checking.
     fn provider_wire(&self) -> Wire<'_> {
         let mut wire = self.keeper.wire(self.store, self.sessions);
         wire.verify_tls = true;
@@ -183,7 +187,7 @@ impl Vault<'_> {
                 let got = |name: &str| query.get(name).map(String::as_str).unwrap_or_default();
                 if !got("error").is_empty() {
                     return Err(Trouble::other(format!(
-                        "nhà cung cấp không cho đăng nhập: {} {}",
+                        "the provider refused the sign-in: {} {}",
                         got("error"),
                         got("error_description")
                     )));
@@ -225,7 +229,7 @@ impl Vault<'_> {
                 };
                 let Some(id) = token.id else {
                     return Err(Trouble::other(
-                        "nhà cung cấp không trả ID token. Kiểm tra lại scope và client",
+                        "the provider returned no ID token. Check the scope and the client",
                     ));
                 };
                 let mut body = json!({ "jwt": id });

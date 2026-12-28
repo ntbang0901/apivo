@@ -1,4 +1,4 @@
-//! AWS Secrets Manager và Parameter Store, ký bằng phần ký SigV4 có sẵn.
+//! AWS Secrets Manager and Parameter Store, signed with the existing SigV4 signer.
 
 mod keys;
 mod sso;
@@ -27,13 +27,13 @@ pub(crate) fn is_sso(keeper: &Keeper, profile: &str) -> bool {
     matches!(login, Some(Ok(s1post_auth::AwsLogin::Sso(_))))
 }
 
-/// Khóa để ký một lượt gọi.
+/// The key that signs one call.
 #[derive(Clone)]
 pub(crate) struct Keys {
     access_key: String,
     secret_key: String,
     session_token: Option<String>,
-    /// Vùng ghi trong profile.
+    /// Region written in the profile.
     region: Option<String>,
 }
 
@@ -61,18 +61,19 @@ impl<'a> Aws<'a> {
         }
     }
 
-    /// Vùng trong ARN thắng vùng của kết nối, rồi mới tới vùng của profile.
+    /// The region in the ARN beats the connection's region, which beats the profile's.
     fn region(&self, arn: Option<&str>, keys: &Keys) -> Result<String, Trouble> {
         let from_arn = arn.and_then(arn_region);
         let own = Some(self.config.region.trim()).filter(|region| !region.is_empty());
         let region = from_arn
             .or(own)
             .or(keys.region.as_deref())
-            .ok_or_else(|| Trouble::other("chưa điền vùng AWS của kết nối"))?;
+            .ok_or_else(|| Trouble::other("the connection has no AWS region yet"))?;
         let is_name = |letter: char| letter.is_ascii_alphanumeric() || letter == '-';
-        // Tên vùng nằm trong tên miền, nên chữ lạ sẽ đưa khóa tới nơi khác.
+        // The region name is part of the host name, so odd characters would send the key somewhere
+        // else.
         if !region.chars().all(is_name) {
-            return Err(Trouble::other(format!("vùng AWS viết sai: \"{region}\"")));
+            return Err(Trouble::other(format!("invalid AWS region: \"{region}\"")));
         }
         Ok(region.to_owned())
     }
@@ -110,11 +111,11 @@ impl<'a> Aws<'a> {
         };
         Signer::new(&auth)
             .and_then(|mut signer| signer.sign(&mut ask, &context))
-            .map_err(|error| Trouble::other(format!("không ký được lượt gọi AWS: {error}")))?;
+            .map_err(|error| Trouble::other(format!("could not sign the AWS call: {error}")))?;
         Ok(ask)
     }
 
-    /// Một lượt gọi kiểu JSON của Secrets Manager hay Parameter Store.
+    /// One JSON-style call to Secrets Manager or Parameter Store.
     async fn json(
         &self,
         service: &str,
@@ -139,7 +140,7 @@ impl<'a> Aws<'a> {
             return Err(self.refused(&answer, &region));
         }
         serde_json::from_slice(&answer.body).map_err(|_| {
-            Trouble::other("AWS trả lời không phải JSON. Kiểm tra địa chỉ riêng của kết nối")
+            Trouble::other("the AWS answer is not JSON. Check the connection's custom endpoint")
         })
     }
 
@@ -176,44 +177,45 @@ impl<'a> Aws<'a> {
                 None => binary(&answer["SecretBinary"])?,
             }
         };
-        let value = value.ok_or_else(|| Trouble::missing("secret này không có giá trị"))?;
+        let value = value.ok_or_else(|| Trouble::missing("this secret has no value"))?;
         Ok(Fetched::plain(Value::String(value)))
     }
 
-    /// Vì sao AWS từ chối, theo tên lỗi trong câu trả lời.
+    /// Why AWS refused, by the error name in the answer.
     fn refused(&self, answer: &Response, region: &str) -> Trouble {
         let text = said(answer).unwrap_or_default();
         let name = error_name(answer);
         match name.as_str() {
             "ResourceNotFoundException" | "ParameterNotFound" | "ParameterVersionNotFound" => {
                 Trouble::missing(format!(
-                    "không có secret này ở vùng {region}. Kiểm lại vùng và tên"
+                    "no such secret in region {region}. Check the region and the name"
                 ))
             }
             "AccessDeniedException" | "AccessDenied" => Trouble::new(
                 TroubleKind::Denied,
                 format!(
-                    "thiếu quyền secretsmanager:GetSecretValue (hoặc ssm:GetParameter), và kms:Decrypt \
-                     nếu dùng khóa riêng: {text}"
+                    "missing the secretsmanager:GetSecretValue (or ssm:GetParameter) permission, \
+                        or kms:Decrypt if it uses a custom key: {text}"
                 ),
             ),
             "UnrecognizedClientException"
             | "InvalidClientTokenId"
             | "ExpiredTokenException"
             | "ExpiredToken" => {
-                // Khóa tạm đã hết: lần sau xin lại.
+                // The temporary key has run out: request a new one next time.
                 self.drop_keys(name.starts_with("Expired"));
-                Trouble::new(TroubleKind::Denied, "khóa AWS sai hoặc đã hết hạn")
+                Trouble::new(TroubleKind::Denied, "the AWS key is wrong or has expired")
             }
             "InvalidSignatureException" | "SignatureDoesNotMatch" => Trouble::new(
                 TroubleKind::Denied,
-                "AWS không nhận chữ ký: secret access key sai, hoặc đồng hồ máy lệch",
+                "AWS rejected the signature: the secret access key is wrong, or this machine's \
+                    clock is off",
             ),
-            _ => Trouble::other(format!("AWS trả mã {}: {text}", answer.status)),
+            _ => Trouble::other(format!("AWS returned status {}: {text}", answer.status)),
         }
     }
 
-    /// `at` trống là các secret của Secrets Manager, `ssm:` là Parameter Store.
+    /// An empty `at` lists Secrets Manager secrets; `ssm:` is Parameter Store.
     pub async fn browse(
         &self,
         at: &str,
@@ -270,7 +272,7 @@ impl<'a> Aws<'a> {
             Err(trouble) if matches!(trouble.kind, TroubleKind::SignIn | TroubleKind::Code) => {
                 return Ok(Reach {
                     signed_in: false,
-                    detail: "Chưa đăng nhập".into(),
+                    detail: "Not signed in".into(),
                 });
             }
             Err(trouble) => return Err(trouble),
@@ -279,7 +281,7 @@ impl<'a> Aws<'a> {
         let arn = who.get("Arn").map(String::as_str).unwrap_or_default();
         Ok(Reach {
             signed_in: true,
-            detail: format!("Liên lạc được, khóa là của {arn}"),
+            detail: format!("Connected, the key belongs to {arn}"),
         })
     }
 }
@@ -292,7 +294,7 @@ fn hidden(keys: &Keys) -> Vec<&str> {
         .collect()
 }
 
-/// Tên lỗi, ở câu trả lời JSON hay XML.
+/// The error name, in a JSON or XML answer.
 fn error_name(answer: &Response) -> String {
     let body: Value = serde_json::from_slice(&answer.body).unwrap_or_default();
     match body["__type"].as_str() {
@@ -323,7 +325,7 @@ fn binary(value: &Value) -> Result<Option<String>, Trouble> {
         .and_then(|bytes| String::from_utf8(bytes).ok())
         .map(Some)
         .ok_or_else(|| {
-            Trouble::other("secret này là dữ liệu nhị phân, không đặt vào request dạng chữ được")
+            Trouble::other("this secret is binary data and cannot go into a text request")
         })
 }
 

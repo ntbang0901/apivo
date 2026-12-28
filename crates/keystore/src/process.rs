@@ -1,4 +1,4 @@
-//! Chạy chương trình của kho: không qua shell, không có stdin, bị bỏ là chết theo.
+//! Running a store's program: no shell, no stdin, and killed when dropped.
 
 use std::{
     env,
@@ -15,21 +15,21 @@ use tokio::{
 
 use crate::{Call, Keeper, Sessions, Store, Trouble, TroubleKind};
 
-/// Người dùng có thể đang phải bấm vân tay.
+/// The user may be busy touching a fingerprint reader.
 const PATIENCE: Duration = Duration::from_secs(90);
 const MOST_OUT: usize = 1024 * 1024;
 const MOST_ERR: usize = 16 * 1024;
 const SHOWN: usize = 300;
 
-/// Những biến mà chương trình con không được thừa hưởng: mật khẩu két, và cấu hình Connect vốn thắng
-/// service account của kết nối.
+/// Variables a child process must not inherit: the vault password, and the Connect configuration,
+/// which would beat the connection's service account.
 const WITHHELD: [&str; 3] = [
     "S1POST_VAULT_PASSWORD",
     "OP_CONNECT_HOST",
     "OP_CONNECT_TOKEN",
 ];
 
-/// Đường dẫn đủ của chương trình, khi tìm thấy trong `path`.
+/// Full path of the program, when found in `path`.
 pub fn locate(name: &str, path: &[PathBuf]) -> Option<PathBuf> {
     let runs = |file: &Path| {
         #[cfg(unix)]
@@ -57,7 +57,7 @@ pub fn locate(name: &str, path: &[PathBuf]) -> Option<PathBuf> {
 pub(crate) struct Output {
     pub code: Option<i32>,
     pub stdout: Vec<u8>,
-    /// Đã che mọi khóa đăng nhập của kết nối, và rút ngắn.
+    /// Every credential of the connection is masked, and the text is shortened.
     pub stderr: String,
 }
 
@@ -65,14 +65,15 @@ pub(crate) struct Run<'a> {
     pub program: &'a str,
     pub args: &'a [String],
     pub env: &'a [(&'a str, &'a str)],
-    /// Biến phải bỏ khỏi môi trường.
+    /// Variables to remove from the environment.
     pub without: &'a [&'a str],
-    /// Chữ ghi ra console.
+    /// Text written to the console.
     pub what: String,
 }
 
 impl Keeper {
-    /// Chương trình ở đâu. Chưa thấy thì hỏi lại đường tìm một lần, vì người dùng có thể vừa cài.
+    /// Where the program is. If not found yet, search the path once more, since the user may have
+    /// just installed it.
     pub(crate) async fn find(&self, name: &str) -> Result<(PathBuf, Vec<PathBuf>), Trouble> {
         let search = self.search_path.clone();
         let wanted = name.to_owned();
@@ -88,7 +89,7 @@ impl Keeper {
         found.ok_or_else(|| {
             Trouble::new(
                 TroubleKind::NoTool,
-                format!("không tìm thấy lệnh \"{name}\" trên máy này"),
+                format!("the command \"{name}\" was not found on this machine"),
             )
         })
     }
@@ -122,9 +123,10 @@ impl Keeper {
             redactor.hide_encoded(secret);
         }
         let outcome = match outcome {
-            // Giá trị bị cắt là giá trị sai, gửi đi thì chỉ thấy server từ chối.
+            // A truncated value is a wrong value, and sending it only gets a refusal from the
+            // server.
             Ok(Ok((_, stdout, _))) if stdout.len() >= MOST_OUT => Err(Trouble::other(format!(
-                "lệnh \"{}\" in ra hơn 1 MB nên đã bị dừng",
+                "the command \"{}\" printed more than 1 MB and was stopped",
                 run.program
             ))),
             Ok(Ok((code, stdout, stderr))) => {
@@ -137,11 +139,11 @@ impl Keeper {
                 })
             }
             Ok(Err(error)) => Err(Trouble::other(format!(
-                "không chạy được {}: {error}",
+                "could not run {}: {error}",
                 program.display()
             ))),
             Err(_) => Err(Trouble::other(format!(
-                "lệnh \"{}\" chạy quá {} giây nên đã bị dừng",
+                "the command \"{}\" ran for more than {} seconds and was stopped",
                 run.program,
                 PATIENCE.as_secs()
             ))),
@@ -164,11 +166,12 @@ impl Keeper {
     }
 }
 
-/// Mã thoát, stdout tới 1 MB, và phần đầu của stderr. Lệnh in mãi thì bị dừng khi đã đủ 1 MB.
+/// Exit code, stdout up to 1 MB, and the start of stderr. A command that never stops printing is
+/// stopped once it reaches 1 MB.
 async fn collect(mut command: Command) -> std::io::Result<(Option<i32>, Vec<u8>, Vec<u8>)> {
     let mut child = command.spawn()?;
     let (Some(mut out), Some(mut err)) = (child.stdout.take(), child.stderr.take()) else {
-        return Err(std::io::Error::other("không mở được đầu ra của lệnh"));
+        return Err(std::io::Error::other("could not open the command's output"));
     };
     let mut stdout = vec![];
     let mut stderr = vec![];
@@ -181,7 +184,7 @@ async fn collect(mut command: Command) -> std::io::Result<(Option<i32>, Vec<u8>,
         let all_err = keep_first(&mut err, &mut stderr);
         tokio::pin!(all_out, all_err);
         let mut err_done = false;
-        // Đọc cả hai cùng lúc, không thì lệnh đứng lại vì ống còn lại đầy.
+        // Read both at once, or the command stalls on whichever pipe is full.
         loop {
             tokio::select! {
                 full = &mut all_out => {

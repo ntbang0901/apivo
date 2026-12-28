@@ -1,56 +1,58 @@
-//! Những lần đăng nhập cần người: trên trình duyệt, bằng mã thiết bị, hay gõ mã và mật khẩu.
+//! Sign-ins that need a person: in the browser, with a device code, or by typing a code or
+//! password.
 
 use serde::{Deserialize, Serialize};
 
 use crate::{AwsKeySource, Config, Keeper, Sessions, Store, Trouble, VaultAuth, aws, hashicorp};
 
-/// Người dùng phải làm gì để đăng nhập một kết nối.
+/// What the user has to do to sign a connection in.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, ts_rs::TS)]
 #[serde(rename_all = "camelCase")]
 pub enum Step {
-    /// Đăng nhập trên trình duyệt, app nghe câu trả lời.
+    /// Sign in through the browser; the app listens for the answer.
     Browser,
-    /// Xác nhận một mã ngắn trên trang của AWS.
+    /// Confirm a short code on the AWS page.
     Device,
-    /// Gõ mã 6 số của thiết bị MFA.
+    /// Type the 6-digit code of the MFA device.
     Code,
     Password,
-    /// Dán token mới.
+    /// Paste a new token.
     Token,
-    /// Dán Secret ID mới của AppRole.
+    /// Paste a new AppRole Secret ID.
     SecretId,
 }
 
-/// Một lần đăng nhập trên trình duyệt đang chờ.
+/// A browser sign-in that is waiting.
 pub struct Browser {
-    /// Địa chỉ mở trên trình duyệt.
+    /// Address to open in the browser.
     pub url: String,
     pub redirect_uri: String,
     pub(crate) pending: hashicorp::Pending,
 }
 
 impl Browser {
-    /// Vì sao địa chỉ trình duyệt đưa về không thuộc lần đăng nhập này. Trang lạ cũng gọi được địa chỉ
-    /// callback, nên câu trả lời như vậy bị bỏ qua chứ không làm hỏng lần đang chờ.
+    /// Why the address the browser came back with does not belong to this sign-in. A foreign page
+    /// can also call the callback address, so such an answer is ignored and does not break the
+    /// pending sign-in.
     pub fn stray(&self, returned: &str) -> Option<String> {
         self.pending.stray(returned)
     }
 }
 
-/// Một lần đăng nhập bằng mã thiết bị đang chờ.
+/// A device code sign-in that is waiting.
 pub struct Device {
-    /// Trang đã điền sẵn mã khi nhà cung cấp cho.
+    /// A page with the code already filled in, when the provider gives one.
     pub url: String,
     pub code: String,
-    /// Mili giây từ 1970.
+    /// Milliseconds since 1970.
     pub until: i64,
-    /// Số giây giữa hai lần hỏi.
+    /// Seconds between two checks.
     pub interval: u64,
     pub(crate) pending: aws::Pending,
 }
 
 impl Keeper {
-    /// Đăng nhập kết nối này bằng cách nào. `None` khi không có gì để đăng nhập.
+    /// How to sign this connection in. `None` when there is nothing to sign in to.
     pub fn step(&self, store: &Store) -> Option<Step> {
         match &store.config {
             Config::HashiCorp(vault) => match vault.auth {
@@ -58,7 +60,7 @@ impl Keeper {
                 VaultAuth::Password { .. } => Some(Step::Password),
                 VaultAuth::AppRole { .. } => Some(Step::SecretId),
                 VaultAuth::Token { from_file: false } => Some(Step::Token),
-                // Token của lệnh `vault` thì chỉ lệnh đó thay được.
+                // A token from the `vault` command can only be replaced by that command.
                 VaultAuth::Token { from_file: true } => None,
             },
             Config::Aws(config) => {
@@ -76,15 +78,15 @@ impl Keeper {
         }
     }
 
-    /// Địa chỉ callback người dùng đặt cho kết nối này. Trống là để app chọn.
+    /// The callback address the user set for this connection. Empty lets the app choose.
     pub fn redirect(store: &Store) -> Option<String> {
         let Config::HashiCorp(vault) = &store.config else {
             return None;
         };
         match &vault.auth {
             VaultAuth::Oidc { redirect, .. } => Some(match redirect.trim() {
-                // Đúng địa chỉ mà lệnh `vault login` dùng, nên nơi nào cho dùng lệnh đó thì không
-                // phải khai thêm gì.
+                // The very address `vault login` uses, so wherever that command is allowed nothing
+                // extra has to be registered.
                 "" => "http://localhost:8250/oidc/callback".to_owned(),
                 own => own.to_owned(),
             }),
@@ -102,13 +104,15 @@ impl Keeper {
         sessions: &dyn Sessions,
     ) -> Result<Browser, Trouble> {
         let Config::HashiCorp(config) = &store.config else {
-            return Err(Trouble::other("kho này không đăng nhập bằng trình duyệt"));
+            return Err(Trouble::other(
+                "this store does not sign in through the browser",
+            ));
         };
         let vault = hashicorp::Vault::new(self, store, config, sessions)?;
         vault.begin_browser(redirect_uri).await
     }
 
-    /// `returned` là địa chỉ trình duyệt được đưa về.
+    /// `returned` is the address the browser was sent to.
     pub async fn finish_browser(
         &self,
         store: &Store,
@@ -117,7 +121,9 @@ impl Keeper {
         sessions: &dyn Sessions,
     ) -> Result<(), Trouble> {
         let Config::HashiCorp(config) = &store.config else {
-            return Err(Trouble::other("kho này không đăng nhập bằng trình duyệt"));
+            return Err(Trouble::other(
+                "this store does not sign in through the browser",
+            ));
         };
         if let Some(reason) = browser.stray(returned) {
             return Err(Trouble::other(reason));
@@ -134,14 +140,17 @@ impl Keeper {
         sessions: &dyn Sessions,
     ) -> Result<Device, Trouble> {
         let Config::Aws(config) = &store.config else {
-            return Err(Trouble::other("kho này không đăng nhập bằng mã thiết bị"));
+            return Err(Trouble::other(
+                "this store does not sign in with a device code",
+            ));
         };
         aws::Aws::new(self, store, config, sessions)
             .begin_device()
             .await
     }
 
-    /// Hỏi một lần xem người dùng đã xác nhận chưa. `Some` là số giây nữa hỏi lại.
+    /// Checks once whether the user has confirmed. `Some` is the number of seconds until the next
+    /// check.
     pub async fn poll_device(
         &self,
         store: &Store,
@@ -149,7 +158,9 @@ impl Keeper {
         sessions: &dyn Sessions,
     ) -> Result<Option<u64>, Trouble> {
         let Config::Aws(config) = &store.config else {
-            return Err(Trouble::other("kho này không đăng nhập bằng mã thiết bị"));
+            return Err(Trouble::other(
+                "this store does not sign in with a device code",
+            ));
         };
         let aws = aws::Aws::new(self, store, config, sessions);
         let wait = aws.poll_device(device).await?;
@@ -159,7 +170,7 @@ impl Keeper {
         Ok(wait)
     }
 
-    /// Đăng nhập bằng chữ người dùng gõ: mã MFA hoặc mật khẩu. Không chữ nào được giữ lại.
+    /// Signs in with text the user typed: an MFA code or a password. None of it is kept.
     pub async fn enter(
         &self,
         store: &Store,
@@ -176,7 +187,7 @@ impl Keeper {
                 aws.enter_code(typed).await?;
             }
             Config::OnePassword(_) | Config::Command(_) => {
-                return Err(Trouble::other("kho này không có gì phải gõ"));
+                return Err(Trouble::other("this store has nothing to type"));
             }
         }
         self.forget(Some(&store.id));

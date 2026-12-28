@@ -1,4 +1,4 @@
-//! HashiCorp Vault và OpenBao: đọc KV 1, KV 2 và secret động.
+//! HashiCorp Vault and OpenBao: reading KV 1, KV 2 and dynamic secrets.
 
 mod auth;
 mod browse;
@@ -20,7 +20,7 @@ use crate::{
 pub(crate) use auth::status;
 pub(crate) use browser::Pending;
 
-/// Những ký tự viết thẳng được trong một đoạn đường dẫn.
+/// Characters that can be written as they are in a path segment.
 const PLAIN: &AsciiSet = &NON_ALPHANUMERIC
     .remove(b'-')
     .remove(b'.')
@@ -31,7 +31,7 @@ const PLAIN: &AsciiSet = &NON_ALPHANUMERIC
 enum Engine {
     Kv1,
     Kv2,
-    /// Đọc thẳng đường dẫn, cho secret động.
+    /// Read the path directly, for dynamic secrets.
     Raw,
 }
 
@@ -47,7 +47,7 @@ impl Engine {
 
 struct Located {
     engine: Engine,
-    /// Trống khi đọc thẳng.
+    /// Empty when reading directly.
     mount: String,
     path: String,
 }
@@ -60,7 +60,7 @@ impl Located {
         }
     }
 
-    /// Đường dẫn để đọc, theo API của Vault.
+    /// The path to read, in Vault's API.
     fn api(&self) -> String {
         match self.engine {
             Engine::Kv1 => format!("{}/{}", self.mount, self.path),
@@ -70,7 +70,7 @@ impl Located {
     }
 }
 
-/// Đường dẫn ghi sẵn cách đọc, không phải hỏi Vault.
+/// The path already says how to read it, so Vault need not be asked.
 fn written(path: &str) -> Option<Result<Located, Trouble>> {
     let engines = [Engine::Kv1, Engine::Kv2, Engine::Raw];
     let (engine, rest) = engines
@@ -87,7 +87,7 @@ fn written(path: &str) -> Option<Result<Located, Trouble>> {
             path: path.trim_matches('/').to_owned(),
         }),
         None => Err(Trouble::other(format!(
-            "viết chỗ lấy là {}<mount>:<đường dẫn>",
+            "write the location as {}<mount>:<path>",
             engine.prefix()
         ))),
     })
@@ -119,13 +119,13 @@ impl<'a> Vault<'a> {
         })
     }
 
-    /// `path` là đường dẫn sau `/v1/`, chưa mã hóa.
+    /// `path` is the path after `/v1/`, not yet encoded.
     fn url(&self, path: &str, query: &[(&str, &str)]) -> WireUrl {
         let mut url = self.base.clone();
         let segments: Vec<String> = path
             .split('/')
             .map(|segment| match segment {
-                // Proxy hay server có thể coi `..` là đi ngược lên, ra ngoài đường dẫn đã gõ.
+                // A proxy or server might treat `..` as going up, outside the typed path.
                 "." | ".." => segment.replace('.', "%2E"),
                 _ => utf8_percent_encode(segment, PLAIN).to_string(),
             })
@@ -142,7 +142,7 @@ impl<'a> Vault<'a> {
         url
     }
 
-    /// Một lượt gọi. Node dự phòng trả 307 thì đi theo đúng một lần.
+    /// One call. A standby node's 307 is followed exactly once.
     async fn call(
         &self,
         method: &str,
@@ -189,8 +189,8 @@ impl<'a> Vault<'a> {
             Trouble::new(
                 TroubleKind::Mount,
                 format!(
-                    "không tự biết được \"{path}\" nằm ở mount nào. Ghi rõ dạng kv2:<mount>:<đường dẫn>, \
-                     kv1:<mount>:<đường dẫn> hoặc raw:<đường dẫn>"
+                    "cannot tell which mount \"{path}\" is in. Write it as kv2:<mount>:<path>, \
+                        kv1:<mount>:<path> or raw:<path>"
                 ),
             )
         };
@@ -233,14 +233,14 @@ impl<'a> Vault<'a> {
         let at = self.locate(&place.path).await?;
         if at.engine == Engine::Kv1 && place.version.is_some() {
             return Err(Trouble::other(
-                "kho KV 1 không giữ bản cũ. Bỏ phần ?version= khỏi chỗ lấy",
+                "a KV 1 store keeps no old versions. Remove ?version= from the location",
             ));
         }
         let version = place.version.as_deref().map(|version| ("version", version));
         let query: Vec<(&str, &str)> = version.into_iter().collect();
         let mut path = at.api();
         let mut answer = self.authed("GET", &path, &query).await?;
-        // Người dùng hay dán đường dẫn của API, có sẵn `data/` mà KV 2 tự thêm.
+        // People often paste the API path, which already has the `data/` that KV 2 adds itself.
         if answer.status == 404
             && at.engine == Engine::Kv2
             && let Some(rest) = at.path.strip_prefix("data/")
@@ -255,7 +255,7 @@ impl<'a> Vault<'a> {
         let data = &body["data"];
         let value = match at.engine {
             Engine::Kv2 => &data["data"],
-            // Đọc thẳng một đường dẫn KV 2 thì các trường còn nằm sâu thêm một lớp.
+            // Reading a KV 2 path directly leaves the fields one level deeper.
             Engine::Raw if data["data"].is_object() && data["metadata"].is_object() => {
                 &data["data"]
             }
@@ -263,7 +263,7 @@ impl<'a> Vault<'a> {
         };
         if !value.is_object() {
             return Err(Trouble::missing(format!(
-                "secret ở \"{path}\" không còn dữ liệu, có thể bản này đã bị xóa"
+                "the secret at \"{path}\" has no data left; this version may have been deleted"
             )));
         }
         let dynamic = body["lease_id"].as_str().is_some_and(|id| !id.is_empty());
@@ -275,7 +275,7 @@ impl<'a> Vault<'a> {
         })
     }
 
-    /// Đọc câu trả lời, hoặc nói vì sao không lấy được.
+    /// Reads the answer, or says why it could not be fetched.
     fn answered(&self, answer: &Response, path: &str) -> Result<Value, Trouble> {
         let why = || {
             let said = said(answer);
@@ -284,30 +284,30 @@ impl<'a> Vault<'a> {
         Err(match answer.status {
             200..=299 => {
                 return serde_json::from_slice(&answer.body).map_err(|_| {
-                    Trouble::other(
-                        "câu trả lời không phải JSON. Kiểm tra địa chỉ có đúng là Vault không",
-                    )
+                    Trouble::other("the answer is not JSON. Check that the address really is Vault")
                 });
             }
             403 => Trouble::new(
                 TroubleKind::Denied,
                 format!(
-                    "token không được đọc chỗ này, hoặc đã hết hạn. Cần quyền read ở \"{path}\""
+                    "the token may not read this location, or has expired. It needs read \
+                        permission on \"{path}\""
                 ),
             ),
             404 => Trouble::missing(format!(
-                "không có secret ở \"{path}\", hoặc bản này đã bị xóa"
+                "there is no secret at \"{path}\", or this version was deleted"
             )),
             503 => Trouble::new(
                 TroubleKind::Unreachable,
-                format!("Vault đang niêm phong hoặc bảo trì{}", why()),
+                format!("Vault is sealed or in maintenance{}", why()),
             ),
-            status => Trouble::other(format!("Vault trả mã {status}{}", why())),
+            status => Trouble::other(format!("Vault returned status {status}{}", why())),
         })
     }
 }
 
-/// Địa chỉ node dự phòng chỉ tới. Không đi từ `https` xuống `http`, vì token sẽ đi không mã hóa.
+/// The address a standby node points to. Never goes from `https` down to `http`, or the token would
+/// travel unencrypted.
 fn base_of_redirect(next: &str, from: &WireUrl) -> Result<WireUrl, Trouble> {
     let url = url::Url::parse(next)
         .ok()
@@ -315,7 +315,7 @@ fn base_of_redirect(next: &str, from: &WireUrl) -> Result<WireUrl, Trouble> {
         .filter(|url| url.scheme() == "https" || !from.is_tls())
         .ok_or_else(|| {
             Trouble::other(format!(
-                "Vault chuyển sang địa chỉ app không đi theo: \"{next}\""
+                "Vault redirected to an address the app does not follow: \"{next}\""
             ))
         })?;
     Ok(WireUrl {

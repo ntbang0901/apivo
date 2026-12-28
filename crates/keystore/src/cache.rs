@@ -1,4 +1,4 @@
-//! Một tài liệu lấy được từ kho, và lúc nào thì nó quá cũ.
+//! A document fetched from a store, and when it becomes too old.
 
 use std::time::{Duration, Instant};
 
@@ -6,18 +6,18 @@ use serde_json::Value;
 
 use crate::now;
 
-/// Secret động sinh tài khoản mới mỗi lần đọc, nên tên và mật khẩu của một request phải lấy từ cùng một
-/// tài liệu, kể cả khi người dùng đặt không giữ.
+/// A dynamic secret creates a new account on every read, so the user name and password of one
+/// request have to come from the same document, even when the user asked for no caching.
 const PAIRED: Duration = Duration::from_secs(5);
 
-/// Một tài liệu lấy được từ kho.
+/// A document fetched from a store.
 pub(crate) struct Fetched {
     pub value: Value,
-    /// Kho chỉ cho giữ chừng này.
+    /// The store only allows it to be kept this long.
     pub lease: Option<Duration>,
-    /// Mỗi lần đọc sinh ra một bộ khác.
+    /// Every read creates a different set.
     pub dynamic: bool,
-    /// Đổi liên tục, không được giữ.
+    /// Changes all the time and must not be kept.
     pub volatile: bool,
 }
 
@@ -35,7 +35,7 @@ impl Fetched {
 pub(crate) struct Held {
     pub value: Value,
     at: Instant,
-    /// Đồng hồ máy còn chạy khi máy ngủ, `Instant` thì không.
+    /// The wall clock keeps going while the machine sleeps; `Instant` does not.
     wall: i64,
     lease: Option<Duration>,
     dynamic: bool,

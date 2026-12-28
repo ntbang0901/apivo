@@ -1,4 +1,4 @@
-//! Kiểm tra kết nối.
+//! Testing a connection.
 
 use serde_json::Value;
 
@@ -6,7 +6,7 @@ use super::Vault;
 use crate::{Trouble, TroubleKind};
 
 impl Vault<'_> {
-    /// Kho có trả lời không, và đăng nhập được chưa.
+    /// Whether the store answers, and whether the sign-in works.
     pub async fn check(&self) -> Result<crate::Reach, Trouble> {
         let health = [("standbyok", "true"), ("perfstandbyok", "true")];
         let answer = self
@@ -14,28 +14,28 @@ impl Vault<'_> {
             .await?;
         match answer.status {
             200 | 429 | 472 | 473 => {}
-            501 => return Err(Trouble::other("Vault này chưa được khởi tạo")),
+            501 => return Err(Trouble::other("this Vault is not initialized yet")),
             503 => {
                 return Err(Trouble::new(
                     TroubleKind::Unreachable,
-                    "Vault đang niêm phong hoặc bảo trì",
+                    "Vault is sealed or in maintenance",
                 ));
             }
             status => {
                 return Err(Trouble::other(format!(
-                    "địa chỉ này trả mã {status}, có vẻ không phải Vault"
+                    "this address returned status {status}, so it does not look like Vault"
                 )));
             }
         }
-        // Token gõ sẵn mà hỏng thì là lỗi, không phải "chưa đăng nhập": chỗ khác vẫn thấy đủ khóa nên sẽ
-        // hiện là sẵn sàng.
+        // A typed token that fails is an error, not "not signed in": elsewhere the key still looks
+        // complete and would show as ready.
         match self.authed("GET", "auth/token/lookup-self", &[]).await {
             Ok(answer) if answer.status == 200 => {
                 let body: Value = serde_json::from_slice(&answer.body).unwrap_or_default();
                 let name = body["data"]["display_name"].as_str().unwrap_or_default();
                 let detail = match name {
-                    "" => "Liên lạc được và đã đăng nhập".to_owned(),
-                    name => format!("Liên lạc được, đang đăng nhập là {name}"),
+                    "" => "Connected and signed in".to_owned(),
+                    name => format!("Connected, signed in as {name}"),
                 };
                 Ok(crate::Reach {
                     signed_in: true,
@@ -43,7 +43,7 @@ impl Vault<'_> {
                 })
             }
             Ok(answer) => Err(Trouble::other(format!(
-                "liên lạc được, nhưng Vault trả mã {} khi hỏi về phiên đăng nhập",
+                "connected, but Vault returned status {} when asked about the session",
                 answer.status
             ))),
             Err(trouble)
@@ -52,7 +52,7 @@ impl Vault<'_> {
             {
                 Ok(crate::Reach {
                     signed_in: false,
-                    detail: "Liên lạc được, chưa đăng nhập".into(),
+                    detail: "Connected, not signed in".into(),
                 })
             }
             Err(trouble) => Err(trouble),

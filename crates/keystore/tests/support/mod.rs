@@ -1,4 +1,4 @@
-//! Mỗi file test dùng một phần khác nhau.
+//! Each test file uses a different part.
 #![allow(dead_code)]
 
 use std::{
@@ -70,8 +70,8 @@ pub fn store(config: Value, credentials: Value) -> Store {
     let config: Config = serde_json::from_value(config).unwrap();
     let credentials: Credentials = serde_json::from_value(credentials).unwrap();
     Store {
-        id: "kho-1".into(),
-        name: "Kho công ty".into(),
+        id: "store-1".into(),
+        name: "Company store".into(),
         config,
         credentials,
         remember: true,
@@ -79,5 +79,5 @@ pub fn store(config: Value, credentials: Value) -> Store {
 }
 
 pub fn vault(address: String, auth: Value) -> Value {
-    json!({ "kind": "hashiCorp", "address": address, "namespace": "nhom-a", "auth": auth })
+    json!({ "kind": "hashiCorp", "address": address, "namespace": "team-a", "auth": auth })
 }

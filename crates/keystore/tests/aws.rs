@@ -16,7 +16,7 @@ fn place(text: &str) -> Place {
 fn config(server: &Server, extra: Value) -> Value {
     let mut config = json!({
         "kind": "aws", "region": "ap-southeast-1", "endpoint": server.url("/"),
-        "keys": { "source": "typed", "accessKeyId": "AKTHU" },
+        "keys": { "source": "typed", "accessKeyId": "AKTEST" },
     });
     let fields = extra.as_object().unwrap().clone();
     config.as_object_mut().unwrap().extend(fields);
@@ -24,13 +24,13 @@ fn config(server: &Server, extra: Value) -> Value {
 }
 
 fn keys() -> Value {
-    json!({ "secretAccessKey": "khoa-bi-mat-thu" })
+    json!({ "secretAccessKey": "test-secret-key" })
 }
 
 fn sts(action: &str, key: &str) -> Reply {
     Reply::new(200).header("Content-Type", "text/xml").body(format!(
         "<{action}Response><{action}Result><Credentials><AccessKeyId>{key}</AccessKeyId>\
-         <SecretAccessKey>tam-{key}</SecretAccessKey><SessionToken>tok-{key}</SessionToken>\
+         <SecretAccessKey>temp-{key}</SecretAccessKey><SessionToken>tok-{key}</SessionToken>\
          <Expiration>2099-01-01T00:00:00Z</Expiration></Credentials></{action}Result></{action}Response>"
     ))
 }
@@ -42,7 +42,7 @@ fn secret(text: &str) -> Reply {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_secret_is_asked_with_a_signature_in_the_region_of_its_arn() {
     let server = Server::start();
-    server.reply("/", secret(r#"{"user":"an","password":"mat-khau-aws"}"#));
+    server.reply("/", secret(r#"{"user":"an","password":"aws-password"}"#));
     let keeper = keeper();
     let sessions = Memory::default();
     let store = store(config(&server, json!({})), keys());
@@ -51,21 +51,23 @@ async fn a_secret_is_asked_with_a_signature_in_the_region_of_its_arn() {
         .read(&store, &place(arn), HOUR, &sessions)
         .await
         .unwrap();
-    assert_eq!(found.value, "mat-khau-aws");
+    assert_eq!(found.value, "aws-password");
     let sent = &server.requests()[0];
     assert_eq!(
         sent.header("x-amz-target"),
         Some("secretsmanager.GetSecretValue")
     );
     let signed = sent.header("authorization").unwrap();
-    assert!(signed.contains("Credential=AKTHU/"), "{signed}");
+    assert!(signed.contains("Credential=AKTEST/"), "{signed}");
     assert!(
         signed.contains("/eu-west-1/secretsmanager/aws4_request"),
         "{signed}"
     );
     let body: Value = serde_json::from_slice(&sent.body).unwrap();
     assert_eq!(body["VersionStage"], "AWSPREVIOUS");
-    assert!(!sessions.log().contains("mat-khau") && !sessions.log().contains("khoa-bi-mat"));
+    assert!(
+        !sessions.log().contains("aws-password") && !sessions.log().contains("test-secret-key")
+    );
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -100,17 +102,27 @@ async fn parameters_and_binary_secrets_are_read_and_errors_are_explained() {
         body,
         json!({ "Name": "/app/khóa:3", "WithDecryption": true })
     );
-    assert_eq!(read("nhi-phan").await.unwrap(), "chữ");
-    assert!(read("nhi-phan").await.unwrap_err().contains("nhị phân"));
-    assert!(read("a").await.unwrap_err().contains("vùng ap-southeast-1"));
+    assert_eq!(read("binary").await.unwrap(), "chữ");
+    assert!(read("binary").await.unwrap_err().contains("binary data"));
+    assert!(
+        read("a")
+            .await
+            .unwrap_err()
+            .contains("region ap-southeast-1")
+    );
     assert!(
         read("a")
             .await
             .unwrap_err()
             .contains("secretsmanager:GetSecretValue")
     );
-    assert!(read("a").await.unwrap_err().contains("sai hoặc đã hết hạn"));
-    assert!(read("a").await.unwrap_err().contains("đồng hồ máy lệch"));
+    assert!(
+        read("a")
+            .await
+            .unwrap_err()
+            .contains("wrong or has expired")
+    );
+    assert!(read("a").await.unwrap_err().contains("clock is off"));
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -118,13 +130,13 @@ async fn a_code_is_asked_once_then_the_role_is_assumed() {
     let server = Server::start();
     server.reply("/", sts("GetSessionToken", "ASIAMFA"));
     server.reply("/", sts("AssumeRole", "ASIAROLE"));
-    server.reply("/", secret("gia-tri"));
+    server.reply("/", secret("the-value"));
     let keeper = keeper();
     let sessions = Memory::default();
     let store = store(
         config(
             &server,
-            json!({ "mfaSerial": "arn:aws:iam::1:mfa/an", "roleArn": "arn:aws:iam::2:role/doc" }),
+            json!({ "mfaSerial": "arn:aws:iam::1:mfa/an", "roleArn": "arn:aws:iam::2:role/reader" }),
         ),
         keys(),
     );
@@ -144,7 +156,7 @@ async fn a_code_is_asked_once_then_the_role_is_assumed() {
             .await
             .unwrap()
             .value,
-        "gia-tri"
+        "the-value"
     );
     let sent = server.requests();
     let asked: Vec<String> = sent.iter().map(|one| one.text()).collect();
@@ -161,21 +173,21 @@ async fn a_profile_gives_the_keys_at_the_time_they_are_needed() {
     let dir = tempfile::tempdir().unwrap();
     fs::write(
         dir.path().join("credentials"),
-        "[cong-ty]\naws_access_key_id = AKPROFILE\naws_secret_access_key = khoa\n",
+        "[company]\naws_access_key_id = AKPROFILE\naws_secret_access_key = test-key\n",
     )
     .unwrap();
     fs::write(
         dir.path().join("config"),
-        "[profile cong-ty]\nregion = eu-central-1\n",
+        "[profile company]\nregion = eu-central-1\n",
     )
     .unwrap();
     let server = Server::start();
-    server.reply("/", secret("gia-tri"));
+    server.reply("/", secret("the-value"));
     let keeper = keeper_at(None, Some(dir.path().to_owned()), vec![]);
     let sessions = Memory::default();
     let config = json!({
         "kind": "aws", "endpoint": server.url("/"),
-        "keys": { "source": "profile", "profile": "cong-ty" },
+        "keys": { "source": "profile", "profile": "company" },
     });
     let store = store(config, json!({}));
     keeper
@@ -197,19 +209,19 @@ async fn an_sso_profile_signs_in_with_a_device_code_then_reads() {
     let server = Server::start();
     let dir = tempfile::tempdir().unwrap();
     let config = format!(
-        "[profile cong-ty]\nsso_start_url = https://d-1.awsapps.com/start\nsso_region = us-east-1\n\
-         sso_account_id = 123\nsso_role_name = doc\nregion = eu-west-1\nendpoint_url = {}\n",
+        "[profile company]\nsso_start_url = https://d-1.awsapps.com/start\nsso_region = us-east-1\n\
+         sso_account_id = 123\nsso_role_name = reader\nregion = eu-west-1\nendpoint_url = {}\n",
         server.url("")
     );
     fs::write(dir.path().join("config"), config).unwrap();
     server.reply(
         "/client/register",
-        Reply::json(&json!({ "clientId": "may", "clientSecret": "bi-mat-may" })),
+        Reply::json(&json!({ "clientId": "machine", "clientSecret": "machine-secret" })),
     );
     server.reply(
         "/device_authorization",
         Reply::json(&json!({
-            "deviceCode": "ma-an", "userCode": "ABCD-EFGH", "verificationUri": "https://d.example/",
+            "deviceCode": "hidden-code", "userCode": "ABCD-EFGH", "verificationUri": "https://d.example/",
             "verificationUriComplete": "https://d.example/?user_code=ABCD-EFGH",
             "expiresIn": 600, "interval": 1,
         })),
@@ -221,22 +233,22 @@ async fn an_sso_profile_signs_in_with_a_device_code_then_reads() {
     server.reply(
         "/token",
         Reply::json(
-            &json!({ "accessToken": "phien-sso", "refreshToken": "lam-moi", "expiresIn": 3600 }),
+            &json!({ "accessToken": "sso-session", "refreshToken": "renew-token", "expiresIn": 3600 }),
         ),
     );
     server.reply(
         "/federation/credentials",
         Reply::json(&json!({ "roleCredentials": {
-            "accessKeyId": "ASIASSO", "secretAccessKey": "khoa-tam", "sessionToken": "tok-tam",
+            "accessKeyId": "ASIASSO", "secretAccessKey": "temp-key", "sessionToken": "tok-temp",
             "expiration": 4_000_000_000_000_i64,
         } })),
     );
-    server.reply("/", secret("gia-tri-sso"));
+    server.reply("/", secret("sso-value"));
     let keeper = keeper_at(None, Some(dir.path().to_owned()), vec![]);
     let sessions = Memory::default();
     let config = json!({
         "kind": "aws", "endpoint": server.url("/"),
-        "keys": { "source": "profile", "profile": "cong-ty" },
+        "keys": { "source": "profile", "profile": "company" },
     });
     let store = store(config, json!({}));
     assert_eq!(keeper.step(&store), Some(Step::Device));
@@ -267,11 +279,11 @@ async fn an_sso_profile_signs_in_with_a_device_code_then_reads() {
         .read(&store, &place("a"), HOUR, &sessions)
         .await
         .unwrap();
-    assert_eq!(found.value, "gia-tri-sso");
+    assert_eq!(found.value, "sso-value");
     let last = server.requests().pop().unwrap();
-    assert_eq!(last.header("x-amz-security-token"), Some("tok-tam"));
+    assert_eq!(last.header("x-amz-security-token"), Some("tok-temp"));
     let log = sessions.log();
-    for secret in ["phien-sso", "bi-mat-may", "ma-an", "khoa-tam"] {
+    for secret in ["sso-session", "machine-secret", "hidden-code", "temp-key"] {
         assert!(!log.contains(secret), "{log}");
     }
 }

@@ -1,5 +1,5 @@
-//! Duyệt mount, thư mục và trường của một secret. Chỉ KV mới duyệt được: đọc thử một secret động là sinh
-//! ra một tài khoản mới.
+//! Browsing mounts, folders and the fields of a secret. Only KV can be browsed: reading a dynamic
+//! secret to look at it creates a new account.
 
 use serde_json::Value;
 
@@ -10,7 +10,8 @@ use crate::{
 };
 
 impl Vault<'_> {
-    /// `at` trống là danh sách mount, kết thúc bằng `:` hay `/` là thư mục, còn lại là một secret.
+    /// An empty `at` is the list of mounts, one ending in `:` or `/` is a folder, anything else is
+    /// a secret.
     pub async fn browse(&self, at: &str, query: &str) -> Result<Page, Trouble> {
         let mut entries = match at {
             "" => self.mounts().await?,
@@ -50,17 +51,18 @@ impl Vault<'_> {
     }
 
     async fn folder(&self, at: &str) -> Result<Vec<Entry>, Trouble> {
-        let located = written(&unescape(at.trim_end_matches('/')))
-            .ok_or_else(|| Trouble::other("chỗ cần duyệt phải bắt đầu bằng kv1: hoặc kv2:"))??;
+        let located = written(&unescape(at.trim_end_matches('/'))).ok_or_else(|| {
+            Trouble::other("the location to browse must start with kv1: or kv2:")
+        })??;
         let mut path = match located.engine {
             Engine::Kv1 => located.mount.clone(),
             Engine::Kv2 => format!("{}/metadata", located.mount),
-            Engine::Raw => return Err(Trouble::other("chỉ duyệt được secret KV")),
+            Engine::Raw => return Err(Trouble::other("only KV secrets can be browsed")),
         };
         if !located.path.is_empty() {
             path = format!("{path}/{}", located.path);
         }
-        // Một số proxy chặn method `LIST`.
+        // Some proxies block the `LIST` method.
         let answer = self.authed("GET", &path, &[("list", "true")]).await?;
         if answer.status == 404 {
             let body: Value = serde_json::from_slice(&answer.body).unwrap_or_default();
@@ -72,8 +74,8 @@ impl Vault<'_> {
             return Err(Trouble::new(
                 TroubleKind::Denied,
                 format!(
-                    "token không được liệt kê chỗ này. Cần quyền list ở \"{path}\", hoặc gõ thẳng \
-                     đường dẫn vào ô chỗ lấy"
+                    "the token may not list this location. It needs list permission on \
+                        \"{path}\", or type the path straight into the location box"
                 ),
             ));
         }
@@ -93,7 +95,8 @@ impl Vault<'_> {
         let place = crate::Place::read(crate::Kind::HashiCorp, secret).map_err(Trouble::other)?;
         if written(&place.path).is_some_and(|at| at.is_ok_and(|at| at.engine == Engine::Raw)) {
             return Err(Trouble::other(
-                "secret động sinh tài khoản mới mỗi lần đọc nên không xem trước các trường được",
+                "a dynamic secret creates a new account on every read, so its fields cannot be \
+                    previewed",
             ));
         }
         let fetched = self.read(&place).await?;

@@ -1,4 +1,4 @@
-//! 1Password và lệnh ngoài, với chương trình giả.
+//! 1Password and external commands, with fake programs.
 
 mod support;
 
@@ -40,7 +40,7 @@ async fn one_password_reads_an_address_with_or_without_a_service_account() {
         r#"printf '%s|' "$@"; printf '%s%s' "$OP_SERVICE_ACCOUNT_TOKEN" "$OP_CONNECT_HOST""#,
     );
     let keeper = keeper_at(None, None, vec![dir.path().to_owned()]);
-    let app = json!({ "kind": "onePassword", "account": "cong-ty.1password.com" });
+    let app = json!({ "kind": "onePassword", "account": "company.1password.com" });
     let got = read(
         &keeper,
         app,
@@ -51,13 +51,13 @@ async fn one_password_reads_an_address_with_or_without_a_service_account() {
     .await;
     assert_eq!(
         got.unwrap(),
-        "read|--no-newline|op://Kho/Mục $(id)/mật khẩu|--account=cong-ty.1password.com|"
+        "read|--no-newline|op://Kho/Mục $(id)/mật khẩu|--account=company.1password.com|"
     );
     keeper.forget(None);
     let service = json!({ "kind": "onePassword", "signIn": "serviceAccount" });
-    let token = json!({ "serviceAccountToken": "ops-thu" });
+    let token = json!({ "serviceAccountToken": "ops-test" });
     let got = read(&keeper, service, token, Kind::OnePassword, "op://a/b/c").await;
-    assert_eq!(got.unwrap(), "read|--no-newline|op://a/b/c|ops-thu");
+    assert_eq!(got.unwrap(), "read|--no-newline|op://a/b/c|ops-test");
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -99,9 +99,9 @@ async fn browsing_one_password_keeps_names_and_addresses_only() {
         dir.path(),
         "op",
         r#"case "$1 $2" in
-'vault list') echo '[{"id":"v1","name":"Công ty"}]' ;;
+'vault list') echo '[{"id":"v1","name":"Company"}]' ;;
 'item list') echo '[{"id":"i1","title":"Stripe"}]' ;;
-'item get') echo '{"fields":[{"label":"password","value":"khong-duoc-lo","reference":"op://Công ty/Stripe/password"},{"label":"notes"}]}' ;;
+'item get') echo '{"fields":[{"label":"password","value":"must-not-leak","reference":"op://Company/Stripe/password"},{"label":"notes"}]}' ;;
 esac"#,
     );
     let keeper = keeper_at(None, None, vec![dir.path().to_owned()]);
@@ -117,40 +117,43 @@ esac"#,
     assert_eq!(browse("vault:v1").await.entries[0].place, "item:v1:i1");
     let fields = browse("item:v1:i1").await;
     assert_eq!(fields.entries.len(), 1);
-    assert_eq!(fields.entries[0].place, "op://Công ty/Stripe/password");
-    assert!(!format!("{fields:?}{}", sessions.log()).contains("khong-duoc-lo"));
+    assert_eq!(fields.entries[0].place, "op://Company/Stripe/password");
+    assert!(!format!("{fields:?}{}", sessions.log()).contains("must-not-leak"));
 }
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_command_gets_the_name_as_one_argument_without_a_shell() {
     let dir = tempfile::tempdir().unwrap();
-    script(dir.path(), "kho", r#"printf '%s\n' "$#:$2""#);
+    script(dir.path(), "store", r#"printf '%s\n' "$#:$2""#);
     let keeper = keeper_at(None, None, vec![dir.path().to_owned()]);
-    let config = json!({ "kind": "command", "line": "kho get 'tiền tố {name}' -w" });
+    let config = json!({ "kind": "command", "line": "store get 'tiền tố {name}' -w" });
     let name = "có dấu cách $(id) ; `ls` #?";
     let got = read(&keeper, config.clone(), json!({}), Kind::Command, name).await;
     assert_eq!(got.unwrap(), format!("3:tiền tố {name}"));
     let flag = read(&keeper, config, json!({}), Kind::Command, "--config=x").await;
-    assert!(flag.unwrap_err().contains("dấu -"));
+    assert!(flag.unwrap_err().contains("start with -"));
 
-    script(dir.path(), "json", r#"echo '{"value":"trong-json"}'"#);
+    script(dir.path(), "json", r#"echo '{"value":"from-json"}'"#);
     let config = json!({ "kind": "command", "line": "json {name}", "field": "value" });
     let got = read(&keeper, config, json!({}), Kind::Command, "a").await;
-    assert_eq!(got.unwrap(), "trong-json");
+    assert_eq!(got.unwrap(), "from-json");
 
-    script(dir.path(), "hong", r#"echo "không thấy $1" >&2; exit 3"#);
-    let config = json!({ "kind": "command", "line": "hong {name}" });
+    script(dir.path(), "broken", r#"echo "not found $1" >&2; exit 3"#);
+    let config = json!({ "kind": "command", "line": "broken {name}" });
     let got = read(&keeper, config, json!({}), Kind::Command, "abc").await;
-    assert_eq!(got.unwrap_err(), "lệnh thoát với mã 3: không thấy abc");
+    assert_eq!(
+        got.unwrap_err(),
+        "the command exited with code 3: not found abc"
+    );
 }
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_cancelled_read_kills_the_program_and_endless_output_is_refused() {
     let dir = tempfile::tempdir().unwrap();
-    let mark = dir.path().join("con-song");
+    let mark = dir.path().join("still-alive");
     script(
         dir.path(),
-        "cham",
+        "slow",
         &format!("sleep 1; touch '{}'", mark.display()),
     );
     let keeper = keeper_at(
@@ -158,7 +161,7 @@ async fn a_cancelled_read_kills_the_program_and_endless_output_is_refused() {
         None,
         vec![dir.path().to_owned(), "/bin".into(), "/usr/bin".into()],
     );
-    let config = json!({ "kind": "command", "line": "cham {name}" });
+    let config = json!({ "kind": "command", "line": "slow {name}" });
     let slow = read(&keeper, config, json!({}), Kind::Command, "a");
     assert!(
         tokio::time::timeout(Duration::from_millis(300), slow)
@@ -168,11 +171,11 @@ async fn a_cancelled_read_kills_the_program_and_endless_output_is_refused() {
     tokio::time::sleep(Duration::from_millis(1500)).await;
     assert!(!mark.exists());
 
-    script(dir.path(), "nhieu", "exec yes");
-    let config = json!({ "kind": "command", "line": "nhieu {name}" });
+    script(dir.path(), "endless", "exec yes");
+    let config = json!({ "kind": "command", "line": "endless {name}" });
     let got = read(&keeper, config, json!({}), Kind::Command, "a").await;
-    let error = got.expect_err("giá trị bị cắt không được gửi đi");
-    assert!(error.contains("hơn 1 MB"), "{error}");
+    let error = got.expect_err("a truncated value must not be sent");
+    assert!(error.contains("more than 1 MB"), "{error}");
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -186,7 +189,7 @@ async fn nothing_is_run_where_programs_are_not_allowed() {
     });
     let config = json!({ "kind": "command", "line": "echo {name}" });
     let got = read(&keeper, config, json!({}), Kind::Command, "a").await;
-    assert!(got.unwrap_err().contains("không được chạy chương trình"));
+    assert!(got.unwrap_err().contains("may not run programs"));
     let store = store(json!({ "kind": "onePassword" }), json!({}));
     let refused = keeper
         .check(&store, &Memory::default())

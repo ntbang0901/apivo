@@ -1,5 +1,6 @@
-//! Lấy giá trị bí mật từ kho ngoài. Giá trị chỉ sống trong bộ nhớ của [`Keeper`]; không gì ở đây ghi
-//! xuống đĩa, trừ phiên đăng nhập mà nơi gọi tự cất qua [`Sessions`].
+//! Reads secret values from external stores. Values only live in the memory of [`Keeper`]; nothing
+//! here writes to disk, except the sign-in session that the caller saves itself through
+//! [`Sessions`].
 
 mod aws;
 mod cache;
@@ -29,18 +30,18 @@ pub use place::Place;
 pub use process::locate;
 pub use signin::{Browser, Device, Step};
 
-/// Một kết nối tới kho ngoài.
+/// A connection to an external store.
 #[derive(Clone, Debug)]
 pub struct Store {
     pub id: String,
     pub name: String,
     pub config: Config,
     pub credentials: Credentials,
-    /// Phiên đăng nhập được cất qua [`Sessions`]. Tắt thì chỉ sống trong bộ nhớ.
+    /// The sign-in session is saved through [`Sessions`]. Off means it only lives in memory.
     pub remember: bool,
 }
 
-/// Phần không bí mật của một kết nối, dạng app và dòng lệnh cùng cất.
+/// The non-secret part of a connection, saved in this form by both the app and the command line.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Settings {
     pub remember: bool,
@@ -48,7 +49,7 @@ pub struct Settings {
     pub config: Config,
 }
 
-/// Token, mật khẩu, secret key… tên do từng kho đặt.
+/// Token, password, secret key… each store names its own.
 #[derive(Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct Credentials(pub BTreeMap<String, String>);
@@ -69,22 +70,22 @@ impl Credentials {
     }
 }
 
-/// Viết tay để giá trị không lọt vào log.
+/// Written by hand so values never reach a log.
 impl fmt::Debug for Credentials {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_list().entries(self.0.keys()).finish()
     }
 }
 
-/// Phiên đăng nhập của một kết nối.
+/// The sign-in session of one connection.
 #[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct Session {
     pub token: String,
     pub refresh: Option<String>,
-    /// Mili giây từ 1970.
+    /// Milliseconds since 1970.
     pub expires_at: Option<i64>,
     pub renewable: bool,
-    /// Phần riêng của từng kho, ví dụ khóa tạm của AWS.
+    /// Store-specific part, for example the AWS temporary key.
     #[serde(default)]
     pub more: Value,
 }
@@ -97,47 +98,47 @@ impl fmt::Debug for Session {
     }
 }
 
-/// Một lượt gọi thật tới kho. Cố ý không có chỗ cho body hay header, vì chúng chứa token và những
-/// trường app không biết để che.
+/// One real call to a store. There is deliberately no room for a body or headers, because they hold
+/// tokens and fields the app does not know to mask.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Call {
-    /// Tên kết nối.
+    /// Connection name.
     pub store: String,
-    /// Đường dẫn đã gọi hoặc lệnh đã chạy.
+    /// The path called or the command run.
     pub what: String,
-    /// Mã trạng thái, hoặc mã thoát của lệnh.
+    /// Status code, or the command's exit code.
     pub status: Option<u16>,
     pub elapsed: Duration,
     pub error: Option<String>,
 }
 
-/// Nơi cất phiên đăng nhập và nghe các lượt gọi.
+/// Where sign-in sessions are saved and calls are heard.
 pub trait Sessions: Send + Sync {
     fn load(&self, store: &str) -> Option<Session>;
     fn save(&self, store: &str, session: Option<&Session>);
     fn called(&self, _: &Call) {}
-    /// Bắt đầu hoặc thôi (`done`) đợi một giá trị phải lấy từ kho.
+    /// Starts, or stops (`done`), waiting for a value that has to come from a store.
     fn reading(&self, _: &Store, _done: bool) {}
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TroubleKind {
-    /// Phải có người đăng nhập.
+    /// Someone has to sign in.
     SignIn,
-    /// Phải có người gõ mã xác thực hai lớp.
+    /// Someone has to type a two-factor code.
     Code,
-    /// Không có thứ cần lấy.
+    /// There is nothing to fetch.
     Missing,
     Denied,
     Unreachable,
-    /// Máy không có chương trình cần chạy.
+    /// The machine lacks the program to run.
     NoTool,
-    /// Không tự biết secret nằm ở mount nào, người dùng phải nói rõ.
+    /// The mount of the secret cannot be worked out; the user has to say.
     Mount,
     Other,
 }
 
-/// Vì sao không lấy được. `message` là câu nói cho người dùng, không chứa bí mật.
+/// Why it could not be fetched. `message` is for the user and holds no secrets.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Trouble {
     pub kind: TroubleKind,
@@ -161,7 +162,7 @@ impl Trouble {
     }
 
     pub fn sign_in() -> Self {
-        Self::new(TroubleKind::SignIn, "chưa đăng nhập")
+        Self::new(TroubleKind::SignIn, "not signed in")
     }
 }
 

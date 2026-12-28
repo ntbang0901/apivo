@@ -1,4 +1,4 @@
-//! Profile đăng nhập qua AWS IAM Identity Center.
+//! Profiles that sign in through AWS IAM Identity Center.
 
 use s1post_auth::AwsSso;
 use s1post_core::{Request, Response};
@@ -8,7 +8,7 @@ use serde_json::json;
 use super::{Aws, Keys};
 use crate::{Device, Session, Status, Trouble, TroubleKind, now};
 
-/// Lần đăng nhập bằng mã thiết bị đang chờ.
+/// A device code sign-in that is waiting.
 pub(crate) struct Pending {
     portal: AwsPortal,
     client: Registration,
@@ -30,7 +30,7 @@ fn failed(error: OAuthError) -> Trouble {
     }
 }
 
-/// `2027-01-15T08:00:00Z`, dạng AWS viết hạn dùng.
+/// `2027-01-15T08:00:00Z`, the form AWS writes expiry times in.
 pub(super) fn time(text: &str) -> Option<i64> {
     let (date, clock) = text.trim().split_once('T')?;
     let clock = clock
@@ -49,7 +49,7 @@ pub(super) fn time(text: &str) -> Option<i64> {
     if !(1970..=9999).contains(&year) || !(1..=12).contains(&month) || !(1..=31).contains(&day) {
         return None;
     }
-    // Năm bắt đầu từ tháng 3 để ngày nhuận nằm cuối năm.
+    // Years start in March so the leap day falls at the end of the year.
     let (y, m) = if month > 2 {
         (year, month - 3)
     } else {
@@ -69,7 +69,8 @@ impl Aws<'_> {
         self.wire.send(what, request, hidden).await
     }
 
-    /// Phiên của AWS CLI còn hạn thì dùng. App chỉ đọc: đổi refresh token của CLI thì phiên của CLI hỏng.
+    /// Use the AWS CLI's session while it is still valid. The app only reads it: rotating the CLI's
+    /// refresh token would break the CLI's session.
     fn cli_session(&self, sso: &AwsSso) -> Option<String> {
         let (token, until) = sso.cli_session(self.keeper.aws.as_ref()?)?;
         (time(&until)? > now() + 60_000).then_some(token)
@@ -97,7 +98,7 @@ impl Aws<'_> {
         };
         let request = portal(sso).refresh_request(&old).map_err(failed)?;
         let hidden = [registration.secret.as_str()];
-        let answer = self.ask("sso làm mới phiên", request, &hidden).await?;
+        let answer = self.ask("sso refresh session", request, &hidden).await?;
         let new = Token::read_aws(&answer, now()).map_err(|_| Trouble::sign_in())?;
         let token = new.access.clone();
         self.keep(
@@ -122,13 +123,13 @@ impl Aws<'_> {
             .keep_session(self.store, Some(session), self.sessions);
     }
 
-    /// Khóa tạm của role trong profile.
+    /// A temporary key for the role in the profile.
     pub(super) async fn sso_keys(&self, sso: &AwsSso) -> Result<Keys, Trouble> {
         let token = self.portal_token(sso).await?;
         let request = portal(sso)
             .keys_request(&sso.account, &sso.role, &token)
             .map_err(failed)?;
-        let what = format!("sso lấy khóa của role {}", sso.role);
+        let what = format!("sso get keys for role {}", sso.role);
         let answer = self.ask(&what, request, &[&token]).await?;
         let keys = s1post_oauth::AwsKeys::read(&answer).map_err(|error| {
             if error == OAuthError::NeedsLogin {
@@ -142,7 +143,7 @@ impl Aws<'_> {
             session_token: Some(keys.session_token),
             region: sso.region.clone(),
         };
-        // Khóa của role sống cả giờ, không phải xin lại cho từng secret.
+        // Role keys last an hour, so they are not requested again for every secret.
         if self.config.role_arn.trim().is_empty() && self.config.mfa_serial.trim().is_empty() {
             let kept = Session {
                 token: keys_.session_token.clone().unwrap_or_default(),
@@ -177,25 +178,29 @@ impl Aws<'_> {
 
     pub(crate) async fn begin_device(&self) -> Result<Device, Trouble> {
         let crate::AwsKeySource::Profile { profile } = &self.config.keys else {
-            return Err(Trouble::other("kết nối này không dùng profile SSO"));
+            return Err(Trouble::other(
+                "this connection does not use an SSO profile",
+            ));
         };
         let directory = self
             .keeper
             .aws
             .as_ref()
-            .ok_or_else(|| Trouble::other("không tìm thấy thư mục ~/.aws"))?;
+            .ok_or_else(|| Trouble::other("the ~/.aws folder was not found"))?;
         let login = s1post_auth::load_aws_profile(directory, profile)
             .map_err(|error| Trouble::other(error.to_string()))?;
         let s1post_auth::AwsLogin::Sso(sso) = login else {
-            return Err(Trouble::other("profile này không đăng nhập bằng SSO"));
+            return Err(Trouble::other("this profile does not sign in with SSO"));
         };
         let portal = portal(&sso);
         let request = portal.register_request().map_err(failed)?;
-        let answer = self.ask("sso đăng ký máy này", request, &[]).await?;
+        let answer = self.ask("sso register this machine", request, &[]).await?;
         let client = Registration::read(&answer).map_err(failed)?;
         let request = portal.device_request(&client).map_err(failed)?;
         let hidden = [client.secret.as_str()];
-        let answer = self.ask("sso xin mã đăng nhập", request, &hidden).await?;
+        let answer = self
+            .ask("sso request a sign-in code", request, &hidden)
+            .await?;
         let code = DeviceCode::read_aws(&answer, now()).map_err(failed)?;
         Ok(Device {
             url: code
@@ -222,7 +227,7 @@ impl Aws<'_> {
         let request = portal.poll_request(client, code).map_err(failed)?;
         let hidden = [client.secret.as_str(), code.device_code.as_str()];
         let answer = self
-            .ask("sso hỏi kết quả đăng nhập", request, &hidden)
+            .ask("sso check the sign-in result", request, &hidden)
             .await?;
         let poll = DeviceCode::poll_aws(&answer, client, device.interval, now())
             .map_err(|error| Trouble::new(TroubleKind::Denied, error.to_string()))?;
@@ -244,6 +249,6 @@ mod tests {
     fn reads_the_time_aws_writes() {
         assert_eq!(time("2027-01-15T08:00:00Z"), Some(1_800_000_000_000));
         assert_eq!(time("2024-02-29T00:00:00.5+00:00"), Some(1_709_164_800_000));
-        assert_eq!(time("mai"), None);
+        assert_eq!(time("tomorrow"), None);
     }
 }

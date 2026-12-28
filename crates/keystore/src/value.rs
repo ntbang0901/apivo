@@ -1,21 +1,21 @@
-//! Lấy một trường ra khỏi tài liệu của kho và viết nó thành chữ.
+//! Takes one field out of a store's document and writes it as text.
 
 use serde_json::Value;
 
 use crate::Trouble;
 
-/// `document` là object các trường (HashiCorp) hoặc một chuỗi (các kho khác).
+/// `document` is an object of fields (HashiCorp) or a string (other stores).
 pub(crate) fn extract(document: &Value, field: Option<&str>) -> Result<String, Trouble> {
     let parsed;
     let found = match field {
         None => match document {
             Value::Object(fields) if fields.len() == 1 => fields.values().next(),
             Value::Object(fields) if fields.is_empty() => {
-                return Err(Trouble::missing("secret này không có trường nào"));
+                return Err(Trouble::missing("this secret has no fields"));
             }
             Value::Object(fields) => {
                 return Err(Trouble::missing(format!(
-                    "secret này có nhiều trường: {}. Ghi thêm #<tên trường> vào chỗ lấy",
+                    "this secret has several fields: {}. Add #<field-name> to the location",
                     names(fields.keys())
                 )));
             }
@@ -26,8 +26,8 @@ pub(crate) fn extract(document: &Value, field: Option<&str>) -> Result<String, T
                 Value::String(text) => {
                     parsed = serde_json::from_str::<Value>(text).map_err(|_| {
                         Trouble::missing(format!(
-                            "giá trị này không phải JSON nên không có trường \"{field}\". Bỏ phần \
-                             #{field} để lấy cả giá trị"
+                            "this value is not JSON, so it has no field \"{field}\". Remove \
+                                #{field} to take the whole value"
                         ))
                     })?;
                     &parsed
@@ -45,17 +45,17 @@ pub(crate) fn extract(document: &Value, field: Option<&str>) -> Result<String, T
         let field = field.unwrap_or_default();
         let known = document
             .as_object()
-            .map(|fields| format!(". Đang có: {}", names(fields.keys())))
+            .map(|fields| format!(". It has: {}", names(fields.keys())))
             .unwrap_or_default();
         return Err(Trouble::missing(format!(
-            "secret này không có trường \"{field}\"{known}"
+            "this secret has no field \"{field}\"{known}"
         )));
     };
     match found {
         Value::String(text) if !text.is_empty() => Ok(text.clone()),
-        Value::String(_) | Value::Null => {
-            Err(Trouble::missing("giá trị ở chỗ này đang trống trong kho"))
-        }
+        Value::String(_) | Value::Null => Err(Trouble::missing(
+            "the value at this location is empty in the store",
+        )),
         other => Ok(other.to_string()),
     }
 }
@@ -93,7 +93,7 @@ mod tests {
             extract(&document, None)
                 .unwrap_err()
                 .message
-                .contains("nhiều trường")
+                .contains("several fields")
         );
     }
 
@@ -103,8 +103,8 @@ mod tests {
         let text = json!(r#"{"password":"p"}"#);
         assert_eq!(extract(&text, Some("password")).unwrap(), "p");
         assert_eq!(extract(&text, None).unwrap(), r#"{"password":"p"}"#);
-        assert!(extract(&json!("chữ thường"), Some("a")).is_err());
+        assert!(extract(&json!("plain text"), Some("a")).is_err());
         let empty = extract(&json!({}), None).unwrap_err().message;
-        assert_eq!(empty, "secret này không có trường nào");
+        assert_eq!(empty, "this secret has no fields");
     }
 }

@@ -1,4 +1,4 @@
-//! Giữ giá trị đã lấy trong bộ nhớ và lấy lại khi quá tuổi.
+//! Keeps fetched values in memory and fetches them again when they get too old.
 
 use std::{
     collections::HashMap,
@@ -19,32 +19,33 @@ use crate::{
     wire::Wire,
 };
 
-/// Thư mục để tìm chương trình. `true` là tìm lại từ đầu, vì người dùng có thể vừa cài thêm.
+/// Folders to look for programs in. `true` searches again from scratch, since the user may have
+/// just installed one.
 pub type SearchPath = Arc<dyn Fn(bool) -> Vec<PathBuf> + Send + Sync>;
 
-/// Những gì của máy mà việc lấy bí mật cần tới. Đưa từ ngoài vào để test không đọc của người dùng.
+/// What fetching secrets needs from the machine. Passed in so tests never read the user's own.
 pub struct Environment {
     pub client: Client,
     pub home: Option<PathBuf>,
-    /// Thư mục `~/.aws`.
+    /// The `~/.aws` folder.
     pub aws: Option<PathBuf>,
     pub search_path: SearchPath,
-    /// `false` khi bản này không được chạy chương trình khác.
+    /// `false` when this build may not run other programs.
     pub processes: bool,
 }
 
-/// Một giá trị vừa lấy, và nó đã được giữ bao lâu.
+/// A value just fetched, and how long it has been held.
 #[derive(Clone, PartialEq, Eq)]
 pub struct Found {
     pub value: String,
     pub age: Duration,
 }
 
-/// Một dòng khi duyệt kho. Không kèm giá trị.
+/// One row when browsing a store. Carries no value.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Entry {
     pub name: String,
-    /// Chỗ lấy, hoặc chỗ để duyệt tiếp khi `folder`.
+    /// The location, or where to browse next when `folder`.
     pub place: String,
     pub folder: bool,
 }
@@ -52,21 +53,21 @@ pub struct Entry {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Page {
     pub entries: Vec<Entry>,
-    /// Đưa lại vào `after` để xem trang sau.
+    /// Pass back as `after` to see the next page.
     pub next: Option<String>,
 }
 
-/// Kho trả lời được, và đăng nhập được chưa.
+/// The store answered, and whether the sign-in works.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Reach {
     pub signed_in: bool,
     pub detail: String,
 }
 
-/// Biết được mà không gọi mạng.
+/// What can be known without a network call.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Status {
-    /// `until` là hạn của phiên, mili giây từ 1970.
+    /// `until` is when the session expires, in milliseconds since 1970.
     Ready {
         until: Option<i64>,
     },
@@ -76,18 +77,19 @@ pub enum Status {
 
 type Slot = Arc<AsyncMutex<Option<Held>>>;
 
-/// Phần dùng chung của mọi lượt lấy: bộ đệm, phiên chỉ giữ trong bộ nhớ, khóa đăng nhập.
+/// Shared by every fetch: cache, sessions kept only in memory, credentials.
 pub struct Keeper {
     client: RwLock<Client>,
     pub(crate) home: Option<PathBuf>,
     pub(crate) aws: Option<PathBuf>,
     pub(crate) search_path: SearchPath,
     processes: bool,
-    /// Theo kết nối và tài liệu. Mỗi tài liệu một khóa, để nhiều nơi cùng cần thì chỉ gọi một lần.
+    /// Keyed by connection and document. One lock per document, so several callers make one call.
     documents: Mutex<HashMap<(String, String), Slot>>,
-    /// Phiên của những kết nối không nhớ đăng nhập.
+    /// Sessions of connections that do not remember the sign-in.
     memory: Mutex<HashMap<String, Session>>,
-    /// Khóa tạm suy ra được từ khóa đăng nhập, mất thì xin lại mà không phải hỏi ai.
+    /// Temporary keys derived from the credentials; if lost they are requested again without asking
+    /// anyone.
     pub(crate) temporary: Mutex<HashMap<String, Session>>,
     logins: Mutex<HashMap<String, Arc<AsyncMutex<()>>>>,
 }
@@ -111,7 +113,7 @@ impl Keeper {
         }
     }
 
-    /// Cài đặt mạng vừa đổi.
+    /// The network settings just changed.
     pub fn set_client(&self, client: Client) {
         *self.client.write().unwrap_or_else(PoisonError::into_inner) = client;
     }
@@ -129,7 +131,8 @@ impl Keeper {
     pub(crate) fn allowed(&self, store: &Store) -> Result<(), Trouble> {
         if store.config.runs_programs() && !self.processes {
             return Err(Trouble::other(
-                "bản này không được chạy chương trình trên máy nên không dùng được loại kho này",
+                "this build may not run programs on this machine, so this kind of store cannot be \
+                    used",
             ));
         }
         Ok(())
@@ -140,7 +143,7 @@ impl Keeper {
         lock(&self.documents).entry(key).or_default().clone()
     }
 
-    /// Giá trị ở `place`, lấy lại khi bản đang giữ đã cũ hơn `max_age`.
+    /// The value at `place`, fetched again when the held one is older than `max_age`.
     pub async fn read(
         &self,
         store: &Store,
@@ -153,7 +156,8 @@ impl Keeper {
         Ok(Found { value, age })
     }
 
-    /// Tên các trường của tài liệu ở `place`, trống khi nó chỉ là một giá trị. Giá trị bị bỏ ngay ở đây.
+    /// Names of the fields of the document at `place`, empty when it is only a value. The values
+    /// are dropped right here.
     pub async fn fields(
         &self,
         store: &Store,
@@ -181,7 +185,7 @@ impl Keeper {
     ) -> Result<(Value, Duration), Trouble> {
         self.allowed(store)?;
         let slot = self.slot(&store.id, place);
-        // Nơi đang lấy bị hủy thì khóa nhả ra và nơi chờ kế tiếp lấy tiếp.
+        // If whoever is fetching is cancelled, the lock is released and the next waiter carries on.
         let mut held = match slot.try_lock() {
             Ok(held) => held,
             Err(_) => {
@@ -232,12 +236,12 @@ impl Keeper {
     fn held<T>(&self, store: &str, place: &Place, read: impl FnOnce(&Held) -> T) -> Option<T> {
         let key = (store.to_owned(), place.document_only().to_string());
         let slot = lock(&self.documents).get(&key)?.clone();
-        // Đang lấy thì coi như chưa có.
+        // Still being fetched counts as not there yet.
         let held = slot.try_lock().ok()?;
         held.as_ref().map(read)
     }
 
-    /// Giá trị đang giữ, không gọi mạng.
+    /// The held value, without a network call.
     pub fn peek(&self, store: &str, place: &Place, max_age: Duration) -> Option<String> {
         let field = place.field.as_deref();
         self.held(store, place, |held| {
@@ -246,12 +250,12 @@ impl Keeper {
         })?
     }
 
-    /// Giá trị của chỗ này đã được giữ bao lâu.
+    /// How long the value at this location has been held.
     pub fn age(&self, store: &str, place: &Place) -> Option<Duration> {
         self.held(store, place, Held::age)
     }
 
-    /// Bỏ giá trị đang giữ của một kết nối, hoặc của mọi kết nối.
+    /// Drops held values of one connection, or of all connections.
     pub fn forget(&self, store: Option<&str>) {
         match store {
             Some(store) => {
@@ -269,7 +273,7 @@ impl Keeper {
         lock(&self.documents).remove(&(store.to_owned(), place.document_only().to_string()));
     }
 
-    /// Két vừa khóa: không còn gì của kho ngoài được ở lại bộ nhớ.
+    /// The vault just locked: nothing from external stores may stay in memory.
     pub fn lock_up(&self) {
         self.forget(None);
         lock(&self.memory).clear();
@@ -282,7 +286,7 @@ impl Keeper {
         }
     }
 
-    /// Đang giữ một phiên đăng nhập, kể cả phiên chỉ nằm trong bộ nhớ.
+    /// A sign-in session is being held, including one kept only in memory.
     pub fn has_session(&self, store: &Store, sessions: &dyn Sessions) -> bool {
         self.session(store, sessions).is_some()
     }
@@ -304,7 +308,7 @@ impl Keeper {
         }
     }
 
-    /// Giữ trong lúc đăng nhập, để nhiều nơi cùng cần thì chỉ đăng nhập một lần.
+    /// Held while signing in, so several callers sign in only once.
     pub(crate) fn login_lock(&self, store: &str) -> Arc<AsyncMutex<()>> {
         lock(&self.logins)
             .entry(store.to_owned())
@@ -350,12 +354,12 @@ impl Keeper {
             }
             Config::Command(_) => Err(Trouble::new(
                 TroubleKind::Other,
-                "kho chạy bằng lệnh không duyệt được. Gõ tên vào ô chỗ lấy",
+                "a command store cannot be browsed. Type the name into the location box",
             )),
         }
     }
 
-    /// Liên lạc được không, và đăng nhập được chưa.
+    /// Whether it can be reached, and whether the sign-in works.
     pub async fn check(&self, store: &Store, sessions: &dyn Sessions) -> Result<Reach, Trouble> {
         self.allowed(store)?;
         match &store.config {
@@ -370,7 +374,8 @@ impl Keeper {
         }
     }
 
-    /// Đường dẫn đầy đủ của chỗ, sau khi biết secret nằm ở mount nào. Kho khác giữ nguyên chữ.
+    /// The full path of the location, once the mount of the secret is known. Other stores keep the
+    /// text as it is.
     pub async fn resolve(
         &self,
         store: &Store,

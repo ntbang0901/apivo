@@ -1,4 +1,5 @@
-//! 1Password qua lệnh `op`: app 1Password đang mở trên máy, hoặc service account.
+//! 1Password through the `op` command: the 1Password app running on this machine, or a service
+//! account.
 
 use serde_json::Value;
 
@@ -40,7 +41,7 @@ async fn op(
             let token = store
                 .credentials
                 .get(SERVICE_ACCOUNT_TOKEN)
-                .ok_or_else(|| Trouble::other("chưa điền service account token"))?;
+                .ok_or_else(|| Trouble::other("no service account token yet"))?;
             env.push((SERVICE_ACCOUNT, token));
         }
     }
@@ -48,7 +49,8 @@ async fn op(
         program: "op",
         args: &args,
         env: &env,
-        // Token sót trong môi trường sẽ thắng app 1Password mà không ai hay.
+        // A token left over in the environment would beat the 1Password app without anyone
+        // noticing.
         without: &[SERVICE_ACCOUNT],
         what: what.to_owned(),
     };
@@ -56,8 +58,8 @@ async fn op(
         if trouble.kind == TroubleKind::NoTool {
             Trouble::new(
                 TroubleKind::NoTool,
-                "không tìm thấy lệnh \"op\". Cài 1Password CLI (macOS: brew install 1password-cli) \
-                 rồi bấm Tìm lại",
+                "the \"op\" command was not found. Install the 1Password CLI (macOS: brew install \
+                    1password-cli), then select Check again",
             )
         } else {
             trouble
@@ -69,16 +71,16 @@ async fn op(
     }
 }
 
-/// Lỗi của `op` là câu tiếng Anh cho người đọc, nên nhận ra theo chữ.
+/// `op` reports errors as English text for people, so they are recognized by their words.
 fn refused(output: &Output) -> Trouble {
     let said = output.stderr.to_lowercase();
     let has = |words: &str| said.contains(words);
     if has("no accounts configured") {
         return Trouble::new(
             TroubleKind::SignIn,
-            "1Password chưa cho lệnh op dùng tài khoản nào. Trong app 1Password bật \"Integrate with \
-             1Password CLI\". Trên macOS 27, cho app này đọc \"Data shared by 1Password\" ở Privacy & \
-             Security, Files & Folders",
+            "1Password has not let the op command use any account. In the 1Password app, turn on \
+                \"Integrate with 1Password CLI\". On macOS 27, allow this app to read \"Data \
+                shared by 1Password\" in Privacy & Security",
         );
     }
     if has("isn't a vault")
@@ -86,19 +88,22 @@ fn refused(output: &Output) -> Trouble {
         || has("could not find")
         || has("doesn't have a field")
     {
-        return Trouble::missing(format!("1Password không có chỗ này: {}", output.stderr));
+        return Trouble::missing(format!(
+            "1Password has nothing at this location: {}",
+            output.stderr
+        ));
     }
     if has("authorization") || has("not currently signed in") || has("session expired") {
         return Trouble::new(
             TroubleKind::Denied,
-            format!("1Password chưa cho phép đọc: {}", output.stderr),
+            format!("1Password has not allowed the read: {}", output.stderr),
         );
     }
     let why = match output.stderr.as_str() {
-        "" => format!("mã thoát {}", output.code.unwrap_or(-1)),
+        "" => format!("exit code {}", output.code.unwrap_or(-1)),
         text => text.to_owned(),
     };
-    Trouble::other(format!("lệnh op báo lỗi: {why}"))
+    Trouble::other(format!("the op command failed: {why}"))
 }
 
 pub(crate) async fn read(
@@ -111,16 +116,19 @@ pub(crate) async fn read(
     let address = place.path.as_str();
     if !address.starts_with("op://") {
         return Err(Trouble::other(
-            "chỗ lấy của 1Password là địa chỉ op://…, chép từ app 1Password bằng Copy Secret Reference",
+            "a 1Password location is an op://… address, copied from the 1Password app with Copy \
+                Secret Reference",
         ));
     }
     let args = ["read", "--no-newline", address];
     let what = format!("op read {address}");
     let out = op(keeper, store, config, &args, &what, sessions).await?;
     let value = String::from_utf8(out)
-        .map_err(|_| Trouble::other("giá trị này không phải chữ nên không đặt vào request được"))?;
+        .map_err(|_| Trouble::other("this value is not text, so it cannot go into a request"))?;
     if value.is_empty() {
-        return Err(Trouble::missing("giá trị ở chỗ này đang trống trong kho"));
+        return Err(Trouble::missing(
+            "the value at this location is empty in the store",
+        ));
     }
     let query = address.split_once('?').map_or("", |(_, query)| query);
     let changes = query
@@ -133,10 +141,16 @@ pub(crate) async fn read(
 }
 
 fn listed(out: &[u8]) -> Result<Value, Trouble> {
-    serde_json::from_slice(out).map_err(|_| Trouble::other("lệnh op trả lời không phải JSON"))
+    serde_json::from_slice(out).map_err(|_| {
+        Trouble::other(
+            "the op command did not answer with \
+        JSON",
+        )
+    })
 }
 
-/// `at` trống là các vault, `vault:<id>` là các mục, `item:<vault>:<id>` là các trường của một mục.
+/// An empty `at` lists vaults, `vault:<id>` lists items, `item:<vault>:<id>` lists the fields of
+/// one item.
 pub(crate) async fn browse(
     keeper: &Keeper,
     store: &Store,
@@ -179,7 +193,7 @@ pub(crate) async fn browse(
         let out = op(keeper, store, config, &args, "op item get", sessions).await?;
         let item = listed(&out)?;
         let fields = item["fields"].as_array().into_iter().flatten();
-        // Câu trả lời có cả giá trị: chỉ lấy tên và địa chỉ, phần còn lại bỏ ngay ở đây.
+        // The answer includes values: keep only names and addresses and drop the rest right here.
         fields
             .filter_map(|field| {
                 Some(Entry {
@@ -190,7 +204,7 @@ pub(crate) async fn browse(
             })
             .collect()
     } else {
-        return Err(Trouble::other("không duyệt được chỗ này"));
+        return Err(Trouble::other("this location cannot be browsed"));
     };
     let wanted = query.trim().to_lowercase();
     entries.retain(|entry| entry.name.to_lowercase().contains(&wanted));
@@ -209,6 +223,6 @@ pub(crate) async fn check(
     let found = browse(keeper, store, config, "", "", sessions).await?;
     Ok(Reach {
         signed_in: true,
-        detail: format!("Lệnh op đọc được {} vault", found.entries.len()),
+        detail: format!("The op command can read {} vaults", found.entries.len()),
     })
 }

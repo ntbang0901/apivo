@@ -1,5 +1,5 @@
-//! Lệnh ngoài do người dùng gõ. Tách thành từng đối số trước rồi mới thay `{name}`, không qua shell, nên
-//! tên có ký tự gì cũng chỉ là một đối số.
+//! An external command typed by the user. It is split into arguments before `{name}` is replaced
+//! and runs without a shell, so a name with any characters is still a single argument.
 
 use serde_json::Value;
 
@@ -10,7 +10,8 @@ use crate::{
 
 pub(crate) const NAME: &str = "{name}";
 
-/// Tách dòng lệnh theo dấu cách, hiểu dấu nháy đơn, nháy kép và `\`. Không mở rộng gì cả.
+/// Splits a command line on spaces, understanding single quotes, double quotes and `\`. Nothing is
+/// expanded.
 pub(crate) fn split(line: &str) -> Result<Vec<String>, Trouble> {
     let mut words = vec![];
     let mut word: Option<String> = None;
@@ -40,23 +41,23 @@ pub(crate) fn split(line: &str) -> Result<Vec<String>, Trouble> {
         }
     }
     if quote.is_some() {
-        return Err(Trouble::other("dòng lệnh còn dấu nháy chưa đóng"));
+        return Err(Trouble::other("the command line has an unclosed quote"));
     }
     words.extend(word);
     match words.first() {
         Some(program) if !program.contains(NAME) && !program.is_empty() => Ok(words),
         _ => Err(Trouble::other(
-            "dòng lệnh phải bắt đầu bằng tên chương trình, không phải chỗ điền",
+            "the command line must start with a program name, not a placeholder",
         )),
     }
 }
 
-/// Dòng lệnh đã tách được và có chỗ `{name}`.
+/// A command line that splits correctly and has a `{name}` placeholder.
 pub fn check_line(line: &str) -> Result<Vec<String>, Trouble> {
     let words = split(line)?;
     if !words.iter().skip(1).any(|word| word.contains(NAME)) {
         return Err(Trouble::other(
-            "dòng lệnh chưa có chỗ {name} để đặt chỗ lấy vào",
+            "the command line has no {name} placeholder for the location",
         ));
     }
     Ok(words)
@@ -70,13 +71,13 @@ pub(crate) async fn read(
     sessions: &dyn Sessions,
 ) -> Result<Fetched, Trouble> {
     let name = place.path.as_str();
-    // Chương trình sẽ hiểu nó là một cờ, ví dụ đổi file cấu hình.
+    // The program would read it as a flag, for example to change its config file.
     if name.starts_with('-') {
-        return Err(Trouble::other("chỗ lấy không được bắt đầu bằng dấu -"));
+        return Err(Trouble::other("the location must not start with -"));
     }
     let words = check_line(&config.line)?;
     let Some((program, args)) = words.split_first() else {
-        return Err(Trouble::other("chưa gõ dòng lệnh"));
+        return Err(Trouble::other("no command line typed yet"));
     };
     let args: Vec<String> = args.iter().map(|arg| arg.replace(NAME, name)).collect();
     let run = Run {
@@ -93,12 +94,12 @@ pub(crate) async fn read(
             text => format!(": {text}"),
         };
         return Err(Trouble::other(format!(
-            "lệnh thoát với mã {}{why}",
+            "the command exited with code {}{why}",
             output.code.unwrap_or(-1)
         )));
     }
     let mut text = String::from_utf8(output.stdout)
-        .map_err(|_| Trouble::other("lệnh in ra dữ liệu không phải chữ"))?;
+        .map_err(|_| Trouble::other("the command printed something that is not text"))?;
     if text.ends_with('\n') {
         text.pop();
         if text.ends_with('\r') {
@@ -110,24 +111,24 @@ pub(crate) async fn read(
         text = extract(&Value::String(text), Some(field))?;
     }
     if text.is_empty() {
-        return Err(Trouble::missing("lệnh chạy xong nhưng không in ra gì"));
+        return Err(Trouble::missing("the command finished but printed nothing"));
     }
     Ok(Fetched::plain(Value::String(text)))
 }
 
-/// Không chạy lệnh, vì chưa có tên nào để thử.
+/// The command is not run, because there is no name to try yet.
 pub(crate) fn check(keeper: &Keeper, config: &Config) -> Result<Reach, Trouble> {
     let words = split(&config.line)?;
     let program = words.first().map(String::as_str).unwrap_or_default();
     let found = crate::locate(program, &(keeper.search_path)(false)).ok_or_else(|| {
         Trouble::new(
             TroubleKind::NoTool,
-            format!("không tìm thấy lệnh \"{program}\" trên máy này"),
+            format!("the command \"{program}\" was not found on this machine"),
         )
     })?;
     Ok(Reach {
         signed_in: true,
-        detail: format!("Đã thấy lệnh {}", found.display()),
+        detail: format!("Found the command {}", found.display()),
     })
 }
 

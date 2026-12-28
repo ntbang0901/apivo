@@ -1,4 +1,4 @@
-//! Đăng nhập và giữ token của Vault.
+//! Signing in to Vault and keeping the token.
 
 use std::fs;
 
@@ -11,14 +11,14 @@ use crate::{
     TroubleKind, VaultAuth, now, wire::said,
 };
 
-/// Phiên sắp hết hạn trong chừng này thì coi như hết, để không gửi một token chết giữa đường.
+/// A session that expires within this counts as expired, so a token never dies on the way.
 const MARGIN: i64 = 10_000;
 
 fn is_alive(session: &Session) -> bool {
     session.expires_at.is_none_or(|at| at > now() + MARGIN)
 }
 
-/// Còn dưới một phần ba thời hạn.
+/// Less than a third of its lifetime left.
 fn is_ageing(session: &Session) -> bool {
     let Some(until) = session.expires_at else {
         return false;
@@ -35,7 +35,7 @@ fn mount<'a>(own: &'a str, usual: &'a str) -> &'a str {
 }
 
 impl Vault<'_> {
-    /// Token nằm ngoài phiên đăng nhập: gõ tay hoặc đọc từ file của lệnh `vault`.
+    /// A token from outside a sign-in session: typed, or read from the `vault` command's file.
     pub(super) fn static_token(&self) -> Option<Result<String, Trouble>> {
         let VaultAuth::Token { from_file } = self.config.auth else {
             return None;
@@ -47,13 +47,13 @@ impl Vault<'_> {
             }
             true => token_file(self.keeper).ok_or_else(|| {
                 Trouble::missing(
-                    "chưa có token trong ~/.vault-token. Chạy \"vault login\" ở terminal rồi thử lại",
+                    "no token in ~/.vault-token. Run \"vault login\" in a terminal, then try again",
                 )
             }),
         })
     }
 
-    /// Bỏ phiên đã chết, trừ khi nơi khác vừa đăng nhập lại và thay bằng phiên mới.
+    /// Drops a dead session, unless someone else just signed in again and replaced it.
     async fn drop_session(&self, dead: &str) {
         let gate = self.keeper.login_lock(&self.store.id);
         let _gate = gate.lock().await;
@@ -63,7 +63,7 @@ impl Vault<'_> {
         }
     }
 
-    /// Token để gọi. Đăng nhập lại được mà không cần người thì tự làm.
+    /// The token to call with. Signs in again on its own when that needs nobody.
     pub(super) async fn token(&self) -> Result<String, Trouble> {
         if let Some(token) = self.static_token() {
             return token;
@@ -83,7 +83,7 @@ impl Vault<'_> {
         }
         match self.sign_in_alone().await {
             Some(Ok(token)) => Ok(token),
-            // Chưa hết hạn thì cứ dùng tiếp, dù không gia hạn hay đăng nhập lại được.
+            // Not expired yet, so keep using it even if it cannot be renewed or signed in again.
             Some(Err(trouble)) => match alive {
                 Some(session) => Ok(session.token),
                 None => Err(trouble),
@@ -94,7 +94,7 @@ impl Vault<'_> {
         }
     }
 
-    /// Đăng nhập bằng những gì đã cất sẵn. `None` khi cách này cần người.
+    /// Signs in with what is already saved. `None` when this method needs a person.
     async fn sign_in_alone(&self) -> Option<Result<String, Trouble>> {
         match &self.config.auth {
             VaultAuth::AppRole {
@@ -121,11 +121,13 @@ impl Vault<'_> {
             username,
         } = &self.config.auth
         else {
-            return Err(Trouble::other("kết nối này không đăng nhập bằng mật khẩu"));
+            return Err(Trouble::other(
+                "this connection does not sign in with a password",
+            ));
         };
         let name = username.trim();
         if name.is_empty() || name.contains('/') {
-            return Err(Trouble::other("chưa điền tên đăng nhập"));
+            return Err(Trouble::other("no user name yet"));
         }
         let path = format!("auth/{}/login/{name}", mount(own, engine.mount()));
         let body = json!({ "password": password });
@@ -148,14 +150,15 @@ impl Vault<'_> {
         self.signed(&answer)
     }
 
-    /// Cất phiên từ câu trả lời của một lượt đăng nhập.
+    /// Saves the session from a sign-in answer.
     pub(super) fn signed(&self, answer: &Response) -> Result<String, Trouble> {
         let body: Value = serde_json::from_slice(&answer.body).unwrap_or_default();
         let auth = &body["auth"];
         if !auth["mfa_requirement"].is_null() {
             return Err(Trouble::other(
-                "tài khoản này còn phải xác thực hai lớp ở bước đăng nhập, app chưa hỗ trợ. Lấy token \
-                 ở nơi khác rồi đổi kết nối sang cách dán token",
+                "this account also needs two-factor verification at sign-in, which the app does \
+                    not support yet. Get a token elsewhere, then switch the connection to a \
+                    pasted token",
             ));
         }
         let Some(token) = auth["client_token"]
@@ -167,7 +170,7 @@ impl Vault<'_> {
                 .unwrap_or_default();
             return Err(Trouble::new(
                 TroubleKind::Denied,
-                format!("đăng nhập không được (mã {}){why}", answer.status),
+                format!("sign-in failed (status {}){why}", answer.status),
             ));
         };
         let life = auth["lease_duration"]
@@ -200,8 +203,8 @@ impl Vault<'_> {
         self.signed(&answer).map(|_| ())
     }
 
-    /// Lượt gọi mang token. Bị 403 thì hỏi một lần xem token còn sống không, để phân biệt hết hạn với
-    /// thiếu quyền.
+    /// A call carrying the token. On a 403, ask once whether the token is still alive, to tell
+    /// expiry from missing permission.
     pub(super) async fn authed(
         &self,
         method: &str,
@@ -224,18 +227,19 @@ impl Vault<'_> {
             if self.static_token().is_some() || !again {
                 break;
             }
-            // Phiên đã hết hạn hay bị thu hồi: bỏ đi rồi thử đăng nhập lại.
+            // The session expired or was revoked: drop it and try signing in again.
             self.drop_session(&token).await;
         }
         if let VaultAuth::Token { from_file: true } = self.config.auth {
             return Err(Trouble::new(
                 TroubleKind::Denied,
-                "token trong ~/.vault-token đã hết hạn. Chạy \"vault login\" ở terminal rồi thử lại",
+                "the token in ~/.vault-token has expired. Run \"vault login\" in a terminal, then \
+                    try again",
             ));
         }
         Err(Trouble::new(
             TroubleKind::SignIn,
-            "token đã hết hạn hoặc không dùng được nữa",
+            "the token has expired or no longer works",
         ))
     }
 }
