@@ -57,9 +57,15 @@ impl<K: PartialEq, T> Cache<K, T> {
             slot.try_lock()
                 .map_or(0, |value| value.as_deref().map_or(0, weigh))
         };
-        let mut total: usize = entries.iter().map(weight).sum();
-        while entries.len() > MOST || total > BUDGET && entries.len() > 1 {
-            total -= entries.pop_front().as_ref().map_or(0, weight);
+        // Cân một lần: chỗ đang tính dở có thể xong giữa chừng, cân lại là trừ đi thứ chưa từng cộng.
+        let weights: Vec<usize> = entries.iter().map(weight).collect();
+        let mut total: usize = weights.iter().sum();
+        for weight in weights {
+            if entries.len() <= MOST && (total <= BUDGET || entries.len() <= 1) {
+                break;
+            }
+            entries.pop_front();
+            total -= weight;
         }
     }
 }
