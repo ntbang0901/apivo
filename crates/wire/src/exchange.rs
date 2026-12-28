@@ -5,7 +5,7 @@ use crate::{Asked, Content, Op, Outcome, Place, Question};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
 pub struct Push {
-    /// Mã gói: gửi lại cùng mã thì nhận lại đúng câu trả lời cũ.
+    /// Pack ID: sending the same ID again returns the same earlier answer.
     pub id: String,
     pub epoch: String,
     #[serde(default)]
@@ -18,9 +18,9 @@ pub struct Push {
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
 pub struct Answer {
-    /// Số thứ tự của server lúc nhận xong gói.
+    /// The server's sequence number once the pack was taken.
     pub seq: i64,
-    /// Dấu quyền lúc nhận gói.
+    /// Permission mark at the time the pack was taken.
     pub view: String,
     pub ops: Vec<Outcome>,
     pub questions: Vec<Asked>,
@@ -35,7 +35,7 @@ pub struct Pull {
     pub after: i64,
     #[serde(default)]
     pub limit: Option<u32>,
-    /// Có khi đang kéo lại từ đầu: số của server lúc bắt đầu.
+    /// Present while pulling again from the start: the server's number when that began.
     #[serde(default)]
     pub began: Option<i64>,
 }
@@ -52,14 +52,14 @@ pub struct Remote {
     pub place_rev: i64,
     pub deleted: bool,
     pub seq: i64,
-    /// Tên người sửa lần cuối. Trống khi người xem không được biết.
+    /// Name of the last editor. Empty when the viewer may not know it.
     pub by: String,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
 pub struct News {
     pub id: String,
-    /// Trống là không còn thấy được.
+    /// Empty means it can no longer be seen.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub item: Option<Remote>,
 }
@@ -72,13 +72,13 @@ pub struct Page {
     pub more: bool,
 }
 
-/// Câu trả lời cho [`At`].
+/// The answer to [`At`].
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
 pub struct Recalled {
     pub items: Vec<News>,
 }
 
-/// Hỏi các phần tử như lúc server ở số thứ tự `seq`.
+/// Asks for items as they were when the server was at sequence number `seq`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
 pub struct At {
     pub epoch: String,

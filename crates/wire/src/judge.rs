@@ -8,9 +8,10 @@ pub enum Want {
     Remove,
 }
 
-/// Quyền của người gửi, hỏi theo phần tử ngoài cùng.
+/// The sender's rights, asked per outermost item.
 pub trait Rights {
-    /// Với `Create` thì `root` là ID sắp tạo, tức là hỏi cả workspace.
+    /// For `Create`, `root` is the ID about to be created, which amounts to asking about the whole
+    /// workspace.
     fn may(&self, root: &str, want: Want) -> bool;
 }
 
@@ -24,7 +25,7 @@ pub struct Row {
     pub deleted: bool,
 }
 
-/// Cây của một workspace như server đang có.
+/// The tree of a workspace as the server currently has it.
 pub trait Tree {
     fn row(&self, id: &str) -> Option<Row>;
     fn has_children(&self, id: &str) -> bool;
@@ -32,14 +33,14 @@ pub trait Tree {
 
 #[derive(Debug, PartialEq)]
 pub enum Verdict {
-    /// Việc này đã xong từ trước.
+    /// This was already done earlier.
     Already(Outcome),
-    /// Ghi được, với `root` là phần tử ngoài cùng sau khi ghi.
+    /// It can be written, with `root` being the outermost item after the write.
     Write { root: String },
 }
 
-/// Một thay đổi có vào được không. Loại phần tử ngoài cùng quyết định bảng vai trò, nên nó không đổi
-/// được sau khi tạo.
+/// Whether a change can go in. The kind of an outermost item decides which role table applies, so
+/// it cannot change after creation.
 pub fn judge(tree: &impl Tree, rights: &impl Rights, op: &Op) -> Result<Verdict, Outcome> {
     let now = tree.row(&op.id);
     if let Some(now) = &now {
@@ -56,8 +57,8 @@ pub fn judge(tree: &impl Tree, rights: &impl Rights, op: &Op) -> Result<Verdict,
                 place_rev: now.place_rev,
             }));
         }
-        // Đụng tới phần nào thì phần đó phải còn đúng bản máy khách đã thấy. Xóa và làm sống lại thì
-        // đụng cả hai.
+        // Each part touched must still be the version the client saw. Deleting and restoring touch
+        // both.
         let content = op.content.is_some() || op.delete || now.deleted;
         let place = op.place.is_some() || op.delete || now.deleted;
         if (content && op.base_content != Some(now.content_rev))
@@ -70,7 +71,8 @@ pub fn judge(tree: &impl Tree, rights: &impl Rights, op: &Op) -> Result<Verdict,
             return Err(Outcome::Invalid);
         }
     } else if op.content.is_none() || op.place.is_none() {
-        // Gói mang đủ cả nội dung lẫn chỗ thì tạo lại được thứ đã xóa lâu tới mức server quên.
+        // A pack carrying both content and position can recreate something deleted so long ago that
+        // the server forgot it.
         return Err(Outcome::Stale);
     }
     if op.delete && tree.has_children(&op.id) {
@@ -79,7 +81,8 @@ pub fn judge(tree: &impl Tree, rights: &impl Rights, op: &Op) -> Result<Verdict,
     let mut root = now
         .as_ref()
         .map_or_else(|| op.id.clone(), |now| now.root.clone());
-    // Sống lại mà không nói chỗ là về chỗ cũ: cha có thể đã bị xóa, hay đã sang nơi người này không sửa được.
+    // Restoring without giving a position goes back to the old one: the parent may have been
+    // deleted, or moved somewhere this person cannot edit.
     let back = now
         .as_ref()
         .filter(|now| now.deleted && !op.delete)
@@ -87,7 +90,7 @@ pub fn judge(tree: &impl Tree, rights: &impl Rights, op: &Op) -> Result<Verdict,
     if let Some(place) = op.place.as_ref().or(back) {
         root = op.id.clone();
         let mut up = place.parent.clone();
-        // Cây hỏng sẵn thành vòng thì cũng không được treo ở đây.
+        // A tree that already has a loop must not hang this.
         let mut seen = std::collections::HashSet::new();
         while let Some(id) = up {
             if id == op.id || !seen.insert(id.clone()) {

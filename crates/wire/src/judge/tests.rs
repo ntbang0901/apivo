@@ -52,7 +52,7 @@ fn row(root: &str, parent: Option<&str>) -> Row {
     }
 }
 
-/// c1 > f1 > f2, và c2 đứng riêng; người này làm được mọi việc ở c1, chỉ xem c2.
+/// c1 > f1 > f2, with c2 on its own; this person can do everything in c1 and only view c2.
 fn world() -> World {
     World {
         rows: HashMap::from([
@@ -154,7 +154,7 @@ fn an_old_base_is_stale_for_each_part_on_its_own() {
     for op in [old_content, old_place, delete_with_old_place] {
         assert_eq!(judge(&w, &w, &op), Err(Outcome::Stale), "{op:?}");
     }
-    // Sửa chữ thì không cần biết chỗ đứng, chuyển chỗ thì không cần biết chữ.
+    // Changing text does not need the position, moving does not need the text.
     assert_eq!(judge(&w, &w, &move_to("f2", Some("c1"))), write("c1"));
 }
 
@@ -194,7 +194,8 @@ fn reviving_without_a_place_still_asks_about_the_old_place() {
     w.rows.get_mut("f2").unwrap().deleted = true;
     w.rows.get_mut("f1").unwrap().deleted = true;
     assert_eq!(judge(&w, &w, &revive), Err(Outcome::ParentGone));
-    // Folder cha đã sang c2, nơi người này chỉ xem: sống lại ở đó là thêm một phần tử vào c2.
+    // The parent folder moved to c2, where this person can only view: restoring there would add an
+    // item to c2.
     *w.rows.get_mut("f1").unwrap() = row("c2", Some("c2"));
     assert_eq!(judge(&w, &w, &revive), Err(Outcome::Denied));
     w.rights.insert("c2", ALL);

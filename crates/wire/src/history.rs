@@ -1,31 +1,31 @@
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-/// Một lần server khởi động, và số thứ tự lúc đó.
+/// One server start, and the sequence number at that moment.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct Epoch {
     pub id: String,
     pub seq: i64,
 }
 
-/// Một bản cũ của phần tử, mới nhất đứng trước.
+/// An old version of an item, newest first.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct Version {
     pub seq: i64,
-    /// Mili giây từ 1970.
+    /// Milliseconds since 1970.
     pub at: i64,
-    /// Trống khi người xem không được biết.
+    /// Empty when the viewer may not know it.
     pub by: String,
     pub deleted: bool,
-    /// Sai khi bản này chỉ đổi chỗ đứng.
+    /// False when this version only moved the item.
     pub content_changed: bool,
 }
 
-/// Câu trả lời của `GET /changes`.
+/// The answer to `GET /changes`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct Feed {
-    /// Chỉ chép lại ở lần hỏi sau.
+    /// Only to be copied into the next request.
     pub tag: String,
     pub workspaces: Vec<Head>,
 }
@@ -33,12 +33,12 @@ pub struct Feed {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct Head {
     pub id: String,
-    /// Số lớn nhất của phần tử hay câu hỏi mà người hỏi thấy được.
+    /// The highest number of an item or question the asker can see.
     pub seq: i64,
 }
 
-/// Máy khách và server còn hiểu giống nhau tới số thứ tự nào. Hai bên cùng một lịch sử thì là
-/// `i64::MAX`.
+/// Up to which sequence number client and server still agree. `i64::MAX` when both share the same
+/// history.
 pub fn shared_until(ours: &[Epoch], theirs: &[Epoch]) -> i64 {
     let common = ours
         .iter()

@@ -2,15 +2,15 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-/// Chuỗi cố định máy khách dựa vào để biết làm gì tiếp.
+/// Fixed strings a client relies on to decide what to do next.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub enum ErrorCode {
     Unauthorized,
-    /// Không có, hoặc có mà không được thấy.
+    /// Does not exist, or exists but may not be seen.
     NotFound,
     Forbidden,
-    /// Cần nhập lại mật khẩu hay mã, xem `detail.need`.
+    /// The password or code has to be entered again, see `detail.need`.
     Confirm,
     Invalid,
     Conflict,
@@ -42,7 +42,7 @@ impl ErrorCode {
 #[serde(rename_all = "camelCase")]
 pub struct ErrorInfo {
     pub code: ErrorCode,
-    /// Câu tiếng Việt cho người đọc.
+    /// A message for a person to read.
     pub message: String,
     pub request_id: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]

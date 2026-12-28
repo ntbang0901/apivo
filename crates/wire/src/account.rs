@@ -1,15 +1,16 @@
-//! Tài khoản, phiên, khóa và nhật ký, như app và dòng lệnh đọc được.
+//! Accounts, sessions, keys and the audit log, as the app and the command line read them.
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-/// Lời chào trước khi có khóa. Không có phiên bản, để người lạ không biết server cũ tới đâu.
+/// The greeting before there is a key. It carries no version, so a stranger cannot tell how old the
+/// server is.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct Hello {
     pub api: u32,
-    /// Mã riêng của server, không đổi khi đổi địa chỉ.
+    /// The server's own ID, which stays when its address changes.
     pub server: String,
     pub sign_in: Vec<String>,
 }
@@ -29,13 +30,13 @@ pub struct Login {
     pub password: String,
     #[serde(default)]
     pub client: ClientKind,
-    /// Tên máy, hiện trong danh sách phiên.
+    /// Machine name, shown in the list of sessions.
     #[serde(default)]
     pub name: String,
-    /// Giữ đăng nhập.
+    /// Stay signed in.
     #[serde(default)]
     pub stay: bool,
-    /// Mã xác thực hai lớp, khi tài khoản có bật.
+    /// Two-factor code, when the account has it turned on.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub code: Option<String>,
 }
@@ -80,16 +81,16 @@ pub struct RoleInfo {
     pub role: String,
 }
 
-/// Khóa đang dùng để gọi.
+/// The key making the call.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct CurrentKey {
     pub id: String,
-    /// `session` hoặc `key`.
+    /// `session` or `key`.
     pub kind: String,
     pub name: String,
     pub limits: KeyLimits,
-    /// Mili giây từ 1970.
+    /// Milliseconds since 1970.
     pub expires_at: Option<i64>,
 }
 
@@ -114,19 +115,20 @@ pub struct SessionInfo {
     pub current: bool,
 }
 
-/// Phần một khóa được làm, giao với quyền của người tạo lúc gọi. Trường lạ thì từ chối cả khóa: một
-/// giới hạn mà server cũ không hiểu không được thành không giới hạn.
+/// What a key may do, intersected with its creator's rights at the time of the call. An unknown
+/// field rejects the whole key: a limit an old server does not understand must not turn into no
+/// limit.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(default, deny_unknown_fields)]
 pub struct KeyLimits {
-    /// `read`, `run`, `write` hoặc `backup`. Trống là mọi việc người tạo làm được.
+    /// `read`, `run`, `write` or `backup`. Empty means everything the creator can do.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub acts: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub workspace: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub root: Option<String>,
-    /// Được quản lý khóa khác của cùng tài khoản.
+    /// May manage other keys of the same account.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub keys: bool,
 }
@@ -138,7 +140,7 @@ pub struct KeyInfo {
     pub name: String,
     pub account: String,
     pub account_name: String,
-    /// Bốn ký tự cuối của token.
+    /// Last four characters of the token.
     pub hint: String,
     pub limits: KeyLimits,
     pub created_at: i64,
@@ -151,7 +153,7 @@ pub struct KeyInfo {
 
 #[derive(Clone, Serialize, Deserialize, JsonSchema)]
 pub struct NewKey {
-    /// Chỉ hiện đúng lần này.
+    /// Shown only this once.
     pub token: String,
     pub key: KeyInfo,
 }
@@ -169,7 +171,7 @@ pub struct AuditLine {
     pub act: String,
     pub place: String,
     pub allowed: bool,
-    /// Số lượt bị từ chối gom trong một phút.
+    /// Number of refusals counted within one minute.
     pub times: i64,
     pub detail: Value,
 }
@@ -178,13 +180,13 @@ pub struct AuditLine {
 #[serde(rename_all = "camelCase")]
 pub struct WorkspaceInfo {
     pub id: String,
-    /// Trống khi người xem chỉ có quyền trên vài phần tử trong đó.
+    /// Empty when the viewer only has rights on a few items inside.
     pub name: Option<String>,
     pub team: String,
     pub kind: String,
     pub audience: String,
     pub team_role: String,
-    /// Việc làm được trên cả workspace.
+    /// What can be done on the whole workspace.
     pub can: Vec<String>,
     pub seq: i64,
     pub items: i64,

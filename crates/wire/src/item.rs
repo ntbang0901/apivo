@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use sha2::{Digest, Sha256};
 
-/// Nội dung một phần tử: có "kind", không có "id", "order" và giá trị bí mật.
+/// The content of an item: it has "kind", and no "id", "order" or secret values.
 pub type Content = Map<String, Value>;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -12,13 +12,13 @@ pub struct Place {
     pub order: i64,
 }
 
-/// Một thay đổi trên một phần tử.
+/// One change to an item.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct Op {
     pub id: String,
     pub kind: String,
-    /// Số mà máy khách đã thấy lần cuối, của riêng nội dung và của riêng chỗ đứng.
+    /// The numbers the client last saw, separately for the content and for the position.
     #[serde(default)]
     pub base_content: Option<i64>,
     #[serde(default)]
@@ -43,17 +43,17 @@ pub enum Outcome {
     ParentGone,
     Cycle,
     HasChildren,
-    /// Thấy được nhưng không được làm việc đó.
+    /// Visible, but this act is not allowed.
     Denied,
-    /// ID này đã có ở chỗ người gửi không thấy.
+    /// This ID already exists somewhere the sender cannot see.
     Taken,
-    /// Gói đòi vào hết hoặc không vào gì, và có phần tử khác bị từ chối.
+    /// The pack asked for all or nothing, and another item was refused.
     Skipped,
-    /// Gói này không bao giờ nhận được, xem [`fault`].
+    /// This pack can never be accepted, see [`fault`].
     Invalid,
 }
 
-/// Hai máy sửa cùng một chỗ: cả hai bản được giữ cho tới khi có người chọn.
+/// Two machines changed the same place: both versions are kept until someone chooses.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
 pub struct Question {
     pub id: String,
@@ -63,28 +63,29 @@ pub struct Question {
     pub theirs: Content,
     #[serde(default)]
     pub seq: i64,
-    /// Gửi lên là đã trả lời; kéo về là người khác đã trả lời.
+    /// Pushed, it means answered; pulled, it means someone else answered.
     #[serde(default)]
     pub settled: bool,
-    /// Lúc trả lời, máy đó đang có nội dung số mấy của phần tử.
+    /// Which version of the item's content that machine had when it answered.
     #[serde(default)]
     pub on: i64,
 }
 
-/// Số phận của một câu hỏi (hay câu trả lời) đi trong gói.
+/// What happens to a question (or an answer) carried in a pack.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub enum Asked {
     Done,
-    /// Người gửi không được sửa phần tử đó.
+    /// The sender may not edit that item.
     Refused,
-    /// Nội dung của phần tử trong cùng gói chưa vào được, nên câu hỏi cũng chưa vào.
+    /// The item's content in the same pack could not go in yet, so the question did not either.
     Later,
-    /// Nội dung đã đổi từ lúc trả lời, nên câu hỏi vẫn mở.
+    /// The content changed after the answer was given, so the question stays open.
     Open,
 }
 
-/// SHA-256 của JSON đã xếp khóa ở mọi cấp, để thứ tự khóa không làm hai nội dung thành khác nhau.
+/// SHA-256 of the JSON with keys sorted at every level, so key order never makes two contents
+/// differ.
 pub fn digest(content: &Content) -> [u8; 32] {
     let mut text = String::new();
     write_sorted_object(content, &mut text);
@@ -133,8 +134,8 @@ fn is_id(text: &str) -> bool {
             .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-' | b'.'))
 }
 
-/// Có biến bí mật mang giá trị không. Giá trị chỉ được phép là một tham chiếu trọn vẹn vào két, giống
-/// `Variable::vault_item` của app.
+/// Whether any secret variable carries a value. The only value allowed is a whole reference to the
+/// vault, like the app's `Variable::vault_item`.
 pub fn holds_secret(content: &Content) -> bool {
     let Some(Value::Array(variables)) = content.get("variables") else {
         return false;
@@ -159,21 +160,24 @@ fn is_vault_reference(text: &str) -> bool {
         .is_some_and(|name| !name.is_empty() && !name.contains(['{', '}']))
 }
 
-/// Vì sao thay đổi này không bao giờ nhận được, dù gửi lại lúc nào.
+/// Why this change can never be accepted, however often it is sent.
 pub fn fault(op: &Op) -> Option<&'static str> {
     let parent = op.place.as_ref().and_then(|place| place.parent.as_deref());
     if !is_id(&op.id) || parent.is_some_and(|parent| !is_id(parent)) {
-        return Some("ID chỉ gồm chữ không dấu, số, gạch và chấm, dài nhất 100 ký tự");
+        return Some(
+            "an ID may only hold unaccented letters, digits, dashes and dots, up to 100 \
+            characters",
+        );
     }
     if !is_id(&op.kind) {
-        return Some("loại phần tử không hợp lệ");
+        return Some("unknown item kind");
     }
     let content = op.content.as_ref()?;
     if content.get("kind").and_then(Value::as_str) != Some(op.kind.as_str()) {
-        return Some("nội dung không ghi loại, hoặc loại không khớp");
+        return Some("the content has no kind, or its kind does not match");
     }
     if holds_secret(content) {
-        return Some("biến bí mật không được mang giá trị");
+        return Some("a secret variable must not carry a value");
     }
     None
 }

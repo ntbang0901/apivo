@@ -1,7 +1,8 @@
-//! Phần app, dòng lệnh và server cùng hiểu: hình dạng gói tin, dạng lỗi, và luật nhận hay từ chối
-//! một thay đổi. Không đụng đĩa hay mạng, nên server thật và bài mô phỏng chạy đúng một bản luật.
+//! What the app, the command line and the server share: message shapes, error shapes, and the rules
+//! for accepting or refusing a change. Touches no disk or network, so the real server and the
+//! simulation run exactly the same rules.
 //!
-//! Mọi khóa JSON là camelCase.
+//! Every JSON key is camelCase.
 
 mod account;
 mod error;
@@ -20,6 +21,6 @@ pub use history::{Epoch, Feed, Head, Version, shared_until};
 pub use item::{Asked, Content, Op, Outcome, Place, Question, digest, fault, holds_secret};
 pub use judge::{Rights, Row, Tree, Verdict, Want, judge};
 
-/// Trần của một gói đẩy và một trang kéo.
+/// Upper bound of one push pack and one pull page.
 pub const MAX_OPS: usize = 500;
 pub const MAX_PACK_BYTES: usize = 8 * 1024 * 1024;

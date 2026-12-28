@@ -5,7 +5,7 @@ edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 license.workspace = true
-description = "Hình dạng gói tin giữa app và server, và luật nhận hay từ chối một thay đổi"
+description = "Shapes of the messages between app and server, and the rules for accepting or refusing a change"
 
 [dependencies]
 schemars.workspace = true

@@ -42,7 +42,7 @@ fn a_well_formed_change_has_no_fault() {
     let op = op(
         "e-1.A_b",
         json!({"kind": "environment", "name": "Thử 🚀", "variables": [
-            {"name": "a", "value": "thường"},
+            {"name": "a", "value": "plain"},
             {"name": "b", "secret": true},
             {"name": "c", "secret": true, "value": ""},
             {"name": "d", "secret": true, "value": null},
@@ -79,7 +79,7 @@ fn ids_and_kinds_are_checked() {
         assert!(fault(&op(id, body.clone())).is_some(), "{id:?}");
     }
     assert_eq!(fault(&op(&"a".repeat(100), body.clone())), None);
-    assert!(fault(&op("e1", json!({"name": "thiếu loại"}))).is_some());
+    assert!(fault(&op("e1", json!({"name": "no kind"}))).is_some());
     assert!(fault(&op("e1", json!({"kind": "folder"}))).is_some());
     let mut bad_parent = op("e1", body);
     bad_parent.place = Some(Place {
