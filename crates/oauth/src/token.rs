@@ -6,44 +6,44 @@ use serde_json::{Map, Value};
 
 use crate::{Jwt, OAuthError, ProviderError, Registration, form, jwt::seconds};
 
-/// Token vừa nhận hoặc đang cất. Thời điểm tính bằng mili giây từ 1970.
+/// A token just received or stored. Times are in milliseconds since 1970.
 #[derive(Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Token {
     pub access: String,
     pub id: Option<String>,
     pub refresh: Option<String>,
-    /// `token_type` server ghi, thường là `Bearer`.
+    /// The `token_type` the server wrote, usually `Bearer`.
     pub kind: Option<String>,
-    /// Trống khi server không nói, tức là đúng scope đã xin.
+    /// Empty when the server says nothing, meaning the requested scope.
     pub scope: Option<String>,
     pub obtained_at: i64,
-    /// `None` là không rõ.
+    /// `None` means unknown.
     pub expires_at: Option<i64>,
-    /// Chỉ có ở phiên đăng nhập AWS.
+    /// Only set for an AWS sign-in session.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub registration: Option<Box<Registration>>,
-    /// Chỗ của token trong kho, do nơi cất đặt khi đọc ra. Làm mới xong thì ghi về đúng chỗ này, dù trong
-    /// lúc chờ người dùng đã đổi sang tài khoản khác.
+    /// The token's place in the store, set by the store when reading it. A refresh writes back to exactly this
+    /// place, even if the user switched accounts meanwhile.
     #[serde(skip)]
     pub place: Option<String>,
 }
 
 impl Token {
-    /// Đọc câu trả lời của bước lấy token. Có server trả lỗi kèm mã 200, và có server trả dạng form
-    /// dù được xin JSON.
+    /// Reads the answer of a token step. Some servers return errors with status 200, and some return a form
+    /// although JSON was asked.
     pub fn read(response: &Response, now: i64) -> Result<Self, OAuthError> {
         let fields = fields(response)?;
         let token = Self::from_fields(&fields, now);
         if token.access.is_empty() && token.id.is_none() {
             let names: Vec<_> = fields.keys().take(8).map(String::as_str).collect();
             let names = match names.as_slice() {
-                [] => "câu trả lời trống".to_owned(),
-                names => format!("chỉ có {}", names.join(", ")),
+                [] => "the answer is empty".to_owned(),
+                names => format!("it only has {}", names.join(", ")),
             };
             return Err(OAuthError::BadAnswer(format!(
-                "server trả mã {} nhưng không có access_token ({names}). \
-                 Kiểm tra lại địa chỉ lấy token",
+                "the server returned status {} without access_token ({names}). \
+                 Check the access token URL",
                 response.status
             )));
         }
@@ -73,7 +73,7 @@ impl Token {
         }
     }
 
-    /// Giá trị sẽ gửi đi.
+    /// The value that will be sent.
     pub fn value(&self, uses_id: bool) -> Option<&str> {
         let value = if uses_id {
             self.id.as_deref()
@@ -83,7 +83,7 @@ impl Token {
         value.filter(|value| !value.is_empty())
     }
 
-    /// Hạn của giá trị sẽ gửi đi. ID token có hạn riêng.
+    /// The expiry of the value that will be sent. The ID token has its own.
     pub fn expiry(&self, uses_id: bool) -> Option<i64> {
         match self.id.as_deref().filter(|_| uses_id) {
             Some(id) => Jwt::decode(id)?.expires_at(),
@@ -95,7 +95,7 @@ impl Token {
         self.expiry(uses_id).is_none_or(|at| at > now)
     }
 
-    /// Ghép kết quả làm mới vào token cũ: server không gửi lại phần nào thì phần đó giữ nguyên.
+    /// Merges a refresh result into the old token: whatever the server does not send again is kept.
     pub fn renewed(&self, new: Self) -> Self {
         Self {
             id: new.id.or_else(|| self.id.clone()),
@@ -108,7 +108,7 @@ impl Token {
         }
     }
 
-    /// Tên tài khoản, đọc từ ID token rồi tới access token.
+    /// The account name, read from the ID token and then the access token.
     pub fn account(&self) -> Option<String> {
         let of = |token: &str| Some(Jwt::decode(token)?.account()?.to_owned());
         self.id.as_deref().and_then(of).or_else(|| of(&self.access))
@@ -123,7 +123,7 @@ impl fmt::Debug for Token {
     }
 }
 
-/// Các ô trong câu trả lời, hoặc lỗi mà nhà cung cấp báo.
+/// The fields of the answer, or the error the provider reports.
 pub(crate) fn fields(response: &Response) -> Result<Map<String, Value>, OAuthError> {
     let text = String::from_utf8_lossy(&response.body);
     let fields = match serde_json::from_str(&text) {
@@ -145,13 +145,13 @@ pub(crate) fn fields(response: &Response) -> Result<Map<String, Value>, OAuthErr
 
 fn is_form(response: &Response, text: &str) -> bool {
     let kind = response.headers.get("Content-Type").unwrap_or_default();
-    // GitHub ghi text/plain hoặc bỏ trống kiểu ở vài đường cũ.
+    // GitHub writes text/plain or leaves the type empty on some old routes.
     kind.contains("x-www-form-urlencoded")
         || !text.contains(['<', '\n', ' '])
             && (text.contains("access_token=") || text.contains("error="))
 }
 
-/// `error` thường là chữ, nhưng có nơi để cả một object.
+/// `error` is usually a string, but some providers put a whole object.
 pub(crate) fn provider_error(fields: &Map<String, Value>) -> Option<ProviderError> {
     let text = |value: Option<&Value>| value.and_then(Value::as_str).map(str::to_owned);
     let error = fields.get("error").filter(|value| !value.is_null())?;
@@ -160,7 +160,7 @@ pub(crate) fn provider_error(fields: &Map<String, Value>) -> Option<ProviderErro
         Value::Object(inner) => (
             text(inner.get("code"))
                 .or_else(|| text(inner.get("status")))
-                .unwrap_or_else(|| "không rõ".into()),
+                .unwrap_or_else(|| "unknown".into()),
             text(inner.get("message")).or(own),
         ),
         Value::String(code) if !code.is_empty() => (code.clone(), own.filter(|text| text != code)),
@@ -172,7 +172,7 @@ pub(crate) fn provider_error(fields: &Map<String, Value>) -> Option<ProviderErro
     })
 }
 
-/// Lỗi hiện ngay trong khung sửa request, còn nguyên văn thì đã có trong console.
+/// The error shows right in the request editor; the full text is already in the console.
 fn shorten(text: &str, most: usize) -> String {
     let mut chars = text.chars();
     let short: String = chars.by_ref().take(most).collect();
@@ -186,19 +186,21 @@ fn shorten(text: &str, most: usize) -> String {
 fn unreadable(response: &Response, text: &str) -> String {
     let is_page = text.trim_start().to_ascii_lowercase().starts_with(['<']);
     let what = match text.trim() {
-        "" => "body trống".to_owned(),
-        _ if is_page => "body là một trang web, không phải JSON".to_owned(),
-        text => format!("body là: {}", shorten(text, 160)),
+        "" => "the body is empty".to_owned(),
+        _ if is_page => "the body is a web page, not JSON".to_owned(),
+        text => format!("the body is: {}", shorten(text, 160)),
     };
     let status = response.status;
     match status {
         404 | 405 => {
-            format!("server trả mã {status}, {what}. Địa chỉ này có vẻ không phải nơi lấy token")
+            format!(
+                "the server returned status {status}, {what}. This address does not look like a token endpoint"
+            )
         }
         300..400 => {
-            format!("server chuyển sang trang khác (mã {status}). Kiểm tra lại địa chỉ lấy token")
+            format!("the server redirected elsewhere (status {status}). Check the access token URL")
         }
-        _ => format!("server trả mã {status}, {what}"),
+        _ => format!("the server returned status {status}, {what}"),
     }
 }
 
@@ -294,7 +296,9 @@ pub(crate) mod tests {
         );
         let text = error.unwrap_err().to_string();
         assert!(
-            text.starts_with("nhà cung cấp trả lỗi invalid_client: Sai khóa. Client ID"),
+            text.starts_with(
+                "the provider returned the error invalid_client: Sai khóa. The Client ID"
+            ),
             "{text}"
         );
         let odd = read(
@@ -303,12 +307,12 @@ pub(crate) mod tests {
         );
         assert_eq!(
             odd.unwrap_err().to_string(),
-            "nhà cung cấp trả lỗi DENIED: không"
+            "the provider returned the error DENIED: không"
         );
         let own = read(400, json!({ "error": "ma_rieng" }))
             .unwrap_err()
             .to_string();
-        assert_eq!(own, "nhà cung cấp trả lỗi ma_rieng");
+        assert_eq!(own, "the provider returned the error ma_rieng");
     }
 
     #[test]
@@ -323,13 +327,16 @@ pub(crate) mod tests {
     fn says_what_came_back_instead_of_a_token() {
         let page = Token::read(&response(404, "text/html", "<!doctype html>…"), 0).unwrap_err();
         assert!(
-            page.to_string().contains("404, body là một trang web"),
+            page.to_string().contains("404, the body is a web page"),
             "{page}"
         );
         let empty = Token::read(&response(200, "", ""), 0).unwrap_err();
-        assert_eq!(empty.to_string(), "server trả mã 200, body trống");
+        assert_eq!(
+            empty.to_string(),
+            "the server returned status 200, the body is empty"
+        );
         let other = read(200, json!({ "token": "x" })).unwrap_err();
-        assert!(other.to_string().contains("chỉ có token"), "{other}");
+        assert!(other.to_string().contains("it only has token"), "{other}");
     }
 
     #[test]

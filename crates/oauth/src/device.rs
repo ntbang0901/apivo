@@ -1,4 +1,4 @@
-//! Đăng nhập bằng mã thiết bị (RFC 8628): người dùng gõ một mã ngắn trên trang của nhà cung cấp.
+//! Device code sign-in (RFC 8628): the user types a short code on the provider's page.
 
 use std::fmt;
 
@@ -7,20 +7,20 @@ use serde_json::Value;
 
 use crate::{Config, OAuthError, Token, jwt::seconds, request::pair, token::fields};
 
-/// Khoảng chờ khi server không nói, theo RFC 8628 mục 3.2.
+/// The interval when the server gives none, per RFC 8628 section 3.2.
 const USUAL_INTERVAL: u64 = 5;
 
 #[derive(Clone)]
 pub struct DeviceCode {
-    /// Bí mật, chỉ dùng để hỏi server.
+    /// Secret, only used to ask the server.
     pub device_code: String,
     pub user_code: String,
     pub page: String,
-    /// Trang đã điền sẵn mã.
+    /// The page with the code already filled in.
     pub filled_page: Option<String>,
-    /// Mili giây từ 1970.
+    /// Milliseconds since 1970.
     pub expires_at: Option<i64>,
-    /// Số giây giữa hai lần hỏi.
+    /// Seconds between two polls.
     pub interval: u64,
 }
 
@@ -32,17 +32,17 @@ impl fmt::Debug for DeviceCode {
     }
 }
 
-/// Một lần hỏi server xem người dùng đã đăng nhập xong chưa.
+/// One poll of the server to see whether the user has signed in.
 pub enum Poll {
     Done(Token),
-    /// Hỏi lại sau chừng này giây.
+    /// Ask again after this many seconds.
     Wait(u64),
 }
 
 impl Config {
     pub fn device_request(&self) -> Result<Request, OAuthError> {
         self.check()?;
-        // Bước này luôn cần client_id trong body, kể cả khi client đăng nhập bằng header.
+        // This step always needs client_id in the body, even when the client authenticates with a header.
         let mut pairs = vec![pair(
             "client_id",
             self.client_id.as_deref().unwrap_or_default(),
@@ -76,7 +76,7 @@ impl DeviceCode {
             (text(&["device_code"]), text(&["user_code"]), page)
         else {
             return Err(OAuthError::BadAnswer(
-                "server không trả mã thiết bị. Kiểm tra lại địa chỉ xin mã thiết bị".into(),
+                "the server returned no device code. Check the device authorization URL".into(),
             ));
         };
         let number = |name: &str| fields.get(name).and_then(seconds).filter(|n| *n > 0);
@@ -91,7 +91,7 @@ impl DeviceCode {
         })
     }
 
-    /// `interval` là khoảng chờ đang dùng, server có thể bắt hỏi thưa hơn.
+    /// `interval` is the one in use; the server may ask for slower polling.
     pub fn poll(response: &Response, interval: u64, now: i64) -> Result<Poll, OAuthError> {
         match Token::read(response, now) {
             Ok(token) => Ok(Poll::Done(token)),
@@ -107,7 +107,7 @@ impl DeviceCode {
     }
 }
 
-/// GitHub nói luôn khoảng chờ mới trong câu trả lời `slow_down`.
+/// GitHub states the new interval right in its `slow_down` answer.
 fn asked_interval(response: &Response) -> Option<u64> {
     let body: Value = serde_json::from_slice(&response.body).ok()?;
     u64::try_from(seconds(body.get("interval")?)?).ok()
@@ -140,7 +140,7 @@ mod tests {
         let ask = setup().device_request().unwrap();
         assert_eq!(ask.url.to_string(), "https://a.vn/device");
         assert_eq!(body(&ask), "client_id=a&scope=%C4%91%E1%BB%8Dc");
-        // RFC 8628 mục 3.1: ứng dụng có secret thì phải đăng nhập ngay từ bước này.
+        // RFC 8628 section 3.1: an application with a secret has to authenticate from this step on.
         assert!(ask.headers.contains("Authorization"));
         let inside = Config {
             client_auth: ClientAuth::Body,

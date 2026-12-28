@@ -1,4 +1,4 @@
-//! Điền sẵn các địa chỉ từ `.well-known/openid-configuration` của nhà cung cấp.
+//! Fills in the addresses from the provider's `.well-known/openid-configuration`.
 
 use s1post_core::{Headers, Request, Response};
 use serde_json::Value;
@@ -15,11 +15,11 @@ pub struct Provider {
     pub token_url: Option<String>,
     pub device_url: Option<String>,
     pub scopes: Vec<String>,
-    /// Server chỉ nhận thông tin client trong body.
+    /// The server only takes client credentials in the body.
     pub wants_client_in_body: bool,
 }
 
-/// Người dùng hay dán địa chỉ gốc của nhà cung cấp, nên thêm phần còn lại giúp họ.
+/// Users often paste the provider's base address, so the rest is added for them.
 pub fn discovery_url(text: &str) -> String {
     let text = text.trim();
     if text.contains("/.well-known/") {
@@ -66,8 +66,8 @@ impl Provider {
         };
         if response.status != 200 || (found.auth_url.is_none() && found.token_url.is_none()) {
             return Err(OAuthError::BadAnswer(format!(
-                "không đọc được thông tin nhà cung cấp ở địa chỉ này (mã {}). Địa chỉ đúng thường kết \
-                 thúc bằng {OPENID} hoặc {OAUTH}",
+                "could not read the provider metadata at this address (status {}). The right address usually ends \
+                 with {OPENID} or {OAUTH}",
                 response.status
             )));
         }

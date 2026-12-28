@@ -1,7 +1,7 @@
-//! OAuth 2.0: dựng từng request của các cách lấy token và đọc câu trả lời.
+//! OAuth 2.0: builds each request of the grant types and reads the answers.
 //!
-//! Crate này không gửi gì cả. Người gọi gửi bằng HTTP client của engine nên proxy, chứng chỉ và cài
-//! đặt TLS áp dụng cho bước lấy token y như cho request thường.
+//! This crate sends nothing. The caller sends with the engine's HTTP client, so proxies, certificates and TLS
+//! settings apply to getting tokens as to ordinary requests.
 
 mod authorize;
 mod aws;
@@ -31,5 +31,5 @@ pub use postman::missing_in_postman;
 pub use random::random_text;
 pub use token::Token;
 
-/// Kiểu `oauth2` trong `Auth`.
+/// The `oauth2` type in `Auth`.
 pub const KIND: &str = "oauth2";

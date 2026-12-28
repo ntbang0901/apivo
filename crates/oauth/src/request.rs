@@ -1,4 +1,4 @@
-//! Request của các bước nói chuyện thẳng với server: đổi mã, xin token, làm mới, xin mã thiết bị.
+//! Requests of the steps that talk to the server directly: code exchange, token, refresh, device code.
 
 use base64::{Engine, prelude::BASE64_STANDARD};
 use percent_encoding::percent_decode_str;
@@ -11,7 +11,7 @@ use crate::{
 };
 
 impl Config {
-    /// Đổi mã nhận từ trang đăng nhập lấy token.
+    /// Exchanges the code from the sign-in page for a token.
     pub fn code_request(
         &self,
         code: &str,
@@ -27,7 +27,7 @@ impl Config {
         self.token_request(pairs)
     }
 
-    /// Xin token mà không cần ai đăng nhập. Kiểu khác thì trả [`OAuthError::NeedsLogin`].
+    /// Gets a token with nobody signing in. Other grants return [`OAuthError::NeedsLogin`].
     pub fn direct_request(&self) -> Result<Request, OAuthError> {
         self.check()?;
         let mut pairs = match self.grant {
@@ -51,7 +51,7 @@ impl Config {
             pair("refresh_token", refresh),
         ];
         self.build(
-            url.ok_or(OAuthError::Missing("địa chỉ lấy token"))?,
+            url.ok_or(OAuthError::Missing("access token URL"))?,
             pairs,
             &self.refresh_params,
         )
@@ -61,7 +61,7 @@ impl Config {
         self.add_target(&mut pairs);
         let url = self.token_url.as_ref();
         self.build(
-            url.ok_or(OAuthError::Missing("địa chỉ lấy token"))?,
+            url.ok_or(OAuthError::Missing("access token URL"))?,
             pairs,
             &self.token_params,
         )
@@ -73,7 +73,7 @@ impl Config {
 
     pub(crate) fn add_target(&self, pairs: &mut Pairs) {
         pairs.extend(self.audience.as_deref().map(|text| pair("audience", text)));
-        // RFC 8707 cho phép nhiều resource, mỗi cái một tham số.
+        // RFC 8707 allows several resources, one parameter each.
         let resources = self
             .resource
             .iter()
@@ -117,9 +117,9 @@ impl Config {
                 let login = BASE64_STANDARD.encode(login);
                 headers.push("Authorization", format!("Basic {login}"));
             }
-            // Client công khai không có secret nên không có gì để đăng nhập, chỉ báo tên.
+            // A public client has no secret, so there is nothing to authenticate with; only send the id.
             (_, secret) => {
-                // Bước xin mã thiết bị đã ghi sẵn tên, mà chuẩn cấm gửi một tham số hai lần.
+                // The device code step already wrote the id, and the standard forbids a parameter twice.
                 pairs.retain(|(name, _)| name != "client_id");
                 pairs.push(pair("client_id", id));
                 pairs.extend(secret.map(|secret| pair("client_secret", secret)));
@@ -128,8 +128,8 @@ impl Config {
     }
 }
 
-/// RFC 6749 mục 2.3.1 đòi mã hóa trước khi ghép, nhưng nhiều server không giải mã. Vì vậy chỉ mã hóa
-/// khi có ký tự mà không mã hóa thì server đúng chuẩn chắc chắn hiểu sai.
+/// RFC 6749 section 2.3.1 asks for encoding before joining, but many servers do not decode. So encode only when
+/// there is a character that a compliant server would surely misread otherwise.
 fn basic_part(text: &str, is_id: bool) -> String {
     let is_unsafe = |c: char| matches!(c, '%' | '+') || !c.is_ascii() || is_id && c == ':';
     if text.contains(is_unsafe) {
@@ -151,17 +151,18 @@ pub(crate) fn placed(extra: &[ExtraParam], place: Place) -> Pairs {
 
 pub(crate) fn wire(url: &str) -> Result<WireUrl, OAuthError> {
     let wire = UrlDef::parse(url).to_wire(Encoding::Standard);
-    let wire = wire
-        .map_err(|error| OAuthError::Invalid(format!("địa chỉ {url} không dùng được: {error}")))?;
+    let wire = wire.map_err(|error| {
+        OAuthError::Invalid(format!("the address {url} cannot be used: {error}"))
+    })?;
     if !matches!(wire.scheme.as_str(), "http" | "https") {
         return Err(OAuthError::Invalid(format!(
-            "địa chỉ {url} phải bắt đầu bằng https:// hoặc http://"
+            "the address {url} must start with https:// or http://"
         )));
     }
     Ok(wire)
 }
 
-/// Thêm vào sau phần có sẵn; tên trùng thì thay.
+/// Appends after what is there; a same-named parameter is replaced.
 pub(crate) fn add_query(url: &mut WireUrl, pairs: &Pairs) {
     if pairs.is_empty() {
         return;

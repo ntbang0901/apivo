@@ -1,4 +1,4 @@
-//! Bước đăng nhập trên trình duyệt: mở địa chỉ nào, và đọc địa chỉ trình duyệt được đưa về.
+//! The browser sign-in step: which address to open, and how to read the address the browser is sent back to.
 
 use serde_json::{Map, Value};
 
@@ -10,25 +10,25 @@ use crate::{
     token::provider_error,
 };
 
-/// Nơi trình duyệt quay về sau khi đăng nhập.
+/// Where the browser returns after signing in.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Redirect {
-    /// App tự nghe ở máy này. `port` trống là để app chọn.
+    /// The app listens on this machine. An empty `port` lets the app choose.
     Local {
         host: String,
         port: Option<u16>,
         path: String,
-        /// Địa chỉ như người dùng ghi. Nhà cung cấp so từng ký tự với địa chỉ đã đăng ký.
+        /// The address as the user wrote it. The provider compares it character by character with the registered one.
         typed: String,
     },
-    /// Địa chỉ của nơi khác, app không nghe được.
+    /// An address elsewhere, which the app cannot listen on.
     Remote(String),
 }
 
 impl Redirect {
     pub const PATH: &str = "/callback";
 
-    /// Địa chỉ trống là để app tự lo.
+    /// An empty address lets the app take care of it.
     pub fn read(uri: Option<&str>) -> Result<Self, OAuthError> {
         let Some(uri) = uri else {
             return Ok(Self::Local {
@@ -38,10 +38,10 @@ impl Redirect {
                 typed: format!("http://127.0.0.1{}", Self::PATH),
             });
         };
-        // Ứng dụng di động dùng địa chỉ kiểu `app:/xong`, không phải http.
+        // Mobile apps use addresses like `app:/done`, not http.
         let Ok(url) = url::Url::parse(uri) else {
             return Err(OAuthError::Invalid(format!(
-                "địa chỉ callback {uri} không đúng dạng"
+                "the callback URL {uri} is not valid"
             )));
         };
         let host = url.host_str().unwrap_or_default().trim_matches(['[', ']']);
@@ -51,7 +51,7 @@ impl Redirect {
         }
         Ok(Self::Local {
             host: host.to_owned(),
-            // `url` coi :80 như không ghi cổng.
+            // `url` treats :80 as no port.
             port: url
                 .port()
                 .or_else(|| uri[..authority_end(uri)].ends_with(":80").then_some(80)),
@@ -60,7 +60,7 @@ impl Redirect {
         })
     }
 
-    /// Địa chỉ gửi cho nhà cung cấp. `port` là cổng app đang nghe.
+    /// The address sent to the provider. `port` is the one the app is listening on.
     pub fn uri(&self, port: u16) -> String {
         match self {
             Self::Remote(typed)
@@ -77,7 +77,7 @@ impl Redirect {
     }
 }
 
-/// Chỗ hết phần `http://máy:cổng`.
+/// Where the `http://host:port` part ends.
 fn authority_end(uri: &str) -> usize {
     let start = uri.find("://").map_or(0, |at| at + 3);
     uri[start..]
@@ -85,19 +85,19 @@ fn authority_end(uri: &str) -> usize {
         .map_or(uri.len(), |at| start + at)
 }
 
-/// Một lần đăng nhập đang chờ. Mỗi lần có `state` và verifier riêng.
+/// A pending sign-in. Each one has its own `state` and verifier.
 #[derive(Clone)]
 pub struct Authorization {
-    /// Địa chỉ mở trên trình duyệt.
+    /// The address opened in the browser.
     pub url: String,
     pub redirect_uri: String,
     state: String,
     pkce: Option<Pkce>,
 }
 
-/// Trình duyệt mang gì về.
+/// What the browser brings back.
 pub enum Answer {
-    /// Còn phải đổi mã này lấy token.
+    /// This code still has to be exchanged for a token.
     Code(String),
     Token(Token),
 }
@@ -127,14 +127,14 @@ impl Authorization {
         if config.grant == Grant::Implicit && config.uses_id_token {
             pairs.push(pair("nonce", &random_text(24)?));
         }
-        // Trình duyệt chỉ mở được địa chỉ, nên tham số thêm luôn nằm ở đó.
+        // The browser can only open an address, so extra parameters always go there.
         let extra: Pairs = config
             .auth_params
             .iter()
             .map(|p| (p.name.clone(), p.value.clone()))
             .collect();
         form::put(&mut pairs, &extra);
-        // Người dùng tự thêm `state` thì so với giá trị đó.
+        // When the user adds `state` themselves, compare with that value.
         let state = extra
             .iter()
             .rev()
@@ -154,7 +154,7 @@ impl Authorization {
         self.pkce.as_ref().map(|pkce| &*pkce.verifier)
     }
 
-    /// Đọc địa chỉ trình duyệt được đưa về, kể cả khi người dùng tự dán.
+    /// Reads the address the browser was sent to, also when the user pastes it.
     pub fn answer(&self, returned: &str, now: i64) -> Result<Answer, OAuthError> {
         let fields = returned_fields(returned);
         let text = |name: &str| {
@@ -170,25 +170,25 @@ impl Authorization {
             .is_none()
         {
             return Err(OAuthError::Invalid(
-                "địa chỉ này không có mã đăng nhập. Hãy dán cả địa chỉ trên thanh trình duyệt sau khi \
-                 đăng nhập xong, phần sau dấu ? hoặc # có chữ code hoặc access_token"
+                "this address has no authorization code. After signing in, paste the whole address from the browser \
+                 bar; the part after ? or # contains code or access_token"
                     .into(),
             ));
         }
-        // Kiểm trước mọi thứ khác: trang lạ cũng gọi được địa chỉ này.
+        // Checked before anything else: a foreign page can call this address too.
         match text("state") {
             Some(state) if state == self.state => {}
             Some(_) => {
                 return Err(OAuthError::Invalid(
-                    "từ chối câu trả lời vì state không khớp: nó thuộc về một lần đăng nhập khác, hoặc \
-                     do một trang lạ gửi tới. Hãy đăng nhập lại"
+                    "the response was rejected because state does not match: it belongs to another sign-in, or \
+                     was sent by a foreign page. Sign in again"
                         .into(),
                 ));
             }
             None => {
                 return Err(OAuthError::Invalid(
-                    "từ chối câu trả lời vì thiếu state, nên không biết nó có thuộc về lần đăng nhập này \
-                     không. Hãy đăng nhập lại và dán đủ cả địa chỉ"
+                    "the response was rejected because state is missing, so it cannot be tied to this \
+                     sign-in. Sign in again and paste the whole address"
                         .into(),
                 ));
             }
@@ -211,7 +211,7 @@ fn response_type(config: &Config) -> &'static str {
     }
 }
 
-/// Phần sau `?` và phần sau `#`: Implicit trả token ở phần sau.
+/// The part after `?` and the part after `#`: Implicit returns the token in the latter.
 fn returned_fields(returned: &str) -> Map<String, Value> {
     let returned = returned.trim();
     let (front, fragment) = returned.split_once('#').unwrap_or((returned, ""));
@@ -282,11 +282,12 @@ mod tests {
         assert!(matches!(login.answer(&pasted, 0), Ok(Answer::Code(code)) if code == "x"));
         let refused = |url: &str| login.answer(url, 0).err().unwrap().to_string();
         assert!(
-            refused("http://127.0.0.1:9/callback?code=x&state=sai").contains("state không khớp")
+            refused("http://127.0.0.1:9/callback?code=x&state=sai")
+                .contains("state does not match")
         );
-        assert!(refused("http://127.0.0.1:9/callback?code=x").contains("thiếu state"));
-        assert!(refused("https://a.vn/").contains("không có mã đăng nhập"));
-        assert!(refused("").contains("không có mã đăng nhập"));
+        assert!(refused("http://127.0.0.1:9/callback?code=x").contains("state is missing"));
+        assert!(refused("https://a.vn/").contains("no authorization code"));
+        assert!(refused("").contains("no authorization code"));
         let denied = refused(&format!(
             "/callback?error=access_denied&error_description=Kh%C3%B4ng&state={state}"
         ));

@@ -1,6 +1,6 @@
-//! Đăng nhập AWS IAM Identity Center (tên cũ là AWS SSO) bằng mã thiết bị, rồi đổi lấy khóa tạm.
+//! Signs in to AWS IAM Identity Center (formerly AWS SSO) with a device code, then exchanges it for temporary keys.
 //!
-//! Các bước giống RFC 8628 nhưng mỗi máy phải tự xin một client trước, và mọi ô viết kiểu camelCase.
+//! The steps follow RFC 8628, but each machine first has to register a client, and every field is camelCase.
 
 use std::fmt;
 
@@ -16,35 +16,35 @@ use crate::{
     token::fields,
 };
 
-/// Quyền tối thiểu để AWS đưa kèm refresh token.
+/// The smallest scope that makes AWS return a refresh token.
 const SCOPE: &str = "sso:account:access";
 const DEVICE_GRANT: &str = "urn:ietf:params:oauth:grant-type:device_code";
 
-/// Một cổng đăng nhập của AWS.
+/// An AWS sign-in portal.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AwsPortal {
     pub start_url: String,
     pub region: String,
-    /// Địa chỉ thay cho AWS thật.
+    /// Address used instead of real AWS.
     pub endpoint: Option<String>,
 }
 
-/// Client AWS cấp riêng cho máy này. Cần nó để làm mới phiên.
+/// The client AWS issued to this machine. Needed to refresh the session.
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Registration {
     pub id: String,
     pub secret: String,
-    /// Mili giây từ 1970.
+    /// Milliseconds since 1970.
     pub expires_at: Option<i64>,
 }
 
-/// Khóa tạm của một role.
+/// Temporary keys of a role.
 #[derive(Clone, PartialEq, Eq)]
 pub struct AwsKeys {
     pub access_key: String,
     pub secret_key: String,
     pub session_token: String,
-    /// Mili giây từ 1970.
+    /// Milliseconds since 1970.
     pub expires_at: i64,
 }
 
@@ -63,7 +63,7 @@ impl fmt::Debug for AwsKeys {
 }
 
 impl AwsPortal {
-    /// Các profile cùng cổng dùng chung một lần đăng nhập, dù khác tài khoản hay role.
+    /// Profiles of the same portal share one sign-in, even with different accounts or roles.
     pub fn fingerprint(&self) -> String {
         let start = self.start_url.trim_end_matches(['/', '#']);
         fingerprint(&json!(["aws_sso", start, self.region]))
@@ -109,7 +109,7 @@ impl AwsPortal {
         self.oidc("token", &ask)
     }
 
-    /// Đổi phiên đăng nhập lấy khóa tạm của một role.
+    /// Exchanges the sign-in session for the temporary keys of a role.
     pub fn keys_request(
         &self,
         account: &str,
@@ -149,7 +149,7 @@ impl AwsPortal {
         if self.region.is_empty() || !self.region.chars().all(is_name) {
             let region = &self.region;
             return Err(OAuthError::Invalid(format!(
-                "vùng của cổng đăng nhập AWS viết sai: \"{region}\""
+                "the region of the AWS sign-in portal is not valid: \"{region}\""
             )));
         }
         let base = match &self.endpoint {
@@ -173,7 +173,7 @@ impl Registration {
         let text = |name: &str| fields.get(name)?.as_str().map(str::to_owned);
         let (Some(id), Some(secret)) = (text("clientId"), text("clientSecret")) else {
             return Err(OAuthError::BadAnswer(
-                "AWS không cấp client để đăng nhập. Kiểm tra lại sso_region".into(),
+                "AWS did not register a client for signing in. Check sso_region".into(),
             ));
         };
         let expires_at = fields.get("clientSecretExpiresAt").and_then(seconds);
@@ -212,14 +212,14 @@ impl AwsKeys {
         Err(match status {
             401 => OAuthError::NeedsLogin,
             403 => OAuthError::BadAnswer(format!(
-                "AWS không cho dùng role này{why}. Kiểm tra sso_account_id và sso_role_name"
+                "AWS does not allow using this role{why}. Check sso_account_id and sso_role_name"
             )),
-            _ => OAuthError::BadAnswer(format!("AWS trả mã {status}{why}")),
+            _ => OAuthError::BadAnswer(format!("AWS returned status {status}{why}")),
         })
     }
 }
 
-/// Đổi tên các ô của AWS sang tên chuẩn, để phần đọc của OAuth dùng được.
+/// Renames AWS fields to the standard names, so the OAuth reader can be used.
 fn standard(response: &Response) -> Response {
     let mut response = response.clone();
     if let Ok(Value::Object(fields)) = serde_json::from_slice(&response.body) {
@@ -244,7 +244,7 @@ fn snake(name: &str) -> String {
 }
 
 impl Token {
-    /// Câu trả lời của `refresh_request`. AWS không gửi lại client.
+    /// The answer of `refresh_request`. AWS does not send the client back.
     pub fn read_aws(response: &Response, now: i64) -> Result<Self, OAuthError> {
         Self::read(&standard(response), now)
     }
@@ -329,7 +329,7 @@ mod tests {
         let given = json!({ "accessToken": "a", "expiresIn": 60, "refreshToken": "r", "tokenType": "Bearer" });
         let Ok(Poll::Done(token)) = DeviceCode::poll_aws(&answer(200, given), &client(), 1, 0)
         else {
-            panic!("phải có token");
+            panic!("there must be a token");
         };
         assert_eq!((&*token.access, token.expires_at), ("a", Some(60_000)));
         let ask = body(&own.refresh_request(&token).unwrap());
@@ -365,7 +365,7 @@ mod tests {
         assert_eq!(refused(401).unwrap_err(), OAuthError::NeedsLogin);
         let error = refused(403).unwrap_err().to_string();
         assert!(
-            error.contains("không cho dùng role này: No access"),
+            error.contains("does not allow using this role: No access"),
             "{error}"
         );
     }
@@ -384,7 +384,7 @@ mod tests {
                 .unwrap()
                 .starts_with("https://oidc.cn-north-1.amazonaws.com.cn/")
         );
-        // Tên vùng nằm trong tên miền, nên chữ lạ sẽ đưa secret tới nơi khác.
+        // The region is part of the host name, so odd characters would send the secret elsewhere.
         let odd = AwsPortal {
             region: "x.example.com/".into(),
             ..portal(None)

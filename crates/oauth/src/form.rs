@@ -1,4 +1,4 @@
-//! Mã hóa và đọc `application/x-www-form-urlencoded`.
+//! Encodes and reads `application/x-www-form-urlencoded`.
 
 use url::form_urlencoded;
 
@@ -20,7 +20,7 @@ pub(crate) fn decode(text: &str) -> Pairs {
         .collect()
 }
 
-/// Tham số người dùng tự thêm thắng tham số cùng tên mà app định gửi.
+/// Parameters added by the user win over same-named ones the app was going to send.
 pub(crate) fn put(pairs: &mut Pairs, extra: &Pairs) {
     pairs.retain(|(name, _)| !extra.iter().any(|(own, _)| own == name));
     pairs.extend(extra.iter().cloned());

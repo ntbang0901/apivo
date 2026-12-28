@@ -4,10 +4,10 @@ use serde_json::{Value, json};
 use crate::{Config, ExtraParam, Grant};
 
 impl Config {
-    /// Hai cấu hình xin ra cùng một token thì có cùng dấu vân tay, nên dùng chung token được.
+    /// Two configurations that get the same token have the same fingerprint, so they can share it.
     ///
-    /// Secret và mật khẩu không nằm trong đây: dấu vân tay được cất ở chỗ không mã hóa, và đổi secret
-    /// thì token đã cấp vẫn là của client đó.
+    /// Secrets and passwords are not part of it: the fingerprint is stored unencrypted, and after a secret
+    /// change the issued token still belongs to that client.
     pub fn fingerprint(&self) -> String {
         let extra = |list: &[ExtraParam]| -> Value {
             list.iter().map(|p| json!([p.name, p.value])).collect()
@@ -36,7 +36,7 @@ impl Config {
     }
 }
 
-/// Dấu vân tay của một cách lấy token bất kỳ.
+/// The fingerprint of any other way of getting a token.
 pub fn fingerprint(parts: &Value) -> String {
     let hash = sha256(parts.to_string().as_bytes());
     hash.iter().map(|byte| format!("{byte:02x}")).collect()

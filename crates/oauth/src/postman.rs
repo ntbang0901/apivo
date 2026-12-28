@@ -1,23 +1,23 @@
-//! Những cách xác thực của s1post mà Postman không có.
+//! Auth types the app has that the Postman format does not.
 
 use s1post_core::Auth;
 
 use crate::KIND;
 
-/// Vì sao phần xác thực này xuất sang Postman thì không chạy được. `None` khi Postman hiểu nó.
+/// Why this auth will not work once exported to the Postman format. `None` when the format covers it.
 pub fn missing_in_postman(auth: &Auth) -> Option<&'static str> {
     let is = |name: &str, value: &str| auth.text(name).as_deref() == Some(value);
     match auth.kind.as_str() {
         "loginRequest" => Some(
-            "Postman không có kiểu lấy token từ request đăng nhập. Hãy thay bằng script chạy trước request, \
-             hoặc một kiểu OAuth 2.0",
+            "the Postman format cannot get a token from a login request. Replace it with a pre-request script \
+             or an OAuth 2.0 grant",
         ),
         KIND if is("grant_type", "device_code") => {
-            Some("Postman không có cách lấy token bằng mã thiết bị. Hãy chọn cách lấy khác")
+            Some("the Postman format has no device code grant. Choose another grant type")
         }
-        "awsv4" if auth.text("profile").is_some() => {
-            Some("Postman không đọc được khóa từ profile AWS trên máy. Hãy điền khóa vào biến")
-        }
+        "awsv4" if auth.text("profile").is_some() => Some(
+            "the Postman format cannot read keys from a local AWS profile. Put the keys in variables",
+        ),
         _ => None,
     }
 }

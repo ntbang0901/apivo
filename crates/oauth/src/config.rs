@@ -17,7 +17,7 @@ pub enum Grant {
 }
 
 impl Grant {
-    /// Tên ghi trong `grant_type` của file.
+    /// The name written in `grant_type` of the file.
     pub fn read(name: &str) -> Option<Self> {
         Some(match name {
             "authorization_code" => Self::AuthorizationCode,
@@ -41,12 +41,12 @@ impl Grant {
         }
     }
 
-    /// Phải có người bấm đăng nhập, nên không tự lấy được lúc gửi.
+    /// Someone has to sign in, so it cannot be done on its own at send time.
     pub fn needs_person(self) -> bool {
         !matches!(self, Self::Password | Self::ClientCredentials)
     }
 
-    /// Cách này có dùng tới tham số `name` không. File nhập vào hay mang theo cả ô của những cách khác.
+    /// Whether this grant uses the parameter `name`. Imported files often carry fields of other grants.
     pub fn uses(self, name: &str) -> bool {
         match name {
             "authUrl" | "redirect_uri" | "state" | "authRequestParams" => matches!(
@@ -81,7 +81,7 @@ pub enum Place {
     Header,
 }
 
-/// Tham số người dùng tự thêm vào một bước.
+/// Parameters the user adds to one step.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ExtraParam {
     pub name: String,
@@ -89,16 +89,16 @@ pub struct ExtraParam {
     pub place: Place,
 }
 
-/// Cách lấy token, đọc từ các tham số của kiểu `oauth2`. Tên tham số theo file Postman, nên
-/// collection nhập vào dùng được ngay.
+/// How to get a token, read from the parameters of the `oauth2` type. Parameter names follow the Postman
+/// format, so imported collections work right away.
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Config {
     pub grant: Grant,
-    /// Tên người dùng đặt cho token.
+    /// The name the user gives the token.
     pub token_name: Option<String>,
     pub auth_url: Option<String>,
     pub token_url: Option<String>,
-    /// Trống thì dùng `token_url`.
+    /// Empty means `token_url`.
     pub refresh_url: Option<String>,
     pub device_url: Option<String>,
     pub redirect_uri: Option<String>,
@@ -116,22 +116,22 @@ pub struct Config {
     pub auth_params: Vec<ExtraParam>,
     pub token_params: Vec<ExtraParam>,
     pub refresh_params: Vec<ExtraParam>,
-    /// Gửi ID token thay cho access token.
+    /// Send the ID token instead of the access token.
     pub uses_id_token: bool,
     pub auto_refresh: bool,
-    /// Server trả 401 thì lấy token khác và gửi lại một lần.
+    /// On a 401, get another token and send once more.
     pub retry_on_401: bool,
 }
 
 impl Config {
-    /// `None` khi request chỉ dùng token dán sẵn.
+    /// `None` when the request only uses a pasted token.
     pub fn read(auth: &Auth) -> Result<Option<Self>, OAuthError> {
         let text = |name: &str| filled(auth, name);
         let Some(grant) = text("grant_type") else {
             return Ok(None);
         };
         let grant = Grant::read(&grant)
-            .ok_or_else(|| OAuthError::Invalid(format!("chưa có cách lấy token \"{grant}\"")))?;
+            .ok_or_else(|| OAuthError::Invalid(format!("unknown grant type \"{grant}\"")))?;
         let on_unless_off = |name: &str| !auth.params.contains_key(name) || auth.flag(name);
         Ok(Some(Self {
             grant,
@@ -148,7 +148,7 @@ impl Config {
                 _ => ClientAuth::Header,
             },
             username: text("username"),
-            // Khoảng trắng ở hai đầu có thể là một phần của mật khẩu.
+            // Whitespace at both ends may be part of the password.
             password: auth.text("password").filter(|text| !text.is_empty()),
             scope: text("scope"),
             state: text("state"),
@@ -168,7 +168,7 @@ impl Config {
         }))
     }
 
-    /// Kiểm trước khi mở trình duyệt, để người dùng không đăng nhập xong mới biết còn thiếu.
+    /// Checked before opening the browser, so the user does not learn after signing in that something is missing.
     pub fn check(&self) -> Result<(), OAuthError> {
         use Grant as G;
         let need = |field: &Option<String>, name| match field {
@@ -179,16 +179,16 @@ impl Config {
             self.grant,
             G::AuthorizationCode | G::AuthorizationCodePkce | G::Implicit
         ) {
-            need(&self.auth_url, "địa chỉ đăng nhập")?;
+            need(&self.auth_url, "Auth URL")?;
         }
         if self.grant == G::DeviceCode {
-            need(&self.device_url, "địa chỉ xin mã thiết bị")?;
+            need(&self.device_url, "device authorization URL")?;
         }
         if self.grant != G::Implicit {
-            need(&self.token_url, "địa chỉ lấy token")?;
+            need(&self.token_url, "access token URL")?;
         }
         if self.grant == G::Password {
-            need(&self.username, "tên đăng nhập")?;
+            need(&self.username, "username")?;
         } else {
             need(&self.client_id, "Client ID")?;
         }
@@ -196,7 +196,7 @@ impl Config {
     }
 }
 
-/// Không in giá trị nào, vì ô nào cũng có thể chứa bí mật.
+/// Prints no values, because any field may hold a secret.
 impl fmt::Debug for Config {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("Config")
@@ -334,21 +334,21 @@ mod tests {
         };
         assert_eq!(
             missing(json!({ "grant_type": "implicit" })),
-            "chưa điền địa chỉ đăng nhập"
+            "missing Auth URL"
         );
         assert_eq!(
             missing(
                 json!({ "grant_type": "client_credentials", "accessTokenUrl": "https://a.vn" })
             ),
-            "chưa điền Client ID"
+            "missing Client ID"
         );
         assert_eq!(
             missing(json!({ "grant_type": "password", "accessTokenUrl": "https://a.vn" })),
-            "chưa điền tên đăng nhập"
+            "missing username"
         );
         assert_eq!(
             missing(json!({ "grant_type": "device_code" })),
-            "chưa điền địa chỉ xin mã thiết bị"
+            "missing device authorization URL"
         );
     }
 

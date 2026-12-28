@@ -5,7 +5,7 @@ use base64::{
 };
 use serde_json::{Map, Value};
 
-/// Phần đọc được của một JWT. Chữ ký không được kiểm tra.
+/// The readable part of a JWT. The signature is not checked.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Jwt {
     pub header: Map<String, Value>,
@@ -13,7 +13,7 @@ pub struct Jwt {
 }
 
 impl Jwt {
-    /// `None` khi chuỗi không phải là JWT, ví dụ token chỉ là một mã ngẫu nhiên.
+    /// `None` when the string is not a JWT, for instance an opaque token.
     pub fn decode(token: &str) -> Option<Self> {
         let mut parts = token.trim().split('.');
         let (header, claims) = (parts.next()?, parts.next()?);
@@ -27,7 +27,7 @@ impl Jwt {
         })
     }
 
-    /// Mili giây từ 1970.
+    /// Milliseconds since 1970.
     pub fn expires_at(&self) -> Option<i64> {
         self.claims
             .get("exp")
@@ -35,7 +35,7 @@ impl Jwt {
             .map(|at| at.saturating_mul(1000))
     }
 
-    /// Token này là của ai, ở dạng người dùng nhận ra được.
+    /// Whose token this is, in a form the user recognises.
     pub fn account(&self) -> Option<&str> {
         [
             "email",
@@ -52,7 +52,7 @@ impl Jwt {
     }
 }
 
-/// Số giây, kể cả khi server ghi thành chuỗi hay số lẻ.
+/// A number of seconds, also when the server writes it as a string or a decimal.
 pub(crate) fn seconds(value: &Value) -> Option<i64> {
     let number = match value {
         Value::Number(number) => number.as_f64()?,

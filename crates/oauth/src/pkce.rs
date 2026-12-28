@@ -1,4 +1,4 @@
-//! PKCE (RFC 7636): chứng minh nơi đổi mã lấy token chính là nơi đã mở trang đăng nhập.
+//! PKCE (RFC 7636): proves that whoever exchanges the code is whoever opened the sign-in page.
 
 use base64::{Engine, prelude::BASE64_URL_SAFE_NO_PAD};
 use openssl::sha::sha256;
@@ -30,7 +30,7 @@ pub struct Pkce {
 }
 
 impl Pkce {
-    /// `own` là verifier người dùng tự đặt, trống thì sinh mới.
+    /// `own` is the verifier the user set; when empty a new one is generated.
     pub fn new(method: Challenge, own: Option<&str>) -> Result<Self, OAuthError> {
         let verifier = match own {
             Some(own) => own.to_owned(),
@@ -39,7 +39,7 @@ impl Pkce {
         let allowed = |c: char| c.is_ascii_alphanumeric() || "-._~".contains(c);
         if !(43..=128).contains(&verifier.len()) || !verifier.chars().all(allowed) {
             return Err(OAuthError::Invalid(
-                "code verifier phải dài từ 43 tới 128 ký tự, chỉ gồm chữ không dấu, số và - . _ ~"
+                "the code verifier must be 43 to 128 characters, only unaccented letters, digits and - . _ ~"
                     .into(),
             ));
         }
