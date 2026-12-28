@@ -18,19 +18,22 @@
   right: auto;
   bottom: auto;
   left: 8px;
+}
+
+/* A short notice with a button goes wide and low, to stay above the title of the dialog. A long one
+ * keeps its width: wide and tall would cover the close button in the corner of the dialog. */
+:global(body:has([data-dialog])) .brief {
   width: min(580px, calc(100 * var(--vw) - 16px));
 }
 
-/* The box is wide there, so the button goes beside the words and the notice stays above the title of
- * most dialogs. */
-:global(body:has([data-dialog])) .words:has(.below) {
+:global(body:has([data-dialog])) .brief .words {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   column-gap: 12px;
 }
 
-:global(body:has([data-dialog])) .below {
+:global(body:has([data-dialog])) .brief .below {
   grid-area: 1 / 2 / span 2;
   margin-top: 0;
 }

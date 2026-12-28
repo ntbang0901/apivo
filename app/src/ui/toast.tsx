@@ -61,6 +61,10 @@ export function toast(
   return () => manager.close(id);
 }
 
+/** At most a line of title and two of description, even in the narrowest window. */
+const isBrief = (title: unknown, description: unknown): boolean =>
+  String(title).length <= 40 && String(description).length <= 75;
+
 /** Đóng những thông báo có nút, khi việc sau nút đó không còn đúng chỗ. */
 export function closeActions(): void {
   for (const id of acting) manager.close(id);
@@ -99,8 +103,10 @@ function List() {
         {action.label}
       </Button>
     );
+    const brief =
+      toast.description && action && isBrief(toast.title, toast.description) && styles.brief;
     return (
-      <Toast.Root key={toast.id} toast={toast} className={clsx(styles.toast, styles[kind])}>
+      <Toast.Root key={toast.id} toast={toast} className={clsx(styles.toast, styles[kind], brief)}>
         <Icon size={16} aria-hidden className={styles.icon} />
         <div className={styles.words}>
           <div className={styles.head}>
