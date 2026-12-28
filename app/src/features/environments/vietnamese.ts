@@ -3,7 +3,7 @@ import type { Dictionary } from '@/i18n';
 export const vietnamese: Dictionary = {
   '{count} {count:needs a value|need a value}': '{count} cần giá trị',
   'All variables': 'Tất cả variable',
-  'No global variables yet.': 'Chưa có variable toàn cục nào.',
+  'No global variables yet.': 'Chưa có Globals nào.',
   Add: 'Thêm',
   'Enter value': 'Nhập giá trị',
   'Value of {name}': 'Giá trị của {name}',
@@ -20,7 +20,7 @@ export const vietnamese: Dictionary = {
   Environment: 'Environment',
   'Choose environment': 'Chọn environment',
   'Edit the active environment': 'Sửa environment đang dùng',
-  'Open global variables': 'Mở variable toàn cục',
+  'Open global variables': 'Mở Globals',
   'No environment': 'Không dùng environment',
   'Environment: {name}': 'Environment: {name}',
   'No environments yet': 'Chưa có environment',

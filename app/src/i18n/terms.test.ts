@@ -12,7 +12,8 @@ const written = [
   .map(([, vietnamese]) => String(vietnamese));
 
 /** Names of things a developer knows in English. Translated, nobody finds them. */
-const TRANSLATED = /(?<!\p{L})(két|môi trường|bộ sưu tập|tiêu đề HTTP)(?!\p{L})/iu;
+const TRANSLATED =
+  /(?<!\p{L})(két|môi trường|bộ sưu tập|tiêu đề HTTP|biến toàn cục|variable toàn cục)(?!\p{L})/iu;
 /** "Check again" is an everyday verb. A tab, a table or a label called "Checks" is a name. */
 const NAMED_CHECKS = /^kiểm tra$|(?<!\p{L})(tab|bảng|mục) kiểm tra(?!\p{L})/iu;
 

@@ -92,7 +92,7 @@ export const ENGINE: readonly (readonly [string, string])[] = [
   ],
   [
     '{message}, globals left by earlier scripts included',
-    '{message}, tính cả variable toàn cục các script trước để lại',
+    '{message}, tính cả Globals các script trước để lại',
   ],
   [
     '{message}. Check for a setInterval without clearInterval',
@@ -1104,7 +1104,7 @@ export const ENGINE: readonly (readonly [string, string])[] = [
   ['the script could not send a request: {error}', 'script không gửi được request: {error}'],
   [
     'the script environment had to be rebuilt after {name}, so later scripts no longer have these globals: {names}{more}',
-    'environment chạy script phải dựng lại sau {name}, nên các script sau không còn variable toàn cục: {names}{more}',
+    'environment chạy script phải dựng lại sau {name}, nên các script sau không còn Globals: {names}{more}',
   ],
   ['the script has a syntax error: {reason}', 'script có lỗi cú pháp: {reason}'],
   [

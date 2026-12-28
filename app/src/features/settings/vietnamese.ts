@@ -298,7 +298,7 @@ export const vietnamese: Dictionary = {
     'File không có mật khẩu proxy và mật khẩu certificate, sang máy mới phải gõ lại.',
   'Back up the whole workspace': 'Sao lưu cả workspace',
   'An {app} ZIP with every collection, environment and global variable. Secret values, history, cookies and the vault are not in it.':
-    'File ZIP của {app} gồm mọi collection, environment và variable toàn cục. Giá trị bí mật, history, cookie và Vault không nằm trong file.',
+    'File ZIP của {app} gồm mọi collection, environment và Globals. Giá trị bí mật, history, cookie và Vault không nằm trong file.',
   'Back up…': 'Sao lưu…',
   'Data dump for Postman': 'Data dump cho Postman',
   'A ZIP laid out the way Postman exports all data, to take into Postman.':

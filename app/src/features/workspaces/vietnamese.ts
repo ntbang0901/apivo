@@ -86,7 +86,7 @@ export const vietnamese: Dictionary = {
   'Move the scratch space into an existing workspace…': 'Chuyển khu nháp sang workspace có sẵn…',
   'Move the scratch space into an existing workspace': 'Chuyển khu nháp sang workspace có sẵn',
   'Missing globals, cookies and header presets are added. Where globals share a name, the receiving workspace keeps its value.':
-    'Variable toàn cục, cookie và mẫu header còn thiếu được thêm vào. Variable trùng tên thì giữ giá trị của workspace nhận.',
+    'Globals, cookie và mẫu header còn thiếu được thêm vào. Variable trùng tên thì giữ giá trị của workspace nhận.',
   'Receiving workspace': 'Workspace nhận',
   'Choose a folder…': 'Chọn folder…',
   'What moves': 'Những gì chuyển sang',

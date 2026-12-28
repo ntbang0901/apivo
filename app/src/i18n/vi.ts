@@ -79,7 +79,7 @@ export const vietnamese: Dictionary = {
   'Value on this machine': 'Giá trị trên máy này',
   'Show value': 'Hiện giá trị',
   Set: 'Đặt',
-  Globals: 'Variable toàn cục',
+  Globals: 'Globals',
   '{minutes} min {seconds} s': '{minutes} phút {seconds} s',
   "Couldn't save": 'Chưa lưu được',
   'New request': 'Request mới',

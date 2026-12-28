@@ -23,7 +23,7 @@ export const vietnamese: Dictionary = {
   'Sidebar section height': 'Chiều cao mục sidebar',
   Search: 'Tìm kiếm',
   Tools: 'Công cụ',
-  Globals: 'Variable toàn cục',
+  Globals: 'Globals',
   "Merged the file's new version into “{name}”": 'Đã ghép bản mới trong file vào “{name}”',
   'The file was just changed outside the app, but not in the parts you are editing.':
     'File vừa bị sửa ở ngoài app, nhưng ở chỗ khác với chỗ bạn đang sửa.',
@@ -128,7 +128,7 @@ export const vietnamese: Dictionary = {
   'Swap sidebars': 'Đổi chỗ hai sidebar',
   'Go to the next region': 'Sang vùng kế tiếp',
   'Go to the previous region': 'Về vùng phía trước',
-  'Open global variables': 'Mở variable toàn cục',
+  'Open global variables': 'Mở Globals',
   'Response position': 'Vị trí response',
   'Depends on the width': 'Tùy bề ngang còn lại',
   'Request only': 'Chỉ phần soạn request',
