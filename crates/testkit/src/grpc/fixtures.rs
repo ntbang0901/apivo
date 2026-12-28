@@ -1,4 +1,4 @@
-//! Byte dựng sẵn cho server gRPC viết bằng Node của test giao diện, vì Node không có protobuf.
+//! Prebuilt bytes for the Node gRPC server of the UI tests, since Node has no protobuf.
 
 use base64::{Engine, engine::general_purpose::STANDARD};
 use serde_json::{Value, json};
@@ -11,7 +11,7 @@ pub fn e2e_fixtures() -> Value {
     let refusal: serde_json::Map<String, Value> = refusal
         .iter()
         .map(|(name, value)| {
-            let value = value.to_str().expect("trailer là chữ ASCII");
+            let value = value.to_str().expect("trailers are ASCII");
             (name.as_str().to_owned(), Value::from(value))
         })
         .collect();

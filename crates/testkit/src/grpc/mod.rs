@@ -1,8 +1,8 @@
-//! Server gRPC thật cho test: các method của `grpc/api/shop.proto`, reflection, TLS. Nói HTTP/2 bằng
-//! crate `h2`, chạy trên luồng riêng nên test nào cũng dùng được.
+//! A real gRPC server for tests: the methods of `grpc/api/shop.proto`, reflection and TLS. Speaks
+//! HTTP/2 with the `h2` crate on its own thread, so any test can use it.
 //!
-//! Request điều khiển cách trả lời bằng metadata: `x-gzip` nén tin, `x-split` gửi từng byte,
-//! `x-pause-ms` nghỉ giữa các tin của `Spread`.
+//! Request metadata controls the reply: `x-gzip` compresses messages, `x-split` sends one byte at a
+//! time, `x-pause-ms` waits between the messages of `Spread`.
 
 mod fixtures;
 mod orders;
@@ -22,7 +22,7 @@ use tokio::{net::TcpStream, sync::oneshot};
 pub use fixtures::e2e_fixtures;
 pub use tls::GrpcCertificates;
 
-/// File định nghĩa của server, đường dẫn tương đối như trong một workspace.
+/// The server's definition files, with paths relative as in a workspace.
 pub const SHOP_FILES: [(&str, &str); 3] = [
     ("api/shop.proto", include_str!("../../grpc/api/shop.proto")),
     (
@@ -47,20 +47,20 @@ impl Sources for Shop {
 pub fn shop_schema() -> Schema {
     let files = ["api/shop.proto".to_owned()];
     let paths = ["api".to_owned(), "vendor".to_owned()];
-    Schema::compile(&Shop, &files, &paths).expect("shop.proto biên dịch được")
+    Schema::compile(&Shop, &files, &paths).expect("shop.proto compiles")
 }
 
-/// Server cho xem định nghĩa của nó tới đâu.
+/// How much of its definition the server lets clients see.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Reflect {
-    /// Cả v1 và v1alpha.
+    /// Both v1 and v1alpha.
     #[default]
     Both,
     OnlyAlpha,
     Off,
-    /// Chỉ trả lời khi có metadata `authorization`.
+    /// Only answers when there is `authorization` metadata.
     NeedsLogin,
-    /// Kèm một service viết bằng protobuf editions.
+    /// Adds a service written with protobuf editions.
     Editions,
 }
 
@@ -68,20 +68,20 @@ pub enum Reflect {
 pub struct GrpcSetup {
     pub reflect: Reflect,
     pub tls: bool,
-    /// Đòi chứng chỉ client do CA của server cấp. Cần `tls`.
+    /// Requires a client certificate issued by the server's CA. Needs `tls`.
     pub client_certificate: bool,
 }
 
-/// Một lời gọi server đã nhận.
+/// A call the server received.
 #[derive(Clone, Debug, Default)]
 pub struct GrpcCall {
     /// `/shop.v1.Orders/Echo`.
     pub path: String,
     pub headers: Vec<(String, String)>,
     pub messages: Vec<Bytes>,
-    /// Client đã báo gửi xong.
+    /// The client has finished sending.
     pub finished: bool,
-    /// Client đã hủy stream.
+    /// The client cancelled the stream.
     pub cancelled: bool,
 }
 
@@ -112,15 +112,17 @@ pub struct GrpcServer {
 }
 
 impl GrpcServer {
-    /// Không TLS, có reflection.
+    /// No TLS, reflection on.
     pub fn start() -> Self {
         Self::start_with(GrpcSetup::default())
     }
 
     pub fn start_with(setup: GrpcSetup) -> Self {
-        let listener = TcpListener::bind("127.0.0.1:0").expect("mở cổng trên 127.0.0.1");
-        listener.set_nonblocking(true).expect("đặt cổng không chặn");
-        let address = listener.local_addr().expect("đọc cổng vừa mở");
+        let listener = TcpListener::bind("127.0.0.1:0").expect("bind a port on 127.0.0.1");
+        listener
+            .set_nonblocking(true)
+            .expect("set the socket to non-blocking");
+        let address = listener.local_addr().expect("read the bound address");
         let state = Arc::new(State {
             setup,
             schema: shop_schema(),
@@ -136,9 +138,10 @@ impl GrpcServer {
             let runtime = tokio::runtime::Builder::new_current_thread()
                 .enable_all()
                 .build()
-                .expect("tạo runtime cho server gRPC");
+                .expect("build a runtime for the gRPC server");
             runtime.block_on(async move {
-                let listener = tokio::net::TcpListener::from_std(listener).expect("nhận cổng");
+                let listener =
+                    tokio::net::TcpListener::from_std(listener).expect("adopt the socket");
                 tokio::select! {
                     () = accept(listener, shared, acceptor) => {}
                     _ = stopped => {}
@@ -153,12 +156,12 @@ impl GrpcServer {
         }
     }
 
-    /// `127.0.0.1:cổng`.
+    /// `127.0.0.1:port`.
     pub fn host(&self) -> String {
         self.address.to_string()
     }
 
-    /// Địa chỉ kèm `grpc://` hay `grpcs://`.
+    /// The address with `grpc://` or `grpcs://`.
     pub fn url(&self) -> String {
         let scheme = if self.certificates.is_some() {
             "grpcs"
@@ -172,7 +175,7 @@ impl GrpcServer {
         self.state.calls().clone()
     }
 
-    /// Chỉ có khi server dùng TLS.
+    /// Only when the server uses TLS.
     pub fn certificates(&self) -> Option<&GrpcCertificates> {
         self.certificates.as_ref()
     }
@@ -219,5 +222,5 @@ where
     }
 }
 
-/// Để test dùng chung kiểu luồng của kết nối TCP.
+/// Lets tests share the stream type of a TCP connection.
 pub(super) type Tcp = TcpStream;

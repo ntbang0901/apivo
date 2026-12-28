@@ -1,4 +1,4 @@
-//! Service reflection, đọc câu hỏi và trả lời bằng đúng định nghĩa công bố của gRPC.
+//! Reflection service: reads the question and answers using the published gRPC definitions.
 
 use prost_reflect::{DynamicMessage, MessageDescriptor, Value, prost::Message};
 use prost_types::{
@@ -18,14 +18,14 @@ impl Sources for Published {
     }
 }
 
-/// `Some("v1")` hay `Some("v1alpha")` khi đường dẫn là method reflection.
+/// `Some("v1")` or `Some("v1alpha")` when the path is a reflection method.
 pub(super) fn version(path: &str) -> Option<&str> {
     let rest = path.strip_prefix("/grpc.reflection.")?;
     let version = rest.strip_suffix(".ServerReflection/ServerReflectionInfo")?;
     matches!(version, "v1" | "v1alpha").then_some(version)
 }
 
-/// Mã lỗi khi server này không cho hỏi.
+/// Error code when this server does not allow asking.
 pub(super) fn refusal(reflect: Reflect, version: &str, logged_in: bool) -> Option<u32> {
     match reflect {
         Reflect::Off => Some(12),
@@ -35,7 +35,7 @@ pub(super) fn refusal(reflect: Reflect, version: &str, logged_in: bool) -> Optio
     }
 }
 
-/// File viết bằng editions, thứ app chưa đọc được.
+/// A file written with editions, which the app cannot read yet.
 fn editions() -> FileDescriptorProto {
     FileDescriptorProto {
         name: Some("next/later.proto".into()),
@@ -53,18 +53,18 @@ fn editions() -> FileDescriptorProto {
     }
 }
 
-/// Các kiểu trong `reflection.proto` công bố.
+/// The types in the published `reflection.proto`.
 struct Types(Schema);
 
 impl Types {
     fn new() -> Self {
         let files = ["reflection.proto".to_owned()];
-        Self(Schema::compile(&Published, &files, &[]).expect("reflection.proto biên dịch được"))
+        Self(Schema::compile(&Published, &files, &[]).expect("reflection.proto compiles"))
     }
 
     fn kind(&self, name: &str) -> MessageDescriptor {
         let name = format!("grpc.reflection.v1.{name}");
-        self.0.message(&name).expect("kiểu của reflection")
+        self.0.message(&name).expect("a reflection type")
     }
 
     fn make(&self, name: &str, field: &str, value: Value) -> DynamicMessage {
@@ -73,7 +73,7 @@ impl Types {
         message
     }
 
-    /// Một `ServerReflectionResponse` chỉ có trường `field`.
+    /// A `ServerReflectionResponse` with only the field `field`.
     fn response(&self, field: &str, value: DynamicMessage) -> Vec<u8> {
         self.make("ServerReflectionResponse", field, Value::Message(value))
             .encode_to_vec()
@@ -111,11 +111,11 @@ impl Types {
 fn descriptors(schema: &Schema) -> Vec<FileDescriptorProto> {
     let set = schema.to_set();
     FileDescriptorSet::decode(set.as_slice())
-        .expect("mô tả đọc được")
+        .expect("readable descriptors")
         .file
 }
 
-/// Câu trả lời cho câu hỏi về danh sách service, và một câu trả lời mang mọi file một lượt.
+/// The answer to the list of services, and one answer carrying every file at once.
 pub(super) fn everything(schema: &Schema) -> (Vec<u8>, Vec<u8>) {
     let (types, files) = (Types::new(), descriptors(schema));
     (types.services(&files), types.files(&files))
@@ -124,7 +124,7 @@ pub(super) fn everything(schema: &Schema) -> (Vec<u8>, Vec<u8>) {
 pub(super) fn answer(state: &State, question: &[u8]) -> Vec<u8> {
     let types = Types::new();
     let asked = DynamicMessage::decode(types.kind("ServerReflectionRequest"), question)
-        .expect("câu hỏi đọc được");
+        .expect("readable question");
     let text = |field: &str| {
         let value = asked
             .has_field_by_name(field)
@@ -138,7 +138,7 @@ pub(super) fn answer(state: &State, question: &[u8]) -> Vec<u8> {
     let found = |file: Option<&FileDescriptorProto>| match file {
         Some(file) => types.files([file]),
         None => {
-            let message = Value::String("không có".into());
+            let message = Value::String("not found".into());
             let error = types.make("ErrorResponse", "error_message", message);
             types.response("error_response", error)
         }

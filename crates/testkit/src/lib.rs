@@ -1,6 +1,6 @@
-//! Server HTTP nhỏ để test: giữ lại đúng những gì client đã gửi, trả lời theo bảng định sẵn.
+//! Small HTTP server for tests: records exactly what the client sent and replies from a preset table.
 //!
-//! Chạy trên luồng riêng, không cần runtime async, nên test được cả tiến trình dòng lệnh.
+//! Runs on its own thread with no async runtime, so it can also test the command line process.
 
 mod connection;
 pub mod grpc;
@@ -20,12 +20,12 @@ use std::{
 pub use reply::Reply;
 use serde_json::Value;
 
-/// Một request server đã nhận, tên và thứ tự header giữ nguyên.
+/// A request the server received, with header names and order untouched.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Recorded {
-    /// Kết nối thứ mấy tới server, bắt đầu từ 0.
+    /// Which connection to the server it came on, starting at 0.
     pub connection: usize,
-    /// Dòng đầu của request.
+    /// The request line.
     pub line: String,
     pub headers: Vec<(String, String)>,
     pub body: Vec<u8>,
@@ -67,10 +67,10 @@ pub struct Server {
 }
 
 impl Server {
-    /// Mặc định trả về JSON kể lại request vừa nhận.
+    /// By default replies with JSON describing the request it received.
     pub fn start() -> Self {
-        let listener = TcpListener::bind("127.0.0.1:0").expect("mở cổng trên 127.0.0.1");
-        let address = listener.local_addr().expect("đọc cổng vừa mở");
+        let listener = TcpListener::bind("127.0.0.1:0").expect("bind a port on 127.0.0.1");
+        let address = listener.local_addr().expect("read the bound address");
         let state = Arc::new(State::default());
         let shared = state.clone();
         let accepting = thread::spawn(move || {
@@ -90,13 +90,13 @@ impl Server {
         }
     }
 
-    /// Bảng trả lời dạng JSON: đường dẫn sang một câu trả lời hoặc mảng câu trả lời. Chữ `__BASE__` ở bất kỳ đâu
-    /// trong bảng là địa chỉ của chính server này.
+    /// Reply table as JSON: a path maps to one reply or an array of replies. `__BASE__` anywhere in
+    /// the table stands for the address of this server.
     pub fn with_replies(table: &Value) -> Self {
         let server = Self::start();
         let table: Value =
             serde_json::from_str(&table.to_string().replace("__BASE__", &server.url("")))
-                .expect("địa chỉ server không làm hỏng JSON");
+                .expect("the server address does not break the JSON");
         for (path, spec) in table.as_object().into_iter().flatten() {
             match spec {
                 Value::Array(list) => list
@@ -116,7 +116,7 @@ impl Server {
         format!("http://{}{path}", self.address)
     }
 
-    /// Đặt câu trả lời cho một đường dẫn. Gọi nhiều lần thì trả lần lượt, cái cuối lặp lại mãi.
+    /// Sets the reply for a path. Called several times, replies go out in turn and the last one repeats.
     pub fn reply(&self, path: &str, reply: Reply) {
         lock(&self.state.replies)
             .entry(path.to_owned())
@@ -128,7 +128,7 @@ impl Server {
         lock(&self.state.requests).clone()
     }
 
-    /// Đường dẫn của các request theo thứ tự nhận, cách nhau bằng dấu cách.
+    /// Targets of the requests in the order received, separated by spaces.
     pub fn trail(&self) -> String {
         self.requests()
             .iter()
@@ -141,8 +141,8 @@ impl Server {
 impl Drop for Server {
     fn drop(&mut self) {
         self.state.stopping.store(true, Ordering::Relaxed);
-        // accept() chỉ thức dậy khi có kết nối mới. Máy hết cổng thì không nối được, lúc đó bỏ luồng kia
-        // lại chứ không chờ, vì chờ là treo cả bộ test.
+        // accept() only wakes on a new connection. A machine out of ports cannot connect, so leave the
+        // thread behind rather than wait for it, which would hang the whole test run.
         let woken = TcpStream::connect(self.address).is_ok();
         if let Some(accepting) = self.accepting.take().filter(|_| woken) {
             let _ = accepting.join();

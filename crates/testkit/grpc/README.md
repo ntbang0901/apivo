@@ -1,2 +1,2 @@
-Định nghĩa cho server gRPC thử. `reflection/` chép từ
-https://github.com/grpc/grpc-proto (Apache-2.0), giữ nguyên đầu file ghi bản quyền.
+Definitions for the test gRPC server. `reflection/` is copied from
+https://github.com/grpc/grpc-proto (Apache-2.0), keeping the copyright headers.

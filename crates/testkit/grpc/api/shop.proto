@@ -11,17 +11,17 @@ import "google/protobuf/timestamp.proto";
 import "google/protobuf/wrappers.proto";
 import "shared/money.proto";
 
-// Trạng thái của đơn hàng.
+// State of an order.
 enum State {
   STATE_UNSPECIFIED = 0;
-  // Đã trả tiền.
+  // Paid for.
   PAID = 1;
   SENT = 2;
 }
 
-// Một đơn hàng.
+// An order.
 message Order {
-  // Mã đơn, không đổi.
+  // Order id, never changes.
   int64 id = 1;
   string customer_name = 2;
   State state = 3;
@@ -52,19 +52,19 @@ message Order {
   }
 }
 
-// Đơn hàng.
+// Orders.
 service Orders {
-  // Trả lại đúng thứ đã gửi.
+  // Returns exactly what was sent.
   rpc Echo(Order) returns (Order);
-  // Gộp các đơn gửi lên thành một.
+  // Merges the incoming orders into one.
   rpc Collect(stream Order) returns (Order);
-  // Gửi lại đơn nhiều lần, số lần ghi ở `cash`.
+  // Sends the order back several times, as many as `cash` says.
   rpc Spread(Order) returns (stream Order);
-  // Gửi đơn nào nhận lại đơn đó.
+  // Returns each order as it arrives.
   rpc Chat(stream Order) returns (stream Order);
-  // Luôn trả lỗi kèm chi tiết.
+  // Always fails, with details.
   rpc Refuse(Order) returns (Order);
-  // Không bao giờ trả lời.
+  // Never answers.
   rpc Wait(Order) returns (stream Order);
   rpc Old(Order) returns (common.Page) {
     option deprecated = true;

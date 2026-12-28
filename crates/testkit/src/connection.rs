@@ -30,7 +30,7 @@ pub(crate) fn read_request(
     };
     let mut headers = vec![];
     loop {
-        // Kết nối đóng giữa chừng thì phần đã đọc là rác còn thừa, không phải một request.
+        // A connection closed halfway leaves leftover bytes behind, not a request.
         let Some(line) = read_line(reader)? else {
             return Ok(None);
         };
@@ -88,7 +88,7 @@ fn read_exact(reader: &mut impl Read, size: usize, into: &mut Vec<u8>) -> io::Re
     reader.read_exact(&mut into[start..])
 }
 
-/// Tìm theo cả query trước, rồi mới theo đường dẫn.
+/// Matches with the query first, then by path alone.
 fn choose(request: &Recorded, state: &State) -> Reply {
     let target = request.target();
     let path = target.split('?').next().unwrap_or(target);

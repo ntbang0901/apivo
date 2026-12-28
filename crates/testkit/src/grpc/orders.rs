@@ -1,4 +1,4 @@
-//! Trả lời các method của `shop.v1.Orders`.
+//! Answers the methods of `shop.v1.Orders`.
 
 use std::{io::Write, sync::Arc, time::Duration};
 
@@ -12,7 +12,7 @@ use s1post_grpc::{Schema, Sources, frame::Frames};
 
 use super::{GrpcCall, State, reflection};
 
-/// Phía nhận của một stream, đồng thời ghi lại những gì đã tới.
+/// Receiving side of a stream, which also records what arrived.
 struct Incoming {
     state: Arc<State>,
     at: usize,
@@ -45,7 +45,7 @@ impl Incoming {
     }
 }
 
-/// Phía trả lời.
+/// Replying side.
 struct Outgoing {
     stream: SendStream<Bytes>,
     gzip: bool,
@@ -77,6 +77,7 @@ impl Outgoing {
     fn close(mut self, code: u32, message: &str) {
         let mut trailers = status(code, message);
         put(&mut trailers, "x-cost", "1");
+        // Non-ASCII on purpose here and in the refusal details, to exercise header decoding.
         put(&mut trailers, "x-trace-bin", &STANDARD.encode("dấu vết"));
         let _ = self.stream.send_trailers(trailers);
     }
@@ -104,7 +105,7 @@ fn status(code: u32, message: &str) -> HeaderMap {
     headers
 }
 
-/// Từ chối ngay: trạng thái nằm trong header, không có body.
+/// Refuses right away: the status is in the headers and there is no body.
 fn refuse(mut respond: SendResponse<Bytes>, mut headers: HeaderMap) {
     put(&mut headers, "content-type", "application/grpc");
     let mut response = Response::new(());
@@ -158,7 +159,7 @@ pub(super) async fn handle(
     }
     let method = path.strip_prefix("/shop.v1.Orders/");
     if reflecting.is_none() && method.is_none() {
-        return refuse(respond, status(12, "không có method này"));
+        return refuse(respond, status(12, "unknown method"));
     }
     if let Some(code) = refused.filter(|_| method.is_some()) {
         return refuse(respond, status(code, ""));
@@ -175,7 +176,7 @@ pub(super) async fn handle(
     if gzip {
         put(fields, "grpc-encoding", "gzip");
     }
-    // Server thật thường chỉ gửi header khi đã có gì để trả lời.
+    // A real server usually sends headers only once it has something to answer.
     let first = if method == Some("Wait") || reflecting.is_some() {
         None
     } else {
@@ -245,7 +246,7 @@ pub(super) async fn handle(
             }
             return;
         }
-        _ => return out.close(12, "không có method này"),
+        _ => return out.close(12, "unknown method"),
     }
     if state.calls()[at].cancelled {
         return;
@@ -257,7 +258,7 @@ fn order(schema: &Schema, data: &[u8]) -> Option<DynamicMessage> {
     DynamicMessage::decode(schema.message("shop.v1.Order")?, data).ok()
 }
 
-/// Trường `cash`: `Spread` gửi lại chừng đó tin.
+/// The `cash` field: `Spread` sends the message back that many times.
 fn cash(schema: &Schema, data: &[u8]) -> i64 {
     let value = order(schema, data).and_then(|order| {
         let cash = order.get_field_by_name("cash")?;
@@ -266,7 +267,7 @@ fn cash(schema: &Schema, data: &[u8]) -> i64 {
     value.map_or(0, i64::from)
 }
 
-/// Cùng đơn đó, mã đổi thành `id`.
+/// The same order with its id changed to `id`.
 fn with_id(schema: &Schema, data: &[u8], id: i64) -> Vec<u8> {
     let Some(mut order) = order(schema, data) else {
         return data.to_vec();
@@ -275,7 +276,7 @@ fn with_id(schema: &Schema, data: &[u8], id: i64) -> Vec<u8> {
     order.encode_to_vec()
 }
 
-/// File gốc chỉ để kéo vào các kiểu lỗi chuẩn đi kèm trình biên dịch.
+/// A root file whose only job is to pull in the standard error types shipped with the compiler.
 struct Errors;
 
 impl Sources for Errors {
@@ -285,12 +286,12 @@ impl Sources for Errors {
     }
 }
 
-/// Lỗi kèm `google.rpc.Status` có `BadRequest` và `ErrorInfo`.
+/// An error with a `google.rpc.Status` carrying `BadRequest` and `ErrorInfo`.
 pub(super) fn refusal_with_details() -> HeaderMap {
     let files = ["errors.proto".to_owned()];
-    let types = Schema::compile(&Errors, &files, &[]).expect("proto lỗi chuẩn");
+    let types = Schema::compile(&Errors, &files, &[]).expect("standard error protos");
     let make = |name: &str, fields: &[(&str, Value)]| {
-        let kind = types.message(name).expect("kiểu có sẵn");
+        let kind = types.message(name).expect("a known type");
         let mut message = DynamicMessage::new(kind);
         for (field, value) in fields {
             message.set_field_by_name(field, value.clone());
@@ -325,7 +326,7 @@ pub(super) fn refusal_with_details() -> HeaderMap {
         .iter()
         .flat_map(|detail| {
             let url = format!("type.googleapis.com/{}", detail.descriptor().full_name());
-            // Trường 3 của `Status` là `repeated Any details`.
+            // Field 3 of `Status` is `repeated Any details`.
             let any = prost_types::Any {
                 type_url: url,
                 value: detail.encode_to_vec(),
@@ -346,7 +347,7 @@ pub(super) fn refusal_with_details() -> HeaderMap {
     headers
 }
 
-/// Một trường protobuf kiểu chuỗi byte.
+/// A protobuf field of bytes type.
 fn field(tag: u8, data: &[u8]) -> Vec<u8> {
     let mut out = vec![tag];
     prost::encoding::encode_varint(data.len() as u64, &mut out);

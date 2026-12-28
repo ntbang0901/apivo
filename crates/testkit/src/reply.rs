@@ -3,7 +3,7 @@ use std::time::Duration;
 use base64::{Engine, engine::general_purpose::STANDARD};
 use serde_json::Value;
 
-/// Một câu trả lời định sẵn.
+/// A canned reply.
 #[derive(Clone, Debug)]
 pub struct Reply {
     pub(crate) status: u16,
@@ -58,14 +58,14 @@ impl Reply {
         self
     }
 
-    /// Đóng kết nối sau khi trả lời.
+    /// Closes the connection after replying.
     pub fn close(mut self) -> Self {
         self.close = true;
         self
     }
 
-    /// Đọc dạng dùng chung với công cụ đối chiếu:
-    /// `{status, reason, headers: [[tên, giá trị]], body | bodyBase64, delay, close}`.
+    /// Reads the format shared with the comparison tool:
+    /// `{status, reason, headers: [[name, value]], body | bodyBase64, delay, close}`.
     pub fn from_json(spec: &Value) -> Self {
         let mut reply = Self::new(spec["status"].as_u64().unwrap_or(200) as u16);
         reply.reason = spec["reason"].as_str().map(str::to_owned);
@@ -77,7 +77,7 @@ impl Reply {
             reply = reply.header(pair[0].as_str().unwrap_or_default(), value);
         }
         reply.body = match (&spec["bodyBase64"], &spec["body"]) {
-            (Value::String(encoded), _) => STANDARD.decode(encoded).expect("bodyBase64 hợp lệ"),
+            (Value::String(encoded), _) => STANDARD.decode(encoded).expect("valid bodyBase64"),
             (_, Value::String(text)) => text.clone().into_bytes(),
             (_, Value::Null) => vec![],
             (_, other) => other.to_string().into_bytes(),

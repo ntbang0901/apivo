@@ -1,9 +1,10 @@
-//! Server WebSocket để test. Bắt tay viết tay, để test được cả câu trả lời sai chuẩn.
+//! WebSocket server for tests. The handshake is written by hand so that non-conforming replies can
+//! be tested too.
 //!
-//! Đường dẫn chọn cách cư xử: `/echo`, `/headers`, `/403`, `/silent`, `/redirect`, `/digest`,
+//! The path picks the behaviour: `/echo`, `/headers`, `/403`, `/silent`, `/redirect`, `/digest`,
 //! `/wrong-accept`, `/protocol`, `/early`, `/binary`, `/broken`, `/ping`, `/cut`,
-//! `/expired` (lần đầu cắt ngang, từ lần sau trả 401), `/mute` (nhận mà không đáp gì),
-//! `/close?code=&reason=` và `/flood?n=&size=`.
+//! `/expired` (cuts off the first time, replies 401 from then on), `/mute` (receives, never answers),
+//! `/close?code=&reason=` and `/flood?n=&size=`.
 
 use std::{
     io::{self, BufReader, Read, Write},
@@ -24,7 +25,7 @@ use crate::{Recorded, connection::read_request, lock};
 
 const GUID: &str = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
 
-/// Chạy tới khi hết tiến trình test.
+/// Runs until the test process ends.
 pub struct SocketServer {
     address: SocketAddr,
     requests: Arc<Mutex<Vec<Recorded>>>,
@@ -35,8 +36,8 @@ type Closes = Arc<Mutex<Vec<u16>>>;
 
 impl SocketServer {
     pub fn start() -> Self {
-        let listener = TcpListener::bind("127.0.0.1:0").expect("mở cổng trên 127.0.0.1");
-        let address = listener.local_addr().expect("đọc cổng vừa mở");
+        let listener = TcpListener::bind("127.0.0.1:0").expect("bind a port on 127.0.0.1");
+        let address = listener.local_addr().expect("read the bound address");
         let requests = Arc::new(Mutex::new(vec![]));
         let closes = Closes::default();
         let (shared, heard) = (Arc::clone(&requests), Arc::clone(&closes));
@@ -55,7 +56,7 @@ impl SocketServer {
         }
     }
 
-    /// Mã đóng của những lời chào mà client đã gửi.
+    /// Close codes of the close frames the client sent.
     pub fn closes(&self) -> Vec<u16> {
         lock(&self.closes).clone()
     }
@@ -68,7 +69,7 @@ impl SocketServer {
         self.address
     }
 
-    /// Những lời xin đổi giao thức đã nhận.
+    /// Upgrade requests received.
     pub fn requests(&self) -> Vec<Recorded> {
         lock(&self.requests).clone()
     }
@@ -87,6 +88,7 @@ fn serve(
         let (path, query) = target.split_once('?').unwrap_or((&target, ""));
         match path {
             "/403" => {
+                // Non-ASCII on purpose in this body and header, and in the frames below.
                 let body = "không được vào";
                 answer(stream, "403 Forbidden", &[("X-Why", "thử")], body)?;
             }
@@ -144,7 +146,7 @@ fn talk(
     }
     let mut first = format!("{head}\r\n").into_bytes();
     if path == "/early" {
-        // Khung chữ "chào" đi liền với câu trả lời, trong cùng một lần ghi.
+        // The text frame goes out in the same write as the handshake reply.
         let text = "chào".as_bytes();
         first.extend_from_slice(&[0x81, text.len() as u8]);
         first.extend_from_slice(text);
@@ -182,7 +184,7 @@ fn converse(
             socket.send(Message::text(told.to_string()))?;
         }
         "/binary" => socket.send(Message::binary(vec![0, 255, 128]))?,
-        // Khung chữ mang byte không phải UTF-8.
+        // A text frame carrying bytes that are not UTF-8.
         "/broken" => (&*stream).write_all(&[0x81, 0x02, 0xff, 0xfe])?,
         "/ping" => socket.send(Message::Ping("còn đó".into()))?,
         "/mute" => {
