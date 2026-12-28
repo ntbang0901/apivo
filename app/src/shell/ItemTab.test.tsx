@@ -1,6 +1,9 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { expect, it } from 'vitest';
+import { blankRequest } from '@/state/blank';
 import { fillTree } from '@/state/tree';
+import { ToastHost } from '@/ui/toast';
 import { fakeEngine } from '../../tests/engine';
 import { fillWorld } from '../../tests/world';
 import { ItemTab } from './ItemTab';
@@ -24,4 +27,29 @@ it('a broken file shows the message and the place of the mistake on separate lin
   render(<ItemTab tab={{ type: 'item', id: 'x' }} />);
   expect(await screen.findByText('thiếu dấu hai chấm')).toHaveProperty('tagName', 'P');
   expect(screen.getByTitle(`${path}:3`)).toBeVisible();
+});
+
+it('reading a broken file again says it is still broken, then hands the keyboard to the item', async () => {
+  let isBroken = true;
+  fakeEngine({
+    'item.read': () => {
+      if (isBroken) throw new Error('file sai cú pháp');
+      return { id: 'y', doc: { kind: 'request', ...blankRequest() }, revision: '1' } as never;
+    },
+  });
+  fillWorld();
+  render(
+    <>
+      <ItemTab tab={{ type: 'item', id: 'y' }} />
+      <ToastHost />
+    </>,
+  );
+  const again = await screen.findByRole('button', { name: 'Đọc lại' });
+  await userEvent.click(again);
+  expect((await screen.findAllByText('Vẫn chưa đọc được file này')).length).toBeGreaterThan(0);
+  expect(again).toHaveFocus();
+  isBroken = false;
+  await userEvent.click(again);
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Đọc lại' })).toBeNull());
+  expect(document.body).not.toHaveFocus();
 });

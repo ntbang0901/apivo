@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import { FileWarning } from 'lucide-react';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { ItemContext } from '@/editor/place';
 import { call } from '@/engine/client';
 import { t } from '@/i18n';
@@ -13,6 +13,7 @@ import { removeTab, type TabData } from '@/state/tabs';
 import { isItem, useTree } from '@/state/tree';
 import { Button } from '@/ui/Button';
 import { Banner, EmptyState } from '@/ui/Notice';
+import { toast } from '@/ui/toast';
 import { openConflict } from './conflict';
 import { ItemIcon, iconNode } from './ItemIcon';
 import styles from './ItemTab.module.css';
@@ -28,12 +29,19 @@ export function ItemTab({ tab: { id } }: { tab: TabData }) {
   const open = useDocs(({ docs }) => docs[id]);
   const problem = useDocs(({ problems }) => problems[id]);
   useEffect(() => void openDoc(id), [id]);
+  const box = useRef<HTMLDivElement>(null);
+  const wasBroken = useRef(false);
+  // The button that read the file again leaves with the message, so the item takes the keyboard.
+  useEffect(() => {
+    if (wasBroken.current && open && document.activeElement === document.body) box.current?.focus();
+    wasBroken.current = problem !== undefined;
+  }, [problem, open]);
   if (problem) return <Broken id={id} problem={problem} />;
   // Đọc file chỉ mất vài mili giây, hiện vòng quay lúc này sẽ thành nháy màn hình.
   if (!open) return null;
   const Editor = editorFor(open.doc.kind);
   return (
-    <div className={styles.item}>
+    <div ref={box} tabIndex={-1} className={styles.item}>
       <OutsideNotice id={id} />
       {Editor && (
         <ItemContext value={id}>
@@ -125,9 +133,15 @@ function Removed({ id }: { id: string }) {
 
 function Broken({ id, problem }: { id: string; problem: string }) {
   const known = useTree(({ nodes }) => nodes[id]?.problem);
+  const hide = useRef(() => {});
   const retry = async () => {
+    hide.current();
     await call('workspace.reload');
     await openDoc(id);
+    // The same message stays on screen, which looks as if the button did nothing.
+    if (useDocs.getState().problems[id]) {
+      hide.current = toast(t('Vẫn chưa đọc được file này'), { kind: 'warn' });
+    }
   };
   return (
     <EmptyState

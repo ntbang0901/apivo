@@ -240,6 +240,7 @@ export const en: Dictionary = {
   'File này không còn nữa, trong khi ở đây còn thay đổi chưa lưu.':
     'This file was deleted outside the app while you have unsaved changes here.',
   'Không đọc được file này': "This file can't be read",
+  'Vẫn chưa đọc được file này': 'This file still cannot be read',
   'Hiện file': 'Show file',
   'Đọc lại': 'Reload',
   Biến: 'Variables',
