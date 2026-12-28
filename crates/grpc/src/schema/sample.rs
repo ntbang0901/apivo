@@ -1,4 +1,4 @@
-//! Message mẫu để sửa, và kiểu viết lại ở dạng .proto.
+//! A sample message to edit, and types written back in .proto form.
 
 use std::{fmt::Write, time::SystemTime};
 
@@ -7,12 +7,12 @@ use serde_json::{Map, Value, json};
 
 use super::{Schema, declared, real_oneof, scalar};
 
-/// Mẫu nhiều trường hơn thế này thì bớt cấp: kiểu rẽ nhánh nhiều phình theo lũy thừa của số cấp.
+/// A sample with more fields than this drops levels: widely branching types grow exponentially with depth.
 const MOST_FIELDS: usize = 2000;
 const DEEPEST_WHEN_CUT: usize = 16;
 
 impl Schema {
-    /// Một message mẫu để sửa: mỗi trường một giá trị hợp kiểu. Kiểu quá lớn thì các cấp dưới để `{}`.
+    /// A sample message to edit: one fitting value per field. For very large types, lower levels are `{}`.
     pub fn sample(&self, name: &str) -> Option<String> {
         let message = self.message(name)?;
         let cut = (2..=DEEPEST_WHEN_CUT).rev();
@@ -23,7 +23,7 @@ impl Schema {
         serde_json::to_string_pretty(&value).ok()
     }
 
-    /// Kiểu viết lại ở dạng .proto.
+    /// The type written back in .proto form.
     pub fn describe(&self, name: &str) -> Option<String> {
         if let Some(message) = self.message(name) {
             let mut text = format!("message {} {{\n", message.full_name());
@@ -61,11 +61,11 @@ fn type_name(kind: &Kind) -> String {
 }
 
 struct Sampler {
-    /// Các message đang viết dở, để kiểu lồng chính nó dừng ở lần lặp đầu.
+    /// Messages being written, so a type containing itself stops at the first repeat.
     open: Vec<String>,
-    /// Số cấp message được viết ra.
+    /// Number of message levels written out.
     levels: usize,
-    /// Còn được viết bao nhiêu trường.
+    /// How many more fields may be written.
     left: usize,
 }
 
@@ -78,7 +78,7 @@ impl Sampler {
         }
     }
 
-    /// `None` khi hết số trường được viết.
+    /// `None` once the field budget is used up.
     fn message(&mut self, message: &MessageDescriptor) -> Option<Value> {
         if let Some(value) = known_sample(message.full_name()) {
             return Some(value);
@@ -146,14 +146,14 @@ fn enum_sample(found: &EnumDescriptor) -> Value {
     if found.full_name() == "google.protobuf.NullValue" {
         return Value::Null;
     }
-    // Giá trị đầu thường là "chưa đặt".
+    // The first value is usually "unset".
     let value = found.values().nth(1).or_else(|| found.values().next());
     value.map_or(json!(0), |value| json!(value.name()))
 }
 
 fn key_sample(kind: &Kind) -> &'static str {
     match kind {
-        Kind::String => "khóa",
+        Kind::String => "key",
         Kind::Bool => "true",
         _ => "0",
     }

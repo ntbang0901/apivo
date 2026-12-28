@@ -1,4 +1,4 @@
-//! `google.protobuf.Any`: kiểu bên trong biết thì viết ra trường, lạ thì giữ byte.
+//! `google.protobuf.Any`: a known inner type is written out as fields, an unknown one keeps its bytes.
 
 use base64::{Engine, engine::general_purpose::STANDARD};
 use prost_reflect::{DynamicMessage, ReflectMessage, Value};
@@ -42,7 +42,7 @@ impl Writer {
                     self.depth -= 1;
                     self.message(&inner);
                     self.depth += 1;
-                    // Ghép các trường của message bên trong vào sau "@type".
+                    // Put the fields of the inner message after "@type".
                     let body = self.text.split_off(start);
                     let body = &body[1..body.len() - 1];
                     if !body.trim().is_empty() {

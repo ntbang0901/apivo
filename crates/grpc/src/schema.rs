@@ -1,4 +1,4 @@
-//! Định nghĩa protobuf đã nạp: lấy từ file .proto, file `.protoset` hay reflection.
+//! Loaded protobuf definitions: from .proto files, a `.protoset` file or reflection.
 
 mod compile;
 mod descriptors;
@@ -19,21 +19,21 @@ pub(crate) use shape::{declared, real_oneof, scalar};
 #[derive(Clone, Debug, Default)]
 pub struct Schema {
     pool: DescriptorPool,
-    /// Service không dùng được vì file khai nó hỏng hoặc viết bằng editions.
+    /// Services that cannot be used because their file is broken or uses editions.
     unusable: Vec<Problem>,
 }
 
-/// Một chỗ sai trong định nghĩa.
+/// One mistake in the definitions.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(rename = "GrpcProblem")]
 pub struct Problem {
-    /// Trống khi không quy được về file nào.
+    /// Empty when it cannot be tied to a file.
     pub file: String,
     pub line: Option<u32>,
     pub column: Option<u32>,
     pub text: String,
-    /// Tên file được import mà không tìm thấy.
+    /// The name of an imported file that was not found.
     pub missing: Option<String>,
 }
 
@@ -89,7 +89,7 @@ pub struct Service {
 #[serde(rename_all = "camelCase")]
 #[ts(rename = "GrpcMethod")]
 pub struct Method {
-    /// `gói.Service/Method`, đúng như đi trên dây và như ghi trong file request.
+    /// `package.Service/Method`, exactly as on the wire and as written in the request file.
     pub path: String,
     pub comment: String,
     pub kind: MethodKind,
@@ -98,7 +98,7 @@ pub struct Method {
     pub deprecated: bool,
 }
 
-/// Người dùng hay gõ `gói.Service.Method`; trên dây là `gói.Service/Method`.
+/// Users often type `package.Service.Method`; on the wire it is `package.Service/Method`.
 pub fn method_path(typed: &str) -> String {
     let typed = typed.trim().trim_start_matches('/');
     match typed.rsplit_once('.') {
@@ -136,12 +136,12 @@ impl Schema {
         self.pool.get_message_by_name(name)
     }
 
-    /// Những service khai trong định nghĩa mà không nạp được.
+    /// Services declared in the definitions that could not be loaded.
     pub fn unusable(&self) -> &[Problem] {
         &self.unusable
     }
 
-    /// Cả bộ ở dạng `FileDescriptorSet`, để cất lại và đọc bằng [`Schema::from_set`].
+    /// The whole set as a `FileDescriptorSet`, to store and read again with [`Schema::from_set`].
     pub fn to_set(&self) -> Vec<u8> {
         self.pool.encode_to_vec()
     }
@@ -165,7 +165,7 @@ fn describe_method(method: &MethodDescriptor) -> Method {
     }
 }
 
-/// Chú thích ngay trên khai báo, hoặc cuối dòng khi phía trên trống.
+/// The comment right above a declaration, or at the end of the line when there is nothing above.
 fn comment(file: &FileDescriptorProto, path: &[i32]) -> String {
     let Some(info) = &file.source_code_info else {
         return String::new();

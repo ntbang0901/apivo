@@ -1,5 +1,5 @@
-//! Tìm mọi file được import trước khi biên dịch, để báo đủ những file thiếu trong một lần thay vì
-//! dừng ở file đầu tiên.
+//! Finds every imported file before compiling, to report all missing files at once instead of stopping
+//! at the first.
 
 use std::collections::{HashMap, HashSet, VecDeque};
 
@@ -7,7 +7,7 @@ use protox::file::{File, FileResolver, GoogleFileResolver};
 
 use super::{Problem, Sources, compile::problem};
 
-/// Số cấp thư mục cha được tìm với đường dẫn tuyệt đối.
+/// How many parent folder levels are searched for an absolute path.
 const OUTSIDE_LEVELS: usize = 6;
 
 macro_rules! bundled {
@@ -16,7 +16,7 @@ macro_rules! bundled {
     };
 }
 
-/// Những file gần như bộ .proto nào cũng import mà ít ai chép về. File cùng tên của người dùng thắng.
+/// Files nearly every .proto set imports but few people copy. A user file with the same name wins.
 const BUNDLED: &[(&str, &str)] = bundled![
     "google/api/annotations.proto",
     "google/api/client.proto",
@@ -47,15 +47,15 @@ const BUNDLED: &[(&str, &str)] = bundled![
 ];
 
 pub(super) struct Found {
-    /// Nội dung theo tên import.
+    /// Content by import name.
     pub texts: HashMap<String, String>,
-    /// Tên import của các file được chọn.
+    /// Import names of the chosen files.
     pub roots: Vec<String>,
-    /// Đường đã đọc của mỗi tên import trong số những file lấy từ `sources`.
+    /// The path read for each import name, for files taken from `sources`.
     pub paths: HashMap<String, String>,
 }
 
-/// Một file đã đọc, chờ xét các import của nó.
+/// A file already read, waiting for its imports to be examined.
 struct Pending {
     path: String,
     deps: Vec<String>,
@@ -63,7 +63,7 @@ struct Pending {
 }
 
 impl Found {
-    /// Còn file thiếu hay hỏng thì những gì đọc được vẫn có, kèm danh sách chỗ sai.
+    /// When files are missing or broken, what could be read is still there, with the list of mistakes.
     pub fn gather(
         sources: &dyn Sources,
         files: &[String],
@@ -80,7 +80,7 @@ impl Found {
         }
         let mut search: Vec<String> = import_paths.iter().map(|path| normalize(path)).collect();
         let fixed = search.len();
-        // Đường đã đọc của mỗi tên import.
+        // The path read for each import name.
         let mut resolved: HashMap<String, String> = HashMap::new();
         let mut texts = HashMap::new();
         let mut missed = HashSet::new();
@@ -128,7 +128,7 @@ impl Found {
                         file: file.path.clone(),
                         line: import_line(&file.text, dep),
                         column: None,
-                        text: format!("không tìm thấy file import {dep}"),
+                        text: format!("imported file {dep} was not found"),
                         missing: Some(dep.clone()),
                     });
                 }
@@ -140,12 +140,12 @@ impl Found {
             let Some(file) = read.iter().find(|file| file.path == *path) else {
                 continue;
             };
-            // Đã được import dưới tên nào thì phải mở đúng tên đó, không thì khai báo bị trùng.
+            // Under whatever name it was imported, it must be opened by that name, or declarations get duplicated.
             let known = resolved.iter().find(|(_, at)| *at == path);
             let name = match known {
                 Some((name, _)) => name.clone(),
                 None => {
-                    // Gốc sâu nhất cho tên ngắn nhất, không tùy thứ tự tìm thấy các gốc.
+                    // The deepest root gives the shortest name, regardless of the order the roots were found.
                     let within = search
                         .iter()
                         .filter_map(|root| under(path, root))
@@ -177,14 +177,14 @@ impl Found {
 fn load(sources: &dyn Sources, path: &str) -> Result<Pending, Problem> {
     let data = sources
         .read(path)
-        .ok_or_else(|| Problem::about(path, "không đọc được file này"))?;
+        .ok_or_else(|| Problem::about(path, "could not read this file"))?;
     parse(path, data)
 }
 
 fn parse(path: &str, data: Vec<u8>) -> Result<Pending, Problem> {
     let mut text = String::from_utf8(data)
-        .map_err(|_| Problem::about(path, "file không phải chữ UTF-8 nên không phải .proto"))?;
-    // Trình biên dịch coi BOM là ký hiệu lạ.
+        .map_err(|_| Problem::about(path, "the file is not UTF-8 text, so it is not a .proto"))?;
+    // The compiler treats a BOM as a strange symbol.
     if text.starts_with('\u{feff}') {
         text.drain(..'\u{feff}'.len_utf8());
     }
@@ -213,7 +213,7 @@ fn import_line(text: &str, dep: &str) -> Option<u32> {
     u32::try_from(at + 1).ok()
 }
 
-/// Bỏ `.`, `..` và gạch chéo thừa, để một file chỉ có một đường.
+/// Removes `.`, `..` and extra slashes, so a file has only one path.
 fn normalize(path: &str) -> String {
     let path = path.replace('\\', "/");
     let mut parts: Vec<&str> = vec![];
@@ -241,7 +241,7 @@ fn join(root: &str, name: &str) -> String {
     }
 }
 
-/// `path` tính từ `root`, khi nó nằm trong đó.
+/// `path` relative to `root`, when it is inside it.
 fn under<'a>(path: &'a str, root: &str) -> Option<&'a str> {
     match root {
         "" => (!path.starts_with('/')).then_some(path),
@@ -249,7 +249,7 @@ fn under<'a>(path: &'a str, root: &str) -> Option<&'a str> {
     }
 }
 
-/// Thư mục của file rồi từng thư mục cha.
+/// The file's folder, then each parent folder.
 fn ancestors(path: &str) -> Vec<String> {
     let mut found = vec![];
     let mut rest = path;

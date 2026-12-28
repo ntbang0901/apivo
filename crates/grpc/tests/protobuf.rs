@@ -109,7 +109,7 @@ fn a_syntax_error_points_at_its_place() {
 fn services_carry_comments_kinds_and_deprecation() {
     let services = shop().services();
     assert_eq!(services.len(), 1);
-    assert_eq!(services[0].comment, "Đơn hàng.");
+    assert_eq!(services[0].comment, "Orders.");
     let method = |name: &str| {
         let path = format!("shop.v1.Orders/{name}");
         services[0]
@@ -119,7 +119,7 @@ fn services_carry_comments_kinds_and_deprecation() {
             .unwrap()
     };
     assert_eq!(method("Echo").kind, MethodKind::Unary);
-    assert_eq!(method("Echo").comment, "Trả lại đúng thứ đã gửi.");
+    assert_eq!(method("Echo").comment, "Returns exactly what was sent.");
     assert_eq!(method("Collect").kind, MethodKind::ClientStream);
     assert_eq!(method("Spread").kind, MethodKind::ServerStream);
     assert_eq!(method("Chat").kind, MethodKind::Bidi);
@@ -135,7 +135,7 @@ fn shape_lists_reachable_types() {
         .find(|one| one.name == "shop.v1.Order")
         .unwrap();
     assert_eq!(order.fields[0].name, "id");
-    assert_eq!(order.fields[0].comment, "Mã đơn, không đổi.");
+    assert_eq!(order.fields[0].comment, "Order id, never changes.");
     let notes = order
         .fields
         .iter()
@@ -161,7 +161,7 @@ fn shape_lists_reachable_types() {
         .iter()
         .find(|one| one.name == "shop.v1.State")
         .unwrap();
-    assert_eq!(state.values[1].comment, "Đã trả tiền.");
+    assert_eq!(state.values[1].comment, "Paid for.");
 }
 
 #[test]
@@ -196,15 +196,15 @@ fn a_type_that_branches_at_every_level_still_gets_a_short_sample() {
     let schema = Schema::compile(&files(&[("a.proto", &text)]), &["a.proto".into()], &[]).unwrap();
     let sample = schema.sample("N0").unwrap();
     assert!(sample.len() < 200_000, "{} byte", sample.len());
-    // Bớt cấp chứ không bớt trường: trường nào của message đầu cũng có mặt.
+    // Drops levels rather than fields: every field of the first message is present.
     for name in ["a", "b", "c"] {
-        assert!(value(&sample).get(name).is_some(), "thiếu {name}");
+        assert!(value(&sample).get(name).is_some(), "{name} is missing");
     }
     json::read(&schema.message("N0").unwrap(), &sample).unwrap();
 }
 
 #[test]
-fn a_mistake_in_a_proto_file_is_told_in_vietnamese() {
+fn a_mistake_in_a_proto_file_says_what_was_expected() {
     let told = |text: &str| {
         let sources = files(&[("a.proto", text)]);
         let problems = Schema::compile(&sources, &["a.proto".into()], &[]).unwrap_err();
@@ -212,41 +212,41 @@ fn a_mistake_in_a_proto_file_is_told_in_vietnamese() {
     };
     assert_eq!(
         told("syntax = \"proto3\";\nmessage A { string x = 1 }"),
-        (Some(2), "cần ';' hoặc '[', nhưng gặp '}'".to_owned())
+        (Some(2), "expected ';' or '[', but found '}'".to_owned())
     );
     assert_eq!(
         told("syntax = \"proto3\";\nmessage A { string x = 1;"),
         (
             None,
-            "cần một trường message, oneof, dải số reserved, enum, message, option hoặc '}', nhưng file hết ở đây"
+            "expected a message field, oneof, reserved range, enum, message, option or '}', but reached end of file"
                 .to_owned()
         )
     );
     assert_eq!(
         told("syntax = \"proto3\";\nmessage A {\n  Lạ x = 1;\n}"),
-        (Some(3), "có ký tự không dùng được ở đây".to_owned())
+        (Some(3), "this character cannot be used here".to_owned())
     );
     assert_eq!(
         told("syntax = \"proto3\";\nmessage A {\n  La x = 1;\n}"),
-        (Some(3), "không có kiểu nào tên 'La'".to_owned())
+        (Some(3), "name 'La' is not defined".to_owned())
     );
     assert_eq!(
         told("syntax = \"proto3\";\nmessage A {}\nmessage A {}"),
-        (Some(3), "tên 'A' được khai hai lần".to_owned())
+        (Some(3), "name 'A' is defined twice".to_owned())
     );
     assert_eq!(
         told("syntax = \"proto3\";\nmessage A {\n  int32 x = 1;\n  int32 y = 1;\n}"),
-        (Some(4), "số '1' đã có trường khác dùng".to_owned())
+        (Some(4), "field number '1' is already used".to_owned())
     );
     assert_eq!(
         told("syntax = \"proto3\";\nservice S { rpc X(stream) returns (B); }"),
-        (Some(2), "cần tên kiểu, nhưng gặp ')'".to_owned())
+        (Some(2), "expected a type name, but found ')'".to_owned())
     );
     assert_eq!(
         told("edition = \"2023\";\nmessage A {}"),
         (
             Some(1),
-            "file này viết theo edition, app chưa đọc được. Dùng proto3 hoặc hỏi server bằng reflection".to_owned()
+            "this file uses editions, which are not supported yet. Use proto3, or ask the server through reflection".to_owned()
         )
     );
 }
@@ -317,17 +317,17 @@ fn mistakes_are_reported_where_they_are() {
     assert!(error.text.contains("cout"), "{error}");
     for (text, part) in [
         (r#"{"id": 1.5}"#, "int64"),
-        (r#"{"lines": [{"count": 3000000000}]}"#, "vượt quá tầm"),
+        (r#"{"lines": [{"count": 3000000000}]}"#, "out of range"),
         (r#"{"state": "KHONG"}"#, "STATE_UNSPECIFIED"),
-        (r#"{"id": 1, "id": 2}"#, "hai lần"),
-        (r#"{"customer_name": "a", "customerName": "b"}"#, "hai lần"),
-        (r#"{"card": "x", "cash": 1}"#, "cùng thuộc"),
+        (r#"{"id": 1, "id": 2}"#, "twice"),
+        (r#"{"customer_name": "a", "customerName": "b"}"#, "twice"),
+        (r#"{"card": "x", "cash": 1}"#, "both belong to"),
         (r#"{"notes": {"x": "a"}}"#, "int32"),
-        (r#"{"lines": {}}"#, "mảng"),
-        (r#"{"at": "hôm qua"}"#, "giờ dạng"),
+        (r#"{"lines": {}}"#, "array"),
+        (r#"{"at": "hôm qua"}"#, "a time like"),
         (r#"{"extra": {"@type": "x/khong.Co", "a": 1}}"#, "khong.Co"),
-        (r#"{"id": 1,}"#, "dấu nháy"),
-        ("{} {}", "thừa"),
+        (r#"{"id": 1,}"#, "double quotes"),
+        ("{} {}", "unexpected content"),
     ] {
         let error = fail(text);
         assert!(error.text.contains(part), "{text}: {error}");
@@ -345,7 +345,7 @@ fn unknown_fields_and_unknown_any_types_do_not_break_a_message() {
 
     let text = r#"{"extra": {"@type": "x/khong.Co", "value": "aGk="}}"#;
     assert_eq!(value(&round(text, false)), value(text));
-    // Chuỗi không phải UTF-8 thì không giải mã được, và phải nói ra.
+    // A string that is not UTF-8 cannot be decoded, and that has to be said.
     assert!(json::write(&order, &[0x12, 0x01, 0xff], Options::default()).is_err());
 }
 

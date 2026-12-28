@@ -5,7 +5,7 @@ edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 license.workspace = true
-description = "gRPC không dính mạng và file: đọc .proto, JSON của protobuf, khung tin, trạng thái, reflection"
+description = "gRPC without network or files: reading .proto, protobuf JSON, frames, status, reflection"
 
 [dependencies]
 base64.workspace = true

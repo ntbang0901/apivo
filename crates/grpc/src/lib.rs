@@ -1,5 +1,5 @@
-//! gRPC không dính tới mạng hay file: nơi gọi đưa byte vào, crate này đọc định nghĩa, đổi JSON qua lại
-//! với protobuf, đóng mở khung và đọc trạng thái. Client gọi thật và server giả đều dùng được.
+//! gRPC without network or files: the caller feeds bytes in, and this crate reads definitions, converts JSON
+//! to and from protobuf, frames messages and reads the status. Both the real client and the mock server use it.
 
 pub mod frame;
 pub mod json;

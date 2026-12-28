@@ -1,4 +1,4 @@
-//! Một giá trị đơn: số, chuỗi, bytes, enum.
+//! A single value: number, string, bytes, enum.
 
 use base64::{
     Engine, alphabet,
@@ -15,7 +15,7 @@ use super::{
 use crate::schema::scalar;
 
 impl Reader<'_> {
-    /// Một giá trị, không tính lặp hay map.
+    /// One value, not repeated or map.
     pub(super) fn single(
         &self,
         field: &FieldDescriptor,
@@ -28,10 +28,7 @@ impl Reader<'_> {
                 Kind::Enum(found) => found.full_name().to_owned(),
                 kind => scalar(kind),
             };
-            self.fail(
-                node,
-                format!("`{}` cần giá trị kiểu {wanted}", field.name()),
-            )
+            self.fail(node, format!("`{}` needs a {wanted} value", field.name()))
         };
         let number = |low: i128, high: i128| {
             let text = match &node.value {
@@ -40,7 +37,7 @@ impl Reader<'_> {
             };
             let value = integer(text).ok_or_else(wrong)?;
             if value < low || value > high {
-                let text = format!("{value} vượt quá tầm của {}", scalar(kind));
+                let text = format!("{value} is out of range for {}", scalar(kind));
                 return Err(self.fail(node, text));
             }
             Ok(value)
@@ -55,7 +52,7 @@ impl Reader<'_> {
             },
             _ => None,
         };
-        // Đã kiểm tầm ở trên nên các phép ép dưới đây không cắt mất gì.
+        // The range was checked above, so the casts below lose nothing.
         Ok(match kind {
             Kind::Bool => match node.value {
                 Json::Bool(value) => Value::Bool(value),
@@ -67,7 +64,7 @@ impl Reader<'_> {
             },
             Kind::Bytes => Value::Bytes(self.bytes(node).ok_or_else(|| {
                 let text = format!(
-                    "`{}` là bytes: viết base64 hoặc mảng số từ 0 tới 255",
+                    "`{}` is bytes: write base64 or an array of numbers from 0 to 255",
                     field.name()
                 );
                 self.fail(node, text)
@@ -84,7 +81,7 @@ impl Reader<'_> {
             Kind::Float => {
                 let value = float().ok_or_else(wrong)?;
                 if value.is_finite() && value.abs() > f64::from(f32::MAX) {
-                    return Err(self.fail(node, format!("{value} vượt quá tầm của float")));
+                    return Err(self.fail(node, format!("{value} is out of range for float")));
                 }
                 Value::F32(value as f32)
             }
@@ -107,7 +104,7 @@ impl Reader<'_> {
                 .map(|value| value.name().to_owned())
                 .collect();
             let text = format!(
-                "{} nhận tên hoặc số, ví dụ {}",
+                "{} takes a name or a number, for example {}",
                 found.full_name(),
                 names.join(", ")
             );
@@ -131,18 +128,18 @@ impl Reader<'_> {
     }
 }
 
-/// Số nguyên, kể cả viết như `1e3` hay `2.0`.
+/// An integer, also written like `1e3` or `2.0`.
 fn integer(text: &str) -> Option<i128> {
     if let Ok(value) = text.parse() {
         return Some(value);
     }
     let value: f64 = text.parse().ok()?;
-    // Lớn hơn thì số thực không còn giữ được từng đơn vị.
+    // Beyond this a float no longer holds every unit.
     let exact = value.fract() == 0.0 && value.abs() <= 9_007_199_254_740_992.0;
     exact.then_some(value as i128)
 }
 
-/// Cả hai bảng chữ, có hay không dấu `=`.
+/// Both alphabets, with or without `=`.
 pub fn decode_base64(text: &str) -> Option<Vec<u8>> {
     let config =
         GeneralPurposeConfig::new().with_decode_padding_mode(DecodePaddingMode::Indifferent);

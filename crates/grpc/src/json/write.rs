@@ -1,4 +1,4 @@
-//! Message đã giải mã thành JSON để người đọc: tên trường đúng như trong .proto, theo thứ tự khai.
+//! A decoded message as JSON for reading: field names as in the .proto, in declaration order.
 
 use std::collections::BTreeSet;
 
@@ -11,18 +11,18 @@ use crate::schema::{declared, real_oneof};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Options {
-    /// Viết cả những trường đang mang giá trị mặc định.
+    /// Also write fields holding their default value.
     pub show_defaults: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Written {
     pub text: String,
-    /// Số của những trường có trong dữ liệu mà định nghĩa không khai, nên không nằm trong `text`.
+    /// Numbers of fields present in the data but not declared in the definitions, so not in `text`.
     pub unknown: BTreeSet<u32>,
 }
 
-/// `Err` khi dữ liệu không đúng kiểu này, kèm lý do.
+/// `Err` when the data does not match this type, with the reason.
 pub fn write(kind: &MessageDescriptor, data: &[u8], options: Options) -> Result<Written, String> {
     let message = DynamicMessage::decode(kind.clone(), data).map_err(|error| error.to_string())?;
     let mut writer = Writer {
@@ -38,10 +38,10 @@ pub fn write(kind: &MessageDescriptor, data: &[u8], options: Options) -> Result<
     })
 }
 
-/// Thay cho một tin [`write`] không đọc được: lý do, và byte thô dạng base64.
+/// Stands in for a message [`write`] cannot read: the reason and the raw bytes in base64.
 pub fn undecoded(kind: &MessageDescriptor, data: &[u8], reason: &str) -> String {
     let error = serde_json::Value::from(format!(
-        "không đọc được theo kiểu {}: {reason}",
+        "could not be read as {}: {reason}",
         kind.full_name()
     ));
     let bytes = serde_json::Value::from(STANDARD.encode(data));
@@ -63,7 +63,7 @@ impl Writer {
         }
     }
 
-    /// Một object hay mảng, mỗi phần tử một dòng.
+    /// An object or array, one element per line.
     fn group<T>(
         &mut self,
         brackets: [char; 2],
@@ -163,7 +163,7 @@ impl Writer {
             (Value::Map(map), Kind::Message(entry)) => {
                 let kind = entry.map_entry_value_field().kind();
                 let mut entries: Vec<(&MapKey, &Value)> = map.iter().collect();
-                // Thứ tự trong bộ nhớ đổi mỗi lần, mà người ta so hai response với nhau.
+                // The order in memory changes every time, and people compare two responses.
                 entries.sort_by(|one, other| order(one.0).cmp(&order(other.0)));
                 self.group(['{', '}'], entries, |writer, (key, value)| {
                     writer.key(&key_text(key));
@@ -179,7 +179,7 @@ impl Writer {
             Value::Bool(value) => self.text.push_str(&value.to_string()),
             Value::I32(value) => self.text.push_str(&value.to_string()),
             Value::U32(value) => self.text.push_str(&value.to_string()),
-            // JSON số của nhiều nơi đọc không giữ được quá 2^53.
+            // Many JSON readers cannot hold numbers above 2^53.
             Value::I64(value) => self.string(&value.to_string()),
             Value::U64(value) => self.string(&value.to_string()),
             Value::F32(value) => self.float(f64::from(*value), serde_json::to_string(value).ok()),
@@ -218,7 +218,7 @@ impl Writer {
     fn known(&mut self, message: &DynamicMessage) {
         match serde_json::to_string(message) {
             Ok(text) => self.text.push_str(&text),
-            // Giá trị ngoài tầm mà cách viết thường cho phép thì viết như một message bình thường.
+            // A value outside what the special notation allows is written as an ordinary message.
             Err(_) => {
                 let shown: Vec<_> = message.fields().collect();
                 self.group(['{', '}'], shown, |writer, (field, value)| {
@@ -230,7 +230,7 @@ impl Writer {
     }
 }
 
-/// Khóa số xếp theo số, khóa chữ theo chữ.
+/// Numeric keys sort by number, text keys by text.
 fn order(key: &MapKey) -> (i128, &str) {
     match key {
         MapKey::Bool(value) => (i128::from(*value), ""),

@@ -1,22 +1,22 @@
-//! Hỏi server về định nghĩa của chính nó. Đây chỉ là phần hỏi gì tiếp theo; nơi gọi lo việc gửi.
+//! Asks a server for its own definitions. This is only what to ask next; sending is the caller's job.
 
 use std::collections::{BTreeMap, HashSet};
 
 use prost::Message;
 use prost_types::FileDescriptorProto;
 
-/// Nhiều hơn thế này là server đang trả lời linh tinh.
+/// More than this means the server is answering nonsense.
 const MAX_FILES: usize = 5000;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Version {
     V1,
-    /// Server cũ chỉ có bản này.
+    /// Old servers only have this version.
     V1Alpha,
 }
 
 impl Version {
-    /// Đường dẫn của method reflection.
+    /// The path of the reflection method.
     pub fn path(self) -> &'static str {
         match self {
             Self::V1 => "grpc.reflection.v1.ServerReflection/ServerReflectionInfo",
@@ -85,25 +85,25 @@ struct Refusal {
 
 #[derive(Debug, PartialEq, Eq, thiserror::Error)]
 pub enum ReflectError {
-    #[error("server không trả lời được câu hỏi về danh sách service: {0}")]
+    #[error("the server did not answer the request for its service list: {0}")]
     Refused(String),
-    #[error("server trả lời reflection không đúng dạng")]
+    #[error("the server sent an invalid reflection response")]
     Broken,
-    #[error("server trả về quá {MAX_FILES} file định nghĩa")]
+    #[error("the server returned more than {MAX_FILES} definition files")]
     TooMany,
 }
 
-/// Một lượt hỏi trên một stream: nhận câu trả lời, đưa ra những câu hỏi kế tiếp.
+/// One round of questions on a stream: takes an answer, produces the next questions.
 #[derive(Debug, Default)]
 pub struct Reflection {
-    /// Số câu hỏi chưa có câu trả lời.
+    /// Number of questions not answered yet.
     waiting: usize,
     files: BTreeMap<String, Vec<u8>>,
     asked: HashSet<String>,
 }
 
 impl Reflection {
-    /// Trả kèm câu hỏi đầu tiên.
+    /// Returns along with the first question.
     pub fn start() -> (Self, Vec<u8>) {
         let this = Self {
             waiting: 1,
@@ -120,7 +120,7 @@ impl Reflection {
         match response.answer {
             Some(Answer::Services(services)) => {
                 for service in services.listed {
-                    // Chính service reflection thì không ai cần gọi.
+                    // Nobody needs to call the reflection service itself.
                     if !service.name.starts_with("grpc.reflection.") {
                         next.push(question(Ask::FileContainingSymbol(service.name)));
                     }
@@ -130,7 +130,7 @@ impl Reflection {
             Some(Answer::Error(refusal)) if first => {
                 return Err(ReflectError::Refused(refusal.message));
             }
-            // Thiếu một file thì service dùng nó sẽ được báo là không dùng được.
+            // With a file missing, services using it are reported as unusable.
             Some(Answer::Error(_)) => {}
             None => return Err(ReflectError::Broken),
         }
@@ -162,7 +162,7 @@ impl Reflection {
         self.waiting == 0
     }
 
-    /// Các `FileDescriptorProto` đã nhận, cho [`crate::Schema::from_files`].
+    /// The `FileDescriptorProto`s received, for [`crate::Schema::from_files`].
     pub fn into_files(self) -> Vec<Vec<u8>> {
         self.files.into_values().collect()
     }

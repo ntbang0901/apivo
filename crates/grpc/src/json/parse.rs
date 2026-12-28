@@ -1,10 +1,10 @@
-//! Đọc JSON có chú thích thành cây còn nhớ chỗ của từng giá trị, và thấy được khóa lặp.
+//! Reads JSON with comments into a tree that remembers where each value is, and sees duplicate keys.
 
 use super::ReadError;
 
 #[derive(Debug, PartialEq)]
 pub struct Node {
-    /// Byte đầu của giá trị.
+    /// The first byte of the value.
     pub at: usize,
     pub value: Json,
 }
@@ -13,15 +13,15 @@ pub struct Node {
 pub enum Json {
     Null,
     Bool(bool),
-    /// Giữ nguyên chữ, để số 64 bit không mất chính xác.
+    /// Kept as text, so 64 bit numbers do not lose precision.
     Number(String),
     String(String),
     Array(Vec<Node>),
-    /// Theo thứ tự viết, kèm chỗ của khóa. Khóa lặp bị từ chối lúc đọc.
+    /// In written order, with the position of each key. Duplicate keys are rejected while reading.
     Object(Vec<(usize, String, Node)>),
 }
 
-/// Sâu hơn thế này thì không message nào giải mã lại được.
+/// Anything deeper than this cannot be decoded back as a message.
 const DEPTH: usize = 100;
 
 pub fn parse(text: &str) -> Result<Node, ReadError> {
@@ -29,7 +29,7 @@ pub fn parse(text: &str) -> Result<Node, ReadError> {
     let node = parser.value(0)?;
     parser.skip();
     if parser.at < text.len() {
-        return Err(parser.fail(parser.at, "thừa nội dung sau JSON"));
+        return Err(parser.fail(parser.at, "unexpected content after the JSON"));
     }
     Ok(node)
 }
@@ -65,7 +65,7 @@ impl Parser<'_> {
         &self.text[self.at..]
     }
 
-    /// Bỏ khoảng trắng và chú thích.
+    /// Skips whitespace and comments.
     fn skip(&mut self) {
         loop {
             let rest = self.rest();
@@ -101,10 +101,10 @@ impl Parser<'_> {
         self.skip();
         let at = self.at;
         if depth > DEPTH {
-            return Err(self.fail(at, "lồng nhau quá sâu"));
+            return Err(self.fail(at, "nested too deeply"));
         }
         let value = match self.rest().chars().next() {
-            None => return Err(self.fail(at, "thiếu giá trị")),
+            None => return Err(self.fail(at, "missing value")),
             Some('{') => self.object(depth)?,
             Some('[') => self.array(depth)?,
             Some('"') => Json::String(self.string()?),
@@ -119,19 +119,19 @@ impl Parser<'_> {
         let mut seen = std::collections::HashSet::new();
         while !self.take('}') {
             if !entries.is_empty() && !self.take(',') {
-                return Err(self.fail(self.at, "thiếu dấu phẩy hoặc dấu }"));
+                return Err(self.fail(self.at, "a , or } is missing"));
             }
             self.skip();
             let at = self.at;
             if !self.rest().starts_with('"') {
-                return Err(self.fail(at, "tên trường phải nằm trong dấu nháy kép"));
+                return Err(self.fail(at, "a field name must be in double quotes"));
             }
             let key = self.string()?;
             if !seen.insert(key.clone()) {
-                return Err(self.fail(at, format!("khóa \"{key}\" bị viết hai lần")));
+                return Err(self.fail(at, format!("the key \"{key}\" is written twice")));
             }
             if !self.take(':') {
-                return Err(self.fail(self.at, "thiếu dấu hai chấm"));
+                return Err(self.fail(self.at, "missing colon"));
             }
             entries.push((at, key, self.value(depth + 1)?));
         }
@@ -143,7 +143,7 @@ impl Parser<'_> {
         let mut items = vec![];
         while !self.take(']') {
             if !items.is_empty() && !self.take(',') {
-                return Err(self.fail(self.at, "thiếu dấu phẩy hoặc dấu ]"));
+                return Err(self.fail(self.at, "a , or ] is missing"));
             }
             items.push(self.value(depth + 1)?);
         }
@@ -158,11 +158,15 @@ impl Parser<'_> {
             end += if bytes[end] == b'\\' { 2 } else { 1 };
         }
         if end >= bytes.len() {
-            return Err(self.fail(start, "chuỗi chưa đóng nháy"));
+            return Err(self.fail(start, "this string is never closed"));
         }
         self.at = end + 1;
-        serde_json::from_str(&self.text[start..=end])
-            .map_err(|_| self.fail(start, "chuỗi có ký tự điều khiển hoặc ký hiệu thoát sai"))
+        serde_json::from_str(&self.text[start..=end]).map_err(|_| {
+            self.fail(
+                start,
+                "the string has a control character or a wrong escape",
+            )
+        })
     }
 
     fn word(&mut self) -> Result<Json, ReadError> {
@@ -179,7 +183,7 @@ impl Parser<'_> {
             number if serde_json::from_str::<serde_json::Number>(number).is_ok() => {
                 Json::Number(number.to_owned())
             }
-            _ => return Err(self.fail(at, "không phải giá trị JSON")),
+            _ => return Err(self.fail(at, "this is not a JSON value")),
         };
         self.at += length;
         Ok(value)
@@ -187,7 +191,7 @@ impl Parser<'_> {
 }
 
 impl Node {
-    /// Sang dạng của `serde_json`, cho những kiểu có sẵn của Google.
+    /// Converts to `serde_json`, for Google's built-in types.
     pub fn plain(&self) -> serde_json::Value {
         use serde_json::Value;
         match &self.value {

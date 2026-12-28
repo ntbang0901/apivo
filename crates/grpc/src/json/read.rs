@@ -1,4 +1,4 @@
-//! JSON người dùng viết thành message.
+//! Turns the JSON the user wrote into a message.
 
 use std::collections::HashMap;
 
@@ -11,7 +11,7 @@ use super::{
 };
 use crate::schema::{declared, real_oneof, scalar};
 
-/// Byte đã mã hóa của message `text` viết theo kiểu `kind`. Trống là message rỗng.
+/// The encoded bytes of the message `text` written as type `kind`. Empty is an empty message.
 pub fn read(kind: &MessageDescriptor, text: &str) -> Result<Vec<u8>, ReadError> {
     if text.trim().is_empty() {
         return Ok(vec![]);
@@ -52,7 +52,10 @@ impl Reader<'_> {
             }
         }
         let Json::Object(entries) = &node.value else {
-            return Err(self.fail(node, format!("chỗ này cần một object {}", kind.full_name())));
+            return Err(self.fail(
+                node,
+                format!("a {} object is expected here", kind.full_name()),
+            ));
         };
         self.fields(kind, entries.iter())
     }
@@ -67,14 +70,14 @@ impl Reader<'_> {
         let mut oneofs: Vec<(String, String)> = vec![];
         for (at, key, value) in entries {
             let field = find(kind, key).ok_or_else(|| {
-                let text = format!("không có trường `{key}` trong {}", kind.full_name());
+                let text = format!("{} has no field `{key}`", kind.full_name());
                 error(self.text, *at, text)
             })?;
             if written.contains(&field.number()) {
                 return Err(error(
                     self.text,
                     *at,
-                    format!("trường `{}` bị viết hai lần", field.name()),
+                    format!("the field `{}` is written twice", field.name()),
                 ));
             }
             written.push(field.number());
@@ -85,7 +88,7 @@ impl Reader<'_> {
                 let other = oneofs.iter().find(|(name, _)| name == oneof.name());
                 if let Some((_, other)) = other {
                     let text = format!(
-                        "`{}` và `{other}` cùng thuộc `{}`, chỉ được đặt một",
+                        "`{}` and `{other}` both belong to `{}`; set only one",
                         field.name(),
                         oneof.name()
                     );
@@ -102,10 +105,13 @@ impl Reader<'_> {
     fn field(&self, field: &FieldDescriptor, node: &Node) -> Result<Value, ReadError> {
         if field.is_map() {
             let Kind::Message(entry) = field.kind() else {
-                return Err(self.fail(node, "map không đọc được"));
+                return Err(self.fail(node, "could not read the map"));
             };
             let Json::Object(entries) = &node.value else {
-                return Err(self.fail(node, format!("`{}` là map, cần một object", field.name())));
+                return Err(self.fail(
+                    node,
+                    format!("`{}` is a map and needs an object", field.name()),
+                ));
             };
             let key_field = entry.map_entry_key_field();
             let value_field = entry.map_entry_value_field();
@@ -113,18 +119,25 @@ impl Reader<'_> {
             for (at, key, value) in entries {
                 let key = map_key(&key_field.kind(), key).ok_or_else(|| {
                     let kind = scalar(&key_field.kind());
-                    error(self.text, *at, format!("khóa `{key}` không phải {kind}"))
+                    error(
+                        self.text,
+                        *at,
+                        format!("the key `{key}` is not a valid {kind}"),
+                    )
                 })?;
                 let value = self.single(&value_field, &value_field.kind(), value)?;
                 if map.insert(key, value).is_some() {
-                    return Err(error(self.text, *at, "khóa của map bị lặp"));
+                    return Err(error(self.text, *at, "a map key is repeated"));
                 }
             }
             return Ok(Value::Map(map));
         }
         if field.is_list() {
             let Json::Array(items) = &node.value else {
-                return Err(self.fail(node, format!("`{}` lặp được, cần một mảng", field.name())));
+                return Err(self.fail(
+                    node,
+                    format!("`{}` is repeated and needs an array", field.name()),
+                ));
             };
             let items = items
                 .iter()
@@ -135,25 +148,25 @@ impl Reader<'_> {
         self.single(field, &field.kind(), node)
     }
 
-    /// Kiểu có cách viết riêng mà thư viện đã làm đúng.
+    /// Types with their own notation that the library already handles.
     fn known(&self, kind: &MessageDescriptor, node: &Node) -> Result<DynamicMessage, ReadError> {
         DynamicMessage::deserialize(kind.clone(), node.plain()).map_err(|_| {
             let form = match kind.name() {
-                "Timestamp" => "giờ dạng 2026-01-31T08:00:00Z",
-                "Duration" => "khoảng thời gian dạng 1.5s",
-                "FieldMask" => "danh sách tên trường cách nhau bởi dấu phẩy",
-                "ListValue" => "một mảng",
-                "Struct" => "một object",
-                _ => "một giá trị JSON",
+                "Timestamp" => "a time like 2026-01-31T08:00:00Z",
+                "Duration" => "a duration like 1.5s",
+                "FieldMask" => "a comma separated list of field names",
+                "ListValue" => "an array",
+                "Struct" => "an object",
+                _ => "a JSON value",
             };
-            self.fail(node, format!("chỗ này cần {form}"))
+            self.fail(node, format!("{form} is expected here"))
         })
     }
 
     fn any(&self, kind: &MessageDescriptor, node: &Node) -> Result<DynamicMessage, ReadError> {
         let mut any = DynamicMessage::new(kind.clone());
         let Json::Object(entries) = &node.value else {
-            return Err(self.fail(node, "Any cần một object có \"@type\""));
+            return Err(self.fail(node, "Any needs an object with \"@type\""));
         };
         if entries.is_empty() {
             return Ok(any);
@@ -168,7 +181,7 @@ impl Reader<'_> {
             },
         )) = url
         else {
-            return Err(self.fail(node, "Any cần \"@type\" là tên kiểu"));
+            return Err(self.fail(node, "Any needs \"@type\" to be a type name"));
         };
         let name = url.rsplit('/').next().unwrap_or(url);
         let rest: Vec<_> = entries
@@ -187,14 +200,14 @@ impl Reader<'_> {
                     _ => self.fields(&inner, rest.into_iter())?.encode_to_vec(),
                 }
             }
-            // Kiểu lạ thì chỉ nhận đúng dạng app in ra: byte thô.
+            // An unknown type only accepts what the app prints: raw bytes.
             None => {
                 let data = match value {
                     Some((_, _, value)) if rest.len() == 1 => self.bytes(value),
                     _ => None,
                 };
                 data.ok_or_else(|| {
-                    self.fail(node, format!("kiểu {name} không có trong định nghĩa"))
+                    self.fail(node, format!("the type {name} is not in the definitions"))
                 })?
                 .to_vec()
             }
@@ -205,13 +218,13 @@ impl Reader<'_> {
     }
 }
 
-/// Tên trong .proto trước, rồi tới tên `lowerCamelCase`.
+/// The name in the .proto first, then the `lowerCamelCase` name.
 fn find(kind: &MessageDescriptor, key: &str) -> Option<FieldDescriptor> {
     kind.get_field_by_name(key)
         .or_else(|| declared(kind).find(|field| field.json_name() == key))
 }
 
-/// `null` thường là "để mặc định", trừ hai kiểu mà chính `null` là một giá trị.
+/// `null` usually means "leave the default", except for the two types where `null` is itself a value.
 fn takes_null(field: &FieldDescriptor) -> bool {
     if field.is_list() || field.is_map() {
         return false;

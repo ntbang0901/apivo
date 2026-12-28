@@ -1,4 +1,4 @@
-//! Hình của một message, cho gợi ý và gạch lỗi lúc soạn.
+//! The shape of a message, for suggestions and error underlining while editing.
 
 use prost_reflect::{EnumDescriptor, FieldDescriptor, Kind, MessageDescriptor, OneofDescriptor};
 use serde::Serialize;
@@ -6,7 +6,7 @@ use ts_rs::TS;
 
 use super::{Schema, comment};
 
-/// Mọi kiểu đi tới được từ `root`.
+/// Every type reachable from `root`.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(rename = "GrpcShape")]
@@ -32,10 +32,10 @@ pub struct FieldShape {
     pub name: String,
     pub json_name: String,
     pub number: u32,
-    /// Kiểu của giá trị; với map là kiểu của giá trị trong map.
+    /// The type of the value; for a map, the type of the map value.
     pub value: ValueShape,
     pub repeated: bool,
-    /// Kiểu của khóa khi trường là map.
+    /// The key type when the field is a map.
     pub map_key: Option<String>,
     pub oneof: Option<String>,
     pub comment: String,
@@ -46,7 +46,7 @@ pub struct FieldShape {
 #[serde(tag = "kind", content = "type", rename_all = "camelCase")]
 #[ts(rename = "GrpcValueShape")]
 pub enum ValueShape {
-    /// Tên kiểu vô hướng như `int64`, `string`, `bytes`.
+    /// The scalar type name, such as `int64`, `string`, `bytes`.
     Scalar(String),
     Message(String),
     Enum(String),
@@ -147,7 +147,7 @@ impl Schema {
     }
 }
 
-/// Các trường theo thứ tự khai trong .proto, không phải theo số.
+/// Fields in the order declared in the .proto, not by number.
 pub(crate) fn declared(message: &MessageDescriptor) -> impl Iterator<Item = FieldDescriptor> + '_ {
     let fields = &message.descriptor_proto().field;
     fields
@@ -155,7 +155,7 @@ pub(crate) fn declared(message: &MessageDescriptor) -> impl Iterator<Item = Fiel
         .filter_map(|field| message.get_field(u32::try_from(field.number()).ok()?))
 }
 
-/// `optional` của proto3 là một oneof giả.
+/// A proto3 `optional` is a synthetic oneof.
 pub(crate) fn real_oneof(field: &FieldDescriptor) -> Option<OneofDescriptor> {
     field
         .containing_oneof()

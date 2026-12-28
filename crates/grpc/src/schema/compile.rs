@@ -1,4 +1,4 @@
-//! Biên dịch file .proto.
+//! Compiles .proto files.
 
 use std::collections::HashMap;
 
@@ -6,14 +6,14 @@ use protox::file::{File, FileResolver, GoogleFileResolver};
 
 use super::{Problem, Schema, gather::Found, mistake::told};
 
-/// Nơi nơi gọi đưa nội dung file vào. Đường dẫn dùng `/`, là đường đã ghép từ thư mục import và tên file.
+/// Where the caller provides file content. Paths use `/` and are already joined from the import folder and file name.
 pub trait Sources {
     fn read(&self, path: &str) -> Option<Vec<u8>>;
 }
 
 impl Schema {
-    /// Những file `files` cần tới, kể cả chính chúng: `(tên import, đường dẫn)`, xếp theo tên. File
-    /// thiếu thì không có trong này, phần còn lại vẫn đủ.
+    /// The files needed by `files`, themselves included: `(import name, path)`, sorted by name. Missing files
+    /// are not in here, the rest is still complete.
     #[must_use]
     pub fn files_used(
         sources: &dyn Sources,
@@ -26,8 +26,8 @@ impl Schema {
         used
     }
 
-    /// `files` và `import_paths` là đường dẫn như `sources` hiểu; `""` là gốc. Import được tìm trong
-    /// `import_paths`, rồi thư mục của file import nó, rồi từng thư mục cha.
+    /// `files` and `import_paths` are paths as `sources` understands them; `""` is the root. Imports are searched in
+    /// `import_paths`, then the folder of the importing file, then each parent folder.
     pub fn compile(
         sources: &dyn Sources,
         files: &[String],
@@ -52,9 +52,9 @@ impl Schema {
     }
 }
 
-/// Lỗi của trình biên dịch viết `tên:dòng:cột: nội dung`.
+/// Compiler errors are written `name:line:column: message`.
 pub(super) fn problem(error: &protox::Error) -> Problem {
-    // Chỉ bản `Debug` mang chỗ sai.
+    // Only the `Debug` form carries the position.
     let text = format!("{error:?}");
     let mut parts = text.splitn(4, ':');
     let (file, line, column, rest) = (parts.next(), parts.next(), parts.next(), parts.next());

@@ -1,4 +1,4 @@
-//! Kết quả của một lời gọi: mã, câu của server và chi tiết lỗi.
+//! The outcome of a call: code, server message and error details.
 
 use std::sync::OnceLock;
 
@@ -19,43 +19,52 @@ pub const UNAVAILABLE: u32 = 14;
 pub const UNAUTHENTICATED: u32 = 16;
 
 const CODES: [(&str, &str); 17] = [
-    ("OK", "Thành công."),
-    ("CANCELLED", "Lời gọi bị hủy, thường do phía gọi."),
+    ("OK", "Success."),
+    (
+        "CANCELLED",
+        "The call was cancelled, usually by the caller.",
+    ),
     (
         "UNKNOWN",
-        "Lỗi không rõ, thường là server ném ngoại lệ không đặt mã.",
+        "Unknown error, usually a server exception without a code.",
     ),
     (
         "INVALID_ARGUMENT",
-        "Dữ liệu gửi lên sai, dù hệ thống đang ở trạng thái nào.",
+        "The data sent is wrong, whatever state the system is in.",
     ),
-    ("DEADLINE_EXCEEDED", "Quá hạn trước khi xong việc."),
-    ("NOT_FOUND", "Không tìm thấy thứ được hỏi."),
-    ("ALREADY_EXISTS", "Thứ định tạo đã có rồi."),
-    ("PERMISSION_DENIED", "Đã biết là ai nhưng không được phép."),
+    (
+        "DEADLINE_EXCEEDED",
+        "The deadline passed before the work was done.",
+    ),
+    ("NOT_FOUND", "What was asked for was not found."),
+    ("ALREADY_EXISTS", "What was to be created already exists."),
+    ("PERMISSION_DENIED", "The caller is known but not allowed."),
     (
         "RESOURCE_EXHAUSTED",
-        "Hết hạn mức, hết chỗ, hoặc tin quá lớn.",
+        "A quota or space ran out, or the message is too large.",
     ),
     (
         "FAILED_PRECONDITION",
-        "Hệ thống chưa ở trạng thái cho phép làm việc này.",
+        "The system is not in a state that allows this.",
     ),
     (
         "ABORTED",
-        "Bị dừng vì tranh chấp, thường nên làm lại cả chuỗi việc.",
+        "Aborted because of a conflict; usually the whole sequence should be retried.",
     ),
-    ("OUT_OF_RANGE", "Vượt ra ngoài tầm cho phép."),
-    ("UNIMPLEMENTED", "Server không có method này hoặc chưa bật."),
-    ("INTERNAL", "Lỗi bên trong server hoặc giao thức."),
+    ("OUT_OF_RANGE", "Outside the allowed range."),
+    (
+        "UNIMPLEMENTED",
+        "The server does not have this method or has not enabled it.",
+    ),
+    ("INTERNAL", "An internal server or protocol error."),
     (
         "UNAVAILABLE",
-        "Dịch vụ tạm thời không dùng được, thử lại sau được.",
+        "The service is temporarily unavailable; retrying later may work.",
     ),
-    ("DATA_LOSS", "Mất hoặc hỏng dữ liệu không lấy lại được."),
+    ("DATA_LOSS", "Data was lost or corrupted beyond recovery."),
     (
         "UNAUTHENTICATED",
-        "Chưa đăng nhập hoặc thông tin đăng nhập sai.",
+        "Not signed in, or the credentials are wrong.",
     ),
 ];
 
@@ -64,12 +73,13 @@ pub fn name(code: u32) -> &'static str {
 }
 
 pub fn explain(code: u32) -> &'static str {
-    CODES
-        .get(code as usize)
-        .map_or("Mã này không có trong đặc tả gRPC.", |(_, text)| text)
+    CODES.get(code as usize).map_or(
+        "This code is not in the gRPC specification.",
+        |(_, text)| text,
+    )
 }
 
-/// Trả lời không có `grpc-status` thì suy từ mã HTTP, theo bảng trong đặc tả.
+/// A response without `grpc-status` gets one derived from the HTTP status, by the table in the specification.
 pub fn from_http(status: u16) -> u32 {
     match status {
         400 => INTERNAL,
@@ -81,16 +91,16 @@ pub fn from_http(status: u16) -> u32 {
     }
 }
 
-/// Mã và câu lỗi nằm trong một bộ header hoặc trailer.
+/// The code and message found in a set of headers or trailers.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Reported {
     pub code: u32,
     pub message: String,
-    /// `grpc-status-details-bin` đã giải base64.
+    /// `grpc-status-details-bin`, base64 decoded.
     pub details: Vec<u8>,
 }
 
-/// `None` khi bộ header này không mang `grpc-status`.
+/// `None` when the headers carry no `grpc-status`.
 pub fn read<'a>(headers: impl IntoIterator<Item = (&'a str, &'a str)>) -> Option<Reported> {
     let mut code = None;
     let mut message = String::new();
@@ -114,14 +124,14 @@ pub fn read<'a>(headers: impl IntoIterator<Item = (&'a str, &'a str)>) -> Option
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Detail {
-    /// Tên đầy đủ của kiểu, ví dụ `google.rpc.BadRequest`.
+    /// The full type name, such as `google.rpc.BadRequest`.
     pub kind: String,
-    /// Nội dung dạng JSON; base64 khi không biết kiểu.
+    /// The content as JSON; base64 when the type is unknown.
     pub json: String,
 }
 
-/// Đọc `google.rpc.Status` trong `grpc-status-details-bin`. Kiểu của chi tiết được tìm trong các kiểu
-/// lỗi chuẩn của Google, rồi trong định nghĩa đang dùng.
+/// Reads `google.rpc.Status` in `grpc-status-details-bin`. The type of each detail is looked up among Google's
+/// standard error types, then in the definitions in use.
 pub fn details(data: &[u8], schema: Option<&Schema>) -> Vec<Detail> {
     let standard = standard();
     let status = standard.message("google.rpc.Status");
@@ -167,7 +177,7 @@ fn detail(any: &DynamicMessage, known: [Option<&Schema>; 2]) -> Detail {
     }
 }
 
-/// Các kiểu lỗi của `google.rpc`, từ bản .proto kèm theo.
+/// The error types of `google.rpc`, from the bundled .proto files.
 fn standard() -> &'static Schema {
     static STANDARD: OnceLock<Schema> = OnceLock::new();
     STANDARD.get_or_init(|| {

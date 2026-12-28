@@ -1,4 +1,4 @@
-//! Khung 5 byte đứng trước mỗi tin: một byte cờ nén, bốn byte độ dài.
+//! The 5 byte frame before every message: one compression flag byte and four length bytes.
 
 use std::io::Read;
 
@@ -7,17 +7,17 @@ use flate2::read::GzDecoder;
 
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum FrameError {
-    #[error("tin {size} byte vượt quá cỡ tối đa {max} byte đặt ở mục Cài đặt")]
+    #[error("a message of {size} bytes is larger than the limit of {max} bytes set in Settings")]
     TooLarge { size: u64, max: u64 },
-    #[error("server nén tin bằng cách app chưa đọc được")]
+    #[error("the server compressed the message in a way that cannot be read yet")]
     Encoding,
-    #[error("tin nén bị hỏng")]
+    #[error("the compressed message is corrupt")]
     Broken,
-    #[error("server gửi khung không đúng dạng gRPC")]
+    #[error("the server sent a frame that is not valid gRPC")]
     Flag,
 }
 
-/// Một tin không nén, kèm khung.
+/// One uncompressed message with its frame.
 pub fn encode(message: &[u8]) -> Bytes {
     let mut out = BytesMut::with_capacity(message.len() + 5);
     out.put_u8(0);
@@ -26,17 +26,17 @@ pub fn encode(message: &[u8]) -> Bytes {
     out.freeze()
 }
 
-/// Ghép các đoạn byte nhận được, cắt ở đâu cũng được, thành từng tin.
+/// Assembles received chunks, cut anywhere, into messages.
 #[derive(Debug, Default)]
 pub struct Frames {
     held: BytesMut,
-    /// `None` là không giới hạn.
+    /// `None` means no limit.
     max: Option<u64>,
     gzip: bool,
 }
 
 impl Frames {
-    /// `encoding` là header `grpc-encoding` của server.
+    /// `encoding` is the server's `grpc-encoding` header.
     pub fn new(max: Option<u64>, encoding: Option<&str>) -> Self {
         Self {
             held: BytesMut::new(),
@@ -49,7 +49,7 @@ impl Frames {
         self.held.extend_from_slice(data);
     }
 
-    /// Tin kế tiếp đã đủ byte. Cỡ được kiểm ngay khi có độ dài, trước khi cấp bộ nhớ.
+    /// The next message whose bytes are complete. The size is checked as soon as the length is known, before allocating.
     pub fn next_message(&mut self) -> Result<Option<Bytes>, FrameError> {
         let Some(head) = self.held.get(..5) else {
             return Ok(None);
@@ -76,7 +76,7 @@ impl Frames {
         self.unzip(&data).map(Some)
     }
 
-    /// Còn byte của một tin chưa trọn.
+    /// Bytes of an incomplete message remain.
     pub fn is_partial(&self) -> bool {
         !self.held.is_empty()
     }
@@ -90,7 +90,7 @@ impl Frames {
 
     fn unzip(&self, data: &[u8]) -> Result<Bytes, FrameError> {
         let mut out = vec![];
-        // Đọc dư một byte để biết là quá cỡ mà không phải giải nén hết.
+        // Read one byte extra to know it is too large without decompressing all of it.
         let limit = self.max.map_or(u64::MAX, |max| max.saturating_add(1));
         GzDecoder::new(data)
             .take(limit)

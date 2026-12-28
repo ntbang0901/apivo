@@ -1,5 +1,5 @@
-//! Nạp `FileDescriptorProto` từ file `.protoset` hay reflection: dữ liệu của server khác nên có thể
-//! thiếu, hỏng, hoặc dùng tính năng thư viện chưa đọc được.
+//! Loads `FileDescriptorProto`s from a `.protoset` file or reflection: data from someone else's server, so it
+//! may be incomplete, broken or use features the library cannot read yet.
 
 use std::{
     collections::{HashMap, HashSet},
@@ -22,13 +22,13 @@ impl Schema {
             .ok_or_else(|| {
                 vec![Problem::about(
                     "",
-                    "file này không phải bộ descriptor (protoset) của protobuf",
+                    "this file is not a protobuf descriptor set (protoset)",
                 )]
             })?;
         Ok(Self::load(set.file))
     }
 
-    /// Từng `FileDescriptorProto` đã mã hóa, như reflection trả về.
+    /// Each encoded `FileDescriptorProto`, as reflection returns them.
     pub fn from_files(files: &[Vec<u8>]) -> Self {
         let decoded = files
             .iter()
@@ -50,17 +50,17 @@ impl Schema {
             sort(&name, &mut left, &mut seen, &mut order);
         }
         let mut loaded = Self::default();
-        // Lý do mỗi file không nạp được.
+        // Why each file could not be loaded.
         let mut broken: HashMap<String, String> = HashMap::new();
         for file in order {
             let name = file.name().to_owned();
             let failed = file.dependency.iter().find_map(|dep| broken.get(dep));
             let reason = match failed {
                 Some(reason) => Some(reason.clone()),
-                // Đưa file editions vào thư viện là làm nó sập.
-                None if file.syntax() == "editions" => {
-                    Some(format!("{name} dùng protobuf editions, app chưa đọc được"))
-                }
+                // Feeding an editions file to the library crashes it.
+                None if file.syntax() == "editions" => Some(format!(
+                    "{name} uses protobuf editions, which are not supported yet"
+                )),
                 None => add(&mut loaded.pool, file.clone()).err(),
             };
             let Some(reason) = reason else { continue };
@@ -70,7 +70,7 @@ impl Schema {
                 let full = format!("{package}{dot}{}", service.name());
                 loaded.unusable.push(Problem::about(
                     &name,
-                    format!("không dùng được {full}: {reason}"),
+                    format!("{full} cannot be used: {reason}"),
                 ));
             }
             broken.insert(name, reason);
@@ -79,7 +79,7 @@ impl Schema {
     }
 }
 
-/// File được import đứng trước file import nó. Thiếu file có sẵn của Google thì lấy bản kèm theo.
+/// Imported files come before the files importing them. A missing Google file is taken from the bundled copy.
 fn sort(
     name: &str,
     left: &mut HashMap<String, FileDescriptorProto>,
@@ -108,11 +108,11 @@ fn add(pool: &mut DescriptorPool, file: FileDescriptorProto) -> Result<(), Strin
         Ok(Ok(())) => Ok(()),
         Ok(Err(error)) => {
             *pool = before;
-            Err(format!("định nghĩa trong {name} bị lỗi: {error}"))
+            Err(format!("the definition in {name} is broken: {error}"))
         }
         Err(_) => {
             *pool = before;
-            Err(format!("định nghĩa trong {name} bị lỗi"))
+            Err(format!("the definition in {name} is broken"))
         }
     }
 }
