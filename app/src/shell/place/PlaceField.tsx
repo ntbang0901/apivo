@@ -1,9 +1,11 @@
+import clsx from 'clsx';
 import { FolderPlus, Plus } from 'lucide-react';
 import { useState } from 'react';
 import type { Places } from '@/engine/api';
 import { t } from '@/i18n';
 import { useTree } from '@/state/tree';
 import { Button } from '@/ui/Button';
+import { Spinner } from '@/ui/Spinner';
 import { createPlace } from './create';
 import { PlaceExplorer } from './PlaceExplorer';
 import styles from './PlaceExplorer.module.css';
@@ -38,7 +40,7 @@ export function PlaceField({ value, onChange, label, without, elsewhere }: Props
     onChange(id);
   };
   const create = async (name: string) => {
-    setCreating(false);
+    if (!name || elsewhere) setCreating(false);
     if (!name) return;
     if (elsewhere) return elsewhere.onMake(name);
     const made = await createPlace(name, at);
@@ -51,17 +53,35 @@ export function PlaceField({ value, onChange, label, without, elsewhere }: Props
         onGo={go}
         creating={creating}
         onStart={() => setCreating(true)}
-        onCreate={(name) => void create(name)}
+        onCreate={create}
         label={label}
         places={places}
         without={without}
       />
-      {/* Another workspace can only get new collections, not folders inside one. */}
-      {!(elsewhere && at) && (
-        <Button size="sm" icon={at ? FolderPlus : Plus} onClick={() => setCreating(true)}>
-          {at ? t('Folder mới') : t('Collection mới')}
-        </Button>
-      )}
+      <Button
+        size="sm"
+        icon={at ? FolderPlus : Plus}
+        unavailable={
+          elsewhere && at ? t('Ở workspace khác chỉ tạo được collection mới') : undefined
+        }
+        onClick={() => setCreating(true)}
+      >
+        {at ? t('Folder mới') : t('Collection mới')}
+      </Button>
+    </div>
+  );
+}
+
+/** Stands where `PlaceField` will be, at the same size, while the places are being read. */
+export function PlaceWaiting() {
+  return (
+    <div className={styles.field}>
+      <div className={clsx(styles.explorer, styles.waiting)}>
+        <Spinner />
+      </div>
+      <Button size="sm" icon={Plus} disabled>
+        {t('Collection mới')}
+      </Button>
     </div>
   );
 }

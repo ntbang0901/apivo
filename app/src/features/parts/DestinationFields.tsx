@@ -1,12 +1,10 @@
 import type { Places } from '@/engine/api';
 import { t } from '@/i18n';
-import { PlaceField, TO_BE_MADE } from '@/shell/place/PlaceField';
+import { PlaceField, PlaceWaiting, TO_BE_MADE } from '@/shell/place/PlaceField';
 import { useSession, workspaceTitle } from '@/state/session';
 import { Banner } from '@/ui/Notice';
 import { Select } from '@/ui/Select';
-import { Spinner } from '@/ui/Spinner';
 import { Field } from '@/ui/TextField';
-import styles from './DestinationFields.module.css';
 import { useOtherWorkspaces } from './otherWorkspaces';
 
 /** Nơi sẽ đặt một phần tử vào, có thể ở workspace khác. */
@@ -101,11 +99,7 @@ export function DestinationFields({
           }
         />
       )}
-      {!isRoot && !isHere && !places && !problem && (
-        <div className={styles.waiting}>
-          <Spinner />
-        </div>
-      )}
+      {!isRoot && !isHere && !places && !problem && <PlaceWaiting />}
     </>
   );
 }

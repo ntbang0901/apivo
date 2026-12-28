@@ -60,7 +60,7 @@ export function PlaceDialog(props: Props) {
         onGo={go}
         creating={creating}
         onStart={() => setCreating(true)}
-        onCreate={(name) => void create(name)}
+        onCreate={create}
         label={label}
       />
     </Dialog>

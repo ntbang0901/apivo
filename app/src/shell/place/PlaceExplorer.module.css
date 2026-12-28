@@ -157,7 +157,7 @@ button.row:is(:hover, :focus-visible) .forward {
   min-width: 0;
   height: var(--control-sm);
   padding: 0 8px;
-  border: 1px solid var(--focus);
+  border: 1px solid var(--highlight);
   border-radius: var(--radius-sm);
   outline: none;
   background: var(--surface);
@@ -178,8 +178,16 @@ button.row:is(:hover, :focus-visible) .forward {
   gap: 8px;
 }
 
+/* The base minimum would win over a shorter height. */
 .field .explorer {
+  min-height: 0;
   align-self: stretch;
   flex: none;
-  height: min(280px, 36 * var(--vh));
+  /* Room for the title, the workspace, the button below and the footer, so only the list scrolls. */
+  height: clamp(140px, 80 * var(--vh) - 232px, 280px);
+}
+
+.waiting {
+  align-items: center;
+  justify-content: center;
 }

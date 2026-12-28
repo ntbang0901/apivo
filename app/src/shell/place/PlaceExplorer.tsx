@@ -19,7 +19,7 @@ interface Props {
   creating: boolean;
   onStart: () => void;
   /** Chuỗi rỗng là thôi không tạo nữa. */
-  onCreate: (name: string) => void;
+  onCreate: (name: string) => Promise<unknown>;
   /** The words in front of the path, "Save to" by default. */
   label?: string | undefined;
   /** Picks in a workspace other than the open one. */
@@ -38,6 +38,7 @@ export function PlaceExplorer(props: Props) {
     ? withoutNodes(tree.collections, tree.nodes as Record<string, TreeNode>, without)
     : (tree as { collections: string[]; nodes: Record<string, TreeNode> });
   const [query, setQuery] = useState('');
+  const box = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const path = pathTo(at, nodes);
   const wanted = query.trim();
@@ -48,17 +49,45 @@ export function PlaceExplorer(props: Props) {
 
   // Dòng vừa bấm biến mất cùng danh sách cũ. Phím đang ở đó thì đưa sang danh sách mới.
   const isInList = useRef(false);
+  // The first step of the path is gone once there, and it may be what was pressed.
+  const wasInPath = useRef(false);
   // biome-ignore lint/correctness/useExhaustiveDependencies: chạy mỗi khi vào một nơi khác
   useLayoutEffect(() => {
-    if (!isInList.current) return;
+    if (!isInList.current) {
+      if (wasInPath.current && isAdrift()) first(box.current)?.focus();
+      return;
+    }
     isInList.current = false;
     (rowsIn(list.current)[0] ?? list.current)?.focus();
     list.current?.scrollTo({ top: 0 });
   }, [at]);
+  // The name field leaves with the keyboard in it. Escape gives it back to what opened the field, and a
+  // new place starts from the search field, one arrow away from what is inside.
+  const opener = useRef<Element | null>(null);
+  const wasMade = useRef(false);
+  const wasCreating = useRef(false);
+  useLayoutEffect(() => {
+    const isOver = wasCreating.current && !creating;
+    wasCreating.current = creating;
+    if (!isOver || !isAdrift()) return;
+    const from = wasMade.current ? null : opener.current;
+    if (from instanceof HTMLElement && !isAdrift(from)) from.focus();
+    else first(box.current)?.focus();
+  }, [creating]);
   const go = (id: string | null) => {
     isInList.current = list.current?.contains(document.activeElement) ?? false;
+    wasInPath.current = false;
     setQuery('');
     onGo(id);
+  };
+
+  const climb = (id: string | null) => {
+    go(id);
+    wasInPath.current = true;
+  };
+  const create = async (name: string) => {
+    wasMade.current = name !== '';
+    await onCreate(name);
   };
 
   const move = (event: KeyboardEvent) => {
@@ -68,7 +97,8 @@ export function PlaceExplorer(props: Props) {
     const to = { ArrowDown: index + 1, ArrowUp: index - 1, Home: 0, End: rows.length - 1 }[
       event.key
     ];
-    if (to !== undefined) rows[Math.min(Math.max(to, 0), rows.length - 1)]?.focus();
+    if (event.key === 'ArrowUp' && index === 0) first(box.current)?.focus();
+    else if (to !== undefined) rows[Math.min(Math.max(to, 0), rows.length - 1)]?.focus();
     else if (event.key === 'ArrowRight' && index >= 0) rows[index]?.click();
     else if (at && !wanted && (event.key === 'ArrowLeft' || event.key === 'Backspace')) {
       go(path.at(-2)?.id ?? null);
@@ -84,7 +114,7 @@ export function PlaceExplorer(props: Props) {
           <span className={styles.unset}>{t('Chọn một collection hoặc folder')}</span>
         )}
         {path.length > 0 && (
-          <button type="button" className={styles.crumb} onClick={() => go(null)}>
+          <button type="button" className={styles.crumb} onClick={() => climb(null)}>
             {t('Collection')}
           </button>
         )}
@@ -94,8 +124,9 @@ export function PlaceExplorer(props: Props) {
             <button
               type="button"
               className={styles.crumb}
+              title={namedOr(node.name)}
               aria-current={index === path.length - 1 ? 'location' : undefined}
-              onClick={() => go(node.id)}
+              onClick={() => climb(node.id)}
             >
               <ItemName name={node.name} />
             </button>
@@ -103,7 +134,7 @@ export function PlaceExplorer(props: Props) {
         ))}
       </nav>
       {collections.length === 0 && !creating ? (
-        <div className={clsx(styles.box, styles.none)}>
+        <div ref={box} className={clsx(styles.box, styles.none)}>
           <EmptyState
             icon={Library}
             title={t('Chưa có collection nào')}
@@ -117,7 +148,7 @@ export function PlaceExplorer(props: Props) {
           </EmptyState>
         </div>
       ) : (
-        <div className={styles.box}>
+        <div ref={box} className={styles.box}>
           <SearchField
             className={styles.search}
             lead={<ListFilter size={14} aria-hidden />}
@@ -142,7 +173,9 @@ export function PlaceExplorer(props: Props) {
             tabIndex={-1}
             onKeyDown={move}
           >
-            {creating && <NewRow key={at} inside={at !== null} start={wanted} onDone={onCreate} />}
+            {creating && (
+              <NewRow key={at} inside={at !== null} start={wanted} from={opener} onDone={create} />
+            )}
             {shown.map((node) => (
               <Row
                 key={node.id}
@@ -164,6 +197,13 @@ export function PlaceExplorer(props: Props) {
     </div>
   );
 }
+
+/** What had the keyboard has left the page. */
+const isAdrift = (now = document.activeElement) =>
+  !now?.isConnected || now === document.body || now.matches('[data-dialog]');
+
+/** The search field, or the only button when there is nothing to search. */
+const first = (box: HTMLElement | null) => box?.querySelector<HTMLElement>('input, button');
 
 const rowsIn = (list: HTMLElement | null) => [
   ...(list?.querySelectorAll<HTMLElement>('button[data-place]') ?? []),
@@ -202,11 +242,24 @@ interface NewRowProps {
   inside: boolean;
   /** Tên gợi sẵn, là chữ đang tìm mà chưa thấy. */
   start: string;
-  onDone: (name: string) => void;
+  /** Filled with what had the keyboard before the name field took it. */
+  from: { current: Element | null };
+  onDone: (name: string) => Promise<unknown>;
 }
 
-function NewRow({ inside, start, onDone }: NewRowProps) {
-  const [name, setName] = useState(start);
+function NewRow({ inside, start, from, onDone }: NewRowProps) {
+  const [name, setName] = useState(() => {
+    from.current = document.activeElement;
+    return start;
+  });
+  // A second Enter before the engine answers would create the place twice.
+  const isSending = useRef(false);
+  const done = async (name: string) => {
+    if (isSending.current) return;
+    isSending.current = true;
+    await onDone(name);
+    isSending.current = false;
+  };
   const label = inside ? t('Tên folder mới') : t('Tên collection mới');
   return (
     <div className={clsx(styles.row, styles.new)}>
@@ -223,21 +276,21 @@ function NewRow({ inside, start, onDone }: NewRowProps) {
         placeholder={label}
         value={name}
         onChange={(event) => setName(event.target.value)}
-        onBlur={() => !name.trim() && onDone('')}
+        onBlur={() => !name.trim() && void done('')}
         onKeyDown={(event) => {
           if (event.nativeEvent.isComposing) return;
           if (event.key !== 'Enter' && event.key !== 'Escape') return;
           // Đừng để Enter gửi cả hộp thoại, hay Esc đóng nó.
           event.preventDefault();
           event.stopPropagation();
-          onDone(event.key === 'Enter' ? name.trim() : '');
+          void done(event.key === 'Enter' ? name.trim() : '');
         }}
       />
       <Button
         size="sm"
         variant="primary"
         disabled={!name.trim()}
-        onClick={() => onDone(name.trim())}
+        onClick={() => void done(name.trim())}
       >
         {t('Tạo')}
       </Button>
