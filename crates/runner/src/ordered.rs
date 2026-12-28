@@ -6,17 +6,17 @@ use std::{
 
 use crate::event::{Event, Lane, Listener, Reveal};
 
-/// Đưa sự kiện tới nơi nghe theo đúng thứ tự vòng, dù nhiều vòng chạy cùng lúc.
+/// Delivers events to the listener in iteration order even when iterations run at once.
 ///
-/// Nơi nghe viết cho lần chạy lần lượt nhờ vậy dùng được ngay. Vòng đầu tiên chưa xong thì được đưa tới
-/// liền, các vòng sau đợi tới lượt.
+/// Listeners written for sequential runs then work unchanged. The first unfinished iteration is
+/// delivered live, later ones wait their turn.
 pub struct Ordered {
     inner: Arc<dyn Listener>,
     waiting: Mutex<Waiting>,
 }
 
 struct Waiting {
-    /// Các vòng theo thứ tự sẽ đưa tới. Cái đầu là vòng đang được đưa tới liền.
+    /// Iterations in delivery order. The first one is being delivered live.
     laps: Peekable<Box<dyn Iterator<Item = u32> + Send>>,
     kept: BTreeMap<u32, Lap>,
 }
@@ -24,7 +24,7 @@ struct Waiting {
 #[derive(Default)]
 struct Lap {
     ready: Vec<Event>,
-    /// Sự kiện của những request đang chạy cùng lúc, theo vị trí trong vòng.
+    /// Events of requests running at once, by position in the iteration.
     beside: BTreeMap<usize, Vec<Event>>,
     is_over: bool,
 }
@@ -37,7 +37,7 @@ impl Lap {
 }
 
 impl Ordered {
-    /// `laps` là các vòng sẽ chạy.
+    /// `laps` are the iterations that will run.
     pub fn new(
         inner: Arc<dyn Listener>,
         laps: impl IntoIterator<Item = u32, IntoIter: Send + 'static>,
@@ -52,7 +52,7 @@ impl Ordered {
         }
     }
 
-    /// Đưa nốt những gì còn đợi, khi lần chạy đã dừng giữa chừng.
+    /// Delivers what is still waiting when the run stopped midway.
     pub fn finish(&self) {
         let mut waiting = self.waiting.lock().unwrap_or_else(PoisonError::into_inner);
         for (_, mut lap) in std::mem::take(&mut waiting.kept) {

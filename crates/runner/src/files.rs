@@ -5,35 +5,35 @@ use base64::{
     engine::{DecodePaddingMode, GeneralPurpose, GeneralPurposeConfig},
 };
 
-/// Request được đọc những file nào.
+/// Which files requests may read.
 #[derive(Clone, Debug)]
 pub struct FileAccess {
-    /// Đường dẫn tương đối tính từ thư mục này.
+    /// Relative paths start from this directory.
     pub root: PathBuf,
-    /// Cho đọc cả file nằm ngoài `root`. Tắt theo mặc định, vì collection của người khác có thể gửi
-    /// file riêng của bạn đi.
+    /// Also allows files outside `root`. Off by default, since someone else's collection could send
+    /// your private files.
     pub allow_outside: bool,
-    /// Các file được đọc dù nằm ngoài `root`. Đường dẫn tương đối cũng tính từ `root`.
+    /// Files readable even outside `root`. Relative paths also start from `root`.
     pub also: Vec<PathBuf>,
 }
 
 #[derive(Debug, thiserror::Error)]
 pub enum FileError {
-    #[error("không mở được file {path}: {}", reason(source))]
+    #[error("could not open file {path}: {}", reason(source))]
     Unreadable { path: String, source: io::Error },
     #[error(
-        "file {path} nằm ngoài thư mục làm việc {}. Dùng --working-dir để đổi thư mục, hoặc --allow-outside-files để cho đọc mọi nơi",
+        "file {path} is outside the working directory {}. Change it with --working-dir, or allow any file with --allow-outside-files",
         root.display()
     )]
     Outside { path: String, root: PathBuf },
-    #[error("{0} là thư mục, không phải file")]
+    #[error("{0} is a directory, not a file")]
     Directory(String),
 }
 
 fn reason(error: &io::Error) -> String {
     match error.kind() {
-        io::ErrorKind::NotFound => "không có file này".to_owned(),
-        io::ErrorKind::PermissionDenied => "không có quyền đọc".to_owned(),
+        io::ErrorKind::NotFound => "no such file".to_owned(),
+        io::ErrorKind::PermissionDenied => "permission denied".to_owned(),
         _ => error.to_string(),
     }
 }
@@ -47,13 +47,13 @@ impl FileAccess {
         }
     }
 
-    /// Đường dẫn thật của file, sau khi đã kiểm tra là được phép đọc.
+    /// The real path of the file, after checking it may be read.
     pub fn resolve(&self, path: &str) -> Result<PathBuf, FileError> {
         let unreadable = |source| FileError::Unreadable {
             path: path.to_owned(),
             source,
         };
-        // Lấy đường dẫn thật để symlink và ".." không vượt được ra ngoài.
+        // The canonical path keeps symlinks and ".." from escaping.
         let real = self.root.join(path).canonicalize().map_err(unreadable)?;
         if !self.allow_outside {
             let root = self.root.canonicalize().map_err(unreadable)?;
@@ -73,8 +73,8 @@ impl FileAccess {
     }
 }
 
-/// Đọc dễ dãi như Node: bỏ khoảng trắng, nhận cả bảng chữ dùng cho URL và không đòi dấu `=`.
-/// `None` khi có ký tự không thuộc base64.
+/// Lenient like Node: ignores whitespace, accepts the URL alphabet and needs no `=`.
+/// `None` for a character outside base64.
 pub fn decode_base64(text: &str) -> Option<Vec<u8>> {
     const LENIENT: GeneralPurposeConfig = GeneralPurposeConfig::new()
         .with_decode_allow_trailing_bits(true)
@@ -145,10 +145,7 @@ mod tests {
     fn explains_what_is_wrong() {
         let (_dir, access) = workspace();
         let missing = access.resolve("không-có.txt").unwrap_err().to_string();
-        assert_eq!(
-            missing,
-            "không mở được file không-có.txt: không có file này"
-        );
+        assert_eq!(missing, "could not open file không-có.txt: no such file");
         assert!(matches!(
             access.resolve("sub"),
             Err(FileError::Directory(_))

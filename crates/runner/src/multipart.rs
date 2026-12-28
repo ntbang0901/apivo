@@ -9,7 +9,7 @@ use crate::{
     files::{FileAccess, FileError, decode_base64},
 };
 
-/// Ghép body `multipart/form-data`. File chỉ được trỏ tới, không nạp vào bộ nhớ.
+/// Builds a `multipart/form-data` body. Files are referenced, not loaded into memory.
 pub(crate) fn build(
     parts: &[FormPart],
     boundary: &str,
@@ -32,18 +32,18 @@ pub(crate) fn build(
                 form.open(part, name, name.or(Some("")));
                 form.body.push_bytes(decode_base64(text).unwrap_or_else(|| {
                     notes.push(format!(
-                        "nội dung của ô file \"{}\" không phải base64 nên được gửi nguyên chữ",
+                        "the file field \"{}\" does not hold base64, so its text was sent as is",
                         part.key
                     ));
                     text.clone().into_bytes()
                 }));
             }
             FormContent::Files(paths) => {
-                // Biến chứa đường dẫn có thể rỗng khi người dùng không muốn đính kèm gì.
+                // A path held in a variable may be empty when the user wants to attach nothing.
                 let chosen: Vec<_> = paths.iter().filter(|path| !path.is_empty()).collect();
                 if chosen.is_empty() {
                     notes.push(format!(
-                        "ô \"{}\" chưa chọn file nên gửi file trống",
+                        "no file is selected for \"{}\", so an empty file was sent",
                         part.key
                     ));
                     form.open(
@@ -72,7 +72,7 @@ struct Form<'a> {
 }
 
 impl Form<'_> {
-    /// Người dùng không ghi `contentType` thì đoán theo tên `guess_from`.
+    /// Without a `contentType` from the user, guesses from the name `guess_from`.
     fn open(&mut self, part: &FormPart, file_name: Option<&str>, guess_from: Option<&str>) {
         let mut head = format!(
             "--{}\r\nContent-Disposition: form-data; name=\"{}\"",
@@ -81,7 +81,7 @@ impl Form<'_> {
         );
         if let Some(file_name) = file_name {
             let _ = write!(head, "; filename=\"{}\"", quoted(file_name));
-            // Nhiều server đọc filename theo latin-1, nên tên có dấu cần thêm dạng mã hóa này.
+            // Many servers read filename as latin-1, so accented names need this encoded form too.
             if !file_name.is_ascii() {
                 let encoded = utf8_percent_encode(file_name, ATTR_CHAR);
                 let _ = write!(head, "; filename*=UTF-8''{encoded}");
@@ -113,13 +113,13 @@ impl Form<'_> {
     }
 }
 
-/// Phần sau dấu `/` cuối cùng.
+/// What follows the last `/`.
 fn base_name(path: &str) -> &str {
     let path = path.trim_end_matches('/');
     path.rsplit('/').next().unwrap_or(path)
 }
 
-/// Dấu nháy và xuống dòng trong tên làm gãy header, nên đổi giống trình duyệt.
+/// Quotes and line breaks in a name would break the header, so they are escaped as browsers do.
 fn quoted(text: &str) -> String {
     text.replace('"', "%22")
         .replace('\r', "%0D")
@@ -130,7 +130,7 @@ fn single_line(text: &str) -> String {
     text.replace(['\r', '\n'], " ")
 }
 
-/// Các ký tự RFC 5987 cho để nguyên.
+/// Characters RFC 5987 leaves unescaped.
 const ATTR_CHAR: &AsciiSet = &NON_ALPHANUMERIC
     .remove(b'!')
     .remove(b'#')

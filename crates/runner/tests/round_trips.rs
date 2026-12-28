@@ -1,8 +1,8 @@
-//! Đầu vào ngẫu nhiên cho các bộ đọc file: không được sập, và ghi ra rồi đọc lại thì không mất gì.
+//! Random input for the file readers: no crashes, and writing then reading loses nothing.
 //!
-//! Mặc định chạy ít vòng để cargo test vẫn nhanh. Muốn dò kỹ hơn:
+//! Runs few rounds by default to keep cargo test fast. To dig deeper:
 //!   S1POST_FUZZ_ROUNDS=200000 cargo test --release -p s1post-runner --test round_trips
-//! Vòng nào hỏng thì in hạt giống của vòng đó; chạy lại đúng nó bằng S1POST_FUZZ_SEED=<số> S1POST_FUZZ_ROUNDS=1.
+//! A failing round prints its seed; rerun just that one with S1POST_FUZZ_SEED=<number> S1POST_FUZZ_ROUNDS=1.
 
 #[path = "round_trips/generate.rs"]
 mod generate;
@@ -22,14 +22,14 @@ use s1post_runner::Redactor;
 use serde_json::json;
 
 fn setting(name: &str, default: u64) -> u64 {
-    std::env::var(name).map_or(default, |text| text.parse().expect("phải là số nguyên"))
+    std::env::var(name).map_or(default, |text| text.parse().expect("must be an integer"))
 }
 
 fn every_round(check: impl Fn(&mut Random)) {
     let first = setting("S1POST_FUZZ_SEED", 1);
     for seed in first..first + setting("S1POST_FUZZ_ROUNDS", 300) {
         if let Err(panic) = catch_unwind(AssertUnwindSafe(|| check(&mut Random::new(seed)))) {
-            eprintln!("hỏng ở S1POST_FUZZ_SEED={seed}");
+            eprintln!("failed at S1POST_FUZZ_SEED={seed}");
             resume_unwind(panic);
         }
     }
@@ -48,10 +48,13 @@ fn collections_keep_unknown_keys_and_settle_after_one_write() {
         assert_eq!(
             random.marks_in(&input),
             random.marks_in(&text),
-            "mất khóa lạ\n{input}"
+            "an unknown key was lost\n{input}"
         );
         let again = Collection::parse(text.as_bytes()).unwrap().to_value();
-        assert_eq!(written, again, "ghi lần hai khác lần một\n{input}");
+        assert_eq!(
+            written, again,
+            "the second write differs from the first\n{input}"
+        );
     });
 }
 
@@ -64,7 +67,7 @@ fn environments_read_back_the_same() {
         assert_eq!(
             random.marks_in(&input),
             random.marks_in(&written),
-            "mất khóa lạ\n{input}"
+            "an unknown key was lost\n{input}"
         );
         assert_eq!(first, parse_scope(written.as_bytes()).unwrap(), "{input}");
     });
@@ -197,7 +200,7 @@ fn a_known_secret_is_hidden_wherever_it_stands() {
             redactor.field("token", &text),
         ];
         for shown in shown {
-            assert!(!shown.contains(&secret), "{secret:?} còn trong {shown:?}");
+            assert!(!shown.contains(&secret), "{secret:?} is still in {shown:?}");
         }
     });
 }

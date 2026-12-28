@@ -1,4 +1,4 @@
-//! Proxy riêng đã lưu: thay biến rồi đọc địa chỉ, ngay trước khi cần tới nó.
+//! Saved proxies: substitute and read the address right before it is needed.
 
 use std::sync::Arc;
 
@@ -9,11 +9,11 @@ use s1post_model::{Encoding, RequestDef, UrlDef};
 use super::Work;
 use crate::{fill::Items, settings::RequestSettings};
 
-/// Đứng đầu mọi lỗi, để người dùng biết phải mở Cài đặt của collection hay folder mà sửa.
-const WHOSE: &str = "proxy riêng của collection hoặc folder";
+/// Starts every error, so the user knows to fix it in the collection or folder settings.
+const WHOSE: &str = "the proxy of this collection or folder";
 
 impl Work<'_> {
-    /// Đặt proxy vào `settings`. Lỗi là lý do không gửi được, để request không lặng lẽ đi đường khác.
+    /// Puts the proxy into `settings`. The error is why it cannot send, so no request silently takes another route.
     pub(super) async fn route(&mut self, settings: &mut RequestSettings) -> Result<(), String> {
         self.proxy = self.chosen_proxy(settings).await;
         settings.send.proxy = self.proxy.clone()?;
@@ -45,7 +45,7 @@ impl Work<'_> {
             .collect();
         if !missing.is_empty() {
             return Err(format!(
-                "{WHOSE} còn chưa có giá trị: {}",
+                "{WHOSE} has no value yet for: {}",
                 missing.join(", ")
             ));
         }
@@ -57,7 +57,7 @@ impl Work<'_> {
         let mut next = || texts.next().unwrap_or_default();
         let (url, username, password) = (next(), next(), next());
         let mut rule =
-            ProxyRule::parse(&url).map_err(|reason| format!("địa chỉ {WHOSE} {reason}"))?;
+            ProxyRule::parse(&url).map_err(|reason| format!("the address of {WHOSE}: {reason}"))?;
         if !username.is_empty() {
             rule.username = Some(username);
             rule.password = Some(password);
@@ -65,10 +65,10 @@ impl Work<'_> {
         let mut items = resolved.login.items;
         items.extend(resolved.carried.iter().map(|one| one.secret().clone()));
         items.extend(self.session.released.found_in(&filled.def));
-        // Mật khẩu lấy từ két đi tới máy proxy, nên proxy cũng phải nằm trong các máy được phép.
+        // A password from the vault goes to the proxy host, so that host must be allowed too.
         Items(items).check(&address(&rule)?).map_err(|barred| {
             format!(
-                "mục “{}” trong két không được gửi tới {}, là máy của {WHOSE}",
+                "“{}” from the vault may not be sent to {}, the host of {WHOSE}",
                 barred.secret, barred.host
             )
         })?;
@@ -83,5 +83,5 @@ fn address(rule: &ProxyRule) -> Result<WireUrl, String> {
     };
     UrlDef::parse(&format!("http://{host}:{}", rule.port))
         .to_wire(Encoding::Standard)
-        .map_err(|error| format!("địa chỉ {WHOSE} không dùng được: {error}"))
+        .map_err(|error| format!("the address of {WHOSE} cannot be used: {error}"))
 }

@@ -105,7 +105,7 @@ fn nothing_is_sent_for_empty_disabled_or_unknown_bodies() {
     }
 }
 
-/// Kết quả mong đợi lấy từ Postman.
+/// Expected results recorded from the reference engine.
 #[test]
 fn urlencoded_matches_postman() {
     let mut off = param("off", Some("1"));
@@ -136,7 +136,7 @@ fn urlencoded_matches_postman() {
     );
 }
 
-/// Kết quả mong đợi lấy từ Postman.
+/// Expected results recorded from the reference engine.
 #[test]
 fn graphql_matches_postman() {
     let body = |variables: Option<Value>, name: Option<&str>| {

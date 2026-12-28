@@ -1,9 +1,9 @@
-//! Chữ do hàm, file hay response đưa ra không được đọc thành biến. Không có bước này thì server trả về
-//! `{{matKhau}}` là lấy được giá trị của biến đó.
+//! Text produced by functions, files or responses must not be read as variables. Without this a server
+//! returning `{{password}}` would get that variable's value.
 
 use serde_json::Value;
 
-/// Chèn vào giữa hai dấu `{`.
+/// Inserted between two `{`.
 const GUARD: char = '\u{10F5E1}';
 
 pub(super) fn escape(value: &str) -> String {

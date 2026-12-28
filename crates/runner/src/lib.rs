@@ -1,7 +1,7 @@
-//! Chạy collection: script, biến, xác thực, gửi, test, vòng lặp.
+//! Runs collections: scripts, variables, auth, sending, tests, iterations.
 //!
-//! Crate này ghép các crate khác lại và chỉ báo ra ngoài bằng [`Event`]. Dòng lệnh, báo cáo và giao
-//! diện cùng nghe các sự kiện đó nên luôn cho cùng một kết quả.
+//! This crate ties the others together and reports only through [`Event`]. CLI, reports and UI listen
+//! to the same events, so they always agree.
 
 pub mod call;
 mod called;
@@ -39,7 +39,7 @@ mod variables;
 mod vault;
 mod view;
 
-/// Để viết [`SavedRequests`] mà không phải thêm phụ thuộc.
+/// So [`SavedRequests`] can be implemented without another dependency.
 pub use async_trait::async_trait;
 pub use content_type::content_type;
 pub use cookie_gate::CookieGate;

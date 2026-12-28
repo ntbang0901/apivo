@@ -1,4 +1,4 @@
-//! Hàm chỉ đổi cách viết của một bí mật, nên kết quả của nó được canh như chính bí mật đó.
+//! Functions only change how a secret is written, so their result is guarded like the secret itself.
 
 use std::sync::{Arc, Mutex};
 
@@ -12,7 +12,7 @@ use crate::{
     support::{after, before, collection, config, item, options},
 };
 
-/// Mỗi phần của request có một chỗ chứa `text`.
+/// Each part of the request has one place holding `text`.
 fn holding(text: &str) -> [Value; 5] {
     [
         json!({"header": [{"key": "X-Key", "value": text}]}),
@@ -30,7 +30,7 @@ fn holding(text: &str) -> [Value; 5] {
 async fn the_result_reaches_only_the_listed_hosts() {
     let server = Server::start();
     let refused = format!(
-        "\"token\" trong két không được phép gửi tới {}, nên request chưa được gửi",
+        "\"token\" from the vault may not be sent to {}, so the request was not sent",
         server.host()
     );
     for text in [

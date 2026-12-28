@@ -1,4 +1,4 @@
-//! Nhắc những điều không làm request hỏng nhưng sớm muộn cũng gây rắc rối.
+//! Notes about things that do not break a request yet will cause trouble sooner or later.
 
 use std::{
     collections::HashSet,
@@ -6,21 +6,21 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
-use s1post_core::{CertInfo, Hop};
+use s1post_core::{CertInfo, Hop, plural};
 
 const HOUR: i64 = 3600;
 const DAY: i64 = 24 * HOUR;
-/// Chứng chỉ 90 ngày thường được gia hạn khi còn 30 ngày. Còn dưới 14 ngày là việc đó đã hỏng.
+/// 90-day certificates are usually renewed with 30 days left. Under 14 days means renewal failed.
 const SOON: i64 = 14 * DAY;
 
-/// Nhớ những điều đã nhắc, để mỗi lần chạy chỉ nhắc một lần.
+/// Remembers what was noted, so each is said once per run.
 #[derive(Default)]
 pub(crate) struct Reminders {
     told: Mutex<HashSet<String>>,
 }
 
 impl Reminders {
-    /// `true` khi chưa nhắc câu này lần nào.
+    /// `true` when this note has not been given yet.
     pub fn is_new(&self, text: &str) -> bool {
         self.lock().insert(text.to_owned())
     }
@@ -38,8 +38,8 @@ impl Reminders {
         for hop in hops {
             let host = hop.request.url.host_header();
             if let Some(left) = certificate(hop).and_then(|cert| time_left(cert, now)) {
-                let text = format!("chứng chỉ của {host} {left}");
-                // Thời gian còn lại giảm dần trong lúc chạy, nên chỉ nhớ host.
+                let text = format!("the certificate of {host} {left}");
+                // The remaining time shrinks during the run, so only remember the host.
                 texts.extend(told.insert(host.clone()).then_some(text));
             }
             for warning in &hop.warnings {
@@ -48,11 +48,11 @@ impl Reminders {
             }
             for cookie in &hop.refused_cookies {
                 let name = match cookie.name.as_str() {
-                    "" => "không tên".to_owned(),
+                    "" => "with no name".to_owned(),
                     name => format!("\"{name}\""),
                 };
                 let reason = &cookie.reason;
-                let text = format!("cookie {name} của {host} không được lưu: {reason}");
+                let text = format!("cookie {name} from {host} was not saved: {reason}");
                 texts.extend(told.insert(text.clone()).then_some(text));
             }
         }
@@ -60,20 +60,20 @@ impl Reminders {
     }
 }
 
-/// Chứng chỉ của chính server.
+/// The server's own certificate.
 fn certificate(hop: &Hop) -> Option<&CertInfo> {
     hop.connection.as_ref()?.tls.as_ref()?.certificates.first()
 }
 
-/// `None` khi chứng chỉ còn hạn dài.
+/// `None` while the certificate has plenty of time left.
 fn time_left(cert: &CertInfo, now: i64) -> Option<String> {
-    // Chứng chỉ chỉ sống vài ngày thì mốc nhắc phải ngắn theo.
+    // A certificate that lives a few days needs a shorter threshold.
     let soon = SOON.min((cert.valid_to - cert.valid_from) / 3);
     match cert.valid_to - now {
-        ..=0 => Some("đã hết hạn".to_owned()),
+        ..=0 => Some("has expired".to_owned()),
         left if left >= soon => None,
-        left if left < DAY => Some(format!("sẽ hết hạn sau {} giờ", left / HOUR)),
-        left => Some(format!("sẽ hết hạn sau {} ngày", left / DAY)),
+        left if left < DAY => Some(format!("expires in {}", plural(left / HOUR, "hour"))),
+        left => Some(format!("expires in {}", plural(left / DAY, "day"))),
     }
 }
 
@@ -105,13 +105,13 @@ mod tests {
         for (cert, expected) in [
             (cert(60, 30 * DAY), None),
             (cert(76, 14 * DAY), None),
-            (cert(76, 14 * DAY - 1), Some("sẽ hết hạn sau 13 ngày")),
-            (cert(89, 5 * HOUR + 10), Some("sẽ hết hạn sau 5 giờ")),
-            (cert(90, 0), Some("đã hết hạn")),
-            (cert(90, -DAY), Some("đã hết hạn")),
-            // Chứng chỉ 6 ngày còn 3 ngày là bình thường.
+            (cert(76, 14 * DAY - 1), Some("expires in 13 days")),
+            (cert(89, 5 * HOUR + 10), Some("expires in 5 hours")),
+            (cert(90, 0), Some("has expired")),
+            (cert(90, -DAY), Some("has expired")),
+            // A 6-day certificate with 3 days left is normal.
             (cert(3, 3 * DAY), None),
-            (cert(5, DAY), Some("sẽ hết hạn sau 1 ngày")),
+            (cert(5, DAY), Some("expires in 1 day")),
         ] {
             assert_eq!(time_left(&cert, NOW).as_deref(), expected, "{cert:?}");
         }
@@ -187,8 +187,8 @@ mod tests {
         assert_eq!(
             reminders.about(&hops, now),
             [
-                "chứng chỉ của a.test sẽ hết hạn sau 2 ngày",
-                "chứng chỉ của a.test:8443 sẽ hết hạn sau 3 ngày"
+                "the certificate of a.test expires in 2 days",
+                "the certificate of a.test:8443 expires in 3 days"
             ]
         );
         assert!(reminders.about(&hops, now).is_empty());

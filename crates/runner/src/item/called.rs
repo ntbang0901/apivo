@@ -1,4 +1,4 @@
-//! Mục không phải HTTP: thay biến, lấy token như request, rồi giao cho [`Caller`] của loại đó.
+//! Non-HTTP items: substitute, get a token as a request does, then hand over to that type's [`Caller`].
 
 use std::sync::Arc;
 
@@ -21,7 +21,7 @@ impl Work<'_> {
         let caller = callers.iter().find(|one| one.kind() == call.kind).cloned();
         let Some(caller) = caller.filter(|_| !self.session.preview) else {
             self.warn(format!(
-                "bỏ qua request {}: chạy cả bộ và dòng lệnh chưa gọi được loại này",
+                "skipped request {}: collection runs and the command line cannot call this type yet",
                 title(&call.kind)
             ));
             return ItemOutcome::Skipped;
@@ -53,7 +53,7 @@ impl Work<'_> {
         if inherits {
             def.auth.clone_from(&self.step.inherited_auth);
         }
-        // Mọi chuỗi của tài liệu đi cùng header để được thay biến trong một lượt.
+        // Every string of the document travels with the headers to be substituted in one pass.
         let mut doc = call.doc.clone();
         let own = def.headers.len();
         def.headers.extend(carrier(&mut doc).headers);
@@ -88,7 +88,7 @@ impl Work<'_> {
         let Authorized { auth, .. } = Box::pin(authorizing)
             .await
             .map_err(|error| error.to_string())?;
-        // Chữ ký do caller làm nên bí mật đăng nhập phải được che từ đây.
+        // The caller does the signing, so login secrets must be masked from here on.
         if let Some(auth) = &auth {
             self.session.listener.reveal(Reveal::Login(auth));
         }

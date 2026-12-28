@@ -1,8 +1,8 @@
-//! Sinh collection và environment ngẫu nhiên: phần lớn đúng dạng, thỉnh thoảng có một chỗ sai kiểu.
+//! Generates random collections and environments: mostly well formed, sometimes with one wrong type.
 
 use serde_json::{Map, Value, json};
 
-/// Dấu câu của URL, JSON, multipart và .env, cùng những ký tự hay làm hỏng việc cắt chuỗi.
+/// Punctuation of URLs, JSON, multipart and .env, plus characters that often break string slicing.
 #[rustfmt::skip]
 const PIECES: &[&str] = &[
     "", "a", "b", "0", "1", "443", ":", "/", "//", "?", "#", "&", "=", "@", ".", "..", "%", "%2", "%41", "%zz", "{{",
@@ -21,7 +21,7 @@ const KEYS: &[&str] = &[
     "enabled", "values", "content", "basic", "variables", "collection", "environment", "globals",
 ];
 
-/// splitmix64: hạt giống liền nhau vẫn ra hai dãy khác hẳn nhau.
+/// splitmix64: neighbouring seeds still give very different sequences.
 pub struct Random {
     state: u64,
     marks: Vec<String>,
@@ -98,8 +98,8 @@ impl Random {
         }
     }
 
-    /// Số đứng trước mỗi khóa là phần trăm số lần có khóa đó. Thỉnh thoảng thêm một khóa mà s1post không biết, với giá trị
-    /// không lặp lại, để sau này tìm xem nó còn không.
+    /// The number before each key is the percentage of cases that have it. Sometimes adds a key s1post does
+    /// not know, with a unique value, to check later that it survived.
     fn object<const N: usize>(&mut self, fields: [(usize, &str, Value); N]) -> Value {
         let mut map = Map::new();
         for (percent, key, value) in fields {
@@ -120,7 +120,7 @@ impl Random {
         Value::Object(map)
     }
 
-    /// Các giá trị của khóa lạ còn nằm trong `written`; giá trị sinh ra mà không dùng tới thì không tính.
+    /// Unknown key values still present in `written`; generated but unused values do not count.
     pub fn marks_in(&self, written: &str) -> Vec<&str> {
         let marks = self.marks.iter().map(String::as_str);
         marks.filter(|mark| written.contains(mark)).collect()

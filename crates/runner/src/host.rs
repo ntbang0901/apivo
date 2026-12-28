@@ -30,12 +30,12 @@ use crate::{
     view,
 };
 
-/// Script gọi request, request đó lại có script gọi request khác: tối đa sâu chừng này.
+/// A script calls a request whose script calls another: at most this deep.
 const MAX_DEPTH: u32 = 10;
 
-const PREVIEWING: &str = "đang xem trước nên script không gửi request";
+const PREVIEWING: &str = "scripts do not send requests during a preview";
 
-/// Làm thay cho script những việc script không tự làm được.
+/// Does for scripts what they cannot do themselves.
 pub(crate) struct ScriptHost {
     session: Arc<Session>,
     item: Arc<ItemInfo>,
@@ -43,17 +43,17 @@ pub(crate) struct ScriptHost {
     owner: String,
     source: Arc<str>,
     turn: Turn,
-    /// Những máy mà request đang chạy gửi tới.
+    /// Hosts the running request is sent to.
     hosts: Vec<String>,
-    /// Proxy riêng của request đang chạy script, xem `item/proxy.rs`.
+    /// The running request's own proxy, see `item/proxy.rs`.
     proxy: Result<Option<ProxyOverride>, String>,
     done: Mutex<Done>,
 }
 
-/// Những gì script đã nhờ gửi. Chúng được tính cho request đang chạy script.
+/// What scripts asked to send, counted against the running request.
 #[derive(Default)]
 pub(crate) struct Done {
-    /// Hai phần này là của các request gọi bằng `pm.execution.runRequest`.
+    /// These two come from requests called with `pm.execution.runRequest`.
     pub tests: Vec<TestReport>,
     pub script_errors: Vec<ScriptFailure>,
     pub requests: u32,
@@ -90,7 +90,7 @@ impl ScriptHost {
         self.done.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    /// `code` là `None` khi request sai nên không gửi.
+    /// `code` is `None` when the request was invalid and not sent.
     fn send_failed(&self, def: &RequestDef, code: Option<&'static str>, reason: String) {
         self.done().send_failures.push(SendFailure {
             phase: self.phase,
@@ -106,7 +106,7 @@ impl ScriptHost {
         if let Some(gate) = &self.session.cookie_gate
             && !gate.allows(&self.asker(), &url.host)
         {
-            // Cookie mà chính lần gửi này vừa được đặt thì script đã thấy trong header rồi.
+            // Cookies this very send just set were already visible to the script in the headers.
             let given: Vec<_> = exchange.hops().flat_map(set_cookies).collect();
             cookies.retain(|cookie| {
                 is_own(cookie, &self.hosts)
@@ -138,19 +138,21 @@ impl ScriptHost {
             return Ok(());
         }
         Err(plain(format!(
-            "script của \"{}\" không được phép đọc cookie của {host}",
+            "the script of \"{}\" is not allowed to read cookies of {host}",
             asker.owner
         )))
     }
 
     async fn run_nested(&self, call: &RunCall) -> Result<Finished, HostError> {
         if self.turn.depth >= MAX_DEPTH {
-            return Err(plain(format!("runRequest lồng nhau quá {MAX_DEPTH} tầng")));
+            return Err(plain(format!(
+                "runRequest is nested more than {MAX_DEPTH} levels deep"
+            )));
         }
         let steps = &self.session.steps;
         let all: Vec<usize> = (0..steps.len()).collect();
         let at = find_next(steps, &all, &call.name_or_id)
-            .ok_or_else(|| plain(format!("không có request nào tên \"{}\"", call.name_or_id)))?;
+            .ok_or_else(|| plain(format!("no request is named \"{}\"", call.name_or_id)))?;
         let mut scopes = call.scopes.clone();
         for (key, value) in &call.variables {
             scopes.local.set(key, value.clone());
@@ -165,7 +167,7 @@ impl ScriptHost {
         self.session.warn(&self.item, text.to_owned());
     }
 
-    /// File trong request do script tạo ra bị bỏ, vì script không được quyền đọc file.
+    /// Files in a request built by a script are dropped, since scripts may not read files.
     fn without_files(&self, def: &mut RequestDef) {
         let Some(body) = &mut def.body else { return };
         let before = body.formdata.len();
@@ -173,7 +175,7 @@ impl ScriptHost {
             .retain(|part| !matches!(part.content, FormContent::Files(_)));
         let had_file = body.file.take().is_some();
         if had_file || body.formdata.len() != before {
-            self.warn("script không được gửi file, phần file đã bị bỏ");
+            self.warn("scripts cannot send files, so the file parts were removed");
         }
     }
 }
@@ -204,7 +206,7 @@ impl Host for ScriptHost {
         });
     }
 
-    /// Không thay biến và không nhận auth của collection, giống Postman.
+    /// No variable substitution and no collection auth.
     async fn send_request(&self, request: Value) -> Result<SendReply, HostError> {
         if self.session.preview {
             return Err(plain(PREVIEWING));
@@ -212,7 +214,7 @@ impl Host for ScriptHost {
         let mut def = RequestDef::from_value(&request).map_err(plain)?;
         self.without_files(&mut def);
         strip_json_comments(&mut def);
-        // GET từ script vẫn giữ body, khác với request thường.
+        // A GET from a script keeps its body, unlike a normal request.
         let keep_body = json!({"disableBodyPruning": true});
         let own = Settings(keep_body.as_object().cloned().unwrap_or_default());
         let mut settings = self.session.request_settings(&own);
@@ -220,7 +222,7 @@ impl Host for ScriptHost {
         self.done().requests += 1;
         let draft = Draft::new(&def, &settings, &self.session.tools.config.files);
         let draft = draft.map_err(|error| {
-            self.warn(&format!("script không gửi được request: {error}"));
+            self.warn(&format!("the script could not send a request: {error}"));
             self.send_failed(&def, None, error.to_string());
             node_error::from_url(&def).unwrap_or_else(|| plain(error))
         })?;
@@ -229,10 +231,10 @@ impl Host for ScriptHost {
             turn: &self.turn,
             options: &settings.send,
             inherits: false,
-            // Script đưa giá trị thẳng vào đây chứ không qua mẫu, nên chỉ có cách tìm theo chữ.
+            // The script passes values directly rather than through a template, so only text matching finds them.
             secrets: &LoginSecrets::default(),
         };
-        // Script tự gửi request thì không có phạm vi biến để request đăng nhập ghi vào.
+        // A script's own request has no variable scopes for a login request to write to.
         let mut scopes = Scopes::default();
         let authorizing = self
             .session
@@ -296,7 +298,7 @@ impl Host for ScriptHost {
                 ItemOutcome::Preview { .. } => Err(plain(PREVIEWING)),
             },
             scopes: Scopes {
-                // Biến local của request kia, gồm cả biến truyền riêng cho nó, không lọt ra ngoài.
+                // The other request's local variables, those passed to it included, do not leak out.
                 local: call.scopes.local,
                 ..scopes
             },
@@ -336,12 +338,12 @@ impl Host for ScriptHost {
 
     async fn dataset(&self, call: DatasetCall) -> Result<Value, HostError> {
         let Some(datasets) = &self.session.datasets else {
-            return Err(plain("ở đây không có dataset nào cho pm.datasets dùng"));
+            return Err(plain("no dataset is available to pm.datasets here"));
         };
         match call {
             DatasetCall::Open(query) => {
                 if self.session.preview {
-                    return Err(plain("đang xem trước nên script không hỏi dataset"));
+                    return Err(plain("scripts do not query datasets during a preview"));
                 }
                 let _hold = self.session.scripts.hold();
                 let started = Instant::now();
@@ -379,10 +381,10 @@ impl Host for ScriptHost {
 
     async fn vault(&self, call: VaultCall) -> Result<Option<String>, HostError> {
         if self.session.preview {
-            return Err(plain("đang xem trước nên script không dùng được két"));
+            return Err(plain("scripts cannot use the vault during a preview"));
         }
         let Some(vault) = &self.session.vault else {
-            return Err(plain("ở đây không có két nào cho pm.vault dùng"));
+            return Err(plain("no vault is available to pm.vault here"));
         };
         if let VaultCall::Set { value, .. } = &call {
             self.session.listener.reveal(Reveal::Secret(value));
@@ -391,7 +393,7 @@ impl Host for ScriptHost {
         let asker = self.asker();
         let _hold = self.session.scripts.hold();
         let secret = vault.script(&asker, call).await.map_err(plain)?;
-        // Giá trị vừa đặt cũng phải canh, vì script vẫn đang cầm nó.
+        // A value just set must be watched too, since the script still holds it.
         if let Some(secret) = &secret {
             self.session.release(secret);
         }
@@ -399,7 +401,7 @@ impl Host for ScriptHost {
     }
 }
 
-/// Từng cặp tên và giá trị mà response của lượt này đặt.
+/// Each name and value this hop's response sets.
 fn set_cookies(hop: &Hop) -> impl Iterator<Item = (&str, &str)> {
     let headers = hop.response.iter();
     headers

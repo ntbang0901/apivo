@@ -1,5 +1,5 @@
-//! Kiểu xác thực "Lấy từ request đăng nhập": gửi một request đã lưu, lấy giá trị trong response của nó rồi
-//! gắn vào request đang gửi.
+//! The "from a login request" auth type: sends a saved request, takes a value from its response and
+//! attaches it to the request being sent.
 
 use jsonpath_rust::JsonPath;
 use s1post_core::{Auth, Exchange, Scope, value_to_text};
@@ -13,7 +13,7 @@ pub const KIND: &str = "loginRequest";
 pub(crate) struct LoginRequest {
     pub request: String,
     from: From,
-    /// JSONPath, tên header hoặc tên cookie.
+    /// JSONPath, header name or cookie name.
     path: String,
     life: Life,
     target: Target,
@@ -26,11 +26,11 @@ enum From {
 }
 
 enum Life {
-    /// Dùng tới khi server trả 401.
+    /// Used until the server answers 401.
     Unknown,
-    /// Mili giây.
+    /// Milliseconds.
     Fixed(i64),
-    /// JSONPath tới ô ghi hạn dùng.
+    /// JSONPath to the field holding the expiry.
     Field(String),
 }
 
@@ -40,7 +40,7 @@ enum Target {
 }
 
 impl TokenInfo {
-    /// Token mà `auth` kiểu lấy từ request đăng nhập sẽ dùng.
+    /// The token that "from a login request" auth will use.
     pub fn of_login(auth: &Auth, name: &str, environment: &Scope) -> Result<Self, String> {
         Ok(LoginRequest::read(auth)?.info(name, environment))
     }
@@ -52,11 +52,20 @@ impl LoginRequest {
             let text = auth.text(name)?.trim().to_owned();
             Some(text).filter(|text| !text.is_empty())
         };
-        let request = text("request").ok_or("chưa chọn request đăng nhập")?;
+        let request = text("request").ok_or("no login request is selected")?;
         let (from, missing) = match text("source").as_deref() {
-            Some("header") => (From::Header, "chưa ghi tên header chứa token"),
-            Some("cookie") => (From::Cookie, "chưa ghi tên cookie chứa token"),
-            _ => (From::Body, "chưa chọn chỗ lấy token trong response"),
+            Some("header") => (
+                From::Header,
+                "the name of the header holding the token is missing",
+            ),
+            Some("cookie") => (
+                From::Cookie,
+                "the name of the cookie holding the token is missing",
+            ),
+            _ => (
+                From::Body,
+                "where to take the token from in the response is not set",
+            ),
         };
         let path = text("path").ok_or(missing)?;
         let life = match text("lifetime").as_deref() {
@@ -64,12 +73,12 @@ impl LoginRequest {
                 let minutes: f64 = text("minutes")
                     .and_then(|text| text.replace(',', ".").parse().ok())
                     .filter(|minutes: &f64| *minutes > 0.0)
-                    .ok_or("số phút dùng token phải lớn hơn 0")?;
+                    .ok_or("the number of minutes to use a token must be above 0")?;
                 Life::Fixed((minutes * 60_000.0) as i64)
             }
-            Some("field") => {
-                Life::Field(text("expiresPath").ok_or("chưa chọn ô ghi hạn dùng của token")?)
-            }
+            Some("field") => Life::Field(
+                text("expiresPath").ok_or("the field holding the token expiry is not set")?,
+            ),
             _ => Life::Unknown,
         };
         let target = if text("addTokenTo").as_deref() == Some("queryParams") {
@@ -77,7 +86,7 @@ impl LoginRequest {
         } else {
             Target::Header {
                 name: text("headerName").unwrap_or_else(|| "Authorization".into()),
-                // Người dùng xóa trống là muốn gửi đúng giá trị, không kèm chữ nào.
+                // The user clearing it wants the bare value, with no prefix.
                 prefix: auth
                     .text("headerPrefix")
                     .unwrap_or_else(|| "Bearer".into())
@@ -94,7 +103,7 @@ impl LoginRequest {
         })
     }
 
-    /// Cùng request đăng nhập nhưng khác môi trường là khác tài khoản.
+    /// The same login request in another environment is another account.
     pub fn info(&self, name: &str, environment: &Scope) -> TokenInfo {
         let environment = environment.id.as_ref().or(environment.name.as_ref());
         let from = match self.from {
@@ -111,16 +120,16 @@ impl LoginRequest {
         }
     }
 
-    /// Tìm token trong response của request đăng nhập.
+    /// Finds the token in the login request's response.
     pub fn extract(&self, exchange: &Exchange) -> Result<Token, String> {
         let response = exchange.response();
         if response.status >= 400 {
-            return Err(format!("server trả mã {}", response.status));
+            return Err(format!("the server returned status {}", response.status));
         }
         let now = moment::now();
         let body = || {
             serde_json::from_slice::<Value>(&response.body)
-                .map_err(|_| "response không phải JSON nên không tìm được theo JSONPath".to_owned())
+                .map_err(|_| "the response is not JSON, so JSONPath cannot search it".to_owned())
         };
         let value = match self.from {
             From::Body => pick(&body()?, &self.path)?,
@@ -136,9 +145,9 @@ impl LoginRequest {
             .map(|value| value_to_text(&value))
             .filter(|text| !text.is_empty());
         let access = access.ok_or_else(|| match self.from {
-            From::Body => format!("không thấy giá trị nào ở {} trong response", self.path),
-            From::Header => format!("response không có header {}", self.path),
-            From::Cookie => format!("response không đặt cookie {}", self.path),
+            From::Body => format!("there is no value at {} in the response", self.path),
+            From::Header => format!("the response has no {} header", self.path),
+            From::Cookie => format!("the response sets no {} cookie", self.path),
         })?;
         let expires_at = match &self.life {
             Life::Unknown => None,
@@ -148,7 +157,7 @@ impl LoginRequest {
                 let at = found
                     .as_ref()
                     .and_then(|value| moment::deadline(value, now));
-                Some(at.ok_or_else(|| format!("không đọc được hạn dùng của token ở {path}"))?)
+                Some(at.ok_or_else(|| format!("could not read the token expiry at {path}"))?)
             }
         };
         Ok(Token {
@@ -159,7 +168,7 @@ impl LoginRequest {
         })
     }
 
-    /// Kiểu xác thực có sẵn làm đúng việc gắn giá trị này vào request.
+    /// The existing auth type that attaches this value to a request.
     pub fn apply(&self, value: &str) -> Auth {
         match &self.target {
             Target::Query(name) => Auth::new("apikey")
@@ -167,7 +176,7 @@ impl LoginRequest {
                 .with("key", name.as_str())
                 .with("value", value),
             Target::Header { name, prefix } => {
-                // Có server trả sẵn cả chữ Bearer.
+                // Some servers already include the word Bearer.
                 let has_prefix = value
                     .split_once(' ')
                     .is_some_and(|(first, _)| first.eq_ignore_ascii_case(prefix));
@@ -187,11 +196,11 @@ impl LoginRequest {
 fn pick(body: &Value, path: &str) -> Result<Option<Value>, String> {
     let found = body
         .query(path)
-        .map_err(|_| format!("JSONPath {path} viết sai"))?;
+        .map_err(|_| format!("the JSONPath {path} is not valid"))?;
     Ok(found.first().map(|value| (*value).clone()))
 }
 
-/// Cookie có thể được đặt ở lượt chuyển hướng chứ không phải lượt cuối.
+/// The cookie may be set on a redirect hop rather than the last one.
 fn cookie(exchange: &Exchange, name: &str) -> Option<String> {
     let responses = exchange.hops().filter_map(|hop| hop.response.as_ref());
     let set = responses.flat_map(|response| response.headers.get_all("Set-Cookie"));

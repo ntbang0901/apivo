@@ -1,8 +1,8 @@
-/// Chuỗi chữ và số ngẫu nhiên, đủ mạnh để làm nonce khi ký.
+/// Random letters and digits, strong enough for signing nonces.
 pub(crate) fn text(length: usize) -> String {
     const LETTERS: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789ab";
     let mut bytes = vec![0; length];
-    getrandom::fill(&mut bytes).expect("hệ điều hành cấp được số ngẫu nhiên");
+    getrandom::fill(&mut bytes).expect("the operating system provides random numbers");
     bytes
         .into_iter()
         .map(|byte| LETTERS[usize::from(byte % 64)] as char)

@@ -1,4 +1,4 @@
-//! Chạy một collection thật với một server thật, rồi giữ lại mọi sự kiện để kiểm tra.
+//! Runs a real collection against a real server and keeps every event for checking.
 #![allow(dead_code)]
 
 use std::sync::{Arc, Mutex};
@@ -38,7 +38,7 @@ impl Ran {
         })
     }
 
-    /// Tên các request đã chạy, theo thứ tự.
+    /// Names of the requests run, in order.
     pub fn names(&self) -> Vec<&str> {
         self.pick(|event| match event {
             Event::ItemFinished(report) => Some(report.item.name.as_str()),
@@ -46,7 +46,7 @@ impl Ran {
         })
     }
 
-    /// Các dòng console, mỗi dòng nối các giá trị bằng dấu cách.
+    /// Console lines, values joined with spaces.
     pub fn console(&self) -> Vec<String> {
         self.pick(|event| match event {
             Event::Console { values, .. } => {
@@ -64,7 +64,7 @@ impl Ran {
         })
     }
 
-    /// Tên và kết quả của mọi test: `+` đạt, `-` hỏng, `o` bỏ qua.
+    /// Name and result of every test: `+` passed, `-` failed, `o` skipped.
     pub fn tests(&self) -> Vec<String> {
         let reports = self.reports();
         let tests = reports.iter().flat_map(|report| &report.tests);
@@ -89,7 +89,7 @@ impl Ran {
     }
 }
 
-/// Một request. `extra` thêm hoặc đè các khóa của item, ví dụ `event`.
+/// One request. `extra` adds or overrides item keys, such as `event`.
 pub fn item(name: &str, request: Value, events: Value) -> Value {
     json!({"name": name, "request": request, "event": events})
 }
@@ -110,7 +110,7 @@ pub fn after(source: &str) -> Value {
     json!({"listen": "test", "script": {"exec": source.lines().collect::<Vec<_>>()}})
 }
 
-/// Request GET kèm script.
+/// A GET request with scripts.
 pub fn scripted(name: &str, path: &str, events: &[Value]) -> Value {
     let mut item = get(name, path);
     item["event"] = events.into();
@@ -125,7 +125,7 @@ pub fn config() -> RunnerConfig {
     RunnerConfig::new(FileAccess::new(std::env::temp_dir()))
 }
 
-/// Biến `{{base}}` là địa chỉ của server.
+/// The `{{base}}` variable is the server address.
 pub fn options(server: &Server) -> RunOptions {
     RunOptions {
         environment: [("base", server.url(""))].into_iter().collect::<Scope>(),

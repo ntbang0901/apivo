@@ -1,4 +1,4 @@
-//! Tự lấy, làm mới và dùng chung token, đếm bằng số request server nhận.
+//! Fetching, refreshing and sharing tokens, counted by the requests the server receives.
 
 mod support;
 
@@ -52,7 +52,7 @@ fn status(status: u16) -> Reply {
     Reply::text("").status(status)
 }
 
-/// Header Authorization của mỗi request tới đường dẫn này.
+/// The Authorization header of each request to this path.
 fn sent(server: &Server, path: &str) -> Vec<String> {
     let requests = server
         .requests()
@@ -130,7 +130,7 @@ async fn a_kind_that_needs_a_person_asks_for_a_login() {
     )
     .await;
     assert!(
-        reason(&ran).starts_with("cần đăng nhập: kiểu Authorization Code"),
+        reason(&ran).starts_with("sign-in required: Authorization Code auth"),
         "{}",
         reason(&ran)
     );
@@ -158,7 +158,7 @@ async fn a_pasted_token_the_server_refuses_gives_way_to_a_new_one() {
     assert_eq!(sent(&server, "/a"), ["Bearer dan-san", "Bearer moi"]);
 }
 
-/// Kho có sẵn một token, để thử những gì xảy ra sau khi đã đăng nhập.
+/// A store holding one token, to test what happens after signing in.
 struct Kept(Arc<Mutex<Option<Token>>>);
 
 impl TokenStore for Kept {
@@ -329,7 +329,8 @@ async fn a_dead_refresh_token_asks_for_a_login() {
     let ran = run_kept(&server, old(Some(1)), logged_in(json!({}))).await;
     let reason = reason(&ran);
     assert!(
-        reason.starts_with("cần đăng nhập: token đã hết hạn") && reason.contains("invalid_grant"),
+        reason.starts_with("sign-in required: the token has expired")
+            && reason.contains("invalid_grant"),
         "{reason}"
     );
     assert_eq!(server.trail(), "/token");
@@ -353,8 +354,8 @@ async fn a_live_token_the_server_refuses_is_not_called_expired() {
     let [warning] = warnings[..] else {
         panic!("{warnings:?}")
     };
-    assert!(warning.contains("không làm mới được token"), "{warning}");
-    assert!(!warning.contains("token đã hết hạn"), "{warning}");
+    assert!(warning.contains("could not refresh the token"), "{warning}");
+    assert!(!warning.contains("the token has expired"), "{warning}");
 }
 
 #[tokio::test]
@@ -379,7 +380,7 @@ async fn an_id_token_can_be_sent_instead() {
         logged_in(json!({ "useTokenType": "id_token" })),
     )
     .await;
-    assert!(reason(&ran).contains("Thêm openid vào scope"));
+    assert!(reason(&ran).contains("Add openid to the scope"));
 }
 
 #[tokio::test]
@@ -407,8 +408,8 @@ async fn a_preview_never_calls_the_provider() {
             .iter()
             .all(|it| matches!(it.outcome, ItemOutcome::Preview { .. }))
     );
-    assert!(reports[0].warnings[0].contains("app sẽ tự lấy khi gửi"));
-    assert!(reports[1].warnings[0].contains("chạy request đăng nhập khi gửi"));
+    assert!(reports[0].warnings[0].contains("the app gets one when sending"));
+    assert!(reports[1].warnings[0].contains("runs the login request when sending"));
 }
 
 fn sign_in(path: &str, extra: Value) -> Value {
@@ -420,7 +421,7 @@ fn sign_in(path: &str, extra: Value) -> Value {
     auth("loginRequest", &params)
 }
 
-/// Request đăng nhập nằm trong cùng collection và cũng nhận xác thực chung của collection đó.
+/// The login request sits in the same collection and also inherits its shared auth.
 fn with_login(shared: Value, items: &[Value], events: Value) -> Value {
     let mut login = json!({
         "id": "vao", "name": "Đăng nhập",
@@ -519,28 +520,31 @@ async fn a_login_that_cannot_work_says_why() {
     let usual = |auth: Value| with_login(auth, &[get("A", "/a")], json!([]));
     let missing = fails(sign_in("$.t", json!({})), usual).await;
     assert!(
-        missing.contains("\"Đăng nhập\" không dùng được: không thấy giá trị nào ở $.t"),
+        missing.contains("\"Đăng nhập\": there is no value at $.t"),
         "{missing}"
     );
     let bad = fails(sign_in("$.[", json!({})), usual).await;
-    assert!(bad.contains("JSONPath $.[ viết sai"), "{bad}");
+    assert!(bad.contains("the JSONPath $.[ is not valid"), "{bad}");
     let blank = fails(auth("loginRequest", &json!({})), usual).await;
-    assert!(blank.contains("chưa chọn request đăng nhập"), "{blank}");
+    assert!(blank.contains("no login request is selected"), "{blank}");
     let gone = fails(
         auth("loginRequest", &json!({ "request": "mất", "path": "$" })),
         usual,
     )
     .await;
-    assert!(gone.contains("không có request này"), "{gone}");
+    assert!(gone.contains("that request is not in"), "{gone}");
     server.reply("/vao", Reply::text("lỗi").status(500));
     let broken = fails(sign_in("$.t", json!({})), usual).await;
-    assert!(broken.contains("server trả mã 500"), "{broken}");
+    assert!(
+        broken.contains("the server returned status 500"),
+        "{broken}"
+    );
 }
 
 #[tokio::test]
 async fn a_login_that_needs_itself_is_stopped() {
     let server = Server::start();
-    // Đăng nhập cần B, mà B lại cần Đăng nhập.
+    // Signing in needs B, and B needs signing in.
     let needs = |id: &str| auth("loginRequest", &json!({ "request": id, "path": "$.t" }));
     let all = |own: Value, b: Value| {
         let mut all = with_login(
@@ -559,7 +563,7 @@ async fn a_login_that_needs_itself_is_stopped() {
     )
     .await;
     assert!(
-        reason(&ran).contains("lại cần chính nó để đăng nhập"),
+        reason(&ran).contains("needs itself to sign in"),
         "{}",
         reason(&ran)
     );
@@ -570,14 +574,14 @@ async fn a_login_that_needs_itself_is_stopped() {
     )
     .await;
     assert!(
-        reason(&ran).contains("không thể lấy token từ chính nó"),
+        reason(&ran).contains("cannot get its token from itself"),
         "{}",
         reason(&ran)
     );
     assert_eq!(server.trail(), "");
 }
 
-/// Hai luồng đi vào vòng đăng nhập từ hai đầu thì mỗi bên giữ đúng khóa mà bên kia đang chờ.
+/// Two threads entering the login loop from both ends each hold the lock the other waits for.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn logins_in_a_circle_do_not_block_requests_side_by_side() {
     let server = Server::start();
@@ -601,10 +605,10 @@ async fn logins_in_a_circle_do_not_block_requests_side_by_side() {
         };
         let run = run_with(config(), all.clone(), run);
         let ran = tokio::time::timeout(Duration::from_secs(3), run).await;
-        let ran = ran.expect("hai luồng chờ nhau mãi");
+        let ran = ran.expect("two threads wait on each other forever");
         for report in ran.reports() {
             let why = report.error().unwrap();
-            assert!(why.contains("lại cần chính nó để đăng nhập"), "{why}");
+            assert!(why.contains("needs itself to sign in"), "{why}");
         }
     }
     assert_eq!(server.trail(), "");
@@ -642,11 +646,11 @@ async fn circles_through_a_response_do_not_block_requests_side_by_side() {
             };
             let run = run_with(config(), all.clone(), run);
             let ran = tokio::time::timeout(Duration::from_secs(3), run).await;
-            let ran = ran.expect("hai luồng chờ nhau mãi");
+            let ran = ran.expect("two threads wait on each other forever");
             for report in ran.reports() {
                 let why = report.error().unwrap();
                 assert!(
-                    why.contains("chính request đang chờ nó") || why.contains("lại cần chính nó"),
+                    why.contains("the request waiting for it") || why.contains("needs itself"),
                     "{why}"
                 );
             }
@@ -683,7 +687,10 @@ async fn a_long_chain_of_logins_stops_before_it_can_crash() {
         assert_eq!(server.requests().len(), if is_sent { length } else { 0 });
         if !is_sent {
             let why = reason(&ran);
-            assert!(why.contains("chờ nhau quá 10 tầng"), "{why}");
+            assert!(
+                why.contains("waiting on each other more than 10 levels"),
+                "{why}"
+            );
         }
     }
 }
@@ -697,7 +704,7 @@ async fn a_login_that_waits_for_the_request_it_serves_is_stopped() {
     let ran = run_with(config(), all, only(&["A"], &server)).await;
     let why = reason(&ran);
     assert!(
-        why.contains("A cần response của chính request đang chờ nó"),
+        why.contains("A needs the response of the request waiting for it"),
         "{why}"
     );
     assert_eq!(server.trail(), "");
@@ -712,11 +719,11 @@ async fn a_login_waits_for_its_question_to_be_answered() {
     let mut options = only(&["A"], &server);
     let ran = run_with(config(), all.clone(), options.clone()).await;
     let why = reason(&ran);
-    assert!(why.contains("chưa trả lời: Mã OTP"), "{why}");
+    assert!(why.contains("unanswered: Mã OTP"), "{why}");
     assert_eq!(
         server.trail(),
         "",
-        "nhiều nơi khóa tài khoản khi mã sai vài lần"
+        "many services lock the account after a few wrong codes"
     );
     options.answers = [("Mã OTP".to_owned(), "246810".to_owned())].into();
     run_with(config(), all, options).await;

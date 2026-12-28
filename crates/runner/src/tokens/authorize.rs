@@ -1,4 +1,4 @@
-//! Điền token vào phần xác thực trước khi ký.
+//! Puts tokens into auth before signing.
 
 use std::{pin::Pin, sync::Arc};
 
@@ -23,28 +23,28 @@ use crate::{
     vault::LoginSecrets,
 };
 
-/// Xác thực đã có đủ giá trị để ký.
+/// Auth with every value needed to sign.
 pub(crate) struct Authorized {
-    /// `None` khi request này không cần xác thực.
+    /// `None` when the request needs no auth.
     pub auth: Option<Auth>,
-    /// Có khi token xin lại được, để dùng nếu server trả 401.
+    /// Set when the token can be fetched again, for use if the server answers 401.
     pub lease: Option<Lease>,
 }
 
-/// Token vừa gắn vào request và cách lấy cái khác.
+/// The token just attached and how to get another.
 pub(crate) struct Lease {
     pub auth: Auth,
     sent: String,
-    /// Token dán sẵn. Cách xin token nằm cạnh nó chưa được kiểm, nên có thể còn thiếu giá trị.
+    /// A pasted token. The token settings next to it were not checked, so values may still be missing.
     pub pasted: bool,
 }
 
-/// Request đang cần token.
+/// The request that needs a token.
 pub(crate) struct Caller<'a> {
     pub item: &'a Arc<ItemInfo>,
     pub turn: &'a Turn,
     pub options: &'a SendOptions,
-    /// Xác thực nhận từ cấp cha chứ không phải của riêng request.
+    /// Auth inherited from a parent rather than the request's own.
     pub inherits: bool,
     pub secrets: &'a LoginSecrets,
 }
@@ -61,7 +61,7 @@ impl Session {
         )
     }
 
-    /// Kiểu không dùng token thì trả lại y nguyên.
+    /// Types without tokens are returned unchanged.
     pub async fn authorize(
         self: &Arc<Self>,
         auth: Option<Auth>,
@@ -77,7 +77,7 @@ impl Session {
                     return plain(Some(auth));
                 };
                 match usable_paste(&auth) {
-                    // Token dán sẵn hay đi theo collection nhập vào, và thường đã chết từ lâu.
+                    // Pasted tokens often travel with imported collections and have long expired.
                     Some(sent) => Ok(Authorized {
                         lease: (config.auto_refresh && config.retry_on_401).then(|| Lease {
                             auth: auth.clone(),
@@ -95,13 +95,13 @@ impl Session {
             LOGIN_REQUEST => {
                 let login = LoginRequest::read(&auth).map_err(TokenError::failed)?;
                 if login.request == caller.item.id {
-                    // Collection đặt xác thực chung bằng request đăng nhập nằm ngay trong nó: chính request
-                    // đó thì gửi không kèm token.
+                    // A collection sets shared auth from a login request inside itself: that request is sent
+                    // without the token.
                     return if caller.inherits {
                         plain(None)
                     } else {
                         Err(TokenError::failed(
-                            "request đăng nhập không thể lấy token từ chính nó. Hãy đổi xác thực của nó",
+                            "a login request cannot get its token from itself. Change its auth",
                         ))
                     };
                 }
@@ -130,19 +130,19 @@ impl Session {
         if !self.preview {
             return filled.map_err(|error| match (error, self.tools.config.login_hint) {
                 (TokenError::LoginNeeded(why), Some(_)) => TokenError::LoginNeeded(format!(
-                    "{why}. Chạy `aws sso login --profile {profile}` rồi thử lại"
+                    "{why}. Run `aws sso login --profile {profile}`, then try again"
                 )),
                 (error, _) => error,
             });
         }
-        // Bản xem trước thì cứ hiện request chưa ký, kèm lý do.
+        // A preview shows the unsigned request, with the reason.
         Ok(filled.unwrap_or_else(|error| {
             self.warn(caller.item, error.to_string());
             None
         }))
     }
 
-    /// Lấy token khác sau khi server từ chối token vừa gửi.
+    /// Gets another token after the server rejected the one sent.
     pub async fn renew(
         self: &Arc<Self>,
         lease: Lease,
@@ -156,7 +156,8 @@ impl Session {
             return self.with_login(auth, &login, want, &caller, scopes).await;
         }
         let config = Config::read(&auth).map_err(TokenError::failed)?;
-        let config = config.ok_or_else(|| TokenError::failed("chưa có cách lấy token"))?;
+        let config = config
+            .ok_or_else(|| TokenError::failed("there are no settings for getting a token"))?;
         self.with_oauth_boxed(auth, &config, want, &caller).await
     }
 
@@ -176,7 +177,7 @@ impl Session {
                     if config.grant.needs_person() {
                         login_needed(config).to_string()
                     } else {
-                        "chưa có token, app sẽ tự lấy khi gửi".to_owned()
+                        "no token yet, the app gets one when sending".to_owned()
                     },
                 );
             }
@@ -198,9 +199,9 @@ impl Session {
             .map_err(|error| self.with_hint(error))?;
         let value = token.value(config.uses_id_token).ok_or_else(|| {
             TokenError::failed(if config.uses_id_token {
-                "nhà cung cấp không trả ID token. Thêm openid vào scope rồi lấy token lại, hoặc đổi sang gửi access token"
+                "the provider returned no ID token. Add openid to the scope and get a new token, or send the access token instead"
             } else {
-                "nhà cung cấp chỉ trả ID token, không có access token. Đổi sang gửi ID token"
+                "the provider returned only an ID token, no access token. Send the ID token instead"
             })
         })?;
         let can_renew = config.auto_refresh && config.retry_on_401;
@@ -238,7 +239,7 @@ impl Session {
         scopes: &mut Scopes,
     ) -> Result<Authorized, TokenError> {
         let step = self.steps.iter().find(|step| step.info.id == login.request);
-        let name = step.map_or("request đăng nhập", |step| &*step.info.name);
+        let name = step.map_or("the login request", |step| &*step.info.name);
         let info = login.info(name, &scopes.environment);
         let is_enough = |token: &Token| match &want {
             Want::OtherThan(refused) => token.access != *refused,
@@ -250,7 +251,7 @@ impl Session {
             if saved.is_none() {
                 self.warn(
                     caller.item,
-                    "chưa có token, app sẽ chạy request đăng nhập khi gửi".to_owned(),
+                    "no token yet, the app runs the login request when sending".to_owned(),
                 );
             }
             return Ok(Authorized {
@@ -261,7 +262,7 @@ impl Session {
         let is_waiting = caller.turn.errand.waiting.contains(&login.request);
         if is_waiting || self.logs_in_circles(&login.request) {
             return Err(TokenError::failed(format!(
-                "\"{name}\" lại cần chính nó để đăng nhập nên chạy mãi không xong. Hãy đổi xác thực của nó"
+                "\"{name}\" needs itself to sign in, so it would never finish. Change its auth"
             )));
         }
         let ready = tokens.load(&info.key)?.filter(is_enough);
@@ -288,8 +289,8 @@ impl Session {
         })
     }
 
-    /// Đi theo các request đăng nhập bắt đầu từ `first` có quay lại chỗ cũ không. Phải biết trước khi giữ
-    /// khóa của token nào: hai luồng đi vào vòng đó từ hai đầu thì chờ nhau mãi.
+    /// Whether following login requests from `first` comes back around. Must be known before holding any
+    /// token lock, or two threads entering the loop from both ends wait forever.
     fn logs_in_circles(&self, first: &str) -> bool {
         let mut seen = vec![first.to_owned()];
         loop {
@@ -304,7 +305,7 @@ impl Session {
             let Some(Ok(next)) = auth.map(LoginRequest::read) else {
                 return false;
             };
-            // Nhận xác thực chung trỏ vào chính nó thì gửi không kèm token.
+            // Shared auth pointing at itself is sent without a token.
             if own.is_none() && next.request == step.info.id {
                 return false;
             }
@@ -324,11 +325,10 @@ impl Session {
         caller: &Caller<'_>,
         scopes: &mut Scopes,
     ) -> Result<Token, TokenError> {
-        let who = step.map_or("request đăng nhập".to_owned(), |_| {
-            format!("request đăng nhập \"{name}\"")
+        let who = step.map_or("the login request".to_owned(), |_| {
+            format!("login request \"{name}\"")
         });
-        let because =
-            |reason: String| TokenError::failed(format!("{who} không dùng được: {reason}"));
+        let because = |reason: String| TokenError::failed(format!("cannot use {who}: {reason}"));
         caller.turn.errand.may_grow().map_err(because)?;
         let outcome = match step {
             Some(step) => {
@@ -338,7 +338,7 @@ impl Session {
                     ..errand.with(&step.info.id)
                 };
                 let finished = self.perform_boxed(step, turn, scopes.clone()).await;
-                // Script của request đăng nhập hay cất thêm biến, nên giữ lại như khi gửi nó bằng tay.
+                // Login scripts often store more variables, so keep them as when sent by hand.
                 let local = std::mem::take(&mut scopes.local);
                 *scopes = Scopes {
                     local,
@@ -349,7 +349,7 @@ impl Session {
             None => {
                 let saved = self.saved_requests.as_ref();
                 let saved = saved.ok_or_else(|| {
-                    because("không có request này trong collection đang chạy".into())
+                    because("that request is not in the running collection".into())
                 })?;
                 let errand = Errand {
                     for_token: true,
@@ -365,14 +365,14 @@ impl Session {
             ItemOutcome::Failed(error) => Err(because(error.error.to_string())),
             ItemOutcome::NotSent(reason) => Err(because(reason)),
             ItemOutcome::Skipped | ItemOutcome::Preview { .. } => {
-                Err(because("script của nó đã bỏ qua lần gửi".into()))
+                Err(because("its script skipped the send".into()))
             }
-            ItemOutcome::Called(_) => Err(because("đây không phải một request HTTP".into())),
+            ItemOutcome::Called(_) => Err(because("it is not an HTTP request".into())),
         }
     }
 
-    /// Đóng hộp ở hàm riêng: để trong `authorize` thì tầng nào của chuỗi đăng nhập cũng giữ chỗ trên
-    /// ngăn xếp cho phần xin token này, dù nó chỉ chạy ở tầng cuối.
+    /// Boxed in its own function: inside `authorize` every level of a login chain would reserve stack for
+    /// this token step, though it only runs at the last level.
     fn with_oauth_boxed<'a>(
         &'a self,
         auth: Auth,
@@ -383,7 +383,7 @@ impl Session {
         Box::pin(self.with_oauth(auth, config, want, caller))
     }
 
-    /// Như [`Self::with_oauth_boxed`].
+    /// Like [`Self::with_oauth_boxed`].
     fn with_aws_boxed<'a>(
         &'a self,
         desk: &'a Desk,
@@ -394,7 +394,7 @@ impl Session {
         Box::pin(self.with_aws(desk, auth, profile, caller))
     }
 
-    /// Chạy request bên trong một request khác. Kiểu trả về ghi rõ để trình biên dịch gỡ được vòng gọi lại.
+    /// Runs a request inside another. The return type is spelled out so the compiler can break the recursion.
     fn perform_boxed<'a>(
         self: &'a Arc<Self>,
         step: &'a Step,

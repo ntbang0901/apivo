@@ -9,26 +9,26 @@ use tokio::{sync::Mutex as Gate, time::timeout};
 
 use super::TokenError;
 
-/// Hai cấu hình đăng nhập chờ nhau thì phải có lúc dừng.
+/// Two login configurations waiting on each other must give up at some point.
 const PATIENCE: Duration = Duration::from_secs(90);
 
-/// Nơi cất token giữa các lần gửi. Token là bí mật, nên nơi cất phải mã hóa hoặc chỉ giữ trong bộ nhớ.
+/// Where tokens are kept between sends. Tokens are secrets, so it must encrypt or stay in memory.
 pub trait TokenStore: Send + Sync {
     fn load(&self, key: &str) -> Result<Option<Token>, String>;
     fn save(&self, info: &TokenInfo, token: &Token) -> Result<(), String>;
 }
 
-/// Token này là gì, để người dùng nhận ra nó trong danh sách.
+/// What a token is, so the user recognises it in the list.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TokenInfo {
-    /// Dấu vân tay của cách lấy token. Cùng khóa là dùng chung token.
+    /// Fingerprint of how it was obtained. Same key, same token.
     pub key: String,
     pub name: String,
     pub origin: TokenOrigin,
-    /// Đủ để làm mới token mà không cần request nào. Có client secret và mật khẩu ở dạng đọc được, trừ
-    /// những giá trị lấy từ két: ở đó chỉ còn tên mục.
+    /// Enough to refresh without any request. Holds client secrets and passwords in readable form, except
+    /// values from the vault: only the item name is kept for those.
     pub config: Option<Box<Config>>,
-    /// Như `config`, cho phiên đăng nhập AWS.
+    /// Like `config`, for an AWS sign-in session.
     pub portal: Option<AwsPortal>,
 }
 
@@ -39,9 +39,9 @@ pub enum TokenOrigin {
         host: String,
         scope: Option<String>,
     },
-    /// ID của request đăng nhập.
+    /// ID of the login request.
     Request(String),
-    /// Phiên đăng nhập AWS IAM Identity Center.
+    /// An AWS IAM Identity Center session.
     AwsSso { host: String },
 }
 
@@ -70,20 +70,20 @@ impl TokenInfo {
     }
 }
 
-/// Kho token cùng các khóa để một token chỉ được lấy một lần dù nhiều request cùng cần.
+/// The token store with the locks that make concurrent requests fetch a token only once.
 pub struct Tokens {
     store: Box<dyn TokenStore>,
     gates: Mutex<HashMap<String, Arc<Gate<Latest>>>>,
     /// The chain holding the left key is waiting for the right one.
     waits: Mutex<Vec<(String, String)>>,
-    /// Khóa tạm của AWS chỉ sống vài giờ nên không cất đi đâu cả.
+    /// Temporary AWS keys last a few hours, so they are stored nowhere.
     roles: Mutex<HashMap<String, Role>>,
 }
 
-/// Khóa tạm đang có của một role, kèm phiên đã đổi ra nó.
+/// The current temporary keys of a role, with the session they came from.
 type Role = Arc<Gate<Option<(String, AwsKeys)>>>;
 
-/// Lần lấy gần nhất xong lúc nào, ra sao.
+/// When the last fetch finished and how.
 type Latest = Option<(Instant, Result<Token, TokenError>)>;
 
 impl Tokens {
@@ -130,7 +130,7 @@ impl Tokens {
         let latest = timeout(PATIENCE, gate.lock()).await;
         drop(queued);
         let mut latest =
-            latest.map_err(|_| TokenError::failed("chờ lần lấy token khác quá lâu"))?;
+            latest.map_err(|_| TokenError::failed("waited too long for another token request"))?;
         let saved = self.load(&info.key)?;
         if let Some(token) = saved.as_ref().filter(|token| is_enough(token)) {
             return Ok(token.clone());
@@ -202,7 +202,7 @@ impl Drop for Queued<'_> {
     }
 }
 
-/// Chỉ nhớ tới khi chương trình tắt.
+/// Remembered only until the program exits.
 #[derive(Default)]
 pub struct MemoryTokens(Mutex<HashMap<String, Token>>);
 

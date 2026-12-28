@@ -27,7 +27,7 @@ use crate::{
     tokens::Desk,
 };
 
-/// Chạy collection. Dựng một lần rồi dùng lại, để giữ kết nối và cookie giữa các lần chạy.
+/// Runs collections. Build once and reuse to keep connections and cookies between runs.
 #[derive(Clone)]
 pub struct Runner {
     tools: Arc<Tools>,
@@ -37,25 +37,25 @@ pub struct Runner {
 pub enum RunnerError {
     #[error(transparent)]
     Http(#[from] HttpError),
-    #[error("không khởi động được phần chạy script: {0}")]
+    #[error("could not start the script engine: {0}")]
     Script(#[from] ScriptError),
 }
 
 #[derive(Clone, Debug)]
 pub struct RunOutcome {
     pub end: RunEnd,
-    /// Biến khi kết thúc, để người gọi quyết định có lưu lại không. Hết giờ thì đây là biến trước request đang
-    /// dở; bản mới hơn nằm ở [`Reveal::Scopes`] cuối cùng.
+    /// Variables at the end, so the caller decides whether to save them. After a timeout these are the ones
+    /// before the unfinished request; newer ones are in the last [`Reveal::Scopes`].
     pub scopes: Scopes,
     pub elapsed: Duration,
-    /// Vì sao phải bỏ dở, khi không đọc được dòng dữ liệu của một vòng.
+    /// Why the run was abandoned, when an iteration's data row could not be read.
     pub broken: Option<String>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RunEnd {
     Completed,
-    /// Dừng ở chỗ hỏng đầu tiên vì được yêu cầu như vậy.
+    /// Stopped at the first failure because it was asked to.
     StoppedOnFailure,
     TimedOut,
 }
@@ -78,7 +78,7 @@ impl Runner {
         })
     }
 
-    /// Nơi lấy token theo đúng cài đặt gửi của request `id` trong `collection`. `None` khi không có request đó.
+    /// Gets tokens with the send settings of request `id` in `collection`. `None` without that request.
     pub fn desk(
         &self,
         collection: &Collection,
@@ -101,8 +101,8 @@ impl Runner {
         ))
     }
 
-    /// Chạy lại các script sau response của đúng một request, với câu trả lời đã nhận từ trước. Request đó
-    /// không được gửi lại, nhưng `pm.sendRequest` trong script thì có.
+    /// Runs the post-response scripts of one request again with the answer already received. The request
+    /// is not resent, but `pm.sendRequest` in scripts is.
     pub async fn test_again(
         &self,
         collection: &Collection,
@@ -169,7 +169,7 @@ impl Runner {
         session.open()
     }
 
-    /// Chạy tới hết, tới chỗ hỏng đầu tiên hoặc tới khi hết giờ. Bỏ future này thì dừng ngay.
+    /// Runs to the end, to the first failure or until the time limit. Dropping the future stops at once.
     pub async fn run(
         &self,
         collection: &Collection,
@@ -241,7 +241,7 @@ impl Runner {
     }
 }
 
-/// Các biến có trước request đầu tiên.
+/// The variables present before the first request.
 pub(crate) fn start(collection: &Collection, options: RunOptions) -> Scopes {
     Scopes {
         environment: options.environment,
@@ -263,10 +263,10 @@ async fn within(limit: Option<Duration>, run: impl Future<Output = RunEnd>) -> R
     }
 }
 
-/// Các vòng sẽ chạy. Số vòng có thể là hàng tỉ, nên không liệt kê chúng ra khi vòng nào cũng như nhau.
+/// The iterations that will run. There may be billions, so they are not listed when all are alike.
 pub(crate) enum Laps {
     All(u32),
-    /// Mỗi vòng chỉ chạy những request trong danh sách của nó.
+    /// Each iteration runs only the requests in its list.
     Some(Vec<(u32, HashSet<usize>)>),
 }
 
@@ -278,7 +278,7 @@ impl Laps {
         }
     }
 
-    /// Số của vòng, kèm những request được chạy khi không phải là tất cả.
+    /// The iteration number, with the requests to run when not all.
     pub fn at(&self, place: usize) -> (u32, Option<&HashSet<usize>>) {
         match self {
             Self::All(_) => (place as u32, None),
@@ -287,9 +287,9 @@ impl Laps {
     }
 }
 
-/// Những gì đã định từ đầu và không đổi trong cả lần chạy.
+/// What was decided up front and does not change during the run.
 pub(crate) struct Course {
-    /// Vị trí các request sẽ chạy trong mỗi vòng.
+    /// Positions of the requests to run in each iteration.
     order: Vec<usize>,
     pub iterations: u32,
     pub laps: Laps,
@@ -301,9 +301,9 @@ pub(crate) struct Course {
     pub threads: usize,
     together: HashSet<usize>,
     pub shared_cookies: bool,
-    /// Vòng và nhóm chạy cùng lúc chia nhau số luồng này.
+    /// Iterations and concurrent groups share these threads.
     pub permits: Semaphore,
-    /// Có chỗ hỏng và lần chạy được yêu cầu dừng, nên các luồng khác cũng thôi.
+    /// Something failed in a run asked to stop, so other threads stop too.
     pub stopped: AtomicBool,
     errand: Errand,
 }
@@ -311,13 +311,13 @@ pub(crate) struct Course {
 pub(crate) struct Run {
     pub session: Opened,
     pub course: Arc<Course>,
-    /// Các request của vòng đang chạy.
+    /// Requests of the running iteration.
     order: Vec<usize>,
     started: bool,
     pub scopes: Scopes,
 }
 
-/// Đi đâu sau một request.
+/// Where to go after a request.
 enum Next {
     To(usize),
     EndIteration,
@@ -345,7 +345,7 @@ impl Run {
         RunEnd::Completed
     }
 
-    /// Chạy trọn một vòng.
+    /// Runs one whole iteration.
     pub async fn lap(&mut self, at: usize) {
         let (iteration, only) = self.course.laps.at(at);
         self.order.clone_from(&self.course.order);
@@ -380,7 +380,7 @@ impl Run {
         self.session.emit(Event::IterationFinished { iteration });
     }
 
-    /// Từ chỗ này có mấy request liền nhau được chạy cùng lúc.
+    /// How many adjacent requests from here run at once.
     fn beside(&self, at: usize) -> usize {
         let free = |step: &&usize| self.course.together.contains(step);
         self.order[at..].iter().take_while(free).count()
@@ -404,7 +404,7 @@ impl Run {
 
     async fn step(&mut self, at: usize, iteration: u32) -> Next {
         self.rest().await;
-        // Hết giờ giữa chừng thì người gọi vẫn cần những biến có trước request này, nên chỉ đưa bản chép.
+        // A timeout may hit midway and the caller still needs the variables before this request, so hand out a copy.
         let scopes = self.scopes.clone();
         let place = self.place(at, iteration);
         let Finished {
@@ -436,14 +436,14 @@ impl Run {
         let steps = &self.session.steps;
         let Some(next) = plan::find_next(steps, &self.order, &name) else {
             self.session.warn(item, format!(
-                "setNextRequest chỉ tới \"{name}\" nhưng lần chạy này không có request đó, nên vòng lặp dừng ở đây"
+                "setNextRequest points at \"{name}\" but this run has no such request, so the iteration stops here"
             ));
             return Next::EndIteration;
         };
         let count = plan::count_named(steps, &self.order, &name);
         if count > 1 {
             let text = format!(
-                "có {count} request tên \"{name}\", setNextRequest chọn cái cuối cùng. Dùng ID để chọn request khác"
+                "{count} requests are named \"{name}\", and setNextRequest picks the last one. Use the ID to pick another"
             );
             if self.session.reminders.is_new(&text) {
                 self.session.warn(item, text);
@@ -452,7 +452,7 @@ impl Run {
         Next::To(next)
     }
 
-    /// Request ở vị trí này của vòng đang chạy.
+    /// The request at this position of the running iteration.
     pub fn place(&self, position: usize, iteration: u32) -> Place {
         Place {
             step: self.order[position],
@@ -469,7 +469,7 @@ pub(crate) struct Place {
     iteration: u32,
 }
 
-/// Chạy một request, hỏng thì chạy lại theo `retry`. `kept` nhận các biến sau mỗi lần thử.
+/// Runs a request, retrying per `retry`. `kept` receives the variables after each attempt.
 pub(crate) async fn attempt_until_good(
     session: &Arc<Session>,
     course: &Course,
@@ -509,8 +509,8 @@ pub(crate) async fn attempt_until_good(
     }
 }
 
-/// `sleep(0)` vẫn chờ tới nhịp đồng hồ kế tiếp, khoảng 1 ms cho mỗi request. Vẫn nhường một lần để
-/// lần chạy không gửi gì cũng dừng được giữa chừng.
+/// `sleep(0)` still waits for the next timer tick, about 1 ms per request. Yields once so a run that sends
+/// nothing can still be stopped midway.
 async fn pause(time: Duration) {
     if time.is_zero() {
         yield_now().await;

@@ -1,22 +1,22 @@
-//! Ô nào của phần xác thực được dùng tới. File nhập vào hay mang theo cả ô của những cách khác, và đòi
-//! giá trị cho chúng thì chỉ làm phiền người dùng.
+//! Which auth fields are used. Imported files often carry fields of other methods, and asking for their
+//! values only bothers the user.
 
 use s1post_core::Auth;
 use s1post_oauth::{Grant, Jwt, KIND as OAUTH2};
 
 use super::{aws::aws_profile_of, moment::now};
 
-/// Các ô OAuth 2 có mặt trong chính request. Những ô khác chỉ để xin token.
+/// OAuth 2 fields that appear in the request itself. The rest are only for getting a token.
 const OAUTH2_SENT: [&str; 3] = ["headerPrefix", "addTokenTo", "tokenType"];
 const PASTED: &str = "accessToken";
 
-/// Chỉ nằm trong địa chỉ trang đăng nhập mà trình duyệt mở.
+/// Only in the address of the sign-in page the browser opens.
 const PAGE: [&str; 3] = ["authUrl", "authRequestParams", "state"];
 
-/// Lấy khóa từ profile thì không đụng tới các ô này.
+/// Not touched when keys come from a profile.
 const AWS_KEYS: [&str; 3] = ["accessKey", "secretKey", "sessionToken"];
 
-/// Token dán sẵn trong file thắng, trừ khi biết chắc nó đã hết hạn.
+/// A token pasted in the file wins unless it is certainly expired.
 pub(super) fn usable_paste(auth: &Auth) -> Option<String> {
     let token = auth.text(PASTED)?;
     let expiry = Jwt::decode(&token).and_then(|jwt| jwt.expires_at());
@@ -24,14 +24,14 @@ pub(super) fn usable_paste(auth: &Auth) -> Option<String> {
     is_usable.then_some(token)
 }
 
-/// Chỉ có token sau khi một người đăng nhập trên trình duyệt.
+/// The token only exists after a person signs in through the browser.
 pub(crate) fn needs_person(auth: &Auth) -> bool {
     auth.kind == OAUTH2
         && usable_paste(auth).is_none()
         && grant_of(auth).is_some_and(Grant::needs_person)
 }
 
-/// Chỉ giữ những ô cần cho việc gửi request, kể cả việc xin token trước khi gửi.
+/// Keeps only the fields needed to send the request, getting a token first included.
 pub(crate) fn keep_used(auth: &mut Auth) {
     if auth.kind == OAUTH2 {
         let is_pasted = usable_paste(auth).is_some();
@@ -45,7 +45,7 @@ pub(crate) fn keep_used(auth: &mut Auth) {
     }
 }
 
-/// Những ô có mặt trong chính request. `resolved` là phần xác thực này sau khi thay biến.
+/// Fields that appear in the request itself. `resolved` is this auth after substitution.
 pub(crate) fn keep_sent(auth: &Auth, resolved: &Auth) -> Auth {
     let mut auth = auth.clone();
     if auth.kind == OAUTH2 {
@@ -57,7 +57,7 @@ pub(crate) fn keep_sent(auth: &Auth, resolved: &Auth) -> Auth {
     auth
 }
 
-/// Những ô đi tới nơi cấp token. `resolved` là phần xác thực này sau khi thay biến.
+/// Fields that go to the token provider. `resolved` is this auth after substitution.
 pub(crate) fn keep_login(auth: &Auth, resolved: &Auth) -> Auth {
     let grant = grant_of(resolved).filter(|_| auth.kind == OAUTH2);
     let mut auth = auth.clone();
@@ -76,7 +76,7 @@ fn grant_of(auth: &Auth) -> Option<Grant> {
     Grant::read(auth.text("grant_type")?.trim())
 }
 
-/// Phần xác thực không còn token dán sẵn, để dùng cách xin token nằm bên cạnh nó.
+/// Auth without the pasted token, to use the token settings next to it.
 pub(crate) fn without_paste(auth: &Auth) -> Auth {
     let mut auth = auth.clone();
     auth.params.remove(PASTED);

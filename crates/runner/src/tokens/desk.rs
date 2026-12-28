@@ -14,11 +14,11 @@ use crate::{
     vault::{Carried, HostGuard, LoginSecrets, Released, VaultSecret},
 };
 
-/// Token còn ít hơn chừng này thì làm mới trước khi gửi, để nó không hết hạn giữa đường. Mili giây.
+/// Refresh a token with less than this left before sending, so it does not expire on the way. Milliseconds.
 pub(super) const MARGIN: i64 = 30_000;
 
-/// Nơi nói chuyện với nhà cung cấp: gửi các bước lấy token bằng chính client của engine và báo từng lượt
-/// ra ngoài như mọi lượt gửi khác.
+/// Talks to the provider: sends the token steps with the engine's own client and reports each exchange
+/// like any other send.
 #[derive(Clone)]
 pub struct Desk {
     client: Client,
@@ -28,19 +28,19 @@ pub struct Desk {
     pub(super) item: Arc<ItemInfo>,
     pub(super) tokens: Arc<Tokens>,
     pub(super) aws: Option<AwsSource>,
-    /// Những giá trị đã ra khỏi két, để tìm chúng trong từng lượt gửi và trong thứ sắp cất.
+    /// Values taken from the vault, to find them in every exchange and in what is about to be stored.
     released: Arc<Released>,
-    /// Những mục nằm trong cách lấy token, nên mọi lượt gửi đều mang theo. Nơi cấp token phải nằm trong danh
-    /// sách máy của chúng.
+    /// Vault items inside the token settings, which every exchange carries. The provider must be in their
+    /// allowed hosts.
     held: Vec<VaultSecret>,
 }
 
-/// Cần token thế nào.
+/// What kind of token is needed.
 #[derive(Clone, Debug)]
 pub enum Want {
-    /// Token nào còn dùng được cũng được.
+    /// Any usable token.
     Usable,
-    /// Khác với giá trị này, vì server vừa từ chối nó.
+    /// One other than this value, which the server rejected.
     OtherThan(String),
 }
 
@@ -66,14 +66,14 @@ impl Desk {
         }
     }
 
-    /// Đi theo đúng đường mà request cần token đã chọn.
+    /// Takes the same route the request needing the token chose.
     #[must_use]
     pub fn via(mut self, proxy: Option<ProxyOverride>) -> Self {
         self.options.proxy = proxy;
         self
     }
 
-    /// Báo những gì trong cách lấy token đến từ két.
+    /// Reports what in the token settings came from the vault.
     #[must_use]
     pub fn holding(mut self, secrets: &LoginSecrets) -> Self {
         for secret in &secrets.items {
@@ -92,7 +92,7 @@ impl Desk {
         self.held.push(secret.clone());
     }
 
-    /// Token sắp cất là gì. Kho token nằm ngoài két, nên trong đó chỉ có tên mục chứ không có giá trị.
+    /// Describes the token about to be stored. The token store is outside the vault, so it holds item names, not values.
     pub fn info(&self, config: &Config) -> TokenInfo {
         self.released.strip(TokenInfo::of(config))
     }
@@ -105,8 +105,8 @@ impl Desk {
         }
     }
 
-    /// Trình duyệt sắp mở `page`, nên máy đó cũng nhận mọi thứ nằm trong địa chỉ. Chỉ một phần của cách lấy
-    /// token nằm ở đó, nên phải tìm từng giá trị.
+    /// The browser is about to open `page`, so that host receives everything in the address. Only part of
+    /// the token settings is there, so each value is searched for.
     pub fn check_page(&self, page: &str) -> Result<(), TokenError> {
         let mut request = Request {
             method: "GET".into(),
@@ -119,13 +119,13 @@ impl Desk {
         let checked = self.guard(&[]).check(&mut request, false);
         checked.map(|_| ()).map_err(|barred| {
             TokenError::failed(format!(
-                "\"{}\" trong két không được phép gửi tới {}, nên trang đăng nhập chưa được mở",
+                "\"{}\" from the vault may not be sent to {}, so the sign-in page was not opened",
                 barred.secret, barred.host
             ))
         })
     }
 
-    /// Cùng nơi lấy token nhưng báo từng lượt gửi cho người nghe khác.
+    /// The same token source, reporting each exchange to another listener.
     #[must_use]
     pub fn heard_by(&self, listener: Arc<dyn Listener>) -> Self {
         Self {
@@ -134,7 +134,7 @@ impl Desk {
         }
     }
 
-    /// Gửi một bước. `secrets` là những giá trị trong request mà tên ô không cho biết là bí mật.
+    /// Sends one step. `secrets` are values in the request that their field names do not reveal as secret.
     pub async fn send(
         &self,
         mut request: Request,
@@ -148,7 +148,7 @@ impl Desk {
             request.headers.push("User-Agent", self.user_agent.as_str());
         }
         let options = SendOptions {
-            // Cookie của trang web không được lẫn vào việc lấy token.
+            // Website cookies must not mix into getting a token.
             use_cookies: false,
             hidden_headers: vec![],
             chunked: false,
@@ -168,7 +168,7 @@ impl Desk {
         result.map_err(|error| TokenError::failed(&error.error))
     }
 
-    /// Đổi mã nhận từ trang đăng nhập lấy token.
+    /// Exchanges the code from the sign-in page for a token.
     pub async fn redeem(
         &self,
         config: &Config,
@@ -183,8 +183,8 @@ impl Desk {
         self.token(request, &secrets).await
     }
 
-    /// Token để gửi ngay: lấy trong kho, làm mới, hoặc xin mới. Kiểu cần người đăng nhập mà không còn
-    /// cách nào khác thì trả [`TokenError::LoginNeeded`].
+    /// A token to send now: stored, refreshed or newly fetched. Types that need a person and have no other
+    /// way return [`TokenError::LoginNeeded`].
     pub async fn obtain(&self, config: &Config, want: Want) -> Result<Token, TokenError> {
         let info = self.info(config);
         if let Some(token) = self.tokens.load(&info.key)?
@@ -192,8 +192,8 @@ impl Desk {
         {
             return Ok(token);
         }
-        // Chạy tách ra: người dùng hủy giữa lúc làm mới thì refresh token mới vẫn phải được cất, vì cái cũ
-        // đã mất hiệu lực.
+        // Runs detached: if the user cancels during a refresh the new refresh token must still be saved,
+        // because the old one is already invalid.
         let (desk, config) = (self.clone(), config.clone());
         tokio::spawn(async move {
             let tokens = desk.tokens.clone();
@@ -205,10 +205,10 @@ impl Desk {
                 .await
         })
         .await
-        .map_err(|_| TokenError::failed("việc lấy token bị ngắt"))?
+        .map_err(|_| TokenError::failed("getting the token was interrupted"))?
     }
 
-    /// Xin token mới dù token đang có còn dùng được.
+    /// Fetches a new token even when the current one still works.
     pub async fn fetch(&self, config: &Config) -> Result<Token, TokenError> {
         let request = config.direct_request().map_err(|error| match error {
             OAuthError::NeedsLogin => login_needed(config),
@@ -238,7 +238,7 @@ impl Desk {
         };
         if matches!(want, Want::Usable) && old.is_fresh(config.uses_id_token, now()) {
             let text = format!(
-                "chưa làm mới được token nên dùng tạm token sắp hết hạn: {}",
+                "could not refresh the token, so the expiring one is still used: {}",
                 error.reason()
             );
             self.warn(text);
@@ -246,8 +246,8 @@ impl Desk {
         }
         if config.grant.needs_person() {
             let what = match want {
-                Want::Usable => "token đã hết hạn và không làm mới được",
-                Want::OtherThan(_) => "không làm mới được token",
+                Want::Usable => "the token has expired and cannot be refreshed",
+                Want::OtherThan(_) => "could not refresh the token",
             };
             return Err(TokenError::LoginNeeded(format!(
                 "{what} ({})",
@@ -269,7 +269,7 @@ pub(super) fn is_enough(config: &Config, want: &Want, token: &Token) -> bool {
         Want::OtherThan(refused) => token.value(uses_id).is_some_and(|value| value != refused),
         Want::Usable if !config.auto_refresh => true,
         Want::Usable => {
-            // Không làm mới được thì dùng tới lúc hết hạn hẳn.
+            // When it cannot be refreshed, use it until it really expires.
             let is_last = config.grant.needs_person() && token.refresh.is_none();
             let margin = if is_last { 0 } else { MARGIN };
             token.is_fresh(uses_id, now() + margin)
@@ -286,6 +286,6 @@ pub(super) fn login_needed(config: &Config) -> TokenError {
         Grant::Password | Grant::ClientCredentials => "OAuth 2.0",
     };
     TokenError::LoginNeeded(format!(
-        "kiểu {name} phải đăng nhập trên trình duyệt trước khi gửi"
+        "{name} auth needs you to sign in with the browser before sending"
     ))
 }

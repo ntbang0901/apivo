@@ -4,12 +4,12 @@ use s1post_model::{Extra, Param, RequestDef, UrlDef};
 use s1post_script::{CookieView, ResponseView, SendReply};
 use serde_json::Value;
 
-/// Response như script nhìn thấy.
+/// The response as scripts see it.
 pub(crate) fn response(exchange: &Exchange) -> ResponseView {
     let response = exchange.response();
     ResponseView {
         status: response.status,
-        // Để rỗng khi server không gửi: phía JavaScript có bảng tên riêng của Postman.
+        // Empty when the server sent none: the JavaScript side has its own table of names.
         reason: response.reason.clone(),
         headers: response.headers.clone(),
         body: response.body.clone(),
@@ -18,7 +18,7 @@ pub(crate) fn response(exchange: &Exchange) -> ResponseView {
     }
 }
 
-/// Phần chữ của dòng trạng thái. HTTP/2 không gửi phần này nên lấy tên chuẩn của mã.
+/// The text of the status line. HTTP/2 sends none, so the standard name of the code is used.
 pub fn status_text(response: &Response) -> &str {
     match response.reason.as_str() {
         "" => reason_phrase(response.status),
@@ -55,12 +55,12 @@ pub(crate) fn reply(exchange: &Exchange, cookies: Vec<Cookie>) -> SendReply {
     }
 }
 
-/// Request đã gửi như script `test` nhìn thấy: URL đúng như trên dây, header người dùng gõ đứng
-/// trước, header tự thêm đứng sau và có dấu `system`.
+/// The sent request as a `test` script sees it: URL as on the wire, typed headers first, generated
+/// headers after them marked `system`.
 pub(crate) fn request(def: &RequestDef, sent: Option<(&WireUrl, &Headers)>) -> Value {
     let mut def = def.clone();
     for header in &mut def.headers {
-        // Header không có giá trị đi ra dây là chuỗi rỗng, nên script cũng thấy chuỗi rỗng.
+        // A header without value goes on the wire as an empty string, so scripts see an empty string.
         header.value.get_or_insert_default();
     }
     let Some((url, sent)) = sent else {

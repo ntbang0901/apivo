@@ -21,26 +21,26 @@ use crate::{
     vault::{Taken, VAULT_PREFIX},
 };
 
-/// Biến môi trường của hệ điều hành dùng dạng `{{env:TÊN}}`.
+/// Operating system environment variables are written `{{env:NAME}}`.
 const ENV_PREFIX: &str = "env:";
 
-/// Tra biến cho một request: két, các phạm vi của Postman, rồi tới `env:`, biến động và biểu thức.
+/// Looks up variables for one request: vault, collection scopes, then `env:`, dynamic variables and expressions.
 pub(crate) struct Variables<'a> {
     pub scopes: &'a Scopes,
     pub environment: &'a HashMap<String, String>,
     pub files: &'a FileAccess,
     pub answers: &'a HashMap<String, String>,
-    /// Response đã lấy về, hoặc vì sao không lấy được.
+    /// Responses already fetched, or why not.
     pub responses: &'a HashMap<ResponseRef, Result<String, String>>,
-    /// Những mục đã hỏi két. `None` khi lần chạy này không có két.
+    /// Items asked of the vault. `None` when the run has no vault.
     pub vault: Option<&'a Taken>,
-    /// Tên dataset, nguồn và view, tra sau mọi biến.
+    /// Dataset, source and view names, looked up after every variable.
     pub names: &'a HashMap<String, String>,
-    /// Dùng giá trị điền sẵn của câu hỏi chưa ai trả lời.
+    /// Use the default of questions nobody answered.
     pub defaults: bool,
     pub found: RefCell<Found>,
     pub depth: Cell<usize>,
-    /// Biểu thức đang tính có đụng tới giá trị nào phải giấu.
+    /// Whether the expression being evaluated touched a value that must be hidden.
     pub touched: Cell<Touched>,
 }
 
@@ -81,12 +81,12 @@ impl Variables<'_> {
         Some(text(&found.value))
     }
 
-    /// `token` là cả đoạn chữ giữa hai cặp ngoặc có nhắc tới `name`.
+    /// `token` is the whole text between the braces that mentions `name`.
     fn plain(&self, token: &str, name: &str) -> Option<String> {
         if let (Some(taken), Some(item)) = (self.vault, name.strip_prefix(VAULT_PREFIX)) {
             let mut found = self.found.borrow_mut();
             match taken.get(item) {
-                // Mục trong két thắng biến trùng tên của collection, nên phải hỏi két trước.
+                // A vault item beats a collection variable of the same name, so ask the vault first.
                 None => {
                     found.items.push((token.to_owned(), item.to_owned()));
                     return None;
@@ -94,7 +94,7 @@ impl Variables<'_> {
                 Some(Some(secret)) => {
                     found.given.insert(item.to_owned());
                     self.touch(Touched::VAULT);
-                    // Bí mật là chữ nguyên: mật khẩu có `{{` vẫn phải tới nơi y như người dùng gõ.
+                    // Secrets are literal: a password containing `{{` must arrive exactly as typed.
                     let value = escape::escape(&secret.value);
                     found.escaped |= value.len() > secret.value.len();
                     return Some(value);
@@ -147,7 +147,7 @@ impl Variables<'_> {
         }
     }
 
-    /// Những mục trong két mà `part` (chưa thay biến) dùng tới, kể cả qua biến khác và qua hàm.
+    /// Vault items that `part` (not substituted) uses, through other variables and functions too.
     pub fn items_in(&self, part: &RequestDef) -> BTreeSet<String> {
         self.found.borrow_mut().given.clear();
         part.resolve(self, &mut vec![]);

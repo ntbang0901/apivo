@@ -1,4 +1,4 @@
-//! Hàm, câu hỏi, file và response của request khác dùng được ngay trong `{{…}}`.
+//! Functions, questions, files and responses of other requests work right inside `{{…}}`.
 
 mod support;
 
@@ -104,17 +104,14 @@ async fn a_broken_expression_stops_the_request_and_says_why() {
     for (text, reason) in [
         ("{{tên | sha265}}", "không có hàm tên sha265"),
         ("{{tên | unbase64}}", "không phải Base64"),
-        ("{{$file('./không-có.txt')}}", "không có file này"),
+        ("{{$file('./không-có.txt')}}", "no such file"),
         ("{{$file('/etc/hosts')}}", "/etc/hosts"),
-        ("{{vòng | hex}}", "trỏ vòng"),
+        ("{{vòng | hex}}", "refers back to itself"),
         (
             "{{$response('Không có', '$.a')}}",
-            "chưa có response nào của Không có",
+            "there is no response of Không có yet",
         ),
-        (
-            "{{$response('Không có', '$.a', 'auto')}}",
-            "không có request nào tên",
-        ),
+        ("{{$response('Không có', '$.a', 'auto')}}", "is named"),
     ] {
         let item = with_header(get("A", "/"), text);
         let options = setting(
@@ -130,7 +127,7 @@ async fn a_broken_expression_stops_the_request_and_says_why() {
     }
     assert_eq!(server.trail(), "");
 
-    // Phần không được gửi thì không cản ai.
+    // A part that is not sent blocks nothing.
     let mut item = with_header(get("A", "/ok"), "{{tên | sha265}}");
     item["request"]["header"][0]["disabled"] = true.into();
     run(&server, collection(&[item])).await;
@@ -145,7 +142,7 @@ async fn a_missing_variable_inside_an_expression_is_reported_by_its_own_name() {
     let ran = run_with(config(), collection(&[item]), options).await;
     assert_eq!(
         ran.warnings(),
-        ["biến chưa khai báo: lạ, sâu", "chưa trả lời: Mã OTP"]
+        ["undeclared variables: lạ, sâu", "unanswered: Mã OTP"]
     );
     assert_eq!(server.requests().len(), 1);
 }
@@ -213,10 +210,10 @@ async fn answers_fill_the_questions() {
     assert_eq!(ran.warnings(), Vec::<&str>::new());
     assert_eq!(sent(&server), ["123456 SG 7 YWJj 123456!"]);
 
-    // Xem trước thì không tự điền giá trị có sẵn: người dùng còn chưa xác nhận nó.
+    // A preview does not fill in defaults: the user has not confirmed them.
     options.preview = true;
     let ran = run_with(config(), collection(&[item]), options).await;
-    assert_eq!(ran.warnings(), ["chưa trả lời: Trang"]);
+    assert_eq!(ran.warnings(), ["unanswered: Trang"]);
 }
 
 #[tokio::test]
@@ -278,7 +275,7 @@ async fn a_response_from_the_same_run_is_used_as_is() {
     assert_eq!(sent(&server)[1], "t1 9007199254740993 a 2 [\"a\",\"b\"]");
     let last = ran.reports()[2].error().unwrap();
     assert!(
-        last.contains("response của Đăng nhập (mã 200) không có gì ở $.lạ"),
+        last.contains("the response of Đăng nhập (status 200) has nothing at $.lạ"),
         "{last}"
     );
 }
@@ -306,7 +303,7 @@ async fn the_other_request_is_sent_first_when_allowed() {
     let mut chosen = options(&server);
     chosen.selection = Selection::Only(vec!["B".into(), "C".into()]);
     let ran = run_with(config(), collection(&items), chosen.clone()).await;
-    assert_eq!(server.trail(), "/login /b /c", "một lần đăng nhập là đủ");
+    assert_eq!(server.trail(), "/login /b /c", "one sign-in is enough");
     assert_eq!(sent(&server)[1], "t1 9007199254740993 rồi");
     assert_eq!(ran.tests(), ["+có token"]);
     let sources: Vec<Source> = ran
@@ -322,9 +319,9 @@ async fn the_other_request_is_sent_first_when_allowed() {
 
     chosen.preview = true;
     let ran = run_with(config(), collection(&items), chosen).await;
-    assert_eq!(server.requests().len(), 3, "xem trước không gửi gì");
+    assert_eq!(server.requests().len(), 3, "a preview sends nothing");
     assert!(
-        ran.warnings()[0].contains("sẽ gửi Đăng nhập trước"),
+        ran.warnings()[0].contains("sends Đăng nhập first"),
         "{:?}",
         ran.warnings()
     );
@@ -342,14 +339,11 @@ async fn requests_waiting_for_each_other_stop_with_a_reason() {
     assert_eq!(server.trail(), "");
     for report in ran.reports() {
         let reason = report.error().unwrap();
-        assert!(
-            reason.contains("không request nào gửi được trước"),
-            "{reason}"
-        );
+        assert!(reason.contains("neither can be sent first"), "{reason}");
     }
 }
 
-/// Mỗi tầng chờ nhau tốn thêm ngăn xếp, mà tràn ngăn xếp thì cả app tắt theo.
+/// Each level of waiting costs stack, and overflowing it takes down the app.
 #[tokio::test]
 async fn a_long_chain_of_requests_stops_before_it_can_crash() {
     let chain = |length: usize| -> Vec<Value> {
@@ -376,7 +370,7 @@ async fn a_long_chain_of_requests_stops_before_it_can_crash() {
         assert_eq!(server.requests().len(), if is_sent { length } else { 0 });
         if !is_sent {
             assert!(
-                error(&ran).contains("chờ nhau quá 10 tầng"),
+                error(&ran).contains("waiting on each other more than 10 levels"),
                 "{}",
                 error(&ran)
             );
@@ -402,11 +396,11 @@ async fn a_failed_login_explains_itself() {
     options.selection = Selection::Only(vec!["B".into()]);
     let ran = run_with(config(), collection(&items), options).await;
     let reason = error(&ran);
-    assert!(reason.contains("mã 401"), "{reason}");
+    assert!(reason.contains("status 401"), "{reason}");
     assert_eq!(server.trail(), "/login");
 }
 
-/// Một collection khác, gửi thật tới cùng server.
+/// Another collection, really sent to the same server.
 #[derive(Debug)]
 struct Elsewhere {
     options: RunOptions,
@@ -452,7 +446,11 @@ async fn older_answers_come_from_outside_the_run() {
     assert_eq!(server.trail(), "/khac /");
     assert!(sent(&server)[1].ends_with(" m%E1%BB%9Bi%20t%E1%BB%AB%20Kho%20kh%C3%A1c"));
     let asked = elsewhere.asked.lock().unwrap();
-    assert_eq!(asked[0].waiting, ["ngoài", "a"], "phải biết ai đang chờ");
+    assert_eq!(
+        asked[0].waiting,
+        ["ngoài", "a"],
+        "it must know who is waiting"
+    );
     assert!(!asked[0].for_token);
 }
 
@@ -479,7 +477,7 @@ async fn two_requests_with_one_name_are_told_apart_by_id() {
     assert_eq!(sent(&server)[2], "6de1bb9974");
     let reason = ran.reports()[3].error().unwrap();
     assert!(
-        reason.contains("có nhiều request tên \"Trùng\""),
+        reason.contains("several requests are named \"Trùng\""),
         "{reason}"
     );
 }

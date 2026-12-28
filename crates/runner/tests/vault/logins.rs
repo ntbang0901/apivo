@@ -1,4 +1,4 @@
-//! Bí mật dùng để xin token chỉ tới nơi cấp token, và không nằm lại ở kho token.
+//! Secrets used to get tokens only reach the token provider, and do not stay in the token store.
 
 use std::sync::{Arc, Mutex};
 
@@ -13,7 +13,7 @@ use crate::{
     support::{Ran, collection, config, get, item, options, run_with},
 };
 
-/// Xin token ở `localhost`, còn API thì ở `127.0.0.1`.
+/// The token comes from `localhost`, the API is on `127.0.0.1`.
 fn signed_in(server: &Server, extra: &Value) -> Value {
     let mut params = json!({
         "grant_type": "client_credentials", "accessTokenUrl": elsewhere(server, "/token"),
@@ -32,7 +32,7 @@ fn token(value: &str) -> Reply {
     Reply::json(&json!({"access_token": value, "token_type": "bearer", "expires_in": 3600}))
 }
 
-/// Giữ lại những gì được giao cho kho token.
+/// Keeps what was handed to the token store.
 #[derive(Clone, Default)]
 struct Shelf(Arc<Mutex<Vec<TokenInfo>>>);
 
@@ -68,7 +68,7 @@ async fn run(server: &Server, vault: &Arc<FakeVault>, shelf: &Shelf, request: Va
     .await
 }
 
-/// Cách lấy token của một request, như khi nó nằm trong kho.
+/// A request's way of getting a token, as when stored.
 fn saved(request: &Value) -> Config {
     let all = Collection::from_value(&collection(&[item("A", request.clone(), json!([]))]));
     let Some(Node::Item(item)) = all.unwrap().nodes.into_iter().next() else {
@@ -115,9 +115,9 @@ async fn a_client_secret_does_not_reach_a_login_server_that_is_not_listed() {
     let server = Server::start();
     let host = elsewhere(&server, "").replace("http://", "");
     let refused = format!(
-        "không lấy được token: \"khóa app\" trong két không được phép gửi tới {host}, nên request chưa được gửi"
+        "could not get a token: \"khóa app\" from the vault may not be sent to {host}, so the request was not sent"
     );
-    // Giá trị ba chữ hay đã qua một hàm thì tìm theo chữ không ra.
+    // A three-character or function-transformed value cannot be found by text.
     for (value, secret) in [
         (VALUE, "{{vault:khóa app}}"),
         ("abc", "{{vault:khóa app}}"),
@@ -166,7 +166,7 @@ async fn a_saved_login_names_the_item_instead_of_its_value() {
     assert_eq!(config.client_secret.as_deref(), Some("{{vault:khóa app}}"));
     assert_eq!(config.scope.as_deref(), Some("đọc {{vault:nơi nhận}}"));
 
-    // Đổi bí mật trong két thì lần làm mới sau dùng ngay giá trị mới.
+    // After the secret changes in the vault, the next refresh uses the new value.
     vault.put("khóa app", " đã-đổi ", &["127.0.0.1"]);
     let mut desk = desk(&server);
     let config = desk.refill(config, &*vault).await.unwrap();
@@ -174,7 +174,7 @@ async fn a_saved_login_names_the_item_instead_of_its_value() {
     assert_eq!(config.scope.as_deref(), Some("đọc api-riêng"));
     let refused = desk.fetch(&config).await.unwrap_err().to_string();
     assert!(
-        refused.contains("không được phép gửi tới localhost"),
+        refused.contains("may not be sent to localhost"),
         "{refused}"
     );
 }
@@ -202,7 +202,7 @@ async fn an_item_that_is_gone_is_named_when_refreshing() {
     let refused = desk(&server).refill(config, &FakeVault::default()).await;
     assert_eq!(
         refused.unwrap_err().to_string(),
-        "không lấy được token: két không có mục dùng được cho: vault:khóa app"
+        "could not get a token: the vault has no usable item for: vault:khóa app"
     );
 }
 
@@ -241,7 +241,7 @@ async fn a_locked_vault_stops_the_login() {
     });
     let request = signed_in(&server, &json!({}));
     let ran = run(&server, &vault, &Shelf::default(), request).await;
-    assert_eq!(failure(&ran), "két đang khóa");
+    assert_eq!(failure(&ran), "the vault is locked");
     assert_eq!(server.trail(), "");
 }
 
@@ -254,10 +254,10 @@ async fn the_page_opened_in_a_browser_is_checked_too() {
     let mut desk = desk(&server);
     desk.refill(saved(&config), &vault).await.unwrap();
     let page = |host: &str| format!("https://{host}/login?client_id=app-ri%C3%AAng&state=x");
-    // Client secret không nằm trong địa chỉ này, nên danh sách máy của nó không cản gì.
+    // The client secret is not in this address, so its host list blocks nothing.
     desk.check_page(&page("dang-nhap.vi-du.vn")).unwrap();
     assert_eq!(
         desk.check_page(&page("vi-du.vn")).unwrap_err().to_string(),
-        "không lấy được token: \"tên app\" trong két không được phép gửi tới vi-du.vn, nên trang đăng nhập chưa được mở"
+        "could not get a token: \"tên app\" from the vault may not be sent to vi-du.vn, so the sign-in page was not opened"
     );
 }

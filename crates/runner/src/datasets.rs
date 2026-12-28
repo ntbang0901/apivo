@@ -1,4 +1,4 @@
-//! `pm.datasets`: nơi gọi đưa dataset vào, engine chỉ chuyển lời gọi của script tới đó.
+//! `pm.datasets`: the host supplies datasets; the engine only forwards the script's calls.
 
 use std::fmt;
 
@@ -8,23 +8,23 @@ use serde_json::Value;
 
 #[async_trait]
 pub trait Datasets: fmt::Debug + Send + Sync {
-    /// Chạy một câu và giữ kết quả để script đọc từng phần.
+    /// Runs one query and keeps the result for the script to read in parts.
     async fn open(&self, query: DatasetQuery) -> Opened;
 
-    /// Phần dòng kế tiếp. Lỗi là câu nói cho người dùng.
+    /// The next batch of rows. The error is a sentence for the user.
     async fn next(&self, cursor: u32) -> Result<Batch, String>;
 
-    /// Script không đọc tiếp nữa.
+    /// The script stopped reading.
     fn close(&self, cursor: u32);
 }
 
-/// Câu đã hỏi, kể cả khi hỏng.
+/// A query that was asked, including a failed one.
 #[derive(Debug)]
 pub struct Opened {
-    /// Tên dataset tìm được, không tìm được thì là chữ script đã đưa.
+    /// Name of the dataset found, or what the script passed when none was.
     pub dataset: String,
     pub source: Option<String>,
-    /// Chữ SQL như đã viết, chưa thay gì.
+    /// The SQL as written, nothing substituted.
     pub sql: String,
     pub result: Result<Cursor, String>,
 }
@@ -33,14 +33,14 @@ pub struct Opened {
 pub struct Cursor {
     pub id: u32,
     pub columns: Vec<String>,
-    /// Số dòng của cả kết quả.
+    /// Row count of the whole result.
     pub rows: u64,
     pub first: Batch,
 }
 
 #[derive(Debug)]
 pub struct Batch {
-    /// Mỗi dòng là một object theo tên cột.
+    /// One object per row, keyed by column name.
     pub rows: Vec<Value>,
     pub done: bool,
 }

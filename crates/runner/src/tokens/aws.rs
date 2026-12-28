@@ -1,4 +1,4 @@
-//! Lấy khóa AWS từ profile trên máy, kể cả profile phải đăng nhập SSO.
+//! Gets AWS keys from local profiles, SSO profiles included.
 
 use std::sync::Arc;
 
@@ -16,10 +16,10 @@ use crate::event::{Event, Reveal};
 
 pub const KIND: &str = "awsv4";
 
-/// Phiên SSO đang có của một cổng.
+/// The current SSO session of one portal.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CliSession {
-    /// Mili giây từ 1970.
+    /// Unix milliseconds.
     pub expires_at: i64,
     access: String,
 }
@@ -53,8 +53,8 @@ fn portal(sso: &AwsSso) -> AwsPortal {
     }
 }
 
-/// Tên profile khi xác thực này lấy khóa từ `~/.aws`. Ô để trống nghĩa là profile mặc định, như ở
-/// AWS CLI, chứ không phải khóa gõ tay còn sót lại bên cạnh.
+/// The profile name when this auth takes keys from `~/.aws`. An empty field means the default profile, as
+/// in the AWS CLI, not leftover hand-typed keys beside it.
 pub fn aws_profile_of(auth: &Auth) -> Option<String> {
     let name = auth.text("profile").filter(|_| auth.kind == KIND)?;
     let name = name.trim();
@@ -62,7 +62,7 @@ pub fn aws_profile_of(auth: &Auth) -> Option<String> {
 }
 
 impl Desk {
-    /// Profile mà xác thực này chọn, hoặc profile chọn cho cả lần chạy khi khóa để trống.
+    /// The profile this auth picks, or the run-wide one when the keys are empty.
     pub fn aws_profile(&self, auth: &Auth) -> Option<String> {
         if auth.kind != KIND {
             return None;
@@ -76,23 +76,23 @@ impl Desk {
         for_all.filter(|_| own.is_some() || !is_typed()).or(own)
     }
 
-    /// Đọc profile trong `~/.aws`. Không gọi mạng.
+    /// Reads a profile from `~/.aws`. No network.
     pub fn aws_login(&self, profile: &str) -> Result<AwsLogin, TokenError> {
         let source = self.aws.as_ref().ok_or_else(|| {
-            TokenError::Keys("nơi đang chạy không đọc được thư mục ~/.aws".to_owned())
+            TokenError::Keys("the ~/.aws directory cannot be read here".to_owned())
         })?;
         load_aws_profile(&source.directory, profile)
             .map_err(|error| TokenError::Keys(error.to_string()))
     }
 
-    /// Phiên AWS CLI đã đăng nhập và còn hạn.
+    /// A session the AWS CLI signed in that is still valid.
     pub fn cli_session(&self, sso: &AwsSso) -> Option<CliSession> {
         let (access, until) = sso.cli_session(&self.aws.as_ref()?.directory)?;
         let expires_at = deadline(&Value::String(until), now())?;
         (expires_at > now() + MARGIN).then_some(CliSession { expires_at, access })
     }
 
-    /// Xin mã để người dùng xác nhận trên trình duyệt.
+    /// Requests a code for the user to confirm in the browser.
     pub async fn aws_device(
         &self,
         portal: &AwsPortal,
@@ -124,15 +124,15 @@ impl Desk {
         ))
     }
 
-    /// Làm mới phiên đang dùng. Ai cần cùng lúc thì chờ chung một lần làm mới.
+    /// Refreshes the current session. Concurrent callers share one refresh.
     pub async fn aws_renew(
         &self,
         info: TokenInfo,
         is_enough: impl Fn(&Token) -> bool + Send + 'static,
     ) -> Result<Token, TokenError> {
         let portal = info.portal.clone();
-        let portal = portal.ok_or_else(|| TokenError::failed("token này không phải của AWS"))?;
-        // Như ở `obtain`: hủy giữa chừng thì phiên mới vẫn phải được cất.
+        let portal = portal.ok_or_else(|| TokenError::failed("this token is not from AWS"))?;
+        // As in `obtain`: a cancel midway must still save the new session.
         let desk = self.clone();
         let renewing = tokio::spawn(async move {
             let tokens = desk.tokens.clone();
@@ -143,7 +143,7 @@ impl Desk {
         });
         renewing
             .await
-            .map_err(|_| TokenError::failed("việc làm mới bị ngắt"))?
+            .map_err(|_| TokenError::failed("the refresh was interrupted"))?
     }
 
     pub async fn aws_refresh(
@@ -162,7 +162,7 @@ impl Desk {
         Ok(token.renewed(renewed))
     }
 
-    /// Phiên còn dùng được: của app, làm mới nếu cần, rồi tới của AWS CLI.
+    /// A usable session: the app's, refreshed if needed, then the AWS CLI's.
     async fn aws_session(&self, sso: &AwsSso) -> Result<String, TokenError> {
         let info = TokenInfo::of_aws(sso);
         let is_enough = |token: &Token| token.is_fresh(false, now() + MARGIN);
@@ -183,7 +183,7 @@ impl Desk {
         }
     }
 
-    /// Khóa tạm của role, dùng lại cho tới khi gần hết hạn.
+    /// Temporary role keys, reused until near expiry.
     async fn aws_keys(&self, sso: &AwsSso) -> Result<AwsKeys, TokenError> {
         let session = self.aws_session(sso).await?;
         let place = self.tokens.role(&role_key(sso));
@@ -206,7 +206,7 @@ impl Desk {
         Ok(keys)
     }
 
-    /// Điền khóa của profile vào xác thực. `quiet` là không được gọi mạng, khi đó khóa chưa có thì trả
+    /// Fills the profile's keys into auth. With `quiet` no network is allowed, and missing keys give
     /// `None`.
     pub(super) async fn with_aws(
         &self,
@@ -240,7 +240,7 @@ impl Desk {
         let mut auth = auth
             .with("accessKey", keys.access_key)
             .with("secretKey", keys.secret_key);
-        // Token gõ tay thuộc về khóa khác.
+        // A hand-typed token belongs to other keys.
         auth.params.remove("sessionToken");
         if let Some(token) = keys.session_token {
             auth = auth.with("sessionToken", token);
@@ -266,7 +266,7 @@ fn role_key(sso: &AwsSso) -> String {
 
 fn no_session(sso: &AwsSso) -> TokenError {
     TokenError::LoginNeeded(format!(
-        "chưa đăng nhập AWS cho profile \"{}\", hoặc phiên đã hết hạn",
+        "not signed in to AWS for profile \"{}\", or the session has expired",
         sso.profile
     ))
 }

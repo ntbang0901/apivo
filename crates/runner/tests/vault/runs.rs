@@ -1,4 +1,4 @@
-//! Két khi nhiều phần của lần chạy cùng chạy một lúc, và khi chỉ chạy lại test.
+//! The vault when parts of a run execute at once, and when only tests are rerun.
 
 use s1post_core::Headers;
 use s1post_model::{Collection, Encoding, UrlDef};
@@ -43,8 +43,8 @@ async fn every_lap_takes_values_from_the_vault() {
     );
 }
 
-/// Script đã chép giá trị sang một biến thường. Nhóm chạy cùng lúc nhận biến đó thì cũng phải nhận luôn
-/// việc canh nó.
+/// The script copied the value into an ordinary variable. A concurrent group that receives the variable
+/// must receive the guard with it.
 #[tokio::test]
 async fn a_group_guards_what_was_read_before_it() {
     let server = Server::start();
@@ -68,7 +68,7 @@ async fn a_group_guards_what_was_read_before_it() {
     for report in &ran.reports()[1..] {
         let error = report.error().unwrap_or_default();
         assert!(
-            error.contains(&format!("không được phép gửi tới {host}")),
+            error.contains(&format!("may not be sent to {host}")),
             "{error}"
         );
     }
@@ -80,7 +80,7 @@ impl Listener for Deaf {
     fn on(&self, _: &Event) {}
 }
 
-/// Chạy lại test thì không gửi request, nên không có lý do gì mở két hay hỏi người dùng.
+/// Rerunning tests sends no request, so there is no reason to unlock the vault or ask the user.
 #[tokio::test]
 async fn testing_again_leaves_the_vault_alone() {
     let server = Server::start();

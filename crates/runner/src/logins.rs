@@ -5,10 +5,10 @@ use std::{
 
 use s1post_auth::DigestMemory;
 
-/// Nonce Digest đã nhận trong lần chạy, để request sau ký được ngay mà không phải gửi hai lần.
+/// Digest nonces received during the run, so later requests can sign without sending twice.
 ///
-/// Nhớ riêng cho từng nơi khai báo auth như Postman, và riêng cho từng server: đem nonce của server
-/// này ký cho server khác là đưa cho nó một chuỗi băm từ mật khẩu.
+/// Kept per place that declares the auth, and per server: signing another server's requests with this
+/// nonce would hand it a hash of the password.
 #[derive(Default)]
 pub(crate) struct Logins(Mutex<HashMap<(String, String), DigestMemory>>);
 

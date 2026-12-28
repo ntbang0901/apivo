@@ -1,4 +1,4 @@
-//! Thời điểm tính bằng mili giây từ 1970.
+//! Times in Unix milliseconds.
 
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -11,8 +11,8 @@ pub(crate) fn now() -> i64 {
     })
 }
 
-/// Hạn dùng server ghi trong response. Mỗi server ghi một kiểu: còn bao nhiêu giây, thời điểm tính bằng
-/// giây hay mili giây, hoặc ngày giờ dạng ISO.
+/// The expiry a server writes in its response. Each does it differently: seconds left, a time in seconds
+/// or milliseconds, or an ISO date.
 pub(super) fn deadline(value: &Value, now: i64) -> Option<i64> {
     let number = match value {
         Value::Number(number) => number.as_f64()?,
@@ -27,14 +27,14 @@ pub(super) fn deadline(value: &Value, now: i64) -> Option<i64> {
     }
     let number = number as i64;
     Some(match number {
-        // Không token nào sống tới 30 năm, còn thời điểm hiện nay thì đã quá mốc này từ năm 2001.
+        // No token lives 30 years, and current times passed this mark in 2001.
         ..1_000_000_000 => now.saturating_add(number * 1000),
         1_000_000_000..100_000_000_000 => number * 1000,
         _ => number,
     })
 }
 
-/// `2026-12-26T08:09:10.123+07:00`. Thiếu múi giờ thì coi là UTC.
+/// `2026-12-26T08:09:10.123+07:00`. No time zone means UTC.
 fn iso(text: &str) -> Option<i64> {
     let (date, time) = text.split_once(['T', 't', ' '])?;
     let mut date = date.splitn(3, '-').map(|part| part.parse::<i64>().ok());
@@ -68,7 +68,7 @@ fn iso(text: &str) -> Option<i64> {
         }
         _ => 0,
     };
-    // Số ngày từ 1970, với năm bắt đầu từ tháng 3 để ngày nhuận nằm cuối năm.
+    // Days since 1970, with years starting in March so the leap day falls at the end.
     let (y, m) = if month > 2 {
         (year, month - 3)
     } else {

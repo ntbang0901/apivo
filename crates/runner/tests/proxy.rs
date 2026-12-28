@@ -1,4 +1,4 @@
-//! Proxy riêng của collection hoặc folder thay cho cài đặt của app.
+//! The proxy of a collection or folder replaces the app's setting.
 
 mod support;
 
@@ -44,7 +44,7 @@ async fn run(collection: Value, options: RunOptions) -> Ran {
 fn not_sent(ran: &Ran) -> &str {
     match &ran.reports()[0].outcome {
         ItemOutcome::NotSent(reason) => reason,
-        other => panic!("lẽ ra không được gửi: {other:?}"),
+        other => panic!("should not have been sent: {other:?}"),
     }
 }
 

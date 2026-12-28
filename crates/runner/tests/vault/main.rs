@@ -1,4 +1,4 @@
-//! Giá trị trong két chỉ tới được những máy mà mục đó cho phép, dù đi bằng đường nào.
+//! Vault values only reach the hosts their item allows, whatever route they take.
 
 #[path = "../support/mod.rs"]
 mod support;
@@ -26,9 +26,9 @@ const VALUE: &str = "s3cr3t+/giá trị";
 struct FakeVault {
     items: Mutex<BTreeMap<String, VaultSecret>>,
     asked: Mutex<Vec<String>>,
-    /// Script không được phép đọc.
+    /// Scripts are not allowed to read.
     denies: bool,
-    /// Người dùng không chịu mở két.
+    /// The user refuses to unlock the vault.
     locked: bool,
 }
 
@@ -57,7 +57,7 @@ impl Vault for FakeVault {
     async fn secret(&self, name: &str) -> Result<Option<VaultSecret>, String> {
         self.asked.lock().unwrap().push(name.into());
         if self.locked {
-            return Err("két đang khóa".into());
+            return Err("the vault is locked".into());
         }
         Ok(self.items.lock().unwrap().get(name.trim()).cloned())
     }
@@ -69,7 +69,7 @@ impl Vault for FakeVault {
     ) -> Result<Option<VaultSecret>, String> {
         assert!(asker.source.contains("pm.vault"));
         if self.denies {
-            return Err("bạn đã từ chối".into());
+            return Err("you declined".into());
         }
         let mut items = self.items.lock().unwrap();
         Ok(match call {
@@ -100,7 +100,7 @@ async fn run(server: &Server, vault: &Arc<FakeVault>, items: &[Value]) -> Ran {
     run_with(config(), collection(items), options).await
 }
 
-/// `127.0.0.1` và `localhost` là cùng một server nhưng là hai máy khác tên.
+/// `127.0.0.1` and `localhost` are one server but two hosts by name.
 fn elsewhere(server: &Server, path: &str) -> String {
     server.url(path).replace("127.0.0.1", "localhost")
 }
@@ -136,7 +136,7 @@ async fn a_value_is_placed_in_every_part_of_a_request() {
     .await;
     assert_eq!(failure(&ran), "Answered");
     let sent = &server.requests()[0];
-    // Test server đọc header theo UTF-8 hay Latin-1 tùy chữ, nên so phần chữ thường.
+    // The test server decodes headers as UTF-8 or Latin-1 depending on the text, so compare the ASCII part.
     assert!(sent.header("X-Key").unwrap().starts_with("s3cr3t+/gi"));
     assert!(sent.target().contains("k=s3cr3t"));
     assert_eq!(sent.text(), "{\"k\": \"mã-thứ-hai\"}");
@@ -155,14 +155,14 @@ async fn a_value_is_not_sent_to_a_host_that_is_not_listed() {
         json!({"url": "{{base}}/a?k={{vault:token}}"}),
         json!({"method": "POST", "body": {"mode": "raw", "raw": "{{vault:token}}"}}),
         json!({"auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{vault:token}}"}]}}),
-        // Khóa ký không đi ra mạng, nhưng chữ ký của nó thì có.
+        // The signing key never goes on the network, but its signature does.
         json!({"auth": {"type": "awsv4", "awsv4": [
             {"key": "accessKey", "value": "a"}, {"key": "secretKey", "value": "{{vault:token}}"},
             {"key": "region", "value": "r"}, {"key": "service", "value": "s"},
         ]}}),
     ];
-    // Giá trị ba chữ thì tìm theo chữ không ra, phải nhớ nó nằm ở đâu, kể cả khi tên trong mẫu gõ thừa
-    // dấu cách.
+    // A three-character value cannot be found by text, so where it sits must be remembered, even when the
+    // name in the template has stray spaces.
     for (value, place) in [
         (VALUE, "{{vault:token}}"),
         ("abc", "{{vault:token}}"),
@@ -181,7 +181,7 @@ async fn a_value_is_not_sent_to_a_host_that_is_not_listed() {
             assert_eq!(
                 failure(&ran),
                 format!(
-                    "\"token\" trong két không được phép gửi tới {host}, nên request chưa được gửi"
+                    "\"token\" from the vault may not be sent to {host}, so the request was not sent"
                 )
             );
         }
@@ -212,7 +212,7 @@ async fn a_redirect_to_another_host_does_not_carry_the_value() {
         json!([]),
     )])
     .await;
-    // Đường dẫn có tham số nên không khớp bảng trả lời của server thử.
+    // The path has parameters, so it misses the test server's reply table.
     assert_eq!(failure(&ran), "Answered");
     let requests = server.requests();
     let first = &requests[0];
@@ -225,9 +225,9 @@ async fn a_redirect_to_another_host_does_not_carry_the_value() {
             assert_eq!(second.header(name), None, "{name}");
         }
         assert!(second.header("X-Other").is_some());
-        assert!(ran.warnings().join("\n").contains("không gửi kèm"));
+        assert!(ran.warnings().join("\n").contains("was not sent along"));
     } else {
-        panic!("server thử phải chuyển hướng: {:?}", ran.warnings());
+        panic!("the test server must redirect: {:?}", ran.warnings());
     }
 }
 
@@ -246,10 +246,10 @@ async fn a_body_or_an_address_with_the_value_stops_at_the_redirect() {
         &[item("A", post("{{vault:token}}"), json!([]))],
     )
     .await;
-    assert!(failure(&ran).starts_with("server chuyển hướng sang localhost:"));
+    assert!(failure(&ran).starts_with("the server redirected to localhost:"));
     assert_eq!(server.requests().len(), 1);
 
-    // Server được tin cậy chép lại giá trị vào Location.
+    // A trusted server copies the value into Location.
     let server = Server::start();
     server.reply(
         "/r",
@@ -267,7 +267,7 @@ async fn a_body_or_an_address_with_the_value_stops_at_the_redirect() {
         &[item("A", post("{{vault:token}}"), json!([]))],
     )
     .await;
-    assert!(failure(&ran).starts_with("server chuyển hướng sang localhost:"));
+    assert!(failure(&ran).starts_with("the server redirected to localhost:"));
     assert_eq!(server.requests().len(), 1);
 }
 
@@ -297,7 +297,7 @@ async fn a_script_cannot_send_the_value_elsewhere() {
         assert_eq!(server.requests().len(), sent + 1, "{what}");
         assert!(!server.trail().contains("/x"));
     }
-    // Biến mà script vừa chép giá trị sang cũng không mang nó đi được ở request sau.
+    // A variable a script copied the value into cannot carry it away in a later request either.
     let ran = run(
         &server,
         &vault,
@@ -318,7 +318,7 @@ async fn a_script_cannot_send_the_value_elsewhere() {
     )
     .await;
     let last = ran.reports()[1].error().unwrap();
-    assert!(last.contains("không được phép gửi tới"), "{last}");
+    assert!(last.contains("may not be sent to"), "{last}");
 }
 
 #[tokio::test]
@@ -380,7 +380,7 @@ async fn a_new_value_from_a_script_keeps_the_limits_of_the_item() {
         &[item("A", request, json!([before(script)]))],
     )
     .await;
-    assert!(failure(&ran).contains("không được phép gửi tới"));
+    assert!(failure(&ran).contains("may not be sent to"));
 }
 
 #[tokio::test]
@@ -410,7 +410,7 @@ async fn a_locked_vault_stops_only_requests_that_need_it() {
         ],
     )
     .await;
-    assert_eq!(failure(&ran), "két đang khóa");
+    assert_eq!(failure(&ran), "the vault is locked");
     assert_eq!(server.trail(), "/b");
 }
 
@@ -425,9 +425,12 @@ async fn a_missing_item_is_named() {
     )])
     .await;
     let warnings = ran.warnings().join("\n");
-    assert!(warnings.contains("biến chưa khai báo: khác"), "{warnings}");
     assert!(
-        warnings.contains("két không có mục dùng được cho: vault:lạ"),
+        warnings.contains("undeclared variables: khác"),
+        "{warnings}"
+    );
+    assert!(
+        warnings.contains("no usable vault item for: vault:lạ"),
         "{warnings}"
     );
 }

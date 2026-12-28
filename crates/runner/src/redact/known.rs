@@ -1,4 +1,4 @@
-//! Tìm những giá trị đã biết là bí mật, viết thẳng hay đã mã hóa.
+//! Finds values known to be secret, written plainly or encoded.
 
 use std::{
     borrow::Cow,
@@ -20,10 +20,10 @@ use super::{
     fragments::Fragments,
 };
 
-/// Ngắn hơn thì trùng với đoạn base64 bất kỳ quá dễ.
+/// Anything shorter matches random base64 too easily.
 const SHORTEST_BASE64: usize = 6;
 
-/// Những ký tự mà encodeURIComponent của JavaScript mã hóa.
+/// Characters JavaScript's encodeURIComponent encodes.
 const COMPONENT: &AsciiSet = &NON_ALPHANUMERIC
     .remove(b'-')
     .remove(b'_')
@@ -35,29 +35,29 @@ const COMPONENT: &AsciiSet = &NON_ALPHANUMERIC
     .remove(b'(')
     .remove(b')');
 
-/// Số byte dùng để loại nhanh những vị trí chắc chắn không phải bí mật.
+/// Bytes used to quickly rule out positions that cannot be a secret.
 const HEAD: usize = 4;
 
-/// Chỉ thêm, không bớt: token cũ vẫn dùng được sau khi script đã lấy token mới.
+/// Only adds: an old token still works after a script obtained a new one.
 #[derive(Clone, Debug, Default)]
 pub(super) struct Known {
     given: BTreeSet<String>,
-    /// Để so với chữ y nguyên.
+    /// Compared against the text as is.
     exact: Set,
-    /// Để so với chữ đã gỡ mã hóa. Bí mật cũng được gỡ như vậy, nên `%2f`, `%2F`, `\/` và `/` khớp
-    /// nhau.
+    /// Compared against decoded text. Secrets are decoded the same way, so `%2f`, `%2F`, `\/` and `/`
+    /// all match.
     plain: Set,
     fragments: Fragments,
 }
 
-/// Biết chắc tới đâu, để quyết định có che cả từng đoạn của bí mật không.
+/// How certain we are, which decides whether pieces of the secret are masked too.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Trust {
-    /// Người dùng nói đây là bí mật.
+    /// The user said it is secret.
     Sure,
-    /// Đoán theo tên của ô chứa nó.
+    /// Guessed from the field name.
     Guess,
-    /// Cả một object JSON: tên các ô trong đó không phải bí mật.
+    /// A whole JSON object: the field names in it are not secret.
     WholeOnly,
 }
 
@@ -72,7 +72,7 @@ struct Set {
 impl Known {
     pub fn add(&mut self, secret: &str, trust: Trust) {
         self.add_exact(secret, trust);
-        // Server và nhiều hàm bỏ khoảng trắng thừa ở hai đầu.
+        // Servers and many functions trim surrounding whitespace.
         self.add_exact(secret.trim(), trust);
     }
 
@@ -85,7 +85,7 @@ impl Known {
         }
         let quoted = Value::from(secret).to_string();
         self.exact.add(secret.into());
-        // Hai dạng này có thể đứng sát một dấu làm việc gỡ mã hóa hiểu sai, nên so thêm y nguyên.
+        // These two forms may touch a character that decoding would misread, so compare them as is too.
         self.exact.add(quoted[1..quoted.len() - 1].into());
         let percent = utf8_percent_encode(secret, NON_ALPHANUMERIC).to_string();
         self.exact.add(percent.into());
@@ -98,12 +98,12 @@ impl Known {
         self.plain.add(plain);
     }
 
-    /// Nhớ thêm dạng base64, kể cả khi bí mật nằm giữa một chữ dài hơn như `tên:mật-khẩu`. Lúc đó nó
-    /// rơi vào một trong ba cách xếp byte, và chỉ những ký tự do riêng nó quyết định là so được.
+    /// Also remembers the base64 form, even when the secret sits inside longer text like `name:password`.
+    /// It then falls in one of three byte alignments, and only characters it alone determines compare.
     pub fn add_base64(&mut self, secret: &str) {
         self.add_packed(secret);
-        // Chuẩn OAuth 2 đòi mã hóa mật khẩu như một ô của form rồi mới đặt vào Basic, và script thì hay
-        // dùng encodeURIComponent cho việc đó.
+        // OAuth 2 asks to form-encode the password before putting it in Basic, and scripts often use
+        // encodeURIComponent for that.
         let form = form_urlencoded::byte_serialize(secret.as_bytes()).collect::<String>();
         let component = utf8_percent_encode(secret, COMPONENT).to_string();
         for encoded in BTreeSet::from([form, component]) {
@@ -148,9 +148,9 @@ impl Known {
         !self.exact.find(bytes, as_is).is_empty()
     }
 
-    /// Số byte ở cuối `text` có thể là phần đầu của một giá trị đã biết mà phần sau chưa tới.
+    /// Trailing bytes of `text` that may start a known value whose rest has not arrived.
     pub fn unfinished(&self, text: &str) -> usize {
-        // Một ký tự viết dạng `\u0026` dài gấp sáu.
+        // A character written as `\u0026` is six times longer.
         let longest = self.exact.longest.max(self.plain.longest.saturating_mul(6));
         let text = text.as_bytes();
         let start = (text.len().saturating_sub(longest)..text.len()).find(|at| {
@@ -172,7 +172,7 @@ impl Set {
         self.values.insert(value);
     }
 
-    /// `read` đọc một ký tự ở vị trí đã cho, có thể đang mã hóa, rồi trả về vị trí ngay sau nó.
+    /// `read` reads one possibly encoded character at a position and returns the position after it.
     fn find(
         &self,
         text: &[u8],
@@ -206,8 +206,8 @@ impl Set {
         found
     }
 
-    /// Phần chữ từ `at` tới hết là phần đầu của một bí mật. `is_cut` cho biết ký tự ở vị trí đó có thể
-    /// còn thiếu, nên chưa đọc được.
+    /// The text from `at` to the end starts a secret. `is_cut` says the character there may be incomplete
+    /// and cannot be read yet.
     fn may_start(
         &self,
         text: &[u8],
@@ -234,7 +234,7 @@ impl Set {
         longer.next().is_some_and(|value| value.starts_with(&key))
     }
 
-    /// Độ dài của bí mật dài nhất nằm ở đầu `key` cộng phần chữ từ `at`.
+    /// Length of the longest secret at the start of `key` plus the text from `at`.
     fn match_at(
         &self,
         text: &[u8],
@@ -248,7 +248,7 @@ impl Set {
         if !self.heads.contains(key.first_chunk::<HEAD>()?) {
             return None;
         }
-        // Nhiều token mở đầu giống nhau, nên trùng phần đầu chưa đủ để đọc dài bằng bí mật dài nhất.
+        // Many tokens start alike, so a shared prefix is not enough to read as far as the longest secret.
         let mut checked_at = 32;
         while key.len() < self.longest && at < text.len() {
             if key.len() >= checked_at {
@@ -261,8 +261,8 @@ impl Set {
             }
             at = read(text, at, key);
         }
-        // Giá trị đứng ngay trước `key` trong danh sách đã xếp hoặc là phần đầu của `key`, hoặc cho
-        // biết phần đầu chung dài tới đâu, và chỉ còn phải tìm trong phần đó.
+        // The value right before `key` in the sorted list is either a prefix of `key` or shows how long
+        // the common prefix is, leaving only that part to search.
         let mut key = key.as_slice();
         loop {
             let near = self
@@ -281,10 +281,10 @@ impl Set {
     }
 }
 
-/// Ký tự mã hóa ở `at` có thể còn thiếu phần sau, vì chữ dừng ngay trong nó. Nhận dư chỉ làm chữ ra
-/// chậm hơn vài ký tự.
+/// Whether an encoded character at `at` may be incomplete because the text stops inside it. Taking too
+/// much only delays output by a few characters.
 fn may_be_cut(text: &[u8], at: usize) -> bool {
-    /// Dài nhất là một cặp `\ud83d\ude00`.
+    /// The longest is a `\ud83d\ude00` pair.
     const LONGEST: usize = 12;
     let rest = &text[at..];
     let is_part = |byte: &u8| byte.is_ascii_alphanumeric() || b"%\\&#;".contains(byte);
@@ -296,7 +296,7 @@ fn as_is(text: &[u8], at: usize, out: &mut Vec<u8>) -> usize {
     at + 1
 }
 
-/// Đọc một ký tự, gỡ các kiểu mã hóa hay gặp: phần trăm, form, JSON, HTML, kể cả khi mã hóa nhiều lần.
+/// Reads one character, removing common encodings: percent, form, JSON, HTML, even applied repeatedly.
 fn decode(text: &[u8], at: usize, out: &mut Vec<u8>) -> usize {
     let decoded = match text[at] {
         b'%' => percent(text, at + 1),
@@ -306,12 +306,12 @@ fn decode(text: &[u8], at: usize, out: &mut Vec<u8>) -> usize {
         _ => None,
     };
     match decoded {
-        // Form viết dấu cách thành "+", nên coi hai dấu này là một.
+        // Forms write a space as "+", so treat both as one.
         Some(('+', end)) => {
             out.push(b' ');
             end
         }
-        // Một byte của `%C3%A9` chưa đủ thành một chữ.
+        // One byte of `%C3%A9` is not yet a character.
         Some((c, end)) if text[at] == b'%' => {
             out.push(c as u8);
             end
@@ -356,7 +356,7 @@ fn backslash(text: &[u8], mut at: usize) -> Option<(char, usize)> {
     Some((c, at + 1))
 }
 
-/// Bốn chữ số sau `\u`. Chữ ngoài bảng cơ bản được viết thành hai nửa.
+/// The four digits after `\u`. Characters outside the basic plane are written as two halves.
 fn unicode(text: &[u8], at: usize) -> Option<(char, usize)> {
     let unit = hex(text, at, 4)?;
     if let Some(c) = char::from_u32(unit) {

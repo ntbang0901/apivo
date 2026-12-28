@@ -4,7 +4,7 @@ use std::{
     time::{Duration, SystemTime},
 };
 
-use s1post_core::{Auth, Exchange, Hop, Request, Scopes, Variable};
+use s1post_core::{Auth, Exchange, Hop, Request, Scopes, Variable, plural};
 use s1post_http::{ProxyOverride, SendError};
 use s1post_model::RequestDef;
 use s1post_script::{LogLevel, Phase, ScriptError, TestResult, TestStatus, Visualizer};
@@ -12,41 +12,41 @@ use serde_json::Value;
 
 use crate::{follow::Follower, plan::ItemInfo, vault::LoginSecrets};
 
-/// Nơi nhận sự kiện: dòng lệnh, báo cáo, giao diện. Hàm này chạy ngay giữa lần chạy nên phải nhanh.
+/// Receives events: CLI, reports, UI. Called in the middle of the run, so it must be fast.
 pub trait Listener: Send + Sync {
     fn on(&self, event: &Event);
 
-    /// Như [`Listener::on`], kèm chỗ phát ra sự kiện. Khi nhiều request chạy cùng lúc thì sự kiện của chúng
-    /// xen vào nhau, và chỉ `lane` cho biết cái nào đi với cái nào.
+    /// Like [`Listener::on`], with where the event came from. With concurrent requests their events
+    /// interleave, and only `lane` tells them apart.
     fn on_lane(&self, _lane: Lane, event: &Event) {
         self.on(event);
     }
 
-    /// Những giá trị có thể là bí mật, báo trước khi chúng kịp xuất hiện trong một sự kiện.
+    /// Values that may be secret, reported before they can appear in an event.
     fn reveal(&self, _found: Reveal<'_>) {}
 
-    /// Nơi nhận dần response của chính request trong collection, khi muốn xem nó trước khi nhận xong.
+    /// Receives the response of a collection request as it arrives, to view it before it completes.
     fn follower(&self) -> Option<Arc<dyn Follower>> {
         None
     }
 }
 
-/// Chỗ phát ra một sự kiện. Trong một chỗ, các request nối đuôi nhau chứ không chạy cùng lúc.
+/// Where an event came from. Within one lane requests run one after another.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct Lane {
     pub iteration: u32,
-    /// Vị trí của request đang chạy cùng lúc với request khác trong cùng vòng.
+    /// Position of a request running concurrently with others in the same iteration.
     pub beside: Option<usize>,
 }
 
 #[derive(Clone, Copy, Debug)]
 pub enum Reveal<'a> {
     Scopes(&'a Scopes),
-    /// Biến mà script vừa đặt.
+    /// A variable a script just set.
     Variable(&'a Variable),
-    /// Thông tin đăng nhập đã thay biến.
+    /// Credentials after substitution.
     Login(&'a Auth),
-    /// Giá trị vừa lấy ra khỏi két.
+    /// A value just taken from the vault.
     Secret(&'a str),
 }
 
@@ -55,7 +55,7 @@ pub enum Event {
     RunStarted {
         collection: String,
         iterations: u32,
-        /// Số request mỗi vòng, chưa tính `setNextRequest`.
+        /// Requests per iteration, not counting `setNextRequest`.
         requests: usize,
     },
     IterationStarted {
@@ -72,17 +72,17 @@ pub enum Event {
         level: LogLevel,
         values: Vec<Value>,
     },
-    /// Một câu mà script hỏi dataset.
+    /// A query a script sent to a dataset.
     Query {
         item: Arc<ItemInfo>,
         query: Arc<QueryReport>,
     },
-    /// Lời nhắc của engine, ví dụ biến chưa khai báo.
+    /// A note from the engine, such as an undeclared variable.
     Warning {
         item: Option<Arc<ItemInfo>>,
         text: String,
     },
-    /// Mọi lượt đi ra mạng, kể cả request do script gửi.
+    /// Every exchange on the network, including requests sent by scripts.
     Traffic {
         item: Arc<ItemInfo>,
         source: Source,
@@ -93,7 +93,7 @@ pub enum Event {
         phase: Phase,
         result: TestResult,
     },
-    /// Lần thử này hỏng và sẽ được làm lại. Kết quả của nó không tính vào báo cáo.
+    /// This attempt failed and will be retried. Its result does not count in reports.
     ItemRetried(Arc<ItemReport>),
     ItemFinished(Arc<ItemReport>),
     IterationFinished {
@@ -105,28 +105,28 @@ pub enum Event {
 pub struct QueryReport {
     pub dataset: String,
     pub source: Option<String>,
-    /// Như đã viết, chưa thay gì.
+    /// As written, nothing substituted.
     pub sql: String,
-    /// `None` khi câu hỏng.
+    /// `None` when the query failed.
     pub rows: Option<u64>,
     pub elapsed: Duration,
     pub error: Option<String>,
 }
 
-/// Một dòng cho nơi chỉ in được chữ.
+/// One line, for places that can only print text.
 impl fmt::Display for QueryReport {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "{}: {}", self.dataset, self.sql)?;
         match (&self.error, self.rows) {
             (Some(error), _) => write!(f, " → {error}"),
-            (None, rows) => write!(f, " → {} dòng", rows.unwrap_or_default()),
+            (None, rows) => write!(f, " → {}", plural(rows.unwrap_or_default(), "row")),
         }
     }
 }
 
 pub type Delivery = Result<Arc<Exchange>, Arc<SendError>>;
 
-/// Mọi lượt gửi và nhận, kể cả khi kết quả cuối là lỗi.
+/// Every exchange, even when the final result is an error.
 pub fn hops(result: &Delivery) -> Vec<&Hop> {
     match result {
         Ok(exchange) => exchange.hops().collect(),
@@ -136,43 +136,43 @@ pub fn hops(result: &Delivery) -> Vec<&Hop> {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Source {
-    /// Chính request trong collection.
+    /// The collection request itself.
     Request,
-    /// Lượt hỏi đường mà Digest và NTLM cần trước khi đăng nhập được.
+    /// The probe Digest and NTLM need before they can authenticate.
     Login,
     /// `pm.sendRequest`.
     Script,
-    /// Request đã lưu, do script gọi bằng `pm.execution.runRequest`.
+    /// A saved request a script calls with `pm.execution.runRequest`.
     Nested,
-    /// Bước lấy hoặc làm mới token trước khi gửi request.
+    /// Getting or refreshing a token before the request.
     Token,
 }
 
-/// Mọi thứ đã xảy ra với một request trong một vòng lặp.
+/// Everything that happened to one request in one iteration.
 #[derive(Clone, Debug)]
 pub struct ItemReport {
     pub item: Arc<ItemInfo>,
-    /// Vị trí trong danh sách request của lần chạy, bắt đầu từ 0.
+    /// Position in the run's request list, from 0.
     pub position: usize,
     pub iteration: u32,
-    /// Bắt đầu từ 1.
+    /// From 1.
     pub attempt: u32,
     pub started_at: SystemTime,
     pub elapsed: Duration,
-    /// Request đã thay biến ở dạng JSON v2.1, kèm các header đã gửi.
+    /// The substituted request as v2.1 JSON, with the headers that were sent.
     pub request: Value,
     pub outcome: ItemOutcome,
     pub tests: Vec<TestReport>,
     pub scripts: ScriptCount,
     pub script_errors: Vec<ScriptFailure>,
-    /// Số lượt `pm.sendRequest` đã xong, kể cả lượt hỏng.
+    /// `pm.sendRequest` calls completed, failed ones included.
     pub script_requests: u32,
     pub send_failures: Vec<SendFailure>,
     pub visualizer: Option<Visualizer>,
     pub warnings: Vec<String>,
 }
 
-/// Số script đã chạy.
+/// Scripts executed.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct ScriptCount {
     pub before_request: u32,
@@ -181,20 +181,20 @@ pub struct ScriptCount {
 
 #[derive(Clone, Debug)]
 pub enum ItemOutcome {
-    /// Script gọi `pm.execution.skipRequest()`.
+    /// A script called `pm.execution.skipRequest()`.
     Skipped,
-    /// Request còn sai nên không gửi, kèm lý do.
+    /// The request is still invalid and was not sent, with the reason.
     NotSent(String),
     Failed(Arc<SendError>),
     Answered(Arc<Exchange>),
-    /// Lời gọi không phải HTTP đã tới server.
+    /// A non-HTTP call that reached the server.
     Called(Arc<crate::call::Answer>),
-    /// Chế độ xem trước: request sẽ được gửi, và chính nó lúc đã thay biến mà chưa ký.
+    /// Preview mode: the request that would be sent, substituted and not signed.
     Preview {
         request: Box<Request>,
         unsigned: Box<RequestDef>,
         login: LoginSecrets,
-        /// Đường đã chọn cho nó, để lần xin token đi cùng đường.
+        /// The proxy chosen for it, so a token request takes the same route.
         proxy: Option<ProxyOverride>,
     },
 }
@@ -202,7 +202,7 @@ pub enum ItemOutcome {
 #[derive(Clone, Debug)]
 pub struct TestReport {
     pub phase: Phase,
-    /// Tên collection, folder hoặc request chứa script.
+    /// Name of the collection, folder or request holding the script.
     pub owner: String,
     pub result: TestResult,
 }
@@ -214,30 +214,30 @@ pub struct ScriptFailure {
     pub error: ScriptError,
 }
 
-/// `pm.sendRequest` không có câu trả lời.
+/// A `pm.sendRequest` that got no answer.
 #[derive(Clone, Debug)]
 pub struct SendFailure {
     pub phase: Phase,
-    /// Method và URL.
+    /// Method and URL.
     pub request: String,
-    /// Mã kiểu Node như `ECONNREFUSED`.
+    /// A Node-style code such as `ECONNREFUSED`.
     pub code: Option<&'static str>,
     pub reason: String,
 }
 
 impl ItemReport {
-    /// Có test hỏng, script lỗi, hoặc không gửi được kể cả từ script. Mã HTTP 4xx, 5xx không tính là hỏng.
+    /// A failed test, a script error, or could not send, script requests included. 4xx and 5xx are not failures.
     pub fn failed(&self) -> bool {
         self.has_error() || self.failed_tests().next().is_some() || !self.send_failures.is_empty()
     }
 
-    /// Không gửi được hoặc script lỗi. `pm.sendRequest` hỏng không tính ở đây, vì như Postman và Newman nó không làm
-    /// lần chạy dừng sớm.
+    /// Could not send, or a script error. A failed `pm.sendRequest` does not count, since it does not
+    /// stop the run early.
     pub(crate) fn has_error(&self) -> bool {
         self.error().is_some() || !self.script_errors.is_empty()
     }
 
-    /// Lý do request không có câu trả lời.
+    /// Why the request got no answer.
     pub fn error(&self) -> Option<String> {
         match &self.outcome {
             ItemOutcome::NotSent(reason) => Some(reason.clone()),

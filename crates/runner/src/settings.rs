@@ -4,13 +4,13 @@ use s1post_http::{ProxyOverride, SendOptions, TlsVersion, VersionChoice};
 use s1post_model::{Encoding, PROXY_KEY, Param, Settings};
 use serde_json::Value;
 
-/// Cài đặt gửi của một request, đọc từ `protocolProfileBehavior` đã gộp các cấp.
+/// Send settings of one request, from the `protocolProfileBehavior` merged over all levels.
 pub(crate) struct RequestSettings {
     pub send: SendOptions,
     pub encoding: Encoding,
-    /// Gửi body cả với các method thường không có body, như GET.
+    /// Send the body even with methods that usually have none, such as GET.
     pub keep_body: bool,
-    /// Proxy riêng đã lưu, còn nguyên `{{biến}}` nên chưa đặt được vào `send`.
+    /// The saved proxy, still with `{{variables}}`, so not yet in `send`.
     pub saved_proxy: Option<Box<SavedProxy>>,
 }
 
@@ -32,7 +32,7 @@ impl SavedProxy {
         })
     }
 
-    /// Ba ô ở dạng header, theo thứ tự khai ở trên, để thay biến bằng đường của request.
+    /// The three fields as headers, in the order declared above, to substitute the request's way.
     pub fn fields(&self) -> [Param; 3] {
         [&self.url, &self.username, &self.password].map(|text| Param {
             key: "x".into(),
@@ -43,7 +43,7 @@ impl SavedProxy {
 }
 
 impl RequestSettings {
-    /// `base` giữ những giới hạn đặt cho cả lần chạy.
+    /// `base` keeps the limits set for the whole run.
     pub fn read(settings: &Settings, base: SendOptions) -> Self {
         let on = |key| flag(settings, key).unwrap_or(false);
         let is_direct = settings
@@ -58,9 +58,9 @@ impl RequestSettings {
                 version: match text(settings, "protocolVersion") {
                     Some("auto") => VersionChoice::Auto,
                     Some("http2") => VersionChoice::Http2,
-                    // Giá trị riêng của ta, cho cờ --http 2.
+                    // Our own value, for the --http 2 flag.
                     Some("http2-direct") => VersionChoice::Http2Direct,
-                    // Postman mặc định dùng HTTP/1.1 kể cả khi server nhận HTTP/2.
+                    // HTTP/1.1 by default, even when the server speaks HTTP/2.
                     _ => VersionChoice::Http1,
                 },
                 verify_tls: flag(settings, "strictSSL").unwrap_or(base.verify_tls),
@@ -86,7 +86,7 @@ impl RequestSettings {
                 },
                 ..base
             },
-            // Khóa riêng của ta. Bộ cũ luôn mã hóa nên đứng trên công tắc tự mã hóa.
+            // Our own key. The old processor always encodes, so it overrides the auto-encoding switch.
             encoding: if text(settings, "urlProcessor") == Some("old") {
                 Encoding::Old
             } else if on("disableUrlEncoding") {
@@ -116,7 +116,7 @@ fn tls_version(name: &str) -> Option<TlsVersion> {
         "TLSv1_1" => Some(TlsVersion::Tls11),
         "TLSv1_2" => Some(TlsVersion::Tls12),
         "TLSv1_3" => Some(TlsVersion::Tls13),
-        // SSLv2 và SSLv3 không bao giờ được dùng nên không cần tắt.
+        // SSLv2 and SSLv3 are never used, so there is nothing to turn off.
         _ => None,
     }
 }
@@ -125,7 +125,7 @@ fn flag(settings: &Settings, key: &str) -> Option<bool> {
     settings.0.get(key).and_then(truth)
 }
 
-/// File cũ có chỗ ghi `"true"` thay cho `true`.
+/// Some old files write `"true"` instead of `true`.
 fn truth(value: &Value) -> Option<bool> {
     match value {
         Value::Bool(on) => Some(*on),

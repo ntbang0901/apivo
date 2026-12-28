@@ -8,41 +8,41 @@ use serde_json::Value;
 use super::{Variables, escape::unescape_all};
 use crate::{comments::strip_json_comments, tokens::keep_used};
 
-/// Những gì chỉ biết được trong lúc thay biến. Chữ đứng trước là cả đoạn nằm giữa hai cặp ngoặc.
+/// What is only learnt while substituting. The leading text is the whole segment between the braces.
 #[derive(Debug, Default)]
 pub(crate) struct Found {
-    /// Mọi câu hỏi chưa được trả lời, kể cả câu có giá trị điền sẵn.
+    /// Every unanswered question, including those with a default.
     pub questions: Vec<(String, Question)>,
     pub wanted: Vec<(String, ResponseRef)>,
-    /// Mục còn phải hỏi két.
+    /// Items still to be asked of the vault.
     pub items: Vec<(String, String)>,
     pub failed: HashMap<String, String>,
-    /// Biến còn thiếu bên trong một biểu thức.
+    /// Variables missing inside an expression.
     pub lacking: HashMap<String, Vec<String>>,
-    /// Giá trị do biểu thức tính ra, để biết mà che.
+    /// Values computed by expressions, so they can be masked.
     pub derived: Vec<Variable>,
-    /// Như `derived`, khi trong đó có một mục của két.
+    /// Like `derived`, when a vault item is inside.
     pub unsealed: Vec<String>,
-    /// Mục trong két đã đưa giá trị ra.
+    /// Vault items that gave a value.
     pub given: BTreeSet<String>,
     pub escaped: bool,
 }
 
-/// Request đã thay biến, và những gì còn thiếu trong phần thật sự được dùng.
+/// A substituted request and what is missing in the parts really used.
 pub(crate) struct Filled {
     pub def: RequestDef,
     pub missing: Vec<String>,
-    /// Tên các câu hỏi không có câu trả lời.
+    /// Names of questions without an answer.
     pub unanswered: Vec<String>,
-    /// Vì sao từng biểu thức không tính được.
+    /// Why each expression could not be evaluated.
     pub failed: Vec<String>,
-    /// Response phải lấy về rồi thay lại từ đầu.
+    /// Responses to fetch before substituting again.
     pub wanted: Vec<ResponseRef>,
-    /// Mục phải hỏi két rồi thay lại từ đầu.
+    /// Items to ask of the vault before substituting again.
     pub items: Vec<String>,
     pub questions: Vec<Question>,
     pub derived: Vec<Variable>,
-    /// Giá trị tính ra từ mục trong két.
+    /// Values computed from vault items.
     pub unsealed: Vec<String>,
 }
 
@@ -55,7 +55,7 @@ impl Variables<'_> {
             strip_json_comments(&mut resolved);
         }
         let mut found = self.found.into_inner();
-        // Trước khi bỏ dấu, vì `{{…}}` trong chữ do bên ngoài đưa vào không phải là biến.
+        // Before removing the guards, because `{{…}}` in outside text is not a variable.
         let missing = missing_in_use(&resolved, sends_body, missing);
         let mut filled = Filled {
             def: found.clean(resolved),
@@ -74,7 +74,7 @@ impl Variables<'_> {
 }
 
 impl Found {
-    /// Đã biết vì sao đoạn này chưa thay được, nên khỏi nói thêm là thiếu biến.
+    /// Why this one is not replaced is already known, so no need to also report a missing variable.
     pub fn explains(&self, token: &str) -> bool {
         self.failed.contains_key(token)
             || self.lacking.contains_key(token)
@@ -83,7 +83,7 @@ impl Found {
             || self.questions.iter().any(|(place, _)| place == token)
     }
 
-    /// Bỏ những dấu đã chèn để giữ chữ do bên ngoài đưa vào.
+    /// Removes the guards inserted to keep outside text literal.
     fn clean(&self, def: RequestDef) -> RequestDef {
         if !self.escaped {
             return def;
@@ -93,7 +93,7 @@ impl Found {
         RequestDef::from_value(&value).unwrap_or(def)
     }
 
-    /// Mỗi tên còn sót lại là vì thiếu biến, chưa trả lời, tính không được, hay còn chờ két hoặc response.
+    /// Every leftover name is missing, unanswered, not computable, or waiting on the vault or a response.
     fn sort(self, missing: Vec<String>, filled: &mut Filled) {
         let mut names = HashSet::new();
         for token in missing {
@@ -140,7 +140,7 @@ impl Found {
     }
 }
 
-/// Giữ lại những tên còn nằm trong phần thật sự được dùng.
+/// Keeps the names still present in the parts really used.
 fn missing_in_use(
     resolved: &RequestDef,
     sends_body: bool,

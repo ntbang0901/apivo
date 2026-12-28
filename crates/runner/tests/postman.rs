@@ -1,4 +1,4 @@
-//! So cả lần chạy với Postman: request trên dây, test, console, lỗi và biến. Cách sinh lại dữ liệu: xem đầu file
+//! Compares whole runs with the reference engine: requests on the wire, tests, console, errors and variables. To regenerate the data, see the top of
 //! tests/fixtures/generate.mjs.
 
 #[path = "postman/compare.rs"]
@@ -46,10 +46,10 @@ fn options(case: &Value) -> RunOptions {
     }
 }
 
-/// Kết quả của ta và các cảnh báo, là thứ Postman không có nên không nằm trong kết quả.
+/// Our result and our warnings, which the reference engine lacks and so are not part of the result.
 async fn run(case: &Value) -> (Value, Vec<String>) {
     let written = case.to_string();
-    // Cổng trùng với một số có sẵn trong ca thì lúc xem kết quả không phân biệt được hai số đó.
+    // A port equal to a number in the case would be indistinguishable in the result.
     let (server, port) = loop {
         let server = Server::with_replies(&case["replies"]);
         let port = server.host().rsplit(':').next().unwrap().to_owned();
@@ -73,7 +73,7 @@ async fn run(case: &Value) -> (Value, Vec<String>) {
     (serde_json::from_str(&actual).unwrap(), warnings)
 }
 
-/// Những chỗ khác nhau trong một file fixture.
+/// The differences within one fixture file.
 async fn differences(file: &Path) -> Vec<String> {
     let cases: Vec<Value> = serde_json::from_slice(&fs::read(file).unwrap()).unwrap();
     assert!(!cases.is_empty());
@@ -83,10 +83,10 @@ async fn differences(file: &Path) -> Vec<String> {
         let mut places = vec![];
         compare("", &case["expected"], &actual, &mut places);
         if let Some(expected) = case.get("warnings") {
-            compare("cảnh báo", expected, &json!(warnings), &mut places);
+            compare("warnings", expected, &json!(warnings), &mut places);
         }
         if !places.is_empty() && !warnings.is_empty() {
-            places.push(format!("s1post có cảnh báo: {warnings:?}"));
+            places.push(format!("s1post warned: {warnings:?}"));
         }
         found.extend(
             places
@@ -97,12 +97,12 @@ async fn differences(file: &Path) -> Vec<String> {
     found
 }
 
-/// S1POST_CASES là một file cùng dạng với các file trong expected/, hoặc thư mục chứa nhiều file như vậy. Dùng khi
-/// đang viết một nhóm mới và cho các ca do random.mjs sinh ra.
+/// S1POST_CASES is a file shaped like those in expected/, or a directory of them. Used while writing a new
+/// group and for cases random.mjs generates.
 #[tokio::test]
-#[ignore = "cần S1POST_CASES"]
+#[ignore = "needs S1POST_CASES"]
 async fn cases_from_the_environment() {
-    let path = std::env::var_os("S1POST_CASES").expect("chưa đặt S1POST_CASES");
+    let path = std::env::var_os("S1POST_CASES").expect("S1POST_CASES is not set");
     let path = PathBuf::from(path);
     let files = match fs::read_dir(&path) {
         Ok(entries) => entries.map(|entry| entry.unwrap().path()).collect(),
@@ -114,7 +114,7 @@ async fn cases_from_the_environment() {
     }
     assert!(
         found.is_empty(),
-        "{} chỗ khác Postman\n{}",
+        "{} differences from Postman\n{}",
         found.len(),
         found.join("\n")
     );
@@ -126,7 +126,7 @@ fn folder() -> PathBuf {
 
 macro_rules! groups {
     ($($group:ident)*) => {
-        /// Tách riêng để tên nhóm không đụng tên hàm ở trên.
+        /// Separate so group names do not clash with the function names above.
         mod group {
             use super::*;
 
@@ -134,7 +134,7 @@ macro_rules! groups {
             async fn $group() {
                 let file = folder().join(concat!(stringify!($group), ".json"));
                 let found = differences(&file).await;
-                assert!(found.is_empty(), "{} chỗ khác Postman\n{}", found.len(), found.join("\n"));
+                assert!(found.is_empty(), "{} differences from Postman\n{}", found.len(), found.join("\n"));
             })*
         }
 

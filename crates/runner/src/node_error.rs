@@ -1,11 +1,11 @@
-//! Lỗi mạng đưa cho script, viết như Node: script cũ so `code`, `syscall` hay tìm chữ trong câu lỗi.
+//! Network errors handed to scripts, written like Node's: scripts compare `code` or `syscall`, or search the text.
 
 use s1post_http::{HttpError, SendError};
 use s1post_model::RequestDef;
 use s1post_script::HostError;
 use serde_json::{Map, Value, json};
 
-/// Số hiệu của libuv cho lỗi không tìm thấy tên miền; hệ điều hành không có số này.
+/// libuv's number for a failed name lookup; the operating system has none.
 const UV_EAI_NONAME: i64 = -3008;
 
 pub(crate) fn from_send(error: &SendError) -> HostError {
@@ -49,12 +49,12 @@ pub(crate) fn from_send(error: &SendError) -> HostError {
                 Map::new(),
             )
         }
-        // Node không có câu nào tương ứng, hoặc câu của nó nói ít hơn.
+        // Node has no equivalent message, or its message says less.
         other => make(code, other.to_string(), Map::new()),
     }
 }
 
-/// URL không gửi được. Postman vẫn gửi và nhận lại lỗi của Node, nên script chờ thấy lỗi đó.
+/// A URL that cannot be sent. Scripts expect Node's error for it.
 pub(crate) fn from_url(def: &RequestDef) -> Option<HostError> {
     let host = def.url.host.as_deref().unwrap_or_default();
     if host.contains("{{") {
@@ -92,7 +92,7 @@ fn make(code: &str, message: impl Into<String>, fields: Map<String, Value>) -> H
     }
 }
 
-/// `127.0.0.1:80` và `[::1]:80`. Địa chỉ của proxy có thể không kèm cổng.
+/// `127.0.0.1:80` and `[::1]:80`. A proxy address may have no port.
 fn split_port(address: &str) -> (&str, Option<u16>) {
     let split = address
         .rsplit_once(':')
@@ -162,7 +162,7 @@ mod tests {
     fn a_bad_certificate_uses_the_words_of_openssl() {
         let error = seen(HttpError::Tls {
             host: "h.vn".into(),
-            reason: "chứng chỉ đã hết hạn (CERT_HAS_EXPIRED)".into(),
+            reason: "the certificate has expired (CERT_HAS_EXPIRED)".into(),
         });
         assert_eq!(error.message, "certificate has expired");
     }

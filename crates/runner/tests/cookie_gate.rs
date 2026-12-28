@@ -1,4 +1,4 @@
-//! Script chỉ tự đọc được cookie của máy mà request gửi tới, còn máy khác thì phải được cho phép.
+//! A script may only read by itself the cookies of the request's host; other hosts need permission.
 
 mod support;
 
@@ -10,7 +10,7 @@ use s1post_testkit::{Reply, Server};
 use serde_json::{Value, json};
 use support::{after, collection, config, options, run_with, scripted};
 
-/// Cho phép đúng những máy trong `yes`, và nhớ đã bị hỏi những gì.
+/// Allows exactly the hosts in `yes`, and remembers what was asked.
 #[derive(Debug, Default)]
 struct Gate {
     yes: Vec<&'static str>,
@@ -30,7 +30,7 @@ impl CookieGate for Gate {
     }
 }
 
-/// `127.0.0.1` là máy của request, `localhost` cũng là server đó nhưng là một máy khác.
+/// `127.0.0.1` is the request's host; `localhost` is the same server but another host.
 fn elsewhere(server: &Server) -> String {
     server.url("").replace("127.0.0.1", "localhost")
 }
@@ -68,7 +68,7 @@ async fn a_cookie_of_another_host_is_read_only_after_permission() {
     let gate = Arc::new(Gate::default());
     let mut said = run(&server, &reading(&server), Some(gate.clone())).await;
     said.sort();
-    let refused = "script của \"Đơn hàng\" không được phép đọc cookie của localhost";
+    let refused = "the script of \"Đơn hàng\" is not allowed to read cookies of localhost";
     assert_eq!(
         said,
         ["cả bị chặn", &format!("khác {refused}"), "mình 3", "trống "]

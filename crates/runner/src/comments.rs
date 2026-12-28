@@ -2,8 +2,8 @@ use std::borrow::Cow;
 
 use s1post_model::RequestDef;
 
-/// Bỏ chú thích khi body raw là JSON. Postman xem `language` trước, chưa chọn thì xem header
-/// `Content-Type` đầu tiên, kể cả khi dòng đó đang tắt.
+/// Strips comments from a raw JSON body. `language` decides first; without it, the first
+/// `Content-Type` header does, even a disabled one.
 pub(crate) fn strip_json_comments(def: &mut RequestDef) {
     let mut headers = def.headers.iter();
     let typed = headers.find(|header| header.key.trim().eq_ignore_ascii_case("content-type"));
@@ -21,15 +21,15 @@ pub(crate) fn strip_json_comments(def: &mut RequestDef) {
     }
 }
 
-/// So đúng chữ hoa chữ thường và cả khoảng trắng ở đầu, như Postman.
+/// Case and leading whitespace matter.
 fn is_json(content_type: &str) -> bool {
     let kind = content_type.split(';').next().unwrap_or_default();
     kind.strip_prefix("application/")
         .is_some_and(|name| name.starts_with("json") || name.contains("+json"))
 }
 
-/// Bỏ chú thích `//` và `/* */` nằm ngoài chuỗi. Phần còn lại giữ nguyên từng ký tự, kể cả khi
-/// nội dung không phải JSON hợp lệ.
+/// Removes `//` and `/* */` comments outside strings. The rest stays character for character, even
+/// when it is not valid JSON.
 fn strip_comments(text: &str) -> Cow<'_, str> {
     let bytes = text.as_bytes();
     let mut kept = String::new();
@@ -59,7 +59,7 @@ fn strip_comments(text: &str) -> Cow<'_, str> {
     Cow::Owned(kept)
 }
 
-/// Vị trí ngay sau chú thích bắt đầu ở `start`. Chú thích không đóng kéo tới hết chuỗi.
+/// The position right after the comment starting at `start`. An unclosed comment runs to the end.
 fn comment_end(text: &str, start: usize) -> Option<usize> {
     let end = match text.as_bytes().get(start + 1)? {
         b'/' => text[start..].find('\n').map(|at| start + at),
@@ -116,7 +116,7 @@ mod tests {
         }
     }
 
-    /// Kết quả mong đợi lấy từ Postman.
+    /// Expected results recorded from the reference engine.
     #[test]
     fn matches_postman() {
         for (input, expected) in [

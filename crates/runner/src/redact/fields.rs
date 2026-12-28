@@ -1,7 +1,7 @@
-//! Tìm chỗ ghi bí mật trong chữ dựa vào tên của ô chứa nó.
+//! Finds where secrets are written in text, from the name of the field holding them.
 //!
-//! Chữ có thể là body, URL, dòng console, câu lỗi, hay lẫn lộn các thứ đó, nên mọi cách đọc đều được
-//! thử trên cùng một đoạn.
+//! The text may be a body, URL, console line, error, or a mix of these, so every reading is tried on
+//! the same piece.
 
 use std::{borrow::Cow, collections::HashMap, ops::Range};
 
@@ -11,7 +11,7 @@ use super::names;
 
 pub(super) const MASKED: &str = "****";
 
-/// Tên dài hơn thế này thì không phải tên của một ô.
+/// Longer than this is not a field name.
 const LONGEST_NAME: usize = 100;
 
 const MOST_NAMES: usize = 1000;
@@ -32,13 +32,13 @@ const SCHEMES: [&str; 11] = [
 
 const FORM_PART: &str = "Content-Disposition: form-data;";
 
-/// Những đoạn phải thay, kèm chữ thay vào.
+/// Ranges to replace, with their replacement.
 pub(super) type Spots = Vec<(Range<usize>, Cow<'static, str>)>;
 
 type IsSecret<'a> = &'a dyn Fn(&str) -> bool;
 
-/// Ô trống thì không có gì để che. Còn nguyên {{biến}} thì chưa phải giá trị thật, và người dùng cần
-/// thấy nó.
+/// An empty field has nothing to mask. A leftover {{variable}} is not yet a real value, and the user
+/// needs to see it.
 pub(super) fn worth_hiding(value: &str) -> bool {
     let value = percent_decode_str(value.trim()).decode_utf8_lossy();
     let is_template = value.contains("{{") && value.ends_with("}}");
@@ -46,13 +46,13 @@ pub(super) fn worth_hiding(value: &str) -> bool {
     !is_nothing && !is_template
 }
 
-/// Chữ và số xen nhau đủ dài thì không phải từ thông thường.
+/// Letters and digits mixed over a long enough run are not an ordinary word.
 pub(super) fn looks_random(value: &str) -> bool {
     let has = |kind: fn(&char) -> bool| value.chars().any(|c| kind(&c));
     value.chars().count() >= 8 && has(char::is_ascii_digit) && has(|c| c.is_alphabetic())
 }
 
-/// Khóa của GitHub, GitLab, Stripe, Slack luôn mở đầu như thế này, nên nhận ra được dù ô tên gì.
+/// GitHub, GitLab, Stripe and Slack keys always start like this, whatever the field is called.
 pub(super) fn has_key_prefix(value: &str) -> bool {
     const PREFIXES: [&str; 14] = [
         "ghp_",
@@ -73,14 +73,14 @@ pub(super) fn has_key_prefix(value: &str) -> bool {
     value.len() >= 16 && PREFIXES.iter().any(|prefix| value.starts_with(prefix))
 }
 
-/// Trông như một khóa chứ không phải một từ, một con số có đơn vị hay một địa chỉ.
+/// Looks like a key rather than a word, a number with a unit or an address.
 pub(super) fn looks_like_key(value: &str) -> bool {
     let is_address = value.contains("://");
     has_key_prefix(value) || looks_random(value) && !is_address && jumps(value) >= 3
 }
 
-/// Số lần chữ chuyển sang số, số sang chữ, chữ thường sang chữ hoa. Chuỗi ngẫu nhiên thì cứ hai ba ký tự
-/// lại đổi một lần.
+/// Times the text switches between letters and digits or from lower to upper case. Random strings
+/// switch every few characters.
 pub(super) fn jumps(text: &str) -> usize {
     let next = text.chars().skip(1);
     let changes = |(a, b): &(char, char)| {
@@ -91,7 +91,7 @@ pub(super) fn jumps(text: &str) -> usize {
     text.chars().zip(next).filter(changes).count()
 }
 
-/// Phần đầu nên giữ lại, như "Bearer ", để còn biết đang dùng kiểu nào.
+/// The leading part worth keeping, like "Bearer ", so the scheme stays visible.
 pub(super) fn scheme_length(value: &str) -> usize {
     let word = value.split(' ').next().unwrap_or_default();
     let is_known = SCHEMES.iter().any(|known| known.eq_ignore_ascii_case(word));
@@ -110,7 +110,7 @@ pub(super) fn replace<'a>(text: &'a str, mut spots: Spots) -> Cow<'a, str> {
     let mut out = String::with_capacity(text.len());
     let mut done = 0;
     for (range, shown) in spots {
-        // Hai cách đọc cùng thấy một chỗ thì chỉ thay một lần, và bỏ phần nào có ít nhất một bên che.
+        // Two readings of the same place replace it once, keeping masked what either one masks.
         if range.start >= done {
             out.push_str(&text[done..range.start]);
             out.push_str(&shown);
@@ -121,8 +121,8 @@ pub(super) fn replace<'a>(text: &'a str, mut spots: Spots) -> Cow<'a, str> {
     Cow::Owned(out)
 }
 
-/// Mọi chỗ nhận ra được trong chữ bất kỳ: `"tên": "giá trị"`, `tên=giá trị`, `Tên: giá trị`, thẻ XML,
-/// `{"key": tên, "value": giá trị}`, mật khẩu trong URL, JWT. JSON nằm trong chuỗi cũng đọc được.
+/// Everything recognisable in any text: `"name": "value"`, `name=value`, `Name: value`, XML tags,
+/// `{"key": name, "value": value}`, passwords in URLs, JWTs. JSON inside strings is read too.
 pub(super) fn in_text(text: &str, is_secret: IsSecret) -> Spots {
     let mut scan = Scan {
         text,
@@ -156,29 +156,29 @@ pub(super) fn in_text(text: &str, is_secret: IsSecret) -> Spots {
 struct Scan<'a> {
     text: &'a str,
     is_secret: IsSecret<'a>,
-    /// Body lớn lặp lại vài tên hàng vạn lần, mà tách một tên ra từng từ thì chậm.
+    /// Large bodies repeat a few names thousands of times, and splitting a name into words is slow.
     judged: HashMap<&'a str, bool>,
     spots: Spots,
     entry: Entry,
 }
 
-/// Đang đọc dở một object kiểu `{"key": …, "value": …}`.
+/// An object like `{"key": …, "value": …}` being read.
 enum Entry {
     Empty,
-    /// Đã gặp tên, và tên đó là bí mật.
+    /// The name was seen and it is secret.
     Secret,
-    /// Gặp giá trị trước, chưa biết tên.
+    /// The value came first; the name is not known yet.
     Value(Range<usize>),
 }
 
-/// Các hàm đọc trả về vị trí để đọc tiếp, `None` là đọc tiếp từ ký tự sau.
+/// Readers return where to continue; `None` means from the next character.
 impl<'a> Scan<'a> {
     fn is_secret_name(&mut self, name: &'a str, decoded: &str) -> bool {
         if let Some(known) = self.judged.get(name) {
             return *known;
         }
         let found = (self.is_secret)(decoded);
-        // Có body mà mỗi tên là một mã khác nhau.
+        // Some bodies give every entry a different name.
         if self.judged.len() < MOST_NAMES {
             self.judged.insert(name, found);
         }
@@ -245,7 +245,7 @@ impl<'a> Scan<'a> {
         }
     }
 
-    /// Giá trị không có dấu nháy.
+    /// A value without quotes.
     fn bare(&mut self, name: &Name, decoded: &str, start: usize, is_equals: bool) -> Option<usize> {
         let before = self.text[..name.start].chars().next_back();
         let is_param = is_equals && before.is_none_or(|c| "?&#".contains(c));
@@ -264,7 +264,7 @@ impl<'a> Scan<'a> {
         let rest = &self.text[start..];
         let end = start + rest.find(stops).unwrap_or(rest.len());
         let value = &self.text[start..end];
-        // "Mật khẩu: không đúng" là một câu, không phải một ô.
+        // "Password: incorrect" is a sentence, not a field.
         let is_prose = !is_equals
             && !is_login_header
             && (value.chars().count() < 4 || !value.contains(|c: char| c.is_ascii_digit()));
@@ -281,7 +281,7 @@ impl<'a> Scan<'a> {
             .push((range, format!("{quote}{MASKED}{quote}").into()));
     }
 
-    /// Mọi chuỗi và số trong một mảng hay object.
+    /// Every string and number in an array or object.
     fn everything_in(&mut self, start: usize) -> usize {
         let bytes = self.text.as_bytes();
         let mut depth = 0;
@@ -324,7 +324,7 @@ impl<'a> Scan<'a> {
         bytes.len()
     }
 
-    /// `user:mật khẩu@` trong URL. Chỉ có tên mà trông như token thì cũng che.
+    /// `user:password@` in a URL. A lone name that looks like a token is masked too.
     fn login_in_url(&mut self, start: usize) -> Option<usize> {
         let rest = &self.text[start..];
         let ends = |c: char| c.is_whitespace() || "/?#\"'<>\\`".contains(c);
@@ -364,7 +364,7 @@ impl<'a> Scan<'a> {
         Some(end)
     }
 
-    /// `Bearer abc123` đứng một mình.
+    /// A standalone `Bearer abc123`.
     fn scheme(&mut self, at: usize) -> Option<usize> {
         let follows = ["Bearer", "Basic", "Token"].iter().any(|word| {
             let from = at.checked_sub(word.len());
@@ -407,7 +407,7 @@ struct Name<'a> {
     text: &'a str,
     start: usize,
     quote: Option<char>,
-    /// Số dấu gạch chéo trước dấu nháy, lớn hơn 0 khi JSON nằm trong một chuỗi JSON khác.
+    /// Backslashes before the quote, above 0 when the JSON is inside another JSON string.
     slashes: usize,
 }
 
@@ -437,7 +437,7 @@ fn name_before(text: &str, at: usize) -> Option<Name<'_>> {
     })
 }
 
-/// Phần trong dấu nháy, khi có dấu nháy mở ở vị trí này. Không có dấu nháy đóng thì tới hết chữ.
+/// The part inside quotes, when one opens here. Without a closing quote, to the end of the text.
 fn quoted(text: &str, start: usize) -> Option<Range<usize>> {
     let bytes = text.as_bytes();
     let slashes = bytes[start..].iter().take_while(|b| **b == b'\\').count();
@@ -450,7 +450,7 @@ fn quoted(text: &str, start: usize) -> Option<Range<usize>> {
     for (index, byte) in bytes[open..].iter().enumerate() {
         match *byte {
             b'\\' => before += 1,
-            // Mỗi lần lồng nhau, một dấu gạch chéo trong nội dung thành hai lần số dấu đang có.
+            // Each level of nesting turns one backslash into twice the current count.
             _ if *byte == quote
                 && (before <= slashes || (before - slashes) % (2 * (slashes + 1)) == 0) =>
             {
@@ -468,7 +468,7 @@ fn number_end(text: &str, start: usize) -> usize {
     start + rest.find(ends).unwrap_or(rest.len())
 }
 
-/// Tham số nằm sau dấu "?", và sau cả dấu "#", nơi OAuth hay trả token về.
+/// Parameters after "?" and also after "#", where OAuth often returns tokens.
 pub(super) fn in_url(url: &str, is_secret: IsSecret) -> Spots {
     let mut spots = vec![];
     let mut at = 0;
@@ -481,7 +481,7 @@ pub(super) fn in_url(url: &str, is_secret: IsSecret) -> Spots {
     spots
 }
 
-/// Body của form. Giá trị viết thô có thể có dấu cách, dấu phẩy.
+/// A form body. Raw values may contain spaces and commas.
 pub(super) fn in_form(text: &str, is_secret: IsSecret) -> Spots {
     let mut spots = vec![];
     let form = text.trim();
@@ -494,7 +494,7 @@ pub(super) fn in_form(text: &str, is_secret: IsSecret) -> Spots {
     spots
 }
 
-/// Các cặp `tên=giá trị` nối bằng "&", bắt đầu từ vị trí `at`.
+/// `name=value` pairs joined by "&", starting at `at`.
 fn in_pairs(text: &str, mut at: usize, is_secret: IsSecret, spots: &mut Spots) {
     for pair in text.split('&') {
         if let Some((name, value)) = pair.split_once('=') {
@@ -512,7 +512,7 @@ fn in_pairs(text: &str, mut at: usize, is_secret: IsSecret, spots: &mut Spots) {
     }
 }
 
-/// Các ô chữ của `multipart/form-data`.
+/// Text fields of `multipart/form-data`.
 pub(super) fn in_multipart(text: &str, is_secret: IsSecret) -> Spots {
     let mut spots = vec![];
     let mut at = 0;

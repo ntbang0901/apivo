@@ -14,26 +14,26 @@ use learn::container;
 
 pub const MASK: &str = fields::MASKED;
 
-/// Giá trị ngắn hơn thế này trùng với chữ thường quá nhiều, che đi thì không đọc được báo cáo nữa.
+/// Shorter values match too much ordinary text; masking them would make reports unreadable.
 const SHORTEST: usize = 4;
 
-/// Tên có nghe như của một bí mật không: `matKhau` thì không, `password`, `x-api-key` thì có.
+/// Whether a name sounds like a secret's: `userName` does not, `password` and `x-api-key` do.
 pub(crate) fn is_secret_name(name: &str) -> bool {
     names::is_key(name)
 }
 
-/// Che giá trị bí mật trước khi in ra màn hình hay ghi vào báo cáo.
+/// Masks secret values before they are printed or written to a report.
 ///
-/// Có hai cách nhận ra bí mật: giá trị đã biết thì che ở mọi nơi, còn ô có tên như `password` thì
-/// che dù chưa biết giá trị. Che dư còn hơn sót.
+/// Secrets are recognised two ways: a known value is masked everywhere, and a field named like
+/// `password` is masked even when its value is unknown. Over-masking beats leaking.
 #[derive(Clone, Debug, Default)]
 pub struct Redactor {
     known: Known,
-    /// Các biến mà collection dùng để đăng nhập.
+    /// Variables the collection uses to sign in.
     logins: HashSet<String>,
-    /// Tên ô, viết thường, mà collection dùng để gửi khóa đăng nhập.
+    /// Lowercased field names the collection uses to send credentials.
     names: HashSet<String>,
-    /// Các biến JSON đã đọc, để khỏi đọc lại sau mỗi script.
+    /// JSON variables already read, so they are not read again after every script.
     read: HashSet<u64>,
     off: bool,
 }
@@ -43,7 +43,7 @@ impl Redactor {
         Self::default()
     }
 
-    /// Không che gì cả, kể cả header đăng nhập.
+    /// Masks nothing, not even auth headers.
     pub fn off() -> Self {
         Self {
             off: true,
@@ -56,7 +56,7 @@ impl Redactor {
     }
 
     pub fn hide(&mut self, secret: &str) {
-        // Che "true" hay "null" thì mọi JSON trong báo cáo đều hỏng.
+        // Masking "true" or "null" would break all JSON in the report.
         if self.known.is(secret) || !worth_hiding(secret) {
             return;
         }
@@ -69,7 +69,7 @@ impl Redactor {
         }
     }
 
-    /// Như [`Redactor::hide`], và nhận ra cả khi giá trị nằm trong một chữ base64.
+    /// Like [`Redactor::hide`], and also finds the value inside base64 text.
     pub fn hide_encoded(&mut self, secret: &str) {
         self.hide(secret);
         if worth_hiding(secret) {
@@ -77,7 +77,7 @@ impl Redactor {
         }
     }
 
-    /// Nhớ giá trị nếu tên của nó cho thấy đó là bí mật, dành cho biến trong file `.env`.
+    /// Remembers the value if its name shows it is secret, for `.env` variables.
     pub fn hide_named(&mut self, name: &str, value: &str) {
         if names::is_key(name) || fields::has_key_prefix(value) {
             self.hide(value);
@@ -94,7 +94,7 @@ impl Redactor {
         names::is_secret(name) || self.names.contains(&name.to_lowercase())
     }
 
-    /// Giá trị của một tham số đăng nhập để in ra, che khi tên của nó cho thấy đó là bí mật.
+    /// An auth parameter's value for printing, masked when its name shows it is secret.
     pub fn named(&self, name: &str, value: &str) -> String {
         if !self.off && names::is_key(name) && worth_hiding(value) {
             MASK.to_owned()
@@ -103,18 +103,18 @@ impl Redactor {
         }
     }
 
-    /// Chữ người dùng gõ nhầm chỗ có phải một khóa không.
+    /// Whether text the user typed in the wrong place is a key.
     pub fn looks_like_key(text: &str) -> bool {
         fields::looks_like_key(text)
     }
 
-    /// Chữ bất kỳ để in ra: tên, câu lỗi, dòng console, URL.
+    /// Any text to print: names, errors, console lines, URLs.
     pub fn text<'a>(&self, text: &'a str) -> Cow<'a, str> {
         self.read(text, |_| vec![])
     }
 
-    /// Chỉ che những giá trị đã biết, không đoán theo tên ô. Dành cho mã nguồn, nơi
-    /// `token = layToken()` không phải là bí mật.
+    /// Masks known values only, without guessing from names. For source code, where
+    /// `token = getToken()` is not a secret.
     pub fn known<'a>(&self, text: &'a str) -> Cow<'a, str> {
         if self.off {
             return Cow::Borrowed(text);
@@ -122,7 +122,7 @@ impl Redactor {
         fields::replace(text, self.known.spots(text))
     }
 
-    /// Như [`Redactor::known`], trong mọi chuỗi, số và tên trường của một JSON.
+    /// Like [`Redactor::known`], in every string, number and field name of a JSON value.
     pub fn known_value(&self, value: Value) -> Value {
         match value {
             Value::String(text) => match self.known(&text) {
@@ -144,7 +144,7 @@ impl Redactor {
         }
     }
 
-    /// `more` là cách đọc riêng của loại chữ này.
+    /// `more` is the reading specific to this kind of text.
     fn read<'a>(&self, text: &'a str, more: impl FnOnce(&'a str) -> fields::Spots) -> Cow<'a, str> {
         if self.off {
             return Cow::Borrowed(text);
@@ -155,7 +155,7 @@ impl Redactor {
         fields::replace(text, spots)
     }
 
-    /// Giá trị của một ô có tên: header, tham số trong URL, ô của form, biến.
+    /// The value of a named field: header, URL parameter, form field, variable.
     pub fn field(&self, name: &str, value: &str) -> String {
         if self.off || !self.is_secret(name) {
             self.text(value).into_owned()
@@ -173,13 +173,13 @@ impl Redactor {
         }
     }
 
-    /// Chữ chắc chắn là một URL.
+    /// Text known to be a URL.
     pub fn url(&self, url: &str) -> String {
         self.read(url, |url| fields::in_url(url, &|name| self.is_secret(name)))
             .into_owned()
     }
 
-    /// Body hoặc chữ tự do để in ra. Hiểu thêm form và multipart.
+    /// A body or free text to print. Also understands forms and multipart.
     pub fn body(&self, text: &str) -> String {
         self.read(text, |text| {
             let is_secret = |name: &str| self.is_secret(name);
@@ -190,18 +190,18 @@ impl Redactor {
         .into_owned()
     }
 
-    /// Che trong mọi chuỗi. Tên khóa giữ nguyên vì chương trình khác tìm theo tên đó.
+    /// Masks in every string. Keys stay, because other programs look them up.
     pub fn value(&self, value: Value) -> Value {
         self.walk(value, None)
     }
 
-    /// Dữ liệu của người dùng nằm ở ô tên `name`. Khác với [`Redactor::value`], mọi ô bên trong có tên nhạy
-    /// cảm cũng bị che, dù sâu tới đâu.
+    /// The user's data held in a field called `name`. Unlike [`Redactor::value`], every sensitively named
+    /// field inside is masked, however deep.
     pub fn part(&self, name: &str, value: Value) -> Value {
         self.walk(value, Some(self.is_secret(name)))
     }
 
-    /// `is_named` là giá trị này có nằm trong một ô có tên nhạy cảm không, `None` là không xét tên.
+    /// `is_named`: the value sits in a sensitively named field; `None` ignores names.
     fn walk(&self, value: Value, is_named: Option<bool>) -> Value {
         match value {
             _ if self.off => value,
@@ -231,14 +231,14 @@ impl Redactor {
         }
     }
 
-    /// Những ô nào của object là bí mật, theo đúng thứ tự các ô. Object kiểu `{"key": tên, "value": …}`
-    /// thì tên nằm ở ô thứ nhất và chỉ ô `value` đáng che.
+    /// Which fields of an object are secret, in field order. In `{"key": name, "value": …}` objects the
+    /// name is in the first and only `value` is masked.
     fn named_parts(&self, fields: &Map<String, Value>, is_named: bool) -> Vec<bool> {
         let name = ["key", "name"]
             .iter()
             .find_map(|key| fields.get(*key)?.as_str());
         let pair = name.filter(|_| fields.contains_key("value")).map(|name| {
-            // Người dùng đã nói đây là bí mật thì che dù tên nó là gì.
+            // The user said it is secret, so mask it whatever its name.
             self.is_secret(name) || fields.get("type").is_some_and(|kind| kind == "secret")
         });
         let judge = |key: &String| match pair {
@@ -248,13 +248,13 @@ impl Redactor {
         fields.keys().map(judge).collect()
     }
 
-    /// Dữ liệu không đọc được thành chữ có chứa bí mật đã biết không.
+    /// Whether data that cannot be read as text contains a known secret.
     pub fn is_in(&self, bytes: &[u8]) -> bool {
         !self.off && self.known.is_in(bytes)
     }
 
-    /// Số byte ở cuối `text` có thể là phần đầu của một giá trị đã biết. Ai che chữ đang về từng đoạn
-    /// thì giữ chừng này lại, đợi đoạn sau rồi mới biết có phải che không.
+    /// Trailing bytes of `text` that may start a known value. Whoever masks streaming text holds that
+    /// many back until the next piece decides.
     pub fn unfinished(&self, text: &str) -> usize {
         match self.off {
             true => 0,
@@ -380,7 +380,7 @@ mod tests {
         let redactor = Redactor::new();
         for (name, value, shown) in [
             ("authorization", "Bearer abc", "Bearer ****"),
-            // Chữ đầu lạ thì có thể chính là khóa.
+            // An unknown first word may be the key itself.
             ("Authorization", "khóa-lạ v1", "****"),
             ("Authorization", "Bearer {{token}}", "Bearer {{token}}"),
             ("Set-Cookie", "sid=1; Path=/", "****"),
@@ -401,7 +401,7 @@ mod tests {
         let redactor = knowing(&["s3cr3t"]);
         let mut redactor = redactor;
         redactor.hide("48213377");
-        // Tên khóa giữ nguyên: chương trình đọc báo cáo tìm theo tên đó.
+        // Keys stay: report readers look them up by name.
         assert_eq!(
             redactor.value(json!({"a": ["x s3cr3t", 1, 48213377], "s3cr3t": null})),
             json!({"a": ["x ****", 1, "****"], "s3cr3t": null})
@@ -456,7 +456,7 @@ mod tests {
                 redactor.text("nguyễn-an-1 Trong-object-1 Trong-cặp-1 3600"),
                 shown
             );
-            // Tên ô trong object bí mật không phải là bí mật.
+            // Field names inside a secret object are not secret.
             assert_eq!(
                 redactor.text(r#""pin":null, "more":["#),
                 r#""pin":null, "more":["#
@@ -659,9 +659,9 @@ mod tests {
             let text = piece.repeat(200_000);
             redactor.body(&text);
         }
-        // Giá trị khác mà giống bí mật tới tám nghìn chữ đầu.
+        // Another value matching the secret for its first eight thousand characters.
         redactor.body(&format!("{}x", &long[..8000]).repeat(200));
-        // Đọc lại từ đầu ở mỗi chỗ tìm thấy thì mất nhiều phút.
+        // Rereading from the start at each hit would take minutes.
         assert!(started.elapsed().as_secs() < 30);
     }
 
@@ -724,7 +724,7 @@ mod tests {
             redactor.text("khách-hàng-1 ey.abc.123 viết-thẳng-1 a1b2 ghi-thẳng-2 trong-body-3"),
             "**** **** **** **** **** ****"
         );
-        // Mật khẩu là một từ thông thường mà che khắp nơi thì không đọc được báo cáo nữa.
+        // Masking a common-word password everywhere would make reports unreadable.
         let same = "admin password nguyễn-văn-1 quản-trị-1 X-Mã";
         assert_eq!(redactor.text(same), same);
     }

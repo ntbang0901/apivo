@@ -1,4 +1,4 @@
-//! Request chạy cùng lúc mà cần response của request khác, hoặc câu trả lời của người dùng.
+//! Concurrent requests that need another request's response, or an answer from the user.
 
 use std::time::Duration;
 
@@ -17,7 +17,7 @@ fn with_header(mut item: Value, value: &str) -> Value {
     item
 }
 
-/// Đường dẫn và header `X-Token` của mọi request server đã nhận, theo thứ tự bảng chữ cái.
+/// Path and `X-Token` header of every request received, in alphabetical order.
 fn seen(server: &Server) -> Vec<String> {
     let requests = server.requests();
     let mut all: Vec<_> = requests
@@ -36,7 +36,7 @@ fn numbered(count: usize) -> Vec<Scope> {
     (0..count).map(row).collect()
 }
 
-/// Có server hủy token cũ mỗi khi cấp token mới, nên mỗi luồng tự đăng nhập thì các luồng phá nhau.
+/// Some servers revoke the old token on issuing a new one, so threads signing in separately break each other.
 #[tokio::test]
 async fn laps_side_by_side_share_one_login() {
     for resend in ["'auto'", "'15m'"] {
@@ -63,7 +63,7 @@ async fn laps_side_by_side_share_one_login() {
     }
 }
 
-/// Lấy nhầm mã đơn hàng của vòng khác thì test vẫn có thể xanh mà kiểm tra sai thứ.
+/// Taking another iteration's order ID could keep the test green while checking the wrong thing.
 #[tokio::test]
 async fn a_lap_uses_its_own_response_before_any_other() {
     let server = Server::start();
@@ -137,7 +137,7 @@ async fn an_answer_reaches_every_lap() {
     assert_eq!(seen(&server), ["/a 123456"; 3]);
 }
 
-/// Hai request cần nhau thì phải dừng với một lý do, kể cả khi hai luồng bắt đầu từ hai đầu của vòng đó.
+/// Two requests needing each other must stop with a reason, even when two threads start at both ends.
 #[tokio::test]
 async fn laps_that_need_each_other_do_not_wait_forever() {
     let server = Server::start();
@@ -154,7 +154,7 @@ async fn laps_that_need_each_other_do_not_wait_forever() {
     };
     let run = run_with(config(), collection(&items), run);
     let ran = tokio::time::timeout(Duration::from_secs(5), run).await;
-    let ran = ran.expect("hai request chờ nhau mãi");
+    let ran = ran.expect("two requests wait on each other forever");
     let reports = ran.reports();
     let failed = reports.iter().filter(|report| report.failed()).count();
     assert_eq!(failed, 2);

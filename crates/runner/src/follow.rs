@@ -1,4 +1,4 @@
-//! Đưa dần response của chính request đang gửi cho bên muốn xem trước khi nhận xong.
+//! Hands the response of the request being sent to whoever wants to see it before it completes.
 
 use std::{
     sync::{
@@ -12,37 +12,37 @@ use bytes::Bytes;
 use s1post_core::{Exchange, Headers};
 use s1post_http::{Halt, HttpError, Observer, Progress, SendError};
 
-/// Header của response vừa về.
+/// Headers of the response that just arrived.
 #[derive(Clone, Debug)]
 pub struct Head {
     pub status: u16,
     pub headers: Headers,
-    /// Tính từ lúc bắt đầu gửi lượt này.
+    /// Since this exchange started sending.
     pub elapsed: Duration,
 }
 
-/// Lần gửi đang ở đâu khi chưa có gì để nhận.
+/// Where a send is while there is nothing to receive yet.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Step {
-    /// Đang mở kết nối tới `máy:cổng` này.
+    /// Connecting to this `host:port`.
     Connecting { to: String },
-    /// Đã nối được và đang gửi, hoặc gửi xong và đợi trả lời.
+    /// Connected and sending, or sent and waiting for an answer.
     Waiting,
 }
 
-/// Bên xem dần. Các hàm chạy ngay giữa lúc nhận nên phải nhanh.
+/// The progressive viewer. Called in the middle of receiving, so it must be fast.
 pub trait Follower: Send + Sync {
-    /// Bấm thì ngừng nhận, phần đã nhận vẫn là response.
+    /// Pressing it stops receiving; what arrived is still the response.
     fn halt(&self) -> Arc<Halt>;
-    /// Vừa sang bước khác trước khi có header.
+    /// Moved to another step before any header.
     fn step(&self, _: Step) {}
-    /// Gọi lại khi có lượt mới, ví dụ gửi lại vì Digest: phần nhận trước đó bỏ đi.
+    /// Called again for a new exchange, such as a Digest resend: drop what arrived before.
     fn head(&self, head: Head);
-    /// Một đoạn body đã giải nén.
+    /// A piece of decompressed body.
     fn chunk(&self, chunk: Bytes);
-    /// Body không trọn: người dùng dừng, đứt kết nối, hết giờ hay chạm giới hạn.
+    /// The body is incomplete: stopped by the user, connection lost, timeout or a limit.
     fn cut(&self, error: &HttpError);
-    /// Không còn gì để nhận, nhưng lần gửi có thể còn chạy script.
+    /// Nothing left to receive, though the send may still be running scripts.
     fn done(&self);
 }
 
@@ -50,9 +50,9 @@ pub(crate) struct Relay {
     follower: Arc<dyn Follower>,
     started: Instant,
     follows_redirects: bool,
-    /// Đang nhận body của một lượt redirect sẽ được đi tiếp.
+    /// Receiving the body of a redirect that will be followed.
     skipping: AtomicBool,
-    /// Đã đưa header của response cuối cho bên xem.
+    /// The final response headers were given to the viewer.
     heard: AtomicBool,
 }
 
@@ -67,7 +67,7 @@ impl Relay {
         }
     }
 
-    /// Lỗi giữa chừng khi body đang về thì phần đã nhận là response, không phải một lần gửi hỏng.
+    /// After an error while the body was arriving, what was received is the response, not a failed send.
     pub fn salvage(&self, error: Box<SendError>) -> Result<Exchange, Box<SendError>> {
         let partial = self.heard.load(Ordering::Relaxed)
             && is_cut(&error.error)
@@ -86,7 +86,7 @@ impl Relay {
     }
 }
 
-/// Lỗi chỉ làm body thiếu phần sau, không làm phần đã có sai.
+/// Errors that only truncate the body without corrupting what is there.
 fn is_cut(error: &HttpError) -> bool {
     use HttpError as E;
     matches!(

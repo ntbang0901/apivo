@@ -1,4 +1,4 @@
-//! Nhiều vòng cùng lúc, nhiều request cùng lúc trong một vòng, chạy lại vài chỗ và chạy lại script test.
+//! Concurrent iterations, concurrent requests within one, rerunning some places and rerunning test scripts.
 
 #[path = "../support/mod.rs"]
 mod support;
@@ -33,7 +33,7 @@ fn threads(count: u32) -> Parallel {
     }
 }
 
-/// Đếm lên một biến rồi so với số của chính vòng này, và nhận cookie riêng của vòng.
+/// Counts a variable up, compares with this iteration's number, and takes the iteration's own cookie.
 fn steps() -> Vec<Value> {
     let count = "pm.environment.set('đếm', (pm.environment.get('đếm') || 0) + 1);
         global_seen = (typeof global_seen === 'undefined' ? 0 : global_seen) + 1;";
@@ -49,7 +49,7 @@ fn steps() -> Vec<Value> {
     ]
 }
 
-/// Giữ sự kiện kèm chỗ phát ra.
+/// Keeps events with where they came from.
 #[derive(Default)]
 struct Heard(Mutex<Vec<(Lane, Event)>>);
 
@@ -61,7 +61,7 @@ impl Listener for Heard {
     }
 }
 
-/// Chỉ biết nghe kiểu lần lượt.
+/// Only understands sequential events.
 #[derive(Default)]
 struct Plain(Mutex<Vec<String>>);
 
@@ -88,7 +88,7 @@ async fn go(
     runner.run(&collection, options, listener).await.unwrap()
 }
 
-/// Script để lại hàm trong môi trường của nó, và hàm đó giữ mọi thứ của lần chạy.
+/// The script leaves a function in its environment that holds everything of the run.
 #[tokio::test]
 async fn a_run_holds_nothing_after_it_ends() {
     let server = Server::start();
@@ -118,7 +118,7 @@ async fn a_run_holds_nothing_after_it_ends() {
         let _ = tokio::time::timeout(Duration::from_millis(300), run).await;
         let waited = Instant::now();
         while left.strong_count() > 0 {
-            assert!(waited.elapsed() < Duration::from_secs(3), "vẫn còn giữ");
+            assert!(waited.elapsed() < Duration::from_secs(3), "still held");
             tokio::time::sleep(Duration::from_millis(10)).await;
         }
     }
@@ -136,7 +136,7 @@ async fn laps_side_by_side_do_not_see_each_other() {
         ..options(&server)
     };
     let outcome = go(&steps(), run, heard.clone()).await;
-    // Lần lượt thì riêng tám lần chờ đã hết 480 ms.
+    // Run one after another, the eight waits alone would take 480 ms.
     assert!(
         started.elapsed() < Duration::from_millis(400),
         "{:?}",
@@ -169,7 +169,7 @@ async fn laps_side_by_side_do_not_see_each_other() {
 #[tokio::test]
 async fn an_old_listener_still_hears_laps_in_order() {
     let server = Server::start();
-    // Vòng đầu chậm nhất.
+    // The first iteration is the slowest.
     server.reply("/a", Reply::text("ok").delay(Duration::from_millis(120)));
     server.reply("/a", Reply::text("ok"));
     let plain = Arc::new(Plain::default());

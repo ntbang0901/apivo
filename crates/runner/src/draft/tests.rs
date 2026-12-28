@@ -32,7 +32,7 @@ fn body(mode: BodyMode) -> Option<BodyDef> {
     })
 }
 
-/// Đi hết đường của một request, với một chữ ký giả ở giữa.
+/// Runs a request all the way through, with a fake signature in the middle.
 fn finished(def: &RequestDef, settings: Value, identity: &Identity) -> Request {
     let settings = Settings(settings.as_object().unwrap().clone());
     let settings = RequestSettings::read(&settings, SendOptions::default());

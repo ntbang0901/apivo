@@ -1,5 +1,5 @@
-//! Bên nghe muốn xem dần response: header và từng đoạn body tới trước khi nhận xong, và nhận không trọn
-//! thì phần đã nhận vẫn là kết quả.
+//! A viewer watching the response arrive: headers and body pieces before it completes, and when it is
+//! cut short what arrived is still the result.
 
 mod support;
 
@@ -18,7 +18,7 @@ use s1post_testkit::Server;
 use serde_json::{Value, json};
 use support::{after, collection, config, options, scripted};
 
-/// Trả header cùng một đoạn chunked, rồi im (`hangs`) hoặc đóng ngang.
+/// Sends headers and one chunk, then goes quiet (`hangs`) or drops the connection.
 fn streaming(chunk: &'static str, hangs: bool) -> String {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let address = listener.local_addr().unwrap();
@@ -98,7 +98,7 @@ impl Listener for Watching {
     }
 }
 
-/// Chạy một request có test, trả về những gì bên xem dần thấy và các sự kiện.
+/// Runs a request with a test; returns what the viewer saw and the events.
 async fn watch(
     base: &str,
     path: &str,

@@ -6,13 +6,13 @@ use s1post_model::substitute;
 use super::{Touched, Variables, escape::unescape};
 use crate::redact::is_secret_name;
 
-/// Biểu thức dùng biến có biểu thức khác: tối đa sâu chừng này.
+/// Expressions using variables that hold expressions: at most this deep.
 const DEEPEST: usize = 10;
 
-/// File lớn hơn mức này không phải khóa hay token, và ghép vào biến thì tốn bộ nhớ gấp nhiều lần.
+/// Larger than this is not a key or token, and putting it in a variable costs many times the memory.
 const LARGEST_FILE: u64 = 16 << 20;
 
-/// Nơi một biểu thức lấy giá trị, nhớ biểu thức đó nằm trong đoạn chữ nào của request.
+/// Where an expression takes values from, remembering which text of the request it sits in.
 pub(super) struct Inside<'a> {
     pub variables: &'a Variables<'a>,
     pub token: &'a str,
@@ -39,7 +39,7 @@ impl Context for Inside<'_> {
         };
         let depth = variables.depth.get();
         if depth >= DEEPEST {
-            let reason = format!("biến {name} trỏ vòng về chính nó");
+            let reason = format!("variable {name} refers back to itself");
             let mut found = variables.found.borrow_mut();
             found.failed.entry(self.token.to_owned()).or_insert(reason);
             return None;
@@ -74,7 +74,7 @@ impl Context for Inside<'_> {
             variables.touch(Touched::SECRET);
         }
         let given = variables.answers.get(&question.name).cloned();
-        // Dòng lệnh không hỏi được ai, nên nhận câu trả lời qua một biến tên `?Mã OTP`.
+        // The command line cannot ask anyone, so it takes the answer from a variable named `?One-time code`.
         let given = given.or_else(|| variables.scoped(&format!("?{}", question.name)));
         given.or_else(|| {
             let mut found = variables.found.borrow_mut();
@@ -93,9 +93,9 @@ impl Context for Inside<'_> {
             .map_err(|error| error.to_string())?;
         let size = fs::metadata(&real).map_or(0, |about| about.len());
         if size > LARGEST_FILE {
-            return Err(format!("file {path} lớn quá, $file chỉ đọc tới 16 MB"));
+            return Err(format!("file {path} is too large, $file reads up to 16 MB"));
         }
-        fs::read(&real).map_err(|error| format!("không đọc được file {path}: {error}"))
+        fs::read(&real).map_err(|error| format!("could not read file {path}: {error}"))
     }
 
     fn response(&self, wanted: &ResponseRef) -> Result<Option<String>, String> {
@@ -111,7 +111,7 @@ impl Context for Inside<'_> {
     }
 }
 
-/// Tên dùng để đoán giá trị này có phải bí mật không.
+/// The name used to guess whether this value is secret.
 pub(super) fn label(source: &Source) -> String {
     match source {
         Source::Variable(name) => name.clone(),

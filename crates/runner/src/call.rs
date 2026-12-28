@@ -1,5 +1,5 @@
-//! Lời gọi không phải HTTP, như gRPC. Engine lo biến, két, câu hỏi, xác thực và giới hạn như với mọi
-//! request; việc nói giao thức là của một [`Caller`] do nơi gọi đăng ký.
+//! Non-HTTP calls such as gRPC. The engine handles variables, the vault, questions, auth and limits as
+//! for any request; speaking the protocol is up to a [`Caller`] registered by the host.
 
 use std::{
     fmt,
@@ -19,32 +19,32 @@ use crate::{Items, item::Turn, session::Session};
 
 #[async_trait]
 pub trait Caller: Send + Sync + fmt::Debug {
-    /// Trùng với [`s1post_model::CallDef::kind`] của những mục nó gọi được.
+    /// Matches [`s1post_model::CallDef::kind`] of the items it can call.
     fn kind(&self) -> &'static str;
 
     async fn call(&self, call: Call) -> Result<Answer, CallError>;
 }
 
 pub struct Call {
-    /// Tài liệu của mục, mọi chuỗi đã thay biến trừ `raw`.
+    /// The item's document with every string substituted except `raw`.
     pub doc: Value,
-    /// Các đoạn chữ còn nguyên biến. Thay bằng [`Call::fill`] đúng lúc dùng tới.
+    /// Text with variables still in it. Substitute with [`Call::fill`] right when it is used.
     pub raw: Vec<String>,
     pub url: String,
-    /// Header của mục, đã thay biến.
+    /// The item's headers, substituted.
     pub headers: Vec<(String, String)>,
-    /// Đã thay biến, đã có token khi kiểu đó cần xin.
+    /// Substituted, with the token already obtained when the type needs one.
     pub auth: Option<Auth>,
     pub client: Client,
     pub options: SendOptions,
-    /// Những mục trong két đã vào địa chỉ, header hay xác thực.
+    /// Vault items that went into the address, headers or auth.
     pub gate: Items,
     pub fill: Fill,
-    /// `None` khi không có ai xem và điều khiển, như lúc chạy cả bộ.
+    /// `None` when nobody watches and controls, as in a collection run.
     pub viewer: Option<Viewer>,
 }
 
-/// Thay biến cho một đoạn chữ vào lúc bất kỳ trong lời gọi, đi đúng vòng của request.
+/// Substitutes a piece of text at any point of a call, the same way a request does.
 #[derive(Clone)]
 pub struct Fill {
     pub(crate) session: Arc<Session>,
@@ -55,7 +55,7 @@ pub struct Fill {
 
 pub struct Filled {
     pub text: String,
-    /// Những mục trong két đã đưa giá trị vào đoạn này.
+    /// Vault items that put a value into this text.
     pub items: Items,
 }
 
@@ -78,10 +78,10 @@ impl Fill {
         if !filled.failed.is_empty() {
             return Err(filled.failed.join("\n"));
         }
-        // Tin soạn sau khi đã bấm Gọi có thể mang câu hỏi mới; gửi nguyên chữ `{{?…}}` là sai.
+        // A message written after Invoke can carry new questions; sending `{{?…}}` as is would be wrong.
         if let Some(name) = filled.unanswered.first() {
             return Err(format!(
-                "câu hỏi {name} chưa được trả lời, hãy gọi lại để trả lời"
+                "question {name} has no answer yet; invoke again to answer it"
             ));
         }
         let value = filled.def.headers.into_iter().next();
@@ -92,17 +92,17 @@ impl Fill {
     }
 }
 
-/// Người đang xem và điều khiển một lời gọi.
+/// Whoever watches and controls one call.
 #[derive(Clone)]
 pub struct Viewer {
     live: Arc<dyn Live>,
     stop: Arc<Notify>,
-    /// Lời gọi lấy ra lúc bắt đầu.
+    /// Taken by the call when it starts.
     inbox: Arc<Mutex<Option<mpsc::UnboundedReceiver<Say>>>>,
 }
 
 impl Viewer {
-    /// Trả kèm đầu gửi lệnh vào lời gọi.
+    /// Also returns the sender of commands into the call.
     pub fn new(live: Arc<dyn Live>, stop: Arc<Notify>) -> (Self, mpsc::UnboundedSender<Say>) {
         let (say, inbox) = mpsc::unbounded_channel();
         let viewer = Self {
@@ -117,7 +117,7 @@ impl Viewer {
         self.live.on(signal);
     }
 
-    /// Đợi tới khi người dùng bấm Hủy.
+    /// Waits until the user presses Cancel.
     pub async fn stopped(&self) {
         self.stop.notified().await;
     }
@@ -136,10 +136,10 @@ impl fmt::Debug for Viewer {
     }
 }
 
-/// Người dùng làm gì trong lúc luồng đang mở.
+/// What the user does while a stream is open.
 #[derive(Debug, PartialEq, Eq)]
 pub enum Say {
-    /// Chữ của một tin, còn nguyên biến.
+    /// The text of a message, variables not yet replaced.
     Message(String),
     Finish,
 }
@@ -148,33 +148,33 @@ pub trait Live: Send + Sync {
     fn on(&self, signal: Signal<'_>);
 }
 
-/// Chuyện xảy ra trong lúc gọi, báo ngay cho người đang xem.
+/// Events during a call, reported to the viewer as they happen.
 #[derive(Debug)]
 pub enum Signal<'a> {
     Opened {
         url: &'a WireUrl,
-        /// Header đã đi.
+        /// The headers that were sent.
         sent: &'a Headers,
         connection: &'a Connection,
     },
-    /// Header của server.
+    /// The server's headers.
     Answered { headers: &'a Headers },
     Message {
         outgoing: bool,
         text: &'a str,
-        /// Số byte trên dây.
+        /// Bytes on the wire.
         size: u64,
     },
-    /// Chuyện của luồng: kết thúc gửi, đóng.
+    /// Stream events: end of sending, close.
     Notice(&'a str),
 }
 
-/// Kết quả của một lời gọi đã tới được server.
+/// The result of a call that reached the server.
 #[derive(Clone, Debug)]
 pub struct Answer {
-    /// Phần riêng của giao thức, cho giao diện và báo cáo.
+    /// The protocol's own part, for the UI and reports.
     pub view: Value,
-    /// Nội dung nhận được, ở dạng xem như body của response.
+    /// What was received, viewable like a response body.
     pub body: Bytes,
     pub url: WireUrl,
     pub sent: Headers,
@@ -191,7 +191,7 @@ pub struct Answer {
 
 #[derive(Debug, thiserror::Error)]
 pub enum CallError {
-    /// Lời gọi còn sai nên chưa đi.
+    /// The call is still invalid, so it did not go out.
     #[error("{0}")]
     NotSent(String),
     #[error(transparent)]

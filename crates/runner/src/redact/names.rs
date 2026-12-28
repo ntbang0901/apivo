@@ -1,7 +1,7 @@
-//! Đoán ô nào chứa bí mật dựa vào tên của nó. Header, URL, body, biến và file `.env` dùng chung
-//! danh sách này.
+//! Guesses which field holds a secret from its name. Headers, URLs, bodies, variables and `.env` files
+//! share this list.
 
-/// So với phần cuối của tên đã bỏ dấu câu, nên `userPassword` và `x-api-key` đều khớp.
+/// Matched against the end of the name without punctuation, so `userPassword` and `x-api-key` both match.
 const ENDINGS: [&str; 35] = [
     "password",
     "passwd",
@@ -40,12 +40,12 @@ const ENDINGS: [&str; 35] = [
     "mậtkhẩu",
 ];
 
-/// Quá ngắn để so phần cuối (`bypass`, `spin`), nên phải đứng riêng thành một từ.
+/// Too short to match as a suffix (`bypass`, `spin`), so they must stand as a word.
 const WORDS: [&str; 12] = [
     "bearer", "pass", "pwd", "pw", "pin", "otp", "sid", "sig", "cvv", "cvc", "session", "pat",
 ];
 
-/// Cũng kết thúc bằng "token" nhưng chỉ dùng để lấy trang tiếp theo.
+/// Also ends in "token" but only fetches the next page.
 const HARMLESS: [&str; 5] = [
     "pagetoken",
     "nexttoken",
@@ -54,8 +54,8 @@ const HARMLESS: [&str; 5] = [
     "canceltoken",
 ];
 
-/// Đứng ngay trước `tokens` thì cả tên là một số đếm: `max_tokens`, `prompt_tokens` của các API mô hình
-/// ngôn ngữ. Chỉ xét số nhiều, vì `new_token` hay `input_token` vẫn có thể là một khóa.
+/// Right before `tokens` the name is a count: `max_tokens`, `prompt_tokens` of language model APIs.
+/// Plurals only, since `new_token` or `input_token` may still be a key.
 const COUNTED: [&str; 21] = [
     "max",
     "min",
@@ -80,7 +80,7 @@ const COUNTED: [&str; 21] = [
     "creation",
 ];
 
-/// Đứng sau tên thật mà không đổi nghĩa: `password_confirmation`, `tokenValue`.
+/// Follow the real name without changing its meaning: `password_confirmation`, `tokenValue`.
 const TAILS: [&str; 10] = [
     "confirm",
     "confirmation",
@@ -94,8 +94,8 @@ const TAILS: [&str; 10] = [
     "base64",
 ];
 
-/// Của ai, ở môi trường nào: `token_admin`, `password_staging`. Chỉ tính khi đứng sau một tên trong
-/// [`ENDINGS`], vì `session_user` lại là tên người dùng.
+/// Whose, or which environment: `token_admin`, `password_staging`. Only counts after a name in
+/// [`ENDINGS`], because `session_user` is a user name.
 const OWNERS: [&str; 24] = [
     "admin",
     "user",
@@ -123,7 +123,7 @@ const OWNERS: [&str; 24] = [
     "current",
 ];
 
-/// Tên có nghe như ô chứa bí mật không, ví dụ `access_token`, `user[password]`.
+/// Whether the name sounds like a secret field, such as `access_token` or `user[password]`.
 pub(super) fn is_secret(name: &str) -> bool {
     let words = words(name);
     let mut words = words.as_slice();
@@ -145,7 +145,7 @@ pub(super) fn is_secret(name: &str) -> bool {
     WORDS.contains(&words[words.len() - 1].as_str())
         || last.is_some_and(|word| WORDS.contains(&word))
         || is_named_so(joined)
-        // Tên viết liền như `TOKENVALUE` thì không tách được thành từ.
+        // A run-together name such as `TOKENVALUE` cannot be split into words.
         || TAILS.iter().chain(&OWNERS).any(|tail| joined.strip_suffix(tail).is_some_and(is_named_so))
 }
 
@@ -164,19 +164,19 @@ fn is_named_so(joined: &str) -> bool {
     ends_with(&ENDINGS) && !ends_with(&HARMLESS)
 }
 
-/// Khi là khóa đăng nhập, khi là mã lỗi hay mã sản phẩm, nên phải nhìn cả giá trị.
+/// Sometimes a credential, sometimes an error or product code, so the value matters too.
 pub(super) fn is_vague(name: &str) -> bool {
     ["key", "code"]
         .iter()
         .any(|vague| name.eq_ignore_ascii_case(vague))
 }
 
-/// Như [`is_secret`], thêm mọi thứ gọi là "key": tên biến môi trường và tham số đăng nhập hay viết gọn.
+/// Like [`is_secret`], plus anything called "key": environment variable and auth parameter names are short.
 pub(super) fn is_key(name: &str) -> bool {
     is_secret(name) || words(name).last().is_some_and(|word| word == "key")
 }
 
-/// Tách theo dấu câu và chữ hoa: `X-Api-Key`, `apiKey`, `APIKey2`.
+/// Splits on punctuation and capitals: `X-Api-Key`, `apiKey`, `APIKey2`.
 fn words(name: &str) -> Vec<String> {
     let mut words = vec![String::new()];
     let mut before = ' ';

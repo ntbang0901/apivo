@@ -1,10 +1,10 @@
-//! Dữ liệu của các vòng: mỗi vòng một dòng.
+//! Iteration data: one row per iteration.
 
 use std::{fmt, sync::Arc};
 
 use s1post_core::Scope;
 
-/// Dòng đọc khi cần, cho dữ liệu không nên nằm sẵn trong bộ nhớ.
+/// Rows read on demand, for data that should not sit in memory.
 pub trait DataRows: Send + Sync + fmt::Debug {
     fn len(&self) -> u32;
 
@@ -12,19 +12,19 @@ pub trait DataRows: Send + Sync + fmt::Debug {
         self.len() == 0
     }
 
-    /// `at` luôn nhỏ hơn `len`. Lỗi là câu nói cho người dùng và dừng cả lần chạy.
+    /// `at` is always below `len`. The error is a sentence for the user and stops the run.
     fn row(&self, at: u32) -> Result<Scope, String>;
 }
 
-/// Số vòng nhiều hơn số dòng thì các vòng sau lấy gì.
+/// What iterations beyond the last row get.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Beyond {
-    /// Dùng lại dòng cuối.
+    /// Reuse the last row.
     #[default]
     Last,
-    /// Quay lại dòng đầu.
+    /// Start over from the first row.
     Loop,
-    /// Không chạy vòng nào quá số dòng.
+    /// Run no iteration beyond the number of rows.
     Stop,
 }
 
@@ -58,7 +58,7 @@ impl Rows {
         self.len() == 0
     }
 
-    /// Những dòng đã nằm sẵn trong bộ nhớ.
+    /// Rows already in memory.
     pub fn listed(&self) -> &[Scope] {
         match self {
             Self::Listed(rows) => rows,
@@ -66,7 +66,7 @@ impl Rows {
         }
     }
 
-    /// Số vòng sẽ chạy khi người dùng muốn `wanted` vòng, `None` là mỗi dòng một vòng.
+    /// Iterations to run when the user wants `wanted`; `None` means one per row.
     pub fn laps(&self, wanted: Option<u32>, beyond: Beyond) -> u32 {
         let rows = self.len();
         let laps = wanted.unwrap_or(rows.max(1));
@@ -76,7 +76,7 @@ impl Rows {
         }
     }
 
-    /// Dòng của vòng `iteration`, tính từ 0. Không có dữ liệu thì là một dòng trống.
+    /// The row of iteration `iteration`, from 0. Without data it is an empty row.
     pub fn at(&self, iteration: u32, beyond: Beyond) -> Result<Scope, String> {
         let rows = self.len();
         if rows == 0 {

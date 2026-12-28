@@ -37,21 +37,21 @@ use crate::{
 mod called;
 mod proxy;
 
-/// Request này đang chạy ở vòng nào, lần thử thứ mấy.
+/// Which iteration and attempt this request is running.
 #[derive(Clone, Debug)]
 pub(crate) struct Turn {
     pub position: usize,
     pub iteration: u32,
     pub iteration_count: u32,
     pub attempt: u32,
-    /// Lớn hơn 0 khi request này được gửi kèm cho request khác.
+    /// Above 0 when this request is sent on behalf of another.
     pub depth: u32,
-    /// Vì sao phải gửi. Chính request này đứng cuối `waiting`.
+    /// Why it must be sent. This request is last in `waiting`.
     pub errand: Errand,
 }
 
 impl Turn {
-    /// Lượt của một request đứng một mình, ngoài mọi lần chạy.
+    /// The turn of a request on its own, outside any run.
     pub fn alone(step: &Step, errand: Errand) -> Self {
         Self {
             position: 0,
@@ -63,7 +63,7 @@ impl Turn {
         }
     }
 
-    /// Lượt của một request mà request đang chạy phải chờ.
+    /// The turn of a request the running one has to wait for.
     pub fn inside(&self, item: &ItemInfo) -> Self {
         Self {
             depth: self.depth + 1,
@@ -84,14 +84,14 @@ impl Turn {
 
 pub(crate) struct Finished {
     pub report: ItemReport,
-    /// Biến sau khi mọi script của request này chạy xong. Không để trong `report`, vì báo cáo giữ
-    /// mọi `report` tới cuối lần chạy.
+    /// Variables after all of this request's scripts. Not in `report`, because reports keep every
+    /// `report` until the run ends.
     pub scopes: Scopes,
     pub next: Option<NextRequest>,
 }
 
 impl Session {
-    /// Chạy trọn một request: script trước, thay biến, ký, gửi, script sau.
+    /// One whole request: pre-request script, substitution, signing, sending, test script.
     pub async fn perform(self: &Arc<Self>, step: &Step, turn: Turn, scopes: Scopes) -> Finished {
         let started_at = SystemTime::now();
         let clock = Instant::now();
@@ -115,7 +115,7 @@ impl Session {
                 script_requests: work.script_requests,
                 send_failures: work.send_failures,
                 visualizer: work.visualizer,
-                // Request ở ngoài cùng nhận mọi lời nhắc khi nó xong, xem `Session::warnings`.
+                // The outermost request collects every warning when it finishes, see `Session::warnings`.
                 warnings: vec![],
             },
             scopes: work.scopes,
@@ -124,8 +124,8 @@ impl Session {
 }
 
 impl Session {
-    /// Thay biến cho `def` theo đúng vòng của request ở `step`. Trả kèm những mục trong két đã đưa giá
-    /// trị vào, kể cả đi vòng qua response của request khác.
+    /// Substitutes `def` the way the request at `step` would. Also returns the vault items that gave a
+    /// value, including through another request's response.
     pub async fn substitute(
         self: &Arc<Self>,
         step: &Step,
@@ -143,23 +143,23 @@ impl Session {
     }
 }
 
-/// Kết quả của việc chạy lại các script sau response.
+/// The result of running the post-response scripts again.
 #[derive(Clone, Debug)]
 pub struct Retested {
     pub tests: Vec<TestReport>,
     pub script_errors: Vec<ScriptFailure>,
     pub send_failures: Vec<SendFailure>,
-    /// Số lượt `pm.sendRequest` đã xong. Khác với request chính, chúng vẫn được gửi thật.
+    /// `pm.sendRequest` calls completed. Unlike the main request, these are really sent.
     pub script_requests: u32,
     pub visualizer: Option<Visualizer>,
     pub warnings: Vec<String>,
     pub scopes: Scopes,
 }
 
-/// Request đã đi và câu trả lời đã nhận, để chạy lại script mà không gửi nữa.
+/// The request that went and the answer received, to run scripts again without resending.
 #[derive(Clone, Debug)]
 pub struct Replay {
-    /// URL và header đúng như lúc đi ra mạng.
+    /// URL and headers exactly as they went on the network.
     pub url: WireUrl,
     pub headers: Headers,
     pub response: ResponseView,
@@ -174,8 +174,8 @@ impl Session {
         replay: Replay,
     ) -> Retested {
         let mut work = Work::new(self, step, turn, scopes);
-        // Không gửi gì nên cũng không mở két và không gửi request khác để lấy response: chỗ nào cần tới
-        // chúng thì script thấy nguyên `{{…}}`.
+        // Nothing is sent, so the vault is not opened and no other request is sent for its response:
+        // where they are needed the script sees `{{…}}`.
         let filled = work
             .variables(&HashMap::new(), &Taken::new())
             .fill(&step.request, |_| true);
@@ -186,7 +186,7 @@ impl Session {
             response,
         } = replay;
         work.show(&filled.def, Some((&url, &headers)));
-        // Script sau vẫn có thể gửi request, và request đó phải đi đúng đường.
+        // A post-response script may still send requests, which must take the right route.
         let mut settings = self.request_settings(&step.settings);
         let _ = Box::pin(work.route(&mut settings)).await;
         let cookies = work.cookies(&url);
@@ -208,11 +208,11 @@ struct Work<'a> {
     step: &'a Step,
     turn: Turn,
     scopes: Scopes,
-    /// Máy mà request này gửi tới: theo URL đã lưu, rồi những máy đã thật sự nhận nó.
+    /// Hosts this request goes to: from the saved URL, then those that actually received it.
     hosts: Vec<String>,
-    /// Proxy riêng của request này và của những request script nó gửi. Lỗi là lý do chưa đọc được.
+    /// Proxy of this request and of the script requests it sends. The error is why it could not be read.
     proxy: Result<Option<ProxyOverride>, String>,
-    /// Request dạng JSON v2.1, là thứ script đọc và sửa.
+    /// The request as v2.1 JSON, which scripts read and edit.
     request: Value,
     next: Option<NextRequest>,
     tests: Vec<TestReport>,
@@ -223,22 +223,22 @@ struct Work<'a> {
     visualizer: Option<Visualizer>,
 }
 
-/// Làm gì sau một pha script.
+/// What to do after a script phase.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Flow {
     Continue,
-    /// Script gọi `pm.execution.skipRequest()`.
+    /// The script called `pm.execution.skipRequest()`.
     Skip,
-    /// Có chỗ hỏng trong lần chạy được yêu cầu dừng ngay khi hỏng.
+    /// Something failed in a run asked to stop at the first failure.
     Stop,
 }
 
-/// Request đã sẵn sàng để ký và gửi.
+/// A request ready to sign and send.
 struct Built {
     def: RequestDef,
     draft: Draft,
     signer: Option<Signer>,
-    /// Phần xác thực như người dùng viết, chưa thay biến.
+    /// Auth as the user wrote it, not substituted.
     typed_auth: Option<Auth>,
     lease: Option<Lease>,
     inherits_auth: bool,
@@ -246,11 +246,11 @@ struct Built {
     carried: Vec<Carried>,
 }
 
-/// Request đã thay biến, chưa xét những gì còn thiếu.
+/// A substituted request, before looking at what is missing.
 struct Resolved {
     filled: Filled,
     login: LoginSecrets,
-    /// Các mục trong két nằm ở đâu trong request.
+    /// Where vault items sit in the request.
     carried: Vec<Carried>,
 }
 
@@ -288,7 +288,7 @@ impl<'a> Work<'a> {
             .iter()
             .any(|one| one.phase == Phase::PreRequest)
         {
-            // Lỗi thì để đó: script trước có thể là nơi đặt biến mà proxy cần.
+            // Leave the error: the pre-request script may set the variable the proxy needs.
             let mut early = Box::new(self.session.request_settings(&self.step.settings));
             let _ = Box::pin(self.route(&mut early)).await;
         }
@@ -296,15 +296,15 @@ impl<'a> Work<'a> {
         if flow == Flow::Skip {
             return ItemOutcome::Skipped;
         }
-        // Request thường vẫn được gửi khi script trước hỏng, còn request do script gọi thì không,
-        // giống Postman.
+        // A normal request is still sent when its pre-request script fails; a request called by a script
+        // is not.
         let nested_failed = self.turn.depth > 0 && !self.script_errors.is_empty();
         if flow == Flow::Stop || nested_failed {
-            self.warn("script chạy trước đã hỏng nên request không được gửi".to_owned());
+            self.warn("the pre-request script failed, so the request was not sent".to_owned());
             return ItemOutcome::Skipped;
         }
         let mut settings = self.session.request_settings(&self.step.settings);
-        // Request gửi kèm chạy lồng trong request đang chờ nó, nên những phần lớn không được nằm trên ngăn xếp.
+        // A request sent on behalf runs inside the one waiting, so large parts must not sit on the stack.
         let routed = Box::pin(self.route(&mut settings)).await;
         let built = match routed {
             Ok(()) => Box::pin(self.build(&original, &settings)).await,
@@ -356,7 +356,7 @@ impl<'a> Work<'a> {
             .await
             .map_err(|error| error.to_string())?;
         let mut signer = self.signer(auth.as_ref());
-        // Auth của riêng một request thì lần nào cũng bắt đầu lại, giống Postman.
+        // A request's own auth starts over every time.
         if inherits_auth {
             let origin = draft.unsigned().url.origin();
             let known = self.session.logins.at(&self.step.auth_owner, origin);
@@ -410,7 +410,7 @@ impl<'a> Work<'a> {
         let source = self.turn.source();
         let session = self.session;
         let mut options = settings.send.clone();
-        // Lần xin token làm mới ở dưới đọc `settings`, nên lời xin đổi giao thức chỉ nằm trong bản này.
+        // The token refresh below reads `settings`, so the protocol upgrade lives only in this copy.
         if self.turn.depth == 0 && !self.turn.errand.for_token {
             options.upgrade.clone_from(&session.upgrade);
         }
@@ -426,7 +426,7 @@ impl<'a> Work<'a> {
                         .deliver(&draft, signer, options, info, source, &carried)
                         .await;
                 }
-                Err(reason) => self.warn(format!("server từ chối token, và {reason}")),
+                Err(reason) => self.warn(format!("the server rejected the token, and {reason}")),
             }
         }
         let first = hops(&sent)
@@ -453,7 +453,7 @@ impl<'a> Work<'a> {
         }
     }
 
-    /// Lấy token khác thay cho cái server vừa từ chối.
+    /// Gets another token to replace the one the server rejected.
     async fn renew(
         &mut self,
         mut lease: Lease,
@@ -465,7 +465,7 @@ impl<'a> Work<'a> {
         if lease.pasted
             && let Some(typed) = typed
         {
-            // Tới lúc này mới cần tới cách xin token, nên biến và bí mật trong đó chưa được đòi.
+            // Only now is the token request needed, so its variables and secrets were not asked for before.
             let only_auth = RequestDef {
                 auth: Some(without_paste(typed)),
                 ..RequestDef::default()
@@ -487,8 +487,8 @@ impl<'a> Work<'a> {
         Ok(self.signer(renewed.auth.as_ref()))
     }
 
-    /// Postman vẫn chạy script test khi request không gửi được, và có script dựa vào điều đó để thử
-    /// lại hay rẽ sang request khác. Request do script gọi thì không: lỗi về thẳng script đã gọi nó.
+    /// Test scripts still run when the request could not be sent, and some rely on it to retry or branch.
+    /// Requests called by a script do not: the error goes straight back to the caller.
     async fn test_without_response(&mut self, cookies: Vec<CookieView>) {
         let stops = self.session.stops_at(true, false);
         if self.turn.depth == 0 && !stops && !self.session.preview {
@@ -496,7 +496,7 @@ impl<'a> Work<'a> {
         }
     }
 
-    /// Chạy lần lượt các script của một pha.
+    /// Runs the scripts of one phase in order.
     async fn run_scripts(
         &mut self,
         phase: Phase,
@@ -540,7 +540,7 @@ impl<'a> Work<'a> {
             if self.absorb(script, outcome) && phase == Phase::PreRequest {
                 return Flow::Skip;
             }
-            // Bình thường thì script lỗi không chặn các script sau nó, giống Postman.
+            // Normally a failing script does not stop the ones after it.
             if self.is_stopped() {
                 return Flow::Stop;
             }
@@ -610,22 +610,23 @@ impl<'a> Work<'a> {
         }
         let more = match globals.len().saturating_sub(SHOWN) {
             0 => String::new(),
-            count => format!(" và {count} biến khác"),
+            count => format!(" and {count} more"),
         };
         let names = globals[..globals.len().min(SHOWN)].join(", ");
         let name = script_name(script);
         self.warn(format!(
-            "môi trường chạy script phải dựng lại sau {name}, nên các script sau không còn biến toàn cục: {names}{more}"
+            "the script environment had to be rebuilt after {name}, so later scripts no longer have these globals: {names}{more}"
         ));
     }
 
-    /// Request sau khi script sửa. Không sửa gì thì dùng bản gốc, khỏi đọc lại từ JSON.
+    /// The request after script edits. Without edits the original is used, with no JSON round trip.
     fn edited_request(&self, original: &Value) -> Result<RequestDef, String> {
         if self.request == *original {
             return Ok(self.step.request.clone());
         }
-        RequestDef::from_value(&self.request)
-            .map_err(|error| format!("script sửa request thành dạng không đọc được: {error}"))
+        RequestDef::from_value(&self.request).map_err(|error| {
+            format!("a script changed the request into a form that cannot be read: {error}")
+        })
     }
 
     async fn resolve(
@@ -690,7 +691,7 @@ impl<'a> Work<'a> {
         }
     }
 
-    /// Phần của response một request khác, có thể phải gửi request đó trước.
+    /// A part of another request's response, sending that request first if needed.
     async fn respond(&mut self, wanted: &ResponseRef) -> Result<String, String> {
         let (value, sent) = self.session.respond(wanted, &self.turn, &self.scopes).await;
         if let Some(Finished { report, scopes, .. }) = sent {
@@ -706,7 +707,7 @@ impl<'a> Work<'a> {
         value
     }
 
-    /// Báo những giá trị vừa tính ra trước khi chúng kịp tới tay script hay báo cáo.
+    /// Reports the values just computed before they can reach scripts or reports.
     fn reveal(&self, filled: &Filled) {
         for variable in &filled.derived {
             self.session.listener.reveal(Reveal::Variable(variable));
@@ -725,15 +726,15 @@ impl<'a> Work<'a> {
             self.warn(text);
         }
         let strict = self.session.require_variables;
-        // Đăng nhập mà thiếu mã OTP thì chắc chắn hỏng, và có nơi khóa tài khoản sau vài lần như vậy.
+        // A login without its one-time code is bound to fail, and some servers lock accounts after a few.
         let must_answer = strict || self.turn.errand.for_token;
         let has_vault = self.session.vault.is_some();
         let is_item = |name: &String| has_vault && name.starts_with(VAULT_PREFIX);
         let (items, names) = filled.missing.into_iter().partition(is_item);
         let texts: [(_, Vec<String>, _); 3] = [
-            ("biến chưa khai báo", names, strict),
-            ("két không có mục dùng được cho", items, strict),
-            ("chưa trả lời", filled.unanswered, must_answer),
+            ("undeclared variables", names, strict),
+            ("no usable vault item for", items, strict),
+            ("unanswered", filled.unanswered, must_answer),
         ];
         for (what, names, is_fatal) in texts {
             if names.is_empty() {
@@ -748,14 +749,14 @@ impl<'a> Work<'a> {
         Ok(filled.def)
     }
 
-    /// Request như script sau và báo cáo sẽ thấy.
+    /// The request as post-response scripts and reports see it.
     fn show(&mut self, def: &RequestDef, sent: Option<(&WireUrl, &Headers)>) {
         self.request = self.session.released.masked(view::request(def, sent));
     }
 
     fn cookies(&self, url: &WireUrl) -> Vec<CookieView> {
         let mut found = self.session.tools.jar().matching(url);
-        // Cookie không tên vẫn được gửi, nhưng script của Postman không thấy nó.
+        // Nameless cookies are still sent, but scripts do not see them.
         found.retain(|cookie| !cookie.name.is_empty());
         found.into_iter().map(view::cookie).collect()
     }
@@ -765,8 +766,8 @@ impl<'a> Work<'a> {
     }
 }
 
-/// Server không nhận token. Đã đi qua chuyển hướng thì 401 là của trang khác, và request có thể đã được
-/// xử lý.
+/// The server rejected the token. After a redirect the 401 is another page's, and the request may
+/// already have been handled.
 fn is_refused(sent: &Delivery) -> bool {
     let answered = sent
         .as_ref()

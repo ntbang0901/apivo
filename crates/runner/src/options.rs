@@ -17,29 +17,29 @@ use crate::{
     vault::Vault,
 };
 
-/// Phần dựng một lần rồi dùng cho nhiều lần chạy.
+/// Built once and used for many runs.
 #[derive(Clone)]
 pub struct RunnerConfig {
-    /// Mục `cookies` trong này bị thay bằng `jar`.
+    /// Its `cookies` entry is replaced by `jar`.
     pub client: ClientConfig,
     pub jar: Arc<Jar>,
     pub files: FileAccess,
     pub user_agent: String,
-    /// Tên header nhận một mã ngẫu nhiên cho mỗi request. `None` là không gửi.
+    /// Name of the header that gets a random ID per request. `None` sends none.
     pub request_id_header: Option<String>,
-    /// Các biến dùng được qua `{{env:TÊN}}`. Người gọi chọn đưa vào những gì, vì collection của
-    /// người khác có thể gửi chúng đi.
+    /// Variables reachable through `{{env:NAME}}`. The caller chooses them, since someone else's
+    /// collection could send them away.
     pub environment: HashMap<String, String>,
     pub aws: Option<AwsSource>,
-    /// Giới hạn kích thước response đã giải nén.
+    /// Limit on the decompressed response size.
     pub max_body: Option<u64>,
-    /// Giới hạn phần header của response.
+    /// Limit on response headers.
     pub max_headers: Option<usize>,
-    /// Bộ nhớ cho các script của một lần chạy, tính bằng byte. Script đọc response lớn thì được thêm theo cỡ của nó.
+    /// Memory for the scripts of one run, in bytes. A script reading a large response gets more for it.
     pub script_memory: Option<usize>,
-    /// Token đã lấy. Mặc định chỉ giữ trong bộ nhớ.
+    /// Obtained tokens. Kept only in memory by default.
     pub tokens: Arc<Tokens>,
-    /// Nói thêm khi phải có người đăng nhập, vì cách làm tùy nơi đang chạy.
+    /// Added when someone has to sign in, since how to do it depends on where this runs.
     pub login_hint: Option<&'static str>,
 }
 
@@ -62,91 +62,91 @@ impl RunnerConfig {
     }
 }
 
-/// Nơi đọc profile của AWS CLI.
+/// Where to read AWS CLI profiles.
 #[derive(Clone, Debug)]
 pub struct AwsSource {
-    /// Thường là `~/.aws`.
+    /// Usually `~/.aws`.
     pub directory: PathBuf,
-    /// Profile cho mọi request để trống khóa, thắng profile ghi trong request. `None` là theo từng
+    /// Profile for every request with empty keys, overriding the request's. `None` follows each
     /// request.
     pub profile: Option<String>,
 }
 
-/// Cài đặt cho một lần chạy.
+/// Settings of one run.
 #[derive(Clone, Debug, Default)]
 pub struct RunOptions {
     pub environment: Scope,
     pub globals: Scope,
     pub selection: Selection,
-    /// Mỗi vòng lặp dùng một dòng.
+    /// Each iteration uses one row.
     pub data: Rows,
     pub beyond: Beyond,
-    /// `None` là theo số dòng dữ liệu, không có dữ liệu thì một vòng.
+    /// `None` follows the number of data rows, or one iteration without data.
     pub iterations: Option<u32>,
-    /// Chỉ chạy những chỗ này, dùng để chạy lại cái hỏng. Trống là chạy hết.
+    /// Run only these, to rerun failures. Empty runs everything.
     pub picks: Vec<Pick>,
     pub parallel: Parallel,
-    /// Nghỉ trước mỗi request, trừ request đầu tiên.
+    /// Delay before each request except the first.
     pub delay: Duration,
     pub limits: Limits,
-    /// Cài đặt gửi cho cả lần chạy. Cài đặt trong collection thắng.
+    /// Send settings for the whole run. Settings in the collection win.
     pub settings: Settings,
-    /// Bỏ proxy đã lưu trong collection, khi người chạy tự chọn đường đi.
+    /// Ignores proxies saved in the collection, when the person running chose the route.
     pub ignore_saved_proxy: bool,
     pub stop_on_failure: bool,
-    /// Chỉ dừng khi không gửi được hoặc script lỗi, test hỏng vẫn chạy tiếp.
+    /// Stop only on send or script errors; failed tests continue.
     pub stop_on_error: bool,
-    /// Không gửi request còn biến chưa khai báo.
+    /// Do not send requests with undeclared variables.
     pub require_variables: bool,
     pub retry: Option<Retry>,
-    /// Dựng và ký request nhưng không gửi gì, kể cả từ script.
+    /// Build and sign requests but send nothing, scripts included.
     pub preview: bool,
-    /// Câu trả lời cho các biến dạng `{{?Mã OTP}}`, theo tên câu hỏi.
+    /// Answers to `{{?One-time code}}` variables, by question name.
     pub answers: HashMap<String, String>,
-    /// Nơi tìm request và response nằm ngoài lần chạy này. `None` là chỉ biết collection đang chạy.
+    /// Where to find requests and responses outside this run. `None` knows only the running collection.
     pub saved_requests: Option<Arc<dyn SavedRequests>>,
-    /// Lần chạy này có phải do request khác đang chờ nó không.
+    /// Whether this run is one another request is waiting for.
     pub errand: Errand,
-    /// Nơi lấy `{{vault:tên}}` và `pm.vault`. `None` là không có két.
+    /// Source of `{{vault:name}}` and `pm.vault`. `None` means no vault.
     pub vault: Option<Arc<dyn Vault>>,
-    /// Ai cho phép script đọc cookie của máy khác. `None` là đọc được hết.
+    /// Who allows scripts to read other hosts' cookies. `None` allows everything.
     pub cookie_gate: Option<Arc<dyn CookieGate>>,
-    /// Nơi `pm.datasets` hỏi. `None` là không có dataset.
+    /// Where `pm.datasets` asks. `None` means no datasets.
     pub datasets: Option<Arc<dyn Datasets>>,
-    /// Giá trị cho `{{tên}}` mà không biến nào có: tên dataset, nguồn, view ra ID của chúng.
+    /// Values for `{{name}}` that no variable has: dataset, source and view names to their IDs.
     pub names: Arc<HashMap<String, String>>,
-    /// Lần gửi của chính request được chọn xin đổi giao thức. Request do script gửi và lần xin token
-    /// vẫn là HTTP thường.
+    /// The chosen request's send asks to upgrade the protocol. Script and token requests stay plain
+    /// HTTP.
     pub upgrade: Option<Upgrade>,
-    /// Người xem và điều khiển lời gọi không phải HTTP của request được chọn.
+    /// Who watches and controls the chosen request's non-HTTP call.
     pub viewer: Option<Viewer>,
-    /// Hỏi trước cả những câu nằm trong tài liệu của mục không phải HTTP. Chỉ bật khi người dùng gọi
-    /// tay mục đó, vì lần chạy bỏ qua nó.
+    /// Also ask the questions inside non-HTTP documents up front. Only on when the user calls the item
+    /// by hand, since runs skip it.
     pub asks_calls: bool,
-    /// Ai gọi được các mục không phải HTTP. Không có thì mục đó bị bỏ qua.
+    /// Who can call non-HTTP items. Without one those items are skipped.
     pub callers: Vec<Arc<dyn Caller>>,
-    /// Địa chỉ gốc được trả lời ở nơi khác, ví dụ mock chạy riêng cho lần chạy này.
+    /// Origins answered elsewhere, such as a mock started for this run.
     pub detours: Vec<Detour>,
 }
 
-/// Vài request của một vòng. Chúng vẫn nhận đúng dòng dữ liệu của vòng đó.
+/// Some requests of one iteration. They still get that iteration's data row.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Pick {
     pub iteration: u32,
-    /// Như trong [`Selection`].
+    /// As in [`Selection`].
     pub items: Vec<String>,
 }
 
-/// Chạy nhiều thứ cùng lúc.
+/// Running several things at once.
 ///
-/// Mỗi vòng khi đó bắt đầu từ đúng những biến của lúc đầu và không thấy vòng khác sửa gì.
+/// Each iteration then starts from the initial variables and sees no changes from other iterations.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Parallel {
-    /// Số request được chạy cùng lúc, cũng là số vòng được chạy cùng lúc. 0 và 1 là lần lượt.
+    /// Requests run at once, also iterations run at once. 0 and 1 mean one at a time.
     pub threads: u32,
-    /// Những folder và request không phụ thuộc nhau. Đứng liền nhau trong một vòng thì chúng chạy cùng lúc.
+    /// Independent folders and requests. Adjacent ones in an iteration run at once.
     pub together: Vec<String>,
-    /// Mọi luồng dùng chung kho cookie của `Runner`. Không thì mỗi luồng có một bản riêng, chạy xong thì bỏ.
+    /// All threads share the `Runner` cookie jar. Otherwise each gets a copy, discarded at the end.
     pub shared_cookies: bool,
 }
 
@@ -157,12 +157,12 @@ pub struct Limits {
     pub script: Option<Duration>,
 }
 
-/// Chạy lại một request bị hỏng, kể cả script của nó. Dùng để chờ một việc chạy nền hoàn tất.
+/// Reruns a failed request with its scripts, to wait for a background job to finish.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Retry {
-    /// Số lần chạy lại, chưa tính lần đầu.
+    /// Retries, not counting the first attempt.
     pub times: u32,
     pub wait: Duration,
-    /// Coi mã từ 400 trở lên là hỏng.
+    /// Treat status 400 and above as failures.
     pub on_error_status: bool,
 }

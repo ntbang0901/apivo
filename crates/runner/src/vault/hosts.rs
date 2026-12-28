@@ -3,11 +3,11 @@ use std::fmt;
 use s1post_core::WireUrl;
 use s1post_model::{Encoding, UrlDef};
 
-/// Một máy được phép nhận giá trị: `api.vi-du.vn`, `*.vi-du.vn`, có thể kèm cổng.
+/// A host allowed to receive the value: `api.example.com`, `*.example.com`, optionally with a port.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct HostRule {
     host: Host,
-    /// `None` là cổng nào cũng được.
+    /// `None` means any port.
     port: Option<u16>,
 }
 
@@ -15,12 +15,12 @@ pub struct HostRule {
 enum Host {
     Any,
     Exact(String),
-    /// Mọi tên miền con, không gồm chính nó.
+    /// Every subdomain, not the domain itself.
     Under(String),
 }
 
 impl HostRule {
-    /// Nhận cả địa chỉ dán nguyên: chỉ lấy phần tên máy và cổng.
+    /// Also accepts a whole pasted address: only the host and port are used.
     pub fn parse(text: &str) -> Result<Self, String> {
         let text = text.trim();
         let rest = text.split_once("://").map_or(text, |(_, rest)| rest);
@@ -35,8 +35,9 @@ impl HostRule {
         let (under, name) = rest
             .strip_prefix("*.")
             .map_or((false, rest), |name| (true, name));
-        let wrong =
-            || format!("\"{text}\" không phải tên máy. Viết như api.vi-du.vn hoặc *.vi-du.vn");
+        let wrong = || {
+            format!("\"{text}\" is not a host name. Write it like api.example.com or *.example.com")
+        };
         if name.is_empty() || name.contains(['*', '{', '}', ' ', ',']) {
             return Err(wrong());
         }
@@ -57,7 +58,7 @@ impl HostRule {
         })
     }
 
-    /// Đọc cả danh sách. Dòng trống thì bỏ, dòng trùng thì giữ một.
+    /// Reads the whole list. Blank lines are dropped, duplicates kept once.
     pub fn list(texts: &[String]) -> Result<Vec<Self>, String> {
         let mut rules: Vec<Self> = vec![];
         for text in texts.iter().filter(|text| !text.trim().is_empty()) {
@@ -82,7 +83,7 @@ impl HostRule {
     }
 }
 
-/// Dạng chuẩn để lưu và để hiện lại.
+/// The normal form, for storing and showing again.
 impl fmt::Display for HostRule {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let bracketed = |name: &str| {
@@ -104,7 +105,7 @@ impl fmt::Display for HostRule {
     }
 }
 
-/// Danh sách trống là máy nào cũng được.
+/// An empty list allows every host.
 pub fn allows(rules: &[HostRule], url: &WireUrl) -> bool {
     rules.is_empty() || rules.iter().any(|rule| rule.matches(url))
 }

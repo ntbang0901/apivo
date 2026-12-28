@@ -1,4 +1,4 @@
-//! Script chạy đúng lúc, đúng thứ tự và thấy đúng dữ liệu.
+//! Scripts run at the right time, in the right order, and see the right data.
 
 mod support;
 
@@ -77,7 +77,7 @@ async fn a_script_can_change_the_request() {
     assert_eq!(sent.text(), r#"{"a":"é"}"#);
 }
 
-/// Script ký body bằng `replaceIn`, nên chữ nó nhận được phải là chữ server nhận được.
+/// Scripts sign bodies with `replaceIn`, so the text they get must be the text the server gets.
 #[tokio::test]
 async fn replace_in_gives_exactly_the_text_that_is_sent() {
     let variables = r#"[
@@ -139,7 +139,7 @@ async fn skipping_stops_the_remaining_scripts_but_keeps_the_next_request() {
     assert!(matches!(ran.reports()[0].outcome, ItemOutcome::Skipped));
 }
 
-/// Script hay ghi log hoặc dọn dữ liệu rồi mới bỏ request, và không đợi trả lời.
+/// Scripts often log or clean up and then skip the request without waiting for the answer.
 #[tokio::test]
 async fn work_started_before_skipping_is_finished_and_counted() {
     let server = Server::with_replies(&json!({
@@ -181,7 +181,7 @@ async fn work_started_before_skipping_is_finished_and_counted() {
     assert_eq!((report.script_requests, report.send_failures.len()), (2, 1));
 }
 
-/// Script sau báo biến chưa khai báo thì người dùng phải biết biến mất từ đâu.
+/// When a later script reports an undeclared variable the user must know why it vanished.
 #[tokio::test]
 async fn globals_lost_with_a_stopped_script_are_named() {
     let server = Server::start();
@@ -197,7 +197,7 @@ async fn globals_lost_with_a_stopped_script_are_named() {
     assert_eq!(
         ran.warnings(),
         [
-            "môi trường chạy script phải dựng lại sau B/test, nên các script sau không còn biến toàn cục: utils, count"
+            "the script environment had to be rebuilt after B/test, so later scripts no longer have these globals: utils, count"
         ]
     );
 }
@@ -236,7 +236,7 @@ async fn tests_still_run_when_the_request_fails() {
     let source = "console.log(typeof pm.response, String(pm.response.code));
         pm.test('đạt', () => pm.expect(1).to.eql(1));
         pm.test('hỏng', () => pm.response.to.have.status(200));";
-    // Cổng 1 không có ai nghe.
+    // Nobody listens on port 1.
     let request = json!({"method": "GET", "url": "http://127.0.0.1:1/x"});
     let ran = run(
         &server,
@@ -337,7 +337,7 @@ async fn a_refused_cookie_is_explained_once_without_its_value() {
     assert_eq!(
         ran.warnings(),
         [format!(
-            "cookie \"sid\" của {host} không được lưu: \"{name}\" không được đặt cookie cho \"other.test\""
+            "cookie \"sid\" from {host} was not saved: \"{name}\" may not set a cookie for \"other.test\""
         )]
     );
 }
@@ -416,7 +416,10 @@ async fn a_request_that_runs_itself_does_not_go_on_forever() {
     .await;
     let errors = ran.script_errors();
     assert_eq!(errors.len(), 1, "{errors:?}");
-    assert!(errors[0].contains("lồng nhau quá 10 tầng"), "{errors:?}");
+    assert!(
+        errors[0].contains("nested more than 10 levels"),
+        "{errors:?}"
+    );
 }
 
 #[tokio::test]

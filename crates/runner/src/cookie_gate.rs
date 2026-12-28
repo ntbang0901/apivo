@@ -1,5 +1,5 @@
-//! Script chỉ tự đọc được cookie của máy mà request của nó gửi tới. Cookie của máy khác, ví dụ phiên
-//! đăng nhập ở một trang chẳng liên quan, thì phải được người dùng cho phép.
+//! A script may only read by itself the cookies of the host its request goes to. Cookies of other
+//! hosts, such as a login session on an unrelated site, need the user's permission.
 
 use std::fmt;
 
@@ -10,17 +10,17 @@ use s1post_model::{Encoding, UrlDef};
 
 use crate::ScriptAsker;
 
-/// Người quyết thay cho người dùng. Lần chạy không có nó thì script đọc được mọi cookie, như Newman.
+/// Decides on the user's behalf. A run without one lets scripts read every cookie.
 #[async_trait]
 pub trait CookieGate: fmt::Debug + Send + Sync {
-    /// Đã được cho phép từ trước. Không hỏi gì.
+    /// Already allowed earlier. Asks nothing.
     fn allows(&self, asker: &ScriptAsker, host: &str) -> bool;
 
-    /// Hỏi người dùng. `false` là không được đọc.
+    /// Asks the user. `false` means no access.
     async fn ask(&self, asker: &ScriptAsker, host: &str) -> bool;
 }
 
-/// Cookie mà một trong những máy này vẫn nhận, nên script đọc nó không biết thêm gì về trang khác.
+/// A cookie one of these hosts still receives, so a script reading it learns nothing about other sites.
 pub(crate) fn is_own(cookie: &Cookie, hosts: &[String]) -> bool {
     hosts.iter().any(|host| {
         *host == cookie.domain
@@ -28,10 +28,10 @@ pub(crate) fn is_own(cookie: &Cookie, hosts: &[String]) -> bool {
     })
 }
 
-/// Máy mà URL đã lưu trỏ tới, theo biến lúc chưa script nào chạy. Script đổi biến sau đó không làm một
-/// trang khác thành máy của request. `None` khi còn biến chưa thay được.
+/// The host the saved URL points to, using variables as they were before any script ran, so a script
+/// changing one cannot make another site the request's host. `None` while a variable is unresolved.
 pub(crate) fn saved_host(url: &str, scopes: &Scopes) -> Option<String> {
-    // Giá trị của biến có thể lại chứa biến.
+    // A variable's value may contain variables.
     const DEPTH: usize = 20;
     let mut url = url.to_owned();
     for _ in 0..DEPTH {

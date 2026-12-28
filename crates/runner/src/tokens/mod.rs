@@ -1,5 +1,5 @@
-//! Token lấy từ nhà cung cấp hay từ một request đăng nhập: lấy khi thiếu, làm mới khi sắp hết hạn, và
-//! không để nhiều request cùng lúc lấy nhiều lần.
+//! Tokens from a provider or a login request: fetched when missing, refreshed near expiry, and never
+//! fetched several times by concurrent requests.
 
 mod authorize;
 mod aws;
@@ -16,12 +16,12 @@ pub use login_request::KIND as LOGIN_REQUEST;
 pub(crate) use params::{keep_login, keep_sent, keep_used, needs_person, without_paste};
 pub use store::{MemoryTokens, TokenInfo, TokenOrigin, TokenStore, Tokens};
 
-/// Mở đầu lý do không gửi khi phải có người đăng nhập. Nơi khác nhận ra trường hợp này nhờ nó.
-pub const LOGIN_NEEDED: &str = "cần đăng nhập";
-/// Mở đầu lý do không gửi khi lấy token hỏng.
-pub const NO_TOKEN: &str = "không lấy được token";
-/// Mở đầu lý do không gửi khi không có khóa AWS.
-pub const NO_KEYS: &str = "không lấy được khóa AWS";
+/// Starts the not-sent reason when someone must sign in. Other code recognises this case by it.
+pub const LOGIN_NEEDED: &str = "sign-in required";
+/// Starts the not-sent reason when getting a token failed.
+pub const NO_TOKEN: &str = "could not get a token";
+/// Starts the not-sent reason when there are no AWS keys.
+pub const NO_KEYS: &str = "could not get AWS keys";
 
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum TokenError {
@@ -34,7 +34,7 @@ pub enum TokenError {
 }
 
 impl TokenError {
-    /// Lý do không kèm phần mở đầu chung.
+    /// The reason without the common prefix.
     pub fn reason(&self) -> &str {
         match self {
             Self::LoginNeeded(reason) | Self::Failed(reason) | Self::Keys(reason) => reason,

@@ -1,4 +1,4 @@
-//! Đăng nhập nhiều lượt (Digest, NTLM): khi nào được gửi lại, đếm bằng số request server nhận.
+//! Multi-step logins (Digest, NTLM): when resending is allowed, counted by the requests the server receives.
 
 mod support;
 
@@ -35,7 +35,7 @@ fn with(mut item: Value, method: &str, auth: Value) -> Value {
     item
 }
 
-/// Mỗi lượt gửi tới server: method, đường dẫn, và nonce với số đếm nếu đã ký Digest.
+/// Each send the server got: method, path, and for signed Digest the nonce and count.
 fn trail(server: &Server) -> Vec<String> {
     let field = |text: &str, name: &str| {
         let (_, rest) = text.split_once(&format!(" {name}=")).unwrap();
@@ -48,7 +48,7 @@ fn trail(server: &Server) -> Vec<String> {
             if text.starts_with("Digest") {
                 format!(" {} {}", field(text, "nonce"), field(text, "nc"))
             } else {
-                " ký".into()
+                " signed".into()
             }
         });
         let signed = signed.unwrap_or_default();
@@ -57,7 +57,7 @@ fn trail(server: &Server) -> Vec<String> {
     requests.iter().map(line).collect()
 }
 
-/// Server nhận POST rồi chuyển sang trang kết quả, và trang đó trả 401.
+/// The server accepts the POST and redirects to a result page that answers 401.
 #[tokio::test]
 async fn an_accepted_post_is_never_sent_again_with_digest() {
     let server = Server::with_replies(&json!({
@@ -83,7 +83,7 @@ async fn an_accepted_post_is_never_sent_again_with_digest() {
             "GET /xem n1 1",
             "POST /dat n1 2",
             "GET /xong n1 2",
-            // Nonce đã được nhận nên vẫn dùng tiếp.
+            // The nonce was accepted, so it stays in use.
             "GET /xem n1 3",
         ]
     );
@@ -99,13 +99,13 @@ async fn an_accepted_post_is_never_sent_again_before_logging_in() {
         assert_eq!(trail(&server), ["POST /dat", "GET /xong"], "{kind}");
         let warnings = ran.warnings();
         assert!(
-            warnings.len() == 1 && warnings[0].contains("không gửi lại POST"),
+            warnings.len() == 1 && warnings[0].contains("POST, so it was not sent again"),
             "{warnings:?}"
         );
     }
 }
 
-/// Chuyển bằng 307 thì POST chưa được xử lý, còn GET thì gửi lại không hại gì.
+/// After a 307 the POST was not handled yet, and resending a GET does no harm.
 #[tokio::test]
 async fn a_request_nobody_has_handled_logs_in_after_a_redirect() {
     for (method, status) in [("POST", 307), ("GET", 302)] {
@@ -137,11 +137,16 @@ async fn an_accepted_post_is_never_sent_again_with_ntlm() {
     run(&server, collection(&[post])).await;
     assert_eq!(
         trail(&server),
-        ["POST /dat", "POST /dat ký", "POST /dat ký", "GET /xong ký"]
+        [
+            "POST /dat",
+            "POST /dat signed",
+            "POST /dat signed",
+            "GET /xong signed"
+        ]
     );
 }
 
-/// Challenge của máy khác không được dùng để ký cho request sau tới máy này.
+/// Another host's challenge must not sign later requests to this one.
 #[tokio::test]
 async fn a_challenge_from_another_server_is_not_remembered_for_this_one() {
     let far = Server::with_replies(&json!({"/b": digest("xa")}));
@@ -153,7 +158,7 @@ async fn a_challenge_from_another_server_is_not_remembered_for_this_one() {
     assert_eq!(seen.last().unwrap(), "GET /c", "{seen:?}");
 }
 
-/// Hai request cùng lúc dùng chung một lần đăng nhập: 401 của request này không được tính cho chữ ký của request kia.
+/// Two concurrent requests share one login: one's 401 must not count against the other's signature.
 #[tokio::test]
 async fn requests_at_the_same_time_each_answer_their_own_challenge() {
     let slow = |nonce: &str, delay: u64| {

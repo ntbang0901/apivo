@@ -11,12 +11,12 @@ use crate::{
     multipart,
 };
 
-/// Body đã dựng xong cùng `Content-Type` cần thêm.
+/// A built body with the `Content-Type` to add.
 #[derive(Debug, Default)]
 pub(crate) struct Payload {
     pub body: Body,
     pub content_type: Option<ContentType>,
-    /// Những chỗ gửi được nhưng có lẽ không phải điều người dùng muốn.
+    /// Things that can be sent but are probably not what the user meant.
     pub notes: Vec<String>,
 }
 
@@ -26,21 +26,21 @@ pub(crate) struct ContentType {
     pub place: Place,
 }
 
-/// Postman đặt `Content-Type` ở chỗ khác nhau tùy kiểu body.
+/// Where `Content-Type` goes depends on the body mode.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Place {
-    /// Ngay sau header người dùng gõ, trước chữ ký.
+    /// Right after the typed headers, before the signature.
     BeforeSignature,
-    /// Sau chữ ký, trước các header tự thêm.
+    /// After the signature, before generated headers.
     AfterSignature,
-    /// Sau mọi header tự thêm.
+    /// After all generated headers.
     Last,
-    /// Sau cả `Content-Length`, chỉ có ở body là file.
+    /// After `Content-Length` too, only for file bodies.
     AfterLength,
 }
 
 impl Payload {
-    /// `typed` là `Content-Type` người dùng đã tự gõ.
+    /// `typed` is a `Content-Type` the user typed.
     pub fn build(
         def: &BodyDef,
         typed: Option<&str>,
@@ -102,7 +102,7 @@ fn graphql(graphql: &GraphQl, typed: Option<&str>) -> Payload {
     {
         fields.push(format!("\"operationName\":{}", quote(name)));
     }
-    // Chèn nguyên văn: phần này có thể chứa số lớn hay định dạng mà đọc rồi ghi lại sẽ làm đổi.
+    // Inserted verbatim: it may hold large numbers or formatting that a round trip would change.
     let variables = match &graphql.variables {
         None | Some(Value::Null) => String::new(),
         Some(Value::String(text)) => text.trim().to_owned(),
@@ -137,7 +137,7 @@ fn urlencoded(params: &[Param], typed: Option<&str>) -> Option<Payload> {
     if pairs.is_empty() {
         return None;
     }
-    // Người dùng hay đổi kiểu body mà quên đổi header, nên kiểu không khớp thì thay.
+    // Users often change the body mode and forget the header, so a mismatched type is replaced.
     let keep = typed.is_some_and(|typed| starts_with(typed, FORM_URLENCODED));
     let value = (!keep).then(|| FORM_URLENCODED.to_owned());
     Some(Payload::new(pairs.join("&"), value, Place::Last))
@@ -187,7 +187,7 @@ fn boundary_param(param: &str) -> Option<&str> {
     is_boundary.then(|| value.trim().trim_matches('"'))
 }
 
-/// `boundary=` để trống phải bỏ hẳn, vì nhiều server chỉ đọc tham số đầu tiên.
+/// An empty `boundary=` must be removed, since many servers only read the first parameter.
 fn without_boundary(content_type: &str) -> String {
     let params = content_type.split(';');
     let kept: Vec<_> = params
@@ -209,12 +209,12 @@ fn file(
     let path = match source {
         Some(FileSource::Path(path)) if !path.is_empty() => path,
         Some(FileSource::Path(_)) | None => {
-            notes.push("body là file nhưng chưa chọn file, nên body trống".to_owned());
+            notes.push("the body is a file but none is selected, so the body is empty".to_owned());
             return Ok(None);
         }
         Some(FileSource::Content(text)) => {
             let bytes = decode_base64(text).unwrap_or_else(|| {
-                let note = "nội dung của body file không phải base64 nên được gửi nguyên chữ";
+                let note = "the file body does not hold base64, so its text was sent as is";
                 notes.push(note.to_owned());
                 text.clone().into_bytes()
             });

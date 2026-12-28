@@ -1,6 +1,6 @@
 use serde_json::Value;
 
-/// Đi tới tận chỗ khác nhau nhỏ nhất, để không phải tự dò trong hai khối JSON dài.
+/// Descends to the smallest difference, so nobody has to search two long JSON blocks.
 pub fn compare(path: &str, postman: &Value, ours: &Value, found: &mut Vec<String>) {
     match (postman, ours) {
         (Value::Array(theirs), Value::Array(mine)) if theirs.len() == mine.len() => {

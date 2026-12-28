@@ -1,4 +1,4 @@
-//! Nhiều phần của một lần chạy cùng chạy một lúc.
+//! Several parts of a run executing at once.
 
 use std::{
     ops::Range,
@@ -18,7 +18,7 @@ use crate::{
     session::Session,
 };
 
-/// Biến của vòng đứng sau cùng trong những vòng đã xong.
+/// Variables of the latest iteration among those finished.
 pub(crate) struct Last(Arc<Mutex<(Option<usize>, Scopes)>>);
 
 impl Last {
@@ -39,8 +39,8 @@ impl Last {
     }
 }
 
-/// Mỗi luồng nhận vòng kế tiếp chưa ai chạy. Vòng nào cũng bắt đầu từ `start`, nên kết quả không tùy
-/// vào việc luồng nào nhanh hơn.
+/// Each thread takes the next iteration nobody has run. Every iteration starts from `start`, so results
+/// do not depend on which thread is faster.
 pub(crate) async fn drive(
     session: &Arc<Session>,
     course: &Arc<Course>,
@@ -79,8 +79,8 @@ pub(crate) async fn drive(
     }
 }
 
-/// Chạy cùng lúc những request mà người dùng nói là không phụ thuộc nhau. Trả về biến sau khi gộp thay
-/// đổi của chúng theo thứ tự trong vòng, hoặc `None` khi có chỗ hỏng và phải dừng.
+/// Runs at once the requests the user marked as independent. Returns the variables with their changes
+/// merged in iteration order, or `None` when something failed and the run must stop.
 pub(crate) async fn together(run: &Run, places: Range<usize>, iteration: u32) -> Option<Scopes> {
     let mut working = JoinSet::new();
     for position in places {
@@ -96,8 +96,7 @@ pub(crate) async fn together(run: &Run, places: Range<usize>, iteration: u32) ->
                 scopes,
             } = attempt_until_good(&session, &course, place, scopes, |_| {}).await;
             if next.is_some() {
-                let text =
-                    "setNextRequest không có tác dụng khi request chạy cùng lúc với request khác";
+                let text = "setNextRequest has no effect while requests run at the same time";
                 session.warn(&report.item, text.to_owned());
             }
             let stops = session.should_stop(&report);

@@ -11,7 +11,7 @@ use crate::{
 
 const CONTENT_TYPE: &str = "Content-Type";
 
-/// Các method thường không có body. Postman bỏ body của chúng, trừ khi người dùng bật giữ lại.
+/// Methods that usually have no body. The body is dropped unless the user asks to keep it.
 const WITHOUT_BODY: [&str; 5] = ["GET", "HEAD", "COPY", "PURGE", "UNLOCK"];
 
 #[derive(Debug, thiserror::Error)]
@@ -22,20 +22,20 @@ pub enum DraftError {
     File(#[from] FileError),
 }
 
-/// Request đã thay biến, còn chờ ký và thêm các header tự sinh.
+/// A substituted request, still to be signed and given its generated headers.
 pub(crate) struct Draft {
     request: Request,
     place: Option<Place>,
     hidden: Vec<String>,
-    /// Lời nhắc phát sinh lúc dựng body.
+    /// Notes raised while building the body.
     pub notes: Vec<String>,
 }
 
-/// Phần header tự sinh lấy từ cấu hình của app.
+/// The generated headers that come from app settings.
 #[derive(Clone, Debug)]
 pub(crate) struct Identity {
     pub user_agent: String,
-    /// Tên header nhận một mã ngẫu nhiên cho mỗi request, ví dụ `X-Request-Id`.
+    /// Name of the header that gets a random ID per request, such as `X-Request-Id`.
     pub request_id_header: Option<String>,
 }
 
@@ -58,17 +58,17 @@ impl Draft {
         };
         let hidden = settings.send.hidden_headers.clone();
         let mut place = None;
-        // Người dùng tắt header tự thêm chính là để gửi đúng giá trị mình gõ.
+        // Turning off the automatic header is how the user sends exactly what they typed.
         let wanted = !hidden.iter().any(|name| name == "content-type");
         if let Some(kind) = payload.content_type.filter(|_| wanted) {
             let typed = headers
                 .iter()
                 .find(|h| h.name.eq_ignore_ascii_case(CONTENT_TYPE));
             if let Some(name) = typed.map(|header| header.name.clone()) {
-                // Chỉ thay giá trị: tên header vẫn viết như người dùng đã gõ.
+                // Only the value changes: the header name stays as typed.
                 headers.set(name, kind.value);
             } else {
-                // Luôn thêm trước khi ký, vì vài kiểu ký cần biết loại body.
+                // Always added before signing, because some schemes need the body type.
                 headers.push(CONTENT_TYPE, kind.value);
                 place = Some(kind.place);
             }
@@ -86,12 +86,12 @@ impl Draft {
         })
     }
 
-    /// Bản sao mới để ký. Digest và NTLM ký nhiều lần, lần nào cũng từ request gốc.
+    /// A fresh copy to sign. Digest and NTLM sign repeatedly, always from the original.
     pub fn unsigned(&self) -> Request {
         self.request.clone()
     }
 
-    /// Thêm các header tự sinh sau khi ký, theo đúng thứ tự Postman gửi.
+    /// Adds the generated headers after signing, in the established order.
     pub fn finish(&self, request: &mut Request, identity: &Identity) {
         let late_type = self.take_late_type(&mut request.headers);
         let type_at = |place| late_type.clone().filter(|_| self.place == Some(place));
@@ -120,8 +120,8 @@ impl Draft {
         add(CONTENT_TYPE, type_at(Place::AfterLength));
     }
 
-    /// Thứ tự header cho lần gửi lại sau khi ký, tính từ những gì đã gửi. Postman giữ thứ tự cũ,
-    /// chỉ đặt chữ ký mới và `Content-Type` của form xuống cuối.
+    /// Header order for a resend after signing, from what was sent: the old order is kept, with only the
+    /// new signature and a form's `Content-Type` moved to the end.
     pub fn order_after(&self, sent: &Headers) -> Vec<String> {
         let moves = |name: &str| {
             name.eq_ignore_ascii_case("Authorization")
@@ -156,7 +156,7 @@ fn typed_headers(def: &RequestDef) -> Headers {
         .collect()
 }
 
-/// `http://ten:matkhau@host` nghĩa là đăng nhập kiểu Basic.
+/// `http://user:password@host` means Basic auth.
 fn basic_from_url(url: &WireUrl) -> Option<String> {
     let decode = |text: &str| percent_decode_str(text).collect::<Vec<u8>>();
     let mut pair = decode(url.username.as_deref()?);

@@ -1,4 +1,4 @@
-//! Khóa AWS lấy từ profile trên máy, đếm bằng số request server nhận. Không đụng `~/.aws` thật.
+//! AWS keys from local profiles, counted by the requests the server receives. Never touches the real `~/.aws`.
 
 mod support;
 
@@ -18,7 +18,7 @@ impl Listener for Silent {
 }
 
 const PORTAL: &str = "https://d-1.awsapps.com/start";
-/// SHA-1 của tên `công ty`, tên file mà AWS CLI dùng.
+/// SHA-1 of the name `công ty`, the file name the AWS CLI uses.
 const CACHE: &str = "sso/cache/2a8dec0c6fe4c91bc289018fea9c99ffdeb4593f.json";
 
 fn home(server: &Server) -> TempDir {
@@ -55,7 +55,7 @@ fn signed_by(profile: &str) -> Value {
     let mut item = get("A", "/a");
     item["request"]["auth"] = json!({ "type": "awsv4", "awsv4": [
         { "key": "profile", "value": profile }, { "key": "service", "value": "execute-api" },
-        // Còn lại từ lúc gõ tay.
+        // Left over from typing by hand.
         { "key": "accessKey", "value": "AKCŨ" }, { "key": "sessionToken", "value": "cũ" },
     ] });
     item
@@ -81,7 +81,7 @@ const CREDENTIALS: &str = "/federation/credentials?role_name=%C4%90%E1%BB%8Dc&ac
 async fn a_request_names_its_own_profile() {
     let server = Server::start();
     let home = home(&server);
-    // Để trống tên thì là profile mặc định, không phải khóa gõ tay còn sót lại.
+    // An empty name means the default profile, not leftover hand-typed keys.
     for name in ["default", " "] {
         let all = collection(&[signed_by(name)]);
         run_with(with_aws(&home), all, options(&server)).await;
@@ -142,12 +142,12 @@ async fn without_a_live_session_it_asks_for_a_login() {
     .await;
     let why = reason(&ran);
     assert!(
-        why.starts_with("cần đăng nhập: chưa đăng nhập AWS cho profile \"sso\""),
+        why.starts_with("sign-in required: not signed in to AWS for profile \"sso\""),
         "{why}"
     );
     assert_eq!(server.trail(), "");
 
-    // AWS đã thu hồi phiên dù file còn ghi là còn hạn.
+    // AWS revoked the session although the file still calls it valid.
     log_in_with_cli(&home, "bi-thu-hoi", "2090-01-01T00:00:00Z");
     server.reply(
         CREDENTIALS,
@@ -160,7 +160,7 @@ async fn without_a_live_session_it_asks_for_a_login() {
     )
     .await;
     assert!(
-        reason(&ran).starts_with("cần đăng nhập"),
+        reason(&ran).starts_with("sign-in required"),
         "{}",
         reason(&ran)
     );

@@ -113,5 +113,5 @@ async fn a_locked_vault_says_why_nothing_was_filled() {
     let error = fill(&server, &vault, json!({ "text": "{{vault:token}}" }))
         .await
         .err();
-    assert_eq!(error.as_deref(), Some("két đang khóa"));
+    assert_eq!(error.as_deref(), Some("the vault is locked"));
 }

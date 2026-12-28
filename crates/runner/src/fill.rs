@@ -1,5 +1,5 @@
-//! Thay biến cho một tài liệu không phải request HTTP, đi đúng đường của request: két, câu hỏi, hàm,
-//! response của request khác.
+//! Substitutes a document that is not an HTTP request, the same way a request is: vault, questions,
+//! functions, responses of other requests.
 
 use std::sync::Arc;
 
@@ -17,14 +17,14 @@ use crate::{
 };
 
 pub struct FilledDoc {
-    /// Như tài liệu đưa vào, mọi chuỗi đã thay biến. Khóa và các giá trị khác giữ nguyên.
+    /// The input document with every string substituted. Keys and other values are unchanged.
     pub doc: Value,
-    /// Biến, mục trong két và câu hỏi không thay được. Chúng còn nguyên `{{tên}}` trong `doc`.
+    /// Variables, vault items and questions that could not be replaced. They stay as `{{name}}` in `doc`.
     pub missing: Vec<String>,
     pub items: Items,
 }
 
-/// Những mục trong két đã đưa giá trị vào, để không gửi chúng tới máy không được phép.
+/// Vault items that gave a value, so they are not sent to hosts that are not allowed.
 #[derive(Default)]
 pub struct Items(pub(crate) Vec<VaultSecret>);
 
@@ -46,8 +46,8 @@ impl Items {
 }
 
 impl Runner {
-    /// Thay biến trong mọi chuỗi của `doc` bằng những gì request được chọn ở `options` nhìn thấy. Khóa
-    /// `auth` ở ngoài cùng được hiểu là cấu hình xác thực.
+    /// Substitutes every string of `doc` with what the request chosen in `options` sees. The top-level
+    /// `auth` key is treated as an auth configuration.
     pub async fn fill(
         &self,
         collection: &Collection,
@@ -79,8 +79,8 @@ impl Runner {
     }
 }
 
-/// Một request giả mang mọi chuỗi của `doc`, mỗi chuỗi là một header, để bước thay biến không phải
-/// biết thêm kiểu dữ liệu nào.
+/// A fake request carrying every string of `doc` as a header, so substitution needs no other data
+/// types.
 pub(crate) fn carrier(doc: &mut Value) -> RequestDef {
     let mut headers = vec![];
     each_text(doc, &mut |text| {
@@ -98,7 +98,7 @@ pub(crate) fn carrier(doc: &mut Value) -> RequestDef {
     }
 }
 
-/// Đặt các chuỗi đã thay về đúng chỗ, theo đúng thứ tự đã lấy ra.
+/// Puts the substituted strings back, in the order they were taken.
 pub(crate) fn put_back(doc: &mut Value, filled: RequestDef) {
     let mut texts = filled.headers.into_iter().filter_map(|header| header.value);
     each_text(doc, &mut |text| {
@@ -119,7 +119,7 @@ fn auth_of(value: &Value) -> Option<Auth> {
     Some(auth)
 }
 
-/// Đi qua mọi chuỗi, trừ cấu hình xác thực ở ngoài cùng vì nó đi đường riêng.
+/// Visits every string except the top-level auth, which has its own path.
 fn each_text(doc: &mut Value, visit: &mut impl FnMut(&mut String)) {
     fn walk(value: &mut Value, visit: &mut impl FnMut(&mut String)) {
         match value {

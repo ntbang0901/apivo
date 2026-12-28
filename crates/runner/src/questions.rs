@@ -21,38 +21,38 @@ use crate::{
     vault::Taken,
 };
 
-/// Những gì biết được về một lần chạy khi chưa gửi gì.
+/// What is known about a run before anything is sent.
 #[derive(Debug, Default)]
 pub struct Ahead {
-    /// Câu phải hỏi, mỗi tên một lần, theo thứ tự gặp. Tính cả câu nằm trong biến được dùng và trong
-    /// những request sẽ được gửi kèm.
+    /// Questions to ask, one per name, in the order met. Includes those inside used variables and in
+    /// requests sent on behalf.
     pub questions: Vec<Question>,
-    /// ID những request sẽ đi, kể cả request gửi kèm để lấy response hay để đăng nhập.
+    /// IDs of requests that will be sent, including those sent for a response or a login.
     pub requests: Vec<String>,
-    /// Mục trong két mà các request này dùng, không kể script.
+    /// Vault items these requests use, scripts not included.
     pub vault: BTreeSet<String>,
-    /// Tên những request phải có người đăng nhập trên trình duyệt mới có token.
+    /// Names of requests that need someone to sign in through the browser for a token.
     pub logins: Vec<String>,
-    /// Profile trong `~/.aws` mà chúng lấy khóa.
+    /// Profiles in `~/.aws` they take keys from.
     pub aws_profiles: BTreeSet<String>,
     /// A script picks a request while it runs, so `requests` may not list everything.
     pub chooses_later: bool,
 }
 
-/// Những gì bên ngoài collection mà việc tính trước cần tới.
+/// What outside the collection the look-ahead needs.
 pub struct Outside<'a> {
     pub files: &'a FileAccess,
-    /// Đã có token dùng được cho xác thực này, nên không phải gửi request đăng nhập của nó.
+    /// A usable token already exists for this auth, so its login request is not needed.
     pub is_logged_in: &'a dyn Fn(&Auth) -> bool,
-    /// Collection chứa request này và ID của nó, từ ID, tên, hoặc `tên #đầu-của-ID`. `None` thì bỏ qua:
-    /// lúc gửi sẽ báo lỗi đúng chỗ.
+    /// The collection holding this request and its ID, from an ID, a name, or `name #start-of-ID`.
+    /// `None` skips it: sending reports the error in the right place.
     pub find: &'a dyn Fn(&str) -> Option<(Collection, String)>,
     /// This request, by ID or by what the user wrote, already has a response fresh enough for
     /// `$response`, so it does not have to be sent again.
     pub has_answer: &'a dyn Fn(&str, Resend) -> bool,
 }
 
-/// Những câu phải hỏi trước khi chạy một collection đứng một mình.
+/// Questions to ask before running a collection on its own.
 pub fn questions(
     collection: &Collection,
     options: &RunOptions,
@@ -85,7 +85,7 @@ pub fn ahead(
         if found.requests.contains(&id) {
             continue;
         }
-        // Request gửi kèm không thấy dòng dữ liệu của vòng đang chạy.
+        // A request sent on behalf does not see the current iteration's data row.
         let options = RunOptions {
             environment: options.environment.clone(),
             globals: options.globals.clone(),
@@ -101,7 +101,7 @@ pub fn ahead(
 }
 
 impl Ahead {
-    /// Trả về những request ngoài collection này mà nó cần, theo tên hay ID như người dùng đã ghi.
+    /// Returns the requests outside this collection it needs, by the name or ID the user wrote.
     fn read(
         &mut self,
         collection: &Collection,
@@ -134,7 +134,7 @@ impl Ahead {
         while at < order.len() {
             let step = &plan.steps[order[at]];
             at += 1;
-            // Lần chạy cả bộ bỏ qua mục không phải HTTP, nên nó không cần gì cả.
+            // Collection runs skip non-HTTP items, so they need nothing.
             if step.call.is_some() && !options.asks_calls {
                 continue;
             }
@@ -157,7 +157,7 @@ impl Ahead {
                 let mut texts = json!([call.doc, call.raw]);
                 def.headers.extend(carrier(&mut texts).headers);
             }
-            // Mọi request, kể cả lần xin token, đi qua proxy riêng nên câu hỏi ở đó cũng phải hỏi trước.
+            // Every request, token requests included, goes through the saved proxy, so ask its questions too.
             if let Some(proxy) = SavedProxy::read(&step.settings).filter(|_| !ignores_proxy) {
                 def.headers.extend(proxy.fields());
             }

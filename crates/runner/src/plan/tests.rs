@@ -36,7 +36,7 @@ fn node(item: Item) -> Node {
     Node::Item(Box::new(item))
 }
 
-/// C ─ F ─ G ─ sâu, F ─ a, a, X (folder trùng tên F ở cuối)
+/// C ─ F ─ G ─ sâu, F ─ a, a, X (a second folder named F at the end)
 fn sample() -> Collection {
     let mut deep = item("sâu");
     deep.events = vec![script(Listen::Test, "của request")];
@@ -137,7 +137,7 @@ fn every_request_has_a_unique_id() {
 #[test]
 fn a_result_leads_back_to_its_request() {
     let mut collection = sample();
-    // Nhân bản request trong file là có hai request cùng ID.
+    // A request duplicated in the file gives two requests with one ID.
     collection.nodes.extend(collection.nodes.clone());
     let items = items(&collection);
     let steps = Plan::new(&collection).steps;
@@ -169,7 +169,11 @@ fn takes_the_first_of_equal_names_and_says_so() {
     let (found, notes) = select(&plan, &only(&["F"])).unwrap();
     assert_eq!(names(steps, &found), ["F/G/sâu", "F/a"]);
     assert_eq!(notes.len(), 1);
-    assert!(notes[0].contains("2 chỗ tên \"F\""), "{}", notes[0]);
+    assert!(
+        notes[0].contains("2 places are named \"F\""),
+        "{}",
+        notes[0]
+    );
     assert!(select(&plan, &only(&["G"])).unwrap().1.is_empty());
 }
 
@@ -182,7 +186,7 @@ fn an_empty_folder_is_a_valid_choice() {
     let plan = Plan::new(&collection);
     let (found, notes) = select(&plan, &only(&["trống", "X"])).unwrap();
     assert_eq!(names(&plan.steps, &found), ["F/X"]);
-    assert_eq!(notes, ["folder \"trống\" không có request nào"]);
+    assert_eq!(notes, ["folder \"trống\" has no requests"]);
     assert!(select(&plan, &only(&["trống"])).unwrap().0.is_empty());
 }
 
@@ -220,7 +224,7 @@ fn next_request_prefers_id_then_the_last_equal_name() {
     assert_eq!(find_next(steps, &[0, 1], "a"), Some(1));
     assert_eq!(find_next(steps, &[0, 1], "X"), None);
     assert_eq!(count_named(steps, &all, "a"), 2);
-    // Chạy một request hai lần không phải là trùng tên.
+    // Running one request twice is not a duplicate name.
     assert_eq!(count_named(steps, &[3, 3], "X"), 1);
 }
 

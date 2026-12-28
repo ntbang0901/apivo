@@ -1,5 +1,5 @@
-//! Két bí mật: lấy giá trị cho `{{vault:tên}}` và `pm.vault`, rồi giữ để giá trị chỉ tới những máy
-//! được phép.
+//! The vault: supplies values for `{{vault:name}}` and `pm.vault`, then keeps them so they only reach
+//! allowed hosts.
 
 mod guard;
 mod hosts;
@@ -22,23 +22,23 @@ pub use hosts::{HostRule, allows};
 
 use crate::{plan::ItemInfo, redact::Redactor};
 
-/// `{{vault:tên}}` là một mục trong két.
+/// `{{vault:name}}` is a vault item.
 pub const VAULT_PREFIX: &str = "vault:";
 
-/// Két của máy, do nơi gọi đưa vào. Mỗi lần chạy có một bản riêng, nên nó nhớ được người dùng đã trả
-/// lời gì trong lần chạy đó.
+/// This machine's vault, supplied by the host. Each run has its own, so it remembers what the user
+/// answered during the run.
 #[async_trait]
 pub trait Vault: fmt::Debug + Send + Sync {
-    /// Giá trị để đặt vào request. `None` khi không có mục dùng được tên này. Có thể chờ người dùng
-    /// mở khóa. Lỗi là câu nói cho người dùng vì sao request không gửi được.
+    /// The value to put into a request. `None` when there is no usable item of this name. May wait for the
+    /// user to unlock. The error is a sentence telling why the request cannot be sent.
     async fn secret(&self, name: &str) -> Result<Option<VaultSecret>, String>;
 
-    /// Những tên sắp được hỏi lần lượt, để nơi phải gọi mạng lấy trước chúng cùng lúc. Không hỏi ai và
-    /// không báo lỗi: `secret` nói sau.
+    /// Names about to be asked in turn, so a host that needs the network can fetch them together. Asks
+    /// nothing and reports no error: `secret` does that later.
     async fn warm(&self, _names: &[String]) {}
 
-    /// `pm.vault`. Có thể chờ người dùng cho phép. `Set` trả về mục vừa đặt, để giá trị đó cũng chỉ
-    /// tới được những máy mà mục cho phép.
+    /// `pm.vault`. May wait for permission. `Set` returns the item just set, so its value also only
+    /// reaches the hosts the item allows.
     async fn script(
         &self,
         asker: &ScriptAsker,
@@ -46,12 +46,12 @@ pub trait Vault: fmt::Debug + Send + Sync {
     ) -> Result<Option<VaultSecret>, String>;
 }
 
-/// Script đang đòi một thứ phải xin phép.
+/// A script asking for something that needs permission.
 #[derive(Clone, Debug)]
 pub struct ScriptAsker {
     pub item: Arc<ItemInfo>,
     pub phase: Phase,
-    /// Tên collection, folder hoặc request chứa script.
+    /// Name of the collection, folder or request holding the script.
     pub owner: String,
     pub source: Arc<str>,
 }
@@ -60,18 +60,18 @@ pub struct ScriptAsker {
 pub struct VaultSecret {
     pub name: String,
     pub value: String,
-    /// Trống là gửi tới đâu cũng được.
+    /// Empty means anywhere.
     pub hosts: Vec<HostRule>,
 }
 
 impl VaultSecret {
-    /// `domains` như được lưu. Có dòng không đọc được thì báo lỗi, vì bỏ qua nó có thể làm danh sách
-    /// thành trống, tức là gửi tới đâu cũng được.
+    /// `domains` as stored. An unreadable line is an error, since skipping it could empty the list, which
+    /// means sending anywhere.
     pub fn new(name: &str, value: String, domains: &[String]) -> Result<Self, String> {
         let rules = domains.iter().map(|domain| HostRule::parse(domain));
         let hosts = rules
             .collect::<Result<_, _>>()
-            .map_err(|error| format!("\"{name}\" trong két: {error}"))?;
+            .map_err(|error| format!("vault item \"{name}\": {error}"))?;
         Ok(Self {
             name: name.to_owned(),
             value,
@@ -80,7 +80,7 @@ impl VaultSecret {
     }
 }
 
-/// Viết tay để giá trị không lọt vào log.
+/// Written by hand so the value cannot leak into logs.
 impl fmt::Debug for VaultSecret {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("VaultSecret")
@@ -90,16 +90,16 @@ impl fmt::Debug for VaultSecret {
     }
 }
 
-/// Những gì đã lấy từ két để xin token cho một request. Chúng không đi theo request đó, nên có danh sách
-/// máy riêng để so: nơi cấp token.
+/// What was taken from the vault to get a token for a request. It does not travel with the request, so
+/// it has its own host list to check: the token provider.
 #[derive(Clone, Default)]
 pub struct LoginSecrets {
     pub(crate) items: Vec<VaultSecret>,
-    /// Giá trị các hàm tính ra từ mục trong két.
+    /// Values functions computed from vault items.
     pub(crate) computed: Vec<String>,
 }
 
-/// Viết tay để giá trị không lọt vào log.
+/// Written by hand so the value cannot leak into logs.
 impl fmt::Debug for LoginSecrets {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("LoginSecrets")
@@ -108,11 +108,11 @@ impl fmt::Debug for LoginSecrets {
     }
 }
 
-/// Các giá trị đã lấy cho một request, theo tên mục.
+/// Values taken for one request, by item name.
 pub(crate) type Taken = BTreeMap<String, Option<VaultSecret>>;
 
-/// Mọi giá trị đã ra khỏi két trong lần chạy này. Script có thể chép chúng đi bất cứ đâu, nên phải
-/// tìm lại được chúng trong mọi request về sau.
+/// Every value that left the vault in this run. Scripts can copy them anywhere, so they must be findable
+/// in every later request.
 #[derive(Debug, Default)]
 pub(crate) struct Released(Mutex<Known>);
 
@@ -131,20 +131,20 @@ impl Released {
         known.all.hide_encoded(&secret.value);
         let mut finder = Redactor::new();
         finder.hide_encoded(&secret.value);
-        // Danh sách máy vừa đổi thì chỉ bản mới có hiệu lực.
+        // The host list just changed, so only the new one applies.
         known
             .secrets
             .retain(|(old, _)| old.name != secret.name || old.value != secret.value);
         known.secrets.push((secret.clone(), finder));
     }
 
-    /// Giá trị một hàm tính ra từ mục trong két. Có hàm chỉ đổi cách viết, nên nó cũng phải giấu như
-    /// chính bí mật.
+    /// A value a function computed from a vault item. Some functions only change the spelling, so it must
+    /// be hidden like the secret itself.
     pub fn hide(&self, computed: &str) {
         self.lock().all.hide_encoded(computed);
     }
 
-    /// Những mục mà giá trị của nó nằm đâu đó trong header của `def`.
+    /// Items whose value is somewhere in the headers of `def`.
     pub fn found_in(&self, def: &RequestDef) -> Vec<VaultSecret> {
         let known = self.lock();
         let holds = |finder: &Redactor| {
@@ -158,7 +158,7 @@ impl Released {
         found.map(|(secret, _)| secret.clone()).collect()
     }
 
-    /// JSON của request để script và báo cáo đọc. Script chưa được phép thì không thấy giá trị.
+    /// The request JSON scripts and reports read. A script without permission does not see the values.
     pub fn masked(&self, value: Value) -> Value {
         let known = self.lock();
         if known.secrets.is_empty() {

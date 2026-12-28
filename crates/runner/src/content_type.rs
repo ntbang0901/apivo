@@ -1,6 +1,6 @@
 use std::path::Path;
 
-/// Các đuôi mà Postman hiểu khác bảng của `mime_guess`. Server lọc file tải lên theo kiểu này.
+/// Extensions that must map differently from `mime_guess`. Servers filter uploads by these types.
 const LIKE_POSTMAN: &[(&str, &str)] = &[
     ("aac", "audio/x-aac"),
     ("aif", "audio/x-aiff"),
@@ -89,7 +89,7 @@ const LIKE_POSTMAN: &[(&str, &str)] = &[
     ("z", "application/octet-stream"),
 ];
 
-/// Kiểu nội dung đoán theo đuôi file.
+/// The content type guessed from the file extension.
 pub fn content_type(path: &Path) -> String {
     let extension = path
         .extension()

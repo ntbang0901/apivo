@@ -1,4 +1,4 @@
-//! Những nguồn cho biết một giá trị là bí mật.
+//! Sources that reveal a value is secret.
 
 use std::{
     borrow::Cow,
@@ -19,17 +19,17 @@ use super::{
 };
 use crate::variables;
 
-/// Một body có nhiều ô nhạy cảm hơn thế này là danh sách dữ liệu. Nhớ hết thì tốn bộ nhớ và làm chậm mọi
-/// lần che sau đó.
+/// A body with more sensitive fields than this is a list of data. Remembering all would cost memory and
+/// slow every later masking.
 const MOST_FROM_ONE_TEXT: usize = 10_000;
 
-/// Không khóa nào dài hơn thế này. Thường là ảnh hay file nằm ở ô tên `signature`.
+/// No key is longer than this. Usually it is an image or file in a field named `signature`.
 const LONGEST_SECRET: usize = 256 * 1024;
 
 impl Redactor {
-    /// Nhớ giá trị của các biến bí mật.
+    /// Remembers the values of secret variables.
     ///
-    /// Biến thường cũng tính nếu tên của nó cho thấy đó là bí mật, vì ít người đổi kiểu của biến.
+    /// Ordinary variables count too when their name shows they are secret, since few users change the type.
     pub fn learn(&mut self, scopes: &Scopes) {
         for variable in all(scopes) {
             self.learn_variable(variable);
@@ -69,10 +69,10 @@ impl Redactor {
         }
     }
 
-    /// Nhớ những bí mật nằm trong một object hay mảng, dù sâu tới đâu. Script hay lấy riêng một ô ra
-    /// dùng, nên nhớ cả object như một chuỗi thì không đủ.
+    /// Remembers secrets inside an object or array at any depth. Scripts often pull one field out to use,
+    /// so remembering the object as one string is not enough.
     ///
-    /// `declared` là người dùng nói cả object là bí mật. `is_named` là nó nằm ở ô có tên nhạy cảm.
+    /// `declared`: the user said the whole object is secret. `is_named`: it sits in a sensitively named field.
     pub(super) fn learn_parts(&mut self, value: &Value, declared: bool, is_named: bool) {
         match value {
             Value::Array(items) => {
@@ -86,7 +86,7 @@ impl Redactor {
                     self.learn_parts(value, declared, is_named);
                 }
             }
-            // Số ngắn như `expires_in` thì trùng với quá nhiều thứ khác.
+            // Short numbers such as `expires_in` match too much else.
             Value::String(text) if declared && fields::worth_hiding(text) => self.hide(text),
             Value::String(_) | Value::Number(_) if declared || is_named => {
                 self.learn_value(&value_to_text(value), is_hard_to_guess);
@@ -95,7 +95,7 @@ impl Redactor {
         }
     }
 
-    /// Tên các biến bí mật có giá trị quá ngắn nên không che được.
+    /// Names of secret variables whose value is too short to mask.
     pub fn too_short(scopes: &Scopes) -> Vec<&str> {
         let short = |variable: &&Variable| {
             let length = variables::text(&variable.value).trim().chars().count();
@@ -106,7 +106,7 @@ impl Redactor {
         all(scopes).filter(short).map(|v| v.key.as_str()).collect()
     }
 
-    /// Nhớ những gì collection viết thẳng vào chỗ đăng nhập, và tên các biến đứng ở những chỗ đó.
+    /// Remembers what the collection writes directly into auth, and the variables named there.
     pub fn learn_collection(&mut self, collection: &Collection) {
         collection
             .auth
@@ -148,9 +148,9 @@ impl Redactor {
         }
     }
 
-    /// Nhớ thông tin đăng nhập, còn nguyên biến hay đã thay biến.
+    /// Remembers credentials, before or after substitution.
     ///
-    /// Tên ô mà nó thêm vào request cũng phải nhớ, vì người dùng đặt tên đó tùy ý.
+    /// The field name it adds to the request is remembered too, since the user chooses it freely.
     pub fn learn_auth(&mut self, auth: &Auth) {
         let placed_at = match auth.kind.as_str() {
             "apikey" => auth.text("key"),
@@ -159,7 +159,7 @@ impl Redactor {
         };
         let placed_at = placed_at.filter(|name| !name.is_empty());
         if placed_at.is_some_and(|name| self.names.insert(name.to_lowercase())) {
-            // Biến JSON đã đọc có thể có ô mang tên vừa biết.
+            // A JSON variable already read may have a field with the name just learnt.
             self.read.clear();
         }
         for (name, value) in &auth.params {
@@ -181,8 +181,8 @@ impl Redactor {
         }
     }
 
-    /// Nhớ những gì vừa gửi đi và nhận về ở chỗ có tên nhạy cảm, để server hay script nhắc lại ở
-    /// chỗ khác thì vẫn che được. Trả về `false` khi có quá nhiều nên không nhớ hết.
+    /// Remembers what was just sent and received in sensitively named places, so it stays masked when the
+    /// server or a script repeats it elsewhere. `false` when there was too much to remember all.
     pub fn learn_hop(&mut self, hop: &Hop) -> bool {
         self.learn_headers(&hop.request.headers);
         self.learn_text(&hop.request.url.to_string());
@@ -230,13 +230,13 @@ impl Redactor {
         }
     }
 
-    /// Đọc như script đọc: đúng bảng mã đã ghi, chỗ nào hỏng thì bỏ qua chỗ đó.
+    /// Reads as a script would: with the stated charset, skipping what is broken.
     fn learn_bytes(&mut self, body: &[u8], headers: &Headers) -> bool {
         let charset = headers.get("Content-Type").and_then(charset);
         self.learn_text(&decode_text(body, charset.unwrap_or_default()))
     }
 
-    /// Trả về `false` khi có quá nhiều nên không nhớ hết.
+    /// `false` when there was too much to remember all.
     fn learn_text(&mut self, text: &str) -> bool {
         let is_secret = |name: &str| self.is_secret(name);
         let mut spots = fields::in_text(text, &is_secret);
@@ -260,7 +260,7 @@ impl Redactor {
     }
 }
 
-/// Object hay mảng, kể cả khi viết thành một chuỗi JSON.
+/// An object or array, also when written as a JSON string.
 fn as_container(value: &Value) -> Option<Cow<'_, Value>> {
     match value {
         Value::Array(_) | Value::Object(_) => Some(Cow::Borrowed(value)),
@@ -289,7 +289,7 @@ fn all(scopes: &Scopes) -> impl Iterator<Item = &Variable> {
     scopes.into_iter().flat_map(|scope| &scope.values)
 }
 
-/// Mật khẩu là một từ thông thường thì không che khắp nơi, vì từ đó còn xuất hiện ở nhiều chỗ khác.
+/// A common-word password is not masked everywhere, since that word appears in many other places.
 fn is_hard_to_guess(value: &str) -> bool {
     let length = value.chars().count();
     let has_digit = value.contains(|c: char| c.is_ascii_digit());
@@ -298,7 +298,7 @@ fn is_hard_to_guess(value: &str) -> bool {
     length >= 8 && (has_digit || mixes_case) || length >= 16
 }
 
-/// Dành cho giá trị chắc chắn dùng để đăng nhập.
+/// For values certainly used to sign in.
 fn is_key_like(value: &str) -> bool {
     let has_digit = value.contains(|c: char| c.is_ascii_digit());
     is_hard_to_guess(value) || has_digit && value.chars().count() >= SHORTEST

@@ -1,4 +1,4 @@
-//! Request đi ra mạng đúng như collection mô tả.
+//! Requests go on the wire exactly as the collection describes them.
 
 mod support;
 
@@ -46,7 +46,7 @@ fn traffic(ran: &Ran) -> Vec<(Source, Option<u16>)> {
     ran.events.iter().filter_map(pick).collect()
 }
 
-/// Thư mục riêng cho một test, có sẵn các file cho trước.
+/// A directory for one test, with the given files.
 fn folder(name: &str, files: &[(&str, &str)]) -> PathBuf {
     let path = std::env::temp_dir().join(format!("s1post-runner-{}-{name}", std::process::id()));
     fs::create_dir_all(&path).unwrap();
@@ -178,7 +178,7 @@ fn digest_login() -> Value {
     ]})
 }
 
-/// Các lượt gửi tới server: đường dẫn, và nonce với số đếm nếu đã ký.
+/// Sends the server got: path, and the nonce and count when signed.
 fn signed_trail(server: &Server) -> Vec<String> {
     let field = |text: &str, name: &str| {
         let (_, rest) = text.split_once(&format!("{name}="))?;
@@ -239,7 +239,7 @@ async fn a_digest_login_stays_with_its_server_and_its_owner() {
         json!({"method": "GET", "url": two.url("/a")}),
         json!([]),
     );
-    // Auth viết ngay ở request thì không dùng chung với ai.
+    // Auth written on the request itself is shared with nobody.
     let own = with(get("C", "/a"), "auth", digest_login());
     let mut collection = collection(&[get("A", "/a"), elsewhere, own]);
     collection["auth"] = digest_login();
@@ -249,7 +249,7 @@ async fn a_digest_login_stays_with_its_server_and_its_owner() {
     assert_eq!(signed_trail(&two), ["/a", "/a n2 00000001"]);
 }
 
-/// Thông điệp thứ hai của NTLM, do server gửi.
+/// NTLM's second message, sent by the server.
 fn ntlm_challenge() -> String {
     let info = b"\x02\0\x0c\0D\0o\0m\0a\0i\0n\0\0\0\0\0";
     let mut message = b"NTLMSSP\0\x02\0\0\0\0\0\0\0\0\0\0\0".to_vec();
@@ -300,7 +300,7 @@ async fn ntlm_logs_in_on_a_single_connection() {
             .iter()
             .all(|request| request.connection == login[0].connection)
     );
-    // Kết nối đã đăng nhập không được dùng cho request khác.
+    // An authenticated connection is not reused for another request.
     let others = server.requests().into_iter().filter(|r| r.target() != "/a");
     assert!(
         others
@@ -380,7 +380,7 @@ async fn an_auth_that_cannot_be_used_is_reported_and_the_request_still_goes() {
     ]});
     for (auth, reason) in [
         (json!({"type": "lạ", "lạ": []}), "lạ"),
-        (broken_key, "không ký được"),
+        (broken_key, "could not sign"),
     ] {
         let server = Server::start();
         let request = with(get("A", "/a"), "auth", auth);
@@ -445,14 +445,14 @@ async fn an_undeclared_variable_is_reported_or_stops_the_request() {
         json!([{"key": "H", "value": "{{y}} {{x}}"}, {"key": "Off", "value": "{{z}}", "disabled": true}]),
     );
     let ran = run(&server, collection(std::slice::from_ref(&request))).await;
-    assert_eq!(ran.warnings(), ["biến chưa khai báo: x, y"]);
+    assert_eq!(ran.warnings(), ["undeclared variables: x, y"]);
     assert_eq!(server.trail(), "/%7B%7Bx%7D%7D");
 
     let mut strict = options(&server);
     strict.require_variables = true;
     let ran = run_with(config(), collection(&[request]), strict).await;
     assert_eq!(server.requests().len(), 1);
-    assert_eq!(error(&ran), "biến chưa khai báo: x, y");
+    assert_eq!(error(&ran), "undeclared variables: x, y");
     assert!(ran.reports()[0].failed());
 }
 
@@ -538,7 +538,7 @@ async fn a_preview_builds_everything_but_sends_nothing() {
     assert!(ran.console().is_empty(), "{:?}", ran.console());
 }
 
-/// Chữ ký có thể nằm ngay trong URL, nên ai muốn dựng lại request thì cần bản chưa ký.
+/// A signature may sit in the URL, so rebuilding the request needs the unsigned copy.
 #[tokio::test]
 async fn a_preview_also_gives_the_request_before_signing() {
     let server = Server::start();
@@ -593,7 +593,7 @@ async fn files_are_read_from_the_working_folder_only() {
     );
     assert_eq!(sent[0].header("content-type"), Some("text/plain"));
 
-    for (path, reason) in [(secret, "nằm ngoài"), ("không có.txt", "không có file này")] {
+    for (path, reason) in [(secret, "is outside"), ("không có.txt", "no such file")] {
         let (sent, problem) = run_in(file(path), false).await;
         assert!(sent.is_empty());
         assert!(problem.contains(reason), "{problem}");
@@ -648,7 +648,7 @@ async fn redirects_follow_the_settings_of_the_request() {
             .map(|request| format!("{} {}", request.method(), request.target()))
             .collect();
         assert_eq!(sent.join(", "), trail);
-        // Script luôn thấy request ban đầu.
+        // Scripts always see the original request.
         assert_eq!(ran.console(), [format!("{status} /a false")]);
         assert_eq!(server.requests()[0].text(), "a=1%202");
     }
@@ -698,7 +698,7 @@ async fn scripts_cannot_read_files_outside_the_working_folder_either() {
     let config = RunnerConfig::new(FileAccess::new(&root));
     let ran = run_with(config, collection(&[request]), options(&server)).await;
     assert_eq!(server.trail(), "", "{:?}", ran.console());
-    assert!(error(&ran).contains("nằm ngoài"), "{}", error(&ran));
+    assert!(error(&ran).contains("is outside"), "{}", error(&ran));
     fs::remove_dir_all(root).unwrap();
     fs::remove_dir_all(outside).unwrap();
 }
@@ -716,7 +716,8 @@ async fn a_body_that_cannot_be_unpacked_is_reported() {
     let warnings = ran.warnings();
     assert_eq!(warnings.len(), 1);
     assert!(
-        warnings[0].starts_with("không giải nén được body, giữ nguyên dữ liệu nhận được: "),
+        warnings[0]
+            .starts_with("could not decompress the body, so the received data is kept as is: "),
         "{warnings:?}"
     );
 }

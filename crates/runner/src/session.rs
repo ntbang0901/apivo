@@ -33,10 +33,10 @@ use crate::{
     vault::{Carried, HostGuard, Released, Vault, VaultSecret},
 };
 
-/// Số lần ký rồi gửi lại nhiều nhất cho một request.
+/// The most times one request is signed and resent.
 const MAX_REPLAYS: u32 = 3;
 
-/// Những thứ dùng chung cho mọi lần chạy của một `Runner`.
+/// What every run of one `Runner` shares.
 pub(crate) struct Tools {
     pub config: RunnerConfig,
     pub client: Client,
@@ -73,7 +73,7 @@ impl Tools {
         RequestSettings::read(&own.over(run), base)
     }
 
-    /// Mọi thứ như cũ trừ kho cookie, là một bản chép của kho hiện tại.
+    /// Everything the same except the cookie jar, which is a copy of the current one.
     pub fn with_own_jar(&self) -> Self {
         let jar = Jar::from_json(&self.jar().to_json().to_string()).unwrap_or_default();
         let jar = Arc::new(jar);
@@ -89,12 +89,12 @@ impl Tools {
     }
 }
 
-/// Request đã ký và đủ header.
+/// A signed request with all its headers.
 pub(crate) struct Sealed {
     pub request: Request,
-    /// Vì sao không ký được.
+    /// Why signing failed.
     pub problem: Option<String>,
-    /// Tên viết thường của các header do bước ký thêm hoặc sửa.
+    /// Lowercased names of headers signing added or changed.
     signed: Vec<String>,
 }
 
@@ -104,18 +104,18 @@ fn added(before: &Request, after: &Request) -> Vec<String> {
     new.map(|header| header.name.to_lowercase()).collect()
 }
 
-/// Response mới nhất của mỗi request, theo vị trí trong `Session::steps`, kèm lúc nhận.
+/// The latest response of each request, by position in `Session::steps`, with when it arrived.
 type Heard = HashMap<usize, (SystemTime, Arc<Exchange>)>;
 
-/// Một lần chạy đang diễn ra.
+/// A run in progress.
 pub(crate) struct Session {
     pub tools: Arc<Tools>,
-    /// Môi trường JavaScript chung cho mọi script của lần chạy này.
+    /// One JavaScript environment for all scripts of the run.
     pub scripts: Environment,
-    /// Mọi request của collection, kể cả request không được chọn, vì script gọi được chúng.
+    /// Every request of the collection, unselected ones included, since scripts can call them.
     pub steps: Arc<Vec<Step>>,
     pub limits: Limits,
-    /// Cài đặt gửi của lần chạy, thua cài đặt trong collection.
+    /// The run's send settings, overridden by settings in the collection.
     pub settings: Settings,
     pub require_variables: bool,
     pub stop_on_failure: bool,
@@ -125,20 +125,20 @@ pub(crate) struct Session {
     pub cookie_gate: Option<Arc<dyn CookieGate>>,
     pub datasets: Option<Arc<dyn Datasets>>,
     pub names: Arc<HashMap<String, String>>,
-    /// Chỉ request ở lượt ngoài cùng mang theo, xem [`crate::RunOptions::upgrade`].
+    /// Only the outermost request carries it, see [`crate::RunOptions::upgrade`].
     pub upgrade: Option<Upgrade>,
-    /// Như `upgrade`, chỉ request ở lượt ngoài cùng dùng.
+    /// Like `upgrade`, only the outermost request uses it.
     pub viewer: Option<Viewer>,
     pub callers: Vec<Arc<dyn Caller>>,
     pub released: Arc<Released>,
     pub listener: Arc<dyn Listener>,
     pub reminders: Arc<Reminders>,
     pub logins: Arc<Logins>,
-    /// Vòng đang chạy.
+    /// The running iteration.
     pub iteration: AtomicU32,
     /// Xem [`Lane::beside`].
     pub beside: Option<usize>,
-    /// Lời nhắc của request đang chạy, kể cả lời nhắc phát sinh ở request do script của nó gọi.
+    /// Notes of the running request, including those from requests its scripts call.
     pub warnings: Mutex<Vec<String>>,
     pub saved_requests: Option<Arc<dyn SavedRequests>>,
     pub detours: Vec<Detour>,
@@ -147,8 +147,8 @@ pub(crate) struct Session {
     pub fetched: Arc<Fetched>,
 }
 
-/// Phiên của người mở ra nó. Bỏ cái này thì môi trường script đóng lại, dù hàm còn sót trong đó vẫn giữ
-/// ngược về phiên.
+/// The session of whoever opened it. Dropping it closes the script environment, although functions left
+/// inside still point back to the session.
 pub(crate) struct Opened(Arc<Session>);
 
 impl Deref for Opened {
@@ -170,7 +170,7 @@ impl Session {
         Opened(Arc::new(self))
     }
 
-    /// Lần chạy có dừng ở request đang gặp những chỗ hỏng này không.
+    /// Whether the run stops at a request with these failures.
     pub fn stops_at(&self, has_error: bool, has_failed_test: bool) -> bool {
         self.stop_on_failure && (has_error || has_failed_test) || self.stop_on_error && has_error
     }
@@ -188,7 +188,7 @@ impl Session {
         self.listener.on_lane(lane, &event);
     }
 
-    /// Phiên riêng cho một phần chạy cùng lúc với phần khác: script và lời nhắc không lẫn vào nhau.
+    /// A separate session for a part running beside others, so scripts and notes do not mix.
     pub fn fork(&self, tools: &Arc<Tools>, iteration: u32, beside: Option<usize>) -> Opened {
         let own = Self {
             tools: tools.clone(),
@@ -217,7 +217,7 @@ impl Session {
             saved_requests: self.saved_requests.clone(),
             detours: self.detours.clone(),
             questions: self.questions.clone(),
-            // Chạy cùng lúc trong một vòng thì vẫn là một vòng, còn vòng khác thì bắt đầu lại từ đầu.
+            // Running at once within an iteration is still that iteration; another iteration starts afresh.
             answers: match beside {
                 Some(_) => self.answers.clone(),
                 None => Arc::default(),
@@ -232,19 +232,19 @@ impl Session {
             .request_settings(own, &self.settings, self.limits)
     }
 
-    /// Một giá trị vừa ra khỏi két: từ đây phải che và phải canh.
+    /// A value just left the vault: mask and watch it from here on.
     pub fn release(&self, secret: &VaultSecret) {
         self.listener.reveal(Reveal::Secret(&secret.value));
         self.released.add(secret);
     }
 
-    /// Giá trị một hàm tính ra từ mục trong két: chữ ký, bản base64…
+    /// A value a function computed from a vault item: a signature, a base64 form…
     pub fn release_computed(&self, value: &str) {
         self.listener.reveal(Reveal::Secret(value));
         self.released.hide(value);
     }
 
-    /// Báo trước những mục sắp lấy.
+    /// Announces the items about to be read.
     pub async fn warm(&self, names: &[String]) {
         if let Some(vault) = &self.vault {
             let _hold = self.scripts.hold();
@@ -252,8 +252,8 @@ impl Session {
         }
     }
 
-    /// Một mục trong két để đặt vào request. Trong lúc chờ người dùng mở khóa, script đang gọi
-    /// request này không bị tính giờ.
+    /// A vault item to put into a request. While waiting for the user to unlock, the script calling this
+    /// request is not on the clock.
     pub async fn secret(&self, name: &str) -> Result<Option<VaultSecret>, String> {
         let Some(vault) = &self.vault else {
             return Ok(None);
@@ -266,7 +266,7 @@ impl Session {
         Ok(secret)
     }
 
-    /// Ký rồi thêm header tự sinh. Không ký được thì vẫn trả request, kèm lý do.
+    /// Signs, then adds the generated headers. When signing fails the request is still returned, with why.
     pub fn seal(&self, draft: &Draft, signer: Option<&mut Signer>) -> Sealed {
         let mut request = draft.unsigned();
         let context = SignContext {
@@ -275,9 +275,9 @@ impl Session {
         };
         let problem = signer
             .and_then(|signer| signer.sign(&mut request, &context).err())
-            .map(|error| format!("không ký được request: {error}"));
+            .map(|error| format!("could not sign the request: {error}"));
         if problem.is_some() {
-            // Ký dở dang có thể để lại header sai.
+            // A half-done signature may leave wrong headers.
             request = draft.unsigned();
         }
         let signed = added(&draft.unsigned(), &request);
@@ -298,12 +298,12 @@ impl Session {
         self.listener.reveal(Reveal::Login(auth));
         Signer::new(auth)
             .map(Some)
-            .map_err(|error| format!("xác thực kiểu {} không dùng được: {error}", auth.kind))
+            .map_err(|error| format!("cannot use {} auth: {error}", auth.kind))
     }
 
-    /// Gửi, và ký rồi gửi lại khi server đòi (Digest, NTLM).
+    /// Sends, and signs and resends when the server asks (Digest, NTLM).
     ///
-    /// Lỗi ký không chặn việc gửi, giống Postman: server sẽ trả lời 401 và người dùng thấy lời nhắc.
+    /// A signing failure does not block the send: the server answers 401 and the user sees the note.
     pub async fn deliver(
         &self,
         draft: &Draft,
@@ -371,7 +371,7 @@ impl Session {
             if let Ok(exchange) = &result
                 && let Some(reason) = &exchange.response().decode_error
             {
-                let text = "không giải nén được body, giữ nguyên dữ liệu nhận được";
+                let text = "could not decompress the body, so the received data is kept as is";
                 self.warn(item, format!("{text}: {reason}"));
             }
             if !resend {
@@ -400,7 +400,7 @@ impl Session {
         let last = &exchange.last().request;
         let is_redirected = exchange.hops().count() > 1;
         if is_redirected {
-            // 401 này là của trang đích, còn lượt mang chữ ký thì server đã nhận.
+            // This 401 is the target page's; the signed request was accepted.
             if signer.has_answered() {
                 return false;
             }
@@ -412,24 +412,24 @@ impl Session {
             Ok(Verdict::Done) => return false,
             Ok(Verdict::Resend) => {}
             Err(error) => {
-                self.warn(item, format!("không đăng nhập được: {error}"));
+                self.warn(item, format!("could not sign in: {error}"));
                 return false;
             }
         }
-        // Redirect giữ method (307, 308) nghĩa là chưa ai xử lý request.
+        // A method-preserving redirect (307, 308) means nobody has handled the request yet.
         let method = &request.method;
         let creates = ["POST", "PATCH"].contains(&&*method.to_ascii_uppercase());
         let is_accepted = is_redirected && creates && last.method != *method;
         if is_accepted {
             let text = format!(
-                "trang đích của redirect đòi đăng nhập, nhưng {method} đã được server nhận nên không gửi lại {method}, để khỏi tạo dữ liệu hai lần"
+                "the redirect target asks to sign in, but the server already accepted the {method}, so it was not sent again to avoid creating data twice"
             );
             self.warn(item, text);
         }
         !is_accepted
     }
 
-    /// Báo ngay cho người đang xem, và giữ lại để đưa vào kết quả của request.
+    /// Tells the viewer right away, and keeps it for the request's result.
     pub fn warn(&self, item: &Arc<ItemInfo>, text: String) {
         self.emit(Event::Warning {
             item: Some(item.clone()),

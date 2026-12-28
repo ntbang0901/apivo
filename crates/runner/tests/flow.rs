@@ -1,4 +1,4 @@
-//! Vòng lặp, nhảy request, dừng khi hỏng, chạy lại, giới hạn thời gian và chọn request để chạy.
+//! Iterations, request jumps, stopping on failure, retries, time limits and choosing what to run.
 
 mod support;
 
@@ -77,7 +77,7 @@ async fn extra_iterations_repeat_the_last_row_start_over_or_do_not_run() {
     }
 }
 
-/// Hai dòng đầu đọc được, dòng sau thì không.
+/// The first two rows can be read, the next cannot.
 #[derive(Debug)]
 struct Torn;
 
@@ -89,7 +89,7 @@ impl DataRows for Torn {
     fn row(&self, at: u32) -> Result<Scope, String> {
         match at {
             0 | 1 => Ok(rows(&["1", "2"])[at as usize].clone()),
-            _ => Err("không đọc được dòng 3".into()),
+            _ => Err("could not read row 3".into()),
         }
     }
 }
@@ -102,7 +102,7 @@ async fn a_row_that_cannot_be_read_ends_the_run_with_the_reason() {
     })
     .await;
     assert_eq!(server.trail(), "/1 /2");
-    assert_eq!(ran.outcome.broken.as_deref(), Some("không đọc được dòng 3"));
+    assert_eq!(ran.outcome.broken.as_deref(), Some("could not read row 3"));
 }
 
 #[tokio::test]
@@ -170,10 +170,12 @@ async fn next_request_means_the_last_request_with_that_name() {
     ];
     let ran = go(&server, &items, |options| options.iterations = Some(2)).await;
     assert_eq!(server.trail(), "/a /x2 /a /x2");
-    // Nói một lần là đủ, dù vòng nào cũng nhảy.
+    // Said once, although every iteration jumps.
     assert_eq!(
         ran.warnings(),
-        ["có 2 request tên \"X\", setNextRequest chọn cái cuối cùng. Dùng ID để chọn request khác"]
+        [
+            "2 requests are named \"X\", and setNextRequest picks the last one. Use the ID to pick another"
+        ]
     );
 }
 
@@ -242,12 +244,12 @@ async fn a_broken_first_script_stops_before_anything_is_sent() {
     assert_eq!(ran.outcome.end, RunEnd::StoppedOnFailure);
     let reports = ran.reports();
     assert!(matches!(reports[0].outcome, ItemOutcome::Skipped));
-    let note = "script chạy trước đã hỏng nên request không được gửi";
+    let note = "the pre-request script failed, so the request was not sent";
     assert_eq!(reports[0].warnings, [note]);
     assert_eq!(ran.warnings(), [note]);
 }
 
-/// Báo cáo của CLI và của mọi giao diện khác chỉ đọc `ItemReport`.
+/// Reports of the CLI and every other UI read only `ItemReport`.
 #[tokio::test]
 async fn every_warning_of_a_request_is_in_its_report() {
     let server = Server::with_replies(&json!({
@@ -271,7 +273,7 @@ async fn every_warning_of_a_request_is_in_its_report() {
         .flat_map(|report| report.warnings.clone())
         .collect();
     assert_eq!(reported, ran.warnings());
-    for part in ["cookie \"a\"", "gzip", "chưa có", "kiểu lạ", "\"không có\""] {
+    for part in ["cookie \"a\"", "gzip", "chưa có", "lạ auth", "\"không có\""] {
         let count = reported.iter().filter(|text| text.contains(part)).count();
         assert!(count >= 1, "{part}: {reported:?}");
     }
@@ -329,7 +331,7 @@ async fn the_delay_comes_between_requests_only() {
     for pair in started.windows(2) {
         assert!(pair[1].duration_since(pair[0]).unwrap() >= ms(150));
     }
-    // Chỉ có ba khoảng nghỉ cho bốn request.
+    // Only three delays for four requests.
     assert!(ran.outcome.elapsed < ms(600), "{:?}", ran.outcome.elapsed);
 }
 
@@ -447,7 +449,7 @@ async fn dropping_the_run_stops_it() {
     let runner = Runner::new(config()).unwrap();
     let run = runner.run(&collection, options(&server), Arc::new(Silent));
     assert!(tokio::time::timeout(ms(300), run).await.is_err());
-    // Request đang bay dở vẫn có thể tới nơi.
+    // A request in flight may still arrive.
     tokio::time::sleep(ms(100)).await;
     let count = server.requests().len();
     assert!(count > 1);

@@ -1,4 +1,4 @@
-//! Cách lấy token được cất cùng token, ở ngoài két. Vì vậy trong đó chỉ có tên mục chứ không có giá trị.
+//! How a token is obtained is stored with the token, outside the vault. So it holds item names, not values.
 
 use std::{
     borrow::Cow,
@@ -13,11 +13,11 @@ use serde_json::Value;
 use super::{Known, Released, VAULT_PREFIX, Vault};
 use crate::tokens::{Desk, TokenError, TokenInfo, TokenOrigin};
 
-/// Ngắn hơn thì có thể trùng với một đoạn chữ bất kỳ, nên chỉ thay khi nó là cả ô.
+/// Anything shorter may match any piece of text, so it is only replaced when it is the whole field.
 const SHORTEST_PART: usize = 4;
 
 impl Released {
-    /// Giá trị đã bị biến đổi thì không viết lại thành tên mục được, nên bỏ luôn cách lấy token.
+    /// A transformed value cannot be written back as an item name, so drop the way of getting the token.
     pub fn strip(&self, info: TokenInfo) -> TokenInfo {
         let known = self.lock();
         if known.secrets.is_empty() {
@@ -52,16 +52,16 @@ impl Known {
         config.map(Box::new)
     }
 
-    /// Tên mục thay cho giá trị của nó.
+    /// The item name in place of its value.
     fn named(&self, text: &str) -> String {
         let mut text = text.to_owned();
         let values = self.secrets.iter().map(|(secret, _)| {
-            // Cách lấy token đã bỏ khoảng trắng thừa ở hai đầu.
+            // The token settings already trimmed surrounding whitespace.
             let value = secret.value.trim();
             (value, format!("{{{{{VAULT_PREFIX}{}}}}}", secret.name))
         });
         let mut values: Vec<_> = values.filter(|(value, _)| !value.is_empty()).collect();
-        // Giá trị ngắn có thể là một đoạn của giá trị dài.
+        // A short value may be part of a longer one.
         values.sort_by_key(|(value, _)| Reverse(value.len()));
         for (value, name) in values {
             if text == value {
@@ -76,7 +76,7 @@ impl Known {
 }
 
 impl Desk {
-    /// Cách lấy token vừa mở từ kho, với giá trị trong két thay cho tên mục.
+    /// Token settings just read from the store, with vault values back in place of item names.
     pub async fn refill(
         &mut self,
         config: Config,
@@ -96,7 +96,7 @@ impl Desk {
             let item = &name[VAULT_PREFIX.len()..];
             let secret = vault.secret(item).await.map_err(TokenError::failed)?;
             let secret = secret.ok_or_else(|| {
-                TokenError::failed(format!("két không có mục dùng được cho: {name}"))
+                TokenError::failed(format!("the vault has no usable item for: {name}"))
             })?;
             self.hold(&secret);
             values.insert(name, secret.value);
@@ -105,7 +105,7 @@ impl Desk {
         each_text(&mut filled, &mut |text| {
             *text = substitute(text, &lookup, &mut vec![]);
         });
-        // Như lúc đọc từ request: chỉ mật khẩu là giữ khoảng trắng ở hai đầu.
+        // As when reading from a request: only passwords keep surrounding whitespace.
         for (name, field) in filled.as_object_mut().into_iter().flatten() {
             if name != "password"
                 && let Value::String(text) = field

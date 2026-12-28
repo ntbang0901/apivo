@@ -1,4 +1,4 @@
-//! Đổi kết quả của s1post về cùng một dạng với tests/fixtures/shown.mjs.
+//! Converts our result into the shape of tests/fixtures/shown.mjs.
 
 use base64::{Engine, engine::general_purpose::STANDARD};
 use s1post_core::{Scope, Variable};
@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 
 use crate::support::Ran;
 
-/// Kết quả của ta, cùng dạng với phần `expected` trong fixture.
+/// Our result, shaped like the `expected` part of a fixture.
 pub fn shown(ran: &Ran, requests: &[Recorded]) -> Value {
     let mut console = vec![];
     let (mut items, mut tests, mut visualizers) = (vec![], vec![], vec![]);
@@ -95,7 +95,7 @@ fn variables(scope: &Scope) -> Vec<Value> {
 
 const HIDDEN: &str = "__BOUNDARY__";
 
-/// Bỏ những phần ngẫu nhiên hoặc mang tên của từng chương trình.
+/// Drops parts that are random or carry a program's name.
 fn request(sent: &Recorded) -> Value {
     let kind = sent.header("content-type").unwrap_or_default();
     let boundary = kind
@@ -136,10 +136,10 @@ fn hide_in_bytes(mut bytes: &[u8], boundary: Option<&str>) -> Vec<u8> {
     out
 }
 
-/// Cổng ghi trong fixture, vì mỗi lần chạy server được cấp một cổng khác.
+/// The port written in the fixture, since the server gets another port on every run.
 const PORT: &str = "4242";
 
-/// Chỉ đổi khi cổng đứng riêng, không phải một đoạn của số dài hơn.
+/// Only replaces a port that stands alone, not one inside a longer number.
 pub fn without_port(text: &str, port: &str) -> String {
     let is_digit = |letter: Option<char>| letter.is_some_and(|it| it.is_ascii_digit());
     let mut out = String::with_capacity(text.len());

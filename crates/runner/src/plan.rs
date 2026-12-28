@@ -4,52 +4,52 @@ use s1post_core::Auth;
 use s1post_model::{CallDef, Collection, Event, Folder, Item, Listen, Node, RequestDef, Settings};
 use s1post_script::Phase;
 
-/// Chạy những request nào, theo thứ tự nào.
+/// Which requests run, in which order.
 ///
-/// Mỗi mục là ID, tên, hoặc đường dẫn kiểu `Folder/Folder con/Request`. Chọn folder là chọn mọi
-/// request trong đó.
+/// Each entry is an ID, a name, or a path like `Folder/Subfolder/Request`. Choosing a folder chooses
+/// every request in it.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub enum Selection {
     #[default]
     All,
-    /// Chạy theo thứ tự trong collection, mỗi request một lần.
+    /// Runs in collection order, each request once.
     Only(Vec<String>),
-    /// Chạy theo đúng thứ tự đã ghi, được phép lặp lại.
+    /// Runs in the written order, repeats allowed.
     InOrder(Vec<String>),
 }
 
 #[derive(Debug, PartialEq, Eq, thiserror::Error)]
 pub enum PlanError {
-    #[error("không có folder hay request nào tên \"{0}\"")]
+    #[error("no folder or request is named \"{0}\"")]
     NotFound(String),
-    #[error("collection không có request nào để chạy")]
+    #[error("the collection has no request to run")]
     Empty,
 }
 
-/// Cho biết một sự kiện thuộc request nào.
+/// Which request an event belongs to.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ItemInfo {
     pub id: String,
     pub name: String,
-    /// Tên collection, rồi tới các folder từ ngoài vào trong.
+    /// Collection name, then folders from the outside in.
     pub parents: Vec<String>,
-    /// Chỗ của request trong [`items`]. ID không dùng để tra được, vì file ghép tay có thể trùng ID.
+    /// Position of the request in [`items`]. The ID cannot be used, since hand-merged files may repeat it.
     pub index: usize,
 }
 
-/// Một request cùng mọi thứ nó nhận từ các cấp cha.
+/// A request with everything it inherits.
 #[derive(Clone, Debug)]
 pub(crate) struct Step {
     pub info: Arc<ItemInfo>,
     pub request: RequestDef,
-    /// Có khi mục không phải HTTP; `request` lúc đó mang địa chỉ, header và xác thực của nó.
+    /// Set for non-HTTP items; `request` then carries its address, headers and auth.
     pub call: Option<Arc<CallDef>>,
-    /// Chỉ dùng khi request không tự có auth.
+    /// Only used when the request has no auth of its own.
     pub inherited_auth: Option<Auth>,
-    /// Vị trí trong cây của nơi khai báo `inherited_auth`.
+    /// Tree position of where `inherited_auth` is declared.
     pub auth_owner: String,
     pub settings: Settings,
-    /// Script của collection đứng đầu, của chính request đứng cuối.
+    /// The collection's scripts first, the request's last.
     pub scripts: Vec<StepScript>,
 }
 
@@ -57,23 +57,23 @@ pub(crate) struct Step {
 pub(crate) struct StepScript {
     pub phase: Phase,
     pub source: Arc<str>,
-    /// Tên collection, folder hoặc request chứa script này.
+    /// Name of the collection, folder or request holding this script.
     pub owner: String,
 }
 
-/// Mọi request của collection theo thứ tự hiện trong cây, và những thứ người dùng gọi tên được.
+/// Every request of the collection in tree order, and everything the user can name.
 #[derive(Default)]
 pub(crate) struct Plan {
     pub steps: Vec<Step>,
     targets: Vec<Target>,
 }
 
-/// Một folder hoặc request.
+/// A folder or request.
 struct Target {
     id: Option<String>,
     name: String,
     path: String,
-    /// Vị trí của các request bên trong. Chúng luôn đứng liền nhau.
+    /// Positions of the requests inside. They are always adjacent.
     steps: Range<usize>,
 }
 
@@ -93,13 +93,13 @@ impl Plan {
     }
 }
 
-/// Vị trí trong [`items`] của những request sẽ chạy trong mỗi vòng. Dùng để báo tên gõ sai trước khi
-/// gửi gì.
+/// Positions in [`items`] of the requests each iteration runs. Reports a mistyped name before
+/// anything is sent.
 pub fn places(collection: &Collection, selection: &Selection) -> Result<Vec<usize>, PlanError> {
     select(&Plan::new(collection), selection).map(|(order, _)| order)
 }
 
-/// Mọi request theo thứ tự hiện trong cây.
+/// Every request in tree order.
 pub fn items(collection: &Collection) -> Vec<&Item> {
     fn gather<'a>(nodes: &'a [Node], all: &mut Vec<&'a Item>) {
         for node in nodes {
@@ -114,7 +114,7 @@ pub fn items(collection: &Collection) -> Vec<&Item> {
     all
 }
 
-/// Những gì một cấp truyền xuống cho cấp dưới.
+/// What one level passes down to the next.
 struct Level {
     parents: Vec<String>,
     auth: Option<Auth>,
@@ -168,7 +168,7 @@ impl Level {
     fn step(&self, item: &Item, position: String, index: usize) -> Step {
         Step {
             info: Arc::new(ItemInfo {
-                // File cũ có thể thiếu ID. Vị trí trong cây thay được vì nó không đổi trong một lần chạy.
+                // Old files may lack IDs. The tree position works since it is stable during a run.
                 id: item.id.clone().unwrap_or(position),
                 name: item.name.clone(),
                 parents: self.parents.clone(),
@@ -209,7 +209,7 @@ fn scripts(events: &[Event], owner: &str) -> Vec<StepScript> {
         .collect()
 }
 
-/// Các vị trí trong `plan.steps` sẽ chạy, kèm lời nhắc khi tên được chọn không như người dùng nghĩ.
+/// Positions in `plan.steps` that will run, with notes when a chosen name is not what the user expects.
 pub(crate) fn select(
     plan: &Plan,
     selection: &Selection,
@@ -222,12 +222,12 @@ pub(crate) fn select(
                 find(plan, key).ok_or_else(|| PlanError::NotFound(key.clone()))?;
             if others > 0 {
                 notes.push(format!(
-                    "có {} chỗ tên \"{key}\", chỉ chạy chỗ đầu tiên. Ghi cả đường dẫn hoặc ID để chọn chỗ khác",
+                    "{} places are named \"{key}\", only the first one runs. Use the full path or the ID to choose another",
                     others + 1
                 ));
             }
             if target.steps.is_empty() {
-                notes.push(format!("folder \"{key}\" không có request nào"));
+                notes.push(format!("folder \"{key}\" has no requests"));
             }
             chosen.extend(target.steps.clone());
         }
@@ -243,21 +243,21 @@ pub(crate) fn select(
             chosen
         }
     };
-    // Người dùng chỉ đích danh một folder rỗng thì không phải lỗi, giống Newman.
+    // Naming an empty folder is not an error.
     if chosen.is_empty() && notes.is_empty() {
         return Err(PlanError::Empty);
     }
     Ok((chosen, notes))
 }
 
-/// Mọi request nằm trong những chỗ này. Tên không có thì bỏ qua.
+/// Every request inside these places. Unknown names are ignored.
 pub(crate) fn chosen(plan: &Plan, keys: &[String]) -> HashSet<usize> {
     let found = keys.iter().filter_map(|key| find(plan, key));
     found.flat_map(|(target, _)| target.steps.clone()).collect()
 }
 
-/// ID thắng tên, tên thắng đường dẫn. Cùng loại thì lấy chỗ đầu tiên, giống Newman. Trả về kèm số
-/// chỗ khác cũng khớp.
+/// ID beats name, name beats path; within a kind the first wins. Also returns how many other places
+/// match.
 fn find<'a>(plan: &'a Plan, key: &str) -> Option<(&'a Target, usize)> {
     let first = |matches: &dyn Fn(&Target) -> bool| {
         let mut found = plan.targets.iter().filter(|target| matches(target));
@@ -268,8 +268,8 @@ fn find<'a>(plan: &'a Plan, key: &str) -> Option<(&'a Target, usize)> {
         .or_else(|| first(&|target| target.path == key))
 }
 
-/// Request mà script chỉ tới: theo ID trước, rồi theo tên, trùng tên thì lấy cái cuối. Tên rỗng không
-/// chỉ tới request nào, kể cả khi có request không tên.
+/// The request a script points at: by ID first, then by name, the last one when names repeat. An empty
+/// name points at nothing, even if a request has no name.
 pub(crate) fn find_next(steps: &[Step], order: &[usize], key: &str) -> Option<usize> {
     if key.is_empty() {
         return None;
@@ -280,7 +280,7 @@ pub(crate) fn find_next(steps: &[Step], order: &[usize], key: &str) -> Option<us
     last(&|info| info.id == key).or_else(|| last(&|info| info.name == key))
 }
 
-/// Số request khác nhau cùng mang tên này.
+/// How many different requests carry this name.
 pub(crate) fn count_named(steps: &[Step], order: &[usize], name: &str) -> usize {
     let named = order
         .iter()

@@ -1,4 +1,4 @@
-//! Mục không phải HTTP: engine thay biến, kế thừa xác thực rồi giao cho caller.
+//! Non-HTTP items: the engine substitutes variables and inherited auth, then hands over to the caller.
 
 mod support;
 
@@ -35,7 +35,7 @@ impl Caller for Echo {
         });
         let mut all = self.0.lock().unwrap();
         all.extend([seen.to_string(), first, second]);
-        Err(CallError::NotSent("đủ rồi".into()))
+        Err(CallError::NotSent("enough".into()))
     }
 }
 
@@ -50,14 +50,14 @@ impl Listener for Warnings {
     }
 }
 
-/// Collection một mục, mục đó thành lời gọi gRPC.
+/// A one-item collection with that item turned into a gRPC call.
 fn calling(raw: &str) -> Collection {
     let mut root = collection(&[get("A", "/shop.v1.Orders")]);
     root["auth"] = json!({"type": "bearer", "bearer": [{"key": "token", "value": "{{who}}"}]});
     root["item"][0]["request"]["header"] = json!([{"key": "x-shop", "value": "{{who}}"}]);
     let mut collection = Collection::from_value(&root).unwrap();
     let Node::Item(item) = &mut collection.nodes[0] else {
-        panic!("phải là một request");
+        panic!("expected a request");
     };
     item.call = Some(CallDef {
         kind: "grpc".into(),
@@ -95,7 +95,7 @@ async fn call_gets_substituted_strings_inherited_auth_and_fills_each_message_aga
     assert_eq!(head["doc"]["method"], "shop.v1.Orders/Echo");
     assert_eq!(head["doc"]["options"]["serverName"], "an.test");
     assert!(seen[1].contains(r#""who": "an""#), "{}", seen[1]);
-    assert_ne!(seen[1], seen[2], "mỗi tin được thay biến riêng");
+    assert_ne!(seen[1], seen[2], "each message is substituted on its own");
 }
 
 #[tokio::test]
@@ -103,7 +103,7 @@ async fn kind_without_a_caller_is_skipped_with_a_note() {
     let server = Server::start();
     let warnings = run(vec![], &server).await;
     assert!(
-        warnings[0].starts_with("bỏ qua request gRPC"),
+        warnings[0].starts_with("skipped request gRPC"),
         "{warnings:?}"
     );
 }

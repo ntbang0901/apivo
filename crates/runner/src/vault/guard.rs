@@ -11,26 +11,26 @@ use crate::{
     variables::Variables,
 };
 
-/// Một mục đang nằm ở những phần nào của request. Biết được từ mẫu, nên giá trị ngắn hay đã bị băm
-/// thành chữ ký cũng không lọt.
+/// Which parts of a request hold one item. Known from the template, so short values and values hashed
+/// into a signature are not missed.
 #[derive(Clone, Debug)]
 pub(crate) struct Carried {
     secret: VaultSecret,
-    /// Tên header viết thường.
+    /// Lowercased header names.
     headers: BTreeSet<String>,
     url: bool,
     body: bool,
     auth: bool,
 }
 
-/// Dò xem một mẫu (chưa thay biến) dùng những mục nào.
+/// Finds which items a template (not substituted) uses.
 pub(crate) struct Tracer<'a> {
     pub variables: &'a Variables<'a>,
     pub taken: &'a Taken,
 }
 
 impl Tracer<'_> {
-    /// Từng phần của `def` mang theo những mục nào. `resolved` là nó sau khi thay biến.
+    /// Which items each part of `def` carries. `resolved` is it after substitution.
     pub fn carried(&self, def: &RequestDef, resolved: &RequestDef) -> Vec<Carried> {
         let mut found: Vec<Carried> = vec![];
         let mut mark = |part: RequestDef, set: &dyn Fn(&mut Carried)| {
@@ -70,7 +70,7 @@ impl Tracer<'_> {
         found
     }
 
-    /// Các mục nằm trong cách xin token của `def`.
+    /// Items in the token settings of `def`.
     pub fn in_login(&self, def: &RequestDef, resolved: &RequestDef) -> Vec<VaultSecret> {
         match (&def.auth, &resolved.auth) {
             (Some(auth), Some(resolved)) => self.items_in(&only(keep_login(auth, resolved))),
@@ -83,7 +83,7 @@ impl Tracer<'_> {
             return vec![];
         }
         let mut found = vec![];
-        // Tên trong mẫu có thể gõ khác tên trong két đôi chút, nên phải so theo mục đã lấy ra.
+        // The name in the template may differ slightly from the vault's, so match the item taken.
         for name in self.variables.items_in(part) {
             if let Some(Some(secret)) = self.taken.get(&name)
                 && !found.contains(secret)
@@ -102,11 +102,11 @@ fn only(auth: Auth) -> RequestDef {
     }
 }
 
-/// Chặn giá trị trong két khỏi những máy không được phép.
+/// Keeps vault values away from hosts that are not allowed.
 pub(crate) struct HostGuard {
     pub released: Arc<Released>,
     pub carried: Vec<Carried>,
-    /// Tên viết thường của các header do bước ký thêm vào.
+    /// Lowercased names of headers added by signing.
     pub signed: Vec<String>,
 }
 
@@ -154,7 +154,7 @@ impl Guard for HostGuard {
         }
         let names: Vec<_> = dropped.into_iter().collect();
         Ok(Some(format!(
-            "{} không được phép nhận bí mật trong két, nên không gửi kèm {}",
+            "{} is not allowed to receive a vault secret, so {} was not sent along",
             machine(&request.url),
             names.join(", ")
         )))
@@ -162,7 +162,7 @@ impl Guard for HostGuard {
 }
 
 impl HostGuard {
-    /// Không so danh sách máy, vì người dùng có thể vừa đổi nó trong lúc request đang chạy.
+    /// The host list is not compared, since the user may have just changed it mid-request.
     fn carried_of(&self, secret: &VaultSecret) -> Option<&Carried> {
         self.carried
             .iter()
@@ -173,7 +173,7 @@ impl HostGuard {
         let Some(carried) = carried else { return false };
         carried.headers.contains(header)
             || carried.auth && self.signed.iter().any(|name| name == header)
-            // Referer là địa chỉ của lượt trước, và chữ ký có thể nằm ngay trong địa chỉ đó.
+            // Referer is the previous hop's address, and a signature may be right in it.
             || (carried.url || carried.auth) && header == "referer"
     }
 }
@@ -193,7 +193,7 @@ impl Carried {
         }
     }
 
-    /// Một mục nằm trong cách xin token: ô nào của bước đó cũng có thể chứa nó.
+    /// An item in the token settings: any field of that step may contain it.
     pub fn anywhere(secret: VaultSecret) -> Self {
         Self {
             secret,
@@ -209,13 +209,13 @@ impl Carried {
     }
 }
 
-/// Tên máy để hiện, kèm cổng khi URL có ghi.
+/// The host name to show, with the port when the URL has one.
 pub(crate) fn machine(url: &WireUrl) -> String {
     url.host_header()
 }
 
 fn holds(finder: &Redactor, request: &Request) -> bool {
-    // Phần sau dấu # không đi ra mạng.
+    // The part after # never goes on the network.
     let mut url = request.url.clone();
     url.fragment = None;
     let in_headers = request
