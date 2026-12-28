@@ -172,7 +172,7 @@ function details(item) {
   return el(
     'div',
     { className: 'more' },
-    section('Test', item.tests.map((test) => [mark(test.status), ' ' + test.name, test.error ? problem(test.error) : null])),
+    section('Tests', item.tests.map((test) => [mark(test.status), ' ' + test.name, test.error ? problem(test.error) : null])),
     section('Script errors', item.scriptErrors.map((error) => [(error.phase === 'test' ? 'Test script of ' : 'Pre-request script of ') + error.owner, problem(error)])),
     section('Failed script requests', item.sendFailures.map((failure) => [sendOf(failure), el('pre', null, failure.message)])),
     section('Warnings', item.warnings.map((text) => [text])),
@@ -300,8 +300,8 @@ function start() {
   const times = items.filter((item) => lastHop(item)?.response).map(total);
   const average = times.reduce((all, one) => all + one, 0) / (times.length || 1);
   byId('figures').append(
-    figure('Request', String(sum('requests')), notes(sum('requestsFailed'), sum('requestsSkipped')), sum('requestsFailed')),
-    figure('Test', String(sum('tests')), notes(sum('testsFailed'), sum('testsSkipped')), sum('testsFailed')),
+    figure('Requests', String(sum('requests')), notes(sum('requestsFailed'), sum('requestsSkipped')), sum('requestsFailed')),
+    figure('Tests', String(sum('tests')), notes(sum('testsFailed'), sum('testsSkipped')), sum('testsFailed')),
     figure('Average response time', times.length ? time(average) : '–', times.length ? time(times.reduce(smaller)) + ' to ' + time(times.reduce(larger)) : 'no responses yet'),
     figure('Run duration', time(sum('elapsed')), size(sum('received')) + ' received'),
   );

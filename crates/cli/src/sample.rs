@@ -232,7 +232,7 @@ pub fn events() -> Vec<Event> {
         |method: &str, url: &str| json!({"method": method, "url": {"raw": url}, "header": []});
     let first = ItemReport {
         tests: vec![owned(&login, &passed)],
-        warnings: vec!["undefined variable: page".to_owned()],
+        warnings: vec!["undeclared variables: page".to_owned()],
         ..report(
             &login,
             0,
@@ -278,7 +278,7 @@ pub fn events() -> Vec<Event> {
         start(&login),
         Event::Warning {
             item: Some(login.clone()),
-            text: "undefined variable: page".to_owned(),
+            text: "undeclared variables: page".to_owned(),
         },
         Event::Console {
             item: login.clone(),

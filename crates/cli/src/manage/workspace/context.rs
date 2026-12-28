@@ -1,6 +1,7 @@
 //! Overview of a workspace in one command, for people new to the project and for coding agents.
 
 use anyhow::Result;
+use s1post_core::plural;
 use s1post_runner::Redactor;
 use s1post_store::{Doc, Tree};
 use serde_json::{Map, Value, json};
@@ -61,7 +62,7 @@ pub fn run(
                 "description": mask.text(&description),
                 "requests": count,
             });
-            (value, format!("{name}: {count} request"))
+            (value, format!("{name}: {}", plural(count, "request")))
         });
         section("collections", "Collection", rows.collect());
     }

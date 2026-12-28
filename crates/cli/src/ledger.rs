@@ -347,7 +347,7 @@ mod tests {
         assert_eq!(stats.skipped_tests, 1);
         assert_eq!(stats.script_errors, 1);
         // Includes redirects and requests sent by scripts.
-        assert_eq!(stats.received, 4 * 60 + 33 + 15 + 2);
+        assert_eq!(stats.received, 4 * 60 + 33 + 11 + 2);
         assert_eq!(stats.times.min, Duration::from_millis(22));
         assert_eq!(stats.times.average(), Duration::from_millis(22));
     }

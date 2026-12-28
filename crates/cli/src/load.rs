@@ -267,7 +267,7 @@ mod tests {
             disabled: true,
             ..Variable::new("v", "off")
         });
-        put(&mut twice, Variable::new("v", "ba"));
+        put(&mut twice, Variable::new("v", "three"));
         assert_eq!(twice.get("v").unwrap(), "three");
         assert_eq!(twice.values[0].value, "one");
         assert_eq!(twice.values.len(), 3);

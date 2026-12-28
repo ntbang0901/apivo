@@ -71,7 +71,10 @@ pub fn preview(args: &ImportArgs, space: &Space, plan: &Plan, out: &Out) -> Resu
             let clash_text = clash.as_ref().map_or("", |_| " (already exists)");
             let count = requests(tree);
             let name = tree.doc.name();
-            lines.push(format!("  collection {name}: {count} request{clash_text}"));
+            lines.push(format!(
+                "  collection {name}: {}{clash_text}",
+                plural(count, "request")
+            ));
             collections.push(json!({"name": name, "requests": count, "clash": clash}));
         }
         let mut environments = vec![];

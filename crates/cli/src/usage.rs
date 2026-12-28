@@ -127,7 +127,7 @@ mod tests {
                 &["run", "c", "--folder"],
                 "missing value for --folder <NAME>",
             ),
-            (&["run", "c", "--nope"], "unknown option --nope"),
+            (&["run", "c", "--zzz"], "unknown option --zzz"),
             (
                 &["run", "c", "--fodler", "x"],
                 "unknown option --fodler, did you mean --folder?",

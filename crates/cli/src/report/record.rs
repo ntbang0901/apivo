@@ -378,7 +378,7 @@ mod tests {
                 "testsFailed": 1,
                 "testsSkipped": 1,
                 "scriptErrors": 1,
-                "received": 290,
+                "received": 286,
             })
         );
         for (end, code) in [

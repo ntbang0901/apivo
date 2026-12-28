@@ -444,17 +444,17 @@ mod tests {
     fn a_run_reads_from_top_to_bottom() {
         assert_eq!(
             printed(false),
-            r#"Shop · 4 request
+            r#"Shop · 4 requests
 
 ▸ Sign in
-  ! undefined variable: page
+  ! undeclared variables: page
   log token is {"t":"****"} 1
   POST http://shop.test/login · 200 OK · 22 ms · 33 B
   ✓ has a token
 
 ▸ Orders / Get order
   GET http://shop.test/a?x=1 · 302 Found · 10 ms · 0 B
-  ↳ GET http://shop.test/b · 404 Not Found · 12 ms · 15 B
+  ↳ GET http://shop.test/b · 404 Not Found · 12 ms · 11 B
   ↳ sent by script GET http://shop.test/log · 200 OK · 7 ms · 2 B
   ✗ returns <200>
     AssertionError: expected 404 to equal 200
@@ -472,10 +472,10 @@ mod tests {
   ○ skipped by a script
 
 FAILED · 1 iteration · 150 ms
-  Request  4, 1 failed, 1 skipped
-  Test     2, 1 failed, 1 skipped
-  Script   1 error
-  Timing   average 22 ms, fastest 22 ms, slowest 22 ms, received 290 B
+  Requests  4, 1 failed, 1 skipped
+  Tests     2, 1 failed, 1 skipped
+  Scripts   1 error
+  Timing    average 22 ms, fastest 22 ms, slowest 22 ms, received 286 B
 
 Failures
   1. Orders / Get order

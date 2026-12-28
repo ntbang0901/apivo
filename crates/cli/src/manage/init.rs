@@ -10,6 +10,7 @@ use std::{
 };
 
 use anyhow::{Context, Result};
+use s1post_core::plural;
 use s1post_git::Git;
 use s1post_shared::workspace::real;
 use s1post_store::Workspace;
@@ -367,8 +368,10 @@ pub fn status(args: &StatusArgs, chosen: Option<&str>, out: &Out) -> Result<u8> 
                 ));
                 let counts = &one["counts"];
                 lines.push(format!(
-                    "  {} collection, {} request, {} environment",
-                    counts["collections"], counts["requests"], counts["environments"]
+                    "  {}, {}, {}",
+                    plural(&counts["collections"], "collection"),
+                    plural(&counts["requests"], "request"),
+                    plural(&counts["environments"], "environment")
                 ));
                 let listed = match one["listed"].as_bool() {
                     Some(true) => "  Listed in the app",

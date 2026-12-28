@@ -154,7 +154,7 @@ mod tests {
 <testsuites name="s1post" tests="6" failures="1" errors="2" time="0.150">
   <testsuite name="Sign in" timestamp="2025-01-02T03:04:05.000Z" tests="1" failures="0" errors="0" skipped="0" time="0.030">
     <testcase name="has a token" classname="Shop.Sign in" time="0.030"/>
-    <system-out>undefined variable: page</system-out>
+    <system-out>undeclared variables: page</system-out>
   </testsuite>
   <testsuite name="Orders / Get order" timestamp="2025-01-02T03:04:06.000Z" tests="3" failures="1" errors="1" skipped="1" time="0.030">
     <testcase name="returns &lt;200&gt;" classname="Shop.Orders.Get order" time="0.030">

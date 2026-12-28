@@ -390,7 +390,7 @@ fn verbose_shows_the_conversation_and_keeps_the_body_clean() {
         "> Authorization: Bearer ****",
         "> xin chào",
         "< HTTP/1.1 200 OK",
-        "chờ ",
+        "wait ",
     ] {
         assert!(ran.err.contains(part), "{part}: {}", ran.err);
     }

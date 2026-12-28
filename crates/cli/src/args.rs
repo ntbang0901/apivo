@@ -666,7 +666,7 @@ pub struct VariableArgs {
     /// datasets of the workspace
     #[arg(long, value_name = "PATH")]
     pub dataset: Vec<PathBuf>,
-    /// Do not send a request that still has undefined variables
+    /// Do not send a request that still has undeclared variables
     #[arg(long)]
     pub require_variables: bool,
 }

@@ -61,23 +61,23 @@ impl Terminal {
         };
         let requests = stats.requests;
         row(
-            "Request",
+            "Requests",
             counted(requests.total, requests.failed, stats.skipped_requests),
         );
         if stats.tests.total + stats.skipped_tests > 0 {
             let tests = stats.tests;
             row(
-                "Test   ",
+                "Tests   ",
                 counted(tests.total, tests.failed, stats.skipped_tests),
             );
         }
         if stats.script_errors > 0 {
             let text = plural(stats.script_errors, "error");
-            row("Script ", self.style.paint(Tone::Bad, &text));
+            row("Scripts ", self.style.paint(Tone::Bad, &text));
         }
         if stats.received > 0 {
             row(
-                "Timing ",
+                "Timing  ",
                 format!(
                     "average {}, fastest {}, slowest {}, received {}",
                     time(stats.times.average()),

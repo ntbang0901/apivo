@@ -32,7 +32,7 @@ fn a_request_a_script_could_not_send_is_a_failure() {
     item["event"].as_array_mut().unwrap().push(before);
     place.collection(json!([item]));
     let ran = place.s1post(&run(&[])).exits(1);
-    assert!(ran.out.contains("Request  2, 1 failed"), "{}", ran.out);
+    assert!(ran.out.contains("Requests  2, 1 failed"), "{}", ran.out);
     assert!(ran.out.contains("127.0.0.1:1"), "{}", ran.out);
 
     let report = place.read_json("r.json");

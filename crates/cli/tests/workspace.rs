@@ -164,9 +164,12 @@ fn a_wrong_choice_is_told_before_anything_is_sent() {
         ),
         (
             &["run", "c.json", "--run", "Kiểm tra nhanh"],
-            "trong workspace",
+            "inside an s1post workspace",
         ),
-        (&["run", "c.json", "--tag", "a"], "trong workspace"),
+        (
+            &["run", "c.json", "--tag", "a"],
+            "inside an s1post workspace",
+        ),
         (&["run", "trong"], "not a collection"),
     ] {
         let ran = place.s1post(args).exits(2);
