@@ -3,6 +3,7 @@ import type { JsonValue, ViewInfo, ViewOf } from '@/engine/api';
 import { call, EngineError, errorMessage } from '@/engine/client';
 import { t } from '@/i18n';
 import { beautify } from './beautify';
+import { cachedBody, rememberBody } from './bodyCache';
 import { BodyText } from './bodyText';
 import { ExpressionError, parseMarkup, runXPath } from './filter/xpath';
 import { isBeautified, isText } from './kinds';
@@ -32,19 +33,6 @@ export interface BodyProblem {
   message: string;
   /** Chỗ sai trong biểu thức lọc. */
   at: number | null;
-}
-
-const KEPT = 8;
-const KEPT_LENGTH = 150 * 1024 * 1024;
-const cache = new Map<string, Body>();
-
-function remember(key: string, body: Body): void {
-  cache.delete(key);
-  cache.set(key, body);
-  const total = () => [...cache.values()].reduce((sum, { text }) => sum + text.length, 0);
-  while (cache.size > 1 && (cache.size > KEPT || total() > KEPT_LENGTH)) {
-    cache.delete(cache.keys().next().value ?? '');
-  }
 }
 
 export async function loadBody(wanted: Wanted): Promise<Body> {
@@ -79,8 +67,8 @@ export async function loadBody(wanted: Wanted): Promise<Body> {
 /** Đọc trước, để khung body mở ra là có chữ ngay. */
 export async function readAhead(wanted: Wanted): Promise<Body> {
   const key = JSON.stringify(wanted);
-  const body = cache.get(key) ?? (await loadBody(wanted));
-  remember(key, body);
+  const body = cachedBody(key) ?? (await loadBody(wanted));
+  rememberBody(key, body);
   return body;
 }
 
@@ -97,7 +85,7 @@ interface Reading {
 export function useBody(wanted: Wanted): Reading & { retry: () => void } {
   const key = JSON.stringify(wanted);
   const [state, setState] = useState<Reading & { key: string }>(() => {
-    const body = cache.get(key) ?? null;
+    const body = cachedBody(key) ?? null;
     return { key: body ? key : '', body, problem: null, isLoading: !body };
   });
   const [attempt, setAttempt] = useState(0);
