@@ -159,7 +159,7 @@ async fn behind(proxy: &CuttingProxy, server: &TestServer) -> (Bench, String) {
 async fn an_answer_that_arrives_after_disconnecting_changes_nothing() {
     let server = TestServer::start().await;
     let proxy = CuttingProxy::start(server.address).await;
-    let (an, _, id) = pair(&server).await;
+    let (an, _second, id) = pair(&server).await;
     let spaces = an.call("remote.workspaces", json!({ "server": id })).await;
     let shared = spaces.as_array().unwrap().iter();
     let shared = shared.clone().find(|one| one["name"] == "Kho").unwrap()["id"].clone();

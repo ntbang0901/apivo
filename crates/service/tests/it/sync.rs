@@ -626,7 +626,7 @@ async fn a_key_taken_back_on_the_server_keeps_everything_until_signing_in_again(
 async fn losing_the_whole_workspace_stops_and_keeps_every_file() {
     let server = TestServer::start().await;
     let linh = server.person("Linh", Some("editor")).await;
-    let (_, binh, _) = pair_with(&server, &linh).await;
+    let (_an, binh, _) = pair_with(&server, &linh).await;
     let binh = binh.bench;
     by_hand(&binh).await;
     let account = linh.account.clone();
@@ -977,7 +977,7 @@ async fn the_scratch_workspace_is_not_shared() {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_workspace_one_may_not_see_is_refused_in_words() {
     let server = TestServer::start().await;
-    let (an, _, id) = pair(&server).await;
+    let (an, _second, id) = pair(&server).await;
     let shared = kho(&an, &id).await;
     let linh = server.person("Linh", None).await;
     let bench = Bench::new().await;
@@ -1001,7 +1001,7 @@ async fn a_workspace_one_may_not_see_is_refused_in_words() {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_burst_of_state_changes_is_told_once() {
     let server = TestServer::start().await;
-    let (an, _, _) = pair(&server).await;
+    let (an, _second, _) = pair(&server).await;
     by_hand(&an).await;
     tokio::time::sleep(Duration::from_millis(600)).await;
     let mut events = an.app.events();
