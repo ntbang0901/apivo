@@ -13,7 +13,7 @@ use serde_json::{Map, Value};
 use super::{auth, request, template};
 use crate::{
     Beside, Bundle, ENVIRONMENT_ID,
-    foreign::{self, field_of, flag_of, list_of},
+    foreign::{self, Sample, field_of, flag_of, list_of},
     script::{Dialect, translate_scripts},
 };
 
@@ -313,13 +313,32 @@ impl Walk<'_, '_> {
                     found.push(tree);
                 }
                 "grpc_request" => self.bundle.note(at, "request gRPC chưa nhập được"),
-                "websocket_request" | "socket_io_request" => {
-                    self.bundle.note(at, "request WebSocket chưa nhập được");
+                "websocket_request" => {
+                    let doc = request::read(child, &at, self.bundle);
+                    let mut tree = foreign::socket(doc, self.payloads(&id));
+                    tree.id = id_from(&id);
+                    found.push(tree);
                 }
+                "socket_io_request" => self
+                    .bundle
+                    .note(at, "Socket.IO requests can't be imported yet"),
                 _ => {}
             }
         }
         found
+    }
+
+    /// Các tin đã cất của một WebSocket.
+    fn payloads(&self, request: &str) -> Vec<Sample> {
+        let found = self.source.of(request, "websocket_payload");
+        found
+            .into_iter()
+            .map(|payload| Sample {
+                name: field_of(payload, "name"),
+                mime: field_of(payload, "mode"),
+                text: field_of(payload, "value"),
+            })
+            .collect()
     }
 
     fn folder(&mut self, group: &Value, id: &str, name: &str, at: &str) -> Tree {

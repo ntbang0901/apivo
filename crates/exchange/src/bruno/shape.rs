@@ -78,8 +78,11 @@ pub(super) fn request(blocks: &[Block]) -> Value {
         url = url.split('?').next().unwrap_or(url);
     }
     let kind = found.value("meta", "type");
-    if matches!(kind, "grpc" | "ws") {
+    if kind == "grpc" {
         return json!({ "info": info(&found) });
+    }
+    if kind == "ws" {
+        return socket(&found);
     }
     let is_graphql = kind == "graphql";
     let http = json!({
@@ -105,6 +108,34 @@ pub(super) fn request(blocks: &[Block]) -> Value {
     });
     document[if is_graphql { "graphql" } else { "http" }] = http;
     document
+}
+
+/// Mỗi khối `body:ws` là một tin.
+fn socket(found: &Blocks) -> Value {
+    let messages: Vec<Value> = found
+        .0
+        .iter()
+        .filter(|block| block.name == "body:ws")
+        .map(|block| {
+            let one = Blocks(std::slice::from_ref(block));
+            let field = |key| one.value("body:ws", key);
+            json!({
+                "title": field("name"),
+                "message": { "type": field("type"), "data": field("content") },
+            })
+        })
+        .collect();
+    json!({
+        "info": info(found),
+        "websocket": {
+            "url": found.value("ws", "url"),
+            "headers": found.rows("headers"),
+            "auth": auth(found, found.value("ws", "auth")),
+            "message": messages,
+        },
+        "runtime": runtime(found),
+        "docs": found.text("docs"),
+    })
 }
 
 /// `collection.bru` và `folder.bru`.

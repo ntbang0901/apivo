@@ -1,0 +1,19 @@
+{
+  "_type": "export",
+  "__export_format": 4,
+  "resources": [
+    { "_id": "wrk_1", "_type": "workspace", "name": "Live", "scope": "collection" },
+    { "_id": "ws-req_1", "_type": "websocket_request", "parentId": "wrk_1", "name": "Feed",
+      "url": "wss://{{ _.host }}/feed", "metaSortKey": 1,
+      "headers": [{ "name": "X-Api-Key", "value": "fake-fixture-key-5521" }],
+      "parameters": [{ "name": "room", "value": "a" }],
+      "authentication": {} },
+    { "_id": "ws-payload_2", "_type": "websocket_payload", "parentId": "ws-req_1",
+      "name": "Say goodbye", "value": "bye {{ _.host }}", "mode": "text/plain" },
+    { "_id": "ws-payload_1", "_type": "websocket_payload", "parentId": "ws-req_1",
+      "name": "Subscribe", "value": "{\"token\": \"fake-fixture-key-5522\"}",
+      "mode": "application/json" },
+    { "_id": "sio_1", "_type": "socket_io_request", "parentId": "wrk_1", "name": "Chat",
+      "url": "https://chat.test", "metaSortKey": 2 }
+  ]
+}

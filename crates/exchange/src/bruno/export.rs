@@ -67,11 +67,14 @@ fn items(list: &[Value]) -> Vec<Value> {
             }
             let request = &item["request"];
             let is_graphql = kind == "graphql-request";
+            if kind == "ws-request" {
+                info["type"] = "websocket".into();
+                return socket(info, request);
+            }
             info["type"] = match kind.as_str() {
                 "http-request" => "http",
                 "graphql-request" => "graphql",
                 "grpc-request" => "grpc",
-                "ws-request" => "websocket",
                 "js" => "script",
                 other => other,
             }
@@ -103,6 +106,29 @@ fn items(list: &[Value]) -> Vec<Value> {
             document
         })
         .collect()
+}
+
+fn socket(info: Value, request: &Value) -> Value {
+    let messages: Vec<Value> = list_of(&request["body"], "ws")
+        .iter()
+        .map(|one| {
+            json!({
+                "title": field_of(one, "name"),
+                "message": { "type": field_of(one, "type"), "data": field_of(one, "content") },
+            })
+        })
+        .collect();
+    json!({
+        "info": info,
+        "websocket": {
+            "url": field_of(request, "url"),
+            "headers": rows(list_of(request, "headers")),
+            "auth": auth(&request["auth"]),
+            "message": messages,
+        },
+        "runtime": runtime(request),
+        "docs": field_of(request, "docs"),
+    })
 }
 
 fn content(body: &Value) -> Value {

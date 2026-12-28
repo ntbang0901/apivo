@@ -3,6 +3,7 @@
 mod braces;
 mod scoped;
 mod secrets;
+mod socket;
 mod walk;
 
 use std::sync::Arc;
@@ -18,6 +19,7 @@ use crate::{Bundle, Unreadable, looks_secret, text::decode};
 pub(crate) use braces::rewrite;
 pub(crate) use scoped::{clear_between_requests, folder_variables, prepend, set_before_send};
 pub(crate) use secrets::{hide_secrets, mask_address};
+pub(crate) use socket::{Sample, socket};
 pub(crate) use walk::{each_doc, each_script, each_text};
 
 /// Dấu nối các cấp trong `Note::place`.

@@ -315,3 +315,26 @@ async fn a_folder_variable_wins_over_the_collection_only_inside_the_folder() {
     assert_eq!(sent[0].target(), "/a/%7B%7Brieng%7D%7D-1");
     assert_eq!(sent[1].target(), "/b/chung");
 }
+
+#[test]
+fn a_request_on_a_websocket_address_becomes_a_websocket() {
+    let file = json!({
+        "v": 9, "name": "Live", "folders": [], "variables": [],
+        "requests": [{
+            "v": "1", "name": "Feed", "method": "GET", "endpoint": "wss://<<host>>/feed",
+            "headers": [{ "key": "X-Api-Key", "value": "fake-fixture-key-6611", "active": true }],
+            "params": [], "auth": { "authType": "none", "authActive": true },
+            "preRequestScript": "", "testScript": "",
+            "body": { "contentType": "application/json", "body": "{\"join\": true}" },
+        }],
+    });
+    let bundle = read("x.json", file.to_string().as_bytes()).unwrap();
+    let feed = socket(&bundle, "Feed");
+    assert_eq!(feed.url, "wss://{{host}}/feed");
+    assert_eq!(saved_messages(feed), ["Message 1 (Json): {\"join\": true}"]);
+    assert!(
+        !written(&bundle).contains("fake-fixture-key"),
+        "{}",
+        written(&bundle)
+    );
+}

@@ -8,7 +8,9 @@ use std::{
 
 use s1post_runner::{Event, FileAccess, Listener, RunOptions, Runner, RunnerConfig};
 use s1post_script::TestStatus;
-use s1post_store::{Doc, RequestDoc, Tree, VariableDoc, collection_to_model};
+use s1post_store::{
+    Doc, RequestDoc, SavedMessage, Tree, VariableDoc, WebSocketDoc, collection_to_model,
+};
 use s1post_testkit::Server;
 use serde_json::{Map, Value};
 
@@ -42,6 +44,20 @@ pub(crate) fn request<'a>(bundle: &'a Bundle, name: &str) -> &'a RequestDoc {
         _ => None,
     });
     found.unwrap_or_else(|| panic!("không có request {name}: {:?}", places(bundle)))
+}
+
+pub(crate) fn socket<'a>(bundle: &'a Bundle, name: &str) -> &'a WebSocketDoc {
+    let found = outline(bundle).into_iter().find_map(|(_, doc)| match doc {
+        Doc::WebSocket(socket) if socket.name == name => Some(socket.as_ref()),
+        _ => None,
+    });
+    found.unwrap_or_else(|| panic!("không có WebSocket {name}: {:?}", places(bundle)))
+}
+
+/// Từng tin đã lưu, dạng `tên (loại): nội dung`.
+pub(crate) fn saved_messages(socket: &WebSocketDoc) -> Vec<String> {
+    let row = |one: &SavedMessage| format!("{} ({:?}): {}", one.name, one.kind, one.text);
+    socket.messages.iter().map(row).collect()
 }
 
 pub(crate) fn request_auth(bundle: &Bundle, name: &str) -> Map<String, Value> {

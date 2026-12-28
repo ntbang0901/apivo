@@ -7,12 +7,23 @@ use super::{
 };
 use crate::{
     Beside, Bundle,
-    foreign::{self},
+    foreign::{self, Sample},
     script::{Dialect, translate_scripts},
 };
 
-const METHODS: [&str; 10] = [
-    "GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS", "CONNECT", "TRACE", "GRAPHQL",
+const METHODS: [&str; 12] = [
+    "GET",
+    "POST",
+    "PUT",
+    "PATCH",
+    "DELETE",
+    "HEAD",
+    "OPTIONS",
+    "CONNECT",
+    "TRACE",
+    "GRAPHQL",
+    "WEBSOCKET",
+    "GRPC",
 ];
 
 /// Method và địa chỉ của dòng đầu. Không ghi method là GET.
@@ -35,7 +46,7 @@ pub(super) fn read(
     bundle: &mut Bundle,
 ) -> RequestDoc {
     let (method, url) = request_line(&block.request_line);
-    // `WEBSOCKET` và `GRPC` đã bị loại ở nơi gọi.
+    // `GRPC` đã bị loại ở nơi gọi.
     let is_graphql = method == "GRAPHQL";
     let method = if is_graphql { "POST" } else { method };
     let mut doc = foreign::request_to(name, method, url);
@@ -143,4 +154,39 @@ fn milliseconds(value: &str) -> Option<u32> {
         _ => return None,
     };
     number.checked_mul(scale)
+}
+
+/// Các tin của một request `WEBSOCKET`, ngăn nhau bằng dòng `===`.
+pub(super) fn messages(
+    block: &Block,
+    at: &str,
+    beside: &dyn Beside,
+    bundle: &mut Bundle,
+) -> Vec<Sample> {
+    let content_type = block
+        .headers
+        .iter()
+        .find(|(name, _)| name.eq_ignore_ascii_case("content-type"))
+        .map_or("", |(_, value)| value.as_str());
+    let mime = content_type.split(';').next().unwrap_or_default().trim();
+    let mut lost = vec![];
+    let is_blank = |line: &&String| line.trim().is_empty();
+    let found = block
+        .body
+        .split(|line| line.starts_with("==="))
+        .filter_map(|chunk| {
+            let start = chunk.iter().position(|line| !is_blank(&line))?;
+            let end = chunk.iter().rposition(|line| !is_blank(&line))?;
+            let body = body::read(&chunk[start..=end], content_type, beside, &mut lost);
+            Some(Sample {
+                name: String::new(),
+                mime: mime.to_owned(),
+                text: body.text,
+            })
+        })
+        .collect();
+    for text in lost {
+        bundle.note(at, format!("{text} (dòng {})", block.line));
+    }
+    found
 }

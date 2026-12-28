@@ -5,12 +5,14 @@ mod request;
 
 use std::collections::{BTreeSet, HashSet};
 
-use s1post_store::{CollectionDoc, EnvironmentDoc, FolderDoc, Scripts, Tree, VariableDoc};
+use s1post_store::{
+    CollectionDoc, EnvironmentDoc, FolderDoc, RequestDoc, Scripts, Tree, VariableDoc,
+};
 use serde_json::Value;
 
 use crate::{
     Beside, Bundle, Chosen, Format, Source, Unreadable,
-    foreign::{self, field_of, list_of},
+    foreign::{self, Sample, field_of, list_of},
     script::{Dialect, translate_scripts},
     text::{decode, top_keys},
 };
@@ -193,6 +195,20 @@ fn collection(value: &Value, beside: &dyn Beside, bundle: &mut Bundle) {
 }
 
 impl Collection<'_> {
+    /// Hoppscotch không xuất WebSocket riêng, nên request gọi `ws://` là cách người ta cất nó ở đây.
+    fn socket(&mut self, doc: RequestDoc, at: &str) -> Tree {
+        if !doc.scripts.before_request.is_empty() || !doc.scripts.after_response.is_empty() {
+            let lost = "WebSocket has no scripts, so the scripts were left out";
+            self.bundle.note(at, lost);
+        }
+        let sample = Sample {
+            name: String::new(),
+            mime: String::new(),
+            text: doc.body.text.clone(),
+        };
+        foreign::socket(doc, vec![sample])
+    }
+
     fn scripts(&mut self, value: &Value, at: &str) -> Scripts {
         let mut scripts = request::scripts(value);
         translate_scripts(&mut scripts, Dialect::Hoppscotch, at, self.bundle);
@@ -235,6 +251,9 @@ impl Collection<'_> {
         for raw in list_of(group, "requests") {
             let at = foreign::place(place, &field_of(raw, "name"));
             match request::read(raw, &at, self.bundle) {
+                Some(doc) if doc.url.starts_with("ws://") || doc.url.starts_with("wss://") => {
+                    found.push(self.socket(doc, &at));
+                }
                 Some(doc) => found.push(foreign::request(doc)),
                 None => self
                     .bundle

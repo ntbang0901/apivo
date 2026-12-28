@@ -1,0 +1,35 @@
+meta {
+  name: Feed
+  type: ws
+  seq: 1
+}
+
+ws {
+  url: wss://{{host}}/feed?room=a
+  body: ws
+  auth: bearer
+}
+
+auth:bearer {
+  token: fake-fixture-token-3311
+}
+
+headers {
+  X-Client: desk
+}
+
+body:ws {
+  name: subscribe
+  type: json
+  content: '''
+    {"token": "fake-fixture-token-3312"}
+  '''
+}
+
+body:ws {
+  name: ping
+  type: text
+  content: '''
+    ping
+  '''
+}

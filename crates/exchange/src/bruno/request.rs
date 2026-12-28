@@ -7,9 +7,44 @@ use serde_json::Value;
 use super::{assert, auth, build::Build};
 use crate::{
     Bundle,
-    foreign::{self, field_of, list_of, quote},
+    foreign::{self, Sample, field_of, list_of, quote},
     script::{Dialect, translate_expression, with_helpers},
 };
+
+/// `details` là mục `websocket` của `item`. Tin ghi đơn lẻ, hoặc là danh sách các biến thể có tên.
+pub(super) fn socket(item: &Value, details: &Value, at: &str, build: &mut Build) -> Tree {
+    let mut doc = foreign::request_to(
+        &field_of(&item["info"], "name"),
+        "GET",
+        &field_of(details, "url"),
+    );
+    doc.headers = rows(details, "headers");
+    doc.auth = auth::read(&details["auth"], at, build.bundle);
+    doc.description = text(&item["docs"]);
+    doc.tags = tags(item);
+    let scripts = build.scripts(&item["runtime"], at);
+    if !scripts.before_request.is_empty() || !scripts.after_response.is_empty() {
+        let lost = "WebSocket has no scripts, so the scripts were left out";
+        build.bundle.note(at, lost);
+    }
+    let message = &details["message"];
+    let variants = match message {
+        Value::Array(list) => list.iter().collect(),
+        one => vec![one],
+    };
+    let samples = variants
+        .into_iter()
+        .map(|variant| {
+            let written = variant.get("message").unwrap_or(variant);
+            Sample {
+                name: field_of(variant, "title"),
+                mime: field_of(written, "type"),
+                text: field_of(written, "data"),
+            }
+        })
+        .collect();
+    foreign::socket(doc, samples)
+}
 
 /// `None` khi đây không phải request HTTP hay GraphQL.
 pub(super) fn read(item: &Value, at: &str, build: &mut Build) -> Option<RequestDoc> {
@@ -46,11 +81,7 @@ pub(super) fn read(item: &Value, at: &str, build: &mut Build) -> Option<RequestD
     if doc.description.is_empty() {
         doc.description = text(&item["info"]["description"]);
     }
-    doc.tags = list_of(&item["info"], "tags")
-        .iter()
-        .map(text)
-        .filter(|tag| !tag.is_empty())
-        .collect();
+    doc.tags = tags(item);
     doc.scripts = build.scripts(runtime, at);
     add_variables(runtime, &mut doc.scripts, build);
     assert::add(
@@ -74,6 +105,14 @@ pub(super) fn text(value: &Value) -> String {
             .to_owned(),
         value => foreign::text_of(value),
     }
+}
+
+fn tags(item: &Value) -> Vec<String> {
+    list_of(&item["info"], "tags")
+        .iter()
+        .map(text)
+        .filter(|tag| !tag.is_empty())
+        .collect()
 }
 
 fn row(row: &Value) -> Field {

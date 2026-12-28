@@ -105,7 +105,7 @@ fn requests_variables_and_environments_come_from_the_files() {
 
     let notes = notes(&bundle).join("\n");
     for words in [
-        "GRPC localhost:5000: request WebSocket và gRPC",
+        "localhost:5000: request gRPC",
         "{{$aadToken}}",
         "{{login.response.body.//token}}",
         "dòng >> ghi response ra file",
@@ -287,4 +287,31 @@ fn directives_and_references_without_a_counterpart_are_said() {
         assert!(notes.contains(words), "{words}: {notes}");
     }
     assert!(!notes.contains("@url"), "{notes}");
+}
+
+#[test]
+fn a_websocket_keeps_its_messages_and_hides_its_secrets() {
+    let text = include_bytes!("../../tests/fixtures/http/socket.http");
+    let bundle = read("socket.http", text).unwrap();
+    let live = socket(&bundle, "live");
+    assert_eq!(live.url, "wss://{{host}}/feed");
+    assert_eq!(live.params[0].name, "room");
+    let token = live.headers[0].value.as_deref().unwrap();
+    assert!(token.starts_with("Bearer {{"), "{token}");
+    let saved = saved_messages(live);
+    assert!(saved[0].starts_with("Message 1 (Json): {"), "{saved:?}");
+    assert_eq!(
+        saved[1..],
+        [
+            "Message 2 (Text): ping",
+            "Message 3 (Json): {\"type\": \"bye\"}"
+        ]
+    );
+    assert_eq!(live.message.text, live.messages[0].text);
+    assert!(
+        !written(&bundle).contains("fake-fixture-token"),
+        "{}",
+        written(&bundle)
+    );
+    assert_eq!(notes(&bundle).len(), 1, "{:?}", notes(&bundle));
 }

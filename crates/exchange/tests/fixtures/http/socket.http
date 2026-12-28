@@ -1,0 +1,18 @@
+@host = feed.example.test
+
+### Live updates
+# @name live
+WEBSOCKET wss://{{host}}/feed?room=a
+Authorization: Bearer fake-fixture-token-7781
+Content-Type: application/json
+
+{
+  "type": "subscribe",
+  "token": "fake-fixture-token-9902"
+}
+===
+
+ping
+
+=== wait-for-server
+{"type": "bye"}

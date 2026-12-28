@@ -169,9 +169,11 @@ fn a_v5_file_becomes_the_same_shape() {
         [
             "Kho v5",
             "Kho v5 / Folder sâu",
-            "Kho v5 / Folder sâu / Tồn kho"
+            "Kho v5 / Folder sâu / Tồn kho",
+            "Kho v5 / Trực tiếp"
         ]
     );
+    assert_eq!(socket(&bundle, "Trực tiếp").url, "wss://kho.test/live");
     let stock = request(&bundle, "Tồn kho");
     assert_eq!(stock.url, "{{base_url}}/stock");
     assert_eq!(stock.params[0].value.as_deref(), Some("9007199254740993"));
@@ -185,11 +187,6 @@ fn a_v5_file_becomes_the_same_shape() {
     assert_eq!(
         variables(&environment.variables),
         ["kho*=sg", "db_password*=mat-khau-may-that-31"]
-    );
-    assert!(
-        notes(&bundle)
-            .join("\n")
-            .contains("Trực tiếp: request WebSocket")
     );
 }
 
@@ -350,5 +347,31 @@ async fn a_folder_that_overrides_a_variable_keeps_its_own_value() {
             "/r2/d%C3%B2ng%20m%E1%BB%99t%0Ahai/b?k=khoa-rieng-202",
             "/r3/thu/b?k=khoa-chung-101",
         ]
+    );
+}
+
+#[test]
+fn a_websocket_brings_its_saved_payloads() {
+    let file = include_bytes!("../../../tests/fixtures/insomnia/export-v4-socket.json");
+    let bundle = read("x.json", file).unwrap();
+    assert_eq!(places(&bundle), ["Live", "Live / Feed"]);
+    let feed = socket(&bundle, "Feed");
+    assert_eq!(feed.url, "wss://{{host}}/feed");
+    assert_eq!(feed.params[0].name, "room");
+    let saved = saved_messages(feed);
+    assert_eq!(saved[0], "Say goodbye (Text): bye {{host}}");
+    assert!(
+        saved[1].starts_with("Subscribe (Json): {\"token\": \"{{"),
+        "{saved:?}"
+    );
+    assert!(
+        !written(&bundle).contains("fake-fixture-key"),
+        "{}",
+        written(&bundle)
+    );
+    assert!(
+        notes(&bundle).join("\n").contains("Chat: Socket.IO"),
+        "{:?}",
+        notes(&bundle)
     );
 }

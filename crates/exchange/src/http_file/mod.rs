@@ -62,10 +62,11 @@ fn looks_like_requests(text: &str) -> bool {
     });
     let Some(first) = first else { return false };
     let (method, url) = request::request_line(first);
-    first.starts_with(method)
-        && ["http://", "https://", "{{"]
-            .iter()
-            .any(|one| url.starts_with(one))
+    let schemes: &[&str] = match method {
+        "WEBSOCKET" => &["ws://", "wss://", "{{"],
+        _ => &["http://", "https://", "{{"],
+    };
+    first.starts_with(method) && schemes.iter().any(|one| url.starts_with(one))
 }
 
 /// Nhiều file `.http` cùng thư mục dùng chung file môi trường, nên chỉ file đứng đầu mang theo nó.
@@ -132,12 +133,24 @@ fn requests(
     for (block, (title, given)) in file.blocks.iter().zip(&titled) {
         let at = foreign::place(collection_name, title);
         let method = block.request_line.split_whitespace().next();
-        if matches!(method, Some("WEBSOCKET" | "GRPC")) {
-            bundle.note(title, "request WebSocket và gRPC chưa nhập được");
+        if method == Some("GRPC") {
+            bundle.note(title, "request gRPC chưa nhập được");
             continue;
         }
         let doc = request::read(block, title, &at, beside, bundle);
-        let mut tree = foreign::request(doc);
+        let mut tree = match method {
+            Some("WEBSOCKET") => {
+                if !doc.scripts.before_request.is_empty() || !doc.scripts.after_response.is_empty()
+                {
+                    bundle.note(
+                        &at,
+                        "WebSocket has no scripts, so the scripts were left out",
+                    );
+                }
+                foreign::socket(doc, request::messages(block, &at, beside, bundle))
+            }
+            _ => foreign::request(doc),
+        };
         if let Some(given) = given {
             tree.id = id_of(name, given);
         }
@@ -201,22 +214,23 @@ fn convert(tree: &mut Tree, names: &mut Names, block: &parse::Block, bundle: &mu
         .filter(|(name, _)| !name.is_empty())
         .collect();
     let title = tree.doc.name().to_owned();
-    let Doc::Request(doc) = Arc::make_mut(&mut tree.doc) else {
-        return;
-    };
-    let mut doc_of = Doc::Request(std::mem::take(doc));
+    let doc = Arc::make_mut(&mut tree.doc);
     names.setup = Some(vec![]);
-    foreign::each_text(&mut doc_of, &mut |text| {
+    foreign::each_text(doc, &mut |text| {
         for (name, question) in &prompts {
             *text = text.replace(&format!("{{{{{name}}}}}"), question);
         }
         names.convert(text);
     });
-    if let Doc::Request(converted) = doc_of {
-        *doc = converted;
-    }
     let lines = names.setup.take().unwrap_or_default();
-    foreign::prepend(lines, &mut doc.scripts.before_request);
+    match doc {
+        Doc::Request(doc) => foreign::prepend(lines, &mut doc.scripts.before_request),
+        _ if !lines.is_empty() => bundle.note(
+            &title,
+            "WebSocket has no scripts, so the values made before sending are missing",
+        ),
+        _ => {}
+    }
     for lost in std::mem::take(&mut names.lost) {
         bundle.note(
             &title,

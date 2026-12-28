@@ -7,13 +7,14 @@ use crate::{Beside, Bundle, foreign::field_of, text::decode};
 /// File đại diện cho cả thư mục.
 pub(crate) const WORKSPACES: &str = "insomnia.Workspace.db";
 
-const FILES: [(&str, &str); 6] = [
+const FILES: [(&str, &str); 7] = [
     ("insomnia.RequestGroup.db", "request_group"),
     ("insomnia.Request.db", "request"),
     ("insomnia.Environment.db", "environment"),
     ("insomnia.CookieJar.db", "cookie_jar"),
     ("insomnia.GrpcRequest.db", "grpc_request"),
     ("insomnia.WebSocketRequest.db", "websocket_request"),
+    ("insomnia.WebSocketPayload.db", "websocket_payload"),
 ];
 
 pub(super) fn resources(workspaces: &[u8], beside: &dyn Beside, bundle: &mut Bundle) -> Vec<Value> {

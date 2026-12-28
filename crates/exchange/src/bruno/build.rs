@@ -143,6 +143,10 @@ impl Build<'_> {
                 found.push(self.folder(item, &name, &at));
                 continue;
             }
+            if let Some(details) = item.get("websocket") {
+                found.push(request::socket(item, details, &at, self));
+                continue;
+            }
             match request::read(item, &at, self) {
                 Some(doc) => found.push(foreign::request(doc)),
                 None => self.bundle.note(

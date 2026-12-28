@@ -417,3 +417,44 @@ fn certificates_and_proxy_of_the_collection_are_not_dropped_silently() {
         "{notes}"
     );
 }
+
+#[test]
+fn a_websocket_keeps_its_messages_and_hides_its_secrets() {
+    let bru = include_bytes!("../../tests/fixtures/bruno/socket.bru");
+    let bundle = read("socket.bru", bru).unwrap();
+    let feed = socket(&bundle, "Feed");
+    assert_eq!(feed.url, "wss://{{host}}/feed");
+    assert_eq!(feed.params[0].name, "room");
+    assert_eq!(feed.headers[0].name, "X-Client");
+    let saved = saved_messages(feed);
+    assert!(
+        saved[0].starts_with("subscribe (Json): {\"token\": \"{{"),
+        "{saved:?}"
+    );
+    assert_eq!(saved[1], "ping (Text): ping");
+    let kept = written(&bundle);
+    assert!(!kept.contains("fake-fixture-token"), "{kept}");
+}
+
+#[test]
+fn websockets_are_read_from_the_export_and_the_yaml_of_a_collection() {
+    let export = json!({
+        "name": "Kho", "version": "1", "items": [{
+            "type": "ws-request", "name": "Feed", "seq": 1,
+            "request": {
+                "url": "wss://kho.test/feed",
+                "headers": [{ "name": "X-Client", "value": "desk", "enabled": true }],
+                "body": { "mode": "ws", "ws": [{ "name": "hello", "type": "text", "content": "hi" }] },
+            },
+        }],
+    });
+    let bundle = read("x.json", export.to_string().as_bytes()).unwrap();
+    let feed = socket(&bundle, "Feed");
+    assert_eq!(feed.url, "wss://kho.test/feed");
+    assert_eq!(saved_messages(feed), ["hello (Text): hi"]);
+
+    let yaml = "opencollection: 1.0.0\ninfo:\n  name: Kho\nitems:\n  - info:\n      name: Live\n      type: websocket\n    websocket:\n      url: wss://kho.test/live\n      message:\n        type: json\n        data: '{\"a\": 1}'\n";
+    let bundle = read("opencollection.yml", yaml.as_bytes()).unwrap();
+    let live = socket(&bundle, "Live");
+    assert_eq!(saved_messages(live), ["Message 1 (Json): {\"a\": 1}"]);
+}
