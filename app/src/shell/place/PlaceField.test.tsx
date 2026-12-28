@@ -80,3 +80,26 @@ it('says why no folder can be made in another workspace instead of hiding the bu
   act(() => button.focus());
   expect(await screen.findByText('Ở workspace khác chỉ tạo được collection mới')).toBeVisible();
 });
+
+it('Enter takes the place once there is nothing left to go into', async () => {
+  fakeEngine();
+  fillWorld([place('a', 'Shop')]);
+  const submit = vi.fn((event) => event.preventDefault());
+  render(
+    <form onSubmit={submit}>
+      <Here />
+      <button type="submit">Lưu</button>
+    </form>,
+  );
+  await userEvent.click(screen.getByRole('searchbox'));
+  await userEvent.keyboard('{Enter}');
+  expect(submit).not.toHaveBeenCalled();
+  await userEvent.keyboard('sho{Enter}');
+  expect(submit).not.toHaveBeenCalled();
+  expect(screen.getByRole('button', { name: 'Shop' })).toHaveAttribute('aria-current');
+  await userEvent.keyboard('{Enter}');
+  expect(submit).toHaveBeenCalledOnce();
+  screen.getByText('Chưa có gì ở đây, sẽ đặt thẳng vào đây.').parentElement?.focus();
+  await userEvent.keyboard('{Enter}');
+  expect(submit).toHaveBeenCalledTimes(2);
+});

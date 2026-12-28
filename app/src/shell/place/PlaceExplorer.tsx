@@ -100,6 +100,9 @@ export function PlaceExplorer(props: Props) {
     if (event.key === 'ArrowUp' && index === 0) first(box.current)?.focus();
     else if (to !== undefined) rows[Math.min(Math.max(to, 0), rows.length - 1)]?.focus();
     else if (event.key === 'ArrowRight' && index >= 0) rows[index]?.click();
+    // Nothing to go into: this is the place, as the words here say.
+    else if (event.key === 'Enter' && at && !rows.length)
+      list.current?.closest('form')?.requestSubmit();
     else if (at && !wanted && (event.key === 'ArrowLeft' || event.key === 'Backspace')) {
       go(path.at(-2)?.id ?? null);
     } else return;
@@ -159,9 +162,10 @@ export function PlaceExplorer(props: Props) {
               if (event.nativeEvent.isComposing) return;
               const first = rowsIn(list.current)[0];
               if (event.key === 'ArrowDown') first?.focus();
-              // Enter ở ô tìm là chọn kết quả đầu, không phải lưu cả hộp.
+              // Enter goes into the first result. With nothing typed and a place already picked it is
+              // left to the form, which takes that place.
               else if (event.key === 'Enter' && wanted) first?.click();
-              else if (event.key !== 'Enter') return;
+              else if (event.key !== 'Enter' || at) return;
               event.preventDefault();
             }}
           />
