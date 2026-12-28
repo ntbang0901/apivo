@@ -63,7 +63,9 @@ test('gắn lại thì chữ, con trỏ và đoạn gập có ngay, không đọ
   const text = made();
   const first = show(text);
   await waitFor(() => expect(first.ready).toHaveBeenCalled());
-  first.editor().dispatch({ selection: { anchor: 9 }, effects: foldEffect.of({ from: 10, to: 22 }) });
+  first
+    .editor()
+    .dispatch({ selection: { anchor: 9 }, effects: foldEffect.of({ from: 10, to: 22 }) });
   first.unmount();
 
   const second = show(text);
@@ -77,7 +79,9 @@ test('chữ đã bỏ khỏi bộ nhớ thì đọc lại rồi vẫn về đún
   const { engine, made, whole } = served('đọc lại');
   const first = show(made());
   await waitFor(() => expect(first.ready).toHaveBeenCalled());
-  first.editor().dispatch({ selection: { anchor: 9 }, effects: foldEffect.of({ from: 10, to: 22 }) });
+  first
+    .editor()
+    .dispatch({ selection: { anchor: 9 }, effects: foldEffect.of({ from: 10, to: 22 }) });
   first.unmount();
 
   const second = show(made());

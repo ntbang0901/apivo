@@ -3,6 +3,7 @@
  * giờ làm mất chữ trên màn hình.
  */
 import { reportKey, useSends } from '@/state/send';
+import { onSlack } from '@/state/slack';
 import { allTabs, useTabs } from '@/state/tabs';
 import type { Body } from './useBody';
 
@@ -28,6 +29,13 @@ export function rememberBody(key: string, body: Body): void {
 }
 
 export const dropBodies = (): void => cache.clear();
+
+/** Body nhỏ giữ lại: đọc lại chúng làm khung trống một nhịp mà chẳng bớt được bao nhiêu. */
+const SMALL = 1024 * 1024;
+
+onSlack(() => {
+  for (const [key, { text }] of cache) if (text.length > SMALL) cache.delete(key);
+});
 
 /** Bỏ body của một response không còn tab nào đang xem. */
 function release(report: string): void {

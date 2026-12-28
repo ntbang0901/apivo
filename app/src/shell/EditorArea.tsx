@@ -10,6 +10,7 @@ import {
 import { t } from '@/i18n';
 import { togglePaneSize } from '@/state/panes';
 import { useSettings } from '@/state/settings';
+import { watchSlack } from '@/state/slack';
 import {
   attachTabs,
   cornerSet,
@@ -25,6 +26,7 @@ import { useSidePanel } from './areas';
 import { closeTabs } from './closing';
 import styles from './EditorArea.module.css';
 import { keepScroll } from './keepScroll';
+import { useKeptTabs } from './keptTabs';
 import { useFocusMode, useSwapped } from './layout';
 import { NewMenu } from './NewMenu';
 import { contributions } from './registry';
@@ -41,21 +43,6 @@ import { kindOf } from './tabNames';
 import { useUnsavedCount } from './unsavedTabs';
 
 type Props = WorkspaceProps<TabData>;
-
-/** Tab lâu không xem thì gỡ ra khỏi trang; khung soạn tự nhớ chỗ đang đọc. */
-const KEPT_ALIVE = 12;
-const recent: string[] = [];
-
-function touch(id: string | undefined): void {
-  if (!id || recent.at(-1) === id) return;
-  const known = recent.indexOf(id);
-  if (known >= 0) recent.splice(known, 1);
-  recent.push(id);
-  if (recent.length > KEPT_ALIVE) recent.shift();
-}
-
-const keepAlive = ({ id }: TabNode<TabData>) =>
-  recent.includes(id) ? ('keep-mounted' as const) : ('unmount' as const);
 
 const onModelChanged: Props['onModelChanged'] = (model) => {
   followModel(model);
@@ -79,10 +66,7 @@ const renderTab = (tab: TabNode<TabData>, props: TabRenderProps) => (
   <TabHandle tab={tab.data} handle={props} />
 );
 
-const renderTabContent = (tab: TabNode<TabData>) => {
-  touch(tab.id);
-  return <TabContent tab={tab.data} />;
-};
+const renderTabContent = (tab: TabNode<TabData>) => <TabContent tab={tab.data} />;
 
 const renderTabsetToolbar: Props['renderTabsetToolbar'] = ({ id }) => <Toolbar tabset={id} />;
 
@@ -163,7 +147,9 @@ export function EditorArea() {
   const [initial] = useState(savedLayout);
   const area = useRef<HTMLDivElement>(null);
   const wraps = useSettings(({ wrapTabs }) => wrapTabs);
+  const keepAlive = useKeptTabs();
   useEffect(() => (area.current ? keepScroll(area.current) : undefined), []);
+  useEffect(() => watchSlack(), []);
   return (
     <>
       <Workspace<TabData>
