@@ -1,5 +1,8 @@
+import { foldEffect, foldState } from '@codemirror/language';
+import type { EditorView } from '@codemirror/view';
 import { render, waitFor } from '@testing-library/react';
-import { expect, test, vi } from 'vitest';
+import { createRef } from 'react';
+import { beforeEach, expect, test, vi } from 'vitest';
 import type { ViewInfo } from '@/engine/api';
 import { useSettings } from '@/state/settings';
 import { fakeEngine } from '../../../../../tests/engine';
@@ -7,13 +10,14 @@ import { appSettings } from '../../../../../tests/world';
 import { BodyText } from '../bodyText';
 import { TextPane } from './TextPane';
 
-test('body chỉ có dấu cách làm đẹp ra chữ rỗng, không có phần nào để đọc', async () => {
-  useSettings.setState(appSettings());
-  const engine = fakeEngine();
-  const view = { id: 'a', contentType: '', jsonFirst: false };
-  const text = BodyText.ofView('rỗng', view, { parts: 0, length: 0 } as ViewInfo);
+beforeEach(() => useSettings.setState(appSettings()));
+
+const view = { id: 'a', contentType: '', jsonFirst: false };
+
+function show(text: BodyText) {
+  const ref = createRef<EditorView | null>();
   const ready = vi.fn();
-  render(
+  const shown = render(
     <TextPane
       label="Body"
       text={text}
@@ -23,9 +27,77 @@ test('body chỉ có dấu cách làm đẹp ra chữ rỗng, không có phần 
       onPlace={() => {}}
       onLink={() => {}}
       onReady={ready}
-      ref={null}
+      ref={ref}
     />,
   );
+  const editor = () => ref.current as EditorView;
+  return { ...shown, ready, editor };
+}
+
+const folds = (editor: EditorView) => {
+  const found: [number, number][] = [];
+  editor.state.field(foldState, false)?.between(0, editor.state.doc.length, (from, to) => {
+    found.push([from, to]);
+  });
+  return found;
+};
+
+/** Hai phần, đọc từ phần ruột giả. */
+function served(key: string) {
+  const parts = ['{\n  "mã": [\n    1,\n', '    2\n  ]\n}'];
+  const engine = fakeEngine({ 'response.part': ({ index }) => parts[index] ?? '' });
+  const made = () => BodyText.ofView(key, view, { parts: 2, length: 27 } as ViewInfo);
+  return { engine, made, whole: parts.join('') };
+}
+
+test('body chỉ có dấu cách làm đẹp ra chữ rỗng, không có phần nào để đọc', async () => {
+  const engine = fakeEngine();
+  const text = BodyText.ofView('rỗng', view, { parts: 0, length: 0 } as ViewInfo);
+  const { ready } = show(text);
   await waitFor(() => expect(ready).toHaveBeenCalled());
   expect(engine.paramsOf('response.part')).toEqual([]);
+});
+
+test('gắn lại thì chữ, con trỏ và đoạn gập có ngay, không đọc lại', async () => {
+  const { engine, made, whole } = served('gắn lại');
+  const text = made();
+  const first = show(text);
+  await waitFor(() => expect(first.ready).toHaveBeenCalled());
+  first.editor().dispatch({ selection: { anchor: 9 }, effects: foldEffect.of({ from: 10, to: 22 }) });
+  first.unmount();
+
+  const second = show(text);
+  expect(second.editor().state.doc.toString()).toBe(whole);
+  expect(second.editor().state.selection.main.head).toBe(9);
+  expect(folds(second.editor())).toEqual([[10, 22]]);
+  expect(engine.paramsOf('response.part')).toHaveLength(2);
+});
+
+test('chữ đã bỏ khỏi bộ nhớ thì đọc lại rồi vẫn về đúng con trỏ và đoạn gập', async () => {
+  const { engine, made, whole } = served('đọc lại');
+  const first = show(made());
+  await waitFor(() => expect(first.ready).toHaveBeenCalled());
+  first.editor().dispatch({ selection: { anchor: 9 }, effects: foldEffect.of({ from: 10, to: 22 }) });
+  first.unmount();
+
+  const second = show(made());
+  await waitFor(() => expect(second.ready).toHaveBeenCalled());
+  expect(second.editor().state.doc.toString()).toBe(whole);
+  expect(second.editor().state.selection.main.head).toBe(9);
+  expect(folds(second.editor())).toEqual([[10, 22]]);
+  expect(engine.paramsOf('response.part')).toHaveLength(4);
+});
+
+test('gỡ ra khi chữ chưa đọc lại xong thì chỗ đã nhớ vẫn còn', async () => {
+  const { made } = served('gỡ giữa chừng');
+  const first = show(made());
+  await waitFor(() => expect(first.ready).toHaveBeenCalled());
+  first.editor().dispatch({ selection: { anchor: 9 } });
+  first.unmount();
+
+  show(made()).unmount();
+
+  const third = show(made());
+  await waitFor(() => expect(third.ready).toHaveBeenCalled());
+  expect(third.editor().state.selection.main.head).toBe(9);
 });
