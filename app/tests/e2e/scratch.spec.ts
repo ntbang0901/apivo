@@ -227,13 +227,13 @@ test('dataset trong khu nháp sang workspace có sẵn cùng file dữ liệu v�
   await page.getByRole('button', { name: /^Khu nháp/ }).click();
   await expect(switcher(page)).toHaveAccessibleName('Đổi workspace, đang mở Khu nháp');
   await page.getByRole('button', { name: 'Dữ liệu', exact: true }).first().click();
-  await page.getByRole('button', { name: 'Khách mẫu', exact: true }).first().click();
+  await page.getByRole('button', { name: 'Sample customers', exact: true }).first().click();
   await page
     .getByRole('button', { name: 'Câu SQL mới', exact: true })
     .filter({ visible: true })
     .click();
   const sql = page.getByRole('textbox', { name: 'Câu SQL' }).filter({ visible: true });
-  await sql.fill('SELECT count(*) AS tong FROM khach');
+  await sql.fill('SELECT count(*) AS tong FROM customers');
 
   await switcher(page).click();
   await expect(page.getByText(STRIP).filter({ visible: true }).last()).toBeVisible();
@@ -243,7 +243,7 @@ test('dataset trong khu nháp sang workspace có sẵn cùng file dữ liệu v�
   await dialog.getByRole('button', { name: 'Chuyển', exact: true }).click();
 
   await expect(switcher(page)).toHaveAccessibleName('Đổi workspace, đang mở Cửa hàng sách');
-  await expect(sql).toContainText('SELECT count(*) AS tong FROM khach');
+  await expect(sql).toContainText('SELECT count(*) AS tong FROM customers');
   await page.getByRole('button', { name: 'Chạy', exact: true }).filter({ visible: true }).click();
   await expect(page.getByRole('grid').filter({ visible: true })).toContainText('100');
   const files = join(workspace.path, 'datasets/files');
@@ -251,7 +251,7 @@ test('dataset trong khu nháp sang workspace có sẵn cùng file dữ liệu v�
 
   await page.getByRole('button', { name: 'Hoàn tác' }).click();
   await expect(switcher(page)).toHaveAccessibleName('Đổi workspace, đang mở Khu nháp');
-  await expect(sql).toContainText('SELECT count(*) AS tong FROM khach');
+  await expect(sql).toContainText('SELECT count(*) AS tong FROM customers');
   const back = await bridge.call('dataset.shape', { id }, scratch.id);
   expect(back.sources[0]).toMatchObject({ status: 'ready', rows: 100 });
   expect(await readdir(files)).toEqual([]);

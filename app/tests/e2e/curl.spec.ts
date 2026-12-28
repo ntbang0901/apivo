@@ -34,7 +34,7 @@ test('dán lệnh cURL nhiều dòng vào request mới rồi gửi, server nh�
   --compressed | jq .`,
   );
   await expect(page.getByText('Đã đọc lệnh cURL')).toBeVisible();
-  await expect(page.getByText('Không chạy phần sau: | jq')).toBeVisible();
+  await expect(page.getByText('Did not run what follows: | jq')).toBeVisible();
   await expect(address(page)).toHaveValue(`${server.url}/books?lang=vi&q=dế%20mèn`);
   await expect(tabs(page)).toHaveCount(1);
 

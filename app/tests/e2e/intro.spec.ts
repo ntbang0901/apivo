@@ -157,7 +157,7 @@ test.describe('máy mới', () => {
     await expect(opened(page)).toHaveCount(0);
     await expect(page.getByRole('combobox', { name: 'Địa chỉ' })).toHaveValue(/khong-co-ai$/);
     await expect(page.getByRole('button', { name: 'Gửi', exact: true })).toBeVisible();
-    await expect(page.getByText(/từ chối|không nối được/i).first()).toBeVisible();
+    await expect(page.getByText(/refused|could not connect/i).first()).toBeVisible();
   });
 });
 

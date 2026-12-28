@@ -213,7 +213,7 @@ test('thêm dòng kiểm tra từ một giá trị, chạy được ngay và ho�
   await page.keyboard.press('Meta+Enter');
   const response = page.getByRole('tablist', { name: 'Các mục của response' });
   await response.getByRole('tab', { name: /^Kết quả test/ }).click();
-  await expect(page.getByText('$.items[1].id bằng 1001')).toBeVisible();
+  await expect(page.getByText('$.items[1].id equals 1001')).toBeVisible();
 
   await page.getByRole('button', { name: 'Hoàn tác' }).click();
   await page.keyboard.press('Meta+Enter');

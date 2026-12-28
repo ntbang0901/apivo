@@ -71,7 +71,7 @@ test('tìm và thay, đổi tên biến, sửa ngoài app đều tới file WebS
   // File viết bằng loại app chưa biết vẫn được báo là hỏng, và không bị ghi đè.
   await row(page, /File bị hỏng/).click();
   await expect(page.getByRole('tabpanel').filter({ visible: true })).toContainText(
-    'bản app này chưa mở được loại "la"',
+    'this app version cannot open the kind "la"',
   );
 
   await page.keyboard.press('Meta+Shift+F');

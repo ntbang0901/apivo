@@ -190,7 +190,9 @@ test('server từ chối, im lặng hay chuyển hướng đều nói đúng chu
   await openSocket(page, 'Bị cấm');
   await shown(page, 'Nối').click();
   await expect(status(page)).toContainText('server trả 403');
-  await expect(said('Server không cho nối (403). Kiểm tra mục Xác thực')).toBeVisible();
+  await expect(
+    said('The server refused the connection (403). Check the Authorization section'),
+  ).toBeVisible();
   await expect(said('thiếu quyền xem giá')).toBeVisible();
   await shown(page, 'Mở Xác thực').click();
   await expect(
@@ -199,7 +201,7 @@ test('server từ chối, im lặng hay chuyển hướng đều nói đúng chu
 
   await openSocket(page, 'Im lặng');
   await shown(page, 'Nối').click();
-  await expect(said('Server im lặng quá 700 mili giây')).toBeVisible();
+  await expect(said('The server sent nothing for more than 700 ms')).toBeVisible();
 
   await openSocket(page, 'Chờ mãi');
   await shown(page, 'Nối').click();
@@ -256,7 +258,7 @@ test('đứt thì nối lại đúng số lần, bấm Thôi là dừng, đóng 
 
   await openSocket(page, 'Chào rồi đi');
   await shown(page, 'Nối').click();
-  await expect(status(page)).toContainText('Server đóng kết nối: 1000, xong việc');
+  await expect(status(page)).toContainText('The server closed the connection: 1000, xong việc');
   await expect(status(page)).toContainText('Đóng bình thường');
   await page.waitForTimeout(700);
   expect(visits('/close')).toBe(1);
@@ -342,7 +344,9 @@ test('token đăng nhập hết hạn lúc nối lại thì nói server từ ch�
   await openSocket(page, 'Hết hạn');
   await shown(page, 'Nối').click();
   await expect(status(page)).toContainText('Chưa nối được, server trả 401');
-  await expect(messages(page)).toContainText('Chưa nối được: server không cho nối (401)');
+  await expect(messages(page)).toContainText(
+    'Could not connect yet: the server refused the connection (401)',
+  );
   expect(sockets.visits).toHaveLength(2);
 });
 
@@ -625,7 +629,7 @@ test('ping, ngắt với mã và lý do, lưu tin nhị phân ra file đúng t�
 
   await page.getByRole('button', { name: 'Việc khác với kết nối' }).click();
   await page.getByRole('menuitem', { name: 'Gửi ping' }).click();
-  await expect(rows.first()).toContainText(/Ping.*server đáp sau [\d,]+ ms/);
+  await expect(rows.first()).toContainText(/Ping.*the server replied after [\d,]+ ms/);
 
   await page.getByRole('button', { name: 'Việc khác với kết nối' }).click();
   await page.getByRole('menuitem', { name: 'Ngắt với mã…' }).click();

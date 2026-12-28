@@ -74,17 +74,17 @@ test('kiểm tra một giá trị từ response, thấy đạt rồi thấy hỏ
   server.files.set('/gia', price(50000));
   await send(page, 3, received);
   await expect(page.getByRole('img', { name: 'Hỏng' })).toBeVisible();
-  await expect(page.getByText('Lần gửi cuối: nhận được 50000')).toBeVisible();
+  await expect(page.getByText('Lần gửi cuối: got 50000')).toBeVisible();
   await tab(page, 'Các mục của response', /Kết quả test/).click();
-  await expect(results(page)).toContainText('$.gia bằng 45000');
-  await expect(results(page)).toContainText('nhận được 50000');
+  await expect(results(page)).toContainText('$.gia equals 45000');
+  await expect(results(page)).toContainText('got 50000');
   await expect(page.getByRole('button', { name: 'Sách, bảng Kiểm tra' })).toBeVisible();
 
   // Đổi thành script vẫn đạt.
   server.files.set('/gia', price(45000));
   await page.getByRole('button', { name: 'Đổi thành script…' }).click();
   const dialog = page.getByRole('dialog', { name: 'Đổi thành script' });
-  await expect(dialog.getByRole('checkbox', { name: '$.gia bằng 45000' })).toBeChecked();
+  await expect(dialog.getByRole('checkbox', { name: '$.gia equals 45000' })).toBeChecked();
   await dialog.getByRole('button', { name: 'Đổi thành script' }).click();
   const script = page.locator('.cm-content').filter({ visible: true }).first();
   await expect(script).toContainText('equals(json("$.gia"');
@@ -122,7 +122,7 @@ test('tạo bộ kiểm tra từ response, sửa bằng bàn phím và lưu vào
   await page.keyboard.type('201');
   await page.keyboard.press('Meta+Enter');
   await expect.poll(() => server.received.length).toBe(2);
-  await expect(page.getByText('Lần gửi cuối: nhận được 200')).toBeVisible();
+  await expect(page.getByText('Lần gửi cuối: got 200')).toBeVisible();
 
   await page.keyboard.press('Meta+s');
   await expect
@@ -210,8 +210,8 @@ test('dòng lệnh và lần chạy collection dùng cùng bảng kiểm tra, k�
       (error, stdout) => done({ code: error?.code ?? 0, stdout }),
     );
   });
-  expect(printed.stdout).toContain('$.gia bằng 1');
-  expect(printed.stdout).toContain('nhận được 45000');
+  expect(printed.stdout).toContain('$.gia equals 1');
+  expect(printed.stdout).toContain('got 45000');
   expect(printed.code).toBe(1);
 
   const page = await openApp();
@@ -221,8 +221,8 @@ test('dòng lệnh và lần chạy collection dùng cùng bảng kiểm tra, k�
   await page.getByRole('option', { name: /Xem giá/ }).click();
   const detail = page.getByRole('region', { name: 'Chi tiết dòng đang chọn' });
   await detail.getByRole('tab', { name: /Kết quả test/ }).click();
-  await expect(detail).toContainText('$.gia bằng 1');
-  await expect(detail).toContainText('nhận được 45000');
+  await expect(detail).toContainText('$.gia equals 1');
+  await expect(detail).toContainText('got 45000');
   await detail.getByRole('tab', { name: /Hiển thị/ }).click();
   await expect(
     detail.locator('iframe[title="Trang hiển thị"]').contentFrame().getByRole('heading'),

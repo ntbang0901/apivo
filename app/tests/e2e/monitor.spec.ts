@@ -94,7 +94,7 @@ test('tạo, chạy, xem lại, tạm dừng, xóa, lấy lại và bật chạy
     const at = ['--workspace', path];
     const created = await s1post(bridge, ['create', '--collection', 'Đơn hàng', ...at]);
     expect(created.code, created.err).toBe(0);
-    expect(created.out).toContain('Kết quả: đạt. 1 request');
+    expect(created.out).toContain('Result: passed. 1 request');
     const listed = await s1post(bridge, ['list', ...at]);
     expect(listed.out).toContain('Đơn hàng');
     // App đang mở thấy đúng monitor vừa tạo bằng dòng lệnh, và lượt của nó.
@@ -110,7 +110,7 @@ test('tạo, chạy, xem lại, tạm dừng, xóa, lấy lại và bật chạy
     expect(failed.code, failed.out).toBe(1);
     expect(failed.out).toContain('Danh sách đơn');
     const runs = await s1post(bridge, ['runs', 'Đơn hàng', ...at]);
-    expect(runs.out).toContain('test hỏng');
+    expect(runs.out).toContain('tests failed');
     const metrics = await s1post(bridge, ['metrics', 'Đơn hàng', '--json', ...at]);
     expect(JSON.parse(metrics.out).total).toMatchObject({ runs: 2, failed: 1 });
 

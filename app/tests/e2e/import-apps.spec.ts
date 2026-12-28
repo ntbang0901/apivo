@@ -155,8 +155,8 @@ const CASES: Case[] = [
     app: 'Bruno',
     files: ['bruno/shop'],
     environment: 'Staging',
-    login: [/Kho hàng/, /Đăng nhập/],
-    request: [/Kho hàng/, /Đơn hàng/, /Danh sách đơn/],
+    login: [/Warehouse/, /Log in/],
+    request: [/Warehouse/, /Orders/, /List orders/],
     replies: {
       '/login': { token: 'phien-moi' },
       '/orders/hn': { items: [{ id: 7, name: 'Cà phê' }] },
@@ -196,7 +196,7 @@ for (const one of CASES) {
     await chooseEnvironment(page, one.environment);
     await send(page);
     if (one.app === 'Bruno') {
-      await page.getByRole('textbox', { name: 'Tên đăng nhập' }).fill('lan');
+      await page.getByRole('textbox', { name: 'Username' }).fill('lan');
       await page.keyboard.press('Enter');
     }
     await expect(page.getByText('200 OK').filter({ visible: true })).toBeVisible();

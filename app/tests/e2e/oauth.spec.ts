@@ -84,7 +84,7 @@ test('dán địa chỉ .well-known, đăng nhập trên trình duyệt rồi g�
   await expect(field(page, 'Địa chỉ đăng nhập')).toHaveValue(`${provider.url}/authorize`);
   await expect(field(page, 'Địa chỉ lấy token')).toHaveValue(`${provider.url}/token`);
   await expect(field(page, 'Scope')).toHaveValue('openid profile');
-  await expect(page.getByText('Chưa điền Client ID')).toBeVisible();
+  await expect(page.getByText('Missing Client ID')).toBeVisible();
   await expect(button(page, 'Lấy token')).toBeDisabled();
   await field(page, 'Client ID').fill(CLIENT.id);
   // Cổng cố định có thể đang bận khi nhiều test chạy cùng lúc.
@@ -157,7 +157,7 @@ test('nhà cung cấp từ chối thì lời báo giữ nguyên lý do, sửa xo
   await button(page, 'Lấy token').click();
   const card = page.getByRole('region', { name: 'Token', exact: true });
   await expect(card.getByRole('alert')).toContainText('invalid_client');
-  await expect(card.getByRole('alert')).toContainText('Client secret không đúng');
+  await expect(card.getByRole('alert')).toContainText('client secret is wrong');
 
   // Chưa lấy token mà gửi luôn thì app tự lấy, không cần bấm gì thêm.
   await field(page, 'Client secret').fill(CLIENT.secret);

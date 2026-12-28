@@ -313,7 +313,7 @@ test('AWS với profile, MFA và role: hỏi mã một lần rồi lấy đượ
   const code = dialog.getByRole('textbox', { name: 'Mã 6 số của thiết bị MFA' });
   await code.fill('000000');
   await code.press('Enter');
-  await expect(dialog.getByRole('alert')).toContainText('không nhận mã MFA');
+  await expect(dialog.getByRole('alert')).toContainText('did not accept this MFA code');
   await code.fill('123456');
   await code.press('Enter');
   await expect(status(page, '200 OK')).toBeVisible();
@@ -448,11 +448,11 @@ test('token hỏng thì kho nói rõ và thay được ngay ở dòng đó', asy
   await section(page, 'Kho ngoài');
   const row = page.getByRole('listitem').filter({ hasText: 'Kho công ty' });
   await row.getByRole('button', { name: 'Kiểm tra' }).click();
-  await expect(row).toContainText('Token đã hết hạn hoặc không dùng được nữa');
+  await expect(row).toContainText('The token has expired or no longer works');
   await row.getByRole('button', { name: 'Thay token…' }).click();
   await page.getByLabel('Token mới').fill(TOKEN);
   await page.keyboard.press('Enter');
-  await expect(row).toContainText('Liên lạc được, đang đăng nhập là thu');
+  await expect(row).toContainText('Connected, signed in as thu');
   await expect(row).toContainText('Sẵn sàng');
 
   await page.getByRole('button', { name: 'Việc khác với Kho công ty' }).click();

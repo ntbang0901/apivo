@@ -19,7 +19,7 @@ test('server nhận kết nối rồi im: gọi khi chưa có định nghĩa v�
   const page = await openSaved({ workspace, openApp }, change);
   await button(page, 'Gọi').click();
   await button(page, /^Hủy/).click();
-  await expect(page.getByText('Đã hủy khi đang hỏi server')).toBeVisible();
+  await expect(page.getByText('Cancelled while asking the server')).toBeVisible();
   await expect(button(page, 'Gọi')).toBeVisible();
   mute.close();
 });

@@ -88,7 +88,10 @@ test('server không bật reflection: chọn file .proto, chỉ thư mục còn 
   }
   const page = await openSaved({ workspace, openApp }, { name: 'Đơn hàng', url: server.host });
   await methodBox(page).click();
-  await shows(page, 'Server không bật reflection. Chọn file .proto để có danh sách method');
+  await shows(
+    page,
+    'The server does not have reflection turned on. Choose a .proto file to get the method list',
+  );
   await page.getByRole('button', { name: 'Chọn file .proto' }).click();
 
   await page.getByRole('button', { name: 'Thêm file…' }).click();
@@ -163,9 +166,9 @@ test('luồng hai chiều: gửi ba tin, lọc, tìm, xóa rồi khôi phục, k
 
   await page.getByRole('button', { name: 'Kết thúc gửi' }).click();
   await code(page, '0 OK');
-  await shows(page, 'Server đóng: 0 OK');
+  await shows(page, 'Server closed: 0 OK');
   // Dòng nói việc của kết nối không phải tin, nên không ghi cỡ.
-  await expect(messages(page).getByRole('option', { name: /Server đóng/ })).not.toContainText(
+  await expect(messages(page).getByRole('option', { name: /Server closed/ })).not.toContainText(
     /\d B$/,
   );
   await tab(page, /^Trailers/).click();
@@ -397,7 +400,7 @@ test('mục của két đi tới server, không nằm lại trong file, console 
   const value = page.getByRole('combobox', { name: 'Giá trị, dòng 1' }).filter({ visible: true });
   await value.fill('{{vault:Khóa riêng}}');
   await invoke(page);
-  await shows(page, /không được phép gửi tới/);
+  await shows(page, /may not be sent to/);
   expect(server.of('Echo')).toHaveLength(1);
   server.stop();
 });

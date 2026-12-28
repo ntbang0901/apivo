@@ -305,7 +305,7 @@ test('sửa một request chưa lưu rồi nhân bản: bản sao gửi đúng c
   await page.keyboard.type('?vua=sua');
   await original.click({ button: 'right' });
   await page.getByRole('menuitem', { name: /^Nhân bản/ }).click();
-  await page.getByRole('treeitem', { name: /Xem \(bản sao\)/ }).dblclick();
+  await page.getByRole('treeitem', { name: /Xem \(copy\)/ }).dblclick();
   await expect(address).toHaveText(/books\?vua=sua$/);
   await page.keyboard.press('Meta+Enter');
   await expect(page.getByText('200 OK', { exact: true }).filter({ visible: true })).toBeVisible();

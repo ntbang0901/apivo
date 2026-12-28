@@ -231,7 +231,7 @@ test('nhập vào trong một collection đang có thì thành folder ở đó',
     .fill(JSON.stringify(shopCollection(server.url)));
   await page.getByRole('button', { name: 'Nhập 1 collection' }).click();
   // Biến `host` đã có ở collection chứa nó, nên giá trị cũ được giữ và người dùng được báo.
-  await expect(page.getByText('đã có biến này')).toBeVisible();
+  await expect(page.getByText('already has this variable')).toBeVisible();
   await page.getByRole('button', { name: 'Xong' }).click();
   const { nodes } = await workspace.call('workspace.tree');
   const children = nodes[collection]?.children.map((id) => nodes[id]);

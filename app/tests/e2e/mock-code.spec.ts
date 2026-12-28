@@ -174,10 +174,10 @@ test('sửa code thì lần gọi sau đổi, code hỏng thì bản cũ chạy 
   await page.getByRole('radio', { name: 'JavaScript' }).click();
   await button(page, 'Dựng và chạy').click();
   const url = await urlOn(page);
-  await expect.poll(() => text(request, `${url}/hello`)).toContain('Xin chào');
+  await expect.poll(() => text(request, `${url}/hello`)).toContain('Hello');
 
   await section(page, 'Code').click();
-  await retype(page, (code) => code.replace('Xin chào', 'Chào bạn'));
+  await retype(page, (code) => code.replace('Hello', 'Chào bạn'));
   await expect.poll(() => text(request, `${url}/hello`)).toContain('Chào bạn');
 
   await retype(page, (code) => `${code}\nconst x = (;\n`);
@@ -244,7 +244,7 @@ test('code không đọc được file, không gửi được request, không ra
       '};',
     ].join('\n'),
   );
-  await expect.poll(() => text(request, `${url}/fs`)).toContain('hộp cát');
+  await expect.poll(() => text(request, `${url}/fs`)).toContain('sandbox');
   expect(await text(request, `${url}/send`)).toContain('mock');
   for (const path of ['up', 'link']) {
     const answer = await request.get(`${url}/${path}`);

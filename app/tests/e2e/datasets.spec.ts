@@ -72,7 +72,7 @@ async function run(page: Page, query: string): Promise<void> {
   await button(page, 'Chạy').click();
 }
 
-/** Dataset mẫu 100 khách, có view `khách Hà Nội`. */
+/** Dataset mẫu 100 khách, có view `London customers`. */
 async function sample({ call }: TestWorkspace): Promise<string> {
   return (await call('dataset.sample', {})).id;
 }
@@ -237,16 +237,16 @@ test('script sau response hỏi dataset bằng giá trị của response, cả k
   const shop = await workspace.add({ kind: 'collection', ...blankCollection('Kho') });
   const script = [
     "const tp = decodeURIComponent(pm.response.json().url.split('tp=')[1]);",
-    "const khach = pm.datasets('Khách mẫu');",
-    "const dem = await khach.executeQuery('SELECT count(*) AS n FROM khach WHERE thanh_pho = ?', [tp]);",
+    "const khach = pm.datasets('Sample customers');",
+    "const dem = await khach.executeQuery('SELECT count(*) AS n FROM customers WHERE city = ?', [tp]);",
     'const [{ n }] = await dem.toArray();',
-    "const view = await khach.executeView(pm.variables.replaceIn('{{khách Hà Nội}}'));",
+    "const view = await khach.executeView(pm.variables.replaceIn('{{London customers}}'));",
     'const dong = await view.toArray();',
     "pm.test('view và câu khớp nhau', () => {",
     '  pm.expect(n).to.be.above(0);',
     '  pm.expect(dong.length).to.eql(n);',
     '});',
-    "const tat = await khach.executeQuery('SELECT ten FROM khach');",
+    "const tat = await khach.executeQuery('SELECT name FROM customers');",
     'let xem = 0;',
     'for await (const row of tat.rows) {',
     '  xem += 1;',
@@ -259,7 +259,7 @@ test('script sau response hỏi dataset bằng giá trị của response, cả k
       kind: 'request',
       ...blankRequest({
         name: 'Hỏi khách',
-        url: `${server.url}/echo?tp=H%C3%A0%20N%E1%BB%99i`,
+        url: `${server.url}/echo?tp=London`,
         scripts: { beforeRequest: '', afterResponse: script },
       }),
     },
@@ -281,7 +281,7 @@ test('script sau response hỏi dataset bằng giá trị của response, cả k
   await expect(page.getByText('dừng sớm')).toBeVisible();
 
   await button(page, 'Console').click();
-  await expect(page.getByText(/SELECT count\(\*\) AS n FROM khach/).first()).toBeVisible();
+  await expect(page.getByText(/SELECT count\(\*\) AS n FROM customers/).first()).toBeVisible();
 
   await page.getByRole('treeitem', { name: 'Kho' }).click();
   await page.keyboard.press('Meta+Shift+R');
@@ -306,7 +306,7 @@ test('file dữ liệu sửa, mất, YAML hỏng và đổi tên nguồn đều 
   await expect(grid(page)).toContainText('Thước kẻ');
 
   await rm(data);
-  await expect(page.getByText(/không thấy file datasets\/files\/kho\.csv/i).first()).toBeVisible();
+  await expect(page.getByText(/file datasets\/files\/kho\.csv not found/i).first()).toBeVisible();
   await writeFile(data, 'ma,ten\n1,Cục tẩy\n');
   await expect(grid(page)).toContainText('Cục tẩy');
 
@@ -367,9 +367,9 @@ test('câu sửa dữ liệu bị từ chối, còn giá trị của biến ch�
       page.getByRole('alert').or(page.getByRole('status')).filter({ hasText: said }).first(),
     ).toBeVisible();
   };
-  await refused('DELETE FROM kho', /chỉ đọc được/);
-  await refused("ATTACH DATABASE 'x.db' AS x", /chỉ đọc được|không được/);
-  await refused('SELECT 1; DROP TABLE kho', /một câu SQL/);
+  await refused('DELETE FROM kho', /read-only/);
+  await refused("ATTACH DATABASE 'x.db' AS x", /read-only|not allowed/);
+  await refused('SELECT 1; DROP TABLE kho', /one SQL statement/);
   await expect(readFile(join(workspace.path, 'x.db'))).rejects.toThrow();
 
   await run(page, 'SELECT count(*) AS so FROM kho WHERE ten = {{xau}}');

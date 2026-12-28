@@ -42,7 +42,7 @@ test('tạo từ mẫu rồi gửi được request ngay', async ({ bridge, serv
   const change = { scope: 'dev', name: 'baseUrl', value: server.url, secret: false };
   await bridge.call('variables.set', change, workspace?.id);
   await page.getByRole('treeitem', { name: 'API', exact: true }).click();
-  await page.getByRole('treeitem', { name: /Kiểm tra server/ }).dblclick();
+  await page.getByRole('treeitem', { name: /Health check/ }).dblclick();
   await address(page).click();
   await page.keyboard.press('Meta+Enter');
   await expect.poll(() => server.received.length).toBe(1);
@@ -92,7 +92,7 @@ test('hai workspace từ cùng một mẫu không lẫn response và giá trị 
   await page.goto(bridge.url.replace('#', `#workspace=${join(bridge.folder, 'cong-ty')}&`));
   const openCheck = async () => {
     await page.getByRole('treeitem', { name: 'API', exact: true }).click();
-    await page.getByRole('treeitem', { name: /Kiểm tra server/ }).dblclick();
+    await page.getByRole('treeitem', { name: /Health check/ }).dblclick();
     await expect(address(page)).toBeVisible();
   };
   const status = page.getByText('404 Not Found').filter({ visible: true });
@@ -257,7 +257,7 @@ test('lấy repo từ Git về rồi mở workspace nằm bên trong', async ({ 
   const url = page.getByRole('textbox', { name: 'Địa chỉ Git' });
   await url.fill(`${repo}-khác`);
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('dialog')).toContainText('Không thấy repo ở địa chỉ này');
+  await expect(page.getByRole('dialog')).toContainText('There is no repository at this address');
 
   await url.fill(repo);
   await expect(page.getByRole('textbox', { name: 'Thư mục' })).toHaveValue(/s1post\/kho$/);

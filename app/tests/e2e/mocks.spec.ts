@@ -107,7 +107,7 @@ test('từ collection tới URL gọi được, sửa ví dụ rồi lưu thì m
   await page.getByRole('tab', { name: /^Log/ }).click();
   const line = page.getByRole('option', { name: /\/orders\/1\/items/ });
   await line.click();
-  await expect(page.getByText(/Gần nhất là/).first()).toBeVisible();
+  await expect(page.getByText(/Closest is/).first()).toBeVisible();
   // Dòng đang chọn phải khác nền, không thì không biết chi tiết bên phải là của lời gọi nào.
   await expect(line).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   await button(page, 'Lưu thành ví dụ').click();

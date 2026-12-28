@@ -59,24 +59,24 @@ test('báo cáo HTML lọc được theo kết quả, vòng chạy và chữ, m�
   );
   const rows = page.getByRole('main').locator('details');
   await expect(rows).toHaveCount(4);
-  await expect(page.getByRole('button', { name: /^Hiện thêm/ })).toBeHidden();
+  await expect(page.getByRole('button', { name: /^Show more/ })).toBeHidden();
 
-  await page.getByRole('button', { name: 'Hỏng 2', exact: true }).click();
+  await page.getByRole('button', { name: 'Failed 2', exact: true }).click();
   await expect(rows).toHaveCount(2);
   await expect(rows.first()).toContainText('Đặt hàng');
 
-  await page.getByLabel('Vòng').selectOption('2');
+  await page.getByLabel('Iteration').selectOption('2');
   await expect(rows).toHaveCount(1);
-  await expect(rows).toContainText('vòng 2');
+  await expect(rows).toContainText('iteration 2');
 
   await rows.locator('summary').click();
   await expect(rows).toContainText('{ "id": 7 }', { useInnerText: false });
   await expect(rows).toContainText('Hết hàng');
 
-  await page.getByRole('searchbox', { name: 'Tìm' }).fill('có sách');
+  await page.getByRole('searchbox', { name: 'Search' }).fill('có sách');
   await expect(rows).toHaveCount(0);
-  await expect(page.getByRole('status')).toHaveText('Không có request nào khớp bộ lọc.');
-  await page.getByRole('button', { name: /^Tất cả/ }).click();
+  await expect(page.getByRole('status')).toHaveText('No requests match the filters.');
+  await page.getByRole('button', { name: /^All/ }).click();
   await expect(rows).toHaveCount(1);
   await expect(rows).toContainText('Danh sách sách');
 });
@@ -90,7 +90,7 @@ test('báo cáo HTML dài thì hiện dần, hết thì nút hiện thêm biến
   await openReport(page, bridge, item, ['-n', '203']);
   const rows = page.getByRole('main').locator('details');
   await expect(rows).toHaveCount(200);
-  await page.getByRole('button', { name: 'Hiện thêm, còn 3 request' }).click();
+  await page.getByRole('button', { name: 'Show more (3 remaining)' }).click();
   await expect(rows).toHaveCount(203);
-  await expect(page.getByRole('button', { name: /^Hiện thêm/ })).toBeHidden();
+  await expect(page.getByRole('button', { name: /^Show more/ })).toBeHidden();
 });

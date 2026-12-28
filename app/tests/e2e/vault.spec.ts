@@ -151,7 +151,7 @@ test('chỉ gửi tới những máy đã ghi, và chuyển hướng sang máy k
     await expect(allow).toBeVisible();
     await expect(
       page
-        .getByText(/không được phép gửi tới/)
+        .getByText(/may not be sent to/)
         .filter({ visible: true })
         .first(),
     ).toBeVisible();
@@ -198,7 +198,7 @@ test('script phải hỏi mới được dùng két, cho phép rồi vẫn thu h
   await ask.getByRole('button', { name: 'Từ chối' }).click();
   await expect(status(page)).toBeVisible();
   await tests.click();
-  await expect(page.getByText(/chưa được phép|không được phép|từ chối/).first()).toBeVisible();
+  await expect(page.getByText(/not allowed to use/).first()).toBeVisible();
 
   await send(page);
   await ask.getByRole('button', { name: 'Luôn cho phép với collection này' }).click();
