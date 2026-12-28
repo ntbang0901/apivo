@@ -12,16 +12,16 @@ use crate::{
     json::{Node, Value},
 };
 
-/// Một giá trị kèm dấu vân tay của những gì được so, để biết ngay hai nhánh lớn có giống nhau không.
+/// A value with a fingerprint of what gets compared, to tell at once whether two large branches are the same.
 #[derive(Debug)]
 pub(super) struct Item<'a> {
     pub step: Step<'a>,
     pub node: &'a Node<'a>,
-    /// Hai bên bằng nhau thì dữ liệu được so là như nhau.
+    /// Equal on both sides means the compared data is the same.
     pub print: u64,
     pub is_ignored: bool,
     pub children: Vec<Item<'a>>,
-    /// Số thứ tự khi đi từ trên xuống theo bản gốc.
+    /// Position when walking the source from top to bottom.
     pub id: usize,
 }
 
@@ -120,7 +120,7 @@ impl Builder<'_> {
             return self.build(step, node, state, false);
         }
         let (state, is_ignored) = self.patterns.step(state, step);
-        // Bên trong chỗ đã bỏ qua thì không còn gì để so.
+        // Inside an ignored place there is nothing left to compare.
         let state = if is_ignored { State::new() } else { state };
         self.build(step, node, &state, is_ignored)
     }
@@ -138,7 +138,7 @@ impl Builder<'_> {
                 own.finish()
             });
         if any_order {
-            // Phép cộng cho cùng kết quả dù các phần tử đứng theo thứ tự nào.
+            // Addition gives the same result whatever order the elements are in.
             let (sum, count) = prints.fold((0u64, 0u64), |(sum, count), print| {
                 (sum.wrapping_add(print), count + 1)
             });
@@ -149,7 +149,7 @@ impl Builder<'_> {
     }
 }
 
-/// Số viết theo một cách duy nhất: `1`, `1.0` và `10e-1` là một. Không đổi sang số thực nên số dài vẫn đúng.
+/// Numbers written one way: `1`, `1.0` and `10e-1` are the same. No floating point, so long numbers stay exact.
 fn number(raw: &str) -> (bool, Cow<'_, str>, i64) {
     let (is_negative, raw) = match raw.strip_prefix('-') {
         Some(rest) => (true, rest),

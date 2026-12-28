@@ -1,5 +1,5 @@
-//! Làm đẹp JSON theo từng mẩu chữ, không đọc thành giá trị. Nhờ vậy số lớn không bị làm tròn, khóa
-//! trùng tên không mất, và body còn `{{biến}}` hay ghi chú vẫn làm đẹp được.
+//! Formats JSON token by token, without reading it into values. So large numbers are not rounded, duplicate
+//! keys are not lost, and a body with `{{variables}}` or comments can still be formatted.
 
 mod lexer;
 mod locate;
@@ -21,10 +21,10 @@ pub fn pretty(text: &str, indent: &str) -> Result<String, Problem> {
     Ok(writer.out)
 }
 
-/// Như [`pretty`] nhưng cho phần đầu của một văn bản bị cắt: tới chỗ dở thì dừng và trả phần đã viết.
+/// Like [`pretty`] but for the start of a truncated document: stops at the incomplete part and returns what was written.
 pub fn pretty_head(text: &str, indent: &str) -> String {
     let mut writer = Writer::new(text.len(), indent);
-    // Chỗ dở ở cuối là chuyện đương nhiên của một phần đầu.
+    // An incomplete end is expected for the start of a document.
     let _ = lay_out(text, &mut writer);
     writer.out
 }
@@ -39,13 +39,13 @@ fn lay_out<'a>(text: &'a str, writer: &mut Writer<'_>) -> Result<Grammar<'a>, Pr
     Ok(grammar)
 }
 
-/// Thứ được chờ tiếp theo trong một cặp ngoặc.
+/// What is expected next inside a pair of brackets.
 #[derive(Clone, Copy, PartialEq)]
 enum Wait {
     Item,
     Key,
     Colon,
-    /// Giá trị đứng sau dấu hai chấm.
+    /// The value after the colon.
     Value,
     Comma,
 }
@@ -65,7 +65,7 @@ impl Frame<'_> {
     }
 }
 
-/// Chỉ kiểm tra những lỗi làm việc xuống dòng trở nên vô nghĩa, và chỉ ra đúng chỗ.
+/// Only checks the errors that would make line breaking meaningless, and points at the exact place.
 struct Grammar<'a> {
     text: &'a str,
     frames: Vec<Frame<'a>>,
@@ -92,23 +92,23 @@ impl<'a> Grammar<'a> {
         let next = match (token.kind, wait) {
             (Kind::LineComment | Kind::BlockComment, _) => return Ok(()),
             (Kind::Close, _) => return self.close(token),
-            (Kind::Comma, None) => return self.fail(token, "dư dấu phẩy"),
-            (Kind::Colon, None) => return self.fail(token, "dư dấu hai chấm"),
+            (Kind::Comma, None) => return self.fail(token, "unexpected comma"),
+            (Kind::Colon, None) => return self.fail(token, "unexpected colon"),
             (Kind::Open, None) => {
                 self.open(token);
                 return Ok(());
             }
             (Kind::Scalar, None) => return Ok(()),
             (Kind::Colon, Some(Wait::Colon)) => Wait::Value,
-            (Kind::Colon, Some(_)) => return self.fail(token, "dư dấu hai chấm"),
-            (_, Some(Wait::Colon)) => return self.fail(token, "thiếu dấu hai chấm"),
+            (Kind::Colon, Some(_)) => return self.fail(token, "unexpected colon"),
+            (_, Some(Wait::Colon)) => return self.fail(token, "missing colon"),
             (Kind::Comma, Some(Wait::Comma)) => self
                 .frames
                 .last()
                 .map_or(Wait::Item, |frame| Frame::start(&frame.open)),
-            (Kind::Comma, Some(_)) => return self.fail(token, "thiếu giá trị"),
-            (_, Some(Wait::Comma)) => return self.fail(token, "thiếu dấu phẩy"),
-            (Kind::Open, Some(Wait::Key)) => return self.fail(token, "thiếu tên của trường"),
+            (Kind::Comma, Some(_)) => return self.fail(token, "missing value"),
+            (_, Some(Wait::Comma)) => return self.fail(token, "missing comma"),
+            (Kind::Open, Some(Wait::Key)) => return self.fail(token, "missing field name"),
             (Kind::Scalar, Some(Wait::Key)) => Wait::Colon,
             (Kind::Open | Kind::Scalar, Some(_)) => Wait::Comma,
         };
@@ -130,17 +130,20 @@ impl<'a> Grammar<'a> {
 
     fn close(&mut self, token: &Token<'a>) -> Result<(), Problem> {
         let Some(Frame { open, wait }) = self.frames.pop() else {
-            return self.fail(token, format!("dư dấu {}", token.text));
+            return self.fail(token, format!("unexpected {}", token.text));
         };
         let needed = if open.text == "{" { "}" } else { "]" };
         if token.text != needed {
             let (line, _) = position(self.text, open.at);
-            let message = format!("cần {needed} để đóng dấu {} ở dòng {line}", open.text);
+            let message = format!(
+                "{needed} is expected to close the {} on line {line}",
+                open.text
+            );
             return self.fail(token, message);
         }
         match wait {
-            Wait::Colon => self.fail(token, "thiếu dấu hai chấm"),
-            Wait::Value => self.fail(token, "thiếu giá trị"),
+            Wait::Colon => self.fail(token, "missing colon"),
+            Wait::Value => self.fail(token, "missing value"),
             _ => Ok(()),
         }
     }
@@ -148,14 +151,14 @@ impl<'a> Grammar<'a> {
     fn finish(&self) -> Result<(), Problem> {
         match self.frames.last() {
             Some(Frame { open, .. }) => {
-                self.fail(open, format!("dấu {} này chưa được đóng", open.text))
+                self.fail(open, format!("this {} is never closed", open.text))
             }
             None => Ok(()),
         }
     }
 }
 
-/// Khoảng cách trước mẩu chữ tiếp theo.
+/// The space before the next token.
 #[derive(Clone, Copy, PartialEq)]
 enum Gap {
     None,
@@ -182,7 +185,7 @@ impl<'a> Writer<'a> {
         }
     }
 
-    /// `at_root` là sau mẩu này không còn nằm trong cặp ngoặc nào.
+    /// `at_root` means that after this token no bracket is open anymore.
     fn write(&mut self, token: &Token<'_>, at_root: bool) {
         let between_values = if at_root { Gap::Line } else { Gap::None };
         match token.kind {
@@ -215,7 +218,7 @@ impl<'a> Writer<'a> {
 
     fn put(&mut self, token: &Token<'_>, gap: Gap) {
         let after_block_comment = self.last == Some(Kind::BlockComment) && token.own_line;
-        // Chữ viết tiếp trên dòng của `//` sẽ thành một phần của ghi chú.
+        // Text written on the same line as a `//` would become part of the comment.
         let must_break = self.last == Some(Kind::LineComment) || after_block_comment;
         match gap {
             _ if self.out.is_empty() => {}

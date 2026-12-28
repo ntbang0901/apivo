@@ -1,4 +1,4 @@
-//! Nội dung một tin nhắn: người dùng soạn ở dạng chữ, còn trên đường truyền là byte.
+//! The content of a message: the user writes it as text, and on the wire it is bytes.
 
 use std::fmt::Write;
 
@@ -9,7 +9,7 @@ use base64::{
 use serde::{Deserialize, Serialize, de::IgnoredAny};
 use ts_rs::TS;
 
-/// Cách viết nội dung thành chữ.
+/// How the content is written as text.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "lowercase")]
 pub enum PayloadKind {
@@ -18,17 +18,17 @@ pub enum PayloadKind {
     Json,
     Xml,
     Html,
-    /// Byte viết dạng base64.
+    /// Bytes written in base64.
     Base64,
-    /// Byte viết dạng hệ mười sáu.
+    /// Bytes written in hexadecimal.
     Hex,
 }
 
-/// Số byte trên một dòng hex.
+/// Bytes per line of hex.
 const ROW: usize = 16;
 
-/// Byte đi trên đường truyền khi người dùng viết `text` theo kiểu `kind`. JSON, XML và HTML đi nguyên
-/// như đã gõ, kể cả khi sai cú pháp.
+/// The bytes sent when the user writes `text` as `kind`. JSON, XML and HTML go exactly as typed, even with
+/// syntax errors.
 pub fn encode(kind: PayloadKind, text: &str) -> Result<Vec<u8>, String> {
     match kind {
         PayloadKind::Text | PayloadKind::Json | PayloadKind::Xml | PayloadKind::Html => {
@@ -39,18 +39,18 @@ pub fn encode(kind: PayloadKind, text: &str) -> Result<Vec<u8>, String> {
     }
 }
 
-/// Một nội dung đã viết thành chữ để hiện.
+/// Content written as text for display.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, TS)]
 pub struct Shown {
     pub kind: PayloadKind,
     pub text: String,
-    /// Chữ chỉ là phần đầu của nội dung.
+    /// The text is only the start of the content.
     pub cut: bool,
-    /// Số byte của cả nội dung.
+    /// Number of bytes of the whole content.
     pub size: usize,
 }
 
-/// Object hoặc mảng JSON thì là JSON, chữ UTF-8 khác là chữ, còn lại hiện từng byte.
+/// A JSON object or array is JSON, other UTF-8 text is text, and anything else is shown byte by byte.
 pub fn guess(bytes: &[u8]) -> PayloadKind {
     if std::str::from_utf8(bytes).is_err() {
         return PayloadKind::Hex;
@@ -65,17 +65,17 @@ pub fn guess(bytes: &[u8]) -> PayloadKind {
     }
 }
 
-/// Tối đa `limit` byte đầu, viết theo kiểu đoán được.
+/// At most the first `limit` bytes, written in the guessed kind.
 pub fn show(bytes: &[u8], limit: usize) -> Shown {
     show_as(guess(bytes), bytes, limit)
 }
 
-/// Như [`show`] khi đã biết kiểu.
+/// Like [`show`] when the kind is already known.
 pub fn show_as(kind: PayloadKind, bytes: &[u8], limit: usize) -> Shown {
     let mut end = bytes.len().min(limit);
     let text = match kind {
         PayloadKind::Text | PayloadKind::Json | PayloadKind::Xml | PayloadKind::Html => {
-            // Không cắt ngang một ký tự.
+            // Do not cut through a character.
             while end < bytes.len() && end > 0 && (bytes[end] & 0xc0) == 0x80 {
                 end -= 1;
             }
@@ -112,7 +112,7 @@ fn from_hex(text: &str) -> Result<Vec<u8>, String> {
             for char in word.chars() {
                 let digit = char.to_digit(16).ok_or_else(|| {
                     format!(
-                        "dòng {}: “{char}” không phải chữ số hệ mười sáu (0-9, a-f)",
+                        "line {}: “{char}” is not a hexadecimal digit (0-9, a-f)",
                         line + 1
                     )
                 })?;
@@ -121,7 +121,7 @@ fn from_hex(text: &str) -> Result<Vec<u8>, String> {
         }
     }
     if digits.len() % 2 != 0 {
-        return Err("số chữ số hex bị lẻ; mỗi byte cần đủ hai chữ số".into());
+        return Err("odd number of hex digits; each byte needs two".into());
     }
     Ok(digits
         .chunks(2)
@@ -129,7 +129,7 @@ fn from_hex(text: &str) -> Result<Vec<u8>, String> {
         .collect())
 }
 
-/// Nhận cả bảng chữ dùng trong URL, thiếu dấu `=` và có khoảng trắng.
+/// Also accepts the URL-safe alphabet, missing `=` and whitespace.
 fn from_base64(text: &str) -> Result<Vec<u8>, String> {
     let mut letters = String::with_capacity(text.len());
     for (line, row) in text.lines().enumerate() {
@@ -140,7 +140,7 @@ fn from_base64(text: &str) -> Result<Vec<u8>, String> {
                 'A'..='Z' | 'a'..='z' | '0'..='9' | '+' | '/' | '=' => char,
                 _ => {
                     let line = line + 1;
-                    return Err(format!("dòng {line}: “{char}” không phải ký tự base64"));
+                    return Err(format!("line {line}: “{char}” is not a base64 character"));
                 }
             });
         }
@@ -152,9 +152,9 @@ fn from_base64(text: &str) -> Result<Vec<u8>, String> {
             .with_decode_padding_mode(DecodePaddingMode::Indifferent)
             .with_decode_allow_trailing_bits(true),
     );
-    engine
-        .decode(letters)
-        .map_err(|_| "base64 bị thiếu hoặc thừa ký tự; hãy chép lại cả đoạn".into())
+    engine.decode(letters).map_err(|_| {
+        "the base64 has missing or extra characters; copy the whole value again".into()
+    })
 }
 
 #[cfg(test)]
@@ -180,10 +180,10 @@ mod tests {
         let bytes = encode(PayloadKind::Hex, "0x48 0X65\n6c6C 6f\r\n").unwrap();
         assert_eq!(bytes, b"Hello");
         let odd = encode(PayloadKind::Hex, "48\n6").unwrap_err();
-        assert!(odd.contains("lẻ"), "{odd}");
+        assert!(odd.contains("odd"), "{odd}");
         let letter = encode(PayloadKind::Hex, "48\n6g").unwrap_err();
         assert!(
-            letter.starts_with("dòng 2:") && letter.contains('g'),
+            letter.starts_with("line 2:") && letter.contains('g'),
             "{letter}"
         );
     }
@@ -198,7 +198,7 @@ mod tests {
             );
         }
         let letter = encode(PayloadKind::Base64, "aGk=\n!").unwrap_err();
-        assert!(letter.starts_with("dòng 2:"), "{letter}");
+        assert!(letter.starts_with("line 2:"), "{letter}");
         let short = encode(PayloadKind::Base64, "a").unwrap_err();
         assert!(short.contains("base64"), "{short}");
     }

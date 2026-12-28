@@ -14,7 +14,7 @@ fn pattern(text: &str) -> Query {
     }
 }
 
-/// Những đoạn chữ gốc đã khớp.
+/// The pieces of the original text that matched.
 fn found<'a>(query: &Query, text: &'a str) -> Vec<&'a str> {
     let hits = Finder::new(query).unwrap().find(text).unwrap();
     hits.into_iter().map(|hit| &text[hit.range]).collect()
@@ -33,7 +33,9 @@ fn replaced(query: &Query, text: &str, with: &str) -> String {
 }
 
 fn problem(text: &str) -> (String, usize) {
-    let error = Finder::new(&pattern(text)).err().expect("mẫu phải sai");
+    let error = Finder::new(&pattern(text))
+        .err()
+        .expect("the pattern must be invalid");
     (error.message, error.at)
 }
 
@@ -68,7 +70,7 @@ fn plain_text_ignores_case_and_vietnamese_marks() {
 
 #[test]
 fn matches_keep_their_place_when_letters_change_size() {
-    // Dấu rời theo sau chữ cái, biểu tượng cảm xúc và chữ hoa dài ra khi viết thường.
+    // Combining marks after a letter, emoji and capitals that grow when lowercased.
     assert_eq!(found(&query("sach"), "👩‍🚀 sa\u{301}ch"), ["sa\u{301}ch"]);
     assert_eq!(found(&query("e"), "me\u{302}\u{301}!"), ["e\u{302}\u{301}"]);
     assert_eq!(found(&query("x"), "İİx"), ["x"]);
@@ -81,7 +83,7 @@ fn nothing_matches_an_empty_query() {
     assert!(found(&pattern(""), "abc").is_empty());
     assert!(found(&query("a"), "").is_empty());
     assert!(found(&pattern("x*"), "abc").is_empty());
-    // Chỉ gồm dấu rời thì gấp lại thành rỗng.
+    // Only combining marks folds to nothing.
     assert!(found(&query("\u{301}"), "abc").is_empty());
 }
 
@@ -158,20 +160,29 @@ fn replacement_understands_groups() {
 
 #[test]
 fn wrong_patterns_say_what_and_where() {
-    assert_eq!(problem("a(b"), ("dấu ( này chưa được đóng".into(), 1));
-    assert_eq!(problem("ab)"), ("dư dấu )".into(), 2));
-    assert_eq!(problem("[a"), ("dấu [ này chưa được đóng".into(), 0));
-    assert_eq!(problem("*a"), ("trước dấu * chưa có gì để lặp".into(), 0));
-    assert_eq!(problem("a**"), ("dư dấu lặp".into(), 2));
+    assert_eq!(problem("a(b"), ("this ( is never closed".into(), 1));
+    assert_eq!(problem("ab)"), ("unmatched )".into(), 2));
+    assert_eq!(problem("[a"), ("this [ is never closed".into(), 0));
+    assert_eq!(
+        problem("*a"),
+        ("there is nothing to repeat before *".into(), 0)
+    );
+    assert_eq!(problem("a**"), ("unexpected quantifier".into(), 2));
     assert_eq!(problem("a\\").1, 1);
-    assert_eq!(problem("[z-a]"), ("khoảng ký tự này viết ngược".into(), 1));
+    assert_eq!(
+        problem("[z-a]"),
+        ("this character range is reversed".into(), 1)
+    );
     assert_eq!(problem("a{3,1}").1, 1);
     assert_eq!(problem("a{5000}").1, 1);
     assert_eq!(problem("(?<=a)b").1, 0);
     assert_eq!(problem(r"\2(a)").1, 0);
     assert_eq!(problem(r"\p{L}").1, 0);
     assert_eq!(problem(&"(".repeat(5000)).1, 100);
-    assert_eq!(problem("((a{900}){900}){900}").0, "biểu thức này quá dài");
+    assert_eq!(
+        problem("((a{900}){900}){900}").0,
+        "this expression is too long"
+    );
 }
 
 #[test]
@@ -187,7 +198,7 @@ fn letters_with_loose_marks_are_the_same_letters() {
         ..query("sa\u{301}ch")
     };
     assert_eq!(found(&typed, "sách sach"), ["sách"]);
-    // Chữ có dấu không phải là chữ không dấu rồi tới một dấu.
+    // A letter with a mark is not the plain letter followed by a mark.
     let bare = Query {
         marks: true,
         case: true,
@@ -209,7 +220,7 @@ fn patterns_that_backtrack_a_lot_still_finish() {
     let started = std::time::Instant::now();
     assert!(found(&pattern("a.*b.*c.*d"), &"abc ".repeat(5000)).is_empty());
     assert!(started.elapsed().as_secs() < 5);
-    // Ghi nhớ không được làm mất kết quả: nhìn trước, nhóm và nhiều chỗ khớp liền nhau.
+    // Memoizing must not lose results: lookahead, groups and several adjacent matches.
     let twice = "a".repeat(3000) + "!b" + &"a".repeat(3000) + "!b";
     let hits = Finder::new(&pattern("((?:a|a)+)(?=!)(!)b")).unwrap();
     let hits = hits.find(&twice).unwrap();
@@ -221,7 +232,7 @@ fn patterns_that_backtrack_a_lot_still_finish() {
 fn heavy_patterns_stop_instead_of_hanging() {
     let finder = Finder::new(&pattern(r"(a+)+\1$")).unwrap();
     assert!(finder.find(&format!("{}!", "a".repeat(64))).is_err());
-    // Chữ rất dài với mẫu thường thì vẫn xong.
+    // Very long text with an ordinary pattern still finishes.
     let long = "abc def ".repeat(200_000);
     let finder = Finder::new(&pattern(r"d\w+")).unwrap();
     assert_eq!(finder.find(&long).unwrap().len(), 200_000);

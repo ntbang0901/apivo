@@ -1,5 +1,5 @@
-//! Làm đẹp XML mà không đổi nội dung: chỉ thêm bớt khoảng trắng giữa các thẻ nằm cạnh nhau. Phần tử
-//! có chữ bên trong được giữ nguyên từng ký tự, vì khoảng trắng ở đó có nghĩa.
+//! Formats XML without changing the content: only adds or removes whitespace between adjacent tags. An element
+//! with text inside is kept character for character, because whitespace matters there.
 
 use quick_xml::{Reader, errors::Error, events::Event};
 
@@ -9,7 +9,7 @@ use crate::{DEEPEST_INDENT, Problem};
 enum Kind {
     Open,
     Close,
-    /// Thẻ tự đóng, ghi chú, khai báo.
+    /// Self-closing tags, comments, declarations.
     Whole,
     Blank,
 }
@@ -18,7 +18,7 @@ struct Piece {
     kind: Kind,
     from: usize,
     to: usize,
-    /// Với thẻ mở: giữ nguyên cả phần tử, và phần tử đó kết thúc ở mẩu nào.
+    /// For an opening tag: keep the whole element as is, and the token where it ends.
     keep: bool,
     close: usize,
 }
@@ -66,7 +66,7 @@ pub fn pretty(text: &str, indent: &str) -> Result<String, Problem> {
 fn read(text: &str) -> Result<Vec<Piece>, Problem> {
     let mut reader = Reader::from_str(text);
     let mut pieces: Vec<Piece> = vec![];
-    // Các thẻ đang mở, và phần tử đó đã có thẻ con nào chưa.
+    // The open tags, and whether that element already has a child tag.
     let mut open: Vec<(usize, bool)> = vec![];
     loop {
         let from = reader.buffer_position() as usize;
@@ -81,7 +81,7 @@ fn read(text: &str) -> Result<Vec<Piece>, Problem> {
             Event::Text(_) if text[from..to].trim_ascii().is_empty() => Kind::Blank,
             Event::Text(_) | Event::CData(_) | Event::GeneralRef(_) => {
                 let Some((parent, _)) = open.last() else {
-                    return Err(Problem::at(text, from, "chữ nằm ngoài mọi thẻ"));
+                    return Err(Problem::at(text, from, "text outside of any element"));
                 };
                 pieces[*parent].keep = true;
                 Kind::Blank
@@ -98,7 +98,7 @@ fn read(text: &str) -> Result<Vec<Piece>, Problem> {
             Kind::Close => {
                 if let Some((start, has_children)) = open.pop() {
                     pieces[start].close = index;
-                    // Không có thẻ con thì khoảng trắng bên trong là nội dung.
+                    // Without a child tag, the whitespace inside is content.
                     pieces[start].keep |= !has_children;
                 }
             }
@@ -115,7 +115,7 @@ fn read(text: &str) -> Result<Vec<Piece>, Problem> {
     }
     match open.last() {
         Some((start, _)) => {
-            let message = "thẻ này chưa được đóng";
+            let message = "this tag is never closed";
             Err(Problem::at(text, pieces[*start].from, message))
         }
         None => Ok(pieces),
@@ -137,14 +137,14 @@ fn explain(error: &Error) -> String {
     use quick_xml::errors::{IllFormedError, SyntaxError};
     match error {
         Error::IllFormed(IllFormedError::MismatchedEndTag { expected, found }) => {
-            format!("cần đóng thẻ {expected} trước, nhưng gặp </{found}>")
+            format!("</{expected}> is expected first, but found </{found}>")
         }
         Error::IllFormed(IllFormedError::UnmatchedEndTag(name)) => {
-            format!("</{name}> không có thẻ mở")
+            format!("</{name}> has no opening tag")
         }
-        Error::Syntax(SyntaxError::UnclosedCData) => "CDATA này chưa được đóng".into(),
-        Error::Syntax(SyntaxError::UnclosedComment) => "ghi chú này chưa được đóng".into(),
-        Error::Syntax(_) => "thẻ này chưa được đóng".into(),
-        _ => "XML viết sai ở đây".into(),
+        Error::Syntax(SyntaxError::UnclosedCData) => "this CDATA section is never closed".into(),
+        Error::Syntax(SyntaxError::UnclosedComment) => "this comment is never closed".into(),
+        Error::Syntax(_) => "this tag is never closed".into(),
+        _ => "the XML is invalid here".into(),
     }
 }

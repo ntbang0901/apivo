@@ -1,4 +1,4 @@
-//! Biểu thức chính quy dưới dạng các bước nhỏ cho `Machine` chạy.
+//! A regular expression as small steps for `Machine` to run.
 
 use super::{
     PatternError,
@@ -17,18 +17,18 @@ pub(super) enum Op {
     Start,
     End,
     Edge(bool),
-    /// Thử `first` trước, không được thì quay lại `second`.
+    /// Try `first`, and fall back to `second`.
     Split {
         first: usize,
         second: usize,
     },
     Jump(usize),
-    /// Ghi vị trí hiện tại vào một ô nhớ.
+    /// Save the current position in a memory slot.
     Save(usize),
-    /// Bỏ cách này nếu từ lúc ghi ô nhớ tới giờ chưa đi thêm chữ nào, để vòng lặp không quay mãi.
+    /// Drop this path if nothing was consumed since the slot was saved, so loops do not spin forever.
     Moved(usize),
     Same(usize),
-    /// Phần nhìn trước nằm ngay sau bước này và kết thúc bằng `Done`; khớp thì đi tiếp ở `next`.
+    /// The lookahead follows this step and ends with `Done`; on a match, continue at `next`.
     Ahead {
         wanted: bool,
         next: usize,
@@ -40,9 +40,9 @@ pub(super) struct Program {
     pub ops: Vec<Op>,
     pub slots: usize,
     pub names: Vec<Option<String>>,
-    /// Ký tự mà mọi chỗ khớp đều bắt đầu bằng, để nhảy nhanh tới đó.
+    /// The character every match starts with, to jump to it quickly.
     pub first: Option<char>,
-    /// So cả chữ hoa của ký tự vì chữ đang tìm đã được viết thường.
+    /// The uppercase form is compared too because the searched text is already lowercased.
     fold: Fold,
 }
 
@@ -52,7 +52,7 @@ pub(super) fn compile(text: &str, fold: Fold) -> Result<Program, PatternError> {
     let groups = parser.names.len();
     let mut writer = Writer {
         ops: vec![],
-        // Hai ô cho cả chỗ khớp, rồi hai ô cho mỗi nhóm.
+        // Two slots for the whole match, then two per group.
         slots: (groups + 1) * 2,
         fold,
     };
@@ -106,7 +106,7 @@ impl Writer {
     fn push(&mut self, op: Op) -> Result<usize, PatternError> {
         if self.ops.len() == LONGEST {
             return Err(PatternError {
-                message: "biểu thức này quá dài".into(),
+                message: "this expression is too long".into(),
                 at: 0,
             });
         }
@@ -160,7 +160,7 @@ impl Writer {
         Ok(())
     }
 
-    /// Ký tự đứng lẻ trong `[…]` cũng bỏ dấu, viết thường như chữ sẽ đem so.
+    /// A single character inside `[…]` loses its marks and is lowercased like the text it is compared with.
     fn folded(&self, set: &Set) -> Set {
         let mut items = vec![];
         for item in &set.items {

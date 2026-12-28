@@ -1,4 +1,4 @@
-//! Ghép phần tử của hai mảng: cái nào bên này ứng với cái nào bên kia.
+//! Pairs the elements of two arrays: which one on this side goes with which on the other.
 
 use std::{
     collections::{HashMap, HashSet, VecDeque},
@@ -14,16 +14,16 @@ use crate::{guard::tick, json::Value};
 
 pub(super) type Pair = (Option<usize>, Option<usize>);
 
-/// So từng cặp của hai đoạn dài hơn mức này thì quá lâu.
+/// Comparing every pair of two runs longer than this takes too long.
 const MOST_PAIRS: usize = 40_000;
-/// Giống nhau ít hơn mức này thì coi là hai phần tử không liên quan.
+/// Less similar than this and two elements are unrelated.
 const ALIKE: f64 = 0.4;
-/// Tên trường thường nói phần tử này là ai.
+/// Field names that usually say who the element is.
 const IDENTITIES: [&str; 4] = ["id", "_id", "uuid", "key"];
-/// Chỉ xem chừng này trường đầu khi đo độ giống nhau.
+/// Only this many leading fields are looked at when measuring similarity.
 const MOST_FIELDS: usize = 32;
 
-/// Các cặp theo thứ tự nên đọc, và có phần tử nào đổi chỗ không.
+/// The pairs in reading order, and whether any element moved.
 pub(super) fn pair(left: &[&Item<'_>], right: &[&Item<'_>], rules: &Rules) -> (Vec<Pair>, bool) {
     if !rules.key.is_empty() {
         let has_key =
@@ -72,7 +72,7 @@ fn by_key(left: &[&Item<'_>], right: &[&Item<'_>], rules: &Rules) -> (Vec<Pair>,
     (pairs, is_moved && !rules.any_order)
 }
 
-/// Những phần tử chưa ai nhận, tìm theo khóa, đứng trước thì được nhận trước.
+/// Elements nobody claimed, found by key; the earlier one claims first.
 struct Waiting<K> {
     places: HashMap<K, VecDeque<usize>>,
 }
@@ -151,7 +151,7 @@ fn in_any_order(left: &[&Item<'_>], right: &[&Item<'_>]) -> Vec<Pair> {
 fn in_order(left: &[&Item<'_>], right: &[&Item<'_>]) -> Vec<Pair> {
     let prints =
         |items: &[&Item<'_>]| -> Vec<u64> { items.iter().map(|item| item.print).collect() };
-    // Đủ lâu cho mọi mảng thật; việc so còn có hạn chung ở ngoài.
+    // Long enough for any real array; the comparison also has an overall limit outside.
     let deadline = Instant::now() + Duration::from_secs(3);
     let mut pairs = vec![];
     for block in blocks(&prints(left), &prints(right), deadline) {
@@ -165,17 +165,17 @@ fn in_order(left: &[&Item<'_>], right: &[&Item<'_>]) -> Vec<Pair> {
 
 pub(super) enum Block {
     Same(usize, usize),
-    /// Hai đoạn nằm giữa những chỗ giống nhau, một trong hai có thể trống.
+    /// The two runs between identical places; one of them may be empty.
     Other(Range<usize>, Range<usize>),
 }
 
-/// Chia hai dãy thành những chỗ giống hệt và những đoạn khác nhau, theo đúng thứ tự.
+/// Splits two sequences into identical places and differing runs, keeping the order.
 pub(super) fn blocks<'a, T: Hash + Eq + Ord>(
     left: &'a [T],
     right: &'a [T],
     deadline: Instant,
 ) -> Vec<Block> {
-    // Thứ chỉ một bên có thì không bao giờ khớp. Bỏ ra trước nên hai bản khác hẳn nhau vẫn so nhanh.
+    // What only one side has never matches. Dropping it first keeps very different texts fast to compare.
     let shared = |own: &[T], other: &[T]| -> Vec<usize> {
         let other: HashSet<&T> = other.iter().collect();
         (0..own.len())
@@ -237,7 +237,7 @@ fn between(
         }
     } else if !a.is_empty() && !b.is_empty() {
         let names = |items: &[&Item<'_>]| -> Vec<(usize, u64)> {
-            // Không nói mình là ai thì chỉ khớp với phần tử giống hệt, mà những cái đó đã ghép xong rồi.
+            // Without saying who it is, it only matches an identical element, and those are already paired.
             let name = |item: &&Item<'_>| identity(item).unwrap_or((IDENTITIES.len(), item.print));
             items.iter().map(name).collect()
         };
@@ -259,14 +259,14 @@ fn between(
     unrelated(a, b, pairs);
 }
 
-/// Tên trường và vân tay của trường nói phần tử này là ai.
+/// The field name and fingerprint of the field that says who the element is.
 fn identity(item: &Item<'_>) -> Option<(usize, u64)> {
     let mut names = IDENTITIES.iter().enumerate();
     let (index, field) = names.find_map(|(index, name)| Some((index, item.field(name)?)))?;
     (!field.is_ignored).then_some((index, field.print))
 }
 
-/// Hai đoạn không có gì chung. Dài bằng nhau thì nhiều khả năng từng phần tử đã đổi tại chỗ.
+/// Two runs with nothing in common. With equal lengths, each element was most likely changed in place.
 fn unrelated(a: Range<usize>, b: Range<usize>, pairs: &mut Vec<Pair>) {
     if a.len() == b.len() {
         pairs.extend(a.zip(b).map(|(a, b)| (Some(a), Some(b))));
@@ -276,7 +276,7 @@ fn unrelated(a: Range<usize>, b: Range<usize>, pairs: &mut Vec<Pair>) {
     }
 }
 
-/// Cách ghép giữ nguyên thứ tự mà tổng độ giống nhau lớn nhất.
+/// The order-preserving pairing with the highest total similarity.
 fn most_alike(left: &[&Item<'_>], right: &[&Item<'_>]) -> Vec<(usize, usize)> {
     let width = right.len() + 1;
     let mut best = vec![0f64; (left.len() + 1) * width];
@@ -307,7 +307,7 @@ fn most_alike(left: &[&Item<'_>], right: &[&Item<'_>]) -> Vec<(usize, usize)> {
     found
 }
 
-/// Từ 0 là không liên quan tới 1 là như nhau.
+/// From 0, unrelated, to 1, identical.
 fn alike(left: &Item<'_>, right: &Item<'_>, depth: usize) -> f64 {
     tick();
     if left.print == right.print {

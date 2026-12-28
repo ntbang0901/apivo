@@ -1,15 +1,15 @@
-//! Nhìn các hộp ngoài cùng của file MP4 để biết nó có đủ để phát không.
+//! Looks at the top-level boxes of an MP4 file to know whether it has enough to play.
 
-/// Server chia phim thành nhiều đoạn, và một response có thể chỉ là một trong số đó.
+/// Servers split a video into segments, and a response may be just one of them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Piece {
-    /// Chỉ có phần giới thiệu: cỡ hình, cách nén. Chưa có hình hay tiếng nào.
+    /// Only the header part: frame size, codec. No picture or sound yet.
     Opening,
-    /// Có hình hay tiếng nhưng thiếu phần giới thiệu, nên không trình phát nào đọc được.
+    /// Has picture or sound but lacks the header part, so no player can read it.
     Middle,
 }
 
-/// `None` khi có đủ cả hai phần, hoặc khi đây không phải là MP4.
+/// `None` when both parts are there, or when this is not MP4.
 pub fn piece(bytes: &[u8]) -> Option<Piece> {
     let (mut opening, mut content) = (false, false);
     for name in boxes(bytes) {
@@ -28,16 +28,16 @@ pub fn piece(bytes: &[u8]) -> Option<Piece> {
     }
 }
 
-/// Tên các hộp nằm ngoài cùng. Hộp cuối có thể bị cắt ngang.
+/// The names of the top-level boxes. The last one may be cut off.
 fn boxes(bytes: &[u8]) -> impl Iterator<Item = [u8; 4]> {
     let mut rest = bytes;
     std::iter::from_fn(move || {
         let size = u32::from_be_bytes(*rest.first_chunk()?);
         let name = *rest.get(4..)?.first_chunk()?;
         let size = match size {
-            // Kéo tới hết file.
+            // Runs to the end of the file.
             0 => rest.len() as u64,
-            // Cỡ thật là 8 byte đứng sau tên.
+            // The real size is the 8 bytes after the name.
             1 => u64::from_be_bytes(*rest.get(8..)?.first_chunk()?),
             size => size.into(),
         };

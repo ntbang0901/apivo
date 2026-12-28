@@ -1,14 +1,14 @@
-//! Đọc byte thành chữ theo bộ mã mà server khai, hoặc theo dấu vết trong nội dung.
+//! Reads bytes as text using the charset the server declares, or clues in the content.
 
 use encoding_rs::{Decoder, Encoding, UTF_8, UTF_16BE, UTF_16LE, WINDOWS_1258};
 
-/// Vì sao chọn bộ mã này.
+/// Why this charset was chosen.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Source {
     Header,
-    /// Dấu ở đầu file.
+    /// A byte order mark.
     Mark,
-    /// Lời khai trong HTML hoặc XML, hay dáng của UTF-16.
+    /// A declaration in HTML or XML, or the shape of UTF-16.
     Content,
     Default,
 }
@@ -16,11 +16,11 @@ pub enum Source {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Decoded {
     pub text: String,
-    /// Có byte không hợp với bộ mã, đã thay bằng `�`.
+    /// Some bytes did not fit the charset and were replaced with `�`.
     pub broken: bool,
 }
 
-/// Tên chuẩn của bộ mã, ví dụ `windows-1258`.
+/// The standard name of a charset, such as `windows-1258`.
 pub fn detect(content_type: &str, body: &[u8]) -> (&'static str, Source) {
     if let Some((encoding, _)) = Encoding::for_bom(body) {
         return (encoding.name(), Source::Mark);
@@ -29,7 +29,7 @@ pub fn detect(content_type: &str, body: &[u8]) -> (&'static str, Source) {
         return (encoding.name(), Source::Header);
     }
     let head = String::from_utf8_lossy(&body[..body.len().min(2048)]).to_ascii_lowercase();
-    // JSON có thể chứa một trang HTML bên trong chuỗi; lời khai trong đó không phải của cả nội dung.
+    // JSON may hold an HTML page inside a string; a declaration there is not about the whole content.
     let start = head.trim_start();
     let declared = if start.starts_with("<?xml") {
         let end = head.find("?>").unwrap_or(head.len());
@@ -39,7 +39,7 @@ pub fn detect(content_type: &str, body: &[u8]) -> (&'static str, Source) {
     } else {
         None
     };
-    // Đã đọc được lời khai này thì nội dung không thể là UTF-16 như nó nói.
+    // If this declaration could be read, the content cannot be the UTF-16 it claims.
     if let Some(encoding) = declared
         .and_then(known)
         .filter(|it| it.is_ascii_compatible())
@@ -57,7 +57,7 @@ pub fn detect(content_type: &str, body: &[u8]) -> (&'static str, Source) {
     }
 }
 
-/// Giá trị đứng sau `name=`, bỏ dấu nháy.
+/// The value after `name=`, without quotes.
 fn after<'a>(text: &'a str, name: &str) -> Option<&'a str> {
     let start = text.to_ascii_lowercase().find(name)? + name.len();
     let value = text[start..].trim_start().strip_prefix('=')?.trim_start();
@@ -70,12 +70,12 @@ fn known(label: &str) -> Option<&'static Encoding> {
     Encoding::for_label_no_replacement(label.as_bytes())
 }
 
-/// Tên chuẩn, hoặc `None` khi không biết bộ mã này.
+/// The standard name, or `None` for an unknown charset.
 pub fn name(label: &str) -> Option<&'static str> {
     known(label).map(Encoding::name)
 }
 
-/// `None` khi không biết bộ mã này.
+/// `None` for an unknown charset.
 pub fn decode(body: &[u8], charset: &str) -> Option<Decoded> {
     let encoding = known(charset)?;
     let (text, broken) = encoding.decode_with_bom_removal(body);
@@ -87,15 +87,15 @@ pub fn decode(body: &[u8], charset: &str) -> Option<Decoded> {
     Some(Decoded { text, broken })
 }
 
-/// Đọc dần, cho nội dung còn đang về. Chữ nằm vắt qua hai đoạn vẫn ra đúng.
+/// Reads incrementally, for content still arriving. Characters split across two chunks come out right.
 pub struct Reader {
     decoder: Decoder,
-    /// Chữ cuối của windows-1258, dấu thanh của nó có thể nằm ở đoạn sau.
+    /// The last character of windows-1258, whose tone mark may be in the next chunk.
     held: String,
 }
 
 impl Reader {
-    /// Không biết bộ mã thì đọc như UTF-8.
+    /// Unknown charsets are read as UTF-8.
     pub fn new(charset: &str) -> Self {
         let encoding = known(charset).unwrap_or(UTF_8);
         Self {
@@ -114,7 +114,7 @@ impl Reader {
 
     fn read(&mut self, bytes: &[u8], last: bool) -> String {
         let mut text = std::mem::take(&mut self.held);
-        // Một byte cho nhiều nhất ba byte UTF-8, cộng phần còn giữ từ lần trước.
+        // One byte gives at most three UTF-8 bytes, plus what is held from last time.
         let room = self.decoder.max_utf8_buffer_length(bytes.len());
         text.reserve(room.unwrap_or(bytes.len()));
         let (_, _, _) = self.decoder.decode_to_string(bytes, &mut text, last);
@@ -134,8 +134,8 @@ fn is_vowel(letter: char) -> bool {
     VOWELS.iter().any(|(vowel, _)| *vowel == letter)
 }
 
-/// Viết chữ ra byte sao cho người đọc theo `content_type` thấy đúng chữ đó. Bộ mã được khai không viết
-/// được hết các chữ thì dùng UTF-8 có dấu ở đầu, vì dấu đó thắng mọi lời khai.
+/// Writes text as bytes so that a reader of `content_type` sees exactly that text. When the declared charset
+/// cannot express every character, UTF-8 with a byte order mark is used, since the mark beats any declaration.
 pub fn encode(text: &str, content_type: &str) -> Vec<u8> {
     let (declared, _) = detect(content_type, text.as_bytes());
     let encoding = known(declared).unwrap_or(UTF_8);
@@ -145,7 +145,7 @@ pub fn encode(text: &str, content_type: &str) -> Vec<u8> {
     }
 }
 
-/// Thứ tự: huyền, hỏi, ngã, sắc, nặng.
+/// Order: grave, hook above, tilde, acute, dot below.
 const TONES: [char; 5] = ['\u{300}', '\u{309}', '\u{303}', '\u{301}', '\u{323}'];
 const VOWELS: [(char, &str); 24] = [
     ('a', "àảãáạ"),
@@ -174,8 +174,8 @@ const VOWELS: [(char, &str); 24] = [
     ('Y', "ỲỶỸÝỴ"),
 ];
 
-/// Windows-1258 viết dấu thanh thành một ký tự riêng đứng sau. Ghép lại thành một chữ, không thì tìm
-/// "Việt" sẽ không thấy "Việt".
+/// Windows-1258 writes tone marks as separate characters that follow. Compose them into one character, or
+/// searching for "Việt" would not find "Việt".
 fn compose(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let mut chars = text.chars().peekable();

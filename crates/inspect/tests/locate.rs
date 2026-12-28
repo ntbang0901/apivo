@@ -1,6 +1,6 @@
 use s1post_inspect::json::{Segment, locate, parse};
 
-/// Dấu `|` là chỗ con trỏ đứng.
+/// `|` marks where the cursor is.
 fn find(marked: &str) -> Option<(String, String)> {
     let at = marked.find('|').unwrap();
     let text = marked.replacen('|', "", 1);

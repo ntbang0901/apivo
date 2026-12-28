@@ -21,7 +21,7 @@ fn ignoring(paths: &[&str]) -> Rules {
     }
 }
 
-/// Mỗi chỗ khác nhau viết thành một dòng để so một lần cho gọn.
+/// Each difference written as one line, to compare them all at once.
 fn short(change: &Change) -> String {
     let kind = match change.kind {
         ChangeKind::Added => "+",
@@ -252,7 +252,7 @@ fn hidden_values_match_any_text_or_number() {
     let left = r#"{"token":"****","link":"https://x.vn/?key=****&page=1","n":1}"#;
     let right = r#"{"token":"moi","link":"https://x.vn/?key=abc&page=1","n":1}"#;
     assert_eq!(diff_with(left, right, &rules).count, 0);
-    // Số bị che thì trong file nằm ở dạng chữ.
+    // A masked number is stored as text in the file.
     let right = r#"{"token":5,"link":"https://x.vn/?key=abc&page=2","n":1}"#;
     assert_eq!(diff_with(left, right, &rules).count, 1);
     assert_eq!(diff_with(right, left, &rules).count, 1);
@@ -335,7 +335,7 @@ fn long_lists_where_every_item_changed_are_paired_by_id() {
             any_order,
             ..Rules::default()
         };
-        // 499 bản ghi đổi một trường, bản ghi đầu bị thay bằng bản ghi khác, cuối có thêm một.
+        // 499 records change one field, the first record is replaced by another, one is added at the end.
         let diff = diff_with(&left, &right, &rules);
         assert!((501..=503).contains(&diff.count), "{}", diff.count);
     }

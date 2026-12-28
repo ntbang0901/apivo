@@ -1,4 +1,4 @@
-//! Đọc và trình bày lại nội dung chữ mà không làm đổi ý nghĩa của nó.
+//! Reads and reformats text content without changing its meaning.
 
 pub mod charset;
 pub mod csv;
@@ -16,17 +16,17 @@ pub mod sse;
 pub mod table;
 pub mod xml;
 
-/// Từ độ sâu này trở đi thì thôi thụt thêm: vài trăm KB toàn dấu mở ngoặc hay thẻ mở sẽ phình thành hàng
-/// GB khoảng trắng.
+/// Stop indenting past this depth: a few hundred KB of opening brackets or tags would otherwise blow up to
+/// gigabytes of whitespace.
 const DEEPEST_INDENT: usize = 100;
 
-/// Chỗ đầu tiên không đọc được.
+/// The first place that could not be read.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Problem {
     pub message: String,
-    /// Tính từ 1.
+    /// Counted from 1.
     pub line: usize,
-    /// Tính từ 1, theo ký tự.
+    /// Counted from 1, in characters.
     pub column: usize,
 }
 
@@ -41,7 +41,7 @@ impl Problem {
     }
 }
 
-/// Dòng và cột của một vị trí, tính từ 1.
+/// Line and column of a position, counted from 1.
 fn position(text: &str, at: usize) -> (usize, usize) {
     let before = &text[..at];
     let line = before.matches('\n').count() + 1;
@@ -49,29 +49,29 @@ fn position(text: &str, at: usize) -> (usize, usize) {
     (line, column)
 }
 
-/// Kết quả lọc JSON bằng một biểu thức.
+/// The result of filtering JSON with an expression.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Filtered {
     pub text: String,
     pub count: usize,
-    /// Mỗi kết quả nằm ở đâu trong bản gốc, tính bằng byte. `None` khi kết quả không phải là một
-    /// phần lấy nguyên từ bản gốc.
+    /// Where each result sits in the source, in bytes. `None` when the result is not a piece taken
+    /// as is from the source.
     pub origins: Option<Origins>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Origins {
-    /// Cả kết quả là một giá trị của bản gốc.
+    /// The whole result is one value of the source.
     One(usize),
-    /// Kết quả là danh sách, mỗi phần tử là một giá trị của bản gốc.
+    /// The result is a list whose elements are each a value of the source.
     List(Vec<usize>),
 }
 
-/// Vì sao một biểu thức lọc không dùng được.
+/// Why a filter expression cannot be used.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct BadExpression {
     pub message: String,
-    /// Chỗ sai trong biểu thức, theo ký tự, tính từ 0.
+    /// Where the expression is wrong, in characters from 0.
     pub at: Option<usize>,
 }
 
@@ -84,7 +84,7 @@ impl BadExpression {
     }
 
     fn too_deep() -> Self {
-        Self::new("nội dung này lồng nhau quá sâu nên không lọc được")
+        Self::new("this content is nested too deeply to be filtered")
     }
 
     fn at(expression: &str, byte: usize, message: impl Into<String>) -> Self {
@@ -99,10 +99,10 @@ impl From<guard::Stopped> for BadExpression {
     fn from(why: guard::Stopped) -> Self {
         use guard::Stopped;
         Self::new(match why {
-            Stopped::TooLong => "biểu thức này chạy quá lâu nên đã bị dừng; có thể nó lặp mãi",
-            Stopped::TooDeep => "biểu thức này gọi lại chính nó quá nhiều lần nên đã bị dừng",
-            Stopped::TooBig => "kết quả quá lớn nên đã bị dừng; hãy lọc hẹp hơn",
-            Stopped::Broken => "app gặp lỗi khi chạy biểu thức này",
+            Stopped::TooLong => "this expression ran too long and was stopped; it may loop forever",
+            Stopped::TooDeep => "this expression called itself too many times and was stopped",
+            Stopped::TooBig => "the result was too large and was stopped; narrow the filter",
+            Stopped::Broken => "running this expression failed inside the app",
         })
     }
 }

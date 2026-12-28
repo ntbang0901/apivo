@@ -1,13 +1,13 @@
-//! Giải MsgPack thành JSON để đọc.
+//! Decodes MsgPack into JSON for reading.
 
-/// Lồng sâu hơn mức này thì dữ liệu gần như chắc chắn là hỏng.
+/// Data nested deeper than this is almost certainly corrupt.
 const DEEPEST: usize = 500;
-/// Khóa là object thì thành một chuỗi JSON. Khóa nằm trong khóa làm dấu thoát tăng gấp đôi sau mỗi cấp,
-/// nên vài chục byte cũng đủ chiếm hết bộ nhớ.
+/// An object used as a key becomes a JSON string. A key inside a key doubles the escaping at each level, so
+/// a few dozen bytes are enough to fill memory.
 const DEEPEST_KEY: usize = 4;
 
-/// Các giá trị nối nhau, mỗi giá trị một dòng. Byte thô thành `{"$bytes": "hex"}`, kiểu riêng thành
-/// `{"$type": số, "$bytes": "hex"}`, vì JSON không có chỗ cho chúng.
+/// Concatenated values, one per line. Raw bytes become `{"$bytes": "hex"}`, extension types become
+/// `{"$type": number, "$bytes": "hex"}`, because JSON has no place for them.
 pub fn to_json(bytes: &[u8]) -> Result<String, String> {
     let mut reader = Reader {
         bytes,
@@ -27,7 +27,7 @@ pub fn to_json(bytes: &[u8]) -> Result<String, String> {
 struct Reader<'a> {
     bytes: &'a [u8],
     at: usize,
-    /// Đang đọc bên trong bao nhiêu khóa.
+    /// How many keys deep the reader is.
     keys: usize,
     out: String,
 }
@@ -37,12 +37,12 @@ impl<'a> Reader<'a> {
         let end = self.at.checked_add(count);
         let part = end.and_then(|end| self.bytes.get(self.at..end));
         let part =
-            part.ok_or_else(|| format!("MsgPack bị thiếu phần cuối, từ byte thứ {}", self.at))?;
+            part.ok_or_else(|| format!("the MsgPack data is cut off at byte {}", self.at))?;
         self.at += count;
         Ok(part)
     }
 
-    /// Số nguyên không dấu viết bằng `width` byte.
+    /// An unsigned integer of `width` bytes.
     fn unsigned(&mut self, width: usize) -> Result<u64, String> {
         let part = self.take(width)?;
         Ok(part.iter().fold(0, |sum, byte| sum << 8 | u64::from(*byte)))
@@ -59,7 +59,7 @@ impl<'a> Reader<'a> {
 
     fn value(&mut self, depth: usize) -> Result<(), String> {
         if depth > DEEPEST {
-            return Err("MsgPack này lồng nhau quá sâu".into());
+            return Err("this MsgPack data is nested too deeply".into());
         }
         let start = self.at;
         let mark = self.take(1)?[0];
@@ -116,12 +116,12 @@ impl<'a> Reader<'a> {
                 let length = self.length(2 << (mark - 0xde))?;
                 self.map(length, depth)?;
             }
-            0xc1 => return Err(format!("byte thứ {start} không phải là MsgPack")),
+            0xc1 => return Err(format!("byte {start} is not MsgPack")),
         }
         Ok(())
     }
 
-    /// JSON không viết được vô cực và NaN dưới dạng số.
+    /// JSON cannot write infinity and NaN as numbers.
     fn number(&mut self, text: String, is_finite: bool) {
         if is_finite {
             self.out.push_str(&text);
@@ -175,12 +175,12 @@ impl<'a> Reader<'a> {
             }
             let start = self.out.len();
             if self.keys == DEEPEST_KEY {
-                return Err("MsgPack này có khóa lồng nhau quá sâu".into());
+                return Err("this MsgPack data has keys nested too deeply".into());
             }
             self.keys += 1;
             self.value(depth + 1)?;
             self.keys -= 1;
-            // Khóa của MsgPack có thể là số hay cả một object, còn khóa JSON phải là chuỗi.
+            // A MsgPack key may be a number or a whole object, while a JSON key must be a string.
             if self.out.as_bytes()[start] != b'"' {
                 let key = self.out.split_off(start);
                 self.quoted(&key);

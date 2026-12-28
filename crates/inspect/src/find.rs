@@ -1,4 +1,4 @@
-//! Tìm và thay chữ: chữ thường hoặc biểu thức chính quy, có thể bỏ qua hoa thường và dấu tiếng Việt.
+//! Find and replace: plain text or regular expressions, optionally ignoring case and Vietnamese diacritics.
 
 mod fold;
 mod machine;
@@ -11,38 +11,38 @@ use fold::{Fold, Folded};
 use machine::Machine;
 use program::Program;
 
-/// Người dùng muốn tìm gì.
+/// What the user wants to find.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Query {
     pub text: String,
-    /// Phân biệt hoa thường.
+    /// Match case.
     pub case: bool,
-    /// Phân biệt dấu tiếng Việt.
+    /// Match Vietnamese diacritics.
     pub marks: bool,
-    /// Chỉ khớp nguyên từ.
+    /// Match whole words only.
     pub word: bool,
     pub regex: bool,
 }
 
-/// Biểu thức chính quy viết sai.
+/// A regular expression written wrong.
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 #[error("{message}")]
 pub struct PatternError {
     pub message: String,
-    /// Chỗ sai trong mẫu, tính theo ký tự từ 0.
+    /// Where the pattern is wrong, in characters from 0.
     pub at: usize,
 }
 
-/// Biểu thức phải thử quá nhiều cách trên đoạn chữ này nên đã dừng giữa chừng.
+/// The expression had to try too many ways on this text, so it stopped midway.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
-#[error("biểu thức này phải thử quá nhiều cách")]
+#[error("this expression has to try too many possibilities")]
 pub struct TooHard;
 
-/// Một chỗ khớp, tính theo byte trong chữ gốc.
+/// One match, as byte positions in the original text.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Found {
     pub range: Range<usize>,
-    /// Các nhóm trong ngoặc, theo thứ tự dấu mở ngoặc. `None` là nhóm không tham gia.
+    /// Groups in parentheses, in the order of the opening ones. `None` is a group that did not take part.
     pub groups: Vec<Option<Range<usize>>>,
 }
 
@@ -76,7 +76,7 @@ impl Finder {
         })
     }
 
-    /// Mọi chỗ khớp không chồng lên nhau, từ trái sang phải. Chỗ khớp rỗng thì bỏ qua.
+    /// Every non-overlapping match, left to right. Empty matches are skipped.
     pub fn find(&self, text: &str) -> Result<Vec<Found>, TooHard> {
         let folded = self.fold.apply(text);
         let found = match &self.way {
@@ -130,7 +130,7 @@ impl Finder {
         !self.word || (is_edge(text, range.start) && is_edge(text, range.end))
     }
 
-    /// Chữ thay vào một chỗ khớp. Biểu thức chính quy hiểu `$1`, `$<tên>`, `$&` và `$$`.
+    /// The replacement for one match. Regular expressions understand `$1`, `$<name>`, `$&` and `$$`.
     pub fn replacement<'a>(&self, text: &str, found: &Found, with: &'a str) -> Cow<'a, str> {
         match &self.way {
             Way::Pattern(program) if with.contains('$') => {
@@ -152,7 +152,7 @@ fn expand(text: &str, found: &Found, with: &str, names: &[Option<String>]) -> St
         out.push_str(&rest[..at]);
         let after = &rest[at + 1..];
         let digits = after.bytes().take(2).take_while(u8::is_ascii_digit).count();
-        // `$10` là nhóm 10 nếu có, không thì là nhóm 1 rồi tới số 0.
+        // `$10` is group 10 if there is one, otherwise group 1 followed by a 0.
         let number = (1..=digits).rev().find_map(|size| {
             let number: usize = after[..size].parse().ok()?;
             (1..=found.groups.len())
@@ -192,7 +192,7 @@ fn is_word(c: char) -> bool {
     c.is_alphanumeric() || c == '_'
 }
 
-/// Hai bên của `at` không cùng thuộc một từ.
+/// The two sides of `at` do not belong to the same word.
 fn is_edge(text: &str, at: usize) -> bool {
     let before = text[..at].chars().next_back().is_some_and(is_word);
     let after = text[at..].chars().next().is_some_and(is_word);

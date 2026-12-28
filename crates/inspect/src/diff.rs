@@ -1,4 +1,4 @@
-//! So hai nội dung: JSON thì so theo dữ liệu, chữ khác thì so theo dòng.
+//! Compares two contents: JSON by data, other text by line.
 
 mod align;
 mod answer;
@@ -20,19 +20,19 @@ use crate::{
     json,
 };
 
-/// Danh sách chỗ khác nhau chỉ giữ chừng này. Không ai đọc hết, còn số đếm thì vẫn đủ.
+/// The list of differences keeps only this many. Nobody reads them all, and the count stays complete.
 pub(crate) const MOST: usize = 1000;
 
-/// So lỏng hay chặt tới đâu. Mặc định bỏ qua thứ tự khóa, giữ thứ tự mảng.
+/// How loose or strict to compare. By default key order is ignored and array order kept.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Rules {
     pub key_order: bool,
     pub any_order: bool,
-    /// Phần tử của mảng được ghép theo trường này, ví dụ `id`. Trống thì ghép theo độ giống nhau.
+    /// Array elements are matched by this field, such as `id`. Empty matches them by similarity.
     pub key: String,
-    /// Không so: đường dẫn trong body (`$.items[*].id`), một header (`header:Date`) hoặc `status`.
+    /// Not compared: a path in the body (`$.items[*].id`), a header (`header:Date`) or `status`.
     pub ignored: Vec<String>,
-    /// Chữ đứng thay cho giá trị bị che; chỗ đó khớp với mọi chữ. Trống thì không có chữ nào như vậy.
+    /// The text standing in for a masked value; it matches any text. Empty means there is none.
     pub hidden: String,
 }
 
@@ -50,21 +50,21 @@ pub enum Form {
     #[default]
     Text,
     Bytes,
-    /// Một bên không còn body nên không so được.
+    /// One side no longer has a body, so there is nothing to compare.
     Missing,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Change {
     pub kind: ChangeKind,
-    /// JSONPath tới đúng chỗ đó, tính theo bản trái trừ khi chỉ bản phải mới có. Trống khi so theo dòng.
+    /// The JSONPath to the place, on the left side unless only the right has it. Empty when comparing by line.
     pub path: String,
-    /// Như trên nhưng chỉ số của mảng thành `[*]`, để bỏ qua cùng chỗ đó ở mọi phần tử.
+    /// The same with array indexes as `[*]`, to ignore that place in every element.
     pub pattern: String,
-    /// Giá trị đã cắt ngắn.
+    /// The value, shortened.
     pub left: Option<String>,
     pub right: Option<String>,
-    /// Dòng trong `Diff::left` và `Diff::right`, tính từ 1.
+    /// Lines in `Diff::left` and `Diff::right`, counted from 1.
     pub left_line: Option<usize>,
     pub right_line: Option<usize>,
 }
@@ -73,28 +73,28 @@ pub struct Change {
 pub struct Diff {
     pub form: Form,
     pub changes: Vec<Change>,
-    /// Đếm cả những chỗ không còn nằm trong `changes`.
+    /// Counts the differences no longer in `changes` too.
     pub count: usize,
-    /// Hai bản để đặt cạnh nhau, đã xuống dòng và thụt lề như nhau.
+    /// The two texts to put side by side, wrapped and indented the same way.
     pub left: String,
     pub right: String,
-    /// Bản phải đã được xếp lại cho giống thứ tự của bản trái.
+    /// The right side was reordered to follow the left.
     pub rearranged: bool,
-    /// Những đoạn dòng không so, tính cả hai đầu.
+    /// Line ranges not compared, ends included.
     pub left_skipped: Vec<(usize, usize)>,
     pub right_skipped: Vec<(usize, usize)>,
-    /// Những đường dẫn bỏ qua không đọc được.
+    /// Ignore paths that could not be read.
     pub unread: Vec<String>,
-    /// Vì sao không so theo dữ liệu được dù cả hai là JSON.
+    /// Why the two could not be compared by data although both are JSON.
     pub problem: Option<String>,
 }
 
-/// Đường dẫn bỏ qua viết đúng chưa.
+/// Whether an ignore path is written correctly.
 pub fn check(ignored: &str) -> Result<(), String> {
     path::read(ignored).map(drop)
 }
 
-/// Quá `limit` thì chuyển sang so theo dòng, và việc đó cũng có hạn chừng ấy.
+/// Past `limit`, switch to comparing by line, which gets the same time limit.
 pub fn texts(left: &str, right: &str, rules: &Rules, limit: Duration) -> Diff {
     let patterns = Patterns::new(&rules.ignored);
     let unread = patterns.unread.clone();
@@ -125,15 +125,17 @@ pub fn texts(left: &str, right: &str, rules: &Rules, limit: Duration) -> Diff {
 
 fn explain(why: Stopped) -> &'static str {
     match why {
-        Stopped::TooLong => "hai bản quá lớn để so theo dữ liệu nên đang so theo dòng",
-        Stopped::TooDeep => "JSON này lồng nhau quá sâu nên đang so theo dòng",
+        Stopped::TooLong => {
+            "both sides are too large to compare as data, so they are compared by line"
+        }
+        Stopped::TooDeep => "this JSON is nested too deeply, so it is compared by line",
         Stopped::TooBig | Stopped::Broken => {
-            "app gặp lỗi khi so theo dữ liệu nên đang so theo dòng"
+            "comparing as data failed inside the app, so it is compared by line"
         }
     }
 }
 
-/// `None` khi một trong hai bên không phải là đúng một giá trị JSON.
+/// `None` when either side is not exactly one JSON value.
 fn structured(left: &str, right: &str, rules: &Rules, patterns: &Patterns) -> Option<Diff> {
     let (left, right) = (json::parse(left).ok()?, json::parse(right).ok()?);
     let left = Item::root(&left, rules, patterns);

@@ -1,14 +1,14 @@
-//! Các khóa có thật trong một nội dung, để gợi ý khi người dùng viết biểu thức lọc.
+//! The keys that actually exist in a content, to suggest them while the user writes a filter.
 
 use std::collections::BTreeMap;
 
 use crate::json::{self, Node, Value};
 
-/// Đường dẫn tới tên các khóa ở đó. `/items/*` là mọi phần tử của danh sách `items`; `~` và `/` trong
-/// tên được viết thành `~0` và `~1`.
+/// Path to the key names found there. `/items/*` is every element of the list `items`; `~` and `/` inside
+/// names are written `~0` and `~1`.
 pub type Shape = BTreeMap<String, Vec<String>>;
 
-/// Danh sách dài thì các phần tử đầu đã đủ nói lên dáng của nó.
+/// In a long list the first elements already show its shape.
 const SAMPLE: usize = 200;
 const MOST_NAMES: usize = 5000;
 

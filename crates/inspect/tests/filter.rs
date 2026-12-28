@@ -47,7 +47,7 @@ fn conditions_compare_numbers_and_text() {
 fn results_know_where_they_came_from() {
     let found = jsonpath::filter(BOOKS, "$.items[*].title", LIMIT).unwrap();
     let Some(Origins::List(places)) = found.origins else {
-        panic!("phải là danh sách");
+        panic!("it must be a list");
     };
     assert!(BOOKS[places[1]..].starts_with("\"Tắt đèn\""));
     let found = jsonpath::filter(BOOKS, "$.total", LIMIT).unwrap();
@@ -106,14 +106,14 @@ fn a_wrong_program_says_where() {
         at: Some(at),
         message: message.into(),
     };
-    assert_eq!(fails(".items["), at(7, "thiếu dấu ] ở đây"));
-    assert_eq!(fails(".items | têm"), at(10, "không hiểu ký tự này"));
+    assert_eq!(fails(".items["), at(7, "a ] is missing here"));
+    assert_eq!(fails(".items | têm"), at(10, "unexpected character"));
     assert_eq!(
         fails(".items | tem(1)"),
-        at(9, "jq không có hàm tem với số tham số này")
+        at(9, "jq has no function tem with this number of arguments")
     );
     assert_eq!(fails(".a |").at, Some(4));
-    assert!(fails(".total | .[0]").message.starts_with("jq báo: "));
+    assert!(fails(".total | .[0]").message.starts_with("jq says: "));
 }
 
 #[test]
@@ -137,8 +137,8 @@ fn endless_programs_are_stopped() {
     ] {
         let start = Instant::now();
         let error = jq::filter("{}", program, limit).unwrap_err();
-        assert!(error.message.contains("dừng"), "{program}: {error:?}");
-        // Bung một stack đầy tốn hơn một giây ở bản debug, máy bận thì lâu hơn nhiều.
+        assert!(error.message.contains("stopped"), "{program}: {error:?}");
+        // Unwinding a full stack takes over a second in a debug build, much longer on a busy machine.
         assert!(start.elapsed() < Duration::from_secs(30), "{program}");
     }
 }
@@ -166,7 +166,7 @@ fn values_that_only_grow_are_stopped() {
     ] {
         let start = Instant::now();
         let error = jq::filter("{}", program, LIMIT).unwrap_err();
-        assert!(error.message.contains("dừng"), "{program}: {error:?}");
+        assert!(error.message.contains("stopped"), "{program}: {error:?}");
         assert!(start.elapsed() < Duration::from_secs(30), "{program}");
     }
 }
@@ -198,7 +198,7 @@ fn an_error_does_not_repeat_the_whole_response() {
     let text = format!("[{}1]", "{\"tên\":\"Dế Mèn\"},".repeat(1000));
     let message = jq::filter(&text, ".foo", LIMIT).unwrap_err().message;
     assert!(message.chars().count() < 300, "{message}");
-    assert!(message.starts_with("jq báo: cannot index [{\"tên\":\"Dế Mèn\"}"));
+    assert!(message.starts_with("jq says: cannot index [{\"tên\":\"Dế Mèn\"}"));
     assert!(
         message.contains('…') && message.ends_with("with \"foo\""),
         "{message}"
@@ -208,7 +208,7 @@ fn an_error_does_not_repeat_the_whole_response() {
 #[test]
 fn values_nested_too_deep_are_refused() {
     let text = "[".repeat(2_000_000) + &"]".repeat(2_000_000);
-    let message = "nội dung này lồng nhau quá sâu nên không lọc được";
+    let message = "this content is nested too deeply to be filtered";
     assert_eq!(jq::filter(&text, ".", LIMIT).unwrap_err().message, message);
     let error = jsonpath::filter(&text, "$", LIMIT).unwrap_err();
     assert_eq!(error.message, message);
@@ -227,7 +227,7 @@ fn many_values_in_a_row_are_filtered_one_by_one() {
 fn a_path_that_costs_too_much_is_stopped() {
     let text = format!("[{}1]", "[1,2,3],".repeat(20_000));
     let error = jsonpath::filter(&text, "$..[?$..[?@ > 5]]", Duration::from_millis(300));
-    assert!(error.unwrap_err().message.contains("dừng"));
+    assert!(error.unwrap_err().message.contains("stopped"));
 }
 
 #[test]

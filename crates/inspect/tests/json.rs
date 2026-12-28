@@ -100,21 +100,21 @@ fn formatting_twice_changes_nothing() {
 fn problems_point_at_the_place() {
     assert_eq!(
         problem("{\n  \"é\": 1\n  \"b\": 2\n}"),
-        (3, 3, "thiếu dấu phẩy".into())
+        (3, 3, "missing comma".into())
     );
-    assert_eq!(problem("{\"é\" 1}"), (1, 6, "thiếu dấu hai chấm".into()));
-    assert_eq!(problem("[1, 2"), (1, 1, "dấu [ này chưa được đóng".into()));
+    assert_eq!(problem("{\"é\" 1}"), (1, 6, "missing colon".into()));
+    assert_eq!(problem("[1, 2"), (1, 1, "this [ is never closed".into()));
     assert_eq!(
         problem("[1}"),
-        (1, 3, "cần ] để đóng dấu [ ở dòng 1".into())
+        (1, 3, "] is expected to close the [ on line 1".into())
     );
-    assert_eq!(problem("1]"), (1, 2, "dư dấu ]".into()));
+    assert_eq!(problem("1]"), (1, 2, "unexpected ]".into()));
     assert_eq!(
         problem("[\"abc\n]"),
-        (1, 2, "chuỗi này chưa được đóng".into())
+        (1, 2, "this string is never closed".into())
     );
-    assert_eq!(problem("[1,,2]"), (1, 4, "thiếu giá trị".into()));
-    assert_eq!(problem("{\"a\":}"), (1, 6, "thiếu giá trị".into()));
+    assert_eq!(problem("[1,,2]"), (1, 4, "missing value".into()));
+    assert_eq!(problem("{\"a\":}"), (1, 6, "missing value".into()));
 }
 
 #[test]

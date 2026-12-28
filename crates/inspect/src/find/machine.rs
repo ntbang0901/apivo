@@ -3,24 +3,24 @@ use super::{
     program::{Op, Program},
 };
 
-/// Số bước cho mỗi đoạn chữ, vì mẫu kiểu `(a+)+\1$` tăng gấp đôi sau mỗi ký tự và không bao giờ xong.
+/// Steps per piece of text, because patterns like `(a+)+\1$` double with each character and never finish.
 const BASE_STEPS: usize = 1_000_000;
 const STEPS_PER_BYTE: usize = 20;
-/// Quá số bước này mà chưa ra thì bắt đầu ghi nhớ những chỗ đã thử. Mẫu bình thường xong sớm hơn
-/// nhiều nên không phải trả giá cho việc ghi nhớ.
+/// Past this many steps without a result, start remembering the places already tried. Ordinary patterns finish
+/// much sooner and pay nothing for the memory.
 const EASY_STEPS: usize = 10_000;
 const EASY_PER_BYTE: usize = 8;
-/// Bảng ghi nhớ lớn nhất, tính theo bit: 8 MB.
+/// The largest memo table, in bits: 8 MB.
 const MOST_NOTED: usize = 64_000_000;
-/// Mỗi chỗ quay lại tốn 24 byte, nên giới hạn này là khoảng 50 MB.
+/// Each backtrack point takes 24 bytes, so this limit is about 50 MB.
 const MOST_WAYS: usize = 2_000_000;
 
 const NOWHERE: usize = usize::MAX;
 
 enum Way {
-    /// Thử tiếp từ bước này, ở vị trí này.
+    /// Try again from this step at this position.
     Try(usize, usize),
-    /// Trả ô nhớ về giá trị cũ khi quay lại.
+    /// Restore a memory slot to its old value when backtracking.
     Restore(usize, usize),
 }
 
@@ -33,8 +33,8 @@ pub(super) struct Machine<'a> {
     tried: Option<Tried>,
 }
 
-/// Những cặp (bước, vị trí) đã đi qua mà không ra kết quả. Tới lại đó thì cũng không ra, nên mỗi cặp chỉ
-/// phải thử một lần và mẫu nào cũng xong trong thời gian tỉ lệ với độ dài chữ.
+/// The (step, position) pairs visited without a result. Getting there again gives nothing either, so each pair
+/// is tried once and every pattern finishes in time proportional to the text length.
 struct Tried {
     bits: Vec<u64>,
     width: usize,
@@ -44,7 +44,7 @@ impl Tried {
     fn new(program: &Program, text: &str) -> Option<Self> {
         let width = text.len() + 1;
         let size = program.ops.len().checked_mul(width)?;
-        // Kết quả của `\1` còn tùy nhóm 1 đã khớp chữ gì, nên không ghi nhớ được.
+        // The result of `\1` depends on what group 1 matched, so it cannot be memoized.
         let is_plain = !program.ops.iter().any(|op| matches!(op, Op::Same(_)));
         (is_plain && size <= MOST_NOTED).then(|| Self {
             bits: vec![0; size.div_ceil(64)],
@@ -52,7 +52,7 @@ impl Tried {
         })
     }
 
-    /// `false` nếu đã từng tới đây.
+    /// `false` if this was visited before.
     fn note(&mut self, op: usize, at: usize) -> bool {
         let index = op * self.width + at;
         let bit = 1 << (index % 64);
@@ -74,7 +74,7 @@ impl<'a> Machine<'a> {
         }
     }
 
-    /// Chỗ khớp đầu tiên bắt đầu từ `from` trở đi.
+    /// The first match starting at `from` or later.
     pub fn next(&mut self, from: usize) -> Result<Option<Found>, TooHard> {
         let left = self.steps;
         let easy = EASY_STEPS + (self.text.len() - from.min(self.text.len())) * EASY_PER_BYTE;
@@ -89,7 +89,7 @@ impl<'a> Machine<'a> {
         }
         self.tried = Tried::new(self.program, self.text);
         self.steps = match &self.tried {
-            // Mỗi cặp dẫn tới nhiều nhất hai cặp khác, nên thử hết cũng không quá chừng này bước.
+            // Each pair leads to at most two others, so trying everything takes no more steps than this.
             Some(tried) => tried.bits.len() * 64 * 3,
             None => left,
         };
@@ -128,9 +128,9 @@ impl<'a> Machine<'a> {
         (start != NOWHERE && end != NOWHERE).then_some(start..end)
     }
 
-    /// Trả về chỗ kết thúc nếu khớp.
+    /// Returns where it ends if it matches.
     fn run(&mut self, op: usize, at: usize) -> Result<Option<usize>, TooHard> {
-        // Phần nhìn trước chạy lồng bên trong, nên chỉ được đụng tới những cách của chính nó.
+        // A lookahead runs nested inside, so it may only touch its own alternatives.
         let floor = self.ways.len();
         let (mut op, mut at) = (op, at);
         loop {
@@ -234,7 +234,7 @@ impl<'a> Machine<'a> {
         let near = |c: Option<char>| c.is_some_and(super::is_word);
         let before = near(self.text[..at].chars().next_back());
         let after = near(self.text[at..].chars().next());
-        // Khác `is_edge`: ở đây một bên phải là chữ thuộc từ.
+        // Unlike `is_edge`: here one side has to be a word character.
         is_edge(self.text, at) && (before || after)
     }
 }

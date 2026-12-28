@@ -8,11 +8,11 @@ use super::{
 };
 use crate::{guard::tick, json::Value};
 
-/// Đi xuống hai cây cùng lúc và ghi lại chỗ khác nhau.
+/// Walks down both trees together and records the differences.
 pub(super) struct Walk<'a, 'r> {
     rules: &'r Rules,
     path: Vec<Step<'a>>,
-    /// Kèm phần tử hai bên, để sau này biết nó nằm ở dòng nào.
+    /// With the elements of both sides, to find their lines later.
     found: Vec<(Change, Option<usize>, Option<usize>)>,
     count: usize,
     rearranged: bool,
@@ -29,7 +29,7 @@ impl<'a, 'r> Walk<'a, 'r> {
         }
     }
 
-    /// Bản phải được xếp lại theo bản trái ở những chỗ mà thứ tự không quan trọng.
+    /// The right side is reordered to follow the left where order does not matter.
     pub fn compare(&mut self, left: &Item<'a>, right: &mut Item<'a>) {
         tick();
         if left.is_ignored || right.is_ignored || left.node.raw == right.node.raw {
@@ -45,7 +45,7 @@ impl<'a, 'r> Walk<'a, 'r> {
     }
 
     fn is_hidden(&self, left: &Item<'_>, right: &Item<'_>) -> bool {
-        // Số bị che thì thành chữ, nên số bên này vẫn khớp được với chữ bên kia.
+        // A masked number becomes text, so a number on one side still matches the text on the other.
         fn written<'n>(item: &'n Item<'_>) -> Option<&'n str> {
             match &item.node.value {
                 Value::Text(text) => Some(text),
@@ -185,7 +185,7 @@ impl<'a, 'r> Walk<'a, 'r> {
     }
 }
 
-/// Đưa các phần tử con về thứ tự này, phần không được nhắc tới xếp cuối. `true` khi có gì đổi chỗ.
+/// Puts the children in this order, unmentioned ones last. `true` when anything moved.
 fn rearrange(item: &mut Item<'_>, order: impl Iterator<Item = usize>) -> bool {
     let mut children: Vec<_> = item.children.drain(..).map(Some).collect();
     let mut is_changed = false;

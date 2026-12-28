@@ -6,7 +6,7 @@ use super::{
     print::cut,
 };
 
-/// Mỗi đoạn dòng khác nhau liền nhau là một chỗ khác nhau.
+/// Each run of consecutive differing lines is one difference.
 pub(super) fn compare(left: &str, right: &str, hidden: &str, limit: Duration) -> Diff {
     let (own, other): (Vec<_>, Vec<_>) = (left.lines().collect(), right.lines().collect());
     let mut diff = Diff {
@@ -47,7 +47,7 @@ pub(super) fn compare(left: &str, right: &str, hidden: &str, limit: Duration) ->
     diff
 }
 
-/// Hai chữ giống nhau nếu coi mỗi chỗ bị che là một đoạn bất kỳ.
+/// Two texts are equal if every masked place counts as any run of text.
 pub(super) fn matches_hidden(left: &str, right: &str, hidden: &str) -> bool {
     !hidden.is_empty() && (fits(left, right, hidden) || fits(right, left, hidden))
 }

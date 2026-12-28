@@ -1,6 +1,6 @@
 use std::fmt::Write;
 
-/// Một bước đi xuống trong JSON.
+/// One step down into JSON.
 #[derive(Clone, Copy, Debug)]
 pub(super) enum Step<'a> {
     Name(&'a str),
@@ -12,7 +12,7 @@ pub(super) enum Part {
     Name(String),
     Index(usize),
     Any,
-    /// `..`: đi qua bao nhiêu bước cũng được.
+    /// `..`: any number of steps.
     Deep,
 }
 
@@ -27,14 +27,14 @@ impl Part {
     }
 }
 
-/// Mọi đường dẫn bỏ qua trong body.
+/// Every ignore path in the body.
 #[derive(Debug, Default)]
 pub(super) struct Patterns {
     list: Vec<Vec<Part>>,
     pub unread: Vec<String>,
 }
 
-/// Đang khớp tới phần nào của những đường dẫn nào.
+/// How far into which paths the match has got.
 pub(super) type State = Vec<(usize, usize)>;
 
 impl Patterns {
@@ -58,7 +58,7 @@ impl Patterns {
         self.list.iter().any(Vec::is_empty)
     }
 
-    /// Trạng thái sau một bước nữa, và chỗ vừa tới có bị bỏ qua không.
+    /// The state after one more step, and whether the place reached is ignored.
     pub fn step(&self, state: &State, step: Step<'_>) -> (State, bool) {
         let mut next = State::new();
         let mut is_ignored = false;
@@ -82,7 +82,7 @@ impl Patterns {
     }
 }
 
-/// `None` khi dòng này trống hoặc không nói về body.
+/// `None` when the line is empty or not about the body.
 pub(super) fn read(text: &str) -> Result<Option<Vec<Part>>, String> {
     let text = text.trim();
     if text.is_empty() || text == super::answer::STATUS || super::answer::header_in(text).is_some()
@@ -90,7 +90,7 @@ pub(super) fn read(text: &str) -> Result<Option<Vec<Part>>, String> {
         return Ok(None);
     }
     let Some(mut rest) = text.strip_prefix('$') else {
-        return Err("đường dẫn phải bắt đầu bằng $, ví dụ $.items[*].id".into());
+        return Err("a path must start with $, for example $.items[*].id".into());
     };
     let mut parts = vec![];
     while !rest.is_empty() {
@@ -106,7 +106,7 @@ pub(super) fn read(text: &str) -> Result<Option<Vec<Part>>, String> {
             continue;
         }
         let Some(after) = rest.strip_prefix('[') else {
-            return Err(format!("không hiểu đường dẫn từ “{rest}”"));
+            return Err(format!("could not understand the path from “{rest}”"));
         };
         rest = bracket(after, &mut parts)?;
     }
@@ -121,19 +121,21 @@ fn name<'a>(rest: &'a str, parts: &mut Vec<Part>) -> Result<&'a str, String> {
     let end = rest.find(['.', '[']).unwrap_or(rest.len());
     let (name, after) = rest.split_at(end);
     if name.is_empty() {
-        return Err("đường dẫn thiếu tên sau dấu chấm".into());
+        return Err("the path has no name after a dot".into());
     }
-    // Rộng hơn chuẩn: `$.x-id` không thể hiểu thành thứ gì khác.
+    // Looser than the standard: `$.x-id` cannot mean anything else.
     let is_plain = |char: char| is_word(char) || matches!(char, '-' | '$' | '@');
     if !name.chars().all(is_plain) {
-        return Err(format!("tên “{name}” phải viết trong ngoặc: ['{name}']"));
+        return Err(format!(
+            "the name “{name}” must be written in brackets: ['{name}']"
+        ));
     }
     parts.push(Part::Name(name.to_owned()));
     Ok(after)
 }
 
 fn bracket<'a>(rest: &'a str, parts: &mut Vec<Part>) -> Result<&'a str, String> {
-    const UNCLOSED: &str = "đường dẫn thiếu dấu ]";
+    const UNCLOSED: &str = "the path is missing a ]";
     let rest = rest.trim_start();
     if let Some(quote) = rest
         .chars()
@@ -159,14 +161,16 @@ fn bracket<'a>(rest: &'a str, parts: &mut Vec<Part>) -> Result<&'a str, String> 
                 name.push(char);
             }
         }
-        return Err("đường dẫn thiếu dấu nháy đóng".into());
+        return Err("the path is missing a closing quote".into());
     }
     let (inside, after) = rest.split_once(']').ok_or(UNCLOSED)?;
     parts.push(match inside.trim() {
         "*" => Part::Any,
-        index => Part::Index(index.parse().map_err(|_| {
-            format!("trong ngoặc vuông chỉ dùng được *, số thứ tự hoặc 'tên', không dùng “{index}”")
-        })?),
+        index => {
+            Part::Index(index.parse().map_err(|_| {
+                format!("brackets only take *, an index or a 'name', not “{index}”")
+            })?)
+        }
     });
     Ok(after)
 }
@@ -175,7 +179,7 @@ fn is_word(char: char) -> bool {
     char.is_alphanumeric() || char == '_'
 }
 
-/// Đường dẫn đầy đủ, và đường dẫn chung cho mọi phần tử của các mảng trên đường đi.
+/// The full path, and the path that covers every element of the arrays along the way.
 pub(super) fn write(steps: &[Step<'_>]) -> (String, String) {
     let (mut exact, mut general) = (String::from("$"), String::from("$"));
     for step in steps {

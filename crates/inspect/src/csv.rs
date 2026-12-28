@@ -1,20 +1,20 @@
-//! Đọc CSV và các dạng cùng họ, ngăn cách bằng dấu phẩy, chấm phẩy, Tab hoặc gạch đứng.
+//! Reads CSV and its relatives, separated by commas, semicolons, tabs or pipes.
 
 use std::ops::Range;
 
-/// Một ô, tính bằng byte trong bản gốc và không kèm dấu nháy bao ngoài.
+/// One cell, as byte positions in the source, without the surrounding quotes.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Field {
     pub range: Range<usize>,
-    /// Có dấu nháy viết đôi bên trong.
+    /// Contains doubled quotes.
     pub escaped: bool,
 }
 
 const SEPARATORS: [u8; 4] = [b',', b';', b'\t', b'|'];
-/// Đủ để đoán dấu ngăn cách mà không phải đọc hết file.
+/// Enough to guess the delimiter without reading the whole file.
 const SAMPLE: usize = 20;
 
-/// Dấu ngăn cách cho số cột nhiều nhất và đều nhất ở những dòng đầu.
+/// The delimiter giving the most and steadiest columns in the first rows.
 pub fn separator(text: &str) -> u8 {
     let score = |separator: &u8| {
         let widths: Vec<usize> = rows(text, *separator)
@@ -25,12 +25,12 @@ pub fn separator(text: &str) -> u8 {
         let same = widths.iter().filter(|width| **width == first).count();
         if first > 1 { same * 1000 + first } else { 0 }
     };
-    // Bằng điểm thì dấu đứng trước thắng.
+    // On a tie, the earlier delimiter wins.
     let best = SEPARATORS.iter().rev().max_by_key(|one| score(one));
     best.copied().unwrap_or(b',')
 }
 
-/// Mọi dòng, bỏ dòng trống. Dấu nháy đặt sai chỗ được đọc như chữ thường.
+/// Every row, skipping blank lines. A misplaced quote is read as an ordinary character.
 pub fn rows(text: &str, separator: u8) -> impl Iterator<Item = Vec<Field>> + '_ {
     let bytes = text.as_bytes();
     let mut at = 0;

@@ -2,7 +2,7 @@ use std::{borrow::Cow, ops::Range};
 
 use super::Found;
 
-/// Những khác biệt được giữ lại khi so hai đoạn chữ.
+/// The differences kept when comparing two texts.
 #[derive(Clone, Copy, Debug)]
 pub(super) struct Fold {
     pub case: bool,
@@ -10,13 +10,13 @@ pub(super) struct Fold {
 }
 
 impl Fold {
-    /// Đưa chữ về dạng dùng để so.
+    /// Turns text into the form used for comparing.
     pub fn apply(self, text: &str) -> Cow<'_, str> {
         if self.case && (text.is_ascii() || (self.marks && !text.contains(is_mark))) {
             return Cow::Borrowed(text);
         }
         if text.is_ascii() {
-            // Phần lớn chữ trong request là ASCII viết thường sẵn, khỏi chép lại.
+            // Most text in a request is already lowercase ASCII, no need to copy it.
             return if text.bytes().any(|byte| byte.is_ascii_uppercase()) {
                 Cow::Owned(text.to_ascii_lowercase())
             } else {
@@ -41,7 +41,7 @@ impl Fold {
             push(c.to_ascii_lowercase());
         } else {
             for c in c.to_lowercase() {
-                // "İ" viết thường thành "i" kèm một dấu rời.
+                // "İ" lowercases to "i" followed by a combining mark.
                 if self.marks || !is_mark(c) {
                     push(bare(c));
                 }
@@ -50,8 +50,8 @@ impl Fold {
     }
 }
 
-/// Từng ký tự kèm vị trí của nó. Chữ cái và dấu rời theo sau được ghép làm một, để "sách" gõ kiểu nào
-/// cũng là một chữ.
+/// Each character with its position. A letter and the combining marks after it are joined, so "sách" typed
+/// either way is the same word.
 pub(super) fn letters(text: &str) -> impl Iterator<Item = (usize, char)> {
     let mut chars = text.char_indices().peekable();
     std::iter::from_fn(move || {
@@ -64,7 +64,7 @@ pub(super) fn letters(text: &str) -> impl Iterator<Item = (usize, char)> {
     })
 }
 
-/// Mỗi dòng một nguyên âm: không dấu, rồi theo thứ tự của `TONES`.
+/// One vowel per line: without a mark, then in the order of `TONES`.
 const VOWELS: [&str; 12] = [
     "aàáảãạ",
     "ăằắẳẵặ",
@@ -80,14 +80,14 @@ const VOWELS: [&str; 12] = [
     "yỳýỷỹỵ",
 ];
 const TONES: [char; 5] = ['\u{300}', '\u{301}', '\u{309}', '\u{303}', '\u{323}'];
-/// Dấu đổi nguyên âm này thành nguyên âm khác.
+/// Marks that turn one vowel into another.
 const SHAPES: [(char, &str); 3] = [
     ('\u{302}', "aâeêoô"),
     ('\u{306}', "aă"),
     ('\u{31b}', "oơuư"),
 ];
 
-/// Chữ cái sau khi nhận thêm một dấu rời, nếu tiếng Việt có chữ đó.
+/// The letter after receiving one more combining mark, if Vietnamese has that letter.
 fn joined(c: char, mark: char) -> Option<char> {
     if !is_mark(mark) {
         return None;
@@ -113,7 +113,7 @@ fn joined(c: char, mark: char) -> Option<char> {
     }
 }
 
-/// Dấu rời đứng sau chữ cái, cách viết mà một số bộ gõ và macOS dùng.
+/// Combining marks after a letter, the form some input methods and macOS use.
 fn is_mark(c: char) -> bool {
     ('\u{300}'..='\u{36f}').contains(&c)
 }
@@ -147,9 +147,9 @@ fn without_mark(c: char) -> char {
     }
 }
 
-/// Bản đồ từ chữ đã gấp về chữ gốc. Chỉ dựng khi có chỗ khớp.
+/// The map from folded text back to the original. Only built when there is a match.
 pub(super) struct Folded {
-    /// Với mỗi ký tự gốc còn lại sau khi gấp: vị trí trong chữ đã gấp và trong chữ gốc.
+    /// For each original character left after folding: its position in the folded and original text.
     chars: Vec<(usize, usize)>,
     len: usize,
 }
@@ -199,7 +199,7 @@ impl Folded {
         if range.is_empty() {
             return start..start;
         }
-        // Dấu rời đứng sau chữ cuối cùng thuộc về chữ đó.
+        // Combining marks after the last character belong to it.
         start..origin(holding(range.end - 1))
     }
 }

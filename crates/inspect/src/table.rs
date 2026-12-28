@@ -1,4 +1,4 @@
-//! Nội dung có dạng bảng: JSON là danh sách các object, hoặc CSV.
+//! Table-shaped content: JSON that is a list of objects, or CSV.
 
 use std::{borrow::Cow, cmp::Ordering, sync::Arc};
 
@@ -7,12 +7,12 @@ use crate::{
     json::{self, Node, Value},
 };
 
-/// Bảng nhớ vị trí của từng ô trong bản gốc thay vì chép chữ ra.
+/// The table remembers where each cell sits in the source instead of copying the text.
 #[derive(Clone, Debug)]
 pub struct Table {
     text: Arc<str>,
     pub columns: Vec<String>,
-    /// Hết dòng này tới dòng khác.
+    /// Row after row.
     cells: Vec<Cell>,
 }
 
@@ -23,36 +23,36 @@ struct Cell {
     form: Form,
 }
 
-/// Cách đoạn chữ của ô được viết trong bản gốc.
+/// How the text of a cell is written in the source.
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Form {
     Missing,
-    /// Số, `true`, `false`, `null` trong JSON.
+    /// A JSON number, `true`, `false` or `null`.
     Word,
-    /// Object hoặc danh sách trong JSON.
+    /// A JSON object or array.
     Nested,
-    /// Chuỗi JSON, còn dấu nháy.
+    /// A JSON string, still quoted.
     Quoted,
-    /// Ô CSV.
+    /// A CSV cell.
     Plain,
-    /// Ô CSV có dấu nháy viết đôi.
+    /// A CSV cell with doubled quotes.
     Doubled,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CellKind {
-    /// Dòng này không có trường đó.
+    /// This row does not have the field.
     Missing,
     Word,
     Text,
     Nested,
 }
 
-/// Nhiều hơn mức này thì mỗi khóa là một dữ liệu chứ không phải là một cột.
+/// Beyond this many, the keys are data rather than columns.
 const MOST_COLUMNS: usize = 500;
 const MOST_CELLS: usize = 40_000_000;
 
-/// Các dòng của bảng: gốc là danh sách object, hoặc là object chứa đúng một danh sách như vậy.
+/// The rows of the table: the root is a list of objects, or an object holding exactly one such list.
 fn rows_in<'n, 'a>(root: &'n Node<'a>) -> Option<&'n [Node<'a>]> {
     let rows = |node: &'n Node<'a>| match &node.value {
         Value::List(items) if !items.is_empty() => items
@@ -71,7 +71,7 @@ fn rows_in<'n, 'a>(root: &'n Node<'a>) -> Option<&'n [Node<'a>]> {
 }
 
 impl Table {
-    /// `None` khi nội dung không có dạng bảng.
+    /// `None` when the content is not table-shaped.
     pub fn from_json(text: Arc<str>) -> Option<Self> {
         let root = json::parse(&text).ok()?;
         let rows = rows_in(&root)?;
@@ -126,7 +126,7 @@ impl Table {
         })
     }
 
-    /// Dòng đầu là tên các cột. Cột dư ra ở những dòng sau có tên trống.
+    /// The first row names the columns. Extra columns in later rows have empty names.
     pub fn from_csv(text: Arc<str>) -> Option<Self> {
         if text.len() > u32::MAX as usize {
             return None;
@@ -192,7 +192,7 @@ impl Table {
         (kind, read(&self.text, cell))
     }
 
-    /// Số thứ tự của các dòng có chứa `filter`, xếp theo cột đã chọn. Ô trống luôn đứng cuối.
+    /// Indexes of the rows containing `filter`, sorted by the chosen column. Empty cells always go last.
     pub fn order(&self, sort: Option<(usize, bool)>, filter: &str) -> Vec<u32> {
         let wanted = filter.trim().to_lowercase();
         let matches = |row: &u32| {
@@ -225,7 +225,7 @@ impl Table {
         if is_empty || (kind == CellKind::Word && text == "null") {
             return Key::Empty;
         }
-        // Chuỗi "10" trong JSON là chữ, còn trong CSV thì mọi thứ đều viết như nhau.
+        // The string "10" in JSON is text, while in CSV everything is written alike.
         let is_number = self.at(row, column).form != Form::Quoted;
         match text.parse::<f64>() {
             Ok(number) if is_number && number.is_finite() => Key::Number(number),
@@ -243,7 +243,7 @@ fn read<'a>(text: &'a str, cell: &Cell) -> Cow<'a, str> {
     }
 }
 
-/// Số đứng trước chữ, trống đứng cuối.
+/// Numbers come before text, empty goes last.
 enum Key {
     Number(f64),
     Text(String),

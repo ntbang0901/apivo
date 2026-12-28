@@ -2,14 +2,14 @@ use std::time::Duration;
 
 use super::{ChangeKind, Diff, Form, Rules, lines::matches_hidden, texts};
 
-/// Viết trong danh sách bỏ qua để không so mã trạng thái.
+/// Written in the ignore list to skip the status code.
 pub(super) const STATUS: &str = "status";
 
 pub(super) fn header_in(ignored: &str) -> Option<&str> {
     ignored.trim().strip_prefix("header:").map(str::trim)
 }
 
-/// Header đổi theo từng lần gửi, hoặc đi theo thứ khác đã được so rồi.
+/// Headers that change on every send, or follow something already compared.
 const FLEETING: [&str; 25] = [
     "age",
     "alt-svc",
@@ -38,7 +38,7 @@ const FLEETING: [&str; 25] = [
     "x-runtime",
 ];
 
-/// Một response để đem đi so.
+/// One response to compare.
 #[derive(Clone, Debug)]
 pub struct Answer<'a> {
     pub status: u16,
@@ -50,7 +50,7 @@ pub struct Answer<'a> {
 pub enum Body<'a> {
     Text(&'a str),
     Bytes(&'a [u8]),
-    /// Từng có nhưng không còn giữ.
+    /// There was one but it is no longer kept.
     Missing,
 }
 
@@ -60,17 +60,17 @@ pub struct HeaderChange {
     pub kind: ChangeKind,
     pub left: Option<String>,
     pub right: Option<String>,
-    /// Có khác nhưng không tính.
+    /// Differs but does not count.
     pub ignored: bool,
 }
 
-/// Mọi chỗ khác nhau giữa hai response.
+/// Every difference between two responses.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Answers {
     pub status_changed: bool,
     pub headers: Vec<HeaderChange>,
     pub body: Diff,
-    /// Tổng số chỗ khác, trừ những chỗ bỏ qua.
+    /// Total number of differences, not counting ignored ones.
     pub count: usize,
 }
 
@@ -142,7 +142,7 @@ fn headers(
         .collect()
 }
 
-/// Header lặp lại thì gộp thành một, theo đúng thứ tự nhận được.
+/// Repeated headers are merged into one, in the order received.
 fn joined(headers: &[(String, String)]) -> Vec<(String, String)> {
     let mut found: Vec<(String, String)> = vec![];
     for (name, value) in headers {

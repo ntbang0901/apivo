@@ -7,11 +7,11 @@ use crate::{
     json::{Node, Value},
 };
 
-/// Bản đã xuống dòng của một cây.
+/// The wrapped text of one tree.
 #[derive(Default)]
 pub(super) struct Shown {
     pub text: String,
-    /// Dòng của từng phần tử, tra theo `Item::id`, tính từ 1.
+    /// The line of each element, looked up by `Item::id`, counted from 1.
     pub lines: Vec<usize>,
     pub skipped: Vec<(usize, usize)>,
     line: usize,
@@ -82,7 +82,7 @@ fn quoted(text: &str) -> String {
     serde_json::to_string(text).unwrap_or_default()
 }
 
-/// `\u00e9` và `é` là một chữ nên viết ra như nhau.
+/// `\u00e9` and `é` are one character, so they are written the same.
 fn scalar<'a>(node: &'a Node<'a>) -> Cow<'a, str> {
     if let Value::Text(_) = node.value
         && node.raw.contains('\\')
@@ -95,7 +95,7 @@ fn scalar<'a>(node: &'a Node<'a>) -> Cow<'a, str> {
 
 const SHORT: usize = 200;
 
-/// Giá trị viết liền một dòng, dài quá thì cắt.
+/// A value written on one line, cut when too long.
 pub(super) fn short(node: &Node<'_>) -> String {
     let mut text = String::new();
     compact(node, &mut text);
@@ -110,7 +110,7 @@ pub(super) fn cut(text: &str) -> String {
 }
 
 fn compact(node: &Node<'_>, out: &mut String) {
-    // Một ký tự dài nhất bốn byte, nên tới đây chắc chắn đã dư.
+    // A character is at most four bytes, so by here there is surely more than enough.
     if out.len() > SHORT * 4 {
         return;
     }

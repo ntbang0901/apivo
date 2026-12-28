@@ -1,8 +1,8 @@
-//! Đọc biểu thức chính quy viết theo kiểu JavaScript, là kiểu người dùng đã quen trong script.
+//! Reads regular expressions written the JavaScript way, which users know from scripts.
 
 use super::PatternError;
 
-/// Ngoặc lồng sâu hơn mức này chỉ có thể là mẫu do máy sinh ra để làm treo app.
+/// Parentheses nested deeper than this can only be a pattern generated to hang the app.
 const DEEPEST: usize = 100;
 const MOST_REPEATS: u32 = 1000;
 
@@ -13,7 +13,7 @@ pub(super) enum Node {
     Set(Set),
     Start,
     End,
-    /// `\b` khi là `true`, `\B` khi là `false`.
+    /// `\b` when `true`, `\B` when `false`.
     Edge(bool),
     Group(Option<usize>, Box<Node>),
     All(Vec<Node>),
@@ -49,7 +49,7 @@ pub(super) struct Parser {
     chars: Vec<char>,
     at: usize,
     depth: usize,
-    /// Tên của từng nhóm, theo thứ tự dấu mở ngoặc.
+    /// The name of each group, in the order of the opening parentheses.
     pub names: Vec<Option<String>>,
 }
 
@@ -68,7 +68,7 @@ impl Parser {
     pub fn parse(&mut self) -> Parsed<Node> {
         let node = self.either()?;
         if self.peek().is_some() {
-            return self.fail(self.at, "dư dấu )");
+            return self.fail(self.at, "unmatched )");
         }
         Ok(node)
     }
@@ -126,12 +126,12 @@ impl Parser {
             node,
             Node::Start | Node::End | Node::Edge(_) | Node::Ahead { .. }
         ) {
-            return self.fail(start, "chỗ này không lặp lại được");
+            return self.fail(start, "this cannot be repeated");
         }
         let greedy = !self.eat("?");
         let again = self.at;
         if self.times()?.is_some() {
-            return self.fail(again, "dư dấu lặp");
+            return self.fail(again, "unexpected quantifier");
         }
         Ok(Node::Repeat {
             node: Box::new(node),
@@ -156,8 +156,8 @@ impl Parser {
         Some(value)
     }
 
-    /// `{2}`, `{2,}`, `{2,5}`. Dấu ngoặc nhọn viết kiểu khác là chữ thường, nhờ vậy tìm
-    /// `{{baseUrl}}` không phải thoát.
+    /// `{2}`, `{2,}`, `{2,5}`. Braces written any other way are literal, so searching for
+    /// `{{baseUrl}}` needs no escaping.
     fn count(&mut self) -> Parsed<Option<(u32, Option<u32>)>> {
         let start = self.at;
         self.at += 1;
@@ -172,10 +172,13 @@ impl Parser {
             return Ok(None);
         };
         if max.is_some_and(|max| max < min) {
-            return self.fail(start, "số lần lặp ít nhất đang lớn hơn số lần nhiều nhất");
+            return self.fail(start, "the minimum repeat count is larger than the maximum");
         }
         if min.max(max.unwrap_or(0)) > MOST_REPEATS {
-            return self.fail(start, format!("chỉ lặp được tối đa {MOST_REPEATS} lần"));
+            return self.fail(
+                start,
+                format!("at most {MOST_REPEATS} repetitions are allowed"),
+            );
         }
         Ok(Some((min, max)))
     }
@@ -200,7 +203,7 @@ impl Parser {
             return Ok(Node::All(vec![]));
         };
         if c == '{' && self.count()?.is_some() {
-            return self.fail(start, "trước dấu { chưa có gì để lặp");
+            return self.fail(start, "there is nothing to repeat before {");
         }
         self.at += 1;
         Ok(match c {
@@ -208,7 +211,7 @@ impl Parser {
             '^' => Node::Start,
             '$' => Node::End,
             '*' | '+' | '?' => {
-                return self.fail(start, format!("trước dấu {c} chưa có gì để lặp"));
+                return self.fail(start, format!("there is nothing to repeat before {c}"));
             }
             '(' => self.group(start)?,
             '[' => Node::Set(self.set(start)?),
@@ -219,7 +222,7 @@ impl Parser {
 
     fn group(&mut self, start: usize) -> Parsed<Node> {
         if self.depth == DEEPEST {
-            return self.fail(start, "ngoặc lồng nhau quá sâu");
+            return self.fail(start, "groups are nested too deeply");
         }
         self.depth += 1;
         let mut wanted = None;
@@ -229,12 +232,12 @@ impl Parser {
         } else if self.eat("?!") {
             wanted = Some(false);
         } else if self.eat("?<=") || self.eat("?<!") {
-            return self.fail(start, "chưa hỗ trợ (?<= và (?<!");
+            return self.fail(start, "(?<= and (?<! are not supported");
         } else if !self.eat("?:") {
             let name = if self.eat("?<") || self.eat("?P<") {
                 Some(self.name(start)?)
             } else if self.peek() == Some('?') {
-                return self.fail(start, "chưa hỗ trợ kiểu ngoặc này");
+                return self.fail(start, "this kind of group is not supported");
             } else {
                 None
             };
@@ -243,7 +246,7 @@ impl Parser {
         }
         let node = Box::new(self.either()?);
         if !self.eat(")") {
-            return self.fail(start, "dấu ( này chưa được đóng");
+            return self.fail(start, "this ( is never closed");
         }
         self.depth -= 1;
         Ok(match wanted {
@@ -258,10 +261,13 @@ impl Parser {
         let name: String = rest[..length].iter().collect();
         let is_plain = name.chars().all(|c| c.is_alphanumeric() || c == '_');
         if name.is_empty() || !is_plain {
-            return self.fail(start, "tên nhóm chỉ gồm chữ, số và dấu gạch dưới");
+            return self.fail(
+                start,
+                "a group name may only contain letters, digits and underscores",
+            );
         }
         if self.names.iter().flatten().any(|known| *known == name) {
-            return self.fail(start, format!("đã có nhóm tên {name}"));
+            return self.fail(start, format!("there is already a group named {name}"));
         }
         self.at += length + 1;
         Ok(name)
@@ -283,7 +289,7 @@ impl Parser {
             Some(c @ '1'..='9') => {
                 let group = self.number().unwrap_or(0) as usize;
                 if group > self.names.len() {
-                    return self.fail(start, format!("chưa có nhóm {group} ở trước \\{c}"));
+                    return self.fail(start, format!("there is no group {group} before \\{c}"));
                 }
                 Ok(Node::Same(group))
             }
@@ -309,10 +315,10 @@ impl Parser {
         self.step(item)
     }
 
-    /// Một ký tự viết sau dấu `\`.
+    /// A character written after `\`.
     fn literal(&mut self, start: usize) -> Parsed<char> {
         let Some(c) = self.peek() else {
-            return self.fail(start, "sau dấu \\ phải có một ký tự");
+            return self.fail(start, "a character must follow \\");
         };
         self.at += 1;
         Ok(match c {
@@ -325,7 +331,7 @@ impl Parser {
             'x' => self.code(start, 2)?,
             'u' => self.code(start, 4)?,
             c if c.is_ascii_alphabetic() => {
-                return self.fail(start, format!("chưa hỗ trợ \\{c}"));
+                return self.fail(start, format!("\\{c} is not supported"));
             }
             c => c,
         })
@@ -340,7 +346,10 @@ impl Parser {
                 self.at = end;
                 Ok(c)
             }
-            None => self.fail(start, format!("cần đúng {digits} chữ số hệ 16 ở đây")),
+            None => self.fail(
+                start,
+                format!("exactly {digits} hex digits are expected here"),
+            ),
         }
     }
 
@@ -355,7 +364,7 @@ impl Parser {
             }
             let from = self.at;
             let Some(item) = self.set_item()? else {
-                return self.fail(start, "dấu [ này chưa được đóng");
+                return self.fail(start, "this [ is never closed");
             };
             let is_range = self.peek() == Some('-')
                 && !matches!(self.chars.get(self.at + 1), None | Some(']'));
@@ -369,12 +378,12 @@ impl Parser {
                     set.items.push(Item::Range(low, high));
                 }
                 Some(Item::Range(..)) => {
-                    return self.fail(from, "khoảng ký tự này viết ngược");
+                    return self.fail(from, "this character range is reversed");
                 }
                 Some(other) => {
                     set.items.extend([item, Item::Range('-', '-'), other]);
                 }
-                None => return self.fail(start, "dấu [ này chưa được đóng"),
+                None => return self.fail(start, "this [ is never closed"),
             }
         }
     }

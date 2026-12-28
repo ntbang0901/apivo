@@ -1,5 +1,5 @@
-//! Chạy biểu thức của người dùng mà không để nó chạy mãi. Rust không dừng được một luồng từ bên ngoài,
-//! nên chính việc đang chạy phải gọi [`tick`] đủ thường xuyên.
+//! Runs the user's expression without letting it run forever. Rust cannot stop a thread from outside,
+//! so the running work itself has to call [`tick`] often enough.
 
 use std::{
     cell::Cell,
@@ -8,18 +8,18 @@ use std::{
     time::{Duration, Instant},
 };
 
-/// Đệ quy sâu trong jq dùng nhiều stack. Hệ điều hành chỉ cấp phần thật sự dùng tới.
+/// Deep recursion in jq uses a lot of stack. The system only commits what is really used.
 const STACK: usize = 256 * 1024 * 1024;
-/// Dừng khi còn chừng này, vì tràn stack làm tắt cả app.
+/// Stop with this much left, because a stack overflow takes the whole app down.
 const RESERVE: usize = 32 * 1024 * 1024;
 
-/// Vì sao bị dừng giữa chừng.
+/// Why it was stopped midway.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Stopped {
     TooLong,
     TooDeep,
     TooBig,
-    /// Lỗi trong thư viện đang chạy biểu thức.
+    /// A failure inside the library running the expression.
     Broken,
 }
 
@@ -65,12 +65,12 @@ pub(crate) fn within<T: Send>(
     })
 }
 
-/// Bung khỏi việc đang chạy. Khác với `panic!` ở chỗ không in gì ra.
+/// Breaks out of the running work. Unlike `panic!`, nothing is printed.
 pub(crate) fn stop(why: Stopped) -> ! {
     panic::resume_unwind(Box::new(why))
 }
 
-/// Vừa có thêm một giá trị mới. Một danh sách dài vô tận chiếm hết bộ nhớ trước khi hết giờ.
+/// Another value was produced. An endless list fills memory before the time runs out.
 pub(crate) fn made(most: usize) {
     let made = MADE.get() + 1;
     MADE.set(made);
@@ -89,7 +89,7 @@ pub(crate) fn tick() {
     }
     let count = COUNT.get().wrapping_add(1);
     COUNT.set(count);
-    // Hỏi giờ tốn hơn mọi thứ khác ở đây.
+    // Reading the clock costs more than anything else here.
     if count.is_multiple_of(256) && Instant::now() > deadline {
         stop(Stopped::TooLong);
     }

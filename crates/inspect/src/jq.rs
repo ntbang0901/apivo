@@ -1,4 +1,4 @@
-//! Lọc JSON bằng jq.
+//! Filters JSON with jq.
 
 mod watch;
 
@@ -27,8 +27,8 @@ const MOST_OUTPUT: usize = 128 * 1024 * 1024;
 
 type Data = data::JustLut<Val>;
 
-/// Mỗi kết quả nằm trên một dòng, như khi chạy `jq -c`. Nhiều giá trị nối nhau thì lọc lần lượt từng giá
-/// trị.
+/// Each result is on its own line, as with `jq -c`. Several concatenated values are filtered one by
+/// one.
 pub fn filter(text: &str, program: &str, limit: Duration) -> Result<Filtered, BadExpression> {
     guard::within(limit, || run(text, program))?
 }
@@ -67,7 +67,7 @@ fn run(text: &str, program: &str) -> Result<Filtered, BadExpression> {
     let mut count = 0;
     for input in read::parse_many(text.as_bytes()) {
         let input = input.map_err(|_| {
-            BadExpression::new("nội dung này không phải là JSON nên không lọc được")
+            BadExpression::new("this content is not JSON, so it cannot be filtered")
         })?;
         let ctx = Ctx::<Data>::new(&compiled.lut, Vars::new([]));
         for result in compiled.id.run((ctx, input)) {
@@ -87,7 +87,7 @@ fn run(text: &str, program: &str) -> Result<Filtered, BadExpression> {
     })
 }
 
-/// Một giá trị nhỏ trong bộ nhớ có thể trỏ tới cùng một chỗ rất nhiều lần, nên phải canh trong lúc viết.
+/// A small value in memory may be referenced a great many times, so watch it while writing.
 #[derive(Default)]
 struct Output(String);
 
@@ -103,16 +103,16 @@ impl Write for Output {
 }
 
 fn failure(error: Exn<'_, Val>) -> BadExpression {
-    // Hàm có sẵn của thư viện để đổi lỗi này sẽ tắt cả app khi chương trình gọi `halt`.
+    // The library's own function for converting this error exits the whole app when a program calls `halt`.
     let Ok(error) = error.get_err() else {
-        return BadExpression::new("không dùng được halt ở đây; hãy dùng empty để bỏ kết quả");
+        return BadExpression::new("halt cannot be used here; use empty to drop a result");
     };
     let mut message = Excerpt::default();
     let _ = write!(message, "{error}");
-    BadExpression::new(format!("jq báo: {}", message.finish()))
+    BadExpression::new(format!("jq says: {}", message.finish()))
 }
 
-/// Lời báo của jq chép nguyên cả giá trị gây lỗi, có khi là cả response. Chỉ giữ phần đầu và phần cuối.
+/// jq's message copies the whole offending value, sometimes the whole response. Keep only the start and end.
 #[derive(Default)]
 struct Excerpt {
     head: String,
@@ -148,7 +148,7 @@ impl Write for Excerpt {
     }
 }
 
-/// Để ghép được với chương trình của người dùng, vốn không sống mãi như các hàm có sẵn.
+/// To compose with the user's program, which does not live forever as built-ins do.
 fn shorter<'s>(def: Def<&'static str>) -> Def<&'s str> {
     def
 }
@@ -156,17 +156,17 @@ fn shorter<'s>(def: Def<&'static str>) -> Def<&'s str> {
 fn parse(program: &str) -> Result<Term<&str>, BadExpression> {
     let tokens = Lexer::new(program).lex().map_err(|errors| {
         let Some((expected, rest)) = errors.into_iter().next() else {
-            return BadExpression::new("không đọc được biểu thức này");
+            return BadExpression::new("could not read this expression");
         };
         let message = match expected {
-            lex::Expect::Delim("(") => "thiếu dấu ) ở đây",
-            lex::Expect::Delim("[") => "thiếu dấu ] ở đây",
-            lex::Expect::Delim("{") => "thiếu dấu } ở đây",
-            lex::Expect::Delim(_) => "thiếu dấu nháy đóng ở đây",
-            lex::Expect::Digit => "thiếu chữ số",
-            lex::Expect::Ident => "thiếu tên",
-            lex::Expect::Escape | lex::Expect::Unicode => "viết sai ký tự đặc biệt trong chuỗi",
-            _ => "không hiểu ký tự này",
+            lex::Expect::Delim("(") => "a ) is missing here",
+            lex::Expect::Delim("[") => "a ] is missing here",
+            lex::Expect::Delim("{") => "a } is missing here",
+            lex::Expect::Delim(_) => "a closing quote is missing here",
+            lex::Expect::Digit => "a digit is missing",
+            lex::Expect::Ident => "a name is missing",
+            lex::Expect::Escape | lex::Expect::Unicode => "invalid escape in the string",
+            _ => "unexpected character",
         };
         BadExpression::at(program, offset(program, rest), message)
     })?;
@@ -174,18 +174,18 @@ fn parse(program: &str) -> Result<Term<&str>, BadExpression> {
         .parse(|parser| parser.term())
         .map_err(|errors| {
             let Some((expected, found)) = errors.into_iter().next() else {
-                return BadExpression::new("không đọc được biểu thức này");
+                return BadExpression::new("could not read this expression");
             };
             let at = offset(program, lex::Token::opt_as_str(found, program));
             let message = match expected {
-                parse::Expect::Just(word) => format!("cần có {word} ở đây"),
-                parse::Expect::ElseOrEnd => "cần có else hoặc end ở đây".into(),
+                parse::Expect::Just(word) => format!("{word} is expected here"),
+                parse::Expect::ElseOrEnd => "else or end is expected here".into(),
                 parse::Expect::Key | parse::Expect::Ident | parse::Expect::Var => {
-                    "thiếu tên ở đây".into()
+                    "a name is missing here".into()
                 }
-                parse::Expect::Nothing => "không hiểu phần từ đây trở đi".into(),
-                _ if at == program.len() => "biểu thức này còn thiếu phần sau".into(),
-                _ => "không hiểu chỗ này".into(),
+                parse::Expect::Nothing => "unexpected input from here on".into(),
+                _ if at == program.len() => "this expression is incomplete".into(),
+                _ => "unexpected input here".into(),
             };
             BadExpression::at(program, at, message)
         })
@@ -197,15 +197,15 @@ fn unknown_name(program: &str, errors: compile::Errors<&str, ()>) -> BadExpressi
         return Stopped::Broken.into();
     };
     let what = match kind {
-        compile::Undefined::Var => "biến",
-        compile::Undefined::Label => "nhãn",
-        _ => "hàm",
+        compile::Undefined::Var => "variable",
+        compile::Undefined::Label => "label",
+        _ => "function",
     };
-    let message = format!("jq không có {what} {name} với số tham số này");
+    let message = format!("jq has no {what} {name} with this number of arguments");
     BadExpression::at(program, offset(program, name), message)
 }
 
-/// `part` là một đoạn của `whole`. Đoạn lấy từ nơi khác được coi là nằm ở cuối.
+/// `part` is a slice of `whole`. A slice taken from elsewhere counts as being at the end.
 fn offset(whole: &str, part: &str) -> usize {
     let start = (part.as_ptr() as usize).wrapping_sub(whole.as_ptr() as usize);
     if whole.is_char_boundary(start) {

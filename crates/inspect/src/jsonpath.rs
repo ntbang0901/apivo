@@ -1,4 +1,4 @@
-//! Lọc JSON bằng JSONPath (RFC 9535).
+//! Filters JSON with JSONPath (RFC 9535).
 
 use std::{borrow::Cow, time::Duration};
 
@@ -12,8 +12,8 @@ use crate::{
     json::{self, Node, Value},
 };
 
-/// Biểu thức chỉ trỏ tới một chỗ thì kết quả là chính giá trị đó, còn lại là một danh sách. Thiếu `$`
-/// ở đầu cũng được.
+/// An expression pointing at one place gives that value, otherwise a list. A missing leading `$` is
+/// fine.
 pub fn filter(text: &str, expression: &str, limit: Duration) -> Result<Filtered, BadExpression> {
     let added = missing_root(expression);
     let rooted = format!("{added}{expression}");
@@ -28,13 +28,13 @@ pub fn filter(text: &str, expression: &str, limit: Duration) -> Result<Filtered,
         }
         let root = json::parse(text).map_err(|_| {
             BadExpression::new(
-                "JSONPath cần đúng một giá trị JSON, còn nội dung này viết sai hoặc gồm nhiều giá trị \
-                 nối nhau; nhiều giá trị thì hãy lọc bằng jq",
+                "JSONPath needs exactly one JSON value, and this content is invalid or holds several \
+                 concatenated values; filter several values with jq",
             )
         })?;
         let found = js_path_process(&query, &root)
-            .map_err(|_| BadExpression::new("biểu thức này không chọn ra giá trị nào"))?;
-        // Các đoạn kết quả đều là lát cắt của bản gốc nên địa chỉ của chúng cho biết vị trí.
+            .map_err(|_| BadExpression::new("this expression does not select any value"))?;
+        // Result pieces are all slices of the source, so their addresses give their positions.
         let start = |node: &Node<'_>| node.raw.as_ptr() as usize - text.as_ptr() as usize;
         let is_single = query.segments.iter().all(is_exact);
         if let ([only], true) = (found.as_slice(), is_single) {
@@ -85,21 +85,21 @@ fn explain(expression: &str, error: JsonPathError) -> BadExpression {
             let length = expression.chars().count();
             BadExpression {
                 message: if column > length {
-                    "biểu thức này còn thiếu phần sau".into()
+                    "this expression is incomplete".into()
                 } else {
-                    "không hiểu biểu thức từ chỗ này".into()
+                    "unexpected input from here on in the expression".into()
                 },
                 at: Some((column - 1).min(length)),
             }
         }
         JsonPathError::MaxNestingDepthExceeded(_) => {
-            BadExpression::new("biểu thức này lồng nhau quá sâu")
+            BadExpression::new("this expression is nested too deeply")
         }
-        _ => BadExpression::new("không hiểu biểu thức này"),
+        _ => BadExpression::new("could not understand this expression"),
     }
 }
 
-/// Thư viện không cho đọc thẳng vị trí, nhưng lời báo của nó luôn mở đầu bằng `--> dòng:cột`.
+/// The library does not expose the position, but its message always starts with `--> line:column`.
 fn column_in(message: &str) -> usize {
     let place = message
         .trim_start()
@@ -110,7 +110,7 @@ fn column_in(message: &str) -> usize {
     column.unwrap_or(1)
 }
 
-/// Số nguyên lớn hơn mức này không còn đúng khi đổi sang số thực.
+/// Integers larger than this are no longer exact as floating point numbers.
 const EXACT: u64 = 1 << 53;
 
 impl Node<'_> {
@@ -198,12 +198,12 @@ impl<'a> From<Vec<Node<'a>>> for Node<'a> {
     }
 }
 
-/// Mọi bước duyệt của thư viện đều đi qua đây, nên đây cũng là chỗ canh giờ.
+/// Every traversal step of the library goes through here, so this is also where time is checked.
 impl Queryable for Node<'_> {
     fn get(&self, key: &str) -> Option<&Self> {
         guard::tick();
         match &self.value {
-            // Khóa trùng tên thì cái viết sau thắng, như khi đọc bằng JavaScript.
+            // With duplicate keys the last one wins, as when read with JavaScript.
             Value::Object(fields) => {
                 let mut fields = fields.iter().rev();
                 fields.find(|(name, _)| name == key).map(|(_, value)| value)
@@ -237,8 +237,8 @@ impl Queryable for Node<'_> {
         }
     }
 
-    // Thư viện đổi mọi số sang số thực trước khi so. Số nguyên quá lớn được giấu đi ở đây để nó so
-    // bằng `==` ở trên, đúng tới từng chữ số.
+    // The library turns every number into floating point before comparing. Integers that are too large are
+    // hidden here so that it compares them with `==` above, exact to the last digit.
     fn as_i64(&self) -> Option<i64> {
         self.integer().filter(|value| value.unsigned_abs() < EXACT)
     }

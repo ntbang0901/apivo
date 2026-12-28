@@ -1,15 +1,15 @@
-//! Đọc `text/event-stream` theo cách của trình duyệt.
+//! Reads `text/event-stream` the way browsers do.
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Event {
-    /// `message` khi server không đặt.
+    /// `message` when the server sets none.
     pub kind: String,
-    /// Giữ từ sự kiện trước nếu sự kiện này không đặt.
+    /// Kept from the previous event when this one sets none.
     pub id: String,
     pub data: String,
-    /// Mili giây server xin chờ trước khi nối lại.
+    /// Milliseconds the server asks to wait before reconnecting.
     pub retry: Option<u64>,
-    /// Kết nối đóng khi sự kiện này chưa gửi xong; trình duyệt sẽ bỏ nó đi.
+    /// The connection closed before this event was complete; a browser would drop it.
     pub cut: bool,
 }
 
@@ -20,21 +20,21 @@ pub fn parse(text: &str) -> Vec<Event> {
     reader.events
 }
 
-/// Đọc dần, cho luồng còn đang về.
+/// Reads incrementally, for a stream still arriving.
 #[derive(Debug, Default)]
 pub struct Reader {
     events: Vec<Event>,
     now: Event,
     data_lines: usize,
-    /// Dòng chưa thấy dấu xuống dòng.
+    /// The line whose line break has not arrived.
     line: String,
     started: bool,
-    /// Đoạn trước kết thúc bằng `\r`, nên `\n` đứng đầu đoạn sau không phải một dòng nữa.
+    /// The previous chunk ended with `\r`, so a `\n` opening the next one is not another line.
     after_return: bool,
 }
 
 impl Reader {
-    /// Những sự kiện đã trọn.
+    /// The complete events.
     pub fn events(&self) -> &[Event] {
         &self.events
     }
@@ -64,7 +64,7 @@ impl Reader {
         self.line.push_str(text);
     }
 
-    /// Hết luồng. Sự kiện còn dở được giữ lại và đánh dấu `cut`.
+    /// End of the stream. The unfinished event is kept and marked `cut`.
     pub fn finish(&mut self) {
         if !self.line.is_empty() {
             self.take_line();
@@ -125,7 +125,7 @@ mod tests {
             reader.push(&text[..cut]);
             reader.push(&text[cut..]);
             reader.finish();
-            assert_eq!(reader.events(), parse(text), "cắt ở byte {cut}");
+            assert_eq!(reader.events(), parse(text), "split at byte {cut}");
         }
         assert_eq!(parse(text).len(), 3);
     }

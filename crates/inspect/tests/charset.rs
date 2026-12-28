@@ -108,7 +108,7 @@ fn reading_piece_by_piece_gives_what_reading_at_once_gives() {
             let mut text = reader.push(&body[..cut]);
             text.push_str(&reader.push(&body[cut..]));
             text.push_str(&reader.finish());
-            assert_eq!(text, read(body, charset), "{charset}, cắt ở byte {cut}");
+            assert_eq!(text, read(body, charset), "{charset}, split at byte {cut}");
         }
     }
 }

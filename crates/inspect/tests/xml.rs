@@ -49,13 +49,16 @@ fn problems_point_at_the_place() {
     };
     assert_eq!(
         problem("<a>\n  <é></b></a>"),
-        (2, 6, "cần đóng thẻ é trước, nhưng gặp </b>".into())
+        (2, 6, "</é> is expected first, but found </b>".into())
     );
     assert_eq!(
         problem("<a><b></b>"),
-        (1, 1, "thẻ này chưa được đóng".into())
+        (1, 1, "this tag is never closed".into())
     );
-    assert_eq!(problem("<a/>chữ"), (1, 5, "chữ nằm ngoài mọi thẻ".into()));
+    assert_eq!(
+        problem("<a/>chữ"),
+        (1, 5, "text outside of any element".into())
+    );
     assert_eq!(problem("<a><b").0, 1);
 }
 
