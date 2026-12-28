@@ -1,4 +1,4 @@
-//! Chạy collection trong workspace thì `$response` và `loginRequest` tới được request ở collection khác.
+//! Running a collection in a workspace lets `$response` and `loginRequest` reach requests in other collections.
 
 mod support;
 
@@ -8,7 +8,7 @@ use s1post_testkit::Reply;
 use serde_json::json;
 use support::Place;
 
-/// "Đơn hàng" lấy token từ "Đăng nhập" nằm ở collection "Tài khoản", request này hỏi một câu.
+/// "Đơn hàng" takes its token from "Đăng nhập" in collection "Tài khoản", and that request asks a question.
 fn workspace() -> Place {
     let place = Place::new();
     place
@@ -75,11 +75,11 @@ fn a_request_of_another_collection_is_sent_along_as_in_the_app() {
 fn the_questions_of_another_collection_are_asked_before_anything_is_sent() {
     let place = workspace();
     let ran = place.s1post(&RUN).exits(2);
-    assert!(ran.err.contains("chưa trả lời: Mã OTP"), "{}", ran.err);
+    assert!(ran.err.contains("unanswered: Mã OTP"), "{}", ran.err);
     assert!(place.server.requests().is_empty());
 }
 
-/// Environment thắng biến của collection, và header đã tắt thì không đi đâu cả.
+/// The environment beats collection variables, and a disabled header goes nowhere.
 #[test]
 fn only_a_login_that_will_really_be_sent_is_asked_about() {
     let place = workspace();
@@ -106,6 +106,6 @@ fn only_a_login_that_will_really_be_sent_is_asked_about() {
     );
     put("environments/goc.yaml", &environment);
     let ran = place.s1post(&args).exits(2);
-    assert!(ran.err.contains("chưa trả lời: Mã OTP"), "{}", ran.err);
+    assert!(ran.err.contains("unanswered: Mã OTP"), "{}", ran.err);
     assert_eq!(place.server.trail(), "/xem");
 }

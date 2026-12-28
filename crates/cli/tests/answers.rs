@@ -1,4 +1,4 @@
-//! Câu hỏi dạng `{{?Mã OTP}}` được trả lời bằng `--answer`, và thiếu thì không gửi gì.
+//! `{{?OTP code}}` prompts are answered with `--answer`, and nothing is sent while one is missing.
 
 mod support;
 
@@ -20,12 +20,8 @@ fn a_question_nobody_can_answer_stops_the_run_before_anything_is_sent() {
     let place = Place::new();
     asking(&place);
     let ran = place.s1post(&["run", "c.json"]).exits(2);
-    assert!(ran.err.contains("chưa trả lời: Mã OTP, PIN"), "{}", ran.err);
-    assert!(
-        ran.err.contains("--answer 'TÊN=CÂU TRẢ LỜI'"),
-        "{}",
-        ran.err
-    );
+    assert!(ran.err.contains("unanswered: Mã OTP, PIN"), "{}", ran.err);
+    assert!(ran.err.contains("--answer 'NAME=ANSWER'"), "{}", ran.err);
     assert!(place.server.requests().is_empty());
 }
 
@@ -55,13 +51,16 @@ fn an_answer_outside_the_choices_or_to_no_question_is_said() {
     let answers = ["--answer", "Mã OTP=1", "--answer", "PIN=2222"];
     let wrong = [&["run", "c.json", "--answer", "Kho=DN"][..], &answers].concat();
     let ran = place.s1post(&wrong).exits(2);
-    assert!(ran.err.contains("\"Kho\" chỉ nhận HN, SG"), "{}", ran.err);
+    assert!(
+        ran.err.contains("\"Kho\" only accepts HN, SG"),
+        "{}",
+        ran.err
+    );
     assert!(place.server.requests().is_empty());
     let typo = [&["run", "c.json", "--answer", "Kh0=SG"][..], &answers].concat();
     let ran = place.s1post(&typo).exits(0);
     assert!(
-        ran.out
-            .contains("--answer Kh0: không request nào hỏi câu này"),
+        ran.out.contains("--answer Kh0: no request asks for this"),
         "{}",
         ran.out
     );
@@ -74,7 +73,7 @@ fn a_single_request_is_answered_the_same_way() {
     let header = ["-H", "X-Ma: {{?Mã OTP}}"];
     let missing = [&["send", url.as_str()][..], &header].concat();
     let ran = place.s1post(&missing).exits(2);
-    assert!(ran.err.contains("chưa trả lời: Mã OTP"), "{}", ran.err);
+    assert!(ran.err.contains("unanswered: Mã OTP"), "{}", ran.err);
     assert!(place.server.requests().is_empty());
     let given = [&missing[..], &["--answer", "Mã OTP=654321"]].concat();
     place.s1post(&given).exits(0);
@@ -92,6 +91,6 @@ fn a_question_cannot_drive_the_terminal() {
         ]}},
     ]));
     let ran = place.s1post(&["run", "c.json"]).exits(2);
-    assert!(ran.err.contains("chưa trả lời: Mã"), "{}", ran.err);
+    assert!(ran.err.contains("unanswered: Mã"), "{}", ran.err);
     assert!(!ran.err.contains(['\u{1b}', '\u{7}']), "{:?}", ran.err);
 }

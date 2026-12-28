@@ -97,7 +97,7 @@ fn text_is_found_everywhere_without_caring_about_marks() {
         human.out
     );
     let nothing = run(&place, &["search", "không-có-đâu"]).exits(0);
-    assert!(nothing.err.contains("Không tìm thấy"), "{}", nothing.err);
+    assert!(nothing.err.contains("Nothing found"), "{}", nothing.err);
 }
 
 #[test]
@@ -242,7 +242,7 @@ fn results_are_filtered_by_ids_types_and_a_json_expression() {
         [CREATE, READ]
     );
     let json = r#"{"$and": [{"method": {"$in": ["post", "put"]}}, {"tag": {"$ne": "cũ"}}]}"#;
-    // Bản JSON thắng bản chữ.
+    // The JSON form beats the text form.
     assert_eq!(
         found(&place, &["--filter-json", json, "--filter", "method = get"]),
         [CREATE]

@@ -1,4 +1,4 @@
-//! Chạy thẳng từ thư mục workspace của app, không cần xuất ra file Postman.
+//! Running straight from the app's workspace folder, without exporting a Postman file.
 
 mod support;
 
@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 
 use support::Place;
 
-/// Một workspace có hai folder, ba request, một cách chạy đặt sẵn tên.
+/// A workspace with two folders, three requests and a named run configuration.
 fn workspace(run: &str) -> Place {
     let place = Place::new();
     let put = |name: &str, text: &str| {
@@ -68,10 +68,10 @@ fn runs_a_collection_folder_with_the_environment_beside_it() {
     let args = ["run", "collections/dat-hang", "-e", "environments/thu.yaml"];
     let ran = place.s1post(&args).exits(0);
     assert!(ran.out.contains("Đặt hàng 🛒"), "{}", ran.out);
-    // Biến bí mật không nằm trong file, nên phải nói ra thay vì lặng lẽ gửi chuỗi trống.
+    // A secret variable is not in the file, so say so instead of silently sending an empty string.
     let all = ran.out + &ran.err;
     assert!(
-        all.contains("biến bí mật \"khoa\" chưa có giá trị"),
+        all.contains("secret variable \"khoa\" has no value"),
         "{all}"
     );
     let sent = sent(&place);
@@ -81,7 +81,7 @@ fn runs_a_collection_folder_with_the_environment_beside_it() {
     let ran = place
         .s1post(&[&args[..], &["--env-var", "khoa=k"]].concat())
         .exits(0);
-    assert!(!(ran.out + &ran.err).contains("chưa có giá trị"));
+    assert!(!(ran.out + &ran.err).contains("has no value"));
 }
 
 #[test]
@@ -104,11 +104,7 @@ fn picks_requests_by_tag() {
     let ran = place
         .s1post(&["run", "collections/dat-hang", "--tag", "lạ"])
         .exits(2);
-    assert!(
-        ran.err.contains("không có request nào mang nhãn"),
-        "{}",
-        ran.err
-    );
+    assert!(ran.err.contains("no request has"), "{}", ran.err);
 }
 
 const SAVED: &str = "runs:
@@ -140,7 +136,7 @@ fn a_saved_run_brings_its_own_choices_and_typed_flags_win() {
         .map(|one| &one["item"]["name"])
         .collect();
     let (paid, seen) = ("Thanh toán", "Xem khách");
-    // Hai luồng chạy cùng lúc mà báo cáo vẫn theo đúng thứ tự vòng.
+    // Two threads run at once and the report still follows iteration order.
     assert_eq!(json!(names), json!([paid, seen, paid, seen]));
     let mut paths = sent(&place);
     paths.sort();
@@ -171,7 +167,7 @@ fn a_wrong_choice_is_told_before_anything_is_sent() {
             "trong workspace",
         ),
         (&["run", "c.json", "--tag", "a"], "trong workspace"),
-        (&["run", "trong"], "không phải collection"),
+        (&["run", "trong"], "not a collection"),
     ] {
         let ran = place.s1post(args).exits(2);
         assert!(ran.err.contains(message), "{args:?}: {}", ran.err);
@@ -238,7 +234,7 @@ fn what_cannot_run_yet_is_said_not_silently_left_out() {
     let ran = place.s1post(&args).exits(0);
     let all = ran.out + &ran.err;
     assert!(
-        all.contains("Bỏ qua 1 mục WebSocket, chưa chạy được cả bộ"),
+        all.contains("Skipped 1 WebSocket item, which a collection run cannot run yet"),
         "{all}"
     );
     assert_eq!(sent(&place).len(), 3);

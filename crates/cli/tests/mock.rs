@@ -1,4 +1,4 @@
-//! `s1post mock run` và `s1post run --use-mock` chạy chương trình thật.
+//! `s1post mock run` and `s1post run --use-mock` against the real program.
 
 mod support;
 
@@ -96,7 +96,7 @@ fn a_mock_serves_prints_each_call_and_stops_on_ctrl_c() {
     assert_eq!(request["status"], 200);
     assert!(request.get("detail").is_none());
 
-    // Sửa ví dụ trong file là mock đang chạy dùng ngay.
+    // Editing an example in the file takes effect on the running mock.
     let file = place.path("collections/don-hang/xem.yaml");
     let text = fs::read_to_string(&file).unwrap();
     fs::write(&file, text.replace("\"mock\"", "\"mới\"")).unwrap();
@@ -149,7 +149,7 @@ fn a_run_can_use_a_mock_instead_of_the_real_server() {
     );
     assert!(place.server.requests().is_empty());
 
-    // Tên biến có khoảng trắng vẫn là một địa chỉ.
+    // A variable name with spaces still makes a URL.
     let file = place.path("collections/don-hang/xem.yaml");
     let text = fs::read_to_string(&file).unwrap();
     fs::write(&file, text.replace("{{base}}", "{{địa chỉ}}")).unwrap();
@@ -183,8 +183,8 @@ fn a_run_can_use_a_mock_instead_of_the_real_server() {
     assert!(ran.err.contains("Mock đơn hàng"), "{ran:?}");
 }
 
-/// App từng mở workspace này thì lời gọi vào mock của dòng lệnh xem lại được trong app, nhờ header
-/// trỏ đúng dòng nhật ký.
+/// Once the app has opened this workspace, calls to a command line mock can be reviewed in the app, thanks to
+/// a header pointing at the right log line.
 #[cfg(unix)]
 #[test]
 fn an_answer_points_at_its_line_in_the_history_the_app_reads() {

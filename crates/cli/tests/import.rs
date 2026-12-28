@@ -27,7 +27,7 @@ fn postman(place: &Place) {
     place.file("shop.json", collection);
 }
 
-/// Lệnh chạy trong workspace, trên máy có chỗ cất dữ liệu của app.
+/// Commands run in the workspace, on a machine that has the app's data.
 fn kept(place: &Place, args: &[&str], stdin: &str) -> Ran {
     let mut command = place.command(args);
     command
@@ -36,7 +36,7 @@ fn kept(place: &Place, args: &[&str], stdin: &str) -> Ran {
     support::feed(command, stdin.as_bytes())
 }
 
-/// Như `kept` nhưng máy chưa từng mở app, như máy CI.
+/// Like `kept`, but on a machine that never opened the app, such as CI.
 fn bare(place: &Place, args: &[&str]) -> Ran {
     let mut command = place.command(args);
     command.current_dir(place.path("w"));
@@ -68,7 +68,7 @@ fn a_postman_collection_is_imported_and_its_token_stays_out_of_the_files() {
     );
     assert_eq!(request.exits(0).json()["url"], "https://api.test/don");
 
-    // Nhập lần nữa thì thêm bản sao, không đè bản đang có.
+    // Importing again adds a copy without overwriting the existing one.
     let again = kept(&place, &["import", "../shop.json", "--json"], "").exits(0);
     assert_ne!(names(&again.json()), ["Cửa hàng 🛒"]);
     let replaced = kept(
@@ -136,7 +136,7 @@ fn a_command_typed_in_is_read_from_stdin() {
     space::workspace(&place);
     let curl = "curl -X PUT 'https://api.test/đơn' -H 'X-Kênh: web' -d '{\"a\":1}'";
     let ran = kept(&place, &["import", "-", "--format", "curl", "--json"], curl).exits(0);
-    assert_eq!(names(&ran.json()), ["Đã nhập"]);
+    assert_eq!(names(&ran.json()), ["Imported"]);
     let found = kept(&place, &["search", "api.test", "--json"], "").exits(0);
     assert!(found.out.contains("PUT"), "{}", found.out);
 }
@@ -151,11 +151,7 @@ fn what_cannot_be_read_is_named_with_the_reason() {
     assert!(ran.err.contains("hỏng.json"), "{}", ran.err);
 
     let missing = kept(&place, &["import", "../không-có.json"], "").exits(2);
-    assert!(
-        missing.err.contains("không còn file này"),
-        "{}",
-        missing.err
-    );
+    assert!(missing.err.contains("the file is gone"), "{}", missing.err);
 
     let format = kept(&place, &["import", "../hỏng.json", "--format", "gì đó"], "").exits(2);
     assert!(format.err.contains("openapi"), "{}", format.err);
@@ -217,8 +213,8 @@ fn header_presets_are_added_once_and_a_key_among_them_is_pointed_out() {
     assert_eq!(space::everything(&place), before);
 
     let ran = kept(&place, &["import", "../dump.json"], "").exits(0);
-    assert!(ran.out.contains("2 mẫu header"), "{}", ran.out);
-    assert!(ran.err.contains("mẫu header Khóa"), "{}", ran.err);
+    assert!(ran.out.contains("2 header presets"), "{}", ran.out);
+    assert!(ran.err.contains("header preset Khóa"), "{}", ran.err);
     assert!(ran.err.contains("X-Api-Key"), "{}", ran.err);
     assert!(!ran.out.contains(&token()) && !ran.err.contains(&token()));
     let added = space::everything(&place);
@@ -254,8 +250,12 @@ fn a_token_written_into_a_command_is_pointed_out_and_strict_fails_it() {
     assert!(!ran.out.contains(&token()) && !ran.err.contains(&token()));
 
     let again = kept(&place, &["import", "-", "--strict"], &curl).exits(1);
-    assert!(again.err.contains("viết thẳng"), "{}", again.err);
-    assert!(again.err.contains("xác thực"), "{}", again.err);
+    assert!(
+        again.err.contains("Hardcoded passwords or tokens"),
+        "{}",
+        again.err
+    );
+    assert!(again.err.contains("authorization"), "{}", again.err);
     assert!(!again.out.contains(&token()) && !again.err.contains(&token()));
 }
 
@@ -281,7 +281,7 @@ fn the_header_name_of_an_api_key_is_not_called_a_token() {
     let ran = kept(&place, &["import", "../khoa.json", "--json"], "").exits(0);
     assert_eq!(ran.json()["plainSecrets"], json!([]));
 
-    // Khóa thật viết thẳng thì vẫn bị chỉ ra, và chỉ đúng ô giá trị.
+    // A real hardcoded key is still pointed out, at the value field.
     place.file("khoa.json", collection(&token()));
     let ran = kept(
         &place,
@@ -383,17 +383,17 @@ fn a_collection_file_is_migrated_into_a_folder_of_yaml() {
     assert!(text.contains("https://api.test/don"), "{text}");
     assert!(!ran.out.contains(&token()));
 
-    // Thư mục đã có thứ khác thì không trộn vào, và file hỏng thì không để lại gì.
+    // A folder holding other things is not mixed into, and a broken file leaves nothing behind.
     std::fs::create_dir_all(place.path("day")).unwrap();
     place.file("day/ghi-chu.txt", "của tôi");
     let refused = migrate(&["collection", "migrate", "shop.json", "-o", "day"]).exits(2);
-    assert!(refused.err.contains("trống"), "{}", refused.err);
+    assert!(refused.err.contains("empty"), "{}", refused.err);
     assert!(!place.path("day/s1post.yaml").exists());
     place.file("hong.json", "{");
     migrate(&["collection", "migrate", "hong.json", "-o", "khong"]).exits(2);
     assert!(!place.path("khong").exists());
 
-    // Máy không có kho bí mật: dừng, và thư mục đang dở cũng được dọn.
+    // A machine without a secret store: stop, and clean up the unfinished folder.
     let mut command = place.command(&["collection", "migrate", "shop.json", "-o", "ci"]);
     command.env_clear().env("HOME", place.path("nha"));
     support::feed(command, b"").exits(2);
@@ -429,7 +429,7 @@ fn a_source_without_an_id_replaces_the_collection_of_the_same_name() {
     assert_eq!(listed.len(), 1);
     assert_eq!(listed[0]["path"], "Kho hàng/Mới");
 
-    // Không rõ thay cái nào thì không đoán.
+    // With no way to tell which one to replace, do not guess.
     kept(&place, &["import", "../kho.json"], "").exits(0);
     let all = kept(&place, &["collection", "list", "--json"], "")
         .exits(0)

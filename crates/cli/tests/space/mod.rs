@@ -1,4 +1,4 @@
-//! Workspace thật trên đĩa cho các test lệnh quản lý.
+//! A real workspace on disk for the tests of the management commands.
 #![allow(dead_code)]
 
 use s1post_store::{Doc, EnvironmentDoc, Place, VariableDoc, Workspace};
@@ -10,7 +10,7 @@ pub const TOP: Place = Place {
     index: None,
 };
 
-/// Workspace `w` trong thư mục của test.
+/// The workspace `w` in the test folder.
 pub fn workspace(dir: &Dir) -> Workspace {
     Workspace::create(dir.path("w"), "Cửa hàng 🛒").unwrap()
 }
@@ -24,7 +24,7 @@ pub fn environment(files: &mut Workspace, name: &str, variables: Vec<VariableDoc
     files.add(Doc::Environment(doc), &TOP).unwrap()
 }
 
-/// Mọi file của workspace ghép lại, để tìm thứ không được phép nằm trong đó.
+/// Every file of the workspace joined, to look for what must not be in it.
 pub fn everything(dir: &Dir) -> String {
     let mut all = String::new();
     let mut waiting = vec![dir.path("w")];

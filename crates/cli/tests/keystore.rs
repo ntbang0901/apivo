@@ -1,4 +1,4 @@
-//! Mục lấy từ kho ngoài dùng từ dòng lệnh, với cùng thư mục dữ liệu như app.
+//! Items from external stores used from the command line, with the same data folder as the app.
 
 mod support;
 
@@ -33,7 +33,7 @@ fn db(place: &Place) -> Db {
     Db::open_beside(&dir.join(DATABASE), Arc::new(FileKey(dir.join("key")))).unwrap()
 }
 
-/// Kết nối do app tạo sẵn.
+/// A connection as the app creates it.
 fn connect(place: &Place, name: &str, config: Value, credentials: Value) {
     let db = db(place);
     let key = db.vault_key().unwrap().unwrap();
@@ -84,7 +84,7 @@ fn assert_nowhere(dir: &Path, text: &str) {
         } else {
             let bytes = fs::read(&path).unwrap();
             let is_in = bytes.windows(text.len()).any(|at| at == text.as_bytes());
-            assert!(!is_in, "{} chứa giá trị", path.display());
+            assert!(!is_in, "{} holds the value", path.display());
         }
     }
 }
@@ -116,7 +116,7 @@ fn linking_checking_and_running_share_the_store_of_the_app() {
     );
 
     let listed = s1post(&place, &["secret", "list"]).exits(0);
-    assert!(listed.out.contains("LẤY TỪ"), "{}", listed.out);
+    assert!(listed.out.contains("SOURCE"), "{}", listed.out);
     assert!(
         listed
             .out
@@ -125,7 +125,7 @@ fn linking_checking_and_running_share_the_store_of_the_app() {
     let checked = s1post(&place, &["secret", "check"]).exits(0);
     assert_eq!(
         checked.out.trim(),
-        format!("Khóa prod: lấy được, {} ký tự", VALUE.len())
+        format!("Khóa prod: fetched, {} characters", VALUE.len())
     );
 
     place.collection(json!([sends("{{vault:Khóa prod}}")]));
@@ -139,7 +139,7 @@ fn linking_checking_and_running_share_the_store_of_the_app() {
     let unknown = ["secret", "link", "B", "--from", "Không có", "--at", "a#b"];
     let ran = s1post(&place, &unknown);
     assert_ne!(ran.code, 0);
-    assert!(ran.err.contains("Đang có: Vault công ty"), "{}", ran.err);
+    assert!(ran.err.contains("Available: Vault công ty"), "{}", ran.err);
 }
 
 #[test]
@@ -164,12 +164,12 @@ fn a_store_that_needs_a_person_is_reported_and_nothing_is_sent() {
     let ran = run(&place, &[]);
     assert_ne!(ran.code, 0, "{ran:?}");
     let shown = format!("{}{}", ran.out, ran.err);
-    assert!(shown.contains("Mở app đăng nhập một lần"), "{shown}");
+    assert!(shown.contains("Sign in once in the app"), "{shown}");
     assert!(place.server.requests().is_empty());
     assert!(store.requests().is_empty(), "{}", store.trail());
     let checked = s1post(&place, &["secret", "check"]).exits(1);
     assert!(
-        checked.out.contains("chưa đăng nhập kho"),
+        checked.out.contains("not signed in to store"),
         "{}",
         checked.out
     );

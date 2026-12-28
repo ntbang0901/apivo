@@ -1,4 +1,4 @@
-//! Dữ liệu của các vòng lấy từ view của dataset.
+//! Iteration data taken from a dataset view.
 
 mod support;
 
@@ -15,7 +15,7 @@ fn put(place: &Place, name: &str, text: &str) {
     fs::write(path, text).unwrap();
 }
 
-/// Một workspace có một request, một dataset và một cách chạy lấy dữ liệu từ view của nó.
+/// A workspace with a request, a dataset and a run configuration taking its data from a view.
 fn workspace() -> Place {
     let place = Place::new();
     put(&place, "s1post.yaml", "s1post: 1\nid: w1\nname: Cửa hàng\n");
@@ -93,8 +93,8 @@ fn a_parameter_may_start_with_a_dash() {
         "-5",
     ];
     let ran = place.s1post(&[&RUN[..], &flags].concat());
-    // Không dòng nào khớp thì không gửi gì, nhưng giá trị phải tới được view.
-    assert!(ran.err.contains("không trả về dòng nào"), "{ran:?}");
+    // No matching row sends nothing, but the value has to reach the view.
+    assert!(ran.err.contains("returned no rows"), "{ran:?}");
 }
 
 #[test]
@@ -166,15 +166,15 @@ fn what_cannot_be_used_stops_before_anything_is_sent() {
         ])
     };
     let said = data("Khách hàng", "Theo thành phố");
-    assert!(said.contains("không trả về dòng nào"), "{said}");
+    assert!(said.contains("returned no rows"), "{said}");
     let said = data("Khách hàng", "lạ");
-    assert!(said.contains("không có view nào tên lạ"), "{said}");
+    assert!(said.contains("has no view named lạ"), "{said}");
     let said = data("Kho", "Theo thành phố");
-    assert!(said.contains("không có dataset nào tên Kho"), "{said}");
+    assert!(said.contains("no dataset is named Kho"), "{said}");
     let said = ran(&["--iteration-data-dataset", "Khách hàng"]);
     assert!(said.contains("--iteration-data-view"), "{said}");
 
-    // Dataset kéo từ Git về không được tự đọc file ngoài thư mục làm việc.
+    // A dataset pulled from Git must not read files outside the working folder.
     put(
         &place,
         "datasets/khach.yaml",
@@ -190,7 +190,7 @@ fn what_cannot_be_used_stops_before_anything_is_sent() {
     assert!(sent(&place).is_empty());
 }
 
-/// Script chạy các phép thử, hỏng phép nào thì lệnh thoát với mã 1.
+/// The script runs the checks; any failure makes the command exit with 1.
 fn script(source: &str) -> serde_json::Value {
     let lines: Vec<&str> = source.lines().collect();
     json!([{
@@ -237,11 +237,11 @@ const refused = async (call, words) => {
     pm.test(words, () => pm.expect(error.message).to.include(words));
   }
 };
-await refused(() => pm.datasets('Kho').executeQuery('SELECT 1'), 'không có dataset nào tên Kho');
-await refused(() => khach.executeQuery('DELETE FROM khach'), 'chỉ đọc');
-await refused(() => khach.executeQuery('SELECT 1', [{}]), 'tham số chỉ nhận');
-await refused(() => khach.executeQuery("SELECT {{thanhPho}}"), 'không thay biến');
-await refused(() => khach.executeQuery('SELECT 1', [], { source: 'khach' }), 'nguồn này là file');"#,
+await refused(() => pm.datasets('Kho').executeQuery('SELECT 1'), 'no dataset is named Kho');
+await refused(() => khach.executeQuery('DELETE FROM khach'), 'read-only');
+await refused(() => khach.executeQuery('SELECT 1', [{}]), 'parameters may only be');
+await refused(() => khach.executeQuery("SELECT {{thanhPho}}"), 'does not replace variables');
+await refused(() => khach.executeQuery('SELECT 1', [], { source: 'khach' }), 'this source is a file');"#,
     ));
     let ran = place.s1post(&["run", "c.json"]).exits(0);
     let checks = [
@@ -249,13 +249,13 @@ await refused(() => khach.executeQuery('SELECT 1', [], { source: 'khach' }), 'ng
         "tham số",
         "mọi dòng",
         "cột",
-        "không có dataset nào tên Kho",
-        "chỉ đọc",
-        "tham số chỉ nhận",
-        "không thay biến",
-        "nguồn này là file",
-        // Câu đã hỏi hiện trong phần console.
-        "Khách hàng: SELECT ma, ten FROM khach WHERE thanh_pho = ? ORDER BY ma → 2 dòng",
+        "no dataset is named Kho",
+        "read-only",
+        "parameters may only be",
+        "does not replace variables",
+        "this source is a file",
+        // The query shows up in the console.
+        "Khách hàng: SELECT ma, ten FROM khach WHERE thanh_pho = ? ORDER BY ma → 2 rows",
     ];
     for check in checks {
         assert!(ran.out.contains(check), "{check}: {}", ran.out);

@@ -1,4 +1,4 @@
-//! Những gì được ghi ra đĩa, và những gì không được đụng tới.
+//! What gets written to disk, and what must not be touched.
 
 mod support;
 
@@ -15,7 +15,7 @@ fn environment() -> Value {
 fn one_broken_report_does_not_lose_the_others() {
     let place = Place::new();
     place.collection(json!([get("A", "/a", "pm.environment.set('mới', 1);")]));
-    // Collection thứ hai ghi vào r-2.json, chỗ này bị chiếm sau khi đã thử xong.
+    // The second collection writes r-2.json, and that place gets taken after it was checked.
     let blocker = format!("{}/r-2.json", place.dir.path().display());
     place.named(
         "2.json",
@@ -38,7 +38,11 @@ fn one_broken_report_does_not_lose_the_others() {
     fs::create_dir(&blocker).unwrap();
     let ran = place.s1post(&args).exits(2);
     assert!(ran.err.contains("r-2.json"), "{}", ran.err);
-    assert_eq!(place.server.trail(), "", "phải biết trước khi gửi");
+    assert_eq!(
+        place.server.trail(),
+        "",
+        "it has to be known before sending"
+    );
     fs::remove_dir(&blocker).unwrap();
 
     place.server.reply(
@@ -56,7 +60,7 @@ fn one_broken_report_does_not_lose_the_others() {
     }
     fs::create_dir(&blocker).unwrap();
     let ran = support::Ran::from(child.wait_with_output().unwrap()).exits(2);
-    assert_eq!(ran.err, "Lỗi: không ghi được r-2.json: đây là thư mục\n");
+    assert_eq!(ran.err, "Error: cannot write r-2.json: this is a folder\n");
     assert!(place.read("r.xml").contains("Hai"));
     assert_eq!(place.read_json("e.json")["values"][0]["value"], 2);
     assert!(place.path("r.json").exists());
@@ -116,15 +120,15 @@ fn nothing_the_run_reads_is_overwritten() {
     let cases: &[(&[&str], &str)] = &[
         (
             &["run", "c.json", "-e", "e.json", "--report", "json=./e.json"],
-            "báo cáo json sẽ ghi đè lên file đầu vào ./e.json",
+            "json report would overwrite the input file ./e.json",
         ),
         (
             &["run", "c.json", "--export-environment", "c.json"],
-            "--export-environment sẽ ghi đè lên file đầu vào c.json",
+            "--export-environment would overwrite the input file c.json",
         ),
         (
             &["run", "c.json", "--report", "json=r", "--report", "har=./r"],
-            "báo cáo json và báo cáo har cùng ghi vào ./r",
+            "json report and har report both write to ./r",
         ),
         (
             &[
@@ -135,21 +139,21 @@ fn nothing_the_run_reads_is_overwritten() {
                 "--export-globals",
                 "r",
             ],
-            "báo cáo json và --export-globals cùng ghi vào r",
+            "json report and --export-globals both write to r",
         ),
         (
             &["send", "{{x}}", "-d", "@c.json", "-o", "c.json"],
-            "--output sẽ ghi đè lên file đầu vào c.json",
+            "--output would overwrite the input file c.json",
         ),
     ];
     for (args, message) in cases {
         let ran = place.s1post(args).exits(2);
-        assert_eq!(ran.err, format!("Lỗi: {message}\n"));
+        assert_eq!(ran.err, format!("Error: {message}\n"));
     }
     assert_eq!(place.read_json("e.json"), environment());
     assert_eq!(place.server.trail(), "");
 
-    // Ghi lại đúng file vừa đọc là cách giữ token cho lần chạy sau.
+    // Writing back the file just read is how a token is kept for the next run.
     let again = [
         "run",
         "c.json",
@@ -244,7 +248,7 @@ fn a_report_cut_short_on_stdout_is_an_error() {
             .args(["-c", command, env!("CARGO_BIN_EXE_s1post"), kind])
             .current_dir(place.dir.path());
         let ran = support::Ran::from(limited.output().unwrap()).exits(2);
-        let said = format!("không ghi được báo cáo {kind}");
+        let said = format!("cannot write the {kind} report");
         assert!(ran.err.contains(&said), "{}", ran.err);
     }
 }
@@ -282,7 +286,7 @@ fn an_environment_survives_a_full_disk_in_a_folder_that_takes_no_new_files() {
         .current_dir(place.dir.path());
     let ran = support::Ran::from(limited.output().unwrap());
     let kept = place.read("ro/e.json");
-    // Đủ chỗ thì ghi được bản mới, dù bản mới ngắn hơn bản cũ.
+    // With enough space the new content is written, even when shorter than the old.
     let saved = place.s1post(&args);
     let short = place.s1post(&[
         "run",

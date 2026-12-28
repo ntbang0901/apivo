@@ -1,4 +1,4 @@
-//! `s1post scan`: tìm khóa viết thẳng trước khi nó vào Git.
+//! `s1post scan`: finds hardcoded keys before they get into Git.
 
 mod support;
 
@@ -9,7 +9,7 @@ use s1post_scan::Ignores;
 use serde_json::{Value, json};
 use support::{Place, Ran};
 
-/// Ghép lúc chạy để trong mã nguồn không có chuỗi nào giống khóa thật.
+/// Assembled at run time, so the source holds no string that looks like a real key.
 fn key() -> String {
     format!("ghp_{}", "q7Rm2Kx9Tb4Wn8Lp3Vd6Hs1Fz5Ja0Ec7Ug2X")
 }
@@ -62,7 +62,7 @@ fn a_key_in_a_workspace_is_reported_masked_with_its_file_and_line() {
     assert_eq!(found["field"], "Authorization");
     assert!(found["masked"].as_str().unwrap().contains('•'), "{found}");
 
-    // Gõ thẳng file của một phần tử thì cũng đọc nó như trong workspace.
+    // Naming one item's file also reads it as part of the workspace.
     let ran = place.s1post(&["scan", "kho/collections/shop/don.yaml", "--json"]);
     assert_eq!(ran.exits(1).json()["findings"][0]["item"], "r1");
 }
@@ -71,7 +71,7 @@ fn a_key_in_a_workspace_is_reported_masked_with_its_file_and_line() {
 fn a_clean_workspace_exits_with_zero() {
     let place = workspace("'{{token}}'");
     let ran = place.s1post(&["scan", "kho"]).exits(0);
-    assert!(ran.out.contains("Không thấy bí mật"), "{}", ran.out);
+    assert!(ran.out.contains("No secrets found"), "{}", ran.out);
     let ran = place.s1post(&["scan", "kho", "--json"]).exits(0);
     assert_eq!(ran.json()["findings"], json!([]));
     assert_eq!(ran.json()["scanned"], 3);
@@ -85,7 +85,7 @@ fn values_marked_as_not_secret_in_the_workspace_are_skipped() {
     put(&place, "kho/.s1post-scan", &ignores.to_text());
     place.s1post(&["scan", "kho"]).exits(0);
 
-    // Giá trị ngắn chỉ được bỏ qua đúng ở chỗ đã đánh dấu.
+    // A short value is only ignored at the marked place.
     let place = workspace("Zq8!x");
     place.s1post(&["scan", "kho"]).exits(1);
     let mut ignores = Ignores::new();
@@ -120,7 +120,7 @@ fn a_postman_file_or_any_text_file_can_be_scanned_on_its_own() {
     let ran = place.s1post(&["scan", ".env"]).exits(1);
     assert!(ran.out.contains(".env:2"), "{}", ran.out);
     assert_hidden(&ran, &key());
-    // Không nêu gì thì xét thư mục đang đứng, gồm cả file ẩn.
+    // With nothing named, scan the current folder, hidden files included.
     let ran = place.s1post(&["scan", "--json"]).exits(1);
     assert_eq!(ran.json()["findings"].as_array().unwrap().len(), 2);
 }
@@ -220,7 +220,7 @@ fn a_header_preset_is_read_by_the_names_of_its_headers() {
     );
 }
 
-/// Mock trả lời bằng file `default.js` này.
+/// The mock replies with this `default.js` file.
 fn code_mock(place: &Place, code: &str) {
     put(
         place,

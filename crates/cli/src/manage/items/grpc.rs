@@ -100,7 +100,7 @@ pub fn get(space: &Space, out: &Out, entry: &Entry, doc: &GrpcDoc, mask: &Redact
             text += &format!("Authorization: {}\n", clean(&auth.kind));
         }
         for message in &doc.messages {
-            let title = format!("Tin {}", message.name);
+            let title = format!("Message {}", message.name);
             let content = mask.body(&message.text);
             text += &format!("{}:\n{}\n", clean(title.trim()), clean(&content));
         }

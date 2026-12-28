@@ -1,4 +1,4 @@
-//! Đi trọn một vòng như người dùng và script CI: dựng, nhập, sửa, gửi, chạy, kiểm, tìm, xuất.
+//! A whole round trip as users and CI scripts do it: set up, import, edit, send, run, check, search, export.
 
 mod space;
 mod support;
@@ -18,7 +18,7 @@ fn at(place: &Place, args: &[&str], stdin: &str) -> Ran {
     support::feed(command, stdin.as_bytes())
 }
 
-/// Chạy lệnh đúng, không để lộ token ở đâu, trả về những gì đã in.
+/// Runs a command that must succeed and leak no token, returning what it printed.
 fn ok(place: &Place, args: &[&str]) -> Ran {
     let ran = at(place, args, "").exits(0);
     assert!(
@@ -103,7 +103,7 @@ fn a_project_is_set_up_edited_run_and_exported_without_the_app() {
     assert!(!place.read("ra.json").contains(&token()));
     assert!(!everything(&place).contains(&token()));
 
-    // Hình dạng JSON mà script dựa vào.
+    // The JSON shape scripts rely on.
     for (args, expected) in [
         (
             &["workspace", "get"][..],

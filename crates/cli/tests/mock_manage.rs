@@ -1,5 +1,5 @@
-//! `s1post mock generate`, `list`, `get`, `stop`, `delete`, `log`, và chạy thẳng file `.js` hay thư
-//! mục mock của Postman, bằng chương trình thật.
+//! `s1post mock generate`, `list`, `get`, `stop`, `delete`, `log`, and running a `.js` file or a Postman
+//! mock folder directly, with the real program.
 
 mod support;
 
@@ -67,7 +67,7 @@ fn call(port: u64, request: &str, body: &str) -> String {
     answer
 }
 
-/// `mock run` đang chạy, tự tắt khi test xong.
+/// A running `mock run`, stopped when the test ends.
 struct Served {
     child: Child,
     lines: std::io::Lines<BufReader<std::process::ChildStdout>>,
@@ -87,7 +87,7 @@ impl Served {
         Self { child, lines, port }
     }
 
-    /// Đọc tới dòng của một lời gọi, bỏ qua dòng in của code.
+    /// Reads up to the line of one call, skipping lines the code printed.
     fn request(&mut self) -> Value {
         loop {
             let line = self.lines.next().unwrap().unwrap();
@@ -226,20 +226,17 @@ fn generate_reads_specs_tables_postman_files_and_writes_outside_the_workspace() 
     s1post(&place, &forced).exits(0);
     assert!(
         home.join("het-hang.js").is_file(),
-        "file viết thêm phải còn"
+        "an added file must remain"
     );
-    // Trùng tên với một thư mục không phải mock thì không được đụng vào.
+    // A name clashing with a folder that is not a mock must not be touched.
     let own = out.path().join("src/quan-trong.txt");
     fs::create_dir_all(own.parent().unwrap()).unwrap();
     fs::write(&own, "của người dùng").unwrap();
     let named = [&forced[..], &["--name", "src"]].concat();
     let refused = s1post(&place, &named).exits(2);
-    assert!(
-        refused.err.contains("không phải thư mục của một mock"),
-        "{refused:?}"
-    );
+    assert!(refused.err.contains("is not a mock folder"), "{refused:?}");
     assert_eq!(fs::read_to_string(&own).unwrap(), "của người dùng");
-    // Thư mục nằm ngoài workspace vẫn chạy được ngay.
+    // A folder outside the workspace runs right away too.
     let served = Served::start(&place, home.to_str().unwrap());
     assert!(call(served.port, "GET /ping", "").contains("pong"));
 
@@ -287,7 +284,7 @@ fn list_get_and_stop_see_the_mock_that_is_running() {
     assert_eq!(stopped["forced"], false);
     assert_eq!(served.child.wait().unwrap().code(), Some(0));
 
-    // Tiến trình treo không tự dừng được thì bị kết thúc.
+    // A hung process that cannot stop by itself is killed.
     let mut served = Served::start(&place, "Đơn hàng");
     let pid = served.child.id().to_string();
     assert!(
@@ -384,11 +381,7 @@ fn the_log_is_read_back_from_the_data_of_the_app() {
     let all = lines(&["mock", "log", "--limit", "2", "--json"]);
     assert_eq!(all.len(), 2);
     let told = (all[0]["kind"].as_str(), all[1]["path"].as_str());
-    assert_eq!(
-        told,
-        (Some("script"), Some("/b")),
-        "mới nhất đứng trước: {all:?}"
-    );
+    assert_eq!(told, (Some("script"), Some("/b")), "newest first: {all:?}");
     let shown = s1post(&place, &["mock", "log", "Lỗi"]).exits(0);
     assert!(
         shown.out.contains("đã gọi /a") && shown.out.contains("500"),
@@ -405,7 +398,7 @@ fn a_running_code_mock_prints_its_addresses_and_says_who_holds_the_busy_port() {
     let port = first.port.to_string();
     let args = ["mock", "run", "Đơn hàng", "-p", &port, "--no-history"];
     let refused = s1post(&place, &args).exits(2);
-    assert!(refused.err.contains("đang bị dùng"), "{refused:?}");
+    assert!(refused.err.contains("is in use"), "{refused:?}");
     drop(first);
 
     let home = place.path("mocks/don-hang/mock.yaml");
@@ -427,17 +420,17 @@ fn a_running_code_mock_prints_its_addresses_and_says_who_holds_the_busy_port() {
         address.contains("/orders/:id  (default.js:"),
         "{opening} {address}"
     );
-    assert!(call(port, "GET /khong-co", "").contains("404"));
+    assert!(call(port, "GET /missing", "").contains("404"));
     s1post(&place, &["mock", "stop", "Đơn hàng"]).exits(0);
     let last = lines.map(Result::unwrap).last().unwrap();
-    assert!(last.contains("1 lời gọi, 1 trả 404"), "{last}");
+    assert!(last.contains("Calls: 1, of which 1 returned 404"), "{last}");
     let mut complained = String::new();
     let mut stderr = child.stderr.take().unwrap();
     stderr.read_to_string(&mut complained).unwrap();
     child.wait().unwrap();
-    let busy = format!("cổng {busy} đang bị ");
+    let busy = format!("port {busy} is in use");
     assert!(
-        complained.contains(&busy) && !complained.contains("bị bởi"),
+        complained.contains(&busy) && !complained.contains("by by"),
         "{complained}"
     );
 }
@@ -488,7 +481,7 @@ fn a_script_file_and_a_postman_folder_run_without_being_imported() {
     eventually(served.port, "GET /", "đã đổi");
     assert!(
         !place.path("mocks").exists(),
-        "chạy thử không được thêm mock vào workspace"
+        "a trial run must not add a mock to the workspace"
     );
 }
 
@@ -528,7 +521,7 @@ fn generate_takes_a_dataset_by_name_or_file_and_the_mock_can_query_it() {
     ];
     assert_eq!(s1post(&place, &args).exits(0).json()["source"], "d1");
 
-    // Code tự viết hỏi dataset của workspace, hoặc file đưa bằng --dataset.
+    // Hand-written code queries the workspace dataset, or the file given with --dataset.
     put(
         &place,
         "mocks/hoi/mock.yaml",
@@ -550,7 +543,7 @@ fn a_file_outside_the_workspace_named_in_a_mock_needs_to_be_allowed() {
     let outside = tempfile::tempdir().unwrap();
     let private = outside.path().join("rieng.csv");
     fs::write(&private, "id,mat\n1,chi-rieng-may-nay\n").unwrap();
-    // Người gõ lệnh chỉ thẳng file thì đọc được.
+    // The person typing the command points straight at the file, so it can be read.
     let typed = private.to_str().unwrap();
     s1post(&place, &["mock", "generate", typed, "--name", "Ngoài"]).exits(0);
     let update = ["mock", "generate", "--update", "Ngoài"];
@@ -565,7 +558,7 @@ fn a_file_outside_the_workspace_named_in_a_mock_needs_to_be_allowed() {
     ];
     s1post(&place, &allowed).exits(0);
 
-    // Nguồn của dataset nằm ngoài workspace thì theo luật của `s1post run`.
+    // A dataset source outside the workspace follows the rule of `s1post run`.
     shop_dataset(&place, typed);
     let refused = s1post(&place, &["mock", "generate", "Kho khách"]).exits(2);
     assert!(refused.err.contains("--allow-outside-files"), "{refused:?}");
@@ -606,7 +599,7 @@ fn follow_prints_the_calls_that_arrive_later() {
     call(served.port, "GET /orders/sau", "");
     served.request();
     assert_eq!(next(), "/orders/sau");
-    // Dòng đã in không in lại.
+    // Printed lines are not printed again.
     assert!(lines.recv_timeout(Duration::from_secs(2)).is_err());
     following.kill().unwrap();
     following.wait().unwrap();
@@ -623,7 +616,7 @@ fn two_datasets_of_one_name_are_told_apart_by_id() {
         "kind: dataset\nid: d2\nname: Kho khách\nsources:\n  - id: n2\n    name: hang\n    path: hang.csv\n",
     );
     let refused = s1post(&place, &["mock", "generate", "Kho khách"]).exits(2);
-    assert!(refused.err.contains("nhiều dataset"), "{refused:?}");
+    assert!(refused.err.contains("several datasets"), "{refused:?}");
     for id in ["d1", "d2"] {
         let args = ["mock", "generate", id, "--name", id, "--json"];
         assert_eq!(s1post(&place, &args).exits(0).json()["source"], id);

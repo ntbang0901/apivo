@@ -1,4 +1,4 @@
-//! `s1post monitor` trên một workspace thật, với dữ liệu app nằm trong thư mục nhà giả.
+//! `s1post monitor` on a real workspace, with the app data in a fake home folder.
 
 mod support;
 
@@ -81,13 +81,13 @@ fn a_monitor_is_created_run_reviewed_and_removed_from_the_terminal() {
     )
     .exits(0);
     assert!(
-        created.out.contains("Đã tạo monitor \"Đơn hàng\""),
+        created.out.contains("Created monitor \"Đơn hàng\""),
         "{}",
         created.out
     );
     assert!(created.out.contains("background on"), "{}", created.out);
     assert!(
-        created.out.contains("Kết quả: đạt. 2 request"),
+        created.out.contains("Result: passed. 2 requests"),
         "{}",
         created.out
     );
@@ -121,7 +121,7 @@ fn a_monitor_is_created_run_reviewed_and_removed_from_the_terminal() {
         "{}",
         one.out
     );
-    assert!(one.out.contains("hỏng: tạo được"), "{}", one.out);
+    assert!(one.out.contains("failed: tạo được"), "{}", one.out);
     assert!(
         one.out.contains(r#"console: trả lời 500 {"id":"r2"}"#),
         "{}",
@@ -205,13 +205,13 @@ fn mistakes_are_named_and_change_nothing() {
         (vec!["create"], "--collection"),
         (
             vec!["create", "--collection", "Không có"],
-            "không có collection",
+            "has no collection",
         ),
         (
             vec!["create", "--collection", "c1", "--schedule", "0 24 * * *"],
-            "ô thứ hai",
+            "second field",
         ),
-        (vec!["run", "lạ"], "không có monitor"),
+        (vec!["run", "lạ"], "no monitor"),
     ] {
         let ran = command(&place, &args).exits(2);
         assert!(ran.err.contains(said), "{args:?}: {}", ran.err);
@@ -219,7 +219,7 @@ fn mistakes_are_named_and_change_nothing() {
     assert!(!place.path("kho/monitors").exists());
     command(&place, &["create", "-i", "Tạo đơn", "--no-run-now"]).exits(0);
     let bare = command(&place, &["update", "Tạo đơn"]).exits(2);
-    assert!(bare.err.contains("chưa nói cần sửa gì"), "{}", bare.err);
+    assert!(bare.err.contains("nothing to change"), "{}", bare.err);
     assert_eq!(place.server.requests().len(), 0);
 }
 
@@ -239,7 +239,7 @@ fn the_clock_runs_due_monitors_and_background_runs_are_recorded_not_installed() 
     )
     .exits(0);
     let silent = command(&place, &["background", "on"]).exits(1);
-    assert!(silent.out.contains("chưa gọi"), "{}", silent.out);
+    assert!(silent.out.contains("has not called"), "{}", silent.out);
     let commands = place.read("nen/lenh.txt");
     assert!(!commands.is_empty(), "{commands}");
 
@@ -275,7 +275,7 @@ fn an_asynchronous_run_finishes_after_the_command_has_returned() {
         }
         thread::sleep(Duration::from_millis(100));
     }
-    panic!("lượt chạy tách riêng không xong");
+    panic!("the detached run did not finish");
 }
 
 #[test]

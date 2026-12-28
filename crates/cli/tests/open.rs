@@ -1,4 +1,4 @@
-//! Những lần `s1post open` không gọi app, vì thứ được đưa vào không mở được.
+//! The `s1post open` calls that do not start the app, because what was given cannot be opened.
 
 mod support;
 
@@ -7,12 +7,8 @@ use support::Place;
 #[test]
 fn a_folder_that_is_not_there_is_reported() {
     let place = Place::new();
-    let ran = place.s1post(&["open", "khong-co"]).exits(2);
-    assert!(
-        ran.err.contains("không thấy thư mục khong-co"),
-        "{}",
-        ran.err
-    );
+    let ran = place.s1post(&["open", "missing"]).exits(2);
+    assert!(ran.err.contains("folder missing not found"), "{}", ran.err);
 }
 
 #[test]
@@ -20,14 +16,14 @@ fn a_file_is_not_a_workspace() {
     let place = Place::new();
     place.file("c.json", "{}");
     let ran = place.s1post(&["./c.json"]).exits(2);
-    assert!(ran.err.contains("./c.json là file"), "{}", ran.err);
-    assert!(ran.err.contains("thư mục"), "{}", ran.err);
+    assert!(ran.err.contains("./c.json is a file"), "{}", ran.err);
+    assert!(ran.err.contains("folders"), "{}", ran.err);
 }
 
 #[test]
 fn only_links_of_the_app_can_be_opened() {
     let place = Place::new();
-    for link in ["https://a.test/", "s1post://open?item=b", "s1post://xoa"] {
+    for link in ["https://a.test/", "s1post://open?item=b", "s1post://delete"] {
         let ran = place.s1post(&["open", link]).exits(2);
         assert!(ran.err.contains("link"), "{link}: {}", ran.err);
     }

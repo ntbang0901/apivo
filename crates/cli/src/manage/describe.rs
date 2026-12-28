@@ -112,7 +112,7 @@ fn markdown(files: &Workspace, entry: &Entry, mask: &Redactor) -> String {
             prose(&mut text, &mask.text(&doc.description));
             fields(&mut text, "Metadata", &doc.metadata, mask);
             for message in &doc.messages {
-                let _ = writeln!(text, "\n## Tin {}", message.name);
+                let _ = writeln!(text, "\n## Message {}", message.name);
                 block(&mut text, "json", &mask.body(&message.text));
             }
         }

@@ -1,4 +1,4 @@
-//! Thứ gì tính là hỏng, và báo cáo nói ra sao.
+//! What counts as a failure, and how reports say it.
 
 mod support;
 
@@ -32,7 +32,7 @@ fn a_request_a_script_could_not_send_is_a_failure() {
     item["event"].as_array_mut().unwrap().push(before);
     place.collection(json!([item]));
     let ran = place.s1post(&run(&[])).exits(1);
-    assert!(ran.out.contains("Request  2, hỏng 1"), "{}", ran.out);
+    assert!(ran.out.contains("Request  2, 1 failed"), "{}", ran.out);
     assert!(ran.out.contains("127.0.0.1:1"), "{}", ran.out);
 
     let report = place.read_json("r.json");
@@ -55,19 +55,19 @@ fn failures_are_listed_in_the_order_they_happened() {
     ]);
     place.collection(json!([item]));
     let ran = place.s1post(&run(&[])).exits(1);
-    let summary = ran.out.split("Chỗ hỏng").nth(1).unwrap();
+    let summary = ran.out.split("Failures").nth(1).unwrap();
     let report = place.read("r.xml");
     for (text, marks) in [
         (
             summary,
-            ["trước", "hỏng is not defined", "Không gửi được", "sau"],
+            ["trước", "hỏng is not defined", "Could not send", "sau"],
         ),
         (
             &report,
             [
                 r#"name="trước""#,
                 "hỏng is not defined",
-                "Gửi request",
+                "Send request",
                 r#"name="sau""#,
             ],
         ),
@@ -90,7 +90,7 @@ fn a_run_that_is_cut_off_says_so_in_every_report() {
     place.collection(json!([{"name": "F", "item": items}]));
     place.s1post(&run(&["--timeout", "1s"])).exits(1);
 
-    let reason = r#"lần chạy hết giờ khi "F / Chậm" đang chạy dở"#;
+    let reason = r#"the run timed out while "F / Chậm" was still running"#;
     let report = place.read_json("r.json");
     assert_eq!(report["run"]["error"]["message"], reason);
     let junit = place.read("r.xml");
@@ -100,8 +100,8 @@ fn a_run_that_is_cut_off_says_so_in_every_report() {
     );
     assert!(junit.contains(&reason.replace('"', "&quot;")), "{junit}");
     let end = place.read("r.ndjson").lines().last().unwrap().to_owned();
-    assert!(end.contains(r#""cutOff":"lần chạy hết giờ"#), "{end}");
-    assert!(place.read("r.html").contains("lần chạy hết giờ khi"));
+    assert!(end.contains(r#""cutOff":"the run timed out"#), "{end}");
+    assert!(place.read("r.html").contains("the run timed out while"));
 }
 
 #[test]

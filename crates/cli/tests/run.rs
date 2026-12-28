@@ -1,4 +1,4 @@
-//! `s1post run` từ lúc gõ lệnh tới mã thoát.
+//! `s1post run` from the typed command to the exit code.
 
 mod support;
 
@@ -26,7 +26,7 @@ fn a_run_that_passes_ends_with_zero() {
         "{lines:?}"
     );
     assert_eq!(lines[4], "  ✓ được");
-    assert!(lines[6].starts_with("ĐẠT · 1 vòng · "), "{lines:?}");
+    assert!(lines[6].starts_with("PASSED · 1 iteration · "), "{lines:?}");
     assert!(!ran.out.contains('\x1b'));
 }
 
@@ -41,10 +41,10 @@ fn a_failure_ends_with_one_unless_told_otherwise() {
     for item in broken {
         place.collection(json!([item]));
         let ran = place.s1post(&["run", "c.json"]).exits(1);
-        assert!(ran.out.contains("HỎNG"), "{}", ran.out);
+        assert!(ran.out.contains("FAILED"), "{}", ran.out);
         place.s1post(&["run", "c.json", "-x"]).exits(0);
     }
-    // Mã lỗi HTTP tự nó không làm hỏng lần chạy.
+    // An HTTP error status alone does not fail the run.
     let place = Place::with(json!({"/a": {"status": 500}}));
     place.collection(json!([get("A", "/a", PASS)]));
     place.s1post(&["run", "c.json"]).exits(0);
@@ -59,53 +59,53 @@ fn a_mistake_ends_with_two_before_anything_is_sent() {
     let cases: &[(&[&str], &str)] = &[
         (
             &["run", "gõ-sai.json"],
-            "không đọc được gõ-sai.json: không có file này",
+            "cannot read gõ-sai.json: no such file",
         ),
         (
             &["run", "hỏng.json"],
-            "hỏng.json: file không phải JSON hợp lệ",
+            "hỏng.json: the file is not valid JSON",
         ),
         (
             &["run", "c.json", "-e", "x.json"],
-            "không đọc được x.json: không có file này",
+            "cannot read x.json: no such file",
         ),
         (
             &["run", "c.json", "-d", "rỗng.csv"],
-            "rỗng.csv: file không có dòng dữ liệu nào",
+            "rỗng.csv: the file has no data rows",
         ),
         (
             &["run", "c.json", "--folder", "B"],
-            "c.json: không có folder hay request nào tên \"B\"",
+            "c.json: no folder or request is named \"B\"",
         ),
         (
             &["run", "c.json", "--report", "json=c.json/x"],
-            "không ghi được c.json/x",
+            "cannot write c.json/x",
         ),
         (
             &["run", "c.json", "--export-environment", "c.json/x"],
-            "không ghi được c.json/x",
+            "cannot write c.json/x",
         ),
         (
             &["run", "c.json", "--working-dir", "không"],
-            "không có thư mục không",
+            "folder không not found",
         ),
         (
             &["run", "c.json", "c.json", "--export-collection", "x"],
-            "--export-collection chỉ dùng được khi chạy một collection",
+            "--export-collection only works when running one collection",
         ),
         (
             &["run", "c.json", "--fodler", "B"],
-            "không có tùy chọn --fodler, có phải bạn muốn gõ --folder?",
+            "unknown option --fodler, did you mean --folder?",
         ),
         (
             &["run", "c.json", "--proxy", "ftp://a"],
-            "địa chỉ proxy dùng ftp://",
+            "the proxy address uses ftp://",
         ),
     ];
     for (args, reason) in cases {
         let ran = place.s1post(args).exits(2);
         assert!(
-            ran.err.starts_with(&format!("Lỗi: {reason}")),
+            ran.err.starts_with(&format!("Error: {reason}")),
             "{args:?}: {}",
             ran.err
         );
@@ -171,7 +171,7 @@ fn each_row_of_the_data_file_is_a_round() {
     let ran = place.s1post(&["run", "c.json", "-d", "d.csv"]).exits(0);
     assert_eq!(place.server.trail(), "/1 /b /2 /b");
     assert!(
-        ran.out.contains("C · 2 request · 2 vòng") && ran.out.contains("▸ A · vòng 2"),
+        ran.out.contains("C · 2 requests · 2 iterations") && ran.out.contains("▸ A · iteration 2"),
         "{}",
         ran.out
     );
@@ -265,7 +265,7 @@ fn a_cookie_file_may_be_missing_the_first_time_it_is_kept() {
     let ran = place
         .s1post(&["run", "c.json", "--cookie-jar", "khác"])
         .exits(2);
-    assert!(ran.err.contains("không đọc được khác"), "{}", ran.err);
+    assert!(ran.err.contains("cannot read khác"), "{}", ran.err);
 }
 
 #[test]
@@ -292,7 +292,7 @@ fn every_kind_of_report_is_written_where_the_user_is_told() {
     );
     for name in written {
         assert!(name.starts_with("C-20"), "{name}");
-        // HAR chỉ chứa các lượt gửi nhận, không có test.
+        // HAR only holds the exchanges, no tests.
         let expected = if name.ends_with(".har") {
             "/a\""
         } else {
@@ -363,7 +363,7 @@ fn collections_run_in_turn_and_pass_variables_on() {
     );
     assert_eq!(place.read_json("e.json")["values"][0]["value"], 6);
     assert!(
-        ran.out.contains("2 collection, 1 đạt, 1 hỏng"),
+        ran.out.contains("2 collections, 1 passed, 1 failed"),
         "{}",
         ran.out
     );
@@ -383,7 +383,7 @@ fn stopping_early_leaves_the_other_collections_alone() {
         .exits(1);
     assert_eq!(place.server.trail(), "/a");
     assert!(
-        ran.out.contains("dừng ở chỗ hỏng đầu tiên") && ran.out.contains("Chưa chạy: Hai"),
+        ran.out.contains("stopped at the first failure") && ran.out.contains("Not run: Hai"),
         "{}",
         ran.out
     );
@@ -411,7 +411,7 @@ fn the_time_limit_covers_every_collection() {
     );
     assert_eq!(place.server.trail(), "/a /b");
     assert!(
-        ran.out.contains("hết giờ nên dừng giữa chừng"),
+        ran.out.contains("stopped because time ran out"),
         "{}",
         ran.out
     );
@@ -542,7 +542,7 @@ fn secrets_typed_straight_into_a_request_stay_out_too() {
     let sent = place.server.requests();
     assert_eq!(sent[0].text(), r#"{"password": "gõ-json-1"}"#);
     assert!(sent[2].text().contains("gõ-form-1"));
-    let mut shown = vec![("màn hình", ran.out)];
+    let mut shown = vec![("screen", ran.out)];
     shown.extend(
         ["r.json", "r.xml", "r.html", "r.har", "r.ndjson"].map(|name| (name, place.read(name))),
     );
@@ -556,15 +556,15 @@ fn secrets_typed_straight_into_a_request_stay_out_too() {
             "chuyển-1",
         ] {
             let encoded: String = url::form_urlencoded::byte_serialize(secret.as_bytes()).collect();
-            // Báo cáo JSON ghi body thành mảng số.
+            // The JSON report writes bodies as number arrays.
             let bytes: Vec<_> = secret.bytes().map(|byte| byte.to_string()).collect();
             for form in [secret.to_owned(), encoded, bytes.join(",")] {
-                assert!(!text.contains(&form), "{name} còn {secret}: {text}");
+                assert!(!text.contains(&form), "{name} still has {secret}: {text}");
             }
         }
         assert!(
             name == "r.xml" || text.contains("thường"),
-            "{name} che cả ô thường"
+            "{name} masked a plain field too"
         );
     }
 }
@@ -588,7 +588,7 @@ fn files_come_from_the_working_folder_only() {
         .s1post(&["run", "c.json", "--working-dir", "trong"])
         .exits(1);
     assert!(
-        ran.out.contains("nằm ngoài thư mục làm việc"),
+        ran.out.contains("is outside the working directory"),
         "{}",
         ran.out
     );
@@ -627,7 +627,7 @@ fn collections_and_variables_can_be_urls() {
         .exits(2);
     assert!(
         ran.err
-            .starts_with("Lỗi: không đọc được http://127.0.0.1:1/c.json: "),
+            .starts_with("Error: cannot read http://127.0.0.1:1/c.json: "),
         "{}",
         ran.err
     );
@@ -656,7 +656,7 @@ fn a_dry_run_shows_the_request_and_sends_nothing() {
     assert_eq!(place.server.trail(), "");
     assert!(ran.out.contains("> GET /a?b=1 HTTP/1.1"), "{}", ran.out);
     assert!(
-        ran.out.contains("CHƯA GỬI GÌ") && !ran.out.contains("ĐẠT"),
+        ran.out.contains("NOTHING SENT") && !ran.out.contains("PASSED"),
         "{}",
         ran.out
     );
@@ -776,7 +776,7 @@ fn an_answer_over_the_limit_is_a_failure() {
     let ran = place
         .s1post(&["run", "c.json", "--max-response-size", "2KB"])
         .exits(1);
-    assert!(ran.out.contains("Nhận chưa hết câu trả lời"), "{}", ran.out);
+    assert!(ran.out.contains("Incomplete response"), "{}", ran.out);
     place
         .s1post(&["run", "c.json", "--max-response-size", "3KB"])
         .exits(0);
@@ -816,7 +816,7 @@ fn stop_with(signal: &str, code: i32) {
     while place.server.requests().len() < 2 {
         assert!(
             clock.elapsed() < Duration::from_secs(20),
-            "request thứ hai không tới"
+            "the second request never arrived"
         );
         thread::sleep(Duration::from_millis(10));
     }
@@ -830,7 +830,7 @@ fn stop_with(signal: &str, code: i32) {
     );
     let ran = support::Ran::from(child.wait_with_output().unwrap()).exits(code);
     assert!(clock.elapsed() < Duration::from_secs(15));
-    assert!(ran.out.contains("bị dừng giữa chừng"), "{}", ran.out);
+    assert!(ran.out.contains("stopped midway"), "{}", ran.out);
     assert_eq!(place.read_json("e.json")["values"][0]["value"], 1);
     assert_eq!(
         place.read_json("r.json")["run"]["executions"]
@@ -859,7 +859,7 @@ fn a_json_report_tells_requests_with_one_id_apart() {
         assert_eq!(run["executions"][index]["item"]["name"], name);
         assert_eq!(run["failures"][index]["source"]["name"], name);
     }
-    // Code của script không vào báo cáo, vì có thể chứa khóa viết cứng.
+    // Script code stays out of reports, because it may hold hardcoded keys.
     let script = &run["executions"][0]["item"]["event"][0]["script"];
     assert_eq!(script["name"], "chung");
     assert!(!place.read("r.json").contains("pm.test"));
@@ -878,8 +878,8 @@ fn flags_of_newman_trim_what_is_shown() {
             "log chữ log",
             "✓ được",
             "✗ sai",
-            "HỎNG",
-            "Chỗ hỏng",
+            "FAILED",
+            "Failures",
         ];
         marks.map(|mark| u8::from(ran.out.contains(mark)))
     };
@@ -916,7 +916,7 @@ fn flags_of_newman_trim_what_is_shown() {
     ];
     let ran = place.s1post(&args).exits(1);
     let ignored =
-        "! bỏ qua báo cáo \"htmlextra\", s1post chỉ có: cli, json, junit, html, har, ndjson";
+        "! ignored the \"htmlextra\" report, s1post only has: cli, json, junit, html, har, ndjson";
     assert!(ran.out.contains(ignored), "{}", ran.out);
     assert!(!ran.out.contains("khóa-1"));
 }
@@ -940,7 +940,7 @@ fn a_closed_pipe_is_not_an_error() {
     assert_eq!(String::from_utf8(output.stderr).unwrap(), "");
 }
 
-/// Biến còn lại trong file sau khi lần chạy bị cắt ngang lúc request đang chờ.
+/// The variables left in the file after a run is cut short while a request is waiting.
 fn left_after(more: &[&str], signal: Option<&str>, code: i32) -> Value {
     let place = Place::new();
     let slow = Reply::text("x").delay(Duration::from_secs(20));
@@ -982,7 +982,7 @@ fn left_after(more: &[&str], signal: Option<&str>, code: i32) -> Value {
 fn a_run_cut_off_by_time_or_signal_keeps_what_scripts_set() {
     assert_eq!(left_after(&["--timeout", "2s"], None, 1), "mới-2");
     assert_eq!(left_after(&[], Some("-TERM"), 143), "mới-2");
-    // Đóng cửa sổ terminal.
+    // Closing the terminal window.
     assert_eq!(left_after(&[], Some("-HUP"), 129), "mới-2");
 }
 
@@ -1019,11 +1019,11 @@ fn a_script_that_needs_more_memory_can_have_it() {
     let ran = place
         .s1post(&["run", "c.json", "--script-memory", "24"])
         .exits(1);
-    assert!(ran.out.contains("bộ nhớ"), "{}", ran.out);
+    assert!(ran.out.contains("memory"), "{}", ran.out);
     place
         .s1post(&["run", "c.json", "--script-memory", "1GB"])
         .exits(0);
-    for (value, reason) in [("0", "ít nhất"), ("x", "dùng MB hoặc GB")] {
+    for (value, reason) in [("0", "at least"), ("x", "use MB or GB")] {
         let ran = place
             .s1post(&["run", "c.json", "--script-memory", value])
             .exits(2);

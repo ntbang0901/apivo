@@ -1,4 +1,4 @@
-//! Những gì coding agent và script cần: `describe`, `completion`, `collection score`, `from-newman`.
+//! What coding agents and scripts need: `describe`, `completion`, `collection score`, `from-newman`.
 
 mod space;
 mod support;
@@ -91,10 +91,10 @@ fn an_item_is_described_with_what_an_agent_needs() {
         "Một đơn theo mã",
         "- `X-Kênh` = `web`",
         "- `{{base}}`: environment Thử",
-        "- `{{ma}}`: chưa khai báo ở đâu",
+        "- `{{ma}}`: not declared anywhere",
         "pm.test('được'",
     ] {
-        assert!(text.contains(part), "thiếu {part}:\n{text}");
+        assert!(text.contains(part), "missing {part}:\n{text}");
     }
     let group = ok(&place, &["describe", "Cửa hàng", "--json"]).json();
     assert!(
@@ -127,7 +127,7 @@ fn a_collection_is_scored_with_what_to_fix_first() {
     assert_eq!(check("requestDescription")["passed"], 1);
     let shown = ok(&place, &["collection", "score", "Cửa hàng"]).out;
     assert!(
-        shown.contains("/100") && shown.contains("Request chưa có ví dụ"),
+        shown.contains("/100") && shown.contains("Requests without a response example"),
         "{shown}"
     );
     at(
@@ -154,7 +154,7 @@ fn completion_scripts_offer_commands_and_flags() {
             .arg("-n")
             .arg(place.path("tu-dien"))
             .status();
-        // Máy Linux chạy CI thường không cài zsh; bash thì test dưới đây bắt buộc phải có.
+        // Linux CI machines often lack zsh; the bash test below is mandatory.
         if shell == "zsh"
             && matches!(&checked, Err(error) if error.kind() == std::io::ErrorKind::NotFound)
         {
@@ -286,7 +286,7 @@ fn output_can_be_turned_off_or_coloured() {
     assert_eq!((quiet.out.as_str(), quiet.err.as_str()), ("", ""));
     let quiet = ok(&place, &["request", "list", "--silent", "--json"]);
     assert_eq!(quiet.out, "");
-    // Lỗi vẫn phải nói, không thì người gọi chỉ còn mỗi mã thoát.
+    // Errors must still be said, or the caller is left with only the exit code.
     let wrong = at(&place, &["request", "get", "không có", "--silent"], "").exits(2);
     assert!(wrong.err.contains("không có"), "{}", wrong.err);
 
@@ -338,7 +338,7 @@ fn a_man_page_is_made_from_the_same_definition() {
     for part in [".SH NAME", "s1post request update", "\\-\\-script\\-after"] {
         assert!(page.contains(part), "{part}");
     }
-    // Dòng bắt đầu bằng dấu chấm hay nháy đơn bị man đọc thành lệnh.
+    // man reads a line starting with a dot or single quote as a command.
     assert!(!page.lines().any(|line| line.starts_with('\'')), "{page}");
 }
 
@@ -355,7 +355,7 @@ fn the_version_is_asked_either_way_and_limits_are_explained_in_one_language() {
     ] {
         let help = place.s1post(&[command, &["--help"]].concat()).exits(0).out;
         assert!(
-            !help.contains("default:") && help.contains("Mặc định là"),
+            !help.contains("default:") && help.contains("Defaults to"),
             "{help}"
         );
     }
@@ -376,12 +376,12 @@ fn a_mock_and_the_global_variables_are_described() {
     let shown = ok(&place, &["describe", "Giả lập kho"]).out;
     for part in [
         "# mock",
-        "Cổng: 4123",
+        "Port: 4123",
         "Trả lời thay cho kho",
-        "(không còn trong workspace)",
-        "- default (mặc định)",
+        "(no longer in the workspace)",
+        "- default (default)",
     ] {
-        assert!(shown.contains(part), "thiếu {part}:\n{shown}");
+        assert!(shown.contains(part), "missing {part}:\n{shown}");
     }
     ok(&place, &["globals", "set", "ngon_ngu=vi"]);
     let shown = ok(&place, &["describe", "globals"]).out;

@@ -1,4 +1,4 @@
-//! Script dùng két trên máy chỉ có dòng lệnh: không hộp thoại nào hỏi được, nên quyền cho bằng lệnh.
+//! Vault-using scripts on a command-line-only machine: no dialog can ask, so permission is given by command.
 
 mod support;
 
@@ -35,12 +35,12 @@ fn a_script_is_read_before_it_may_use_the_vault_from_the_terminal() {
     let hint = "s1post monitor vault \"Kho\" --allow-scripts";
     assert!(shown.out.contains(hint), "{}", shown.out);
 
-    // Không ai trả lời được thì không cho, nhưng script vẫn được in ra để đọc.
+    // With nobody to answer, nothing is allowed, but the script is still printed to be read.
     let asked = vault(&["--allow-scripts"]).exits(2);
     assert!(asked.out.contains(SCRIPT), "{}", asked.out);
     assert!(asked.err.contains("--yes"), "{}", asked.err);
     command(&place, &["run", "Kho"]).exits(1);
-    // Khi in JSON thì script không được in ra, nên không có gì để hỏi "cho phép không".
+    // With JSON the script is not printed, so there is nothing to ask about.
     let unread = vault(&["--allow-scripts", "--json"]).exits(2);
     assert!(unread.err.contains("--json"), "{}", unread.err);
 
@@ -53,7 +53,7 @@ fn a_script_is_read_before_it_may_use_the_vault_from_the_terminal() {
     assert_eq!(sent.len(), 1);
     assert_eq!(sent[0].header("x-ma"), Some("gia-tri-thu-4821"));
     let again = vault(&["--allow-scripts", "--yes"]).exits(0);
-    assert!(again.out.contains("Không có script nào"), "{}", again.out);
+    assert!(again.out.contains("No script is waiting"), "{}", again.out);
 
     vault(&["--revoke-scripts"]).exits(0);
     command(&place, &["run", "Kho"]).exits(1);

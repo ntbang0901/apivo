@@ -1,4 +1,4 @@
-//! `s1post workspace`, `s1post init` và `s1post status`.
+//! `s1post workspace`, `s1post init` and `s1post status`.
 
 mod space;
 mod support;
@@ -12,7 +12,7 @@ use support::{Place, Ran};
 
 const SPEC: &str = "openapi: 3.0.0\ninfo: {title: Kho hàng, version: '1'}\npaths:\n  /hang:\n    get:\n      summary: Liệt kê hàng\n      responses: {'200': {description: ok}}\n";
 
-/// Lệnh chạy ở `dir`, trên máy có chỗ cất dữ liệu của app và thùng rác riêng cho test.
+/// Commands run in `dir`, on a machine with the app's data and a trash of its own for the test.
 fn at(place: &Place, dir: &str, args: &[&str]) -> Ran {
     let mut command = place.command(args);
     command
@@ -46,7 +46,7 @@ fn init_sets_up_a_repo_once_and_takes_its_spec() {
     assert!(seen["spec"].as_str().unwrap().ends_with("docs/api.yaml"));
     assert!(!place.path("repo/s1post").exists());
 
-    // Không có terminal thì không hỏi, và cũng không tự ghi chỉ dẫn.
+    // Without a terminal nothing is asked, and no instructions are written unprompted.
     let made = ok(&place, "repo", &["init"]);
     assert!(made["workspace"].as_str().unwrap().ends_with("repo/s1post"));
     assert_eq!(made["imported"][0]["name"], "Kho hàng");
@@ -62,10 +62,10 @@ fn init_sets_up_a_repo_once_and_takes_its_spec() {
     );
     ok(&place, "repo", &["init", "--agent-note"]);
     let note = place.read("repo/AGENTS.md");
-    assert_eq!(note.matches("## API của dự án").count(), 1);
+    assert_eq!(note.matches("## Project API").count(), 1);
     assert!(note.contains("`s1post/`"), "{note}");
 
-    // Đứng ở đâu trong dự án cũng tới được workspace đó.
+    // From anywhere inside the project the same workspace is found.
     let listed = ok(&place, "repo/docs", &["request", "list"]);
     assert_eq!(listed.as_array().unwrap().len(), 1);
     let status = ok(&place, "repo", &["status"]);
@@ -101,7 +101,7 @@ fn init_asks_which_spec_and_keeps_an_existing_claude_file() {
     assert!(note.starts_with("Luật riêng.\n\n<!-- s1post:"), "{note}");
     assert!(!place.path("repo/AGENTS.md").exists());
 
-    // Thư mục trống thì chính nó thành workspace.
+    // An empty folder becomes the workspace itself.
     fs::create_dir(place.path("trống")).unwrap();
     let made = ok(&place, "trống", &["init"]);
     assert!(made["workspace"].as_str().unwrap().ends_with("trống"));
@@ -119,7 +119,7 @@ fn a_workspace_is_created_listed_looked_at_and_deleted() {
         &["workspace", "create", "w1", "--name", "Cửa hàng 🛒"],
     );
     at(&place, ".", &["workspace", "create", "w1"]).exits(2);
-    // Máy chưa có app lúc tạo cái đầu, nên thêm vào danh sách.
+    // The app had no data when the first one was created, so add it to the list.
     assert_eq!(
         ok(&place, ".", &["workspace", "add", "w1"])["alreadyAdded"],
         false
@@ -158,7 +158,7 @@ fn a_workspace_is_created_listed_looked_at_and_deleted() {
         1
     );
 
-    // Tên workspace dùng được ở mọi lệnh, từ bất kỳ đâu.
+    // The workspace name works with every command, from anywhere.
     ok(
         &place,
         ".",
@@ -176,7 +176,7 @@ fn a_workspace_is_created_listed_looked_at_and_deleted() {
             "https://api.test/don",
         ],
     );
-    // Mật khẩu ai đó tự gõ vào file.
+    // A password someone typed into the file.
     let file = "w1/collections/don/xem.yaml";
     let typed = place.read(file).replace("https://", "https://an:mk9x8y7z@");
     place.file(file, typed);
@@ -302,7 +302,7 @@ fn activity_tells_who_changed_what_from_git() {
         json!([])
     );
     let shown = at(&place, "w", &["workspace", "activity"]).exits(0);
-    assert!(shown.out.contains("thêm Đơn"), "{}", shown.out);
+    assert!(shown.out.contains("added Đơn"), "{}", shown.out);
 }
 
 #[test]
@@ -329,7 +329,7 @@ fn activity_includes_what_the_app_kept_on_this_machine() {
         .unwrap();
 
     let all = ok(&place, "w", &["workspace", "activity"]);
-    // Bản có sẵn từ trước không phải là một thay đổi.
+    // A version that was already there is not a change.
     assert_eq!(all.as_array().unwrap().len(), 1, "{all}");
     assert_eq!(
         all[0]["items"],
@@ -338,7 +338,7 @@ fn activity_includes_what_the_app_kept_on_this_machine() {
     assert_eq!(all[0]["author"], Value::Null);
     let shown = at(&place, "w", &["workspace", "activity"]).exits(0);
     assert!(
-        shown.out.contains("máy này") && shown.out.contains("sửa Xem đơn"),
+        shown.out.contains("this machine") && shown.out.contains("edited Xem đơn"),
         "{}",
         shown.out
     );
@@ -348,7 +348,7 @@ fn activity_includes_what_the_app_kept_on_this_machine() {
 fn what_the_command_line_changes_is_kept_in_the_history_of_this_machine() {
     let place = Place::new();
     space::workspace(&place);
-    // Máy đã có app: lịch sử nằm trong kho của nó.
+    // With the app on the machine, history lives in its store.
     ok(&place, "w", &["workspace", "add", "."]);
     ok(&place, "w", &["collection", "create", "Cửa hàng"]);
     ok(
@@ -389,7 +389,7 @@ fn what_the_command_line_changes_is_kept_in_the_history_of_this_machine() {
             pair("created", "Cửa hàng"),
         ]
     );
-    // Bản trước khi sửa còn đó để app đưa về được.
+    // The version before the edit is kept so the app can restore it.
     let db = Db::open_beside(
         &place.path("data").join(DATABASE),
         Arc::new(FileKey(place.path("key"))),
@@ -422,9 +422,9 @@ fn every_command_finds_the_workspace_that_init_made_in_the_repo() {
     assert!(listed.out.contains("Khách"), "{}", listed.out);
     let found = ok(&place, "repo", &["search", "khách"]);
     assert_eq!(found["total"], 1);
-    // Mock gọi bằng tên cũng tìm trong đúng workspace đó.
+    // A mock called by name is also looked up in that workspace.
     let mock = at(&place, "repo", &["mock", "run", "không có"]).exits(2);
-    assert!(!mock.err.contains("đứng trong workspace"), "{}", mock.err);
+    assert!(!mock.err.contains("inside its workspace"), "{}", mock.err);
 }
 
 #[test]
@@ -452,7 +452,7 @@ fn activity_can_be_narrowed_by_type_and_written_for_reading_or_pasting() {
         .out;
     assert!(shown.starts_with("## "), "{shown}");
     assert!(
-        shown.contains("- ") && shown.contains("thêm request `Xem`"),
+        shown.contains("- ") && shown.contains("added request `Xem`"),
         "{shown}"
     );
 
@@ -467,7 +467,7 @@ fn activity_can_be_narrowed_by_type_and_written_for_reading_or_pasting() {
         .exits(0)
         .out;
     assert!(
-        brief.contains("thêm 1") && !brief.contains("Xem"),
+        brief.contains("added 1") && !brief.contains("Xem"),
         "{brief}"
     );
 }
@@ -521,7 +521,7 @@ fn init_makes_nothing_when_the_specification_cannot_be_read() {
     )
     .exits(2);
     assert!(
-        ran.err.contains("chưa tạo gì") && ran.err.contains("events.yaml"),
+        ran.err.contains("nothing was created") && ran.err.contains("events.yaml"),
         "{}",
         ran.err
     );
@@ -533,7 +533,7 @@ fn init_makes_nothing_when_the_specification_cannot_be_read() {
     )
     .exits(2);
 
-    // Tự tìm thì không coi nó là đặc tả nhập được, nhưng nói ra là đã thấy.
+    // It does not count as an importable description, but it is reported as seen.
     let ran = at(&place, "repo", &["init", "--no-agent-note"]).exits(0);
     assert!(
         ran.err.contains("AsyncAPI") && ran.err.contains("events.yaml"),
@@ -543,7 +543,7 @@ fn init_makes_nothing_when_the_specification_cannot_be_read() {
     assert!(place.path("repo/s1post/s1post.yaml").exists());
 }
 
-/// Khu nháp là workspace app cất trong thư mục dữ liệu của nó. App không liệt kê và không cho xóa.
+/// The scratch space is a workspace the app keeps in its data folder. It is not listed and cannot be deleted.
 #[test]
 fn the_scratch_pad_of_the_app_is_left_to_the_app() {
     let place = Place::new();
@@ -570,7 +570,7 @@ fn the_scratch_pad_of_the_app_is_left_to_the_app() {
     }
     let path = root.to_string_lossy();
     let refused = at(&place, "w", &["workspace", "delete", &path, "--yes"]).exits(2);
-    assert!(refused.err.contains("khu nháp"), "{}", refused.err);
+    assert!(refused.err.contains("scratch space"), "{}", refused.err);
     assert!(root.join("s1post.yaml").exists());
 }
 

@@ -1,4 +1,4 @@
-//! Bí mật viết thẳng: dòng lệnh theo đúng mức chặn và danh sách bỏ qua đã đặt trong app.
+//! Hardcoded secrets: the command line follows the blocking level and ignore list set in the app.
 
 mod space;
 mod support;
@@ -30,7 +30,7 @@ fn run(place: &Place, args: &[&str]) -> Ran {
     ran
 }
 
-/// Mức xử lý của workspace, đặt như app đặt.
+/// The workspace's level, set as the app sets it.
 fn set_mode(place: &Place, mode: &str) {
     let data = place.path("data");
     fs::create_dir_all(&data).unwrap();
@@ -39,7 +39,7 @@ fn set_mode(place: &Place, mode: &str) {
     db.set_state(&id, "scanMode", Some(&json!(mode))).unwrap();
 }
 
-/// Workspace có sẵn một request mang mật khẩu viết thẳng trong body.
+/// A workspace with a request holding a hardcoded password in its body.
 fn shop() -> Place {
     let place = Place::new();
     space::workspace(&place);
@@ -59,7 +59,7 @@ fn shop() -> Place {
     place
 }
 
-/// Nói mật khẩu đó không phải bí mật, như app ghi cho cả nhóm.
+/// Marks that password as not secret, as the app records it for the team.
 fn ignore_the_password(place: &Place) {
     let mut ignores = Ignores::new();
     ignores.add(&password(), "", "mật khẩu của máy thử");
@@ -70,7 +70,7 @@ fn ignore_the_password(place: &Place) {
 fn nothing_leaves_a_blocking_workspace_until_typed_secrets_are_dealt_with() {
     let place = shop();
     let to = |name: &str| format!("../{name}");
-    // Mức thường chỉ nhắc.
+    // The default level only warns.
     let ran = run(&place, &["export", "-o", &to("một.json")]).exits(0);
     assert!(ran.err.contains("Đăng nhập: body"), "{}", ran.err);
 
@@ -81,7 +81,7 @@ fn nothing_leaves_a_blocking_workspace_until_typed_secrets_are_dealt_with() {
     let said = error["message"].as_str().unwrap();
     assert!(said.contains("Cửa hàng / Đăng nhập: body"), "{said}");
     assert!(!place.path("hai.json").exists());
-    // In thẳng ra stdout cũng là đưa ra ngoài, và đổi file của workspace cũng vậy.
+    // Printing to stdout also takes it outside, and so does rewriting the workspace file.
     run(&place, &["export"]).exits(2);
     run(&place, &["convert", ".", "-o", &to("hai.json")]).exits(2);
     assert!(!place.path("hai.json").exists());
@@ -91,7 +91,7 @@ fn nothing_leaves_a_blocking_workspace_until_typed_secrets_are_dealt_with() {
     assert_eq!(ran.json()["plainSecrets"], json!([]));
     run(&place, &["convert", ".", "-o", &to("bốn.json")]).exits(0);
 
-    // Danh sách hỏng thì nói ra, không lặng lẽ coi như đã xử lý.
+    // A broken list is reported, not silently treated as handled.
     fs::write(place.path("w/.s1post-scan"), "hỏng").unwrap();
     let ran = run(&place, &["export", "-o", &to("năm.json")]).exits(2);
     assert!(ran.err.contains(".s1post-scan"), "{}", ran.err);
@@ -120,7 +120,7 @@ fn a_blocking_workspace_refuses_new_typed_secrets_but_not_other_edits() {
             &format!("password={}", password()),
             "--plain",
         ],
-        // Bản cũ không được mất khi bản mới bị từ chối.
+        // The old version must survive when the new one is refused.
         &[
             "collection",
             "create",
@@ -132,10 +132,10 @@ fn a_blocking_workspace_refuses_new_typed_secrets_but_not_other_edits() {
     ];
     for args in refused {
         let ran = run(&place, args).exits(2);
-        assert!(ran.err.contains("đang chặn"), "{args:?}: {}", ran.err);
+        assert!(ran.err.contains("blocks"), "{args:?}: {}", ran.err);
         assert_eq!(space::everything(&place), files, "{args:?}");
     }
-    // Chỗ đã có sẵn trong file thì vẫn sửa được phần khác, như trong app.
+    // Something already in the file does not stop editing other parts, as in the app.
     run(&place, &["request", "update", "Đăng nhập", "-X", "PUT"]).exits(0);
     run(
         &place,
@@ -153,7 +153,7 @@ fn a_typed_secret_is_pointed_at_right_after_it_is_written_when_the_workspace_ask
         run(&place, &args).exits(0).err
     };
     assert_eq!(create("Một"), "");
-    // Trong Git thì mặc định đã nhắc.
+    // Under Git the warning is on by default.
     let init = Command::new("git")
         .args(["init", "--quiet"])
         .current_dir(place.path("w"))

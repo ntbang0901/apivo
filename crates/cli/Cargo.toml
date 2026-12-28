@@ -47,7 +47,7 @@ url.workspace = true
 
 [features]
 default = ["monitor"]
-# Cả phần ruột của app, cho `s1post monitor`.
+# The whole app core, for `s1post monitor`.
 monitor = ["dep:s1post-service"]
 
 [target.'cfg(unix)'.dependencies]

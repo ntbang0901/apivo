@@ -1,5 +1,5 @@
-//! Két bí mật dùng từ dòng lệnh. Giá trị không được in ra, không nằm trần trên đĩa, và chỉ tới được
-//! những máy mục cho phép.
+//! The vault used from the command line. Values are never printed, never plain on disk, and only reach
+//! the hosts an item allows.
 
 mod support;
 
@@ -67,7 +67,7 @@ fn assert_nowhere(dir: &Path, text: &str) {
         } else {
             let bytes = fs::read(&path).unwrap();
             let is_in = bytes.windows(text.len()).any(|at| at == text.as_bytes());
-            assert!(!is_in, "{} chứa giá trị", path.display());
+            assert!(!is_in, "{} holds the value", path.display());
         }
     }
 }
@@ -87,7 +87,7 @@ fn creating_prints_only_the_id_and_listing_never_prints_the_value() {
     assert!(ran.err.contains("{{vault:Khóa A}}"), "{}", ran.err);
 
     let table = vault(&place, &["secret", "list"], "").exits(0);
-    for part in ["Khóa A", "api.vi-du.vn", "dùng được", &id] {
+    for part in ["Khóa A", "api.vi-du.vn", "ready", &id] {
         assert!(table.out.contains(part), "{}", table.out);
     }
     let json = vault(&place, &["secret", "list", "--json"], "").exits(0);
@@ -107,16 +107,23 @@ fn creating_prints_only_the_id_and_listing_never_prints_the_value() {
 fn an_item_that_cannot_be_saved_is_refused_with_a_reason() {
     let place = Place::new();
     let empty = vault(&place, &["secret", "list"], "").exits(0);
-    assert!(empty.err.contains("Két đang trống"));
-    assert!(!place.path("data").exists(), "xem không được tạo két mới");
+    assert!(empty.err.contains("The vault is empty"));
+    assert!(
+        !place.path("data").exists(),
+        "viewing must not create a vault"
+    );
 
     add(&place, "Khóa", &[]);
     for (args, stdin, reason) in [
-        (&["Khóa"][..], VALUE, "két đã có mục tên \"Khóa\""),
-        (&["a{b"], VALUE, "dấu ngoặc nhọn"),
-        (&["  "], VALUE, "không được để trống"),
-        (&["b", "--domain", "a b"], VALUE, "không phải tên máy"),
-        (&["b"], "\n", "stdin không có gì"),
+        (
+            &["Khóa"][..],
+            VALUE,
+            "the vault already has an item named \"Khóa\"",
+        ),
+        (&["a{b"], VALUE, "braces"),
+        (&["  "], VALUE, "cannot be empty"),
+        (&["b", "--domain", "a b"], VALUE, "is not a host name"),
+        (&["b"], "\n", "stdin is empty"),
     ] {
         let ran = vault(&place, &[&["secret", "create"], args].concat(), stdin).exits(2);
         assert!(ran.err.contains(reason), "{}", ran.err);
@@ -185,10 +192,10 @@ fn a_locked_vault_needs_its_password() {
     let ran = run(&place, &[], None).exits(1);
     assert!(ran.out.contains("S1POST_VAULT_PASSWORD"), "{}", ran.out);
     let ran = run(&place, &[], Some("sai rồi")).exits(1);
-    assert!(ran.out.contains("không mở được két"), "{}", ran.out);
+    assert!(ran.out.contains("does not unlock the vault"), "{}", ran.out);
     assert!(place.server.requests().is_empty());
 
-    // Mật khẩu của két không được đi theo các biến môi trường khác vào collection.
+    // The vault password must not travel into the collection through other environment variables.
     place.collection(json!([
         sends("{{vault:Khóa}}", ""),
         sends("{{env:S1POST_VAULT_PASSWORD}}", "")
@@ -204,6 +211,6 @@ fn a_machine_without_a_vault_only_hears_that_the_item_is_missing() {
     let place = Place::new();
     place.collection(json!([sends("{{vault:Khóa}}", "")]));
     let ran = run(&place, &[], None).exits(0);
-    assert!(ran.out.contains("két không có mục"), "{}", ran.out);
+    assert!(ran.out.contains("no usable vault item"), "{}", ran.out);
     assert!(!place.path("data").exists());
 }

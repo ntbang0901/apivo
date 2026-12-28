@@ -1,5 +1,5 @@
-//! Bí mật không được lọt ra màn hình hay báo cáo, dù script vừa đặt, server vừa trả hay viết thẳng
-//! trong collection.
+//! Secrets must not reach the screen or a report, whether a script just set them, the server just returned
+//! them or they were hardcoded.
 
 mod support;
 
@@ -9,7 +9,7 @@ use support::{PASS, Place, Ran, get};
 
 const REPORTS: [&str; 5] = ["r.json", "r.xml", "r.html", "r.har", "r.ndjson"];
 
-/// Chạy `c.json` với mọi báo cáo.
+/// Runs `c.json` with every report.
 fn run(place: &Place, more: &[&str]) -> Ran {
     let kinds = [
         "json=r.json",
@@ -27,15 +27,15 @@ fn run(place: &Place, more: &[&str]) -> Ran {
     place.s1post(&args)
 }
 
-/// Không nơi nào còn chữ này, viết thẳng, thành mảng số hay base64.
+/// This text is left nowhere, neither written directly, as a number array nor in base64.
 fn assert_hidden(place: &Place, ran: &Ran, secrets: &[&str]) {
-    let shown = [("màn hình", ran.out.clone() + &ran.err)];
+    let shown = [("screen", ran.out.clone() + &ran.err)];
     let files = REPORTS.map(|name| (name, place.read(name)));
     for (name, text) in shown.iter().chain(&files) {
         for secret in secrets {
             let bytes: Vec<_> = secret.bytes().map(|byte| byte.to_string()).collect();
             for form in [(*secret).to_owned(), bytes.join(",")] {
-                assert!(!text.contains(&form), "{name} còn {form}: {text}");
+                assert!(!text.contains(&form), "{name} still has {form}: {text}");
             }
         }
     }
@@ -153,15 +153,15 @@ fn the_user_is_told_what_cannot_be_hidden() {
     place.file("e.json", json!({"name": "E", "values": values}));
     let ran = run(&place, &["-e", "e.json"]).exits(0);
     for warning in [
-        "! biến bí mật \"mã pin\" quá ngắn (dưới 4 ký tự) nên không che được giá trị của nó",
-        "! có body nhị phân chứa bí mật nên không ghi body đó vào báo cáo",
+        "! secret variable \"mã pin\" is too short (under 4 characters) to mask its value",
+        "! a binary body contains a secret, so it was left out of the report",
     ] {
         assert_eq!(ran.out.matches(warning).count(), 1, "{}", ran.out);
     }
     assert_hidden(&place, &ran, &["khóa-dài-1", "a2jDs2EtZMOgaS0x"]);
     assert_eq!(
         place.read_json("r.har")["log"]["entries"][0]["response"]["content"]["comment"],
-        "có bí mật nên không ghi ra"
+        "left out because it contains a secret"
     );
     let shown = place.s1post(&["run", "c.json", "-e", "e.json", "--show-secrets"]);
     assert!(!shown.out.contains('!'), "{}", shown.out);
@@ -201,7 +201,7 @@ fn a_name_stays_on_one_line() {
     );
 }
 
-/// Chạy `test` với biến `l` là bí mật, server trả về chính bí mật đó trong header.
+/// Runs `test` with variable `l` secret, and the server returning that secret in a header.
 fn log_secret(secret: &Value, test: &str) -> (Place, Ran) {
     let place = Place::new();
     place.collection(json!([get("A", "/a", test)]));
@@ -313,7 +313,7 @@ fn a_token_is_remembered_whatever_the_charset() {
         r#"{"access_token":"T0kenRong99"}"#.encode_utf16().flat_map(u16::to_le_bytes).collect();
     let answers = [
         ("/a", "application/json; charset=iso-8859-1", latin.clone()),
-        // Server quên ghi bảng mã.
+        // The server forgot to name a charset.
         ("/b", "application/json", latin),
         ("/c", "application/json; charset=utf-16le", wide),
     ];

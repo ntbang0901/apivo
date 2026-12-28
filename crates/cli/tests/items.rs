@@ -1,4 +1,4 @@
-//! `s1post collection`, `folder`, `request` và `example`.
+//! `s1post collection`, `folder`, `request` and `example`.
 
 mod space;
 mod support;
@@ -14,7 +14,7 @@ fn run(place: &Place, args: &[&str]) -> Ran {
     command.output().unwrap().into()
 }
 
-/// Lệnh chạy trên máy có chỗ cất dữ liệu của app.
+/// Commands run on a machine that has the app's data.
 fn kept(place: &Place, args: &[&str]) -> Ran {
     let mut command = place.command(args);
     command
@@ -261,9 +261,13 @@ fn mistakes_name_the_places_and_touch_nothing() {
     let none = run(&place, &["request", "get", "Không có", "--json"]).exits(2);
     assert_eq!(none.json()["error"]["code"], "not_found");
     let wrong = run(&place, &["folder", "get", SEE]).exits(2);
-    assert!(wrong.err.contains("không có folder"), "{}", wrong.err);
+    assert!(wrong.err.contains("no folder matches"), "{}", wrong.err);
     let twin = run(&place, &["request", "create", "Kho", "Xem đơn"]).exits(0);
-    assert!(twin.err.contains("đã có mục tên như vậy"), "{}", twin.err);
+    assert!(
+        twin.err.contains("an item of that name already exists"),
+        "{}",
+        twin.err
+    );
 }
 
 #[test]
@@ -276,7 +280,7 @@ fn deleting_needs_yes_and_the_trash_keeps_it() {
     command
         .env("S1POST_DATA", place.path("data"))
         .current_dir(place.path("w"));
-    // Có dữ liệu của app thì thứ đã xóa hiện trong thùng rác của app.
+    // With the app's data, what was deleted shows in the app's trash.
     let mut secret = place.command(&["secret", "create", "a"]);
     secret.env("S1POST_DATA", place.path("data"));
     support::feed(secret, b"giatri123").exits(0);
@@ -403,7 +407,7 @@ fn a_grpc_call_made_in_the_app_is_read_changed_searched_and_never_sent() {
     let shown = run(&place, &["request", "get", "Đặt đơn"]).exits(0);
     assert!(shown.out.contains("shop.Orders/Create"), "{}", shown.out);
     let told = run(&place, &["describe", "Đặt đơn"]).exits(0);
-    assert!(told.out.contains("## Tin Một đơn"), "{}", told.out);
+    assert!(told.out.contains("## Message Một đơn"), "{}", told.out);
     let context = run(&place, &["workspace", "context"]).exits(0);
     assert!(
         context.out.contains("gRPC Cửa hàng 🛒/Đặt đơn"),
@@ -533,14 +537,14 @@ fn the_request_of_an_example_is_edited_field_by_field() {
     };
     assert_eq!(named("headers"), ["X-Ca=tối"]);
     assert_eq!(named("params"), ["du=1", "trang=2"]);
-    // Request đã lưu không đổi theo ví dụ.
+    // The saved request does not follow the example.
     let after = ok(&place, &["request", "get", "Xem đơn"]);
     assert_eq!(
         (&after["method"], &after["url"]),
         (&before["method"], &before["url"])
     );
 
-    // Cờ viết như Postman cũng hiểu, và bí mật vẫn không vào file.
+    // Flags spelled as in Postman work too, and secrets still stay out of the file.
     ok(
         &place,
         &[
@@ -636,7 +640,7 @@ fn graphql_variables_and_form_parts_are_set_and_shown() {
     );
     assert!(wrong.exits(2).err.contains("GraphQL"));
 
-    // Tên loại body như Postman gọi.
+    // Body type names as Postman calls them.
     ok(
         &place,
         &[
@@ -716,7 +720,7 @@ fn a_name_given_twice_in_one_command_is_two_rows() {
         pairs(&made["body"]["form"]),
         [("tệp[]", "a"), ("tệp[]", "b")]
     );
-    // Lệnh sau đặt lại tên đó thì thay mọi dòng cũ.
+    // A later command setting that name again replaces all the old rows.
     ok(&place, &["request", "update", "Lặp", "--param", "id=3"]);
     let after = ok(&place, &["request", "get", "Lặp"]);
     assert_eq!(pairs(&after["params"]), [("id", "3"), ("loại", "a")]);
@@ -775,7 +779,7 @@ fn an_attached_file_is_found_from_where_the_command_was_typed() {
     assert_eq!(form["parts"][0]["files"][0], "ảnh/bìa.png");
     let outside = std::fs::canonicalize(place.path("ngoài.txt")).unwrap();
     assert_eq!(form["parts"][1]["files"][0], outside.to_str().unwrap());
-    // File chưa có thì giữ chữ đã gõ.
+    // A file that does not exist yet keeps the typed text.
     let later = create("Chưa có", &["--body-type", "file", "--body", "sau.png"]);
     assert_eq!(later["file"], "sau.png");
 }
@@ -796,7 +800,7 @@ fn what_an_item_cannot_hold_is_refused_instead_of_dropped() {
     ok(&place, &socket);
     for flag in ["--variables", "--operation-name"] {
         let said = refused(&["request", "update", "Giá", flag, "{}"]);
-        assert!(said.contains("WebSocket không có"), "{said}");
+        assert!(said.contains("WebSocket item has no"), "{said}");
     }
     let said = refused(&["request", "update", SEE, "--auth", "bearrer"]);
     assert!(
@@ -823,7 +827,7 @@ fn what_an_item_cannot_hold_is_refused_instead_of_dropped() {
     let example = format!("{SEE}/Đủ");
     refused(&["example", "update", &example, "--rename", " "]);
     let said = refused(&["example", "update", &example, "--rename", "Thiếu"]);
-    assert!(said.contains("đã có ví dụ"), "{said}");
+    assert!(said.contains("already has an example"), "{said}");
     ok(
         &place,
         &[
@@ -832,7 +836,7 @@ fn what_an_item_cannot_hold_is_refused_instead_of_dropped() {
     );
     let said = refused(&["example", "update", &example, "--status", "99999"]);
     assert!(
-        said.contains("100 tới 599") && !said.contains(" is not "),
+        said.contains("from 100 to 599") && !said.contains(" is not "),
         "{said}"
     );
 }
@@ -849,7 +853,7 @@ fn commands_run_at_the_same_time_do_not_lose_each_others_work() {
             all.spawn(move || kept(place, &["request", "create", "C", "Cùng tên"]).exits(0));
             all.spawn(move || {
                 let ran = kept(place, &["env", "set", "E", &format!("v{at}={at}")]).exits(0);
-                assert!(!ran.err.contains("lịch sử"), "{}", ran.err);
+                assert!(!ran.err.contains("history"), "{}", ran.err);
             });
         }
     });

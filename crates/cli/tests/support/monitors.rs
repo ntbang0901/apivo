@@ -1,4 +1,4 @@
-//! Workspace hai request và lệnh `s1post monitor` chạy trong đó.
+//! A two-request workspace and the `s1post monitor` commands run in it.
 #![allow(dead_code)]
 
 use std::fs;

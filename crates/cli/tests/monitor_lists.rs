@@ -1,4 +1,4 @@
-//! Danh sách dài: chọn cột, bỏ dòng tên cột và xem tiếp trang sau.
+//! Long lists: choosing columns, dropping the header row and paging.
 
 mod support;
 
@@ -46,9 +46,9 @@ fn monitors_are_listed_a_page_at_a_time_with_the_chosen_columns() {
     assert_eq!(
         cells,
         [
-            ["TÊN", "SỨC KHỎE", "COLLECTION"],
-            ["An", "chưa rõ", "Đơn hàng"],
-            ["Ba", "chưa rõ", "Đơn hàng"],
+            ["NAME", "HEALTH", "COLLECTION"],
+            ["An", "unknown", "Đơn hàng"],
+            ["Ba", "unknown", "Đơn hàng"],
         ]
     );
     let next = first.err.split("--cursor ").nth(1).unwrap().trim();
@@ -108,7 +108,7 @@ fn a_filter_that_matches_nothing_does_not_claim_the_workspace_has_no_monitor() {
 
     let filtered = command(&place, &["list", "--state", "paused"]).exits(0);
 
-    assert!(filtered.err.contains("khớp"), "{}", filtered.err);
+    assert!(filtered.err.contains("match"), "{}", filtered.err);
     assert!(!filtered.err.contains("create"), "{}", filtered.err);
     let empty = command(&workspace(), &["list"]).exits(0);
     assert!(empty.err.contains("create"), "{}", empty.err);
@@ -160,12 +160,12 @@ fn a_run_of_several_iterations_says_which_one_each_request_belongs_to() {
         .out
         .lines()
         .map(str::trim)
-        .filter(|line| line.starts_with("Vòng") || line.starts_with("Tạo đơn"))
+        .filter(|line| line.starts_with("Iteration") || line.starts_with("Tạo đơn"))
         .map(|line| line.split("  ").next().unwrap_or_default())
         .collect();
     assert_eq!(
         heads,
-        ["Vòng 1", "Tạo đơn", "Vòng 2", "Tạo đơn"],
+        ["Iteration 1", "Tạo đơn", "Iteration 2", "Tạo đơn"],
         "{}",
         one.out
     );

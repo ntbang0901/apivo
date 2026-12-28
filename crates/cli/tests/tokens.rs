@@ -1,4 +1,4 @@
-//! Dòng lệnh tự lấy token, hoặc nói rõ phải đưa token vào bằng cách nào.
+//! The command line fetches tokens itself, or says how to pass one in.
 
 mod support;
 
@@ -55,7 +55,7 @@ fn a_run_fetches_tokens_and_renews_them_before_they_expire() {
         sent(&place, "/a"),
         ["Bearer Token-thu-nhat-1", "Bearer Token-thu-hai-2"]
     );
-    assert!(ran.out.contains("lấy token "), "{}", ran.out);
+    assert!(ran.out.contains("token request "), "{}", ran.out);
     for hidden in [SECRET, "Token-thu-nhat-1", "Token-thu-hai-2"] {
         assert!(
             !ran.out.contains(hidden) && !ran.err.contains(hidden),
@@ -92,7 +92,7 @@ fn a_login_in_the_browser_is_explained() {
     assert_ne!(ran.code, 0);
     let said = ran.out + &ran.err;
     assert!(
-        said.contains("cần đăng nhập") && said.contains("biến token vào bằng --env-var"),
+        said.contains("sign-in required") && said.contains("token variable with --env-var"),
         "{said}"
     );
 }

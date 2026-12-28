@@ -1,4 +1,4 @@
-//! `s1post env` và `s1post globals`.
+//! `s1post env` and `s1post globals`.
 
 mod space;
 mod support;
@@ -13,7 +13,7 @@ fn run(place: &Place, args: &[&str]) -> Ran {
     place.s1post(&all)
 }
 
-/// Lệnh chạy khi máy có chỗ cất dữ liệu của app, nhận `stdin`.
+/// Commands run on a machine with the app's data, reading `stdin`.
 fn keeping(place: &Place, args: &[&str], stdin: &str) -> Ran {
     let mut command = place.command(args);
     command
@@ -139,7 +139,7 @@ fn wrong_names_and_twins_say_what_to_do() {
     let taken = run(&place, &["env", "create", "giống", "--json"]).exits(2);
     assert_eq!(taken.json()["error"]["code"], "conflict");
     let near = run(&place, &["env", "get", "Giốn"]).exits(2);
-    assert!(near.err.contains("có phải là: Giống"), "{}", near.err);
+    assert!(near.err.contains("did you mean: Giống"), "{}", near.err);
 
     let outside = place.s1post(&["env", "list", "--json"]).exits(2);
     assert_eq!(outside.json()["error"]["code"], "not_found");
@@ -271,7 +271,7 @@ fn creating_again_with_force_replaces_the_old_one() {
     keeping(&place, &["env", "create", "CI", "url=b"], "").exits(2);
     keep(&["env", "create", "CI", "url=b", "--force"], "");
     let after = keep(&["env", "get", "CI", "--json"], "").json();
-    // Giữ ID để environment đang chọn trong app và link tới nó còn đúng.
+    // Keep the ID so the environment selected in the app, and links to it, stay valid.
     assert_eq!(after["id"], before);
     let names: Vec<&str> = after["variables"]
         .as_array()
@@ -280,7 +280,7 @@ fn creating_again_with_force_replaces_the_old_one() {
         .map(|one| one["name"].as_str().unwrap())
         .collect();
     assert_eq!(names, ["url"]);
-    // Bí mật của biến đã bỏ không còn nằm lại trên máy để biến trùng tên sau này nhặt được.
+    // The secret of a removed variable must not linger for a later variable of the same name to pick up.
     keep(&["env", "set", "CI", "pw="], "");
     let got = keep(&["env", "get", "CI", "pw"], "");
     assert!(!got.out.contains(&secret()), "{}", got.out);
@@ -295,8 +295,8 @@ fn creating_again_with_force_replaces_the_old_one() {
         keep(&["request", "list", "--json"], "").json(),
         serde_json::json!([])
     );
-    // Bản cũ lấy lại được.
-    assert!(made.err.contains("thùng rác"), "{}", made.err);
+    // The old version can be recovered.
+    assert!(made.err.contains("trash"), "{}", made.err);
 }
 
 #[test]

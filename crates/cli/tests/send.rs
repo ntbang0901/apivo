@@ -1,4 +1,4 @@
-//! `s1post send` từ lúc gõ lệnh tới mã thoát.
+//! `s1post send` from the typed command to the exit code.
 
 mod support;
 
@@ -21,8 +21,8 @@ fn place() -> Place {
     )
 }
 
-/// Chạy trong một terminal giả, để thấy đúng những gì người dùng thấy. Lệnh `script` của Linux có
-/// cú pháp khác nên các test này chỉ chạy trên macOS.
+/// Runs in a pseudo terminal to see exactly what the user sees. Linux's `script` takes different
+/// arguments, so these tests only run on macOS.
 #[cfg(target_os = "macos")]
 fn on_a_terminal(place: &Place, args: &[&str]) -> support::Ran {
     let mut command = std::process::Command::new("/usr/bin/script");
@@ -34,7 +34,7 @@ fn on_a_terminal(place: &Place, args: &[&str]) -> support::Ran {
         .env("HOME", place.dir.path())
         .stdin(std::process::Stdio::null());
     let mut ran = support::Ran::from(command.output().unwrap());
-    // Terminal đổi "\n" thành "\r\n", và "script" in thêm ký tự kết thúc của stdin rỗng.
+    // The terminal turns "\n" into "\r\n", and "script" also prints the end marker of an empty stdin.
     ran.out = ran.out.replace("\r\n", "\n").replace("^D\u{8}\u{8}", "");
     ran
 }
@@ -93,12 +93,12 @@ fn a_terminal_gets_the_status_the_headers_and_a_readable_body() {
     let ran = on_a_terminal(&place, &["send", &place.server.url("/anh")]).exits(0);
     assert!(
         ran.out
-            .contains("(dữ liệu nhị phân, 4 B). Thêm -o FILE để lưu lại"),
+            .contains("(binary data, 4 B). Add -o FILE to save it"),
         "{}",
         ran.out
     );
 
-    // Server lạ có thể gửi mã điều khiển terminal.
+    // A hostile server can send terminal control codes.
     place.server.reply("/doc", Reply::text("a\x1b[2Jb"));
     let ran = on_a_terminal(&place, &["send", &place.server.url("/doc"), "-b"]).exits(0);
     assert_eq!(ran.out, "a\u{fffd}[2Jb\n");
@@ -122,7 +122,7 @@ fn a_redirect_says_where_it_ended() {
         &["send", &place.server.url("/cu"), "--color", "off"],
     )
     .exits(0);
-    let expected = format!("↳ đã chuyển hướng tới {}", place.server.url("/moi"));
+    let expected = format!("↳ redirected to {}", place.server.url("/moi"));
     assert_eq!(ran.out.lines().next(), Some(expected.as_str()));
 }
 
@@ -245,7 +245,7 @@ fn an_error_status_or_no_answer_is_a_failure() {
     assert_eq!(ran.out, "");
     assert!(
         ran.err
-            .contains("✗ Không gửi được: không kết nối được tới 127.0.0.1:1"),
+            .contains("✗ Could not send: could not connect to 127.0.0.1:1"),
         "{}",
         ran.err
     );
@@ -268,11 +268,7 @@ fn an_answer_cut_short_is_still_shown() {
     let ran = place.s1post(&["send", &url]).exits(1);
     assert_eq!(ran.out, "half");
     assert!(ran.err.starts_with("HTTP/1.1 200 OK"), "{}", ran.err);
-    assert!(
-        ran.err.contains("✗ Nhận chưa hết câu trả lời"),
-        "{}",
-        ran.err
-    );
+    assert!(ran.err.contains("✗ Incomplete response"), "{}", ran.err);
     place.s1post(&["send", &url, "-o", "ra.txt"]).exits(1);
     assert_eq!(place.read("ra.txt"), "half");
     answer.join().unwrap();
@@ -303,7 +299,7 @@ fn a_script_reads_only_the_files_the_user_typed() {
     send("../a.txt", 0);
     let ran = send("../khác.txt", 1);
     assert!(
-        ran.err.contains("nằm ngoài thư mục làm việc"),
+        ran.err.contains("is outside the working directory"),
         "{}",
         ran.err
     );
@@ -317,12 +313,12 @@ fn a_mistake_sends_nothing() {
     for (args, reason) in [
         (
             &["-d", "@không.txt"][..],
-            "không mở được file không.txt: không có file này",
+            "could not open file không.txt: no such file",
         ),
-        (&["-o", "a.txt/x"], "không ghi được a.txt/x"),
-        (&["--har", "a.txt/x"], "không ghi được a.txt/x"),
-        (&["-H", "sai"], "header cần dạng"),
-        (&["--script-after", "không.js"], "không đọc được không.js"),
+        (&["-o", "a.txt/x"], "cannot write a.txt/x"),
+        (&["--har", "a.txt/x"], "cannot write a.txt/x"),
+        (&["-H", "sai"], "a header must be"),
+        (&["--script-after", "không.js"], "cannot read không.js"),
     ] {
         place.file("a.txt", "");
         let ran = place.s1post(&[&["send", &url], args].concat());
@@ -398,7 +394,7 @@ fn verbose_shows_the_conversation_and_keeps_the_body_clean() {
     ] {
         assert!(ran.err.contains(part), "{part}: {}", ran.err);
     }
-    // Body của câu trả lời đã nằm ở stdout, in hai lần thì khó đọc.
+    // The response body is already on stdout; printing it twice is hard to read.
     assert!(
         !ran.err.contains("token") && !ran.err.contains("mật-khẩu"),
         "{}",
@@ -455,7 +451,7 @@ fn secrets_of_the_environment_stay_hidden() {
         ran.err
     );
 
-    // Giá trị cũ vẫn là bí mật, dù script đã đổi sang giá trị mới.
+    // The old value is still a secret even though the script changed it.
     place.file("a.js", "pm.environment.set('khóa', 'mới');");
     let ran = place
         .s1post(&[&args[..], &["-v", "-H", "X-A: {{khóa}}"]].concat())
@@ -520,7 +516,7 @@ fn a_bad_status_is_tried_again() {
         .exits(0);
     assert_eq!(ran.out, "được");
     assert!(
-        ran.err.contains("503 Service Unavailable") && ran.err.contains("↻ thử lại, lần 2"),
+        ran.err.contains("503 Service Unavailable") && ran.err.contains("↻ retry, attempt 2"),
         "{}",
         ran.err
     );

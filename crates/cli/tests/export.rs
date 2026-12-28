@@ -1,4 +1,4 @@
-//! `s1post export` và `s1post convert`.
+//! `s1post export` and `s1post convert`.
 
 mod space;
 mod support;
@@ -12,7 +12,7 @@ fn token() -> String {
     ["s3cr3t", "-mật-", "8f2a"].concat()
 }
 
-/// Lệnh chạy trong workspace, trên máy có chỗ cất dữ liệu của app.
+/// Commands run in the workspace, on a machine that has the app's data.
 fn kept(place: &Place, args: &[&str]) -> Ran {
     let mut command = place.command(args);
     command
@@ -46,7 +46,7 @@ fn shop() -> Value {
     })
 }
 
-/// Workspace đã nhập `shop`.
+/// A workspace that has imported `shop`.
 fn imported(place: &Place) {
     space::workspace(place);
     place.file("shop.json", shop());
@@ -78,10 +78,10 @@ fn a_collection_goes_back_to_postman_without_its_secret() {
     assert!(!place.read("ra.json").contains(&token()));
     assert!(!ran.out.contains(&token()) && !ran.err.contains(&token()));
 
-    // In ra stdout thì chỉ có nội dung file, còn lời báo ra stderr.
+    // On stdout there is only the file content; messages go to stderr.
     let piped = kept(&place, &["export", "Cửa hàng 🛒"]).exits(0);
     assert_eq!(piped.json()["info"]["name"], "Cửa hàng 🛒");
-    assert!(piped.err.contains("1 biến bí mật"), "{}", piped.err);
+    assert!(piped.err.contains("1 secret variable"), "{}", piped.err);
 }
 
 #[test]
@@ -90,7 +90,7 @@ fn a_file_is_not_replaced_without_force_and_many_files_need_a_folder() {
     imported(&place);
     kept(&place, &["env", "create", "Thử", "base=https://thu.test"]).exits(0);
     let several = kept(&place, &["export", "Cửa hàng 🛒", "Thử"]).exits(2);
-    assert!(several.err.contains("-o <THƯ MỤC>"), "{}", several.err);
+    assert!(several.err.contains("-o <FOLDER>"), "{}", several.err);
 
     kept(&place, &["export", "Cửa hàng 🛒", "Thử", "-o", "../ra"]).exits(0);
     assert_eq!(std::fs::read_dir(place.path("ra")).unwrap().count(), 2);
@@ -131,7 +131,7 @@ fn a_password_typed_into_a_request_is_pointed_at_but_not_printed() {
     kept(&place, &["import", "../shop.json"]).exits(0);
     let ran = kept(&place, &["export", "-o", "../ra.json", "--json"]).exits(0);
     let found = ran.json()["plainSecrets"].to_string();
-    // Lúc nhập, token trong header đã thành biến bí mật nên không còn chữ viết thẳng.
+    // On import the header token became a secret variable, so nothing is hardcoded.
     assert!(!found.contains(&typed) && !ran.err.contains(&typed));
 
     kept(
@@ -181,7 +181,7 @@ fn a_file_is_converted_without_a_workspace() {
         .s1post(&["convert", "e.json", "-o", "ra.json"])
         .exits(0);
     assert!(!place.read("ra.json").contains(&token()));
-    assert!(ran.err.contains("1 biến bí mật"), "{}", ran.err);
+    assert!(ran.err.contains("1 secret variable"), "{}", ran.err);
 
     place.file("hỏng.json", "{");
     place.s1post(&["convert", "hỏng.json"]).exits(2);
@@ -191,7 +191,7 @@ fn a_file_is_converted_without_a_workspace() {
 fn the_own_format_is_a_folder_that_can_be_imported_again() {
     let place = Place::new();
     imported(&place);
-    // Đứng ngay trong workspace, nơi tên file sắp ghi đã có sẵn trên đĩa.
+    // Standing in the workspace, where the file name about to be written already exists.
     kept(&place, &["export", "--format", "s1post", "-o", "../ra"]).exits(0);
     let mut names = vec![];
     let mut folders = vec![place.path("ra")];

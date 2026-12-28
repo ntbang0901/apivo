@@ -1,4 +1,4 @@
-//! Tên gõ ở dòng lệnh trỏ tới đúng monitor, kể cả khi trong thùng còn cái trùng tên.
+//! A name typed on the command line finds the right monitor, even with a same-named one in the trash.
 
 mod support;
 
@@ -24,9 +24,9 @@ fn a_deleted_monitor_does_not_shadow_the_new_one_with_the_same_name() {
     let left = command(&place, &["list", "--json"]).exits(0).json();
     assert_eq!(left.as_array().unwrap().len(), 0);
 
-    // Hai cái cùng tên nằm trong thùng thì không đoán hộ cái nào.
+    // With two same-named ones in the trash, do not guess which.
     let both = command(&place, &["get", "Đơn hàng"]).exits(2);
-    assert!(both.err.contains("Gọi bằng ID"), "{}", both.err);
+    assert!(both.err.contains("Use an ID"), "{}", both.err);
 }
 
 #[test]
@@ -60,17 +60,17 @@ fn get_shows_how_the_monitor_sends_not_only_what_it_runs() {
         line.map(|line| line[key.len()..].trim().to_owned())
     };
     assert_eq!(
-        said("File dữ liệu:").as_deref(),
+        said("Data file:").as_deref(),
         Some("don.csv"),
         "{}",
         shown.out
     );
-    assert_eq!(said("Số vòng:").as_deref(), Some("3"));
-    assert_eq!(said("Gửi lại:").as_deref(), Some("2 lần"));
-    assert_eq!(said("Giới hạn:").as_deref(), Some("30 s"));
-    assert_eq!(said("Nghỉ:").as_deref(), Some("100 ms"));
-    assert_eq!(said("Chứng chỉ:").as_deref(), Some("không kiểm tra"));
-    assert_eq!(said("Chuyển hướng:").as_deref(), Some("không theo"));
+    assert_eq!(said("Iterations:").as_deref(), Some("3"));
+    assert_eq!(said("Retries:").as_deref(), Some("2 times"));
+    assert_eq!(said("Time limit:").as_deref(), Some("30 s"));
+    assert_eq!(said("Delay:").as_deref(), Some("100 ms"));
+    assert_eq!(said("Certificates:").as_deref(), Some("not verified"));
+    assert_eq!(said("Redirects:").as_deref(), Some("not followed"));
 }
 
 #[test]
@@ -98,8 +98,8 @@ fn get_names_the_dataset_and_the_mock_a_monitor_runs_with() {
     let shown = command(&place, &["get", "Đơn hàng"]).exits(0);
     for said in [
         "Khách, view giỏi",
-        "(không còn nữa) trả lời thay https://api.test",
-        "mock trả lời thay cho server thật không còn nữa",
+        "(no longer exists) answers instead of https://api.test",
+        "the mock answering instead of the real server no longer exists",
     ] {
         assert!(shown.out.contains(said), "{}", shown.out);
     }
@@ -121,14 +121,14 @@ fn a_time_limit_the_monitor_would_not_keep_is_refused() {
         &["run", "Đơn hàng", "--timeout", "1ms"],
     ] {
         let refused = command(&place, args).exits(2);
-        assert!(refused.err.contains("1s tới 1h"), "{}", refused.err);
+        assert!(refused.err.contains("from 1s to 1h"), "{}", refused.err);
     }
     command(&place, &["update", "Đơn hàng", "--timeout", "1h"]).exits(0);
     command(&place, &["update", "Đơn hàng", "--timeout", "0"]).exits(0);
 }
 
-/// File đang dở, chẳng hạn còn dấu xung đột của Git: không được bịa cấu hình mặc định cho nó, cũng
-/// không được ghi đè.
+/// A half-edited file, such as one with Git conflict markers: no default settings may be invented for it,
+/// and it must not be overwritten.
 #[test]
 fn a_broken_monitor_file_is_reported_where_it_is_wrong_and_left_alone() {
     let place = workspace();
@@ -138,21 +138,25 @@ fn a_broken_monitor_file_is_reported_where_it_is_wrong_and_left_alone() {
     std::fs::write(place.path("kho/monitors/dang-sua.yaml"), broken).unwrap();
 
     let shown = command(&place, &["get", "m1"]).exits(0);
-    assert!(shown.out.contains("dòng "), "{}", shown.out);
-    assert!(shown.out.contains(", cột "), "{}", shown.out);
-    for made_up in ["Chạy:", "Environment:", "Lịch:"] {
+    assert!(shown.out.contains("line "), "{}", shown.out);
+    assert!(shown.out.contains(", column "), "{}", shown.out);
+    for made_up in ["Runs:", "Environment:", "Schedule:"] {
         assert!(!shown.out.contains(made_up), "{}", shown.out);
     }
 
     let resumed = command(&place, &["resume", "m1"]).exits(0);
-    assert!(!resumed.out.contains("lịch để trống"), "{}", resumed.out);
-    assert!(resumed.out.contains("không đọc được"), "{}", resumed.out);
+    assert!(
+        !resumed.out.contains("schedule is empty"),
+        "{}",
+        resumed.out
+    );
+    assert!(resumed.out.contains("cannot be read"), "{}", resumed.out);
 
     for change in [&["--retry", "1"][..], &["--collection", "c1"]] {
         let mut args = vec!["update", "m1"];
         args.extend(change);
         let refused = command(&place, &args).exits(2);
-        assert!(refused.err.contains("không đọc được"), "{}", refused.err);
+        assert!(refused.err.contains("cannot be read"), "{}", refused.err);
     }
     let kept = std::fs::read_to_string(place.path("kho/monitors/dang-sua.yaml")).unwrap();
     assert_eq!(kept, broken);

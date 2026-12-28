@@ -1,4 +1,4 @@
-//! `s1post send <chỗ>` và `s1post run` dùng những gì máy này giữ cho workspace.
+//! `s1post send <item>` and `s1post run` use what this machine keeps for the workspace.
 
 mod space;
 mod support;
@@ -14,7 +14,7 @@ fn token() -> String {
     ["s3cr3t", "-token-", "8f2a91"].concat()
 }
 
-/// Lệnh chạy trong workspace, trên máy có chỗ cất dữ liệu của app.
+/// Commands run in the workspace, on a machine that has the app's data.
 fn kept(place: &Place, args: &[&str], stdin: &str) -> Ran {
     let mut command = place.command(args);
     command
@@ -27,7 +27,7 @@ fn ok(place: &Place, args: &[&str]) -> Ran {
     kept(place, args, "").exits(0)
 }
 
-/// Server đăng nhập bằng cookie, và workspace có request `Cửa hàng/Đơn 🛒/Xem`.
+/// A server that signs in with a cookie, and a workspace with the request `Cửa hàng/Đơn 🛒/Xem`.
 fn shop() -> Place {
     let place = Place::with(json!({
         "/login": {"status": 200, "headers": [["Set-Cookie", "phien=abc123; Path=/"]], "body": "{\"ma\": \"m-42\"}"},
@@ -75,17 +75,17 @@ fn a_saved_request_is_sent_with_its_collection_auth_and_a_stored_secret() {
     assert_eq!(auth, Some(format!("Bearer {}", token())));
     assert_eq!(last_header(&place, "X-Thu").as_deref(), Some("1"));
     assert!(!ran.out.contains(&token()) && !ran.err.contains(&token()));
-    // Cờ chỉ đè cho lần này.
+    // Flags override this send only.
     assert_eq!(space::everything(&place), before);
 
-    // Đường dẫn file, tên ngắn, method gõ trước và --json đều tới cùng request.
+    // A file path, a short name, a method typed first and --json all reach the same request.
     let file = "collections/cua-hang/don-shopping-cart/xem.yaml";
     ok(&place, &["send", file, "-e", "Thử"]);
     let ran = ok(&place, &["send", "DELETE Xem", "-e", "Thử", "--json"]);
     assert_eq!(place.server.requests().last().unwrap().method(), "DELETE");
     assert!(!ran.out.contains(&token()), "{}", ran.out);
 
-    // Từ ngoài workspace.
+    // From outside the workspace.
     let mut outside = place.command(&["send", "Xem", "--workspace", "w", "-e", "Thử"]);
     outside.env("S1POST_DATA", place.path("data"));
     support::feed(outside, b"").exits(0);
@@ -114,11 +114,7 @@ fn what_cannot_be_told_apart_or_found_is_said_and_a_url_still_works() {
     );
 
     let missing = kept(&place, &["send", "Xem đơn hàng"], "").exits(2);
-    assert!(
-        missing.err.contains("không có request nào"),
-        "{}",
-        missing.err
-    );
+    assert!(missing.err.contains("no request"), "{}", missing.err);
     let environment = kept(&place, &["send", "Cửa hàng/Xem", "-e", "Không có"], "").exits(2);
     assert!(
         environment.err.contains("environment"),
@@ -162,7 +158,7 @@ fn a_script_value_and_a_login_cookie_are_there_for_the_next_send() {
         last_header(&place, "Cookie").as_deref(),
         Some("phien=abc123")
     );
-    // Giá trị script đặt nằm trên máy, không vào file.
+    // Values set by scripts stay on the machine, not in the file.
     assert!(!space::everything(&place).contains("m-42"));
 }
 
@@ -176,7 +172,7 @@ fn the_environment_chosen_in_the_app_is_used_and_a_careful_one_asks_first() {
     );
     let listed = ok(&place, &["env", "get", "Thật", "--json"]).json();
     let id = listed["id"].as_str().unwrap().to_owned();
-    // Ghi đúng chỗ app cất environment đang chọn. Máy chưa giữ gì khác nên ID là ID trong file.
+    // Write where the app keeps the selected environment. The machine holds nothing else yet, so the ID is the file's.
     let data = place.path("data");
     std::fs::create_dir_all(&data).unwrap();
     let db = Db::open_beside(&data.join(DATABASE), Arc::new(FileKey(data.join("key")))).unwrap();
@@ -186,15 +182,15 @@ fn the_environment_chosen_in_the_app_is_used_and_a_careful_one_asks_first() {
 
     let ran = ok(&place, &["send", "Xem"]);
     assert!(ran.err.contains("Thật"), "{}", ran.err);
-    // GET không đổi gì ở server nên không hỏi, còn DELETE thì phải đồng ý trước.
+    // GET changes nothing on the server so it is not asked, while DELETE must be confirmed.
     let refused = kept(&place, &["send", "DELETE Xem"], "").exits(2);
-    let why = "Thật là môi trường thật, và DELETE có thể đổi dữ liệu ở server";
+    let why = "Thật is a production environment, and DELETE can change data on the server";
     assert!(
         refused.err.contains(why) && refused.err.contains("--yes"),
         "{}",
         refused.err
     );
-    // Chỉ dựng request thì không chạm tới server nên không hỏi.
+    // Only building the request does not reach the server, so nothing is asked.
     ok(&place, &["send", "DELETE Xem", "--dry-run"]);
     assert_eq!(place.server.requests().len(), 1);
     ok(&place, &["send", "DELETE Xem", "--yes"]);
@@ -256,10 +252,10 @@ fn a_machine_without_a_store_says_what_a_script_set_is_not_kept() {
     let mut bare = place.command(&["send", "Xem", "-e", "Thử"]);
     bare.current_dir(place.path("w"));
     let ran = support::feed(bare, b"").exits(0);
-    assert!(ran.err.contains("không được giữ"), "{}", ran.err);
+    assert!(ran.err.contains("not kept"), "{}", ran.err);
 
     let ran = ok(&place, &["send", "Xem", "-e", "Thử"]);
-    assert!(!ran.err.contains("không được giữ"), "{}", ran.err);
+    assert!(!ran.err.contains("not kept"), "{}", ran.err);
 }
 
 #[test]
@@ -272,7 +268,7 @@ fn a_typed_authorization_header_wins_over_the_saved_authentication() {
     assert_eq!(last_header(&place, "Authorization").as_deref(), Some("tay"));
 }
 
-/// App ghi kho cookie trong lúc một lần gửi còn đang chờ server.
+/// The app writes the cookie store while a send is still waiting for the server.
 #[test]
 fn a_cookie_the_app_keeps_while_a_send_waits_is_not_written_over() {
     let place = shop();
@@ -333,7 +329,7 @@ fn a_cookie_the_app_keeps_while_a_send_waits_is_not_written_over() {
 
     let after = db.cookies(&workspace).unwrap().unwrap();
     for name in ["phien", "cua-app", "dong-lenh"] {
-        assert!(after.contains(&format!("\"{name}\"")), "mất {name}");
+        assert!(after.contains(&format!("\"{name}\"")), "{name} is gone");
     }
 }
 
@@ -367,7 +363,7 @@ fn a_cookie_that_cannot_be_kept_is_said_so() {
         ran.err
     );
     assert!(!ran.err.contains("abc123"), "{}", ran.err);
-    // Đã bảo không dùng cookie thì không nhắc.
+    // Told not to use cookies, so no reminder.
     let ran = bare(&["send", "Vào", "-e", "Thử", "--no-cookies"]);
     assert!(!ran.err.contains("cookie"), "{}", ran.err);
 }

@@ -13,7 +13,7 @@ fn run(place: &Place, args: &[&str]) -> Ran {
     command.output().unwrap().into()
 }
 
-/// Workspace có một collection, một request trùng ID, một khóa lạ và một script sai.
+/// A workspace with a collection, a request with a duplicate ID, an unknown key and a broken script.
 fn broken(place: &Place) {
     let mut files = space::workspace(place);
     space::environment(&mut files, "Máy 🖥", vec![VariableDoc::new("a", "1")]);
@@ -65,7 +65,7 @@ fn a_clean_workspace_passes() {
     space::workspace(&place);
     let clean = run(&place, &["lint"]).exits(0);
     assert_eq!(clean.out, "");
-    assert!(clean.err.contains("Không có lỗi"), "{}", clean.err);
+    assert!(clean.err.contains("No problems"), "{}", clean.err);
     let json = run(&place, &["lint", "--json"]).exits(0).json();
     assert_eq!(
         json,
@@ -95,7 +95,7 @@ fn problems_are_located_and_fixable_ones_are_fixed() {
         "{codes:?}"
     );
 
-    // Khóa lạ là chữ người dùng tự ghi, nên `--fix` không tự bỏ.
+    // An unknown key is text the user wrote, so `--fix` does not remove it by itself.
     let fixed = run(&place, &["lint", "--fix", "--json"]).exits(0).json();
     assert_eq!(
         (fixed["errors"].as_u64(), fixed["fixed"].as_u64()),
@@ -199,7 +199,7 @@ fn scripts_are_checked_for_members_that_do_not_exist() {
     run(&place, &["lint", "--scripts"]).exits(0);
 }
 
-/// Chép một file ra nhiều bản là cách người ta hay làm, và mọi bản đều trùng ID.
+/// People often copy a file several times, and every copy has the same ID.
 #[test]
 fn every_problem_that_can_be_fixed_is_fixed_in_one_go() {
     let place = Place::new();

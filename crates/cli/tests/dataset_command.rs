@@ -1,4 +1,4 @@
-//! `s1post dataset`: tạo, thêm nguồn, lưu view và hỏi bằng SQL từ dòng lệnh.
+//! `s1post dataset`: create, add sources, save views and query with SQL from the command line.
 
 mod support;
 
@@ -40,7 +40,7 @@ fn failed(place: &Place, args: &[&str]) -> Value {
     said["error"].clone()
 }
 
-/// Dataset `Khách` trong workspace có nguồn `khach` chép từ một file ở ngoài.
+/// Dataset `Khách` in the workspace, with source `khach` copied from a file outside.
 fn loaded() -> Place {
     let place = workspace();
     let outside = tempfile::tempdir().unwrap();
@@ -98,7 +98,7 @@ fn a_dataset_is_created_filled_and_asked() {
         ])
         .exits(0);
     assert_eq!(text.out, "ma   ten\n007  An\n008  Bình\n009  Chi\n");
-    assert!(text.err.contains("3 dòng"), "{text:?}");
+    assert!(text.err.contains("3 rows"), "{text:?}");
 }
 
 #[test]
@@ -116,7 +116,11 @@ fn a_new_source_does_not_take_the_name_of_a_view() {
     assert_eq!(added["name"], "tên_2");
     let taken = ["view", "create", "Khách", "KHACH", "-q", query];
     let error = failed(&place, &taken);
-    assert!(error["message"].to_string().contains("trùng tên"));
+    assert!(
+        error["message"]
+            .to_string()
+            .contains("same name as a source")
+    );
 }
 
 #[test]
@@ -154,7 +158,7 @@ fn views_are_saved_changed_run_and_removed() {
         error["message"]
             .as_str()
             .unwrap()
-            .contains("không có cột tuoi"),
+            .contains("no column named tuoi"),
         "{error}"
     );
     done(
@@ -183,7 +187,7 @@ fn views_are_saved_changed_run_and_removed() {
             "SELECT ten FROM khach",
         ],
     );
-    // Đổi tên nguồn thì câu của view đổi theo.
+    // Renaming a source updates the view's SQL too.
     done(
         &place,
         &["source", "update", "Khách", "khach", "--name", "nguoi"],
@@ -251,7 +255,7 @@ fn a_dataset_file_outside_a_workspace_keeps_paths_beside_itself() {
     assert!(text.starts_with("kind: dataset\n"), "{text}");
     assert!(text.contains("path: nguoi.json"), "{text}");
 
-    // Ghi đè chỉ khi nói rõ, và chỉ ghi đè file dataset.
+    // Overwriting only when said, and only of a dataset file.
     let again = failed(&place, &["create", "du-lieu/thu.yaml", "--name", "Khác"]);
     assert_eq!(again["code"], "refused");
     put(&place, "khac.yaml", "a: 1\n");
@@ -302,7 +306,10 @@ fn failures_say_what_and_where_and_change_nothing() {
     let column = failed(&place, &["query", "Khách", "-q", "SELECT tuoi FROM khach"]);
     assert_eq!(column["at"], 7);
     let count = failed(&place, &["query", "Khách", "-q", "SELECT ?, ?", "-p", "1"]);
-    assert_eq!(count["message"], "câu này cần 2 tham số, mới có 1");
+    assert_eq!(
+        count["message"],
+        "this query needs 2 parameters, got only 1"
+    );
 
     let file = failed(
         &place,
@@ -346,12 +353,9 @@ fn failures_say_what_and_where_and_change_nothing() {
     assert_eq!(place.read("datasets/khach.yaml"), before);
     assert!(!place.path("datasets/files/rong.json").exists());
 
-    // Không có `--json` thì câu lỗi ra stderr; gõ sai là mã 2.
+    // Without `--json` errors go to stderr; a mistyped command exits with 2.
     let ran = place.s1post(&["dataset", "get", "Không có"]).exits(1);
-    assert!(
-        ran.err.contains("không có dataset nào tên Không có"),
-        "{ran:?}"
-    );
+    assert!(ran.err.contains("no dataset is named Không có"), "{ran:?}");
     place.s1post(&["dataset", "query", "Khách"]).exits(2);
 }
 
@@ -395,10 +399,10 @@ fn a_broken_dataset_is_named_and_can_still_be_deleted() {
     assert!(message.contains("datasets/khach.yaml"), "{missing}");
     let listed = done(&place, &["list"]);
     let error = listed["datasets"][0]["error"].as_str().unwrap();
-    assert!(error.starts_with("dòng 2: "), "{listed}");
+    assert!(error.starts_with("line 2: "), "{listed}");
     let read = failed(&place, &["get", "khach"]);
     assert!(
-        read["message"].as_str().unwrap().contains("dòng 2"),
+        read["message"].as_str().unwrap().contains("line 2"),
         "{read}"
     );
 

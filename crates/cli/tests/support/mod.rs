@@ -1,4 +1,4 @@
-//! Chạy chương trình thật trong một thư mục trống, nói chuyện với một server thật.
+//! Runs the real program in an empty folder, talking to a real server.
 #![allow(dead_code)]
 
 pub mod monitors;
@@ -31,7 +31,7 @@ impl Ran {
         serde_json::from_str(&self.out).unwrap_or_else(|error| panic!("{error}: {self:?}"))
     }
 
-    /// Dừng test kèm mọi thứ đã in ra khi mã thoát không như mong đợi.
+    /// Fails the test with everything printed when the exit code is not the expected one.
     pub fn exits(self, code: i32) -> Self {
         assert_eq!(self.code, code, "{}\n{}", self.out, self.err);
         self
@@ -54,7 +54,7 @@ impl Place {
         Self::with(json!({}))
     }
 
-    /// Bảng trả lời của server, xem `Server::with_replies`.
+    /// The server's reply table, see `Server::with_replies`.
     pub fn with(replies: Value) -> Self {
         Self {
             dir: tempfile::tempdir().unwrap(),
@@ -66,14 +66,14 @@ impl Place {
         self.dir.path().join(name)
     }
 
-    /// Ghi một file. Object JSON thì ghi thành chữ JSON.
+    /// Writes a file. A JSON object is written as JSON text.
     pub fn file(&self, name: &str, content: impl Into<Value>) {
         let content: Value = content.into();
         let text = content.as_str().map_or(content.to_string(), str::to_owned);
         fs::write(self.path(name), text).unwrap();
     }
 
-    /// Ghi `c.json`. Biến `{{base}}` là địa chỉ của server.
+    /// Writes `c.json`. Variable `{{base}}` is the server URL.
     pub fn collection(&self, items: Value) {
         self.named("c.json", "C", items);
     }
@@ -94,7 +94,7 @@ impl Place {
         serde_json::from_str(&self.read(name)).unwrap()
     }
 
-    /// Không để biến môi trường của máy đang chạy test lọt vào.
+    /// Keeps the environment of the machine running the tests out.
     pub fn command(&self, args: &[&str]) -> Command {
         let mut command = Command::new(env!("CARGO_BIN_EXE_s1post"));
         command
@@ -121,12 +121,12 @@ pub fn feed(mut command: Command, stdin: &[u8]) -> Ran {
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
     let mut child = command.spawn().unwrap();
-    // Lệnh có thể từ chối ngay mà không đọc gì.
+    // The command may refuse right away without reading anything.
     let _ = child.stdin.take().unwrap().write_all(stdin);
     child.wait_with_output().unwrap().into()
 }
 
-/// Request GET kèm script test.
+/// A GET request with a test script.
 pub fn get(name: &str, path: &str, test: &str) -> Value {
     json!({
         "name": name,
