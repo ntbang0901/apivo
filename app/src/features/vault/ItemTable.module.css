@@ -218,15 +218,11 @@
   }
 
   .name {
-    width: auto;
-  }
-
-  .secret {
-    width: 146px;
+    width: 28%;
   }
 
   .used {
-    width: 92px;
+    width: 76px;
   }
 
   .buttons {

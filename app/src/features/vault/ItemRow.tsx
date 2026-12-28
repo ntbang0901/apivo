@@ -3,6 +3,7 @@ import { Braces, Copy, Eye, EyeOff, Link2, PencilLine, Trash2, Unplug } from 'lu
 import type { VaultItemView, VaultUse } from '@/engine/api';
 import { formatDate, t } from '@/i18n';
 import { formatAgo } from '@/i18n/ago';
+import { PathText } from '@/shell/PathText';
 import { nodeOf } from '@/state/tree';
 import { vaultPlace } from '@/state/vault';
 import { Button, IconButton } from '@/ui/Button';
@@ -118,7 +119,8 @@ function Value({ item, onFill }: { item: VaultItemView; onFill: () => void }) {
         <span className={styles.from} title={`${storeName} · ${place}`}>
           <Link2 size={13} aria-label={t('Lấy từ kho ngoài')} role="img" />
           <span className={styles.lines}>
-            <span className={clsx(styles.cut, 'mono')}>{shortPlace(place)}</span>
+            {/* Chỗ hẹp thì giữ đuôi, là tên secret và khóa trong nó. */}
+            <PathText path={shortPlace(place)} className="mono" />
             <span className={clsx(styles.cut, styles.note)}>{storeName}</span>
           </span>
         </span>
