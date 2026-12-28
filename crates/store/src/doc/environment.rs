@@ -11,16 +11,17 @@ pub struct EnvironmentDoc {
     pub name: String,
     #[serde(skip_serializing_if = "compact::blank")]
     pub description: String,
-    /// Màu để nhận ra môi trường đang dùng, ví dụ đỏ cho production.
+    /// Color to recognize the environment in use, for example red for production.
     #[serde(skip_serializing_if = "compact::blank")]
     pub color: String,
-    /// Môi trường thật, dễ làm hỏng dữ liệu: app nhắc bằng màu ở quanh nút Gửi.
+    /// A real environment where data is easy to damage: the app shows its color around the Send
+    /// button.
     #[serde(skip_serializing_if = "compact::off")]
     pub careful: bool,
-    /// Hỏi lại trước khi gửi request có thể đổi dữ liệu.
+    /// Ask before sending a request that can change data.
     #[serde(skip_serializing_if = "compact::off")]
     pub confirm_changes: bool,
-    /// ID environment mà environment này lấy biến từ đó trước khi thêm biến của mình.
+    /// ID of the environment this one takes variables from before adding its own.
     #[serde(skip_serializing_if = "compact::none")]
     pub extends: Option<String>,
     #[serde(skip_serializing_if = "compact::no_items")]
@@ -35,12 +36,12 @@ pub struct EnvironmentDoc {
 pub struct VariableDoc {
     #[serde(deserialize_with = "super::text")]
     pub name: String,
-    /// Giá trị chung, nằm trong file. Giá trị riêng của máy này để ở nơi khác.
+    /// Shared value, stored in the file. This machine's private value lives elsewhere.
     #[serde(skip_serializing_if = "compact::none")]
     pub value: Option<Value>,
     #[serde(skip_serializing_if = "compact::blank")]
     pub description: String,
-    /// Giá trị của biến bí mật không bao giờ được ghi vào file.
+    /// The value of a secret variable is never written to file.
     #[serde(skip_serializing_if = "compact::off")]
     pub secret: bool,
     #[serde(skip_serializing_if = "compact::on")]
@@ -68,8 +69,8 @@ impl VariableDoc {
         }
     }
 
-    /// Tên mục trong két khi giá trị đúng là `{{vault:tên}}`. Đó là lời chỉ đường chứ không phải bí mật,
-    /// nên được nằm trong file.
+    /// Name of the vault item when the value is exactly `{{vault:name}}`. It is a pointer rather
+    /// than a secret, so it may be stored in the file.
     pub fn vault_item(&self) -> Option<&str> {
         vault_reference(self.value.as_ref()?)
     }

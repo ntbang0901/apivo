@@ -1,5 +1,5 @@
-//! Monitor của workspace. Chúng không nằm trong cây: mỗi monitor là một file ở `monitors/`, và
-//! chỉ nhắc tới collection qua ID.
+//! The workspace's monitors. They are not in the tree: each is a file in `monitors/` that refers to
+//! a collection only by ID.
 
 use std::{
     collections::HashSet,
@@ -18,28 +18,29 @@ use super::{
 };
 use crate::{MonitorDoc, compact, new_id};
 
-/// Thư mục chứa monitor, tính từ gốc workspace.
+/// Folder holding monitors, relative to the workspace root.
 pub const MONITORS: &str = "monitors";
 
-/// Một monitor đang nằm trên đĩa.
+/// One monitor on disk.
 #[derive(Clone, Debug, PartialEq)]
 pub struct MonitorEntry {
     pub id: String,
     pub path: PathBuf,
     pub doc: Arc<MonitorDoc>,
-    /// Đổi mỗi khi nội dung file đổi.
+    /// Changes whenever the file content does.
     pub revision: String,
     pub problem: Option<Problem>,
 }
 
-/// Đọc chữ của một monitor đã xóa. Chữ hỏng thì ra một monitor trống.
+/// Reads the text of a deleted monitor. Broken text gives an empty monitor.
 pub fn parse_monitor(text: &str) -> MonitorDoc {
     let mut doc = disk::parse::<MonitorDoc>(text).unwrap_or_default();
     doc.extra.remove("id");
     doc
 }
 
-/// Chỉ đọc `monitors/`, cho đồng hồ: nó xem lại lịch liên tục mà không cần cả workspace.
+/// Reads only `monitors/`, for the scheduler: it checks schedules all the time without needing the
+/// whole workspace.
 pub fn read_monitors(root: &Path) -> Result<Vec<MonitorEntry>, StoreError> {
     let mut found: Vec<MonitorEntry> = vec![];
     let mut seen = HashSet::new();
@@ -50,7 +51,7 @@ pub fn read_monitors(root: &Path) -> Result<Vec<MonitorEntry>, StoreError> {
             let first = first.and_then(|first| first.path.file_name());
             entry.problem = Some(Problem {
                 message: format!(
-                    "trùng ID với {}. Sửa dòng `id` hoặc xóa một trong hai file",
+                    "shares an ID with {}. Edit the `id` line or delete one of the two files",
                     first.unwrap_or_default().to_string_lossy()
                 ),
                 line: None,
@@ -69,14 +70,14 @@ fn read(root: &Path, path: &Path) -> Result<MonitorEntry, StoreError> {
     let stem = path.file_stem().unwrap_or_default().to_string_lossy();
     let (mut doc, problem) = match disk::parse::<MonitorDoc>(&text) {
         Ok(doc) => (doc, None),
-        // File trống là một monitor chưa có gì, chưa phải file hỏng.
+        // An empty file is a monitor with nothing yet, not a broken file.
         Err(_) if text.trim().is_empty() => (MonitorDoc::default(), None),
         Err(problem) => (MonitorDoc::default(), Some(problem)),
     };
     let id = match doc.extra.remove("id") {
         Some(Value::String(id)) if !id.is_empty() => id,
-        // File đang dở, chẳng hạn còn dấu xung đột của Git, vẫn phải nhận ra là monitor nào để máy
-        // đang bật nó biết mà báo.
+        // A file in a bad state, say with Git conflict markers, still has to be recognized, so the
+        // machine that has it turned on can report it.
         _ => written_id(&text).unwrap_or_else(|| path_id(root, path)),
     };
     if doc.name.is_empty() {
@@ -103,8 +104,9 @@ fn path_id(root: &Path, path: &Path) -> String {
     crate::id_from(&relative.to_string_lossy())
 }
 
-/// Một file mới mang tên này, đã tạo sẵn: app và lệnh ở terminal có thể cùng tạo monitor trùng tên, mà
-/// tên chỉ mới chọn chứ chưa giữ thì bên ghi sau đè mất file của bên ghi trước.
+/// A new file with this name, already created: the app and a command in a terminal can create
+/// monitors of the same name, and a name only chosen but not held lets the later writer overwrite
+/// the earlier one.
 fn claim(dir: &Path, name: &str) -> Result<PathBuf, StoreError> {
     disk::make_dir(dir)?;
     loop {
@@ -119,14 +121,15 @@ fn claim(dir: &Path, name: &str) -> Result<PathBuf, StoreError> {
     }
 }
 
-/// Đưa nội dung vào file vừa giữ. Không được, chẳng hạn hết đĩa, thì không để lại một monitor trống.
+/// Puts the content into the file just claimed. On failure, such as a full disk, no empty monitor
+/// is left behind.
 fn fill(path: &Path, put: impl FnOnce(&Path) -> Result<(), StoreError>) -> Result<(), StoreError> {
     put(path).inspect_err(|_| {
         let _ = fs::remove_file(path);
     })
 }
 
-/// `id` đứng đầu file.
+/// `id` first in the file.
 fn text_of(id: &str, doc: &MonitorDoc) -> Result<String, StoreError> {
     let mut map = Map::from_iter([("id".to_owned(), Value::String(id.to_owned()))]);
     if let Value::Object(rest) = compact::to_value(doc).map_err(disk::unwritable)? {
@@ -136,7 +139,7 @@ fn text_of(id: &str, doc: &MonitorDoc) -> Result<String, StoreError> {
 }
 
 impl Workspace {
-    /// Theo thứ tự tên file.
+    /// In file name order.
     pub fn monitors(&self) -> &[MonitorEntry] {
         &self.monitors
     }
@@ -148,8 +151,8 @@ impl Workspace {
             .ok_or_else(|| StoreError::NotFound(id.to_owned()))
     }
 
-    /// Ghi một monitor, `id` trống là tạo mới. `expected` là bản người dùng đang sửa; file trên đĩa
-    /// khác đi thì trả về `Conflict` và không ghi gì. Trả về ID.
+    /// Writes a monitor; an empty `id` creates one. `expected` is the version the user was editing;
+    /// if the file on disk differs, returns `Conflict` and writes nothing. Returns the ID.
     pub fn save_monitor(
         &mut self,
         id: Option<&str>,
@@ -194,8 +197,8 @@ impl Workspace {
         Ok(id)
     }
 
-    /// Xóa file của monitor và trả lại nội dung cùng đường dẫn trong workspace, để khôi phục được
-    /// bằng [`Workspace::put_monitor`].
+    /// Deletes a monitor's file and returns its content and workspace path, so
+    /// [`Workspace::put_monitor`] can restore it.
     pub fn take_monitor(&mut self, id: &str) -> Result<(String, String), StoreError> {
         let path = self.monitor(id)?.path.clone();
         let bytes = disk::read(&path)?;
@@ -208,7 +211,8 @@ impl Workspace {
         ))
     }
 
-    /// Ghi lại đúng nội dung một monitor đã xóa, về file cũ nếu chỗ đó còn trống.
+    /// Writes back exactly the content of a deleted monitor, to the old file if that place is still
+    /// free.
     pub fn put_monitor(&mut self, text: &str, place: &str) -> Result<(), StoreError> {
         let dir = self.root.join(MONITORS);
         let old = self.root.join(place);

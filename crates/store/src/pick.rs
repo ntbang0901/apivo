@@ -1,30 +1,30 @@
-//! Chọn request nào sẽ chạy và theo thứ tự nào. App và dòng lệnh dùng chung để cùng một cấu hình thì
-//! chạy đúng như nhau.
+//! Picks which requests run and in what order. Shared by the app and the command line, so the same
+//! setup runs exactly alike.
 
 use std::collections::HashSet;
 
 use crate::{Doc, Kind, RunConfig, Tree, picked_by_tags};
 
-/// Một request sẽ chạy.
+/// One request that will run.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Picked {
     pub id: String,
     pub name: String,
     pub method: String,
-    /// Tên collection rồi tới các folder, từ ngoài vào trong.
+    /// Collection and folder names, from the outside in.
     pub path: Vec<String>,
-    /// Chạy được cùng lúc với request đứng cạnh.
+    /// Can run at the same time as its neighbor.
     pub beside: bool,
 }
 
-/// `wanted` là ID của những phần tử người dùng muốn chạy, kể cả chính `tree`.
+/// `wanted` is the IDs of the items the user wants to run, `tree` itself included.
 pub fn picks(tree: &Tree, wanted: &HashSet<&str>, config: &RunConfig) -> Vec<Picked> {
     let mut found = Found::default();
     Level::top(wanted, config).walk(tree, &mut found);
     in_order(found.picks, &config.order)
 }
 
-/// Số mục mỗi loại nằm trong phạm vi chạy mà chưa chạy được cả bộ.
+/// Number of items of each kind within the run that cannot yet run as part of a set.
 pub fn passed_over(tree: &Tree, wanted: &HashSet<&str>, config: &RunConfig) -> Vec<(Kind, usize)> {
     let mut found = Found::default();
     Level::top(wanted, config).walk(tree, &mut found);
@@ -46,7 +46,7 @@ impl Found {
     }
 }
 
-/// Những gì một cấp truyền xuống cho cấp dưới.
+/// What one level passes down to the next.
 struct Level<'a> {
     config: &'a RunConfig,
     wanted: &'a HashSet<&'a str>,
@@ -108,8 +108,8 @@ impl<'a> Level<'a> {
     }
 }
 
-/// Request không có trong `order`, ví dụ mới thêm sau khi người dùng xếp, đứng ngay sau request vốn
-/// đứng trước nó trong cây. `inOrder` của giao diện phải cho cùng kết quả.
+/// A request not in `order`, for example one added after the user arranged them, goes right after
+/// the request before it in the tree. The interface's `inOrder` has to give the same result.
 fn in_order(picks: Vec<Picked>, order: &[String]) -> Vec<Picked> {
     let place = |id: &str| order.iter().position(|known| known == id);
     let mut keyed = vec![];
@@ -117,7 +117,8 @@ fn in_order(picks: Vec<Picked>, order: &[String]) -> Vec<Picked> {
     for (at, pick) in picks.into_iter().enumerate() {
         let own = place(&pick.id);
         last = own.or(last);
-        // `None` đứng trước mọi số, nên request mới ở đầu cây vẫn ở đầu.
+        // `None` sorts before every number, so a new request at the top of the tree stays at the
+        // top.
         keyed.push(((last, own.is_none(), at), pick));
     }
     keyed.sort_by_key(|(key, _)| *key);
@@ -155,7 +156,7 @@ mod tests {
                 vec!["b", "a"],
                 vec!["b", "a", "x", "y"],
             ),
-            (vec!["a"], vec!["đã-xóa", "a"], vec!["a"]),
+            (vec!["a"], vec!["deleted", "a"], vec!["a"]),
         ] {
             let order: Vec<String> = order.into_iter().map(str::to_owned).collect();
             let found = in_order(picks(&tree), &order);

@@ -1,7 +1,8 @@
-//! Dữ liệu của người dùng: hình dạng của từng phần tử và cách lưu chúng thành file.
+//! The user's data: the shape of each item and how items are stored as files.
 //!
-//! Mỗi request, folder, collection, environment và mock là một file YAML đọc được bằng mắt. Crate này
-//! không biết gì về mạng hay giao diện, và là nơi duy nhất ghi vào thư mục của người dùng.
+//! Every request, folder, collection, environment and mock is a YAML file a person can read. This
+//! crate knows nothing about the network or the interface, and is the only place that writes into
+//! the user's folder.
 
 mod compact;
 mod convert;

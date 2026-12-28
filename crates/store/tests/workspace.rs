@@ -1,4 +1,4 @@
-//! Thêm, sửa, chuyển, xóa và các xung đột với người sửa file từ bên ngoài.
+//! Adding, editing, moving, deleting, and conflicts with someone editing the files from outside.
 
 mod support;
 
@@ -16,10 +16,10 @@ fn new_items_go_where_the_user_put_them() {
         shop.add(request(name));
     }
     let place = shop.at(&root, 1);
-    shop.workspace.add(request("giữa"), &place).unwrap();
+    shop.workspace.add(request("middle"), &place).unwrap();
     let place = shop.at(&root, 0);
-    shop.workspace.add(folder("đầu"), &place).unwrap();
-    assert_eq!(shop.top(), ["đầu", "A", "giữa", "B", "C"]);
+    shop.workspace.add(folder("first"), &place).unwrap();
+    assert_eq!(shop.top(), ["first", "A", "middle", "B", "C"]);
     let reopened = Workspace::open(shop.workspace.root()).unwrap();
     let ids = &reopened.get(&root).unwrap().children;
     assert_eq!(ids, &shop.workspace.get(&root).unwrap().children);
@@ -29,12 +29,12 @@ fn new_items_go_where_the_user_put_them() {
 fn order_never_runs_out_of_room() {
     let mut shop = Shop::new();
     let root = shop.collection().to_owned();
-    shop.add(request("đầu"));
-    shop.add(request("cuối"));
-    // Luôn chèn vào ngay sau phần tử đầu, nên khoảng trống ở đó nhỏ dần rồi hết.
-    let mut expected = vec!["đầu".to_owned(), "cuối".to_owned()];
+    shop.add(request("first"));
+    shop.add(request("last"));
+    // Always inserts right after the first item, so the gap there shrinks until it runs out.
+    let mut expected = vec!["first".to_owned(), "last".to_owned()];
     for number in 0..40 {
-        let name = format!("chèn {number}");
+        let name = format!("insert {number}");
         let place = shop.at(&root, 1);
         shop.workspace.add(request(&name), &place).unwrap();
         expected.insert(1, name);
@@ -50,7 +50,7 @@ fn moving_keeps_ids_and_follows_the_drop_position() {
         .iter()
         .map(|name| shop.add(request(name)))
         .collect();
-    // Thả A vào giữa C và D: vị trí tính trên danh sách trước khi chuyển.
+    // Dropping A between C and D: the position counts on the list before the move.
     let place = shop.at(&root, 3);
     shop.workspace.relocate(&[ids[0].clone()], &place).unwrap();
     assert_eq!(shop.top(), ["B", "C", "A", "D"]);
@@ -60,23 +60,23 @@ fn moving_keeps_ids_and_follows_the_drop_position() {
         .unwrap();
     assert_eq!(shop.top(), ["D", "A", "B", "C"]);
 
-    let inner = shop.add(folder("Trong"));
+    let inner = shop.add(folder("Inner"));
     let place = shop.inside(&inner);
     shop.workspace
         .relocate(&[ids[1].clone(), ids[2].clone()], &place)
         .unwrap();
     assert_eq!(shop.names(&inner), ["B", "C"]);
-    assert_eq!(shop.top(), ["D", "A", "Trong"]);
-    assert!(shop.dir().join("trong/b.yaml").is_file());
+    assert_eq!(shop.top(), ["D", "A", "Inner"]);
+    assert!(shop.dir().join("inner/b.yaml").is_file());
     assert_eq!(shop.request(&ids[1]).name, "B");
 }
 
 #[test]
 fn a_folder_cannot_move_into_itself() {
     let mut shop = Shop::new();
-    let outer = shop.add(folder("Ngoài"));
+    let outer = shop.add(folder("Outer"));
     let place = shop.inside(&outer);
-    let inner = shop.workspace.add(folder("Trong"), &place).unwrap();
+    let inner = shop.workspace.add(folder("Inner"), &place).unwrap();
     for target in [&outer, &inner] {
         let place = shop.inside(target);
         let refused = shop
@@ -84,39 +84,39 @@ fn a_folder_cannot_move_into_itself() {
             .relocate(std::slice::from_ref(&outer), &place);
         assert!(matches!(refused, Err(StoreError::Refused(_))));
     }
-    assert_eq!(shop.names(&outer), ["Trong"]);
+    assert_eq!(shop.names(&outer), ["Inner"]);
 }
 
 #[test]
 fn items_only_go_where_they_make_sense() {
     let mut shop = Shop::new();
-    let loose = shop.workspace.add(request("lạc"), &Place::default());
+    let loose = shop.workspace.add(request("stray"), &Place::default());
     assert!(matches!(loose, Err(StoreError::Refused(_))));
     let place = shop.root();
-    let nested = shop.workspace.add(collection("lồng"), &place);
+    let nested = shop.workspace.add(collection("nested"), &place);
     assert!(matches!(nested, Err(StoreError::Refused(_))));
 }
 
 #[test]
 fn renaming_renames_the_file_but_not_the_id() {
     let mut shop = Shop::new();
-    let id = shop.add(request("Tên cũ"));
+    let id = shop.add(request("Old name"));
     let revision = shop.workspace.get(&id).unwrap().revision.clone();
     let new = shop
         .workspace
-        .save(&id, request("Tên mới"), Some(&revision))
+        .save(&id, request("New name"), Some(&revision))
         .unwrap();
     assert_ne!(new, revision);
-    assert!(shop.dir().join("ten-moi.yaml").is_file());
-    assert!(!shop.dir().join("ten-cu.yaml").exists());
-    assert_eq!(shop.request(&id).name, "Tên mới");
+    assert!(shop.dir().join("new-name.yaml").is_file());
+    assert!(!shop.dir().join("old-name.yaml").exists());
+    assert_eq!(shop.request(&id).name, "New name");
 
-    let group = shop.add(folder("Nhóm"));
+    let group = shop.add(folder("Group"));
     let place = shop.inside(&group);
-    let inside = shop.workspace.add(request("Bên trong"), &place).unwrap();
-    shop.workspace.save(&group, folder("Đội"), None).unwrap();
-    assert!(shop.dir().join("doi/ben-trong.yaml").is_file());
-    assert_eq!(shop.request(&inside).name, "Bên trong");
+    let inside = shop.workspace.add(request("Inside"), &place).unwrap();
+    shop.workspace.save(&group, folder("Squad"), None).unwrap();
+    assert!(shop.dir().join("squad/inside.yaml").is_file());
+    assert_eq!(shop.request(&inside).name, "Inside");
 }
 
 #[test]
@@ -134,27 +134,27 @@ fn items_with_the_same_name_get_separate_files() {
 #[test]
 fn outside_edits_are_never_overwritten() {
     let mut shop = Shop::new();
-    let id = shop.add(request("Chung"));
+    let id = shop.add(request("Shared"));
     let seen = shop.workspace.get(&id).unwrap().clone();
-    let theirs = text_of(&seen.path).replace("https://a.test", "https://nguoi-khac.test");
+    let theirs = text_of(&seen.path).replace("https://a.test", "https://someone-else.test");
     std::fs::write(&seen.path, &theirs).unwrap();
 
     let refused = shop
         .workspace
-        .save(&id, request("Của tôi"), Some(&seen.revision));
+        .save(&id, request("Mine"), Some(&seen.revision));
     assert!(matches!(refused, Err(StoreError::Conflict { .. })));
     assert_eq!(text_of(&seen.path), theirs);
 
     let change = shop.workspace.reload().unwrap();
     assert_eq!(change.changed, std::slice::from_ref(&id));
-    assert_eq!(shop.request(&id).url, "https://nguoi-khac.test");
+    assert_eq!(shop.request(&id).url, "https://someone-else.test");
     let still = shop
         .workspace
-        .save(&id, request("Của tôi"), Some(&seen.revision));
+        .save(&id, request("Mine"), Some(&seen.revision));
     assert!(matches!(still, Err(StoreError::Conflict { .. })));
     let now = shop.workspace.get(&id).unwrap().revision.clone();
     shop.workspace
-        .save(&id, request("Của tôi"), Some(&now))
+        .save(&id, request("Mine"), Some(&now))
         .unwrap();
 }
 
@@ -162,7 +162,7 @@ fn outside_edits_are_never_overwritten() {
 fn changes_made_by_the_app_and_by_others_are_both_reported_once() {
     let mut shop = Shop::new();
     shop.workspace.take_change();
-    let id = shop.add(request("Mới"));
+    let id = shop.add(request("New"));
     let path = shop.workspace.get(&id).unwrap().path.clone();
     std::fs::write(&path, text_of(&path) + "tags: [a]\n").unwrap();
     shop.workspace.reload().unwrap();
@@ -177,17 +177,17 @@ fn changes_made_by_the_app_and_by_others_are_both_reported_once() {
 #[test]
 fn an_item_replaced_under_the_same_id_is_changed_rather_than_gone() {
     let mut shop = Shop::new();
-    let group = shop.add(folder("Nhóm"));
+    let group = shop.add(folder("Group"));
     let place = shop.inside(&group);
-    let old = shop.workspace.add(request("Cũ"), &place).unwrap();
+    let old = shop.workspace.add(request("Old"), &place).unwrap();
     shop.workspace.take_change();
     let tree = Tree {
         id: group.clone(),
-        ..Tree::leaf(folder("Nhóm mới"))
+        ..Tree::leaf(folder("New group"))
     };
     let removed = shop.workspace.remove(&group, &shop.trash()).unwrap();
     shop.workspace.insert(&tree, &removed.place).unwrap();
-    let passing = shop.add(request("Thêm rồi xóa ngay"));
+    let passing = shop.add(request("Added then deleted"));
     shop.workspace.remove(&passing, &shop.trash()).unwrap();
     let change = shop.workspace.take_change();
     assert_eq!(change.changed, [group]);
@@ -199,7 +199,7 @@ fn an_item_replaced_under_the_same_id_is_changed_rather_than_gone() {
 #[test]
 fn saving_the_same_content_does_not_touch_the_file() {
     let mut shop = Shop::new();
-    let id = shop.add(request("Yên"));
+    let id = shop.add(request("Still"));
     let entry = shop.workspace.get(&id).unwrap().clone();
     let before = std::fs::metadata(&entry.path).unwrap().modified().unwrap();
     std::thread::sleep(std::time::Duration::from_millis(20));
@@ -216,32 +216,33 @@ fn saving_the_same_content_does_not_touch_the_file() {
 #[test]
 fn removed_items_come_back_whole() {
     let mut shop = Shop::new();
-    shop.add(request("Trước"));
-    let group = shop.add(folder("Nhóm"));
-    shop.add(request("Sau"));
+    shop.add(request("Before"));
+    let group = shop.add(folder("Group"));
+    shop.add(request("After"));
     let place = shop.inside(&group);
-    let inside = shop.workspace.add(request("Bên trong"), &place).unwrap();
-    std::fs::write(shop.dir().join("nhom/ghi-chu.txt"), "file riêng").unwrap();
+    let inside = shop.workspace.add(request("Inside"), &place).unwrap();
+    std::fs::write(shop.dir().join("group/notes.txt"), "private file").unwrap();
 
     let trash = shop.trash();
     let removed = shop.workspace.remove(&group, &trash).unwrap();
-    assert_eq!(shop.top(), ["Trước", "Sau"]);
+    assert_eq!(shop.top(), ["Before", "After"]);
     assert!(shop.workspace.get(&inside).is_err());
     assert!(removed.path.starts_with(&trash));
 
     let place = removed.place.clone();
     let id = shop.workspace.restore(&removed, &place).unwrap();
     assert_eq!(id, group);
-    assert_eq!(shop.top(), ["Trước", "Nhóm", "Sau"]);
-    assert_eq!(shop.request(&inside).name, "Bên trong");
-    assert_eq!(text_of(&shop.dir().join("nhom/ghi-chu.txt")), "file riêng");
+    assert_eq!(shop.top(), ["Before", "Group", "After"]);
+    assert_eq!(shop.request(&inside).name, "Inside");
+    assert_eq!(text_of(&shop.dir().join("group/notes.txt")), "private file");
 }
 
 #[test]
 fn a_broken_corner_of_the_workspace_does_not_stop_work_elsewhere() {
     let mut shop = Shop::new();
-    let id = shop.add(request("Còn đây"));
-    // Một file thường nằm ở chỗ của thư mục environments thì không đọc lại được cả workspace.
+    let id = shop.add(request("Still here"));
+    // A regular file where the environments folder should be makes the whole workspace unreadable
+    // again.
     let blocked = shop.workspace.root().join("environments");
     std::fs::remove_dir_all(&blocked).ok();
     std::fs::write(&blocked, "").unwrap();
@@ -250,31 +251,31 @@ fn a_broken_corner_of_the_workspace_does_not_stop_work_elsewhere() {
     assert!(shop.top().is_empty());
     let back = shop.workspace.restore(&removed, &removed.place).unwrap();
     assert_eq!(back, id);
-    shop.add(request("Mới"));
-    assert_eq!(shop.top(), ["Còn đây", "Mới"]);
+    shop.add(request("New"));
+    assert_eq!(shop.top(), ["Still here", "New"]);
 }
 
 #[test]
 fn the_tree_in_memory_is_what_a_fresh_reading_gives() {
     let mut shop = Shop::new();
-    let group = shop.add(folder("Nhóm"));
+    let group = shop.add(folder("Group"));
     let place = shop.inside(&group);
-    for name in ["Hai", "Một", "Hai"] {
+    for name in ["Two", "One", "Two"] {
         shop.workspace.add(request(name), &place).unwrap();
     }
     let removed = shop.workspace.remove(&group, &shop.trash()).unwrap();
-    shop.add(request("Xen vào"));
+    shop.add(request("Squeezed in"));
     shop.workspace.restore(&removed, &removed.place).unwrap();
     let place = Place {
         index: Some(1),
         ..shop.inside(&group)
     };
     for number in 0..15 {
-        let doc = request(&format!("Chèn {number}"));
+        let doc = request(&format!("Insert {number}"));
         shop.workspace.add(doc, &place).unwrap();
     }
     let environment = Doc::Environment(EnvironmentDoc {
-        name: "Thử".into(),
+        name: "Test".into(),
         ..EnvironmentDoc::default()
     });
     shop.workspace.add(environment, &Place::default()).unwrap();
@@ -286,15 +287,15 @@ fn the_tree_in_memory_is_what_a_fresh_reading_gives() {
 #[test]
 fn an_item_restored_beside_its_copy_becomes_its_own_item() {
     let mut shop = Shop::new();
-    let id = shop.add(request("Gốc"));
+    let id = shop.add(request("Origin"));
     let removed = shop.workspace.remove(&id, &shop.trash()).unwrap();
     let tree = Tree {
         id: id.clone(),
-        ..Tree::leaf(request("Nhập lại"))
+        ..Tree::leaf(request("Imported again"))
     };
     shop.workspace.insert(&tree, &removed.place).unwrap();
     let back = shop.workspace.restore(&removed, &removed.place).unwrap();
-    assert_eq!(shop.request(&back).name, "Gốc");
+    assert_eq!(shop.request(&back).name, "Origin");
     assert_eq!(shop.top().len(), 2);
     assert!(shop.workspace.reload().unwrap().is_empty());
 }
@@ -302,13 +303,13 @@ fn an_item_restored_beside_its_copy_becomes_its_own_item() {
 #[test]
 fn duplicates_stand_next_to_the_original_with_new_ids() {
     let mut shop = Shop::new();
-    let group = shop.add(folder("Nhóm"));
+    let group = shop.add(folder("Group"));
     let place = shop.inside(&group);
-    shop.workspace.add(request("Một"), &place).unwrap();
-    shop.add(request("Cuối"));
-    let copy = shop.workspace.duplicate(&group, "Nhóm (bản sao)").unwrap();
-    assert_eq!(shop.top(), ["Nhóm", "Nhóm (bản sao)", "Cuối"]);
-    assert_eq!(shop.names(&copy), ["Một"]);
+    shop.workspace.add(request("One"), &place).unwrap();
+    shop.add(request("Last"));
+    let copy = shop.workspace.duplicate(&group, "Group (copy)").unwrap();
+    assert_eq!(shop.top(), ["Group", "Group (copy)", "Last"]);
+    assert_eq!(shop.names(&copy), ["One"]);
     let ids = |id: &str| shop.workspace.get(id).unwrap().children.clone();
     assert_ne!(ids(&copy), ids(&group));
 }
@@ -327,7 +328,7 @@ fn with_examples(ids: &[&str]) -> Doc {
 
 fn example_ids(workspace: &Workspace, id: &str) -> Vec<String> {
     let Doc::Request(doc) = workspace.get(id).unwrap().doc.as_ref().clone() else {
-        panic!("không phải request");
+        panic!("not a request");
     };
     doc.examples.into_iter().map(|one| one.id).collect()
 }
@@ -336,7 +337,7 @@ fn example_ids(workspace: &Workspace, id: &str) -> Vec<String> {
 fn a_copy_gets_its_own_examples() {
     let mut shop = Shop::new();
     let id = shop.add(with_examples(&["a", "b"]));
-    let copy = shop.workspace.duplicate(&id, "Xem (bản sao)").unwrap();
+    let copy = shop.workspace.duplicate(&id, "View (copy)").unwrap();
     assert_eq!(example_ids(&shop.workspace, &id), ["a", "b"]);
     let copied = example_ids(&shop.workspace, &copy);
     assert_eq!(copied.len(), 2);
@@ -348,12 +349,12 @@ fn examples_in_a_file_copied_by_hand_are_not_those_of_the_original() {
     let mut shop = Shop::new();
     let id = shop.add(with_examples(&["a", "b"]));
     let path = shop.workspace.get(&id).unwrap().path.clone();
-    std::fs::copy(&path, shop.dir().join("z-chep.yaml")).unwrap();
+    std::fs::copy(&path, shop.dir().join("z-copy.yaml")).unwrap();
     let copy = shop.workspace.reload().unwrap().added[0].clone();
     assert_eq!(example_ids(&shop.workspace, &id), ["a", "b"]);
     let copied = example_ids(&shop.workspace, &copy);
     assert!(copied.iter().all(|id| id != "a" && id != "b") && copied[0] != copied[1]);
-    // Mở lại app, hay thêm một request khác, thì các ID vẫn vậy.
+    // Reopening the app, or adding another request, leaves the IDs the same.
     shop.add(with_examples(&["c"]));
     let reopened = Workspace::open(shop.workspace.root()).unwrap();
     for workspace in [&shop.workspace, &reopened] {
@@ -392,34 +393,32 @@ fn a_file_left_half_merged_is_still_the_same_item() {
 #[test]
 fn a_file_copied_by_hand_becomes_its_own_item() {
     let mut shop = Shop::new();
-    let id = shop.add(request("Gốc"));
+    let id = shop.add(request("Origin"));
     let path = shop.workspace.get(&id).unwrap().path.clone();
-    std::fs::copy(&path, shop.dir().join("z-chep.yaml")).unwrap();
+    std::fs::copy(&path, shop.dir().join("z-copy.yaml")).unwrap();
     let change = shop.workspace.reload().unwrap();
     assert_eq!(change.added.len(), 1);
-    assert_eq!(shop.top(), ["Gốc", "Gốc"]);
+    assert_eq!(shop.top(), ["Origin", "Origin"]);
     let twin = change.added[0].clone();
-    shop.workspace
-        .save(&twin, request("Bản chép"), None)
-        .unwrap();
-    assert_eq!(shop.request(&id).name, "Gốc");
-    assert_eq!(shop.request(&twin).name, "Bản chép");
+    shop.workspace.save(&twin, request("Copy"), None).unwrap();
+    assert_eq!(shop.request(&id).name, "Origin");
+    assert_eq!(shop.request(&twin).name, "Copy");
 }
 
 #[test]
 fn folders_made_in_finder_are_folders() {
     let mut shop = Shop::new();
-    let dir = shop.dir().join("tu tao");
+    let dir = shop.dir().join("hand made");
     std::fs::create_dir(&dir).unwrap();
     std::fs::write(dir.join("a.yaml"), "name: A\nurl: https://a.test\n").unwrap();
-    std::fs::write(dir.join(".an.yaml"), "name: Ẩn\n").unwrap();
-    std::fs::write(dir.join("doc.md"), "# không phải request").unwrap();
+    std::fs::write(dir.join(".an.yaml"), "name: Hidden\n").unwrap();
+    std::fs::write(dir.join("doc.md"), "# not a request").unwrap();
     shop.workspace.reload().unwrap();
-    let id = shop.child("tu tao");
+    let id = shop.child("hand made");
     assert_eq!(shop.names(&id), ["A"]);
-    shop.workspace.save(&id, folder("Tự tạo"), None).unwrap();
+    shop.workspace.save(&id, folder("Self made"), None).unwrap();
     assert_eq!(shop.names(&id), ["A"]);
-    assert_eq!(shop.workspace.get(&id).unwrap().doc.name(), "Tự tạo");
+    assert_eq!(shop.workspace.get(&id).unwrap().doc.name(), "Self made");
 }
 
 #[test]
@@ -428,7 +427,7 @@ fn globals_exist_before_their_file_does() {
     assert_eq!(shop.workspace.environments().len(), 0);
     let entry = shop.workspace.get(GLOBALS).unwrap().clone();
     let doc = Doc::Environment(EnvironmentDoc {
-        name: "Toàn cục".into(),
+        name: "Globals".into(),
         variables: vec![VariableDoc::new("ten", "x")],
         ..EnvironmentDoc::default()
     });
@@ -444,11 +443,11 @@ fn globals_exist_before_their_file_does() {
 #[test]
 fn an_existing_folder_with_other_files_can_become_a_workspace() {
     let dir = tempfile::tempdir().unwrap();
-    std::fs::write(dir.path().join("README.md"), "code có sẵn").unwrap();
+    std::fs::write(dir.path().join("README.md"), "existing code").unwrap();
     assert!(!Workspace::is_workspace(dir.path()));
     Workspace::create(dir.path(), "Repo").unwrap();
     assert!(Workspace::is_workspace(dir.path()));
-    assert!(Workspace::create(dir.path(), "Lần hai").is_err());
+    assert!(Workspace::create(dir.path(), "Second time").is_err());
 }
 
 #[test]
@@ -456,13 +455,13 @@ fn the_manifest_follows_edits_made_outside() {
     let mut shop = Shop::new();
     let path = shop.workspace.root().join("s1post.yaml");
     assert!(!shop.workspace.reload_manifest().unwrap());
-    let text = text_of(&path).replace("Dự án", "Dự án mới 🚀") + "ghi-chú: của tôi\n";
+    let text = text_of(&path).replace("Dự án", "Dự án mới 🚀") + "note: mine\n";
     std::fs::write(&path, text).unwrap();
     assert!(shop.workspace.reload_manifest().unwrap());
     let manifest = shop.workspace.manifest().clone();
     assert_eq!(manifest.name, "Dự án mới 🚀");
     shop.workspace.set_manifest(manifest).unwrap();
-    assert!(text_of(&path).contains("của tôi"));
+    assert!(text_of(&path).contains("mine"));
 }
 
 #[test]
@@ -485,24 +484,24 @@ fn copies_made_together_point_at_each_other() {
     let base = environment(None);
     let real = environment(Some(&base));
     let shop = Tree::leaf(Doc::Collection(CollectionDoc {
-        environments: vec![real.id.clone(), "ở nơi khác".into()],
+        environments: vec![real.id.clone(), "elsewhere".into()],
         ..CollectionDoc::default()
     }));
     let copies = Tree::with_new_ids(&[real, base, shop]);
     let Doc::Environment(real) = copies[0].doc.as_ref() else {
-        panic!("không phải environment")
+        panic!("not an environment")
     };
     assert_eq!(real.extends.as_ref(), Some(&copies[1].id));
     let Doc::Collection(shop) = copies[2].doc.as_ref() else {
-        panic!("không phải collection")
+        panic!("not a collection")
     };
-    let expected = [copies[0].id.clone(), "ở nơi khác".into()];
+    let expected = [copies[0].id.clone(), "elsewhere".into()];
     assert_eq!(shop.environments, expected);
 }
 
 #[test]
 fn a_copied_collection_logs_in_with_its_own_copy_of_the_login_request() {
-    let login = Tree::leaf(request("Đăng nhập"));
+    let login = Tree::leaf(request("Sign in"));
     let auth = |id: &str| {
         let auth = serde_json::json!({ "type": "loginRequest", "request": id });
         Some(serde_json::from_value(auth).unwrap())
@@ -515,33 +514,33 @@ fn a_copied_collection_logs_in_with_its_own_copy_of_the_login_request() {
         }))
     };
     let other = Tree::leaf(Doc::Collection(CollectionDoc {
-        auth: auth("ở nơi khác"),
+        auth: auth("elsewhere"),
         ..CollectionDoc::default()
     }));
     let copies = Tree::with_new_ids(&[shop, other]);
     let target = |tree: &Tree| match tree.doc.as_ref() {
         Doc::Collection(doc) => doc.auth.clone().unwrap().params["request"].clone(),
-        _ => panic!("không phải collection"),
+        _ => panic!("not a collection"),
     };
     assert_ne!(copies[0].children[0].id, login.id);
     assert_eq!(target(&copies[0]), copies[0].children[0].id);
-    assert_eq!(target(&copies[1]), "ở nơi khác");
+    assert_eq!(target(&copies[1]), "elsewhere");
 }
 
 #[test]
 fn many_items_added_at_once_stand_together_or_not_at_all() {
     let mut shop = Shop::new();
-    shop.add(request("đầu"));
-    shop.add(request("cuối"));
+    shop.add(request("first"));
+    shop.add(request("last"));
     let root = shop.collection().to_owned();
     let place = shop.at(&root, 1);
     let trees = ["A", "A", "B"].map(|name| s1post_store::Tree::leaf(request(name)));
     let ids = shop.workspace.insert_all(&trees, &place).unwrap();
     assert_eq!(ids.len(), 3);
-    assert_eq!(shop.top(), ["đầu", "A", "A", "B", "cuối"]);
+    assert_eq!(shop.top(), ["first", "A", "A", "B", "last"]);
     assert!(shop.dir().join("a-2.yaml").is_file());
 
-    let mixed = [request("C"), collection("lạc chỗ")].map(s1post_store::Tree::leaf);
+    let mixed = [request("C"), collection("misplaced")].map(s1post_store::Tree::leaf);
     let refused = shop.workspace.insert_all(&mixed, &shop.root());
     assert!(matches!(refused, Err(StoreError::Refused(_))));
     assert_eq!(shop.top().len(), 5);
@@ -551,20 +550,20 @@ fn many_items_added_at_once_stand_together_or_not_at_all() {
 fn a_move_that_fails_halfway_leaves_everything_in_place() {
     let mut shop = Shop::new();
     let ids = ["A", "B", "C"].map(|name| shop.add(request(name)));
-    let group = shop.add(folder("Nhóm"));
+    let group = shop.add(folder("Group"));
     std::fs::remove_file(&shop.workspace.get(&ids[1]).unwrap().path).unwrap();
     let place = shop.inside(&group);
     shop.workspace.relocate(&ids, &place).unwrap_err();
-    assert_eq!(shop.top(), ["A", "C", "Nhóm"]);
+    assert_eq!(shop.top(), ["A", "C", "Group"]);
     assert!(shop.names(&group).is_empty());
 }
 
 #[test]
 fn the_tree_after_removals_matches_the_files() {
     let mut shop = Shop::new();
-    let group = shop.add(folder("Nhóm"));
+    let group = shop.add(folder("Group"));
     let place = shop.inside(&group);
-    let inside = shop.workspace.add(request("Trong"), &place).unwrap();
+    let inside = shop.workspace.add(request("Inner"), &place).unwrap();
     let ids = ["A", "B"].map(|name| shop.add(request(name)));
     shop.workspace.take_change();
     let trash = shop.trash();
@@ -583,30 +582,30 @@ fn the_tree_after_removals_matches_the_files() {
         let place = removed.place.clone();
         shop.workspace.restore(removed, &place).unwrap();
     }
-    assert_eq!(shop.top(), ["Nhóm", "A", "B"]);
-    assert_eq!(shop.names(&group), ["Trong"]);
+    assert_eq!(shop.top(), ["Group", "A", "B"]);
+    assert_eq!(shop.names(&group), ["Inner"]);
     let mut change = shop.workspace.take_change();
     change.added.sort();
     assert_eq!(change.added, gone);
     assert!(shop.workspace.reload().unwrap().is_empty());
 }
 
-/// Tên file của một phần tử có thể không giống tên nó: trùng tên, hay tên mà Windows không cho đặt.
+/// An item's file name may differ from its name: duplicates, or a name Windows does not allow.
 #[test]
 fn renaming_an_item_does_not_count_its_own_file_as_taken() {
     let mut shop = Shop::new();
     let device = shop.add(folder("Con"));
-    let first = shop.add(request("Đơn"));
-    let second = shop.add(request("Đơn"));
-    assert!(shop.dir().join("don-2.yaml").is_file());
+    let first = shop.add(request("Order"));
+    let second = shop.add(request("Order"));
+    assert!(shop.dir().join("order-2.yaml").is_file());
 
     shop.workspace.save(&device, folder("Con 2"), None).unwrap();
     assert!(shop.dir().join("con-2/folder.yaml").is_file());
     shop.workspace
-        .save(&second, request("Đơn 2"), None)
+        .save(&second, request("Order 2"), None)
         .unwrap();
-    assert!(shop.dir().join("don-2.yaml").is_file());
-    assert!(!shop.dir().join("don-2-2.yaml").exists());
-    assert_eq!(shop.workspace.get(&second).unwrap().doc.name(), "Đơn 2");
-    assert_eq!(shop.workspace.get(&first).unwrap().doc.name(), "Đơn");
+    assert!(shop.dir().join("order-2.yaml").is_file());
+    assert!(!shop.dir().join("order-2-2.yaml").exists());
+    assert_eq!(shop.workspace.get(&second).unwrap().doc.name(), "Order 2");
+    assert_eq!(shop.workspace.get(&first).unwrap().doc.name(), "Order");
 }

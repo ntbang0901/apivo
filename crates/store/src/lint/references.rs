@@ -1,4 +1,4 @@
-//! Những chỗ nhắc tới phần tử, file hay mục trong két mà có thể không còn.
+//! Mentions of items, files or vault items that may no longer exist.
 
 use std::{collections::HashMap, path::Path};
 
@@ -7,10 +7,10 @@ use crate::{BodyDoc, BodyKind, Doc, Kind, PartKind};
 
 struct Known<'a> {
     ids: &'a HashMap<String, Kind>,
-    /// Tên mọi request, cho `$response('Tên')`.
+    /// Names of all requests, for `$response('Name')`.
     requests: Vec<&'a str>,
-    /// ID ví dụ của từng request. Request theo một request gốc thì không có ở đây, vì ví dụ có thể
-    /// nằm ở request gốc.
+    /// Example IDs of each request. Requests that follow an original are not here, because the
+    /// examples may be on the original.
     examples: HashMap<&'a str, Vec<&'a str>>,
 }
 
@@ -55,7 +55,8 @@ pub(super) fn check(
             if !found && !wanted.contains("{{") {
                 lost.push(Lost {
                     message: format!(
-                        "lấy response của request \"{wanted}\" không còn trong workspace"
+                        "reads the response of request \"{wanted}\", which is no longer in the \
+                            workspace"
                     ),
                     before: "$response(",
                     name: wanted,
@@ -66,7 +67,10 @@ pub(super) fn check(
             for name in vault_names(text) {
                 if !vault.contains(&name) {
                     lost.push(Lost {
-                        message: format!("trỏ tới mục \"{name}\" không có trong két của máy này"),
+                        message: format!(
+                            "points to \"{name}\", which is not in this machine's \
+                            vault"
+                        ),
                         before: "{{vault:",
                         name,
                     });
@@ -89,8 +93,8 @@ pub(super) fn check(
 #[derive(PartialEq, Eq, PartialOrd, Ord)]
 struct Lost {
     message: String,
-    /// Chữ đứng trước chỗ nhắc tới, vì cái tên đứng một mình có thể nằm ở dòng khác, như chính tên
-    /// của file này.
+    /// The text before the mention, because the name alone may be on another line, such as this
+    /// file's own name.
     before: &'static str,
     name: String,
 }
@@ -108,7 +112,7 @@ fn pointers(doc: &Doc, known: &Known, lost: &mut Vec<Lost>) {
             if let Some(link) = &doc.link
                 && !known.is(&link.to, Kind::Request)
             {
-                gone("request gốc mà request này theo không còn", &link.to);
+                gone("the original this request follows is gone", &link.to);
             }
             &doc.auth
         }
@@ -116,20 +120,20 @@ fn pointers(doc: &Doc, known: &Known, lost: &mut Vec<Lost>) {
             if let Some(from) = &doc.extends
                 && !known.is(from, Kind::Environment)
             {
-                gone("môi trường được kế thừa không còn", from);
+                gone("the inherited environment is gone", from);
             }
             return;
         }
         Doc::Collection(doc) => {
             for id in &doc.environments {
                 if !known.is(id, Kind::Environment) {
-                    gone("môi trường đi kèm collection không còn", id);
+                    gone("an environment attached to the collection is gone", id);
                 }
             }
             for run in &doc.runs {
                 for id in run.clone().targets() {
                     if !known.exists(id) {
-                        gone("cách chạy đã lưu trỏ tới phần tử không còn", id);
+                        gone("a saved run setup points to an item that is gone", id);
                     }
                 }
             }
@@ -141,7 +145,7 @@ fn pointers(doc: &Doc, known: &Known, lost: &mut Vec<Lost>) {
                 if let Some(id) = &view.source
                     && !doc.sources.iter().any(|source| source.id == *id)
                 {
-                    gone("nguồn mà view hỏi thẳng không còn", id);
+                    gone("the source a view queries directly is gone", id);
                 }
             }
             return;
@@ -152,25 +156,31 @@ fn pointers(doc: &Doc, known: &Known, lost: &mut Vec<Lost>) {
             if let Some(id) = &doc.collection
                 && !known.is(id, Kind::Collection)
             {
-                gone("collection của mock không còn", id);
+                gone("the mock's collection is gone", id);
             }
             if let Some(id) = &doc.environment
                 && !known.is(id, Kind::Environment)
             {
-                gone("môi trường của mock không còn", id);
+                gone("the mock's environment is gone", id);
             }
             if let Some(at) = &doc.address
                 && !known.is(&at.environment, Kind::Environment)
             {
-                gone("môi trường được trỏ vào mock không còn", &at.environment);
+                gone(
+                    "an environment redirected to the mock is gone",
+                    &at.environment,
+                );
             }
             for (request, example) in doc.scenarios.iter().flat_map(|one| &one.pins) {
                 if !known.is(request, Kind::Request) {
-                    gone("kịch bản ghim ví dụ của một request không còn", request);
+                    gone(
+                        "the request a scenario pins an example for is gone",
+                        request,
+                    );
                 } else if let Some(examples) = known.examples.get(request.as_str())
                     && !examples.contains(&example.as_str())
                 {
-                    gone("ví dụ được ghim trong kịch bản không còn", example);
+                    gone("an example pinned in a scenario is gone", example);
                 }
             }
             return;
@@ -181,7 +191,7 @@ fn pointers(doc: &Doc, known: &Known, lost: &mut Vec<Lost>) {
         && !id.is_empty()
         && !known.is(id, Kind::Request)
     {
-        gone("request đăng nhập dùng để lấy token không còn", id);
+        gone("the sign-in request used to get the token is gone", id);
     }
 }
 
@@ -214,19 +224,19 @@ fn definition(root: &Path, doc: &Doc, lost: &mut Vec<Lost>) {
         Doc::Folder(doc) => &doc.grpc.definition,
         _ => return,
     };
-    // Đang hỏi thẳng server thì danh sách file không được dùng tới.
+    // While asking the server directly, the file list is not used.
     let Some(used) = found.as_ref().filter(|found| !found.reflection) else {
         return;
     };
-    let files = used.files.iter().map(|path| ("file định nghĩa gRPC", path));
+    let files = used.files.iter().map(|path| ("gRPC definition file", path));
     let folders = used.import_paths.iter();
-    let folders = folders.map(|path| ("thư mục import gRPC", path));
+    let folders = folders.map(|path| ("gRPC import folder", path));
     for (what, path) in files.chain(folders) {
         let is_elsewhere = path.contains("://") || path.contains("{{");
-        // `files` nhận cả thư mục nên chỉ hỏi có hay không.
+        // `files` accepts folders too, so only ask whether it exists.
         if !path.is_empty() && !is_elsewhere && !root.join(path).exists() {
             lost.push(Lost {
-                message: format!("{what} \"{path}\" không còn"),
+                message: format!("{what} \"{path}\" is gone"),
                 before: "",
                 name: path.clone(),
             });
@@ -236,18 +246,18 @@ fn definition(root: &Path, doc: &Doc, lost: &mut Vec<Lost>) {
 
 fn files(root: &Path, doc: &Doc, lost: &mut Vec<Lost>) {
     let (what, files) = match doc {
-        Doc::Request(doc) => ("file đính kèm", body_files(&doc.body)),
+        Doc::Request(doc) => ("attached file", body_files(&doc.body)),
         Doc::Dataset(doc) => (
-            "file dữ liệu",
+            "data file",
             doc.sources.iter().map(|one| one.path.as_str()).collect(),
         ),
         _ => return,
     };
     for file in files {
-        // Đường dẫn có biến thì tới lúc gửi mới biết.
+        // A path with variables is only known when sending.
         if !file.is_empty() && !file.contains("{{") && !root.join(file).is_file() {
             lost.push(Lost {
-                message: format!("{what} \"{file}\" không còn"),
+                message: format!("{what} \"{file}\" is gone"),
                 before: "",
                 name: file.to_owned(),
             });
@@ -255,10 +265,10 @@ fn files(root: &Path, doc: &Doc, lost: &mut Vec<Lost>) {
     }
 }
 
-/// Dòng kiểm tra so với một ví dụ đã đổi tên hay đã xóa thì lần chạy nào cũng hỏng.
+/// A check row comparing with a renamed or deleted example fails on every run.
 fn examples(doc: &Doc, lost: &mut Vec<Lost>) {
     let Doc::Request(doc) = doc else { return };
-    // Ví dụ có thể nằm ở request gốc.
+    // The example may be on the original request.
     if doc.link.is_some() {
         return;
     }
@@ -267,7 +277,8 @@ fn examples(doc: &Doc, lost: &mut Vec<Lost>) {
         if !doc.examples.iter().any(|example| example.name == *name) {
             lost.push(Lost {
                 message: format!(
-                    "dòng kiểm tra so với ví dụ \"{name}\" không còn trong request này"
+                    "a check row compares with example \"{name}\", which this request no longer \
+                        has"
                 ),
                 before: "path:",
                 name: name.clone(),
@@ -276,13 +287,14 @@ fn examples(doc: &Doc, lost: &mut Vec<Lost>) {
     }
 }
 
-/// Chuỗi đầu tiên đưa vào mỗi lời gọi `name(`, ví dụ tên request trong `$response('Tên', …)`.
+/// The first string passed to each `name(` call, for example the request name in `$response('Name',
+/// …)`.
 fn calls(text: &str, name: &str) -> Vec<String> {
     text.split(name)
         .skip(1)
         .filter_map(|rest| {
             let rest = rest.trim_start();
-            // Trong YAML, dấu nháy đơn nằm giữa hai dấu nháy đơn được viết đôi.
+            // In YAML, a single quote between single quotes is written twice.
             let (quote, rest) = ["''", "'", "\\\"", "\""]
                 .iter()
                 .find_map(|quote| Some((*quote, rest.strip_prefix(quote)?)))?;

@@ -1,7 +1,7 @@
-//! Một thư mục trên đĩa chứa collection, environment và mock.
+//! A folder on disk holding collections, environments and mocks.
 //!
-//! Cây trong bộ nhớ luôn theo đúng những gì đang nằm trên đĩa. Khi lưu, file chỉ bị ghi đè nếu nó
-//! vẫn giống lúc app đọc; khác đi nghĩa là có người sửa từ bên ngoài và phải hỏi người dùng.
+//! The tree in memory always follows what is on disk. On save, a file is only overwritten if it is
+//! still as the app read it; otherwise someone edited it from outside and the user has to be asked.
 
 mod batch;
 mod beside;
@@ -51,40 +51,40 @@ pub use monitor::{MONITORS, MonitorEntry, parse_monitor, read_monitors};
 pub use raw::{Content, Raw, content_from_yaml, content_of, content_yaml, settle_files};
 pub use shared::{SHARED_DIRS, SHARED_FILE, is_shared_path};
 
-/// File ở gốc giữ tên và những gì cả workspace dùng chung.
+/// The file at the root holding the name and what the whole workspace shares.
 pub const MANIFEST: &str = "s1post.yaml";
 pub(crate) const COLLECTIONS: &str = "collections";
 pub(crate) const ENVIRONMENTS: &str = "environments";
 pub(crate) const DATASETS: &str = "datasets";
 pub(crate) const MOCKS: &str = "mocks";
-/// ID cố định của biến toàn cục, vì mỗi workspace chỉ có một.
+/// Fixed ID of the globals, since each workspace has only one set.
 pub const GLOBALS: &str = "globals";
-/// Đổi khi cách lưu thay đổi tới mức bản app cũ không đọc được.
+/// Changes when the storage layout changes so much that an old app cannot read it.
 pub(crate) const FORMAT: u32 = 1;
 
 #[derive(Debug, thiserror::Error)]
 pub enum StoreError {
     #[error("{}: {source}", path.display())]
     Io { path: PathBuf, source: io::Error },
-    #[error("không có phần tử này trong workspace, có thể nó vừa bị xóa")]
+    #[error("this item is not in the workspace; it may have just been deleted")]
     NotFound(String),
-    #[error("file đã bị sửa từ bên ngoài sau khi app mở nó")]
+    #[error("the file was changed outside the app after it was opened")]
     Conflict { id: String },
-    #[error("file không đọc được nên chưa sửa được trong app: {0}")]
+    #[error("the file cannot be read, so it cannot be edited in the app yet: {0}")]
     Broken(String),
     #[error("{0}")]
     Refused(String),
     #[error(
-        "thư mục này được lưu bằng bản app mới hơn (định dạng {0}). Hãy cập nhật app rồi mở lại"
+        "this folder was saved by a newer app (format {0}). Update the app, then open it again"
     )]
     Newer(u32),
 }
 
-/// File `s1post.yaml` ở gốc workspace.
+/// The `s1post.yaml` file at the workspace root.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Manifest {
-    /// Phiên bản của cách lưu.
+    /// Version of the storage layout.
     pub s1post: u32,
     pub id: String,
     pub name: String,
@@ -97,49 +97,51 @@ pub struct Manifest {
 }
 
 impl Manifest {
-    /// Đọc chữ của một `s1post.yaml`. `None` khi nó hỏng.
+    /// Reads the text of an `s1post.yaml`. `None` when it is broken.
     pub fn parse(text: &str) -> Option<Self> {
         disk::parse(text).ok()
     }
 }
 
-/// Một phần tử đang nằm trên đĩa.
+/// One item on disk.
 #[derive(Clone, Debug)]
 pub struct Entry {
     pub id: String,
     pub parent: Option<String>,
     pub kind: Kind,
-    /// File chứa phần tử. Với collection và folder, đây là file mô tả nằm trong thư mục của nó.
+    /// The file holding the item. For collections and folders it is the description file inside
+    /// their directory.
     pub path: PathBuf,
     pub order: i64,
-    /// Đủ mọi phần, kể cả phần lấy từ bản gốc.
+    /// Every part, including those taken from the original.
     pub doc: Arc<Doc>,
-    /// Đổi mỗi khi nội dung đổi. Bản liên kết đổi theo cả bản gốc.
+    /// Changes whenever the content does. A linked request also changes with its original.
     pub revision: String,
     pub children: Vec<String>,
     pub problem: Option<Problem>,
-    /// Là bản liên kết mà bản gốc không còn, hoặc các bản theo nhau thành vòng.
+    /// A linked request whose original is gone, or whose chain forms a loop.
     pub lost_origin: bool,
-    /// Đúng những gì nằm trong file.
+    /// Exactly what is in the file.
     raw: Arc<Doc>,
-    /// Dấu nhận ra nội dung file, đứng đầu trong `revision`.
+    /// Fingerprint of the file content, first in `revision`.
     file: String,
     stamp: load::Stamp,
 }
 
 impl Entry {
-    /// Đúng những gì nằm trong file: bản liên kết chỉ có phần viết riêng.
+    /// Exactly what is in the file: a linked request only has the parts written there.
     pub fn written(&self) -> &Arc<Doc> {
         &self.raw
     }
 
-    /// Giờ sửa và cỡ của file lúc đọc, để khỏi hỏi đĩa lần nữa. Trống khi file không có.
+    /// Modification time and size of the file when read, to avoid asking the disk again. Empty when
+    /// there is no file.
     pub fn stamp(&self) -> Option<(std::time::SystemTime, u64)> {
         self.stamp
     }
 }
 
-/// Lý do một file không dùng được, kèm chỗ sai để người dùng tự sửa.
+/// Why a file cannot be used, with where it is wrong so the user can fix it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Problem {
     pub message: String,
@@ -147,24 +149,24 @@ pub struct Problem {
     pub column: Option<u64>,
 }
 
-/// Chỗ đặt một phần tử trong cây.
+/// Where to place an item in the tree.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Place {
-    /// `None` là cấp ngoài cùng, nơi chỉ có collection và environment.
+    /// `None` is the outermost level, which holds only collections and environments.
     pub parent: Option<String>,
-    /// Vị trí trong danh sách con. `None` là cuối danh sách.
+    /// Position in the list of children. `None` is the end.
     pub index: Option<usize>,
 }
 
-/// Khác biệt sau khi đọc lại từ đĩa.
+/// What differs after reading from disk again.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Change {
     pub added: Vec<String>,
     pub changed: Vec<String>,
     pub removed: Vec<String>,
-    /// Thứ tự hoặc chỗ đứng trong cây đã đổi.
+    /// The order or the position in the tree changed.
     pub moved: bool,
-    /// Có monitor được thêm, sửa hay xóa.
+    /// A monitor was added, edited or deleted.
     pub monitors: bool,
 }
 
@@ -174,7 +176,7 @@ impl Change {
     }
 
     fn add(&mut self, next: &Self) {
-        // Xóa rồi thêm lại cùng một ID là thay nội dung, không phải mất đi.
+        // Deleted then added again with the same ID is replaced content, not a loss.
         let (replaced, added) = split(&next.added, &self.removed);
         let (never_seen, removed) = split(&next.removed, &self.added);
         self.moved |= next.moved || !replaced.is_empty();
@@ -197,9 +199,10 @@ impl Change {
     }
 }
 
-/// Những ID có trong `known`, và những ID còn lại.
+/// The IDs in `known`, and the rest.
 fn split(ids: &[String], known: &[String]) -> (Vec<String>, Vec<String>) {
-    // Gom hàng trăm lần thêm vào một thay đổi thì `known` dài dần, nên đừng duyệt nó khi không cần.
+    // Gathering hundreds of additions into one change makes `known` long, so do not walk it when
+    // there is no need.
     if ids.is_empty() || known.is_empty() {
         return (vec![], ids.to_vec());
     }
@@ -217,18 +220,19 @@ pub struct Workspace {
     monitors: Vec<MonitorEntry>,
     datasets: Vec<String>,
     mocks: Vec<String>,
-    /// Khác biệt chưa ai lấy đi.
+    /// Changes nobody has collected yet.
     unseen: Change,
 }
 
 impl Workspace {
-    /// Tạo workspace trong một thư mục. Thư mục đã có file khác vẫn dùng được, ví dụ một repo code.
+    /// Creates a workspace in a folder. A folder with other files works too, for example a code
+    /// repository.
     pub fn create(root: impl Into<PathBuf>, name: &str) -> Result<Self, StoreError> {
         let root = root.into();
         let path = root.join(MANIFEST);
         if path.exists() {
             return Err(StoreError::Refused(format!(
-                "{} đã là một workspace. Hãy mở nó thay vì tạo mới",
+                "{} is already a workspace. Open it instead of creating a new one",
                 root.display()
             )));
         }
@@ -243,10 +247,10 @@ impl Workspace {
         Self::open(root)
     }
 
-    /// Những chỗ ở gốc chứa phần tử, để hỏi Git đúng phần thuộc workspace.
-    /// `proto` là chỗ app chép định nghĩa gRPC vào, thiếu nó thì về máy đồng nghiệp mục gRPC hỏng.
-    /// Nó không có trong `own_paths`, vì người dùng có thể đã có sẵn thư mục cùng tên và xóa
-    /// workspace thì không được xóa theo.
+    /// The places at the root that hold items, to ask Git about exactly the workspace's part.
+    /// `proto` is where the app copies gRPC definitions; without it gRPC items break on a
+    /// colleague's machine. It is not in `own_paths`, because the user may already have a folder of
+    /// that name, and deleting the workspace must not delete it too.
     pub const ITEM_PATHS: [&str; 6] = [
         COLLECTIONS,
         ENVIRONMENTS,
@@ -260,7 +264,8 @@ impl Workspace {
         root.join(MANIFEST).is_file()
     }
 
-    /// Những file và thư mục ở gốc mà app tạo ra và đang có trên đĩa. Mọi thứ khác là của người dùng.
+    /// Files and folders at the root that the app creates and that exist on disk. Everything else
+    /// belongs to the user.
     pub fn own_paths(root: &Path) -> Vec<PathBuf> {
         let globals = PathBuf::from(GLOBALS).with_extension(naming::EXTENSION);
         [
@@ -278,7 +283,7 @@ impl Workspace {
         .collect()
     }
 
-    /// Tên thư mục không dấu, dùng được trên mọi hệ điều hành, cho một workspace có tên này.
+    /// An unaccented folder name, usable on every operating system, for a workspace with this name.
     pub fn folder_name(name: &str) -> String {
         naming::slug(name)
     }
@@ -302,12 +307,12 @@ impl Workspace {
         Ok(())
     }
 
-    /// Mọi khác biệt từ lần gọi trước, kể cả do chính app ghi, để báo cho giao diện.
+    /// Every change since the last call, the app's own writes included, to report to the interface.
     pub fn take_change(&mut self) -> Change {
         std::mem::take(&mut self.unseen)
     }
 
-    /// ID các collection, theo thứ tự hiện trong cây.
+    /// IDs of the collections, in tree order.
     pub fn collections(&self) -> &[String] {
         &self.collections
     }
@@ -324,7 +329,7 @@ impl Workspace {
         &self.datasets
     }
 
-    /// Mọi phần tử đang có, không theo thứ tự nào.
+    /// Every item, in no particular order.
     pub fn entries(&self) -> impl Iterator<Item = &Entry> {
         self.entries.values()
     }
@@ -335,7 +340,7 @@ impl Workspace {
             .ok_or_else(|| StoreError::NotFound(id.to_owned()))
     }
 
-    /// Từ phần tử lên tới collection chứa nó, phần tử đứng đầu.
+    /// From an item up to its collection, the item first.
     pub fn lineage(&self, id: &str) -> Vec<&Entry> {
         let mut line = vec![];
         let mut next = self.entries.get(id);
@@ -346,7 +351,7 @@ impl Workspace {
         line
     }
 
-    /// Phần tử cùng mọi thứ bên trong. File hỏng bị bỏ qua.
+    /// An item with everything inside. Broken files are skipped.
     pub fn tree(&self, id: &str) -> Result<Tree, StoreError> {
         let entry = self.get(id)?;
         Ok(Tree {

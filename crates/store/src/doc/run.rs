@@ -4,29 +4,29 @@ use ts_rs::TS;
 
 use crate::compact;
 
-/// Khi nào thì thôi chạy tiếp.
+/// When to stop running further.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub enum RunStop {
     #[default]
     Never,
-    /// Không gửi được, script lỗi hoặc test hỏng.
+    /// Could not send, a script failed or a test failed.
     OnFailure,
-    /// Chỉ khi không gửi được hoặc script lỗi.
+    /// Only when it could not send or a script failed.
     OnError,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub enum RunCookies {
-    /// Kho cookie của workspace, như khi gửi từng request.
+    /// The workspace's cookie jar, as when sending single requests.
     #[default]
     Shared,
-    /// Một kho trống chỉ dùng cho lần chạy này.
+    /// An empty jar used only for this run.
     Own,
 }
 
-/// Body của response nào được giữ lại để xem.
+/// Which response bodies are kept for viewing.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub enum RunBodies {
@@ -36,20 +36,20 @@ pub enum RunBodies {
     None,
 }
 
-/// Dòng dữ liệu lấy từ một view của dataset trong workspace.
+/// Data rows taken from a view of a dataset in the workspace.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(default)]
 pub struct RunRows {
-    /// ID của dataset.
+    /// ID of the dataset.
     pub dataset: String,
-    /// ID hoặc tên view; của nguồn thì là mọi dòng của nguồn.
+    /// ID or name of the view; for a source it is every row of the source.
     pub view: String,
-    /// Giá trị cho các `?` trong view, được có biến.
+    /// Values for the `?` in the view, variables allowed.
     #[serde(skip_serializing_if = "compact::no_items")]
     pub params: Vec<String>,
 }
 
-/// Số vòng nhiều hơn số dòng thì các vòng sau lấy gì.
+/// What later iterations use when there are more iterations than rows.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub enum RunBeyond {
@@ -59,93 +59,94 @@ pub enum RunBeyond {
     Stop,
 }
 
-/// Một địa chỉ gốc được trỏ vào mock.
+/// A base URL redirected to a mock.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(default)]
 pub struct RunMock {
-    /// Địa chỉ gốc như ghi trong request, ví dụ `{{baseUrl}}`.
+    /// The base URL as written in requests, for example `{{baseUrl}}`.
     pub url: String,
-    /// ID của mock.
+    /// ID of the mock.
     pub mock: String,
-    /// Trống là kịch bản mặc định của mock.
+    /// Empty means the mock's default scenario.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub scenario: String,
 }
 
-/// Cách chạy một collection, một folder hay vài request.
+/// How to run a collection, a folder or a few requests.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", default)]
 pub struct RunConfig {
     #[serde(deserialize_with = "super::text")]
     pub name: String,
-    /// ID của folder và request được chạy. Trống là cả collection.
+    /// IDs of the folders and requests to run. Empty means the whole collection.
     #[serde(skip_serializing_if = "compact::no_items")]
     pub items: Vec<String>,
-    /// ID của những request bị bỏ dấu chọn.
+    /// IDs of the requests that were unchecked.
     #[serde(skip_serializing_if = "compact::no_items")]
     pub skip: Vec<String>,
-    /// ID của các request theo thứ tự chạy. Trống là theo thứ tự trong cây.
+    /// Request IDs in run order. Empty follows the order in the tree.
     #[serde(skip_serializing_if = "compact::no_items")]
     pub order: Vec<String>,
-    /// Chỉ chạy request mang một trong các nhãn này, hoặc nằm trong folder mang nhãn đó.
+    /// Only run requests carrying one of these tags, or inside a folder that does.
     #[serde(skip_serializing_if = "compact::no_items")]
     pub tags: Vec<String>,
-    /// Bỏ qua request mang một trong các nhãn này.
+    /// Skip requests carrying one of these tags.
     #[serde(skip_serializing_if = "compact::no_items")]
     pub skip_tags: Vec<String>,
-    /// `null` là theo môi trường đang bật, chuỗi trống là không dùng môi trường nào.
+    /// `null` follows the active environment; an empty string uses none.
     #[serde(skip_serializing_if = "compact::none")]
     pub environment: Option<String>,
-    /// `null` là theo số dòng của file dữ liệu.
+    /// `null` follows the number of rows in the data file.
     #[serde(skip_serializing_if = "compact::none")]
     pub iterations: Option<u32>,
-    /// File CSV hoặc JSON. Nằm trong workspace thì là đường dẫn tính từ thư mục workspace.
+    /// A CSV or JSON file. Inside the workspace it is a path relative to the workspace folder.
     #[serde(skip_serializing_if = "compact::blank")]
     pub data: String,
-    /// Thay cho `data`: mỗi vòng một dòng của view.
+    /// Instead of `data`: one row of the view per iteration.
     #[serde(skip_serializing_if = "compact::none")]
     pub rows: Option<RunRows>,
     #[serde(skip_serializing_if = "compact::is_default")]
     pub beyond: RunBeyond,
-    /// Nghỉ giữa hai request.
+    /// Pause between two requests.
     #[serde(skip_serializing_if = "compact::is_default")]
     pub delay_ms: u32,
     #[serde(skip_serializing_if = "compact::is_default")]
     pub stop: RunStop,
-    /// Số lần gửi lại một request bị hỏng.
+    /// How many times a failed request is resent.
     #[serde(skip_serializing_if = "compact::is_default")]
     pub retry_times: u32,
     #[serde(skip_serializing_if = "compact::is_default")]
     pub retry_wait_ms: u32,
-    /// Mã 400 trở lên cũng tính là hỏng và phải gửi lại.
+    /// Status 400 and above also counts as failed and is resent.
     #[serde(skip_serializing_if = "compact::off")]
     pub retry_on_error_status: bool,
-    /// Giới hạn cho cả lần chạy, 0 là không giới hạn.
+    /// Limit for the whole run, 0 is no limit.
     #[serde(skip_serializing_if = "compact::is_default")]
     pub timeout_ms: u32,
-    /// Số vòng chạy cùng lúc.
+    /// Number of iterations running at the same time.
     #[serde(skip_serializing_if = "one")]
     pub threads: u32,
-    /// ID của những folder và request không phụ thuộc nhau, nên chạy cùng lúc được trong một vòng.
+    /// IDs of folders and requests that do not depend on each other, so they can run at the same
+    /// time within an iteration.
     #[serde(skip_serializing_if = "compact::no_items")]
     pub together: Vec<String>,
-    /// Như `together` nhưng chọn bằng nhãn.
+    /// Like `together`, chosen by tag.
     #[serde(skip_serializing_if = "compact::no_items")]
     pub together_tags: Vec<String>,
     #[serde(skip_serializing_if = "compact::is_default")]
     pub cookies: RunCookies,
-    /// Các vòng chạy cùng lúc dùng chung một kho cookie.
+    /// Iterations running at the same time share one cookie jar.
     #[serde(skip_serializing_if = "compact::off")]
     pub threads_share_cookies: bool,
-    /// Giữ những gì script đổi trong biến sau khi chạy xong.
+    /// Keep what scripts changed in variables after the run.
     #[serde(skip_serializing_if = "compact::on")]
     pub keep_variables: bool,
     #[serde(skip_serializing_if = "compact::is_default")]
     pub bodies: RunBodies,
-    /// Địa chỉ gốc nào được mock trả lời thay trong lần chạy.
+    /// Which base URLs a mock answers instead during the run.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub mocks: Vec<RunMock>,
-    /// Như `RequestDoc::extra`.
+    /// Like `RequestDoc::extra`.
     #[serde(flatten)]
     #[ts(skip)]
     pub extra: Map<String, Value>,
@@ -189,7 +190,7 @@ fn one(threads: &u32) -> bool {
 }
 
 impl RunConfig {
-    /// Mọi ID của phần tử khác mà cấu hình này nhắc tới.
+    /// Every ID of another item that this setup mentions.
     pub(crate) fn targets(&mut self) -> impl Iterator<Item = &mut String> {
         let Self {
             items,
@@ -210,7 +211,8 @@ impl RunConfig {
     }
 }
 
-/// Request này có được chọn theo nhãn không. `tags` là nhãn của nó và của mọi cấp chứa nó.
+/// Whether this request is selected by tags. `tags` are its own and those of every level containing
+/// it.
 pub fn picked_by_tags(config: &RunConfig, tags: &[String]) -> bool {
     let has = |wanted: &[String]| wanted.iter().any(|tag| tags.contains(tag));
     (config.tags.is_empty() || has(&config.tags)) && !has(&config.skip_tags)

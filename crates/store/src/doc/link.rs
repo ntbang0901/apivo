@@ -3,21 +3,22 @@ use ts_rs::TS;
 
 use super::RequestDoc;
 
-/// Cho biết request này lấy nội dung từ một request khác.
+/// Says that this request takes its content from another request.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(default)]
 pub struct LinkDoc {
-    /// ID của bản gốc.
+    /// ID of the original.
     pub to: String,
-    /// Những phần viết riêng. Phần không có ở đây thì đọc từ bản gốc, và không nằm trong file này.
+    /// The parts written here. A part not listed is read from the original and is not in this file.
     pub own: Vec<LinkPart>,
 }
 
-/// Khai một lần các trường của từng phần, để lúc chép, lúc so sánh và lúc ghi file không lệch nhau.
+/// Declares the fields of each part once, so copying, comparing and writing files cannot drift
+/// apart.
 macro_rules! parts {
     ($($part:ident: $($field:ident = $key:literal),+;)+) => {
-        /// Một phần của request theo bản gốc hoặc viết riêng được. Mỗi phần ứng với một mục người dùng
-        /// thấy trong khung soạn.
+        /// A part of a request that can follow the original or be written separately. Each part
+        /// matches one section the user sees in the editor.
         #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
         #[serde(rename_all = "camelCase")]
         pub enum LinkPart {
@@ -27,7 +28,7 @@ macro_rules! parts {
         impl LinkPart {
             pub const ALL: &'static [Self] = &[$(Self::$part,)+];
 
-            /// Các khóa của phần này trong file.
+            /// The keys of this part in the file.
             pub(crate) fn keys(self) -> &'static [&'static str] {
                 match self {
                     $(Self::$part => &[$($key,)+],)+
@@ -65,7 +66,7 @@ parts! {
 }
 
 impl RequestDoc {
-    /// Nội dung đủ mọi phần: phần riêng lấy ở đây, phần còn lại lấy của bản gốc.
+    /// The full content: own parts taken from here, the rest from the original.
     pub(crate) fn over(&self, origin: &Self) -> Self {
         let mut full = origin.clone();
         full.link = self.link.clone();
@@ -76,7 +77,7 @@ impl RequestDoc {
         full
     }
 
-    /// Khóa lạ giống hệt bản gốc thì không cần ghi lại ở bản liên kết.
+    /// An unknown key identical to the original's need not be written again in the linked copy.
     pub(crate) fn drop_shared_extra(&mut self, origins: &[&Self]) {
         self.extra.retain(|key, value| {
             let mut origins = origins.iter();
@@ -84,8 +85,8 @@ impl RequestDoc {
         });
     }
 
-    /// Phần nào không giống bản nào trong `origins` thì từ giờ là viết riêng, để không mất chữ người
-    /// dùng đã gõ.
+    /// A part that matches none of the `origins` is written separately from now on, so typed text
+    /// is not lost.
     pub(crate) fn claim_differences(&mut self, origins: &[&Self]) {
         let Some(mut link) = self.link.take() else {
             return;
@@ -101,7 +102,8 @@ impl RequestDoc {
         self.link = Some(link);
     }
 
-    /// Trường này viết trong chính request, chứ không lấy từ bản gốc. `key` là tên trong file.
+    /// This field is written in the request itself, not taken from the original. `key` is the name
+    /// in the file.
     pub fn owns(&self, key: &str) -> bool {
         let mut parts = LinkPart::ALL.iter();
         let part = parts.find(|part| part.keys().contains(&key));

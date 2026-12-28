@@ -4,7 +4,7 @@ use serde_json::{Value, json};
 fn doc(change: Value) -> Doc {
     let mut whole = json!({
         "kind": "request",
-        "name": "Danh sách sách",
+        "name": "List books",
         "method": "GET",
         "url": "{{host}}/books",
         "headers": [
@@ -21,7 +21,7 @@ fn doc(change: Value) -> Doc {
     serde_json::from_value(whole).unwrap()
 }
 
-/// Kết quả ghép ở một khóa, và những chỗ đụng nhau.
+/// The merged result at one key, and the places that clashed.
 fn merged(mine: Value, theirs: Value, key: &str) -> (Value, Vec<String>) {
     let result = merge(&doc(json!({})), &doc(mine), &doc(theirs)).unwrap();
     let whole = serde_json::to_value(result.doc).unwrap();
@@ -54,25 +54,25 @@ fn edits_to_different_parts_are_joined() {
 #[test]
 fn the_same_part_changed_two_ways_is_reported_and_keeps_mine() {
     let mine = json!({ "url": "{{host}}/a", "method": "POST" });
-    let theirs = json!({ "url": "{{host}}/b", "name": "Tên mới" });
+    let theirs = json!({ "url": "{{host}}/b", "name": "New name" });
     let (url, conflicts) = merged(mine.clone(), theirs.clone(), "url");
     assert_eq!(url, "{{host}}/a");
     assert_eq!(conflicts, ["url"]);
-    assert_eq!(merged(mine.clone(), theirs.clone(), "name").0, "Tên mới");
+    assert_eq!(merged(mine.clone(), theirs.clone(), "name").0, "New name");
     assert_eq!(merged(mine, theirs, "method").0, "POST");
 }
 
 #[test]
 fn the_same_change_on_both_sides_is_no_conflict() {
-    let change = json!({ "url": "{{host}}/moi", "headers": [] });
+    let change = json!({ "url": "{{host}}/new", "headers": [] });
     let (url, conflicts) = merged(change.clone(), change, "url");
-    assert_eq!(url, "{{host}}/moi");
+    assert_eq!(url, "{{host}}/new");
     assert!(conflicts.is_empty());
 }
 
-/// Một bản liên kết: `own` là những phần nó viết riêng.
+/// A linked copy: `own` is the parts written in it.
 fn copy(own: Value, mut change: Value) -> Value {
-    change["link"] = json!({ "to": "goc", "own": own });
+    change["link"] = json!({ "to": "origin", "own": own });
     change
 }
 
@@ -81,19 +81,20 @@ fn a_part_just_written_here_no_longer_follows_the_origin() {
     let base = doc(copy(json!([]), json!({ "url": "{{host}}/cu" })));
     let theirs = doc(copy(
         json!([]),
-        json!({ "url": "{{host}}/goc-moi", "method": "PUT", "headers": [] }),
+        json!({ "url": "{{host}}/origin-new", "method": "PUT", "headers": [] }),
     ));
-    let mine = doc(copy(json!(["address"]), json!({ "url": "{{host}}/rieng" })));
+    let mine = doc(copy(json!(["address"]), json!({ "url": "{{host}}/own" })));
     let result = merge(&base, &mine, &theirs).unwrap();
     assert!(result.conflicts.is_empty(), "{:?}", result.conflicts);
-    // Method nằm cùng phần với URL nên cũng là của riêng, còn header thì vẫn theo bản gốc.
+    // The method sits in the same part as the URL, so it is its own too, while headers still follow
+    // the original.
     let wanted = copy(
         json!(["address"]),
-        json!({ "url": "{{host}}/rieng", "headers": [] }),
+        json!({ "url": "{{host}}/own", "headers": [] }),
     );
     assert_eq!(result.doc, doc(wanted));
 
-    // Đã chọn viết riêng thì chữ còn giống bản gốc cũng được giữ.
+    // Once chosen to be written separately, text that still matches the original is kept.
     let same = doc(copy(json!(["address"]), json!({ "url": "{{host}}/cu" })));
     let result = merge(&base, &same, &theirs).unwrap();
     assert!(result.conflicts.is_empty(), "{:?}", result.conflicts);
@@ -114,19 +115,19 @@ fn a_part_written_here_and_in_the_file_is_still_a_conflict() {
 #[test]
 fn rows_are_matched_by_name() {
     let mine = json!({ "headers": [
-        row("Accept", "text/plain"), row("Mới của tôi", ""), row("X-Client", "s1post"), row("X-Trace", "1")
+        row("Accept", "text/plain"), row("My new one", ""), row("X-Client", "s1post"), row("X-Trace", "1")
     ] });
     let theirs = json!({ "headers": [
-        row("Accept", "application/json"), row("X-Client", "khác"), row("Cuối", "2")
+        row("Accept", "application/json"), row("X-Client", "other"), row("Last", "2")
     ] });
     let (headers, conflicts) = merged(mine, theirs, "headers");
     assert!(conflicts.is_empty(), "{conflicts:?}");
     assert_eq!(
         names(&headers),
-        ["Accept", "Mới của tôi", "X-Client", "Cuối"]
+        ["Accept", "My new one", "X-Client", "Last"]
     );
     assert_eq!(headers[0]["value"], "text/plain");
-    assert_eq!(headers[2]["value"], "khác");
+    assert_eq!(headers[2]["value"], "other");
 }
 
 #[test]
@@ -167,9 +168,9 @@ fn a_row_edited_here_and_removed_or_renamed_there_is_a_conflict() {
             row(name, "application/json"), row("X-Client", "s1post"), row("X-Trace", "1")
         ] })
     };
-    assert_eq!(merged(edited, renamed("Một"), "headers").1, ["headers"]);
+    assert_eq!(merged(edited, renamed("One"), "headers").1, ["headers"]);
     assert_eq!(
-        merged(renamed("Hai"), renamed("Một"), "headers").1,
+        merged(renamed("Two"), renamed("One"), "headers").1,
         ["headers"]
     );
 }
@@ -193,20 +194,20 @@ fn examples_are_matched_by_id_even_when_names_change_or_repeat() {
         example("b", "200 OK", "2")
     ]));
     let mine = side(json!([
-        example("a", "200 OK", "sửa"),
+        example("a", "200 OK", "edited"),
         example("b", "200 OK", "2")
     ]));
     let theirs = side(json!([
-        example("a", "Còn hàng", "1"),
+        example("a", "In stock", "1"),
         example("b", "200 OK", "2"),
-        example("c", "Mới", "3")
+        example("c", "New", "3")
     ]));
     let result = merge(&base, &mine, &theirs).unwrap();
     assert!(result.conflicts.is_empty(), "{:?}", result.conflicts);
     let wanted = side(json!([
-        example("a", "Còn hàng", "sửa"),
+        example("a", "In stock", "edited"),
         example("b", "200 OK", "2"),
-        example("c", "Mới", "3")
+        example("c", "New", "3")
     ]));
     assert_eq!(result.doc, wanted);
 }
@@ -226,13 +227,13 @@ fn bodies_and_auth_of_different_kinds_are_not_mixed() {
 
 #[test]
 fn different_parts_of_one_body_are_joined() {
-    let mine = json!({ "body": { "type": "json", "text": "moi" } });
+    let mine = json!({ "body": { "type": "json", "text": "new" } });
     let theirs = json!({ "body": { "type": "json", "text": "{}", "query": "{ me }" } });
     let (body, conflicts) = merged(mine, theirs, "body");
     assert!(conflicts.is_empty());
     assert_eq!(
         (&body["text"], &body["query"]),
-        (&json!("moi"), &json!("{ me }"))
+        (&json!("new"), &json!("{ me }"))
     );
 }
 
@@ -240,14 +241,14 @@ fn different_parts_of_one_body_are_joined() {
 fn a_kind_changed_on_one_side_only_is_not_a_conflict() {
     let request = doc(json!({}));
     let socket: Doc = serde_json::from_value(json!({
-        "kind": "websocket", "name": "Giá", "url": "wss://a.test"
+        "kind": "websocket", "name": "Prices", "url": "wss://a.test"
     }))
     .unwrap();
     let mine = merge(&request, &socket, &request).unwrap();
     assert_eq!((mine.doc, mine.conflicts), (socket.clone(), vec![]));
     let theirs = merge(&request, &request, &socket).unwrap();
     assert_eq!((theirs.doc, theirs.conflicts), (socket.clone(), vec![]));
-    let edited = doc(json!({ "url": "{{host}}/khac" }));
+    let edited = doc(json!({ "url": "{{host}}/other" }));
     let both = merge(&request, &edited, &socket).unwrap();
     assert_eq!((both.doc, both.conflicts), (edited, vec!["kind".into()]));
 }
@@ -256,7 +257,7 @@ fn a_kind_changed_on_one_side_only_is_not_a_conflict() {
 fn two_sides_editing_different_check_rows_are_joined() {
     let status = json!({ "check": "status", "is": "equals", "value": "200" });
     let time = json!({ "check": "time", "is": "less", "value": "500" });
-    let named = |value: &str| json!({ "check": "json", "path": "$.a", "is": "equals", "value": value, "name": "trùng tên" });
+    let named = |value: &str| json!({ "check": "json", "path": "$.a", "is": "equals", "value": value, "name": "same name" });
     let base = doc(json!({ "checks": [status, time, named("1")] }));
     let with = |status_value: &str, third: &str| {
         let mut status = status.clone();

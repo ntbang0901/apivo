@@ -7,7 +7,7 @@ use crate::{
     CompareRules, ExampleDoc, ExampleRequest, ExampleResponse, Field, RequestDoc, tree::new_id,
 };
 
-/// Các khóa đã có chỗ riêng trong `ExampleDoc`.
+/// Keys that already have their own field in `ExampleDoc`.
 const KNOWN: [&str; 9] = [
     "id",
     "name",
@@ -20,13 +20,14 @@ const KNOWN: [&str; 9] = [
     OWN,
 ];
 
-/// Postman không có chỗ cho những thứ này nhưng giữ nguyên khóa lạ, nên nhập lại không mất gì.
+/// The collection format has no place for these but keeps unknown keys, so importing again loses
+/// nothing.
 const OWN: &str = "x-s1post";
 
 #[derive(Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 struct Own {
-    /// Body nhị phân ở dạng base64.
+    /// A binary body as base64.
     #[serde(skip_serializing_if = "Option::is_none")]
     body: Option<String>,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
@@ -41,8 +42,10 @@ fn is_default(rules: &CompareRules) -> bool {
     *rules == CompareRules::default()
 }
 
-/// Đứng thay body nhị phân trong file của Postman.
-const BINARY: &str = "Body này là dữ liệu nhị phân, Postman không giữ được trong ví dụ.";
+/// Stands in for a binary body in an exported file.
+const BINARY: &str = "This body is binary data, which this format cannot hold in an example.";
+/// What files written before messages were English hold instead.
+const BINARY_BEFORE: &str = "Body này là dữ liệu nhị phân, Postman không giữ được trong ví dụ.";
 
 pub(super) fn to_model(example: &ExampleDoc) -> Value {
     let mut map = Map::new();
@@ -116,8 +119,8 @@ pub(super) fn from_model(value: &Value) -> ExampleDoc {
         .and_then(|own| Own::deserialize(own).ok())
         .unwrap_or_default();
     let body = text("body").unwrap_or_default();
-    // Người dùng đã viết body khác trong Postman thì bản nhị phân cũ không còn đúng.
-    let bytes = own.body.filter(|_| body == BINARY);
+    // If the user wrote another body outside the app, the old binary one no longer applies.
+    let bytes = own.body.filter(|_| body == BINARY || body == BINARY_BEFORE);
     ExampleDoc {
         id: text("id")
             .or_else(|| text("_postman_id"))
@@ -161,7 +164,7 @@ pub(super) fn from_model(value: &Value) -> ExampleDoc {
     }
 }
 
-/// Header của example là một danh sách như header của request, nhưng file cũ có cả dạng chữ.
+/// The headers of an example are a list like a request's, but old files also use the text form.
 fn headers(value: Option<&Value>) -> Vec<Field> {
     let request = json!({ "header": value.cloned().unwrap_or_default() });
     let read: Vec<Param> = RequestDef::from_value(&request)

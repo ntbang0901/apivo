@@ -5,9 +5,10 @@ use ts_rs::TS;
 use super::{RunBodies, RunConfig, SendSettings};
 use crate::compact;
 
-/// Lịch chạy một collection, một folder hay vài request, nằm ở `monitors/<tên>.yaml`.
+/// The schedule for running a collection, a folder or a few requests, in `monitors/<name>.yaml`.
 ///
-/// File chỉ nói chạy gì và khi nào. Có chạy trên một máy hay không thì máy đó tự giữ.
+/// The file only says what to run and when. Whether it runs on a given machine is that machine's
+/// own choice.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", default)]
 pub struct MonitorDoc {
@@ -18,39 +19,40 @@ pub struct MonitorDoc {
         skip_serializing_if = "compact::blank"
     )]
     pub description: String,
-    /// ID của collection, folder hay request được chạy.
+    /// ID of the collection, folder or request to run.
     #[serde(skip_serializing_if = "compact::no_items")]
     pub targets: Vec<String>,
-    /// ID của mọi request có mặt lúc người dùng chọn request hay xếp thứ tự. Request ngoài danh sách
-    /// này không tự chạy. Trống là luôn chạy đúng những gì collection đang có.
+    /// IDs of every request present when the user picked requests or ordered them. Requests outside
+    /// this list do not run on their own. Empty always runs exactly what the collection has.
     #[serde(skip_serializing_if = "compact::no_items")]
     pub known: Vec<String>,
     #[serde(skip_serializing_if = "compact::is_default")]
     pub schedule: Schedule,
     #[serde(serialize_with = "write_run", deserialize_with = "read_run")]
     pub run: RunConfig,
-    /// Cách gửi riêng của monitor, đè lên cài đặt chung của app. Cài đặt của request vẫn thắng.
+    /// Send settings of the monitor, overriding the app's general settings. Request settings still
+    /// win.
     #[serde(skip_serializing_if = "compact::is_default")]
     pub send: SendSettings,
     #[serde(skip_serializing_if = "compact::is_default")]
     pub alert: AlertDoc,
-    /// Như `RequestDoc::extra`.
+    /// Like `RequestDoc::extra`.
     #[serde(flatten)]
     #[ts(skip)]
     pub extra: Map<String, Value>,
 }
 
-/// Khi nào thì chạy.
+/// When to run.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Schedule {
-    /// Năm ô kiểu cron. Trống là chỉ chạy khi được gọi.
+    /// Five cron-style fields. Empty runs only when called.
     #[serde(
         deserialize_with = "super::text",
         skip_serializing_if = "compact::blank"
     )]
     pub cron: String,
-    /// Tên múi giờ như `Asia/Ho_Chi_Minh`. Trống là múi giờ của máy.
+    /// Time zone name like `Asia/Ho_Chi_Minh`. Empty means the machine's time zone.
     #[serde(
         deserialize_with = "super::text",
         skip_serializing_if = "compact::blank"
@@ -60,33 +62,33 @@ pub struct Schedule {
     pub missed: Missed,
 }
 
-/// Làm gì với những lượt đã lỡ vì máy tắt, ngủ hay app đóng.
+/// What to do with runs missed because the machine was off, asleep or the app closed.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub enum Missed {
-    /// Chạy bù đúng một lần.
+    /// Run once to catch up.
     #[default]
     Once,
-    /// Bỏ, chờ lượt sau.
+    /// Skip and wait for the next run.
     Skip,
 }
 
-/// Báo cho ai khi monitor hỏng.
+/// Who to tell when the monitor fails.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", default)]
 pub struct AlertDoc {
-    /// Thông báo của hệ điều hành.
+    /// An operating system notification.
     #[serde(skip_serializing_if = "compact::on")]
     pub system: bool,
     #[serde(skip_serializing_if = "compact::no_items")]
     pub to: Vec<String>,
-    /// Báo sau bao nhiêu lượt hỏng liền nhau.
+    /// Notify after how many failed runs in a row.
     pub after: u32,
-    /// Nhiều nhất bao nhiêu lần cho một đợt hỏng.
+    /// How many times at most per failure streak.
     pub most: u32,
     #[serde(skip_serializing_if = "compact::on")]
     pub recovered: bool,
-    /// Báo trước khi chứng chỉ hết hạn bao nhiêu ngày.
+    /// Notify how many days before a certificate expires.
     pub certificate_days: u32,
     #[serde(flatten)]
     #[ts(skip)]
@@ -107,13 +109,13 @@ impl Default for AlertDoc {
     }
 }
 
-/// Monitor mặc định không giữ biến script đổi và chỉ giữ body của request hỏng, ngược với một lượt
-/// chạy bằng tay. Hai mục này luôn được ghi ra để file nói rõ, và để `RunConfig` đọc ở nơi khác vẫn
-/// ra đúng giá trị.
+/// By default a monitor keeps no variables changed by scripts and keeps only the bodies of failed
+/// requests, the opposite of a manual run. Both are always written out so the file says it plainly,
+/// and so `RunConfig` read elsewhere still gets the right values.
 fn write_run<S: Serializer>(run: &RunConfig, to: S) -> Result<S::Ok, S::Error> {
     let mut value = serde_json::to_value(run).map_err(ser::Error::custom)?;
     if let Value::Object(map) = &mut value {
-        // Monitor đã có tên riêng.
+        // A monitor already has its own name.
         if run.name.is_empty() {
             map.shift_remove("name");
         }

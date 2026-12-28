@@ -4,7 +4,8 @@ use ts_rs::TS;
 use super::{Field, text};
 use crate::compact;
 
-/// Một nhóm header hay dùng, chèn được vào request bất kỳ. Nằm trong `s1post.yaml` để cả nhóm dùng chung.
+/// A group of frequently used headers that can be inserted into any request. Stored in
+/// `s1post.yaml` so the team shares them.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", default)]
 pub struct HeaderPreset {

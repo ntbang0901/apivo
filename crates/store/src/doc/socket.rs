@@ -6,7 +6,7 @@ use ts_rs::TS;
 use super::{AuthDoc, Field, SendSettings};
 use crate::compact;
 
-/// Một kết nối WebSocket như người dùng soạn, còn nguyên `{{biến}}`.
+/// A WebSocket connection as the user wrote it, with `{{variable}}` still in place.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", default)]
 pub struct WebSocketDoc {
@@ -16,7 +16,7 @@ pub struct WebSocketDoc {
     pub description: String,
     #[serde(skip_serializing_if = "compact::no_items")]
     pub tags: Vec<String>,
-    /// Như `RequestDoc::url`.
+    /// Like `RequestDoc::url`.
     #[serde(deserialize_with = "super::text")]
     pub url: String,
     #[serde(skip_serializing_if = "compact::no_items")]
@@ -27,18 +27,18 @@ pub struct WebSocketDoc {
     pub headers: Vec<Field>,
     #[serde(skip_serializing_if = "compact::none")]
     pub auth: Option<AuthDoc>,
-    /// Tin đang soạn.
+    /// The message being written.
     #[serde(skip_serializing_if = "compact::is_default")]
     pub message: SocketMessage,
-    /// Các tin đã đặt tên để gửi lại.
+    /// Named messages to send again.
     #[serde(skip_serializing_if = "compact::no_items")]
     pub messages: Vec<SavedMessage>,
-    /// `timeoutMs` là hạn cho lúc bắt tay.
+    /// `timeoutMs` is the limit for the handshake.
     #[serde(skip_serializing_if = "compact::is_default")]
     pub settings: SendSettings,
     #[serde(skip_serializing_if = "compact::is_default")]
     pub connection: SocketConnection,
-    /// Như `RequestDoc::extra`.
+    /// Like `RequestDoc::extra`.
     #[serde(flatten)]
     #[ts(skip)]
     pub extra: Map<String, Value>,
@@ -72,8 +72,8 @@ pub struct SavedMessage {
     pub text: String,
 }
 
-/// Cách giữ kết nối. Mục nào trống thì app dùng mặc định: không có subprotocol, không nối lại, mỗi
-/// lần nối lại cách nhau 5 giây và một tin lớn nhất 64 MB.
+/// How to keep the connection. Empty entries use the app's defaults: no subprotocol, no reconnect,
+/// 5 seconds between reconnects and a largest message of 64 MB.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", default)]
 pub struct SocketConnection {

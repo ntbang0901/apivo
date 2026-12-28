@@ -1,4 +1,5 @@
-//! Mock: server giả chạy trên máy, trả lời bằng ví dụ đã lưu của một collection.
+//! A mock: a fake server running on this machine, answering with the saved examples of a
+//! collection.
 
 use std::collections::BTreeMap;
 
@@ -8,7 +9,7 @@ use ts_rs::TS;
 
 use crate::compact;
 
-/// Cổng của mock đầu tiên.
+/// Port of the first mock.
 pub const MOCK_PORT: u16 = 4500;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
@@ -18,39 +19,40 @@ pub struct MockDoc {
     pub name: String,
     #[serde(skip_serializing_if = "compact::blank")]
     pub description: String,
-    /// ID collection cung cấp ví dụ.
+    /// ID of the collection that provides the examples.
     #[serde(skip_serializing_if = "compact::none")]
     pub collection: Option<String>,
-    /// ID môi trường cung cấp giá trị biến cho mẫu trả lời.
+    /// ID of the environment that provides variable values for response templates.
     #[serde(skip_serializing_if = "compact::none")]
     pub environment: Option<String>,
     pub port: u16,
-    /// Trả các header cho phép trình duyệt gọi từ trang khác.
+    /// Send the headers that let a browser call from another page.
     #[serde(skip_serializing_if = "compact::on")]
     pub cors: bool,
     #[serde(rename = "match", skip_serializing_if = "compact::is_default")]
     pub matching: MockMatch,
-    /// Biến địa chỉ gốc mà app trỏ vào mock này.
+    /// The base URL variable the app points at this mock.
     #[serde(skip_serializing_if = "compact::none")]
     pub address: Option<MockAddress>,
     #[serde(skip_serializing_if = "compact::is_default")]
     #[ts(optional, as = "Option<MockAnswers>")]
     pub answers: MockAnswers,
-    /// Body lớn hơn mức này thì code không nhận sẵn trong `req.body`, ví dụ `5mb` hay `unlimited`.
+    /// A body larger than this is not preloaded into `req.body` for code, for example `5mb` or
+    /// `unlimited`.
     #[serde(skip_serializing_if = "compact::none")]
     #[ts(optional)]
     pub max_body: Option<String>,
-    /// Mỗi phiên gọi giữ state riêng.
+    /// Each session keeps its own state.
     #[serde(skip_serializing_if = "compact::off")]
     #[ts(optional, as = "Option<bool>")]
     pub sessions: bool,
-    /// Nguồn mà code được sinh ra từ đó.
+    /// The source the code was generated from.
     #[serde(skip_serializing_if = "compact::none")]
     #[ts(optional)]
     pub from: Option<MockFrom>,
     pub scenarios: Vec<MockScenario>,
-    /// Các file trong `lib/`. Chỉ có ở bản đọc từ thư mục của mock; bản đọc riêng từ YAML để
-    /// `null`, và ghi bản đó không đụng tới file nào.
+    /// The files in `lib/`. Present only when read from the mock's folder; a copy read from the
+    /// YAML alone has `null`, and writing it touches no files.
     #[serde(skip_serializing_if = "compact::none")]
     #[ts(optional)]
     pub helpers: Option<Vec<MockHelper>>,
@@ -86,24 +88,24 @@ impl Default for MockDoc {
 }
 
 impl MockDoc {
-    /// Kịch bản chạy khi không chọn gì.
+    /// The scenario that runs when none is chosen.
     pub fn default_scenario(&self) -> Option<&MockScenario> {
         let marked = self.scenarios.iter().find(|scenario| scenario.default);
         marked.or(self.scenarios.first())
     }
 }
 
-/// Cách chọn ví dụ ngoài method và đường dẫn.
+/// How to pick an example beyond method and path.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", default)]
 pub struct MockMatch {
-    /// Body của request gửi tới phải bằng body của ví dụ.
+    /// The incoming request body must equal the example's body.
     #[serde(skip_serializing_if = "compact::off")]
     pub body: bool,
-    /// Tên các header phải bằng header của ví dụ.
+    /// Headers with these names must equal the example's headers.
     #[serde(skip_serializing_if = "compact::no_items")]
     pub headers: Vec<String>,
-    /// Chấp nhận một đoạn đường dẫn gõ sai chút ít.
+    /// Accept a path segment with a small typo.
     #[serde(skip_serializing_if = "compact::off")]
     pub loose: bool,
 }
@@ -111,7 +113,7 @@ pub struct MockMatch {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", default)]
 pub struct MockAddress {
-    /// ID môi trường chứa biến.
+    /// ID of the environment holding the variables.
     #[serde(deserialize_with = "super::text")]
     pub environment: String,
     #[serde(deserialize_with = "super::text")]
@@ -121,23 +123,24 @@ pub struct MockAddress {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", default)]
 pub struct MockScenario {
-    /// Chữ thường, số, `-` và `_`, vì tên đi được trong header.
+    /// Lowercase letters, digits, `-` and `_`, because the name travels in a header.
     #[serde(deserialize_with = "super::text")]
     pub name: String,
     #[serde(skip_serializing_if = "compact::off")]
     pub default: bool,
-    /// ID request tới ID ví dụ luôn trả về cho request đó.
+    /// Request ID to the ID of the example always returned for that request.
     #[serde(skip_serializing_if = "compact::is_default")]
     pub pins: BTreeMap<String, String>,
     #[serde(skip_serializing_if = "compact::is_default")]
     pub faults: MockFaults,
-    /// Nội dung file `<tên>.js`. `null` khi chưa đọc từ thư mục, hoặc kịch bản không có code.
+    /// Content of the `<name>.js` file. `null` when not read from the folder, or the scenario has
+    /// no code.
     #[serde(skip_serializing_if = "compact::none")]
     #[ts(optional)]
     pub code: Option<String>,
 }
 
-/// Mock trả lời bằng gì.
+/// What the mock answers with.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "lowercase")]
 pub enum MockAnswers {
@@ -146,11 +149,11 @@ pub enum MockAnswers {
     Code,
 }
 
-/// Một file dùng chung trong `lib/`.
+/// A shared file in `lib/`.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", default)]
 pub struct MockHelper {
-    /// Tên file không kèm `.js`.
+    /// File name without `.js`.
     pub name: String,
     pub code: String,
 }
@@ -160,23 +163,23 @@ pub struct MockHelper {
 pub enum MockSourceKind {
     #[default]
     Collection,
-    /// File hoặc link tới tài liệu mô tả API.
+    /// A file or link to an API description.
     Spec,
-    /// Bảng CSV hoặc JSON.
+    /// A CSV or JSON table.
     Rows,
-    /// Giỏ hàng mẫu.
+    /// A sample shopping cart.
     Sample,
-    /// Dataset của workspace, hoặc file dataset.
+    /// A workspace dataset, or a dataset file.
     Dataset,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "lowercase")]
 pub enum MockMode {
-    /// Mỗi địa chỉ một câu trả lời cố định.
+    /// One fixed answer per address.
     #[default]
     Static,
-    /// Tạo, sửa, xóa được và nhớ dữ liệu.
+    /// Can create, update and delete, and remembers the data.
     Stateful,
 }
 
@@ -184,56 +187,56 @@ pub enum MockMode {
 #[serde(rename_all = "camelCase", default)]
 pub struct MockFrom {
     pub kind: MockSourceKind,
-    /// ID collection, đường dẫn hay link. Nhiều file dữ liệu thì mỗi dòng một đường dẫn.
+    /// Collection ID, path or link. Several data files are one path per line.
     #[serde(rename = "ref", skip_serializing_if = "compact::blank")]
     pub source: String,
     pub mode: MockMode,
-    /// Băm của các file đã sinh lần gần nhất.
+    /// Hash of the files from the last generation.
     #[serde(skip_serializing_if = "compact::blank")]
     pub hash: String,
-    /// Nguồn đổi mà code chưa bị sửa tay thì sinh lại luôn.
+    /// Regenerate right away when the source changes and the code has not been edited by hand.
     #[serde(skip_serializing_if = "compact::off")]
     pub sync: bool,
 }
 
-/// Những điều cố ý làm sai để thử app.
+/// Things done wrong on purpose to test an app.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", default)]
 #[ts(optional_fields)]
 pub struct MockFaults {
-    /// Mili giây chờ trước khi trả lời.
+    /// Milliseconds to wait before answering.
     #[serde(skip_serializing_if = "compact::none")]
     pub delay_ms: Option<u32>,
-    /// Có thì độ chờ là ngẫu nhiên từ `delay_ms` tới số này.
+    /// When set, the delay is random between `delay_ms` and this number.
     #[serde(skip_serializing_if = "compact::none")]
     pub delay_max_ms: Option<u32>,
-    /// Quá số lần gọi này trong một phút thì trả 429.
+    /// Beyond this many calls in one minute, answer 429.
     #[serde(skip_serializing_if = "compact::none")]
     pub per_minute: Option<u32>,
-    /// Chừng này lần gọi đầu của mỗi địa chỉ thì lỗi.
+    /// This many first calls to each address fail.
     #[serde(skip_serializing_if = "compact::none")]
     pub fail_first: Option<u32>,
-    /// Status khi lỗi. Không có `fail_first` thì mọi lần gọi đều trả status này.
+    /// Status for failures. Without `fail_first`, every call returns it.
     #[serde(skip_serializing_if = "compact::none")]
     pub status: Option<u16>,
-    /// Phần trăm lần gọi trả lỗi 5xx ngẫu nhiên.
+    /// Percentage of calls that return a random 5xx error.
     #[serde(skip_serializing_if = "compact::none")]
     pub chaos_percent: Option<u8>,
     #[serde(skip_serializing_if = "compact::none")]
     pub end: Option<FaultEnd>,
-    /// Chỉ áp cho các địa chỉ này, ví dụ `POST /orders/*`. Trống là mọi địa chỉ.
+    /// Apply only to these addresses, for example `POST /orders/*`. Empty means every address.
     #[serde(skip_serializing_if = "compact::no_items")]
     pub only: Vec<String>,
 }
 
-/// Cách kết thúc kết nối thay vì trả lời đủ.
+/// How to end the connection instead of answering fully.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "lowercase")]
 pub enum FaultEnd {
-    /// Đóng kết nối mà không trả gì.
+    /// Close the connection without sending anything.
     Close,
-    /// Không bao giờ trả lời.
+    /// Never answer.
     Hang,
-    /// Gửi nửa body rồi đóng.
+    /// Send half the body, then close.
     Cut,
 }

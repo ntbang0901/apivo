@@ -3,7 +3,8 @@ use serde_json::{Map, Value};
 
 use crate::{HttpChoice, SendSettings, UrlRules};
 
-/// Cách gửi ở dạng `protocolProfileBehavior` của Postman, thứ mà engine đọc.
+/// How to send, as `protocolProfileBehavior` in the collection format, which is what the engine
+/// reads.
 pub fn to_model(doc: &SendSettings) -> Settings {
     let mut map = doc.other.clone();
     let mut put = |key: &str, value: Option<Value>| {
@@ -33,7 +34,7 @@ pub fn to_model(doc: &SendSettings) -> Settings {
         doc.keep_authorization.map(Value::Bool),
     );
     put("removeRefererHeaderOnRedirect", not(doc.send_referer));
-    // Khóa riêng của ta: Postman không ghi lựa chọn bộ xử lý URL vào file.
+    // Our own key: the collection format does not record the choice of URL handling.
     put(
         "urlProcessor",
         doc.url_rules.map(|rules| {
@@ -76,9 +77,10 @@ pub fn to_model(doc: &SendSettings) -> Settings {
 
 pub(super) fn from_model(settings: &Settings) -> SendSettings {
     let mut rest = settings.0.clone();
-    // Không nhận từ file: collection của người khác không được tự đưa request đi qua máy của họ.
+    // Not taken from a file: someone else's collection must not route requests through their
+    // machine.
     rest.shift_remove(PROXY_KEY);
-    // Giá trị có dạng lạ thì để yên trong phần còn lại, không đoán.
+    // A value of an unexpected shape is left in the remainder, without guessing.
     let mut flag = |key: &str| {
         let on = match rest.get(key)? {
             Value::Bool(on) => *on,

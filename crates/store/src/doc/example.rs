@@ -5,7 +5,7 @@ use ts_rs::TS;
 use super::{BodyDoc, Field};
 use crate::compact;
 
-/// Một cặp request và response đã lưu làm ví dụ.
+/// A request and response pair saved as an example.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", default)]
 pub struct ExampleDoc {
@@ -15,7 +15,8 @@ pub struct ExampleDoc {
     #[serde(skip_serializing_if = "compact::none")]
     pub request: Option<ExampleRequest>,
     pub response: ExampleResponse,
-    /// Mỗi lần gửi lại thì so với ví dụ này. Một request chỉ có một mốc, có dư thì tính cái đứng trước.
+    /// Every resend is compared with this example. A request has only one baseline; with more, the
+    /// first counts.
     #[serde(skip_serializing_if = "compact::off")]
     pub baseline: bool,
     #[serde(skip_serializing_if = "compact::is_default")]
@@ -44,7 +45,7 @@ pub struct ExampleRequest {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", default)]
 pub struct ExampleResponse {
-    /// 0 khi người dùng chưa ghi mã trạng thái.
+    /// 0 when the user has not set a status code.
     #[serde(skip_serializing_if = "compact::is_default")]
     pub status: u16,
     #[serde(
@@ -59,31 +60,31 @@ pub struct ExampleResponse {
         skip_serializing_if = "compact::blank"
     )]
     pub body: String,
-    /// `body` là base64 vì nội dung không phải là chữ.
+    /// `body` is base64 because the content is not text.
     #[serde(skip_serializing_if = "compact::off")]
     pub base64: bool,
-    /// Chỉ giữ phần đầu của body vì quá dài.
+    /// Only the start of the body is kept because it is too long.
     #[serde(skip_serializing_if = "compact::off")]
     pub cut: bool,
-    /// `json`, `xml`, `html`, `text`. Trống là tự đoán theo header.
+    /// `json`, `xml`, `html`, `text`. Empty guesses from the headers.
     #[serde(skip_serializing_if = "compact::blank")]
     pub language: String,
 }
 
-/// So một response với ví dụ lỏng hay chặt tới đâu.
+/// How loosely or strictly a response is compared with an example.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", default)]
 pub struct CompareRules {
-    /// Những chỗ không so: `$.items[*].id` trong body, `header:X-Plan`, hoặc `status`.
+    /// Places not to compare: `$.items[*].id` in the body, `header:X-Plan`, or `status`.
     #[serde(skip_serializing_if = "compact::no_items")]
     pub ignored: Vec<String>,
-    /// Mảng đổi thứ tự thì vẫn là giống nhau.
+    /// Arrays in another order still count as equal.
     #[serde(skip_serializing_if = "compact::off")]
     pub any_order: bool,
-    /// Phần tử của mảng được ghép theo trường này. Trống thì ghép theo độ giống nhau.
+    /// Array items are matched by this field. Empty matches by similarity.
     #[serde(skip_serializing_if = "compact::blank")]
     pub key: String,
-    /// Khóa của object đổi thứ tự cũng là khác nhau.
+    /// Object keys in another order also count as a difference.
     #[serde(skip_serializing_if = "compact::off")]
     pub key_order: bool,
 }

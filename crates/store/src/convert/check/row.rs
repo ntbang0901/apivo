@@ -1,44 +1,44 @@
-//! Một dòng của bảng thành một `pm.test`: tên bằng chữ và lời gọi tới `runtime.js`.
+//! Turns one table row into a `pm.test`: a readable name and a call into `runtime.js`.
 
 use std::hash::{DefaultHasher, Hash, Hasher};
 
 use serde_json::{Value, json};
 
-use super::{one_line, path};
+use super::{Wording, before, one_line, path, why::Why};
 use crate::{CheckDoc, ExampleDoc, compact};
 
-/// Tên test mà một dòng sẽ sinh ra, và lý do nó chưa chạy được.
+/// The test name a row will produce, and why it cannot run yet.
 #[derive(Clone, Debug, PartialEq)]
 pub struct CheckNote {
     pub title: String,
     pub problem: Option<String>,
-    /// Nhận ra dòng này trong kết quả mà không cần tên test: tên đi qua bộ che bí mật, và hai dòng có
-    /// thể trùng tên. Đổi bất cứ ô nào của dòng thì khóa đổi theo.
+    /// Finds this row in the results without the test name: names go through the secret redactor, and
+    /// two rows can share one. Changing any field of the row changes the key.
     pub key: String,
 }
 
-/// Vì sao một dòng chưa chạy được.
-enum Problem {
-    /// Đang soạn dở, chưa có gì để kiểm tra.
-    Unfinished(&'static str),
-    /// Không bao giờ đạt được, nên test phải hỏng chứ không được lặng lẽ bỏ qua.
-    Broken(String),
-    /// Bản app mới hơn ghi.
+/// Why a row cannot run.
+pub(super) enum Problem {
+    /// Still being written, there is nothing to check yet.
+    Unfinished(Why),
+    /// It can never pass, so the test has to fail rather than be skipped silently.
+    Broken(Why),
+    /// Written by a newer app.
     Unknown,
 }
 
-const UNKNOWN: &str = "bản app này chưa biết kiểu kiểm tra đó";
-
-/// Tên dài hơn mức này thì giá trị mong đợi bị cắt.
+/// A longer expected value is cut in names and messages.
 const SHOWN: usize = 60;
 
 pub fn describe(row: &CheckDoc, examples: &[ExampleDoc]) -> CheckNote {
     CheckNote {
         title: title(row),
-        problem: call(row, examples).err().map(|problem| match problem {
-            Problem::Unfinished(why) => why.to_owned(),
-            Problem::Broken(why) => why,
-            Problem::Unknown => UNKNOWN.to_owned(),
+        problem: call(row, examples).err().map(|problem| {
+            let why = match problem {
+                Problem::Unfinished(why) | Problem::Broken(why) => why,
+                Problem::Unknown => Why::UnknownKind,
+            };
+            why.say(Wording::Current)
         }),
         key: key(row),
     }
@@ -51,36 +51,53 @@ fn key(row: &CheckDoc) -> String {
     format!("{:016x}", hasher.finish())
 }
 
-/// Tên mà test của dòng này báo khi chạy, và khóa của dòng.
-pub(super) fn reported(row: &CheckDoc, examples: &[ExampleDoc]) -> (String, String) {
-    let title = title(row);
+/// The name this row's test reports when it runs, and the row's key.
+pub(super) fn reported(
+    row: &CheckDoc,
+    examples: &[ExampleDoc],
+    wording: Wording,
+) -> (String, String) {
+    let title = titled(row, wording);
     let name = match call(row, examples) {
-        Err(Problem::Unfinished(why)) => skipped_name(&title, why),
-        Err(Problem::Unknown) => skipped_name(&title, UNKNOWN),
+        Err(Problem::Unfinished(why)) => skipped_name(&title, &why.say(wording)),
+        Err(Problem::Unknown) => skipped_name(&title, &Why::UnknownKind.say(wording)),
         _ => title,
     };
     (name, key(row))
 }
 
-/// Dòng chưa chạy được thì test bị bỏ qua, và tên nói vì sao.
+fn titled(row: &CheckDoc, wording: Wording) -> String {
+    match wording {
+        Wording::Current => title(row),
+        // A name the user typed is the same in both.
+        Wording::Before if !row.name.trim().is_empty() => row.name.trim().to_owned(),
+        Wording::Before => before::title(row),
+    }
+}
+
+/// A row that cannot run yet is skipped, and the name says why.
 fn skipped_name(title: &str, why: &str) -> String {
     format!("{title} ({why})")
 }
 
-pub(super) fn test(row: &CheckDoc, examples: &[ExampleDoc]) -> String {
-    let title = title(row);
-    let skipped = |why| format!("pm.test.skip({});", quoted(&skipped_name(&title, why)));
+pub(super) fn test(row: &CheckDoc, examples: &[ExampleDoc], wording: Wording) -> String {
+    let title = titled(row, wording);
+    let skipped = |why: Why| {
+        let name = skipped_name(&title, &why.say(wording));
+        format!("pm.test.skip({});", quoted(&name))
+    };
     match call(row, examples) {
         Ok(call) => format!("pm.test({}, () => {call});", quoted(&title)),
         Err(Problem::Unfinished(why)) => skipped(why),
-        Err(Problem::Unknown) => skipped(UNKNOWN),
+        Err(Problem::Unknown) => skipped(Why::UnknownKind),
         Err(Problem::Broken(why)) => {
-            format!("pm.test({}, () => fail({}));", quoted(&title), quoted(&why))
+            let why = quoted(&why.say(wording));
+            format!("pm.test({}, () => fail({why}));", quoted(&title))
         }
     }
 }
 
-/// Phép so nào dùng được cho chỗ nào.
+/// Which comparisons work on which part.
 fn allowed(check: &str) -> Option<&'static [&'static str]> {
     const NUMBER: &[&str] = &["equals", "notEquals", "greater", "less", "between"];
     const TEXT: &[&str] = &[
@@ -153,13 +170,13 @@ fn allowed(check: &str) -> Option<&'static [&'static str]> {
 fn call(row: &CheckDoc, examples: &[ExampleDoc]) -> Result<String, Problem> {
     let ops = allowed(&row.check).ok_or(Problem::Unknown)?;
     let op = match (row.op.as_str(), ops) {
-        // Chỉ có một phép so thì file viết tay không cần nói.
+        // With only one comparison, a hand-written file does not need to name it.
         ("", [only]) => only,
         (op, _) => op,
     };
     if !ops.contains(&op) {
         return Err(if op.is_empty() {
-            Problem::Unfinished("chưa chọn phép so")
+            Problem::Unfinished(Why::NoComparison)
         } else {
             Problem::Unknown
         });
@@ -174,11 +191,11 @@ fn call(row: &CheckDoc, examples: &[ExampleDoc]) -> Result<String, Problem> {
         "equals" | "notEquals" | "exists" | "notExists" | "empty" | "notEmpty"
     ) || matches!(row.check.as_str(), "status" | "time" | "size");
     if needs_value && value.trim().is_empty() {
-        return Err(Problem::Unfinished("chưa điền giá trị mong đợi"));
+        return Err(Problem::Unfinished(Why::NoExpected));
     }
     if row.check == "schema" {
         if !value.contains("{{") && !matches!(serde_json::from_str(&value), Ok(Value::Object(_))) {
-            return Err(Problem::Broken("schema không phải một object JSON".into()));
+            return Err(Problem::Broken(Why::SchemaNotObject));
         }
         return Ok(format!("schema({found}, {})", typed(&value)));
     }
@@ -200,13 +217,13 @@ fn call(row: &CheckDoc, examples: &[ExampleDoc]) -> Result<String, Problem> {
             let (from, to) = value
                 .split_once("..")
                 .filter(|(from, to)| !from.trim().is_empty() && !to.trim().is_empty())
-                .ok_or(Problem::Unfinished("khoảng cần đủ hai đầu"))?;
+                .ok_or(Problem::Unfinished(Why::HalfRange))?;
             let ends = (expected(from)?, expected(to)?);
             if let (Some(low), Some(high)) = (number(from), number(to))
                 && low > high
             {
-                let why = format!("đầu khoảng {from} lớn hơn cuối khoảng {to}");
-                return Err(Problem::Broken(why));
+                let (from, to) = (from.to_owned(), to.to_owned());
+                return Err(Problem::Broken(Why::BackwardsRange { from, to }));
             }
             format!("{name}({found}, {}, {})", ends.0, ends.1)
         }
@@ -214,32 +231,29 @@ fn call(row: &CheckDoc, examples: &[ExampleDoc]) -> Result<String, Problem> {
     })
 }
 
-/// Giá trị mong đợi của một phép so số. Chữ như `2xx` hay `500ms` thì phép so không bao giờ đúng, còn
-/// "khác" lại luôn đúng.
+/// The expected value of a numeric comparison. With text like `2xx` or `500ms` the comparison would
+/// never be true, and "is not" would always be.
 fn counted(text: &str) -> Result<String, Problem> {
     if text.contains("{{") {
         return Ok(format!("numeric({})", typed(text)));
     }
     match number(text) {
         Some(_) => Ok(quoted(text)),
-        None => Err(Problem::Broken(format!(
-            "giá trị mong đợi “{}” không phải số",
-            short(text)
-        ))),
+        None => Err(Problem::Broken(Why::NotANumber(short(text)))),
     }
 }
 
-/// Cùng những cách viết số mà `decimal` trong `runtime.js` nhận.
+/// The same ways of writing numbers that `decimal` in `runtime.js` accepts.
 fn number(text: &str) -> Option<f64> {
     let text = text.trim();
     let is_digits = text.chars().all(|c| "0123456789+-.eE".contains(c));
     is_digits.then(|| text.parse().ok()).flatten()
 }
 
-/// Lời gọi lấy ra thứ được kiểm tra.
+/// The call that takes out what is checked.
 fn found(row: &CheckDoc) -> Result<String, Problem> {
     let path = row.path.trim();
-    let named = |missing: &'static str| {
+    let named = |missing: Why| {
         if path.is_empty() {
             Err(Problem::Unfinished(missing))
         } else {
@@ -251,18 +265,18 @@ fn found(row: &CheckDoc) -> Result<String, Problem> {
         "time" => "responseTime()".into(),
         "size" => "bodySize()".into(),
         "body" => "bodyText()".into(),
-        "header" => format!("header({})", named("chưa điền tên header")?),
-        "cookie" => format!("cookie({})", named("chưa điền tên cookie")?),
+        "header" => format!("header({})", named(Why::NoHeaderName)?),
+        "cookie" => format!("cookie({})", named(Why::NoCookieName)?),
         "css" => {
             let (selector, attribute) = attribute_of(path);
             if selector.is_empty() {
-                return Err(Problem::Unfinished("chưa điền bộ chọn CSS"));
+                return Err(Problem::Unfinished(Why::NoSelector));
             }
             format!("css({}, {})", typed(selector), json!(attribute))
         }
         "xpath" => {
             if path.is_empty() {
-                return Err(Problem::Unfinished("chưa điền XPath"));
+                return Err(Problem::Unfinished(Why::NoXpath));
             }
             let found = path::xpath(path).map_err(Problem::Broken)?;
             format!(
@@ -272,7 +286,7 @@ fn found(row: &CheckDoc) -> Result<String, Problem> {
                 one_line(&json!(found.attribute).to_string())
             )
         }
-        // `json` và `schema`: đường dẫn trống là cả body.
+        // `json` and `schema`: an empty path means the whole body.
         _ => {
             let steps = path::json(path).map_err(Problem::Broken)?;
             let name = if path.is_empty() { "body" } else { path };
@@ -282,7 +296,7 @@ fn found(row: &CheckDoc) -> Result<String, Problem> {
     })
 }
 
-/// `a.next@href` là thuộc tính `href` của `a.next`. Bộ chọn CSS không bao giờ kết thúc bằng `@tên`.
+/// `a.next@href` is the `href` attribute of `a.next`. A CSS selector never ends in `@name`.
 fn attribute_of(selector: &str) -> (&str, Option<&str>) {
     let is_name = |name: &str| {
         !name.is_empty()
@@ -299,23 +313,23 @@ fn attribute_of(selector: &str) -> (&str, Option<&str>) {
 fn example(row: &CheckDoc, examples: &[ExampleDoc]) -> Result<String, Problem> {
     let name = row.path.as_str();
     if name.is_empty() {
-        return Err(Problem::Unfinished("chưa chọn ví dụ"));
+        return Err(Problem::Unfinished(Why::NoExample));
     }
     let example = examples
         .iter()
         .find(|example| example.name == name)
-        .ok_or_else(|| Problem::Broken(format!("request này không có ví dụ tên “{name}”")))?;
+        .ok_or_else(|| Problem::Broken(Why::MissingExample(name.to_owned())))?;
     let response = &example.response;
     if response.base64 || response.cut {
         let why = if response.cut {
-            "ví dụ chỉ giữ phần đầu của body nên không so được"
+            Why::ExampleCut
         } else {
-            "body của ví dụ là dữ liệu nhị phân nên không so được"
+            Why::ExampleBinary
         };
-        return Err(Problem::Broken(why.into()));
+        return Err(Problem::Broken(why));
     }
     let rules = &example.rules;
-    // Chỉ so mã và body, nên `header:…` không có gì để bỏ.
+    // Only the status and body are compared, so there is nothing to ignore for `header:…`.
     let skips_status = rules.ignored.iter().any(|text| text.trim() == "status");
     let ignored: Vec<Value> = rules
         .ignored
@@ -343,90 +357,73 @@ fn title(row: &CheckDoc) -> String {
         return row.name.trim().to_owned();
     }
     let path = short(row.path.trim());
-    let value = row.expected();
-    let value = match value.as_str() {
+    let expected = row.expected();
+    let value = match expected.as_str() {
         "" => "\"\"".to_owned(),
         value => short(value),
     };
     let subject = match row.check.as_str() {
-        "status" => "Mã trạng thái".into(),
-        "time" => "Thời gian".into(),
-        "size" => "Cỡ body".into(),
+        "status" => "Status code".into(),
+        "time" => "Time".into(),
+        "size" => "Body size".into(),
         "body" => "Body".into(),
         "header" => format!("Header {path}"),
         "cookie" => format!("Cookie {path}"),
         "json" | "schema" if path.is_empty() || path == "$" => "Body".into(),
         "json" | "schema" | "xpath" | "css" => path.clone(),
-        "example" => return format!("Giống ví dụ đã lưu “{path}”"),
-        other => return format!("Kiểm tra “{}”", short(other)),
+        "example" => return format!("Same as saved example “{path}”"),
+        other => return format!("Check “{}”", short(other)),
     };
     if row.check == "schema" {
-        return format!("{subject} đúng với JSON Schema");
+        return format!("{subject} matches JSON Schema");
     }
     let unit = match row.check.as_str() {
         "time" => " ms",
-        "size" => " byte",
+        "size" if value == "1" => " byte",
+        "size" => " bytes",
         _ => "",
     };
     let less = if row.check == "time" {
-        "dưới"
+        "under"
     } else {
-        "nhỏ hơn"
+        "less than"
     };
     match row.op.as_str() {
-        "equals" => format!("{subject} bằng {value}{unit}"),
-        "notEquals" => format!("{subject} khác {value}{unit}"),
-        "greater" => format!("{subject} lớn hơn {value}{unit}"),
-        "less" => format!("{subject} {less} {value}{unit}"),
+        "equals" => format!("{subject} equals {value}{unit}"),
+        "notEquals" => format!("{subject} is not {value}{unit}"),
+        "greater" => format!("{subject} is greater than {value}{unit}"),
+        "less" => format!("{subject} is {less} {value}{unit}"),
         "between" => format!(
-            "{subject} trong khoảng {}{unit}",
-            value.replace("..", " đến ")
+            "{subject} is between {}{unit}",
+            value.replace("..", " and ")
         ),
-        "contains" => format!("{subject} chứa {value}"),
-        "notContains" => format!("{subject} không chứa {value}"),
-        "matches" => format!("{subject} khớp {value}"),
-        "startsWith" => format!("{subject} bắt đầu bằng {value}"),
-        "endsWith" => format!("{subject} kết thúc bằng {value}"),
-        "type" => format!("{subject} là {}", kind_name(&row.expected())),
-        "exists" => format!("Có {}", lower_first(&subject)),
-        "notExists" => format!("Không có {}", lower_first(&subject)),
-        "empty" => format!("{subject} trống"),
-        "notEmpty" => format!("{subject} không trống"),
-        "length" => format!("{subject} có độ dài {value}"),
-        "every" => format!("Mọi phần tử của {subject} bằng {value}"),
-        "some" => format!("{subject} có phần tử bằng {value}"),
+        "contains" => format!("{subject} contains {value}"),
+        "notContains" => format!("{subject} doesn't contain {value}"),
+        "matches" => format!("{subject} matches {value}"),
+        "startsWith" => format!("{subject} starts with {value}"),
+        "endsWith" => format!("{subject} ends with {value}"),
+        "type" => format!("{subject} has type {}", kind_name(&expected)),
+        "exists" => format!("{subject} exists"),
+        "notExists" => format!("{subject} doesn't exist"),
+        "empty" => format!("{subject} is empty"),
+        "notEmpty" => format!("{subject} is not empty"),
+        "length" => format!("{subject} has length {value}"),
+        "every" => format!("Every item of {subject} equals {value}"),
+        "some" => format!("{subject} has an item equal to {value}"),
         other => format!("{subject} {}", short(other)),
-    }
-}
-
-/// Chỉ hạ chữ đầu của `Header`, `Cookie`, `Body`; đường dẫn giữ nguyên.
-fn lower_first(subject: &str) -> String {
-    for (upper, lower) in [("Header ", "header "), ("Cookie ", "cookie ")] {
-        if let Some(rest) = subject.strip_prefix(upper) {
-            return format!("{lower}{rest}");
-        }
-    }
-    match subject {
-        "Body" => "body".into(),
-        other => other.into(),
     }
 }
 
 fn kind_name(kind: &str) -> String {
     match kind {
-        "string" => "chuỗi",
-        "number" => "số",
-        "integer" => "số nguyên",
-        "boolean" => "đúng/sai",
-        "object" => "object",
-        "array" => "mảng",
-        "null" => "null",
-        other => return short(other),
+        "string" | "number" | "integer" | "boolean" | "object" | "array" | "null" => {
+            kind.to_owned()
+        }
+        other => short(other),
     }
-    .to_owned()
 }
 
-fn short(text: &str) -> String {
+pub(super) fn short(text: &str) -> String {
     let line = text.split_whitespace().collect::<Vec<_>>().join(" ");
     match line.char_indices().nth(SHOWN) {
         Some((cut, _)) => format!("{}…", &line[..cut]),
@@ -434,12 +431,12 @@ fn short(text: &str) -> String {
     }
 }
 
-/// Chữ của người dùng thành một chuỗi JavaScript.
+/// The user's text as a JavaScript string.
 fn quoted(text: &str) -> String {
     one_line(&Value::from(text).to_string())
 }
 
-/// Như `quoted`, và thay `{{biến}}` lúc chạy.
+/// Like `quoted`, and replaces `{{variable}}` at run time.
 fn typed(text: &str) -> String {
     if text.contains("{{") {
         format!("pm.variables.replaceIn({})", quoted(text))

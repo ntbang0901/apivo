@@ -5,7 +5,7 @@ use serde_json::Value;
 use super::fields::{describe, description, field, param};
 use crate::{BodyDoc, BodyKind, PartDoc, PartKind};
 
-/// `None` khi request không có body.
+/// `None` when the request has no body.
 pub(super) fn to_model(doc: &BodyDoc) -> Option<BodyDef> {
     let (mode, language) = match doc.kind {
         BodyKind::None => return None,
@@ -63,7 +63,8 @@ pub(super) fn from_model(body: Option<&BodyDef>) -> BodyDoc {
     };
     match &body.file {
         Some(FileSource::Path(path)) => doc.file = path.clone(),
-        // Nội dung ghi thẳng trong collection: gửi như chữ thường, không cần file trên máy.
+        // Content written directly in the collection: sent as plain text, with no file needed on
+        // this machine.
         Some(FileSource::Content(text)) if kind == BodyKind::File => {
             doc.kind = BodyKind::Text;
             doc.text = text.clone();

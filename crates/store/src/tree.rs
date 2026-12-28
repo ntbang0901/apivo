@@ -5,7 +5,7 @@ use std::{
 
 use crate::{AuthDoc, Doc, LinkDoc, RunConfig};
 
-/// Một phần tử cùng mọi thứ bên trong nó, đã tách khỏi thư mục trên đĩa.
+/// An item with everything inside it, detached from the folders on disk.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Tree {
     pub id: String,
@@ -22,18 +22,18 @@ impl Tree {
         }
     }
 
-    /// Đi qua mọi phần tử, cha trước con.
+    /// Visits every item, parents before children.
     pub fn visit(&self, look: &mut impl FnMut(&Tree)) {
         look(self);
         self.children.iter().for_each(|child| child.visit(look));
     }
 
-    /// Bản sao với ID mới cho mọi phần tử, để đặt cạnh bản gốc.
+    /// A copy with new IDs for every item, to put next to the original.
     pub fn with_new_ids(trees: &[Self]) -> Vec<Self> {
         Self::with_ids(trees, &mut |_| new_id())
     }
 
-    /// Thay nội dung của những phần tử có trong `edited`. Bản khác loại thì bỏ qua.
+    /// Replaces the content of the items found in `edited`. A version of another kind is ignored.
     pub fn overlay(&mut self, edited: &BTreeMap<String, Doc>) {
         let same_kind = |doc: &&Doc| doc.kind() == self.doc.kind();
         if let Some(doc) = edited.get(&self.id).filter(same_kind) {
@@ -44,7 +44,7 @@ impl Tree {
         }
     }
 
-    /// Bản sao mà mọi request đều theo request tương ứng ở đây.
+    /// A copy where every request follows its counterpart here.
     pub fn as_links(&self) -> Self {
         let mut doc = self.doc.as_ref().clone();
         if let Doc::Request(request) = &mut doc {
@@ -60,7 +60,7 @@ impl Tree {
         }
     }
 
-    /// Đặt lại ID. Những phần tử nhắc tới nhau trong các cây này thì sau khi đổi vẫn nhắc đúng nhau.
+    /// Reassigns IDs. Items that refer to each other within these trees still do so afterwards.
     pub(crate) fn with_ids(trees: &[Self], choose: &mut impl FnMut(&str) -> String) -> Vec<Self> {
         let mut changed = HashMap::new();
         let mut trees: Vec<Self> = trees
@@ -87,7 +87,7 @@ impl Tree {
             && let Doc::Request(request) = doc.as_ref()
             && !request.examples.is_empty()
         {
-            // Ví dụ được tìm theo ID trong cả workspace, nên hai bản sao không được trùng.
+            // Examples are looked up by ID across the workspace, so two copies must not share one.
             if let Doc::Request(request) = Arc::make_mut(&mut doc) {
                 request.renew_examples();
             }
@@ -190,7 +190,7 @@ impl Tree {
 const LOGIN_REQUEST_ID: &str = "request";
 
 impl AuthDoc {
-    /// ID của request mà kiểu xác thực "lấy từ request đăng nhập" chạy để có token.
+    /// ID of the request that the "from a sign-in request" authorization runs to get a token.
     pub fn login_request(&self) -> Option<&str> {
         if self.kind != "loginRequest" {
             return None;
@@ -203,18 +203,18 @@ fn login_request(auth: Option<&AuthDoc>) -> Option<&str> {
     auth?.login_request()
 }
 
-/// ID không đổi khi phần tử được đổi tên hay chuyển chỗ, nên script và các phần khác bám vào nó.
+/// The ID survives renames and moves, so scripts and other parts hold on to it.
 pub fn new_id() -> String {
     uuid::Uuid::new_v4().to_string()
 }
 
-/// ID suy ra từ một chuỗi: cùng chuỗi thì lần nào cũng ra cùng ID.
+/// An ID derived from a string: the same string always gives the same ID.
 pub fn id_from(text: &str) -> String {
     uuid::Uuid::new_v5(&uuid::Uuid::NAMESPACE_URL, text.as_bytes()).to_string()
 }
 
-/// `false` khi `id` chắc chắn không do [`id_from`] đặt: ID app tự đặt là UUID v4. Để mỗi lần đọc lại
-/// workspace khỏi phải băm đường dẫn của hàng nghìn file.
+/// `false` when `id` certainly did not come from [`id_from`]: the app's own IDs are UUID v4. Saves
+/// hashing the paths of thousands of files on every workspace read.
 pub(crate) fn may_be_path_id(id: &str) -> bool {
     id.len() == 36 && id.as_bytes()[14] == b'5'
 }

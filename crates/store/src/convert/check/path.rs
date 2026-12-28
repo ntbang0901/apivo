@@ -1,13 +1,15 @@
-//! Đọc JSONPath và XPath lúc sinh code, để đường dẫn viết sai được báo ngay khi soạn.
+//! Reads JSONPath and XPath when the code is generated, so a wrong path is reported while editing.
 
 use serde_json::{Value, json};
 
-/// JSONPath thành các bước: chữ là khóa, số là vị trí, `null` là mọi phần tử, `["id"]` là khóa `id`
-/// ở bất cứ độ sâu nào. Trống là cả body.
-pub(super) fn json(path: &str) -> Result<Vec<Value>, String> {
+use super::why::Why;
+
+/// A JSONPath as steps: text is a key, a number a position, `null` every item, `["id"]` the key `id` at
+/// any depth. Empty means the whole body.
+pub(super) fn json(path: &str) -> Result<Vec<Value>, Why> {
     let wrong = || match path.contains("{{") {
-        true => format!("JSONPath không nhận {{{{biến}}}}: {path}"),
-        false => format!("không đọc được JSONPath {path}; viết như $.items[0].id"),
+        true => Why::VariableInJsonPath(path.to_owned()),
+        false => Why::BadJsonPath(path.to_owned()),
     };
     let mut rest = path.trim();
     rest = rest.strip_prefix('$').unwrap_or(rest);
@@ -23,7 +25,7 @@ pub(super) fn json(path: &str) -> Result<Vec<Value>, String> {
             steps.push(step);
             rest = after;
         } else {
-            // Cho phép bỏ `$.` ở đầu, như `user.id`.
+            // The leading `$.` may be left out, as in `user.id`.
             let after = match rest.strip_prefix('.') {
                 Some(after) => after,
                 None if is_first && path.trim().starts_with(|c| c != '$') => rest,
@@ -46,11 +48,11 @@ fn dot_name(text: &str) -> Option<(&str, &str)> {
     let end = text.find(['.', '[']).unwrap_or(text.len());
     let (name, rest) = text.split_at(end);
     let name = name.trim();
-    // Biến không được thay trong JSONPath. Khóa có thật mang tên như vậy thì viết trong `['…']`.
+    // Variables are not replaced in a JSONPath. A real key named like that is written inside `['…']`.
     (!name.is_empty() && !name.contains("{{")).then_some((name, rest))
 }
 
-/// Phần sau dấu `[`.
+/// The part after `[`.
 fn bracket(text: &str) -> Option<(Value, &str)> {
     let text = text.trim_start();
     if let Some(quote) = text.chars().next().filter(|c| matches!(c, '\'' | '"')) {
@@ -81,22 +83,17 @@ fn bracket(text: &str) -> Option<(Value, &str)> {
     Some((step, rest))
 }
 
-/// Một XPath: các bước `[ở mọi độ sâu, tên, điều kiện]` và thuộc tính cần lấy ở cuối.
+/// An XPath: the steps `[at any depth, name, conditions]` and the attribute to take at the end.
 pub(super) struct XPath {
     pub steps: Vec<Value>,
     pub attribute: Option<String>,
 }
 
-/// Chỉ nhận phần hay dùng để kiểm tra: `/a/b`, `//b`, `*`, `[2]`, `[last()]`, `[@k]`, `[@k='v']`,
-/// `[tên='v']`, `[.='v']`, `[text()='v']`, `contains(…)`, `starts-with(…)`, `@thuộc_tính` và `text()`
-/// ở cuối.
-pub(super) fn xpath(path: &str) -> Result<XPath, String> {
-    let wrong = || {
-        format!(
-            "XPath {path} dùng cú pháp chưa được hỗ trợ; viết như //item[1]/name, //a/@href hoặc \
-             //li[contains(., 'chữ')]"
-        )
-    };
+/// Only the part commonly used in checks: `/a/b`, `//b`, `*`, `[2]`, `[last()]`, `[@k]`, `[@k='v']`,
+/// `[name='v']`, `[.='v']`, `[text()='v']`, `contains(…)`, `starts-with(…)`, and `@attribute` or `text()`
+/// at the end.
+pub(super) fn xpath(path: &str) -> Result<XPath, Why> {
+    let wrong = || Why::BadXpath(path.to_owned());
     let mut rest = path.trim();
     if !rest.starts_with('/') {
         return Err(wrong());
@@ -147,7 +144,7 @@ fn is_name(name: &str) -> bool {
             .all(|c| c.is_alphanumeric() || matches!(c, '_' | '-' | '.' | ':'))
 }
 
-/// Vị trí dấu `]` đóng điều kiện, không tính dấu nằm trong chuỗi.
+/// Position of the `]` closing a condition, ignoring any inside a string.
 fn closing(text: &str) -> Option<usize> {
     let mut quote = None;
     for (at, c) in text.char_indices() {
@@ -162,8 +159,8 @@ fn closing(text: &str) -> Option<usize> {
     None
 }
 
-/// Số là vị trí tính từ 1, 0 là phần tử cuối; mảng là thứ cần có, kèm chữ phải khớp và cách khớp nếu
-/// không phải là bằng đúng chữ đó.
+/// A number is a position counted from 1, 0 being the last item; an array is what must be there, with the
+/// text to match and how to match it when that is not plain equality.
 fn condition(text: &str) -> Option<Value> {
     if text == "last()" {
         return Some(0.into());
@@ -181,12 +178,12 @@ fn condition(text: &str) -> Option<Value> {
     if let Some((name, value)) = text.split_once('=') {
         return Some(json!([subject(name)?, literal(value)?]));
     }
-    // Đứng một mình thì phải là tên: `.` hay `text()` không nói phải thế nào.
+    // On its own it has to be a name: `.` or `text()` says nothing about what is required.
     let name = subject(text).filter(|name| !matches!(*name, "." | "text()"))?;
     Some(json!([name]))
 }
 
-/// Thứ được so trong một điều kiện: chính nút đó, chữ của nó, một thuộc tính hay một phần tử con.
+/// What a condition compares: the node itself, its text, an attribute or a child element.
 fn subject(text: &str) -> Option<&str> {
     let text = text.trim();
     let is_known =
@@ -194,7 +191,7 @@ fn subject(text: &str) -> Option<&str> {
     is_known.then_some(text)
 }
 
-/// Chuỗi trong một cặp nháy. XPath không có cách thoát nháy, nên nháy cùng loại nằm giữa là viết sai.
+/// A quoted string. XPath cannot escape quotes, so the same quote in the middle is an error.
 fn literal(text: &str) -> Option<&str> {
     let text = text.trim();
     let quote = text.chars().next().filter(|c| matches!(c, '\'' | '"'))?;

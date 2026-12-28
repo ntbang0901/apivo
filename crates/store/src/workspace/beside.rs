@@ -1,4 +1,4 @@
-//! Monitor đọc ghi đúng như trong file, cho việc đồng bộ.
+//! Monitors read and written exactly as in the file, for sync.
 
 use std::path::PathBuf;
 
@@ -11,11 +11,11 @@ use super::{
     raw_text::{parse_map, put_text, read_or_empty, read_seen, with_line, written_id},
 };
 
-/// Loại ghi trong nội dung của một monitor khi nó đi giữa các máy.
+/// The kind written in a monitor's content while it travels between machines.
 pub const MONITOR_KIND: &str = "monitor";
 
 impl Workspace {
-    /// Nội dung một monitor như trong file, `None` khi file hỏng.
+    /// A monitor's content as in the file, `None` when the file is broken.
     pub fn raw_monitor(&self, id: &str) -> Result<Option<Content>, StoreError> {
         let entry = self.monitor(id)?;
         if entry.problem.is_some() {
@@ -33,7 +33,7 @@ impl Workspace {
         Ok(Some(content))
     }
 
-    /// Tạo hoặc ghi đè một monitor theo đúng nội dung được đưa, giữ ID.
+    /// Creates or overwrites a monitor with exactly the given content, keeping the ID.
     pub fn put_raw_monitor(&mut self, id: &str, content: &Content) -> Result<PathBuf, StoreError> {
         let mut map = Map::from_iter([("id".to_owned(), Value::String(id.to_owned()))]);
         let mut rest = content.clone();
@@ -66,8 +66,8 @@ impl Workspace {
         Ok(path)
     }
 
-    /// File monitor viết tay không có ID thì ghi ID đang dùng vào, kẻo đổi tên file là thành monitor
-    /// khác ở máy kia.
+    /// A hand-written monitor file without an ID gets the ID in use written in, or renaming the
+    /// file would make it another monitor on the other machine.
     pub(super) fn write_missing_monitor_ids(&mut self) -> Result<usize, StoreError> {
         let mut written = 0;
         for entry in self.monitors().to_vec() {

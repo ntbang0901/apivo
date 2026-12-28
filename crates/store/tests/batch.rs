@@ -1,4 +1,4 @@
-//! Ghi nhiều phần tử như một việc.
+//! Writing several items as one operation.
 
 mod support;
 
@@ -15,7 +15,7 @@ fn save(workspace: &Workspace, id: &str, name: &str) -> Save {
     }
 }
 
-/// Mọi file và nội dung của chúng.
+/// Every file and its content.
 fn snapshot(workspace: &Workspace) -> Vec<(String, String)> {
     let mut files = vec![];
     let mut waiting = vec![workspace.root().to_owned()];
@@ -37,27 +37,29 @@ fn snapshot(workspace: &Workspace) -> Vec<(String, String)> {
 fn a_parent_and_its_children_change_together() {
     let mut shop = Shop::new();
     let root = shop.collection().to_owned();
-    let outer = shop.add(folder("Cũ"));
+    let outer = shop.add(folder("Old"));
     let place = shop.at(&outer, 0);
-    let inner = shop.workspace.add(request("Gửi cũ"), &place).unwrap();
+    let inner = shop.workspace.add(request("Old send"), &place).unwrap();
     let saves = vec![
-        save(&shop.workspace, &root, "Kho mới"),
-        save(&shop.workspace, &outer, "Mới"),
-        save(&shop.workspace, &inner, "Gửi mới"),
+        save(&shop.workspace, &root, "New shop"),
+        save(&shop.workspace, &outer, "New"),
+        save(&shop.workspace, &inner, "New send"),
         save(&shop.workspace, GLOBALS, "globals"),
     ];
     let revisions = shop.workspace.save_all(saves).unwrap();
     assert_eq!(revisions.len(), 4);
     let entry = shop.workspace.get(&inner).unwrap();
-    assert_eq!(entry.doc.name(), "Gửi mới");
+    assert_eq!(entry.doc.name(), "New send");
     assert_eq!(entry.revision, revisions[2]);
     assert!(
-        entry.path.ends_with("collections/kho-moi/moi/gui-moi.yaml"),
+        entry
+            .path
+            .ends_with("collections/new-shop/new/new-send.yaml"),
         "{}",
         entry.path.display()
     );
     let reopened = Workspace::open(shop.workspace.root()).unwrap();
-    assert_eq!(reopened.get(&outer).unwrap().doc.name(), "Mới");
+    assert_eq!(reopened.get(&outer).unwrap().doc.name(), "New");
 }
 
 #[test]
@@ -70,7 +72,7 @@ fn one_stale_item_keeps_every_file_as_it_was() {
         save(&shop.workspace, &second, "B2"),
     ];
     let path = shop.workspace.get(&second).unwrap().path.clone();
-    let text = support::text_of(&path).replace("name: B", "name: Khác");
+    let text = support::text_of(&path).replace("name: B", "name: Other");
     std::fs::write(&path, text).unwrap();
     let before = snapshot(&shop.workspace);
     let error = shop.workspace.save_all(saves).unwrap_err();
@@ -87,10 +89,10 @@ fn a_failure_half_way_puts_everything_back() {
     let id = shop.add(request("A"));
     let before = snapshot(&shop.workspace);
     let saves = vec![
-        save(&shop.workspace, &id, "Tên khác"),
-        save(&shop.workspace, &root, "Kho khác"),
+        save(&shop.workspace, &id, "Another name"),
+        save(&shop.workspace, &root, "Another shop"),
     ];
-    // Ghi được các file bên trong nhưng không đổi được tên thư mục của collection.
+    // The files inside can be written but the collection's folder cannot be renamed.
     let collections = shop.workspace.root().join("collections");
     fs::set_permissions(&collections, fs::Permissions::from_mode(0o555)).unwrap();
     let result = shop.workspace.save_all(saves);

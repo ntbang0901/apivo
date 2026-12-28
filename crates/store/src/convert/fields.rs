@@ -11,7 +11,7 @@ pub(super) fn describe(text: &str) -> Option<Value> {
     (!text.is_empty()).then(|| text.into())
 }
 
-/// Mô tả trong file Postman là chữ, hoặc `{"content": …, "type": "text/markdown"}`.
+/// A description in the collection file is text, or `{"content": …, "type": "text/markdown"}`.
 pub(super) fn description(value: Option<&Value>) -> String {
     match value {
         Some(Value::String(text)) => text.clone(),
@@ -66,8 +66,8 @@ pub(super) fn field(param: &Param) -> Field {
     }
 }
 
-/// Header của cấp cha đứng trước. Cấp con ghi header trùng tên thì header của cha bị bỏ, kể cả khi
-/// dòng của cấp con đang tắt: đó là cách người dùng tắt một header được kế thừa.
+/// The parent's headers come first. When a child sets a header of the same name, the parent's is
+/// dropped, even if the child's row is disabled: that is how a user turns an inherited header off.
 pub(super) fn own_headers_over(inherited: &[Field], own: &[Field]) -> Vec<Field> {
     let replaced = |name: &str| {
         own.iter()

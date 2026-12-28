@@ -13,7 +13,7 @@ fn workspace() -> tempfile::TempDir {
     put(
         dir.path(),
         "s1post.yaml",
-        "s1post: 1\nid: w\nname: Kho\nenvironment: e1\n",
+        "s1post: 1\nid: w\nname: Depot\nenvironment: e1\n",
     );
     put(
         dir.path(),
@@ -36,7 +36,7 @@ fn a_healthy_workspace_has_nothing_to_report() {
     put(
         dir.path(),
         "collections/a/b.yaml",
-        "kind: request\nid: r1\nname: B\nurl: u\nx-ghi-chu: của tôi\n",
+        "kind: request\nid: r1\nname: B\nurl: u\nx-note: mine\n",
     );
     assert_eq!(lint(dir.path(), Some(&[])), []);
 }
@@ -47,30 +47,34 @@ fn broken_files_say_where_and_why() {
     let root = dir.path();
     put(
         root,
-        "collections/a/sai.yaml",
+        "collections/a/wrong.yaml",
         "kind: request\nname: x\nurl: {{host}}\n",
     );
     put(
         root,
-        "collections/a/ghep.yaml",
+        "collections/a/merge.yaml",
         "kind: request\n<<<<<<< HEAD\nname: x\n=======\nname: y\n>>>>>>> b\n",
     );
-    put(root, "environments/moi.yaml", "name: [\n");
+    put(root, "environments/fresh.yaml", "name: [\n");
     let found = lint(root, None);
     assert_eq!(
         told(&found),
         [
             (
-                "collections/a/ghep.yaml",
+                "collections/a/merge.yaml",
                 FindingCode::ConflictMarkers,
                 Some(2)
             ),
-            ("collections/a/sai.yaml", FindingCode::Broken, Some(3)),
-            ("environments/moi.yaml", FindingCode::Broken, found[2].line),
+            ("collections/a/wrong.yaml", FindingCode::Broken, Some(3)),
+            (
+                "environments/fresh.yaml",
+                FindingCode::Broken,
+                found[2].line
+            ),
         ]
     );
     assert!(
-        found[1].message.contains("dấu nháy"),
+        found[1].message.contains("must be quoted"),
         "{}",
         found[1].message
     );
@@ -88,7 +92,7 @@ fn copied_ids_and_unknown_keys_are_fixed_without_losing_anything() {
     put(
         root,
         "collections/a/c.yaml",
-        "# ghi chú giữ lại\nkind: request\nid: r1\nname: C\nheader:\n- name: a\n  value: b\nurl: u\n",
+        "# kept comment\nkind: request\nid: r1\nname: C\nheader:\n- name: a\n  value: b\nurl: u\n",
     );
     let found = lint(root, None);
     assert_eq!(
@@ -103,7 +107,7 @@ fn copied_ids_and_unknown_keys_are_fixed_without_losing_anything() {
     }
     assert_eq!(lint(root, None), []);
     let text = fs::read_to_string(root.join("collections/a/c.yaml")).unwrap();
-    assert!(text.starts_with("# ghi chú giữ lại\n"), "{text}");
+    assert!(text.starts_with("# kept comment\n"), "{text}");
     assert!(
         text.contains("url: u") && !text.contains("value: b"),
         "{text}"
@@ -127,7 +131,7 @@ fn problems_point_at_their_own_line_and_not_at_text_that_looks_alike() {
     put(
         root,
         "environments/e.yaml",
-        "name: khoa\nid: e1\nvariables:\n- name: host\n  value: khoa.test\n- name: khoa\n- name: khoa\n- name: 'pw'\n  secret: true\n  value: lo\n",
+        "name: key\nid: e1\nvariables:\n- name: host\n  value: key.test\n- name: key\n- name: key\n- name: 'pw'\n  secret: true\n  value: leak\n",
     );
     assert_eq!(
         told(&lint(root, None)),
@@ -151,19 +155,19 @@ fn references_to_things_that_are_gone() {
     put(
         root,
         "collections/a/b.yaml",
-        "kind: request\nid: r1\nname: B\nlink:\n  to: mat-roi\n  own: []\nurl: \"{{$response('Đăng nhập')}}\"\nbody:\n  type: file\n  file: du-lieu.csv\nheaders:\n- name: k\n  value: \"{{vault:Khóa}}\"\n",
+        "kind: request\nid: r1\nname: B\nlink:\n  to: gone\n  own: []\nurl: \"{{$response('Đăng nhập')}}\"\nbody:\n  type: file\n  file: data.csv\nheaders:\n- name: k\n  value: \"{{vault:Khóa}}\"\n",
     );
     put(
         root,
         "environments/e.yaml",
-        "name: E\nid: e1\nextends: khong-con\n",
+        "name: E\nid: e1\nextends: missing\n",
     );
     put(
         root,
         "environments/f.yaml",
-        "name: F\nid: e2\nvariables:\n- name: a\n- name: a\n- name: mk\n  secret: true\n  value: lo\n",
+        "name: F\nid: e2\nvariables:\n- name: a\n- name: a\n- name: pw\n  secret: true\n  value: leak\n",
     );
-    let found = lint(root, Some(&["khác".to_owned()]));
+    let found = lint(root, Some(&["other".to_owned()]));
     let codes: Vec<(&str, FindingCode)> = found
         .iter()
         .map(|one| (one.path.as_str(), one.code))
@@ -179,13 +183,13 @@ fn references_to_things_that_are_gone() {
     assert!(codes.contains(&("environments/e.yaml", FindingCode::MissingReference)));
     assert!(codes.contains(&("environments/f.yaml", FindingCode::DuplicateVariable)));
     assert!(codes.contains(&("environments/f.yaml", FindingCode::SecretInFile)));
-    assert!(found.iter().all(|one| !one.message.contains("lo\n")));
-    // Có đủ thứ được nhắc tới thì không còn gì.
-    put(root, "du-lieu.csv", "a\n");
+    assert!(found.iter().all(|one| !one.message.contains("leak\n")));
+    // Once everything mentioned exists, nothing is left.
+    put(root, "data.csv", "a\n");
     put(
         root,
         "collections/a/login.yaml",
-        "kind: request\nid: mat-roi\nname: Đăng nhập\n",
+        "kind: request\nid: gone\nname: Đăng nhập\n",
     );
     let found = lint(root, Some(&["Khóa".to_owned()]));
     assert!(
@@ -200,31 +204,31 @@ fn a_websocket_file_is_checked_but_is_not_a_request() {
     let root = dir.path();
     put(
         root,
-        "collections/a/gia.yaml",
-        "kind: websocket\nid: w1\nname: Giá\nurl: \"wss://x/{{$response('Giá')}}\"\nheader: 1\nauth:\n  type: loginRequest\n  request: mat-roi\n",
+        "collections/a/price.yaml",
+        "kind: websocket\nid: w1\nname: Prices\nurl: \"wss://x/{{$response('Prices')}}\"\nheader: 1\nauth:\n  type: loginRequest\n  request: gone\n",
     );
     put(
         root,
-        "collections/a/theo.yaml",
-        "kind: request\nid: r1\nname: Theo\nlink:\n  to: w1\n  own: []\n",
+        "collections/a/track.yaml",
+        "kind: request\nid: r1\nname: Follow\nlink:\n  to: w1\n  own: []\n",
     );
     let found = lint(root, None);
     assert_eq!(
         told(&found),
         [
             (
-                "collections/a/gia.yaml",
+                "collections/a/price.yaml",
                 FindingCode::MissingReference,
                 Some(4)
             ),
-            ("collections/a/gia.yaml", FindingCode::UnknownKey, Some(5)),
+            ("collections/a/price.yaml", FindingCode::UnknownKey, Some(5)),
             (
-                "collections/a/gia.yaml",
+                "collections/a/price.yaml",
                 FindingCode::MissingReference,
                 Some(8)
             ),
             (
-                "collections/a/theo.yaml",
+                "collections/a/track.yaml",
                 FindingCode::MissingReference,
                 Some(5)
             ),
@@ -237,31 +241,31 @@ fn a_websocket_file_is_checked_but_is_not_a_request() {
 fn a_check_against_an_example_that_is_gone_is_pointed_at() {
     let dir = workspace();
     let root = dir.path();
-    let rows = "checks:\n- check: example\n  path: Được\n- check: example\n  path: Mất rồi\n- check: json\n  path: $.a\n  is: exists\n";
-    let examples = "examples:\n- id: v\n  name: Được\n  response:\n    status: 200\n";
-    let head = "kind: request\nid: r1\nname: Mất rồi\nurl: u\n";
+    let rows = "checks:\n- check: example\n  path: Found\n- check: example\n  path: Lost\n- check: json\n  path: $.a\n  is: exists\n";
+    let examples = "examples:\n- id: v\n  name: Found\n  response:\n    status: 200\n";
+    let head = "kind: request\nid: r1\nname: Lost\nurl: u\n";
     put(
         root,
-        "collections/a/xem.yaml",
+        "collections/a/view.yaml",
         &format!("{head}{rows}{examples}"),
     );
-    // Ví dụ của request theo bản gốc có thể nằm ở bản gốc.
+    // The examples of a request following an original may be on the original.
     put(
         root,
-        "collections/a/theo.yaml",
-        &format!("kind: request\nid: r2\nname: Theo\nlink:\n  to: r1\n  own: [scripts]\n{rows}"),
+        "collections/a/track.yaml",
+        &format!("kind: request\nid: r2\nname: Follow\nlink:\n  to: r1\n  own: [scripts]\n{rows}"),
     );
     let found = lint(root, None);
     assert_eq!(
         told(&found),
         [(
-            "collections/a/xem.yaml",
+            "collections/a/view.yaml",
             FindingCode::MissingReference,
             Some(9)
         )],
         "{found:#?}"
     );
-    assert!(found[0].message.contains("Mất rồi"), "{found:#?}");
+    assert!(found[0].message.contains("Lost"), "{found:#?}");
 }
 
 #[test]
@@ -275,17 +279,17 @@ fn names_other_systems_cannot_use_and_copies_made_by_sync_tools() {
     );
     put(
         root,
-        "collections/a/don.yaml",
-        "kind: request\nid: r2\nname: Đơn\n",
+        "collections/a/order.yaml",
+        "kind: request\nid: r2\nname: Order\n",
     );
     put(
         root,
-        "collections/a/don 2.yaml",
-        "kind: request\nid: r3\nname: Đơn\n",
+        "collections/a/order 2.yaml",
+        "kind: request\nid: r3\nname: Order\n",
     );
     put(
         root,
-        "environments/thu (An's conflicted copy).yaml",
+        "environments/test (An's conflicted copy).yaml",
         "name: T\n",
     );
     let found = lint(root, None);
@@ -293,9 +297,9 @@ fn names_other_systems_cannot_use_and_copies_made_by_sync_tools() {
         told(&found),
         [
             ("collections/a/con.yaml", FindingCode::BadFileName, None),
-            ("collections/a/don 2.yaml", FindingCode::SyncCopy, None),
+            ("collections/a/order 2.yaml", FindingCode::SyncCopy, None),
             (
-                "environments/thu (An's conflicted copy).yaml",
+                "environments/test (An's conflicted copy).yaml",
                 FindingCode::SyncCopy,
                 None
             ),
@@ -315,7 +319,7 @@ fn names_other_systems_cannot_use_and_copies_made_by_sync_tools() {
 fn a_copied_id_is_blamed_on_the_file_with_the_longer_name() {
     let dir = workspace();
     let root = dir.path();
-    for name in ["them 2", "them"] {
+    for name in ["more 2", "more"] {
         put(
             root,
             &format!("collections/a/{name}.yaml"),
@@ -327,14 +331,14 @@ fn a_copied_id_is_blamed_on_the_file_with_the_longer_name() {
         .filter(|one| one.code == FindingCode::DuplicateId)
         .map(|one| one.path)
         .collect();
-    assert_eq!(fixable, ["collections/a/them 2.yaml"]);
-    // Cây đọc lên phải giao ID cho đúng file mà chỗ soát coi là bản gốc.
+    assert_eq!(fixable, ["collections/a/more 2.yaml"]);
+    // The loaded tree has to give the ID to the very file the checker treats as the original.
     let mut workspace = Workspace::open(root).unwrap();
-    assert!(workspace.get("r1").unwrap().path.ends_with("a/them.yaml"));
-    // Hết trùng thì file còn lại lấy lại ID ghi trong nó ngay, không đợi mở lại.
-    fs::remove_file(root.join("collections/a/them.yaml")).unwrap();
+    assert!(workspace.get("r1").unwrap().path.ends_with("a/more.yaml"));
+    // Once the duplicate is gone, the other file takes back its own ID at once, without reopening.
+    fs::remove_file(root.join("collections/a/more.yaml")).unwrap();
     workspace.reload().unwrap();
-    assert!(workspace.get("r1").unwrap().path.ends_with("a/them 2.yaml"));
+    assert!(workspace.get("r1").unwrap().path.ends_with("a/more 2.yaml"));
 }
 
 #[test]
@@ -344,22 +348,22 @@ fn a_mock_is_checked_like_any_other_file() {
     put(
         root,
         "collections/a/b.yaml",
-        "kind: request\nid: r1\nname: B\nexamples:\n- id: x1\n  name: Có\n",
+        "kind: request\nid: r1\nname: B\nexamples:\n- id: x1\n  name: Yes\n",
     );
-    put(root, "environments/thu.yaml", "id: e1\nname: Thử\n");
+    put(root, "environments/test.yaml", "id: e1\nname: Test\n");
     put(
         root,
-        "mocks/tot/mock.yaml",
-        "kind: mock\nid: m1\nname: Tốt\ncollection: c1\nenvironment: e1\nport: 4500\nscenarios:\n- name: a\n  pins:\n    r1: x1\n",
+        "mocks/good/mock.yaml",
+        "kind: mock\nid: m1\nname: Good\ncollection: c1\nenvironment: e1\nport: 4500\nscenarios:\n- name: a\n  pins:\n    r1: x1\n",
     );
     assert_eq!(lint(root, None), []);
     put(
         root,
-        "mocks/hong/mock.yaml",
-        "kind: mock\nid: m2\nname: Hỏng\ncollection: mat\nenvironment: c1\nport: 4500\nsai: 1\naddress:\n  environment: di\n  name: baseUrl\nscenarios:\n- name: a\n  pins:\n    r1: x9\n    r9: x1\n",
+        "mocks/bad/mock.yaml",
+        "kind: mock\nid: m2\nname: Bad\ncollection: gone\nenvironment: c1\nport: 4500\nwrong: 1\naddress:\n  environment: away\n  name: baseUrl\nscenarios:\n- name: a\n  pins:\n    r1: x9\n    r9: x1\n",
     );
     let found = lint(root, None);
-    let at = "mocks/hong/mock.yaml";
+    let at = "mocks/bad/mock.yaml";
     assert_eq!(
         told(&found),
         [
@@ -377,35 +381,35 @@ fn a_mock_is_checked_like_any_other_file() {
 fn a_dataset_is_checked_like_any_other_file() {
     let dir = workspace();
     let root = dir.path();
-    put(root, "datasets/files/khach.csv", "ma,ten\n1,An\n");
-    // File dữ liệu dạng YAML không phải là một phần tử.
-    put(root, "datasets/files/ghi-chu.yaml", "- 1\n");
+    put(root, "datasets/files/customers.csv", "id,name\n1,An\n");
+    // A YAML data file is not an item.
+    put(root, "datasets/files/notes.yaml", "- 1\n");
     put(
         root,
-        "datasets/khach.yaml",
-        "kind: dataset\nid: d1\nname: Khách\nsources:\n- id: s1\n  name: khach\n  path: datasets/files/khach.csv\nviews:\n- id: v1\n  name: tất cả\n  query: SELECT * FROM khach\n",
+        "datasets/customers.yaml",
+        "kind: dataset\nid: d1\nname: Customers\nsources:\n- id: s1\n  name: users\n  path: datasets/files/customers.csv\nviews:\n- id: v1\n  name: all\n  query: SELECT * FROM users\n",
     );
     put(
         root,
         "collections/a/collection.yaml",
-        "kind: collection\nid: c1\nname: A\nruns:\n- name: Đêm\n  rows:\n    dataset: d1\n    view: v1\n",
+        "kind: collection\nid: c1\nname: A\nruns:\n- name: Nightly\n  rows:\n    dataset: d1\n    view: v1\n",
     );
     assert_eq!(lint(root, Some(&[])), []);
 
     put(
         root,
-        "datasets/hong.yaml",
-        "kind: dataset\nid: d2\nname: Hỏng\nsai: 1\nsources:\n- id: s1\n  name: khach\n  path: datasets/files/mat.csv\nviews:\n- id: v1\n  name: tất cả\n  query: SELECT 1\n  source: di\n",
+        "datasets/bad.yaml",
+        "kind: dataset\nid: d2\nname: Bad\nwrong: 1\nsources:\n- id: s1\n  name: users\n  path: datasets/files/gone.csv\nviews:\n- id: v1\n  name: all\n  query: SELECT 1\n  source: away\n",
     );
     put(
         root,
-        "datasets/trung.yaml",
-        "kind: dataset\nid: d3\nname: Trùng\nsources:\n- id: s1\n  name: khach\n- id: s2\n  name: Khach\n",
+        "datasets/twice.yaml",
+        "kind: dataset\nid: d3\nname: Twice\nsources:\n- id: s1\n  name: users\n- id: s2\n  name: Users\n",
     );
     put(
         root,
         "collections/a/collection.yaml",
-        "kind: collection\nid: c1\nname: A\nruns:\n- name: Đêm\n  rows:\n    dataset: d9\n    view: v1\n",
+        "kind: collection\nid: c1\nname: A\nruns:\n- name: Nightly\n  rows:\n    dataset: d9\n    view: v1\n",
     );
     let found = lint(root, None);
     assert_eq!(
@@ -416,14 +420,10 @@ fn a_dataset_is_checked_like_any_other_file() {
                 FindingCode::MissingReference,
                 Some(7)
             ),
-            ("datasets/hong.yaml", FindingCode::UnknownKey, Some(4)),
-            ("datasets/hong.yaml", FindingCode::MissingReference, Some(8)),
-            (
-                "datasets/hong.yaml",
-                FindingCode::MissingReference,
-                Some(13)
-            ),
-            ("datasets/trung.yaml", FindingCode::Broken, None),
+            ("datasets/bad.yaml", FindingCode::UnknownKey, Some(4)),
+            ("datasets/bad.yaml", FindingCode::MissingReference, Some(8)),
+            ("datasets/bad.yaml", FindingCode::MissingReference, Some(13)),
+            ("datasets/twice.yaml", FindingCode::Broken, None),
         ]
     );
 }
@@ -448,17 +448,17 @@ fn a_grpc_definition_pointing_at_lost_files_is_told() {
     put(
         root,
         "collections/a/collection.yaml",
-        "id: a\nname: A\ngrpc:\n  definition:\n    files:\n    - proto\n    - proto/mat.proto\n",
+        "id: a\nname: A\ngrpc:\n  definition:\n    files:\n    - proto\n    - proto/gone.proto\n",
     );
     put(
         root,
-        "collections/a/nhom/folder.yaml",
-        "id: f\nname: Nhóm\ngrpc:\n  definition:\n    reflection: true\n    files:\n    - proto/khong-dung.proto\n",
+        "collections/a/group/folder.yaml",
+        "id: f\nname: Group\ngrpc:\n  definition:\n    reflection: true\n    files:\n    - proto/unused.proto\n",
     );
     put(
         root,
-        "collections/a/don.yaml",
-        "kind: grpc\nid: g1\nname: Đơn\nurl: localhost:1\nheader: 1\ndefinition:\n  files:\n  - proto/shop.proto\n  - https://a.test/x.proto\n  - \"{{noi}}/y.proto\"\n  importPaths:\n  - vendor\nauth:\n  type: loginRequest\n  request: mat-roi\n",
+        "collections/a/order.yaml",
+        "kind: grpc\nid: g1\nname: Order\nurl: localhost:1\nheader: 1\ndefinition:\n  files:\n  - proto/shop.proto\n  - https://a.test/x.proto\n  - \"{{where}}/y.proto\"\n  importPaths:\n  - vendor\nauth:\n  type: loginRequest\n  request: gone\n",
     );
     let found = lint(root, None);
     assert_eq!(
@@ -469,14 +469,14 @@ fn a_grpc_definition_pointing_at_lost_files_is_told() {
                 FindingCode::MissingReference,
                 Some(7)
             ),
-            ("collections/a/don.yaml", FindingCode::UnknownKey, Some(5)),
+            ("collections/a/order.yaml", FindingCode::UnknownKey, Some(5)),
             (
-                "collections/a/don.yaml",
+                "collections/a/order.yaml",
                 FindingCode::MissingReference,
                 Some(12)
             ),
             (
-                "collections/a/don.yaml",
+                "collections/a/order.yaml",
                 FindingCode::MissingReference,
                 Some(15)
             ),

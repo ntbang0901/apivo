@@ -1,7 +1,7 @@
-//! Một phần tử đúng như chữ trong file, cho việc đồng bộ giữa các máy.
+//! An item exactly as written in its file, for syncing between machines.
 //!
-//! Không đi qua `Doc`: bản app mới ghi thêm một trường mặc định không được làm cả workspace trông
-//! như vừa bị sửa, và khóa lạ phải đi được sang máy khác.
+//! Does not go through `Doc`: a newer app writing one more default field must not make the whole
+//! workspace look edited, and unknown keys have to travel to other machines.
 
 use std::{
     fs,
@@ -22,19 +22,19 @@ use super::{
 };
 use crate::{Doc, Kind, tree::may_be_path_id};
 
-/// Một file phần tử: loại đứng đầu, không có `id`, `order` và giá trị bí mật.
+/// An item file: kind first, without `id`, `order` or secret values.
 pub type Content = Map<String, Value>;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Raw {
-    /// `None` khi file không ghi ID, hoặc ghi ID đã có ở file khác.
+    /// `None` when the file records no ID, or one another file already has.
     pub id: Option<String>,
-    /// Loại của phần tử, suy từ chỗ đặt khi file không ghi.
+    /// The item's kind, inferred from where it sits when the file does not say.
     pub place: Kind,
     pub parent: Option<String>,
     pub order: i64,
     pub path: PathBuf,
-    /// Trống khi file không đọc được.
+    /// Empty when the file cannot be read.
     pub content: Option<Content>,
 }
 
@@ -50,7 +50,7 @@ impl Workspace {
             None
         } else {
             let map = parse_map(&bytes).unwrap_or_else(|| {
-                // Folder không có file mô tả vẫn mang tên của thư mục.
+                // A folder without a description file still takes the directory's name.
                 Map::from_iter([("name".to_owned(), entry.doc.name().into())])
             });
             let mut content = normalized(entry.kind, map);
@@ -72,9 +72,9 @@ impl Workspace {
         })
     }
 
-    /// Tạo, ghi đè hoặc chuyển chỗ một phần tử theo đúng nội dung và thứ tự được đưa. Khác `save` ở
-    /// chỗ cho đổi loại và không tự đánh số lại ai. `content` trống là chỉ chuyển chỗ, giữ nguyên
-    /// chữ trong file kể cả khi file hỏng.
+    /// Creates, overwrites or moves an item with exactly the given content and order. Unlike
+    /// `save`, it allows the kind to change and does not renumber anything. Empty `content` only
+    /// moves, keeping the text in the file even when it is broken.
     pub fn put_raw(
         &mut self,
         id: &str,
@@ -187,7 +187,7 @@ impl Workspace {
         } else {
             entry.path.clone()
         };
-        // Code ghi trước `mock.yaml`, để dừng giữa chừng không mất code.
+        // Write the code before `mock.yaml`, so stopping halfway loses no code.
         if let Some(files) = files
             && kind == Kind::Mock
         {
@@ -197,7 +197,8 @@ impl Workspace {
         let old = String::from_utf8_lossy(&old);
         let current = parse_map(old.as_bytes()).map(|map| normalized(kind, map));
         let text = match content {
-            // Chỉ đổi chỗ thì sửa đúng dòng thứ tự, giữ chú thích và cách trình bày.
+            // When only the position changes, edit just the order line, keeping comments and
+            // layout.
             Some(content) if entry.problem.is_none() && current.as_ref() == Some(content) => {
                 with_line(&old, "order", &order.to_string())
                     .map_or_else(|| compose(&entry.id, order, content, Some(&old)), Ok)?
@@ -219,8 +220,8 @@ impl Workspace {
         Ok(path)
     }
 
-    /// Đọc lại đúng một file vừa ghi. Đọc cả workspace sau mỗi phần tử nhận về thì tải một
-    /// workspace lớn mất hàng phút.
+    /// Reads back just the file written. Reading the whole workspace after each received item would
+    /// make downloading a large workspace take minutes.
     fn refresh(
         &mut self,
         old: &Entry,
@@ -249,10 +250,10 @@ impl Workspace {
         Ok(())
     }
 
-    /// File chưa ghi ID, hoặc ghi ID trùng với file khác, thì ghi ID đang dùng vào, để đổi tên file
-    /// không biến nó thành một phần tử khác. Trả về số file đã ghi.
+    /// A file without an ID, or with one another file has, gets the ID in use written in, so
+    /// renaming it does not make it a different item. Returns the number of files written.
     pub fn write_missing_ids(&mut self) -> Result<usize, StoreError> {
-        // ID suy từ đường dẫn chỉ có khi file không tự khai được ID của mình.
+        // An ID derived from the path only appears when the file cannot state its own.
         let suspects: Vec<Entry> = (self.entries.values())
             .filter(|entry| entry.id != GLOBALS && entry.problem.is_none())
             .filter(|entry| may_be_path_id(&entry.id))
@@ -266,7 +267,7 @@ impl Workspace {
                 continue;
             }
             let text = if bytes.is_empty() {
-                // Mock không có file mô tả thì chỉ là một thư mục lạ.
+                // A mock without a description file is just an unknown folder.
                 if !entry.kind.is_group() {
                     continue;
                 }
@@ -296,7 +297,7 @@ impl Workspace {
     }
 }
 
-/// Tách phần ghi vào file mô tả khỏi những file đi kèm của mock.
+/// Separates what goes into the description file from a mock's accompanying files.
 fn split(kind: Kind, content: &Content) -> (Content, Option<Value>) {
     let mut yaml = content.clone();
     let files = (kind == Kind::Mock)
@@ -305,7 +306,7 @@ fn split(kind: Kind, content: &Content) -> (Content, Option<Value>) {
     (yaml, files)
 }
 
-/// Nội dung mà [`Workspace::raw`] đọc được sau khi `doc` được ghi xuống file.
+/// What [`Workspace::raw`] would read after `doc` is written to file.
 pub fn content_of(doc: &Doc) -> Result<Content, StoreError> {
     let text = disk::encode("x", 0, doc)?;
     let map = parse_map(text.as_bytes()).unwrap_or_default();
@@ -319,15 +320,15 @@ pub fn content_of(doc: &Doc) -> Result<Content, StoreError> {
     Ok(content)
 }
 
-/// Nội dung dạng YAML như người dùng đọc trong file, không có dòng loại.
+/// Content as YAML, as the user reads it in the file, without the kind line.
 pub fn content_yaml(content: &Content) -> Result<String, StoreError> {
     let mut rest = content.clone();
     rest.shift_remove("kind");
     disk::to_yaml(&rest)
 }
 
-/// Đọc chữ người dùng sửa từ [`content_yaml`]. Phần tử của app được kiểm như khi đọc file, mà
-/// khóa lạ vẫn giữ.
+/// Reads the text the user edited from [`content_yaml`]. The app's items are checked as when
+/// reading a file, while unknown keys are kept.
 pub fn content_from_yaml(kind: &str, text: &str) -> Result<Content, StoreError> {
     let refused = |problem: Problem| {
         // Most messages name their place already. The rest only carry the line beside them.
@@ -350,7 +351,7 @@ pub fn content_from_yaml(kind: &str, text: &str) -> Result<Content, StoreError> 
     Ok(content)
 }
 
-/// Đợi những file này nằm thật trên đĩa.
+/// Waits until these files are really on disk.
 pub fn settle_files(paths: &[PathBuf]) -> Result<(), StoreError> {
     for path in paths {
         let Ok(file) = fs::File::open(path) else {
@@ -358,7 +359,7 @@ pub fn settle_files(paths: &[PathBuf]) -> Result<(), StoreError> {
         };
         rustix::fs::fsync(&file).map_err(|error| disk::at(path)(error.into()))?;
     }
-    // Trên macOS chỉ `sync_all` mới ép ổ đĩa ghi thật, và một lần là đủ cho mọi file.
+    // On macOS only `sync_all` forces the drive to really write, and once is enough for every file.
     match paths.iter().rev().find(|path| path.exists()) {
         Some(last) => disk::flush(last),
         None => Ok(()),

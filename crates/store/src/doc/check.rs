@@ -4,18 +4,18 @@ use ts_rs::TS;
 
 use crate::compact;
 
-/// Một dòng của bảng kiểm tra: xem gì, so thế nào, mong đợi gì.
+/// One row of the check table: what to look at, how to compare, what to expect.
 ///
-/// `check` và `is` là chữ chứ không phải enum, nên dòng do bản app mới hơn ghi vẫn đọc được và được
-/// giữ nguyên.
+/// `check` and `is` are text rather than enums, so a row written by a newer app can still be read
+/// and is kept.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
 #[serde(default)]
 pub struct CheckDoc {
     /// `status`, `time`, `size`, `header`, `cookie`, `body`, `json`, `xpath`, `css`, `schema`
-    /// hoặc `example`.
+    /// or `example`.
     #[serde(deserialize_with = "super::text")]
     pub check: String,
-    /// Tên header hay cookie, JSONPath, XPath, bộ chọn CSS, hoặc tên ví dụ.
+    /// Header or cookie name, JSONPath, XPath, CSS selector, or example name.
     #[serde(
         deserialize_with = "super::text",
         skip_serializing_if = "compact::blank"
@@ -27,10 +27,10 @@ pub struct CheckDoc {
         skip_serializing_if = "compact::blank"
     )]
     pub op: String,
-    /// Giá trị mong đợi, nhận `{{biến}}`. Khoảng viết `200..299`.
+    /// Expected value, accepts `{{variable}}`. A range is written `200..299`.
     #[serde(skip_serializing_if = "compact::none")]
     pub value: Option<Value>,
-    /// Tên test do người dùng đặt. Trống thì app tự đặt.
+    /// Test name set by the user. Empty lets the app name it.
     #[serde(
         deserialize_with = "super::text",
         skip_serializing_if = "compact::blank"
@@ -57,8 +57,8 @@ impl Default for CheckDoc {
     }
 }
 
-/// Dòng kiểm tra không có tên riêng: hai dòng là một khi xem cùng một chỗ theo cùng một cách. Trả về
-/// `None` khi `row` không phải dòng kiểm tra.
+/// A check row has no name of its own: two rows are the same when they look at the same place the
+/// same way. Returns `None` when `row` is not a check row.
 pub(crate) fn same_check(row: &Map<String, Value>) -> Option<String> {
     row.contains_key("check").then(|| {
         let part = |key| row.get(key).and_then(Value::as_str).unwrap_or_default();
@@ -77,7 +77,7 @@ impl CheckDoc {
         }
     }
 
-    /// Giá trị mong đợi dưới dạng chữ, kể cả khi file ghi số hay `true`.
+    /// The expected value as text, even when the file holds a number or `true`.
     pub fn expected(&self) -> String {
         match &self.value {
             None | Some(Value::Null) => String::new(),

@@ -5,7 +5,7 @@ use ts_rs::TS;
 use super::{AuthDoc, CheckDoc, Field, GroupGrpc, RunConfig, Scripts, SendSettings, VariableDoc};
 use crate::compact;
 
-/// Phần của collection không nằm trong các file con.
+/// The part of a collection that is not in its child files.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", default)]
 pub struct CollectionDoc {
@@ -16,32 +16,33 @@ pub struct CollectionDoc {
     pub description: String,
     #[serde(skip_serializing_if = "compact::no_items")]
     pub tags: Vec<String>,
-    /// Trạng thái vòng đời do người dùng tự đặt, ví dụ "Đang làm".
+    /// Lifecycle state set by the user, for example "In progress".
     #[serde(skip_serializing_if = "compact::blank")]
     pub status: String,
-    /// Mọi request bên trong đều gửi các header này, trừ khi request tự ghi header trùng tên.
+    /// Every request inside sends these headers, unless it sets a header of the same name itself.
     #[serde(skip_serializing_if = "compact::no_items")]
     pub headers: Vec<Field>,
     #[serde(skip_serializing_if = "compact::none")]
     pub auth: Option<AuthDoc>,
     #[serde(skip_serializing_if = "compact::is_default")]
     pub scripts: Scripts,
-    /// Áp cho mọi request bên trong.
+    /// Applies to every request inside.
     #[serde(skip_serializing_if = "compact::no_items")]
     pub checks: Vec<CheckDoc>,
     #[serde(skip_serializing_if = "compact::no_items")]
     pub variables: Vec<VariableDoc>,
     #[serde(skip_serializing_if = "compact::is_default")]
     pub settings: SendSettings,
-    /// ID các environment nên dùng với collection này. Cái đầu tiên tự bật khi mở collection.
+    /// IDs of the environments to use with this collection. The first is turned on when the
+    /// collection opens.
     #[serde(skip_serializing_if = "compact::no_items")]
     pub environments: Vec<String>,
-    /// Các cách chạy đã đặt tên, để cả đội và dòng lệnh dùng lại.
+    /// Named run setups, reused by the team and the command line.
     #[serde(skip_serializing_if = "compact::no_items")]
     pub runs: Vec<RunConfig>,
     #[serde(skip_serializing_if = "compact::is_default")]
     pub grpc: GroupGrpc,
-    /// Như `RequestDoc::extra`.
+    /// Like `RequestDoc::extra`.
     #[serde(flatten)]
     #[ts(skip)]
     pub extra: Map<String, Value>,
@@ -62,7 +63,7 @@ pub struct FolderDoc {
     pub auth: Option<AuthDoc>,
     #[serde(skip_serializing_if = "compact::is_default")]
     pub scripts: Scripts,
-    /// Như `CollectionDoc::checks`.
+    /// Like `CollectionDoc::checks`.
     #[serde(skip_serializing_if = "compact::no_items")]
     pub checks: Vec<CheckDoc>,
     #[serde(skip_serializing_if = "compact::is_default")]

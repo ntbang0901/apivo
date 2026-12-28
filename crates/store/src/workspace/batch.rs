@@ -1,4 +1,4 @@
-//! Ghi nhiều phần tử như một việc: hoặc xong hết, hoặc không file nào đổi.
+//! Writes several items as one operation: either all succeed or no file changes.
 
 use std::{
     fs,
@@ -14,36 +14,36 @@ use super::{
 };
 use crate::Doc;
 
-/// Nội dung mới của một phần tử.
+/// New content of one item.
 #[derive(Clone, Debug)]
 pub struct Save {
     pub id: String,
     pub doc: Doc,
-    /// Bản đang nằm trên đĩa mà người dùng đã thấy. `None` là bản app vừa đọc.
+    /// The version on disk that the user saw. `None` means the one the app just read.
     pub expected: Option<String>,
 }
 
-/// Mỗi file phải đợi ổ đĩa nhận xong, nên ghi cùng lúc nhiều file.
+/// Each file has to wait for the drive to take it, so several files are written at once.
 const WRITERS: usize = 16;
 
 struct Job {
     entry: Entry,
     name: String,
     text: String,
-    /// `None` khi file chưa có, như biến toàn cục của workspace mới.
+    /// `None` when the file does not exist yet, like the globals of a new workspace.
     old: Option<Vec<u8>>,
-    /// Những file đi kèm `text`: nội dung mới, hoặc `None` là xóa.
+    /// Files that go with `text`: new content, or `None` to delete.
     beside: Vec<(PathBuf, Option<String>)>,
 }
 
-/// Những việc đã làm với file, để làm ngược lại khi hỏng giữa chừng.
+/// What has been done to files, to undo it if something fails halfway.
 enum Done {
     Written(PathBuf, Option<Vec<u8>>),
     Moved { from: PathBuf, to: PathBuf },
 }
 
 impl Workspace {
-    /// Ghi đè nhiều phần tử cùng lúc và trả về bản mới của từng phần tử, đúng thứ tự.
+    /// Overwrites several items at once and returns the new version of each, in order.
     pub fn save_all(&mut self, saves: Vec<Save>) -> Result<Vec<String>, StoreError> {
         let batch: Batch<'_> = saves
             .iter()
@@ -76,7 +76,7 @@ impl Workspace {
                 old,
             });
         }
-        // Đổi tên thư mục cha trước thì đường dẫn của phần tử con không còn đúng.
+        // Renaming the parent folder first would make the children's paths wrong.
         jobs.sort_by_key(|job| std::cmp::Reverse(job.entry.home().components().count()));
         let drafts = prepare(&jobs)?;
         let mut done = vec![];
@@ -125,7 +125,8 @@ impl Workspace {
     }
 }
 
-/// Ghi sẵn nội dung mới ra file tạm. Đây là phần chậm và dễ hỏng nhất, như khi đĩa đầy.
+/// Writes the new content to temporary files first. This is the slowest and most fragile part, for
+/// example on a full disk.
 fn prepare(jobs: &[Job]) -> Result<Vec<PathBuf>, StoreError> {
     let write = |job: &Job| disk::prepare(&job.entry.path, &job.text, Flush::Later);
     let size = jobs.len().div_ceil(WRITERS).max(1);
@@ -155,7 +156,7 @@ fn prepare(jobs: &[Job]) -> Result<Vec<PathBuf>, StoreError> {
         }
         None if drafts.len() < jobs.len() => {
             discard(&drafts);
-            Err(StoreError::Refused("chưa ghi được các file".into()))
+            Err(StoreError::Refused("could not write the files".into()))
         }
         None => Ok(drafts),
     }
@@ -169,7 +170,8 @@ fn discard(drafts: &[PathBuf]) {
 
 fn undo(done: Vec<Done>) {
     for step in done.into_iter().rev() {
-        // Đang gỡ một lỗi khác nên chỗ nào không gỡ được thì đi tiếp, để cứu những file còn lại.
+        // Already unwinding another error, so carry on past what cannot be undone, to save the
+        // remaining files.
         let _ = match step {
             Done::Moved { from, to } => disk::relocate(&to, &from),
             Done::Written(path, Some(old)) => restore(&path, &old),

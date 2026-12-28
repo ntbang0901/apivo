@@ -1,5 +1,6 @@
-//! Soát cả thư mục workspace: file hỏng, khóa lạ, ID trùng, tham chiếu tới thứ không còn, tên file
-//! không mang sang máy khác được. Đọc thẳng từ đĩa nên dòng lệnh cũng dùng được.
+//! Checks the whole workspace folder: broken files, unknown keys, duplicate IDs, references to
+//! things that are gone, file names that do not carry over to other machines. Reads straight from
+//! disk, so the command line can use it too.
 
 mod references;
 
@@ -22,28 +23,28 @@ use crate::{
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub enum FindingCode {
-    /// File không đọc được: sai YAML, sai kiểu dữ liệu, không phải UTF-8.
+    /// The file cannot be read: bad YAML, wrong data type, not UTF-8.
     Broken,
-    /// Còn dấu xung đột của Git.
+    /// Git conflict markers are still there.
     ConflictMarkers,
     UnknownKey,
     DuplicateId,
-    /// Trỏ tới một phần tử, file hay mục trong két không còn.
+    /// Points to an item, file or vault item that is gone.
     MissingReference,
-    /// Tên file không đặt được trên hệ điều hành khác.
+    /// A file name that cannot be used on another operating system.
     BadFileName,
     DuplicateVariable,
-    /// Bản chép do iCloud, Dropbox hay công cụ đồng bộ tạo ra khi hai máy cùng sửa.
+    /// A copy made by iCloud, Dropbox or another sync tool when two machines edited at once.
     SyncCopy,
-    /// Biến bí mật có giá trị nằm trong file.
+    /// A secret variable has a value in the file.
     SecretInFile,
 }
 
-/// Cách app tự sửa được.
+/// A fix the app can make itself.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(tag = "type", rename_all = "camelCase")]
 pub enum Fix {
-    /// Cấp ID mới cho file đứng sau.
+    /// Give the later file a new ID.
     NewId,
     Rename {
         to: String,
@@ -56,22 +57,22 @@ pub enum Fix {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct Finding {
-    /// Tính từ thư mục workspace, dùng `/`.
+    /// Relative to the workspace folder, with `/`.
     pub path: String,
     #[ts(type = "number | null")]
     pub line: Option<u64>,
     #[ts(type = "number | null")]
     pub column: Option<u64>,
     pub code: FindingCode,
-    /// Câu cho người dùng.
+    /// A message for the user.
     pub message: String,
     pub fix: Option<Fix>,
 }
 
-/// Khóa mà app tự ghi vào `s1post.yaml` ngoài những trường của [`Manifest`].
+/// Keys the app writes into `s1post.yaml` besides the fields of [`Manifest`].
 const MANIFEST_KEYS: [&str; 2] = ["environment", "look"];
 
-/// Nơi chứa file dữ liệu của dataset.
+/// Where dataset data files live.
 const DATA_FILES: &str = "datasets/files/";
 
 struct Item {
@@ -81,13 +82,13 @@ struct Item {
     kind: Kind,
 }
 
-/// Một thư mục hay file nằm trong phần app quản lý.
+/// A folder or file inside the part the app manages.
 struct Found {
     path: String,
     is_dir: bool,
 }
 
-/// `vault` là tên các mục trong két của máy này; `None` thì không soát tham chiếu vào két.
+/// `vault` is the names of this machine's vault items; `None` skips checking vault references.
 pub fn lint(root: &Path, vault: Option<&[String]>) -> Vec<Finding> {
     let mut findings = vec![];
     let mut files = vec![];
@@ -126,7 +127,8 @@ pub fn lint(root: &Path, vault: Option<&[String]>) -> Vec<Finding> {
     findings
 }
 
-/// Soát riêng một file đang soạn. Tham chiếu và ID cần cả workspace nên không soát ở đây.
+/// Checks just the one file being edited. References and IDs need the whole workspace, so they are
+/// not checked here.
 pub fn lint_text(path: &str, text: &str) -> Vec<Finding> {
     let mut findings = vec![];
     let bytes = text.as_bytes();
@@ -150,7 +152,7 @@ fn read_item(path: &str, kind: Kind, bytes: &[u8]) -> Result<Item, Finding> {
         Ok(parsed) => Ok(Item {
             path: path.to_owned(),
             text: String::from_utf8_lossy(bytes).into_owned(),
-            // Chỗ đặt file chỉ cho biết đây là một mục, loại nào thì chính file mới nói.
+            // Where the file sits only says it is an item; the file itself says which kind.
             kind: parsed.doc.kind(),
             parsed,
         }),
@@ -158,7 +160,7 @@ fn read_item(path: &str, kind: Kind, bytes: &[u8]) -> Result<Item, Finding> {
     }
 }
 
-/// Những gì chỉ cần đọc một file là biết.
+/// What can be known from reading a single file.
 fn inside_item(item: &Item, findings: &mut Vec<Finding>) {
     let extra = item.parsed.doc.extra();
     unknown_keys(&item.path, &item.text, extra, &[], findings);
@@ -166,12 +168,13 @@ fn inside_item(item: &Item, findings: &mut Vec<Finding>) {
     if let Doc::Dataset(doc) = &item.parsed.doc
         && let Some(clash) = doc.name_clash()
     {
-        let message = format!("{clash}. Sửa xong app mới lưu được dataset này");
+        let message = format!("{clash}. The app can save this dataset once that is fixed");
         findings.push(finding(&item.path, FindingCode::Broken, message));
     }
 }
 
-/// Theo đúng thứ tự mà lúc đọc workspace đi qua: file mô tả, các file, rồi tới thư mục con.
+/// In the same order the workspace reader goes: the description file, the files, then the
+/// subfolders.
 fn walk(root: &Path, dir: &str, found: &mut Vec<Found>) {
     let Ok(entries) = fs::read_dir(root.join(dir)) else {
         return;
@@ -189,7 +192,7 @@ fn walk(root: &Path, dir: &str, found: &mut Vec<Found>) {
             ))
         })
         .collect();
-    // Tên không kèm đuôi đứng trước, để "x.yaml" trước "x 2.yaml".
+    // The name without its extension comes first, so "x.yaml" is before "x 2.yaml".
     inside.sort_by_cached_key(|(is_dir, not_head, name)| {
         let stem = name.strip_suffix(".yaml").unwrap_or(name).to_owned();
         (*is_dir, *not_head, stem)
@@ -217,12 +220,12 @@ fn finding(path: &str, code: FindingCode, message: impl Into<String>) -> Finding
     }
 }
 
-/// Dòng đầu tiên đúng ý, đếm từ 1.
+/// First matching line, counted from 1.
 fn line_of(text: &str, is_it: impl Fn(&str) -> bool) -> Option<u64> {
     u64::try_from(text.lines().position(is_it)? + 1).ok()
 }
 
-/// Những cách viết một khóa ở đầu dòng.
+/// The ways a key can be written at the start of a line.
 fn heads(key: &str) -> [String; 3] {
     [
         format!("{key}:"),
@@ -231,17 +234,17 @@ fn heads(key: &str) -> [String; 3] {
     ]
 }
 
-/// Dòng của một khóa ở cấp ngoài cùng, đếm từ 1.
+/// Line of a top-level key, counted from 1.
 fn line_of_key(text: &str, key: &str) -> Option<u64> {
     let heads = heads(key);
     line_of(text, |line| heads.iter().any(|head| line.starts_with(head)))
 }
 
-/// Dòng khai báo biến tên `name` lần thứ `nth`, đếm từ 0. Tên biến còn có thể nằm trong giá trị
-/// hay mô tả của biến khác nên phải đúng chỗ ghi tên.
+/// Line declaring the variable `name` for the `nth` time, counted from 0. A variable name can also
+/// appear in another variable's value or description, so it has to be where names are written.
 fn line_of_variable(text: &str, name: &str, nth: usize) -> Option<u64> {
     let is_name = |line: &str| {
-        // Không thụt vào thì là tên của chính môi trường hay collection.
+        // Without indentation it is the name of the environment or collection itself.
         let line = line.strip_prefix([' ', '-']).unwrap_or_default();
         let line = line.trim_start_matches([' ', '-']);
         let value = line.strip_prefix("name:").map(str::trim);
@@ -260,7 +263,8 @@ fn broken(path: &str, bytes: &[u8], problem: Problem) -> Finding {
             ..finding(
                 path,
                 FindingCode::ConflictMarkers,
-                "còn dấu <<<<<<< của Git. Giải quyết trong mục Git, hoặc sửa tay rồi xóa các dấu này",
+                "Git <<<<<<< markers are still here. Resolve them in the Git panel, or edit by \
+                    hand and delete the markers",
             )
         };
     }
@@ -279,7 +283,7 @@ fn manifest(path: &str, bytes: &[u8], findings: &mut Vec<Finding>) {
     }
 }
 
-/// Khóa bắt đầu bằng `x-` là người dùng cố ý ghi thêm.
+/// A key starting with `x-` was added by the user on purpose.
 fn unknown_keys(
     path: &str,
     text: &str,
@@ -291,7 +295,7 @@ fn unknown_keys(
         if key.starts_with("x-") || known.contains(&key.as_str()) {
             continue;
         }
-        let message = format!("khóa \"{key}\" app không hiểu, có thể gõ sai");
+        let message = format!("unknown key \"{key}\", possibly a typo");
         findings.push(Finding {
             line: line_of_key(text, key),
             fix: Some(Fix::DropKey { key: key.clone() }),
@@ -323,7 +327,8 @@ fn variables(item: &Item, findings: &mut Vec<Finding>) {
                 .is_some_and(|value| *value != Value::String(String::new()));
         if is_secret_written {
             let message = format!(
-                "biến bí mật \"{}\" có giá trị nằm trong file. Xóa dòng value rồi nhập giá trị trong app",
+                "secret variable \"{}\" has a value in the file. Delete the value line, then \
+                    enter the value in the app",
                 variable.name
             );
             findings.push(Finding {
@@ -339,7 +344,10 @@ fn variables(item: &Item, findings: &mut Vec<Finding>) {
         .into_iter()
         .filter(|(name, times)| *times > 1 && !name.is_empty())
     {
-        let message = format!("biến \"{name}\" khai báo {times} lần, chỉ một dòng có tác dụng");
+        let message = format!(
+            "variable \"{name}\" is declared {times} times; only one row takes \
+            effect"
+        );
         findings.push(Finding {
             line: line_of_variable(&item.text, name, 1),
             ..finding(&item.path, FindingCode::DuplicateVariable, message)
@@ -347,7 +355,7 @@ fn variables(item: &Item, findings: &mut Vec<Finding>) {
     }
 }
 
-/// Trả về mọi ID đang dùng, và báo những file dùng lại ID của file đứng trước.
+/// Returns every ID in use and reports files reusing the ID of an earlier file.
 fn duplicates(items: &[Item], findings: &mut Vec<Finding>) -> HashMap<String, Kind> {
     let mut first: HashMap<String, &Item> = HashMap::new();
     let mut ids = HashMap::new();
@@ -370,7 +378,7 @@ fn duplicates(items: &[Item], findings: &mut Vec<Finding>) -> HashMap<String, Ki
             None => drop(first.insert(id.clone(), item)),
             Some(other) => {
                 let message = format!(
-                    "dùng chung ID với {}, thường do chép tay một file",
+                    "shares an ID with {}, usually because a file was copied by hand",
                     other.path
                 );
                 findings.push(Finding {
@@ -384,7 +392,7 @@ fn duplicates(items: &[Item], findings: &mut Vec<Finding>) -> HashMap<String, Ki
     ids
 }
 
-/// Tên mà công cụ đồng bộ đặt cho bản chép khi hai máy cùng sửa một file.
+/// Names sync tools give a copy when two machines edit one file.
 fn is_sync_copy(stem: &str, siblings: &[&str]) -> bool {
     let lower = stem.to_lowercase();
     if ["conflicted copy", "(conflict", "sync-conflict", "xung đột"]
@@ -393,7 +401,7 @@ fn is_sync_copy(stem: &str, siblings: &[&str]) -> bool {
     {
         return true;
     }
-    // iCloud Drive thêm " 2", " 3" cạnh bản gốc. App không bao giờ đặt tên có khoảng trắng.
+    // iCloud Drive adds " 2", " 3" next to the original. The app never names files with spaces.
     stem.rsplit_once(' ').is_some_and(|(original, number)| {
         number.parse::<u32>().is_ok_and(|number| number > 1) && siblings.contains(&original)
     })
@@ -423,16 +431,17 @@ fn names(files: &[Found], findings: &mut Vec<Finding>) {
             };
             let stem = name.strip_suffix(".yaml").unwrap_or(name);
             if !is_dir && is_sync_copy(stem, &stems) {
-                let message = "có vẻ là bản chép do công cụ đồng bộ tạo ra khi hai máy cùng sửa. So với bản gốc rồi xóa một bản";
+                let message = "this looks like a copy a sync tool made when two machines edited \
+                    at once. Compare it with the original, then delete one";
                 findings.push(finding(&path, FindingCode::SyncCopy, message));
                 continue;
             }
             let clash = seen.insert(name.to_lowercase(), name);
             let message = match clash {
-                Some(other) => format!(
-                    "trùng tên với {other} trên macOS và Windows, vì hai hệ này không phân biệt hoa thường"
-                ),
-                None if !is_portable(name) => "Windows không đặt được tên này".to_owned(),
+                Some(other) => {
+                    format!("same name as {other} on macOS and Windows, which ignore letter case")
+                }
+                None if !is_portable(name) => "Windows cannot use this name".to_owned(),
                 None => continue,
             };
             let end = if name.ends_with(".yaml") { ".yaml" } else { "" };
@@ -442,7 +451,7 @@ fn names(files: &[Found], findings: &mut Vec<Finding>) {
                 .chain((2..100).map(|number| format!("{base}-{number}{end}")))
                 .find(|free| !taken.contains(free) && is_portable(free));
             findings.push(Finding {
-                // File dữ liệu được dataset gọi bằng đường dẫn, đổi tên một mình nó là đứt nguồn.
+                // A dataset refers to data files by path, so renaming one alone breaks the source.
                 fix: free
                     .filter(|_| !path.starts_with(DATA_FILES))
                     .map(|to| Fix::Rename { to }),
@@ -452,7 +461,7 @@ fn names(files: &[Found], findings: &mut Vec<Finding>) {
     }
 }
 
-/// Áp một cách sửa mà [`lint`] đề nghị cho file `path`, tính từ thư mục workspace.
+/// Applies a fix [`lint`] suggested to the file `path`, relative to the workspace folder.
 pub fn apply_fix(root: &Path, path: &str, fix: &Fix) -> Result<(), StoreError> {
     let full = root.join(path);
     let read = || {
@@ -466,10 +475,11 @@ pub fn apply_fix(root: &Path, path: &str, fix: &Fix) -> Result<(), StoreError> {
         Fix::DropKey { key } => {
             let text = without_key(&read()?, key);
             if let Some(kind) = kind_of(path) {
-                // Bỏ theo dòng có thể sai với cách viết lạ, nên chắc chắn file vẫn đọc được.
+                // Removing by line can go wrong with unusual writing styles, so make sure the file
+                // still reads.
                 parse_file(kind, text.as_bytes()).map_err(|_| {
                     StoreError::Refused(
-                        "không bỏ được khóa này một cách an toàn, hãy sửa tay".into(),
+                        "this key cannot be removed safely; edit the file by hand".into(),
                     )
                 })?;
             }
@@ -478,14 +488,16 @@ pub fn apply_fix(root: &Path, path: &str, fix: &Fix) -> Result<(), StoreError> {
         Fix::Rename { to } => {
             let target = full.with_file_name(to);
             if to.contains(['/', '\\']) || target.exists() {
-                return Err(StoreError::Refused(format!("đã có file tên {to}")));
+                return Err(StoreError::Refused(format!(
+                    "a file named {to} already exists"
+                )));
             }
             fs::rename(&full, &target).map_err(|source| StoreError::Io { path: full, source })
         }
     }
 }
 
-/// Thay dòng `id:` ở cấp ngoài cùng, giữ nguyên mọi thứ khác kể cả chú thích.
+/// Replaces the top-level `id:` line, leaving everything else, comments included.
 fn with_id(text: &str, id: &str) -> String {
     let line = format!("id: {id}\n");
     let mut out = String::new();
@@ -504,7 +516,7 @@ fn with_id(text: &str, id: &str) -> String {
     out
 }
 
-/// Bỏ một khóa ở cấp ngoài cùng cùng mọi dòng thuộc về nó.
+/// Removes a top-level key and every line that belongs to it.
 fn without_key(text: &str, key: &str) -> String {
     let heads = heads(key);
     let mut inside = false;
@@ -513,7 +525,7 @@ fn without_key(text: &str, key: &str) -> String {
             if heads.iter().any(|head| line.starts_with(head)) {
                 inside = true;
             } else if inside {
-                // Dòng thụt vào, dòng của danh sách và dòng trống vẫn thuộc khóa đó.
+                // Indented lines, list lines and blank lines still belong to the key.
                 inside = line.starts_with([' ', '\t', '-']) || line.trim().is_empty();
             }
             !inside

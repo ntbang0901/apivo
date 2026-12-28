@@ -1,11 +1,12 @@
-//! Một file riêng lẻ của workspace, đọc và viết ngoài cây: bản cũ trong Git, lịch sử, chỗ đang ghép.
+//! A single workspace file, read and written outside the tree: old versions in Git, history,
+//! merging.
 
 use crate::{
     Doc, Kind, Problem, StoreError,
     workspace::{carry, item_text, read_item},
 };
 
-/// Nội dung một file đã đọc được.
+/// The content of a file that was read.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Parsed {
     pub id: Option<String>,
@@ -13,8 +14,8 @@ pub struct Parsed {
     pub doc: Doc,
 }
 
-/// Loại phần tử nằm ở đường dẫn này, tính từ gốc workspace và dùng `/`. `None` khi file không phải
-/// một phần tử.
+/// Kind of item at this path, relative to the workspace root with `/`. `None` when the file is not
+/// an item.
 pub fn kind_of(path: &str) -> Option<Kind> {
     let parts: Vec<&str> = path.split('/').collect();
     let name = parts.last()?.strip_suffix(".yaml")?;
@@ -28,7 +29,7 @@ pub fn kind_of(path: &str) -> Option<Kind> {
         ["collections", _, .., _] if name != "collection" && name != "folder" => {
             Some(Kind::Request)
         }
-        // Thư mục con của `datasets/` chỉ chứa file dữ liệu.
+        // Subfolders of `datasets/` only hold data files.
         ["datasets", _] => Some(Kind::Dataset),
         ["mocks", _, "mock.yaml"] => Some(Kind::Mock),
         _ => None,
@@ -44,13 +45,13 @@ pub fn parse_file(kind: Kind, bytes: &[u8]) -> Result<Parsed, Problem> {
     })
 }
 
-/// Chữ sẽ nằm trong file, đã bỏ giá trị bí mật.
+/// The text that would be in the file, with secret values removed.
 pub fn file_text(id: &str, order: i64, doc: &Doc) -> Result<String, StoreError> {
     item_text(id, order, doc)
 }
 
-/// [`file_text`] cho một file thay chỗ những bản `before`. Chú thích người dùng viết tay trong file
-/// dataset được giữ lại.
+/// [`file_text`] for a file replacing the versions `before`. Comments the user wrote by hand in a
+/// dataset file are kept.
 pub fn file_text_after(
     id: &str,
     order: i64,

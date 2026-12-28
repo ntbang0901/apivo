@@ -1,4 +1,5 @@
-// Chỉ dùng những gì sandbox của Postman có, vì đoạn gọi tới đây đi theo collection khi xuất ra.
+// Only what the sandbox of the exported collection format offers, because the code calling into this
+// travels with the collection.
 
 function fail(message) {
   const error = new Error(message);
@@ -12,7 +13,7 @@ function show(value) {
   return text.length > 200 ? `${text.slice(0, 200)}…` : text;
 }
 
-// Số mà JavaScript không giữ đúng được từng chữ số thì `exact` giữ lại thành chuỗi có dấu này.
+// A number JavaScript cannot hold digit for digit is kept by `exact` as a string with this mark.
 function isExact(value) {
   return typeof value === 'string' && value.startsWith('\u0001n:');
 }
@@ -29,11 +30,11 @@ function exact(text) {
 
 function bodyJson() {
   const text = pm.response.text().replace(/^\uFEFF/, '');
-  if (!text.trim()) fail('body trống');
+  if (!text.trim()) fail('body is empty');
   try {
     return exact(text);
   } catch (error) {
-    return fail('body không phải JSON');
+    return fail('body is not JSON');
   }
 }
 
@@ -48,7 +49,7 @@ function decimal(value) {
   return /^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$/.test(text) ? text : null;
 }
 
-// -1, 0 hoặc 1 như khi so hai số; `NaN` khi một bên không phải số.
+// -1, 0 or 1 as when comparing two numbers; `NaN` when one side is not a number.
 function order(left, right) {
   const a = decimal(left);
   const b = decimal(right);
@@ -65,7 +66,7 @@ function order(left, right) {
   return x > y ? 1 : -1;
 }
 
-// Giá trị mong đợi là chữ người dùng gõ. Viết trong ngoặc kép thì phải đúng là chuỗi đó.
+// The expected value is what the user typed. Written in double quotes it must be exactly that string.
 function same(got, want) {
   if (want.length > 1 && want.startsWith('"') && want.endsWith('"')) {
     try {
@@ -85,7 +86,7 @@ function same(got, want) {
   }
 }
 
-// `partial`: object chỉ cần có đủ những khóa được nêu.
+// `partial`: an object only needs to have the keys that are named.
 function like(got, want, partial) {
   if (kind(got) !== kind(want)) return false;
   if (kind(got) === 'number') return order(got, want) === 0;
@@ -100,7 +101,7 @@ function like(got, want, partial) {
   return got === want;
 }
 
-// Một phần tử khớp với điều người dùng gõ: object chỉ cần có đủ các khóa đã viết.
+// An item matching what the user typed: an object only needs to have the keys written.
 function fits(got, want) {
   if (kind(got) === 'object' && want.trim().startsWith('{')) {
     try {
@@ -118,21 +119,21 @@ function holds(got, want) {
   return (isExact(got) ? got.slice(3) : String(got)).includes(want);
 }
 
-// Thứ được kiểm tra: `list` trống là không có; `many` là đường dẫn chỉ tới nhiều chỗ.
+// What is checked: an empty `list` means there is nothing; `many` is a path pointing at several places.
 function one(name, value) {
   return { name, many: false, list: value === undefined ? [] : [value] };
 }
 
 function statusCode() {
-  return one('mã trạng thái', pm.response.code);
+  return one('status code', pm.response.code);
 }
 
 function responseTime() {
-  return one('thời gian', pm.response.responseTime);
+  return one('time', pm.response.responseTime);
 }
 
 function bodySize() {
-  return one('cỡ body', pm.response.size().body);
+  return one('body size', pm.response.size().body);
 }
 
 function bodyText() {
@@ -180,7 +181,7 @@ function json(name, steps) {
 
 function markup() {
   const text = pm.response.text();
-  if (!text.trim()) fail('body trống');
+  if (!text.trim()) fail('body is empty');
   const type = String(pm.response.headers.get('content-type') || '');
   const isXml = /xml/i.test(type) ? !/html/i.test(type) : /^\s*<\?xml/.test(text);
   return { $: require('cheerio').load(text, { xmlMode: isXml }), isXml };
@@ -192,7 +193,7 @@ function css(selector, attribute) {
   try {
     found = $(selector).toArray();
   } catch (error) {
-    fail(`bộ chọn CSS không đọc được: ${selector}`);
+    fail(`cannot read CSS selector: ${selector}`);
   }
   const list = found
     .map((node) => (attribute === null ? $(node).text() : $(node).attr(attribute)))
@@ -243,20 +244,20 @@ function xpath(path, steps, attribute) {
   return { name: path, many: true, list };
 }
 
-// Chỉ gọi khi giá trị mong đợi lấy từ biến; chữ gõ thẳng đã được xem từ lúc sinh đoạn này.
+// Only called when the expected value comes from a variable; typed text was checked when this was written.
 function numeric(want) {
-  if (decimal(want) === null) fail(`giá trị mong đợi ${want} không phải số`);
+  if (decimal(want) === null) fail(`expected value ${want} is not a number`);
   return want;
 }
 
 function present(found) {
-  if (!found.list.length) fail(`không có ${found.name}`);
+  if (!found.list.length) fail(`no ${found.name}`);
 }
 
 function everyValue(found, ok) {
   present(found);
   const at = found.list.findIndex((value) => !ok(value));
-  if (at >= 0) fail(`nhận được ${show(found.list[at])}${found.many ? ` ở kết quả thứ ${at + 1}` : ''}`);
+  if (at >= 0) fail(`got ${show(found.list[at])}${found.many ? ` at result ${at + 1}` : ''}`);
 }
 
 function equals(found, want) {
@@ -293,7 +294,7 @@ function matches(found, want) {
   try {
     pattern = new RegExp(source, flags.replace('g', ''));
   } catch (error) {
-    fail(`biểu thức chính quy không hợp lệ: ${want}`);
+    fail(`invalid regular expression: ${want}`);
   }
   everyValue(found, (value) => pattern.test(typeof value === 'string' && !isExact(value) ? value : show(value)));
 }
@@ -319,7 +320,7 @@ function exists(found) {
 }
 
 function notExists(found) {
-  if (found.list.length) fail(`có ${found.name}: ${show(found.list[0])}`);
+  if (found.list.length) fail(`found ${found.name}: ${show(found.list[0])}`);
 }
 
 function emptiness(value) {
@@ -335,16 +336,16 @@ function notEmpty(found) {
   everyValue(found, (value) => !emptiness(value));
 }
 
-// Đường dẫn chỉ tới nhiều chỗ thì độ dài là số chỗ tìm được.
+// For a path pointing at several places, the length is the number of places found.
 function hasLength(found, want) {
   const lengthOf = (value) => {
     if (Array.isArray(value)) return value.length;
     if (kind(value) === 'string') return [...value].length;
-    return kind(value) === 'object' ? Object.keys(value).length : fail(`${show(value)} không có độ dài`);
+    return kind(value) === 'object' ? Object.keys(value).length : fail(`${show(value)} has no length`);
   };
   if (!found.many) present(found);
   const length = found.many ? found.list.length : lengthOf(found.list[0]);
-  if (order(length, want) !== 0) fail(`độ dài là ${length}`);
+  if (order(length, want) !== 0) fail(`length is ${length}`);
 }
 
 function elementsOf(found) {
@@ -355,14 +356,14 @@ function elementsOf(found) {
 
 function every(found, want) {
   const items = elementsOf(found);
-  if (!items.length) fail(`${found.name} không có phần tử nào`);
+  if (!items.length) fail(`${found.name} has no items`);
   const at = items.findIndex((item) => !fits(item, want));
-  if (at >= 0) fail(`phần tử thứ ${at + 1} là ${show(items[at])}`);
+  if (at >= 0) fail(`item ${at + 1} is ${show(items[at])}`);
 }
 
 function some(found, want) {
   const items = elementsOf(found);
-  if (!items.some((item) => fits(item, want))) fail(`không phần tử nào khớp, nhận được ${show(items)}`);
+  if (!items.some((item) => fits(item, want))) fail(`no item matches, got ${show(items)}`);
 }
 
 function schema(found, text) {
@@ -371,13 +372,13 @@ function schema(found, text) {
   try {
     wanted = JSON.parse(text);
   } catch (error) {
-    fail('schema không phải JSON');
+    fail('schema is not JSON');
   }
   const plain = JSON.parse(JSON.stringify(found.list[0], (key, item) => (isExact(item) ? Number(item.slice(3)) : item)));
   try {
     pm.expect(plain).to.have.jsonSchema(wanted);
   } catch (error) {
-    fail(`không khớp schema: ${error.message.replace(/^[\s\S]*?errors:\s*/, '')}`);
+    fail(`does not match the schema: ${error.message.replace(/^[\s\S]*?errors:\s*/, '')}`);
   }
 }
 
@@ -390,26 +391,26 @@ function skips(pattern, path) {
   return path.length > 0 && (step === null || step === path[0]) && skips(rest, path.slice(1));
 }
 
-// Những chỗ `got` khác `want`, viết thành câu.
+// The places where `got` differs from `want`, written as sentences.
 function differences(want, got, path, rules) {
   if (rules.ignored.some((pattern) => skips(pattern, path))) return [];
   const where = path.reduce((text, key) => (typeof key === 'number' ? `${text}[${key}]` : `${text}.${key}`), '$');
   const type = kind(want);
-  if (type !== kind(got)) return [`${where} nhận được ${show(got)}`];
-  if (type === 'number') return order(got, want) === 0 ? [] : [`${where} nhận được ${show(got)}`];
+  if (type !== kind(got)) return [`${where} got ${show(got)}`];
+  if (type === 'number') return order(got, want) === 0 ? [] : [`${where} got ${show(got)}`];
   if (type === 'array') return listDifferences(want, got, path, rules, where);
-  if (type !== 'object') return got === want ? [] : [`${where} nhận được ${show(got)}`];
+  if (type !== 'object') return got === want ? [] : [`${where} got ${show(got)}`];
   const found = [];
   const has = (value, key) => Object.prototype.hasOwnProperty.call(value, key);
   const skipped = (key) => rules.ignored.some((pattern) => skips(pattern, [...path, key]));
   for (const key of Object.keys(want)) {
     if (has(got, key)) found.push(...differences(want[key], got[key], [...path, key], rules));
-    else if (!skipped(key)) found.push(`thiếu ${where}.${key}`);
+    else if (!skipped(key)) found.push(`missing ${where}.${key}`);
   }
-  for (const key of Object.keys(got)) if (!has(want, key) && !skipped(key)) found.push(`thừa ${where}.${key}`);
+  for (const key of Object.keys(got)) if (!has(want, key) && !skipped(key)) found.push(`unexpected ${where}.${key}`);
   if (rules.keyOrder) {
     const shared = (keys, other) => keys.filter((key) => has(other, key)).join();
-    if (shared(Object.keys(want), got) !== shared(Object.keys(got), want)) found.push(`${where} đổi thứ tự khóa`);
+    if (shared(Object.keys(want), got) !== shared(Object.keys(got), want)) found.push(`${where} has its keys in another order`);
   }
   return found;
 }
@@ -421,18 +422,18 @@ function listDifferences(want, got, path, rules, where) {
     const left = [...got];
     want.forEach((item, at) => {
       const match = left.findIndex((other) => show(other[rules.key]) === show(item[rules.key]));
-      if (match < 0) found.push(`thiếu ${where}[${at}]`);
+      if (match < 0) found.push(`missing ${where}[${at}]`);
       else found.push(...differences(item, left.splice(match, 1)[0], [...path, at], rules));
     });
-    if (left.length) found.push(`${where} thừa ${left.length} phần tử`);
+    if (left.length) found.push(`${where} has ${left.length} extra ${left.length === 1 ? 'item' : 'items'}`);
     return found;
   }
-  if (got.length !== want.length) return [`${where} có ${got.length} phần tử thay vì ${want.length}`];
+  if (got.length !== want.length) return [`${where} has ${got.length} ${got.length === 1 ? 'item' : 'items'} instead of ${want.length}`];
   if (rules.anyOrder) {
     const left = [...got];
     want.forEach((item, at) => {
       const match = left.findIndex((other) => !differences(item, other, [...path, at], rules).length);
-      if (match < 0) found.push(`thiếu ${where}[${at}]`);
+      if (match < 0) found.push(`missing ${where}[${at}]`);
       else left.splice(match, 1);
     });
     return found;
@@ -442,14 +443,14 @@ function listDifferences(want, got, path, rules, where) {
 
 function likeExample(status, body, rules) {
   const found = [];
-  if (status && pm.response.code !== status) found.push(`mã ${pm.response.code} thay vì ${status}`);
+  if (status && pm.response.code !== status) found.push(`status ${pm.response.code} instead of ${status}`);
   let want;
   try {
     want = exact(body);
   } catch (error) {
     const same = rules.ignored.some((pattern) => !pattern.length) || pm.response.text() === body;
-    if (!same) found.push('body khác ví dụ');
+    if (!same) found.push('body differs from the example');
   }
   if (want !== undefined) found.push(...differences(want, bodyJson(), [], rules));
-  if (found.length) fail(found.slice(0, 5).join('; ') + (found.length > 5 ? `; và ${found.length - 5} chỗ nữa` : ''));
+  if (found.length) fail(found.slice(0, 5).join('; ') + (found.length > 5 ? `; and ${found.length - 5} more` : ''));
 }

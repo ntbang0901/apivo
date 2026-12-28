@@ -1,4 +1,4 @@
-//! Hình dạng của từng phần tử, dùng chung cho file YAML và cho giao diện.
+//! The shape of each kind of item, shared by the YAML files and the interface.
 
 mod check;
 mod dataset;
@@ -46,7 +46,7 @@ pub use s1post_inspect::payload::PayloadKind;
 pub use settings::{HttpChoice, ProxyChoice, SendSettings, UrlRules};
 pub use socket::{SavedMessage, SocketConnection, SocketMessage, WebSocketDoc};
 
-/// Một phần tử của workspace.
+/// One item of a workspace.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum Doc {
@@ -76,7 +76,7 @@ pub enum Kind {
 }
 
 impl Kind {
-    /// Lá nằm trong collection: thứ người dùng gửi đi hay nối tới.
+    /// A leaf inside a collection: what the user sends or connects to.
     pub fn is_item(self) -> bool {
         match self {
             Self::Request => true,
@@ -87,12 +87,12 @@ impl Kind {
         }
     }
 
-    /// Thư mục trong cây.
+    /// A folder in the tree.
     pub fn is_group(self) -> bool {
         matches!(self, Self::Collection | Self::Folder)
     }
 
-    /// Phần tử có thư mục của riêng nó trên đĩa; file của phần tử nằm trong đó với một tên cố định.
+    /// An item with a directory of its own on disk; the item's file sits in it under a fixed name.
     pub fn has_directory(self) -> bool {
         match self {
             Self::Collection | Self::Folder | Self::Mock => true,
@@ -102,7 +102,7 @@ impl Kind {
         }
     }
 
-    /// Tên loại như người dùng đọc.
+    /// Kind name as the user reads it.
     pub fn title(self) -> &'static str {
         match self {
             Self::Collection => "collection",
@@ -117,7 +117,8 @@ impl Kind {
     }
 }
 
-/// Phần mà mọi loại mục có địa chỉ đều mang, để nơi chỉ cần phần này không phải kể tên từng loại.
+/// The part every kind of item with an address carries, so code that only needs this part does not
+/// have to name each kind.
 #[derive(Clone, Copy, Debug)]
 pub struct Common<'a> {
     pub url: &'a str,
@@ -130,11 +131,11 @@ pub struct Common<'a> {
     pub description: &'a str,
 }
 
-/// Như [`Common`], để sửa.
+/// Like [`Common`], for editing.
 #[derive(Debug)]
 pub struct CommonMut<'a> {
     pub url: &'a mut String,
-    /// `None` với loại mục không có bảng tham số.
+    /// `None` for item kinds without a params table.
     pub params: Option<&'a mut Vec<Field>>,
     pub path_params: Option<&'a mut Vec<Field>>,
     pub headers: &'a mut Vec<Field>,
@@ -158,7 +159,8 @@ impl Doc {
         }
     }
 
-    /// `None` với thứ không có địa chỉ: collection, folder, environment, dataset và mock.
+    /// `None` for things without an address: collections, folders, environments, datasets and
+    /// mocks.
     pub fn common(&self) -> Option<Common<'_>> {
         macro_rules! common {
             ($doc:ident) => {
@@ -231,14 +233,16 @@ impl Doc {
         }
     }
 
-    /// Request GET mang phần chung của mục, cho những việc chỉ cần phần đó. Request thì là chính nó.
+    /// A GET request carrying the item's common part, for work that only needs that part. A request
+    /// is itself.
     pub fn as_request(&self) -> Option<RequestDoc> {
         if let Self::Request(doc) = self {
             return Some(doc.as_ref().clone());
         }
         let common = self.common()?;
         let mut headers = common.headers.to_vec();
-        // Subprotocol khai riêng thay cho header cùng tên, và được thay biến như header.
+        // Separately declared subprotocols replace the header of the same name, and get variables
+        // replaced like headers.
         if let Self::WebSocket(doc) = self {
             const NAME: &str = "Sec-WebSocket-Protocol";
             let asked = doc.connection.protocols.iter().map(|one| one.trim());
@@ -262,7 +266,7 @@ impl Doc {
         })
     }
 
-    /// Nhãn của phần tử. Environment, dataset và mock không có nhãn.
+    /// The item's tags. Environments, datasets and mocks have none.
     pub fn tags(&self) -> &[String] {
         match self {
             Self::Collection(doc) => &doc.tags,
@@ -327,13 +331,13 @@ impl Doc {
     }
 }
 
-/// Một dòng trong bảng: param, header hoặc trường của form.
+/// One row of a table: a param, a header or a form field.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Field {
     #[serde(deserialize_with = "text")]
     pub name: String,
-    /// `null` là chỉ có tên, như `?debug` không có dấu `=`.
+    /// `null` means a name only, like `?debug` without `=`.
     #[serde(skip_serializing_if = "compact::none")]
     pub value: Option<String>,
     #[serde(skip_serializing_if = "compact::blank")]
@@ -363,10 +367,11 @@ impl Field {
     }
 }
 
-/// Kiểu xác thực và các tham số của kiểu đó, đặt tên như Postman.
+/// Authorization type and its parameters, named as in the collection format.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, TS)]
 pub struct AuthDoc {
-    /// `none` là cố ý không xác thực. Muốn lấy của cấp cha thì để cả mục này trống.
+    /// `none` means deliberately no authorization. To use the parent's, leave this whole entry
+    /// empty.
     #[serde(rename = "type")]
     pub kind: String,
     #[serde(flatten)]
@@ -383,7 +388,7 @@ pub struct Scripts {
     pub after_response: String,
 }
 
-/// Nhận cả dòng để trống như `name:`, thứ mà YAML đọc thành null.
+/// Accepts an empty row such as `name:`, which YAML reads as null.
 fn text<'de, D: Deserializer<'de>>(source: D) -> Result<String, D::Error> {
     Ok(Option::deserialize(source)?.unwrap_or_default())
 }

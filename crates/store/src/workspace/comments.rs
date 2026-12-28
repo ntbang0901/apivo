@@ -1,16 +1,16 @@
-//! Giữ chú thích người dùng tự viết trong file YAML khi app ghi lại file đó.
+//! Keeps the comments the user wrote in a YAML file when the app writes that file again.
 
 use std::collections::HashSet;
 
 use super::disk;
 
-/// Một nấc trên đường tới một dòng: khóa của object, hoặc một mục của danh sách.
+/// One step on the path to a line: a key of an object, or an entry of a list.
 enum Step<'a> {
     Key(&'a str),
     Item(usize),
 }
 
-/// Mục của danh sách nhận ra bằng `id`, rồi `name`, rồi chỗ đứng.
+/// A list entry is recognized by `id`, then `name`, then position.
 #[derive(Default)]
 struct Item<'a> {
     id: Option<&'a str>,
@@ -20,9 +20,9 @@ struct Item<'a> {
 
 struct Line<'a> {
     text: &'a str,
-    /// Trống với dòng trống, dòng chú thích và ruột của chữ nhiều dòng.
+    /// Empty for blank lines, comment lines and the inside of multi-line text.
     path: Vec<Step<'a>>,
-    /// Dòng này mở một mục danh sách: số nấc tính tới mục đó.
+    /// This line opens a list entry: the number of steps up to that entry.
     opens: Option<usize>,
     comment: Option<&'a str>,
 }
@@ -32,9 +32,10 @@ struct Scan<'a> {
     items: Vec<Item<'a>>,
 }
 
-/// `new` kèm mọi chú thích của `old`. Chú thích đi theo dòng đứng ngay sau nó; dòng đó không còn thì
-/// theo phần tử chứa nó, không còn nữa thì xuống cuối file. Chú thích `new` đã có thì không chép nữa,
-/// nên gọi lần lượt với bản của hai bên được.
+/// `new` together with every comment of `old`. A comment travels with the line right after it; if
+/// that line is gone it follows the containing item, and if that is gone too it goes to the end of
+/// the file. Comments `new` already has are not copied again, so it can be applied to both sides'
+/// versions in turn.
 pub(crate) fn carry(old: &str, new: &str) -> String {
     if !old.contains('#') {
         return new.to_owned();
@@ -62,8 +63,8 @@ pub(crate) fn carry(old: &str, new: &str) -> String {
                 other.path.len() >= path.len() && same(&from, path, &to, &other.path)
             })
         };
-        // Khóa bị bỏ vì mang giá trị mặc định thì chú thích lên phần tử chứa nó. Cả mục bị bớt thì
-        // không gán nhầm cho thứ khác.
+        // A key dropped for holding the default value moves its comment to the containing item. A
+        // whole removed entry is not attached to something else by mistake.
         let above = |path: &[Step]| {
             let mut depth = path.len();
             while depth > 0 {
@@ -114,7 +115,8 @@ pub(crate) fn carry(old: &str, new: &str) -> String {
     out.extend(tail.into_iter().map(str::to_owned));
     out.push(String::new());
     let merged = out.join("\n");
-    // Chú thích không được phép đổi nghĩa file. Đọc ra khác đi thì thà mất chú thích.
+    // Comments must not change the meaning of the file. If it would read differently, losing the
+    // comments is better.
     let value = |text: &str| disk::parse::<serde_json::Value>(text).ok();
     if value(&merged) == value(new) {
         merged
@@ -138,13 +140,13 @@ fn same(from: &Scan, a: &[Step], to: &Scan, b: &[Step]) -> bool {
     })
 }
 
-/// Đủ cho YAML dạng khối, là dạng app ghi ra và người dùng thường viết tay.
+/// Enough for block-style YAML, which is what the app writes and users usually type.
 fn scan(text: &str) -> Scan<'_> {
     let mut scan = Scan {
         lines: vec![],
         items: vec![],
     };
-    // Những nấc đang mở, mỗi nấc kèm cột của nó.
+    // The open levels, each with its column.
     let mut open: Vec<(usize, Step)> = vec![];
     let mut block: Option<usize> = None;
     for line in text.lines() {
@@ -224,7 +226,7 @@ fn scan(text: &str) -> Scan<'_> {
     scan
 }
 
-/// Chú thích đứng sau một giá trị. `#` nằm trong nháy hay dính liền chữ thì không phải.
+/// A comment after a value. A `#` inside quotes or stuck to text is not one.
 fn comment_after(value: &str) -> Option<&str> {
     let start = match value.chars().next() {
         Some(quote @ ('"' | '\'')) => after_quoted(value, quote),
@@ -237,7 +239,7 @@ fn comment_after(value: &str) -> Option<&str> {
     Some(&value[start + at + 1..])
 }
 
-/// Chỗ ngay sau dấu nháy đóng của chữ đứng đầu `value`.
+/// The position right after the closing quote of the string at the start of `value`.
 fn after_quoted(value: &str, quote: char) -> usize {
     let mut chars = value.char_indices().skip(1).peekable();
     while let Some((at, c)) = chars.next() {

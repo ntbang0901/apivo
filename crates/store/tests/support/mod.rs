@@ -1,11 +1,12 @@
-#![allow(dead_code, reason = "mỗi file test chỉ dùng một phần")]
+#![allow(dead_code, reason = "each test file only uses a part")]
 
 use std::path::{Path, PathBuf};
 
 use s1post_store::{CollectionDoc, Doc, FolderDoc, Place, RequestDoc, Workspace};
 use tempfile::TempDir;
 
-/// Một workspace có sẵn collection "Cửa hàng".
+/// A workspace holding one collection, "Cửa hàng". Names have accents on purpose: users name things
+/// that way.
 pub struct Shop {
     pub workspace: Workspace,
     collection: String,
@@ -15,7 +16,7 @@ pub struct Shop {
 impl Shop {
     pub fn new() -> Self {
         let dir = tempfile::tempdir().unwrap();
-        let mut workspace = Workspace::create(dir.path().join("du-an"), "Dự án").unwrap();
+        let mut workspace = Workspace::create(dir.path().join("project"), "Dự án").unwrap();
         let collection = workspace
             .add(collection("Cửa hàng"), &Place::default())
             .unwrap();
@@ -49,7 +50,7 @@ impl Shop {
     }
 
     pub fn trash(&self) -> PathBuf {
-        self._dir.path().join("thung-rac")
+        self._dir.path().join("trash")
     }
 
     pub fn add(&mut self, doc: Doc) -> String {
@@ -60,11 +61,11 @@ impl Shop {
     pub fn request(&self, id: &str) -> RequestDoc {
         match self.workspace.get(id).unwrap().doc.as_ref() {
             Doc::Request(doc) => RequestDoc::clone(doc),
-            other => panic!("không phải request: {other:?}"),
+            other => panic!("not a request: {other:?}"),
         }
     }
 
-    /// Tên các phần tử con, theo thứ tự hiện trong cây.
+    /// Names of the children, in the order the tree shows them.
     pub fn names(&self, id: &str) -> Vec<String> {
         let entry = self.workspace.get(id).unwrap();
         let name = |id: &String| self.workspace.get(id).unwrap().doc.name().to_owned();
@@ -81,7 +82,7 @@ impl Shop {
             .children
             .iter()
             .find(|id| self.workspace.get(id).unwrap().doc.name() == name)
-            .unwrap_or_else(|| panic!("không có {name}"))
+            .unwrap_or_else(|| panic!("no {name}"))
             .clone()
     }
 

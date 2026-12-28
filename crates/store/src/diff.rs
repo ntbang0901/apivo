@@ -1,4 +1,5 @@
-//! Khác nhau giữa hai bản của một phần tử, gọi tên theo thứ người dùng thấy chứ không theo dòng YAML.
+//! The differences between two versions of an item, named by what the user sees rather than by YAML
+//! lines.
 
 use std::collections::{HashMap, HashSet};
 
@@ -20,16 +21,16 @@ pub enum PartChangeKind {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct PartChange {
-    /// Khóa trong file, như `headers` hay `body`.
+    /// Key in the file, such as `headers` or `body`.
     pub part: String,
     pub kind: PartChangeKind,
-    /// Dòng hay mục con bị đổi: tên header, biến, ví dụ, khóa cài đặt.
+    /// The row or entry that changed: a header, variable or example name, a settings key.
     pub name: Option<String>,
-    /// Số dòng chữ khác nhau, với những mục là chữ nhiều dòng.
+    /// Number of differing lines, for entries that are multi-line text.
     pub lines: Option<u32>,
 }
 
-/// Những gì khác giữa bản `old` và bản `new`, theo thứ tự các phần trong file.
+/// What differs between `old` and `new`, in the order of the sections in the file.
 pub fn diff(old: &Doc, new: &Doc) -> Vec<PartChange> {
     let (Ok(Value::Object(old)), Ok(Value::Object(new))) =
         (serde_json::to_value(old), serde_json::to_value(new))
@@ -52,7 +53,7 @@ fn keys<'a>(old: &'a Map<String, Value>, new: &'a Map<String, Value>) -> Vec<&'a
     new.keys().chain(added).collect()
 }
 
-/// Không có, `null`, chữ trống và danh sách trống đều là chưa đặt gì.
+/// Absent, `null`, empty text and an empty list all mean nothing is set.
 fn is_empty(value: Option<&Value>) -> bool {
     match value {
         None | Some(Value::Null) => true,
@@ -91,7 +92,8 @@ fn part(found: &mut Vec<PartChange>, key: &str, old: Option<&Value>, new: Option
         Some(Value::Array(_)) => {
             rows(old, new, &mut |kind, name| push(kind, name, None));
         }
-        // Đổi kiểu body hay kiểu xác thực thì so từng trường của hai kiểu khác nhau chỉ làm rối.
+        // When the body or authorization type changes, comparing field by field across two types
+        // only confuses.
         Some(Value::Object(_)) if type_changed(old, new) => {
             let kind = new.and_then(|new| new.get("type")).and_then(Value::as_str);
             push(kind_of(old, new), kind.map(str::to_owned), None);
@@ -120,8 +122,8 @@ fn part(found: &mut Vec<PartChange>, key: &str, old: Option<&Value>, new: Option
     }
 }
 
-/// Danh sách gồm các từ, như bộ mã hay những bản TLS đã tắt. Kể từng từ thì không ai biết nó thuộc
-/// danh sách nào.
+/// Lists of words, such as ciphers or disabled TLS versions. Naming single words would not say
+/// which list they belong to.
 fn is_words(old: Option<&Value>, new: Option<&Value>) -> bool {
     let lists = [old, new].into_iter().flatten().filter_map(Value::as_array);
     lists.flatten().all(Value::is_string)
@@ -155,14 +157,15 @@ fn changed_lines(old: Option<&Value>, new: Option<&Value>) -> Option<u32> {
     Some(gone.max(came))
 }
 
-/// Tên test của một dòng kiểm tra, thứ người dùng thấy ở kết quả.
+/// The test name of a check row, which is what the user sees in results.
 fn check_title(row: &Value) -> String {
     let row = serde_json::from_value::<CheckDoc>(row.clone());
     row.map(|row| describe_check(&row, &[]).title)
         .unwrap_or_default()
 }
 
-/// Một dòng nhận ra bằng ID, không có thì bằng tên. Dòng trùng tên thì tính theo thứ tự xuất hiện.
+/// A row is identified by ID, or else by name. Rows with the same name are counted in order of
+/// appearance.
 fn labelled(list: Option<&Value>) -> Vec<((String, usize), String, &Value)> {
     let mut seen: HashMap<String, usize> = HashMap::new();
     let list = list.and_then(Value::as_array).map(Vec::as_slice);
@@ -218,7 +221,7 @@ fn rows(
             tell(PartChangeKind::Removed, label);
         }
     }
-    // Không dòng nào đổi mà danh sách vẫn khác là chỉ đổi thứ tự.
+    // No row changed but the list still differs: only the order changed.
     if !told {
         push(PartChangeKind::Changed, None);
     }
@@ -258,7 +261,7 @@ mod tests {
     fn rows_are_named_and_text_counts_its_lines() {
         let old = json!({
             "method": "GET",
-            "headers": [{"name": "Accept", "value": "a"}, {"name": "X-Cũ", "value": "1"}],
+            "headers": [{"name": "Accept", "value": "a"}, {"name": "X-Old", "value": "1"}],
             "body": {"type": "json", "text": "{\n  \"a\": 1,\n  \"b\": 2\n}"},
         });
         let new = json!({
@@ -272,7 +275,7 @@ mod tests {
                 line("method", Changed, None, None),
                 line("headers", Changed, Some("Accept"), None),
                 line("headers", Added, Some("X-Trace"), None),
-                line("headers", Removed, Some("X-Cũ"), None),
+                line("headers", Removed, Some("X-Old"), None),
                 line("body", Changed, Some("text"), Some(2)),
             ]
         );
@@ -296,26 +299,27 @@ mod tests {
         let old = json!({
             "tags": ["a", "b"],
             "settings": {"timeoutMs": 5},
-            "examples": [{"id": "1", "name": "Được"}],
+            "examples": [{"id": "1", "name": "OK"}],
             "la": 1,
         });
         let new = json!({
             "tags": ["b", "a"],
             "settings": {"timeoutMs": 5, "verifyTls": false},
-            "examples": [{"id": "1", "name": "Thành công"}],
+            "examples": [{"id": "1", "name": "Success"}],
         });
         assert_eq!(
             told(old, new),
             [
                 line("tags", Changed, None, None),
                 line("settings", Added, Some("verifyTls"), None),
-                line("examples", Changed, Some("Thành công"), None),
+                line("examples", Changed, Some("Success"), None),
                 line("la", Removed, None, None),
             ]
         );
     }
 
-    /// Kể ra "thêm TLSv1" thì người đọc tưởng vừa bật nó, trong khi danh sách là những bản đã tắt.
+    /// Saying "TLSv1 added" would read as if it had just been turned on, when the list is of
+    /// disabled versions.
     #[test]
     fn a_list_of_words_inside_a_part_is_told_by_its_own_name() {
         let old = json!({"settings": {"disabledTls": ["TLSv1"]}});
@@ -334,21 +338,21 @@ mod tests {
         let old = json!({
             "kind": "websocket",
             "message": {"type": "json", "text": "{\n  \"a\": 1\n}"},
-            "messages": [{"id": "1", "name": "Đăng ký", "text": "a"}],
+            "messages": [{"id": "1", "name": "Sign up", "text": "a"}],
             "connection": {"protocols": ["v1"]},
         });
         let new = json!({
             "kind": "websocket",
             "message": {"type": "json", "text": "{\n  \"a\": 2\n}"},
-            "messages": [{"id": "1", "name": "Đăng ký", "text": "b"}, {"id": "2", "name": "Thôi", "text": "c"}],
+            "messages": [{"id": "1", "name": "Sign up", "text": "b"}, {"id": "2", "name": "Stop", "text": "c"}],
             "connection": {"protocols": ["v2"], "maxMessageMb": 5},
         });
         assert_eq!(
             told(old, new),
             [
                 line("message", Changed, Some("text"), Some(1)),
-                line("messages", Changed, Some("Đăng ký"), None),
-                line("messages", Added, Some("Thôi"), None),
+                line("messages", Changed, Some("Sign up"), None),
+                line("messages", Added, Some("Stop"), None),
                 line("connection", Changed, Some("protocols"), None),
                 line("connection", Added, Some("maxMessageMb"), None),
             ]
@@ -359,15 +363,16 @@ mod tests {
     fn check_rows_are_told_by_what_they_check() {
         let row =
             |check: &str, is: &str, value: &str| json!({"check": check, "is": is, "value": value});
-        let named = json!({"check": "json", "path": "$.a", "is": "exists", "name": "Có mã đơn"});
+        let named =
+            json!({"check": "json", "path": "$.a", "is": "exists", "name": "Has an order ID"});
         let old = json!({"checks": [row("status", "equals", "200"), row("time", "less", "500")]});
         let new = json!({"checks": [row("status", "equals", "201"), named]});
         assert_eq!(
             told(old, new),
             [
-                line("checks", Changed, Some("Mã trạng thái bằng 201"), None),
-                line("checks", Added, Some("Có mã đơn"), None),
-                line("checks", Removed, Some("Thời gian dưới 500 ms"), None),
+                line("checks", Changed, Some("Status code equals 201"), None),
+                line("checks", Added, Some("Has an order ID"), None),
+                line("checks", Removed, Some("Time is under 500 ms"), None),
             ]
         );
     }

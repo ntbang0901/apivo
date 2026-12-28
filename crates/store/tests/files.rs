@@ -1,4 +1,4 @@
-//! File trên đĩa: gọn, đọc được bằng mắt, và không làm mất thứ gì.
+//! Files on disk: compact, readable by eye, and nothing gets lost.
 
 mod support;
 
@@ -35,8 +35,8 @@ fn request_file_shows_only_what_the_user_wrote() {
         },
         scripts: Scripts {
             before_request: String::new(),
-            after_response:
-                "pm.test(\"tạo được\", () => {\n  pm.response.to.have.status(201);\n});".into(),
+            after_response: "pm.test(\"created\", () => {\n  pm.response.to.have.status(201);\n});"
+                .into(),
         },
         ..RequestDoc::default()
     }));
@@ -70,7 +70,7 @@ body:
     }}
 scripts:
   afterResponse: |-
-    pm.test("tạo được", () => {{
+    pm.test("created", () => {{
       pm.response.to.have.status(201);
     }});
 "#
@@ -81,14 +81,14 @@ scripts:
 #[test]
 fn hand_written_file_needs_no_id_order_or_quotes() {
     let mut shop = Shop::new();
-    let path = shop.dir().join("viet-tay.yaml");
+    let path = shop.dir().join("typed.yaml");
     std::fs::write(
         &path,
-        "name: Viết tay\nurl: https://a.test/1.10\nheaders:\n  - name: X-Ban\n    value: 1.10\n  - name: X-Trong\n",
+        "name: Typed\nurl: https://a.test/1.10\nheaders:\n  - name: X-Table\n    value: 1.10\n  - name: X-Empty\n",
     )
     .unwrap();
     shop.workspace.reload().unwrap();
-    let id = shop.child("Viết tay");
+    let id = shop.child("Typed");
     let doc = shop.request(&id);
     assert_eq!(doc.method, "GET");
     assert_eq!(doc.headers[0].value.as_deref(), Some("1.10"));
@@ -96,7 +96,10 @@ fn hand_written_file_needs_no_id_order_or_quotes() {
     assert!(doc.headers.iter().all(|header| header.enabled));
 
     let again = Workspace::open(shop.workspace.root()).unwrap();
-    assert!(again.get(&id).is_ok(), "mở lại vẫn phải ra cùng một ID");
+    assert!(
+        again.get(&id).is_ok(),
+        "opening again must give the same ID"
+    );
 }
 
 #[test]
@@ -107,7 +110,7 @@ fn secret_values_never_reach_the_disk() {
         ..VariableDoc::new("apiKey", "rat-bi-mat")
     };
     let environment = Doc::Environment(EnvironmentDoc {
-        name: "Thật".into(),
+        name: "Real".into(),
         variables: vec![secret.clone(), VariableDoc::new("host", "a.test")],
         ..EnvironmentDoc::default()
     });
@@ -122,7 +125,7 @@ fn secret_values_never_reach_the_disk() {
     let root = shop.collection().to_owned();
     let entry = shop.workspace.get(&root).unwrap().clone();
     let Doc::Collection(mut collection) = entry.doc.as_ref().clone() else {
-        panic!("không phải collection");
+        panic!("not a collection");
     };
     collection.variables = vec![secret];
     shop.workspace
@@ -134,9 +137,9 @@ fn secret_values_never_reach_the_disk() {
 #[test]
 fn unknown_keys_survive_a_save() {
     let mut shop = Shop::new();
-    let id = shop.add(request("Giữ khóa lạ"));
+    let id = shop.add(request("Keep unknown keys"));
     let path = shop.workspace.get(&id).unwrap().path.clone();
-    let text = text_of(&path) + "ghiChuCuaToi:\n  nguoiSua: Lan\n";
+    let text = text_of(&path) + "myNote:\n  editedBy: Lan\n";
     std::fs::write(&path, text).unwrap();
     shop.workspace.reload().unwrap();
     let mut doc = shop.request(&id);
@@ -146,19 +149,16 @@ fn unknown_keys_survive_a_save() {
         .unwrap();
     let saved = text_of(&path);
     assert!(saved.contains("method: PUT"), "{saved}");
-    assert!(
-        saved.contains("ghiChuCuaToi:\n  nguoiSua: Lan\n"),
-        "{saved}"
-    );
+    assert!(saved.contains("myNote:\n  editedBy: Lan\n"), "{saved}");
 }
 
 #[test]
 fn broken_file_is_reported_with_its_line_and_hides_nothing_else() {
     let mut shop = Shop::new();
-    let good = shop.add(request("Vẫn chạy"));
+    let good = shop.add(request("Still works"));
     std::fs::write(
         shop.dir().join("hong.yaml"),
-        "name: Hỏng\nurl: {{baseUrl}}/x\n",
+        "name: Broken\nurl: {{baseUrl}}/x\n",
     )
     .unwrap();
     shop.workspace.reload().unwrap();
@@ -172,11 +172,8 @@ fn broken_file_is_reported_with_its_line_and_hides_nothing_else() {
         .clone()
         .unwrap();
     assert_eq!(problem.line, Some(2));
-    assert_eq!(
-        problem.message,
-        "giá trị bắt đầu bằng {{ phải đặt trong dấu nháy"
-    );
-    let refused = shop.workspace.save(&broken, request("Hỏng"), None);
+    assert_eq!(problem.message, "a value starting with {{ must be quoted");
+    let refused = shop.workspace.save(&broken, request("Broken"), None);
     assert!(matches!(refused, Err(StoreError::Broken(_))));
     let root = shop.collection().to_owned();
     assert_eq!(shop.workspace.tree(&root).unwrap().children.len(), 1);
@@ -214,7 +211,7 @@ fn any_text_survives_the_round_trip() {
     ];
     for text in texts {
         let id = shop.add(Doc::Request(Box::new(RequestDoc {
-            name: format!("Chữ {text}"),
+            name: format!("Text {text}"),
             url: text.into(),
             description: text.into(),
             headers: vec![Field::new(text, text)],
@@ -232,7 +229,7 @@ fn any_text_survives_the_round_trip() {
         let before = shop.request(&id);
         let again = Workspace::open(shop.workspace.root()).unwrap();
         let after = again.get(&id).unwrap();
-        assert_eq!(*after.doc, Doc::Request(Box::new(before)), "chữ {text:?}");
+        assert_eq!(*after.doc, Doc::Request(Box::new(before)), "text {text:?}");
     }
 }
 

@@ -1,7 +1,7 @@
-//! Hai cách ghi cùng một kiểu dữ liệu: đủ mọi trường cho giao diện, và gọn cho file.
+//! Two ways of writing the same type: every field for the interface, and compact for files.
 //!
-//! Giao diện cần thấy đủ trường để không phải đoán giá trị mặc định. File thì ngược lại: chỉ ghi
-//! những gì khác mặc định để người đọc và Git không phải nhìn các dòng thừa.
+//! The interface needs every field so it does not have to guess defaults. A file is the opposite:
+//! only what differs from the default is written, so neither a reader nor Git sees redundant lines.
 
 use std::cell::Cell;
 
@@ -12,7 +12,8 @@ thread_local! {
     static COMPACT: Cell<bool> = const { Cell::new(false) };
 }
 
-/// Bật chế độ gọn trong lúc ghi. Trả về chế độ cũ khi bị hủy, kể cả khi hàm ghi panic.
+/// Turns compact mode on while writing. Restores the previous mode when dropped, even if the
+/// writing function panics.
 struct Guard(bool);
 
 impl Guard {
@@ -36,7 +37,7 @@ fn compact() -> bool {
     COMPACT.get()
 }
 
-/// Đang ghi ở dạng gọn, cho những kiểu tự biết mặc định của mình.
+/// Currently writing in compact form, for types that know their own defaults.
 pub(crate) fn is_on() -> bool {
     compact()
 }

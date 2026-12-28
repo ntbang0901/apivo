@@ -1,13 +1,14 @@
-//! Bảng kiểm tra chạy thật bằng engine, và đi qua định dạng của Postman rồi về.
+//! The check table run by the real engine, and round trips through the Postman format.
 
 use std::sync::{Arc, Mutex};
 
-use s1post_model::Collection;
+use s1post_model::{Collection, Event as Script, Listen};
 use s1post_runner::{Event, FileAccess, Listener, RunOptions, Runner, RunnerConfig};
 use s1post_script::TestStatus;
 use s1post_store::{
     CheckDoc, CollectionDoc, CompareRules, Doc, ExampleDoc, ExampleResponse, FolderDoc, RequestDoc,
-    Tree, check_script, collection_from_model, collection_to_model, describe_check, split_checks,
+    Tree, check_reported, check_script, collection_from_model, collection_to_model, describe_check,
+    split_checks,
 };
 use s1post_testkit::{Reply, Server};
 use serde_json::{Value, json};
@@ -22,7 +23,7 @@ impl Listener for Seen {
         };
         let mut seen = self.0.lock().unwrap();
         for failure in &report.script_errors {
-            seen.push(format!("lỗi script: {}", failure.error));
+            seen.push(format!("script error: {}", failure.error));
         }
         for test in &report.tests {
             let name = &test.result.name;
@@ -47,14 +48,14 @@ async fn run(collection: &Collection) -> Vec<String> {
 
 fn request(url: &str, checks: Vec<CheckDoc>) -> RequestDoc {
     RequestDoc {
-        name: "Xem".into(),
+        name: "View".into(),
         url: url.into(),
         checks,
         ..RequestDoc::default()
     }
 }
 
-/// Kết quả của từng dòng khi server trả `reply`.
+/// The result of each row when the server answers `reply`.
 async fn check(reply: Reply, checks: Vec<CheckDoc>) -> Vec<String> {
     let server = Server::start();
     server.reply("/x", reply);
@@ -73,7 +74,7 @@ fn json_row(path: &str, op: &str, value: &str) -> CheckDoc {
     row("json", path, op, value)
 }
 
-/// Mỗi dòng kèm kết quả mong đợi: trống là đạt, có chữ là hỏng với câu báo chứa chữ đó.
+/// Each row with its expected result: empty passes, text means it fails with a message containing it.
 async fn assert_results(reply: Reply, rows: Vec<(CheckDoc, &str)>) {
     let (checks, wanted): (Vec<_>, Vec<_>) = rows.into_iter().unzip();
     let got = check(reply, checks).await;
@@ -84,7 +85,7 @@ async fn assert_results(reply: Reply, rows: Vec<(CheckDoc, &str)>) {
         } else {
             assert!(
                 line.starts_with("- ") && line.contains(wanted),
-                "{line}\nmuốn: {wanted}"
+                "{line}\nexpected: {wanted}"
             );
         }
     }
@@ -94,7 +95,7 @@ fn books() -> Reply {
     Reply::new(200)
         .header("Content-Type", "application/json; charset=utf-8")
         .header("X-Request-Id", "b7f1")
-        .header("Set-Cookie", "phien=abc; Path=/")
+        .header("Set-Cookie", "session=abc; Path=/")
         .body(
             r#"{"id":9007199254740993,"total":2,"rate":0.1000000000000000000001,"ok":true,
                 "none":null,"tên":"Dế Mèn 📚","empty":"","a b":{"c.d":1},
@@ -108,29 +109,35 @@ async fn status_time_size_headers_and_cookies() {
         books(),
         vec![
             (row("status", "", "equals", "200"), ""),
-            (row("status", "", "equals", "201"), "nhận được 200"),
+            (row("status", "", "equals", "201"), "got 200"),
             (row("status", "", "notEquals", "500"), ""),
             (row("status", "", "between", "200..299"), ""),
-            (row("status", "", "greater", "200"), "nhận được 200"),
+            (row("status", "", "greater", "200"), "got 200"),
             (row("time", "", "less", "60000"), ""),
-            (row("time", "", "greater", "60000"), "nhận được"),
+            (row("time", "", "greater", "60000"), "got "),
             (row("size", "", "less", "100000"), ""),
-            (row("size", "", "less", "1"), "nhận được"),
+            (row("size", "", "less", "1"), "got "),
             (row("header", "x-request-id", "equals", "b7f1"), ""),
             (row("header", "Content-Type", "contains", "json"), ""),
             (
                 row("header", "Content-Type", "startsWith", "text"),
                 "application/json",
             ),
-            (row("header", "X-Lạ", "exists", ""), "không có header X-Lạ"),
-            (row("header", "X-Lạ", "notExists", ""), ""),
+            (
+                row("header", "X-Missing", "exists", ""),
+                "no header X-Missing",
+            ),
+            (row("header", "X-Missing", "notExists", ""), ""),
             (row("header", "X-Request-Id", "length", "4"), ""),
-            (row("cookie", "phien", "equals", "abc"), ""),
-            (row("cookie", "khác", "exists", ""), "không có cookie khác"),
+            (row("cookie", "session", "equals", "abc"), ""),
+            (row("cookie", "other", "exists", ""), "no cookie other"),
             (row("body", "", "contains", "Dế Mèn"), ""),
             (row("body", "", "matches", "/DẾ/i"), ""),
-            (row("body", "", "matches", "("), "không hợp lệ"),
-            (row("body", "", "empty", ""), "nhận được"),
+            (
+                row("body", "", "matches", "("),
+                "invalid regular expression",
+            ),
+            (row("body", "", "empty", ""), "got "),
             (row("body", "", "endsWith", "}"), ""),
         ],
     )
@@ -144,12 +151,12 @@ async fn every_way_to_compare_a_json_value() {
         vec![
             (json_row("$.total", "equals", "2"), ""),
             (json_row("$.total", "equals", "2.0"), ""),
-            (json_row("$.total", "equals", "\"2\""), "nhận được 2"),
+            (json_row("$.total", "equals", "\"2\""), "got 2"),
             (json_row("$.total", "greater", "1"), ""),
-            (json_row("$.total", "less", "2"), "nhận được 2"),
+            (json_row("$.total", "less", "2"), "got 2"),
             (json_row("$.total", "between", "1..3"), ""),
             (json_row("$.total", "type", "integer"), ""),
-            (json_row("$.total", "type", "string"), "nhận được 2"),
+            (json_row("$.total", "type", "string"), "got 2"),
             (json_row("$.ok", "equals", "true"), ""),
             (json_row("$.none", "equals", "null"), ""),
             (json_row("$.none", "type", "null"), ""),
@@ -158,38 +165,38 @@ async fn every_way_to_compare_a_json_value() {
             (json_row("$.tên", "length", "8"), ""),
             (json_row("$.empty", "equals", ""), ""),
             (json_row("$.empty", "empty", ""), ""),
-            (json_row("$.empty", "notEmpty", ""), "nhận được \"\""),
+            (json_row("$.empty", "notEmpty", ""), "got \"\""),
             (json_row("$['a b']['c.d']", "equals", "1"), ""),
             (json_row("$.items", "type", "array"), ""),
             (json_row("$.items", "length", "2"), ""),
-            (json_row("$.items", "length", "3"), "độ dài là 2"),
+            (json_row("$.items", "length", "3"), "length is 2"),
             (json_row("$.items", "some", r#"{"id":2}"#), ""),
             (
                 json_row("$.items", "some", r#"{"id":3}"#),
-                "không phần tử nào khớp",
+                "no item matches",
             ),
-            (json_row("$.items", "every", r#"{"id":1}"#), "phần tử thứ 2"),
+            (json_row("$.items", "every", r#"{"id":1}"#), "item 2"),
             (json_row("$.items[0].tags", "contains", "y"), ""),
-            (json_row("$.items[0].tags", "notContains", "y"), "nhận được"),
+            (json_row("$.items[0].tags", "notContains", "y"), "got "),
             (json_row("$.items[0].tags", "equals", r#"["x","y"]"#), ""),
             (json_row("$.items[*].id", "greater", "0"), ""),
             (
                 json_row("$.items[*].id", "equals", "1"),
-                "nhận được 2 ở kết quả thứ 2",
+                "got 2 at result 2",
             ),
             (json_row("$.items[*].id", "length", "2"), ""),
             (json_row("$..id", "type", "number"), ""),
             (json_row("$.items[-1].id", "equals", "2"), ""),
-            (
-                json_row("$.items[5].id", "exists", ""),
-                "không có $.items[5].id",
-            ),
+            (json_row("$.items[5].id", "exists", ""), "no $.items[5].id"),
             (json_row("$.items[5].id", "notExists", ""), ""),
-            (json_row("$.items[5].id", "equals", "1"), "không có"),
-            (json_row("$.total", "notExists", ""), "có $.total: 2"),
-            (json_row("$.toString", "exists", ""), "không có"),
-            (json_row("$.", "exists", ""), "không đọc được JSONPath"),
-            (json_row("$.{{a}}", "exists", ""), "không nhận {{biến}}"),
+            (json_row("$.items[5].id", "equals", "1"), "no $.items[5].id"),
+            (json_row("$.total", "notExists", ""), "found $.total: 2"),
+            (json_row("$.toString", "exists", ""), "no $.toString"),
+            (json_row("$.", "exists", ""), "cannot read JSONPath"),
+            (
+                json_row("$.{{a}}", "exists", ""),
+                "does not take {{variables}}",
+            ),
         ],
     )
     .await;
@@ -203,7 +210,7 @@ async fn numbers_beyond_what_javascript_holds_are_compared_digit_by_digit() {
             (json_row("$.id", "equals", "9007199254740993"), ""),
             (
                 json_row("$.id", "equals", "9007199254740992"),
-                "nhận được 9007199254740993",
+                "got 9007199254740993",
             ),
             (json_row("$.id", "greater", "9007199254740992"), ""),
             (json_row("$.id", "less", "9007199254740994"), ""),
@@ -221,17 +228,17 @@ async fn numbers_beyond_what_javascript_holds_are_compared_digit_by_digit() {
 #[tokio::test]
 async fn a_body_that_is_not_json_or_is_empty_fails_with_a_reason() {
     assert_results(
-        Reply::text("<p>không phải JSON</p>"),
-        vec![(json_row("$.id", "exists", ""), "body không phải JSON")],
+        Reply::text("<p>not JSON</p>"),
+        vec![(json_row("$.id", "exists", ""), "body is not JSON")],
     )
     .await;
     assert_results(
         Reply::new(204),
         vec![
-            (json_row("$.id", "exists", ""), "body trống"),
-            (json_row("$.id", "notExists", ""), "body trống"),
+            (json_row("$.id", "exists", ""), "body is empty"),
+            (json_row("$.id", "notExists", ""), "body is empty"),
             (row("body", "", "empty", ""), ""),
-            (row("xpath", "//a", "exists", ""), "body trống"),
+            (row("xpath", "//a", "exists", ""), "body is empty"),
         ],
     )
     .await;
@@ -265,31 +272,31 @@ async fn xml_and_html_are_read_with_xpath_and_css() {
             ),
             (row("xpath", "//Book[Name='Số đỏ']/@id", "equals", "1"), ""),
             (row("xpath", "//Book[last()]/@id", "equals", "2"), ""),
-            (
-                row("xpath", "//Book/@id", "greater", "1"),
-                "nhận được \"1\"",
-            ),
+            (row("xpath", "//Book/@id", "greater", "1"), "got \"1\""),
             (row("xpath", "//Books/*", "some", "Tắt đèn"), ""),
-            (row("xpath", "//book", "exists", ""), "không có //book"),
+            (row("xpath", "//book", "exists", ""), "no //book"),
             (row("css", "Book[id=\"2\"] Name", "equals", "Tắt đèn"), ""),
-            (row("css", "Book@id", "contains", "1"), "kết quả thứ 2"),
+            (row("css", "Book@id", "contains", "1"), "at result 2"),
         ],
     )
     .await;
     let html = Reply::new(200).header("Content-Type", "text/html").body(
-        "<!doctype html><html><head><title>Trang chủ</title></head>\
-         <body><A HREF='/a'>Một</A><br><ul><li>x<li>y</ul></body></html>",
+        "<!doctype html><html><head><title>Home</title></head>\
+         <body><A HREF='/a'>One</A><br><ul><li>x<li>y</ul></body></html>",
     );
     assert_results(
         html,
         vec![
-            (row("css", "title", "equals", "Trang chủ"), ""),
+            (row("css", "title", "equals", "Home"), ""),
             (row("css", "a@href", "equals", "/a"), ""),
             (row("css", "li", "length", "2"), ""),
-            (row("css", "li[", "exists", ""), "không đọc được"),
+            (row("css", "li[", "exists", ""), "cannot read CSS selector"),
             (row("xpath", "//UL/li", "length", "2"), ""),
             (row("xpath", "//a[contains(.,'M')]", "exists", ""), ""),
-            (row("xpath", "count(//a)", "exists", ""), "chưa được hỗ trợ"),
+            (
+                row("xpath", "count(//a)", "exists", ""),
+                "not supported yet",
+            ),
         ],
     )
     .await;
@@ -335,11 +342,11 @@ async fn xpath_picks_nodes_by_part_of_their_text_or_attributes() {
             ),
             (
                 row("xpath", "//Book[contains(@code,'zz')]", "exists", ""),
-                "không có",
+                "no //Book",
             ),
             (
                 row("xpath", "//Book[contains(@missing,'')]", "exists", ""),
-                "không có",
+                "no //Book",
             ),
         ],
     )
@@ -349,26 +356,26 @@ async fn xpath_picks_nodes_by_part_of_their_text_or_attributes() {
 #[tokio::test]
 async fn an_expected_value_that_is_not_a_number_is_said_and_never_passes() {
     let literal = vec![
-        (row("status", "", "equals", "2xx"), "không phải số"),
-        (row("status", "", "notEquals", "5xx"), "không phải số"),
-        (row("time", "", "less", "500ms"), "không phải số"),
-        (row("size", "", "between", "1..1KB"), "không phải số"),
-        (row("size", "", "between", "300..200"), "lớn hơn"),
-        (json_row("$.total", "greater", "nhiều"), "không phải số"),
-        (json_row("$.items", "length", "hai"), "không phải số"),
+        (row("status", "", "equals", "2xx"), "is not a number"),
+        (row("status", "", "notEquals", "5xx"), "is not a number"),
+        (row("time", "", "less", "500ms"), "is not a number"),
+        (row("size", "", "between", "1..1KB"), "is not a number"),
+        (row("size", "", "between", "300..200"), "is greater than"),
+        (json_row("$.total", "greater", "many"), "is not a number"),
+        (json_row("$.items", "length", "two"), "is not a number"),
     ];
     for (one, wanted) in &literal {
         let problem = describe_check(one, &[]).problem.unwrap_or_default();
         assert!(problem.contains(wanted), "{one:?}: {problem}");
     }
-    // Chữ trong ô của JSONPath không phải số thì vẫn là chuỗi để so.
+    // Text in a JSONPath row that is not a number is still a string to compare with.
     assert_eq!(
-        describe_check(&json_row("$.ok", "equals", "nhiều"), &[]).problem,
+        describe_check(&json_row("$.ok", "equals", "many"), &[]).problem,
         None
     );
     assert_results(books(), literal).await;
 
-    // Biến thì lúc chạy mới biết.
+    // A variable is only known at run time.
     let from_variable = row("status", "", "notEquals", "{{mã}}");
     assert_eq!(describe_check(&from_variable, &[]).problem, None);
     let server = Server::start();
@@ -389,7 +396,7 @@ async fn an_expected_value_that_is_not_a_number_is_said_and_never_passes() {
     ))))];
     let got = run(&collection_to_model(&tree)).await;
     assert!(
-        got.len() == 1 && got[0].starts_with("- ") && got[0].contains("5xx không phải số"),
+        got.len() == 1 && got[0].starts_with("- ") && got[0].contains("5xx is not a number"),
         "{got:#?}"
     );
 }
@@ -402,12 +409,12 @@ async fn a_schema_is_checked_and_says_what_is_wrong() {
         books(),
         vec![
             (row("schema", "", "matches", schema), ""),
-            // File viết tay không cần nói phép so khi chỉ có một.
+            // A hand-written file need not name the comparison when there is only one.
             (row("schema", "", "", schema), ""),
             (row("schema", "$.items[0]", "matches", schema), "total"),
             (
-                row("schema", "", "matches", "không phải"),
-                "schema không phải một object JSON",
+                row("schema", "", "matches", "nope"),
+                "the schema is not a JSON object",
             ),
         ],
     )
@@ -420,7 +427,7 @@ async fn the_response_is_compared_with_a_saved_example() {
     server.reply(
         "/x",
         Reply::json(
-            &json!({ "at": "nay", "items": [{ "id": 2, "n": "b" }, { "id": 1, "n": "a" }] }),
+            &json!({ "at": "now", "items": [{ "id": 2, "n": "b" }, { "id": 1, "n": "a" }] }),
         ),
     );
     let example = |name: &str, status: u16, body: Value, rules: CompareRules| ExampleDoc {
@@ -433,19 +440,19 @@ async fn the_response_is_compared_with_a_saved_example() {
         rules,
         ..ExampleDoc::default()
     };
-    let saved = json!({ "at": "xưa", "items": [{ "id": 1, "n": "a" }, { "id": 2, "n": "b" }] });
+    let saved = json!({ "at": "then", "items": [{ "id": 1, "n": "a" }, { "id": 2, "n": "b" }] });
     let loose = CompareRules {
         ignored: vec!["$.at".into()],
         key: "id".into(),
         ..CompareRules::default()
     };
-    let checks = ["lỏng", "chặt", "không có"]
+    let checks = ["loose", "strict", "absent"]
         .map(|name| row("example", name, "matches", ""))
         .to_vec();
     let doc = RequestDoc {
         examples: vec![
-            example("lỏng", 200, saved.clone(), loose),
-            example("chặt", 201, saved, CompareRules::default()),
+            example("loose", 200, saved.clone(), loose),
+            example("strict", 201, saved, CompareRules::default()),
         ],
         ..request(&server.url("/x"), checks)
     };
@@ -453,14 +460,10 @@ async fn the_response_is_compared_with_a_saved_example() {
         doc,
     )))))
     .await;
-    assert_eq!(got[0], "+ Giống ví dụ đã lưu “lỏng”", "{got:#?}");
-    assert!(got[1].contains("mã 200 thay vì 201"), "{}", got[1]);
-    assert!(got[1].contains("$.at nhận được \"nay\""), "{}", got[1]);
-    assert!(
-        got[2].contains("không có ví dụ tên “không có”"),
-        "{}",
-        got[2]
-    );
+    assert_eq!(got[0], "+ Same as saved example “loose”", "{got:#?}");
+    assert!(got[1].contains("status 200 instead of 201"), "{}", got[1]);
+    assert!(got[1].contains("$.at got \"now\""), "{}", got[1]);
+    assert!(got[2].contains("no example named “absent”"), "{}", got[2]);
 }
 
 #[tokio::test]
@@ -500,8 +503,8 @@ async fn variables_are_filled_in_and_unfinished_or_unknown_rows_are_skipped() {
         off,
         row("header", "", "exists", ""),
         row("status", "", "equals", ""),
-        row("lạ-hoắc", "x", "equals", "1"),
-        row("status", "", "gần-bằng", "200"),
+        row("made-up", "x", "equals", "1"),
+        row("status", "", "about", "200"),
     ];
     let server = Server::start();
     let collection = CollectionDoc {
@@ -528,7 +531,7 @@ async fn checks_of_a_collection_and_folder_apply_to_every_request_inside() {
     let server = Server::start();
     let mut own = request(&server.url("/x"), vec![row("status", "", "less", "300")]);
     own.scripts.after_response =
-        "const json = pm.response.json();\npm.test('tự viết', () => {}) // hết".into();
+        "const json = pm.response.json();\npm.test('by hand', () => {}) // end".into();
     let folder = FolderDoc {
         name: "F".into(),
         checks: vec![row("time", "", "less", "60000")],
@@ -546,10 +549,10 @@ async fn checks_of_a_collection_and_folder_apply_to_every_request_inside() {
     assert_eq!(
         run(&collection_to_model(&tree)).await,
         [
-            "+ Mã trạng thái bằng 200",
-            "+ Thời gian dưới 60000 ms",
-            "+ tự viết",
-            "+ Mã trạng thái nhỏ hơn 300",
+            "+ Status code equals 200",
+            "+ Time is under 60000 ms",
+            "+ by hand",
+            "+ Status code is less than 300",
         ]
     );
 }
@@ -560,8 +563,8 @@ async fn a_script_that_returns_early_does_not_skip_the_table() {
     server.reply("/x", Reply::new(500));
     let rows = || vec![row("status", "", "equals", "200")];
     for script in [
-        "if (pm.response.code !== 200) return;\npm.test('tự viết', () => {});",
-        "const a = [1].map((x) => { return x; });\nreturn // hết",
+        "if (pm.response.code !== 200) return;\npm.test('by hand', () => {});",
+        "const a = [1].map((x) => { return x; });\nreturn // end",
         "await 1; return;\n",
     ] {
         let mut doc = request(&server.url("/x"), rows());
@@ -570,10 +573,10 @@ async fn a_script_that_returns_early_does_not_skip_the_table() {
         let model = collection_to_model(&tree);
         assert_eq!(
             run(&model).await,
-            ["- Mã trạng thái bằng 200 | nhận được 500"],
+            ["- Status code equals 200 | got 500"],
             "{script}"
         );
-        // Lớp bọc không lọt vào script của người dùng khi nhập lại.
+        // The wrapper does not leak into the user's script on re-import.
         let back = collection_from_model(&Collection::from_value(&model.to_value()).unwrap());
         assert_eq!(
             parts(&back),
@@ -596,20 +599,20 @@ fn titles_are_sentences() {
     };
     assert_eq!(
         title("status", "", "equals", "200"),
-        "Mã trạng thái bằng 200"
+        "Status code equals 200"
     );
-    assert_eq!(title("time", "", "less", "500"), "Thời gian dưới 500 ms");
+    assert_eq!(title("time", "", "less", "500"), "Time is under 500 ms");
     assert_eq!(
         title("json", "$.user.id", "type", "number"),
-        "$.user.id là số"
+        "$.user.id has type number"
     );
-    assert_eq!(title("json", "$.id", "exists", ""), "Có $.id");
-    assert_eq!(title("header", "ETag", "exists", ""), "Có header ETag");
+    assert_eq!(title("json", "$.id", "exists", ""), "$.id exists");
+    assert_eq!(title("header", "ETag", "exists", ""), "Header ETag exists");
     assert_eq!(
         title("status", "", "between", "200..299"),
-        "Mã trạng thái trong khoảng 200 đến 299"
+        "Status code is between 200 and 299"
     );
-    let long = title("body", "", "contains", &"dài ".repeat(100));
+    let long = title("body", "", "contains", &"long ".repeat(100));
     assert!(long.ends_with('…') && long.chars().count() < 90, "{long}");
 }
 
@@ -632,7 +635,7 @@ fn rows_from_a_newer_version_and_hand_written_yaml_are_kept() {
 fn tree_with_checks() -> Tree {
     let mut off = json_row("$.id", "equals", "9007199254740993");
     off.enabled = false;
-    off.extra.insert("moi".into(), json!(true));
+    off.extra.insert("new".into(), json!(true));
     let example = ExampleDoc {
         id: "v1".into(),
         name: "OK".into(),
@@ -670,7 +673,7 @@ fn tree_with_checks() -> Tree {
     tree
 }
 
-/// Bảng của collection, folder và request, cùng script đi kèm.
+/// The tables of the collection, folder and request, with their scripts.
 fn parts(tree: &Tree) -> Vec<(Vec<CheckDoc>, String)> {
     let mut found = vec![];
     tree.visit(&mut |node| match node.doc.as_ref() {
@@ -715,7 +718,7 @@ fn a_block_edited_by_hand_stays_a_script() {
             .collect();
         assert_eq!(kept.len(), 1, "{from}");
         assert!(kept[0].1.contains("s1post:checks:begin"), "{from}");
-        // Xuất lại không chèn thêm đoạn nào.
+        // Exporting again inserts no further block.
         let again = collection_to_model(&back).to_value().to_string();
         assert_eq!(again.matches("s1post:checks:begin").count(), 3);
     }
@@ -725,4 +728,41 @@ fn a_block_edited_by_hand_stays_a_script() {
 fn only_a_whole_untouched_block_at_the_end_is_taken_back() {
     assert_eq!(split_checks("pm.test('a', () => {});", &[]), None);
     assert_eq!(split_checks("// s1post:checks:begin", &[]), None);
+}
+
+/// A block as users' files hold it, written when the text was still Vietnamese.
+const BEFORE: &str = include_str!("fixtures/checks_before_english.js");
+
+#[tokio::test]
+async fn a_block_written_before_messages_were_english_is_still_a_table() {
+    let old = BEFORE.trim_end();
+    let rows = vec![row("status", "", "equals", "200")];
+    assert_eq!(split_checks(old, &[]), Some((String::new(), rows.clone())));
+    let typed = format!("let a = 1;\n{old}");
+    assert_eq!(
+        split_checks(&typed, &[]),
+        Some(("let a = 1;".to_owned(), rows.clone()))
+    );
+
+    // Until it is saved again it runs as written, so its results carry the old names.
+    let script = Script {
+        listen: Listen::Test,
+        source: old.to_owned(),
+        disabled: false,
+        extra: Default::default(),
+    };
+    let reported = check_reported(&[script], &[]);
+    let names: Vec<&str> = reported.iter().map(|(name, _)| name.as_str()).collect();
+    assert_eq!(names, ["Mã trạng thái bằng 200"]);
+    assert_eq!(reported[0].1, describe_check(&rows[0], &[]).key);
+
+    let server = Server::start();
+    server.reply("/x", Reply::new(500));
+    let mut doc = request(&server.url("/x"), vec![]);
+    doc.scripts.after_response = old.into();
+    let model = collection_to_model(&Tree::leaf(Doc::Request(Box::new(doc))));
+    assert_eq!(
+        run(&model).await,
+        ["- Mã trạng thái bằng 200 | nhận được 500"]
+    );
 }

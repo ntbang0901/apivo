@@ -1,14 +1,14 @@
-//! Tìm request theo cách người dùng ghi trong `{{$response(...)}}` và trong phần xác thực.
+//! Finds a request the way the user refers to it in `{{$response(...)}}` and in authorization.
 
 use s1post_model::Collection;
 
 use crate::{Doc, StoreError, Workspace, collection_to_model};
 
-/// Tách `Tên #đầu-của-ID` thành tên và phần đầu của ID. Cách ghi này là việc của engine.
+/// Splits `Name #start-of-ID` into name and ID prefix. This notation belongs to the engine.
 pub type SplitKey = fn(&str) -> Option<(&str, &str)>;
 
 impl Workspace {
-    /// ID thắng, rồi tới phần đầu của ID mà bộ chọn ghi sau tên, rồi mới tới tên.
+    /// An ID wins, then the ID prefix the selector writes after the name, then the name.
     pub fn find_request(&self, key: &str, split: SplitKey) -> Result<Option<String>, StoreError> {
         if self.get(key).is_ok() {
             return Ok(Some(key.to_owned()));
@@ -36,7 +36,8 @@ impl Workspace {
                 [only] => return Ok(Some(only.clone())),
                 _ => {
                     return Err(StoreError::Refused(format!(
-                        "có nhiều request tên \"{name}\". Chọn lại bằng bộ chọn response để chỉ đúng một request"
+                        "several requests are named \"{name}\". Pick one again with the response \
+                            selector so it points at exactly one"
                     )));
                 }
             }
@@ -44,7 +45,8 @@ impl Workspace {
         Ok(None)
     }
 
-    /// Collection chứa request này và ID của nó, để engine đọc. `None` khi không có hoặc trùng tên.
+    /// The collection holding this request and its ID, for the engine to read. `None` when absent
+    /// or the name is ambiguous.
     pub fn request_at_home(&self, key: &str, split: SplitKey) -> Option<(Collection, String)> {
         let id = self.find_request(key, split).ok()??;
         let top = self.lineage(&id).last()?.id.clone();

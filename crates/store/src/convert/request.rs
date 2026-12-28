@@ -41,7 +41,7 @@ pub(super) fn from_model(request: &RequestDef) -> RequestDoc {
     }
 }
 
-/// Những khóa của `request` mà app chưa có chỗ riêng.
+/// Keys of `request` that the app has no field for yet.
 pub(super) fn leftovers(request: &RequestDef) -> Extra {
     let mut rest = request.extra.clone();
     for (key, value) in [(PROXY, &request.proxy), (CERTIFICATE, &request.certificate)] {
@@ -80,7 +80,7 @@ pub(super) fn url_to_model(url: &str, params: &[Field], path_params: &[Field]) -
 pub(super) fn url_from_model(url: &UrlDef) -> (String, Vec<Field>, Vec<Field>) {
     let text = UrlDef {
         query: vec![],
-        // File của vài công cụ ghi `"port": ""`, thành ra URL thừa một dấu hai chấm.
+        // Files from some tools write `"port": ""`, which would leave a stray colon in the URL.
         port: url.port.clone().filter(|port| !port.is_empty()),
         ..url.clone()
     }

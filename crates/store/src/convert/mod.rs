@@ -1,4 +1,4 @@
-//! Đổi qua lại giữa dạng lưu của app và dạng Postman mà engine chạy.
+//! Converting between the app's stored form and the collection format the engine runs.
 
 mod body;
 mod check;
@@ -24,15 +24,16 @@ use crate::{
 };
 use fields::{auth_from_model, auth_to_model, describe, description, own_headers_over};
 
-/// Nơi cất những gì của Postman mà app chưa có chỗ riêng, để xuất ra lại không mất.
+/// Where to keep what the collection format has but the app has no field for yet, so exporting
+/// loses nothing.
 const POSTMAN: &str = "postman";
 const REQUEST: &str = "request";
 
-/// Dựng collection cho engine chạy hoặc để xuất ra. Header đặt ở collection và folder được ghi thẳng
-/// vào từng request, vì Postman không có khái niệm này.
+/// Builds the collection the engine runs or that gets exported. Headers set on a collection or
+/// folder are written into each request, because the collection format has no such notion.
 pub fn collection_to_model(tree: &Tree) -> Collection {
     let Doc::Collection(doc) = tree.doc.as_ref() else {
-        // Chạy riêng một folder hay request cũng cần một collection bọc ngoài.
+        // Running a single folder or request still needs a collection around it.
         return Collection {
             name: tree.doc.name().to_owned(),
             nodes: node(tree, &[]).into_iter().collect(),
@@ -84,7 +85,7 @@ fn node(tree: &Tree, inherited: &[Field]) -> Option<Node> {
 fn item(id: &str, doc: &RequestDoc, inherited: &[Field]) -> Item {
     let mut extra = extra(&doc.extra);
     let mut request = request::to_model(doc, inherited);
-    // Postman đọc mô tả của request ở đây, không phải ở cấp ngoài.
+    // The request description is read from here, not from the outer level.
     request.description = describe(&doc.description);
     if let Some(Value::Object(rest)) = extra.shift_remove(REQUEST) {
         request::put_back(&mut request, rest);
@@ -102,7 +103,8 @@ fn item(id: &str, doc: &RequestDoc, inherited: &[Field]) -> Item {
     }
 }
 
-/// Mục gRPC: địa chỉ, metadata và xác thực đi đường của request, phần còn lại nằm trong `CallDef`.
+/// A gRPC item: address, metadata and authorization travel like a request's, the rest lives in
+/// `CallDef`.
 fn call(id: &str, doc: &GrpcDoc, inherited: &[Field]) -> Item {
     let carrier = RequestDoc {
         name: doc.name.clone(),
@@ -115,7 +117,7 @@ fn call(id: &str, doc: &GrpcDoc, inherited: &[Field]) -> Item {
     };
     let mut kept = doc.clone();
     let raw = std::mem::take(&mut kept.messages);
-    // Đã đi đường của request.
+    // Already travels with the request.
     (kept.url, kept.metadata, kept.auth) = Default::default();
     (kept.description, kept.tags) = Default::default();
     Item {
@@ -128,7 +130,7 @@ fn call(id: &str, doc: &GrpcDoc, inherited: &[Field]) -> Item {
     }
 }
 
-/// Phần của Postman mà `RequestDoc` không có chỗ, gồm cả những khóa nằm trong `request`.
+/// The part of the collection format `RequestDoc` has no room for, including keys inside `request`.
 fn item_extra(item: &Item) -> Extra {
     let mut extra = item.extra.clone();
     let rest = request::leftovers(&item.request);
@@ -138,7 +140,7 @@ fn item_extra(item: &Item) -> Extra {
     extra
 }
 
-/// Đọc một collection Postman. Phần tử thiếu ID được cấp ID mới.
+/// Reads a collection file. Items without an ID get a new one.
 pub fn collection_from_model(collection: &Collection) -> Tree {
     let (scripts, checks) = read_scripts(&collection.events, &[]);
     let doc = CollectionDoc {
@@ -209,7 +211,7 @@ fn tree_from_node(node: &Node) -> Tree {
     }
 }
 
-/// Environment ở dạng engine dùng.
+/// An environment in the form the engine uses.
 pub fn scope_from_environment(id: Option<&str>, doc: &EnvironmentDoc) -> Scope {
     Scope {
         id: id.map(str::to_owned),
@@ -252,7 +254,7 @@ fn variable_from_model(variable: &Variable) -> VariableDoc {
     }
 }
 
-/// Đoạn chạy bảng kiểm tra đi ngay sau script sau response, trong cùng một script.
+/// The check table's code goes right after the after-response script, in the same script.
 fn events(scripts: &Scripts, checks: &[CheckDoc], examples: &[ExampleDoc]) -> Vec<Event> {
     [
         (Listen::PreRequest, scripts.before_request.clone()),
@@ -272,7 +274,7 @@ fn events(scripts: &Scripts, checks: &[CheckDoc], examples: &[ExampleDoc]) -> Ve
     .collect()
 }
 
-/// Đoạn do bảng kiểm tra sinh ra thì dựng lại thành bảng, miễn là còn nguyên.
+/// The code the check table generated is turned back into a table, as long as it is untouched.
 fn read_scripts(events: &[Event], examples: &[ExampleDoc]) -> (Scripts, Vec<CheckDoc>) {
     let mut scripts = scripts(events);
     let Some((user, checks)) = check::split(&scripts.after_response, examples) else {
@@ -282,14 +284,14 @@ fn read_scripts(events: &[Event], examples: &[ExampleDoc]) -> (Scripts, Vec<Chec
     (scripts, checks)
 }
 
-/// Script và bảng kiểm tra của một request mà [`collection_to_model`] đã gộp vào `events`.
-/// `responses` là các ví dụ của request đó.
+/// The scripts and check table of a request that [`collection_to_model`] merged into `events`.
+/// `responses` are that request's examples.
 pub fn split_events(events: &[Event], responses: &[Value]) -> (Scripts, Vec<CheckDoc>) {
     let examples: Vec<ExampleDoc> = responses.iter().map(example::from_model).collect();
     read_scripts(events, &examples)
 }
 
-/// Tên các test mà bảng kiểm tra trong `events` sẽ báo, mỗi tên kèm khóa của dòng.
+/// The test names the check tables in `events` will report, each with its row's key.
 pub fn check_reported(events: &[Event], responses: &[Value]) -> Vec<(String, String)> {
     let after = events.iter().filter(|event| event.listen == Listen::Test);
     let rows = after.flat_map(|event| {
@@ -302,7 +304,8 @@ pub fn check_reported(events: &[Event], responses: &[Value]) -> Vec<(String, Str
     rows.collect()
 }
 
-/// File cũ có thể có nhiều script cho cùng một lúc; Postman chạy lần lượt nên ghép lại là như nhau.
+/// Old files can have several scripts for the same moment; they run one after another, so joining
+/// them is the same.
 fn scripts(events: &[Event]) -> Scripts {
     let joined = |wanted: Listen| {
         let sources: Vec<&str> = events

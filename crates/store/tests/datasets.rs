@@ -1,4 +1,4 @@
-//! Dataset là một file YAML đứng riêng trong `datasets/`.
+//! A dataset is a standalone YAML file in `datasets/`.
 
 use std::fs;
 
@@ -11,16 +11,16 @@ fn dataset(name: &str) -> Doc {
         name: name.into(),
         sources: vec![SourceDoc {
             id: "s".into(),
-            name: "khach".into(),
+            name: "customers".into(),
             kind: SourceKind::File,
-            path: "datasets/files/khach.csv".into(),
+            path: "datasets/files/customers.csv".into(),
             read: ReadOptions::default(),
             extra: Default::default(),
         }],
         views: vec![ViewDoc {
             id: "v".into(),
             name: "khách Hà Nội".into(),
-            query: "SELECT * FROM khach WHERE city = 'Hà Nội'".into(),
+            query: "SELECT * FROM customers WHERE city = 'Hà Nội'".into(),
             ..ViewDoc::default()
         }],
         ..DatasetDoc::default()
@@ -43,7 +43,7 @@ fn a_dataset_is_saved_beside_collections_and_comes_back_after_reopening() {
     assert!(text.starts_with("kind: dataset\n"), "{text}");
     assert!(!text.contains("csv:"), "{text}");
     fs::create_dir_all(dir.path().join("datasets/files")).unwrap();
-    fs::write(dir.path().join("datasets/files/la.yaml"), "name: dữ liệu\n").unwrap();
+    fs::write(dir.path().join("datasets/files/la.yaml"), "name: data\n").unwrap();
 
     let reopened = Workspace::open(dir.path()).unwrap();
     assert_eq!(reopened.datasets(), std::slice::from_ref(&id));
@@ -58,14 +58,14 @@ fn hand_written_parts_without_an_id_keep_the_same_one_every_time() {
     fs::create_dir_all(dir.path().join("datasets")).unwrap();
     fs::write(
         dir.path().join("datasets/tay.yaml"),
-        "name: Viết tay\nsources:\n  - name: a\n    path: a.csv\n  - name: b\n    path: b.csv\nviews:\n  - name: a\n    query: SELECT 1\n",
+        "name: Typed\nsources:\n  - name: a\n    path: a.csv\n  - name: b\n    path: b.csv\nviews:\n  - name: a\n    query: SELECT 1\n",
     )
     .unwrap();
     let ids = || {
         let workspace = Workspace::open(dir.path()).unwrap();
         let entry = workspace.get(&workspace.datasets()[0]).unwrap();
         let Doc::Dataset(doc) = entry.doc.as_ref() else {
-            panic!("không phải dataset");
+            panic!("not a dataset");
         };
         let sources = doc.sources.iter().map(|source| source.id.clone());
         sources
@@ -83,13 +83,13 @@ fn hand_written_parts_without_an_id_keep_the_same_one_every_time() {
 fn a_view_cannot_take_the_name_of_a_source() {
     let (_dir, mut workspace) = workspace();
     let Doc::Dataset(mut doc) = dataset("Khách") else {
-        panic!("không phải dataset");
+        panic!("not a dataset");
     };
-    doc.views[0].name = "KHACH".into();
+    doc.views[0].name = "CUSTOMERS".into();
     let refused = workspace.add(Doc::Dataset(doc), &Place::default());
     let said = refused.unwrap_err().to_string();
     assert!(
-        said.contains("view KHACH trùng tên với một nguồn"),
+        said.contains("view CUSTOMERS has the same name as a source"),
         "{said}"
     );
 }
@@ -111,32 +111,32 @@ fn a_git_conflict_is_named_with_the_line_where_it_starts() {
     let id = workspace.add(dataset("Khách"), &Place::default()).unwrap();
     fs::write(
         dir.path().join("datasets/khach.yaml"),
-        "name: Khách\n<<<<<<< HEAD\ndescription: a\n=======\ndescription: b\n>>>>>>> nhanh\n",
+        "name: Khách\n<<<<<<< HEAD\ndescription: a\n=======\ndescription: b\n>>>>>>> branch\n",
     )
     .unwrap();
     workspace.reload().unwrap();
     let problem = workspace.get(&id).unwrap().problem.clone().unwrap();
-    assert!(problem.message.contains("xung đột Git"), "{problem:?}");
+    assert!(problem.message.contains("Git conflict"), "{problem:?}");
     assert_eq!(problem.line, Some(2));
 }
 
 const WITH_NOTES: &str = "\
-# Dataset của nhóm bán hàng
+# Dataset of the sales team
 name: Khách
 sources:
-  # lấy từ kế toán
-  - name: khach
-    path: \"a.csv\" # bản \"tháng 3\"
-  # bảng cũ
+  # taken from accounting
+  - name: customers
+    path: \"a.csv\" # the \"March\" copy
+  # old table
   - name: cu
     path: b.csv
 views:
   - name: huế
-    # chỉ khách Huế
+    # only customers from Huế
     query: |
       SELECT 1
-      # nằm trong câu
-# hết
+      # inside the query
+# end
 ";
 
 #[test]
@@ -148,9 +148,9 @@ fn hand_written_comments_stay_when_the_app_writes_the_file() {
     workspace.reload().unwrap();
     let id = workspace.datasets()[0].clone();
     let Doc::Dataset(mut doc) = workspace.get(&id).unwrap().doc.as_ref().clone() else {
-        panic!("không phải dataset");
+        panic!("not a dataset");
     };
-    doc.description = "mới".into();
+    doc.description = "new".into();
     doc.sources.remove(1);
     workspace
         .save(&id, Doc::Dataset(doc.clone()), None)
@@ -160,22 +160,28 @@ fn hand_written_comments_stay_when_the_app_writes_the_file() {
     let lines: Vec<&str> = text.lines().map(str::trim).collect();
     let after = |note: &str| {
         let at = lines.iter().position(|line| *line == note);
-        lines[at.unwrap_or_else(|| panic!("mất {note}: {text}")) + 1]
+        lines[at.unwrap_or_else(|| panic!("lost {note}: {text}")) + 1]
     };
-    assert_eq!(lines[0], "# Dataset của nhóm bán hàng", "{text}");
-    assert!(after("# lấy từ kế toán").starts_with("- id:"), "{text}");
-    assert!(after("# chỉ khách Huế").starts_with("query:"), "{text}");
-    assert!(text.contains("path: a.csv # bản \"tháng 3\""), "{text}");
-    // Nguồn đã bớt thì chú thích của nó vẫn còn, nằm cuối file.
+    assert_eq!(lines[0], "# Dataset of the sales team", "{text}");
     assert!(
-        lines.ends_with(&["# bảng cũ", "# hết"]) || lines.ends_with(&["# hết", "# bảng cũ"]),
+        after("# taken from accounting").starts_with("- id:"),
         "{text}"
     );
-    assert_eq!(text.matches("# nằm trong câu").count(), 1, "{text}");
+    assert!(
+        after("# only customers from Huế").starts_with("query:"),
+        "{text}"
+    );
+    assert!(text.contains("path: a.csv # the \"March\" copy"), "{text}");
+    // The comments of a removed source stay, at the end of the file.
+    assert!(
+        lines.ends_with(&["# old table", "# end"]) || lines.ends_with(&["# end", "# old table"]),
+        "{text}"
+    );
+    assert_eq!(text.matches("# inside the query").count(), 1, "{text}");
     workspace.reload().unwrap();
     assert_eq!(*workspace.get(&id).unwrap().doc, Doc::Dataset(doc.clone()));
 
-    // File nằm ngoài workspace cũng vậy.
+    // The same for a file outside the workspace.
     s1post_store::write_dataset_file(&path, &id, &doc).unwrap();
     assert_eq!(
         fs::read_to_string(&path).unwrap().matches('#').count(),

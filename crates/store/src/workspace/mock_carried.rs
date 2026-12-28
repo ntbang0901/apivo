@@ -1,5 +1,5 @@
-//! File cạnh `mock.yaml` mà thiếu chúng thì mock không chạy được ở máy khác: code, và dữ liệu code
-//! đọc bằng `require`. Khi đồng bộ, chúng đi ngay trong nội dung của mock, dưới khóa [`KEY`].
+//! Files next to `mock.yaml` without which a mock cannot run on another machine: code, and data the
+//! code reads with `require`. When syncing they travel inside the mock's content, under [`KEY`].
 
 use std::{fs, path::Path};
 
@@ -12,7 +12,7 @@ use super::{
 
 pub(super) const KEY: &str = "files";
 
-/// Tên tính từ thư mục mock, ngăn bằng `/`. Có thể đến từ server.
+/// Name relative to the mock folder, separated by `/`. May come from the server.
 fn is_carried(name: &str) -> bool {
     [".js", ".json", ".csv"]
         .iter()
@@ -29,7 +29,8 @@ fn relative(home: &Path, path: &Path) -> Option<String> {
     Some(parts?.join("/"))
 }
 
-/// Mọi file đi theo mock đang nằm ở `home`. File không phải chữ UTF-8 ở lại máy.
+/// Every file travelling with the mock at `home`. Files that are not UTF-8 text stay on this
+/// machine.
 pub(super) fn read(home: &Path) -> Map<String, Value> {
     let mut found: Vec<(String, String)> = mock_files::every_file(home)
         .into_iter()
@@ -49,7 +50,7 @@ fn refused(name: &str) -> StoreError {
     StoreError::Refused(format!("could not write the file {name}"))
 }
 
-/// Mọi tên đi kèm đều nằm trong thư mục mock và đúng loại được ghi.
+/// Every accompanying name lies inside the mock folder and is of a type that gets written.
 pub fn carries_only_its_files(content: &Map<String, Value>) -> bool {
     content.get(KEY).is_none_or(|files| {
         files.as_object().is_some_and(|files| {
@@ -60,7 +61,7 @@ pub fn carries_only_its_files(content: &Map<String, Value>) -> bool {
     })
 }
 
-/// Lỗi khi có tên đi ra ngoài thư mục mock. Gọi trước khi đổi bất cứ thứ gì trên đĩa.
+/// Fails when a name leads outside the mock folder. Call before changing anything on disk.
 pub(super) fn check(home: &Path, files: Option<&Value>) -> Result<(), StoreError> {
     let Some(files) = files else {
         return Ok(());
@@ -74,7 +75,7 @@ pub(super) fn check(home: &Path, files: Option<&Value>) -> Result<(), StoreError
     Ok(())
 }
 
-/// Làm cho thư mục mock khớp với `files`: ghi file khác đi, bỏ file không còn trong đó.
+/// Makes the mock folder match `files`: writes what differs, removes what is no longer there.
 pub(super) fn write(home: &Path, files: Option<&Value>) -> Result<(), StoreError> {
     check(home, files)?;
     let before = read(home);

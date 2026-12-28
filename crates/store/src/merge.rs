@@ -1,4 +1,4 @@
-//! Ghép hai bản sửa khác nhau của cùng một phần tử.
+//! Merges two different edits of the same item.
 
 use std::{borrow::Cow, collections::HashSet};
 
@@ -8,15 +8,16 @@ use crate::{Content, DatasetDoc, Doc, LinkPart, doc::same_check};
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Merged {
-    /// Đã gồm mọi thay đổi không đụng nhau. Chỗ đụng nhau thì giữ bản `mine`.
+    /// Holds every change that does not clash. Where they clash, `mine` is kept.
     pub doc: Doc,
-    /// Những phần cả hai bên cùng sửa mà khác nhau, ví dụ `url` hay `headers`.
+    /// The parts both sides changed differently, for example `url` or `headers`.
     pub conflicts: Vec<String>,
 }
 
-/// `base` là bản mà cả hai bên cùng bắt đầu sửa.
+/// `base` is the version both sides started editing from.
 pub fn merge(base: &Doc, mine: &Doc, theirs: &Doc) -> Result<Merged, serde_json::Error> {
-    // Hai loại có những trường khác nhau, trộn vào nhau thì chữ của một bên rơi vào chỗ không ai đọc.
+    // Different kinds have different fields; mixing them would drop one side's text where nobody
+    // reads it.
     if theirs.kind() != mine.kind() {
         let (doc, conflicts) = if mine == base {
             (theirs, vec![])
@@ -46,8 +47,8 @@ pub fn merge(base: &Doc, mine: &Doc, theirs: &Doc) -> Result<Merged, serde_json:
     })
 }
 
-/// Như [`merge`], nhưng chữ nhiều dòng (body, script, mô tả) mà hai bên sửa hai dòng khác nhau thì
-/// ghép theo dòng trước.
+/// Like [`merge`], but multi-line text (body, script, description) edited on different lines by the
+/// two sides is merged line by line first.
 pub fn merge_lines(base: &Doc, mine: &Doc, theirs: &Doc) -> Result<Merged, serde_json::Error> {
     if mine.kind() != theirs.kind() || base.kind() != mine.kind() {
         return merge(base, mine, theirs);
@@ -62,14 +63,15 @@ pub fn merge_lines(base: &Doc, mine: &Doc, theirs: &Doc) -> Result<Merged, serde
     merge(base, &left, &right)
 }
 
-/// [`merge_lines`] trên nội dung đúng như trong file, để khóa lạ ở mọi cấp không mất khi ghép. Không
-/// có bản nền thì coi bản nền là một phần tử trống: chỗ nào hai bên ghi khác nhau thì hỏi.
+/// [`merge_lines`] on the content exactly as in the file, so unknown keys at any depth survive the
+/// merge. Without a base, the base counts as an empty item: wherever the two sides differ, ask.
 pub fn merge_content(
     base: Option<&Content>,
     mine: &Content,
     theirs: &Content,
 ) -> (Content, Vec<String>) {
-    // Hai loại có những trường khác nhau, trộn vào nhau thì chữ của một bên rơi vào chỗ không ai đọc.
+    // Different kinds have different fields; mixing them would drop one side's text where nobody
+    // reads it.
     if mine.get("kind") != theirs.get("kind") {
         return if base == Some(mine) {
             (theirs.clone(), vec![])
@@ -91,7 +93,7 @@ pub fn merge_content(
             &blank
         }
     };
-    // Mỗi máy lưu mẫu header đầu tiên của mình thì giữ cả hai, không phải chọn một danh sách.
+    // When each machine saves its first header preset, keep both rather than choosing one list.
     let mut base = Cow::Borrowed(base);
     let presets = "headerPresets";
     if mine.get("kind").and_then(Value::as_str) == Some("workspace")
@@ -113,7 +115,8 @@ pub fn merge_content(
     let merged = objects(base, &left, &right, &mut |key| {
         conflicts.push(key.to_owned())
     });
-    // Mỗi bên thêm một view cùng tên thì ghép từng dòng ra một dataset không ghi được.
+    // Each side adding a view of the same name, merged row by row, would give a dataset that cannot
+    // be saved.
     if conflicts.is_empty() && names_clash(&merged) {
         return (mine.clone(), vec!["views".to_owned()]);
     }
@@ -153,8 +156,8 @@ fn join_lines(base: &Value, mine: &mut Value, theirs: &mut Value) {
     }
 }
 
-/// Phần của bản liên kết vừa được viết riêng ở `mine` thì thôi theo bản gốc. Bản gốc đổi phần đó thế
-/// nào cũng không phải là hai bên cùng sửa.
+/// A part of a linked copy that was just written separately in `mine` no longer follows the
+/// original. However the original changes that part, it is not both sides editing it.
 fn without_replaced_parts<'a>(base: &Doc, mine: &Doc, theirs: &'a Doc) -> Cow<'a, Doc> {
     let (Doc::Request(base), Doc::Request(mine), Doc::Request(file)) = (base, mine, theirs) else {
         return Cow::Borrowed(theirs);
@@ -172,10 +175,10 @@ fn without_replaced_parts<'a>(base: &Doc, mine: &Doc, theirs: &'a Doc) -> Cow<'a
     Cow::Owned(Doc::Request(file))
 }
 
-/// Hai bên sửa cùng một chỗ theo hai cách khác nhau.
+/// Both sides changed the same place in two different ways.
 pub(crate) struct Clash;
 
-/// `None` là chỗ này không có gì, hoặc đã bị xóa.
+/// `None` means there is nothing here, or it was deleted.
 pub(crate) type Side<'a> = Option<&'a Value>;
 
 fn values(base: Side, mine: Side, theirs: Side) -> Result<Option<Value>, Clash> {
@@ -187,7 +190,8 @@ fn values(base: Side, mine: Side, theirs: Side) -> Result<Option<Value>, Clash> 
     }
     match (base, mine, theirs) {
         (Some(Value::Object(base)), Some(Value::Object(mine)), Some(Value::Object(theirs))) => {
-            // Body và xác thực: mỗi kiểu dùng những trường khác nhau, trộn hai kiểu thì không ra gì.
+            // Body and authorization: each type uses different fields, so mixing two types gives
+            // nothing.
             if base.get("type") != mine.get("type") || base.get("type") != theirs.get("type") {
                 return Err(Clash);
             }
@@ -226,10 +230,10 @@ fn objects(
     merged
 }
 
-/// Ghép theo ID hoặc tên của từng dòng, nên hai bên sửa hai header khác nhau thì không đụng nhau.
+/// Merged by each row's ID or name, so two sides editing two headers do not clash.
 fn lists(base: &[Value], mine: &[Value], theirs: &[Value]) -> Result<Vec<Value>, Clash> {
     let (base, mine, theirs) = (Rows::of(base)?, Rows::of(mine)?, Rows::of(theirs)?);
-    // Cả hai cùng đổi tên một dòng thì trông như cùng xóa nó rồi mỗi bên thêm một dòng khác.
+    // Both renaming the same row looks like both deleting it and each adding another row.
     let both_dropped = (base.names.iter()).any(|name| !mine.has(name) && !theirs.has(name));
     if both_dropped && mine.adds_to(&base) && theirs.adds_to(&base) {
         return Err(Clash);
@@ -252,7 +256,7 @@ fn lists(base: &[Value], mine: &[Value], theirs: &[Value]) -> Result<Vec<Value>,
     Ok(merged)
 }
 
-/// Thứ tự của `first`, dòng chỉ có ở `second` thì đứng ngay sau dòng nó vẫn đứng sau.
+/// The order of `first`; a row only in `second` goes right after the row it used to follow.
 pub(crate) fn woven(first: &Rows, second: &Rows) -> Vec<String> {
     let mut names = first.names.clone();
     let mut at = 0;
@@ -274,11 +278,12 @@ pub(crate) struct Rows<'a> {
 }
 
 impl<'a> Rows<'a> {
-    /// Có dòng trùng tên thì không biết dòng nào ứng với dòng nào.
+    /// With duplicate names there is no telling which row matches which.
     pub(crate) fn of(rows: &'a [Value]) -> Result<Self, Clash> {
         let name = |row: &Value| match row {
             Value::String(text) => Some(text.clone()),
-            // Ví dụ có ID, nên bên này đổi tên còn bên kia sửa nội dung vẫn là cùng một ví dụ.
+            // Examples have IDs, so one side renaming while the other edits the content is still
+            // the same example.
             Value::Object(row) => same_check(row).or_else(|| {
                 let id = row.get("id").filter(|id| **id != "");
                 id.or(row.get("name"))?.as_str().map(str::to_owned)
@@ -302,7 +307,7 @@ impl<'a> Rows<'a> {
         self.rows.get(at)
     }
 
-    /// Tên những dòng mà `other` cũng có, theo thứ tự ở đây.
+    /// Names of the rows `other` has too, in this order.
     pub(crate) fn shared_with(&self, other: &Self) -> Vec<&str> {
         let names = self.names.iter().map(String::as_str);
         names.filter(|name| other.has(name)).collect()

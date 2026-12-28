@@ -82,7 +82,7 @@ mod tests {
     fn a_value_of_the_wrong_type_is_not_called_a_syntax_error() {
         #[derive(Debug, serde::Deserialize)]
         struct Doc {
-            #[expect(dead_code, reason = "chỉ để đọc sai kiểu")]
+            #[expect(dead_code, reason = "only there to deserialize a wrong type")]
             port: u16,
         }
         let message = parse::<Doc>("port: abc\n").unwrap_err().message;

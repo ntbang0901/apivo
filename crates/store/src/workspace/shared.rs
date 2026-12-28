@@ -1,5 +1,6 @@
-//! File không nằm trong cây mà cả nhóm dùng chung: định nghĩa gRPC, file dữ liệu của dataset, file
-//! chung của các mock và danh sách bỏ qua khi quét bí mật. Đường dẫn của chúng giống nhau ở mọi máy.
+//! Files outside the tree that the whole team shares: gRPC definitions, dataset data files, files
+//! shared by mocks and the dismiss list of the secret scan. Their paths are the same on every
+//! machine.
 
 use std::{
     fs,
@@ -9,13 +10,13 @@ use std::{
 
 use super::{StoreError, Workspace, disk, raw_text::put_bytes};
 
-/// Thư mục giữ file dùng chung, tính từ gốc workspace, xếp theo tên.
+/// Folders holding shared files, relative to the workspace root, sorted by name.
 pub const SHARED_DIRS: [&str; 3] = ["datasets/files", "mocks/_lib", "proto"];
-/// Danh sách những chỗ đã được xem và cho qua khi quét bí mật.
+/// The list of places already reviewed and let through by the secret scan.
 pub const SHARED_FILE: &str = ".s1post-scan";
 
-/// Một phần của đường dẫn đến từ máy khác mà ghi được: không ẩn, không ra khỏi thư mục chứa nó, mở
-/// được cả trên Windows.
+/// A part of a path from another machine that may be written: not hidden, not leaving the folder
+/// holding it, openable on Windows too.
 pub(super) fn is_plain_part(part: &str) -> bool {
     !part.is_empty()
         && !part.starts_with('.')
@@ -23,8 +24,8 @@ pub(super) fn is_plain_part(part: &str) -> bool {
         && !part.chars().any(char::is_control)
 }
 
-/// `path` (tính từ gốc workspace, ngăn bằng `/`) là file dùng chung được phép ghi. Đường dẫn có thể
-/// đến từ server nên phải nằm đúng trong một thư mục của [`SHARED_DIRS`].
+/// Whether `path` (relative to the workspace root, separated by `/`) is a shared file that may be
+/// written. The path can come from the server, so it must lie inside one of the [`SHARED_DIRS`].
 pub fn is_shared_path(path: &str) -> bool {
     if path == SHARED_FILE {
         return true;
@@ -47,7 +48,7 @@ fn is_link(path: &Path) -> bool {
     fs::symlink_metadata(path).is_ok_and(|meta| meta.is_symlink())
 }
 
-/// `path` dưới `root`, `None` khi trên đường đi có một link mềm: nó có thể trỏ ra ngoài.
+/// `path` under `root`, `None` when there is a symlink on the way: it could point outside.
 pub(super) fn without_links(root: &Path, path: &str) -> Option<PathBuf> {
     let mut at = root.to_owned();
     for part in path.split('/') {
@@ -82,7 +83,7 @@ fn walk(dir: &Path, name: &str, found: &mut Vec<String>) -> Result<(), StoreErro
 }
 
 impl Workspace {
-    /// Đường dẫn của mọi file dùng chung, theo thứ tự tên.
+    /// Paths of every shared file, in name order.
     pub fn shared_files(&self) -> Result<Vec<String>, StoreError> {
         let mut found = vec![];
         if fs::symlink_metadata(self.root.join(SHARED_FILE)).is_ok_and(|meta| meta.is_file()) {
@@ -97,7 +98,7 @@ impl Workspace {
         Ok(found)
     }
 
-    /// Chỗ trên đĩa của một file dùng chung. Lỗi khi đường dẫn không an toàn.
+    /// Where a shared file sits on disk. Fails when the path is unsafe.
     pub fn shared_file(&self, path: &str) -> Result<PathBuf, StoreError> {
         is_shared_path(path)
             .then(|| without_links(&self.root, path))
@@ -115,8 +116,9 @@ impl Workspace {
         Ok(target)
     }
 
-    /// Máy gửi đổi chữ hoa thường của một phần đường dẫn thì ở đây cũng đổi theo. Ổ đĩa không phân
-    /// biệt hoa thường sẽ giữ tên cũ, và hai máy cứ gửi qua gửi lại tên của nhau.
+    /// When the sending machine changes the letter case of part of a path, change it here too. A
+    /// case-insensitive disk would keep the old name, and the two machines would keep sending each
+    /// other their own.
     fn match_case(&self, path: &str) -> Result<(), StoreError> {
         let mut at = self.root.clone();
         for part in path.split('/') {

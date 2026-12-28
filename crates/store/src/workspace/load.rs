@@ -1,4 +1,4 @@
-//! Đọc cả thư mục thành cây.
+//! Reading the whole folder into a tree.
 
 use std::{
     borrow::Cow,
@@ -22,11 +22,11 @@ use crate::{
     RequestDoc, WebSocketDoc, tree::may_be_path_id,
 };
 
-/// File không ghi thứ tự thì đứng sau những file có ghi.
+/// A file without a recorded order sorts after those that have one.
 const LAST: i64 = i64::MAX;
 
-/// Lúc sửa và độ dài của file, để lần đọc sau bỏ qua những file không đổi.
-/// Với mock, số thứ hai là băm của độ dài và lúc sửa mọi file trong thư mục.
+/// Modification time and length of a file, so the next read can skip unchanged files. For a mock,
+/// the second number is a hash of the length and modification time of every file in the folder.
 pub(super) type Stamp = Option<(SystemTime, u64)>;
 
 impl Workspace {
@@ -49,7 +49,7 @@ impl Workspace {
         Ok(workspace)
     }
 
-    /// Chỉ đọc `s1post.yaml`, để biết tên và màu mà không phải đọc cả workspace.
+    /// Reads only `s1post.yaml`, to know the name and color without reading the whole workspace.
     pub fn read_manifest(root: &Path) -> Result<Manifest, StoreError> {
         let path = root.join(MANIFEST);
         let bytes = disk::read(&path)?;
@@ -63,7 +63,8 @@ impl Workspace {
         Ok(manifest)
     }
 
-    /// Đọc lại `s1post.yaml`, ví dụ sau khi Git kéo bản mới về. `true` khi nó khác bản đang giữ.
+    /// Reads `s1post.yaml` again, for example after Git pulls a new version. `true` when it differs
+    /// from the one held.
     pub fn reload_manifest(&mut self) -> Result<bool, StoreError> {
         let manifest = Self::read_manifest(&self.root)?;
         let changed = manifest != self.manifest;
@@ -71,7 +72,7 @@ impl Workspace {
         Ok(changed)
     }
 
-    /// Xem một phần tử trong thùng rác như một workspace chỉ có nó, mà không đưa nó về.
+    /// Looks at an item in the trash as a workspace holding only it, without bringing it back.
     pub fn peek(removed: &Removed) -> Result<Self, StoreError> {
         let root = removed.path.parent().unwrap_or(&removed.path).to_owned();
         let mut scan = Scan {
@@ -98,7 +99,7 @@ impl Workspace {
         Ok(workspace)
     }
 
-    /// Đọc lại những file đã đổi trên đĩa và cho biết cái gì khác trước.
+    /// Reads again the files that changed on disk and reports what differs.
     pub fn reload(&mut self) -> Result<Change, StoreError> {
         let mut scan = Scan {
             root: self.root.clone(),
@@ -156,8 +157,8 @@ impl Workspace {
         Ok(change)
     }
 
-    /// Nhận những phần tử vừa được đặt ở `homes`, chỉ đọc đúng những chỗ đó. Đọc lại cả workspace
-    /// sau mỗi lần thêm thì nhập vài trăm collection mất hàng phút.
+    /// Takes in items just placed at `homes`, reading only those places. Reading the whole
+    /// workspace after every addition would make importing a few hundred collections take minutes.
     pub(super) fn graft(
         &mut self,
         homes: &[(Kind, PathBuf)],
@@ -204,8 +205,8 @@ impl Workspace {
         Ok(ids)
     }
 
-    /// Những phần tử vừa đọc có dính tới phần tử đang có không. File nào giữ ID khi hai file trùng
-    /// nhau, và bản liên kết nào đổi theo, thì chỉ lần đọc cả workspace mới biết.
+    /// Whether the items just read involve ones already here. Which file keeps the ID when two
+    /// share one, and which linked requests change along, only a full read can tell.
     fn is_tangled(&self, found: &HashMap<String, Entry>) -> bool {
         let origin = |entry: &Entry| link::link_of(&entry.raw).map(|link| link.to.clone());
         let follows_new = |entry: &Entry| origin(entry).is_some_and(|to| found.contains_key(&to));
@@ -222,7 +223,7 @@ impl Workspace {
             || self.entries.values().any(follows_new)
     }
 
-    /// Bỏ khỏi cây một phần tử vừa rời khỏi đĩa, cùng mọi thứ bên trong.
+    /// Removes from the tree an item that just left the disk, with everything inside.
     pub(super) fn prune(&mut self, id: &str) {
         let Some(entry) = self.entries.get(id) else {
             return;
@@ -262,7 +263,7 @@ impl Workspace {
     }
 }
 
-/// Trùng thứ tự thì xếp theo ID, không theo đường dẫn: tên file khác nhau giữa các máy.
+/// Equal orders sort by ID, not by path: file names differ between machines.
 pub(super) fn sorted(entries: &HashMap<String, Entry>, mut ids: Vec<String>) -> Vec<String> {
     ids.sort_by(|a, b| (entries[a].order, a).cmp(&(entries[b].order, b)));
     ids
@@ -272,7 +273,7 @@ struct Scan<'a> {
     root: PathBuf,
     old: HashMap<PathBuf, &'a Entry>,
     entries: HashMap<String, Entry>,
-    /// ID của những ví dụ đã đọc.
+    /// IDs of the examples already read.
     examples: HashSet<String>,
 }
 
@@ -285,7 +286,7 @@ impl Scan<'_> {
         Ok(sorted(&self.entries, found))
     }
 
-    /// Collection hoặc folder: một thư mục, mỗi file trong đó là một request.
+    /// A collection or folder: a directory where each file is a request.
     fn group(
         &mut self,
         kind: Kind,
@@ -315,7 +316,7 @@ impl Scan<'_> {
         Ok(id)
     }
 
-    /// Đọc một phần tử theo chỗ của nó trên đĩa: thư mục riêng, hoặc chính file của nó.
+    /// Reads an item by where it sits on disk: its own folder, or its own file.
     fn element(
         &mut self,
         kind: Kind,
@@ -339,7 +340,7 @@ impl Scan<'_> {
         Ok(sorted(&self.entries, found))
     }
 
-    /// Chỉ file nằm ngay trong `datasets/` là dataset; thư mục con chứa file dữ liệu.
+    /// Only files directly in `datasets/` are datasets; subfolders hold data files.
     fn datasets(&mut self) -> Result<Vec<String>, StoreError> {
         let mut found = vec![];
         for path in list(&self.root.join(DATASETS))?.files {
@@ -351,7 +352,7 @@ impl Scan<'_> {
     fn mocks(&mut self) -> Result<Vec<String>, StoreError> {
         let mut found = vec![];
         for dir in list(&self.root.join(MOCKS))?.dirs {
-            // `mocks/_lib` giữ code dùng chung cho nhiều mock, không phải một mock.
+            // `mocks/_lib` holds code shared by several mocks; it is not a mock.
             if dir
                 .file_name()
                 .is_some_and(|name| name.to_string_lossy().starts_with('_'))
@@ -373,8 +374,8 @@ impl Scan<'_> {
         Ok(())
     }
 
-    /// Đọc một file, hoặc dùng lại bản đã đọc nếu file chưa đổi. Trả về ID của phần tử. `place` là
-    /// loại suy ra từ chỗ đặt file, như ở [`disk::decode`].
+    /// Reads a file, or reuses what was read if it has not changed. Returns the item's ID. `place`
+    /// is the kind inferred from where the file sits, as in [`disk::decode`].
     fn file(
         &mut self,
         place: Kind,
@@ -382,8 +383,8 @@ impl Scan<'_> {
         parent: Option<&str>,
     ) -> Result<String, StoreError> {
         let stamp = stamp(place, path);
-        // File đang mang ID suy từ đường dẫn có thể là vì trùng ID với file khác, nên đọc lại để nó
-        // lấy lại ID của mình khi hết trùng.
+        // A file carrying an ID derived from its path may be doing so because of a duplicate ID, so
+        // read it again to let it take back its own ID once the duplicate is gone.
         let known = self.old.get(path).filter(|old| {
             fits(place, old.kind)
                 && old.stamp == stamp
@@ -394,8 +395,8 @@ impl Scan<'_> {
             Some(old) => Entry::clone(old),
             None => read(place, path, stamp)?,
         };
-        // File đang hỏng dở, chẳng hạn còn dấu xung đột của Git, vẫn là phần tử cũ chứ không phải
-        // một phần tử đã bị xóa.
+        // A half-broken file, say with Git conflict markers, is still the same item, not a deleted
+        // one.
         if entry.id.is_empty()
             && let Some(old) = self.old.get(path).filter(|old| fits(place, old.kind))
         {
@@ -404,8 +405,8 @@ impl Scan<'_> {
                 entry.order = old.order;
             }
         }
-        // Hai file trùng ID là do chép tay một file. File đứng sau nhận ID theo đường dẫn, để lần
-        // mở nào cũng ra cùng một ID.
+        // Two files with one ID means a file was copied by hand. The later file takes an ID from
+        // its path, so every open gives the same ID.
         if entry.id.is_empty() || self.entries.contains_key(&entry.id) {
             entry.id = self.id_from(path);
         }
@@ -421,8 +422,9 @@ impl Scan<'_> {
         Ok(id)
     }
 
-    /// Ví dụ được tìm theo ID trong cả workspace. File chép tay có những ví dụ trùng ID với file gốc,
-    /// để vậy thì sửa ví dụ của bản chép lại thành sửa bản gốc.
+    /// Examples are looked up by ID across the workspace. A hand-copied file has examples with the
+    /// same IDs as the original, and left that way, editing an example of the copy would edit the
+    /// original.
     fn settle_examples(&mut self, path: &Path, doc: &mut Arc<Doc>) {
         let Doc::Request(request) = doc.as_ref() else {
             return;
@@ -455,7 +457,7 @@ pub(super) fn relative<'a>(root: &Path, path: &'a Path) -> Cow<'a, str> {
     path.strip_prefix(root).unwrap_or(path).to_string_lossy()
 }
 
-/// Đọc một file dataset không nằm trong `datasets/` của workspace nào.
+/// Reads a dataset file that is not in any workspace's `datasets/`.
 pub fn dataset_file(path: &Path) -> Result<DatasetDoc, StoreError> {
     let text = fs::read_to_string(path).map_err(|source| StoreError::Io {
         path: path.to_owned(),
@@ -463,13 +465,13 @@ pub fn dataset_file(path: &Path) -> Result<DatasetDoc, StoreError> {
     })?;
     let mut doc = disk::dataset_in(&text).map_err(|problem| {
         StoreError::Refused(match problem.line {
-            Some(line) => format!("dòng {line}: {}", problem.message),
+            Some(line) => format!("line {line}: {}", problem.message),
             None => problem.message,
         })
     })?;
-    // Mọi file YAML có tên đều đọc được thành dataset rỗng.
+    // Any YAML file with a name reads as an empty dataset.
     if doc.extra.get("kind").and_then(|kind| kind.as_str()) != Some("dataset") {
-        return Err(StoreError::Refused("không phải file dataset".into()));
+        return Err(StoreError::Refused("not a dataset file".into()));
     }
     if let Some(problem) = doc.name_clash() {
         return Err(StoreError::Refused(problem));
@@ -479,7 +481,7 @@ pub fn dataset_file(path: &Path) -> Result<DatasetDoc, StoreError> {
     Ok(doc)
 }
 
-/// Ghi một file dataset đứng riêng. Tên file giữ nguyên, kể cả khi tên dataset đổi.
+/// Writes a standalone dataset file. The file name stays, even when the dataset name changes.
 pub fn write_dataset_file(path: &Path, id: &str, doc: &DatasetDoc) -> Result<(), StoreError> {
     let doc = Doc::Dataset(Box::new(doc.clone()));
     let mut text = disk::encode(id, 0, &doc)?;
@@ -489,7 +491,7 @@ pub fn write_dataset_file(path: &Path, id: &str, doc: &DatasetDoc) -> Result<(),
     disk::write(path, &text)
 }
 
-/// ID của những ví dụ mà chính file này giữ.
+/// IDs of the examples this very file holds.
 fn example_ids(doc: &Doc) -> impl Iterator<Item = &str> {
     let own = match doc {
         Doc::Request(request) if request.writes(LinkPart::Examples) => &request.examples[..],
@@ -498,17 +500,17 @@ fn example_ids(doc: &Doc) -> impl Iterator<Item = &str> {
     own.iter().map(|example| example.id.as_str())
 }
 
-/// Đọc riêng một file, chưa đặt vào cây nên `id` trống khi file không ghi ID.
+/// Reads a single file not yet placed in the tree, so `id` is empty when the file records none.
 pub(super) fn read_file(kind: Kind, path: &Path) -> Result<Entry, StoreError> {
     read(kind, path, stamp(kind, path))
 }
 
-/// File nằm ở chỗ của `place` có thể đang giữ phần tử loại `kind`.
+/// A file sitting where `place` says may hold an item of kind `kind`.
 fn fits(place: Kind, kind: Kind) -> bool {
     place == kind || (place.is_item() && kind.is_item())
 }
 
-/// Thư mục không có file mô tả vẫn là một folder, mang tên của thư mục.
+/// A folder without a description file is still a folder, named after the directory.
 fn read(place: Kind, path: &Path, stamp: Stamp) -> Result<Entry, StoreError> {
     let bytes = match stamp {
         Some(_) => disk::read(path)?,
@@ -614,11 +616,12 @@ fn stamp(place: Kind, path: &Path) -> Stamp {
 #[derive(Default)]
 pub(super) struct Listing {
     pub(super) dirs: Vec<PathBuf>,
-    /// Chỉ các file `.yaml`.
+    /// Only `.yaml` files.
     pub(super) files: Vec<PathBuf>,
 }
 
-/// Thư mục chưa có thì coi như trống. Bỏ qua file ẩn và symlink, vì symlink có thể trỏ vòng lại.
+/// A folder that does not exist counts as empty. Hidden files and symlinks are skipped, since
+/// symlinks can loop back.
 pub(super) fn list(dir: &Path) -> Result<Listing, StoreError> {
     let entries = match fs::read_dir(dir) {
         Ok(entries) => entries,
@@ -642,8 +645,9 @@ pub(super) fn list(dir: &Path) -> Result<Listing, StoreError> {
         }
     }
     listing.dirs.sort();
-    // Hai file trùng ID thì file đọc trước được giữ. Bản chép mang tên dài hơn bản gốc ("x 2",
-    // "x copy"), nên so tên không kèm đuôi: tính cả đuôi thì "x 2.yaml" đứng trước "x.yaml".
+    // With two files sharing an ID, the one read first keeps it. A copy has a longer name than the
+    // original ("x 2", "x copy"), so compare names without extensions: with them, "x 2.yaml" would
+    // come before "x.yaml".
     listing
         .files
         .sort_by_cached_key(|path| path.file_stem().map(std::ffi::OsStr::to_owned));

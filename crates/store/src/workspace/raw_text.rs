@@ -1,4 +1,4 @@
-//! Đổi qua lại giữa chữ YAML trong file và nội dung mà các máy trao cho nhau.
+//! Converting between the YAML text in a file and the content machines exchange.
 
 use std::{fs, path::Path};
 
@@ -39,8 +39,8 @@ pub(super) fn read_or_empty(path: &Path) -> Result<Vec<u8>, StoreError> {
     }
 }
 
-/// Đọc file của phần tử `id`, thứ lần đọc cây gần nhất đã thấy trên đĩa. File vừa biến mất không
-/// phải là một phần tử trống: đồng bộ mà hiểu như vậy thì nó xóa chữ của cả nhóm.
+/// Reads the file of item `id`, which the last tree read saw on disk. A file that has just vanished
+/// is not an empty item: sync treating it that way would delete the team's text.
 pub(super) fn read_seen(path: &Path, id: &str) -> Result<Vec<u8>, StoreError> {
     fs::read(path).map_err(|error| match error.kind() {
         std::io::ErrorKind::NotFound => StoreError::Conflict { id: id.to_owned() },
@@ -87,7 +87,7 @@ fn secret_variables(content: &mut Content) -> impl Iterator<Item = &mut Content>
         })
 }
 
-/// Chữ file mới. Giá trị bí mật gõ tay trong file cũ mà bên gửi đã bỏ thì giữ lại.
+/// The new file text. Secret values typed into the old file that the sender stripped are kept.
 pub(super) fn compose(
     id: &str,
     order: i64,
@@ -137,8 +137,8 @@ pub(super) fn compose(
     })
 }
 
-/// Đặt `key: value` ở cấp ngoài cùng mà không đụng tới phần còn lại. `None` khi file viết theo kiểu
-/// không sửa theo dòng được.
+/// Sets `key: value` at the top level without touching the rest. `None` when the file is written in
+/// a way that cannot be edited line by line.
 pub(super) fn with_line(text: &str, key: &str, value: &str) -> Option<String> {
     let line = format!("{key}: {value}");
     let is_key = |one: &str| {
@@ -150,7 +150,7 @@ pub(super) fn with_line(text: &str, key: &str, value: &str) -> Option<String> {
         Some(at) => lines[at] = &line,
         None => {
             let kind = lines.iter().position(|one| one.starts_with("kind:"));
-            // Lời mở đầu của file vẫn đứng đầu.
+            // The file's opening comment stays first.
             let head = lines
                 .iter()
                 .position(|one| !one.starts_with('#') && *one != "---");

@@ -1,4 +1,4 @@
-//! Đọc và ghi từng file.
+//! Reading and writing single files.
 
 use std::{
     fs,
@@ -18,7 +18,8 @@ use crate::{
     RequestDoc, WebSocketDoc, compact,
 };
 
-/// Phần đầu file mà cây cần, đọc riêng để không phụ thuộc vào loại phần tử.
+/// The head of a file, which the tree needs, read separately so it does not depend on the kind of
+/// item.
 #[derive(Debug, Default, Deserialize)]
 #[serde(default)]
 struct Head {
@@ -27,7 +28,7 @@ struct Head {
     order: Option<i64>,
 }
 
-/// Các khóa của `Head`, không phải là khóa lạ của người dùng.
+/// The keys of `Head`, which are not the user's unknown keys.
 const HEAD_KEYS: [&str; 3] = ["kind", "id", "order"];
 
 pub(super) struct Loaded {
@@ -36,17 +37,18 @@ pub(super) struct Loaded {
     pub doc: Doc,
 }
 
-/// `place` là loại phần tử suy ra từ chỗ đặt file. File trong collection thì phải xem khóa `kind`.
+/// `place` is the kind inferred from where the file sits. A file inside a collection needs its
+/// `kind` key checked.
 pub(super) fn decode(place: Kind, bytes: &[u8]) -> Result<Loaded, Problem> {
     let text = std::str::from_utf8(bytes).map_err(|_| Problem {
-        message: "file không phải chữ UTF-8".into(),
+        message: "the file is not UTF-8 text".into(),
         line: None,
         column: None,
     })?;
     let head: Head = parse(text)?;
     let kind = match head.kind.as_deref() {
         Some(name) if place.is_item() => item_kind(name).ok_or_else(|| Problem {
-            message: format!("bản app này chưa mở được loại \"{name}\""),
+            message: format!("this app version cannot open the kind \"{name}\""),
             line: None,
             column: None,
         })?,
@@ -67,7 +69,8 @@ pub(super) fn decode(place: Kind, bytes: &[u8]) -> Result<Loaded, Problem> {
         doc.extra_mut().shift_remove(key);
     }
     if let Doc::Request(doc) = &mut doc {
-        // Phần nào người dùng tự ghi vào file thì là viết riêng, dù quên khai trong `own`.
+        // A part the user wrote into the file counts as written here, even if `own` forgot to list
+        // it.
         doc.claim_differences(&[&RequestDoc::default()]);
         doc.link = doc.link.take().filter(|link| !link.to.trim().is_empty());
     }
@@ -78,14 +81,14 @@ pub(super) fn decode(place: Kind, bytes: &[u8]) -> Result<Loaded, Problem> {
     })
 }
 
-/// Loại của một file lá trong collection theo khóa `kind` của nó.
+/// Kind of a leaf file in a collection, by its `kind` key.
 fn item_kind(name: &str) -> Option<Kind> {
     let kind: Option<Kind> = serde_json::from_value(Value::from(name)).ok();
     kind.filter(|kind| kind.is_item())
 }
 
-/// Loại của một file không đọc được, đoán từ dòng `kind:` còn đọc được. Nhờ vậy file đang hỏng dở,
-/// chẳng hạn còn dấu xung đột của Git, vẫn hiện đúng loại của nó.
+/// Kind of an unreadable file, guessed from the `kind:` line that can still be read. That way a
+/// half-broken file, say one with Git conflict markers, still shows its real kind.
 pub(super) fn readable_kind(place: Kind, bytes: &[u8]) -> Kind {
     if !place.is_item() {
         return place;
@@ -104,12 +107,12 @@ pub(crate) fn parse<T: DeserializeOwned>(text: &str) -> Result<T, Problem> {
         let place = error.location();
         let whole = error.to_string();
         let first = whole.lines().next().unwrap_or_default();
-        // Bỏ phần "error: line 1 column 7:" vì dòng và cột đã có chỗ riêng.
+        // Drop the "error: line 1 column 7:" part, since line and column have their own place.
         let reason = first
             .strip_prefix("error: line ")
             .and_then(|rest| rest.split_once(": "))
             .map_or(first, |(_, reason)| reason);
-        // Lời khuyên cho người viết code, không phải cho người sửa file.
+        // Advice for people writing code, not for people fixing a file.
         let reason = reason
             .split_once(", set DuplicateKeyPolicy")
             .map_or(reason, |(reason, _)| reason);
@@ -123,35 +126,37 @@ pub(crate) fn parse<T: DeserializeOwned>(text: &str) -> Result<T, Problem> {
     })
 }
 
-/// Dấu Git còn trong file thì nói thẳng, thay cho lỗi cú pháp khó hiểu mà nó gây ra.
+/// With Git markers still in the file, say so plainly instead of the baffling syntax error they
+/// cause.
 fn conflict(text: &str) -> Option<Problem> {
     let marked = |mark| text.lines().position(|line| line.starts_with(mark));
     let start = marked("<<<<<<< ")?;
     marked(">>>>>>> ")?;
     Some(Problem {
-        message: "file đang xung đột Git: giữ một bản rồi xóa các dòng đánh dấu (<<<<<<<, =======, >>>>>>>)"
+        message: "the file has a Git conflict: keep one version, then delete the marker lines \
+            (<<<<<<<, =======, >>>>>>>)"
             .into(),
         line: u64::try_from(start + 1).ok(),
         column: Some(1),
     })
 }
 
-/// Lỗi hay gặp nhất khi sửa tay: YAML hiểu `{{` không có dấu nháy là một object.
+/// The most common hand-editing mistake: YAML reads an unquoted `{{` as an object.
 fn hint(text: &str, line: Option<u64>) -> Option<String> {
     let at = usize::try_from(line?).ok()?.checked_sub(1)?;
     let (_, value) = text.lines().nth(at)?.split_once(':')?;
     value
         .trim_start()
         .starts_with("{{")
-        .then(|| "giá trị bắt đầu bằng {{ phải đặt trong dấu nháy".into())
+        .then(|| "a value starting with {{ must be quoted".into())
 }
 
-/// Chữ YAML của một file dataset, hoặc chỗ sai của nó.
+/// The YAML text of a dataset file, or what is wrong with it.
 pub(super) fn dataset_in(text: &str) -> Result<DatasetDoc, Problem> {
     parse(text)
 }
 
-/// Nội dung file: loại, ID và tên đứng đầu cho dễ đọc, phần còn lại theo thứ tự khai báo.
+/// File content: kind, ID and name first for readability, the rest in declaration order.
 pub(super) fn encode(id: &str, order: i64, doc: &Doc) -> Result<String, StoreError> {
     if let Doc::Dataset(doc) = doc
         && let Some(problem) = doc.name_clash()
@@ -159,13 +164,13 @@ pub(super) fn encode(id: &str, order: i64, doc: &Doc) -> Result<String, StoreErr
         return Err(StoreError::Refused(problem));
     }
     let mut written = without_secrets(doc);
-    // Code nằm ở các file `.js` cạnh bên.
+    // The code lives in the `.js` files next to it.
     if let Doc::Mock(mock) = &mut written {
         mock.helpers = None;
         mock.scenarios.iter_mut().for_each(|one| one.code = None);
     }
     let Value::Object(mut rest) = compact::to_value(&written).map_err(unwritable)? else {
-        return Err(StoreError::Refused("phần tử không có nội dung".into()));
+        return Err(StoreError::Refused("the item has no content".into()));
     };
     if let Doc::Request(doc) = doc
         && let Some(link) = &doc.link
@@ -189,7 +194,7 @@ pub(super) fn encode(id: &str, order: i64, doc: &Doc) -> Result<String, StoreErr
     to_yaml(&map)
 }
 
-/// [`decode`] cho nơi ngoài cây: ID, thứ tự và nội dung.
+/// [`decode`] for places outside the tree: ID, order and content.
 pub(crate) fn read_item(
     place: Kind,
     bytes: &[u8],
@@ -198,12 +203,12 @@ pub(crate) fn read_item(
     Ok((loaded.id, loaded.order, loaded.doc))
 }
 
-/// [`encode`] cho nơi ngoài cây.
+/// [`encode`] for places outside the tree.
 pub(crate) fn item_text(id: &str, order: i64, doc: &Doc) -> Result<String, StoreError> {
     encode(id, order, doc)
 }
 
-/// Nội dung như trong file, bỏ những khóa mà người dùng không tự sửa.
+/// The content as in the file, without the keys a user does not edit.
 pub fn as_yaml(doc: &Doc) -> Result<String, StoreError> {
     let Value::Object(mut map) = compact::to_value(&without_secrets(doc)).map_err(unwritable)?
     else {
@@ -213,7 +218,7 @@ pub fn as_yaml(doc: &Doc) -> Result<String, StoreError> {
     to_yaml(&map)
 }
 
-/// Chốt chặn cuối cùng: giá trị bí mật không được nằm trong file, dù nơi gọi có quên.
+/// The last line of defense: secret values must not end up in a file, even if the caller forgets.
 fn without_secrets(doc: &Doc) -> Doc {
     let mut doc = doc.clone();
     let variables = match &mut doc {
@@ -241,21 +246,22 @@ pub(super) fn to_yaml<T: Serialize>(value: &T) -> Result<String, StoreError> {
 }
 
 pub(super) fn unwritable(error: impl std::fmt::Display) -> StoreError {
-    StoreError::Refused(format!("không ghi được dạng YAML: {error}"))
+    StoreError::Refused(format!("could not write as YAML: {error}"))
 }
 
 pub(super) fn read(path: &Path) -> Result<Vec<u8>, StoreError> {
     fs::read(path).map_err(at(path))
 }
 
-/// Tên ẩn, chưa ai dùng, cho thứ đang ghi dở trong `dir`. Lúc đọc workspace nó bị bỏ qua.
+/// A hidden, unused name for something half written in `dir`. It is skipped when the workspace is
+/// read.
 pub(super) fn draft(dir: &Path) -> PathBuf {
     static COUNT: AtomicU64 = AtomicU64::new(0);
     let number = COUNT.fetch_add(1, Ordering::Relaxed);
     dir.join(format!(".s1post-{}-{number}.tmp", process::id()))
 }
 
-/// Ghi ra file tạm rồi đổi tên, để mất điện giữa chừng không để lại file cụt.
+/// Writes to a temporary file then renames, so a power cut does not leave a truncated file.
 pub fn write(path: &Path, text: &str) -> Result<(), StoreError> {
     let draft = prepare(path, text, Flush::Now)?;
     fs::rename(&draft, path).map_err(|source| {
@@ -264,26 +270,27 @@ pub fn write(path: &Path, text: &str) -> Result<(), StoreError> {
     })
 }
 
-/// Lúc nào thì chắc chắn chữ đã nằm trên đĩa, không còn trong bộ nhớ đệm của ổ.
+/// When the text is certainly on disk and no longer in the drive's cache.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum Flush {
     Now,
-    /// Ghi xong mọi file rồi gọi [`flush`] một lần. Trên macOS mỗi lần ép ổ đĩa xả bộ nhớ đệm mất chừng
-    /// 5 ms và không làm song song được, nên ép theo từng file thì vài nghìn file mất nửa phút.
+    /// Write every file, then call [`flush`] once. On macOS forcing the drive to flush its cache
+    /// takes about 5 ms and cannot run in parallel, so doing it per file takes half a minute for a
+    /// few thousand files.
     Later,
 }
 
-/// Cờ `O_SYNC` của macOS: ghi thẳng tới ổ đĩa, nhưng chưa ép ổ xả bộ nhớ đệm.
+/// The macOS `O_SYNC` flag: writes straight to the drive, but does not force it to flush its cache.
 #[cfg(target_os = "macos")]
 const WRITE_THROUGH: i32 = 0x80;
 
-/// Ép ổ đĩa xả bộ nhớ đệm, trong đó có mọi file đã ghi với [`Flush::Later`].
+/// Forces the drive to flush its cache, including every file written with [`Flush::Later`].
 pub(super) fn flush(path: &Path) -> Result<(), StoreError> {
     let file = fs::File::open(path).map_err(at(path))?;
     file.sync_all().map_err(at(path))
 }
 
-/// Ghi nội dung mới ra một file tạm nằm cạnh `path`, chưa đụng tới `path`.
+/// Writes new content to a temporary file next to `path`, without touching `path`.
 pub(super) fn prepare(path: &Path, text: &str, when: Flush) -> Result<PathBuf, StoreError> {
     prepare_bytes(path, text.as_bytes(), when)
 }
@@ -302,10 +309,10 @@ pub(super) fn prepare_bytes(path: &Path, bytes: &[u8], when: Flush) -> Result<Pa
         let mut file = options.open(&draft)?;
         io::Write::write_all(&mut file, bytes)?;
         if let Ok(meta) = fs::metadata(path) {
-            // File đang có quyền riêng thì giữ nguyên quyền đó.
+            // A file with its own permissions keeps them.
             fs::set_permissions(&draft, meta.permissions())?;
-            // Chỉ cần đợi đĩa ghi xong khi có nội dung cũ để mất. Đợi cả với file mới thì nhập một
-            // collection lớn mất hàng chục giây.
+            // Only wait for the disk when there is old content to lose. Waiting for new files too
+            // would make importing a large collection take tens of seconds.
             if when == Flush::Now || cfg!(not(target_os = "macos")) {
                 file.sync_all()?;
             }
@@ -321,7 +328,7 @@ pub(super) fn prepare_bytes(path: &Path, bytes: &[u8], when: Flush) -> Result<Pa
     }
 }
 
-/// Xóa hẳn file hoặc thư mục.
+/// Deletes a file or folder for good.
 pub(super) fn discard(path: &Path) -> io::Result<()> {
     if path.is_dir() {
         fs::remove_dir_all(path)
@@ -334,7 +341,7 @@ pub(super) fn make_dir(path: &Path) -> Result<(), StoreError> {
     fs::create_dir_all(path).map_err(at(path))
 }
 
-/// Chuyển file hoặc thư mục, kể cả sang ổ đĩa khác.
+/// Moves a file or folder, even to another drive.
 pub(super) fn relocate(from: &Path, to: &Path) -> Result<(), StoreError> {
     if let Some(dir) = to.parent() {
         make_dir(dir)?;
@@ -365,7 +372,8 @@ pub(super) fn at(path: &Path) -> impl FnOnce(io::Error) -> StoreError {
     move |source| StoreError::Io { path, source }
 }
 
-/// Dấu nhận ra nội dung đã đổi. Chỉ so trong một lần chạy app nên không cần hàm băm bền.
+/// A mark that shows content changed. Only compared within one run of the app, so it needs no
+/// stable hash.
 pub(super) fn revision(bytes: &[u8]) -> String {
     let mut hasher = DefaultHasher::new();
     bytes.hash(&mut hasher);

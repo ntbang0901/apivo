@@ -10,16 +10,16 @@ pub enum HttpChoice {
     Http1,
     #[serde(rename = "2")]
     Http2,
-    /// Dùng HTTP/2 khi server nhận.
+    /// Use HTTP/2 when the server accepts it.
     #[serde(rename = "auto")]
     Auto,
 }
 
-/// Proxy riêng của một collection hoặc folder. Tên đăng nhập và mật khẩu nên là `{{biến}}`.
+/// A proxy for one collection or folder. User name and password should be `{{variable}}`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(tag = "mode", rename_all = "camelCase")]
 pub enum ProxyChoice {
-    /// Đi thẳng.
+    /// Connect directly.
     Direct,
     Custom {
         url: String,
@@ -32,7 +32,7 @@ pub enum ProxyChoice {
     },
 }
 
-/// Bộ xử lý URL của Postman mà request được gửi theo.
+/// Which URL handling the request is sent with.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub enum UrlRules {
@@ -40,7 +40,7 @@ pub enum UrlRules {
     Old,
 }
 
-/// Cách gửi. Mục nào `null` thì lấy của cấp cha, rồi tới cài đặt chung của app.
+/// How to send. An entry that is `null` takes the parent's, then the app's general settings.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", default)]
 pub struct SendSettings {
@@ -52,10 +52,10 @@ pub struct SendSettings {
     pub follow_redirects: Option<bool>,
     #[serde(skip_serializing_if = "compact::none")]
     pub max_redirects: Option<u32>,
-    /// Giữ method cũ thay vì đổi thành GET khi được chuyển hướng.
+    /// Keep the original method instead of switching to GET on a redirect.
     #[serde(skip_serializing_if = "compact::none")]
     pub keep_method: Option<bool>,
-    /// Vẫn gửi `Authorization` khi được chuyển sang máy chủ khác.
+    /// Still send `Authorization` when redirected to another host.
     #[serde(skip_serializing_if = "compact::none")]
     pub keep_authorization: Option<bool>,
     #[serde(skip_serializing_if = "compact::none")]
@@ -66,17 +66,17 @@ pub struct SendSettings {
     pub encode_url: Option<bool>,
     #[serde(skip_serializing_if = "compact::none")]
     pub use_cookies: Option<bool>,
-    /// Gửi body cả với GET, HEAD và các method thường không có body.
+    /// Send the body even with GET, HEAD and methods that usually have none.
     #[serde(skip_serializing_if = "compact::none")]
     pub always_send_body: Option<bool>,
-    /// Chấp nhận response viết sai chuẩn HTTP.
+    /// Accept responses that break the HTTP standard.
     #[serde(skip_serializing_if = "compact::none")]
     pub lenient_parsing: Option<bool>,
     #[serde(skip_serializing_if = "compact::none")]
     pub server_cipher_order: Option<bool>,
     #[serde(skip_serializing_if = "compact::none")]
     pub timeout_ms: Option<u32>,
-    /// `None` là theo cấp trên, rồi tới proxy của app.
+    /// `None` follows the level above, then the app's proxy.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub proxy: Option<ProxyChoice>,
@@ -85,10 +85,10 @@ pub struct SendSettings {
     pub disabled_tls: Vec<String>,
     #[serde(skip_serializing_if = "compact::no_items")]
     pub ciphers: Vec<String>,
-    /// Tên viết thường của các header app không được tự thêm.
+    /// Lowercase names of headers the app must not add on its own.
     #[serde(skip_serializing_if = "compact::no_items")]
     pub hidden_headers: Vec<String>,
-    /// Cài đặt khác có trong file Postman, giữ để xuất lại không mất.
+    /// Other settings from the collection file, kept so exporting loses nothing.
     #[serde(skip_serializing_if = "Map::is_empty")]
     #[ts(skip)]
     pub other: Map<String, Value>,

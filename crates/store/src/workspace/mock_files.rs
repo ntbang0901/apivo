@@ -1,4 +1,4 @@
-//! Các file `.js` nằm cạnh `mock.yaml`: mỗi kịch bản một file, file dùng chung trong `lib/`.
+//! The `.js` files next to `mock.yaml`: one per scenario, shared files in `lib/`.
 
 use std::{
     collections::HashSet,
@@ -15,7 +15,7 @@ use crate::{Doc, MockAnswers, MockDoc, MockHelper, MockScenario};
 pub(super) const LIB: &str = "lib";
 const EXTENSION: &str = "js";
 
-/// Tên file của kịch bản đi được trong header và không trỏ ra ngoài thư mục.
+/// A scenario file name that fits in a header and does not point outside the folder.
 pub fn is_mock_scenario(name: &str) -> bool {
     !name.is_empty()
         && name.len() <= 100
@@ -24,7 +24,7 @@ pub fn is_mock_scenario(name: &str) -> bool {
             .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || b"-_".contains(&byte))
 }
 
-/// Tên một file `lib/<tên>.js` mà app cho xem và sửa.
+/// Name of a `lib/<name>.js` file the app shows and edits.
 pub fn is_mock_helper(name: &str) -> bool {
     !name.is_empty()
         && name.len() <= 100
@@ -33,8 +33,8 @@ pub fn is_mock_helper(name: &str) -> bool {
             .all(|byte| byte.is_ascii_alphanumeric() || b"-_".contains(&byte))
 }
 
-/// Các file và thư mục thật trong `dir`. Symlink bị bỏ qua: thư mục mock có thể đến từ git, nên không
-/// đường nào được dẫn app đọc hay ghi ra ngoài workspace.
+/// Real files and folders in `dir`. Symlinks are skipped: the mock folder may come from git, so no
+/// path may lead the app to read or write outside the workspace.
 fn entries(dir: &Path) -> impl Iterator<Item = (fs::DirEntry, fs::FileType)> {
     let is_real = fs::symlink_metadata(dir).is_ok_and(|meta| meta.is_dir());
     let found = is_real.then(|| fs::read_dir(dir).ok()).flatten();
@@ -45,7 +45,7 @@ fn entries(dir: &Path) -> impl Iterator<Item = (fs::DirEntry, fs::FileType)> {
     })
 }
 
-/// Các file `.js` thường trong `dir` có tên hợp lệ, theo tên.
+/// Regular `.js` files in `dir` with valid names, by name.
 fn scripts(dir: &Path, is_named_well: fn(&str) -> bool) -> Vec<(String, PathBuf)> {
     let mut found: Vec<(String, PathBuf)> = entries(dir)
         .filter(|(_, kind)| kind.is_file())
@@ -66,7 +66,7 @@ fn all_scripts(home: &Path) -> impl Iterator<Item = PathBuf> {
     own.chain(lib).map(|(_, path)| path)
 }
 
-/// Một file cùng độ dài và giờ sửa của nó, đủ để biết nó đã đổi.
+/// A file with its length and modification time, enough to know it changed.
 pub type SeenFile = (PathBuf, u64, SystemTime);
 
 fn walk(dir: &Path, found: &mut Vec<SeenFile>) {
@@ -91,8 +91,8 @@ fn walk(dir: &Path, found: &mut Vec<SeenFile>) {
     }
 }
 
-/// File mà code của mock đọc được bằng `require` nhưng không nằm trong tài liệu: dữ liệu, file dùng chung
-/// giữa các mock, và file `.js` có tên hay chỗ nằm khác thường.
+/// Files the mock code can read with `require` that are not in the document: data, files shared
+/// between mocks, and `.js` files with unusual names or places.
 pub fn mock_files_at_run(home: &Path) -> Vec<SeenFile> {
     let mut found = vec![];
     walk(home, &mut found);
@@ -103,14 +103,14 @@ pub fn mock_files_at_run(home: &Path) -> Vec<SeenFile> {
     found
 }
 
-/// Các file trong `mocks/_lib`, mọi mock cạnh `home` dùng chung.
+/// Files in `mocks/_lib`, shared by every mock next to `home`.
 pub fn shared_mock_files(home: &Path) -> Vec<PathBuf> {
     let found = mock_files_at_run(home).into_iter().map(|(path, ..)| path);
     found.filter(|path| !path.starts_with(home)).collect()
 }
 
-/// Chép sang thư mục của một bản sao những file code đọc lúc chạy mà tài liệu không mang theo, như
-/// `data/`. Thiếu chúng thì `require` ở bản sao hỏng.
+/// Copies into a duplicate's folder the files the code reads at run time that the document does not
+/// carry, such as `data/`. Without them `require` fails in the copy.
 pub fn carry_mock_files(from: &Path, to: &Path) -> io::Result<()> {
     for (path, ..) in mock_files_at_run(from) {
         let Ok(inside) = path.strip_prefix(from) else {
@@ -125,14 +125,14 @@ pub fn carry_mock_files(from: &Path, to: &Path) -> io::Result<()> {
     Ok(())
 }
 
-/// Mọi file `.js`, `.json`, `.csv` thật dưới `home`.
+/// Every real `.js`, `.json`, `.csv` file under `home`.
 pub(super) fn every_file(home: &Path) -> Vec<PathBuf> {
     let mut found = vec![];
     walk(home, &mut found);
     found.into_iter().map(|(path, ..)| path).collect()
 }
 
-/// Dấu nhận thay đổi của cả thư mục mock, để lần đọc sau không bỏ sót file `.js` vừa sửa.
+/// Change mark of the whole mock folder, so the next read does not miss a `.js` file just edited.
 pub(super) fn stamp(yaml: &Path) -> Stamp {
     let meta = fs::metadata(yaml).ok()?;
     let mut latest = meta.modified().ok()?;
@@ -156,7 +156,7 @@ pub(super) fn stamp(yaml: &Path) -> Stamp {
     Some((latest, hasher.finish()))
 }
 
-/// Nội dung dùng để nhận ra mock đã đổi: `mock.yaml` rồi tới từng file `.js`.
+/// What tells that a mock changed: `mock.yaml`, then each `.js` file.
 pub(super) fn combined(yaml: &Path, mut bytes: Vec<u8>) -> Vec<u8> {
     let Some(home) = yaml.parent() else {
         return bytes;
@@ -176,8 +176,9 @@ pub(super) fn combined(yaml: &Path, mut bytes: Vec<u8>) -> Vec<u8> {
     bytes
 }
 
-/// Gắn code đọc từ thư mục vào mock trả lời bằng code. File `.js` chưa khai thành một kịch bản.
-/// File không phải chữ UTF-8 và symlink để `null`, nhờ vậy không bao giờ bị ghi đè.
+/// Attaches code read from the folder to a mock that answers with code. A `.js` file not yet
+/// declared becomes a scenario. Files that are not UTF-8 and symlinks are left `null`, so they are
+/// never overwritten.
 pub(super) fn fill(doc: &mut MockDoc, home: &Path) {
     if doc.answers != MockAnswers::Code {
         return;
@@ -211,7 +212,7 @@ pub(super) fn fill(doc: &mut MockDoc, home: &Path) {
     doc.helpers = Some(helpers.collect());
 }
 
-/// Các file `.js` của một mock, đường dẫn tính từ thư mục của nó.
+/// The `.js` files of a mock, with paths relative to its folder.
 pub(super) fn texts(doc: &Doc) -> Result<Vec<(PathBuf, &str)>, StoreError> {
     let Doc::Mock(doc) = doc else {
         return Ok(vec![]);
@@ -221,7 +222,7 @@ pub(super) fn texts(doc: &Doc) -> Result<Vec<(PathBuf, &str)>, StoreError> {
         if let Some(code) = &scenario.code {
             if !is_mock_scenario(&scenario.name) {
                 return Err(StoreError::Refused(format!(
-                    "tên kịch bản \"{}\" chỉ được gồm chữ thường, số, - và _",
+                    "scenario name \"{}\" may only use lowercase letters, digits, - and _",
                     scenario.name
                 )));
             }
@@ -232,7 +233,7 @@ pub(super) fn texts(doc: &Doc) -> Result<Vec<(PathBuf, &str)>, StoreError> {
     for helper in doc.helpers.iter().flatten() {
         if !is_mock_helper(&helper.name) {
             return Err(StoreError::Refused(format!(
-                "tên file dùng chung \"{}\" chỉ được gồm chữ không dấu, số, - và _",
+                "shared file name \"{}\" may only use unaccented letters, digits, - and _",
                 helper.name
             )));
         }
@@ -242,7 +243,7 @@ pub(super) fn texts(doc: &Doc) -> Result<Vec<(PathBuf, &str)>, StoreError> {
     Ok(files)
 }
 
-/// Những file `.js` cần ghi để thư mục khớp với `doc`: chỉ file khác với bản đang có.
+/// The `.js` files to write so the folder matches `doc`: only those that differ from what is there.
 pub(super) fn changed<'a>(
     home: &Path,
     doc: &'a Doc,
@@ -255,7 +256,10 @@ pub(super) fn changed<'a>(
     if fs::symlink_metadata(&lib).is_ok_and(|meta| meta.is_symlink())
         && files.iter().any(|(file, _)| file.starts_with(LIB))
     {
-        let message = format!("{} là symlink nên app không ghi vào đó", lib.display());
+        let message = format!(
+            "{} is a symlink, so the app does not write to it",
+            lib.display()
+        );
         return Err(StoreError::Refused(message));
     }
     Ok(files
@@ -264,7 +268,8 @@ pub(super) fn changed<'a>(
         .collect())
 }
 
-/// File của kịch bản và của `lib` đã bị bỏ khỏi mock. Chỉ file từng có trong `old` mới bị xóa.
+/// Files of scenarios and `lib` entries removed from the mock. Only files that were in `old` are
+/// deleted.
 pub(super) fn dropped(home: &Path, old: &Doc, new: &Doc) -> Vec<PathBuf> {
     let (Doc::Mock(old), Doc::Mock(new)) = (old, new) else {
         return vec![];
@@ -285,7 +290,8 @@ pub(super) fn dropped(home: &Path, old: &Doc, new: &Doc) -> Vec<PathBuf> {
     gone
 }
 
-/// Ghi các file `.js` đã đổi. Gọi trước khi ghi `mock.yaml`, để dừng giữa chừng không mất code.
+/// Writes the changed `.js` files. Call before writing `mock.yaml`, so stopping halfway loses no
+/// code.
 pub(super) fn write(home: &Path, doc: &Doc) -> Result<(), StoreError> {
     for (path, code) in changed(home, doc)? {
         disk::write(&path, code)?;
@@ -295,7 +301,8 @@ pub(super) fn write(home: &Path, doc: &Doc) -> Result<(), StoreError> {
 
 pub(super) fn remove(paths: &[PathBuf]) {
     for path in paths {
-        // Không xóa được thì file hiện lại thành một kịch bản, người dùng thấy và xóa tiếp được.
+        // If it cannot be deleted, the file shows up again as a scenario, which the user sees and
+        // can delete again.
         let _ = fs::remove_file(path);
     }
 }

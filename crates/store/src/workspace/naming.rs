@@ -1,13 +1,13 @@
 use std::{collections::HashSet, path::Path};
 
-/// Tên file của phần mô tả collection và folder, nên không dùng cho request được.
+/// The file name of collection and folder descriptions, so requests cannot use it.
 pub(super) const COLLECTION_FILE: &str = "collection.yaml";
 pub(super) const FOLDER_FILE: &str = "folder.yaml";
-/// Mock là một thư mục, vì ngoài file mô tả còn chứa được file khác.
+/// A mock is a folder, because it can hold more files besides the description.
 pub(super) const MOCK_FILE: &str = "mock.yaml";
 pub(super) const EXTENSION: &str = "yaml";
 
-/// Windows không cho đặt các tên này, mà thư mục có thể được mở trên máy khác qua Git.
+/// Windows does not allow these names, and the folder may be opened on another machine through Git.
 const RESERVED: [&str; 24] = [
     "collection",
     "folder",
@@ -36,10 +36,11 @@ const RESERVED: [&str; 24] = [
 ];
 const LONGEST: usize = 60;
 
-/// Tên này đặt được trên mọi hệ điều hành, kể cả Windows. `stem` là tên không kèm đuôi.
+/// This name works on every operating system, Windows included. `stem` is the name without
+/// extension.
 pub fn is_portable(name: &str) -> bool {
     let stem = name.split('.').next().unwrap_or_default().to_lowercase();
-    // "collection" và "folder" chỉ là tên app để dành, hệ điều hành nào cũng đặt được.
+    // "collection" and "folder" are only reserved by the app; any operating system accepts them.
     let is_device = RESERVED.iter().skip(2).any(|reserved| *reserved == stem);
     !is_device
         && !name.ends_with([' ', '.'])
@@ -47,7 +48,7 @@ pub fn is_portable(name: &str) -> bool {
         && !name.chars().any(char::is_control)
 }
 
-/// Tên file không dấu, đọc được, dùng được trên mọi hệ điều hành: "Tạo đơn hàng" thành
+/// A readable, unaccented file name usable on every operating system: "Tạo đơn hàng" becomes
 /// `tao-don-hang`.
 pub(crate) fn slug(name: &str) -> String {
     let plain = deunicode::deunicode(name).to_lowercase();
@@ -73,8 +74,8 @@ pub(crate) fn slug(name: &str) -> String {
     }
 }
 
-/// Tên chưa ai dùng trong thư mục. `taken` chứa tên viết thường, không kèm đuôi, vì macOS và Windows
-/// coi hai tên khác nhau về hoa thường là một.
+/// A name not yet used in the folder. `taken` holds lowercase names without extension, because
+/// macOS and Windows treat names differing only in case as one.
 pub(super) fn free_name(name: &str, taken: &HashSet<String>) -> String {
     let base = slug(name);
     let free = |name: &str| !taken.contains(name) && !RESERVED.contains(&name);
@@ -87,7 +88,7 @@ pub(super) fn free_name(name: &str, taken: &HashSet<String>) -> String {
         .unwrap_or(base)
 }
 
-/// Tên đang dùng trong thư mục, viết thường và bỏ đuôi `.yaml`.
+/// Names used in the folder, lowercased and without `.yaml`.
 pub(super) fn taken(dir: &Path) -> HashSet<String> {
     std::fs::read_dir(dir)
         .into_iter()
@@ -97,7 +98,7 @@ pub(super) fn taken(dir: &Path) -> HashSet<String> {
         .collect()
 }
 
-/// Dạng của một tên file trong tập trả về từ `taken`.
+/// The form of a file name in the set returned by `taken`.
 pub(super) fn key(name: &Path) -> String {
     let name = name.to_string_lossy().to_lowercase();
     match name.strip_suffix(".yaml") {

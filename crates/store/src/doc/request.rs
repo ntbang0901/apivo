@@ -10,13 +10,13 @@ use crate::{
     tree::{id_from, new_id},
 };
 
-/// Một HTTP request như người dùng soạn, còn nguyên `{{biến}}`.
+/// An HTTP request as the user wrote it, with `{{variable}}` still in place.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", default)]
 pub struct RequestDoc {
     #[serde(deserialize_with = "super::text")]
     pub name: String,
-    /// Có thì nội dung ở đây đã được ghép từ bản gốc.
+    /// When set, the content here has already been assembled from the original.
     #[serde(skip_serializing_if = "compact::none")]
     #[ts(optional = nullable)]
     pub link: Option<LinkDoc>,
@@ -26,22 +26,22 @@ pub struct RequestDoc {
     #[serde(skip_serializing_if = "compact::no_items")]
     pub tags: Vec<String>,
     pub method: String,
-    /// Không gồm phần sau dấu `?`: phần đó nằm ở `params`.
+    /// Without the part after `?`: that lives in `params`.
     #[serde(deserialize_with = "super::text")]
     pub url: String,
     #[serde(skip_serializing_if = "compact::no_items")]
     pub params: Vec<Field>,
-    /// Giá trị cho các đoạn `:ten` trong URL.
+    /// Values for the `:name` segments in the URL.
     #[serde(skip_serializing_if = "compact::no_items")]
     pub path_params: Vec<Field>,
     #[serde(skip_serializing_if = "compact::no_items")]
     pub headers: Vec<Field>,
-    /// `null` là lấy của folder hoặc collection chứa request.
+    /// `null` takes that of the folder or collection holding the request.
     #[serde(skip_serializing_if = "compact::none")]
     pub auth: Option<AuthDoc>,
     #[serde(skip_serializing_if = "compact::is_default")]
     pub body: BodyDoc,
-    /// Các body khác đã đặt tên, để đổi qua lại khi thử nhiều trường hợp.
+    /// Other named bodies, to switch between when trying several cases.
     #[serde(skip_serializing_if = "compact::no_items")]
     pub saved_bodies: Vec<SavedBody>,
     #[serde(skip_serializing_if = "compact::is_default")]
@@ -52,7 +52,7 @@ pub struct RequestDoc {
     pub settings: SendSettings,
     #[serde(skip_serializing_if = "compact::no_items")]
     pub examples: Vec<ExampleDoc>,
-    /// Khóa lạ trong file. Giữ lại để lưu từ app không xóa mất thứ người dùng tự ghi.
+    /// Unknown keys in the file. Kept so saving from the app does not delete what the user added.
     #[serde(flatten)]
     #[ts(skip)]
     pub extra: Map<String, Value>,
@@ -95,13 +95,13 @@ pub enum BodyKind {
     /// `application/x-www-form-urlencoded`.
     Form,
     Multipart,
-    /// Cả body là nội dung của một file.
+    /// The whole body is the content of one file.
     File,
     GraphQl,
 }
 
-/// Body của request. Chỉ phần ứng với `type` được gửi đi; các phần khác được giữ để người dùng
-/// đổi kiểu qua lại mà không mất chữ đã gõ.
+/// The request body. Only the part matching `type` is sent; the others are kept so the user can
+/// switch types without losing what they typed.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", default)]
 pub struct BodyDoc {
@@ -116,12 +116,12 @@ pub struct BodyDoc {
     pub form: Vec<Field>,
     #[serde(skip_serializing_if = "compact::no_items")]
     pub parts: Vec<PartDoc>,
-    /// Đường dẫn, tính từ thư mục của workspace nếu là đường dẫn tương đối.
+    /// A path, relative to the workspace folder when it is relative.
     #[serde(skip_serializing_if = "compact::blank")]
     pub file: String,
     #[serde(skip_serializing_if = "compact::blank")]
     pub query: String,
-    /// JSON người dùng gõ, có thể còn `{{biến}}`.
+    /// JSON as typed, possibly with `{{variable}}`.
     #[serde(skip_serializing_if = "compact::blank")]
     pub variables: String,
     #[serde(skip_serializing_if = "compact::blank")]
@@ -144,7 +144,7 @@ pub enum PartKind {
     File,
 }
 
-/// Một phần của body `multipart/form-data`.
+/// One part of a `multipart/form-data` body.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", default)]
 pub struct PartDoc {
@@ -159,8 +159,8 @@ pub struct PartDoc {
     pub value: String,
     #[serde(skip_serializing_if = "compact::no_items")]
     pub files: Vec<String>,
-    /// Nội dung file ở dạng base64, khi collection mang sẵn nội dung thay vì đường dẫn.
-    /// Đã chọn file trên máy thì bỏ qua.
+    /// File content as base64, when the collection carries the content instead of a path. Ignored
+    /// once a file on this machine is chosen.
     #[serde(skip_serializing_if = "compact::blank")]
     pub content: String,
     #[serde(skip_serializing_if = "compact::blank")]
@@ -190,14 +190,14 @@ impl Default for PartDoc {
 }
 
 impl RequestDoc {
-    /// Đặt ID mới cho mọi ví dụ, dùng khi request này là bản sao của một request vẫn còn đó.
+    /// Gives every example a new ID, for when this request is a copy of one that still exists.
     pub fn renew_examples(&mut self) {
         for example in &mut self.examples {
             example.id = new_id();
         }
     }
 
-    /// Có ví dụ nào thiếu ID, trùng với ví dụ khác hay trùng với `taken` không.
+    /// Whether any example lacks an ID, or shares one with another example or with `taken`.
     pub(crate) fn has_unclear_examples(&self, taken: &HashSet<String>) -> bool {
         let mut seen = HashSet::new();
         self.examples.iter().any(|example| {
@@ -205,8 +205,8 @@ impl RequestDoc {
         })
     }
 
-    /// Mọi ví dụ có ID riêng, không trùng `taken`. ID mới suy ra từ `place`, để lần đọc nào cũng ra
-    /// cùng một ID.
+    /// Gives every example its own ID, not in `taken`. New IDs are derived from `place`, so every
+    /// read produces the same ID.
     pub(crate) fn settle_examples(&mut self, taken: &HashSet<String>, place: &str) {
         let mut seen = HashSet::new();
         for (index, example) in self.examples.iter_mut().enumerate() {

@@ -1,5 +1,5 @@
-//! Mọi thay đổi người dùng làm từ app. Mỗi việc ghi thẳng ra đĩa rồi đọc lại chỗ vừa ghi, nên cây
-//! trong bộ nhớ không lệch với file.
+//! Every change the user makes from the app. Each one writes straight to disk and reads back what
+//! it wrote, so the tree in memory never drifts from the files.
 
 use std::{
     collections::{BTreeMap, HashMap, HashSet},
@@ -20,30 +20,32 @@ use crate::{Doc, Kind, Tree};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-/// Thứ tự ghi lại cho phần tử vốn không có thứ tự. Đứng sau mọi phần tử khác mà JSON vẫn giữ đúng.
+/// The order written back for an item that had none. Sorts after every other item while JSON still
+/// keeps it exact.
 pub(super) const LAST: i64 = 1 << 52;
-/// Khoảng cách giữa hai phần tử liền nhau, để chèn vào giữa mà không phải sửa các file khác.
+/// Gap between two neighboring items, so one can be inserted between them without editing other
+/// files.
 const STEP: i64 = 1000;
 
-/// Một phần tử đã chuyển vào thùng rác, đủ thông tin để đưa về chỗ cũ.
+/// An item moved to the trash, with enough to put it back.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Removed {
     pub id: String,
     pub kind: Kind,
     pub name: String,
     pub place: Place,
-    /// File hoặc thư mục đang nằm trong thùng rác.
+    /// The file or folder now in the trash.
     pub path: PathBuf,
-    /// Số bản liên kết đã được tách ra vì bản gốc của chúng bị xóa.
+    /// Number of linked requests detached because their original was deleted.
     pub detached: usize,
 }
 
-/// Chỗ đứng cũ của một phần tử, để hoàn tác một lần chuyển hay sắp xếp.
+/// Where an item used to be, to undo a move or reorder.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 pub struct Placed {
     id: String,
     parent: Option<String>,
-    /// `null` khi file không ghi thứ tự, nên phần tử đứng cuối.
+    /// `null` when the file records no order, so the item sits last.
     #[ts(type = "number | null")]
     order: Option<i64>,
 }
@@ -53,13 +55,13 @@ impl Workspace {
         self.insert(&Tree::leaf(doc), place)
     }
 
-    /// Thêm một phần tử cùng mọi thứ bên trong. Giữ nguyên ID, trừ ID đã có trong workspace.
+    /// Adds an item with everything inside. IDs are kept, except ones already in the workspace.
     pub fn insert(&mut self, tree: &Tree, place: &Place) -> Result<String, StoreError> {
         let ids = self.insert_all(slice::from_ref(tree), place)?;
         Ok(ids.into_iter().next().unwrap_or_default())
     }
 
-    /// Thêm nhiều phần tử đứng liền nhau. Hỏng ở một phần tử thì không phần tử nào được thêm.
+    /// Adds several items side by side. If one fails, none are added.
     pub fn insert_all(&mut self, trees: &[Tree], place: &Place) -> Result<Vec<String>, StoreError> {
         let Some(first) = trees.first() else {
             return Ok(vec![]);
@@ -69,7 +71,8 @@ impl Workspace {
             self.check_place(tree.doc.kind(), place)?;
             if top_shelf(tree.doc.kind()) != top_shelf(kind) {
                 return Err(StoreError::Refused(
-                    "collection, environment, dataset và mock không nằm chung một chỗ được".into(),
+                    "collections, environments, datasets and mocks cannot go in the same place"
+                        .into(),
                 ));
             }
         }
@@ -94,7 +97,7 @@ impl Workspace {
             let kind = tree.doc.kind();
             let name = file_name(tree.doc.name(), kind, &taken);
             let home = dir.join(&name);
-            // Hỏng giữa chừng thì không để lại một nửa collection trong cây.
+            // On a failure halfway, do not leave half a collection in the tree.
             let draft = disk::draft(&dir);
             let order = order + index as i64 * STEP;
             if let Err(error) = write_tree(tree, &draft, order, &mut disk::write)
@@ -116,8 +119,8 @@ impl Workspace {
             })
     }
 
-    /// Những file mà một workspace trống sẽ có sau khi thêm các phần tử này, không đụng tới đĩa. Đường
-    /// dẫn tính từ thư mục workspace, và không có `s1post.yaml`.
+    /// The files an empty workspace would have after adding these items, without touching disk.
+    /// Paths are relative to the workspace folder, and `s1post.yaml` is not included.
     pub fn files_of(
         collections: Vec<Tree>,
         environments: Vec<Tree>,
@@ -145,8 +148,8 @@ impl Workspace {
         Ok(files)
     }
 
-    /// Ghi đè một phần tử. `expected` là bản mà người dùng đang sửa; bản trên đĩa khác đi thì trả về
-    /// `Conflict` và không ghi gì.
+    /// Overwrites one item. `expected` is the version the user was editing; if the disk differs,
+    /// returns `Conflict` and writes nothing.
     pub fn save(
         &mut self,
         id: &str,
@@ -166,8 +169,8 @@ impl Workspace {
         Ok(self.get(id)?.revision.clone())
     }
 
-    /// Ghi đè file của một dataset bằng đúng chữ người dùng gõ, giữ chú thích và cách trình bày.
-    /// File đang hỏng cũng ghi được, vì đây là chỗ sửa nó.
+    /// Overwrites a dataset file with exactly the text the user typed, keeping comments and layout.
+    /// A broken file can be written too, since this is where it gets fixed.
     pub fn save_dataset_text(
         &mut self,
         id: &str,
@@ -176,12 +179,12 @@ impl Workspace {
     ) -> Result<String, StoreError> {
         let entry = self.get(id)?.clone();
         if entry.kind != Kind::Dataset {
-            return Err(StoreError::Refused("phần tử này không phải dataset".into()));
+            return Err(StoreError::Refused("this item is not a dataset".into()));
         }
         self.check_unchanged(&entry, Some(expected))?;
         let doc = disk::dataset_in(text).map_err(|problem| {
             StoreError::Refused(match problem.line {
-                Some(line) => format!("dòng {line}: {}", problem.message),
+                Some(line) => format!("line {line}: {}", problem.message),
                 None => problem.message,
             })
         })?;
@@ -191,9 +194,11 @@ impl Workspace {
         let old = String::from_utf8_lossy(&disk::read(&entry.path)?).into_owned();
         let had = old.lines().any(|line| line.trim() == format!("id: {id}"));
         let given = doc.extra.get("id").and_then(serde_json::Value::as_str);
-        // Đổi ID thì tab đang mở và các chỗ trỏ tới dataset này đứt hết.
+        // Changing the ID would break open tabs and everything that points to this dataset.
         if given.map_or(had, |given| given != id) {
-            return Err(StoreError::Refused(format!("giữ nguyên dòng `id: {id}`")));
+            return Err(StoreError::Refused(format!(
+                "keep the line `id: {id}` as it is"
+            )));
         }
         let path = self.rename_file(&entry, &doc.name)?;
         disk::write(&path, text)?;
@@ -201,13 +206,14 @@ impl Workspace {
         Ok(self.get(id)?.revision.clone())
     }
 
-    /// Thay nội dung file bằng đúng `written`, như nó từng nằm trong file. Khác [`Workspace::save`] ở
-    /// chỗ không suy ra phần nào của bản liên kết là viết riêng, và ghi đè được cả file đang hỏng.
+    /// Replaces the file content with exactly `written`, as it once was in a file. Unlike
+    /// [`Workspace::save`], it does not infer which parts of a linked copy are its own, and it can
+    /// overwrite a broken file.
     pub fn rewrite(&mut self, id: &str, written: &Doc) -> Result<(), StoreError> {
         let entry = self.get(id)?.clone();
         if entry.kind != written.kind() {
             return Err(StoreError::Refused(
-                "không đổi được loại của phần tử".into(),
+                "the kind of an item cannot be changed".into(),
             ));
         }
         let path = match written.name() {
@@ -218,7 +224,7 @@ impl Workspace {
         mock_files::write(home, written)?;
         let mut text = disk::encode(id, entry.order_or(STEP), written)?;
         if entry.kind == Kind::Dataset && entry.problem.is_none() {
-            // File có thể vừa được đổi tên theo tên cũ.
+            // The file may have just been renamed after the old name.
             let old = disk::read(&path)?;
             text = comments::carry(&String::from_utf8_lossy(&old), &text);
         }
@@ -228,8 +234,8 @@ impl Workspace {
         Ok(())
     }
 
-    /// Phần tử sẽ bị ghi đè và nội dung file mới của nó, sau khi chắc là ghi được. `batch` là những gì
-    /// được ghi cùng lượt.
+    /// The item about to be overwritten and its new file content, once it is sure it can be
+    /// written. `batch` is what is written in the same go.
     pub(super) fn check_save(
         &self,
         id: &str,
@@ -240,7 +246,7 @@ impl Workspace {
         let entry = self.get(id)?.clone();
         if entry.kind != doc.kind() {
             return Err(StoreError::Refused(
-                "không đổi được loại của phần tử".into(),
+                "the kind of an item cannot be changed".into(),
             ));
         }
         if let Some(problem) = &entry.problem {
@@ -257,8 +263,8 @@ impl Workspace {
         Ok((entry, text))
     }
 
-    /// Chuyển nhiều phần tử tới một chỗ, giữ thứ tự như trong `ids`. Trả về chỗ cũ của mọi phần tử
-    /// đã đổi chỗ, để hoàn tác bằng [`Workspace::put_back`].
+    /// Moves several items to one place, keeping the order of `ids`. Returns the old position of
+    /// every item that moved, to undo with [`Workspace::put_back`].
     pub fn relocate(&mut self, ids: &[String], place: &Place) -> Result<Vec<Placed>, StoreError> {
         let Some(first) = ids.first() else {
             return Ok(vec![]);
@@ -270,7 +276,7 @@ impl Workspace {
             let inside = |target: &str| self.lineage(target).iter().any(|entry| entry.id == *id);
             if place.parent.as_deref().is_some_and(inside) {
                 return Err(StoreError::Refused(
-                    "không chuyển được một folder vào chính nó".into(),
+                    "a folder cannot be moved into itself".into(),
                 ));
             }
         }
@@ -287,7 +293,7 @@ impl Workspace {
         });
         self.reload()?;
         if let Err(error) = moved {
-            // Chuyển được một nửa thì người dùng không biết cái nào đã đi, nên đưa về hết.
+            // After a half-done move the user cannot tell what went, so move everything back.
             self.put_back(&before)?;
             return Err(error);
         }
@@ -297,7 +303,7 @@ impl Workspace {
             .collect())
     }
 
-    /// Đưa các phần tử về chỗ cũ. Phần tử hoặc chỗ cũ không còn thì bỏ qua.
+    /// Puts items back where they were. An item or old place that is gone is skipped.
     pub fn put_back(&mut self, places: &[Placed]) -> Result<(), StoreError> {
         for place in places {
             let Ok(entry) = self.get(&place.id) else {
@@ -318,7 +324,7 @@ impl Workspace {
                 place.parent.as_deref(),
                 place.order.unwrap_or(LAST),
             )?;
-            // Folder chứa phần tử kế tiếp có thể vừa đổi chỗ, nên phải biết đường dẫn mới.
+            // The folder holding the next item may have just moved, so its new path is needed.
             if kind == Kind::Folder {
                 self.reload()?;
             }
@@ -327,13 +333,13 @@ impl Workspace {
         Ok(())
     }
 
-    /// Phần tử còn đó mà không nằm trong chỗ đã ghi, vì chỗ ấy đã bị xóa.
+    /// An item that still exists but is not in the recorded place, because that place was deleted.
     pub fn is_away_from(&self, place: &Placed) -> bool {
         self.get(&place.id)
             .is_ok_and(|entry| entry.parent != place.parent)
     }
 
-    /// Đặt một phần tử vào thư mục của `parent`, với thứ tự cho trước.
+    /// Places an item in the folder of `parent`, with the given order.
     fn carry(&self, id: &str, parent: Option<&str>, order: i64) -> Result<(), StoreError> {
         let entry = self.get(id)?;
         let dir = self.children_dir(entry.kind, parent)?;
@@ -347,11 +353,11 @@ impl Workspace {
         self.set_order(entry, &path, order)
     }
 
-    /// Chuyển vào thùng rác, cả những file app không đọc được nằm bên trong.
+    /// Moves to the trash, including files inside that the app cannot read.
     pub fn remove(&mut self, id: &str, trash: &Path) -> Result<Removed, StoreError> {
         let entry = self.get(id)?.clone();
         if id == GLOBALS {
-            return Err(StoreError::Refused("không xóa được biến toàn cục".into()));
+            return Err(StoreError::Refused("the globals cannot be deleted".into()));
         }
         let siblings = self.siblings(entry.parent.as_deref(), entry.kind);
         let place = Place {
@@ -363,7 +369,8 @@ impl Workspace {
         let gone: HashSet<String> = self.ids_in(id).into_iter().collect();
         let copies = self.copies_outside(&gone);
         self.bonds(&gone, &copies).write(&target)?;
-        // Tách trước rồi mới xóa: dừng giữa chừng thì các bản liên kết vẫn đủ chữ.
+        // Detach first, delete after: stopping halfway still leaves linked requests with all their
+        // text.
         let moved = copies
             .iter()
             .try_for_each(|copy| self.cut_loose(copy))
@@ -390,7 +397,8 @@ impl Workspace {
         })
     }
 
-    /// Đưa một phần tử từ thùng rác về. Chỗ cũ không còn thì nơi gọi phải chọn chỗ khác.
+    /// Brings an item back from the trash. If the old place is gone, the caller has to pick
+    /// another.
     pub fn restore(&mut self, removed: &Removed, place: &Place) -> Result<String, StoreError> {
         self.check_place(removed.kind, place)?;
         let bonds = Bonds::read(&removed.path);
@@ -413,12 +421,13 @@ impl Workspace {
         Ok(ids.into_iter().next().unwrap_or_default())
     }
 
-    /// Bản sao đứng ngay sau bản gốc.
+    /// The copy goes right after the original.
     pub fn duplicate(&mut self, id: &str, name: &str) -> Result<String, StoreError> {
         self.duplicate_edited(id, name, &BTreeMap::new())
     }
 
-    /// Như `duplicate`, nhưng phần tử nào có trong `edited` thì chép bản đó thay cho bản trong file.
+    /// Like `duplicate`, but an item found in `edited` is copied from there instead of from the
+    /// file.
     pub fn duplicate_edited(
         &mut self,
         id: &str,
@@ -476,12 +485,12 @@ impl Workspace {
         } else {
             Err(StoreError::Refused(
                 match kind {
-                    Kind::Collection => "collection chỉ nằm được ở cấp ngoài cùng",
-                    Kind::Environment => "environment không nằm được trong collection",
-                    Kind::Dataset => "dataset không nằm được trong collection",
-                    Kind::Mock => "mock không nằm được trong collection",
+                    Kind::Collection => "a collection can only be at the outermost level",
+                    Kind::Environment => "an environment cannot be inside a collection",
+                    Kind::Dataset => "a dataset cannot be inside a collection",
+                    Kind::Mock => "a mock cannot be inside a collection",
                     Kind::Folder | Kind::Request | Kind::WebSocket | Kind::Grpc => {
-                        "request và folder phải nằm trong một collection"
+                        "requests and folders must be inside a collection"
                     }
                 }
                 .into(),
@@ -502,7 +511,7 @@ impl Workspace {
             bytes = mock_files::combined(&entry.path, bytes);
         }
         let on_disk = disk::revision(&bytes);
-        // Chỉ bản gốc đổi thì không sao: phần theo nó không nằm trong file này.
+        // Only the original changing is fine: the parts that follow it are not in this file.
         let stale =
             expected.is_some_and(|expected| expected.split('.').next() != Some(&entry.file));
         if stale || on_disk != entry.file {
@@ -513,7 +522,7 @@ impl Workspace {
         Ok(())
     }
 
-    /// Thư mục chứa các phần tử con của một chỗ.
+    /// The folder holding the children of a place.
     pub(super) fn children_dir(
         &self,
         kind: Kind,
@@ -528,8 +537,8 @@ impl Workspace {
         })
     }
 
-    /// Tìm khoảng trống cho `count` phần tử và trả về thứ tự của phần tử đầu tiên. Hết chỗ thì
-    /// đánh số lại các phần tử cùng cấp. `moving` là những phần tử sắp rời chỗ đang đứng.
+    /// Finds room for `count` items and returns the order of the first. When there is none,
+    /// renumbers the siblings. `moving` is the items about to leave their current spot.
     fn make_room(
         &mut self,
         kind: Kind,
@@ -540,7 +549,8 @@ impl Workspace {
         let moving: HashSet<&String> = moving.iter().collect();
         let all = self.siblings(place.parent.as_deref(), kind);
         let at = place.index.unwrap_or(all.len()).min(all.len());
-        // `index` tính trên danh sách người dùng đang thấy, còn các phần tử sắp chuyển thì không ở lại.
+        // `index` counts on the list the user sees, and the items about to move will not stay in
+        // it.
         let before = all[..at].iter().filter(|id| !moving.contains(id)).count();
         let staying: Vec<Entry> = all
             .iter()
@@ -573,14 +583,14 @@ impl Workspace {
     }
 
     fn set_order(&self, entry: &Entry, path: &Path, order: i64) -> Result<(), StoreError> {
-        // File hỏng thì không ghi lại được. Nó đứng cuối danh sách cho tới khi được sửa.
+        // A broken file cannot be rewritten. It stays at the end of the list until it is fixed.
         if entry.problem.is_some() || (entry.order == order && entry.path == path) {
             return Ok(());
         }
         disk::write(path, &disk::encode(&entry.id, order, &entry.raw)?)
     }
 
-    /// Thay nội dung file mà giữ ID và thứ tự.
+    /// Replaces the file content while keeping ID and order.
     pub(super) fn write_raw(&self, entry: &Entry, raw: &Doc) -> Result<(), StoreError> {
         let text = disk::encode(&entry.id, entry.order_or(STEP), raw)?;
         disk::write(&entry.path, &text)
@@ -597,7 +607,7 @@ impl Workspace {
         found
     }
 
-    /// Đổi tên file cho khớp với tên mới của phần tử. Trả về đường dẫn sau khi đổi.
+    /// Renames the file to match the item's new name. Returns the path afterwards.
     pub(super) fn rename_file(&self, entry: &Entry, name: &str) -> Result<PathBuf, StoreError> {
         let home = entry.home();
         if entry.id == GLOBALS || slug(name) == slug(entry.doc.name()) || !home.exists() {
@@ -606,7 +616,7 @@ impl Workspace {
         let Some(dir) = home.parent() else {
             return Ok(entry.path.clone());
         };
-        // Tên file của chính nó không phải tên người khác đang giữ.
+        // Its own file name is not a name someone else is holding.
         let own = home.file_name().map(|name| key(Path::new(name)));
         let mut others = taken(dir);
         if let Some(own) = &own {
@@ -627,12 +637,13 @@ impl Workspace {
 }
 
 impl Entry {
-    /// Thứ đại diện cho phần tử trên đĩa: thư mục của collection và folder, file của các loại khác.
+    /// What stands for the item on disk: the folder for a collection or folder, the file for other
+    /// kinds.
     pub(super) fn home(&self) -> &Path {
         self.home_at(&self.path)
     }
 
-    /// Như [`Entry::home`], khi file của phần tử nằm ở `path`.
+    /// Like [`Entry::home`], when the item's file is at `path`.
     pub(super) fn home_at<'a>(&self, path: &'a Path) -> &'a Path {
         if self.kind.has_directory() {
             path.parent().unwrap_or(path)
@@ -641,7 +652,7 @@ impl Entry {
         }
     }
 
-    /// File của phần tử khi `home` của nó nằm ở chỗ khác.
+    /// The item's file when its `home` is somewhere else.
     pub(super) fn path_in(&self, home: &Path) -> PathBuf {
         path_in(self.kind, home)
     }
@@ -676,7 +687,7 @@ pub(super) fn path_in(kind: Kind, home: &Path) -> PathBuf {
     }
 }
 
-/// Bốn kệ ở cấp ngoài cùng, mỗi kệ một thư mục.
+/// The four top-level shelves, one folder each.
 fn top_shelf(kind: Kind) -> Kind {
     match kind {
         Kind::Environment | Kind::Dataset | Kind::Mock => kind,
@@ -695,7 +706,7 @@ pub(super) fn file_name(name: &str, kind: Kind, taken: &HashSet<String>) -> Path
     }
 }
 
-/// Ghi một cây vào `home`, là chỗ chưa có gì. `put` nhận từng file.
+/// Writes a tree into `home`, where there is nothing yet. `put` receives each file.
 fn write_tree(
     tree: &Tree,
     home: &Path,

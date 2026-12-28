@@ -1,4 +1,5 @@
-//! Từng chỗ khác nhau giữa hai bản của một phần tử, để người dùng chọn riêng mỗi chỗ.
+//! Each place where two versions of an item differ, so the user can choose for every place
+//! separately.
 
 use serde_json::{Map, Value};
 
@@ -7,8 +8,8 @@ use crate::{
     merge::{Rows, Side, woven},
 };
 
-/// Những phần mà các trường con chỉ có nghĩa khi đi cùng nhau: tên của người này với mật khẩu của
-/// người kia thì không đăng nhập được.
+/// Parts whose fields only make sense together: one person's user name with the other's password
+/// cannot sign in.
 const WHOLE: [&str; 9] = [
     "kind",
     "auth",
@@ -24,16 +25,16 @@ const WHOLE: [&str; 9] = [
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Step {
     Key(String),
-    /// Một dòng của danh sách, theo ID hay tên của nó.
+    /// One row of a list, by its ID or name.
     Row(String),
 }
 
-/// Đường tới một chỗ khác nhau. Chọn bản nào cho chỗ đó thì những chỗ khác không đổi theo.
+/// The path to one difference. Choosing a side for it leaves the others unchanged.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Spot(pub Vec<Step>);
 
 impl Spot {
-    /// Dạng chữ, riêng cho từng chỗ trong một phần tử.
+    /// Text form, unique per place within an item.
     pub fn key(&self) -> String {
         let mut whole = String::new();
         for step in &self.0 {
@@ -59,8 +60,8 @@ impl Spot {
     }
 }
 
-/// `current` với những chỗ mà `takes_other` nhận thì lấy của `other`. Chỉ hỏi về những phần nằm trong
-/// `fields`, mỗi chỗ khác nhau đúng một lần, theo thứ tự trong file.
+/// `current` with the places `takes_other` accepts taken from `other`. Only asks about the parts in
+/// `fields`, each difference exactly once, in file order.
 pub fn choose(
     current: &Content,
     other: &Content,
@@ -106,7 +107,7 @@ fn values(current: Side, other: Side, spot: &mut Spot, takes_other: Takes) -> Op
     let is_whole = matches!(spot.0.last(), Some(Step::Key(key)) if WHOLE.contains(&key.as_str()));
     if let (false, Some(Value::Object(mine)), Some(Value::Object(theirs))) =
         (is_whole, current, other)
-        // Body mỗi kiểu dùng những trường khác nhau, trộn hai kiểu thì không ra gì.
+        // Each body type uses different fields, so mixing two types gives nothing.
         && mine.get("type") == theirs.get("type")
     {
         let all = |_: &String| true;
@@ -133,7 +134,7 @@ fn values(current: Side, other: Side, spot: &mut Spot, takes_other: Takes) -> Op
     if takes_other(spot) { other } else { current }.cloned()
 }
 
-/// Hai danh sách tách được thành từng dòng. Không có danh sách nào cũng là danh sách trống.
+/// Two lists that can be split into rows. No list counts as an empty list.
 fn rows<'a>(current: Side<'a>, other: Side<'a>) -> Option<(Rows<'a>, Rows<'a>)> {
     let list = |side: Side<'a>| -> Option<&'a [Value]> {
         match side {
@@ -143,7 +144,7 @@ fn rows<'a>(current: Side<'a>, other: Side<'a>) -> Option<(Rows<'a>, Rows<'a>)> 
         }
     };
     let (mine, theirs) = (Rows::of(list(current)?).ok()?, Rows::of(list(other)?).ok()?);
-    // Khác nhau ở thứ tự thì không dòng nào mang được chỗ khác đó.
+    // A difference in order is carried by no single row.
     (mine.shared_with(&theirs) == theirs.shared_with(&mine)).then_some((mine, theirs))
 }
 
@@ -253,7 +254,7 @@ mod tests {
         let row = |name: &str, value: &str| json!({ "name": name, "value": value });
         let list = |rows: Value| content(json!({ "headers": rows }));
         let fields = ["headers".to_owned()];
-        // Trùng tên, và chỉ khác thứ tự.
+        // Same name, differing only in order.
         for (mine, theirs) in [
             (
                 json!([row("A", "1"), row("A", "2")]),

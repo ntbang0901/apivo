@@ -6,7 +6,7 @@ use ts_rs::TS;
 
 use crate::compact;
 
-/// Bộ dữ liệu truy vấn được bằng SQL: nguồn là bảng, view là câu hỏi đã lưu.
+/// Data that can be queried with SQL: sources are tables, views are saved questions.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", default)]
 pub struct DatasetDoc {
@@ -34,11 +34,11 @@ pub enum SourceKind {
 #[serde(rename_all = "camelCase", default)]
 pub struct SourceDoc {
     pub id: String,
-    /// Tên bảng trong SQL.
+    /// Table name in SQL.
     #[serde(deserialize_with = "super::text")]
     pub name: String,
     pub kind: SourceKind,
-    /// Tính từ thư mục workspace; file nằm ngoài workspace thì là đường dẫn đầy đủ.
+    /// Relative to the workspace folder; a file outside the workspace has its full path.
     #[serde(skip_serializing_if = "compact::blank")]
     pub path: String,
     #[serde(flatten)]
@@ -49,7 +49,7 @@ pub struct SourceDoc {
     pub extra: Map<String, Value>,
 }
 
-/// Cách đọc file, chỉ ghi những gì khác với cái app tự đoán.
+/// How to read the file; only what differs from what the app guesses on its own is recorded.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", default)]
 #[ts(optional_fields)]
@@ -60,10 +60,10 @@ pub struct ReadOptions {
     pub json: Option<JsonOptions>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sheet: Option<String>,
-    /// Số dòng đầu sheet bỏ qua trước dòng tên cột.
+    /// Number of rows at the top of the sheet to skip before the column names.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub skip: Option<u32>,
-    /// Ép kiểu của cột thay cho kiểu đoán được.
+    /// Column types that override the guessed ones.
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     #[ts(as = "Option<BTreeMap<String, ColumnKind>>", optional)]
     pub columns: BTreeMap<String, ColumnKind>,
@@ -73,12 +73,12 @@ pub struct ReadOptions {
 #[serde(rename_all = "camelCase", default)]
 #[ts(optional_fields)]
 pub struct CsvOptions {
-    /// Một ký tự, hoặc `\t`.
+    /// One character, or `\t`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub delimiter: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub encoding: Option<String>,
-    /// `false` khi dòng đầu đã là dữ liệu.
+    /// `false` when the first row is already data.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub header: Option<bool>,
 }
@@ -87,7 +87,7 @@ pub struct CsvOptions {
 #[serde(rename_all = "camelCase", default)]
 #[ts(optional_fields)]
 pub struct JsonOptions {
-    /// JSONPath tới mảng chứa các dòng. Trống là mảng object đầu tiên gặp.
+    /// JSONPath to the array holding the rows. Empty means the first array of objects found.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub rows: Option<String>,
 }
@@ -109,7 +109,7 @@ pub struct ViewDoc {
     #[serde(skip_serializing_if = "compact::blank")]
     pub description: String,
     pub query: String,
-    /// ID của nguồn CSDL khi câu này là SQL gốc của CSDL đó.
+    /// ID of the database source when this is that database's native SQL.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub source: Option<String>,
@@ -119,7 +119,8 @@ pub struct ViewDoc {
 }
 
 impl DatasetDoc {
-    /// Nguồn và view viết tay thiếu ID vẫn phải gọi tới được, và lần mở nào cũng ra cùng ID.
+    /// Hand-written sources and views without an ID still have to be addressable, with the same ID
+    /// every time they are opened.
     pub(crate) fn settle_ids(&mut self, place: &str) {
         let mut used = std::collections::HashSet::new();
         let sources = self
@@ -138,7 +139,7 @@ impl DatasetDoc {
         }
     }
 
-    /// Nguồn theo ID hoặc tên, tên không kể hoa thường.
+    /// A source by ID or name, the name ignoring case.
     pub fn source(&self, wanted: &str) -> Option<&SourceDoc> {
         find(&self.sources, wanted, |part| (&part.id, &part.name))
     }
@@ -147,11 +148,11 @@ impl DatasetDoc {
         find(&self.views, wanted, |part| (&part.id, &part.name))
     }
 
-    /// Gọi theo tên thì không được có hai thứ cùng nhận tên đó.
+    /// Things addressed by name must not share one.
     pub fn name_clash(&self) -> Option<String> {
         let sources = self.sources.iter().map(|part| part.name.as_str());
         let views = self.views.iter().map(|part| part.name.as_str());
-        twice(sources, "nguồn")
+        twice(sources, "source")
             .or_else(|| twice(views.clone(), "view"))
             .or_else(|| {
                 let same = |name: &&str| {
@@ -161,7 +162,7 @@ impl DatasetDoc {
                 };
                 let name = views.clone().find(same)?.trim();
                 Some(format!(
-                    "view {name} trùng tên với một nguồn, hãy đổi một bên"
+                    "view {name} has the same name as a source; rename one of them"
                 ))
             })
     }
@@ -172,10 +173,10 @@ fn twice<'a>(names: impl Iterator<Item = &'a str>, what: &str) -> Option<String>
     for name in names {
         let name = name.trim();
         if name.is_empty() {
-            return Some(format!("còn một {what} chưa có tên"));
+            return Some(format!("a {what} has no name yet"));
         }
         if !seen.insert(name.to_lowercase()) {
-            return Some(format!("có hai {what} cùng tên {name}"));
+            return Some(format!("two {what}s are named {name}"));
         }
     }
     None

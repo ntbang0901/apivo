@@ -1,7 +1,7 @@
-//! Request theo một request khác.
+//! Requests that follow another request.
 //!
-//! File của bản liên kết chỉ giữ phần viết riêng. Phần còn lại được ghép vào ngay khi đọc, nên mọi
-//! nơi ngoài crate này luôn thấy request đầy đủ.
+//! A linked request's file only holds the parts written there. The rest is filled in on read, so
+//! everything outside this crate always sees a complete request.
 
 use std::{
     collections::{BTreeMap, HashMap, HashSet},
@@ -14,19 +14,20 @@ use serde::{Deserialize, Serialize};
 use super::{Entry, StoreError, Workspace, disk};
 use crate::{Doc, LinkDoc, RequestDoc, Tree};
 
-/// Nội dung mới của những phần tử sắp được ghi cùng một lượt, theo ID.
+/// New content of the items about to be written in the same go, by ID.
 pub(super) type Batch<'a> = HashMap<&'a str, &'a Doc>;
 
-/// Nằm cạnh phần tử trong thùng rác, để khôi phục được cả các mối liên kết.
+/// Sits next to the item in the trash, so links can be restored too.
 const BONDS: &str = "links.json";
 
-/// Các mối liên kết bị cắt khi xóa một phần tử.
+/// Links cut when an item was deleted.
 #[derive(Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub(super) struct Bonds {
-    /// Bản liên kết bị xóa mà bản gốc còn ở ngoài: nội dung đủ mọi phần, phòng khi bản gốc cũng mất.
+    /// A deleted linked request whose original is outside: its full content, in case the original
+    /// is lost as well.
     inside: BTreeMap<String, RequestDoc>,
-    /// Bản liên kết còn lại đã được tách ra, vì bản gốc bị xóa.
+    /// A remaining linked request that was detached because its original was deleted.
     outside: BTreeMap<String, LinkDoc>,
 }
 
@@ -44,7 +45,7 @@ impl Bonds {
     }
 
     pub fn read(removed: &Path) -> Self {
-        // Thiếu file này thì chỉ mất mối liên kết, không mất chữ nào.
+        // Without this file only the link is lost, no text.
         disk::read(&bonds_path(removed))
             .ok()
             .and_then(|bytes| serde_json::from_slice(&bytes).ok())
@@ -70,7 +71,7 @@ fn request_of(entry: &Entry) -> Option<&RequestDoc> {
     }
 }
 
-/// Ghép nội dung bản gốc vào mọi bản liên kết vừa đọc.
+/// Fills the original's content into every linked request just read.
 pub(super) fn join(entries: &mut HashMap<String, Entry>) {
     let mut linked: Vec<String> = entries
         .values()
@@ -84,7 +85,8 @@ pub(super) fn join(entries: &mut HashMap<String, Entry>) {
     }
 }
 
-/// `trail` là những bản đang chờ ghép; gặp lại một bản trong đó nghĩa là chúng theo nhau thành vòng.
+/// `trail` is the ones waiting to be filled; meeting one of them again means they follow each other
+/// in a loop.
 fn join_one(
     id: &str,
     entries: &mut HashMap<String, Entry>,
@@ -107,7 +109,8 @@ fn join_one(
         join_one(&link.to, entries, trail, done);
     }
     trail.pop();
-    // Theo nhau thành vòng thì vẫn mượn phần riêng của bản kia, để chữ trong đó không biến mất.
+    // Following each other in a loop still borrows the other's own parts, so the text in them does
+    // not disappear.
     let origin = entries
         .get(&link.to)
         .and_then(|origin| Some((request_of(origin)?.clone(), origin.revision.clone())));
@@ -133,8 +136,8 @@ fn join_one(
     entry.doc = Arc::new(Doc::Request(Box::new(full)));
 }
 
-/// Chuẩn bị những cây sắp được thêm cùng lúc: bản gốc không nằm trong số đó và cũng không có ở
-/// `entries` thì bản liên kết tách ra thành request thường.
+/// Prepares trees about to be added together: a linked request whose original is neither among them
+/// nor in `entries` is detached into a normal request.
 pub(super) fn adopt_links(trees: Vec<Tree>, entries: &HashMap<String, Entry>) -> Vec<Tree> {
     let mut wanted = HashSet::new();
     for tree in &trees {
@@ -188,8 +191,8 @@ fn adopt(
 }
 
 impl Workspace {
-    /// Phần sẽ nằm trong file khi lưu `doc` vào `id` cùng lúc với `batch`. `is_fresh` là người dùng
-    /// đã thấy bản gốc mới nhất, nên chỗ khác với nó là do họ sửa.
+    /// The part that will be in the file when `doc` is saved to `id` along with `batch`. `is_fresh`
+    /// means the user saw the latest original, so differences from it are their edits.
     pub(super) fn own_part(
         &self,
         id: &str,
@@ -205,12 +208,13 @@ impl Workspace {
         };
         if self.follows(&link.to, id) {
             return Err(StoreError::Refused(
-                "hai request không theo nhau được, vì sẽ thành một vòng".into(),
+                "two requests cannot follow each other, that would make a loop".into(),
             ));
         }
         match self.entries.get(&link.to).and_then(request_of) {
             Some(origin) => {
-                // Bản gốc cũng đang được ghi thì chỗ giống nội dung mới của nó vẫn là đi theo nó.
+                // When the original is being written too, parts matching its new content still
+                // follow it.
                 let next = self.after(&link.to, batch, &mut vec![]);
                 let origins: Vec<&RequestDoc> = next.iter().chain([origin]).collect();
                 if is_fresh {
@@ -226,7 +230,8 @@ impl Workspace {
         Ok(Doc::Request(doc))
     }
 
-    /// Nội dung đủ mọi phần của một request sau khi ghi `batch`. `None` là lần ghi này không đụng tới.
+    /// The full content of a request after writing `batch`. `None` means this write does not touch
+    /// it.
     fn after(&self, id: &str, batch: &Batch<'_>, trail: &mut Vec<String>) -> Option<RequestDoc> {
         if batch.is_empty() || trail.iter().any(|seen| seen == id) {
             return None;
@@ -243,7 +248,8 @@ impl Workspace {
         }
     }
 
-    /// Bản liên kết mất gốc đang mượn tên file làm tên, đó không phải tên người dùng đặt.
+    /// A linked request that lost its original borrows the file name as its name, which is not a
+    /// name the user gave.
     fn unname(&self, id: &str, doc: &mut RequestDoc) {
         let Some(entry) = self.entries.get(id) else {
             return;
@@ -258,7 +264,7 @@ impl Workspace {
         }
     }
 
-    /// `id` là chính `target`, hoặc theo nó qua các bản trung gian.
+    /// `id` is `target` itself, or follows it through others.
     fn follows(&self, id: &str, target: &str) -> bool {
         let mut seen = HashSet::new();
         let mut next = Some(id.to_owned());
@@ -278,16 +284,18 @@ impl Workspace {
         false
     }
 
-    /// Cho một bản liên kết theo bản gốc khác. Phần viết riêng giữ nguyên.
+    /// Makes a linked request follow another original. Its own parts stay.
     pub fn relink(&mut self, id: &str, to: &str) -> Result<(), StoreError> {
         let origin = self.get(to)?;
         if request_of(origin).is_none() {
-            return Err(StoreError::Refused("chỉ theo được một request khác".into()));
+            return Err(StoreError::Refused(
+                "a request can only follow another request".into(),
+            ));
         }
         let entry = self.get(id)?.clone();
         let Doc::Request(raw) = entry.raw.as_ref() else {
             return Err(StoreError::Refused(
-                "chỉ request mới theo được request khác".into(),
+                "only a request can follow another request".into(),
             ));
         };
         let mut raw = raw.clone();
@@ -298,7 +306,7 @@ impl Workspace {
         });
         if self.follows(to, id) {
             return Err(StoreError::Refused(
-                "hai request không theo nhau được, vì sẽ thành một vòng".into(),
+                "two requests cannot follow each other, that would make a loop".into(),
             ));
         }
         self.check_unchanged(&entry, None)?;
@@ -307,7 +315,7 @@ impl Workspace {
         Ok(())
     }
 
-    /// Các bản liên kết nằm ngoài `gone` mà đang theo một request trong đó.
+    /// Linked requests outside `gone` that follow a request inside it.
     pub(super) fn copies_outside(&self, gone: &HashSet<String>) -> Vec<Entry> {
         let follows = |entry: &&Entry| {
             !gone.contains(&entry.id)
@@ -339,7 +347,7 @@ impl Workspace {
         bonds
     }
 
-    /// Ghi đủ nội dung vào file của một bản liên kết, từ đó nó không theo ai nữa.
+    /// Writes the full content into a linked request's file; from then on it follows nothing.
     pub(super) fn cut_loose(&self, copy: &Entry) -> Result<(), StoreError> {
         let Some(doc) = request_of(copy) else {
             return Ok(());
@@ -351,7 +359,8 @@ impl Workspace {
         self.write_raw(copy, &Doc::Request(Box::new(doc)))
     }
 
-    /// Nối lại sau khi một phần tử từ thùng rác trở về. Bản nào đã được sửa trong lúc đó thì để yên.
+    /// Reconnects after an item comes back from the trash. One edited in the meantime is left
+    /// alone.
     pub(super) fn mend(&mut self, bonds: &Bonds) -> Result<(), StoreError> {
         for (id, full) in &bonds.inside {
             let Some(entry) = self.entries.get(id).filter(|entry| entry.lost_origin) else {
@@ -387,7 +396,7 @@ impl Workspace {
         Ok(())
     }
 
-    /// Dùng nội dung đã cất cho những bản liên kết không thấy bản gốc.
+    /// Uses the stored content for linked requests that cannot see their original.
     pub(super) fn show_kept(&mut self, bonds: Bonds) {
         for (id, full) in bonds.inside {
             if let Some(entry) = self.entries.get_mut(&id) {

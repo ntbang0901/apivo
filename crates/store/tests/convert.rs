@@ -1,4 +1,4 @@
-//! Đổi qua lại với collection và environment của Postman.
+//! Round trips with Postman collections and environments.
 
 mod support;
 
@@ -18,7 +18,7 @@ fn full_collection() -> Value {
         "info": {
             "_postman_id": "c-1",
             "name": "Cửa hàng",
-            "description": "Mô tả **chung**",
+            "description": "Shared **description**",
             "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
             "_exporter_id": "123"
         },
@@ -26,7 +26,7 @@ fn full_collection() -> Value {
             {
                 "id": "f-1",
                 "name": "Khách",
-                "description": "Nhóm khách",
+                "description": "Customer group",
                 "item": [{
                     "id": "r-1",
                     "name": "Tạo khách",
@@ -40,13 +40,13 @@ fn full_collection() -> Value {
                         "disabledSystemHeaders": { "accept": true },
                         "protocolVersion": "http2",
                         "maxRedirects": 3,
-                        "khoaLa": { "a": 1 }
+                        "oddKey": { "a": 1 }
                     },
                     "request": {
                         "method": "POST",
                         "header": [
-                            { "key": "X-Mot", "value": "{{a}}", "description": "dòng một" },
-                            { "key": "X-Hai", "value": "2", "disabled": true }
+                            { "key": "X-One", "value": "{{a}}", "description": "row one" },
+                            { "key": "X-Two", "value": "2", "disabled": true }
                         ],
                         "body": {
                             "mode": "raw",
@@ -54,29 +54,29 @@ fn full_collection() -> Value {
                             "options": { "raw": { "language": "json" } }
                         },
                         "url": {
-                            "raw": "{{goc}}/khach/:id?trang=1&loc#cuoi",
-                            "host": ["{{goc}}"],
-                            "path": ["khach", ":id"],
+                            "raw": "{{base}}/customers/:id?page=1&filter#end",
+                            "host": ["{{base}}"],
+                            "path": ["customers", ":id"],
                             "query": [
-                                { "key": "trang", "value": "1" },
-                                { "key": "loc", "value": null }
+                                { "key": "page", "value": "1" },
+                                { "key": "filter", "value": null }
                             ],
-                            "hash": "cuoi",
-                            "variable": [{ "key": "id", "value": "7", "description": "mã khách" }]
+                            "hash": "end",
+                            "variable": [{ "key": "id", "value": "7", "description": "customer ID" }]
                         },
-                        "description": "Tạo một khách",
+                        "description": "Creates a customer",
                         "proxy": { "host": "10.0.0.1", "port": 8080 }
                     },
                     "response": [{
                         "id": "e-1",
-                        "name": "Thành công",
+                        "name": "Success",
                         "originalRequest": {
                             "method": "POST",
                             "header": [],
                             "url": {
-                                "raw": "{{goc}}/khach?x=1",
-                                "host": ["{{goc}}"],
-                                "path": ["khach"],
+                                "raw": "{{base}}/customers?x=1",
+                                "host": ["{{base}}"],
+                                "path": ["customers"],
                                 "query": [{ "key": "x", "value": "1" }]
                             }
                         },
@@ -91,7 +91,7 @@ fn full_collection() -> Value {
             },
             {
                 "id": "r-2",
-                "name": "Tải ảnh",
+                "name": "Upload image",
                 "request": {
                     "method": "PUT",
                     "header": [],
@@ -99,18 +99,18 @@ fn full_collection() -> Value {
                         "type": "basic",
                         "basic": [
                             { "key": "username", "value": "lan", "type": "string" },
-                            { "key": "password", "value": "{{matKhau}}", "type": "string" }
+                            { "key": "password", "value": "{{pass}}", "type": "string" }
                         ]
                     },
                     "body": {
                         "mode": "formdata",
                         "formdata": [
-                            { "key": "ten", "value": "a", "type": "text", "contentType": "text/csv" },
-                            { "key": "anh", "type": "file", "src": ["/a.png", "/b.png"], "disabled": true },
-                            { "key": "kem", "type": "file", "value": "eGlu", "fileName": "x.txt" }
+                            { "key": "name", "value": "a", "type": "text", "contentType": "text/csv" },
+                            { "key": "image", "type": "file", "src": ["/a.png", "/b.png"], "disabled": true },
+                            { "key": "attached", "type": "file", "value": "eGlu", "fileName": "x.txt" }
                         ]
                     },
-                    "url": { "raw": "https://a.test/anh", "protocol": "https", "host": ["a", "test"], "path": ["anh"] }
+                    "url": { "raw": "https://a.test/image", "protocol": "https", "host": ["a", "test"], "path": ["image"] }
                 }
             },
             {
@@ -129,11 +129,11 @@ fn full_collection() -> Value {
             "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
         },
         "variable": [
-            { "key": "goc", "value": "https://a.test", "type": "string", "description": "địa chỉ" },
+            { "key": "base", "value": "https://a.test", "type": "string", "description": "address" },
             { "key": "so", "value": 3, "type": "number" },
-            { "key": "tat", "value": "x", "disabled": true }
+            { "key": "off", "value": "x", "disabled": true }
         ],
-        "khoaNgoai": [1, 2]
+        "outsideKey": [1, 2]
     })
 }
 
@@ -141,7 +141,7 @@ fn read(value: &Value) -> Collection {
     Collection::from_value(value).unwrap()
 }
 
-/// Các request theo thứ tự, kèm tên đầy đủ.
+/// The requests in order, with their full names.
 fn items(collection: &Collection) -> Vec<&Item> {
     fn walk<'a>(nodes: &'a [Node], found: &mut Vec<&'a Item>) {
         for node in nodes {
@@ -160,7 +160,7 @@ fn items(collection: &Collection) -> Vec<&Item> {
 fn postman_collection_survives_the_trip() {
     let before = read(&full_collection());
     let after = collection_to_model(&collection_from_model(&before));
-    // Kiểu "number" của biến không giữ: giá trị vẫn là số nên không cần.
+    // A variable's "number" type is not kept: the value is still a number, so it is not needed.
     let mut expected = before.clone();
     expected.variables[1].kind = None;
     let wire = |mut collection: Collection| {
@@ -176,20 +176,20 @@ fn postman_collection_survives_the_trip() {
 fn documents_show_what_the_user_sees_in_postman() {
     let tree = collection_from_model(&read(&full_collection()));
     let Doc::Collection(shop) = tree.doc.as_ref() else {
-        panic!("không phải collection");
+        panic!("not a collection");
     };
-    assert_eq!(shop.description, "Mô tả **chung**");
+    assert_eq!(shop.description, "Shared **description**");
     assert_eq!(shop.auth.as_ref().unwrap().kind, "bearer");
     let Doc::Folder(folder) = tree.children[0].doc.as_ref() else {
-        panic!("không phải folder");
+        panic!("not a folder");
     };
     assert_eq!(folder.auth.as_ref().unwrap().kind, "none");
     let Doc::Request(create) = tree.children[0].children[0].doc.as_ref() else {
-        panic!("không phải request");
+        panic!("not a request");
     };
-    assert_eq!(create.url, "{{goc}}/khach/:id#cuoi");
-    assert_eq!(create.description, "Tạo một khách");
-    assert_eq!(create.params[0], Field::new("trang", "1"));
+    assert_eq!(create.url, "{{base}}/customers/:id#end");
+    assert_eq!(create.description, "Creates a customer");
+    assert_eq!(create.params[0], Field::new("page", "1"));
     assert_eq!(create.params[1].value, None);
     assert_eq!(create.path_params[0].value.as_deref(), Some("7"));
     assert_eq!(create.scripts.before_request, "let a = 1;\n\na;");
@@ -202,7 +202,7 @@ fn documents_show_what_the_user_sees_in_postman() {
     assert_eq!(settings.http_version, Some(HttpChoice::Http2));
     assert_eq!(settings.max_redirects, Some(3));
     assert_eq!(settings.hidden_headers, ["accept"]);
-    assert_eq!(settings.other["khoaLa"], json!({ "a": 1 }));
+    assert_eq!(settings.other["oddKey"], json!({ "a": 1 }));
 }
 
 fn collection_with(example: ExampleDoc) -> Tree {
@@ -217,7 +217,7 @@ fn collection_with(example: ExampleDoc) -> Tree {
 
 fn only_example(tree: &Tree) -> ExampleDoc {
     let Doc::Request(request) = tree.children[0].doc.as_ref() else {
-        panic!("không phải request");
+        panic!("not a request");
     };
     request.examples[0].clone()
 }
@@ -244,15 +244,15 @@ fn what_postman_has_no_place_for_survives_the_trip() {
     };
     let mut sent = collection_to_model(&collection_with(example.clone())).to_value();
     let shown = &mut sent["item"][0]["response"][0];
-    assert!(shown["body"].as_str().unwrap().contains("nhị phân"));
+    assert!(shown["body"].as_str().unwrap().contains("binary data"));
     let again = |sent: &Value| only_example(&collection_from_model(&read(sent)));
     assert_eq!(again(&sent), example);
 
-    sent["item"][0]["response"][0]["body"] = "viết lại trong Postman".into();
+    sent["item"][0]["response"][0]["body"] = "rewritten elsewhere".into();
     let changed = again(&sent).response;
     assert_eq!(
         (changed.body.as_str(), changed.base64),
-        ("viết lại trong Postman", false)
+        ("rewritten elsewhere", false)
     );
 }
 
@@ -269,7 +269,7 @@ fn an_ordinary_example_gets_no_extra_key() {
 #[test]
 fn settings_keep_values_they_do_not_understand() {
     let odd = json!({
-        "strictSSL": "có lẽ",
+        "strictSSL": "maybe",
         "maxRedirects": -1,
         "protocolVersion": "http3",
         "tlsCipherSelection": [1],
@@ -279,12 +279,12 @@ fn settings_keep_values_they_do_not_understand() {
         read(&json!({ "info": { "name": "x" }, "item": [], "protocolProfileBehavior": odd }));
     let tree = collection_from_model(&collection);
     let Doc::Collection(doc) = tree.doc.as_ref() else {
-        panic!("không phải collection");
+        panic!("not a collection");
     };
     let expected = SendSettings {
         follow_redirects: Some(false),
         other: json!({
-            "strictSSL": "có lẽ",
+            "strictSSL": "maybe",
             "maxRedirects": -1,
             "protocolVersion": "http3",
             "tlsCipherSelection": [1]
@@ -313,19 +313,19 @@ fn headers_of_parents_are_sent_unless_the_child_has_its_own() {
         id: "c".into(),
         doc: Arc::new(Doc::Collection(CollectionDoc {
             headers: vec![
-                Field::new("X-Goc", "goc"),
-                Field::new("X-Chung", "goc"),
-                off("X-Tat"),
+                Field::new("X-Base", "base"),
+                Field::new("X-Shared", "base"),
+                off("X-Off"),
             ],
             ..CollectionDoc::default()
         })),
         children: vec![
             request(vec![]),
-            request(vec![off("x-goc"), Field::new("X-Rieng", "1")]),
+            request(vec![off("x-base"), Field::new("X-Own", "1")]),
             Tree {
                 id: "f".into(),
                 doc: Arc::new(Doc::Folder(FolderDoc {
-                    headers: vec![Field::new("x-chung", "folder")],
+                    headers: vec![Field::new("x-shared", "folder")],
                     ..FolderDoc::default()
                 })),
                 children: vec![request(vec![])],
@@ -349,9 +349,9 @@ fn headers_of_parents_are_sent_unless_the_child_has_its_own() {
     assert_eq!(
         sent,
         [
-            "X-Goc=goc X-Chung=goc",
-            "X-Chung=goc X-Rieng=1",
-            "X-Goc=goc x-chung=folder"
+            "X-Base=base X-Shared=base",
+            "X-Shared=base X-Own=1",
+            "X-Base=base x-shared=folder"
         ]
     );
 }
@@ -359,7 +359,7 @@ fn headers_of_parents_are_sent_unless_the_child_has_its_own() {
 #[test]
 fn a_single_request_can_run_alone() {
     let tree = Tree::leaf(Doc::Request(Box::new(RequestDoc {
-        name: "Một mình".into(),
+        name: "Alone".into(),
         auth: Some(AuthDoc {
             kind: "none".into(),
             ..AuthDoc::default()
@@ -378,8 +378,8 @@ fn environment_survives_the_trip() {
         "id": "e-1",
         "name": "Thử",
         "values": [
-            { "key": "goc", "value": "https://a.test", "type": "default", "enabled": true },
-            { "key": "khoa", "value": "x", "type": "secret", "enabled": false }
+            { "key": "base", "value": "https://a.test", "type": "default", "enabled": true },
+            { "key": "token", "value": "x", "type": "secret", "enabled": false }
         ],
         "_postman_variable_scope": "environment"
     });
@@ -395,7 +395,7 @@ fn environment_survives_the_trip() {
         .iter()
         .map(|variable| (variable.key.as_str(), variable.value.clone()))
         .collect();
-    assert_eq!(pairs["goc"], "https://a.test");
+    assert_eq!(pairs["base"], "https://a.test");
 }
 
 #[test]
@@ -408,12 +408,12 @@ fn imported_collection_is_the_same_after_reading_it_back_from_disk() {
     assert_eq!(again.tree(&id).unwrap(), tree);
 }
 
-/// Chạy với collection thật tải từ nơi khác:
-/// `S1POST_COLLECTIONS=<thư mục> cargo test -p s1post-store --test convert -- --ignored`
+/// Runs with real collections downloaded elsewhere: `S1POST_COLLECTIONS=<folder> cargo test -p
+/// s1post-store --test convert -- --ignored`
 #[test]
-#[ignore = "cần thư mục collection thật"]
+#[ignore = "needs a folder of real collections"]
 fn real_collections_keep_every_request() {
-    let folder = std::env::var("S1POST_COLLECTIONS").expect("đặt S1POST_COLLECTIONS");
+    let folder = std::env::var("S1POST_COLLECTIONS").expect("set S1POST_COLLECTIONS");
     let mut read_count = 0;
     let mut wrong = vec![];
     for path in json_files(std::path::Path::new(&folder)) {
@@ -431,10 +431,13 @@ fn real_collections_keep_every_request() {
         let id = workspace.insert(&tree, &Place::default()).unwrap();
         let loaded = Workspace::open(dir.path()).unwrap().tree(&id).unwrap();
         if collection_to_model(&loaded) != collection_to_model(&workspace.tree(&id).unwrap()) {
-            wrong.push(format!("{}: đọc lại từ đĩa ra khác", path.display()));
+            wrong.push(format!(
+                "{}: reading back from disk differs",
+                path.display()
+            ));
         }
     }
-    println!("{read_count} collection, {} sai", wrong.len());
+    println!("{read_count} collections, {} wrong", wrong.len());
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 
@@ -455,7 +458,7 @@ fn json_files(dir: &std::path::Path) -> Vec<std::path::PathBuf> {
 fn first_difference(before: &Collection, after: &Collection) -> Option<String> {
     let (old, new) = (items(before), items(after));
     if old.len() != new.len() {
-        return Some(format!("{} request thành {}", old.len(), new.len()));
+        return Some(format!("{} requests became {}", old.len(), new.len()));
     }
     old.iter().zip(&new).find_map(|(old, new)| {
         let pairs = |item: &Item| -> Vec<_> {
@@ -475,29 +478,31 @@ fn first_difference(before: &Collection, after: &Collection) -> Option<String> {
             [Listen::PreRequest, Listen::Test].map(|listen| -> String {
                 let run = item.events.iter().filter(|event| !event.disabled);
                 let mine = run.filter(|event| event.listen == listen);
-                // Ghép nhiều script lại thì chỗ xuống dòng khác đi, nên chỉ so phần chữ.
+                // Joining several scripts changes where the line breaks are, so only the text is
+                // compared.
                 mine.flat_map(|event| event.source.split_whitespace())
                     .collect()
             })
         };
-        // Vài file ghi các phần của URL không khớp với nhau, nên không có URL đúng để so.
+        // A few files write URL parts that disagree with each other, so there is no correct URL to
+        // compare with.
         let url = &old.request.url;
         let mangled = [&url.protocol, &url.host].iter().any(|part| {
             part.as_deref()
                 .is_some_and(|text| text.contains([':', '?']))
         });
         let checks = [
-            ("tên", old.name == new.name),
+            ("name", old.name == new.name),
             ("method", old.request.method == new.request.method),
             ("URL", url.text() == new.request.url.text() || mangled),
-            ("header và param", pairs(old) == pairs(new) || mangled),
+            ("headers and params", pairs(old) == pairs(new) || mangled),
             ("auth", old.request.auth == new.request.auth),
             ("body", raw(old) == raw(new)),
             ("script", scripts(old) == scripts(new)),
         ];
         checks.iter().find(|(_, same)| !same).map(|(what, _)| {
             let urls = [old, new].map(|item| item.request.url.text());
-            format!("request {:?} khác {what}: {urls:?}", old.name)
+            format!("request {:?} differs in {what}: {urls:?}", old.name)
         })
     })
 }
@@ -517,7 +522,7 @@ fn the_url_processor_choice_is_read_and_written_as_our_own_key() {
         });
         let tree = collection_from_model(&read(&sent));
         let Doc::Collection(doc) = tree.doc.as_ref() else {
-            panic!("không phải collection");
+            panic!("not a collection");
         };
         assert_eq!(doc.settings, settings);
     }

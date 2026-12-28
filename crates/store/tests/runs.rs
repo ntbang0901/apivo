@@ -1,4 +1,4 @@
-//! Cách chạy đã đặt tên nằm chung file với collection.
+//! Named run setups live in the same file as the collection.
 
 use std::sync::Arc;
 
@@ -6,11 +6,11 @@ use s1post_store::{CollectionDoc, Doc, RunConfig, RunStop, Tree, as_yaml, picked
 
 fn shop(runs: Vec<RunConfig>) -> Tree {
     let request = Tree {
-        id: "dat-hang".into(),
+        id: "place-order".into(),
         ..Tree::leaf(Doc::Request(Box::default()))
     };
     Tree {
-        id: "cua-hang".into(),
+        id: "shop".into(),
         doc: Arc::new(Doc::Collection(CollectionDoc {
             name: "Cửa hàng".into(),
             runs,
@@ -24,7 +24,7 @@ fn shop(runs: Vec<RunConfig>) -> Tree {
 fn only_what_differs_from_the_usual_is_written() {
     let config = RunConfig {
         name: "Kiểm tra nhanh 🚀".into(),
-        tags: vec!["khói".into()],
+        tags: vec!["smoke".into()],
         stop: RunStop::OnFailure,
         keep_variables: false,
         ..RunConfig::default()
@@ -32,7 +32,7 @@ fn only_what_differs_from_the_usual_is_written() {
     let yaml = as_yaml(&shop(vec![config.clone()]).doc).unwrap();
     assert_eq!(
         yaml,
-        "name: Cửa hàng\nruns:\n- name: Kiểm tra nhanh 🚀\n  tags:\n  - khói\n  stop: onFailure\n  keepVariables: false\n"
+        "name: Cửa hàng\nruns:\n- name: Kiểm tra nhanh 🚀\n  tags:\n  - smoke\n  stop: onFailure\n  keepVariables: false\n"
     );
     let shown = serde_json::to_value(&config).unwrap();
     assert_eq!(shown["threads"], 1);
@@ -41,7 +41,7 @@ fn only_what_differs_from_the_usual_is_written() {
 
 #[test]
 fn what_a_newer_app_wrote_is_kept() {
-    let text = serde_json::json!({ "name": "Tải", "threads": 3, "load": { "users": 20 } });
+    let text = serde_json::json!({ "name": "Load", "threads": 3, "load": { "users": 20 } });
     let config: RunConfig = serde_json::from_value(text.clone()).unwrap();
     assert_eq!(config.extra["load"]["users"], 20);
     let doc = shop(vec![config]).doc;
@@ -51,17 +51,17 @@ fn what_a_newer_app_wrote_is_kept() {
 #[test]
 fn a_copy_runs_its_own_requests() {
     let config = RunConfig {
-        skip: vec!["dat-hang".into(), "đã xóa".into()],
-        order: vec!["dat-hang".into()],
+        skip: vec!["place-order".into(), "deleted".into()],
+        order: vec!["place-order".into()],
         ..RunConfig::default()
     };
     let copy = Tree::with_new_ids(&[shop(vec![config])]).remove(0);
     let Doc::Collection(doc) = copy.doc.as_ref() else {
-        panic!("không còn là collection");
+        panic!("no longer a collection");
     };
     let request = copy.children[0].id.clone();
-    assert_ne!(request, "dat-hang");
-    assert_eq!(doc.runs[0].skip, [request.clone(), "đã xóa".into()]);
+    assert_ne!(request, "place-order");
+    assert_eq!(doc.runs[0].skip, [request.clone(), "deleted".into()]);
     assert_eq!(doc.runs[0].order, [request]);
 }
 
@@ -77,8 +77,8 @@ fn labels_choose_and_exclude() {
         (config(&[], &[]), &[][..], true),
         (config(&["a", "b"], &[]), &["b"], true),
         (config(&["a"], &[]), &["b"], false),
-        (config(&["a"], &["chậm"]), &["a", "chậm"], false),
-        (config(&[], &["chậm"]), &[], true),
+        (config(&["a"], &["slow"]), &["a", "slow"], false),
+        (config(&[], &["slow"]), &[], true),
     ] {
         assert_eq!(picked_by_tags(&config, &list(tags)), picked);
     }

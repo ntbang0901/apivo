@@ -1,4 +1,5 @@
-//! Request theo một request khác: file chỉ giữ phần riêng, mọi nơi khác thấy đủ.
+//! A request following another request: the file only holds its own parts, everywhere else sees all
+//! of it.
 
 mod support;
 
@@ -16,8 +17,8 @@ fn login() -> RequestDoc {
     RequestDoc {
         name: "Đăng nhập 🔑".into(),
         method: "POST".into(),
-        url: "{{host}}/dang-nhap".into(),
-        headers: vec![Field::new("X-Kenh", "web")],
+        url: "{{host}}/sign-in".into(),
+        headers: vec![Field::new("X-Channel", "web")],
         body: json_body("{\"ten\": \"Lan\"}"),
         ..RequestDoc::default()
     }
@@ -31,7 +32,7 @@ fn json_body(text: &str) -> BodyDoc {
     }
 }
 
-/// Dán một bản liên kết của `origin` vào cuối collection.
+/// Pastes a linked copy of `origin` at the end of the collection.
 fn paste_link(shop: &mut Shop, origin: &str) -> String {
     let tree = shop.workspace.tree(origin).unwrap().as_links();
     let place = shop.root();
@@ -100,7 +101,7 @@ fn what_is_edited_in_the_copy_becomes_its_own() {
     assert_eq!(link.own, [LinkPart::Body]);
     let text = file_of(&shop, &copy);
     assert!(text.contains("  text: \"{}\"\n"), "{text}");
-    assert!(!text.contains("dang-nhap"), "{text}");
+    assert!(!text.contains("sign-in"), "{text}");
 
     change(&mut shop, &origin, |request| {
         request.body = json_body("[]");
@@ -109,7 +110,7 @@ fn what_is_edited_in_the_copy_becomes_its_own() {
     assert_eq!(shop.request(&copy).body, json_body("{}"));
     assert_eq!(shop.request(&copy).method, "PUT");
 
-    // Bỏ phần riêng thì lại theo bản gốc.
+    // Dropping its own part makes it follow the original again.
     change(&mut shop, &copy, |request| {
         request.body = json_body("[]");
         request.link.as_mut().unwrap().own.clear();
@@ -129,14 +130,14 @@ fn saving_a_copy_opened_before_the_origin_changed_keeps_following() {
         request.url = "{{host}}/v2".into()
     });
 
-    opened.scripts.before_request = "// riêng".into();
+    opened.scripts.before_request = "// own".into();
     opened.link.as_mut().unwrap().own.push(LinkPart::Scripts);
     shop.workspace
         .save(&copy, doc(opened), Some(&revision))
         .unwrap();
     let now = shop.request(&copy);
     assert_eq!(now.url, "{{host}}/v2");
-    assert_eq!(now.scripts.before_request, "// riêng");
+    assert_eq!(now.scripts.before_request, "// own");
     assert_eq!(now.link.unwrap().own, [LinkPart::Scripts]);
 }
 
@@ -160,7 +161,8 @@ fn an_origin_and_its_copies_saved_together_stay_linked() {
         shop.workspace.save_all(saves.collect()).unwrap();
     };
 
-    // Như khi thay chữ trong cả workspace: mỗi bản được ghi lại theo nội dung lúc bắt đầu.
+    // As when replacing text across the workspace: each one is written back with its content from
+    // the start.
     let mut after = before.clone();
     after[0].url = "{{host}}/v2".into();
     after[2].scripts.before_request = "// app".into();
@@ -170,7 +172,8 @@ fn an_origin_and_its_copies_saved_together_stay_linked() {
     assert_eq!(far.url, "{{host}}/v2");
     assert_eq!(far.link.unwrap().own, [LinkPart::Scripts]);
 
-    // Hoàn tác đưa bản gốc về cùng lúc, nên chỗ giống bản gốc cũ không phải là phần riêng.
+    // Undo brings the original back at the same time, so matching the old original is not an own
+    // part.
     save_all(&mut shop, &before);
     assert_eq!(ids.each_ref().map(|id| shop.request(id)), before);
 }
@@ -192,20 +195,20 @@ fn two_requests_cannot_follow_each_other() {
         assert!(matches!(refused, Err(StoreError::Refused(_))));
     }
 
-    // Người dùng vẫn viết được một vòng bằng tay; app không được treo.
+    // The user can still write a loop by hand; the app must not hang.
     let path = shop.workspace.get(&origin).unwrap().path.clone();
     let text = text_of(&path) + &format!("link:\n  to: {copy}\n");
     std::fs::write(&path, text).unwrap();
     shop.workspace.reload().unwrap();
     let lost = |id: &str| shop.workspace.get(id).unwrap().lost_origin;
     assert!(lost(&origin) || lost(&copy));
-    assert_eq!(shop.request(&copy).url, "{{host}}/dang-nhap");
+    assert_eq!(shop.request(&copy).url, "{{host}}/sign-in");
 }
 
 #[test]
 fn removing_the_origin_leaves_copies_whole_and_undo_links_them_again() {
     let mut shop = Shop::new();
-    let group = shop.add(folder("Gốc"));
+    let group = shop.add(folder("Origin"));
     let place = shop.inside(&group);
     let origin = shop.workspace.add(doc(login()), &place).unwrap();
     let copy = paste_link(&mut shop, &origin);
@@ -216,22 +219,23 @@ fn removing_the_origin_leaves_copies_whole_and_undo_links_them_again() {
     assert_eq!(shop.request(&copy), login());
     assert!(file_of(&shop, &copy).contains("Đăng nhập"));
 
-    change(&mut shop, &edited, |request| request.url = "/rieng".into());
+    change(&mut shop, &edited, |request| request.url = "/own".into());
     let place = removed.place.clone();
     shop.workspace.restore(&removed, &place).unwrap();
     assert_eq!(shop.request(&copy).link.unwrap().to, origin);
     assert_eq!(shop.request(&edited).link, None);
-    assert_eq!(shop.request(&edited).url, "/rieng");
+    assert_eq!(shop.request(&edited).url, "/own");
 }
 
 #[test]
 fn links_broken_before_the_removal_work_again_after_it_returns() {
     let mut shop = Shop::new();
-    let group = shop.add(folder("Nhóm"));
+    let group = shop.add(folder("Group"));
     let place = shop.inside(&group);
     let origin = shop.workspace.add(doc(login()), &place).unwrap();
     let copy = paste_link(&mut shop, &origin);
-    // Ai đó xóa tay file của bản liên kết, rồi đưa nó về trong lúc bản gốc nằm trong thùng rác.
+    // Someone deletes the linked request's file by hand, then brings it back while the original is
+    // in the trash.
     let path = shop.workspace.get(&copy).unwrap().path.clone();
     let text = text_of(&path);
     std::fs::remove_file(&path).unwrap();
@@ -244,7 +248,7 @@ fn links_broken_before_the_removal_work_again_after_it_returns() {
     let place = removed.place.clone();
     shop.workspace.restore(&removed, &place).unwrap();
     assert!(!shop.workspace.get(&copy).unwrap().lost_origin);
-    assert_eq!(shop.request(&copy).url, "{{host}}/dang-nhap");
+    assert_eq!(shop.request(&copy).url, "{{host}}/sign-in");
 }
 
 #[test]
@@ -275,18 +279,18 @@ fn an_origin_lost_outside_the_app_is_shown_and_can_be_replaced() {
     assert_eq!(left.body, json_body("{}"));
     assert_eq!(left.name, "dang-nhap-key-2");
 
-    // Lưu lại không được biến tên file thành tên người dùng đặt.
+    // Saving again must not turn the file name into a name the user chose.
     change(&mut shop, &copy, |request| request.url = "/x".into());
     assert!(!file_of(&shop, &copy).contains("name:"));
 
     let other = shop.add(doc(RequestDoc {
-        name: "Khác".into(),
+        name: "Other".into(),
         ..login()
     }));
     shop.workspace.relink(&copy, &other).unwrap();
     let entry = shop.workspace.get(&copy).unwrap();
     assert!(!entry.lost_origin);
-    assert_eq!(entry.doc.name(), "Khác");
+    assert_eq!(entry.doc.name(), "Other");
     assert_eq!(shop.request(&copy).body, json_body("{}"));
     assert_eq!(shop.request(&copy).url, "/x");
 }
@@ -294,12 +298,12 @@ fn an_origin_lost_outside_the_app_is_shown_and_can_be_replaced() {
 #[test]
 fn copying_a_folder_keeps_links_inside_it() {
     let mut shop = Shop::new();
-    let group = shop.add(folder("Nhóm"));
+    let group = shop.add(folder("Group"));
     let place = shop.inside(&group);
     let origin = shop.workspace.add(doc(login()), &place).unwrap();
     let link = shop.workspace.tree(&origin).unwrap().as_links();
     shop.workspace.insert(&link, &place).unwrap();
-    let twin = shop.workspace.duplicate(&group, "Nhóm 2").unwrap();
+    let twin = shop.workspace.duplicate(&group, "Group 2").unwrap();
     let children = shop.workspace.get(&twin).unwrap().children.clone();
     assert_eq!(shop.request(&children[1]).link.unwrap().to, children[0]);
     assert_ne!(children[0], origin);
@@ -316,7 +320,7 @@ fn a_copy_and_its_origin_added_together_stay_linked_in_any_order() {
     let ids = other.workspace.insert_all(&trees, &place).unwrap();
     assert_eq!(ids, [copy.clone(), origin.clone()]);
     assert_eq!(other.request(&copy).link.unwrap().to, origin);
-    // Chép lần nữa vào cùng chỗ: ID đổi, mối liên kết đi theo ID mới.
+    // Copying again to the same place: the IDs change and the link follows the new ones.
     let place = shop.root();
     let twins = shop.workspace.insert_all(&trees, &place).unwrap();
     assert_eq!(shop.request(&twins[0]).link.unwrap().to, twins[1]);
@@ -339,11 +343,11 @@ fn parts_written_by_hand_count_as_own() {
     let mut shop = Shop::new();
     let origin = shop.add(doc(login()));
     let text = format!("name: Tay\nlink:\n  to: {origin}\nheaders:\n  - name: A\n    value: b\n");
-    std::fs::write(shop.dir().join("tay.yaml"), text).unwrap();
+    std::fs::write(shop.dir().join("typed.yaml"), text).unwrap();
     shop.workspace.reload().unwrap();
     let request = shop.request(&shop.child("Tay"));
     assert_eq!(request.headers, [Field::new("A", "b")]);
-    assert_eq!(request.url, "{{host}}/dang-nhap");
+    assert_eq!(request.url, "{{host}}/sign-in");
     assert_eq!(
         request.link.unwrap().own,
         [LinkPart::Name, LinkPart::Headers]
@@ -355,7 +359,7 @@ fn moving_and_sorting_can_be_taken_back() {
     let mut shop = Shop::new();
     let other = shop
         .workspace
-        .add(collection("Kho"), &Place::default())
+        .add(collection("Depot"), &Place::default())
         .unwrap();
     let ids: Vec<String> = ["B", "A", "C"]
         .iter()
@@ -383,11 +387,11 @@ fn files_for_a_backup_are_the_ones_on_disk() {
     let origin = shop.add(doc(login()));
     paste_link(&mut shop, &origin);
     shop.add(support::request("Collection"));
-    let inner = shop.add(folder("Đơn"));
+    let inner = shop.add(folder("Orders"));
     let place = shop.inside(&inner);
     for _ in 0..2 {
         shop.workspace
-            .add(support::request("Trùng tên"), &place)
+            .add(support::request("Same name"), &place)
             .unwrap();
     }
     shop.workspace
