@@ -6,6 +6,7 @@ import { useRevealWithin } from '@/editor/place';
 import { VariableField } from '@/editor/VariableField';
 import type { AuthDoc, JsonValue, VisibleVariable } from '@/engine/api';
 import { t } from '@/i18n';
+import { useHeld } from '@/state/held';
 import { askForVaultItem, vaultPlace } from '@/state/vault';
 import { Button, IconButton } from '@/ui/Button';
 import { Banner } from '@/ui/Notice';
@@ -32,7 +33,10 @@ interface ParamsProps {
 export function AuthParams({ params, auth, children, ...rest }: ParamsProps) {
   const shown = params.filter((param) => param.shown?.(auth) ?? true);
   const more = shown.filter((param) => isAdvanced(param, auth));
-  const [open, setOpen] = useState(() => more.some((param) => isTouched(param, auth)));
+  const [open, setOpen] = useHeld(
+    `auth ${auth.type} ${params[0]?.key}`,
+    more.some((param) => isTouched(param, auth)),
+  );
   useRevealWithin(
     '/auth',
     (rest) => more.some(({ key }) => key === rest.split('/')[0]) && setOpen(true),

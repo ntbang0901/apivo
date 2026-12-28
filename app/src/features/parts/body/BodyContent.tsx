@@ -4,6 +4,7 @@ import { CodeEditor } from '@/editor/CodeEditor';
 import { FieldTable } from '@/editor/FieldTable';
 import type { BodyDoc, VisibleVariable } from '@/engine/api';
 import { t } from '@/i18n';
+import { useHeldScroll } from '@/state/held';
 import { EmptyState } from '@/ui/Notice';
 import { type FormatKind, useFormatting } from '../formatting';
 import styles from './BodyContent.module.css';
@@ -24,6 +25,7 @@ interface Props {
 
 /** Nội dung của body theo kiểu đang chọn. */
 export function BodyContent({ id, body, change, variables }: Props) {
+  const scroll = useHeldScroll(`body ${body.type} ${id}`);
   if (body.type === 'none') {
     return (
       <EmptyState title={t('Request này không có body')}>
@@ -33,7 +35,7 @@ export function BodyContent({ id, body, change, variables }: Props) {
   }
   if (body.type === 'form') {
     return (
-      <div className={styles.rows}>
+      <div ref={scroll} className={styles.rows}>
         <FieldTable
           untitled
           label="x-www-form-urlencoded"
@@ -48,7 +50,7 @@ export function BodyContent({ id, body, change, variables }: Props) {
   }
   if (body.type === 'multipart') {
     return (
-      <div className={styles.rows}>
+      <div ref={scroll} className={styles.rows}>
         <PartsTable
           parts={body.parts}
           onChange={(parts) => change({ parts })}

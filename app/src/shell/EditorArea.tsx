@@ -8,6 +8,7 @@ import {
   type WorkspaceProps,
 } from 'react-resizable-panels';
 import { t } from '@/i18n';
+import { HeldIn } from '@/state/held';
 import { togglePaneSize } from '@/state/panes';
 import { useSettings } from '@/state/settings';
 import { watchSlack } from '@/state/slack';
@@ -184,8 +185,10 @@ function TabContent({ tab }: { tab: TabData }) {
   const Content = kindOf(tab)?.component;
   if (!Content) return <EmptyState title={t('Không mở được loại tab này')} />;
   return (
-    <Safe place={`tab:${tab.type}`} of={tab.id}>
-      <Content tab={tab} />
-    </Safe>
+    <HeldIn value={tab}>
+      <Safe place={`tab:${tab.type}`} of={tab.id}>
+        <Content tab={tab} />
+      </Safe>
+    </HeldIn>
   );
 }

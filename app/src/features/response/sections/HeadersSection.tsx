@@ -1,9 +1,9 @@
 import { Copy, ListChecks } from 'lucide-react';
-import { useState } from 'react';
 import type { Pair, SendReport } from '@/engine/api';
 import { addChecks, headerCheck, headerExists } from '@/features/parts/checks';
 import { PairTable } from '@/features/parts/PairTable';
 import { t } from '@/i18n';
+import { useHeld, useHeldScroll } from '@/state/held';
 import { useSends } from '@/state/send';
 import { Button } from '@/ui/Button';
 import { copyText } from '@/ui/copy';
@@ -17,8 +17,9 @@ type Side = 'received' | 'sent';
 
 export function HeadersSection({ id }: { id: string }) {
   const report = useSends((state) => state.reports[id]);
-  const [wanted, setWanted] = useState<Side>('received');
-  const [query, setQuery] = useState('');
+  const [wanted, setWanted] = useHeld<Side>(`headers side ${id}`, 'received');
+  const [query, setQuery] = useHeld(`headers query ${id}`, '');
+  const scroll = useHeldScroll(`headers ${id}`);
   if (!report?.hops.length) {
     return <EmptyState title={t('Chưa có gì được gửi qua mạng')} />;
   }
@@ -29,7 +30,7 @@ export function HeadersSection({ id }: { id: string }) {
   const shownTrailers = side === 'sent' ? [] : matching(trailers);
   const copied = [...shown, ...shownTrailers];
   return (
-    <div className={styles.page}>
+    <div ref={scroll} className={styles.page}>
       <div className={styles.tools}>
         {report.response && (
           <Segmented

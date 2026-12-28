@@ -2,6 +2,7 @@ import { editCommon, useCommon } from '@/features/parts/common';
 import { HeadersEditor } from '@/features/parts/HeadersEditor';
 import { t } from '@/i18n';
 import { useDocs } from '@/state/docs';
+import { useHeldScroll } from '@/state/held';
 import { inheritedHeaders, useLevels, useParent } from '@/state/inherited';
 import { useMemory } from '@/state/memory';
 import { usePreview } from '@/state/preview';
@@ -33,6 +34,7 @@ export function HeadersSection({ id }: { id: string }) {
   const levels = useLevels(id);
   const preview = usePreview(id);
   const [open, setOpen] = useMemory('auto headers', false, 'app');
+  const scroll = useHeldScroll(`request headers ${id}`);
   if (!doc) return null;
   const inherited = inheritedHeaders(levels, doc.headers);
   const given = new Set(inherited.map(({ value }) => value.name.trim().toLowerCase()));
@@ -42,7 +44,7 @@ export function HeadersSection({ id }: { id: string }) {
   );
   const shown = (isRequest || isSocket) && preview;
   return (
-    <div className={styles.page}>
+    <div ref={scroll} className={styles.page}>
       <HeadersEditor
         rows={doc.headers}
         onChange={(headers) => editCommon(id, { headers })}

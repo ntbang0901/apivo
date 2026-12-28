@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { TableRow } from '@/engine/api';
 import { errorMessage } from '@/engine/client';
 import { t } from '@/i18n';
+import { useHeld } from '@/state/held';
 import { toastError } from '@/ui/toast';
 import { usePages } from './pages';
 
@@ -45,9 +46,9 @@ const PAGE = 100;
 
 /** `grown` đổi khi nguồn vừa có thêm dòng. */
 export function useTable(source: TableSource, filter: string, grown: number, onReload: () => void) {
-  const [info, setInfo] = useState<Info | null>(null);
+  const [info, setInfo] = useHeld<Info | null>('table info', null, source.key);
   const [isTable, setIsTable] = useState(true);
-  const [sort, setSort] = useState<Sort | null>(null);
+  const [sort, setSort] = useHeld<Sort | null>('table sort', null, source.key);
   const [problem, setProblem] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const reloaded = useRef(onReload);
@@ -71,8 +72,8 @@ export function useTable(source: TableSource, filter: string, grown: number, onR
         if (page) {
           setInfo((old) => ({ ...page, sample: old?.sample.length ? old.sample : page.page }));
         }
-        // Bảng chỉ dài thêm thì người đang đọc giữ nguyên chỗ.
-        if (shown.current !== key) reloaded.current();
+        // Bảng chỉ dài thêm, hay vừa dựng lại, thì người đang đọc giữ nguyên chỗ.
+        if (shown.current && shown.current !== key) reloaded.current();
         shown.current = key;
       },
       (error) => !stale && setProblem(errorMessage(error)),

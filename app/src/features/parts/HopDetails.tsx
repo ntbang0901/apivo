@@ -3,6 +3,7 @@ import { use, useState } from 'react';
 import type { BodyPreview, HopView } from '@/engine/api';
 import { t } from '@/i18n';
 import { formatBytes, formatMs } from '@/i18n/units';
+import { useHeld } from '@/state/held';
 import { IconButton } from '@/ui/Button';
 import { copyText } from '@/ui/copy';
 import { MethodLabel, StatusBadge } from '@/ui/Labels';
@@ -20,12 +21,23 @@ interface Props {
   withReceivedBody?: boolean | undefined;
 }
 
+interface RowProps extends Props {
+  open: boolean;
+  /** Phân biệt các lượt trong cùng một tab, để nhớ lượt nào đang mở. */
+  name?: string;
+}
+
 /** Một lượt đi về, bấm vào thì mở chi tiết. */
-export function HopRow({ hop, open, withReceivedBody }: Props & { open: boolean }) {
+export function HopRow({ hop, open: initial, name = '', withReceivedBody }: RowProps) {
+  const [open, setOpen] = useHeld(`hop ${name}`, initial);
   const { method, response, timings } = hop;
   const url = use(ShowSecrets) ? hop.url : (hop.maskedUrl ?? hop.url);
   return (
-    <details open={open} className={styles.hop}>
+    <details
+      open={open}
+      onToggle={({ currentTarget }) => setOpen(currentTarget.open)}
+      className={styles.hop}
+    >
       <summary className={styles.title}>
         <MethodLabel method={method} />
         <span className={styles.url} title={url}>
@@ -35,14 +47,18 @@ export function HopRow({ hop, open, withReceivedBody }: Props & { open: boolean 
         <span className={styles.time}>{formatMs(timings.total)}</span>
       </summary>
       <div className={styles.inside}>
-        <HopDetails hop={hop} withReceivedBody={withReceivedBody} />
+        <HopDetails hop={hop} name={name} withReceivedBody={withReceivedBody} />
       </div>
     </details>
   );
 }
 
-export function HopDetails({ hop, withReceivedBody = false }: Props) {
-  const [view, setView] = useState<'parts' | 'raw'>('parts');
+export function HopDetails({
+  hop,
+  name = '',
+  withReceivedBody = false,
+}: Props & Pick<RowProps, 'name'>) {
+  const [view, setView] = useHeld<'parts' | 'raw'>(`hop view ${name}`, 'parts');
   return (
     <>
       <div className={styles.head}>

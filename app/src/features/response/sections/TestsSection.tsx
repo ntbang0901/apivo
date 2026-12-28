@@ -1,6 +1,6 @@
-import { useVirtualizer } from '@tanstack/react-virtual';
+import { useVirtualizer, type VirtualItem } from '@tanstack/react-virtual';
 import { FlaskConical, RotateCcw } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { TestState, TestView } from '@/engine/api';
 import { addChecks, blankCheck, checksFromResponse, showChecks } from '@/features/parts/checks';
 import { showScript } from '@/features/parts/scriptPlace';
@@ -8,6 +8,7 @@ import { snippetsFor } from '@/features/parts/snippets';
 import { t } from '@/i18n';
 import { fold } from '@/search/match';
 import { docOf, editDoc } from '@/state/docs';
+import { useHeld, useHeldScroll } from '@/state/held';
 import { requestOf, useSends } from '@/state/send';
 import { Button } from '@/ui/Button';
 import { EmptyState } from '@/ui/Notice';
@@ -22,6 +23,7 @@ type Filter = TestState | 'all';
 const STATES: TestState[] = ['failed', 'skipped', 'passed'];
 /** Chiều cao một dòng không có lời nhắn. */
 const ROW = 29;
+const UNMEASURED: VirtualItem[] = [];
 
 /** `3/4` là ba phép kiểm tra đạt trong bốn. Có thêm chữ khi script bị lỗi. */
 export function useTestMark(id: string): string | boolean {
@@ -49,10 +51,18 @@ export const useTestFailing = (id: string): boolean =>
 
 export function TestsSection({ id }: { id: string }) {
   const report = useSends((state) => state.reports[id]);
-  const [wanted, setWanted] = useState<Filter>('all');
-  const [query, setQuery] = useState('');
-  // Giữ bằng state: khung cuộn gắn sau danh sách bên trong, danh sách cần được vẽ lại khi có nó.
+  const [wanted, setWanted] = useHeld<Filter>(`tests state ${id}`, 'all');
+  const [query, setQuery] = useHeld(`tests query ${id}`, '');
+  // Danh sách đợi có khung cuộn mới dựng: dựng trước thì lúc gắn vào nó đưa khung về đầu.
   const [page, setPage] = useState<HTMLDivElement | null>(null);
+  const scroll = useHeldScroll(`tests ${id}`);
+  const attach = useCallback(
+    (box: HTMLDivElement | null) => {
+      setPage(box);
+      return scroll(box);
+    },
+    [scroll],
+  );
   if (!report) return null;
   const { tests, scriptErrors } = report;
   if (!tests.length && !scriptErrors.length) return <Nothing id={id} />;
@@ -67,7 +77,7 @@ export function TestsSection({ id }: { id: string }) {
     ({ state, name }) => (wanted === 'all' || state === wanted) && fold(name).includes(words),
   );
   return (
-    <div ref={setPage} className={styles.page}>
+    <div ref={attach} className={styles.page}>
       {scriptErrors.map((problem, index) => (
         <ScriptError key={index} id={id} problem={problem} />
       ))}
@@ -99,7 +109,7 @@ export function TestsSection({ id }: { id: string }) {
           <Retest id={id} />
         </div>
       )}
-      <Rows id={id} tests={shown} names={names} scroll={page} />
+      {page && <Rows id={id} tests={shown} names={names} scroll={page} />}
       {tests.length > 0 && !shown.length && (
         <EmptyState title={t('Không có phép kiểm tra nào khớp')} />
       )}
@@ -111,12 +121,14 @@ interface RowsProps {
   id: string;
   tests: TestView[];
   names: Record<TestState, string>;
-  scroll: HTMLDivElement | null;
+  scroll: HTMLDivElement;
 }
 
 /** Script chạy vòng lặp có thể sinh ra hàng nghìn phép, nên chỉ vẽ những dòng gần chỗ đang xem. */
 function Rows({ id, tests, names, scroll }: RowsProps) {
   const list = useRef<HTMLUListElement>(null);
+  // Dòng có lời nhắn cao hơn hẳn. Phải biết trước chúng cao bao nhiêu thì mới về đúng chỗ đang cuộn.
+  const [sizes, keepSizes] = useHeld(`tests sizes ${id}`, UNMEASURED);
   const rows = useVirtualizer({
     count: tests.length,
     getScrollElement: () => scroll,
@@ -124,7 +136,9 @@ function Rows({ id, tests, names, scroll }: RowsProps) {
     scrollMargin: list.current?.offsetTop ?? 0,
     overscan: 12,
     measureElement: (row) => row.getBoundingClientRect().height || ROW,
+    initialMeasurementsCache: sizes,
   });
+  useEffect(() => () => keepSizes(rows.takeSnapshot()), [rows, keepSizes]);
   const shown = rows.getVirtualItems();
   const before = (shown[0]?.start ?? 0) - (shown[0] ? rows.options.scrollMargin : 0);
   return (
