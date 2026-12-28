@@ -56,7 +56,7 @@ test('nhiều terminal cạnh nhau, đóng cái đang chạy lệnh thì hỏi t
 
   await page.getByRole('button', { name: 'Close this terminal' }).click();
   const dialog = page.getByRole('dialog', { name: 'Stop the running command?' });
-  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(tabs).toHaveCount(2);
   await page.getByRole('button', { name: 'Close this terminal' }).click();
   await dialog.getByRole('button', { name: 'Stop and close' }).click();

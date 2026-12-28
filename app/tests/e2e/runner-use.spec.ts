@@ -195,7 +195,7 @@ test('kéo file kết quả vào phần chạy thì mở ra xem, file khác thì
   await drop(page, 'ket-qua.json', await readFile(path, 'utf8'));
   await expect.poll(async () => (await workspace.call('run.list')).length).toBe(2);
   await expect(page.getByRole('tab', { name: 'Run Kho' })).toHaveCount(2);
-  await expect(results(page).getByRole('option', { name: 'Đạt, A, 200' })).toBeVisible();
+  await expect(results(page).getByRole('option', { name: 'Passed, A, 200' })).toBeVisible();
 
   const schema = 'https://schema.getpostman.com/json/collection/v2.1.0/collection.json';
   await drop(page, 'cu.json', JSON.stringify({ info: { name: 'Cũ', schema }, item: [] }));

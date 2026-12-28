@@ -162,7 +162,7 @@ test('nhập file .env, rồi cập nhật khi file đổi', async ({ openApp, w
   await expect(table.getByRole('checkbox', { name: 'Keep HOST secret' })).not.toBeChecked();
   await page.getByRole('checkbox', { name: 'Watch this file and tell me when it changes' }).click();
   await page.getByRole('button', { name: 'Import 1 environment' }).click();
-  await expect(page.getByText('Watching')).toBeVisible();
+  await expect(page.getByText('Watching', { exact: false })).toBeVisible();
 
   await writeFile(file, 'HOST=http://b.vn\nAPI_KEY=khoa-sau\nMOI=1\n');
   await expect(page.getByText('The environment “thu” still has the old values.')).toBeVisible();
@@ -176,7 +176,7 @@ test('nhập file .env, rồi cập nhật khi file đổi', async ({ openApp, w
   await difference.getByRole('button', { name: 'Update' }).click();
   await expect(difference).toBeHidden();
   await expect(page.getByText('Updated 3 variables of “thu”')).toBeVisible();
-  await expect(page.getByText('Watching')).toBeVisible();
+  await expect(page.getByText('Watching', { exact: false })).toBeVisible();
 
   const texts = await everyFile(workspace);
   expect(texts).toContain('API_KEY');
@@ -208,7 +208,7 @@ test('dán nội dung ở bất cứ đâu trong hộp nhập là xem trước l
   await expect(page.getByText('On line 1, column 9')).toBeVisible();
   await input.fill(JSON.stringify(shopCollection(server.url)));
   await expect(page.getByRole('button', { name: 'Import 1 collection' })).toBeEnabled();
-  await page.getByRole('button', { name: 'Back' }).click();
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
   await expect(input).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toBeHidden();

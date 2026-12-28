@@ -153,7 +153,7 @@ test('từ collection ra mock nhớ được đơn, thiếu trường thì kể 
   await expect.poll(async () => (await request.get(`${url}/orders/7`)).status()).toBe(404);
 
   // Địa chỉ đọc từ code, bấm thì tới đúng dòng.
-  await section(page, /^URL/).click();
+  await section(page, /^Endpoints/).click();
   const addresses = page.getByRole('list', { name: 'Endpoints the mock answers' });
   await expect(addresses.getByRole('listitem')).toHaveCount(5);
   await addresses
@@ -183,7 +183,7 @@ test('sửa code thì lần gọi sau đổi, code hỏng thì bản cũ chạy 
   await retype(page, (code) => `${code}\nconst x = (;\n`);
   await expect(page.getByText(/^The new code is broken/)).toBeVisible();
   expect(await text(request, `${url}/hello`)).toContain('Chào bạn');
-  await section(page, /^URL/).click();
+  await section(page, /^Endpoints/).click();
   await button(page, /^Go to line \d+/).click();
   await expect(editor(page)).toBeFocused();
 

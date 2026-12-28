@@ -23,7 +23,7 @@ test('bấm đúp vào nút mở hộp thoại thì hộp thoại còn đó, b�
 }) => {
   const page = await openApp();
   await page.keyboard.press('Meta+Comma');
-  await page.getByTestId('editor').getByRole('button', { name: 'Data' }).click();
+  await page.getByTestId('editor').getByRole('button', { name: 'Data', exact: true }).click();
   await page.getByRole('button', { name: 'Export settings…' }).dblclick();
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
@@ -267,7 +267,7 @@ test('file .env dài: mở hết lời chú phía trên rồi cuộn thì bảng
   ];
   await dialog.getByRole('textbox').first().fill(lines.join('\n'));
   await dialog.getByRole('textbox').first().press('Meta+Enter');
-  await dialog.getByRole('button', { name: /^Show more/ }).click();
+  await dialog.getByRole('button', { name: /^Show (\d+ )?more/ }).click();
   const table = dialog.getByRole('table', { name: 'Variables in the file' });
   await table.hover();
   // Tên biến đang nằm ở giữa khung cuộn sau khi kéo tới nửa danh sách.

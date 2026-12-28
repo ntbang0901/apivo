@@ -79,7 +79,7 @@ test('chuyển sang collection có môi trường riêng thì tự đổi, và q
   await page.getByRole('treeitem', { name: /Tạo vận đơn/ }).dblclick();
   await expect(page.getByText('Switched to environment Production')).toBeVisible();
   await expect(picker).toHaveText('Production');
-  await page.getByRole('button', { name: 'Back' }).click();
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
   await expect(picker).toHaveText('Máy tôi');
 
   await page.getByRole('treeitem', { name: /Hủy vận đơn/ }).dblclick();
@@ -136,7 +136,7 @@ test('so sánh môi trường: thấy biến thiếu, điền ngay trong bảng,
   await page.keyboard.press('Meta+e');
   await page.getByRole('button', { name: 'Compare environments' }).click();
   await page.getByRole('checkbox', { name: 'Missing only (2)' }).click();
-  await page.getByRole('textbox', { name: 'price trong Staging' }).fill('120000');
+  await page.getByRole('textbox', { name: 'price in Staging' }).fill('120000');
   await page.getByRole('textbox', { name: 'token trong Staging' }).fill('bi-mat-2');
   await page.keyboard.press('Enter');
   await expect(page.getByText('No variables match.')).toBeVisible();

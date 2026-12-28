@@ -103,7 +103,7 @@ test('dán, thêm, nhập và xuất cookie', async ({ openApp, bridge }) => {
   await expect(page.getByRole('region', { name: 'api.cua-hang.test' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Paste…' }).click();
-  await dialog.getByRole('textbox', { name: /Header Cookie/ }).fill('a=1; b=hai');
+  await dialog.getByRole('textbox', { name: /Cookie or Set-Cookie header/ }).fill('a=1; b=hai');
   await dialog.getByRole('button', { name: 'Add', exact: true }).click();
   await expect(value(page, 'b')).toHaveValue('hai');
 

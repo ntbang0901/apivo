@@ -128,7 +128,7 @@ test('gõ tên theme trong bảng lệnh là thấy ngay, Enter là dùng, Esc l
   });
 
   await page.keyboard.press('Meta+k');
-  await search.fill('solarized sang');
+  await search.fill('solarized light');
   await wears(page, 'solarized-light');
   await page.keyboard.press('Escape');
   await wears(page, 'ember-light');

@@ -247,7 +247,7 @@ test('tìm dữ liệu Insomnia trên máy rồi nhập', async ({ openApp, brid
   await page.getByRole('button', { name: 'Migrate from another app…' }).click();
   await page.getByRole('button', { name: 'Look on this machine: Insomnia' }).click();
   await expect(page.getByText('1 request')).toBeVisible();
-  await page.getByRole('button', { name: /^Preview of .*Insomnia$/ }).click();
+  await page.getByRole('button', { name: /^Preview .*Insomnia/ }).click();
   await page.getByRole('button', { name: /^Import \d/ }).click();
   await page.getByRole('button', { name: 'Done', exact: true }).click();
   await expect(page.getByRole('treeitem', { name: /On this machine/ })).toBeVisible();

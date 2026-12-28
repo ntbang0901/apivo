@@ -42,7 +42,7 @@ test('chỉ lần lượt năm chỗ thật, mở chỗ đang cất và đi đư
     await expect(ring(page)).toHaveCount(1);
     await expect(ring(page)).toBeInViewport({ ratio: 1 });
   }
-  await page.getByRole('button', { name: 'Back' }).click();
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
   await expect(card(page, 'Response')).toBeVisible();
   await next(page).click();
   await expect(next(page)).toBeFocused();
@@ -58,7 +58,7 @@ test('mở bảng lệnh giữa lúc dạo thì thẻ nằm sau bảng lệnh', 
   await fromPalette(page);
   const box = await card(page, 'Sidebar').boundingBox();
   await page.keyboard.press('Meta+k');
-  await expect(page.getByRole('combobox', { name: /^Find a request/ })).toBeFocused();
+  await expect(page.getByRole('combobox', { name: /^Search requests/ })).toBeFocused();
   const { x, y } = box ?? { x: 0, y: 0 };
   const onTop = await page.evaluate(
     ([x, y]) => document.elementFromPoint(x, y)?.closest('[role="dialog"]')?.textContent ?? '',

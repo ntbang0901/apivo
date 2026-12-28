@@ -19,7 +19,7 @@ const shows = (page: Page, text: string | RegExp) =>
   expect(page.getByText(text).filter({ visible: true }).first()).toBeVisible();
 const messages = (page: Page) => page.getByRole('listbox', { name: 'Messages' });
 const count = (page: Page, text: string | RegExp) =>
-  expect(page.getByText(/^[\d.]+ tin( khớp)?$/)).toHaveText(text);
+  expect(page.getByText(/^[\d,]+ (messages?|matching)$/)).toHaveText(text);
 
 async function newGrpc(page: Page): Promise<void> {
   await page.keyboard.press('Meta+k');
@@ -217,7 +217,7 @@ test('tin đã soạn: đổi tên, đổi chỗ, xóa bằng phím, rồi gửi
   await page.keyboard.press('Alt+ArrowUp');
   await expect(first).toContainText('Đơn gấp');
   await page.keyboard.press('Alt+ArrowDown');
-  await expect(first).toContainText('Tin 1');
+  await expect(first).toContainText('Message 1');
   await page.keyboard.press('Alt+ArrowUp');
   await expect(named('Đơn gấp 🚚')).toBeFocused();
   await page.keyboard.press('Delete');
@@ -317,7 +317,7 @@ test('trước khi gọi: một hộp thoại vừa hỏi câu nằm trong tin v
 
   await invoke(page);
   const confirm = page.getByRole('dialog', { name: 'Call Echo in Đang chạy thật?' });
-  await confirm.getByRole('button', { name: 'Cancel' }).click();
+  await confirm.getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(confirm).toHaveCount(0);
   expect(server.of('Echo')).toHaveLength(0);
 
@@ -346,7 +346,7 @@ test('collection chỉ có request gRPC thì trang chạy không nói là trốn
   const page = await openApp();
   await page.getByRole('treeitem', { name: /Chỉ gRPC/ }).click({ button: 'right' });
   await page.getByRole('menuitem', { name: 'Run…' }).click();
-  await shows(page, "Skipping 1 Request gRPC item: collection runs can't run them yet.");
+  await shows(page, "Skipping 1 gRPC request item: collection runs can't run them yet.");
   await shows(page, 'Nothing here can be run yet');
   await expect(page.getByText('No requests')).toHaveCount(0);
 });

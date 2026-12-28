@@ -190,7 +190,7 @@ test('môi trường thật: thôi ở hộp xác nhận thì server không nh�
   await button(page, 'Run 1 request').click();
   const ask = dialog(page, 'Run in Thật?');
   await expect(ask).toContainText('About to send 2 requests, iterations: 2.');
-  await expect(ask.getByRole('textbox', { name: 'Code' })).toBeFocused();
+  await expect(ask.getByRole('textbox', { name: 'Code', exact: true })).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.waitForTimeout(300);
@@ -263,7 +263,7 @@ test('script gặp két khóa: cất câu hỏi bằng Escape, không mở thì 
   await page.keyboard.press('Meta+k');
   await page.keyboard.type('Trả lời lần chạy');
   await page.keyboard.press('Enter');
-  await ask.getByRole('button', { name: 'Cancel' }).click();
+  await ask.getByRole('button', { name: 'Cancel', exact: true }).click();
   await ended(page);
 
   await page.keyboard.press('F8');

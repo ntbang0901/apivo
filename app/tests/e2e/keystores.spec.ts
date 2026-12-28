@@ -232,7 +232,7 @@ test('chưa đăng nhập thì hỏi ngay lúc gửi, đăng nhập xong request
   const popup = page.context().waitForEvent('page');
   await send(page);
   const dialog = page.getByRole('dialog', { name: 'Sign in to “Kho công ty”' });
-  await expect(dialog).toContainText('is waiting for “Khóa prod”');
+  await expect(dialog).toContainText('waiting for “Khóa prod”');
   await (await popup).close();
   await expect(status(page, '200 OK')).toBeVisible();
   await expect(dialog).toHaveCount(0);
@@ -253,7 +253,7 @@ test('chưa đăng nhập thì hỏi ngay lúc gửi, đăng nhập xong request
   vault.holdLogin();
   await requestTab(page).click();
   await send(page);
-  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(page.getByText(/not signed in to the store "Kho công ty"/i).first()).toBeVisible();
   await expect(
     page.getByRole('button', { name: 'Sign in and send again' }).filter({ visible: true }),
@@ -453,7 +453,7 @@ test('token hỏng thì kho nói rõ và thay được ngay ở dòng đó', asy
   await openVaultTab(page);
   await section(page, 'External stores');
   const row = page.getByRole('listitem').filter({ hasText: 'Kho công ty' });
-  await row.getByRole('button', { name: 'Checks' }).click();
+  await row.getByRole('button', { name: 'Check', exact: true }).click();
   await expect(row).toContainText('The token has expired or no longer works');
   await row.getByRole('button', { name: 'Replace token…' }).click();
   await page.getByLabel('New token').fill(TOKEN);
@@ -480,7 +480,7 @@ test('lần đăng nhập bị dừng ở nơi khác thì hộp nói rõ, và đ
   await openVaultTab(page);
   await section(page, 'External stores');
   const row = page.locator('[data-store="Kho công ty"]');
-  await row.getByRole('button', { name: 'Đăng nhập' }).click();
+  await row.getByRole('button', { name: 'Sign in' }).click();
   const dialog = page.getByRole('dialog', { name: 'Sign in to “Kho công ty”' });
   await expect(dialog.getByRole('button', { name: 'Open the page again' })).toBeVisible();
   await expect(row).toContainText('Signing in');

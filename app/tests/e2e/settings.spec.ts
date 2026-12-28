@@ -9,14 +9,14 @@ test('đổi giao diện và ngôn ngữ có tác dụng ngay, mở lại vẫn 
   await page.getByRole('radio', { name: 'Single theme' }).click();
   await page.getByRole('radio', { name: 'Ember Dark' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'ember-dark');
-  await page.getByRole('button', { name: 'General' }).click();
+  await page.getByRole('button', { name: 'General', exact: true }).click();
   await page.getByRole('radio', { name: 'English' }).click();
-  await expect(page.getByRole('heading', { name: 'General' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'General', exact: true })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 
   await openApp();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'ember-dark');
-  await expect(page.getByRole('heading', { name: 'General' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'General', exact: true })).toBeVisible();
 });
 
 test.describe('máy dùng tiếng Việt', () => {
@@ -76,7 +76,7 @@ test('mang cài đặt sang máy khác: xuất ra file, đặt lại, xem trư�
   await page.getByRole('button', { name: 'Theme', exact: true }).click();
   await page.getByRole('radio', { name: 'Single theme' }).click();
   await page.getByRole('radio', { name: 'Ember Dark' }).click();
-  await page.getByTestId('editor').getByRole('button', { name: 'Data' }).click();
+  await page.getByTestId('editor').getByRole('button', { name: 'Data', exact: true }).click();
   await page.getByRole('button', { name: 'Export settings…' }).click();
   const path = join(bridge.folder, 'cài đặt của tôi.json');
   await page.getByRole('textbox', { name: 'Full path' }).fill(path);
@@ -88,7 +88,7 @@ test('mang cài đặt sang máy khác: xuất ra file, đặt lại, xem trư�
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await page.getByRole('button', { name: 'General', exact: true }).click();
   await page.getByRole('radio', { name: 'Tiếng Việt' }).click();
-  await page.getByTestId('editor').getByRole('button', { name: 'Data' }).click();
+  await page.getByTestId('editor').getByRole('button', { name: 'Data', exact: true }).click();
 
   await page.getByRole('button', { name: 'Import settings…' }).click();
   await page.getByRole('textbox', { name: 'Full path' }).fill(path);

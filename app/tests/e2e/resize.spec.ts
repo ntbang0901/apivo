@@ -77,7 +77,7 @@ async function sweep(page: Page, state: string, wrong: Map<string, string>) {
 }
 
 const SIDEBAR = { vi: 'Sidebar', en: 'Sidebar' };
-const PANEL = { vi: 'Right panel', en: 'Right panel' };
+const PANEL = { vi: 'Panel phải', en: 'Right panel' };
 
 for (const language of ['vi', 'en'] as const) {
   for (const [kind, request] of [

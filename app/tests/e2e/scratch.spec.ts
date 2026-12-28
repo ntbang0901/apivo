@@ -47,7 +47,7 @@ test('máy mới: gửi thử ngay, rồi tạo workspace mang theo mọi thứ 
   await page.getByRole('button', { name: 'Create a workspace from this…' }).click();
   const dialog = page.getByRole('dialog', { name: 'Create workspace' });
   const carry = dialog.getByRole('checkbox', {
-    name: 'Bring the scratch space along: 2 request, 1 môi trường, 3 lần gửi',
+    name: 'Bring the scratch space along: 2 requests, 1 environment, 3 sends',
   });
   await expect(carry).toBeChecked();
   await dialog.getByRole('textbox', { name: 'Name' }).fill('Dự án mới');
@@ -245,7 +245,7 @@ test('dataset trong khu nháp sang workspace có sẵn cùng file dữ liệu v�
   const dialog = page.getByRole('dialog', {
     name: 'Move the scratch space into an existing workspace',
   });
-  await expect(dialog.getByRole('checkbox', { name: 'Dataset (1)' })).toBeChecked();
+  await expect(dialog.getByRole('checkbox', { name: 'Datasets (1)' })).toBeChecked();
   await dialog.getByRole('button', { name: 'Move', exact: true }).click();
 
   await expect(switcher(page)).toHaveAccessibleName('Switch workspace, Cửa hàng sách is open');

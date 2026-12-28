@@ -157,7 +157,9 @@ test('response bắt đầu về lúc đang ở workspace khác thì quay lại 
   await bridge.call('workspace.create', other);
   const page = await openApp();
   const switcher = page.getByRole('button', { name: /^Switch workspace, / });
-  const here = (await switcher.getAttribute('aria-label'))?.replace(/^.*, /, '') ?? '';
+  const here =
+    (await switcher.getAttribute('aria-label'))?.replace(/^Switch workspace, | is open$/g, '') ??
+    '';
   const goTo = async (name: string) => {
     await switcher.click();
     await page.getByRole('combobox', { name: 'Find a workspace' }).fill(name);

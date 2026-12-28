@@ -130,7 +130,7 @@ test('kịch bản ghim ví dụ, đổi khi đang chạy, và chỉ lỗi vài 
   await button(page, 'Add').click();
   await expect(page.getByRole('heading', { name: 'het-hang' })).toBeVisible();
   await button(page, 'Use now').click();
-  await page.getByRole('tab', { name: /^URL/ }).click();
+  await page.getByRole('tab', { name: /^Endpoints/ }).click();
   await page.getByRole('combobox', { name: 'Example returned by Xem đơn' }).click();
   await page.getByRole('option', { name: '409 · Hết hàng' }).click();
   await page.keyboard.press('Meta+s');

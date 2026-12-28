@@ -117,7 +117,9 @@ test('đổi lệnh cURL chép từ nơi khác sang mã, rồi mở lệnh đó 
   const page = await openApp();
   const line = `curl '${server.url}/echo?ten=an' -H 'Authorization: Bearer abc-123' -d 'x={{y}}'`;
   await page.keyboard.press('Meta+k');
-  await expect(page.getByRole('combobox', { name: /Find a request/ })).toBeFocused();
+  await expect(
+    page.getByRole('combobox', { name: /Find a request|Search requests/ }),
+  ).toBeFocused();
   await page.keyboard.insertText(line);
   const rows = page.getByRole('option');
   await expect(rows.first()).toContainText('Create a request from the cURL command');

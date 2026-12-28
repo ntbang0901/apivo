@@ -145,7 +145,7 @@ second(
     await panel(page).getByRole('button', { name: 'Sync with a server…' }).click();
     const connect = page.getByRole('dialog', { name: 'Sync with a server' });
     await connect.getByRole('textbox', { name: 'Invite link or server URL' }).fill(sync.invite);
-    await connect.getByRole('button', { name: 'Next' }).click();
+    await connect.getByRole('button', { name: 'Next', exact: true }).click();
     const login = page.getByRole('dialog', { name: 'Sign in to the server' });
     await login.getByRole('textbox', { name: 'Username' }).fill('an');
     await login.getByLabel('Password').fill('sai-roi-nhe-ban');
@@ -168,7 +168,7 @@ second(
     await openPanel(second.page);
     await panel(second.page).getByRole('button', { name: 'Sync with a server…' }).click();
     await second.page.getByRole('textbox', { name: 'Invite link or server URL' }).fill(sync.invite);
-    await second.page.getByRole('button', { name: 'Next' }).click();
+    await second.page.getByRole('button', { name: 'Next', exact: true }).click();
     await second.page.getByRole('textbox', { name: 'Username' }).fill('an');
     await second.page.getByLabel('Password').fill(sync.password);
     await second.page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();

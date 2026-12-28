@@ -117,7 +117,7 @@ test('ở mức chặn thì file không đổi cho tới khi xử lý, chữ đa
   let page = await openApp();
   await openRequest(page);
   await pasteHeader(page);
-  await expect(notice(page)).toContainText('not been written to the file');
+  await expect(notice(page)).toContainText('not written to the file');
   await page.keyboard.press('Meta+s');
   await expect(
     page.getByText(/Not written to the file because a secret is still in plain text/),
@@ -315,7 +315,7 @@ test('khóa viết trong câu SQL và trong mock cũng được nhắc, mở đ�
   const page = await openApp();
   await page.getByRole('button', { name: 'Git', exact: true }).click();
   const commit = page.getByRole('status').filter({ hasText: 'plain-text secrets' });
-  await commit.getByRole('button', { name: 'Kịch bản in “Cổng giả”' }).click();
+  await commit.getByRole('button', { name: 'Scenario in “Cổng giả”' }).click();
   const only = page.getByRole('textbox', { name: /Only apply to these endpoints/ });
   await expect(only).toBeFocused();
   await expect(only).toHaveValue(`/ok\n/goi/${KEY}`);

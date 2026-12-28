@@ -83,7 +83,7 @@ test('chép đè file đã sửa thì hỏi trước, thôi thì giữ nguyên b
   await writeFile(file, before.replace('rpc Echo(Order)', 'rpc Repeat(Order)'));
   const conflicts = page.getByRole('dialog', { name: 'Overwrite 1 file in the workspace?' });
   await add(page, 'Add file…', file, 'Copy into workspace');
-  await conflicts.getByRole('button', { name: 'Cancel' }).click();
+  await conflicts.getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(conflicts).toHaveCount(0);
   expect(await readFile(copy, 'utf8')).toBe(before);
 

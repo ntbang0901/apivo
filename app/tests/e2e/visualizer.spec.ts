@@ -146,8 +146,8 @@ test('chạy lại test thì trang đang mở đổi theo script mới', async (
   await page.keyboard.insertText(show('hai'));
   await page.keyboard.press('Meta+Shift+P');
   await expect(page.getByRole('dialog')).toBeVisible();
-  await page.keyboard.insertText('Rerun tests on the response');
-  await page.getByRole('option', { name: /Rerun tests on the response/ }).click();
+  await page.keyboard.insertText('Rerun tests');
+  await page.getByRole('option', { name: /Rerun tests/ }).click();
 
   await expect(inside(page).getByRole('heading')).toHaveText('hai');
   await tabs.getByRole('tab', { name: /Visualize · Sách/ }).click();

@@ -49,7 +49,7 @@ test('real environment: a read-only request that sends a POST along still asks a
   await page.getByRole('button', { name: 'Send', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Send GET in Production?' });
   await expect(dialog).toContainText('send POST Sign in');
-  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
   expect(server.received).toHaveLength(0);
 
   await page.getByRole('button', { name: 'Send', exact: true }).click();
@@ -84,7 +84,7 @@ test('real environment: a WebSocket asks once per connection, before the first m
   await expect(dialog).toHaveCount(0);
 
   await write('one');
-  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(list.getByRole('option').filter({ hasText: 'one' })).toHaveCount(0);
   await write('one');
   await dialog.getByRole('button', { name: 'Send anyway' }).click();

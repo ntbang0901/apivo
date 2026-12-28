@@ -13,7 +13,7 @@ test('tạo collection từ mẫu, điền địa chỉ là gửi được ngay'
   const dialog = page.getByRole('dialog', { name: 'Create a collection from a template' });
   await expect(dialog.getByRole('radio')).toHaveCount(8);
   await dialog.getByRole('radio', { name: /CRUD REST/ }).check();
-  await dialog.getByRole('button', { name: 'Create' }).click();
+  await dialog.getByRole('button', { name: 'Create', exact: true }).click();
   await expect(dialog.getByText('{{base}}/{{resource}}')).toBeVisible();
   await dialog.getByRole('textbox', { name: 'Collection name' }).fill('API sách');
   await dialog.getByRole('textbox', { name: /API URL/ }).fill(server.url);

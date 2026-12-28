@@ -217,7 +217,7 @@ test('server từ chối, im lặng hay chuyển hướng đều nói đúng chu
 
   await openSocket(page, 'Không theo');
   await shown(page, 'Connect').click();
-  await expect(said('Server trả 302 chuyển sang /echo')).toBeVisible();
+  await expect(said('server returned 302, redirecting to /echo')).toBeVisible();
 });
 
 test('đứt thì nối lại đúng số lần, bấm Thôi là dừng, đóng bình thường thì không nối lại', async ({
@@ -251,7 +251,7 @@ test('đứt thì nối lại đúng số lần, bấm Thôi là dừng, đóng 
 
   await openSocket(page, 'Đợi lâu');
   await shown(page, 'Connect').click();
-  await expect(status(page)).toContainText('lần 1 in 2');
+  await expect(status(page)).toContainText('attempt 1 of 2');
   await status(page).getByRole('button', { name: 'Stop' }).click();
   await expect(status(page)).toContainText('Disconnected');
   expect(visits('/cut')).toBe(4);

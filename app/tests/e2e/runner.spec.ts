@@ -88,7 +88,7 @@ test('ba vòng từ file CSV: thấy đúng dòng hỏng, sửa test rồi chạ
   // Chạy đọc nội dung trong file, nên phải lưu test vừa sửa trước.
   await page.getByRole('dialog').getByRole('button', { name: 'Save and continue' }).click();
   await expect(page.getByText('1/1 request')).toBeVisible();
-  await expect(row(page, 'Đạt, Tìm sách, 200')).toBeVisible();
+  await expect(row(page, 'Passed, Tìm sách, 200')).toBeVisible();
   await expect(page.getByText('1 newly fixed')).toBeVisible();
   const sent = server.received.filter(({ path }) => path.startsWith('/echo'));
   expect(sent.map(({ path }) => decodeURIComponent(path)).at(-1)).toBe(
@@ -114,7 +114,7 @@ test('dừng giữa chừng thì phần đã chạy vẫn xem được, đóng m
   let page = await openApp();
   await openSetup(page, 'Chậm');
   await button(page, 'Run 2 requests').click();
-  await expect(row(page, /Đạt, Nhanh/)).toBeVisible();
+  await expect(row(page, /Passed, Nhanh/)).toBeVisible();
   await expect(page.getByText('Running Đợi lâu')).toBeVisible();
   // Đóng tab khi còn đang chạy thì hỏi, để chạy nền thì thanh trạng thái vẫn cho thấy.
   await page.keyboard.press('Meta+w');
@@ -126,13 +126,13 @@ test('dừng giữa chừng thì phần đã chạy vẫn xem được, đóng m
   await button(page, 'Stop').click();
   await ended(page);
   await expect(page.getByText('Stopped')).toBeVisible();
-  await expect(row(page, /Đạt, Nhanh/)).toBeVisible();
+  await expect(row(page, /Passed, Nhanh/)).toBeVisible();
 
   page = await openApp();
   await page.getByRole('treeitem', { name: 'Chậm' }).dblclick();
   await page.getByRole('tab', { name: 'Runs' }).click();
   await page.getByRole('option', { name: /Stopped/ }).click();
-  await expect(row(page, /Đạt, Nhanh/)).toBeVisible();
+  await expect(row(page, /Passed, Nhanh/)).toBeVisible();
 });
 
 test('chọn nhãn thì chỉ chạy request mang nhãn, bốn vòng cùng lúc vẫn đúng dữ liệu từng vòng', async ({

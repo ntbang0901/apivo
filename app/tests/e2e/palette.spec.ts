@@ -8,7 +8,7 @@ test('gõ không dấu ra đúng request, gửi luôn hoặc mở cạnh bên', 
 }) => {
   await fillSample(workspace, server.url);
   const page = await openApp();
-  const palette = page.getByRole('combobox', { name: /^Find a request/ });
+  const palette = page.getByRole('combobox', { name: /^Search requests/ });
   const chosen = page.getByRole('option', { selected: true });
 
   await page.keyboard.press('Meta+k');

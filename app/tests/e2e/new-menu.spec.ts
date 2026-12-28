@@ -55,7 +55,7 @@ test('đi trong menu tạo mới bằng mũi tên, gõ tiếp thì quay lại ô
 
 test('rê chuột qua mục rồi gõ vẫn là tìm, thanh bên đang cất vẫn mở được', async ({ openApp }) => {
   const page = await openApp();
-  await page.getByRole('button', { name: 'Create' }).click();
+  await page.getByRole('button', { name: 'Create', exact: true }).click();
   const menu = page.getByRole('menu').first();
   const box = menu.getByRole('textbox');
   await expect(box).toBeFocused();
@@ -66,7 +66,7 @@ test('rê chuột qua mục rồi gõ vẫn là tìm, thanh bên đang cất v�
   await expect(page.getByRole('menu')).toHaveCount(0);
 
   await page.keyboard.press('Meta+\\');
-  await expect(page.getByRole('button', { name: 'Create' })).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Create', exact: true })).toBeHidden();
   await page.keyboard.press('Meta+n');
   await expect(box).toBeFocused();
   await page.mouse.click(700, 600);
@@ -91,7 +91,7 @@ test('đóng menu tạo mới bằng Esc thì con trỏ về đúng chỗ đang 
   };
   await peek();
   await page.keyboard.press('Meta+\\');
-  await expect(page.getByRole('button', { name: 'Create' })).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Create', exact: true })).toBeHidden();
   await address.click();
   await peek();
   await page.keyboard.type('a.test');

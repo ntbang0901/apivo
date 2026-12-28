@@ -226,7 +226,7 @@ test('mã thiết bị: hiện mã, tự hỏi tới khi được cho phép, h�
   const dialog = page.getByRole('dialog', { name: 'Enter the code to sign in' });
   await expect(dialog.getByRole('status', { name: 'Device code' })).toHaveText('WDJB-MJHT');
   await expect.poll(() => provider.grants().length).toBeGreaterThan(0);
-  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(dialog).toBeHidden();
   const asked = provider.grants().length;
   await page.waitForTimeout(1500);

@@ -214,7 +214,7 @@ test('môi trường thật: nút Gửi có viền màu, và hỏi lại trướ
   await expect(page.getByTitle('Using a production environment: Production')).toBeVisible();
   await send(page).click();
   const dialog = page.getByRole('dialog', { name: 'Send POST in Production?' });
-  await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
+  await expect(dialog.getByRole('button', { name: 'Cancel', exact: true })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(dialog).toBeHidden();
   expect(server.received).toHaveLength(0);
