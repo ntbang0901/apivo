@@ -50,7 +50,7 @@ fn raw_keeps_unknown_keys_and_leaves_out_secret_values() {
     other.insert("description".into(), "the team's".into());
     let path = shop.workspace.put_raw(&env, None, 7, Some(&other)).unwrap();
     let written = text_of(&path);
-    assert!(written.contains("go-tay"), "{written}");
+    assert!(written.contains("value: typed"), "{written}");
     assert!(written.contains("the team's"), "{written}");
 }
 

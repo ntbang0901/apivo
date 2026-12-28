@@ -292,7 +292,7 @@ async fn xml_and_html_are_read_with_xpath_and_css() {
             (row("css", "li", "length", "2"), ""),
             (row("css", "li[", "exists", ""), "cannot read CSS selector"),
             (row("xpath", "//UL/li", "length", "2"), ""),
-            (row("xpath", "//a[contains(.,'M')]", "exists", ""), ""),
+            (row("xpath", "//a[contains(.,'O')]", "exists", ""), ""),
             (
                 row("xpath", "count(//a)", "exists", ""),
                 "not supported yet",

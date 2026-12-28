@@ -61,7 +61,7 @@ fn every_setting_and_unknown_keys_survive_a_round_trip() {
     )
     .unwrap();
     shop.workspace.reload().unwrap();
-    let entry = shop.workspace.get("tay").unwrap();
+    let entry = shop.workspace.get("typed").unwrap();
     let Doc::Mock(doc) = entry.doc.as_ref() else {
         panic!("expected a mock: {entry:?}");
     };
@@ -89,7 +89,7 @@ fn every_setting_and_unknown_keys_survive_a_round_trip() {
     );
     let revision = entry.revision.clone();
     let doc = entry.doc.as_ref().clone();
-    shop.workspace.save("tay", doc, Some(&revision)).unwrap();
+    shop.workspace.save("typed", doc, Some(&revision)).unwrap();
     let text = fs::read_to_string(root.join("mocks/typed/mock.yaml")).unwrap();
     assert!(
         text.contains("future: 1") && text.contains("cors: false"),

@@ -127,7 +127,7 @@ fn size(bytes: u64) -> String {
     match bytes {
         n if n >= 1_000_000 => format!("{} MB", tenths(n, 1_000_000)),
         n if n >= 1_000 => format!("{} KB", tenths(n, 1_000)),
-        n => format!("{n} byte"),
+        n => s1post_core::plural(n, "byte"),
     }
 }
 

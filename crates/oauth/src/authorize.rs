@@ -292,7 +292,7 @@ mod tests {
             "/callback?error=access_denied&error_description=Kh%C3%B4ng&state={state}"
         ));
         assert!(
-            denied.contains("access_denied: Không. Người dùng"),
+            denied.contains("access_denied: Không. The user"),
             "{denied}"
         );
     }

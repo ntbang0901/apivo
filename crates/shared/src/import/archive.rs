@@ -104,7 +104,11 @@ pub mod tests {
     fn a_bomb_is_stopped_while_unpacking() {
         let bytes = pack(&[("a", &vec![0; 3000]), ("b", &vec![0; 3000])]);
         assert!(bytes.len() < 1000);
-        assert!(unpack_up_to(&bytes, 4096).unwrap_err().contains("bung ra"));
+        assert!(
+            unpack_up_to(&bytes, 4096)
+                .unwrap_err()
+                .contains("unpacks to more than")
+        );
         assert!(unpack_up_to(&bytes, 6000).is_ok());
     }
 

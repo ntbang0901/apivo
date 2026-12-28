@@ -216,10 +216,10 @@ async fn proxy_that_wants_a_login_says_so() {
     let proxy = tunnel_proxy(nowhere.addr, Some(LOGIN)).await;
     let bare = rule(ProxyKind::Http, &proxy);
     for (rule, reason) in [
-        (bare.clone(), "requires a username and password (407)"),
+        (bare.clone(), "it requires a username and password (407)"),
         (
             with_login(bare, "wr0ng"),
-            "rejected the username and password (407)",
+            "it rejected the username and password (407)",
         ),
     ] {
         assert!(!format!("{rule:?}").contains("wr0ng"));
