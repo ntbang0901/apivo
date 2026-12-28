@@ -1,4 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { Dialog } from './Dialog';
 import { Select } from './Select';
@@ -112,5 +114,33 @@ describe('con trỏ khi hộp thoại vừa mở', () => {
     unmount();
     render(<Dialog title="Xóa?" danger onClose={nothing} onSubmit={nothing} />);
     await focused(screen.getByRole('button', { name: 'Hủy' }));
+  });
+});
+
+describe('focus after the dialog closes', () => {
+  function Page() {
+    const [isOpen, setOpen] = useState(false);
+    const close = () => setOpen(false);
+    return (
+      <>
+        <button type="button" onClick={() => setOpen(true)}>
+          Mở hộp
+        </button>
+        <input aria-label="Ô ngoài" />
+        {isOpen && (
+          <Dialog title="Đổi tên" onClose={close} onSubmit={close}>
+            <TextField label="Tên" value="a" onChange={nothing} autoFocus />
+          </Dialog>
+        )}
+      </>
+    );
+  }
+
+  it.each(['{Escape}', '{Enter}'])('goes back to the opener after %s', async (key) => {
+    render(<Page />);
+    await userEvent.click(screen.getByRole('button', { name: 'Mở hộp' }));
+    await focused(screen.getByRole('textbox', { name: 'Tên' }));
+    await userEvent.keyboard(key);
+    await focused(screen.getByRole('button', { name: 'Mở hộp' }));
   });
 });

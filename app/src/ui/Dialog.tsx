@@ -1,7 +1,14 @@
 import { Dialog as Base } from '@base-ui/react/dialog';
 import clsx from 'clsx';
 import { X } from 'lucide-react';
-import { type FocusEvent, type FormEvent, type ReactNode, useEffect, useRef } from 'react';
+import {
+  type FocusEvent,
+  type FormEvent,
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import { t } from '@/i18n';
 import { Button, IconButton } from './Button';
 import styles from './Dialog.module.css';
@@ -69,6 +76,17 @@ export function Dialog({
   children,
 }: Props) {
   const popup = useRef<HTMLDivElement>(null);
+  // Read before the content mounts: a field with `autoFocus` takes focus before Base UI looks, which
+  // then remembers that field as the place to return to.
+  const [opener] = useState(() => document.activeElement);
+  const returnTo = () => {
+    const now = document.activeElement;
+    const isElsewhere = now && now !== document.body && !popup.current?.contains(now);
+    if (isElsewhere) return false;
+    return opener instanceof HTMLElement && opener.isConnected && opener !== document.body
+      ? opener
+      : true;
+  };
   // Lúc hộp mở mà nút chính còn mờ thì chưa có gì nhận phím, phải đợi nó bấm được rồi mới đưa tới.
   useEffect(() => {
     if (!submitDisabled && popup.current === document.activeElement) {
@@ -133,6 +151,7 @@ export function Dialog({
           data-dialog
           ref={popup}
           initialFocus={() => firstFocus(popup.current, danger)}
+          finalFocus={returnTo}
           onFocus={settle}
           className={clsx(styles.popup, styles[size], tall && styles.tall)}
         >
