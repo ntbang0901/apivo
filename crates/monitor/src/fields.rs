@@ -1,6 +1,7 @@
-//! Kiểm từng ô của một dòng cron, để câu lỗi chỉ đúng ô sai. Thư viện cron chỉ nói chung chung.
+//! Checks each field of a cron line so the error names the wrong one. The cron library only says
+//! something generic.
 
-/// Một ô: tên người dùng đọc, khoảng số hợp lệ, và tên chữ thay được cho số (tính từ `low`).
+/// One field: the name users read, the valid range, and words that stand for numbers (from `low`).
 struct Field {
     name: &'static str,
     low: u32,
@@ -12,35 +13,35 @@ const MONTHS: [&str; 12] = [
     "jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec",
 ];
 const DAYS: [&str; 7] = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
-const ORDINALS: [&str; 5] = ["đầu", "hai", "ba", "tư", "năm"];
+const ORDINALS: [&str; 5] = ["first", "second", "third", "fourth", "fifth"];
 
 const FIELDS: [Field; 5] = [
     Field {
-        name: "phút",
+        name: "minute",
         low: 0,
         high: 59,
         words: &[],
     },
     Field {
-        name: "giờ",
+        name: "hour",
         low: 0,
         high: 23,
         words: &[],
     },
     Field {
-        name: "ngày trong tháng",
+        name: "day of month",
         low: 1,
         high: 31,
         words: &[],
     },
     Field {
-        name: "tháng",
+        name: "month",
         low: 1,
         high: 12,
         words: &MONTHS,
     },
     Field {
-        name: "thứ trong tuần",
+        name: "day of week",
         low: 0,
         high: 7,
         words: &DAYS,
@@ -50,17 +51,17 @@ const DAY_OF_MONTH: usize = 2;
 const MONTH: usize = 3;
 const DAY_OF_WEEK: usize = 4;
 
-/// `parts` là đúng năm ô. Lỗi là câu cho người dùng đọc.
+/// `parts` has exactly five fields. The error is a sentence for the user.
 pub(crate) fn check(parts: &[&str]) -> Result<(), String> {
     for (at, (part, field)) in parts.iter().zip(&FIELDS).enumerate() {
         let wrong = || {
             let names = match field.words {
                 [] => String::new(),
-                [first, .., last] => format!(", hoặc {first} tới {last}"),
-                [only] => format!(", hoặc {only}"),
+                [first, .., last] => format!(", or {first} to {last}"),
+                [only] => format!(", or {only}"),
             };
             format!(
-                "ô thứ {} là {}, chỉ từ {} tới {}{names}. Đang ghi \"{part}\"",
+                "the {} field ({}) takes {} to {}{names}, not \"{part}\"",
                 ORDINALS[at], field.name, field.low, field.high
             )
         };
@@ -71,8 +72,9 @@ pub(crate) fn check(parts: &[&str]) -> Result<(), String> {
     Ok(())
 }
 
-/// Ngày nhỏ nhất trong ô ngày lớn hơn mọi tháng được chọn, như 31 tháng 2. Dò tới khi biết điều đó mất
-/// cả giây. Có ô thứ thì lịch vẫn tới, vì cron coi hai ô là "hoặc". `parts` đã qua [`check`].
+/// The smallest day in the day field is past the end of every chosen month, like February 31. Scanning
+/// until that is proven takes a full second. With a day of week the schedule still fires, because cron
+/// treats the two fields as "or". `parts` has passed [`check`].
 pub(crate) fn never_comes(parts: &[&str]) -> bool {
     if !["*", "?"].contains(&parts[DAY_OF_WEEK]) {
         return false;
@@ -136,7 +138,7 @@ fn is_item(at: usize, field: &Field, item: &str) -> bool {
         return true;
     }
     if at == DAY_OF_MONTH {
-        // Ngày cuối tháng, và ngày làm việc gần ngày N nhất.
+        // Last day of the month, and the weekday nearest day N.
         if upper == "L" || upper == "LW" {
             return true;
         }

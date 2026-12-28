@@ -1,17 +1,19 @@
-//! Giữ máy không ngủ vì rảnh trong lúc một monitor đang chạy. Hệ khác macOS thì không làm gì.
+//! Stops the machine from idle sleeping while a monitor runs. Does nothing outside macOS.
 
 use std::sync::mpsc::{Sender, channel};
 
-/// Còn giữ giá trị này thì còn hiệu lực.
+/// In effect for as long as this value is held.
 #[derive(Debug)]
-pub struct Awake(#[allow(dead_code, reason = "thả ra là luồng kia biết")] Option<Sender<()>>);
+pub struct Awake(
+    #[allow(dead_code, reason = "dropping it tells the other thread")] Option<Sender<()>>,
+);
 
-/// Đang chạy: máy không được ngủ vì rảnh.
+/// A run is in progress: the machine must not idle sleep.
 pub fn keep_awake() -> Awake {
     keep(false)
 }
 
-/// Chưa tới giờ: chỉ để macOS không bóp hẹn giờ của app đang ẩn, máy vẫn ngủ được.
+/// Nothing is due: only keeps macOS from throttling a hidden app's timers. The machine may sleep.
 pub fn keep_responsive() -> Awake {
     keep(true)
 }
@@ -21,28 +23,28 @@ fn keep(lets_sleep: bool) -> Awake {
     use objc2::{rc::Retained, runtime::ProtocolObject};
     use objc2_foundation::{NSActivityOptions, NSObjectProtocol, NSProcessInfo, NSString};
 
-    /// Phải đúng là đối tượng mà `beginActivity` trả về, và chỉ kết thúc một lần.
+    /// Must be the object `beginActivity` returned, and be ended exactly once.
     #[allow(
         unsafe_code,
-        reason = "endActivity chỉ đòi đúng đối tượng của beginActivity"
+        reason = "endActivity only requires the object returned by beginActivity"
     )]
     fn end(info: &NSProcessInfo, activity: &ProtocolObject<dyn NSObjectProtocol>) {
-        // SAFETY: `activity` do chính `info` này tạo ra và chưa được kết thúc.
+        // SAFETY: `activity` was created by this same `info` and has not been ended.
         unsafe { info.endActivity(activity) }
     }
 
     let (keep, released) = channel::<()>();
-    // Đối tượng của macOS không chuyển luồng được, nên một luồng riêng giữ nó.
-    let holder = std::thread::Builder::new().name("giu-may-thuc".into());
+    // The macOS object cannot move between threads, so a dedicated thread owns it.
+    let holder = std::thread::Builder::new().name("keep-awake".into());
     let started = holder.spawn(move || {
         let options = match lets_sleep {
             true => NSActivityOptions::UserInitiatedAllowingIdleSystemSleep,
             false => NSActivityOptions::UserInitiated,
         };
         let info = NSProcessInfo::processInfo();
-        let reason = NSString::from_str("s1post đang trông monitor");
+        let reason = NSString::from_str("s1post is watching a monitor");
         let activity: Retained<_> = info.beginActivityWithOptions_reason(options, &reason);
-        // Lỗi nghĩa là đầu kia đã được thả.
+        // An error means the other end has been dropped.
         let _ = released.recv();
         end(&info, &activity);
     });

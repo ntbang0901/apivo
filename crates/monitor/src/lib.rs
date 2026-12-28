@@ -1,7 +1,7 @@
-//! Tính giờ chạy của một lịch, và giữ máy thức trong lúc chạy.
+//! Computes when a schedule runs, and keeps the machine awake while it does.
 //!
-//! Crate này không biết tới app: không đọc file, không gọi mạng, giờ hiện tại luôn do nơi gọi đưa vào.
-//! Mọi mốc giờ là mili giây từ 1970.
+//! This crate knows nothing about the app: it reads no files, makes no network calls, and the caller
+//! always supplies the current time. All instants are milliseconds since 1970.
 
 mod awake;
 mod fields;

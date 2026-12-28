@@ -1,7 +1,7 @@
-//! Lịch dạng cron theo một múi giờ.
+//! Cron schedule in a time zone.
 //!
-//! Thư viện cron tính sai quanh lúc đổi giờ mùa khi đưa múi giờ thẳng cho nó, nên nó chỉ thấy giờ
-//! treo tường (coi như UTC), còn mỗi mốc được đổi sang giờ thật ở đây.
+//! The cron library computes wrong times around daylight saving changes when given the zone, so it
+//! only sees wall clock time (treated as UTC), and each slot is converted to a real instant here.
 
 use croner::{
     Cron,
@@ -15,7 +15,7 @@ use jiff::{
 
 use crate::fields;
 
-/// Đếm mốc đã qua tới chừng này là thôi: biết thêm chính xác bao nhiêu không đổi được việc gì.
+/// Stop counting past slots here: knowing the exact number beyond this changes nothing.
 pub const MOST_SLOTS: u32 = 5000;
 
 const ALIASES: [(&str, &str); 7] = [
@@ -31,25 +31,25 @@ const ALIASES: [(&str, &str); 7] = [
 #[derive(Debug, PartialEq, Eq, thiserror::Error)]
 pub enum ScheduleError {
     #[error(
-        "lịch phải có đúng năm ô: phút, giờ, ngày trong tháng, tháng, thứ trong tuần. Đang có {0} ô"
+        "a schedule needs five fields: minute, hour, day of month, month and day of week. Got {0}"
     )]
     Fields(usize),
     #[error("{0}")]
     Field(String),
-    #[error("không đọc được lịch \"{0}\"")]
+    #[error("cannot read the schedule \"{0}\"")]
     Unreadable(String),
-    #[error("lịch này không bao giờ tới lượt")]
+    #[error("this schedule never runs")]
     Never,
-    #[error("không biết múi giờ \"{0}\". Tên đúng có dạng Asia/Ho_Chi_Minh")]
+    #[error("unknown time zone \"{0}\". Use a name like Asia/Ho_Chi_Minh")]
     Zone(String),
 }
 
-/// Những mốc trong một khoảng.
+/// The slots within a range.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Slots {
-    /// Nhiều nhất [`MOST_SLOTS`].
+    /// At most [`MOST_SLOTS`].
     pub count: u32,
-    /// Mốc muộn nhất.
+    /// The latest slot.
     pub last: i64,
 }
 
@@ -57,17 +57,17 @@ pub struct Slots {
 pub struct Schedule {
     cron: Cron,
     zone: TimeZone,
-    /// Ô giờ có `*`: giờ bị lặp khi đổi giờ mùa thì chạy cả hai lần.
+    /// The hour field has `*`: an hour repeated by a daylight saving change runs both times.
     often: bool,
 }
 
-/// Tên múi giờ của máy này, `UTC` khi không biết.
+/// Time zone name of this machine, `UTC` when unknown.
 pub fn local_timezone() -> String {
     iana_time_zone::get_timezone().unwrap_or_else(|_| "UTC".into())
 }
 
 impl Schedule {
-    /// `timezone` trống là giờ của máy đang chạy.
+    /// An empty `timezone` means the zone of the machine running it.
     pub fn parse(cron: &str, timezone: &str) -> Result<Self, ScheduleError> {
         let typed = cron.trim();
         let written = ALIASES
@@ -85,7 +85,7 @@ impl Schedule {
         let parser = CronParser::builder()
             .seconds(Seconds::Disallowed)
             .year(Year::Disallowed)
-            // `2/3` là từ 2 trở đi, cách 3. Nhiều người đã lưu lịch viết như vậy.
+            // `2/3` means from 2 onwards in steps of 3. Many people have saved schedules written that way.
             .sloppy_ranges(true)
             .build();
         let cron = parser
@@ -103,7 +103,7 @@ impl Schedule {
         })
     }
 
-    /// Các mốc trong `(after, to]`. `None` khi không có mốc nào.
+    /// Slots in `(after, to]`. `None` when there are none.
     pub fn slots(&self, after: i64, to: i64) -> Option<Slots> {
         let mut found = self.between(after, to);
         let mut slots = Slots {
@@ -112,11 +112,11 @@ impl Schedule {
         };
         for slot in found.by_ref().take(MOST_SLOTS as usize) {
             slots.count += 1;
-            // Giờ bị lặp làm hai mốc liền nhau không theo thứ tự.
+            // A repeated hour puts two neighbouring slots out of order.
             slots.last = slots.last.max(slot);
         }
         if slots.count == MOST_SLOTS && found.next().is_some() {
-            // Mốc muộn nhất nằm đâu đó ngay trước `to`, nên tìm từ đó thay vì đi qua hết.
+            // The latest slot is just before `to`, so search from there instead of walking through all of them.
             let mut back = 24 * 60 * 60 * 1000;
             while back < to - after {
                 if let Some(last) = self.between(to - back, to).max() {
@@ -129,9 +129,9 @@ impl Schedule {
         (slots.count > 0).then_some(slots)
     }
 
-    /// `count` mốc đầu tiên sau `now`. Ít hơn khi lịch không còn tới nữa.
+    /// The first `count` slots after `now`. Fewer when the schedule stops firing.
     pub fn next(&self, now: i64, count: usize) -> Vec<i64> {
-        // Giờ bị lặp đảo thứ tự vài mốc, nên lấy dư rồi mới xếp.
+        // A repeated hour puts a few slots out of order, so take extra before sorting.
         let spare = if self.often { 120 } else { 2 };
         let mut found: Vec<i64> = self.between(now, i64::MAX).take(count + spare).collect();
         found.sort_unstable();
@@ -141,7 +141,7 @@ impl Schedule {
     }
 
     fn between(&self, after: i64, to: i64) -> impl Iterator<Item = i64> {
-        // Đủ cho mọi độ lệch khi đổi giờ.
+        // Covers any daylight saving offset.
         let pad = SignedDuration::from_hours(3);
         let wall = |at: i64| {
             let at = Timestamp::from_millisecond(at).unwrap_or(Timestamp::MAX);
@@ -155,15 +155,15 @@ impl Schedule {
         start
             .into_iter()
             .flat_map(|start| self.cron.iter_after(start))
-            // Thư viện giữ nguyên phần lẻ của giây lúc bắt đầu dò, mà mốc theo lịch thì tròn giây.
+            // The library keeps the sub-second part of the start instant, but slots fall on whole seconds.
             .map(|found| found.with().subsec_nanosecond(0).build().unwrap_or(found))
             .take_while(move |found| end.is_none_or(|end| *found <= end))
             .flat_map(|found| self.real(found))
             .filter(move |slot| *slot > after && *slot <= to)
     }
 
-    /// Những lúc thật sự ứng với giờ treo tường `wall`: thường là một, khi đổi giờ mùa thì không, một
-    /// hoặc hai.
+    /// The instants that really match wall clock time `wall`: usually one; around a daylight saving
+    /// change none, one or two.
     fn real(&self, wall: DateTime) -> impl Iterator<Item = i64> {
         let at = |wall: DateTime, offset: Offset| {
             offset
@@ -178,7 +178,7 @@ impl Schedule {
                 (at(wall, before), at(wall, after).filter(|_| self.often))
             }
             AmbiguousOffset::Gap { .. } if self.often => (None, None),
-            // Giờ cố định rơi vào giờ không tồn tại thì chạy ngay khi đồng hồ nhảy qua.
+            // A fixed time that falls in a skipped hour runs as soon as the clock jumps past it.
             AmbiguousOffset::Gap { after, .. } => {
                 let found = (1..=180).find_map(|minutes| {
                     let later = wall.checked_add(SignedDuration::from_mins(minutes)).ok()?;

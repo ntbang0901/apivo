@@ -5,7 +5,7 @@ edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 license.workspace = true
-description = "Tính giờ chạy của một lịch, và giữ máy thức trong lúc chạy"
+description = "Computes when a schedule runs, and keeps the machine awake while it does"
 
 [dependencies]
 croner.workspace = true

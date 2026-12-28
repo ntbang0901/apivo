@@ -1,7 +1,7 @@
 use jiff::{Timestamp, civil::date, tz::TimeZone};
 use s1post_monitor::{MOST_SLOTS, Schedule, ScheduleError};
 
-/// Tính bằng mili giây.
+/// In milliseconds.
 const MINUTE: i64 = 60_000;
 
 fn at(zone: &str, year: i16, month: i8, day: i8, hour: i8, minute: i8) -> i64 {
@@ -26,7 +26,7 @@ fn every_slot(schedule: &Schedule, after: i64, to: i64) -> Vec<i64> {
     found.into_iter().take_while(|slot| *slot <= to).collect()
 }
 
-/// So với cách tính từng phút một, quanh mọi kiểu đổi giờ.
+/// Compares with a minute by minute calculation, around every kind of clock change.
 #[test]
 fn frequent_schedules_stay_right_around_clock_changes() {
     let changes = [
@@ -61,7 +61,7 @@ fn frequent_schedules_stay_right_around_clock_changes() {
                 let slots = schedule.slots(after, to);
                 let found = slots.map_or((0, 0), |slots| (slots.count as usize, slots.last));
                 let expected = wanted.last().map_or((0, 0), |last| (wanted.len(), *last));
-                assert_eq!(found, expected, "{name} {cron} từ {after}");
+                assert_eq!(found, expected, "{name} {cron} after {after}");
             }
         }
     }
@@ -127,7 +127,7 @@ fn month_ends_leap_years_and_names() {
         ["28/12 08:00 +07:00", "29/12 08:00 +07:00"]
     );
     assert_eq!(days(next("@daily", start, 2)), ["01/01", "02/01"]);
-    // Dò từ giữa một giây thì mốc vẫn tròn phút.
+    // Starting the search mid-second still yields whole minutes.
     assert_eq!(next("@hourly", start + 699, 1), next("@hourly", start, 1));
     assert_eq!(next("@hourly", start, 1), ["31/12 13:00 +07:00"]);
     assert_eq!(days(next("0 9 * * 7", start, 1)), ["02/01"]);
@@ -137,18 +137,15 @@ fn month_ends_leap_years_and_names() {
 fn a_wrong_field_is_named() {
     let why = |cron: &str| Schedule::parse(cron, "").unwrap_err().to_string();
     for (cron, place) in [
-        ("60 * * * *", "ô thứ đầu là phút, chỉ từ 0 tới 59"),
-        ("0 24 * * *", "ô thứ hai là giờ, chỉ từ 0 tới 23"),
-        (
-            "0 0 32 * *",
-            "ô thứ ba là ngày trong tháng, chỉ từ 1 tới 31",
-        ),
-        ("0 0 1 13 *", "ô thứ tư là tháng, chỉ từ 1 tới 12"),
-        ("0 0 * * 8", "ô thứ năm là thứ trong tuần, chỉ từ 0 tới 7"),
-        ("*/0 * * * *", "ô thứ đầu là phút"),
-        ("0 5-1 * * *", "ô thứ hai là giờ"),
-        ("0 0 * foo *", "ô thứ tư là tháng"),
-        ("0 0 ,1 * *", "ô thứ ba"),
+        ("60 * * * *", "the first field (minute) takes 0 to 59"),
+        ("0 24 * * *", "the second field (hour) takes 0 to 23"),
+        ("0 0 32 * *", "the third field (day of month) takes 1 to 31"),
+        ("0 0 1 13 *", "the fourth field (month) takes 1 to 12"),
+        ("0 0 * * 8", "the fifth field (day of week) takes 0 to 7"),
+        ("*/0 * * * *", "the first field (minute)"),
+        ("0 5-1 * * *", "the second field (hour)"),
+        ("0 0 * foo *", "the fourth field (month)"),
+        ("0 0 ,1 * *", "the third field"),
     ] {
         assert!(why(cron).starts_with(place), "{cron}: {}", why(cron));
     }
@@ -156,8 +153,8 @@ fn a_wrong_field_is_named() {
         let error = Schedule::parse(cron, "").unwrap_err();
         assert_eq!(error, ScheduleError::Fields(count), "{cron}");
     }
-    let zone = Schedule::parse("* * * * *", "Sao/Hoa").unwrap_err();
-    assert_eq!(zone, ScheduleError::Zone("Sao/Hoa".into()));
+    let zone = Schedule::parse("* * * * *", "Mars/Olympus").unwrap_err();
+    assert_eq!(zone, ScheduleError::Zone("Mars/Olympus".into()));
     for cron in [
         "0 9 13 * 5",
         "0 0 1 * ?",
@@ -209,7 +206,7 @@ fn a_long_absence_counts_up_to_a_limit_and_still_finds_the_latest() {
     assert_eq!((slots.count, slots.last), (MOST_SLOTS, now - 30_000));
 }
 
-/// Vancouver giữ giờ mùa hè quanh năm từ mùa đông 2026. Bảng múi giờ cũ thì chạy trễ một giờ.
+/// Vancouver stays on daylight time all year from winter 2026. An older zone database runs an hour late.
 #[test]
 fn time_zone_rules_are_up_to_date() {
     let zone = "America/Vancouver";
