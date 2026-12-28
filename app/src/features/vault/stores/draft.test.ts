@@ -102,8 +102,8 @@ describe('bản nháp của kết nối', () => {
   });
 
   it('tên trường mở đầu bằng / viết như JSON pointer', () => {
-    expect(fieldPlace('kv2:secret:app', 'mật khẩu#1')).toBe('kv2:secret:app#mật khẩu#1');
-    expect(fieldPlace('kv2:secret:app', '/a~b/c')).toBe('kv2:secret:app#/~1a~0b~1c');
-    expect(fieldPlace('kv2:secret:app', '')).toBe('kv2:secret:app#/');
+    expect(fieldPlace('kv2:team:app', 'mật khẩu#1')).toBe('kv2:team:app#mật khẩu#1');
+    expect(fieldPlace('kv2:team:app', '/a~b/c')).toBe('kv2:team:app#/~1a~0b~1c');
+    expect(fieldPlace('kv2:team:app', '')).toBe('kv2:team:app#/');
   });
 });
