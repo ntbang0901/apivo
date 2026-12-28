@@ -1,4 +1,4 @@
-//! Chuyện của cả app: cài đặt, trạng thái giao diện, bản nháp.
+//! App-wide matters: settings, UI state, drafts.
 
 mod machine;
 
@@ -40,12 +40,12 @@ pub(crate) fn routes() -> Vec<Route> {
 #[serde(rename_all = "camelCase")]
 struct AppInfo {
     version: String,
-    /// `macos`, `windows` hoặc `linux`.
+    /// `macos`, `windows` or `linux`.
     platform: String,
     data_dir: String,
-    /// Thư mục gợi ý để tạo workspace mới.
+    /// Suggested directory for new workspaces.
     workspaces_dir: String,
-    /// Nơi app ghi lại những lần nó hỏng.
+    /// Where the app records its failures.
     log_file: String,
 }
 
@@ -60,10 +60,10 @@ async fn info(ctx: Ctx, _: Nothing) -> Result<AppInfo, ApiError> {
     })
 }
 
-/// Một lỗi của giao diện mà không nơi nào đón.
+/// A UI error nothing caught.
 #[derive(Deserialize, TS)]
 struct Mishap {
-    /// Phần bị hỏng, ví dụ `tab:item`.
+    /// The broken part, such as `tab:item`.
     place: String,
     name: String,
     message: String,
@@ -79,12 +79,12 @@ async fn report(ctx: Ctx, params: Mishap) -> Result<(), ApiError> {
     Ok(())
 }
 
-/// Đủ để người khác tìm ra lỗi trên máy này, và dán được ở nơi công khai.
+/// Enough for someone else to diagnose this machine, and safe to post publicly.
 #[derive(Serialize, TS)]
 struct Diagnostics {
     version: String,
     system: String,
-    /// Chỉ có trên Linux.
+    /// Linux only.
     desktop: Option<String>,
     log: String,
 }
@@ -113,7 +113,7 @@ async fn set_settings(ctx: Ctx, params: SetSettings) -> Result<(), ApiError> {
 
 #[derive(Deserialize, TS)]
 struct SettingsChange {
-    /// Chỉ những mục người dùng vừa đổi, để không đè lên mục mà cửa sổ khác vừa đổi.
+    /// Only what the user just changed, so changes from another window are not overwritten.
     #[ts(type = "Partial<AppSettings>")]
     change: serde_json::Map<String, Value>,
 }
@@ -122,7 +122,7 @@ async fn change_settings(ctx: Ctx, params: SettingsChange) -> Result<(), ApiErro
     ctx.app.change_settings(params.change)
 }
 
-/// Tên các mật khẩu đã lưu: `proxy`, hoặc ID của một chứng chỉ.
+/// Names of saved passwords: `proxy`, or a certificate ID.
 async fn secrets(ctx: Ctx, _: Nothing) -> Result<Vec<String>, ApiError> {
     let saved = ctx.db().secrets(network::SECRETS)?;
     Ok(saved.into_iter().map(|row| row.name).collect())
@@ -131,7 +131,7 @@ async fn secrets(ctx: Ctx, _: Nothing) -> Result<Vec<String>, ApiError> {
 #[derive(Deserialize, TS)]
 struct SetSecret {
     name: String,
-    /// `null` là xóa.
+    /// `null` deletes.
     value: Option<String>,
 }
 
@@ -145,7 +145,7 @@ async fn set_secret(ctx: Ctx, params: SetSecret) -> Result<(), ApiError> {
         }
         None => ctx.db().remove_secret(owner, &params.name)?,
     }
-    // Để lần gửi sau dùng mật khẩu mới.
+    // So the next send uses the new password.
     ctx.app
         .set_settings(AppSettings::clone(&ctx.app.settings()))
 }
@@ -153,7 +153,7 @@ async fn set_secret(ctx: Ctx, params: SetSecret) -> Result<(), ApiError> {
 #[derive(Serialize, TS)]
 struct States {
     app: BTreeMap<String, Value>,
-    /// Trống khi chưa mở workspace nào.
+    /// Empty when no workspace is open.
     workspace: BTreeMap<String, Value>,
 }
 
@@ -171,9 +171,9 @@ async fn states(ctx: Ctx, _: Nothing) -> Result<States, ApiError> {
 #[ts(optional_fields)]
 struct SetState {
     key: String,
-    /// Bỏ trống là xóa.
+    /// Omitting it deletes.
     value: Option<Value>,
-    /// Trạng thái của cả app thay vì của workspace đang mở.
+    /// App-wide state instead of the open workspace's.
     #[serde(default)]
     app: Option<bool>,
 }
@@ -197,7 +197,7 @@ struct DraftId {
     id: String,
 }
 
-/// `null` khi không có nháp.
+/// `null` when there is no draft.
 async fn read_draft(ctx: Ctx, params: DraftId) -> Result<Option<Value>, ApiError> {
     Ok(ctx.db().drafts(&ctx.space()?.id)?.remove(&params.id))
 }

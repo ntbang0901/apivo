@@ -1,4 +1,4 @@
-//! Console: mọi thứ script in ra, mọi lượt đi ra mạng, mọi lời nhắc của engine.
+//! Console: everything scripts print, every exchange on the network, every engine note.
 
 use std::{collections::VecDeque, path::PathBuf, sync::Mutex};
 
@@ -20,7 +20,7 @@ use crate::{
     space::lock,
 };
 
-/// Số dòng được giữ. Dòng cũ hơn bị bỏ để app chạy cả ngày không phình bộ nhớ.
+/// Lines kept. Older ones are dropped so a long day does not bloat memory.
 pub(crate) const KEEP: usize = 5000;
 
 pub(crate) fn routes() -> Vec<Route> {
@@ -36,7 +36,7 @@ pub(crate) fn routes() -> Vec<Route> {
 pub struct ConsoleEntry {
     pub id: u64,
     pub at: i64,
-    /// Lần gửi hoặc lần chạy sinh ra dòng này.
+    /// The send or run that produced this line.
     pub send: String,
     pub item: Option<String>,
     pub name: Option<String>,
@@ -53,32 +53,32 @@ pub enum ConsoleBody {
     Log {
         level: Level,
         values: Vec<Value>,
-        /// `values` sau khi che bí mật. `null` khi không có gì phải che.
+        /// `values` with secrets masked. `null` when nothing needed masking.
         masked: Option<Vec<Value>>,
     },
     Warning {
         text: String,
     },
-    /// Câu script hỏi một dataset.
+    /// A query a script sent to a dataset.
     Query {
         dataset: String,
         source: Option<String>,
         sql: String,
-        /// `null` khi câu hỏng.
+        /// `null` when the query failed.
         rows: Option<u32>,
-        /// Mili giây.
+        /// Milliseconds.
         elapsed: u32,
         error: Option<String>,
     },
-    /// Một lượt gọi thật tới kho ngoài. Không có body hay header, vì chúng chứa token.
+    /// A real call to an external store. No body or headers, since they hold tokens.
     Keystore {
-        /// Tên kết nối.
+        /// Connection name.
         store: String,
-        /// Mục trong két đang cần.
+        /// The vault item needed.
         item: Option<String>,
         what: String,
         status: Option<u16>,
-        /// Mili giây.
+        /// Milliseconds.
         elapsed: u32,
         error: Option<String>,
     },
@@ -117,24 +117,24 @@ impl From<LogLevel> for Level {
     }
 }
 
-/// Ai gây ra lượt gửi.
+/// What caused the exchange.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub enum TrafficSource {
-    /// Chính request.
+    /// The request itself.
     Request,
-    /// Lượt hỏi đường mà Digest và NTLM cần trước khi đăng nhập được.
+    /// The probe Digest and NTLM need before authenticating.
     Login,
     /// `pm.sendRequest`.
     Script,
     /// `pm.execution.runRequest`.
     Nested,
-    /// Bước lấy hoặc làm mới token.
+    /// Getting or refreshing a token.
     Token,
 }
 
 impl TrafficSource {
-    /// Thuộc về chính request, không phải do script gửi thêm.
+    /// Belongs to the request itself, not sent by a script.
     pub fn is_own(self) -> bool {
         matches!(self, Self::Request | Self::Login)
     }
@@ -152,19 +152,19 @@ impl From<Source> for TrafficSource {
     }
 }
 
-/// Các dòng gần đây của mọi workspace đang mở.
+/// Recent lines of every open workspace.
 #[derive(Default)]
 pub(crate) struct Console(Mutex<Lines>);
 
 #[derive(Default)]
 struct Lines {
     next: u64,
-    /// Kèm ID của workspace.
+    /// With the workspace ID.
     list: VecDeque<(String, ConsoleEntry)>,
 }
 
 impl Console {
-    /// Trả về ID của dòng vừa ghi.
+    /// Returns the ID of the line written.
     pub fn write(
         &self,
         ctx: &Ctx,
@@ -197,7 +197,8 @@ impl Console {
         Some(id)
     }
 
-    /// Thay nội dung của các dòng đã ghi. `bodies` xếp theo ID tăng dần; dòng đã bị bỏ thì thôi.
+    /// Replaces the content of written lines. `bodies` are by ascending ID; dropped lines are
+    /// skipped.
     pub fn rewrite(&self, ctx: &Ctx, bodies: Vec<(u64, ConsoleBody)>) {
         let mut entries = vec![];
         {
@@ -236,7 +237,7 @@ async fn clear(ctx: Ctx, _: Nothing) -> Result<(), ApiError> {
 #[derive(Deserialize, TS)]
 struct SaveConsole {
     path: PathBuf,
-    /// Các dòng đang hiện, ở dạng chữ.
+    /// Shown lines, as text.
     text: String,
 }
 

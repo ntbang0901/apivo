@@ -1,7 +1,7 @@
-//! Kho cookie của workspace: xem, sửa tay, đưa vào và lấy ra.
+//! The workspace cookie jar: view, edit, import and export.
 //!
-//! Mọi thay đổi đi qua đúng kho mà các lần gửi đang dùng, từng cookie một, nên response tới trong
-//! lúc người dùng đang sửa không làm mất cookie nào của bên nào.
+//! Every change goes through the jar that sends use, one cookie at a time, so a response arriving
+//! during an edit loses neither side's cookies.
 
 mod gate;
 mod netscape;
@@ -37,12 +37,12 @@ pub(crate) fn routes() -> Vec<Route> {
     routes
 }
 
-/// Giây từ 1970, đơn vị của kho cookie.
+/// Unix seconds, the unit of the cookie jar.
 fn clock() -> i64 {
     now() / 1000
 }
 
-/// Kể cả cookie vừa hết hạn mà kho chưa dọn, để người dùng hiểu vì sao nó không được gửi nữa.
+/// Including just expired cookies not yet cleaned, so users see why one is no longer sent.
 fn everything(jar: &Jar) -> Vec<CookieView> {
     jar.all_at(i64::MIN).into_iter().map(Into::into).collect()
 }
@@ -51,7 +51,7 @@ async fn list(ctx: Ctx, _: Nothing) -> Result<Vec<CookieView>, ApiError> {
     Ok(everything(ctx.space()?.cookies(&ctx.app)?))
 }
 
-/// Kho cookie phân biệt các cookie bằng đúng ba thứ này.
+/// The jar tells cookies apart by exactly these three.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 pub(crate) struct CookieSlot {
     name: String,
@@ -77,11 +77,11 @@ impl CookieSlot {
 #[ts(optional_fields)]
 struct PutCookie {
     cookie: CookieDraft,
-    /// Cookie đang được sửa. Trống là thêm mới.
+    /// The cookie being edited. Empty adds a new one.
     replaces: Option<CookieSlot>,
 }
 
-/// Trả về chỗ sai để giao diện báo ngay tại ô đó, hoặc `null` khi đã ghi xong.
+/// Returns the fault for the UI to show in its field, or `null` once written.
 async fn put(ctx: Ctx, params: PutCookie) -> Result<Option<CookieProblem>, ApiError> {
     let space = ctx.space()?;
     let jar = space.cookies(&ctx.app)?;
@@ -94,7 +94,7 @@ async fn put(ctx: Ctx, params: PutCookie) -> Result<Option<CookieProblem>, ApiEr
     if let Err(problem) = cookie.put_in(&trial, clock()) {
         return Ok(Some(problem));
     }
-    // Kho âm thầm thu hẹp cookie đặt cho IP, `localhost` hay `co.uk` về đúng một tên miền.
+    // The jar silently narrows cookies for IPs, `localhost` or `co.uk` to exactly one domain.
     if !cookie.host_only && everything(&trial).iter().all(|kept| kept.cookie.host_only) {
         let domain = &cookie.domain;
         return Ok(Some(CookieProblem::new(
@@ -122,7 +122,7 @@ async fn put(ctx: Ctx, params: PutCookie) -> Result<Option<CookieProblem>, ApiEr
     Ok(done.err())
 }
 
-/// Đặt vào `to` những cookie của `from` mà nó chưa có. Trả về chỗ của chúng để bỏ ra lại được.
+/// Adds to `to` the cookies of `from` it lacks. Returns their places so they can be removed again.
 pub(crate) fn add_missing(from: &Jar, to: &Jar) -> Vec<CookieSlot> {
     let known: Vec<CookieSlot> = everything(to)
         .iter()
@@ -131,7 +131,7 @@ pub(crate) fn add_missing(from: &Jar, to: &Jar) -> Vec<CookieSlot> {
     let mut added = vec![];
     for view in everything(from) {
         let slot = CookieSlot::of(&view.cookie);
-        // Cookie đã hết hạn thì kho không nhận, cũng không cần mang theo.
+        // The jar rejects expired cookies, and they need not travel.
         if !known.contains(&slot) && view.cookie.put_in(to, clock()).is_ok() {
             added.push(slot);
         }
@@ -159,7 +159,7 @@ struct RemoveCookies {
     slots: Vec<CookieSlot>,
 }
 
-/// Trả về những cookie đã xóa, để hoàn tác bằng `cookies.restore`.
+/// Returns the deleted cookies, to undo with `cookies.restore`.
 async fn remove(ctx: Ctx, params: RemoveCookies) -> Result<Vec<CookieView>, ApiError> {
     let space = ctx.space()?;
     let jar = space.cookies(&ctx.app)?;
@@ -170,7 +170,7 @@ async fn remove(ctx: Ctx, params: RemoveCookies) -> Result<Vec<CookieView>, ApiE
 
 #[derive(Deserialize, TS)]
 struct RestoreCookies {
-    /// Bỏ những cookie này trước, dùng khi hoàn tác một lần thêm.
+    /// Removes these first, used to undo an add.
     remove: Vec<CookieSlot>,
     cookies: Vec<CookieView>,
 }
@@ -180,22 +180,22 @@ async fn restore(ctx: Ctx, params: RestoreCookies) -> Result<(), ApiError> {
     let jar = space.cookies(&ctx.app)?;
     take_out(jar, &params.remove);
     for old in params.cookies {
-        // Lấy lúc tạo làm mốc để cookie về lại y như cũ, kể cả khi nó đã hết hạn.
+        // Uses creation time so cookies come back exactly, even expired ones.
         let _ = old.cookie.put_in(jar, old.created / 1000);
     }
     space.save_cookies(&ctx.app)
 }
 
-/// Kết quả của một lần thêm nhiều cookie, đủ để hoàn tác.
+/// Result of adding several cookies, enough to undo.
 #[derive(Debug, Default, Serialize, TS)]
 struct AddedCookies {
     added: Vec<CookieSlot>,
-    /// Bản cũ của những cookie bị ghi đè.
+    /// Old versions of overwritten cookies.
     replaced: Vec<CookieView>,
     skipped: Vec<SkippedLine>,
 }
 
-/// Một dòng không dùng được.
+/// An unusable line.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, TS)]
 struct SkippedLine {
     line: usize,
@@ -220,15 +220,15 @@ fn add(jar: &Jar, cookies: Vec<CookieDraft>) -> AddedCookies {
 
 #[derive(Deserialize, TS)]
 struct PasteCookies {
-    /// Nội dung header `Cookie`, hoặc một hay nhiều dòng `Set-Cookie`.
+    /// A `Cookie` header value, or one or more `Set-Cookie` lines.
     text: String,
-    /// Dùng cho những cookie không tự ghi tên miền.
+    /// For cookies that name no domain.
     domain: String,
 }
 
 #[derive(Serialize, TS)]
 struct PastedCookies {
-    /// Có chỗ sai thì chưa thêm gì cả.
+    /// With any fault nothing is added.
     problem: Option<CookieProblem>,
     done: Option<AddedCookies>,
 }
@@ -257,7 +257,7 @@ struct CookieFile {
     path: PathBuf,
 }
 
-/// Đọc `cookies.txt` của trình duyệt, curl hay wget. Dòng hỏng bị bỏ qua và được kể lại.
+/// Reads `cookies.txt` of browsers, curl or wget. Broken lines are skipped and reported.
 async fn import(ctx: Ctx, params: CookieFile) -> Result<AddedCookies, ApiError> {
     let space = ctx.space()?;
     let jar = space.cookies(&ctx.app)?;
@@ -284,11 +284,11 @@ async fn import(ctx: Ctx, params: CookieFile) -> Result<AddedCookies, ApiError> 
 #[ts(optional_fields)]
 struct ExportCookies {
     path: PathBuf,
-    /// Trống là mọi tên miền.
+    /// Empty means every domain.
     domain: Option<String>,
 }
 
-/// Trả về số cookie đã ghi.
+/// Returns the number of cookies written.
 async fn export(ctx: Ctx, params: ExportCookies) -> Result<usize, ApiError> {
     let wanted = |cookie: &CookieView| {
         let domain = params.domain.as_ref();
@@ -309,7 +309,7 @@ async fn export(ctx: Ctx, params: ExportCookies) -> Result<usize, ApiError> {
     Ok(cookies.len())
 }
 
-/// Có cookie này là vào được tài khoản, nên người dùng khác trên máy không được đọc file.
+/// This cookie gives access to the account, so other users of the machine must not read the file.
 fn write_private(path: &Path, text: &str) -> std::io::Result<()> {
     use std::io::Write;
     let mut options = std::fs::OpenOptions::new();
@@ -317,7 +317,7 @@ fn write_private(path: &Path, text: &str) -> std::io::Result<()> {
     #[cfg(unix)]
     std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
     let mut file = options.open(path)?;
-    // Quyền ở trên chỉ có tác dụng khi file chưa có từ trước.
+    // The permission above only applies when the file did not exist.
     #[cfg(unix)]
     file.set_permissions(std::os::unix::fs::PermissionsExt::from_mode(0o600))?;
     file.write_all(text.as_bytes())

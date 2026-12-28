@@ -2,8 +2,8 @@ use std::sync::Arc;
 
 use s1post_runner::{Event, Listener, Reveal};
 
-/// Bỏ qua những lượt hỏi mà server chỉ trả lời "chưa xong". Vài giây một lượt suốt nhiều phút thì che
-/// hết những dòng đáng đọc của console.
+/// Skips polls the server only answers "not yet". One every few seconds for minutes would bury the
+/// console lines worth reading.
 pub(super) struct QuietPolls(pub Arc<dyn Listener>);
 
 impl Listener for QuietPolls {

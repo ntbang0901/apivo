@@ -1,4 +1,5 @@
-//! Theo dõi file `.env` đã nhập: báo khi file đổi, cho xem khác gì, và cập nhật khi người dùng đồng ý.
+//! Follows imported `.env` files: reports changes, shows the difference and updates when the user
+//! agrees.
 
 use std::{
     collections::HashSet,
@@ -40,7 +41,7 @@ pub(super) fn routes() -> Vec<Route> {
     ]
 }
 
-/// Giá trị đọc được từ file lần cuối, theo thứ tự trong file.
+/// Values last read from the file, in file order.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub(super) struct Snapshot(Vec<(String, String)>);
 
@@ -89,7 +90,8 @@ pub(super) fn saved(ctx: &Ctx, environment: &str) -> Result<Option<(EnvFile, Sna
     Ok(Some((file, snapshot.unwrap_or_default())))
 }
 
-/// Đọc file cùng dấu của nó. Lấy dấu trước, để file đổi trong lúc đọc thì lần sau vẫn thấy khác.
+/// Reads the file with its stamp. The stamp is taken first, so a change during reading still shows
+/// next time.
 fn read(path: &Path) -> Result<(String, Snapshot), ApiError> {
     let failed = |error: std::io::Error| ApiError::refused(explain(&error));
     let stamp = stamp(path).map_err(failed)?;
@@ -147,7 +149,7 @@ struct WatchedEnvFile {
 async fn list(ctx: Ctx, _: Nothing) -> Result<Vec<WatchedEnvFile>, ApiError> {
     let files = ctx.db().env_files(&ctx.space()?.id)?;
     let known: Vec<String> = ctx.files(|files| Ok(files.environments().to_vec())).await?;
-    // Environment đang nằm trong thùng rác có thể quay lại, nên chỉ ẩn chứ không quên.
+    // An environment in the trash may come back, so only hide it rather than forget.
     let mine = files
         .into_iter()
         .filter(|file| known.contains(&file.environment))
@@ -179,7 +181,7 @@ fn state(ctx: &Ctx, file: &EnvFile) -> Result<EnvFileState, ApiError> {
     if now != old {
         return Ok(EnvFileState::Changed);
     }
-    // Lưu lại mà không sửa gì thì không đáng báo, và lần sau khỏi phải so.
+    // Saved without changes is not worth reporting, and need not be compared again.
     ctx.db().save_env_file(
         &ctx.space()?.id,
         &EnvFile {
@@ -203,13 +205,13 @@ enum EnvChangeKind {
     Removed,
 }
 
-/// Một dòng khác giữa lần đọc trước và file bây giờ.
+/// One line differing between the last read and the file now.
 #[derive(Serialize, TS)]
 struct EnvChange {
     name: String,
     kind: EnvChangeKind,
     secret: bool,
-    /// `null` khi là bí mật, hoặc khi không có giá trị ở phía đó.
+    /// `null` for a secret, or when that side has no value.
     before: Option<String>,
     after: Option<String>,
 }
@@ -291,7 +293,7 @@ async fn diff(ctx: Ctx, params: EnvironmentId) -> Result<Vec<EnvChange>, ApiErro
 
 #[derive(Serialize, TS)]
 struct EnvFileUpdated {
-    /// Dùng với `import.undo`.
+    /// Use with `import.undo`.
     id: String,
     changes: usize,
 }
@@ -320,7 +322,8 @@ async fn update(ctx: Ctx, params: EnvironmentId) -> Result<EnvFileUpdated, ApiEr
             .collect();
         fill(desk, &environment, &values)?;
         let mut variables = desk.variables(&environment)?;
-        // Biến có giá trị chung là do người khác viết vào workspace, không phải của file này.
+        // A variable with a shared value was written into the workspace by someone else, not from
+        // this file.
         variables
             .retain(|one| one.value.is_some() || !gone.iter().any(|gone| gone.name == one.name));
         desk.set_variables(&environment, variables)?;
@@ -335,7 +338,7 @@ async fn update(ctx: Ctx, params: EnvironmentId) -> Result<EnvFileUpdated, ApiEr
     Ok(EnvFileUpdated { id, changes: count })
 }
 
-/// Thôi theo dõi. Giá trị đã nhập vẫn còn.
+/// Stops following. Imported values stay.
 async fn forget(ctx: Ctx, params: EnvironmentId) -> Result<(), ApiError> {
     drop_saved(&ctx, &params.environment)?;
     watch(&ctx.app, ctx.space()?);
@@ -343,11 +346,11 @@ async fn forget(ctx: Ctx, params: EnvironmentId) -> Result<(), ApiError> {
     Ok(())
 }
 
-/// Nghe mọi file `.env` của workspace này. Không nghe được thì người dùng vẫn thấy file đã đổi khi
-/// quay lại cửa sổ, vì lúc đó giao diện hỏi lại.
+/// Watches every `.env` file of this workspace. If watching fails the user still sees the change on
+/// returning to the window, since the UI asks again.
 pub(crate) fn watch(app: &App, space: &Arc<Space>) {
     let files = app.db().env_files(&space.id).unwrap_or_default();
-    // Hệ điều hành báo bằng đường dẫn thật, không qua symlink.
+    // The OS reports real paths, not through symlinks.
     let real = |file: EnvFile| {
         let path = PathBuf::from(file.path);
         let dir = fs::canonicalize(path.parent()?).ok()?;

@@ -1,4 +1,4 @@
-//! Đọc định nghĩa từ file trong máy và biên dịch chúng.
+//! Reads definitions from local files and compiles them.
 
 use std::{
     fs,
@@ -13,9 +13,9 @@ use s1post_store::GrpcDefinition;
 use super::source::{Loaded, MOST_FILES, is_link, is_set};
 use crate::space::lock;
 
-/// Những gì đã đọc, kèm giờ sửa và cỡ lúc đọc.
+/// What was read, with modification time and size at read.
 pub(super) type Stamps = Vec<(PathBuf, Option<(SystemTime, u64)>)>;
-/// Đọc file định nghĩa và nhớ lúc đọc chúng ra sao.
+/// Reads definition files and remembers their state.
 pub(super) struct Disk {
     pub(super) root: PathBuf,
     pub(super) seen: Mutex<Stamps>,
@@ -36,7 +36,7 @@ impl Disk {
 
 impl Sources for Disk {
     fn read(&self, path: &str) -> Option<Vec<u8>> {
-        // Định nghĩa đến từ collection của người khác được, nên không đọc file loại khác.
+        // Definitions may come from someone else's collection, so no other file type is read.
         if !path.ends_with(".proto") && !is_set(path) {
             return None;
         }
@@ -55,13 +55,13 @@ pub(super) fn unchanged(stamps: &Stamps) -> bool {
     })
 }
 
-/// Thư mục được chọn hay nằm cả trong một dự án; `.proto` của công cụ và thư viện ở đó không phải
-/// định nghĩa của người dùng.
+/// A chosen directory often holds a whole project; the `.proto` files of tools and libraries there
+/// are not the user's definitions.
 pub(super) fn is_ignored(name: &str) -> bool {
     name.starts_with('.') || name == "node_modules"
 }
 
-/// Mở thư mục thành các file `.proto` bên trong.
+/// Expands directories into the `.proto` files inside.
 pub(super) fn expand(disk: &Disk, files: &[String], problems: &mut Vec<Problem>) -> Vec<String> {
     let mut found = vec![];
     for file in files.iter().filter(|file| !is_link(file)) {
@@ -105,7 +105,7 @@ pub(super) fn expand(disk: &Disk, files: &[String], problems: &mut Vec<Problem>)
     found
 }
 
-/// Ghép các `FileDescriptorSet`: nối byte lại là gộp danh sách file.
+/// Merges `FileDescriptorSet`s: concatenating bytes merges the file lists.
 pub(super) fn compile(disk: &Disk, definition: &GrpcDefinition, linked: &[u8]) -> Loaded {
     let mut problems = vec![];
     let files = expand(disk, &definition.files, &mut problems);

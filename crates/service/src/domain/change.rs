@@ -1,5 +1,5 @@
-//! Lịch sử thay đổi của một phần tử, một collection hay cả workspace: từ các bản app tự giữ trên
-//! máy, và từ Git khi workspace nằm trong repo.
+//! Change history of an item, a collection or the whole workspace: from the versions the app keeps
+//! locally, and from Git when the workspace is in a repository.
 
 pub(crate) mod record;
 mod restore;
@@ -31,7 +31,7 @@ pub(crate) fn routes() -> Vec<Route> {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 enum HistoryAction {
-    /// Bản có sẵn từ trước lần thay đổi đầu tiên mà app thấy.
+    /// The version that existed before the first change the app saw.
     Baseline,
     Created,
     Edited,
@@ -64,27 +64,27 @@ struct VersionItem {
     name: String,
     kind: Option<Kind>,
     action: HistoryAction,
-    /// Khác gì so với bản ngay trước.
+    /// Difference from the previous version.
     parts: Vec<PartChange>,
 }
 
-/// Một lần lưu của app, hoặc một commit.
+/// One save by the app, or one commit.
 #[derive(Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 struct VersionView {
-    /// Để mở hay đưa về bản này: `local:<số>` hoặc `git:<mã commit>`.
+    /// To open or restore this version: `local:<number>` or `git:<commit hash>`.
     reference: String,
-    /// Mili giây từ 1970.
+    /// Unix milliseconds.
     #[ts(type = "number")]
     at: i64,
-    /// Người commit. `null` là thay đổi trên máy này.
+    /// The committer. `null` for changes made on this machine.
     author: Option<String>,
-    /// Lời nhắn của commit.
+    /// The commit message.
     title: Option<String>,
     items: Vec<VersionItem>,
 }
 
-/// Số bản nhiều nhất đem hiện ra cùng lúc.
+/// Most versions shown at once.
 const MOST: usize = 200;
 
 #[derive(Deserialize, TS)]
@@ -92,7 +92,7 @@ struct ItemHistory {
     id: String,
 }
 
-/// Lịch sử của một phần tử; với collection và folder là của mọi thứ bên trong. Mới nhất đứng đầu.
+/// History of one item; for a collection or folder, of everything inside. Newest first.
 async fn list(ctx: Ctx, params: ItemHistory) -> Result<Vec<VersionView>, ApiError> {
     ctx.blocking(move |ctx| {
         let history = History::read(ctx)?;
@@ -104,7 +104,7 @@ async fn list(ctx: Ctx, params: ItemHistory) -> Result<Vec<VersionView>, ApiErro
     .await
 }
 
-/// Dòng thời gian của cả workspace, mới nhất đứng đầu.
+/// Timeline of the whole workspace, newest first.
 async fn activity(ctx: Ctx, _: Nothing) -> Result<Vec<VersionView>, ApiError> {
     ctx.blocking(|ctx| {
         let history = History::read(ctx)?;
@@ -121,19 +121,19 @@ async fn activity(ctx: Ctx, _: Nothing) -> Result<Vec<VersionView>, ApiError> {
 struct ShowVersion {
     item: String,
     reference: String,
-    /// Hiện cả giá trị bí mật gõ thẳng vào request.
+    /// Also shows secrets typed directly into the request.
     reveal: bool,
 }
 
-/// Một bản của phần tử, cạnh bản ngay trước nó và bản đang có.
+/// One version of an item, next to the previous one and the current one.
 #[derive(Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 struct ShownVersion {
-    /// Dạng YAML. `null` khi lúc đó chưa có, hoặc đã bị xóa.
+    /// As YAML. `null` when it did not exist then, or was deleted.
     before: Option<String>,
     after: Option<String>,
     current: Option<String>,
-    /// Khác gì giữa bản này và bản đang có.
+    /// Difference between this version and the current one.
     since: Vec<PartChange>,
     hidden: bool,
 }

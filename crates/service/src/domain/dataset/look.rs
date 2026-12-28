@@ -1,4 +1,4 @@
-//! Xem trước file, chép vào workspace, và tình trạng từng nguồn của một dataset.
+//! File preview, copying into the workspace, and the state of each source of a dataset.
 
 use std::{
     fs,
@@ -24,7 +24,7 @@ use crate::{
     route::{Nothing, Route},
 };
 
-/// Nguồn chưa nạp mà nhỏ hơn thế thì nạp luôn lúc hỏi tình trạng.
+/// An unloaded source smaller than this is loaded when its state is asked.
 const SMALL: u64 = 2 * 1024 * 1024;
 const TRUSTED: &str = "datasets.trusted";
 
@@ -41,7 +41,7 @@ pub(super) fn routes() -> Vec<Route> {
     ]
 }
 
-/// File ngoài workspace mà người dùng máy này đã cho dataset đọc.
+/// A file outside the workspace that this machine's user let a dataset read.
 #[derive(Clone)]
 pub(crate) struct Trusted {
     everything: bool,
@@ -73,7 +73,7 @@ impl Ctx {
 #[derive(Deserialize, TS)]
 #[ts(optional_fields)]
 struct LookAtFile {
-    /// Tuyệt đối, hoặc tính từ thư mục workspace.
+    /// Absolute, or relative to the workspace directory.
     path: String,
     options: Option<ReadOptions>,
 }
@@ -95,17 +95,17 @@ async fn look(ctx: Ctx, params: LookAtFile) -> Result<Look, ApiError> {
 #[ts(optional_fields)]
 struct TakeDataFile {
     path: String,
-    /// Tên file trong workspace, mặc định là tên đang có.
+    /// File name in the workspace, the current one by default.
     name: Option<String>,
 }
 
 #[derive(Serialize, TS)]
 struct DatasetTaken {
-    /// Đường dẫn để ghi vào dataset.
+    /// The path to write into the dataset.
     path: String,
 }
 
-/// Chép file vào workspace. File cùng tên mà khác nội dung thì bản mới thêm số ở cuối.
+/// Copies a file into the workspace. A same-named file with other content gets a number appended.
 async fn take(ctx: Ctx, params: TakeDataFile) -> Result<DatasetTaken, ApiError> {
     let root = ctx.space()?.root.clone();
     tokio::task::spawn_blocking(move || {
@@ -128,16 +128,17 @@ async fn take(ctx: Ctx, params: TakeDataFile) -> Result<DatasetTaken, ApiError> 
 
 #[derive(Deserialize, TS)]
 struct UploadDataFile {
-    /// Cùng ID cho mọi mẩu của một file.
+    /// The same ID for every piece of one file.
     id: String,
     name: String,
     #[ts(type = "number")]
     offset: u64,
-    /// Nội dung mẩu này, dạng base64.
+    /// The content of this piece, as base64.
     data: String,
 }
 
-/// File thả vào cửa sổ không có đường dẫn, nên giao diện gửi nội dung sang để đọc từ bản tạm.
+/// A file dropped on the window has no path, so the UI sends its content to be read from a
+/// temporary copy.
 async fn upload(ctx: Ctx, params: UploadDataFile) -> Result<DatasetTaken, ApiError> {
     let folder = ctx.app.datasets().dropped().join(safe_name(&params.id));
     let bytes = base64::engine::general_purpose::STANDARD
@@ -191,7 +192,7 @@ enum SourceStatus {
     NotLoaded,
     Missing,
     Broken,
-    /// File ngoài workspace mà máy này chưa cho đọc.
+    /// A file outside the workspace that this machine has not allowed reading.
     Untrusted,
 }
 
@@ -202,17 +203,17 @@ struct SourceShape {
     status: SourceStatus,
     message: Option<String>,
     columns: Vec<Column>,
-    /// `null` khi chưa nạp.
+    /// `null` when not loaded.
     rows: Option<u32>,
-    /// Số dòng lệch ô.
+    /// Rows with a mismatched cell count.
     ragged: u32,
     #[ts(type = "number")]
     size: u64,
-    /// File nằm trong workspace, nên máy khác cũng có.
+    /// The file is inside the workspace, so other machines have it too.
     inside: bool,
-    /// Đường dẫn đầy đủ trên máy này.
+    /// Full path on this machine.
     file: String,
-    /// Lúc nạp, tính bằng mili giây từ 1970.
+    /// When loaded, in Unix milliseconds.
     loaded_at: Option<f64>,
 }
 
@@ -311,12 +312,12 @@ async fn shape(ctx: Ctx, params: ReadDatasetShape) -> Result<DatasetShape, ApiEr
 #[derive(Serialize, TS)]
 struct DatasetBroken {
     id: String,
-    /// Vì sao nguồn đầu tiên bị hỏng không đọc được.
+    /// Why the first broken source cannot be read.
     message: String,
 }
 
-/// Dataset có nguồn mất file hay chưa được đọc. Chỉ ngó file chứ không đọc, nên thanh bên hỏi được
-/// cho mọi dataset.
+/// Datasets with a source whose file is missing or unread. Only looks at files without reading
+/// them, so the sidebar can ask about every dataset.
 async fn broken(ctx: Ctx, _: Nothing) -> Result<Vec<DatasetBroken>, ApiError> {
     let datasets = ctx
         .files(|files| {
@@ -363,7 +364,7 @@ struct LoadDatasetSource {
     id: String,
     doc: Option<DatasetDoc>,
     source: String,
-    /// Đọc lại file dù đã có bản đệm.
+    /// Reads the file again even with a cache.
     fresh: Option<bool>,
     job: String,
 }
@@ -418,11 +419,11 @@ struct DatasetSampled {
     id: String,
 }
 
-/// Dataset mẫu 100 khách, để thử ngay mà chưa cần file nào.
+/// A sample dataset of 100 customers, to try without any file.
 async fn sample(ctx: Ctx, _: Nothing) -> Result<DatasetSampled, ApiError> {
     let root = ctx.space()?.root.clone();
     let path = keep(&root, SAMPLE_FILE, |target| {
-        // Chỉ ghi vào file mới, để một liên kết có sẵn không dẫn ra ngoài workspace.
+        // Only writes a new file, so an existing link cannot lead outside the workspace.
         match fs::File::create_new(target) {
             Ok(mut file) => file.write_all(SAMPLE_CSV.as_bytes()).map(|()| true),
             Err(error) if error.kind() != io::ErrorKind::AlreadyExists => Err(error),

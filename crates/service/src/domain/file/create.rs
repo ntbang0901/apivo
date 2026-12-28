@@ -1,4 +1,4 @@
-//! Tạo một file trống cạnh các file của workspace, như dữ liệu CSV hay `.gitignore`.
+//! Creates an empty file next to workspace files, such as CSV data or `.gitignore`.
 
 use std::{fs, io, path::Path};
 
@@ -7,7 +7,7 @@ use s1post_store::{is_portable, kind_of};
 use super::{FilePath, is_env};
 use crate::{ApiError, ctx::Ctx};
 
-/// Tạo cả những thư mục chứa nó.
+/// Creates the containing directories too.
 pub(super) async fn create(ctx: Ctx, params: FilePath) -> Result<FilePath, ApiError> {
     let root = ctx.space()?.root.clone();
     ctx.files(move |_| Ok(add(&root, &params.path))).await?
@@ -39,7 +39,8 @@ fn add(root: &Path, wanted: &str) -> Result<FilePath, ApiError> {
     };
     let full = root.join(&path);
     let dir = full.parent().ok_or_else(refused)?;
-    // Thư mục có thể là symlink trỏ ra ngoài workspace, nên xem chỗ thật trước khi tạo gì.
+    // The directory may be a symlink out of the workspace, so check the real place before creating
+    // anything.
     let known = dir.ancestors().find(|dir| dir.exists()).unwrap_or(root);
     let real = known.canonicalize().map_err(failed)?;
     if !real.starts_with(root.canonicalize().map_err(failed)?) {

@@ -1,4 +1,4 @@
-//! Nhận trình duyệt quay về sau khi đăng nhập.
+//! Receives the browser coming back after sign-in.
 
 use std::time::Duration;
 
@@ -12,11 +12,11 @@ use tokio::{
 
 use super::{Returned, page, port::Door};
 
-/// Câu trả lời dài nhất cũng chỉ vài nghìn byte, kể cả khi mang ID token.
+/// The longest answer is a few thousand bytes, even with an ID token.
 const MOST: usize = 256 * 1024;
 const SLOW: Duration = Duration::from_secs(10);
 
-/// Chạy tới khi bị bỏ. Trang đang trả lời dở thì vẫn được gửi nốt.
+/// Runs until dropped. A page being answered is still sent completely.
 pub(in crate::domain) async fn serve(
     mut door: Door,
     path: String,
@@ -43,7 +43,7 @@ async fn accept(
 }
 
 async fn talk(mut stream: TcpStream, path: String, answers: mpsc::Sender<Returned>, english: bool) {
-    // Trình duyệt hay mở sẵn kết nối rồi để không.
+    // Browsers often open connections ahead and leave them idle.
     let Ok(Some(request)) = timeout(SLOW, read(&mut stream)).await else {
         return;
     };
@@ -113,10 +113,11 @@ async fn reply(
         return ("404 Not Found", page::other(english));
     }
     let address = match method.as_str() {
-        // Implicit trả token ở phần sau dấu #, thứ trình duyệt không gửi đi. Trang này đọc nó rồi gửi lại.
+        // Implicit flow returns the token after #, which the browser does not send. This page reads
+        // it and sends it back.
         "GET" if !mentions_answer(query) => return ("200 OK", page::forward(english)),
         "GET" => target.clone(),
-        // Từ trang trên, hoặc nhà cung cấp dùng response_mode=form_post.
+        // From the page above, or a provider using response_mode=form_post.
         "POST" => format!("{own}?{body}"),
         _ => return ("405 Method Not Allowed", page::other(english)),
     };

@@ -1,4 +1,4 @@
-//! Sửa dataset bằng chữ YAML, đổi tên nguồn, và kể xem một phần đang được dùng ở đâu.
+//! Edits a dataset as YAML, renames sources and reports where a part is used.
 
 use std::fs;
 
@@ -86,7 +86,7 @@ struct RenameDatasetSource {
     name: String,
 }
 
-/// Đổi tên nguồn trong bản nháp, sửa luôn tên bảng trong các view. Chưa ghi gì.
+/// Renames a source in the draft, fixing table names in views too. Writes nothing.
 async fn rename_source(_: Ctx, params: RenameDatasetSource) -> Result<DatasetDoc, ApiError> {
     let mut doc = params.doc;
     let name = params.name.trim().to_owned();
@@ -99,15 +99,15 @@ async fn rename_source(_: Ctx, params: RenameDatasetSource) -> Result<DatasetDoc
 struct ReadDatasetUsage {
     id: String,
     doc: Option<DatasetDoc>,
-    /// ID của một nguồn hoặc một view; bỏ trống là cả dataset.
+    /// ID of a source or view; empty means the whole dataset.
     part: Option<String>,
 }
 
 #[derive(Serialize, TS)]
 struct DatasetUsage {
-    /// Tên các view đang đọc nguồn này.
+    /// Names of views reading this source.
     views: Vec<String>,
-    /// Các cách chạy đã lưu lấy dữ liệu từ đúng phần này, dạng `collection / cách chạy`.
+    /// Saved run setups taking data from this part, as `collection / setup`.
     runs: Vec<String>,
 }
 

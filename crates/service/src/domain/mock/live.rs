@@ -1,4 +1,4 @@
-//! Những mock app đang chạy.
+//! Mocks the app is running.
 
 use std::{
     collections::HashMap,
@@ -24,9 +24,9 @@ use super::{
 };
 use crate::{ApiError, AppEvent, app::WeakApp, ctx::Ctx, domain::workspace::real, event::Events};
 
-/// Gom những thay đổi tới liền nhau trong chừng này.
+/// Changes arriving within this window are batched.
 const SETTLE: Duration = Duration::from_millis(50);
-/// Code của mock phải chạy được trong chừng này nhịp `SETTLE`, bằng mức canh code chạy lâu.
+/// Mock code must run within this many `SETTLE` ticks, the watchdog for long-running code.
 const PROBLEM_CHECKS: u32 = 220;
 
 pub(super) struct Running {
@@ -37,14 +37,14 @@ pub(super) struct Running {
     mask: Arc<Hidden>,
     follow: Mutex<Option<JoinHandle<()>>>,
     written: Mutex<Option<JoinHandle<()>>>,
-    /// Môi trường đang có giá trị riêng trỏ vào cổng của lần chạy này.
+    /// The environment's local value points at this run's port.
     pointed: Mutex<Option<MockAddress>>,
-    /// Ghi `pm.state` của mock code khi nó đổi.
+    /// Stores code mock `pm.state` when it changes.
     keeper: Keeper,
     keeping: Mutex<Option<JoinHandle<()>>>,
     app: WeakApp,
     workspace: String,
-    /// Mất theo mock: chương trình khác thôi thấy nó.
+    /// Goes with the mock: other programs stop seeing it.
     _listed: Option<running::Listed>,
 }
 
@@ -59,10 +59,11 @@ impl Drop for Running {
         if let Some(state) = self.live.state()
             && let Some(app) = self.app.upgrade()
         {
-            // Không ghi được thì lần chạy sau bắt đầu từ bản ghi gần nhất.
+            // If the write fails the next run starts from the last record.
             let _ = self.keeper.close(app.db(), &state);
         }
-        // Mock tắt bằng đường nào (dừng, xóa, đóng workspace) thì cổng dự phòng cũng hết dùng được.
+        // However a mock stops (stop, delete, close workspace), its fallback port stops being
+        // usable too.
         if let Some(address) = lock(&self.pointed).take()
             && let Some(app) = self.app.upgrade()
         {
@@ -71,11 +72,11 @@ impl Drop for Running {
     }
 }
 
-/// Khóa là workspace và ID mock.
+/// Keyed by workspace and mock ID.
 #[derive(Default)]
 pub(crate) struct Mocks {
     running: Mutex<HashMap<(String, String), Arc<Running>>>,
-    /// Hai lần bấm chạy liền nhau thì chỉ mở một cổng.
+    /// Two quick Start clicks open only one port.
     starting: tokio::sync::Mutex<()>,
 }
 
@@ -89,7 +90,7 @@ impl Mocks {
         lock(&self.running).get(&key).cloned()
     }
 
-    /// Cổng mock đang chạy trong app.
+    /// Ports of mocks running in the app.
     pub fn port(&self, workspace: &str, mock: &str) -> Option<u16> {
         self.get(workspace, mock).map(|running| running.live.port())
     }
@@ -98,12 +99,12 @@ impl Mocks {
         Some(self.get(workspace, mock)?.mask.clone())
     }
 
-    /// State của mock code đang chạy trong app.
+    /// State of code mocks running in the app.
     pub fn state(&self, workspace: &str, mock: &str) -> Option<Arc<State>> {
         self.get(workspace, mock)?.live.state()
     }
 
-    /// Lời gọi chưa che của một lần chạy còn sống.
+    /// Unmasked calls of a live run.
     pub fn raw(&self, run: i64, seq: u64) -> Option<RawCall> {
         let running = lock(&self.running);
         running.values().find(|one| one.run == run)?.live.raw(seq)
@@ -114,14 +115,14 @@ impl Mocks {
         lock(&self.running).remove(&key)
     }
 
-    /// Nhớ môi trường vừa được trỏ tới cổng thật, để gỡ khi mock tắt.
+    /// Remembers environments pointed at the real port, to remove when the mock stops.
     pub fn pointed(&self, workspace: &str, mock: &str, address: MockAddress) {
         if let Some(running) = self.get(workspace, mock) {
             *lock(&running.pointed) = Some(address);
         }
     }
 
-    /// Đóng workspace thì mock của nó cũng dừng.
+    /// Closing a workspace stops its mocks.
     pub fn stop_workspace(&self, workspace: &str) {
         lock(&self.running).retain(|(one, _), _| one != workspace);
     }
@@ -156,7 +157,7 @@ pub(super) fn url(port: u16) -> String {
     format!("http://localhost:{port}")
 }
 
-/// Mock của workspace này đang chạy, kể cả ở chương trình khác.
+/// Mocks of this workspace that are running, in other programs too.
 pub(super) async fn all(ctx: &Ctx) -> Result<Vec<MockRunning>, ApiError> {
     let space = ctx.space()?;
     let own: Vec<(String, Arc<Running>)> = lock(&ctx.app.mocks().running)
@@ -191,7 +192,7 @@ pub(super) async fn all(ctx: &Ctx) -> Result<Vec<MockRunning>, ApiError> {
 #[ts(optional_fields)]
 pub(super) struct Start {
     mock: String,
-    /// Cho máy khác trong mạng gọi, chỉ cho lần chạy này.
+    /// Lets other machines on the network call, for this run only.
     lan: Option<bool>,
 }
 
@@ -202,11 +203,11 @@ pub(super) async fn start(ctx: Ctx, params: Start) -> Result<MockRunning, ApiErr
     if let Some(running) = mocks.get(&space.id, &params.mock) {
         return Ok(view(&params.mock, &running));
     }
-    // Nghe từ trước lúc đọc file, kẻo thay đổi tới trong khi đang mở cổng bị bỏ sót.
+    // Listen before reading files, so changes during port opening are not missed.
     let events = ctx.app.events();
     let lan = params.lan.unwrap_or(false);
     let token = running::new_token();
-    // Nguồn đã đổi từ lần trước thì chạy bản mới luôn.
+    // If the source changed since last time, run the new version right away.
     sync::sync(&ctx, &params.mock, None).await;
     let stop = stopper(ctx.app.downgrade(), space.id.clone(), params.mock.clone());
     let Opened {
@@ -290,14 +291,14 @@ pub(crate) struct Opened {
     pub live: Live,
     pub run: i64,
     pub name: String,
-    /// Xong khi mock đã tắt và nhật ký đã ghi hết.
+    /// Done when the mock has stopped and its log is written.
     pub written: JoinHandle<()>,
     counts: Arc<Mutex<MockCounts>>,
     mask: Arc<Hidden>,
 }
 
-/// Mở cổng cho một mock và bắt đầu ghi nhật ký. `source` là "run" khi mock chỉ sống trong một lần
-/// chạy collection, và khi đó lấy cổng nào còn trống.
+/// Opens a port for a mock and starts logging. `source` is "run" when the mock lives only for one
+/// collection run, and then any free port is used.
 pub(crate) async fn open(
     ctx: &Ctx,
     mock: &str,
@@ -364,7 +365,7 @@ fn refused(port: u16, error: &std::io::Error) -> ApiError {
     })
 }
 
-/// Chương trình khác xin dừng mock này.
+/// Another program asks to stop this mock.
 fn stopper(app: WeakApp, workspace: String, mock: String) -> impl Fn() + Send + Sync {
     move || {
         if let Some(app) = app.upgrade()
@@ -375,10 +376,10 @@ fn stopper(app: WeakApp, workspace: String, mock: String) -> impl Fn() + Send + 
     }
 }
 
-/// Đọc lại kế hoạch mỗi khi collection, biến hay mock đổi, mà không đóng cổng.
+/// Rereads the plan when the collection, variables or mock change, without closing the port.
 async fn follow(app: WeakApp, workspace: String, mock: String, mut events: Events) {
     while next_change(&mut events, &workspace).await.is_some() {
-        // Một lần lưu kéo theo vài tin, kéo Git về thì hàng trăm: gom lại rồi đọc một lần.
+        // One save sends a few events, a Git pull hundreds: batch them and read once.
         let settled = tokio::time::Instant::now() + SETTLE;
         while let Ok(Some(())) =
             tokio::time::timeout_at(settled, next_change(&mut events, &workspace)).await
@@ -407,13 +408,13 @@ async fn follow(app: WeakApp, workspace: String, mock: String, mut events: Event
                 app.emit(Some(workspace.clone()), AppEvent::MocksChanged);
                 return;
             }
-            // File đang viết dở thì giữ kế hoạch cũ.
+            // While a file is half written keep the old plan.
             Err(_) => {}
         }
     }
 }
 
-/// Code mới dựng ở việc nền, nên đợi một lúc rồi báo khi chỗ hỏng đã khác trước.
+/// New code is built in the background, so wait a bit and report when the problems have changed.
 fn tell_problem(
     app: WeakApp,
     workspace: String,
@@ -433,7 +434,7 @@ fn tell_problem(
     });
 }
 
-/// Đợi tới khi có thứ mà câu trả lời của mock phụ thuộc vào vừa đổi. `None` khi app đã đóng.
+/// Waits until something the mock's answers depend on changes. `None` when the app closed.
 async fn next_change(events: &mut Events, workspace: &str) -> Option<()> {
     loop {
         let envelope = events.next().await?;
@@ -454,7 +455,7 @@ async fn next_change(events: &mut Events, workspace: &str) -> Option<()> {
     }
 }
 
-/// Mock hoặc collection của nó không còn, nên không còn gì để trả lời.
+/// The mock or its collection is gone, so there is nothing to answer with.
 async fn is_gone(ctx: &Ctx, mock: &str) -> bool {
     let id = mock.to_owned();
     let gone = ctx.files(move |files| {
@@ -504,7 +505,7 @@ pub(super) async fn stop(ctx: Ctx, params: MockId) -> Result<(), ApiError> {
     Ok(())
 }
 
-/// Dừng những mock này nếu app đang chạy chúng, khi chúng sắp rời workspace.
+/// Stops these mocks if the app runs them, when they are about to leave the workspace.
 pub(crate) async fn stop_here(ctx: &Ctx, mocks: &[String]) -> Result<(), ApiError> {
     let space = ctx.space()?.id.clone();
     for mock in mocks {
@@ -520,7 +521,7 @@ pub(crate) async fn stop_here(ctx: &Ctx, mocks: &[String]) -> Result<(), ApiErro
 pub(super) struct Switch {
     mock: String,
     scenario: String,
-    /// Chỉ cho lần chạy này, không ghi vào file.
+    /// For this run only; not written to the file.
     faults: Option<MockFaults>,
 }
 
@@ -533,7 +534,7 @@ pub(super) async fn switch(ctx: Ctx, params: Switch) -> Result<MockRunning, ApiE
         .ok_or_else(|| {
             ApiError::refused("the mock is no longer running. Press Start and switch again")
         })?;
-    // Kịch bản có thể vừa được lưu, mock chưa kịp đọc lại.
+    // The scenario may have just been saved before the mock reread it.
     if !running.live.plan().has_scenario(&params.scenario)
         && let Ok((plan, _)) = plan::build(&ctx, &params.mock).await
     {

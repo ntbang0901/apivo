@@ -1,4 +1,4 @@
-//! Mở cổng nhận câu trả lời của trình duyệt.
+//! Opens the port receiving the browser's answer.
 
 use std::{
     collections::HashMap,
@@ -15,12 +15,12 @@ use crate::{ApiError, space::lock};
 
 const HERE: IpAddr = IpAddr::V4(std::net::Ipv4Addr::LOCALHOST);
 const HERE_V6: IpAddr = IpAddr::V6(std::net::Ipv6Addr::LOCALHOST);
-/// Cổng ngẫu nhiên trống ở IPv4 vẫn có thể bận ở IPv6.
+/// A random port free on IPv4 may still be busy on IPv6.
 const TRIES: usize = 8;
 
-/// Lần đăng nhập nào đang giữ cổng nào, tính cả các workspace khác vì cổng là của chung máy.
+/// Which sign-in holds which port, across workspaces, since ports are machine-wide.
 static HELD: LazyLock<Mutex<HashMap<u16, Arc<Notify>>>> = LazyLock::new(Mutex::default);
-/// Lần đăng nhập bị dừng nhả cổng gần như ngay.
+/// A stopped sign-in releases its port almost at once.
 const LETTING_GO: Duration = Duration::from_millis(20);
 const LET_GO_TRIES: usize = 50;
 
@@ -42,14 +42,15 @@ impl Drop for Door {
     }
 }
 
-/// `port` trống thì lấy cổng nào còn trống. Chỉ máy này nối tới được. `stop` dừng lần đăng nhập đang xin
-/// cổng: lần sau cần đúng cổng này thì dừng lần trước, vì trang đã tải lại thì không ai hủy nó nữa.
+/// Without `port`, any free one. Only this machine can connect. `stop` stops the requesting
+/// sign-in: a later one needing the same port stops the earlier, since after a reload nobody will
+/// cancel it.
 pub(in crate::domain) async fn open(
     host: &str,
     port: Option<u16>,
     stop: &Arc<Notify>,
 ) -> Result<Door, ApiError> {
-    // Trình duyệt có thể hiểu localhost là địa chỉ IPv6.
+    // The browser may resolve localhost to the IPv6 address.
     let addresses: &[IpAddr] = match host {
         "::1" => &[HERE_V6],
         "localhost" => &[HERE, HERE_V6],

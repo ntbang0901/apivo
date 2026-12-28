@@ -1,4 +1,4 @@
-//! Tìm, đặt và gỡ lối tắt `s1post` trong các thư mục chứa lệnh.
+//! Finds, installs and removes the `s1post` link in command directories.
 
 use std::{
     fs, io,
@@ -9,14 +9,14 @@ use s1post_core::APP_NAME;
 
 use crate::{ApiError, domain::workspace::real};
 
-/// Tên người dùng gõ trong terminal. App chỉ đóng vai lệnh khi được gọi bằng đúng tên này.
+/// What the user types. The app only acts as the command when called by exactly this name.
 pub(super) const NAME: &str = "s1post";
 
 pub(super) struct Shortcuts {
     pub program: PathBuf,
-    /// Những chỗ được phép đặt, chỗ nên dùng đứng trước.
+    /// Places it may be installed, preferred first.
     pub places: Vec<PathBuf>,
-    /// Những thư mục mà terminal tìm lệnh, theo thứ tự tìm.
+    /// Directories the terminal searches, in order.
     pub searched: Vec<PathBuf>,
 }
 
@@ -27,7 +27,8 @@ pub(super) enum Owner {
 }
 
 impl Shortcuts {
-    /// Lệnh mà terminal sẽ chạy. Lối tắt nằm ngoài những chỗ terminal tìm cũng tính, vì app đã đặt nó.
+    /// The command the terminal would run. A link outside searched places counts too, since the app
+    /// put it there.
     pub fn found(&self) -> Option<(PathBuf, Owner)> {
         let look = |dir: &PathBuf| {
             let path = dir.join(NAME);
@@ -41,7 +42,7 @@ impl Shortcuts {
             .or_else(|| placed.next())
     }
 
-    /// `None` khi ở đó không có gì chạy được.
+    /// `None` when nothing runnable is there.
     fn owner(&self, path: &Path) -> Option<Owner> {
         if path.exists() && real(path) == real(&self.program) {
             return Some(Owner::ThisApp);
@@ -54,7 +55,7 @@ impl Shortcuts {
         }
     }
 
-    /// Nơi sẽ đặt lệnh: ưu tiên chỗ mà terminal đang tìm sẵn và không cần mật khẩu để ghi.
+    /// Where to install: preferably a place already searched that needs no password.
     pub fn best(&self) -> PathBuf {
         let is_free = |dir: &&PathBuf| !matches!(self.owner(&dir.join(NAME)), Some(Owner::Someone));
         let mut free = self.places.iter().filter(is_free);
@@ -93,7 +94,7 @@ impl Shortcuts {
         let Some((path, owner)) = self.found() else {
             return Ok(());
         };
-        // Chính chương trình của app cũng có thể mang tên này.
+        // The app's own program may also have this name.
         if matches!(owner, Owner::Someone) || !path.is_symlink() {
             return Err(not_ours(&path));
         }
@@ -111,7 +112,7 @@ fn not_ours(path: &Path) -> ApiError {
     ))
 }
 
-/// Thay lối tắt cũ trong một bước, để ai gõ lệnh đúng lúc đó cũng không bị hụt.
+/// Replaces the old link in one step, so a command typed meanwhile does not miss it.
 #[cfg(unix)]
 pub(super) fn link(program: &Path, path: &Path) -> io::Result<()> {
     let dir = path.parent().unwrap_or(path);
@@ -139,8 +140,8 @@ fn is_writable(_: &Path) -> bool {
     false
 }
 
-/// App vừa tải về được macOS chạy từ một thư mục đổi tên sau mỗi lần mở, còn ổ đĩa cài đặt thì sẽ bị
-/// tháo ra.
+/// macOS runs a freshly downloaded app from a directory renamed on every launch, and an installer
+/// disk gets ejected.
 fn is_temporary(program: &Path) -> bool {
     program.starts_with("/Volumes") || program.iter().any(|part| part == "AppTranslocation")
 }

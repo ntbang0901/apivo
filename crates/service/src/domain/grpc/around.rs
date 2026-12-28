@@ -1,4 +1,4 @@
-//! File import đi theo file được chọn, để bản chép vào workspace biên dịch được như ở chỗ cũ.
+//! Imported files follow the chosen file, so the workspace copy compiles as it did.
 
 use std::{
     collections::{HashMap, HashSet},
@@ -16,14 +16,14 @@ use crate::ApiError;
 
 #[derive(Default)]
 pub(super) struct Around {
-    /// Những file được import mà người dùng không chọn, đặt tên như dòng `import` gọi.
+    /// Imported files the user did not choose, named as the `import` line calls them.
     pub files: Vec<(String, Vec<u8>)>,
-    /// Có dòng `import` tính từ gốc thư mục chép vào, không phải từ thư mục được chọn.
+    /// Some `import` lines are relative to the copied directory root, not the chosen directory.
     pub from_top: bool,
 }
 
-/// Tìm import quanh chỗ cũ của `picked`, và đặt lại tên cho file được chọn đích danh theo cách các
-/// file khác gọi nó, để không file nào phải nằm ở hai nơi.
+/// Finds imports around where `picked` was, and renames explicitly chosen files the way other files
+/// call them, so no file needs two places.
 pub(super) fn imports(picked: &mut [Picked]) -> Result<Around, ApiError> {
     let text = |path: &PathBuf| path.to_string_lossy().replace('\\', "/");
     let protos: Vec<String> = picked
@@ -34,7 +34,7 @@ pub(super) fn imports(picked: &mut [Picked]) -> Result<Around, ApiError> {
     if protos.is_empty() {
         return Ok(Around::default());
     }
-    // Đường dẫn ở đây đều đầy đủ, nên gốc không có tác dụng.
+    // Paths here are all absolute, so the root has no effect.
     let disk = Disk {
         root: PathBuf::new(),
         seen: Mutex::default(),
@@ -50,7 +50,8 @@ pub(super) fn imports(picked: &mut [Picked]) -> Result<Around, ApiError> {
         let Some(&name) = names.get(path.as_str()) else {
             continue;
         };
-        // Trùng tên thì tên đưa ra là cả đường dẫn, không để nó thành thư mục trong workspace.
+        // With duplicate names the full path is used, so it does not become a directory in the
+        // workspace.
         if name == path.trim_start_matches('/') {
             continue;
         }
@@ -64,7 +65,8 @@ pub(super) fn imports(picked: &mut [Picked]) -> Result<Around, ApiError> {
     }
     let here: HashSet<String> = picked.iter().map(|file| text(&file.path)).collect();
     for (name, path) in &used {
-        // Tên đi ra ngoài thư mục chép vào thì để báo thiếu, không ghi ra chỗ khác.
+        // A name leading outside the copied directory is reported missing rather than written
+        // elsewhere.
         if here.contains(path) || !matches!(clean(name), Ok(Some(_))) {
             continue;
         }

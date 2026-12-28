@@ -1,4 +1,4 @@
-//! Giao diện đọc và xóa tin của các kết nối đang mở.
+//! The UI reads and clears messages of open connections.
 
 use std::path::PathBuf;
 
@@ -12,7 +12,7 @@ use crate::{
     route::Route,
 };
 
-/// Số byte đầu của một tin được đọc khi không nói khác.
+/// Leading bytes read of a message when not said otherwise.
 const SHOWN: u64 = 1024 * 1024;
 const MOST_SHOWN: u64 = 16 * 1024 * 1024;
 
@@ -52,13 +52,13 @@ struct LogName {
 #[ts(optional_fields)]
 struct SaveLog {
     log: String,
-    /// Trống là mọi tin khớp `filter`.
+    /// Empty means every message matching `filter`.
     seq: Option<u64>,
     filter: Option<Filter>,
     path: PathBuf,
 }
 
-/// Phiên chưa nối lần nào thì chưa có kho tin.
+/// A session that never connected has no message log.
 fn found(ctx: &Ctx, name: &str) -> Result<Option<Log>, ApiError> {
     Ok(ctx.space()?.logs.get(name))
 }

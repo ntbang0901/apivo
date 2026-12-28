@@ -1,4 +1,5 @@
-//! Bảng Kiểm tra: tên và lỗi của từng dòng, gợi ý từ response, và đổi dòng thành script.
+//! The Tests table: names and errors of each row, suggestions from the response, and turning rows
+//! into a script.
 
 use s1post_store::{CheckDoc, CheckNote, ExampleDoc, check_script, describe_check};
 use serde::{Deserialize, Serialize};
@@ -7,10 +8,10 @@ use ts_rs::TS;
 
 use crate::{ApiError, ctx::Ctx, route::Route};
 
-/// Đủ sâu và đủ nhiều để chọn, mà danh sách gợi ý vẫn dùng được.
+/// Deep and long enough to choose from while the list stays usable.
 const DEEPEST: usize = 6;
 const MOST_PATHS: usize = 300;
-/// Bộ dòng tạo sẵn chỉ để người dùng bỏ bớt, nên không kê hết một body lớn.
+/// Generated rows are only for the user to prune, so a large body is not listed in full.
 const MOST_FIELDS: usize = 20;
 
 pub(crate) fn routes() -> Vec<Route> {
@@ -25,18 +26,18 @@ pub(crate) fn routes() -> Vec<Route> {
 #[derive(Deserialize, TS)]
 struct Rows {
     rows: Vec<CheckDoc>,
-    /// Ví dụ của request, cho dòng "giống ví dụ đã lưu".
+    /// The request's examples, for the "matches a saved example" row.
     examples: Vec<ExampleDoc>,
 }
 
 #[derive(Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 struct CheckLine {
-    /// Tên test mà dòng này sinh ra.
+    /// Name of the test this row produces.
     title: String,
-    /// Vì sao dòng này chưa chạy được.
+    /// Why this row cannot run yet.
     problem: Option<String>,
-    /// Bằng `TestView.row` của kết quả mà dòng này cho ra.
+    /// Equals `TestView.row` of the result this row produces.
     key: String,
 }
 
@@ -56,7 +57,7 @@ async fn describe(_: Ctx, params: Rows) -> Result<Vec<CheckLine>, ApiError> {
     Ok(params.rows.iter().map(line).collect())
 }
 
-/// Đoạn script làm cùng việc với các dòng, để người dùng sửa tiếp bằng tay.
+/// A script doing the same as the rows, for editing by hand.
 async fn script(_: Ctx, params: Rows) -> Result<String, ApiError> {
     Ok(check_script(&params.rows, &params.examples))
 }
@@ -70,11 +71,11 @@ struct ResponseId {
 #[derive(Serialize, TS)]
 struct JsonPlace {
     path: String,
-    /// `string`, `number`, `integer`, `boolean`, `object`, `array` hoặc `null`.
+    /// `string`, `number`, `integer`, `boolean`, `object`, `array` or `null`.
     kind: String,
 }
 
-/// Các đường dẫn có thật trong body JSON. Body khác JSON thì trống.
+/// Paths that exist in the JSON body. Empty for other bodies.
 async fn paths(ctx: Ctx, params: ResponseId) -> Result<Vec<JsonPlace>, ApiError> {
     let body = ctx.response(&params.id)?.body.clone();
     let Some(body) = json_of(&body) else {
@@ -102,7 +103,7 @@ fn walk(value: &Value, path: String, depth: usize, found: &mut Vec<JsonPlace>) {
                 walk(value, format!("{path}{}", step(name)), depth + 1, found);
             }
         }
-        // Các phần tử thường cùng hình dạng, nên phần tử đầu là đủ.
+        // Elements usually share a shape, so the first is enough.
         Value::Array(items) => {
             if let Some(first) = items.first() {
                 walk(first, format!("{path}[0]"), depth + 1, found);
@@ -117,14 +118,13 @@ fn walk(value: &Value, path: String, depth: usize, found: &mut Vec<JsonPlace>) {
 struct FromResponse {
     id: String,
     status: u16,
-    /// Mili giây lần gửi đó mất.
+    /// Milliseconds that send took.
     elapsed: f64,
-    /// Header `Content-Type` của response, trống khi không có.
+    /// The response `Content-Type`, empty when absent.
     content_type: String,
 }
 
-/// Một bộ dòng hợp lý để người dùng bỏ bớt: mã trạng thái, thời gian, loại nội dung và kiểu của các
-/// trường chính.
+/// A sensible set of rows to prune: status, time, content type and the types of the main fields.
 async fn from_response(ctx: Ctx, params: FromResponse) -> Result<Vec<CheckDoc>, ApiError> {
     let body = ctx.response(&params.id)?.body.clone();
     let mut rows = vec![CheckDoc::new(
@@ -133,7 +133,8 @@ async fn from_response(ctx: Ctx, params: FromResponse) -> Result<Vec<CheckDoc>, 
         "equals",
         &params.status.to_string(),
     )];
-    // Chừa rộng gấp đôi, làm tròn lên nửa giây, để mạng chậm một chút không làm hỏng test.
+    // Twice the margin, rounded up to half a second, so a slightly slow network does not fail the
+    // test.
     let limit = ((params.elapsed * 2.0 / 500.0).ceil().max(1.0) * 500.0) as u64;
     rows.push(CheckDoc::new("time", "", "less", &limit.to_string()));
     let media = params
@@ -196,7 +197,7 @@ fn kind_of(value: &Value) -> &'static str {
     }
 }
 
-/// Một bước của JSONPath, viết giống `jsonPath` của giao diện.
+/// One JSONPath step, written like the UI's `jsonPath`.
 fn step(name: &str) -> String {
     let is_word = |c: char| c.is_alphanumeric() || c == '_';
     let is_plain = name

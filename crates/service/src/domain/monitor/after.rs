@@ -1,13 +1,13 @@
-//! Việc làm sau mỗi lượt, dù lượt đó chạy được hay không.
+//! What happens after each run, whether it could run or not.
 
 use super::points::{MonitorPoint, PointOutcome};
 use crate::{ApiError, App, AppEvent, domain::trash::DAY};
 
-/// Số lượt nhiều nhất giữ cho một monitor, dù còn trong hạn: lịch mỗi phút cho hơn 100 000 lượt trong
-/// vài tháng.
+/// Most runs kept per monitor even within retention: a per-minute schedule makes over 100,000 runs
+/// in a few months.
 const MOST_POINTS: u32 = 50_000;
 
-/// Ghi lượt này, tính lại tình trạng, dọn bớt rồi báo cho mọi cửa sổ. Trả về lượt đã có ID.
+/// Records the run, recomputes status, prunes and tells every window. Returns the run with its ID.
 pub(super) fn after(
     app: &App,
     space: &str,

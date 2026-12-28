@@ -1,5 +1,5 @@
-//! Đưa dữ liệu của workspace ra file: `plan` cho xem sẽ có gì trong file, `write` ghi ra đĩa, `text`
-//! trả nội dung để sao chép. Không việc nào sửa workspace.
+//! Writes workspace data to files: `plan` shows what will be in them, `write` saves to disk, `text`
+//! returns content to copy. Nothing modifies the workspace.
 
 mod gather;
 mod save;
@@ -32,7 +32,7 @@ pub(crate) fn routes() -> Vec<Route> {
     ]
 }
 
-/// Một định dạng ghi ra được, và những gì người dùng chọn được khi ghi.
+/// A writable format and the options the user has when writing.
 #[derive(Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 struct ExportFormat {
@@ -52,15 +52,15 @@ async fn formats(_: Ctx, _: Nothing) -> Result<Vec<ExportFormat>, ApiError> {
 #[serde(rename_all = "camelCase")]
 #[ts(optional_fields)]
 struct Selection {
-    /// ID của collection, folder, request và môi trường (`globals` là biến toàn cục). Bỏ trống là cả
-    /// workspace.
+    /// IDs of collections, folders, requests and environments (`globals` is the global variables).
+    /// Empty means the whole workspace.
     items: Option<Vec<String>>,
     format: String,
     #[ts(optional, type = "Record<string, JsonValue>")]
     options: Option<Map<String, Value>>,
-    /// Ghi cả giá trị của biến bí mật.
+    /// Also writes secret variable values.
     secrets: Option<bool>,
-    /// Ghi giá trị riêng của máy này thay cho giá trị chung.
+    /// Writes this machine's local values instead of the shared ones.
     local_values: Option<bool>,
 }
 
@@ -70,11 +70,11 @@ struct ExportFile {
     size: u32,
 }
 
-/// Một thứ không đi theo file, hoặc đi theo cách khác.
+/// Something left out of the file, or written another way.
 #[derive(Serialize, TS)]
 struct ExportNote {
     item: String,
-    /// Đường đi tới phần tử, ví dụ `Cửa hàng / Đơn / Tạo đơn`.
+    /// Path to the item, such as `Cửa hàng / Đơn / Tạo đơn`.
     name: String,
     note: OmissionNote,
 }
@@ -83,23 +83,23 @@ struct ExportNote {
 #[serde(rename_all = "camelCase")]
 struct ExportPlan {
     files: Vec<ExportFile>,
-    /// Tên gợi ý cho file sẽ lưu: chính file đó, hoặc file ZIP chứa mọi file.
+    /// Suggested file name: the file itself, or a ZIP of all files.
     file_name: String,
     zip_name: String,
-    /// Luôn là một file ZIP, không ghi ra thư mục được.
+    /// Always a ZIP, never a directory.
     archive: bool,
-    /// Chỉ có một file chữ, nên sao chép được.
+    /// A single text file, so it can be copied.
     is_text: bool,
-    /// Các biến bí mật có giá trị trên máy này, theo nơi chứa chúng.
+    /// Secret variables with a value on this machine, by where they live.
     secrets: Vec<SecretsOf>,
-    /// Số biến có giá trị riêng khác giá trị chung.
+    /// Variables whose local value differs from the shared one.
     local_values: u32,
-    /// Mật khẩu và token viết thẳng, sẽ nằm trong file.
+    /// Passwords and tokens written directly, which would be in the file.
     plain: Vec<PlainSecret>,
-    /// Workspace đang chặn: còn chỗ viết thẳng thì chưa xuất.
+    /// The workspace blocks: nothing is exported while secrets are written directly.
     blocked: bool,
     omissions: Vec<ExportNote>,
-    /// Tên những phần tử còn chữ chưa lưu. File xuất lấy bản đã lưu.
+    /// Names of items with unsaved text. The export takes the saved version.
     unsaved: Vec<String>,
 }
 
@@ -130,7 +130,7 @@ async fn build(ctx: &Ctx, selection: Selection) -> Result<Built, ApiError> {
     .await
 }
 
-/// Chỉ những chỗ bộ quét cũng nhận ra mới chặn, vì chỗ khác không cất hay bỏ qua được.
+/// Only what the scanner also recognises blocks, because the rest cannot be moved or ignored.
 fn is_blocked(ctx: &Ctx, plain: &[PlainSecret]) -> Result<bool, ApiError> {
     Ok(plain.iter().any(PlainSecret::is_scanned) && scan::blocks(ctx)?)
 }
@@ -204,16 +204,16 @@ struct WriteExport {
     #[serde(flatten)]
     #[ts(flatten)]
     selection: Selection,
-    /// File sẽ ghi. Có nhiều file mà không nén thì đây là thư mục chứa chúng.
+    /// The file to write. For several uncompressed files, the directory holding them.
     path: PathBuf,
     as_zip: Option<bool>,
-    /// Người dùng đã đồng ý thay những file đang có.
+    /// The user agreed to replace existing files.
     overwrite: Option<bool>,
 }
 
 #[derive(Serialize, TS)]
 struct Written {
-    /// Những file đang có sẽ bị thay. Khác rỗng thì chưa ghi gì.
+    /// Existing files that would be replaced. Nothing is written while non-empty.
     clashes: Vec<String>,
 }
 

@@ -1,4 +1,5 @@
-//! Script đọc cookie của máy khác máy request gửi tới thì hỏi người dùng, như khi script đòi đọc két.
+//! A script reading cookies of a host other than the request's asks the user, as when it wants the
+//! vault.
 
 use std::{
     collections::BTreeSet,
@@ -31,7 +32,7 @@ pub(super) fn routes() -> Vec<Route> {
     ]
 }
 
-/// Một máy mà script của một nơi được đọc cookie không cần hỏi.
+/// A host whose cookies one place's scripts may read without asking.
 #[derive(Serialize, TS)]
 struct CookieGrantView {
     owner: String,
@@ -70,16 +71,16 @@ async fn revoke(ctx: Ctx, params: RevokeCookies) -> Result<(), ApiError> {
 pub(crate) struct RunCookieGate {
     ctx: Ctx,
     owner: Owner,
-    /// Mọi script của nơi này, để "luôn cho phép" là cho phép đúng những gì đang có.
+    /// All scripts of this place, so "always allow" allows exactly what exists.
     scripts: Vec<String>,
     replies: Replies,
 }
 
-/// Những gì người dùng đã trả lời về cookie trong lần gửi hay lần chạy này, nằm trong [`Replies`].
+/// What the user answered about cookies in this send or run, kept in [`Replies`].
 #[derive(Clone, Default)]
 pub(crate) struct CookieReplies {
     said: Arc<Mutex<Said>>,
-    /// Giữ suốt lúc hỏi, để nhiều nơi cùng cần thì chỉ hiện một câu.
+    /// Held while asking, so several places needing it show one question.
     asking: Arc<tokio::sync::Mutex<()>>,
 }
 
@@ -89,7 +90,7 @@ struct Said {
     denied: BTreeSet<Permit>,
 }
 
-/// Nơi nào, script nào, máy nào.
+/// Which place, script and host.
 type Permit = (String, Arc<str>, String);
 
 impl RunCookieGate {
@@ -142,7 +143,7 @@ impl CookieGate for RunCookieGate {
             return false;
         };
         let db = self.ctx.db();
-        // Không đọc được thì coi như chưa cho phép, và câu hỏi sẽ hiện ra.
+        // Unreadable counts as not allowed, and the question appears.
         db.allows_cookies(&space.id, &self.owner.id, host, &asker.source)
             .unwrap_or(false)
     }
@@ -180,7 +181,7 @@ impl CookieGate for RunCookieGate {
             changed,
         };
         let answer = ask(&self.ctx, &self.replies, about).await;
-        // Không ghi được quyền thì không cho đọc, để lần sau còn hỏi lại.
+        // If the permission cannot be saved, deny, so it is asked again.
         self.decide(asker, host, answer).unwrap_or(false)
     }
 }
@@ -191,7 +192,7 @@ impl fmt::Debug for RunCookieGate {
     }
 }
 
-/// Người dùng vừa sửa script ngay trong app thì bản mới được như bản cũ, giống quyền dùng két.
+/// A script the user just edited in the app keeps the old one's permission, as with the vault.
 pub(crate) fn follow_edit(
     ctx: &Ctx,
     owner: &str,

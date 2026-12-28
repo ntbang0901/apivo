@@ -1,4 +1,4 @@
-//! Commit đúng những gì người dùng chọn.
+//! Commits exactly what the user selected.
 
 use s1post_git::Limit;
 use serde::{Deserialize, Serialize};
@@ -32,9 +32,9 @@ struct CommitChanges {
 #[derive(Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 struct Committed {
-    /// Mã commit rút gọn.
+    /// Short commit hash.
     id: String,
-    /// Số mục đã vào commit, kể cả những mục phải đi cùng mục được chọn.
+    /// Entries committed, including those that had to go along.
     items: u32,
 }
 
@@ -72,16 +72,16 @@ async fn commit(ctx: Ctx, params: CommitChanges) -> Result<Committed, ApiError> 
     .await
 }
 
-/// Một file sẽ vào commit.
+/// A file going into the commit.
 pub(crate) struct Committing {
-    /// ID phần tử, `None` với file không phải phần tử.
+    /// Item ID, `None` for a file that is not an item.
     pub item: Option<String>,
     pub name: String,
-    /// Tính từ thư mục workspace.
+    /// Relative to the workspace directory.
     pub path: String,
 }
 
-/// Những file có nội dung mới sẽ vào commit khi chọn `keys`, kể cả những mục phải đi cùng.
+/// Files whose new content a commit of `keys` would take, including those that must go along.
 pub(crate) async fn committing(ctx: &Ctx, keys: Vec<String>) -> Result<Vec<Committing>, ApiError> {
     with_repo(ctx, move |ctx, repo| {
         let (mut found, rest) = split(ctx, &repo, &keys)?;
@@ -100,7 +100,7 @@ pub(crate) async fn committing(ctx: &Ctx, keys: Vec<String>) -> Result<Vec<Commi
     .await
 }
 
-/// Những thay đổi được chọn, và những thay đổi còn lại.
+/// The selected changes and the rest.
 pub(super) fn split(
     ctx: &Ctx,
     repo: &Repo,
@@ -127,7 +127,7 @@ struct GitIdentity {
     email: String,
 }
 
-/// Tên và email git đang ghi vào commit ở repo này, trống khi chưa đặt.
+/// Name and email git records in this repository, empty when unset.
 async fn author(ctx: Ctx, _: Nothing) -> Result<GitIdentity, ApiError> {
     with_repo(&ctx, |_, repo| {
         let setting = |name| repo.git.setting(name).unwrap_or_default();
@@ -139,7 +139,7 @@ async fn author(ctx: Ctx, _: Nothing) -> Result<GitIdentity, ApiError> {
     .await
 }
 
-/// Tên và email ghi vào commit, đặt cho riêng repo này.
+/// Name and email for commits, set for this repository only.
 async fn identity(ctx: Ctx, params: GitIdentity) -> Result<(), ApiError> {
     let (name, email) = (
         params.name.trim().to_owned(),

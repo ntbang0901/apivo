@@ -1,7 +1,7 @@
-//! Git của workspace: xem đã đổi gì theo từng request, commit đúng phần của workspace, lấy và đẩy,
-//! giải quyết xung đột theo từng trường.
+//! The workspace's Git: see changes per request, commit only the workspace's part, pull and push,
+//! resolve conflicts field by field.
 //!
-//! Không bao giờ tự push, pull hay đổi nhánh: mỗi việc đó là một lời gọi riêng do người dùng bấm.
+//! Never pushes, pulls or switches branches on its own: each is a separate call the user clicks.
 
 mod branches;
 mod changes;
@@ -40,17 +40,17 @@ pub(crate) fn routes() -> Vec<Route> {
     routes
 }
 
-/// Repo chứa workspace đang mở.
+/// The repository holding the open workspace.
 struct Repo {
     git: Git,
-    /// Thư mục của workspace.
+    /// The workspace directory.
     root: PathBuf,
-    /// Đường dẫn từ gốc repo tới workspace, trống hoặc kết thúc bằng `/`.
+    /// Path from the repository root to the workspace, empty or ending in `/`.
     prefix: String,
 }
 
 impl Repo {
-    /// `None` khi workspace không nằm trong repo nào.
+    /// `None` when the workspace is in no repository.
     fn find(root: &Path, config: Option<PathBuf>) -> Result<Option<Self>, GitError> {
         if Git::repo_of(root).is_none() {
             return Ok(None);
@@ -70,13 +70,13 @@ impl Repo {
         })
     }
 
-    /// Đường dẫn trong workspace của một đường dẫn tính từ gốc repo, `None` khi nó nằm ngoài.
+    /// The workspace path of a repository path, `None` when outside.
     fn inside<'a>(&self, path: &'a str) -> Option<&'a str> {
         path.strip_prefix(&self.prefix)
     }
 }
 
-/// Đường dẫn mà app ghi ra, tính từ gốc workspace.
+/// A path the app writes, relative to the workspace.
 fn is_own(path: &str) -> bool {
     let is_under = |own: &&str| {
         let rest = path.strip_prefix(*own);
@@ -90,7 +90,7 @@ fn is_own(path: &str) -> bool {
             .any(is_under)
 }
 
-/// Tên file chưa ai dùng, đứng cạnh `path`.
+/// An unused file name next to `path`.
 fn free_path(root: &Path, path: &str) -> String {
     let (stem, end) = path.rsplit_once('.').unwrap_or((path, "yaml"));
     (2..)
@@ -99,7 +99,7 @@ fn free_path(root: &Path, path: &str) -> String {
         .unwrap_or_else(|| path.to_owned())
 }
 
-/// Chạy một việc với repo ở luồng riêng, vì git có thể chậm.
+/// Does repository work on a separate thread, since git can be slow.
 async fn with_repo<T: Send + 'static>(
     ctx: &Ctx,
     work: impl FnOnce(&Ctx, Repo) -> Result<T, ApiError> + Send + 'static,
@@ -110,9 +110,9 @@ async fn with_repo<T: Send + 'static>(
 #[derive(Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 enum GitState {
-    /// Máy chưa cài git.
+    /// Git is not installed.
     Missing,
-    /// Workspace chưa nằm trong repo nào.
+    /// The workspace is in no repository.
     None,
     Ready,
 }
@@ -148,19 +148,19 @@ struct RemoteView {
 #[serde(rename_all = "camelCase")]
 struct GitStatus {
     state: GitState,
-    /// `null` khi đang đứng ở một commit, không ở nhánh nào.
+    /// `null` when on a commit rather than a branch.
     branch: Option<String>,
-    /// Commit đang đứng, rút gọn. `null` khi repo chưa có commit.
+    /// Current commit, short. `null` when there is none.
     head: Option<String>,
     upstream: Option<String>,
     ahead: u32,
     behind: u32,
-    /// Ghép hay rebase đang dở.
+    /// A merge or rebase in progress.
     operation: Option<GitOperation>,
     changes: Vec<FileChange>,
-    /// Số file đang đổi ở ngoài thư mục workspace. Không bao giờ nằm trong commit của app.
+    /// Changed files outside the workspace directory. Never part of the app's commits.
     outside: u32,
-    /// Trong số đó, những file đã được stage sẵn.
+    /// Those among them already staged.
     staged_outside: u32,
     conflicts_outside: u32,
     remotes: Vec<RemoteView>,

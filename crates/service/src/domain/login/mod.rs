@@ -1,4 +1,4 @@
-//! Lấy token khi có người ngồi trước máy: đăng nhập trên trình duyệt, bằng mã thiết bị, hay chỉ bấm nút.
+//! Gets tokens with someone at the machine: browser sign-in, device code, or just a button.
 
 mod browser;
 mod device;
@@ -40,7 +40,7 @@ pub(crate) fn routes() -> Vec<Route> {
     ]
 }
 
-/// Các lần đăng nhập đang chờ của một workspace.
+/// Pending sign-ins of one workspace.
 #[derive(Default)]
 pub(crate) struct Logins(Mutex<HashMap<String, Waiting>>);
 
@@ -50,26 +50,26 @@ struct Waiting {
     answers: mpsc::Sender<Returned>,
 }
 
-/// Địa chỉ trình duyệt được đưa về, từ cổng app đang nghe hoặc do người dùng dán.
+/// The address the browser was sent to, from the listening port or pasted by the user.
 pub(in crate::domain) struct Returned {
     pub address: String,
-    /// Nhận kết quả để trả lời nơi gửi tới.
+    /// Takes the outcome to answer the sender.
     pub reply: oneshot::Sender<Result<(), Refusal>>,
 }
 
-/// Vì sao không dùng được câu trả lời.
+/// Why the answer cannot be used.
 pub(in crate::domain) struct Refusal {
     pub reason: String,
-    /// Câu trả lời không thuộc về lần đăng nhập này nên app vẫn chờ tiếp.
+    /// The answer is not for this sign-in, so the app keeps waiting.
     pub still_waiting: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub enum LoginState {
-    /// Chờ người dùng làm bước trong `step`.
+    /// Waits for the user to do what `step` says.
     Waiting,
-    /// Đang đổi mã lấy token.
+    /// Exchanging the code for a token.
     Exchanging,
     Done,
     Failed,
@@ -79,19 +79,19 @@ pub enum LoginState {
 #[derive(Clone, Debug, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct LoginView {
-    /// Tên do giao diện đặt.
+    /// A name the UI gives.
     pub id: String,
     pub state: LoginState,
     pub step: Option<LoginStep>,
-    /// Lúc app thôi chờ, mili giây từ 1970.
+    /// When the app stops waiting, Unix milliseconds.
     pub until: Option<i64>,
-    /// Có câu trả lời bị từ chối nhưng app vẫn chờ.
+    /// An answer was rejected but the app is still waiting.
     pub notice: Option<String>,
     pub error: Option<String>,
     pub token: Option<TokenView>,
 }
 
-/// Việc người dùng phải làm.
+/// What the user has to do.
 #[derive(Clone, Debug, Serialize, TS)]
 #[serde(
     tag = "type",
@@ -100,17 +100,18 @@ pub struct LoginView {
 )]
 pub enum LoginStep {
     Browser {
-        /// Trang đăng nhập phải mở.
+        /// The sign-in page to open.
         url: String,
-        /// Nơi trình duyệt quay về.
+        /// Where the browser returns.
         callback: String,
-        /// App tự nhận được câu trả lời. Không thì phải bắt ở cửa sổ đăng nhập, hoặc dán tay.
+        /// The app receives the answer itself. Otherwise catch it in the sign-in window or paste
+        /// it.
         listens: bool,
     },
     Device {
         code: String,
         page: String,
-        /// Trang đã điền sẵn mã.
+        /// The page with the code filled in.
         filled_page: Option<String>,
     },
 }
@@ -132,26 +133,26 @@ impl LoginView {
 #[derive(Deserialize, TS)]
 #[ts(optional_fields)]
 struct BeginLogin {
-    /// Tên do giao diện đặt, để theo dõi và hủy.
+    /// A name the UI gives, to follow and cancel.
     login: String,
-    /// Request cần token. Chỉ phần xác thực, chỗ đứng và môi trường của nó được dùng.
+    /// The request needing the token. Only its auth, location and environment are used.
     request: Compose,
-    /// Ngôn ngữ của trang hiện trên trình duyệt sau khi đăng nhập.
+    /// Language of the page shown in the browser after sign-in.
     language: Option<String>,
 }
 
-/// Một lần lấy token đang diễn ra.
+/// One token fetch in progress.
 #[derive(Clone)]
 struct Attempt {
     ctx: Ctx,
     id: String,
-    /// Token sắp có là của ai.
+    /// Whose token it will be.
     info: TokenInfo,
     prepared: Arc<Prepared>,
     english: bool,
 }
 
-/// Kiểu không cần người đăng nhập thì có token ngay. Kiểu còn lại trả về việc phải làm, rồi báo tiếp qua
+/// Types needing no sign-in give the token at once. Others return what to do, then report through
 /// [`AppEvent::LoginChanged`].
 async fn begin(ctx: Ctx, params: BeginLogin) -> Result<LoginView, ApiError> {
     let space = ctx.space()?.clone();
@@ -222,7 +223,7 @@ fn refused(error: TokenError) -> ApiError {
 }
 
 impl Attempt {
-    /// Cất token rồi trả về bước cuối.
+    /// Stores the token and returns the final step.
     fn done(&self, token: &Token) -> Result<LoginView, ApiError> {
         let space = &self.ctx.space()?.id;
         let token = add(&self.ctx.app, space, &self.info, token)?;
@@ -249,7 +250,7 @@ impl Attempt {
         }
     }
 
-    /// Báo kết quả cuối cùng.
+    /// Reports the final outcome.
     fn finish(&self, last: LoginView) {
         self.forget();
         self.tell(last);
@@ -259,11 +260,11 @@ impl Attempt {
 #[derive(Deserialize, TS)]
 struct LoginAnswer {
     login: String,
-    /// Cả địa chỉ trên thanh trình duyệt sau khi đăng nhập xong.
+    /// The whole browser address after signing in.
     address: String,
 }
 
-/// Địa chỉ người dùng dán, hoặc cửa sổ đăng nhập bắt được.
+/// The address the user pasted, or the sign-in window caught.
 async fn answer(ctx: Ctx, params: LoginAnswer) -> Result<(), ApiError> {
     let gone = || ApiError::not_found("this sign-in has ended. Get the token again");
     let waiting = lock(&ctx.space()?.logins.0).get(&params.login).cloned();
@@ -283,7 +284,7 @@ struct LoginOf {
     login: String,
 }
 
-/// `false` khi lần đăng nhập đó đã xong từ trước.
+/// `false` when that sign-in had already finished.
 async fn cancel(ctx: Ctx, params: LoginOf) -> Result<bool, ApiError> {
     let waiting = lock(&ctx.space()?.logins.0).remove(&params.login);
     Ok(waiting

@@ -1,4 +1,4 @@
-//! Lịch sử nằm lâu trên đĩa nên không giữ token và mật khẩu ở dạng đọc được.
+//! History stays on disk for long, so it keeps no readable tokens or passwords.
 
 mod auth;
 mod typed;
@@ -23,8 +23,8 @@ use typed::{Writing, hide_typed, typed_secrets};
 #[derive(Clone)]
 pub(crate) struct Hider {
     known: Redactor,
-    /// Biết thêm cả mật khẩu gõ thẳng mà ngắn hay là một từ thông thường. Không dùng cho tên và
-    /// tên miền, vì che nhầm ở đó thì không nhận ra lần gửi nào nữa.
+    /// Also learns typed passwords that are short or ordinary words. Not used for names and hosts,
+    /// where over-masking would make sends unrecognisable.
     strict: Redactor,
 }
 
@@ -33,7 +33,7 @@ impl Hider {
         Self::build(auths(plan), [doc], known)
     }
 
-    /// Cho cả một collection, khi không biết trước request nào sẽ chạy.
+    /// For a whole collection, when the request to run is not known in advance.
     pub fn whole<'a>(
         collection: &Collection,
         docs: impl IntoIterator<Item = &'a RequestDoc>,
@@ -59,7 +59,7 @@ impl Hider {
         Self { known, strict }
     }
 
-    /// Biết thêm bí mật trong lúc chạy, ví dụ token vừa đăng nhập được.
+    /// Learns secrets during the run, such as a token just obtained.
     pub fn learn(&mut self, learn: impl Fn(&mut Redactor)) {
         learn(&mut self.known);
         learn(&mut self.strict);
@@ -69,7 +69,7 @@ impl Hider {
         &self.known
     }
 
-    /// Body của response, trước khi ghi xuống đĩa. Không phải chữ mà có bí mật bên trong thì bỏ hẳn.
+    /// The response body before it goes to disk. Non-text containing a secret is dropped entirely.
     pub fn response_body(&self, body: &[u8]) -> Option<Vec<u8>> {
         match std::str::from_utf8(body) {
             Ok(text) => Some(self.strict.body(text).into_bytes()),
@@ -82,7 +82,7 @@ impl Hider {
         values.iter().map(hide).collect()
     }
 
-    /// Một ô tên `name`: tên như `password` thì che cả giá trị.
+    /// A field called `name`: a name like `password` masks the whole value.
     pub fn field(&self, name: &str, value: &str) -> String {
         self.strict.field(name, value)
     }
@@ -95,7 +95,7 @@ impl Hider {
         self.strict.text(text).into_owned()
     }
 
-    /// Body của một response.
+    /// A response body.
     pub fn body(&self, text: &str) -> String {
         self.typed(text)
     }
@@ -133,10 +133,12 @@ impl Hider {
 
     pub fn header(&self, name: &str, value: &str) -> String {
         if name.eq_ignore_ascii_case("set-cookie") {
-            // Tên và thuộc tính của cookie giúp hiểu server đã làm gì, chỉ giá trị mới là bí mật.
+            // Cookie names and attributes help understand what the server did; only the value is
+            // secret.
             let (pair, rest) = value.split_at(value.find(';').unwrap_or(value.len()));
             let name = pair.split_once('=').map_or("", |(name, _)| name);
-            // Che riêng từng phần: tên như `session` làm cả `****;` bị coi là giá trị, mất dấu `;`.
+            // Mask each part separately: a name like `session` would make all of `****;` the value
+            // and lose the `;`.
             return format!("{}={MASK}{}", self.text(name), self.text(rest));
         }
         let credentials = value.split_once(' ').map_or(value, |(_, rest)| rest);
@@ -199,14 +201,14 @@ impl Hider {
         hop.body.masked = None;
         if let Some(response) = &mut hop.response {
             response.headers = self.pairs(&response.headers);
-            // Body của response đã được lưu riêng.
+            // The response body is stored separately.
             response.body.text = None;
             response.body.masked = None;
         }
         hop
     }
 
-    /// Request ở dạng JSON, chỉ còn những chữ đọc được mà không lộ gì.
+    /// The request as JSON, keeping only text that leaks nothing.
     pub fn request(&self, doc: &RequestDoc) -> Result<Value, ApiError> {
         let mut doc = doc.clone();
         doc.url = self.url(&doc.url);
@@ -259,8 +261,8 @@ impl Hider {
         }
     }
 
-    /// Che ở mọi chỗ còn lại: mô tả, khóa lạ. Không đụng tới tên khóa và kiểu, để còn đọc lại được.
-    /// Script đã che riêng, vì che theo tên thì hỏng cả câu lệnh.
+    /// Mask everywhere else: descriptions, unknown keys. Key names and types stay so it can be read
+    /// back. Scripts are masked separately, since masking by name would break statements.
     fn strings(&self, value: &mut Value) {
         match value {
             Value::String(text) => *text = self.text(text),
@@ -276,8 +278,8 @@ impl Hider {
     }
 }
 
-/// Mật khẩu gõ thẳng trong body hay script còn hiện lại trong lỗi và kết quả kiểm tra. Từ thông
-/// thường thì chỉ che tại chỗ, để những câu đó còn đọc được.
+/// A password typed in a body or script reappears in errors and test results. Ordinary words are
+/// masked only in place, so those sentences stay readable.
 fn learn_typed(doc: &RequestDoc, strict: &mut Redactor) {
     let Scripts {
         before_request,
@@ -299,7 +301,7 @@ fn learn_typed(doc: &RequestDoc, strict: &mut Redactor) {
     }
     for check in &doc.checks {
         let value = check.expected();
-        // Giá trị này nằm trong tên test, và trong câu báo hỏng.
+        // This value appears in the test name and in the failure message.
         if hidden_expectation(check, strict).is_some()
             && value.chars().count() >= 8
             && value.contains(|c: char| c.is_ascii_digit())

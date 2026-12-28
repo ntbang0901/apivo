@@ -1,7 +1,7 @@
-//! Nhập dữ liệu của app khác và tài liệu mô tả API vào workspace.
+//! Imports other apps' data and API description documents into the workspace.
 //!
-//! `read` đọc nguồn thành một bản kế hoạch để người dùng xem trước, `apply` ghi vào workspace,
-//! `undo` đưa mọi thứ về như trước khi ghi. Chỉ `apply` và `undo` mới sửa workspace.
+//! `read` turns sources into a plan the user previews, `apply` writes it, `undo` restores
+//! everything. Only `apply` and `undo` change the workspace.
 
 mod apply;
 mod env_file;
@@ -60,14 +60,14 @@ struct AddressText {
     text: String,
 }
 
-/// Phần của một địa chỉ repo mà người dùng được đổi trước khi chép.
+/// The part of a repository address the user may change before cloning.
 #[derive(Serialize, TS)]
 struct RepoAddress {
     branch: String,
     folder: String,
 }
 
-/// `null` khi chữ này không phải địa chỉ repo. Chỉ đọc chữ, không gọi mạng.
+/// `null` when the text is not a repository address. Only reads the text, no network.
 async fn address(_: Ctx, params: AddressText) -> Result<Option<RepoAddress>, ApiError> {
     Ok(match web::address(params.text.trim()) {
         Some(web::Address::Repo(repo)) => Some(RepoAddress {
@@ -80,7 +80,7 @@ async fn address(_: Ctx, params: AddressText) -> Result<Option<RepoAddress>, Api
 
 #[derive(Serialize, TS)]
 struct RepoBranches {
-    /// Nhánh được chép khi không chọn gì.
+    /// The branch cloned when none is chosen.
     default: Option<String>,
     branches: Vec<String>,
 }
@@ -113,18 +113,18 @@ async fn probe(_: Ctx, params: AddressText) -> Result<Option<RepoBranches>, ApiE
     }))
 }
 
-/// Các lần nhập đang mở và những lần vừa xong còn hoàn tác được.
+/// Open imports and finished ones still undoable.
 #[derive(Default)]
 pub(crate) struct Imports {
-    /// Bản mới nhất đứng cuối.
+    /// Newest last.
     plans: Mutex<Vec<(String, Arc<Plan>)>>,
     reading: Mutex<HashMap<String, Arc<Stop>>>,
     done: Mutex<Vec<(String, Done)>>,
 }
 
-/// Số lần nhập gần nhất còn hoàn tác được.
+/// Recent imports that can still be undone.
 const REMEMBERED: usize = 20;
-/// Cửa sổ bị đóng hay tải lại thì không kịp báo thôi nhập, mà mỗi bản kế hoạch giữ cả nội dung file.
+/// A closed or reloaded window cannot say it dropped the import, and each plan holds whole files.
 const OPEN_PLANS: usize = 4;
 
 impl Imports {
@@ -140,14 +140,14 @@ impl Imports {
         plans.drain(..extra);
     }
 
-    /// Lấy hẳn ra, để bấm nhập hai lần liền nhau không thành nhập hai bản.
+    /// Taken out, so clicking import twice does not import twice.
     fn take(&self, id: &str, space: &str) -> Result<Arc<Plan>, ApiError> {
         let mut plans = lock(&self.plans);
         let (at, _) = find_plan(&plans, id, space)?;
         Ok(plans.remove(at).1)
     }
 
-    /// Thay một dòng trong bản kế hoạch hiện tại. Các dòng khác có thể vừa được đọc lại cùng lúc.
+    /// Replaces one row of the current plan. Other rows may have been reread meanwhile.
     fn put_row(&self, id: &str, space: &str, row: Row) -> Result<Arc<Plan>, ApiError> {
         let mut plans = lock(&self.plans);
         let (at, plan) = find_plan(&plans, id, space)?;
@@ -182,7 +182,7 @@ impl Imports {
         Ok(all.remove(at).1)
     }
 
-    /// Mở lại với cùng `id` thì lần đọc trước bị bỏ, vì người dùng đã đổi ý.
+    /// Opening again with the same `id` drops the previous read, since the user changed their mind.
     fn start(&self, id: &str) -> Arc<Stop> {
         let stop = Arc::new(Stop::default());
         if let Some(previous) = lock(&self.reading).insert(id.to_owned(), stop.clone()) {
@@ -214,7 +214,7 @@ fn find_plan(
     Ok((at, plans[at].1.clone()))
 }
 
-/// Một định dạng nhập được, và những gì người dùng chọn được khi nhập nó.
+/// An importable format and the options the user has.
 #[derive(Serialize, TS)]
 struct FormatInfo {
     id: &'static str,
@@ -247,7 +247,7 @@ fn reading_rank(id: &str) -> u8 {
 
 #[derive(Deserialize, TS)]
 struct ReadSources {
-    /// Do giao diện đặt, để hủy được trong lúc còn đang đọc.
+    /// Set by the UI, to cancel while still reading.
     id: String,
     sources: Vec<ImportSource>,
 }
@@ -284,7 +284,7 @@ struct ChooseOptions {
     options: Map<String, Value>,
 }
 
-/// Đọc lại một file với lựa chọn khác.
+/// Reads one file again with other options.
 async fn options(ctx: Ctx, params: ChooseOptions) -> Result<ImportFile, ApiError> {
     let space = ctx.space()?.id.clone();
     let imports = ctx.app.imports();
@@ -302,7 +302,7 @@ struct ImportId {
     id: String,
 }
 
-/// Hủy việc đang đọc và bỏ bản kế hoạch khỏi bộ nhớ.
+/// Cancels the reading and drops the plan from memory.
 async fn close(ctx: Ctx, params: ImportId) -> Result<(), ApiError> {
     let imports = ctx.app.imports();
     if let Some(stop) = lock(&imports.reading).remove(&params.id) {
@@ -312,7 +312,7 @@ async fn close(ctx: Ctx, params: ImportId) -> Result<(), ApiError> {
     Ok(())
 }
 
-/// Kết nối tải file theo cài đặt mạng của người dùng.
+/// Downloads use the user's network settings.
 pub(crate) fn downloader(
     ctx: &Ctx,
 ) -> Result<Result<web::Downloader, String>, s1post_shared::Error> {

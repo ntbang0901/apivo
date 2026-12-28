@@ -21,10 +21,10 @@ struct ParsedCurl {
     notes: Vec<CurlNote>,
 }
 
-/// Chỗ không chuyển được, hoặc người dùng phải tự làm nốt.
+/// What could not be converted, or the user has to finish by hand.
 #[derive(Serialize, TS)]
 struct CurlNote {
-    /// Ví dụ `lệnh 2`. Trống khi chỉ có một lệnh.
+    /// For example `command 2`. Empty when there is one command.
     place: String,
     text: String,
 }

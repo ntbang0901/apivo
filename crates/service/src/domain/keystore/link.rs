@@ -1,4 +1,4 @@
-//! Cho một mục trong két lấy giá trị từ kho ngoài.
+//! Makes a vault item take its value from an external store.
 
 use std::time::Duration;
 
@@ -26,10 +26,10 @@ pub(super) fn routes() -> Vec<Route> {
     ]
 }
 
-/// Một lượt thêm hàng loạt nhiều nhất chừng này mục.
+/// Most items added in one batch.
 const MOST: usize = 500;
 
-/// Chỗ đã đọc được, viết đúng dạng.
+/// The location read, written properly.
 fn read(store: &Store, text: &str) -> Result<Place, ApiError> {
     Place::read(store.config.kind(), text).map_err(ApiError::invalid)
 }
@@ -37,7 +37,7 @@ fn read(store: &Store, text: &str) -> Result<Place, ApiError> {
 #[derive(Deserialize, TS)]
 #[ts(optional_fields)]
 struct LinkVaultItem {
-    /// Thiếu là thêm mục mới.
+    /// Missing adds a new item.
     id: Option<String>,
     name: String,
     store: String,
@@ -58,7 +58,8 @@ async fn link(ctx: Ctx, params: LinkVaultItem) -> Result<LinkedVaultItem, ApiErr
     let key = ctx.vault_key().await?;
     let store = desk::open_store(&ctx.app, &key, &params.store)?;
     let mut place = read(&store, &params.place)?;
-    // Ghi dạng đủ để lần gửi không phải hỏi lại. Chưa hỏi được thì giữ chữ người dùng gõ.
+    // Written so later sends need not ask again. If it cannot be asked yet, keep what the user
+    // typed.
     let desk = Desk::new(&ctx, key.clone());
     if let Ok(full) = ctx.app.keeper()?.resolve(&store, &place, &desk).await {
         place = full;
@@ -75,9 +76,9 @@ async fn link(ctx: Ctx, params: LinkVaultItem) -> Result<LinkedVaultItem, ApiErr
                 domains,
                 enabled: None,
             };
-            // Danh sách máy phải có tác dụng trước khi giá trị mới dùng được.
+            // The host list must apply before the new value can be used.
             ctx.db().change_vault_item(&id, &change)?;
-            // Giá trị cũ sắp bị xóa khỏi két thì bản monitor giữ riêng cũng không được ở lại.
+            // The old value is about to leave the vault, so a monitor's own copy must not stay.
             monitor::vault::drop_copies(&ctx.app, &id)?;
             ctx.db().set_vault_link(&id, &link)?;
             id
@@ -109,7 +110,7 @@ struct NewLink {
 struct LinkMany {
     store: String,
     items: Vec<NewLink>,
-    /// Chung cho mọi mục.
+    /// Shared by every item.
     domains: Option<Vec<String>>,
 }
 
@@ -152,15 +153,15 @@ struct TryPlace {
 #[derive(Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 struct TriedPlace {
-    /// Số ký tự của giá trị. Giá trị thì không trả về. `null` khi còn phải chọn một trường.
+    /// Length of the value; the value is not returned. `null` while a field still has to be chosen.
     length: Option<u32>,
-    /// Tên các trường của tài liệu ở chỗ này.
+    /// Field names of the document here.
     fields: Vec<String>,
-    /// Chỗ viết dạng đủ.
+    /// The location in full form.
     place: String,
 }
 
-/// Giá trị và tên các trường lấy từ cùng một lượt đọc, kể cả khi người dùng đặt không giữ gì.
+/// Value and field names come from one read, even when the user keeps nothing.
 const JUST_READ: Duration = Duration::from_secs(5);
 
 async fn try_place(ctx: Ctx, params: TryPlace) -> Result<TriedPlace, ApiError> {
@@ -171,7 +172,7 @@ async fn try_place(ctx: Ctx, params: TryPlace) -> Result<TriedPlace, ApiError> {
     let desk = Desk::new(&ctx, key);
     let fail = |trouble| failed(&store.id, trouble);
     let place = keeper.resolve(&store, &typed, &desk).await.map_err(fail)?;
-    // Người dùng vừa bấm thử, nên lấy mới.
+    // The user just pressed test, so fetch afresh.
     keeper.forget_place(&store.id, &place);
     let found = keeper.read(&store, &place, JUST_READ, &desk).await;
     let fields = match store.config.kind().takes_whole_line() {
@@ -183,7 +184,7 @@ async fn try_place(ctx: Ctx, params: TryPlace) -> Result<TriedPlace, ApiError> {
     };
     let length = match found {
         Ok(found) => Some(u32::try_from(found.value.chars().count()).unwrap_or(u32::MAX)),
-        // Tài liệu có nhiều trường thì đó là câu hỏi, không phải lỗi.
+        // A document with several fields is a question, not an error.
         Err(_) if place.field.is_none() && fields.len() > 1 => None,
         Err(trouble) => return Err(fail(trouble)),
     };
@@ -195,13 +196,13 @@ async fn try_place(ctx: Ctx, params: TryPlace) -> Result<TriedPlace, ApiError> {
     })
 }
 
-/// Tên kho và lúc lấy gần nhất của những mục liên kết trong danh sách két.
+/// Store name and last fetch of linked items in the vault list.
 pub(crate) fn describe_links(ctx: &Ctx, items: &mut [VaultItemView]) -> Result<(), ApiError> {
     if items.iter().all(|item| item.store.is_none()) {
         return Ok(());
     }
     let stores = ctx.db().vault_stores()?;
-    // Cài đặt mạng hỏng (file chứng chỉ mất) thì danh sách vẫn phải đọc được.
+    // With broken network settings (a certificate file gone) the list must still load.
     let keeper = ctx.app.keeper().ok();
     for item in items {
         let (Some(id), Some(place)) = (&item.store, &item.place) else {
@@ -211,7 +212,7 @@ pub(crate) fn describe_links(ctx: &Ctx, items: &mut [VaultItemView]) -> Result<(
             continue;
         };
         item.store_name = Some(store.name.clone());
-        // Một kho do bản app mới hơn tạo ra không được làm cả két không đọc được.
+        // A store created by a newer app must not make the whole vault unreadable.
         item.fetched_at = desk::saved(store)
             .ok()
             .and_then(|saved| Place::read(saved.config.kind(), place).ok())
@@ -221,7 +222,7 @@ pub(crate) fn describe_links(ctx: &Ctx, items: &mut [VaultItemView]) -> Result<(
     Ok(())
 }
 
-/// Lỗi lấy giá trị của một mục liên kết, khi người dùng bấm xem hay chép.
+/// The error of fetching a linked item when the user reveals or copies it.
 pub(crate) fn link_error(store: &str, message: String) -> ApiError {
     let kind = match message.starts_with(SIGN_IN_NEEDED) {
         true => TroubleKind::SignIn,

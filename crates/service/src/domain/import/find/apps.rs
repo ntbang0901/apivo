@@ -1,4 +1,4 @@
-//! Nhận ra dữ liệu của từng app trong một thư mục, và đếm sơ bộ bên trong có gì.
+//! Recognises each app's data in a directory and roughly counts what is inside.
 
 use std::{
     collections::BTreeSet,
@@ -13,7 +13,7 @@ use s1post_shared::import::files::read_up_to;
 
 use super::{FoundPlace, LARGEST, system::System};
 
-/// Đủ để đếm một collection lớn mà không đi lạc vào cả ổ đĩa.
+/// Enough to count a large collection without wandering over the whole disk.
 const MOST_FILES: usize = 10_000;
 
 fn modified(path: &Path) -> Option<u64> {
@@ -67,7 +67,7 @@ pub(super) fn insomnia(system: &System, root: &Path) -> Option<FoundPlace> {
     Some(place(system, &workspaces, root, count, changed))
 }
 
-/// Số request trong một file JSON của Thunder Client: cả một mảng, hoặc mục `requests`.
+/// Requests in one Thunder Client JSON file: an array, or a `requests` entry.
 fn thunder_requests(path: &Path) -> usize {
     let value: Option<Value> = read_up_to(path, LARGEST)
         .ok()
@@ -113,7 +113,7 @@ fn is_collection(dir: &Path) -> bool {
         .any(|name| dir.join(name).is_file())
 }
 
-/// Số file request trong một collection Bruno.
+/// Request files in one Bruno collection.
 fn bruno_requests(dir: &Path) -> usize {
     let mut waiting = vec![dir.to_owned()];
     let (mut seen, mut count) = (0, 0);
@@ -149,7 +149,7 @@ fn bruno_requests(dir: &Path) -> usize {
     count
 }
 
-/// Bruno để collection ở nơi người dùng chọn, và ghi lại những nơi đã mở.
+/// Bruno keeps collections where the user chose, and records the places opened.
 pub(super) fn bruno(system: &System, root: &Path) -> Vec<FoundPlace> {
     let preferences: Value = read_up_to(&root.join("preferences.json"), LARGEST)
         .ok()

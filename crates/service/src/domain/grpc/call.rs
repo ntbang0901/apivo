@@ -1,4 +1,4 @@
-//! Một lời gọi từ nút Gọi tới khi stream đóng, cùng những lệnh gửi vào nó giữa chừng.
+//! One call from the Invoke button until the stream closes, with the commands sent into it midway.
 
 use std::{
     collections::HashMap,
@@ -37,10 +37,10 @@ use crate::{
     space::lock,
 };
 
-/// Đầu gửi lệnh vào các lời gọi đang mở, theo workspace và tên lần gửi.
+/// Senders of commands into open calls, by workspace and send name.
 static OPEN: LazyLock<Mutex<Senders>> = LazyLock::new(Mutex::default);
 
-/// `PERMISSION_DENIED` và `UNAUTHENTICATED`, như 403 và 401 của HTTP.
+/// `PERMISSION_DENIED` and `UNAUTHENTICATED`, like HTTP 403 and 401.
 const REFUSED: [u32; 2] = [7, 16];
 
 type Senders = HashMap<(String, String), UnboundedSender<Say>>;
@@ -48,9 +48,9 @@ type Senders = HashMap<(String, String), UnboundedSender<Say>>;
 #[derive(Deserialize, TS)]
 #[ts(rename = "GrpcCallParams")]
 pub(super) struct Params {
-    /// Tên do giao diện đặt, để gửi thêm tin và hủy.
+    /// A name the UI gives, to send more messages and cancel.
     send: String,
-    /// Tên kho tin của tab này. Mỗi lời gọi bắt đầu với một kho trống.
+    /// Name of this tab's message log. Each call starts with an empty one.
     log: String,
     request: GrpcCompose,
 }
@@ -95,7 +95,7 @@ fn not_sent(at: i64, error: Failure) -> SendReport {
     }
 }
 
-/// Định nghĩa đưa cho engine: từ file thì đã biên dịch sẵn, không thì bản đã hỏi server.
+/// The definition given to the engine: compiled from files, otherwise the one asked of the server.
 struct Definitions {
     app: App,
     workspace: String,
@@ -109,7 +109,7 @@ impl Schemas for Definitions {
         }
         let kept = self.app.db().grpc_schema(&self.workspace, origin);
         let kept = kept.map_err(|error| error.to_string())?;
-        // Bản đã giữ mà hỏng thì hỏi lại.
+        // A damaged stored one is asked for again.
         Ok(kept
             .and_then(|kept| Schema::from_set(&kept.descriptor).ok())
             .map(Arc::new))
@@ -117,7 +117,7 @@ impl Schemas for Definitions {
 
     fn keep(&self, origin: &str, files: &[Vec<u8>]) {
         let set = descriptor_set(files);
-        // Không giữ được thì lần sau hỏi lại, lời gọi này vẫn đi.
+        // If it cannot be stored it is asked again next time; this call still goes.
         let _ = self
             .app
             .db()
@@ -206,7 +206,7 @@ pub(super) async fn call(ctx: Ctx, params: Params) -> Result<SendReport, ApiErro
     Ok(report)
 }
 
-/// Lỗi trong là câu cho người dùng.
+/// The inner error is a sentence for the user.
 async fn compiled(
     ctx: &Ctx,
     effective: &Effective,

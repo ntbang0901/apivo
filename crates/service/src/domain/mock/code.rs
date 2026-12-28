@@ -1,4 +1,4 @@
-//! Mock viết bằng code: dựng từ nguồn, nhập từ Postman, và đổi từ mock trả lời bằng ví dụ.
+//! Code mocks: build from a source, import from Postman, and convert from example mocks.
 
 use std::path::{Path, PathBuf};
 
@@ -16,14 +16,14 @@ use serde_json::Value;
 use super::{make::refused, source};
 use crate::{ApiError, ctx::Ctx, domain::import};
 
-/// Cách người dùng muốn dựng mock code.
+/// How the user wants to build the code mock.
 #[derive(Clone, Copy, Default)]
 pub(super) struct Wanted {
     pub mode: MockMode,
     pub sync: bool,
 }
 
-/// Nguồn chữ của một đặc tả: file trên máy, link, hoặc chính nội dung.
+/// Where a spec's text comes from: a local file, a link, or the content itself.
 enum Spec {
     File(String),
     Link(String),
@@ -69,7 +69,7 @@ fn from(kind: MockSourceKind, source: String, wanted: Wanted) -> MockFrom {
     }
 }
 
-/// Dựng mock code từ collection, bảng dữ liệu, dataset hoặc giỏ hàng mẫu.
+/// Builds a code mock from a collection, data table, dataset or the sample cart.
 pub(super) async fn make_from(
     ctx: &Ctx,
     kind: MockSourceKind,
@@ -80,14 +80,14 @@ pub(super) async fn make_from(
     let text = if kind == MockSourceKind::Rows {
         let root = ctx.space()?.root.clone();
         let paths: Vec<PathBuf> = text.lines().map(|line| source_path(&root, line)).collect();
-        // Người dùng vừa tự chọn các file này.
+        // The user just picked these files.
         source::remember(ctx, &paths)?;
         let stored = paths.iter().map(|path| stored_path(&root, path));
         stored.collect::<Vec<_>>().join("\n")
     } else {
         text
     };
-    // Giỏ hàng mẫu không có nguồn nào để đổi theo.
+    // The sample cart has no source to follow.
     let wanted = Wanted {
         sync: wanted.sync && kind != MockSourceKind::Sample,
         ..wanted
@@ -129,7 +129,7 @@ pub(super) async fn make_from_spec(
         } else {
             path.clone()
         };
-        // Chữ dán vào thì không còn chỗ nào để đọc lại.
+        // Pasted text has nowhere to be read from again.
         let wanted = Wanted {
             sync: wanted.sync && !text.is_empty(),
             ..wanted
@@ -146,7 +146,7 @@ pub(super) async fn make_from_spec(
     .await
 }
 
-/// Mock code trống, có sẵn một địa chỉ để sửa.
+/// An empty code mock with one address to edit.
 pub(super) async fn make_blank(ctx: &Ctx, environment: Option<String>) -> Result<String, ApiError> {
     ctx.files(move |files| {
         let mut doc = new_code_mock(files, "Mock JavaScript", environment);
@@ -156,7 +156,7 @@ pub(super) async fn make_blank(ctx: &Ctx, environment: Option<String>) -> Result
     .await
 }
 
-/// Nhập mọi mock trong thư mục `postman/mocks`. Trả ID các mock cùng những gì không chuyển được.
+/// Imports every mock in `postman/mocks`. Returns mock IDs and what could not be converted.
 pub(super) async fn import_postman(
     ctx: &Ctx,
     path: String,
@@ -188,7 +188,7 @@ pub(super) fn mock_doc(files: &Workspace, id: &str) -> Result<(MockDoc, String),
     }
 }
 
-/// Đổi một mock trả lời bằng ví dụ thành code. Kịch bản và lỗi giả giữ nguyên.
+/// Converts an example mock into code. Scenarios and faults stay.
 pub(super) async fn to_code(ctx: &Ctx, mock: String) -> Result<Vec<String>, ApiError> {
     ctx.files(move |files| {
         let (mut doc, revision) = mock_doc(files, &mock)?;
@@ -205,7 +205,7 @@ pub(super) async fn to_code(ctx: &Ctx, mock: String) -> Result<Vec<String>, ApiE
             sync: true,
         };
         let from = self::from(MockSourceKind::Collection, collection, wanted);
-        // Nguồn là collection của workspace, không đọc file nào khác.
+        // The source is a workspace collection; no other file is read.
         let made = from_source(files, &from, &Fetched::Nothing, &|_| false).map_err(refused)?;
         doc.answers = MockAnswers::Code;
         doc.from = Some(from);

@@ -1,4 +1,4 @@
-//! Cookie dán từ công cụ của trình duyệt hay từ tài liệu: header `Cookie` hoặc `Set-Cookie`.
+//! Cookies pasted from browser tools or documentation: a `Cookie` or `Set-Cookie` header.
 
 use s1post_cookies::Jar;
 
@@ -55,7 +55,7 @@ fn has_attributes(text: &str) -> bool {
     })
 }
 
-/// Đi qua một kho trống để đọc đúng như khi server gửi về.
+/// Goes through an empty jar to read it as if the server had sent it.
 fn set_cookie(text: &str, host: &str, now: i64) -> Result<CookieDraft, CookieProblem> {
     let domains = text.split(';').skip(1).filter_map(|part| {
         let (name, value) = part.split_once('=')?;
@@ -150,7 +150,7 @@ mod tests {
         assert_eq!(wrong("a=1", "https://a.test/x").field, CookieField::Domain);
         assert_eq!(wrong("a=1", "a.test:8080").field, CookieField::Domain);
         assert!(wrong("a=1\nchữ", "a.test").message.starts_with("line 2"));
-        // Dòng trống cũng được tính, để số dòng khớp với ô đang dán.
+        // Blank lines count too, so line numbers match the pasted field.
         assert!(wrong("a=1\n\nchữ", "a.test").message.starts_with("line 3"));
         assert_eq!(
             wrong("a=1; Domain=b.test", "a.test").field,

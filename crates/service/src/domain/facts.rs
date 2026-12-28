@@ -1,4 +1,4 @@
-//! Thông tin về file của một phần tử: nằm ở đâu, sửa lúc nào, do ai.
+//! Facts about an item's file: where it is, when and by whom it changed.
 
 mod log;
 
@@ -29,12 +29,12 @@ struct FileOf {
 #[derive(Serialize, TS)]
 struct ItemFacts {
     path: String,
-    /// Tính từ thư mục của workspace.
+    /// Relative to the workspace directory.
     inside: String,
     /// Byte.
     #[ts(type = "number")]
     size: u64,
-    /// Mili giây từ 1970. Ổ đĩa không ghi ngày tạo thì trống.
+    /// Unix milliseconds. Empty when the disk records no creation time.
     #[ts(type = "number | null")]
     created: Option<i64>,
     #[ts(type = "number | null")]
@@ -48,7 +48,7 @@ async fn facts(ctx: Ctx, params: FileOf) -> Result<ItemFacts, ApiError> {
         .files(move |files| Ok(files.get(&params.id)?.path.clone()))
         .await?;
     tokio::task::spawn_blocking(move || {
-        // Folder do người dùng tạo bằng tay không có file mô tả, nên hỏi chính thư mục.
+        // A folder made by hand has no description file, so ask the directory itself.
         let shown = if path.exists() {
             path.as_path()
         } else {
@@ -78,7 +78,7 @@ fn millis(time: SystemTime) -> Option<i64> {
     i64::try_from(past.as_millis()).ok()
 }
 
-/// Mở file bằng trình soạn thảo mà hệ điều hành đang chọn.
+/// Opens the file in the operating system's chosen editor.
 async fn edit(ctx: Ctx, params: FileOf) -> Result<(), ApiError> {
     let path = ctx
         .files(move |files| Ok(files.get(&params.id)?.path.clone()))
@@ -99,7 +99,7 @@ async fn edit(ctx: Ctx, params: FileOf) -> Result<(), ApiError> {
 
 fn editor(path: &Path) -> Command {
     let (program, first) = match std::env::consts::OS {
-        // Đuôi .yaml thường không có app nào nhận; `-t` là trình soạn thảo chữ mặc định.
+        // Often no app claims .yaml; `-t` is the default text editor.
         "macos" => ("/usr/bin/open", Some("-t")),
         "windows" => ("explorer.exe", None),
         _ => ("xdg-open", None),

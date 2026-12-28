@@ -1,4 +1,4 @@
-//! Kho bí mật ngoài: kết nối, đăng nhập, và lấy giá trị cho các mục liên kết trong két.
+//! External secret stores: connections, sign-in, and values for linked vault items.
 
 mod desk;
 mod fetch;
@@ -32,8 +32,8 @@ pub(crate) use link::{describe_links, link_error};
 pub use signin::KeystoreSignInView;
 pub(crate) use unattended::{blocks_unattended, needs_screen, signed_out};
 
-/// Câu lỗi khi không lấy được giá trị mở đầu bằng một trong hai chữ này, theo sau là tên kho. Giao diện
-/// dựa vào đó để đưa nút sửa.
+/// A failure to fetch a value starts with one of these two, followed by the store name. The UI
+/// relies on them to offer a fix button.
 pub(crate) const FETCH_FAILED: &str = "could not get the value from store \"";
 pub(crate) const SIGN_IN_NEEDED: &str = "not signed in to store \"";
 
@@ -46,19 +46,20 @@ pub(crate) fn routes() -> Vec<Route> {
     routes
 }
 
-/// Phần của kho ngoài chỉ sống trong bộ nhớ. Kết nối là của cả máy, nên nằm ở app chứ không ở workspace.
+/// The external store state that lives only in memory. Connections are machine-wide, so it belongs
+/// to the app, not a workspace.
 #[derive(Default)]
 pub(crate) struct Keystores {
     keeper: OnceLock<Arc<Keeper>>,
     path: Arc<ProgramPath>,
     pub(crate) flows: SignInFlows,
-    /// Lượt gần nhất bị lỗi của từng kết nối, và lúc nào.
+    /// The latest failed fetch of each connection, and when.
     failed: Mutex<HashMap<String, (String, i64)>>,
-    /// Tuổi thay cho [`fetch::STALE`] khi thử app.
+    /// Age used instead of [`fetch::STALE`] in tests.
     stale_after: OnceLock<Duration>,
 }
 
-/// Đường tìm lệnh đã hỏi shell một lần.
+/// The command search path asked of the shell once.
 #[derive(Default)]
 struct ProgramPath(Mutex<Option<Vec<PathBuf>>>);
 
@@ -93,7 +94,7 @@ impl Keystores {
         lock(&self.failed).get(store).cloned()
     }
 
-    /// Két vừa khóa.
+    /// The vault was just locked.
     pub fn lock_up(&self) {
         if let Some(keeper) = self.keeper.get() {
             keeper.lock_up();
@@ -106,7 +107,7 @@ impl Keystores {
         }
     }
 
-    /// Cài đặt mạng vừa đổi.
+    /// Network settings just changed.
     pub fn use_network(&self, client: impl FnOnce() -> Result<Client, ApiError>) {
         if let Some(keeper) = self.keeper.get()
             && let Ok(client) = client()
@@ -117,7 +118,7 @@ impl Keystores {
 }
 
 impl App {
-    /// Để test không phải đợi giá trị cũ đi. Chỉ có tác dụng ở lần gọi đầu.
+    /// So tests need not wait for values to age. Only the first call counts.
     pub fn use_stale_after(&self, age: Duration) {
         let _ = self.keystores().stale_after.set(age);
     }
@@ -127,7 +128,7 @@ impl App {
         Client::new(config).map_err(|error| ApiError::refused(error.to_string()))
     }
 
-    /// Bộ giữ giá trị của cả app, dựng ở lần đầu cần tới.
+    /// The app-wide value holder, built on first need.
     pub(crate) fn keeper(&self) -> Result<Arc<Keeper>, ApiError> {
         let stores = self.keystores();
         if let Some(keeper) = stores.keeper.get() {
@@ -147,12 +148,12 @@ impl App {
         Ok(stores.keeper.get_or_init(|| keeper).clone())
     }
 
-    /// Các thư mục để tìm chương trình trên máy.
+    /// Directories searched for programs.
     fn program_path(&self, again: bool) -> Vec<PathBuf> {
         self.keystores().path.get(self.shell(), again)
     }
 
-    /// Giá trị lấy về được giữ lâu nhất chừng này.
+    /// Longest a fetched value is kept.
     pub(crate) fn keystore_max_age(&self) -> Duration {
         let minutes = self.settings().vault.store_cache_min.min(60);
         Duration::from_secs(u64::from(minutes) * 60)

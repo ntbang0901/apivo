@@ -1,4 +1,4 @@
-//! File bị sửa từ nơi khác trong lúc người dùng còn đang sửa: ghép lại, hoặc cho xem hai bản.
+//! The file changed elsewhere while the user was editing: merge, or show both.
 
 use s1post_runner::Redactor;
 use s1post_store::{Doc, StoreError, as_yaml, merge_lines};
@@ -18,18 +18,18 @@ pub(crate) fn routes() -> Vec<Route> {
 #[derive(Deserialize, TS)]
 struct Reconcile {
     id: String,
-    /// Bản trong file lúc người dùng bắt đầu sửa.
+    /// The file as it was when the user started editing.
     base: Doc,
     mine: Doc,
 }
 
 #[derive(Serialize, TS)]
 struct Reconciled {
-    /// Đã ghép mọi thay đổi không đụng nhau. Chỗ đụng nhau thì giữ bản của người dùng.
+    /// All non-conflicting changes merged. Conflicts keep the user's side.
     doc: Doc,
-    /// Tên những phần hai bên sửa khác nhau. Trống là ghép xong, không phải hỏi ai.
+    /// Parts both sides changed differently. Empty means merged with nothing to ask.
     conflicts: Vec<String>,
-    /// Bản đang nằm trong file.
+    /// The version in the file.
     theirs: Doc,
     revision: String,
 }
@@ -59,20 +59,20 @@ async fn reconcile(ctx: Ctx, params: Reconcile) -> Result<Reconciled, ApiError> 
 struct Compare {
     mine: Doc,
     theirs: Doc,
-    /// Hiện cả giá trị bí mật gõ thẳng vào request.
+    /// Also shows secrets typed directly into the request.
     reveal: bool,
 }
 
 #[derive(Serialize, TS)]
 struct Compared {
-    /// Dạng YAML như trong file.
+    /// YAML as in the file.
     mine: String,
     theirs: String,
-    /// Có giá trị đang bị che.
+    /// Some values are masked.
     hidden: bool,
 }
 
-/// Dạng YAML của phần tử để đem so, và có giá trị nào đang bị che không.
+/// YAML of the item being compared, and whether any value is masked.
 pub(crate) fn shown(doc: &Doc, reveal: bool) -> Result<(String, bool), ApiError> {
     let open = as_yaml(doc)?;
     let covered = as_yaml(&cover(doc)?)?;
@@ -90,19 +90,19 @@ async fn compare(_: Ctx, params: Compare) -> Result<Compared, ApiError> {
     })
 }
 
-/// Bản đã che những giá trị trông như bí mật gõ thẳng vào.
+/// The copy with values that look like typed secrets masked.
 pub(crate) fn cover(doc: &Doc) -> Result<Doc, serde_json::Error> {
     let mut value = serde_json::to_value(doc)?;
     cover_value(&mut value);
     serde_json::from_value(value)
 }
 
-/// [`cover`] trên nội dung đúng như trong file.
+/// [`cover`] on the content exactly as in the file.
 pub(crate) fn cover_value(value: &mut Value) {
     walk(value, "", &Redactor::new());
 }
 
-/// `place` là khóa đang chứa `value`.
+/// `place` is the key holding `value`.
 fn walk(value: &mut Value, place: &str, redactor: &Redactor) {
     match value {
         Value::Object(map) if place == "auth" => {
@@ -123,7 +123,7 @@ fn walk(value: &mut Value, place: &str, redactor: &Redactor) {
     }
 }
 
-/// Một dòng tên và giá trị: header, param, trường của form, biến.
+/// A name and value row: header, param, form field, variable.
 fn hide_row(row: &mut Map<String, Value>, place: &str, redactor: &Redactor) {
     let Some(name) = row.get("name").and_then(Value::as_str).map(str::to_owned) else {
         return;
@@ -136,7 +136,7 @@ fn hide_row(row: &mut Map<String, Value>, place: &str, redactor: &Redactor) {
     }
 }
 
-/// `{{biến}}` không phải là bí mật, và người dùng cần thấy nó để so hai bản.
+/// `{{variable}}` is not a secret, and users need to see it to compare.
 fn hide(value: &mut Value, cover: impl Fn(&str) -> String) {
     if let Value::String(text) = value
         && !text.is_empty()

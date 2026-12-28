@@ -1,4 +1,4 @@
-//! Chạy một câu SQL hay một view: trang đầu trả về ngay, phần còn lại đếm dần trong nền.
+//! Runs a SQL query or view: the first page returns at once, the rest is counted in the background.
 
 use std::{
     path::Path,
@@ -27,7 +27,7 @@ use crate::{
     values::Layer,
 };
 
-/// Màn hình chỉ giữ chừng này dòng; xuất ra file thì không có trần.
+/// The screen keeps at most this many rows; exporting has no limit.
 pub(super) const MOST_KEPT: u64 = 1_000_000;
 const FIRST_PAGE: u64 = 100;
 
@@ -40,7 +40,7 @@ pub(super) fn routes() -> Vec<Route> {
     ]
 }
 
-/// Một câu đã sẵn để chạy, không còn phụ thuộc workspace.
+/// A query ready to run, no longer depending on the workspace.
 #[derive(Clone)]
 pub(super) struct Statement {
     doc: DatasetDoc,
@@ -78,7 +78,7 @@ impl Statement {
 }
 
 impl Ctx {
-    /// Biến mà ô SQL nhìn thấy: environment đang chọn rồi tới biến toàn cục.
+    /// Variables a SQL cell sees: the selected environment, then globals.
     pub(super) async fn sql_variables(
         &self,
         environment: Option<String>,
@@ -102,11 +102,11 @@ impl Ctx {
 #[derive(Deserialize, TS)]
 #[serde(untagged)]
 enum DatasetWhat {
-    /// ID hoặc tên của view; của nguồn thì là mọi dòng của nguồn.
+    /// ID or name of a view; a source gives all its rows.
     View { view: String },
     Sql {
         sql: String,
-        /// Hỏi thẳng CSDL của nguồn này.
+        /// Queries this source's database directly.
         #[ts(optional)]
         source: Option<String>,
     },
@@ -130,7 +130,7 @@ struct RunDatasetQuery {
 struct DatasetAnswer {
     result: String,
     columns: Vec<Column>,
-    /// Số dòng đã có.
+    /// Rows so far.
     rows: f64,
     done: bool,
     page: Vec<TableRow>,
@@ -224,7 +224,7 @@ struct Background {
     stop: Arc<AtomicBool>,
 }
 
-/// Câu trả lời đầu tiên: số dòng đã có và đã xong chưa.
+/// The first answer: rows so far and whether it is done.
 type First = Result<(u64, bool), Trouble>;
 
 impl Background {
@@ -300,7 +300,8 @@ struct CheckDatasetSql {
     environment: Option<String>,
 }
 
-/// Lỗi của câu đang gõ. Nguồn nào chưa nạp thì thôi, gõ chữ không được làm app đi đọc file lớn.
+/// The error of the query being typed. Unloaded sources are skipped: typing must not make the app
+/// read large files.
 async fn check(ctx: Ctx, params: CheckDatasetSql) -> Result<Option<DatasetTrouble>, ApiError> {
     if params.sql.trim().is_empty() {
         return Ok(None);

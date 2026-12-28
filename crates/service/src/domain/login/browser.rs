@@ -11,7 +11,7 @@ use tokio::{
 use super::{Attempt, LoginState, LoginStep, LoginView, Refusal, Returned, listen, port, refused};
 use crate::ApiError;
 
-/// Người dùng đóng tab trình duyệt thì không ai báo cho app biết, nên phải tự thôi chờ.
+/// Nobody tells the app when the user closes the browser tab, so give up on its own.
 const PATIENCE: Duration = Duration::from_secs(5 * 60);
 
 impl Attempt {
@@ -61,7 +61,7 @@ impl Attempt {
         Ok(view)
     }
 
-    /// Chờ tới khi có câu trả lời dùng được.
+    /// Waits until there is a usable answer.
     async fn hear(
         &self,
         config: &Config,

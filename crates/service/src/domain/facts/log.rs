@@ -1,4 +1,4 @@
-//! Hỏi Git xem một file được tạo và sửa lúc nào.
+//! Asks Git when a file was created and changed.
 
 use std::{path::Path, time::Duration};
 
@@ -6,19 +6,19 @@ use s1post_git::{Git, SHORT};
 use serde::Serialize;
 use ts_rs::TS;
 
-/// Repo rất lớn có thể phải tìm lâu; người dùng chỉ đang liếc qua nên không đợi.
+/// Huge repositories may take long; the user is only glancing, so do not wait.
 const PATIENCE: Duration = Duration::from_secs(4);
-/// Đếm số commit tới đây là đủ.
+/// Counting commits up to this is enough.
 const MOST: usize = 10_000;
 
 #[derive(Serialize, TS)]
 #[serde(tag = "state", rename_all = "camelCase")]
 pub(crate) enum GitFacts {
-    /// File không nằm trong repo nào.
+    /// The file is in no repository.
     Outside,
-    /// Máy chưa cài Git, Git trả lời quá lâu, hoặc không chịu đọc repo này.
+    /// Git is not installed, answered too slowly, or refuses to read this repository.
     Unknown,
-    /// Nằm trong repo nhưng chưa từng được commit.
+    /// In a repository but never committed.
     New,
     Tracked {
         created: Commit,
@@ -31,7 +31,7 @@ pub(crate) enum GitFacts {
 #[derive(Clone, Serialize, TS)]
 pub(crate) struct Commit {
     id: String,
-    /// Mili giây từ 1970.
+    /// Unix milliseconds.
     #[ts(type = "number")]
     at: i64,
     author: String,

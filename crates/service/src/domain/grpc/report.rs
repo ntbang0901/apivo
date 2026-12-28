@@ -1,4 +1,4 @@
-//! Kết quả của một lời gọi thành báo cáo cho khung response và một dòng console.
+//! Turns a call's result into a report for the response pane and a console line.
 
 use s1post_grpc_call::{ClosedBy, Hint, NEEDS_TLS, NO_METHOD, NO_REFLECTION, NOT_TLS, Outcome};
 use s1post_runner::{ItemOutcome, ItemReport, Redactor, call::Answer};
@@ -14,7 +14,8 @@ use crate::{
     },
 };
 
-/// Đưa kết quả vào báo cáo và cất body để khung response đọc như của request HTTP.
+/// Puts the result into the report and stores the body so the response pane reads it like an HTTP
+/// one.
 pub(super) fn answered(ctx: &Ctx, report: &mut SendReport, answer: &Answer, vaulted: &Redactor) {
     let view = vaulted.known_value(answer.view.clone());
     let view: Outcome = serde_json::from_value(view).unwrap_or_default();
@@ -52,7 +53,7 @@ pub(super) fn answered(ctx: &Ctx, report: &mut SendReport, answer: &Answer, vaul
     );
 }
 
-/// Một dòng console cho lời gọi, đã che như mọi thứ ở console.
+/// One console line for the call, masked like everything in the console.
 pub(super) fn note(
     ctx: &Ctx,
     send: &str,
@@ -104,7 +105,7 @@ pub(super) fn note(
     ctx.app.console().write(ctx, send, Some(&item.item), body);
 }
 
-/// Lỗi mà app đoán được cách sửa.
+/// Errors the app can guess a fix for.
 pub(super) fn hinted(report: &SendReport) -> Option<Outcome> {
     let message = &report.error.as_ref()?.message;
     let hint = if message == NOT_TLS {
@@ -117,7 +118,7 @@ pub(super) fn hinted(report: &SendReport) -> Option<Outcome> {
         let (_, names) =
             message.split_once("host name mismatch: the certificate is issued for ")?;
         let (names, _) = names.split_once(", not ")?;
-        // Tên dạng `*.máy` không phải thứ điền vào được để kiểm.
+        // A name like `*.host` cannot be filled in for checking.
         let mut names = names.split(", ").filter(|name| !name.contains(['*', '…']));
         Hint::ServerName(names.next()?.to_owned())
     };

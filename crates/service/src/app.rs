@@ -35,32 +35,32 @@ use crate::{
     visualizer::Pages,
 };
 
-/// Khi thử app thì thứ bị xóa vào thư mục này, không vào thùng rác thật của máy.
+/// In tests, deleted things go to this directory instead of the machine's real trash.
 const TRASH: &str = "S1POST_TRASH";
-/// Khi thử app thì giá trị từ kho ngoài được coi là cũ sau chừng này mili giây.
+/// In tests, a value from an external store counts as stale after this many milliseconds.
 const STALE: &str = "S1POST_KEYSTORE_STALE_MS";
-/// Số sự kiện chờ được giữ cho một nơi nghe chậm trước khi nó phải đọc lại từ đầu.
+/// Events kept for a slow listener before it has to reread from the start.
 const EVENTS: usize = 4096;
 
 pub struct Options {
-    /// Nơi app giữ dữ liệu riêng của máy này.
+    /// Where the app keeps this machine's own data.
     pub data_dir: PathBuf,
-    /// Nơi cất khóa mã hóa các giá trị bí mật.
+    /// Where the key that encrypts secret values is kept.
     pub key: Arc<dyn KeySource>,
     pub shell: Shell,
-    /// Chương trình chạy như lệnh `s1post` khi được gọi bằng tên đó. `None` khi bản này không kèm
-    /// lệnh.
+    /// The program that runs as the `s1post` command when called by that name. `None` when this
+    /// build ships no command.
     pub program: Option<PathBuf>,
-    /// Những chỗ đặt được lệnh `s1post` cho terminal của người dùng, chỗ nên dùng đứng trước.
-    /// Trống thì không mời cài.
+    /// Places the `s1post` command can be put for the user's terminal, preferred first. Empty means
+    /// installing is not offered.
     pub bin_dirs: Vec<PathBuf>,
 }
 
-/// Phần ruột của app. Bản sao dùng chung một dữ liệu.
+/// The core of the app. Clones share one set of data.
 #[derive(Clone)]
 pub struct App(Arc<Inner>);
 
-/// Dành cho thứ mà app giữ, để hai bên không giữ lẫn nhau mãi.
+/// For things the app holds, so the two do not keep each other alive forever.
 #[derive(Clone)]
 pub(crate) struct WeakApp(Weak<Inner>);
 
@@ -88,7 +88,8 @@ struct Inner {
     mocks: Mocks,
     imports: Imports,
     clones: Clones,
-    /// Giữ trong lúc tạo hoặc dời khu nháp, để hai cửa sổ không tạo hai khu hay dời nó hai lần.
+    /// Held while creating or moving the scratch space, so two windows do not make two or move it
+    /// twice.
     scratch: tokio::sync::Mutex<()>,
     vault: Vaults,
     runs: Runs,
@@ -96,21 +97,21 @@ struct Inner {
     asks: Asks,
     sync: domain::sync::Hub,
     clock: Clock,
-    /// Đóng vai bộ lập lịch của hệ điều hành khi thử.
+    /// Stands in for the operating system scheduler in tests.
     background: OnceLock<background::Fake>,
-    /// Đóng vai mạng và giấc ngủ của máy khi thử.
+    /// Stands in for the machine's network and sleep in tests.
     conditions: OnceLock<Arc<Conditions>>,
-    /// Cổng của server cho request đầu tiên, khi đã mở.
+    /// Port of the server for the first request, once opened.
     sample: tokio::sync::OnceCell<u16>,
     scan: ScanState,
     keystores: Keystores,
-    /// Thư mục dùng thay thùng rác của hệ điều hành.
+    /// Directory used instead of the operating system trash.
     trash: OnceLock<PathBuf>,
-    /// Thư mục dùng thay `~/.aws`.
+    /// Directory used instead of `~/.aws`.
     aws: OnceLock<PathBuf>,
-    /// Thư mục dùng thay thư mục nhà khi tìm dữ liệu của app khác.
+    /// Directory used instead of the home directory when looking for other apps' data.
     home: OnceLock<PathBuf>,
-    /// File dùng thay cấu hình git của người dùng.
+    /// File used instead of the user's git configuration.
     git_config: OnceLock<PathBuf>,
 }
 
@@ -127,14 +128,15 @@ impl App {
         Ok(app)
     }
 
-    /// Mở cạnh một app có thể đang chạy, cho dòng lệnh: không xóa hẳn những gì app kia còn hoàn tác
-    /// được, cũng không coi lần chạy của nó là đã đứt.
+    /// Opens beside an app that may be running, for the command line: purges nothing that app can
+    /// still undo, and does not treat its runs as interrupted.
     pub fn start_beside(options: Options) -> Result<Self, ApiError> {
         let diary = Diary::new(&options.data_dir);
         Self::open(options, diary, Db::open_beside)
     }
 
-    /// Mở workspace ở thư mục này để gọi các phương thức của nó, không theo dõi thay đổi. Trả về ID.
+    /// Opens the workspace in this directory to call its methods, without watching for changes.
+    /// Returns the ID.
     pub async fn attach(&self, path: &Path) -> Result<String, ApiError> {
         let ctx = Ctx {
             space: None,
@@ -144,7 +146,7 @@ impl App {
         let found = ctx.at(Some(path.display().to_string())).await?;
         let space = found.space()?.clone();
         let id = space.id.clone();
-        // Người gọi còn dùng tiếp, nên một lần chạy xong không được đóng nó lại.
+        // The caller keeps using it, so a finished run must not close it.
         space.join();
         self.add_space(space);
         Ok(id)
@@ -208,17 +210,17 @@ impl App {
         Ok(app)
     }
 
-    /// Để test không đụng tới thùng rác thật của máy. Chỉ có tác dụng ở lần gọi đầu.
+    /// So tests leave the real trash alone. Only the first call counts.
     pub fn use_trash(&self, dir: PathBuf) {
         let _ = self.0.trash.set(dir);
     }
 
-    /// Để test không đọc khóa AWS thật của máy. Chỉ có tác dụng ở lần gọi đầu.
+    /// So tests do not read the real AWS keys. Only the first call counts.
     pub fn use_aws(&self, dir: PathBuf) {
         let _ = self.0.aws.set(dir);
     }
 
-    /// Để test không đọc cấu hình git thật của máy. Chỉ có tác dụng ở lần gọi đầu.
+    /// So tests do not read the real git configuration. Only the first call counts.
     pub fn use_git_config(&self, file: PathBuf) {
         let _ = self.0.git_config.set(file);
     }
@@ -227,24 +229,24 @@ impl App {
         self.0.git_config.get().cloned()
     }
 
-    /// Thư mục cấu hình của AWS CLI.
+    /// The AWS CLI configuration directory.
     pub(crate) fn aws(&self) -> Option<PathBuf> {
         let own = self.0.aws.get().cloned();
         own.or_else(|| Some(std::env::home_dir()?.join(".aws")))
     }
 
-    /// Để test không đọc dữ liệu của app khác trên máy. Chỉ có tác dụng ở lần gọi đầu.
+    /// So tests do not read other apps' data. Only the first call counts.
     pub fn use_home(&self, dir: PathBuf) {
         let _ = self.0.home.set(dir);
     }
 
-    /// Thư mục nhà; `true` là thư mục được chỉ định, không phải của người dùng.
+    /// The home directory; `true` means it was set explicitly and is not the user's.
     pub(crate) fn home(&self) -> Option<(PathBuf, bool)> {
         let given = self.0.home.get().map(|dir| (dir.clone(), true));
         given.or_else(|| Some((std::env::home_dir()?, false)))
     }
 
-    /// Gọi một phương thức. `workspace` là ID workspace mà cửa sổ gọi đang mở.
+    /// Calls a method. `workspace` is the ID of the workspace open in the calling window.
     pub async fn call(
         &self,
         workspace: Option<&str>,
@@ -271,7 +273,7 @@ impl App {
         result
     }
 
-    /// Ngôn ngữ người dùng chọn, cho những hộp thoại không do trang vẽ.
+    /// The user's language, for dialogs the page does not draw.
     pub fn language(&self) -> Language {
         self.settings().language
     }
@@ -284,7 +286,7 @@ impl App {
         Events(self.0.events.subscribe())
     }
 
-    /// Nội dung có tên như `response/<id>` hoặc `visualizer/<id>`.
+    /// Content named like `response/<id>` or `visualizer/<id>`.
     pub fn blob(&self, name: &str) -> Option<Blob> {
         let response = || self.responses().blob(name);
         self.pages().blob(name).or_else(response)
@@ -299,16 +301,16 @@ impl App {
     }
 
     pub(crate) fn emit(&self, workspace: Option<String>, event: AppEvent) {
-        // Không có cửa sổ nào nghe thì thôi.
+        // Nothing happens when no window listens.
         let _ = self.0.events.send(Envelope { workspace, event });
     }
 
-    /// Có cửa sổ nào đang nghe để trả lời câu hỏi không.
+    /// Whether any window is listening to answer a question.
     pub(crate) fn is_heard(&self) -> bool {
         self.0.events.receiver_count() > 0
     }
 
-    /// Có cửa sổ nào đang mở workspace này không. `None` là cửa sổ nào cũng được.
+    /// Whether any window has this workspace open. `None` means any window.
     pub(crate) fn is_watched(&self, workspace: Option<&str>) -> bool {
         let is_open = |id| self.space(id).is_some_and(|space| !space.is_unused());
         self.is_heard() && workspace.is_none_or(is_open)
@@ -322,7 +324,7 @@ impl App {
         &self.0.data_dir
     }
 
-    /// Khóa chỉ được hỏi khi thật sự cần, vì hệ điều hành có thể hiện hộp thoại xin phép.
+    /// The key is requested only when needed, since the OS may show a permission prompt.
     pub(crate) fn key(&self) -> Result<&Key, ApiError> {
         Ok(self.db().key()?)
     }
@@ -387,8 +389,8 @@ impl App {
         &self.0.runs
     }
 
-    /// Để test không gọi `launchctl`, `systemctl` hay `crontab` thật: `dir` đóng vai thư mục nhà.
-    /// Chỉ có tác dụng ở lần gọi đầu.
+    /// So tests do not call the real `launchctl`, `systemctl` or `crontab`: `dir` stands in for the
+    /// home directory. Only the first call counts.
     pub fn use_background(&self, dir: PathBuf) {
         let _ = self.0.background.set(background::Fake {
             dir,
@@ -400,7 +402,7 @@ impl App {
         self.0.background.get()
     }
 
-    /// Để test thử lúc mất mạng hay máy ngủ. Chỉ có tác dụng ở lần gọi đầu.
+    /// So tests can lose the network or put the machine to sleep. Only the first call counts.
     pub fn use_conditions(&self, conditions: Arc<Conditions>) {
         let _ = self.0.conditions.set(conditions);
     }
@@ -456,7 +458,7 @@ impl App {
         &self,
         next: impl FnOnce(&AppSettings) -> Result<AppSettings, ApiError>,
     ) -> Result<(), ApiError> {
-        // Giữ khóa từ lúc đọc tới lúc ghi, không thì hai lần đổi cùng lúc làm mất một.
+        // Holds the lock from read to write, or two concurrent changes would lose one.
         let mut current = self
             .0
             .settings
@@ -478,10 +480,10 @@ impl App {
         self.spaces().get(id).cloned()
     }
 
-    /// Workspace đang mở ở thư mục này, dù cửa sổ nào mở và gọi thư mục đó bằng đường nào.
+    /// The workspace open in this directory, whichever window opened it and by whatever path.
     pub(crate) fn space_at(&self, root: &Path) -> Option<Arc<Space>> {
         let root = real(root);
-        // Hỏi đĩa có thể lâu, nên không giữ khóa trong lúc đó.
+        // Asking the disk can be slow, so the lock is not held meanwhile.
         let spaces: Vec<Arc<Space>> = self.spaces().values().cloned().collect();
         spaces.into_iter().find(|space| real(&space.root) == root)
     }
@@ -490,8 +492,9 @@ impl App {
         self.spaces().insert(space.id.clone(), space);
     }
 
-    /// Một cửa sổ thôi dùng workspace. Cửa sổ khác còn đang mở nó thì nó vẫn mở. Collection đang chạy
-    /// cũng giữ nó lại: mở thêm một bản nữa thì hai kho cookie sẽ ghi đè nhau.
+    /// A window stops using a workspace. It stays open while other windows use it. A running
+    /// collection keeps it too: opening a second copy would make two cookie jars overwrite each
+    /// other.
     pub(crate) fn leave_space(&self, id: &str) {
         let left = {
             let mut spaces = self.spaces();
@@ -509,7 +512,7 @@ impl App {
         }
     }
 
-    /// Lần chạy đã xong, nên thôi giữ workspace mà không cửa sổ nào còn mở.
+    /// The run is over, so stop holding a workspace no window has open.
     pub(crate) fn finish_run(&self, run: i64, workspace: &str) {
         self.runs().finish(run);
         let mut spaces = self.spaces();
@@ -519,7 +522,7 @@ impl App {
         }
     }
 
-    /// Đóng ở mọi cửa sổ.
+    /// Closes it in every window.
     pub(crate) fn close_space(&self, id: &str) {
         let space = self.spaces().remove(id);
         if let Some(space) = space {
@@ -535,7 +538,7 @@ impl App {
     }
 }
 
-/// Thư mục có cookie và lịch sử nên người dùng khác trên máy không được đọc.
+/// The directory holds cookies and history, so other users of the machine must not read it.
 fn prepare(dir: &PathBuf) -> io::Result<()> {
     fs::create_dir_all(dir)?;
     #[cfg(unix)]

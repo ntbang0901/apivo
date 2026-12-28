@@ -1,5 +1,5 @@
-//! Đưa một phần tử, hoặc cả một collection, về như ở một mốc trong lịch sử. Đó cũng là một lần sửa,
-//! nên lại quay về được.
+//! Restores an item, or a whole collection, to a point in history. That is itself an edit, so it
+//! can be undone the same way.
 
 use std::{
     collections::{HashMap, HashSet},
@@ -32,11 +32,11 @@ pub(super) fn routes() -> Vec<Route> {
 struct RestoreVersion {
     item: String,
     reference: String,
-    /// Chỉ đưa về những phần này, ví dụ `body`. Bỏ trống là cả phần tử.
+    /// Restore only these parts, such as `body`. Empty means the whole item.
     parts: Option<Vec<String>>,
 }
 
-/// Bản đang có, với những phần được chọn lấy từ bản cũ.
+/// The current version with the chosen parts taken from the old one.
 fn mix(current: &Doc, old: &Doc, parts: &[String]) -> Result<Doc, ApiError> {
     let (mut doc, old) = (serde_json::to_value(current)?, serde_json::to_value(old)?);
     if let (Some(doc), Some(old)) = (doc.as_object_mut(), old.as_object()) {
@@ -50,7 +50,7 @@ fn mix(current: &Doc, old: &Doc, parts: &[String]) -> Result<Doc, ApiError> {
     Ok(serde_json::from_value(doc)?)
 }
 
-/// Đặt một phần tử đã mất vào lại nơi chứa nó.
+/// Puts a missing item back into what contained it.
 fn bring_back(
     files: &mut Workspace,
     id: &str,
@@ -67,7 +67,7 @@ fn bring_back(
         children: vec![],
     };
     files.insert(&tree, &place)?;
-    // Lúc thêm, bản liên kết được suy lại phần viết riêng; ghi đè để đúng như bản cũ.
+    // Adding rederives a linked copy's own parts; overwrite to match the old version.
     files.rewrite(id, doc)
 }
 
@@ -115,7 +115,7 @@ async fn restore(ctx: Ctx, params: RestoreVersion) -> Result<(), ApiError> {
 
 #[derive(Clone, Deserialize, TS)]
 struct CollectionPoint {
-    /// Collection hoặc folder.
+    /// Collection or folder.
     id: String,
     reference: String,
 }
@@ -136,7 +136,7 @@ struct TreeStep {
     kind: Kind,
     method: Option<String>,
     step: TreeStepKind,
-    /// Những phần sẽ đổi ở thứ được đưa về bản cũ.
+    /// Parts that will change in what is restored.
     parts: Vec<PartChange>,
 }
 
@@ -148,11 +148,11 @@ struct Todo {
     method: Option<String>,
     then: Option<Node>,
     parts: Vec<PartChange>,
-    /// Số cấp từ phần tử được chọn xuống, để dựng lại nơi chứa trước.
+    /// Levels below the chosen item, to rebuild containers first.
     depth: usize,
 }
 
-/// Số cấp từ `id` tới `root`, `None` khi không nằm trong đó.
+/// Levels from `id` up to `root`, `None` when not inside it.
 fn depth<'a>(id: &'a str, root: &str, parent: impl Fn(&str) -> Option<&'a str>) -> Option<usize> {
     let mut at = id;
     let mut seen = HashSet::new();
@@ -188,7 +188,7 @@ fn plan(
             None => (TreeStepKind::BringBack, vec![]),
             Some(now) => {
                 let parts = diff(&now.written, &node.parsed.doc);
-                // Phần tử được chọn thì giữ nguyên chỗ đang đứng, chỉ nội dung trở về.
+                // The chosen item stays where it is; only its content returns.
                 let moved = id != root && now.parent != node.parent;
                 if parts.is_empty() && !moved {
                     continue;
@@ -223,7 +223,7 @@ fn plan(
                 depth,
             });
         } else if self::depth(id, root, parent_then).is_none() {
-            // Lúc đó nằm ở ngoài: trả nó về chỗ cũ chứ không xóa.
+            // It was outside then: move it back instead of deleting.
             let node = then[id].clone();
             todo.push(Todo {
                 step: TreeStepKind::Revert,
@@ -247,7 +247,7 @@ fn read_plan(ctx: &Ctx, params: &CollectionPoint) -> Result<Vec<Todo>, ApiError>
     plan(&history, &params.id, &then)
 }
 
-/// Xem trước sẽ đổi gì, chưa đụng tới file nào.
+/// Previews what would change without touching any file.
 async fn preview(ctx: Ctx, params: CollectionPoint) -> Result<Vec<TreeStep>, ApiError> {
     ctx.blocking(move |ctx| {
         let todo = read_plan(ctx, &params)?;
@@ -300,7 +300,7 @@ async fn restore_tree(ctx: Ctx, params: CollectionPoint) -> Result<RestoredColle
                 }
                 files.rewrite(&todo.id, &node.parsed.doc)?;
             }
-            // Thứ có sau mốc đó vào thùng rác, lấy lại được.
+            // What appeared after that point goes to the trash and can be recovered.
             let (thrown, failure) = trash::throw(files, &gone, &folder);
             Ok(trash::remember(&caller, &thrown)
                 .err()

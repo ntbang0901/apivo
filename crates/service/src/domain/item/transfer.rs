@@ -1,4 +1,4 @@
-//! Chuyển và chép phần tử giữa hai workspace.
+//! Moves and copies items between two workspaces.
 
 use std::{
     collections::{BTreeMap, HashSet},
@@ -34,50 +34,50 @@ pub(super) fn routes() -> Vec<Route> {
 #[ts(optional_fields)]
 struct Transfer {
     ids: Vec<String>,
-    /// Thư mục của workspace đang chứa chúng. Bỏ trống là workspace đang mở.
+    /// Directory of the workspace holding them. Empty means the open one.
     from: Option<String>,
-    /// Thư mục của workspace nhận. Bỏ trống là workspace đang mở.
+    /// Directory of the receiving workspace. Empty means the open one.
     to: Option<String>,
     place: Spot,
-    /// Tạo collection mang tên này ở nơi nhận rồi đặt vào đó, thay cho `place`.
+    /// Create a collection of this name at the destination and put them in it, instead of `place`.
     new_collection: Option<String>,
-    /// Environment chép theo. Cái nào nơi nhận đã có thì để nguyên cái của nơi nhận. Bỏ trống là
-    /// những environment mà các environment trong `ids` lấy biến từ đó.
+    /// Environments to copy. Ones the destination has stay as they are there. Empty means those the
+    /// environments in `ids` take variables from.
     environments: Option<Vec<String>>,
-    /// Những bản đang sửa ở workspace đang mở: bản chép lấy đúng chữ người dùng đang thấy. Chuyển
-    /// thì không dùng, vì giao diện đã hỏi lưu trước.
+    /// Versions being edited in the open workspace: the copy takes what the user sees. Not used for
+    /// moves, since the UI asks to save first.
     drafts: Option<Vec<EditedDoc>>,
 }
 
-/// Các biến không đi theo, hoặc đi theo mà không có giá trị.
+/// Variables that do not travel, or travel without values.
 #[derive(Clone, Serialize, TS)]
 pub(super) struct LeftVariables {
-    /// Tên collection hoặc environment chứa chúng.
+    /// Name of the collection or environment holding them.
     pub name: String,
     pub variables: Vec<String>,
 }
 
 #[derive(Serialize, TS)]
 pub(crate) struct Transferred {
-    /// ID ở nơi nhận, cùng thứ tự với `ids` đã gửi.
+    /// IDs at the destination, in the order of the `ids` sent.
     pub ids: Vec<String>,
-    /// Mọi thứ đã thêm vào nơi nhận, gồm cả environment.
+    /// Everything added to the destination, environments included.
     pub created: Vec<String>,
-    /// ID trong thùng rác của những gì đã rời workspace cũ.
+    /// Trash IDs of what left the old workspace.
     pub trash: Vec<String>,
-    /// Số bản liên kết ở lại, đã được tách ra thành request riêng.
+    /// Linked copies that stayed and became standalone requests.
     detached: usize,
     secrets: Vec<LeftVariables>,
-    /// File định nghĩa gRPC và code dùng chung của mock vừa chép sang, để hoàn tác thì bỏ lại đúng chúng.
+    /// gRPC definitions and shared mock code just copied, so undo drops exactly them.
     pub files: Vec<String>,
-    /// Những file như vậy mà nơi nhận đã có với nội dung khác, nên giữ bản ở đó.
+    /// Such files the destination already had with other content, so its copy is kept.
     pub kept: Vec<String>,
 }
 
 async fn copy_to(ctx: Ctx, params: Transfer) -> Result<Transferred, ApiError> {
     let (source, target) = ends(&ctx, &params).await?;
     let mut load = pack(&source, &params).await?;
-    // Workspace khác có thể có phần tử trùng ID với phần tử đang mở ở đây.
+    // Another workspace may have items with the same ID as ones open here.
     if params.from.is_none() {
         let drafts = params.drafts.iter().flatten();
         let edited: BTreeMap<_, _> = drafts
@@ -89,7 +89,7 @@ async fn copy_to(ctx: Ctx, params: Transfer) -> Result<Transferred, ApiError> {
     deliver(&source, &target, load).await
 }
 
-/// Chuyển nguyên những phần tử này xuống cuối danh sách của workspace kia, không chép kèm gì thêm.
+/// Moves these items as they are to the end of the other workspace's list, copying nothing else.
 pub(crate) async fn move_whole(
     ctx: &Ctx,
     ids: Vec<String>,
@@ -125,7 +125,8 @@ async fn move_to(ctx: Ctx, params: Transfer) -> Result<Transferred, ApiError> {
     done.trash = trash::remember(&source, &thrown)?;
     done.detached = thrown.iter().map(|one| one.removed.detached).sum();
     if let Some(error) = failure {
-        // Nơi cũ không bỏ ra được thì coi như chưa chuyển, để không thứ gì nằm ở hai nơi.
+        // If the old place cannot remove them, treat it as not moved, so nothing lives in two
+        // places.
         take_back(&source, &target, &done.created, &done.trash).await?;
         let roots = (source.space()?.root.clone(), target.space()?.root.clone());
         carry::take_back(roots.0, roots.1, done.files).await?;
@@ -141,16 +142,16 @@ async fn ends(ctx: &Ctx, params: &Transfer) -> Result<(Ctx, Ctx), ApiError> {
     ))
 }
 
-/// Những gì sắp rời khỏi một workspace.
+/// What is about to leave a workspace.
 struct Load {
     old: Vec<String>,
     items: Vec<Tree>,
     environments: Vec<Tree>,
     place: Place,
     new_collection: Option<String>,
-    /// ID và thư mục của những mock trong `old`.
+    /// IDs and directories of mocks in `old`.
     mocks: Vec<(String, PathBuf)>,
-    /// File trong `mocks/_lib` mà chúng cần, cùng nội dung.
+    /// Files in `mocks/_lib` they need, with content.
     shared: Vec<(String, Vec<u8>)>,
 }
 
@@ -159,7 +160,7 @@ async fn pack(source: &Ctx, params: &Transfer) -> Result<Load, ApiError> {
     source
         .files(move |files| {
             let wanted: HashSet<&String> = params.ids.iter().collect();
-            // Chọn cả folder lẫn thứ bên trong thì thứ bên trong đi cùng folder.
+            // Choosing a folder and something inside it moves the inner one with the folder.
             let is_outer = |id: &&String| {
                 let line = files.lineage(id);
                 !line.iter().skip(1).any(|entry| wanted.contains(&entry.id))
@@ -194,7 +195,7 @@ async fn pack(source: &Ctx, params: &Transfer) -> Result<Load, ApiError> {
         .await
 }
 
-/// Code của mock nào đó nhắc tới `_lib` thì cả thư mục đi theo, vì file trong đó gọi lẫn nhau.
+/// If any mock code mentions `_lib` the whole directory goes, since its files call each other.
 fn shared_code(root: &Path, items: &[Tree], mocks: &[(String, PathBuf)]) -> Vec<(String, Vec<u8>)> {
     let uses_shared = |tree: &Tree| match tree.doc.as_ref() {
         Doc::Mock(doc) => {
@@ -218,7 +219,7 @@ fn shared_code(root: &Path, items: &[Tree], mocks: &[(String, PathBuf)]) -> Vec<
         .collect()
 }
 
-/// File hỏng không chép được, và bỏ sót nó trong im lặng thì người dùng tưởng đã chuyển đủ.
+/// Broken files cannot be copied, and skipping silently would look like everything moved.
 fn all_readable(files: &Workspace, id: &str) -> Result<(), StoreError> {
     let entry = files.get(id)?;
     if entry.problem.is_some() {
@@ -236,7 +237,7 @@ fn trees(files: &Workspace, ids: &[String]) -> Result<Vec<Tree>, StoreError> {
     ids.iter().map(|id| files.tree(id)).collect()
 }
 
-/// Environment và những environment nó lấy biến từ đó, cái gốc đứng đầu.
+/// An environment and those it takes variables from, the root first.
 fn environment_line(files: &Workspace, id: &str) -> Vec<String> {
     let mut line = vec![];
     let mut next = Some(id.to_owned());
@@ -299,7 +300,7 @@ async fn deliver(source: &Ctx, target: &Ctx, mut load: Load) -> Result<Transferr
 struct Added {
     ids: Vec<String>,
     created: Vec<String>,
-    /// ID cũ và mới của những nơi có biến.
+    /// Old and new IDs of places with variables.
     scopes: Vec<(String, String)>,
 }
 
@@ -326,10 +327,11 @@ impl Added {
         let is_environment = |tree: &Tree| tree.doc.kind() == Kind::Environment;
         let (environments, others): (Vec<Tree>, Vec<Tree>) =
             load.items.iter().cloned().partition(is_environment);
-        // Environment có danh sách riêng, nên chỗ được chọn chỉ là của chúng khi không có gì khác.
+        // Environments have their own list, so a chosen place applies to them only when there is
+        // nothing else.
         let aside = Place::default();
         let own_place = if others.is_empty() { &place } else { &aside };
-        // Chúng vào trước, vì collection chỉ được nhắc tới những environment đã có ở đây.
+        // They go first, since collections may only refer to environments already here.
         let mut environments = self.insert(files, &environments, own_place)?.into_iter();
         let others: Vec<Tree> = others
             .iter()
@@ -371,7 +373,7 @@ impl Added {
         Ok(ids)
     }
 
-    /// Hỏng giữa chừng thì nơi nhận phải y như chưa có gì xảy ra.
+    /// On failure midway the destination must be as if nothing happened.
     fn drop_all(&self, files: &mut Workspace, bin: &Path) {
         for id in self.created.iter().rev() {
             let _ = files.remove(id, bin);
@@ -380,7 +382,7 @@ impl Added {
     }
 }
 
-/// Collection chỉ được nhắc tới những environment mà nơi nhận có.
+/// Collections may only refer to environments the destination has.
 fn with_known_environments(files: &Workspace, tree: &Tree) -> Tree {
     let mut tree = tree.clone();
     if let Doc::Collection(doc) = tree.doc.as_ref()
@@ -393,7 +395,7 @@ fn with_known_environments(files: &Workspace, tree: &Tree) -> Tree {
     tree
 }
 
-/// Giá trị riêng của máy này đi theo, trừ giá trị bí mật. Trả về những bí mật bị để lại.
+/// Local values travel except secrets. Returns the secrets left behind.
 pub(super) async fn carry_values(
     source: &Ctx,
     target: &Ctx,
@@ -448,7 +450,8 @@ struct UndoTransfer {
     files: Option<Vec<String>>,
 }
 
-/// Đưa về như trước lần chuyển. Bản ở nơi nhận vào thùng rác, vì có thể nó đã được sửa thêm.
+/// Restores to before the move. The destination copy goes to the trash, since it may have been
+/// edited.
 async fn undo(ctx: Ctx, params: UndoTransfer) -> Result<(), ApiError> {
     let source = ctx.at(params.from).await?;
     let target = ctx.at(params.to).await?;
@@ -463,7 +466,8 @@ pub(crate) async fn take_back(
     created: &[String],
     trashed: &[String],
 ) -> Result<(), ApiError> {
-    // Đưa về trước rồi mới bỏ ở nơi nhận, để lỡ hỏng thì vẫn còn ít nhất một bản trong cây.
+    // Restore first, then drop at the destination, so a failure leaves at least one copy in the
+    // tree.
     for id in trashed.iter().rev() {
         trash::bring_back(source, id).await?;
     }

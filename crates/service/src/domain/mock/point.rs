@@ -1,4 +1,4 @@
-//! Địa chỉ gốc của các request, và môi trường trỏ chúng vào mock.
+//! Base addresses of requests, and environments pointing them at a mock.
 
 use std::collections::BTreeMap;
 
@@ -11,7 +11,7 @@ use ts_rs::TS;
 use super::{MockId, live::url};
 use crate::{ApiError, AppEvent, app::App, ctx::Ctx};
 
-/// Phần trước đường dẫn của một URL như người dùng viết: `{{baseUrl}}` hoặc `https://api.vn`.
+/// The part before the path of a URL as written: `{{baseUrl}}` or `https://api.vn`.
 pub(crate) fn bases_of(address: &str) -> Option<&str> {
     let address = address.trim();
     let start = address.find("://").map_or(0, |at| at + 3);
@@ -31,7 +31,7 @@ pub(crate) fn bases_of(address: &str) -> Option<&str> {
     Some(&address[..end]).filter(|base| base.len() > start)
 }
 
-/// Địa chỉ gốc của mọi request bên trong, đếm mỗi loại.
+/// Counts each base address of the requests inside.
 fn count(files: &Workspace, id: &str, found: &mut BTreeMap<String, u32>) {
     let Ok(entry) = files.get(id) else { return };
     if let Doc::Request(request) = entry.doc.as_ref()
@@ -46,12 +46,12 @@ fn count(files: &Workspace, id: &str, found: &mut BTreeMap<String, u32>) {
 
 #[derive(Serialize, TS)]
 pub(super) struct BaseAddress {
-    /// Địa chỉ, hoặc tên biến ở đầu địa chỉ.
+    /// The address, or the variable name starting it.
     name: String,
     count: u32,
 }
 
-/// Nhiều request dùng nhất đứng đầu.
+/// The most used first.
 fn ranked(found: impl IntoIterator<Item = (String, u32)>) -> Vec<BaseAddress> {
     let mut list: Vec<BaseAddress> = found
         .into_iter()
@@ -77,7 +77,7 @@ pub(super) async fn bases(ctx: Ctx, params: Targets) -> Result<Vec<BaseAddress>,
     .await
 }
 
-/// Những biến đứng đầu địa chỉ trong collection của mock.
+/// Variables starting addresses in the mock's collection.
 pub(super) async fn addresses(ctx: Ctx, params: MockId) -> Result<Vec<BaseAddress>, ApiError> {
     ctx.files(move |files| {
         let collection = Plan::doc(files, &params.mock)
@@ -106,9 +106,9 @@ pub(super) async fn addresses(ctx: Ctx, params: MockId) -> Result<Vec<BaseAddres
 #[ts(optional_fields)]
 pub(super) struct Point {
     mock: String,
-    /// Biến địa chỉ gốc mà request dùng.
+    /// The base address variable requests use.
     variable: String,
-    /// Môi trường đang dùng, để môi trường mới vẫn có các biến khác của nó.
+    /// The current environment, so a new one still has its other variables.
     base: Option<String>,
 }
 
@@ -118,7 +118,7 @@ pub(super) struct Pointed {
     name: String,
 }
 
-/// Tạo môi trường riêng trỏ vào mock, không sửa giá trị của môi trường nào đang có.
+/// Creates a separate environment pointing at the mock, changing no existing value.
 pub(super) async fn point(ctx: Ctx, params: Point) -> Result<Pointed, ApiError> {
     let variable = params.variable.trim().to_owned();
     if variable.is_empty() || variable.contains(['{', '}']) {
@@ -136,7 +136,7 @@ pub(super) async fn point(ctx: Ctx, params: Point) -> Result<Pointed, ApiError> 
                 address.name == variable && files.get(&address.environment).is_ok()
             });
             if let Some(old) = old {
-                // Cổng của mock có thể đã đổi từ lúc tạo môi trường.
+                // The mock port may have changed since the environment was created.
                 rewrite(files, old, &url(doc.port))?;
                 return Ok(Pointed {
                     environment: old.environment.clone(),
@@ -169,20 +169,20 @@ pub(super) async fn point(ctx: Ctx, params: Point) -> Result<Pointed, ApiError> 
     Ok(pointed)
 }
 
-/// Cổng mock đang chạy, nếu có.
+/// The running mock's port, if any.
 fn running_port(ctx: &Ctx, mock: &str) -> Result<Option<(String, u16)>, ApiError> {
     let port = ctx.app.mocks().port(&ctx.space()?.id, mock);
     Ok(port.map(|port| (mock.to_owned(), port)))
 }
 
-/// Địa chỉ do mock ghi ra. Chữ khác là người dùng đã tự sửa thì mock không đè lên.
+/// The address the mock wrote. Other text means the user edited it and the mock leaves it.
 fn is_ours(value: &str) -> bool {
     value
         .strip_prefix("http://localhost:")
         .is_some_and(|port| port.parse::<u16>().is_ok())
 }
 
-/// Chữ ghi trong file của môi trường cho biến trỏ vào mock.
+/// The text written in the environment file for the variable pointing at the mock.
 fn written<'a>(files: &'a Workspace, address: &MockAddress) -> Option<&'a str> {
     let entry = files.get(&address.environment).ok()?;
     let Doc::Environment(environment) = entry.doc.as_ref() else {
@@ -209,8 +209,8 @@ fn rewrite(files: &mut Workspace, address: &MockAddress, url: &str) -> Result<()
     Ok(())
 }
 
-/// Mock chạy ở cổng khác chữ ghi trong môi trường thì giá trị riêng của máy này trỏ tới cổng thật, và
-/// bỏ đi khi không còn cần.
+/// When the mock runs on a port other than the environment says, this machine's local value points
+/// at the real one, and is removed when no longer needed.
 pub(super) async fn follow_port(ctx: &Ctx, mock: &str, port: Option<u16>) -> Result<(), ApiError> {
     let id = mock.to_owned();
     let found = ctx
@@ -247,8 +247,8 @@ pub(super) async fn follow_port(ctx: &Ctx, mock: &str, port: Option<u16>) -> Res
     Ok(())
 }
 
-/// Thoát app là mock tắt mà không ai kịp gỡ địa chỉ của cổng dự phòng, nên lúc mở lại workspace thì
-/// gỡ. Chỉ gỡ đúng địa chỉ của lần chạy gần nhất: chữ khác là người dùng tự đặt.
+/// Quitting stops mocks before anyone removes fallback port addresses, so remove them on reopening.
+/// Only the latest run's address: other text was set by the user.
 pub(crate) async fn forget_stale(ctx: &Ctx) -> Result<(), ApiError> {
     let pointed = ctx
         .files(|files| {
@@ -265,7 +265,8 @@ pub(crate) async fn forget_stale(ctx: &Ctx) -> Result<(), ApiError> {
     ctx.blocking(move |ctx| {
         let space = &ctx.space()?.id;
         for (mock, address) in pointed {
-            // Cửa sổ khác đã mở workspace này và mock đang chạy thì địa chỉ còn đúng.
+            // Another window has this workspace open and the mock running, so the address is still
+            // right.
             if ctx.app.mocks().port(space, &mock).is_some() {
                 continue;
             }
@@ -285,7 +286,7 @@ pub(crate) async fn forget_stale(ctx: &Ctx) -> Result<(), ApiError> {
     .await
 }
 
-/// Bỏ giá trị riêng đã trỏ vào cổng của một lần chạy.
+/// Removes the local value pointing at a run's port.
 pub(super) fn forget(app: &App, workspace: &str, address: MockAddress) {
     let gone = app
         .db()

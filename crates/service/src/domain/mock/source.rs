@@ -1,4 +1,5 @@
-//! Đọc nguồn của mock code: file nào được đọc, và phần phải đọc ngoài khóa workspace.
+//! Reads code mock sources: which files may be read, and what must be read outside the workspace
+//! lock.
 
 use std::{
     path::{Path, PathBuf},
@@ -12,7 +13,7 @@ use s1post_store::{MockFrom, MockSourceKind};
 use super::{code::download, make::refused};
 use crate::{ApiError, ctx::Ctx, domain::dataset::datasets_through};
 
-/// Riêng với danh sách của dataset: cho mock đọc một file không có nghĩa là script được đọc nó.
+/// Separate from the dataset list: letting a mock read a file does not let scripts read it.
 const CHOSEN: &str = "mocks.trusted";
 
 fn chosen(ctx: &Ctx) -> Result<Vec<PathBuf>, ApiError> {
@@ -22,15 +23,15 @@ fn chosen(ctx: &Ctx) -> Result<Vec<PathBuf>, ApiError> {
         .unwrap_or_default())
 }
 
-/// File ngoài workspace được đọc khi người dùng máy này đã chọn nó để dựng mock, hoặc cho đọc mọi
-/// file trong Cài đặt. Mock từ repo của người khác ghi đường dẫn nào thì cũng không đọc được.
+/// A file outside the workspace is read when this machine's user chose it to build the mock, or
+/// allowed any file in Settings. A path written by someone else's mock is not readable.
 pub(super) fn may_read(ctx: &Ctx) -> Result<impl Fn(&Path) -> bool + Send + use<>, ApiError> {
     let everything = ctx.app.settings().files.allow_outside;
     let chosen = chosen(ctx)?;
     Ok(move |file: &Path| everything || chosen.iter().any(|one| one == file))
 }
 
-/// Nhớ những file người dùng vừa tự chọn, để lần sinh lại sau còn đọc được.
+/// Remembers files the user chose, so later regeneration can read them.
 pub(super) fn remember(ctx: &Ctx, files: &[PathBuf]) -> Result<(), ApiError> {
     let mut known = chosen(ctx)?;
     let before = known.len();
@@ -48,7 +49,7 @@ pub(super) fn remember(ctx: &Ctx, files: &[PathBuf]) -> Result<(), ApiError> {
     Ok(())
 }
 
-/// Phần của nguồn phải đọc trước: tài liệu ở một link, hay các bảng của một dataset.
+/// The part of the source read first: a document at a link, or a dataset's tables.
 pub(super) async fn fetch(ctx: &Ctx, from: &MockFrom) -> Result<Fetched, ApiError> {
     match from.kind {
         MockSourceKind::Spec if is_link(&from.source) => {
@@ -78,7 +79,7 @@ pub(super) async fn fetch(ctx: &Ctx, from: &MockFrom) -> Result<Fetched, ApiErro
     }
 }
 
-/// `pm.datasets` cho code của một mock. Mock nằm trong app, nên chỉ giữ app bằng tham chiếu yếu.
+/// `pm.datasets` for mock code. The mock lives in the app, so it holds it weakly.
 pub(super) fn datasets(ctx: &Ctx) -> Option<Arc<dyn Datasets>> {
     let workspace = ctx.space.as_ref()?.id.clone();
     let app = ctx.app.downgrade();

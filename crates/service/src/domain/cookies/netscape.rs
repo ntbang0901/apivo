@@ -1,4 +1,4 @@
-//! File `cookies.txt` kiểu Netscape: mỗi dòng một cookie, bảy cột cách nhau bằng tab.
+//! Netscape `cookies.txt`: one cookie per line, seven tab-separated columns.
 
 use std::fmt::Write;
 
@@ -9,7 +9,7 @@ use super::{
     view::{CookieDraft, CookieView},
 };
 
-/// curl đánh dấu cookie HttpOnly như vậy, dù dòng bắt đầu bằng # vốn là chú thích.
+/// curl marks HttpOnly cookies this way, although lines starting with # are comments.
 const HTTP_ONLY: &str = "#HttpOnly_";
 
 pub(super) fn read(text: &str, now: i64) -> (Vec<CookieDraft>, Vec<SkippedLine>) {
@@ -43,9 +43,9 @@ fn cookie(line: &str, now: i64) -> Result<CookieDraft, String> {
     else {
         return Err("fewer than seven tab-separated columns".into());
     };
-    // Cột cuối bị bỏ hẳn khi giá trị trống.
+    // The last column is omitted when the value is empty.
     let value = next().unwrap_or_default();
-    // Một số công cụ ghi cả phần lẻ của giây.
+    // Some tools write fractions of a second.
     let expires: f64 = expires
         .trim()
         .parse()
@@ -76,7 +76,7 @@ pub(super) fn write(cookies: &[CookieView]) -> String {
             text,
             "{}{}{}\t{}\t{}\t{}\t{}\t{}\t{}",
             if cookie.http_only { HTTP_ONLY } else { "" },
-            // Dấu chấm ở đầu là cách định dạng này nói "kể cả tên miền con".
+            // A leading dot is how this format says "subdomains included".
             if cookie.host_only { "" } else { "." },
             cookie.domain,
             flag(!cookie.host_only),

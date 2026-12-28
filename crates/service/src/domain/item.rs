@@ -1,4 +1,4 @@
-//! Đọc và sửa từng phần tử của cây.
+//! Reads and changes items of the tree.
 
 mod carry;
 mod left;
@@ -59,10 +59,10 @@ struct ItemView {
     id: String,
     kind: Kind,
     doc: Doc,
-    /// Gửi lại khi lưu, để biết file có bị sửa từ bên ngoài không.
+    /// Sent back on save, to detect outside edits.
     revision: String,
     path: String,
-    /// ID các cấp chứa phần tử, collection đứng đầu.
+    /// IDs of the containing levels, collection first.
     ancestors: Vec<String>,
 }
 
@@ -91,7 +91,7 @@ async fn read(ctx: Ctx, params: ItemId) -> Result<ItemView, ApiError> {
     .await
 }
 
-/// Một cấp chứa request, và những gì request được hưởng từ cấp đó.
+/// A level containing a request, and what the request inherits from it.
 #[derive(Serialize, TS)]
 struct ParentLevel {
     id: String,
@@ -104,7 +104,7 @@ struct ParentLevel {
     settings: SendSettings,
 }
 
-/// Từ chính folder hoặc collection này lên tới collection ngoài cùng.
+/// From this folder or collection up to the outermost collection.
 async fn lineage(ctx: Ctx, params: ItemId) -> Result<Vec<ParentLevel>, ApiError> {
     ctx.files(move |files| {
         files.get(&params.id)?;
@@ -154,7 +154,7 @@ fn level(entry: &Entry) -> Option<ParentLevel> {
 struct SaveItem {
     id: String,
     doc: Doc,
-    /// Bản đang sửa. Bỏ trống là ghi đè dù file đã đổi.
+    /// The version being edited. Empty overwrites even if the file changed.
     revision: Option<String>,
 }
 
@@ -196,7 +196,7 @@ fn scripts_of(doc: &Doc) -> Option<&Scripts> {
     }
 }
 
-/// Chỗ đặt phần tử. Thiếu `index` là cuối danh sách, thiếu `parent` là cấp ngoài cùng.
+/// Where to put the item. Without `index` at the end, without `parent` at the top level.
 #[derive(Clone, Default, Deserialize, TS)]
 #[serde(default)]
 #[ts(optional_fields)]
@@ -260,13 +260,13 @@ struct MoveItems {
 struct Relocate {
     ids: Vec<String>,
     place: Spot,
-    /// Chép theo những biến của collection cũ mà chỗ mới chưa có.
+    /// Copies along variables of the old collection the new place lacks.
     bring: Option<bool>,
 }
 
 #[derive(Serialize, TS)]
 struct Moved {
-    /// Chỗ cũ của mọi phần tử đã đổi chỗ, để hoàn tác bằng `item.putBack`.
+    /// Old places of every moved item, to undo with `item.putBack`.
     undo: Vec<Placed>,
     brought: Option<Brought>,
 }
@@ -276,7 +276,7 @@ async fn relocate(ctx: Ctx, params: Relocate) -> Result<Moved, ApiError> {
     let into = place.parent.clone().filter(|_| bring == Some(true));
     let mut left = None;
     if let Some(into) = into {
-        // Phải tính trước khi chuyển, vì sau đó không còn biết chúng từ đâu tới.
+        // Computed before moving, since afterwards where they came from is lost.
         let used = left::used_by(&ctx, ids.clone()).await?;
         left = Some(left::missing_in(&ctx, &into, used).await?);
     }
@@ -287,7 +287,8 @@ async fn relocate(ctx: Ctx, params: Relocate) -> Result<Moved, ApiError> {
         Some((scope, left)) if !left.is_empty() => {
             match carry::bring(&ctx, scope, left).await {
                 Ok(brought) => Some(brought),
-                // Không chép được biến thì coi như chưa chuyển, vì request sẽ hỏng ở chỗ mới.
+                // If variables cannot be copied, treat it as not moved, since requests would break
+                // in the new place.
                 Err(error) => {
                     ctx.files(move |files| files.put_back(&undo)).await?;
                     return Err(error);
@@ -315,7 +316,7 @@ async fn put_back(ctx: Ctx, params: PutBack) -> Result<(), ApiError> {
         })
         .await?;
     if !is_back {
-        // Biến đã chép theo cũng ở lại, vì request còn cần chúng ở đây.
+        // Copied variables stay too, since requests still need them here.
         return Err(ApiError::refused(
             "the old location is gone, so the item stays where it is now",
         ));
@@ -331,7 +332,7 @@ struct CreatedItems {
     ids: Vec<String>,
 }
 
-/// Thêm bản liên kết của các phần tử này: mỗi request mới đi theo request gốc của nó.
+/// Adds linked copies of these items: each new request follows its original.
 async fn link(ctx: Ctx, params: MoveItems) -> Result<CreatedItems, ApiError> {
     ctx.files(move |files| {
         let ids = params.ids.iter();
@@ -347,7 +348,7 @@ async fn link(ctx: Ctx, params: MoveItems) -> Result<CreatedItems, ApiError> {
 #[derive(Deserialize, TS)]
 struct Relink {
     id: String,
-    /// Request sẽ làm bản gốc.
+    /// The request that becomes the original.
     to: String,
 }
 
@@ -361,14 +362,14 @@ async fn relink(ctx: Ctx, params: Relink) -> Result<(), ApiError> {
 struct DuplicateItem {
     id: String,
     name: Option<String>,
-    /// Những bản đang sửa: bản sao lấy đúng chữ người dùng đang thấy thay cho chữ trong file.
+    /// Versions being edited: the copy takes the text the user sees rather than the file's.
     drafts: Option<Vec<EditedDoc>>,
 }
 
 #[derive(Serialize, TS)]
 struct Duplicated {
     id: String,
-    /// Những bí mật mà bản sao chưa có giá trị.
+    /// Secrets the copy has no value for.
     secrets: Vec<LeftVariables>,
 }
 
@@ -398,9 +399,9 @@ struct RemoveItems {
 
 #[derive(Serialize, TS)]
 struct RemovedItems {
-    /// ID trong thùng rác, để hoàn tác.
+    /// IDs in the trash, to undo.
     trash: Vec<String>,
-    /// Số bản liên kết ở nơi khác đã được tách ra thành request riêng.
+    /// Linked copies elsewhere that became standalone requests.
     detached: usize,
 }
 
@@ -409,7 +410,7 @@ async fn remove(ctx: Ctx, params: RemoveItems) -> Result<RemovedItems, ApiError>
     let (thrown, failure) = ctx
         .files(move |files| Ok(trash::throw(files, &params.ids, &folder)))
         .await?;
-    // Hỏng giữa chừng thì những gì đã xóa vẫn phải nằm trong thùng rác để lấy lại được.
+    // On failure midway what was deleted must still be in the trash.
     let trash = trash::remember(&ctx, &thrown)?;
     match failure {
         Some(error) => Err(error.into()),
@@ -420,7 +421,7 @@ async fn remove(ctx: Ctx, params: RemoveItems) -> Result<RemovedItems, ApiError>
     }
 }
 
-/// Một phần tử cùng mọi thứ bên trong.
+/// An item with everything inside.
 #[derive(Clone, Serialize, Deserialize, TS)]
 pub(crate) struct ItemTree {
     pub id: String,
@@ -460,7 +461,7 @@ struct InsertTree {
     place: Spot,
 }
 
-/// Thêm cả một cây, dùng khi dán hoặc nhập.
+/// Adds a whole tree, for paste or import.
 async fn insert(ctx: Ctx, params: InsertTree) -> Result<Created, ApiError> {
     ctx.files(move |files| {
         let id = files.insert(&params.tree.into(), &params.place.into())?;

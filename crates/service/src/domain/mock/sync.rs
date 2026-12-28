@@ -1,4 +1,4 @@
-//! Giữ code của mock khớp với nguồn mà nó được sinh ra.
+//! Keeps mock code matching the source it was generated from.
 
 use s1post_mock::{Freshness, apply_made, freshness, from_source, write_made};
 use s1post_store::{Doc, MockAnswers, MockFrom, MockSourceKind};
@@ -8,15 +8,15 @@ use ts_rs::TS;
 use super::{code::mock_doc, make::refused, source};
 use crate::{ApiError, ctx::Ctx};
 
-/// Code của mock so với nguồn.
+/// Mock code compared with its source.
 #[derive(Debug, PartialEq, Serialize, TS)]
 #[serde(tag = "state", rename_all = "camelCase")]
 pub(super) enum SyncState {
-    /// Không có gì phải làm.
+    /// Nothing to do.
     Current,
-    /// Nguồn đổi và code vừa được sinh lại.
+    /// The source changed and code was regenerated.
     Updated,
-    /// Nguồn đổi mà code đã sửa tay, người dùng chọn.
+    /// The source changed but the code was edited by hand; the user chooses.
     Edited,
     Failed {
         message: String,
@@ -26,13 +26,13 @@ pub(super) enum SyncState {
 #[derive(Deserialize, TS)]
 #[serde(tag = "type", rename_all = "camelCase")]
 pub(super) enum SyncChoice {
-    /// Giữ nguyên code, và thôi hỏi tới khi nguồn đổi lần nữa.
+    /// Keeps the code and stops asking until the source changes again.
     Keep,
-    /// Ghi hai file như người dùng đã ghép.
+    /// Writes the two files as merged by the user.
     Take { main: String, rest: String },
 }
 
-/// Nguồn của mock code.
+/// The source of mock code.
 async fn source_of(ctx: &Ctx, mock: &str) -> Result<Option<MockFrom>, ApiError> {
     let id = mock.to_owned();
     ctx.files(move |files| {
@@ -46,14 +46,14 @@ async fn settle(ctx: &Ctx, mock: &str, choice: Option<SyncChoice>) -> Result<Syn
     let Some(from) = source_of(ctx, mock).await? else {
         return Ok(SyncState::Current);
     };
-    // Tắt tự cập nhật thì không đọc lại nguồn, kẻo mỗi lần chạy lại tải link.
+    // With auto-update off the source is not reread, so links are not downloaded every run.
     if choice.is_none() && !from.sync {
         return Ok(SyncState::Current);
     }
     let fetched = source::fetch(ctx, &from).await?;
     let may_read = source::may_read(ctx)?;
     let id = mock.to_owned();
-    // Ghi file ngay dưới chân người đang gõ thì lần lưu của họ thành xung đột.
+    // Writing the file under someone typing would make their save a conflict.
     let is_typing = ctx.db().drafts(&ctx.space()?.id)?.contains_key(mock);
     ctx.files(move |files| {
         let made = from_source(files, &from, &fetched, &may_read).map_err(refused)?;
@@ -80,7 +80,7 @@ async fn settle(ctx: &Ctx, mock: &str, choice: Option<SyncChoice>) -> Result<Syn
                     SyncState::Updated
                 }
                 Freshness::Current if from.hash == made.hash() => return Ok(SyncState::Current),
-                // Code đã giống bản mới, chỉ cần ghi lại dấu.
+                // The code already matches; only record the stamp.
                 Freshness::Current => {
                     apply_made(&mut doc, &made);
                     SyncState::Current
@@ -93,7 +93,7 @@ async fn settle(ctx: &Ctx, mock: &str, choice: Option<SyncChoice>) -> Result<Syn
     .await
 }
 
-/// Sinh lại code khi nguồn đổi mà chưa ai sửa tay. Lỗi của nguồn trả về để người dùng thấy.
+/// Regenerates when the source changed and nobody edited. Source errors are returned for the user.
 pub(super) async fn sync(ctx: &Ctx, mock: &str, choice: Option<SyncChoice>) -> SyncState {
     settle(ctx, mock, choice)
         .await
@@ -102,8 +102,8 @@ pub(super) async fn sync(ctx: &Ctx, mock: &str, choice: Option<SyncChoice>) -> S
         })
 }
 
-/// Nguồn là collection hay dataset thì đổi theo ngay khi mock đang chạy; file và link chỉ xem lúc chạy
-/// hay mở mock.
+/// Collection and dataset sources follow while the mock runs; files and links are checked only when
+/// running or opening the mock.
 pub(super) async fn follows_workspace(ctx: &Ctx, mock: &str) -> bool {
     let id = mock.to_owned();
     let found = ctx.files(move |files| {
@@ -117,10 +117,10 @@ pub(super) async fn follows_workspace(ctx: &Ctx, mock: &str) -> bool {
     found.await.unwrap_or(false)
 }
 
-/// Một file sinh ra khác bản đang có.
+/// A generated file that differs from the current one.
 #[derive(Serialize, TS)]
 pub(super) struct SyncFile {
-    /// Đường dẫn tính từ thư mục của mock.
+    /// Path relative to the mock directory.
     name: String,
     current: String,
     generated: String,

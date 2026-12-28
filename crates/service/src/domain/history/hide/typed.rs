@@ -1,5 +1,5 @@
-//! Tìm giá trị đứng sau một cái tên nghe như bí mật, ở những kiểu chữ mà `Redactor::body` không đọc:
-//! XML, GraphQL, YAML và script. Chỉ dựa vào mặt chữ, nên che nhầm còn hơn bỏ sót.
+//! Finds values following a secret-sounding name in text `Redactor::body` cannot read: XML,
+//! GraphQL, YAML and scripts. Purely textual, so over-masking beats missing.
 
 use std::ops::Range;
 
@@ -8,7 +8,7 @@ use s1post_runner::{MASK, Redactor};
 #[derive(Clone, Copy, PartialEq)]
 pub(super) enum Writing {
     Body,
-    /// Chữ không có dấu nháy là mã chứ không phải giá trị: `token = data.access_token`.
+    /// Unquoted text is code rather than a value: `token = data.access_token`.
     Script,
 }
 
@@ -29,7 +29,8 @@ pub(super) fn typed_secrets(text: &str, writing: Writing) -> Vec<Range<usize>> {
     while let Some(start) = text[at..].find(is_word).map(|start| at + start) {
         at = end_of(text, start, |c| !is_word(c));
         let name = &text[start..at];
-        // Chỉ lùi qua tiền tố của thẻ. Tìm `<` trong cả phần trước thì chữ dài vài MB chạy mãi không xong.
+        // Only steps back over a tag prefix. Searching all preceding text for `<` never finishes on
+        // a few MB.
         let before = text[..start].trim_end_matches(|c| is_word(c) || c == ':');
         let value = match before.ends_with('<') {
             true => in_element(text, at),
@@ -48,7 +49,7 @@ fn is_word(c: char) -> bool {
     c.is_alphanumeric() || matches!(c, '_' | '-')
 }
 
-/// Giá trị trống hoặc là `{{biến}}` thì không có gì để che.
+/// An empty value or a `{{variable}}` has nothing to mask.
 fn names_secret(name: &str, value: &str) -> bool {
     let redactor = Redactor::new();
     redactor.field(name, "x") == MASK && redactor.field(name, value) != value
@@ -58,7 +59,7 @@ fn end_of(text: &str, start: usize, stop: impl Fn(char) -> bool) -> usize {
     text[start..].find(stop).map_or(text.len(), |at| start + at)
 }
 
-/// Nội dung của `<password …>…</password>`, `end` là chỗ hết tên thẻ.
+/// The content of `<password …>…</password>`; `end` is where the tag name ends.
 fn in_element(text: &str, end: usize) -> Option<Range<usize>> {
     const CDATA: &str = "<![CDATA[";
     let open = end + text[end..].find('>')?;
@@ -75,9 +76,9 @@ fn in_element(text: &str, end: usize) -> Option<Range<usize>> {
     }
 }
 
-/// Giá trị trong `tên: "…"`, `tên = '…'`, `'tên', '…'` hoặc `tên: …`.
+/// The value in `name: "…"`, `name = '…'`, `'name', '…'` or `name: …`.
 fn after_sign(text: &str, start: usize, end: usize, writing: Writing) -> Option<Range<usize>> {
-    // `$password: String!` của GraphQL khai báo kiểu của biến, không phải giá trị.
+    // GraphQL's `$password: String!` declares a variable type, not a value.
     if text[..start].ends_with('$') {
         return None;
     }
@@ -87,14 +88,14 @@ fn after_sign(text: &str, start: usize, end: usize, writing: Writing) -> Option<
     let rest = closed.trim_start();
     let rest = rest
         .strip_prefix([':', '='])
-        // Tham số tiếp theo của một lời gọi: `set("token", "…")`.
+        // The next argument of a call: `set("token", "…")`.
         .or_else(|| {
             rest.strip_prefix(',')
                 .filter(|rest| is_quoted && !is_name(rest))
         })?
         .trim_start_matches([' ', '\t']);
     let from = text.len() - rest.len();
-    // JSON nằm trong một chuỗi: `{\"password\": \"…\"}`.
+    // JSON inside a string: `{\"password\": \"…\"}`.
     if let Some(inner) = rest
         .strip_prefix('\\')
         .filter(|rest| rest.starts_with(quote))
@@ -116,7 +117,7 @@ fn after_sign(text: &str, start: usize, end: usize, writing: Writing) -> Option<
     is_value.then_some(value)
 }
 
-/// Chữ trong nháy đứng đầu là tên của ô kế tiếp, như `"value"` trong `"key": "token", "value": "…"`.
+/// Leading quoted text is the next field's name, like `"value"` in `"key": "token", "value": "…"`.
 fn is_name(rest: &str) -> bool {
     let rest = rest.trim_start();
     let Some(first) = rest.chars().next().filter(|c| matches!(c, '"' | '\'')) else {
@@ -127,7 +128,7 @@ fn is_name(rest: &str) -> bool {
     after.trim_start().starts_with(':')
 }
 
-/// Vị trí của dấu nháy đóng.
+/// Position of the closing quote.
 fn string_end(text: &str, from: usize, quote: char) -> usize {
     let mut is_escaped = false;
     for (at, c) in text[from..].char_indices() {

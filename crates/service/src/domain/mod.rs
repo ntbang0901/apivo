@@ -1,4 +1,4 @@
-//! Mỗi file là một mảng việc và tự khai các phương thức của mình.
+//! Each file is one area and declares its own methods.
 
 pub(crate) mod app;
 pub(crate) mod asks;

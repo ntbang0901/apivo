@@ -4,7 +4,7 @@ use tempfile::TempDir;
 
 use super::{system::THUNDER, *};
 
-/// Một máy giả: thư mục nhà tạm, cấu hình nằm ở `config` trong đó.
+/// A fake machine: a temporary home directory with configuration under `config`.
 fn machine() -> (TempDir, System) {
     let home = tempfile::tempdir().unwrap();
     let system = System {

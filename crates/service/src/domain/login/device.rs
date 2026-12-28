@@ -10,12 +10,12 @@ use tokio::{sync::Notify, time::sleep};
 use super::{Attempt, LoginState, LoginStep, LoginView, quiet_polls::QuietPolls, refused};
 use crate::ApiError;
 
-/// Khi server không nói mã sống bao lâu. Mili giây.
+/// When the server does not say how long the code lives. Milliseconds.
 const USUAL_LIFE: i64 = 15 * 60 * 1000;
-/// Rớt mạng một lúc thì chưa nên bắt người dùng làm lại từ đầu.
+/// A short network drop should not make the user start over.
 const MOST_BREAKS: u32 = 3;
 
-/// Mã đang chờ người dùng xác nhận, và cách hỏi server xem đã xong chưa.
+/// The code awaiting confirmation, and how to ask the server whether it is done.
 pub(super) struct Ask {
     code: DeviceCode,
     from: From,
@@ -48,7 +48,7 @@ impl Ask {
         })
     }
 
-    /// Lỗi ở ngoài là không nói chuyện được với server, lỗi ở trong là server từ chối.
+    /// The outer error means the server could not be reached, the inner one that it refused.
     async fn again(
         &self,
         desk: &Desk,

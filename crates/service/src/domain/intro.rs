@@ -1,5 +1,5 @@
-//! Chỗ để người mới gửi request đầu tiên mà không cần mạng: một server nhỏ chỉ nghe trên máy này,
-//! trả lại đúng những gì nó nhận được.
+//! A place for newcomers to send their first request without a network: a small server listening
+//! only on this machine that echoes what it receives.
 
 use std::{net::Ipv4Addr, time::Duration};
 
@@ -15,7 +15,7 @@ use ts_rs::TS;
 use super::login::listen::{self, Request};
 use crate::{ApiError, ctx::Ctx, route::Route};
 
-/// Kết nối mở ra mà không gửi gì thì bỏ sau chừng này.
+/// A connection that sends nothing is dropped after this long.
 const SLOW: Duration = Duration::from_secs(10);
 
 pub(crate) fn routes() -> Vec<Route> {
@@ -25,17 +25,17 @@ pub(crate) fn routes() -> Vec<Route> {
 #[derive(Deserialize, TS)]
 #[ts(optional_fields)]
 struct SampleParams {
-    /// Cổng của lần trước. Còn trống thì dùng lại, để request đã lưu vẫn nối được.
+    /// The previous port. Reused when free, so saved requests still connect.
     port: Option<u16>,
 }
 
 #[derive(Serialize, TS)]
 struct SampleServer {
-    /// Ví dụ `http://127.0.0.1:52011`. Thêm `/hello` thì câu trả lời bằng tiếng Anh.
+    /// For example `http://127.0.0.1:52011`. `/hello` answers in English.
     url: String,
 }
 
-/// Server sống tới khi app tắt, nên gọi lại vẫn ra địa chỉ cũ và request đã gửi còn gửi lại được.
+/// The server lives until the app quits, so calling again returns the same address.
 async fn sample(ctx: Ctx, params: SampleParams) -> Result<SampleServer, ApiError> {
     let port = ctx
         .app
@@ -52,7 +52,7 @@ async fn open(wanted: Option<u16>) -> Result<u16, ApiError> {
         |error| ApiError::refused(format!("could not open a port on this machine: {error}"));
     let bind = |port| TcpListener::bind((Ipv4Addr::LOCALHOST, port));
     let listener = match bind(wanted.unwrap_or(0)).await {
-        // Cổng cũ đã có người dùng thì lấy cổng khác.
+        // If the old port is taken, use another.
         Err(_) if wanted.is_some() => bind(0).await,
         bound => bound,
     }
@@ -62,7 +62,8 @@ async fn open(wanted: Option<u16>) -> Result<u16, ApiError> {
         loop {
             match listener.accept().await {
                 Ok((stream, _)) => drop(tokio::spawn(talk(stream))),
-                // Địa chỉ này được dùng tới khi app tắt, nên hết file descriptor thì đợi rồi nhận tiếp.
+                // This address is used until the app quits, so on running out of file descriptors
+                // wait and accept again.
                 Err(_) => sleep(Duration::from_millis(50)).await,
             }
         }

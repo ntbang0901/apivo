@@ -1,4 +1,4 @@
-//! Chép file định nghĩa người dùng chọn hay thả vào thư mục `proto` của workspace.
+//! Copies definition files the user chose or dropped into the workspace's `proto` directory.
 
 use std::{
     collections::BTreeMap,
@@ -14,29 +14,31 @@ use super::{around, disk::is_ignored};
 use crate::{ApiError, ctx::Ctx};
 
 const FOLDER: &str = "proto";
-/// Một file định nghĩa lớn hơn thế này là chọn nhầm.
+/// A definition file larger than this was picked by mistake.
 const MOST_BYTES: usize = 16 << 20;
 const MOST_FILES: usize = 2000;
 
 #[derive(Deserialize, TS)]
 #[ts(rename = "GrpcNewFile")]
 pub(super) struct NewFile {
-    /// Tính từ nơi người dùng chọn, ví dụ `api/shop.proto` khi chọn cả thư mục `api`.
+    /// Relative to where the user chose, such as `api/shop.proto` when the whole `api` directory
+    /// was chosen.
     path: String,
-    /// Base64, vì `.protoset` là byte.
+    /// Base64, since `.protoset` is binary.
     content: String,
 }
 
 #[derive(Deserialize, TS)]
 #[ts(optional_fields, rename = "GrpcAddParams")]
 pub(super) struct Params {
-    /// Những file được kéo thả vào, kèm nội dung.
+    /// Dropped files, with content.
     files: Option<Vec<NewFile>>,
-    /// File hoặc thư mục được chọn bằng hộp thoại.
+    /// Files or directories chosen in a dialog.
     paths: Option<Vec<String>>,
-    /// Các file đang thiếu khi biên dịch: chỉ chép phần thư mục chứa chúng và thành đường import.
+    /// Files missing at compile time: only copy the part of the directory holding them, and make it
+    /// an import path.
     missing: Option<Vec<String>>,
-    /// Người dùng đã đồng ý ghi đè.
+    /// The user agreed to overwrite.
     overwrite: Option<bool>,
 }
 
@@ -52,13 +54,13 @@ pub(super) struct Conflict {
 #[serde(rename_all = "camelCase")]
 #[ts(rename = "GrpcAdded")]
 pub(super) struct Added {
-    /// Có mục nào ở đây thì chưa file nào được chép.
+    /// With anything here no file has been copied.
     conflicts: Vec<Conflict>,
-    /// Thêm vào `definition.files`.
+    /// Added to `definition.files`.
     files: Vec<String>,
-    /// Thêm vào `definition.importPaths`.
+    /// Added to `definition.importPaths`.
     import_paths: Vec<String>,
-    /// Những file thiếu mà nơi vừa chọn không có.
+    /// Missing files that the chosen place does not have.
     missed: Vec<String>,
 }
 
@@ -68,17 +70,17 @@ pub(super) async fn add(ctx: Ctx, params: Params) -> Result<Added, ApiError> {
     tokio::task::spawn_blocking(work).await?
 }
 
-/// Một file đọc được từ những gì chọn bằng hộp thoại.
+/// A file read from what was chosen in a dialog.
 pub(super) struct Picked {
-    /// Tính từ thư mục được chọn, hay chỉ là tên khi chính file được chọn.
+    /// Relative to the chosen directory, or just the name when the file itself was chosen.
     pub name: String,
     pub path: PathBuf,
     pub content: Vec<u8>,
-    /// Người dùng chọn đúng file này, không phải thư mục chứa nó.
+    /// The user chose this file, not its directory.
     pub direct: bool,
 }
 
-/// Đọc những gì được chọn, đặt tên tính từ thư mục được chọn.
+/// Reads what was chosen, naming relative to the chosen directory.
 fn pick(paths: &[String]) -> Result<Vec<Picked>, ApiError> {
     let unreadable = |path: &Path, error: std::io::Error| {
         ApiError::refused(format!("could not read {}: {error}", path.display()))
@@ -140,7 +142,7 @@ fn too_big(path: &str) -> ApiError {
     ApiError::invalid(format!("{path} is larger than 16 MB"))
 }
 
-/// Đường dẫn an toàn để ghi vào trong `proto`. `None` là file không liên quan.
+/// A safe path to write inside `proto`. `None` for unrelated files.
 pub(super) fn clean(path: &str) -> Result<Option<String>, ApiError> {
     let path = path.replace('\\', "/");
     if !is_definition(&path) {
@@ -182,7 +184,7 @@ fn read(files: Vec<NewFile>, picked: &[Picked]) -> Result<BTreeMap<String, Vec<u
     Ok(found)
 }
 
-/// Phần đứng trước `missing` trong một đường dẫn của những gì vừa chọn.
+/// The part before `missing` in a path of what was just chosen.
 fn root_of<'a>(files: &'a BTreeMap<String, Vec<u8>>, missing: &str) -> Option<&'a str> {
     files.keys().find_map(|path| {
         let start = path.strip_suffix(missing)?;
@@ -222,7 +224,7 @@ fn copy(root: &Path, params: Params) -> Result<Added, ApiError> {
             let top = |path: &String| path.split_once('/').map(|(top, _)| top.to_owned());
             let first = files.keys().next().and_then(top);
             let is_file_choice = !picked.is_empty() && picked.iter().all(|file| file.direct);
-            // Chọn cả một thư mục thì giữ nó làm một mục, để file thêm sau cũng được đọc.
+            // A whole chosen directory is kept as one entry, so files added later are read too.
             match first.filter(|first| {
                 !is_file_choice && files.keys().all(|path| top(path).as_ref() == Some(first))
             }) {

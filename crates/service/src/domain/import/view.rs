@@ -1,4 +1,4 @@
-//! Bản kế hoạch dưới dạng giao diện vẽ được, đối chiếu với những gì workspace đang có.
+//! The plan in a form the UI can draw, compared with what the workspace has.
 
 use s1post_exchange::{Bundle, Note, OptionSpec};
 use s1post_store::{Doc, Kind, RequestDoc, Tree, VariableDoc, Workspace};
@@ -12,7 +12,7 @@ use s1post_shared::import::{
     same_collection, same_environment,
 };
 
-/// Collection lớn có hàng nghìn request; xem trước chừng này là đủ nhận ra nó.
+/// Large collections have thousands of requests; this many are enough to recognise one.
 const OUTLINE: usize = 300;
 const NAMED_IGNORED: usize = 200;
 
@@ -20,7 +20,7 @@ const NAMED_IGNORED: usize = 200;
 #[serde(rename_all = "camelCase")]
 pub(super) struct ImportPlan {
     files: Vec<ImportFile>,
-    /// File không nhận ra trong thư mục hay file nén. Chỉ gồm những tên đầu tiên.
+    /// Unrecognised files in a directory or archive. Only the first names.
     ignored: Vec<String>,
     ignored_count: usize,
 }
@@ -29,14 +29,14 @@ pub(super) struct ImportPlan {
 #[serde(rename_all = "camelCase")]
 pub(super) struct ImportFile {
     id: String,
-    /// Trống khi là chữ dán vào.
+    /// Empty for pasted text.
     name: String,
-    /// Đường dẫn trên máy này. Có thì mới theo dõi được file.
+    /// Path on this machine. Only with it can the file be followed.
     path: Option<String>,
     format: Option<&'static str>,
     format_name: Option<&'static str>,
     error: Option<ImportError>,
-    /// Tên collection đã giữ mọi biến của file `.env` này.
+    /// Name of the collection already holding every variable of this `.env` file.
     covered_by: Option<String>,
     options: &'static [OptionSpec],
     #[ts(type = "Record<string, JsonValue>")]
@@ -47,7 +47,7 @@ pub(super) struct ImportFile {
     environments: Vec<FoundEnvironment>,
     globals: Vec<FoundGlobal>,
     notes: Vec<ImportNote>,
-    /// Số lời chú không nằm trong `notes` vì đã quá nhiều.
+    /// Notes not in `notes` because there were too many.
     unlisted: usize,
 }
 
@@ -72,12 +72,12 @@ struct ImportCounts {
 
 #[derive(Serialize, TS)]
 struct ImportNote {
-    /// Tên phần tử mà lời này nói tới, trống khi nói về cả file.
+    /// Name of the item the note is about, empty for the whole file.
     place: String,
     text: String,
 }
 
-/// Phần tử đang có trong workspace mà bản nhập có thể thay.
+/// An existing item in the workspace the import could replace.
 #[derive(Serialize, TS)]
 struct Clash {
     id: String,
@@ -89,7 +89,7 @@ struct FoundCollection {
     name: String,
     clash: Option<Clash>,
     outline: Vec<OutlineNode>,
-    /// Số phần tử không gửi kèm vì collection quá lớn.
+    /// Items not sent because the collection is too large.
     more: usize,
 }
 
@@ -97,7 +97,7 @@ struct FoundCollection {
 struct OutlineNode {
     kind: Kind,
     name: String,
-    /// Chỉ có ở request.
+    /// Requests only.
     method: Option<String>,
     children: Vec<OutlineNode>,
 }
@@ -112,7 +112,7 @@ struct FoundEnvironment {
 #[derive(Serialize, TS)]
 struct FoundVariable {
     name: String,
-    /// Chỉ có ở file `.env`, vì chỉ ở đó người dùng sửa được giá trị trước khi nhập.
+    /// `.env` files only, the only place values can be edited before importing.
     value: Option<String>,
     secret: bool,
 }
@@ -120,7 +120,7 @@ struct FoundVariable {
 #[derive(Serialize, TS)]
 struct FoundGlobal {
     name: String,
-    /// Workspace đã có biến toàn cục cùng tên.
+    /// The workspace already has a global of this name.
     exists: bool,
 }
 

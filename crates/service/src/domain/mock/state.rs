@@ -1,4 +1,4 @@
-//! `pm.state` của mock code: giữ qua các lần chạy, xem và sửa được.
+//! Code mock `pm.state`: kept across runs, viewable and editable.
 
 use std::{collections::BTreeMap, sync::Arc, time::Duration};
 
@@ -12,7 +12,7 @@ use ts_rs::TS;
 use super::record::Hidden;
 use crate::{ApiError, AppEvent, app::WeakApp, ctx::Ctx};
 
-/// Cách nhau bao lâu thì xem state đã đổi chưa. Hai lần ghi cách nhau ít nhất hai nhịp này.
+/// How often to check for state changes. Two writes are at least two ticks apart.
 const TICK: Duration = Duration::from_millis(250);
 
 fn rows(sessions: &Sessions, mask: &Hidden) -> Vec<MockStateRow> {
@@ -20,7 +20,8 @@ fn rows(sessions: &Sessions, mask: &Hidden) -> Vec<MockStateRow> {
         values.iter().map(move |(key, value)| {
             let text = value.to_string();
             let shown = mask.body(&text);
-            // Che làm hỏng JSON thì bỏ cả giá trị, thay vì giữ lại phần có thể còn bí mật.
+            // If masking breaks the JSON, drop the whole value rather than keep a possibly secret
+            // part.
             let is_broken = shown != text && serde_json::from_str::<Value>(&shown).is_err();
             MockStateRow {
                 session: mask.body(session),
@@ -45,12 +46,12 @@ fn sessions(rows: Vec<MockStateRow>) -> Sessions {
     all
 }
 
-/// State đã giữ từ lần chạy trước.
+/// State kept from the previous run.
 pub(super) fn kept(db: &Db, workspace: &str, mock: &str) -> Result<Sessions, DbError> {
     db.mock_state(workspace, mock).map(sessions)
 }
 
-/// Nơi ghi state của một lần chạy trong app.
+/// Where the state of a run in the app is written.
 #[derive(Clone)]
 pub(super) struct Keeper {
     pub workspace: String,
@@ -65,7 +66,7 @@ impl Keeper {
         db.set_mock_state(&self.workspace, &self.mock, &rows)
     }
 
-    /// Lúc lần chạy kết thúc: giữ state cho lần sau, và một bản theo lần chạy để xem lại.
+    /// At run end: keep state for next time, and a per-run copy to look at.
     pub fn close(&self, db: &Db, state: &State) -> Result<(), DbError> {
         let snapshot = state.snapshot();
         let rows = rows(&snapshot, &self.mask);
@@ -73,7 +74,7 @@ impl Keeper {
         db.keep_mock_run_state(self.run, &serde_json::to_vec(&sessions(rows))?)
     }
 
-    /// Ghi state và báo cho giao diện mỗi khi nó đổi, tới khi mock không còn chạy.
+    /// Writes state and tells the UI on each change, until the mock stops.
     pub async fn follow(self, app: WeakApp, state: Arc<State>, mut seen: u64) {
         let mut ticks = tokio::time::interval(TICK);
         let mut unsaved = 0;
@@ -95,7 +96,7 @@ impl Keeper {
             }
             if unsaved > 0 {
                 unsaved = 0;
-                // Ghi hỏng thì lần đổi sau ghi lại cả state.
+                // After a failed write the next change writes the whole state.
                 let _ = self.save(app.db(), &state);
             }
         }
@@ -107,14 +108,14 @@ impl Keeper {
 pub(super) struct MockStates {
     mock: String,
     session: Option<String>,
-    /// Xem state lúc một lần chạy đã qua kết thúc.
+    /// The state when a past run ended.
     #[ts(optional, type = "number")]
     run: Option<i64>,
 }
 
 #[derive(Serialize, TS)]
 pub(super) struct MockStateView {
-    /// Phiên đang có dữ liệu. Phiên trống là phiên chung.
+    /// Sessions holding data. The empty session is the shared one.
     sessions: Vec<String>,
     session: String,
     #[ts(type = "Record<string, unknown>")]
@@ -135,7 +136,7 @@ fn view(all: &Sessions, wanted: Option<String>) -> MockStateView {
     }
 }
 
-/// State để hiện lên màn hình: giá trị app biết là bí mật thì che, như bản ghi xuống đĩa.
+/// State for the screen: values the app knows are secret are masked, as on disk.
 fn shown(ctx: &Ctx, mock: &str) -> Result<Sessions, ApiError> {
     let workspace = &ctx.space()?.id;
     let (all, live) = current(ctx, mock)?;
@@ -145,7 +146,7 @@ fn shown(ctx: &Ctx, mock: &str) -> Result<Sessions, ApiError> {
     })
 }
 
-/// State đang có: của lần chạy đang sống trong app, không thì bản đã giữ.
+/// The current state: of the live run in the app, otherwise the stored one.
 fn current(ctx: &Ctx, mock: &str) -> Result<(Sessions, Option<Arc<State>>), ApiError> {
     let workspace = &ctx.space()?.id;
     Ok(match ctx.app.mocks().state(workspace, mock) {
@@ -175,13 +176,13 @@ pub(super) struct SetMockState {
     mock: String,
     session: String,
     key: String,
-    /// Bỏ trống là xóa khóa này.
+    /// Empty deletes this key.
     #[serde(default, deserialize_with = "present")]
     #[ts(optional, type = "unknown")]
     value: Option<Value>,
 }
 
-/// `"value": null` là đặt khóa bằng null, khác với không gửi `value`.
+/// `"value": null` sets the key to null, unlike not sending `value`.
 fn present<'de, D: serde::Deserializer<'de>>(source: D) -> Result<Option<Value>, D::Error> {
     Value::deserialize(source).map(Some)
 }
@@ -200,7 +201,7 @@ fn save_kept(ctx: &Ctx, mock: &str, all: &Sessions) -> Result<(), ApiError> {
     Ok(())
 }
 
-/// Tên thật của một khóa hay phiên đang hiện dạng đã che.
+/// The real name of a key or session shown masked.
 fn real_name<'a>(
     names: impl Iterator<Item = &'a String>,
     shown: String,
@@ -221,7 +222,7 @@ fn real_name<'a>(
 
 pub(super) async fn set_state(ctx: Ctx, params: SetMockState) -> Result<(), ApiError> {
     ctx.blocking(move |ctx| {
-        // Lưu lại đúng chữ đang hiện thì giữ giá trị thật, không ghi đè bằng phần đã che.
+        // Saving exactly what is shown keeps the real value rather than writing the mask.
         let seen = shown(ctx, &params.mock)?;
         let old = seen
             .get(&params.session)
@@ -273,7 +274,7 @@ pub(super) struct ClearMockState {
     mock: String,
 }
 
-/// Xóa state của mọi phiên.
+/// Deletes the state of every session.
 pub(super) async fn clear_state(ctx: Ctx, params: ClearMockState) -> Result<(), ApiError> {
     ctx.blocking(move |ctx| {
         if let (_, Some(state)) = current(ctx, &params.mock)? {

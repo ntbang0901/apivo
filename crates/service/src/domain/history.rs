@@ -30,7 +30,7 @@ use crate::{
 };
 use hide::Hider;
 
-/// Lâu hơn hẳn thời gian nút "Hoàn tác" còn trên màn hình.
+/// Well beyond how long the Undo button stays on screen.
 pub(crate) const UNDO: Duration = Duration::from_secs(120);
 
 pub(crate) fn routes() -> Vec<Route> {
@@ -48,7 +48,7 @@ pub(crate) fn routes() -> Vec<Route> {
     ]
 }
 
-/// Ghi lần gửi vừa xong vào lịch sử, nếu người dùng để bật.
+/// Records the finished send in history, if the user keeps that on.
 pub(crate) async fn remember(
     ctx: &Ctx,
     compose: &Compose,
@@ -64,7 +64,7 @@ pub(crate) async fn remember(
     let hider = Hider::new(plan, &compose.doc, recorder.redactor());
     let mut doc = compose.doc.clone();
     if compose.place.item.is_some() {
-        // Example nằm trong file của request, không phải thứ vừa gửi đi.
+        // The example lives in the request file; it was not just sent.
         doc.examples.clear();
     }
     let exact = serde_json::to_value(&doc)?;
@@ -76,11 +76,12 @@ pub(crate) async fn remember(
     let mut kept = hider.report(report);
     kept.environment.clone_from(&compose.place.environment);
     if body.is_none() {
-        // Phần xem trước do script dựng từ body, nên không giữ body thì cũng không giữ nó.
+        // The script preview is built from the body, so without the body it is not kept either.
         kept.visualizer = None;
     }
     let parent = match compose.place.item.clone() {
-        // Request bị xóa rồi thì mở lại từ lịch sử vẫn cần biến và xác thực của nơi chứa nó.
+        // A deleted request reopened from history still needs the variables and auth of what
+        // contained it.
         Some(id) => {
             let home = |entry: &s1post_store::Entry| entry.parent.clone();
             ctx.files(move |files| Ok(files.get(&id).ok().and_then(home)))
@@ -98,7 +99,7 @@ pub(crate) async fn remember(
         parent,
         name: hider.name(&plan.name),
         method: hider.name(&doc.method.to_ascii_uppercase()),
-        // Địa chỉ đã thay biến mới giúp người dùng nhận ra lần gửi nào.
+        // The substituted address is what helps the user recognise a send.
         url: hider.url(&match report.hops.first() {
             Some(hop) => Cow::Borrowed(hop.url.as_str()),
             None => typed_address(&doc),
@@ -151,8 +152,8 @@ fn typed_address(doc: &RequestDoc) -> Cow<'_, str> {
     }
 }
 
-/// Response mới nhất còn trong lịch sử của một request khi dùng environment đó. `None` khi chưa có, hoặc
-/// khi body đã không được lưu.
+/// The latest response still in history of a request under that environment. `None` when there is
+/// none, or the body was not stored.
 pub(crate) async fn latest(
     ctx: &Ctx,
     item: &str,
@@ -184,7 +185,7 @@ pub(crate) async fn latest(
         if body.is_none() && response.size > 0 {
             return Ok(None);
         }
-        // Header nhạy cảm chỉ còn là dấu che trong lịch sử, không được đem đi gửi.
+        // Sensitive headers are only masks in history and must not be sent.
         let headers = response.headers.into_iter();
         let headers = headers.filter(|pair| !pair.value.contains(MASK));
         let headers: Headers = headers.map(|pair| (pair.name, pair.value)).collect();
@@ -200,7 +201,7 @@ pub(crate) async fn latest(
     .await
 }
 
-/// Server có thể trả lại đúng giá trị vừa nhận, mà body nằm trên đĩa ở dạng đọc được.
+/// The server may echo a received value, and the body sits readable on disk.
 fn without_vaulted(body: &[u8], vaulted: &Redactor) -> Vec<u8> {
     match std::str::from_utf8(body) {
         Ok(text) => vaulted.known(text).into_owned().into_bytes(),
@@ -210,7 +211,7 @@ fn without_vaulted(body: &[u8], vaulted: &Redactor) -> Vec<u8> {
 }
 
 impl Ctx {
-    /// Lịch sử có thể rất dài nên đọc và ghi ở luồng riêng.
+    /// History can be very long, so read and write on a separate thread.
     async fn history<T, F>(&self, work: F) -> Result<T, ApiError>
     where
         T: Send + 'static,
@@ -248,15 +249,16 @@ struct HistoryId {
     id: i64,
 }
 
-/// Request của một lần gửi, đủ để gửi lại hay lưu vào collection.
+/// The request of one send, enough to resend or save into a collection.
 #[derive(Serialize, TS)]
 pub(crate) struct SentRequest {
     pub entry: HistoryEntry,
-    /// Như lúc bấm gửi, còn nguyên `{{biến}}`.
+    /// As when sent, with `{{variables}}`.
     pub doc: RequestDoc,
-    /// Folder hoặc collection chứa request lúc gửi.
+    /// The folder or collection holding the request when sent.
     pub parent: Option<String>,
-    /// `false` khi không mở được phần mã hóa, nên mật khẩu gõ thẳng trong `doc` chỉ còn là `****`.
+    /// `false` when the encrypted part could not be opened, so passwords typed in `doc` are only
+    /// `****`.
     exact: bool,
 }
 
@@ -272,7 +274,8 @@ impl SentRequest {
         Ok(Self {
             entry: detail.entry,
             parent: detail.parent,
-            // Lúc gửi cũng có thể đã không mở được phần mã hóa, nên không có gì để giải mã.
+            // The encrypted part may also have failed to open at send time, so there is nothing to
+            // decrypt.
             exact: exact.is_some() || !detail.request.to_string().contains(MASK),
             doc: serde_json::from_value(exact.unwrap_or(detail.request))?,
         })
@@ -297,12 +300,12 @@ pub(crate) async fn sent(ctx: &Ctx, id: i64) -> Result<SentRequest, ApiError> {
 #[serde(rename_all = "camelCase")]
 struct OpenedHistory {
     request: SentRequest,
-    /// `false` khi body của response không được lưu, do cài đặt hoặc do quá lớn.
+    /// `false` when the response body was not stored, by setting or size.
     body_saved: bool,
     report: SendReport,
 }
 
-/// Mở lại một lần gửi cũ. Body của nó được nạp lại vào bộ nhớ dưới `report.id`.
+/// Reopens an old send. Its body is loaded back into memory under `report.id`.
 async fn open(ctx: Ctx, params: HistoryId) -> Result<OpenedHistory, ApiError> {
     let id = params.id;
     ctx.history(move |ctx, db, space| {
@@ -335,29 +338,29 @@ async fn open(ctx: Ctx, params: HistoryId) -> Result<OpenedHistory, ApiError> {
     .await
 }
 
-/// Đủ để đầy vài màn hình, mà body lớn tới đâu cũng không làm chậm lúc mở tab.
+/// Enough to fill a few screens, while a huge body does not slow opening the tab.
 const PEEKED_BYTES: usize = 64 * 1024;
 const PEEKED_LINES: usize = 200;
-/// Body một dòng thì dòng đó cũng phải có chỗ dừng.
+/// A one-line body must be cut off somewhere too.
 const PEEKED_WIDTH: usize = 500;
 
-/// Phần đầu của một lần gửi cũ, đủ để đọc lướt mà không nạp nó vào khung response.
+/// The head of an old send, enough to skim without loading it into the response pane.
 #[derive(Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 struct PeekedSend {
-    /// `null` khi không nhận được response.
+    /// `null` when no response was received.
     status: Option<u16>,
     reason: String,
-    /// Vì sao không nhận được response.
+    /// Why no response was received.
     error: Option<String>,
     elapsed: f64,
-    /// Header cộng body như đã đi qua mạng.
+    /// Headers plus body as they crossed the network.
     received: u64,
-    /// `false` khi body không được lưu, do cài đặt hoặc do quá lớn.
+    /// `false` when the body was not stored, by setting or size.
     saved: bool,
-    /// Những dòng đầu của body. `null` khi body không phải là chữ hoặc không được lưu.
+    /// First lines of the body. `null` when not text or not stored.
     text: Option<String>,
-    /// Body còn nữa sau `text`.
+    /// The body continues after `text`.
     more: bool,
 }
 
@@ -412,10 +415,10 @@ async fn peek(ctx: Ctx, params: HistoryId) -> Result<PeekedSend, ApiError> {
     .await
 }
 
-/// Những dòng đầu của `text`, và có bỏ bớt gì không.
+/// The first lines of `text`, and whether anything was dropped.
 fn first_lines(text: &str, is_cut: bool) -> (String, bool) {
     let mut lines: Vec<&str> = text.lines().collect();
-    // Dòng cuối của một phần đầu thường dở, có khi dở cả giữa một chữ.
+    // The last line of a head is often partial, sometimes mid-word.
     if is_cut && lines.len() > 1 {
         lines.pop();
     }
@@ -434,7 +437,7 @@ fn first_lines(text: &str, is_cut: bool) -> (String, bool) {
     (text, shortened)
 }
 
-/// Response của một lần gửi cũ. Không có body là vì nó không được lưu.
+/// The response of an old send. No body means it was not stored.
 pub(crate) async fn answer(ctx: &Ctx, id: i64) -> Result<(ResponseView, Option<Bytes>), ApiError> {
     ctx.history(move |_, db, space| {
         let report: SendReport = serde_json::from_value(detail(db, space, id)?.report)?;
@@ -453,7 +456,7 @@ struct HistoryIds {
     ids: Vec<i64>,
 }
 
-/// Đưa lại được bằng `history.restore` trong một lúc.
+/// Recoverable with `history.restore` for a while.
 async fn remove(ctx: Ctx, params: HistoryIds) -> Result<(), ApiError> {
     ctx.history(move |_, db, space| Ok(db.remove_history(space, &params.ids)?))
         .await?;
@@ -463,7 +466,7 @@ async fn remove(ctx: Ctx, params: HistoryIds) -> Result<(), ApiError> {
     tokio::spawn(async move {
         tokio::time::sleep(UNDO).await;
         if let Some(app) = app.upgrade() {
-            // Không xóa được thì lần mở app sau xóa.
+            // If deletion fails the next launch deletes it.
             let _ = app.db().purge_history(removed_at);
         }
     });
@@ -483,7 +486,7 @@ async fn restore(ctx: Ctx, params: HistoryIds) -> Result<(), ApiError> {
     Ok(())
 }
 
-/// Xóa hết, trừ những lần đã ghim.
+/// Deletes everything except pinned sends.
 async fn clear(ctx: Ctx, _: Nothing) -> Result<(), ApiError> {
     ctx.history(|_, db, space| Ok(db.clear_history(space)?))
         .await?;
@@ -511,9 +514,9 @@ async fn usage(ctx: Ctx, _: Nothing) -> Result<HistoryUsage, ApiError> {
 
 #[derive(Deserialize, TS)]
 struct AdoptHistory {
-    /// ID của bản nháp.
+    /// ID of the draft.
     from: String,
-    /// ID của request vừa lưu.
+    /// ID of the request just saved.
     to: String,
 }
 

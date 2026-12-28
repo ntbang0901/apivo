@@ -1,4 +1,4 @@
-//! Collection dựng sẵn để có API giả ngay, chưa cần tài liệu nào.
+//! Ready-made collections for a fake API right away, without any document.
 
 use serde::Deserialize;
 use ts_rs::TS;
@@ -24,9 +24,9 @@ struct Shape {
     name: &'static str,
     one: &'static str,
     path: &'static str,
-    /// Các trường ngoài `id`, khi sinh ngẫu nhiên.
+    /// Fields besides `id` when generated randomly.
     random: &'static str,
-    /// Cùng các trường đó, lấy từ body gửi lên.
+    /// The same fields, taken from the sent body.
     sent: &'static str,
 }
 
@@ -76,7 +76,7 @@ impl MockTemplate {
             sent,
             ..
         } = self.shape();
-        // Hàm chọn ngẫu nhiên trong mảng chỉ có chữ tiếng Anh, nên trạng thái đơn viết thẳng.
+        // The random array function only has English text, so the order status is written out.
         let random = random.replace("{{$randomArrayElement}}", "new");
         let item = |id: &str| format!("{{\"id\": {id}, {random}}}");
         let echo = |id: &str| format!("{{\"id\": \"{id}\", {sent}}}");

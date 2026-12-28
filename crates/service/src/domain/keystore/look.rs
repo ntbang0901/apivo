@@ -1,4 +1,4 @@
-//! Nhìn vào trong kho: kiểm tra, duyệt, bỏ giá trị đang giữ, và máy đang có gì.
+//! Looks inside a store: test, browse, drop held values, and what the machine has.
 
 use s1post_keystore::locate;
 use serde::{Deserialize, Serialize};
@@ -45,7 +45,7 @@ async fn check(ctx: Ctx, params: KeystoreId) -> Result<KeystoreReach, ApiError> 
 #[ts(optional_fields)]
 struct BrowseKeystore {
     id: String,
-    /// Chỗ đang xem, trống là gốc.
+    /// The place being viewed, empty for the root.
     at: String,
     after: Option<String>,
     query: Option<String>,
@@ -56,7 +56,7 @@ struct KeystoreEntry {
     name: String,
     place: String,
     folder: bool,
-    /// Tên mục trong két đã lấy từ đúng chỗ này.
+    /// Name of the vault item taken from exactly this place.
     linked: Option<String>,
 }
 
@@ -78,7 +78,7 @@ async fn browse(ctx: Ctx, params: BrowseKeystore) -> Result<KeystorePage, ApiErr
         .await
         .map_err(|trouble| failed(&store.id, trouble))?;
     let items = ctx.db().vault_items()?;
-    // Secret chỉ có một trường thì mục có thể trỏ tới cả secret, không ghi tên trường.
+    // A secret with one field lets the item point at the whole secret without a field name.
     let is_only_field = page.entries.len() == 1 && page.next.is_none() && query.trim().is_empty();
     let linked = |place: &str| {
         items
@@ -109,11 +109,11 @@ async fn browse(ctx: Ctx, params: BrowseKeystore) -> Result<KeystorePage, ApiErr
 #[derive(Deserialize, TS)]
 #[ts(optional_fields)]
 struct ForgetValues {
-    /// Thiếu là mọi kho.
+    /// Missing means every store.
     id: Option<String>,
 }
 
-/// Bỏ giá trị đang giữ, lần sau lấy lại.
+/// Drops the held value so it is fetched again.
 async fn forget(ctx: Ctx, params: ForgetValues) -> Result<(), ApiError> {
     let stores = ctx.app.keystores();
     stores.forget(params.id.as_deref());
@@ -127,12 +127,12 @@ async fn forget(ctx: Ctx, params: ForgetValues) -> Result<(), ApiError> {
 #[derive(Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 struct KeystoreTools {
-    /// Những chương trình tìm thấy trên máy.
+    /// Programs found on the machine.
     found: Vec<String>,
-    /// Có `~/.vault-token` của lệnh `vault`.
+    /// There is the `~/.vault-token` of the `vault` command.
     vault_token_file: bool,
     aws_profiles: Vec<KeystoreAwsProfile>,
-    /// `false` khi bản này không được chạy chương trình.
+    /// `false` when this build may not run programs.
     programs: bool,
 }
 
@@ -149,7 +149,8 @@ const TOOLS: [&str; 6] = ["op", "security", "pass", "doppler", "infisical", "bws
 #[derive(Deserialize, TS)]
 #[ts(optional_fields)]
 struct LookForTools {
-    /// Hỏi lại shell, vì người dùng có thể vừa cài thêm. Hỏi shell có khi mất vài giây.
+    /// Ask the shell again, since the user may have just installed something. Asking can take
+    /// seconds.
     again: Option<bool>,
 }
 

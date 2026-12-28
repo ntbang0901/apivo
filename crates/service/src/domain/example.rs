@@ -1,4 +1,4 @@
-//! Ví dụ: giữ một response cạnh request của nó, xem lại, và so các response với nhau.
+//! Examples: keep a response next to its request, view it again, and compare responses.
 
 mod compare;
 mod make;
@@ -25,7 +25,7 @@ pub(crate) fn routes() -> Vec<Route> {
     ]
 }
 
-/// Nội dung của response: chữ đọc được, hoặc byte.
+/// Response content: readable text, or bytes.
 enum Content {
     Text(String),
     Bytes(Vec<u8>),
@@ -68,7 +68,7 @@ fn content_type(headers: &[Pair]) -> &str {
     found.map_or("", |header| &header.value)
 }
 
-/// Header đang bật của ví dụ.
+/// The example's enabled headers.
 fn headers(example: &ExampleDoc) -> Vec<Pair> {
     let enabled = example
         .response
@@ -89,13 +89,13 @@ struct ShowExample {
     example: ExampleDoc,
 }
 
-/// Đưa response của ví dụ vào bộ nhớ, để xem nó như một response vừa nhận.
+/// Puts the example's response in memory, to view it like one just received.
 async fn show(ctx: Ctx, params: ShowExample) -> Result<SendReport, ApiError> {
     let ShowExample { example } = params;
     let headers = headers(&example);
     let declared = content_type(&headers);
     let bytes = match Content::of(&example) {
-        // Ví dụ giữ chữ, còn header có thể vẫn khai bộ mã cũ của server.
+        // The example keeps text, while its headers may still declare the server's old charset.
         Content::Text(text) => encode(&text, declared),
         Content::Bytes(bytes) => bytes,
     };

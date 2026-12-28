@@ -1,4 +1,4 @@
-//! Sinh kiểu TypeScript từ chính kiểu của Rust, để hai bên không thể lệch nhau.
+//! Generates TypeScript types from the Rust types themselves, so the two cannot drift apart.
 
 use std::{
     any::TypeId,
@@ -26,7 +26,7 @@ pub(crate) struct Types {
 impl Types {
     fn new() -> Self {
         Self {
-            // Thời gian và số byte đều nhỏ hơn 2^53 nên số thường của JavaScript là đủ.
+            // Times and byte counts are below 2^53, so plain JavaScript numbers are enough.
             config: Config::new().with_large_int("number"),
             seen: HashSet::new(),
             found: BTreeMap::new(),
@@ -45,11 +45,12 @@ impl Types {
 
 impl TypeVisitor for Types {
     fn visit<T: TS + 'static + ?Sized>(&mut self) {
-        // Cây và JSON tự chứa chính nó.
+        // Trees and JSON contain themselves.
         if !self.seen.insert(TypeId::of::<T>()) {
             return;
         }
-        // Chỉ kiểu tự khai báo mới có nơi xuất riêng; `Vec` hay `Option` thì chỉ cần kiểu bên trong.
+        // Only declared types have their own export; for `Vec` or `Option` the inner type is
+        // enough.
         if T::output_path().is_some() {
             let name = T::ident(&self.config);
             if let Some((id, _)) = self.found.get(&name) {
@@ -73,7 +74,7 @@ impl TypeVisitor for Types {
     }
 }
 
-/// Nội dung file `app/src/engine/api.ts`.
+/// The content of `app/src/engine/api.ts`.
 pub fn bindings() -> String {
     let mut types = Types::new();
     types.visit::<ApiError>();

@@ -1,4 +1,4 @@
-//! Đọc mock cùng biến của nó từ workspace đang mở.
+//! Reads a mock and its variables from the open workspace.
 
 use s1post_core::Scopes;
 use s1post_mock::Plan;
@@ -6,7 +6,7 @@ use s1post_runner::Redactor;
 
 use crate::{ApiError, ctx::Ctx, values::Layer};
 
-/// Kế hoạch trả lời, và bộ che cho nhật ký của nó.
+/// The response plan and the masker for its log.
 pub(super) async fn build(ctx: &Ctx, mock: &str) -> Result<(Plan, Redactor), ApiError> {
     let id = mock.to_owned();
     let layers = ctx
@@ -33,7 +33,7 @@ pub(super) async fn build(ctx: &Ctx, mock: &str) -> Result<(Plan, Redactor), Api
         .await?
         .map_err(|error| ApiError::refused(error.to_string()))?;
     let mut redactor = Redactor::new();
-    // Người gọi mock có thể gửi bí mật của bất kỳ môi trường nào.
+    // Callers may send secrets of any environment.
     ctx.learn_every_secret(&mut redactor).await?;
     Ok((plan, redactor))
 }

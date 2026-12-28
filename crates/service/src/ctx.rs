@@ -9,12 +9,12 @@ use crate::{
     space::Space,
 };
 
-/// Ai đang gọi: app, và workspace mà cửa sổ gọi đang mở.
+/// Who is calling: the app, and the workspace open in the calling window.
 #[derive(Clone)]
 pub(crate) struct Ctx {
     pub app: App,
     pub(crate) space: Option<Arc<Space>>,
-    /// Đang chạy cho một monitor.
+    /// Running on behalf of a monitor.
     pub(crate) monitor: Option<Arc<OfMonitor>>,
 }
 
@@ -25,7 +25,7 @@ impl Ctx {
             .ok_or_else(|| ApiError::new(ErrorCode::NoWorkspace, "no workspace is open"))
     }
 
-    /// Cài đặt áp cho việc đang làm: monitor có cách gửi riêng.
+    /// Settings for the work at hand: monitors send their own way.
     pub fn settings(&self) -> Arc<AppSettings> {
         match &self.monitor {
             Some(of) => of.settings.clone(),
@@ -37,8 +37,8 @@ impl Ctx {
         self.app.db()
     }
 
-    /// Đọc hoặc sửa file của workspace. Chạy ở luồng riêng vì đĩa có thể chậm. Thay đổi nào
-    /// `work` gây ra cũng được báo cho mọi cửa sổ.
+    /// Reads or changes workspace files, on a separate thread since disks can be slow. Every change
+    /// `work` causes is reported to all windows.
     pub async fn files<T, F>(&self, work: F) -> Result<T, ApiError>
     where
         T: Send + 'static,
@@ -47,7 +47,7 @@ impl Ctx {
         self.files_as(None, work).await
     }
 
-    /// Như [`Ctx::files`], và ghi vào lịch sử thay đổi lý do của những gì đổi.
+    /// Like [`Ctx::files`], and records in the change history why things changed.
     pub async fn files_as<T, F>(&self, reason: Option<ChangeKind>, work: F) -> Result<T, ApiError>
     where
         T: Send + 'static,
@@ -60,7 +60,7 @@ impl Ctx {
         Ok(done?)
     }
 
-    /// Làm việc với cơ sở dữ liệu ở luồng riêng, vì dữ liệu có thể rất dài.
+    /// Works with the database on a separate thread, since data can be long.
     pub async fn blocking<T, F>(&self, work: F) -> Result<T, ApiError>
     where
         T: Send + 'static,
@@ -70,7 +70,7 @@ impl Ctx {
         tokio::task::spawn_blocking(move || work(&ctx)).await?
     }
 
-    /// Để làm việc với workspace ở thư mục này. `None` là workspace đang mở.
+    /// To work with the workspace in this directory. `None` means the open one.
     pub async fn at(&self, root: Option<String>) -> Result<Self, ApiError> {
         match root {
             Some(root) => workspace::visit(self, &root).await,
@@ -78,7 +78,7 @@ impl Ctx {
         }
     }
 
-    /// Báo cho mọi cửa sổ đang mở workspace này.
+    /// Tells every window that has this workspace open.
     pub fn emit(&self, event: AppEvent) {
         self.app
             .emit(self.space.as_ref().map(|space| space.id.clone()), event);

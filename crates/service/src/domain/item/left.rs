@@ -1,4 +1,4 @@
-//! Biến của collection mà phần tử sắp rời đi đang dùng.
+//! Collection variables used by items about to leave.
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 
@@ -10,7 +10,7 @@ use serde_json::Value;
 use super::transfer::LeftVariables;
 use crate::{ApiError, ctx::Ctx};
 
-/// Biến đang được dùng của một collection mà phần tử sắp rời đi.
+/// A used variable of a collection the item is leaving.
 pub(super) struct Left {
     pub id: String,
     pub name: String,
@@ -26,7 +26,7 @@ impl From<Left> for LeftVariables {
     }
 }
 
-/// Những collection đang chứa `ids`.
+/// Collections containing `ids`.
 pub(super) fn homes(files: &Workspace, ids: &[String]) -> Result<Vec<Entry>, StoreError> {
     let is_home = |id: &str| {
         ids.iter().any(|one| {
@@ -38,7 +38,7 @@ pub(super) fn homes(files: &Workspace, ids: &[String]) -> Result<Vec<Entry>, Sto
     found.map(|id| files.get(id).cloned()).collect()
 }
 
-/// Các biến đang được dùng của những collection chứa `ids`, tính cả chữ chưa lưu.
+/// Used variables of the collections containing `ids`, unsaved text included.
 pub(super) async fn used_by(ctx: &Ctx, ids: Vec<String>) -> Result<Vec<Left>, ApiError> {
     let drafts = ctx.db().drafts(&ctx.space()?.id)?;
     let (homes, text) = ctx
@@ -58,7 +58,7 @@ pub(super) async fn used_by(ctx: &Ctx, ids: Vec<String>) -> Result<Vec<Left>, Ap
     ctx.blocking(move |ctx| used(ctx, &homes, &text)).await
 }
 
-/// Các biến của `homes` mà `text` dùng tới, kể cả biến chỉ được dùng qua giá trị của biến khác.
+/// Variables of `homes` that `text` uses, also only through another variable's value.
 pub(super) fn used(ctx: &Ctx, homes: &[Entry], text: &str) -> Result<Vec<Left>, ApiError> {
     let space = &ctx.space()?.id;
     let mut left = vec![];
@@ -68,7 +68,7 @@ pub(super) fn used(ctx: &Ctx, homes: &[Entry], text: &str) -> Result<Vec<Left>, 
         };
         let mut values: HashMap<&str, String> = HashMap::new();
         for one in doc.variables.iter().filter(|one| one.enabled) {
-            // Cùng tên thì dòng sau thắng.
+            // With the same name the later row wins.
             let value = one.value.as_ref().map(Value::to_string);
             values.insert(&one.name, value.unwrap_or_default());
         }
@@ -105,7 +105,8 @@ pub(super) fn used(ctx: &Ctx, homes: &[Entry], text: &str) -> Result<Vec<Left>, 
     Ok(left)
 }
 
-/// Bỏ khỏi `left` những gì collection chứa `into` đã có, và chính collection đó.
+/// Removes from `left` what the collection containing `into` already has, and that collection
+/// itself.
 pub(super) async fn missing_in(
     ctx: &Ctx,
     into: &str,
@@ -131,7 +132,7 @@ pub(super) async fn missing_in(
     known.extend(secrets.map(|row| row.name));
     left.retain(|one| one.id != scope);
     for one in &mut left {
-        // Hai collection cũ có biến cùng tên thì chỉ lấy của cái đứng trước.
+        // When two old collections share a name, only the first is taken.
         one.variables
             .retain(|variable| known.insert(variable.name.clone()));
     }
@@ -139,9 +140,9 @@ pub(super) async fn missing_in(
     Ok((scope, left))
 }
 
-/// Những tên trong `names` mà `text` nhắc tới, trong `{{…}}` hay giữa hai dấu nháy của script. Chỉ đọc
-/// `text` một lượt, vì cả collection nghìn request với vài trăm biến là chuyện thường. `text` là
-/// JSON, nên dấu nháy kép trong đó đã thành `\"`.
+/// Names among `names` that `text` mentions, in `{{…}}` or between a script's quotes. Reads `text`
+/// only once, since a thousand requests with a few hundred variables is normal. `text` is JSON, so
+/// its double quotes are `\"`.
 pub(super) fn mentioned<'n>(text: &str, names: &HashSet<&'n str>) -> HashSet<&'n str> {
     let known = |name: &str| {
         names
@@ -162,7 +163,8 @@ pub(super) fn mentioned<'n>(text: &str, names: &HashSet<&'n str>) -> HashSet<&'n
         } else {
             token.to_owned()
         };
-        // Tên còn đứng được trong biểu thức, như `{{tên | upper}}` hay làm tham số của một hàm.
+        // A name can still stand in an expression, such as `{{name | upper}}` or as a function
+        // argument.
         if let Some(Ok(expression)) = Expression::parse(&plain) {
             found.extend(expression.variables().filter_map(known));
         }

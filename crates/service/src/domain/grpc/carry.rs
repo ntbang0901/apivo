@@ -1,8 +1,8 @@
-//! File định nghĩa đi theo request, folder, collection sang workspace khác, kể cả qua một mẫu. Code mà
-//! các mock dùng chung cũng đi đường này.
+//! Definition files travel with requests, folders and collections to another workspace, templates
+//! included. Code shared by mocks goes the same way.
 //!
-//! Đường dẫn trong định nghĩa tính từ gốc workspace, nên không chép theo thì ở nơi nhận nó trỏ vào
-//! chỗ không có gì.
+//! Paths in definitions are relative to the workspace root, so without copying they would point at
+//! nothing on the other side.
 
 use std::{
     collections::BTreeSet,
@@ -22,13 +22,13 @@ use crate::ApiError;
 
 #[derive(Default)]
 pub(crate) struct Carried {
-    /// File vừa được ghi ở nơi nhận.
+    /// The file was written at the destination.
     pub files: Vec<String>,
-    /// File cùng chỗ ở nơi nhận có nội dung khác nên giữ nguyên.
+    /// A file in the same place with other content exists there and was kept.
     pub kept: Vec<String>,
 }
 
-/// Mọi định nghĩa đặt trong những phần tử này và bên trong chúng.
+/// Every definition set in these items and inside them.
 pub(crate) fn definitions_of(trees: &[Tree]) -> Vec<GrpcDefinition> {
     let mut found = vec![];
     let mut queue: Vec<&Tree> = trees.iter().collect();
@@ -39,7 +39,7 @@ pub(crate) fn definitions_of(trees: &[Tree]) -> Vec<GrpcDefinition> {
     found
 }
 
-/// Định nghĩa đặt ở chính phần tử này.
+/// The definition set on this item itself.
 pub(crate) fn definition_of(doc: &Doc) -> Option<&GrpcDefinition> {
     match doc {
         Doc::Grpc(doc) => doc.definition.as_ref(),
@@ -49,7 +49,7 @@ pub(crate) fn definition_of(doc: &Doc) -> Option<&GrpcDefinition> {
     }
 }
 
-/// Code mà các mock dùng chung.
+/// Code shared by mocks.
 const SHARED_CODE: &str = "mocks/_lib/";
 
 fn is_inside(path: &str) -> bool {
@@ -58,7 +58,8 @@ fn is_inside(path: &str) -> bool {
         .all(|part| matches!(part, Component::Normal(_) | Component::CurDir))
 }
 
-/// Chỉ file định nghĩa nằm trong workspace: collection của người khác không được kéo file nào khác.
+/// Only definition files inside the workspace: someone else's collection must not pull any other
+/// file.
 fn is_definition(path: &str) -> bool {
     is_inside(path) && (path.ends_with(".proto") || is_set(path))
 }
@@ -67,7 +68,7 @@ fn is_carried(path: &str) -> bool {
     is_definition(path) || (is_inside(path) && path.starts_with(SHARED_CODE))
 }
 
-/// Những file các định nghĩa này cần, kể cả file được import.
+/// The files these definitions need, imported ones included.
 fn needed(root: &Path, definitions: &[GrpcDefinition]) -> BTreeSet<String> {
     let disk = Disk {
         root: root.to_owned(),
@@ -86,7 +87,7 @@ fn needed(root: &Path, definitions: &[GrpcDefinition]) -> BTreeSet<String> {
             files.into_iter().partition(|file| is_set(file));
         let used = Schema::files_used(&disk, &protos, &definition.import_paths);
         found.extend(used.into_iter().map(|(_, path)| path));
-        // File hỏng cú pháp vẫn đi theo, để sang đó còn sửa được.
+        // A file with syntax errors still travels, so it can be fixed there.
         found.extend(protos);
         found.extend(sets);
     }
@@ -94,7 +95,7 @@ fn needed(root: &Path, definitions: &[GrpcDefinition]) -> BTreeSet<String> {
     found
 }
 
-/// Nội dung những file các định nghĩa này cần. File không đọc được thì bỏ qua.
+/// Content of the files these definitions need. Unreadable files are skipped.
 pub(crate) fn pack(root: &Path, definitions: &[GrpcDefinition]) -> Vec<(String, Vec<u8>)> {
     let read = |path: String| Some((fs::read(root.join(&path)).ok()?, path));
     needed(root, definitions)
@@ -104,17 +105,17 @@ pub(crate) fn pack(root: &Path, definitions: &[GrpcDefinition]) -> Vec<(String, 
         .collect()
 }
 
-/// Ghi vào workspace `to` những file định nghĩa còn thiếu ở đó. Danh sách có thể đến từ một file mẫu bị
-/// sửa tay, nên đường dẫn được xét lại ở đây.
+/// Writes into workspace `to` the definition files it lacks. The list may come from a hand-edited
+/// template, so paths are checked again here.
 pub(crate) fn unpack(to: &Path, mut files: Vec<(String, Vec<u8>)>) -> Result<Carried, ApiError> {
     files.retain(|(path, _)| is_definition(path));
     write_missing(to, files)
 }
 
-/// Hỏng giữa chừng thì không để lại file nào.
+/// A failure midway leaves no file behind.
 fn write_missing(to: &Path, files: Vec<(String, Vec<u8>)>) -> Result<Carried, ApiError> {
     let mut carried = Carried::default();
-    // Repo của người khác có thể đặt `_lib` thành symlink trỏ ra ngoài workspace.
+    // Someone else's repository may make `_lib` a symlink out of the workspace.
     let is_led_away = fs::symlink_metadata(to.join(SHARED_CODE.trim_end_matches('/')))
         .is_ok_and(|meta| meta.is_symlink());
     for (path, content) in files.into_iter().filter(|(path, _)| is_carried(path)) {
@@ -152,7 +153,7 @@ fn write_missing(to: &Path, files: Vec<(String, Vec<u8>)>) -> Result<Carried, Ap
     Ok(carried)
 }
 
-/// Xóa những file vừa ghi. Thư mục trống thì bỏ theo.
+/// Deletes the files just written, and emptied directories.
 pub(crate) fn discard(to: &Path, files: &[String]) {
     for path in files.iter().filter(|path| is_carried(path)) {
         let target = to.join(path);
@@ -168,7 +169,7 @@ pub(crate) fn discard(to: &Path, files: &[String]) {
     }
 }
 
-/// Bỏ những file đã chép, trừ file đã được sửa ở nơi nhận.
+/// Removes copied files, except those edited at the destination.
 fn remove(from: &Path, to: &Path, files: &[String]) {
     let is_same = |path: &&String| {
         matches!(

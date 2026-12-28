@@ -1,4 +1,4 @@
-//! Đọc cách lấy token của một request, với mọi biến đã thay.
+//! Reads how a request gets its token, with every variable substituted.
 
 use std::sync::Arc;
 
@@ -22,23 +22,23 @@ use crate::{
     },
 };
 
-/// Lấy khóa từ profile thì không đụng tới các ô này.
+/// Not touched when keys come from a profile.
 const AWS_KEYS: [&str; 3] = ["accessKey", "secretKey", "sessionToken"];
 
 pub(crate) struct Prepared {
-    /// Đã thay biến.
+    /// Substituted.
     pub auth: Auth,
-    /// `None` khi chỉ dùng token dán sẵn.
+    /// `None` when only a pasted token is used.
     pub config: Option<Config>,
-    /// Biến còn thiếu giá trị trong những ô mà cách lấy này dùng.
+    /// Variables without a value in the fields this method uses.
     pub missing: Vec<String>,
     pub plan: Plan,
     pub desk: Desk,
     pub recorder: Arc<Recorder>,
 }
 
-/// `send` là tên để các dòng console của việc này đi cùng nhau. `None` là chỉ xem, nên két đang khóa cũng
-/// không hỏi ai.
+/// `send` groups this job's console lines. `None` means just looking, so a locked vault asks
+/// nobody.
 pub(crate) async fn prepare(
     ctx: &Ctx,
     request: &Compose,
@@ -85,11 +85,12 @@ struct Resolved {
     proxy: Option<ProxyOverride>,
 }
 
-/// Xác thực mà request sẽ dùng, kể cả khi nhận từ cấp cha. `asks` là được phép hỏi người dùng mở két.
+/// The auth the request will use, inherited included. `asks` allows asking the user to unlock the
+/// vault.
 async fn resolve(ctx: &Ctx, request: &Compose, asks: bool) -> Result<Resolved, ApiError> {
     let doc = &request.doc;
     let compose = Compose {
-        // Phần còn lại của request có sai thì cũng không liên quan tới việc lấy token.
+        // Errors elsewhere in the request do not matter for getting a token.
         doc: RequestDoc {
             name: doc.name.clone(),
             url: "http://localhost/".into(),
@@ -125,7 +126,7 @@ async fn resolve(ctx: &Ctx, request: &Compose, asks: bool) -> Result<Resolved, A
     })
 }
 
-/// Tên các biến còn nguyên trong phần xác thực.
+/// Variables still present in the auth.
 fn find_names(value: &Value, names: &mut Vec<String>) {
     match value {
         Value::Array(rows) => rows.iter().for_each(|row| find_names(row, names)),
@@ -136,14 +137,14 @@ fn find_names(value: &Value, names: &mut Vec<String>) {
     }
 }
 
-/// Cách lấy token cho lần đăng nhập này.
+/// How to get the token for this sign-in.
 pub(super) enum Way {
     OAuth(Box<Config>),
     Aws(AwsSso),
 }
 
 impl Prepared {
-    /// Token sắp lấy là gì, để cất nó.
+    /// Describes the token about to be fetched, for storing.
     pub(super) fn info(&self, way: &Way) -> TokenInfo {
         match way {
             Way::OAuth(config) => self.desk.info(config),
@@ -151,7 +152,7 @@ impl Prepared {
         }
     }
 
-    /// Cách lấy token, khi đã điền đủ để bắt đầu.
+    /// How to get the token, filled in enough to start.
     pub(super) fn way(&self) -> Result<Way, ApiError> {
         if !self.missing.is_empty() {
             return Err(ApiError::refused(format!(

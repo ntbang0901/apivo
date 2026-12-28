@@ -1,12 +1,12 @@
-//! Lời báo lỗi hay trích nguyên giá trị làm nó hỏng, mà giá trị đó có thể là mật khẩu của người dùng.
-//! Nhật ký là thứ để gửi cho người khác xem, nên chỉ giữ phần không phải của người dùng.
+//! Error messages often quote the value that broke them, which may be a user's password. The log is
+//! meant to be shared, so only the parts that are not the user's are kept.
 
 use std::env;
 
 const LONGEST: usize = 300;
 const FRAMES: usize = 12;
 
-/// Lời báo lỗi, bỏ những chữ được trích dẫn và phần sau tên máy của mọi địa chỉ.
+/// The error message without quoted text and without anything after the host of each address.
 pub(crate) fn scrub(text: &str) -> String {
     let words = text.split(' ').map(without_path).collect::<Vec<_>>();
     let text = without_quotes(&words.join(" "));
@@ -17,7 +17,8 @@ pub(crate) fn scrub(text: &str) -> String {
     cut(&text, LONGEST)
 }
 
-/// Các bước dẫn tới lỗi trong giao diện. Dòng không phải một bước thì bỏ, vì nó là lời báo lỗi.
+/// The frames leading to an error in the UI. Lines that are not frames are dropped, since they are
+/// the message.
 pub(crate) fn frames(stack: &str) -> String {
     let is_frame = |line: &&str| {
         let mut parts = line.trim_end_matches(')').rsplit(':');
@@ -29,7 +30,8 @@ pub(crate) fn frames(stack: &str) -> String {
     frames.collect::<Vec<_>>().join("\n")
 }
 
-/// Những hàm của app trong một backtrace. Phần còn lại là của thư viện và dài hàng trăm dòng.
+/// The app's functions in a backtrace. The rest belongs to libraries and runs for hundreds of
+/// lines.
 pub(super) fn our_functions(trace: &str) -> String {
     let names = trace.lines().filter_map(|line| line.split_once(": "));
     let names = names.map(|(_, name)| without_hash(name.trim()));
@@ -81,8 +83,8 @@ fn without_quotes(text: &str) -> String {
     kept + rest
 }
 
-/// Rust in chữ trong `"` với `\\` đứng trước mỗi dấu `"` của chính chữ đó, còn chữ trong dấu huyền thì
-/// để nguyên. Chữ đó có thể chứa luôn dấu huyền, nên phải tính tới dấu cuối cùng.
+/// Rust prints a `"` string with `\` before each `"` inside it, but leaves backquoted text as is.
+/// That text may itself contain backquotes, so look for the last one.
 fn closing(text: &str, quote: char) -> Option<usize> {
     if quote == '`' {
         let first = text.find(quote)?;
@@ -100,7 +102,7 @@ fn closing(text: &str, quote: char) -> Option<usize> {
     })
 }
 
-/// Tên trong mã nguồn mà Rust hay nhắc tới, ví dụ `Result::unwrap()`.
+/// Source names Rust often mentions, such as `Result::unwrap()`.
 fn is_code(text: &str) -> bool {
     let is_name = |letter: char| letter.is_ascii_alphanumeric() || "_:<>()".contains(letter);
     ["Ok", "Err", "Some", "None"].contains(&text)

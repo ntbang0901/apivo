@@ -1,4 +1,4 @@
-//! Ví dụ làm từ lịch sử gửi và từ nhật ký của mock.
+//! Examples made from send history and from a mock's log.
 
 use std::collections::BTreeMap;
 
@@ -21,17 +21,17 @@ use crate::{
     },
 };
 
-/// Body dài hơn thì không chép vào ví dụ: file của workspace còn đi qua Git.
+/// Longer bodies are not copied into examples: workspace files also go through Git.
 const LARGEST_EXAMPLE: usize = 1 << 20;
 
-/// Một lần gửi trong lịch sử, đã che bí mật.
+/// A send in history, with secrets masked.
 struct Sent {
     request: RequestDoc,
     response: ExampleResponse,
     environment: Option<String>,
 }
 
-/// `None` khi lần gửi không nhận được response hoặc body không còn.
+/// `None` when the send got no response or the body is gone.
 fn sent(ctx: &Ctx, id: i64, redactor: &Redactor) -> Result<Option<Sent>, ApiError> {
     let Some(detail) = ctx.db().history_detail(&ctx.space()?.id, id)? else {
         return Ok(None);
@@ -48,7 +48,7 @@ fn sent(ctx: &Ctx, id: i64, redactor: &Redactor) -> Result<Option<Sent>, ApiErro
     let Ok(text) = String::from_utf8(body) else {
         return Ok(None);
     };
-    // Giá trị của header đăng nhập có thể được server nhắc lại trong body.
+    // A server may echo auth header values in the body.
     let mut redactor = redactor.clone();
     for pair in &response.headers {
         if redactor.field(&pair.name, &pair.value) != pair.value {
@@ -84,7 +84,7 @@ fn request_part(request: &RequestDoc) -> ExampleRequest {
     }
 }
 
-/// Đường dẫn sau địa chỉ gốc.
+/// The path after the base address.
 pub(super) fn path_of(address: &str) -> &str {
     let base = bases_of(address).map_or(0, str::len);
     let path = &address.trim()[base..];
@@ -97,7 +97,7 @@ async fn all_secrets(ctx: &Ctx) -> Result<Redactor, ApiError> {
     Ok(redactor)
 }
 
-/// Các lần gửi cùng method và đường dẫn thành nhiều ví dụ của một request.
+/// Sends with the same method and path become several examples of one request.
 pub(super) async fn from_sends(
     ctx: &Ctx,
     ids: Vec<i64>,
@@ -108,7 +108,7 @@ pub(super) async fn from_sends(
             let mut found: Vec<RequestDoc> = vec![];
             let mut places = BTreeMap::new();
             let mut environment = None;
-            // Cũ trước mới sau, để ví dụ đứng đúng thứ tự đã gửi.
+            // Oldest first, so examples are in the order sent.
             let mut ids = ids;
             ids.sort_unstable();
             for id in ids {
@@ -199,18 +199,18 @@ fn example_from_call(call: &CallRecord, request: &RequestDoc, matched: bool) -> 
         body: "{}".into(),
         ..ExampleResponse::default()
     };
-    // Status 0 là mock đã đóng hoặc treo kết nối, chẳng có gì để chép.
+    // Status 0 means the mock closed or held the connection, with nothing to copy.
     if matched && call.status > 0 {
         response.status = call.status;
         response.body = detail.response.body;
         response.base64 = detail.response.base64;
-        // Nhật ký chỉ giữ phần đầu của body dài, ví dụ phải nói đúng điều đó.
+        // The log keeps only the head of a long body, and the example must say so.
         response.cut = detail.response.cut;
         response.headers = detail
             .response
             .headers
             .iter()
-            // Header do mock tự thêm vào lúc trả, và header đã bị che thì trả lại chỉ được dấu chấm.
+            // Headers the mock added when answering, and masked ones, would only return dots.
             .filter(|(name, value)| {
                 !name.to_ascii_lowercase().starts_with("access-control-")
                     && !name.eq_ignore_ascii_case(s1post_mock::MOCK_HEADER)
@@ -229,7 +229,7 @@ fn example_from_call(call: &CallRecord, request: &RequestDoc, matched: bool) -> 
     }
 }
 
-/// Lời gọi trong nhật ký thành ví dụ, để lần gọi sau mock trả lời được.
+/// A logged call becomes an example, so the mock can answer the next one.
 pub(in crate::domain::mock) async fn example_from(
     ctx: Ctx,
     params: FromCall,
@@ -278,7 +278,7 @@ pub(in crate::domain::mock) async fn example_from(
     .await
 }
 
-/// Địa chỉ gốc mà collection đang dùng.
+/// The base address the collection uses.
 fn base_of(files: &Workspace, collection: &str) -> String {
     let first = files.tree(collection).ok().and_then(|tree| {
         let mut waiting = vec![tree];
@@ -300,7 +300,7 @@ pub(in crate::domain::mock) struct ForRequest {
     request: String,
 }
 
-/// Ví dụ đầu tiên của một request: lần gửi mới nhất, chưa có thì một ví dụ 200 để sửa.
+/// The first example of a request: the latest send, otherwise a 200 example to edit.
 pub(in crate::domain::mock) async fn example(
     ctx: Ctx,
     params: ForRequest,

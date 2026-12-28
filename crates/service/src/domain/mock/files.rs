@@ -1,4 +1,5 @@
-//! File cạnh mock mà app không sửa: dữ liệu trong `data/` và code dùng chung trong `mocks/_lib/`.
+//! Files beside a mock that the app does not edit: data in `data/` and shared code in
+//! `mocks/_lib/`.
 
 use std::{fs, path::Path};
 
@@ -9,23 +10,23 @@ use ts_rs::TS;
 use super::{MockId, make::refused};
 use crate::{ApiError, ctx::Ctx};
 
-/// File dài hơn chừng này thì chỉ hiện phần đầu.
+/// Longer files show only their head.
 const SHOWN: usize = 100 << 10;
 const MOST: usize = 200;
 
 #[derive(Serialize, TS)]
 pub(super) struct MockFile {
-    /// Như `require` trong code viết: `data/…` hoặc `../_lib/…`.
+    /// As the code's `require` writes it: `data/…` or `../_lib/…`.
     name: String,
     path: String,
     #[ts(type = "number")]
     size: u64,
-    /// `null` khi không phải chữ.
+    /// `null` when not text.
     text: Option<String>,
 }
 
 fn listed(dir: &Path, prefix: &str, found: &mut Vec<MockFile>) {
-    // Repo của người khác có thể đặt `data` thành lối tắt tới thư mục riêng trên máy.
+    // Someone else's repository may make `data` a link to a private directory.
     if !fs::symlink_metadata(dir).is_ok_and(|meta| meta.is_dir()) {
         return;
     }
@@ -35,7 +36,7 @@ fn listed(dir: &Path, prefix: &str, found: &mut Vec<MockFile>) {
     let mut entries: Vec<_> = entries.filter_map(Result::ok).collect();
     entries.sort_by_key(fs::DirEntry::file_name);
     for entry in entries {
-        // Symlink có thể dẫn ra ngoài mock, mà `require` cũng không đi theo.
+        // A symlink may lead outside the mock, and `require` does not follow it either.
         let Ok(kind) = entry.file_type() else {
             continue;
         };
@@ -63,7 +64,7 @@ fn shown(path: &Path) -> Option<String> {
     file.take(SHOWN as u64).read_to_end(&mut bytes).ok()?;
     match String::from_utf8(bytes) {
         Ok(text) => Some(text),
-        // Cắt giữa một ký tự thì bỏ phần dở.
+        // A character cut in half is dropped.
         Err(error) if error.utf8_error().error_len().is_none() => {
             let end = error.utf8_error().valid_up_to();
             String::from_utf8(error.into_bytes()[..end].to_vec()).ok()

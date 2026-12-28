@@ -1,4 +1,4 @@
-//! Lấy về và đẩy lên remote, bằng cấu hình và khóa đăng nhập git sẵn có của người dùng.
+//! Pulls from and pushes to the remote with the user's existing git configuration and credentials.
 
 use std::{sync::atomic::AtomicBool, time::Duration};
 
@@ -22,11 +22,11 @@ pub(super) fn routes() -> Vec<Route> {
 
 #[derive(Deserialize, TS)]
 struct GitJob {
-    /// Tên do nơi gọi đặt, để dừng được bằng `git.stop`.
+    /// A name set by the caller, to stop with `git.stop`.
     job: String,
 }
 
-/// Trả về những gì máy chủ nói kèm theo.
+/// Returns what the server said.
 fn online(repo: &Repo, args: &[&str], stop: &AtomicBool) -> Result<String, s1post_git::Error> {
     let limit = Limit {
         timeout: NETWORK,
@@ -38,11 +38,11 @@ fn online(repo: &Repo, args: &[&str], stop: &AtomicBool) -> Result<String, s1pos
 #[derive(Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct Pulled {
-    /// Số commit mới.
+    /// New commits.
     pub commits: u32,
-    /// Số phần tử hai bên cùng sửa mà app đã tự ghép.
+    /// Items both sides edited that the app merged itself.
     pub merged: u32,
-    /// Số chỗ còn chờ người dùng chọn.
+    /// Places still waiting for the user.
     pub conflicts: u32,
 }
 
@@ -60,7 +60,7 @@ async fn pull(ctx: crate::ctx::Ctx, params: GitJob) -> Result<Pulled, ApiError> 
             ));
         }
         let before = head(&repo)?;
-        // Chưa đặt cách ghép thì git đời mới dừng lại hỏi, nên chọn merge.
+        // Without a configured strategy recent git stops to ask, so choose merge.
         let rebases = repo
             .git
             .setting("pull.rebase")
@@ -102,7 +102,7 @@ fn head(repo: &Repo) -> Result<Option<String>, ApiError> {
 
 fn count_new(repo: &Repo, before: Option<&str>) -> Result<u32, ApiError> {
     let range = match (before, repo.git.unfinished()) {
-        // Đang rebase dở thì HEAD chưa nói được gì.
+        // During a rebase HEAD says nothing yet.
         (_, Some(Unfinished::Rebase)) | (None, _) => return Ok(0),
         (Some(before), _) => format!("{before}..HEAD"),
     };
@@ -135,7 +135,7 @@ async fn push(ctx: crate::ctx::Ctx, params: GitJob) -> Result<Pushed, ApiError> 
             .find(|remote| remote.name == "origin")
             .or(remotes.first())
             .ok_or_else(|| ApiError::refused("there is no remote yet. Add one first"))?;
-        // Nhánh đã theo một nhánh trên remote thì để git đẩy đúng chỗ người dùng đã đặt.
+        // A branch tracking a remote branch lets git push where the user set it.
         let args: &[&str] = match status.upstream {
             Some(_) => &["push"],
             None => &["push", "--set-upstream", &remote.name, &branch],
@@ -156,7 +156,7 @@ async fn push(ctx: crate::ctx::Ctx, params: GitJob) -> Result<Pushed, ApiError> 
     .await
 }
 
-/// Hỏi remote có gì mới, không đổi file nào.
+/// Asks the remote what is new without changing files.
 async fn fetch(ctx: crate::ctx::Ctx, params: GitJob) -> Result<(), ApiError> {
     with_repo(&ctx, move |ctx, repo| {
         if repo.git.remotes()?.is_empty() {

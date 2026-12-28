@@ -1,4 +1,4 @@
-//! Đưa chuyện của một lời gọi đang chạy vào kho tin của tab.
+//! Feeds the events of a running call into the tab's message log.
 
 use std::sync::Arc;
 
@@ -13,7 +13,7 @@ use crate::{
     live::{Log, NewMessage, Side},
 };
 
-/// Đưa chuyện của lời gọi vào kho tin.
+/// Feeds call events into the message log.
 pub(super) struct Watch {
     pub log: Log,
     pub recorder: Arc<Recorder>,
@@ -59,7 +59,7 @@ impl Live for Watch {
             }
             Signal::Message { outgoing, text, .. } => {
                 let side = if outgoing {
-                    // Tin vừa thay biến có thể mang giá trị mới lấy từ két.
+                    // A just substituted message may carry a value just taken from the vault.
                     self.log.protect(self.recorder.vaulted());
                     Side::Sent
                 } else {

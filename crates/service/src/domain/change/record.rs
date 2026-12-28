@@ -1,11 +1,12 @@
-//! Ghi lại mỗi lần một phần tử đổi, dù app ghi hay file bị sửa từ bên ngoài.
+//! Records every change to an item, whether the app wrote it or the file was edited outside.
 
 use s1post_local::{ItemVersion, now};
 pub(crate) use s1post_shared::changes::Shadow;
 
 use crate::{ApiError, App};
 
-/// Ghi các bản vào cơ sở dữ liệu. Không ghi được thì việc người dùng đang làm vẫn xong, chỉ mất lịch sử.
+/// Writes versions to the database. On failure the user's action still completes and only history
+/// is lost.
 pub(crate) fn save(app: &App, workspace: &str, versions: &[ItemVersion]) {
     if versions.is_empty() {
         return;
@@ -18,7 +19,7 @@ pub(crate) fn save(app: &App, workspace: &str, versions: &[ItemVersion]) {
     }
 }
 
-/// Bỏ những bản đã quá số ngày giữ.
+/// Drops versions older than the retention period.
 pub(crate) fn prune(app: &App, workspace: &str) -> Result<(), ApiError> {
     let days = app.settings().changes.days;
     if days > 0 {

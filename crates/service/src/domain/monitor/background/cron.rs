@@ -1,4 +1,4 @@
-//! Một dòng trong `crontab`, cho máy Linux không có systemd.
+//! One `crontab` line, for Linux without systemd.
 
 use std::{
     fs,
@@ -13,11 +13,11 @@ const END: &str = "# s1post monitor: end";
 /// Markers written by earlier versions, still in users' crontabs.
 const OLD_BEGIN: &str = "# s1post monitor: bắt đầu";
 const OLD_END: &str = "# s1post monitor: kết thúc";
-/// Có trong mọi dòng lịch app viết ra.
+/// Present in every schedule line the app writes.
 const CALL: &str = "monitor tick";
 
-/// Bảng lịch đang có. Lỗi thì không được coi là trống, vì ghi lại một bảng trống là xóa mất lịch của
-/// người dùng.
+/// The current table. An error must not count as empty, since writing an empty table would delete
+/// the user's schedules.
 fn read(system: &System) -> Result<String, String> {
     if system.record {
         return Ok(fs::read_to_string(system.home.join("crontab")).unwrap_or_default());
@@ -38,7 +38,7 @@ fn as_table(listed: Vec<u8>) -> Result<String, String> {
         .map_err(|_| "crontab holds text that is not UTF-8, so the app does not edit it".into())
 }
 
-/// Chưa có crontab nào cũng là một mã lỗi. Bản của busybox nói thẳng là không mở được file.
+/// Having no crontab is also an error code. busybox says outright it cannot open the file.
 fn no_table(why: &str) -> Result<String, String> {
     let is_empty = why.contains("no crontab for") || why.contains("No such file");
     match is_empty {
@@ -67,8 +67,8 @@ fn write(system: &System, table: &str) -> Result<(), String> {
     }
 }
 
-/// Bảng lịch khi bỏ phần của app: hai dòng dấu và dòng nằm giữa. Người dùng sửa tay làm mất dòng dấu
-/// cuối thì những dòng sau vẫn là của họ.
+/// The table without the app's part: the two marker lines and the line between. If the user lost
+/// the end marker, the following lines are still theirs.
 fn without_ours(table: &str) -> String {
     let mut inside = false;
     let mut kept = String::new();
@@ -88,7 +88,7 @@ fn without_ours(table: &str) -> String {
 }
 
 fn shell_quoted(text: &str) -> String {
-    // cron đọc `%` là xuống dòng.
+    // cron reads `%` as a newline.
     format!("'{}'", text.replace('\'', "'\\''")).replace('%', "\\%")
 }
 

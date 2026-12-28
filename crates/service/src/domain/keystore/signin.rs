@@ -1,4 +1,4 @@
-//! Đăng nhập một kết nối: trên trình duyệt, bằng mã thiết bị, hay gõ mã, mật khẩu, token.
+//! Signs a connection in: browser, device code, or a typed code, password or token.
 
 use std::sync::Arc;
 
@@ -20,7 +20,7 @@ pub(super) fn routes() -> Vec<Route> {
     ]
 }
 
-/// Lỗi của kho ở dạng giao diện hiểu: cần đăng nhập thì có mã riêng.
+/// Store errors in the form the UI understands: needing sign-in has its own code.
 pub(super) fn failed(store: &str, trouble: Trouble) -> ApiError {
     let (code, kind) = match trouble.kind {
         TroubleKind::SignIn | TroubleKind::Code => (ErrorCode::KeystoreSignIn, "signIn"),
@@ -38,7 +38,7 @@ pub(super) fn failed(store: &str, trouble: Trouble) -> ApiError {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub enum KeystoreSignInState {
-    /// Chờ người dùng làm bước trong `step`.
+    /// Waits for the user to do what `step` says.
     Waiting,
     Done,
     Failed,
@@ -48,13 +48,13 @@ pub enum KeystoreSignInState {
 #[derive(Clone, Debug, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct KeystoreSignInView {
-    /// ID của kết nối.
+    /// Connection ID.
     pub store: String,
     pub step: Step,
     pub state: KeystoreSignInState,
-    /// Trang phải mở.
+    /// The page to open.
     pub url: Option<String>,
-    /// Mã phải xác nhận trên trang đó.
+    /// The code to confirm on that page.
     pub code: Option<String>,
     #[ts(type = "number | null")]
     pub until: Option<i64>,
@@ -113,7 +113,7 @@ impl Attempt {
         self.ctx.app.emit(None, event);
     }
 
-    /// Đăng nhập xong: request đang chờ đi tiếp.
+    /// Signed in: waiting requests go on.
     fn signed_in(&self) {
         self.ctx.app.keystores().note(&self.store.id, None);
         self.ctx.app.asks().signed_in(&self.store.id);
@@ -134,7 +134,7 @@ impl Attempt {
         }
     }
 
-    /// Thay một khóa đăng nhập đang cất.
+    /// Replaces one stored sign-in key.
     fn keep(&mut self, name: &str, value: &str) -> Result<(), ApiError> {
         let credentials = &mut self.store.credentials;
         credentials.0.insert(name.to_owned(), value.to_owned());
@@ -146,7 +146,7 @@ impl Attempt {
     }
 }
 
-/// Bắt đầu đăng nhập. Bước gõ tay thì chỉ trả về bước, chờ `keystore.answer`.
+/// Starts signing in. A manual step only returns the step and waits for `keystore.answer`.
 async fn sign_in(ctx: Ctx, params: KeystoreId) -> Result<KeystoreSignInView, ApiError> {
     let attempt = Attempt::new(ctx.clone(), &params.id).await?;
     let view = match attempt.step {
@@ -156,7 +156,7 @@ async fn sign_in(ctx: Ctx, params: KeystoreId) -> Result<KeystoreSignInView, Api
             return Ok(attempt.view(KeystoreSignInState::Waiting));
         }
     };
-    // Danh sách kho ở mọi cửa sổ hiện là đang đăng nhập.
+    // Store lists in every window show it as signing in.
     ctx.app.vault_changed();
     Ok(view)
 }
@@ -164,7 +164,7 @@ async fn sign_in(ctx: Ctx, params: KeystoreId) -> Result<KeystoreSignInView, Api
 #[derive(Deserialize, TS)]
 struct AnswerKeystore {
     id: String,
-    /// Mã MFA, mật khẩu, token hoặc Secret ID mới.
+    /// An MFA code, password, token or new Secret ID.
     value: String,
 }
 
@@ -181,7 +181,7 @@ async fn answer(ctx: Ctx, params: AnswerKeystore) -> Result<(), ApiError> {
                 .enter(&attempt.store, &params.value, &desk)
                 .await
                 .map_err(|trouble| ApiError::refused(trouble.message))?;
-            // Đang cất một mật khẩu thì mật khẩu vừa dùng được là bản mới của nó.
+            // When a password is being stored, the one that just worked is its new version.
             if attempt.step == Step::Password && attempt.store.credentials.get(PASSWORD).is_some() {
                 attempt.keep(PASSWORD, &params.value)?;
             }

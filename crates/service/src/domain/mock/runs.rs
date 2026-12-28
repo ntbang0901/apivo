@@ -1,4 +1,4 @@
-//! Các lần mock đã chạy.
+//! Past mock runs.
 
 use s1post_local::MockRunRecord;
 use s1post_mock::{MockCounts, running};
@@ -23,7 +23,7 @@ pub(super) async fn clear(ctx: Ctx, params: MockRunId) -> Result<(), ApiError> {
 #[derive(Deserialize, TS)]
 #[ts(optional_fields)]
 pub(super) struct MockRuns {
-    /// Bỏ trống là của mọi mock.
+    /// Empty means every mock.
     mock: Option<String>,
 }
 
@@ -34,13 +34,13 @@ pub(super) struct MockRunView {
     id: i64,
     mock: String,
     name: String,
-    /// `app`, `cli` hoặc `run`.
+    /// `app`, `cli` or `run`.
     source: String,
     #[ts(type = "number")]
     at: i64,
     #[ts(type = "number | null")]
     ended_at: Option<i64>,
-    /// `running`, `stopped` hoặc `interrupted`.
+    /// `running`, `stopped` or `interrupted`.
     state: String,
     port: u16,
     counts: MockCounts,
@@ -62,7 +62,7 @@ impl From<MockRunRecord> for MockRunView {
     }
 }
 
-/// Dòng lệnh bị giết thì không ai ghi là nó đã dừng, và lần chạy đó nằm "đang chạy" mãi.
+/// A killed command line never records that it stopped, leaving the run "running" forever.
 async fn settle_dead(ctx: &Ctx, runs: &mut [MockRunRecord]) -> Result<(), ApiError> {
     let is_open = |run: &&mut MockRunRecord| run.source == "cli" && run.state == "running";
     if !runs.iter_mut().any(|run| is_open(&run)) {

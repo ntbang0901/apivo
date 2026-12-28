@@ -1,4 +1,4 @@
-//! Đọc kết quả theo trang, xuất ra file và bỏ khi đóng tab.
+//! Pages through results, exports them and discards them when the tab closes.
 
 use std::{path::PathBuf, sync::Arc};
 
@@ -27,7 +27,7 @@ pub(super) fn routes() -> Vec<Route> {
     ]
 }
 
-/// Câu đã tạo ra một kết quả.
+/// The query that produced a result.
 pub(crate) struct Kept {
     statement: Statement,
     arranged: Arranged,
@@ -77,18 +77,18 @@ pub(super) fn cells_of(index: u64, columns: &[Column], cells: &[Cell]) -> TableR
 #[ts(optional_fields)]
 struct ReadDatasetRows {
     result: String,
-    /// Số thứ tự của cột dùng để xếp.
+    /// Index of the sort column.
     sort: Option<usize>,
     #[serde(default)]
     descending: bool,
-    /// Chỉ giữ những dòng có chứa chữ này.
+    /// Only rows containing this text.
     #[serde(default)]
     filter: String,
     from: usize,
     count: usize,
 }
 
-/// Cùng hình dạng với `response.table`, thêm kiểu cột và việc kết quả bị cắt.
+/// The shape of `response.table`, plus column types and whether the result was cut.
 #[derive(Serialize, TS)]
 struct DatasetRowPage {
     columns: Vec<String>,
@@ -96,7 +96,7 @@ struct DatasetRowPage {
     rows: usize,
     found: usize,
     page: Vec<TableRow>,
-    /// Câu còn dòng nữa nhưng màn hình chỉ giữ `rows` dòng.
+    /// The query has more rows but the screen keeps only `rows`.
     truncated: bool,
 }
 
@@ -136,7 +136,7 @@ struct ReadDatasetRow {
     index: u32,
 }
 
-/// Mọi ô của một dòng, nguyên vẹn và đúng kiểu.
+/// Every cell of one row, intact and correctly typed.
 async fn row(ctx: Ctx, params: ReadDatasetRow) -> Result<Vec<Value>, ApiError> {
     let (_, db) = known(&ctx, &params.result)?;
     let cells =
@@ -157,7 +157,7 @@ struct DatasetExported {
     rows: f64,
 }
 
-/// Ghi vào file tạm bên cạnh rồi mới đổi tên, để hỏng giữa chừng thì file cũ còn nguyên.
+/// Writes a temporary file beside it, then renames, so a failure midway keeps the old file.
 pub(super) fn write_table(
     path: &std::path::Path,
     format: Format,

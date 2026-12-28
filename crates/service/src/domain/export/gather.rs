@@ -1,4 +1,4 @@
-//! Đọc file và kho của máy để gom thứ cần xuất.
+//! Reads files and local stores to gather what is exported.
 
 use s1post_exchange::write::Writer;
 use s1post_runner::Redactor;
@@ -28,14 +28,14 @@ pub(super) async fn gather(
         secrets: selection.secrets == Some(true),
         local_values: selection.local_values == Some(true),
     };
-    // Bí mật của môi trường không được chọn vẫn có thể bị viết thẳng trong thứ đang xuất. Kho chưa mở
-    // được thì chỉ mất phần dò này, không chặn việc xuất.
+    // Secrets of unselected environments may still be written directly in what is exported. A
+    // locked store only loses this detection and does not block the export.
     let mut known = Redactor::new();
     let _ = ctx.learn_every_secret(&mut known).await;
     let judge = scan::judge(ctx).await?;
     ctx.blocking(move |ctx| {
         let mut gathered = export::gather(picked, Some(ctx.values()?), allowed, known)?;
-        // Người dùng không gọi tên biến toàn cục, nên không có biến nào thì đừng thêm một file trống.
+        // The user did not ask for globals, so with no variable do not add an empty file.
         if is_everything {
             gathered
                 .export

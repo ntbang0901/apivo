@@ -1,4 +1,5 @@
-//! Lấy giá trị của một mục liên kết lúc gửi: hỏi đăng nhập khi cần, nhớ lỗi cho hết lần chạy.
+//! Gets the value of a linked item at send time: asks to sign in when needed, remembers errors for
+//! the run.
 
 use std::{
     collections::HashMap,
@@ -21,20 +22,20 @@ use crate::{
     space::lock,
 };
 
-/// Chờ người dùng đăng nhập lâu nhất chừng này.
+/// Longest wait for the user to sign in.
 const PATIENCE: Duration = Duration::from_secs(5 * 60);
-/// Giá trị giữ lâu hơn chừng này mà server đích từ chối thì có thể đã bị đổi trong kho.
+/// A value kept longer than this and rejected by the target server may have changed in the store.
 const STALE: Duration = Duration::from_secs(60);
-/// Số tài liệu lấy song song trước khi gửi.
+/// Documents fetched in parallel before sending.
 const AT_ONCE: usize = 8;
 
-/// Một giá trị đã bỏ khỏi bộ đệm vì server từ chối request mang nó.
+/// A value dropped from the cache because the server rejected the request carrying it.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct StaleSecret {
-    /// Tên mục trong két.
+    /// Vault item name.
     pub name: String,
-    /// Đã giữ bao lâu, mili giây.
+    /// How long it was kept, in milliseconds.
     #[ts(type = "number")]
     pub age: u64,
 }
@@ -46,16 +47,16 @@ struct Used {
     age: Duration,
 }
 
-/// Lỗi đã gặp ở một tài liệu, để những request sau không chờ lại.
+/// Errors seen per document, so later requests do not wait again.
 type Seen = Arc<AsyncMutex<Option<Trouble>>>;
 
-/// Chuyện về kho ngoài của một lần gửi hay một lần chạy.
+/// The external store side of one send or run.
 #[derive(Default)]
 pub(crate) struct Outside {
-    /// Mã của lần gửi hay lần chạy, để dòng console nằm đúng nhóm.
+    /// Code of the send or run, so console lines group correctly.
     pub send: OnceLock<String>,
     documents: Mutex<HashMap<(String, Place), Seen>>,
-    /// Theo kết nối: người dùng đã từ chối đăng nhập chưa. Giữ khóa trong lúc hỏi để chỉ hỏi một lần.
+    /// Per connection: whether the user refused to sign in. Locked while asking so it asks once.
     asking: Mutex<HashMap<String, Arc<AsyncMutex<bool>>>>,
     used: Mutex<Vec<Used>>,
 }
@@ -75,10 +76,10 @@ impl Outside {
             .clone()
     }
 
-    /// Server đích từ chối: bỏ những giá trị đã cũ mà request này dùng, lần sau lấy lại.
+    /// The target server refused: drop old values this request used, to fetch again next time.
     pub fn drop_stale(&self, app: &App) -> Vec<StaleSecret> {
         let limit = app.keystores().stale_after.get().copied().unwrap_or(STALE);
-        // Lấy hẳn ra: trong một lần chạy, lượt bị từ chối sau không được bỏ lại giá trị vừa lấy mới.
+        // Taken out: within one run a later rejection must not drop a value just fetched.
         let used = std::mem::take(&mut *lock(&self.used));
         let old = used.iter().filter(|used| used.age >= limit);
         let mut found: Vec<StaleSecret> = vec![];
@@ -97,11 +98,11 @@ impl Outside {
     }
 }
 
-/// Câu cho người dùng khi một mục không lấy được giá trị.
+/// The sentence for the user when an item's value cannot be fetched.
 fn refused(store: &str, item: &str, trouble: &Trouble) -> String {
     match trouble.kind {
         TroubleKind::SignIn | TroubleKind::Code => {
-            // "chưa đăng nhập" thì câu đã nói rồi.
+            // "not signed in" is already said.
             let why = match *trouble == Trouble::sign_in() {
                 true => String::new(),
                 false => format!(": {}", trouble.message),
@@ -117,7 +118,7 @@ fn refused(store: &str, item: &str, trouble: &Trouble) -> String {
     }
 }
 
-/// Kết nối và chỗ lấy của một mục liên kết.
+/// The connection and location of a linked item.
 fn linked(app: &App, key: &Key, item: &str, link: &VaultLink) -> Result<(Store, Place), String> {
     let said = |error: ApiError| error.message;
     let row = app
@@ -133,7 +134,7 @@ fn linked(app: &App, key: &Key, item: &str, link: &VaultLink) -> Result<(Store, 
     Ok((store, place))
 }
 
-/// Giá trị của một mục liên kết. `replies` là nơi nhớ câu trả lời của lần gửi; không có thì không hỏi ai.
+/// The value of a linked item. `replies` remembers the send's answers; without it nobody is asked.
 pub(crate) async fn fetch(
     ctx: &Ctx,
     key: &Key,
@@ -191,8 +192,8 @@ pub(crate) async fn fetch(
         {
             let gate = outside.asked(&store.id);
             let mut was_refused = gate.lock().await;
-            // Nơi khác có thể vừa đăng nhập xong trong lúc chờ tới lượt. Đọc lại kết nối, vì token vừa
-            // dán nằm trong khóa đăng nhập.
+            // Another place may have just signed in while we waited. Reread the connection, since
+            // the pasted token is in the sign-in key.
             store = linked(app, key, &item.name, link)?.0;
             if keeper.read(&store, &place, max_age, &desk).await.is_ok() {
                 continue;
@@ -213,10 +214,11 @@ pub(crate) async fn fetch(
                     _ => *was_refused = true,
                 }
             }
-            // Từ chối thì nhớ theo kết nối, còn tài liệu này để lần sau thử lại.
+            // A refusal is remembered per connection; this document is retried next time.
             return Err(refused(&store.name, &item.name, &trouble));
         }
-        // Đã lấy được tài liệu thì lỗi là của riêng trường này, mục khác của secret vẫn dùng được.
+        // Once the document is fetched, an error belongs to this field; other items of the secret
+        // still work.
         if keeper.age(&store.id, &place).is_none() {
             app.keystores().note(&store.id, Some(&trouble.message));
             if !needs_person && let Some(seen) = &mut seen {
@@ -227,15 +229,15 @@ pub(crate) async fn fetch(
     }
 }
 
-/// Giá trị đang giữ của một mục liên kết, không gọi mạng.
+/// The value held for a linked item, without network.
 pub(crate) fn peek(ctx: &Ctx, key: &Key, item: &VaultItem, link: &VaultLink) -> Option<String> {
     let (store, place) = linked(&ctx.app, key, &item.name, link).ok()?;
     let keeper = ctx.app.keeper().ok()?;
     keeper.peek(&store.id, &place, ctx.app.keystore_max_age())
 }
 
-/// Lấy trước song song những tài liệu mà một request sắp cần. Không hỏi ai, lỗi thì để lượt lấy từng mục
-/// nói.
+/// Fetches in parallel the documents a request is about to need. Asks nothing; errors are left for
+/// each item's own fetch.
 pub(crate) async fn warm(ctx: &Ctx, key: &Key, items: Vec<VaultItem>, replies: &Replies) {
     if ctx.app.keystore_max_age().is_zero() {
         return;
@@ -297,7 +299,7 @@ async fn prefetch(
     let max_age = ctx.app.keystore_max_age();
     if let Err(trouble) = keeper.read(store, place, max_age, &desk).await
         && !matches!(trouble.kind, TroubleKind::SignIn | TroubleKind::Code)
-        // Thiếu trường là lỗi của riêng mục này, tài liệu thì đã lấy được.
+        // A missing field is this item's error; the document itself was fetched.
         && keeper.age(&store.id, place).is_none()
     {
         ctx.app.keystores().note(&store.id, Some(&trouble.message));

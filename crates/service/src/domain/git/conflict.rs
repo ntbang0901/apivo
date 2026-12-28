@@ -1,4 +1,4 @@
-//! Xung đột hiện theo từng phần tử: ghép ba bên theo trường, chỗ không đụng nhau thì tự ghép.
+//! Conflicts shown per item: three-way merge by field, merging on its own where nothing clashes.
 
 use std::{
     collections::{BTreeMap, HashMap},
@@ -35,10 +35,10 @@ enum ConflictSide {
     Theirs,
 }
 
-/// Một phần tử hoặc file mà git không tự ghép được.
+/// An item or file git could not merge itself.
 struct Unmerged {
     key: String,
-    /// Bản chung, bản của tôi, bản lấy về.
+    /// Base, mine, theirs.
     sides: [Option<Version>; 3],
 }
 
@@ -59,7 +59,7 @@ impl Unmerged {
         paths
     }
 
-    /// Chỗ file sẽ nằm sau khi ghép: bên nào đã đổi tên hay chuyển chỗ thì theo bên đó.
+    /// Where the file will be after merging: follows the side that renamed or moved it.
     fn target(&self) -> &str {
         let path = |side: usize| self.sides[side].as_ref().map(|version| &*version.path);
         let base = path(BASE);
@@ -78,7 +78,7 @@ impl Unmerged {
         self.sides[side].as_ref()?.parsed.as_ref()
     }
 
-    /// Hai bên còn lại đều đọc được theo nghĩa.
+    /// Both remaining sides are semantically readable.
     fn is_readable(&self) -> bool {
         self.sides
             .iter()
@@ -86,7 +86,7 @@ impl Unmerged {
             .all(|side| side.parsed.is_some())
     }
 
-    /// Bản ghép theo từng trường. `None` khi không ghép được vì thiếu một bên hay không đọc được.
+    /// The field merge. `None` when a side is missing or unreadable.
     fn merged(&self) -> Option<(Doc, Vec<String>)> {
         let (mine, theirs) = (self.parsed(MINE)?, self.parsed(THEIRS)?);
         if !self.is_readable() {
@@ -98,7 +98,7 @@ impl Unmerged {
         };
         let mut merged = merge(&base, &mine.doc, &theirs.doc).ok()?;
         part_names(&mut merged, &mine.doc, &theirs.doc);
-        // Trùng tên có sẵn ở cả hai bên thì không chọn theo trường mà hết được.
+        // Names already duplicated on both sides cannot be chosen per field.
         if let Doc::Dataset(doc) = &merged.doc
             && merged.conflicts.is_empty()
             && doc.name_clash().is_some()
@@ -108,7 +108,7 @@ impl Unmerged {
         Some((merged.doc, merged.conflicts))
     }
 
-    /// Nội dung file sau khi ghép thành `doc`.
+    /// File content after merging into `doc`.
     fn text(&self, doc: &Doc) -> Result<String, ApiError> {
         let written = |side: usize| self.sides[side].as_ref()?.written.as_deref();
         let before: Vec<&str> = [written(MINE), written(THEIRS)]
@@ -118,7 +118,7 @@ impl Unmerged {
         Ok(file_text_after(&self.key, self.order(), doc, &before)?)
     }
 
-    /// Thứ tự trong danh sách: bên nào đã đổi thì theo bên đó.
+    /// List order follows the side that changed it.
     fn order(&self) -> i64 {
         let order = |side: usize| self.parsed(side).and_then(|parsed| parsed.order);
         let changed = [order(MINE), order(THEIRS)]
@@ -129,8 +129,8 @@ impl Unmerged {
     }
 }
 
-/// Hai bên cùng thêm một nguồn hay view trùng tên thì ghép từng dòng ra một dataset không lưu được.
-/// Khi đó người dùng phải chọn, như với hai bên sửa khác nhau.
+/// Both sides adding a same-named source or view would merge into a dataset that cannot be saved.
+/// The user must then choose, as with differing edits.
 fn part_names(merged: &mut Merged, mine: &Doc, theirs: &Doc) {
     let (Doc::Dataset(doc), Doc::Dataset(mine), Doc::Dataset(theirs)) =
         (&mut merged.doc, mine, theirs)
@@ -155,16 +155,16 @@ fn part_names(merged: &mut Merged, mine: &Doc, theirs: &Doc) {
     }
 }
 
-/// Phần tử cùng loại chưa có gì, làm bản chung khi hai bên cùng thêm.
+/// An empty item of the same type, the base when both sides added it.
 fn blank(like: &Doc) -> Option<Doc> {
     let kind = serde_json::to_value(like.kind()).ok()?;
     serde_json::from_value(serde_json::json!({ "kind": kind })).ok()
 }
 
-/// Những gì đang chờ giải quyết, gom theo ID để một phần tử bị đổi tên vẫn là một chỗ.
+/// What awaits resolution, grouped by ID so a renamed item is still one entry.
 fn unmerged(repo: &Repo) -> Result<Vec<Unmerged>, ApiError> {
     let out = repo.git.run(&["ls-files", "-u", "-z"], Limit::default())?;
-    // Mỗi mục: `mode sha tầng\tđường dẫn`.
+    // Each entry is `mode sha stage\tpath`.
     let entries: Vec<(String, usize, String)> = String::from_utf8_lossy(&out)
         .split('\0')
         .filter_map(|entry| {
@@ -176,7 +176,7 @@ fn unmerged(repo: &Repo) -> Result<Vec<Unmerged>, ApiError> {
         })
         .collect();
     let specs: Vec<String> = entries.iter().map(|(sha, ..)| sha.clone()).collect();
-    // Lúc rebase, "của mình" là commit đang được chuyển lên, git gọi nó là bên kia.
+    // During a rebase "ours" is the commit being replayed; git calls it theirs.
     let swapped = repo.git.unfinished() == Some(Unfinished::Rebase);
     let mut found: BTreeMap<String, Unmerged> = BTreeMap::new();
     let mut at_path: HashMap<String, String> = HashMap::new();
@@ -226,7 +226,7 @@ fn write(repo: &Repo, path: &str, text: &str) -> Result<(), ApiError> {
     fs::write(full, text).map_err(failed)
 }
 
-/// Ghi bản đã chọn vào đúng một chỗ và báo cho git là xong.
+/// Writes the chosen version to one place and tells git it is resolved.
 fn keep(repo: &Repo, one: &Unmerged, doc: Option<&Doc>) -> Result<(), ApiError> {
     let target = one.target().to_owned();
     for path in one.paths() {
@@ -241,7 +241,7 @@ fn keep(repo: &Repo, one: &Unmerged, doc: Option<&Doc>) -> Result<(), ApiError> 
     Ok(())
 }
 
-/// Hai người cùng thêm hai phần tử khác nhau mà trùng tên file: giữ cả hai.
+/// Two people added different items with the same file name: keep both.
 fn part_twins(repo: &Repo, all: &[Unmerged]) -> Result<u32, ApiError> {
     let only = |one: &Unmerged, side: usize| {
         one.sides[BASE].is_none() && one.sides[side].is_some() && one.sides[3 - side].is_none()
@@ -268,11 +268,11 @@ fn part_twins(repo: &Repo, all: &[Unmerged]) -> Result<u32, ApiError> {
     Ok(parted)
 }
 
-/// Tự ghép những gì ghép được, rồi hoàn tất nếu không còn gì phải hỏi. Trả về số phần tử đã ghép và
-/// số chỗ còn lại.
+/// Merges what can be merged, then finishes if nothing is left to ask. Returns items merged and
+/// places left.
 pub(super) fn settle(ctx: &Ctx, repo: &Repo) -> Result<(u32, u32), ApiError> {
     let mut merged = 0;
-    // Rebase dừng lại ở từng commit, nên mỗi vòng là một commit.
+    // A rebase stops at each commit, so one round per commit.
     for _ in 0..1000 {
         let all = unmerged(repo)?;
         merged += part_twins(repo, &all)?;
@@ -294,14 +294,14 @@ pub(super) fn settle(ctx: &Ctx, repo: &Repo) -> Result<(u32, u32), ApiError> {
     Ok((merged, waiting(repo)?))
 }
 
-/// Số file còn xung đột, cả ngoài workspace.
+/// Files still conflicted, outside the workspace too.
 fn waiting(repo: &Repo) -> Result<u32, ApiError> {
     let status = repo.git.status()?;
     let left = status.files.iter().filter(|file| file.conflict).count();
     Ok(u32::try_from(left).unwrap_or(u32::MAX))
 }
 
-/// Commit lần ghép, hoặc đi tiếp bước rebase.
+/// Commits the merge, or continues the rebase.
 fn advance(repo: &Repo) -> Result<(), ApiError> {
     let args: &[&str] = match repo.git.unfinished() {
         Some(Unfinished::Rebase) => &["rebase", "--continue"],
@@ -312,7 +312,7 @@ fn advance(repo: &Repo) -> Result<(), ApiError> {
     };
     match repo.git.run(args, Limit::writing()) {
         Ok(_) => Ok(()),
-        // Bước rebase kế tiếp lại đụng nhau thì không phải lỗi.
+        // A clash in the next rebase step is not an error.
         Err(_) if waiting(repo)? > 0 => Ok(()),
         Err(error) => Err(error.into()),
     }
@@ -320,7 +320,7 @@ fn advance(repo: &Repo) -> Result<(), ApiError> {
 
 #[derive(Serialize, TS)]
 struct ConflictField {
-    /// Khóa trong file, như `url` hay `headers`.
+    /// Key in the file, such as `url` or `headers`.
     part: String,
     base: String,
     mine: String,
@@ -334,11 +334,11 @@ struct GitConflict {
     path: String,
     name: String,
     kind: Option<Kind>,
-    /// Những trường hai bên sửa khác nhau.
+    /// Fields both sides changed differently.
     fields: Vec<ConflictField>,
-    /// Bên đã xóa, khi bên kia còn sửa.
+    /// The side that deleted, when the other edited.
     deleted: Option<ConflictSide>,
-    /// Không so theo trường được: phải chọn cả bản hoặc sửa tay.
+    /// Cannot compare by field: take a whole side or edit by hand.
     whole: bool,
     hidden: bool,
 }
@@ -411,16 +411,16 @@ fn readable(value: &Value) -> String {
 #[ts(optional_fields)]
 struct ResolveConflict {
     key: String,
-    /// Bên được chọn cho từng trường đụng nhau.
+    /// The side chosen for each clashing field.
     #[serde(default)]
     choices: BTreeMap<String, ConflictSide>,
-    /// Lấy cả bản của một bên, kể cả khi bên đó là đã xóa.
+    /// Takes a whole side, even when that side deleted.
     side: Option<ConflictSide>,
 }
 
 #[derive(Serialize, TS)]
 struct ConflictsLeft {
-    /// Số chỗ còn chờ giải quyết.
+    /// Places still to resolve.
     left: u32,
 }
 
@@ -454,7 +454,7 @@ fn take(repo: &Repo, one: &Unmerged, side: ConflictSide) -> Result<(), ApiError>
     match (&one.sides[wanted], one.parsed(wanted)) {
         (None, _) => keep(repo, one, None),
         (Some(_), Some(parsed)) => keep(repo, one, Some(&parsed.doc)),
-        // Không đọc được theo nghĩa thì lấy nguyên file của bên đó.
+        // Without a semantic reading, take that side's whole file.
         (Some(version), None) => {
             let swapped = repo.git.unfinished() == Some(Unfinished::Rebase);
             let flag = match (side, swapped) {
@@ -504,7 +504,7 @@ struct MarkResolved {
     key: String,
 }
 
-/// Người dùng đã sửa tay file và muốn báo là xong.
+/// The user edited the file by hand and reports it done.
 async fn mark(ctx: Ctx, params: MarkResolved) -> Result<ConflictsLeft, ApiError> {
     with_repo(&ctx, move |_, repo| {
         let one = pick(&repo, &params.key)?;
@@ -549,7 +549,7 @@ async fn finish(ctx: Ctx, _: Nothing) -> Result<ConflictsLeft, ApiError> {
     .await
 }
 
-/// Bỏ lần ghép đang dở, đưa mọi file về như trước khi bắt đầu.
+/// Aborts the merge, restoring every file.
 async fn abort(ctx: Ctx, _: Nothing) -> Result<(), ApiError> {
     with_repo(&ctx, |ctx, repo| {
         let command = match repo.git.unfinished() {

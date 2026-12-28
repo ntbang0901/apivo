@@ -21,40 +21,40 @@ use crate::{
     values::Layer,
 };
 
-/// Dài hơn thì hỏi người dùng: file của workspace còn đi qua Git.
+/// Longer than this asks the user: workspace files also go through Git.
 const LARGE: usize = 5 * 1024 * 1024;
-/// Phần đầu được giữ khi người dùng chọn cắt bớt.
+/// The head kept when the user chooses to truncate.
 const HEAD: usize = 1024 * 1024;
 
 #[derive(Clone, Copy, PartialEq, Eq, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 enum KeepBody {
     Whole,
-    /// Chỉ phần đầu; dữ liệu nhị phân thì không giữ.
+    /// The head only; binary data is not kept.
     Head,
 }
 
 #[derive(Deserialize, TS)]
 #[ts(optional_fields)]
 pub(super) struct MakeExample {
-    /// `SendReport::id` của response còn trong bộ nhớ.
+    /// `SendReport::id` of the response still in memory.
     report: String,
     response: ResponseView,
-    /// Request như lúc gửi.
+    /// The request as sent.
     request: Compose,
     name: String,
-    /// Câu trả lời khi body quá lớn.
+    /// The answer when the body is too large.
     keep: Option<KeepBody>,
 }
 
 #[derive(Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct MadeExample {
-    /// `null` khi body quá lớn và phải hỏi trước, xem `large`.
+    /// `null` when the body is too large and must be confirmed, see `large`.
     example: Option<ExampleDoc>,
-    /// Số chỗ đã che vì là bí mật.
+    /// Places masked as secret.
     masked: usize,
-    /// Body nhị phân có chứa bí mật nên không được giữ.
+    /// The binary body holds a secret so it was not kept.
     body_dropped: bool,
     large: Option<LargeBody>,
 }
@@ -62,13 +62,13 @@ pub(super) struct MadeExample {
 #[derive(Serialize, TS)]
 struct LargeBody {
     size: usize,
-    /// Số byte còn lại nếu chỉ giữ phần đầu.
+    /// Bytes left when keeping only the head.
     head: usize,
     binary: bool,
 }
 
-/// Dựng ví dụ từ một response, đã che bí mật. Việc ghi vào request là của giao diện, vì request có thể
-/// đang được sửa.
+/// Builds an example from a response with secrets masked. Writing it into the request is the UI's
+/// job, since the request may be being edited.
 pub(super) async fn make(ctx: Ctx, params: MakeExample) -> Result<MadeExample, ApiError> {
     let stored = ctx.response(&params.report)?;
     let plan = Plan::new(&ctx, &params.request).await?;
@@ -116,7 +116,7 @@ pub(super) async fn make(ctx: Ctx, params: MakeExample) -> Result<MadeExample, A
         let mut body_dropped = false;
         match content {
             Content::Text(text) => {
-                // Che trước rồi mới cắt, để một bí mật nằm vắt qua chỗ cắt không sót lại nửa đầu.
+                // Mask before cutting, so a secret across the cut does not leave its first half.
                 let hidden = hider.body(&text);
                 masked += masks(&hidden).saturating_sub(masks(&text));
                 response.body = match is_cut {
@@ -152,9 +152,9 @@ pub(super) async fn make(ctx: Ctx, params: MakeExample) -> Result<MadeExample, A
 }
 
 impl Ctx {
-    /// Biết giá trị bí mật ở mọi environment và collection, cho nơi mà chỉ biết của environment đang
-    /// chọn thì chưa đủ: response có thể được lưu sau khi đổi environment, file xuất có thể chứa giá trị
-    /// của môi trường không được chọn.
+    /// Knows secret values of every environment and collection, where knowing only the selected one
+    /// is not enough: a response may be saved after switching environment, and an export may hold
+    /// values of unselected ones.
     pub(crate) async fn learn_every_secret(&self, redactor: &mut Redactor) -> Result<(), ApiError> {
         let read = |files: &mut Workspace| {
             let ids = files.environments().iter().chain(files.collections());
@@ -170,7 +170,7 @@ impl Ctx {
     }
 }
 
-/// Giá trị mà header đã nói rõ là bí mật, để che cả khi body nhắc lại nó.
+/// Values that headers mark as secret, to mask when the body repeats them.
 fn secrets_in(headers: &[Pair]) -> Vec<String> {
     let names = Redactor::new();
     let secret = |header: &Pair| {
@@ -182,7 +182,7 @@ fn secrets_in(headers: &[Pair]) -> Vec<String> {
         let start = shown.strip_suffix(MASK)?;
         Some(header.value.strip_prefix(start)?.to_owned())
     };
-    // Giá trị ngắn như `1` hay `true` trùng với quá nhiều thứ khác trong body.
+    // Short values like `1` or `true` match too much else in the body.
     let found = headers.iter().filter_map(secret);
     found.filter(|value| value.chars().count() >= 8).collect()
 }
@@ -205,8 +205,8 @@ fn request(hider: &Hider, doc: &RequestDoc) -> Result<(ExampleRequest, usize), A
     Ok((hidden, masked))
 }
 
-/// Server thường viết JSON liền một dòng. Trong file thì trải ra để đọc được, và để Git chỉ ra đúng dòng
-/// đổi.
+/// Servers often write JSON on one line. In the file it is pretty-printed, to be readable and so
+/// Git shows the right changed line.
 fn readable(text: String) -> String {
     let is_json = || serde_json::from_str::<IgnoredAny>(&text).is_ok();
     if text.len() > HEAD || text.trim().contains('\n') || !is_json() {

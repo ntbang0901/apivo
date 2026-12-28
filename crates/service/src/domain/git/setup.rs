@@ -1,4 +1,4 @@
-//! Khởi tạo repo, khai remote, đổi và tạo nhánh.
+//! Initializes repositories, sets remotes, switches and creates branches.
 
 use std::fs;
 
@@ -68,7 +68,7 @@ struct AddRemote {
     url: String,
 }
 
-/// Đặt địa chỉ cho remote `origin`.
+/// Sets the address of the `origin` remote.
 async fn add_remote(ctx: Ctx, params: AddRemote) -> Result<(), ApiError> {
     let url = params.url.trim().to_owned();
     if url.is_empty() || url.starts_with('-') || url.contains(char::is_whitespace) {
@@ -92,7 +92,7 @@ async fn add_remote(ctx: Ctx, params: AddRemote) -> Result<(), ApiError> {
 struct BranchView {
     name: String,
     current: bool,
-    /// Chỉ có ở remote, máy này chưa có nhánh tương ứng.
+    /// Only on the remote; this machine has no matching branch.
     remote: bool,
 }
 
@@ -125,7 +125,7 @@ async fn branches(ctx: Ctx, _: Nothing) -> Result<Vec<BranchView>, ApiError> {
 #[derive(Deserialize, TS)]
 struct SwitchBranch {
     name: String,
-    /// Tạo nhánh mới từ chỗ đang đứng.
+    /// Creates a branch from the current point.
     create: bool,
 }
 
@@ -167,7 +167,7 @@ async fn switch(ctx: Ctx, params: SwitchBranch) -> Result<(), ApiError> {
     .await
 }
 
-/// Chỗ nhớ điều máy chủ đã nói lúc push.
+/// Where what the server said on push is kept.
 const REQUEST_START: &str = "git.requestStart";
 
 #[derive(Serialize, Deserialize)]
@@ -176,7 +176,8 @@ struct RequestStart {
     start: String,
 }
 
-/// Nhớ trang mở yêu cầu gộp mà máy chủ vừa in ra, vì tên của máy chủ tự dựng không nói nó là loại nào.
+/// Remembers the merge request page the server printed, since a self-hosted server's name does not
+/// tell its kind.
 pub(super) fn remember_page(
     ctx: &Ctx,
     remote: &str,
@@ -199,11 +200,12 @@ pub(super) fn remember_page(
 #[serde(rename_all = "camelCase")]
 struct RequestPage {
     url: String,
-    /// `false` khi chỉ biết trang của repo, người dùng phải tự bấm tạo yêu cầu gộp ở đó.
+    /// `false` when only the repository page is known and the user must open the merge request
+    /// there.
     is_form: bool,
 }
 
-/// Trang tạo yêu cầu gộp của nhánh đang đứng. `null` khi remote không có trang web.
+/// The merge request page of the current branch. `null` when the remote has no web page.
 async fn page(ctx: Ctx, _: Nothing) -> Result<Option<RequestPage>, ApiError> {
     with_repo(&ctx, |ctx, repo| {
         let status = repo.git.status()?;

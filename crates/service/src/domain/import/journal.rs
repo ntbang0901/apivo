@@ -1,4 +1,4 @@
-//! Mọi thay đổi của một lần nhập đi qua đây, để hỏng giữa chừng hay hoàn tác đều về lại như cũ.
+//! Every change of an import goes through here, so failure midway or undo returns to how it was.
 
 use std::{
     collections::BTreeSet,
@@ -17,14 +17,14 @@ use s1post_shared::{
 use super::env_file::{self, Snapshot};
 use crate::{ApiError, AppEvent, ctx::Ctx, domain::trash};
 
-/// Một lần nhập đã xong, đủ để đưa mọi thứ về như trước.
+/// A finished import, enough to restore everything.
 pub(super) struct Done {
     pub space: String,
     steps: Vec<Step>,
 }
 
 impl Done {
-    /// Lần nhập này đã thay một phần tử mà `earlier` đưa vào.
+    /// This import replaced an item that `earlier` added.
     pub fn replaced(&self, earlier: &Self) -> bool {
         self.space == earlier.space
             && self.steps.iter().any(|step| match step {
@@ -48,9 +48,9 @@ enum Step {
         before: Vec<VariableDoc>,
         after: Vec<VariableDoc>,
     },
-    /// ID những mẫu header đã thêm.
+    /// IDs of header presets added.
     Presets(Vec<String>),
-    /// Cách chạy đã thêm vào một collection có sẵn.
+    /// A run setup added to an existing collection.
     Runs {
         id: String,
         added: Vec<RunConfig>,
@@ -72,14 +72,14 @@ enum Step {
     },
 }
 
-/// Giá trị riêng của máy này cho một biến.
+/// This machine's own value of a variable.
 #[derive(Clone, Default, PartialEq)]
 struct Held {
     plain: Option<Option<Value>>,
     secret: Option<String>,
 }
 
-/// Bàn làm việc của một lần nhập: sửa gì cũng ghi lại cách đưa về.
+/// The workbench of one import: every change records how to revert it.
 pub(super) struct Desk<'a> {
     pub files: &'a mut Workspace,
     ctx: &'a Ctx,
@@ -96,7 +96,7 @@ struct Touched {
     manifest: bool,
 }
 
-/// Làm trọn một việc: hỏng ở đâu thì những gì làm trước đó được đưa về như cũ.
+/// Does one whole step: on any failure what came before is restored.
 pub(super) async fn run<T: Send + 'static>(
     ctx: &Ctx,
     work: impl FnOnce(&mut Desk) -> Result<T, ApiError> + Send + 'static,
@@ -118,7 +118,7 @@ pub(super) async fn run<T: Send + 'static>(
     Ok((result?, Done { space, steps }))
 }
 
-/// Đưa mọi thứ về như trước lần nhập. Không làm được thì trả lại phần còn dở để thử lần nữa.
+/// Restores everything to before the import. What cannot be done is returned to try again.
 pub(super) async fn undo(ctx: &Ctx, done: Done) -> Result<(), (ApiError, Option<Done>)> {
     let Done { space, steps } = done;
     let result = at_desk(ctx, steps, |desk| {
@@ -145,7 +145,7 @@ async fn at_desk<T: Send + 'static>(
 ) -> Result<(Result<T, ApiError>, Vec<Step>), ApiError> {
     let trash: PathBuf = trash::folder(ctx)?;
     let caller = ctx.clone();
-    // Hoàn tác một lần nhập thì không phải là nhập thêm.
+    // Undoing an import is not another import.
     let reason = steps.is_empty().then_some(ChangeKind::Imported);
     let (result, steps, touched) = ctx
         .files_as(reason, move |files| {
@@ -184,8 +184,8 @@ impl Desk<'_> {
         Ok(id)
     }
 
-    /// Thay một phần tử bằng bản mới. Bản mới giữ ID và chỗ đứng của bản cũ, nên tab đang mở, lịch sử
-    /// và giá trị riêng vẫn khớp.
+    /// Replaces an item with a new version that keeps the old ID and position, so open tabs,
+    /// history and local values still match.
     pub fn replace(&mut self, id: &str, tree: &Tree) -> Result<String, ApiError> {
         let (item, trash) = self.throw(id)?;
         let place = item.place.clone();
@@ -197,7 +197,7 @@ impl Desk<'_> {
         self.insert(&tree, &place)
     }
 
-    /// Chuyển một phần tử vào thùng rác của app. Trả về cả ID của nó ở đó.
+    /// Moves an item to the app trash. Also returns its ID there.
     fn throw(&mut self, id: &str) -> Result<(Removed, String), ApiError> {
         let (mut thrown, failure) = trash::throw(self.files, &[id.to_owned()], self.trash);
         if let Some(error) = failure {
@@ -210,7 +210,7 @@ impl Desk<'_> {
                 self.touched.trash = true;
                 Ok((item, ids.remove(0)))
             }
-            // Không ghi nhận được thì thùng rác không hiện nó, nên phải đưa về ngay.
+            // If it cannot be recorded the trash does not show it, so restore it at once.
             Err(error) => {
                 self.files.restore(&item, &item.place)?;
                 Err(error)
@@ -218,7 +218,7 @@ impl Desk<'_> {
         }
     }
 
-    /// Biến khai báo trong một environment hoặc collection.
+    /// Variables declared in an environment or collection.
     pub fn variables(&self, id: &str) -> Result<Vec<VariableDoc>, ApiError> {
         Ok(match self.files.get(id)?.doc.as_ref() {
             Doc::Environment(doc) => doc.variables.clone(),
@@ -246,7 +246,7 @@ impl Desk<'_> {
         Ok(())
     }
 
-    /// Trả về số mẫu header đã thêm.
+    /// Returns the number of header presets added.
     pub fn add_presets(&mut self, incoming: &[HeaderPreset]) -> Result<usize, ApiError> {
         if incoming.is_empty() {
             return Ok(0);
@@ -263,7 +263,7 @@ impl Desk<'_> {
         Ok(count)
     }
 
-    /// Thêm cách chạy vào một collection có sẵn. Tên đã có thì ghi thêm `from`.
+    /// Adds a run setup to an existing collection. An existing name gets `from` appended.
     pub fn add_runs(
         &mut self,
         id: &str,
@@ -315,7 +315,7 @@ impl Desk<'_> {
         Ok(())
     }
 
-    /// Giá trị riêng của máy này. Biến bí mật thì vào kho mã hóa.
+    /// This machine's own value. Secret variables go to the encrypted store.
     pub fn set_value(
         &mut self,
         scope: &str,
@@ -349,7 +349,7 @@ impl Desk<'_> {
         self.put_back(scope, name, &Held::default())
     }
 
-    /// Nhớ giá trị đang có và giá trị sắp ghi, trước khi ghi.
+    /// Remembers the current and the new value before writing.
     fn hold(
         &mut self,
         scope: &str,
@@ -398,7 +398,8 @@ impl Desk<'_> {
         Ok(())
     }
 
-    /// Thêm một file dữ liệu vào workspace. Trả về đường dẫn tính từ gốc workspace, có thể khác `path`.
+    /// Adds a data file to the workspace. Returns the path from the workspace root, which may
+    /// differ from `path`.
     pub fn add_file(&mut self, path: &str, text: &str) -> Result<String, ApiError> {
         let (name, created) = data::add(self.files.root(), path, text).map_err(|error| {
             ApiError::refused(format!("could not write the file {path}: {error}"))
@@ -412,7 +413,7 @@ impl Desk<'_> {
         Ok(name)
     }
 
-    /// Nhớ file `.env` mà environment này lấy giá trị từ đó.
+    /// Remembers the `.env` file this environment takes values from.
     pub fn watch(&mut self, file: EnvFile, snapshot: &Snapshot) -> Result<(), ApiError> {
         self.steps.push(Step::Watched {
             environment: file.environment.clone(),
@@ -423,8 +424,8 @@ impl Desk<'_> {
         env_file::save(self.ctx, &file, snapshot)
     }
 
-    /// Làm ngược từng bước, bước sau trước. `discard` là bỏ hẳn những gì vừa thêm. Không thì chúng vào
-    /// thùng rác, và giá trị nào người dùng đã sửa tiếp thì để nguyên.
+    /// Reverses the steps, last first. `discard` deletes what was added. Otherwise it goes to the
+    /// trash, and values the user edited since are left alone.
     fn revert(&mut self, discard: bool) -> Result<(), ApiError> {
         while let Some(step) = self.steps.pop() {
             if let Err(error) = self.revert_step(&step, discard) {
@@ -437,7 +438,7 @@ impl Desk<'_> {
 
     fn revert_step(&mut self, step: &Step, discard: bool) -> Result<(), ApiError> {
         match step {
-            // Người dùng đã tự xóa nó rồi.
+            // The user already deleted it.
             Step::Added(id) if self.files.get(id).is_err() => {}
             Step::Added(id) if discard => {
                 let item = self.files.remove(id, self.trash)?;
@@ -463,7 +464,7 @@ impl Desk<'_> {
                 self.files.set_manifest(manifest)?;
                 self.touched.manifest = true;
             }
-            // Collection đã bị xóa, hoặc người dùng đã sửa cách chạy đó.
+            // The collection was deleted, or the user edited that run setup.
             Step::Runs { id, .. } if self.files.get(id).is_err() => {}
             Step::Runs { id, added } => {
                 self.edit_runs(id, |runs| runs.retain(|run| !added.contains(run)))?;
@@ -484,7 +485,7 @@ impl Desk<'_> {
                 before,
                 after,
             } => {
-                // Dấu của file tự đổi mỗi lần lưu lại, nên chỉ so đường dẫn và giá trị.
+                // The file stamp changes on every save, so only paths and values are compared.
                 let now =
                     env_file::saved(self.ctx, environment)?.map(|(file, now)| (file.path, now));
                 if !discard && now.as_ref() != Some(after) {
@@ -507,7 +508,7 @@ impl Desk<'_> {
     }
 }
 
-/// Đưa về những biến mà lần nhập đã đổi, giữ nguyên những gì người dùng sửa sau đó.
+/// Restores variables the import changed, keeping what the user edited afterwards.
 fn undone(
     now: Vec<VariableDoc>,
     before: &[VariableDoc],

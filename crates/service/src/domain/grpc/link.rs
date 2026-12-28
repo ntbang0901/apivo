@@ -1,4 +1,4 @@
-//! Định nghĩa đăng ở một link: tải file đó cùng những file nó import.
+//! Definitions published at a link: downloads that file and the files it imports.
 
 use std::collections::HashMap;
 
@@ -7,7 +7,7 @@ use s1post_grpc::{Schema, Sources};
 use super::source::{MOST_FILES, is_set};
 use crate::{ApiError, ctx::Ctx, domain::import::downloader};
 
-/// Các file tải được từ link, cùng những file chúng import, tính từ chỗ của link.
+/// Files downloaded from the link with their imports, relative to the link.
 struct Fetched(HashMap<String, Vec<u8>>);
 
 impl Sources for Fetched {
@@ -16,7 +16,7 @@ impl Sources for Fetched {
     }
 }
 
-/// Lỗi trong là câu cho người dùng.
+/// The inner error is a sentence for the user.
 pub(super) async fn download(ctx: &Ctx, link: &str) -> Result<Result<Vec<u8>, String>, ApiError> {
     let downloader = match downloader(ctx)? {
         Ok(downloader) => downloader,

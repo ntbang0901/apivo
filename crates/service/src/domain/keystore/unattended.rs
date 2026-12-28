@@ -1,4 +1,4 @@
-//! Lượt chạy theo giờ không có ai đăng nhập hay bấm cho phép, nên phải biết trước kho nào sẽ chặn nó.
+//! A scheduled run has nobody to sign in or approve, so know in advance which store would block it.
 
 use s1post_keystore::Status;
 use s1post_local::{Key, VaultItem, VaultLink};
@@ -6,8 +6,8 @@ use s1post_local::{Key, VaultItem, VaultLink};
 use super::{Desk, desk};
 use crate::{ApiError, ctx::Ctx};
 
-/// Vì sao lượt chạy không có người không lấy được mục này. `None` khi không thấy gì cản, dù kho vẫn có
-/// thể từ chối lúc chạy. Không gọi mạng.
+/// Why an unattended run cannot fetch this item. `None` when nothing seems to block, though the
+/// store may still refuse at run time. No network.
 pub(crate) fn blocks_unattended(
     ctx: &Ctx,
     key: Option<&Key>,
@@ -34,7 +34,7 @@ pub(crate) fn blocks_unattended(
     Ok(match ctx.app.keeper()?.status(&store, &desk) {
         Status::Ready { .. } => None,
         Status::SignedOut if store.remember => Some(signed_out(&store.name, name)),
-        // Phiên đó chỉ nằm trong bộ nhớ của tiến trình đã đăng nhập.
+        // That session only lives in the memory of the process that signed in.
         Status::SignedOut => Some(format!(
             "{}, with \"Remember the sign-in on this machine\" turned on",
             signed_out(&store.name, name)

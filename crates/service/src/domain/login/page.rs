@@ -1,4 +1,4 @@
-//! Trang trình duyệt hiện sau khi đăng nhập. Không tải gì từ nơi khác.
+//! The page the browser shows after signing in. Loads nothing from elsewhere.
 
 use s1post_core::APP_NAME;
 
@@ -16,7 +16,7 @@ main{max-width:460px;padding:32px}h1{font-size:20px;margin:0 0 8px}p{margin:0;ov
 color:light-dark(#55585f,#aeb1b8)}
 </style></head><body><main><h1 id="title">{title}</h1><p id="text">{text}</p></main>{script}</body></html>"#;
 
-/// Gửi phần sau dấu # về app bằng POST, để token không nằm lại trong lịch sử trình duyệt.
+/// Posts the part after # to the app, so the token does not stay in browser history.
 const FORWARD: &str = r#"<script>
 const rest = location.hash.slice(1);
 if (rest) {
@@ -40,7 +40,7 @@ fn page(english: bool, title: &str, text: &str, script: &str) -> String {
         .replace("{text}", &escape(text))
 }
 
-/// Lời báo lỗi mang chữ của server, nên không được chạy như HTML.
+/// Error messages carry server text, so it must not run as HTML.
 fn escape(text: &str) -> String {
     text.replace('&', "&amp;")
         .replace('<', "&lt;")
@@ -111,7 +111,7 @@ pub(super) fn other(english: bool) -> String {
     page(english, title, &text, "")
 }
 
-/// Hiện khi trang được mở mà chưa thấy câu trả lời ở phần app đọc được.
+/// Shown when the page opens without an answer in a part the app can read.
 pub(super) fn forward(english: bool) -> String {
     let title = pick(
         english,

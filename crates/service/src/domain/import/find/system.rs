@@ -10,15 +10,15 @@ use super::{LARGEST, OtherApp};
 const EDITORS: [&str; 4] = ["Code", "Code - Insiders", "VSCodium", "Cursor"];
 pub(super) const THUNDER: &str = "User/globalStorage/rangav.vscode-thunder-client";
 
-/// Những gì quyết định chỗ một app cất dữ liệu.
+/// What decides where an app keeps data.
 pub(super) struct System {
     pub(super) home: PathBuf,
-    /// Nơi các app để cấu hình, mỗi hệ điều hành một kiểu.
+    /// Where apps keep configuration, different per operating system.
     pub(super) config: Vec<PathBuf>,
 }
 
 impl System {
-    /// Với thư mục nhà được chỉ định thì biến môi trường của máy không được dẫn ra ngoài nó.
+    /// With a specified home directory, environment variables must not lead outside it.
     pub(super) fn current(home: PathBuf, given: bool) -> Self {
         let named = |name: &str| {
             let value = env::var_os(name).filter(|_| !given).map(PathBuf::from);
@@ -41,8 +41,8 @@ impl System {
         }
     }
 
-    /// Chỗ người dùng tự đặt cho Thunder Client trong cài đặt của editor. Đường dẫn họ gõ có thể là
-    /// chính thư mục dữ liệu, hoặc thư mục chứa `thunder-tests`.
+    /// The place the user set for Thunder Client in the editor settings. The path typed may be the
+    /// data directory itself or the directory holding `thunder-tests`.
     pub(super) fn moved_thunder(&self) -> impl Iterator<Item = PathBuf> {
         let settings = EDITORS.iter().flat_map(|editor| {
             let under = move |config: &PathBuf| config.join(editor).join("User/settings.json");
@@ -55,7 +55,7 @@ impl System {
             .flat_map(|path| [path.join("thunder-tests"), path])
     }
 
-    /// Thư mục của `app` ở mọi nơi nó có thể nằm.
+    /// The directory of `app` wherever it may be.
     pub(super) fn roots(&self, app: OtherApp) -> Vec<PathBuf> {
         let under = |name: &str| {
             let found = self.config.iter().map(|config| config.join(name));
@@ -66,7 +66,7 @@ impl System {
             OtherApp::Insomnia => {
                 let mut roots = under("Insomnia");
                 if linux {
-                    // Bản cài bằng Flatpak và Snap để dữ liệu ở chỗ riêng.
+                    // Flatpak and Snap installs keep data elsewhere.
                     roots.extend([
                         self.home
                             .join(".var/app/rest.insomnia.Insomnia/config/Insomnia"),
@@ -84,7 +84,7 @@ impl System {
     }
 }
 
-/// File cài đặt của VS Code là JSON có chú thích và dấu phẩy thừa, nên chỉ lấy đúng một mục.
+/// VS Code settings are JSON with comments and trailing commas, so only that one entry is taken.
 fn custom_location(settings: &str) -> Option<PathBuf> {
     const KEY: &str = "\"thunder-client.customLocation\"";
     let written = settings

@@ -1,5 +1,5 @@
-//! Dataset: đọc thử file, nạp, hỏi bằng SQL và đọc kết quả theo trang. Phần tính toán nằm ở
-//! `s1post-dataset`; ở đây chỉ nối nó với workspace và giao diện.
+//! Datasets: peek at files, load, query with SQL and page through results. The computation lives in
+//! `s1post-dataset`; this only connects it to the workspace and UI.
 
 mod edit;
 mod generate;
@@ -27,7 +27,7 @@ pub(crate) use look::Trusted;
 pub(crate) use rows::run_rows;
 pub(crate) use script::{dataset_names, datasets_through, script_datasets};
 
-/// Một câu chạy quá chừng này giây thì bị dừng.
+/// A query running longer than this many seconds is stopped.
 const TIMEOUT: std::time::Duration = std::time::Duration::from_secs(60);
 
 pub(crate) fn routes() -> Vec<Route> {
@@ -40,14 +40,14 @@ pub(crate) fn routes() -> Vec<Route> {
     routes
 }
 
-/// Những gì app giữ cho dataset ngoài workspace: bản đệm, kết quả và việc đang chạy.
+/// What the app keeps for datasets outside the workspace: caches, results and running jobs.
 pub(crate) struct Datasets {
     dir: PathBuf,
-    /// Một kho cho cả app, vì nó còn giữ các kết quả chỉ nằm trong bộ nhớ.
+    /// One store for the whole app, since it also holds results that exist only in memory.
     results: ResultStore,
-    /// Việc hủy được, theo ID do giao diện đặt.
+    /// Cancellable jobs, by the ID the UI gives.
     jobs: Mutex<HashMap<String, Arc<AtomicBool>>>,
-    /// Câu đã chạy của từng kết quả, để xuất đủ cả khi kết quả trên màn hình bị cắt.
+    /// The query of each result, to export all rows even when the shown result is cut.
     kept: Mutex<HashMap<String, Arc<results::Kept>>>,
 }
 
@@ -62,8 +62,8 @@ impl Datasets {
         }
     }
 
-    /// Bỏ những gì lần mở trước để lại. Chỉ app được gọi: lượt chạy nền mở cùng thư mục này khi app
-    /// có thể đang hiện các kết quả đó.
+    /// Removes what the previous launch left. Only the app may call it: background runs open the
+    /// same directory while the app may be showing those results.
     pub fn sweep(&self) {
         self.results.clear();
         let _ = std::fs::remove_dir_all(self.dropped());
@@ -73,7 +73,7 @@ impl Datasets {
         Cache::new(&self.dir, u64::from(limit_gb) << 30)
     }
 
-    /// Nơi giữ tạm file được thả vào cửa sổ.
+    /// Where files dropped on the window are kept.
     pub fn dropped(&self) -> PathBuf {
         self.dir.join("dropped")
     }
@@ -106,7 +106,7 @@ impl Ctx {
             .cache(self.app.settings().datasets.cache_gb)
     }
 
-    /// Bản đang sửa nếu có, không thì bản trong file.
+    /// The unsaved version if any, otherwise the file's.
     async fn dataset(&self, id: &str, draft: Option<DatasetDoc>) -> Result<DatasetDoc, ApiError> {
         if let Some(draft) = draft {
             return Ok(draft);
@@ -126,13 +126,13 @@ impl Ctx {
     }
 }
 
-/// Vì sao một câu hay một nguồn không dùng được, kèm chỗ sai trong câu.
+/// Why a query or source cannot be used, with the position in the query.
 #[derive(Clone, Debug, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct DatasetTrouble {
     kind: TroubleKind,
     message: String,
-    /// Số ký tự từ đầu câu.
+    /// Characters from the start of the query.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     at: Option<u32>,

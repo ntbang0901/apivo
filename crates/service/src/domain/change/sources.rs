@@ -1,4 +1,4 @@
-//! Đọc các bản cũ từ hai nguồn: cơ sở dữ liệu trên máy và Git.
+//! Reads old versions from two sources: the local database and Git.
 
 use std::{
     collections::{BTreeSet, HashMap, HashSet},
@@ -16,10 +16,10 @@ use crate::{
     domain::git::{group_file, homes},
 };
 
-/// Số commit đọc nhiều nhất cho một danh sách.
+/// Most commits read for one list.
 const COMMITS: usize = 100;
 
-/// Một mốc trong lịch sử.
+/// One point in history.
 pub(super) enum Point {
     Local(i64),
     Git(String),
@@ -38,7 +38,7 @@ impl Point {
     }
 }
 
-/// Một phần tử như nó ở một mốc.
+/// An item as it was at a point.
 #[derive(Clone)]
 pub(super) struct Node {
     pub parsed: Parsed,
@@ -46,29 +46,30 @@ pub(super) struct Node {
     pub kind: Kind,
 }
 
-/// Một phần tử ngay trước và ngay sau một thay đổi.
+/// An item right before and right after a change.
 pub(super) struct Version {
     pub before: Option<Parsed>,
     pub after: Option<Parsed>,
-    /// Nơi chứa nó ở bản đó.
+    /// What contained it in that version.
     pub parent: Option<String>,
 }
 
 impl Version {
-    /// Nội dung sẽ được đưa về: bản sau thay đổi, còn lần xóa thì là bản cuối cùng trước khi xóa.
+    /// The content that would be restored: after the change, or for a deletion the last version
+    /// before it.
     pub fn kept(&self) -> Option<&Parsed> {
         self.after.as_ref().or(self.before.as_ref())
     }
 }
 
-/// Phần tử đang có, chụp lại để làm việc ở ngoài khóa của workspace.
+/// The current item, copied to work on outside the workspace lock.
 pub(super) struct Now {
     pub written: Doc,
     pub name: String,
     pub parent: Option<String>,
     pub kind: Kind,
     pub order: i64,
-    /// Tính từ thư mục workspace.
+    /// Relative to the workspace directory.
     pub path: String,
 }
 
@@ -78,8 +79,8 @@ struct Repo {
 }
 
 impl Repo {
-    /// Commit của mọi thứ trong một collection hay folder mà `file` mô tả. Đổi tên nó là đổi tên
-    /// thư mục, nên phải hỏi cả những thư mục cũ, không thì mọi thứ bên trong trông như mới tạo.
+    /// Commits of everything in the collection or folder `file` describes. Renaming it renames its
+    /// directory, so old directories are asked too, or everything inside looks newly created.
     fn group_log(&self, file: &str) -> Result<Vec<Commit>, s1post_git::Error> {
         fn dir(path: &str) -> &str {
             path.rsplit_once('/').map_or("", |(dir, _)| dir)
@@ -94,8 +95,8 @@ impl Repo {
         self.git.log(&dirs, COMMITS, false)
     }
 
-    /// ID của collection hay folder chứa file này lúc có commit, hoặc ngay trước đó khi chính commit
-    /// này xóa cả nơi chứa.
+    /// ID of the collection or folder holding this file at the commit, or just before when that
+    /// commit deleted the container too.
     fn parent_of(&self, sha: &str, path: &str) -> Result<Option<String>, s1post_git::Error> {
         let Some(home) = homes(path).pop() else {
             return Ok(None);
@@ -127,7 +128,7 @@ fn item_of(path: &str, parsed: &Parsed) -> String {
     written.unwrap_or_else(|| s1post_store::id_from(path))
 }
 
-/// Loại suy ra từ chữ đã lưu trong cơ sở dữ liệu.
+/// The type inferred from the text stored in the database.
 fn kind_named(name: &str) -> Option<Kind> {
     serde_json::from_value(name.into()).ok()
 }
@@ -155,7 +156,7 @@ impl<'a> History<'a> {
         })?;
         let repo = Git::repo_of(&root).and_then(|_| {
             let git = Git::new(&root).with_config(ctx.app.git_config());
-            // Không hỏi được Git thì vẫn còn lịch sử trên máy.
+            // When Git cannot be asked, local history remains.
             let prefix = git.prefix().ok()?;
             Some(Repo { git, prefix })
         });
@@ -182,7 +183,7 @@ impl<'a> History<'a> {
         self.now.get(item).is_some_and(|now| now.kind.is_group())
     }
 
-    /// Phần tử cùng mọi thứ từng nằm bên trong nó.
+    /// The item and everything that was ever inside it.
     fn members(&self, id: &str, rows: &[ChangeRow]) -> HashSet<String> {
         let mut members = HashSet::from([id.to_owned()]);
         loop {
@@ -203,7 +204,7 @@ impl<'a> History<'a> {
         }
     }
 
-    /// Các bản app tự giữ, của một phần tử hoặc của cả workspace.
+    /// Versions the app keeps, of one item or the whole workspace.
     pub fn local(&self, id: Option<&str>) -> Result<Vec<VersionView>, ApiError> {
         let rows = self.rows()?;
         let group = id.is_some_and(|id| self.is_group(id));
@@ -211,7 +212,7 @@ impl<'a> History<'a> {
             true => self.members(id, &rows),
             false => HashSet::from([id.to_owned()]),
         });
-        // Bản đầu chỉ đáng hiện ở lịch sử của chính phần tử đó, để đưa về được.
+        // The first version is only worth showing in that item's own history, for restoring.
         let with_baseline = id.is_some() && !group;
         let mut previous: HashMap<&str, &ChangeRow> = HashMap::new();
         let mut picked = vec![];
@@ -255,7 +256,7 @@ impl<'a> History<'a> {
             .collect()
     }
 
-    /// Các commit đụng tới một phần tử, hoặc tới cả workspace.
+    /// Commits touching one item, or the whole workspace.
     pub fn git(&self, id: Option<&str>) -> Result<Vec<VersionView>, ApiError> {
         let Some(repo) = &self.repo else {
             return Ok(vec![]);
@@ -276,7 +277,7 @@ impl<'a> History<'a> {
                 }
             }
         };
-        // Repo hỏng hay git quá chậm thì vẫn còn lịch sử trên máy.
+        // A broken repository or slow git still leaves local history.
         let Ok(commits) = found else {
             return Ok(vec![]);
         };
@@ -408,7 +409,7 @@ impl<'a> History<'a> {
         }
     }
 
-    /// Cả workspace như nó ở mốc này.
+    /// The whole workspace as it was at this point.
     pub fn snapshot(&self, point: &Point) -> Result<HashMap<String, Node>, ApiError> {
         match point {
             Point::Local(id) => self.local_snapshot(*id),
@@ -425,8 +426,8 @@ impl<'a> History<'a> {
         let mut found = HashMap::new();
         for (item, rows) in &by_item {
             let last = rows.iter().rev().find(|row| row.id <= point);
-            // Bản lúc đó không có, hoặc đã quá hạn giữ: bản cũ nhất còn lại là gần đúng nhất. Chỉ
-            // thứ được tạo sau mốc đó mới là lúc đó chưa có.
+            // No version from then, or past retention: the oldest one left is the closest. Only
+            // things created after that point did not exist then.
             let is_later = |row: &&&ChangeRow| {
                 matches!(row.action, ChangeKind::Created | ChangeKind::Imported)
             };
@@ -447,7 +448,7 @@ impl<'a> History<'a> {
                 found.insert((*item).to_owned(), node);
             }
         }
-        // Thứ chưa từng đổi thì lúc đó cũng như bây giờ.
+        // What never changed was then as it is now.
         for (item, now) in &self.now {
             if !by_item.contains_key(item.as_str()) {
                 let node = Node {
@@ -487,7 +488,8 @@ impl<'a> History<'a> {
             .zip(repo.git.blobs(&specs)?)
             .filter_map(|(path, bytes)| Some((path, parse(path, &bytes?)?)))
             .collect();
-        // Folder chứa một file là thư mục của nó, hoặc thư mục trên đó với chính file mô tả folder.
+        // The folder holding a file is its directory, or one above with its own folder description
+        // file.
         let groups: HashMap<&str, String> = read
             .iter()
             .filter_map(|(path, parsed)| {

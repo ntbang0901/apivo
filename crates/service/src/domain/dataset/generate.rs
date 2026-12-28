@@ -1,4 +1,4 @@
-//! Sinh dữ liệu thử: xem trước vài dòng, hoặc ghi ra file.
+//! Generates test data: preview a few rows, or write a file.
 
 use std::sync::Arc;
 
@@ -21,14 +21,15 @@ pub(super) fn routes() -> Vec<Route> {
 struct GenerateData {
     columns: Vec<Generated>,
     rows: u32,
-    /// Cùng số này thì ra cùng dữ liệu; bỏ trống thì mỗi lần một khác.
+    /// The same seed gives the same data; empty differs each time.
     seed: Option<u32>,
-    /// Tên file ghi vào `datasets/files`, không ghi đè file đang có. Đuôi file chọn dạng.
+    /// File name written into `datasets/files`, never over an existing file. The extension picks
+    /// the format.
     name: Option<String>,
-    /// Đường dẫn đầy đủ của file ghi ra ngoài workspace, thay cho `name`. Thiếu cả hai là chỉ xem
-    /// trước.
+    /// Full path of a file written outside the workspace, instead of `name`. With neither, preview
+    /// only.
     to: Option<String>,
-    /// ID để hủy giữa chừng bằng `dataset.cancel`.
+    /// ID to cancel midway with `dataset.cancel`.
     job: Option<String>,
 }
 
@@ -36,13 +37,13 @@ struct GenerateData {
 struct GeneratedData {
     seed: u32,
     rows: u32,
-    /// Vài dòng đầu.
+    /// The first rows.
     #[ts(type = "unknown[][]")]
     preview: Vec<Vec<Value>>,
     path: Option<String>,
 }
 
-/// Giữ vài dòng đầu để xem, đồng thời đẩy mọi dòng sang file nếu có.
+/// Keeps the first rows for preview while streaming every row to the file, if any.
 struct Peek<'a> {
     preview: Vec<Vec<Value>>,
     file: Option<&'a mut dyn Sink>,

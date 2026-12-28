@@ -1,4 +1,4 @@
-//! Định nghĩa lấy từ file `.proto`, `.protoset` và link, biên dịch lại khi file đổi.
+//! Definitions from `.proto`, `.protoset` files and links, recompiled when files change.
 
 use std::{
     collections::{HashMap, VecDeque},
@@ -15,7 +15,7 @@ use super::{
 };
 use crate::{ApiError, ctx::Ctx, space::lock};
 
-/// Nhiều hơn thế này là chọn nhầm thư mục.
+/// More than this means the wrong directory was chosen.
 pub(super) const MOST_FILES: usize = 2000;
 const REMEMBERED: usize = 32;
 
@@ -23,12 +23,12 @@ const REMEMBERED: usize = 32;
 pub(super) struct Loaded {
     pub schema: Option<Arc<Schema>>,
     pub problems: Vec<Problem>,
-    /// Các file định nghĩa sau khi mở thư mục ra.
+    /// Definition files after expanding directories.
     pub files: Vec<String>,
 }
 
 impl Loaded {
-    /// Câu nói vì sao không có định nghĩa.
+    /// A sentence saying why there is no definition.
     pub fn why_not(&self) -> String {
         self.problems.first().map_or_else(
             || "could not read the definition".to_owned(),
@@ -41,15 +41,15 @@ impl Loaded {
     }
 }
 
-/// Bản đã biên dịch, theo thư mục workspace và định nghĩa.
+/// Compiled definitions, by workspace directory and definition.
 static COMPILED: LazyLock<Mutex<Compiled>> = LazyLock::new(Mutex::default);
-/// Định nghĩa giao diện đang xem, theo khóa đã đưa cho nó.
+/// Definitions the UI is viewing, by the key given to it.
 static SHOWN: LazyLock<Mutex<Shown>> = LazyLock::new(Mutex::default);
 
 type Compiled = HashMap<String, (Stamps, Arc<Loaded>)>;
 type Shown = VecDeque<(String, Arc<Schema>)>;
 
-/// Trả về khóa để `grpc.shape` và `grpc.sample` hỏi lại đúng định nghĩa này.
+/// Returns a key with which `grpc.shape` and `grpc.sample` ask for exactly this definition.
 pub(super) fn show(schema: &Arc<Schema>) -> String {
     let digest = sha256(&schema.to_set());
     let key: String = digest[..16]
@@ -81,7 +81,7 @@ pub(super) fn is_set(path: &str) -> bool {
     path.ends_with(".protoset") || path.ends_with(".pb")
 }
 
-/// `refresh` tải lại các link thay vì dùng bản đã giữ.
+/// `refresh` downloads links again instead of using the stored copy.
 pub(super) async fn load(
     ctx: &Ctx,
     definition: &GrpcDefinition,

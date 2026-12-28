@@ -1,4 +1,4 @@
-//! Đọc kết nối từ cơ sở dữ liệu, cất phiên đăng nhập, và ghi các lượt gọi ra console.
+//! Reads connections from the database, stores sign-in sessions and writes calls to the console.
 
 use std::sync::Arc;
 
@@ -21,7 +21,7 @@ pub(super) fn saved(row: &VaultStore) -> Result<Settings, ApiError> {
     })
 }
 
-/// Kết nối kèm khóa đăng nhập đã mở.
+/// A connection with its opened sign-in key.
 pub(super) fn store(app: &App, key: &Key, row: &VaultStore) -> Result<Store, ApiError> {
     let Settings { remember, config } = saved(row)?;
     let sealed = app
@@ -40,7 +40,7 @@ pub(super) fn store(app: &App, key: &Key, row: &VaultStore) -> Result<Store, Api
     })
 }
 
-/// Kết nối còn đó, hoặc báo đã bị xóa.
+/// The connection, or an error that it was deleted.
 pub(super) fn open_store(app: &App, key: &Key, id: &str) -> Result<Store, ApiError> {
     let row = app
         .db()
@@ -49,15 +49,16 @@ pub(super) fn open_store(app: &App, key: &Key, id: &str) -> Result<Store, ApiErr
     store(app, key, &row)
 }
 
-/// Nơi các lượt gọi của một việc được ghi và phiên được cất. Cầm khóa két nên dựng cho từng lượt.
+/// Where the calls of one job are logged and the session stored. Holds the vault key, so built per
+/// job.
 pub(crate) struct Desk {
     app: App,
     key: Key,
     space: Option<Arc<Space>>,
     monitor: Option<Arc<OfMonitor>>,
-    /// Nhóm dòng console: mã của lần gửi hay lần chạy.
+    /// Console line group: the send or run code.
     send: String,
-    /// Mục trong két đang cần, khi có.
+    /// The vault item needed, when any.
     item: Option<String>,
 }
 
@@ -111,7 +112,7 @@ impl Sessions for Desk {
     fn save(&self, store: &str, session: Option<&Session>) {
         let text = session.and_then(|session| serde_json::to_string(session).ok());
         let db = self.app.db();
-        // Kết nối vừa bị xóa thì không còn chỗ cất, lần sau đăng nhập lại.
+        // A connection just deleted has nowhere to store, so sign in again next time.
         let _ = db.set_store_secret(&self.key, store, StoreSecret::Session, text.as_deref());
     }
 

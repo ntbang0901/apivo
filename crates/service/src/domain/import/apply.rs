@@ -1,4 +1,4 @@
-//! Ghi lần nhập vào workspace theo lựa chọn của người dùng, và hoàn tác.
+//! Writes an import into the workspace according to the user's choices, and undoes it.
 
 use std::sync::Arc;
 
@@ -28,7 +28,7 @@ pub(super) async fn apply(ctx: Ctx, params: ApplyImport) -> Result<ImportDone, A
             Ok(done)
         }
         Err(error) => {
-            // Chưa ghi được gì thì người dùng còn sửa lựa chọn rồi bấm lại.
+            // With nothing written yet the user can change choices and press again.
             imports.keep(params.id, plan);
             Err(error)
         }
@@ -40,7 +40,7 @@ async fn write(
     plan: Arc<Plan>,
     choices: Vec<FileChoice>,
 ) -> Result<(ImportDone, journal::Done), ApiError> {
-    // Hỏi khóa mã hóa trước khi giữ workspace, vì hệ điều hành có thể hiện hộp thoại chờ người dùng.
+    // Ask for the encryption key before holding the workspace, since the OS may show a prompt.
     if needs_key(&plan, &choices) {
         ctx.app.key()?;
     }

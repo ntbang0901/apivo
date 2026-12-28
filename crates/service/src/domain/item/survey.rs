@@ -1,4 +1,4 @@
-//! Những gì cần biết trước khi chuyển phần tử sang workspace khác.
+//! What to know before moving items to another workspace.
 
 use std::collections::BTreeMap;
 
@@ -21,11 +21,11 @@ pub(super) fn routes() -> Vec<Route> {
 
 #[derive(Deserialize, TS)]
 struct WorkspaceAt {
-    /// Thư mục của workspace.
+    /// The workspace directory.
     path: String,
 }
 
-/// Những chỗ đặt được phần tử trong một workspace: collection và folder.
+/// Places in a workspace that can hold items: collections and folders.
 #[derive(Serialize, TS)]
 struct Places {
     collections: Vec<String>,
@@ -59,21 +59,21 @@ struct NeedsOf {
     ids: Vec<String>,
     from: Option<String>,
     to: Option<String>,
-    /// Folder hoặc collection sẽ nhận, khi chuyển trong cùng một workspace.
+    /// The receiving folder or collection, for moves within one workspace.
     into: Option<String>,
 }
 
-/// Một environment có biến mà các phần tử sắp chuyển đang dùng.
+/// An environment with variables the moving items use.
 #[derive(Serialize, TS)]
 struct NeededEnvironment {
     id: String,
     name: String,
     color: String,
-    /// Tên các biến được dùng tới.
+    /// Names of the used variables.
     uses: Vec<String>,
-    /// Tên các biến bí mật có giá trị trên máy này. Giá trị của chúng sẽ không đi theo.
+    /// Names of secret variables with a value on this machine. Their values do not travel.
     secrets: Vec<String>,
-    /// Nơi nhận đã có environment này.
+    /// The destination already has this environment.
     exists: bool,
 }
 
@@ -81,13 +81,13 @@ struct NeededEnvironment {
 struct Needs {
     environments: Vec<NeededEnvironment>,
     secrets: Vec<LeftVariables>,
-    /// Các biến được dùng tới nhưng nằm ở collection không chuyển theo.
+    /// Used variables living in collections that do not move.
     variables: Vec<LeftVariables>,
-    /// Tên những phần tử còn chữ chưa lưu. Chữ đó không nằm trong file nên không đi theo.
+    /// Names of items with unsaved text. That text is not in the file and does not travel.
     unsaved: Vec<String>,
 }
 
-/// Những gì nên biết trước khi chuyển: environment liên quan và bí mật không đi theo.
+/// What to know before moving: related environments and secrets that stay.
 async fn needs(ctx: Ctx, params: NeedsOf) -> Result<Needs, ApiError> {
     let source = ctx.at(params.from).await?;
     let target = ctx.at(params.to).await?;

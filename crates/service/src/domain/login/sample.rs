@@ -1,4 +1,5 @@
-//! Response mẫu của một request đăng nhập, để người dùng bấm chọn chỗ có token thay vì tự gõ đường dẫn.
+//! A sample response of a login request, so the user clicks where the token is instead of typing a
+//! path.
 
 use s1post_runner::{ItemOutcome, MASK, Redactor};
 use serde::{Deserialize, Serialize};
@@ -7,7 +8,7 @@ use ts_rs::TS;
 
 use crate::{ApiError, ctx::Ctx, domain::request::quiet::send_quietly};
 
-/// Cây lớn hơn thì giao diện vẽ không nổi, mà câu trả lời đăng nhập thì chỉ vài nghìn byte.
+/// A larger tree cannot be drawn, and login answers are only a few thousand bytes.
 const MOST: usize = 512 * 1024;
 
 #[derive(Deserialize, TS)]
@@ -17,13 +18,13 @@ pub(super) struct SampleOf {
     environment: Option<String>,
 }
 
-/// Mọi giá trị trông như bí mật đã được che, vì chọn chỗ thì chỉ cần tên.
+/// Secret-looking values are masked, since choosing needs only names.
 #[derive(Default, Serialize, TS)]
 pub(super) struct SampleView {
-    /// `null` khi không nhận được response, xem `error`.
+    /// `null` when there was no response, see `error`.
     status: Option<u16>,
     error: Option<String>,
-    /// `null` khi body không phải JSON hoặc quá lớn.
+    /// `null` when the body is not JSON or too large.
     body: Option<Value>,
     headers: Vec<SampleField>,
     cookies: Vec<SampleField>,
@@ -87,7 +88,8 @@ fn field(name: &str, value: &str, redactor: &Redactor) -> SampleField {
     }
 }
 
-/// Tên ô có khi không nói gì, như `{"data": "…"}`, nhưng chữ dài không có khoảng trắng thì hay là token.
+/// Field names sometimes say nothing, as in `{"data": "…"}`, but long text without spaces is often
+/// a token.
 fn hide_opaque(value: Value) -> Value {
     match value {
         Value::String(text) if text.len() >= 20 && !text.contains([' ', ':']) => MASK.into(),

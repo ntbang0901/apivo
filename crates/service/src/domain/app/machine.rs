@@ -1,8 +1,8 @@
-//! Máy đang chạy app là máy gì, đủ để đoán vì sao app hỏng ở máy này mà không hỏng ở máy khác.
+//! What machine runs the app, enough to guess why it fails here and not elsewhere.
 
 use std::{env, fs, path::Path};
 
-/// Tên hệ điều hành, phiên bản và loại chip.
+/// Operating system name, version and chip type.
 pub(super) fn system() -> String {
     let named = match env::consts::OS {
         "linux" => fs::read_to_string("/etc/os-release")
@@ -22,7 +22,7 @@ pub(super) fn system() -> String {
     join(&parts)
 }
 
-/// Môi trường desktop và driver đồ họa trên Linux, nơi cửa sổ hay trắng vì chúng.
+/// Desktop environment and graphics driver on Linux, where they often leave the window blank.
 pub(super) fn desktop() -> Option<String> {
     if env::consts::OS != "linux" {
         return None;

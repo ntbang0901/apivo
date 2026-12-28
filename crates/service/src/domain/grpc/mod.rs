@@ -1,4 +1,4 @@
-//! Request gRPC: đọc định nghĩa, gọi, và gửi thêm tin vào luồng đang mở.
+//! gRPC requests: read definitions, invoke, and send more messages into an open stream.
 
 mod around;
 mod ask;
@@ -35,7 +35,7 @@ pub(crate) fn routes() -> Vec<Route> {
     ]
 }
 
-/// Request gRPC đang soạn.
+/// The gRPC request being composed.
 #[derive(Clone, Deserialize, TS)]
 pub(crate) struct GrpcCompose {
     pub doc: GrpcDoc,
@@ -49,7 +49,7 @@ impl GrpcCompose {
         Plan::keeping(ctx, doc, &self.place).await
     }
 
-    /// Định nghĩa đang có hiệu lực: của request, không thì của folder hay collection gần nhất.
+    /// The definition in effect: the request's, otherwise the nearest folder's or collection's.
     async fn definition(&self, ctx: &Ctx) -> Result<Effective, ApiError> {
         let own = self.doc.definition.clone();
         let place = self.place.clone();
@@ -60,7 +60,8 @@ impl GrpcCompose {
 
 struct Effective {
     definition: GrpcDefinition,
-    /// Tên collection hay folder đặt định nghĩa. `None` khi request tự đặt hoặc không ai đặt.
+    /// Name of the collection or folder setting it. `None` when the request sets its own or nobody
+    /// does.
     from: Option<String>,
 }
 
@@ -100,7 +101,7 @@ impl Effective {
         }))
     }
 
-    /// Lấy từ file và link. Ngược lại thì hỏi server.
+    /// Taken from files and links. Otherwise the server is asked.
     fn uses_files(&self) -> bool {
         !self.definition.reflection && !self.definition.files.is_empty()
     }

@@ -1,4 +1,4 @@
-//! Khung sửa file thô: đọc, soát trong lúc gõ và lưu nguyên tử một file văn bản trong workspace.
+//! The raw file editor: read, check while typing and atomically save a text file of the workspace.
 
 mod create;
 
@@ -18,9 +18,9 @@ use crate::{
     route::{Nothing, Route},
 };
 
-/// File lớn hơn thế này không phải thứ người ta sửa tay, và khung soạn sẽ chậm.
+/// Larger files are not hand-edited, and the editor would lag.
 const LIMIT: u64 = 2 * 1024 * 1024;
-/// Workspace có thể nằm chung với cả một dự án, nên danh sách file khác phải có chặn.
+/// A workspace may share a directory with a whole project, so the list of other files is capped.
 const MOST: usize = 300;
 const DEEPEST: usize = 4;
 
@@ -40,7 +40,7 @@ pub(crate) fn routes() -> Vec<Route> {
 struct FileText {
     path: String,
     text: String,
-    /// Đưa lại khi lưu, để không ghi đè lên bản mà chỗ khác vừa sửa.
+    /// Passed back on save, so a change made elsewhere is not overwritten.
     revision: String,
 }
 
@@ -55,13 +55,13 @@ fn revision(bytes: &[u8]) -> String {
     format!("{:016x}", hasher.finish())
 }
 
-/// File `.env` là chỗ người ta để khóa bí mật, nên app không hiện nội dung của nó.
+/// `.env` files hold secret keys, so the app does not show their content.
 pub(crate) fn is_env(path: &str) -> bool {
     let name = path.rsplit('/').next().unwrap_or(path);
     name.to_lowercase().starts_with(".env")
 }
 
-/// File có thật nằm trong workspace, đã đi hết mọi symlink.
+/// The real file inside the workspace, with every symlink resolved.
 fn inside(root: &Path, path: &str) -> Result<PathBuf, ApiError> {
     let wrong = || ApiError::refused(format!("cannot open {path} from here"));
     let plain = Path::new(path).components().all(|part| match part {
@@ -79,7 +79,7 @@ fn inside(root: &Path, path: &str) -> Result<PathBuf, ApiError> {
         .canonicalize()
         .map_err(|_| ApiError::not_found(format!("the file {path} is gone")))?;
     let root = root.canonicalize().map_err(|_| wrong())?;
-    // Symlink có thể trỏ ra ngoài, hay trỏ vào chính những chỗ vừa chặn ở trên.
+    // A symlink may point outside, or into the places just refused above.
     let real = full.strip_prefix(&root).map_err(|_| wrong())?;
     let hidden = real.iter().any(|name| {
         let name = name.to_string_lossy();
@@ -139,7 +139,8 @@ struct SavedFile {
     revision: String,
 }
 
-/// Câu báo về biến bí mật mà bản mới ghi giá trị vào file còn bản cũ thì không.
+/// The warning about secret variables whose value the new version writes into the file and the old
+/// did not.
 fn leaked(path: &str, old: &str, new: &str) -> Option<String> {
     let secrets = |text: &str| {
         lint_text(path, text)
@@ -154,7 +155,7 @@ fn leaked(path: &str, old: &str, new: &str) -> Option<String> {
 
 async fn save(ctx: Ctx, params: SaveFile) -> Result<SavedFile, ApiError> {
     let root = ctx.space()?.root.clone();
-    // So và ghi trong cùng một lần giữ workspace, để app không lưu chen vào giữa.
+    // Compare and write under one workspace lock, so the app cannot save in between.
     ctx.files(move |files| Ok(replace(files, &root, params)))
         .await?
 }
@@ -207,7 +208,7 @@ async fn locate(ctx: Ctx, params: LocateFile) -> Result<LocatedFile, ApiError> {
     .await
 }
 
-/// Những file văn bản khác trong thư mục workspace: `.gitignore`, dữ liệu CSV, file đính kèm.
+/// Other text files in the workspace directory: `.gitignore`, CSV data, attachments.
 async fn list(ctx: Ctx, _: Nothing) -> Result<Vec<String>, ApiError> {
     ctx.blocking(|ctx| {
         let mut found = vec![];

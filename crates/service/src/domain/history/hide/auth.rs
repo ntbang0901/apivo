@@ -6,7 +6,7 @@ use serde_json::Value;
 
 use crate::domain::request::plan::Plan;
 
-/// Xác thực của request và của mọi cấp chứa nó.
+/// Auth of the request and of every level containing it.
 pub fn auths(plan: &Plan) -> Vec<&Auth> {
     fn find<'a>(nodes: &'a [Node], target: &str) -> Option<Vec<&'a Auth>> {
         nodes.iter().find_map(|node| match node {
@@ -26,7 +26,7 @@ pub fn auths(plan: &Plan) -> Vec<&Auth> {
     found
 }
 
-/// Xác thực ở mọi nơi trong collection.
+/// Auth everywhere in the collection.
 pub fn every_auth(collection: &Collection) -> Vec<&Auth> {
     fn gather<'a>(nodes: &'a [Node], found: &mut Vec<&'a Auth>) {
         for node in nodes {

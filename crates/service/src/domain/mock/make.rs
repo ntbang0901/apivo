@@ -1,4 +1,4 @@
-//! Dựng mock từ collection, tài liệu mô tả API, JSON dán vào, mẫu có sẵn hoặc lịch sử gửi.
+//! Builds mocks from a collection, API description, pasted JSON, template or send history.
 
 mod recorded;
 mod templates;
@@ -20,7 +20,7 @@ use super::{
 };
 use crate::{ApiError, ctx::Ctx};
 
-/// Biến địa chỉ trong các collection do mock dựng ra.
+/// The address variable in collections the mock builds.
 const BASE: &str = "baseUrl";
 
 #[derive(Deserialize, TS)]
@@ -29,12 +29,12 @@ pub(super) enum MakeFrom {
     Collection {
         id: String,
     },
-    /// File, chữ dán vào hoặc link tới tài liệu mô tả API.
+    /// A file, pasted text or link to an API description.
     Spec {
         #[ts(type = "ImportSource")]
         source: Value,
     },
-    /// Một địa chỉ với JSON trả về.
+    /// One address with the JSON it returns.
     Json {
         method: String,
         path: String,
@@ -44,24 +44,24 @@ pub(super) enum MakeFrom {
     Template {
         template: MockTemplate,
     },
-    /// Các lần gửi trong lịch sử.
+    /// Sends in history.
     Sends {
         #[ts(type = "number[]")]
         ids: Vec<i64>,
     },
-    /// File CSV hoặc JSON trên máy, mỗi file thành một loại dữ liệu.
+    /// CSV or JSON files on this machine, each becoming a resource.
     Rows {
         paths: Vec<String>,
     },
-    /// Một dataset của workspace, mỗi nguồn thành một loại dữ liệu.
+    /// A workspace dataset, each source becoming a resource.
     Dataset {
         id: String,
     },
-    /// Code trống để tự viết.
+    /// Empty code to write yourself.
     Blank,
-    /// Giỏ hàng mẫu.
+    /// The sample cart.
     Cart,
-    /// Thư mục `postman/mocks`, hoặc thư mục của một mock trong đó.
+    /// The `postman/mocks` directory, or one mock's directory in it.
     Postman {
         path: String,
     },
@@ -71,22 +71,22 @@ pub(super) enum MakeFrom {
 #[ts(optional_fields)]
 pub(super) struct MakeMock {
     from: MakeFrom,
-    /// Môi trường cung cấp biến cho mẫu trả lời.
+    /// The environment providing variables for response templates.
     environment: Option<String>,
-    /// Trả lời bằng code. Chỉ dùng cho collection và tài liệu API; bỏ trống là trả lời bằng ví dụ.
+    /// Answer with code. Only for collections and API documents; empty answers with examples.
     code: Option<MockMode>,
-    /// Code tự sinh lại khi nguồn đổi mà chưa ai sửa tay.
+    /// Code regenerates when the source changes and nobody has edited it.
     sync: Option<bool>,
 }
 
 #[derive(Serialize, TS)]
 pub(super) struct MadeMock {
     mock: String,
-    /// Collection mà mock dùng, khi có.
+    /// The collection the mock uses, if any.
     collection: Option<String>,
-    /// `true` khi collection vừa được tạo cùng mock.
+    /// `true` when the collection was just created with the mock.
     created: bool,
-    /// Những gì không chuyển được.
+    /// What could not be converted.
     warnings: Vec<String>,
 }
 
@@ -105,8 +105,8 @@ pub(super) fn refused(message: impl Into<String>) -> StoreError {
     StoreError::Refused(message.into())
 }
 
-/// Bản sao của một mock lấy cổng riêng và thôi trỏ vào môi trường của bản gốc, kẻo chạy nó lại đổi
-/// địa chỉ mà bản gốc đang dùng.
+/// A copy of a mock takes its own port and stops pointing at the original's environment, so running
+/// it does not move the address the original uses.
 pub(crate) fn detach_copy(files: &mut Workspace, id: &str) -> Result<(), StoreError> {
     let port = free_mock_port(files);
     let mut doc = files.get(id)?.doc.as_ref().clone();
@@ -221,7 +221,7 @@ pub(super) async fn make(ctx: Ctx, params: MakeMock) -> Result<MadeMock, ApiErro
     })
 }
 
-/// Collection vừa dựng chưa có địa chỉ thật, nên biến địa chỉ trỏ thẳng vào mock.
+/// The new collection has no real address, so the address variable points straight at the mock.
 fn point_base(files: &mut Workspace, collection: &str, mock: &str) -> Result<(), StoreError> {
     let port = Plan::doc(files, mock).map_or(MOCK_PORT, |doc| doc.port);
     let entry = files.get(collection)?;
@@ -231,7 +231,7 @@ fn point_base(files: &mut Workspace, collection: &str, mock: &str) -> Result<(),
     };
     let value = json!(url(port));
     match own.variables.iter_mut().find(|one| one.name == BASE) {
-        // Tài liệu đã ghi địa chỉ server thật thì để nguyên.
+        // A document that names a real server keeps it.
         Some(old) if old.value.as_ref().is_some_and(|value| value != "") => return Ok(()),
         Some(old) => old.value = Some(value),
         None => own.variables.push(VariableDoc::new(BASE, value)),
@@ -282,7 +282,7 @@ async fn import(ctx: &Ctx, source: Value) -> Result<String, ApiError> {
     )))
 }
 
-/// Một collection mới cùng các request của nó.
+/// A new collection with its requests.
 async fn add_collection(
     ctx: &Ctx,
     name: String,
@@ -324,7 +324,7 @@ fn example_of(name: String, status: u16, body: String, kind: &str) -> ExampleDoc
     }
 }
 
-/// Đường dẫn bắt đầu bằng `/`. Người dùng hay dán cả địa chỉ, nên bỏ phần đứng trước đường dẫn.
+/// A path starting with `/`. Users often paste a whole address, so drop what precedes the path.
 fn normal_path(path: &str) -> String {
     let path = path.trim();
     let path = if path.contains("://") || path.starts_with("{{") {

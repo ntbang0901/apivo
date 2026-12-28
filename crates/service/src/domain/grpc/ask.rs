@@ -1,4 +1,4 @@
-//! Hỏi server danh sách method (reflection), đi qua engine như một lời gọi.
+//! Asks the server for its methods (reflection), through the engine like a call.
 
 use std::sync::{Arc, Mutex};
 
@@ -22,7 +22,7 @@ use crate::{
 #[derive(Debug, Default)]
 struct Asked(Mutex<Option<Vec<Vec<u8>>>>);
 
-/// Chạy reflection như một lời gọi, để địa chỉ, metadata và xác thực được lo như khi gọi thật.
+/// Runs reflection as a call, so address, metadata and auth are handled as for a real one.
 #[async_trait]
 impl Caller for Asked {
     fn kind(&self) -> &'static str {
@@ -51,12 +51,12 @@ impl Caller for Asked {
             .await
             .map_err(|error| CallError::NotSent(error.to_string()))?;
         *lock(&self.0) = Some(files);
-        // Không có gì để trả ngoài các file đã cất.
+        // Nothing to return besides the stored files.
         Err(CallError::NotSent(String::new()))
     }
 }
 
-/// Lỗi trong là câu cho người dùng.
+/// The inner error is a sentence for the user.
 pub(super) async fn ask(ctx: &Ctx, plan: &Plan) -> Result<Result<Vec<Vec<u8>>, String>, ApiError> {
     let space = ctx.space()?;
     let asked = Arc::new(Asked::default());

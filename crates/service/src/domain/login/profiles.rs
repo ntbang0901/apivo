@@ -1,4 +1,4 @@
-//! Các profile của AWS CLI trên máy này. Chỉ đọc khi người dùng chọn lấy khóa từ đó.
+//! AWS CLI profiles on this machine. Read only when the user chooses to take keys from one.
 
 use s1post_auth::{AwsProfileInfo, list_aws_profiles};
 use serde::Serialize;
@@ -6,15 +6,15 @@ use ts_rs::TS;
 
 use crate::{ApiError, ctx::Ctx, route::Nothing};
 
-/// Không kèm khóa nào.
+/// Without any keys.
 #[derive(Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct AwsProfileView {
     name: String,
     region: Option<String>,
-    /// Phải đăng nhập trên trình duyệt mới có khóa.
+    /// Keys only after signing in through the browser.
     needs_login: bool,
-    /// Vì sao profile này không dùng được.
+    /// Why this profile cannot be used.
     problem: Option<String>,
 }
 

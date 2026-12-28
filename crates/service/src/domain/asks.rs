@@ -1,5 +1,5 @@
-//! Những câu đang chờ người dùng trả lời giữa lúc gửi: mở khóa két, cho script dùng két hay đọc
-//! cookie của máy khác, hoặc điền câu hỏi của một request được gửi kèm.
+//! Questions waiting for the user in the middle of a send: unlock the vault, let a script use the
+//! vault or read another host's cookies, or fill in a question of a request sent on behalf.
 
 use std::{
     collections::{BTreeMap, BTreeSet, HashMap},
@@ -36,21 +36,21 @@ pub(crate) fn routes() -> Vec<Route> {
     ]
 }
 
-/// Những gì người dùng đã trả lời trong một lần gửi hay một lần chạy, để không hỏi lại điều vừa hỏi.
-/// Mọi collection của lần chạy đó và mọi request được gửi kèm dùng chung.
+/// What the user already answered during a send or run, so it is not asked again. Shared by every
+/// collection of the run and every request sent on behalf.
 #[derive(Clone, Default)]
 pub(crate) struct Replies {
-    /// Lần chạy đang hỏi. Trống khi là một lần gửi.
+    /// The run that is asking. Empty for a send.
     pub run: Arc<OnceLock<i64>>,
     pub vault: VaultReplies,
     pub cookies: CookieReplies,
-    /// Câu trả lời cho những request được gửi kèm. `None` là người dùng không chịu trả lời.
+    /// Answers for requests sent on behalf. `None` means the user refused to answer.
     pub filled: Arc<tokio::sync::Mutex<HashMap<String, Option<String>>>>,
     pub overheard: Overheard,
 }
 
 impl Replies {
-    /// Cho lần gửi mang tên này, để dòng console của kho ngoài nằm cùng nhóm với nó.
+    /// For the send of this name, so external store console lines group with it.
     pub fn of_send(send: &str) -> Self {
         let replies = Self::default();
         let _ = replies.vault.outside.send.set(send.to_owned());
@@ -58,8 +58,8 @@ impl Replies {
     }
 }
 
-/// Bí mật mà request được gửi kèm đã dùng. Server có thể nhắc lại chúng trong response của request đang
-/// chờ, nên nơi ghi kết quả của request đó cũng phải biết mà che.
+/// Secrets used by requests sent on behalf. A server may echo them in the waiting request's
+/// response, so whoever records that result must know to mask them.
 #[derive(Clone, Default)]
 pub(crate) struct Overheard(Arc<Mutex<Heard>>);
 
@@ -70,7 +70,7 @@ struct Heard {
 }
 
 impl Overheard {
-    /// Từ đây `listener` nghe mọi bí mật như vậy, kể cả những cái đã có từ trước.
+    /// From now `listener` hears every such secret, earlier ones included.
     pub fn join(&self, listener: Arc<dyn Listener>) {
         let known = {
             let mut heard = lock(&self.0);
@@ -100,7 +100,7 @@ impl Overheard {
 #[derive(Clone, Debug, Serialize, TS)]
 pub struct Ask {
     pub id: u64,
-    /// Lần chạy collection đang đứng đợi. `null` khi là một lần gửi.
+    /// The collection run that is waiting. `null` for a send.
     pub run: Option<i64>,
     pub about: AskAbout,
 }
@@ -112,45 +112,45 @@ pub struct Ask {
     rename_all_fields = "camelCase"
 )]
 pub enum AskAbout {
-    /// Request được gửi kèm, vì request khác cần response của nó, có câu phải điền.
+    /// A request sent on behalf, because another needs its response, has a question to fill in.
     Questions {
         request: String,
         questions: Vec<Asked>,
     },
-    /// Request đang chờ một kho ngoài. Đăng nhập xong bằng `keystore.signIn` hay `keystore.answer` thì
-    /// nó tự đi tiếp.
+    /// A request waiting for an external store. After `keystore.signIn` or `keystore.answer` it
+    /// continues by itself.
     SignIn {
-        /// ID của kết nối.
+        /// Connection ID.
         store: String,
         store_name: String,
-        /// Mục đang cần.
+        /// The item needed.
         item: String,
         step: Step,
     },
-    /// Request đang chờ, chưa gửi. Mở khóa bằng `vault.unlock` thì nó tự đi tiếp.
+    /// The waiting request, not sent yet. After `vault.unlock` it continues by itself.
     Unlock {
-        /// Mục đang cần.
+        /// The item needed.
         name: String,
     },
     Script {
-        /// Tên collection, hoặc tên request khi nó không nằm trong collection nào.
+        /// Collection name, or request name when it is in no collection.
         owner: String,
-        /// Request không nằm trong collection nào.
+        /// The request is in no collection.
         single: bool,
-        /// Tên collection, folder hoặc request chứa script.
+        /// Name of the collection, folder or request holding the script.
         place: String,
-        /// Cả script, để người dùng đọc rồi mới quyết.
+        /// The whole script, for the user to read before deciding.
         source: String,
         phase: ScriptPhase,
-        /// Request đang chạy.
+        /// The running request.
         request: String,
         action: VaultAction,
-        /// Mục đang cần đứng đầu, rồi tới những mục khác mà script này nhắc tới.
+        /// The item needed comes first, then others the script mentions.
         names: Vec<String>,
-        /// Nơi này đã được luôn cho phép, nhưng lúc đó chưa có script này.
+        /// The place was already always allowed, but not with this script.
         changed: bool,
     },
-    /// Script đòi đọc cookie của máy khác máy request gửi tới. Các trường như của `Script`.
+    /// A script wants cookies of a host other than the request's. Fields as in `Script`.
     Cookies {
         owner: String,
         single: bool,
@@ -178,19 +178,19 @@ pub(crate) enum Answer {
     Once,
     Always,
     Deny,
-    /// Câu trả lời theo tên câu hỏi.
+    /// Answers by question name.
     Filled(HashMap<String, String>),
 }
 
-/// Đủ để tải lại trang hoặc mở lại cửa sổ vừa đóng nhầm mà câu hỏi vẫn còn.
+/// Enough to reload the page or reopen a window closed by mistake and still have the question.
 const PATIENCE: Duration = Duration::from_secs(5);
 
 #[derive(Default)]
 pub(crate) struct Asks {
     last: AtomicU64,
     waiting: Mutex<BTreeMap<u64, Waiting>>,
-    /// Lúc thấy một workspace không còn cửa sổ nào mở. Câu hỏi sau không phải đợi lại từ đầu, vì một
-    /// lần chạy collection có thể hỏi cả trăm lần.
+    /// When a workspace was seen without windows. Later questions do not wait again, since one
+    /// collection run may ask hundreds of times.
     alone_since: Mutex<BTreeMap<Option<String>, Instant>>,
 }
 
@@ -205,12 +205,12 @@ impl Asks {
         self.go_on(|about| matches!(about, AskAbout::Unlock { .. }));
     }
 
-    /// Kết nối này vừa đăng nhập xong.
+    /// This connection just signed in.
     pub fn signed_in(&self, id: &str) {
         self.go_on(|about| matches!(about, AskAbout::SignIn { store, .. } if store == id));
     }
 
-    /// Những câu không còn gì để hỏi nữa.
+    /// Questions that no longer need asking.
     fn go_on(&self, done: impl Fn(&AskAbout) -> bool) {
         let mut waiting = lock(&self.waiting);
         let ids: Vec<u64> = waiting
@@ -225,7 +225,7 @@ impl Asks {
         }
     }
 
-    /// Xong khi không còn ai để trả lời.
+    /// Done when nobody is left to answer.
     async fn abandoned(&self, app: &App, workspace: &Option<String>) {
         loop {
             if app.is_watched(workspace.as_deref()) {
@@ -243,14 +243,14 @@ impl Asks {
     }
 
     fn answer(&self, id: u64, answer: Answer) {
-        // Cửa sổ khác trả lời trước, hoặc lần gửi đã bị hủy.
+        // Another window answered first, or the send was canceled.
         if let Some(one) = lock(&self.waiting).remove(&id) {
             let _ = one.reply.send(answer);
         }
     }
 }
 
-/// Lần gửi bị hủy giữa chừng thì câu hỏi cũng phải biến khỏi màn hình.
+/// When the send is canceled midway the question must disappear too.
 struct Pending<'a> {
     app: &'a App,
     workspace: Option<String>,
@@ -265,8 +265,8 @@ impl Drop for Pending<'_> {
     }
 }
 
-/// Hỏi các cửa sổ đang mở workspace này. Không có ai nghe, hoặc cửa sổ cuối cùng đã đóng, thì coi
-/// như từ chối. Monitor chạy một mình thì không hỏi, kể cả khi app đang mở.
+/// Asks the windows that have this workspace open. With no listener, or after the last window
+/// closes, that counts as refusal. A monitor running alone does not ask, even with the app open.
 pub(crate) async fn ask(ctx: &Ctx, replies: &Replies, about: AskAbout) -> Answer {
     let app = &ctx.app;
     let workspace = ctx.space.as_ref().map(|space| space.id.clone());
@@ -300,7 +300,7 @@ pub(crate) async fn ask(ctx: &Ctx, replies: &Replies, about: AskAbout) -> Answer
     }
 }
 
-/// Vì sao lượt chạy không có người ngồi đó bị chặn ở câu này.
+/// Why an unattended run is blocked on this question.
 fn unanswered(about: &AskAbout) -> String {
     match about {
         AskAbout::Questions { request, questions } => {
@@ -323,11 +323,11 @@ fn unanswered(about: &AskAbout) -> String {
     }
 }
 
-/// Các câu còn chờ, cho cửa sổ vừa mở hoặc vừa tải lại.
+/// Pending questions, for a window just opened or reloaded.
 async fn waiting(ctx: Ctx, _: Nothing) -> Result<Vec<Ask>, ApiError> {
     let here = ctx.space.as_ref().map(|space| &space.id);
     let asks = ctx.app.asks();
-    // Cửa sổ này vừa mở: đóng nó lần nữa thì được đợi lại từ đầu.
+    // This window just opened: closing it again restarts the wait.
     lock(&asks.alone_since).remove(&here.cloned());
     let waiting = lock(&asks.waiting);
     let mine = waiting

@@ -1,4 +1,4 @@
-//! Danh sách kết nối, kèm trạng thái biết được mà không gọi mạng.
+//! Connections, with the state known without network.
 
 use s1post_keystore::{Config, Settings, Status, Step};
 use serde::Serialize;
@@ -23,7 +23,7 @@ pub(super) fn routes() -> Vec<Route> {
 )]
 enum KeystoreState {
     Ready {
-        /// Hạn của phiên, mili giây từ 1970.
+        /// Session expiry, Unix milliseconds.
         #[ts(type = "number | null")]
         until: Option<i64>,
     },
@@ -35,7 +35,7 @@ enum KeystoreState {
         #[ts(type = "number")]
         at: i64,
     },
-    /// Két đang khóa nên chưa biết.
+    /// The vault is locked, so unknown.
     Locked,
 }
 
@@ -46,21 +46,21 @@ struct KeystoreView {
     name: String,
     config: Config,
     remember: bool,
-    /// Tên những khóa đăng nhập đã điền. Giá trị của chúng không bao giờ rời phía Rust.
+    /// Names of the sign-in keys filled in. Their values never leave Rust.
     filled: Vec<String>,
     state: KeystoreState,
-    /// Cách đăng nhập, khi có gì để đăng nhập.
+    /// How to sign in, when there is something to sign in to.
     step: Option<Step>,
-    /// Đang giữ một phiên đăng nhập, nên đăng xuất được.
+    /// Holds a session, so can sign out.
     signed_in: bool,
-    /// Số mục trong két lấy từ kho này.
+    /// Vault items taken from this store.
     items: u32,
 }
 
 #[derive(Default, Serialize, TS)]
 struct KeystoreList {
     stores: Vec<KeystoreView>,
-    /// Tên những kho do một bản app mới hơn tạo ra, bản này không đọc được.
+    /// Names of stores created by a newer app that this one cannot read.
     unreadable: Vec<String>,
 }
 

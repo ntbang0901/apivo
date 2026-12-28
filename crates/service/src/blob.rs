@@ -2,16 +2,16 @@ use std::ops::Range;
 
 use bytes::Bytes;
 
-/// Một nội dung gửi thẳng cho giao diện, không qua JSON: ảnh, PDF, file tải về.
+/// Content sent straight to the UI rather than through JSON: images, PDFs, downloads.
 #[derive(Clone, Debug)]
 pub struct Blob {
     pub mime: String,
     pub bytes: Bytes,
-    /// `Content-Security-Policy` gửi kèm.
+    /// The `Content-Security-Policy` sent with it.
     pub policy: &'static str,
 }
 
-/// Câu trả lời HTTP cho một lần xin [`Blob`].
+/// The HTTP response to a request for a [`Blob`].
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct BlobReply {
     pub status: u16,
@@ -19,13 +19,13 @@ pub struct BlobReply {
     pub body: Bytes,
 }
 
-/// Nội dung này do server lạ gửi về mà lại nằm cùng địa chỉ với giao diện, nên trình duyệt phải coi
-/// nó là trang của một nơi khác và không chạy script nào trong đó.
+/// This content came from a foreign server but shares the UI's origin, so the browser must treat it
+/// as a page of another origin and run no script in it.
 pub(crate) const UNTRUSTED: &str =
     "sandbox; default-src * data: blob: 'unsafe-inline'; script-src 'none'";
 
 impl Blob {
-    /// `range` là header `Range`; trình phát nhạc và phim của WebKit không chạy nếu thiếu.
+    /// `range` is the `Range` header; WebKit's audio and video players do not work without it.
     pub fn reply(&self, range: Option<&str>) -> BlobReply {
         let total = self.bytes.len();
         let mime = match self.mime.as_str() {
@@ -60,7 +60,8 @@ impl Blob {
     }
 }
 
-/// `None` khi không hiểu, lúc đó trả cả nội dung. `Some(None)` khi đoạn xin nằm ngoài nội dung.
+/// `None` when not understood, then the whole content is returned. `Some(None)` when the range is
+/// outside the content.
 fn parse(range: &str, total: usize) -> Option<Option<Range<usize>>> {
     let (from, to) = range.trim().strip_prefix("bytes=")?.split_once('-')?;
     let part = match (from, to) {

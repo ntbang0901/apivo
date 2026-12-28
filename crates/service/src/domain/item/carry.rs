@@ -1,4 +1,5 @@
-//! Chép biến theo phần tử sang một collection khác trong cùng workspace, và bỏ lại khi hoàn tác.
+//! Copies variables along with items to another collection of the same workspace, and drops them on
+//! undo.
 
 use s1post_store::{Doc, VariableDoc};
 use serde::{Deserialize, Serialize};
@@ -8,21 +9,21 @@ use ts_rs::TS;
 use super::left::Left;
 use crate::{ApiError, AppEvent, ctx::Ctx};
 
-/// Những biến đã chép sang collection mới, để hoàn tác thì bỏ lại đúng chúng.
+/// Variables copied to the new collection, so undo drops exactly those.
 #[derive(Serialize, Deserialize, TS)]
 pub(super) struct Brought {
     scope: String,
     names: Vec<String>,
 }
 
-/// Chép khai báo cùng giá trị riêng của máy này sang `scope`. Hỏng thì không để lại gì ở đó.
+/// Copies declarations and local values into `scope`. On failure leaves nothing there.
 pub(super) async fn bring(ctx: &Ctx, scope: String, left: Vec<Left>) -> Result<Brought, ApiError> {
     let names: Vec<String> = left
         .iter()
         .flat_map(|one| one.variables.iter().map(|variable| variable.name.clone()))
         .collect();
     if let Err(error) = write(ctx, &scope, left).await {
-        // Chưa chỗ nào ở nơi nhận có những tên này, nên bỏ hết là trả nó về như cũ.
+        // Nothing at the destination had these names, so dropping them all restores it.
         forget_values(ctx, &scope, &names)?;
         return Err(error);
     }
@@ -32,7 +33,7 @@ pub(super) async fn bring(ctx: &Ctx, scope: String, left: Vec<Left>) -> Result<B
     Ok(Brought { scope, names })
 }
 
-/// Khai báo ghi sau cùng, nên hỏng ở đâu thì file của collection cũng còn nguyên.
+/// The declaration is written last, so any failure leaves the collection file intact.
 async fn write(ctx: &Ctx, scope: &str, left: Vec<Left>) -> Result<(), ApiError> {
     let space = ctx.space()?.id.clone();
     for one in &left {
@@ -75,13 +76,13 @@ fn forget_values(ctx: &Ctx, scope: &str, names: &[String]) -> Result<(), ApiErro
     Ok(())
 }
 
-/// Bỏ những biến đã chép sang khi hoàn tác việc chuyển.
+/// Drops the copied variables when undoing a move.
 pub(super) async fn take_out(ctx: &Ctx, brought: Brought) -> Result<(), ApiError> {
     let Brought { scope, names } = brought;
     forget_values(ctx, &scope, &names)?;
     let target = scope.clone();
     ctx.files(move |files| {
-        // Collection đã bị xóa sau khi chuyển thì không còn gì để bỏ.
+        // A collection deleted after the move has nothing to drop.
         let Ok(entry) = files.get(&target) else {
             return Ok(());
         };

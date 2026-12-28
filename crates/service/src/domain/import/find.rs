@@ -1,5 +1,5 @@
-//! Tìm dữ liệu của app khác ở chỗ mặc định trên máy này. Chỉ đọc khi người dùng bấm, và không ghi gì vào
-//! thư mục của app khác.
+//! Finds other apps' data in default places on this machine. Reads only when the user clicks, and
+//! writes nothing into their directories.
 
 mod apps;
 mod system;
@@ -23,29 +23,29 @@ pub(super) enum OtherApp {
 #[derive(Deserialize, TS)]
 pub(super) struct FindData {
     app: OtherApp,
-    /// `false` chỉ hỏi sẽ đọc những đâu, chưa đọc gì.
+    /// `false` only asks where it would look, without reading.
     look: bool,
 }
 
 #[derive(Debug, Default, Serialize, TS)]
 pub(super) struct FoundData {
-    /// Những nơi được tìm, viết gọn bằng `~` để người dùng đọc.
+    /// Places searched, shortened with `~` for the user to read.
     searched: Vec<String>,
     places: Vec<FoundPlace>,
 }
 
 #[derive(Debug, Serialize, TS)]
 pub(super) struct FoundPlace {
-    /// Đường dẫn để nhập: một thư mục, hoặc file đại diện cho thư mục đó.
+    /// The path to import: a directory, or a file standing for it.
     path: String,
     shown: String,
     requests: Option<usize>,
-    /// Mili giây từ 1970.
+    /// Unix milliseconds.
     #[ts(type = "number | null")]
     modified: Option<u64>,
 }
 
-/// File dữ liệu lớn hơn mức này thì không đọc.
+/// Larger data files are not read.
 const LARGEST: u64 = 32 * 1024 * 1024;
 
 pub(super) async fn find(ctx: Ctx, params: FindData) -> Result<FoundData, ApiError> {

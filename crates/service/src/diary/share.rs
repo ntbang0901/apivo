@@ -1,7 +1,7 @@
-//! Đoạn cuối của nhật ký, để người dùng dán vào chỗ ai cũng đọc được. Nhật ký chỉ nằm trên máy họ nên
-//! còn giữ tên máy chủ và đường dẫn file; bản để dán thì không.
+//! The tail of the log, for pasting where anyone can read it. The log stays on the user's machine
+//! and keeps host names and file paths; the pasted copy does not.
 
-/// Số dòng cuối được đưa ra.
+/// Lines included.
 const LINES: usize = 200;
 
 pub(crate) fn tail(log: &str) -> String {
@@ -17,7 +17,7 @@ fn without_places(line: &str) -> String {
     let mut rest = line;
     while let Some(at) = rest.find(['/', '\\']) {
         let start = rest[..at].rfind([' ', '(']).map_or(0, |space| space + 1);
-        // Đường dẫn có thể chứa dấu cách, nên phần giấu kéo tới chỗ câu chắc chắn sang ý khác.
+        // A path may contain spaces, so the hidden part runs until the sentence surely moves on.
         let end = [": ", " ("]
             .iter()
             .filter_map(|stop| rest[at..].find(stop))
@@ -31,7 +31,7 @@ fn without_places(line: &str) -> String {
     kept + rest
 }
 
-/// Một bước trong mã của app.
+/// A frame in the app's code.
 fn is_step(line: &str) -> bool {
     line.contains("tauri://localhost/")
         || line.contains("http://tauri.localhost/")
@@ -39,7 +39,7 @@ fn is_step(line: &str) -> bool {
         || line.starts_with("<s1post")
 }
 
-/// Chỗ trong mã nguồn, ví dụ `crates/a/src/b.rs:1:2`.
+/// A source position, such as `crates/a/src/b.rs:1:2`.
 fn is_source(place: &str) -> bool {
     let is_ours = place.starts_with("crates/") || place.starts_with("app/src-tauri/");
     is_ours && !place.contains(' ')

@@ -1,4 +1,4 @@
-//! Dataset của workspace đang mở, cho `pm.datasets`.
+//! The open workspace's datasets, for `pm.datasets`.
 
 use std::{collections::HashMap, path::Path, sync::Arc};
 
@@ -8,7 +8,7 @@ use s1post_store::{Doc, Entry};
 
 use crate::ctx::Ctx;
 
-/// Những tên `{{…}}` thay được trong workspace đang mở.
+/// The `{{…}}` names replaceable in the open workspace.
 pub(crate) fn dataset_names(ctx: &Ctx) -> Vec<Named> {
     let Some(space) = &ctx.space else {
         return vec![];
@@ -24,7 +24,7 @@ pub(crate) fn dataset_names(ctx: &Ctx) -> Vec<Named> {
     read.unwrap_or_default()
 }
 
-/// Script hỏi tới đâu thì đọc tới đó, nên dataset vừa sửa cũng thấy ngay.
+/// Read as the script asks, so a just edited dataset is seen at once.
 pub(crate) fn script_datasets(ctx: &Ctx) -> Option<Arc<dyn Datasets>> {
     ctx.space.as_ref()?;
     let held = ctx.clone();
@@ -33,7 +33,7 @@ pub(crate) fn script_datasets(ctx: &Ctx) -> Option<Arc<dyn Datasets>> {
     }))
 }
 
-/// Như [`script_datasets`] cho thứ mà chính app giữ lâu, nên mỗi lần hỏi mới lấy `ctx`.
+/// Like [`script_datasets`] for things the app keeps long, so `ctx` is taken on each call.
 pub(crate) fn datasets_through(
     results: ResultStore,
     now: impl Fn() -> Option<Ctx> + Clone + Send + Sync + 'static,
@@ -55,7 +55,7 @@ pub(crate) fn datasets_through(
         find: Box::new(find),
         cache: Box::new(move || match cache_of() {
             Some(ctx) => ctx.dataset_cache(),
-            // App đã tắt thì câu hỏi dừng ở `find`, không tới đây.
+            // After the app quits the question stops at `find` and never gets here.
             None => Cache::new(std::env::temp_dir(), 0),
         }),
         store: results,

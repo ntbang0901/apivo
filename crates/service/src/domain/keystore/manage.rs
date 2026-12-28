@@ -1,4 +1,4 @@
-//! Thêm, sửa, xóa một kết nối.
+//! Adds, changes and removes a connection.
 
 use std::collections::BTreeMap;
 
@@ -19,14 +19,14 @@ pub(super) fn routes() -> Vec<Route> {
     ]
 }
 
-/// Dài hơn thế thì câu lỗi và bảng đều khó đọc.
+/// Longer makes errors and tables hard to read.
 const LONGEST_NAME: usize = 100;
 
 fn check_name(name: &str) -> Result<(), ApiError> {
     if name.is_empty() {
         return Err(ApiError::invalid("the store needs a name"));
     }
-    // Câu lỗi để tên trong dấu nháy kép, giao diện tìm tên theo đó.
+    // Errors put the name in double quotes, and the UI finds it that way.
     if name.contains('"') || name.chars().any(char::is_control) {
         return Err(ApiError::invalid(
             "a store name cannot contain \" or line breaks",
@@ -113,14 +113,14 @@ struct ChangeKeystore {
     id: String,
     name: Option<String>,
     config: Option<Config>,
-    /// Chỉ những khóa được thay. Chữ trống là bỏ khóa đó.
+    /// Only keys being replaced. Empty text removes that key.
     credentials: Option<BTreeMap<String, String>>,
     remember: Option<bool>,
 }
 
 #[derive(Serialize, TS)]
 struct ChangedKeystore {
-    /// Khóa đăng nhập cũ đã bị bỏ vì kết nối trỏ sang nơi khác.
+    /// The old sign-in key was dropped because the connection points elsewhere.
     cleared: bool,
 }
 
@@ -139,7 +139,7 @@ async fn change(ctx: Ctx, params: ChangeKeystore) -> Result<ChangedKeystore, Api
         ));
     }
     check_config(&ctx, &config)?;
-    // Không gửi khóa cũ sang một máy chủ khác.
+    // Never send the old key to another server.
     let moved = config.destination() != old.config.destination();
     let mut credentials = match moved {
         true => Credentials::default(),

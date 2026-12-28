@@ -1,4 +1,4 @@
-//! Mock: server giả chạy trên máy này, trả lời bằng ví dụ đã lưu.
+//! Mocks: fake servers on this machine that answer with saved examples.
 
 mod code;
 mod files;
@@ -66,11 +66,11 @@ pub(crate) struct MockId {
     pub mock: String,
 }
 
-/// Cổng muốn dùng đang bị chương trình khác giữ.
+/// The wanted port is held by another program.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, TS)]
 pub(crate) struct PortBusy {
     pub port: u16,
-    /// `null` khi không biết chương trình nào.
+    /// `null` when the program is unknown.
     pub holder: Option<String>,
 }
 
@@ -78,19 +78,19 @@ pub(crate) struct PortBusy {
 #[serde(rename_all = "camelCase")]
 pub(crate) struct MockRunning {
     pub mock: String,
-    /// `null` khi một chương trình khác trên máy đang chạy mock này, ví dụ lệnh `s1post mock run`.
+    /// `null` when another program on the machine runs this mock, such as `s1post mock run`.
     #[ts(type = "number | null")]
     pub run: Option<i64>,
     pub port: u16,
     pub url: String,
-    /// Địa chỉ cho máy khác trong mạng, khi lần chạy này cho phép.
+    /// Address for other machines on the network, when this run allows it.
     pub lan_url: Option<String>,
     pub scenario: String,
-    /// Lỗi giả chỉnh riêng cho lần chạy này.
+    /// Faults set for this run only.
     pub faults: Option<MockFaults>,
     pub busy: Option<PortBusy>,
     pub counts: MockCounts,
-    /// Chỗ code đang hỏng; bản chạy được gần nhất vẫn trả lời.
+    /// Where the code is broken; the last working version still answers.
     pub problem: Option<CodeProblem>,
 }
 
@@ -102,10 +102,10 @@ async fn state(ctx: Ctx, _: Nothing) -> Result<Vec<MockRunning>, ApiError> {
 #[serde(rename_all = "camelCase")]
 struct MockEndpoints {
     endpoints: Vec<EndpointView>,
-    /// Địa chỉ khai bằng `// @endpoint` trong code.
+    /// The address declared by `// @endpoint` in code.
     code: Vec<CodeEndpoint>,
     warnings: Vec<String>,
-    /// Vì sao mock chưa chạy được.
+    /// Why the mock cannot run yet.
     problem: Option<String>,
 }
 
@@ -137,11 +137,11 @@ async fn endpoints(ctx: Ctx, params: MockId) -> Result<MockEndpoints, ApiError> 
 
 #[derive(Serialize, TS)]
 struct ToCode {
-    /// Những gì code không làm như mock cũ.
+    /// What the code does differently from the old mock.
     warnings: Vec<String>,
 }
 
-/// Đổi mock trả lời bằng ví dụ thành code.
+/// Converts an example mock into code.
 async fn to_code(ctx: Ctx, params: MockId) -> Result<ToCode, ApiError> {
     let warnings = code::to_code(&ctx, params.mock).await?;
     ctx.emit(AppEvent::MocksChanged);
@@ -152,7 +152,7 @@ async fn to_code(ctx: Ctx, params: MockId) -> Result<ToCode, ApiError> {
 #[ts(optional_fields)]
 struct SyncMock {
     mock: String,
-    /// Bỏ trống là tự sinh lại khi được phép.
+    /// Empty regenerates on its own when allowed.
     how: Option<sync::SyncChoice>,
 }
 

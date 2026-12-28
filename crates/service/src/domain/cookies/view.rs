@@ -9,16 +9,16 @@ use url::Host;
 pub(super) struct CookieDraft {
     pub name: String,
     pub value: String,
-    /// Không có dấu chấm ở đầu.
+    /// No leading dot.
     pub domain: String,
-    /// Chỉ gửi cho đúng tên miền này, không gửi cho tên miền con.
+    /// Sent only to this domain, not to subdomains.
     pub host_only: bool,
     pub path: String,
-    /// Mili giây từ 1970. `null` là cookie của phiên.
+    /// Unix milliseconds. `null` is a session cookie.
     pub expires: Option<i64>,
     pub secure: bool,
     pub http_only: bool,
-    /// `strict`, `lax` hoặc `none`.
+    /// `strict`, `lax` or `none`.
     pub same_site: Option<String>,
 }
 
@@ -49,13 +49,13 @@ impl From<Cookie> for CookieView {
 }
 
 impl CookieView {
-    /// `now` tính bằng giây.
+    /// `now` is in seconds.
     pub fn is_expired(&self, now: i64) -> bool {
         self.cookie.expires.is_some_and(|at| at / 1000 <= now)
     }
 }
 
-/// Ô mà lỗi nằm trong đó.
+/// The field the error belongs to.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub(super) enum CookieField {
@@ -64,7 +64,7 @@ pub(super) enum CookieField {
     Domain,
     Path,
     Expires,
-    /// Ô dán cả đoạn.
+    /// The paste field.
     Text,
 }
 
@@ -84,7 +84,7 @@ impl CookieProblem {
 }
 
 impl CookieDraft {
-    /// Bản đã bỏ khoảng trắng thừa, đưa tên miền về dạng kho cookie dùng, hoặc chỗ sai đầu tiên.
+    /// Trimmed, with the domain in the jar's form, or the first fault.
     pub fn checked(self, nameless: bool) -> Result<Self, CookieProblem> {
         let wrong = |field, message: &str| Err(CookieProblem::new(field, message));
         let trim = |text: &str| text.trim_matches([' ', '\t']).to_owned();
@@ -122,7 +122,7 @@ impl CookieDraft {
         Ok(cookie)
     }
 
-    /// Ghi vào kho như thể server vừa đặt nó lúc `now` (giây từ 1970).
+    /// Writes to the jar as if the server set it at `now` (Unix seconds).
     pub fn put_in(&self, jar: &Jar, now: i64) -> Result<(), CookieProblem> {
         let age = self
             .expires
@@ -139,11 +139,11 @@ impl CookieDraft {
     }
 
     pub fn take_from(&self, jar: &Jar) {
-        // Mốc 0 để kho không nhân tiện dọn luôn các cookie hết hạn khác đang hiện trên màn hình.
+        // Time 0 so the jar does not also clean other expired cookies shown on screen.
         let _ = jar.set_at(&self.url(), &self.set_cookie(Some(0)), 0);
     }
 
-    /// Địa chỉ đại diện, đủ để kho cookie biết ai đang đặt.
+    /// A stand-in address, enough for the jar to know who is setting.
     pub fn url(&self) -> WireUrl {
         WireUrl {
             scheme: "https".into(),
@@ -157,7 +157,7 @@ impl CookieDraft {
         }
     }
 
-    /// Nội dung header `Set-Cookie` tạo ra đúng cookie này.
+    /// The `Set-Cookie` value that produces exactly this cookie.
     fn set_cookie(&self, age: Option<i64>) -> String {
         let mut text = format!("{}={}; Path={}", self.name, self.value, self.path);
         if !self.host_only {

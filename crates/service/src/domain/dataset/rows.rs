@@ -1,4 +1,4 @@
-//! View của dataset làm dữ liệu cho một lần chạy collection.
+//! A dataset view as the data of a collection run.
 
 use std::{path::Path, sync::Arc};
 
@@ -11,7 +11,7 @@ use ts_rs::TS;
 
 use crate::{ApiError, ErrorCode, ctx::Ctx, route::Route};
 
-/// Số dòng cho xem trước ở màn hình cấu hình.
+/// Preview rows on the setup screen.
 const SHOWN: u32 = 5;
 
 pub(super) fn routes() -> Vec<Route> {
@@ -22,7 +22,7 @@ pub(super) fn routes() -> Vec<Route> {
 #[ts(optional_fields)]
 struct PreviewRunRows {
     from: RunRows,
-    /// Bản đang sửa của dataset. Thiếu thì đọc file.
+    /// The unsaved version of the dataset. Without it the file is read.
     doc: Option<DatasetDoc>,
     environment: Option<String>,
 }
@@ -34,8 +34,8 @@ struct RunRowsPreview {
     total: u32,
 }
 
-/// Đúng những dòng một lần chạy sẽ nhận, kể cả câu báo khi view không cho dòng nào. Bí mật bị che, như
-/// ở kết quả của lần chạy.
+/// Exactly the rows a run would get, including the message when the view gives none. Secrets are
+/// masked, as in run results.
 async fn preview(ctx: Ctx, params: PreviewRunRows) -> Result<RunRowsPreview, ApiError> {
     let mut secrets = Redactor::new();
     secrets.learn(&ctx.sql_variables(params.environment.clone()).await?);
@@ -58,7 +58,7 @@ async fn preview(ctx: Ctx, params: PreviewRunRows) -> Result<RunRowsPreview, Api
     })
 }
 
-/// Chạy view một lần trước khi bắt đầu, để biết ngay có bao nhiêu dòng.
+/// Runs the view once before starting, to know the row count right away.
 pub(crate) async fn run_rows(
     ctx: &Ctx,
     from: &RunRows,

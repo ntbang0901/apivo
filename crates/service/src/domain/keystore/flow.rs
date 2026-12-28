@@ -1,4 +1,4 @@
-//! Những lần đăng nhập phải chờ: người dùng làm trên trình duyệt, hoặc xác nhận một mã.
+//! Sign-ins that must wait: the user acts in the browser or confirms a code.
 
 use std::{
     collections::HashMap,
@@ -24,10 +24,10 @@ use crate::{
     space::lock,
 };
 
-/// Người dùng đóng tab trình duyệt thì không ai báo cho app biết, nên phải tự thôi chờ.
+/// Nobody tells the app when the user closes the browser tab, so give up on its own.
 const PATIENCE: Duration = Duration::from_secs(5 * 60);
 
-/// Những lần đăng nhập đang chờ trình duyệt hay mã thiết bị, mỗi kết nối một lần.
+/// Sign-ins waiting on a browser or device code, one per connection.
 #[derive(Default)]
 pub(crate) struct SignInFlows(Mutex<HashMap<String, Arc<Notify>>>);
 
@@ -55,7 +55,7 @@ impl SignInFlows {
         }
     }
 
-    /// Chỉ bỏ đúng lần này, không đụng lần sau đã thay chỗ.
+    /// Removes only this one, not a later one that took its place.
     fn end(&self, store: &str, own: &Arc<Notify>) {
         let mut flows = lock(&self.0);
         if flows.get(store).is_some_and(|stop| Arc::ptr_eq(stop, own)) {
@@ -85,7 +85,7 @@ impl Attempt {
         };
         let (door, browser): (Door, Browser) = match opened.await {
             Ok(opened) => opened,
-            // Không còn ai chờ, đừng để kho hiện "Đang đăng nhập" mãi.
+            // Nobody is waiting, so do not leave the store showing "signing in" forever.
             Err(error) => {
                 self.ctx.app.keystores().flows.end(&self.store.id, &stop);
                 self.ctx.app.vault_changed();
@@ -143,7 +143,7 @@ impl Attempt {
         Ok(view)
     }
 
-    /// Trang đăng nhập phải mở.
+    /// The sign-in page to open.
     async fn page(&self, redirect_uri: String) -> Result<Browser, ApiError> {
         let begun = self
             .keeper

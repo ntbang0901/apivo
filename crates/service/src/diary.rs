@@ -1,4 +1,4 @@
-//! Nhật ký của app: những lần app hỏng, để người dùng tự xem hoặc gửi kèm khi báo lỗi.
+//! The app log: failures of the app, for users to read or attach to a bug report.
 
 mod scrub;
 mod share;
@@ -15,9 +15,9 @@ use std::{
 
 pub(crate) use scrub::{frames, scrub};
 
-/// File đầy tới đây thì cất đi và mở file mới.
+/// A file this large is put aside and a new one started.
 const LIMIT: u64 = 1024 * 1024;
-/// Số file cũ được giữ lại.
+/// Old files kept.
 const KEPT: usize = 2;
 
 #[derive(Clone, Debug)]
@@ -34,22 +34,22 @@ impl Diary {
         }
     }
 
-    /// File đang ghi.
+    /// The file being written.
     pub fn file(&self) -> PathBuf {
         self.aged(0)
     }
 
-    /// Ghi thêm một việc. Không ghi được thì thôi: nhật ký hỏng không được kéo theo việc nào khác.
+    /// Records one entry. A failed write is ignored: a broken log must not break anything else.
     pub fn note(&self, what: &str) {
         let _ = self.write(what);
     }
 
-    /// Những dòng cuối, đã bỏ mọi thứ chỉ của riêng máy này.
+    /// The last lines, with everything specific to this machine removed.
     pub(crate) fn to_share(&self) -> String {
         share::tail(&fs::read_to_string(self.file()).unwrap_or_default())
     }
 
-    /// Từ đây về sau, chương trình này panic ở đâu cũng để lại dấu.
+    /// From now on a panic anywhere in this program leaves a trace.
     pub fn watch_panics(&self) {
         let diary = self.clone();
         let before = panic::take_hook();
@@ -66,7 +66,7 @@ impl Diary {
         let file = self.file();
         if fs::metadata(&file).is_ok_and(|file| file.len() >= self.limit) {
             for age in (0..KEPT).rev() {
-                // Lần đầu thì chưa có đủ các file cũ.
+                // The first time there are not yet enough old files.
                 let _ = fs::rename(self.aged(age), self.aged(age + 1));
             }
         }

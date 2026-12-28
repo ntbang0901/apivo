@@ -1,4 +1,4 @@
-//! Nhận lời gọi từ mock, ghi vào lịch sử và báo cho cửa sổ theo từng đợt.
+//! Receives calls from the mock, logs them and tells the window in batches.
 
 use std::{
     sync::{
@@ -15,14 +15,14 @@ use tokio::{sync::mpsc, task::JoinHandle};
 
 use crate::{AppEvent, app::WeakApp};
 
-/// Lời gọi chờ ghi. Đầy thì bỏ phần chi tiết chứ không bắt người gọi đợi.
+/// Calls waiting to be written. When full, details are dropped rather than making the caller wait.
 const QUEUE: usize = 1024;
-/// Gom lời gọi trong chừng này rồi mới ghi và báo.
+/// Calls within this window are batched before writing and reporting.
 const BATCH: Duration = Duration::from_millis(100);
-/// Nhiều hơn chừng này trong một đợt thì chỉ báo số đếm, cửa sổ tự đọc lại.
+/// More than this in one batch only reports the count; the window rereads.
 const SHOWN: usize = 200;
 
-/// Bộ che, được thay khi biến của workspace đổi.
+/// The masker, replaced when workspace variables change.
 pub(super) struct Hidden(pub RwLock<Redactor>);
 
 impl Hidden {
@@ -72,13 +72,13 @@ impl Watcher for Recorder {
     }
 }
 
-/// Đợi nhật ký của một mock vừa tắt được ghi hết, để đọc ngay là thấy đủ.
+/// Waits for a just stopped mock's log to be written, so an immediate read is complete.
 pub(crate) async fn settled(written: JoinHandle<()>) {
-    // Kết nối đang treo có thể giữ mock lâu hơn, khi đó phần còn lại ghi sau.
+    // A hanging connection may keep the mock longer; the rest is written later.
     let _ = tokio::time::timeout(Duration::from_secs(2), written).await;
 }
 
-/// Bắt đầu ghi cho một lần chạy. Ghi xong phần còn lại khi mock bỏ `Recorder`.
+/// Starts logging a run. Writes the rest when the mock drops the `Recorder`.
 pub(super) fn start(
     app: WeakApp,
     workspace: String,

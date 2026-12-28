@@ -1,4 +1,4 @@
-//! Danh sách method và kiểu của một request gRPC, từ file hay bằng cách hỏi server.
+//! Methods and types of a gRPC request, from files or by asking the server.
 
 use std::sync::Arc;
 
@@ -20,11 +20,11 @@ use crate::{
 #[ts(optional_fields, rename = "GrpcDefinitionParams")]
 pub(super) struct Params {
     request: GrpcCompose,
-    /// Bỏ bản đã giữ, đọc hoặc hỏi lại.
+    /// Drops the stored one and reads or asks again.
     refresh: Option<bool>,
-    /// Chưa giữ bản nào thì hỏi server.
+    /// Asks the server when nothing is stored.
     ask: Option<bool>,
-    /// App tự hỏi lúc rời ô địa chỉ, không phải người dùng bấm.
+    /// The app asks on leaving the address field; the user did not click.
     auto: Option<bool>,
 }
 
@@ -42,7 +42,7 @@ pub(super) enum SourceKind {
 #[ts(rename = "GrpcAddress")]
 pub(super) struct AddressView {
     reading: Option<Reading>,
-    /// Scheme đến từ biến này nên nút khóa không đổi được.
+    /// The scheme comes from this variable, so the lock button cannot change it.
     variable: Option<String>,
     missing: Vec<String>,
     error: Option<String>,
@@ -54,16 +54,16 @@ pub(super) struct AddressView {
 pub(super) struct View {
     address: AddressView,
     source: SourceKind,
-    /// Collection hay folder đặt định nghĩa.
+    /// The collection or folder setting the definition.
     from: Option<String>,
-    /// `None` khi chưa có định nghĩa.
+    /// `None` without a definition.
     key: Option<String>,
     services: Vec<Service>,
     problems: Vec<Problem>,
     files: Vec<String>,
     #[ts(type = "number")]
     fetched_at: Option<i64>,
-    /// Vì sao chưa có danh sách method.
+    /// Why there is no method list yet.
     error: Option<String>,
     hint: Option<Hint>,
 }
@@ -75,7 +75,7 @@ impl View {
     }
 }
 
-/// Tên biến đứng đầu địa chỉ khi chính nó mang scheme.
+/// Name of the variable starting the address when it carries the scheme.
 fn scheme_variable(raw: &str, filled: &str) -> Option<String> {
     let raw = raw.trim();
     if raw.contains("://") || !filled.contains("://") {
@@ -136,7 +136,7 @@ pub(super) async fn definition(ctx: Ctx, params: Params) -> Result<View, ApiErro
                 _ => None,
             };
             view.error = Some(reason);
-            // Hỏi lại không được thì danh sách đang có vẫn dùng tiếp được.
+            // When asking again fails, the current list is still usable.
             if refresh {
                 show_kept(&ctx, &space, &origin, &mut view)?;
             }
@@ -145,7 +145,7 @@ pub(super) async fn definition(ctx: Ctx, params: Params) -> Result<View, ApiErro
     Ok(view)
 }
 
-/// Đưa bản đã giữ của server vào `view`. `false` khi chưa giữ hoặc bản giữ không đọc được.
+/// Puts the stored server definition into `view`. `false` when none is stored or it cannot be read.
 fn show_kept(ctx: &Ctx, space: &str, origin: &str, view: &mut View) -> Result<bool, ApiError> {
     let Some(kept) = ctx.db().grpc_schema(space, origin)? else {
         return Ok(false);
@@ -164,7 +164,8 @@ fn show_kept(ctx: &Ctx, space: &str, origin: &str, view: &mut View) -> Result<bo
     }
 }
 
-/// Điền phần địa chỉ cho giao diện, trả về origin khi địa chỉ đã đủ để nối.
+/// Fills the address part for the UI and returns the origin once the address is complete enough to
+/// connect.
 async fn address(
     ctx: &Ctx,
     plan: &Plan,
@@ -209,7 +210,8 @@ async fn address(
     }
 }
 
-/// App chỉ tự hỏi khi người dùng để mục này bật và môi trường không được đánh dấu cẩn thận.
+/// The app asks on its own only when the user left this on and the environment is not marked as
+/// real.
 async fn may_ask(ctx: &Ctx, compose: &GrpcCompose) -> Result<bool, ApiError> {
     if !ctx.app.settings().grpc_reflection {
         return Ok(false);

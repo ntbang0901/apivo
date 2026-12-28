@@ -1,5 +1,5 @@
-//! Folder và collection đổi chỗ, mới thêm hay bị xóa thì không đứng riêng được với thứ bên trong.
-//! Tách ra là có file nằm trong thư mục không còn file mô tả.
+//! A folder or collection that moved, was added or deleted cannot be split from its contents.
+//! Splitting leaves files in a directory without a description file.
 
 use std::path::Path;
 
@@ -16,8 +16,8 @@ fn inside(path: &str, group: &str) -> bool {
     is_under(path, dir_of(group)) && path != group
 }
 
-/// `rest` phải đi cùng `chosen` khi commit: chỗ chứa mới của chúng, và thứ nằm trong những nhóm đã
-/// đổi chỗ hay bị xóa.
+/// `rest` must be committed with `chosen`: their new containers, and what is inside moved or
+/// deleted groups.
 pub(super) fn join(chosen: &mut Vec<Item>, mut rest: Vec<Item>) {
     loop {
         let (joining, staying): (Vec<Item>, Vec<Item>) =
@@ -36,13 +36,13 @@ fn needed(chosen: &[Item], other: &Item) -> bool {
         .any(|item| holds(other, item) || carries(item, other) || shares_file(item, other))
 }
 
-/// Tên file cũ của mục này đã thành file của mục kia, nên commit riêng thì chỉ được nửa vời.
+/// This item's old file name is now the other's file, so committing one alone is half done.
 fn shares_file(item: &Item, other: &Item) -> bool {
     let paths = &other.change.paths;
     item.change.paths.iter().any(|path| paths.contains(path))
 }
 
-/// `group` là chỗ chứa mới của `item`, chưa có trong commit cuối.
+/// `group` is the new container of `item`, not yet in the last commit.
 pub(super) fn holds(group: &Item, item: &Item) -> bool {
     let is_new = matches!(
         group.change.action,
@@ -56,7 +56,7 @@ pub(super) fn holds(group: &Item, item: &Item) -> bool {
     }
 }
 
-/// `item` nằm trong `group` và đổi chỗ hay bị xóa cùng nó.
+/// `item` is inside `group` and moved or was deleted with it.
 fn carries(group: &Item, item: &Item) -> bool {
     let is_gone = matches!(
         group.change.action,
@@ -74,7 +74,7 @@ fn carries(group: &Item, item: &Item) -> bool {
     }
 }
 
-/// Một file không bị bỏ thay đổi, chỉ đổi chỗ theo nhóm chứa nó.
+/// A file whose change is not discarded, only moved with its group.
 pub(super) struct Drag {
     pub from: String,
     pub to: String,
@@ -89,14 +89,14 @@ fn is_under(path: &str, dir: &str) -> bool {
         .is_some_and(|rest| rest.starts_with('/'))
 }
 
-/// Trước khi bỏ thay đổi: những file phải đi cùng vì nhóm chứa chúng về lại chỗ cũ. Từ chối khi việc
-/// bỏ sẽ để lại file trong thư mục không còn file mô tả, hay phải đè lên file của mục khác.
+/// Before discarding: files that must go along because their groups move back. Refuses when
+/// discarding would leave files without a description file, or overwrite another item's file.
 pub(super) fn dragged(
     root: &Path,
     chosen: &[Item],
     mut rest: Vec<Item>,
 ) -> Result<Vec<Drag>, ApiError> {
-    // Thư mục đang đứng và thư mục sẽ về, của mọi nhóm đổi chỗ.
+    // Current and destination directory of every moved group.
     let mut homes_back: Vec<(String, String)> = chosen
         .iter()
         .filter(|item| is_group(item) && item.change.action == ChangeAction::Moved)
@@ -105,7 +105,7 @@ pub(super) fn dragged(
             Some((dir_of(&new.path).to_owned(), dir_of(&old.path).to_owned()))
         })
         .collect();
-    // Nhóm ngoài đứng trước nhóm trong, file mô tả đứng trước file khác.
+    // Outer groups before inner ones, description files before others.
     rest.sort_by_key(|item| {
         let path = item.new.as_ref().map_or("", |new| &new.path);
         (homes(path).len(), !is_group(item))

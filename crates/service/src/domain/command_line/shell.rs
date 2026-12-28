@@ -1,4 +1,4 @@
-//! Terminal của người dùng tìm lệnh ở đâu.
+//! Where the user's terminal looks for commands.
 
 use std::{
     env,
@@ -14,18 +14,18 @@ use portable_pty::{CommandBuilder, PtySize, native_pty_system};
 
 use crate::domain::terminal::Shell;
 
-/// File cấu hình của shell có thể dừng lại đợi người dùng, ví dụ hỏi có muốn cập nhật không.
+/// Shell config files may stop to wait for the user, for example to ask about updates.
 const PATIENCE: Duration = Duration::from_secs(5);
 const MARK: &str = "<s1post>";
 
-/// App mở từ Finder không có `PATH` mà terminal có, nên phải hỏi chính shell.
+/// An app opened from Finder lacks the terminal's `PATH`, so ask the shell itself.
 pub(crate) fn search_path(shell: &Shell) -> Vec<PathBuf> {
     let asked = program(shell).and_then(|shell| ask(&shell, PATIENCE));
     let path = asked.or_else(|| env::var_os("PATH")).unwrap_or_default();
     env::split_paths(&path).collect()
 }
 
-/// Tên shell, ví dụ `zsh`.
+/// Shell name, such as `zsh`.
 pub(super) fn name(shell: &Shell) -> String {
     let program = program(shell).unwrap_or_else(login);
     let name = program.file_name().unwrap_or_default();
@@ -44,8 +44,8 @@ fn login() -> PathBuf {
     CommandBuilder::new_default_prog().get_shell().into()
 }
 
-/// Shell chạy trong một terminal của riêng nó. Không có thì shell tương tác giành luôn terminal đã mở
-/// app.
+/// The shell runs in a terminal of its own. Otherwise an interactive shell takes over the terminal
+/// that started the app.
 fn ask(shell: &Path, patience: Duration) -> Option<OsString> {
     let pty = native_pty_system().openpty(PtySize::default()).ok()?;
     let mut command = CommandBuilder::new(shell);
@@ -57,7 +57,7 @@ fn ask(shell: &Path, patience: Duration) -> Option<OsString> {
     let (sender, answer) = mpsc::channel();
     thread::spawn(move || {
         let _ = sender.send(marked(&mut printed));
-        // Trên macOS, shell chỉ tắt hẳn sau khi mọi chữ nó in ra đã được đọc.
+        // On macOS the shell only exits after all its output has been read.
         let _ = io::copy(&mut printed, &mut io::sink());
     });
     let path = answer.recv_timeout(patience).ok().flatten();
@@ -66,7 +66,7 @@ fn ask(shell: &Path, patience: Duration) -> Option<OsString> {
     path
 }
 
-/// Dòng nằm ngay sau dấu mốc, vì file cấu hình có thể in thêm nhiều thứ khác ở trước.
+/// The line right after the marker, since config files may print more before it.
 fn marked(printed: impl BufRead) -> Option<OsString> {
     let lines = printed.split(b'\n').map_while(Result::ok);
     let lines = lines.map(|line| String::from_utf8_lossy(&line).trim_end().to_owned());
@@ -74,7 +74,7 @@ fn marked(printed: impl BufRead) -> Option<OsString> {
     path.contains('/').then(|| path.into())
 }
 
-/// Lệnh chạy một lần để shell này tìm lệnh cả trong `dir`.
+/// The command to run once so this shell also searches `dir`.
 pub(super) fn fix(shell: &str, dir: &Path) -> String {
     let home = env::home_dir().filter(|home| home.is_absolute());
     let inside = home.and_then(|home| Some(Path::new("$HOME").join(dir.strip_prefix(home).ok()?)));
@@ -83,13 +83,13 @@ pub(super) fn fix(shell: &str, dir: &Path) -> String {
     let file = match shell {
         "fish" => return format!("fish_add_path \"{dir}\""),
         "zsh" => "~/.zshrc",
-        // Terminal trên macOS mở shell đăng nhập, và bash khi đó không đọc .bashrc.
+        // macOS terminals open login shells, and bash then does not read .bashrc.
         "bash" if cfg!(target_os = "macos") => "~/.bash_profile",
         "bash" => "~/.bashrc",
         _ => "~/.profile",
     };
     let line = format!("export PATH=\"{dir}:$PATH\"").replace('\'', r"'\''");
-    // File của người dùng có thể không kết thúc bằng dấu xuống dòng.
+    // The user's file may not end with a newline.
     format!("printf '\\n%s\\n' '{line}' >> {file}")
 }
 
@@ -120,7 +120,7 @@ mod tests {
         );
     }
 
-    /// Shell giả chạy `script`. Hỏi xong trong vài giây, nếu không thì coi như treo.
+    /// A fake shell running `script`. It answers within seconds or counts as hung.
     #[cfg(unix)]
     fn answer_of(script: &str) -> Option<OsString> {
         use std::{fs, os::unix::fs::PermissionsExt};

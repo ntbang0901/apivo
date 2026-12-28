@@ -17,19 +17,19 @@ use crate::{
 };
 
 const LIMIT: Duration = Duration::from_secs(8);
-/// Hai bản dài hơn chừng này thì khung so trên màn hình không còn mượt.
+/// Beyond this length the on-screen comparison stops being smooth.
 const MOST_SHOWN: usize = 2 * 1024 * 1024;
 
-/// Một trong hai bên đem đi so.
+/// One side of a comparison.
 #[derive(Deserialize, TS)]
 #[serde(tag = "type", rename_all = "camelCase")]
 enum CompareSide {
-    /// Response còn trong bộ nhớ.
+    /// A response still in memory.
     Report {
         id: String,
         response: Box<ResponseView>,
     },
-    /// Một lần gửi trong lịch sử.
+    /// A send in history.
     History {
         id: i64,
     },
@@ -44,7 +44,7 @@ pub(super) struct CompareAnswers {
     left: CompareSide,
     right: CompareSide,
     rules: Option<CompareRules>,
-    /// Trả về cả hai bản chữ để đặt cạnh nhau.
+    /// Returns both texts to show side by side.
     texts: Option<bool>,
 }
 
@@ -68,18 +68,18 @@ impl From<ChangeKind> for DifferenceKind {
     }
 }
 
-/// Một chỗ khác nhau trong body.
+/// One difference in the body.
 #[derive(Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 struct BodyDifference {
     kind: DifferenceKind,
-    /// JSONPath. Trống khi so theo dòng.
+    /// JSONPath. Empty when comparing by line.
     path: String,
-    /// Cùng chỗ đó ở mọi phần tử của mảng.
+    /// The same place in every array element.
     pattern: String,
     left: Option<String>,
     right: Option<String>,
-    /// Dòng trong hai bản chữ, tính từ 1.
+    /// Line in the two texts, from 1.
     left_line: Option<usize>,
     right_line: Option<usize>,
 }
@@ -91,9 +91,9 @@ struct HeaderDifference {
     kind: DifferenceKind,
     left: Option<String>,
     right: Option<String>,
-    /// Khác nhưng không tính, vì đổi theo từng lần gửi hoặc người dùng đã bỏ qua.
+    /// Different but not counted, because it changes per send or the user ignored it.
     ignored: bool,
-    /// Giao diện che giá trị tới khi người dùng bấm xem.
+    /// The UI masks values until the user reveals them.
     secret: bool,
 }
 
@@ -101,13 +101,13 @@ struct HeaderDifference {
 #[serde(rename_all = "camelCase")]
 enum ComparedForm {
     Json,
-    /// Từng dòng chữ.
+    /// Line by line.
     Text,
-    /// Dữ liệu nhị phân, chỉ biết giống hay khác.
+    /// Binary data: only same or different.
     Bytes,
-    /// Một bên không còn giữ body.
+    /// One side no longer has its body.
     Missing,
-    /// Ví dụ chỉ giữ một phần body.
+    /// The example only kept part of the body.
     Cut,
 }
 
@@ -116,34 +116,34 @@ enum ComparedForm {
 struct ComparedTexts {
     left: String,
     right: String,
-    /// Những đoạn dòng không so, tính cả hai đầu.
+    /// Line ranges not compared, ends included.
     left_skipped: Vec<(usize, usize)>,
     right_skipped: Vec<(usize, usize)>,
-    /// Khóa hay phần tử của bản phải đã xếp lại theo bản trái.
+    /// Keys or elements of the right side were reordered to match the left.
     rearranged: bool,
 }
 
 #[derive(Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct ComparedAnswers {
-    /// Tổng số chỗ khác nhau, trừ những chỗ bỏ qua.
+    /// Total differences, ignored ones excluded.
     count: usize,
-    /// `[trái, phải]` khi hai mã trạng thái khác nhau.
+    /// `[left, right]` when the status codes differ.
     status: Option<(u16, u16)>,
     headers: Vec<HeaderDifference>,
     form: ComparedForm,
-    /// Số chỗ khác trong body. `changes` chỉ giữ một phần khi có quá nhiều.
+    /// Differences in the body. `changes` holds only some when there are too many.
     body_count: usize,
     changes: Vec<BodyDifference>,
-    /// `null` khi không xin, không phải chữ, hoặc quá dài để hiện.
+    /// `null` when not requested, not text, or too long to show.
     texts: Option<ComparedTexts>,
-    /// Số byte của hai body.
+    /// Bytes of the two bodies.
     sizes: (usize, usize),
-    /// Có chỗ bị che nên không biết có khác hay không.
+    /// Something is masked, so whether it differs is unknown.
     masked: bool,
-    /// Những dòng bỏ qua mà không hiểu được.
+    /// Ignore lines that could not be understood.
     unread: Vec<String>,
-    /// Vì sao phải so theo dòng dù cả hai là JSON.
+    /// Why lines are compared although both are JSON.
     problem: Option<String>,
 }
 
@@ -242,7 +242,7 @@ fn compared(left: &Side, right: &Side, rules: CompareRules, wants_texts: bool) -
         hidden: MASK.into(),
     };
     let (mut own, mut other) = (left.answer(), right.answer());
-    // Ví dụ viết tay chưa ghi mã trạng thái hay header thì không có gì để so ở đó.
+    // A hand-written example without status or headers has nothing to compare there.
     if own.status == 0 || other.status == 0 {
         own.status = other.status;
     }

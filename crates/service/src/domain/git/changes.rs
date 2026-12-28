@@ -1,4 +1,4 @@
-//! Những file đang khác commit cuối, gom thành từng phần tử của workspace.
+//! Files differing from the last commit, grouped by workspace item.
 
 use std::{
     collections::{BTreeMap, HashMap, HashSet},
@@ -32,41 +32,41 @@ pub(crate) enum ChangeAction {
     Added,
     Changed,
     Removed,
-    /// Đổi tên hoặc chuyển chỗ, có thể kèm sửa nội dung.
+    /// Renamed or moved, possibly edited too.
     Moved,
     Conflict,
 }
 
-/// Một thứ đã đổi: phần tử của workspace, hoặc một file khác trong thư mục của nó.
+/// A change: a workspace item, or another file in its directory.
 #[derive(Clone, Debug, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct FileChange {
-    /// ID của phần tử, hoặc đường dẫn với file không phải phần tử.
+    /// Item ID, or the path for a file that is not an item.
     pub key: String,
     pub item: Option<String>,
     pub kind: Option<Kind>,
     pub name: String,
     pub method: Option<String>,
-    /// Tên collection và folder chứa nó.
+    /// Names of the containing collection and folders.
     pub trail: Vec<String>,
     pub action: ChangeAction,
-    /// File do app ghi ra, được chọn sẵn để commit.
+    /// A file the app wrote, preselected for commit.
     pub own: bool,
-    /// Tính từ thư mục workspace. Nhiều hơn một khi đổi tên hay chuyển chỗ.
+    /// Relative to the workspace directory. More than one when renamed or moved.
     pub paths: Vec<String>,
     pub parts: Vec<PartChange>,
-    /// Một trong hai bản hỏng nên không so theo nghĩa được.
+    /// One version is broken, so no semantic comparison.
     pub broken: bool,
-    /// Bản đang có hỏng, commit nó là đưa file hỏng cho cả nhóm.
+    /// The current version is broken; committing it hands a broken file to the team.
     pub unreadable: bool,
 }
 
-/// Một bản của phần tử: ở commit cuối, hoặc đang trên đĩa.
+/// One version of an item: at the last commit, or on disk.
 pub(super) struct Version {
     pub path: String,
-    /// `None` khi file không đọc được.
+    /// `None` when the file cannot be read.
     pub parsed: Option<Parsed>,
-    /// Chữ nguyên văn của file dataset, vì người dùng hay viết chú thích trong đó.
+    /// Raw text of a dataset file, since users often comment in it.
     pub written: Option<String>,
 }
 
@@ -76,14 +76,14 @@ pub(super) struct Item {
     pub new: Option<Version>,
 }
 
-/// File tạm của app, không phải thứ người dùng muốn thấy.
+/// The app's temporary files, not something the user wants to see.
 fn is_scratch(path: &str) -> bool {
     path.rsplit('/')
         .next()
         .is_some_and(|name| name.starts_with(".s1post-") && name != IGNORE_FILE)
 }
 
-/// Có ở commit cuối, dưới tên này.
+/// Present in the last commit under this name.
 fn old_path(file: &FileStatus) -> Option<&str> {
     match (file.index, file.tree) {
         ('A' | '?', _) => None,
@@ -125,7 +125,7 @@ pub(super) fn collect(ctx: &Ctx, repo: &Repo, status: &Status) -> Result<Vec<Ite
             let mut paths = vec![path.to_owned()];
             paths.extend(old.filter(|old| *old != path).map(str::to_owned));
             let mut item = plain(path, action, paths);
-            // Commit đầu tiên nên mang theo luôn danh sách file bỏ qua, để không ai lỡ commit khóa.
+            // The first commit takes the ignore list along, so nobody commits keys by accident.
             item.change.own |= status.head.is_none() && path == ".gitignore";
             items.push(item);
             continue;
@@ -183,7 +183,7 @@ pub(super) fn read(path: &str, bytes: &[u8]) -> Version {
     }
 }
 
-/// Cách đặt ID trùng với lúc đọc workspace, để file không ghi ID vẫn ghép được với chính nó.
+/// IDs assigned as when reading the workspace, so a file without an ID still matches itself.
 pub(super) fn key_of(version: &Version) -> String {
     if version.path == "globals.yaml" {
         return s1post_store::GLOBALS.to_owned();
@@ -214,7 +214,8 @@ fn plain(path: &str, action: ChangeAction, paths: Vec<String>) -> Item {
     }
 }
 
-/// Mục đang xung đột. File còn dấu của Git nên tên lấy từ bản của mình, mình đã xóa thì bản bên kia.
+/// A conflicted entry. The file has Git's markers, so the name comes from our side, or theirs when
+/// we deleted it.
 fn conflicted(ctx: &Ctx, repo: &Repo, path: &str) -> Result<Item, ApiError> {
     let mut item = plain(path, ChangeAction::Conflict, vec![path.to_owned()]);
     let sides = [2, 3].map(|stage| format!(":{stage}:{}{path}", repo.prefix));
@@ -235,8 +236,8 @@ fn conflicted(ctx: &Ctx, repo: &Repo, path: &str) -> Result<Item, ApiError> {
     Ok(item)
 }
 
-/// File hỏng thì không đọc được ID, nên ghép với bản kia theo đường dẫn. Không thì nó hiện thành một
-/// thứ bị xóa và một thứ mới thêm.
+/// A broken file has no readable ID, so match the other version by path. Otherwise it shows as one
+/// item deleted and another added.
 fn match_broken(sides: &mut Sides) {
     let Sides { old, new } = sides;
     adopt(new, old);
@@ -287,7 +288,7 @@ fn pair(ctx: &Ctx, repo: &Repo, mut sides: Sides, items: &mut Vec<Item>) -> Resu
         };
         let readable = new.iter().chain(&old).find_map(|one| one.parsed.as_ref());
         let doc = readable.map(|parsed| &parsed.doc);
-        // File hỏng thì chỉ còn chỗ đặt nó nói lên loại.
+        // For a broken file only its location tells the type.
         let kind = doc.map(Doc::kind).or_else(|| kind_of(&shown.path));
         let name = match doc.map(Doc::name).filter(|name| !name.is_empty()) {
             Some(name) => name.to_owned(),
@@ -342,11 +343,11 @@ fn parts(old: Option<&Version>, new: Option<&Version>) -> Vec<PartChange> {
     parts
 }
 
-/// Thư mục của các collection và folder chứa một file, ngoài cùng đứng đầu.
+/// Directories of the collections and folders holding a file, outermost first.
 pub(crate) fn homes(path: &str) -> Vec<String> {
     let mut parts: Vec<&str> = path.split('/').collect();
     let name = parts.pop().unwrap_or_default();
-    // File mô tả nằm trong chính thư mục của phần tử nó mô tả.
+    // A description file sits in the directory of the item it describes.
     if matches!(name, "collection.yaml" | "folder.yaml") {
         parts.pop();
     }
@@ -366,7 +367,8 @@ pub(crate) fn group_file(home: &str) -> String {
     format!("{home}/{file}")
 }
 
-/// Tên của mọi collection và folder chứa các file này: theo đĩa, đã mất thì theo commit cuối.
+/// Names of every collection and folder holding these files: from disk, or the last commit when
+/// gone.
 fn group_names<'a>(
     ctx: &Ctx,
     repo: &Repo,
@@ -406,7 +408,7 @@ fn trail(path: &str, names: &HashMap<String, String>) -> Vec<String> {
     homes(path).into_iter().map(name).collect()
 }
 
-/// Thay đổi ứng với `key` ngay lúc này.
+/// The change for `key` right now.
 pub(super) fn find(ctx: &Ctx, repo: &Repo, keys: &[String]) -> Result<Vec<Item>, ApiError> {
     let status = repo.git.status()?;
     let wanted: HashSet<&String> = keys.iter().collect();
@@ -423,7 +425,7 @@ pub(super) fn find(ctx: &Ctx, repo: &Repo, keys: &[String]) -> Result<Vec<Item>,
 #[derive(Deserialize, TS)]
 struct ShowChange {
     key: String,
-    /// Hiện cả giá trị bí mật gõ thẳng vào request.
+    /// Also shows secrets typed directly into the request.
     reveal: bool,
 }
 
@@ -437,7 +439,7 @@ struct ShownChange {
     hidden: bool,
 }
 
-/// File khác trong workspace chỉ đem so khi đủ nhỏ để đọc bằng mắt.
+/// Other workspace files are compared only when small enough to read.
 const READABLE: usize = 256 * 1024;
 
 fn text_of(bytes: &[u8]) -> Option<String> {
@@ -481,7 +483,7 @@ async fn show(ctx: Ctx, params: ShowChange) -> Result<ShownChange, ApiError> {
     .await
 }
 
-/// Chữ trong file, cho những thứ không so theo nghĩa được.
+/// File text, for things without semantic comparison.
 fn raw(repo: &Repo, item: &Item) -> Result<(String, String), ApiError> {
     let path = &item.change.paths[0];
     if item.change.paths.iter().any(|path| is_env(path)) {

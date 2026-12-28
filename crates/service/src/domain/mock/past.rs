@@ -1,4 +1,4 @@
-//! Nhật ký của một lần chạy.
+//! The log of one run.
 
 use percent_encoding::percent_decode_str;
 use s1post_local::{MockCallFilter, MockCallRow, MockRunRecord};
@@ -11,25 +11,25 @@ use ts_rs::TS;
 
 use crate::{ApiError, ctx::Ctx};
 
-/// Một lượt đọc nhiều nhất chừng này dòng.
+/// Most lines read at once.
 const PAGE: u32 = 200;
 
 #[derive(Default, Deserialize, TS)]
 #[serde(rename_all = "camelCase", default)]
 #[ts(optional_fields)]
 pub(super) struct CallFilter {
-    /// Một đoạn chữ trong đường dẫn.
+    /// A piece of the path.
     path: Option<String>,
     method: Option<String>,
-    /// `call` hoặc `system`.
+    /// `call` or `system`.
     kind: Option<String>,
-    /// Chữ số đầu của status, ví dụ 4 là mọi status 4xx, 0 là không trả lời.
+    /// First digit of the status, e.g. 4 for any 4xx, 0 for no answer.
     status: Option<u16>,
     #[ts(type = "number | null")]
     since: Option<i64>,
     #[ts(type = "number | null")]
     until: Option<i64>,
-    /// Tên một header của request, và đoạn chữ trong giá trị của nó.
+    /// A request header name and a piece of its value.
     header: Option<String>,
     header_value: Option<String>,
 }
@@ -41,7 +41,7 @@ pub(super) struct Calls {
     run: i64,
     #[serde(default)]
     filter: CallFilter,
-    /// Chỉ các lời gọi cũ hơn số này.
+    /// Only calls older than this number.
     #[ts(type = "number | null")]
     before: Option<u64>,
     limit: Option<u32>,
@@ -49,9 +49,9 @@ pub(super) struct Calls {
 
 #[derive(Serialize, TS)]
 pub(super) struct CallPage {
-    /// Mới nhất đứng trước, không kèm phần chi tiết.
+    /// Newest first, without details.
     rows: Vec<CallRecord>,
-    /// Còn dòng cũ hơn.
+    /// There are older lines.
     more: bool,
 }
 
@@ -74,7 +74,7 @@ fn has_header(call: &CallRecord, name: &str, value: &str) -> bool {
     })
 }
 
-/// Người tìm gõ `đơn hàng`, còn lời gọi mang `/%C4%91%C6%A1n%20h%C3%A0ng`.
+/// The searcher types `đơn hàng` while the call carries `/%C4%91%C6%A1n%20h%C3%A0ng`.
 fn has_path(path: &str, wanted: &str) -> bool {
     let decoded = percent_decode_str(path).decode_utf8_lossy();
     [path, &decoded]
@@ -82,7 +82,7 @@ fn has_path(path: &str, wanted: &str) -> bool {
         .any(|path| path.to_lowercase().contains(wanted))
 }
 
-/// Lần chạy phải thuộc workspace đang mở.
+/// The run must belong to the open workspace.
 fn owned(ctx: &Ctx, run: i64) -> Result<MockRunRecord, ApiError> {
     ctx.db()
         .mock_run(&ctx.space()?.id, run)?
@@ -143,7 +143,7 @@ pub(super) struct OneCall {
     run: i64,
     #[ts(type = "number")]
     seq: u64,
-    /// Người dùng vừa bấm xem giá trị đã che.
+    /// The user just asked to reveal masked values.
     open: Option<bool>,
 }
 
@@ -151,14 +151,14 @@ pub(super) struct OneCall {
 #[serde(rename_all = "camelCase")]
 pub(super) struct CallView {
     call: CallRecord,
-    /// Có giá trị bị che, và mock còn chạy nên vẫn xem được.
+    /// Values are masked and the mock still runs, so they can be viewed.
     hides: bool,
-    /// Lời gọi dựng lại thành request để gửi từ app. Header bị che đã được bỏ.
+    /// The call rebuilt as a request to send from the app. Masked headers are dropped.
     request: RequestDoc,
     mock: String,
 }
 
-/// Header do thư viện gọi tự thêm, gửi lại thì sai hoặc thừa.
+/// Headers the calling library adds, wrong or redundant when resent.
 const AUTOMATIC: [&str; 7] = [
     "host",
     "content-length",
@@ -199,7 +199,7 @@ pub(super) fn request_of(call: &CallRecord, port: u16) -> RequestDoc {
         .query
         .iter()
         .map(|param| Field {
-            // Giá trị đã che thì để trống chỗ cho mọi giá trị.
+            // Masked values become placeholders for any value.
             value: match &param.value {
                 Some(value) if value.contains(MASK) => Some(format!("{{{{{}}}}}", param.key)),
                 value => value.clone(),
@@ -231,7 +231,7 @@ pub(super) fn request_of(call: &CallRecord, port: u16) -> RequestDoc {
     }
 }
 
-/// Lời gọi cùng phần chi tiết.
+/// A call with its details.
 pub(super) fn found(
     ctx: &Ctx,
     run: i64,

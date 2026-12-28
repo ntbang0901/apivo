@@ -8,13 +8,14 @@ use tempfile::NamedTempFile;
 
 use crate::{ApiError, domain::workspace::real};
 
-/// `path` có nằm trong `folder` không, kể cả khi file chưa có hoặc đi qua symlink.
+/// Whether `path` is inside `folder`, also when the file does not exist yet or goes through a
+/// symlink.
 pub(super) fn is_inside(path: &Path, folder: &Path) -> bool {
     let there = path.ancestors().find(|one| one.exists());
     there.is_some_and(|one| real(one).starts_with(real(folder)))
 }
 
-/// Có file đang tồn tại mà chưa được đồng ý thay thì trả về tên của chúng và không ghi gì.
+/// If a file exists without consent to replace, returns their names and writes nothing.
 pub(super) fn save(
     targets: &[(PathBuf, Vec<u8>)],
     overwrite: bool,
@@ -31,7 +32,7 @@ pub(super) fn save(
             return Ok(clashes);
         }
     }
-    // Ghi hết vào file tạm rồi mới đổi tên, để hỏng giữa chừng không làm mất file cũ.
+    // Writes everything to temporary files, then renames, so a failure midway loses no old file.
     let mut drafts = vec![];
     for (path, bytes) in targets {
         let failed = |error: io::Error| {
@@ -65,7 +66,7 @@ pub(super) fn save(
     Ok(vec![])
 }
 
-/// File tạm chỉ chủ máy đọc được, còn file xuất thường là để đưa cho người khác.
+/// Temporary files are readable only by the owner, while exports are usually meant for others.
 fn share(file: &fs::File) -> io::Result<()> {
     #[cfg(unix)]
     {
