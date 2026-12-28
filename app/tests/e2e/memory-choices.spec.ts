@@ -1,0 +1,120 @@
+import type { Page } from '@playwright/test';
+import { blankCollection, blankField, blankRequest } from '../../src/state/blank';
+import { expect, test } from './app';
+
+/** Thu cửa sổ xuống đủ lâu để tab khuất bị gỡ, rồi mở lại. */
+async function rest(page: Page) {
+  const state = (value: string) =>
+    page.evaluate((next) => {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => next });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, value);
+  await state('hidden');
+  // Tìm theo thuộc tính, vì tìm theo vai trò thì bỏ qua tab khuất.
+  await expect
+    .poll(() => page.locator('[aria-label="Địa chỉ"]').count(), { timeout: 15_000 })
+    .toBe(4);
+  await state('visible');
+}
+
+const seen = (page: Page, role: 'tab' | 'radio' | 'button', name: string | RegExp) =>
+  page.getByRole(role, { name }).filter({ visible: true });
+const field = (page: Page, name: string) =>
+  page.getByRole('searchbox', { name }).filter({ visible: true });
+
+/** Mọi khung đang cuộn trong tab đang xem. */
+const scrolls = (page: Page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll('[role=tabpanel] *')]
+      .filter((one) => one.clientHeight > 0 && one.scrollTop > 0)
+      .map((one) => Math.round(one.scrollTop)),
+  );
+
+test('tab khuất bị gỡ lúc rảnh rồi mở lại thì chữ lọc, chỗ cuộn và mục đang xem còn nguyên', async ({
+  openApp,
+  server,
+  workspace,
+}) => {
+  test.setTimeout(60_000);
+  const shop = await workspace.add({ kind: 'collection', ...blankCollection('Cửa hàng') });
+  const add = (name: string, more: object = {}) =>
+    workspace.add(
+      { kind: 'request', ...blankRequest({ name, url: `${server.url}/books`, ...more }) },
+      { parent: shop },
+    );
+  const cases =
+    "for (let i = 0; i < 60; i++) pm.test('ca ' + i, () => pm.expect(i % 2).to.eql(0));";
+  await add('Có test', { scripts: { beforeRequest: '', afterResponse: cases } });
+  const params = Array.from({ length: 50 }, (_, at) => blankField({ name: `p${at}`, value: '1' }));
+  await add('Nhiều params', { params });
+  for (const name of ['Một', 'Hai', 'Ba', 'Bốn']) await add(name);
+  const page = await openApp();
+  await page.getByRole('treeitem', { name: 'Cửa hàng' }).click();
+  const open = (name: string) => page.getByRole('treeitem', { name }).dblclick();
+
+  await open('Có test');
+  await page.keyboard.press('Meta+Enter');
+  await seen(page, 'tab', /^Kết quả test/).click();
+  await seen(page, 'radio', /^Hỏng/).click();
+  await field(page, 'Tìm theo tên').fill('ca');
+  const failed = page.getByText('ca 21', { exact: true });
+  await failed.scrollIntoViewIfNeeded();
+  await expect.poll(() => scrolls(page)).toHaveLength(1);
+  const atTests = await scrolls(page);
+
+  await open('Nhiều params');
+  await seen(page, 'tab', /^Params/).click();
+  const last = page.getByRole('combobox', { name: 'Tên, dòng 41' }).filter({ visible: true });
+  await last.scrollIntoViewIfNeeded();
+  await expect.poll(() => scrolls(page)).toHaveLength(1);
+  const atParams = await scrolls(page);
+  await page.keyboard.press('Meta+Enter');
+  await page
+    .getByRole('tablist', { name: 'Các mục của response' })
+    .getByRole('tab', { name: /^Headers/ })
+    .filter({ visible: true })
+    .click();
+  await field(page, 'Tìm header').fill('request');
+
+  for (const name of ['Một', 'Hai', 'Ba', 'Bốn']) await open(name);
+  await rest(page);
+
+  await seen(page, 'tab', /Có test/).click();
+  await expect(seen(page, 'tab', /^Kết quả test/)).toHaveAttribute('aria-selected', 'true');
+  await expect(seen(page, 'radio', /^Hỏng/)).toHaveAttribute('aria-checked', 'true');
+  await expect(field(page, 'Tìm theo tên')).toHaveValue('ca');
+  await expect(failed).toBeInViewport();
+  expect(await scrolls(page)).toEqual(atTests);
+
+  await seen(page, 'tab', /Nhiều params/).click();
+  await expect(field(page, 'Tìm header')).toHaveValue('request');
+  await expect(last).toBeInViewport();
+  expect(await scrolls(page)).toEqual(atParams);
+});
+
+test('chọn mục ở một tab thì tab khác đang mở vẫn ở mục của nó', async ({ openApp, server }) => {
+  const page = await openApp();
+  const get = async (path: string) => {
+    await page.keyboard.press('Meta+t');
+    await expect(
+      page.getByRole('combobox', { name: 'Địa chỉ' }).filter({ visible: true }),
+    ).toBeFocused();
+    await page.keyboard.type(server.url + path);
+    await page.keyboard.press('Enter');
+    await expect(page.getByText('200 OK').filter({ visible: true })).toBeVisible();
+  };
+  const answer = (name: RegExp) =>
+    page
+      .getByRole('tablist', { name: 'Các mục của response' })
+      .getByRole('tab', { name })
+      .filter({ visible: true });
+  await get('/books?a');
+  await get('/books?b');
+  await answer(/^Mạng/).click();
+
+  const tabs = page.getByRole('tablist', { name: 'Các tab' }).getByRole('tab');
+  await tabs.nth(0).click();
+  await expect(answer(/^Body/)).toHaveAttribute('aria-selected', 'true');
+  await tabs.nth(1).click();
+  await expect(answer(/^Mạng/)).toHaveAttribute('aria-selected', 'true');
+});
