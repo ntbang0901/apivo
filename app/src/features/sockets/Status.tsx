@@ -20,7 +20,11 @@ export function Status({ id, live }: { id: string; live: Live }) {
         <span className={clsx(styles.dot, styles[view.state])} aria-hidden />
       )}
       {view.state === 'connecting' && !store && <span>{t('Đang nối…')}</span>}
-      {store && <span>{t('Đang lấy giá trị từ kho “{store}”…', { store })}</span>}
+      {store && (
+        <span className={styles.busy} title={store}>
+          {t('Đang lấy giá trị từ kho “{store}”…', { store })}
+        </span>
+      )}
       {view.state === 'open' && <Connected live={live} />}
       {view.state === 'waiting' && <Waiting id={id} live={live} />}
       {view.state === 'closed' && <Closed id={id} live={live} />}

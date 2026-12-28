@@ -101,7 +101,8 @@
 
 .elapsed {
   min-width: 40px;
-  color: var(--text-2);
+  /* Mixed from the text of the button, whose hover is too dark for a fixed grey. */
+  color: color-mix(in srgb, currentcolor 80%, transparent);
   font-variant-numeric: tabular-nums;
   text-align: right;
 }

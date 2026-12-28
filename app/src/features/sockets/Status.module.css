@@ -11,6 +11,18 @@
   font-size: var(--text-sm);
 }
 
+/* One short line beside its dot, which must not end up on a row of its own. */
+.status[data-state='connecting'] {
+  flex-wrap: nowrap;
+}
+
+.busy {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .dot {
   flex: none;
   width: 8px;
