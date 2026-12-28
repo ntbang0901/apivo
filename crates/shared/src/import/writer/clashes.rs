@@ -59,7 +59,7 @@ impl<D: Desk> Writer<'_, D> {
                 taken.extend(incoming_environment_names.iter().cloned());
                 let renames = new_names(&bundle.collections[at], known, &taken);
                 if !renames.is_empty() {
-                    apply(&mut bundle.to_mut().collections[at], &renames);
+                    rename_in_collection(&mut bundle.to_mut().collections[at], &renames);
                     all.extend(renames.iter().cloned());
                     for (old, new) in &renames {
                         self.done.notes.push(DoneNote {
@@ -116,7 +116,7 @@ fn incoming(variable: &VariableDoc) -> Option<String> {
     (!variable.secret || !text.is_empty()).then_some(text)
 }
 
-fn apply(tree: &mut Tree, renames: &[(String, String)]) {
+fn rename_in_collection(tree: &mut Tree, renames: &[(String, String)]) {
     // Script đặt biến môi trường cùng tên rồi đọc lại bằng `{{tên}}`, nên đổi cả chỗ đó.
     let scopes = Scopes {
         collection: true,

@@ -80,7 +80,7 @@ pub async fn gather(
                 // Người dùng đã chọn nhánh hay thư mục thì địa chỉ này là một repo, dù chữ không nói.
                 (None, Some(Address::File { .. })) if branch.is_some() || folder.is_some() => {
                     let repo = web::repo_at(text.trim())
-                        .ok_or_else(|| Error::invalid("địa chỉ này không phải một repo Git"))?;
+                        .ok_or_else(|| Error::invalid("this address is not a Git repository"))?;
                     let repo = chosen(repo, branch, folder);
                     found.push((index, from_repo(repo, stop).await?));
                 }
