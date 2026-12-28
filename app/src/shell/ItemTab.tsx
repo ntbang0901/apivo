@@ -1,3 +1,4 @@
+import clsx from 'clsx';
 import { FileWarning } from 'lucide-react';
 import { useEffect } from 'react';
 import { ItemContext } from '@/editor/place';
@@ -16,6 +17,7 @@ import { openConflict } from './conflict';
 import { ItemIcon, iconNode } from './ItemIcon';
 import styles from './ItemTab.module.css';
 import { NodeName } from './NodeName';
+import { PathText } from './PathText';
 import { editorFor, itemKindOf } from './registry';
 import { keepAsNew } from './saving';
 import { TailName } from './TailName';
@@ -142,11 +144,9 @@ function Broken({ id, problem }: { id: string; problem: string }) {
         </>
       }
     >
-      <span className="selectable">{known?.message ?? problem}</span>
+      <p className={clsx(styles.reason, 'selectable')}>{known?.message ?? problem}</p>
       {known?.line && (
-        <span className="mono selectable">
-          {known.path}:{known.line}
-        </span>
+        <PathText path={`${known.path}:${known.line}`} className={clsx(styles.where, 'mono')} />
       )}
     </EmptyState>
   );

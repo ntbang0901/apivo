@@ -44,3 +44,13 @@
   white-space: nowrap;
   font-size: var(--text-xs);
 }
+
+.reason {
+  margin: 0 0 8px;
+  overflow-wrap: anywhere;
+}
+
+.where {
+  font-size: var(--text-xs);
+  user-select: text;
+}
