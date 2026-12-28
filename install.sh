@@ -60,6 +60,8 @@ install_deb() {
     say "Installing the package needs your password."
     sudo=sudo
   fi
+  # Old package lists point at library versions the mirrors have removed. One broken source must not stop the install.
+  $sudo apt-get update -q || true
   $sudo apt-get install -y "$tmp/$name" || fail "apt could not install the package"
   say "Installed apivo $version. Open it from your applications menu."
 }
