@@ -179,7 +179,7 @@ function Connect({ invite, known, close }: Props) {
             {step.moved.workspaces.length > 0 && (
               <>
                 {' '}
-                {t('{names} sẽ đồng bộ với địa chỉ mới.', {
+                {t('{names} sẽ đồng bộ với nơi này.', {
                   names: step.moved.workspaces.join(', '),
                 })}
               </>

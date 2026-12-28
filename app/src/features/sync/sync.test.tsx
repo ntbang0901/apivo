@@ -409,7 +409,7 @@ it('nơi xưng là server đã biết mà địa chỉ khác thì nói rõ trư�
   void openConnect('noi-khac');
   await userEvent.click(await screen.findByRole('button', { name: 'Tiếp' }));
   expect(await screen.findByText(/server bạn đã thêm ở https:\/\/may-nhom\//)).toBeVisible();
-  expect(screen.getByText(/Kho, Đơn hàng sẽ đồng bộ với địa chỉ mới/)).toBeVisible();
+  expect(screen.getByText(/Kho, Đơn hàng sẽ đồng bộ với nơi này/)).toBeVisible();
   await userEvent.click(screen.getByRole('button', { name: 'Hủy' }));
 });
 
