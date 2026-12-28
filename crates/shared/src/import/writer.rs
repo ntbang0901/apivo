@@ -1,5 +1,6 @@
 //! Đặt những gì đã đọc vào workspace theo lựa chọn của người dùng.
 
+mod clashes;
 mod collections;
 mod environments;
 
@@ -45,6 +46,13 @@ pub trait Desk {
         secret: bool,
     ) -> Result<(), Self::Error>;
     fn forget_value(&mut self, scope: &str, name: &str) -> Result<(), Self::Error>;
+    /// Giá trị riêng máy này đang giữ cho một biến: `None` là không có, `Some(None)` là script đã xóa.
+    fn own_value(
+        &self,
+        scope: &str,
+        name: &str,
+        secret: bool,
+    ) -> Result<Option<Option<Value>>, Self::Error>;
     /// Thêm một file dữ liệu vào workspace. Trả về đường dẫn tính từ gốc workspace, có thể khác
     /// `path`.
     fn add_file(&mut self, path: &str, text: &str) -> Result<String, Self::Error>;
@@ -223,6 +231,12 @@ impl<'d, D: Desk> Writer<'d, D> {
                 bundle.map_err(|error| Error::refused(format!("{}: {error}", row.name)))?;
             jobs.push((row, bundle, choice));
         }
+        let bundles = self.keep_values_apart(&jobs)?;
+        let jobs: Vec<Job> = jobs
+            .into_iter()
+            .zip(&bundles)
+            .map(|((row, _, choice), bundle)| (row, &**bundle, choice))
+            .collect();
         // Collection nhắc tới environment, kể cả environment nằm ở file khác, nên environment vào trước.
         self.environments(&jobs, &plan.environment_names())?;
         let mut groups: BTreeMap<&str, Vec<Doc>> = BTreeMap::new();

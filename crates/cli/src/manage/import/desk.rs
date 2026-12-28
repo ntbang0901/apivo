@@ -270,6 +270,23 @@ impl writer::Desk for Desk<'_> {
         Ok(())
     }
 
+    fn own_value(
+        &self,
+        scope: &str,
+        name: &str,
+        secret: bool,
+    ) -> Result<Option<Option<Value>>, Error> {
+        let Some(db) = self.space.db().map_err(wrap)? else {
+            return Ok(None);
+        };
+        let values = self.space.values(db).map_err(wrap)?;
+        if secret {
+            let found = values.secret(scope, name)?;
+            return Ok(found.map(|text| Some(text.into())));
+        }
+        Ok(db.local_value(values.workspace, scope, name)?)
+    }
+
     fn forget_value(&mut self, scope: &str, name: &str) -> Result<(), Error> {
         self.hold(scope, name)?;
         let Some(db) = self.space.db().map_err(wrap)? else {

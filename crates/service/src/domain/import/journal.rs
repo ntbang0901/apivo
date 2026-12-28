@@ -563,6 +563,20 @@ impl writer::Desk for Desk<'_> {
         Desk::forget_value(self, scope, name)
     }
 
+    fn own_value(
+        &self,
+        scope: &str,
+        name: &str,
+        secret: bool,
+    ) -> Result<Option<Option<Value>>, ApiError> {
+        if secret {
+            let found = self.ctx.secret(scope, name)?;
+            return Ok(found.map(|text| Some(text.into())));
+        }
+        let space = &self.ctx.space()?.id;
+        Ok(self.ctx.db().local_value(space, scope, name)?)
+    }
+
     fn add_file(&mut self, path: &str, text: &str) -> Result<String, ApiError> {
         Desk::add_file(self, path, text)
     }

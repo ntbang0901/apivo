@@ -601,18 +601,193 @@ async fn a_collection_can_go_inside_another_one() {
     );
     let doc = bench.call("item.read", json!({ "id": root })).await["doc"].clone();
     assert_eq!(doc["variables"][0]["value"], "http://goc.test");
-    assert_eq!(doc["variables"][1]["name"], "khoa");
+    assert_eq!(doc["variables"][1]["name"], "base 2");
+    assert_eq!(doc["variables"][1]["value"], "http://a.test");
+    assert_eq!(doc["variables"][2]["name"], "khoa");
     assert_eq!(reveal(&bench, &root, "khoa").await, "bi-mat-cua-toi");
     let notes = done["notes"].as_array().unwrap();
-    assert!(
-        notes
-            .iter()
-            .any(|note| note["place"] == "base" && note["item"] == json!(root))
-    );
+    assert!(notes.iter().any(|note| note["place"] == "base"
+        && note["item"] == json!(root)
+        && note["text"].as_str().unwrap().contains("base 2")));
     undo(&bench).await;
     let doc = bench.call("item.read", json!({ "id": root })).await["doc"].clone();
     assert_eq!(doc["variables"].as_array().unwrap().len(), 1);
     assert_eq!(reveal(&bench, &root, "khoa").await, Value::Null);
+}
+
+/// Địa chỉ mà request này sẽ gọi nếu gửi ngay bây giờ.
+async fn goes_to(bench: &Bench, id: &str, environment: Option<&str>) -> String {
+    let doc = bench.call("item.read", json!({ "id": id })).await["doc"].clone();
+    let parent = bench.node(id).await["parent"].clone();
+    let view = bench
+        .call(
+            "request.preview",
+            json!({ "doc": doc, "parent": parent, "environment": environment }),
+        )
+        .await;
+    view["url"].as_str().unwrap().to_owned()
+}
+
+fn api(name: &str, variables: Value, url: &str, script: &str) -> String {
+    json!({
+        "info": {
+            "name": name,
+            "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+        },
+        "variable": variables,
+        "item": [{
+            "name": "Ping",
+            "event": [{ "listen": "test", "script": { "exec": [script] } }],
+            "request": {
+                "method": "GET",
+                "url": url,
+                "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            },
+        }],
+    })
+    .to_string()
+}
+
+async fn child_of(bench: &Bench, folder: &str) -> String {
+    let node = bench.node(folder).await;
+    node["children"][0].as_str().unwrap().to_owned()
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_variable_of_another_value_gets_its_own_name_inside_another_collection() {
+    let bench = Bench::new().await;
+    let doc = json!({
+        "kind": "collection", "name": "Old",
+        "variables": [
+            { "name": "host", "value": "http://old.test" },
+            { "name": "version", "value": "v1" },
+            { "name": "token", "secret": true },
+        ],
+    });
+    let root = bench.add(None, doc).await;
+    bench
+        .call(
+            "variables.set",
+            json!({ "scope": root, "name": "token", "value": "old-token", "secret": true }),
+        )
+        .await;
+    let file = api(
+        "New",
+        json!([
+            { "key": "host", "value": "http://new.test" },
+            { "key": "version", "value": "v1" },
+            { "key": "base", "value": "{{host}}/api" },
+            { "key": "token", "value": "new-token", "type": "secret" },
+        ]),
+        "{{base}}/{{version}}/ping",
+        "pm.collectionVariables.set('host', pm.environment.get('host'))",
+    );
+    let plan = read_text(&bench, file).await;
+    let choice = json!([{ "file": plan["files"][0]["id"], "collections": ["add"], "place": root }]);
+    let done = apply(&bench, choice).await;
+
+    let folder = done["items"][0]["id"].as_str().unwrap();
+    let request = child_of(&bench, folder).await;
+    assert_eq!(
+        goes_to(&bench, &request, None).await,
+        "http://new.test/api/v1/ping"
+    );
+    let doc = bench.call("item.read", json!({ "id": request })).await["doc"].clone();
+    assert_eq!(doc["headers"][0]["value"], "Bearer {{token 2}}");
+    assert_eq!(
+        doc["scripts"]["afterResponse"],
+        "pm.collectionVariables.set('host 2', pm.environment.get('host 2'))"
+    );
+    assert_eq!(reveal(&bench, &root, "token").await, "old-token");
+    assert_eq!(reveal(&bench, &root, "token 2").await, "new-token");
+    let doc = bench.call("item.read", json!({ "id": root })).await["doc"].clone();
+    let names: Vec<&str> = doc["variables"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|one| one["name"].as_str().unwrap())
+        .collect();
+    // `base` không trùng tên nào nên giữ nguyên, giá trị của nó trỏ sang tên mới của `host`.
+    assert_eq!(
+        names,
+        ["host", "version", "token", "host 2", "base", "token 2"]
+    );
+    assert_eq!(doc["variables"][4]["value"], "{{host 2}}/api");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn importing_the_same_collection_twice_inside_shares_the_renamed_variable() {
+    let bench = Bench::new().await;
+    let doc = json!({
+        "kind": "collection", "name": "Old",
+        "variables": [{ "name": "host", "value": "http://old.test" }],
+    });
+    let root = bench.add(None, doc).await;
+    let file = api(
+        "New",
+        json!([{ "key": "host", "value": "http://new.test" }]),
+        "{{host}}/ping",
+        "",
+    );
+    for _ in 0..2 {
+        let plan = read_text(&bench, file.clone()).await;
+        let choice =
+            json!([{ "file": plan["files"][0]["id"], "collections": ["add"], "place": root }]);
+        let done = apply(&bench, choice).await;
+        let folder = done["items"][0]["id"].as_str().unwrap();
+        let request = child_of(&bench, folder).await;
+        assert_eq!(
+            goes_to(&bench, &request, None).await,
+            "http://new.test/ping"
+        );
+    }
+    let doc = bench.call("item.read", json!({ "id": root })).await["doc"].clone();
+    assert_eq!(doc["variables"].as_array().unwrap().len(), 2);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_environment_imported_with_a_renamed_variable_still_overrides_it() {
+    let bench = Bench::new().await;
+    let doc = json!({
+        "kind": "collection", "name": "Old",
+        "variables": [{ "name": "host", "value": "http://old.test" }],
+    });
+    let root = bench.add(None, doc).await;
+    let collection = api(
+        "New",
+        json!([{ "key": "host", "value": "http://new.test" }]),
+        "{{host}}/ping",
+        "",
+    );
+    let environment = json!({
+        "name": "Staging",
+        "values": [{ "key": "host", "value": "http://staging.test", "enabled": true }],
+        "_postman_variable_scope": "environment",
+    });
+    let plan = read(
+        &bench,
+        json!([
+            { "type": "text", "text": collection },
+            { "type": "text", "text": environment.to_string() },
+        ]),
+    )
+    .await;
+    let choice = json!([
+        { "file": plan["files"][0]["id"], "collections": ["add"], "place": root },
+        { "file": plan["files"][1]["id"], "environments": ["add"], "place": root },
+    ]);
+    let done = apply(&bench, choice).await;
+    let item = |kind: &str| {
+        let mut items = done["items"].as_array().unwrap().iter();
+        let found = items.find(|one| one["kind"] == kind).unwrap();
+        found["id"].as_str().unwrap().to_owned()
+    };
+    let request = child_of(&bench, &item("folder")).await;
+    let staging = item("environment");
+    assert_eq!(
+        goes_to(&bench, &request, Some(&staging)).await,
+        "http://staging.test/ping"
+    );
 }
 
 #[tokio::test(flavor = "multi_thread")]

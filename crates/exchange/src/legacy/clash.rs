@@ -3,7 +3,7 @@
 
 use std::{collections::HashSet, sync::Arc};
 
-use s1post_store::{Doc, Tree, VariableDoc};
+use s1post_store::{Doc, EnvironmentDoc, Tree, VariableDoc};
 use serde_json::Value;
 
 use super::{report::listed, rewrite::rewrite, variables::Variables};
@@ -25,23 +25,11 @@ pub fn avoid_environments(bundle: &mut Bundle, variables: &mut Variables, beside
         if renames.is_empty() {
             continue;
         }
-        let in_text = |text: &str| replaced(text, &renames, in_template);
-        let in_code = |code: &str| {
-            let scopes = Scopes {
-                collection: true,
-                ..Scopes::default()
-            };
-            replaced(code, &renames, |code, name| {
-                in_script(code, name, scopes).uses
-            })
+        let scopes = Scopes {
+            collection: true,
+            ..Scopes::default()
         };
-        rewrite(tree, &in_text, &in_code);
-        if let Doc::Collection(doc) = Arc::make_mut(&mut tree.doc) {
-            rename_variables(&mut doc.variables, &renames);
-        }
-        for environment in &mut bundle.environments {
-            rename_variables(&mut environment.variables, &renames);
-        }
+        rename_collection_variables(tree, &mut bundle.environments, &renames, scopes);
         rename_variables(&mut variables.list, &renames);
         for (_, name) in &mut variables.secrets {
             rename(name, &renames);
@@ -61,6 +49,29 @@ pub fn avoid_environments(bundle: &mut Bundle, variables: &mut Variables, beside
                 listed(&told)
             ),
         );
+    }
+}
+
+/// Đổi tên biến của một collection ở mọi chỗ gọi nó: chữ, script, bảng biến của collection và của
+/// các environment đi cùng. Tên mới không được trùng tên cũ nào, vì đổi lần lượt từng cặp.
+pub fn rename_collection_variables(
+    tree: &mut Tree,
+    environments: &mut [EnvironmentDoc],
+    renames: &[(String, String)],
+    scopes: Scopes,
+) {
+    let in_text = |text: &str| replaced(text, renames, in_template);
+    let in_code = |code: &str| {
+        replaced(code, renames, |code, name| {
+            in_script(code, name, scopes).uses
+        })
+    };
+    rewrite(tree, &in_text, &in_code);
+    if let Doc::Collection(doc) = Arc::make_mut(&mut tree.doc) {
+        rename_variables(&mut doc.variables, renames);
+    }
+    for environment in environments {
+        rename_variables(&mut environment.variables, renames);
     }
 }
 
@@ -120,10 +131,7 @@ fn rename_variables(variables: &mut [VariableDoc], renames: &[Rename]) {
 mod tests {
     use std::{io, sync::Arc};
 
-    use s1post_store::{
-        AuthDoc, CollectionDoc, Doc, EnvironmentDoc, ExampleDoc, Field, RequestDoc, Tree,
-        VariableDoc,
-    };
+    use s1post_store::{AuthDoc, CollectionDoc, ExampleDoc, Field, RequestDoc};
     use serde_json::json;
 
     use super::*;
