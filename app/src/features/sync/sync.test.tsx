@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type {
@@ -158,6 +158,24 @@ it('nhiều chỗ thì đi qua lại được, chọn xong sang chỗ kế và h
   expect(engine.paramsOf('sync.answer')).toEqual([{ question: 'a', take: 'theirs' }]);
   await userEvent.click(await screen.findByRole('button', { name: 'Hoàn tác' }));
   await waitFor(() => expect(engine.paramsOf('sync.undoAnswer')).toEqual([{ undo: 'u-1' }]));
+});
+
+it('danh sách câu hỏi tới trễ thì nút đầu tiên vẫn được chọn', async () => {
+  let arrive = (_list: QuestionView[]) => {};
+  const late = new Promise<QuestionView[]>((done) => {
+    arrive = done;
+  });
+  fakeEngine({ 'sync.questions': () => late });
+  fillWorld([]);
+  useSync.setState({ state: state({ questions: 1 }) });
+  render(<DialogHost />);
+  void openQuestions();
+  const dialog = await screen.findByRole('dialog', { name: 'Chỗ cần chọn' });
+  await waitFor(() => expect(dialog).toHaveFocus());
+  await act(async () => arrive([question('a', 'Đăng nhập')]));
+  await waitFor(() =>
+    expect(screen.getByRole('button', { name: 'Giữ bản đang dùng' })).toHaveFocus(),
+  );
 });
 
 it.each([

@@ -26,6 +26,8 @@ interface Props {
   /** Chữ của nút đóng khi đóng lại chưa phải là hủy. */
   cancelLabel?: string;
   submitDisabled?: boolean;
+  /** Nội dung chưa tới nên nút đáng được chọn chưa có: nó hiện ra thì mới đưa phím tới. */
+  waiting?: boolean;
   danger?: boolean;
   busy?: boolean;
   /** Nút phụ nằm bên trái hàng nút. */
@@ -68,6 +70,7 @@ export function Dialog({
   submitLabel,
   cancelLabel,
   submitDisabled,
+  waiting,
   danger = false,
   busy,
   extra,
@@ -79,19 +82,20 @@ export function Dialog({
   children,
 }: Props) {
   const popup = useRef<HTMLDivElement>(null);
-  // Lúc hộp mở mà nút chính còn mờ thì chưa có gì nhận phím, phải đợi nó bấm được rồi mới đưa tới.
+  const notYet = submitDisabled || waiting;
+  // Lúc hộp mở mà nút chính còn mờ hay chưa có thì chưa có gì nhận phím, đợi có rồi mới đưa tới.
   useEffect(() => {
-    if (!submitDisabled && popup.current === document.activeElement) {
+    if (!notYet && popup.current === document.activeElement) {
       firstFocus(popup.current, danger)?.focus();
     }
-  }, [submitDisabled, danger]);
+  }, [notYet, danger]);
   // Base UI chọn chỗ nhận phím rồi một khung hình sau mới đưa tới. Nút chính bấm được đúng trong
   // khoảng đó thì hộp vẫn giữ phím, Enter không làm gì. Đã đi đâu một lần thì thôi, để người dùng
   // còn bấm vào nền hộp được.
   const isSettled = useRef(false);
   const settle = (event: FocusEvent) => {
     if (event.target !== popup.current) isSettled.current = true;
-    else if (!isSettled.current && !submitDisabled) firstFocus(popup.current, danger)?.focus();
+    else if (!isSettled.current && !notYet) firstFocus(popup.current, danger)?.focus();
   };
   const submit = (event: FormEvent) => {
     event.preventDefault();
