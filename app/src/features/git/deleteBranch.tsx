@@ -67,7 +67,7 @@ function ConfirmDelete({ name, loss, close }: Props) {
           )}
         </Banner>
       ) : (
-        <p>{t('Commit của nhánh này vẫn còn ở nhánh khác.')}</p>
+        <p>{t('Commit của nhánh này vẫn còn ở nhánh hay tag khác.')}</p>
       )}
       {loss.upstream && (
         <Checkbox

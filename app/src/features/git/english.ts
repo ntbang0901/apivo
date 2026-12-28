@@ -208,6 +208,7 @@ export const english: Dictionary = {
   'Xóa nhánh': 'Delete branch',
   'Nhánh này có commit chưa gộp vào đâu cả. Xóa xong thì chỉ còn lấy lại được bằng Hoàn tác.':
     'This branch has commits that are not merged anywhere. After deleting it, only Undo brings them back.',
-  'Commit của nhánh này vẫn còn ở nhánh khác.': 'Its commits are still on another branch.',
+  'Commit của nhánh này vẫn còn ở nhánh hay tag khác.':
+    'Its commits are still on another branch or tag.',
   'Xóa cả {branch} trên remote, với mọi người': 'Also delete {branch} on the remote, for everyone',
 };
