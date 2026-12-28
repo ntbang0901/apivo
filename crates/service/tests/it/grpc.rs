@@ -287,10 +287,10 @@ async fn open_stream_takes_commands_and_cancel_closes_it() {
         let (bench, chat) = (bench.clone(), chat.clone());
         tokio::spawn(async move { call(&bench, chat).await })
     };
-    wait_for(&bench, "goi", "Đã nối").await;
+    wait_for(&bench, "goi", "Connected").await;
     let say = json!({ "send": "goi", "text": "{\"id\": \"5\"}" });
     bench.call("grpc.say", say.clone()).await;
-    wait_for(&bench, "goi", "Server gửi metadata").await;
+    wait_for(&bench, "goi", "The server sent metadata").await;
     bench.call("grpc.finish", json!({ "send": "goi" })).await;
     let report = running.await.unwrap();
     assert_eq!(report["grpc"]["received"], 1, "{report}");
@@ -303,7 +303,7 @@ async fn open_stream_takes_commands_and_cancel_closes_it() {
         let bench = bench.clone();
         tokio::spawn(async move { call_as(&bench, "huy", chat).await })
     };
-    wait_for(&bench, "huy", "Đã nối").await;
+    wait_for(&bench, "huy", "Connected").await;
     bench.call("request.cancel", json!({ "send": "huy" })).await;
     let report = running.await.unwrap();
     assert_eq!(report["grpc"]["closedBy"], "you", "{report}");

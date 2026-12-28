@@ -79,7 +79,7 @@ async fn line_with(bench: &Bench, session: &str, part: &str) -> String {
 
 /// The full `/headers` answer about the request, lowercased.
 async fn told(bench: &Bench, session: &str) -> String {
-    let seq = until("lời kể của server", async || {
+    let seq = until("the server's account", async || {
         let rows = rows(bench, session).await;
         let mut rows = rows.iter().rev();
         let told = rows.find(|row| row["side"] == "received" && row["kind"] == "json");
@@ -115,7 +115,7 @@ async fn a_connection_sends_and_receives() {
     send(&bench, "a", "text", "").await;
     let ping = json!({ "session": "a" });
     bench.call("socket.ping", ping).await;
-    line_with(&bench, "a", "server đáp sau").await;
+    line_with(&bench, "a", "the server replied after").await;
     assert_eq!(view(&bench, "a").await["heartbeat"]["pings"], 0);
 
     let params = json!({ "session": "a", "code": 4001, "reason": "xong việc" });
@@ -136,7 +136,7 @@ async fn a_connection_sends_and_receives() {
         lines.last().unwrap().contains("4001, xong việc"),
         "{lines:?}"
     );
-    until("lời chào đóng", async || {
+    until("the closing handshake", async || {
         (server.closes() == [4001]).then_some(())
     })
     .await;
@@ -153,7 +153,7 @@ async fn binary_kinds_travel_as_bytes() {
     connect(&bench, "a", doc(server.url("/echo"))).await;
     send(&bench, "a", "hex", "00 ff 80").await;
     send(&bench, "a", "json", "{\"a\":1").await;
-    let rows = until("hai tin về", async || {
+    let rows = until("two messages back", async || {
         let rows = rows(&bench, "a").await;
         (rows.iter().filter(|row| row["side"] == "received").count() == 2).then_some(rows)
     })
@@ -228,7 +228,7 @@ async fn connecting_can_be_given_up() {
         tokio::spawn(async move { connect(&bench, "a", doc).await })
     };
     state(&bench, "a", "connecting").await;
-    until("lời xin", async || {
+    until("the request", async || {
         (!server.requests().is_empty()).then_some(())
     })
     .await;
@@ -279,11 +279,11 @@ async fn a_dropped_connection_is_retried_as_often_as_asked() {
         retry,
     );
     connect(&bench, "c", restart).await;
-    until("ba lần nối", async || {
+    until("three connections", async || {
         (server.requests().len() == 7).then_some(())
     })
     .await;
-    line_with(&bench, "c", "Server đóng kết nối: 1012").await;
+    line_with(&bench, "c", "The server closed the connection: 1012").await;
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -293,7 +293,12 @@ async fn a_refused_retry_is_told_as_the_reason_it_stopped() {
     let retry = json!({ "reconnectAttempts": 3, "reconnectIntervalMs": 50 });
     let target = with(doc(server.url("/expired")), "connection", retry);
     connect(&bench, "a", target).await;
-    line_with(&bench, "a", "Chưa nối được: server không cho nối (401)").await;
+    line_with(
+        &bench,
+        "a",
+        "Could not connect yet: the server refused the connection (401)",
+    )
+    .await;
     let done = state(&bench, "a", "closed").await;
     assert_eq!(done["report"]["response"]["status"], 401, "{done}");
     assert!(done["closed"].is_null(), "{done}");
@@ -307,7 +312,7 @@ async fn a_ping_does_not_wait_past_the_end_of_its_connection() {
     connect(&bench, "a", doc(server.url("/mute"))).await;
     bench.call("socket.ping", json!({ "session": "a" })).await;
     state(&bench, "a", "closed").await;
-    line_with(&bench, "a", "Ping [server không đáp]").await;
+    line_with(&bench, "a", "Ping [the server did not reply]").await;
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -364,11 +369,11 @@ async fn waiting_can_be_skipped_or_abandoned() {
     assert!(waiting["retry"]["at"].is_i64());
 
     bench.call("socket.retry", json!({ "session": "a" })).await;
-    until("lần nối thứ hai", async || {
+    until("the second connection", async || {
         (server.requests().len() == 2).then_some(())
     })
     .await;
-    until("chờ lần sau", async || {
+    until("waiting for the next one", async || {
         (view(&bench, "a").await["retry"]["attempt"] == 2).then_some(())
     })
     .await;
@@ -391,7 +396,7 @@ async fn connecting_again_keeps_the_messages() {
     let lines = lines(&bench, "a").await;
     assert!(lines.contains(&"received một".into()), "{lines:?}");
     assert!(lines.contains(&"other Reconnected".into()), "{lines:?}");
-    until("đóng kết nối cũ", async || {
+    until("the old connection closing", async || {
         (server.closes() == [1000]).then_some(())
     })
     .await;
@@ -432,7 +437,7 @@ async fn closing_the_workspace_says_goodbye() {
     connect(&bench, "a", doc(server.url("/echo"))).await;
     connect(&bench, "b", doc(server.url("/echo"))).await;
     bench.call("workspace.close", json!({})).await;
-    until("hai lời chào", async || {
+    until("two handshakes", async || {
         (server.closes() == [1001, 1001]).then_some(())
     })
     .await;
@@ -446,7 +451,7 @@ async fn moving_the_workspace_leaves_no_connection_behind() {
     let new = bench.dir().join("chỗ mới/kho");
     let params = json!({ "id": bench.workspace, "path": new });
     bench.call("workspace.move", params).await;
-    until("lời chào", async || {
+    until("the handshake", async || {
         (server.closes() == [1001]).then_some(())
     })
     .await;
