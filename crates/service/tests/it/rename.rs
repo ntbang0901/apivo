@@ -1,4 +1,4 @@
-//! Đổi tên một biến ở mọi nơi đang dùng nó.
+//! Renaming a variable everywhere it is used.
 
 use s1post_service::ErrorCode;
 use serde_json::{Value, json};
@@ -23,7 +23,7 @@ fn ask(scope: &str, name: &str, to: &str, extra: Value) -> Value {
     params
 }
 
-/// Một request dùng `{{host}}` ở mọi loại chỗ, và cả những chữ `host` không phải biến.
+/// A request using `{{host}}` in every kind of place, plus `host` text that is not a variable.
 fn everywhere() -> Value {
     json!({
         "kind": "request", "name": "host", "description": "xem {{host}}", "tags": ["host"],
@@ -270,7 +270,8 @@ async fn a_variable_with_the_same_name_elsewhere_is_left_alone() {
         .await;
     assert_eq!(doc_of(&bench, &first).await["url"], "http://x.test/{{mã}}");
     assert_eq!(doc_of(&bench, &real).await["variables"][0]["name"], "mã");
-    // Môi trường dùng được ở mọi collection, nên đổi tên ở đó thì chỗ dùng ở collection khác cũng đổi.
+    // An environment applies to every collection, so renaming there changes uses in other
+    // collections too.
     assert_eq!(doc_of(&bench, &second).await["url"], "http://x.test/{{mã}}");
     assert_eq!(doc_of(&bench, &two).await["variables"][0]["name"], "id");
 }
@@ -542,7 +543,8 @@ async fn the_queries_of_a_dataset_follow_the_new_name() {
     assert_eq!(doc["views"][0]["name"], "tinh {{tinh}}");
     assert_eq!(doc["name"], "tinh");
 
-    // Câu của dataset lấy biến từ lần chạy nào thì không biết, nên biến của một collection không kéo nó theo.
+    // Which run's variables a dataset query takes is unknown, so a collection variable does not
+    // drag it along.
     let plan = ask(&collection, "tinh", "khac", json!({}));
     let found = bench.call("variables.uses", plan).await;
     assert!(!found.to_string().contains("/views/"), "{found}");

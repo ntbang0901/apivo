@@ -1,4 +1,4 @@
-//! Mục không phải HTTP đi qua mọi việc của cây như một request.
+//! Non-HTTP items go through every tree operation like requests.
 
 use serde_json::{Value, json};
 
@@ -61,7 +61,7 @@ async fn it_shows_in_the_tree_copies_and_comes_back_from_the_trash() {
         .await;
     assert_eq!(bench.node(&shop).await["children"], json!([id, copy]));
 
-    // HTTP không sửa được thành WebSocket khi đã nằm trong file.
+    // HTTP cannot be changed into WebSocket once in a file.
     let params = json!({ "id": id, "doc": request("Đổi", "http://a.test") });
     bench.fails("item.save", params).await;
 }
@@ -136,7 +136,7 @@ async fn it_goes_to_another_workspace_and_comes_back_through_import() {
     assert_eq!(view["doc"]["kind"], "websocket");
     assert_eq!(view["doc"]["messages"][0]["name"], "Đăng ký");
 
-    // Một file đứng riêng, rồi cả thư mục collection.
+    // A single file, then a whole collection directory.
     for (at, source) in [
         bench.root().join("collections/cua-hang/gia-truc-tiep.yaml"),
         bench.root().join("collections/cua-hang"),
@@ -221,7 +221,7 @@ async fn it_is_previewed_with_what_its_parents_give_it() {
     );
 }
 
-/// Bản ZIP của s1post mang cả WebSocket nên phải cảnh báo, còn file Postman bỏ nó ra thì nói là bỏ.
+/// The s1post ZIP carries WebSocket so must warn, while the Postman file drops it and says so.
 #[tokio::test(flavor = "multi_thread")]
 async fn an_export_warns_about_a_websocket_only_when_it_goes_into_the_file() {
     let bench = Bench::new().await;

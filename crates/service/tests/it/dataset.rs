@@ -4,7 +4,7 @@ use serde_json::{Value, json};
 
 use crate::support::{Bench, heard, leaks::assert_not_on_disk};
 
-/// Tạo dataset `khach` từ file CSV trong workspace.
+/// Creates dataset `khach` from a CSV file in the workspace.
 async fn customers(bench: &Bench) -> String {
     let data = bench.root().join("datasets/files");
     fs::create_dir_all(&data).unwrap();
@@ -418,7 +418,7 @@ async fn a_preview_of_the_rows_of_a_run_hides_secrets() {
     assert_eq!(look["rows"], json!([["x-****"]]));
 }
 
-/// View có thể đến từ workspace của người khác, và script của họ gửi được kết quả của nó đi.
+/// A view may come from someone else's workspace, and their script could send its result away.
 #[tokio::test]
 async fn a_view_cannot_read_the_environment_of_this_machine() {
     let bench = Bench::new().await;

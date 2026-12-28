@@ -3,7 +3,7 @@ use serde_json::{Value, json};
 
 use crate::support::{Bench, request};
 
-/// Collection có biến thường, biến bí mật, và vài giá trị chỉ máy này biết.
+/// A collection with ordinary variables, secret ones and a few values only this machine knows.
 async fn shop(bench: &Bench, extra: Value) -> String {
     let mut doc = json!({
         "kind": "collection", "name": "Cửa hàng",
@@ -239,7 +239,7 @@ async fn a_method_can_be_a_variable_too() {
     assert!(code(&view).starts_with("{{cach_goi}} /don-hang"), "{view}");
 }
 
-/// Biến thường nhưng nằm trong ô mật khẩu: để tên thì người đọc còn biết điền gì vào.
+/// An ordinary variable in a password field: keeping the name tells the reader what to fill in.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_variable_in_a_password_field_keeps_its_name_in_every_kind_of_body() {
     let bench = Bench::new().await;
@@ -311,12 +311,12 @@ async fn cookies_and_relative_files_are_mentioned() {
     let whole = root.join("a.bin").display().to_string();
     let view = create(&bench, "curl", &to("/x", file(&whole))).await;
     assert_eq!(view["notes"], json!([]), "{view}");
-    // Trang web không đọc được đường dẫn nên nhắc về thư mục chỉ làm rối.
+    // A web page cannot read paths, so mentioning the directory only confuses.
     let view = create(&bench, "js-fetch", &to("/x", file("a.bin"))).await;
     assert_eq!(view["notes"], json!([{ "kind": "gap", "gap": "pickFile" }]));
 }
 
-/// Bỏ hẳn ô đó đi thì form trống, và lệnh curl không còn là POST nữa.
+/// Removing the field would leave an empty form, and curl would no longer POST.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_file_not_chosen_yet_is_left_for_the_reader_to_fill_in() {
     let bench = Bench::new().await;
@@ -332,7 +332,7 @@ async fn a_file_not_chosen_yet_is_left_for_the_reader_to_fill_in() {
         assert!(code(&view).contains("ảnh=@\"/path/to/file\""), "{view}");
         let note = json!({ "kind": "unchosen", "names": ["ảnh"] });
         assert_eq!(view["notes"], json!([note]), "{view}");
-        // Trang web để người dùng tự chọn file nên không thiếu gì.
+        // A web page lets the user pick files, so nothing is missing.
         let view = create(&bench, "js-fetch", &request).await;
         assert!(!has(&view, note), "{view}");
     }
@@ -349,7 +349,7 @@ async fn a_file_not_chosen_yet_is_left_for_the_reader_to_fill_in() {
     );
 }
 
-/// File nằm ngay trong request thì trên máy chưa có, nên phải nói để người dùng lưu ra trước.
+/// A file stored in the request is not on disk yet, so say so for the user to save it first.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_file_embedded_in_the_request_is_named_and_mentioned() {
     let bench = Bench::new().await;

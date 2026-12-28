@@ -9,7 +9,7 @@ use crate::support::{Bench, request};
 
 const HOUR: i64 = 60 * 60 * 1000;
 
-/// Ghi thẳng vào lịch sử, như những lần gửi từ trước.
+/// Writes straight into history, like earlier sends.
 fn remember(bench: &Bench, list: &[(&str, &str, i64)]) {
     let db = Db::open(&bench.data_dir().join("s1post.db")).unwrap();
     for (method, url, hours_ago) in list {
@@ -101,7 +101,7 @@ async fn saved_requests_are_offered_with_their_place_and_values() {
     let saved = "GET {{host}}/books?page=1&api_key=**** (API cửa hàng/Sách/Danh sách)";
     assert_eq!(suggest(&bench, "/BOOKS").await, [saved]);
 
-    // Vừa gửi chính request đó thì vẫn chỉ có một dòng; gửi bản đã sửa thì có thêm dòng mới.
+    // Sending that very request keeps one row; sending an edited copy adds one.
     bench.send(json!({ "doc": doc, "item": id })).await;
     assert_eq!(suggest(&bench, "books").await, [saved]);
     doc["params"][0]["value"] = json!("2");
@@ -110,7 +110,7 @@ async fn saved_requests_are_offered_with_their_place_and_values() {
     let mut found = suggest(&bench, "books").await;
     found.sort();
     assert_eq!(found, [edited, saved.to_owned()]);
-    // Giá trị bị che không được dùng để tìm.
+    // Masked values are not searchable.
     assert_eq!(suggest(&bench, "khoa-that").await, Vec::<String>::new());
 
     let params = json!({ "text": "books", "limit": 8, "except": id });

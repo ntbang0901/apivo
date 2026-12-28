@@ -29,7 +29,7 @@ async fn page_of(bench: &Bench, set: &Value) -> (String, String) {
     (name, String::from_utf8(blob.bytes.to_vec()).unwrap())
 }
 
-/// Server trả hai cuốn sách, request có script sẽ được thêm sau.
+/// The server returns two books; the request with a script is added later.
 async fn books(server: &Server, script: &str) -> Value {
     server.reply(
         "/sach",
@@ -143,8 +143,8 @@ async fn the_page_of_a_collection_run_hides_secrets_too() {
     assert!(!view.to_string().contains("chuoi-rat-kin-91"), "{view}");
 }
 
-/// Dữ liệu server trả về đã hiện ở khung response, nên trang không che thêm thứ người dùng chưa đánh
-/// dấu là bí mật.
+/// The server data is already shown in the response pane, so the page masks nothing the user has
+/// not marked secret.
 #[tokio::test(flavor = "multi_thread")]
 async fn what_the_server_sent_is_shown_as_it_is() {
     let bench = Bench::new().await;

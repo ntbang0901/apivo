@@ -1,4 +1,5 @@
-//! File `.http` xuất ra rồi nhập lại phải gửi đúng như bản gốc, dù chia file và cất biến theo cách nào.
+//! An exported `.http` file reimported must send exactly like the original, however files are split
+//! and variables stored.
 
 use s1post_testkit::Server;
 
@@ -18,7 +19,8 @@ struct Source {
     environment: String,
 }
 
-/// Mỗi tầng xác thực một kiểu. Tên đăng nhập là khóa còn mật khẩu để trống là cách nhiều API thu tiền dùng.
+/// One auth type per level. A user name as the key with an empty password is how many payment APIs
+/// work.
 async fn source() -> Source {
     let server = Server::start();
     let bench = Bench::new().await;
@@ -55,8 +57,8 @@ async fn source() -> Source {
         "kind": "request", "name": "Xóa", "method": "DELETE", "url": "{{base}}/don/1",
     });
     bench.add(Some(&old), delete).await;
-    // Mật khẩu viết thẳng thành một biến khi nhập lại, và biến ấy không được trùng tên với biến nào của môi
-    // trường.
+    // A literal password becomes a variable on reimport, and it must not share a name with any
+    // environment variable.
     let typed = json!({
         "kind": "request", "name": "Gửi đủ", "method": "GET", "url": "{{base}}/du",
         "auth": { "type": "basic", "username": "an", "password": "viet-thang-31" },
@@ -79,7 +81,7 @@ async fn source() -> Source {
     }
 }
 
-/// Gửi mọi request của workspace, trả về thứ server nhận được theo tên request.
+/// Sends every request in the workspace and returns what the server got, by request name.
 async fn sent(bench: &Bench, server: &Server, environment: &Value) -> BTreeMap<String, String> {
     let tree = bench.call("workspace.tree", json!({})).await;
     let mut seen = BTreeMap::new();

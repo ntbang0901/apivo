@@ -10,7 +10,7 @@ use crate::support::{
 
 const TOKEN: &str = "bi-mat-rat-dai-9";
 
-/// Một lần chạy có đủ: đạt, hỏng, không gửi được, body nhị phân, bí mật ở khắp nơi.
+/// A run with everything: passed, failed, unsendable, binary body, secrets everywhere.
 async fn ran(bench: &Bench, server: &Server) -> Value {
     server.reply(
         "/vao",

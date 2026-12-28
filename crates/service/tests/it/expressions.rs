@@ -1,4 +1,4 @@
-//! Hàm, câu hỏi và response của request khác trong `{{…}}`, nhìn từ phía giao diện.
+//! Functions, questions and other requests' responses in `{{…}}`, seen from the UI.
 
 use std::time::Duration;
 
@@ -30,7 +30,7 @@ fn sent(server: &Server) -> Vec<String> {
     header.collect()
 }
 
-/// Header `X` của lượt gửi cuối, như console sẽ hiện.
+/// Header `X` of the last send, as the console would show it.
 async fn shown(bench: &Bench) -> Value {
     let console = bench.call("console.list", json!({})).await;
     let lines = console.as_array().unwrap().clone();
@@ -70,7 +70,7 @@ async fn a_value_made_from_a_secret_is_a_secret_too() {
     assert_eq!(report["missingVariables"], json!([]));
     assert_eq!(shown(&bench).await["secret"], true);
 
-    // Lịch sử che cả giá trị tính ra từ bí mật, dù nó nằm trong response.
+    // History masks values computed from secrets, even inside responses.
     let database = std::fs::read(bench.data_dir().join("s1post.db")).unwrap();
     let mut waiting = vec![database];
     waiting.extend(std::fs::read(bench.data_dir().join("s1post.db-wal")));
@@ -263,7 +263,7 @@ async fn a_token_comes_from_a_login_request_in_another_collection() {
         .await;
     assert!(kept.to_string().contains("\"lan\""));
 
-    // Đã có response thì dùng lại, không gửi nữa.
+    // An existing response is reused without sending.
     bench
         .send(compose("{{$response('Đăng nhập', '$.token', '1h')}}"))
         .await;
@@ -321,7 +321,7 @@ async fn a_token_never_crosses_to_another_environment() {
         .send(json!({ "doc": login, "item": id, "environment": first }))
         .await;
 
-    // Trong bộ nhớ rồi tới lịch sử, sau khi mở lại app.
+    // From memory and then from history, after reopening the app.
     let restarted = async |bench: Bench, again: bool| {
         if again { bench.restart().await } else { bench }
     };

@@ -14,7 +14,7 @@ async fn shop(bench: &Bench, extra: Value) -> String {
     bench.add(None, doc).await
 }
 
-/// Request ở dạng chưa lưu, không có `kind`.
+/// An unsaved request, without `kind`.
 fn draft(url: impl Into<String>, extra: Value) -> Value {
     let mut doc = json!({ "name": "Nháp", "method": "GET", "url": url.into() });
     doc.as_object_mut()
@@ -60,7 +60,7 @@ async fn the_draft_is_sent_with_what_the_collection_gives_it() {
     assert_eq!(report["tests"][0]["state"], "passed");
     assert_eq!(report["hops"].as_array().unwrap().len(), 1);
     assert!(report["elapsed"].as_f64().unwrap() > 0.0);
-    // Gửi thử không được sửa file đã lưu.
+    // A trial send must not change the saved file.
     assert_eq!(bench.node(&id).await["url"], "{{base}}/da-luu");
 }
 
@@ -128,7 +128,7 @@ async fn scripts_change_the_values_of_this_machine_only() {
     let name = json!({ "scope": environment, "name": "kin" });
     assert_eq!(bench.call("variables.reveal", name).await, "bi-mat");
 
-    // Lần gửi sau thấy đúng những gì script để lại.
+    // The next send sees what the scripts left.
     let doc = draft(
         server.url("/{{a}}/{{moi}}/{{bo}}"),
         json!({ "headers": [{ "name": "X-Kin", "value": "{{kin}}" }] }),
@@ -156,7 +156,7 @@ async fn a_script_can_run_another_request_of_the_collection() {
     );
     let report = bench.send(json!({ "doc": doc, "parent": shop })).await;
     assert_eq!(server.trail(), "/dang-nhap /don");
-    // Chỉ lượt đi của chính request nằm trong kết quả.
+    // Only the request's own exchange is in the result.
     assert_eq!(report["hops"].as_array().unwrap().len(), 1);
     assert_eq!(report["scriptErrors"], json!([]));
 }
@@ -381,7 +381,7 @@ async fn headers_that_hold_a_secret_are_marked() {
             .collect()
     };
     assert_eq!(marked(&report["hops"][0]["headers"]), ["Cookie", "X-Ky"]);
-    // Cookie server vừa trả về là thứ người dùng đang muốn xem.
+    // Cookies the server just returned are what the user wants to see.
     assert_eq!(marked(&report["response"]["headers"]), ["X-Lap-Lai"]);
     let console = bench.call("console.list", json!({})).await;
     assert_eq!(
@@ -491,12 +491,12 @@ async fn a_response_can_be_read_and_saved_as_it_came() {
     assert_eq!(fs::read(path).unwrap(), blob.bytes);
 }
 
-/// File ghi ra máy phải giống hệt file mà server nhận được.
+/// The file written to disk must equal what the server received.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_file_embedded_in_the_request_is_saved_as_it_is_sent() {
     let server = Server::start();
     let bench = Bench::new().await;
-    // Nội dung không phải base64 thì engine gửi nguyên chữ.
+    // Non-base64 content is sent as is.
     for (content, expected) in [("bsO0aSBkdW5n", "nôi dung"), ("chữ thường", "chữ thường")]
     {
         let part = json!({ "name": "f", "type": "file", "content": content, "fileName": "a.txt" });
@@ -567,7 +567,7 @@ async fn app_settings_reach_the_next_send() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_send_tells_where_it_is_until_the_answer_comes() {
-    // Nhận kết nối mà không bao giờ chào lại, nên bắt tay TLS không xong.
+    // Accepts connections and never answers, so the TLS handshake never completes.
     let silent = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
     let place = silent.local_addr().unwrap().to_string();
     let server = Server::with_replies(&json!({ "/cham": { "delay": 400 } }));

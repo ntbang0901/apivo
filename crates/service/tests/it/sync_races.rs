@@ -1,4 +1,4 @@
-//! Những việc chen vào giữa một lượt đồng bộ, và chữ vừa đổi trong lúc người dùng còn đang chọn.
+//! Things slipping into a sync round, and text changing while the user is still choosing.
 
 use std::{fs, time::Duration};
 
@@ -75,7 +75,7 @@ async fn merging_by_hand_keeps_what_arrived_meanwhile() {
     let one = clash(&an, &binh, 1).await;
     let question = asked(&an).await;
     let from = question["current"].as_str().unwrap().to_owned();
-    // Trong lúc An còn đang ghép, Bình thêm mô tả và nó về tới máy An.
+    // While An is still merging, Bình adds a description and it arrives on An's machine.
     set(&binh, &one, json!({ "description": "của Bình" })).await;
     sync(&binh).await;
     sync(&an).await;
@@ -88,7 +88,7 @@ async fn merging_by_hand_keeps_what_arrived_meanwhile() {
     assert_eq!(url(&an, &one).await, "https://ghep.test/1");
     assert_eq!(item(&an, &one).await["doc"]["description"], "của Bình");
 
-    // Đúng chỗ đang ghép cũng vừa đổi thì không đè, và nói ra.
+    // If the very spot being merged also changed, do not overwrite, and say so.
     let one = clash(&an, &binh, 2).await;
     let question = asked(&an).await;
     let from = question["current"].as_str().unwrap().to_owned();
@@ -122,7 +122,8 @@ async fn things_that_came_back_on_their_own_are_not_asked_about() {
     fs::rename(&folder, &kept).unwrap();
     let state = sync(&an).await;
     assert_eq!(state["why"], "removals", "{state}");
-    // Cắm lại ổ đĩa hay đổi lại nhánh Git: mọi thứ về đủ, không còn gì để hỏi.
+    // Drive plugged back or Git branch switched back: everything returns and nothing is left to
+    // ask.
     let mut events = an.app.events();
     fs::rename(&kept, &folder).unwrap();
     let settled = heard(&mut events, |event| {
@@ -138,7 +139,7 @@ async fn things_that_came_back_on_their_own_are_not_asked_about() {
     );
 }
 
-/// Máy đi qua một đường mà bài thử giữ câu trả lời lại được.
+/// A machine going through a route where the test can hold back answers.
 async fn behind(proxy: &CuttingProxy, server: &TestServer) -> (Bench, String) {
     let bench = Bench::new().await;
     let peeked = bench
@@ -185,7 +186,7 @@ async fn an_answer_that_arrives_after_disconnecting_changes_nothing() {
     assert!(!tree.to_string().contains("Về muộn"), "{tree}");
     assert_eq!(binh.call("sync.state", json!({})).await["phase"], "off");
 
-    // Nối lại vẫn chạy bình thường, không dính gì của lượt cũ.
+    // Reconnecting works as usual, untouched by the old round.
     let state = binh.call("sync.connect", to).await;
     assert_eq!(state["phase"], "idle", "{state}");
     find(&binh, "Về muộn").await;
@@ -278,7 +279,8 @@ async fn looking_before_joining_writes_nothing() {
     assert_eq!(fs::read_to_string(&path).unwrap(), typed);
 }
 
-/// Mã server ai hỏi cũng biết, nên một nơi khác xưng cùng mã phải được nói rõ trước khi đăng nhập.
+/// Anyone who asks learns the server ID, so another place claiming it must be pointed out before
+/// signing in.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_place_claiming_to_be_a_known_server_is_pointed_out() {
     let server = TestServer::start().await;
@@ -316,7 +318,7 @@ async fn a_file_that_cannot_be_read_is_not_called_synced() {
     let path = an.root().join("environments/nha.yaml");
     let good = fs::read_to_string(&path).unwrap();
     fs::write(&path, "{{{ hỏng").unwrap();
-    // File đổi từ bên ngoài, app thấy sau một lúc.
+    // The file changes from outside; the app notices a moment later.
     let mut state = json!(null);
     for _ in 0..50 {
         state = sync(&an).await;

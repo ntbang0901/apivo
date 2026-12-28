@@ -111,7 +111,7 @@ async fn files_changed_by_another_program_are_announced() {
         .add(Some(&shop), request("Xem", "http://a.test"))
         .await;
     let view = bench.call("item.read", json!({ "id": id })).await;
-    // Những lần ghi của chính app cũng làm hệ điều hành báo, nhưng không được thành sự kiện nữa.
+    // The app's own writes also trigger OS notifications but must not become events.
     tokio::time::sleep(std::time::Duration::from_millis(600)).await;
     let mut events = bench.app.events();
     let path = view["path"].as_str().unwrap();

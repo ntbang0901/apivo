@@ -1,5 +1,5 @@
-//! Lượt chạy theo lịch gửi request như một lượt chạy bằng tay: file dữ liệu, file làm body, GraphQL,
-//! thư viện trong script, token OAuth và proxy của app.
+//! Scheduled runs send requests like manual ones: data files, file bodies, GraphQL, libraries in
+//! scripts, OAuth tokens and the app's proxy.
 
 use std::{fs, time::Duration};
 
@@ -11,7 +11,7 @@ use crate::support::{Bench, request};
 
 const MINUTE: i64 = 60_000;
 
-/// Tạo monitor chạy mỗi phút rồi cho đồng hồ đi qua `times` mốc. Trả về kết quả từng lượt.
+/// Creates a per-minute monitor and moves the clock past `times` slots. Returns each run's outcome.
 async fn scheduled(bench: &Bench, collection: &str, run: Value, times: i64) -> Vec<String> {
     scheduled_as(bench, collection, json!({ "run": run }), times).await
 }
@@ -167,7 +167,7 @@ async fn a_scheduled_run_sends_the_way_its_monitor_says() {
     assert_eq!(outcomes, ["timedOut"]);
 }
 
-/// Tiến trình nền chỉ có một, nên một lượt chạy lâu không được giữ chân monitor khác.
+/// There is only one background process, so a long run must not hold back other monitors.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_slow_run_does_not_hold_back_the_monitor_that_comes_due_meanwhile() {
     let server = Server::start();
@@ -194,7 +194,7 @@ async fn a_slow_run_does_not_hold_back_the_monitor_that_comes_due_meanwhile() {
         monitors.push(saved["id"].clone());
     }
 
-    // Một giây trước mốc của monitor thứ hai.
+    // One second before the second monitor's slot.
     bench.app.tick(first + MINUTE - 1000).await.unwrap();
 
     let mut first_of = vec![];
@@ -203,7 +203,7 @@ async fn a_slow_run_does_not_hold_back_the_monitor_that_comes_due_meanwhile() {
         let found = found.as_array().unwrap();
         let passed = found.iter().all(|point| point["outcome"] == "passed");
         assert!(passed && !found.is_empty(), "{found:?}");
-        // Mới đứng trước.
+        // Newest first.
         first_of.push(found.last().unwrap().clone());
     }
     let (slow, quick) = (&first_of[0], &first_of[1]);

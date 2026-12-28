@@ -4,19 +4,19 @@ use std::{
     process::Command,
 };
 
-/// Cách chạy code của một ngôn ngữ trên máy này.
+/// How one language's code runs on this machine.
 pub struct Language {
     pub id: &'static str,
-    /// Chương trình phải có.
+    /// Programs that must exist.
     pub tool: &'static str,
-    /// Lệnh để biết chương trình, và thư viện của nó, dùng được. Thư viện tìm qua `NODE_PATH`,
-    /// `CLASSPATH` hay môi trường Python đang đứng đầu `PATH`.
+    /// Commands to learn whether the program and its library work. Libraries are found through
+    /// `NODE_PATH`, `CLASSPATH` or the Python environment first in `PATH`.
     probe: &'static [&'static str],
     file: &'static str,
-    /// Lệnh dịch, trống khi chạy thẳng. `{file}` là file code, `{out}` là file chạy được.
+    /// Compile command, empty when run directly. `{file}` is the source, `{out}` the binary.
     build: &'static [&'static str],
     run: &'static [&'static str],
-    /// Những request mà thư viện tự sửa đôi chút theo luật riêng của nó.
+    /// Requests the library alters slightly by its own rules.
     pub cannot: &'static [&'static str],
 }
 
@@ -77,7 +77,7 @@ pub fn find(id: &str) -> Language {
     let language = match id {
         "curl" => shell("curl"),
         "httpie" => shell("http"),
-        // Gặp chuyển hướng mà không đi theo thì wget gửi đúng nhưng kết thúc bằng mã lỗi 8.
+        // On a redirect it does not follow, wget sends correctly but exits with code 8.
         "wget" => Language {
             cannot: &["do not follow"],
             ..shell("wget")
@@ -129,7 +129,7 @@ pub fn find(id: &str) -> Language {
             run: &["{tool}", "run", "{file}"],
             ..PLAIN
         },
-        // Chuẩn FormData đổi dấu xuống dòng thành CRLF.
+        // The FormData standard turns newlines into CRLF.
         "js-fetch" => Language {
             file: "main.mjs",
             cannot: &["two lines in a part"],
@@ -188,7 +188,7 @@ pub fn find(id: &str) -> Language {
             run: &["{tool}", "{file}"],
             ..PLAIN
         },
-        // Ba thư viện này tự thêm Content-Type của form cho một POST trống.
+        // These three libraries add the form Content-Type to an empty POST.
         "powershell" => Language {
             tool: "pwsh",
             cannot: &["no body"],
@@ -219,13 +219,14 @@ pub fn find(id: &str) -> Language {
             run: &["{out}"],
             ..PLAIN
         },
-        // Thư viện phải nằm trong cả một dự án (Cargo, NuGet, Composer…) thì máy cần có lệnh
-        // `run-<id> <file>` biết chạy một file trong dự án đó.
+        // A library that needs a whole project (Cargo, NuGet, Composer…) requires a `run-<id>
+        // <file>` command on the machine that runs a file inside such a project.
         _ => Language {
             tool: RUNNERS.iter().find(|(own, _)| *own == id).unwrap().1,
             probe: &["which", "{tool}"],
             run: &["{tool}", "{file}"],
-            // Trình duyệt giữ header `Cookie` cho riêng mình, và form theo cùng chuẩn với `fetch`.
+            // Browsers keep the `Cookie` header to themselves, and forms follow the same standard
+            // as `fetch`.
             cannot: match id {
                 "js-jquery" | "js-xhr" => &["two lines in a part", "bearer"],
                 _ => &[],
@@ -247,7 +248,7 @@ impl Language {
             .is_ok_and(|output| output.status.success())
     }
 
-    /// Chạy `code` với thư mục hiện tại là `cwd`.
+    /// Runs `code` with `cwd` as current directory.
     pub fn run(&self, code: &str, work: &Path, cwd: &Path) -> Result<(), String> {
         let file = work.join(self.file);
         fs::write(&file, code).unwrap();
@@ -283,7 +284,7 @@ impl Language {
     }
 
     fn program(&self) -> PathBuf {
-        // Lệnh của chính dự án nằm cạnh file test, nếu đã build.
+        // The project's own command next to the test file, if built.
         let here = std::env::current_exe().unwrap();
         let built = here.ancestors().nth(2).unwrap().join(self.tool);
         if self.tool == "s1post" && built.exists() {
@@ -293,7 +294,7 @@ impl Language {
     }
 }
 
-/// Không đọc cấu hình riêng của người chạy test, như `~/.curlrc`.
+/// Does not read the tester's own configuration, such as `~/.curlrc`.
 fn quiet(command: &mut Command, home: &Path) {
     let built = std::env::current_exe().unwrap();
     let mut paths = vec![built.ancestors().nth(2).unwrap().to_owned()];

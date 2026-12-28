@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 
 use crate::support::Bench;
 
-/// Header do mỗi bên tự thêm, không nằm trong lệnh.
+/// Headers each side adds itself, not in the command.
 const OWN: [&str; 5] = [
     "accept-encoding",
     "cache-control",
@@ -17,7 +17,7 @@ const OWN: [&str; 5] = [
 
 const QUIET: &str = r#"curl() { command curl -s -o /dev/null "$@"; }"#;
 
-/// Phần có ý nghĩa của một request đã nhận, để so curl với app.
+/// The meaningful part of a received request, to compare curl with the app.
 #[derive(Debug, PartialEq)]
 struct Sent {
     method: String,
@@ -60,7 +60,7 @@ impl Sent {
     }
 }
 
-/// Hai bên mã hóa những ký tự khác nhau, nhưng server đọc ra như nhau.
+/// The two encode different characters, yet the server reads the same.
 fn plain(text: &str) -> String {
     let text = text.replace('+', "%20");
     let mut bytes = vec![];

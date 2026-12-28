@@ -1,4 +1,4 @@
-//! Hai app cùng làm một workspace qua server thật.
+//! Two apps working on one workspace through a real server.
 
 use std::{
     fs,
@@ -26,7 +26,7 @@ pub(crate) fn link(server: &TestServer) -> String {
     )
 }
 
-/// Đăng nhập app này vào server, trả về ID của server.
+/// Signs this app in to the server and returns the server ID.
 pub(crate) async fn sign_in(bench: &Bench, server: &TestServer, who: &Person) -> String {
     let peeked = bench
         .call("remote.peek", json!({ "text": link(server) }))
@@ -42,7 +42,7 @@ pub(crate) async fn sign_in(bench: &Bench, server: &TestServer, who: &Person) ->
     signed["id"].as_str().unwrap().into()
 }
 
-/// Một collection có hai request.
+/// A collection with two requests.
 pub(crate) async fn shop(bench: &Bench) -> (String, String, String) {
     let shop = bench
         .add(None, json!({ "kind": "collection", "name": "Cửa hàng 📚" }))
@@ -56,7 +56,7 @@ pub(crate) async fn shop(bench: &Bench) -> (String, String, String) {
     (shop, first, second)
 }
 
-/// Máy thứ hai: workspace mới tải từ server về.
+/// The second machine: a new workspace downloaded from the server.
 pub(crate) struct Second {
     pub(crate) bench: Bench,
 }
@@ -65,7 +65,7 @@ pub(crate) async fn pair(server: &TestServer) -> (Bench, Second, String) {
     pair_with(server, &server.owner).await
 }
 
-/// Máy thứ hai đăng nhập bằng `other`.
+/// The second machine signs in as `other`.
 pub(crate) async fn pair_with(server: &TestServer, other: &Person) -> (Bench, Second, String) {
     let first = Bench::new().await;
     let id = sign_in(&first, server, &server.owner).await;
@@ -107,7 +107,7 @@ pub(crate) async fn pair_with(server: &TestServer, other: &Person) -> (Bench, Se
     (first, Second { bench }, id)
 }
 
-/// ID trên server của workspace mà app thử đang mở.
+/// The server ID of the workspace the app under test has open.
 async fn kho(bench: &Bench, server: &str) -> Value {
     let spaces = bench
         .call("remote.workspaces", json!({ "server": server }))
@@ -124,12 +124,12 @@ pub(crate) async fn sync(bench: &Bench) -> Value {
     bench.call("sync.now", json!({})).await
 }
 
-/// Chỉ còn gửi khi test bảo, để thứ tự hai máy gửi không tùy máy chạy nhanh hay chậm.
+/// Sends only when the test says, so the order of the two machines does not depend on speed.
 pub(crate) async fn by_hand(bench: &Bench) {
     bench
         .call("sync.setMode", json!({ "mode": "manual" }))
         .await;
-    // Đợi xong lượt nền có khi đang chạy dở.
+    // Waits for a background round that may be running.
     sync(bench).await;
 }
 
@@ -176,7 +176,7 @@ async fn what_one_machine_changes_the_other_receives() {
     sync(&binh).await;
     assert_eq!(url(&item(&binh, &one).await), "https://a.test/moi");
 
-    // Hai header khác nhau sửa khi chưa gửi: ghép cả hai, không hỏi.
+    // Two different headers edited before sending: merge both without asking.
     set(
         &an,
         &one,
@@ -194,7 +194,7 @@ async fn what_one_machine_changes_the_other_receives() {
         assert_eq!(doc["description"], "ghi chú của Bình");
     }
 
-    // Xóa ở máy này thì máy kia cất vào thùng rác, kèm tên người xóa.
+    // Deleted here, the other machine moves it to the trash with who deleted it.
     let two = find(&an, "Hai").await;
     an.call("item.remove", json!({ "ids": [two] })).await;
     sync(&an).await;
@@ -215,7 +215,7 @@ async fn what_one_machine_changes_the_other_receives() {
     );
 }
 
-/// Hai máy cùng sửa địa chỉ của request "Một".
+/// Both machines edit the address of request "Một".
 pub(crate) async fn clash(an: &Bench, binh: &Bench, round: u32) -> String {
     let one = find(an, "Một").await;
     set(
@@ -256,7 +256,7 @@ async fn a_clash_is_asked_everywhere_and_answered_once() {
     }
     let url = async |bench: &Bench, id: &str| item(bench, id).await["doc"]["url"].clone();
 
-    // Giữ bản đang dùng, rồi hoàn tác: câu hỏi mở lại.
+    // Keep the version in use, then undo: the conflict reopens.
     let one = clash(&an, &binh, 1).await;
     let question = asked(&an).await;
     assert_eq!(question["fields"], json!(["url"]));
@@ -283,7 +283,7 @@ async fn a_clash_is_asked_everywhere_and_answered_once() {
     assert_eq!(url(&an, &one).await, "https://binh.test/1");
     assert_eq!(asked(&an).await["id"], question["id"]);
 
-    // Trả lời ở một máy là xong cho mọi máy.
+    // Answering on one machine settles it for all.
     an.call(
         "sync.answer",
         json!({ "question": question["id"], "take": "mine" }),
@@ -294,7 +294,7 @@ async fn a_clash_is_asked_everywhere_and_answered_once() {
     assert_eq!(state["questions"], 0, "{state}");
     assert_eq!(url(&binh, &one).await, "https://binh.test/1");
 
-    // Lấy bản kia.
+    // Take the other version.
     clash(&an, &binh, 2).await;
     let question = asked(&binh).await;
     binh.call(
@@ -306,7 +306,7 @@ async fn a_clash_is_asked_everywhere_and_answered_once() {
     sync(&an).await;
     assert_eq!(url(&an, &one).await, "https://an.test/2");
 
-    // Ghép tay, giữ cả khóa mà app không biết.
+    // Merge by hand, keeping a key the app does not know.
     clash(&an, &binh, 3).await;
     let question = asked(&an).await;
     let text = question["current"]
@@ -321,7 +321,7 @@ async fn a_clash_is_asked_everywhere_and_answered_once() {
     assert_eq!(url(&binh, &one).await, "https://ghep.test/3");
     assert!(downloaded(&binh).contains("x-nhom: 7"));
 
-    // Giữ cả hai: bản kia thành request mới đứng ngay sau.
+    // Keep both: the other becomes a new request right after.
     clash(&an, &binh, 4).await;
     let question = asked(&binh).await;
     let answered = binh
@@ -352,13 +352,14 @@ async fn each_column_says_whose_version_it_is() {
     let person = |name: &str| json!({ "who": "person", "name": name });
     let you = json!({ "who": "you" });
 
-    // Linh ghép sau nên bản đang dùng là của Linh, bản kia là của An.
+    // Linh merged later, so the version in use is Linh's and the other An's.
     let at_binh = asked(&binh).await;
     assert_eq!(at_binh["currentBy"], you, "{at_binh}");
     assert_eq!(at_binh["otherBy"], person("An"), "{at_binh}");
     assert!(at_binh["currentAt"].as_i64().unwrap() > 0, "{at_binh}");
 
-    // Ở máy An thì bản đang dùng là của Linh. Bản kia chính là chữ máy này vừa có, không phải của Linh.
+    // On An's machine the version in use is Linh's. The other is the text this machine just had,
+    // not Linh's.
     let at_an = asked(&an).await;
     assert_eq!(at_an["currentBy"], person("Linh"), "{at_an}");
     assert_eq!(at_an["otherBy"], json!({ "who": "had" }), "{at_an}");
@@ -410,7 +411,7 @@ async fn a_token_typed_by_hand_is_covered_in_both_versions_until_asked_for() {
     assert!(shown[0]["other"].as_str().unwrap().contains("an-khoa-thu"));
 }
 
-/// Một proxy `CONNECT` như của công ty, nhớ lại những nơi đã được nhờ nối tới.
+/// A `CONNECT` proxy like a company's, remembering what it was asked to reach.
 async fn company_proxy() -> (u16, Arc<Mutex<Vec<String>>>) {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let port = listener.local_addr().unwrap().port();
@@ -459,8 +460,8 @@ async fn the_server_is_reached_through_the_proxy_set_in_the_app() {
     );
 }
 
-/// Server dùng chứng chỉ do CA của công ty ký: thêm CA vào cài đặt là tin được, không phải so vân
-/// tay và không ghim.
+/// The server uses a certificate signed by the company CA: adding the CA in settings is enough,
+/// with no fingerprint check and no pinning.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_company_certificate_authority_set_in_the_app_is_enough() {
     let dir = tempfile::tempdir().unwrap();
@@ -522,8 +523,8 @@ async fn a_wrong_password_is_said_in_the_language_of_the_app() {
     assert_eq!(an.call("remote.list", json!({})).await, json!([]));
 }
 
-/// Server đổi địa chỉ: đăng nhập lại bằng link mời mới, workspace đang nối đi theo, không phải nối
-/// lại.
+/// The server changed address: signing in with the new invite link moves connected workspaces, with
+/// no reconnect.
 #[tokio::test(flavor = "multi_thread")]
 async fn signing_in_at_a_new_address_keeps_the_workspace_linked() {
     let server = TestServer::start().await;
@@ -545,7 +546,7 @@ async fn signing_in_at_a_new_address_keeps_the_workspace_linked() {
         .await;
     assert_eq!(signed["id"], id.as_str(), "{signed}");
     assert_eq!(signed["address"], format!("https://{}/", moved.address));
-    // Cắt đường cũ thì không thử được, nên đếm byte đi qua đường mới.
+    // The old route cannot be tested once cut, so count bytes on the new one.
     moved.cut_after(Way::Up, 0);
     let one = find(&an, "Một").await;
     set(&an, &one, json!({ "url": "https://a.test/dia-chi-moi" })).await;
@@ -561,7 +562,7 @@ async fn signing_in_at_a_new_address_keeps_the_workspace_linked() {
     );
 }
 
-/// Máy này lấy lại thứ máy kia vừa xóa: nó sống lại ở mọi máy, đúng phần tử cũ.
+/// This machine restores what the other just deleted: it returns everywhere as the same item.
 #[tokio::test(flavor = "multi_thread")]
 async fn restoring_what_another_machine_removed_brings_it_back_everywhere() {
     let server = TestServer::start().await;
@@ -589,7 +590,8 @@ async fn restoring_what_another_machine_removed_brings_it_back_everywhere() {
     assert_eq!(item(&binh, &two).await["doc"]["url"], "https://a.test/2");
 }
 
-/// Chủ server thu khóa thì app nói đã đăng xuất, giữ mọi thứ, đăng nhập lại là gửi tiếp.
+/// The server owner revokes the key: the app says signed out, keeps everything, and sends on after
+/// signing in again.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_key_taken_back_on_the_server_keeps_everything_until_signing_in_again() {
     let server = TestServer::start().await;
@@ -649,7 +651,7 @@ async fn losing_the_whole_workspace_stops_and_keeps_every_file() {
     assert_eq!(binh.call("trash.list", json!({})).await, json!([]));
 }
 
-/// Một phần tử server không nhận thì được kể tên, phần còn lại vẫn đi.
+/// An item the server rejects is named while the rest still goes.
 #[tokio::test(flavor = "multi_thread")]
 async fn an_item_the_server_refuses_is_named_and_the_rest_still_goes() {
     let server = TestServer::start().await;
@@ -710,7 +712,7 @@ async fn a_git_repository_only_syncs_when_asked_and_leaving_keeps_the_files() {
     find(&an, "Một").await;
 }
 
-/// Mạng cắt kết nối giữ lâu: hỏi từng lượt ngắn mà vẫn nhận được, không cần bấm gì.
+/// A network cutting long connections: short polls still receive without any click.
 #[tokio::test(flavor = "multi_thread")]
 #[ignore = "chờ hết một vòng hỏi 30 giây"]
 async fn asking_now_and_then_still_brings_changes_in() {
@@ -721,12 +723,14 @@ async fn asking_now_and_then_still_brings_changes_in() {
     settings["syncListen"] = json!("poll");
     binh.call("settings.set", json!({ "settings": settings }))
         .await;
-    // Tác vụ nghe tin mở từ trước còn giữ một lượt chờ dài 25 giây, lượt sau mới theo cài đặt mới.
+    // The earlier listening task still holds a 25-second long poll; the next one follows the new
+    // setting.
     tokio::time::sleep(Duration::from_secs(27)).await;
     let one = find(&an, "Một").await;
     set(&an, &one, json!({ "url": "https://a.test/hoi-dinh-ky" })).await;
     sync(&an).await;
-    // Còn chờ tin kiểu cũ thì server báo ngay và thay đổi về trong chớp mắt.
+    // While still waiting the old way the server reports at once and the change arrives
+    // immediately.
     tokio::time::sleep(Duration::from_secs(1)).await;
     assert_eq!(item(&binh, &one).await["doc"]["url"], "https://a.test/1");
     let arrived = async {
@@ -739,7 +743,7 @@ async fn asking_now_and_then_still_brings_changes_in() {
         .expect("vòng hỏi phải mang thay đổi về");
 }
 
-/// Đĩa đầy hay file không ghi được thì phải nói ra, không để thanh trạng thái như mọi thứ vẫn ổn.
+/// A full disk or unwritable file must be reported, not leave the status bar as if fine.
 #[cfg(unix)]
 #[tokio::test(flavor = "multi_thread")]
 async fn a_file_that_cannot_be_written_is_said_out_loud_and_retried() {
@@ -778,7 +782,7 @@ async fn a_file_that_cannot_be_written_is_said_out_loud_and_retried() {
         "{state}"
     );
 
-    // Sửa được chỗ hỏng thì tự nhận, không cần bấm gì.
+    // Once fixed it is picked up without any click.
     allow(0o700);
     heard(&mut events, |event| {
         let event = serde_json::to_value(event).unwrap();
@@ -791,8 +795,8 @@ async fn a_file_that_cannot_be_written_is_said_out_loud_and_retried() {
     );
 }
 
-/// Mạng đứt giữa chừng, kể cả sau khi server đã ghi mà câu trả lời chưa về: gửi lại không được ghi
-/// thêm lần nữa.
+/// The network drops midway, even after the server wrote but before the answer returned: resending
+/// must not write again.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_connection_cut_at_any_point_never_sends_a_change_twice() {
     let server = TestServer::start().await;
@@ -858,7 +862,7 @@ async fn a_connection_cut_at_any_point_never_sends_a_change_twice() {
     assert_eq!(versions(&shop), 1);
 }
 
-/// Mọi chữ trong thư mục tải về của máy thứ hai.
+/// All text in the second machine's download directory.
 fn downloaded(bench: &Bench) -> String {
     let mut text = String::new();
     let mut waiting = vec![bench.dir().join("tai-ve")];
@@ -909,7 +913,7 @@ async fn many_items_vanishing_stop_and_ask() {
     find(&an, "R3").await;
     find(&an, "Một").await;
 
-    // App tự xóa cả folder thì không phải hỏi.
+    // The app deleting a whole folder itself need not ask.
     an.call(
         "item.remove",
         json!({ "ids": [find(&an, "Cửa hàng 📚").await] }),
@@ -999,7 +1003,7 @@ async fn a_workspace_one_may_not_see_is_refused_in_words() {
     assert!(!path.exists());
 }
 
-/// Một lượt đổi trạng thái vài lần liền: cửa sổ chỉ cần biết nó đứng lại ở đâu.
+/// A round changing state several times: the window only needs where it ends.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_burst_of_state_changes_is_told_once() {
     let server = TestServer::start().await;
@@ -1040,7 +1044,7 @@ async fn offline_work_is_sent_when_the_server_is_back() {
     );
     let mut events = an.app.events();
     server.restart().await;
-    // Không ai bấm gì: tác vụ nền tự gửi khi nối lại được.
+    // Nobody clicks: the background task sends once reconnected.
     heard(&mut events, |event| {
         let event = serde_json::to_value(event).unwrap();
         event["type"] == "syncChanged"
@@ -1116,7 +1120,7 @@ async fn signing_out_keeps_everything_and_nothing_secret_is_written() {
         assert!(!diary.contains(secret), "nhật ký");
         assert!(!contains(&server_db, secret), "server.db");
     }
-    // Sự kiện đi tới mọi cửa sổ, câu lỗi hiện lên màn hình.
+    // Events go to every window; errors show on screen.
     let error = an
         .fails("sync.connect", json!({ "server": id }))
         .await
@@ -1166,7 +1170,7 @@ async fn joining_two_filled_workspaces_counts_first_and_asks_only_about_differen
     );
     let state = binh.call("sync.connect", asked).await;
     assert_eq!(state["phase"], "idle", "{state}");
-    // Hai cây khác ID nên giữ cả hai, không câu hỏi nào.
+    // Two trees with different IDs are both kept, with no conflict.
     assert_eq!(state["questions"], 0, "{state}");
     let tree = binh.call("workspace.tree", json!({})).await;
     assert_eq!(tree["collections"].as_array().unwrap().len(), 2, "{tree}");
@@ -1180,7 +1184,7 @@ async fn joining_two_filled_workspaces_counts_first_and_asks_only_about_differen
     );
 }
 
-/// Chép thư mục như người dùng mang cả workspace sang máy khác bằng tay.
+/// Copies the directory, as a user carrying a workspace to another machine by hand.
 fn copy_tree(from: &std::path::Path, to: &std::path::Path) {
     fs::create_dir_all(to).unwrap();
     for entry in fs::read_dir(from).unwrap() {

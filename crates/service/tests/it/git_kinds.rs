@@ -1,4 +1,4 @@
-//! Mục không phải HTTP trong Git và trong lịch sử thay đổi.
+//! Non-HTTP items in Git and change history.
 
 use std::fs;
 
@@ -212,7 +212,7 @@ views:
   query: SELECT * FROM khach WHERE diem > 5
 ";
 
-/// Workspace có một dataset đã commit và đẩy lên, kèm bản sao của đồng nghiệp.
+/// A workspace with a committed and pushed dataset, plus a teammate's copy.
 async fn dataset_pair() -> (Kit, std::path::PathBuf) {
     let (kit, _, other) = pair().await;
     let root = kit.bench.root();
@@ -226,7 +226,7 @@ async fn dataset_pair() -> (Kit, std::path::PathBuf) {
     kit.bench.call("workspace.reload", json!({})).await;
     let status = kit.status().await;
     let changes = status["changes"].as_array().unwrap();
-    // Thiếu file dữ liệu thì dataset về tới máy đồng nghiệp là hỏng.
+    // Without its data file the dataset arrives broken on the teammate's machine.
     let own: Vec<_> = changes
         .iter()
         .map(|change| (change["name"].as_str().unwrap(), &change["own"]))

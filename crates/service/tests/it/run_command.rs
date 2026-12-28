@@ -243,7 +243,7 @@ async fn what_the_command_cannot_carry_over_is_still_said() {
         all.iter().find(|one| one["kind"] == kind).cloned()
     };
     assert_eq!(gap("logins").unwrap()["requests"], json!(["Trả tiền"]));
-    // Câu có sẵn giá trị thì máy chạy dùng giá trị đó, không phải cái người dùng vừa gõ trong app.
+    // For a question with a default the machine uses it, not what the user just typed in the app.
     assert_eq!(gap("presets").unwrap()["names"], json!(["Kho"]), "{gaps}");
     assert_eq!(
         gap("vault").unwrap(),
@@ -277,7 +277,8 @@ async fn only_what_is_really_sent_counts_as_missing() {
     let env = bench.add(None, env).await;
     let params = json!({ "targets": [shop], "config": {}, "environment": env });
     let (command, gaps) = gaps_of(&bench, params).await;
-    // Biến bí mật lấy từ két thì máy khác chỉ cần két, không cần thêm biến môi trường.
+    // A vault-backed secret variable only needs the vault on the other machine, not another
+    // environment variable.
     assert_eq!(
         command,
         "s1post run collections/kho -e environments/thu.yaml"
@@ -303,7 +304,7 @@ async fn a_value_only_this_machine_has_does_not_answer_for_the_other() {
     let params = json!({ "targets": [shop], "config": {}, "environment": env });
     let (command, _) = gaps_of(&bench, params).await;
     assert!(command.contains("--answer=Mã=\"${M_:?}\""), "{command}");
-    // Máy nào cũng có sẵn USER, nên lấy tên đó là gửi nhầm tên người dùng của máy chạy.
+    // Every machine has USER, so taking that name would send the running machine's user name.
     assert!(
         command.contains("--answer=user=\"${MY_USER:?}\""),
         "{command}"

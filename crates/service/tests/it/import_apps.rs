@@ -1,4 +1,4 @@
-//! Chuyển dữ liệu từ app khác: tìm chỗ app đó cất trên máy, và không để giá trị bí mật vào file.
+//! Moving from other apps: find where they keep data, and keep secret values out of files.
 
 use std::{
     fs,
@@ -33,7 +33,7 @@ async fn find(bench: &Bench, app: &str, look: bool) -> Value {
         .await
 }
 
-/// Thư mục thật trong HOME giả ứng với một đường dẫn viết gọn.
+/// The real directory in the fake HOME for a shortened path.
 fn in_home(bench: &Bench, shown: &Value) -> PathBuf {
     let rest = shown.as_str().unwrap().strip_prefix("~/").unwrap();
     bench.dir().join("nha").join(rest)
@@ -48,7 +48,7 @@ async fn read(bench: &Bench, paths: &[PathBuf]) -> Value {
     bench.call("import.read", params).await
 }
 
-/// Lấy mọi collection và môi trường trong bản kế hoạch.
+/// Takes every collection and environment in the plan.
 async fn take_all(bench: &Bench, plan: &Value) -> Value {
     let choice = |file: &Value| {
         let add = |list: &str| vec!["add"; file[list].as_array().unwrap().len()];
@@ -110,7 +110,7 @@ async fn what_other_apps_left_on_this_machine_is_found_and_imported() {
     for name in ["Trên máy", "Tên mới", "Trong repo"] {
         assert!(names.contains(name), "missing {name}: {names}");
     }
-    // Không app nào bị ghi thêm vào thư mục của nó.
+    // Nothing is written into any app's directory.
     assert_eq!(fs::read_dir(&thunder).unwrap().count(), 3);
     assert_eq!(fs::read_dir(&insomnia).unwrap().count(), 4);
 }
@@ -136,7 +136,7 @@ async fn values_in_the_env_file_of_a_collection_folder_come_with_it() {
     assert!(!bench.files().contains("bi-mat-trong-dot-env-41"));
 }
 
-/// File `.env` mà biến nào cũng đã vào collection thì không cần thành thêm một môi trường.
+/// A `.env` file whose variables all went into collections need not become another environment.
 #[tokio::test(flavor = "multi_thread")]
 async fn an_env_file_is_marked_only_when_the_collection_already_holds_all_of_it() {
     let bench = Bench::new().await;

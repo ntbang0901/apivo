@@ -1,4 +1,5 @@
-//! Nhập từ một repo Git: chọn nhánh và thư mục. Repo ở đây là một thư mục trần trên máy.
+//! Importing from a Git repository: choose branch and directory. The repository here is a bare
+//! directory on this machine.
 
 use std::{
     fs,
@@ -13,7 +14,7 @@ use serde_json::{Value, json};
 
 use crate::{git::git, support::Bench};
 
-/// Repo có nhánh `main` trống và nhánh `tinh-nang/moi` chứa một lệnh cURL trong thư mục `api`.
+/// The repository has an empty `main` branch and `tinh-nang/moi` holding a cURL command in `api`.
 fn shared(bench: &Bench) -> String {
     let dir = bench.dir().join("chung");
     let config = bench.dir().join("gitconfig");
@@ -78,7 +79,7 @@ async fn a_branch_and_a_folder_can_be_chosen_before_reading_a_repository() {
     }
 }
 
-/// Máy chủ Git tự dựng ở `/nhom/kho`: mở bằng trình duyệt thì thấy một trang, git thì chép được repo.
+/// A self-hosted Git server at `/nhom/kho`: a browser sees a page, git can clone.
 fn self_hosted(repos: std::path::PathBuf) -> String {
     let server = TcpListener::bind("127.0.0.1:0").unwrap();
     let address = server.local_addr().unwrap();

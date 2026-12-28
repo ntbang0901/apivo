@@ -1,4 +1,4 @@
-//! Mock bằng code mang theo dữ liệu, file dùng chung, `pm.state` và nhật ký của nó.
+//! A code mock takes its data, shared files, `pm.state` and log along.
 
 use super::*;
 use crate::mock::http;
@@ -11,7 +11,7 @@ require('http').createServer(async (req, res) => {
   res.end(JSON.stringify([mon.ten, gia, lan]));
 }).listen(process.env.PORT);";
 
-/// Mock trong khu nháp, đọc một file trong `data/` và một file trong `mocks/_lib/`.
+/// A mock in the scratch space reading a file in `data/` and one in `mocks/_lib/`.
 async fn cart(bench: &Bench) -> (Space, String) {
     let scratch = scratch(bench).await;
     let doc = json!({ "kind": "mock", "name": "Giỏ", "port": 0, "answers": "code",
@@ -58,7 +58,7 @@ async fn a_code_mock_moves_with_everything_it_reads_and_comes_back() {
 
     let now = target.tree(&bench).await["mocks"][0].clone();
     let now = now.as_str().unwrap().to_owned();
-    // `pm.state` đếm tiếp từ lần trước, dù mock vẫn đang chạy lúc chuyển.
+    // `pm.state` keeps counting, although the mock was running during the move.
     assert_eq!(asked(&bench, &target, &now).await, r#"["phở",45,2]"#);
     assert_eq!(past(&bench, &target, &now).await, 2);
 

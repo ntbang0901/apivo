@@ -69,7 +69,7 @@ async fn a_broken_file_is_listed_edited_raw_and_becomes_usable_again() {
     let again = bench.call("item.read", json!({ "id": item })).await;
     assert_eq!(again["doc"]["url"], "https://a.test");
 
-    // Bản đọc từ trước khi lưu không còn ghi đè được.
+    // A version read before saving can no longer overwrite.
     let stale = bench
         .fails(
             "file.save",
@@ -189,7 +189,7 @@ async fn the_editor_stays_inside_the_workspace_and_keeps_secrets_out() {
         bench.fails("file.read", json!({ "path": path })).await;
     }
 
-    // File kiểu Windows vẫn giữ kiểu xuống dòng của nó.
+    // A Windows-style file keeps its line endings.
     let read = bench
         .call("file.read", json!({ "path": "du-lieu.csv" }))
         .await;
@@ -204,7 +204,7 @@ async fn the_editor_stays_inside_the_workspace_and_keeps_secrets_out() {
         b"a,b\r\n3,4\r\n"
     );
 
-    // Không lưu được giá trị của biến bí mật vào file.
+    // Secret variable values cannot be saved to the file.
     let secret = json!({ "kind": "environment", "name": "Thật", "variables": [{ "name": "pw", "secret": true }] });
     let environment = bench.add(None, secret).await;
     let path = path_of(&bench, &environment).await;

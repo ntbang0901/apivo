@@ -1,4 +1,4 @@
-//! Script đọc cookie của máy khác máy request gửi tới chỉ được khi người dùng đồng ý.
+//! A script reads cookies of a host other than the request's only when the user agrees.
 
 use s1post_service::{AppEvent, Events};
 use s1post_testkit::Server;
@@ -48,7 +48,7 @@ impl Shop {
             .await
     }
 
-    /// Gửi rồi trả lời câu hỏi đầu tiên. Trả về câu hỏi đó.
+    /// Sends and answers the first question. Returns that question.
     async fn send_and(&self, doc: &Value, reply: &str) -> (Value, Value) {
         let mut events = self.bench.app.events();
         let answering = answer(&self.bench, &mut events, reply);
@@ -96,7 +96,7 @@ async fn reading_the_cookies_of_another_site_asks_first() {
     let (report, _) = shop.send_and(&doc, "once").await;
     assert!(passed(&report), "{report}");
     assert_eq!(shop.grants().await, json!([]));
-    // Lần gửi sau lại hỏi. Không ai trả lời thì là không được.
+    // The next send asks again. With no answer it is denied.
     assert!(!passed(&shop.send(&doc).await));
 }
 
@@ -112,14 +112,14 @@ async fn always_is_listed_and_can_be_taken_back_and_a_script_changed_outside_ask
     assert_eq!(grants[0]["name"], "Cửa hàng");
     assert_eq!(grants[0]["host"], "ngan-hang.test");
 
-    // Sửa ngay trong app thì không phải hỏi lại.
+    // Editing inside the app does not ask again.
     let mut edited = doc.clone();
     edited["scripts"]["afterResponse"] = json!(format!("{READ} // sửa"));
     assert!(passed(&shop.send(&edited).await));
     let saved = json!({ "id": shop.item, "doc": edited });
     shop.bench.call("item.save", saved).await;
 
-    // Sửa từ bên ngoài, ví dụ lấy bản mới từ Git, thì hỏi lại.
+    // Editing outside, such as pulling from Git, asks again.
     let read = json!({ "id": shop.item });
     let path = shop.bench.call("item.read", read).await;
     let path = path["path"].as_str().unwrap();

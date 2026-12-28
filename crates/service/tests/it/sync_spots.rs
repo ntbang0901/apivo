@@ -1,4 +1,4 @@
-//! Chọn riêng từng chỗ của một phần tử mà hai máy cùng sửa.
+//! Picking single places of an item both machines edited.
 
 use s1post_server::testing::TestServer;
 use serde_json::{Value, json};
@@ -12,8 +12,8 @@ fn headers(trace: &str, page: &str) -> Value {
     json!([{ "name": "X-Trace", "value": trace }, { "name": "X-Page", "value": page }])
 }
 
-/// Hai máy đụng nhau ở địa chỉ và ở header: có một dòng cả hai cùng sửa thì cả bảng thành câu hỏi, nên
-/// dòng chỉ máy An sửa cũng phải hiện ra để chọn.
+/// The two machines clash on address and header: if one row was edited by both, the whole table
+/// becomes a question, so a row only An edited must show for choosing too.
 async fn two_spots(an: &Bench, binh: &Bench) -> String {
     for bench in [an, binh] {
         by_hand(bench).await;
@@ -63,7 +63,7 @@ async fn each_place_takes_its_own_side() {
     let texts = [&trace["current"]["text"], &trace["other"]["text"]];
     assert!(texts.contains(&&json!("an")) && texts.contains(&&json!("binh")));
 
-    // Máy An lấy riêng header của bên kia: những chỗ khác vẫn nguyên.
+    // An's machine takes only the header from the other: other places are unchanged.
     let kept = item(&an, &one).await["doc"].clone();
     let taken = json!([trace["key"]]);
     let mixing = json!({ "question": question["id"], "other": taken, "reveal": false });
@@ -88,7 +88,7 @@ async fn each_place_takes_its_own_side() {
         assert!(mixed["text"].as_str().unwrap().contains(text), "{mixed}");
     }
 
-    // Trả lời ở một máy là xong ở mọi máy.
+    // Answering on one machine settles it for all.
     sync(&an).await;
     sync(&binh).await;
     assert_eq!(item(&binh, &one).await["doc"]["headers"], doc["headers"]);
@@ -111,7 +111,7 @@ async fn a_place_that_no_longer_differs_is_refused() {
     let one = two_spots(&an, &binh.bench).await;
     let question = asked(&an).await;
     let other = spot(&question, "url")["other"]["text"].clone();
-    // Người dùng tự gõ đúng bản kia trong lúc hộp chọn còn mở.
+    // The user types exactly the other version while the chooser is open.
     set(&an, &one, json!({ "url": other })).await;
     let before = item(&an, &one).await["doc"].clone();
     let failed = an

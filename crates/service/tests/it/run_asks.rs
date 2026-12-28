@@ -1,4 +1,4 @@
-//! Request được gửi kèm mà có câu hỏi thì hỏi người dùng ngay lúc cần.
+//! A request sent on behalf with a question asks the user right when needed.
 
 use s1post_service::{AppEvent, Events};
 use s1post_testkit::{Reply, Server};
@@ -13,7 +13,7 @@ use crate::support::{
 
 const TOKEN: &str = "bi-mat-rat-dai-9";
 
-/// Request "Xem" lấy token từ "Đăng nhập" nằm ở collection khác, request này hỏi `question`.
+/// Request "Xem" takes a token from "Đăng nhập" in another collection, which asks `question`.
 async fn shop(bench: &Bench, server: &Server, question: &str, resend: &str) -> String {
     server.reply("/vao", Reply::json(&json!({ "token": TOKEN })));
     let accounts = json!({ "kind": "collection", "name": "Tài khoản" });
@@ -44,7 +44,7 @@ async fn asked(events: &mut Events) -> Value {
     serde_json::to_value(ask).unwrap()
 }
 
-/// Chạy ba vòng, trả lời câu đầu tiên rồi đếm xem còn bị hỏi mấy lần.
+/// Runs three iterations, answers the first question and counts further asks.
 async fn run_and_reply(bench: &Bench, orders: &str, reply: Value) -> (Value, usize) {
     let mut events = bench.app.events();
     let params = json!({ "targets": [orders], "config": { "iterations": 3 } });
@@ -119,7 +119,7 @@ async fn with_nobody_listening_the_login_still_has_to_be_sent_by_hand() {
         message.contains("open it and send it once yourself"),
         "{message}"
     );
-    // Câu có sẵn giá trị không phải thứ đang thiếu.
+    // A question with a default is not what is missing.
     assert!(
         message.contains("Mã OTP") && !message.contains("Kho"),
         "{message}"
@@ -152,7 +152,8 @@ async fn cancelling_a_send_takes_the_question_of_its_login_away() {
     assert_eq!(bench.call("asks.list", json!({})).await, json!([]));
 }
 
-/// Request đăng nhập nằm cùng collection thì engine tự gửi nó, nên câu của nó phải được hỏi trước.
+/// The engine itself sends a login request in the same collection, so its question must be asked up
+/// front.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_login_request_of_the_same_collection_has_its_question_asked_up_front() {
     let server = Server::start();
@@ -175,7 +176,7 @@ async fn a_login_request_of_the_same_collection_has_its_question_asked_up_front(
     let asked = bench.call("run.questions", params).await;
     assert_eq!(asked[0]["name"], "Mã OTP", "{asked}");
 
-    // Có token dùng được rồi thì không phải đăng nhập, nên không hỏi nữa.
+    // With a usable token there is no login, so no more asking.
     let mut answered = compose.clone();
     answered["answers"] = json!({ "Mã OTP": "1" });
     bench.send(answered).await;
@@ -183,7 +184,7 @@ async fn a_login_request_of_the_same_collection_has_its_question_asked_up_front(
     assert_eq!(asked, json!([]));
 }
 
-/// "Xem" cần response của "Giữa", mà "Giữa" phải đăng nhập trước. Cả ba nằm cùng collection.
+/// "Xem" needs the response of "Giữa", which must sign in first. All three are in one collection.
 #[tokio::test]
 async fn a_login_two_steps_away_has_its_question_asked_up_front() {
     let bench = Bench::new().await;
@@ -203,7 +204,8 @@ async fn a_login_two_steps_away_has_its_question_asked_up_front() {
     assert_eq!(asked[0]["name"], "Mã OTP", "{asked}");
 }
 
-/// Câu trả lời che của request đăng nhập mà server nhắc lại trong response của request đang chờ nó.
+/// A masked answer to the login request that the server echoes in the response of the waiting
+/// request.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_masked_answer_the_server_repeats_elsewhere_is_still_hidden() {
     let server = Server::start();

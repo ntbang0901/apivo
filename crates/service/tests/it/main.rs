@@ -1,5 +1,5 @@
-//! Mọi test đi qua cửa của `App` nằm chung một file chạy. Tách mỗi file một chương trình thì chương trình
-//! nào cũng gói lại cả app, khoảng 100 MB, nên vài chục cái là đầy ổ đĩa và chờ link rất lâu.
+//! Every test through `App` shares one binary. One program per file would bundle the whole app each
+//! time, about 100 MB, so a few dozen would fill the disk and link very slowly.
 
 mod aws;
 mod bindings;

@@ -1,4 +1,4 @@
-//! File của monitor: hỏng, đặt tên tay, xóa rồi lấy lại.
+//! Monitor files: broken, hand-named, deleted and recovered.
 
 use std::fs;
 
@@ -61,7 +61,7 @@ async fn a_restored_monitor_takes_another_file_when_its_own_is_taken() {
     assert_eq!(back["name"], "Đêm");
 }
 
-/// File hỏng thì chỉ có một chuyện để nói, không phải thêm "không còn gì để chạy".
+/// A broken file has one thing to say, without adding "nothing left to run".
 #[tokio::test(flavor = "multi_thread")]
 async fn a_broken_file_is_not_also_reported_as_having_nothing_to_run() {
     let bench = Bench::new().await;

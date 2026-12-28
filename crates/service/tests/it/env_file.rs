@@ -1,4 +1,4 @@
-//! Nhập file `.env` vào environment và cập nhật khi file đổi.
+//! Importing a `.env` file into an environment and updating when the file changes.
 
 use std::{fs, path::PathBuf};
 

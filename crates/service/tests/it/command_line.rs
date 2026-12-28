@@ -1,4 +1,5 @@
-//! Cài lệnh `s1post` cho terminal của người dùng, trên một máy giả nằm trong thư mục tạm.
+//! Installs the `s1post` command for the user's terminal, on a fake machine in a temporary
+//! directory.
 #![cfg(unix)]
 
 use std::{
@@ -20,7 +21,7 @@ const BREW: &str = "brew/bin/s1post";
 struct Machine(Bench);
 
 impl Machine {
-    /// Terminal ở máy này tìm lệnh trong các thư mục `searched`.
+    /// This machine's terminal searches the `searched` directories.
     async fn new(searched: &[&str]) -> Self {
         let bench = Bench::with(|dir, options| {
             script(&dir.join(PROGRAM), "echo của app này");
@@ -29,7 +30,7 @@ impl Machine {
                 .iter()
                 .map(|one| dir.join(one).display().to_string());
             let searched = searched.collect::<Vec<_>>().join(":");
-            // File cấu hình của nhiều người in ra lời chào trước khi tới lệnh.
+            // Many users' config files print a greeting before the command.
             let rc = format!("echo Chào bạn\nPATH='{searched}:/usr/bin:/bin'\n");
             let run_last = "for last; do :; done\neval \"$last\"";
             script(&dir.join("zsh"), &format!("{rc}{run_last}"));
@@ -76,7 +77,7 @@ fn said_by(program: &Path) -> String {
     String::from_utf8(output.stdout).unwrap().trim().to_owned()
 }
 
-/// Các thư mục tạm trên macOS nằm sau một symlink, nên so nơi thật.
+/// macOS temporary directories are behind a symlink, so compare real paths.
 fn is_at(info: &Value, expected: &Path) -> bool {
     let shown = Path::new(info["path"].as_str().unwrap());
     let real = |path: &Path| path.parent().and_then(|dir| dir.canonicalize().ok());

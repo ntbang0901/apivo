@@ -3,7 +3,7 @@ use serde_json::{Value, json};
 
 use crate::support::{Bench, request};
 
-/// Server trả lời đúng như API mà mẫu đang nói tới, theo thứ tự các request trong mẫu.
+/// The server answers like the API the template describes, in the template's request order.
 fn replies(id: &str) -> Value {
     let json = |status: u16, body: Value| json!({ "status": status, "headers": [["Content-Type", "application/json"]], "body": body });
     let fine = json(200, json!({}));
@@ -36,7 +36,7 @@ fn replies(id: &str) -> Value {
     }
 }
 
-/// Địa chỉ mà người dùng sẽ điền vào mẫu.
+/// The address the user will fill into the template.
 fn address(name: &str, server: &Server) -> Option<String> {
     match name {
         "base" => Some(server.url("")),
@@ -193,7 +193,7 @@ async fn a_collection_saved_as_a_template_leaves_its_secrets_behind() {
     assert_eq!(view["ask"][1]["secret"], true);
     assert_eq!(view["tree"]["children"][2]["doc"]["link"], Value::Null);
 
-    // Dùng được ở lần mở app sau, rồi xóa.
+    // Usable after the next launch, then deleted.
     let bench = bench.restart().await;
     let values = json!({ "base": "http://b.test" });
     let params = json!({ "id": saved["id"], "name": "Từ mẫu", "values": values, "language": "vi" });

@@ -1,4 +1,5 @@
-//! Monitor gặp server dùng chứng chỉ tự ký: tắt kiểm tra riêng cho nó, hoặc tin CA đã đặt trong app.
+//! A monitor meeting a self-signed server: turn verification off for it, or trust the CA set in the
+//! app.
 
 use std::{
     io::{Read as _, Write as _},
@@ -22,7 +23,7 @@ use crate::support::{Bench, request};
 
 const MINUTE: i64 = 60_000;
 
-/// Trả `200` cho mọi request, sau một chứng chỉ tự ký được ghi vào `pem`.
+/// Answers `200` to every request behind a self-signed certificate written to `pem`.
 fn tls_server(pem: &Path) -> String {
     let key = PKey::from_rsa(Rsa::generate(2048).unwrap()).unwrap();
     let mut name = X509NameBuilder::new().unwrap();
@@ -68,7 +69,7 @@ fn tls_server(pem: &Path) -> String {
     format!("https://{address}/don")
 }
 
-/// Kết quả một lượt theo giờ của monitor chạy collection này.
+/// The outcome of one scheduled run of the monitor running this collection.
 async fn scheduled(bench: &Bench, url: &str, send: Value) -> String {
     let doc = json!({ "kind": "collection", "name": "Đơn hàng" });
     let shop = bench.add(None, doc).await;

@@ -1,5 +1,5 @@
-//! Script dùng két: lượt không người canh chỉ chạy khi script đó đã được luôn cho phép, và không gửi
-//! nửa chừng khi chưa.
+//! Scripts using the vault: an unattended run goes only when that script is always allowed, and
+//! never sends halfway otherwise.
 
 use s1post_local::now;
 use s1post_service::AppEvent;
@@ -40,7 +40,7 @@ async fn nothing_is_sent_until_the_script_may_read_the_vault() {
     assert_eq!(outcomes(&bench, &id).await, ["blocked"]);
     assert!(server.requests().is_empty(), "{}", server.trail());
 
-    // Chạy tay thì được hỏi, và "luôn cho phép" là đủ cho các lượt theo giờ.
+    // Running by hand asks, and "always allow" is enough for scheduled runs.
     let mut events = bench.app.events();
     bench.call("monitor.run", json!({ "id": id })).await;
     let asked = |event: &AppEvent| matches!(event, AppEvent::Asked { .. });
@@ -58,7 +58,7 @@ async fn nothing_is_sent_until_the_script_may_read_the_vault() {
     assert_eq!(sent.len(), 2);
     assert_eq!(sent[1].header("x-ma"), Some("gia-tri-thu-4821"));
 
-    // Được phép rồi mà két khóa thì cũng không gửi.
+    // Allowed but with the vault locked, nothing is sent either.
     let password = json!({ "password": "mật khẩu két đủ dài" });
     bench.call("vault.setPassword", password).await;
     bench.call("vault.lock", json!({})).await;
@@ -66,7 +66,7 @@ async fn nothing_is_sent_until_the_script_may_read_the_vault() {
     assert_eq!(outcomes(&bench, &id).await.last().unwrap(), "blocked");
     assert_eq!(server.requests().len(), 2);
 
-    // Cho monitor giữ một bản, đúng như câu chặn gợi ý, thì script đọc được lại.
+    // Letting the monitor keep a copy, as the block suggests, lets the script read again.
     let unlock = json!({ "words": "mật khẩu két đủ dài", "recovery": false });
     bench.call("vault.unlock", unlock).await;
     let allow = json!({ "id": id, "names": ["ma-kho"] });
@@ -80,7 +80,7 @@ async fn nothing_is_sent_until_the_script_may_read_the_vault() {
     );
 }
 
-/// Máy không mở app thì không có hộp "Luôn cho phép" nào, nên quyền phải cho được bằng đường khác.
+/// A machine that never opens the app has no "Always allow" box, so permission needs another way.
 #[tokio::test(flavor = "multi_thread")]
 async fn scripts_can_be_read_and_allowed_where_nobody_can_be_asked() {
     let server = Server::start();
@@ -108,7 +108,7 @@ async fn scripts_can_be_read_and_allowed_where_nobody_can_be_asked() {
     assert_eq!(found[0]["source"], script);
     assert_eq!(found[0]["allowed"], false);
 
-    // Chỉ cho đúng chữ người dùng đã đọc: chữ khác thì không cho gì.
+    // Allow only the exact text the user read: other text gets nothing.
     let unseen = json!({ "id": id, "sources": [script, "pm.vault.get('ma-kho')"] });
     bench.fails("monitor.allowScripts", unseen).await;
     bench.app.tick(first).await.unwrap();
@@ -128,13 +128,13 @@ async fn scripts_can_be_read_and_allowed_where_nobody_can_be_asked() {
         .await;
     assert_eq!(found[0]["allowed"], true);
 
-    // Thu hồi thì lại bị chặn.
+    // Revoking blocks again.
     let grant = json!({ "workspace": bench.workspace, "owner": found[0]["owner"] });
     bench.call("vault.revoke", grant).await;
     bench.app.tick(first + 2 * MINUTE).await.unwrap();
     assert_eq!(outcomes(&bench, &id).await.last().unwrap(), "blocked");
 
-    // Cài đặt cấm script dùng két thì không đường nào cho phép được.
+    // With the setting forbidding scripts from the vault nothing can allow it.
     let never = json!({ "change": { "vault": { "scripts": "never" } } });
     bench.call("settings.change", never).await;
     let seen = json!({ "id": id, "sources": [script] });

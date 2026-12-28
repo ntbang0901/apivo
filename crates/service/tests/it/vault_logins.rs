@@ -1,4 +1,4 @@
-//! Bí mật trong két dùng để đăng nhập: chỉ tới nơi cấp token, và không nằm lại cùng token đã cất.
+//! Vault secrets used to sign in: only to the token provider, and not left with the stored token.
 
 use std::sync::Arc;
 
@@ -33,7 +33,7 @@ fn token(value: &str) -> Reply {
     Reply::json(&json!({ "access_token": value, "token_type": "Bearer", "expires_in": 3600 }))
 }
 
-/// Phần được mã hóa của token duy nhất đang có, sau khi mở ra.
+/// The encrypted part of the only token, after opening.
 fn sealed(bench: &Bench) -> String {
     let dir = bench.data_dir();
     let source = Arc::new(FileKey(dir.join("key")));

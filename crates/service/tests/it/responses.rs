@@ -8,7 +8,7 @@ use crate::support::{Bench, request};
 const BOOKS: &str =
     r#"{"items":[{"id":9007199254740993,"giá":12.50},{"id":2,"giá":8}],"next":"x"}"#;
 
-/// Gửi một request thật tới server trả về nội dung này, rồi cho biết tên cách nhìn của nó.
+/// Sends a real request to a server returning this content, then returns its view name.
 async fn receive(bench: &Bench, content_type: &str, body: impl Into<Vec<u8>>) -> Value {
     let server = Server::start();
     let reply = Reply::new(200)
@@ -103,7 +103,7 @@ async fn a_long_body_comes_in_parts() {
 #[tokio::test(flavor = "multi_thread")]
 async fn letters_follow_the_charset() {
     let bench = Bench::new().await;
-    // "Việt" với dấu nặng viết rời, như Windows vẫn ghi.
+    // "Việt" with the dot-below as a combining mark, as Windows still writes it.
     let body = b"<p>Vi\xea\xf2t</p>";
     let view = receive(&bench, "text/html; charset=windows-1258", body).await;
     assert_eq!(text(&bench, &view).await, "<p>Việt</p>");
@@ -207,7 +207,7 @@ async fn a_value_knows_where_it_came_from() {
         )
     };
     let pretty = with(&view, json!({ "indent": "  " }));
-    // Dòng 5 là `"giá": 12.50` của phần tử đầu.
+    // Line 5 is `"giá": 12.50` of the first element.
     assert_eq!(
         at(&pretty, 5, 14).await,
         (json!(["items", 0, "giá"]), json!("12.50"))
@@ -219,7 +219,7 @@ async fn a_value_knows_where_it_came_from() {
             json!("{\n  \"id\": 2,\n  \"giá\": 8\n}")
         )
     );
-    // Bấm vào khoảng trống sau dấu phẩy ở cuối dòng: số, rồi dấu đóng của một object.
+    // Clicking the blank after the comma at line end: a number, then an object's closing brace.
     assert_eq!(at(&pretty, 4, 99).await.0, json!(["items", 0, "id"]));
     assert_eq!(at(&pretty, 6, 6).await.0, json!(["items", 0]));
     assert_eq!(at(&pretty, 2, 99).await.0, json!(["items"]));

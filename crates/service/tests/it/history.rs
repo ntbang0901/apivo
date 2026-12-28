@@ -11,7 +11,7 @@ async fn shop(bench: &Bench, extra: Value) -> String {
     bench.add(None, doc).await
 }
 
-/// Request ở dạng chưa lưu, không có `kind`.
+/// An unsaved request, without `kind`.
 fn draft(url: impl Into<String>, extra: Value) -> Value {
     let mut doc = json!({ "name": "Nháp", "method": "GET", "url": url.into() });
     merge(&mut doc, extra);
@@ -25,7 +25,7 @@ fn merge(doc: &mut Value, extra: Value) {
     doc.as_object_mut().unwrap().extend(extra);
 }
 
-/// Mọi byte của cơ sở dữ liệu, kể cả phần còn nằm trong file WAL.
+/// Every byte of the database, the WAL file included.
 fn on_disk(bench: &Bench) -> Vec<u8> {
     fs::read_dir(bench.data_dir())
         .unwrap()
@@ -132,7 +132,7 @@ async fn a_typed_password_is_never_readable_on_disk() {
     ]);
     let server = Server::with_replies(&json!({ "/vao": { "headers": headers, "body": "{}" } }));
     let bench = Bench::new().await;
-    // Có dấu chấm than và ngắn, để chắc rằng không chỉ những mật khẩu "nhìn giống mật khẩu" bị che.
+    // Short and with exclamation marks, to prove not only "password-looking" passwords are masked.
     let script = "pm.test('mật khẩu là ' + pm.request.auth.get('password'), () => { throw new Error('Zx9!kin') }); \
                   console.log('Zx9!kin'); throw new Error('sai Zx9!kin')";
     let doc = draft(
@@ -144,7 +144,7 @@ async fn a_typed_password_is_never_readable_on_disk() {
             "params": [{ "name": "access_token", "value": "param-kin-3" }],
             "body": { "type": "json", "text": "{\"password\": \"body-kin-4\", \"b\": \"Zx9!kin\"}" },
             "scripts": { "afterResponse": script },
-            // Kho cookie nằm ở bảng khác và phải giữ nguyên giá trị để còn gửi lại.
+            // The cookie jar is another table and must keep values intact to resend them.
             "settings": { "useCookies": false },
         }),
     );
@@ -166,7 +166,7 @@ async fn a_typed_password_is_never_readable_on_disk() {
         assert!(!holds(&bytes, secret), "{secret} is on disk");
     }
 
-    // Người dùng mở lại thì vẫn có đủ những gì đã gõ, kể cả sau khi tắt app.
+    // Reopening still has everything typed, even after quitting the app.
     let bench = bench.restart().await;
     let opened = opened(&bench, &report).await;
     assert_eq!(opened["request"]["exact"], true);
@@ -473,7 +473,7 @@ async fn the_last_send_can_be_peeked_without_loading_it() {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_peek_reads_only_the_first_lines_of_a_long_body() {
     let server = Server::start();
-    // Phần đầu bị cắt giữa một chuỗi, và giữa một chữ nhiều byte.
+    // The head is cut mid-string, and mid-multibyte character.
     let body = format!("[{}0]", "\"Dế Mèn 🦗\",".repeat(20_000));
     let reply = Reply::new(200)
         .body(body)

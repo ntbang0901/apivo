@@ -1,4 +1,4 @@
-//! File của monitor hỏng, biến mất hay trở lại vì Git, trong lúc đồng hồ vẫn chạy.
+//! A monitor file breaks, vanishes or returns through Git while the clock keeps running.
 
 use std::{fs, path::PathBuf};
 
@@ -20,7 +20,7 @@ struct Alive {
 }
 
 impl Alive {
-    /// Một monitor chạy mỗi phút, đang bật.
+    /// A monitor running every minute, enabled.
     async fn new() -> Self {
         let bench = Bench::new().await;
         let server = Server::start();
@@ -51,7 +51,7 @@ impl Alive {
         self.bench.call(method, self.id.clone()).await
     }
 
-    /// Kết quả và ghi chú, cũ đứng trước.
+    /// Outcomes and notes, oldest first.
     async fn points(&self) -> Vec<(String, String)> {
         let params = json!({ "id": self.id["id"], "limit": 100 });
         let found = self.bench.call("monitor.points", params).await;
@@ -67,7 +67,7 @@ impl Alive {
     }
 }
 
-/// Ngay sau mốc phút kế tiếp.
+/// Just after the next minute boundary.
 fn soon() -> i64 {
     (now() / MINUTE + 1) * MINUTE + 1000
 }
@@ -112,7 +112,7 @@ async fn a_deleted_monitor_whose_file_git_brings_back_is_there_but_off() {
         (&json!(null), &json!(false))
     );
 
-    // Sửa nó không phải là bảo nó chạy lại.
+    // Editing it does not tell it to run again.
     let file = alive.call("monitor.read").await;
     let params = json!({ "id": alive.id["id"], "doc": file["doc"], "revision": file["revision"] });
     let saved = alive.bench.call("monitor.save", params).await;

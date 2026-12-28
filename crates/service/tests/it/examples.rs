@@ -48,7 +48,7 @@ impl Shop {
         self.bench.call("example.make", params).await
     }
 
-    /// Ghi ví dụ vào file của request rồi đọc lại mọi file.
+    /// Writes an example into the request file, then reads every file back.
     async fn save(&self, example: &Value) -> String {
         let view = self
             .bench
@@ -107,7 +107,7 @@ async fn an_example_keeps_variables_and_loses_every_secret() {
     );
 
     let mut kept = example.clone();
-    // Phần request của chính tài liệu do người dùng gõ, không thuộc về ví dụ.
+    // The request part of the document was typed by the user and does not belong to the example.
     kept["id"] = json!("vi-du");
     let files = shop.save(&kept).await;
     for secret in ["tok-9f8e7d6c5b", "phien-abcdef123", "khoa-server-77"] {

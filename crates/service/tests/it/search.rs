@@ -1,4 +1,4 @@
-//! Tìm và thay chữ trong cả workspace.
+//! Find and replace across the whole workspace.
 
 use std::time::{Duration, Instant};
 
@@ -31,7 +31,7 @@ async fn find(bench: &Bench, text: &str, more: Value) -> Value {
     bench.call("search.find", params).await
 }
 
-/// `tên phần tử: ô` của mọi chỗ khớp, theo đúng thứ tự.
+/// `item name: field` of every match, in order.
 fn places(result: &Value) -> Vec<String> {
     let mut places = vec![];
     for item in result["items"].as_array().unwrap() {
@@ -56,7 +56,7 @@ async fn doc_of(bench: &Bench, id: &str) -> Value {
     bench.call("item.read", json!({ "id": id })).await["doc"].clone()
 }
 
-/// Một collection có chữ ở mọi loại chỗ.
+/// A collection with text in every kind of place.
 async fn shop(bench: &Bench) -> (String, String, String) {
     let shop = json!({
         "kind": "collection",
@@ -150,7 +150,7 @@ async fn every_place_that_holds_text_is_searched() {
     assert_eq!(script["from"], 26);
     let header = &list["hits"][11];
     assert_eq!(header["names"], json!(["Thành công", "Location"]));
-    // Giá trị không phải chữ cũng tìm được.
+    // Non-text values are found too.
     let port = find(&bench, "8080", json!({})).await;
     assert_eq!(places(&port), ["Cửa hàng v1: /variables/1/value"]);
 }
@@ -170,7 +170,7 @@ async fn secret_values_never_leave_the_engine() {
     assert_eq!((&hit["text"], &hit["from"]), (&json!(""), &json!(0)));
     assert!(!result.to_string().contains("khoa"), "{result}");
     assert_eq!(result["replaceable"], 0);
-    // Thay cũng không đụng tới ô bí mật.
+    // Replace does not touch secret fields either.
     let params = replace_params(&result, "khoa", json!({}), "lộ", json!([]));
     let done = bench.call("search.replace", params).await;
     assert_eq!(done["hits"], 0);
@@ -190,7 +190,7 @@ async fn what_an_earlier_auth_type_left_behind_is_not_a_result() {
     });
     bench.add(Some(&shop), doc.clone()).await;
     let result = find(&bench, "that", json!({})).await;
-    // Ô mà app chưa có chỗ hiện thì vẫn tìm, vì không phải do đổi kiểu mà ra.
+    // Fields the app cannot show yet are still searched, since a type change did not create them.
     assert_eq!(places(&result), ["A: /auth/oLa", "A: /auth/token"]);
     assert!(!result.to_string().contains("khoa-that"), "{result}");
     doc["auth"] = json!({ "type": "kieu-la", "value": "khoa-that-1" });
@@ -310,7 +310,7 @@ async fn filters_narrow_the_search() {
     );
     let gone = by(json!({ "within": "khong-co" }));
     assert_eq!(find(&bench, "v1", gone).await["total"], 0);
-    // Request chưa lưu tính theo nơi nó sẽ nằm.
+    // An unsaved request counts where it will go.
     let draft = json!([{ "id": "moi", "doc": request("Nháp", "/v1/moi"), "parent": folder }]);
     let more = json!({ "drafts": draft, "filter": { "within": folder, "places": ["address"] } });
     let result = find(&bench, "/v1/moi", more).await;
@@ -358,7 +358,7 @@ async fn replacing_can_be_undone_in_one_step() {
     let found = find(&bench, "/v(\\d)/", all.clone()).await;
     let items = found["items"].as_array().unwrap();
     assert_eq!(items.len(), 1);
-    // Bỏ chọn một dòng: dòng trong ví dụ.
+    // Uncheck one line: the one in an example.
     let skip =
         json!([{ "id": list, "hits": [{ "pointer": "/examples/0/request/url", "from": 0 }] }]);
     let params = replace_params(&found, "/v(\\d)/", all, "/v$1.0/", skip);
@@ -375,7 +375,7 @@ async fn replacing_can_be_undone_in_one_step() {
     let restored = bench.call("search.restore", back.clone()).await;
     assert_eq!(restored, json!({ "restored": 1, "changed": [] }));
     assert_eq!(doc_of(&bench, &list).await, before);
-    // Hoàn tác lần nữa thì phần tử đã khác bản vừa thay.
+    // Undoing again, the item already differs from the replaced version.
     let again = bench.call("search.restore", back).await;
     assert_eq!(again, json!({ "restored": 0, "changed": [list] }));
 }
@@ -406,7 +406,8 @@ async fn text_a_request_takes_from_its_origin_is_replaced_at_the_origin() {
     bench.call("search.restore", back).await;
     assert_eq!(doc_of(&bench, copy).await, before);
 
-    // Bản gốc nằm ngoài nơi đang tìm thì chữ đó phải hiện ở bản liên kết, và thay ở đó là viết riêng.
+    // When the original is outside the search scope the text must show on the linked copy, and
+    // replacing there writes its own.
     let within = json!({ "filter": { "within": store } });
     let found = find(&bench, "cu.test", within.clone()).await;
     assert_eq!(found["items"][0]["id"], copy);
@@ -461,7 +462,8 @@ async fn rows_that_belong_to_the_address_follow_it() {
     let after = doc_of(&bench, &id).await;
     assert_eq!(after["pathParams"].as_array().unwrap().len(), 1);
     assert_eq!(after["pathParams"][0]["description"], "mã");
-    // Phần sau dấu ? của địa chỉ nằm ở bảng param, như khi gõ vào ô địa chỉ.
+    // The part after ? of the address lives in the params table, as when typing in the address
+    // field.
     swap("/:bookId", "?sort={{a?b}}&all").await;
     let after = doc_of(&bench, &id).await;
     assert_eq!(after["url"], "http://a.test/books#cuoi");
@@ -558,7 +560,7 @@ async fn damage_is_announced_before_it_happens() {
     assert_eq!(problems(&plan("base_v1", "cong").await), ["sameVariable"]);
     let url = plan("{{base}}/v1/books/:id", "").await;
     assert_eq!(problems(&url), ["emptyAddress"]);
-    // Số vẫn là số khi thay thành số khác, và thành chữ khi không còn là số.
+    // A number stays a number when replaced by a number, and becomes text otherwise.
     for (text, with, wanted) in [("8080", "9090", json!(9090)), ("9090", "09x", json!("09x"))] {
         let found = find(&bench, text, json!({})).await;
         let params = replace_params(&found, text, json!({}), with, json!([]));
@@ -567,7 +569,7 @@ async fn damage_is_announced_before_it_happens() {
     }
 }
 
-/// Số request của một workspace lớn.
+/// Requests of a large workspace.
 const MANY: usize = 5000;
 
 async fn crowded() -> Bench {
@@ -602,7 +604,7 @@ async fn crowded() -> Bench {
 async fn large_workspaces_are_searched_while_typing() {
     let bench = crowded().await;
     let time = async |text: &str, regex: bool| {
-        // Lấy lần nhanh nhất vì máy chạy test còn làm nhiều việc khác.
+        // Takes the fastest run, since the test machine does other work.
         let mut best = Duration::MAX;
         let mut result = Value::Null;
         for _ in 0..3 {
@@ -618,7 +620,7 @@ async fn large_workspaces_are_searched_while_typing() {
     let (result, one) = time("orders/4321", false).await;
     assert_eq!(result["total"], 1);
     let (_, pattern) = time(r"orders/\d+1$", true).await;
-    // Bản không tối ưu chậm hơn, lại chạy cùng lúc với các test khác.
+    // Unoptimised builds are slower and run alongside other tests.
     let limit = Duration::from_millis(if cfg!(debug_assertions) { 500 } else { 100 });
     assert!(rare < limit && one < limit && pattern < limit);
 }

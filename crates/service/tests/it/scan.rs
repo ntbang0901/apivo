@@ -6,7 +6,7 @@ mod corners;
 mod kinds;
 mod presets;
 
-/// Khóa giả được ghép lúc chạy, vì bộ quét của máy chặn khóa viết thẳng trong mã nguồn.
+/// Fake keys are assembled at run time, since the machine's scanner blocks literal keys in source.
 fn key() -> String {
     format!("ghp_{}", "q7Rm2Kx9Tb4Wn8Lp3Vd6Hs1Fz5Ja0Ec7Ug2X")
 }
@@ -17,7 +17,7 @@ fn with_key(name: &str) -> Value {
     doc
 }
 
-/// Request và folder phải nằm trong một collection.
+/// Requests and folders must be in a collection.
 async fn collection(bench: &Bench) -> String {
     bench
         .add(None, json!({ "kind": "collection", "name": "Kho sách" }))
@@ -52,7 +52,7 @@ async fn a_key_in_a_draft_is_reported_with_its_place_but_never_its_value() {
     assert_eq!(one["rule"], "github-pat");
     assert_eq!(one["field"], "Authorization");
     assert!(one["masked"].as_str().unwrap().contains('•'));
-    // Bản trong file chưa có khóa.
+    // The file version has no key yet.
     assert!(check(&bench, json!([{ "id": id }])).await.is_empty());
 }
 
@@ -96,7 +96,7 @@ async fn a_value_said_not_to_be_secret_stays_quiet_after_a_restart() {
             .await
             .is_empty()
     );
-    // Không còn chỗ đó nữa thì báo lỗi chứ không im lặng.
+    // A place that is gone is an error rather than silence.
     let gone = json!({ "item": id, "pointer": "/url", "from": 0 });
     let params = json!({ "items": [{ "id": id }], "places": [gone] });
     let error = bench.fails("scan.ignore", params).await;
@@ -209,7 +209,7 @@ async fn a_key_is_kept_as_one_secret_variable_and_replaced_everywhere() {
         doc["scripts"]["beforeRequest"],
         "const k = pm.variables.get('github_pat');"
     );
-    // Ô của bảng kiểm tra không nhận biến, nên được kể ra cho người dùng tự sửa.
+    // Tests table fields accept no variables, so list them for the user to fix.
     let left: Vec<_> = done["left"]
         .as_array()
         .unwrap()
@@ -270,7 +270,7 @@ async fn a_key_used_by_two_collections_goes_to_the_globals_and_a_known_one_keeps
     );
     assert!(!bench.files().contains(&key()));
 
-    // Dán lại đúng khóa đó: dùng lại biến đã có chứ không tạo thêm.
+    // Pasting the same key again reuses the existing variable instead of adding one.
     let c = bench.add(Some(&first), with_key("C")).await;
     keep_in_variable(&bench, json!([]), json!([at(&c, "/headers/0/value", 6)])).await;
     assert_eq!(
@@ -344,7 +344,7 @@ async fn one_vault_entry_serves_the_same_key_in_two_workspaces() {
     let entries = bench.call("vault.list", json!({})).await;
     assert_eq!(entries.as_array().unwrap().len(), 1);
 
-    // Workspace dùng nhờ mục đã bị sửa tiếp thì vẫn cần nó.
+    // A workspace borrowing an item edited since still needs it.
     let read_there = json!({ "id": there });
     let mut doc = bench
         .app
@@ -370,7 +370,7 @@ async fn one_vault_entry_serves_the_same_key_in_two_workspaces() {
     assert_eq!(entries[0]["name"], "khoa-github");
 }
 
-/// Workspace thứ hai trên cùng máy, có một collection.
+/// A second workspace on the same machine, with one collection.
 async fn second(bench: &Bench) -> (String, String, String) {
     let path = bench.dir().join("kho-hai");
     let params = json!({ "path": path, "name": "Kho hai" });
@@ -396,7 +396,7 @@ async fn add_in(bench: &Bench, workspace: &str, parent: &str, doc: Value) -> Str
     created["id"].as_str().unwrap().to_owned()
 }
 
-/// Mọi byte app giữ riêng trên máy này, trừ kho bí mật đã mã hóa: cơ sở dữ liệu và nhật ký.
+/// Every byte the app keeps privately, except the encrypted vault: database and log.
 fn app_data(bench: &Bench) -> Vec<u8> {
     let mut bytes = vec![];
     let mut waiting = vec![bench.data_dir()];
@@ -436,7 +436,7 @@ async fn every_workspace_is_scanned_and_values_are_grouped_without_being_stored(
     let first = bench.add(Some(&group), with_key("Sách")).await;
     let (other, root, films) = second(&bench).await;
     add_in(&bench, &other, &films, with_key("Phim")).await;
-    // Bí mật của workspace này nằm trần ở workspace kia.
+    // This workspace's secret sits in plain text in the other.
     let env = json!({ "kind": "environment", "name": "Thật", "variables": [{ "name": "k", "secret": true }] });
     let scope = bench.add(None, env).await;
     let set = json!({ "scope": scope, "name": "k", "value": "mat-khau-rieng-9", "secret": true });
@@ -541,7 +541,7 @@ async fn a_value_marked_as_not_secret_is_written_to_every_workspace_and_can_be_r
     assert_eq!(values(&bench).await[0]["status"], "new");
     assert_eq!(check(&bench, json!([{ "id": first }])).await.len(), 1);
 
-    // Đã chấp nhận thì thôi nhắc khi soạn, nhưng vẫn nằm trong danh sách.
+    // Accepted values no longer remind while editing, but stay listed.
     bench
         .call(
             "scan.mark",
@@ -676,7 +676,7 @@ async fn what_is_about_to_be_committed_is_checked_first() {
     let kit = crate::git::Kit::new().await;
     let (collection, item) = kit.committed().await;
     let root = kit.bench.root();
-    // Repo do những bản trước khởi tạo bỏ qua mọi file `.s1post-*`.
+    // Repositories initialised by earlier versions ignore every `.s1post-*` file.
     std::fs::write(root.join(".gitignore"), ".s1post-*\n").unwrap();
     kit.change(&item, |doc| {
         doc["headers"] = json!([{ "name": "Authorization", "value": format!("token {}", key()) }]);
@@ -750,7 +750,7 @@ async fn export_points_at_leaks_and_stops_when_the_workspace_blocks_them() {
     let bench = Bench::new().await;
     let group = collection(&bench).await;
     let mut doc = with_key("Sách");
-    // Khóa nằm ở chỗ chỉ bộ quét mới để ý: phần mô tả.
+    // The key sits where only the scanner looks: a description.
     doc["description"] = json!(format!("gọi thử bằng {}", key()));
     let id = bench.add(Some(&group), doc).await;
     let path = bench.dir().join("ra.json");

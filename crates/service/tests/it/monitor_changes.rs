@@ -1,4 +1,4 @@
-//! Collection đổi sau khi người dùng đã chọn request cho monitor.
+//! The collection changed after the user chose requests for the monitor.
 
 use s1post_local::now;
 use s1post_testkit::Server;
@@ -12,7 +12,7 @@ async fn names(changes: &Value, key: &str) -> Vec<String> {
         .collect()
 }
 
-/// Collection ba request; trả về ID collection rồi ID từng request.
+/// A collection of three requests; returns the collection ID then each request ID.
 async fn shop(bench: &Bench, server: &Server) -> (String, Vec<String>) {
     let doc = json!({ "kind": "collection", "name": "Đơn hàng" });
     let shop = bench.add(None, doc).await;
@@ -33,7 +33,7 @@ async fn a_request_added_next_to_the_picked_ones_is_offered_for_review() {
     let doc = json!({ "name": "Đêm", "targets": picked, "run": { "order": picked } });
     let saved = bench.call("monitor.save", json!({ "doc": doc })).await;
     let id = json!({ "id": saved["id"] });
-    // Request đã có lúc chọn mà không được chọn thì không phải là mới.
+    // A request present at choosing time but not chosen is not new.
     let changes = bench.call("monitor.changes", id.clone()).await;
     assert_eq!(names(&changes, "added").await, [""; 0]);
 

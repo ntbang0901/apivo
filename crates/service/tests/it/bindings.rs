@@ -1,6 +1,6 @@
 use std::{env, fs, path::Path};
 
-/// Giao diện biên dịch với file này, nên file cũ nghĩa là hai bên đang hiểu nhau sai.
+/// The UI compiles against this file, so a stale one means the two sides disagree.
 #[test]
 fn the_typescript_types_are_up_to_date() {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../app/src/engine/api.ts");

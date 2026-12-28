@@ -1,4 +1,4 @@
-//! Mục lấy từ kho ngoài trong những lời gọi không phải request HTTP.
+//! Items from external stores in calls that are not HTTP requests.
 
 use std::time::Duration;
 
@@ -13,7 +13,7 @@ use crate::{
 const OLD: &str = "mat-khau-cu-5e5e";
 const NEW: &str = "mat-khau-moi-6f6f";
 
-/// Mọi dòng của kho ngoài phải nằm cùng nhóm với lần gửi đã cần nó.
+/// Every external store line must be grouped with the send that needed it.
 async fn assert_grouped(bench: &Bench, send: &str) {
     let console = bench.call("console.list", json!({})).await;
     let lines = console.as_array().unwrap().iter();

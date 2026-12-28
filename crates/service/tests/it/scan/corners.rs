@@ -1,10 +1,10 @@
-//! Những ca lạ: file hỏng, tên biến bị che, giá trị chỉ còn trong lịch sử.
+//! Odd cases: broken files, masked variable names, values only left in history.
 
 use serde_json::{Value, json};
 
 use super::*;
 
-/// File của phần tử đó.
+/// The item's file.
 async fn file_of(bench: &Bench, id: &str) -> std::path::PathBuf {
     let entry = bench.call("item.read", json!({ "id": id })).await;
     entry["path"].as_str().unwrap().into()
@@ -29,12 +29,12 @@ async fn a_name_hidden_by_an_environment_is_never_reused() {
 
     let places = json!([at(&id, "/headers/0/value", 6)]);
     keep_in_variable(&bench, json!([]), places).await;
-    // `{{token}}` sẽ lấy giá trị của môi trường.
+    // `{{token}}` takes the environment's value.
     let doc = read(&bench, &id).await;
     assert_eq!(doc["headers"][0]["value"], "token {{github_pat}}");
     assert_eq!(reveal(&bench, &group, "github_pat").await, key());
 
-    // Cất lần nữa, lúc hai biến của collection đã cùng giữ khóa này.
+    // Move again, with both collection variables already holding this key.
     let next = bench.add(Some(&group), with_key("Phim")).await;
     let places = json!([at(&next, "/headers/0/value", 6)]);
     keep_in_variable(&bench, json!([]), places).await;
@@ -94,7 +94,7 @@ async fn a_leak_in_a_file_that_is_not_an_item_can_be_let_through() {
     kit.bench.call("scan.ignore", params.clone()).await;
     assert_eq!(look().await["findings"], json!([]));
 
-    // Hoàn tác thì nhắc lại, và không để lại file nào.
+    // Undo reports it again and leaves no file behind.
     params["undo"] = json!(true);
     kit.bench.call("scan.ignore", params.clone()).await;
     assert_eq!(look().await["findings"], found["findings"]);
@@ -127,7 +127,7 @@ async fn a_value_left_only_in_the_history_can_be_said_not_to_be_secret() {
     run_scan(&kit.bench).await;
     assert_eq!(values(&kit.bench).await[0]["status"], "ignored");
 
-    // Viết lại vào file thì lại là việc phải làm.
+    // Writing it back into the file makes it something to handle again.
     kit.bench.add(Some(&collection), with_key("Mới")).await;
     run_scan(&kit.bench).await;
     assert_eq!(values(&kit.bench).await[0]["status"], "new");
@@ -198,7 +198,7 @@ async fn a_hundred_keys_move_out_of_a_large_workspace_in_one_go() {
         let id = format!("{}{number:012}", &first[..first.len() - 12]);
         let value = if number < 100 {
             places.push(at(&id, "/headers/0/value", 6));
-            // Mỗi request một khóa khác nhau.
+            // A different key per request.
             key().replace(&key()[key().len() - 3..], &format!("{number:03}"))
         } else {
             "{{khác}}".to_owned()
@@ -253,7 +253,7 @@ async fn the_scratch_space_is_scanned_like_any_workspace_and_marked_as_one() {
     assert_eq!(marked, [id]);
 }
 
-/// Biến có Initial là khóa bị lộ, còn Current là giá trị riêng mà máy này đang gửi đi.
+/// A variable whose Initial is the leaked key while Current is the local value this machine sends.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_variable_with_its_own_value_on_this_machine_keeps_sending_that_value() {
     let bench = Bench::new().await;
@@ -277,7 +277,7 @@ async fn a_variable_with_its_own_value_on_this_machine_keeps_sending_that_value(
     let place = json!([at(&shop, "/variables/0/value", 0)]);
     let done = keep_in_variable(&bench, json!([]), place.clone()).await;
     assert_eq!(reveal(&bench, &shop, "token").await, "cua-rieng-toi");
-    // Chỗ viết thẳng khóa cũ vẫn phải gửi khóa cũ, nên không được trỏ vào `token`.
+    // The place writing the old key must still send the old key, so must not point at `token`.
     let text = read(&bench, &item).await["body"]["text"].clone();
     assert_eq!(text, "{{github_pat}}");
     assert_eq!(reveal(&bench, &shop, "github_pat").await, key().as_str());
@@ -292,7 +292,7 @@ async fn a_variable_with_its_own_value_on_this_machine_keeps_sending_that_value(
     assert_eq!(local().await, [(json!("token"), json!("cua-rieng-toi"))]);
     assert_eq!(read(&bench, &shop).await["variables"][0]["value"], key());
 
-    // Vào két cũng vậy: giá trị riêng thắng mục trong két.
+    // Same for the vault: the local value beats the vault item.
     let target = json!({ "kind": "vault", "name": "khoa", "domains": [] });
     let params = json!({ "drafts": [], "places": place, "target": target });
     bench.call("scan.move", params).await;

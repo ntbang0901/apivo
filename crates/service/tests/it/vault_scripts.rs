@@ -1,4 +1,4 @@
-//! Script chỉ dùng được két khi người dùng đã đồng ý, và chỉ đúng script người dùng đã đồng ý.
+//! Scripts use the vault only when the user agreed, and only the script agreed to.
 
 use s1post_service::{AppEvent, AppSettings, Events};
 use s1post_testkit::Server;
@@ -50,7 +50,7 @@ impl Shop {
             .await
     }
 
-    /// Gửi rồi trả lời câu hỏi đầu tiên. Trả về câu hỏi đó.
+    /// Sends and answers the first question. Returns that question.
     async fn send_and(&self, doc: &Value, reply: &str) -> (Value, Value) {
         let mut events = self.bench.app.events();
         let (report, about) = tokio::join!(self.send(doc), answer(&self.bench, &mut events, reply));
@@ -93,7 +93,7 @@ async fn the_question_says_who_asks_for_what() {
     let console = shop.bench.call("console.list", json!({})).await;
     let console = console.to_string();
     assert!(console.contains("****") && !console.contains(VALUE));
-    // "Lần này" hết hiệu lực khi gửi xong. Không ai trả lời thì là không được.
+    // "This time" expires when the send ends. With no answer it is denied.
     assert!(!passed(&shop.send(&doc).await));
 }
 
@@ -109,7 +109,7 @@ async fn always_covers_the_scripts_of_that_moment_and_can_be_taken_back() {
     assert_eq!(grants[0]["workspaceName"], "Kho");
     assert_eq!(grants[0]["owner"], json!(shop.collection));
 
-    // Sửa ngay trong app thì không phải hỏi lại, kể cả khi chưa lưu.
+    // Editing inside the app does not ask again, even unsaved.
     let mut edited = doc.clone();
     edited["scripts"]["afterResponse"] = json!(format!("{READ} // sửa"));
     assert!(passed(&shop.send(&edited).await));
@@ -117,7 +117,7 @@ async fn always_covers_the_scripts_of_that_moment_and_can_be_taken_back() {
     shop.bench.call("item.save", saved).await;
     assert!(passed(&shop.send(&edited).await));
 
-    // Sửa từ bên ngoài thì hỏi lại, và nói rõ là script đã đổi.
+    // Editing outside asks again and says the script changed.
     let path = shop
         .bench
         .call("item.read", json!({ "id": shop.item }))
@@ -132,7 +132,7 @@ async fn always_covers_the_scripts_of_that_moment_and_can_be_taken_back() {
     let (report, about) = shop.send_and(&outside, "deny").await;
     assert!(!passed(&report));
     assert_eq!(about["changed"], true);
-    // Rồi sửa tiếp trong app cũng không làm bản lạ đó thành được phép.
+    // Editing in the app afterwards does not make that foreign version allowed.
     let mut again = outside.clone();
     again["scripts"]["afterResponse"] = json!(format!("{script} // thêm"));
     assert!(!passed(&shop.send(&again).await));

@@ -15,7 +15,7 @@ use s1post_service::{ApiError, App, AppEvent, Events, Options, Shell};
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
-/// App thật chạy trên thư mục tạm, với một workspace trống đang mở.
+/// A real app on a temporary directory, with an empty workspace open.
 pub struct Bench {
     pub app: App,
     pub workspace: String,
@@ -31,7 +31,7 @@ impl Bench {
         Self::with(|_, options| options.shell = shell).await
     }
 
-    /// `change` nhận thư mục tạm chứa mọi thứ, và sửa cách mở app.
+    /// `change` receives the temporary directory holding everything and adjusts how the app opens.
     pub async fn with(change: impl FnOnce(&Path, &mut Options)) -> Self {
         let dir = tempfile::tempdir().unwrap();
         let mut options = options(&dir);
@@ -46,7 +46,7 @@ impl Bench {
         }
     }
 
-    /// Tắt app rồi mở lại với cùng dữ liệu.
+    /// Quits and reopens the app on the same data.
     pub async fn restart(self) -> Self {
         let Self {
             app,
@@ -68,12 +68,12 @@ impl Bench {
         self.dir.path().join("kho")
     }
 
-    /// Thư mục tạm chứa mọi thứ của lần thử này.
+    /// The temporary directory holding everything of this test.
     pub fn dir(&self) -> PathBuf {
         self.dir.path().to_owned()
     }
 
-    /// Thư mục đóng vai `~/.aws`.
+    /// The directory standing in for `~/.aws`.
     pub fn aws(&self) -> PathBuf {
         self.dir.path().join("aws")
     }
@@ -92,7 +92,7 @@ impl Bench {
         result.expect_err("phải báo lỗi")
     }
 
-    /// Thêm một phần tử vào cuối `parent` và trả về ID của nó.
+    /// Adds an item at the end of `parent` and returns its ID.
     pub async fn add(&self, parent: Option<&str>, doc: Value) -> String {
         let params = json!({ "doc": doc, "place": { "parent": parent } });
         let created = self.call("item.create", params).await;
@@ -109,7 +109,7 @@ impl Bench {
         self.call("request.send", params).await
     }
 
-    /// Mọi chữ đang nằm trong các file của workspace.
+    /// All text in the workspace files.
     pub fn files(&self) -> String {
         let mut text = String::new();
         let mut waiting = vec![self.root()];
@@ -146,7 +146,7 @@ fn start(dir: &TempDir, options: Options) -> App {
     app
 }
 
-/// Đợi sự kiện đầu tiên khớp `wanted`.
+/// Waits for the first event matching `wanted`.
 pub async fn heard(events: &mut Events, wanted: impl Fn(&AppEvent) -> bool) -> AppEvent {
     let search = async {
         loop {

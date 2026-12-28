@@ -55,7 +55,7 @@ async fn many_values_are_set_and_forgotten_with_one_notice() {
     let id = bench.add(None, environment("Thử", variables)).await;
     let mut events = bench.app.events();
     let values = json!([
-        // Script đã xóa biến này: hoàn tác phải trả lại đúng như thế, không phải giá trị trống.
+        // A script deleted this variable: undo must bring back exactly that, not an empty value.
         { "name": "base", "value": null, "removed": true },
         { "name": "cổng", "value": 81, "removed": false },
     ]);
@@ -146,7 +146,7 @@ async fn a_kept_value_is_usable_at_once() {
             .call("variables.keep", keep(scope, "khoa", true))
             .await;
         bench.call("variables.keep", keep(scope, "moi", true)).await;
-        // Đang là bí mật thì vẫn là bí mật, dù nơi gọi không nói vậy.
+        // A secret stays secret although the caller does not say so.
         bench
             .call("variables.keep", keep(scope, "moi", false))
             .await;

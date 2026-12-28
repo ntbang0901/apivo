@@ -11,7 +11,8 @@ fn row(check: &str, path: &str, op: &str, value: &str) -> Value {
     json!({ "check": check, "path": path, "is": op, "value": value, "name": "", "enabled": true })
 }
 
-/// Server trả một danh sách sách, và request có bảng kiểm tra nằm trong một folder cũng có bảng.
+/// The server returns a list of books, and the request with a Tests table sits in a folder that has
+/// one too.
 async fn shop(bench: &Bench, server: &Server) -> (String, String, Value) {
     server.reply(
         "/sach",
@@ -82,12 +83,12 @@ async fn each_result_says_which_row_it_came_from() {
     bench.call("variables.set", set).await;
     let long = "x".repeat(70);
     let rows = json!([
-        // Tên test chứa giá trị bí mật nên bị che, không còn so tên được.
+        // The test name holds a secret so is masked and no longer matches.
         row("body", "", "contains", "chuoi-rat-kin-91"),
-        // Hai dòng trùng tên vì giá trị dài bị cắt.
+        // Two rows share a name because long values are cut.
         row("json", "$.a", "notEquals", &format!("{long}1")),
         row("json", "$.a", "equals", &format!("{long}2")),
-        // Dòng đang soạn dở chạy thành test bỏ qua.
+        // A half-written row runs as a skipped test.
         row("header", "", "exists", ""),
     ]);
     let mut doc = request("Xem", server.url("/"));
@@ -128,7 +129,7 @@ async fn a_block_edited_by_hand_is_a_script_and_not_a_table() {
     assert_eq!(report["tests"][0]["state"], "passed", "{report}");
     assert_eq!(report["tests"][0]["check"], true, "{report}");
 
-    // Đoạn đã xuất rồi bị sửa trong Postman.
+    // A generated block later edited in Postman.
     let edited = format!(
         "// s1post:checks:begin\n// s1post:checks:rows {row}\n\
          pm.test('Mã trạng thái bằng 200', () => {{}});\n// s1post:checks:end"

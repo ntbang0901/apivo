@@ -1,4 +1,4 @@
-//! Lượt theo giờ hỏng vì máy mất mạng hay vừa ngủ thì không được tính là server hỏng.
+//! A scheduled run failing because the machine was offline or asleep is not a server failure.
 
 use std::{
     sync::{Arc, atomic::Ordering},
@@ -13,14 +13,15 @@ use serde_json::{Value, json};
 use crate::support::{Bench, request};
 
 const MINUTE: i64 = 60_000;
-/// Cổng 1 không ai nghe, nên request không bao giờ tới được server.
+/// Nobody listens on port 1, so the request never reaches a server.
 const NOBODY: &str = "http://127.0.0.1:1/don";
 
 fn next_slot() -> i64 {
     (now() / MINUTE + 1) * MINUTE + 1000
 }
 
-/// Lịch chạy theo phút thật, nên bài thử bắt đầu sát cuối phút sẽ thấy thêm một lượt bị lỡ.
+/// Schedules follow real minutes, so a test starting near a minute's end would see one more missed
+/// run.
 async fn away_from_minute_end() {
     const ROOM: i64 = 15_000;
     let left = MINUTE - now() % MINUTE;
@@ -39,7 +40,7 @@ async fn scheduled(bench: &Bench, url: &str) -> Value {
     bench.call("monitor.save", json!({ "doc": doc })).await["id"].clone()
 }
 
-/// Cũ đứng trước.
+/// Oldest first.
 async fn outcomes(bench: &Bench, id: &Value) -> Vec<String> {
     let found = bench.call("monitor.points", json!({ "id": id })).await;
     let points = found.as_array().unwrap().iter().rev();
@@ -70,13 +71,13 @@ async fn a_run_that_fails_because_there_is_no_network_is_not_counted_against_the
 
     assert_eq!(outcomes(&bench, &id).await, ["offline"]);
     assert_eq!(health(&bench).await, (json!("unknown"), json!(0)));
-    // Số liệu cũng không đổ lỗi đó cho request.
+    // Statistics do not blame the request either.
     let span = json!({ "id": id, "from": 0, "to": next_slot() + MINUTE, "bins": 1 });
     let metrics = bench.call("monitor.metrics", span).await;
     assert_eq!(metrics["total"]["failed"], 0);
     assert_eq!(metrics["requests"], json!([]));
 
-    // Có mạng lại mà vẫn không gửi được thì đó là lỗi thật.
+    // Online again yet still unable to send is a real failure.
     fake.offline.store(false, Ordering::SeqCst);
     bench.app.tick(next_slot() + MINUTE).await.unwrap();
     assert_eq!(outcomes(&bench, &id).await, ["offline", "error"]);
@@ -92,7 +93,7 @@ async fn a_run_the_machine_slept_through_is_noted_and_run_once_more() {
 
     bench.app.tick(next_slot()).await.unwrap();
 
-    // Ngủ tiếp nữa cũng chỉ chạy lại một lần.
+    // Sleeping again still reruns only once.
     assert_eq!(outcomes(&bench, &id).await, ["slept", "slept"]);
     assert_eq!(health(&bench).await, (json!("unknown"), json!(0)));
 
@@ -131,7 +132,7 @@ async fn a_scheduled_run_waits_for_the_network_to_come_up() {
     assert_eq!(outcomes(&bench, &id).await, ["passed"]);
 }
 
-/// Chạy một lượt tick trong một "tiến trình" riêng rồi tắt ngang nó sau `alive`.
+/// Runs one tick in a separate "process" and kills it after `alive`.
 async fn killed_tick(app: s1post_service::App, at: i64, alive: Duration) {
     tokio::task::spawn_blocking(move || {
         let process = tokio::runtime::Runtime::new().unwrap();
@@ -197,7 +198,7 @@ async fn a_monitor_paused_while_it_waits_for_the_network_does_not_run() {
     assert_eq!(server.requests().len(), 0);
 }
 
-/// Lượt đang xếp hàng chờ tới phần mình chưa phải là "lượt trước chạy chưa xong".
+/// A run queued for its turn is not yet "the previous run had not finished".
 #[tokio::test(flavor = "multi_thread")]
 async fn a_run_waiting_for_its_turn_does_not_blame_a_later_miss_on_an_unfinished_run() {
     let server = Server::start();
@@ -220,8 +221,8 @@ async fn a_run_waiting_for_its_turn_does_not_blame_a_later_miss_on_an_unfinished
     }
 }
 
-/// Tiến trình nền còn sống qua giấc ngủ thì vẫn phải đi theo giờ treo tường: đồng hồ đơn điệu đứng
-/// yên lúc máy ngủ, tin nó là quãng ngủ biến mất mà không ai được biết.
+/// A background process surviving sleep must still follow wall time: the monotonic clock stands
+/// still during sleep, and trusting it loses the sleep without anyone knowing.
 #[tokio::test(flavor = "multi_thread")]
 async fn slots_slept_through_while_a_run_is_still_going_are_noted() {
     let server = Server::start();
@@ -247,8 +248,8 @@ async fn slots_slept_through_while_a_run_is_still_going_are_noted() {
     assert!(note.starts_with("missed 10 runs"), "{note}");
 }
 
-/// Tiến trình nền còn sống nhờ một lượt chạy lâu. Tắt chạy nền rồi thì nó không được mở lượt mới:
-/// crontab và systemd không dừng được tiến trình đã gọi.
+/// The background process is kept alive by a long run. With background runs off it must start no
+/// new one: crontab and systemd cannot stop a called process.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_tick_still_running_starts_nothing_once_the_background_is_turned_off() {
     let server = Server::start();
@@ -271,7 +272,7 @@ async fn a_tick_still_running_starts_nothing_once_the_background_is_turned_off()
     assert_eq!(outcomes(&bench, &quick).await, ["passed"]);
 }
 
-/// Mốc giờ đã nhận rồi mới hỏng thì phải có một lượt nói ra, không thì nó biến mất không dấu vết.
+/// A slot claimed and then failed needs a run saying so, or it vanishes without trace.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_scheduled_run_that_cannot_start_is_recorded_as_blocked() {
     let server = Server::start();

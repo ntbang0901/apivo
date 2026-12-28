@@ -26,7 +26,7 @@ pub fn write_files(root: &Path) {
     )
     .unwrap();
     fs::write(root.join("dữ liệu.bin"), (0..=255).collect::<Vec<u8>>()).unwrap();
-    // Người dùng lưu file nằm trong request ra máy như lời nhắc bảo.
+    // The user saves the file stored in the request to disk as the note says.
     fs::write(root.join("thẻ nhớ.txt"), "nôi dung").unwrap();
 }
 

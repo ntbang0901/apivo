@@ -1,4 +1,4 @@
-//! Cài đặt của một workspace, nhiều cửa sổ, mẫu, và lấy đồ từ nơi khác.
+//! Workspace settings, multiple windows, templates and taking things from elsewhere.
 
 use std::{fs, path::Path, process::Command};
 
@@ -176,7 +176,7 @@ async fn a_failed_clone_leaves_nothing_and_says_why() {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_running_clone_can_be_stopped() {
     let bench = Bench::new().await;
-    // Server nhận kết nối rồi im lặng, như một mạng rất chậm.
+    // A server that accepts and stays silent, like a very slow network.
     let quiet = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
     let url = format!("http://{}/kho.git", quiet.local_addr().unwrap());
     let to = bench.dir().join("ve/kho");

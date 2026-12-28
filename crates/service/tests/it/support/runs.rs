@@ -1,4 +1,4 @@
-//! Chạy cả collection rồi đọc kết quả, như giao diện làm.
+//! Runs a whole collection and reads the result, as the UI does.
 
 use std::fs;
 
@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 
 use super::{Bench, heard};
 
-/// Chạy tới khi xong và trả về kết quả mở ra xem được.
+/// Runs to completion and returns the viewable result.
 pub async fn run(bench: &Bench, params: Value) -> Value {
     let mut events = bench.app.events();
     let entry = bench.call("run.start", params).await;
@@ -38,7 +38,7 @@ pub async fn export(bench: &Bench, run: &Value, format: &str) -> String {
     fs::read_to_string(path).unwrap()
 }
 
-/// Mọi chữ mà giao diện và các file xuất ra cho xem về một lần chạy.
+/// All text the UI and exports show about one run.
 pub async fn everything(bench: &Bench, opened: &Value) -> String {
     let mut seen = opened.to_string();
     for (seq, row) in rows(bench, opened).await.iter().enumerate() {

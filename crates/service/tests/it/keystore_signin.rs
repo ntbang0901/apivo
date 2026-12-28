@@ -1,4 +1,4 @@
-//! Đăng nhập kho bí mật ngoài: request chờ, trình duyệt, mã trên web và khóa gõ lại.
+//! Signing in to external secret stores: waiting request, browser, device code and retyped keys.
 
 use std::time::Duration;
 
@@ -53,7 +53,7 @@ async fn sending_asks_to_sign_in_and_goes_on_by_itself() {
     assert_not_on_disk(bench.dir(), "mat-khau-nguoi-go");
     assert_not_on_disk(bench.dir(), "phien-9");
 
-    // Mở lại app thì phiên còn đó.
+    // The session survives reopening the app.
     let bench = bench.restart().await;
     bench.send(draft(server.url("/b"))).await;
     assert_eq!(server.requests()[1].header("x-khoa"), Some(VALUE));
@@ -65,7 +65,7 @@ async fn sending_asks_to_sign_in_and_goes_on_by_itself() {
     assert_eq!(report["error"]["kind"], "keystoreSignIn", "{report}");
 }
 
-/// Đóng vai trình duyệt được đưa về địa chỉ callback.
+/// Plays the browser redirected to the callback address.
 fn visit(address: &str) -> String {
     use std::io::{Read, Write};
 
@@ -95,7 +95,7 @@ async fn signing_in_on_the_browser_lets_the_waiting_request_go() {
     );
     let server = Server::start();
     let bench = Bench::new().await;
-    // Không ghi cổng thì app tự chọn, để các bộ test chạy cùng lúc không giành cổng 8250.
+    // Without a port the app picks one, so parallel test suites do not fight over 8250.
     let auth = json!({ "method": "oidc", "redirect": "http://127.0.0.1/oidc/callback" });
     let params = json!({
         "name": "Vault công ty",
@@ -220,8 +220,8 @@ async fn a_token_pasted_while_the_request_waits_is_used_at_once() {
     assert_eq!(last.header("x-vault-token"), Some("hvs-token-vua-dan"));
 }
 
-/// Kết nối đăng nhập trên trình duyệt. Không ghi cổng thì app tự chọn, để các bộ test chạy cùng lúc không
-/// giành cổng 8250.
+/// A browser sign-in connection. Without a port the app picks one, so parallel test suites do not
+/// fight over 8250.
 async fn browser_store(bench: &Bench, server: &Server) -> String {
     let auth = json!({ "method": "oidc", "redirect": "http://127.0.0.1/oidc/callback" });
     let params = json!({
@@ -339,7 +339,7 @@ async fn a_password_that_changed_in_the_store_replaces_the_kept_one() {
     let store = added["id"].as_str().unwrap();
     let answer = json!({ "id": store, "value": "mat-khau-moi" });
     bench.call("keystore.answer", answer).await;
-    // Phiên một giây coi như đã hết, nên app tự đăng nhập lại bằng mật khẩu đang cất.
+    // A one-second session counts as expired, so the app signs in again with the stored password.
     bench.call("keystore.check", json!({ "id": store })).await;
     let requests = store_server.requests();
     let mut logins = requests

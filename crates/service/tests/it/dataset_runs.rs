@@ -1,4 +1,4 @@
-//! Chạy collection với dữ liệu lấy từ một view của dataset.
+//! Runs a collection with data from a dataset view.
 
 use std::fs;
 
@@ -10,7 +10,8 @@ use crate::support::{
     runs::{item, rows, run},
 };
 
-/// Dataset có hai khách điểm trên 5; cột `password` phải bị che khi hiện lại.
+/// The dataset has two customers with a score above 5; the `password` column must be masked when
+/// shown.
 async fn customers(bench: &Bench) -> String {
     let data = bench.root().join("datasets/files");
     fs::create_dir_all(&data).unwrap();

@@ -15,7 +15,7 @@ async fn saved_request(bench: &Bench) -> (String, Value) {
     (id, view)
 }
 
-/// Sửa thẳng vào file như một trình soạn thảo khác.
+/// Edits the file directly like another editor.
 fn rewrite(view: &Value, from: &str, to: &str) {
     let path = view["path"].as_str().unwrap();
     let text = fs::read_to_string(path).unwrap();

@@ -1,4 +1,4 @@
-//! Đưa dữ liệu của workspace ra file.
+//! Writing workspace data to files.
 
 use std::{collections::BTreeMap, fs, io::Read, path::Path};
 
@@ -99,7 +99,7 @@ fn with(mut selection: Value, extra: Value) -> Value {
     selection
 }
 
-/// Chữ của mọi file nằm trong một thư mục, theo đường dẫn.
+/// The text of every file in a directory, by path.
 fn folder_files(root: &Path) -> BTreeMap<String, String> {
     let mut found = BTreeMap::new();
     let mut waiting = vec![root.to_owned()];
@@ -201,7 +201,7 @@ async fn files_already_there_are_named_before_anything_is_replaced() {
     )
     .await;
     assert_eq!(done["clashes"], json!([]));
-    // Không để lại file tạm nào.
+    // Leaves no temporary file.
     assert_eq!(folder_files(&out).len(), 2);
 
     let zip = out.join("tat-ca.zip");
@@ -245,7 +245,8 @@ async fn one_request_takes_along_what_it_inherits() {
         .await;
     let written: Value = serde_json::from_str(text.as_str().unwrap()).unwrap();
     assert_eq!(written["info"]["name"], "Cửa hàng 😀 - Tạo đơn");
-    // Khác ID với bản gốc, để nhập lại vào Postman không đè lên cả collection.
+    // A different ID from the original, so reimporting into Postman does not overwrite the whole
+    // collection.
     assert_ne!(written["info"]["_postman_id"], json!(shop.collection));
     assert_eq!(written["auth"]["type"], "bearer");
     assert_eq!(written["variable"][0]["key"], "base");
@@ -387,7 +388,8 @@ fn pointed(plan: &Value) -> Vec<(&str, &str)> {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_secret_of_something_left_out_is_still_recognised_when_typed_in() {
     let shop = shop().await;
-    // Tên header không gợi gì, chỉ giá trị cho biết đó là bí mật của môi trường không được xuất.
+    // The header name says nothing; only the value shows it is a secret of an unexported
+    // environment.
     let call = shop
         .bench
         .add(
@@ -554,7 +556,7 @@ async fn a_backup_brings_back_everything_and_its_secrets_go_to_the_safe_place() 
         .await;
     assert_eq!(value, PIN);
 
-    // Không chọn ghi bí mật thì ZIP cũng không có.
+    // Without choosing to write secrets the ZIP has none.
     let plain = shop.bench.dir().join("khong-bi-mat.zip");
     write(
         &shop.bench,
@@ -567,7 +569,7 @@ async fn a_backup_brings_back_everything_and_its_secrets_go_to_the_safe_place() 
     assert!(!text.contains(TOKEN) && !text.contains(PIN));
 }
 
-/// Nhập mọi thứ đọc được từ một file, như người dùng bấm nút chính trong hộp xem trước.
+/// Imports everything readable from a file, like pressing the main button of the preview dialog.
 async fn bring(bench: &Bench, path: &Path) {
     let read = json!({ "id": "lần", "sources": [{ "type": "path", "path": path }] });
     let plan = bench.call("import.read", read).await;

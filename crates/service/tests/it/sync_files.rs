@@ -1,5 +1,5 @@
-//! File nằm cạnh tài liệu mà thiếu chúng thì máy kia không chạy được: code và dữ liệu của mock, file
-//! của dataset, danh sách bỏ qua khi quét bí mật.
+//! Without the files beside documents the other machine cannot run: mock code and data, dataset
+//! files, the scan ignore list.
 
 use std::{fs, path::Path};
 
@@ -66,7 +66,7 @@ async fn the_code_and_data_of_a_mock_reach_the_other_machine() {
     let doc = binh.call("item.read", json!({ "id": mock })).await["doc"].clone();
     assert_eq!(doc["scenarios"][0]["code"], CODE, "{doc}");
 
-    // Hai máy sửa hai dòng khác nhau của cùng file code: ghép, không hỏi.
+    // Two machines edit different lines of one code file: merged without asking.
     write(&here, &code, &CODE.replace("send('a')", "send('an')"));
     write(&there, &code, &CODE.replace("send('b')", "send('binh')"));
     sync(&an).await;
@@ -79,7 +79,7 @@ async fn the_code_and_data_of_a_mock_reach_the_other_machine() {
         assert_eq!(read(root, &code).as_deref(), Some(joined.as_str()));
     }
 
-    // Bỏ một file ở máy này thì máy kia cũng bỏ, code thì còn.
+    // A file removed here is removed there; the code stays.
     fs::remove_file(here.join(&data)).unwrap();
     both(&an, binh).await;
     assert_eq!(read(&there, &data), None);
@@ -100,7 +100,7 @@ async fn dataset_files_and_ignored_secrets_reach_the_other_machine() {
     write(&here, "datasets/files/users.csv", csv);
     fs::write(here.join("datasets/files/icon.bin"), [0u8, 159, 146, 150]).unwrap();
     write(&here, ".s1post-scan", ignored);
-    // File ẩn là của riêng máy này.
+    // Hidden files belong to this machine only.
     write(&here, "datasets/files/.draft", "rieng");
 
     let state = both(&an, binh).await;
@@ -116,7 +116,7 @@ async fn dataset_files_and_ignored_secrets_reach_the_other_machine() {
     assert_eq!(read(&there, ".s1post-scan").as_deref(), Some(ignored));
     assert_eq!(read(&there, "datasets/files/.draft"), None);
 
-    // Xóa ở máy kia thì máy này cất đi và lấy lại được.
+    // Deleted on the other machine, this one removes it and can restore it.
     fs::remove_file(there.join("datasets/files/users.csv")).unwrap();
     both(binh, &an).await;
     assert_eq!(read(&here, "datasets/files/users.csv"), None);
@@ -144,7 +144,7 @@ async fn a_data_file_too_big_to_send_is_named_and_nothing_is_lost() {
     write(&here, file, "a\n1\n");
     both(&an, binh).await;
 
-    // Lớn hơn mức app đọc vào bộ nhớ: không gửi được, mà cũng không được coi là đã xóa.
+    // Larger than what the app reads into memory: cannot be sent, and must not count as deleted.
     let big = "0123456789\n".repeat(1_600_000);
     write(&here, file, &big);
     let state = both(&an, binh).await;
@@ -158,7 +158,7 @@ async fn a_data_file_too_big_to_send_is_named_and_nothing_is_lost() {
     assert_eq!(read(&there, file).as_deref(), Some("a\n1\n"));
     assert_eq!(read(&here, file).map(|text| text.len()), Some(big.len()));
 
-    // Nhỏ lại thì đi như thường.
+    // Made smaller again, it goes as usual.
     write(&here, file, "a\n2\n");
     let state = both(&an, binh).await;
     assert_eq!(state["held"], 0, "{state}");

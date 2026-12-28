@@ -1,4 +1,4 @@
-//! Mẫu header nằm trong `s1post.yaml`, không phải phần tử của cây, nhưng khóa viết trong đó vẫn vào Git.
+//! Header presets are in `s1post.yaml`, not tree items, but keys in them still go to Git.
 
 use serde_json::{Value, json};
 
@@ -18,7 +18,7 @@ fn preset(name: &str, header: &str, value: &str) -> Value {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_scan_of_the_workspace_reads_the_header_presets() {
     let bench = Bench::new().await;
-    // Chỉ tên header cho biết đây là mật khẩu.
+    // Only the header name shows it is a password.
     bench
         .call("presets.save", preset("Kênh web", "X-Api-Key", PASSWORD))
         .await;
@@ -89,7 +89,8 @@ async fn a_blocked_workspace_takes_no_new_secret_in_a_preset() {
         .call("presets.save", preset("Mới", "X-Api-Key", "{{khóa}}"))
         .await;
 
-    // Mẫu đã có sẵn bí mật thì vẫn đổi tên được, và xóa nhầm vẫn đưa lại được.
+    // A preset already holding a secret can still be renamed, and restored after deleting by
+    // mistake.
     let mut renamed = saved[0].clone();
     renamed["name"] = json!("Cũ hơn");
     bench
@@ -113,7 +114,7 @@ async fn keeping_a_key_says_which_preset_still_writes_it_out() {
     run_scan(&bench).await;
     let moved = keep_in_variable(&bench, json!([]), json!([at(&id, "/headers/0/value", 6)])).await;
     assert_eq!(moved["left"][0]["name"], "Kênh web", "{moved}");
-    // Mẫu còn giữ khóa thì chưa được gọi là đã cất.
+    // A preset still holding the key does not count as moved.
     let found = values(&bench).await;
     assert_eq!(
         (&found[0]["status"], &found[0]["places"]),
@@ -139,7 +140,7 @@ async fn the_password_of_a_collections_own_proxy_is_found_and_moved() {
         plan["plain"].clone()
     };
     assert_eq!(plain("s1post").await[0]["part"], "proxy");
-    // Những dạng này không có chỗ cho proxy, nên không có gì để lộ.
+    // These forms have no place for a proxy, so there is nothing to leak.
     assert_eq!(plain("postman").await, json!([]));
     assert_eq!(plain("http").await, json!([]));
     let moved = keep_in_variable(

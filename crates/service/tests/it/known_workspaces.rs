@@ -1,4 +1,4 @@
-//! Danh sách workspace đã biết: sao, lưu trữ, tìm lại, chuyển đi và xóa.
+//! The list of known workspaces: star, archive, locate, move and delete.
 
 use std::{fs, path::Path};
 
@@ -129,7 +129,7 @@ async fn a_copied_folder_has_its_own_private_data() {
         .unwrap();
     assert_eq!(theirs, Value::Null);
     assert_eq!(bench.call("variables.reveal", asked).await, "mật-1");
-    // Mở lại vẫn phải là chính nó, không đẻ thêm dòng mới trong danh sách.
+    // Reopening is still the same one, not a new row in the list.
     let again = bench
         .call("workspace.open", json!({ "path": copied }))
         .await;
@@ -149,7 +149,7 @@ async fn a_forgotten_workspace_comes_back_as_it_was() {
     let list = bench.call("workspace.list", json!({})).await;
     assert_eq!(list, json!([]));
 
-    // Cửa sổ khác có thể vẫn đang mở nó, nên cài đặt ở đó vẫn phải được giữ.
+    // Another window may still have it open, so settings there must be kept.
     let look = json!({ "accent": "#0f7f80", "tint": "soft" });
     let params = json!({ "look": look, "shared": false });
     let info = bench.call("workspace.setLook", params).await;
@@ -185,7 +185,7 @@ async fn an_unreadable_manifest_is_not_a_missing_folder() {
     let ask = json!({ "id": bench.workspace });
     let error = bench.fails("workspace.removal", ask).await;
     assert!(error.message.contains("s1post.yaml"), "{}", error.message);
-    // Bản chép không được nhận nháp và giá trị bí mật của bản gốc đang bị hỏng file.
+    // The copy must not receive the drafts and secret values of the original whose file broke.
     let open = json!({ "path": copied });
     let other = bench.call("workspace.open", open).await;
     assert_ne!(other["id"], json!(bench.workspace));
@@ -224,7 +224,7 @@ async fn a_folder_taken_away_is_reported_and_never_recreated() {
         (&json!("missing"), &json!("Kho"))
     );
 
-    // Chọn nhầm thư mục mẹ vẫn tìm ra.
+    // Picking the parent directory still finds it.
     let params = json!({ "id": bench.workspace, "path": bench.dir() });
     let found = bench.call("workspace.locate", params).await;
     assert_eq!(found, json!(away));
@@ -310,7 +310,7 @@ async fn removing_says_what_goes_and_puts_the_folder_in_the_trash() {
         matches!(event, AppEvent::WorkspaceRemoved)
     })
     .await;
-    // Những gì từng xóa trong workspace này cũng mất theo.
+    // What was deleted in this workspace goes too.
     heard(&mut events, |event| matches!(event, AppEvent::TrashChanged)).await;
     assert!(!bench.root().exists());
     let bin = fs::read_dir(bench.dir().join("thung-rac")).unwrap().next();

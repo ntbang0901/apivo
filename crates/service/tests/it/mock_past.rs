@@ -1,4 +1,4 @@
-//! Nhật ký, các lần chạy, ví dụ đầu tiên, và mock do chương trình khác chạy.
+//! Logs, runs, first examples, and mocks run by other programs.
 
 use std::{sync::Arc, time::Duration};
 
@@ -140,7 +140,7 @@ async fn past_runs_can_be_cleared_removed_brought_back_and_are_limited() {
     assert_eq!(kept, [third, second]);
 }
 
-/// Mock của một chương trình khác: không ghi gì, chỉ nghe lời xin dừng.
+/// Another program's mock: records nothing, only listens for stop requests.
 struct Other(mpsc::UnboundedSender<()>);
 
 impl Watcher for Other {
@@ -182,8 +182,8 @@ async fn a_mock_run_by_another_program_is_shown_and_can_be_stopped() {
     let live = Live::start(plan, PortChoice::Any, options, other.clone(), other)
         .await
         .unwrap();
-    // Dòng lệnh ghi đường dẫn thật, còn app giữ đường dẫn người dùng đã chọn, có thể đi qua
-    // một lối tắt. Hai cách viết đó vẫn là một workspace.
+    // The command line records the real path while the app keeps the chosen one, possibly through a
+    // link. Both spellings are one workspace.
     let elsewhere = tempfile::tempdir().unwrap();
     let shortcut = elsewhere.path().join("loi-tat");
     std::os::unix::fs::symlink(files.root(), &shortcut).unwrap();
@@ -216,7 +216,7 @@ async fn a_mock_run_by_another_program_is_shown_and_can_be_stopped() {
     assert_eq!(shop.bench.call("mock.state", json!({})).await, json!([]));
 }
 
-/// Cửa sổ dòng lệnh bị giết thì không ai ghi là lần chạy đã dừng.
+/// A killed command line window never records that the run stopped.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_command_line_run_that_died_is_not_shown_as_running() {
     let shop = Shop::new().await;

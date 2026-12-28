@@ -67,7 +67,7 @@ async fn saves_are_kept_without_git_and_an_old_one_can_be_brought_back() {
         set_body(&bench, &item, text).await;
     }
     let versions = list(&bench, &item).await;
-    // Ba lần lưu liền nhau gộp làm một.
+    // Three quick saves merge into one.
     assert_eq!(told(&versions), ["edited Tạo đơn", "created Tạo đơn"]);
     assert_eq!(versions[0]["items"][0]["parts"][0]["part"], "body");
 
@@ -88,7 +88,7 @@ async fn saves_are_kept_without_git_and_an_old_one_can_be_brought_back() {
         .await;
     assert_eq!(body(&bench, &item).await, "một");
 
-    // Đưa về cũng là một lần lưu, nên quay lại được.
+    // Restoring is also a save, so it can be undone.
     let versions = list(&bench, &item).await;
     assert_eq!(told(&versions)[0], "restored Tạo đơn");
     bench
@@ -273,7 +273,7 @@ async fn the_history_of_a_folder_follows_it_through_a_rename() {
         .collect();
     let titles: Vec<&Value> = commits.iter().map(|version| &version["title"]).collect();
     assert_eq!(titles, ["Đổi tên folder", "Thêm kho"]);
-    // Request bên trong chỉ đổi chỗ theo folder, không phải mới tạo.
+    // Requests inside only moved with the folder; they are not new.
     let renamed = told(&commits[..1]).remove(0);
     assert!(renamed.contains("moved Tồn kho"), "{renamed}");
 }

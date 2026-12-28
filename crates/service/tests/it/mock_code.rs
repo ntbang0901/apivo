@@ -8,7 +8,7 @@ use crate::{
     support::{Bench, heard, leaks::assert_not_on_disk},
 };
 
-/// Giá trị của biến bí mật mà `Shop` khai, nên app biết để che.
+/// A secret variable value `Shop` declares, so the app knows to mask it.
 const SECRET: &str = "chuoi-rat-kin-cua-mock";
 
 async fn make(bench: &Bench, params: Value) -> String {
@@ -75,7 +75,7 @@ async fn state_survives_a_restart_and_can_be_edited_and_cleared() {
         "{state}"
     );
 
-    // Sửa một khóa khi mock đang chạy thì lần gọi sau thấy ngay.
+    // Changing a key while the mock runs shows on the next call.
     let edited = json!([{ "id": 9, "mon": "bún" }]);
     let params = json!({ "mock": mock, "session": "", "key": "orders", "value": edited });
     shop.bench.call("mock.setState", params).await;
@@ -137,7 +137,7 @@ async fn code_follows_its_collection_until_someone_edits_it() {
     let state = shop.bench.call("mock.sync", json!({ "mock": mock })).await;
     assert_eq!(state["state"], "current", "{state}");
 
-    // Đang có chữ gõ dở thì đợi, không ghi file bên dưới.
+    // While text is half typed, wait rather than write the file underneath.
     let draft = json!({ "id": mock, "draft": { "id": mock } });
     shop.bench.call("draft.save", draft).await;
     save(&shop.bench, &shop.orders, |doc| {
@@ -210,7 +210,7 @@ async fn broken_code_is_reported_while_the_old_one_keeps_answering() {
     until(port, "/hello", "Xin chào").await;
     let home = bench.root().join("mocks/mock-javascript");
     let good = fs::read_to_string(home.join("default.js")).unwrap();
-    // Sửa bằng editor bên ngoài.
+    // Edited with an external editor.
     fs::write(home.join("default.js"), format!("{good}\nconst x = (;\n")).unwrap();
     let mut problem = Value::Null;
     for _ in 0..400 {
@@ -248,7 +248,7 @@ async fn specs_tables_the_cart_and_postman_folders_become_code_mocks() {
     );
     let (port, _) = start(&bench, &mock).await;
     until(port, "/ping", r#""pong":true"#).await;
-    // File nguồn đổi lúc mock đã tắt thì lần chạy sau thấy.
+    // A source file changed while the mock was off is seen on the next run.
     bench.call("mock.stop", json!({ "mock": mock })).await;
     fs::write(bench.root().join("api.yaml"), spec.replace("true", "false")).unwrap();
     let (port, _) = start(&bench, &mock).await;
@@ -323,11 +323,12 @@ async fn a_secret_kept_in_state_is_masked_on_screen_and_stays_real_for_the_code(
         .call("mock.states", json!({ "mock": mock }))
         .await;
     assert!(!state.to_string().contains(SECRET), "{state}");
-    // Lưu lại đúng thứ đang hiện không được ghi phần che đè lên giá trị thật.
+    // Saving exactly what is shown must not write the mask over the real value.
     let params =
         json!({ "mock": mock, "session": "", "key": "orders", "value": state["values"]["orders"] });
     shop.bench.call("mock.setState", params).await;
-    // Sửa chỗ khác mà để nguyên dấu che thì từ chối, không lặng lẽ thay bí mật bằng dấu che.
+    // Editing elsewhere with the mask left in place is refused, not silently replacing the secret
+    // with the mask.
     let mut edited = state["values"]["orders"].clone();
     edited[0]["mon"] = json!("bún");
     let params = json!({ "mock": mock, "session": "", "key": "orders", "value": edited });
@@ -337,7 +338,8 @@ async fn a_secret_kept_in_state_is_masked_on_screen_and_stays_real_for_the_code(
     let kept = http(port, "GET", &format!("/orders/{id}"), &[], "").await.1;
     assert!(kept.contains(SECRET), "{kept} {state}");
 
-    // Khóa chứa bí mật chỉ hiện dấu che, bấm sửa hay xóa dòng đó vẫn phải trúng đúng khóa.
+    // A key containing a secret shows only the mask; editing or deleting that row must still hit
+    // the right key.
     let set = |key: String, value: Value| json!({ "mock": mock, "session": "", "key": key, "value": value });
     let key = |name: &str| format!("khach-{name}");
     let only = json!({ "mock": mock, "session": "", "key": key("****") });

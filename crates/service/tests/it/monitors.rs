@@ -1,4 +1,4 @@
-//! Monitor chạy theo đồng hồ được đưa vào, nên không test nào phải đợi tới phút kế.
+//! Monitors run on an injected clock, so no test waits for the next minute.
 
 use std::{fs, path::Path, time::Duration};
 
@@ -11,7 +11,7 @@ use crate::support::{Bench, heard, request};
 
 const MINUTE: i64 = 60_000;
 
-/// Ngay sau mốc phút kế tiếp: đúng một lượt của lịch mỗi phút đã tới.
+/// Just after the next minute boundary: exactly one slot of a per-minute schedule has passed.
 fn next_slot() -> i64 {
     (now() / MINUTE + 1) * MINUTE + 1000
 }
@@ -54,7 +54,7 @@ impl Watched {
         saved["id"].as_str().unwrap().into()
     }
 
-    /// Các lượt, cũ đứng trước.
+    /// The runs, oldest first.
     async fn points(&self, monitor: &str) -> Vec<Value> {
         points(&self.bench, monitor).await
     }
@@ -372,7 +372,7 @@ async fn running_in_the_background_is_only_reported_once_the_system_calls() {
     );
 }
 
-/// Mọi byte trong thư mục dữ liệu, để biết giá trị bí mật không nằm trần ở đâu.
+/// Every byte in the data directory, to check no secret value sits in plain text.
 fn everything_in(dir: &Path, wanted: &str) -> bool {
     fs::read_dir(dir).unwrap().flatten().any(|entry| {
         let path = entry.path();

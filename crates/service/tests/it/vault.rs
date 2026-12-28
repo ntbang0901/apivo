@@ -1,4 +1,4 @@
-//! Két bí mật nhìn từ phía giao diện.
+//! The vault seen from the UI.
 
 use std::{fs, time::Duration};
 
@@ -148,7 +148,7 @@ async fn a_secret_variable_can_point_into_the_vault() {
     assert_eq!(uses[0]["item"], json!(env));
     assert_eq!(uses[0]["place"], "variables");
 
-    // Giá trị riêng của máy này thắng.
+    // This machine's local value wins.
     let own = json!({ "scope": env, "name": "token", "value": "rieng-may-nay", "secret": true });
     bench.call("variables.set", own).await;
     bench.send(request).await;
@@ -239,7 +239,7 @@ async fn a_locked_vault_makes_the_request_wait_for_the_password() {
     let plain = bench.send(draft(server.url("/khong-can"), json!({}))).await;
     assert_eq!(plain["state"], "answered");
     let request = draft(server.url("/can"), header("{{vault:khóa}}"));
-    // Không có cửa sổ nào để hỏi.
+    // No window to ask.
     let refused = bench.send(request.clone()).await;
     assert_eq!(refused["error"]["kind"], "vaultLocked");
 
@@ -314,7 +314,7 @@ async fn closing_the_last_window_refuses_what_it_was_asked() {
     let close = async {
         heard(&mut events, asked).await;
         bench.call("workspace.close", json!({})).await;
-        // Mở lại kịp thì câu hỏi vẫn còn đó.
+        // Reopened in time, the question is still there.
         let path = json!({ "path": bench.root() });
         bench.app.call(None, "workspace.open", path).await.unwrap();
         let waiting = bench.call("asks.list", json!({})).await;
@@ -375,7 +375,8 @@ async fn names_are_checked_and_removed_items_come_back() {
     bench.fails("vault.add", bad).await;
     bench.call("vault.remove", json!({ "ids": [id] })).await;
     assert_eq!(bench.call("vault.list", json!({})).await, json!([]));
-    // Cửa sổ khác còn đang mở mục vừa xóa thì phải biết là việc của nó chưa thành.
+    // Another window still showing the just deleted item must learn that its action did not
+    // succeed.
     for (method, params) in [
         ("vault.change", json!({ "id": id, "note": "mới" })),
         ("vault.setValue", json!({ "id": id, "value": "mới" })),

@@ -1,4 +1,4 @@
-//! Những chỗ mà file xuất ra trông đủ nhưng thiếu, hoặc mang theo thứ không ai báo.
+//! Cases where the exported file looks complete but is not, or carries something nobody mentioned.
 
 use super::*;
 
@@ -63,7 +63,7 @@ async fn passwords_in_examples_and_saved_bodies_are_pointed_at_too() {
         "/examples/0/request/body/form/0/value",
     ];
     for (format, expected) in [
-        // Postman giữ cả chữ của kiểu body không chọn, nhưng không có chỗ cho body đã lưu.
+        // Postman keeps the text of unselected body modes but has no place for saved bodies.
         ("postman", [&own[..], &example].concat()),
         ("s1post", [&own[..], &[saved], &example].concat()),
         ("http", vec![own[1]]),

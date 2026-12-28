@@ -1,4 +1,4 @@
-//! Nhóm header mẫu nằm trong `s1post.yaml`, đọc lại được sau khi file bị sửa từ ngoài.
+//! Header presets live in `s1post.yaml` and read back after outside edits.
 
 use serde_json::{Value, json};
 

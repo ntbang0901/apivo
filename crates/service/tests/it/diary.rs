@@ -1,4 +1,4 @@
-//! Nhật ký của app: có đủ để tìm ra chỗ hỏng, mà không có chữ nào của người dùng.
+//! The app log: enough to find what broke, with none of the user's text.
 
 use std::fs;
 
@@ -41,7 +41,8 @@ async fn a_failure_inside_the_app_is_logged_with_the_call_that_failed() {
     assert!(line.contains(&error.message), "{log}");
 }
 
-/// Bản để dán nơi công khai: đủ để biết máy nào, bản nào, hỏng gì, mà không có tên máy chủ hay thư mục.
+/// The copy for posting publicly: enough to know the machine, version and failure, without host
+/// names or directories.
 #[tokio::test]
 async fn what_is_shared_says_which_machine_but_not_whose() {
     let bench = Bench::new().await;
@@ -60,7 +61,7 @@ async fn what_is_shared_says_which_machine_but_not_whose() {
     assert!(!log.contains("cua-toi"), "{log}");
 }
 
-/// Lỗi do người dùng làm sai thì họ đã thấy lời báo, và nó hay kèm tên thứ họ đang làm.
+/// Errors the user caused were already shown to them, and often carry names of what they work on.
 #[tokio::test]
 async fn an_ordinary_refusal_is_not_logged() {
     let bench = Bench::new().await;

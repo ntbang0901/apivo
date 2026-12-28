@@ -1,4 +1,4 @@
-//! gRPC qua đúng các lệnh giao diện dùng.
+//! gRPC through exactly the calls the UI uses.
 
 use std::{fs, time::Duration};
 
@@ -51,13 +51,13 @@ async fn call(bench: &Bench, request: Value) -> Value {
     call_as(bench, "goi", request).await
 }
 
-/// `send` cũng là tên kho tin của lời gọi.
+/// `send` is also the name of the call's message log.
 async fn call_as(bench: &Bench, send: &str, request: Value) -> Value {
     let params = json!({ "send": send, "log": send, "request": request });
     bench.call("grpc.call", params).await
 }
 
-/// Các dòng của kho tin, `(phía, chữ)`.
+/// The log rows, as `(side, text)`.
 async fn lines(bench: &Bench) -> Vec<(String, String)> {
     lines_of(bench, "goi").await
 }
@@ -104,7 +104,7 @@ async fn definition_is_asked_from_the_server_once_and_survives_a_restart() {
         "{asked}"
     );
     let calls = server.calls().len();
-    // Console nói request nào vừa làm app hỏi server.
+    // The console says which request made the app ask the server.
     let console = bench.call("console.list", json!({})).await;
     let asked_line = console[0].clone();
     assert_eq!(asked_line["name"], "Đơn", "{console}");
@@ -428,7 +428,7 @@ async fn a_chosen_file_is_copied_with_the_imports_found_around_it() {
     for (path, text) in [
         ("api/shop.proto", shop),
         ("api/shared/money.proto", money),
-        // Nằm ở thư mục cha, nên chỉ tìm ra khi đi lên từ file được chọn.
+        // In the parent directory, so only found by walking up from the chosen file.
         ("common/page.proto", page),
         ("api/unrelated.proto", "syntax = \"proto3\";"),
     ] {
@@ -450,7 +450,7 @@ async fn a_chosen_file_is_copied_with_the_imports_found_around_it() {
     let loaded = definition(&bench, &request, json!({})).await;
     assert_eq!(methods(&loaded).len(), 7, "{loaded}");
 
-    // Chọn cả thư mục thì import nằm ngoài nó cũng theo.
+    // Choosing a whole directory also takes imports outside it.
     let chosen = json!({ "paths": [outside.path().join("api")], "overwrite": true });
     let added = bench.call("grpc.add", chosen).await;
     assert_eq!(added["files"], json!(["proto/api"]), "{added}");
@@ -633,7 +633,7 @@ async fn certificate_trouble_keeps_its_kind_even_when_the_server_is_still_being_
         ..GrpcSetup::default()
     });
     let bench = Bench::new().await;
-    // Chưa giữ định nghĩa nào nên lời gọi tự hỏi server, và hỏng ngay ở bước đó.
+    // No definition stored, so the call asks the server and fails right there.
     let report = call(&bench, echo(&server, "{}")).await;
     assert_eq!(report["error"]["kind"], "certificate", "{report}");
 
@@ -669,7 +669,7 @@ async fn client_certificate_from_settings_is_presented_like_for_http() {
     fs::write(&cert, certificates.client_pem()).unwrap();
     fs::write(&key, certificates.client_key_pem()).unwrap();
     let mut settings = bench.call("settings.get", json!({})).await;
-    // Người dùng gRPC ghi máy kèm scheme họ vẫn gõ ở ô địa chỉ.
+    // gRPC users write hosts with the scheme they type in the address field.
     settings["certificates"] = json!([{
         "id": "c1", "host": server.url(), "cert": cert, "key": key, "enabled": true,
     }]);

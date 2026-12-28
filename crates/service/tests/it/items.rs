@@ -177,7 +177,7 @@ async fn a_copy_takes_what_is_typed_but_not_yet_saved() {
     assert_eq!(doc["name"], "Xem đơn (copy)");
     assert_eq!(doc["url"], "http://a.test/mới");
 
-    // Nằm trong folder được nhân bản cũng vậy, và tên đã đổi mà chưa lưu vẫn là tên của nó.
+    // Inside a duplicated folder too, and an unsaved rename is still its name.
     typed["name"] = json!("Xem lại");
     let drafts = json!([{ "id": inner, "doc": typed }]);
     let params = json!({ "id": folder, "drafts": drafts });
@@ -312,7 +312,7 @@ async fn what_a_request_receives_from_above_is_told_level_by_level() {
     assert_eq!(error.code, ErrorCode::NotFound);
 }
 
-/// Hai collection, request nằm ở `Cửa hàng` và dùng biến của nó.
+/// Two collections; the request sits in `Cửa hàng` and uses its variables.
 async fn shop_and_store(bench: &Bench) -> (String, String, String) {
     let doc = json!({ "kind": "collection", "name": "Cửa hàng", "variables": [
         { "name": "goc", "value": "{{may}}/api" },
@@ -354,7 +354,7 @@ async fn moving_to_another_collection_names_the_variables_it_would_lose() {
         .await;
     let left = json!([{ "name": "Cửa hàng", "variables": ["goc", "may", "khoa"] }]);
     assert_eq!(needs["variables"], left);
-    // Chữ chưa lưu cũng tính.
+    // Unsaved text counts too.
     let draft = json!({ "kind": "request", "name": "Xem", "url": "{{thua}}" });
     let params = json!({ "id": id, "draft": draft });
     bench.call("draft.save", params).await;
@@ -363,7 +363,7 @@ async fn moving_to_another_collection_names_the_variables_it_would_lose() {
         .await;
     let names = json!(["goc", "may", "khoa", "thua"]);
     assert_eq!(needs["variables"][0]["variables"], names);
-    // Vẫn ở trong collection cũ thì không mất gì.
+    // Staying in the old collection loses nothing.
     let needs = bench
         .call("item.needs", json!({ "ids": [id], "into": shop }))
         .await;
@@ -388,7 +388,7 @@ async fn a_variable_used_only_through_functions_is_not_left_behind() {
     let needs = bench
         .call("item.needs", json!({ "ids": [id], "into": store }))
         .await;
-    // `{{thua | la gi}}` không phải lời gọi hàm mà là một biến tên khác.
+    // `{{thua | la gi}}` is not a function call but another variable name.
     let left = json!([{ "name": "Cửa hàng", "variables": ["chu", "muoi"] }]);
     assert_eq!(needs["variables"], left);
 }
@@ -516,7 +516,7 @@ async fn a_move_that_cannot_copy_the_variables_leaves_nothing_behind() {
     };
     let mode = |mode| fs::set_permissions(&home, fs::Permissions::from_mode(mode)).unwrap();
 
-    // Folder bên trong vẫn nhận được file, chỉ file của collection là không ghi lại được.
+    // The inner folder still receives the file; only the collection file cannot be written.
     mode(0o555);
     let params = json!({ "ids": [id], "place": { "parent": inside }, "bring": true });
     bench.fails("item.move", params).await;

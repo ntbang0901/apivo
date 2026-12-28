@@ -1,4 +1,4 @@
-//! Terminal tích hợp, chạy shell thật.
+//! The integrated terminal, running a real shell.
 #![cfg(unix)]
 
 use std::{collections::HashMap, process::Command, time::Duration};
@@ -10,7 +10,7 @@ use tokio::time::{sleep, timeout};
 
 use crate::support::Bench;
 
-/// Một cửa sổ đang xem các terminal, nhớ mình đã nhận tới đâu.
+/// A window watching terminals, remembering how far it has received.
 #[derive(Default)]
 struct Window {
     seen: HashMap<String, u64>,
@@ -50,7 +50,7 @@ impl Window {
         String::from_utf8_lossy(bytes).into_owned()
     }
 
-    /// Đọc tới khi tìm được `wanted` trên màn hình của `id`.
+    /// Reads until `wanted` shows on the screen of `id`.
     async fn find<T>(&mut self, bench: &Bench, id: &str, wanted: impl Fn(&str) -> Option<T>) -> T {
         let reading = async {
             loop {
@@ -107,12 +107,12 @@ async fn ends(pid: &str) {
     assert!(ended.is_ok(), "process {pid} is still running");
 }
 
-/// Mã tiến trình của shell.
+/// The shell's process ID.
 async fn pid_of(bench: &Bench, window: &mut Window, id: &str) -> String {
     pid(bench, window, id, "shell", "$$").await
 }
 
-/// Giá trị của biến `variable` trong shell, vốn là một mã tiến trình.
+/// The value of shell variable `variable`, which is a process ID.
 async fn pid(bench: &Bench, window: &mut Window, id: &str, label: &str, variable: &str) -> String {
     enter(bench, id, &format!("echo \"{label}<{variable}>\"")).await;
     let label = format!("{label}<");
@@ -145,7 +145,7 @@ async fn the_command_of_this_app_works_without_being_installed() {
         let program = dir.join("s1post-app");
         fs::write(&program, "#!/bin/sh\necho \"lệnh của app: $1\"\n").unwrap();
         fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).unwrap();
-        // Bản app cũ đã bị xóa để lại lối tắt này.
+        // An old app copy was deleted and left this link behind.
         fs::create_dir_all(dir.join("may-nay/bin")).unwrap();
         std::os::unix::fs::symlink("/khong/con/s1post-app", dir.join("may-nay/bin/s1post"))
             .unwrap();
@@ -192,7 +192,7 @@ async fn terminals_open_side_by_side_can_be_told_apart() {
     }
     assert_eq!(names, ["sh", "sh 2", "sh 3"]);
 
-    // Đóng một cái thì những cái còn lại không đổi tên.
+    // Closing one does not rename the others.
     bench.call("terminal.close", json!({ "id": ids[1] })).await;
     let listed = bench.call("terminal.list", json!({})).await;
     assert_eq!([&listed[0]["name"], &listed[1]["name"]], ["sh", "sh 3"]);
@@ -267,7 +267,7 @@ async fn closing_a_terminal_does_not_run_what_was_typed_but_never_entered() {
     let bench = Bench::new().await;
     let mut window = Window::default();
     let id = start(&bench).await;
-    // Shell sống thêm một lúc sau khi bị đóng, đủ lâu để chạy dòng đang gõ dở.
+    // The shell lives a little longer after closing, long enough to run a half-typed line.
     enter(&bench, &id, "trap '' HUP").await;
     let shell = pid_of(&bench, &mut window, &id).await;
     let typed = json!({ "id": id, "data": "touch da-chay-$((1 + 1))" });
@@ -275,7 +275,7 @@ async fn closing_a_terminal_does_not_run_what_was_typed_but_never_entered() {
     window.until(&bench, &id, "touch da-chay-").await;
     bench.call("terminal.close", json!({ "id": id })).await;
     ends(&shell).await;
-    // Nơi thả đầu ghi chạy ở luồng khác, ngay sau khi shell xong.
+    // The writer is dropped on another thread, right after the shell ends.
     sleep(Duration::from_millis(200)).await;
     assert!(!bench.root().join("da-chay-2").exists());
 }
@@ -341,7 +341,7 @@ async fn closing_the_workspace_stops_only_its_own_shells() {
     assert_eq!(call("terminal.list", json!({})).await[0]["id"], theirs);
 }
 
-/// Lệnh in ra 20 MB phải tới đủ, không mất đoạn nào, dù nhanh hơn giao diện vẽ.
+/// A command printing 20 MB must arrive whole, although faster than the UI draws.
 #[tokio::test]
 async fn a_flood_of_output_waits_for_the_window_that_reads_it() {
     const LINES: usize = 300_000;
@@ -382,7 +382,7 @@ async fn a_command_does_not_wait_when_no_window_reads_it() {
     };
     timeout(Duration::from_secs(30), waiting).await.unwrap();
 
-    // Cửa sổ quay lại sau khi đã lỡ quá nhiều thì được báo để vẽ lại từ đầu.
+    // A window returning after missing too much is told to redraw from the start.
     enter(&bench, &id, "echo m$((5 + 5))m").await;
     window.until(&bench, &id, "m10m").await;
     assert!(window.lost);

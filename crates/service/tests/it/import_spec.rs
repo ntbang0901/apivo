@@ -1,4 +1,5 @@
-//! Nhập đặc tả API: nhiều file, địa chỉ web, và những gì đọc lại được từ workspace sau khi nhập.
+//! Importing API specs: multiple files, web addresses, and what reads back from the workspace
+//! afterwards.
 
 use std::{fs, path::PathBuf, process::Command};
 
@@ -23,7 +24,7 @@ const ITEMS: &str = "post:\n\
 const SCHEMAS: &str =
     "Item: { type: object, properties: { tên: { type: string, example: Bút 🖊 } } }\n";
 
-/// Đặc tả chia thành nhiều file trên đĩa, có một chỗ hỏng.
+/// A spec split into several files on disk, with one broken place.
 fn write_spec(bench: &Bench) -> PathBuf {
     let dir = bench.data_dir().parent().unwrap().join("đặc tả");
     for (name, text) in [
@@ -44,7 +45,7 @@ async fn read(bench: &Bench, source: Value) -> Value {
     bench.call("import.read", params).await
 }
 
-/// Nhập file đầu tiên, trả về cây.
+/// Imports the first file and returns the tree.
 async fn apply(bench: &Bench, plan: &Value) -> Value {
     let choice = json!({ "file": plan["files"][0]["id"], "collections": ["add"] });
     let params = json!({ "id": "lần", "choices": [choice] });

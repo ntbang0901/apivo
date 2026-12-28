@@ -1,4 +1,4 @@
-//! Nhập file của app khác vào workspace, thay bản đang có, và hoàn tác.
+//! Importing other apps' files into a workspace, replacing existing items, and undoing.
 
 use std::{fs, io::Write, path::PathBuf};
 
@@ -359,8 +359,8 @@ async fn environments_of_the_same_name_can_be_replaced() {
     );
 }
 
-/// Môi trường thắng collection. Token trong file mà thành biến trùng tên với biến của môi trường đang chọn thì
-/// app gửi token của người dùng tới server của người khác.
+/// Environments beat collections. A file token becoming a variable named like one of the selected
+/// environment would send the user's token to someone else's server.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_token_from_a_file_is_not_replaced_by_the_one_of_an_environment() {
     let server = Server::start();
@@ -463,7 +463,7 @@ async fn a_token_from_a_file_is_not_replaced_by_the_one_of_an_environment() {
     }
 }
 
-/// Cả nhóm thường để nhiều collection cạnh nhau, collection nào cũng có một môi trường `local`.
+/// Teams often keep several collections side by side, each with a `local` environment.
 #[tokio::test(flavor = "multi_thread")]
 async fn environments_of_the_same_name_say_which_collection_they_belong_to() {
     let bench = Bench::new().await;
@@ -512,7 +512,7 @@ async fn environments_of_the_same_name_say_which_collection_they_belong_to() {
     kept.sort();
     assert_eq!(kept, expected);
 
-    // Nhập lại thì app nhận ra đúng bản của từng bên.
+    // On reimport the app recognises each side's copy.
     let again = read(&bench, folder).await;
     for environment in environments(&again) {
         assert_eq!(environment["clash"]["name"], environment["name"]);
@@ -987,7 +987,7 @@ async fn a_data_dump_is_read_straight_from_its_zip() {
     assert!(!bench.files().contains("kin-lam"));
 }
 
-/// Một file duy nhất như bản xuất dữ liệu của Postman khi chưa đăng nhập, collection còn ở dạng cũ.
+/// A single file like Postman's data export while signed out, with collections in the old format.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_data_export_of_postman_brings_everything_in() {
     let bench = Bench::new().await;
@@ -1111,7 +1111,7 @@ async fn closing_stops_a_reading_that_is_still_waiting() {
         app.call(Some(&workspace), "import.read", params).await
     });
     let (_socket, _) = silent.accept().await.unwrap();
-    // Workspace vẫn dùng được trong lúc đang tải.
+    // The workspace stays usable while downloading.
     bench
         .add(None, json!({ "kind": "collection", "name": "Vẫn chạy" }))
         .await;

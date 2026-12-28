@@ -1,4 +1,4 @@
-//! Monitor đứng cạnh những phần khác của app: dataset, mock, Git, khu nháp, bản sao lưu.
+//! Monitors beside other parts of the app: datasets, mocks, Git, scratch space, backups.
 
 use std::{fs, sync::Arc};
 
@@ -31,7 +31,7 @@ async fn monitor(bench: &Bench, doc: Value) -> String {
     saved["id"].as_str().unwrap().into()
 }
 
-/// Lượt mới nhất sau khi đồng hồ tới mốc thứ `slot` kể từ bây giờ.
+/// The latest run after the clock reaches the `slot`-th slot from now.
 async fn tick(bench: &Bench, monitor: &str, slot: i64) -> Value {
     let at = next_slot() + (slot - 1) * MINUTE;
     bench.app.tick(at).await.unwrap();

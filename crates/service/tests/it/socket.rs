@@ -1,4 +1,4 @@
-//! Phiên WebSocket nhìn từ phía giao diện.
+//! WebSocket sessions seen from the UI.
 
 use std::time::Duration;
 
@@ -46,7 +46,7 @@ async fn rows(bench: &Bench, session: &str) -> Vec<Value> {
     page["rows"].as_array().unwrap().clone()
 }
 
-/// Mỗi dòng thành `phía chữ`, thêm trạng thái của dòng khi có.
+/// Each row as `side text`, plus the row state if any.
 async fn lines(bench: &Bench, session: &str) -> Vec<String> {
     let line = |row: &Value| {
         let side = row["side"].as_str().unwrap();
@@ -77,7 +77,7 @@ async fn line_with(bench: &Bench, session: &str, part: &str) -> String {
     .await
 }
 
-/// Toàn văn câu `/headers` kể về lời xin, viết thường.
+/// The full `/headers` answer about the request, lowercased.
 async fn told(bench: &Bench, session: &str) -> String {
     let seq = until("lời kể của server", async || {
         let rows = rows(bench, session).await;
@@ -396,7 +396,7 @@ async fn connecting_again_keeps_the_messages() {
     })
     .await;
 
-    // Bỏ phiên thì đợi lời chào đi xong, vì app có thể tắt ngay sau đó.
+    // Dropping the session waits for the goodbye, since the app may quit right after.
     let forget = json!({ "session": "a", "forget": true, "code": 1001 });
     bench.call("socket.disconnect", forget).await;
     assert_eq!(server.closes(), [1000, 1001]);
@@ -418,7 +418,7 @@ async fn no_more_than_twenty_connections_stay_open() {
         error.message,
         "20 connections are open. Disconnect some, then connect again"
     );
-    // Nối lại cái đang mở thì không tính thêm.
+    // Reconnecting an open one does not count extra.
     connect(&bench, "3", doc(server.url("/echo"))).await;
     disconnect(&bench, "3").await;
     state(&bench, "3", "closed").await;
@@ -507,7 +507,7 @@ async fn a_vaulted_value_is_held_back_and_never_shown() {
 
     let shown = json!(rows(&bench, "a").await).to_string();
     assert!(!shown.contains(VALUE), "{shown}");
-    // Nối lại vẫn còn che những tin cũ.
+    // After reconnecting old messages are still masked.
     connect(&bench, "a", doc(server.url("/echo"))).await;
     let shown = json!(rows(&bench, "a").await).to_string();
     assert!(!shown.contains(VALUE), "{shown}");

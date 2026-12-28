@@ -1,5 +1,5 @@
-//! Một lần chạy cần tới thứ nằm ngoài collection: mục trong két, câu trả lời của người dùng, response của
-//! request khác.
+//! A run needing things outside the collection: vault items, user answers, other requests'
+//! responses.
 
 use s1post_service::{AppEvent, Events};
 use s1post_testkit::{Reply, Server};
@@ -31,7 +31,7 @@ async fn lock(bench: &Bench) {
     bench.call("vault.lock", json!({})).await;
 }
 
-/// Request gửi `value` trong header `X`.
+/// A request sending `value` in header `X`.
 fn with_header(name: &str, url: String, value: &str) -> Value {
     let mut doc = request(name, url);
     doc["headers"] = json!([{ "name": "X", "value": value }]);
@@ -44,7 +44,7 @@ fn sent(server: &Server) -> Vec<String> {
     own.map(str::to_owned).collect()
 }
 
-/// Bắt đầu chạy, trả lời câu hỏi đầu tiên về két, rồi đếm xem còn bị hỏi thêm mấy lần.
+/// Starts the run, answers the first vault question and counts further asks.
 async fn run_and_reply(bench: &Bench, params: Value, reply: Value) -> (Value, usize) {
     let mut events = bench.app.events();
     let entry = bench.call("run.start", params).await;
@@ -78,7 +78,7 @@ async fn run_and_reply(bench: &Bench, params: Value, reply: Value) -> (Value, us
     (opened, more)
 }
 
-/// ID của câu hỏi về két vừa hiện ra.
+/// ID of the vault question just shown.
 async fn asked(events: &mut Events) -> u64 {
     let asked = |event: &AppEvent| matches!(event, AppEvent::Asked { .. });
     let AppEvent::Asked { ask } = heard(events, asked).await else {
@@ -94,7 +94,7 @@ fn unlock() -> Value {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_vault_value_reaches_the_server_and_no_result() {
     let server = Server::start();
-    // Mục này chỉ nằm ở chỗ không có dấu hiệu nào của bí mật, nên chỉ két mới biết là phải che.
+    // This item only sits where nothing hints at a secret, so only the vault knows to mask it.
     let quiet = "khach-hang-so-77";
     let echo = Reply::text(format!("nhận {VALUE} của {quiet}")).header("X-Lai", quiet);
     server.reply("/lap-lai", echo);
@@ -237,7 +237,7 @@ async fn a_script_is_allowed_once_for_all_rounds_of_its_collection() {
     let config = json!({ "iterations": 3 });
     let params = json!({ "targets": shops, "config": config });
     let (opened, more) = run_and_reply(&bench, params, json!("once")).await;
-    // Collection thứ hai có cùng đoạn script nhưng là nơi khác, nên phải được cho phép riêng.
+    // The second collection has the same script but is another place, so needs its own permission.
     assert_eq!(more, 1);
     let counts = &opened["entry"]["counts"];
     assert_eq!(
@@ -298,7 +298,8 @@ async fn questions_are_asked_once_before_a_run_and_answered_for_every_round() {
     assert_not_on_disk(bench.dir(), "kin-nhu-bung");
 }
 
-/// Chạy cả bộ bỏ qua mục gRPC, nên hỏi câu của nó là hỏi thừa. Mở riêng nó ra gọi thì phải hỏi.
+/// Collection runs skip gRPC items, so asking their questions is wasted. Invoked on its own it must
+/// ask.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_grpc_item_is_only_asked_about_when_it_is_called() {
     let bench = Bench::new().await;
@@ -423,7 +424,7 @@ async fn a_login_made_by_a_run_is_the_one_used_next() {
     let doc = request("Đăng nhập", server.url("/vao"));
     let login = bench.add(Some(&shop), doc.clone()).await;
     bench.send(json!({ "doc": doc, "item": login })).await;
-    // Nhiều server hủy token cũ khi đăng nhập lại, nên dùng token cũ là gửi hỏng.
+    // Many servers revoke the old token on a new sign-in, so using the old one fails.
     run(&bench, json!({ "targets": [shop], "config": {} })).await;
     let token = "{{$response('Đăng nhập', '$.token')}}";
     let mut doc = with_header("Xem", server.url("/xem"), token);

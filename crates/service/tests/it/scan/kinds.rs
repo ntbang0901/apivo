@@ -1,17 +1,17 @@
-//! Dataset, mock, mục WebSocket và gRPC cũng chứa được khóa viết thẳng.
+//! Datasets, mocks, WebSocket and gRPC items can also hold literal keys.
 
 use serde_json::{Value, json};
 
 use super::*;
 
-/// Dataset có một view lọc theo khóa này.
+/// A dataset with a view filtering on this key.
 async fn dataset(bench: &Bench, query: &str) -> String {
     let dir = bench.root().join("datasets/files");
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("khach.csv"), format!("ten,khoa\nAn,{}\n", key())).unwrap();
     let doc = json!({ "kind": "dataset", "name": "Khách", "sources": [{
         "id": "s1", "name": "khach", "kind": "file", "path": "datasets/files/khach.csv",
-        // Kiểu của cột tên `password` không phải là mật khẩu.
+        // The type of a column named `password` is not a password.
         "columns": { "password": "text" },
     }], "views": [{ "id": "v1", "name": "một khách", "query": query }] });
     bench.add(None, doc).await
@@ -80,7 +80,7 @@ async fn a_key_in_a_view_becomes_a_variable_the_view_can_still_read() {
     let doc = read(&bench, &view).await;
     let now = "SELECT ten FROM khach WHERE khoa = '{{github_pat}}'";
     assert_eq!(doc["views"][0]["query"], now);
-    // SQL không thấy biến của collection, nên biến phải nằm ở biến toàn cục.
+    // SQL does not see collection variables, so the variable must be a global.
     assert_eq!(reveal(&bench, "globals", "github_pat").await, key());
     let params = json!({ "id": view, "what": { "view": "v1" }, "job": "j1" });
     let answer = bench.call("dataset.query", params).await;
@@ -147,7 +147,7 @@ async fn views_mocks_and_data_files_are_checked_before_a_commit() {
     assert_eq!(found["names"][&view], "Khách");
 }
 
-/// Mock bằng code có khóa ở kịch bản, ở `lib/` và ở `mocks/_lib/`.
+/// A code mock with keys in a scenario, in `lib/` and in `mocks/_lib/`.
 async fn code_mock(bench: &Bench) -> String {
     let code = format!("const a = '{}';", key());
     let doc = json!({ "kind": "mock", "name": "Giỏ", "port": 4502, "answers": "code",
@@ -170,7 +170,7 @@ async fn a_key_in_the_code_of_a_mock_is_found_by_every_way_of_scanning() {
     assert_eq!(pointers(&found), ["/scenarios/0/code", "/helpers/0/code"]);
     assert_eq!(run_scan(bench).await["places"], 3);
 
-    // Chọn file nào thì chỉ nhắc chỗ trong file đó, và gọi nó theo ô để bấm tới được.
+    // Choosing a file only reports places in it, addressed by field so they can be opened.
     for (path, item, pointer) in [
         ("mocks/gio/default.js", mock.as_str(), "/scenarios/0/code"),
         ("mocks/gio/lib/kho.js", mock.as_str(), "/helpers/0/code"),
@@ -197,7 +197,7 @@ async fn a_key_once_committed_in_the_code_of_a_mock_is_found_in_the_history() {
     kit.committed().await;
     let folder = kit.bench.root().join("mocks");
     code_mock(&kit.bench).await;
-    // Mã nguồn khác nằm chung repo thì không phải của app.
+    // Other source code sharing the repository is not the app's.
     std::fs::write(kit.bench.root().join("khac.js"), key().replace("q7", "z8")).unwrap();
     kit.git(&["add", "-A"]);
     kit.git(&["commit", "-m", "Thêm khóa"]);
@@ -214,7 +214,7 @@ async fn dataset_text(bench: &Bench, id: &str) -> Value {
     bench.call("dataset.text", json!({ "id": id })).await
 }
 
-/// Thêm một dòng chú thích vào cuối file của dataset, như gõ ở tab YAML.
+/// Appends a comment line to the dataset file, as typing in the YAML tab would.
 async fn annotated(bench: &Bench, id: &str, said: &str) -> Value {
     let now = dataset_text(bench, id).await;
     let text = format!("{}# {said}\n", now["text"].as_str().unwrap());
@@ -262,7 +262,7 @@ async fn a_blocked_workspace_refuses_a_new_key_typed_as_yaml() {
     assert!(error.message.contains("blocks"), "{}", error.message);
     assert_eq!(dataset_text(&bench, &id).await, before);
 
-    // Khóa đã có sẵn trong file không cản việc sửa chỗ khác.
+    // A key already in the file does not block editing elsewhere.
     let typed = annotated(&bench, &id, "chỉ là lời ghi").await;
     bench.call("dataset.saveText", typed).await;
 }

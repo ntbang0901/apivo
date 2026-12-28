@@ -1,6 +1,6 @@
-//! Chạy thật code sinh ra rồi so với thứ chính app gửi cho cùng request.
+//! Really runs generated code and compares it with what the app sends for the same request.
 //!
-//! Ngôn ngữ nào máy này không có thì bỏ qua và in tên ra.
+//! Languages this machine lacks are skipped and named.
 
 mod cases;
 mod compare;
@@ -28,7 +28,7 @@ fn server() -> Server {
     server
 }
 
-/// Request cuối cùng mà server nhận được khi app gửi.
+/// The last request the server got when the app sent.
 async fn sent_by_app(case: &Case) -> Meaning {
     let server = server();
     let bench = Bench::new().await;
@@ -53,7 +53,7 @@ async fn sent_by_code(
     let view = bench.call("snippet.create", params).await;
     let code = view["code"].as_str().unwrap();
     fs::create_dir_all(work).unwrap();
-    // Không tự đi theo chuyển hướng thì chỉ sai khi server có chuyển hướng.
+    // Not following redirects only differs when the server redirects.
     let is_warned = |note: &&serde_json::Value| match note["gap"].as_str() {
         Some("redirects") => case.name == "follow",
         Some(_) => true,
@@ -154,7 +154,7 @@ languages! {
     swift "swift-urlsession"
 }
 
-/// Những lựa chọn đổi cách curl chạy: lệnh dán vào `sh` vẫn phải gửi đúng.
+/// Options changing how curl runs: the command pasted into `sh` must still send correctly.
 #[tokio::test(flavor = "multi_thread")]
 async fn curl_keeps_the_method_across_a_redirect_when_asked() {
     let language = languages::find("curl");

@@ -1,4 +1,4 @@
-//! Kết quả một lần gửi phải đủ để người dùng biết sửa ở đâu, mà không lộ bí mật.
+//! One send's result must tell the user where to fix, without leaking secrets.
 
 use std::{
     io::{Read, Write},
@@ -18,7 +18,7 @@ fn draft(url: impl Into<String>, extra: Value) -> Value {
     doc
 }
 
-/// Gửi với một biến bí mật tên `khoa`.
+/// Sends with a secret variable named `khoa`.
 async fn with_secret(bench: &Bench, doc: Value) -> Value {
     let shop = json!({
         "kind": "collection", "name": "Kho", "variables": [{ "name": "khoa", "secret": true }],
@@ -48,7 +48,7 @@ async fn an_untrusted_certificate_is_named_and_can_be_accepted() {
     );
 }
 
-/// Địa chỉ `https://` của một server chỉ biết HTTP thường.
+/// An `https://` address of a server speaking only plain HTTP.
 fn talks_plain_http() -> String {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let url = format!("https://{}", listener.local_addr().unwrap());

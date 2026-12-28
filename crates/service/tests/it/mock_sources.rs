@@ -1,4 +1,4 @@
-//! Nguồn của mock code: dataset của workspace, và những file được phép đọc để sinh code.
+//! Code mock sources: workspace datasets, and files allowed to be read to generate code.
 
 use std::{fs, time::Duration};
 
@@ -51,12 +51,12 @@ async fn a_mock_made_from_a_dataset_follows_it() {
     assert_eq!(made["name"], "Cửa hàng");
     assert_eq!(made["from"]["kind"], "dataset");
     assert_eq!(made["from"]["ref"], dataset.as_str());
-    // Dataset không phải collection để `pm.mock` lấy ví dụ.
+    // A dataset is not a collection `pm.mock` can take examples from.
     assert_eq!(made["collection"], Value::Null, "{made}");
 
     let (port, _) = start(&bench, &mock).await;
     until(port, "/khach/2", "Bình").await;
-    // Thêm một nguồn thì mock đang chạy có thêm loại dữ liệu đó.
+    // Adding a source gives the running mock that resource too.
     save(&bench, &dataset, |doc| {
         let sources = doc["sources"].as_array_mut().unwrap();
         sources.push(source("don", "don.csv"));
@@ -82,7 +82,7 @@ async fn code_of_a_mock_queries_the_datasets_of_its_workspace() {
     .await;
     let (port, _) = start(&bench, &mock).await;
     until(port, "/?id=2", "Bình").await;
-    // Sửa file dữ liệu thì câu hỏi sau thấy bản mới.
+    // After editing the data file the next query sees the new version.
     fs::write(bench.root().join("khach.csv"), "id,ten\n2,Bình Minh\n").unwrap();
     until(port, "/?id=2", "Bình Minh").await;
     bench.call("mock.stop", json!({ "mock": mock })).await;
@@ -119,8 +119,8 @@ async fn a_mock_from_someone_else_cannot_copy_a_private_file_into_its_code() {
     fs::write(&private, "id,mat\n1,chi-rieng-may-nay\n").unwrap();
     let mock = make(&bench, json!({ "type": "blank" })).await;
     let code = doc(&bench, &mock).await["scenarios"][0]["code"].clone();
-    // Như một mock kéo về từ repo của người khác: nguồn chỉ ra ngoài workspace, dấu khớp với code đang
-    // có nên app coi là chưa ai sửa và tự sinh lại.
+    // Like a mock pulled from someone else's repository: the source points outside the workspace
+    // and the stamp matches the code, so the app thinks nobody edited it and regenerates.
     let hash = s1post_mock::code_hash(code.as_str().unwrap(), "");
     save(&bench, &mock, |doc| {
         doc["from"] = json!({ "kind": "rows", "ref": "../rieng.csv", "mode": "stateful",

@@ -1,4 +1,4 @@
-//! Server HTTPS có chứng chỉ tự ký, luôn trả lời `ok`.
+//! An HTTPS server with a self-signed certificate that always answers `ok`.
 
 use std::{
     io::{Read, Write},
@@ -20,7 +20,7 @@ use openssl::{
     },
 };
 
-/// Trả về địa chỉ của server. Server chạy tới khi hết test.
+/// Returns the server address. The server runs until the test ends.
 pub fn start(valid_days: u32) -> String {
     let (cert, key) = certificate(valid_days);
     let mut builder = SslAcceptor::mozilla_intermediate_v5(SslMethod::tls_server()).unwrap();
@@ -69,7 +69,7 @@ fn certificate(valid_days: u32) -> (X509, PKey<Private>) {
     (builder.build(), key)
 }
 
-/// Chứng chỉ của một CA riêng và chứng chỉ server do nó ký cho `127.0.0.1`, ghi vào `dir`.
+/// A private CA certificate and a server certificate it signs for `127.0.0.1`, written to `dir`.
 pub struct Company {
     pub ca: std::path::PathBuf,
     pub certificate: std::path::PathBuf,

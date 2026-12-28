@@ -1,4 +1,4 @@
-//! Lấy token như người dùng: đăng nhập trên "trình duyệt", dán địa chỉ, mã thiết bị, rồi gửi request.
+//! Getting tokens like a user: sign in on the "browser", paste the address, device code, then send.
 
 use std::{
     io::{Read, Write},
@@ -104,7 +104,7 @@ async fn signing_in_on_the_browser_gives_the_request_its_token() {
     assert_eq!(query(url, "redirect_uri"), callback);
     assert_eq!(query(url, "code_challenge_method"), "S256");
 
-    // Trang lạ gọi vào thì bị từ chối, và app vẫn chờ người dùng.
+    // A foreign page calling in is rejected, and the app keeps waiting for the user.
     let page = visit(&format!("{callback}?code=la&state=doan-mo"));
     assert!(
         page.starts_with("HTTP/1.1 400") && page.contains("state does not match"),
@@ -262,7 +262,7 @@ async fn a_new_login_takes_the_fixed_port_from_the_one_left_behind() {
     let bench = Bench::new().await;
     let mut events = bench.app.events();
     let draft = draft(&server, oauth(&server, json!({ "redirect_uri": callback })));
-    // Trang của app tải lại giữa chừng thì lần đăng nhập này không còn ai hủy.
+    // The app page reloaded midway, so nobody cancels this sign-in any more.
     let left = json!({ "login": "bo-do", "request": draft });
     assert_eq!(bench.call("login.begin", left).await["state"], "waiting");
 
@@ -425,7 +425,7 @@ async fn switching_accounts_while_one_is_being_renewed_loses_neither() {
         "verification_uri": server.url("/may"), "expires_in": 60, "interval": 1 });
     server.reply("/device", Reply::json(&code));
     let mut events = bench.app.events();
-    // Token của Bình sắp hết hạn nên lần gửi tới app phải làm mới nó.
+    // Bình's token is about to expire, so the send to the app must refresh it.
     let short =
         json!({ "access_token": "cua-binh", "refresh_token": "lam-moi-cua-binh", "expires_in": 5 });
     for reply in [token("cua-an"), Reply::json(&short)] {
@@ -457,7 +457,7 @@ async fn switching_accounts_while_one_is_being_renewed_loses_neither() {
 async fn a_token_of_the_app_itself_replaces_the_one_before() {
     let server = Server::start();
     let bench = Bench::new().await;
-    // File Postman hay mang theo ô của cách lấy khác, và biến trong đó có khi không ai đặt.
+    // Postman files often carry fields of other grant types, with variables nobody sets.
     let extra = json!({ "grant_type": "client_credentials", "authUrl": "{{trang}}", "username": "{{ai}}",
         "authRequestParams": [{ "key": "a", "value": "{{b}}" }] });
     let draft = draft(&server, oauth(&server, extra));

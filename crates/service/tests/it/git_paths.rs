@@ -1,4 +1,5 @@
-//! Tên file được dùng lại, thư mục lồng nhau và những thứ dễ làm commit hay bỏ thay đổi đụng nhầm file.
+//! Reused file names, nested directories and other ways a commit or discard could hit the wrong
+//! file.
 
 use std::fs;
 
@@ -28,7 +29,8 @@ async fn trashed(kit: &Kit) -> Vec<String> {
         .collect()
 }
 
-/// "Tạo đơn 🛒" đã commit được đổi tên, rồi một request khác lấy đúng tên và tên file cũ của nó.
+/// The committed "Tạo đơn 🛒" is renamed, then another request takes exactly its old name and file
+/// name.
 async fn reused_name(kit: &Kit) -> (String, String, String) {
     let (collection, item) = kit.committed().await;
     kit.bench
@@ -74,7 +76,8 @@ async fn a_commit_takes_along_the_request_that_took_the_old_name() {
             json!({ "keys": [item], "message": "Đổi tên" }),
         )
         .await;
-    // Tên file cũ giờ là của request kia, tách ra thì commit có file nửa này nửa kia.
+    // The old file name is now the other request's, so splitting them would commit half of each
+    // file.
     assert_eq!(done["items"], 2);
     assert_eq!(kit.status().await["changes"], json!([]));
     assert_eq!(kit.doc(&newcomer).await["url"], "https://moi.test");
@@ -164,7 +167,7 @@ async fn discarding_a_folder_rename_keeps_what_was_added_inside_meanwhile() {
     };
     rename(&store, "Nhà kho").await;
     rename(&old, "Còn hàng").await;
-    // Lấy lại đúng tên file mà request kia sẽ quay về.
+    // Take back exactly the file name the other request will return to.
     let new = kit
         .bench
         .add(Some(&store), request("Tồn kho", "https://moi.test"))

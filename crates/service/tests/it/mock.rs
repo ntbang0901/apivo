@@ -12,7 +12,7 @@ use crate::support::{Bench, heard, leaks::assert_not_on_disk, request, runs};
 
 const SECRET: &str = "chuoi-rat-kin-cua-mock";
 
-/// Gọi mock như một chương trình khác trên máy.
+/// Calls the mock like another program on the machine.
 pub(crate) async fn http(
     port: u64,
     method: &str,
@@ -88,7 +88,7 @@ pub(crate) async fn start(bench: &Bench, mock: &str) -> (u64, i64) {
     )
 }
 
-/// Dòng nhật ký được ghi sau khi đã trả lời, nên đợi tới khi đủ.
+/// The log line is written after answering, so wait for it.
 pub(crate) async fn rows(bench: &Bench, run: i64, count: usize) -> Vec<Value> {
     for _ in 0..200 {
         let page = bench
@@ -106,7 +106,7 @@ pub(crate) async fn rows(bench: &Bench, run: i64, count: usize) -> Vec<Value> {
     panic!("the log does not have {count} rows");
 }
 
-/// Mock đọc lại file ngay sau khi có thay đổi, nhưng không trong chính lời gọi lưu.
+/// The mock rereads files right after a change, but not within the save call itself.
 async fn until(port: u64, path: &str, wanted: &str) {
     for _ in 0..200 {
         if http(port, "GET", path, &[], "").await.1.contains(wanted) {
@@ -252,7 +252,7 @@ async fn a_missing_address_can_be_turned_into_an_example() {
     panic!("the mock must use the new example");
 }
 
-/// Lưu từ nhật ký không được biến một lời gọi thành ví dụ hỏng mà trông như đủ.
+/// Saving from the log must not turn a call into a broken example that looks complete.
 #[tokio::test(flavor = "multi_thread")]
 async fn an_example_saved_from_the_log_is_honest_about_what_it_kept() {
     let shop = Shop::new().await;
@@ -261,7 +261,7 @@ async fn an_example_saved_from_the_log_is_honest_about_what_it_kept() {
         "status": 200, "body": "ă".repeat(200_000),
         "headers": [{ "name": "Set-Cookie", "value": "phien=abcdef123456" }] } }]);
     let mut picture = request("Ảnh", "{{baseUrl}}/anh");
-    // Bốn byte đầu của một file PNG.
+    // The first four bytes of a PNG.
     picture["examples"] = json!([{ "id": "vd-anh", "name": "ảnh", "response": {
         "status": 200, "body": "iVBORw==", "base64": true } }]);
     shop.bench.add(Some(&shop.collection), long).await;
@@ -303,7 +303,7 @@ async fn an_example_saved_from_the_log_is_honest_about_what_it_kept() {
     );
     assert_eq!(picture["base64"], true);
     assert_eq!(picture["body"], "iVBORw==");
-    // Không có gì được trả nên ví dụ mới là một ví dụ trống để sửa.
+    // Nothing was returned, so the new example is an empty one to edit.
     assert_eq!(closed["status"], 200);
     assert_eq!(closed["body"], "{}");
 }
@@ -432,7 +432,7 @@ async fn pointing_an_environment_leaves_the_real_one_alone() {
     assert_eq!(old["doc"]["variables"][0]["value"], "https://api.that.vn");
 }
 
-/// Giá trị `baseUrl` mà request sẽ dùng khi chọn môi trường này.
+/// The `baseUrl` requests will use with this environment selected.
 async fn base_url(bench: &Bench, environment: &Value) -> String {
     let params = json!({ "environment": environment });
     let visible = bench.call("variables.visible", params).await;
@@ -446,7 +446,7 @@ fn localhost(port: u64) -> String {
     format!("http://localhost:{port}")
 }
 
-/// Cổng ghi trong file của mock đang bị chương trình khác giữ.
+/// The port in the mock file is held by another program.
 async fn taken_port(bench: &Bench, mock: &str) -> (std::net::TcpListener, u16) {
     let taken = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
     let port = taken.local_addr().unwrap().port();
@@ -475,7 +475,8 @@ async fn the_mock_environment_follows_the_port_the_mock_really_uses() {
         .await;
     let environment = pointed["environment"].clone();
 
-    // Đổi cổng sau khi đã tạo môi trường: chạy mock thì môi trường phải trỏ đúng cổng mới.
+    // Change the port after creating the environment: running the mock must point it at the new
+    // port.
     let free = {
         let probe = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
         probe.local_addr().unwrap().port()
@@ -484,7 +485,7 @@ async fn the_mock_environment_follows_the_port_the_mock_really_uses() {
     let (port, _) = start(&shop.bench, &mock).await;
     settles_to(&shop.bench, &environment, &localhost(port)).await;
 
-    // Tạo lại thì dùng tiếp môi trường cũ, và địa chỉ ghi trong file theo cổng mới.
+    // Recreating reuses the old environment, and the file address follows the new port.
     shop.bench.call("mock.stop", json!({ "mock": mock })).await;
     let again = shop
         .bench
@@ -540,7 +541,7 @@ async fn closing_the_workspace_takes_back_the_fallback_port() {
     settles_to(&shop.bench, &environment, &localhost(wanted.into())).await;
 }
 
-/// Thoát app là tắt luôn mock, không ai kịp gỡ địa chỉ của cổng dự phòng.
+/// Quitting stops mocks before anyone removes fallback port addresses.
 #[tokio::test(flavor = "multi_thread")]
 async fn quitting_with_a_mock_running_does_not_leave_the_fallback_port_behind() {
     let shop = Shop::new().await;
@@ -631,7 +632,7 @@ async fn a_collection_runs_against_its_mock_without_touching_the_real_server() {
         "{command}"
     );
 
-    // Hai mock trùng tên thì dòng lệnh không biết là cái nào, nên phải gọi bằng ID.
+    // With two same-named mocks the command line cannot tell which, so call by ID.
     let twin = shop
         .bench
         .call("item.duplicate", json!({ "id": mock }))
@@ -657,7 +658,7 @@ async fn a_collection_runs_against_its_mock_without_touching_the_real_server() {
     assert_eq!(logged[0]["source"], "run");
     assert_eq!(logged[0]["counts"]["total"], 1, "{logged}");
     assert_eq!(logged[0]["state"], "stopped");
-    // Mock riêng của lần chạy không hiện như mock người dùng đang mở.
+    // A run's own mock does not show as the one the user has open.
     assert_eq!(shop.bench.call("mock.state", json!({})).await, json!([]));
 
     let gone = json!({ "mocks": [{ "url": "{{baseUrl}}", "mock": mock, "scenario": "khong-co" }] });
@@ -666,8 +667,8 @@ async fn a_collection_runs_against_its_mock_without_touching_the_real_server() {
     assert!(error.message.contains("khong-co"), "{}", error.message);
 }
 
-/// Cả một loạt thay đổi (script đặt biến, kéo Git về) chỉ cần đọc lại một lần. Đọc lại theo từng tin
-/// thì mock trả lời bằng bản cũ trong nhiều giây.
+/// A burst of changes (scripts setting variables, a Git pull) needs one reread. Rereading per event
+/// would answer with old data for seconds.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_burst_of_changes_does_not_leave_the_mock_behind() {
     let shop = Shop::new().await;
@@ -734,7 +735,7 @@ async fn calls_left_without_an_answer_can_be_filtered() {
     }
 }
 
-/// Giá trị đã che trong đường dẫn mà chép vào ví dụ thì lần gọi sau không bao giờ trùng.
+/// A masked value in a path copied into an example would never match the next call.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_hidden_parameter_becomes_a_blank_to_fill_in() {
     let shop = Shop::new().await;
@@ -773,8 +774,8 @@ async fn an_address_pasted_whole_keeps_only_its_path() {
     assert_eq!(http(port, "GET", "/v1/khach?moi=1", &[], "").await.0, 200);
 }
 
-/// Người thử app cần biết app gửi đúng token chưa. Giá trị thật chỉ nằm trong bộ nhớ của mock đang
-/// chạy, và chỉ đưa ra khi người dùng bấm xem.
+/// Testers need to know whether the app sends the right token. The real value only lives in the
+/// running mock's memory and is shown only when asked.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_hidden_value_can_be_seen_while_the_mock_runs() {
     let shop = Shop::new().await;
@@ -811,7 +812,7 @@ async fn a_hidden_value_can_be_seen_while_the_mock_runs() {
         request.contains(SECRET) && request.contains("mat-khau-that-9"),
         "{request}"
     );
-    // Request mở ra từ đây được lưu lại trên máy, nên vẫn không mang bí mật.
+    // A request opened from here is saved locally, so it still carries no secret.
     assert!(!open["request"].to_string().contains(SECRET));
 
     shop.bench.call("mock.stop", json!({ "mock": mock })).await;

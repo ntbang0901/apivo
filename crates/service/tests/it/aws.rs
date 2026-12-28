@@ -1,4 +1,4 @@
-//! Khóa AWS lấy từ profile trên máy, với cổng đăng nhập giả.
+//! AWS keys from local profiles, with a fake sign-in portal.
 
 use std::fs;
 
@@ -62,7 +62,7 @@ async fn status(bench: &Bench, request: &Value) -> Value {
         .await
 }
 
-/// Phần console vẽ ra khi chưa ai bấm hiện bí mật.
+/// What the console draws before anyone reveals secrets.
 fn shown(value: &Value) -> Value {
     match value {
         Value::Object(fields) => {
@@ -133,7 +133,7 @@ async fn logging_in_once_signs_every_request_of_the_profile() {
     bench.send(draft.clone()).await;
     assert_eq!(server.trail().matches("/federation").count(), 1);
 
-    // Mọi bước hiện trong console, nhưng khóa và phiên thì không.
+    // Every step shows in the console, but not keys or sessions.
     let console = shown(&bench.call("console.list", json!({})).await).to_string();
     let history = bench.call("history.list", json!({})).await.to_string();
     assert!(console.contains("federation/credentials"));
@@ -233,7 +233,7 @@ async fn profiles_are_listed_and_written_keys_need_no_login() {
     assert_eq!(bench.send(own.clone()).await["state"], "answered");
     assert!(signed(&server).contains("Credential=AKDEFAULT/"));
 
-    // Mã sinh ra là để đưa cho người khác, nên không được chứa khóa của máy này.
+    // Generated code is meant for others, so it must not hold this machine's keys.
     let code = json!({ "request": own, "target": "curl", "resolve": true, "secrets": true });
     let code = bench.call("snippet.create", code).await;
     assert!(!code.to_string().contains("AKDEFAULT"), "{code}");

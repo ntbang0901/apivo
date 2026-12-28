@@ -479,7 +479,7 @@ async fn a_run_is_compared_with_the_one_before() {
     assert_eq!(found["fixed"], json!([1]));
 }
 
-/// Bắt đầu chạy rồi chờ tới khi xong `done` request.
+/// Starts a run and waits until `done` requests finished.
 async fn started(bench: &Bench, params: Value, done: u32) -> (Value, s1post_service::Events) {
     let mut events = bench.app.events();
     let entry = bench.call("run.start", params).await;
@@ -491,7 +491,7 @@ async fn started(bench: &Bench, params: Value, done: u32) -> (Value, s1post_serv
     (entry["id"].clone(), events)
 }
 
-/// Một collection có request đầu xong ngay, còn request sau thì không bao giờ xong.
+/// A collection whose first request finishes at once while the second never does.
 async fn stuck(bench: &Bench, server: &Server, first: Value) -> String {
     server.reply("/cham", Reply::text("lâu").delay(Duration::from_secs(30)));
     let shop = bench
@@ -527,7 +527,7 @@ async fn a_stopped_run_keeps_the_login_it_made() {
     assert!(cookies.to_string().contains("phien"), "{cookies}");
 }
 
-/// Chỉ có một vòng thì xin nhiều luồng cũng vẫn chạy lần lượt.
+/// With one iteration, asking for many threads still runs sequentially.
 #[tokio::test]
 async fn a_stopped_run_of_one_round_keeps_its_variables_whatever_the_threads() {
     let server = Server::start();
@@ -635,7 +635,7 @@ async fn a_run_is_compared_within_its_environment_first() {
         found["other"]["id"].clone()
     };
     assert_eq!(compared(&runs[2]).await, runs[0]);
-    // Chưa từng chạy ở môi trường này thì lần gần nhất vẫn còn hơn không có gì.
+    // Never run in this environment, the latest run is still better than nothing.
     assert_eq!(compared(&runs[1]).await, runs[0]);
 }
 

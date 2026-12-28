@@ -4,7 +4,7 @@ use serde_json::{Value, json};
 
 use crate::support::{Bench, request};
 
-/// Cấu hình git riêng của test: không đọc và không sửa gì của người chạy.
+/// The test's own git configuration: reads and changes nothing of whoever runs it.
 const CONFIG: &str =
     "[user]\nname = Người Thử\nemail = thu@example.test\n[init]\ndefaultBranch = main\n";
 
@@ -48,7 +48,7 @@ impl Kit {
         self.bench.call("git.status", json!({})).await
     }
 
-    /// Commit mọi thay đổi của app.
+    /// Commits every change in the app.
     pub async fn commit(&self, message: &str) -> Value {
         let status = self.status().await;
         let changes = status["changes"].as_array().unwrap();
@@ -62,7 +62,7 @@ impl Kit {
             .await
     }
 
-    /// Một collection có một request, đã commit.
+    /// A collection with one request, committed.
     pub async fn committed(&self) -> (String, String) {
         self.bench.call("git.init", json!({})).await;
         let collection = self
@@ -139,7 +139,7 @@ async fn a_folder_outside_git_can_become_a_repository() {
 #[tokio::test]
 async fn changes_are_told_per_request_and_only_chosen_ones_are_committed() {
     let kit = Kit::new().await;
-    // Workspace là một thư mục con của repo code đang sửa dở.
+    // The workspace is a subdirectory of a code repository with work in progress.
     let repo = kit.bench.dir();
     git(&repo, &kit.config, &["init", "-q"]);
     fs::write(
@@ -285,7 +285,7 @@ async fn discarding_keeps_the_dropped_version_in_the_trash() {
     );
 }
 
-/// Hai bản sao của một repo, chung remote là một thư mục trần trên máy.
+/// Two copies of a repository sharing a bare remote on this machine.
 pub async fn pair() -> (Kit, String, std::path::PathBuf) {
     let kit = Kit::new().await;
     let (_, item) = kit.committed().await;
@@ -314,7 +314,7 @@ pub async fn pair() -> (Kit, String, std::path::PathBuf) {
     (kit, item, other)
 }
 
-/// Đồng nghiệp sửa file của request rồi push.
+/// A teammate edits the request file and pushes.
 fn colleague(kit: &Kit, other: &Path, change: impl Fn(String) -> String) {
     let home = other.join("collections/cua-hang");
     let names = fs::read_dir(&home)
@@ -335,7 +335,7 @@ fn colleague(kit: &Kit, other: &Path, change: impl Fn(String) -> String) {
 #[tokio::test]
 async fn changes_to_different_parts_of_one_request_are_merged_on_pull() {
     let (kit, item, other) = pair().await;
-    // Hai dòng kề nhau nên git ghép theo dòng không được, ghép theo trường thì được.
+    // Adjacent lines cannot merge by line, but can by field.
     colleague(&kit, &other, |text| {
         text.replace("method: GET", "method: PUT")
     });
@@ -373,7 +373,7 @@ async fn the_same_field_changed_on_both_sides_waits_for_a_choice() {
 
         let pulled = kit.bench.call("git.pull", json!({ "job": "j" })).await;
         assert_eq!(pulled["conflicts"], 1, "{pulled}");
-        // Chỉ phần tử đó báo cần giải quyết, phần còn lại của workspace vẫn dùng được.
+        // Only that item needs resolving; the rest of the workspace stays usable.
         let status = kit.status().await;
         assert_eq!(status["operation"], if rebase { "rebase" } else { "merge" });
         assert_eq!(kit.bench.node(&item).await["kind"], "request");
@@ -518,7 +518,7 @@ async fn discarding_a_renamed_folder_keeps_what_is_inside_together() {
     kit.change(&child, |doc| doc["url"] = "https://moi.test".into())
         .await;
 
-    // Một mình request thì không về được: chỗ cũ không còn folder.
+    // A request alone cannot return: its old folder is gone.
     let refused = kit
         .bench
         .fails("git.discard", json!({ "keys": [child] }))
@@ -530,7 +530,7 @@ async fn discarding_a_renamed_folder_keeps_what_is_inside_together() {
         .await;
     let node = kit.bench.node(&child).await;
     assert_eq!(node["parent"], folder.as_str());
-    // Chỉ đổi tên folder bị bỏ, chỗ đang sửa trong request còn nguyên.
+    // Only the folder rename is discarded; the edit inside the request stays.
     assert_eq!(node["url"], "https://moi.test");
     assert_eq!(only(&kit.status().await)["action"], "changed");
 }
@@ -573,7 +573,7 @@ async fn a_commit_never_splits_a_folder_from_what_is_inside() {
     assert!(!tracked().contains("/kho/"), "{}", tracked());
 }
 
-/// Trang tạo yêu cầu gộp mà app sẽ mở.
+/// The merge request page the app will open.
 async fn request_page(kit: &Kit) -> Value {
     kit.bench.call("git.requestPage", json!({})).await
 }
@@ -602,7 +602,7 @@ async fn a_self_hosted_server_tells_where_merge_requests_are_opened() {
     let expected = json!({ "url": format!("{start}main"), "isForm": true });
     assert_eq!(request_page(&kit).await, expected);
 
-    // Nhánh khác dùng lại điều đã biết, remote khác thì không.
+    // Another branch reuses what is known; another remote does not.
     kit.bench
         .call("git.switch", json!({ "name": "sua/gia", "create": true }))
         .await;

@@ -1,4 +1,4 @@
-//! Response về dần: đọc được trước khi nhận xong, dừng được, và che như khi đã nhận xong.
+//! Progressive responses: readable before complete, stoppable, and masked as when complete.
 
 use std::{
     io::{BufRead, BufReader, Write},
@@ -12,7 +12,8 @@ use serde_json::{Value, json};
 
 use crate::support::{Bench, heard, request};
 
-/// Server trả header ngay, rồi gửi từng đoạn khi test đưa vào. Bỏ đầu gửi là kết thúc body.
+/// The server sends headers at once, then chunks as the test feeds them. Dropping the sender ends
+/// the body.
 pub(crate) struct Feed {
     pub url: String,
     pieces: Option<mpsc::Sender<Vec<u8>>>,
@@ -60,7 +61,7 @@ impl Feed {
     }
 }
 
-/// Đợi tới khi phần đã nhận dài chừng này, trả về sự kiện báo.
+/// Waits until what arrived is this long, then returns the event.
 async fn received(events: &mut Events, at_least: u64) -> (String, u64) {
     let enough =
         |event: &AppEvent| matches!(event, AppEvent::Receiving { bytes, .. } if *bytes >= at_least);
@@ -153,7 +154,7 @@ async fn a_body_that_ends_by_itself_is_not_marked_as_cut() {
     let bench = Bench::new().await;
     let mut events = bench.app.events();
     let running = sending(&bench, request("Dòng", feed.url.clone()));
-    // Chữ nhiều byte bị cắt đôi vẫn ra đúng.
+    // A multibyte character cut in half still comes out right.
     let line = "{\"chữ\":\"ấy\"}\n".as_bytes();
     feed.push(&line[..5]);
     feed.push(&line[5..]);
@@ -216,7 +217,7 @@ async fn the_end_of_the_body_is_told_while_the_script_is_still_working() {
     running.await.unwrap();
 }
 
-/// Khóa dài mà đợi đủ chừng đó chữ mới cho ra thì luồng ít chữ đứng im rất lâu.
+/// Holding back until that much text arrived would stall a slow stream behind a long key.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_long_vault_value_does_not_hold_back_what_cannot_be_part_of_it() {
     let feed = Feed::start("text/event-stream");

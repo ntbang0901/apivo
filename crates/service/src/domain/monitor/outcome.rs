@@ -201,7 +201,7 @@ impl Step {
             step.status = status;
             step.times.push(millis(elapsed));
         }
-        // Không gửi được nói nhiều hơn test hỏng.
+        // Not sent says more than a failed test.
         if outcome == PointOutcome::Error || step.worst == PointOutcome::Passed {
             step.worst = outcome;
         }

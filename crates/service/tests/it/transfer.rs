@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 
 use crate::support::{Bench, request};
 
-/// Workspace thứ hai, đang mở trong một cửa sổ khác.
+/// A second workspace, open in another window.
 struct Other {
     path: Value,
     id: String,
@@ -85,7 +85,7 @@ async fn variables_of_a_collection_left_behind_are_named() {
     let needs = bench.call("item.needs", params).await;
     let left = json!([{ "name": "Cửa hàng", "variables": ["goc"] }]);
     assert_eq!(needs["variables"], left);
-    // Chuyển cả collection thì biến của nó đi cùng.
+    // Moving a whole collection takes its variables.
     let params = json!({ "ids": [shop], "to": other.path });
     let needs = bench.call("item.needs", params).await;
     assert_eq!(needs["variables"], json!([]));
@@ -169,7 +169,7 @@ async fn a_collection_brings_its_environment_but_never_its_secrets() {
     let local = other.call(&bench, "variables.local", local).await;
     assert_eq!(local.as_array().unwrap().len(), 1);
     assert_eq!(local[0]["value"], "http://rieng.test");
-    // Bản gốc vẫn ở chỗ cũ, giá trị bí mật cũng vậy.
+    // The original stays in place, secret values too.
     assert!(!bench.node(&shop).await.is_null());
     let name = json!({ "scope": real, "name": "khoa" });
     assert_eq!(bench.call("variables.reveal", name).await, "rat-kin");
@@ -192,7 +192,7 @@ async fn collections_and_environments_can_be_taken_together() {
     let seen = other.call(&bench, "workspace.peek", path).await;
     assert_eq!(seen["collections"], json!([shop]));
 
-    // Không kể tên environment nào thì chỉ cái được dựa vào mới đi theo.
+    // With no environment named, only the one depended on goes along.
     let params = json!({ "ids": [shop, real], "from": bench.root(), "place": {} });
     let first = other.call(&bench, "item.copyTo", params.clone()).await;
     assert_eq!(first["ids"].as_array().unwrap().len(), 2);
@@ -216,7 +216,7 @@ async fn collections_and_environments_can_be_taken_together() {
         tree["collections"],
         json!([first["ids"][0], again["ids"][0]])
     );
-    // Cái được dựa vào đã có ở đây từ lần trước nên không chép thêm.
+    // The one depended on is already here from before, so not copied again.
     assert_eq!(
         tree["environments"],
         json!([base, first["ids"][1], again["ids"][1]])
@@ -233,7 +233,7 @@ async fn another_path_to_an_open_workspace_reaches_the_same_one() {
     let shop = bench.add(None, collection("Cửa hàng")).await;
     let params = json!({ "ids": [shop], "to": shortcut, "place": {}, "environments": [] });
     let copied = bench.call("item.copyTo", params).await;
-    // Cửa sổ đang mở nó thấy ngay, không phải chờ hệ điều hành báo có file mới.
+    // The window holding it open sees it at once, without waiting for the OS to report a new file.
     let tree = other.call(&bench, "workspace.tree", json!({})).await;
     assert_eq!(tree["collections"], copied["ids"]);
 }
@@ -357,7 +357,7 @@ async fn nothing_moves_when_the_other_side_cannot_take_it() {
     let id = bench
         .add(Some(&shop), request("Xem", "http://a.test"))
         .await;
-    // Request không nằm được ở cấp ngoài cùng.
+    // A request cannot sit at the top level.
     let params = json!({ "ids": [id], "to": other.path, "place": {}, "environments": [] });
     bench.fails("item.moveTo", params).await;
     assert_eq!(bench.node(&shop).await["children"], json!([id]));
@@ -394,7 +394,7 @@ async fn a_workspace_that_is_not_open_can_receive_too() {
     let places = bench
         .call("item.places", json!({ "path": other.path }))
         .await;
-    // Chỉ có collection và folder ở đây, request không phải là chỗ đặt.
+    // Only collections and folders here; a request is not a place.
     assert_eq!(
         places["nodes"][store.as_str().unwrap()]["children"],
         json!([])
@@ -422,7 +422,7 @@ async fn proto_files_of_grpc_definitions_go_along_without_overwriting() {
         fs::create_dir_all(file.parent().unwrap()).unwrap();
         fs::write(file, text).unwrap();
     }
-    // Nơi nhận đã có một file cùng chỗ với nội dung khác.
+    // The destination already has a file in the same place with other content.
     let own = "syntax = \"proto2\"; package shared; message Money { optional string note = 1; }";
     fs::create_dir_all(there.join("proto/shared")).unwrap();
     fs::write(there.join("proto/shared/money.proto"), own).unwrap();

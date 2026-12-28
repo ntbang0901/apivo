@@ -1,4 +1,4 @@
-//! Kho bí mật ngoài nhìn từ phía giao diện, với Vault giả.
+//! External secret stores seen from the UI, with a fake Vault.
 
 use std::{
     fs,
@@ -16,14 +16,14 @@ use crate::support::{
 };
 
 pub(crate) const VALUE: &str = "gia-tri+rat/kin 7c1e";
-/// Trường khác của cùng secret: app không biết để che, nên không được ghi nó ở đâu.
+/// Another field of the same secret: the app cannot know to mask it, so it must be written nowhere.
 const OTHER: &str = "truong-khac-b81f";
 
 pub(crate) fn kv2(value: &str) -> Reply {
     Reply::json(&json!({ "data": { "data": { "password": value, "note": OTHER } } }))
 }
 
-/// Vault giả có một secret KV 2 ở `secret/app/prod`, mỗi lượt đọc trả giá trị kế tiếp.
+/// A fake Vault with one KV 2 secret at `secret/app/prod`, each read returning the next value.
 pub(crate) fn vault_server(values: &[&str]) -> Server {
     let server = Server::start();
     server.reply(
@@ -160,7 +160,7 @@ async fn a_send_tells_which_store_it_is_waiting_for() {
     heard(&mut events, |event| waits(event, false)).await;
     heard(&mut events, |event| waits(event, true)).await;
 
-    // Giá trị đang giữ thì không phải đợi ai.
+    // A held value needs no waiting.
     let mut events = bench.app.events();
     bench.send(draft(server.url("/"))).await;
     let mark = json!({ "name": "đánh dấu", "value": "x" });
@@ -266,7 +266,7 @@ async fn a_store_that_cannot_answer_stops_the_request_and_a_run_waits_only_once(
     assert_eq!(reads(&store_server) - before, 1, "{summary}");
     assert!(server.requests().is_empty());
 
-    // Lần sau thử lại từ đầu.
+    // Next time it starts over.
     bench.send(draft(server.url("/a"))).await;
     assert_eq!(reads(&store_server) - before, 2);
 }
@@ -516,7 +516,7 @@ async fn a_run_does_not_drop_a_value_it_has_just_fetched_again() {
     let server = Server::start();
     server.reply("/a", Reply::new(401));
     let bench = Bench::new().await;
-    // Lượt đầu dùng giá trị lấy từ trước lần chạy; những lượt sau dùng giá trị vừa lấy lại.
+    // The first send uses the value fetched before the run; later ones the refetched value.
     bench.app.use_stale_after(Duration::from_millis(400));
     linked_vault(&bench, &store_server).await;
     bench.send(draft(server.url("/truoc"))).await;

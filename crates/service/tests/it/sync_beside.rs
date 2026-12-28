@@ -1,5 +1,5 @@
-//! Những thứ của workspace không phải request hay collection cũng phải sang máy kia: mục gRPC cùng
-//! file định nghĩa, mẫu header và monitor.
+//! Workspace things that are not requests or collections must travel too: gRPC items with
+//! definition files, header presets and monitors.
 
 use std::{fs, path::Path};
 
@@ -74,7 +74,7 @@ async fn header_presets_are_shared_by_the_team() {
     both(&an, &binh).await;
     assert_eq!(presets(&binh).await, ["Chung"]);
 
-    // Mỗi máy thêm một mẫu khi chưa gửi: giữ cả hai, không hỏi.
+    // Each machine adds a preset before sending: keep both without asking.
     save_preset(&an, "Của An").await;
     save_preset(&binh, "Của Bình").await;
     sync(&an).await;
@@ -88,7 +88,7 @@ async fn header_presets_are_shared_by_the_team() {
 async fn monitors(bench: &Bench) -> Vec<Value> {
     let list = bench.call("monitor.list", json!({})).await;
     let list = list.as_array().unwrap().iter();
-    // Danh sách kể cả monitor đã xóa còn khôi phục được.
+    // The list includes deleted monitors that can still be restored.
     list.filter(|one| one["removedAt"].is_null())
         .cloned()
         .collect()
@@ -143,7 +143,7 @@ async fn a_monitor_travels_with_the_workspace_and_stays_off_until_switched_on() 
         "{log}"
     );
 
-    // Lấy lại ở máy nhận thì về lại cả hai máy.
+    // Restoring on the receiving machine brings it back on both.
     let aside = binh.call("sync.removedBeside", json!({})).await;
     assert_eq!(aside, json!([id]));
     binh.call("monitor.restore", json!({ "id": id })).await;
@@ -177,14 +177,14 @@ async fn proto_files_go_to_the_other_machine() {
     for bench in [&an, binh] {
         by_hand(bench).await;
     }
-    // Máy thứ hai làm trong thư mục tải về.
+    // The second machine works in the downloaded directory.
     let (here, there) = (an.root(), binh.dir().join("tai-ve"));
     add_proto(&an, "api/shop.proto", SHOP).await;
     let state = both(&an, binh).await;
     assert_eq!(state["held"], 0, "{state}");
     assert_eq!(proto(&there, "api/shop.proto").as_deref(), Some(SHOP));
 
-    // Hai máy sửa hai chỗ khác nhau của cùng file: ghép theo dòng.
+    // Two machines edit different places of one file: merged by line.
     add_proto(
         &an,
         "api/shop.proto",
@@ -210,7 +210,7 @@ async fn proto_files_go_to_the_other_machine() {
         );
     }
 
-    // Xóa ở máy này thì máy kia cất đi và lấy lại được.
+    // Deleted here, the other machine removes it and can restore it.
     fs::remove_file(here.join("proto/api/shop.proto")).unwrap();
     both(&an, binh).await;
     assert_eq!(proto(&there, "api/shop.proto"), None);

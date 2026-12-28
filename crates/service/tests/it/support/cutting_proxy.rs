@@ -1,4 +1,4 @@
-//! Đường TCP đứng giữa app và server, cắt ngang sau đúng số byte được bảo.
+//! A TCP link between app and server that cuts after exactly the given bytes.
 
 use std::{
     net::SocketAddr,
@@ -16,13 +16,13 @@ use tokio::{
 
 #[derive(Clone, Copy)]
 pub enum Way {
-    /// Từ app tới server.
+    /// From app to server.
     Up,
-    /// Từ server về app.
+    /// From server to app.
     Down,
 }
 
-/// Số byte còn được qua ở mỗi chiều; `usize::MAX` là không cắt.
+/// Bytes still allowed each way; `usize::MAX` means no cut.
 #[derive(Clone)]
 struct Budget {
     left: Arc<[AtomicUsize; 2]>,
@@ -56,7 +56,7 @@ impl CuttingProxy {
                     };
                     let (app_in, app_out) = app.into_split();
                     let (server_in, server_out) = server.into_split();
-                    // Một chiều bị cắt thì cả kết nối đứt.
+                    // Cutting one direction drops the whole connection.
                     tokio::select! {
                         () = carry(app_in, server_out, Way::Up, budget.clone()) => {}
                         () = carry(server_in, app_out, Way::Down, budget) => {}
@@ -71,12 +71,12 @@ impl CuttingProxy {
         }
     }
 
-    /// Chiều `way` chỉ còn cho qua `bytes` byte nữa, tính chung mọi kết nối.
+    /// Direction `way` passes only `bytes` more bytes, over all connections.
     pub fn cut_after(&self, way: Way, bytes: usize) {
         self.budget.left[way as usize].store(bytes, Ordering::SeqCst);
     }
 
-    /// Giữ câu trả lời của server lại trên đường tới khi thả ra.
+    /// Holds server answers on the way until released.
     pub fn hold_answers(&self, held: bool) {
         self.hold.send_replace(held);
     }
@@ -87,7 +87,7 @@ impl CuttingProxy {
         }
     }
 
-    /// Đã cắt bao nhiêu kết nối.
+    /// Connections cut.
     pub fn cuts(&self) -> usize {
         self.budget.cuts.load(Ordering::SeqCst)
     }

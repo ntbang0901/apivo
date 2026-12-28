@@ -1,4 +1,4 @@
-//! Request gRPC đi qua mọi việc của cây, xuất, nhập và chạy cả bộ.
+//! A gRPC request through every tree operation, export, import and collection run.
 
 use serde_json::{Value, json};
 
@@ -185,7 +185,7 @@ async fn a_template_brings_the_proto_files_of_its_definitions() {
     let params = json!({ "item": collection, "name": "Mẫu gRPC", "about": "" });
     let template = bench.call("template.save", params).await["id"].clone();
 
-    // Workspace khác chưa có gì dưới `proto/`, trừ một file cùng tên nhưng khác nội dung.
+    // The other workspace has nothing under `proto/` except a same-named file with other content.
     std::fs::remove_dir_all(root.join("proto")).unwrap();
     std::fs::create_dir_all(root.join("proto/shared")).unwrap();
     let own = "syntax = \"proto3\"; package shared; message Money { int64 xu = 1; }";

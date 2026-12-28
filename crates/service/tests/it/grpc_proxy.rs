@@ -1,4 +1,4 @@
-//! Lời gọi gRPC đi qua proxy riêng của collection chứa nó.
+//! A gRPC call goes through the proxy of its collection.
 
 use std::{
     io::{Read, Write},
@@ -13,7 +13,7 @@ use serde_json::{Value, json};
 
 use crate::support::{Bench, leaks::assert_nowhere};
 
-/// Proxy chỉ biết `CONNECT`, giữ phần đầu của từng lời xin.
+/// A proxy that only knows `CONNECT`, keeping the head of each request.
 fn proxy() -> (String, Arc<Mutex<Vec<String>>>) {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let address = format!("http://{}", listener.local_addr().unwrap());

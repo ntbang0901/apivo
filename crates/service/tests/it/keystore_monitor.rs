@@ -1,5 +1,5 @@
-//! Monitor chạy một mình với mục lấy từ kho ngoài: lấy được thì gửi, không thì chặn từ đầu và nói rõ vì
-//! sao, không bao giờ chờ một người không có mặt.
+//! Monitors running alone with items from external stores: send if fetchable, otherwise block up
+//! front and say why, never waiting for someone absent.
 
 use s1post_local::now;
 use s1post_testkit::{Reply, Server};
@@ -21,7 +21,7 @@ struct Night {
 }
 
 impl Night {
-    /// Một monitor gửi "Khóa prod" mỗi phút.
+    /// A monitor sending "Khóa prod" every minute.
     async fn new(bench: Bench) -> Self {
         let server = Server::start();
         let shop = bench
@@ -41,7 +41,7 @@ impl Night {
         }
     }
 
-    /// Chạy lượt kế tiếp, trả về kết quả và ghi chú của nó.
+    /// Runs the next turn and returns its outcome and note.
     async fn tick(&mut self) -> (String, String) {
         self.bench.app.tick(self.at).await.unwrap();
         self.at += MINUTE;
@@ -82,7 +82,7 @@ async fn a_scheduled_run_fetches_the_value_and_a_locked_vault_blocks_it() {
     assert_eq!(night.server.requests()[0].header("x-khoa"), Some(VALUE));
     assert_not_on_disk(night.bench.dir(), VALUE);
 
-    // Bản chép riêng cho monitor là giá trị nằm lại trên đĩa, nên mục từ kho ngoài không có.
+    // A monitor's copy is a value left on disk, so external store items have none.
     let allow = json!({ "id": night.id, "names": ["Khóa prod"] });
     let error = night.bench.fails("monitor.allowVault", allow).await;
     assert!(
@@ -137,7 +137,7 @@ async fn a_token_that_dies_during_the_run_is_told_without_waiting_for_anyone() {
     let store = connect(&bench, &store_server.url(""), json!({ "method": "token" })).await;
     let place = json!({ "place": "kv2:secret:app/prod#password" });
     link(&bench, &store, "Khóa prod", place).await;
-    // Có cửa sổ đang mở thì cũng không hỏi nó.
+    // An open window is not asked either.
     let _window = bench.app.events();
     let mut night = Night::new(bench).await;
     let (outcome, note) = night.tick().await;

@@ -1,10 +1,10 @@
-//! Soi xem một giá trị có lọt ra chỗ nào không.
+//! Checks whether a value leaked anywhere.
 
 use std::{fs, path::PathBuf};
 
 use base64::{Engine, prelude::BASE64_STANDARD};
 
-/// Tìm mọi cách viết của giá trị mà người lục file có thể đọc ra.
+/// Finds every spelling of the value someone digging through files could read.
 pub fn assert_nowhere(text: &[u8], value: &str, place: &str) {
     let percent: String = url::form_urlencoded::byte_serialize(value.as_bytes()).collect();
     for form in [value.to_owned(), BASE64_STANDARD.encode(value), percent] {

@@ -1,4 +1,4 @@
-//! Nhập project SoapUI, test plan JMeter và WSDL rồi gửi, chạy thật tới server thử.
+//! Imports SoapUI projects, JMeter test plans and WSDL, then really sends to the test server.
 
 use std::{fs, path::PathBuf};
 
@@ -23,7 +23,7 @@ fn write_file(bench: &Bench, name: &str, text: &str) -> PathBuf {
     path
 }
 
-/// Đọc một nguồn và nhập collection đầu tiên. Trả về bản kế hoạch.
+/// Reads a source and imports the first collection. Returns the plan.
 async fn import(bench: &Bench, source: Value) -> Value {
     let params = json!({ "id": "lần", "sources": [source] });
     let plan = bench.call("import.read", params).await;
@@ -48,7 +48,7 @@ async fn doc(bench: &Bench, name: &str) -> Value {
     bench.call("item.read", json!({ "id": id })).await["doc"].clone()
 }
 
-/// Gửi một request đã lưu, như bấm Gửi trên tab của nó.
+/// Sends a saved request, like pressing Send on its tab.
 async fn send(bench: &Bench, name: &str) -> Value {
     let id = id_of(bench, name).await;
     let mut doc = bench.call("item.read", json!({ "id": id })).await["doc"].clone();
@@ -56,14 +56,14 @@ async fn send(bench: &Bench, name: &str) -> Value {
     bench.send(json!({ "doc": doc, "item": id })).await
 }
 
-/// Chạy đợt đã lưu có file dữ liệu của collection.
+/// Runs the saved run setup with the collection's data file.
 async fn run_saved_data(bench: &Bench, collection: &str) -> Value {
     let id = id_of(bench, collection).await;
     let saved = doc(bench, collection).await["runs"].clone();
     let mut runs = saved.as_array().unwrap().iter();
     let config = runs.find(|run| run["data"].as_str().is_some_and(|path| !path.is_empty()));
     let config = config.unwrap_or_else(|| panic!("{saved:#}"));
-    // Đợt chạy đã lưu không kê phần tử nào thì chạy cả collection.
+    // A saved run listing no items runs the whole collection.
     let targets = match config["items"].as_array() {
         Some(items) if !items.is_empty() => items.clone(),
         _ => vec![json!(id)],
@@ -178,7 +178,7 @@ async fn a_soapui_project_passes_values_between_requests() {
         bodies.iter().any(|body| body.contains("B,2")),
         "{bodies:#?}"
     );
-    // Cột mật khẩu của data source không được đè lên mật khẩu của project.
+    // The data source's password column must not override the project password.
     let logins = bodies.iter().filter(|body| body.contains("<login>"));
     for body in logins {
         assert!(body.contains("<password>Mật-khẩu-1</password>"), "{body}");
@@ -188,7 +188,7 @@ async fn a_soapui_project_passes_values_between_requests() {
 #[path = "../../../exchange/tests/fixtures/sha1.rs"]
 mod hash;
 
-/// Mật khẩu chỉ nằm trong kho mã hóa, nên script tính mã băm phải lấy được nó từ đó.
+/// The password is only in the encrypted store, so scripts computing hashes must get it from there.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_password_digest_is_computed_from_the_stored_secret() {
     use base64::{Engine as _, engine::general_purpose::STANDARD};
@@ -250,7 +250,7 @@ async fn a_jmeter_plan_runs_with_its_data_file() {
     assert_eq!(opened["entry"]["counts"]["errors"], 0, "{opened:#}");
 }
 
-/// ReadyAPI lưu project dạng thư mục: người dùng chọn cả thư mục, không chọn từng file.
+/// ReadyAPI saves projects as directories: the user picks the directory, not each file.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_split_soapui_project_is_imported_from_its_folder() {
     let bench = Bench::new().await;
@@ -362,7 +362,7 @@ async fn readyapi_environments_are_imported_and_drive_the_requests() {
     );
 }
 
-/// Nhập vào một collection có sẵn thì folder mới vẫn đủ cách chạy, và cách chạy trỏ đúng folder đó.
+/// Importing into an existing collection keeps every run setup of the new folder, pointing at it.
 #[tokio::test(flavor = "multi_thread")]
 async fn saved_runs_follow_a_project_imported_into_a_collection() {
     let server = Server::start();
@@ -419,7 +419,7 @@ async fn saved_runs_follow_a_project_imported_into_a_collection() {
     assert_eq!(saved().await, first);
 }
 
-/// Mật khẩu của project cũ không được lộ ra file, cơ sở dữ liệu trên máy hay thứ gửi cho giao diện.
+/// The old project's password must not leak into files, the local database or what reaches the UI.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_password_from_an_old_project_is_only_kept_encrypted() {
     let server = Server::start();

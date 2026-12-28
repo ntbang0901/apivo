@@ -244,12 +244,12 @@ async fn editing_while_requests_are_running_loses_nothing() {
         sent.await.unwrap().unwrap();
     }
     assert_eq!(names(&bench).await.len(), 20);
-    // Bản trên đĩa cũng phải là bản mới nhất.
+    // The copy on disk must be the latest too.
     let bench = bench.restart().await;
     assert_eq!(names(&bench).await.len(), 20);
 }
 
-/// Một tiến trình khác, như `s1post send`, ghi vào kho của máy trong lúc app đang mở.
+/// Another process, like `s1post send`, writes into the machine store while the app is open.
 fn kept_from_outside(bench: &Bench, name: &str, value: &str) {
     let db = s1post_local::Db::open_beside(
         &bench.data_dir().join(s1post_local::DATABASE),
@@ -282,14 +282,14 @@ async fn what_another_program_keeps_is_not_written_over() {
     all.sort();
     assert_eq!(all, ["cu=1", "moi=1", "ngoai=1"]);
 
-    // Cookie app chưa kịp thấy vẫn đi cùng lần gửi kế tiếp.
+    // A cookie the app has not seen still goes with the next send.
     kept_from_outside(&bench, "sau", "1");
     let sent = send(&bench, server.url("/vao")).await;
     let header = sent.to_string();
     assert!(header.contains("sau=1"), "{header}");
     assert!(names(&bench).await.contains(&"sau=1".to_owned()));
 
-    // Bên kia đổi giá trị, bên này xóa cái khác: cả hai việc cùng còn.
+    // One side changes a value, the other deletes another: both survive.
     kept_from_outside(&bench, "cu", "2");
     let old = cookie("moi", "1");
     bench

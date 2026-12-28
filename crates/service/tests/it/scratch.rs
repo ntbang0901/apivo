@@ -1,4 +1,4 @@
-//! Khu nháp: chỗ thử ngay khi chưa có workspace, rồi mang cả sang một workspace thật.
+//! The scratch space: try things before having a workspace, then take it all to a real one.
 
 mod mocks;
 
@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 
 use crate::support::{Bench, request};
 
-/// Một workspace đang mở ở cửa sổ khác: khu nháp, hay workspace nhận.
+/// A workspace open in another window: the scratch space, or the destination.
 struct Space {
     id: String,
     path: String,
@@ -92,7 +92,7 @@ impl Space {
     }
 }
 
-/// Khu nháp có đủ mọi thứ người thử nhanh tạo ra.
+/// A scratch space with everything a quick tryout creates.
 struct Filled {
     scratch: Space,
     collection: String,
@@ -152,7 +152,7 @@ async fn the_scratch_space_is_made_on_first_use_and_stays() {
         bench.call("workspace.info", json!({})).await["scratch"],
         false
     );
-    // Không phải một workspace người dùng tạo, nên không nằm trong danh sách của họ.
+    // Not a workspace the user created, so not in their list.
     let list = bench.call("workspace.list", json!({})).await;
     let ids: Vec<&Value> = list
         .as_array()
@@ -284,7 +284,7 @@ async fn a_folder_that_already_has_files_gets_the_scratch_space_inside_it() {
     assert!(message.contains("already a workspace"), "{message}");
 }
 
-/// Workspace nhận đã có một biến toàn cục trùng tên mà khác giá trị.
+/// The destination has a global of the same name with another value.
 async fn receiving(bench: &Bench, filled: &Filled) -> Space {
     let path = bench.dir().join("nhan");
     let params = json!({ "path": path, "name": "Nhận" });
@@ -414,7 +414,7 @@ async fn only_what_was_ticked_moves() {
     );
     assert_eq!(target.tree(&bench).await["collections"], json!([]));
     assert_eq!(target.history(&bench).await, 0);
-    // Request chưa lưu đi sang, nhưng collection nó định vào thì không.
+    // The unsaved request moves over, but its intended collection does not.
     assert_eq!(target.drafts(&bench).await["moi"]["parent"], Value::Null);
     assert_eq!(
         filled.scratch.tree(&bench).await["collections"],
@@ -476,8 +476,8 @@ async fn a_collection_keeps_its_list_of_environments_when_both_move() {
 async fn a_token_already_fetched_goes_along_and_comes_back() {
     let bench = Bench::new().await;
     let server = Server::start();
-    // Biên nhận mang đường dẫn của thư mục tạm, tên nó là chữ và số ngẫu nhiên. Dấu `~` giữ cho
-    // phép kiểm bên dưới không khớp nhầm vào đó.
+    // The receipt carries temporary directory paths with random names. The `~` keeps the check
+    // below from matching them by accident.
     let access = "m1~token";
     let token = json!({ "access_token": access, "token_type": "Bearer", "expires_in": 3600 });
     server.reply("/token", Reply::json(&token));
@@ -614,7 +614,7 @@ async fn a_request_still_running_finishes_in_the_new_place() {
     let sent = sending.await.unwrap();
     assert!(sent.is_ok(), "{:?}", sent.map_err(|error| error.message));
 
-    // Bộ theo dõi thư mục cũ báo trễ một chút.
+    // The old directory watcher reports a little late.
     tokio::time::sleep(Duration::from_millis(600)).await;
     while let Ok(Some(envelope)) =
         tokio::time::timeout(Duration::from_millis(50), events.next()).await
@@ -625,11 +625,10 @@ async fn a_request_still_running_finishes_in_the_new_place() {
     assert!(!PathBuf::from(&scratch.path).exists());
 }
 
-/// Tính từ khu nháp, tới thư mục tạm chứa mọi thứ của test.
+/// Relative to the scratch space, up to the temporary directory holding everything of the test.
 const OUTSIDE: &str = "../../../ngoài.csv";
 
-/// Dataset của khu nháp: một file trong workspace, một file ở ngoài đã được cho đọc và một file đã
-/// mất.
+/// The scratch datasets: a file in the workspace, an allowed file outside and a lost file.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_monitor_goes_along_with_what_it_runs_and_comes_back() {
     let bench = Bench::new().await;
@@ -755,7 +754,8 @@ async fn a_dataset_moves_with_its_data_and_comes_back() {
         (&json!(1), &json!(true))
     );
 
-    // Nơi nhận đã có file cùng tên với file dữ liệu và với file đã mất, nội dung khác.
+    // The destination already has files with the data file's and the lost file's names, with other
+    // content.
     let path = bench.dir().join("nhan");
     let params = json!({ "path": path, "name": "Nhận" });
     let target = space(&bench, "workspace.create", params).await;
@@ -838,7 +838,8 @@ async fn a_failure_while_moving_a_dataset_leaves_no_data_behind() {
     );
 }
 
-/// Khu nháp có một collection dùng `proto/shop.proto` và một mục chưa lưu dùng file khác.
+/// The scratch space has a collection using `proto/shop.proto` and an unsaved item using another
+/// file.
 async fn with_protos(bench: &Bench) -> (Space, PathBuf) {
     let scratch = scratch(bench).await;
     let folder = PathBuf::from(&scratch.path).join("proto");

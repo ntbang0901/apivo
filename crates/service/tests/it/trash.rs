@@ -79,7 +79,7 @@ async fn things_can_come_back_to_another_workspace() {
     let target = made.unwrap()["id"].clone();
 
     let id = remove(&bench, &folder).await;
-    // Chỗ cũ không có ở workspace kia, nên phải chọn.
+    // The old place does not exist in the other workspace, so one must be chosen.
     let params = json!({ "id": id, "workspace": path });
     let error = bench.fails("trash.restore", params).await;
     assert_eq!(error.code, ErrorCode::Refused);
@@ -90,11 +90,11 @@ async fn things_can_come_back_to_another_workspace() {
     let tree = bench.app.call(other.as_str(), "workspace.tree", json!({}));
     let tree = tree.await.unwrap();
     assert_eq!(tree["nodes"][&folder]["parent"], target);
-    // Không để lại gì trong thư mục của thùng rác.
+    // Nothing left in the trash directory.
     let left = bench.data_dir().join("trash").join(&bench.workspace);
     assert_eq!(fs::read_dir(left).unwrap().count(), 0);
 
-    // Từ cửa sổ của workspace khác vẫn đưa về đúng workspace cũ được.
+    // From another workspace's window it can still be restored to the right one.
     let id = remove(&bench, &shop).await;
     let params = json!({ "id": id });
     let back = bench.app.call(other.as_str(), "trash.restore", params);
@@ -173,7 +173,7 @@ async fn old_things_leave_the_trash_when_a_workspace_opens() {
     let bench = bench.restart().await;
     assert_eq!(count(&bench).await, 1);
 
-    // Giả như đã xóa từ 31 ngày trước.
+    // As if deleted 31 days ago.
     let db = s1post_local::Db::open(&bench.data_dir().join("s1post.db")).unwrap();
     let mut entry = db.trash().unwrap().remove(0);
     entry.removed_at -= 31 * 24 * 60 * 60 * 1000;

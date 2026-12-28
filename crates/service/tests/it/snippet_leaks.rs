@@ -1,4 +1,4 @@
-//! Khi "kèm giá trị bí mật" đang tắt, code không được chứa bí mật ở bất cứ dạng nào.
+//! With "include secret values" off, code must not hold secrets in any form.
 
 use std::fmt::Write;
 
@@ -16,7 +16,7 @@ fn secrets(seed: &str) -> [String; 3] {
     ]
 }
 
-/// Trả về collection khai báo ba biến bí mật.
+/// Returns a collection declaring three secret variables.
 async fn fill(bench: &Bench, seed: &str) -> String {
     let variables = NAMES.map(|name| json!({ "name": name, "secret": true }));
     let shop = json!({ "kind": "collection", "name": "Kho", "variables": variables });
@@ -28,7 +28,7 @@ async fn fill(bench: &Bench, seed: &str) -> String {
     shop
 }
 
-/// Mọi kiểu xác thực, với mọi tham số bí mật của nó lấy từ `one`, `two` và `three`.
+/// Every auth type, with every secret parameter taken from `one`, `two` and `three`.
 fn logins([one, two, three]: [&str; 3]) -> Vec<Value> {
     vec![
         json!({ "type": "none" }),
@@ -103,7 +103,7 @@ fn base64(bytes: &[u8]) -> String {
     out
 }
 
-/// Bí mật ở mọi dạng thường gặp. Base64 có ba dạng, tùy số ký tự đứng trước nó.
+/// The secret in common forms. Base64 has three, depending on how many characters precede it.
 fn forms(secret: &str) -> Vec<String> {
     let hex = secret.bytes().fold(String::new(), |mut out, byte| {
         let _ = write!(out, "{byte:02x}");
@@ -138,7 +138,7 @@ fn expect_clean(code: &str, seed: &str, context: &str) {
     for form in secrets(seed).iter().flat_map(|secret| forms(secret)) {
         assert!(!code.contains(&form), "{context} leaks {form}:\n{code}");
     }
-    // Mã tạm mà còn sót thì code hỏng và người dùng không hiểu nó là gì.
+    // A leftover placeholder means broken code the user cannot understand.
     assert!(!code.contains("zqx"), "{context}:\n{code}");
 }
 
@@ -165,7 +165,8 @@ async fn create(
     view.to_string()
 }
 
-/// Bí mật đổi mà code không đổi thì code không thể chứa gì tính ra từ bí mật, kể cả chữ ký.
+/// If the secret changes and the code does not, the code holds nothing derived from it, signatures
+/// included.
 #[tokio::test(flavor = "multi_thread")]
 async fn no_language_and_no_login_lets_a_secret_out() {
     let first = Bench::new().await;
@@ -205,7 +206,7 @@ async fn no_body_lets_a_secret_out() {
     }
 }
 
-/// Bí mật gõ thẳng vào ô xác thực hay ô mật khẩu, không qua biến.
+/// Secrets typed straight into auth or password fields, without variables.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_secret_typed_without_a_variable_stays_in_the_app() {
     let bench = Bench::new().await;
@@ -227,7 +228,7 @@ async fn a_secret_typed_without_a_variable_stays_in_the_app() {
     }
 }
 
-/// Test trên chỉ có nghĩa nếu bật lên thì bí mật thật sự có mặt.
+/// The test above only means something if turning it on really includes the secrets.
 #[tokio::test(flavor = "multi_thread")]
 async fn the_same_requests_do_carry_the_secret_when_asked() {
     let bench = Bench::new().await;

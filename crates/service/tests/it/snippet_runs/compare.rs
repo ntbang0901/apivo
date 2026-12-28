@@ -2,7 +2,7 @@ use std::fmt;
 
 use s1post_testkit::Recorded;
 
-/// Những gì một request nói với server, sau khi bỏ các khác biệt mà server đọc ra như nhau.
+/// What a request says to the server, after removing differences the server reads alike.
 #[derive(PartialEq)]
 pub struct Meaning {
     method: String,
@@ -13,7 +13,7 @@ pub struct Meaning {
 }
 
 impl fmt::Debug for Meaning {
-    /// Body in ra dạng chữ, đọc được chỗ khác nhau khi test đỏ.
+    /// Bodies printed as text, so a failing test shows where they differ.
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let body: Vec<_> = self
             .body
@@ -41,7 +41,8 @@ impl Meaning {
         } else if kind.starts_with("application/x-www-form-urlencoded") {
             let text = request.text();
             let mut pairs: Vec<_> = text.split('&').collect();
-            // Server chỉ đọc theo tên, nên vài thư viện xếp lại các ô; thứ tự trong một tên vẫn giữ.
+            // Servers read by name, so some libraries reorder fields; order within one name is
+            // kept.
             pairs.sort_by_key(|pair| pair.split('=').next().map(readable));
             pairs
                 .into_iter()
@@ -63,7 +64,7 @@ impl Meaning {
     }
 }
 
-/// Chỉ những header mang ý của người dùng; phần còn lại thư viện nào cũng tự thêm một kiểu.
+/// Only headers carrying the user's intent; the rest each library adds its own way.
 fn headers(request: &Recorded) -> Vec<(String, String)> {
     let mut found: Vec<(String, String)> = vec![];
     for (name, value) in &request.headers {
@@ -74,7 +75,7 @@ fn headers(request: &Recorded) -> Vec<(String, String)> {
         }
         let value = match name.as_str() {
             "content-type" => plain_type(value.split("boundary=").next().unwrap_or_default()),
-            // Chữ ký đổi theo từng lần gửi, còn lại là kiểu và tên người dùng.
+            // The signature changes per send; the rest is the scheme and user name.
             "authorization" if value.starts_with("Digest ") => {
                 format!("Digest {}", value.contains("username=\"an\""))
             }
@@ -89,7 +90,7 @@ fn headers(request: &Recorded) -> Vec<(String, String)> {
     found
 }
 
-/// Chữ trong snippet luôn là UTF-8, nên ghi rõ hay không ghi thì server cũng đọc ra một thứ.
+/// Snippet text is always UTF-8, so stated or not the server reads the same.
 fn plain_type(kind: &str) -> String {
     let lower = kind.to_ascii_lowercase();
     let end = lower.find("; charset=utf-8").unwrap_or(kind.len());
@@ -120,7 +121,7 @@ fn readable(text: &str) -> String {
     String::from_utf8_lossy(&decode(text)).into_owned()
 }
 
-/// Mỗi phần của form thành một dòng tả tên, tên file, kiểu, rồi tới nội dung.
+/// Each form part becomes a line of name, file name, type, then content.
 fn parts(body: &[u8], boundary: &str) -> Vec<Vec<u8>> {
     let mark = format!("--{boundary}");
     let mut out = vec![];
@@ -139,7 +140,7 @@ fn parts(body: &[u8], boundary: &str) -> Vec<Vec<u8>> {
         line.extend(content);
         out.push(line);
     }
-    // Như với form thường, vài thư viện gửi hết ô chữ rồi mới tới file.
+    // As with plain forms, some libraries send all text fields before files.
     out.sort_by_key(|part| part.split(|byte| *byte == b'|').next().map(<[u8]>::to_vec));
     out
 }
@@ -154,7 +155,7 @@ fn describe(head: &str) -> String {
         let Some(value) = value.strip_prefix('"') else {
             return value.split([';', '\r']).next().map(readable);
         };
-        // Dấu nháy trong tên có hai cách viết: gạch chéo ngược và mã hóa phần trăm.
+        // Quotes in names are written two ways: backslash and percent encoding.
         let value = value.replace("\\\"", "%22");
         value.split('"').next().map(readable)
     };
@@ -169,7 +170,7 @@ fn describe(head: &str) -> String {
         name.eq_ignore_ascii_case("content-type")
             .then(|| plain_type(value))
     });
-    // RFC 7578: ô chữ không ghi kiểu nghĩa là `text/plain`.
+    // RFC 7578: a text field without a type means `text/plain`.
     let kind = kind.filter(|kind| file.is_some() || kind != "text/plain");
     format!("{name}|{file:?}|{kind:?}|")
 }
