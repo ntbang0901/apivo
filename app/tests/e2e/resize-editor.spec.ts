@@ -114,16 +114,16 @@ const wrongIn = (page: Page) =>
 
 /** Mọi mục của hàng, kể cả những mục đang nằm trong nút "…". */
 async function eachSection(page: Page, visit: (name: string) => Promise<void>) {
-  const bar = page.getByRole('tablist', { name: /Request sections/ });
-  const more = page.getByRole('button', { name: /^More sections$/ });
+  const bar = page.getByRole('tablist', { name: /Request sections|Các mục của request/ });
+  const more = page.getByRole('button', { name: /^(More sections|Mục khác)$/ });
   const all = [
-    'Docs',
+    'Docs|Tài liệu',
     'Params',
     'Authorization',
     'Headers',
     'Body',
     'Scripts',
-    'Settings',
+    'Settings|Cài đặt',
     'Checks',
   ];
   for (const name of all) {

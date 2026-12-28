@@ -57,7 +57,7 @@ async function sweep(page: Page, state: string, wrong: Map<string, string>) {
       [...document.querySelectorAll('[role="tablist"]')]
         .find(
           (list) =>
-            /Request sections/.test(list.getAttribute('aria-label') ?? '') &&
+            /Các mục của request|Request sections/.test(list.getAttribute('aria-label') ?? '') &&
             list.checkVisibility(),
         )
         ?.querySelectorAll<HTMLElement>('[role="tab"]') ?? [];
