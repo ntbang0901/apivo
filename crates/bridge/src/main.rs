@@ -6,32 +6,32 @@ use s1post_local::FileKey;
 use s1post_service::{App, Options, Shell};
 use tokio::{io::AsyncReadExt, net::TcpListener};
 
-/// Chạy phần ruột của app và mở giao diện trong trình duyệt trên máy này.
+/// Runs the app core and opens the UI in a browser on this machine.
 #[derive(Parser)]
 struct Args {
-    /// Thư mục dữ liệu của app. Đừng dùng thư mục của app thật khi đang thử.
+    /// The app data folder. Do not use the real app's folder while experimenting.
     #[arg(long)]
     data: PathBuf,
-    /// 0 là để hệ điều hành chọn.
+    /// 0 lets the operating system choose.
     #[arg(long, default_value_t = 4170)]
     port: u16,
-    /// Thư mục giao diện đã build.
+    /// Folder of the built UI.
     #[arg(long)]
     dist: Option<PathBuf>,
-    /// Mã vào cửa. Bỏ trống là sinh mã mới.
+    /// Access token. A new one is generated when empty.
     #[arg(long)]
     token: Option<String>,
-    /// Cho dùng terminal tích hợp, chạy shell ở đường dẫn này. Mặc định là tắt, vì ai có mã vào cửa
-    /// cũng sẽ chạy được lệnh trên máy.
+    /// Enables the built-in terminal, running the shell at this path. Off by default, because anyone
+    /// with the token could then run commands on this machine.
     #[arg(long)]
     shell: Option<PathBuf>,
-    /// Cho cài lệnh s1post vào thư mục này. Dùng được nhiều lần, chỗ nên dùng đứng trước.
+    /// Lets the s1post command be installed into this folder. Repeatable, preferred folder first.
     #[arg(long)]
     bin: Vec<PathBuf>,
-    /// Tự tắt khi stdin đóng, để không còn chạy sau khi chương trình gọi nó đã tắt.
+    /// Exits when stdin closes, so it does not outlive the program that started it.
     #[arg(long)]
     stop_with_stdin: bool,
-    /// Không tự chạy monitor theo giờ, để test tự gọi từng lượt bằng `s1post monitor tick`.
+    /// Do not run monitors on schedule, so tests trigger each run with `s1post monitor tick`.
     #[arg(long)]
     no_clock: bool,
 }
@@ -39,8 +39,8 @@ struct Args {
 fn main() -> Result<(), Box<dyn Error>> {
     let runtime = tokio::runtime::Runtime::new()?;
     let served = runtime.block_on(serve(Args::parse()));
-    // Thả runtime là đứng đợi mọi việc đang chạy ở luồng riêng, mà đọc stdin hay ghi vào terminal
-    // có shell không chịu đọc thì không bao giờ xong. Chừa một lúc cho việc đang ghi file.
+    // Dropping the runtime waits for blocking tasks, and reading stdin or writing to a terminal
+    // whose shell does not read never finishes. Leave some time for file writes in progress.
     runtime.shutdown_timeout(Duration::from_secs(2));
     served
 }
@@ -55,7 +55,7 @@ async fn serve(args: Args) -> Result<(), Box<dyn Error>> {
     })?;
     app.diary().watch_panics();
     match args.no_clock {
-        // Vẫn phải báo cho giao diện khi tiến trình khác vừa chạy monitor.
+        // The UI still has to hear when another process has just run a monitor.
         true => app.hear_others(),
         false => app.keep_time(),
     }
@@ -81,7 +81,7 @@ async fn serve(args: Args) -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
-/// Lệnh `s1post` build cùng chỗ với chương trình này.
+/// The `s1post` command built next to this program.
 fn program() -> Option<PathBuf> {
     let beside = format!("s1post{}", std::env::consts::EXE_SUFFIX);
     let beside = std::env::current_exe().ok()?.with_file_name(beside);

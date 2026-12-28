@@ -1,8 +1,7 @@
-//! Cửa HTTP tới `s1post-service`, để giao diện chạy được trong trình duyệt: lúc phát triển và lúc
-//! chạy test giao diện.
+//! HTTP door to `s1post-service`, so the UI can run in a browser: during development and in UI tests.
 //!
-//! Ai gọi được cửa này thì đọc được mọi thứ trong app, nên nó chỉ nghe trên máy này, đòi một mã sinh
-//! mới mỗi lần chạy, và từ chối tên miền lạ dù tên miền đó trỏ về 127.0.0.1.
+//! Whoever can call this door can read everything in the app, so it listens on this machine only,
+//! requires a token generated on every start, and refuses foreign host names even if they resolve to 127.0.0.1.
 
 use std::{path::PathBuf, sync::Arc};
 
@@ -21,11 +20,11 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use tower_http::{services::ServeDir, set_header::SetResponseHeaderLayer};
 
-/// Đủ cho một collection rất lớn dán vào để nhập.
+/// Enough for a very large collection pasted in for import.
 const MAX_BODY: usize = 512 * 1024 * 1024;
 
-/// Giống luật đặt cho cửa sổ Tauri, để test trong trình duyệt gặp đúng những gì bị chặn ở app thật.
-/// CodeMirror tự chèn thẻ `<style>` nên style phải mở.
+/// Same rules as the Tauri window, so browser tests hit exactly what the real app blocks.
+/// CodeMirror injects `<style>` elements, so styles have to be open.
 pub const POLICY: &str = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; \
     img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; \
     connect-src 'self'; frame-src 'self' blob: data:; object-src 'none'; base-uri 'none'; \
@@ -34,7 +33,7 @@ pub const POLICY: &str = "default-src 'self'; script-src 'self'; style-src 'self
 pub struct Bridge {
     pub app: App,
     pub token: String,
-    /// Thư mục giao diện đã build. Bỏ trống khi Vite phục vụ giao diện.
+    /// Folder of the built UI. Empty when Vite serves the UI.
     pub dist: Option<PathBuf>,
 }
 
@@ -43,7 +42,7 @@ struct Shared {
     token: String,
 }
 
-/// Mã 256 bit, không đoán được.
+/// An unguessable 256-bit token.
 pub fn new_token() -> Result<String, getrandom::Error> {
     let mut bytes = [0; 32];
     getrandom::fill(&mut bytes)?;
@@ -74,8 +73,8 @@ pub fn router(bridge: Bridge) -> Router {
         .layer(middleware::from_fn(only_this_machine))
 }
 
-/// Trang web lạ có thể cho tên miền của nó trỏ về 127.0.0.1 để vượt qua luật cùng nguồn của trình
-/// duyệt, nhưng header `Host` lúc đó vẫn là tên miền của nó.
+/// A hostile page can point its domain at 127.0.0.1 to get around the browser's same-origin rule,
+/// but the `Host` header still carries its domain.
 async fn only_this_machine(request: Request, next: Next) -> Response {
     let host = request
         .headers()
@@ -95,11 +94,11 @@ struct Token {
     token: Option<String>,
 }
 
-/// Trang hiển thị chạy JavaScript lạ và đọc được địa chỉ của chính nó, nên địa chỉ đó không được mang
-/// mã vào cửa. Tên trang là chuỗi ngẫu nhiên, và `App::blob` chỉ tìm được trang dưới tên này.
+/// A visualizer page runs foreign JavaScript and can read its own address, so that address must not
+/// carry the token. The page name is a random string, and `App::blob` only finds the page by it.
 const OPEN: &str = "/blob/visualizer/";
 
-/// Thẻ `<img>` và `<iframe>` không gửi được header, nên mã còn được nhận ở phần truy vấn.
+/// `<img>` and `<iframe>` cannot send headers, so the token is also accepted in the query.
 async fn need_token(
     State(shared): State<Arc<Shared>>,
     Query(query): Query<Token>,
@@ -119,7 +118,7 @@ async fn need_token(
     }
 }
 
-/// So hết mọi byte, để thời gian trả lời không cho biết đã đoán đúng tới đâu.
+/// Compares every byte, so response time does not reveal how much of a guess was right.
 fn same(given: &str, wanted: &str) -> bool {
     let pairs = given.bytes().zip(wanted.bytes());
     given.len() == wanted.len() && pairs.fold(0, |diff, (a, b)| diff | (a ^ b)) == 0
@@ -142,7 +141,7 @@ enum Answer {
 
 async fn rpc(State(shared): State<Arc<Shared>>, Json(call): Json<Call>) -> Json<Answer> {
     let app = &shared.app;
-    // Trình duyệt bỏ ngang thì việc đang làm vẫn phải làm cho xong, ví dụ đang ghi file.
+    // Work already started must finish even if the browser gives up, such as a file being written.
     let work = {
         let app = app.clone();
         tokio::spawn(async move {
@@ -157,7 +156,7 @@ async fn rpc(State(shared): State<Arc<Shared>>, Json(call): Json<Call>) -> Json<
     })
 }
 
-/// Mỗi dòng là một sự kiện dạng JSON.
+/// One JSON event per line.
 async fn events(State(shared): State<Arc<Shared>>) -> Response {
     let events = shared.app.events();
     let lines = stream::unfold(events, |mut events| async move {
@@ -190,7 +189,7 @@ async fn blob(
     for (name, value) in reply.headers {
         response = response.header(name, value);
     }
-    // Loại nội dung là chữ do server lạ đặt, có thể không ghi được vào header.
+    // The content type is text set by a foreign server and may not be valid in a header.
     response
         .body(Body::from(reply.body))
         .unwrap_or_else(|_| StatusCode::UNSUPPORTED_MEDIA_TYPE.into_response())

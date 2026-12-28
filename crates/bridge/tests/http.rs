@@ -13,7 +13,7 @@ use serde_json::{Value, json};
 use tempfile::TempDir;
 use tower::ServiceExt;
 
-const TOKEN: &str = "ma-vao-cua";
+const TOKEN: &str = "test-token";
 
 struct Bench {
     router: Router,
@@ -23,7 +23,7 @@ struct Bench {
 
 fn bench() -> Bench {
     let dir = tempfile::tempdir().unwrap();
-    let data_dir = dir.path().join("may-nay");
+    let data_dir = dir.path().join("data");
     let app = App::start(Options {
         key: Arc::new(FileKey(data_dir.join("key"))),
         data_dir,
@@ -62,7 +62,7 @@ impl Bench {
     }
 
     async fn workspace(&self) -> Value {
-        let params = json!({ "path": self.dir.path().join("kho"), "name": "Kho" });
+        let params = json!({ "path": self.dir.path().join("space"), "name": "Space" });
         self.rpc(Value::Null, "workspace.create", params).await["ok"]["id"].clone()
     }
 }
@@ -84,7 +84,7 @@ async fn a_call_returns_either_a_result_or_an_error() {
     let bench = bench();
     let id = bench.workspace().await;
     let info = bench.rpc(id, "workspace.info", Value::Null).await;
-    assert_eq!(info["ok"]["name"], "Kho");
+    assert_eq!(info["ok"]["name"], "Space");
     let lost = bench.rpc(Value::Null, "workspace.info", Value::Null).await;
     assert_eq!(lost["error"]["code"], "noWorkspace");
 }
@@ -95,7 +95,7 @@ async fn nothing_is_given_without_the_token() {
     for path in [
         "/events",
         "/blob/response/x",
-        "/events?token=sai",
+        "/events?token=wrong",
         "/events?token=",
     ] {
         let reply = bench.ask(get(path, "127.0.0.1:1")).await;
@@ -109,7 +109,7 @@ async fn nothing_is_given_without_the_token() {
     assert_eq!(bench.ask(request).await.status(), StatusCode::UNAUTHORIZED);
 }
 
-/// Trang hiển thị đọc được địa chỉ của chính nó, nên địa chỉ đó không được cần mã vào cửa.
+/// A visualizer page can read its own address, so that address must not require the token.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_visualizer_page_is_the_only_thing_served_without_the_token() {
     let bench = bench();
@@ -118,12 +118,12 @@ async fn a_visualizer_page_is_the_only_thing_served_without_the_token() {
         "border": "#ccc", "accent": "#06f",
     });
     let words = json!({
-        "title": "Trang", "error": "Lỗi", "blocked": "Chặn", "blockedWhy": "vì",
-        "broken": "Hỏng", "line": "Dòng",
+        "title": "Page", "error": "Error", "blocked": "Blocked", "blockedWhy": "why",
+        "broken": "Broken", "line": "Line",
     });
     let params = json!({
         "template": "<p>{{a}}</p>", "data": { "a": 1 }, "options": null,
-        "theme": theme, "language": "vi", "words": words,
+        "theme": theme, "language": "en", "words": words,
     });
     let built = bench.rpc(Value::Null, "visualizer.page", params).await;
     let name = built["ok"]["name"].as_str().unwrap().to_owned();
@@ -140,7 +140,7 @@ async fn a_visualizer_page_is_the_only_thing_served_without_the_token() {
     assert!(text(reply).await.contains("s1postRender()"));
 
     for path in [
-        "/blob/visualizer/khong-co",
+        "/blob/visualizer/missing",
         "/blob/visualizer/..%2Fresponse%2Fx",
         "/blob/visualizer/%2e%2e/response/x",
     ] {
@@ -177,13 +177,14 @@ async fn the_page_is_served_with_a_strict_policy() {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_response_body_is_served_as_untrusted_content() {
     let server = Server::start();
+    // Non-ASCII on purpose: the body has to come back unchanged.
     let page = Reply::new(200)
         .header("Content-Type", "text/html")
         .body("<b>chào</b>");
-    server.reply("/trang", page);
+    server.reply("/page", page);
     let bench = bench();
     let id = bench.workspace().await;
-    let doc = json!({ "name": "Trang", "method": "GET", "url": server.url("/trang") });
+    let doc = json!({ "name": "Page", "method": "GET", "url": server.url("/page") });
     let params = json!({ "send": "1", "request": { "doc": doc } });
     let report = bench.rpc(id, "request.send", params).await;
     let path = format!(
@@ -205,7 +206,7 @@ async fn events_arrive_one_per_line() {
     let id = bench.workspace().await;
     let path = format!("/events?token={TOKEN}");
     let reply = bench.ask(get(&path, "127.0.0.1:1")).await;
-    let doc = json!({ "kind": "collection", "name": "Cửa hàng" });
+    let doc = json!({ "kind": "collection", "name": "Shop" });
     let created = bench
         .rpc(
             id.clone(),
@@ -213,7 +214,7 @@ async fn events_arrive_one_per_line() {
             json!({ "doc": doc, "place": {} }),
         )
         .await;
-    // App tắt thì luồng sự kiện kết thúc, nhờ vậy đọc được tới hết.
+    // Stopping the app ends the event stream, which lets it be read to the end.
     let Bench { router, app, dir } = bench;
     drop((router, app));
     let text = text(reply).await;

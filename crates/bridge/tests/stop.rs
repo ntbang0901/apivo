@@ -12,10 +12,10 @@ fn ctrl_c_stops_it_while_something_is_still_waiting() {
     let dir = tempfile::tempdir().unwrap();
     let mut bridge = Command::new(env!("CARGO_BIN_EXE_s1post-bridge"))
         .arg("--data")
-        .arg(dir.path().join("may-nay"))
+        .arg(dir.path().join("data"))
         .args(["--port", "0", "--stop-with-stdin"])
         .env("HOME", dir.path())
-        // Để mở: luồng đọc stdin đứng đợi mãi, như một lệnh ghi vào terminal đang kẹt.
+        // Left open: the stdin reader waits forever, like a write to a stuck terminal.
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()
@@ -42,5 +42,5 @@ fn ctrl_c_stops_it_while_something_is_still_waiting() {
         }
         thread::sleep(Duration::from_millis(50));
     };
-    assert!(stopped, "phần ruột vẫn chạy sau Ctrl C");
+    assert!(stopped, "the core is still running after Ctrl C");
 }

@@ -5,7 +5,7 @@ edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 license.workspace = true
-description = "Cửa HTTP trên máy này để trình duyệt dùng được giao diện"
+description = "Local HTTP door that lets a browser use the UI"
 
 [dependencies]
 axum = { version = "0.8.9", default-features = false, features = ["http1", "json", "query", "tokio"] }
