@@ -1,7 +1,8 @@
-//! Chạy monitor cả khi app đã đóng: nhờ hệ điều hành gọi `s1post monitor tick` mỗi phút.
+//! Runs monitors with the app closed: the operating system calls `s1post monitor tick` every
+//! minute.
 //!
-//! Một công tắc cho cả máy. Test không gọi `launchctl`, `systemctl` hay `crontab` thật: chúng đưa một
-//! thư mục đóng vai thư mục nhà, và các lệnh được ghi vào đó.
+//! One switch per machine. Tests do not call the real `launchctl`, `systemctl` or `crontab`: they
+//! give a directory standing in for home, and the commands are recorded there.
 
 mod cron;
 mod launchd;
@@ -24,15 +25,15 @@ use switch::{install, uninstall};
 pub(super) use switch::{repoint, turned_off_since};
 use system::System;
 
-/// Thư mục đóng vai thư mục nhà khi thử.
+/// Directory standing in for home in tests.
 pub(crate) const ENV: &str = "S1POST_BACKGROUND";
-/// Mỗi phút một lần, nên cũ hơn chừng này là hệ điều hành đã thôi gọi.
+/// Called every minute, so older than this means the system stopped calling.
 const STALE: i64 = 150_000;
 
 #[derive(Clone, Debug)]
 pub(crate) struct Fake {
     pub dir: PathBuf,
-    /// Đợi dấu của một lần gọi thật sự trước khi báo đã bật.
+    /// Wait for proof of a real call before reporting it on.
     pub confirm: Option<Duration>,
 }
 
@@ -48,18 +49,18 @@ impl Fake {
 
 #[derive(Clone, Debug, Default, Serialize, TS)]
 pub(super) struct BackgroundStatus {
-    /// Hệ điều hành này và bản app này chạy nền được.
+    /// This operating system and build can run in the background.
     supported: bool,
     on: bool,
-    /// Hệ điều hành đã thật sự gọi trong vài phút gần đây.
+    /// The system really called in the last few minutes.
     running: bool,
-    /// File đã cài.
+    /// Installed files.
     file: Option<String>,
-    /// Điều người dùng cần biết hay cần làm thêm.
+    /// What the user needs to know or still do.
     note: Option<String>,
 }
 
-/// Những gì một bộ lập lịch cần để gọi lại app.
+/// What a scheduler needs to call the app.
 struct Call<'a> {
     program: &'a Path,
     data: &'a Path,
@@ -108,7 +109,7 @@ fn system(app: &App) -> Option<(System, Option<Duration>)> {
     }
 }
 
-/// File đã cài. Trên Linux xét cả hai cách, vì cách được chọn tùy phiên đã bật.
+/// Installed files. On Linux check both ways, since the one chosen depends on the session.
 fn installed(system: &System, kind: Kind) -> Option<String> {
     let timer = || file_at(systemd::timer(system));
     let line = || cron::installed(system).then(|| "crontab".to_owned());
@@ -150,7 +151,7 @@ fn read(app: &App) -> BackgroundStatus {
     }
     let file = installed(&system, kind);
     let on = file.is_some();
-    // Chỉ timer mới dừng khi người dùng đăng xuất; crontab thì không.
+    // Only timers stop when the user logs out; crontab does not.
     let is_timer = file.as_deref().is_some_and(|file| file.ends_with(".timer"));
     BackgroundStatus {
         supported: true,
@@ -184,8 +185,8 @@ pub(super) async fn off(ctx: Ctx, _: Nothing) -> Result<BackgroundStatus, ApiErr
 mod tests {
     use super::*;
 
-    /// Bật từ một phiên không nói chuyện được với systemd thì ra crontab. Phiên khác phải thấy và
-    /// tắt được nó, không thì app báo đã tắt trong khi monitor vẫn chạy.
+    /// Turning on from a session that cannot talk to systemd gives crontab. Other sessions must see
+    /// it and turn it off, or the app says off while monitors still run.
     #[test]
     fn a_schedule_made_the_other_way_is_still_seen_and_removed() {
         let home = tempfile::tempdir().unwrap();

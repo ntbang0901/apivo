@@ -1,4 +1,4 @@
-//! Một lượt chạy gì: cấu hình thật sự dùng và những request nằm trong đó.
+//! What a run runs: the effective configuration and its requests.
 
 use std::collections::HashSet;
 
@@ -6,25 +6,25 @@ use s1post_store::{MonitorDoc, RunConfig, RunCookies, Workspace};
 
 use crate::{ApiError, ctx::Ctx};
 
-/// Không nói gì thì một lượt được chạy chừng này.
+/// By default a run may take this long.
 const USUAL_LIMIT: u32 = 10 * 60 * 1000;
 
-/// Giới hạn ngắn nhất và dài nhất của một lượt, tính bằng mili giây.
+/// Shortest and longest run limit, in milliseconds.
 pub const RUN_LIMITS: std::ops::RangeInclusive<u32> = 1000..=60 * 60 * 1000;
 
-/// Cấu hình thật sự dùng để chạy.
+/// The configuration actually used.
 pub(super) async fn config_of(
     ctx: &Ctx,
     doc: &MonitorDoc,
     timeout_ms: Option<u32>,
 ) -> Result<RunConfig, ApiError> {
     let mut config = doc.run.clone();
-    // Monitor không được đụng tới cookie của người dùng, và cookie cũ không được làm nó đạt.
+    // A monitor must not touch the user's cookies, and old cookies must not make it pass.
     config.cookies = RunCookies::Own;
     let limit = timeout_ms.unwrap_or(config.timeout_ms);
     config.timeout_ms = match limit {
         0 => USUAL_LIMIT,
-        // File sửa tay hay từ Git về có thể ghi ngoài khoảng này.
+        // A hand-edited file or one from Git may hold values outside this range.
         limit => limit.clamp(*RUN_LIMITS.start(), *RUN_LIMITS.end()),
     };
     if !doc.known.is_empty() {
@@ -45,8 +45,8 @@ pub(super) async fn config_of(
     Ok(config)
 }
 
-/// Phạm vi mà người dùng đã chọn request trong đó: folder và collection là chính nó, còn chọn lẻ
-/// từng request thì là cả collection chứa chúng.
+/// The scope the user chose requests in: folders and collections are themselves, single requests
+/// mean their whole collections.
 pub(super) fn scope_of(files: &Workspace, targets: &[String]) -> Vec<String> {
     let widened = targets.iter().map(|id| {
         let is_request = files
@@ -58,12 +58,12 @@ pub(super) fn scope_of(files: &Workspace, targets: &[String]) -> Vec<String> {
     widened.collect()
 }
 
-/// Mọi request nằm trong những thứ monitor chạy, theo thứ tự trong cây.
+/// Every request inside what the monitor runs, in tree order.
 pub(super) struct Found {
     pub id: String,
     pub name: String,
     pub method: String,
-    /// Tên collection, rồi tới các folder.
+    /// Collection name, then folders.
     pub path: Vec<String>,
 }
 

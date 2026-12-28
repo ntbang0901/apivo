@@ -1,4 +1,4 @@
-//! Timer của systemd cho người dùng.
+//! systemd user timer.
 
 use std::{fs, path::PathBuf};
 
@@ -21,7 +21,7 @@ pub(super) fn timer(system: &System) -> PathBuf {
     dir(system).join(format!("{NAME}.timer"))
 }
 
-/// `%` mở đầu một ký hiệu của systemd, còn `"` và `\` phải thoát trong chuỗi.
+/// `%` starts a systemd specifier, and `"` and `\` must be escaped in strings.
 fn quoted(text: &str) -> String {
     let text = text
         .replace('\\', "\\\\")
@@ -38,7 +38,7 @@ fn data_line(call: &Call<'_>) -> String {
 fn service(call: &Call<'_>) -> String {
     let data = data_line(call);
     let program = quoted(&call.program.to_string_lossy());
-    // `@` đặt tên gọi của chương trình, để app biết mình đang là lệnh `s1post`.
+    // `@` sets the program name, so the app knows it is the `s1post` command.
     format!(
         "[Unit]\nDescription={APP_NAME} monitors\n\n[Service]\nType=oneshot\n{data}ExecStart=@{program} s1post monitor tick\n"
     )
@@ -59,7 +59,7 @@ pub(super) fn install(system: &System, call: &Call<'_>) -> Result<(), String> {
     system.run("systemctl", &["--user", "daemon-reload"])?;
     let timer = format!("{NAME}.timer");
     system.run("systemctl", &["--user", "enable", "--now", &timer])?;
-    // Không `--no-block` thì lệnh này đứng tới khi lượt đầu chạy xong.
+    // Without `--no-block` this command waits until the first run finishes.
     let service = format!("{NAME}.service");
     system.run("systemctl", &["--user", "start", "--no-block", &service])
 }
@@ -70,8 +70,9 @@ pub(super) fn uninstall(system: &System) -> Result<(), String> {
     }
     let timer_name = format!("{NAME}.timer");
     system.run("systemctl", &["--user", "disable", "--now", &timer_name])?;
-    // Giữ file service: bỏ nó rồi `daemon-reload` giữa một lượt là systemd quên nó là `oneshot`, áp
-    // hạn khởi động mặc định và giết lượt đang chạy. Không có timer thì không ai gọi nó.
+    // Keep the service file: removing it and reloading during a run makes systemd forget it is
+    // `oneshot`, apply the default start timeout and kill the run. Without the timer nothing calls
+    // it.
     let _ = fs::remove_file(timer(system));
     system.run("systemctl", &["--user", "daemon-reload"])
 }
@@ -109,7 +110,7 @@ mod tests {
         );
     }
 
-    /// `start` đợi một service `oneshot` chạy xong, mà một lượt monitor có thể lâu cả giờ.
+    /// `start` waits for a `oneshot` service to finish, and a monitor run may take an hour.
     #[test]
     fn turning_it_on_does_not_wait_for_the_first_run_to_end() {
         let home = tempfile::tempdir().unwrap();
@@ -129,8 +130,9 @@ mod tests {
         );
     }
 
-    /// Bỏ file service rồi `daemon-reload` giữa một lượt là systemd quên nó là `oneshot`, áp hạn khởi
-    /// động mặc định và giết lượt đang chạy. Còn file service mà không có timer thì không ai gọi.
+    /// Removing the service file and reloading during a run makes systemd forget it is `oneshot`,
+    /// apply the default start timeout and kill the run. A service file without a timer is never
+    /// called.
     #[test]
     fn turning_it_off_keeps_the_service_file_so_a_run_in_progress_is_not_killed() {
         let home = tempfile::tempdir().unwrap();
@@ -148,7 +150,7 @@ mod tests {
 
         assert!(!timer(&system).exists());
         assert!(dir(&system).join("s1post-monitor.service").is_file());
-        // File còn lại không được làm app tự bật lại khi nó đổi chỗ.
+        // Leftover files must not turn the app back on when it moves.
         let moved = Call {
             program: Path::new("/opt/moi/s1post"),
             data: call.data,

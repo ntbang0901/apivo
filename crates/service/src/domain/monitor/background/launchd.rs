@@ -1,4 +1,4 @@
-//! LaunchAgent của macOS.
+//! macOS LaunchAgent.
 
 use std::{fs, path::PathBuf, thread, time::Duration};
 
@@ -27,7 +27,8 @@ fn xml(text: &str) -> String {
 fn plist(call: &Call<'_>) -> String {
     let program = xml(&call.program.to_string_lossy());
     let data = xml(&call.data.to_string_lossy());
-    // `StartCalendarInterval` trống là mỗi phút, và lượt lỡ lúc máy ngủ được gọi ngay khi thức.
+    // An empty `StartCalendarInterval` means every minute, and a run missed during sleep is called
+    // on wake.
     format!(
         r#"<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -80,7 +81,7 @@ fn user_id() -> u32 {
     0
 }
 
-/// Gỡ bản đang nạp, nếu có, và đợi launchd làm xong: nạp đè lên bản đang gỡ thì bị từ chối.
+/// Unload what is loaded, and wait for launchd: loading over a job being unloaded is rejected.
 fn unload(system: &System) {
     let service = format!("{}/{LABEL}", target(system));
     if system.run("launchctl", &["bootout", &service]).is_err() {
@@ -126,7 +127,7 @@ pub(super) fn uninstall(system: &System) -> Result<(), String> {
     }
 }
 
-/// Chỉ bản cài cho đúng thư mục dữ liệu này: app chạy trên dữ liệu khác không được giành lấy nó.
+/// Only an install for this data directory: an app on other data must not take it over.
 pub(super) fn is_stale(system: &System, call: &Call<'_>) -> bool {
     let ours = format!("<string>{}</string>", xml(&call.data.to_string_lossy()));
     fs::read_to_string(path(system))

@@ -1,4 +1,4 @@
-//! Giá trị trên máy này, thứ không file nào nhắc tới: giá trị riêng và bí mật.
+//! Local values, which no file mentions: own values and secrets.
 
 use s1post_exchange::uses;
 use s1post_store::Kind;
@@ -7,7 +7,7 @@ use serde_json::Value;
 use super::{reach::Reach, undo::Undo};
 use crate::{ApiError, ctx::Ctx};
 
-/// Một giá trị trên máy này có `{{tên}}` bên trong.
+/// A local value with `{{name}}` inside.
 #[derive(Clone)]
 pub(super) struct Mention {
     pub scope: String,
@@ -45,7 +45,7 @@ impl Mention {
         Ok(())
     }
 
-    /// Đổi `before` thành `after`. Giá trị đã được đặt lại từ lúc đó thì để nguyên.
+    /// Changes `before` into `after`. A value set again since is left alone.
     pub fn swap(&self, ctx: &Ctx, before: &str, after: &str) -> Result<(), ApiError> {
         if self.read(ctx)?.as_deref() == Some(before) {
             self.write(ctx, after)?;
@@ -54,7 +54,7 @@ impl Mention {
     }
 }
 
-/// ID những nơi mà giá trị riêng của máy có thể nhắc tới biến này.
+/// IDs of places whose local values may mention this variable.
 pub(super) fn value_places(reach: &Reach) -> Vec<String> {
     let holds = |kind| matches!(kind, Kind::Collection | Kind::Environment);
     let spots = reach.spots.iter();
@@ -62,7 +62,8 @@ pub(super) fn value_places(reach: &Reach) -> Vec<String> {
     spots.map(|spot| spot.id.clone()).collect()
 }
 
-/// Những giá trị trên máy này có `{{name}}`, gồm cả bí mật vì chúng cũng được thay biến lúc gửi.
+/// Local values containing `{{name}}`, secrets included since they are substituted at send time
+/// too.
 pub(super) fn mentions(ctx: &Ctx, places: &[String], name: &str) -> Result<Vec<Mention>, ApiError> {
     let db = ctx.db();
     let space = &ctx.space()?.id;
@@ -93,8 +94,8 @@ pub(super) fn mentions(ctx: &Ctx, places: &[String], name: &str) -> Result<Vec<M
     Ok(found)
 }
 
-/// Những nơi mà giá trị dưới tên `to` sẽ mất nếu biến `from` mang tên đó. File không nhắc tới chúng nên
-/// chỉ tìm trong tài liệu thì không thấy.
+/// Places whose value under `to` would be lost if variable `from` took that name. No file mentions
+/// them, so searching documents alone misses them.
 pub(super) fn held_values(
     ctx: &Ctx,
     scopes: &[String],
@@ -120,7 +121,7 @@ pub(super) fn held_values(
     Ok(held)
 }
 
-/// Giá trị riêng của máy đi theo tên mới, và `{{tên cũ}}` nằm trong chúng cũng đổi.
+/// Local values follow the new name, and `{{old}}` inside them changes too.
 pub(super) fn move_values(
     ctx: &Ctx,
     scopes: &[String],
@@ -148,7 +149,8 @@ pub(super) fn move_value(ctx: &Ctx, scope: &str, from: &str, to: &str) -> Result
         db.set_local_value(&space, scope, to, value.as_ref())?;
         db.forget_local_value(&space, scope, from)?;
     } else {
-        // Dấu "script đã xóa biến này" của một biến cũ cùng tên sẽ làm biến vừa đổi tên mất giá trị.
+        // A "script deleted this variable" mark of an old same-named variable would make the
+        // renamed one lose its value.
         db.forget_local_value(&space, scope, to)?;
     }
     let owner = ctx.secret_owner(scope)?;

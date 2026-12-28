@@ -1,4 +1,4 @@
-//! Nhóm header hay dùng, lưu trong `s1post.yaml` để cả nhóm có chung.
+//! Frequently used header sets, stored in `s1post.yaml` so the team shares them.
 
 use std::collections::HashSet;
 
@@ -35,9 +35,9 @@ async fn list(ctx: Ctx, _: Nothing) -> Result<Vec<HeaderPreset>, ApiError> {
 #[derive(Deserialize, TS)]
 #[ts(optional_fields)]
 struct SavePreset {
-    /// ID trống là mẫu mới.
+    /// An empty ID is a new preset.
     preset: HeaderPreset,
-    /// Chỗ đứng của mẫu mới, để đưa lại mẫu vừa xóa vào đúng chỗ cũ.
+    /// Position of a new preset, to put a just deleted one back where it was.
     at: Option<usize>,
 }
 
@@ -53,7 +53,7 @@ async fn save(ctx: Ctx, params: SavePreset) -> Result<Vec<HeaderPreset>, ApiErro
     if preset.headers.is_empty() {
         return Err(ApiError::invalid("the preset has no headers"));
     }
-    // Đưa lại mẫu vừa xóa thì không thêm gì mới vào file.
+    // Restoring a just deleted preset adds nothing new to the file.
     if at.is_none() {
         let saved = list(ctx.clone(), Nothing {}).await?;
         let old = saved.iter().find(|one| one.id == preset.id);
@@ -96,7 +96,7 @@ struct RemovedPreset {
     at: usize,
 }
 
-/// Trả về mẫu vừa xóa, đủ để hoàn tác. `null` khi nó không còn từ trước.
+/// Returns the deleted preset, enough to undo. `null` when it was already gone.
 async fn remove(ctx: Ctx, params: RemovePreset) -> Result<Option<RemovedPreset>, ApiError> {
     change(&ctx, move |presets| {
         let at = presets.iter().position(|one| one.id == params.id);
@@ -108,7 +108,7 @@ async fn remove(ctx: Ctx, params: RemovePreset) -> Result<Option<RemovedPreset>,
     .await
 }
 
-/// Mang mọi mẫu của một workspace sang workspace khác.
+/// Carries every preset of one workspace to another.
 pub(crate) async fn carry(from: &Ctx, to: &Ctx) -> Result<Vec<String>, ApiError> {
     let coming = list(from.clone(), Nothing {}).await?;
     if coming.is_empty() {
@@ -117,7 +117,7 @@ pub(crate) async fn carry(from: &Ctx, to: &Ctx) -> Result<Vec<String>, ApiError>
     change(to, move |presets| Ok(add_missing(presets, &coming))).await
 }
 
-/// Bỏ những mẫu mà [`carry`] vừa thêm.
+/// Removes the presets [`carry`] just added.
 pub(crate) async fn drop_added(ctx: &Ctx, ids: &[String]) -> Result<(), ApiError> {
     if ids.is_empty() {
         return Ok(());
@@ -130,8 +130,8 @@ pub(crate) async fn drop_added(ctx: &Ctx, ids: &[String]) -> Result<(), ApiError
     .await
 }
 
-/// Mẫu viết tay trong file có thể thiếu ID, hoặc chép cả ID của mẫu khác. Sửa hay xóa theo ID đó thì trúng
-/// nhầm mẫu, nên đặt cho nó một ID mà lần đọc nào cũng ra như nhau.
+/// A hand-written preset may lack an ID or copy another's. Editing or deleting by it would hit the
+/// wrong one, so give it an ID that every read computes the same.
 fn name_apart(presets: &mut [HeaderPreset]) {
     let mut seen = HashSet::new();
     for (index, preset) in presets.iter_mut().enumerate() {
@@ -142,7 +142,7 @@ fn name_apart(presets: &mut [HeaderPreset]) {
     }
 }
 
-/// Sửa danh sách mẫu trên bản `s1post.yaml` mới nhất, giữ những gì Git vừa kéo về.
+/// Edits the preset list on the latest `s1post.yaml`, keeping what Git just pulled.
 async fn change<T: Send + 'static>(
     ctx: &Ctx,
     edit: impl FnOnce(&mut Vec<HeaderPreset>) -> Result<T, ApiError> + Send + 'static,

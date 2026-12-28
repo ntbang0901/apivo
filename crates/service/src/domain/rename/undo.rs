@@ -13,10 +13,10 @@ use super::{
 };
 use crate::{ApiError, AppEvent, ctx::Ctx, space::lock};
 
-/// Số lần đổi tên gần nhất còn hoàn tác được.
+/// Recent renames that can still be undone.
 const KEEP: usize = 20;
 
-/// Những lần đổi tên vừa làm. Chỉ nằm trong bộ nhớ của phần ruột, vì có giá trị riêng của máy.
+/// Recent renames. Only in the core's memory, since they hold local values.
 #[derive(Default)]
 pub(crate) struct Renames(Mutex<VecDeque<(String, Undo)>>);
 
@@ -47,7 +47,7 @@ impl Renames {
 struct OldFile {
     id: String,
     doc: Doc,
-    /// Bản đã ghi khi đổi tên, để biết sau đó có ai sửa tiếp không.
+    /// The version written by the rename, to know whether someone edited since.
     revision: String,
 }
 
@@ -58,11 +58,11 @@ pub(super) struct Undo {
     to: String,
     files: Vec<OldFile>,
     drafts: HashMap<String, (Doc, Doc)>,
-    /// Kèm giá trị sau khi đổi.
+    /// With the value after renaming.
     values: Vec<(Mention, String)>,
 }
 
-/// Bản đang sửa sau khi hoàn tác.
+/// The edited version after undoing.
 #[derive(Debug, Serialize, TS)]
 pub(super) struct UndoneItem {
     id: String,
@@ -107,7 +107,7 @@ impl Undo {
         (&self.from, &self.to)
     }
 
-    /// `edited` là những bản đang sửa trong app.
+    /// `edited` holds the versions being edited in the app.
     pub async fn restore(
         &self,
         ctx: &Ctx,

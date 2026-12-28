@@ -1,4 +1,4 @@
-//! Gửi một request đang soạn, kể cả khi chưa lưu.
+//! Sends a request being composed, saved or not.
 
 mod along;
 pub(crate) mod certificate;
@@ -66,24 +66,24 @@ pub(crate) fn routes() -> Vec<Route> {
         .collect()
 }
 
-/// Nơi mục đang soạn lấy biến, xác thực, script.
+/// Where the composed item takes variables, auth and scripts.
 #[derive(Clone, Default, Deserialize, TS)]
 #[ts(optional_fields)]
 pub(crate) struct Place {
-    /// Mục đã lưu mà tài liệu là bản đang sửa.
+    /// A saved item whose document is being edited.
     pub item: Option<String>,
-    /// Folder hoặc collection mà mục chưa lưu nằm trong đó.
+    /// Folder or collection holding the unsaved item.
     pub parent: Option<String>,
     pub environment: Option<String>,
-    /// ID của bản nháp khi mục chưa lưu, để lịch sử biết các lần gửi nào là của cùng một tab.
+    /// Draft ID of an unsaved item, so history knows which sends share a tab.
     pub draft: Option<String>,
-    /// Giá trị gõ thử cho biến chưa khai báo ở đâu. Chỉ dùng cho lần gửi này, không ghi lại.
+    /// Trial values for undeclared variables. For this send only; not saved.
     pub trials: Option<HashMap<String, String>>,
-    /// Câu trả lời cho các biến dạng `{{?Mã OTP}}`. Không ghi lại.
+    /// Answers for `{{?One-time code}}` variables. Not saved.
     pub answers: Option<HashMap<String, String>>,
 }
 
-/// Request HTTP đang soạn.
+/// The HTTP request being composed.
 #[derive(Clone, Default, Deserialize, TS)]
 pub(crate) struct Compose {
     pub doc: RequestDoc,
@@ -91,7 +91,7 @@ pub(crate) struct Compose {
     pub place: Place,
 }
 
-/// Một mục đang soạn, loại nào cũng được, cho những việc làm trước khi gửi hay nối.
+/// An item being composed, of any type, for work done before sending or connecting.
 #[derive(Deserialize, TS)]
 pub(crate) struct Outgoing {
     #[serde(deserialize_with = "request_unless_said")]

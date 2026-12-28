@@ -1,4 +1,4 @@
-//! Những gì đi theo một lượt chạy của monitor.
+//! What goes with a monitor run.
 
 use std::sync::{Arc, Mutex};
 
@@ -9,9 +9,9 @@ use crate::{AppSettings, space::lock};
 
 pub(crate) struct OfMonitor {
     pub id: String,
-    /// Cài đặt của app, với cách gửi riêng của monitor đè lên.
+    /// The app settings with the monitor's sending options over them.
     pub settings: Arc<AppSettings>,
-    /// Không có người ngồi đó: không hỏi gì, không mở gì.
+    /// Nobody is there: ask nothing, open nothing.
     pub alone: bool,
     refused: Mutex<Vec<String>>,
 }
@@ -26,7 +26,7 @@ impl OfMonitor {
         }
     }
 
-    /// Một việc phải có người mới làm được, nên lượt này không làm.
+    /// Something needing a person, so this run does not do it.
     pub fn refuse(&self, why: String) {
         let mut refused = lock(&self.refused);
         if !refused.contains(&why) {

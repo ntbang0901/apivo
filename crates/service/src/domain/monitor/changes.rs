@@ -1,4 +1,4 @@
-//! Collection đã đổi ra sao so với lúc người dùng chọn request.
+//! How collections changed since the user chose the requests.
 
 use std::collections::HashMap;
 
@@ -11,19 +11,19 @@ use crate::{ApiError, ctx::Ctx};
 #[derive(Serialize, TS)]
 pub(super) struct ChangedRequest {
     id: String,
-    /// Rỗng khi request đã xóa và không còn trong thùng rác.
+    /// Empty when the request was deleted and is no longer in the trash.
     name: String,
     method: String,
-    /// Tên collection, rồi tới các folder.
+    /// Collection name, then folders.
     path: Vec<String>,
 }
 
-/// Collection đã khác đi thế nào so với lúc người dùng chốt danh sách request.
+/// How a collection differs from when the user fixed the request list.
 #[derive(Default, Serialize, TS)]
 pub(super) struct MonitorChanges {
-    /// Request mới, monitor chưa chạy.
+    /// New requests the monitor has not run.
     added: Vec<ChangedRequest>,
-    /// Request không còn nữa.
+    /// Requests that are gone.
     removed: Vec<ChangedRequest>,
 }
 

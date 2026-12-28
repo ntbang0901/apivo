@@ -1,4 +1,4 @@
-//! Xét mọi monitor đang bật tại một thời điểm: cái nào tới giờ, cái nào đã lỡ.
+//! Checks every enabled monitor at one time: which is due, which missed.
 
 use std::collections::HashMap;
 
@@ -21,7 +21,7 @@ use crate::{ApiError, App, domain::trash::DAY, space::lock};
 #[derive(Default)]
 pub(super) struct Pass {
     pub(super) runs: Vec<JoinHandle<()>>,
-    /// Mốc giờ sớm nhất sắp tới.
+    /// The earliest upcoming slot.
     pub(super) next: Option<i64>,
     pub(super) has_enabled: bool,
 }
@@ -74,7 +74,7 @@ pub(super) async fn pass(app: &App, at: i64) -> Result<Pass, ApiError> {
                 continue;
             }
         };
-        // File đã mất thì không chạy, nhưng những gì máy đã ghi vẫn còn cho tới khi file trở lại.
+        // A removed file does not run, but what the machine recorded stays until the file returns.
         let Some(entry) = entry else {
             pass_by(app, &row, at)?;
             continue;
@@ -86,7 +86,7 @@ pub(super) async fn pass(app: &App, at: i64) -> Result<Pass, ApiError> {
     Ok(pass)
 }
 
-/// Chỉ đọc `monitors/`, không đọc cả workspace.
+/// Reads only `monitors/`, not the whole workspace.
 async fn files_of(app: &App, workspace: &str) -> Result<Vec<MonitorEntry>, String> {
     let row = app
         .db()
@@ -105,7 +105,7 @@ async fn files_of(app: &App, workspace: &str) -> Result<Vec<MonitorEntry>, Strin
     read.await.map_err(|error| error.to_string())?
 }
 
-/// Ghi một lượt bị chặn cho mỗi chuỗi lần hỏng cùng lý do, không phải mỗi lần thức dậy.
+/// Records one blocked run per streak of the same reason, not one per wake-up.
 pub(super) fn record_once(
     app: &App,
     row: &MonitorRow,
@@ -129,8 +129,9 @@ pub(super) fn record_once(
     after(app, &row.workspace, &row.monitor, point).map(drop)
 }
 
-/// Bỏ qua những mốc đã tới khi không biết phải chạy gì, theo lịch máy đã nhớ. Để lại thì lúc file dùng
-/// được, chúng bị kể là lỡ vì máy tắt. `true` khi có mốc vừa bị bỏ qua.
+/// Skips slots that came while it was unknown what to run, on the remembered schedule. Otherwise,
+/// once the file works they would count as missed because the machine was off. `true` when a slot
+/// was just skipped.
 pub(super) fn pass_by(app: &App, row: &MonitorRow, at: i64) -> Result<bool, ApiError> {
     if !row.enabled {
         let key = (row.workspace.clone(), row.monitor.clone());
@@ -147,7 +148,7 @@ pub(super) fn pass_by(app: &App, row: &MonitorRow, at: i64) -> Result<bool, ApiE
     Ok(db.claim_slot(&row.workspace, &row.monitor, slots.last)?)
 }
 
-/// Mỗi mốc giờ không đọc được file thì nói ra, nhưng cùng một lý do liền nhau chỉ nói một lần.
+/// Each slot with an unreadable file is reported, but the same reason in a row only once.
 fn unreadable(app: &App, row: &MonitorRow, why: &str, at: i64) -> Result<(), ApiError> {
     match pass_by(app, row, at)? {
         true => record_once(app, row, at, why.to_owned()),
@@ -155,7 +156,7 @@ fn unreadable(app: &App, row: &MonitorRow, why: &str, at: i64) -> Result<(), Api
     }
 }
 
-/// Lần chạy còn ghi "đang chạy" mà khóa của monitor không ai giữ là của một tiến trình đã chết.
+/// A run still marked running whose monitor lock nobody holds belongs to a dead process.
 fn recover(app: &App) -> Result<(), ApiError> {
     for (workspace, monitor) in app.db().running_monitors()? {
         if let Some(_held) = locks::of_monitor(app, &workspace, &monitor)? {

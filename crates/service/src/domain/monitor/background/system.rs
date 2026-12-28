@@ -1,4 +1,4 @@
-//! Nơi chạy lệnh của hệ điều hành, thật hay đóng vai.
+//! Runs operating system commands, for real or pretended.
 
 use std::{
     fs,
@@ -7,14 +7,14 @@ use std::{
     process::{Command, Stdio},
 };
 
-/// Nơi chạy lệnh của hệ điều hành.
+/// Where operating system commands run.
 pub(super) struct System {
     pub(super) home: PathBuf,
     pub(super) record: bool,
 }
 
 impl System {
-    /// Ghi lệnh vào `lenh.txt` thay vì chạy khi đang thử.
+    /// In tests, record commands in `lenh.txt` instead of running them.
     pub(super) fn run(&self, program: &str, args: &[&str]) -> Result<(), String> {
         if self.record {
             return self

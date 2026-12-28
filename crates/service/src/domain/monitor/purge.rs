@@ -1,4 +1,4 @@
-//! Xóa hẳn những monitor nằm trong thùng rác quá hạn.
+//! Purges monitors that stayed in the trash past retention.
 
 use s1post_local::{MonitorRow, now};
 use s1post_store::read_monitors;
@@ -9,8 +9,8 @@ pub(crate) fn purge(app: &App, before: i64) -> Result<(), ApiError> {
     let db = app.db();
     for row in db.binned_monitors(before)? {
         match has_file(app, &row)? {
-            // Git đã đưa file về, nên kết quả của nó phải còn. Người dùng đã xóa nó ở máy này thì nó
-            // không tự gửi request lại.
+            // Git brought the file back, so its results must stay. Deleted on this machine by the
+            // user, it does not start sending again on its own.
             true => db.enable_monitor(&row.workspace, &row.monitor, false, "", now())?,
             false => db.purge_monitor(&row.workspace, &row.monitor)?,
         }

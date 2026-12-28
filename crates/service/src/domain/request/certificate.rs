@@ -1,4 +1,4 @@
-//! Chứng chỉ của server và những điều đáng ngờ ở nó.
+//! The server certificate and what looks suspicious about it.
 
 use std::net::IpAddr;
 
@@ -15,12 +15,12 @@ pub struct CertificateView {
     pub subject: String,
     pub issuer: String,
     pub serial: String,
-    /// Mili giây từ 1970.
+    /// Unix milliseconds.
     pub valid_from: i64,
     pub valid_to: i64,
     pub alt_names: Vec<String>,
     pub sha256: String,
-    /// Tính theo lúc nhận response.
+    /// As of receiving the response.
     pub problems: Vec<CertificateProblem>,
 }
 
@@ -30,13 +30,13 @@ pub enum CertificateProblem {
     SelfSigned,
     Expired,
     NotYetValid,
-    /// Còn dưới 30 ngày.
+    /// Under 30 days left.
     ExpiresSoon,
-    /// Không cấp cho địa chỉ đang gửi tới.
+    /// Not issued for the address being sent to.
     WrongHost,
 }
 
-/// Chuỗi chứng chỉ, của server đứng đầu. `now` tính bằng giây từ 1970.
+/// The certificate chain, the server's first. `now` in Unix seconds.
 pub(super) fn chain(certificates: &[CertInfo], host: &str, now: i64) -> Vec<CertificateView> {
     let view = |(index, cert): (usize, &CertInfo)| CertificateView {
         subject: cert.subject.clone(),
@@ -51,7 +51,8 @@ pub(super) fn chain(certificates: &[CertInfo], host: &str, now: i64) -> Vec<Cert
     certificates.iter().enumerate().map(view).collect()
 }
 
-/// Chứng chỉ client đã gửi đi: không có tên miền nào để so, nhưng tự ký thì vẫn đáng nói.
+/// The client certificate sent: there is no domain to compare, but self-signed is still worth
+/// saying.
 pub(super) fn own(cert: &CertInfo, now: i64) -> CertificateView {
     let mut view = chain(std::slice::from_ref(cert), "", now).remove(0);
     view.problems
@@ -59,7 +60,8 @@ pub(super) fn own(cert: &CertInfo, now: i64) -> CertificateView {
     view
 }
 
-/// `host` chỉ có với chứng chỉ của chính server: CA gốc nào cũng tự ký và không mang tên miền.
+/// `host` only for the server's own certificate: every root CA is self-signed and carries no
+/// domain.
 fn problems(cert: &CertInfo, host: Option<&str>, now: i64) -> Vec<CertificateProblem> {
     use CertificateProblem as P;
     let mut found = vec![];
@@ -88,7 +90,7 @@ fn covers(name: &str, host: &str) -> bool {
         return name.parse() == Ok(host);
     }
     match name.strip_prefix("*.") {
-        // Dấu sao chỉ thay cho đúng một nhãn.
+        // A star replaces exactly one label.
         Some(parent) => host
             .split_once('.')
             .is_some_and(|(_, rest)| rest.eq_ignore_ascii_case(parent)),

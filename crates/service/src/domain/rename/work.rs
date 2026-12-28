@@ -1,4 +1,4 @@
-//! Những chỗ sẽ đổi trong một phần tử, và nội dung của nó sau khi đổi.
+//! Places that will change in one item, and its content afterwards.
 
 use s1post_exchange::uses::{self, Scopes, Use};
 use s1post_store::Doc;
@@ -14,30 +14,30 @@ use crate::{
     },
 };
 
-/// Chữ quanh chỗ dùng, tính theo ký tự.
+/// Text around a use, in characters.
 const AROUND: usize = 60;
 
-/// Một chỗ dùng biến, đủ để hiện cho người dùng nhận ra.
+/// One use of a variable, enough for the user to recognise it.
 #[derive(Clone, Debug, Serialize, TS)]
 pub(super) struct VariableUse {
     pub place: Place,
-    /// JSON pointer của ô trong tài liệu, ví dụ `/headers/0/value`.
+    /// JSON pointer of the field in the document, such as `/headers/0/value`.
     pub pointer: String,
-    /// Vị trí của tên trong ô, tính theo đơn vị UTF-16. Trống khi ô là bí mật.
+    /// Position of the name in the field, in UTF-16 units. Empty when the field is secret.
     pub from: u32,
     pub to: u32,
-    /// Tên dòng chứa nó, như tên header hoặc tên ví dụ.
+    /// Name of the row holding it, such as a header or example name.
     pub names: Vec<String>,
-    /// Dòng trong ô, tính từ 1. `null` khi ô chỉ có một dòng.
+    /// Line in the field, from 1. `null` when the field has one line.
     pub line: Option<u32>,
     pub before: String,
     pub after: String,
 }
 
-/// Kết quả với một phần tử.
+/// The result for one item.
 pub(super) struct Found {
     pub uses: Vec<VariableUse>,
-    /// Có script gọi biến bằng tên chỉ biết lúc chạy.
+    /// A script names variables only at run time.
     pub unsure: bool,
     texts: Vec<(String, String)>,
 }
@@ -48,7 +48,7 @@ impl Found {
     }
 }
 
-/// `to` là tên mới; chưa có thì chỉ tìm.
+/// `to` is the new name; without it only finds.
 pub(super) fn look(doc: &Doc, spot: &Spot, name: &str, to: Option<&str>, scopes: Scopes) -> Found {
     let mut found = Found {
         uses: vec![],
@@ -92,7 +92,7 @@ pub(super) fn look(doc: &Doc, spot: &Spot, name: &str, to: Option<&str>, scopes:
             .filter(|name| !name.is_empty())
             .map(|name| (*name).to_owned())
             .collect();
-        // Ô đăng nhập có thể có mật khẩu gõ liền với biến.
+        // A login field may have a password typed next to a variable.
         let is_hidden = piece.secret || piece.place == Place::Auth;
         let units = |end: usize| {
             let count = text[..end].chars().map(char::len_utf16).sum::<usize>();
@@ -126,7 +126,7 @@ pub(super) fn look(doc: &Doc, spot: &Spot, name: &str, to: Option<&str>, scopes:
     found
 }
 
-/// Tên của ví dụ, body đã lưu hay dòng kiểm tra chỉ để người đọc, không bao giờ được thay biến.
+/// Names of examples, saved bodies or check rows are only for reading and never substituted.
 fn is_title(pointer: &str) -> bool {
     let parts: Vec<&str> = pointer.split('/').collect();
     matches!(

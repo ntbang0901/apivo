@@ -1,4 +1,4 @@
-//! Đọc kết quả của lần chạy thành một điểm của monitor.
+//! Reads a run's result into a monitor point.
 
 use std::sync::Arc;
 
@@ -22,7 +22,7 @@ use crate::{
     },
 };
 
-/// Những gì cần nhớ từ lúc lượt bắt đầu để đọc đúng kết quả của nó.
+/// What to remember from the start of a run to read its result correctly.
 pub(super) struct Watch {
     pub(super) note: String,
     pub(super) slot: Option<i64>,
@@ -30,7 +30,8 @@ pub(super) struct Watch {
 }
 
 impl Watch {
-    /// Lượt theo giờ hỏng vì máy chứ không vì server thì không được tính là server hỏng.
+    /// A scheduled run failing because of the machine rather than the server is not a server
+    /// failure.
     fn excuse(&self, app: &App, point: &mut MonitorPoint) {
         if self.slot.is_none() || point.outcome != PointOutcome::Error {
             return;
@@ -156,11 +157,11 @@ fn point_of(ctx: &Ctx, of: &OfMonitor, entry: &RunEntry) -> Result<MonitorPoint,
 }
 
 fn millis(value: f64) -> u32 {
-    // Đủ cho hơn 49 ngày, và `as` đã chặn hai đầu.
+    // Enough for over 49 days, and `as` already clamps both ends.
     value.round() as u32
 }
 
-/// Một request qua mọi vòng của một lượt.
+/// One request across all iterations of a run.
 struct Step {
     id: String,
     status: Option<u16>,

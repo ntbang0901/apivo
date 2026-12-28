@@ -1,4 +1,4 @@
-//! Vì sao không nhận được response, và người dùng nên làm gì tiếp.
+//! Why no response arrived, and what the user should do next.
 
 use s1post_http::{HttpError, SendError};
 use s1post_runner::{Delivery, LOGIN_NEEDED, NO_KEYS, NO_TOKEN, Redactor, Source};
@@ -7,18 +7,18 @@ use ts_rs::TS;
 
 use crate::domain::{keystore, vault};
 
-/// Loại lỗi, để giao diện biết nên đưa ra nút nào.
+/// Error kind, for the UI to offer the right button.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub enum FailureKind {
     Dns,
     Connect,
-    /// Không tin chứng chỉ của server.
+    /// The server certificate is not trusted.
     Certificate,
-    /// Cổng này nói HTTP thường.
+    /// This port speaks plain HTTP.
     NotTls,
     Tls,
-    /// Chứng chỉ client còn thiếu hoặc bị từ chối.
+    /// A client certificate is missing or rejected.
     ClientCertificate,
     Proxy,
     Timeout,
@@ -27,30 +27,30 @@ pub enum FailureKind {
     Closed,
     BodyTooLarge,
     HeadersTooLarge,
-    /// URL còn sai nên chưa gửi.
+    /// The URL is invalid so nothing was sent.
     Url,
-    /// Tên hoặc giá trị của một header có ký tự không gửi được.
+    /// A header name or value holds characters that cannot be sent.
     Header,
-    /// Request còn sai ở chỗ khác nên chưa gửi.
+    /// The request is invalid elsewhere so nothing was sent.
     Invalid,
-    /// File nằm ngoài thư mục của workspace.
+    /// A file outside the workspace directory.
     OutsideFile,
     File,
-    /// Không đọc được file chứng chỉ đặt trong Cài đặt.
+    /// The certificate file set in Settings cannot be read.
     CertificateFile,
-    /// Phải có người đăng nhập trước khi gửi.
+    /// Someone must sign in before sending.
     LoginNeeded,
-    /// Lấy hoặc làm mới token bị hỏng.
+    /// Getting or refreshing a token failed.
     Token,
-    /// Giá trị trong két không được phép tới máy này, xem `Failure::barred`.
+    /// A vault value may not go to this host, see `Failure::barred`.
     VaultHost,
-    /// Két đang khóa và người dùng không mở.
+    /// The vault is locked and the user did not unlock it.
     VaultLocked,
-    /// Không lấy được giá trị từ kho ngoài.
+    /// The value could not be fetched from the external store.
     Keystore,
-    /// Kho ngoài cần đăng nhập.
+    /// The external store needs sign-in.
     KeystoreSignIn,
-    /// Còn câu hỏi dạng `{{?Mã OTP}}` chưa ai trả lời.
+    /// `{{?One-time code}}` questions still unanswered.
     Unanswered,
     #[default]
     Other,
@@ -60,27 +60,27 @@ pub enum FailureKind {
 #[serde(rename_all = "camelCase", default)]
 pub struct Failure {
     pub kind: FailureKind,
-    /// Mã kiểu Node, ví dụ `ECONNREFUSED`.
+    /// Node-style code, such as `ECONNREFUSED`.
     pub code: String,
     pub message: String,
-    /// Người dùng nên thử gì.
+    /// What the user should try.
     pub hint: Option<String>,
     pub barred: Option<BarredView>,
-    /// Kho ngoài không đưa được giá trị.
+    /// The external store could not give the value.
     pub keystore: Option<KeystoreFailure>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(default)]
 pub struct KeystoreFailure {
-    /// Tên kết nối.
+    /// Connection name.
     pub store: String,
-    /// Tên mục trong két.
+    /// Vault item name.
     pub item: String,
 }
 
 impl KeystoreFailure {
-    /// Đọc từ câu lỗi do `domain::keystore` viết.
+    /// Read from the message `domain::keystore` writes.
     fn read(reason: &str) -> Option<Self> {
         let start = [keystore::FETCH_FAILED, keystore::SIGN_IN_NEEDED]
             .into_iter()
@@ -96,20 +96,20 @@ impl KeystoreFailure {
     }
 }
 
-/// Một mục trong két bị chặn lại vì máy nhận không có trong danh sách được phép của nó.
+/// A vault item held back because the receiving host is not in its allowed list.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(default)]
 pub struct BarredView {
-    /// Tên mục trong két.
+    /// Vault item name.
     pub name: String,
-    /// Kèm cổng khi khác cổng mặc định.
+    /// With the port when not the default.
     pub host: String,
-    /// Server chuyển hướng sang máy đó, chứ không phải request được gửi thẳng tới.
+    /// The server redirected there, rather than the request being sent straight to it.
     pub redirected: bool,
 }
 
-/// Những lần giá trị trong két bị giữ lại khi gửi một request, kể cả ở bước lấy token và ở request do
-/// script gửi. Giống hệt nhau thì chỉ ghi một lần.
+/// Times a vault value was held back while sending one request, including the token step and script
+/// requests. Identical ones are recorded once.
 #[derive(Clone, Default)]
 pub(crate) struct Barred(Vec<(Source, BarredView)>);
 
@@ -133,7 +133,7 @@ impl Barred {
         views
     }
 
-    /// Lần gần nhất ở bước lấy token.
+    /// The latest time at the token step.
     pub fn at_login(&self) -> Option<&BarredView> {
         let mut found = self.0.iter().rev();
         let (_, view) = found.find(|(source, _)| *source == Source::Token)?;
@@ -188,14 +188,14 @@ impl Failure {
         }
     }
 
-    /// Không lấy được token vì nơi cấp token không có trong danh sách của mục này.
+    /// No token, because the token provider is not in this item's list.
     pub fn bar(&mut self, barred: BarredView) {
         self.kind = FailureKind::VaultHost;
         self.barred = Some(barred);
         self.hint = None;
     }
 
-    /// File chứng chỉ trong Cài đặt bị hỏng thì mọi request đều không gửi được.
+    /// A broken certificate file in Settings stops every request.
     pub fn certificate_file(reason: String) -> Self {
         Self {
             kind: FailureKind::CertificateFile,
@@ -212,17 +212,17 @@ fn kind(error: &HttpError) -> FailureKind {
     let code = error.code();
     match error {
         HttpError::Dns { .. } => FailureKind::Dns,
-        // Engine đặt chữ "proxy" trước địa chỉ khi chính proxy là thứ không tới được.
+        // The engine puts "proxy" before the address when the proxy itself is unreachable.
         HttpError::Connect { address, .. } if address.starts_with("proxy ") => FailureKind::Proxy,
         HttpError::Connect { .. } => FailureKind::Connect,
-        // Mã EPROTO dùng chung cho nhiều lỗi TLS, nên phải đọc cả câu.
+        // The EPROTO code covers many TLS errors, so the whole message must be read.
         HttpError::Tls { reason, .. } => match code {
             _ if reason.contains("does not speak TLS") => FailureKind::NotTls,
             _ if code != "EPROTO" => FailureKind::Certificate,
             _ if reason.contains("client certificate") => FailureKind::ClientCertificate,
             _ => FailureKind::Tls,
         },
-        // Chỉ đường đồng bộ ghim chứng chỉ, request của người dùng thì không.
+        // Only the sync path pins certificates; user requests do not.
         HttpError::WrongServer { .. } => FailureKind::Certificate,
         HttpError::Proxy { .. } => FailureKind::Proxy,
         HttpError::Timeout { .. } => FailureKind::Timeout,
@@ -235,7 +235,7 @@ fn kind(error: &HttpError) -> FailureKind {
             "ERR_INVALID_URL" | "ERR_INVALID_PROTOCOL" | "ERR_UNESCAPED_CHARACTERS" => {
                 FailureKind::Url
             }
-            // Method sai cũng mang mã này, nên phải đọc cả câu.
+            // A wrong method carries this code too, so the whole message must be read.
             "ERR_INVALID_HTTP_TOKEN" | "ERR_INVALID_CHAR" if reason.contains("header") => {
                 FailureKind::Header
             }
@@ -243,14 +243,14 @@ fn kind(error: &HttpError) -> FailureKind {
         },
         HttpError::Barred(_) => FailureKind::VaultHost,
         HttpError::File { .. } => FailureKind::File,
-        // Chỉ tới đây khi dừng lúc chưa có header.
+        // Only reached when stopped before any header.
         HttpError::Stopped | HttpError::Io(_) => FailureKind::Other,
     }
 }
 
-/// Engine chỉ trả về câu chữ khi request chưa được gửi, nên phải nhận ra loại lỗi từ câu đó.
+/// The engine returns only text when nothing was sent, so the kind is recognised from it.
 fn kind_of_reason(reason: &str) -> FailureKind {
-    // Hỏi trước, vì lý do có thể kèm chữ của nhà cung cấp, và két có thể khóa ở giữa bước đăng nhập.
+    // Ask first, since the reason may carry provider text, and the vault may lock mid sign-in.
     if reason.contains(vault::LOCKED) {
         FailureKind::VaultLocked
     } else if reason.contains(keystore::SIGN_IN_NEEDED) {

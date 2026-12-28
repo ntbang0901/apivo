@@ -1,4 +1,4 @@
-//! Bật, tắt và trỏ lại việc chạy nền.
+//! Turns background runs on, off and repoints them.
 
 use std::time::{Duration, Instant};
 
@@ -40,7 +40,8 @@ pub(super) fn install(app: &App) -> Result<BackgroundStatus, ApiError> {
     }
     .map_err(ApiError::refused)?;
     let mut status = read(app);
-    // Cron chỉ gọi vào đầu phút sau nên không đợi được, và lần gọi còn ghi từ trước không phải của nó.
+    // Cron only calls at the next minute so cannot be waited for, and an earlier recorded call is
+    // not its own.
     if matches!(kind, Kind::Cron) {
         status.running = last_call(app).is_some_and(|at| at >= started);
         return Ok(status);
@@ -76,7 +77,7 @@ pub(super) fn uninstall(app: &App) -> Result<BackgroundStatus, ApiError> {
     Ok(read(app))
 }
 
-/// Lúc người dùng tắt chạy nền lần cuối, để tiến trình nền còn đang sống biết mà thôi.
+/// When the user last turned background runs off, so a still living background process stops.
 const TURNED_OFF: &str = "monitorBackgroundOff";
 
 pub(crate) fn turned_off_since(app: &App, since: i64) -> Result<bool, ApiError> {
@@ -85,7 +86,7 @@ pub(crate) fn turned_off_since(app: &App, since: i64) -> Result<bool, ApiError> 
     Ok(at.is_some_and(|at| at >= since))
 }
 
-/// App đã đổi chỗ, chẳng hạn vừa được cập nhật sang thư mục khác, thì trỏ lại cho đúng.
+/// The app moved, for example updated into another directory, so repoint.
 pub(crate) fn repoint(app: &App) {
     let Some((system, _)) = system(app) else {
         return;

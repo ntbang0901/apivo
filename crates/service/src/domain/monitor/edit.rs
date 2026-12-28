@@ -1,4 +1,4 @@
-//! Tạo, sửa, xóa và bật tắt monitor.
+//! Creates, changes, deletes and toggles monitors.
 
 use s1post_local::now;
 use s1post_monitor::{Schedule as Cron, local_timezone};
@@ -16,20 +16,20 @@ use crate::{ApiError, AppEvent, ctx::Ctx};
 const NOTHING_TO_RUN: &str =
     "choose at least one collection, folder or request for the monitor to run";
 
-/// Số lượt tới được tính trước cho người đang soạn lịch.
+/// Upcoming runs computed for someone editing a schedule.
 const AHEAD: usize = 5;
 
 #[derive(Deserialize, TS)]
 #[ts(optional_fields)]
 pub(super) struct SaveMonitor {
-    /// Trống là tạo mới.
+    /// Empty creates.
     id: Option<String>,
     doc: MonitorDoc,
     revision: Option<String>,
-    /// Bật trên máy này. Monitor mới mà không nói thì bật.
+    /// Enable on this machine. A new monitor is enabled unless said otherwise.
     enable: Option<bool>,
-    /// `true` là chỉ chạy những request đang có, `false` là luôn theo collection. Không nói thì chỉ
-    /// chốt khi người dùng tự xếp thứ tự.
+    /// `true` runs only the current requests, `false` always follows the collection. Unsaid fixes
+    /// the list only when the user ordered it.
     pin: Option<bool>,
 }
 
@@ -38,7 +38,7 @@ fn parsed(cron: &str, timezone: &str) -> Result<Cron, ApiError> {
 }
 
 fn check_schedule(schedule: &Schedule) -> Result<(), ApiError> {
-    // Lịch trống vẫn phải mang múi giờ đúng, để điền lịch sau là chạy được.
+    // An empty schedule must still carry the right time zone, so filling it later just works.
     let cron = match schedule.cron.trim() {
         "" => "* * * * *",
         cron => cron,
@@ -66,7 +66,8 @@ pub(super) async fn save(ctx: Ctx, params: SaveMonitor) -> Result<MonitorSummary
         return Err(ApiError::invalid(NOTHING_TO_RUN));
     }
     doc.schedule.cron = doc.schedule.cron.trim().to_owned();
-    // Ghi hẳn múi giờ ra file, để máy khác mở cùng workspace chạy đúng giờ đó.
+    // Write the time zone into the file, so another machine with the same workspace runs at that
+    // time.
     if id.is_none() && doc.schedule.timezone.is_empty() {
         doc.schedule.timezone = local_timezone();
     }
@@ -120,7 +121,7 @@ async fn switch(ctx: &Ctx, id: &str, on: bool, schedule: &str) -> Result<(), Api
     if on {
         let root = space.root.display().to_string();
         let row = ctx.db().workspace(&space.id)?;
-        // Đồng hồ tìm workspace qua đường dẫn này. Ghi đè khi không cần thì làm đảo danh sách gần đây.
+        // The clock finds workspaces by this path. Overwriting needlessly reorders the recent list.
         if row.is_none_or(|row| row.path != root) {
             let (manifest, name) = ctx
                 .files(|files| {
@@ -150,7 +151,7 @@ pub(super) async fn enable(ctx: Ctx, params: EnableMonitor) -> Result<MonitorSum
     summary_of(&ctx, &entry.id).await
 }
 
-/// File bị xóa, nội dung nằm trong máy để khôi phục được trong hạn của thùng rác.
+/// The file is deleted; its content stays on this machine, recoverable within the trash retention.
 pub(super) async fn remove(ctx: Ctx, params: MonitorId) -> Result<(), ApiError> {
     let id = found(&ctx, &params.id).await?.id;
     let (text, path) = {
@@ -171,7 +172,7 @@ pub(super) async fn restore(ctx: Ctx, params: MonitorId) -> Result<MonitorSummar
     if let Some((text, path)) = removed {
         let wanted = id.clone();
         ctx.files(move |files| match files.monitor(&wanted) {
-            // Git đã đưa file về trước rồi.
+            // Git already brought the file back.
             Ok(_) => Ok(()),
             Err(_) => files.put_monitor(&text, &path),
         })
@@ -185,11 +186,11 @@ pub(super) async fn restore(ctx: Ctx, params: MonitorId) -> Result<MonitorSummar
 #[derive(Deserialize, TS)]
 pub(super) struct NextRuns {
     cron: String,
-    /// Rỗng là múi giờ của máy.
+    /// Empty means the machine's time zone.
     timezone: String,
 }
 
-/// Những mốc giờ tới của một lịch đang soạn.
+/// Upcoming times of a schedule being edited.
 pub(super) async fn next(_: Ctx, params: NextRuns) -> Result<Vec<i64>, ApiError> {
     Ok(parsed(&params.cron, &params.timezone)?.next(now(), AHEAD))
 }

@@ -1,4 +1,4 @@
-//! Kết quả từng lượt, và số liệu tính từ chúng.
+//! Results of each run, and statistics computed from them.
 
 use s1post_local::{NewPoint, PointFilter, PointRow};
 use serde::{Deserialize, Serialize};
@@ -6,29 +6,30 @@ use ts_rs::TS;
 
 use crate::{ApiError, ctx::Ctx, domain::run::result::RunTrigger};
 
-/// Một request quá con số này thì một lượt chỉ ghi chi tiết của những request đầu.
+/// Beyond this many requests a run records details only of the first ones.
 pub(super) const MOST_ITEMS: usize = 500;
 
-/// Một lượt của monitor kết thúc ra sao.
+/// How a monitor run ended.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub enum PointOutcome {
     #[default]
     Passed,
-    /// Có test hỏng.
+    /// A test failed.
     Failed,
-    /// Không gửi được, hoặc script lỗi.
+    /// Could not send, or a script error.
     Error,
     TimedOut,
-    /// Không chạy được: thiếu thứ monitor cần mà không có ai để hỏi.
+    /// Could not run: the monitor needs something and there is nobody to ask.
     Blocked,
-    /// Người dùng dừng, hoặc app tắt giữa chừng.
+    /// The user stopped it, or the app quit midway.
     Stopped,
-    /// Lượt theo lịch không chạy vì máy tắt, ngủ, app đóng hay lượt trước chưa xong.
+    /// The scheduled run did not happen: machine off or asleep, app closed, or the previous run
+    /// unfinished.
     Missed,
-    /// Máy không có mạng.
+    /// The machine was offline.
     Offline,
-    /// Máy ngủ giữa lúc đang chạy.
+    /// The machine slept during the run.
     Slept,
 }
 
@@ -51,7 +52,7 @@ impl PointOutcome {
         serde_json::from_value(name.into()).unwrap_or(Self::Error)
     }
 
-    /// Monitor đang hỏng, khác với một lượt không nói được gì về nó.
+    /// The monitor is failing, unlike a run that says nothing about it.
     pub fn is_failure(self) -> bool {
         matches!(
             self,
@@ -60,7 +61,7 @@ impl PointOutcome {
     }
 }
 
-/// ID request, mã trả về, mili giây, kết quả.
+/// Request ID, status, milliseconds, outcome.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 pub struct PointItem(pub String, pub Option<u16>, pub u32, pub PointOutcome);
 
@@ -68,23 +69,23 @@ pub struct PointItem(pub String, pub Option<u16>, pub u32, pub PointOutcome);
 #[serde(rename_all = "camelCase")]
 pub struct MonitorPoint {
     pub id: i64,
-    /// Lần chạy còn xem được chi tiết. `null` khi lượt này không gửi gì.
+    /// The run whose details can be viewed. `null` when this one sent nothing.
     pub run: Option<i64>,
     pub at: i64,
-    /// Mốc giờ theo lịch mà lượt này phục vụ.
+    /// The scheduled time this run serves.
     pub slot: Option<i64>,
     pub trigger: RunTrigger,
     pub outcome: PointOutcome,
-    /// Chuyện chính đã xảy ra, rỗng khi mọi thứ đạt.
+    /// The main thing that happened, empty when everything passed.
     pub note: String,
-    /// Mili giây.
+    /// Milliseconds.
     pub elapsed: u32,
     pub requests: u32,
-    /// Số request hỏng.
+    /// Failed requests.
     pub bad: u32,
     pub tests: u32,
     pub tests_failed: u32,
-    /// Mili giây trung bình chờ server.
+    /// Average milliseconds waiting on the server.
     pub average: Option<u32>,
     pub items: Vec<PointItem>,
 }
@@ -133,20 +134,20 @@ impl MonitorPoint {
 #[ts(optional_fields)]
 pub(super) struct ReadPoints {
     id: String,
-    /// Mili giây, tính cả mốc này.
+    /// Milliseconds, this moment included.
     from: Option<i64>,
-    /// Mili giây, không tính mốc này.
+    /// Milliseconds, this moment excluded.
     to: Option<i64>,
-    /// Chỉ những lượt cũ hơn lượt có ID này.
+    /// Only runs older than the one with this ID.
     before: Option<i64>,
     limit: Option<u32>,
     outcomes: Option<Vec<PointOutcome>>,
     triggers: Option<Vec<RunTrigger>>,
-    /// Chỉ những lượt có request này.
+    /// Only runs that had this request.
     request: Option<String>,
 }
 
-/// Mới đứng trước.
+/// Newest first.
 pub(super) async fn points(ctx: Ctx, params: ReadPoints) -> Result<Vec<MonitorPoint>, ApiError> {
     ctx.blocking(move |ctx| {
         let outcomes = params.outcomes.unwrap_or_default();
@@ -155,7 +156,7 @@ pub(super) async fn points(ctx: Ctx, params: ReadPoints) -> Result<Vec<MonitorPo
             from: params.from,
             to: params.to,
             before: params.before,
-            // Lọc theo request thì phải đọc rồi mới biết lượt nào được tính.
+            // Filtering by request has to read each run to know whether it counts.
             limit: params.limit.filter(|_| params.request.is_none()),
             outcomes: outcomes.iter().map(|one| one.name().into()).collect(),
             triggers: triggers.iter().map(|one| one.name().into()).collect(),

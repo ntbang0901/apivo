@@ -1,4 +1,4 @@
-//! Những thứ một lượt chạy sẽ cần mà không ai ngồi đó để đưa: câu hỏi, két, đăng nhập, biến.
+//! What a run will need with nobody there to give it: questions, vault, sign-ins, variables.
 
 use std::collections::BTreeSet;
 
@@ -28,7 +28,8 @@ fn locked_out(name: String) -> CheckProblem {
     }
 }
 
-/// Vì sao lượt chạy không có người không lấy được mục này từ két. `key` là `None` khi két khóa.
+/// Why an unattended run cannot take this item from the vault. `key` is `None` when the vault is
+/// locked.
 fn out_of_reach(
     ctx: &Ctx,
     monitor: &str,
@@ -83,7 +84,7 @@ pub(super) fn of_run(
         scripted.extend(names.iter().cloned());
         turned_off |= never;
         if !never && !script.allowed {
-            // Tên ghép lúc chạy thì không kể được mục nào, nhưng script vẫn đang chờ.
+            // A name built at run time cannot be listed, but the script still waits.
             unallowed.extend(match names.is_empty() {
                 true => vec![String::new()],
                 false => names,
@@ -99,7 +100,7 @@ pub(super) fn of_run(
             ..blocker(CheckKind::Question, text)
         });
     }
-    // Script hỏi một mục không có thì nhận "không có", nên chỉ két khóa mới chặn nó.
+    // A script asking for a missing item gets "none", so only a locked vault blocks it.
     for name in scripted.difference(&vaulted) {
         let item = db
             .vault_item(name)?
@@ -158,10 +159,10 @@ pub(super) fn of_run(
     Ok(found)
 }
 
-/// Tên biến mà request dùng nhưng không nơi nào cho giá trị. Script có nhắc tới tên đó mà không chỉ để
-/// đọc thì coi như nó sẽ đặt, vì báo nhầm khiến người dùng thôi đọc cả danh sách.
+/// Variables requests use that nothing gives a value. If a script mentions the name other than to
+/// read it, assume it sets it, since false alarms make users stop reading the list.
 fn without_value(part: &Planned, scripts: &[String]) -> BTreeSet<String> {
-    // Dòng của dataset không nằm sẵn trong bộ nhớ, mà dòng nào cũng có cùng các cột.
+    // Dataset rows are not in memory, and every row has the same columns.
     let first = match part.data.listed().is_empty() {
         true => part.data.at(0, Beyond::Last).ok(),
         false => None,
@@ -201,8 +202,8 @@ fn without_value(part: &Planned, scripts: &[String]) -> BTreeSet<String> {
         .collect()
 }
 
-/// Script nhắc tới tên này ở chỗ khác hơn là `get("tên")` hay `has("tên")`. Tên phải đứng riêng:
-/// `token` không nằm trong `access_token`.
+/// A script mentions this name other than as `get("name")` or `has("name")`. The name must stand
+/// alone: `token` is not inside `access_token`.
 fn may_set(script: &str, name: &str) -> bool {
     let part_of_a_word =
         |next: Option<char>| next.is_some_and(|next| next.is_alphanumeric() || next == '_');

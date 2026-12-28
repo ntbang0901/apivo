@@ -1,4 +1,4 @@
-//! Response mới nhất của mỗi request, cho `{{$response('Đăng nhập', '$.token')}}`.
+//! The latest response of each request, for `{{$response('Sign in', '$.token')}}`.
 
 use std::{
     collections::{HashMap, VecDeque},
@@ -19,13 +19,13 @@ use crate::{
     space::lock,
 };
 
-/// Số request được nhớ, và tổng dung lượng body của chúng. Cũ hơn thì đọc lại từ lịch sử.
+/// Requests remembered, and their total body size. Older ones are read from history.
 const KEEP: usize = 200;
 const BUDGET: usize = 128 << 20;
 
 struct Kept {
     item: String,
-    /// Token của server thử không được đem gửi sang server thật.
+    /// A test server's token must not be sent to the real server.
     environment: Option<String>,
     at: SystemTime,
     exchange: Arc<Exchange>,
@@ -41,12 +41,12 @@ impl Kept {
     }
 }
 
-/// Những response vừa nhận trong lúc app đang mở, kể cả của request được gửi kèm và không vào lịch sử.
+/// Responses received while the app is open, including requests sent on behalf that skip history.
 #[derive(Default)]
 pub(crate) struct Latest(Mutex<VecDeque<Kept>>);
 
 impl Latest {
-    /// Response của bước đăng nhập hay của `pm.sendRequest` không phải response của request nào.
+    /// A login step's or `pm.sendRequest`'s response is no request's response.
     pub fn hear(&self, event: &Event, environment: Option<&str>) {
         if let Event::Traffic {
             source: Source::Request | Source::Nested,
@@ -80,16 +80,16 @@ impl Latest {
     }
 }
 
-/// Mọi request của workspace, kể cả những request ở collection khác.
+/// Every request of the workspace, other collections included.
 #[derive(Clone)]
 pub(crate) struct Everywhere {
     pub(super) ctx: Ctx,
     pub(super) environment: Option<String>,
     pub answers: HashMap<String, String>,
     pub(super) replies: Replies,
-    /// Kho cookie riêng của lần chạy. `None` là kho chung của app.
+    /// The run's own cookie jar. `None` means the app's shared one.
     pub jar: Option<Arc<Jar>>,
-    /// Giữ lại những biến mà script của request được gửi kèm đã đặt.
+    /// Keeps variables set by scripts of requests sent on behalf.
     pub keeps_variables: bool,
 }
 
@@ -100,8 +100,8 @@ impl std::fmt::Debug for Everywhere {
 }
 
 impl Everywhere {
-    /// `answers` và `replies` là những gì người dùng đã trả lời cho request đang chờ, vì mỗi câu chỉ hỏi
-    /// một lần.
+    /// `answers` and `replies` are what the user already answered for the waiting request, since
+    /// each is asked once.
     pub fn new(
         ctx: &Ctx,
         environment: Option<String>,
@@ -133,7 +133,7 @@ impl SavedRequests for Everywhere {
     async fn latest(&self, request: &str) -> Result<Option<Answer>, String> {
         let space = self.ctx.space().map_err(|error| error.message)?;
         let environment = self.environment.as_deref();
-        // Request chưa lưu không có trong cây, nhưng response của nó vẫn được nhớ theo ID.
+        // An unsaved request is not in the tree, but its response is still remembered by ID.
         if let Some(answer) = space.latest.get(request, environment) {
             return Ok(Some(answer));
         }
@@ -148,7 +148,7 @@ impl SavedRequests for Everywhere {
 
     async fn send(&self, request: &str, errand: Errand) -> Result<Arc<ItemReport>, String> {
         let Some(id) = self.find(request).await? else {
-            // Phần xác thực chỉ tới request bằng ID, mà ID thì người dùng không đọc ra gì.
+            // The auth part refers to requests by ID, which users cannot read.
             return Err(if errand.for_token {
                 "this request is no longer in the workspace".into()
             } else {

@@ -1,4 +1,4 @@
-//! Một monitor tại một thời điểm: có lượt phải chạy không, và việc nhận mốc giờ của lượt đó.
+//! One monitor at one time: is a run due, and claiming its slot.
 
 use s1post_core::plural;
 use s1post_local::MonitorRow;
@@ -15,18 +15,18 @@ use super::{
 };
 use crate::{ApiError, App, domain::trash::DAY, space::lock};
 
-/// Trễ hơn thế này là lượt đã lỡ.
+/// Later than this means the run was missed.
 const LATE: i64 = 3 * 60 * 1000;
 
-/// Một lượt phải chạy, khóa của monitor đang được giữ.
+/// A due run, with the monitor lock held.
 pub(super) struct Due {
     pub(super) workspace: String,
     pub(super) monitor: String,
     pub(super) slot: i64,
     pub(super) held: locks::Held,
-    /// Đang bật trên máy này, nên mốc giờ phải nhận trong cơ sở dữ liệu.
+    /// Enabled on this machine, so the slot must be claimed in the database.
     enabled: bool,
-    /// Những lượt đã lỡ trước mốc này.
+    /// Runs missed before this slot.
     missed: Option<MonitorPoint>,
 }
 
@@ -35,8 +35,8 @@ impl Due {
         (self.workspace.clone(), self.monitor.clone())
     }
 
-    /// Nhận mốc giờ và ghi lại những lượt đã lỡ trước nó. `false` là không còn phải chạy: mốc đã có
-    /// nơi nhận, hoặc monitor vừa bị tạm dừng, đổi lịch hay xóa.
+    /// Claims the slot and records the runs missed before it. `false` means nothing to run: someone
+    /// claimed the slot, or the monitor was just paused, rescheduled or deleted.
     pub(super) fn claim(&mut self, app: &App) -> Result<bool, ApiError> {
         if self.enabled
             && !app
@@ -52,7 +52,7 @@ impl Due {
     }
 }
 
-/// Xét một monitor tại `at`. Trả về lượt phải chạy bây giờ.
+/// Checks one monitor at `at`. Returns the run due now.
 pub(super) fn consider(
     app: &App,
     row: &MonitorRow,
@@ -74,7 +74,7 @@ pub(super) fn consider(
     let schedule = &entry.doc.schedule;
     let db = app.db();
     let key = (row.workspace.clone(), row.monitor.clone());
-    // Đổi lịch thì tính từ bây giờ, không chạy bù theo lịch mới cho quãng đã qua.
+    // A new schedule counts from now, with no catch-up over the past on it.
     if row.enabled && row.schedule != signature(schedule) {
         db.follow_schedule(&row.workspace, &row.monitor, &signature(schedule), at)?;
         return Ok(None);
@@ -97,7 +97,7 @@ pub(super) fn consider(
         return Ok(None);
     }
     let handled = row.handled.max(row.since);
-    // Mốc đang đợi tới phần mình chưa được nhận trong cơ sở dữ liệu nhưng không còn là việc mới.
+    // A slot waiting its turn is not claimed in the database yet but is no longer new work.
     let waiting = lock(&app.clock().pending).get(&key).copied();
     let Some(slots) = cron.slots(waiting.map_or(handled, |slot| handled.max(slot)), at) else {
         return Ok(None);
@@ -140,7 +140,7 @@ pub(super) fn consider(
     if !row.enabled {
         lock(&app.clock().extra).insert(key.clone(), slots.last);
     }
-    // Không chạy bù thì không có gì phải đợi, nên nhận mốc ngay.
+    // Without catch-up there is nothing to wait for, so claim at once.
     if skips && due.missed.is_some() {
         due.claim(app)?;
         return Ok(None);

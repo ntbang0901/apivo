@@ -1,4 +1,4 @@
-//! Giá trị mặc định của cài đặt, và mang cài đặt sang máy khác.
+//! Default settings, and moving settings to another machine.
 
 use std::{fs, path::PathBuf};
 
@@ -21,7 +21,7 @@ pub(crate) fn routes() -> Vec<Route> {
     ]
 }
 
-/// Dấu nhận ra file cài đặt của app.
+/// Marker identifying the app's settings file.
 const KIND: &str = "settings";
 
 async fn defaults(_: Ctx, _: Nothing) -> Result<AppSettings, ApiError> {
@@ -33,10 +33,10 @@ struct SettingsPath {
     path: PathBuf,
 }
 
-/// Mật khẩu proxy và mật khẩu chứng chỉ nằm trong kho mã hóa, không nằm trong cài đặt.
+/// Proxy and certificate passwords live in the encrypted store, not in settings.
 async fn export(ctx: Ctx, params: SettingsPath) -> Result<(), ApiError> {
     let mut settings = AppSettings::clone(&ctx.app.settings());
-    // Có người dán cả `user:mật khẩu@` vào ô máy chủ.
+    // Some people paste `user:password@` into the host field.
     if let Some((_, host)) = settings.proxy.host.rsplit_once('@') {
         settings.proxy.host = host.to_owned();
     }
@@ -48,9 +48,9 @@ async fn export(ctx: Ctx, params: SettingsPath) -> Result<(), ApiError> {
 
 #[derive(Serialize, TS)]
 struct ReadSettings {
-    /// Cài đặt đang dùng, thay bằng những mục có trong file. Chưa có gì được lưu.
+    /// Current settings, with the entries in the file replaced. Nothing is saved yet.
     settings: AppSettings,
-    /// Những mục có trong file mà bản app này không hiểu.
+    /// Entries in the file this app version does not understand.
     skipped: Vec<String>,
 }
 
@@ -85,7 +85,7 @@ async fn read(ctx: Ctx, params: SettingsPath) -> Result<ReadSettings, ApiError> 
     })
 }
 
-/// Thử từng mục một, để một mục lạ không làm hỏng cả file.
+/// Try one entry at a time, so one unknown entry does not break the whole file.
 fn take(now: &mut Map<String, Value>, key: &str, value: &Value) -> bool {
     let Some(old) = now.get(key).cloned() else {
         return false;

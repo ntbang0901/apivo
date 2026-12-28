@@ -1,5 +1,5 @@
-//! Monitor: chạy lại một collection theo lịch và giữ kết quả từng lượt. File trong workspace nói chạy
-//! gì; máy này giữ việc có chạy hay không và những gì đã xảy ra.
+//! Monitors: rerun a collection on a schedule and keep each run's result. The workspace file says
+//! what to run; this machine keeps whether to run and what happened.
 
 mod after;
 pub(crate) mod background;
@@ -59,7 +59,7 @@ pub(crate) fn routes() -> Vec<Route> {
     ]
 }
 
-/// Vì sao file của monitor không đọc được, kèm chỗ phải sửa.
+/// Why the monitor file cannot be read, with where to fix it.
 fn unreadable_file(problem: &Problem) -> String {
     let place = match (problem.line, problem.column) {
         (Some(line), Some(column)) => format!("line {line}, column {column}: "),
@@ -69,8 +69,8 @@ fn unreadable_file(problem: &Problem) -> String {
     format!("{place}{}", problem.message)
 }
 
-/// Có lượt đang chạy ở bất kỳ tiến trình nào. Lần chạy còn ghi "đang chạy" mà không ai giữ khóa thì
-/// tiến trình của nó đã chết.
+/// A run is in progress in some process. A run marked running whose lock nobody holds has a dead
+/// process.
 pub(crate) fn is_running(app: &App, workspace: &str) -> Result<bool, ApiError> {
     for (space, monitor) in app.db().running_monitors()? {
         if space == workspace && locks::of_monitor(app, workspace, &monitor)?.is_none() {
@@ -80,7 +80,7 @@ pub(crate) fn is_running(app: &App, workspace: &str) -> Result<bool, ApiError> {
     Ok(false)
 }
 
-/// Nơi giá trị chép từ két cho một monitor được cất.
+/// Where values copied from the vault for a monitor are kept.
 pub(crate) fn copy_owner(workspace: &str, monitor: &str) -> String {
     format!("monitor/{workspace}/{monitor}")
 }

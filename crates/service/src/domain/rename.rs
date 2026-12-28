@@ -1,4 +1,4 @@
-//! Đổi tên một biến ở nơi khai báo và mọi chỗ đang dùng nó, như một việc: xong hết hoặc không đổi gì.
+//! Renames a variable where declared and everywhere used, as one action: all or nothing.
 
 mod reach;
 mod undo;
@@ -26,25 +26,25 @@ pub(crate) fn routes() -> Vec<Route> {
     ]
 }
 
-/// Bản đang sửa của một phần tử, dùng thay cho bản trong file.
+/// The version being edited, used instead of the file's.
 #[derive(Clone, Deserialize, TS)]
 #[ts(optional_fields)]
 pub(super) struct EditedDoc {
     pub(super) id: String,
     pub(super) doc: Doc,
-    /// Chỗ sẽ lưu, khi phần tử chưa có file.
+    /// Where it will be saved, when the item has no file yet.
     parent: Option<String>,
 }
 
 #[derive(Deserialize, TS)]
 #[ts(optional_fields)]
 struct RenameVariable {
-    /// Nơi khai báo biến: environment, collection hoặc `globals`.
+    /// Where the variable is declared: environment, collection or `globals`.
     scope: String,
     name: String,
-    /// Tên mới. Chưa có thì chỉ tìm nơi dùng.
+    /// The new name. Without it only finds uses.
     to: Option<String>,
-    /// Những nơi khác cũng có biến cùng tên mà người dùng chọn đổi luôn.
+    /// Other places with a same-named variable the user chose to rename too.
     others: Vec<String>,
     drafts: Vec<EditedDoc>,
 }
@@ -56,7 +56,7 @@ struct UsedItem {
     name: String,
     path: Vec<String>,
     method: Option<String>,
-    /// Có thay đổi chưa lưu; bản đang sửa cũng được đổi theo.
+    /// There are unsaved changes; the edited version is renamed too.
     unsaved: bool,
     uses: Vec<VariableUse>,
 }
@@ -73,17 +73,17 @@ struct SameName {
 struct VariableUses {
     items: Vec<UsedItem>,
     total: usize,
-    /// Số giá trị trên máy này nhắc tới biến. Chúng không nằm trong file.
+    /// Local values mentioning the variable. They are not in files.
     local: usize,
-    /// Những nơi khác có biến cùng tên và có chung chỗ dùng. Chúng không tự đổi theo.
+    /// Other places with a same-named variable sharing uses. They do not rename on their own.
     others: Vec<SameName>,
-    /// Tên những nơi đang đổi mà đã có biến mang tên mới. Có thì không đổi được.
+    /// Names of places being renamed that already have the new name. Then it cannot be renamed.
     taken: Vec<String>,
-    /// Tên những nơi khác đã có biến mang tên mới.
+    /// Names of other places that already have the new name.
     clashes: Vec<String>,
-    /// Tên những phần tử có script gọi biến bằng tên chỉ biết lúc chạy.
+    /// Names of items with scripts naming variables only at run time.
     unsure: Vec<String>,
-    /// Tên những phần tử có file hỏng nên không tìm được.
+    /// Names of items with broken files that could not be searched.
     unread: Vec<String>,
 }
 
@@ -175,22 +175,22 @@ struct SavedCopy {
     revision: String,
 }
 
-/// Một phần tử vừa đổi, để giao diện đưa vào tab đang mở.
+/// A renamed item, for the UI to update the open tab.
 #[derive(Serialize, TS)]
 struct RenamedItem {
     id: String,
-    /// Bản đang sửa sau khi đổi. `null` khi phần tử không có gì chưa lưu.
+    /// The edited version after renaming. `null` when the item has nothing unsaved.
     draft: Option<Doc>,
-    /// Bản vừa ghi ra file. `null` khi phần tử chưa có file.
+    /// The version written to the file. `null` when the item has no file.
     saved: Option<SavedCopy>,
 }
 
 #[derive(Serialize, TS)]
 struct Renamed {
     items: Vec<RenamedItem>,
-    /// Số chỗ đã đổi, không tính nơi khai báo.
+    /// Places changed, not counting declarations.
     total: usize,
-    /// Gửi lại bằng `variables.undoRename` để hoàn tác.
+    /// Send back with `variables.undoRename` to undo.
     undo: String,
 }
 
@@ -209,7 +209,7 @@ fn check(name: &str) -> Result<(), ApiError> {
     Err(ApiError::invalid(reason))
 }
 
-/// Tài liệu trước và sau khi đổi tên.
+/// The document before and after renaming.
 struct Change {
     id: String,
     file: Option<(Doc, Doc, String)>,
@@ -314,7 +314,7 @@ async fn rename(ctx: Ctx, params: RenameVariable) -> Result<Renamed, ApiError> {
     }
     let local = move_values(&ctx, &scopes, &layers, &name, &to, &mut undo);
     if let Err(error) = local {
-        // File đã đổi mà giá trị trên máy thì chưa: đưa mọi thứ về như cũ rồi mới báo.
+        // Files changed but local values did not: restore everything before reporting.
         undo.restore(&ctx, &HashMap::new()).await?;
         return Err(error);
     }
@@ -328,7 +328,7 @@ async fn rename(ctx: Ctx, params: RenameVariable) -> Result<Renamed, ApiError> {
     })
 }
 
-/// Bản mới của từng phần tử đã ghi, theo ID.
+/// New version of each written item, by ID.
 fn save(files: &mut Workspace, changes: &[Change]) -> Result<HashMap<String, String>, StoreError> {
     let saves: Vec<Save> = changes
         .iter()

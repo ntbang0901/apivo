@@ -95,7 +95,7 @@ fn shell_quoted(text: &str) -> String {
 fn block(call: &Call<'_>) -> String {
     let data = shell_quoted(&call.data.to_string_lossy());
     let program = shell_quoted(&call.program.to_string_lossy());
-    // `sh` không đặt được tên gọi của chương trình, mà app cần tên đó để là lệnh `s1post`.
+    // `sh` cannot set a program's name, and the app needs that name to act as the `s1post` command.
     format!(
         "{BEGIN}\n* * * * * S1POST_DATA={data} /bin/bash -c 'exec -a s1post \"$0\" {CALL}' {program}\n{END}\n"
     )
@@ -115,7 +115,7 @@ pub(super) fn install(system: &System, call: &Call<'_>) -> Result<(), String> {
 }
 
 pub(super) fn uninstall(system: &System) -> Result<(), String> {
-    // Máy không có lệnh crontab, hay không cho dùng nó, thì app cũng chưa đặt gì ở đó được.
+    // Without a crontab command, or without permission, the app cannot have put anything there.
     match read(system) {
         Ok(table) if has_ours(&table) => write(system, &without_ours(&table)),
         _ => Ok(()),

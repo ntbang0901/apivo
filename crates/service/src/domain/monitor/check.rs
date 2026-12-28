@@ -1,4 +1,4 @@
-//! Những thứ sẽ làm một monitor không chạy được hay chạy không như ý, nói trước khi nó chạy.
+//! Things that will stop a monitor or make it behave unexpectedly, told before it runs.
 
 use s1post_store::{Doc, MonitorDoc, RunMock, Workspace};
 use serde::{Deserialize, Serialize};
@@ -14,31 +14,31 @@ use crate::{
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub(super) enum CheckKind {
-    /// Không còn hay không có gì để chạy.
+    /// Nothing left to run.
     Gone,
-    /// Môi trường đã chọn không còn.
+    /// The chosen environment is gone.
     Environment,
-    /// Không đọc được file dữ liệu, hay không lấy được dòng nào từ dataset.
+    /// The data file cannot be read, or the dataset gives no row.
     Data,
-    /// Mock trả lời thay không còn, hay không còn kịch bản đã chọn.
+    /// The answering mock is gone, or lacks the chosen scenario.
     Mock,
-    /// Câu hỏi lúc gửi không có giá trị điền sẵn.
+    /// A question at send time has no default.
     Question,
-    /// Két không có mục được dùng.
+    /// The vault lacks an item used.
     VaultMissing,
-    /// Két khóa và monitor chưa được giữ bản chép.
+    /// The vault is locked and the monitor keeps no copy.
     VaultLocked,
-    /// Mục lấy từ kho ngoài mà lượt chạy không có người thì không lấy được.
+    /// An item from an external store cannot be fetched unattended.
     Keystore,
-    /// Script dùng két mà chưa được luôn cho phép.
+    /// A script uses the vault without being always allowed.
     Script,
-    /// Phải có người đăng nhập trên trình duyệt.
+    /// Someone must sign in through the browser.
     Login,
-    /// Biến không có giá trị.
+    /// A variable has no value.
     Variable,
-    /// Môi trường được đánh dấu là môi trường thật.
+    /// The environment is marked as real.
     Careful,
-    /// Proxy chỉ có trong biến môi trường của terminal.
+    /// The proxy only exists in the terminal's environment variables.
     Proxy,
 }
 
@@ -46,11 +46,11 @@ pub(super) enum CheckKind {
 pub(super) struct CheckProblem {
     pub kind: CheckKind,
     pub text: String,
-    /// Tên những thứ được nhắc tới trong `text`.
+    /// Names of the things mentioned in `text`.
     pub names: Vec<String>,
-    /// ID phần tử cần mở ra để sửa. Thứ không còn nữa thì không có.
+    /// ID of the item to open for fixing. Gone things have none.
     pub item: Option<String>,
-    /// Lượt chạy theo giờ sẽ không gửi gì.
+    /// The scheduled run would send nothing.
     pub blocks: bool,
 }
 
@@ -77,9 +77,9 @@ pub(super) fn note(kind: CheckKind, text: impl Into<String>, names: Vec<String>)
 #[derive(Deserialize, TS)]
 #[ts(optional_fields)]
 pub(super) struct CheckMonitor {
-    /// Monitor đã lưu.
+    /// A saved monitor.
     id: Option<String>,
-    /// Hoặc monitor đang soạn, chưa lưu.
+    /// Or one being edited, not saved.
     doc: Option<MonitorDoc>,
 }
 
@@ -90,7 +90,7 @@ pub(super) async fn check(ctx: Ctx, params: CheckMonitor) -> Result<Vec<CheckPro
         None => {
             let id = id.clone();
             let entry = ctx.files(move |files| files.monitor(&id).cloned()).await?;
-            // File hỏng đã nói ở `problem` của monitor; nội dung trống của nó không nói thêm được gì.
+            // A broken file is already reported in `problem`; its empty content adds nothing.
             if entry.problem.is_some() {
                 return Ok(vec![]);
             }
@@ -105,7 +105,7 @@ pub(super) async fn check(ctx: Ctx, params: CheckMonitor) -> Result<Vec<CheckPro
     problems(&ctx, &id, &doc).await
 }
 
-/// `ctx` phải mang cách gửi của monitor.
+/// `ctx` must carry the monitor's way of sending.
 pub(super) async fn problems(
     ctx: &Ctx,
     monitor: &str,
@@ -123,7 +123,7 @@ pub(super) async fn problems(
         })
         .await?;
     if !has_requests {
-        // WebSocket và gRPC nằm trong collection nhưng không chạy cả bộ được.
+        // WebSocket and gRPC items are in collections but cannot run in a collection run.
         let why = match is_here {
             true => "there is no HTTP request to run in the selection",
             false => "a collection, folder or request this monitor runs no longer exists",
@@ -140,7 +140,8 @@ pub(super) async fn problems(
     let planned = match preview(ctx, StartRun::of_monitor(doc.targets.clone(), config)).await {
         Ok(planned) => planned,
         Err(error) => {
-            // Còn request và không vướng gì ở trên, nên có hỏi dataset thì chính nó không trả lời.
+            // Requests remain and nothing above applies, so asking the dataset shows it is the one
+            // not answering.
             let kind = match doc.run.rows {
                 Some(_) => CheckKind::Data,
                 None => CheckKind::Gone,
@@ -161,7 +162,7 @@ pub(super) async fn problems(
     Ok(found)
 }
 
-/// Kèm `true` khi còn ít nhất một request để chạy.
+/// With `true` when at least one request is left to run.
 fn in_files(
     files: &Workspace,
     targets: &[String],

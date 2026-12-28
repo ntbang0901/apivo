@@ -1,4 +1,4 @@
-//! Một lượt theo giờ, từ lúc tới lượt tới lúc chạy xong.
+//! One scheduled run, from being due to finishing.
 
 use std::time::Duration;
 
@@ -20,13 +20,14 @@ use crate::{
     space::{Space, lock},
 };
 
-/// Đang đợi mạng thì hỏi lại sau chừng này.
+/// While waiting for the network, ask again after this.
 const RETRY: Duration = Duration::from_secs(2);
 
-/// Workspace để chạy: cái đang mở thì dùng chung, không thì mở riêng cho lượt này.
+/// The workspace to run in: shared if open, otherwise opened for this run only.
 async fn workspace_of(app: &App, id: &str) -> Result<Ctx, ApiError> {
     let space = match app.space(id) {
-        // Mở bằng `attach` thì không ai nghe thay đổi, mà `monitor watch` giữ nó mở rất lâu.
+        // Opened with `attach` nothing listens for changes, and `monitor watch` keeps it open very
+        // long.
         Some(space) if !space.is_watched() => {
             let (app, stale) = (app.clone(), space.clone());
             tokio::task::spawn_blocking(move || stale.edit(&app, |files| files.reload().map(drop)))
@@ -50,7 +51,7 @@ async fn workspace_of(app: &App, id: &str) -> Result<Ctx, ApiError> {
     })
 }
 
-/// Mốc giờ đã nhận rồi nên lượt không chạy nổi cũng phải được ghi lại.
+/// The slot is claimed, so even a run that cannot happen must be recorded.
 fn blocked(app: &App, workspace: &str, monitor: &str, slot: i64, error: ApiError) {
     let point = MonitorPoint {
         at: now(),
@@ -74,13 +75,13 @@ pub(super) async fn run_due(app: App, due: Due) {
 async fn run(app: &App, mut due: Due) {
     let at_once = app.clock().at_once.clone();
     let _turn = at_once.acquire_owned().await;
-    // Không có đường ra thì đợi một lúc rồi vẫn chạy, vì đích có thể là máy này.
+    // Without a route wait a while, then run anyway, since the target may be this machine.
     let waiting = tokio::time::Instant::now();
     let wait = conditions::network_wait(app);
     while !conditions::has_route(app) && waiting.elapsed() < wait {
         tokio::time::sleep(RETRY.min(wait / 10)).await;
     }
-    // Nhận mốc sau khi đợi: tiến trình bị tắt trong lúc đợi thì lượt sau vẫn thấy mốc này.
+    // Claim the slot after waiting: a process killed while waiting leaves it for the next one.
     match due.claim(app) {
         Ok(true) => {}
         Ok(false) => return,
@@ -99,7 +100,7 @@ async fn run(app: &App, mut due: Due) {
     } = due;
     let _awake = keep_awake();
     let mut held = Some(held);
-    // Máy ngủ giữa chừng thì chạy lại đúng một lần.
+    // If the machine slept midway, run exactly once more.
     for _ in 0..2 {
         let held = match held.take() {
             Some(held) => held,
@@ -122,7 +123,8 @@ async fn run(app: &App, mut due: Due) {
         match begun {
             Ok(Begun::Running { done, .. }) => match done.await {
                 Ok(Ok(point)) if point.outcome == PointOutcome::Slept => continue,
-                // Không ghi được kết quả, chẳng hạn hết đĩa: nhật ký là chỗ còn lại để nói.
+                // The result could not be written, for example a full disk: the log is the only
+                // place left to say so.
                 Ok(Err(error)) => {
                     app.diary()
                         .note(&format!("monitor: {}", crate::diary::scrub(&error.message)));

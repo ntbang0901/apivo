@@ -1,5 +1,5 @@
-//! Script dùng két của một monitor, và quyền "luôn cho phép" của chúng khi không có hộp thoại nào để
-//! bấm, chẳng hạn trên máy chỉ có dòng lệnh.
+//! Scripts of a monitor that use the vault, and their "always allow" permission when there is no
+//! dialog, for example on a command-line-only machine.
 
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 
@@ -20,25 +20,25 @@ use crate::{
 
 #[derive(Serialize, TS)]
 pub(super) struct VaultScript {
-    /// ID collection, hoặc ID request đứng riêng: quyền được cho theo nơi này.
+    /// Collection ID, or a standalone request ID: permission is granted per this place.
     pub owner: String,
     pub owner_name: String,
-    /// Tên collection, folder hoặc request chứa script.
+    /// Name of the collection, folder or request holding the script.
     pub place: String,
-    /// Những mục két script nhắc tới. Rỗng khi tên được ghép lúc chạy.
+    /// Vault items the script mentions. Empty when names are built at run time.
     pub names: Vec<String>,
-    /// Cả script, để người dùng đọc rồi mới quyết.
+    /// The whole script, for the user to read before deciding.
     pub source: String,
     pub allowed: bool,
 }
 
-/// Một script sẽ chạy, cùng tên nơi chứa nó.
+/// A script that will run, with where it lives.
 pub(super) struct Written {
     pub place: String,
     pub source: String,
 }
 
-/// Mọi script chạy cùng những request được chọn.
+/// Every script running with the chosen requests.
 pub(super) fn written_in(collection: &Collection, chosen: &HashSet<String>) -> Vec<Written> {
     fn written(place: &str, events: &[Event], found: &mut Vec<Written>) {
         let running = events.iter().filter(|event| !event.disabled);
@@ -78,7 +78,7 @@ pub(super) fn written_in(collection: &Collection, chosen: &HashSet<String>) -> V
     found
 }
 
-/// Những script đọc hay ghi két trong các phần của một lượt, mỗi script ở mỗi nơi một lần.
+/// Scripts reading or writing the vault in the parts of a run, each once per place.
 pub(super) fn using_vault(ctx: &Ctx, planned: &[Planned]) -> Result<Vec<VaultScript>, ApiError> {
     let space = &ctx.space()?.id;
     let db = ctx.db();
@@ -126,7 +126,7 @@ pub(super) async fn list(ctx: Ctx, params: MonitorId) -> Result<Vec<VaultScript>
 #[derive(Deserialize, TS)]
 pub(super) struct AllowScripts {
     id: String,
-    /// Đúng chữ những script người dùng vừa đọc.
+    /// Exactly the script text the user just read.
     sources: Vec<String>,
 }
 
@@ -154,7 +154,8 @@ pub(super) async fn allow(ctx: Ctx, params: AllowScripts) -> Result<(), ApiError
         let space = &ctx.space()?.id;
         let db = ctx.db();
         for (owner, (name, sources)) in places {
-            // `grant_vault` thay cả quyền cũ, nên nơi đã có quyền thì chỉ thêm script.
+            // `grant_vault` replaces the whole permission, so a place that has one only gets the
+            // script added.
             if db.has_vault_grant(space, &owner)? {
                 for source in sources {
                     db.learn_vault_script(space, &owner, &source)?;

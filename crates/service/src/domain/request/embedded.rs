@@ -1,4 +1,4 @@
-//! File mà nội dung nằm ngay trong request, như khi collection được nhập kèm luôn file.
+//! Files whose content sits in the request, as when a collection was imported with files.
 
 use std::path::PathBuf;
 
@@ -15,7 +15,7 @@ pub(super) fn routes() -> Vec<Route> {
 #[derive(Deserialize, TS)]
 struct SaveEmbedded {
     path: PathBuf,
-    /// Dạng base64. Không phải base64 thì ghi nguyên chữ, vì lúc gửi cũng vậy.
+    /// Base64. Non-base64 is written as is, since sending does the same.
     content: String,
 }
 

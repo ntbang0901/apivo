@@ -1,5 +1,5 @@
-//! Khóa file theo monitor: hai tiến trình không cùng chạy một monitor, và tiến trình chết thì hệ điều
-//! hành tự nhả khóa.
+//! File locks per monitor: two processes never run one monitor, and the system releases the lock
+//! when a process dies.
 
 use std::{
     fs::{self, File, TryLockError},
@@ -10,12 +10,12 @@ use s1post_store::id_from;
 
 use crate::{ApiError, App};
 
-/// Giữ tới khi bị bỏ.
+/// Held until dropped.
 pub(crate) struct Held {
     _file: File,
 }
 
-/// `None` khi nơi khác đang giữ.
+/// `None` when held elsewhere.
 pub(crate) fn try_take(path: &Path) -> Result<Option<Held>, ApiError> {
     let open = || {
         if let Some(dir) = path.parent() {
@@ -43,7 +43,7 @@ pub(crate) fn of_monitor(
     workspace: &str,
     monitor: &str,
 ) -> Result<Option<Held>, ApiError> {
-    // ID monitor do người dùng gõ tay được, nên không dùng thẳng làm tên file.
+    // Users can type monitor IDs, so do not use them as file names directly.
     let name = id_from(&format!("{workspace}\n{monitor}"));
     try_take(&app.data_dir().join("monitor-running").join(name + ".lock"))
 }

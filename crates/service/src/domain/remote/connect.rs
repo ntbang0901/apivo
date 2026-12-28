@@ -1,4 +1,4 @@
-//! Mở đường tới một server đã biết, theo đúng cài đặt mạng của app.
+//! Opens the way to a known server, with the app's network settings.
 
 use std::sync::{Arc, Mutex, PoisonError};
 
@@ -8,10 +8,10 @@ use serde_json::json;
 
 use crate::{ApiError, App, AppSettings, ErrorCode, network};
 
-/// Mỗi chương trình một phiên, để đăng xuất nơi này không đá nơi kia.
+/// One session per program, so signing out of one does not sign out the other.
 pub(crate) const CLIENT: &str = "app";
 
-/// Một client dùng chung để giữ kết nối, dựng lại khi cài đặt mạng đổi.
+/// A shared client to keep connections, rebuilt when network settings change.
 #[derive(Default)]
 pub(crate) struct Clients(Mutex<Option<(Arc<AppSettings>, s1post_http::Client)>>);
 
@@ -33,7 +33,7 @@ impl Clients {
     }
 }
 
-/// Lỗi nói chuyện với server, kèm loại để giao diện biết mời làm gì tiếp.
+/// A server communication error, with a kind so the UI knows what to offer.
 pub(crate) fn failure(error: RemoteError) -> ApiError {
     let kind = match &error {
         RemoteError::Offline(_) => "offline",
@@ -50,7 +50,7 @@ pub(crate) fn failure(error: RemoteError) -> ApiError {
     }
 }
 
-/// Đường tới server đã đăng nhập.
+/// The connection to a signed-in server.
 pub(crate) fn connect(app: &App, id: &str) -> Result<(Remote, SessionRow), ApiError> {
     let row = app.db().remotes()?.into_iter().find(|row| row.id == id);
     let row =

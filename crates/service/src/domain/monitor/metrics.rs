@@ -1,4 +1,4 @@
-//! Số liệu của những lượt trong một khoảng.
+//! Statistics of the runs in a range.
 
 use std::collections::HashMap;
 
@@ -17,27 +17,27 @@ pub(super) struct MetricsParams {
     id: String,
     from: i64,
     to: i64,
-    /// Số khoảng chia đều, tối đa 120.
+    /// Number of equal buckets, at most 120.
     bins: u32,
 }
 
-/// Số liệu của những lượt trong một khoảng.
+/// Statistics of the runs in one bucket.
 #[derive(Clone, Debug, Default, Serialize, TS)]
 pub(super) struct MetricsNumbers {
-    /// Số lượt đã thật sự gửi.
+    /// Runs that really sent.
     runs: u32,
-    /// Số lượt monitor hỏng, kể cả lượt bị chặn.
+    /// Failed runs, blocked ones included.
     failed: u32,
-    /// Số lượt theo lịch không chạy.
+    /// Scheduled runs that did not happen.
     missed: u32,
-    /// Mili giây chờ server, tính trên mọi request.
+    /// Milliseconds waiting on servers, over all requests.
     average: Option<u32>,
     p95: Option<u32>,
 }
 
 #[derive(Serialize, TS)]
 pub(super) struct MetricsBin {
-    /// Mili giây bắt đầu khoảng này.
+    /// Start of this bucket, in milliseconds.
     at: i64,
     numbers: MetricsNumbers,
 }
@@ -45,7 +45,7 @@ pub(super) struct MetricsBin {
 #[derive(Serialize, TS)]
 pub(super) struct RequestMetrics {
     id: String,
-    /// Rỗng khi request không còn trong workspace.
+    /// Empty when the request is no longer in the workspace.
     name: String,
     runs: u32,
     failed: u32,
@@ -57,7 +57,7 @@ pub(super) struct RequestMetrics {
 pub(super) struct MonitorMetrics {
     total: MetricsNumbers,
     bins: Vec<MetricsBin>,
-    /// Hỏng nhiều đứng trước, rồi tới chậm nhất.
+    /// Most failures first, then slowest.
     requests: Vec<RequestMetrics>,
 }
 
@@ -67,7 +67,7 @@ struct Tally {
     times: Vec<u32>,
 }
 
-/// Lượt bị dừng hay hỏng vì chính máy này thì không nói gì về server.
+/// Stopped runs, or failures due to this machine, say nothing about the server.
 fn says_nothing(outcome: PointOutcome) -> bool {
     matches!(
         outcome,
@@ -104,7 +104,7 @@ impl Tally {
     }
 }
 
-/// `sorted` phải xếp tăng dần.
+/// `sorted` must be ascending.
 fn percentile(sorted: &[u32], percent: usize) -> Option<u32> {
     let rank = (sorted.len() * percent).div_ceil(100);
     sorted.get(rank.checked_sub(1)?).copied()
@@ -116,7 +116,7 @@ pub(super) async fn metrics(ctx: Ctx, params: MetricsParams) -> Result<MonitorMe
         return Err(ApiError::invalid("the time range must end after it starts"));
     }
     let bins = bins.clamp(1, MOST_BINS);
-    // Mọi request của workspace, vì những lượt cũ có thể đã gửi request monitor nay không chạy nữa.
+    // Every workspace request, since old runs may have sent ones the monitor no longer runs.
     let names: HashMap<String, String> = ctx
         .files(|files| {
             let all = files

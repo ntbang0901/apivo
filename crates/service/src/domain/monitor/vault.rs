@@ -1,5 +1,6 @@
-//! Cho một monitor chạy được khi két đang khóa: chép đúng những mục người dùng chọn sang một chỗ mã
-//! hóa bằng khóa của app. Máy được nhận và việc mục còn bật hay không luôn đọc ở mục gốc.
+//! Lets a monitor run with the vault locked: copies exactly the items the user chose into a place
+//! encrypted with the app key. Allowed hosts and whether an item is enabled are always read from
+//! the original.
 
 use s1post_local::{DbError, Key, SecretInfo, VaultItem, vault_name};
 use serde::Deserialize;
@@ -8,7 +9,7 @@ use ts_rs::TS;
 use super::{copy_owner, run::MonitorId};
 use crate::{ApiError, App, ErrorCode, ctx::Ctx};
 
-/// `None` khi chưa cho chép, hoặc giá trị đã đổi từ lúc chép.
+/// `None` when copying was not allowed, or the value changed since.
 pub(crate) fn copied(
     ctx: &Ctx,
     workspace: &str,
@@ -39,11 +40,11 @@ fn put_copy(app: &App, vault: &Key, owner: &str, item: &str) -> Result<(), ApiEr
     Ok(db.put_secret(app.key()?, owner, item, &value, &info)?)
 }
 
-/// Két vừa mở hay giá trị vừa đổi thì các bản chép theo kịp.
+/// When the vault opens or a value changes, the copies catch up.
 pub(crate) fn refresh(app: &App, vault: &Key) -> Result<(), DbError> {
     let db = app.db();
     for (owner, item) in db.monitor_copies()? {
-        // Một bản chép hỏng không được chặn việc mở két; monitor sẽ báo bị chặn.
+        // A broken copy must not stop opening the vault; the monitor reports it is blocked.
         if db.vault_mark(&item)?.is_some() {
             let _ = put_copy(app, vault, &owner, &item);
         }
@@ -51,7 +52,7 @@ pub(crate) fn refresh(app: &App, vault: &Key) -> Result<(), DbError> {
     Ok(())
 }
 
-/// Bỏ mọi bản chép của một mục.
+/// Drops every copy of an item.
 pub(crate) fn drop_copies(app: &App, item: &str) -> Result<(), DbError> {
     let db = app.db();
     for (owner, copied) in db.monitor_copies()? {
@@ -62,7 +63,7 @@ pub(crate) fn drop_copies(app: &App, item: &str) -> Result<(), DbError> {
     Ok(())
 }
 
-/// Tên những mục đã chép cho monitor này.
+/// Names of items copied for this monitor.
 pub(super) fn names(ctx: &Ctx, monitor: &str) -> Result<Vec<String>, ApiError> {
     let db = ctx.db();
     let copies = db.secrets(&copy_owner(&ctx.space()?.id, monitor))?;
@@ -77,7 +78,7 @@ pub(super) fn names(ctx: &Ctx, monitor: &str) -> Result<Vec<String>, ApiError> {
 #[derive(Deserialize, TS)]
 pub(super) struct AllowVault {
     id: String,
-    /// Đúng những mục được chép, thay cho lần cho phép trước.
+    /// Exactly the items copied, replacing the earlier permission.
     names: Vec<String>,
 }
 

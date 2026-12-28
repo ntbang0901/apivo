@@ -1,4 +1,4 @@
-//! Monitor như người dùng thấy: danh sách và từng cái.
+//! Monitors as the user sees them: list and single.
 
 use std::{collections::HashMap, path::Path};
 
@@ -14,7 +14,7 @@ use crate::{ApiError, ctx::Ctx, domain::run::result::RunState};
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub(super) enum MonitorHealth {
-    /// Chưa có lượt nào nói được gì.
+    /// No run says anything yet.
     #[default]
     Unknown,
     Healthy,
@@ -27,21 +27,21 @@ pub(super) struct MonitorSummary {
     id: String,
     name: String,
     description: String,
-    /// Đường dẫn file tính từ thư mục workspace. Rỗng khi monitor đã xóa.
+    /// File path relative to the workspace. Empty when the monitor was deleted.
     path: String,
     targets: Vec<String>,
     environment: Option<String>,
     schedule: Schedule,
-    /// Chạy theo lịch trên máy này.
+    /// Runs on schedule on this machine.
     enabled: bool,
     health: MonitorHealth,
-    /// Số lượt hỏng liền nhau tính tới lượt mới nhất.
+    /// Consecutive failures up to the latest run.
     failures: u32,
     last: Option<MonitorPoint>,
-    /// Mốc giờ kế tiếp theo lịch, khi đang bật.
+    /// Next scheduled time, when on.
     next_at: Option<i64>,
     running: bool,
-    /// Vì sao monitor không chạy được theo lịch: file hỏng hay lịch sai.
+    /// Why the monitor cannot run on schedule: broken file or bad schedule.
     problem: Option<String>,
     removed_at: Option<i64>,
 }
@@ -95,7 +95,8 @@ fn summary(
         next_at,
         running,
         problem,
-        // Còn file thì không phải đã xóa, dù máy này từng xóa nó: Git vừa đưa file về.
+        // While the file exists it is not deleted, although this machine once deleted it: Git
+        // brought it back.
         removed_at: None,
     })
 }
@@ -119,7 +120,7 @@ pub(super) async fn summary_of(ctx: &Ctx, id: &str) -> Result<MonitorSummary, Ap
     .await
 }
 
-/// Monitor còn file đứng trước theo tên, rồi tới những cái đã xóa còn khôi phục được.
+/// Monitors with a file come first by name, then recoverable deleted ones.
 pub(super) async fn list(
     ctx: Ctx,
     _: crate::route::Nothing,
@@ -172,9 +173,9 @@ fn removed_entry(root: &Path, row: &MonitorRow, text: &str) -> MonitorEntry {
 pub(super) struct MonitorFile {
     summary: MonitorSummary,
     doc: MonitorDoc,
-    /// Đưa lại khi lưu, để không đè lên sửa đổi từ bên ngoài.
+    /// Passed back on save, so an outside change is not overwritten.
     revision: String,
-    /// Mục trong két monitor được giữ bản chép.
+    /// Vault items the monitor may copy.
     vault_copies: Vec<String>,
 }
 

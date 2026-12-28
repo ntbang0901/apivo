@@ -1,4 +1,4 @@
-//! Biến này được thấy ở những đâu, và nơi nào khác có biến cùng tên.
+//! Where this variable is seen, and where else a same-named one exists.
 
 use std::collections::HashMap;
 
@@ -7,22 +7,22 @@ use s1post_store::{Doc, GLOBALS, Kind, StoreError, VariableDoc, Workspace};
 
 use crate::values::Layer;
 
-/// Bản đang sửa thay cho bản trong file.
+/// Edited versions replacing the files'.
 pub(super) type Drafts = HashMap<String, (Doc, Option<String>)>;
 
-/// Một phần tử cần xem xét.
+/// An item to look at.
 pub(super) struct Spot {
     pub id: String,
     pub kind: Kind,
-    /// Tên các cấp chứa phần tử, collection đứng đầu.
+    /// Names of the containing levels, collection first.
     pub path: Vec<String>,
-    /// `false` khi `{{tên}}` ở đây chỉ tới một biến khác cùng tên.
+    /// `false` when `{{name}}` here points at another same-named variable.
     pub sees: bool,
-    /// Chính là một trong những nơi khai báo sẽ đổi tên.
+    /// One of the declarations being renamed.
     pub declares: bool,
 }
 
-/// Một nơi khác cũng khai báo biến cùng tên, và có chung chỗ dùng.
+/// Another place also declares a same-named variable and shares uses.
 #[derive(Clone, Debug)]
 pub(super) struct Twin {
     pub id: String,
@@ -34,18 +34,18 @@ pub(super) struct Reach {
     pub scopes: Scopes,
     pub spots: Vec<Spot>,
     pub twins: Vec<Twin>,
-    /// Tên những nơi đang đổi mà đã có biến mang tên mới.
+    /// Names of places being renamed that already have the new name.
     pub taken: Vec<String>,
-    /// Tên những nơi khác đã có biến mang tên mới và có chung chỗ dùng.
+    /// Names of other places that already have the new name and share uses.
     pub clashes: Vec<String>,
 }
 
 pub(super) struct Asked<'a> {
-    /// Nơi khai báo, rồi tới những nơi khác người dùng chọn đổi cùng.
+    /// Declarations, then other places the user chose to rename along.
     pub scopes: &'a [String],
     pub name: &'a str,
     pub to: Option<&'a str>,
-    /// Những nơi trong `scopes` đang giữ một giá trị khác dưới tên mới, chỉ có trên máy này.
+    /// Places in `scopes` holding another value under the new name, only on this machine.
     pub held: &'a [String],
     pub drafts: &'a Drafts,
 }
@@ -94,7 +94,7 @@ impl Asked<'_> {
         for root in files.collections() {
             let chosen = self.is_chosen(root);
             scopes.collection |= chosen;
-            // Biến của collection che biến toàn cục cùng tên, còn environment thì che cả hai.
+            // Collection variables shadow globals of the same name, and environments shadow both.
             let sees = has_environment
                 || chosen
                 || (has_globals && !self.declares(files, root, self.name));
@@ -115,7 +115,7 @@ impl Asked<'_> {
             }
         }
         for id in &environments {
-            // Cái gốc đứng đầu, nên biến gần nhất là ở cuối.
+            // The root comes first, so the nearest variable is last.
             let chain = Layer::environments(files, id);
             let nearest = chain
                 .iter()
@@ -142,8 +142,8 @@ impl Asked<'_> {
                 declares: has_globals,
             });
         }
-        // Câu SQL của dataset lấy biến của lần chạy nào thì không biết trước, chỉ environment và biến
-        // toàn cục là luôn có.
+        // Which run's variables a dataset SQL takes is unknown, only environment and globals are
+        // always there.
         for id in files.datasets() {
             spots.push(Spot {
                 id: id.clone(),
@@ -153,7 +153,7 @@ impl Asked<'_> {
                 declares: false,
             });
         }
-        // Request chưa lưu nằm ở đâu thì thấy biến như ở đó.
+        // An unsaved request sees variables as where it sits.
         for (id, (doc, parent)) in self.drafts {
             if files.get(id).is_ok() {
                 continue;
@@ -178,7 +178,7 @@ impl Asked<'_> {
             if environments.iter().any(|one| *one == id) {
                 return true;
             }
-            // Hai collection không dùng chung chỗ nào; biến toàn cục bị collection che hẳn.
+            // Two collections share no place; collection variables fully shadow globals.
             is_first_environment
                 && (id == GLOBALS || files.collections().iter().any(|one| one == id))
         };

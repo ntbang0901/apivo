@@ -1,4 +1,4 @@
-//! Server tự dựng mà máy này biết, và phiên đăng nhập vào chúng.
+//! Self-hosted servers this machine knows, and sessions on them.
 
 mod connect;
 
@@ -28,7 +28,7 @@ pub(crate) fn routes() -> Vec<Route> {
     ]
 }
 
-/// Người đang đăng nhập vào một server.
+/// Who is signed in to a server.
 #[derive(Clone, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Account {
@@ -43,11 +43,11 @@ struct ServerView {
     id: String,
     name: String,
     address: String,
-    /// Vân tay chứng chỉ đang ghim, dạng hex, để đăng nhập lại không cần link mời.
+    /// The pinned certificate fingerprint as hex, to sign in again without an invite link.
     pin: Option<String>,
-    /// `null` khi đã đăng xuất.
+    /// `null` when signed out.
     account: Option<Account>,
-    /// Tên những workspace trên máy này đang nối với server.
+    /// Names of workspaces on this machine connected to the server.
     workspaces: Vec<String>,
 }
 
@@ -70,7 +70,7 @@ fn view(ctx: &Ctx, row: RemoteRow) -> Result<ServerView, ApiError> {
     })
 }
 
-/// Tên những workspace trên máy này đang nối với server `remote`.
+/// Names of workspaces on this machine connected to server `remote`.
 fn linked_names(ctx: &Ctx, remote: &str) -> Result<Vec<String>, ApiError> {
     let links = ctx.db().sync_links()?;
     let known = ctx.db().workspaces()?;
@@ -87,29 +87,29 @@ async fn list(ctx: Ctx, _: Nothing) -> Result<Vec<ServerView>, ApiError> {
 
 #[derive(Deserialize, TS)]
 struct Peek {
-    /// Link mời hoặc địa chỉ gõ tay.
+    /// Invite link or a typed address.
     text: String,
 }
 
-/// Địa chỉ này là server nào, trước khi gõ mật khẩu vào.
+/// Which server this address is, before typing a password into it.
 #[derive(Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 struct Peeked {
     address: String,
-    /// Vân tay để ghim, dạng hex. `null` khi chứng chỉ được hệ điều hành tin.
+    /// Fingerprint to pin, as hex. `null` when the operating system trusts the certificate.
     pin: Option<String>,
-    /// Vân tay vừa thấy mà không link mời nào xác nhận: người dùng phải tự so.
+    /// A fingerprint just seen that no invite link confirms: the user must compare.
     unconfirmed: bool,
-    /// Tên server này đã được thêm từ trước.
+    /// This server name was added before.
     known: Option<String>,
-    /// Có khi nơi này tự xưng là một server đã biết mà không có gì chứng minh.
+    /// Set when this place claims to be a known server without any proof.
     moved: Option<MovedServer>,
 }
 
-/// Đăng nhập là những workspace đang nối với server cũ chuyển sang nói chuyện với địa chỉ này.
+/// Signing in moves workspaces connected to the old server to this address.
 #[derive(Serialize, TS)]
 struct MovedServer {
-    /// Địa chỉ đang nhớ của server đó.
+    /// The remembered address of that server.
     from: String,
     workspaces: Vec<String>,
 }
@@ -148,8 +148,8 @@ async fn peek(ctx: Ctx, params: Peek) -> Result<Peeked, ApiError> {
     let ask = |server: Server| Remote::new(client.clone(), server, None);
     let mut unconfirmed = false;
     let hello = match ask(server.clone()).hello().await {
-        // Chứng chỉ tự ký mà địa chỉ không kèm vân tay: hỏi với một vân tay sai để biết vân tay thật,
-        // không byte nào được gửi đi.
+        // A self-signed certificate and an address without a fingerprint: ask with a wrong
+        // fingerprint to learn the real one; no byte is sent.
         Err(RemoteError::Offline(reason)) if server.pin.is_none() => {
             let probe = Server {
                 pin: Some([0; 32]),
@@ -184,8 +184,8 @@ async fn peek(ctx: Ctx, params: Peek) -> Result<Peeked, ApiError> {
     })
 }
 
-/// Mã server là thứ ai hỏi cũng được trả lời, nên không chứng minh gì. Cùng vân tay, hoặc cùng địa
-/// chỉ với chứng chỉ mà hệ điều hành tin, thì mới chắc là nơi cũ.
+/// Anyone who asks gets the server ID, so it proves nothing. Only the same fingerprint, or the same
+/// address with a system-trusted certificate, makes it surely the old place.
 fn is_same_place(old: &RemoteRow, address: &str, pin: Option<[u8; 32]>) -> bool {
     match (&old.pin, pin) {
         (Some(old), Some(new)) => *old == new,
@@ -200,7 +200,7 @@ struct SignIn {
     pin: Option<String>,
     login: String,
     password: String,
-    /// Giữ đăng nhập trên máy này.
+    /// Keeps the sign-in on this machine.
     stay: bool,
 }
 
@@ -224,7 +224,7 @@ async fn sign_in(ctx: Ctx, params: SignIn) -> Result<ServerView, ApiError> {
         code: None,
     };
     let signed = remote.login(&login).await.map_err(|error| match error {
-        // Câu của server là tiếng Việt, còn lời lỗi của app là tiếng Anh.
+        // Said in the app's own words, since the server speaks of a key.
         RemoteError::NoKey(_) => failure(RemoteError::NoKey("wrong username or password".into())),
         error => failure(error),
     })?;
@@ -239,7 +239,7 @@ async fn sign_in(ctx: Ctx, params: SignIn) -> Result<ServerView, ApiError> {
         name: server.address.host_str().unwrap_or_default().to_owned(),
     };
     let old = ctx.db().remotes()?.into_iter().find(|old| old.id == row.id);
-    // Server đổi địa chỉ hay chứng chỉ thì khóa cũ không được tự đi tới chỗ mới.
+    // When a server changes address or certificate the old key must not travel there on its own.
     if old.is_some_and(|old| old.address != row.address || old.pin != row.pin) {
         for session in ctx.db().sessions(CLIENT)? {
             if session.remote == row.id {
@@ -275,7 +275,7 @@ struct ServerId {
 }
 
 async fn sign_out(ctx: Ctx, params: ServerId) -> Result<(), ApiError> {
-    // Mất mạng thì vẫn đăng xuất được ở máy này.
+    // Without network you can still sign out on this machine.
     if let Ok((remote, _)) = connect(&ctx.app, &params.server) {
         let _ = remote.logout().await;
     }
@@ -308,12 +308,12 @@ async fn forget(ctx: Ctx, params: ServerId) -> Result<(), ApiError> {
     Ok(())
 }
 
-/// Một workspace trên server.
+/// A workspace on the server.
 #[derive(Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 struct RemoteSpace {
     id: String,
-    /// `null` khi chỉ được xem vài phần tử trong đó.
+    /// `null` when only some items in it can be seen.
     name: Option<String>,
     #[ts(type = "number")]
     items: i64,

@@ -1,4 +1,4 @@
-//! Chạy một lượt của monitor, từ lúc giữ khóa tới lúc ghi kết quả.
+//! Runs one monitor run, from taking the lock to recording the result.
 
 use std::sync::Arc;
 
@@ -31,26 +31,26 @@ use crate::{
 pub(crate) struct Order {
     pub trigger: RunTrigger,
     pub slot: Option<i64>,
-    /// Không có người ngồi đó để trả lời câu hỏi.
+    /// Nobody is there to answer questions.
     pub alone: bool,
     pub timeout_ms: Option<u32>,
-    /// Đứng đầu ghi chú của lượt, chẳng hạn nhánh và commit của lần gọi từ CI.
+    /// Starts the run's note, for example the branch and commit of a CI call.
     pub note: String,
 }
 
 pub(crate) enum Begun {
-    /// Đã bắt đầu. `done` xong khi kết quả đã ghi.
+    /// Started. `done` completes when the result is recorded.
     Running {
         entry: Box<RunEntry>,
         done: JoinHandle<Result<MonitorPoint, ApiError>>,
     },
-    /// Không chạy được, và lượt đó đã được ghi lại.
+    /// Could not run, and that was recorded.
     Blocked(Box<MonitorPoint>),
-    /// Lượt trước của monitor này chưa xong.
+    /// The monitor's previous run has not finished.
     Busy,
 }
 
-/// Bắt đầu một lượt trong workspace của `ctx`.
+/// Starts a run in the workspace of `ctx`.
 pub(crate) async fn begin(ctx: &Ctx, monitor: &str, order: Order) -> Result<Begun, ApiError> {
     let space = &ctx.space()?.id;
     match locks::of_monitor(&ctx.app, space, monitor)? {
@@ -59,7 +59,7 @@ pub(crate) async fn begin(ctx: &Ctx, monitor: &str, order: Order) -> Result<Begu
     }
 }
 
-/// Như [`begin`] khi nơi gọi đã giữ khóa của monitor.
+/// Like [`begin`] when the caller already holds the monitor lock.
 pub(super) async fn begin_held(
     ctx: &Ctx,
     monitor: &str,
@@ -98,7 +98,7 @@ pub(super) async fn begin_held(
     }
     let config = config_of(&ctx, &doc, order.timeout_ms).await?;
     if order.alone {
-        // Gửi nửa chừng rồi mới hỏng thì có thể đã tạo ra dữ liệu dở dang ở server.
+        // Failing after sending half may have left partial data on the server.
         let found = check::problems(&ctx, monitor, &doc).await?;
         let why: Vec<&str> = found
             .iter()
@@ -132,7 +132,7 @@ pub(super) async fn begin_held(
     })
 }
 
-/// Giữ được khóa mà còn lần chạy "đang chạy" thì tiến trình chạy nó đã chết.
+/// Holding the lock while a run is still "running" means its process died.
 pub(super) fn close_dead(app: &App, space: &str, monitor: &str) -> Result<(), ApiError> {
     for run in app.db().interrupt_monitor_runs(space, monitor)? {
         let Some(detail) = app.db().run(space, run)? else {
@@ -158,7 +158,8 @@ pub(super) struct MonitorId {
 }
 
 impl App {
-    /// Chạy một monitor của workspace đang mở và đợi kết quả, cho dòng lệnh. Không hỏi gì.
+    /// Runs a monitor of the open workspace and waits for the result, for the command line. Asks
+    /// nothing.
     pub async fn run_monitor(
         &self,
         workspace: &str,
@@ -189,7 +190,7 @@ impl App {
     }
 }
 
-/// Chạy ngay theo yêu cầu của người dùng. Trả về khi đã bắt đầu; kết quả tới qua sự kiện.
+/// Runs now on user request. Returns once started; the result arrives by event.
 pub(super) async fn run_now(ctx: Ctx, params: MonitorId) -> Result<RunEntry, ApiError> {
     let order = Order {
         trigger: RunTrigger::Manual,

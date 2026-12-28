@@ -1,4 +1,4 @@
-//! Mục Vấn đề: soát cả thư mục workspace và áp những cách sửa app tự làm được.
+//! The Problems section: checks the whole workspace directory and applies fixes the app can make.
 
 use s1post_store::{Finding, Fix, StoreError, apply_fix, lint};
 use serde::Deserialize;
@@ -35,7 +35,8 @@ struct FixProblem {
 async fn fix(ctx: Ctx, params: FixProblem) -> Result<(), ApiError> {
     let root = ctx.space()?.root.clone();
     ctx.files(move |files| {
-        // Chỉ áp cách sửa mà lần soát ngay lúc này cũng đề nghị, nên đường dẫn lạ không ghi được.
+        // Only applies a fix the check right now also proposes, so a foreign path cannot be
+        // written.
         let still_there = lint(&root, None)
             .iter()
             .any(|found| found.path == params.path && found.fix.as_ref() == Some(&params.fix));
