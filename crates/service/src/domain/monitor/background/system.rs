@@ -14,7 +14,7 @@ pub(super) struct System {
 }
 
 impl System {
-    /// In tests, record commands in `commands.txt` instead of running them.
+    /// In tests, record commands in `lenh.txt` instead of running them.
     pub(super) fn run(&self, program: &str, args: &[&str]) -> Result<(), String> {
         if self.record {
             return self
@@ -40,7 +40,7 @@ impl System {
         let mut file = fs::File::options()
             .create(true)
             .append(true)
-            .open(self.home.join("commands.txt"))?;
+            .open(self.home.join("lenh.txt"))?;
         writeln!(file, "{line}")
     }
 }
