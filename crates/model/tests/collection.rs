@@ -549,7 +549,7 @@ fn half_an_emoji_does_not_block_the_whole_file() {
 }
 
 #[test]
-fn json_errors_say_where_in_vietnamese() {
+fn json_errors_say_where_they_are() {
     let error = Collection::parse(b"{\n \"item\": [,]}").unwrap_err();
     assert_eq!(
         error.to_string(),
