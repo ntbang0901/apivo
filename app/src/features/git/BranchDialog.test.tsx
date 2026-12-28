@@ -26,7 +26,7 @@ it('gõ đúng tên nhánh rồi Enter thì sang đúng nhánh đó', async () =
     problem: { step: 'push', title: 'Chưa đẩy lên được', message: 'chuyện khác', trouble: null },
   });
   render(<DialogHost />);
-  chooseBranch();
+  void chooseBranch();
   await screen.findByText('domain');
   // Lỗi của việc khác không phải chuyện của hộp này.
   expect(screen.queryByText('chuyện khác')).toBeNull();
@@ -47,7 +47,7 @@ it('asks before deleting an unmerged branch, offers the remote one too, and can 
       <ToastHost />
     </>,
   );
-  chooseBranch();
+  void chooseBranch();
   await userEvent.click(await screen.findByRole('button', { name: 'Xóa nhánh fix' }));
   const dialog = await screen.findByRole('dialog', { name: 'Xóa nhánh fix?' });
   expect(dialog).toHaveTextContent('chưa gộp vào đâu cả');
@@ -72,7 +72,7 @@ function openWith(answers: Parameters<typeof fakeEngine>[0]) {
       <ToastHost />
     </>,
   );
-  chooseBranch();
+  void chooseBranch();
   return engine;
 }
 
@@ -110,4 +110,18 @@ it('says a failure once, next to the list, until something else is typed', async
   expect(await screen.findAllByText('Đang có file chưa commit')).toHaveLength(1);
   await userEvent.type(screen.getByRole('searchbox'), 'x');
   expect(screen.queryByText('Đang có file chưa commit')).toBeNull();
+});
+
+it('opens with its branches already listed, so it does not grow under the pointer', async () => {
+  const engine = fakeEngine({
+    'git.branches': () => [{ name: 'main', current: true, remote: false }],
+  });
+  fillWorld([]);
+  render(<DialogHost />);
+  // Two presses in a row are one dialog.
+  void chooseBranch();
+  void chooseBranch();
+  await screen.findByRole('dialog', { name: 'Chuyển hoặc tạo nhánh' });
+  expect(screen.getByText('main')).toBeInTheDocument();
+  expect(engine.paramsOf('git.branches')).toHaveLength(1);
 });

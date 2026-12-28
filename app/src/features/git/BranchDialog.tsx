@@ -16,9 +16,23 @@ import styles from './git.module.css';
 import { StepLine } from './StepLine';
 import { useGit } from './state';
 
-export function chooseBranch(): void {
-  void openDialog((close) => <BranchDialog close={() => close()} />);
+/** A slower answer than this is waited for inside the dialog. */
+const PATIENCE = 200;
+
+/** Opens with the list already there, or the dialog would jump to its full height right after. */
+export async function chooseBranch(): Promise<void> {
+  if (isOpening) return;
+  isOpening = true;
+  const first = call('git.branches');
+  const known = await Promise.race([
+    first.catch(() => null),
+    new Promise<null>((done) => setTimeout(() => done(null), PATIENCE)),
+  ]);
+  isOpening = false;
+  void openDialog((close) => <BranchDialog first={first} known={known} close={() => close()} />);
 }
+
+let isOpening = false;
 
 async function switchTo(name: string, create: boolean): Promise<boolean> {
   const done = await during('switch', t('Chưa chuyển được nhánh'), () =>
@@ -46,7 +60,15 @@ const isAdrift = () => {
   return !now || now === document.body || now.matches('[data-dialog]');
 };
 
-function BranchDialog({ close }: { close: () => void }) {
+interface Props {
+  /** The first reading of the list, already on its way. */
+  first: Promise<BranchView[]>;
+  /** What it answered, unless it takes long. */
+  known: BranchView[] | null;
+  close: () => void;
+}
+
+function BranchDialog({ first, known, close }: Props) {
   const [query, setQuery] = useState('');
   const [at, setAt] = useState(0);
   const problem = useGit(({ problem }) =>
@@ -55,10 +77,14 @@ function BranchDialog({ close }: { close: () => void }) {
   const [read, setRead] = useState(0);
   // Undo in the notice brings a branch back while this list is open.
   const reads = useGit((state) => state.reads);
-  const branches = useRefreshed(`${read} ${reads}`, () => call('git.branches'));
+  const opening = useRef(`${read} ${reads}`);
+  const key = `${read} ${reads}`;
+  const branches = useRefreshed(key, () =>
+    key === opening.current ? first : call('git.branches'),
+  );
   const list = useRef<HTMLUListElement>(null);
   const [leaving, setLeaving] = useState<{ name: string; index: number } | null>(null);
-  const all = branches.value ?? NONE;
+  const all = branches.value ?? known ?? NONE;
   const name = query.trim();
   // Gõ "main" rồi Enter phải vào đúng "main", dù "domain" đứng trước trong danh sách.
   const shown = name
@@ -99,7 +125,7 @@ function BranchDialog({ close }: { close: () => void }) {
       : canCreate && (await switchTo(name, true));
     if (done) close();
   };
-  const key = (event: KeyboardEvent) => {
+  const press = (event: KeyboardEvent) => {
     if (event.nativeEvent.isComposing) return;
     const by = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0;
     if (by) {
@@ -120,7 +146,7 @@ function BranchDialog({ close }: { close: () => void }) {
           setQuery(next);
           setAt(0);
         }}
-        onKeyDown={key}
+        onKeyDown={press}
         autoFocus
       />
       <ul ref={list} className={styles.branches}>
