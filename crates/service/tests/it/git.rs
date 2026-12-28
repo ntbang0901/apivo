@@ -829,3 +829,25 @@ async fn undo_follows_the_same_branch_again_even_when_its_name_differs() {
     let follows = kit.git(&["rev-parse", "--abbrev-ref", "sua-gia@{upstream}"]);
     assert_eq!(follows.trim(), "origin/main");
 }
+
+/// Git refuses to delete a branch in the middle of a rebase, which only shows once the remote one is gone.
+#[tokio::test]
+async fn a_branch_that_cannot_be_deleted_here_stays_on_the_remote() {
+    let kit = Kit::new().await;
+    let remote = pushed_branch(&kit).await;
+    let head = kit.git(&["rev-parse", "sua-gia"]);
+    kit.git(&["switch", "-q", "sua-gia"]);
+    kit.git(&[
+        "-c",
+        "sequence.editor=echo break >",
+        "rebase",
+        "-q",
+        "-i",
+        "main",
+    ]);
+    let params = json!({ "name": "sua-gia", "remote": true, "job": "j" });
+    kit.bench.fails("git.deleteBranch", params).await;
+    assert_eq!(kit.git(&["rev-parse", "sua-gia"]), head);
+    assert_eq!(git(&remote, &kit.config, &["rev-parse", "sua-gia"]), head);
+    assert_eq!(kit.git(&["rev-parse", "origin/sua-gia"]), head);
+}

@@ -113,7 +113,23 @@ async fn delete(ctx: Ctx, params: DeleteBranch) -> Result<DeletedBranch, ApiErro
             })?;
             remote_head = Some(tracked.head.clone());
         }
-        repo.git.delete_branch(&params.name)?;
+        if let Err(refused) = repo.git.delete_branch(&params.name) {
+            // A rebase or bisect in progress holds the branch, which git only says now.
+            if let (Some(commit), Some(tracked)) = (&remote_head, &tracked) {
+                online(ctx, &params.job, |limit| {
+                    repo.git
+                        .push_back(&tracked.remote, &tracked.branch, commit, limit)
+                })
+                .map_err(|error| {
+                    ApiError::refused(format!(
+                        "{} is gone from the remote, while the local branch stays: {refused}. \
+                         Pushing it back failed: {error}",
+                        tracked.name()
+                    ))
+                })?;
+            }
+            return Err(refused.into());
+        }
         Ok(DeletedBranch {
             head,
             upstream: tracked.as_ref().map(Tracked::name).or(branch.upstream),
