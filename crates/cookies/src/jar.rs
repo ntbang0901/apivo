@@ -12,13 +12,13 @@ use crate::parse::SetCookie;
 use crate::writer::Writer;
 use crate::{date, domain, file, parse};
 
-/// Kho cookie dùng chung giữa nhiều luồng.
+/// A cookie jar shared between threads.
 ///
-/// Các hàm `*_at` nhận thời điểm hiện tại (giây từ 1970) thay vì đọc đồng hồ.
+/// The `*_at` functions take the current time (seconds since 1970) instead of reading the clock.
 #[derive(Default)]
 pub struct Jar {
-    /// Xếp theo lúc tạo. Ghi đè giữ nguyên chỗ cũ, nên không cần so `created` khi hai cookie
-    /// được tạo trong cùng một giây.
+    /// Ordered by creation. Overwriting keeps the old place, so `created` need not be compared when two
+    /// cookies are created within the same second.
     pub(crate) entries: Mutex<Vec<Entry>>,
 }
 
@@ -27,7 +27,7 @@ impl Jar {
         Self::default()
     }
 
-    /// Đọc JSON do `tough-cookie` xuất ra (`newman --export-cookie-jar`).
+    /// Reads the JSON that `tough-cookie` exports (`--export-cookie-jar` of command line runners).
     pub fn from_json(text: &str) -> Result<Self, CookieError> {
         Ok(Self {
             entries: Mutex::new(file::read(text, clock())?),
@@ -40,7 +40,7 @@ impl Jar {
         file::write(entries.iter().filter(|e| !e.expired(now)))
     }
 
-    /// Cookie sẽ được gửi tới URL này, theo thứ tự của RFC 6265 mục 5.4.
+    /// The cookies that will be sent to this URL, in the order of RFC 6265 section 5.4.
     pub fn matching(&self, url: &WireUrl) -> Vec<Cookie> {
         self.receivable(url, clock())
     }
@@ -61,14 +61,14 @@ impl Jar {
         found
     }
 
-    /// Giá trị header `Cookie` cho URL này.
+    /// The value of the `Cookie` header for this URL.
     pub fn header_for_at(&self, url: &WireUrl, now: i64) -> Option<String> {
         header(self.matching_at(url, now))
     }
 
-    /// Ghi một cookie theo cú pháp của header `Set-Cookie`.
+    /// Stores one cookie in the syntax of the `Set-Cookie` header.
     ///
-    /// Cookie đã hết hạn là lệnh xóa: cookie cũ bị bỏ, và cookie trả về không nằm trong kho.
+    /// An expired cookie is a delete order: the old one is removed, and the returned one is not in the jar.
     pub fn set(&self, url: &WireUrl, set_cookie: &str) -> Result<Cookie, CookieError> {
         let now = clock();
         self.put_one(url, parse::parse(set_cookie, now)?, now)
@@ -79,9 +79,9 @@ impl Jar {
         self.put_one(url, parse::parse(set_cookie, now)?, now)
     }
 
-    /// Ghi một cookie đã tách sẵn từng phần: dấu `;` hay `=` trong giá trị không thành thuộc tính.
+    /// Stores a cookie already split into parts: `;` or `=` in the value do not become attributes.
     ///
-    /// `domain` và `path` rỗng thì lấy theo URL. `max_age` thắng `expires`; `created` bị bỏ qua.
+    /// Empty `domain` and `path` are taken from the URL. `max_age` wins over `expires`; `created` is ignored.
     pub fn put(&self, url: &WireUrl, cookie: Cookie) -> Result<Cookie, CookieError> {
         let now = clock();
         let domain = cookie.domain.strip_prefix('.').unwrap_or(&cookie.domain);
@@ -110,10 +110,9 @@ impl Jar {
         Ok(writer.put(entry))
     }
 
-    /// Xóa cookie trùng tên mà URL này nhận được. Trả về có xóa được gì không.
+    /// Removes cookies with this name that this URL receives. Returns whether anything was removed.
     ///
-    /// Giống Postman: cookie `Secure` hoặc cookie ở path sâu hơn không bị xóa bởi một URL không
-    /// nhận được chúng.
+    /// A `Secure` cookie or one with a deeper path is not removed by a URL that would not receive it.
     pub fn remove(&self, url: &WireUrl, name: &str) -> bool {
         let (target, now) = (Target::new(url), clock());
         let mut entries = self.lock();
@@ -123,7 +122,7 @@ impl Jar {
         entries.len() < before
     }
 
-    /// Xóa cookie của một URL, hoặc tất cả khi không truyền URL.
+    /// Removes the cookies of one URL, or all of them when no URL is given.
     pub fn clear(&self, url: Option<&WireUrl>) {
         let mut entries = self.lock();
         match url.map(Target::new) {
@@ -132,7 +131,7 @@ impl Jar {
         }
     }
 
-    /// Mọi cookie còn hạn.
+    /// Every unexpired cookie.
     pub fn all(&self) -> Vec<Cookie> {
         self.alive(clock())
     }
@@ -149,8 +148,8 @@ impl Jar {
             .collect()
     }
 
-    /// Không có thao tác nào để danh sách dở dang giữa chừng, nên một luồng khác từng panic
-    /// không làm kho hỏng.
+    /// No operation leaves the list half done, so another thread that panicked earlier did not corrupt
+    /// the jar.
     pub(crate) fn lock(&self) -> MutexGuard<'_, Vec<Entry>> {
         self.entries.lock().unwrap_or_else(PoisonError::into_inner)
     }
@@ -166,7 +165,7 @@ impl CookieStore for Jar {
         let mut entries = self.lock();
         let mut writer = Writer::new(&mut entries, now);
         let mut refused = Vec::new();
-        // Một cookie hỏng không được làm mất các cookie còn lại.
+        // One broken cookie must not lose the rest.
         for text in set_cookie {
             match parse::parse(text, now).and_then(|parsed| accept(url, parsed, now)) {
                 Ok(entry) => {
@@ -182,7 +181,7 @@ impl CookieStore for Jar {
     }
 }
 
-/// Giá trị cookie là bí mật, nên chỉ in số lượng.
+/// Cookie values are secrets, so only the count is printed.
 impl fmt::Debug for Jar {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("Jar")
@@ -237,7 +236,7 @@ fn millis(seconds: i64) -> i64 {
     seconds.saturating_mul(1000)
 }
 
-/// Mili giây từ 1970.
+/// Milliseconds since 1970.
 pub(crate) fn clock() -> i64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)

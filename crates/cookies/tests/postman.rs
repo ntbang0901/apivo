@@ -1,4 +1,4 @@
-//! Header `Cookie` phải giống hệt `postman-runtime` 7.57.0. Kết quả mong đợi lấy bằng cách chạy nó.
+//! The `Cookie` header must be identical to `postman-runtime` 7.57.0. Expected results come from running it.
 
 mod common;
 

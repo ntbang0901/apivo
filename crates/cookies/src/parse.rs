@@ -1,37 +1,37 @@
 use crate::cookie::CookieError;
 use crate::date;
 
-/// Nội dung một header `Set-Cookie`, chưa xét tới URL đã gửi nó.
+/// The content of one `Set-Cookie` header, before looking at the URL that sent it.
 pub(crate) struct SetCookie {
     pub name: String,
     pub value: String,
-    /// Không có dấu chấm ở đầu, chưa chuẩn hóa.
+    /// Without the leading dot, not yet normalized.
     pub domain: Option<String>,
-    /// `None` khi không ghi hoặc không bắt đầu bằng `/`.
+    /// `None` when absent or not starting with `/`.
     pub path: Option<String>,
     pub expires_ms: Option<i64>,
     pub max_age: Option<i64>,
     pub secure: bool,
     pub http_only: bool,
     pub same_site: Option<String>,
-    /// Có `domain` cũng chỉ gửi cho đúng host đó. Chỉ có ở cookie chép lại từ kho.
+    /// Sent only to that exact host even with a `domain`. Only set on cookies copied from a jar.
     pub host_only: bool,
 }
 
 impl SetCookie {
     pub(crate) fn check(self) -> Result<Self, CookieError> {
         if self.name.is_empty() && self.value.is_empty() {
-            return Err(CookieError::Syntax("không có tên và giá trị".into()));
+            return Err(CookieError::Syntax("there is no name and value".into()));
         }
         if has_control(&self.name) || has_control(&self.value) {
-            return Err(CookieError::Syntax("có ký tự điều khiển".into()));
+            return Err(CookieError::Syntax("it has control characters".into()));
         }
         Ok(self)
     }
 }
 
-/// RFC 6265 mục 5.2. Thuộc tính sai thì bỏ qua thuộc tính đó, không bỏ cả cookie; thuộc tính
-/// lặp lại thì cái sau thắng.
+/// RFC 6265 section 5.2. A wrong attribute is ignored without dropping the cookie; with a repeated
+/// attribute the later one wins.
 pub(crate) fn parse(text: &str, now_ms: i64) -> Result<SetCookie, CookieError> {
     let (name, value) = name_and_value(text);
     let mut cookie = SetCookie {
@@ -82,12 +82,12 @@ pub(crate) fn name_and_value(text: &str) -> (&str, &str) {
     (trim(name), trim(value))
 }
 
-/// Chỉ bỏ dấu cách và tab: `str::trim` sẽ nuốt luôn ký tự xuống dòng mà ta cần báo lỗi.
+/// Trims only spaces and tabs: `str::trim` would also swallow the line breaks that have to be reported.
 fn trim(text: &str) -> &str {
     text.trim_matches([' ', '\t'])
 }
 
-/// Xuống dòng trong cookie sẽ chèn được header lạ vào request.
+/// A line break in a cookie would inject a stray header into the request.
 pub(crate) fn has_control(text: &str) -> bool {
     text.chars().any(|c| c.is_ascii_control())
 }
@@ -97,7 +97,7 @@ pub(crate) fn same_site(value: &str) -> Option<String> {
     matches!(value.as_str(), "strict" | "lax" | "none").then_some(value)
 }
 
-/// Chỉ nhận chữ số, có thể có dấu trừ ở đầu. Số quá lớn được giữ ở mức tối đa.
+/// Accepts digits only, with an optional leading minus. Numbers too large saturate.
 fn seconds(value: &str) -> Option<i64> {
     let (negative, digits) = match value.strip_prefix('-') {
         Some(rest) => (true, rest),

@@ -4,7 +4,7 @@ use std::net::IpAddr;
 use s1post_core::WireUrl;
 use url::Host;
 
-/// Dạng dùng để so sánh: chữ thường, punycode, IPv6 không có ngoặc vuông.
+/// The form used for comparing: lowercase, punycode, IPv6 without brackets.
 pub(crate) fn canonical(domain: &str) -> Option<String> {
     match Host::parse(domain).ok()? {
         Host::Domain(name) => Some(name),
@@ -17,7 +17,7 @@ pub(crate) fn is_ip(host: &str) -> bool {
     host.parse::<IpAddr>().is_ok()
 }
 
-/// RFC 6265 mục 5.1.3.
+/// RFC 6265 section 5.1.3.
 pub(crate) fn domain_match(host: &str, domain: &str) -> bool {
     if host == domain {
         return true;
@@ -27,8 +27,8 @@ pub(crate) fn domain_match(host: &str, domain: &str) -> bool {
         && !is_ip(host)
 }
 
-/// Tên miền mà nhiều chủ khác nhau cùng đăng ký bên dưới, như `co.uk` hay `github.io`.
-/// Tên một nhãn như `localhost` cũng tính.
+/// A domain under which many different owners register, such as `co.uk` or `github.io`.
+/// A single label such as `localhost` counts too.
 pub(crate) fn is_public_suffix(domain: &str) -> bool {
     if is_ip(domain) {
         return false;
@@ -36,13 +36,13 @@ pub(crate) fn is_public_suffix(domain: &str) -> bool {
     if psl::suffix_str(domain) == Some(domain) {
         return true;
     }
-    // Danh sách có luật như `*.kobe.jp`: riêng `kobe.jp` không bị luật đó bắt, nhưng cookie đặt
-    // cho nó vẫn đi tới mọi tên miền con thuộc các chủ khác nhau.
+    // The list has rules like `*.kobe.jp`: `kobe.jp` itself is not caught by the rule, but a cookie set for
+    // it would still reach every subdomain of different owners.
     let child = format!("x.{domain}");
     psl::suffix_str(&child) == Some(child.as_str())
 }
 
-/// RFC 6265 mục 5.1.4.
+/// RFC 6265 section 5.1.4.
 pub(crate) fn default_path(path: &str) -> &str {
     match path.rfind('/') {
         Some(at) if at > 0 && path.starts_with('/') => &path[..at],
@@ -50,14 +50,14 @@ pub(crate) fn default_path(path: &str) -> &str {
     }
 }
 
-/// RFC 6265 mục 5.1.4.
+/// RFC 6265 section 5.1.4.
 pub(crate) fn path_match(path: &str, cookie_path: &str) -> bool {
     path.strip_prefix(cookie_path)
         .is_some_and(|rest| rest.is_empty() || cookie_path.ends_with('/') || rest.starts_with('/'))
 }
 
-/// Path như nó nằm trong dòng đầu của request: dấu cách và chữ ngoài ASCII đã mã hóa phần trăm.
-/// Server hay ghi `Path` chưa mã hóa, nên phải đưa về cùng dạng rồi mới so.
+/// The path as it appears in the request line: spaces and non-ASCII percent-encoded.
+/// Servers often write an unencoded `Path`, so both have to be brought to the same form before comparing.
 pub(crate) fn encoded_path(path: &str) -> Cow<'_, str> {
     if path.bytes().all(|b| b.is_ascii_graphic()) {
         return path.into();
@@ -73,7 +73,7 @@ pub(crate) fn encoded_path(path: &str) -> Cow<'_, str> {
     out.into()
 }
 
-/// Nơi được nhận cookie `Secure`. Trình duyệt và Postman coi máy này là an toàn dù không có TLS.
+/// Where `Secure` cookies may go. Browsers treat this machine as secure even without TLS.
 pub(crate) fn is_secure(url: &WireUrl, host: &str) -> bool {
     url.is_tls()
         || host == "localhost"

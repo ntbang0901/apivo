@@ -1,4 +1,4 @@
-//! File mẫu do `@postman/tough-cookie` 4.1.3-postman.1 xuất ra.
+//! Sample file exported by `@postman/tough-cookie` 4.1.3-postman.1.
 
 mod common;
 
@@ -7,7 +7,7 @@ use s1post_cookies::{CookieError, Jar};
 use serde_json::{Value, json};
 
 const SAMPLE: &str = include_str!("fixtures/tough-cookie.json");
-/// Sau khi cookie `gone` trong file mẫu hết hạn.
+/// After cookie `gone` in the sample file has expired.
 const LATER: i64 = NOW;
 
 #[test]
@@ -46,7 +46,7 @@ fn writes_the_same_fields_tough_cookie_writes() {
         "allowSpecialUseDomain",
         "prefixSecurity",
     ] {
-        assert!(written.get(key).is_some(), "thiếu {key}");
+        assert!(written.get(key).is_some(), "{key} is missing");
     }
     let by_name = |doc: &Value, name: &str| {
         doc["cookies"]
@@ -101,7 +101,7 @@ fn unlimited_and_already_expired_ages_are_understood() {
         None
     );
     assert_eq!(one(r#""expires":"2020-01-01T00:00:00.000Z""#), None);
-    // Số lớn hơn i64 vẫn phải ghi lại được thành một ngày hợp lệ.
+    // Numbers larger than i64 must still be written as a valid date.
     assert_eq!(one(r#""maxAge":1e30"#), Some(Some(253_402_300_799)));
 }
 
@@ -125,10 +125,10 @@ fn wrong_files_are_refused_and_say_where() {
     }
     let error =
         Jar::from_json(r#"{"cookies":[{"key":"a","domain":"h.com"},{"key":"b"}]}"#).unwrap_err();
-    assert!(error.to_string().contains("cookie thứ 2"), "{error}");
+    assert!(error.to_string().contains("cookie 2"), "{error}");
 }
 
-/// Postman nhận `Domain=com` vào file nhưng không bao giờ gửi nó đi.
+/// `Domain=com` is accepted from a file but never sent.
 #[test]
 fn a_public_suffix_in_a_file_is_not_sent_to_every_site() {
     let jar = Jar::from_json(
@@ -163,7 +163,7 @@ fn the_last_copy_of_a_cookie_in_a_file_wins() {
     );
 }
 
-/// Script gọi `pm.cookies.jar().set(url, "a", 5)` thì Newman ghi `5` chứ không phải `"5"`.
+/// A script calling `pm.cookies.jar().set(url, "a", 5)` makes the reference write `5`, not `"5"`.
 #[test]
 fn a_value_that_is_not_text_does_not_block_the_file() {
     let jar = Jar::from_json(

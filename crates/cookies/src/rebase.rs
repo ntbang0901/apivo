@@ -1,13 +1,13 @@
-//! Ghép hai chương trình cùng ghi một kho: app giữ kho trong bộ nhớ, còn dòng lệnh đọc và ghi
-//! giữa chừng. Ghi đè cả kho là mất cookie của bên kia.
+//! Reconciles two programs writing one jar: the app holds it in memory while the command line reads and writes
+//! in between. Overwriting the whole jar would lose the other side's cookies.
 
 use crate::cookie::Entry;
 use crate::file::saved;
 use crate::jar::{Jar, clock};
 
 impl Jar {
-    /// Cái gì kho này đã đổi so với `base` (bản đọc hay ghi lần cuối) thì giữ, còn lại lấy theo
-    /// `theirs`, là bản đang nằm trong kho chung.
+    /// Keeps what this jar changed compared with `base` (last read or written); the rest is taken from
+    /// `theirs`, the current shared store.
     pub fn rebase(&self, base: &Jar, theirs: &Jar) {
         let now = clock();
         let base = base.lock().clone();
@@ -15,7 +15,7 @@ impl Jar {
         let mut mine = self.lock();
         mine.retain(|entry| !entry.expired(now));
         for entry in mine.iter() {
-            // So theo dạng ghi ra: `Max-Age` chỉ có trong bộ nhớ, đọc lại từ kho thì không còn.
+            // Compare the written form: `Max-Age` only exists in memory and is gone after reading back.
             let before = find(&base, entry);
             if before.is_some_and(|before| saved(before) == saved(entry)) {
                 continue;

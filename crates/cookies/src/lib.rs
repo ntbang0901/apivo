@@ -1,4 +1,4 @@
-//! Kho cookie theo RFC 6265, đọc và ghi được file của `tough-cookie` mà Newman dùng.
+//! A cookie jar following RFC 6265, reading and writing `tough-cookie` files.
 
 mod accept;
 mod cookie;

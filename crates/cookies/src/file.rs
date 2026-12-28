@@ -1,4 +1,4 @@
-//! JSON của `tough-cookie`.
+//! The `tough-cookie` JSON format.
 
 use std::collections::HashMap;
 use std::collections::hash_map::Entry::{Occupied, Vacant};
@@ -20,7 +20,7 @@ struct Saved {
     domain: Option<String>,
     path: Option<String>,
     expires: Option<String>,
-    /// Số giây, hoặc chữ `Infinity` và `-Infinity`.
+    /// A number of seconds, or the text `Infinity` or `-Infinity`.
     max_age: Option<Value>,
     secure: Option<bool>,
     http_only: Option<bool>,
@@ -32,16 +32,20 @@ struct Saved {
 pub(crate) fn read(text: &str, now_ms: i64) -> Result<Vec<Entry>, CookieError> {
     let text = text.strip_prefix('\u{feff}').unwrap_or(text);
     let mut doc: Value = serde_json::from_str(text).map_err(|e| {
-        CookieError::File(format!("JSON sai ở dòng {}, cột {}", e.line(), e.column()))
+        CookieError::File(format!(
+            "invalid JSON at line {}, column {}",
+            e.line(),
+            e.column()
+        ))
     })?;
     let Some(Value::Array(list)) = doc.get_mut("cookies").map(Value::take) else {
-        return Err(CookieError::File("không có danh sách \"cookies\"".into()));
+        return Err(CookieError::File("there is no \"cookies\" list".into()));
     };
     let mut entries: Vec<Entry> = Vec::with_capacity(list.len());
     let mut places = HashMap::with_capacity(list.len());
     for (at, item) in list.into_iter().enumerate() {
         let entry = entry(item, now_ms)
-            .map_err(|why| CookieError::File(format!("cookie thứ {}: {why}", at + 1)))?;
+            .map_err(|why| CookieError::File(format!("cookie {}: {why}", at + 1)))?;
         match places.entry(entry.slot()) {
             Occupied(place) => entries[*place.get()] = entry,
             Vacant(place) => {
@@ -55,16 +59,16 @@ pub(crate) fn read(text: &str, now_ms: i64) -> Result<Vec<Entry>, CookieError> {
 }
 
 fn entry(item: Value, now_ms: i64) -> Result<Entry, &'static str> {
-    // Lỗi của serde có kèm giá trị sai, có thể là nội dung cookie, nên không đưa ra ngoài.
-    let saved: Saved = serde_json::from_value(item).map_err(|_| "có trường sai kiểu dữ liệu")?;
+    // A serde error includes the wrong value, which may be cookie content, so it is not passed on.
+    let saved: Saved = serde_json::from_value(item).map_err(|_| "a field has the wrong type")?;
     let domain = saved.domain.unwrap_or_default().to_ascii_lowercase();
     let domain = domain.strip_prefix('.').unwrap_or(&domain);
     if domain.is_empty() {
-        return Err("thiếu domain");
+        return Err("the domain is missing");
     }
     let (name, value) = (saved.key.unwrap_or_default(), value_to_text(&saved.value));
     if parse::has_control(&name) || parse::has_control(&value) {
-        return Err("có ký tự điều khiển");
+        return Err("it has control characters");
     }
     let created_ms = match saved.creation.as_deref() {
         None | Some("Infinity") => now_ms,
@@ -74,11 +78,11 @@ fn entry(item: Value, now_ms: i64) -> Result<Entry, &'static str> {
         (Some(age), _) if !age.is_null() => match age.as_str() {
             Some("Infinity") => None,
             Some("-Infinity") => Some(0),
-            Some(_) => return Err("maxAge không phải số"),
-            // Ép sang i64 tự giữ ở mức tối đa khi số quá lớn.
+            Some(_) => return Err("maxAge is not a number"),
+            // Casting to i64 saturates when the number is too large.
             None => Some(date::after(
                 created_ms,
-                age.as_f64().ok_or("maxAge không phải số")? as i64,
+                age.as_f64().ok_or("maxAge is not a number")? as i64,
             )),
         },
         (_, None | Some("Infinity")) => None,
@@ -89,7 +93,7 @@ fn entry(item: Value, now_ms: i64) -> Result<Entry, &'static str> {
             name,
             value,
             domain: domain.into(),
-            // Postman ghi cả `Domain=com` vào file; gửi cho tên miền con là gửi tới mọi trang `.com`.
+            // Files may carry `Domain=com`; sending it to subdomains would send it to every `.com` site.
             host_only: saved.host_only.unwrap_or(false) || domain::is_public_suffix(domain),
             path: match saved.path {
                 Some(path) if path.starts_with('/') => path,
@@ -109,8 +113,8 @@ fn entry(item: Value, now_ms: i64) -> Result<Entry, &'static str> {
 
 pub(crate) fn write<'a>(entries: impl Iterator<Item = &'a Entry>) -> Value {
     let cookies: Vec<Value> = entries.map(saved).collect();
-    // Các tùy chọn này được tough-cookie áp cho jar khi nhập lại: phải để `enableLooseMode` thì
-    // jar đó mới tiếp tục nhận cookie không có dấu `=`.
+    // tough-cookie applies these options to the jar on import: `enableLooseMode` is needed for that jar to
+    // keep accepting cookies without `=`.
     json!({
         "version": "tough-cookie@4.1.3",
         "storeType": "MemoryCookieStore",
@@ -122,7 +126,7 @@ pub(crate) fn write<'a>(entries: impl Iterator<Item = &'a Entry>) -> Value {
     })
 }
 
-/// tough-cookie bỏ hẳn trường nào đang ở giá trị mặc định; ở đây cũng vậy.
+/// tough-cookie omits any field that has its default value; so does this.
 pub(crate) fn saved(entry: &Entry) -> Value {
     let cookie = entry.cookie();
     let mut out = Map::new();
@@ -154,7 +158,7 @@ pub(crate) fn saved(entry: &Entry) -> Value {
 }
 
 fn millis(text: &str) -> Result<i64, &'static str> {
-    const UNREADABLE: &str = "có ngày không đọc được";
+    const UNREADABLE: &str = "it has a date that cannot be read";
     let at = OffsetDateTime::parse(text, &Rfc3339).map_err(|_| UNREADABLE)?;
     i64::try_from(at.unix_timestamp_nanos().div_euclid(1_000_000)).map_err(|_| UNREADABLE)
 }

@@ -1,32 +1,32 @@
 use serde::{Deserialize, Serialize};
 
-/// Thời điểm tính bằng giây từ 1970.
+/// Time in seconds since 1970.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Cookie {
-    /// Rỗng khi server gửi `Set-Cookie: abc` không có dấu `=`; khi đó chỉ `value` được gửi lại.
+    /// Empty when the server sends `Set-Cookie: abc` without `=`; then only `value` is sent back.
     pub name: String,
     pub value: String,
-    /// Không có dấu chấm ở đầu.
+    /// Without a leading dot.
     pub domain: String,
-    /// Chỉ gửi cho đúng domain, không gửi cho tên miền con.
+    /// Sent only to the exact domain, not to subdomains.
     pub host_only: bool,
     pub path: String,
-    /// `None` là cookie của phiên.
+    /// `None` is a session cookie.
     pub expires: Option<i64>,
-    /// `Max-Age` như lúc đặt. Hạn thật nằm ở `expires`.
+    /// `Max-Age` as it was set. The real expiry is in `expires`.
     pub max_age: Option<i64>,
     pub secure: bool,
     pub http_only: bool,
-    /// `strict`, `lax` hoặc `none`. Giá trị lạ thành `None`.
+    /// `strict`, `lax` or `none`. Unknown values become `None`.
     pub same_site: Option<String>,
     pub created: i64,
 }
 
-/// Tên, domain và path. Trùng cả ba thì là một cookie: cái đặt sau ghi đè cái trước.
+/// Name, domain and path. When all three match it is one cookie: the later one overwrites the earlier.
 pub(crate) type Slot = (String, String, String);
 
-/// Cookie nằm trong kho. Các mốc ở đây tính bằng mili giây: làm tròn thì cookie có tuổi ngắn mất
-/// sớm tới một giây, và file ghi lại không giống file đã đọc.
+/// A cookie in the jar. The times here are in milliseconds: rounding would make short-lived cookies expire
+/// up to a second early, and the written file would differ from the one read.
 #[derive(Clone)]
 pub(crate) struct Entry {
     cookie: Cookie,
@@ -35,7 +35,7 @@ pub(crate) struct Entry {
 }
 
 impl Entry {
-    /// Mốc theo giây trong `cookie` được tính lại từ hai mốc mili giây.
+    /// The second-based times in `cookie` are recomputed from the two millisecond times.
     pub(crate) fn new(cookie: Cookie, created_ms: i64, expires_ms: Option<i64>) -> Self {
         let mut entry = Self {
             cookie,
@@ -76,19 +76,19 @@ impl Entry {
     }
 }
 
-/// Thông báo không bao giờ chứa giá trị cookie, vì lỗi có thể đi vào log.
+/// The message never contains the cookie value, because errors may end up in logs.
 #[derive(Debug, PartialEq, Eq, thiserror::Error)]
 pub enum CookieError {
-    #[error("cookie không đọc được: {0}")]
+    #[error("could not read the cookie: {0}")]
     Syntax(String),
-    #[error("cookie bị từ chối: {0}")]
+    #[error("the cookie was rejected: {0}")]
     Rejected(String),
-    #[error("file cookie không đúng dạng: {0}")]
+    #[error("the cookie file has the wrong format: {0}")]
     File(String),
 }
 
 impl CookieError {
-    /// Chỉ phần lý do, để ghép vào một câu khác.
+    /// Only the reason, to join into another sentence.
     pub(crate) fn into_reason(self) -> String {
         match self {
             Self::Syntax(reason) | Self::Rejected(reason) | Self::File(reason) => reason,

@@ -2,9 +2,9 @@ use s1post_core::WireUrl;
 
 pub const NOW: i64 = 1_800_000_000;
 
-/// Đọc `scheme://host/path`. Test chỉ dùng URL đơn giản, không có cổng hay query.
+/// Reads `scheme://host/path`. Tests only use simple URLs, without a port or query.
 pub fn url(text: &str) -> WireUrl {
-    let (scheme, rest) = text.split_once("://").expect("thiếu scheme");
+    let (scheme, rest) = text.split_once("://").expect("scheme is missing");
     let (host, path) = match rest.find('/') {
         Some(at) => (&rest[..at], &rest[at..]),
         None => (rest, "/"),

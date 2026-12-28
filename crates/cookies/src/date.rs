@@ -1,13 +1,13 @@
 use time::{Date, Month};
 
-/// Cuối năm 9999, tính bằng mili giây. Xa hơn thì không ghi được thành ngày bốn chữ số trong file.
+/// The end of year 9999 in milliseconds. Anything later cannot be written as a four-digit year in the file.
 const LAST: i64 = 253_402_300_799_000;
 
 const MONTHS: [&str; 12] = [
     "jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec",
 ];
 
-/// `now_ms` cộng thêm `seconds`, không tràn số. Tuổi bằng 0 hoặc âm nghĩa là đã hết hạn.
+/// `now_ms` plus `seconds`, without overflow. An age of zero or less means expired.
 pub(crate) fn after(now_ms: i64, seconds: i64) -> i64 {
     if seconds <= 0 {
         0
@@ -18,11 +18,11 @@ pub(crate) fn after(now_ms: i64, seconds: i64) -> i64 {
     }
 }
 
-/// RFC 6265 mục 5.1.1. Múi giờ trong chuỗi bị bỏ qua, luôn hiểu là UTC, đúng như RFC yêu cầu.
+/// RFC 6265 section 5.1.1. A time zone in the string is ignored and it is always read as UTC, as the RFC requires.
 pub(crate) fn parse(text: &str) -> Option<i64> {
     let (mut time, mut day, mut month, mut year) = (None, None, None, None);
     for token in text.split(is_delimiter).filter(|t| !t.is_empty()) {
-        // Thứ tự thử là một phần của thuật toán: "21 Jun 09" có ngày 21, năm 09.
+        // The order of attempts is part of the algorithm: "21 Jun 09" is day 21, year 09.
         if time.is_none() {
             time = time_of(token);
             if time.is_some() {
@@ -66,7 +66,7 @@ fn is_delimiter(c: char) -> bool {
     matches!(c, '\t' | ' '..='/' | ';'..='@' | '['..='`' | '{'..='~')
 }
 
-/// Số ở đầu chuỗi, có từ `min` đến `max` chữ số. Phần không phải số ở sau được bỏ qua.
+/// The number at the start of the string, with `min` to `max` digits. Non-digits after it are ignored.
 fn leading_number(token: &str, min: usize, max: usize) -> Option<u32> {
     let digits = token.bytes().take_while(u8::is_ascii_digit).count();
     if (min..=max).contains(&digits) {
@@ -109,7 +109,7 @@ mod tests {
         Some(at.format(layout).unwrap())
     }
 
-    /// Kết quả mong đợi lấy từ `parseDate` của `@postman/tough-cookie`.
+    /// Expected results taken from `parseDate` of `@postman/tough-cookie`.
     #[test]
     fn reads_every_layout_servers_still_send() {
         for (text, want) in [

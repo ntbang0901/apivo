@@ -97,7 +97,7 @@ fn cookie_expires_exactly_at_its_time() {
     assert!(jar.all_at(NOW + 10).is_empty());
 }
 
-/// Đồng hồ tính bằng giây tròn thì cookie này mất sớm tới một giây, tùy lúc chạy.
+/// With a whole-second clock this cookie would die up to a second early, depending on when it runs.
 #[test]
 fn short_lived_cookies_last_their_full_age() {
     let u = url("http://h.com/");
@@ -107,7 +107,7 @@ fn short_lived_cookies_last_their_full_age() {
             jar.set(&u, "a=1; Max-Age=1").unwrap();
             std::thread::sleep(Duration::from_millis(97));
             let kept = jar.matching(&u).len();
-            assert_eq!(kept, 1, "mất cookie trước khi hết hạn");
+            assert_eq!(kept, 1, "the cookie was lost before expiry");
             jar
         })
         .collect();
@@ -115,7 +115,7 @@ fn short_lived_cookies_last_their_full_age() {
     assert!(jars.iter().all(|jar| jar.matching(&u).is_empty()));
 }
 
-/// Cả danh sách được ghi trong một lần, nên phải cho cùng kết quả như ghi từng cái.
+/// The whole list is stored in one go, so it must give the same result as storing one by one.
 #[test]
 fn cookies_of_one_response_act_in_order() {
     let (jar, u) = (Jar::new(), url("http://h.com/"));
@@ -135,8 +135,8 @@ fn cookies_of_one_response_act_in_order() {
     assert_eq!(jar.header_for(&u).unwrap(), "c=1; b=2");
 }
 
-/// Quét cả kho cho từng cookie thì nhiều cookie làm đứng máy, và trong lúc đó giới hạn thời gian
-/// của request không chen vào được.
+/// Sweeping the jar for each cookie freezes the machine with many cookies, and the request time limit
+/// cannot interrupt during that time.
 #[test]
 fn a_flood_of_cookies_is_stored_quickly() {
     let time_for = |count: usize| {
@@ -148,9 +148,9 @@ fn a_flood_of_cookies_is_stored_quickly() {
         assert_eq!(again.all().len(), count);
         start.elapsed()
     };
-    // Quét cả kho thì gấp 64 lần. So hai cỡ với nhau để máy chậm hay đang bận không làm hỏng test.
+    // Sweeping the whole jar would be 64 times. Comparing two sizes keeps a slow or busy machine from failing the test.
     let (few, many) = (time_for(2_000), time_for(16_000));
-    assert!(many < few * 24, "{few:?} rồi {many:?}");
+    assert!(many < few * 24, "{few:?} then {many:?}");
 }
 
 #[test]
@@ -329,7 +329,7 @@ fn ip_hosts_never_match_as_subdomains() {
     jar.set_at(&url("http://[::1]/"), "a=1; Domain=[::1]", NOW)
         .unwrap();
     assert_eq!(header(&jar, "http://[::1]/").unwrap(), "a=1");
-    // File nhập vào có thể mang domain trông như phần đuôi của một địa chỉ IP.
+    // An imported file may carry a domain that looks like the tail of an IP address.
     let odd = r#"{"cookies":[{"key":"a","value":"1","domain":"2.3","path":"/","hostOnly":false}]}"#;
     assert_eq!(
         header(&Jar::from_json(odd).unwrap(), "http://10.1.2.3/"),
@@ -452,11 +452,11 @@ fn store_keeps_good_cookies_next_to_bad_ones() {
     );
     assert_eq!(CookieStore::header_for(&jar, &u).unwrap(), "a=1; c=3");
     let expected = [
-        ("b", "\"com\" là tên miền dùng chung của nhiều chủ"),
-        ("", "không có tên và giá trị"),
+        ("b", "\"com\" is a domain shared by many owners"),
+        ("", "there is no name and value"),
         (
             "",
-            "cookie không tên có giá trị bắt đầu bằng __Secure- hoặc __Host-",
+            "a cookie with no name has a value starting with __Secure- or __Host-",
         ),
     ];
     let refused: Vec<_> = refused.iter().map(|c| (&*c.name, &*c.reason)).collect();
@@ -483,7 +483,7 @@ fn many_threads_share_one_jar() {
     assert_eq!(jar.all().len(), 8 * 100 + 100);
 }
 
-/// Trình duyệt và Postman đều gửi lại cookie này, dù server ghi `Path` chưa mã hóa.
+/// Browsers send this cookie back too, although the server wrote an unencoded `Path`.
 #[test]
 fn path_written_without_encoding_still_matches() {
     let jar = Jar::new();

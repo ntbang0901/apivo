@@ -4,7 +4,7 @@ use crate::cookie::{Cookie, CookieError, Entry};
 use crate::domain;
 use crate::parse::SetCookie;
 
-/// RFC 6265 mục 5.3: cookie này có được phép đặt từ URL này không.
+/// RFC 6265 section 5.3: whether this cookie may be set from this URL.
 pub(crate) fn accept(url: &WireUrl, parsed: SetCookie, now_ms: i64) -> Result<Entry, CookieError> {
     let host = url.host.to_ascii_lowercase();
     let has_domain = parsed.domain.is_some() && !parsed.host_only;
@@ -12,18 +12,18 @@ pub(crate) fn accept(url: &WireUrl, parsed: SetCookie, now_ms: i64) -> Result<En
         None => (host, true),
         Some(text) => {
             let domain = domain::canonical(&text).ok_or_else(|| {
-                CookieError::Rejected(format!("Domain \"{text}\" không phải tên miền hợp lệ"))
+                CookieError::Rejected(format!("Domain \"{text}\" is not a valid domain name"))
             })?;
             if !domain::domain_match(&host, &domain) {
                 return Err(CookieError::Rejected(format!(
-                    "\"{host}\" không được đặt cookie cho \"{domain}\""
+                    "\"{host}\" may not set a cookie for \"{domain}\""
                 )));
             }
             let shared = domain::is_public_suffix(&domain);
-            // Postman nhận Domain=localhost từ app.localhost, nhưng chỉ gửi lại cho đúng localhost.
+            // Domain=localhost from app.localhost is accepted, but only sent back to exactly localhost.
             if shared && host != domain && domain != "localhost" {
                 return Err(CookieError::Rejected(format!(
-                    "\"{domain}\" là tên miền dùng chung của nhiều chủ"
+                    "\"{domain}\" is a domain shared by many owners"
                 )));
             }
             let host_only =
@@ -51,7 +51,7 @@ pub(crate) fn accept(url: &WireUrl, parsed: SetCookie, now_ms: i64) -> Result<En
     Ok(Entry::new(cookie, now_ms, parsed.expires_ms))
 }
 
-/// Tiền tố `__Secure-` và `__Host-` theo RFC 6265bis: tên cookie tự cam kết cách nó được đặt.
+/// The `__Secure-` and `__Host-` prefixes of RFC 6265bis: the cookie name itself commits to how it is set.
 fn check_prefix(
     url: &WireUrl,
     cookie: &Cookie,
@@ -64,20 +64,18 @@ fn check_prefix(
     };
     let refuse = |why: &str| Err(CookieError::Rejected(why.into()));
     if cookie.name.is_empty() {
-        // Gửi đi thì `Cookie: __Host-a` trông y như một cookie có tiền tố.
+        // Sent out, `Cookie: __Host-a` looks exactly like a prefixed cookie.
         if starts(&cookie.value, "__Secure-") || starts(&cookie.value, "__Host-") {
-            return refuse("cookie không tên có giá trị bắt đầu bằng __Secure- hoặc __Host-");
+            return refuse("a cookie with no name has a value starting with __Secure- or __Host-");
         }
         return Ok(());
     }
     let secure = cookie.secure && domain::is_secure(url, &url.host.to_ascii_lowercase());
     if starts(&cookie.name, "__Secure-") && !secure {
-        return refuse("tên bắt đầu bằng __Secure- thì phải có Secure và đi qua https");
+        return refuse("a name starting with __Secure- needs Secure and https");
     }
     if starts(&cookie.name, "__Host-") && !(secure && !has_domain && path == Some("/")) {
-        return refuse(
-            "tên bắt đầu bằng __Host- thì phải có Secure, Path=/, không có Domain và đi qua https",
-        );
+        return refuse("a name starting with __Host- needs Secure, Path=/, no Domain and https");
     }
     Ok(())
 }

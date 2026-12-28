@@ -2,8 +2,8 @@ use std::collections::HashMap;
 
 use crate::cookie::{Cookie, Entry, Slot};
 
-/// Một lượt ghi. Kho chỉ được quét khi bắt đầu và khi xong, nên một response có rất nhiều cookie
-/// không làm đứng luồng đang nhận nó.
+/// One round of writing. The jar is only swept at the start and at the end, so a response with very many
+/// cookies does not stall the thread receiving it.
 pub(crate) struct Writer<'a> {
     entries: &'a mut Vec<Entry>,
     places: HashMap<Slot, usize>,
@@ -21,8 +21,8 @@ impl<'a> Writer<'a> {
         }
     }
 
-    /// Trả về cookie như đã ghi. Cookie bị xóa vẫn nằm lại tới cuối lượt, để vị trí của các cookie
-    /// sau nó không đổi.
+    /// Returns the cookie as stored. A removed cookie stays until the end of the round, so the positions of the
+    /// cookies after it do not change.
     pub(crate) fn put(&mut self, mut entry: Entry) -> Cookie {
         let slot = entry.slot();
         let old = self.places.get(&slot).copied();
