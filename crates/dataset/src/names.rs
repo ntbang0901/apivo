@@ -1,4 +1,4 @@
-//! `{{tên dataset}}`, `{{tên nguồn}}` và `{{tên view}}` ra ID của chúng.
+//! `{{dataset name}}`, `{{source name}}` and `{{view name}}` resolve to their IDs.
 
 use std::collections::HashMap;
 
@@ -14,21 +14,21 @@ pub enum NameKind {
     View,
 }
 
-/// Một tên thay được. Tên trùng nhau trong cùng loại thì không có tên nào trong số đó thay được.
+/// A replaceable name. Names repeated within one kind are all left unreplaceable.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, TS)]
 #[ts(rename = "DatasetName")]
 pub struct Named {
-    /// Chữ viết giữa `{{ }}`.
+    /// The text written between `{{ }}`.
     pub name: String,
     pub id: String,
     pub kind: NameKind,
-    /// Tên và ID của dataset chứa nó.
+    /// Name and ID of the dataset that holds it.
     pub dataset: String,
     pub dataset_id: String,
 }
 
-/// Tên đứng riêng, và tên nguồn hay view kèm tên dataset. Trùng nhau thì dataset thắng nguồn, nguồn
-/// thắng view.
+/// Bare names, and source or view names qualified by the dataset name. On a clash a dataset beats a source, and a source
+/// beats a view.
 pub fn names<'a>(datasets: impl IntoIterator<Item = (&'a str, &'a DatasetDoc)>) -> Vec<Named> {
     let mut found: HashMap<String, Vec<Named>> = HashMap::new();
     for (dataset_id, doc) in datasets {
@@ -65,7 +65,7 @@ pub fn names<'a>(datasets: impl IntoIterator<Item = (&'a str, &'a DatasetDoc)>) 
     kept
 }
 
-/// Bảng tra của engine.
+/// The engine's lookup table.
 pub fn ids(names: Vec<Named>) -> HashMap<String, String> {
     names.into_iter().map(|one| (one.name, one.id)).collect()
 }
@@ -101,9 +101,13 @@ mod tests {
         let two = dataset("Nam", &["khach"], &["Bắc"]);
         let table = ids(names([("d1", &one), ("d2", &two)]));
         let id = |name: &str| table.get(name).map(String::as_str);
-        assert_eq!(id("Bắc"), Some("d1"), "dataset thắng view");
-        assert_eq!(id("khach"), None, "hai nguồn cùng tên");
-        assert_eq!(id("Bắc/khach"), Some("Bắc-s-khach"), "nguồn thắng view");
+        assert_eq!(id("Bắc"), Some("d1"), "a dataset beats a view");
+        assert_eq!(id("khach"), None, "two sources share the name");
+        assert_eq!(
+            id("Bắc/khach"),
+            Some("Bắc-s-khach"),
+            "a source beats a view"
+        );
         assert_eq!(id("Nam/khach"), Some("Nam-s-khach"));
         assert_eq!(id("giỏi"), Some("Bắc-v-giỏi"));
     }

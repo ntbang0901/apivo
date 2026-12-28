@@ -3,7 +3,7 @@ use rusqlite::types::{Assign, ToSql, ValueRef};
 use serde::{Serialize, Serializer};
 use serde_json::Value;
 
-/// JavaScript chỉ giữ đúng số nguyên trong khoảng này.
+/// JavaScript only keeps integers exact within this range.
 const SAFE: i64 = 1 << 53;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -17,7 +17,7 @@ pub enum Cell {
 }
 
 impl Cell {
-    /// Số nguyên ngoài ±2^53 thành chữ, byte thành base64, để qua JavaScript không sai.
+    /// Integers beyond ±2^53 become text and bytes become base64, so they cross into JavaScript intact.
     pub fn to_json(&self) -> Value {
         match self {
             Self::Null => Value::Null,
@@ -31,13 +31,13 @@ impl Cell {
         }
     }
 
-    /// Như người dùng thấy trong ô của bảng. `NULL` là chuỗi trống.
+    /// What the user sees in a table cell. `NULL` is an empty string.
     pub fn to_text(&self) -> String {
         match self {
             Self::Null => String::new(),
             Self::Text(value) => value.clone(),
             Self::Int(value) => value.to_string(),
-            // Cột số có cả `10` lẫn `10.5` thì `10` vẫn hiện và xuất ra là `10`, không phải `10.0`.
+            // In a numeric column holding both `10` and `10.5`, `10` still shows and exports as `10`, not `10.0`.
             Self::Real(value) if value.fract() == 0.0 && value.abs() <= SAFE as f64 => {
                 format!("{value:.0}")
             }

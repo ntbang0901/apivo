@@ -1,5 +1,5 @@
-//! Mỗi nguồn file thành một file SQLite đệm. Khóa gồm đường dẫn, giờ sửa, cỡ và cách đọc, nên file
-//! đổi là khóa đổi: không bao giờ hỏi trên bản cũ.
+//! Every file source becomes a SQLite cache file. Its key covers the path, modified time, size and read
+//! options, so a changed file changes the key: a stale copy is never queried.
 
 use std::{
     fs::{self, File, TryLockError},
@@ -19,17 +19,17 @@ use crate::{
     sql::quote_name,
 };
 
-/// Đổi khi cách dựng bản đệm đổi.
+/// Bump when the way the cache is built changes.
 const VERSION: u32 = 3;
 const BATCH: u64 = 50_000;
 
-/// Số byte đã đọc và cỡ của file.
+/// Bytes read and the size of the file.
 pub type Progress<'a> = &'a mut dyn FnMut(u64, u64);
 
 #[derive(Clone, Debug)]
 pub struct Cache {
     dir: PathBuf,
-    /// Tổng cỡ các bản đệm được giữ, tính bằng byte.
+    /// Total size of the caches kept, in bytes.
     limit: u64,
 }
 
@@ -42,7 +42,7 @@ pub struct Loaded {
     pub loaded_at: SystemTime,
 }
 
-/// Đường dẫn trong file dataset: tính từ thư mục workspace, trừ khi đã là đường đầy đủ.
+/// A path written in a dataset file: relative to the workspace folder unless it is already absolute.
 pub fn resolve(root: &Path, path: &str) -> PathBuf {
     let path = Path::new(path);
     if path.is_absolute() {
@@ -52,8 +52,8 @@ pub fn resolve(root: &Path, path: &str) -> PathBuf {
     }
 }
 
-/// Nơi đọc file nguồn. Dataset có thể đến từ repo của người khác, nên file ngoài workspace chỉ
-/// được đọc khi `outside` đồng ý: không thì một script gửi được file riêng của máy này đi nơi khác.
+/// Where source files are read from. A dataset may come from someone else's repo, so a file outside the workspace is only
+/// read when `outside` agrees: otherwise a script could send a private file of this machine elsewhere.
 #[derive(Clone, Copy)]
 pub struct Files<'a> {
     pub root: &'a Path,
@@ -63,14 +63,14 @@ pub struct Files<'a> {
 impl Files<'_> {
     pub fn open(&self, path: &str) -> Result<PathBuf, Trouble> {
         let file = resolve(self.root, path);
-        // Câu lỗi nói đường dẫn như ghi trong dataset, là chỗ người dùng tìm file.
+        // The message shows the path as written in the dataset, which is where the user looks for the file.
         let real = fs::canonicalize(&file).map_err(|error| read::failed(Path::new(path), error))?;
         let inside = fs::canonicalize(self.root).is_ok_and(|root| real.starts_with(root));
         if inside || (self.outside)(&real) {
             return Ok(file);
         }
         Err(Trouble::refused(format!(
-            "file {path} nằm ngoài workspace và chưa được cho đọc trên máy này"
+            "file {path} is outside the workspace and has not been allowed on this machine"
         )))
     }
 }
@@ -83,13 +83,13 @@ impl Cache {
         }
     }
 
-    /// Bản đệm của file này, nếu đã nạp.
+    /// The cache of this file, if it has been loaded.
     pub fn cached(&self, file: &Path, options: &ReadOptions) -> Option<Loaded> {
         let key = key(file, options).ok()?;
         open(&self.dir.join(format!("{key}.db")))
     }
 
-    /// Bỏ bản đệm để lần hỏi sau đọc lại file.
+    /// Drop the cache so the next query reads the file again.
     pub fn forget(&self, file: &Path, options: &ReadOptions) {
         if let Ok(key) = key(file, options) {
             let _ = fs::remove_file(self.dir.join(format!("{key}.db")));
@@ -111,7 +111,7 @@ impl Cache {
         }
         private_dir(&self.dir)?;
         let mut watch = Watch { stop, progress };
-        // Hai nơi cùng nạp một khóa thì nơi sau chờ rồi dùng luôn bản vừa xong.
+        // When two callers load the same key, the second waits and uses what the first just built.
         let lock = File::create(self.dir.join(format!("{key}.lock"))).map_err(Trouble::other)?;
         while let Err(TryLockError::WouldBlock) = lock.try_lock() {
             watch.check()?;
@@ -136,10 +136,10 @@ impl Cache {
             let _ = fs::remove_file(&draft);
             return Err(trouble);
         }
-        open(&target).ok_or_else(|| Trouble::other("bản đệm vừa tạo không mở được"))
+        open(&target).ok_or_else(|| Trouble::other("could not open the cache that was just built"))
     }
 
-    /// Bản dở của một lần nạp bị tắt ngang. Còn ai giữ khóa của nó thì đang được nạp.
+    /// What a killed load left behind. If someone still holds its lock, it is being loaded.
     fn sweep(&self) {
         let Ok(entries) = fs::read_dir(&self.dir) else {
             return;
@@ -166,7 +166,7 @@ impl Cache {
                 return Err(Trouble::new(
                     TroubleKind::TooBig,
                     format!(
-                        "ổ đĩa còn {} MB, cần khoảng {} MB để nạp file này",
+                        "the disk has {} MB free, loading this file needs about {} MB",
                         free >> 20,
                         (wanted >> 20).max(1)
                     ),
@@ -188,7 +188,7 @@ impl Cache {
             if total.saturating_add(wanted) <= self.limit {
                 break;
             }
-            // Câu đang mở file này vẫn đọc tiếp được, vì hệ điều hành giữ nội dung tới khi đóng.
+            // A query holding this file open can keep reading it: the OS keeps the content until it is closed.
             if fs::remove_file(path).is_ok() {
                 total -= size;
             }
@@ -197,14 +197,17 @@ impl Cache {
     }
 }
 
-/// Thư mục và file trong đó chứa dữ liệu của người dùng, chỉ chủ máy đọc được.
+/// The folder and the files in it hold user data, readable by the owner of the machine only.
 pub fn private_dir(dir: &Path) -> Result<(), Trouble> {
     let mut builder = fs::DirBuilder::new();
     builder.recursive(true);
     #[cfg(unix)]
     std::os::unix::fs::DirBuilderExt::mode(&mut builder, 0o700);
     builder.create(dir).map_err(|error| {
-        Trouble::file(format!("không tạo được thư mục {}: {error}", dir.display()))
+        Trouble::file(format!(
+            "could not create folder {}: {error}",
+            dir.display()
+        ))
     })
 }
 
@@ -282,20 +285,20 @@ struct Table<'a> {
     connection: &'a Connection,
     options: &'a ReadOptions,
     columns: Vec<Column>,
-    /// Kiểu bị ép của từng cột.
+    /// The forced kind of each column.
     forced: Vec<Option<ColumnKind>>,
     seen: Vec<Seen>,
-    /// Ô là chữ của CSV, phải tự đoán kiểu.
+    /// Cells are CSV text, so their kind has to be guessed.
     written: bool,
     rows: u64,
-    /// Số cột mà bảng đang có.
+    /// Number of columns the table has so far.
     made: usize,
     insert: String,
 }
 
 impl Table<'_> {
-    /// Bảng có đủ các cột đã biết. Thêm từng cột thì file nghìn cột mất nhiều giây, nên cột nào biết
-    /// trước dòng đầu tiên thì tạo cùng lúc.
+    /// Make the table hold every known column. Adding them one at a time takes seconds for a thousand columns, so the ones known
+    /// before the first row are created together.
     fn fit_columns(&mut self) -> Result<(), Trouble> {
         let wanted = self.columns.len();
         if self.made == wanted {
@@ -407,7 +410,7 @@ fn finish(connection: &Connection, table: &Table<'_>, ragged: u64) -> Result<(),
         };
         let raw = format!("c{at}");
         let value = match (kind, chosen) {
-            // Cột bị ép kiểu đã đổi từng ô lúc nạp.
+            // A forced column already converted each cell while loading.
             (_, Some(_)) => raw.clone(),
             ("integer", _) if table.written => format!("CAST(NULLIF({raw}, '') AS INTEGER)"),
             ("number", _) if table.written => format!("CAST(NULLIF({raw}, '') AS REAL)"),
@@ -421,7 +424,7 @@ fn finish(connection: &Connection, table: &Table<'_>, ragged: u64) -> Result<(),
                 )?;
                 raw.clone()
             }
-            // Cột lẫn chữ với số: mọi ô phải là chữ thì mới so được với chữ.
+            // A column mixing text and numbers: every cell must be text to compare with text.
             ("text", _) if !table.written => format!("CAST({raw} AS TEXT)"),
             _ => raw.clone(),
         };
@@ -440,8 +443,8 @@ fn finish(connection: &Connection, table: &Table<'_>, ragged: u64) -> Result<(),
         &format!("CREATE VIEW rows AS SELECT {} FROM raw", shown.join(", ")),
         [],
     )?;
-    // Kiểu khai báo là thứ làm SQLite đổi `28` thành `'28'` khi so với cột chữ. Đọc hết file mới
-    // biết kiểu, và mọi ô đã đúng kiểu đó, nên chỉ cần sửa lời khai.
+    // The declared type is what makes SQLite turn `28` into `'28'` when compared with a text column. The kind is only known
+    // after reading the whole file, and every cell already has it, so only the declaration needs fixing.
     connection.pragma_update(None, "writable_schema", true)?;
     connection.execute(
         "UPDATE sqlite_schema SET sql = ?1 WHERE name = 'raw'",

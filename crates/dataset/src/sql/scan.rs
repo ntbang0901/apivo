@@ -1,4 +1,4 @@
-/// Cách viết SQL của từng loại CSDL.
+/// How each database writes SQL.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Dialect {
     Sqlite,
@@ -12,12 +12,12 @@ pub enum Dialect {
 pub enum TokenKind {
     Word,
     Number,
-    /// Chuỗi trong nháy đơn, hoặc `$tag$…$tag$`.
+    /// A single-quoted string, or `$tag$…$tag$`.
     Text,
-    /// Tên trong `"…"`, `` `…` `` hay `[…]`.
+    /// A name in `"…"`, `` `…` `` or `[…]`.
     Name,
     Comment,
-    /// `{{x}}` đứng ngoài mọi dấu nháy.
+    /// `{{x}}` outside any quotes.
     Variable,
     /// `?`, `?1`, `$1`.
     Placeholder,
@@ -26,7 +26,7 @@ pub enum TokenKind {
     Punct,
 }
 
-/// Vị trí tính bằng byte.
+/// Positions are in bytes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Token {
     pub kind: TokenKind,
@@ -98,7 +98,7 @@ fn next(rest: &str, dialect: Dialect) -> (TokenKind, usize) {
     }
 }
 
-/// Dấu thanh viết rời, như trong chữ Việt gõ kiểu tổ hợp.
+/// Combining tone marks, as in Vietnamese typed with a composing input method.
 fn is_mark(c: char) -> bool {
     matches!(c, '\u{300}'..='\u{36f}')
 }
@@ -128,8 +128,8 @@ fn block(rest: &str, dialect: Dialect) -> usize {
     rest.len()
 }
 
-/// Độ dài tới hết dấu đóng. Hai dấu đóng liền nhau là một dấu trong chữ. Thiếu dấu đóng thì lấy
-/// hết phần còn lại để CSDL báo lỗi.
+/// Length up to and including the closing mark. Two closing marks in a row are one literal mark. Without a closing mark take
+/// the rest, so the database reports the error.
 fn quoted(rest: &str, close: char, backslash: bool) -> usize {
     let mut chars = rest.char_indices().skip(1).peekable();
     while let Some((at, c)) = chars.next() {
@@ -157,7 +157,7 @@ fn dollar(rest: &str) -> Option<usize> {
     Some(close.map_or(rest.len(), |at| tag_end + at + tag_end))
 }
 
-/// Chữ của một tên, đã bỏ dấu nháy bao ngoài.
+/// The text of a name, with its quotes removed.
 fn plain(sql: &str, token: Token) -> Option<String> {
     let text = &sql[token.start..token.end];
     match token.kind {
@@ -175,7 +175,7 @@ fn plain(sql: &str, token: Token) -> Option<String> {
     }
 }
 
-/// Những tên trong `names` có xuất hiện trong câu, không kể hoa thường.
+/// The names in `names` that appear in the statement, ignoring case.
 pub fn mentioned<'a>(sql: &str, names: impl Iterator<Item = &'a str>) -> Vec<usize> {
     let used: std::collections::HashSet<String> = scan(sql, Dialect::Sqlite)
         .into_iter()
@@ -202,8 +202,8 @@ const AFTER_TABLES: &[&str] = &[
     "window",
 ];
 
-/// Đổi tên bảng ở những chỗ nó đứng như một bảng: sau `FROM`, `JOIN`, dấu phẩy trong danh sách
-/// bảng, hoặc trước dấu chấm. Cột, bí danh và bảng `WITH` trùng tên với nó được giữ nguyên.
+/// Rename a table where it stands as a table: after `FROM`, `JOIN`, a comma in the table
+/// list, or before a dot. Columns, aliases and `WITH` tables with the same name are left alone.
 pub fn rename(sql: &str, old: &str, new: &str) -> String {
     let tokens = scan(sql, Dialect::Sqlite);
     let words: Vec<Token> = tokens
@@ -223,7 +223,7 @@ pub fn rename(sql: &str, old: &str, new: &str) -> String {
         super::quote_name(new)
     };
     let next = |at: usize| words.get(at + 1).map(&text);
-    // `tên AS (` hay `tên (cột, cột) AS (` ngay sau `WITH` hoặc dấu phẩy.
+    // `name AS (` or `name (columns) AS (` right after `WITH` or a comma.
     let defines = |at: usize| {
         let mut rest = at + 1;
         if next(at).as_deref() == Some("(") {
@@ -239,7 +239,7 @@ pub fn rename(sql: &str, old: &str, new: &str) -> String {
     for (at, token) in words.iter().enumerate() {
         let word = text(token);
         match word.as_str() {
-            // `FROM (a JOIN b)` vẫn là danh sách bảng, `FROM (SELECT …)` thì không.
+            // `FROM (a JOIN b)` is still a table list, `FROM (SELECT …)` is not.
             "(" => {
                 let query = matches!(next(at).as_deref(), Some("select" | "with" | "values"));
                 let opens = at.checked_sub(1).map(|at| text(&words[at]));

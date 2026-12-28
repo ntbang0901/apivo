@@ -33,7 +33,7 @@ fn csv_of(look: &Look) -> (String, String) {
 
 #[test]
 fn a_windows_1258_file_with_semicolons_shows_its_vietnamese() {
-    // "mã;tên" rồi "007;Huế": ế trong bảng mã này là ê cộng dấu sắc rời.
+    // "mã;tên" then "007;Huế": in this code page ế is ê plus a separate acute mark.
     let bytes = b"m\xe3;t\xean\r\n007;Hu\xea\xec\r\n";
     let look = looked("khach.csv", bytes, &ReadOptions::default()).unwrap();
     assert_eq!(csv_of(&look), (";".into(), "windows-1258".into()));
@@ -77,7 +77,7 @@ fn tab_and_pipe_files_and_a_chosen_delimiter_are_read() {
 #[test]
 fn an_unclosed_quote_is_reported_instead_of_swallowing_the_file() {
     let trouble = looked("a.csv", b"a\n\"abc", &ReadOptions::default()).unwrap_err();
-    assert!(trouble.message.contains("dấu nháy"), "{trouble}");
+    assert!(trouble.message.contains("quote"), "{trouble}");
 }
 
 #[test]
@@ -126,7 +126,7 @@ fn a_json_path_picks_the_array_and_says_where_one_is_when_it_is_wrong() {
     let trouble = looked("a.json", text, &at("$.data")).unwrap_err();
     assert_eq!(
         trouble.message,
-        "không thấy mảng nào ở $.data. Có thể là: $.result.items"
+        "no array found at $.data. Try: $.result.items"
     );
 }
 
@@ -142,10 +142,14 @@ fn a_very_wide_object_keeps_the_extra_keys_together() {
 #[test]
 fn broken_and_unknown_files_say_why() {
     for (name, bytes, wanted) in [
-        ("a.json", &b"[{\"a\":1},"[..], "file JSON sai ở dòng"),
-        ("a.ndjson", b"{}\nx", "dòng 2"),
-        ("a.xlsx", b"not a zip", "không đọc được bảng tính"),
-        ("a.xlsx", b"\xd0\xcf\x11\xe0....", "mật khẩu"),
+        (
+            "a.json",
+            &b"[{\"a\":1},"[..],
+            "the JSON file is invalid at line",
+        ),
+        ("a.ndjson", b"{}\nx", "line 2"),
+        ("a.xlsx", b"not a zip", "could not read the spreadsheet"),
+        ("a.xlsx", b"\xd0\xcf\x11\xe0....", "password"),
         ("a.numbers", b"", "Numbers"),
     ] {
         let trouble = looked(name, bytes, &ReadOptions::default()).unwrap_err();

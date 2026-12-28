@@ -1,4 +1,4 @@
-//! Vài dòng đầu của một nguồn, để dựng dữ liệu ban đầu ở nơi khác.
+//! The first rows of a source, to seed data elsewhere.
 
 use std::{
     collections::HashMap,
@@ -29,7 +29,7 @@ impl Sink for Head {
     fn row(&mut self, cells: Vec<Cell>) -> Result<bool, Trouble> {
         let row = self.columns.iter().enumerate().map(|(at, column)| {
             let value = match cells.get(at) {
-                // Cột lồng nhau được giữ thành chữ JSON trong bản đệm.
+                // Nested columns are kept as JSON text in the cache.
                 Some(Cell::Text(text)) if column.kind == "json" => {
                     serde_json::from_str(text).unwrap_or_else(|_| text.as_str().into())
                 }
@@ -43,7 +43,7 @@ impl Sink for Head {
     }
 }
 
-/// Nhiều nhất `most` dòng đầu của nguồn, mỗi dòng là một object theo tên cột.
+/// At most the first `most` rows of the source, each an object keyed by column name.
 pub fn first_rows(
     cache: &Cache,
     files: Files<'_>,

@@ -1,4 +1,4 @@
-//! Đọc file dữ liệu theo dòng. Xem trước dùng đúng đường đọc của lúc nạp, chỉ dừng sớm.
+//! Read data files row by row. A preview follows the same path as a load, only stopping early.
 
 mod csv;
 mod json;
@@ -20,7 +20,7 @@ use crate::{
     kinds::{self, Seen},
 };
 
-/// Số dòng của bản xem trước.
+/// Rows in a preview.
 const PREVIEW: usize = 100;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, TS)]
@@ -32,7 +32,7 @@ pub enum FileKind {
     Sheet,
 }
 
-/// Việc đọc một file: báo tiến độ tính bằng byte và dừng khi được bảo.
+/// Reading one file: report progress in bytes and stop when told.
 pub(crate) struct Watch<'a> {
     pub stop: &'a AtomicBool,
     pub progress: &'a mut dyn FnMut(u64, u64),
@@ -49,9 +49,9 @@ impl Watch<'_> {
 
 #[derive(Default)]
 pub(crate) struct Summary {
-    /// Số dòng CSV có số ô khác dòng tên cột.
+    /// CSV rows whose field count differs from the header row.
     pub ragged: u64,
-    /// Cách đọc đã dùng, đủ cả những gì người dùng không chỉ định.
+    /// The read options used, including those the user did not set.
     pub used: ReadOptions,
     pub sheets: Vec<String>,
 }
@@ -64,7 +64,7 @@ pub(crate) fn kind_of(path: &Path) -> Result<FileKind, Trouble> {
         "xlsx" | "xlsm" | "xlsb" | "xls" | "ods" => FileKind::Sheet,
         "numbers" => {
             return Err(Trouble::file(
-                "chưa đọc được file Numbers, hãy xuất ra xlsx hoặc csv",
+                "Numbers files are not supported yet, export to xlsx or csv",
             ));
         }
         _ => {
@@ -96,10 +96,10 @@ pub(crate) fn failed(path: &Path, error: std::io::Error) -> Trouble {
     let shown = path.display();
     if error.kind() == std::io::ErrorKind::NotFound {
         return Trouble::missing(format!(
-            "không thấy file {shown}. File đã bị xóa, đổi tên hoặc chưa kéo về từ Git"
+            "file {shown} not found. It was deleted, renamed or not pulled from Git yet"
         ));
     }
-    Trouble::file(format!("không đọc được file {shown}: {error}"))
+    Trouble::file(format!("could not read file {shown}: {error}"))
 }
 
 pub(crate) fn read(
@@ -117,7 +117,7 @@ pub(crate) fn read(
     Ok((kind, summary))
 }
 
-/// Tên cột không trống và không trùng, kể cả khi chỉ khác hoa thường, vì SQL coi đó là một.
+/// Column names are never empty or repeated, even differing only in case, since SQL treats those as one.
 #[derive(Default)]
 pub(crate) struct Names(std::collections::HashSet<String>);
 
@@ -139,32 +139,32 @@ impl Names {
     }
 }
 
-/// SQLite cho 2000 cột một bảng, trừ một cột để đánh số dòng của kết quả.
+/// SQLite allows 2000 columns per table, less one to number the result rows.
 const MOST_COLUMNS: usize = 1999;
 
-/// Cột thứ `at` còn chỗ không.
+/// Whether column `at` still fits.
 fn room(at: usize) -> Result<(), Trouble> {
     if at < MOST_COLUMNS {
         return Ok(());
     }
     Err(Trouble::file(
-        "file có hơn 1.999 cột, một bảng không giữ hết được. Hãy bớt cột rồi thử lại",
+        "the file has more than 1,999 columns, too many for one table. Remove some columns and try again",
     ))
 }
 
-/// Phần đầu của file và cách đọc đoán được, để người dùng xem và sửa trước khi thêm.
+/// The head of a file and the guessed read options, for the user to check and fix before adding it.
 #[derive(Clone, Debug, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(rename = "DatasetLook")]
 pub struct Look {
     pub kind: FileKind,
-    /// Đủ cả những gì app tự đoán.
+    /// Including everything the app guessed.
     pub options: ReadOptions,
     pub sheets: Vec<String>,
     pub columns: Vec<Column>,
     #[ts(type = "unknown[][]")]
     pub rows: Vec<Vec<Cell>>,
-    /// Số dòng lệch ô trong phần đã xem.
+    /// Rows with a different field count within the part seen.
     pub ragged: u32,
     #[ts(type = "number")]
     pub size: u64,
@@ -221,7 +221,7 @@ pub fn look(path: &Path, options: &ReadOptions, stop: &AtomicBool) -> Result<Loo
         }
     }
     for ((column, seen), forced) in columns.iter_mut().zip(&seen).zip(forced) {
-        // Kiểu người dùng đã ép, hoặc kiểu nguồn khai sẵn, thắng kiểu đoán.
+        // A kind the user forced, or one the source declares, beats the inferred one.
         if let Some(chosen) = forced {
             column.kind = format!("{chosen:?}").to_lowercase();
         } else if column.kind.is_empty() {

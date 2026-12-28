@@ -1,29 +1,29 @@
 use super::scan::{Dialect, Token, TokenKind, scan};
 use crate::{Cell, Trouble, kinds::number};
 
-/// Câu đã đổi mọi chỗ điền thành `?1`, `?2`…
+/// The statement with every placeholder turned into `?1`, `?2`…
 #[derive(Clone, Debug)]
 pub struct Bound {
     pub sql: String,
     pub params: Vec<Cell>,
-    /// Từng khúc: (chỗ bắt đầu mới, dài mới, chỗ bắt đầu cũ, dài cũ), tính bằng byte.
+    /// Each piece: (new start, new length, old start, old length), in bytes.
     pieces: Vec<(usize, usize, usize, usize)>,
-    /// Những giá trị bí mật nằm trong câu hay trong tham số.
+    /// Secret values present in the statement or its parameters.
     pub(crate) secrets: Vec<String>,
 }
 
 impl Bound {
-    /// Kết quả của câu mang giá trị bí mật thì không được ghi ra đĩa.
+    /// The result of a statement carrying secret values is not written to disk.
     pub fn has_secret(&self) -> bool {
         !self.secrets.is_empty()
     }
 
-    /// SQLite chép nguyên tên cột hay tham số sai vào câu lỗi, mà chỗ đó có thể là một bí mật.
+    /// SQLite copies a wrong column or parameter name into its error, and that spot may hold a secret.
     pub(crate) fn hide(&self, message: String) -> String {
         (self.secrets.iter()).fold(message, |text, secret| text.replace(secret, "****"))
     }
 
-    /// Vị trí ký tự trong câu người dùng gõ, từ vị trí byte trong câu đã đổi.
+    /// Character position in the typed statement, from a byte position in the rewritten one.
     pub fn original(&self, at: usize, typed: &str) -> usize {
         let byte = self
             .pieces
@@ -40,10 +40,10 @@ impl Bound {
     }
 }
 
-/// Giá trị của một biến theo tên.
+/// The value of a variable by name.
 type Variable<'a> = dyn Fn(&str) -> Option<String> + 'a;
 
-/// Số tham số `?` hay `$1` mà câu cần.
+/// Number of `?` or `$1` parameters the statement needs.
 pub fn placeholders(sql: &str, dialect: Dialect) -> Result<usize, Trouble> {
     let mut plain = 0;
     let mut numbered = 0;
@@ -53,20 +53,20 @@ pub fn placeholders(sql: &str, dialect: Dialect) -> Result<usize, Trouble> {
         }
         match sql[token.start + 1..token.end].parse::<usize>() {
             Ok(number @ 1..=999) => numbered = numbered.max(number),
-            Ok(_) => return Err(Trouble::sql("số của tham số phải từ 1 tới 999")),
+            Ok(_) => return Err(Trouble::sql("parameter numbers go from 1 to 999")),
             Err(_) => plain += 1,
         }
     }
     if plain > 0 && numbered > 0 {
         return Err(Trouble::sql(
-            "một câu chỉ dùng một kiểu tham số: `?` hoặc `$1`",
+            "a query can use only one parameter style: `?` or `$1`",
         ));
     }
     Ok(plain.max(numbered))
 }
 
-/// `{{x}}` ngoài nháy thành tham số, nên giá trị có dấu nháy hay `; DROP` vẫn chỉ là giá trị. Trong
-/// nháy thì thay vào chữ và thoát dấu nháy. `values` là các tham số người dùng đưa.
+/// `{{x}}` outside quotes becomes a parameter, so a value with a quote or `; DROP` is still only a value. Inside
+/// quotes it is written into the text with quotes escaped. `values` are the parameters the user gave.
 pub fn bind(
     sql: &str,
     values: &[Cell],
@@ -76,7 +76,7 @@ pub fn bind(
     filled(sql, values, Some(variable), dialect)
 }
 
-/// Như [`bind`] cho câu viết trong script: `{{x}}` không được thay, vì script tự có biến để đưa qua `?`.
+/// Like [`bind`] for a statement written in a script: `{{x}}` is not replaced, since scripts pass their own variables through `?`.
 pub fn bind_as_written(sql: &str, values: &[Cell], dialect: Dialect) -> Result<Bound, Trouble> {
     filled(sql, values, None, dialect)
 }
@@ -91,9 +91,9 @@ fn filled(
     if wanted != values.len() {
         let given = values.len();
         return Err(Trouble::sql(if given < wanted {
-            format!("câu này cần {wanted} tham số, mới có {given}")
+            format!("this query needs {wanted} parameters, got only {given}")
         } else {
-            format!("câu này cần {wanted} tham số, mà đưa tới {given}")
+            format!("this query needs {wanted} parameters, but got {given}")
         }));
     }
     let given = values.iter().any(|cell| match cell {
@@ -107,15 +107,15 @@ fn filled(
         let name = name.trim();
         let Some(variable) = variable else {
             return Err(Trouble::sql(format!(
-                "SQL trong script không thay biến, hãy đưa giá trị của {name} qua tham số ?"
+                "SQL in a script does not replace variables, pass the value of {name} through a ? parameter"
             )));
         };
         if name.starts_with(VAULT) {
             return Err(from_vault());
         }
         let value = variable(name);
-        let value = value.ok_or_else(|| Trouble::sql(format!("không có biến nào tên {name}")))?;
-        // Biến bí mật có thể chỉ tới một mục trong két, và tên mục thì không phải là giá trị.
+        let value = value.ok_or_else(|| Trouble::sql(format!("no variable named {name}")))?;
+        // A secret variable may only point at a vault entry, and the entry name is not the value.
         if points_to_vault(&value) {
             return Err(from_vault());
         }
@@ -163,12 +163,12 @@ fn points_to_vault(value: &str) -> bool {
     value.contains(&format!("{{{{{VAULT}"))
 }
 
-/// Mục trong két chỉ được gửi tới những máy nó cho phép, mà kết quả của một câu SQL thì đi đâu cũng
-/// được.
+/// A vault secret is only sent to the hosts it allows, while the result of an SQL query can
+/// go anywhere.
 fn from_vault() -> Trouble {
     Trouble::sql(
-        "SQL không đọc được từ két. Hãy nhập giá trị đó vào một biến bí mật của environment, rồi viết \
-         tên biến",
+        "SQL cannot read from the vault. Put the value in a secret variable of the environment, then use \
+        the variable name",
     )
 }
 
@@ -191,10 +191,10 @@ fn inside(
         let value = resolve(&rest[start + 2..start + length])?;
         out.push_str(&rest[..start]);
         if close == '$' {
-            // Chuỗi `$tag$` không có cách thoát, nên giá trị chứa dấu `$` có thể đóng chuỗi sớm.
+            // A `$tag$` string has no escaping, so a value containing `$` could close the string early.
             if value.contains('$') {
                 return Err(Trouble::sql(
-                    "giá trị của biến có dấu $, không đặt được trong chuỗi $$",
+                    "the variable value contains $ and cannot be placed inside a $$ string",
                 ));
             }
             out.push_str(&value);

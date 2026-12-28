@@ -1,4 +1,4 @@
-//! Bảng tính. xlsx, xlsm, xlsb đọc từng ô; xls và ods phải nạp cả file.
+//! Spreadsheets. xlsx, xlsm and xlsb are read cell by cell; xls and ods have to load the whole file.
 
 use std::{fs::File, io::BufReader, io::Read as _, path::Path};
 
@@ -21,7 +21,7 @@ pub(super) fn read(
         .len();
     if matches!(extension(path).as_str(), "xls" | "ods") && size > WHOLE_FILE {
         return Err(Trouble::file(
-            "file xls và ods lớn hơn 200 MB chưa đọc được, hãy lưu lại thành xlsx",
+            "xls and ods files over 200 MB are not supported, save the file as xlsx",
         ));
     }
     let mut book = open_workbook_auto(path).map_err(|error| unreadable(path, &error))?;
@@ -33,14 +33,14 @@ pub(super) fn read(
             .cloned()
             .ok_or_else(|| {
                 Trouble::file(format!(
-                    "không có sheet {wanted}. Các sheet đang có: {}",
+                    "no sheet named {wanted}. Available sheets: {}",
                     sheets.join(", ")
                 ))
             })?,
         None => sheets
             .first()
             .cloned()
-            .ok_or_else(|| Trouble::file("file không có sheet nào"))?,
+            .ok_or_else(|| Trouble::file("the file has no sheets"))?,
     };
     let mut rows = Rows {
         sink,
@@ -116,9 +116,9 @@ struct Rows<'a, 'w> {
     watch: &'a mut Watch<'w>,
     skip: u32,
     names: Names,
-    /// Dòng tên cột, chờ dòng dữ liệu đầu tiên mới biết bảng bắt đầu từ cột nào.
+    /// The header row, waiting for the first data row to know which column the table starts at.
     heading: Option<Vec<(u32, Cell)>>,
-    /// Cột đầu và số cột của bảng.
+    /// First column and column count of the table.
     header: Option<(u32, usize)>,
     at: u32,
     current: Vec<(u32, Cell)>,
@@ -126,7 +126,7 @@ struct Rows<'a, 'w> {
 }
 
 impl Rows<'_, '_> {
-    /// Ô đến theo thứ tự dòng rồi cột.
+    /// Cells arrive by row, then by column.
     fn cell(&mut self, (row, column): (u32, u32), value: Cell) -> Result<(), Trouble> {
         if row != self.at {
             self.end()?;
@@ -167,8 +167,8 @@ impl Rows<'_, '_> {
         Ok(())
     }
 
-    /// Đặt tên cột. Cột đứng trước tên đầu tiên mà có dữ liệu, như cột số thứ tự không tên của
-    /// pandas, thì vẫn là một cột.
+    /// Name the columns. A column with data before the first name, such as the unnamed index column of
+    /// pandas, is still a column.
     fn title(&mut self, first: u32) -> Result<(), Trouble> {
         let Some(cells) = self.heading.take() else {
             return Ok(());
@@ -206,7 +206,7 @@ fn convert(value: Data) -> Cell {
     match value {
         Data::Empty => Cell::Null,
         Data::Int(value) => Cell::Int(value),
-        // Excel lưu mọi số dạng thực; số tròn thì người dùng thấy là số nguyên.
+        // Excel stores every number as a float; a whole one is shown to the user as an integer.
         Data::Float(value) if value.fract() == 0.0 && value.abs() < 9e15 => Cell::Int(value as i64),
         Data::Float(value) => Cell::Real(value),
         Data::Bool(value) => Cell::Bool(value),
@@ -230,19 +230,19 @@ fn date(when: ExcelDateTime) -> Cell {
 }
 
 fn unreadable(path: &Path, error: &dyn std::fmt::Display) -> Trouble {
-    // File Office đặt mật khẩu không còn là file zip mà là một "compound file" bọc bên ngoài.
+    // A password-protected Office file is no longer a zip but a "compound file" wrapped around it.
     let mut head = [0; 4];
     let wrapped = open(path)
         .map(|mut file: File| BufReader::new(&mut file).read_exact(&mut head).is_ok())
         .is_ok_and(|read| read && head == [0xd0, 0xcf, 0x11, 0xe0]);
     let text = error.to_string();
     if (wrapped && extension(path) != "xls") || text.to_lowercase().contains("password") {
-        return Trouble::file("file khóa bằng mật khẩu, hãy bỏ mật khẩu rồi thử lại");
+        return Trouble::file("the file is password protected, remove the password and try again");
     }
     if !path.exists() {
         return failed(path, std::io::ErrorKind::NotFound.into());
     }
     Trouble::file(format!(
-        "không đọc được bảng tính, file có thể bị hỏng ({text})"
+        "could not read the spreadsheet, the file may be corrupted ({text})"
     ))
 }

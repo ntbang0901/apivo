@@ -2,8 +2,8 @@ use sqlformat::{FormatOptions, Indent, QueryParams};
 
 use super::scan::{Dialect, TokenKind, scan};
 
-/// Xuống dòng và thụt lề cho dễ đọc. Thư viện làm hỏng `{{x}}` và `?`, nên đổi chúng thành tên tạm
-/// trước rồi trả lại sau.
+/// Break lines and indent for readability. The library mangles `{{x}}` and `?`, so swap them for temporary names
+/// first and put them back afterwards.
 pub fn format(sql: &str) -> String {
     let mut kept: Vec<&str> = vec![];
     let mut masked = String::new();

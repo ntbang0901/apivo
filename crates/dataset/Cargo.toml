@@ -5,7 +5,7 @@ edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 license.workspace = true
-description = "Bộ dữ liệu truy vấn được bằng SQL, từ file CSV, JSON và bảng tính"
+description = "Datasets queried with SQL, built from CSV, JSON and spreadsheet files"
 
 [dependencies]
 async-trait.workspace = true

@@ -1,4 +1,4 @@
-//! Sinh dữ liệu giả từ một khuôn cho mỗi cột.
+//! Generate fake data from one template per column.
 
 use std::{
     collections::HashSet,
@@ -17,7 +17,7 @@ pub const MOST_GENERATED: u64 = 1_000_000;
 #[ts(rename = "DatasetGenerated")]
 pub struct Generated {
     pub name: String,
-    /// Chữ, `{{$randomFullName}}` và các biến động khác, `{{$row}}` là số thứ tự dòng.
+    /// Text, `{{$randomFullName}}` and the other dynamic variables; `{{$row}}` is the row number.
     pub value: String,
 }
 
@@ -30,7 +30,7 @@ enum Part<'a> {
 fn parse<'a>(column: &'a Generated) -> Result<Vec<Part<'a>>, Trouble> {
     let unknown = |name: &str| {
         Trouble::file(format!(
-            "cột {}: không có hàm {{{{{name}}}}}, chỉ dùng được biến động và {{{{$row}}}}",
+            "column {}: there is no {{{{{name}}}}}, only dynamic variables and {{{{$row}}}} work here",
             column.name
         ))
     };
@@ -65,18 +65,22 @@ pub fn generate(
     sink: &mut dyn Sink,
 ) -> Result<(), Trouble> {
     if columns.is_empty() || columns.iter().any(|column| column.name.trim().is_empty()) {
-        return Err(Trouble::file("mỗi cột phải có tên, và cần ít nhất một cột"));
+        return Err(Trouble::file(
+            "every column needs a name, and at least one column is required",
+        ));
     }
     let mut names = HashSet::new();
     let twice = |column: &&Generated| !names.insert(column.name.trim().to_lowercase());
     if let Some(column) = columns.iter().find(twice) {
         return Err(Trouble::file(format!(
-            "có hai cột cùng tên {}",
+            "two columns are named {}",
             column.name.trim()
         )));
     }
     if rows > MOST_GENERATED {
-        return Err(Trouble::file("sinh được tối đa 1.000.000 dòng một lần"));
+        return Err(Trouble::file(
+            "at most 1,000,000 rows can be generated at once",
+        ));
     }
     let parsed = columns.iter().map(parse).collect::<Result<Vec<_>, _>>()?;
     for column in columns {
@@ -99,7 +103,7 @@ pub fn generate(
                     Part::Dynamic(name) => generate_with(&mut dice, name).unwrap_or_default(),
                 })
                 .collect();
-            // Ô chỉ gồm một biến thì giữ kiểu của nó: số ra số, đúng sai ra đúng sai.
+            // A cell holding a single variable keeps its type: a number stays a number, a boolean a boolean.
             match parts.as_slice() {
                 [Part::Row | Part::Dynamic(_)] => kinds::number(&text)
                     .or_else(|| kinds::boolean(&text).map(Cell::Bool))

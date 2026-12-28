@@ -1,4 +1,4 @@
-//! Giá trị của `{{tên}}` trong câu SQL và tham số của dataset. App và dòng lệnh dùng chung.
+//! Values of `{{name}}` in the SQL and parameters of a dataset. Shared by the app and the command line.
 
 use std::{cell::RefCell, collections::HashMap};
 
@@ -10,11 +10,11 @@ use crate::{
     sql::{self, Bound, Dialect},
 };
 
-/// Những biến một câu dùng được: biến trong `scopes`, `{{env:TÊN}}`, rồi tới biến động.
+/// The variables a statement can use: those in `scopes`, `{{env:NAME}}`, then dynamic variables.
 pub struct Known<'a> {
     scopes: &'a Scopes,
     named: Option<&'a HashMap<String, String>>,
-    /// Các giá trị `{{env:TÊN}}` đã đưa ra. Chúng thường là mật khẩu.
+    /// Values of `{{env:NAME}}` that were handed out. They are usually passwords.
     given: RefCell<Vec<String>>,
 }
 
@@ -27,8 +27,8 @@ impl<'a> Known<'a> {
         }
     }
 
-    /// `named` là những gì người chạy cho đọc qua `{{env:TÊN}}`. View có thể do người khác viết, nên
-    /// không bao giờ tự lấy từ biến môi trường của máy.
+    /// `named` is what the person running allows `{{env:NAME}}` to read. A view may be written by someone else, so
+    /// the machine's environment variables are never taken automatically.
     pub fn with_named(scopes: &'a Scopes, named: &'a HashMap<String, String>) -> Self {
         Self {
             named: Some(named),
@@ -55,19 +55,19 @@ impl<'a> Known<'a> {
         substitute(text, &|name: &str| self.lookup(name), &mut vec![])
     }
 
-    /// Tham số người dùng gõ: được thay biến, rồi trông như số thì là số.
+    /// A parameter the user typed: variables are replaced, then a numeric-looking one is a number.
     pub fn param(&self, text: &str) -> Cell {
         cell_of_text(&self.fill(text))
     }
 
-    /// Ghép giá trị vào câu, và nhớ những giá trị bí mật mà câu mang theo.
+    /// Put values into the statement and remember the secret values it carries.
     pub fn bind(&self, typed: &str, params: &[Cell]) -> Result<Bound, Trouble> {
         let value = |name: &str| Some(self.fill(&self.lookup(name)?));
         let bound = sql::bind(typed, params, &value, Dialect::Sqlite)?;
         Ok(self.with_secrets(bound))
     }
 
-    /// Như [`Known::bind`] cho câu viết trong script, nơi `{{x}}` không được thay.
+    /// Like [`Known::bind`] for a statement written in a script, where `{{x}}` is not replaced.
     pub fn bind_as_written(&self, typed: &str, params: &[Cell]) -> Result<Bound, Trouble> {
         let bound = sql::bind_as_written(typed, params, Dialect::Sqlite)?;
         Ok(self.with_secrets(bound))
@@ -89,7 +89,7 @@ impl<'a> Known<'a> {
             .chain(self.given.take())
             .filter(|secret| !secret.is_empty())
             .filter(|secret| {
-                // Giá trị ghép vào giữa hai dấu nháy thì dấu nháy của nó được viết đôi.
+                // A value placed between quotes has its own quotes doubled.
                 bound.sql.contains(&secret.replace('\'', "''"))
                     || bound.sql.contains(&secret.replace('"', "\"\""))
                     || bound.sql.contains(secret)

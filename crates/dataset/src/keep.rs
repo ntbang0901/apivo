@@ -1,4 +1,4 @@
-//! Chỗ giữ file dữ liệu trong workspace, dùng chung cho app và dòng lệnh.
+//! Where data files are kept in the workspace, shared by the app and the command line.
 
 use std::{
     fs::{self, File},
@@ -10,11 +10,11 @@ use s1post_store::DatasetDoc;
 
 use crate::sql;
 
-/// Thư mục trong workspace giữ file dữ liệu được chép vào.
+/// Workspace folder that holds copied data files.
 const KEPT: &str = "datasets/files";
 
-/// Đặt file vào `datasets/files` và trả về đường dẫn tính từ `root`. `place` trả về `false` khi tên
-/// đó đã thuộc về nội dung khác, và được gọi lại với tên thêm số.
+/// Put a file into `datasets/files` and return its path relative to `root`. `place` returns `false` when the name
+/// already belongs to different content, and is called again with a numbered name.
 pub fn keep(
     root: &Path,
     name: &str,
@@ -40,19 +40,19 @@ pub fn keep(
     }
 }
 
-/// Chép `from` vào workspace. File cùng tên mà khác nội dung thì bản mới thêm số ở cuối.
+/// Copy `from` into the workspace. A file with the same name but different content gets a number appended.
 pub fn keep_copy(root: &Path, from: &Path, name: &str) -> io::Result<String> {
     keep(root, name, |target| copy_into(from, target))
 }
 
-/// `false` khi ở `target` đã có nội dung khác. Dùng làm `place` của [`keep`].
+/// `false` when `target` already holds different content. Used as the `place` of [`keep`].
 pub fn copy_into(from: &Path, target: &Path) -> io::Result<bool> {
     if target.exists() {
         return same_content(from, target);
     }
     let mut into = match File::options().write(true).create_new(true).open(target) {
         Ok(into) => into,
-        // Một liên kết trỏ tới chỗ chưa có file: ghi qua nó là ghi ra ngoài workspace.
+        // A link pointing at a missing file: writing through it would write outside the workspace.
         Err(error) if error.kind() == io::ErrorKind::AlreadyExists => return Ok(false),
         Err(error) => return Err(error),
     };
@@ -63,8 +63,8 @@ pub fn copy_into(from: &Path, target: &Path) -> io::Result<bool> {
     copied.map(|_| true)
 }
 
-/// Một tên file trơn, không dẫn được ra khỏi thư mục chứa nó. Workspace đi qua Git sang máy khác,
-/// nên tên phải mở được cả trên Windows.
+/// A bare file name that cannot lead out of its folder. The workspace travels through Git to other machines,
+/// so the name has to open on Windows too.
 pub fn safe_name(name: &str) -> String {
     let barred = |one: char| one.is_control() || "<>:\"/\\|?*".contains(one);
     let name = name.replace(barred, "-");
@@ -73,7 +73,7 @@ pub fn safe_name(name: &str) -> String {
         return "du-lieu.csv".to_owned();
     }
     let stem = name.split('.').next().unwrap_or_default();
-    // Windows giữ những tên này cho thiết bị, có đuôi file cũng vậy.
+    // Windows reserves these names for devices, with or without an extension.
     let device = ["con", "prn", "aux", "nul"]
         .iter()
         .any(|one| stem.eq_ignore_ascii_case(one))
@@ -106,11 +106,11 @@ pub fn same_content(a: &Path, b: &Path) -> io::Result<bool> {
     }
 }
 
-/// Đổi tên nguồn có ID `source`, sửa luôn tên bảng trong các view. Lỗi thì `doc` không đổi.
+/// Rename the source with ID `source` and update the table name in the views. `doc` is unchanged on error.
 pub fn rename_source(doc: &mut DatasetDoc, source: &str, name: &str) -> Result<(), String> {
     let mut renamed = doc.clone();
     let found = renamed.sources.iter_mut().find(|one| one.id == source);
-    let found = found.ok_or("dataset không còn nguồn này")?;
+    let found = found.ok_or("the dataset no longer has this source")?;
     let old = std::mem::replace(&mut found.name, name.to_owned());
     if let Some(problem) = renamed.name_clash() {
         return Err(problem);

@@ -1,11 +1,11 @@
-//! Kiểu của một cột suy từ mọi ô của nó.
+//! The kind of a column, inferred from all its cells.
 
 use s1post_store::{ColumnKind, ReadOptions};
 
 use crate::Cell;
 
-/// Đọc một ô chữ thành số, trừ những chữ mà đổi thành số là mất thông tin: `007`, số điện thoại
-/// `0912…` hay `+84…`, mã dài hơn 15 chữ số.
+/// Read a text cell as a number, except text that would lose information as one: `007`, phone numbers
+/// like `0912…` or `+84…`, codes longer than 15 digits.
 pub(crate) fn number(text: &str) -> Option<Cell> {
     let digits = text.strip_prefix('-').unwrap_or(text);
     if !digits.starts_with(|first: char| first.is_ascii_digit()) || keeps_text(text) {
@@ -32,7 +32,7 @@ fn keeps_text(text: &str) -> bool {
         && digits.starts_with(|c: char| c.is_ascii_digit())
 }
 
-/// Ô của cột bị ép kiểu. Thứ không đọc được thành kiểu đó là NULL, không phải 0 hay sai.
+/// A cell of a forced column. What cannot be read as that kind is NULL, not 0 or false.
 pub(crate) fn forced(cell: Cell, kind: ColumnKind) -> Cell {
     match (kind, cell) {
         (ColumnKind::Number, Cell::Text(text)) => match text.parse::<i64>() {
@@ -62,7 +62,7 @@ pub(crate) fn forced(cell: Cell, kind: ColumnKind) -> Cell {
     }
 }
 
-/// Cách người dùng ép kiểu cho cột tên `name`, không kể hoa thường.
+/// The kind the user forced on column `name`, ignoring case.
 pub(crate) fn chosen(options: &ReadOptions, name: &str) -> Option<ColumnKind> {
     let name = name.to_lowercase();
     (options.columns.iter())
@@ -70,12 +70,12 @@ pub(crate) fn chosen(options: &ReadOptions, name: &str) -> Option<ColumnKind> {
         .map(|(_, kind)| *kind)
 }
 
-/// Chữ người dùng gõ hay giá trị của biến: trông như số thì so như số.
+/// Text the user typed or a variable's value: if it looks like a number it compares as one.
 pub fn cell_of_text(text: &str) -> Cell {
     number(text).unwrap_or_else(|| Cell::Text(text.to_owned()))
 }
 
-/// Tham số của câu hỏi: chữ, số, đúng sai hoặc `null`; thứ khác thành chữ JSON.
+/// A query parameter: text, number, boolean or `null`; anything else becomes JSON text.
 pub fn cell_of_json(value: &serde_json::Value) -> Cell {
     match value {
         serde_json::Value::Null => Cell::Null,
@@ -98,7 +98,7 @@ pub(crate) fn boolean(text: &str) -> Option<bool> {
     }
 }
 
-/// Những gì đã thấy trong một cột.
+/// What has been seen in a column.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Seen {
     integers: bool,
@@ -109,7 +109,7 @@ pub(crate) struct Seen {
 }
 
 impl Seen {
-    /// Ô đã có kiểu, từ JSON hay bảng tính.
+    /// Cells that already have a type, from JSON or a spreadsheet.
     pub fn typed(&mut self, cell: &Cell) {
         match cell {
             Cell::Null => {}
@@ -120,7 +120,7 @@ impl Seen {
         }
     }
 
-    /// Ô chữ của CSV. Ô trống không nói gì về kiểu.
+    /// CSV text cells. An empty cell says nothing about the kind.
     pub fn written(&mut self, text: &str) {
         if text.is_empty() {
         } else if boolean(text).is_some() {

@@ -1,5 +1,5 @@
-//! Dataset: nạp file CSV, JSON, bảng tính thành bảng SQLite rồi hỏi bằng SQL. App, dòng lệnh và
-//! lần chạy collection dùng chung crate này; nó không biết giao diện hay cách tìm biến.
+//! Datasets: load CSV, JSON and spreadsheet files into SQLite tables, then query them with SQL. The app, the command
+//! line and collection runs share this crate; it knows nothing about the UI or how variables are resolved.
 
 mod cache;
 mod cell;
@@ -42,8 +42,8 @@ pub use sample::{SAMPLE_CSV, SAMPLE_FILE};
 pub use script::{Given, ScriptData, Shown};
 pub use variables::Known;
 
-/// Dataset theo ID, không có thì theo tên không kể hoa thường. Lỗi là những cái cùng tên, rỗng là không
-/// có cái nào.
+/// The dataset with this ID, or else with this name ignoring case. The error lists those sharing the name; empty means
+/// there is none.
 pub fn chosen<T>(
     all: impl IntoIterator<Item = T>,
     wanted: &str,
@@ -63,7 +63,7 @@ pub fn chosen<T>(
     }
 }
 
-/// Câu SQL của một view, tìm theo ID hoặc tên. Tên hay ID của nguồn thì là mọi dòng của nguồn đó.
+/// The SQL of a view, looked up by ID or name. A source name or ID means all rows of that source.
 pub fn view_sql(dataset: &DatasetDoc, wanted: &str) -> Result<String, Trouble> {
     if let Some(view) = dataset.view(wanted) {
         return Ok(view.query.clone());
@@ -72,7 +72,7 @@ pub fn view_sql(dataset: &DatasetDoc, wanted: &str) -> Result<String, Trouble> {
         return Ok(format!("SELECT * FROM {}", sql::quote_name(&source.name)));
     }
     Err(Trouble::missing(format!(
-        "dataset {} không có view nào tên {wanted}",
+        "dataset {} has no view named {wanted}",
         dataset.name
     )))
 }
@@ -81,19 +81,19 @@ pub fn view_sql(dataset: &DatasetDoc, wanted: &str) -> Result<String, Trouble> {
 #[ts(rename = "DatasetColumn")]
 pub struct Column {
     pub name: String,
-    /// Để hiện: `integer`, `number`, `text`, `boolean`, `json`, hoặc kiểu của CSDL.
+    /// For display: `integer`, `number`, `text`, `boolean`, `json`, or the database type.
     pub kind: String,
 }
 
-/// Nơi nhận các dòng của một file hay của một câu hỏi. Cột mới luôn được thêm ở cuối, trước dòng
-/// đầu tiên dùng tới nó.
+/// Receives the rows of a file or a query. A new column is always appended at the end, before the first row
+/// that uses it.
 pub trait Sink {
     fn column(&mut self, column: Column) -> Result<(), Trouble>;
-    /// Ít ô hơn số cột là những cột cuối không có giá trị. `false` là đủ rồi, đừng đọc tiếp.
+    /// Fewer cells than columns means the last ones have no value. `false` means enough, stop reading.
     fn row(&mut self, cells: Vec<Cell>) -> Result<bool, Trouble>;
 }
 
-/// Câu hỏi gửi thẳng tới một CSDL.
+/// A query sent straight to a database.
 pub struct Ask {
     pub sql: String,
     pub params: Vec<Cell>,
@@ -104,17 +104,17 @@ pub struct Ask {
 
 pub struct Answer {
     pub columns: Vec<Column>,
-    /// Mỗi phần tối đa 500 dòng. Bỏ đầu nhận là việc đọc phải dừng.
+    /// Each batch holds at most 500 rows. Dropping the receiver means reading must stop.
     pub rows: tokio::sync::mpsc::Receiver<Result<Vec<Vec<Cell>>, Trouble>>,
-    /// Số dòng bị sửa, chỉ có khi câu lệnh ghi.
+    /// Rows changed, only for a writing statement.
     pub changed: Option<u64>,
 }
 
-/// Nguồn nằm ở CSDL. Chưa có loại nguồn nào như vậy.
+/// A source that lives in a database. There is no such source kind yet.
 #[async_trait::async_trait]
 pub trait Live: Send + Sync {
     async fn ask(&self, source: &SourceDoc, ask: Ask) -> Result<Answer, Trouble>;
-    /// Cả bảng, để nạp vào đệm.
+    /// The whole table, to load into the cache.
     async fn table(&self, source: &SourceDoc) -> Result<Answer, Trouble>;
 }
 
@@ -123,7 +123,7 @@ pub trait Live: Send + Sync {
 pub struct Trouble {
     pub kind: TroubleKind,
     pub message: String,
-    /// Vị trí ký tự trong câu người dùng gõ.
+    /// Character position in the statement the user typed.
     pub at: Option<usize>,
 }
 
@@ -170,7 +170,7 @@ impl Trouble {
     }
 
     pub fn stopped() -> Self {
-        Self::new(TroubleKind::Stopped, "đã hủy")
+        Self::new(TroubleKind::Stopped, "canceled")
     }
 
     pub fn other(error: impl std::fmt::Display) -> Self {
@@ -180,6 +180,6 @@ impl Trouble {
 
 impl From<rusqlite::Error> for Trouble {
     fn from(error: rusqlite::Error) -> Self {
-        Self::other(format!("lỗi của bản đệm dữ liệu: {error}"))
+        Self::other(format!("data cache error: {error}"))
     }
 }

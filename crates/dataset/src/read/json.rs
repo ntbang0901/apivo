@@ -1,5 +1,5 @@
-//! JSON: mảng ở ngoài cùng, mỗi dòng một object (NDJSON), hoặc mảng nằm trong một object. Đọc theo
-//! dòng, trừ khi đường tới mảng là JSONPath phải có cả tài liệu mới tính được.
+//! JSON: a top-level array, one object per line (NDJSON), or an array inside an object. Read as a stream,
+//! except when the path to the array is a JSONPath that needs the whole document.
 
 use std::{
     collections::HashMap,
@@ -16,10 +16,10 @@ use serde_json::{Map, Value};
 use super::{Names, Summary, Watch, extension, failed, open};
 use crate::{Cell, Column, Sink, Trouble};
 
-/// Chừa một cột cho những khóa còn lại.
+/// Keep one column for the remaining keys.
 const MOST_COLUMNS: usize = super::MOST_COLUMNS - 1;
 const OVERFLOW: &str = "khóa_khác";
-/// Ngăn các khóa lồng nhau, để `{"a": {"b": 1}}` khác với `{"a.b": 1}`. Tên cột vẫn hiện dấu chấm.
+/// Separates nested keys, so that `{"a": {"b": 1}}` differs from `{"a.b": 1}`. Column names still show a dot.
 const INTO: char = '\0';
 const WHOLE_FILE: u64 = 200 * 1024 * 1024;
 
@@ -65,9 +65,7 @@ pub(super) fn read(
         }
         None => {
             if !stream(path, None, &mut rows)? {
-                return Err(Trouble::file(
-                    "không thấy mảng object nào trong file JSON này",
-                ));
+                return Err(Trouble::file("no array of objects found in this JSON file"));
             }
             None
         }
@@ -89,12 +87,12 @@ struct Rows<'a, 'w> {
     total: u64,
     read: u64,
     count: u64,
-    /// Vì sao thôi đọc giữa chừng: đã đủ, hay có lỗi.
+    /// Why reading stopped early: enough rows, or an error.
     end: Option<Result<(), Trouble>>,
 }
 
 impl Rows<'_, '_> {
-    /// `false` khi nơi nhận đã đủ.
+    /// `false` once the receiver has enough.
     fn take(&mut self, row: Value) -> Result<bool, Trouble> {
         self.count += 1;
         if self.count.is_multiple_of(1000) {
@@ -167,7 +165,7 @@ impl Rows<'_, '_> {
             Value::Bool(value) => Cell::Bool(value),
             Value::Number(number) => match number.as_i64() {
                 Some(value) => Cell::Int(value),
-                // Lớn hơn i64 thì giữ từng chữ số, số thực sẽ làm tròn mất.
+                // Beyond i64 keep every digit; a float would round them away.
                 None if number.is_u64() => Cell::Text(number.to_string()),
                 None => number.as_f64().map_or(Cell::Null, Cell::Real),
             },
@@ -197,7 +195,7 @@ fn set(cells: &mut Vec<Cell>, at: usize, cell: Cell) {
     cells[at] = cell;
 }
 
-/// `$.a.b`, `$['a b']`: chỉ đi theo tên khóa. `None` là đường phức tạp hơn.
+/// `$.a.b`, `$['a b']`: follow key names only. `None` for a more complex path.
 fn simple_path(path: &str) -> Option<Vec<String>> {
     let mut rest = path.strip_prefix('$')?;
     let mut steps = vec![];
@@ -223,7 +221,7 @@ fn simple_path(path: &str) -> Option<Vec<String>> {
     Some(steps)
 }
 
-/// Đếm byte đã đọc để báo tiến độ.
+/// Count bytes read to report progress.
 struct Counted<R>(R, std::rc::Rc<std::cell::Cell<u64>>);
 
 impl<R: Read> Read for Counted<R> {
@@ -244,7 +242,7 @@ fn reader(path: &Path) -> Result<(impl Read, std::rc::Rc<std::cell::Cell<u64>>),
     Ok((Counted(reader, std::rc::Rc::clone(&read)), read))
 }
 
-/// Đi tới mảng theo `steps`, hoặc mảng object đầu tiên gặp, rồi đưa từng phần tử ra.
+/// Walk to the array along `steps`, or the first array of objects, then emit each element.
 fn stream(path: &Path, steps: Option<&[String]>, rows: &mut Rows<'_, '_>) -> Result<bool, Trouble> {
     let (source, read) = reader(path)?;
     let mut json = serde_json::Deserializer::from_reader(source);
@@ -285,14 +283,14 @@ impl Seek<'_, '_, '_> {
         self.rows.read = self.read.get();
         match self.rows.take(row) {
             Ok(true) => Ok(()),
-            // serde chỉ dừng giữa chừng được bằng lỗi; lý do thật nằm ở `end`.
+            // serde can only stop midway through an error; the real reason is in `end`.
             Ok(false) => {
                 self.rows.end = Some(Ok(()));
-                Err(E::custom("đủ"))
+                Err(E::custom("enough"))
             }
             Err(trouble) => {
                 self.rows.end = Some(Err(trouble));
-                Err(E::custom("dừng"))
+                Err(E::custom("stop"))
             }
         }
     }
@@ -302,7 +300,7 @@ impl<'de> Visitor<'de> for Seek<'_, '_, '_> {
     type Value = ();
 
     fn expecting(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
-        out.write_str("một giá trị JSON")
+        out.write_str("a JSON value")
     }
 
     fn visit_seq<A: SeqAccess<'de>>(mut self, mut list: A) -> Result<(), A::Error> {
@@ -315,7 +313,7 @@ impl<'de> Visitor<'de> for Seek<'_, '_, '_> {
             return Ok(());
         }
         let Some(first) = list.next_element::<Value>()? else {
-            // Mảng trống được chỉ đích danh là một bảng không dòng nào.
+            // An empty array named explicitly is a table with no rows.
             *self.found |= self.steps.is_some();
             return Ok(());
         };
@@ -378,14 +376,14 @@ impl<'de> Visitor<'de> for Seek<'_, '_, '_> {
     }
 }
 
-/// Đường đã ghi không tới mảng nào: chỉ ra mảng object đang có.
+/// The given path reaches no array: point at the arrays of objects that exist.
 fn no_array(path: &Path, wanted: &str, rows: &mut Rows<'_, '_>) -> Trouble {
-    let mut message = format!("không thấy mảng nào ở {wanted}");
+    let mut message = format!("no array found at {wanted}");
     if let Some(found) = whole(path)
         .ok()
         .and_then(|document| first_array(&document, "$"))
     {
-        message = format!("{message}. Có thể là: {found}");
+        message = format!("{message}. Try: {found}");
     }
     rows.count = 0;
     Trouble::file(message)
@@ -416,7 +414,7 @@ fn whole(path: &Path) -> Result<Value, Trouble> {
         .len();
     if size > WHOLE_FILE {
         return Err(Trouble::file(
-            "file lớn hơn 200 MB thì đường tới các dòng chỉ được đi theo tên khóa, như $.data.items",
+            "for files over 200 MB the path to the rows can only follow key names, such as $.data.items",
         ));
     }
     serde_json::from_reader(reader(path)?.0).map_err(broken)
@@ -426,13 +424,13 @@ fn query(path: &Path, wanted: &str, rows: &mut Rows<'_, '_>) -> Result<(), Troub
     let document = whole(path)?;
     let found = document
         .query(wanted)
-        .map_err(|_| Trouble::file(format!("đường {wanted} không phải JSONPath đúng")))?;
+        .map_err(|_| Trouble::file(format!("{wanted} is not a valid JSONPath")))?;
     let items: Vec<&Value> = match found.as_slice() {
         [Value::Array(items)] => items.iter().collect(),
         _ => found,
     };
     if items.is_empty() {
-        return Err(Trouble::file(format!("không thấy mảng nào ở {wanted}")));
+        return Err(Trouble::file(format!("no array found at {wanted}")));
     }
     for item in items {
         if !rows.take(item.clone())? {
@@ -442,7 +440,7 @@ fn query(path: &Path, wanted: &str, rows: &mut Rows<'_, '_>) -> Result<(), Troub
     Ok(())
 }
 
-/// Đuôi `.ndjson`, hoặc dòng đầu đã là trọn một object và còn dòng object nữa theo sau.
+/// A `.ndjson` extension, or a first line that is a whole object with another object line after it.
 fn is_lines(path: &Path) -> Result<bool, Trouble> {
     if matches!(extension(path).as_str(), "ndjson" | "jsonl") {
         return Ok(true);
@@ -466,7 +464,7 @@ fn is_lines(path: &Path) -> Result<bool, Trouble> {
                 }
                 objects += 1;
             }
-            // Một dòng dài bị cắt giữa một ký tự.
+            // A long line cut in the middle of a character.
             Err(_) => return Ok(false),
         }
     }
@@ -481,7 +479,7 @@ fn lines(path: &Path, rows: &mut Rows<'_, '_>) -> Result<(), Trouble> {
             continue;
         }
         let row = serde_json::from_str(&line)
-            .map_err(|_| Trouble::file(format!("dòng {} không phải một JSON đúng", number + 1)))?;
+            .map_err(|_| Trouble::file(format!("line {} is not valid JSON", number + 1)))?;
         rows.read = read.get();
         if !rows.take(row)? {
             break;
@@ -492,7 +490,7 @@ fn lines(path: &Path, rows: &mut Rows<'_, '_>) -> Result<(), Trouble> {
 
 fn broken(error: serde_json::Error) -> Trouble {
     Trouble::file(format!(
-        "file JSON sai ở dòng {}, cột {}",
+        "the JSON file is invalid at line {}, column {}",
         error.line(),
         error.column()
     ))

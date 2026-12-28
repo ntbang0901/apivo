@@ -1,4 +1,4 @@
-//! Kết quả của một view làm dữ liệu cho các vòng của một lần chạy, đọc từng dòng khi cần.
+//! The result of a view as the data of each iteration of a run, read row by row on demand.
 
 use std::sync::{Arc, Mutex, PoisonError, atomic::AtomicBool};
 
@@ -9,19 +9,19 @@ use serde_json::Value;
 
 use crate::{Cache, Cell, Files, Known, Query, ResultStore, RowReader, Trouble, ask, view_sql};
 
-/// Dòng nào cũng giữ, vì người dùng muốn chạy hết view.
+/// Every row is kept, because the user wants to run the whole view.
 const EVERY: u64 = u32::MAX as u64;
 
-/// Lấy view nào làm dữ liệu.
+/// Which view to use as data.
 pub struct RowsOf<'a> {
     pub dataset: &'a DatasetDoc,
-    /// ID hoặc tên view hay nguồn.
+    /// ID or name of a view or source.
     pub view: &'a str,
-    /// Giá trị cho các `?`, được có biến.
+    /// Values for the `?` placeholders, variables allowed.
     pub params: &'a [String],
 }
 
-/// Giữ file kết quả tới khi lần chạy không cần nữa.
+/// Keeps the result file until the run no longer needs it.
 #[derive(Debug)]
 pub struct ViewRows {
     reader: Mutex<RowReader>,
@@ -36,7 +36,7 @@ impl Drop for ViewRows {
     }
 }
 
-/// Chạy view một lần.
+/// Run the view once.
 pub fn view_rows(
     cache: &Cache,
     files: Files<'_>,
@@ -72,9 +72,9 @@ pub fn view_rows(
                 .view(wanted.view)
                 .map(|view| view.name.as_str());
             let name = name.unwrap_or(wanted.view);
-            return Err(other.err().unwrap_or_else(|| {
-                Trouble::missing(format!("view “{name}” không trả về dòng nào"))
-            }));
+            return Err(other
+                .err()
+                .unwrap_or_else(|| Trouble::missing(format!("view “{name}” returned no rows"))));
         }
     };
     let len = u32::try_from(reader.rows).unwrap_or(u32::MAX);
@@ -95,9 +95,9 @@ impl DataRows for ViewRows {
         let reader = self.reader.lock().unwrap_or_else(PoisonError::into_inner);
         let cells = reader
             .row(at.into())
-            .map_err(|trouble| format!("không đọc được dòng {} của view: {trouble}", at + 1))?;
+            .map_err(|trouble| format!("could not read row {} of the view: {trouble}", at + 1))?;
         let values = reader.columns.iter().zip(&cells).map(|(column, cell)| {
-            // NULL ghép vào request thành chuỗi trống, như ô trống trong file dữ liệu.
+            // A NULL placed into a request becomes an empty string, like an empty cell of a data file.
             let value = match cell {
                 Cell::Null => Value::String(String::new()),
                 cell => cell.to_json(),

@@ -1,4 +1,4 @@
-//! Một trang của kết quả, có xếp và lọc.
+//! One page of a result, sorted and filtered.
 
 use std::{
     path::Path,
@@ -15,31 +15,31 @@ use crate::{
 #[derive(Clone, Debug)]
 pub struct Page {
     pub columns: Vec<Column>,
-    /// Số dòng khi chưa lọc.
+    /// Row count before filtering.
     pub rows: u64,
     pub found: u64,
-    /// Số thứ tự trong kết quả, tính từ 0, và các ô.
+    /// Position in the result, from 0, and the cells.
     pub page: Vec<(u64, Vec<Cell>)>,
     pub truncated: bool,
 }
 
-/// Cách xếp và lọc người dùng đang chọn.
+/// The sorting and filtering the user picked.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Order {
-    /// Số thứ tự cột, và có xếp giảm dần không.
+    /// Column index, and whether the order is descending.
     pub sort: Option<(usize, bool)>,
     pub filter: String,
 }
 
-/// Thứ tự các dòng sau khi xếp và lọc. Mỗi kết quả giữ một cái giữa các lần đọc trang, kẻo mỗi lần
-/// cuộn lại phải xếp cả triệu dòng.
+/// Row order after sorting and filtering. Each result keeps one between page reads, or every scroll would sort a million
+/// rows again.
 #[derive(Debug, Default)]
 pub struct Arranged(Mutex<Option<Rows>>);
 
 #[derive(Clone, Debug)]
 struct Rows {
     order: Order,
-    /// Kết quả đang ghi thì còn dài thêm.
+    /// A result still being written keeps growing.
     of: u64,
     ids: Arc<Vec<i64>>,
 }
@@ -52,7 +52,7 @@ impl Arranged {
         rows: u64,
         order: &Order,
     ) -> Result<Arc<Vec<i64>>, Trouble> {
-        // Giữ khóa trong lúc xếp để các trang hỏi cùng lúc chỉ phải xếp một lần.
+        // Hold the lock while sorting so that pages asked for at the same time sort only once.
         let mut kept = self.0.lock().unwrap_or_else(PoisonError::into_inner);
         if let Some(kept) = kept.as_ref()
             && kept.of == rows
@@ -79,9 +79,9 @@ impl Arranged {
     }
 }
 
-/// Lọc theo đúng chữ bảng đang hiện: cột đúng sai được giữ dạng 1, 0.
+/// Filter on exactly what the table shows: boolean columns are stored as 1 and 0.
 fn matching(columns: &[Column], filter: &str) -> String {
-    // Không lọc thì tham số vẫn phải có chỗ dùng.
+    // The parameter needs a use even without a filter.
     if filter.is_empty() {
         return "?1 = ''".into();
     }
@@ -137,7 +137,7 @@ pub fn page(
     let (found, page) = if columns.is_empty() {
         (0, vec![])
     } else if order.filter.is_empty() && (order.sort.is_none() || from == 0) {
-        // Trang đầu không cần xếp hết, chỉ cần tìm những dòng đứng đầu.
+        // The first page needs no full sort, only the leading rows.
         let (after, by) = (
             if order.sort.is_none() { from } else { 0 },
             ordering(&columns, order.sort),

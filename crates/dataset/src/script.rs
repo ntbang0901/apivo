@@ -1,4 +1,4 @@
-//! `pm.datasets` của app và dòng lệnh: chạy câu, giữ kết quả trong file tạm rồi đưa từng phần.
+//! `pm.datasets` of the app and the command line: run a query, keep the result in a temporary file and hand it out in batches.
 
 use std::{
     collections::HashMap,
@@ -21,12 +21,12 @@ use crate::{
     sql::Bound, view_sql,
 };
 
-/// Số dòng mỗi lần script lấy.
+/// Rows a script fetches each time.
 const PART: u64 = 500;
 const MOST: u64 = u32::MAX as u64;
 const TIMEOUT: Duration = Duration::from_secs(60);
 
-/// Một dataset mà script được thấy. Đường dẫn file của nguồn tính từ `root`.
+/// A dataset a script can see. Source file paths are relative to `root`.
 pub struct Shown {
     pub id: String,
     pub doc: DatasetDoc,
@@ -35,16 +35,16 @@ pub struct Shown {
 
 type Find = dyn Fn(&str) -> Result<Shown, String> + Send + Sync;
 
-/// Phần của app hay dòng lệnh mà `pm.datasets` cần.
+/// What `pm.datasets` needs from the app or the command line.
 pub struct Given {
-    /// Dataset theo ID hoặc tên. Lỗi là câu nói cho người dùng.
+    /// A dataset by ID or name. The error is a message for the user.
     pub find: Box<Find>,
-    /// Gọi lúc cần, vì người dùng có thể đổi trần của bản đệm giữa chừng.
+    /// Called when needed, because the user may change the cache limit midway.
     pub cache: Box<dyn Fn() -> Cache + Send + Sync>,
     pub store: ResultStore,
-    /// File nằm ngoài `root` có được đọc không.
+    /// Whether files outside `root` may be read.
     pub outside: Box<dyn Fn(&Path) -> bool + Send + Sync>,
-    /// Những gì view đọc được qua `{{env:TÊN}}`.
+    /// What a view can read through `{{env:NAME}}`.
     pub named: HashMap<String, String>,
 }
 
@@ -58,7 +58,7 @@ struct Inner {
 
 struct Reading {
     reader: RowReader,
-    /// ID của file kết quả.
+    /// ID of the result file.
     file: String,
     at: u64,
 }
@@ -79,7 +79,7 @@ impl ScriptData {
     }
 }
 
-/// Script bị dừng giữa chừng thì câu đang chạy cũng phải dừng.
+/// When a script is stopped midway, the running query must stop too.
 struct StopOnDrop(Arc<AtomicBool>);
 
 impl Drop for StopOnDrop {
@@ -100,14 +100,14 @@ impl Datasets for ScriptData {
             dataset: asked,
             source: None,
             sql: String::new(),
-            result: Err("không hỏi được dataset".into()),
+            result: Err("could not query the dataset".into()),
         })
     }
 
     async fn next(&self, cursor: u32) -> Result<Batch, String> {
         let inner = self.0.clone();
         let read = tokio::task::spawn_blocking(move || inner.next(cursor)).await;
-        read.unwrap_or_else(|_| Err("không đọc được kết quả".into()))
+        read.unwrap_or_else(|_| Err("could not read the result".into()))
     }
 
     fn close(&self, cursor: u32) {
@@ -226,7 +226,7 @@ impl Inner {
     fn next(&self, cursor: u32) -> Result<Batch, String> {
         let mut open = self.open_results();
         let Some(reading) = open.get_mut(&cursor) else {
-            return Err("kết quả này đã đóng".into());
+            return Err("this result has been closed".into());
         };
         let end = reading.reader.rows.min(reading.at + PART);
         let mut rows = vec![];
@@ -278,17 +278,17 @@ fn params(values: &[Value]) -> Result<Vec<Cell>, Trouble> {
         .iter()
         .map(|value| match value {
             Value::Array(_) | Value::Object(_) => Err(Trouble::sql(
-                "tham số chỉ nhận chữ, số, true, false hoặc null",
+                "a parameter can only be a string, a number, true, false or null",
             )),
             value => Ok(cell_of_json(value)),
         })
         .collect()
 }
 
-/// Chưa có loại nguồn nào là CSDL.
+/// No source kind is a database yet.
 fn direct(dataset: &DatasetDoc, source: &str) -> Trouble {
     match dataset.source(source) {
-        Some(_) => Trouble::sql("nguồn này là file, không có CSDL để hỏi thẳng"),
-        None => Trouble::missing(format!("không có nguồn nào tên {source}")),
+        Some(_) => Trouble::sql("this source is a file, there is no database to query directly"),
+        None => Trouble::missing(format!("no source named {source}")),
     }
 }

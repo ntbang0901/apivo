@@ -1,5 +1,5 @@
-//! CSV và TSV. Tự tách ô vì cần biết ô trống có đặt trong nháy không: `,,` là `NULL`, còn
-//! `,"",` là chuỗi rỗng.
+//! CSV and TSV. Fields are split by hand because it matters whether an empty one is quoted: `,,` is `NULL`,
+//! `,"",` is an empty string.
 
 use std::{borrow::Cow, io::Read as _, path::Path};
 
@@ -11,7 +11,7 @@ use super::{Names, Summary, Watch, extension, failed, open, room};
 use crate::{Cell, Column, Sink, Trouble};
 
 const CHUNK: usize = 1 << 16;
-/// Số dòng đầu dùng để đoán dấu phân cách.
+/// Leading rows used to guess the delimiter.
 const SAMPLE_LINES: usize = 50;
 
 pub(super) fn read(
@@ -23,7 +23,7 @@ pub(super) fn read(
     let given = options.csv.clone().unwrap_or_default();
     let encoding = match &given.encoding {
         Some(name) => Encoding::for_label(name.trim().as_bytes())
-            .ok_or_else(|| Trouble::file(format!("không biết bảng mã {name}")))?,
+            .ok_or_else(|| Trouble::file(format!("unknown encoding {name}")))?,
         None => guess_encoding(path, watch)?,
     };
     let delimiter = match given.delimiter.as_deref() {
@@ -32,7 +32,7 @@ pub(super) fn read(
             let mut chars = text.chars();
             match (chars.next(), chars.next()) {
                 (Some(one), None) if !matches!(one, '"' | '\r' | '\n') => one,
-                _ => return Err(Trouble::file("dấu phân cách phải là một ký tự")),
+                _ => return Err(Trouble::file("the delimiter must be a single character")),
             }
         }
         None => guess_delimiter(path, encoding)?,
@@ -71,7 +71,7 @@ pub(super) fn read(
 
 struct Rows<'a> {
     sink: &'a mut dyn Sink,
-    /// Dòng đầu là tên cột, và chưa đọc tới nó.
+    /// The first row holds the column names and has not been read yet.
     header: bool,
     names: Names,
     width: usize,
@@ -83,7 +83,7 @@ struct Rows<'a> {
 impl Rows<'_> {
     fn take(&mut self, fields: Vec<(String, bool)>) -> Result<bool, Trouble> {
         let compose = self.compose;
-        // windows-1258 ghi dấu thanh thành ký tự riêng; ghép lại thì gõ tìm mới khớp.
+        // windows-1258 writes tone marks as separate characters; composing them lets searches match.
         let tidy = |text: String| {
             if !compose {
                 return text;
@@ -131,7 +131,7 @@ impl Rows<'_> {
     }
 }
 
-/// BOM, rồi UTF-8 nếu cả file đúng là UTF-8, không thì bảng mã tiếng Việt của Windows.
+/// BOM, then UTF-8 if the whole file is valid UTF-8, otherwise the Windows Vietnamese code page.
 fn guess_encoding(path: &Path, watch: &Watch<'_>) -> Result<&'static Encoding, Trouble> {
     let mut file = open(path)?;
     let mut buffer = vec![0; CHUNK];
@@ -148,7 +148,7 @@ fn guess_encoding(path: &Path, watch: &Watch<'_>) -> Result<&'static Encoding, T
         }
         first = false;
         if let Err(error) = std::str::from_utf8(&buffer[..filled]) {
-            // Ký tự bị cắt ở cuối khúc thì chờ đọc nốt.
+            // A character cut at the end of a chunk waits for the rest.
             if error.error_len().is_some() || count == 0 {
                 return Ok(WINDOWS_1258);
             }
@@ -195,7 +195,7 @@ fn guess_delimiter(path: &Path, encoding: &'static Encoding) -> Result<char, Tro
         }
         lines
     };
-    // Dấu phân cách đúng cho cùng một số ô ở nhiều dòng nhất.
+    // The right delimiter gives the same field count on the most rows.
     let score = |wanted: char| {
         let lines = counts(wanted);
         let first = lines.first().copied().unwrap_or_default();
@@ -220,11 +220,11 @@ enum State {
     Start,
     Plain,
     Quoted,
-    /// Vừa gặp dấu nháy trong một ô đang bọc nháy.
+    /// Just met a quote inside a quoted field.
     Closing,
 }
 
-/// Mỗi ô kèm việc nó có được bọc nháy không.
+/// Each field with whether it was quoted.
 type Record = Vec<(String, bool)>;
 
 struct Splitter {
@@ -233,7 +233,7 @@ struct Splitter {
     field: String,
     quoted: bool,
     record: Record,
-    /// Dấu xuống dòng kiểu Windows là hai ký tự.
+    /// A Windows line break is two characters.
     after_return: bool,
 }
 
@@ -245,7 +245,7 @@ impl Splitter {
         self.state = State::Start;
     }
 
-    /// Dòng trống hẳn thì bỏ qua.
+    /// Skip fully blank lines.
     fn end_record(&mut self) -> Option<Record> {
         if self.record.is_empty() && self.field.is_empty() && !self.quoted {
             return None;
@@ -318,7 +318,7 @@ fn split(
         watch.check()?;
         let count = file.read(&mut bytes).map_err(|error| failed(path, error))?;
         text.clear();
-        // Bộ đệm đủ cho bản giải mã dài nhất, nên một lần gọi là hết khúc này.
+        // The buffer fits the longest decoding, so one call consumes the whole chunk.
         let _ = decoder.decode_to_string(&bytes[..count], &mut text, count == 0);
         for one in text.chars() {
             if let Some(record) = splitter.feed(one)
@@ -335,7 +335,7 @@ fn split(
     }
     if splitter.state == State::Quoted {
         return Err(Trouble::file(
-            "có dấu nháy mở mà không đóng, file CSV bị cắt cụt hoặc viết sai",
+            "a quote is opened and never closed, the CSV file is truncated or malformed",
         ));
     }
     if let Some(record) = splitter.end_record() {

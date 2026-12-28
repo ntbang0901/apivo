@@ -1,5 +1,5 @@
-//! Những việc làm trên chữ SQL: tách từ, đổi chỗ điền, đổi tên nguồn, làm đẹp. Một bộ tách từ
-//! dùng chung, để `{{x}}` hay dấu `;` nằm trong chuỗi và chú thích không bị hiểu nhầm.
+//! Work done on SQL text: tokenizing, filling placeholders, renaming sources, formatting. One shared tokenizer,
+//! so that a `{{x}}` or a `;` inside a string or a comment is not misread.
 
 mod format;
 mod params;
@@ -12,12 +12,12 @@ pub use format::format;
 pub use params::{Bound, bind, bind_as_written, placeholders};
 pub use scan::{Dialect, Token, TokenKind, mentioned, rename, scan};
 
-/// Tên bảng hay cột đặt trong nháy kép, dùng được với mọi chữ.
+/// A table or column name in double quotes, valid for any text.
 pub fn quote_name(name: &str) -> String {
     format!("\"{}\"", name.replace('"', "\"\""))
 }
 
-/// Những từ SQLite không cho đứng trơn làm tên bảng hay cột. Giao diện giữ một bản y hệt.
+/// Words SQLite does not allow bare as a table or column name. The UI keeps an identical copy.
 const RESERVED: &[&str] = &[
     "add",
     "all",
@@ -88,8 +88,8 @@ pub(crate) fn reserved(word: &str) -> bool {
     RESERVED.contains(&word.to_ascii_lowercase().as_str())
 }
 
-/// Từ khóa đầu của những câu sửa dữ liệu hay cấu trúc. Câu sai chính tả thì để SQLite báo lỗi cú
-/// pháp, chứ không nói là nó sẽ sửa dữ liệu.
+/// Leading keywords of statements that change data or structure. A misspelled statement is left to SQLite to report as a
+/// syntax error rather than being said to change data.
 const WRITES: &[&str] = &[
     "alter",
     "analyze",
@@ -123,16 +123,16 @@ const WRITES: &[&str] = &[
     "vacuum",
 ];
 
-pub(crate) const READ_ONLY: &str = "dataset chỉ đọc được, câu này sẽ sửa dữ liệu";
+pub(crate) const READ_ONLY: &str = "datasets are read-only, this statement would change data";
 
-/// Chỉ cho đúng một câu đọc.
+/// Allow exactly one read statement.
 pub(crate) fn only_reads(sql: &str) -> Result<(), crate::Trouble> {
     let tokens = scan(sql, Dialect::Sqlite);
     let mut words = tokens
         .iter()
         .filter(|token| !matches!(token.kind, TokenKind::Space | TokenKind::Comment));
     let Some(first) = words.next() else {
-        return Err(crate::Trouble::sql("chưa có câu SQL nào để chạy"));
+        return Err(crate::Trouble::sql("there is no SQL query to run"));
     };
     let head = sql[first.start..first.end].to_ascii_lowercase();
     if WRITES.contains(&head.as_str()) {
@@ -143,7 +143,7 @@ pub(crate) fn only_reads(sql: &str) -> Result<(), crate::Trouble> {
         if token.kind == TokenKind::Semicolon {
             ended = true;
         } else if ended {
-            let mut trouble = crate::Trouble::refused("mỗi lần chỉ chạy được một câu SQL");
+            let mut trouble = crate::Trouble::refused("only one SQL statement can run at a time");
             trouble.at = Some(sql[..token.start].chars().count());
             return Err(trouble);
         }

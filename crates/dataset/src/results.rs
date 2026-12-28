@@ -1,5 +1,5 @@
-//! Kết quả của một câu nằm trong một file SQLite riêng, để giao diện đọc theo trang và lần chạy
-//! collection lấy từng dòng mà không giữ cả triệu dòng trong bộ nhớ.
+//! The result of a query lives in its own SQLite file, so the UI reads it by page and a collection run
+//! takes it row by row without holding a million rows in memory.
 
 use std::{
     collections::HashMap,
@@ -14,7 +14,7 @@ use s1post_store::new_id;
 
 use crate::{Cell, Column, Sink, Trouble, cache};
 
-/// Số dòng ghi xong thì người đọc thấy được.
+/// Rows after which readers can see what has been written.
 const BATCH: u64 = 2000;
 
 #[derive(Clone, Debug)]
@@ -23,10 +23,10 @@ pub struct ResultStore {
     held: Arc<Held>,
 }
 
-/// Kết quả chỉ nằm trong bộ nhớ, mỗi cái sống nhờ một kết nối giữ ở đây.
+/// In-memory results, each kept alive by a connection held here.
 #[derive(Debug)]
 struct Held {
-    /// Tên trong bộ nhớ là chung cho cả tiến trình, nên mỗi kho một tiền tố.
+    /// Memory names are shared by the whole process, so each store has its own prefix.
     tag: String,
     open: Mutex<HashMap<String, Connection>>,
 }
@@ -50,8 +50,8 @@ impl ResultStore {
         self.dir.join(format!("{id}.db"))
     }
 
-    /// Kết quả `id` tạo sau lời gọi này không chạm tới đĩa, dành cho câu mang giá trị bí mật. Người
-    /// đọc chỉ vào được khi đã ghi xong.
+    /// Result `id` created after this call never touches the disk, for a query carrying secret values. Readers
+    /// can only get at it once it is fully written.
     pub fn hold_in_memory(&self, id: &str) -> Result<(), Trouble> {
         self.remove(id);
         let keeper = Connection::open(self.in_memory(id))?;
@@ -70,7 +70,7 @@ impl ResultStore {
             .unwrap_or_else(PoisonError::into_inner)
     }
 
-    /// `cap` là số dòng nhiều nhất được giữ. `seen` được gọi mỗi khi người đọc thấy thêm dòng.
+    /// `cap` is the most rows kept. `seen` is called whenever readers can see more rows.
     pub fn create<'a>(
         &self,
         id: &str,
@@ -108,7 +108,7 @@ impl ResultStore {
         }
     }
 
-    /// Dọn kết quả còn sót từ lần chạy app trước.
+    /// Remove results left over from the previous run of the app.
     pub fn clear(&self) {
         self.open().clear();
         let Ok(entries) = fs::read_dir(&self.dir) else {
@@ -127,7 +127,7 @@ pub struct Writer<'a> {
     rows: u64,
     cap: u64,
     seen: Box<dyn FnMut(u64) + 'a>,
-    /// Người đọc xem được phần đã ghi trong lúc còn ghi tiếp.
+    /// Readers see the part already written while writing goes on.
     live: bool,
     truncated: bool,
 }
@@ -166,7 +166,7 @@ impl Sink for Writer<'_> {
 }
 
 impl Writer<'_> {
-    /// Tạo một lần khi đã biết đủ cột: thêm từng cột thì bảng nghìn cột mất nhiều giây.
+    /// Created once all columns are known: adding them one at a time takes seconds for a thousand columns.
     fn make_table(&mut self) -> Result<(), Trouble> {
         if self.made || self.width == 0 {
             return Ok(());
@@ -178,7 +178,7 @@ impl Writer<'_> {
         Ok(())
     }
 
-    /// Số dòng đã giữ, và còn dòng nào bị bỏ vì quá trần không.
+    /// Rows kept, and whether any were dropped for exceeding the cap.
     pub fn finish(mut self) -> Result<(u64, bool), Trouble> {
         self.make_table()?;
         if self.truncated {
@@ -192,7 +192,7 @@ impl Writer<'_> {
 }
 
 pub(crate) fn reader(db: &Path) -> Result<Connection, Trouble> {
-    let gone = || Trouble::missing("kết quả này không còn, hãy chạy lại câu");
+    let gone = || Trouble::missing("this result is no longer available, run the query again");
     let flags = OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_URI;
     let connection = Connection::open_with_flags(db, flags).map_err(|_| gone())?;
     connection.busy_timeout(Duration::from_secs(5))?;
@@ -229,7 +229,7 @@ pub(crate) fn cells(row: &rusqlite::Row<'_>, columns: &[Column]) -> rusqlite::Re
         .collect()
 }
 
-/// Cột của kết quả và số dòng đang có.
+/// Columns of the result and the rows so far.
 pub fn shape(db: &Path) -> Result<(Vec<Column>, u64), Trouble> {
     let connection = reader(db)?;
     let columns = columns(&connection)?;
@@ -247,7 +247,7 @@ pub(crate) fn count(connection: &Connection) -> rusqlite::Result<u64> {
     })
 }
 
-/// Đọc từng dòng theo số thứ tự, giữ kết nối mở giữa các lần.
+/// Read rows by index, keeping the connection open between calls.
 #[derive(Debug)]
 pub struct RowReader {
     connection: Connection,
@@ -278,7 +278,7 @@ impl RowReader {
         Ok(statement.query_row([(at + 1) as i64], |row| cells(row, &self.columns))?)
     }
 
-    /// Đưa mọi dòng tới `sink`, ví dụ để xuất ra file.
+    /// Feed every row to `sink`, for example to export to a file.
     pub fn replay(&self, sink: &mut dyn Sink) -> Result<(), Trouble> {
         for column in &self.columns {
             sink.column(column.clone())?;

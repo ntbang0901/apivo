@@ -70,19 +70,19 @@ fn placeholders_are_numbered_and_must_match_what_was_given() {
         (
             "SELECT ?, ?",
             vec![one.clone()],
-            "câu này cần 2 tham số, mới có 1",
+            "this query needs 2 parameters, got only 1",
         ),
         (
             "SELECT 1",
             vec![one.clone()],
-            "câu này cần 0 tham số, mà đưa tới 1",
+            "this query needs 0 parameters, but got 1",
         ),
         (
             "SELECT ?, $1",
             vec![one],
-            "một câu chỉ dùng một kiểu tham số: `?` hoặc `$1`",
+            "a query can use only one parameter style: `?` or `$1`",
         ),
-        ("SELECT {{ai}}", vec![], "không có biến nào tên ai"),
+        ("SELECT {{ai}}", vec![], "no variable named ai"),
     ] {
         let trouble = bind(sql, &params, &none, Dialect::Sqlite).unwrap_err();
         assert_eq!(trouble.message, message, "{sql}");
@@ -100,7 +100,7 @@ fn a_vault_item_is_refused_however_it_gets_into_the_statement() {
     ] {
         let trouble = bind(sql, &params, &variable, Dialect::Sqlite).unwrap_err();
         assert!(
-            trouble.message.contains("không đọc được từ két"),
+            trouble.message.contains("cannot read from the vault"),
             "{sql}: {trouble}"
         );
     }
@@ -134,7 +134,7 @@ fn each_dialect_hides_semicolons_in_its_own_quotes_and_comments() {
             .count();
         assert_eq!(found, 0, "{dialect:?} {sql}");
     }
-    // Chỉ PostgreSQL có chú thích lồng nhau.
+    // Only PostgreSQL has nested comments.
     let nested = "/* /* */ ; */";
     assert!(
         scan(nested, Dialect::Sqlite)

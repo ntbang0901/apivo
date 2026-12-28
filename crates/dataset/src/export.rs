@@ -1,4 +1,4 @@
-//! Ghi các dòng ra CSV, JSON, NDJSON hay câu `INSERT`.
+//! Write rows as CSV, JSON, NDJSON or `INSERT` statements.
 
 use std::{
     fs::File,
@@ -23,7 +23,7 @@ pub enum Format {
 }
 
 impl Format {
-    /// Dạng theo đuôi file, đuôi lạ là CSV.
+    /// Format by file extension, CSV for an unknown one.
     pub fn of(path: &Path) -> Self {
         let end = path.extension().unwrap_or_default().to_string_lossy();
         match end.to_lowercase().as_str() {
@@ -38,7 +38,7 @@ impl Format {
 pub struct Exporter {
     out: BufWriter<File>,
     format: Format,
-    /// Tên bảng của câu `INSERT`.
+    /// Table name of the `INSERT` statements.
     table: String,
     columns: Vec<String>,
     rows: u64,
@@ -56,11 +56,11 @@ pub fn export(path: &Path, format: Format, table: &str) -> Result<Exporter, Trou
 }
 
 fn unwritten(error: &std::io::Error) -> Trouble {
-    Trouble::file(format!("không ghi được file: {error}"))
+    Trouble::file(format!("could not write the file: {error}"))
 }
 
-/// Ô bọc nháy khi có dấu phẩy, nháy, xuống dòng hay khoảng trắng ở đầu cuối. Chuỗi rỗng ghi `""`
-/// để khác với `NULL`.
+/// A cell is quoted when it has a comma, a quote, a line break or leading or trailing space. An empty string is written as `""`
+/// to differ from `NULL`.
 fn csv_field(cell: &Cell) -> String {
     if *cell == Cell::Null {
         return String::new();
@@ -132,7 +132,7 @@ impl Exporter {
         }
     }
 
-    /// Dấu BOM ở đầu để Excel đọc đúng tiếng Việt.
+    /// A leading BOM so that Excel reads non-ASCII text correctly.
     fn header(&mut self) -> std::io::Result<()> {
         let names: Vec<String> = self
             .columns
@@ -142,7 +142,7 @@ impl Exporter {
         write!(self.out, "\u{feff}{}\r\n", names.join(","))
     }
 
-    /// Số dòng đã ghi.
+    /// Rows written.
     pub fn finish(mut self) -> Result<u64, Trouble> {
         let ending = || -> std::io::Result<()> {
             match self.format {

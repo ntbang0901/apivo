@@ -1,4 +1,4 @@
-//! Từ file tới kết quả: nạp, hỏi, đọc trang, xuất.
+//! From a file to its result: load, query, page, export.
 
 use std::{
     collections::HashMap,
@@ -124,7 +124,7 @@ fn files_join_by_name_with_their_types_and_vietnamese_column_names() {
         .map(|column| column.kind)
         .collect();
     assert_eq!(kinds, ["text", "boolean", "integer"]);
-    // Số so như số, không như chữ.
+    // Numbers compare as numbers, not as text.
     assert_eq!(
         bench.rows("SELECT \"mã\" FROM \"khách\" ORDER BY \"điểm\" DESC")[0],
         ["008"]
@@ -193,33 +193,37 @@ fn mistakes_name_what_is_wrong_and_where() {
     for (sql, message, at) in [
         (
             "SELECT tuoy FROM khach",
-            "không có cột tuoy trong khach. Có phải tuoi không?",
+            "no column named tuoy in khach. Did you mean tuoi?",
             Some(7),
         ),
         (
             "SELECT \"Tên\" FROM khach",
-            "không có cột Tên trong khach. Có phải ten không?",
+            "no column named Tên in khach. Did you mean ten?",
             Some(7),
         ),
         (
             "SELECT * FROM khachs",
-            "không có nguồn nào tên khachs. Có phải khach không?",
+            "no source named khachs. Did you mean khach?",
             Some(14),
         ),
-        ("SELECT * FROM khach WHERE", "câu SQL còn dang dở", None),
+        (
+            "SELECT * FROM khach WHERE",
+            "the SQL query is incomplete",
+            None,
+        ),
         (
             "DELETE FROM khach",
-            "dataset chỉ đọc được, câu này sẽ sửa dữ liệu",
+            "datasets are read-only, this statement would change data",
             None,
         ),
         (
             "WITH a AS (SELECT 1) DELETE FROM khach",
-            "dataset chỉ đọc được, câu này sẽ sửa dữ liệu",
+            "datasets are read-only, this statement would change data",
             None,
         ),
         (
             "SELECT load_extension('x')",
-            "dataset không cho dùng hàm load_extension",
+            "function load_extension is not allowed in a dataset",
             None,
         ),
     ] {
@@ -240,7 +244,7 @@ fn a_query_runs_over_at_most_ten_sources() {
     }
     let names: Vec<String> = (0..11).map(|at| format!("SELECT a FROM s{at}")).collect();
     let trouble = bench.run(&names.join(" UNION "), &[]).unwrap_err();
-    assert!(trouble.message.contains("10 nguồn"), "{trouble}");
+    assert!(trouble.message.contains("10 sources"), "{trouble}");
     assert_eq!(bench.rows(&names[..10].join(" UNION ALL ")).len(), 10);
 }
 
@@ -256,7 +260,10 @@ fn a_changed_or_missing_file_and_a_removed_cache_are_noticed() {
     fs::remove_file(&path).unwrap();
     let trouble = bench.run("SELECT n FROM a", &[]).unwrap_err();
     assert_eq!(trouble.kind, TroubleKind::Missing);
-    assert!(trouble.message.starts_with("không thấy file"), "{trouble}");
+    assert!(
+        trouble.message.contains(" not found. It was deleted"),
+        "{trouble}"
+    );
 }
 
 #[test]
@@ -268,7 +275,10 @@ fn a_file_outside_the_folder_needs_permission() {
     bench.source("s", &secret.display().to_string(), ReadOptions::default());
     let trouble = bench.run("SELECT * FROM s", &[]).unwrap_err();
     assert_eq!(trouble.kind, TroubleKind::Refused);
-    assert!(trouble.message.contains("ngoài workspace"), "{trouble}");
+    assert!(
+        trouble.message.contains("outside the workspace"),
+        "{trouble}"
+    );
 }
 
 #[test]
@@ -394,7 +404,7 @@ fn the_same_seed_makes_the_same_data() {
     let trouble = made(&[column("a", "{{token}}")], 0).unwrap_err();
     assert!(trouble.message.contains("{{token}}"), "{trouble}");
     let trouble = made(&[column("Tên", "a"), column(" tên", "b")], 0).unwrap_err();
-    assert_eq!(trouble.message, "có hai cột cùng tên tên");
+    assert_eq!(trouble.message, "two columns are named tên");
 }
 
 #[test]
@@ -443,10 +453,10 @@ fn a_view_gives_one_data_row_per_line_for_a_run() {
     assert_eq!(first.get("diem"), Some(&9.into()));
 
     let none = view("100").unwrap_err();
-    assert_eq!(none.message, "view “trên” không trả về dòng nào");
+    assert_eq!(none.message, "view “trên” returned no rows");
 }
 
-/// Dữ liệu của một lần chạy nằm suốt cả lần chạy, nên câu mang bí mật không được thành file.
+/// The data of a run lives as long as the run, so a query carrying a secret must not become a file.
 #[test]
 fn rows_of_a_view_asked_with_a_secret_stay_off_the_disk() {
     let mut bench = Bench::new();
@@ -521,12 +531,12 @@ fn an_error_never_quotes_a_secret_put_into_the_statement() {
 #[test]
 fn the_sample_has_a_hundred_customers() {
     let mut bench = Bench::new();
-    bench.add("khach", "khach-mau.csv", SAMPLE_CSV);
+    bench.add("khach", "sample-customers.csv", SAMPLE_CSV);
     assert_eq!(
         bench.rows("SELECT count(*), count(DISTINCT id) FROM khach"),
         [["100", "100"]]
     );
-    assert!(bench.rows("SELECT dien_thoai FROM khach LIMIT 1")[0][0].starts_with("09"));
+    assert!(bench.rows("SELECT phone FROM khach LIMIT 1")[0][0].starts_with("07"));
 }
 
 #[test]
@@ -619,14 +629,14 @@ fn a_keyword_used_as_a_name_is_told_to_be_quoted() {
     ] {
         let said = bench.run(sql, &[]).unwrap_err().message;
         assert!(said.contains(&format!("\"{word}\"")), "{sql}: {said}");
-        assert!(said.contains("từ khóa"), "{sql}: {said}");
+        assert!(said.contains("keyword"), "{sql}: {said}");
     }
     let said = bench.run("SELECT * FROM 'order'", &[]).unwrap_err().message;
-    assert!(!said.contains("Có phải order"), "{said}");
+    assert!(!said.contains("Did you mean order"), "{said}");
     assert!(said.contains("\"order\""), "{said}");
 }
 
-/// App bị tắt giữa lúc nạp thì bản dở nằm lại, với file lớn là vài trăm MB.
+/// An app killed during a load leaves a partial file behind, hundreds of MB for a large source.
 #[test]
 fn a_half_built_copy_left_by_a_killed_load_is_swept() {
     let mut bench = Bench::new();
@@ -641,10 +651,13 @@ fn a_half_built_copy_left_by_a_killed_load_is_swept() {
     bench.rows("SELECT * FROM k");
 
     assert!(!cache.join("dead.77-0.tmp").exists());
-    assert!(cache.join("busy.78-0.tmp").exists(), "bản đang được nạp");
+    assert!(
+        cache.join("busy.78-0.tmp").exists(),
+        "a cache that is being loaded"
+    );
 }
 
-/// Kết quả của script sống tới khi script đọc xong, nên câu mang bí mật cũng không được thành file.
+/// The result of a script lives until the script has read it, so a query carrying a secret must not become a file either.
 #[tokio::test]
 async fn a_script_asking_with_a_secret_keeps_its_rows_off_the_disk() {
     let mut bench = Bench::new();
@@ -693,7 +706,7 @@ async fn a_script_asking_with_a_secret_keeps_its_rows_off_the_disk() {
     let kept = data.open(asked("rat-kin-7")).await.result.unwrap();
     assert!(
         !kept.first.done,
-        "còn dòng phải đọc nên kết quả còn được giữ"
+        "rows are still unread, so the result is still kept"
     );
     assert_eq!(files(), 0);
     assert_eq!(
@@ -701,7 +714,7 @@ async fn a_script_asking_with_a_secret_keeps_its_rows_off_the_disk() {
         "rat-kin-7"
     );
 
-    // Câu không mang bí mật thì vẫn đi đường đĩa như cũ.
+    // A query without secrets still goes to disk as before.
     let open = data.open(asked("thường")).await.result.unwrap();
     assert!(files() > 0);
     data.close(open.id);
@@ -750,7 +763,7 @@ fn a_file_with_more_columns_than_a_table_can_hold_is_refused_in_plain_words() {
     let line = |count: usize| vec!["a"; count].join(",");
     let path = bench.add("rong", "r.csv", &format!("{0}\n{0}\n", line(2000)));
     let said = bench.run("SELECT 1 FROM rong", &[]).unwrap_err().message;
-    assert!(said.contains("1.999 cột"), "{said}");
+    assert!(said.contains("1,999 columns"), "{said}");
     let seen = look(&path, &ReadOptions::default(), &AtomicBool::new(false));
     assert_eq!(seen.unwrap_err().message, said);
 
@@ -789,7 +802,7 @@ fn asking_about_the_database_itself_is_refused_in_plain_words() {
     let mut bench = Bench::new();
     bench.add("k", "k.csv", "a\n1\n");
     let said = |sql: &str| bench.run(sql, &[]).unwrap_err().message;
-    let inside = "dataset chỉ hỏi được các nguồn của nó, không hỏi được thông tin của SQLite";
+    let inside = "a dataset can only query its own sources, not SQLite metadata";
     assert_eq!(said("SELECT * FROM pragma_database_list"), inside);
     assert_eq!(said("SELECT * FROM k, pragma_table_info('k')"), inside);
 }
@@ -803,7 +816,7 @@ fn a_named_parameter_is_answered_with_what_to_write_instead() {
         let trouble = bench.run(&sql, &[]).unwrap_err();
         assert_eq!(
             trouble.message,
-            format!("chưa dùng được tham số {name}, hãy viết ?, $1 hoặc biến {{{{ma}}}}")
+            format!("parameter {name} is not supported, use ?, $1 or a {{{{ma}}}} variable")
         );
         assert_eq!(trouble.at, Some(27));
     }

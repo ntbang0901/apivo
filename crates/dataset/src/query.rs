@@ -1,4 +1,4 @@
-//! Hỏi nhiều bản đệm cùng lúc bằng một kết nối SQLite chỉ đọc.
+//! Query several caches at once through one read-only SQLite connection.
 
 use std::{
     path::Path,
@@ -23,20 +23,20 @@ use crate::{
     sql::{self, Bound, quote_name},
 };
 
-/// SQLite chỉ ghép được chừng này file.
+/// SQLite can only attach this many files.
 const MOST_SOURCES: usize = 10;
 
-/// Một câu hỏi trên một dataset.
+/// One query against a dataset.
 pub struct Query<'a> {
     pub dataset: &'a DatasetDoc,
     pub files: Files<'a>,
     pub bound: &'a Bound,
-    /// Câu người dùng gõ, để chỉ đúng chỗ sai.
+    /// What the user typed, to point at the error.
     pub typed: &'a str,
     pub timeout: Duration,
 }
 
-/// `progress` là tên nguồn đang nạp, số byte đã đọc và cỡ file.
+/// `progress` gets the name of the source being loaded, the bytes read and the file size.
 pub fn ask(
     cache: &Cache,
     query: &Query<'_>,
@@ -48,7 +48,7 @@ pub fn ask(
     opened.run(query, stop, sink)
 }
 
-/// Chỉ chuẩn bị câu, để gạch chân chỗ sai trong lúc soạn.
+/// Only prepare the statement, to underline errors while it is being written.
 pub fn check(cache: &Cache, query: &Query<'_>, stop: &Arc<AtomicBool>) -> Result<(), Trouble> {
     let opened = Opened::new(cache, query, stop, &mut |_, _, _| {})?;
     opened.prepare(query).map(drop)
@@ -81,7 +81,7 @@ impl Opened {
         );
         if used.len() > MOST_SOURCES {
             return Err(Trouble::sql(format!(
-                "một câu chỉ dùng được {MOST_SOURCES} nguồn cùng lúc, câu này dùng {}",
+                "one query can use at most {MOST_SOURCES} sources, this one uses {}",
                 used.len()
             )));
         }
@@ -102,7 +102,7 @@ impl Opened {
             let attach = |loaded: &Loaded| {
                 connection.execute(&format!("ATTACH ?1 AS s{at}"), [uri(&loaded.db)])
             };
-            // Bản đệm có thể vừa bị dọn để lấy chỗ.
+            // The cache may just have been evicted to make room.
             if attach(&loaded).is_err() {
                 loaded = load()?;
                 attach(&loaded)?;
@@ -116,7 +116,7 @@ impl Opened {
             )?;
             sources.push((source.clone(), loaded));
         }
-        // Không tắt thì tên cột gõ sai trong nháy kép thành một chuỗi, chứ không phải lỗi.
+        // Otherwise a mistyped column name in double quotes becomes a string instead of an error.
         connection.set_db_config(DbConfig::SQLITE_DBCONFIG_DQS_DML, false)?;
         connection.set_db_config(DbConfig::SQLITE_DBCONFIG_DQS_DDL, false)?;
         connection.authorizer(Some(reading_only))?;
@@ -129,13 +129,13 @@ impl Opened {
     fn prepare(&self, query: &Query<'_>) -> Result<Statement<'_>, Trouble> {
         let prepared = self.connection.prepare(&query.bound.sql);
         let statement = prepared.map_err(|error| self.explain(query, error))?;
-        // SQLite nhận cả `:tên`, nhưng không ai đưa giá trị cho nó.
+        // SQLite accepts `:name` too, but nothing ever supplies its value.
         let named = (1..=statement.parameter_count())
             .filter_map(|at| statement.parameter_name(at))
             .find(|name| !name.starts_with('?'));
         if let Some(name) = named {
             let mut trouble = Trouble::sql(format!(
-                "chưa dùng được tham số {name}, hãy viết ?, $1 hoặc biến {{{{{}}}}}",
+                "parameter {name} is not supported, use ?, $1 or a {{{{{}}}}} variable",
                 &name[1..]
             ));
             trouble.at = find_word(query.typed, name);
@@ -172,22 +172,25 @@ impl Opened {
             .map(|(at, name)| names.take(name, at))
             .collect();
         let interrupted = |error: rusqlite::Error| {
-            // Bảng `pragma_…` chỉ bị chặn lúc đọc tới, không phải lúc chuẩn bị câu.
+            // `pragma_…` tables are only blocked when read, not when the statement is prepared.
             if error.to_string().contains("not authorized") {
                 return Trouble::refused(
-                    "dataset chỉ hỏi được các nguồn của nó, không hỏi được thông tin của SQLite",
+                    "a dataset can only query its own sources, not SQLite metadata",
                 );
             }
             if error.sqlite_error_code() != Some(ErrorCode::OperationInterrupted) {
                 let message = query.bound.hide(error.to_string());
-                return Trouble::sql(format!("câu SQL không chạy được: {message}"));
+                return Trouble::sql(format!("the SQL query failed: {message}"));
             }
             if stop.load(Ordering::Relaxed) {
                 Trouble::stopped()
             } else {
                 Trouble::new(
                     TroubleKind::Timeout,
-                    format!("câu chạy quá {} giây nên đã dừng", query.timeout.as_secs()),
+                    format!(
+                        "the query ran longer than {} seconds and was stopped",
+                        query.timeout.as_secs()
+                    ),
                 )
             }
         };
@@ -246,11 +249,11 @@ impl Opened {
             .map(|source| source.name.as_str());
         let after = |head: &str| message.strip_prefix(head).map(str::to_owned);
         let mut trouble = if let Some(name) = after("not authorized to use function: ") {
-            Trouble::refused(format!("dataset không cho dùng hàm {name}"))
+            Trouble::refused(format!("function {name} is not allowed in a dataset"))
         } else if message.contains("not authorized") || message.starts_with("cannot modify") {
             Trouble::refused(sql::READ_ONLY)
         } else if let Some(name) = after("no such column: ") {
-            // Tên trong nháy kép thì SQLite đoán thêm là người dùng muốn viết một chuỗi.
+            // For a name in double quotes SQLite also guesses that the user meant a string.
             let name = name.split(" - should this").next().unwrap_or_default();
             let name = name.trim_matches('"');
             let name = name.rsplit_once('.').map_or(name, |(_, column)| column);
@@ -262,9 +265,9 @@ impl Opened {
             let place = if used.is_empty() {
                 String::new()
             } else {
-                format!(" trong {}", used.join(", "))
+                format!(" in {}", used.join(", "))
             };
-            suggest(format!("không có cột {name}{place}"), name, columns)
+            suggest(format!("no column named {name}{place}"), name, columns)
         } else if let Some(name) = after("no such table: ") {
             let lower = name.to_lowercase();
             let written_wrong = query
@@ -274,22 +277,22 @@ impl Opened {
                 .any(|source| source.name.to_lowercase() == lower);
             let mut trouble = if written_wrong {
                 Trouble::sql(format!(
-                    "tên nguồn không đặt trong nháy đơn, hãy viết {}",
+                    "a source name does not go in single quotes, write {}",
                     quote_name(&name)
                 ))
             } else {
-                suggest(format!("không có nguồn nào tên {name}"), &name, tables)
+                suggest(format!("no source named {name}"), &name, tables)
             };
             trouble.at = find_word(query.typed, &name);
             return trouble;
         } else if let Some(name) = after("no such function: ") {
-            Trouble::sql(format!("không có hàm {name}"))
+            Trouble::sql(format!("no function named {name}"))
         } else if let Some(name) = after("ambiguous column name: ") {
             Trouble::sql(format!(
-                "cột {name} có ở nhiều nguồn, hãy viết kèm tên nguồn"
+                "column {name} exists in several sources, qualify it with the source name"
             ))
         } else if message.contains("incomplete input") {
-            Trouble::sql("câu SQL còn dang dở")
+            Trouble::sql("the SQL query is incomplete")
         } else if let Some(near) = message
             .strip_suffix(": syntax error")
             .and_then(|head| head.strip_prefix("near "))
@@ -299,21 +302,21 @@ impl Opened {
             if sql::reserved(&word) && named.any(|name| name.to_lowercase() == word) {
                 let word = near.trim_matches('"');
                 Trouble::sql(format!(
-                    "{word} là từ khóa của SQL, muốn gọi nguồn hay cột tên đó thì viết {}",
+                    "{word} is an SQL keyword, to use a source or column with that name write {}",
                     quote_name(word)
                 ))
             } else {
-                Trouble::sql(format!("sai cú pháp gần {near}"))
+                Trouble::sql(format!("syntax error near {near}"))
             }
         } else {
-            Trouble::sql(format!("câu SQL không chạy được: {message}"))
+            Trouble::sql(format!("the SQL query failed: {message}"))
         };
         trouble.at = offset.map(|at| query.bound.original(at, query.typed));
         trouble
     }
 }
 
-/// Kiểu của cột nguồn mà một cột kết quả lấy thẳng ra.
+/// The kind of the source column a result column takes directly.
 fn kind_of(sources: &[(SourceDoc, Loaded)], database: &str, column: &str) -> Option<String> {
     let source: usize = database.strip_prefix('s')?.parse().ok()?;
     let at: usize = column.strip_prefix('c')?.parse().ok()?;
@@ -342,7 +345,7 @@ fn kind_from(cell: &Cell) -> &'static str {
     }
 }
 
-/// Đường dẫn file đặt vào URI, để mở chỉ đọc và khỏi khóa file.
+/// A file path put into a URI, to open read-only and without locking the file.
 fn uri(path: &Path) -> String {
     let path = path.display().to_string();
     let escaped = path
@@ -372,12 +375,12 @@ fn suggest<'a>(message: String, wrong: &str, known: impl Iterator<Item = &'a str
         .min_by_key(|(far, _)| *far);
     let mut trouble = Trouble::sql(message);
     if let Some((_, name)) = close {
-        trouble.message = format!("{}. Có phải {name} không?", trouble.message);
+        trouble.message = format!("{}. Did you mean {name}?", trouble.message);
     }
     trouble
 }
 
-/// Số lần thêm, bớt, đổi một chữ để `a` thành `b`.
+/// Number of single character insertions, deletions and changes turning `a` into `b`.
 fn distance(a: &str, b: &str) -> usize {
     let b: Vec<char> = b.chars().collect();
     let mut row: Vec<usize> = (0..=b.len()).collect();
