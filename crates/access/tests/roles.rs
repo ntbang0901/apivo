@@ -648,7 +648,7 @@ fn partners_of_different_companies_do_not_see_each_other() {
 fn nobody_gives_more_than_they_have() {
     let db = world();
     let access = Access { db: &db, now: NOW };
-    key(&db, "k-ci-ghi", "ci", r#"{"acts":"write"}"#, None);
+    key(&db, "k-ci-write", "ci", r#"{"acts":"write"}"#, None);
     let cases = [
         (
             "an Editor of c1 invites a guest to view c1",
@@ -773,7 +773,7 @@ fn nobody_gives_more_than_they_have() {
         ),
         (
             "a CI write key invites people",
-            "k-ci-ghi",
+            "k-ci-write",
             "em",
             "root",
             "shared",
