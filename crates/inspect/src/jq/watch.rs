@@ -1,5 +1,5 @@
-//! Chèn các bước kiểm tra vào chương trình jq, để chương trình nào cũng dừng được và không chiếm hết bộ
-//! nhớ của máy.
+//! Inserts checks into a jq program, so that any program can be stopped and none uses up the machine's
+//! memory.
 
 use std::cell::Cell;
 
@@ -17,7 +17,7 @@ use jaq_json::Val;
 
 use crate::guard::{self, Stopped, stop};
 
-// Dấu chấm than không viết được trong tên của jq, nên các tên này không trùng với tên nào.
+// An exclamation mark cannot appear in a jq name, so these names clash with nothing.
 const TICK: &str = "!tick";
 const TICK_RESULT: &str = "$!tick";
 const COUNTED: &str = "!counted";
@@ -25,15 +25,15 @@ const FITS: &str = "!fits";
 const TIMES: &str = "!times";
 const RIGHT: &str = "$!right";
 
-/// Chuỗi hay danh sách lớn hơn mức này gần như chắc chắn là do một vòng lặp nhân đôi.
+/// A string or list larger than this almost certainly comes from a doubling loop.
 const LONGEST_TEXT: usize = 128 * 1024 * 1024;
 const LONGEST_LIST: usize = 20_000_000;
-/// Sâu hơn nữa thì riêng việc bỏ giá trị đi cũng làm tràn stack.
+/// Any deeper and merely dropping the value overflows the stack.
 const DEEPEST: usize = 5000;
 
 type Program<'s> = Term<&'s str>;
 
-/// Các bước được chèn vào.
+/// The inserted steps.
 pub(super) fn functions() -> [Fun<data::JustLut<Val>>; 4] {
     [
         native::run((TICK, native::v(0), |cv| {
@@ -51,7 +51,7 @@ pub(super) fn functions() -> [Fun<data::JustLut<Val>>; 4] {
         native::run((TIMES, native::v(2), |mut cv| {
             let right = cv.0.pop_var();
             let left = cv.0.pop_var();
-            // Phải hỏi trước khi nhân: nhân một chữ với một nghìn tỉ là hết bộ nhớ ngay trong một bước.
+            // Ask before multiplying: a string times a trillion runs out of memory in a single step.
             check_repeat(&left, &right);
             check_repeat(&right, &left);
             native::bome(left * right)
@@ -80,7 +80,7 @@ fn check_size(value: &Val) {
     guard::tick();
     let steps = STEPS.get().wrapping_add(1);
     STEPS.set(steps);
-    // Mỗi bước chỉ làm giá trị sâu thêm một cấp, nên không cần đo mọi lần.
+    // Each step only deepens the value by one level, so it need not be measured every time.
     if steps.is_multiple_of(256) && is_too_deep(value) {
         stop(Stopped::TooDeep);
     }
@@ -90,7 +90,7 @@ thread_local! {
     static STEPS: Cell<u32> = const { Cell::new(0) };
 }
 
-/// Đi xuống từng cấp và chỉ nhìn một phần của mỗi cấp, đủ để thấy một giá trị cứ bị bọc thêm mãi.
+/// Goes down level by level looking at only part of each, enough to see a value being wrapped over and over.
 fn is_too_deep(value: &Val) -> bool {
     const LOOKED: usize = 1000;
     const WIDTH: usize = 4;
@@ -114,12 +114,12 @@ fn is_too_deep(value: &Val) -> bool {
     true
 }
 
-/// Vòng lặp trong jq chỉ có hai đường: hàm gọi lại chính nó, và `range` không có điểm cuối. Chèn một
-/// bước kiểm tra vào cả hai thì chương trình nào cũng dừng được.
+/// A jq program can only loop in two ways: a function calling itself, and `range` without an end. A check
+/// inserted into both makes every program stoppable.
 pub(super) fn watched(def: Def<&str>) -> Def<&str> {
     let Def { name, args, body } = def;
     let tick = Box::new(Term::Call(TICK, vec![]));
-    // Dạng `… as $x | thân` không chen vào đường dẫn mà thân hàm trỏ tới, nên `del`, `|=` vẫn chạy.
+    // The `… as $x | body` form does not get into the paths the function body points to, so `del` and `|=` still work.
     let bind = BinaryOp::Pipe(Some(Pattern::Var(TICK_RESULT)));
     let body = Term::BinOp(tick, bind, Box::new(watch(body)));
     Def { name, args, body }
@@ -144,7 +144,7 @@ fn watch<'s>(term: Program<'s>) -> Program<'s> {
             then(Term::BinOp(boxed(left), op, boxed(right)), FITS)
         }
         Term::BinOp(left, BinaryOp::UpdateMath(op @ (Math::Add | Math::Mul)), right) => {
-            // `a += b` chính là `b as $x | a |= . + $x`, và viết vậy thì phép cộng được kiểm tra ở trên.
+            // `a += b` is `b as $x | a |= . + $x`, and written that way the addition is checked above.
             let sum = Term::BinOp(
                 Box::new(Term::Id),
                 BinaryOp::Math(op),
@@ -165,7 +165,7 @@ fn watch<'s>(term: Program<'s>) -> Program<'s> {
         Term::BinOp(left, op, right) => Term::BinOp(boxed(left), op, boxed(right)),
         Term::Arr(Some(inner)) => then(Term::Arr(Some(boxed(inner))), FITS),
         Term::Obj(pairs) => {
-            // `{"a"}` lấy luôn chữ làm tên của trường, nên chữ đó phải còn nguyên dạng.
+            // `{"a"}` uses the string as the field name, so that string must stay as it is.
             let pair = |(key, value): (_, Option<_>)| match (key, value) {
                 (Term::Str(format, parts), None) => (inside(format, parts), None),
                 (key, value) => (watch(key), value.map(watch)),

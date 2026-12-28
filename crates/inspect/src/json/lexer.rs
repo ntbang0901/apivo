@@ -6,7 +6,7 @@ pub(super) enum Kind {
     Close,
     Comma,
     Colon,
-    /// Chuỗi, số, `true`, `{{biến}}`…
+    /// A string, number, `true`, `{{variable}}`…
     Scalar,
     LineComment,
     BlockComment,
@@ -17,7 +17,7 @@ pub(super) struct Token<'a> {
     pub kind: Kind,
     pub text: &'a str,
     pub at: usize,
-    /// Đứng đầu dòng trong bản gốc.
+    /// At the start of a line in the source.
     pub own_line: bool,
 }
 
@@ -60,7 +60,11 @@ impl<'a> Lexer<'a> {
             }
             b'/' if bytes.get(start + 1) == Some(&b'*') => {
                 let Some(length) = self.text[start + 2..].find("*/") else {
-                    return Err(Problem::at(self.text, start, "ghi chú này chưa được đóng"));
+                    return Err(Problem::at(
+                        self.text,
+                        start,
+                        "this comment is never closed",
+                    ));
                 };
                 (Kind::BlockComment, start + 2 + length + 2)
             }
@@ -83,7 +87,7 @@ impl<'a> Lexer<'a> {
                 Some(b'"') => return Ok(at + 1),
                 Some(b'\\') if !matches!(bytes.get(at + 1), None | Some(b'\n')) => at += 2,
                 None | Some(b'\n') => {
-                    return Err(Problem::at(self.text, start, "chuỗi này chưa được đóng"));
+                    return Err(Problem::at(self.text, start, "this string is never closed"));
                 }
                 Some(_) => at += 1,
             }
@@ -91,7 +95,7 @@ impl<'a> Lexer<'a> {
     }
 }
 
-/// Nơi kết thúc của `{{tên}}` bắt đầu ở `start`.
+/// Where the `{{name}}` starting at `start` ends.
 fn template(bytes: &[u8], start: usize) -> Option<usize> {
     let rest = bytes[start..].strip_prefix(b"{{")?;
     let length = rest

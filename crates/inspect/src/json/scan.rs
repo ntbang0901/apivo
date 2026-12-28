@@ -1,7 +1,7 @@
 use super::lexer::{Kind, Lexer};
 
-/// Có một chỗ nằm trong nhiều hơn `most` cặp ngoặc. Dùng để từ chối trước khi đưa cho thứ đọc bằng đệ
-/// quy, vì tràn stack làm tắt cả app.
+/// Some place sits inside more than `most` pairs of brackets. Used to refuse before handing over to anything
+/// that reads recursively, because a stack overflow takes the whole app down.
 pub(crate) fn is_deeper_than(text: &str, most: usize) -> bool {
     let mut depth = 0usize;
     let mut bytes = text.bytes();
@@ -29,7 +29,7 @@ pub(crate) fn is_deeper_than(text: &str, most: usize) -> bool {
     false
 }
 
-/// Có hơn một giá trị nối nhau, như trong NDJSON.
+/// There is more than one concatenated value, as in NDJSON.
 pub fn has_many(text: &str) -> bool {
     let mut lexer = Lexer::new(text);
     let mut depth = 0usize;

@@ -9,11 +9,11 @@ pub enum Segment {
     Index(usize),
 }
 
-/// Giá trị nằm ở một chỗ trong JSON.
+/// The value at one place in JSON.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Located {
     pub path: Vec<Segment>,
-    /// Đoạn chữ của giá trị, tính bằng byte.
+    /// The text of the value, in bytes.
     pub from: usize,
     pub to: usize,
 }
@@ -22,18 +22,18 @@ struct Level {
     start: usize,
     is_list: bool,
     index: usize,
-    /// Tên của trường đang đọc, còn nguyên dấu nháy.
+    /// The name of the field being read, still quoted.
     key: Option<(usize, usize)>,
     after_colon: bool,
 }
 
-/// Giá trị ở byte thứ `at`. Đứng trên tên của trường là chỉ giá trị của trường đó, đứng trên dấu
-/// ngoặc hay khoảng trắng là chỉ cả phần bao quanh. `None` khi chỗ đó nằm ngoài mọi giá trị. Chỉ
-/// dùng cho chữ đã biết là JSON; chữ khác vẫn có thể nhận được một câu trả lời, nhưng vô nghĩa.
+/// The value at byte `at`. On a field name it means that field's value; on a bracket or whitespace it
+/// means the whole enclosing part. `None` when the place is outside every value. Only for text already
+/// known to be JSON; other text may still get an answer, but a meaningless one.
 pub fn locate(text: &str, at: usize) -> Option<Located> {
     let mut lexer = Lexer::new(text);
     let mut levels: Vec<Level> = vec![];
-    // Đứng ở khóa thì đợi tới giá trị của nó rồi mới trả lời.
+    // On a key, wait for its value before answering.
     let mut on_key = false;
     while let Some(token) = lexer.next().ok()? {
         let end = token.at + token.text.len();
@@ -78,7 +78,7 @@ pub fn locate(text: &str, at: usize) -> Option<Located> {
                 let is_key = levels
                     .last()
                     .is_some_and(|level| !level.is_list && !level.after_colon);
-                // Con trỏ đứng ngay sau chữ cuối vẫn là đang chỉ vào nó.
+                // A cursor right after the last character still points at it.
                 let is_here = at <= end || on_key;
                 if is_key {
                     levels.last_mut()?.key = Some((token.at, end));
@@ -96,10 +96,10 @@ pub fn locate(text: &str, at: usize) -> Option<Located> {
     None
 }
 
-/// Phần bao quanh, đọc tiếp tới dấu ngoặc đóng của nó.
+/// The enclosing part, read on to its closing bracket.
 fn enclosing(text: &str, mut lexer: Lexer<'_>, levels: &[Level]) -> Option<Located> {
     let (level, outer) = levels.split_last()?;
-    // Mẩu vừa đọc có thể đã mở hay đóng một cặp ngoặc, nên đọc lại từ chỗ mở cho chắc.
+    // The last token may have opened or closed a pair, so read again from the opening to be sure.
     lexer.rewind(level.start);
     let mut depth = 0usize;
     while let Some(token) = lexer.next().ok()? {
