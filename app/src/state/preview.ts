@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { create } from 'zustand';
-import type { PreviewView } from '@/engine/api';
+import type { Doc, PreviewView } from '@/engine/api';
 import { call, currentWorkspace } from '@/engine/client';
-import { useDoc } from './docs';
+import { docOf, useDoc, useDocs } from './docs';
 import { onEngine } from './events';
 import { useParent } from './inherited';
 import { outgoingOf } from './send';
@@ -26,6 +26,15 @@ interface Asked {
 
 /** Lượt hỏi vừa rồi của mỗi request, để số trên tab và bảng dưới nó chỉ hỏi phần ruột một lần. */
 const asked = new Map<string, Asked>();
+
+/** Bản vừa xem của mỗi request, để dựng lại tab thì số đếm có ngay chứ không đẩy các mục bên cạnh đi. */
+const seen = new Map<string, { doc: Doc; view: PreviewView | null }>();
+
+// Cả hai giữ nguyên tài liệu, kể cả body.
+useDocs.subscribe(({ docs }) => {
+  for (const id of asked.keys()) if (!docs[id]) asked.delete(id);
+  for (const id of seen.keys()) if (!docs[id]) seen.delete(id);
+});
 
 function ask(id: string, inputs: unknown[]): Promise<PreviewView | null> {
   const last = asked.get(id);
@@ -52,23 +61,31 @@ export function usePreview(id: string): PreviewView | null {
   const variables = useVariables(parent);
   const settings = useSettings();
   const outside = useOutside((state) => state.version);
-  const [view, setView] = useState<PreviewView | null>(null);
+  const [view, setView] = useState<PreviewView | null>(() => {
+    const last = seen.get(id);
+    return last && last.doc === doc ? last.view : null;
+  });
   useEffect(() => {
     let dropped = false;
-    const timer = setTimeout(async () => {
-      // Mỗi nơi có mảng biến riêng nhưng chung phần tử, nên so từng biến chứ không so mảng.
-      const inputs = [
-        currentWorkspace(),
-        doc,
-        parent,
-        environment,
-        settings,
-        outside,
-        ...variables,
-      ];
-      const next = await ask(id, inputs);
-      if (!dropped) setView(next);
-    }, DELAY);
+    const timer = setTimeout(
+      async () => {
+        // Mỗi nơi có mảng biến riêng nhưng chung phần tử, nên so từng biến chứ không so mảng.
+        const inputs = [
+          currentWorkspace(),
+          doc,
+          parent,
+          environment,
+          settings,
+          outside,
+          ...variables,
+        ];
+        const next = await ask(id, inputs);
+        if (doc && docOf(id)) seen.set(id, { doc, view: next });
+        if (!dropped) setView(next);
+        // Lần đầu thì chưa ai gõ gì để phải đợi.
+      },
+      seen.has(id) ? DELAY : 0,
+    );
     return () => {
       dropped = true;
       clearTimeout(timer);

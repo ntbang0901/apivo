@@ -132,6 +132,16 @@ describe('HeadersSection', () => {
     expect(engine.paramsOf('request.preview')).toHaveLength(1);
   });
 
+  it('tab dựng lại thì số có ngay từ lượt vẽ đầu, không đẩy các mục bên cạnh đi', async () => {
+    const first = renderHook(() => useHeaderCount('list'));
+    await waitFor(() => expect(first.result.current).toBe(3));
+    first.unmount();
+
+    const seen: number[] = [];
+    renderHook(() => seen.push(useHeaderCount('list')));
+    expect(seen[0]).toBe(3);
+  });
+
   it('lời nhắc về dòng gõ tay đứng ngay dưới bảng, trước các header tự thêm', async () => {
     editDoc<'request'>('list', { headers: [blankField({ name: 'X Sai', value: '1' })] });
     render(<HeadersSection id="list" />);
