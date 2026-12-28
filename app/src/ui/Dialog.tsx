@@ -117,7 +117,7 @@ export function Dialog({
         <Base.Description className={styles.description}>{description}</Base.Description>
       )}
       {children && (
-        <div data-body className={clsx(styles.body, flush && styles.flush)}>
+        <div data-body={flush ? 'flush' : ''} className={clsx(styles.body, flush && styles.flush)}>
           {children}
         </div>
       )}
