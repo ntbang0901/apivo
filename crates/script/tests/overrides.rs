@@ -1,4 +1,4 @@
-//! Script ghi đè đồ có sẵn của JavaScript, vô tình hay cố ý. Phần khung vẫn phải in, chấm test và lưu biến.
+//! Scripts overwriting JavaScript built-ins, by accident or on purpose. The framework must still print, record tests and save variables.
 
 mod support;
 
@@ -46,10 +46,10 @@ async fn replaced_globals_do_not_lose_the_results() {
     }
 }
 
-/// Postman cũng không chạy nổi khi các hàm này hỏng. Ít nhất người dùng phải biết vì sao.
+/// These functions being broken cannot be worked around. At least the user has to know why.
 #[tokio::test]
 async fn broken_builtin_methods_are_named_as_the_cause() {
     let source = "pm.environment.set('a', 1); Object.prototype.toJSON = () => 'y';";
     let error = error_of(&run(source).await.0);
-    assert!(error.contains("ghi đè hàm có sẵn"), "{error}");
+    assert!(error.contains("overwrote a built-in"), "{error}");
 }

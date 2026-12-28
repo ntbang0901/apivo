@@ -1,4 +1,4 @@
-//! Biên dịch JavaScript trong js/ thành bytecode, để mỗi lần chạy script không phải phân tích lại mã nguồn.
+//! Compiles the JavaScript in js/ into bytecode, so each script run does not parse the sources again.
 
 use std::{
     env, fs,
@@ -7,7 +7,7 @@ use std::{
 
 use rquickjs::{CatchResultExt, Context, Module, Runtime, module::WriteOptions};
 
-/// Mã trong js/src dùng bản giữ riêng của các biến này, nên script gán đè lên chúng thì phần khung vẫn chạy.
+/// Code in js/src uses its own copies of these, so the framework keeps working when a script overwrites them.
 const KEPT_GLOBALS: &str = "Array, ArrayBuffer, Boolean, Date, Error, FinalizationRegistry, JSON, Map, Math, \
      Number, Object, Promise, RegExp, Set, String, Symbol, SyntaxError, TypeError, Uint8Array, WeakMap";
 
@@ -22,22 +22,22 @@ fn main() {
     }
     files.sort();
 
-    let runtime = Runtime::new().expect("không tạo được QuickJS");
-    let context = Context::full(&runtime).expect("không tạo được context");
+    let runtime = Runtime::new().expect("could not create QuickJS");
+    let context = Context::full(&runtime).expect("could not create the context");
     let mut table = String::from("pub(crate) static MODULES: &[(&str, &[u8])] = &[\n");
     for (index, (name, path)) in files.iter().enumerate() {
-        let source = fs::read_to_string(path).expect("không đọc được file JavaScript");
+        let source = fs::read_to_string(path).expect("could not read a JavaScript file");
         let target = out.join(format!("{index}.bin"));
-        fs::write(&target, compile(&context, name, &source)).expect("không ghi được bytecode");
+        fs::write(&target, compile(&context, name, &source)).expect("could not write the bytecode");
         table.push_str(&format!("    ({name:?}, include_bytes!({target:?})),\n"));
     }
     table.push_str("];\n");
-    fs::write(out.join("modules.rs"), table).expect("không ghi được bảng module");
+    fs::write(out.join("modules.rs"), table).expect("could not write the module table");
 }
 
 fn collect(folder: &Path, prefix: &str, files: &mut Vec<(String, PathBuf)>) {
-    for entry in fs::read_dir(folder).expect("thiếu thư mục JavaScript") {
-        let path = entry.expect("không đọc được thư mục").path();
+    for entry in fs::read_dir(folder).expect("a JavaScript folder is missing") {
+        let path = entry.expect("could not read the folder").path();
         let name = path.file_stem().unwrap().to_string_lossy().into_owned();
         if path.is_dir() {
             collect(&path, &format!("{prefix}{name}/"), files);
@@ -52,7 +52,7 @@ fn compile(context: &Context, name: &str, source: &str) -> Vec<u8> {
         let last = match name {
             "#boot" => format!("{{ {KEPT_GLOBALS} }} = globalThis, kept = {{ {KEPT_GLOBALS} }}"),
             _ if name.starts_with('#') => format!("{{ {KEPT_GLOBALS} }}"),
-            // Để cảnh báo của riêng thư viện không lọt vào console của người dùng.
+            // So the libraries' own warnings do not leak into the user's console.
             _ => "console".into(),
         };
         let wrapped =
@@ -66,6 +66,6 @@ fn compile(context: &Context, name: &str, source: &str) -> Vec<u8> {
                 strip_debug: true,
                 ..WriteOptions::default()
             })
-            .expect("không xuất được bytecode")
+            .expect("could not export the bytecode")
     })
 }

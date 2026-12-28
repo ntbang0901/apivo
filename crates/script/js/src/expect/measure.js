@@ -1,4 +1,4 @@
-// `responseTime` và `responseSize` vừa gọi được như hàm, vừa nối tiếp được: `.responseTime.below(200)`.
+// `responseTime` and `responseSize` can be called as functions and chained: `.responseTime.below(200)`.
 function addMeasures({ Assertion }, { flag, response }) {
   const measure = (name, read, check) => {
     Assertion.addChainableMethod(name, check, function () {

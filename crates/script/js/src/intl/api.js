@@ -1,5 +1,5 @@
-// Đối tượng `Intl`, phần mà script hay dùng. Phần chưa làm thì ném lỗi nói rõ, vì trả về kết quả đoán chừng
-// là âm thầm khác Postman.
+// The `Intl` object, the parts scripts use. What is not done throws a clear error, because returning a guess
+// would differ silently.
 const { LOCALES, findLocale } = require('#intl/locales');
 const { createNumberFormat } = require('#intl/numbers');
 const { createDateFormat } = require('#intl/dates');
@@ -8,7 +8,7 @@ const { createCollator } = require('#intl/collate');
 const MISSING = ['DisplayNames', 'DurationFormat', 'ListFormat', 'Locale', 'RelativeTimeFormat', 'Segmenter'];
 
 function gap(what) {
-  throw new RangeError(`${what} chưa được s1post hỗ trợ trong Intl`);
+  throw new RangeError(`not supported by s1post in Intl yet: ${what}`);
 }
 
 function createIntl(zones) {
@@ -19,7 +19,7 @@ function createIntl(zones) {
     return found;
   };
 
-  // `create` trả về phần làm việc; mỗi hàm trong `methods` nhận phần đó rồi tới các đối số.
+  // `create` returns the working part; each function in `methods` receives it followed by the arguments.
   function define(name, create, methods, getters = {}) {
     const Class = {
       [name]: function (locales, options) {
@@ -32,7 +32,7 @@ function createIntl(zones) {
     for (const [key, run] of Object.entries(methods)) {
       put(Class.prototype, key, { [key](...values) { return run(own(this, name, key), ...values); } }[key]);
     }
-    // `format` và `compare` là getter, để đưa thẳng vào `map` hay `sort` mà không cần `bind`.
+    // `format` and `compare` are getters, so they can go straight into `map` or `sort` without `bind`.
     for (const [key, run] of Object.entries(getters)) {
       const bound = new WeakMap();
       const get = function () {
@@ -94,7 +94,7 @@ function getCanonicalLocales(locales) {
 
 function canonical(asked) {
   const name = String(asked);
-  // Chỉ để ném lỗi khi tên viết sai; ngôn ngữ chưa hỗ trợ thì vẫn là tên đúng.
+  // Only to throw on a misspelt name; an unsupported locale is still a correct name.
   findLocale(name, () => {});
   return name.replace(/^[a-z]+/i, (part) => part.toLowerCase()).replace(/-[a-z]{2}(?=-|$)/i, (part) => part.toUpperCase());
 }
@@ -103,7 +103,7 @@ function createPlural(locales, { type = 'cardinal', ...options }) {
   const { name } = findLocale(locales, gap);
   if (type !== 'cardinal' && type !== 'ordinal') throw new RangeError(`Value ${type} out of range for Intl.PluralRules options property type`);
   const isVietnamese = name.startsWith('vi');
-  if (!isVietnamese && !name.startsWith('en')) gap(`Số nhiều của ngôn ngữ "${name}"`);
+  if (!isVietnamese && !name.startsWith('en')) gap(`plural rules for the locale "${name}"`);
   const numbers = createNumberFormat('en-US', { ...options, style: 'decimal', useGrouping: false, signDisplay: 'never' }, gap);
   const cardinal = (text) => (!isVietnamese && text === '1' ? 'one' : 'other');
   const ordinal = (text) => {

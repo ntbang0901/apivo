@@ -33,17 +33,17 @@ pm.response.nope(1);
 const a = 1; a = 2;
 
 //// syntax_error
-//: why: "Câu báo lỗi cú pháp là của QuickJS, không phải V8"
+//: why: "Syntax error messages come from QuickJS, not V8"
 //: ours: {"error":{"name":"SyntaxError","message":"unexpected token in expression: ';'"}}
 var a = ;
 
 //// throw_text
-//: why: "Postman báo lỗi không có tên và nội dung"
+//: why: "The reference reports an error without a name or message"
 //: ours: {"error":{"name":"Error","message":"x"}}
 throw 'x';
 
 //// throw_plain_object
-//: why: "Postman báo lỗi không có tên và nội dung"
+//: why: "The reference reports an error without a name or message"
 //: ours: {"error":{"name":"Error","message":"{\"a\":1}"}}
 throw { a: 1 };
 
@@ -75,7 +75,7 @@ f();
 console.log('a'); if (true) return; console.log('b');
 
 //// return_value
-//: why: "Postman coi giá trị trả về là một lỗi rỗng"
+//: why: "The reference treats the return value as an empty error"
 //: ours: {"error":null}
 return 5;
 

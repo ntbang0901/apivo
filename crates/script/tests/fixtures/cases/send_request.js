@@ -60,7 +60,7 @@ await pm.sendRequest(pm.environment.replaceIn('__BASE__/{{v}}'));
 
 //// nothing_to_request
 //: ours: {"sent":[]}
-//: why: "Postman nhờ tầng gửi báo lỗi URL rỗng; ở đây báo luôn, không gọi ra ngoài"
+//: why: "The reference lets the sending layer report an empty URL; here it is reported at once without calling out"
 try { await pm.sendRequest(); } catch (e) { console.log(e.message); }
 try { await pm.sendRequest(''); } catch (e) { console.log(e.message); }
 pm.sendRequest(null, (e, r) => console.log(e.message, r));

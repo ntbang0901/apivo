@@ -1,4 +1,4 @@
-//! Crate khác thêm module và biến toàn cục cho script.
+//! Other crates add modules and globals for scripts.
 
 mod support;
 

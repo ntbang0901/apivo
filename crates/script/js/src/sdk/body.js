@@ -48,10 +48,10 @@ class PostmanRequestBody extends PropertyBase {
 
   update(options) {
     const source = typeof options === 'string' ? { mode: MODES.raw, raw: options } : options;
-    // Không có `mode` thì Postman coi như không có body, dù có `raw`.
+    // Without `mode` there is no body, even with `raw`.
     if (!source.mode) return;
     const { urlencoded, formdata, file } = source;
-    // Mẫu mã phổ biến ghi mode là 'application/json' hay 'text'; Postman gửi các body đó như `raw`.
+    // Common sample code writes the mode as 'application/json' or 'text'; those bodies are sent like `raw`.
     this.mode = MODES[String(source.mode).toLowerCase()] ?? MODES.raw;
     this.raw = source.raw ?? (this.mode === MODES.raw ? '' : undefined);
     const list = (Type, mode, items) => (items || this.mode === mode ? new PostmanPropertyList(Type, this, items) : undefined);

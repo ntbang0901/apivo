@@ -1,11 +1,11 @@
-//! Đồng hồ cho `setTimeout`, `setInterval` và `setImmediate`.
+//! The clock for `setTimeout`, `setInterval` and `setImmediate`.
 
 use std::{
     collections::{BTreeMap, HashMap},
     time::{Duration, Instant},
 };
 
-/// Thứ tự gọi: tới giờ trước thì gọi trước, cùng lúc thì theo thứ tự đặt.
+/// Call order: earlier due time first, at the same time in the order set.
 type Key = (Instant, u64);
 
 #[derive(Default)]
@@ -13,7 +13,7 @@ pub(crate) struct Timers {
     queue: BTreeMap<Key, Timer>,
     keys: HashMap<u32, Key>,
     placed: u64,
-    /// Số timer trong `queue` có thể lặp mãi. Đếm sẵn vì vòng lặp hỏi tới sau mỗi việc.
+    /// Number of timers in `queue` that may repeat forever. Counted ahead because the loop asks after every job.
     endless: usize,
     background: usize,
 }
@@ -21,7 +21,7 @@ pub(crate) struct Timers {
 struct Timer {
     id: u32,
     may_run_forever: bool,
-    /// Không giữ script chạy tiếp khi mọi việc khác đã xong.
+    /// Does not keep the script running once everything else is done.
     is_background: bool,
 }
 
@@ -60,7 +60,7 @@ impl Timers {
         }
     }
 
-    /// Lấy ra timer đã tới giờ.
+    /// Takes out a timer that is due.
     pub(crate) fn pop_due(&mut self) -> Option<u32> {
         let entry = self.queue.first_entry()?;
         if entry.key().0 > Instant::now() {

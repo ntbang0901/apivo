@@ -1,4 +1,4 @@
-//! Kết quả trả về cho bên gọi: phần script không đụng tới phải còn nguyên.
+//! What the caller gets back: what the script did not touch must stay as it was.
 
 mod support;
 
@@ -136,10 +136,10 @@ async fn values_that_json_cannot_hold_are_still_saved() {
     );
 }
 
-/// Bên đọc JSON từ chối giá trị lồng quá 128 cấp, và khi đó mọi biến khác cũng mất theo.
+/// The JSON reader rejects values nested more than 128 levels, and then every other variable is lost too.
 #[tokio::test]
 async fn deeply_nested_value_does_not_lose_the_other_variables() {
-    // Quanh 100 là mức cắt, quanh 124 là mức mà bên đọc bắt đầu từ chối.
+    // The cut is around 100; the reader starts rejecting around 124.
     let source = "for (const depth of [100, 101, 120, 122, 123, 124, 125, 126, 130, 5000]) {
           let deep = 1; for (let i = 0; i < depth; i += 1) deep = [deep];
           pm.environment.set('deep', deep); pm.environment.set('deep' + depth, deep);

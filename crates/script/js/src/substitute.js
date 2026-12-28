@@ -1,13 +1,13 @@
-// Thay {{biến}} trong chuỗi, object và mảng.
+// Replaces {{variables}} in strings, objects and arrays.
 const PATTERN = /\{\{([^{}]*?)\}\}/g;
-// Biến trỏ vòng tròn vào nhau thì dừng ở đây thay vì chạy mãi. Phải bằng số lượt phía Rust dùng cho request.
+// Variables referring to each other in a circle stop here instead of running forever. Must equal the number of passes Rust uses for requests.
 const MAX_PASSES = 19;
 
 let dynamic = () => undefined;
-// Phần đọc và tính biểu thức dùng chung với lúc gửi request, nằm ở phía Rust.
+// Reading and computing expressions is shared with sending requests, on the Rust side.
 let expressions = { names: () => undefined, value: () => undefined };
 
-// Object ra JSON, vì "[object Object]" không dùng được vào việc gì.
+// Objects become JSON, because "[object Object]" is of no use.
 function text(value) {
   if (typeof value === 'function') return text(value());
   const shown = String(value);
@@ -19,9 +19,9 @@ function look(name, find) {
   return own === undefined && name[0] === '$' ? dynamic(name) : own;
 }
 
-// `{{tên | hàm}}`. `undefined` khi không phải biểu thức hoặc chưa tính được, để chỗ đó giữ nguyên.
+// `{{name | function}}`. `undefined` when it is not an expression or cannot be computed yet, so it is left as is.
 function computed(expression, find, depth) {
-  // Biến chứa biểu thức đọc lại chính nó thì dừng ở đây thay vì tràn ngăn xếp.
+  // A variable holding an expression that reads itself stops here instead of overflowing the stack.
   if (depth >= MAX_PASSES || !expression.includes('|')) return undefined;
   const names = expressions.names(expression);
   if (!names) return undefined;
@@ -39,7 +39,7 @@ function replaceText(input, find, depth = 0) {
     let changed = false;
     current = current.replace(PATTERN, (whole, name) => {
       let value = look(name, find);
-      // `null` là một giá trị, chỉ `undefined` mới là chưa có.
+      // `null` is a value; only `undefined` means missing.
       if (value === undefined) value = computed(name, find, depth);
       if (value === undefined) return whole;
       changed = true;
@@ -50,7 +50,7 @@ function replaceText(input, find, depth = 0) {
   return current;
 }
 
-// Như Postman: object ngoài cùng được chép ra, mọi thứ nằm bên trong bị sửa tại chỗ.
+// The outermost object is copied, everything inside is changed in place.
 function replaceDeep(value, find) {
   if (typeof value === 'string') return replaceText(value, find);
   if (value === null || typeof value !== 'object') return value;
@@ -59,7 +59,7 @@ function replaceDeep(value, find) {
   return out;
 }
 
-// Object của SDK phải giữ lớp của nó, để script gọi tiếp được `getPath()` hay `toString()` trên kết quả.
+// SDK objects must keep their class, so scripts can still call `getPath()` or `toString()` on the result.
 function shallowCopy(value) {
   if (!(value instanceof require('#sdk/property').PropertyBase)) return { ...value };
   const out = Object.create(Object.getPrototypeOf(value), Object.getOwnPropertyDescriptors(value));

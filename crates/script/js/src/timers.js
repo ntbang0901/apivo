@@ -1,20 +1,20 @@
-// Đếm liền qua mọi script của môi trường: số hiệu cũ còn trong biến toàn cục không được trùng timer của script sau.
+// Counts across all scripts of the environment: an old id kept in a global must not clash with a later script's timer.
 let next = 1;
 
 const atLeastOne = (delay) => (delay >= 1 ? delay : 1);
 
-// setTimeout và họ hàng. Rust giữ đồng hồ và gọi `fire` khi tới giờ.
+// setTimeout and relatives. Rust keeps the clock and calls `fire` when the time comes.
 function createTimers(native, report) {
   const timers = new Map();
   let firing = false;
 
   function start(run, delay, args, repeat) {
-    if (typeof run !== 'function') throw new TypeError(`Hàm hẹn giờ cần một hàm, nhưng nhận được ${typeof run}`);
+    if (typeof run !== 'function') throw new TypeError(`A timer function needs a function, but got ${typeof run}`);
     const id = next;
     next += 1;
     const wait = Math.min(Math.max(Number(delay) || 0, 0), 2 ** 31);
     timers.set(id, { run, args, wait, repeat });
-    // Timer tự đặt lại chính nó (setInterval, hay setTimeout gọi trong setTimeout) có thể chạy mãi.
+    // Timers that reschedule themselves (setInterval, or setTimeout called inside setTimeout) may run forever.
     native.startTimer(id, wait, repeat || firing);
     return id;
   }
@@ -38,9 +38,9 @@ function createTimers(native, report) {
     }
   }
 
-  // Tối thiểu 1 ms như Node, nên setImmediate luôn chạy trước setTimeout(run, 0).
+  // At least 1 ms as in Node, so setImmediate always runs before setTimeout(run, 0).
   const setTimeout = (run, delay, ...args) => start(run, atLeastOne(delay), args, false);
-  // Crate webapi gọi hàm này cho `AbortSignal.timeout`: timer không giữ script chạy tiếp khi mọi việc khác đã xong.
+  // The webapi crate calls this for `AbortSignal.timeout`: the timer does not keep the script running once everything else is done.
   Object.defineProperty(setTimeout, 'unref', { value: native.unrefTimer });
 
   const api = {
@@ -54,7 +54,7 @@ function createTimers(native, report) {
   return { api, fire };
 }
 
-// Các hàm hẹn giờ mà mỗi lần gọi mới biết việc thuộc về script nào.
+// Timer functions that only learn on each call which script the work belongs to.
 function sharedTimers(current, own) {
   const api = {};
   for (const name of ['setTimeout', 'setInterval', 'setImmediate']) api[name] = (...args) => current()?.timers[name](...args);

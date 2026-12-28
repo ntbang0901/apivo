@@ -1,6 +1,6 @@
 const { encode } = require('#inspect');
 
-// `current` trả về script đang chạy: dòng in thuộc về nó, dù hàm gọi `console` do script trước để lại.
+// `current` returns the running script: a printed line belongs to it, even if the function calling `console` was left by an earlier one.
 function createConsole(current) {
   const print =
     (level) =>

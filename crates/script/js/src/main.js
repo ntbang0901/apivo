@@ -1,4 +1,4 @@
-// Điểm vào. Rust gọi hàm này một lần cho mỗi môi trường, rồi gọi `start` cho từng script.
+// The entry point. Rust calls this once per environment, then calls `start` for each script.
 const json = require('#json');
 const errors = require('#errors');
 const expect = require('#expect');
@@ -8,11 +8,11 @@ const { sharedTimers } = require('#timers');
 const { createScript } = require('#script');
 
 module.exports = function open(native, registryName) {
-  // Script trên cùng là script đang chạy. Script nằm dưới đang chờ `pm.execution.runRequest` mà nó gọi.
+  // The top script is the running one. A script below is waiting for the `pm.execution.runRequest` it called.
   const running = [];
   const current = () => running[running.length - 1];
   const console = createConsole(current);
-  // Bản nằm trên globalThis, cho thư viện và cho mã lấy hàm qua `globalThis`.
+  // The copy on globalThis, for libraries and code that takes functions through `globalThis`.
   const timers = sharedTimers(current);
 
   json.install();
@@ -38,7 +38,7 @@ module.exports = function open(native, registryName) {
     onRejection(promise, reason, isHandled) {
       current()?.onRejection(promise, reason, isHandled);
     },
-    // Gọi khi các crate khác đã cài xong phần của họ.
+    // Called once the other crates have installed their parts.
     ready() {
       pristine = require('#pristine');
       globals = pristine.keepGlobals(['require']);

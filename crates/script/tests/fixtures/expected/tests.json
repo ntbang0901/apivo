@@ -1530,7 +1530,7 @@
    "next": null,
    "visualizer": null
   },
-  "why": "Postman báo cùng một test hai lần",
+  "why": "The reference reports the same test twice",
   "postman": {
    "tests": [
     {
@@ -1886,7 +1886,7 @@
    "next": null,
    "visualizer": null
   },
-  "why": "Postman tính là đạt trước khi hàm async chạy xong, rồi báo một lỗi rời",
+  "why": "The reference counts a pass before the async function finishes, then reports a separate error",
   "postman": {
    "tests": [
     {
@@ -2012,7 +2012,7 @@
    "next": null,
    "visualizer": null
   },
-  "why": "Như trên: s1post chờ Promise mà test trả về",
+  "why": "As above: s1post waits for the Promise the test returns",
   "postman": {
    "tests": [
     {
@@ -2252,7 +2252,7 @@
    "next": null,
    "visualizer": null
   },
-  "why": "Postman báo hỏng nhưng không cho biết lỗi gì",
+  "why": "The reference reports a failure without saying what failed",
   "postman": {
    "tests": [
     {

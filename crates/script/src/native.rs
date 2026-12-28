@@ -1,4 +1,4 @@
-//! Những hàm Rust mà phần JavaScript của crate gọi được. Script của người dùng không thấy chúng.
+//! The Rust functions the crate's JavaScript can call. User scripts do not see them.
 
 use std::rc::Rc;
 
@@ -17,7 +17,7 @@ use crate::{
     session::Session, wire, worker::Shared,
 };
 
-/// Những hàm không phụ thuộc vào script nào đang chạy.
+/// Functions independent of which script is running.
 pub(crate) fn shared<'js>(
     ctx: &Ctx<'js>,
     shared: &Rc<Shared>,
@@ -27,7 +27,7 @@ pub(crate) fn shared<'js>(
     install_bytes(&native, shared)?;
     set(&native, "load", |ctx: Ctx<'js>, name: String| {
         assets::load(&ctx, &name)?
-            .ok_or_else(|| Exception::throw_internal(&ctx, &format!("thiếu file {name}")))
+            .ok_or_else(|| Exception::throw_internal(&ctx, &format!("missing file {name}")))
     })?;
     set(&native, "uuid", |ctx: Ctx<'js>| {
         decode::uuid().map_err(|error| Exception::throw_internal(&ctx, &error.to_string()))
@@ -58,7 +58,7 @@ pub(crate) fn shared<'js>(
     Ok(native)
 }
 
-/// Những hàm của riêng một script. Script xong rồi thì chúng không làm gì nữa.
+/// Functions belonging to one script. After the script they do nothing.
 pub(crate) fn script<'js>(ctx: &Ctx<'js>, session: &Rc<Session>) -> rquickjs::Result<Object<'js>> {
     let native = Object::new(ctx.clone())?;
     install_output(&native, session)?;
@@ -67,7 +67,7 @@ pub(crate) fn script<'js>(ctx: &Ctx<'js>, session: &Rc<Session>) -> rquickjs::Re
     Ok(native)
 }
 
-/// Hai hàm mà code của mock cần: việc làm ngay, và biên dịch một file được `require`.
+/// The two functions mock code needs: immediate operations, and compiling a `require`d file.
 fn install_mock<'js>(native: &Object<'js>, session: &Rc<Session>) -> rquickjs::Result<()> {
     let own = Rc::clone(session);
     set(
@@ -98,13 +98,13 @@ fn install_mock<'js>(native: &Object<'js>, session: &Rc<Session>) -> rquickjs::R
     )
 }
 
-/// Số giây múi giờ đi trước UTC ở thời điểm đó. `None` khi không có múi giờ này.
+/// Seconds the zone is ahead of UTC at that moment. `None` when there is no such zone.
 fn zone_offset(zone: &str, time_ms: f64) -> Option<i32> {
     let zone = TimeZone::get(zone).ok()?;
     Some(zone.to_offset(at(time_ms)).seconds())
 }
 
-/// Tên viết tắt như `EST`, hay `+07` khi múi giờ không có tên, rồi tên đầy đủ bằng tiếng Anh.
+/// An abbreviation such as `EST`, or `+07` when the zone has no name, then the full English name.
 fn zone_names(zone: &str, time_ms: f64) -> Option<Vec<String>> {
     let found = TimeZone::get(zone).ok()?;
     let info = found.to_offset_info(at(time_ms));
@@ -114,7 +114,7 @@ fn zone_names(zone: &str, time_ms: f64) -> Option<Vec<String>> {
     ])
 }
 
-/// `Date` của JavaScript đi xa hơn năm 9999. Độ lệch từ đó trở đi không đổi nữa.
+/// JavaScript's `Date` goes beyond year 9999. The offset no longer changes from there on.
 fn at(time_ms: f64) -> Timestamp {
     let far = if time_ms < 0.0 {
         Timestamp::MIN
@@ -188,7 +188,7 @@ fn install_output<'js>(native: &Object<'js>, session: &Rc<Session>) -> rquickjs:
     )
 }
 
-/// Thiếu phần nào thì cũng vẫn là một test hỏng.
+/// With anything missing it is still a failed test.
 fn failure(parts: Vec<String>) -> ScriptError {
     let mut parts = parts.into_iter();
     ScriptError {
@@ -233,7 +233,7 @@ fn install_work<'js>(native: &Object<'js>, session: &Rc<Session>) -> rquickjs::R
 }
 
 fn copy(buffer: &ArrayBuffer) -> Vec<u8> {
-    // SAFETY: byte được chép ra ngay, không có mã JavaScript nào chạy xen giữa để sửa hay tách vùng nhớ này.
+    // SAFETY: the bytes are copied at once, with no JavaScript running in between to change or detach this memory.
     #[allow(unsafe_code)]
     let bytes = unsafe { buffer.as_bytes() };
     bytes.unwrap_or_default().to_vec()

@@ -1,4 +1,4 @@
-// Một script: `pm` và các biến của riêng nó, cùng các hàm để Rust lái vòng lặp sự kiện.
+// One script: its own `pm` and variables, and the functions Rust uses to drive the event loop.
 const errors = require('#errors');
 const { lazyGlobal } = require('#define');
 const { createConsole } = require('#console');
@@ -8,22 +8,22 @@ const { createTests } = require('#tests');
 const { createTimers, sharedTimers } = require('#timers');
 const outcome = require('#outcome');
 
-// Chạy ở giữa mã của người dùng, lúc các hàm có sẵn có thể đã bị một script trước đổi.
+// Runs in the middle of user code, when built-ins may have been changed by an earlier script.
 const { apply } = Reflect;
 const { then } = Promise.prototype;
 
 function createScript({ native, input, modules, current, isMemoryFull }) {
   const state = { done: false, isOver: false, error: undefined, next: undefined, visualizer: undefined, legacyTests: undefined };
-  // Hàm mà script để lại cho script sau vẫn cầm `console` này. Lúc đó nó in cho script đang chạy.
+  // Functions a script leaves for later ones still hold this `console`. Then it prints for the running script.
   const console = createConsole(current);
 
-  // Outcome chỉ chứa một lỗi. Lỗi sau đó vẫn phải thấy được nên in ra console.
+  // The outcome holds only one error. Later errors still have to be visible, so they go to the console.
   const keep = (error) => {
     const described = errors.describe(error);
     if (state.error) console.error(described.stack);
     else state.error = described;
   };
-  // Hết sạch bộ nhớ thì báo lỗi cũng không được; `finish` có thêm bộ nhớ nên sẽ báo.
+  // With memory completely gone even reporting fails; `finish` has extra memory and will report.
   const report = (error) => {
     try {
       keep(error);
@@ -36,15 +36,15 @@ function createScript({ native, input, modules, current, isMemoryFull }) {
   const timers = createTimers(native, report);
   const host = createHost(native);
   const script = { native, host, timers: timers.api, isOver: () => state.isOver };
-  // Hàm mà script để lại (ví dụ `sleep`) làm việc cho script đang gọi nó. Script đang chờ `runRequest` cũng vậy: trong
-  // lúc chờ, timer và trả lời của riêng nó không được xử lý.
+  // A function a script left behind (such as `sleep`) works for the script calling it. So does one waiting on `runRequest`:
+  // while waiting, its own timers and answers are not processed.
   const worker = () => {
     const found = current();
     return found?.isOver() ? undefined : found;
   };
   const call = (kind, payload) => {
     const found = worker();
-    // `runRequest` mang theo biến của `pm` đã xong nên không chuyển được: như Postman, nó không đi đâu và không có trả lời.
+    // A `runRequest` holding the variables of a finished `pm` cannot be passed on: it goes nowhere and gets no answer.
     if (!found || (kind === 'run' && state.isOver)) return new Promise(() => {});
     return found.host.call(kind, payload);
   };
@@ -52,7 +52,7 @@ function createScript({ native, input, modules, current, isMemoryFull }) {
   const tests = createTests(native);
   const pm = createPm({ input, native, host: { call }, current, scopes, state });
 
-  // Những tên này không nằm trên globalThis mà do mã bọc đưa vào tầm nhìn của script, để mỗi script có bản của mình.
+  // These names are not on globalThis; the wrapper code brings them into the script's sight, so each script has its own.
   const scope = Object.create(null);
   const define = (key, value) => Object.defineProperty(scope, key, { value, writable: true, configurable: true });
   define('pm', pm);
@@ -62,7 +62,7 @@ function createScript({ native, input, modules, current, isMemoryFull }) {
     require('#legacy').install({ input, pm, modules, state, lazyGlobal: (key, make) => lazyGlobal(scope, key, make) });
   }
 
-  // `this` ở ngoài cùng: thấy mọi thứ, nhưng gán vào nó thì không thành biến toàn cục.
+  // `this` at the top level: sees everything, but assigning to it does not create a global.
   const self = Object.create(globalThis, Object.getOwnPropertyDescriptors(scope));
 
   const rejected = new Map();
@@ -79,38 +79,38 @@ function createScript({ native, input, modules, current, isMemoryFull }) {
       apply(then, apply(wrapper(scope), self, []), [finished, failed]);
     },
     fire: timers.fire,
-    // Còn phần nào của script đang chờ không, không kể timer.
+    // Whether anything of the script is still waiting, timers aside.
     isUnfinished: () => !state.done || tests.isWaiting(),
     settle: host.settle,
     report,
-    // Script không biên dịch được.
+    // The script does not compile.
     fail(error, hasExtraBrace) {
       state.done = true;
       report(hasExtraBrace ? new SyntaxError("Unexpected token '}'") : error);
     },
-    // Dùng khi chính việc báo lỗi bị hỏng.
+    // Used when reporting the error itself fails.
     remember(error) {
       if (!isMemoryFull()) failures.push(error);
     },
-    // Gọi khi hết job: Promise nào tới lúc này vẫn chưa có ai bắt lỗi thì là lỗi của script.
+    // Called when jobs run out: a Promise still unhandled by now is the script's error.
     reportRejections() {
       if (!rejected.size) return;
       const reasons = [...rejected.values()];
       rejected.clear();
       reasons.forEach(report);
     },
-    // `stopped` là lý do bị dừng giữa chừng, rỗng khi script tự xong. `stack` là nơi đang chạy lúc đó.
+    // `stopped` is why it was stopped midway, empty when the script finished by itself. `stack` is where it was running then.
     finish(stopped, skipped, stack) {
       if (isMemoryFull()) state.error = errors.OUT_OF_MEMORY;
       failures.forEach(report);
       if (stopped) report(errors.make('TimeoutError', stopped, stack));
       if (!skipped) {
-        // Hết bộ nhớ thì test đang chạy không ghi được kết quả, dù nó đã hỏng.
+        // Out of memory, the running test cannot record its result although it failed.
         const cause = state.error?.name === 'InternalError' ? state.error : undefined;
-        const message = cause?.message ?? (stopped || 'test không bao giờ xong: hàm done() không được gọi, hoặc Promise không kết thúc');
+        const message = cause?.message ?? (stopped || 'the test never finished: done() was not called, or a Promise never settled');
         tests.failWaiting(errors.make(cause?.name ?? 'TimeoutError', message));
         if (state.legacyTests) tests.reportLegacy(state.legacyTests);
-        if (!stopped && !state.done && !state.error) report(new Error('script đang chờ một Promise không bao giờ xong'));
+        if (!stopped && !state.done && !state.error) report(new Error('the script is waiting for a Promise that never settles'));
       }
       const result = JSON.stringify({
         scopes: outcome.changedScopes(scopes),

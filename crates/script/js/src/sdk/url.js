@@ -52,7 +52,7 @@ class PostmanQueryParam extends PostmanProperty {
   }
 }
 
-// Chỉ mã hóa những dấu làm hỏng cách tách query, như lúc gửi. Tên biến trong {{...}} để nguyên.
+// Only encodes the marks that would break splitting the query, as when sending. Variable names in {{...}} are left alone.
 function escapeOutside(marks, text) {
   return String(text).replace(marks, (found) => (found.length > 1 ? found : encodeURIComponent(found)));
 }
@@ -78,9 +78,9 @@ class PostmanUrl extends PropertyBase {
     let source = options ?? {};
     const isText = typeof (source.href ?? source) === 'string';
     if (typeof source === 'string') source = PostmanUrl.parse(source);
-    // Object `URL` chuẩn: `host` của nó đã gồm cả cổng nên không đọc từng phần được.
+    // A standard `URL` object: its `host` already includes the port, so the parts cannot be read one by one.
     else if (typeof source.href === 'string') source = PostmanUrl.parse(source.href);
-    // Object chỉ có `raw`: Postman coi là URL rỗng, ở đây đọc luôn chuỗi đó.
+    // An object with only `raw`: that string is read here.
     else if (source.raw && source.host === undefined && source.path === undefined) {
       source = { ...PostmanUrl.parse(String(source.raw)), ...dropUndefined(source) };
     }
@@ -114,7 +114,7 @@ class PostmanUrl extends PropertyBase {
     return `/${(unresolved ? parts : parts.map((part) => this.resolve(part))).join('/')}`;
   }
 
-  // Cùng quy tắc với lúc gửi: tên dừng ở dấu chấm đầu tiên, biến đang tắt vẫn dùng, giá trị rỗng thì giữ `:ten`.
+  // The same rules as when sending: the name stops at the first dot, a disabled variable is still used, an empty value keeps `:name`.
   resolve(part) {
     const [, name, rest] = PATH_VARIABLE.exec(part) ?? [];
     if (name === undefined) return part;
@@ -169,12 +169,12 @@ class PostmanUrl extends PropertyBase {
     return value instanceof PostmanUrl;
   }
 
-  // Không dùng URL chuẩn: chuỗi còn {{biến}} và không bị mã hóa hay sửa gì.
+  // Not the standard URL: the string still has {{variables}} and nothing is encoded or changed.
   static parse(text) {
     let rest = String(text).trimStart();
     const out = { raw: rest };
     const kept = [];
-    // Dấu : / ? # @ nằm trong {{...}} không phải dấu ngăn cách.
+    // : / ? # @ inside {{...}} are not separators.
     rest = rest.replace(/\{\{[^{}]*?\}\}/g, (found) => `\u0000${kept.push(found) - 1}\u0000`);
     const back = (part) => part?.replace(/\u0000(\d+)\u0000/g, (_, at) => kept[at]);
     const cut = (mark) => {

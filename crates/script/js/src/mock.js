@@ -1,5 +1,5 @@
-// Code của một mock: `pm` riêng, `require` trong hộp cát, server giả kiểu Node và vòng nhận request. Code chạy
-// trong một script không bao giờ xong, nên biến toàn cục của nó còn nguyên giữa các request.
+// The code of a mock: its own `pm`, a sandboxed `require`, a Node-like fake server and the request loop. The code runs
+// inside a script that never finishes, so its globals survive between requests.
 const errors = require('#errors');
 const { createConsole } = require('#console');
 const { createDatasets } = require('#datasets');
@@ -13,15 +13,15 @@ const SANDBOXED = new Set([
   'child_process', 'cluster', 'dgram', 'dns', 'fs', 'fs/promises', 'http2', 'https', 'inspector', 'module', 'net',
   'os', 'process', 'readline', 'repl', 'tls', 'vm', 'worker_threads',
 ]);
-// Nằm cùng dòng với dòng đầu của file để số dòng trong lỗi đúng như người viết.
+// On the same line as the file's first line, so line numbers in errors match what the author wrote.
 const HEAD = '(function (module, exports, require, pm, console, process) {';
 
 const isThenable = (value) => typeof value?.then === 'function';
 
 function createMock({ native, input, modules, current }) {
   const state = { done: false, isOver: false, error: undefined, serving: false, server: undefined };
-  // Request mà đoạn code đang chạy thuộc về. Timer và lời gọi ra ngoài giữ lại nó, nên sau `await` vẫn
-  // đúng phiên.
+  // The request the running code belongs to. Timers and outside calls keep it, so after `await` it is still the same
+  // session.
   let call;
   const console = createConsole(current);
   const host = createHost(native, (run) => {
@@ -43,7 +43,7 @@ function createMock({ native, input, modules, current }) {
     else state.error = described;
   };
 
-  // Lỗi khi đang lo một request: ghi ra console của lời gọi đó và trả 500 kèm chỗ lỗi.
+  // An error while handling a request: print it to that call's console and return 500 with the place.
   function crash(target, error) {
     const { message, name, stack } = errors.describe(error);
     tell(target?.id ?? null);
@@ -101,12 +101,12 @@ function createMock({ native, input, modules, current }) {
       const name = String(request);
       const bare = name.replace(/^node:/, '');
       if (bare === 'http') return http;
-      if (SANDBOXED.has(bare)) throw new Error(`require('${name}'): mock chạy trong hộp cát, không mở được file hay mạng`);
+      if (SANDBOXED.has(bare)) throw new Error(`require('${name}'): a mock runs in a sandbox and cannot open files or the network`);
       return /^\.{0,2}\//.test(name) ? load(from, name) : modules.userRequire(name);
     };
   }
 
-  // File cạnh mock. Rust kiểm tra đường dẫn không ra ngoài thư mục `mocks` rồi mới đọc.
+  // A file next to the mock. Rust checks the path stays inside the `mocks` folder before reading.
   function load(from, name) {
     const { path, code, value } = perform({ op: 'require', from, name });
     const known = loaded.get(path);
@@ -128,12 +128,12 @@ function createMock({ native, input, modules, current }) {
 
   function createMockPm() {
     const absent = (name) => () => {
-      throw new Error(`${name} không có trong mock`);
+      throw new Error(`${name} is not in the mock`);
     };
     const readOnly = (name) => {
       const scope = scopes.get(name);
       const refuse = () => {
-        throw new Error('biến chỉ đọc trong mock; giữ dữ liệu giữa các lần gọi bằng pm.state');
+        throw new Error('variables are read-only in a mock; keep data between calls with pm.state');
       };
       return {
         get: (key) => scope.get(key),
@@ -159,8 +159,8 @@ function createMock({ native, input, modules, current }) {
         },
         sendExample(ref, res) {
           const target = owners.get(res);
-          if (!target) throw new TypeError('pm.mock.sendExample cần res mà code đang lo');
-          if (res.headersSent) throw new Error('đã trả lời rồi nên không gửi ví dụ được nữa');
+          if (!target) throw new TypeError('pm.mock.sendExample needs the res the code is handling');
+          if (res.headersSent) throw new Error('a response was already sent, so the example cannot be sent');
           target.sendExample(String(ref));
         },
       },
@@ -186,7 +186,7 @@ function createMock({ native, input, modules, current }) {
     };
     const stored = (method, key, value) => {
       if (value === undefined || typeof value === 'function') {
-        return Promise.reject(new TypeError(`pm.state.${method} cần giá trị ghi được thành JSON`));
+        return Promise.reject(new TypeError(`pm.state.${method} needs a value that can be written as JSON`));
       }
       return run(method, key, value);
     };
@@ -205,7 +205,7 @@ function createMock({ native, input, modules, current }) {
     };
   }
 
-  // `req` gửi tới giữ chữ gốc của body, để so khớp không mất chữ số.
+  // The `req` passed on keeps the raw body text, so matching loses no digits.
   const raw = new WeakMap();
   const owners = new WeakMap();
 
@@ -225,14 +225,14 @@ function createMock({ native, input, modules, current }) {
     return { target, req, res };
   }
 
-  // Trả về `{ status, headers, body }` thay cho gọi `res`. Giá trị khác thì vẫn đợi `res.end()`, vì
-  // `(req, res) => setTimeout(…)` cũng trả về một thứ gì đó.
+  // Returning `{ status, headers, body }` replaces calling `res`. Any other value still waits for `res.end()`, because
+  // `(req, res) => setTimeout(…)` returns something too.
   function answer(res, out) {
     if (res.writableEnded || res.headersSent) return;
     const isPlain = out && Object.getPrototypeOf(out) === Object.prototype;
     if (!isPlain || !['status', 'headers', 'body'].some((key) => key in out)) {
       if (isPlain || typeof out === 'string' || Array.isArray(out)) {
-        console.warn('hàm trả về một giá trị không phải câu trả lời nên mock vẫn đợi res.end(); muốn trả nó thì viết return { body: … }');
+        console.warn('the function returned a value that is not a response, so the mock still waits for res.end(); to return it, write return { body: … }');
       }
       return;
     }
@@ -268,13 +268,13 @@ function createMock({ native, input, modules, current }) {
     tell(null);
   }
 
-  // Bắt đầu nhận request. Gọi lại thì chỉ đổi hàm xử lý.
+  // Starts receiving requests. Calling again only replaces the handler.
   function serve(server) {
     state.handler =
       typeof server === 'function'
         ? server
         : (req, res) => {
-            // `emit` không trả về giá trị của hàm nghe, mà hàm truyền cho `createServer` được phép trả câu trả lời.
+            // `emit` does not return the listener's value, while the function given to `createServer` may return a response.
             const [first, ...more] = server.listeners('request');
             const out = first?.call(server, req, res);
             for (const run of more) run.call(server, req, res);
@@ -311,7 +311,7 @@ function createMock({ native, input, modules, current }) {
         if (state.serving) return;
         const exported = typeof main.exports === 'function' ? main.exports : undefined;
         if (state.server || exported) serve(state.server ?? exported);
-        else report(new Error('code chưa tạo server: gọi http.createServer(...).listen(process.env.PORT) hoặc gán module.exports'));
+        else report(new Error('the code did not create a server: call http.createServer(...).listen(process.env.PORT) or set module.exports'));
       };
       const failed = (error) => {
         state.done = true;

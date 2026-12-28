@@ -1,5 +1,5 @@
-// Gói lại các thư viện mà script gọi bằng require(), ghi vào js/vendor cùng file giấy phép.
-// Cách dùng: cd crates/script/js && npm ci && node build.mjs
+// Bundles the libraries scripts load with require() into js/vendor, along with the license file.
+// Usage: cd crates/script/js && npm ci && node build.mjs
 import { build } from 'esbuild';
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -9,7 +9,7 @@ import { createContext, runInContext } from 'node:vm';
 const root = dirname(fileURLToPath(import.meta.url));
 const out = join(root, 'vendor');
 
-// Tên file trong js/vendor -> tên gói để require.
+// File name in js/vendor -> package name to require.
 const libraries = {
   ajv: 'ajv',
   backbone: 'backbone',
@@ -25,13 +25,13 @@ const libraries = {
   xml2js: 'xml2js',
 };
 
-// Chỉ các gói này cần `process` và `Buffer`. Chèn vào mọi gói thì mỗi gói nặng thêm khoảng 30 KB.
+// Only these packages need `process` and `Buffer`. Injecting them everywhere adds about 30 KB to each.
 const nodeOnly = new Set(['cheerio', 'csv-parse', 'xml2js']);
 
 const alias = {
   buffer: 'buffer/',
   events: 'events/',
-  // Bản cho Node lấy hàm từ `util`, mà `util` ở đây lại lấy từ chính gói này nên ra object rỗng.
+  // The Node build takes the function from `util`, which here takes it from this very package and gets an empty object.
   inherits: 'inherits/inherits_browser.js',
   stream: 'stream-browserify',
   string_decoder: 'string_decoder/',
@@ -39,8 +39,8 @@ const alias = {
   util: 'util/',
 };
 
-// SugarJS viết cho chế độ thường, còn module ở đây chạy ở chế độ strict. Nó cũng gọi `map` đã bị nó ghi đè, mà
-// js/src/sugar.js trả lại `map` gốc.
+// SugarJS is written for sloppy mode, while modules here run in strict mode. It also calls the `map` it overrode, but
+// js/src/sugar.js puts the original `map` back.
 const sugarPatches = [
   ['if(this.btoa)', 'if(globalThis.btoa)'],
   ['btoa = this.btoa;', 'btoa = globalThis.btoa;'],
@@ -54,7 +54,7 @@ const patchSugar = {
     onLoad({ filter: /sugar-full\.development\.js$/ }, ({ path }) => {
       let contents = readFileSync(path, 'utf8');
       for (const [from, to] of sugarPatches) {
-        if (!contents.includes(from)) throw new Error(`SugarJS không còn dòng: ${from}`);
+        if (!contents.includes(from)) throw new Error(`SugarJS no longer has the line: ${from}`);
         contents = contents.replaceAll(from, () => to);
       }
       return { contents };
@@ -77,7 +77,7 @@ for (const [file, name] of Object.entries(libraries)) {
     outfile: join(out, `${file}.js`),
     alias,
     inject: nodeOnly.has(file) ? [join(root, 'shims/globals.js')] : [],
-    // Backbone hỏi jQuery trong try/catch, thiếu cũng chạy được. underscore được cấp bằng lodash.
+    // Backbone asks for jQuery inside try/catch and works without it. underscore is provided by lodash.
     external: ['jquery', 'underscore'],
     define: { 'process.env.NODE_ENV': '"production"', global: 'globalThis' },
     legalComments: 'none',
@@ -88,32 +88,32 @@ for (const [file, name] of Object.entries(libraries)) {
   const [output] = Object.values(result.metafile.outputs);
   for (const [input, { bytesInOutput }] of Object.entries(output.inputs)) {
     const home = input.match(/^.*node_modules\/(?:@[^/]+\/)?[^/]+/)?.[0];
-    // esbuild vẫn liệt kê file đã nạp nhưng không giữ lại dòng nào.
+    // esbuild still lists files it loaded but kept nothing of.
     if (home && bytesInOutput) bundled.add(home);
   }
 }
 
 writeSugarNames();
 
-// Các gói này ghi "BSD-like" hoặc bỏ trống trong package.json, nhưng file LICENSE của chúng ghi rõ.
+// These packages say "BSD-like" or nothing in package.json, but their LICENSE files are clear.
 const readByHand = { 'css-select': 'BSD-2-Clause', 'css-what': 'BSD-2-Clause', domutils: 'BSD-2-Clause', sugar: 'MIT' };
 const allowed = /^(MIT|ISC|BSD-[23]-Clause|Apache-2\.0|0BSD|Unlicense|Public Domain)/;
 const notices = [...bundled].sort().map((dir) => {
   const home = join(root, dir);
   const { name, version, license, licenses } = JSON.parse(readFileSync(join(home, 'package.json'), 'utf8'));
   const kind = readByHand[name] ?? [license ?? licenses].flat().map((l) => l?.type ?? l).join(' OR ');
-  if (!allowed.test(kind ?? '')) throw new Error(`${name}@${version}: giấy phép "${kind}" không nằm trong danh sách cho phép`);
+  if (!allowed.test(kind ?? '')) throw new Error(`${name}@${version}: the license "${kind}" is not in the allowed list`);
   const file = readdirSync(home).find((f) => /^(licen[cs]e|copying)/i.test(f)) ?? readdirSync(home).find((f) => /^readme/i.test(f));
-  let text = file ? readFileSync(join(home, file), 'utf8').trim() : '(gói không kèm file giấy phép)';
+  let text = file ? readFileSync(join(home, file), 'utf8').trim() : '(the package has no license file)';
   if (/^readme/i.test(file ?? '')) text = text.slice(Math.max(0, text.search(/^#*\s*licen[cs]e/im)));
-  return `## ${name} ${version}\n\nGiấy phép: ${kind}\n\n${text}\n`;
+  return `## ${name} ${version}\n\nLicense: ${kind}\n\n${text}\n`;
 });
 writeFileSync(
   join(out, 'LICENSES.md'),
-  `# Giấy phép của các thư viện trong thư mục này\n\nFile này do build.mjs sinh ra.\n\n${notices.join('\n')}`,
+  `# Licenses of the libraries in this folder\n\nThis file is generated by build.mjs.\n\n${notices.join('\n')}`,
 );
 
-/** Tên mọi hàm SugarJS gắn thêm vào các lớp có sẵn, để js/src/sugar.js chỉ nạp thư viện khi script chạm tới một tên. */
+/** The names of every method SugarJS adds to built-in classes, so js/src/sugar.js only loads the library when a script touches one. */
 function writeSugarNames() {
   const read = `Object.fromEntries(['Array', 'Date', 'Function', 'Number', 'Object', 'RegExp', 'String'].map((name) =>
     [name, [Object.getOwnPropertyNames(globalThis[name]), Object.getOwnPropertyNames(globalThis[name].prototype)]]))`;
@@ -125,4 +125,4 @@ function writeSugarNames() {
   writeFileSync(join(out, 'sugar-names.js'), `module.exports=${JSON.stringify(Object.fromEntries(added))};\n`);
 }
 
-console.log(`Đã gói ${Object.keys(libraries).length} thư viện, ${bundled.size} gói npm.`);
+console.log(`Bundled ${Object.keys(libraries).length} libraries, ${bundled.size} npm packages.`);

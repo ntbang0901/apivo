@@ -31,7 +31,7 @@ console.log(lib.RIPEMD160('a').toString());
 console.log(lib.SHA3('a').toString().slice(0, 20));
 
 //// crypto_js_parts
-//: why: "Postman không có tên này; script viết cho Node hay dùng nên hỗ trợ thêm"
+//: why: "The reference has no such name; scripts written for Node often use it, so it is supported"
 //: ours: {"console":[["log","ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb","6869"]],"error":null}
 const sha = require('crypto-js/sha256'); const hex = require('crypto-js/enc-hex'); const utf8 = require('crypto-js/enc-utf8');
 console.log(sha('a').toString(), utf8.parse('hi').toString(hex));
@@ -99,8 +99,8 @@ console.log(atob(''));
 console.log(atob(btoa('\x80\xfe')).charCodeAt(1));
 
 //// base64_beyond_latin1
-//: why: "Hai bên cùng ném InvalidCharacterError, câu của s1post nói rõ cách sửa"
-//: ours: {"console":[["log","InvalidCharacterError","btoa chỉ nhận ký tự từ 0 đến 255; chữ có dấu thì đổi sang UTF-8 trước"],["log","InvalidCharacterError","chuỗi đưa vào atob không phải base64"]]}
+//: why: "Both throw InvalidCharacterError; the s1post message says how to fix it"
+//: ours: {"console":[["log","InvalidCharacterError","btoa only takes characters from 0 to 255; encode other text as UTF-8 first"],["log","InvalidCharacterError","the string given to atob is not base64"]]}
 try { btoa('đ'); } catch (e) { console.log(e.name, e.message); }
 try { atob('%%%'); } catch (e) { console.log(e.name, e.message); }
 

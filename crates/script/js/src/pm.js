@@ -9,7 +9,7 @@ const { createDatasets } = require('#datasets');
 
 class Postman {}
 
-// Đối tượng `pm`. Mỗi phần chỉ được dựng khi script đọc tới lần đầu, nên script ngắn không trả giá cho phần không dùng.
+// The `pm` object. Each part is only built when first read, so short scripts pay nothing for unused parts.
 function createPm({ input, native, host, current, scopes, state }) {
   const pm = new Postman();
   const { info } = input;
@@ -42,7 +42,7 @@ function createPm({ input, native, host, current, scopes, state }) {
     state.requestBefore = require('#outcome').requestParts(state.request);
     return state.request;
   });
-  // Request hỏng thì script test vẫn chạy, với một response rỗng. Script cũ dựa vào đó để thử lại.
+  // With a failed request the test script still runs, with an empty response. Old scripts rely on that to retry.
   if (input.info.eventName === 'test') lazy(pm, 'response', () => withAssertions(toResponse(input.response)));
   lazy(pm, 'cookies', () => createCookies(input.cookies, host));
   lazy(pm, 'visualizer', () => createVisualizer(state));
@@ -50,7 +50,7 @@ function createPm({ input, native, host, current, scopes, state }) {
   lazy(pm, 'execution', () => createExecution({ input, native, host, scopes, state }));
   lazy(pm, 'expect', () => chai().expect);
   constant(pm, 'require', (name) => {
-    throw new Error(`pm.require chưa hỗ trợ gói ngoài: "${name}". Các thư viện có sẵn thì gọi bằng require().`);
+    throw new Error(`pm.require does not support external packages yet: "${name}". Load the built-in libraries with require().`);
   });
   Object.defineProperty(pm, 'test', { value: createTestFunction(current, () => pm), enumerable: true });
   return pm;
@@ -59,7 +59,7 @@ function createPm({ input, native, host, current, scopes, state }) {
 function createExecution({ input, native, host, scopes, state }) {
   const execution = {
     setNextRequest(request) {
-      // undefined chỉ bỏ lời gọi trước đó trong chính script này, giống Postman.
+      // undefined only cancels an earlier call in this same script.
       state.next = request === undefined ? undefined : { to: request === null ? null : String(request) };
     },
     runRequest: createRunner(host, {
@@ -71,7 +71,7 @@ function createExecution({ input, native, host, scopes, state }) {
     execution.skipRequest = () => {
       if (state.isOver) return;
       native.skipRequest();
-      // Rust ngắt vòng lặp này ngay. Script dừng hẳn ở đây, kể cả khối catch và finally cũng không chạy.
+      // Rust interrupts this loop at once. The script stops here; not even catch and finally blocks run.
       for (;;);
     };
   }
@@ -89,8 +89,8 @@ function applyChanges(scopes, changes) {
   }
 }
 
-// Thứ sẽ được ghép vào request, để script ký body hay URL ra cùng chữ ký với thứ thật sự gửi đi. Số dài và giá trị có
-// kiểu thì sang JavaScript đã khác chữ gốc, nên biến chưa đổi phải hỏi phía Rust.
+// What will be put into the request, so a script signing the body or URL gets the same signature as what is really sent.
+// Long numbers and typed values differ from the source text once in JavaScript, so unchanged variables are asked from Rust.
 function valueInRequest(native, name, scope, variable) {
   const kept = scope.isUntouched(variable) ? native.textOf(name, String(variable.key)) : undefined;
   return kept ?? require('#outcome').valueToSave(name, variable);
@@ -98,8 +98,8 @@ function valueInRequest(native, name, scope, variable) {
 
 const SCOPE_NAMES = ['data', 'environment', 'collection', 'globals'];
 
-// Báo ngay giá trị vừa đặt cho bên ngoài, để script in nó ra thì đã kịp che nếu là bí mật. Object
-// phải đợi script xong, vì đổi nó ra chữ là chạy code của người dùng.
+// Reports a newly set value outside at once, so it is already masked if it is a secret when the script prints it. Objects
+// wait until the script is done, because turning them into text runs user code.
 function announce(native, { key, value, type }) {
   if (value !== '' && ['string', 'number'].includes(typeof value)) {
     native.variableSet(JSON.stringify([key, String(value), String(type)]));
@@ -114,7 +114,7 @@ function createScopes(input, native) {
       const scope = new PostmanVariableScope({ ...input.scopes[name], values: input.scopes[name].values.map(readVariable) }, layers);
       Object.defineProperty(scope, 'onSet', { value: (variable) => announce(native, variable) });
       Object.defineProperty(scope, 'valueInRequest', { value: (variable) => valueInRequest(native, name, scope, variable) });
-      // Tên dataset, nguồn hay view cũng thay được, sau mọi biến.
+      // Dataset, source and view names can be replaced too, after every variable.
       if (name === 'local') Object.defineProperty(scope, 'named', { value: (key) => native.named(key) });
       made.set(name, scope);
     }
@@ -123,7 +123,7 @@ function createScopes(input, native) {
   return { get, made };
 }
 
-// JSON không chứa được undefined, còn kiểu "json" thì Postman coi như không có kiểu.
+// JSON cannot hold undefined, and the "json" type counts as no type.
 function readVariable(variable) {
   if (variable.type === 'undefined') return { key: variable.key, value: undefined };
   return variable.type === 'json' ? { ...variable, type: 'any' } : variable;

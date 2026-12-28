@@ -1,21 +1,21 @@
-// Đổi mọi thứ script ném ra thành { name, message, stack }: stack chỉ còn khung của người dùng, và câu lỗi
-// của QuickJS được viết lại theo câu quen thuộc của V8.
+// Turns anything a script throws into { name, message, stack }: the stack keeps only the user's frames, and QuickJS
+// messages are rewritten into the familiar V8 ones.
 
-// Mã của các script đã chạy, theo tên file. Script trước có thể để lại hàm cho script sau gọi, và lỗi trong hàm đó
-// phải chỉ đúng dòng của nó.
+// The code of the scripts that ran, by file name. An earlier script may leave functions for later ones to call, and an
+// error in such a function has to point at its own line.
 const sources = new Map();
-// Collection vài nghìn request thì không giữ hết được; quá mức này thì bỏ script cũ nhất.
+// A collection with thousands of requests cannot keep all of them; past this the oldest script is dropped.
 const MAX_SOURCES = 500;
 let isMemoryFull = () => false;
 let memoryProblem = () => '';
 
-// Dựng sẵn, vì lúc hết bộ nhớ thì cả những hàm có sẵn mà `describe` dùng cũng có thể hỏng.
-const OUT_OF_MEMORY = { name: 'InternalError', message: 'script dùng quá giới hạn bộ nhớ', stack: 'InternalError: script dùng quá giới hạn bộ nhớ' };
+// Built in advance, because when out of memory even the built-ins `describe` uses may fail.
+const OUT_OF_MEMORY = { name: 'InternalError', message: 'the script went over the memory limit', stack: 'InternalError: the script went over the memory limit' };
 
 const { get: rawStack, set: keepStack } = Object.getOwnPropertyDescriptor(Error.prototype, 'stack');
 
-// Cho `error.stack` và `JSON.stringify(error)` giống Postman. QuickJS chỉ ghi các khung vào `stack`, còn script hay
-// in nó ra để xem lỗi gì.
+// Makes `error.stack` and `JSON.stringify(error)` behave as scripts expect. QuickJS only writes the frames into `stack`,
+// while scripts often print it to see which error it was.
 function install(native) {
   ({ isMemoryFull, memoryProblem } = native);
   Object.defineProperty(Error.prototype, 'stack', {
@@ -42,9 +42,9 @@ function install(native) {
 }
 
 function addSource({ file, source, columnsBefore }) {
-  // `columnsBefore` là độ dài mã bọc đứng trước dòng đầu của người dùng.
+  // `columnsBefore` is the length of the wrapper code before the user's first line.
   if (sources.get(file)?.source === source) return;
-  // Xóa trước để tên cũ cũng được xếp lại vào cuối.
+  // Delete first so an old name is moved to the end too.
   sources.delete(file);
   sources.set(file, { source, columnsBefore, lines: undefined });
   if (sources.size > MAX_SOURCES) sources.delete(sources.keys().next().value);
@@ -56,7 +56,7 @@ function linesOf(file) {
   return known.lines;
 }
 
-// Lỗi của chính phần khung. Khai báo từng thuộc tính vì script có thể đã khóa `Error.prototype`.
+// Errors of the framework itself. Each property is defined separately because a script may have frozen `Error.prototype`.
 function make(name, message, stack = '') {
   const error = new Error(message);
   for (const [key, value] of [['name', name], ['stack', stack]]) {
@@ -66,13 +66,13 @@ function make(name, message, stack = '') {
 }
 
 function describe(error) {
-  // QuickJS ném ra null khi không còn chỗ tạo object lỗi.
+  // QuickJS throws null when there is no room left to create the error object.
   if (error === null && isMemoryFull()) return OUT_OF_MEMORY;
   try {
     return explain(error);
   } catch {
-    // Đọc object do script ném ra có thể chạy mã của script, và mã đó cũng ném lỗi được.
-    const message = 'script ném ra một giá trị không đọc được';
+    // Reading an object thrown by a script may run the script's code, and that code can throw too.
+    const message = 'the script threw a value that cannot be read';
     return { name: 'Error', message, stack: `Error: ${message}` };
   }
 }
@@ -89,7 +89,7 @@ function explain(error) {
 
 function messageOf(error, isObject) {
   if (!isObject) return String(error);
-  // QuickJS để trống câu lỗi của `Promise.any`.
+  // QuickJS leaves the message of `Promise.any` empty.
   if (error.name === 'AggregateError' && !error.message) return 'All promises were rejected';
   if (typeof error.message === 'string') return error.message;
   try {
@@ -103,7 +103,7 @@ function stackOf(error) {
   try {
     return Object.hasOwn(error, 'stack') ? error.stack : rawStack.call(error);
   } catch {
-    // Object thường, không phải Error.
+    // A plain object, not an Error.
     return error.stack;
   }
 }
@@ -111,7 +111,7 @@ function stackOf(error) {
 function userFrames(stack) {
   if (typeof stack !== 'string') return [];
   const out = [];
-  // Khung trên cùng có thể là hàm có sẵn như `map`, lúc đó vị trí của người dùng không phải chỗ gọi sai.
+  // The top frame may be a built-in such as `map`; then the user's position is not the faulty call.
   const frames = stack.split('\n').filter((text) => /^\s*at /.test(text));
   for (const [depth, text] of frames.entries()) {
     const [, place, line, column] = /^\s*at (.*?):(\d+)(?::(\d+))?\)?$/.exec(text) ?? [];
@@ -121,7 +121,7 @@ function userFrames(stack) {
   return out;
 }
 
-// `tên hàm (tên file` hoặc chỉ có tên file. Tên file là tên request nên cũng có thể chứa dấu ngoặc.
+// `function name (file name` or only the file name. A file name is a request name, so it may contain parentheses.
 function placeOf(place) {
   if (sources.has(place)) return { file: place };
   for (let at = place.indexOf(' ('); at >= 0; at = place.indexOf(' (', at + 1)) {
@@ -131,7 +131,7 @@ function placeOf(place) {
   return undefined;
 }
 
-// QuickJS đếm cột theo byte UTF-8, còn chuỗi của JavaScript đếm theo đơn vị UTF-16.
+// QuickJS counts columns in UTF-8 bytes, while JavaScript strings count UTF-16 units.
 function realColumn(file, line, column) {
   if (Number.isNaN(column)) return column;
   const text = linesOf(file)[line - 1] ?? '';
@@ -148,11 +148,11 @@ function columnInText(text, column) {
     bytes += unit < 0x80 ? 1 : unit < 0x800 ? 2 : isPair ? 4 : 3;
     at += isPair ? 2 : 1;
   }
-  // Cột nằm ngoài dòng thì giữ nguyên khoảng cách.
+  // A column past the end of the line keeps its distance.
   return at + 1 + Math.max(0, column - 1 - bytes);
 }
 
-// Ở dòng đầu của file, QuickJS có lúc tính cột từ 0 và có lúc từ 1. Rơi vào giữa hai từ thì cột đúng là cột kế tiếp.
+// On the first line of a file QuickJS sometimes counts columns from 0 and sometimes from 1. Landing between two words, the right column is the next one.
 function firstLineColumn(text, at) {
   const isWord = (index) => /[\w$\u0080-\uffff]/.test(text[index] ?? '');
   return !isWord(at - 1) && isWord(at) ? at + 1 : at;
@@ -163,7 +163,7 @@ function show({ file, caller, line, column }) {
   return caller && caller !== '<anonymous>' ? `    at ${caller} (${place})` : `    at ${place}`;
 }
 
-// Câu lỗi của QuickJS và câu tương ứng của V8, theo loại lỗi.
+// QuickJS messages and the matching V8 ones, by error kind.
 const rules = {
   TypeError: [
     [/^cannot read property 'Symbol.iterator' of (null|undefined)$/, (_, value) => `${value} is not iterable`],
@@ -176,42 +176,42 @@ const rules = {
 };
 
 function rewrite(name, message, frame) {
-  // Lỗi nằm ở mã bọc phía sau nghĩa là script còn thiếu dấu đóng.
+  // An error in the wrapper code after the script means the script is missing a closing bracket.
   if (name === 'SyntaxError' && frame && frame.line > linesOf(frame.file).length) return 'Unexpected end of input';
   if (name === 'TypeError' && message === 'not a function') {
     const callee = frame?.isTop ? calleeAt(frame) : undefined;
-    if (!callee) return 'giá trị được gọi không phải là hàm';
+    if (!callee) return 'the called value is not a function';
     return `${callee.name} is not a ${callee.isNew ? 'constructor' : 'function'}`;
   }
   const found = (rules[name] ?? []).find(([pattern]) => pattern.test(message));
   return found ? message.replace(...found) : message;
 }
 
-// Các lớp lỗi mà QuickJS tự ném ra với câu chữ của nó.
+// The error classes QuickJS throws itself, with its own wording.
 const engineErrors = [TypeError, ReferenceError, SyntaxError, InternalError].map((kind) => kind.prototype);
 
-// Lỗi do người dùng tự tạo thì câu chữ là của họ. Đó là object thường, object của một lớp họ viết ra, hoặc lỗi
-// có vị trí là chỗ gọi hàm tạo lỗi.
+// An error the user creates has their wording. That is a plain object, an object of a class they wrote, or an error
+// whose position is the call of an error constructor.
 function isUserMade(error, frame) {
   if (!engineErrors.includes(Object.getPrototypeOf(error))) return true;
   const text = frame ? textAt(frame).after : '';
   return /^(?:new\s+)?(?:[\w$]+\.)*[\w$]*(?:Error|Exception)\s*\(/.test(text);
 }
 
-// QuickJS chỉ nói "not a function", vị trí lỗi trỏ vào đầu tên được gọi. Chỗ nào không chắc thì trả về
-// undefined: chỉ sai tên hàm còn tệ hơn là không nói tên.
+// QuickJS only says "not a function", with the position at the start of the called name. When unsure, return
+// undefined: naming the wrong function is worse than naming none.
 function calleeAt(frame) {
   const { before, after } = textAt(frame);
   const [, member, chained] = /^([\w$]+(?:\[[^\]]*\])*)\s*(?=\()(?:\([^()]*\)\s*(\())?/.exec(after) ?? [];
   if (!member || chained) return undefined;
   const [owner] = /(?:[\w$]+(?:\([^()]*\)|\[[^\]]*\])*\??\.)*$/.exec(before);
-  // Chạm đầu đoạn được xem thì có thể đã cắt mất một phần tên.
+  // Reaching the start of the inspected slice may have cut part of the name.
   if (owner.length === NEARBY) return undefined;
   const isNew = /\bnew\s+$/.test(before.slice(0, before.length - owner.length));
   return { name: owner.replace(/\([^()]*\)/g, '(...)') + member, isNew };
 }
 
-// Script đã nén nằm trọn trên một dòng dài, nên chỉ xem phần gần chỗ lỗi.
+// Minified scripts sit on one long line, so only the part near the error is looked at.
 const NEARBY = 300;
 
 function textAt({ file, line, column }) {

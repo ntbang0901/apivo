@@ -1,4 +1,4 @@
-// pm.expect: chai cộng thêm các phép kiểm tra trên request và response, câu lỗi giống Postman.
+// pm.expect: chai plus assertions on request and response, with the messages scripts expect.
 const { PostmanRequest } = require('#sdk/request');
 const { PostmanResponse } = require('#sdk/response');
 const { addStatus } = require('#expect/status');

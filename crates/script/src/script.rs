@@ -1,4 +1,4 @@
-//! Script và những gì nó nhìn thấy.
+//! A script and what it sees.
 
 use std::time::Duration;
 
@@ -11,8 +11,8 @@ use serde_json::Value;
 pub enum Phase {
     PreRequest,
     Test,
-    /// Code của một mock: chạy mãi, nhận từng request qua [`crate::Host::mock_wait`]. [`Context::request`]
-    /// lúc này là thiết lập của mock, ví dụ `{ "port": 4500 }`.
+    /// A mock's code: runs forever, receiving requests one by one through [`crate::Host::mock_wait`]. [`Context::request`]
+    /// is then the mock's settings, such as `{ "port": 4500 }`.
     Mock,
 }
 
@@ -20,29 +20,29 @@ pub enum Phase {
 pub struct Script {
     pub phase: Phase,
     pub source: String,
-    /// Tên hiện trong stack trace, để người dùng biết lỗi ở script nào.
+    /// The name shown in stack traces, so the user knows which script failed.
     pub name: String,
     pub context: Context,
     pub timeout: Option<Duration>,
 }
 
-/// Những gì script nhìn thấy.
+/// What a script sees.
 #[derive(Clone, Debug)]
 pub struct Context {
     pub request_id: String,
     pub request_name: String,
-    /// Bắt đầu từ 0.
+    /// Starting at 0.
     pub iteration: u32,
     pub iteration_count: u32,
-    /// Tên các cấp từ collection xuống tới request, cho `pm.execution.location`.
+    /// The names of each level from the collection down to the request, for `pm.execution.location`.
     pub location: Vec<String>,
-    /// Tên collection, folder hoặc request chứa script này, cho `pm.execution.location.current`.
+    /// The name of the collection, folder or request holding this script, for `pm.execution.location.current`.
     pub owner: String,
     pub scopes: Scopes,
-    /// Request ở dạng JSON v2.1, còn nguyên `{{biến}}` khi chạy trước lúc gửi.
+    /// The request as v2.1 JSON, with `{{variables}}` intact when run before sending.
     pub request: Value,
     pub response: Option<ResponseView>,
-    /// Cookie của URL vừa gửi.
+    /// The cookies of the URL just sent.
     pub cookies: Vec<CookieView>,
 }
 
@@ -53,11 +53,11 @@ pub struct ResponseView {
     pub headers: Headers,
     pub body: Bytes,
     pub time_ms: u64,
-    /// Số byte body trên dây.
+    /// Number of body bytes on the wire.
     pub size: u64,
 }
 
-/// Thời điểm tính bằng giây từ 1970.
+/// Time in seconds since 1970.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct CookieView {

@@ -1,4 +1,4 @@
-//! Nhiều script chạy lần lượt trong một môi trường: cái gì sang được script sau, và khi nào phải mở môi trường mới.
+//! Several scripts run in turn in one environment: what carries over to the next, and when a new environment is needed.
 
 mod support;
 
@@ -27,7 +27,7 @@ impl Runs {
         self.environment.run(script, host).await
     }
 
-    /// Chạy và in ra một giá trị. Trả về thứ đã in.
+    /// Runs and prints one value. Returns what was printed.
     async fn read(&self, value: &str) -> String {
         self.host.console.lock().unwrap().clear();
         let outcome = self.run(script(&format!("console.log({value})"))).await;
@@ -53,7 +53,7 @@ async fn each_engine_run_has_its_own_environment() {
     assert_eq!(Runs::new(&engine).read("typeof shared").await, "undefined");
 }
 
-/// Hàm của script giữ lại mọi thứ nó dùng, nên chỉ được trả lại khi cả môi trường đã đóng.
+/// A script function keeps everything it uses, so it is only released once the whole environment is closed.
 #[tokio::test]
 async fn an_environment_gives_everything_back_when_dropped() {
     let runs = Runs::new(&engine());
@@ -67,7 +67,7 @@ async fn an_environment_gives_everything_back_when_dropped() {
         }
         tokio::time::sleep(Duration::from_millis(10)).await;
     }
-    panic!("môi trường đã bỏ vẫn còn giữ host");
+    panic!("the dropped environment still holds the host");
 }
 
 #[tokio::test]
@@ -101,7 +101,7 @@ async fn stopped_scripts_leave_a_clean_environment() {
     }
 }
 
-/// Biến toàn cục giữ gần hết bộ nhớ thì script sau, dù chỉ dùng rất ít, cũng hỏng theo.
+/// With globals holding nearly all the memory, a later script fails too although it uses very little.
 #[tokio::test]
 async fn an_environment_filled_by_globals_is_replaced() {
     let runs = Runs::new(&small_engine());
@@ -116,7 +116,7 @@ async fn an_environment_filled_by_globals_is_replaced() {
     }
     assert_eq!(
         error_of(&outcome),
-        "InternalError: script dùng quá giới hạn bộ nhớ (32 MB), tính cả biến toàn cục các script trước để lại"
+        "InternalError: the script went over the memory limit (32 MB), globals left by earlier scripts included"
     );
     assert_eq!(outcome.lost_globals, ["kept"]);
     let small = "const rows = []; for (let i = 0; i < 20000; i += 1) rows.push({ i });";
@@ -124,14 +124,14 @@ async fn an_environment_filled_by_globals_is_replaced() {
     assert_eq!(runs.read("typeof kept").await, "undefined");
 }
 
-/// Một vùng quá lớn bị từ chối thì chỉ script đó hỏng, môi trường còn nguyên.
+/// A refused oversized block only breaks that script; the environment stays.
 #[tokio::test]
 async fn a_refused_large_block_does_not_cost_the_environment() {
     let runs = Runs::new(&small_engine());
     let outcome = runs.run(script("shared = 1; new Uint8Array(1e9);")).await;
     assert_eq!(
         error_of(&outcome),
-        "InternalError: script dùng quá giới hạn bộ nhớ (32 MB)"
+        "InternalError: the script went over the memory limit (32 MB)"
     );
     assert!(outcome.lost_globals.is_empty());
     assert_eq!(runs.read("typeof shared").await, "number");
@@ -147,7 +147,7 @@ async fn the_idle_limit_also_opens_a_new_environment() {
     assert_eq!(runs.read("typeof shared").await, "undefined");
 }
 
-/// Mỗi hàm có sẵn bị script trước làm hỏng lần lượt. Script sau vẫn phải báo đúng test và biến.
+/// Each built-in in turn is broken by an earlier script. The later one must still report its tests and variables right.
 #[tokio::test]
 async fn builtins_broken_by_an_earlier_script_do_not_reach_the_next_report() {
     let targets = "[Object, Array, String, Number, Promise, Math, JSON, Reflect, Object.prototype, Array.prototype,
@@ -169,7 +169,7 @@ async fn builtins_broken_by_an_earlier_script_do_not_reach_the_next_report() {
         assert_eq!(error_of(&outcome), "", "{name}");
         let source = "pm.test('đạt', () => {}); pm.environment.set('a', 1);";
         let outcome = runs.run(script(source)).await;
-        // Script được phép không chạy nổi với hàm hỏng, nhưng không được báo đạt mà mất biến.
+        // The script may fail with a broken function, but must not report a pass while losing a variable.
         if error_of(&outcome).is_empty() {
             assert_eq!(outcome.tests.len(), 1, "{name}");
             assert_eq!(outcome.tests[0].status, TestStatus::Passed, "{name}");
@@ -212,7 +212,7 @@ async fn work_left_by_a_skipped_script_never_runs() {
     assert_eq!(runs.host.printed(), "xong");
 }
 
-/// Hàm dùng chung định nghĩa ở script trước phải làm việc được cho script đang gọi nó.
+/// A shared function defined in an earlier script must work for the script calling it.
 #[tokio::test]
 async fn functions_of_an_earlier_script_work_for_the_one_that_calls_them() {
     let runs = Runs::new(&engine());
@@ -230,7 +230,7 @@ async fn functions_of_an_earlier_script_work_for_the_one_that_calls_them() {
     assert_eq!(runs.host.printed(), "404 0");
 }
 
-/// 2^53 trở lên thì JavaScript làm tròn, nên chỉ biến mà script tự đặt mới được đi qua nó.
+/// From 2^53 JavaScript rounds, so only variables the script sets itself go through it.
 #[tokio::test]
 async fn long_integers_keep_every_digit_unless_the_script_sets_them() {
     let long = || {
@@ -274,7 +274,7 @@ async fn long_integers_keep_every_digit_unless_the_script_sets_them() {
     }
 }
 
-/// Đọc JSON tốn gấp nhiều lần số byte của nó, nên giới hạn phải lớn theo response.
+/// Reading JSON costs many times its bytes, so the limit has to grow with the response.
 #[tokio::test]
 async fn a_large_response_gets_the_memory_it_needs() {
     let row = r#"{"id":1,"name":"x","tags":[1,2],"at":{"a":1}},"#;
@@ -298,7 +298,11 @@ async fn garbage_of_finished_scripts_does_not_fill_the_memory() {
         let source = "kept = 'còn'; const rows = []; rows.self = rows; pm.rows = rows;
             for (let i = 0; i < 60000; i += 1) rows.push({ i });";
         let outcome = runs.run(script(source)).await;
-        assert_eq!(error_of(&outcome), "", "lần {at}");
+        assert_eq!(error_of(&outcome), "", "run {at}");
     }
-    assert_eq!(runs.read("kept").await, "còn", "môi trường phải còn là một");
+    assert_eq!(
+        runs.read("kept").await,
+        "còn",
+        "it must still be one environment"
+    );
 }

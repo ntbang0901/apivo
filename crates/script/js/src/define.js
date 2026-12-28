@@ -1,9 +1,9 @@
-// Thuộc tính chỉ đọc, không liệt kê được. Gán đè bị bỏ qua thay vì làm hỏng `pm`.
+// A read-only, non-enumerable property. Assigning to it is ignored instead of breaking `pm`.
 function constant(target, key, value) {
   Object.defineProperty(target, key, { value, configurable: true });
 }
 
-// Tính giá trị ở lần đọc đầu tiên rồi giữ lại.
+// Computes the value on first read and keeps it.
 function lazy(target, key, make) {
   let value;
   let ready = false;
@@ -19,7 +19,7 @@ function lazy(target, key, make) {
   });
 }
 
-// Như `lazy` nhưng gán được: biến toàn cục kiểu cũ hay bị script ghi đè.
+// Like `lazy` but assignable: old-style globals are often overwritten by scripts.
 function lazyGlobal(target, key, make) {
   const keep = (value) => Object.defineProperty(target, key, { value, writable: true, configurable: true });
   Object.defineProperty(target, key, {

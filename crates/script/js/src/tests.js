@@ -1,9 +1,9 @@
 const { describe } = require('#errors');
 
-// pm.test. `index` là thứ tự gọi, còn `place` là chỗ đứng trong báo cáo, theo lúc xong như Postman: test nằm trong
-// test khác đứng trước test bao nó. Test còn chờ Promise hay done() thì giữ chỗ ngay khi hàm của nó trả về, để thứ tự
-// không đổi giữa các lần chạy.
-// Lấy sẵn: script đổi hàm này rồi thì test vẫn phải được ghi lại.
+// pm.test. `index` is the call order and `place` the spot in the report, by completion time: a test nested in another
+// comes before the one around it. A test still waiting on a Promise or done() takes its spot as soon as its function
+// returns, so the order does not change between runs.
+// Taken up front: a test must still be recorded after a script changes this function.
 const { apply } = Reflect;
 const { toWellFormed } = String.prototype;
 const clean = (text) => apply(toWellFormed, text, []);
@@ -38,7 +38,7 @@ function createTests(native) {
       open = false;
       const described = failed ? describe(error) : undefined;
       finish(test, failed ? 'failed' : 'passed', described);
-      // Bỏ sau cùng: hết bộ nhớ thì dòng trên hỏng, và `failWaiting` phải còn thấy test này để báo.
+      // Removed last: out of memory the line above fails, and `failWaiting` still has to see this test to report it.
       waiting.delete(test);
     };
     waiting.add(test);
@@ -48,7 +48,7 @@ function createTests(native) {
     try {
       result = usesCallback ? check((error) => settle(error !== undefined && error !== null, error)) : check();
       isPromise = result && typeof result === 'object' && 'then' in result && typeof result.then === 'function';
-      // Khác Postman: chờ Promise xong mới báo, để phần sau `await` cũng được kiểm tra.
+      // Waits for the Promise before reporting, so what follows `await` is checked too.
       if (isPromise) {
         result.then(
           () => usesCallback || settle(false),
@@ -63,7 +63,7 @@ function createTests(native) {
     else if (waiting.has(test)) test.place = take();
   }
 
-  // Kiểu cũ: `tests['tên'] = điều kiện`, chỉ đọc được khi script đã chạy xong.
+  // The old style: `tests['name'] = condition`, only readable once the script has finished.
   function reportLegacy(tests) {
     for (const [name, value] of Object.entries(tests)) {
       const error = value ? undefined : describe(legacyFailure(value));
@@ -86,7 +86,7 @@ function createTests(native) {
   };
 }
 
-// Kết quả tính cho script đang chạy, dù `pm` là của script trước để lại trong một hàm dùng chung.
+// Results count for the running script, although `pm` was left by an earlier one in a shared function.
 function createTestFunction(current, chainTo) {
   const test = (name, check) => {
     current()?.tests.run(String(name), check);

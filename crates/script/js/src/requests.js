@@ -15,14 +15,14 @@ function toResponse(view) {
     status: view.reason,
     header: view.headers,
     responseTime: view.timeMs,
-    // Cỡ sau khi giải nén: đây là con số script dùng để kiểm "body không quá lớn".
+    // The size after decompression: the number scripts use to check "the body is not too large".
     responseSize: view.bodySize,
     downloadedBytes: view.size,
     stream: hostBody(view.body, view.bodySize),
   });
 }
 
-// URL có cả các phần đã tách lẫn `raw` chưa thay biến đường dẫn, để bên đọc dùng cách nào cũng ra một kết quả.
+// The URL has both the split parts and `raw` with path variables unreplaced, so a reader gets the same result either way.
 function urlJson(url) {
   if (typeof url === 'string') return url;
   const parsed = PostmanUrl.isUrl(url) ? url : new PostmanUrl(url);
@@ -34,8 +34,8 @@ function headerList(headers) {
   return list.members;
 }
 
-// Header do script thêm thay cho header cùng tên khác chữ hoa thường, ở đúng chỗ của header cũ. Hai header do người dùng
-// gõ tay (`typed`) thì gửi cả hai.
+// A header added by a script replaces a same-named header of different letter case, in its place. Two headers typed by
+// the user (`typed`) are both sent.
 function headerJson(headers, typed) {
   const out = [];
   for (const header of headers) {
@@ -46,11 +46,11 @@ function headerJson(headers, typed) {
     if (at < 0) out.push(header);
     else out.splice(at, out.length, header, ...out.slice(at + 1).filter((other) => !isOld(other)));
   }
-  // Script gán null thì trên dây là chữ "null".
+  // A script assigning null puts the text "null" on the wire.
   return out.map((header) => (header.value === null ? { ...plain(header), value: 'null' } : plain(header)));
 }
 
-// Postman gửi `raw` là object dưới dạng JSON, dù `body.toString()` chỉ cho ra "[object Object]".
+// An object `raw` is sent as JSON, although `body.toString()` only gives "[object Object]".
 function bodyJson(body) {
   if (body === undefined) return undefined;
   if (!body) return null;
@@ -59,7 +59,7 @@ function bodyJson(body) {
   return out;
 }
 
-// Token chưa có thì không gửi header, thay vì gửi header rỗng.
+// Without a token no header is sent, rather than an empty one.
 function withKnownHeaders(source) {
   const { header } = source;
   if (!header || typeof header !== 'object' || Array.isArray(header) || PostmanHeaderList.isPropertyList(header)) return source;
@@ -67,10 +67,10 @@ function withKnownHeaders(source) {
   return { ...source, header: Object.fromEntries(known) };
 }
 
-// Header chép từ request đã gửi: hai header này nói về request cũ, để lại thì server chờ một body không bao giờ tới.
+// Headers copied from a sent request: these two describe the old request and would make the server wait for a body that never comes.
 const isOwn = ({ key, system }) => !(system && /^(content-length|host)$/i.test(key));
 
-// `pm.sendRequest`: có callback thì trả `chain`, không có thì trả Promise.
+// `pm.sendRequest`: with a callback it returns `chain`, without one a Promise.
 function createSender(host, chain) {
   return (source, callback) => {
     const run = async () => {
@@ -96,11 +96,11 @@ function createSender(host, chain) {
   };
 }
 
-// `pm.execution.runRequest`. Request con dùng biến của script này, và script thấy ngay những biến nó đã đổi.
+// `pm.execution.runRequest`. The child request uses this script's variables, and the script sees what it changed right away.
 function createRunner(host, variables) {
   return (id, options, callback) => {
     const run = async () => {
-      if (typeof id !== 'string' || !id) throw new TypeError('pm.execution.runRequest() cần ID hoặc tên của request');
+      if (typeof id !== 'string' || !id) throw new TypeError('pm.execution.runRequest() needs a request ID or name');
       const call = { request: id, variables: options?.variables ?? {}, scopes: variables.read() };
       const { reply, error, changes } = await host.call('run', call);
       variables.apply(changes);

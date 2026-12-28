@@ -447,7 +447,7 @@
    "next": null,
    "visualizer": null
   },
-  "why": "Giá trị rỗng như 0 thì Postman trả về cả object biến thay cho giá trị",
+  "why": "For an empty value such as 0 the reference returns the whole variable object instead of the value",
   "postman": {
    "console": [
     [

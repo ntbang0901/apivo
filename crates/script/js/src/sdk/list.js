@@ -2,8 +2,8 @@ const { PropertyBase, plain } = require('#sdk/property');
 
 const fold = (key) => (typeof key === 'string' ? key.toLowerCase() : key);
 
-// Danh sách có thứ tự, tra được theo khóa. Kiểu phần tử quyết định khóa nào, có phân biệt hoa thường
-// và có cho trùng khóa hay không.
+// An ordered list, looked up by key. The item type decides which key, whether case matters and whether keys may
+// repeat.
 class PostmanPropertyList extends PropertyBase {
   static propertyName = 'propertyList';
 
@@ -11,7 +11,7 @@ class PostmanPropertyList extends PropertyBase {
     super();
     this.setParent(parent);
     this.members = [];
-    // Không liệt kê được, để chai in và so sánh danh sách theo phần tử thôi.
+    // Non-enumerable, so chai prints and compares lists by their items only.
     for (const [key, value] of Object.entries({
       Type,
       indexKey: Type?.indexKey ?? 'id',
@@ -59,7 +59,7 @@ class PostmanPropertyList extends PropertyBase {
     return at;
   }
 
-  // Không thấy mốc thì `insert` thêm vào cuối, còn `insertAfter` thêm vào đầu. Vị trí bằng số thì chỉ hiểu 0.
+  // Without the anchor `insert` appends at the end and `insertAfter` at the start. A numeric position only understands 0.
   insert(item, before) {
     const at = before === 0 ? 0 : this.locate(before);
     this.place(item, at < 0 ? this.members.length : at);
@@ -81,7 +81,7 @@ class PostmanPropertyList extends PropertyBase {
     this.append(item);
   }
 
-  // true khi thêm mới, false khi sửa cái đã có, null khi không có gì để làm.
+  // true when added, false when an existing one was changed, null when there was nothing to do.
   upsert(item) {
     if (item === undefined || item === null) return null;
     const made = this.make(item);

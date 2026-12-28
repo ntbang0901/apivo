@@ -1,9 +1,9 @@
-//! `{{tên | hàm}}` cho `replaceIn`. Biểu thức cần hỏi người dùng, đọc file hay đọc response khác thì script
-//! không tính được, và chỗ đó giữ nguyên.
+//! `{{name | function}}` for `replaceIn`. Expressions that need to ask the user, read a file or read another response
+//! cannot be computed by scripts, and are left as they are.
 
 use s1post_dynamic::expression::{Context, Expression, Outcome, Question, ResponseRef, Source};
 
-/// Tên các biến biểu thức cần, theo thứ tự [`value`] nhận lại giá trị. `None` khi không phải biểu thức.
+/// The names of the variables the expression needs, in the order [`value`] takes their values. `None` when it is not an expression.
 pub(crate) fn names(text: &str) -> Option<Vec<String>> {
     let expression = parse(text)?;
     Some(expression.variables().map(str::to_owned).collect())

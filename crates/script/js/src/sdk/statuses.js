@@ -1,5 +1,5 @@
-// Tên của từng mã HTTP khi server không gửi kèm (HTTP/2 không có phần này). Ghi đúng chữ Postman trả về,
-// vì script cũ so sánh `pm.response.status` với chuỗi đó.
+// The name of each HTTP status when the server sends none (HTTP/2 has no such part). Written exactly this way,
+// because old scripts compare `pm.response.status` with the string.
 module.exports = {
   100: 'Continue',
   101: 'Switching Protocols',

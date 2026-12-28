@@ -1,4 +1,4 @@
-//! Trạng thái của một script, dùng chung giữa vòng lặp sự kiện và các hàm mà JavaScript gọi ra.
+//! The state of one script, shared between the event loop and the functions JavaScript calls.
 
 use std::{
     cell::{Cell, RefCell},
@@ -25,7 +25,7 @@ pub(crate) enum Reply {
     Response(Box<SendReply>),
     Run {
         reply: Result<Option<Box<SendReply>>, HostError>,
-        /// Request con có thể đã đổi biến cả khi nó hỏng.
+        /// The child request may have changed variables even when it failed.
         changes: ChangedScopes,
     },
     Cookies(Vec<CookieView>),
@@ -35,17 +35,17 @@ pub(crate) enum Reply {
 }
 
 pub(crate) struct Session {
-    /// Số thứ tự của script trong môi trường.
+    /// The script's sequence number in the environment.
     pub id: u32,
     pub shared: Rc<Shared>,
-    /// Biến ở phía Rust. Script chỉ gửi về những biến nó đã đổi, nên biến khác còn nguyên từng chữ số.
+    /// Variables on the Rust side. The script only sends back what it changed, so other variables keep every digit.
     scopes: RefCell<Scopes>,
     pub host: Arc<dyn Host>,
     pub control: Arc<Control>,
     pub timers: RefCell<Timers>,
     runtime: Handle,
     sender: Sender<Message>,
-    /// Bỏ cái này thì mọi việc đang nhờ bên ngoài làm cũng dừng theo.
+    /// Dropping this stops everything asked of the outside.
     tasks: RefCell<JoinSet<()>>,
     calls: Cell<u32>,
     pending: Cell<u32>,
@@ -72,12 +72,12 @@ impl Session {
         }
     }
 
-    /// Script đã xong. Phần mã còn sót lại của nó không in và không chấm test được nữa.
+    /// The script is done. Its leftover code can no longer print or record tests.
     pub(crate) fn close(&self) {
         self.is_closed.set(true);
     }
 
-    /// Dừng mọi việc đang nhờ bên ngoài làm.
+    /// Stops everything asked of the outside.
     pub(crate) fn drop_calls(&self) {
         self.tasks.replace(JoinSet::new());
     }
@@ -98,14 +98,14 @@ impl Session {
     pub(crate) fn add_test(&self, place: u32, result: TestResult) {
         if !self.is_closed() {
             self.host.test(&result);
-            // Mock chạy mãi nên không gom kết quả lại.
+            // A mock runs forever, so results are not collected.
             if !self.is_mock {
                 self.control.add_test(place, result);
             }
         }
     }
 
-    /// Chữ sẽ được ghép vào request của một biến mà script chưa đổi. `None` khi không có biến này.
+    /// The text that will be put into the request for a variable the script has not changed. `None` when there is no such variable.
     pub(crate) fn text_of(&self, scope: &str, key: &str) -> Option<String> {
         let scopes = self.scopes.borrow();
         let scope = match scope {
@@ -118,14 +118,14 @@ impl Session {
         scope.get(key).map(value_in_request)
     }
 
-    /// Lấy ra các biến sau khi áp những gì script đã đổi.
+    /// Takes out the variables after applying what the script changed.
     pub(crate) fn take_scopes(&self, changes: ChangedScopes) -> Scopes {
         let mut scopes = self.scopes.take();
         changes.apply(&mut scopes);
         scopes
     }
 
-    /// Bắt đầu một việc bên ngoài. Kết quả về sau qua [`Message::Reply`] mang cùng số này.
+    /// Starts something outside. The result comes back later as [`Message::Reply`] with the same number.
     pub(crate) fn call(&self, kind: &str, payload: &str) -> serde_json::Result<u32> {
         let call = Call::parse(kind, payload, &mut self.scopes.borrow_mut())?;
         let id = self.calls.get();
@@ -139,7 +139,7 @@ impl Session {
             reply: None,
         };
         let mut tasks = self.tasks.borrow_mut();
-        // Code của mock gọi ra hàng vạn lần trong một script, nên việc đã xong phải được dọn.
+        // Mock code calls out tens of thousands of times in one script, so finished work has to be cleared.
         while tasks.try_join_next().is_some() {}
         tasks.spawn_on(
             async move { answer.give(call.run(&*host).await) },
@@ -148,7 +148,7 @@ impl Session {
         Ok(id)
     }
 
-    /// Kết quả ở dạng mà JavaScript nhận: có thành công không, và JSON.
+    /// The result in the form JavaScript receives: success or not, and JSON.
     pub(crate) fn accept(&self, reply: Result<Reply, HostError>) -> (bool, String) {
         self.pending.set(self.pending.get().saturating_sub(1));
         let (is_ok, value) = match reply {
@@ -173,7 +173,7 @@ impl Session {
         (is_ok, value.to_string())
     }
 
-    /// Như [`Self::accept`], khi script không còn nhận trả lời.
+    /// Like [`Self::accept`], when the script no longer takes answers.
     pub(crate) fn accept_quietly(&self, reply: Result<Reply, HostError>) {
         self.pending.set(self.pending.get().saturating_sub(1));
         if let Ok(Reply::Run { changes, .. }) = reply {
@@ -187,7 +187,7 @@ impl Session {
     }
 }
 
-/// Luôn gửi trả lời khi bị bỏ, nên việc bên ngoài có panic thì script vẫn được báo thay vì chờ mãi.
+/// Always sends an answer when dropped, so a panic outside still tells the script instead of leaving it waiting.
 struct Answer {
     script: u32,
     id: u32,
@@ -206,11 +206,11 @@ impl Drop for Answer {
         let reply = self.reply.take().unwrap_or_else(|| {
             Err(HostError {
                 code: None,
-                message: "việc bên ngoài script bị dừng giữa chừng".into(),
+                message: "the work outside the script was interrupted".into(),
                 ..HostError::default()
             })
         });
-        // Vòng lặp đã kết thúc thì không còn ai cần kết quả.
+        // With the loop over, nobody needs the result.
         let _ = self.sender.send(Message::Reply(Box::new(Answered {
             script: self.script,
             id: self.id,

@@ -1,4 +1,4 @@
-//! Luồng giữ môi trường JavaScript và chạy lần lượt các script được giao.
+//! The thread holding the JavaScript environment and running the scripts given to it in turn.
 
 use std::{
     cell::{Cell, RefCell},
@@ -29,7 +29,7 @@ use crate::{
     session::Reply,
 };
 
-/// Môi trường đã hỏng từ trước khi script này chạy.
+/// The environment was broken before this script ran.
 pub(crate) struct Unusable;
 
 pub(crate) struct Job {
@@ -41,11 +41,11 @@ pub(crate) struct Job {
     pub finished: oneshot::Sender<Result<Outcome, Unusable>>,
 }
 
-/// Tin gửi tới luồng chạy script.
+/// Messages sent to the script thread.
 pub(crate) enum Message {
     Start(Box<Job>),
     Reply(Box<Answered>),
-    /// Chỉ để đánh thức vòng lặp. Lý do dừng nằm trong [`Control`].
+    /// Only to wake the loop. The stop reason is in [`Control`].
     Wake,
 }
 
@@ -66,7 +66,7 @@ impl Worker {
         self.is_retired.load(Ordering::Relaxed)
     }
 
-    /// Script kế tiếp phải nhận môi trường mới. Script đang chạy dở ở đây thì vẫn chạy nốt.
+    /// The next script has to get a new environment. The one running here still finishes.
     pub(crate) fn retire(&self) {
         self.is_retired.store(true, Ordering::Relaxed);
     }
@@ -89,7 +89,7 @@ impl Worker {
     }
 }
 
-/// Để luồng có panic thì script sau vẫn nhận được môi trường mới.
+/// So that when the thread panics, the next script still gets a new environment.
 struct RetireOnDrop(Arc<AtomicBool>);
 
 impl Drop for RetireOnDrop {
@@ -132,7 +132,7 @@ fn work(
                 if is_retired.load(Ordering::Relaxed) {
                     break;
                 }
-                // Trả lời tới muộn cho script đã xong thì không còn ai cần.
+                // A late answer for a finished script is needed by nobody.
                 continue;
             };
             match &start {
@@ -155,25 +155,25 @@ fn work(
             }
         }
     });
-    // Giá trị JavaScript phải được trả lại trước khi runtime mất.
+    // JavaScript values have to be released before the runtime goes.
     tracker.borrow_mut().take();
 }
 
-/// Những gì mọi script trong môi trường dùng chung.
+/// What every script of the environment shares.
 pub(crate) struct Shared {
     pub memory: Rc<Budget>,
     pub bodies: RefCell<Bodies>,
     pub idle_limit: Duration,
-    /// Các script đang chạy: script sau do `runRequest` của script trước gọi, và chạy đè lên nó.
+    /// The running scripts: the later ones were started by `runRequest` of the earlier ones and run on top.
     running: RefCell<Vec<(u32, Arc<Control>)>>,
     scripts: Cell<u32>,
     messages: Receiver<Message>,
-    /// Trả lời cho các script đang nằm dưới.
+    /// Answers for the scripts lying underneath.
     set_aside: RefCell<VecDeque<Box<Answered>>>,
 }
 
 impl Shared {
-    /// Script dưới bị dừng thì script trên cũng không còn ai chờ kết quả.
+    /// When a lower script is stopped, nobody waits for the result of the one above either.
     pub(crate) fn stop(&self) -> Option<Stop> {
         let running = self.running.borrow();
         let ((_, current), below) = running.split_last()?;
@@ -190,7 +190,7 @@ impl Shared {
         running.iter().filter_map(|(_, it)| it.deadline()).min()
     }
 
-    /// Trả về số thứ tự của script.
+    /// Returns the script's sequence number.
     pub(crate) fn enter(&self, control: &Arc<Control>) -> u32 {
         let script = self.scripts.get().wrapping_add(1);
         self.scripts.set(script);
@@ -214,21 +214,21 @@ impl Shared {
         id
     }
 
-    /// Trả lại chỗ của các script và response đã bỏ, khi chúng đủ nhiều.
+    /// Releases the space of dropped scripts and responses once there are enough of them.
     pub(crate) fn clean(&self, ctx: &Ctx, drain: impl FnOnce()) {
         let hold_too_much = self.bodies.borrow().hold_too_much();
         if !hold_too_much && !self.memory.is_worth_cleaning() {
             return;
         }
         ctx.run_gc();
-        // Body được trả trong một job, nên phải chạy hết job rồi mới biết còn giữ bao nhiêu.
+        // Bodies are released in a job, so all jobs have to run before knowing how much is still held.
         drain();
         let mut bodies = self.bodies.borrow_mut();
         bodies.allow_more();
         self.memory.note_cleaned();
     }
 
-    /// Tin kế tiếp cho script này, chờ tới `until`. `None` khi hết giờ chờ.
+    /// The next message for this script, waiting until `until`. `None` on timeout.
     pub(crate) fn receive(&self, script: u32, wait: Wait) -> Option<Message> {
         let mut set_aside = self.set_aside.borrow_mut();
         if let Some(at) = set_aside.iter().position(|it| it.script == script) {
@@ -279,7 +279,7 @@ fn open(
         move |ctx, promise, reason, is_handled| {
             let hook = target.borrow().clone();
             if let Some(hook) = hook.and_then(|hook| hook.restore(&ctx).ok()) {
-                // Hàm này chỉ ghi vào một Map; nó hỏng thì chỉ có thể vì script đang bị dừng.
+                // This function only writes into a Map; it can only fail because the script is being stopped.
                 let _ = hook
                     .call::<_, ()>((promise, reason, is_handled))
                     .catch(&ctx);
@@ -289,7 +289,7 @@ fn open(
     Context::full(&runtime)
 }
 
-/// Dựng phần dùng chung cho mọi script. Trả về hàm bắt đầu một script.
+/// Builds the part shared by every script. Returns the function that starts a script.
 fn prepare<'js>(
     ctx: &Ctx<'js>,
     config: &EngineConfig,

@@ -2,7 +2,7 @@
   "name": "s1post-script-vendor",
   "private": true,
   "version": "0.0.0",
-  "description": "Chỉ dùng lúc phát triển để gói lại js/vendor. cargo build không cần tới Node.",
+  "description": "Only used during development to rebuild js/vendor. cargo build does not need Node.",
   "type": "module",
   "scripts": {
     "build": "node build.mjs"

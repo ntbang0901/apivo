@@ -1,4 +1,4 @@
-// Gom kết quả của script thành JSON cho Rust. Phần nào script không đụng tới thì bỏ trống, để giữ nguyên bản gốc.
+// Gathers a script's result into JSON for Rust. Whatever the script did not touch is left out, to keep the original.
 const { encode } = require('#inspect');
 const { plain } = require('#sdk/property');
 const { urlJson, headerList, headerJson, bodyJson } = require('#requests');
@@ -6,7 +6,7 @@ const { urlJson, headerList, headerJson, bodyJson } = require('#requests');
 const PARTS = ['url', 'method', 'header', 'body', 'auth'];
 
 function requestParts(request, typed) {
-  // Gán `pm.request.header` thì thay cả danh sách, dù danh sách đang dùng nằm ở `headers`.
+  // Assigning `pm.request.header` replaces the whole list, although the list in use is at `headers`.
   const headers = headerList(Object.hasOwn(request, 'header') ? request.header : request.headers);
   const known = typed ?? new Set(headers);
   const out = {
@@ -20,8 +20,8 @@ function requestParts(request, typed) {
   return { ...out, typed: known };
 }
 
-// Phần nào ra undefined thì request giữ giá trị cũ. Như Postman, chỉ `body` gán undefined và `auth` gán rỗng là vậy;
-// các phần khác gán rỗng thì mất giá trị cũ.
+// A part that comes out undefined keeps the old value in the request. Only `body` assigned undefined and `auth` assigned
+// empty work like that; other parts assigned empty lose the old value.
 function changedRequest(state, original) {
   if (!state.request) return undefined;
   const before = state.requestBefore;
@@ -33,7 +33,7 @@ function changedRequest(state, original) {
   return out;
 }
 
-// Bên đọc JSON ở phía Rust từ chối cả kết quả khi có giá trị lồng quá 128 cấp.
+// The JSON reader on the Rust side rejects the whole result when a value is nested more than 128 levels.
 const MAX_DEPTH = 100;
 
 function isDeeperThan(depth, value) {
@@ -47,13 +47,13 @@ function jsonValue(value) {
     const plainValue = JSON.parse(JSON.stringify(value) ?? 'null');
     if (!isDeeperThan(MAX_DEPTH, plainValue)) return plainValue;
   } catch {
-    // Có BigInt hay object trỏ vòng.
+    // There is a BigInt or a circular object.
   }
-  // Bản đọc được còn hơn mất cả lần chạy.
+  // A readable version beats losing the whole run.
   return encode(value, { values: Infinity, text: Infinity });
 }
 
-// Chỉ những tên mà script đã set, unset hay clear. Phần sửa trực tiếp trên object lấy ra thì Postman cũng bỏ.
+// Only the names the script set, unset or cleared. Direct edits to an object taken out are dropped.
 function changedScopes(scopes) {
   const out = {};
   for (const [name, scope] of scopes.made) {
@@ -69,14 +69,14 @@ function changedScopes(scopes) {
 
 function savedVariable(scope, variable) {
   const key = String(variable.key);
-  // Biến cục bộ không ra khỏi request này, nên undefined vẫn là undefined ở script sau.
+  // Local variables do not leave this request, so undefined stays undefined in later scripts.
   if (scope === 'local' && variable.value === undefined) return { key, value: '', type: 'undefined' };
   return { key, value: jsonValue(valueToSave(scope, variable)) };
 }
 
 const valueToSave = (scope, variable) => (scope === 'collection' ? typedValue(variable) : variable.value);
 
-// Kiểu của biến collection còn nguyên ở script sau, nên Postman lưu giá trị theo kiểu đó.
+// The type of a collection variable stays for later scripts, so the value is saved in that type.
 function typedValue({ type, value }) {
   if (type === 'string') return String(value ?? null);
   if (type === 'number') return Number(value) || 0;

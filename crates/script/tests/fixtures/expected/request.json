@@ -2097,7 +2097,7 @@
    "next": null,
    "visualizer": null
   },
-  "why": "Script thấy đúng như Postman; request trong kết quả còn nguyên {{q}} vì s1post thay biến sau khi script chạy",
+  "why": "The script sees the same as in the reference; the request in the result keeps {{q}} because s1post substitutes after the script",
   "postman": {
    "request": {
     "url": {
@@ -5069,7 +5069,7 @@
    "next": null,
    "visualizer": null
   },
-  "why": "Postman đổi object thành JSON lúc gửi; s1post đổi luôn trong kết quả nên trên dây vẫn như nhau",
+  "why": "The reference turns objects into JSON when sending; s1post does it in the result, so the wire is the same",
   "postman": {
    "request": {
     "url": {

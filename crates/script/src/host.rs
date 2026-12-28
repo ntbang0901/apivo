@@ -1,4 +1,4 @@
-//! Ranh giới giữa script và phần còn lại của chương trình.
+//! The boundary between a script and the rest of the program.
 
 use std::fmt;
 
@@ -18,27 +18,27 @@ pub enum LogLevel {
     Debug,
 }
 
-/// Việc mà script nhờ bên ngoài làm.
+/// What a script asks the outside to do.
 #[async_trait]
 pub trait Host: Send + Sync {
-    /// Gọi ngay khi script in ra, theo đúng thứ tự.
+    /// Called as soon as the script prints, in order.
     fn console(&self, level: LogLevel, values: Vec<Value>);
 
-    /// `console.clear()`. Bên gọi không xóa được thì bỏ qua.
+    /// `console.clear()`. A caller that cannot clear ignores it.
     fn console_clear(&self) {}
 
-    /// Giá trị cho `{{tên}}` mà không biến nào có, cho `pm.variables.replaceIn`.
+    /// The value of a `{{name}}` that no variable has, for `pm.variables.replaceIn`.
     fn named(&self, _name: &str) -> Option<String> {
         None
     }
 
-    /// Gọi ngay khi script đặt một biến, trước mọi thứ script in ra sau đó.
+    /// Called as soon as the script sets a variable, before anything it prints afterwards.
     fn variable_set(&self, _variable: Variable) {}
 
-    /// Gọi ngay khi một test có kết quả.
+    /// Called as soon as a test has a result.
     fn test(&self, _result: &TestResult) {}
 
-    /// `pm.sendRequest`. `request` ở dạng JSON v2.1.
+    /// `pm.sendRequest`. `request` is v2.1 JSON.
     async fn send_request(&self, request: Value) -> Result<SendReply, HostError>;
 
     /// `pm.execution.runRequest`.
@@ -46,24 +46,24 @@ pub trait Host: Send + Sync {
 
     async fn cookies(&self, call: CookieCall) -> Result<Vec<CookieView>, HostError>;
 
-    /// Trả về giá trị secret với `Get`, `None` với hai lệnh còn lại hoặc khi không có secret.
+    /// Returns the secret value for `Get`, `None` for the other two commands or when there is no secret.
     async fn vault(&self, call: VaultCall) -> Result<Option<String>, HostError>;
 
-    /// `pm.datasets`. Trả về JSON mà script nhận nguyên như vậy.
+    /// `pm.datasets`. Returns JSON that the script receives as is.
     async fn dataset(&self, _call: DatasetCall) -> Result<Value, HostError> {
         Err(HostError {
-            message: "ở đây không có dataset nào cho pm.datasets dùng".into(),
+            message: "there are no datasets here for pm.datasets".into(),
             ..HostError::default()
         })
     }
 
-    /// [`crate::Phase::Mock`] chờ request kế tiếp: mô tả của nó và body.
+    /// [`crate::Phase::Mock`] waits for the next request: its description and body.
     async fn mock_wait(&self) -> Result<(Value, Option<Bytes>), HostError> {
         Err(not_a_mock())
     }
 
-    /// Việc code của mock làm ngay, như gửi câu trả lời hay đọc state. `bytes` là phần dữ liệu không
-    /// phải chữ đi kèm.
+    /// What mock code does right away, such as sending the response or reading state. `bytes` is the accompanying
+    /// non-text data.
     fn mock(&self, _operation: Value, _bytes: Option<Bytes>) -> Result<Value, HostError> {
         Err(not_a_mock())
     }
@@ -71,7 +71,7 @@ pub trait Host: Send + Sync {
 
 fn not_a_mock() -> HostError {
     HostError {
-        message: "chỉ code của mock mới dùng được việc này".into(),
+        message: "only mock code can use this".into(),
         ..HostError::default()
     }
 }
@@ -79,7 +79,7 @@ fn not_a_mock() -> HostError {
 #[derive(Clone, Debug, PartialEq)]
 pub enum DatasetCall {
     Open(Box<DatasetQuery>),
-    /// Phần dòng kế tiếp của kết quả đã mở.
+    /// The next rows of an opened result.
     Next {
         cursor: u32,
     },
@@ -90,20 +90,20 @@ pub enum DatasetCall {
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct DatasetQuery {
-    /// ID hoặc tên dataset.
+    /// The ID or name of a dataset.
     pub dataset: String,
     pub what: DatasetAsked,
-    /// Giá trị cho các `?`.
+    /// The values for the `?`.
     pub params: Vec<Value>,
-    /// Biến tại lúc gọi, cho `{{tên}}` trong view đã lưu.
+    /// Variables at call time, for `{{name}}` in a saved view.
     pub scopes: Scopes,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum DatasetAsked {
-    /// ID hoặc tên view hay nguồn.
+    /// The ID or name of a view or source.
     View(String),
-    /// SQL script tự viết, không được thay biến. `source` là hỏi thẳng CSDL của nguồn đó.
+    /// SQL written by the script, without variable substitution. `source` queries the database of that source directly.
     Sql { sql: String, source: Option<String> },
 }
 
@@ -116,22 +116,22 @@ pub struct SendReply {
 #[derive(Clone, Debug, PartialEq)]
 pub struct RunCall {
     pub name_or_id: String,
-    /// Biến chỉ dành cho lần gọi này, thắng mọi biến khác.
+    /// Variables for this call only, winning over all others.
     pub variables: Map<String, Value>,
-    /// Biến tại lúc gọi, gồm cả những gì script vừa đặt.
+    /// Variables at call time, including what the script just set.
     pub scopes: Scopes,
 }
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct RunReply {
-    /// `None` khi request đó tự bỏ qua.
+    /// `None` when that request skipped itself.
     pub reply: Result<Option<SendReply>, HostError>,
-    /// Biến sau khi request đó chạy xong. Script đang gọi thấy thay đổi ở environment, collection và
-    /// globals. Biến cục bộ của request con không lan ra ngoài.
+    /// Variables after that request ran. The calling script sees changes to the environment, collection and globals.
+    /// Local variables of the child request do not spread out.
     pub scopes: Scopes,
 }
 
-/// Các lệnh của `pm.cookies.jar()`. Lệnh đọc và ghi trả về cookie liên quan, lệnh xóa trả về rỗng.
+/// The commands of `pm.cookies.jar()`. Read and write commands return the cookies concerned, delete commands return nothing.
 #[derive(Clone, Debug, PartialEq)]
 pub enum CookieCall {
     Get { url: String, name: String },
@@ -148,7 +148,7 @@ pub enum VaultCall {
     Unset { key: String },
 }
 
-/// Viết tay để giá trị secret không lọt vào log.
+/// Written by hand so secret values do not slip into logs.
 impl fmt::Debug for VaultCall {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let (command, key) = match self {
@@ -165,9 +165,9 @@ impl fmt::Debug for VaultCall {
 #[derive(Clone, Debug, Default, PartialEq, Eq, thiserror::Error)]
 #[error("{message}")]
 pub struct HostError {
-    /// Mã kiểu Node như `ECONNREFUSED`, gắn vào `error.code` trong script.
+    /// A Node-style code such as `ECONNREFUSED`, set as `error.code` in the script.
     pub code: Option<String>,
     pub message: String,
-    /// Các trường khác của lỗi kiểu Node, như `syscall` và `hostname`.
+    /// The other fields of a Node-style error, such as `syscall` and `hostname`.
     pub fields: Map<String, Value>,
 }

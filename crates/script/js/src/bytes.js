@@ -1,10 +1,10 @@
-// Byte của body. Rust giữ dữ liệu, JavaScript chỉ lấy khi cần: phần lớn script không đọc body thô.
-// Nguồn là một trong ba: `{ handle }` (body do Rust giữ), ArrayBuffer, hoặc mảng byte.
+// The bytes of a body. Rust holds the data and JavaScript only takes it when needed: most scripts never read the raw body.
+// The source is one of: `{ handle }` (held by Rust), an ArrayBuffer, or an array of bytes.
 const sources = new WeakMap();
 
 let native;
 
-// Body nằm ở phía Rust, ngoài tầm của bộ dọn rác, nên phải báo khi không còn ai dùng.
+// The body is on the Rust side, out of the garbage collector's sight, so it has to be told when nobody uses it.
 const forgotten = new FinalizationRegistry((handle) => native.dropBody(handle));
 
 function hostBody(handle, size) {
@@ -27,7 +27,7 @@ function asBuffer(data) {
   return typeof Buffer?.from === 'function' ? Buffer.from(data.buffer, data.byteOffset, data.byteLength) : data;
 }
 
-// Gắn `stream` kiểu lười: chỉ sao chép byte sang JavaScript ở lần đọc đầu tiên.
+// Attaches `stream` lazily: bytes are only copied into JavaScript on first read.
 function lazyStream(owner, source) {
   sources.set(owner, source);
   Object.defineProperty(owner, 'stream', {

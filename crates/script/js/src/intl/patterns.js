@@ -1,4 +1,4 @@
-// Dựng mẫu ngày giờ từ tùy chọn của script, theo cách của ICU: tìm mẫu có sẵn gần nhất của ngôn ngữ rồi chỉnh.
+// Builds date and time patterns from a script's options as ICU does: find the closest ready pattern of the locale, then adjust.
 const NAMES = ['long', 'short', 'narrow'];
 const isWord = (month) => NAMES.includes(month);
 
@@ -14,14 +14,14 @@ function join(date, time, kind, { joins, isTimeFirst, beforeTime = '' }) {
   return date + between + time;
 }
 
-// Ghép tên mẫu từ những phần có mặt, như CLDR: `yMMMd` là năm, tháng bằng chữ, ngày.
+// Assembles the pattern name from the parts present, as CLDR does: `yMMMd` is year, month as text, day.
 function datePattern({ weekday, year, month, day }, { names, dates }, gap) {
-  if (!names && (weekday || isWord(month))) gap('Tên thứ và tên tháng của ngôn ngữ này');
+  if (!names && (weekday || isWord(month))) gap('weekday and month names for this locale');
   const has = (year ? 'y' : '') + (month ? (isWord(month) ? 'MMM' : 'M') : '') + (day ? 'd' : '');
   const asked = { y: year === '2-digit' ? 2 : 1, M: month === '2-digit' ? 2 : 1, d: day === '2-digit' ? 2 : 1 };
   const [base, sizes] = closest(has, asked, month === 'long', Boolean(weekday), dates);
-  if (has && !base) gap('Năm và ngày mà không có tháng');
-  if (weekday && has && !day) gap('Thứ đi cùng tháng hay năm mà không có ngày');
+  if (has && !base) gap('a year and day without a month');
+  if (weekday && has && !day) gap('a weekday with a month or year but no day');
   const isShortest = weekday !== 'long' && month !== 'long';
   const full = !weekday ? base : !has ? 'E' : ((isShortest ? dates[`E${has}`] : undefined) ?? joinWeekday(has, base, dates));
   return full.replace(/'[^']*'|([yMLdE])\1*/g, (found, letter) => {
@@ -32,8 +32,8 @@ function datePattern({ weekday, year, month, day }, { names, dates }, gap) {
   });
 }
 
-// Chọn mẫu có độ rộng gần với cái được xin nhất, như ICU: phần nào khác với độ rộng mà mẫu ứng với thì mới viết lại
-// theo ý script. Nhờ vậy xin tháng `numeric` ở en-GB vẫn ra 07.
+// Picks the pattern whose widths are closest to what was asked, as ICU does: only a part differing from the width the
+// pattern stands for is rewritten as the script wants. So asking for a `numeric` month in en-GB still gives 07.
 function closest(has, asked, isLongMonth, hasWeekday, dates) {
   if (has.includes('MMM')) return [(isLongMonth && dates[`${has}M`]) || dates[has] || (has === 'MMM' ? 'LLL' : ''), { d: 1 }];
   const own = hasWeekday ? [] : Object.keys(dates).filter((key) => key !== has && !/E|MMM/.test(key) && lettersOf(key) === has && key !== 'medium');
@@ -54,7 +54,7 @@ function joinWeekday(has, base, dates) {
 function timePattern({ hour, minute, second, fractionalSecondDigits, timeZoneName, isPadded, ...rest }, data) {
   const cycle = cycleOf(rest, data);
   const is12 = cycle === 'h12' || cycle === 'h11';
-  // Tiếng Nhật đếm giờ buổi chiều từ 0, nhưng chỉ khi có cả giây.
+  // Japanese counts afternoon hours from 0, but only with seconds.
   const letter = data.isNoonFirst && is12 && second ? 'K' : { h11: 'K', h12: 'h', h23: 'H', h24: 'k' }[cycle];
   const isLong = hour === '2-digit' || (!is12 && isLongHour(minute, second, isPadded || Boolean(timeZoneName && !second), data) && !(second && !data.is12Hour && ['short', 'long'].includes(timeZoneName)));
   const hours = hour && letter.repeat(isLong ? 2 : 1);
@@ -66,7 +66,7 @@ function timePattern({ hour, minute, second, fractionalSecondDigits, timeZoneNam
   return timeZoneName ? `${text} z` : text;
 }
 
-// Giờ 24 viết một hay hai chữ số khi script chỉ xin `numeric`.
+// Whether a 24 hour is written with one or two digits when the script only asks for `numeric`.
 function isLongHour(minute, second, isPadded, { is12Hour, isHourShort, hour = 'HH' }) {
   if (is12Hour) return true;
   if (!minute) return hour.startsWith('HH');

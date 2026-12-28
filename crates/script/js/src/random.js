@@ -1,6 +1,6 @@
-// UUID v4. Lấy byte ngẫu nhiên từ hệ điều hành qua Rust, không dùng Math.random.
+// UUID v4. Random bytes come from the operating system through Rust, not Math.random.
 let source = () => {
-  throw new Error('chưa có nguồn số ngẫu nhiên');
+  throw new Error('there is no source of random numbers yet');
 };
 
 function uuid() {

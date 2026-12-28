@@ -1,4 +1,4 @@
-//! Phần dùng chung giữa luồng chạy script và nơi chờ kết quả: khi nào phải dừng, và các test đã có kết quả.
+//! Shared between the script thread and whoever waits for the result: when to stop, and the tests with results.
 
 use std::{
     sync::{
@@ -10,16 +10,16 @@ use std::{
 
 use crate::TestResult;
 
-/// Đủ để gom kết quả sau khi script bị dừng, mà vẫn chặn được getter của người dùng chạy mãi ở bước này.
+/// Enough to gather the results after a script is stopped, while still stopping a user getter that runs forever at this step.
 const FINISH_TIME: Duration = Duration::from_secs(1);
 
-/// Khoảng thời gian script đứng chờ người dùng trả lời. Không tính vào thời hạn của script.
+/// Time the script stands waiting for the user to answer. Not counted against the script's time limit.
 #[derive(Default)]
 pub(crate) struct Rest(Mutex<Resting>);
 
 #[derive(Default)]
 struct Resting {
-    /// Số việc đang chờ người dùng.
+    /// Number of things waiting for the user.
     count: u32,
     since: Option<Instant>,
     total: Duration,
@@ -42,7 +42,7 @@ impl Rest {
         }
     }
 
-    /// Tính cả lần đang chờ dở.
+    /// Includes the wait still going on.
     pub(crate) fn total(&self) -> Duration {
         let rest = self.lock();
         rest.total + rest.since.map_or(Duration::ZERO, |since| since.elapsed())
@@ -56,21 +56,21 @@ impl Rest {
 pub(crate) struct Control {
     cancelled: AtomicBool,
     skipped: AtomicBool,
-    /// Kèm số thời gian đã nghỉ lúc đặt thời hạn, để về sau chỉ cộng thêm phần nghỉ mới.
+    /// With the paused time at the moment the deadline was set, to later add only the new pause.
     deadline: Mutex<Option<(Instant, Duration)>>,
     rest: Arc<Rest>,
-    /// Kèm chỗ đứng trong báo cáo. Để ở đây thì luồng kẹt trong một hàm có sẵn cũng không làm mất test đã chạy.
+    /// With the place in the report. Kept here so a thread stuck in a built-in function does not lose the tests that ran.
     tests: Mutex<Vec<(u32, TestResult)>>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Stop {
-    /// Không còn ai chờ kết quả.
+    /// Nobody waits for the result anymore.
     Cancelled,
     /// `pm.execution.skipRequest()`.
     Skipped,
     Timeout,
-    /// Chỉ còn timer tự lặp.
+    /// Only repeating timers are left.
     Idle,
 }
 
@@ -127,7 +127,7 @@ impl Control {
             .push((place, result));
     }
 
-    /// Các test đã có kết quả, theo thứ tự trong báo cáo.
+    /// The tests with results, in report order.
     pub(crate) fn take_tests(&self) -> Vec<TestResult> {
         let mut tests =
             std::mem::take(&mut *self.tests.lock().unwrap_or_else(PoisonError::into_inner));
@@ -135,7 +135,7 @@ impl Control {
         tests.into_iter().map(|(_, test)| test).collect()
     }
 
-    /// Cho JavaScript chạy thêm một chút để gom kết quả.
+    /// Lets JavaScript run a little more to gather results.
     pub(crate) fn allow_finish(&self) {
         self.skipped.store(false, Ordering::Relaxed);
         self.set_deadline(Some(Instant::now() + FINISH_TIME));

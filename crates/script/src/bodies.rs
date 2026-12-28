@@ -1,17 +1,17 @@
-//! Body của các response mà script còn dùng tới.
+//! Bodies of responses the script still uses.
 
 use std::collections::HashMap;
 
 use bytes::Bytes;
 
-/// Body nằm ngoài tầm của QuickJS. Nó không biết chúng nặng bao nhiêu nên không tự dọn sớm.
+/// Bodies are out of QuickJS's sight. It does not know how heavy they are, so it does not collect early by itself.
 const MIN_HELD_BYTES: usize = 64 * 1024 * 1024;
 
 #[derive(Default)]
 pub(crate) struct Bodies {
     kept: HashMap<u32, Bytes>,
     next: u32,
-    /// Tổng số byte đang giữ.
+    /// Total bytes held.
     size: usize,
     allowed: usize,
 }
@@ -28,7 +28,7 @@ impl Bodies {
         self.kept.get(&id).cloned().unwrap_or_default()
     }
 
-    /// Gọi khi JavaScript không còn response nào dùng body này.
+    /// Called when JavaScript has no response using this body anymore.
     pub(crate) fn drop(&mut self, id: u32) {
         if let Some(body) = self.kept.remove(&id) {
             self.size -= body.len();
@@ -39,12 +39,12 @@ impl Bodies {
         self.size
     }
 
-    /// Tới lúc phải nhờ QuickJS dọn các response đã bỏ, để body của chúng được trả lại.
+    /// Time to ask QuickJS to collect dropped responses, so their bodies are released.
     pub(crate) fn hold_too_much(&self) -> bool {
         self.size > self.allowed.max(MIN_HELD_BYTES)
     }
 
-    /// Phần còn lại sau khi dọn là thứ script đang dùng thật, nên lần dọn sau chờ tới khi nó tăng gấp đôi.
+    /// What is left after collecting is really in use, so the next collection waits until it doubles.
     pub(crate) fn allow_more(&mut self) {
         self.allowed = self.size.saturating_mul(2);
     }

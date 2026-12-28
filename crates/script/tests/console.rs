@@ -1,11 +1,11 @@
-//! In ra console không được làm hỏng script, và thư viện có sẵn không tự in.
+//! Printing to the console must not break a script, and built-in libraries print nothing on their own.
 
 mod support;
 
 use serde_json::json;
 use support::{FakeHost, error_of, run, run_with, script};
 
-/// Mười mấy object trỏ chung vào nhau đủ để đi hết mọi nhánh mất hàng tỉ bước.
+/// A dozen objects pointing at each other are enough for following every branch to take billions of steps.
 #[tokio::test]
 async fn shared_objects_are_not_printed_over_and_over() {
     let source = "let item = { end: 1 };
@@ -42,7 +42,7 @@ async fn huge_values_are_cut_instead_of_filling_memory() {
     );
     assert!(shown.len() < 100_000, "{}", shown.len());
     let last = shown.last().unwrap().as_str().unwrap();
-    assert!(last.contains("chưa in hết"), "{last}");
+    assert!(last.contains("not printed in full"), "{last}");
     assert_eq!(lines[1], json!(["log", 400_000]));
 }
 

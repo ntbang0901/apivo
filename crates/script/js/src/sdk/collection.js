@@ -50,7 +50,7 @@ class PostmanEventList extends PostmanPropertyList {
     return this.filter((event) => event.listen === name);
   }
 
-  // Sự kiện của cấp cha chạy trước.
+  // Events of the parent level run first.
   listeners(name) {
     const above = this.parent()?.parent?.()?.parent?.()?.events;
     return [...(above?.listeners(name) ?? []), ...this.listenersOwn(name)];

@@ -1,4 +1,4 @@
-// Phép kiểm tra header, body, JSON và schema.
+// Assertions on headers, body, JSON and schema.
 const { parseJson } = require('#json');
 
 function addContent({ Assertion }, { flag, eql, isResponse, isRequest, needs, response, loadVendor, warn }) {
@@ -86,7 +86,7 @@ function addContent({ Assertion }, { flag, eql, isResponse, isRequest, needs, re
       return;
     }
     if (typeof path !== 'string') {
-      warn('jsonBody(object) luôn đạt, giống Postman. Muốn so nội dung thì dùng pm.expect(pm.response.json()).to.eql(...).');
+      warn('jsonBody(object) always passes. To compare content use pm.expect(pm.response.json()).to.eql(...).');
       return;
     }
     const { value } = readJson(target);

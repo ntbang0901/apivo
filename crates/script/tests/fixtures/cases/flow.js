@@ -60,7 +60,7 @@ const c = setTimeout(() => console.log('never'), 1); clearTimeout(c); clearTimeo
 
 //// clear_inside_own_callback
 //: ours: {"error":null}
-//: why: "Postman đếm sai số timer rồi chờ tới hết giờ"
+//: why: "The reference miscounts timers and waits until the time runs out"
 const h = setTimeout(() => { clearTimeout(h); console.log('ok'); }, 1);
 
 //// top_level_await

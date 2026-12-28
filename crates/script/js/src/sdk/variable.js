@@ -5,13 +5,13 @@ const { replaceText, replaceDeep } = require('#substitute');
 const casts = {
   string: String,
   number: Number,
-  // Chữ "false" cũng thành true, giống Postman.
+  // The text "false" becomes true as well.
   boolean: Boolean,
   array: (value) => only(Array.isArray, fromJson(value)),
   object: (value) => only((it) => it !== null && typeof it === 'object' && !Array.isArray(it), fromJson(value)),
 };
 
-// Giá trị không đúng kiểu thì Postman coi như chưa có giá trị.
+// A value of the wrong type counts as no value.
 function only(fits, value) {
   return fits(value) ? value : undefined;
 }
@@ -35,7 +35,7 @@ class PostmanVariable extends PostmanProperty {
     this.type = source.type || 'any';
     this.value = undefined;
     this.key = undefined;
-    // Kiểu "json" chỉ nói cách đọc giá trị lúc nạp vào; sau đó biến là "any".
+    // The "json" type only says how to read the value when loaded; after that the variable is "any".
     if (this.type === 'json') {
       source.value = fromJson(source.value);
       this.type = 'any';
@@ -85,7 +85,7 @@ class PostmanVariableList extends PostmanPropertyList {
     super(PostmanVariable, parent, variables);
   }
 
-  // Biến rỗng vẫn là undefined hay null, không thành chuỗi rỗng như header và tham số.
+  // An empty variable stays undefined or null, not an empty string like headers and parameters.
   valueToShow(variable) {
     return variable.valueOf();
   }

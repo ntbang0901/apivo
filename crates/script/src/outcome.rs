@@ -1,24 +1,24 @@
-//! Kết quả của một lần chạy.
+//! The outcome of one run.
 
 use std::time::Duration;
 
 use s1post_core::Scopes;
 use serde_json::Value;
 
-/// Kết quả của một script.
+/// The result of one script.
 #[derive(Clone, Debug)]
 pub struct Outcome {
     pub scopes: Scopes,
-    /// Request sau khi script sửa. Giống đầu vào nếu script không sửa gì.
+    /// The request after the script changed it. Same as the input when the script changed nothing.
     pub request: Value,
-    /// Theo thứ tự xong, giống Postman.
+    /// In order of completion.
     pub tests: Vec<TestResult>,
-    /// `None` khi script không gọi `setNextRequest`.
+    /// `None` when the script did not call `setNextRequest`.
     pub next_request: Option<NextRequest>,
     pub skip_request: bool,
     pub visualizer: Option<Visualizer>,
     pub error: Option<ScriptError>,
-    /// Tên các biến toàn cục mất theo khi script này làm môi trường phải dựng lại.
+    /// Names of the globals lost because this script forced the environment to be rebuilt.
     pub lost_globals: Vec<String>,
     pub elapsed: Duration,
 }
@@ -27,7 +27,7 @@ pub struct Outcome {
 pub enum NextRequest {
     /// `setNextRequest(null)`.
     Stop,
-    /// Tên hoặc ID.
+    /// Name or ID.
     Go(String),
 }
 
@@ -41,7 +41,7 @@ pub struct Visualizer {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TestResult {
     pub name: String,
-    /// Thứ tự gọi trong script, bắt đầu từ 0.
+    /// The call order in the script, starting at 0.
     pub index: u32,
     pub status: TestStatus,
 }

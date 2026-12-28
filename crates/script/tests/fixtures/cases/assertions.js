@@ -124,8 +124,8 @@ pm.test("pm.response.to.not.have.jsonBody('zz')", () => { pm.response.to.not.hav
 
 //// json_body_with_an_object_never_fails
 //: reply: {"status":200,"headers":[["Content-Type","application/json; charset=utf-8"],["X-A","1"],["X-a","2"]],"body":"{\"a\":1,\"b\":{\"c\":[1,2,{\"d\":null}]},\"s\":\"x\"}"}
-//: why: "Postman bỏ qua đối số object nên test luôn đạt mà không ai biết; s1post cũng cho đạt nhưng báo ra console"
-//: ours: {"console":[["warn","jsonBody(object) luôn đạt, giống Postman. Muốn so nội dung thì dùng pm.expect(pm.response.json()).to.eql(...)."]]}
+//: why: "The reference ignores an object argument, so the test always passes unnoticed; s1post passes it too but warns in the console"
+//: ours: {"console":[["warn","jsonBody(object) always passes. To compare content use pm.expect(pm.response.json()).to.eql(...)."]]}
 pm.test("pm.response.to.have.jsonBody({ a: 9 })", () => { pm.response.to.have.jsonBody({ a: 9 }); });
 
 //// json_schema
@@ -166,7 +166,7 @@ pm.test("pm.expect(pm.response.text()).to.eql('')", () => { pm.expect(pm.respons
 
 //// response_size
 //: ours: {"tests":[{"index":0,"name":"pm.response.to.have.responseSize(5)","status":"failed","error":{"name":"AssertionError","message":"expected response size to equal 5 but got 144"}},{"index":1,"name":"pm.response.to.have.responseSize.above(5)","status":"passed","error":null},{"index":2,"name":"pm.response.to.have.responseSize.below(5)","status":"failed","error":{"name":"AssertionError","message":"expected 144 to be below 5"}}]}
-//: why: "Postman in ngược hai số: số đo được đứng ở chỗ số mong đợi, nên người đọc sửa nhầm phía."
+//: why: "The reference prints the two numbers swapped: the measured one is where the expected one belongs, so people fix the wrong side."
 //: reply: {"status":200,"headers":[["Content-Type","application/json; charset=utf-8"],["X-A","1"],["X-a","2"]],"body":"{\"a\":1,\"b\":{\"c\":[1,2,{\"d\":null}]},\"s\":\"x\"}"}
 pm.test("pm.response.to.have.responseSize(5)", () => { pm.response.to.have.responseSize(5); });
 pm.test("pm.response.to.have.responseSize.above(5)", () => { pm.response.to.have.responseSize.above(5); });

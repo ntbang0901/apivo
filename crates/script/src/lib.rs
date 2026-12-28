@@ -1,6 +1,6 @@
-//! Chạy script `pm.*` trong QuickJS.
+//! Runs `pm.*` scripts in QuickJS.
 //!
-//! Script không tự mở mạng, đọc file hay lấy secret được. Mọi việc đó đi qua [`Host`], nơi bên gọi quyết định.
+//! A script cannot open the network, read files or get secrets by itself. All of that goes through [`Host`], where the caller decides.
 
 mod assets;
 mod bodies;
@@ -34,18 +34,18 @@ pub use host::{
 pub use outcome::{NextRequest, Outcome, ScriptError, TestResult, TestStatus, Visualizer};
 pub use script::{Context, CookieView, Phase, ResponseView, Script};
 
-/// Hàm cài thêm API vào một môi trường mới, sau khi phần khung của crate này đã sẵn sàng.
+/// A function installing more APIs into a new environment, after this crate's framework is ready.
 pub type Extension = for<'js> fn(&Ctx<'js>) -> rquickjs::Result<()>;
 
-/// Sinh giá trị cho biến động như `$guid`. `None` khi không có tên đó.
+/// Generates the value of a dynamic variable such as `$guid`. `None` when there is no such name.
 pub type DynamicVariables = Arc<dyn Fn(&str) -> Option<String> + Send + Sync>;
 
-/// Tên biến toàn cục giữ module cho `require()`: tên sang hàm `(module, exports, require) => void`.
+/// The name of the global holding modules for `require()`: a name to a `(module, exports, require) => void` function.
 pub const MODULE_REGISTRY: &str = "__s1postModules";
 
 #[derive(Clone)]
 pub struct EngineConfig {
-    /// Giới hạn cho cả môi trường, tính bằng byte. Có response lớn thì được thêm theo cỡ của nó.
+    /// The limit for the whole environment, in bytes. A large response adds room according to its size.
     pub memory_limit: usize,
     pub stack_limit: usize,
     pub dynamic: DynamicVariables,

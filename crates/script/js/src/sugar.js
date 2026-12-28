@@ -1,5 +1,5 @@
-// Hàm mà SugarJS gắn thêm vào mảng, chuỗi, số, ngày. Postman gắn sẵn cho mọi script, nhưng rất ít script dùng, nên ở đây
-// chỉ có tên hàm; thư viện được nạp ở lần đầu script chạm tới một tên.
+// The methods SugarJS adds to arrays, strings, numbers and dates. They are available to every script although very few
+// use them, so only the names are here; the library is loaded the first time a script touches one.
 const { defineProperty, deleteProperty, getOwnPropertyDescriptor, ownKeys } = Reflect;
 
 let installed = false;
@@ -13,7 +13,7 @@ function install(modules) {
     for (const [target, name, get] of placed.splice(0)) {
       if (getOwnPropertyDescriptor(target, name)?.get === get) deleteProperty(target, name);
     }
-    // Sugar ghi đè cả hàm có sẵn như map và trim, cùng hàm mà script tự viết. Giữ nguyên những hàm đó.
+    // Sugar overwrites built-ins such as map and trim, and functions the script wrote. Keep those.
     const kept = targets.map((target) => [target, ownKeys(target).map((key) => [key, getOwnPropertyDescriptor(target, key)])]);
     modules.loadVendor('sugar');
     for (const [target, properties] of kept) {
@@ -35,7 +35,7 @@ function install(modules) {
         const set = function (value) {
           if (this === undefined || this === null || (typeof this !== 'object' && typeof this !== 'function')) return;
           const own = { value, writable: true, configurable: true, enumerable: this !== target };
-          if (!defineProperty(this, name, own)) throw new TypeError(`không gán được "${name}" vào object đã khóa`);
+          if (!defineProperty(this, name, own)) throw new TypeError(`cannot assign "${name}" to a frozen object`);
         };
         defineProperty(target, name, { get, set, configurable: true });
         placed.push([target, name, get]);

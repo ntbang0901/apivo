@@ -1,17 +1,17 @@
-// Chạy mọi script trong cases/ bằng postman-runtime rồi ghi kết quả vào expected/. cargo test chỉ đọc expected/.
+// Runs every script in cases/ with postman-runtime and writes the results to expected/. cargo test only reads expected/.
 //
-// Cách dùng: ở một thư mục tạm, chạy `npm install postman-runtime@7.57.0 postman-collection@5.3.1`, rồi
-//   ORACLE=<thư mục tạm đó> node generate.mjs [tên nhóm...]
+// Usage: in a temporary folder run `npm install postman-runtime@7.57.0 postman-collection@5.3.1`, then
+//   ORACLE=<that folder> node generate.mjs [group names...]
 //
-// Mỗi file trong cases/ là một nhóm. Một script bắt đầu bằng dòng `//// tên`, theo sau là các dòng tùy chọn
-// `//: khóa: JSON`:
-//   phase        "test" (mặc định) hoặc "prerequest"
-//   request      request v2.1; "__BASE__" là địa chỉ của server ghi lại request
-//   reply        response cho request chính: {status, reason, headers, body | bodyBase64}
-//   replies      response cho pm.sendRequest, theo đường dẫn
-//   environment, globals, variables (của collection), data
-//   ours         ghi đè phần kết quả mà s1post cố ý làm khác; phải có `why`
-//   why          lý do làm khác
+// Each file in cases/ is a group. A script starts with a line `//// name`, followed by optional lines
+// `//: key: JSON`:
+//   phase        "test" (default) or "prerequest"
+//   request      a v2.1 request; "__BASE__" is the address of the server recording requests
+//   reply        the response to the main request: {status, reason, headers, body | bodyBase64}
+//   replies      responses for pm.sendRequest, by path
+//   environment, globals, variables (of the collection), data
+//   ours         overrides the parts of the result where s1post deliberately differs; needs `why`
+//   why          the reason for differing
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { createServer } from 'node:net';
@@ -21,12 +21,12 @@ import { printed } from '../../../runner/tests/fixtures/shown.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const oracle = process.env.ORACLE;
-if (!oracle) throw new Error('thiếu biến ORACLE');
+if (!oracle) throw new Error('the ORACLE variable is missing');
 const load = createRequire(join(oracle, 'x.js'));
 const runtime = load('postman-runtime');
 const sdk = load('postman-collection');
 
-// Cổng do hệ điều hành cấp nên mỗi lần một khác; ghi ra file thì đổi thành số cố định.
+// The operating system assigns the port, so it differs each time; it becomes a fixed number in the files.
 const PORT = '4242';
 const REFUSED = 'http://127.0.0.1:1/';
 const DEFAULT_REPLY = { status: 200, headers: [['Content-Type', 'application/json']], body: '{"ok":true}' };
@@ -44,7 +44,7 @@ function parseCases(text) {
   return cases.map(({ name, options, lines }) => ({ name, phase: 'test', ...options, script: lines.join('\n').trimEnd() }));
 }
 
-// Viết thẳng ra dây thay vì dùng node:http, để response chỉ có đúng những header đã cho.
+// Writes straight to the socket instead of using node:http, so the response has exactly the given headers.
 function startServer(replies) {
   const server = createServer((socket) => {
     let waiting = Buffer.alloc(0);
@@ -97,7 +97,7 @@ async function run(test) {
   const seen = { tests: [], console: [], error: null, sent: [], request: null, result: null, response: null, seenRequest: null, cookies: [] };
 
   await new Promise((resolve, reject) => {
-    // App và Newman đều bật useWhatWGUrlParser. Thiếu nó thì ký tự đặc biệt trong URL được mã hóa theo cách khác.
+    // The app enables useWhatWGUrlParser. Without it, special characters in URLs are encoded differently.
     const options = { environment, globals, data: input.data && [input.data], requester: { useWhatWGUrlParser: true }, timeout: { global: 20000, request: 10000, script: 4000 } };
     new runtime.Runner().run(collection, options, (fatal, running) => {
       if (fatal) return reject(fatal);
@@ -114,7 +114,7 @@ async function run(test) {
         },
         assertion: (_cursor, all) => all.forEach((a) => seen.tests.push({ index: a.index, name: a.name, status: a.skipped ? 'skipped' : a.passed ? 'passed' : 'failed', error: failure(a.error) })),
         console: (_cursor, level, ...values) => {
-          // Cảnh báo "sắp bỏ" của Postman không có nghĩa gì với s1post.
+          // The reference's deprecation warnings mean nothing to s1post.
           if (!(level === 'warn' && String(values[0]).startsWith('Using "'))) seen.console.push([level, ...values.map((value) => printed(value))]);
         },
         exception: (_cursor, error) => {
@@ -165,12 +165,12 @@ async function run(test) {
     },
   };
   if (test.ours) {
-    if (!test.why) throw new Error(`${test.name}: có "ours" thì phải có "why"`);
+    if (!test.why) throw new Error(`${test.name}: with "ours" there has to be a "why"`);
     out.why = test.why;
     out.postman = Object.fromEntries(Object.keys(test.ours).map((key) => [key, out.expected[key]]));
     Object.assign(out.expected, input.ours);
   }
-  // Giá trị ngẫu nhiên thì ghi cố định, để sinh lại không làm đổi file.
+  // Random values are written as fixed ones, so regenerating does not change the files.
   const token = /("Postman-Token","value":")[^"]+/g;
   return JSON.parse(JSON.stringify(out).replaceAll(String(port), PORT).replace(token, '$1token'));
 }
@@ -192,5 +192,5 @@ for (const file of readdirSync(join(here, 'cases')).sort()) {
   total += results.length;
   writeFileSync(join(here, 'expected', `${group}.json`), `${JSON.stringify(results, null, 1)}\n`);
 }
-console.log(`Đã chạy ${total} script. Địa chỉ không nối được dùng trong script: ${REFUSED}`);
+console.log(`Ran ${total} scripts. The unreachable address scripts may use: ${REFUSED}`);
 process.exit(0);

@@ -1,25 +1,25 @@
-// Đổi giá trị bất kỳ thành JSON để in ra console. File này cũng được chạy trong Node khi sinh fixture, nên
-// nhận diện kiểu bằng thẻ [[Class]] chứ không bằng instanceof: giá trị ở đó đến từ một context khác.
+// Turns any value into JSON for printing to the console. This file also runs in Node when generating fixtures, so types
+// are recognised by the [[Class]] tag rather than instanceof: values there come from another context.
 const MAX_DEPTH = 60;
 const MAX_BYTES = 10_000;
-// Một lần in dài hơn mức này thì không ai đọc nổi, còn đi hết một object lớn thì tốn hết bộ nhớ của script.
+// A print longer than this is unreadable, while walking all of a large object uses up the script's memory.
 const MAX_VALUES = 50_000;
 const MAX_TEXT = 5_000_000;
-const CUT = '… (chưa in hết)';
+const CUT = '… (not printed in full)';
 
-// Phần còn được in của lần gọi `encode` hiện tại.
+// What may still be printed in the current `encode` call.
 let left = { values: 0, text: 0 };
 
 const tagOf = (value) => Object.prototype.toString.call(value).slice(8, -1);
 
-// `limits` để cho lần gọi cần đủ dữ liệu, không phải chỉ để xem.
+// `limits` is for calls that need all the data, not just a view of it.
 function encode(value, limits = { values: MAX_VALUES, text: MAX_TEXT }) {
   const outer = left;
   left = { ...limits };
   try {
     return walk(value, []);
   } finally {
-    // Getter của người dùng có thể gọi `console.log` ngay trong lúc đang in.
+    // A user's getter may call `console.log` while printing.
     left = outer;
   }
 }
@@ -30,7 +30,7 @@ function text(value) {
   return shown;
 }
 
-// Như `Array.from(items, change)`, nhưng dừng khi đã in đủ nhiều.
+// Like `Array.from(items, change)`, but stops once enough has been printed.
 function take(items, change) {
   const out = [];
   for (const item of items) {
@@ -69,8 +69,8 @@ function walk(value, path) {
   try {
     return object(value, inner);
   } catch (error) {
-    // Getter hay Proxy của người dùng có thể ném lỗi; in console không được làm hỏng script.
-    return `[không đọc được: ${reason(error)}]`;
+    // A user's getter or Proxy may throw; printing must not break the script.
+    return `[could not read: ${reason(error)}]`;
   }
 }
 
@@ -78,7 +78,7 @@ function reason(error) {
   try {
     return String(error?.message ?? error);
   } catch {
-    return 'lỗi không rõ';
+    return 'unknown error';
   }
 }
 
@@ -124,7 +124,7 @@ function fields(value, path) {
       break;
     }
     const shown = walk(value[key], path);
-    // Gán thẳng `out.__proto__` thì đổi prototype chứ không tạo khóa.
+    // Assigning `out.__proto__` directly would change the prototype instead of creating a key.
     if (key === '__proto__') Object.defineProperty(out, key, { value: shown, enumerable: true, configurable: true, writable: true });
     else out[key] = shown;
   }

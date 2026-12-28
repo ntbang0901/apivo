@@ -89,7 +89,7 @@ console.log(pm.response.jsonp());
 
 //// details
 //: reply: {"status":404,"body":""}
-//: why: "Phần mô tả dài của từng mã là văn bản của Postman nên để trống"
+//: why: "The long description of each status is the reference's own text, so it is left empty"
 //: ours: {"console":[["log","Not Found",404,"Not Found"]]}
 const d = pm.response.details();
 console.log(d.name, d.code, d.standardName);

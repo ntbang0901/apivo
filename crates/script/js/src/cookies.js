@@ -3,7 +3,7 @@ const { withCallback } = require('#host');
 
 const seconds = (date) => Math.floor(date.getTime() / 1000);
 
-// PostmanCookie giữ giá trị đã mã hóa, còn kho phải nhận đúng chữ mà script đưa vào.
+// PostmanCookie holds the encoded value, while the jar has to receive exactly the text the script passed.
 function written(source) {
   if (typeof source !== 'string') return { name: source.name ?? source.key, value: source.value };
   const [pair] = source.split(';');
@@ -39,7 +39,7 @@ class PostmanCookieJar {
         throw new TypeError(`CookieJar.${command}() requires a valid url`);
       }
       const views = await this.#host.call('cookies', { command, url: String(url), ...payload() });
-      // Cookie lấy từ jar chỉ có hạn khi nó được đặt bằng Expires; Max-Age để nguyên là tuổi.
+      // A cookie from the jar only has an expiry when set with Expires; Max-Age stays an age.
       return change(views.map((view) => PostmanCookie.fromView(view.maxAge > 0 ? { ...view, expires: null } : view)));
     };
     return withCallback(run(), callback);
@@ -65,7 +65,7 @@ class PostmanCookieJar {
   set(url, cookie, value, callback) {
     const isPair = typeof cookie === 'string' && value !== undefined && typeof value !== 'function';
     let made;
-    // Kho đổi Max-Age thành hạn; script chỉ thấy hạn do chính nó đặt.
+    // The jar turns Max-Age into an expiry; the script only sees an expiry it set itself.
     const keepExpiry = ([saved]) => (saved ? Object.assign(saved, { expires: made.expires ?? null }) : made);
     const payload = () => {
       if (cookie === undefined || cookie === null || typeof cookie === 'function') {

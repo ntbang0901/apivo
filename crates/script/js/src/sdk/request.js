@@ -23,7 +23,7 @@ class PostmanRequest extends PostmanProperty {
     const headers = options.header ?? options.headers;
     if (options.header) this.headers.repopulate(headers);
     if (options.method) this.method = String(options.method).toUpperCase();
-    // `body: null` trong file vẫn là một body rỗng, để script điền vào được.
+    // `body: null` in the file is still an empty body, so scripts can fill it.
     if (options.body !== undefined) this.body = new PostmanRequestBody(options.body || undefined);
     if (options.auth) this.auth = new PostmanRequestAuth(options.auth, this);
   }
@@ -36,7 +36,7 @@ class PostmanRequest extends PostmanProperty {
     }
     if (type && typeof type === 'object') {
       const { type: kind, ...rest } = type;
-      // Thông tin nằm cùng cấp với `type`, hoặc nằm trong khóa mang tên kiểu xác thực như trong file collection.
+      // The details are next to `type`, or under the key named after the auth type as in collection files.
       this.authorizeUsing(kind, rest[kind] !== null && typeof rest[kind] === 'object' ? rest[kind] : rest);
       return;
     }

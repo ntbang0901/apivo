@@ -1,4 +1,4 @@
-// Gốc chung của mọi đối tượng trong `postman-collection`: giữ liên kết cha con và cách ra JSON.
+// The common base of every `postman-collection` object: keeps the parent links and how to turn into JSON.
 const parents = new WeakMap();
 
 class PropertyBase {
@@ -9,7 +9,7 @@ class PropertyBase {
   }
 
   setParent(parent) {
-    // Để ngoài object: nếu không, so sánh sâu và câu lỗi của chai sẽ đi vòng lên cha.
+    // Kept outside the object: otherwise deep comparison and chai messages would walk up to the parent.
     parents.set(this, parent);
   }
 
@@ -38,7 +38,7 @@ class PropertyBase {
   toJSON() {
     const out = {};
     for (const key of Object.keys(this)) {
-      // `to` là cửa vào phép kiểm tra của pm.response và pm.request, không phải dữ liệu.
+      // `to` is the entry to the assertions of pm.response and pm.request, not data.
       if (key[0] === '_' || key === 'to' || this[key] === undefined) continue;
       out[jsonNames[key] ?? key] = plain(this[key]);
     }
@@ -46,7 +46,7 @@ class PropertyBase {
   }
 }
 
-// Tên thuộc tính lúc chạy khác tên khóa trong file collection.
+// Property names at run time differ from the key names in the collection file.
 const jsonNames = {
   headers: 'header',
   variables: 'variable',
@@ -121,7 +121,7 @@ class PostmanProperty extends PropertyBase {
   }
 }
 
-// Nhận cả object thường, VariableList lẫn VariableScope; nguồn đứng trước thắng.
+// Accepts plain objects, VariableList and VariableScope; the earlier source wins.
 function finder(sources) {
   const all = sources.flat().filter(Boolean);
   return (name) => {

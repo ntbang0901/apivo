@@ -3,7 +3,7 @@ const parse = require('csv-parse/lib/sync');
 console.log(parse(Buffer.from('a,b\n1,2'), { columns: true }));
 
 //// buffer_uses
-//: why: "Buffer trong console của Postman thành mảng byte thường, s1post giữ tên Buffer"
+//: why: "The reference console turns a Buffer into a plain byte array; s1post keeps the name Buffer"
 //: ours: {"console":[["log","eGluIGNow6Bv","xin chào","hi","ab",2,true],["log",{"type":"Buffer","data":[1,2]},"{\"type\":\"Buffer\",\"data\":[104,105]}",true]]}
 console.log(Buffer.from('xin chào').toString('base64'), Buffer.from('eGluIGNow6Bv', 'base64').toString('utf8'), Buffer.from('6869', 'hex').toString(), Buffer.concat([Buffer.from('a'), Buffer.from('b')]).toString(), Buffer.byteLength('đ'), Buffer.isBuffer(Buffer.alloc(2)));
 pm.environment.set('basic', 'Basic ' + Buffer.from('user:mật khẩu').toString('base64')); console.log(Buffer.from([1, 2]), JSON.stringify(Buffer.from('hi')), require('buffer').Buffer === Buffer);

@@ -237,7 +237,7 @@
    "next": null,
    "visualizer": null
   },
-  "why": "Buffer trong console của Postman thành mảng byte thường, s1post giữ tên Buffer",
+  "why": "The reference console turns a Buffer into a plain byte array; s1post keeps the name Buffer",
   "postman": {
    "console": [
     [

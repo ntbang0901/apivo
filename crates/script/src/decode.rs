@@ -1,4 +1,4 @@
-//! Đổi qua lại giữa byte và chữ, việc mà QuickJS không có sẵn.
+//! Converts between bytes and text, which QuickJS does not provide.
 
 use std::borrow::Cow;
 
@@ -9,7 +9,7 @@ use base64::{
 };
 use encoding_rs::{Encoding, UTF_8};
 
-/// Nhận cả chuỗi bỏ hẳn dấu `=` ở cuối và chuỗi có bit thừa, như `atob` của trình duyệt.
+/// Accepts strings without the trailing `=` and strings with extra bits, like the browser's `atob`.
 const FORGIVING: GeneralPurpose = GeneralPurpose::new(
     &STANDARD,
     GeneralPurposeConfig::new()
@@ -17,7 +17,7 @@ const FORGIVING: GeneralPurpose = GeneralPurpose::new(
         .with_decode_padding_mode(DecodePaddingMode::Indifferent),
 );
 
-/// Dấu BOM ở đầu, nếu có, thắng `charset`. Tên `charset` lạ thì coi là UTF-8.
+/// A leading BOM, if any, wins over `charset`. An unknown `charset` name counts as UTF-8.
 pub fn text<'a>(bytes: &'a [u8], charset: &str) -> Cow<'a, str> {
     let encoding = Encoding::for_label(charset.as_bytes()).unwrap_or(UTF_8);
     encoding.decode(bytes).0
@@ -27,7 +27,7 @@ pub(crate) fn base64(bytes: &[u8]) -> String {
     FORGIVING.encode(bytes)
 }
 
-/// `None` khi có ký tự ngoài khoảng 0 tới 255.
+/// `None` when a character is outside 0 to 255.
 pub(crate) fn btoa(text: &str) -> Option<String> {
     let bytes: Option<Vec<u8>> = text
         .chars()
@@ -36,7 +36,7 @@ pub(crate) fn btoa(text: &str) -> Option<String> {
     bytes.map(|bytes| base64(&bytes))
 }
 
-/// Mỗi byte thành một ký tự. `None` khi chuỗi không phải base64.
+/// Each byte becomes one character. `None` when the string is not base64.
 pub(crate) fn atob(text: &str) -> Option<String> {
     let compact: String = text.chars().filter(|c| !c.is_ascii_whitespace()).collect();
     if compact.ends_with('=') && !compact.len().is_multiple_of(4) {
@@ -46,7 +46,7 @@ pub(crate) fn atob(text: &str) -> Option<String> {
     Some(bytes.into_iter().map(char::from).collect())
 }
 
-/// UUID phiên bản 4.
+/// UUID version 4.
 pub(crate) fn uuid() -> Result<String, getrandom::Error> {
     let mut bytes = [0; 16];
     getrandom::fill(&mut bytes)?;

@@ -1,4 +1,4 @@
-//! JSON đi qua lại giữa Rust và JavaScript.
+//! JSON passed between Rust and JavaScript.
 
 use s1post_core::Headers;
 use serde::{Deserialize, de::DeserializeOwned};
@@ -10,13 +10,13 @@ use crate::{
     VaultCall, Visualizer,
 };
 
-/// Đọc JSON do `JSON.stringify` tạo ra. Chuỗi của JavaScript có thể chứa nửa ký tự UTF-16, thứ mà Rust
-/// không chứa được, nên nửa ký tự đó thành U+FFFD thay vì làm mất cả giá trị.
+/// Reads JSON produced by `JSON.stringify`. A JavaScript string may hold half a UTF-16 character, which Rust cannot
+/// hold, so that half becomes U+FFFD instead of losing the whole value.
 pub(crate) fn parse<T: DeserializeOwned>(text: &str) -> serde_json::Result<T> {
     serde_json::from_str(text).or_else(|_| serde_json::from_str(&replace_lone_surrogates(text)))
 }
 
-/// `JSON.stringify` chỉ viết dạng `\ud8xx` cho ký tự lẻ; cặp đủ thì viết thẳng.
+/// `JSON.stringify` only writes `\ud8xx` for lone halves; full pairs are written directly.
 fn replace_lone_surrogates(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let mut rest = text;
@@ -38,9 +38,9 @@ fn replace_lone_surrogates(text: &str) -> String {
     out
 }
 
-/// Tên file của script trong stack trace. Người dùng cũng thấy nó khi in `error.stack`.
+/// The script's file name in stack traces. The user also sees it when printing `error.stack`.
 pub(crate) fn file_name(script: &Script) -> String {
-    // Mỗi khung của stack trace là một dòng.
+    // Each stack frame is one line.
     let name = script.name.replace(|c: char| c.is_control(), " ");
     if name.trim().is_empty() {
         "script".into()
@@ -49,15 +49,15 @@ pub(crate) fn file_name(script: &Script) -> String {
     }
 }
 
-/// Nằm cùng dòng với dòng đầu của script để số dòng trong `error.stack` đúng như người dùng viết.
+/// On the same line as the script's first line, so line numbers in `error.stack` match what the user wrote.
 ///
-/// `with` đưa `pm`, `console` và timer của riêng script này vào tầm nhìn của nó. Hàm mà script để lại cho script sau
-/// vì thế vẫn dùng `pm` cũ, giống Postman. Dấu `;` để dòng `'use strict'` ở đầu script chỉ là một chuỗi, cũng giống
-/// Postman: script cũ hay có dòng đó mà vẫn gán biến chưa khai báo.
+/// `with` brings this script's own `pm`, `console` and timers into its sight. Functions a script leaves for later ones
+/// therefore still use the old `pm`. The `;` turns a leading `'use strict'` line of the script into a plain string:
+/// old scripts often have that line and still assign undeclared variables.
 pub(crate) const WRAP_START: &str =
     "(function () { with (arguments[0]) return async function () {;";
 pub(crate) const WRAP_END: &str = "\n}; })";
-/// [`WRAP_END`] bớt một dấu đóng.
+/// [`WRAP_END`] with one closing brace less.
 pub(crate) const WRAP_END_SHORT: &str = "\n; })";
 
 pub(crate) fn input(script: &Script, body: u32) -> String {
@@ -89,7 +89,7 @@ pub(crate) fn input(script: &Script, body: u32) -> String {
     .to_string()
 }
 
-/// `body` là chỗ Rust giữ các byte, để không phải chép chúng vào JavaScript khi script không đọc tới.
+/// `body` is where Rust keeps the bytes, so they are not copied into JavaScript when the script never reads them.
 fn response(view: &ResponseView, body: u32) -> Value {
     json!({
         "status": view.status,
@@ -204,7 +204,7 @@ impl From<ErrorPayload> for ScriptError {
     }
 }
 
-/// Phần script đã đổi. Phần không có ở đây thì giữ nguyên bản gốc.
+/// What the script changed. What is not here stays as it was.
 #[derive(Default, Deserialize)]
 #[serde(default)]
 pub(crate) struct Finished {

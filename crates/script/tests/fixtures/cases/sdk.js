@@ -21,7 +21,7 @@ console.log(list.one('a').value);
 console.log(list.contentSize());
 
 //// property_list
-//: why: "Giá trị rỗng như 0 thì Postman trả về cả object biến thay cho giá trị"
+//: why: "For an empty value such as 0 the reference returns the whole variable object instead of the value"
 //: ours: {"console":[["log",[1,2]],["log",false],["log",5],["log",1],["log","a"],["log",7],["log",2],["log",["p","z","b"],{"p":"","z":0,"b":2}]]}
 const sdk = require('postman-collection');
 const list = new sdk.PropertyList(sdk.Variable, null, [{ key: 'a', value: 1 }, { key: 'b', value: 2 }]);

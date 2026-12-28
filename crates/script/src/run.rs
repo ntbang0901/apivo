@@ -1,4 +1,4 @@
-//! Chạy một script từ đầu tới cuối trong môi trường đang mở.
+//! Runs one script from start to end in the open environment.
 
 use std::{
     mem,
@@ -22,22 +22,22 @@ use crate::{
     worker::{Job, Message, Shared, Unusable, Wait},
 };
 
-/// Nơi các script của một môi trường chạy.
+/// Where the scripts of one environment run.
 #[derive(Clone, Copy)]
 pub(crate) struct Stage<'a, 'js> {
     pub ctx: &'a Ctx<'js>,
-    /// Hàm JavaScript bắt đầu một script.
+    /// The JavaScript function that starts a script.
     pub start: &'a Function<'js>,
     pub shared: &'a Rc<Shared>,
     pub is_retired: &'a AtomicBool,
 }
 
-/// Kết quả gom được từ JavaScript.
+/// The result gathered from JavaScript.
 struct Ending {
     finished: Finished,
     stop: Option<Stop>,
     error: Option<ScriptError>,
-    /// Môi trường không còn đáng tin cho script sau.
+    /// The environment can no longer be trusted for later scripts.
     is_broken: bool,
 }
 
@@ -46,7 +46,7 @@ impl<'js> Stage<'_, 'js> {
         let started = Instant::now();
         let Self { shared, .. } = self;
         let control = Arc::clone(&job.control);
-        // Thời hạn dài tới mức đồng hồ không chứa nổi thì coi như không có.
+        // A time limit too long for the clock counts as none.
         let deadline = job
             .script
             .timeout
@@ -59,7 +59,7 @@ impl<'js> Stage<'_, 'js> {
         let hooks = self.prepare(&job.script, &session);
         let was_used = id > 1 && control.stop().is_none();
         let mut result = match &hooks {
-            // Script trước đã làm hỏng môi trường tới mức không bắt đầu nổi.
+            // An earlier script broke the environment so badly that it cannot even start.
             Err(_) if was_used => Err(Unusable),
             Err(error) => Ok(Ending {
                 finished: Finished::default(),
@@ -76,7 +76,7 @@ impl<'js> Stage<'_, 'js> {
         {
             control.set_deadline(deadline);
             if self.finish_calls(&session) == Some(Stop::Timeout) {
-                let hint = " khi còn chờ request đã gọi trước skipRequest()";
+                let hint = " while still waiting for a request called before skipRequest()";
                 ending.error = Some(timeout_error(&job.script, hint));
             }
             control.allow_finish();
@@ -110,7 +110,7 @@ impl<'js> Stage<'_, 'js> {
             elapsed: started.elapsed(),
             ..outcome(&job.script, &session, ending)
         });
-        // Không còn ai chờ kết quả thì thôi.
+        // Nobody waits for the result anymore.
         let _ = job.finished.send(outcome);
     }
 
@@ -142,10 +142,12 @@ impl<'js> Stage<'_, 'js> {
                 Err(problem) => error = Some(problem),
             }
         }
-        // Đứng trước mọi lỗi khác: hết bộ nhớ thì các lỗi đó chỉ là hậu quả.
+        // Comes before every other error: when out of memory, the others are only consequences.
         let is_exhausted = self.shared.memory.is_exhausted();
         if stop == Some(Stop::Cancelled) {
-            error = Some(engine_error("script bị dừng theo script đang chờ nó"));
+            error = Some(engine_error(
+                "the script was stopped along with the script waiting for it",
+            ));
         } else if is_exhausted {
             error = Some(engine_error(&self.shared.memory.problem()));
         }
@@ -170,7 +172,7 @@ impl<'js> Stage<'_, 'js> {
         };
         let broken = |problem: &str| {
             engine_error(&format!(
-                "không lấy được kết quả của script, thường vì script đã ghi đè hàm có sẵn của JavaScript: {problem}"
+                "could not get the script's result, usually because the script overwrote a built-in JavaScript function: {problem}"
             ))
         };
         let json = gather()
@@ -179,7 +181,7 @@ impl<'js> Stage<'_, 'js> {
         wire::parse(&json).map_err(|error| broken(&error.to_string()))
     }
 
-    /// Một vùng nhớ lớn bị từ chối thì thường chỉ script đó hỏng, trừ khi biến toàn cục đang giữ gần hết bộ nhớ.
+    /// A refused large block usually only breaks that script, unless globals are holding nearly all the memory.
     fn is_full(self) -> bool {
         let memory = &self.shared.memory;
         if memory.is_refused() && memory.is_crowded() {
@@ -188,7 +190,7 @@ impl<'js> Stage<'_, 'js> {
         memory.is_refused() && memory.is_crowded()
     }
 
-    /// Script có thể đã làm hỏng cả chỗ này; lúc đó thì đành không kể được tên.
+    /// The script may have broken this too; then the names cannot be listed.
     fn added_globals(self, hooks: &Object<'js>) -> Vec<String> {
         let names = hooks
             .get("addedGlobals")
@@ -196,7 +198,7 @@ impl<'js> Stage<'_, 'js> {
         names.catch(self.ctx).unwrap_or_default()
     }
 
-    /// Đợi những việc script đã nhờ trước khi bỏ request, như ghi log hay dọn dữ liệu.
+    /// Waits for what the script asked for before dropping the request, such as writing logs or clearing data.
     fn finish_calls(self, session: &Session) -> Option<Stop> {
         while session.has_pending_call() {
             let stop = self.shared.stop();
@@ -206,7 +208,7 @@ impl<'js> Stage<'_, 'js> {
             let wait = self.shared.deadline().map_or(Wait::Forever, Wait::Until);
             match self.shared.receive(session.id, wait) {
                 Some(Message::Reply(answered)) => session.accept_quietly(answered.reply),
-                // Script của request mà `runRequest` đang chạy.
+                // A script of the request `runRequest` is running.
                 Some(Message::Start(job)) => self.run(*job),
                 Some(Message::Wake) | None => {}
             }
@@ -214,11 +216,11 @@ impl<'js> Stage<'_, 'js> {
         None
     }
 
-    /// Chạy nốt các bước Promise còn sót, để chúng không lẫn sang script sau. `false` khi chúng không chịu hết.
+    /// Runs the remaining Promise steps so they do not spill into the next script. `false` when they will not end.
     fn flush(self, control: &Control) -> bool {
         control.allow_finish();
         while let Err(error) = self.ctx.drain_jobs() {
-            // Phải lấy lỗi ra thì runtime mới bỏ nó.
+            // The error has to be taken out for the runtime to drop it.
             let _ = error.into_value(self.ctx);
             if control.stop().is_some() {
                 return false;
@@ -250,14 +252,14 @@ fn outcome(script: &Script, session: &Session, ending: Ending) -> Outcome {
     }
 }
 
-/// Trả lời cho một script không có môi trường để chạy.
+/// The answer for a script that has no environment to run in.
 pub(crate) fn refuse(job: Job, error: ScriptError) {
     let _ = job
         .finished
         .send(Ok(broken(&job.script, Instant::now(), error)));
 }
 
-/// Kết quả của một script chưa chạy được: mọi thứ còn nguyên, chỉ có lỗi.
+/// The result of a script that could not run: everything unchanged, only an error.
 pub(crate) fn broken(script: &Script, started: Instant, error: ScriptError) -> Outcome {
     Outcome {
         scopes: script.context.scopes.clone(),
@@ -272,17 +274,17 @@ pub(crate) fn broken(script: &Script, started: Instant, error: ScriptError) -> O
     }
 }
 
-/// Câu giải thích cho người dùng khi script bị dừng.
+/// The explanation for the user when a script is stopped.
 fn explain(stop: Stop, script: &Script, session: &Session, idle_limit: Duration) -> String {
     let name = &script.name;
     let repeats = session.timers.borrow().only_endless();
     match stop {
         Stop::Cancelled | Stop::Skipped => String::new(),
         Stop::Idle => format!(
-            "script \"{name}\" chỉ còn timer lặp mãi nên bị dừng sau {idle_limit:?}. Kiểm tra setInterval chưa có clearInterval"
+            "script \"{name}\" had only repeating timers left, so it was stopped after {idle_limit:?}. Check for a setInterval without clearInterval"
         ),
         Stop::Timeout if repeats => {
-            timeout_error(script, ". Kiểm tra setInterval chưa có clearInterval").message
+            timeout_error(script, ". Check for a setInterval without clearInterval").message
         }
         Stop::Timeout => timeout_error(script, "").message,
     }
@@ -293,7 +295,7 @@ pub(crate) fn timeout_error(script: &Script, hint: &str) -> ScriptError {
     ScriptError {
         name: "TimeoutError".into(),
         message: format!(
-            "script \"{name}\" chạy quá {:?} nên bị dừng{hint}",
+            "script \"{name}\" ran for more than {:?} and was stopped{hint}",
             timeout.unwrap_or_default()
         ),
         stack: None,

@@ -5,8 +5,8 @@ const NO_CENTS = new Set(['AFN', 'ALL', 'BIF', 'CLP', 'COP', 'DJF', 'GNF', 'HUF'
 const THREE_DIGITS = new Set(['BHD', 'JOD', 'KWD', 'LYD', 'OMR', 'TND']);
 const NARROW = { AUD: '$', CAD: '$', CNY: '¥', GBP: '£', HKD: '$', JPY: '¥', MXN: '$', NZD: '$', SGD: '$', THB: '฿', TWD: '$', USD: '$' };
 
-// Với mỗi tùy chọn: những giá trị làm được, rồi những giá trị có trong chuẩn mà chưa làm. `ANY` là giá trị nào cũng được.
-const ANY = Symbol('giá trị nào cũng được');
+// For each option: the values that work, then the values in the standard that are not done. `ANY` is any value.
+const ANY = Symbol('any value');
 const OPTIONS = {
   style: [['decimal', 'percent', 'currency'], ['unit']],
   currencyDisplay: [['symbol', 'code', 'narrowSymbol'], ['name']],
@@ -21,12 +21,12 @@ const OPTIONS = {
   trailingZeroDisplay: [['auto'], ANY],
 };
 
-// Tùy chọn không có trong chuẩn thì bỏ qua, như trình duyệt.
+// Options not in the standard are ignored, as browsers do.
 function checkOptions(options, known, kind, gap) {
   for (const [key, [usable, missing]] of Object.entries(known)) {
     const value = options[key];
     if (value === undefined || usable.includes(value)) continue;
-    if (missing === ANY || missing.includes(value)) gap(`Tùy chọn "${key}" với giá trị "${value}"`);
+    if (missing === ANY || missing.includes(value)) gap(`the option "${key}" with the value "${value}"`);
     else throw new RangeError(`Value ${value} out of range for Intl.${kind} options property ${key}`);
   }
 }
@@ -73,7 +73,7 @@ function createNumberFormat(locales, options = {}, gap) {
   return { parts, format: (value) => parts(value).map((part) => part.value).join(''), resolved: () => resolved(name, plan, options) };
 }
 
-// Phần nguyên phải dài hơn 3 chữ số ít nhất bao nhiêu thì mới tách nhóm.
+// How many digits longer than 3 the integer part must be before grouping.
 function groupFrom(asked, { minGroup = 1 }) {
   if (asked === false) return Infinity;
   if (asked === 'min2') return 2;
@@ -84,7 +84,7 @@ function symbolOf(currency, display, { symbols }, gap) {
   if (display === 'code') return currency;
   const symbol = symbols[currency] ?? currency;
   if (display !== 'narrowSymbol' || symbol.length === 1) return symbol;
-  if (!NARROW[currency] && symbol === currency) gap(`Ký hiệu ngắn của "${currency}"`);
+  if (!NARROW[currency] && symbol === currency) gap(`the narrow symbol of "${currency}"`);
   return NARROW[currency] ?? symbol;
 }
 
@@ -125,8 +125,8 @@ function digitParts(value, { data, style, least, most, whole: leastWhole, signif
   return out;
 }
 
-// Làm tròn trên cách viết thập phân ngắn nhất, vì 1.005 trong máy thật ra nhỏ hơn 1.005 một chút.
-// `shift` là số chữ số dời dấu phẩy sang phải, dùng cho phần trăm. `most` âm là làm tròn tới hàng chục, hàng trăm.
+// Rounds on the shortest decimal form, because 1.005 in memory is really a little less than 1.005.
+// `shift` is how many places the point moves right, used for percentages. A negative `most` rounds to tens or hundreds.
 function rounded(value, shift, most) {
   const { all, point } = decimals(value, shift);
   const at = point + most;
@@ -137,7 +137,7 @@ function rounded(value, shift, most) {
   return [sum.slice(0, sum.length - most), sum.slice(sum.length - most)];
 }
 
-// Mọi chữ số của giá trị, và dấu phẩy đứng trước chữ số thứ mấy.
+// Every digit of the value, and before which digit the decimal point goes.
 function decimals(value, shift) {
   const [mantissa, exponent = '0'] = String(value).replace(/^-/, '').split('e');
   const [whole, part = ''] = mantissa.split('.');
@@ -150,7 +150,7 @@ function roundedTo(value, shift, [least, most]) {
   const size = ({ all, point }) => (/[1-9]/.test(all) ? point - all.search(/[1-9]/) : 1);
   const length = size(decimals(value, shift));
   const [whole, part] = rounded(value, shift, most - length);
-  // Làm tròn lên có thể thêm một chữ số, như 9,99 thành 10.
+  // Rounding up may add a digit, as 9.99 becomes 10.
   const first = (whole + part).search(/[1-9]/);
   const shown = first < 0 ? 1 : whole.length - first;
   return [whole, part.replace(/0+$/, '').padEnd(Math.max(0, least - shown), '0')];

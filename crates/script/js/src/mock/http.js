@@ -1,4 +1,4 @@
-// `req` và `res` giống Node, đủ cho một mock: đọc header và body, trả lời một lần hay từng phần.
+// `req` and `res` as in Node, enough for a mock: read headers and body, answer at once or in pieces.
 const { toBytes, hostBody, lazyStream, textOf } = require('#bytes');
 
 const STATUS_CODES = {
@@ -13,14 +13,14 @@ const STATUS_CODES = {
   501: 'Not Implemented', 502: 'Bad Gateway', 503: 'Service Unavailable', 504: 'Gateway Timeout',
 };
 
-// Của Express, không phải của Node. Không báo thì người viết chỉ thấy "not a function" hay undefined.
+// From Express, not from Node. Without saying so the author only sees "not a function" or undefined.
 const EXPRESS = {
   res: {
-    status: 'res.status() là của Express; dùng res.statusCode = 201',
-    json: 'res.json() là của Express; dùng res.end(JSON.stringify(data)) hoặc return { body: data }',
-    send: 'res.send() là của Express; dùng res.end(chuỗi)',
+    status: 'res.status() is from Express; use res.statusCode = 201',
+    json: 'res.json() is from Express; use res.end(JSON.stringify(data)) or return { body: data }',
+    send: 'res.send() is from Express; use res.end(string)',
   },
-  req: { params: 'req.params là của Express; tách từ req.url, ví dụ req.url.split("?")[0].split("/")' },
+  req: { params: 'req.params is from Express; split req.url, for example req.url.split("?")[0].split("/")' },
 };
 
 function explain(target, kind) {
@@ -40,17 +40,17 @@ function explain(target, kind) {
 function statusOf(value) {
   const status = Number(value);
   if (Number.isInteger(status) && status >= 200 && status <= 999) return status;
-  throw new RangeError(`res.statusCode là ${String(value)}, phải là số nguyên từ 200 tới 999`);
+  throw new RangeError(`res.statusCode is ${String(value)}; it must be an integer from 200 to 999`);
 }
 
 function checkHeader(name, value) {
   if (!/^[\w!#$%&'*+.^`|~-]+$/.test(name)) {
-    throw new TypeError(`tên header "${name}" không hợp lệ: chỉ được gồm chữ không dấu, số, - và _`);
+    throw new TypeError(`the header name "${name}" is not valid: only unaccented letters, digits, - and _ are allowed`);
   }
   for (const one of [value].flat()) {
-    if (one === undefined) throw new TypeError(`header ${name} chưa có giá trị`);
+    if (one === undefined) throw new TypeError(`header ${name} has no value`);
     if (/[\0-\x08\x0a-\x1f\x7f]/.test(String(one))) {
-      throw new TypeError(`giá trị của header ${name} không được có dấu xuống dòng hay ký tự điều khiển`);
+      throw new TypeError(`the value of header ${name} may not contain line breaks or control characters`);
     }
   }
 }
@@ -74,7 +74,7 @@ function parseBody(modules, type, text) {
     try {
       return JSON.parse(text);
     } catch {
-      // Body hỏng vẫn tới được code, để nó tự trả lỗi theo ý mình.
+      // A broken body still reaches the code, so it can answer the error its own way.
     }
   }
   return text;
@@ -116,7 +116,7 @@ function createRequest({ modules, call, handle, size }) {
       if (size) yield chunk();
     },
   });
-  // Body đã tới đủ, nên có người nghe là phát luôn ở lượt kế tiếp.
+  // The body has fully arrived, so once someone listens it is emitted on the next turn.
   req.on('newListener', (name) => {
     if (flowing || (name !== 'data' && name !== 'end')) return;
     flowing = true;
@@ -129,7 +129,7 @@ function createRequest({ modules, call, handle, size }) {
   return { req, text };
 }
 
-// `send(phần, bytes)` trả `{ closed }` khi bên gọi đã ngắt.
+// `send(part, bytes)` returns `{ closed }` when the caller has disconnected.
 function createResponse({ modules, send }) {
   const { EventEmitter } = modules.userRequire('events');
   const res = new EventEmitter();
@@ -148,7 +148,7 @@ function createResponse({ modules, send }) {
     else if (chunk !== undefined && chunk !== null) {
       const data = typeof chunk === 'string' ? globalThis.Buffer.from(chunk, encoding) : chunk;
       if (!ArrayBuffer.isView(data) && !(data instanceof ArrayBuffer)) {
-        throw new TypeError('res.write() và res.end() nhận chuỗi hoặc Buffer; muốn trả JSON thì dùng JSON.stringify()');
+        throw new TypeError('res.write() and res.end() take a string or Buffer; to return JSON use JSON.stringify()');
       }
       const view = data instanceof ArrayBuffer ? new Uint8Array(data) : new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
       bytes = view.buffer.slice(view.byteOffset, view.byteOffset + view.byteLength);
@@ -177,7 +177,7 @@ function createResponse({ modules, send }) {
   Object.assign(res, {
     statusCode: 200,
     setHeader(name, value) {
-      if (sent) throw new Error('header đã gửi đi rồi nên không đặt thêm được');
+      if (sent) throw new Error('the headers have already been sent, so no more can be set');
       checkHeader(String(name), value);
       headers.set(String(name).toLowerCase(), [String(name), value]);
       return res;
@@ -199,7 +199,7 @@ function createResponse({ modules, send }) {
       if (!sent) push(undefined, undefined, false);
     },
     write(chunk, encoding, callback) {
-      if (ended) throw new Error('res.write() sau khi đã gọi res.end()');
+      if (ended) throw new Error('res.write() after res.end() was called');
       const open = push(chunk, typeof encoding === 'string' ? encoding : undefined, false);
       later(typeof encoding === 'function' ? encoding : callback);
       return open;
@@ -212,12 +212,12 @@ function createResponse({ modules, send }) {
       Promise.resolve().then(() => res.emit('finish'));
       return res;
     },
-    // Câu trả lời đã đi đường khác, như ví dụ do phía Rust gửi.
+    // The response already went another way, such as an example sent by the Rust side.
     abandon() {
       sent = true;
       ended = true;
     },
-    // Trả lời lỗi của chính mock, kèm chỗ lỗi để app ghi lại.
+    // The mock's own error response, with the place so the app can record it.
     fail(error) {
       if (ended) return;
       if (sent) push(undefined, undefined, true, { error });

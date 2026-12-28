@@ -1246,7 +1246,7 @@
    "next": null,
    "visualizer": null
   },
-  "why": "Câu báo lỗi cú pháp là của QuickJS, không phải V8",
+  "why": "Syntax error messages come from QuickJS, not V8",
   "postman": {
    "error": {
     "name": "SyntaxError",
@@ -1357,7 +1357,7 @@
    "next": null,
    "visualizer": null
   },
-  "why": "Postman báo lỗi không có tên và nội dung",
+  "why": "The reference reports an error without a name or message",
   "postman": {
    "error": {
     "name": "Error",
@@ -1468,7 +1468,7 @@
    "next": null,
    "visualizer": null
   },
-  "why": "Postman báo lỗi không có tên và nội dung",
+  "why": "The reference reports an error without a name or message",
   "postman": {
    "error": {
     "name": "Error",
@@ -2455,7 +2455,7 @@
    "next": null,
    "visualizer": null
   },
-  "why": "Postman coi giá trị trả về là một lỗi rỗng",
+  "why": "The reference treats the return value as an empty error",
   "postman": {
    "error": {
     "name": "Error",

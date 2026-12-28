@@ -1,4 +1,4 @@
-//! So kết quả với những gì Postman cho ra. Cách sinh lại dữ liệu: xem đầu file tests/fixtures/generate.mjs.
+//! Compares results with the reference ones. To regenerate the data, see the top of tests/fixtures/generate.mjs.
 
 mod support;
 
@@ -125,9 +125,9 @@ fn error(error: &ScriptError) -> Value {
     json!({ "name": error.name, "message": error.message })
 }
 
-/// Kết quả của ta, cùng dạng với phần `expected` trong fixture.
+/// Our result, in the same shape as the `expected` part of a fixture.
 fn actual(outcome: &Outcome, host: &FakeHost) -> Value {
-    // Bộ sinh fixture sắp test theo số thứ tự.
+    // The fixture generator sorts tests by sequence number.
     let mut tests: Vec<_> = outcome.tests.iter().collect();
     tests.sort_by_key(|test| test.index);
     let tests: Vec<Value> = tests
@@ -175,8 +175,8 @@ fn actual(outcome: &Outcome, host: &FakeHost) -> Value {
     })
 }
 
-/// Chỉ giữ những gì ảnh hưởng tới request trên dây. Bên Postman chụp request ngay trước lúc gửi, nên đã thay
-/// biến đường dẫn, bỏ tham số bị tắt và thêm header của nó.
+/// Keeps only what affects the request on the wire. The reference captures the request right before sending, so it has
+/// replaced path variables, dropped disabled parameters and added its headers.
 fn wire_request(request: &Value) -> Value {
     if request.is_null() {
         return Value::Null;
@@ -269,7 +269,7 @@ fn wire_url(url: &Value) -> String {
 
 fn expected(case: &Case) -> Value {
     let mut expected = case.expected.clone();
-    // Sau khi có response thì sửa request không còn ý nghĩa, nên Postman không cho biết phần này.
+    // After a response, changing the request no longer means anything, so the reference does not report it.
     if case.phase == "test" || expected["request"].is_null() {
         expected["request"] = Value::Null;
     } else {
@@ -300,10 +300,10 @@ fn dynamic(name: &str) -> Option<String> {
     Some(value.into())
 }
 
-/// Nhóm này dùng `Buffer`, `URL`, `crypto.subtle`… nên chỉ chạy được khi có crate webapi.
+/// This group uses `Buffer`, `URL`, `crypto.subtle`…, so it only runs with the webapi crate.
 const NEEDS_WEBAPI: &str = "with_webapi";
 
-/// Cài crate webapi không được làm đổi kết quả của script không dùng tới nó.
+/// Installing the webapi crate must not change the result of scripts that do not use it.
 async fn check(group: &str) {
     if group != NEEDS_WEBAPI {
         check_with(group, vec![]).await;
@@ -313,9 +313,9 @@ async fn check(group: &str) {
 
 async fn check_with(group: &str, extensions: Vec<Extension>) {
     let setup = if extensions.is_empty() {
-        "không có webapi"
+        "without webapi"
     } else {
-        "có webapi"
+        "with webapi"
     };
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("tests/fixtures/expected")
@@ -352,7 +352,7 @@ async fn check_with(group: &str, extensions: Vec<Extension>) {
     let total = cases.len();
     assert!(
         wrong.is_empty(),
-        "{group}, {setup}: {} chỗ khác trong {total} script\n{}",
+        "{group}, {setup}: {} differences among {total} scripts\n{}",
         wrong.len(),
         wrong.join("\n")
     );

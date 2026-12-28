@@ -1,14 +1,14 @@
-// `Intl` và các hàm theo ngôn ngữ, thứ mà QuickJS không có hoặc lặng lẽ bỏ qua cả ngôn ngữ lẫn tùy chọn. Phần
-// tính toán chỉ được nạp khi script gọi tới.
+// `Intl` and the locale functions, which QuickJS lacks or silently ignores, locale and options alike. The computing
+// part is only loaded when a script calls it.
 const { lazyGlobal } = require('#define');
 
 function install({ native, warn }) {
   const zones = createZones(native);
   const warned = new Set();
-  // `Intl` báo lỗi ở phần chưa hỗ trợ, còn các hàm `toLocale…` vẫn trả về kết quả theo kiểu Mỹ: chúng hay chỉ dùng
-  // để in ra. Nhưng phải nói ra vì kết quả đó khác Postman.
+  // `Intl` throws for what is unsupported, while the `toLocale…` functions still return the US form: they are mostly used
+  // for printing. But it has to be said, because that result differs.
   const gap = (what) => {
-    if (!warned.has(what)) warn(`${what} chưa được hỗ trợ khi đổi số và ngày ra chữ, kết quả có thể khác Postman`);
+    if (!warned.has(what)) warn(`not supported when formatting numbers and dates, so the result may differ: ${what}`);
     warned.add(what);
   };
   const replace = (target, methods) => {
@@ -17,7 +17,7 @@ function install({ native, warn }) {
     }
   };
   class Gap extends Error {}
-  // Gặp phần chưa hỗ trợ thì làm lại theo kiểu Mỹ, kèm những tùy chọn làm được.
+  // On something unsupported, do it again the US way, with the options that can be done.
   const attempt = (locales, options, usual, format) => {
     try {
       return format(locales, options, (what) => {
@@ -64,7 +64,7 @@ function install({ native, warn }) {
       return formatDate(this, 'time', locales, options);
     },
   });
-  // `toString` có sẵn thiếu tên múi giờ mà V8 để trong ngoặc ở cuối.
+  // The built-in `toString` lacks the time zone name V8 puts in parentheses at the end.
   const { toString, toTimeString } = Date.prototype;
   const named = (date, text) => (Number.isNaN(date.getTime()) ? text : `${text} (${zones.title(date)})`);
   replace(Date.prototype, {
@@ -75,7 +75,7 @@ function install({ native, warn }) {
       return named(this, toTimeString.call(this));
     },
   });
-  // Hàm này hay được gọi trong `sort`, nên giữ lại phần đã dựng cho những lần gọi không có tùy chọn.
+  // This is often called inside `sort`, so what was built is kept for calls without options.
   const collators = new Map();
   replace(String.prototype, {
     localeCompare(other, locales, options) {
@@ -101,7 +101,7 @@ function createZones(native) {
     local() {
       if (local !== undefined) return local;
       local = native.localZone();
-      // Máy đặt múi giờ kiểu `UTC-7` thì không có tên, đành dùng độ lệch hiện tại.
+      // A machine zone like `UTC-7` has no name, so the current offset is used.
       if (native.zoneOffset(local, 0) === undefined) local = shifted(offset(new Date()));
       return local;
     },

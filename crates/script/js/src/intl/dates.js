@@ -24,7 +24,7 @@ const OPTIONS = {
   calendar: [['gregory'], ANY],
   numberingSystem: [['latn'], ANY],
 };
-// Không xin phần nào trong `asked` thì có các phần trong `usual`. Mỗi hàm toLocale… để ý tới một nhóm.
+// Asking for none of the parts in `asked` gives the parts in `usual`. Each toLocale… function cares about one group.
 const NEEDS = {
   any: { asked: ['weekday', ...DATE, ...TIME, 'fractionalSecondDigits'], usual: DATE },
   all: { asked: ['weekday', ...DATE, ...TIME, 'fractionalSecondDigits'], usual: [...DATE, ...TIME] },
@@ -43,7 +43,7 @@ const TIME_STYLES = {
   medium: { minute: 'numeric', second: 'numeric' },
   short: { minute: 'numeric' },
 };
-// Tên cũ mà V8 vẫn dùng làm tên chính.
+// Old names V8 still uses as the main name.
 const ZONE_ALIASES = {
   'Asia/Ho_Chi_Minh': 'Asia/Saigon', 'Asia/Kolkata': 'Asia/Calcutta', 'Asia/Kathmandu': 'Asia/Katmandu', 'Asia/Yangon': 'Asia/Rangoon',
   'Europe/Kyiv': 'Europe/Kiev', 'Etc/UTC': 'UTC', 'Etc/GMT': 'UTC', GMT: 'UTC', 'Etc/UCT': 'UTC', UCT: 'UTC', Zulu: 'UTC',
@@ -52,7 +52,7 @@ const FIELDS = { y: 'year', M: 'month', L: 'month', d: 'day', E: 'weekday', H: '
 
 const pad = (value, size = 2) => String(value).padStart(size, '0');
 
-// `zones` là phần biết về múi giờ: `offset(zone, ms)`, `names(zone, ms)` và `local()`.
+// `zones` is the part that knows time zones: `offset(zone, ms)`, `names(zone, ms)` and `local()`.
 function createDateFormat(locales, asked = {}, need, zones, gap) {
   const options = { ...asked };
   const { name, data } = findLocale(locales, gap);
@@ -98,7 +98,7 @@ function fielded(options, need, data, gap) {
   const fields = { ...options };
   if (!asked.some((key) => options[key] !== undefined)) {
     for (const key of usual) fields[key] = 'numeric';
-    // Giờ do hàm tự thêm thì chỉ theo 12 hay 24, không đếm từ 0 hay tới 24.
+    // An hour added by the function only follows 12 or 24, never counting from 0 or up to 24.
     fields.hourCycle = { h11: 'h12', h24: 'h23' }[options.hourCycle] ?? options.hourCycle;
   }
   const { weekday, year, month, day, hour, minute, second, fractionalSecondDigits, timeZoneName } = fields;
@@ -110,7 +110,7 @@ function fielded(options, need, data, gap) {
   return { text, timeZoneName, fields: { ...(hour && hourFields(fields, data)), ...widthsIn(text), ...(fractionalSecondDigits && { fractionalSecondDigits }), ...(timeZoneName && { timeZoneName }) } };
 }
 
-// Độ rộng thật của từng phần trong mẫu, là thứ `resolvedOptions` trả về.
+// The actual width of each part in the pattern, which is what `resolvedOptions` returns.
 function widthsIn(text) {
   const found = {};
   for (const [piece, letter] of text.matchAll(/'[^']*'|([yMLdEHhKkms])\1*/g)) {
@@ -128,7 +128,7 @@ function dateParts(time, pieces, plan) {
   const { timeZone, zones, data } = plan;
   const shift = /^([+-])(\d\d):(\d\d)$/.exec(timeZone);
   const offset = shift ? Number(`${shift[1]}1`) * (shift[2] * 3600 + shift[3] * 60) : zones.offset(timeZone, time);
-  // Giờ địa phương được đọc bằng các hàm UTC, nên múi giờ nào cũng tính như nhau.
+  // Local time is read with the UTC functions, so every zone is computed alike.
   const local = new Date(time + offset * 1000);
   const out = [];
   for (const piece of pieces) {
@@ -191,7 +191,7 @@ function zoneText({ data, timeZone, timeZoneName, zones, offset, time, gap }) {
   if (timeZoneName === 'short' && timeZone === 'UTC') return 'UTC';
   const { abbreviation, title } = zones.names(timeZone, time);
   if (timeZoneName === 'long') return longZone(timeZone, title, data, gap);
-  if (!names && /^[A-Z]/.test(abbreviation)) gap('Tên múi giờ của ngôn ngữ này');
+  if (!names && /^[A-Z]/.test(abbreviation)) gap('time zone names for this locale');
   const [where, known] = data.zones ?? [/^$/, /^$/];
   if (where.test(timeZone) && known.test(abbreviation)) return abbreviation;
   return abbreviation === 'GMT' && names?.month.long[0] === 'January' ? 'GMT' : short;
@@ -200,7 +200,7 @@ function zoneText({ data, timeZone, timeZoneName, zones, offset, time, gap }) {
 function longZone(timeZone, title, { names, zoneNames }, gap) {
   if (names && !zoneNames) return title;
   const known = zoneNames?.[timeZone === 'UTC' ? 'UTC' : title];
-  if (!known) gap(`Tên đầy đủ của múi giờ "${timeZone}" bằng ngôn ngữ này`);
+  if (!known) gap(`the long name of the time zone "${timeZone}" in this locale`);
   return known ?? title;
 }
 

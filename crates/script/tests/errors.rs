@@ -1,4 +1,4 @@
-//! Lỗi phải chỉ đúng dòng của người dùng và không lộ phần khung bên trong.
+//! Errors must point at the user's own line and not expose the framework.
 
 mod support;
 
@@ -101,7 +101,7 @@ async fn extra_closing_brace_is_reported_as_such() {
     }
 }
 
-/// Người dùng tự in `error.stack` thì cũng phải thấy đúng tên script và đúng dòng của họ.
+/// A user printing `error.stack` must also see the right script name and line.
 #[tokio::test]
 async fn stack_read_by_the_script_points_at_the_same_lines() {
     let source = "const a = (() => new Error('x'))();\nconst b = new Error('y');\nconsole.log(a.stack, b.stack);";
@@ -124,7 +124,7 @@ async fn strange_script_names_do_not_break_the_stack() {
     }
 }
 
-/// Câu lỗi của engine được viết lại cho quen mắt, nhưng câu do người dùng viết thì phải giữ nguyên từng chữ.
+/// Engine messages are rewritten to look familiar, but messages the user wrote stay word for word.
 #[tokio::test]
 async fn messages_written_by_the_user_are_kept() {
     let own_class = "class LoginError extends Error { constructor(text) { super(text); this.name = 'TypeError'; } }\n";
@@ -152,7 +152,7 @@ async fn messages_written_by_the_user_are_kept() {
     }
 }
 
-/// Script cũ hay có dòng này mà vẫn gán biến chưa khai báo. Trong Postman nó không có tác dụng.
+/// Old scripts often have this line and still assign undeclared variables. It has no effect there.
 #[tokio::test]
 async fn use_strict_at_the_top_is_only_a_string() {
     let source = "'use strict';\ntotal = 1;\npm.environment.set('total', total);";
@@ -180,10 +180,10 @@ async fn wrong_calls_name_the_function_only_when_sure() {
             "pm.response.json(...).x is not a function",
         ),
         ("const T = 1; new T();", "T is not a constructor"),
-        ("[1].map(5);", "giá trị được gọi không phải là hàm"),
+        ("[1].map(5);", "the called value is not a function"),
         (
             "const g = () => 1; g()();",
-            "giá trị được gọi không phải là hàm",
+            "the called value is not a function",
         ),
     ];
     for (source, expected) in cases {
@@ -196,7 +196,7 @@ async fn wrong_calls_name_the_function_only_when_sure() {
     }
 }
 
-/// Script gộp vào một dòng rất dài thường thấy khi người dùng dán nguyên một thư viện đã nén.
+/// A script squeezed onto one very long line is common when users paste a whole minified library.
 #[tokio::test]
 async fn errors_on_a_very_long_line_are_reported_quickly() {
     let padding = "a".repeat(200_000);
@@ -267,7 +267,7 @@ async fn unreadable_errors_do_not_lose_the_results() {
         let (outcome, _) = run(&source).await;
         assert_eq!(
             error_of(&outcome),
-            "Error: script ném ra một giá trị không đọc được",
+            "Error: the script threw a value that cannot be read",
             "{source}"
         );
         assert_eq!(outcome.tests.len(), 1);
@@ -277,7 +277,7 @@ async fn unreadable_errors_do_not_lose_the_results() {
 
 #[tokio::test]
 async fn columns_never_go_below_one() {
-    // Vòng lặp rỗng nằm ngay dòng đầu: QuickJS không biết vị trí, chỉ trả về 1:1 của cả file.
+    // The empty loop is on the first line: QuickJS does not know the position and only gives 1:1 of the whole file.
     let mut script = script("pm.test('a', () => { for (;;); });");
     script.timeout = Some(Duration::from_millis(100));
     let (outcome, _) = run_with(script, FakeHost::default()).await;

@@ -41,7 +41,7 @@ pm.test('g', (done) => { throw new Error('sync'); });
 pm.test('n', (done) => done(null)); pm.test('u', (done) => done(undefined));
 
 //// callback_called_twice_counts_once
-//: why: "Postman báo cùng một test hai lần"
+//: why: "The reference reports the same test twice"
 //: ours: {"tests":[{"index":0,"name":"h","status":"passed","error":null}]}
 pm.test('h', (done) => { done(); done(); });
 
@@ -54,12 +54,12 @@ pm.test('middle', (done) => { setTimeout(done, 5); });
 pm.test('a', async () => { await null; pm.expect(1).to.equal(1); });
 
 //// async_test_that_fails
-//: why: "Postman tính là đạt trước khi hàm async chạy xong, rồi báo một lỗi rời"
+//: why: "The reference counts a pass before the async function finishes, then reports a separate error"
 //: ours: {"tests":[{"index":0,"name":"a","status":"failed","error":{"name":"AssertionError","message":"expected 1 to equal 2"}}],"error":null}
 pm.test('a', async () => { await null; pm.expect(1).to.equal(2); });
 
 //// test_returning_a_rejected_promise
-//: why: "Như trên: s1post chờ Promise mà test trả về"
+//: why: "As above: s1post waits for the Promise the test returns"
 //: ours: {"tests":[{"index":0,"name":"a","status":"failed","error":{"name":"Error","message":"z"}}],"error":null}
 pm.test('a', () => Promise.reject(new Error('z')));
 
@@ -68,7 +68,7 @@ pm.test('a', () => pm.expect(1).to.equal(1));
 pm.test('b', () => pm.response.to.have.status(200));
 
 //// throwing_text
-//: why: "Postman báo hỏng nhưng không cho biết lỗi gì"
+//: why: "The reference reports a failure without saying what failed"
 //: ours: {"tests":[{"index":0,"name":"t","status":"failed","error":{"name":"Error","message":"str"}}]}
 pm.test('t', () => { throw 'str'; });
 

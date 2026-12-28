@@ -1991,7 +1991,7 @@
    "next": null,
    "visualizer": null
   },
-  "why": "Phần mô tả dài của từng mã là văn bản của Postman nên để trống",
+  "why": "The long description of each status is the reference's own text, so it is left empty",
   "postman": {
    "console": [
     [

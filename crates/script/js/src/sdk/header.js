@@ -38,7 +38,7 @@ class PostmanHeader extends PostmanProperty {
   }
 
   static parse(text) {
-    // Dòng bắt đầu bằng khoảng trắng là phần nối tiếp của header phía trên.
+    // A line starting with whitespace continues the header above.
     const lines = String(text).replace(/\r?\n[ \t]+/g, ' ').split(/\r?\n/);
     return lines.filter((line) => line.indexOf(':') > 0).map(parseLine);
   }

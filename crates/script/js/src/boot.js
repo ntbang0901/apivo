@@ -1,14 +1,14 @@
-// Tải các file trong js/src theo tên `#tên`, mỗi file một lần, rồi vào điểm bắt đầu.
-// `kept` do build.rs đưa vào: bản giữ riêng của các biến toàn cục có sẵn.
+// Loads the files in js/src by `#name`, each once, then enters the entry point.
+// `kept` is passed in by build.rs: the framework's own copies of the built-in globals.
 module.exports = function boot(native, registryName) {
   const cache = new Map();
-  // Script có thể thay cả hàm bên trong `JSON`, nên phải tách hẳn một bản.
+  // A script may replace even the functions inside `JSON`, so a separate copy is needed.
   kept.JSON = { parse: JSON.parse, stringify: JSON.stringify };
   const load = (name) => {
     const known = cache.get(name);
     if (known) return known.exports;
     const module = { exports: {} };
-    // Ghi vào cache trước khi chạy: có vài file gọi vòng sang nhau.
+    // Written into the cache before running: some files require each other.
     cache.set(name, module);
     native.load(name)(module, module.exports, load, kept);
     return module.exports;

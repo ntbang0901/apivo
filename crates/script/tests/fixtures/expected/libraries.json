@@ -520,7 +520,7 @@
    "next": null,
    "visualizer": null
   },
-  "why": "Postman không có tên này; script viết cho Node hay dùng nên hỗ trợ thêm",
+  "why": "The reference has no such name; scripts written for Node often use it, so it is supported",
   "postman": {
    "console": [],
    "error": {
@@ -1658,12 +1658,12 @@
     [
      "log",
      "InvalidCharacterError",
-     "btoa chỉ nhận ký tự từ 0 đến 255; chữ có dấu thì đổi sang UTF-8 trước"
+     "btoa only takes characters from 0 to 255; encode other text as UTF-8 first"
     ],
     [
      "log",
      "InvalidCharacterError",
-     "chuỗi đưa vào atob không phải base64"
+     "the string given to atob is not base64"
     ]
    ],
    "error": null,
@@ -1678,7 +1678,7 @@
    "next": null,
    "visualizer": null
   },
-  "why": "Hai bên cùng ném InvalidCharacterError, câu của s1post nói rõ cách sửa",
+  "why": "Both throw InvalidCharacterError; the s1post message says how to fix it",
   "postman": {
    "console": [
     [

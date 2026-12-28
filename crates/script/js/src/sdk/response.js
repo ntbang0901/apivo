@@ -27,7 +27,7 @@ class PostmanResponse extends PostmanProperty {
     this._details = this.details();
     this.headers = new PostmanHeaderList(this, options.header ?? options.headers);
     put('body', options.body);
-    // Body lớn chỉ đổi thành Buffer khi script thật sự đọc `stream`.
+    // A large body only becomes a Buffer when the script really reads `stream`.
     if (options.stream !== undefined) bytes.lazyStream(this, options.stream);
     this.cookies = new PostmanCookieList(this, options.cookie);
     put('responseTime', options.responseTime);
@@ -91,7 +91,7 @@ class PostmanResponse extends PostmanProperty {
   }
 
   size() {
-    // Response của HEAD ghi cỡ của body mà nó không gửi.
+    // The response to HEAD states the size of a body it does not send.
     const received = this.bodySize();
     const length = Number(this.headers.get('content-length'));
     const body = received && this.headers.has('content-length') && Number.isFinite(length) ? length : received;

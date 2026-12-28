@@ -1,4 +1,4 @@
-//! Những việc script nhờ bên ngoài làm.
+//! What a script asks the outside to do.
 
 mod support;
 
@@ -102,7 +102,7 @@ async fn variables_changed_before_a_nested_failure_are_kept() {
     };
     let source = "try { await pm.execution.runRequest('hỏng'); } catch (e) { console.log(e.message, e.code); }";
     let (outcome, host) = run_with(script(source), host).await;
-    assert_eq!(host.printed(), "không kết nối được ECONNREFUSED");
+    assert_eq!(host.printed(), "could not connect ECONNREFUSED");
     assert_eq!(outcome.scopes.globals.get("đã chạy"), Some(&json!(true)));
 }
 

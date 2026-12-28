@@ -94,7 +94,7 @@ class PostmanCookie extends PostmanProperty {
     return out;
   }
 
-  // Cookie do kho cookie trả về luôn có expires và maxAge, kể cả khi không có hạn.
+  // Cookies returned by the jar always have expires and maxAge, even without an expiry.
   static fromView(view) {
     const cookie = new PostmanCookie({ ...view, name: view.name || undefined, sameSite: undefined });
     cookie.expires = view.expires === null || view.expires === undefined ? null : new Date(view.expires * 1000);
@@ -103,8 +103,8 @@ class PostmanCookie extends PostmanProperty {
     return cookie;
   }
 
-  // Số 0 do kho trả về nghĩa là không có Max-Age. Coi nó là tuổi thật thì đặt lại cookie vừa đọc
-  // thành xóa cookie.
+  // A 0 from the jar means there is no Max-Age. Treating it as a real age would turn re-setting a cookie just read into
+  // deleting it.
   static age(cookie) {
     if (cookie.maxAge === 0 && endless.has(cookie)) return null;
     const age = cookie.maxAge === null || cookie.maxAge === undefined ? NaN : Number(cookie.maxAge);
@@ -114,12 +114,12 @@ class PostmanCookie extends PostmanProperty {
 
 const flag = (value) => (value === undefined ? undefined : Boolean(value));
 
-// Giá trị đã mã hóa sẵn thì giữ nguyên, để không bị mã hóa hai lần.
+// An already encoded value is kept, so it is not encoded twice.
 function encoded(value) {
   try {
     if (decodeURIComponent(value) !== value) return value;
   } catch {
-    // Có dấu % nhưng không phải bản đã mã hóa.
+    // It has % but is not an encoded form.
   }
   try {
     return encodeURIComponent(value);

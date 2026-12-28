@@ -1,16 +1,16 @@
 const { findLocale } = require('#intl/locales');
 const { checkOptions, ANY } = require('#intl/numbers');
 
-// So sánh chuỗi theo thứ tự từ điển như Postman: chữ cái trước, rồi dấu, rồi hoa thường. Bản có sẵn của QuickJS
-// chỉ so mã ký tự, nên "Z" đứng trước "a" và mọi chữ có dấu đứng sau "z".
+// Compares strings in dictionary order: letters first, then marks, then case. The QuickJS built-in only compares
+// code points, so "Z" sorts before "a" and every accented letter after "z".
 const ORDER = '_-,;:!?.\'"()[]{}@*/\\&#%`^+<=>|~$0123456789abcdefghijklmnopqrstuvwxyz';
 const RANKS = new Map([...ORDER].map((letter, at) => [letter, at + 1]));
-// Thứ tự giữa các dấu trên cùng một chữ: a, á, à, ă, â, ã, ả, ạ.
+// The order of marks on the same letter: a, á, à, ă, â, ã, ả, ạ.
 const MARKS = '\u0335\u0338\u0301\u0300\u0306\u0302\u030c\u030a\u0308\u030b\u0303\u0307\u0309\u031b\u0323';
-// Tiếng Việt coi đ, ă, â, ê, ô, ơ, ư là chữ cái riêng, còn thanh thì theo thứ tự huyền, hỏi, ngã, sắc, nặng.
+// Vietnamese treats đ, ă, â, ê, ô, ơ, ư as separate letters, and tones follow the order grave, hook above, tilde, acute, dot below.
 const LETTER_MARKS = '\u0335\u0306\u0302\u031b';
 const TONES = '\u0300\u0309\u0303\u0301\u0323';
-// NFD không tách được dấu của các chữ này, nhưng chúng vẫn là một biến thể của chữ gốc.
+// NFD does not split the stroke off these letters, but they are still variants of the base letter.
 const STROKED = { đ: 'd\u0335', Đ: 'D\u0335', ł: 'l\u0335', Ł: 'L\u0335', ø: 'o\u0338', Ø: 'O\u0338' };
 
 const OPTIONS = {
@@ -96,7 +96,7 @@ function createCollator(locales, options = {}, gap) {
   const plan = { sensitivity, numeric: Boolean(numeric), caseFirst: String(caseFirst), isVietnamese: name.startsWith('vi') };
   return {
     compare: (left, right) => compare(String(left), String(right), plan),
-    // Thứ tự chữ chỉ theo ngôn ngữ, nên V8 bỏ phần vùng của tiếng Việt.
+    // Letter order depends on the language only, so V8 drops the region of Vietnamese.
     resolved: () => ({ locale: plan.isVietnamese ? 'vi' : name, usage, sensitivity, ignorePunctuation: false, collation: 'default', numeric: plan.numeric, caseFirst: plan.caseFirst }),
   };
 }

@@ -1,4 +1,4 @@
-// Phép kiểm tra mã và lý do của response.
+// Assertions on the status code and reason of the response.
 const CLASSES = { info: 1, success: 2, redirection: 3, clientError: 4, serverError: 5 };
 const REASONS = {
   ok: { code: 200, reason: 'OK' },
@@ -6,7 +6,7 @@ const REASONS = {
   withoutContent: { code: 204, reason: 'NO CONTENT' },
   badRequest: { code: 400, reason: 'BAD REQUEST' },
   unauthorized: { code: 401, reason: 'UNAUTHORIZED' },
-  // Postman so `unauthorised` và `notAcceptable` với chữ sai nên hai phép này không bao giờ đạt; giữ vậy để kết quả không đổi.
+  // `unauthorised` and `notAcceptable` compare against the wrong text so they never pass; kept so results do not change.
   unauthorised: { code: 401, reason: 'UNAUTHORISED' },
   forbidden: { code: 403, reason: 'FORBIDDEN' },
   notFound: { code: 404, reason: 'NOT FOUND' },
@@ -40,7 +40,7 @@ function addStatus({ Assertion }, { flag, isResponse, response }) {
     );
   }
 
-  // So cả hai, vì server đặt lý do tùy ý: `404 OK` không phải là ok. Không có response thì mã là NaN.
+  // Compare both, because servers set any reason: `404 OK` is not ok. Without a response the code is NaN.
   function reasonAndCode(assertion, expected) {
     const target = response(assertion);
     const reason = String(target.reason()).toUpperCase();

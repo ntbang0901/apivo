@@ -1,4 +1,4 @@
-// Biến toàn cục từ thời trước `pm`. Collection cũ còn dùng nhiều.
+// Globals from before `pm`. Old collections still use them a lot.
 const sugar = require('#sugar');
 const { PostmanRequest } = require('#sdk/request');
 
@@ -9,7 +9,7 @@ function toObject(scope) {
 }
 
 function legacyRequest(input) {
-  // Chụp từ request gốc, không phải từ pm.request: Postman cũng không cập nhật biến này khi script sửa request.
+  // Captured from the original request, not from pm.request: this variable is not updated when a script changes the request.
   const request = new PostmanRequest(input.request);
   const { body } = request;
   let data = {};
@@ -46,7 +46,7 @@ function install({ input, pm, modules, state, lazyGlobal }) {
   lazyGlobal('cheerio', () => modules.loadVendor('cheerio'));
   lazyGlobal('xml2Json', () => (text) => xml2Json(modules, text));
 
-  // Mẫu có sẵn "Response body: Contains string" của Postman đời cũ là `responseBody.has('...')`.
+  // The old built-in snippet "Response body: Contains string" is `responseBody.has('...')`.
   Object.defineProperty(String.prototype, 'has', {
     value(wanted) {
       return wanted instanceof RegExp ? this.search(wanted) >= 0 : this.includes(wanted);
@@ -67,7 +67,7 @@ function install({ input, pm, modules, state, lazyGlobal }) {
 
 function xml2Json(modules, text) {
   let out;
-  // XML hỏng thì trả về undefined như Postman: script cũ kiểm tra kết quả chứ không bọc try/catch.
+  // Broken XML returns undefined: old scripts check the result instead of using try/catch.
   modules.loadVendor('xml2js').parseString(text, { explicitArray: false, async: false, trim: true, mergeAttrs: false }, (error, result) => {
     if (!error) out = result;
   });
@@ -75,7 +75,7 @@ function xml2Json(modules, text) {
 }
 
 function createPostman({ pm, environment, globals }) {
-  // Hàm kiểu cũ lưu chuỗi, trừ false và 0: chuỗi "false" là đúng trong câu điều kiện.
+  // The old functions store strings, except false and 0: the string "false" is truthy in a condition.
   const text = (value) => value && String(value);
   const scopeFunctions = (scope, copy) => ({
     set(key, value) {

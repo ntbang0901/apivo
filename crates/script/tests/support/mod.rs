@@ -1,4 +1,4 @@
-//! Host giả cho test: ghi lại mọi thứ script nhờ làm và trả lời theo bảng cho trước.
+//! A fake host for tests: records everything the script asks and answers from a given table.
 #![allow(dead_code)]
 
 use std::{
@@ -16,7 +16,7 @@ use s1post_script::{
 };
 use serde_json::{Value, json};
 
-/// Phần gốc của mọi địa chỉ trả lời được.
+/// The base of every address that can be answered.
 pub const BASE: &str = "http://127.0.0.1:4242";
 
 #[derive(Default)]
@@ -25,13 +25,13 @@ pub struct FakeHost {
     pub tests: Mutex<Vec<TestResult>>,
     pub sent: Mutex<Vec<Value>>,
     pub ran: Mutex<Vec<RunCall>>,
-    /// Biến mà request con đổi khi chạy.
+    /// Variables the child request changes when it runs.
     pub on_run: Option<fn(&mut Scopes)>,
     pub jar: Mutex<Vec<CookieView>>,
     pub vault: Mutex<HashMap<String, String>>,
-    /// Theo đường dẫn, không có phần truy vấn.
+    /// By path, without the query.
     pub replies: HashMap<String, ResponseView>,
-    /// Sinh body mới cho mỗi lần trả lời `pm.sendRequest`.
+    /// Makes a new body for each `pm.sendRequest` answer.
     pub make_body: Option<Box<dyn Fn() -> Bytes + Send + Sync>>,
 }
 
@@ -47,7 +47,7 @@ impl FakeHost {
         }
     }
 
-    /// Các dòng console ở dạng `[mức, giá trị...]`.
+    /// The console lines as `[level, values...]`.
     pub fn lines(&self) -> Vec<Value> {
         let console = self.console.lock().unwrap();
         let line = |(level, values): &(LogLevel, Vec<Value>)| {
@@ -58,7 +58,7 @@ impl FakeHost {
         console.iter().map(line).collect()
     }
 
-    /// Mọi giá trị đã in, nối thành chữ. Tiện cho test chỉ in ra chữ.
+    /// Every printed value joined into text. Handy for tests that only print text.
     pub fn printed(&self) -> String {
         let text = |value: &Value| value.as_str().map_or(value.to_string(), String::from);
         let console = self.console.lock().unwrap();
@@ -139,7 +139,7 @@ impl Host for FakeHost {
         let reply = if call.name_or_id == "hỏng" {
             Err(HostError {
                 code: Some("ECONNREFUSED".into()),
-                message: "không kết nối được".into(),
+                message: "could not connect".into(),
                 ..HostError::default()
             })
         } else {
@@ -242,7 +242,7 @@ pub fn scope(values: &[(&str, Value)]) -> Scope {
     }
 }
 
-/// Script chạy sau khi có response, đặt tên là "Đăng nhập".
+/// A script running after the response, named "Đăng nhập".
 pub fn script(source: &str) -> Script {
     Script {
         phase: Phase::Test,
@@ -287,7 +287,7 @@ pub async fn run_with(script: Script, host: FakeHost) -> (Outcome, Arc<FakeHost>
     (outcome, host)
 }
 
-/// Thông báo lỗi của script, rỗng khi không có lỗi.
+/// The script's error message, empty when there is none.
 pub fn error_of(outcome: &Outcome) -> String {
     outcome
         .error

@@ -2335,7 +2335,7 @@
    "next": null,
    "visualizer": null
   },
-  "why": "Postman nhờ tầng gửi báo lỗi URL rỗng; ở đây báo luôn, không gọi ra ngoài",
+  "why": "The reference lets the sending layer report an empty URL; here it is reported at once without calling out",
   "postman": {
    "sent": [
     {

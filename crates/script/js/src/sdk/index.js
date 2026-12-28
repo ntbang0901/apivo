@@ -1,4 +1,4 @@
-// Những lớp mà script lấy bằng require('postman-collection').
+// The classes scripts get with require('postman-collection').
 const { PropertyBase, PostmanProperty, PostmanPropertyDescription } = require('#sdk/property');
 const { PostmanPropertyList } = require('#sdk/list');
 const { PostmanHeader, PostmanHeaderList } = require('#sdk/header');

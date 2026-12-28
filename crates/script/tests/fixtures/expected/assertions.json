@@ -2158,7 +2158,7 @@
    "console": [
     [
      "warn",
-     "jsonBody(object) luôn đạt, giống Postman. Muốn so nội dung thì dùng pm.expect(pm.response.json()).to.eql(...)."
+     "jsonBody(object) always passes. To compare content use pm.expect(pm.response.json()).to.eql(...)."
     ]
    ],
    "error": null,
@@ -2173,7 +2173,7 @@
    "next": null,
    "visualizer": null
   },
-  "why": "Postman bỏ qua đối số object nên test luôn đạt mà không ai biết; s1post cũng cho đạt nhưng báo ra console",
+  "why": "The reference ignores an object argument, so the test always passes unnoticed; s1post passes it too but warns in the console",
   "postman": {
    "console": []
   }
@@ -3009,7 +3009,7 @@
    "next": null,
    "visualizer": null
   },
-  "why": "Postman in ngược hai số: số đo được đứng ở chỗ số mong đợi, nên người đọc sửa nhầm phía.",
+  "why": "The reference prints the two numbers swapped: the measured one is where the expected one belongs, so people fix the wrong side.",
   "postman": {
    "tests": [
     {

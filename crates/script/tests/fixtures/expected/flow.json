@@ -1686,7 +1686,7 @@
    "next": null,
    "visualizer": null
   },
-  "why": "Postman đếm sai số timer rồi chờ tới hết giờ",
+  "why": "The reference miscounts timers and waits until the time runs out",
   "postman": {
    "error": {
     "name": "Error",

@@ -42,7 +42,7 @@ console.log(new Boolean(true), new String('s'), { toJSON() { return 'tj'; } }, O
 console.log(pm.response.headers); console.log(pm.response.headers.idx(0));
 
 //// promise
-//: why: "Postman in {}; ghi rõ Promise giúp người dùng nhận ra mình quên await"
+//: why: "The reference prints {}; naming the Promise helps people notice a missing await"
 //: ours: {"console":[["log","[Promise]"]]}
 console.log(Promise.resolve(1));
 

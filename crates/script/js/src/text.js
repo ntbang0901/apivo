@@ -1,4 +1,4 @@
-// Độ dài UTF-8 mà không cần TextEncoder: đối tượng đó do crate webapi cài, có thể không có.
+// UTF-8 length without TextEncoder: that object is installed by the webapi crate and may be absent.
 function byteLength(text) {
   let size = 0;
   for (let at = 0; at < text.length; at += 1) {

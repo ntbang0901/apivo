@@ -1,5 +1,5 @@
-// JSON.parse với thông báo lỗi chỉ rõ dòng, cột, giống Postman. Đọc thành công thì vẫn là JSON.parse gốc;
-// chỉ khi hỏng mới dò lại chuỗi để tìm chỗ sai.
+// JSON.parse with an error message giving line and column. A successful read is still the original JSON.parse;
+// only on failure is the string scanned again to find the mistake.
 const nativeParse = JSON.parse;
 const SNIPPET = 79;
 
@@ -22,7 +22,7 @@ function parseJson(input, reviver) {
   try {
     return nativeParse(text, reviver);
   } catch (error) {
-    // Lỗi từ chính reviver của người dùng thì để nguyên.
+    // Errors from the user's own reviver are left as they are.
     if (!(error instanceof SyntaxError)) throw error;
     if (text === undefined) throw new JSONError('"undefined" is not valid JSON');
     throw locate(String(text), error);
@@ -35,7 +35,7 @@ function locate(text, original) {
     const before = text.slice(0, position).split('\n');
     throw new JSONError(problem, text, before.length, before.at(-1).length + 1 + past);
   };
-  // Có chỗ Postman chỉ vào ký tự ngay sau ký tự sai, mà vẫn tính là cùng dòng: khi đó `past` là 1.
+  // Some cases point at the character right after the wrong one and still count as the same line: then `past` is 1.
   const unexpected = (position = at, past = 0) => {
     const token = text[position + past];
     if (token === undefined) fail('Unexpected end of input', position, past);
@@ -110,7 +110,7 @@ function locate(text, original) {
   };
   const element = (missing) => {
     if (text[at] === ',') fail('Elisions are not supported', at + 1);
-    // Đứt ngay sau dấu `[` hay dấu phẩy thì Postman nói là thiếu cái đang chứa mảng này.
+    // Cut off right after `[` or a comma, it reports the thing holding this array as missing.
     if (at >= text.length && '[,'.includes(text.at(-1))) fail(missing ?? 'Unexpected end of input');
     value();
   };
@@ -137,7 +137,7 @@ function locate(text, original) {
     if (at < text.length) unexpected();
   } catch (error) {
     if (error instanceof JSONError) return error;
-    // Lồng quá sâu cho bộ dò này: trả lại lỗi của engine còn hơn là không có gì.
+    // Nested too deeply for this scanner: returning the engine's error beats returning nothing.
     return original;
   }
   return original;

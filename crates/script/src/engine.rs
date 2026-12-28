@@ -18,22 +18,22 @@ use crate::{
     worker::{Job, Message, Unusable, Worker},
 };
 
-/// Từ khoảng này trở lên một số hệ điều hành không cấp nổi ngăn xếp cho luồng.
+/// From this size on, some operating systems cannot provide a thread stack.
 const MAX_STACK: usize = 15 * 1024 * 1024;
-/// Phần ngăn xếp cho mã Rust và C mà QuickJS không tính vào giới hạn của nó.
+/// Stack for the Rust and C code that QuickJS does not count against its limit.
 pub(crate) const STACK_MARGIN: usize = 1024 * 1024;
-/// Riêng phần khung `pm` đã cần vài MiB.
+/// The `pm` framework alone needs a few MiB.
 const MIN_MEMORY: usize = 8 * 1024 * 1024;
 const MIN_STACK: usize = 128 * 1024;
 
-/// Dùng khi script không có thời hạn: đủ lâu cho script hỏi đi hỏi lại một dịch vụ, nhưng không treo mãi.
+/// Used when a script has no time limit: long enough to poll a service repeatedly, without hanging forever.
 const IDLE_LIMIT: Duration = Duration::from_secs(60);
 
-/// Chờ thêm sau thời hạn để luồng chạy script gom kết quả. Quá mức này thì nó đang kẹt trong một hàm viết bằng C
-/// mà QuickJS không ngắt được, như tìm trong một mảng rất lớn.
+/// Extra wait after the time limit for the script thread to gather results. Beyond this it is stuck in a C function
+/// that QuickJS cannot interrupt, such as a search in a very large array.
 const GRACE: Duration = Duration::from_secs(3);
 
-/// Cấu hình để chạy script. Mỗi lần chạy collection mở một [`Environment`] từ đây.
+/// Settings for running scripts. Each collection run opens an [`Environment`] from here.
 pub struct Engine {
     config: Arc<EngineConfig>,
     idle_limit: Duration,
@@ -45,7 +45,7 @@ impl Engine {
             return Err(ScriptError {
                 name: "RangeError".into(),
                 message: format!(
-                    "engine cần ít nhất {MIN_MEMORY} byte bộ nhớ và {MIN_STACK} byte ngăn xếp"
+                    "the engine needs at least {MIN_MEMORY} bytes of memory and {MIN_STACK} bytes of stack"
                 ),
                 stack: None,
             });
@@ -57,8 +57,8 @@ impl Engine {
         })
     }
 
-    /// Đổi thời gian chờ trước khi dừng một script chỉ còn timer lặp mãi, như `setInterval` quên dừng.
-    /// Chỉ áp dụng cho script không có [`Script::timeout`].
+    /// Changes how long to wait before stopping a script left with only endless timers, such as a forgotten `setInterval`.
+    /// Only applies to scripts without a [`Script::timeout`].
     #[must_use]
     pub fn with_idle_limit(mut self, limit: Duration) -> Self {
         self.idle_limit = limit;
@@ -75,7 +75,7 @@ impl Engine {
         environment
     }
 
-    /// Môi trường cho một lần chạy: script sau thấy những gì script trước để lại.
+    /// The environment of one run: later scripts see what earlier ones left.
     pub fn environment(&self) -> Environment {
         Environment {
             config: Arc::clone(&self.config),
@@ -86,16 +86,16 @@ impl Engine {
         }
     }
 
-    /// Chạy một script trong môi trường của riêng nó. Xem [`Environment::run`].
+    /// Runs one script in its own environment. See [`Environment::run`].
     pub async fn run(&self, script: Script, host: Arc<dyn Host>) -> Outcome {
         self.environment().run(script, host).await
     }
 }
 
-/// Môi trường JavaScript chung cho các script của một lần chạy, giống Postman: biến gán không khai báo, hàm thêm vào
-/// prototype và trạng thái của thư viện còn nguyên ở script sau.
+/// The JavaScript environment shared by the scripts of one run: undeclared variables, functions added to prototypes and
+/// library state are still there in later scripts.
 ///
-/// Script bị dừng vì quá giờ, kẹt hay hết bộ nhớ thì script kế tiếp nhận một môi trường mới.
+/// When a script is stopped for time, getting stuck or running out of memory, the next one gets a new environment.
 pub struct Environment {
     config: Arc<EngineConfig>,
     idle_limit: Duration,
@@ -121,7 +121,7 @@ impl fmt::Debug for Clock {
     }
 }
 
-/// Còn giữ thì thời hạn của mọi script trong môi trường đứng yên. Xem [`Environment::hold`].
+/// While held, the time limit of every script in the environment stands still. See [`Environment::hold`].
 pub struct Hold(Arc<Rest>);
 
 impl Drop for Hold {
@@ -131,23 +131,23 @@ impl Drop for Hold {
 }
 
 impl Environment {
-    /// Chạy một script tới khi mã, timer và mọi việc đang chờ đều xong.
+    /// Runs one script until the code, timers and everything pending are done.
     ///
-    /// Lỗi của script nằm trong [`Outcome::error`], không làm hỏng engine. Bỏ future này thì script dừng. Script gọi
-    /// `pm.execution.runRequest` thì script của request kia chạy được ở đây trong lúc nó chờ.
+    /// Script errors are in [`Outcome::error`] and do not break the engine. Dropping the future stops the script. When a
+    /// script calls `pm.execution.runRequest`, the other request's scripts can run here while it waits.
     pub async fn run(&self, script: Script, host: Arc<dyn Host>) -> Outcome {
         let script = Arc::new(script);
-        // Script trước có thể để lại một môi trường không dùng được nữa. Lần thứ hai luôn là môi trường mới.
+        // An earlier script may have left the environment unusable. The second attempt is always a new one.
         for _ in 0..2 {
             if let Ok(outcome) = self.attempt(&script, &host).await {
                 return outcome;
             }
         }
-        let error = run::engine_error("không dựng được môi trường chạy script");
+        let error = run::engine_error("could not set up the script environment");
         run::broken(&script, Instant::now(), error)
     }
 
-    /// Script đang chờ người dùng trả lời, nên thời gian đó không tính là script chạy lâu.
+    /// The script is waiting for the user to answer, so that time does not count as the script running long.
     pub fn hold(&self) -> Hold {
         self.clock().hold()
     }
@@ -156,10 +156,10 @@ impl Environment {
         Clock(Arc::clone(&self.rest))
     }
 
-    /// Trả lại luồng và bộ nhớ của môi trường. Sau đó script nào cũng báo lỗi.
+    /// Releases the thread and memory of the environment. After this every script reports an error.
     ///
-    /// Hàm còn sót trong môi trường giữ [`Host`] và cả đường gửi tin tới luồng của nó, nên luồng không tự biết
-    /// là đã hết việc. Host nào giữ lại môi trường này thì phải có người gọi hàm này, vì `Drop` không tới.
+    /// Functions left in the environment hold the [`Host`] and the sender to its thread, so the thread cannot tell
+    /// that it is done. A host that keeps the environment has to call this, because `Drop` is never reached.
     pub fn close(&self) {
         let mut current = self.worker.lock().unwrap_or_else(PoisonError::into_inner);
         self.is_closed.store(true, Ordering::Relaxed);
@@ -169,7 +169,7 @@ impl Environment {
         }
     }
 
-    /// `Err` khi môi trường đang có đã hỏng từ trước nên script chưa chạy.
+    /// `Err` when the existing environment was already broken, so the script did not run.
     async fn attempt(
         &self,
         script: &Arc<Script>,
@@ -179,7 +179,7 @@ impl Environment {
         let worker = match self.worker() {
             Ok(worker) => worker,
             Err(error) => {
-                let text = format!("không tạo được luồng chạy script: {error}");
+                let text = format!("could not create the script thread: {error}");
                 return Ok(run::broken(script, started, run::engine_error(&text)));
             }
         };
@@ -198,14 +198,15 @@ impl Environment {
             sender: worker.sender.clone(),
             finished,
         };
-        // Luồng đã mất thì `finished` cũng mất theo, và lỗi hiện ra ở dưới.
+        // When the thread is gone `finished` is gone too, and the error shows below.
         let _ = worker.sender.send(Message::Start(Box::new(job)));
         let problem = match within(longest, &self.rest, outcome).await {
             Some(Ok(result)) => return result,
-            Some(Err(_)) => run::engine_error("luồng chạy script bị hỏng"),
-            None => {
-                run::timeout_error(script, ". Nó đang kẹt trong một hàm có sẵn không ngắt được")
-            }
+            Some(Err(_)) => run::engine_error("the script thread failed"),
+            None => run::timeout_error(
+                script,
+                ". It is stuck in a built-in function that cannot be interrupted",
+            ),
         };
         worker.retire();
         Ok(Outcome {
@@ -217,7 +218,7 @@ impl Environment {
     fn worker(&self) -> io::Result<Worker> {
         let mut current = self.worker.lock().unwrap_or_else(PoisonError::into_inner);
         if self.is_closed.load(Ordering::Relaxed) {
-            return Err(io::Error::other("lần chạy đã kết thúc"));
+            return Err(io::Error::other("the run has ended"));
         }
         if let Some(worker) = current.as_ref().filter(|worker| !worker.is_retired()) {
             return Ok(worker.clone());
@@ -239,7 +240,7 @@ impl Drop for Environment {
     }
 }
 
-/// `None` khi quá giờ.
+/// `None` on timeout.
 async fn within<T>(
     limit: Option<Duration>,
     rest: &Rest,
@@ -271,7 +272,7 @@ struct StopOnDrop {
 impl Drop for StopOnDrop {
     fn drop(&mut self) {
         self.control.cancel();
-        // Đánh thức vòng lặp nếu nó đang chờ. Luồng đã xong thì không còn ai nhận.
+        // Wake the loop if it is waiting. With the thread finished nobody receives this.
         let _ = self.sender.send(Message::Wake);
     }
 }

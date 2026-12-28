@@ -1,4 +1,4 @@
-// require() của script. Mọi module nằm trong một object toàn cục để các crate khác thêm vào được.
+// The scripts' require(). Every module sits in one global object so other crates can add to it.
 const cryptoParts = {
   core: (C) => C,
   'cipher-core': (C) => C,
@@ -47,7 +47,7 @@ const cryptoParts = {
   'pad-nopadding': (C) => C.pad.NoPadding,
 };
 
-// Tên để require -> tên file trong js/vendor.
+// Name for require -> file name in js/vendor.
 const vendor = {
   ajv: 'ajv',
   backbone: 'backbone',
@@ -71,7 +71,7 @@ function createModules(native, registryName, timers) {
     const key = `vendor/${file}`;
     if (!cache.has(key)) {
       const module = { exports: {} };
-      // Vài thư viện cũ coi `this` là nơi gắn kết quả.
+      // A few old libraries treat `this` as the place to attach results.
       native.load(key).call(module.exports, module, module.exports, vendorRequire, silent);
       cache.set(key, module.exports);
     }
@@ -90,7 +90,7 @@ function createModules(native, registryName, timers) {
     return module.exports;
   }
 
-  // Backbone cần underscore; lodash có đủ các hàm nó gọi tới.
+  // Backbone needs underscore; lodash has all the functions it calls.
   const vendorRequire = (name) => userRequire(name === 'underscore' ? 'lodash' : name);
 
   const provide = (name, make) => {
@@ -112,8 +112,8 @@ function createModules(native, registryName, timers) {
     if (out !== undefined) return out;
     throw Object.assign(new Error(problem), { name: 'InvalidCharacterError' });
   };
-  provide('atob', () => base64(native.atob, 'chuỗi đưa vào atob không phải base64'));
-  provide('btoa', () => base64(native.btoa, 'btoa chỉ nhận ký tự từ 0 đến 255; chữ có dấu thì đổi sang UTF-8 trước'));
+  provide('atob', () => base64(native.atob, 'the string given to atob is not base64'));
+  provide('btoa', () => base64(native.btoa, 'btoa only takes characters from 0 to 255; encode other text as UTF-8 first'));
   provide('json', () => ({ parse: require('#json').parseJson, stringify: JSON.stringify }));
   provide('timers', () => ({ ...timers }));
 

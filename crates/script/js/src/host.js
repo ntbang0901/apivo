@@ -1,5 +1,5 @@
-// Lời gọi ra ngoài (mạng, cookie, vault). Rust trả lời sau, theo số thứ tự.
-// `resume(run)` bọc phần chạy tiếp khi có câu trả lời, cho nơi cần nhớ đoạn code đang làm dở việc gì.
+// Calls to the outside (network, cookies, vault). Rust answers later, by sequence number.
+// `resume(run)` wraps what runs when the answer arrives, for places that have to remember what the code was doing.
 function createHost(native, resume = (run) => run) {
   const waiting = new Map();
 
@@ -21,7 +21,7 @@ function createHost(native, resume = (run) => run) {
   return { call, settle };
 }
 
-// Lỗi mạng của Postman liệt kê được cả name lẫn message, nên `JSON.stringify(error)` không ra `{}`.
+// A network error lists both name and message, so `JSON.stringify(error)` does not give `{}`.
 function toError({ message, code, fields }) {
   if (!code) return new Error(message);
   const Kind = fields?.name === 'RangeError' ? RangeError : Error;
@@ -33,7 +33,7 @@ function toError({ message, code, fields }) {
   return error;
 }
 
-// Hàm của Postman nhận callback(lỗi, kết quả), hoặc trả về Promise khi không có callback.
+// These functions take callback(error, result), or return a Promise without a callback.
 function withCallback(promise, callback) {
   if (typeof callback !== 'function') return promise;
   promise.then(

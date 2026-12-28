@@ -11,9 +11,9 @@ function createVisualizer(state) {
       must(typeof template === 'string', 'Template', 'of type string', template);
       must(optional(data), 'Data', 'an object', data);
       must(optional(options), 'Options', 'an object', options);
-      // Chụp lại ngay: script sửa object sau đó thì phần hiển thị không đổi theo.
+      // Captured at once: later edits to the object by the script do not change what is shown.
       const copy = JSON.parse(JSON.stringify({ template, data, options }));
-      if (isDeeperThan(MAX_DEPTH, copy)) throw new Error(`Dữ liệu của pm.visualizer lồng quá ${MAX_DEPTH} cấp`);
+      if (isDeeperThan(MAX_DEPTH, copy)) throw new Error(`pm.visualizer data is nested more than ${MAX_DEPTH} levels`);
       state.visualizer = copy;
     },
     clear() {

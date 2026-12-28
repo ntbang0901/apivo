@@ -1,17 +1,17 @@
-//! Những biến mà một script đã đổi. Biến không nằm ở đây thì giữ nguyên bản gốc.
+//! The variables a script changed. Variables not listed here keep their original value.
 
 use std::collections::{HashMap, HashSet};
 
 use s1post_core::{Scope, Scopes, Variable};
 use serde::{Deserialize, Serialize};
 
-/// Kiểu của biến cục bộ mang giá trị undefined, thứ mà JSON không chứa được.
+/// The type of a local variable holding undefined, which JSON cannot express.
 const UNDEFINED: &str = "undefined";
 
-/// Tên biến và các biến đang bật còn lại dưới tên đó. Danh sách rỗng nghĩa là biến đã bị xóa.
+/// A variable name and the enabled variables left under that name. An empty list means it was removed.
 type Changes = Vec<(String, Vec<Variable>)>;
 
-/// `pm.iterationData` không có ở đây: Postman chỉ cho script thấy phần nó tự sửa, còn dòng dữ liệu thì giữ nguyên.
+/// `pm.iterationData` is not here: a script only sees its own edits to it, and the data row stays unchanged.
 #[derive(Default, Deserialize, Serialize)]
 #[serde(default)]
 pub(crate) struct ChangedScopes {
@@ -26,7 +26,7 @@ pub(crate) struct ChangedScopes {
 }
 
 impl ChangedScopes {
-    /// Phần khác nhau, trừ biến cục bộ vì chúng không ra khỏi request.
+    /// The differences, except local variables, which do not leave the request.
     pub(crate) fn between(before: &Scopes, after: &Scopes) -> Self {
         Self {
             local: vec![],
@@ -70,13 +70,13 @@ fn active(scope: &Scope) -> HashMap<&str, Vec<&Variable>> {
     out
 }
 
-/// Biến còn lại thì giữ chỗ và các khóa lạ của nó trong file. Biến bị tắt thì script không đụng tới được.
+/// The remaining variables keep their place and unknown keys in the file. Disabled variables are out of the script's reach.
 fn apply(scope: &mut Scope, changes: Changes) {
     if changes.is_empty() {
         return;
     }
-    // File xuất từ Postman ghi kiểu "any" cho mọi biến; biến mới cũng ghi thế cho đều. Script không đổi được kiểu đã
-    // lưu, trừ biến cục bộ là undefined.
+    // Exported files write the type "any" for every variable; new variables do the same for consistency. A script cannot
+    // change a stored type, except for local variables that are undefined.
     let has_any = |variable: &Variable| variable.kind.as_deref() == Some("any");
     let usual = scope.values.iter().any(has_any).then(|| "any".to_owned());
     let order: Vec<String> = changes.iter().map(|(key, _)| key.clone()).collect();

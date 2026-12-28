@@ -1,10 +1,10 @@
-//! Cấp phát bộ nhớ cho QuickJS, có giới hạn riêng cho từng môi trường.
+//! Memory allocation for QuickJS, with a separate limit per environment.
 //!
-//! QuickJS cũng có giới hạn riêng, nhưng hết bộ nhớ tới mức không tạo nổi object lỗi thì nó ném ra `null`,
-//! không phân biệt được với `throw null` của người dùng. Tự giữ giới hạn thì biết được chuyện đó đã xảy ra.
+//! QuickJS has its own limit, but when memory is so exhausted that it cannot create the error object it throws `null`,
+//! indistinguishable from a user's `throw null`. Keeping the limit ourselves tells us that this happened.
 //!
-//! Mỗi vùng nhớ có một phần đầu ghi cỡ của cả vùng, vì QuickJS trả vùng nhớ mà không nói cỡ.
-#![allow(unsafe_code)] // `Allocator` là trait unsafe. Mã unsafe của crate về bộ nhớ chỉ nằm ở đây.
+//! Each block has a header recording the size of the whole block, because QuickJS frees blocks without saying the size.
+#![allow(unsafe_code)] // `Allocator` is an unsafe trait. All unsafe memory code of the crate is here.
 
 use std::{
     alloc::{self, Layout},
@@ -15,50 +15,50 @@ use std::{
 
 use rquickjs::allocator::Allocator;
 
-/// Vùng lớn hơn mức này bị từ chối thì QuickJS vẫn còn chỗ để báo lỗi như thường.
+/// When a block larger than this is refused, QuickJS still has room to report the error normally.
 const SMALL: usize = 64 * 1024;
 
-/// Phần được vượt thêm khi đã chạm giới hạn, chỉ cho vùng nhỏ. Nhiều chỗ trong QuickJS đọc con trỏ null hoặc
-/// gọi abort khi một lần cấp phát nhỏ bị từ chối, nên script được dừng bằng hàm ngắt thay vì bằng con trỏ null.
+/// How far the limit may be exceeded once reached, for small blocks only. Many places in QuickJS dereference a null pointer
+/// or abort when a small allocation is refused, so scripts are stopped by the interrupt handler instead of a null pointer.
 const RESERVE: usize = 128 * 1024 * 1024;
 
-/// Bộ nhớ cho thêm khi gom kết quả, để script đã dùng hết phần của nó vẫn báo được lỗi.
+/// Extra memory for gathering results, so a script that used up its share can still report the error.
 const FINISH_MEMORY: usize = 64 * 1024 * 1024;
 
-/// Đọc một response JSON thành object thì tốn chừng này lần số byte của nó.
+/// Reading a JSON response into an object takes about this many times its bytes.
 const ROOM_PER_BODY_BYTE: usize = 24;
 
-/// Dưới mức này thì rác của các script trước chưa đáng để dọn sớm.
+/// Below this, the garbage of earlier scripts is not worth collecting early.
 const MIN_GARBAGE: usize = 32 * 1024 * 1024;
 
-/// Từ cỡ này trở lên thì xin thẳng hệ điều hành và trả lại ngay khi xong. `malloc` của macOS giữ các vùng lớn
-/// đã trả và ít khi dùng lại được, nên chạy liên tiếp script đọc response vài MB thì tiến trình phình dần tới
-/// hàng trăm MB, có khi vài GB.
+/// From this size on, ask the operating system directly and give it back as soon as done. macOS `malloc` keeps large freed
+/// blocks and rarely reuses them, so running scripts that read responses of a few MB one after another swells the process
+/// to hundreds of MB, sometimes a few GB.
 const LARGE: usize = 256 * 1024;
 
-/// Hệ điều hành cấp bộ nhớ theo trang; 16 KB là trang của Apple silicon và chia hết cho trang 4 KB của máy khác.
+/// The operating system hands out memory by pages; 16 KB is the Apple silicon page and divisible by the 4 KB page elsewhere.
 const PAGE: usize = 16 * 1024;
 
-/// Dài bằng mức căn chỉnh, để phần giao cho QuickJS vẫn thẳng hàng.
+/// As long as the alignment, so what is given to QuickJS stays aligned.
 const HEADER: usize = 16;
 
 pub(crate) struct Budget {
     used: Cell<usize>,
-    /// Giới hạn trong cấu hình.
+    /// The configured limit.
     base: usize,
     limit: Cell<usize>,
-    /// Phần còn dùng sau lần dọn rác gần nhất.
+    /// Still in use after the last garbage collection.
     kept: Cell<usize>,
     state: Cell<State>,
 }
 
-/// Phần của riêng script đang chạy.
+/// The share of the running script.
 #[derive(Clone, Copy, Default)]
 pub(crate) struct State {
     is_exhausted: bool,
-    /// Có một vùng lớn bị từ chối.
+    /// A large block was refused.
     is_refused: bool,
-    /// Phần đã dùng lúc script bắt đầu.
+    /// Used when the script started.
     before: usize,
     must_stop: bool,
     is_finishing: bool,
@@ -75,7 +75,7 @@ impl Budget {
         }
     }
 
-    /// Bắt đầu một script. Trả về trạng thái của script nằm dưới để đưa lại cho [`Self::leave`].
+    /// Starts a script. Returns the state of the script underneath, to give back to [`Self::leave`].
     pub(crate) fn enter(&self) -> State {
         self.state.replace(State {
             before: self.used.get(),
@@ -87,17 +87,17 @@ impl Budget {
         self.state.set(below);
     }
 
-    /// Đã dùng quá giới hạn.
+    /// Over the limit.
     pub(crate) fn is_exhausted(&self) -> bool {
         self.state.get().is_exhausted
     }
 
-    /// Script phải bị ngắt ngay.
+    /// The script has to be interrupted now.
     pub(crate) fn must_stop(&self) -> bool {
         self.state.get().must_stop
     }
 
-    /// Script đã dừng, chỉ còn gom kết quả.
+    /// The script has stopped and only gathers results.
     pub(crate) fn finish(&self) {
         self.state.set(State {
             must_stop: false,
@@ -106,25 +106,25 @@ impl Budget {
         });
     }
 
-    /// Response càng lớn thì script cần càng nhiều chỗ để đọc nó. Không giảm lại, vì script có thể đã cất phần đọc
-    /// được vào biến toàn cục cho script sau.
+    /// The larger the response, the more room the script needs to read it. Not reduced again, because the script may have
+    /// stored what it read in a global for later scripts.
     pub(crate) fn make_room(&self, body_bytes: usize) {
         let room = body_bytes.saturating_mul(ROOM_PER_BODY_BYTE);
         let limit = self.base.saturating_add(room);
         self.limit.set(self.limit.get().max(limit));
     }
 
-    /// Câu lỗi khi hết bộ nhớ.
+    /// The error message when out of memory.
     pub(crate) fn problem(&self) -> String {
         let limit = self.limit.get();
         let is_shared = self.state.get().before > limit / 4;
         let whose = if is_shared {
-            ", tính cả biến toàn cục các script trước để lại"
+            ", globals left by earlier scripts included"
         } else {
             ""
         };
         format!(
-            "script dùng quá giới hạn bộ nhớ ({} MB){whose}",
+            "the script went over the memory limit ({} MB){whose}",
             limit / (1024 * 1024)
         )
     }
@@ -133,12 +133,12 @@ impl Budget {
         self.state.get().is_refused
     }
 
-    /// Phần còn trống ít tới mức script sau dễ hỏng dù nó không dùng gì đáng kể.
+    /// So little is free that the next script would likely fail although it uses nothing much.
     pub(crate) fn is_crowded(&self) -> bool {
         self.used.get() > self.limit.get() / 2
     }
 
-    /// Phần lớn bộ nhớ đang dùng có thể là rác của các script đã xong.
+    /// Much of the memory in use may be garbage of finished scripts.
     pub(crate) fn is_worth_cleaning(&self) -> bool {
         self.used.get() > MIN_GARBAGE.max(self.kept.get().saturating_mul(2))
     }
@@ -188,7 +188,7 @@ impl LimitedAllocator {
         let Some((total, layout)) = plan(size) else {
             return ptr::null_mut();
         };
-        // SAFETY: `layout` luôn có ít nhất phần đầu, nên cỡ khác 0 và chỗ ghi nằm trong vùng vừa cấp.
+        // SAFETY: `layout` always has at least the header, so the size is not 0 and the write is inside the new block.
         unsafe {
             let start = if total >= LARGE {
                 system::take(total)
@@ -203,7 +203,7 @@ impl LimitedAllocator {
     }
 }
 
-/// Cỡ của cả vùng để chứa được `size` byte, kể cả phần đầu.
+/// The size of a whole block that fits `size` bytes, header included.
 fn plan(size: usize) -> Option<(usize, Layout)> {
     let total = size.checked_add(HEADER)?;
     let step = if total >= LARGE { PAGE } else { HEADER };
@@ -211,34 +211,34 @@ fn plan(size: usize) -> Option<(usize, Layout)> {
     Some((total, Layout::from_size_align(total, HEADER).ok()?))
 }
 
-/// Ghi cỡ vào phần đầu và trả về phần giao cho QuickJS.
+/// Writes the size into the header and returns the part handed to QuickJS.
 ///
 /// # Safety
-/// `start` là null hoặc đầu một vùng dài `total` byte, `total` không nhỏ hơn `HEADER`.
+/// `start` is null or the start of a block of `total` bytes, and `total` is not smaller than `HEADER`.
 unsafe fn label(start: *mut u8, total: usize) -> *mut u8 {
     if start.is_null() {
         return start;
     }
-    // SAFETY: xem điều kiện của hàm.
+    // SAFETY: see the function's conditions.
     unsafe {
         start.cast::<usize>().write(total);
         start.add(HEADER)
     }
 }
 
-/// Đầu vùng và cỡ của cả vùng.
+/// The start of the block and the size of the whole block.
 ///
 /// # Safety
-/// `at` là giá trị khác null mà `label` đã trả về và chưa bị giải phóng.
+/// `at` is a non-null value returned by `label` and not yet freed.
 unsafe fn region(at: *mut u8) -> (*mut u8, usize) {
-    // SAFETY: xem điều kiện của hàm.
+    // SAFETY: see the function's conditions.
     unsafe {
         let start = at.sub(HEADER);
         (start, start.cast::<usize>().read())
     }
 }
 
-// SAFETY: mọi vùng nhớ đều đi qua `label`, có cỡ ít nhất bằng cỡ được xin và căn chỉnh 16 byte.
+// SAFETY: every block goes through `label`, is at least the requested size and 16 byte aligned.
 unsafe impl Allocator for LimitedAllocator {
     fn alloc(&mut self, size: usize) -> *mut u8 {
         self.obtain(size, false)
@@ -249,7 +249,7 @@ unsafe impl Allocator for LimitedAllocator {
     }
 
     unsafe fn dealloc(&mut self, at: *mut u8) {
-        // SAFETY: QuickJS chỉ trả vùng nhớ đã nhận từ đây. `layout` giống hệt lúc xin.
+        // SAFETY: QuickJS only frees blocks it received from here. `layout` is the same as at allocation.
         unsafe {
             let (start, total) = region(at);
             if total >= LARGE {
@@ -262,7 +262,7 @@ unsafe impl Allocator for LimitedAllocator {
     }
 
     unsafe fn realloc(&mut self, at: *mut u8, size: usize) -> *mut u8 {
-        // SAFETY: như `dealloc`. Cấp lại không được thì vùng cũ còn nguyên, nên số đếm cũng giữ nguyên.
+        // SAFETY: as `dealloc`. When reallocation fails the old block stays, so the count stays too.
         unsafe {
             let (start, before) = region(at);
             let Some((total, _)) = plan(size) else {
@@ -292,7 +292,7 @@ unsafe impl Allocator for LimitedAllocator {
     }
 
     unsafe fn usable_size(at: *mut u8) -> usize {
-        // SAFETY: như `dealloc`.
+        // SAFETY: as `dealloc`.
         unsafe { region(at).1 - HEADER }
     }
 }
@@ -301,9 +301,9 @@ unsafe impl Allocator for LimitedAllocator {
 mod system {
     use std::ptr;
 
-    /// Bộ nhớ mới, toàn số 0; null nếu không còn.
+    /// New memory, all zeros; null when none is left.
     pub(super) fn take(size: usize) -> *mut u8 {
-        // SAFETY: vùng mới do hệ điều hành chọn chỗ, không đè lên vùng nào.
+        // SAFETY: the new block is placed by the operating system and overlaps no other.
         let at = unsafe {
             libc::mmap(
                 ptr::null_mut(),
@@ -321,9 +321,9 @@ mod system {
     }
 
     /// # Safety
-    /// `at` và `size` là của một vùng `take` đã cấp, chưa trả, và không ai dùng nữa.
+    /// `at` and `size` are of a block `take` handed out, not yet returned, and no longer used by anyone.
     pub(super) unsafe fn give_back(at: *mut u8, size: usize) {
-        // SAFETY: xem điều kiện của hàm. Chỉ hỏng khi tham số sai, nên không có gì để xử lý.
+        // SAFETY: see the function's conditions. It only fails on wrong arguments, so there is nothing to handle.
         unsafe { libc::munmap(at.cast(), size) };
     }
 }
@@ -354,7 +354,7 @@ mod system {
 mod tests {
     use super::*;
 
-    /// Vừa khít hai bên ranh giới giữa vùng nhỏ và vùng lớn.
+    /// Right on both sides of the boundary between small and large blocks.
     const SIZES: [usize; 7] = [
         1,
         17,
@@ -375,7 +375,7 @@ mod tests {
         let mut at = allocator.calloc(1, 1);
         let mut filled = 1;
         for size in SIZES {
-            // SAFETY: `at` là vùng đang dùng, và chỉ đọc ghi trong `size` byte vừa xin.
+            // SAFETY: `at` is a live block, and only the `size` bytes just requested are read and written.
             unsafe {
                 at = allocator.realloc(at, size);
                 assert!(LimitedAllocator::usable_size(at) >= size);
@@ -387,7 +387,7 @@ mod tests {
             }
             filled = size;
         }
-        // SAFETY: trả đúng vùng đang dùng, một lần.
+        // SAFETY: returns a live block, once.
         unsafe { allocator.dealloc(at) };
         assert_eq!(allocator.0.used.get(), 0);
     }
@@ -403,11 +403,14 @@ mod tests {
         assert!(allocator.0.is_exhausted() && allocator.0.must_stop());
 
         let below = allocator.0.enter();
-        assert!(!allocator.0.is_exhausted(), "script sau tính lại từ đầu");
+        assert!(
+            !allocator.0.is_exhausted(),
+            "the next script starts counting anew"
+        );
         allocator.0.leave(below);
         allocator.0.finish();
         assert!(allocator.0.is_exhausted() && !allocator.0.must_stop());
-        // SAFETY: trả đúng vùng vừa nhận, một lần.
+        // SAFETY: returns the block just received, once.
         unsafe { allocator.dealloc(at) };
         assert_eq!(allocator.0.used.get(), 0);
     }

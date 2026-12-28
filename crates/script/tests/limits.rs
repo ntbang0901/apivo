@@ -1,4 +1,4 @@
-//! Script không bao giờ được làm treo hay làm sập chương trình.
+//! A script must never hang or crash the program.
 
 mod support;
 
@@ -33,7 +33,10 @@ fn unlimited(source: &str) -> Script {
 }
 
 fn assert_timed_out(outcome: &Outcome) {
-    let error = outcome.error.as_ref().expect("phải có lỗi hết giờ");
+    let error = outcome
+        .error
+        .as_ref()
+        .expect("there must be a timeout error");
     assert_eq!(error.name, "TimeoutError", "{error}");
     assert!(error.message.contains("Đăng nhập"), "{error}");
     assert!(
@@ -64,7 +67,7 @@ async fn infinite_loop_stops_at_the_timeout() {
 async fn large_result_survives_the_timeout() {
     let source = "for (let i = 0; i < 2000; i += 1) pm.globals.set('k' + i, { i }); for (;;);";
     let mut script = script(source);
-    // Đủ lâu để máy đang bận vẫn đặt kịp 2000 biến.
+    // Long enough for a busy machine to still set 2000 variables in time.
     script.timeout = Some(Duration::from_secs(2));
     let (outcome, _) = run_with(script, FakeHost::default()).await;
     assert_timed_out(&outcome);
@@ -76,7 +79,7 @@ async fn infinite_loops_outside_the_main_body_stop_too() {
     for source in [
         "setTimeout(() => { for (;;); }, 1);",
         "Promise.resolve().then(() => { for (;;); });",
-        // Không trả về Promise, vì chuỗi Promise chờ nhau sẽ làm hết bộ nhớ trước khi hết giờ.
+        // Does not return a Promise, because a chain of waiting Promises would run out of memory before the time runs out.
         "const again = () => { Promise.resolve().then(again); }; again();",
         "await null; for (;;);",
         "pm.test('a', () => { for (;;); });",
@@ -163,9 +166,9 @@ async fn using_too_much_memory_is_an_error() {
         "pm.test('a', () => {}); const all = []; for (;;) all.push(new Array(1000).fill(1));",
         "pm.test('a', () => {}); globalThis.all = []; for (;;) globalThis.all.push(new Array(1000).fill(1));",
         "pm.test('a', () => {}); 'x'.repeat(500 * 1024 * 1024);",
-        // Từng miếng nhỏ, nên lúc hết thì không còn chỗ cho cả câu báo lỗi.
+        // Small pieces, so when it runs out there is no room even for the error message.
         "pm.test('a', () => {}); globalThis.list = null; for (;;) globalThis.list = { list: globalThis.list };",
-        // Bộ nhớ đã được trả lại hết khi lỗi về tới nơi báo.
+        // All memory has been released by the time the error reaches the reporter.
         "pm.test('a', () => {}); let list = null; for (;;) list = { list };",
         "pm.test('a', () => {}); setTimeout(() => { let list = null; for (;;) list = { list }; });",
         "pm.test('a', () => {}); await null; const all = []; for (;;) all.push({});",
@@ -175,7 +178,7 @@ async fn using_too_much_memory_is_an_error() {
             .run(script(source), Arc::new(FakeHost::default()))
             .await;
         assert!(
-            error_of(&outcome).contains("bộ nhớ"),
+            error_of(&outcome).contains("memory"),
             "{source}: {}",
             error_of(&outcome)
         );
@@ -190,7 +193,7 @@ async fn using_too_much_memory_is_an_error() {
     assert_eq!(error_of(&outcome), "");
 }
 
-/// Hết bộ nhớ vì vô số object nhỏ thì QuickJS không còn chỗ cho cả object lỗi, nên nó ném ra `null`.
+/// When memory runs out from countless small objects QuickJS has no room even for the error object, so it throws `null`.
 #[tokio::test]
 async fn filling_memory_with_small_objects_is_the_same_error() {
     for source in [
@@ -208,13 +211,13 @@ async fn filling_memory_with_small_objects_is_the_same_error() {
         let outcome = engine.run(script, Arc::new(FakeHost::default())).await;
         assert_eq!(
             error_of(&outcome),
-            "InternalError: script dùng quá giới hạn bộ nhớ (32 MB)",
+            "InternalError: the script went over the memory limit (32 MB)",
             "{source}"
         );
     }
 }
 
-/// Hàm có sẵn chạy trong C không ngắt giữa chừng được, nên không thể chờ luồng chạy script tự dừng.
+/// Built-ins running in C cannot be interrupted midway, so waiting for the script thread to stop is not possible.
 #[tokio::test]
 async fn slow_builtin_functions_do_not_hold_the_caller() {
     let source = "pm.test('đã xong', () => {});
@@ -232,7 +235,7 @@ async fn slow_builtin_functions_do_not_hold_the_caller() {
     assert_eq!(
         outcome.tests.len(),
         1,
-        "test đã có kết quả thì không được mất"
+        "a test that has a result must not be lost"
     );
 }
 
@@ -273,14 +276,14 @@ impl Drop for CountedBody {
     }
 }
 
-/// Body chỉ được giữ khi script còn cầm response, nếu không script hỏi đi hỏi lại sẽ ăn hết bộ nhớ máy.
+/// A body is only kept while the script holds the response, or a script asking over and over would eat all the memory.
 #[tokio::test]
 async fn bodies_of_forgotten_responses_are_released() {
     let source = format!(
         "for (let i = 0; i < 100; i += 1) {{
             const response = await pm.sendRequest('{BASE}/x');
             if (response.code !== 404) throw new Error('sai');
-            // Trỏ vòng thì chỉ bộ dọn rác mới trả được, mà nó không biết body nặng bao nhiêu.
+            // With a cycle only the garbage collector can release it, and it does not know how heavy the body is.
             response.itself = response;
         }}"
     );
@@ -298,7 +301,7 @@ async fn bodies_of_forgotten_responses_are_released() {
     let (outcome, _) = run_with(script(&source), host).await;
     assert_eq!(error_of(&outcome), "");
     let most = most.load(Ordering::Relaxed);
-    assert!(most < 30, "giữ cùng lúc {most} body, mỗi cái 4 MB");
+    assert!(most < 30, "{most} bodies held at once, 4 MB each");
 }
 
 #[tokio::test]
@@ -312,7 +315,7 @@ async fn test_that_uses_too_much_memory_says_so() {
         let TestStatus::Failed(error) = &outcome.tests[0].status else {
             panic!("{:?}", outcome.tests);
         };
-        assert!(error.message.contains("bộ nhớ"), "{source}: {error}");
+        assert!(error.message.contains("memory"), "{source}: {error}");
     }
 }
 
@@ -424,7 +427,7 @@ async fn waiting_for_a_promise_that_never_ends_is_an_error() {
     );
 }
 
-/// Host báo khi nó và mọi việc đang làm dở đã bị bỏ.
+/// The host reports when it and every unfinished piece of work have been dropped.
 struct SlowHost {
     delay: Option<Duration>,
     started: Mutex<Option<oneshot::Sender<()>>>,
@@ -469,7 +472,7 @@ impl Host for SlowHost {
     }
 
     async fn run_request(&self, _: RunCall) -> RunReply {
-        panic!("host hỏng");
+        panic!("the host failed");
     }
 
     async fn cookies(&self, _: CookieCall) -> Result<Vec<CookieView>, HostError> {
@@ -488,7 +491,7 @@ async fn work_started_before_skipping_is_waited_for_until_the_timeout() {
         (Some(Duration::from_millis(50)), ""),
         (
             None,
-            "TimeoutError: script \"Đăng nhập\" chạy quá 300ms nên bị dừng khi còn chờ request đã gọi trước skipRequest()",
+            "TimeoutError: script \"Đăng nhập\" ran for more than 300ms and was stopped while still waiting for a request called before skipRequest()",
         ),
     ] {
         let mut script = short(source);
@@ -512,7 +515,7 @@ async fn time_spent_waiting_for_the_user_is_not_counted() {
     let (outcome, ()) = tokio::join!(environment.run(short(source), host), asking);
     assert_eq!(error_of(&outcome), "");
     assert_eq!(outcome.tests.len(), 1);
-    // Trả lời xong thì thời hạn lại chạy tiếp.
+    // After the answer the time limit runs again.
     let host = Arc::new(SlowHost::new(None));
     assert_timed_out(&environment.run(short(source), host).await);
 }
@@ -534,14 +537,14 @@ async fn dropping_the_future_stops_the_script() {
             let running = engine.run(unlimited(source), Arc::new(host));
             tokio::pin!(running);
             tokio::select! {
-                _ = &mut running => panic!("script này không tự xong"),
+                _ = &mut running => panic!("this script does not finish by itself"),
                 started = has_started => started.unwrap(),
             }
         }
-        // Luồng chạy script là nơi cuối cùng còn giữ host.
+        // The script thread is the last place still holding the host.
         tokio::time::timeout(Duration::from_secs(5), is_dropped)
             .await
-            .expect("script vẫn chạy sau khi future bị bỏ")
+            .expect("the script is still running after the future was dropped")
             .unwrap();
     }
 }

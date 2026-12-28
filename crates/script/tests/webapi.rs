@@ -1,4 +1,4 @@
-//! Hai crate script và webapi được viết riêng nhưng luôn chạy cùng nhau trong ứng dụng.
+//! The script and webapi crates are written separately but always run together in the application.
 
 mod support;
 
@@ -38,7 +38,7 @@ async fn every_documented_module_loads() {
     assert_eq!(host.printed(), "0");
 }
 
-/// Thời hạn của `AbortSignal` không giữ script lại khi mọi việc khác đã xong, giống Postman.
+/// The `AbortSignal` deadline does not keep the script running once everything else is done.
 #[tokio::test]
 async fn unused_abort_timeout_does_not_hold_the_script() {
     let source = "const signal = AbortSignal.timeout(15000); await pm.sendRequest('http://127.0.0.1:4242/x');
@@ -63,7 +63,7 @@ async fn abort_timeout_still_fires_while_the_script_waits_for_it() {
     assert_eq!(host.printed(), "TimeoutError");
 }
 
-/// Đếm sai số timer nền thì script bị coi là đã xong khi vẫn còn timer thường.
+/// Miscounting background timers would make a script count as done while ordinary timers remain.
 #[tokio::test]
 async fn timers_left_after_an_abort_timeout_still_run() {
     let source = "AbortSignal.timeout(5); AbortSignal.timeout(15000);
@@ -84,7 +84,7 @@ async fn standard_url_objects_can_be_sent() {
     assert_eq!(sent[0]["url"]["raw"], "http://127.0.0.1:4242/x?a=1");
 }
 
-/// Script không có đường nào ra ngoài ngoài các hàm của Host.
+/// A script has no way out other than the Host functions.
 #[tokio::test]
 async fn system_modules_are_out_of_reach() {
     let source = "const found = [];

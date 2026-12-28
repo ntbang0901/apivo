@@ -1,4 +1,4 @@
-//! Vòng lặp sự kiện: chạy hết job của Promise, rồi chờ timer gần nhất hoặc trả lời từ bên ngoài.
+//! The event loop: runs all Promise jobs, then waits for the nearest timer or an answer from outside.
 
 use std::{cell::RefCell, time::Instant};
 
@@ -17,7 +17,7 @@ pub(crate) struct EventLoop<'a, 'js> {
     stage: Stage<'a, 'js>,
     hooks: &'a Object<'js>,
     session: &'a Session,
-    /// Stack trace ở chỗ script đang chạy khi bị ngắt.
+    /// The stack trace where the script was running when interrupted.
     pub stopped_at: RefCell<String>,
 }
 
@@ -31,13 +31,13 @@ impl<'a, 'js> EventLoop<'a, 'js> {
         }
     }
 
-    /// Chạy tới khi không còn gì để chờ. Trả về lý do khi script bị dừng giữa chừng. Hết bộ nhớ thì cũng dừng, và
-    /// `Budget` đã ghi lại chuyện đó.
+    /// Runs until there is nothing left to wait for. Returns the reason when the script is stopped midway. Running out
+    /// of memory stops it too, and `Budget` has recorded that.
     pub(crate) fn run(&self, script: &Script) -> Option<Stop> {
         self.start(script);
         let shared = self.stage.shared;
         let idle_limit = shared.idle_limit;
-        // Lúc bắt đầu chỉ còn timer tự lặp. Có thời hạn do người dùng đặt thì không cần tới nó.
+        // At the start only repeating timers are left. With a time limit set by the user this is not needed.
         let mut idle_since = None;
         loop {
             self.drain_jobs();
@@ -60,7 +60,7 @@ impl<'a, 'js> EventLoop<'a, 'js> {
             } else {
                 idle_since = None;
             }
-            // Mượn `timers` xong phải trả ngay, vì hàm của người dùng có thể đặt timer mới.
+            // Release the borrow of `timers` right away, because the user's function may set a new timer.
             let due = self.session.timers.borrow_mut().pop_due();
             if let Some(id) = due {
                 self.call("fire", (id,));
@@ -116,8 +116,8 @@ impl<'a, 'js> EventLoop<'a, 'js> {
         }
     }
 
-    /// Dấu `}` thừa đóng luôn hàm bọc, nên QuickJS lại báo sai ở mã bọc phía sau. Bỏ dấu `}` của mã bọc mà
-    /// biên dịch được thì đúng là script thừa một dấu.
+    /// A stray `}` closes the wrapper function, so QuickJS reports the error in the wrapper code after it. When it
+    /// compiles with the wrapper's `}` removed, the script really has one brace too many.
     fn has_extra_brace(&self, script: &Script) -> bool {
         let is_function = self.compile(script, wire::WRAP_END_SHORT).is_ok();
         self.stage.ctx.catch();
@@ -125,7 +125,7 @@ impl<'a, 'js> EventLoop<'a, 'js> {
     }
 
     fn drain_jobs(&self) {
-        // Hàm ngắt chỉ được hỏi tới sau nhiều bước, nên job ngắn vẫn chạy trọn dù script đã bị dừng.
+        // The interrupt handler is only asked after many steps, so short jobs run to the end even when stopped.
         if self.is_stopped() {
             return;
         }
@@ -151,9 +151,9 @@ impl<'a, 'js> EventLoop<'a, 'js> {
                     .shared
                     .clean(self.stage.ctx, || self.drain_jobs());
             }
-            // Script này đang chờ `runRequest`, và đây là script của request đó.
+            // This script is waiting for `runRequest`, and this is that request's script.
             Message::Start(job) => self.stage.run(*job),
-            // Chỉ để đánh thức; đầu vòng lặp sẽ thấy lý do dừng.
+            // Only to wake up; the top of the loop sees the stop reason.
             Message::Wake => {}
         }
     }
@@ -166,8 +166,8 @@ impl<'a, 'js> EventLoop<'a, 'js> {
         if result.is_ok() {
             return;
         }
-        // Lỗi của script đã được JavaScript bắt lại. Tới đây chỉ còn trường hợp bị ngắt, hoặc hết bộ nhớ ngay
-        // trong lúc báo lỗi; `finish` có thêm bộ nhớ nên báo lại được.
+        // JavaScript has already caught the script's errors. What is left is an interrupt, or running out of memory while
+        // reporting the error; `finish` has extra memory so it can report again.
         let error = self.stage.ctx.catch();
         if self.is_stopped() {
             self.note_place(&error);
@@ -176,7 +176,7 @@ impl<'a, 'js> EventLoop<'a, 'js> {
                 .hooks
                 .get("remember")
                 .and_then(|remember: Function| remember.call::<_, ()>((error,)));
-            // Chỉ hỏng khi hết sạch bộ nhớ, mà chuyện đó thì `Budget` đã ghi lại.
+            // Only fails when memory is completely gone, which `Budget` has recorded.
             if kept.is_err() {
                 self.stage.ctx.catch();
             }

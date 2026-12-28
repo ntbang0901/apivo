@@ -1,4 +1,4 @@
-//! Code của mock chạy mãi trong một script: nhận từng request từ host và trả lời qua host.
+//! Mock code runs forever in one script: it takes each request from the host and answers through the host.
 
 use std::{
     collections::HashMap,
@@ -53,19 +53,19 @@ impl Host for MockHost {
     }
 
     async fn send_request(&self, _request: Value) -> Result<SendReply, HostError> {
-        unreachable!("mock không gửi request")
+        unreachable!("a mock does not send requests")
     }
 
     async fn run_request(&self, _call: RunCall) -> RunReply {
-        unreachable!("mock không chạy request")
+        unreachable!("a mock does not run requests")
     }
 
     async fn cookies(&self, _call: CookieCall) -> Result<Vec<CookieView>, HostError> {
-        unreachable!("mock không đọc cookie")
+        unreachable!("a mock does not read cookies")
     }
 
     async fn vault(&self, _call: VaultCall) -> Result<Option<String>, HostError> {
-        unreachable!("mock không đọc vault")
+        unreachable!("a mock does not read the vault")
     }
 
     async fn mock_wait(&self) -> Result<(Value, Option<Bytes>), HostError> {
@@ -84,7 +84,7 @@ impl Host for MockHost {
             "respond" => {
                 let id = operation["id"].as_u64().unwrap();
                 let mut all = self.waiting.lock().unwrap();
-                let waiting = all.get_mut(&id).ok_or_else(|| refuse("lạ"))?;
+                let waiting = all.get_mut(&id).ok_or_else(|| refuse("unknown"))?;
                 if let Some(head) = operation.get("head") {
                     waiting.head =
                         Some((head["status"].as_u64().unwrap(), head["headers"].clone()));
@@ -110,7 +110,7 @@ impl Host for MockHost {
                 let code = self
                     .files
                     .get(name)
-                    .ok_or_else(|| refuse("không có file này"))?;
+                    .ok_or_else(|| refuse("there is no such file"))?;
                 if name.ends_with(".json") {
                     json!({ "path": name, "value": serde_json::from_str::<Value>(code).unwrap() })
                 } else {
@@ -134,7 +134,7 @@ impl Host for MockHost {
                         state.insert(key, json!(next));
                         json!({ "value": next })
                     }
-                    _ => return Err(refuse("lệnh lạ")),
+                    _ => return Err(refuse("unknown command")),
                 }
             }
             "match" => json!({ "matched": operation["request"]["method"] == json!("GET") }),
@@ -206,7 +206,7 @@ impl Served {
         self.send.send((call, body)).await.unwrap();
         tokio::time::timeout(Duration::from_secs(10), answer)
             .await
-            .unwrap_or_else(|_| panic!("không thấy trả lời: {:?}", self.host.lines.lock().unwrap()))
+            .unwrap_or_else(|_| panic!("no answer seen: {:?}", self.host.lines.lock().unwrap()))
             .unwrap()
     }
 
@@ -325,7 +325,7 @@ async fn files_beside_the_mock_are_required_and_errors_point_at_their_line() {
         "{body}"
     );
     assert_eq!(failed.error["at"], "lib/rest.js:3:3");
-    // Lỗi của một request không làm hỏng request sau.
+    // An error in one request does not break the next ones.
     assert_eq!(served.call("GET", "/", "").await.status, 200);
     served.run.abort();
 }
@@ -351,16 +351,16 @@ async fn the_sandbox_refuses_files_network_and_secrets() {
     let lines: Vec<&str> = text(&answer).split('\n').collect();
     assert_eq!(lines.len(), 9, "{lines:?}");
     assert!(
-        lines[..4].iter().all(|line| line.contains("hộp cát")),
+        lines[..4].iter().all(|line| line.contains("sandbox")),
         "{lines:?}"
     );
     assert!(
         lines[4..7]
             .iter()
-            .all(|line| line.contains("không có trong mock")),
+            .all(|line| line.contains("is not in the mock")),
         "{lines:?}"
     );
-    assert!(lines[7].contains("chỉ đọc"), "{lines:?}");
+    assert!(lines[7].contains("read-only"), "{lines:?}");
     assert!(lines[8].contains("res.json()"), "{lines:?}");
     assert_eq!(served.lines(), ["true undefined"]);
     served.run.abort();
@@ -369,7 +369,7 @@ async fn the_sandbox_refuses_files_network_and_secrets() {
 #[tokio::test]
 async fn code_that_never_serves_or_does_not_compile_reports_why() {
     for (code, expected) in [
-        ("const x = 1;", "chưa tạo server"),
+        ("const x = 1;", "did not create a server"),
         ("module.exports = (req, res) => {", "SyntaxError"),
         ("null.x", "TypeError"),
     ] {

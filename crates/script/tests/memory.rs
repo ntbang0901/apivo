@@ -1,4 +1,4 @@
-//! Chạy nhiều script liên tiếp thì tiến trình không được phình dần. Nằm riêng một file vì nó đo cả tiến trình.
+//! Running many scripts in a row must not swell the process. In its own file because it measures the whole process.
 #![cfg(unix)]
 
 mod support;
@@ -7,7 +7,7 @@ use std::process::Command;
 
 use support::{error_of, run};
 
-/// Bộ nhớ tiến trình này đang chiếm, tính bằng MB.
+/// Memory this process occupies, in MB.
 fn resident() -> usize {
     let id = std::process::id().to_string();
     let output = Command::new("ps")
@@ -34,5 +34,5 @@ async fn memory_of_finished_scripts_is_given_back() {
         run(heavy).await;
     }
     let growth = resident().saturating_sub(before);
-    assert!(growth < 40, "phình thêm {growth} MB sau 20 lần chạy");
+    assert!(growth < 40, "grew by another {growth} MB after 20 runs");
 }

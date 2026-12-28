@@ -1,9 +1,9 @@
-// Bản gốc của những gì có sẵn. Mọi script của một lần chạy dùng chung một môi trường, nên script trước có thể đã đổi
-// chúng, và script sau phải thấy bản đã đổi, giống Postman. Phần khung thì cần bản gốc.
+// The originals of the built-ins. All scripts of a run share one environment, so an earlier script may have changed
+// them, and later scripts must see the changed ones. The framework needs the originals.
 const { defineProperty, getOwnPropertyDescriptor } = Object;
 const { ownKeys } = Reflect;
 
-// Chỉ dùng vòng lặp theo số thứ tự: `for...of` và `map` chạy qua chính những hàm có thể đã bị đổi.
+// Only index loops: `for...of` and `map` run through the very functions that may have been changed.
 function functionsOf(targets) {
   const out = [];
   for (const target of targets) {
@@ -51,7 +51,7 @@ const functions = functionsOf([
   prototypeOf(prototypeOf([][Symbol.iterator]())),
 ]);
 
-// Chạy `run` với các hàm gốc, rồi trả lại những gì script đã đổi.
+// Runs `run` with the original functions, then puts back what the scripts changed.
 function withOriginals(run) {
   const changed = [];
   for (let at = 0; at < functions.length; at += 1) {
@@ -71,7 +71,7 @@ function withOriginals(run) {
   }
 }
 
-// Script đã khóa đối tượng thì đành dùng bản đang có.
+// The script froze the object, so the current one has to do.
 function put(target, key, descriptor) {
   try {
     defineProperty(target, key, descriptor);
@@ -81,7 +81,7 @@ function put(target, key, descriptor) {
   }
 }
 
-// Postman đặt lại các biến toàn cục có sẵn ở đầu mỗi script; chỉ biến do script tự tạo mới sống sang script sau.
+// The built-in globals are reset at the start of every script; only variables the scripts created live on.
 function keepGlobals(except) {
   const originals = [];
   const known = ownKeys(globalThis);
@@ -97,7 +97,7 @@ function keepGlobals(except) {
         if (now?.value !== descriptor.value || now.get !== descriptor.get) put(globalThis, key, descriptor);
       }
     },
-    // Tên các biến do script tạo ra.
+    // The names of variables created by scripts.
     added: () => ownKeys(globalThis).filter((key) => typeof key === 'string' && !known.includes(key)),
   };
 }

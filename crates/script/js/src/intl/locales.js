@@ -1,6 +1,5 @@
-// Cách viết số và ngày của từng ngôn ngữ, theo dữ liệu CLDR mà Postman dùng. Mẫu ngày viết bằng ký hiệu của CLDR:
-// MM là hai chữ số, chữ nằm trong dấu nháy đơn là chữ in nguyên. Ngôn ngữ không có `names` thì chỉ viết được
-// ngày bằng số.
+// How each locale writes numbers and dates, from CLDR data. Date patterns use CLDR symbols: MM is two digits and text
+// in single quotes is printed as is. A locale without `names` can only write dates with numbers.
 const NBSP = '\u00a0';
 
 const list = (text) => text.split(' ');
@@ -18,7 +17,7 @@ const BRITISH = { ...ENGLISH, month: { ...ENGLISH.month, short: SHORT_MONTHS.wit
 const numbered = (prefix) => MONTHS.map((_, at) => `${prefix}${at + 1}`);
 const VIETNAMESE = {
   month: { long: numbered('tháng '), short: numbered('thg '), narrow: numbered('') },
-  // Tháng đứng một mình, không kèm ngày hay năm.
+  // A month standing alone, without day or year.
   aloneMonth: { long: numbered('Tháng '), short: numbered('Tháng '), narrow: numbered('') },
   weekday: {
     long: ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'],
@@ -73,7 +72,7 @@ const LOCALES = {
     },
     joins: { usual: ', ', long: ' at ', weekday: ', ', weekdayHour: ' ' },
     group: ',',
-    // Sau ba chữ số cuối thì cứ hai chữ số một nhóm.
+    // After the last three digits, groups are of two.
     grouping: /\B(?=(\d{2})*\d{3}$)/g,
     symbols: SYMBOLS,
   },
@@ -127,7 +126,7 @@ const LOCALES = {
     joins: { usual: ', ' },
     group: '.',
     decimal: ',',
-    // Số có đúng bốn chữ số thì không tách nhóm.
+    // A number with exactly four digits is not grouped.
     minGroup: 2,
     isSymbolLast: true,
     symbols: { AUD: 'A$', CAD: 'CA$', CNY: 'CN¥', EUR: '€', GBP: '£', ILS: '₪', NZD: 'NZ$', PHP: '₱', THB: '฿', XAF: 'FCFA', XOF: 'F\u202fCFA' },
@@ -157,7 +156,7 @@ const LOCALES = {
 const DEFAULT = 'en-US';
 const REGIONS = Object.fromEntries(Object.keys(LOCALES).toReversed().map((name) => [name.slice(0, 2), name]));
 
-// `gap` nhận phần chưa hỗ trợ: nơi gọi quyết định báo lỗi hay chỉ nhắc.
+// `gap` receives what is unsupported: the caller decides whether to throw or only warn.
 function findLocale(locales, gap) {
   const [asked = DEFAULT] = [locales].flat();
   if (typeof asked !== 'string' && typeof asked !== 'object') throw new TypeError('Incorrect locale information provided');
@@ -167,7 +166,7 @@ function findLocale(locales, gap) {
   const name = language.toLowerCase() + region.toUpperCase();
   const known = REGIONS[name] ?? name;
   if (rest === undefined && Object.hasOwn(LOCALES, known)) return { name, data: LOCALES[known] };
-  gap(`Ngôn ngữ "${asked}"`);
+  gap(`the locale "${asked}"`);
   return { name: DEFAULT, data: LOCALES[DEFAULT] };
 }
 

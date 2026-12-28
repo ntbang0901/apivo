@@ -1343,7 +1343,7 @@
    "next": null,
    "visualizer": null
   },
-  "why": "Postman in {}; ghi rõ Promise giúp người dùng nhận ra mình quên await",
+  "why": "The reference prints {}; naming the Promise helps people notice a missing await",
   "postman": {
    "console": [
     [

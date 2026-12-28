@@ -1,6 +1,6 @@
-// Cách Postman gọi tên từng loại nội dung, lấy từ kết quả chạy thật. Script đặt tên file tải về theo các tên này.
+// The names of each content type, taken from real runs. Scripts name downloaded files by them.
 
-// Loại đầu tiên khớp thắng. Ảnh SVG là ảnh, còn XHTML là XML.
+// The first match wins. An SVG image is an image, while XHTML is XML.
 const FORMATS = [
   [/^image\//, 'image', 'image'],
   [/^audio\//, 'audio', 'audio'],
@@ -16,7 +16,7 @@ const FORMATS = [
   [/opendocument\.text/, 'text', 'text'],
   [/^text(\/|$)|x-www-form-urlencoded/, 'text', 'plain'],
 ];
-// Các nhóm còn lại giữ tên nhóm; nhóm lạ là "unknown".
+// The other groups keep the group name; an odd group is "unknown".
 const GROUPS = new Set(['application', 'multipart', 'message']);
 
 const EXTENSIONS = {
@@ -90,11 +90,11 @@ const EXTENSIONS = {
 function describe(type) {
   const group = type.split('/')[0];
   const [, mimeType, mimeFormat] = FORMATS.find(([pattern]) => pattern.test(type)) ?? [undefined, GROUPS.has(group) ? group : 'unknown', 'raw'];
-  // Không biết đuôi thì không có luôn khóa `fileExtension`.
+  // With an unknown extension there is no `fileExtension` key at all.
   return { mimeType, mimeFormat, ...(Object.hasOwn(EXTENSIONS, type) && { fileExtension: EXTENSIONS[type] }) };
 }
 
-// Tên trong `filename*=` không được đọc, giống Postman.
+// The name in `filename*=` is not read.
 function fileName(disposition) {
   const [, quoted, bare] = /;\s*filename\s*=\s*(?:"((?:\\.|[^"\\])*)"|([^\s;"]+))/.exec(disposition) ?? [];
   return quoted?.replace(/\\(.)/g, '$1') || bare;
