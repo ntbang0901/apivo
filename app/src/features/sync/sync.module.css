@@ -136,6 +136,12 @@ button.row:hover {
   white-space: nowrap;
 }
 
+/* Câu kể việc đã làm thì xuống hàng: cắt đuôi là mất đúng chữ "bị xóa" hay "được sửa". */
+.line .name {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .question {
   display: flex;
   flex-direction: column;

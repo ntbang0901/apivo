@@ -483,14 +483,15 @@ second(
     const { an, binh, collection } = await pair({ bridge, page, workspace }, sync, second);
     const content = Buffer.from('syntax = "proto3";\nmessage Order {}\n').toString('base64');
     await an.call('grpc.add', { files: [{ path: 'shop.proto', content }] });
-    const doc = { name: 'Nightly check', targets: [collection] };
+    const nightly = 'Nightly check for every order of the shop 📚';
+    const doc = { name: nightly, targets: [collection] };
     const monitor = await an.call('monitor.save', {
       doc: doc as Api['monitor.save']['params']['doc'],
       enable: false,
     });
     await an.call('sync.now');
     await openPanel(binh.page);
-    await expect(panel(binh.page)).toContainText('Nhận thêm Nightly check');
+    await expect(panel(binh.page)).toContainText(`Nhận thêm ${nightly}`);
     await expect(panel(binh.page)).toContainText('Nhận thêm proto/shop.proto');
     const proto = join(binh.path, 'proto/shop.proto');
     expect(await readFile(proto, 'utf8')).toContain('message Order');
@@ -498,7 +499,12 @@ second(
     await an.call('monitor.remove', { id: monitor.id });
     await rm(join(an.path, 'proto/shop.proto'));
     await an.call('sync.now');
-    for (const name of ['Nightly check', 'proto/shop.proto']) {
+    // Khung hẹp thì dòng xuống hàng: cắt đuôi là mất đúng chữ nói chuyện gì đã xảy ra.
+    const line = panel(binh.page).getByText(`${nightly} bị xóa`);
+    await expect(line).toBeVisible();
+    await binh.page.setViewportSize({ width: 880, height: 640 });
+    expect(await line.evaluate((words) => words.scrollWidth - words.clientWidth)).toBe(0);
+    for (const name of [nightly, 'proto/shop.proto']) {
       const back = panel(binh.page).getByRole('button', { name: `Lấy lại ${name}` });
       await back.click();
       await expect(back).toBeHidden();
