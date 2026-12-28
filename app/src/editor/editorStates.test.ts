@@ -1,11 +1,16 @@
-import { Text } from '@codemirror/state';
+import { history, historyField } from '@codemirror/commands';
+import { EditorState, Text } from '@codemirror/state';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { useTabs } from '@/state/tabs';
 import { type Saved, savedState, saveState } from './editorStates';
 
 const MB = 1024 * 1024;
 
-const saved = (length: number) => ({ doc: Text.of(['x'.repeat(length)]) }) as Saved;
+const saved = (length: number) =>
+  ({
+    doc: Text.of(['x'.repeat(length)]),
+    history: { done: [], undone: [] } as unknown,
+  }) as Saved;
 
 function open(...ids: string[]) {
   const tabs = ids.map((id) => ({ id: `item:${id}`, data: { type: 'item', id } }));
@@ -38,4 +43,18 @@ test('đóng tab thì chữ lớn của nó được bỏ, chữ nhỏ giữ đ�
   expect(savedState('ws e body')).toBeUndefined();
   expect(savedState('ws e docs')).toBeDefined();
   expect(savedState('ws f body')).toBeDefined();
+});
+
+test('chữ đã xóa mà còn hoàn tác được cũng tính là nặng', () => {
+  const erased = () => {
+    const { state } = EditorState.create({
+      doc: 'x'.repeat(5 * MB),
+      extensions: history(),
+    }).update({ changes: { from: 0, to: 5 * MB } });
+    return { doc: state.doc, history: state.field(historyField) as unknown } as Saved;
+  };
+  saveState('ws g body', erased());
+  saveState('ws h body', erased());
+  expect(savedState('ws g body')).toBeUndefined();
+  expect(savedState('ws h body')).toBeDefined();
 });
