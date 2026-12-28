@@ -1,11 +1,9 @@
-import type { Api, Doc } from '@/engine/api';
+import type { Doc } from '@/engine/api';
 import { call } from '@/engine/client';
 import { formatNumber, t } from '@/i18n';
 import { readEnvironment } from '@/state/environments';
 import { type Asking, addGate, type Departure, type Warning } from '@/state/gates';
 import { namedOr } from '@/ui/ItemName';
-
-type SentAlong = Api['request.sentAlong']['result'][number];
 
 /** Những method mà theo chuẩn HTTP không đổi gì ở server. */
 const SAFE = new Set(['GET', 'HEAD', 'OPTIONS', 'TRACE']);
@@ -26,8 +24,12 @@ async function beforeSend(
   if (!environment?.careful || !environment.confirmChanges) return null;
   // Không biết được thì lần gửi cũng sẽ hỏng và nói vì sao.
   const along = await call('request.sentAlong', send).catch(() => []);
+  const changing = along.filter(mayChange);
+  const list = changing.map((one) => `${one.method ?? 'gRPC'} ${namedOr(one.name)}`).join(', ');
+  const also =
+    list && t('Lần gửi này có thể còn gửi kèm {list}, làm đổi dữ liệu ở server.', { list });
   const name = namedOr(environment.name);
-  return isMessage ? messageWarning(name) : warningOf(send.doc, along.filter(mayChange), name);
+  return isMessage ? messageWarning(name, also) : warningOf(send.doc, also, name);
 }
 
 /** gRPC không nói method nào chỉ đọc, nên lời gọi nào cũng tính là có thể đổi dữ liệu. */
@@ -35,17 +37,18 @@ const mayChange = ({ method }: { method: string | null }): boolean =>
   method === null || !SAFE.has(method);
 
 /** Không biết server làm gì với một tin, nên tin nào cũng tính là có thể đổi dữ liệu. */
-const messageWarning = (name: string): Warning => ({
+const messageWarning = (name: string, also: string): Warning => ({
   title: t('Gửi tin trong {name}?', { name }),
-  message: t(
-    'Đây là môi trường thật, và tin gửi đi có thể đổi dữ liệu ở server. Chỉ hỏi một lần cho mỗi lần nối.',
+  message: join(
+    t(
+      'Đây là môi trường thật, và tin gửi đi có thể đổi dữ liệu ở server. Chỉ hỏi một lần cho mỗi lần nối.',
+    ),
+    also,
   ),
   confirmLabel: t('Vẫn gửi'),
 });
 
-function warningOf(doc: Doc, along: SentAlong[], name: string): Warning | null {
-  const list = along.map((one) => `${one.method ?? 'gRPC'} ${namedOr(one.name)}`).join(', ');
-  const also = list && t('App còn tự gửi kèm {list}, có thể đổi dữ liệu ở server.', { list });
+function warningOf(doc: Doc, also: string, name: string): Warning | null {
   if (doc.kind === 'grpc') {
     const method = doc.method.trim().split('/').at(-1) ?? '';
     const own = t('Đây là môi trường thật, và lời gọi này có thể đổi dữ liệu ở server.');
@@ -57,7 +60,7 @@ function warningOf(doc: Doc, along: SentAlong[], name: string): Warning | null {
   }
   const method = doc.kind === 'request' ? doc.method.trim().toUpperCase() : '';
   const isOwn = doc.kind === 'request' && mayChange({ method });
-  if (!isOwn && !list) return null;
+  if (!isOwn && !also) return null;
   const own = isOwn
     ? t('Đây là môi trường thật, và {method} có thể đổi dữ liệu ở server.', { method })
     : t('Đây là môi trường thật.');

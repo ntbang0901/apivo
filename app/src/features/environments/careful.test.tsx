@@ -106,7 +106,7 @@ it('request chỉ đọc mà app gửi kèm một request đổi dữ liệu th�
   ]);
   const passed = passGates({ send: { doc: getRequest(), environment: 'that' } });
   const dialog = await screen.findByRole('dialog', { name: 'Gửi GET trong Thật?' });
-  expect(dialog).toHaveTextContent('tự gửi kèm POST Sign in, có thể đổi dữ liệu');
+  expect(dialog).toHaveTextContent('có thể còn gửi kèm POST Sign in, làm đổi dữ liệu');
   expect(dialog).not.toHaveTextContent('List');
   await userEvent.click(screen.getByRole('button', { name: 'Vẫn gửi' }));
   expect(await passed).toEqual({});
@@ -118,7 +118,7 @@ it('request đổi dữ liệu thì câu hỏi kể cả request gửi kèm cũn
   const passed = passGates({ send: { doc, environment: 'that' } });
   const dialog = await screen.findByRole('dialog', { name: 'Gửi DELETE trong Thật?' });
   expect(dialog).toHaveTextContent('DELETE có thể đổi dữ liệu ở server.');
-  expect(dialog).toHaveTextContent('tự gửi kèm gRPC Chi tiết');
+  expect(dialog).toHaveTextContent('gửi kèm gRPC Chi tiết');
   await userEvent.click(screen.getByRole('button', { name: 'Hủy' }));
   expect(await passed).toBeNull();
 });
@@ -137,4 +137,14 @@ it('gửi tin WebSocket vào môi trường thật thì hỏi', async () => {
   expect(dialog).toHaveTextContent('Chỉ hỏi một lần cho mỗi lần nối.');
   await userEvent.click(screen.getByRole('button', { name: 'Vẫn gửi' }));
   expect(await passed).toEqual({});
+});
+
+it('tin WebSocket kéo theo một request đổi dữ liệu thì câu hỏi kể tên nó', async () => {
+  start(true, [], true, [{ name: 'Sign in', method: 'POST' }]);
+  const doc = { ...blankSocket(), url: 'wss://a.test' };
+  const passed = passGates({ send: { doc, environment: 'that' }, isMessage: true });
+  const dialog = await screen.findByRole('dialog', { name: 'Gửi tin trong Thật?' });
+  expect(dialog).toHaveTextContent('gửi kèm POST Sign in');
+  await userEvent.click(screen.getByRole('button', { name: 'Hủy' }));
+  expect(await passed).toBeNull();
 });

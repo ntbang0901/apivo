@@ -48,7 +48,7 @@ test('môi trường thật: request chỉ đọc mà gửi kèm một POST thì
 
   await page.getByRole('button', { name: 'Gửi', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Gửi GET trong Production?' });
-  await expect(dialog).toContainText('tự gửi kèm POST Sign in');
+  await expect(dialog).toContainText('gửi kèm POST Sign in');
   await dialog.getByRole('button', { name: 'Hủy' }).click();
   expect(server.received).toHaveLength(0);
 
