@@ -4,7 +4,7 @@ const { Blob, File } = require('web/blob');
 const entry = (name, value, args, method) => {
   need(args, 2, method);
   if (!(value instanceof Blob)) {
-    if (args.length > 2) throw new TypeError('Chỉ đặt được tên file khi giá trị là Blob');
+    if (args.length > 2) throw new TypeError('A file name can only be given when the value is a Blob');
     return [usv(name), usv(value)];
   }
   if (value instanceof File && args[2] === undefined) return [usv(name), value];
@@ -20,7 +20,7 @@ class FormData {
   }
 
   constructor(form = undefined) {
-    if (form !== undefined) throw new TypeError('Ở đây không có form HTML nào để đọc');
+    if (form !== undefined) throw new TypeError('There is no HTML form here to read');
   }
 
   append(name, value) {

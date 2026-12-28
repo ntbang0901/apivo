@@ -1,10 +1,11 @@
 const { need, clonerOf } = require('web/idl');
 
 const refuse = what => {
-  throw new DOMException(what + ' không sao chép được', 'DataCloneError');
+  throw new DOMException(what + ' cannot be cloned', 'DataCloneError');
 };
 
-// Hỏi thẳng loại thật của object bằng một hàm chỉ chạy được trên loại đó: Symbol.toStringTag thì script giả được.
+// Ask for the real type of an object with a function that only works on that type: a script can
+// fake Symbol.toStringTag.
 const brand = check => value => {
   try {
     check(value);
@@ -77,7 +78,7 @@ const clone = (root, transferred) => {
 
   const walk = value => {
     if (typeof value === 'symbol') refuse('Symbol');
-    if (typeof value === 'function') refuse('Hàm');
+    if (typeof value === 'function') refuse('A function');
     if (typeof value !== 'object' || value === null) return value;
     if (seen.has(value)) return seen.get(value);
     const keep = copy => {
@@ -87,11 +88,12 @@ const clone = (root, transferred) => {
 
     if (Array.isArray(value)) return copyProperties(value, keep(new Array(value.length)));
     const proto = Object.getPrototypeOf(value);
-    // Đường tắt cho đa số trường hợp: object thường không thể là loại đặc biệt nào bên dưới, trừ khi bị đổi prototype.
+    // Shortcut for most cases: a plain object cannot be any special type below, unless its
+    // prototype was changed.
     if (proto !== Object.prototype && proto !== null) {
       const cloner = clonerOf(value);
       if (cloner) return keep(cloner(value));
-      if (cloner === null) refuse(value.constructor?.name ?? 'Đối tượng');
+      if (cloner === null) refuse(value.constructor?.name ?? 'An object');
     }
     if (ArrayBuffer.isView(value)) return keep(cloneView(value, walk));
     if (value instanceof DOMException) return keep(new DOMException(value.message, value.name));
@@ -125,13 +127,13 @@ function structuredClone(value, options = undefined) {
   const list = options?.transfer === undefined ? [] : [...options.transfer];
   const moved = new Map();
   for (const item of list) {
-    if (item === null || typeof item !== 'object' || !isArrayBuffer(item)) refuse('Giá trị trong transfer');
-    if (item.detached) refuse('ArrayBuffer đã chuyển đi');
-    if (moved.has(item)) refuse('ArrayBuffer lặp lại trong transfer');
+    if (item === null || typeof item !== 'object' || !isArrayBuffer(item)) refuse('A value in transfer');
+    if (item.detached) refuse('A detached ArrayBuffer');
+    if (moved.has(item)) refuse('A repeated ArrayBuffer in transfer');
     moved.set(item, null);
   }
   if (!list.length) return clone(value, moved);
-  // Sao chép trước rồi mới tách vùng nhớ: nếu sao chép báo lỗi thì dữ liệu gốc vẫn còn nguyên.
+  // Clone first, detach memory after: if cloning fails the original data is still intact.
   const placeholders = list.map(item => [item, cloneBuffer(item)]);
   const copy = clone(value, new Map(placeholders));
   for (const item of list) item.transfer();

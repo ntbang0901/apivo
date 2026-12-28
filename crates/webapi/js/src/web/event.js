@@ -21,12 +21,12 @@ class Event {
 
   static {
     dispatch = (event, target, listeners) => {
-      if (event.#busy) throw new DOMException('Event đang được gửi', 'InvalidStateError');
+      if (event.#busy) throw new DOMException('The event is already being dispatched', 'InvalidStateError');
       event.#busy = true;
       event.#target = event.#current = target;
       event.#phase = 2;
       try {
-        // Theo chuẩn, listener đăng ký với capture chạy trước dù chỉ có một đích.
+        // Per the standard, capture listeners run first even though there is only one target.
         for (const capture of [true, false]) {
           if (event.#stopped && !capture) break;
           for (const l of [...listeners]) {
@@ -37,7 +37,7 @@ class Event {
               if (typeof l.callback === 'function') l.callback.call(target, event);
               else l.callback.handleEvent(event);
             } catch (e) {
-              // Lỗi trong một listener không được chặn listener sau, nhưng cũng không được biến mất.
+              // An error in one listener must not stop the next, and must not vanish either.
               Promise.reject(e);
             }
             event.#passive = false;
@@ -110,11 +110,11 @@ class EventTarget {
     const all = this.#listeners;
     need(arguments, 2, 'addEventListener');
     if (callback != null && typeof callback !== 'function' && typeof callback !== 'object') {
-      throw new TypeError('Listener phải là hàm hoặc object có handleEvent');
+      throw new TypeError('A listener must be a function or an object with handleEvent');
     }
     const name = `${type}`;
     const { capture, once, passive, signal } = typeof options === 'object' && options ? options : { capture: options };
-    if (signal !== undefined && !(signal instanceof AbortSignal)) throw new TypeError('signal phải là AbortSignal');
+    if (signal !== undefined && !(signal instanceof AbortSignal)) throw new TypeError('signal must be an AbortSignal');
     if (callback == null || signal?.aborted) return;
     let list = all.get(name);
     if (!list) all.set(name, (list = []));
@@ -139,7 +139,7 @@ class EventTarget {
   dispatchEvent(event) {
     const all = this.#listeners;
     need(arguments, 1, 'dispatchEvent');
-    if (!(event instanceof Event)) throw new TypeError('dispatchEvent cần một Event');
+    if (!(event instanceof Event)) throw new TypeError('dispatchEvent needs an Event');
     return dispatch(event, this, all.get(event.type) ?? []);
   }
 }
@@ -150,7 +150,7 @@ let abort;
 class AbortSignal extends EventTarget {
   #aborted = false;
   #reason = undefined;
-  // Với signal do any() tạo: các signal gốc mà nó đi theo. Null nếu là signal gốc.
+  // For signals made by any(): the source signals it follows. Null for a source signal.
   #sources = null;
   #dependents = [];
   #handler = null;
@@ -159,7 +159,8 @@ class AbortSignal extends EventTarget {
     abort = (signal, reason) => {
       if (signal.#aborted) return;
       const all = [signal, ...signal.#dependents.filter(d => !d.#aborted)];
-      // Đặt trạng thái cho tất cả trước khi gọi listener nào, để listener luôn thấy các signal khớp nhau.
+      // Set the state of all of them before calling any listener, so listeners always see
+      // consistent signals.
       for (const s of all) {
         s.#aborted = true;
         s.#reason = reason === undefined ? new DOMException('This operation was aborted', 'AbortError') : reason;
@@ -183,12 +184,13 @@ class AbortSignal extends EventTarget {
   static timeout(delay) {
     need(arguments, 1, 'timeout');
     const ms = Number(delay);
-    if (!(ms >= 0 && ms <= Number.MAX_SAFE_INTEGER)) throw new RangeError('Thời gian chờ không hợp lệ: ' + delay);
+    if (!(ms >= 0 && ms <= Number.MAX_SAFE_INTEGER)) throw new RangeError('Invalid timeout: ' + delay);
     const signal = new AbortSignal(secret);
     const { setTimeout } = globalThis;
     const timer = setTimeout(() => abort(signal, new DOMException('The operation was aborted due to timeout', 'TimeoutError')), ms);
-    // Không giữ script chạy tiếp chỉ để chờ một thời hạn mà không ai còn quan tâm. `setTimeout` của crate script trả
-    // về số như trong Postman, nên `unref` nằm trên chính hàm đó.
+    // Do not keep a script running just to wait out a deadline nobody cares about any more. The
+    // script crate's `setTimeout` returns a number as in the collection format's sandbox, so
+    // `unref` lives on that function itself.
     setTimeout.unref?.(timer);
     return signal;
   }
@@ -196,7 +198,7 @@ class AbortSignal extends EventTarget {
   static any(signals) {
     need(arguments, 1, 'any');
     const list = [...signals];
-    if (!list.every(s => s instanceof AbortSignal)) throw new TypeError('any chỉ nhận các AbortSignal');
+    if (!list.every(s => s instanceof AbortSignal)) throw new TypeError('any only accepts AbortSignals');
     const result = new AbortSignal(secret);
     const done = list.find(s => s.#aborted);
     if (done) {

@@ -47,7 +47,7 @@ const f = async (fmt, h) => new TextDecoder().decode(join(await collect(new Blob
 //# DecompressionStream rejects damaged, truncated and trailing data
 const f = (fmt, h) => fail(() => collect(new Blob([unhex(h)]).stream().pipeThrough(new DecompressionStream(fmt)))); return [await f('gzip', '00112233'), await f('gzip', '1f8b0800000000000013cb48cd'), await f('deflate', '789ccb48cdc9c90700062c0216'), await f('deflate', '789ccb48cdc9c90700062c021500'), await f('deflate-raw', '')].map(x => x.split(' ')[0]);
 //# compression rejects unknown formats and chunks that are not bytes
-//! Chuẩn Compression chỉ nhận BufferSource; Node nhận cả chuỗi.
+//! The Compression standard only takes a BufferSource; Node also takes a string.
 //= ["TypeError", "TypeError", "TypeError"]
 return [await fail(() => new CompressionStream('zip')), await fail(() => new DecompressionStream()), await fail(() => collect(ReadableStream.from(['text']).pipeThrough(new CompressionStream('gzip'))))];
 //# DecompressionStream checks the gzip checksum and length

@@ -1,4 +1,4 @@
-# Những URL mà crate url 2.5 xử lý khác Node 26. Phần lớn là URL file: và URL không có host.
+# URLs the url 2.5 crate handles differently from Node 26. Mostly file: URLs and URLs without a host.
 parse ["file:///w|/m",null]
 parse ["non-special:opaque  ?hi",null]
 parse ["non-special:opaque  #hi",null]

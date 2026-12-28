@@ -1,4 +1,5 @@
-//! Biên dịch mọi file JavaScript của crate thành bytecode, để lúc chạy script không phải phân tích mã nguồn nữa.
+//! Compiles every JavaScript file of the crate to bytecode, so running a script no longer parses
+//! source.
 
 use std::{
     env,
@@ -19,11 +20,12 @@ fn main() -> Result<(), Box<dyn Error>> {
         println!("cargo:rerun-if-changed={dir}");
         collect(Path::new(dir), prefix, &mut files)?;
     }
-    // bundle.rs tìm bằng cách chia đôi.
+    // bundle.rs looks entries up by binary search.
     files.sort();
     for (name, path) in &files {
         let source = fs::read_to_string(path)?;
-        // Thư viện npm coi process là biến có sẵn. Script có thể đã xóa hoặc gán đè biến toàn cục cùng tên.
+        // npm libraries treat process as a built-in variable. A script may have deleted or
+        // overwritten the global of that name.
         let process = if name.starts_with("vendor/") {
             "const { process } = require('web/process');"
         } else {
@@ -67,7 +69,7 @@ fn collect(
         let stem = path
             .file_stem()
             .and_then(|s| s.to_str())
-            .ok_or("tên file không hợp lệ")?;
+            .ok_or("invalid file name")?;
         if path.is_dir() {
             collect(&path, &format!("{prefix}{stem}/"), files)?;
         } else if path.extension().is_some_and(|e| e == "js") {

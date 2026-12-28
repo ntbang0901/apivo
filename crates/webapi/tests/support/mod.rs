@@ -1,4 +1,4 @@
-// Mỗi file test biên dịch riêng và chỉ dùng một phần của module này.
+// Each test file compiles on its own and only uses part of this module.
 #![allow(dead_code)]
 
 use rquickjs::{CatchResultExt, Context, Ctx, Object, Runtime};
@@ -6,7 +6,7 @@ use rquickjs::{CatchResultExt, Context, Ctx, Object, Runtime};
 const TIMERS: &str = include_str!("timers.js");
 const PRELUDE: &str = include_str!("prelude.js");
 const KEYS: &str = include_str!("keys.json");
-/// `require` tối thiểu, theo đúng quy ước của `MODULE_REGISTRY`.
+/// A minimal `require`, following the convention of `MODULE_REGISTRY`.
 const REQUIRE: &str = "
 const __loaded = new Map();
 function require(name) {
@@ -22,7 +22,8 @@ pub fn context() -> Context {
     Context::full(&Runtime::new().unwrap()).unwrap()
 }
 
-/// Cài mọi thứ vào context mới rồi chạy thân của một hàm async. Trả về giá trị ở dạng chữ do `show` in ra.
+/// Installs everything into a new context and runs the body of an async function. Returns the value
+/// as the text `show` prints.
 pub fn run(body: &str) -> String {
     run_in(&context(), body)
 }
@@ -63,7 +64,7 @@ fn finish(ctx: &Ctx<'_>, body: &str) -> String {
             return text;
         }
         if !ctx.eval::<bool, _>("__tick()").catch(ctx).unwrap() {
-            return "TREO: không còn việc nào mà Promise vẫn chưa xong".into();
+            return "HUNG: no work left while the Promise is still pending".into();
         }
     }
 }

@@ -1,4 +1,4 @@
-//! Băm, HMAC, và hai cách dẫn xuất khóa dựa trên chúng.
+//! Hashing, HMAC, and the two key derivations built on them.
 
 use openssl::{
     hash::hash,
@@ -77,11 +77,11 @@ fn hmac(name: &str, key: &[u8], data: &[u8]) -> Outcome {
 }
 
 fn pbkdf2(name: &str, secret: &[u8], salt: &[u8], iterations: usize, size: usize) -> Outcome {
-    // Gặp số lớn hơn i32 thì crate openssl panic thay vì trả lỗi.
+    // With a number beyond i32 the openssl crate panics instead of returning an error.
     if iterations == 0 || i32::try_from(iterations).is_err() {
         return Err(Failure(
             "OperationError",
-            "iterations của PBKDF2 phải từ 1 đến 2147483647",
+            "PBKDF2 iterations must be from 1 to 2147483647",
         ));
     }
     let digest = digest_for(name)?;
@@ -103,7 +103,7 @@ fn hkdf(name: &str, secret: &[u8], salt: &[u8], info: &[u8], size: usize) -> Out
     if size > 255 * digest.size() {
         return Err(Failure(
             "OperationError",
-            "HKDF không lấy được nhiều byte như vậy",
+            "HKDF cannot derive that many bytes",
         ));
     }
     let mut out = vec![0; size];

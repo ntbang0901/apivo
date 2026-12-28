@@ -1,4 +1,5 @@
-//! Các đối tượng web và module kiểu Node cho script: `URL`, `TextEncoder`, `crypto.subtle`, `Buffer`, `util`…
+//! Web objects and Node-style modules for scripts: `URL`, `TextEncoder`, `crypto.subtle`, `Buffer`,
+//! `util`…
 
 use rquickjs::{
     Ctx, Function, Object, Result,
@@ -8,20 +9,22 @@ use rquickjs::{
 mod bundle;
 mod native;
 
-/// Tên biến toàn cục giữ các module mà `require()` tìm tới.
+/// Name of the global holding the modules `require()` looks up.
 ///
-/// Giá trị là object: tên module sang hàm `(module, exports, require) => void`. Hàm chỉ chạy khi script gọi
-/// `require` lần đầu. Crate `s1post-script` tạo object này; nếu chưa có thì `install` tự tạo.
+/// Its value is an object from module name to a `(module, exports, require) => void` function. The
+/// function only runs when a script first calls `require`. The `s1post-script` crate creates the
+/// object; if it is missing, `install` creates it.
 pub const MODULE_REGISTRY: &str = "__s1postModules";
 
-/// Cài mọi đối tượng web và module Node vào một context mới.
+/// Installs every web object and Node module into a new context.
 ///
-/// Gọi cho từng script nên phải nhanh: phần nặng chỉ được nạp khi script dùng tới lần đầu.
+/// Called for every script so it has to be fast: the heavy part is only loaded when a script first
+/// uses it.
 pub fn install<'js>(ctx: &Ctx<'js>) -> Result<()> {
     restore_dom_exception(ctx)?;
 
-    // Hai hàm này là toàn bộ đường từ JavaScript sang Rust. Script không chạm tới được chúng, và phía sau chúng
-    // cũng chỉ có tính toán: không có file, mạng hay tiến trình.
+    // These two functions are the whole path from JavaScript into Rust. A script cannot reach them,
+    // and behind them there is only computation: no files, network or processes.
     let load = Function::new(ctx.clone(), |ctx: Ctx<'js>, name: String| {
         bundle::load(&ctx, &name)
     })?;
@@ -36,12 +39,13 @@ pub fn install<'js>(ctx: &Ctx<'js>) -> Result<()> {
     boot.call((ctx.globals(), load, native, MODULE_REGISTRY))
 }
 
-/// QuickJS 0.18 chỉ tạo `DOMException` cho context đầu tiên của mỗi runtime. Ở các context sau, `atob` và mọi lỗi kiểu
-/// web sẽ ném ra một object không có prototype.
+/// QuickJS 0.18 only creates `DOMException` for the first context of each runtime. In later
+/// contexts, `atob` and every web-style error would throw an object without a prototype.
 #[allow(unsafe_code)]
 fn restore_dom_exception(ctx: &Ctx<'_>) -> Result<()> {
     if !ctx.globals().contains_key("DOMException")? {
-        // SAFETY: context còn sống trong suốt lời gọi, và hàm này chỉ thêm class còn thiếu vào nó.
+        // SAFETY: the context is alive for the whole call, and this function only adds the missing
+        // class to it.
         unsafe { intrinsic::DOMException::add_intrinsic(ctx.as_raw()) };
     }
     Ok(())

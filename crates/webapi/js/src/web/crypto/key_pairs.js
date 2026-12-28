@@ -1,4 +1,4 @@
-// Cặp khóa RSA và đường cong elliptic.
+// RSA and elliptic curve key pairs.
 const { makeKey, dataOf } = require('web/crypto/key');
 const { dom } = require('web/crypto/algorithms');
 const { checkUsages, checkJwk, fromBase64, toBase64 } = require('web/crypto/jwk');
@@ -7,7 +7,7 @@ const keys = native('crypto_keys');
 const RSA_PRIVATE = ['d', 'p', 'q', 'dp', 'dq', 'qi'];
 const CURVES = ['P-256', 'P-384', 'P-521'];
 
-// Usage của nửa công khai và nửa riêng.
+// Usages of the public and private halves.
 const USAGES = {
   'RSASSA-PKCS1-v1_5': [['verify'], ['sign']],
   'RSA-PSS': [['verify'], ['sign']],
@@ -26,7 +26,7 @@ const isPrivate = (format, input) => format === 'pkcs8' || (format === 'jwk' && 
 
 const checkImport = (algorithm, priv, usages) => {
   checkUsages(usages, USAGES[algorithm.name][priv ? 1 : 0]);
-  if (priv && !usages.length) throw dom('SyntaxError', 'Khóa riêng phải có ít nhất một usage');
+  if (priv && !usages.length) throw dom('SyntaxError', 'A private key needs at least one usage');
 };
 
 const makePair = (algorithm, extractable, usages, pkcs8) => {
@@ -40,12 +40,12 @@ const makePair = (algorithm, extractable, usages, pkcs8) => {
 const checkGenerate = (algorithm, usages) => {
   const [pub, priv] = USAGES[algorithm.name];
   checkUsages(usages, [...pub, ...priv]);
-  if (!usages.some(u => priv.includes(u))) throw dom('SyntaxError', 'Khóa riêng phải có ít nhất một usage');
+  if (!usages.some(u => priv.includes(u))) throw dom('SyntaxError', 'A private key needs at least one usage');
 };
 
 const exportDer = (format, key) => {
   if (key.type !== (format === 'spki' ? 'public' : 'private')) {
-    throw dom('InvalidAccessError', 'Định dạng ' + format + ' không dùng cho khóa ' + key.type);
+    throw dom('InvalidAccessError', 'Format ' + format + ' cannot be used for a ' + key.type + ' key');
   }
   return dataOf(key).slice().buffer;
 };
@@ -56,23 +56,23 @@ const rsa = {
     return makePair(algorithm, extractable, usages, keys.rsaGenerate(algorithm.modulusLength, algorithm.publicExponent));
   },
   importKey: (format, input, algorithm, extractable, usages) => {
-    if (format === 'raw') throw dom('NotSupportedError', 'RSA không có định dạng raw');
+    if (format === 'raw') throw dom('NotSupportedError', 'RSA has no raw format');
     const priv = isPrivate(format, input);
     checkImport(algorithm, priv, usages);
     let der = input;
     if (format === 'jwk') {
-      if (input.kty !== 'RSA') throw dom('DataError', 'JWK phải có kty là "RSA"');
+      if (input.kty !== 'RSA') throw dom('DataError', 'The JWK kty must be "RSA"');
       checkJwk(input, algorithm.name === 'RSA-OAEP' ? 'enc' : 'sig', rsaJwkName(algorithm), extractable, usages);
       der = keys.rsaBuild(['n', 'e', ...(priv ? RSA_PRIVATE : [])].map(k => fromBase64(input[k], k)));
     }
     const [n, publicExponent] = keys.rsaParts(der, priv);
-    // Đếm từ bit cao nhất khác 0, vì RSA cho phép độ dài không chia hết cho 8.
+    // Count from the highest non-zero bit, because RSA allows lengths that are not a multiple of 8.
     const modulusLength = n.length * 8 - Math.clz32(n[0]) + 24;
     const full = { name: algorithm.name, modulusLength, publicExponent, hash: algorithm.hash };
     return makeKey(priv ? 'private' : 'public', extractable, full, usages, der);
   },
   exportKey: (format, key) => {
-    if (format === 'raw') throw dom('NotSupportedError', 'RSA không có định dạng raw');
+    if (format === 'raw') throw dom('NotSupportedError', 'RSA has no raw format');
     if (format !== 'jwk') return exportDer(format, key);
     const priv = key.type === 'private';
     const parts = keys.rsaParts(dataOf(key), priv).map(toBase64);
@@ -83,7 +83,7 @@ const rsa = {
 };
 
 const checkCurve = ({ namedCurve }) => {
-  if (!CURVES.includes(namedCurve)) throw dom('NotSupportedError', 'Không hỗ trợ đường cong "' + namedCurve + '"');
+  if (!CURVES.includes(namedCurve)) throw dom('NotSupportedError', 'Curve "' + namedCurve + '" is not supported');
 };
 
 const ec = {
@@ -100,8 +100,8 @@ const ec = {
     if (format === 'raw') {
       der = keys.ecFromPoint(curve, input);
     } else if (format === 'jwk') {
-      if (input.kty !== 'EC') throw dom('DataError', 'JWK phải có kty là "EC"');
-      if (input.crv !== curve) throw dom('DataError', 'JWK dùng đường cong "' + input.crv + '", không phải "' + curve + '"');
+      if (input.kty !== 'EC') throw dom('DataError', 'The JWK kty must be "EC"');
+      if (input.crv !== curve) throw dom('DataError', 'The JWK uses curve "' + input.crv + '", not "' + curve + '"');
       checkJwk(input, algorithm.name === 'ECDH' ? 'enc' : 'sig', null, extractable, usages);
       der = keys.ecBuild(curve, ['x', 'y', ...(priv ? ['d'] : [])].map(k => fromBase64(input[k], k)));
     }
@@ -110,7 +110,7 @@ const ec = {
   },
   exportKey: (format, key) => {
     const priv = key.type === 'private';
-    if (format === 'raw' && priv) throw dom('InvalidAccessError', 'Định dạng raw không dùng cho khóa private');
+    if (format === 'raw' && priv) throw dom('InvalidAccessError', 'The raw format cannot be used for a private key');
     if (format === 'pkcs8' || format === 'spki') return exportDer(format, key);
     const crv = key.algorithm.namedCurve;
     const [x, y, d] = keys.ecParts(crv, dataOf(key), priv);

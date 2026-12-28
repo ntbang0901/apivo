@@ -49,7 +49,7 @@ impl Inflater {
             let status = self
                 .state
                 .decompress_vec(&self.pending, &mut out, FlushDecompress::None)
-                .map_err(|_| "Dữ liệu nén bị hỏng")?;
+                .map_err(|_| "the compressed data is damaged")?;
             self.pending
                 .drain(..(self.state.total_in() - before) as usize);
             self.crc.update(&out);
@@ -68,24 +68,24 @@ impl Inflater {
             ]
             .concat();
             if self.pending[..8] != expected[..] {
-                return Err("Dữ liệu nén bị hỏng: sai mã kiểm tra");
+                return Err("the compressed data is damaged: checksum mismatch");
             }
             self.pending.drain(..8);
             self.stage = Stage::Done;
         }
         if self.stage == Stage::Done && !self.pending.is_empty() {
-            return Err("Còn dữ liệu thừa sau phần nén");
+            return Err("there is extra data after the compressed part");
         }
         if finish && out.is_empty() && self.stage != Stage::Done {
-            return Err("Dữ liệu nén bị cắt giữa chừng");
+            return Err("the compressed data is cut off");
         }
         Ok(out)
     }
 }
 
-/// Độ dài phần đầu của gzip (RFC 1952), hoặc `None` khi chưa nhận đủ.
+/// Length of the gzip header (RFC 1952), or `None` when not all of it has arrived.
 pub fn gzip_header(data: &[u8]) -> std::result::Result<Option<usize>, &'static str> {
-    const BAD: &str = "Dữ liệu không phải gzip";
+    const BAD: &str = "the data is not gzip";
     if !b"\x1f\x8b\x08".starts_with(&data[..data.len().min(3)]) {
         return Err(BAD);
     }
@@ -102,7 +102,7 @@ pub fn gzip_header(data: &[u8]) -> std::result::Result<Option<usize>, &'static s
         };
         size += 2 + usize::from(u16::from_le_bytes([length[0], length[1]]));
     }
-    // Tên file rồi ghi chú, mỗi thứ kết thúc bằng byte 0.
+    // File name then comment, each ending with a 0 byte.
     for bit in [8, 16] {
         if flags & bit != 0 {
             let rest = data.get(size..).unwrap_or_default();

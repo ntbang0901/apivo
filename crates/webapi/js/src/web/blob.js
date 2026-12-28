@@ -26,14 +26,15 @@ const collect = (parts, endings) => {
 
 const normalizeType = type => (/^[\x20-\x7e]*$/.test(type) ? type.toLowerCase() : '');
 
-// Chuẩn làm tròn về số nguyên gần nhất, còn subarray() thì cắt bỏ phần lẻ. Số giữa hai số nguyên về phía số chẵn.
+// The standard rounds to the nearest integer, while subarray() truncates. A number halfway goes to
+// the even one.
 const position = value => {
   const n = Number(value), near = Math.round(n);
   return near - n === 0.5 && near % 2 !== 0 ? near - 1 : near;
 };
 
 class Blob {
-  // Không bao giờ bị sửa, nên slice() dùng chung vùng nhớ được.
+  // Never modified, so slice() can share the memory.
   #bytes;
   #type;
 
@@ -48,11 +49,11 @@ class Blob {
       return;
     }
     if (parts === null || typeof parts !== 'object' || typeof parts[Symbol.iterator] !== 'function') {
-      throw new TypeError('Blob cần một mảng các phần');
+      throw new TypeError('Blob needs an array of parts');
     }
     const { endings: ending = 'transparent', type = '' } = options(init);
     const endings = usv(ending);
-    if (endings !== 'transparent' && endings !== 'native') throw new TypeError('endings phải là "transparent" hoặc "native"');
+    if (endings !== 'transparent' && endings !== 'native') throw new TypeError('endings must be "transparent" or "native"');
     this.#type = normalizeType(`${type}`);
     this.#bytes = collect(parts, endings);
   }

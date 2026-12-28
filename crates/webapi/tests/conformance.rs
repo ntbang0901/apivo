@@ -1,6 +1,6 @@
-//! Chạy các ca trong `tests/cases` và so với kết quả đã ghi trong `tests/fixtures`.
+//! Runs the cases in `tests/cases` and compares them with the results recorded in `tests/fixtures`.
 //!
-//! Sinh lại kết quả bằng `node tests/generate.mjs`.
+//! Regenerate the results with `node tests/generate.mjs`.
 
 mod support;
 
@@ -13,24 +13,18 @@ fn check(cases: &str, fixture: &str) {
         .skip(1)
         .map(|b| b.split_once('\n').unwrap())
         .collect();
-    assert_eq!(
-        blocks.len(),
-        fixture.len(),
-        "chạy lại node tests/generate.mjs"
-    );
+    assert_eq!(blocks.len(), fixture.len(), "rerun node tests/generate.mjs");
     let mut wrong = vec![];
     for (name, body) in blocks {
         let expected = fixture[name.trim()].as_str().unwrap();
         let actual = support::run(body);
         if actual != expected {
-            wrong.push(format!(
-                "{name}\n  mong đợi: {expected}\n  nhận được: {actual}"
-            ));
+            wrong.push(format!("{name}\n  expected: {expected}\n  got: {actual}"));
         }
     }
     assert!(
         wrong.is_empty(),
-        "{} ca sai:\n{}",
+        "{} cases failed:\n{}",
         wrong.len(),
         wrong.join("\n")
     );
@@ -52,7 +46,7 @@ macro_rules! groups {
             for entry in std::fs::read_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/cases")).unwrap() {
                 let path = entry.unwrap().path();
                 let stem = path.file_stem().unwrap().to_str().unwrap();
-                assert!(listed.contains(&stem), "{stem}.js chưa được thêm vào groups!");
+                assert!(listed.contains(&stem), "{stem}.js has not been added to groups!");
             }
         }
     };

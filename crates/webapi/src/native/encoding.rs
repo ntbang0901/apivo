@@ -15,14 +15,15 @@ pub fn functions<'js>(ctx: &Ctx<'js>) -> Result<Object<'js>> {
     Ok(object)
 }
 
-/// Trả về `(tên chuẩn, hàm giải mã)`, hoặc `None` khi không có bảng mã đó.
+/// Returns `(canonical name, decode function)`, or `None` when there is no such encoding.
 fn decoder<'js>(
     ctx: Ctx<'js>,
     label: String,
     fatal: bool,
     keep_bom: bool,
 ) -> Result<Option<List<(String, Function<'js>)>>> {
-    // Theo chuẩn, "replacement" chỉ là bảng mã giữ chỗ cho các bảng mã không an toàn và không được tạo decoder.
+    // Per the standard, "replacement" only stands in for unsafe encodings and no decoder may be
+    // created for it.
     let Some(encoding) = Encoding::for_label_no_replacement(label.as_bytes()) else {
         return Ok(None);
     };
@@ -36,7 +37,7 @@ fn decoder<'js>(
             return Err(Exception::throw_type(
                 &ctx,
                 &format!(
-                    "Dữ liệu không đúng bảng mã {}",
+                    "the data is not valid {}",
                     encoding.name().to_ascii_lowercase()
                 ),
             ));
@@ -58,11 +59,11 @@ fn new_decoder(encoding: &'static Encoding, keep_bom: bool) -> Decoder {
     }
 }
 
-/// `None` khi gặp byte sai và `fatal` được bật.
+/// `None` on a bad byte when `fatal` is on.
 fn run(decoder: &mut Decoder, mut input: &[u8], last: bool, fatal: bool) -> Option<String> {
     let mut out = String::new();
     loop {
-        // encoding_rs dừng lại khi hết chỗ, nên mỗi lượt chuẩn bị đủ chỗ cho phần còn lại.
+        // encoding_rs stops when it runs out of room, so each pass makes room for the rest.
         let room = decoder
             .max_utf8_buffer_length(input.len())
             .unwrap_or(input.len() * 3 + 16);

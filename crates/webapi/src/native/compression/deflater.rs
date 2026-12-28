@@ -31,7 +31,7 @@ impl Deflater {
         self.pending.extend_from_slice(input);
         let mut out = Vec::with_capacity(CHUNK);
         if !self.started && self.format == Format::Gzip {
-            // Không ghi tên file và thời gian; byte cuối là hệ điều hành "Unix".
+            // No file name or time is written; the last byte is the "Unix" operating system.
             out.extend([0x1f, 0x8b, 8, 0, 0, 0, 0, 0, 0, 3]);
         }
         self.started = true;
@@ -42,7 +42,7 @@ impl Deflater {
             } else {
                 FlushCompress::None
             };
-            // Chỉ báo lỗi khi gọi sai thứ tự, mà thứ tự ở đây là cố định.
+            // Only fails when called out of order, and the order here is fixed.
             let status = self
                 .state
                 .compress_vec(&self.pending, &mut out, flush)

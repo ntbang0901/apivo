@@ -1,6 +1,7 @@
-// Những quy tắc chung của Web IDL mà class JavaScript thường không tự có.
+// The common Web IDL rules that JavaScript classes do not get on their own.
 
-// Prototype của các class ở đây, kèm hàm sao chép cho structuredClone (null nếu chuẩn không cho sao chép).
+// Prototypes of the classes here, with their structuredClone copy function (null when the standard
+// forbids cloning).
 const cloners = new WeakMap();
 
 exports.define = (C, clone = null) => {
@@ -15,7 +16,7 @@ exports.define = (C, clone = null) => {
   cloners.set(C.prototype, clone);
 };
 
-/// undefined khi không phải đối tượng của crate này.
+/// undefined when this is not an object of this crate.
 exports.clonerOf = value => {
   for (let p = Object.getPrototypeOf(value); p; p = Object.getPrototypeOf(p)) {
     if (cloners.has(p)) return cloners.get(p);
@@ -23,33 +24,33 @@ exports.clonerOf = value => {
 };
 
 exports.need = (args, count, name) => {
-  if (args.length < count) throw new TypeError(name + ' cần ít nhất ' + count + ' tham số, chỉ nhận được ' + args.length);
+  if (args.length < count) throw new TypeError(name + ' needs at least ' + count + ' arguments, got ' + args.length);
 };
 
-/// Từ điển tùy chọn: bỏ trống và null đều là "không có", còn giá trị nguyên thủy là lỗi.
+/// An options dictionary: missing and null both mean "none", while a primitive is an error.
 exports.options = value => {
   if (value == null) return {};
-  if (typeof value !== 'object' && typeof value !== 'function') throw new TypeError('Tùy chọn phải là object');
+  if (typeof value !== 'object' && typeof value !== 'function') throw new TypeError('Options must be an object');
   return value;
 };
 
-// Dùng template vì String(Symbol()) không báo lỗi như chuẩn yêu cầu.
+// A template is used because String(Symbol()) does not throw as the standard requires.
 const usv = value => `${value}`.toWellFormed();
 exports.usv = usv;
 
 exports.isBufferSource = v => ArrayBuffer.isView(v) || v instanceof ArrayBuffer || v instanceof SharedArrayBuffer;
 
-/// Trả về Uint8Array nhìn vào cùng vùng nhớ, không sao chép.
-exports.bytes = (value, what = 'Dữ liệu') => {
+/// Returns a Uint8Array over the same memory, without copying.
+exports.bytes = (value, what = 'The data') => {
   if (ArrayBuffer.isView(value)) return new Uint8Array(value.buffer, value.byteOffset, value.byteLength);
   if (value instanceof ArrayBuffer || value instanceof SharedArrayBuffer) return new Uint8Array(value);
-  throw new TypeError(what + ' phải là ArrayBuffer, TypedArray hoặc DataView');
+  throw new TypeError(what + ' must be an ArrayBuffer, TypedArray or DataView');
 };
 
 const IteratorPrototype = Object.getPrototypeOf(Object.getPrototypeOf([][Symbol.iterator]()));
 
-/// Thêm entries, keys, values, forEach và Symbol.iterator. list(self) trả về mảng cặp đang sống, nên vòng lặp thấy
-/// cả những thay đổi xảy ra trong lúc lặp.
+/// Adds entries, keys, values, forEach and Symbol.iterator. list(self) returns the live array of
+/// pairs, so a loop also sees changes made while iterating.
 exports.pairs = (C, list) => {
   const state = new WeakMap();
   const proto = Object.create(IteratorPrototype, {
@@ -59,7 +60,7 @@ exports.pairs = (C, list) => {
       configurable: true,
       value: function next() {
         const s = state.get(this);
-        if (!s) throw new TypeError('Đối tượng không phải ' + C.name + ' Iterator');
+        if (!s) throw new TypeError('The object is not a ' + C.name + ' Iterator');
         const pair = list(s.target)[s.index];
         if (!pair) return { value: undefined, done: true };
         s.index++;
@@ -80,7 +81,7 @@ exports.pairs = (C, list) => {
     values() { return iterate(this, pair => pair[1]); },
     forEach(callback, thisArg = undefined) {
       exports.need(arguments, 1, 'forEach');
-      if (typeof callback !== 'function') throw new TypeError('forEach cần một hàm');
+      if (typeof callback !== 'function') throw new TypeError('forEach needs a function');
       for (let i = 0; i < list(this).length; i++) {
         const [k, v] = list(this)[i];
         callback.call(thisArg, v, k, this);

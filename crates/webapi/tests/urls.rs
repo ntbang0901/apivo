@@ -1,7 +1,8 @@
-//! So URL với bộ test chung của các trình duyệt (web-platform-tests).
+//! Compares URL with the browsers' shared test suite (web-platform-tests).
 //!
-//! Crate `url` còn vài chỗ chưa theo chuẩn mới nhất. Chúng được liệt kê trong `fixtures/url_deviations.txt`: test hỏng khi
-//! có thêm sai lệch mới, và cả khi một sai lệch cũ biến mất mà danh sách chưa bỏ nó đi.
+//! The `url` crate still differs from the latest standard in places. They are listed in
+//! `fixtures/url_deviations.txt`: the test fails when a new deviation appears, and also when an old
+//! one disappears without being removed from the list.
 
 mod support;
 
@@ -51,6 +52,6 @@ fn urls_match_node_except_for_listed_deviations() {
         .collect();
     assert!(
         extra.is_empty() && gone.is_empty(),
-        "sai lệch mới: {extra:#?}\nđã hết sai: {gone:#?}"
+        "new deviations: {extra:#?}\nno longer deviating: {gone:#?}"
     );
 }

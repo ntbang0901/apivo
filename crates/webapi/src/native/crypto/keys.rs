@@ -1,4 +1,4 @@
-//! Tạo khóa RSA và EC, và đổi giữa DER với các con số trong JWK.
+//! Generating RSA and EC keys, and converting between DER and the numbers in a JWK.
 
 use openssl::{
     bn::{BigNum, BigNumContext, BigNumRef},
@@ -11,7 +11,7 @@ use rquickjs::{Ctx, Function, Object, Result};
 
 use super::{super::Bytes, BAD_KEY, Failure, Outcome, read, reply, throw, write};
 
-/// Khóa lớn hơn mất nhiều phút để tạo, và không có cách nào dừng OpenSSL giữa chừng.
+/// A larger key takes minutes to generate, and there is no way to stop OpenSSL midway.
 const MAX_GENERATED_RSA_BITS: u32 = 8192;
 
 pub fn functions<'js>(ctx: &Ctx<'js>) -> Result<Object<'js>> {
@@ -105,7 +105,7 @@ fn reply_all<'js>(ctx: &Ctx<'js>, parts: Outcome<Vec<Vec<u8>>>) -> Result<Vec<By
         .collect()
 }
 
-/// Dữ liệu từ ngoài vào mà OpenSSL không hiểu là lỗi của dữ liệu, không phải của phép tính.
+/// Outside data OpenSSL cannot understand is an error of the data, not of the operation.
 fn bad<T, E>(result: std::result::Result<T, E>) -> Outcome<T> {
     result.map_err(|_| BAD_KEY)
 }
@@ -122,21 +122,22 @@ fn rsa_generate(bits: u32, exponent: &[u8]) -> Outcome {
     if !(512..=MAX_GENERATED_RSA_BITS).contains(&bits) || !bits.is_multiple_of(8) {
         return Err(Failure(
             "OperationError",
-            "modulusLength phải từ 512 đến 8192 và chia hết cho 8",
+            "modulusLength must be from 512 to 8192 and a multiple of 8",
         ));
     }
     let exponent = BigNum::from_slice(exponent)?;
-    // Chặn trước để có câu lỗi rõ. OpenSSL tự từ chối số chẵn và số 1, nhưng nhận số mũ dài tùy ý.
+    // Checked first for a clear message. OpenSSL itself refuses even numbers and 1 but accepts
+    // exponents of any length.
     if !exponent.is_bit_set(0) || exponent.num_bits() < 2 || exponent.num_bits() > 64 {
         return Err(Failure(
             "OperationError",
-            "publicExponent phải là số lẻ từ 3 trở lên",
+            "publicExponent must be an odd number of 3 or more",
         ));
     }
     Ok(PKey::from_rsa(Rsa::generate_with_e(bits, &exponent)?)?.private_key_to_pkcs8()?)
 }
 
-/// `n, e`, và với khóa riêng là thêm `d, p, q, dp, dq, qi`.
+/// `n, e`, and for a private key also `d, p, q, dp, dq, qi`.
 fn rsa_parts(der: &[u8], private: bool) -> Outcome<Vec<Vec<u8>>> {
     if !private {
         let rsa = bad(bad(PKey::public_key_from_der(der))?.rsa())?;
@@ -184,25 +185,25 @@ fn group(curve: &str) -> Outcome<EcGroup> {
         "P-256" => Nid::X9_62_PRIME256V1,
         "P-384" => Nid::SECP384R1,
         "P-521" => Nid::SECP521R1,
-        _ => return Err(Failure("NotSupportedError", "Không hỗ trợ đường cong này")),
+        _ => return Err(Failure("NotSupportedError", "this curve is not supported")),
     };
     Ok(EcGroup::from_curve_name(nid)?)
 }
 
-/// Số byte của mỗi tọa độ, cũng là của mỗi nửa chữ ký ECDSA.
+/// Number of bytes of each coordinate, which is also that of each half of an ECDSA signature.
 pub fn field_size(group: &EcGroupRef) -> i32 {
-    // Đường cong lớn nhất ở đây là 521 bit.
+    // The largest curve here is 521 bits.
     group.degree().div_ceil(8) as i32
 }
 
-/// `x, y`, và với khóa riêng là thêm `d`. Báo lỗi khi khóa thuộc đường cong khác.
+/// `x, y`, and for a private key also `d`. Fails when the key belongs to another curve.
 fn ec_parts(curve: &str, der: &[u8], private: bool) -> Outcome<Vec<Vec<u8>>> {
     let expected = group(curve)?;
     let size = field_size(&expected);
     let coordinates =
         |found: &EcGroupRef, point: &openssl::ec::EcPointRef| -> Outcome<Vec<Vec<u8>>> {
             if found.curve_name() != expected.curve_name() {
-                return Err(Failure("DataError", "Khóa thuộc đường cong khác"));
+                return Err(Failure("DataError", "the key belongs to another curve"));
             }
             let (mut x, mut y, mut ctx) = (BigNum::new()?, BigNum::new()?, BigNumContext::new()?);
             bad(point.affine_coordinates(found, &mut x, &mut y, &mut ctx))?;
@@ -237,7 +238,7 @@ fn ec_build(curve: &str, parts: &[Vec<u8>]) -> Outcome {
     if parts.iter().any(|p| p.len() != size) {
         return Err(Failure(
             "DataError",
-            "Độ dài x, y hoặc d không khớp đường cong",
+            "the length of x, y or d does not match the curve",
         ));
     }
     let [x, y, rest @ ..] = parts else {
@@ -256,7 +257,7 @@ fn ec_build(curve: &str, parts: &[Vec<u8>]) -> Outcome {
         &*number(d)?,
         public.public_key(),
     ))?;
-    // Bắt trường hợp d không phải khóa riêng của điểm (x, y).
+    // Catches a d that is not the private key of the point (x, y).
     bad(key.check_key())?;
     Ok(PKey::from_ec_key(key)?.private_key_to_pkcs8()?)
 }

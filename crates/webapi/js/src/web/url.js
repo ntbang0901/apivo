@@ -1,7 +1,7 @@
 const { define, need, usv, pairs } = require('web/idl');
 const rust = native('url');
 
-// Thứ tự các phần trong mảng mà phía Rust trả về.
+// Order of the parts in the array the Rust side returns.
 const HREF = 0, ORIGIN = 1, PROTOCOL = 2, USERNAME = 3, PASSWORD = 4, HOST = 5, HOSTNAME = 6, PORT = 7, PATHNAME = 8,
   SEARCH = 9, HASH = 10;
 
@@ -26,13 +26,13 @@ class URLSearchParams {
     if ((typeof init === 'object' && init !== null) || typeof init === 'function') {
       const iterate = init[Symbol.iterator];
       if (iterate != null) {
-        if (typeof iterate !== 'function') throw new TypeError('Giá trị khởi tạo không lặp được');
+        if (typeof iterate !== 'function') throw new TypeError('The initial value is not iterable');
         for (const item of init) {
           if ((typeof item !== 'object' && typeof item !== 'function') || item === null || typeof item[Symbol.iterator] !== 'function') {
-            throw new TypeError('Mỗi phần tử phải là một cặp [tên, giá trị]');
+            throw new TypeError('Each item must be a [name, value] pair');
           }
           const pair = [...item];
-          if (pair.length !== 2) throw new TypeError('Mỗi phần tử phải là một cặp [tên, giá trị]');
+          if (pair.length !== 2) throw new TypeError('Each item must be a [name, value] pair');
           this.#list.push([usv(pair[0]), usv(pair[1])]);
         }
       } else {
@@ -68,7 +68,7 @@ class URLSearchParams {
     this.#list;
     need(arguments, 1, 'delete');
     const key = usv(name), only = value === undefined ? undefined : usv(value);
-    // Sửa tại chỗ, để vòng lặp đang chạy thấy đúng vị trí của nó.
+    // Edit in place, so a running loop sees the right position.
     for (let i = 0; i < this.#list.length;) {
       const [k, v] = this.#list[i];
       if (k === key && (only === undefined || v === only)) this.#list.splice(i, 1);
@@ -125,7 +125,7 @@ define(URLSearchParams);
 
 const invalid = (input, base) => {
   const error = new TypeError('Invalid URL');
-  // Script viết cho Node thường xét "code" chứ không xét nội dung thông báo.
+  // Scripts written for Node usually check "code" rather than the message.
   error.code = 'ERR_INVALID_URL';
   error.input = input;
   if (base !== undefined) error.base = base;

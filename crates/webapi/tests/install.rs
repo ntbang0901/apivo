@@ -1,4 +1,5 @@
-//! Những điều crate này hứa với bên gọi: nạp chậm, gán đè được, không mở thêm đường ra ngoài.
+//! What this crate promises its caller: lazy loading, globals can be overwritten, and no further
+//! way out is opened.
 
 mod support;
 
@@ -58,7 +59,7 @@ fn install_adds_exactly_the_documented_globals() {
     ] {
         assert!(
             before.contains(wanted),
-            "engine không còn {wanted}, crate này phải tự làm"
+            "the engine no longer has {wanted}, so this crate has to provide it"
         );
     }
 }
@@ -72,18 +73,19 @@ fn install_loads_nothing_until_a_global_is_touched() {
     });
 }
 
-/// Môi trường đặt lại các biến có sẵn cho từng script bằng cách so getter, nên getter phải còn đó sau lần đọc đầu.
+/// The environment resets built-in globals for each script by comparing getters, so the getter must
+/// survive the first read.
 #[test]
 fn a_replaced_global_can_be_put_back() {
     let context = support::context();
     installed(&context, |ctx| {
         eval(
             ctx,
-            "var original = Object.getOwnPropertyDescriptor(globalThis, 'URL'); URL.note = 'còn'; URL = 1;",
+            "var original = Object.getOwnPropertyDescriptor(globalThis, 'URL'); URL.note = 'kept'; URL = 1;",
         );
         assert_eq!(text(ctx, "String(URL)"), "1");
         eval(ctx, "Object.defineProperty(globalThis, 'URL', original);");
-        assert_eq!(text(ctx, "URL.note"), "còn");
+        assert_eq!(text(ctx, "URL.note"), "kept");
     });
 }
 
@@ -238,7 +240,8 @@ fn bad_rsa_exponents_are_refused_before_any_work() {
     assert_eq!(run(body), format!("[{expected}]"));
 }
 
-/// Mã Rust phía sau không nằm trong giới hạn bộ nhớ của script, và `panic` ở đó làm mất cả kết quả của script.
+/// The Rust code behind is not covered by the script's memory limit, and a `panic` there loses the
+/// script's whole result.
 #[test]
 fn absurd_crypto_sizes_are_refused_before_any_work() {
     let body = "const S = crypto.subtle, k = await S.importKey('raw', utf8('x'), 'PBKDF2', false, ['deriveBits']);
@@ -254,12 +257,12 @@ fn a_load_that_ran_out_of_memory_can_be_retried() {
     let runtime = Runtime::new().unwrap();
     let context = Context::full(&runtime).unwrap();
     installed(&context, |_| ());
-    // Đủ để bắt đầu nạp, không đủ để nạp xong.
+    // Enough to start loading, not enough to finish.
     runtime.set_memory_limit(runtime.memory_usage().malloc_size as usize + 60 * 1024);
     context.with(|ctx| {
         assert_eq!(
-            text(&ctx, "try { ReadableStream; 'đã nạp' } catch { 'hỏng' }"),
-            "hỏng"
+            text(&ctx, "try { ReadableStream; 'loaded' } catch { 'broken' }"),
+            "broken"
         );
     });
     runtime.set_memory_limit(0);
@@ -284,10 +287,10 @@ fn an_error_in_a_listener_surfaces_as_an_unhandled_rejection() {
             .unwrap_or_default();
         log.lock().unwrap().push((message, handled));
     })));
-    let body = "const t = new EventTarget(); let n = 0; t.addEventListener('a', () => { throw new Error('hỏng'); }); t.addEventListener('a', () => n++);
+    let body = "const t = new EventTarget(); let n = 0; t.addEventListener('a', () => { throw new Error('broken'); }); t.addEventListener('a', () => n++);
         return [t.dispatchEvent(new Event('a')), n]";
     assert_eq!(run_in(&context, body), "[true, 1]");
-    assert_eq!(*seen.lock().unwrap(), [("hỏng".to_owned(), false)]);
+    assert_eq!(*seen.lock().unwrap(), [("broken".to_owned(), false)]);
 }
 
 #[test]
@@ -310,8 +313,9 @@ fn a_decompression_bomb_hits_the_script_memory_limit() {
          return fail(async () => {{ for await (const c of s) total += c.length; }})"
     );
     let result = run_in(&context, &body);
-    // Hết bộ nhớ ngay trong một microtask thì lỗi có thể không quay về được Promise của script.
-    // QuickJS ném null khi không còn đủ chỗ để tạo cả đối tượng lỗi.
+    // Running out of memory right inside a microtask, the error may not make it back to the
+    // script's Promise. QuickJS throws null when there is no room left to create even the error
+    // object.
     let accepted = [
         "\"InternalError\"",
         "\"threw null\"",

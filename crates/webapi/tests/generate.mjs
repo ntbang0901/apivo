@@ -1,5 +1,5 @@
-// Sinh lại kết quả mong đợi trong tests/fixtures bằng cách chạy cùng đoạn mã trong Node.
-// Dùng: node tests/generate.mjs   (cần Node 26 trở lên, không cần cài gói nào)
+// Regenerates the expected results in tests/fixtures by running the same code in Node. Usage: node
+// tests/generate.mjs (needs Node 26 or newer, no packages to install)
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join, dirname } from 'node:path';
@@ -10,7 +10,7 @@ const read = f => readFileSync(join(here, f), 'utf8');
 const prelude = read('support/prelude.js') + '\nconst KEYS = ' + read('support/keys.json') + ';\n';
 const require = createRequire(import.meta.url);
 const run = (body, args) => new Function('require', ...Object.keys(args), prelude + body)(require, ...Object.values(args));
-// Đồng hồ của AbortSignal.timeout không giữ Node sống, nên cần một đồng hồ khác giữ thay.
+// The timer of AbortSignal.timeout does not keep Node alive, so another timer is needed for that.
 const alive = setInterval(() => {}, 1000);
 process.on('warning', () => {});
 
@@ -18,8 +18,9 @@ for (const file of readdirSync(join(here, 'cases')).sort()) {
   const out = {};
   for (const block of read('cases/' + file).split(/^\/\/# /m).slice(1)) {
     const name = block.slice(0, block.indexOf('\n')).trim();
-    if (name in out) throw new Error('trùng tên: ' + name);
-    // Dòng "//=" ghi kết quả theo chuẩn cho ca mà Node làm khác chuẩn; dòng "//!" ngay trên nó nói lý do.
+    if (name in out) throw new Error('duplicate name: ' + name);
+    // A "//=" line records the standard's result for a case where Node differs; the "//!" line
+    // right above it says why.
     const fixed = block.match(/^\/\/= (.*)$/m);
     out[name] = fixed ? fixed[1] : await run('return (async () => {' + block.slice(block.indexOf('\n')) + '\n})().then(show, e => "THROW " + show(e))', {});
   }

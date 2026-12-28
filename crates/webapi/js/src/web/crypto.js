@@ -21,13 +21,13 @@ class Crypto {
   getRandomValues(array) {
     this.#self;
     need(arguments, 1, 'getRandomValues');
-    const view = bytes(array, 'Tham số của getRandomValues');
-    if (!ArrayBuffer.isView(array)) throw new TypeError('getRandomValues cần một mảng số nguyên');
+    const view = bytes(array, 'The argument of getRandomValues');
+    if (!ArrayBuffer.isView(array)) throw new TypeError('getRandomValues needs an integer array');
     if (!INTEGER_ARRAYS.has(array[Symbol.toStringTag])) {
-      throw new DOMException('getRandomValues chỉ nhận mảng số nguyên', 'TypeMismatchError');
+      throw new DOMException('getRandomValues only accepts an integer array', 'TypeMismatchError');
     }
     if (view.length > 65536) {
-      throw new DOMException('Mỗi lần chỉ lấy được tối đa 65536 byte, đang hỏi ' + view.length, 'QuotaExceededError');
+      throw new DOMException('At most 65536 bytes per call, asked for ' + view.length, 'QuotaExceededError');
     }
     view.set(randomBytes(view.length));
     return array;

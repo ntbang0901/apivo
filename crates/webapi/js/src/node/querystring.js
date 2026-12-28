@@ -1,7 +1,8 @@
 const vendor = require('vendor/querystring');
 const { decoder } = native('encoding');
 
-// Phần không phải %XX được giữ nguyên thay vì báo lỗi, vì dữ liệu thật hay có dấu % đứng lẻ.
+// Parts that are not %XX are kept as they are instead of failing, because real data often has a
+// lone %.
 const unescape = text => `${text}`.replace(/(?:%[0-9a-f]{2})+/gi, run => {
   const bytes = Uint8Array.from(run.slice(1).split('%'), hex => parseInt(hex, 16));
   return decoder('utf-8', false, true)[1](bytes, false);

@@ -9,7 +9,7 @@ return [Event.NONE, Event.CAPTURING_PHASE, Event.AT_TARGET, Event.BUBBLING_PHASE
 //# CustomEvent detail
 return [new CustomEvent('x', { detail: { a: 1 } }).detail, new CustomEvent('x').detail, new CustomEvent('x') instanceof Event];
 //# EventTarget calls listeners in order
-//! Theo chuẩn DOM, trong lúc gọi listener thì currentTarget là đích và eventPhase là AT_TARGET; Node đã xóa chúng.
+//! Per the DOM standard, while a listener runs currentTarget is the target and eventPhase is AT_TARGET; Node cleared them.
 //= [[1, 2, 7, true, true, 2], true]
 const t = new EventTarget(); const o = []; t.addEventListener('a', () => o.push(1)); t.addEventListener('a', { handleEvent(e) { o.push(2, this.k, e.target === t, e.currentTarget === t, e.eventPhase); }, k: 7 }); const r = t.dispatchEvent(new Event('a')); return [o, r];
 //# EventTarget ignores duplicates and honours removal
@@ -27,7 +27,7 @@ const t = new EventTarget(); const o = []; const f = () => o.push(2); t.addEvent
 //# EventTarget signal removes the listener
 const t = new EventTarget(); const c = new AbortController(); let n = 0; t.addEventListener('a', () => n++, { signal: c.signal }); t.dispatchEvent(new Event('a')); c.abort(); t.dispatchEvent(new Event('a')); t.addEventListener('a', () => n++, { signal: c.signal }); t.dispatchEvent(new Event('a')); return n;
 //# EventTarget rejects non-events and re-dispatch
-//! Chuẩn DOM ném InvalidStateError; Node ném Error riêng của nó.
+//! The DOM standard throws InvalidStateError; Node throws an Error of its own.
 //= ["TypeError", "TypeError", "DOMException"]
 const t = new EventTarget(); const e = new Event('a'); let inner; t.addEventListener('a', async () => { inner = fail(() => t.dispatchEvent(e)); }); t.dispatchEvent(e); return [await fail(() => t.dispatchEvent({ type: 'a' })), await fail(() => t.dispatchEvent()), (await inner).split(' ')[0]];
 //# EventTarget can be subclassed

@@ -1,4 +1,4 @@
-//! Chữ ký, RSA-OAEP và trao đổi khóa: những việc cần một cặp khóa.
+//! Signatures, RSA-OAEP and key exchange: the things that need a key pair.
 
 use openssl::{
     bn::BigNum,
@@ -89,8 +89,9 @@ fn public_key(der: &[u8]) -> Outcome<PKey<Public>> {
 }
 
 fn salt_length(salt: u32) -> Outcome<RsaPssSaltlen> {
-    // Số âm có nghĩa riêng trong OpenSSL, nên không được để tràn.
-    let salt = i32::try_from(salt).map_err(|_| Failure("OperationError", "saltLength quá lớn"))?;
+    // Negative numbers have their own meaning in OpenSSL, so this must not overflow.
+    let salt =
+        i32::try_from(salt).map_err(|_| Failure("OperationError", "saltLength is too large"))?;
     Ok(RsaPssSaltlen::custom(salt))
 }
 
@@ -133,7 +134,8 @@ fn verify(
         let (r, s) = signature.split_at(size as usize);
         let parsed =
             EcdsaSig::from_private_components(BigNum::from_slice(r)?, BigNum::from_slice(s)?)?;
-        // OpenSSL coi r hoặc s ngoài khoảng cho phép là lỗi, còn với script đó chỉ là chữ ký sai.
+        // OpenSSL treats r or s outside the allowed range as an error, while to a script it is just
+        // a bad signature.
         return Ok(parsed.verify(&hash(digest, data)?, &ec).unwrap_or(false));
     }
     let mut verifier = Verifier::new(digest, &key)?;
@@ -147,7 +149,7 @@ fn verify(
 
 fn rsa_oaep(encrypting: bool, hash_name: &str, label: &[u8], key: &[u8], data: &[u8]) -> Outcome {
     let digest = digest_for(hash_name)?;
-    // Encrypter và Decrypter là hai kiểu khác nhau nhưng cần đúng các bước như nhau.
+    // Encrypter and Decrypter are two different types that need exactly the same steps.
     macro_rules! run {
         ($kind:ident, $key:expr, $size:ident, $go:ident) => {{
             let key = $key;

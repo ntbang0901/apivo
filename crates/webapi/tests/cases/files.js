@@ -21,7 +21,7 @@ const r = new Blob(['hello']).stream().getReader(); const one = await r.read(); 
 //# Blob stream of a large blob keeps every byte
 let n = 0; for await (const c of new Blob([new Uint8Array(200000)]).stream()) n += c.length; return n;
 //# File name and lastModified
-//! Chuẩn File API khai lastModified là long long nên phải bỏ phần lẻ; Node giữ nguyên 12.9.
+//! The File API standard declares lastModified as long long, so the fraction is dropped; Node keeps 12.9.
 //= ["x/y.txt", 2, "text/plain", 12, "ab", true]
 const f = new File(['ab'], 'x/y.txt', { type: 'text/plain', lastModified: 12.9 }); return [f.name, f.size, f.type, f.lastModified, await f.text(), f instanceof Blob];
 //# File lastModified defaults to now

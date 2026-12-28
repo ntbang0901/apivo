@@ -1,10 +1,12 @@
-// Chạy trong mọi lần mở môi trường, nên chỉ được đặt getter. Phần nặng nằm sau internal().
+// Runs every time an environment is opened, so only getters may be defined here. The heavy part
+// sits behind internal().
 module.exports = (global, load, native, registryName) => {
   const cache = Object.create(null);
   const groups = Object.create(null);
   const rust = group => (groups[group] ??= native(group));
 
-  // Module Node nào cần bổ sung thì có file trong node/, còn lại dùng thẳng thư viện trong vendor/.
+  // A Node module that needs additions has a file in node/; the others use the library in vendor/
+  // directly.
   const adapted = new Set(['buffer', 'querystring', 'timers', 'url', 'util']);
 
   const internal = name => {
@@ -15,7 +17,8 @@ module.exports = (global, load, native, registryName) => {
       try {
         load(id)(mod, mod.exports, internal, rust);
       } catch (e) {
-        // Có thể do hết bộ nhớ hoặc hết giờ. Bỏ bản nạp dở để lần sau nạp lại từ đầu.
+        // Possibly out of memory or out of time. Drop the half-loaded state so the next call loads
+        // from scratch.
         delete cache[id];
         throw e;
       }
@@ -28,7 +31,8 @@ module.exports = (global, load, native, registryName) => {
     Object.defineProperty(global, name, {
       configurable: true,
       enumerable,
-      // Getter ở lại sau lần đọc đầu: bên mở môi trường nhận ra bản gốc qua nó khi script đã gán đè.
+      // The getter stays after the first read: whoever opens the environment finds the original
+      // through it once a script has overwritten it.
       get() {
         made ??= internal(id)[name];
         return made;
@@ -60,7 +64,7 @@ module.exports = (global, load, native, registryName) => {
   lazy('structuredClone', 'web/structured_clone', true);
   lazy('process', 'web/process');
 
-  // Engine có sẵn performance nhưng để nó trông như object thường.
+  // The engine already has performance, but make it look like an ordinary object.
   Object.defineProperty(performance, Symbol.toStringTag, { value: 'Performance', configurable: true });
 
   let registry = global[registryName];

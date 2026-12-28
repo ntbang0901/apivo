@@ -1,4 +1,4 @@
-//! AES ở các chế độ CBC, CTR, GCM và KW.
+//! AES in the CBC, CTR, GCM and KW modes.
 
 use openssl::{
     aes::{AesKey, unwrap_key, wrap_key},
@@ -68,14 +68,17 @@ fn pick(key: &[u8], ciphers: [fn() -> Cipher; 3]) -> Outcome<Cipher> {
         32 => Ok(ciphers[2]()),
         _ => Err(Failure(
             "OperationError",
-            "Khóa AES phải dài 128, 192 hoặc 256 bit",
+            "an AES key must be 128, 192 or 256 bits long",
         )),
     }
 }
 
 fn aes_cbc(encrypting: bool, key: &[u8], iv: &[u8], data: &[u8]) -> Outcome {
     if iv.len() != AES_BLOCK {
-        return Err(Failure("OperationError", "iv của AES-CBC phải dài 16 byte"));
+        return Err(Failure(
+            "OperationError",
+            "the AES-CBC iv must be 16 bytes long",
+        ));
     }
     let cipher = pick(
         key,
@@ -89,18 +92,19 @@ fn aes_cbc(encrypting: bool, key: &[u8], iv: &[u8], data: &[u8]) -> Outcome {
     Ok(run(cipher, key, Some(iv), data)?)
 }
 
-/// OpenSSL tăng cả 128 bit của bộ đếm. Web Crypto chỉ tăng `bits` bit cuối, nên chỗ quay về 0 phải tách làm hai lượt.
+/// OpenSSL increments all 128 bits of the counter. Web Crypto only increments the last `bits` bits,
+/// so a wrap to 0 has to be split into two passes.
 fn aes_ctr(key: &[u8], counter: &[u8], bits: u32, data: &[u8]) -> Outcome {
     let Ok(start) = <[u8; AES_BLOCK]>::try_from(counter).map(u128::from_be_bytes) else {
         return Err(Failure(
             "OperationError",
-            "counter của AES-CTR phải dài 16 byte",
+            "the AES-CTR counter must be 16 bytes long",
         ));
     };
     if !(1..=128).contains(&bits) {
         return Err(Failure(
             "OperationError",
-            "length của AES-CTR phải từ 1 đến 128",
+            "the AES-CTR length must be from 1 to 128",
         ));
     }
     let cipher = pick(
@@ -113,11 +117,11 @@ fn aes_ctr(key: &[u8], counter: &[u8], bits: u32, data: &[u8]) -> Outcome {
     )?;
     let mask = u128::MAX >> (128 - bits);
     let blocks = data.len().div_ceil(AES_BLOCK) as u128;
-    // Dùng lại một giá trị bộ đếm là lộ dữ liệu, nên chuẩn bắt phải từ chối.
+    // Reusing a counter value leaks data, so the standard requires refusing.
     if blocks.saturating_sub(1) > mask {
         return Err(Failure(
             "OperationError",
-            "Dữ liệu dài hơn số khối mà bộ đếm đếm được",
+            "the data is longer than the number of blocks the counter can count",
         ));
     }
     let before_wrap = (mask - (start & mask)).saturating_add(1);
@@ -148,11 +152,14 @@ fn aes_gcm(
     if ![32, 64, 96, 104, 112, 120, 128].contains(&tag_bits) {
         return Err(Failure(
             "OperationError",
-            "tagLength của AES-GCM không hợp lệ",
+            "the AES-GCM tagLength is invalid",
         ));
     }
     if iv.is_empty() {
-        return Err(Failure("OperationError", "iv của AES-GCM không được rỗng"));
+        return Err(Failure(
+            "OperationError",
+            "the AES-GCM iv must not be empty",
+        ));
     }
     let tag_size = tag_bits / 8;
     let (mode, input, tag) = if encrypting {
@@ -162,7 +169,7 @@ fn aes_gcm(
         else {
             return Err(Failure(
                 "OperationError",
-                "Dữ liệu ngắn hơn phần xác thực của AES-GCM",
+                "the data is shorter than the AES-GCM authentication tag",
             ));
         };
         (Mode::Decrypt, input, Some(tag))
@@ -198,10 +205,10 @@ fn aes_kw(wrapping: bool, key: &[u8], data: &[u8]) -> Outcome {
     if !data.len().is_multiple_of(8) || data.len() < minimum {
         return Err(Failure(
             "OperationError",
-            "AES-KW chỉ gói được dữ liệu từ 16 byte và chia hết cho 8",
+            "AES-KW only wraps data of at least 16 bytes that is a multiple of 8",
         ));
     }
-    let failed = Failure("OperationError", "AES-KW không mở được khóa");
+    let failed = Failure("OperationError", "AES-KW could not unwrap the key");
     let (made, size) = if wrapping {
         (AesKey::new_encrypt(key), data.len() + 8)
     } else {

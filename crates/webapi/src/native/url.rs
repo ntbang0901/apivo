@@ -35,7 +35,7 @@ fn parse(input: String, base: Option<String>) -> Option<Vec<String>> {
     ))
 }
 
-/// Giá trị không hợp lệ thì URL giữ nguyên, như chuẩn yêu cầu.
+/// An invalid value leaves the URL unchanged, as the standard requires.
 fn set(href: String, name: String, value: String) -> Option<Vec<String>> {
     let mut url = Url::parse(&href).ok()?;
     match name.as_str() {
@@ -53,7 +53,7 @@ fn set(href: String, name: String, value: String) -> Option<Vec<String>> {
     Some(parts(&url))
 }
 
-/// Thứ tự này phải khớp các hằng số ở đầu `js/src/web/url.js`.
+/// This order has to match the constants at the top of `js/src/web/url.js`.
 fn parts(url: &Url) -> Vec<String> {
     [
         quirks::href(url),

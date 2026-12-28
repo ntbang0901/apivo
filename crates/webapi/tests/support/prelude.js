@@ -1,5 +1,6 @@
-// Hàm dùng chung cho các ca kiểm tra. Chạy được cả trong Node (khi sinh fixture) lẫn trong QuickJS (khi test),
-// nên không dùng đối tượng nào đang được kiểm tra: lỗi của chúng sẽ che mất chính nó.
+// Helpers shared by the test cases. They run both in Node (to generate fixtures) and in QuickJS
+// (when testing), so they use none of the objects under test: those objects' errors would hide
+// themselves.
 function hex(v) {
   const u = v instanceof ArrayBuffer ? new Uint8Array(v) : new Uint8Array(v.buffer, v.byteOffset, v.byteLength);
   let s = '';
@@ -53,7 +54,8 @@ async function collect(stream) {
   const reader = stream.getReader(), out = [];
   for (;;) { const { value, done } = await reader.read(); if (done) return out; out.push(value); }
 }
-// Kèm chữ true/false để thấy ngay kết quả có khớp giá trị trong chuẩn không, không chỉ khớp Node.
+// A true/false is included to show at once whether the result matches the value in the standard,
+// not only Node.
 function is(actual, expected) {
   return [actual, actual === expected];
 }
@@ -82,7 +84,8 @@ function show(v, seen = []) {
   if (v instanceof RegExp) return String(v);
   if (v instanceof Map) return 'Map{' + [...v].map(([k, x]) => show(k, next) + ' => ' + show(x, next)).join(', ') + '}';
   if (v instanceof Set) return 'Set{' + [...v].map(x => show(x, next)).join(', ') + '}';
-  // Chuẩn không quy định thứ tự hai khóa này trong kết quả của next() và read(), mỗi engine một kiểu.
+  // The standard does not fix the order of these two keys in the result of next() and read(), and
+  // engines differ.
   const keys = Object.keys(v).sort().join() === 'done,value' ? ['value', 'done'] : Object.keys(v);
   return (tag === 'Object' ? '' : tag + ' ') + '{' + keys.map(k => k + ': ' + show(v[k], next)).join(', ') + '}';
 }

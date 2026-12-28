@@ -1,4 +1,5 @@
-// Vừa đủ cho các thư viện npm. "versions" rỗng để thư viện không tưởng mình đang chạy trong Node rồi gọi fs hay net.
+// Just enough for the npm libraries. "versions" is empty so a library does not think it runs in
+// Node and call fs or net.
 module.exports = {
   process: {
     title: 'browser',

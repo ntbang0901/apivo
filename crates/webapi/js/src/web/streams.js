@@ -2,8 +2,9 @@ const { define } = require('web/idl');
 
 const { fields, ...streams } = require('vendor/web_streams');
 
-// Thư viện giữ trạng thái trong các trường thường như _state. Để yên thì JSON.stringify(stream) báo lỗi vòng lặp, và
-// console.log in ra toàn chuyện nội bộ. Setter này biến mỗi trường thành không liệt kê được ngay lần gán đầu tiên.
+// The library keeps state in ordinary fields like _state. Left alone, JSON.stringify(stream) fails
+// on a cycle and console.log prints internals. This setter makes each field non-enumerable at its
+// first assignment.
 const hidden = Object.fromEntries(fields.map(field => [field, {
   configurable: true,
   set(value) {

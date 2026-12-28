@@ -7,7 +7,7 @@ use inflater::Inflater;
 mod deflater;
 mod inflater;
 
-/// Kích thước mỗi đoạn trả về cho JavaScript.
+/// Size of each chunk returned to JavaScript.
 const CHUNK: usize = 64 * 1024;
 
 pub fn functions<'js>(ctx: &Ctx<'js>) -> Result<Object<'js>> {
@@ -25,7 +25,8 @@ enum Format {
 
 type Step = Box<dyn FnMut(&[u8], bool) -> std::result::Result<Vec<u8>, &'static str>>;
 
-/// Hàm trả về nhận `(dữ liệu mới, đã hết chưa)`, trả về một đoạn kết quả hoặc `null` khi cần thêm dữ liệu.
+/// The returned function takes `(new data, whether it is the end)` and returns one chunk of output,
+/// or `null` when it needs more data.
 fn codec<'js>(ctx: Ctx<'js>, format: String, compress: bool) -> Result<Function<'js>> {
     let format = match format.as_str() {
         "gzip" => Format::Gzip,
@@ -34,7 +35,7 @@ fn codec<'js>(ctx: Ctx<'js>, format: String, compress: bool) -> Result<Function<
         other => {
             return Err(Exception::throw_type(
                 &ctx,
-                &format!("Không hỗ trợ kiểu nén \"{other}\""),
+                &format!("unsupported compression format \"{other}\""),
             ));
         }
     };
@@ -135,7 +136,7 @@ mod tests {
         data.extend(b"name\0note\0\xaa\xbb");
         let size = data.len();
         for cut in 0..size {
-            assert_eq!(gzip_header(&data[..cut]), Ok(None), "cắt ở byte {cut}");
+            assert_eq!(gzip_header(&data[..cut]), Ok(None), "cut at byte {cut}");
         }
         data.push(0x55);
         assert_eq!(gzip_header(&data), Ok(Some(size)));

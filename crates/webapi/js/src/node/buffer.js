@@ -1,11 +1,12 @@
 const vendor = require('vendor/buffer');
 
-// Bản của gói npm báo lỗi với Uint8Array thường, trong khi digest() và nhiều hàm khác trả về đúng loại đó.
+// The npm package's version fails on a plain Uint8Array, while digest() and many other functions
+// return exactly that.
 vendor.Buffer.prototype.equals = function equals(other) {
   return this === other || vendor.Buffer.compare(this, other) === 0;
 };
 
-// Giới hạn độ dài chuỗi của QuickJS.
+// QuickJS string length limit.
 const MAX_STRING_LENGTH = 2 ** 30 - 1;
 
 module.exports = {
@@ -14,7 +15,7 @@ module.exports = {
   constants: { MAX_LENGTH: vendor.kMaxLength, MAX_STRING_LENGTH },
   atob,
   btoa,
-  // Phần lớn script chỉ cần Buffer, nên không nạp Blob khi chưa ai hỏi.
+  // Most scripts only need Buffer, so Blob is not loaded until someone asks.
   get Blob() { return require('web/blob').Blob; },
   get File() { return require('web/blob').File; },
 };

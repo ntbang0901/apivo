@@ -9,7 +9,7 @@ class CryptoKey {
   #extractable;
   #algorithm;
   #usages;
-  // Khóa đối xứng ở dạng thô, khóa riêng ở dạng PKCS#8, khóa công khai ở dạng SPKI.
+  // A symmetric key is raw, a private key PKCS#8, a public key SPKI.
   #data;
 
   static {

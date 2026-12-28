@@ -2,7 +2,8 @@ const { define, need, bytes, options } = require('web/idl');
 const { encode, decoder } = native('encoding');
 
 class TextEncoder {
-  // Trường riêng này để các hàm báo lỗi khi bị gọi trên object khác, như chuẩn yêu cầu.
+  // This private field makes the functions throw when called on another object, as the standard
+  // requires.
   #self = this;
 
   get encoding() {
@@ -18,8 +19,8 @@ class TextEncoder {
     this.#self;
     need(arguments, 2, 'encodeInto');
     const text = `${source}`;
-    if (!(destination instanceof Uint8Array)) throw new TypeError('encodeInto chỉ ghi được vào Uint8Array');
-    // Mỗi đơn vị UTF-16 cho ít nhất một byte, nên phần sau vị trí này chắc chắn không vừa.
+    if (!(destination instanceof Uint8Array)) throw new TypeError('encodeInto can only write into a Uint8Array');
+    // Each UTF-16 unit gives at least one byte, so what lies past this position cannot fit.
     let head = text.slice(0, destination.length);
     if (head.length < text.length && head.length && /[\ud800-\udbff]$/.test(head)) head = text.slice(0, head.length + 1);
     let read = 0, written = 0;
@@ -48,7 +49,7 @@ class TextDecoder {
     this.#fatal = Boolean(fatal);
     this.#ignoreBOM = Boolean(ignoreBOM);
     const found = decoder(name, this.#fatal, this.#ignoreBOM);
-    if (!found) throw new RangeError('Không hỗ trợ bảng mã "' + name + '"');
+    if (!found) throw new RangeError('Encoding "' + name + '" is not supported');
     [this.#encoding, this.#decode] = found;
   }
 

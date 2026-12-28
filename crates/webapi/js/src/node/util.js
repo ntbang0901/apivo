@@ -31,7 +31,8 @@ const directives = {
   c: () => '',
 };
 
-// Bản trong gói util chỉ hiểu %s, %d và %j. Gặp %i hay %O nó để nguyên và làm lệch mọi tham số phía sau.
+// The util package's version only knows %s, %d and %j. It leaves %i and %O as they are, shifting
+// every argument after.
 function format(first, ...rest) {
   if (!arguments.length) return '';
   if (typeof first !== 'string') return [first, ...rest].map(v => (typeof v === 'string' ? v : inspect(v))).join(' ');

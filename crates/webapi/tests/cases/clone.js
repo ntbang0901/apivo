@@ -23,7 +23,7 @@ class A { constructor() { this.x = 1; } get y() { return 2; } } const o = new A(
 //# clone rejects functions and symbols
 return [await fail(() => structuredClone(() => 1)), await fail(() => structuredClone({ a: Symbol('q') })), await fail(() => structuredClone(Symbol.iterator)), await fail(() => structuredClone([function f() {}]))];
 //# clone rejects objects without a serialized form
-//! EventTarget và AbortSignal không có dạng tuần tự hóa theo chuẩn; Node lặng lẽ trả về object rỗng.
+//! EventTarget and AbortSignal have no serialized form in the standard; Node quietly returns an empty object.
 //= ["DOMException DataCloneError 25", "DOMException DataCloneError 25", "DOMException DataCloneError 25", "DOMException DataCloneError 25", "DOMException DataCloneError 25", "DOMException DataCloneError 25", "DOMException DataCloneError 25"]
 return Promise.all([new WeakMap(), new WeakSet(), Promise.resolve(), new WeakRef({}), (function* () {})(), new EventTarget(), new AbortController().signal].map(x => fail(() => structuredClone(x))));
 //# clone transfer detaches the source

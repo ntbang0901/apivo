@@ -1,4 +1,4 @@
-// Gọi qua globalThis vào lúc chạy, vì hàm hẹn giờ do phần chạy script cài.
+// Called through globalThis at run time, because the script runner installs the timer functions.
 const names = ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'setImmediate', 'clearImmediate'];
 for (const name of names) {
   const call = { [name]: (...args) => globalThis[name](...args) };

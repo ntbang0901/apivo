@@ -13,31 +13,31 @@ const FORMATS = ['raw', 'pkcs8', 'spki', 'jwk'];
 
 const formatOf = value => {
   const format = `${value}`;
-  if (!FORMATS.includes(format)) throw new TypeError('Không có định dạng khóa "' + format + '"');
+  if (!FORMATS.includes(format)) throw new TypeError('There is no key format "' + format + '"');
   return format;
 };
 
 const usagesOf = value => {
   const usages = [...value].map(u => `${u}`);
   const bad = usages.find(u => !USAGES.includes(u));
-  if (bad !== undefined) throw new TypeError('Không có usage "' + bad + '"');
+  if (bad !== undefined) throw new TypeError('There is no usage "' + bad + '"');
   return usages;
 };
 
 const keyOf = value => {
-  if (!(value instanceof CryptoKey)) throw new TypeError('Cần một CryptoKey');
+  if (!(value instanceof CryptoKey)) throw new TypeError('A CryptoKey is required');
   return value;
 };
 
 const authorize = (key, algorithm, usage) => {
   if (key.algorithm.name !== algorithm.name) {
-    throw dom('InvalidAccessError', 'Khóa ' + key.algorithm.name + ' không dùng cho ' + algorithm.name + ' được');
+    throw dom('InvalidAccessError', 'A ' + key.algorithm.name + ' key cannot be used for ' + algorithm.name);
   }
-  if (!key.usages.includes(usage)) throw dom('InvalidAccessError', 'Khóa này không được phép ' + usage);
+  if (!key.usages.includes(usage)) throw dom('InvalidAccessError', 'This key does not allow ' + usage);
 };
 
 const requireType = (key, type) => {
-  if (key.type !== type) throw dom('InvalidAccessError', 'Việc này cần khóa ' + type + ', không phải khóa ' + key.type);
+  if (key.type !== type) throw dom('InvalidAccessError', 'This operation needs a ' + type + ' key, not a ' + key.type + ' key');
 };
 
 const signing = (algorithm, key) => [algorithm.name, (algorithm.hash ?? key.algorithm.hash).name, algorithm.saltLength ?? 0, dataOf(key)];
@@ -63,17 +63,17 @@ const derive = (algorithm, key, length) => {
     requireType(key, 'private');
     requireType(peer, 'public');
     if (peer.algorithm.name !== 'ECDH' || peer.algorithm.namedCurve !== key.algorithm.namedCurve) {
-      throw dom('InvalidAccessError', 'Hai khóa ECDH phải cùng đường cong');
+      throw dom('InvalidAccessError', 'The two ECDH keys must use the same curve');
     }
     const shared = ops.ecdh(dataOf(key), dataOf(peer));
     if (length === null) return shared;
     const size = Math.ceil(length / 8);
-    if (size > shared.length) throw dom('OperationError', 'Chỉ lấy được tối đa ' + shared.length * 8 + ' bit');
+    if (size > shared.length) throw dom('OperationError', 'At most ' + shared.length * 8 + ' bits can be derived');
     const out = shared.slice(0, size);
     if (length % 8) out[size - 1] &= 0xff << (8 - (length % 8));
     return out;
   }
-  if (length === null || length % 8) throw dom('OperationError', 'Số bit cần lấy phải chia hết cho 8');
+  if (length === null || length % 8) throw dom('OperationError', 'The number of bits to derive must be a multiple of 8');
   const secret = dataOf(key), hash = algorithm.hash.name;
   if (algorithm.name === 'HKDF') return ops.hkdf(hash, secret, algorithm.salt, algorithm.info, length / 8);
   return ops.pbkdf2(hash, secret, algorithm.salt, algorithm.iterations, length / 8);
@@ -83,7 +83,7 @@ const importKey = (format, input, algorithm, extractable, usages) => families[al
 
 const exportKey = (format, key) => {
   normalize('exportKey', key.algorithm.name);
-  if (!key.extractable) throw dom('InvalidAccessError', 'Khóa này không cho xuất ra');
+  if (!key.extractable) throw dom('InvalidAccessError', 'This key cannot be exported');
   return families[key.algorithm.name].exportKey(format, key);
 };
 
@@ -154,7 +154,7 @@ class SubtleCrypto {
     const kind = formatOf(format), usages = usagesOf(keyUsages);
     const isObject = keyData !== null && typeof keyData === 'object';
     if (kind === 'jwk' && (!isObject || ArrayBuffer.isView(keyData) || keyData instanceof ArrayBuffer)) {
-      throw new TypeError('Định dạng jwk cần một object');
+      throw new TypeError('The jwk format needs an object');
     }
     const input = kind === 'jwk' ? { ...keyData } : copy(keyData);
     return importKey(kind, input, normalize('importKey', algorithm), Boolean(extractable), usages);
@@ -193,7 +193,7 @@ class SubtleCrypto {
     let data = exportKey(kind, keyOf(key));
     if (kind === 'jwk') {
       const json = JSON.stringify(data);
-      // AES-KW chỉ gói được bội số của 8 byte. JSON cho phép thêm dấu cách ở cuối.
+      // AES-KW can only wrap multiples of 8 bytes. JSON allows trailing spaces.
       data = native('encoding').encode(direct ? json.padEnd(Math.ceil(json.length / 8) * 8) : json);
     } else {
       data = new Uint8Array(data);
@@ -213,9 +213,9 @@ class SubtleCrypto {
       try {
         data = JSON.parse(native('encoding').decoder('utf-8', true, false)[1](data, false));
       } catch {
-        throw dom('DataError', 'Dữ liệu mở ra không phải JWK');
+        throw dom('DataError', 'The unwrapped data is not a JWK');
       }
-      if (data === null || typeof data !== 'object') throw dom('DataError', 'Dữ liệu mở ra không phải JWK');
+      if (data === null || typeof data !== 'object') throw dom('DataError', 'The unwrapped data is not a JWK');
     }
     return importKey(kind, data, target, Boolean(extractable), usages);
   }

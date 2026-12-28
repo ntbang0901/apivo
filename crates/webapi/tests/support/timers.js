@@ -1,4 +1,5 @@
-// Hẹn giờ tối thiểu với đồng hồ giả: test không phải chờ thật. Trong s1post, phần chạy script cài các hàm này.
+// Minimal timers with a fake clock, so tests do not really wait. In s1post the script runner
+// installs these functions.
 {
   const queue = [];
   let now = 0, last = 0;
@@ -19,7 +20,7 @@
     clearInterval: clear,
     clearImmediate: clear,
     console: { log() {}, info() {}, warn() {}, error() {}, debug() {} },
-    // Trả về false khi không còn gì để chạy.
+    // Returns false when there is nothing left to run.
     __tick() {
       queue.sort((a, b) => a.at - b.at || a.id - b.id);
       const t = queue.shift();

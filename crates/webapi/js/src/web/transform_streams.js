@@ -8,7 +8,8 @@ class TextEncoderStream {
   #stream;
 
   constructor() {
-    // Nửa đầu của một ký tự ngoài BMP có thể nằm ở cuối đoạn này, nửa sau ở đầu đoạn kế.
+    // The first half of a character outside the BMP can sit at the end of this chunk, the second
+    // half at the start of the next.
     let pending = '';
     this.#stream = new TransformStream({
       transform(chunk, controller) {
@@ -57,13 +58,14 @@ define(TextDecoderStream);
 
 const byteStream = (format, compress) => {
   const step = codec(`${format}`, compress);
-  // Mỗi lượt chỉ lấy ra một đoạn nhỏ, để file nén bé mà nở rất lớn chạm giới hạn bộ nhớ của script thay vì của máy.
+  // Take only a small piece per turn, so a small compressed file that expands hugely hits the
+  // script's memory limit rather than the machine's.
   const run = (controller, chunk, finish) => {
     for (let out = step(chunk, finish); out; out = step(undefined, finish)) controller.enqueue(out);
   };
   return new TransformStream({
     transform(chunk, controller) {
-      if (!isBufferSource(chunk)) throw new TypeError('Mỗi đoạn phải là ArrayBuffer, TypedArray hoặc DataView');
+      if (!isBufferSource(chunk)) throw new TypeError('Each chunk must be an ArrayBuffer, TypedArray or DataView');
       run(controller, bytes(chunk), false);
     },
     flush(controller) {

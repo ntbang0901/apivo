@@ -1,4 +1,5 @@
-//! Mật mã cho `crypto.subtle`, dùng OpenSSL. Mọi hàm ở đây không giữ trạng thái: khóa được đưa vào ở mỗi lần gọi.
+//! Cryptography for `crypto.subtle`, using OpenSSL. Nothing here keeps state: the key is passed in
+//! on every call.
 
 use openssl::{error::ErrorStack, hash::MessageDigest};
 use rquickjs::{Ctx, Exception, Function, Object, Result};
@@ -10,20 +11,24 @@ mod hashing;
 pub mod keys;
 mod signature;
 
-/// Tên và nội dung của `DOMException` mà script sẽ nhận được.
+/// Name and message of the `DOMException` the script receives.
 #[derive(Debug, PartialEq)]
 struct Failure(&'static str, &'static str);
 
 impl From<ErrorStack> for Failure {
-    /// Bỏ chi tiết của OpenSSL: Web Crypto cố ý không nói vì sao giải mã hỏng, để không giúp kẻ dò khóa.
+    /// OpenSSL's details are dropped: Web Crypto deliberately does not say why decryption failed,
+    /// so as not to help someone probing keys.
     fn from(_: ErrorStack) -> Self {
-        Self("OperationError", "Phép tính mật mã không thực hiện được")
+        Self(
+            "OperationError",
+            "the cryptographic operation could not be performed",
+        )
     }
 }
 
 type Outcome<T = Vec<u8>> = std::result::Result<T, Failure>;
 
-const BAD_KEY: Failure = Failure("DataError", "Dữ liệu khóa không hợp lệ");
+const BAD_KEY: Failure = Failure("DataError", "the key data is invalid");
 
 fn throw(ctx: &Ctx<'_>, Failure(name, message): Failure) -> rquickjs::Error {
     Exception::throw_dom(ctx, name, message)
@@ -42,7 +47,10 @@ fn digest_for(name: &str) -> Outcome<MessageDigest> {
         "SHA-256" => Ok(MessageDigest::sha256()),
         "SHA-384" => Ok(MessageDigest::sha384()),
         "SHA-512" => Ok(MessageDigest::sha512()),
-        _ => Err(Failure("NotSupportedError", "Không hỗ trợ hàm băm này")),
+        _ => Err(Failure(
+            "NotSupportedError",
+            "this hash function is not supported",
+        )),
     }
 }
 
@@ -55,7 +63,7 @@ pub fn functions<'js>(ctx: &Ctx<'js>) -> Result<Object<'js>> {
             ctx.clone(),
             |ctx: Ctx<'js>, a: Bytes<'js>, b: Bytes<'js>| -> Result<bool> {
                 let (a, b) = (read(&ctx, &a)?, read(&ctx, &b)?);
-                // memcmp::eq dừng chương trình khi hai bên khác độ dài.
+                // memcmp::eq aborts the program when the two sides differ in length.
                 Ok(a.len() == b.len() && openssl::memcmp::eq(&a, &b))
             },
         )?,
@@ -66,13 +74,14 @@ pub fn functions<'js>(ctx: &Ctx<'js>) -> Result<Object<'js>> {
     Ok(object)
 }
 
-/// Chỗ chứa kết quả dài theo ý script. Vùng nhớ này nằm ngoài giới hạn bộ nhớ của script nên phải tự chặn.
+/// Buffer for output of a length the script chooses. It lies outside the script's memory limit, so
+/// it has to be capped here.
 fn room(size: usize) -> Outcome {
     const MAX: usize = 16 * 1024 * 1024;
     if size > MAX {
         return Err(Failure(
             "OperationError",
-            "Không lấy được hơn 16 MB trong một lần",
+            "no more than 16 MB can be taken at once",
         ));
     }
     Ok(vec![0; size])
