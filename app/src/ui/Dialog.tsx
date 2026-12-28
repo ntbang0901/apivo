@@ -1,7 +1,14 @@
 import { Dialog as Base } from '@base-ui/react/dialog';
 import clsx from 'clsx';
 import { X } from 'lucide-react';
-import { type FocusEvent, type FormEvent, type ReactNode, useEffect, useRef } from 'react';
+import {
+  type FocusEvent,
+  type FormEvent,
+  type KeyboardEvent,
+  type ReactNode,
+  useEffect,
+  useRef,
+} from 'react';
 import { t } from '@/i18n';
 import { Button, IconButton } from './Button';
 import styles from './Dialog.module.css';
@@ -30,6 +37,8 @@ interface Props {
   steady?: boolean;
   /** Nội dung tự lo lề, ví dụ một bảng tràn hết chiều ngang. */
   flush?: boolean;
+  /** Phím gõ ở bất cứ đâu trong hộp, kể cả hàng nút và tiêu đề, là những chỗ `children` không nghe được. */
+  onKeyDown?: ((event: KeyboardEvent) => void) | undefined;
   children?: ReactNode;
 }
 
@@ -66,6 +75,7 @@ export function Dialog({
   tall = false,
   steady = false,
   flush,
+  onKeyDown,
   children,
 }: Props) {
   const popup = useRef<HTMLDivElement>(null);
@@ -132,6 +142,7 @@ export function Dialog({
         <Base.Popup
           data-dialog
           ref={popup}
+          onKeyDown={onKeyDown}
           initialFocus={() => firstFocus(popup.current, danger)}
           onFocus={settle}
           className={clsx(styles.popup, styles[size], tall && styles.tall)}

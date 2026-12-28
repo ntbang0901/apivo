@@ -158,6 +158,7 @@ function Questions({ start, close }: { start: string | null; close: () => void }
       }
       size="full"
       onClose={close}
+      onKeyDown={press}
       steady={draft !== null}
       extra={
         question && draft === null ? (
@@ -194,8 +195,7 @@ function Questions({ start, close }: { start: string | null; close: () => void }
         ) : undefined
       }
     >
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: mũi tên qua lại giữa các câu hỏi */}
-      <div className={styles.question} onKeyDown={press}>
+      <div className={styles.question}>
         {problem && (
           <Banner kind="error" actions={<Button onClick={reload}>{t('Thử lại')}</Button>}>
             {problem}

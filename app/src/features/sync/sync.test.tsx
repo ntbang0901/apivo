@@ -142,6 +142,14 @@ it('nhiều chỗ thì đi qua lại được, chọn xong sang chỗ kế và h
   void openQuestions();
   expect(await screen.findByRole('dialog', { name: 'Chọn bản cho “Đăng nhập”' })).toBeVisible();
   expect(screen.getByText('1 trên 2')).toBeVisible();
+  // Vừa mở, nút đầu tiên ở đáy hộp đang được chọn: mũi tên phải chạy ngay từ đó.
+  await waitFor(() =>
+    expect(screen.getByRole('button', { name: 'Giữ bản đang dùng' })).toHaveFocus(),
+  );
+  await userEvent.keyboard('{ArrowRight}');
+  expect(screen.getByRole('dialog', { name: 'Chọn bản cho “Chưa đặt tên”' })).toBeVisible();
+  await userEvent.keyboard('{ArrowLeft}');
+  expect(screen.getByText('1 trên 2')).toBeVisible();
   await userEvent.click(screen.getByRole('button', { name: 'Câu sau' }));
   expect(screen.getByRole('dialog', { name: 'Chọn bản cho “Chưa đặt tên”' })).toBeVisible();
   await userEvent.click(screen.getByRole('button', { name: 'Câu trước' }));
