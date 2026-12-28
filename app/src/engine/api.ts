@@ -3974,6 +3974,8 @@ export type RenameDatasetSource = { doc: DatasetDoc, source: string, name: strin
 
 export type RenameItem = { id: string, name: string, };
 
+export type RenameScenario = { mock: string, from: string, to: string, };
+
 export type RenameVariable = { 
 /**
  * Nơi khai báo biến: environment, collection hoặc `globals`.
@@ -6777,6 +6779,7 @@ export interface Api {
   'mock.make': { params: MakeMock; result: MadeMock };
   'mock.point': { params: Point; result: Pointed };
   'mock.removeRuns': { params: MockRunIds; result: null };
+  'mock.renameScenario': { params: RenameScenario; result: null };
   'mock.restoreRuns': { params: MockRunIds; result: null };
   'mock.runs': { params: MockRuns; result: Array<MockRunView> };
   'mock.setState': { params: SetMockState; result: null };

@@ -361,4 +361,7 @@ export const english: Dictionary = {
     "Part of this value is hidden, so deleting it can't be undone.",
   'Chỗ hiện {mask} là bí mật đang được che. Muốn sửa thì gõ giá trị thật vào chỗ đó.':
     'Parts shown as {mask} are hidden secrets. To save, type the real value there.',
+  'Đổi tên kịch bản': 'Rename scenario',
+  'Đã có kịch bản tên này': 'A scenario already has this name',
+  'Chưa đổi được tên kịch bản': 'Could not rename the scenario',
 };

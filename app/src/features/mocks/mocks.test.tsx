@@ -502,6 +502,40 @@ describe('mock do chương trình khác chạy', () => {
     expect(screen.queryByRole('button', { name: 'Dùng ngay' })).toBeNull();
   });
 
+  it('đổi tên kịch bản đi qua phần ruột, tên gõ được đổi thành tên đi được trong header', async () => {
+    const engine = fakeEngine({
+      'mock.state': () => [],
+      'mock.endpoints': () =>
+        ({ endpoints: [], code: [], warnings: [], problem: null }) as MockEndpoints,
+    });
+    const doc = mockDoc('Kho giả', 'kho');
+    doc.scenarios.push({ name: 'cham', default: false, pins: {}, faults: { only: [] } });
+    fillWorld([collection, { id: 'gia', doc: { kind: 'mock', ...doc }, open: true }]);
+    useMocks.setState({ sections: { gia: 'scenarios' }, files: { gia: 'cham.js' } });
+    render(
+      <>
+        <MockEditor id="gia" />
+        <DialogHost />
+      </>,
+    );
+    await userEvent.click(screen.getByRole('button', { name: /^cham/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Đổi tên kịch bản' }));
+    const field = screen.getByRole('textbox', { name: 'Tên kịch bản' });
+    expect(field).toHaveValue('cham');
+    await userEvent.clear(field);
+    await userEvent.type(field, 'Mac dinh');
+    expect(screen.getByRole('dialog')).toHaveTextContent('Đã có kịch bản tên này');
+    await userEvent.clear(field);
+    await userEvent.type(field, 'Kho chậm');
+    await userEvent.click(screen.getByRole('button', { name: 'Đổi tên' }));
+    await waitFor(() =>
+      expect(engine.paramsOf('mock.renameScenario')).toEqual([
+        { mock: 'gia', from: 'cham', to: 'kho-cham' },
+      ]),
+    );
+    expect(useMocks.getState().files.gia).toBe('kho-cham.js');
+  });
+
   it('log của nó tự đọc lại vì không có tin báo về', async () => {
     const written = [line(1)];
     fakeEngine({ 'mock.calls': () => ({ rows: [...written], more: false }) });

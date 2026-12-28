@@ -1,4 +1,4 @@
-import { Play, Plus, Star, Trash2 } from 'lucide-react';
+import { Pencil, Play, Plus, Star, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useRevealWithin } from '@/editor/place';
 import type { MockDoc, MockEndpoints, MockScenario } from '@/engine/api';
@@ -10,7 +10,7 @@ import { ask } from '@/ui/dialogs';
 import { Badge } from '@/ui/Labels';
 import { scenarioFile } from '../code/files';
 import { activeScenario, nameHint, needsLetter, scenarioName } from '../scenarios';
-import { showCode, useRunningMock, useScenario } from '../state';
+import { renameScenario, showCode, useRunningMock, useScenario } from '../state';
 import { Faults } from './Faults';
 import { Pins } from './Pins';
 import styles from './Scenarios.module.css';
@@ -34,6 +34,21 @@ export function Scenarios({ id, doc, found }: Props) {
   const setAll = (scenarios: MockScenario[]) => editDoc<'mock'>(id, { scenarios });
   const change = (some: Partial<MockScenario>) =>
     setAll(doc.scenarios.map((one) => (one.name === shown?.name ? { ...one, ...some } : one)));
+  const rename = async (from: string) => {
+    const isTaken = (typed: string) =>
+      doc.scenarios.some((one) => one.name !== from && one.name === scenarioName(typed));
+    const typed = await ask({
+      title: t('Đổi tên kịch bản'),
+      label: t('Tên kịch bản'),
+      initial: from,
+      submitLabel: t('Đổi tên'),
+      check: (value) => needsLetter(value) ?? (isTaken(value) ? t('Đã có kịch bản tên này') : null),
+      hint: (value) => nameHint(value, doc.answers === 'code' ? scenarioFile : undefined),
+    });
+    const to = typed === null ? from : scenarioName(typed);
+    if (to === from) return;
+    if (await renameScenario(id, from, to)) choose(to);
+  };
   const add = async () => {
     const typed = await ask({
       title: t('Kịch bản mới'),
@@ -106,6 +121,12 @@ export function Scenarios({ id, doc, found }: Props) {
                 {t('Dùng ngay')}
               </Button>
             )}
+            <IconButton
+              label={t('Đổi tên kịch bản')}
+              icon={Pencil}
+              size="sm"
+              onClick={() => void rename(shown.name)}
+            />
             {!shown.default && (
               <Button
                 size="sm"

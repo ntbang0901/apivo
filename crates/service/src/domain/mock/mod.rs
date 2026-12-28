@@ -9,6 +9,7 @@ mod plan;
 mod point;
 mod record;
 mod runs;
+mod scenario;
 mod source;
 mod state;
 mod sync;
@@ -36,6 +37,7 @@ pub(crate) fn routes() -> Vec<Route> {
         Route::new("mock.start", live::start),
         Route::new("mock.stop", live::stop),
         Route::new("mock.use", live::switch),
+        Route::new("mock.renameScenario", scenario::rename),
         Route::new("mock.endpoints", endpoints),
         Route::new("mock.calls", past::calls),
         Route::new("mock.call", past::call),

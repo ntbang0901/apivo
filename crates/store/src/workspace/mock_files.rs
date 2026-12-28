@@ -16,7 +16,7 @@ pub(super) const LIB: &str = "lib";
 const EXTENSION: &str = "js";
 
 /// Tên file của kịch bản đi được trong header và không trỏ ra ngoài thư mục.
-fn is_scenario(name: &str) -> bool {
+pub fn is_mock_scenario(name: &str) -> bool {
     !name.is_empty()
         && name.len() <= 100
         && name
@@ -62,7 +62,7 @@ fn scripts(dir: &Path, is_named_well: fn(&str) -> bool) -> Vec<(String, PathBuf)
 
 fn all_scripts(home: &Path) -> impl Iterator<Item = PathBuf> {
     let lib = scripts(&home.join(LIB), is_mock_helper);
-    let own = scripts(home, is_scenario).into_iter();
+    let own = scripts(home, is_mock_scenario).into_iter();
     own.chain(lib).map(|(_, path)| path)
 }
 
@@ -180,11 +180,11 @@ pub(super) fn fill(doc: &mut MockDoc, home: &Path) {
         is_real.then(|| fs::read_to_string(path).ok()).flatten()
     };
     for scenario in &mut doc.scenarios {
-        scenario.code = is_scenario(&scenario.name)
+        scenario.code = is_mock_scenario(&scenario.name)
             .then(|| read(&home.join(&scenario.name).with_extension(EXTENSION)))
             .flatten();
     }
-    for (name, path) in scripts(home, is_scenario) {
+    for (name, path) in scripts(home, is_mock_scenario) {
         if !doc.scenarios.iter().any(|one| one.name == name) {
             doc.scenarios.push(MockScenario {
                 code: read(&path),
@@ -212,7 +212,7 @@ pub(super) fn texts(doc: &Doc) -> Result<Vec<(PathBuf, &str)>, StoreError> {
     let mut files = vec![];
     for scenario in &doc.scenarios {
         if let Some(code) = &scenario.code {
-            if !is_scenario(&scenario.name) {
+            if !is_mock_scenario(&scenario.name) {
                 return Err(StoreError::Refused(format!(
                     "tên kịch bản \"{}\" chỉ được gồm chữ thường, số, - và _",
                     scenario.name

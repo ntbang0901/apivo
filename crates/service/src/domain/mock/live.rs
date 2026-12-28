@@ -29,8 +29,8 @@ const SETTLE: Duration = Duration::from_millis(50);
 /// Code của mock phải chạy được trong chừng này nhịp `SETTLE`, bằng mức canh code chạy lâu.
 const PROBLEM_CHECKS: u32 = 220;
 
-struct Running {
-    live: Live,
+pub(super) struct Running {
+    pub(super) live: Live,
     run: i64,
     lan: bool,
     counts: Arc<Mutex<MockCounts>>,
@@ -84,7 +84,7 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 }
 
 impl Mocks {
-    fn get(&self, workspace: &str, mock: &str) -> Option<Arc<Running>> {
+    pub(super) fn get(&self, workspace: &str, mock: &str) -> Option<Arc<Running>> {
         let key = (workspace.to_owned(), mock.to_owned());
         lock(&self.running).get(&key).cloned()
     }

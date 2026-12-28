@@ -11,6 +11,7 @@ import { activeItem, openItem, openNewRequest } from '@/state/tabs';
 import { useTree } from '@/state/tree';
 import { copyText } from '@/ui/copy';
 import { toast } from '@/ui/toast';
+import { scenarioFile } from './code/files';
 
 export type MockSection =
   'addresses' | 'code' | 'state' | 'scenarios' | 'log' | 'runs' | 'settings';
@@ -136,6 +137,21 @@ export async function useScenario(mock: string, scenario: string): Promise<void>
   if (docOf(mock)?.dirty && (await save(mock)) === null) return;
   await attempt(t('Chưa đổi được kịch bản'), () => call('mock.use', { mock, scenario }));
   await refresh();
+}
+
+/** Đổi tên ghi thẳng vào file, nên chữ đang sửa phải vào file trước. `true` khi đã đổi. */
+export async function renameScenario(mock: string, from: string, to: string): Promise<boolean> {
+  if (docOf(mock)?.dirty && (await save(mock)) === null) return false;
+  const done = await attempt(t('Chưa đổi được tên kịch bản'), async () => {
+    await call('mock.renameScenario', { mock, from, to });
+    return true;
+  });
+  if (!done) return false;
+  useMocks.setState(({ files }) =>
+    files[mock] === scenarioFile(from) ? { files: { ...files, [mock]: scenarioFile(to) } } : {},
+  );
+  await refresh();
+  return true;
 }
 
 export const copyUrl = (url: string): Promise<void> => copyText(url, t('Đã chép URL'), url);

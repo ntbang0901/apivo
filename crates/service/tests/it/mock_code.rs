@@ -380,3 +380,63 @@ async fn a_data_folder_that_links_elsewhere_is_not_shown() {
     let files = bench.call("mock.files", json!({ "mock": mock })).await;
     assert_eq!(files, json!([]));
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_renamed_scenario_takes_its_file_and_every_mention_with_it() {
+    let shop = Shop::new().await;
+    let bench = &shop.bench;
+    let mock = make(bench, from_collection(&shop, "static")).await;
+    save(bench, &mock, |doc| {
+        let mut slow = doc["scenarios"][0].clone();
+        slow["name"] = "slow".into();
+        slow["default"] = false.into();
+        slow["code"] = "require('http').createServer((req, res) => res.end('slow one'))\n  \
+                        .listen(process.env.PORT);"
+            .into();
+        doc["scenarios"].as_array_mut().unwrap().push(slow);
+    })
+    .await;
+    let mocks = json!([{ "url": "{{baseUrl}}", "mock": mock, "scenario": "slow" }]);
+    save(bench, &shop.collection, |doc| {
+        doc["runs"] = json!([{ "name": "Nightly", "mocks": mocks }]);
+    })
+    .await;
+    let watch = json!({ "name": "Watch", "targets": [shop.collection],
+        "run": { "mocks": mocks } });
+    let saved = bench.call("monitor.save", json!({ "doc": watch })).await;
+    let (port, _) = start(bench, &mock).await;
+    bench
+        .call("mock.use", json!({ "mock": mock, "scenario": "slow" }))
+        .await;
+    until(port, "/ping", "slow one").await;
+
+    for (from, to) in [("slow", "Chậm"), ("slow", "default"), ("gone", "x")] {
+        let params = json!({ "mock": mock, "from": from, "to": to });
+        bench.fails("mock.renameScenario", params).await;
+    }
+    let params = json!({ "mock": mock, "from": "slow", "to": "cham" });
+    bench.call("mock.renameScenario", params).await;
+
+    let now = doc(bench, &mock).await;
+    let names: Vec<&str> = now["scenarios"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|one| one["name"].as_str().unwrap())
+        .collect();
+    assert_eq!(names, ["default", "cham"]);
+    let files = bench.files();
+    assert!(files.contains("slow one"));
+    let home = bench.root().join("mocks");
+    let folder = fs::read_dir(home).unwrap().next().unwrap().unwrap().path();
+    assert!(folder.join("cham.js").is_file() && !folder.join("slow.js").exists());
+    let collection = doc(bench, &shop.collection).await;
+    assert_eq!(collection["runs"][0]["mocks"][0]["scenario"], "cham");
+    let monitor = bench
+        .call("monitor.read", json!({ "id": saved["id"] }))
+        .await;
+    assert_eq!(monitor["doc"]["run"]["mocks"][0]["scenario"], "cham");
+    let running = bench.call("mock.state", json!({})).await;
+    assert_eq!(running[0]["scenario"], "cham");
+    until(port, "/ping", "slow one").await;
+}

@@ -42,6 +42,6 @@ pub use tree::{Tree, id_from, new_id};
 pub use workspace::{
     Change, Entry, GLOBALS, MANIFEST, MONITORS, Manifest, MonitorEntry, Place, Placed, Problem,
     Removed, Save, StoreError, Workspace, as_yaml, carry_mock_files, dataset_file, is_mock_helper,
-    is_portable, mock_files_at_run, parse_monitor, read_monitors, shared_mock_files,
-    write_atomically, write_dataset_file,
+    is_mock_scenario, is_portable, mock_files_at_run, parse_monitor, read_monitors,
+    shared_mock_files, write_atomically, write_dataset_file,
 };
