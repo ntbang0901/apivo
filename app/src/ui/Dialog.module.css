@@ -56,6 +56,10 @@
   height: min(720px, calc(80 * var(--vh)));
 }
 
+.lg.tall {
+  height: min(720px, calc(86 * var(--vh)));
+}
+
 .frame {
   display: flex;
   flex: 1;
@@ -110,9 +114,12 @@
   padding: 10px 16px 14px;
 }
 
+/* Cửa sổ hẹp thì hàng nút xuống dòng, không tràn ra ngoài hộp. */
 .extra {
   display: flex;
   flex: 1;
+  flex-wrap: wrap;
+  min-width: 0;
   gap: 8px;
   align-items: center;
 }

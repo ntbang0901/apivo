@@ -22,7 +22,7 @@ use crate::{ApiError, AppEvent, ctx::Ctx, space::Space};
 const DEPTH: usize = 2;
 
 /// Đường dẫn người dùng gõ. `~` là thư mục riêng của họ.
-pub(super) fn expand(text: &str) -> Result<PathBuf, ApiError> {
+pub(crate) fn expand(text: &str) -> Result<PathBuf, ApiError> {
     let text = text.trim();
     let path = match text.strip_prefix('~') {
         Some(rest) if rest.is_empty() || rest.starts_with(['/', '\\']) => {
@@ -80,7 +80,7 @@ pub(super) async fn inspect(_: Ctx, params: FolderPath) -> Result<FolderInfo, Ap
 }
 
 /// Workspace đặt thẳng ở thư mục riêng của người dùng sẽ ôm luôn mọi thư mục khác bên trong.
-pub(super) fn refuse_home(root: &Path) -> Result<(), ApiError> {
+pub(crate) fn refuse_home(root: &Path) -> Result<(), ApiError> {
     if holds_home(root) {
         return Err(ApiError::refused(
             "thư mục này chứa mọi thứ khác của bạn. Hãy chọn hoặc tạo một thư mục bên trong nó",

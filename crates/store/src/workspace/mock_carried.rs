@@ -1,0 +1,98 @@
+//! File cạnh `mock.yaml` mà thiếu chúng thì mock không chạy được ở máy khác: code, và dữ liệu code
+//! đọc bằng `require`. Khi đồng bộ, chúng đi ngay trong nội dung của mock, dưới khóa [`KEY`].
+
+use std::{fs, path::Path};
+
+use serde_json::{Map, Value};
+
+use super::{
+    StoreError, disk, mock_files,
+    shared::{is_plain_part, without_links},
+};
+
+pub(super) const KEY: &str = "files";
+
+/// Tên tính từ thư mục mock, ngăn bằng `/`. Có thể đến từ server.
+fn is_carried(name: &str) -> bool {
+    [".js", ".json", ".csv"]
+        .iter()
+        .any(|end| name.ends_with(end))
+        && name
+            .split('/')
+            .all(|part| is_plain_part(part) && part != "node_modules")
+}
+
+fn relative(home: &Path, path: &Path) -> Option<String> {
+    let parts: Option<Vec<&str>> = (path.strip_prefix(home).ok()?.iter())
+        .map(|part| part.to_str())
+        .collect();
+    Some(parts?.join("/"))
+}
+
+/// Mọi file đi theo mock đang nằm ở `home`. File không phải chữ UTF-8 ở lại máy.
+pub(super) fn read(home: &Path) -> Map<String, Value> {
+    let mut found: Vec<(String, String)> = mock_files::every_file(home)
+        .into_iter()
+        .filter_map(|path| {
+            let name = relative(home, &path).filter(|name| is_carried(name))?;
+            Some((name, fs::read_to_string(path).ok()?))
+        })
+        .collect();
+    found.sort();
+    found
+        .into_iter()
+        .map(|(name, text)| (name, text.into()))
+        .collect()
+}
+
+fn refused(name: &str) -> StoreError {
+    StoreError::Refused(format!("could not write the file {name}"))
+}
+
+/// Mọi tên đi kèm đều nằm trong thư mục mock và đúng loại được ghi.
+pub fn carries_only_its_files(content: &Map<String, Value>) -> bool {
+    content.get(KEY).is_none_or(|files| {
+        files.as_object().is_some_and(|files| {
+            files
+                .iter()
+                .all(|(name, text)| is_carried(name) && text.is_string())
+        })
+    })
+}
+
+/// Lỗi khi có tên đi ra ngoài thư mục mock. Gọi trước khi đổi bất cứ thứ gì trên đĩa.
+pub(super) fn check(home: &Path, files: Option<&Value>) -> Result<(), StoreError> {
+    let Some(files) = files else {
+        return Ok(());
+    };
+    let files = files.as_object().ok_or_else(|| refused(KEY))?;
+    for (name, text) in files {
+        if !is_carried(name) || !text.is_string() || without_links(home, name).is_none() {
+            return Err(refused(name));
+        }
+    }
+    Ok(())
+}
+
+/// Làm cho thư mục mock khớp với `files`: ghi file khác đi, bỏ file không còn trong đó.
+pub(super) fn write(home: &Path, files: Option<&Value>) -> Result<(), StoreError> {
+    check(home, files)?;
+    let before = read(home);
+    let empty = Map::new();
+    let after = files.and_then(Value::as_object).unwrap_or(&empty);
+    for (name, text) in after {
+        if before.get(name) == Some(text) {
+            continue;
+        }
+        let path = home.join(name);
+        if let Some(dir) = path.parent() {
+            disk::make_dir(dir)?;
+        }
+        disk::write(&path, text.as_str().unwrap_or_default())?;
+    }
+    for name in before.keys().filter(|name| !after.contains_key(*name)) {
+        let path = home.join(name);
+        fs::remove_file(&path).map_err(disk::at(&path))?;
+    }
+    Ok(())
+}

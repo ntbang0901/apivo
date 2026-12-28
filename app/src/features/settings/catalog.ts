@@ -67,6 +67,7 @@ const TITLES = {
   trashDays: () => t('Giữ thứ đã xóa trong thùng rác'),
   shortcuts: () => t('Bộ phím'),
   shortcutsOn: () => t('Dùng phím tắt'),
+  syncListen: () => t('Cách nghe tin từ server'),
   checkUpdates: () => t('Tự tìm bản mới'),
 };
 

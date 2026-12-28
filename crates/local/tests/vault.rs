@@ -394,10 +394,21 @@ fn items_saved_before_external_stores_are_all_still_there() {
     };
     // Đưa cơ sở dữ liệu về đúng như bản chưa có kho ngoài.
     let raw = rusqlite::Connection::open(&path).unwrap();
+    // Bảng của những bản sau cũng phải bỏ, vì mở lại là các bước đó chạy lại.
     raw.execute_batch(
         "DROP TABLE vault_store;
          ALTER TABLE vault_item DROP COLUMN store;
          ALTER TABLE vault_item DROP COLUMN place;
+         DROP TABLE remote_session;
+         DROP TABLE remote;
+         DROP TABLE sync_base;
+         DROP TABLE sync_link;
+         DROP TABLE sync_applying;
+         DROP TABLE sync_held;
+         DROP TABLE sync_outbox;
+         DROP TABLE sync_question;
+         DROP TABLE sync_refused;
+         DROP TABLE sync_log;
          PRAGMA user_version = 15;",
     )
     .unwrap();

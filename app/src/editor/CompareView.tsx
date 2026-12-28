@@ -34,6 +34,8 @@ export interface CompareHandle {
   step(by: 1 | -1): void;
   /** Tới một dòng. `null` khi bên đó không có dòng nào ứng với chỗ này. */
   goTo(left: number | null, right: number | null): void;
+  /** Đưa một dòng của bản bên phải vào giữa khung. Chỉ cuộn khung này, không cuộn trang chứa nó. */
+  bring(line: number): void;
 }
 
 interface Props {
@@ -44,6 +46,8 @@ interface Props {
   language?: CodeLanguage;
   /** Không khung viền, cho nơi mà khung chứa đã có viền. */
   bare?: boolean;
+  /** Nơi chứa đã tự ghi tên hai bản ở trên. */
+  untitled?: boolean;
   ref?: Ref<CompareHandle | null>;
 }
 
@@ -105,6 +109,20 @@ export function CompareView(props: Props) {
       const near = chunks[at.current];
       reveal(view, a ?? near?.fromA ?? 0, b ?? near?.fromB ?? 0);
     },
+    bring(line) {
+      const editor = shown.current?.right;
+      const frame = box.current;
+      if (!editor || !frame) return;
+      const { doc } = editor.state;
+      const at = doc.line(Math.min(line, doc.lines)).from;
+      // Dòng cũ nằm chung khối với dòng mới và đứng trên nó, nên phải canh theo đáy khối.
+      const scroll = () => {
+        frame.scrollTop = editor.lineBlockAt(at).bottom - frame.clientHeight * 0.75;
+      };
+      scroll();
+      // Chiều cao của những dòng chưa vẽ mới chỉ là số đoán, vẽ xong thì canh lại.
+      requestAnimationFrame(() => editor.dom.isConnected && scroll());
+    },
   }));
   const look = {
     '--code-size': `${fontSize}px`,
@@ -120,7 +138,7 @@ export function CompareView(props: Props) {
       data-layout={layout}
       style={look}
     >
-      {layout === 'columns' && (
+      {layout === 'columns' && !props.untitled && (
         <div className={styles.titles} aria-hidden>
           <span title={left.title}>{left.title}</span>
           <span title={right.title}>{right.title}</span>

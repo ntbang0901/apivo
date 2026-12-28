@@ -35,6 +35,7 @@ pub(crate) use clone::Clones;
 use entry::enter;
 pub(crate) use entry::{real, visit};
 use look::Look;
+pub(crate) use place::{expand, refuse_home};
 
 pub(crate) fn routes() -> Vec<Route> {
     vec![

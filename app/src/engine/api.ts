@@ -16,6 +16,11 @@ keptGlobals: Array<string>,
  */
 keptFiles: Array<string>, };
 
+/**
+ * Người đang đăng nhập vào một server.
+ */
+export type Account = { id: string, login: string, name: string, };
+
 export type AddKeystore = { name: string, config: Config, credentials?: { [key in string]: string }, remember?: boolean, };
 
 export type AddRemote = { url: string, };
@@ -80,6 +85,12 @@ export type AllowHost = {
  */
 name: string, host: string, };
 
+export type AllowRemoval = { 
+/**
+ * `true` là đúng đã xóa, xóa cả trên server. `false` là lấy lại.
+ */
+allow: boolean, };
+
 export type AllowScripts = { id: string, 
 /**
  * Đúng chữ những script người dùng vừa đọc.
@@ -99,6 +110,32 @@ export type AnswerKeystore = { id: string,
  * Mã MFA, mật khẩu, token hoặc Secret ID mới.
  */
 value: string, };
+
+export type AnswerWith = "mine" | "theirs" | "picked" | "merged" | "both";
+
+export type Answered = { 
+/**
+ * Đưa lại cho `sync.undoAnswer`.
+ */
+undo: string, 
+/**
+ * Phần tử vừa tạo khi giữ cả hai.
+ */
+added: string | null, };
+
+export type Answering = { question: string, take: AnswerWith, 
+/**
+ * Khóa của những chỗ lấy của bản kia, khi `take` là `picked`.
+ */
+other?: Array<string>, 
+/**
+ * YAML người dùng tự ghép, khi `take` là `merged`.
+ */
+text?: string, 
+/**
+ * Chữ mà người dùng bắt đầu ghép từ đó. File đổi thêm trong lúc họ ghép thì phần đổi được giữ.
+ */
+from?: string, };
 
 /**
  * Lỗi hiện thẳng cho người dùng.
@@ -168,7 +205,7 @@ workspace: string, } | { "type": "mocksChanged" } | { "type": "mockCalls", run: 
 /**
  * Trống khi quá nhiều dòng cùng lúc: giao diện đọc lại từ nhật ký.
  */
-rows: Array<CallRecord>, counts: MockCounts, } | { "type": "socketChanged", session: string, state: SocketState, retry: SocketRetry | null, closed: SocketClosed | null, heartbeat: SocketHeartbeat, step: number, } | { "type": "resync" };
+rows: Array<CallRecord>, counts: MockCounts, } | { "type": "socketChanged", session: string, state: SocketState, retry: SocketRetry | null, closed: SocketClosed | null, heartbeat: SocketHeartbeat, step: number, } | { "type": "remotesChanged" } | { "type": "syncChanged", state: LinkState, } | { "type": "resync" };
 
 export type AppInfo = { version: string, 
 /**
@@ -265,6 +302,10 @@ shortcuts: { [key in string]: string },
  * Tắt hết phím tắt của app. Menu và bảng lệnh vẫn dùng được.
  */
 shortcutsOn: boolean, 
+/**
+ * Cách nghe tin từ server đồng bộ.
+ */
+syncListen: SyncListen, 
 /**
  * Tự hỏi nơi phát hành xem có bản mới không. Chỉ hỏi, không tự tải.
  */
@@ -484,6 +525,11 @@ masked: string | null, bytes: number,
  * `text` chỉ là phần đầu.
  */
 truncated: boolean, };
+
+/**
+ * Workspace đang ở nhánh Git khác lần đồng bộ trước.
+ */
+export type BranchNote = { current: string, previous: string, };
 
 export type BranchView = { name: string, current: boolean, 
 /**
@@ -739,6 +785,18 @@ item: string | null,
  * Lượt chạy theo giờ sẽ không gửi gì.
  */
 blocks: boolean, };
+
+export type CheckedOut = { path: string, 
+/**
+ * Đã về đủ. Mạng đứt giữa chừng thì phần còn lại về khi workspace được mở.
+ */
+complete: boolean, };
+
+export type Checkout = { server: string, workspace: string, 
+/**
+ * Thư mục mới để tải về.
+ */
+path: string, };
 
 export type ChooseOptions = { id: string, file: string, options: Record<string, JsonValue>, };
 
@@ -997,6 +1055,19 @@ leftSkipped: Array<[number, number]>, rightSkipped: Array<[number, number]>,
  * Khóa hay phần tử của bản phải đã xếp lại theo bản trái.
  */
 rearranged: boolean, };
+
+/**
+ * Nối rồi thì sẽ ra sao.
+ */
+export type Comparison = { here: number, there: number, 
+/**
+ * Có ở cả hai bên và giống hệt.
+ */
+same: number, 
+/**
+ * Có ở cả hai bên mà khác: nối xong sẽ được hỏi.
+ */
+differ: number, };
 
 /**
  * Request HTTP đang soạn.
@@ -2176,7 +2247,14 @@ secret: boolean, };
  */
 export type HeaderPreset = { id: string, name: string, headers: Array<Field>, };
 
-export type HistoryAction = "baseline" | "created" | "edited" | "moved" | "removed" | "restored" | "imported";
+/**
+ * Một phần tử đang chờ: chưa nhận về được, hoặc chưa gửi đi được.
+ */
+export type HeldItem = { id: string, name: string, reason: HeldReason, };
+
+export type HeldReason = "broken" | "newer" | "notTaken" | "denied" | "invalid";
+
+export type HistoryAction = "baseline" | "created" | "edited" | "moved" | "removed" | "restored" | "imported" | "synced";
 
 /**
  * Một lần gửi, đủ để hiện một dòng trong lịch sử.
@@ -2403,6 +2481,8 @@ revision: string, path: string,
  */
 ancestors: Array<string>, };
 
+export type Join = { server: string, workspace?: string, };
+
 export type JsonOptions = { 
 /**
  * JSONPath tới mảng chứa các dòng. Trống là mảng object đầu tiên gặp.
@@ -2569,6 +2649,36 @@ lost: boolean, };
  */
 export type LinkPart = "name" | "address" | "params" | "auth" | "headers" | "body" | "scripts" | "settings" | "docs" | "examples";
 
+export type LinkState = { mode: SyncMode, phase: Phase, why: StopReason | null, 
+/**
+ * Câu nói vì sao đang dừng hay mất mạng.
+ */
+message: string | null, 
+/**
+ * Số thay đổi server chưa nhận.
+ */
+pending: number, 
+/**
+ * Số chỗ đụng nhau đang chờ chọn.
+ */
+questions: number, 
+/**
+ * Số thứ đang chờ: file hỏng, cần app mới hơn, không được sửa.
+ */
+held: number, syncedAt: number | null, server: ServerRef | null, 
+/**
+ * Tên đăng nhập đang dùng với server đó.
+ */
+account: string | null, removals: Array<Removal>, branch: BranchNote | null, 
+/**
+ * ID những phần tử đang có câu hỏi.
+ */
+asking: Array<string>, 
+/**
+ * Workspace nằm trong một repo Git.
+ */
+git: boolean, };
+
 export type LinkVaultItem = { 
 /**
  * Thiếu là thêm mục mới.
@@ -2603,7 +2713,19 @@ export type LocateFile = { id: string, };
 
 export type LocatedFile = { path: string, };
 
+export type LogEntry = { id: number, at: number, what: string, item: string, kind: string, 
+/**
+ * Tên phần tử, hoặc số đếm với dòng kể tổng.
+ */
+name: string, by: string, };
+
 export type LogName = { log: string, };
+
+export type LogPage = { 
+/**
+ * Chỉ lấy những dòng cũ hơn dòng này.
+ */
+before?: number, };
 
 export type LoginAnswer = { login: string, 
 /**
@@ -2852,6 +2974,22 @@ place: string, name: string, message: string, stack: string, };
  * Làm gì với những lượt đã lỡ vì máy tắt, ngủ hay app đóng.
  */
 export type Missed = "once" | "skip";
+
+export type Mixed = { 
+/**
+ * Phần tử sẽ thành như thế này, dạng YAML.
+ */
+text: string, };
+
+export type Mixing = { question: string, 
+/**
+ * Khóa của những chỗ lấy của bản kia.
+ */
+other: Array<string>, 
+/**
+ * Hiện cả giá trị bí mật gõ thẳng vào.
+ */
+reveal: boolean, };
 
 export type MockAddress = { 
 /**
@@ -3238,6 +3376,15 @@ name: string,
  */
 places: number, };
 
+/**
+ * Đăng nhập là những workspace đang nối với server cũ chuyển sang nói chuyện với địa chỉ này.
+ */
+export type MovedServer = { 
+/**
+ * Địa chỉ đang nhớ của server đó.
+ */
+from: string, workspaces: Array<string>, };
+
 export type NameForFolder = { name: string, };
 
 /**
@@ -3460,6 +3607,33 @@ export type PatternTrial = { matches: Array<SampleMatch>, workspaces: Array<Trie
  */
 export type PayloadKind = "text" | "json" | "xml" | "html" | "base64" | "hex";
 
+export type Peek = { 
+/**
+ * Link mời hoặc địa chỉ gõ tay.
+ */
+text: string, };
+
+/**
+ * Địa chỉ này là server nào, trước khi gõ mật khẩu vào.
+ */
+export type Peeked = { address: string, 
+/**
+ * Vân tay để ghim, dạng hex. `null` khi chứng chỉ được hệ điều hành tin.
+ */
+pin: string | null, 
+/**
+ * Vân tay vừa thấy mà không link mời nào xác nhận: người dùng phải tự so.
+ */
+unconfirmed: boolean, 
+/**
+ * Tên server này đã được thêm từ trước.
+ */
+known: string | null, 
+/**
+ * Có khi nơi này tự xưng là một server đã biết mà không có gì chứng minh.
+ */
+moved: MovedServer | null, };
+
 /**
  * Phần đầu của một lần gửi cũ, đủ để đọc lướt mà không nạp nó vào khung response.
  */
@@ -3488,6 +3662,8 @@ text: string | null,
  * Body còn nữa sau `text`.
  */
 more: boolean, };
+
+export type Phase = "off" | "idle" | "working" | "offline" | "signedOut" | "paused" | "stopped";
 
 /**
  * Nơi mục đang soạn lấy biến, xác thực, script.
@@ -3585,6 +3761,12 @@ export type Presence = "ready" | "missing" | "broken" | "slow";
 
 export type PresetHit = { preset: HeaderPreset, hits: Array<SearchHit>, };
 
+export type Preview = { server: string, 
+/**
+ * Workspace có sẵn trên server. Bỏ trống là tạo mới.
+ */
+workspace?: string, };
+
 export type PreviewHeader = { name: string, value: string, secret: boolean, 
 /**
  * App tự thêm, người dùng không gõ.
@@ -3676,6 +3858,44 @@ export type PutCookie = { cookie: CookieDraft,
  * Cookie đang được sửa. Trống là thêm mới.
  */
 replaces?: CookieSlot, };
+
+export type QuestionView = { id: string, item: string, kind: string, name: string, 
+/**
+ * Những phần hai bên sửa khác nhau.
+ */
+fields: Array<string>, 
+/**
+ * Người ở phía bên kia chỗ đụng. Trống khi không biết.
+ */
+by: string, 
+/**
+ * Ai viết bản đang dùng và ai viết bản kia, theo những gì máy này biết.
+ */
+currentBy: Who, otherBy: Who, 
+/**
+ * Lúc file của bản đang dùng được ghi lần cuối ở máy này, mili giây.
+ */
+currentAt: number | null, 
+/**
+ * Lúc máy này nghe tới chỗ đụng.
+ */
+at: number, 
+/**
+ * Bản đang nằm trong file, dạng YAML.
+ */
+current: string, 
+/**
+ * Bản đang dùng với những phần đụng nhau thay bằng của bên kia.
+ */
+other: string, 
+/**
+ * Có giá trị bị che nếu không xin hiện. Đang hiện thì vẫn đúng, để còn che lại được.
+ */
+hidden: boolean, 
+/**
+ * Từng chỗ hai bản khác nhau, theo thứ tự trong file.
+ */
+spots: Array<SpotView>, };
 
 export type ReadBytes = { id: string, from: number, count: number, };
 
@@ -3910,7 +4130,25 @@ export type Relocate = { ids: Array<string>, place: Spot,
  */
 bring?: boolean, };
 
+/**
+ * Một workspace trên server.
+ */
+export type RemoteSpace = { id: string, 
+/**
+ * `null` khi chỉ được xem vài phần tử trong đó.
+ */
+name: string | null, items: number, canEdit: boolean, };
+
 export type RemoteView = { name: string, url: string, };
+
+/**
+ * Một phần tử đã biến mất khỏi máy, đang chờ người dùng trả lời.
+ */
+export type Removal = { id: string, 
+/**
+ * Loại phần tử trong cây, hoặc `monitor`, `file`.
+ */
+kind: string, name: string, };
 
 export type RemovalPlan = { path: string, 
 /**
@@ -4179,6 +4417,12 @@ export type RestoreCookies = {
  * Bỏ những cookie này trước, dùng khi hoàn tác một lần thêm.
  */
 remove: Array<CookieSlot>, cookies: Array<CookieView>, };
+
+export type RestoreFile = { 
+/**
+ * Đường dẫn tính từ gốc workspace.
+ */
+path: string, };
 
 export type RestoreItem = { id: string, 
 /**
@@ -5252,6 +5496,24 @@ parent: string | null,
  */
 exact: boolean, };
 
+export type ServerId = { server: string, };
+
+export type ServerRef = { id: string, name: string, address: string, };
+
+export type ServerView = { id: string, name: string, address: string, 
+/**
+ * Vân tay chứng chỉ đang ghim, dạng hex, để đăng nhập lại không cần link mời.
+ */
+pin: string | null, 
+/**
+ * `null` khi đã đăng xuất.
+ */
+account: Account | null, 
+/**
+ * Tên những workspace trên máy này đang nối với server.
+ */
+workspaces: Array<string>, };
+
 export type SetLook = { 
 /**
  * `null` là thôi đặt màu ở nơi đó.
@@ -5268,6 +5530,8 @@ export type SetMockState = { mock: string, session: string, key: string,
  * Bỏ trống là xóa khóa này.
  */
 value?: unknown, };
+
+export type SetMode = { mode: SyncMode, };
 
 export type SetPassword = { password: string, 
 /**
@@ -5331,6 +5595,12 @@ export type ShowVersion = { item: string, reference: string,
  */
 reveal: boolean, };
 
+export type Shown = { 
+/**
+ * Hiện cả giá trị bí mật gõ thẳng vào.
+ */
+reveal: boolean, };
+
 export type ShownChange = { change: FileChange, old: string, new: string, yaml: boolean, hidden: boolean, };
 
 /**
@@ -5345,6 +5615,12 @@ before: string | null, after: string | null, current: string | null,
  * Khác gì giữa bản này và bản đang có.
  */
 since: Array<PartChange>, hidden: boolean, };
+
+export type SignIn = { address: string, pin: string | null, login: string, password: string, 
+/**
+ * Giữ đăng nhập trên máy này.
+ */
+stay: boolean, };
 
 export type SkippedItem = { id: string, 
 /**
@@ -5512,6 +5788,42 @@ export type SourceStatus = "ready" | "notLoaded" | "missing" | "broken" | "untru
  */
 export type Spot = { parent?: string, index?: number, };
 
+export type SpotDetail = { key: string, text: string, };
+
+export type SpotSide = { text: string, syntax: SpotSyntax, 
+/**
+ * Dòng đang bị tắt.
+ */
+off: boolean, 
+/**
+ * Những ô khác của dòng đó, khi hai bản khác nhau ở đó.
+ */
+more: Array<SpotDetail>, };
+
+export type SpotSyntax = "text" | "json" | "xml" | "html" | "javascript" | "graphql" | "yaml";
+
+export type SpotView = { 
+/**
+ * Đưa lại cho `sync.answer` và `sync.mixed`.
+ */
+key: string, 
+/**
+ * Phần của tài liệu, như `headers` hay `body`.
+ */
+part: string, 
+/**
+ * Mục con của phần đó, như `beforeRequest` của `scripts`.
+ */
+inner: string | null, 
+/**
+ * Dòng của danh sách, theo tên người dùng đặt.
+ */
+row: string | null, 
+/**
+ * `null` là bản đó không có chỗ này.
+ */
+current: SpotSide | null, other: SpotSide | null, };
+
 /**
  * Một giá trị đã bỏ khỏi bộ đệm vì server từ chối request mang nó.
  */
@@ -5567,6 +5879,8 @@ export type Step = "browser" | "device" | "code" | "password" | "token" | "secre
 export type Stop = { send: string, };
 
 export type StopParams = { job: string, };
+
+export type StopReason = "removals" | "gone" | "failed";
 
 export type StopRun = { run: number, };
 
@@ -5635,11 +5949,15 @@ export type SyncFile = {
  */
 name: string, current: string, generated: string, };
 
+export type SyncListen = "auto" | "poll";
+
 export type SyncMock = { mock: string, 
 /**
  * Bỏ trống là tự sinh lại khi được phép.
  */
 how?: SyncChoice, };
+
+export type SyncMode = "auto" | "manual";
 
 /**
  * Code của mock so với nguồn.
@@ -5954,7 +6272,11 @@ export type TrashId = { id: string, };
 /**
  * Một thứ đã xóa.
  */
-export type TrashItem = { id: string, kind: Kind, name: string, 
+export type TrashItem = { id: string, 
+/**
+ * ID của phần tử lúc còn trong cây.
+ */
+item: string, kind: Kind, name: string, 
 /**
  * Chỉ có ở request.
  */
@@ -5978,7 +6300,16 @@ parent: string | null, workspace: string, workspaceName: string,
 /**
  * `null` khi không còn thấy thư mục của workspace đó.
  */
-workspacePath: string | null, };
+workspacePath: string | null, 
+/**
+ * `null` khi người dùng tự xóa ở máy này.
+ */
+reason: TrashReason | null, };
+
+/**
+ * Vì sao đồng bộ cất một thứ đi.
+ */
+export type TrashReason = { "why": "remote", by: string, } | { "why": "unseen" };
 
 /**
  * Một phần tử trong cây, chỉ gồm những gì sidebar cần hiện.
@@ -6072,6 +6403,8 @@ roots?: Array<string>, };
 export type TryPlace = { store: string, place: string, };
 
 export type Unabsorb = { receipt: Receipt, };
+
+export type UndoId = { undo: string, };
 
 export type UndoParams = { 
 /**
@@ -6517,6 +6850,8 @@ messages: Array<SavedMessage>,
  */
 settings: SendSettings, connection: SocketConnection, };
 
+export type Who = { "who": "you" } | { "who": "person", name: string, } | { "who": "had" } | { "who": "unknown" };
+
 export type WorkspaceAt = { 
 /**
  * Thư mục của workspace.
@@ -6803,6 +7138,12 @@ export interface Api {
   'presets.save': { params: SavePreset; result: Array<HeaderPreset> };
   'problem.fix': { params: FixProblem; result: null };
   'problem.list': { params: Nothing; result: Array<Finding> };
+  'remote.forget': { params: ServerId; result: null };
+  'remote.list': { params: Nothing; result: Array<ServerView> };
+  'remote.peek': { params: Peek; result: Peeked };
+  'remote.signIn': { params: SignIn; result: ServerView };
+  'remote.signOut': { params: ServerId; result: null };
+  'remote.workspaces': { params: ServerId; result: Array<RemoteSpace> };
   'request.cancel': { params: CancelSend; result: boolean };
   'request.preview': { params: Outgoing; result: PreviewView };
   'request.questions': { params: Outgoing; result: Array<Asked> };
@@ -6883,6 +7224,24 @@ export interface Api {
   'state.set': { params: SetState; result: null };
   'suggest.request': { params: TakeSuggestion; result: SuggestedRequest };
   'suggest.urls': { params: SuggestUrls; result: Array<UrlSuggestion> };
+  'sync.allowRemoval': { params: AllowRemoval; result: LinkState };
+  'sync.answer': { params: Answering; result: Answered };
+  'sync.checkout': { params: Checkout; result: CheckedOut };
+  'sync.connect': { params: Join; result: LinkState };
+  'sync.disconnect': { params: Nothing; result: null };
+  'sync.held': { params: Nothing; result: Array<HeldItem> };
+  'sync.log': { params: LogPage; result: Array<LogEntry> };
+  'sync.mixed': { params: Mixing; result: Mixed };
+  'sync.now': { params: Nothing; result: LinkState };
+  'sync.pause': { params: Nothing; result: LinkState };
+  'sync.preview': { params: Preview; result: Comparison };
+  'sync.questions': { params: Shown; result: Array<QuestionView> };
+  'sync.removedBeside': { params: Nothing; result: Array<string> };
+  'sync.restoreFile': { params: RestoreFile; result: null };
+  'sync.resume': { params: Nothing; result: LinkState };
+  'sync.setMode': { params: SetMode; result: LinkState };
+  'sync.state': { params: Nothing; result: LinkState };
+  'sync.undoAnswer': { params: UndoId; result: null };
   'template.list': { params: ListTemplates; result: Array<TemplateInfo> };
   'template.read': { params: ReadTemplate; result: TemplateView };
   'template.remove': { params: TemplateId; result: null };

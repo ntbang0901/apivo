@@ -10,7 +10,7 @@ import { ContextMenu, type MenuEntry, openContextMenu } from '@/ui/Menu';
 import { purge, restore, restoreElsewhere } from './actions';
 import { type Picked, type PickMode, pick } from './pick';
 import styles from './TrashList.module.css';
-import { formatDay, formatMoment, oldPlace, timeLeft } from './when';
+import { formatDay, formatMoment, oldPlace, removedWhy, timeLeft } from './when';
 
 const HEAD = 28;
 const ROW = 44;
@@ -167,7 +167,7 @@ export function TrashIcon({ item }: { item: TrashItem }) {
 }
 
 function TrashRow({ item }: { item: TrashItem }) {
-  const place = oldPlace(item);
+  const place = [removedWhy(item), oldPlace(item)].filter(Boolean).join(' · ');
   return (
     <>
       <span className={styles.icon}>

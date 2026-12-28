@@ -10,7 +10,7 @@ use s1post_store::{CollectionDoc, Doc, Place, Removed, StoreError, Workspace};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use super::{Origin, announce, find, folder, forget_values, own_dir, removed};
+use super::{Origin, TrashReason, announce, find, folder, forget_values, own_dir, removed};
 use crate::{ApiError, ctx::Ctx, domain::item::Spot, route::Route};
 
 pub(super) fn routes() -> Vec<Route> {
@@ -66,6 +66,8 @@ async fn restore(ctx: Ctx, params: RestoreItem) -> Result<Restored, ApiError> {
     };
     let made = params.new_collection;
     let bin = folder(&target)?.join("dang-dua-ve");
+    // Thứ đã hết quyền xem vẫn còn trên server dưới ID cũ, nên đưa về thì là phần tử mới.
+    let renew = origin.reason == Some(TrashReason::Unseen);
     let (id, parent) = target
         .files(move |files| {
             let id = match made {
@@ -79,6 +81,11 @@ async fn restore(ctx: Ctx, params: RestoreItem) -> Result<Restored, ApiError> {
                     }
                     result => result?,
                 },
+            };
+            let id = if renew {
+                with_new_ids(files, &id, &bin)?
+            } else {
+                id
             };
             let parent = files.get(&id)?.parent.clone();
             Ok((id, parent))
@@ -103,6 +110,25 @@ async fn restore(ctx: Ctx, params: RestoreItem) -> Result<Restored, ApiError> {
         workspace,
         left,
     })
+}
+
+fn with_new_ids(files: &mut Workspace, id: &str, bin: &Path) -> Result<String, StoreError> {
+    let name = files.get(id)?.doc.name().to_owned();
+    // File hỏng bên trong không chép theo được, nên bản cũ ở lại chỗ cất tạm.
+    let is_whole = is_readable(files, id)?;
+    let copy = files.duplicate(id, &name)?;
+    let removed = files.remove(id, bin)?;
+    if is_whole {
+        let _ = removed.path.parent().map(fs::remove_dir_all);
+    }
+    Ok(copy)
+}
+
+fn is_readable(files: &Workspace, id: &str) -> Result<bool, StoreError> {
+    let entry = files.get(id)?;
+    let mut inside = entry.children.iter().map(|child| is_readable(files, child));
+    Ok(entry.problem.is_none()
+        && inside.try_fold(true, |all, one| Ok::<_, StoreError>(all && one?))?)
 }
 
 fn restore_into_new(

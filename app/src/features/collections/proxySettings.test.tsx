@@ -28,7 +28,7 @@ it('mặc định theo cấp trên, chọn proxy riêng thì hiện chỗ ghi đ
   const choice = screen.getByRole('combobox', { name: 'Proxy cho request bên trong' });
   expect(choice).toHaveTextContent('Theo cài đặt của app');
   await userEvent.click(choice);
-  await userEvent.click(screen.getByRole('option', { name: 'Proxy riêng' }));
+  await userEvent.click(await screen.findByRole('option', { name: 'Proxy riêng' }));
   await userEvent.type(screen.getByRole('combobox', { name: 'Địa chỉ proxy' }), 'p.test:3128');
   expect(kept.settings.proxy).toEqual({ mode: 'custom', url: 'p.test:3128' });
 });

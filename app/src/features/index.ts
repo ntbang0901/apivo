@@ -28,6 +28,7 @@ import { search } from './search';
 import { settings } from './settings';
 import { snippets } from './snippets';
 import { sockets } from './sockets';
+import { sync } from './sync';
 import { templates } from './templates';
 import { terminal } from './terminal';
 import { trash } from './trash';
@@ -72,6 +73,7 @@ export const FEATURES: Feature[] = [
   workspaces,
   vault,
   git,
+  sync,
   changes,
   problems,
   files,

@@ -23,7 +23,7 @@ import type { MenuEntry } from '@/ui/Menu';
 import { toast, toastError } from '@/ui/toast';
 import { MoveWorkspace } from './MoveWorkspace';
 import { RemoveWorkspace } from './RemoveWorkspace';
-import { runCommand } from './registry';
+import { runCommand, workspaceExtras } from './registry';
 
 type Known = Pick<KnownWorkspace, 'id' | 'name' | 'path'>;
 
@@ -159,6 +159,7 @@ export function workspaceMenu(known: KnownWorkspace): MenuEntry[] {
       icon: FolderInput,
       onSelect: () => void startMoving(known),
     },
+    ...workspaceExtras(isCurrent(known)),
     '-',
     {
       label: archivedAt ? t('Bỏ lưu trữ') : t('Lưu trữ'),

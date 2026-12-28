@@ -14,11 +14,13 @@ mod mock_state;
 mod mocks;
 mod monitor_points;
 mod monitors;
+mod remotes;
 mod runs;
 mod scan;
 mod seal;
 mod secrets;
 mod state;
+mod syncing;
 mod tokens;
 mod trash;
 mod values;
@@ -46,10 +48,12 @@ pub use mock_state::MockStateRow;
 pub use mocks::{KEPT_CALLS, MockCallFilter, MockCallRow, MockRunRecord, NewMockRun};
 pub use monitor_points::{NewPoint, PointFilter, PointRow};
 pub use monitors::MonitorRow;
+pub use remotes::{RemoteRow, SessionRow};
 pub use runs::{INTERRUPTED, NewRun, NewRunItem, RUNNING, RunDetail, RunPart, RunRecord};
 pub use scan::{ScanPlaceRow, ScanRunRow, ScanSeen, ScanValueRow};
 pub use seal::{FileKey, Key, KeyError, KeySource};
 pub use secrets::{SecretInfo, SecretRow};
+pub use syncing::{LogRow, SyncLink, SyncRow, SyncRows};
 pub use tokens::TokenRow;
 pub use trash::TrashEntry;
 pub use vault::{
@@ -65,7 +69,7 @@ pub const DATABASE: &str = "s1post.db";
 const BUSY: Duration = Duration::from_secs(5);
 
 /// Mỗi phần tử đưa dữ liệu lên thêm một phiên bản. Chỉ thêm vào cuối, không sửa cái đã phát hành.
-const MIGRATIONS: [&str; 16] = [
+const MIGRATIONS: [&str; 17] = [
     include_str!("schema/1.sql"),
     include_str!("schema/2.sql"),
     include_str!("schema/3.sql"),
@@ -82,6 +86,7 @@ const MIGRATIONS: [&str; 16] = [
     include_str!("schema/14.sql"),
     include_str!("schema/15.sql"),
     include_str!("schema/16.sql"),
+    include_str!("schema/17.sql"),
 ];
 
 #[derive(Debug, thiserror::Error)]

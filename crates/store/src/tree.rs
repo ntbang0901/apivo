@@ -212,3 +212,9 @@ pub fn new_id() -> String {
 pub fn id_from(text: &str) -> String {
     uuid::Uuid::new_v5(&uuid::Uuid::NAMESPACE_URL, text.as_bytes()).to_string()
 }
+
+/// `false` khi `id` chắc chắn không do [`id_from`] đặt: ID app tự đặt là UUID v4. Để mỗi lần đọc lại
+/// workspace khỏi phải băm đường dẫn của hàng nghìn file.
+pub(crate) fn may_be_path_id(id: &str) -> bool {
+    id.len() == 36 && id.as_bytes()[14] == b'5'
+}

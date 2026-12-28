@@ -4720,6 +4720,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "s1post-remote"
+version = "0.2.2"
+dependencies = [
+ "s1post-core",
+ "s1post-http",
+ "s1post-server",
+ "s1post-sync",
+ "s1post-wire",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.24",
+ "tokio",
+ "url",
+]
+
+[[package]]
 name = "s1post-report"
 version = "0.2.2"
 dependencies = [
@@ -4855,15 +4871,19 @@ dependencies = [
  "s1post-model",
  "s1post-monitor",
  "s1post-oauth",
+ "s1post-remote",
  "s1post-report",
  "s1post-runner",
  "s1post-scan",
  "s1post-script",
+ "s1post-server",
  "s1post-shared",
  "s1post-socket",
  "s1post-spec",
  "s1post-store",
+ "s1post-sync",
  "s1post-testkit",
+ "s1post-wire",
  "serde",
  "serde_json",
  "tempfile",
@@ -4935,6 +4955,7 @@ name = "s1post-store"
 version = "0.2.2"
 dependencies = [
  "deunicode",
+ "rustix",
  "s1post-core",
  "s1post-inspect",
  "s1post-model",
@@ -4949,6 +4970,26 @@ dependencies = [
  "thiserror 2.0.24",
  "tokio",
  "ts-rs",
+ "uuid",
+]
+
+[[package]]
+name = "s1post-sync"
+version = "0.2.2"
+dependencies = [
+ "base64 0.22.1",
+ "rusqlite",
+ "s1post-access",
+ "s1post-server",
+ "s1post-store",
+ "s1post-sync",
+ "s1post-wire",
+ "serde",
+ "serde-saphyr",
+ "serde_json",
+ "sha2",
+ "tempfile",
+ "thiserror 2.0.24",
  "uuid",
 ]
 

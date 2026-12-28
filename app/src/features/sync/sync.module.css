@@ -1,0 +1,227 @@
+.spin {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spin {
+    animation: none;
+  }
+}
+
+.alert {
+  color: var(--warn);
+}
+
+.dim,
+.hint {
+  color: var(--text-3);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.words {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+}
+
+.address {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+/* Lời báo lỗi và nội dung tới sau có sẵn chỗ, nên hàng nút không chạy khỏi chuột lúc sắp bấm. */
+.form {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  min-height: 104px;
+}
+
+.form[data-step='login'] {
+  min-height: 218px;
+}
+
+.form[data-step='workspace'] {
+  min-height: 176px;
+}
+
+.form > [role='radiogroup'] {
+  justify-self: start;
+}
+
+.fingerprint {
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  font-size: var(--text-sm);
+  word-spacing: 4px;
+}
+
+.panel {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  padding: 8px 12px 16px;
+}
+
+.summary {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px;
+  align-items: start;
+}
+
+.summary > svg {
+  margin-top: 2px;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.mode {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+}
+
+.section {
+  display: grid;
+  gap: 4px;
+}
+
+.heading {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  /* Chữ của dòng thẳng với tên mục ở trên, nền khi rê chuột thì rộng hơn chữ. */
+  margin: 0 -8px;
+  padding: 0;
+  list-style: none;
+}
+
+/* Dòng có nút làm ngược: chữ chiếm phần còn lại. */
+.line {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.line > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: inherit;
+  text-align: start;
+}
+
+button.row:hover {
+  background: var(--hover);
+}
+
+button.row:active {
+  background: var(--selected);
+}
+
+/* Chữ của nút thẳng với tên mục ở trên, như các dòng của danh sách. */
+.more {
+  justify-self: start;
+  margin-inline-start: -8px;
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Câu kể việc đã làm thì xuống hàng: cắt đuôi là mất đúng chữ "bị xóa" hay "được sửa". */
+.line .name {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.names {
+  display: grid;
+  max-height: calc(var(--vh) * 40);
+  margin: 0;
+  overflow: auto;
+  padding: 0;
+  list-style: none;
+}
+
+.names li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  /* Chừa bên phải cho thanh cuộn, nó nằm đè lên chữ. */
+  padding: 4px 12px 4px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.names li span:last-child {
+  flex: none;
+}
+
+.names li:last-child {
+  border-bottom: 0;
+}
+
+.page {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+}
+
+.servers {
+  display: grid;
+  justify-self: stretch;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.server,
+.setting {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 20px;
+  align-items: center;
+  padding: 9px 0;
+  border-top: 1px solid var(--border);
+}
+
+@container (max-width: 460px) {
+  .server,
+  .setting {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+  }
+}

@@ -125,6 +125,13 @@ pub fn carry_mock_files(from: &Path, to: &Path) -> io::Result<()> {
     Ok(())
 }
 
+/// Mọi file `.js`, `.json`, `.csv` thật dưới `home`.
+pub(super) fn every_file(home: &Path) -> Vec<PathBuf> {
+    let mut found = vec![];
+    walk(home, &mut found);
+    found.into_iter().map(|(path, ..)| path).collect()
+}
+
 /// Dấu nhận thay đổi của cả thư mục mock, để lần đọc sau không bỏ sót file `.js` vừa sửa.
 pub(super) fn stamp(yaml: &Path) -> Stamp {
     let meta = fs::metadata(yaml).ok()?;

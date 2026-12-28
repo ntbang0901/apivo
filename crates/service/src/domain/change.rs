@@ -39,6 +39,7 @@ enum HistoryAction {
     Removed,
     Restored,
     Imported,
+    Synced,
 }
 
 impl From<ChangeKind> for HistoryAction {
@@ -51,6 +52,7 @@ impl From<ChangeKind> for HistoryAction {
             ChangeKind::Removed => Self::Removed,
             ChangeKind::Restored => Self::Restored,
             ChangeKind::Imported => Self::Imported,
+            ChangeKind::Synced => Self::Synced,
         }
     }
 }
