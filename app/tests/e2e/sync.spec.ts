@@ -127,7 +127,7 @@ const second = test.extend<{ second: { bridge: Bridge; page: Page } }>({
   second: async ({ browser }, use) => {
     const bridge = await startBridge();
     const context = await browser.newContext({
-      locale: 'vi-VN',
+      locale: 'en-US',
       viewport: { width: 1280, height: 800 },
     });
     await use({ bridge, page: await context.newPage() });

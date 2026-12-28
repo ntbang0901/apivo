@@ -26,7 +26,7 @@ interface Fixtures {
 
 export const test = base.extend<Fixtures>({
   firstRun: [false, { option: true }],
-  language: ['vi', { option: true }],
+  language: ['en', { option: true }],
   bridge: async ({ firstRun, language }, use) => {
     const bridge = await startBridge(undefined, { firstRun, language });
     await use(bridge);

@@ -34,7 +34,7 @@ export async function startBridge(
   kept?: string,
   {
     firstRun = false,
-    language = 'vi',
+    language = 'en',
     flags = [],
   }: { firstRun?: boolean; language?: Language | ''; flags?: string[] } = {},
 ): Promise<Bridge> {

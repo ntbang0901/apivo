@@ -11,8 +11,8 @@ export default defineConfig({
     ...devices['Desktop Safari'],
     viewport: { width: 1440, height: 900 },
     deviceScaleFactor: 1,
-    // The app follows the language of the machine by default, and these tests read Vietnamese text.
-    locale: 'vi-VN',
+    // The app follows the language of the machine by default, and these tests read English text.
+    locale: 'en-US',
     // Screenshots in a trace make WebKit capture its window many times a second for the whole run, and
     // on macOS that has crashed WindowServer and logged the user out.
     trace: { mode: 'retain-on-failure', screenshots: false },
