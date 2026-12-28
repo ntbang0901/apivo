@@ -161,7 +161,7 @@ function Row({ entry, isShown, menu, onOpen }: RowProps) {
         <SendStatus entry={entry} />
       </span>
       <span className={styles.number}>{elapsed}</span>
-      <span className={styles.number}>{size}</span>
+      <span className={clsx(styles.number, styles.size)}>{size}</span>
       <span className={styles.pin}>{entry.kept && <Pin size={11} aria-hidden />}</span>
       <span className={styles.more}>
         <Menu align="end" items={menu}>

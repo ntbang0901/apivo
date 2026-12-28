@@ -3,6 +3,7 @@
   min-height: 0;
   padding: 0 4px 8px;
   overflow: auto;
+  container-type: inline-size;
 }
 
 .list:focus-visible {
@@ -30,7 +31,7 @@
 .row {
   position: relative;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) minmax(52px, auto) minmax(56px, auto) 14px;
+  grid-template-columns: auto minmax(max-content, 1fr) minmax(52px, auto) minmax(56px, auto) 14px;
   gap: 8px;
   align-items: center;
   height: 28px;
@@ -75,6 +76,17 @@
 .number {
   color: var(--text-2);
   text-align: right;
+}
+
+/* The status is what tells two sends apart, so the size gives way to it in a narrow panel. */
+@container (max-width: 290px) {
+  .row {
+    grid-template-columns: auto minmax(max-content, 1fr) minmax(52px, auto) 14px;
+  }
+
+  .size {
+    display: none;
+  }
 }
 
 .status {
