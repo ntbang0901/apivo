@@ -26,7 +26,7 @@ impl fmt::Display for HttpVersion {
     }
 }
 
-/// Request đã thay biến và mã hóa xong, sẵn sàng để ký rồi gửi.
+/// A request with variables replaced and encoding done, ready to sign and send.
 #[derive(Clone, Debug)]
 pub struct Request {
     pub method: String,
@@ -35,7 +35,7 @@ pub struct Request {
     pub body: Body,
 }
 
-/// Request đúng như đã đi ra dây, gồm cả header do engine tự thêm.
+/// The request exactly as it went on the wire, including headers the engine added.
 #[derive(Clone, Debug)]
 pub struct SentRequest {
     pub method: String,
@@ -50,21 +50,21 @@ pub struct SentRequest {
 #[derive(Clone, Debug)]
 pub struct Response {
     pub status: u16,
-    /// Rỗng với HTTP/2, vì giao thức này không gửi phần chữ.
+    /// Empty over HTTP/2, which sends no reason phrase.
     pub reason: String,
     pub version: HttpVersion,
     pub headers: Headers,
     pub trailers: Headers,
-    /// Đã giải nén.
+    /// Decompressed.
     pub body: Bytes,
     pub header_bytes: u64,
-    /// Số byte trên dây, tức là trước khi giải nén.
+    /// Bytes on the wire, before decompression.
     pub body_bytes: u64,
-    /// Có giá trị khi giải nén hỏng. Lúc đó `body` là byte thô nhận được.
+    /// Set when decompression failed; `body` then holds the raw bytes.
     pub decode_error: Option<String>,
 }
 
-/// Thời gian từng pha. Pha không xảy ra (dùng lại kết nối, không có TLS) là `None`.
+/// Time per phase. A phase that did not happen (reused connection, no TLS) is `None`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Timings {
     pub started_at: SystemTime,
@@ -72,13 +72,13 @@ pub struct Timings {
     pub tcp: Option<Duration>,
     pub tls: Option<Duration>,
     pub send: Duration,
-    /// Từ lúc gửi xong tới byte đầu tiên của response.
+    /// From the end of sending to the first byte of the response.
     pub wait: Duration,
     pub download: Duration,
     pub total: Duration,
 }
 
-/// Một chứng chỉ trong chuỗi server gửi về. Thời điểm tính bằng giây từ 1970.
+/// One certificate of the chain the server sent. Times are Unix seconds.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CertInfo {
     pub subject: String,
@@ -95,19 +95,19 @@ pub struct TlsInfo {
     pub version: String,
     pub cipher: String,
     pub alpn: Option<String>,
-    /// Lý do chứng chỉ không hợp lệ. Chỉ có khi người dùng đã tắt kiểm tra, vì nếu bật thì
-    /// kết nối đã bị từ chối.
+    /// Why the certificate is invalid. Only set when verification is off, since with it on the
+    /// connection is refused.
     pub verify_error: Option<String>,
-    /// Chứng chỉ của server đứng đầu.
+    /// The server's own certificate comes first.
     pub certificates: Vec<CertInfo>,
-    /// Có khi server hỏi chứng chỉ client.
+    /// Set when the server asked for a client certificate.
     pub client: Option<ClientAuth>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ClientAuth {
-    /// Chứng chỉ đã gửi đi. `None` khi app không có cái nào khớp địa chỉ. Khóa riêng không bao giờ
-    /// nằm ở đây. Để trong `Box` vì `Hop` nằm trên ngăn xếp của những request lồng nhau nhiều tầng.
+    /// The certificate that was sent. `None` when none matches the address. The private key is never
+    /// here. Boxed because `Hop` sits on the stack of deeply nested requests.
     pub certificate: Option<Box<CertInfo>>,
 }
 
@@ -116,27 +116,27 @@ pub struct Connection {
     pub local: Option<SocketAddr>,
     pub remote: Option<SocketAddr>,
     pub reused: bool,
-    /// Địa chỉ proxy, không kèm mật khẩu.
+    /// Proxy address without the password.
     pub proxy: Option<String>,
     pub tls: Option<TlsInfo>,
-    /// Tên mock đã trả lời thay cho máy chủ trong URL.
+    /// Name of the mock that answered instead of the host in the URL.
     pub mock: Option<String>,
 }
 
-/// Một lượt gửi và nhận. Mỗi lần redirect thêm một lượt.
+/// One send and receive. Each redirect adds another.
 #[derive(Clone, Debug)]
 pub struct Hop {
     pub request: SentRequest,
-    /// `None` khi lỗi xảy ra trước khi nhận được response.
+    /// `None` when the failure happened before a response arrived.
     pub response: Option<Response>,
     pub timings: Timings,
     pub connection: Option<Connection>,
     pub refused_cookies: Vec<RefusedCookie>,
-    /// Điều người dùng nên biết dù lượt này không hỏng, viết thành câu và không chứa bí mật.
+    /// Things worth knowing even though the hop did not fail: full sentences with no secrets.
     pub warnings: Vec<String>,
 }
 
-/// Kết quả gửi thành công. Luôn có ít nhất một lượt, và lượt cuối luôn có response.
+/// A successful send. There is at least one hop, and the last one has a response.
 #[derive(Clone, Debug)]
 pub struct Exchange {
     earlier: Vec<Hop>,
@@ -145,7 +145,7 @@ pub struct Exchange {
 }
 
 impl Exchange {
-    /// `None` khi không có lượt nào hoặc lượt cuối thiếu response.
+    /// `None` when there is no hop or the last one has no response.
     pub fn new(mut hops: Vec<Hop>) -> Option<Self> {
         let last = hops.pop()?;
         let response = last.response.clone()?;
@@ -168,7 +168,7 @@ impl Exchange {
         self.earlier.iter().chain(std::iter::once(&self.last))
     }
 
-    /// Tổng thời gian của mọi lượt, kể cả redirect.
+    /// All hops, redirects included.
     pub fn total_time(&self) -> Duration {
         self.hops().map(|hop| hop.timings.total).sum()
     }

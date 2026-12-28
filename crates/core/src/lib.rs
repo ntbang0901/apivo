@@ -1,7 +1,7 @@
-//! Kiểu dữ liệu dùng chung giữa các crate.
+//! Data types shared between crates.
 //!
-//! Crate này không gọi mạng và không biết định dạng file của Postman. Nhờ vậy các crate khác
-//! chỉ phụ thuộc vào đây mà không phụ thuộc lẫn nhau.
+//! This crate does no networking and knows no collection file format, so the other crates can
+//! depend on it without depending on each other.
 
 mod auth;
 mod body;
@@ -12,8 +12,8 @@ mod number;
 mod url;
 mod variables;
 
-/// Tên app ở những câu người dùng đọc. Lệnh, file và link vẫn mang tên trong mã. Phải khớp
-/// `app/src/brand/name.ts` và `tauri.conf.json`, có test của giao diện giữ.
+/// The app name in text users read. Commands, files and links keep the name used in code. Must match
+/// `app/src/brand/name.ts` and `tauri.conf.json`; a UI test enforces this.
 pub const APP_NAME: &str = "apivo";
 
 pub use auth::Auth;

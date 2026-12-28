@@ -2,22 +2,22 @@ use std::fmt;
 
 use serde::{Deserialize, Serialize};
 
-/// URL đã mã hóa xong, đúng như sẽ gửi đi.
+/// An encoded URL, exactly as it will be sent.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct WireUrl {
-    /// Viết thường: `http`, `https`, `ws`, `wss`.
+    /// Lowercase: `http`, `https`, `ws`, `wss`.
     pub scheme: String,
     pub username: Option<String>,
     pub password: Option<String>,
-    /// Đã đổi sang punycode. IPv6 không kèm ngoặc vuông.
+    /// Punycode. IPv6 without brackets.
     pub host: String,
-    /// `None` khi URL không ghi cổng.
+    /// `None` when the URL names no port.
     pub port: Option<u16>,
-    /// Luôn bắt đầu bằng `/`.
+    /// Always starts with `/`.
     pub path: String,
-    /// Không kèm dấu `?`. Chuỗi rỗng nghĩa là URL kết thúc bằng `?`.
+    /// Without the `?`. An empty string means the URL ends with `?`.
     pub query: Option<String>,
-    /// Không kèm dấu `#`. Không bao giờ gửi lên server.
+    /// Without the `#`. Never sent to the server.
     pub fragment: Option<String>,
 }
 
@@ -34,7 +34,7 @@ impl WireUrl {
         self.port.unwrap_or_else(|| self.default_port())
     }
 
-    /// Giá trị cho header `Host`: bỏ cổng khi trùng cổng mặc định, IPv6 có ngoặc vuông.
+    /// The `Host` header value: default port dropped, IPv6 bracketed.
     pub fn host_header(&self) -> String {
         match self.port {
             Some(port) if port != self.default_port() => {
@@ -44,7 +44,7 @@ impl WireUrl {
         }
     }
 
-    /// Phần sau host, dùng cho dòng đầu của request.
+    /// Everything after the host, for the request line.
     pub fn target(&self) -> String {
         match &self.query {
             Some(query) => format!("{}?{query}", self.path),
@@ -56,14 +56,14 @@ impl WireUrl {
         format!("{}://{}", self.scheme, self.host_header())
     }
 
-    /// Cùng scheme, host và cổng. Quyết định có gửi tiếp header nhạy cảm khi redirect hay không.
+    /// Same scheme, host and port. Decides whether sensitive headers survive a redirect.
     pub fn same_origin(&self, other: &WireUrl) -> bool {
         self.scheme == other.scheme
             && self.host.eq_ignore_ascii_case(&other.host)
             && self.effective_port() == other.effective_port()
     }
 
-    /// IPv6 có ngoặc vuông.
+    /// IPv6 in brackets.
     pub fn bracketed_host(&self) -> String {
         if self.host.contains(':') {
             format!("[{}]", self.host)
@@ -73,7 +73,7 @@ impl WireUrl {
     }
 }
 
-/// In URL đầy đủ, trừ tên và mật khẩu: chuỗi này đi vào log và báo cáo.
+/// The full URL without user name and password, since this string reaches logs and reports.
 impl fmt::Display for WireUrl {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "{}{}", self.origin(), self.target())?;

@@ -1,20 +1,20 @@
 use crate::WireUrl;
 
-/// Nơi giữ cookie mà HTTP client hỏi trước khi gửi và báo lại sau khi nhận.
+/// The cookie storage the HTTP client asks before sending and tells after receiving.
 ///
-/// Tách thành trait để client không phụ thuộc vào cách lưu cookie.
+/// A trait so the client does not depend on how cookies are kept.
 pub trait CookieStore: Send + Sync {
-    /// Giá trị cho header `Cookie`, hoặc `None` khi không có cookie nào khớp.
+    /// The `Cookie` header value, or `None` when no cookie matches.
     fn header_for(&self, url: &WireUrl) -> Option<String>;
 
-    /// Ghi nhận các header `Set-Cookie` của một response. Trả về những cookie bị từ chối.
+    /// Records the `Set-Cookie` headers of a response and returns the rejected cookies.
     fn store(&self, url: &WireUrl, set_cookie: &[String]) -> Vec<RefusedCookie>;
 }
 
-/// Cookie mà server gửi nhưng không được nhận. Không giữ giá trị, vì giá trị cookie là bí mật.
+/// A cookie the server sent that was not accepted. No value is kept, since cookie values are secret.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RefusedCookie {
-    /// Rỗng khi server gửi cookie không tên.
+    /// Empty when the server sends a nameless cookie.
     pub name: String,
     pub reason: String,
 }

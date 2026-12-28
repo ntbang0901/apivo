@@ -2,12 +2,12 @@ use serde_json::{Map, Value};
 
 use crate::value_to_text;
 
-/// Cấu hình xác thực của một request: kiểu và các tham số của kiểu đó.
+/// The auth settings of a request: the type and its parameters.
 ///
-/// Tham số để dạng `Value` vì mỗi kiểu có bộ khóa riêng, và script được phép sửa chúng.
+/// Parameters stay a `Value` because each type has its own keys, and scripts may edit them.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Auth {
-    /// Tên kiểu như trong file Postman: `basic`, `bearer`, `awsv4`…
+    /// The type name as collection files write it: `basic`, `bearer`, `awsv4`…
     pub kind: String,
     pub params: Map<String, Value>,
 }
@@ -25,7 +25,7 @@ impl Auth {
         self
     }
 
-    /// Tham số ở dạng chữ. `null` và thiếu khóa đều là `None`.
+    /// `null` and a missing key are both `None`.
     pub fn text(&self, key: &str) -> Option<String> {
         self.params
             .get(key)
@@ -33,7 +33,7 @@ impl Auth {
             .map(value_to_text)
     }
 
-    /// Tham số bật tắt. Chuỗi `"true"` cũng tính là bật vì file Postman hay ghi như vậy.
+    /// The string `"true"` also counts, because collection files often write it that way.
     pub fn flag(&self, key: &str) -> bool {
         match self.params.get(key) {
             Some(Value::Bool(on)) => *on,

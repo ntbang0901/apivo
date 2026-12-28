@@ -6,8 +6,8 @@ use serde_json::{
     ser::{Formatter, Serializer},
 };
 
-/// Số viết như JavaScript, vì người dùng so request với Postman. Riêng số nguyên thì giữ đủ mọi chữ
-/// số: JavaScript làm tròn từ 2^53 nên làm sai các id dài.
+/// Numbers written the way JavaScript writes them, so requests match what other API tools send.
+/// Integers keep every digit: JavaScript rounds from 2^53, which corrupts long ids.
 pub(crate) fn number_to_text(number: &Number) -> String {
     match number.as_f64() {
         Some(value) if number.is_f64() => float(value),
@@ -15,7 +15,7 @@ pub(crate) fn number_to_text(number: &Number) -> String {
     }
 }
 
-/// Số viết đúng từng ký tự như `JSON.stringify`, kể cả số nguyên bị làm tròn từ 2^53.
+/// Exactly what `JSON.stringify` writes, including integers rounded from 2^53.
 pub fn number_to_js(number: &Number) -> String {
     const EXACT: u64 = 1 << 53;
     match number.as_i64() {
@@ -24,7 +24,7 @@ pub fn number_to_js(number: &Number) -> String {
     }
 }
 
-/// JSON mà số viết như [`number_to_text`].
+/// JSON with numbers written as [`number_to_text`] does.
 pub(crate) fn json_text(value: &Value) -> String {
     let mut out = vec![];
     let mut writer = Serializer::with_formatter(&mut out, JsNumbers);
@@ -46,7 +46,7 @@ fn float(number: f64) -> String {
     if number == 0.0 {
         return "0".into();
     }
-    // `{:e}` cho ra dãy chữ số ngắn nhất đọc lại đúng số cũ, giống quy tắc của JavaScript.
+    // `{:e}` gives the shortest digits that read back as the same number, the rule JavaScript uses.
     let text = format!("{:e}", number.abs());
     let (digits, exponent) = text.split_once('e').unwrap_or((&text, "0"));
     let digits = digits.replace('.', "");
@@ -85,7 +85,7 @@ mod tests {
         serde_json::from_str(text).unwrap()
     }
 
-    /// Cột phải là thứ Node in ra cho `String(JSON.parse(…))`.
+    /// The second column is what Node prints for `String(JSON.parse(…))`.
     #[test]
     fn floats_match_node() {
         for (input, expected) in [

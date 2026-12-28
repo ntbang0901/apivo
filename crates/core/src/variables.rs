@@ -3,7 +3,7 @@ use serde_json::{Map, Value};
 
 use crate::number::{json_text, number_to_text};
 
-/// Một biến. `disabled` là biến bị bỏ dấu chọn: vẫn nằm trong file nhưng không dùng tới.
+/// A `disabled` variable is unchecked: it stays in the file but is not used.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Variable {
     pub key: String,
@@ -13,7 +13,7 @@ pub struct Variable {
     pub kind: Option<String>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub disabled: bool,
-    /// Các khóa khác trong file, ví dụ `description`. Giữ lại để khi ghi ra người dùng không mất gì.
+    /// Other keys of the file, such as `description`, kept so writing loses nothing.
     #[serde(flatten)]
     pub extra: Map<String, Value>,
 }
@@ -30,7 +30,7 @@ impl Variable {
     }
 }
 
-/// Một phạm vi biến: environment, globals, biến của collection…
+/// One variable scope: environment, globals, collection variables…
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Scope {
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -39,23 +39,23 @@ pub struct Scope {
     pub name: Option<String>,
     #[serde(default)]
     pub values: Vec<Variable>,
-    /// Như `Variable::extra`.
+    /// Same as `Variable::extra`.
     #[serde(flatten)]
     pub extra: Map<String, Value>,
 }
 
 impl Scope {
-    /// Trùng khóa thì lấy biến đang bật nằm cuối cùng, giống Postman.
+    /// With repeated keys the last enabled variable wins.
     pub fn get(&self, key: &str) -> Option<&Value> {
         self.find(key).map(|variable| &variable.value)
     }
 
-    /// Như `get`, kèm cho biết biến có được giữ bí mật không.
+    /// Like `get`, and also tells whether the variable is secret.
     pub fn find(&self, key: &str) -> Option<&Variable> {
         self.active(key).map(|at| &self.values[at])
     }
 
-    /// Sửa đúng biến mà `get` đang đọc. Không có biến nào đang bật thì thêm mới.
+    /// Changes the variable `get` reads, or adds one when no enabled variable matches.
     pub fn set(&mut self, key: impl Into<String>, value: impl Into<Value>) {
         let key = key.into();
         match self.active(&key) {
@@ -83,12 +83,12 @@ impl<K: Into<String>, V: Into<Value>> FromIterator<(K, V)> for Scope {
     }
 }
 
-/// Các phạm vi biến của một lần chạy, xếp theo thứ tự ưu tiên giảm dần.
+/// The variable scopes of one run, highest priority first.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Scopes {
     #[serde(default)]
     pub local: Scope,
-    /// Dòng dữ liệu của vòng lặp hiện tại.
+    /// The data row of the current iteration.
     #[serde(default)]
     pub data: Scope,
     #[serde(default)]
@@ -117,7 +117,7 @@ impl Scopes {
     }
 }
 
-/// Đổi một giá trị JSON thành chữ: `null` thành chuỗi rỗng, object và mảng thành JSON.
+/// `null` becomes an empty string; objects and arrays become JSON.
 pub fn value_to_text(value: &Value) -> String {
     match value {
         Value::String(text) => text.clone(),
@@ -127,8 +127,8 @@ pub fn value_to_text(value: &Value) -> String {
     }
 }
 
-/// Giá trị của biến khi ghép vào request, giống JavaScript: mảng được nối bằng dấu phẩy, `null` ra chữ
-/// "null". Riêng object ra JSON, vì "[object Object]" không dùng được vào việc gì.
+/// A variable's value inside a request, as JavaScript would print it: arrays joined with commas,
+/// `null` as "null". Objects become JSON, because "[object Object]" is useless.
 pub fn value_in_request(value: &Value) -> String {
     match value {
         Value::Null => "null".to_owned(),
@@ -240,7 +240,7 @@ mod tests {
         assert_eq!(value_to_text(&json!(true)), "true");
         assert_eq!(value_to_text(&json!(null)), "");
         assert_eq!(value_to_text(&json!({"a": [1]})), r#"{"a":[1]}"#);
-        // Script ký bằng JSON.stringify nên số bên trong cũng phải viết như JavaScript.
+        // Scripts sign JSON.stringify output, so numbers inside must be written as JavaScript does.
         let numbers = json!({"a": [1.0, 0.000_001, 1e20, 9_007_199_254_740_993_u64]});
         assert_eq!(
             value_to_text(&numbers),

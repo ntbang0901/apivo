@@ -2,14 +2,14 @@ use std::{io, path::PathBuf};
 
 use bytes::Bytes;
 
-/// Một đoạn của body. File chỉ giữ đường dẫn để gửi file lớn mà không nạp hết vào bộ nhớ.
+/// One part of a body. A file is kept as a path so large files are sent without loading them.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Part {
     Bytes(Bytes),
     File { path: PathBuf, len: u64 },
 }
 
-/// Body của request, gồm nhiều đoạn nối liền nhau. Gửi lại được nhiều lần.
+/// A request body made of consecutive parts. It can be sent more than once.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Body {
     parts: Vec<Part>,
@@ -27,14 +27,14 @@ impl Body {
         }
     }
 
-    /// Thêm một file. Độ dài chốt ngay lúc này vì `Content-Length` phải biết trước khi gửi.
+    /// The length is fixed here because `Content-Length` must be known before sending.
     pub fn push_file(&mut self, path: impl Into<PathBuf>) -> io::Result<()> {
         let path = path.into();
         let meta = std::fs::metadata(&path)?;
         if !meta.is_file() {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
-                format!("{} không phải là file", path.display()),
+                format!("{} is not a file", path.display()),
             ));
         }
         self.parts.push(Part::File {
@@ -62,7 +62,7 @@ impl Body {
         self.len() == 0
     }
 
-    /// Nạp toàn bộ vào bộ nhớ, dùng khi phải băm nội dung để ký.
+    /// Reads everything into memory, for signing schemes that hash the body.
     pub fn read_all(&self) -> io::Result<Bytes> {
         if let [Part::Bytes(only)] = self.parts.as_slice() {
             return Ok(only.clone());

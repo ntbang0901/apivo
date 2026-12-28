@@ -1,15 +1,15 @@
 use serde::{Deserialize, Serialize};
 
-/// Một header, giữ nguyên chữ hoa, chữ thường như người dùng gõ.
+/// One header, with the letter case the user typed.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Header {
     pub name: String,
     pub value: String,
 }
 
-/// Danh sách header có thứ tự, cho phép trùng tên.
+/// An ordered header list that allows repeated names.
 ///
-/// Mọi phép tìm đều không phân biệt hoa thường, nhưng tên được giữ đúng như lúc thêm vào.
+/// Lookups ignore case, but names are kept as they were added.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct Headers(Vec<Header>);
@@ -19,7 +19,7 @@ impl Headers {
         Self::default()
     }
 
-    /// Thêm vào cuối, không đụng tới header trùng tên đã có.
+    /// Appends, leaving headers of the same name in place.
     pub fn push(&mut self, name: impl Into<String>, value: impl Into<String>) {
         self.0.push(Header {
             name: name.into(),
@@ -27,8 +27,8 @@ impl Headers {
         });
     }
 
-    /// Thay mọi header trùng tên bằng đúng một header, đặt ở vị trí của header trùng đầu tiên.
-    /// Chưa có thì thêm vào cuối.
+    /// Replaces every header of this name with one, placed where the first one was.
+    /// Appends when there is none.
     pub fn set(&mut self, name: impl Into<String>, value: impl Into<String>) {
         let header = Header {
             name: name.into(),
@@ -49,14 +49,14 @@ impl Headers {
         }
     }
 
-    /// Xóa mọi header trùng tên. Trả về có xóa được gì không.
+    /// Removes every header of this name. Returns whether anything was removed.
     pub fn remove(&mut self, name: &str) -> bool {
         let before = self.0.len();
         self.0.retain(|h| !h.name.eq_ignore_ascii_case(name));
         self.0.len() != before
     }
 
-    /// Giá trị của header đầu tiên trùng tên.
+    /// The value of the first header with this name.
     pub fn get(&self, name: &str) -> Option<&str> {
         self.position(name).map(|at| self.0[at].value.as_str())
     }
@@ -91,7 +91,7 @@ impl Headers {
     }
 }
 
-/// Tên bảng mã ghi trong giá trị của `Content-Type`.
+/// The charset named in a `Content-Type` value.
 pub fn charset(content_type: &str) -> Option<&str> {
     content_type.split(';').skip(1).find_map(|param| {
         let (name, value) = param.split_once('=')?;
