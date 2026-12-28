@@ -574,7 +574,7 @@ async fn a_run_still_going_is_not_removed() {
     let params = json!({ "targets": [shop], "config": {} });
     let (run, mut events) = started(&bench, params, 1).await;
     let error = bench.fails("run.remove", json!({ "runs": [run] })).await;
-    assert!(error.message.contains("dừng"), "{}", error.message);
+    assert!(error.message.contains("stop it"), "{}", error.message);
     bench.call("run.stop", json!({ "run": run })).await;
     ended(&mut events, &run).await;
     bench.call("run.remove", json!({ "runs": [run] })).await;

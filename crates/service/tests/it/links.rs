@@ -71,7 +71,7 @@ async fn a_linked_copy_can_follow_another_request() {
     let error = bench
         .fails("item.relink", json!({ "id": two, "to": copy }))
         .await;
-    assert!(error.message.contains("vòng"), "{}", error.message);
+    assert!(error.message.contains("a loop"), "{}", error.message);
 }
 
 #[tokio::test(flavor = "multi_thread")]

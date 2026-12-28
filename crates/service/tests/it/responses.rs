@@ -370,7 +370,7 @@ async fn messagepack_is_read_as_json() {
         info["problem"]["message"]
             .as_str()
             .unwrap()
-            .contains("thiếu")
+            .contains("cut off")
     );
 }
 

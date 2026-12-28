@@ -70,7 +70,7 @@ async fn a_spec_in_many_files_is_imported_from_its_folder() {
     assert_eq!(plan["ignoredCount"], 1);
     let notes = files[0]["notes"].to_string();
     assert!(
-        notes.contains("mất.yaml") && notes.contains("(dòng 9)"),
+        notes.contains("mất.yaml") && notes.contains("(line 9)"),
         "{notes}"
     );
 

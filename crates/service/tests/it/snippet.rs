@@ -412,7 +412,7 @@ async fn a_broken_part_does_not_take_the_rest_with_it() {
         "{view}"
     );
     assert!(
-        notes[1]["text"].as_str().unwrap().contains("cổng"),
+        notes[1]["text"].as_str().unwrap().contains("port"),
         "{view}"
     );
 

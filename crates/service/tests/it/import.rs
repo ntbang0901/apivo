@@ -906,7 +906,7 @@ async fn a_broken_file_does_not_stop_the_others() {
         file("trống.json")["error"]["message"]
             .as_str()
             .unwrap()
-            .contains("nội dung")
+            .contains("nothing in it")
     );
     apply(
         &bench,

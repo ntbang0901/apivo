@@ -214,7 +214,7 @@ async fn a_request_that_cannot_be_sent_says_why() {
     let report = bench.send(json!({ "doc": doc })).await;
     assert_eq!(report["state"], "failed");
     assert_eq!(report["error"]["code"], "ECONNREFUSED");
-    assert!(report["error"]["hint"].as_str().unwrap().contains("cổng"));
+    assert!(report["error"]["hint"].as_str().unwrap().contains("port"));
     assert_eq!(report["response"], Value::Null);
 
     let report = bench.send(json!({ "doc": draft("", json!({})) })).await;

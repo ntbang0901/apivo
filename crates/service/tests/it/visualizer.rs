@@ -82,7 +82,7 @@ async fn a_body_with_nothing_to_tabulate_is_refused() {
             .await;
         let params = json!({ "id": report["id"], "name": "Tên", "value": "Giá trị" });
         let error = bench.fails("visualizer.sample", params).await;
-        assert!(error.message.contains("bảng"), "{body}: {}", error.message);
+        assert!(error.message.contains("table"), "{body}: {}", error.message);
     }
 }
 

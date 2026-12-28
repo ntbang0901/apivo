@@ -333,7 +333,7 @@ async fn a_secret_kept_in_state_is_masked_on_screen_and_stays_real_for_the_code(
     edited[0]["mon"] = json!("bún");
     let params = json!({ "mock": mock, "session": "", "key": "orders", "value": edited });
     let refused = shop.bench.fails("mock.setState", params).await;
-    assert!(refused.message.contains("giá trị thật"), "{refused:?}");
+    assert!(refused.message.contains("real value"), "{refused:?}");
     let id = state["values"]["orders"][1]["id"].clone();
     let kept = http(port, "GET", &format!("/orders/{id}"), &[], "").await.1;
     assert!(kept.contains(SECRET), "{kept} {state}");

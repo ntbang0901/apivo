@@ -355,7 +355,7 @@ async fn unsaved_text_changes_too_and_later_typing_is_never_lost() {
     let error = bench.fails("variables.undoRename", undo).await;
     assert_eq!(error.code, ErrorCode::Conflict);
     assert!(
-        error.message.contains("đổi tên server thành host"),
+        error.message.contains("rename server to host"),
         "{}",
         error.message
     );

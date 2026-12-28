@@ -367,7 +367,7 @@ async fn nothing_moves_when_the_other_side_cannot_take_it() {
     bench.call("workspace.reload", json!({})).await;
     let params = json!({ "ids": [shop], "to": other.path, "place": {}, "environments": [] });
     let error = bench.fails("item.moveTo", params).await;
-    assert!(error.message.contains("có lỗi"), "{}", error.message);
+    assert!(error.message.contains("is broken"), "{}", error.message);
     assert!(!bench.node(&shop).await.is_null());
     let tree = other.call(&bench, "workspace.tree", json!({})).await;
     assert_eq!(tree["collections"], json!([]));
