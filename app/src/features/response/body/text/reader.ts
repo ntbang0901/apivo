@@ -9,6 +9,9 @@ export type Question = { id: number } & (
 );
 export type Answer = { id: number } & ({ result: Found | Outline | null } | { problem: string });
 
+/** Khung chữ coi mọi kiểu xuống dòng là một ký tự, nên vị trí ở đây cũng phải tính như vậy. */
+const joined = (parts: string[]): string => parts.join('').replace(/\r\n?/g, '\n');
+
 /** Phần chạy trong worker: giữ chữ và trả lời từng câu hỏi. */
 export function createResponder(): (question: Question) => Answer {
   let text = '';
@@ -23,8 +26,7 @@ export function createResponder(): (question: Question) => Answer {
         return { id, result: findAll(text, question.query, MOST_FOUND, parts ?? []) };
       }
       if (question.kind === 'outline') return { id, result: outlineOf(text) };
-      // Khung chữ coi mọi kiểu xuống dòng là một ký tự, nên vị trí ở đây cũng phải tính như vậy.
-      text = question.parts.join('').replace(/\r\n?/g, '\n');
+      text = joined(question.parts);
       parts = null;
       return { id, result: null };
     } catch (error) {
@@ -37,6 +39,10 @@ export function createResponder(): (question: Question) => Answer {
 const PATIENCE = 8000;
 /** Người dùng đã gõ tiếp thì lần tìm cũ chỉ được chạy thêm chừng này. */
 const GRACE = 300;
+/** Mỗi worker là một máy JavaScript riêng kèm một bản chữ, nên hỏi xong một lúc thì bỏ. */
+const REST = 5000;
+/** Chữ ngắn hơn thế này thì tính dáng thụt vào ngay tại chỗ, nhanh hơn cả việc mở worker. */
+const SMALL = 1024 * 1024;
 
 export class TooSlow extends Error {}
 /** Đã có lần tìm mới hơn. */
@@ -53,6 +59,7 @@ export class Reader {
   private worker: Worker | null = null;
   private running: Job | null = null;
   private timer: ReturnType<typeof setTimeout> | undefined;
+  private resting: ReturnType<typeof setTimeout> | undefined;
   private waiting: Job[] = [];
   private next = 0;
   private readonly parts: string[];
@@ -74,15 +81,22 @@ export class Reader {
   }
 
   outline(): Promise<Outline> {
+    const length = this.parts.reduce((sum, part) => sum + part.length, 0);
+    if (length <= SMALL) return Promise.resolve(outlineOf(joined(this.parts)));
     return this.ask({ kind: 'outline' }) as Promise<Outline>;
   }
 
   close(): void {
     clearTimeout(this.timer);
-    this.worker?.terminate();
-    this.worker = null;
+    this.drop();
     this.running = null;
     this.waiting = [];
+  }
+
+  private drop(): void {
+    clearTimeout(this.resting);
+    this.worker?.terminate();
+    this.worker = null;
   }
 
   private start(): Worker {
@@ -103,7 +117,14 @@ export class Reader {
 
   private runNext(): void {
     const job = this.running ? undefined : this.waiting.shift();
-    if (!job) return;
+    if (!job) {
+      if (!this.running && this.worker) {
+        clearTimeout(this.resting);
+        this.resting = setTimeout(() => this.drop(), REST);
+      }
+      return;
+    }
+    clearTimeout(this.resting);
     this.running = job;
     this.worker ??= this.start();
     const id = this.next++;
@@ -122,8 +143,7 @@ export class Reader {
   private stopAfter(patience: number, reason: Error): void {
     clearTimeout(this.timer);
     this.timer = setTimeout(() => {
-      this.worker?.terminate();
-      this.worker = null;
+      this.drop();
       this.running?.reject(reason);
       this.running = null;
       this.runNext();

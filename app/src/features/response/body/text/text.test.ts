@@ -139,4 +139,30 @@ describe('đọc chữ ở luồng khác', () => {
     expect(await stuck).toBeInstanceOf(TooSlow);
     expect((await reader.find(query('một'))).starts).toHaveLength(1);
   });
+
+  it('chữ nhỏ thì tính dáng thụt vào ngay tại chỗ, không mở luồng nào', async () => {
+    const started = useFakeWorker();
+    const reader = new Reader(['{\r\n  "a": 1\r', '\n}']);
+    expect(await reader.outline()).toEqual(outlineOf('{\n  "a": 1\n}'));
+    expect(started).toHaveLength(0);
+  });
+
+  it('rảnh một lúc thì bỏ luồng cùng bản chữ của nó, tìm lại vẫn ra', async () => {
+    const started = useFakeWorker();
+    const reader = new Reader(['một hai']);
+    expect((await reader.find(query('hai'))).starts).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(started[0]?.isStuck).toBe(true);
+    expect((await reader.find(query('một'))).starts).toHaveLength(1);
+    expect(started).toHaveLength(2);
+  });
+
+  it('chữ lớn thì tính dáng thụt vào ở luồng khác rồi bỏ luồng', async () => {
+    const started = useFakeWorker();
+    const reader = new Reader([`a\n  ${'x'.repeat(2 * 1024 * 1024)}`]);
+    expect((await reader.outline()).ends[0]).toBe(3);
+    expect(started).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(started[0]?.isStuck).toBe(true);
+  });
 });
