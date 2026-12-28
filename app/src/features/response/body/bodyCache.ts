@@ -7,7 +7,7 @@ import { onSlack } from '@/state/slack';
 import { allTabs, useTabs } from '@/state/tabs';
 import type { Body } from './useBody';
 
-const KEPT = 8;
+const KEPT = 40;
 /** Số ký tự. Chữ có dấu tốn hai byte mỗi ký tự, và khung chữ giữ thêm mỗi dòng một chuỗi. */
 const KEPT_LENGTH = 16 * 1024 * 1024;
 
@@ -32,11 +32,15 @@ export function rememberBody(key: string, body: Body): void {
 
 export const dropBodies = (): void => cache.clear();
 
-/** Body nhỏ giữ lại: đọc lại chúng làm khung trống một nhịp mà chẳng bớt được bao nhiêu. */
-const SMALL = 1024 * 1024;
+/** Lúc rảnh chỉ giữ chừng này ký tự. Body cỡ thường mà phải đọc lại thì khung trống một nhịp. */
+const IDLE_LENGTH = 4 * 1024 * 1024;
 
 onSlack(() => {
-  for (const [key, { text }] of cache) if (text.length > SMALL) cache.delete(key);
+  let left = IDLE_LENGTH;
+  for (const [key, { text }] of [...cache].reverse()) {
+    if (text.length > left) cache.delete(key);
+    else left -= text.length;
+  }
 });
 
 /** Response được đọc trước khi hiện ra, và tab sẽ hiện nó. */

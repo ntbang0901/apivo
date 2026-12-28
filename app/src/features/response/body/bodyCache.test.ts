@@ -1,6 +1,7 @@
-import { beforeEach, expect, test } from 'vitest';
+import { beforeEach, expect, test, vi } from 'vitest';
 import type { SendReport, ViewInfo } from '@/engine/api';
 import { clearReport, showReport, useSends } from '@/state/send';
+import { watchSlack } from '@/state/slack';
 import { useTabs } from '@/state/tabs';
 import { fakeEngine } from '../../../../tests/engine';
 import { dropBodies, expectBody } from './bodyCache';
@@ -152,4 +153,19 @@ test('bấm gửi lại giữa chừng thì body của lần bị bỏ không �
   showReport('k', report('k2'));
   useSends.setState({ sending: {} });
   expect(await read('k1')).toEqual(['k1']);
+});
+
+test('lúc rảnh thì giữ body cỡ thường vừa xem, bỏ body lớn và những body cũ hơn', async () => {
+  const read = served({ cũ: 2 * MB, lớn: 9 * MB, vừa: 3 * MB });
+  view('cũ', 'lớn', 'vừa', 'nhỏ');
+  await read('cũ', 'lớn', 'vừa', 'nhỏ');
+
+  vi.useFakeTimers();
+  const stop = watchSlack();
+  vi.advanceTimersByTime(4 * 60_000);
+  stop();
+  vi.useRealTimers();
+
+  expect(await read('nhỏ', 'vừa')).toEqual([]);
+  expect(await read('cũ', 'lớn')).toEqual(['cũ', 'lớn']);
 });
