@@ -1,4 +1,4 @@
-//! Biểu thức kiểu của RAML, ví dụ `(Cat | Dog)[]`.
+//! RAML type expressions, such as `(Cat | Dog)[]`.
 
 use super::Converter;
 use crate::read::{At, Node, Value};
