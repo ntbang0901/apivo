@@ -1,4 +1,4 @@
-//! Chọn nơi ghi cho từng báo cáo, rồi ghi ra.
+//! Picks where each report goes, then writes them.
 
 use std::{
     io::{self, BufWriter, Write},
@@ -15,10 +15,10 @@ use crate::{
     output::{self, Access, Place, Written, numbered},
 };
 
-/// Nơi ghi khi người dùng chỉ nói kiểu báo cáo mà không nói tên file.
+/// Where a report goes when the user names only its format.
 const FOLDER: &str = "s1post-reports";
 
-/// Dài hơn nữa thì có hệ thống không tạo được file.
+/// Anything longer and some file systems cannot create the file.
 const LONGEST_NAME: usize = 120;
 
 #[derive(Debug)]
@@ -28,7 +28,7 @@ pub struct Files(Vec<Target>);
 struct Target {
     kind: ReporterKind,
     path: PathBuf,
-    /// Tên file do chương trình đặt.
+    /// File name chosen by the program.
     is_ours: bool,
 }
 
@@ -39,7 +39,7 @@ impl Target {
 }
 
 impl Files {
-    /// `stem` là tên file không có đuôi, dùng khi người dùng không đặt tên.
+    /// `stem` is the file name without extension, used when the user gives no name.
     pub fn choose(args: &RunArgs, stem: &str) -> Result<Self> {
         let newman = &args.newman_reports;
         let exported = [
@@ -77,10 +77,10 @@ impl Files {
             .iter()
             .any(|target| target.kind == ReporterKind::Cli)
         {
-            bail!("báo cáo cli chỉ in ra màn hình, không ghi vào file được");
+            bail!("the cli report only prints to the screen and cannot be written to a file");
         }
         if targets.iter().filter(|target| target.is_stdout()).count() > 1 {
-            bail!("chỉ một báo cáo được in ra stdout");
+            bail!("only one report can be printed to stdout");
         }
         Ok(Self(targets))
     }
@@ -89,14 +89,14 @@ impl Files {
         self.0.iter().any(Target::is_stdout)
     }
 
-    /// Có báo cáo nào cần giữ lại mọi response tới cuối không.
+    /// Whether some report needs every response kept until the end.
     pub fn needs_records(&self) -> bool {
         self.0
             .iter()
             .any(|target| target.kind != ReporterKind::Ndjson)
     }
 
-    /// Mọi file sẽ ghi khi chạy từng này collection.
+    /// Every file that will be written when running this many collections.
     pub fn places(&self, collections: usize) -> Vec<Place<'static>> {
         let files = self.0.iter().filter(|target| !target.is_stdout());
         let named = files.flat_map(|target| {
@@ -106,7 +106,7 @@ impl Files {
                 1
             };
             (1..=count).map(|number| Place {
-                name: format!("báo cáo {}", target.kind.name()),
+                name: format!("{} report", target.kind.name()),
                 path: numbered(&target.path, number),
                 is_ours: target.is_ours,
                 may_replace: vec![],
@@ -115,7 +115,7 @@ impl Files {
         named.collect()
     }
 
-    /// Mở các báo cáo ghi dần trong lúc chạy.
+    /// Opens the reports written as the run goes.
     pub fn lines(&mut self, masks: &Masks) -> Result<Vec<Arc<Lines>>> {
         let targets = self
             .0
@@ -136,11 +136,11 @@ impl Files {
             .collect()
     }
 
-    /// Ghi các báo cáo còn lại. Trả về mọi file đã ghi, kể cả file ghi dần.
+    /// Writes the remaining reports. Returns every file written, including those written along the way.
     pub fn write(&self, runs: &[RunRecord], masks: &Masks) -> Written {
         let mut written = Written::default();
         for target in &self.0 {
-            // Dạng của Newman chỉ chứa được một collection.
+            // Newman's format holds only one collection.
             let contents: Vec<Fill<'_>> = match target.kind {
                 ReporterKind::Json => {
                     let one = |run| {
@@ -166,12 +166,12 @@ impl Files {
                     let printed = fill(&mut out)
                         .and_then(|()| writeln!(out))
                         .and_then(|()| out.flush());
-                    // Chương trình đọc có thể đã đóng ống, ví dụ khi nối với head.
+                    // The reading program may have closed the pipe, for example when piping into head.
                     if let Err(error) = printed
                         && error.kind() != io::ErrorKind::BrokenPipe
                     {
                         let what =
-                            format!("không ghi được báo cáo {} ra stdout", target.kind.name());
+                            format!("cannot write the {} report to stdout", target.kind.name());
                         written.errors.push(Error::new(error).context(what));
                     }
                     continue;
@@ -200,14 +200,14 @@ fn extension(kind: ReporterKind) -> &'static str {
     }
 }
 
-/// Phần ghi nội dung của một báo cáo.
+/// Writes the content of one report.
 type Fill<'a> = Box<dyn FnOnce(&mut dyn Write) -> io::Result<()> + 'a>;
 
 fn text(content: String) -> Fill<'static> {
     Box::new(move |out| out.write_all(content.as_bytes()))
 }
 
-/// Người dùng đòi hiện bí mật thì báo cáo chứa bí mật thật.
+/// The user asked to see secrets, so the report holds real secrets.
 pub fn access(masks: &Masks) -> Access {
     if masks.shows_all() {
         Access::Private
@@ -216,7 +216,7 @@ pub fn access(masks: &Masks) -> Access {
     }
 }
 
-/// Tên collection sau khi bỏ những ký tự không hợp với tên file.
+/// Collection name without the characters that do not belong in a file name.
 pub fn clean_name(name: &str) -> String {
     let mut clean = String::new();
     for c in name.chars() {
@@ -261,7 +261,7 @@ mod tests {
     }
 
     fn chosen(flags: &[&str]) -> Vec<String> {
-        let files = Files::choose(&args(flags), "tên").unwrap();
+        let files = Files::choose(&args(flags), "name").unwrap();
         files
             .0
             .iter()
@@ -270,7 +270,7 @@ mod tests {
     }
 
     fn refused(flags: &[&str]) -> String {
-        Files::choose(&args(flags), "tên").unwrap_err().to_string()
+        Files::choose(&args(flags), "name").unwrap_err().to_string()
     }
 
     #[test]
@@ -279,11 +279,11 @@ mod tests {
         assert_eq!(
             chosen(&["-r", "cli,json,junit,html,har,ndjson"]),
             [
-                "s1post-reports/tên.json",
-                "s1post-reports/tên.xml",
-                "s1post-reports/tên.html",
-                "s1post-reports/tên.har",
-                "s1post-reports/tên.ndjson",
+                "s1post-reports/name.json",
+                "s1post-reports/name.xml",
+                "s1post-reports/name.html",
+                "s1post-reports/name.har",
+                "s1post-reports/name.ndjson",
             ]
         );
         assert_eq!(
@@ -295,7 +295,7 @@ mod tests {
                 "--report",
                 "json=b.json"
             ]),
-            ["a.json", "b.json", "s1post-reports/tên.html"]
+            ["a.json", "b.json", "s1post-reports/name.html"]
         );
         assert_eq!(
             chosen(&[
@@ -314,11 +314,11 @@ mod tests {
     fn impossible_requests_are_refused_before_running() {
         assert_eq!(
             refused(&["--report", "cli=a"]),
-            "báo cáo cli chỉ in ra màn hình, không ghi vào file được"
+            "the cli report only prints to the screen and cannot be written to a file"
         );
         assert_eq!(
             refused(&["--report", "json=-", "--report", "junit=-"]),
-            "chỉ một báo cáo được in ra stdout"
+            "only one report can be printed to stdout"
         );
     }
 
@@ -340,7 +340,7 @@ mod tests {
     #[test]
     fn writes_every_kind_and_says_where() {
         let dir = tempfile::tempdir().unwrap();
-        let path = |name: &str| dir.path().join("con/cháu").join(name);
+        let path = |name: &str| dir.path().join("a/b").join(name);
         let flags: Vec<String> = [
             ("json", "a.json"),
             ("junit", "b.xml"),

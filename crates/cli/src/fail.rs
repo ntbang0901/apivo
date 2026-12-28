@@ -1,4 +1,4 @@
-//! Lỗi của các lệnh, có mã để chương trình đọc được khi chạy với `--json`.
+//! Command errors, with a code programs can read when running with `--json`.
 
 use s1post_store::StoreError;
 use serde_json::{Value, json};
@@ -31,7 +31,7 @@ impl Code {
 pub struct Fail {
     pub code: Code,
     pub message: String,
-    /// Các chỗ cùng khớp với tên đã gõ.
+    /// The items that all match the typed name.
     pub matches: Vec<Value>,
 }
 
@@ -57,7 +57,7 @@ impl Fail {
     }
 }
 
-/// Một dạng lỗi chung cho mọi lệnh. `message` đã được che bí mật.
+/// One error shape for every command. `message` has its secrets masked.
 pub fn json(error: &anyhow::Error, message: &str) -> Value {
     let fail = error.downcast_ref::<Fail>();
     let code = match fail {

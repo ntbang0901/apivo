@@ -1,4 +1,4 @@
-//! Cờ của các lệnh về workspace trên máy, `status` và `init`.
+//! Flags of the machine's workspace commands, `status` and `init`.
 
 use std::path::PathBuf;
 
@@ -7,133 +7,138 @@ use clap::{Args, Subcommand, ValueEnum};
 use super::{Common, HELP};
 
 pub(super) const WORKSPACE_EXAMPLES: &str = "\
-Ví dụ:
+Examples:
   s1post workspace list
   s1post workspace context --json
-  s1post workspace create ~/api/cua-hang --name 'Cửa hàng'
+    s1post workspace create ~/api/shop --name 'Shop'
   s1post workspace activity --limit 5";
 
 pub(super) const INIT_EXAMPLES: &str = "\
-Đứng ở repo có sẵn file khác thì workspace được tạo trong thư mục s1post/.
+In a repo that already holds other files, the workspace is created in an s1post/ folder.
 
-Ví dụ:
+Examples:
   s1post init
   s1post init --spec docs/openapi.yaml --agent-note
-  s1post init ./kiem-thu-api --name 'Kiểm thử API' --dry-run
+    s1post init ./api-tests --name 'API tests' --dry-run
 
-Mã thoát:
-  0  Đã dựng xong, hoặc workspace đã có sẵn
-  2  Lệnh sai, hoặc thấy nhiều file đặc tả mà chưa chọn bằng --spec";
+Exit codes:
+    0  Set up, or the workspace already existed
+    2  Invalid command, or several API descriptions were found and none was chosen with --spec";
 
 #[derive(Subcommand, Debug)]
 pub enum WorkspaceCommand {
-    /// Liệt kê workspace app đã mở trên máy này
-    #[command(help_template = HELP, override_usage = "s1post workspace list [TÙY CHỌN]")]
+    /// List the workspaces the app has opened on this machine
+    #[command(help_template = HELP, override_usage = "s1post workspace list [OPTIONS]")]
     List {
-        /// Chỉ những cái có tên hay đường dẫn chứa chữ này
-        #[arg(long, value_name = "CHỮ", help_heading = "Lọc")]
+        /// Only those whose name or path contains this text
+        #[arg(long, value_name = "TEXT", help_heading = "Filter")]
         filter: Option<String>,
-        /// Gồm cả workspace đã lưu trữ
-        #[arg(long, help_heading = "Lọc")]
+        /// Include archived workspaces
+        #[arg(long, help_heading = "Filter")]
         all: bool,
     },
-    /// Xem tên, chỗ đặt và số phần tử của một workspace
+    /// Show the name, location and item counts of a workspace
     #[command(help_template = HELP, override_usage = "s1post workspace get [WORKSPACE]")]
     Get {
-        /// Tên hoặc thư mục. Bỏ trống là workspace chứa thư mục hiện tại
-        #[arg(value_name = "WORKSPACE", help_heading = "Đối số")]
+        /// Name or folder. Defaults to the workspace holding the current folder
+        #[arg(value_name = "WORKSPACE", help_heading = "Arguments")]
         place: Option<String>,
     },
-    /// Toàn cảnh workspace: collection, request, environment, mock và thay đổi gần đây
-    #[command(help_template = HELP, override_usage = "s1post workspace context [WORKSPACE] [TÙY CHỌN]")]
+    /// Overview of a workspace: collections, requests, environments, mocks and recent changes
+    #[command(help_template = HELP, override_usage = "s1post workspace context [WORKSPACE] [OPTIONS]")]
     Context {
-        /// Tên hoặc thư mục. Bỏ trống là workspace chứa thư mục hiện tại
-        #[arg(value_name = "WORKSPACE", help_heading = "Đối số")]
+        /// Name or folder. Defaults to the workspace holding the current folder
+        #[arg(value_name = "WORKSPACE", help_heading = "Arguments")]
         place: Option<String>,
-        /// Chỉ phần này: collections, requests, environments, datasets, mocks, specs, activity. Dùng được
-        /// nhiều lần
+        /// Only these sections: collections, requests, environments, datasets, mocks, specs, activity.
+        /// Repeatable
         #[arg(
             long,
-            value_name = "PHẦN",
-            help_heading = "Lọc",
+            value_name = "SECTION",
+            help_heading = "Filter",
             hide_possible_values = true
         )]
         section: Vec<Section>,
-        /// Số mục nhiều nhất của mỗi phần. Mặc định là 25
+        /// Most entries per section. Defaults to 25
         #[arg(
             long,
-            value_name = "SỐ",
+            value_name = "N",
             default_value_t = 25,
             hide_default_value = true,
-            help_heading = "Lọc"
+            help_heading = "Filter"
         )]
         limit: usize,
     },
-    /// Tạo workspace mới trong một thư mục
-    #[command(help_template = HELP, override_usage = "s1post workspace create <THƯ MỤC> [TÙY CHỌN]")]
+    /// Create a workspace in a folder
+    #[command(help_template = HELP, override_usage = "s1post workspace create <FOLDER> [OPTIONS]")]
     Create {
-        /// Thư mục của workspace
-        #[arg(value_name = "THƯ MỤC", help_heading = "Đối số")]
+        /// Folder of the workspace
+        #[arg(value_name = "FOLDER", help_heading = "Arguments")]
         dir: PathBuf,
-        /// Tên workspace. Bỏ trống là tên thư mục
-        #[arg(long, value_name = "TÊN", help_heading = "Workspace mới")]
+        /// Workspace name. Defaults to the folder name
+        #[arg(long, value_name = "NAME", help_heading = "New workspace")]
         name: Option<String>,
-        /// Ghi chú về workspace
+        /// A note about the workspace
         #[arg(
             long,
             visible_alias = "summary",
-            value_name = "CHỮ",
-            help_heading = "Workspace mới"
+            value_name = "TEXT",
+            help_heading = "New workspace"
         )]
         description: Option<String>,
     },
-    /// Xóa workspace: file vào thùng rác của máy, bí mật và lịch sử trên máy bị xóa hẳn
+    /// Delete a workspace: files go to the system trash; secrets and history on this machine are erased
     #[command(help_template = HELP, override_usage = "s1post workspace delete <WORKSPACE> [--yes]")]
     Delete {
-        /// Tên hoặc thư mục của workspace
-        #[arg(value_name = "WORKSPACE", help_heading = "Đối số")]
+        /// Name or folder of the workspace
+        #[arg(value_name = "WORKSPACE", help_heading = "Arguments")]
         place: String,
     },
-    /// Ai đã đổi gì, khi nào: từ các bản app giữ trên máy và từ Git
-    #[command(help_template = HELP, override_usage = "s1post workspace activity [WORKSPACE] [TÙY CHỌN]")]
+    /// Who changed what, and when: from the versions the app keeps on this machine and from Git
+    #[command(help_template = HELP, override_usage = "s1post workspace activity [WORKSPACE] [OPTIONS]")]
     Activity {
-        /// Tên hoặc thư mục của workspace
-        #[arg(value_name = "WORKSPACE", help_heading = "Đối số")]
+        /// Name or folder of the workspace
+        #[arg(value_name = "WORKSPACE", help_heading = "Arguments")]
         place: Option<String>,
-        /// Số thay đổi nhiều nhất. Mặc định là 20
+        /// Most changes to show. Defaults to 20
         #[arg(
             long,
-            value_name = "SỐ",
+            value_name = "N",
             default_value_t = 20,
             hide_default_value = true,
-            help_heading = "Lọc"
+            help_heading = "Filter"
         )]
         limit: usize,
-        /// Chỉ commit của người có tên chứa chữ này
-        #[arg(long, value_name = "TÊN", help_heading = "Lọc")]
+        /// Only commits by people whose name contains this text
+        #[arg(long, value_name = "NAME", help_heading = "Filter")]
         contributor: Option<String>,
-        /// Chỉ thay đổi của loại này. Dùng được nhiều lần
-        #[arg(long = "type", value_name = "LOẠI", help_heading = "Lọc", value_enum)]
+        /// Only changes of this type. Repeatable
+        #[arg(
+            long = "type",
+            value_name = "TYPE",
+            help_heading = "Filter",
+            value_enum
+        )]
         kinds: Vec<ElementKind>,
-        /// In dạng Markdown để dán vào mô tả bản gộp hay báo cáo
-        #[arg(long, help_heading = "In kết quả", conflicts_with = "json")]
+        /// Print Markdown to paste into a merge request description or a report
+        #[arg(long, help_heading = "Output", conflicts_with = "json")]
         markdown: bool,
-        /// Chỉ đếm số phần tử thêm, sửa, xóa của mỗi lần, không kể tên
-        #[arg(long, help_heading = "In kết quả")]
+        /// Only count the items added, edited and deleted each time, without names
+        #[arg(long, help_heading = "Output")]
         brief: bool,
     },
-    /// Thêm một thư mục workspace vào danh sách của app
-    #[command(help_template = HELP, override_usage = "s1post workspace add <THƯ MỤC>", visible_alias = "connect")]
+    /// Add a workspace folder to the app's list
+    #[command(help_template = HELP, override_usage = "s1post workspace add <FOLDER>", visible_alias = "connect")]
     Add {
-        /// Thư mục của workspace
-        #[arg(value_name = "THƯ MỤC", help_heading = "Đối số")]
+        /// Folder of the workspace
+        #[arg(value_name = "FOLDER", help_heading = "Arguments")]
         dir: PathBuf,
     },
-    /// Gỡ khỏi danh sách của app, không đụng file
+    /// Remove from the app's list without touching files
     #[command(help_template = HELP, override_usage = "s1post workspace forget <WORKSPACE>", visible_alias = "disconnect")]
     Forget {
-        /// Tên hoặc thư mục của workspace
-        #[arg(value_name = "WORKSPACE", help_heading = "Đối số")]
+        /// Name or folder of the workspace
+        #[arg(value_name = "WORKSPACE", help_heading = "Arguments")]
         place: String,
     },
 }
@@ -163,8 +168,8 @@ pub enum ElementKind {
 
 #[derive(Args, Debug)]
 pub struct StatusArgs {
-    /// Thư mục cần xem. Bỏ trống là thư mục hiện tại
-    #[arg(value_name = "THƯ MỤC", help_heading = "Đối số")]
+    /// Folder to inspect. Defaults to the current folder
+    #[arg(value_name = "FOLDER", help_heading = "Arguments")]
     pub dir: Option<PathBuf>,
     #[command(flatten)]
     pub common: Common,
@@ -172,26 +177,26 @@ pub struct StatusArgs {
 
 #[derive(Args, Debug)]
 pub struct InitArgs {
-    /// Thư mục đặt workspace. Bỏ trống là thư mục hiện tại, hoặc s1post/ khi nó đã có file khác
-    #[arg(value_name = "THƯ MỤC", help_heading = "Đối số")]
+    /// Folder for the workspace. Defaults to the current folder, or s1post/ when it holds other files
+    #[arg(value_name = "FOLDER", help_heading = "Arguments")]
     pub dir: Option<PathBuf>,
-    /// Tên workspace. Bỏ trống là tên thư mục dự án
-    #[arg(long, value_name = "TÊN", help_heading = "Workspace mới")]
+    /// Workspace name. Defaults to the project folder name
+    #[arg(long, value_name = "NAME", help_heading = "New workspace")]
     pub name: Option<String>,
-    /// Nhập file đặc tả này vào workspace. Bỏ trống thì tự tìm trong thư mục
-    #[arg(long, value_name = "FILE", help_heading = "Đặc tả")]
+    /// Import this API description into the workspace. Searched for in the folder when empty
+    #[arg(long, value_name = "FILE", help_heading = "API description")]
     pub spec: Option<PathBuf>,
-    /// Không nhập đặc tả nào
-    #[arg(long, help_heading = "Đặc tả", conflicts_with = "spec")]
+    /// Do not import an API description
+    #[arg(long, help_heading = "API description", conflicts_with = "spec")]
     pub no_spec: bool,
-    /// Ghi chỉ dẫn ngắn cho coding agent vào AGENTS.md hoặc CLAUDE.md
+    /// Write short instructions for coding agents to AGENTS.md or CLAUDE.md
     #[arg(long, help_heading = "Coding agent")]
     pub agent_note: bool,
-    /// Không hỏi và không ghi chỉ dẫn
+    /// Do not ask and do not write instructions
     #[arg(long, help_heading = "Coding agent", conflicts_with = "agent_note")]
     pub no_agent_note: bool,
-    /// Chỉ cho xem sẽ làm gì
-    #[arg(long, help_heading = "Khác")]
+    /// Only show what would be done
+    #[arg(long, help_heading = "Other")]
     pub dry_run: bool,
     #[command(flatten)]
     pub common: Common,

@@ -1,4 +1,4 @@
-//! `s1post env` và `s1post globals`: biến của environment và biến toàn cục.
+//! `s1post env` and `s1post globals`: environment variables and globals.
 
 use std::io::{self, IsTerminal};
 
@@ -66,10 +66,11 @@ pub async fn env(command: EnvCommand, space: &mut Space, out: &Out) -> Result<u8
             let entry = space.files.get(&id)?;
             let view = find::view(&space.files, entry);
             let name = entry.doc.name().to_owned();
-            out.confirm(&format!("Xóa environment \"{name}\"?")).await?;
+            out.confirm(&format!("Delete environment \"{name}\"?"))
+                .await?;
             let place = trash::throw(space, &[id])?;
             out.emit(&json!({"deleted": view}), || {
-                format!("Đã xóa environment \"{name}\". {place}")
+                format!("Deleted environment \"{name}\". {place}")
             })?;
         }
     }
@@ -98,12 +99,12 @@ fn read(space: &Space, id: &str) -> Result<(EnvironmentDoc, String)> {
     }
     match entry.doc.as_ref() {
         Doc::Environment(doc) => Ok((doc.clone(), entry.revision.clone())),
-        _ => Err(anyhow!("đây không phải environment")),
+        _ => Err(anyhow!("this is not an environment")),
     }
 }
 
-/// `--plain` là đã nói rõ đây không phải bí mật, nên không cần nhắc lại sau khi ghi. Workspace đang
-/// chặn thì vẫn từ chối.
+/// `--plain` already says this is not a secret, so no reminder is needed after writing. A blocking
+/// workspace still refuses.
 fn save(space: &mut Space, id: &str, doc: EnvironmentDoc, revision: &str) -> Result<()> {
     let doc = Doc::Environment(doc);
     guard::check(space, id, &doc)?;
@@ -116,8 +117,8 @@ fn pair(text: &str) -> Result<(String, String)> {
         Some((name, value)) if !name.trim().is_empty() => {
             Ok((find::normal(name), value.to_owned()))
         }
-        // Không chép lại chữ đã gõ, vì nó có thể chính là giá trị bí mật.
-        _ => Err(Fail::usage("mỗi biến cần dạng TÊN=GIÁ TRỊ").into()),
+        // The typed text is not repeated, because it may be the secret value itself.
+        _ => Err(Fail::usage("each variable must be NAME=VALUE").into()),
     }
 }
 
@@ -125,18 +126,18 @@ fn is_vault_pointer(value: &str) -> bool {
     VariableDoc::new("", value).vault_item().is_some()
 }
 
-/// File của workspace được commit lên Git, nên thứ trông như bí mật chỉ vào đó khi được bảo.
+/// Workspace files get committed to Git, so what looks like a secret only goes in when told to.
 fn check_plain(name: &str, value: &str, plain: bool) -> Result<()> {
     if plain || value.is_empty() || is_vault_pointer(value) || !looks_secret(name, value) {
         return Ok(());
     }
     Err(Fail::refused(format!(
-        "{name} trông như bí mật nên chưa ghi gì. Đặt bằng s1post env set <ENV> {name} --secret (giá trị đưa qua stdin), hoặc thêm --plain nếu nó không phải bí mật"
+        "{name} looks like a secret, so nothing was written. Set it with s1post env set <ENV> {name} --secret (value passed on stdin), or add --plain if it is not a secret"
     ))
     .into())
 }
 
-/// Biến được dùng khi có nhiều biến cùng tên: biến đang bật đứng sau cùng.
+/// The variable used when several share a name: the last enabled one.
 fn current(variables: &[VariableDoc], name: &str) -> Option<usize> {
     let same = variables.iter().enumerate();
     let same = same.filter(|(_, one)| find::normal(&one.name) == name);
@@ -153,7 +154,7 @@ fn create(
     force: bool,
 ) -> Result<()> {
     if doc.name.is_empty() {
-        bail!("tên environment không được để trống");
+        bail!("the environment name cannot be empty");
     }
     let wanted = find::folded(&doc.name);
     let taken: Vec<String> = space
@@ -168,7 +169,7 @@ fn create(
         .collect();
     let replaces = force && taken.len() == 1;
     if !taken.is_empty() && !replaces {
-        let message = format!("đã có environment tên \"{}\"", doc.name);
+        let message = format!("an environment named \"{}\" already exists", doc.name);
         return Err(Fail::new(Code::Conflict, message).into());
     }
     for text in values {
@@ -179,7 +180,7 @@ fn create(
     let (id, done) = match taken.first() {
         Some(id) => {
             replace(space, id, doc.clone())?;
-            (id.clone(), "thay")
+            (id.clone(), "Replaced")
         }
         None => {
             let place = Place {
@@ -188,18 +189,18 @@ fn create(
             };
             let doc = Doc::Environment(doc.clone());
             guard::check(space, "", &doc)?;
-            (space.files.add(doc, &place)?, "tạo")
+            (space.files.add(doc, &place)?, "Created")
         }
     };
     let entry = space.files.get(&id)?;
     out.emit(&find::view(&space.files, entry), || {
         let file = find::relative(&space.files, &entry.path);
-        format!("Đã {done} environment \"{}\" ({file})", doc.name)
+        format!("{done} environment \"{}\" ({file})", doc.name)
     })
 }
 
-/// Bản mới thay hết bản cũ, nên giá trị riêng và bí mật máy này giữ cho bản cũ cũng bỏ. Để lại thì
-/// chúng vẫn thắng giá trị vừa ghi.
+/// The new one replaces the old entirely, so local values and secrets this machine holds for the old one
+/// are dropped too. Left behind, they would still beat the values just written.
 fn replace(space: &mut Space, id: &str, doc: EnvironmentDoc) -> Result<()> {
     let (old, revision) = read(space, id)?;
     let gone: Vec<String> = seen(space, id, &old.variables)?
@@ -221,22 +222,22 @@ fn forget(space: &Space, id: &str, names: &[String]) -> Result<()> {
     Ok(())
 }
 
-/// Giá trị bí mật gõ ở terminal hoặc đưa qua stdin, không bao giờ qua dòng lệnh.
+/// Secret values are typed in the terminal or passed on stdin, never on the command line.
 async fn secret_value(name: &str) -> Result<String> {
     let value = if io::stdin().is_terminal() {
-        match hidden(&format!("Giá trị của \"{name}\": ")).await {
+        match hidden(&format!("Value of \"{name}\": ")).await {
             Answer::Typed(value) => value,
-            Answer::Cancelled => return Err(Fail::refused("đã thôi, chưa làm gì").into()),
-            Answer::Nobody => return Err(Fail::usage("hãy đưa giá trị vào qua stdin").into()),
+            Answer::Cancelled => return Err(Fail::refused("cancelled, nothing was done").into()),
+            Answer::Nobody => return Err(Fail::usage("pass the value on stdin").into()),
         }
     } else {
         let text = io::read_to_string(io::stdin())?;
-        // `echo` và phần lớn chương trình thêm một dấu xuống dòng không thuộc về giá trị.
+        // `echo` and most programs add a newline that is not part of the value.
         let value = text.strip_suffix('\n').unwrap_or(&text);
         value.strip_suffix('\r').unwrap_or(value).to_owned()
     };
     if value.is_empty() {
-        let message = "chưa có giá trị nào. Đưa giá trị vào qua stdin, hoặc chạy ở terminal";
+        let message = "no value given. Pass it on stdin, or run in a terminal";
         return Err(Fail::usage(message).into());
     }
     Ok(value)
@@ -250,7 +251,7 @@ async fn set(space: &mut Space, out: &Out, id: &str, change: SetArgs) -> Result<
         if change.secret || change.vault.is_some() {
             if text.contains('=') {
                 return Err(Fail::usage(
-                    "chỉ ghi tên biến. Giá trị bí mật không gõ trên dòng lệnh, vì lịch sử shell giữ lại",
+                    "give only the variable name. Secret values are not typed on the command line, because shell history keeps them",
                 )
                 .into());
             }
@@ -260,7 +261,7 @@ async fn set(space: &mut Space, out: &Out, id: &str, change: SetArgs) -> Result<
             let secret = current(&doc.variables, &name).is_some_and(|at| doc.variables[at].secret);
             if secret && !is_vault_pointer(&value) {
                 return Err(Fail::refused(format!(
-                    "{name} là biến bí mật. Thêm --secret và đưa giá trị qua stdin"
+                    "{name} is a secret variable. Add --secret and pass the value on stdin"
                 ))
                 .into());
             }
@@ -269,14 +270,14 @@ async fn set(space: &mut Space, out: &Out, id: &str, change: SetArgs) -> Result<
         }
     }
     if change.secret && wanted.len() > 1 && !io::stdin().is_terminal() {
-        return Err(Fail::usage("qua stdin chỉ đặt được một biến bí mật mỗi lần").into());
+        return Err(Fail::usage("only one secret variable can be set from stdin at a time").into());
     }
     let pointer = change.vault.as_ref().map(|item| {
         let name = item.trim();
         format!("{{{{vault:{name}}}}}")
     });
     for (name, value) in &wanted {
-        // Cất vào kho trước, để không có lúc nào giá trị đã rời file mà chưa được giữ ở đâu.
+        // Store it first, so there is never a moment when the value has left the file and is kept nowhere.
         if change.secret {
             let secret = secret_value(name).await?;
             let db = space.keeper()?;
@@ -299,7 +300,7 @@ async fn set(space: &mut Space, out: &Out, id: &str, change: SetArgs) -> Result<
             variable.secret = true;
             variable.value = Some(pointer.clone().into());
         } else if let Some(value) = value {
-            // Giữ nguyên số và true, false khi chữ gõ vào không đổi gì.
+            // Keep numbers and true/false as they are when the typed text changes nothing.
             if variable.value.as_ref().map(value_to_text).as_ref() != Some(value) {
                 variable.value = Some(value.clone().into());
             }
@@ -317,7 +318,7 @@ async fn set(space: &mut Space, out: &Out, id: &str, change: SetArgs) -> Result<
     {
         let workspace = space.local_id(db)?;
         for (name, value) in &wanted {
-            // Giá trị trong kho thắng lời chỉ tới két, nên để lại thì két không được dùng.
+            // A stored value beats a vault reference, so leaving it would leave the vault unused.
             if pointer.is_some() || value.as_deref().is_some_and(is_vault_pointer) {
                 db.remove_secret(&secret_owner(workspace, id), name)?;
             }
@@ -325,14 +326,14 @@ async fn set(space: &mut Space, out: &Out, id: &str, change: SetArgs) -> Result<
                 db.forget_local_value(workspace, id, name)?;
             } else if pointer.is_none() && db.local_value(workspace, id, name)?.is_some() {
                 out.note(&format!(
-                    "Lưu ý: máy này đang giữ giá trị riêng của {name} và giá trị đó vẫn được dùng. Thêm --forget-local để bỏ"
+                    "Note: this machine holds its own value for {name}, and that value is still used. Add --forget-local to drop it"
                 ));
             }
         }
     }
     let names: Vec<&str> = wanted.iter().map(|(name, _)| name.as_str()).collect();
     out.emit(&json!({"set": names}), || {
-        format!("Đã đặt {}", names.join(", "))
+        format!("Set {}", names.join(", "))
     })
 }
 
@@ -346,7 +347,10 @@ fn unset(space: &mut Space, out: &Out, id: &str, names: &[String]) -> Result<()>
         .map(String::as_str)
         .collect();
     if !unknown.is_empty() {
-        let message = format!("không có biến {}, chưa bỏ biến nào", unknown.join(", "));
+        let message = format!(
+            "no variable named {}, nothing was removed",
+            unknown.join(", ")
+        );
         return Err(Fail::not_found(message).into());
     }
     let is_wanted = |name: &str| wanted.contains(&find::normal(name));
@@ -362,6 +366,6 @@ fn unset(space: &mut Space, out: &Out, id: &str, names: &[String]) -> Result<()>
     }
     forget(space, id, &gone)?;
     out.emit(&json!({"removed": wanted}), || {
-        format!("Đã bỏ {}", wanted.join(", "))
+        format!("Removed {}", wanted.join(", "))
     })
 }

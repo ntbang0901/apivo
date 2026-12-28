@@ -1,4 +1,4 @@
-//! File JUnit XML cho Jenkins, GitLab và các công cụ CI khác.
+//! JUnit XML file for Jenkins, GitLab and other CI tools.
 
 use std::{slice, time::Duration};
 
@@ -32,7 +32,7 @@ fn suite(record: &ItemRecord, masks: &Masks) -> Suite {
     let report = &record.report;
     let round = match report.iteration {
         0 => String::new(),
-        iteration => format!(" (vòng {})", iteration + 1),
+        iteration => format!(" (iteration {})", iteration + 1),
     };
     let class = [&report.item.parents[..], slice::from_ref(&report.item.name)].concat();
     Suite {
@@ -45,7 +45,7 @@ fn suite(record: &ItemRecord, masks: &Masks) -> Suite {
     }
 }
 
-/// Lần chạy bị cắt ngang phải có một lỗi, nếu không CI thấy mọi test đã chạy đều đạt.
+/// A run cut short needs an error, otherwise CI sees that every test that ran passed.
 fn cut_off(run: &RunRecord, masks: &Masks) -> Option<Suite> {
     let reason = run.cut_off()?;
     let running = run.results.running.as_ref();
@@ -105,7 +105,7 @@ fn cases(report: &ItemReport, masks: &Masks) -> Vec<Case> {
         let when = phase_name(phase);
         let sends = report.send_failures.iter().filter(|f| f.phase == phase);
         cases.extend(sends.map(|failure| Case {
-            name: masks.text(&format!("Script {when} gửi {}", failure.request)),
+            name: masks.text(&format!("{when} script sends {}", failure.request)),
             problem: Some(unanswered(
                 failure.code.unwrap_or("NotSent"),
                 &failure.reason,
@@ -114,12 +114,12 @@ fn cases(report: &ItemReport, masks: &Masks) -> Vec<Case> {
         }));
         let scripts = report.script_errors.iter().filter(|f| f.phase == phase);
         cases.extend(scripts.map(|failure| Case {
-            name: masks.text(&format!("Script {when} của \"{}\"", failure.owner)),
+            name: masks.text(&format!("{when} script of \"{}\"", failure.owner)),
             problem: Some(problem("error", &failure.error)),
         }));
     }
     if cases.is_empty() {
-        // Request không có test vẫn cần một dòng: Jenkins coi file không có test nào là lỗi.
+        // A request without tests still needs a case: Jenkins treats a file without tests as an error.
         cases.push(Case {
             name: SEND.to_owned(),
             problem: matches!(report.outcome, ItemOutcome::Skipped).then(Problem::skipped),
@@ -152,26 +152,26 @@ mod tests {
             xml,
             r#"<?xml version="1.0" encoding="UTF-8"?>
 <testsuites name="s1post" tests="6" failures="1" errors="2" time="0.150">
-  <testsuite name="Đăng nhập" timestamp="2025-01-02T03:04:05.000Z" tests="1" failures="0" errors="0" skipped="0" time="0.030">
-    <testcase name="có token" classname="Cửa hàng.Đăng nhập" time="0.030"/>
-    <system-out>biến chưa khai báo: page</system-out>
+  <testsuite name="Sign in" timestamp="2025-01-02T03:04:05.000Z" tests="1" failures="0" errors="0" skipped="0" time="0.030">
+    <testcase name="has a token" classname="Shop.Sign in" time="0.030"/>
+    <system-out>undefined variable: page</system-out>
   </testsuite>
-  <testsuite name="Đơn hàng / Xem đơn" timestamp="2025-01-02T03:04:06.000Z" tests="3" failures="1" errors="1" skipped="1" time="0.030">
-    <testcase name="trả về &lt;200&gt;" classname="Cửa hàng.Đơn hàng.Xem đơn" time="0.030">
-      <failure type="AssertionError" message="expected 404 to equal 200">AssertionError: expected 404 to equal 200&#10;    at Đơn hàng/test:3:5</failure>
+  <testsuite name="Orders / Get order" timestamp="2025-01-02T03:04:06.000Z" tests="3" failures="1" errors="1" skipped="1" time="0.030">
+    <testcase name="returns &lt;200&gt;" classname="Shop.Orders.Get order" time="0.030">
+      <failure type="AssertionError" message="expected 404 to equal 200">AssertionError: expected 404 to equal 200&#10;    at Orders/test:3:5</failure>
     </testcase>
-    <testcase name="có đơn" classname="Cửa hàng.Đơn hàng.Xem đơn" time="0.000"><skipped/></testcase>
-    <testcase name="Script test của &quot;Đơn hàng&quot;" classname="Cửa hàng.Đơn hàng.Xem đơn" time="0.000">
-      <error type="TypeError" message="x is not a function">TypeError: x is not a function&#10;    at Đơn hàng/test:3:5</error>
-    </testcase>
-  </testsuite>
-  <testsuite name="Đơn hàng / Xóa đơn" timestamp="2025-01-02T03:04:07.000Z" tests="1" failures="0" errors="1" skipped="0" time="0.030">
-    <testcase name="Gửi request" classname="Cửa hàng.Đơn hàng.Xóa đơn" time="0.030">
-      <error type="ECONNRESET" message="server đóng kết nối trước khi trả lời xong"></error>
+    <testcase name="has an order" classname="Shop.Orders.Get order" time="0.000"><skipped/></testcase>
+    <testcase name="Test script of &quot;Orders&quot;" classname="Shop.Orders.Get order" time="0.000">
+      <error type="TypeError" message="x is not a function">TypeError: x is not a function&#10;    at Orders/test:3:5</error>
     </testcase>
   </testsuite>
-  <testsuite name="Dọn" timestamp="2025-01-02T03:04:08.000Z" tests="1" failures="0" errors="0" skipped="1" time="0.030">
-    <testcase name="Gửi request" classname="Cửa hàng.Dọn" time="0.030"><skipped/></testcase>
+  <testsuite name="Orders / Delete order" timestamp="2025-01-02T03:04:07.000Z" tests="1" failures="0" errors="1" skipped="0" time="0.030">
+    <testcase name="Send request" classname="Shop.Orders.Delete order" time="0.030">
+      <error type="ECONNRESET" message="the server closed the connection before the response was complete"></error>
+    </testcase>
+  </testsuite>
+  <testsuite name="Cleanup" timestamp="2025-01-02T03:04:08.000Z" tests="1" failures="0" errors="0" skipped="1" time="0.030">
+    <testcase name="Send request" classname="Shop.Cleanup" time="0.030"><skipped/></testcase>
   </testsuite>
 </testsuites>
 "#

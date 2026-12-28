@@ -1,14 +1,14 @@
-//! `s1post completion`: bản tự điền cho zsh, bash và fish, sinh từ cùng khai báo với lệnh.
+//! `s1post completion`: completion scripts for zsh, bash and fish, generated from the command declarations.
 
 use crate::{
     args::Shell,
     reference::{CommandInfo, commands},
 };
 
-/// Một chỗ trong cây lệnh: các chữ đã gõ, những gì gõ tiếp được.
+/// One place in the command tree: the words typed so far and what can come next.
 struct Spot {
     path: String,
-    /// (chữ, mô tả)
+    /// (word, description)
     commands: Vec<(String, String)>,
     flags: Vec<(String, String)>,
 }
@@ -28,14 +28,14 @@ fn spots(all: &[CommandInfo]) -> Vec<Spot> {
     let mut found = vec![Spot {
         path: String::new(),
         commands: below(""),
-        flags: vec![("--help".into(), "In trợ giúp".into())],
+        flags: vec![("--help".into(), "Print help".into())],
     }];
     found.extend(all.iter().map(|one| {
         let flags = one.args.iter().filter(|arg| !arg.positional);
         let mut flags: Vec<(String, String)> = flags
             .map(|arg| (arg.name.clone(), arg.help.clone()))
             .collect();
-        flags.push(("--help".into(), "In trợ giúp".into()));
+        flags.push(("--help".into(), "Print help".into()));
         Spot {
             path: one.name.clone(),
             commands: below(&one.name),
@@ -45,7 +45,7 @@ fn spots(all: &[CommandInfo]) -> Vec<Spot> {
     found
 }
 
-/// Một dòng, bỏ những dấu làm gãy chữ trong nháy đơn của shell.
+/// One line, without characters that would break a single-quoted shell string.
 fn short(text: &str) -> String {
     let line = text.split(['\n', '.']).next().unwrap_or_default();
     line.replace(['\'', ':', '\\'], " ")
@@ -60,7 +60,7 @@ pub fn script(shell: Shell) -> String {
     }
 }
 
-/// Các đường lệnh có thật, để biết chữ nào là lệnh con còn chữ nào là đối số.
+/// The real command paths, to tell subcommands from arguments.
 fn known(spots: &[Spot]) -> String {
     let paths = spots.iter().filter(|spot| !spot.path.is_empty());
     let paths: Vec<_> = paths.map(|spot| format!("\"{}\"", spot.path)).collect();
@@ -142,9 +142,9 @@ _s1post() {{
     case $path_ in
 {cases}    esac
     if [[ $PREFIX == -* ]]; then
-        _describe 'tùy chọn' flags
+        _describe 'option' flags
     elif (( ${{#commands}} )); then
-        _describe 'lệnh' commands
+        _describe 'command' commands
     else
         _files
     fi

@@ -1,4 +1,4 @@
-//! Bảng của `monitor list`, theo những cột người dùng chọn.
+//! The `monitor list` table, with the columns the user chose.
 
 use anyhow::Result;
 use s1post_store::Workspace;
@@ -23,12 +23,12 @@ const USUAL: [Column; 7] = [
 
 fn head(column: Column) -> &'static str {
     match column {
-        Column::Name => "TÊN",
-        Column::State => "TRÊN MÁY NÀY",
-        Column::Health => "SỨC KHỎE",
-        Column::Schedule => "LỊCH",
-        Column::Last => "LƯỢT CUỐI",
-        Column::Next => "LƯỢT TỚI",
+        Column::Name => "NAME",
+        Column::State => "ON THIS MACHINE",
+        Column::Health => "HEALTH",
+        Column::Schedule => "SCHEDULE",
+        Column::Last => "LAST RUN",
+        Column::Next => "NEXT RUN",
         Column::Collection => "COLLECTION",
         Column::Environment => "ENVIRONMENT",
         Column::Id => "ID",
@@ -40,7 +40,7 @@ fn name_in(files: &Workspace, id: &str) -> Option<String> {
     Some(clean(entry.doc.name()).into_owned())
 }
 
-/// Tên các collection chứa những thứ monitor chạy.
+/// Names of the collections holding what the monitor runs.
 fn collections(files: &Workspace, monitor: &Value) -> String {
     let targets = monitor["targets"].as_array().into_iter().flatten();
     let mut names: Vec<String> = vec![];

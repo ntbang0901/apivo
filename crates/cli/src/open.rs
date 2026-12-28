@@ -1,4 +1,4 @@
-//! Mở app từ terminal.
+//! Opens the app from the terminal.
 
 use std::{
     ffi::{OsStr, OsString},
@@ -14,11 +14,11 @@ use url::Url;
 const SCHEME: &str = "s1post";
 
 fn no_app() -> String {
-    format!("không tìm thấy app {APP_NAME}, cần cài và mở app một lần trước")
+    format!("the {APP_NAME} app was not found; install it and open it once first")
 }
 
-/// `s1post .` là cách viết tắt của `s1post open .`. Tên không có gạch chéo thì vẫn là tên lệnh, để
-/// thêm lệnh mới sau này không đổi nghĩa của thứ đang gõ quen.
+/// `s1post .` is short for `s1post open .`. A name without a slash is still a command name, so adding
+/// commands later does not change what a familiar line means.
 pub fn shorthand(mut args: Vec<OsString>) -> Vec<OsString> {
     if args.get(1).is_some_and(|first| is_place(first)) {
         args.insert(1, "open".into());
@@ -41,8 +41,8 @@ fn is_address(text: &str) -> bool {
 pub fn open(targets: &[OsString]) -> Result<u8> {
     let targets = targets.iter().map(|target| place(target));
     let targets = targets.collect::<Result<Vec<_>>>()?;
-    let program = std::env::current_exe().context("không biết s1post đang nằm ở đâu")?;
-    // Lệnh thường được gọi qua một lối tắt trong PATH, còn app thì nằm cạnh chương trình thật.
+    let program = std::env::current_exe().context("cannot tell where s1post is")?;
+    // The command is usually called through a link on the PATH, while the app sits next to the real program.
     let program = program.canonicalize().unwrap_or(program);
     call(launch(&program, &targets))?;
     Ok(0)
@@ -52,18 +52,20 @@ fn place(target: &OsStr) -> Result<OsString> {
     let typed = target.to_string_lossy();
     if is_address(&typed) {
         let is_ours = Url::parse(&typed).is_ok_and(|url| leads_somewhere(&url));
-        ensure!(is_ours, "{typed} không phải link chép từ app");
+        ensure!(is_ours, "{typed} is not a link copied from the app");
         return Ok(target.to_owned());
     }
     match fs::metadata(target) {
         Ok(found) if found.is_dir() => {}
-        Ok(_) => bail!("{typed} là file, chỉ mở được thư mục hoặc link chép từ app"),
-        Err(error) if error.kind() == io::ErrorKind::NotFound => {
-            bail!("không thấy thư mục {typed}")
+        Ok(_) => {
+            bail!("{typed} is a file; only folders and links copied from the app can be opened")
         }
-        Err(error) => return Err(error).context(format!("không mở được {typed}")),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => {
+            bail!("folder {typed} not found")
+        }
+        Err(error) => return Err(error).context(format!("cannot open {typed}")),
     }
-    let target = path::absolute(target).with_context(|| format!("không mở được {typed}"))?;
+    let target = path::absolute(target).with_context(|| format!("cannot open {typed}"))?;
     Ok(target.into())
 }
 
@@ -72,7 +74,7 @@ fn leads_somewhere(url: &Url) -> bool {
     url.scheme() == SCHEME && url.host_str() == Some("open") && has("workspace") && has("item")
 }
 
-/// Lệnh có sẵn trong app thì gọi đúng app đó, để máy có hai bản cũng không mở nhầm.
+/// A command bundled in the app calls that very app, so two installed copies do not get mixed up.
 #[cfg(target_os = "macos")]
 fn launch(program: &Path, targets: &[OsString]) -> Command {
     let mut command = Command::new("/usr/bin/open");
@@ -108,7 +110,7 @@ fn launch(program: &Path, targets: &[OsString]) -> Command {
     command
 }
 
-/// App chạy tiếp sau khi lệnh này xong, nên không được giữ terminal.
+/// The app keeps running after this command ends, so it must not hold the terminal.
 #[cfg(not(target_os = "macos"))]
 fn call(mut command: Command) -> Result<()> {
     command
@@ -132,7 +134,7 @@ mod tests {
     fn a_folder_or_link_alone_means_open() {
         assert_eq!(typed(&["s1post", "."]), ["s1post", "open", "."]);
         assert_eq!(typed(&["s1post", "/tmp"]), ["s1post", "open", "/tmp"]);
-        assert_eq!(typed(&["s1post", "./kho"]), ["s1post", "open", "./kho"]);
+        assert_eq!(typed(&["s1post", "./api"]), ["s1post", "open", "./api"]);
         let link = "s1post://open?workspace=a&item=b";
         assert_eq!(typed(&["s1post", link]), ["s1post", "open", link]);
     }
@@ -144,7 +146,7 @@ mod tests {
             &["s1post", "run", "./c.json"],
             &["s1post", "send", "https://a.test/"],
             &["s1post", "--help"],
-            &["s1post", "chay"],
+            &["s1post", "nope"],
             &["s1post", "https://a.test/"],
         ] {
             assert_eq!(typed(args), args);
@@ -155,7 +157,7 @@ mod tests {
     #[test]
     fn macos_opens_the_app_that_carries_this_command() {
         let args = |program: &str| {
-            let command = launch(Path::new(program), &["/nha/kho".into()]);
+            let command = launch(Path::new(program), &["/home/api".into()]);
             assert_eq!(command.get_program(), "/usr/bin/open");
             let args = command
                 .get_args()
@@ -164,11 +166,11 @@ mod tests {
         };
         assert_eq!(
             args("/Applications/s1post.app/Contents/MacOS/s1post-app"),
-            ["-a", "/Applications/s1post.app", "/nha/kho"]
+            ["-a", "/Applications/s1post.app", "/home/api"]
         );
         assert_eq!(
             args("/usr/local/bin/s1post"),
-            ["-b", "dev.s1post.desktop", "/nha/kho"]
+            ["-b", "dev.s1post.desktop", "/home/api"]
         );
     }
 
@@ -180,9 +182,9 @@ mod tests {
             .path()
             .join(format!("s1post-app{}", std::env::consts::EXE_SUFFIX));
         std::fs::write(&app, "").unwrap();
-        let command = launch(&dir.path().join("s1post"), &["/nha/kho".into()]);
+        let command = launch(&dir.path().join("s1post"), &["/home/api".into()]);
         assert_eq!(command.get_program(), app);
-        let command = launch(Path::new("/khong/co/s1post"), &[]);
+        let command = launch(Path::new("/nowhere/s1post"), &[]);
         assert_eq!(command.get_program(), "s1post-app");
     }
 }

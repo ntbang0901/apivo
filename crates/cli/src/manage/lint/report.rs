@@ -1,4 +1,4 @@
-//! In những gì `lint` thấy: cho người đọc, cho CI và cho bảng tính.
+//! Prints what `lint` found: for people, for CI and for spreadsheets.
 
 use std::{env, path::Path};
 
@@ -14,7 +14,7 @@ use crate::{
     text::clean,
 };
 
-/// Đường dẫn gõ lại được từ chỗ đang đứng, để editor và CI mở đúng file.
+/// Paths that can be typed back from here, so editors and CI open the right file.
 fn shown(root: &Path, file: &str) -> String {
     let full = root.join(file);
     let here = env::current_dir().map(|here| real(&here));
@@ -40,11 +40,11 @@ pub(super) fn report(
         Severity::Warning => "warning",
     };
     match args.format {
-        // Mã thoát vẫn nói đủ, nên --silent tắt cả các dạng cho CI.
+        // The exit code still says it all, so --silent turns the CI formats off too.
         Some(_) if out.silent => Ok(()),
         Some(LintFormat::Csv) => {
             let cell = |text: &str| {
-                // Bảng tính chạy ô bắt đầu bằng = + - @ như công thức.
+                // Spreadsheets run cells starting with = + - @ as formulas.
                 let guard = if text.starts_with(['=', '+', '-', '@']) {
                     "'"
                 } else {
@@ -136,7 +136,7 @@ pub(super) fn report(
             out.emit(&all, || {
                 let lines = problems.iter().map(|one| {
                     let warning = match one.severity {
-                        Severity::Warning => "cảnh báo: ",
+                        Severity::Warning => "warning: ",
                         Severity::Error => "",
                     };
                     let mut at = format!(

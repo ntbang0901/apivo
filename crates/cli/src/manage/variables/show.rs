@@ -1,4 +1,4 @@
-//! In environment và biến của chúng.
+//! Prints environments and their variables.
 
 use anyhow::Result;
 use s1post_core::value_to_text;
@@ -21,7 +21,7 @@ const HIDDEN: &str = "••••";
 pub(super) fn list(space: &Space, out: &Out, filter: Option<&str>) -> Result<()> {
     let wanted = filter.map(find::folded);
     let mut all = vec![];
-    let mut rows = vec![["TÊN", "BIẾN", "FILE"].map(str::to_owned).to_vec()];
+    let mut rows = vec![["NAME", "VARIABLES", "FILE"].map(str::to_owned).to_vec()];
     for id in space.files.environments() {
         let entry = space.files.get(id)?;
         let Doc::Environment(doc) = entry.doc.as_ref() else {
@@ -48,22 +48,22 @@ pub(super) fn list(space: &Space, out: &Out, filter: Option<&str>) -> Result<()>
     }
     if all.is_empty() && !out.json {
         out.note(match filter {
-            Some(_) => "Không có environment nào khớp",
-            None => "Chưa có environment nào. Tạo bằng: s1post env create <TÊN>",
+            Some(_) => "No environments match",
+            None => "No environments yet. Create one with: s1post env create <NAME>",
         });
         return Ok(());
     }
     out.emit(&Value::from(all), || table(&rows))
 }
 
-/// Một biến như máy này đang thấy. Giá trị bí mật không bao giờ được in ra.
+/// A variable as this machine sees it. Secret values are never printed.
 pub(super) struct Seen {
     pub(super) name: String,
     pub(super) value: Option<Value>,
     pub(super) secret: bool,
     pub(super) enabled: bool,
     pub(super) has_value: bool,
-    /// Giá trị đang dùng là giá trị riêng của máy này, không phải giá trị trong file.
+    /// The value in use is this machine's own, not the one in the file.
     pub(super) local: bool,
     pub(super) shared: Option<Value>,
     pub(super) description: String,
@@ -97,20 +97,20 @@ impl Seen {
         let mut notes = vec![];
         if self.secret {
             notes.push(if self.has_value {
-                "bí mật"
+                "secret"
             } else {
-                "bí mật, chưa có giá trị"
+                "secret, no value"
             });
         }
         if self.local {
             notes.push(if self.has_value {
-                "riêng máy này"
+                "this machine only"
             } else {
-                "script đã xóa ở máy này"
+                "removed by a script on this machine"
             });
         }
         if !self.enabled {
-            notes.push("đang tắt");
+            notes.push("disabled");
         }
         vec![
             self.name.clone(),
@@ -146,11 +146,11 @@ pub(super) fn seen(space: &Space, scope: &str, variables: &[VariableDoc]) -> Res
                 }
                 None => false,
             };
-            // Chỉ lời chỉ đường tới két là được in, mọi giá trị khác của biến bí mật thì không.
+            // Only a reference to the vault is printed; any other value of a secret variable is not.
             seen.value = variable.vault_item().and(variable.value.clone());
             seen.has_value = kept || seen.value.is_some();
         } else if let Some(value) = local.get(&variable.name) {
-            // `None` là script đã xóa biến này trên máy này.
+            // `None` means a script removed this variable on this machine.
             seen.value.clone_from(value);
             seen.has_value = value.is_some();
             seen.local = *value != variable.value;
@@ -195,7 +195,7 @@ pub(super) fn get(space: &Space, out: &Out, id: &str, name: Option<&str>) -> Res
             })
         };
         if all.is_empty() && !out.json {
-            out.note("Chưa có biến nào");
+            out.note("No variables yet");
             return Ok(());
         }
         let rows: Vec<_> = all.iter().map(Seen::row).collect();
@@ -203,12 +203,12 @@ pub(super) fn get(space: &Space, out: &Out, id: &str, name: Option<&str>) -> Res
     };
     let wanted = find::normal(name);
     let same = all.iter().filter(|one| find::normal(&one.name) == wanted);
-    // Hai biến cùng tên thì biến đang bật đứng sau là biến được dùng.
+    // Of two variables with one name, the last enabled one is used.
     let one = same.max_by_key(|one| one.enabled);
-    let one = one.ok_or_else(|| Fail::not_found(format!("không có biến \"{name}\"")))?;
+    let one = one.ok_or_else(|| Fail::not_found(format!("no variable named \"{name}\"")))?;
     if one.secret && one.value.is_none() && !out.json {
         return Err(Fail::refused(format!(
-            "{name} là biến bí mật nên không in ra. Xem trong app, hoặc để send và run dùng thẳng"
+            "{name} is a secret variable, so it is not printed. View it in the app, or let send and run use it directly"
         ))
         .into());
     }

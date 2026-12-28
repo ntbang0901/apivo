@@ -1,4 +1,4 @@
-//! Body của request: loại, nội dung, các ô của form và phần riêng của GraphQL.
+//! A request body: type, content, form fields and the GraphQL parts.
 
 use anyhow::Result;
 use s1post_store::{BodyDoc, BodyKind, PartDoc, PartKind};
@@ -25,7 +25,7 @@ fn kind_of(typed: BodyType) -> BodyKind {
     }
 }
 
-/// Loại đoán theo chữ khi request chưa có body chữ.
+/// The type guessed from the text when the request has no text body yet.
 fn guess(text: &str) -> BodyKind {
     let text = text.trim_start();
     if text.starts_with(['{', '[']) && !text.starts_with("{{") {
@@ -59,7 +59,7 @@ pub fn set(body: &mut BodyDoc, change: &RequestChange, input: &mut Input) -> Res
         }
         BodyKind::None | BodyKind::Form | BodyKind::Multipart | BodyKind::File => {
             if matches!(change.body_type, Some(BodyType::Form | BodyType::Multipart)) {
-                return Err(Fail::usage("body dạng form đặt bằng --form tên=giá trị").into());
+                return Err(Fail::usage("set a form body with --form name=value").into());
             }
             body.kind = guess(&text);
             body.text = text;
@@ -77,7 +77,7 @@ pub fn graphql(body: &mut BodyDoc, change: &RequestChange, input: &mut Input) ->
     }
     if body.kind != BodyKind::GraphQl {
         return Err(Fail::usage(
-            "--variables và --operation-name chỉ dùng với body GraphQL, thêm --body-type graphql",
+            "--variables and --operation-name only work with a GraphQL body, add --body-type graphql",
         )
         .into());
     }
@@ -99,7 +99,7 @@ fn form(body: &mut BodyDoc, cells: &[String], input: &Input) -> Result<()> {
     if body.kind != BodyKind::Multipart {
         if has_file && body.kind == BodyKind::Form && !body.form.is_empty() {
             return Err(
-                Fail::usage("form này không gửi được file, thêm --body-type multipart").into(),
+                Fail::usage("this form cannot send files, add --body-type multipart").into(),
             );
         }
         body.kind = if has_file {
@@ -130,7 +130,7 @@ fn form(body: &mut BodyDoc, cells: &[String], input: &Input) -> Result<()> {
                 safe::field(name, &part.value)?;
             }
         }
-        // Như query param: thay ô đang có, còn gõ lặp lại trong một lệnh là nhiều ô.
+        // As with query params: replace existing fields, while repeats in one command make several fields.
         let again = cells[..nth].iter().any(|(before, _)| before == name);
         let same = |one: &PartDoc| one.name == *name;
         let at = match again {

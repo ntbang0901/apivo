@@ -1,5 +1,5 @@
-//! Request gRPC đứng cạnh request HTTP trong cây. Dòng lệnh xem và sửa được phần giống request, còn
-//! soạn tin và gọi thì làm trong app.
+//! gRPC requests sit next to HTTP requests in the tree. The command line shows and edits the parts they
+//! share; composing messages and calling happen in the app.
 
 use anyhow::Result;
 use s1post_runner::Redactor;
@@ -19,7 +19,7 @@ use crate::{
     text::clean,
 };
 
-/// Địa chỉ, metadata, xác thực và ghi chú đổi như ở request, nên mượn luôn cách của request.
+/// URL, metadata, authorization and notes change as on a request, so reuse how requests do it.
 pub fn change(doc: &mut GrpcDoc, change: &RequestChange, input: &mut Input) -> Result<()> {
     let shared = &change.shared;
     let unfit = change.method.is_some()
@@ -36,8 +36,8 @@ pub fn change(doc: &mut GrpcDoc, change: &RequestChange, input: &mut Input) -> R
         || shared.script_after.is_some();
     if unfit {
         return Err(Fail::usage(
-            "request gRPC không có method HTTP, param, body hay script. Method và tin gửi đi thì sửa \
-             trong app",
+            "a gRPC request has no HTTP method, params, body or scripts. Change the method and messages \
+             in the app",
         )
         .into());
     }
@@ -97,7 +97,7 @@ pub fn get(space: &Space, out: &Out, entry: &Entry, doc: &GrpcDoc, mask: &Redact
             text += &format!("Metadata:\n{}", table(&rows));
         }
         if let Some(auth) = &doc.auth {
-            text += &format!("Xác thực: {}\n", clean(&auth.kind));
+            text += &format!("Authorization: {}\n", clean(&auth.kind));
         }
         for message in &doc.messages {
             let title = format!("Tin {}", message.name);
@@ -105,7 +105,7 @@ pub fn get(space: &Space, out: &Out, entry: &Entry, doc: &GrpcDoc, mask: &Redact
             text += &format!("{}:\n{}\n", clean(title.trim()), clean(&content));
         }
         if !doc.description.is_empty() {
-            text += &format!("Ghi chú:\n{}\n", clean(&mask.text(&doc.description)));
+            text += &format!("Description:\n{}\n", clean(&mask.text(&doc.description)));
         }
         text
     })

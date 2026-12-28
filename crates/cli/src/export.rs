@@ -1,4 +1,4 @@
-//! Các file `--export-*`: biến, collection và cookie sau khi chạy, để lần sau dùng tiếp.
+//! The `--export-*` files: variables, collection and cookies after a run, for use next time.
 
 use std::{path::PathBuf, time::SystemTime};
 
@@ -23,13 +23,13 @@ enum Kind {
 
 pub struct Exports<'a> {
     places: Vec<(Kind, Place<'a>)>,
-    /// Environment, globals hay collection lấy từ workspace, nên giá trị bí mật của chúng đến từ kho
-    /// của máy và không được ra file.
+    /// Environment, globals or collection taken from the workspace, so their secret values come from the
+    /// machine's store and must not reach a file.
     kept: [bool; 3],
 }
 
 impl<'a> Exports<'a> {
-    /// `stem` là đầu tên file, dùng khi người dùng chỉ nói thư mục.
+    /// `stem` starts the file name, used when the user only names a folder.
     pub fn choose(args: &'a RunArgs, stem: &str) -> Self {
         let globals = args.variables.globals.as_slice();
         let jar = args.network.cookie_jar.as_slice();
@@ -106,10 +106,10 @@ impl<'a> Exports<'a> {
                     collection.variables = shown(&run.scopes.collection, collections).values;
                     collection.to_value()
                 }
-                // Lệnh đã bị từ chối từ đầu khi có nhiều collection.
+                // The command is refused earlier when there are several collections.
                 (Kind::Collection, _) => continue,
             };
-            // Biến và cookie thường chứa token.
+            // Variables and cookies often hold tokens.
             let text = format!("{value:#}\n");
             written.add(if place.is_ours {
                 output::save_new(&place.path, 1, Access::Private, |out| {
@@ -123,7 +123,7 @@ impl<'a> Exports<'a> {
     }
 }
 
-/// Lời chỉ tới mục trong két không phải là bí mật nên được giữ.
+/// A reference to a vault item is not a secret, so it is kept.
 fn blank(variables: &mut [Variable]) {
     let secrets = variables.iter_mut().filter(|variable| {
         let pointer = value_to_text(&variable.value).starts_with("{{vault:");

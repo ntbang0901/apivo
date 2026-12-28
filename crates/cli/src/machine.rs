@@ -1,24 +1,24 @@
-//! Chỗ app giữ dữ liệu của máy này, để dòng lệnh dùng chung với nó.
+//! Where the app keeps this machine's data, so the command line shares it.
 
 use std::{env, path::PathBuf};
 
 use anyhow::{Context, Result};
 
-/// App đọc cùng biến này.
+/// The app reads the same variable.
 const DATA: &str = "S1POST_DATA";
-/// Bằng `identifier` trong `tauri.conf.json`, vì đó là tên thư mục dữ liệu của app.
+/// Equals the `identifier` in `tauri.conf.json`, since that names the app data folder.
 const APP: &str = "dev.s1post.desktop";
 
 pub fn data_dir() -> Result<PathBuf> {
     if let Some(dir) = env::var_os(DATA).filter(|dir| !dir.is_empty()) {
         return Ok(dir.into());
     }
-    let home = || env::home_dir().context("không tìm thấy thư mục nhà");
+    let home = || env::home_dir().context("cannot find the home folder");
     let given = |name: &str| env::var_os(name).map(PathBuf::from);
     let base = if cfg!(target_os = "macos") {
         home()?.join("Library/Application Support")
     } else if cfg!(windows) {
-        given("APPDATA").context("không tìm thấy thư mục dữ liệu của app")?
+        given("APPDATA").context("cannot find the app data folder")?
     } else {
         match given("XDG_DATA_HOME").filter(|dir| dir.is_absolute()) {
             Some(dir) => dir,
@@ -26,7 +26,7 @@ pub fn data_dir() -> Result<PathBuf> {
         }
     };
     let dir = base.join(APP);
-    // Bản đang phát triển không được đụng vào dữ liệu thật.
+    // A development build must not touch real data.
     Ok(if cfg!(debug_assertions) {
         dir.join("dev")
     } else {

@@ -1,4 +1,4 @@
-//! Dựng request từ những gì gõ trên dòng lệnh.
+//! Builds a request from what was typed on the command line.
 
 use std::{io::Read, path::Path};
 
@@ -16,7 +16,7 @@ use crate::{args::SendArgs, load, problem::typed as typed_wrong};
 const JSON: &str = "application/json";
 const FORM: &str = "application/x-www-form-urlencoded";
 
-/// Những gì các cờ nói về request, ngoài method và địa chỉ.
+/// What the flags say about the request, besides method and URL.
 struct Typed {
     headers: Vec<Param>,
     body: Option<BodyDef>,
@@ -41,14 +41,14 @@ impl Typed {
     }
 }
 
-/// Collection chạy như Postman nên bỏ body của GET. Ở đây người dùng vừa tự gõ body đó.
+/// A collection run drops the body of a GET, as Postman does. Here the user typed that body on purpose.
 fn keep_body(settings: &mut Settings) {
     settings
         .0
         .insert("disableBodyPruning".to_owned(), true.into());
 }
 
-/// Đè những gì vừa gõ lên một request đã lưu, chỉ cho lần gửi này.
+/// Applies what was just typed on top of a saved request, for this send only.
 pub fn overlay(
     item: &mut Item,
     method: Option<&str>,
@@ -62,7 +62,7 @@ pub fn overlay(
     let headers = &mut item.request.headers;
     let same = |one: &Param, other: &Param| one.key.eq_ignore_ascii_case(&other.key);
     headers.retain(|saved| !typed.headers.iter().any(|new| same(saved, new)));
-    // Header gõ tay mà xác thực đã lưu vẫn ghi đè lên thì cờ coi như không có.
+    // A typed header that the saved authorization would still overwrite makes the flag useless.
     let by_hand = typed
         .headers
         .iter()
@@ -83,7 +83,7 @@ pub fn overlay(
     Ok(())
 }
 
-/// Collection chỉ có một request, để đi đúng con đường của `s1post run`.
+/// A collection with a single request, to take the same path as `s1post run`.
 pub fn build(args: &SendArgs, stdin: impl Read) -> Result<Collection> {
     let Typed {
         headers,
@@ -125,14 +125,14 @@ fn target(args: &SendArgs, has_body: bool) -> Result<(String, String)> {
             Some((method, url)) if is_method(method) => (Some(method), url),
             _ => (None, only.as_str()),
         },
-        [] => bail!("thiếu URL"),
+        [] => bail!("missing URL"),
     };
     if let Some(other) = first.filter(|text| !is_method(text)) {
         let other = typed_wrong(other);
-        bail!("\"{other}\" không phải là method. Mỗi lần chỉ gửi được một URL");
+        bail!("\"{other}\" is not a method. Only one URL can be sent at a time");
     }
     let method = match (first, args.method.as_deref()) {
-        (Some(one), Some(other)) => bail!("method được ghi hai lần: {one} và {other}"),
+        (Some(one), Some(other)) => bail!("the method is given twice: {one} and {other}"),
         (Some(method), None) | (None, Some(method)) => method,
         (None, None) if has_body => "POST",
         (None, None) => "GET",
@@ -140,7 +140,7 @@ fn target(args: &SendArgs, has_body: bool) -> Result<(String, String)> {
     Ok((method.to_ascii_uppercase(), full_url(url.trim())))
 }
 
-/// Tên này hiện trong báo cáo và dòng lỗi của script, nên bỏ tham số và phần đăng nhập của URL.
+/// This name shows in reports and script errors, so drop the query and the login part of the URL.
 fn name(method: &str, url: &str) -> String {
     let address = url.split(['?', '#']).next().unwrap_or_default();
     let path = match address.split_once("://") {
@@ -150,7 +150,7 @@ fn name(method: &str, url: &str) -> String {
     format!("{method} {path}")
 }
 
-/// Viết gọn như HTTPie: ":3000/users" là cổng 3000 trên máy này, ":/users" là cổng mặc định.
+/// Short form as in HTTPie: ":3000/users" is port 3000 on this machine, ":/users" the default port.
 fn full_url(url: &str) -> String {
     match url.strip_prefix(':') {
         Some(rest) if rest.is_empty() || rest.starts_with('/') => format!("http://localhost{rest}"),
@@ -162,12 +162,12 @@ fn full_url(url: &str) -> String {
 fn header(text: &str) -> Result<Param> {
     match text.split_once(':') {
         Some((name, value)) if !name.trim().is_empty() => Ok(param(name.trim(), value.trim())),
-        // Hay gặp nhất là gõ mỗi token, nên không chép lại.
-        _ => bail!("header cần dạng \"Tên: giá trị\", có dấu hai chấm sau tên"),
+        // Most often only the token was typed, so it is not repeated.
+        _ => bail!("a header must be \"Name: value\", with a colon after the name"),
     }
 }
 
-/// Chữ đầu tiên, thêm "…" khi còn nữa.
+/// The first word, with "…" when there is more.
 fn first_word(text: &str) -> String {
     match text.split_once(|c: char| c.is_whitespace() || ":;,".contains(c)) {
         Some((word, _)) => format!("{}…", typed_wrong(word)),
@@ -183,7 +183,7 @@ fn param(key: &str, value: &str) -> Param {
     }
 }
 
-/// Chữ gõ sau một cờ: `@tên` là file, `@@chữ` là chữ bắt đầu bằng "@".
+/// Text typed after a flag: `@name` is a file, `@@text` is text starting with "@".
 enum Word<'a> {
     Text(&'a str),
     File(&'a str),
@@ -197,7 +197,7 @@ fn typed(text: &str) -> Word<'_> {
     }
 }
 
-/// Các file người dùng gõ sau `-d` và `-F`.
+/// The files the user typed after `-d` and `-F`.
 pub fn files(args: &SendArgs) -> impl Iterator<Item = &Path> {
     let form = args.form.iter().filter_map(|cell| cell.split_once('='));
     let values = form.map(|(_, value)| value).chain(args.body.as_deref());
@@ -224,7 +224,7 @@ fn body(
         let mut content = vec![];
         stdin
             .read_to_end(&mut content)
-            .context("không đọc được stdin")?;
+            .context("cannot read stdin")?;
         if let Ok(text) = std::str::from_utf8(&content) {
             content_type = Some(looks_like(text).unwrap_or("text/plain"));
         }
@@ -255,7 +255,7 @@ fn body(
     Ok(Some(body))
 }
 
-/// Kiểu nội dung đoán theo chữ, chỉ cho hai dạng hay gõ nhất.
+/// Content type guessed from the text, only for the two forms typed most.
 fn looks_like(text: &str) -> Option<&'static str> {
     let text = text.trim();
     if text.starts_with(['{', '[']) && !text.starts_with("{{") {
@@ -277,7 +277,7 @@ fn form(args: &SendArgs) -> Result<BodyDef> {
     for cell in &args.form {
         let Some((name, value)) = cell.split_once('=').filter(|(name, _)| !name.is_empty()) else {
             bail!(
-                "ô của form cần dạng \"tên=giá trị\" hoặc \"tên=@file\", không phải \"{}\"",
+                "a form field must be \"name=value\" or \"name=@file\", not \"{}\"",
                 first_word(cell)
             );
         };
@@ -287,7 +287,7 @@ fn form(args: &SendArgs) -> Result<BodyDef> {
                 continue;
             }
             Word::File(_) if args.urlencoded => bail!(
-                "--urlencoded không gửi được file (ô \"{name}\"). Muốn gửi đúng chữ \"{value}\" thì gõ \"@{value}\""
+                "--urlencoded cannot send files (field \"{name}\"). To send the text \"{value}\" type \"@{value}\""
             ),
             Word::Text(text) => FormContent::Text(text.to_owned()),
             Word::File(path) => FormContent::Files(vec![path.to_owned()]),
@@ -346,7 +346,7 @@ mod tests {
         }
     }
 
-    /// Request ở dạng JSON v2.1, dạng mà ai dùng Postman cũng đọc được.
+    /// The request as v2.1 JSON, the form every Postman user can read.
     fn request(typed: &[&str]) -> Value {
         item(typed, "").unwrap().request.to_value()
     }
@@ -384,11 +384,11 @@ mod tests {
         }
         assert_eq!(
             refusal(&["POST", "http://a.vn", "-X", "PUT"]),
-            "method được ghi hai lần: POST và PUT"
+            "the method is given twice: POST and PUT"
         );
         assert_eq!(
             refusal(&["http://a.vn", "http://b.vn"]),
-            "\"http://a.vn\" không phải là method. Mỗi lần chỉ gửi được một URL"
+            "\"http://a.vn\" is not a method. Only one URL can be sent at a time"
         );
     }
 
@@ -419,7 +419,7 @@ mod tests {
         );
         assert_eq!(
             refusal(&["a.vn", "-H", "Zx1Cv2Bn3Mq4 b"]),
-            "header cần dạng \"Tên: giá trị\", có dấu hai chấm sau tên"
+            "a header must be \"Name: value\", with a colon after the name"
         );
     }
 
@@ -501,11 +501,11 @@ mod tests {
         );
         assert_eq!(
             refusal(&["a.vn", "--urlencoded", "-F", "f=@x.png"]),
-            "--urlencoded không gửi được file (ô \"f\"). Muốn gửi đúng chữ \"@x.png\" thì gõ \"@@x.png\""
+            "--urlencoded cannot send files (field \"f\"). To send the text \"@x.png\" type \"@@x.png\""
         );
         assert_eq!(
             refusal(&["a.vn", "-F", "abc"]),
-            "ô của form cần dạng \"tên=giá trị\" hoặc \"tên=@file\", không phải \"abc\""
+            "a form field must be \"name=value\" or \"name=@file\", not \"abc\""
         );
         assert!(refusal(&["a.vn", "-F", "Zx1Cv2Bn3Mq4"]).ends_with("\"****\""));
     }
@@ -557,18 +557,18 @@ mod tests {
         }
         assert_eq!(
             refusal(&["a.vn", "--auth", "aws"]),
-            "không có kiểu xác thực \"aws\". Có: basic, bearer, apikey, oauth2, digest, ntlm, awsv4, hawk, oauth1, jwt, asap, edgegrid"
+            "unknown authorization type \"aws\". Available: basic, bearer, apikey, oauth2, digest, ntlm, awsv4, hawk, oauth1, jwt, asap, edgegrid"
         );
         assert_eq!(
             refusal(&["a.vn", "--auth", "ntlm", "--auth-param", "user=an"]),
-            "kiểu ntlm không có tham số \"user\". Có: username, password, domain, workstation"
+            "ntlm has no parameter \"user\". Available: username, password, domain, workstation"
         );
     }
 
     #[test]
     fn a_key_typed_in_the_wrong_place_is_not_repeated() {
         let said = refusal(&["a.vn", "--auth", "basic", "--auth-param", "Zx1Cv2Bn3Mq4="]);
-        assert!(said.contains("tham số \"****\""), "{said}");
+        assert!(said.contains("parameter \"****\""), "{said}");
     }
 
     #[test]
@@ -596,6 +596,6 @@ mod tests {
             ]
         );
         let missing = refusal(&["a.vn", "--script-after", "không.js"]);
-        assert_eq!(missing, "không đọc được không.js: không có file này");
+        assert_eq!(missing, "cannot read không.js: no such file");
     }
 }

@@ -1,5 +1,6 @@
-//! Giữ một mock chạy trên dòng lệnh: in lời gọi, đọc lại file khi đổi và ghi lịch sử.
+//! Keeps a mock running on the command line: prints calls, reloads changed files and records history.
 
+use s1post_core::plural;
 use std::{
     io::{self, Write},
     path::{Path, PathBuf},
@@ -28,19 +29,19 @@ use crate::{
     vault,
 };
 
-/// Lời gọi đầu tiên in ra khi bắt đầu.
+/// The first calls printed at start.
 const SHOWN: usize = 8;
-/// Đợi file ghi xong hẳn rồi mới đọc lại.
+/// Wait for a file to finish being written before reading it again.
 const SETTLE: Duration = Duration::from_millis(200);
 
-/// Đủ để dựng lại kế hoạch mỗi khi file đổi.
+/// Enough to rebuild the plan whenever files change.
 pub struct Source {
     root: PathBuf,
     mock: String,
     variables: VariableArgs,
     loader: Loader,
     scenario: Option<String>,
-    /// Có khi mock được chép vào workspace tạm để chạy thử.
+    /// Set when the mock was copied into a temporary workspace to run.
     loose: Option<Loose>,
 }
 
@@ -89,7 +90,7 @@ impl Source {
 
 pub struct Serving {
     pub source: Source,
-    /// `None` là cổng ghi trong file của mock, bận thì lấy cổng khác.
+    /// `None` is the port in the mock's file, or another one when that is taken.
     pub port: Option<PortChoice>,
     pub lan: bool,
     pub output: MockOutput,
@@ -138,12 +139,12 @@ impl Mask for Hidden {
     }
 }
 
-/// Thư mục đã viết theo cùng một cách, để so hai đường dẫn.
+/// Folder written the same way, so two paths can be compared.
 pub fn real(path: &Path) -> PathBuf {
     path.canonicalize().unwrap_or_else(|_| path.to_owned())
 }
 
-/// Workspace này trong dữ liệu của app, khi app từng mở nó trên máy.
+/// This workspace in the app's data, once the app has opened it on this machine.
 pub fn known_space(db: &Db, root: &Path, manifest: &str) -> Option<WorkspaceRow> {
     let spaces = db.workspaces().ok()?;
     spaces
@@ -151,7 +152,7 @@ pub fn known_space(db: &Db, root: &Path, manifest: &str) -> Option<WorkspaceRow>
         .find(|space| space.manifest == manifest && real(Path::new(&space.path)) == real(root))
 }
 
-/// Lịch sử chạy trong dữ liệu của app, khi app từng mở workspace này trên máy.
+/// Run history in the app's data, once the app has opened this workspace on this machine.
 struct History {
     db: Db,
     run: i64,
@@ -195,7 +196,7 @@ impl History {
                 .and_then(|detail| serde_json::to_vec(detail).ok()),
         };
         let counts = serde_json::to_value(counts).unwrap_or_default();
-        // Lịch sử hỏng không được làm mock ngừng trả lời.
+        // A broken history must not stop the mock from replying.
         let _ = self.db.add_mock_calls(self.run, &[row], &counts);
     }
 
@@ -223,7 +224,7 @@ pub async fn serve(serving: Serving) -> Result<u8> {
     if let Some(scenario) = &source.scenario
         && !plan.has_scenario(scenario)
     {
-        bail!("mock \"{name}\" không có kịch bản \"{scenario}\"");
+        bail!("mock \"{name}\" has no scenario \"{scenario}\"");
     }
     let choice = port.unwrap_or(PortChoice::Wanted(plan.port));
     let wanted = plan.port;
@@ -247,21 +248,21 @@ pub async fn serve(serving: Serving) -> Result<u8> {
         Ok(live) => live,
         Err(error) if error.kind() == io::ErrorKind::AddrInUse => {
             let PortChoice::Exact(port) = choice else {
-                return Err(error).context("không mở được cổng cho mock");
+                return Err(error).context("cannot open a port for the mock");
             };
             let holder = s1post_mock::port::holder(port);
-            let holder = holder.map_or_else(String::new, |who| format!(" bởi {who}"));
-            bail!("cổng {port} đang bị dùng{holder}. Chọn cổng khác hoặc dùng --port auto");
+            let holder = holder.map_or_else(String::new, |who| format!(" by {who}"));
+            bail!("port {port} is in use{holder}. Pick another port or use --port auto");
         }
-        Err(error) => return Err(error).context("không mở được cổng cho mock"),
+        Err(error) => return Err(error).context("cannot open a port for the mock"),
     };
     if let Some(scenario) = &source.scenario {
         live.use_scenario(scenario, None);
     }
-    let mut interrupts = Interrupts::listen().context("không nghe được tín hiệu dừng")?;
+    let mut interrupts = Interrupts::listen().context("cannot listen for stop signals")?;
     let port = live.port();
     let url = format!("http://localhost:{port}");
-    // Ghi vào sổ cả khi máy chưa có app, để `mock list` và `mock stop` thấy được.
+    // Register even on a machine without the app, so `mock list` and `mock stop` see it.
     let data = machine::data_dir().ok();
     let _listed = data.as_ref().and_then(|data| {
         let listed = running::Running {
@@ -279,13 +280,13 @@ pub async fn serve(serving: Serving) -> Result<u8> {
     let history = history
         .then(|| History::start(&source.root, &manifest, &source.mock, &name, port))
         .flatten();
-    // App tìm lại dòng nhật ký theo số này trong header của câu trả lời.
+    // The app finds the log line again by this number in the response header.
     if let Some(history) = &history {
         live.record_as(u64::try_from(history.run).unwrap_or_default());
     }
     let changed = heard.clone();
     let on_change = move |result: DebounceEventResult| {
-        // Đọc file cũng sinh tin trên vài hệ, mà chính việc đọc lại ở đây là đọc file.
+        // Reading a file raises events on some systems, and reloading here reads files.
         if result.is_ok_and(|events| events.iter().any(|event| !event.kind.is_access())) {
             let _ = changed.send(Heard::Changed);
         }
@@ -304,12 +305,12 @@ pub async fn serve(serving: Serving) -> Result<u8> {
 
     warnings
         .iter()
-        .for_each(|warning| complain(&format!("Lưu ý: {warning}")));
+        .for_each(|warning| complain(&format!("Note: {warning}")));
     if let Some(busy) = live.busy() {
         let holder = busy.holder.as_ref();
-        let holder = holder.map_or_else(String::new, |who| format!("{who} "));
+        let holder = holder.map_or_else(String::new, |who| format!(" by {who}"));
         complain(&format!(
-            "Lưu ý: cổng {wanted} đang bị {holder}dùng nên mock chạy ở {port}"
+            "Note: port {wanted} is in use{holder}, so the mock runs on {port}"
         ));
     }
     let lan_url = lan
@@ -323,17 +324,17 @@ pub async fn serve(serving: Serving) -> Result<u8> {
         })
         .to_string()),
         MockOutput::Auto => {
-            say(&format!("Mock «{name}» đang chạy ở {url}"));
+            say(&format!("Mock \"{name}\" is running at {url}"));
             if let Some(lan_url) = &lan_url {
                 say(&format!(
-                    "Máy khác trong mạng gọi {lan_url}. Ai trong mạng cũng gọi được"
+                    "Other machines on the network can call {lan_url}. Anyone on the network can call it"
                 ));
             }
             let endpoints = endpoints.as_array().map_or(&[][..], Vec::as_slice);
             for one in endpoints.iter().take(SHOWN) {
                 let word = |key: &str| one[key].as_str().unwrap_or_default();
                 let from = match one["examples"].as_array() {
-                    Some(examples) => format!("{} ví dụ", examples.len()),
+                    Some(examples) => plural(examples.len(), "example"),
                     None => format!("{}:{}", word("file"), one["line"]),
                 };
                 say(&format!(
@@ -343,9 +344,12 @@ pub async fn serve(serving: Serving) -> Result<u8> {
                 ));
             }
             if endpoints.len() > SHOWN {
-                say(&format!("  và {} địa chỉ nữa", endpoints.len() - SHOWN));
+                say(&format!(
+                    "  and {} more",
+                    plural(endpoints.len() - SHOWN, "route")
+                ));
             }
-            say("Bấm Ctrl+C để dừng.");
+            say("Press Ctrl+C to stop.");
         }
     }
 
@@ -370,7 +374,9 @@ pub async fn serve(serving: Serving) -> Result<u8> {
                     live.swap(plan);
                     *mask.0.lock().unwrap_or_else(PoisonError::into_inner) = redactor;
                 }
-                Err(error) => complain(&format!("Lưu ý: vẫn dùng bản cũ, vì {error:#}")),
+                Err(error) => complain(&format!(
+                    "Note: still using the previous version: {error:#}"
+                )),
             },
         }
     }
@@ -381,14 +387,14 @@ pub async fn serve(serving: Serving) -> Result<u8> {
     match output {
         MockOutput::Ndjson => say(&json!({ "type": "summary", "counts": counts }).to_string()),
         MockOutput::Auto => {
-            // Code tự quyết 404, có khi vì không có bản ghi đó chứ không phải thiếu địa chỉ.
+            // Code decides its own 404, sometimes because the record is missing rather than the route.
             let missed = if is_code {
-                "trả 404"
+                "returned 404"
             } else {
-                "không khớp ví dụ nào"
+                "matched no example"
             };
             say(&format!(
-                "Đã dừng. {} lời gọi, {} {missed}.",
+                "Stopped. Calls: {}, of which {} {missed}.",
                 counts.total, counts.unmatched
             ));
         }
@@ -428,7 +434,7 @@ fn print(output: MockOutput, verbose: bool, offset: UtcOffset, call: &CallRecord
         return;
     }
     let status = match call.status {
-        0 => "không trả lời".to_owned(),
+        0 => "no response".to_owned(),
         status => status.to_string(),
     };
     let used = match (&call.example, &call.note) {

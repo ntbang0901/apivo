@@ -1,4 +1,4 @@
-//! `s1post mock generate`: sinh mock JavaScript, hoặc sinh lại tại chỗ.
+//! `s1post mock generate`: generates a JavaScript mock, or regenerates one in place.
 
 use std::{
     env, fs,
@@ -29,10 +29,10 @@ use crate::{
     network, workspace,
 };
 
-/// Workspace để đọc nguồn và ghi mock. Không đứng trong workspace nào thì là một workspace tạm.
+/// The workspace to read sources from and write the mock to. Outside any workspace it is a temporary one.
 struct Desk {
     space: Workspace,
-    /// Thư mục tạm, xóa khi xong.
+    /// Temporary folder, removed when done.
     scratch: Option<PathBuf>,
 }
 
@@ -73,7 +73,7 @@ fn extension(path: &Path) -> String {
     end.to_string_lossy().to_ascii_lowercase()
 }
 
-/// File `.json` là collection Postman, đặc tả hay một bảng dữ liệu.
+/// A `.json` file is a Postman collection, an API description or a data table.
 fn json_kind(path: &Path) -> Result<MockSourceKind> {
     let text = fs::read(path).with_context(|| path.display().to_string())?;
     let value: Value = serde_json::from_slice(&text).with_context(|| path.display().to_string())?;
@@ -86,7 +86,7 @@ fn json_kind(path: &Path) -> Result<MockSourceKind> {
     Ok(MockSourceKind::Rows)
 }
 
-/// Request, folder hay file mô tả mà `path` chỉ tới, khi đó là một collection của workspace.
+/// The request, folder or description file `path` points at, when it is a collection of the workspace.
 fn collection_at(space: &Workspace, path: &Path) -> Option<String> {
     let path = path.canonicalize().ok()?;
     let found = space.collections().iter().find(|id| {
@@ -109,7 +109,7 @@ fn collection_named(space: &Workspace, wanted: &str) -> Option<String> {
     by_id.or_else(by_name).cloned()
 }
 
-/// File `.yaml` mô tả một dataset, không phải đặc tả API.
+/// A `.yaml` file describing a dataset, not an API description.
 fn is_dataset(path: &Path) -> bool {
     if !matches!(extension(path).as_str(), "yaml" | "yml") {
         return false;
@@ -124,7 +124,7 @@ fn is_dataset(path: &Path) -> bool {
         })
 }
 
-/// Dataset của workspace thì ghi ID, đổi tên hay chuyển chỗ vẫn tìm được.
+/// For a workspace dataset record the ID, so it is still found after a rename or move.
 fn dataset_ref(space: &Workspace, path: &Path) -> String {
     let real = path.canonicalize().ok();
     let listed = space.datasets().iter().find(|id| {
@@ -137,7 +137,7 @@ fn dataset_ref(space: &Workspace, path: &Path) -> String {
         .unwrap_or_else(|| stored_path(space.root(), path))
 }
 
-/// Loại nguồn và chữ ghi vào `from.ref`.
+/// Source kind and the text recorded in `from.ref`.
 fn detect(space: &Workspace, sources: &[String]) -> Result<(MockSourceKind, String)> {
     let here = env::current_dir()?;
     let file = |text: &str| {
@@ -150,9 +150,9 @@ fn detect(space: &Workspace, sources: &[String]) -> Result<(MockSourceKind, Stri
             return Ok((MockSourceKind::Sample, String::new()));
         }
         let tables = sources.iter().map(|text| {
-            let path = file(text).with_context(|| format!("{text}: không thấy file này"))?;
+            let path = file(text).with_context(|| format!("{text}: file not found"))?;
             if !matches!(extension(&path).as_str(), "csv" | "json") {
-                bail!("{text}: nhiều nguồn thì chỉ nhận file CSV hoặc JSON");
+                bail!("{text}: with several sources only CSV or JSON files are accepted");
             }
             Ok(stored(&path))
         });
@@ -183,9 +183,9 @@ fn detect(space: &Workspace, sources: &[String]) -> Result<(MockSourceKind, Stri
     }
     let pick = dataset_of(space, one, &|_| true)
         .map_err(refused)?
-        .with_context(|| format!("{one}: không thấy file, collection hay dataset tên này"))?;
+        .with_context(|| format!("{one}: no file, collection or dataset has this name"))?;
     let datasets = space.datasets();
-    // Gõ ID thì giữ đúng ID đó, vì hai dataset có thể trùng tên.
+    // A typed ID is kept as is, because two datasets may share a name.
     let named = |id: &&String| {
         space
             .get(id)
@@ -201,8 +201,8 @@ fn detect(space: &Workspace, sources: &[String]) -> Result<(MockSourceKind, Stri
     ))
 }
 
-/// `typed` là nguồn vừa gõ trên dòng lệnh: người gõ tự chịu file mình chỉ tới. Nguồn ghi trong mock
-/// thì không, vì mock có thể đến từ repo của người khác.
+/// `typed` is a source just typed on the command line: whoever types it answers for the file. A source
+/// recorded in the mock is not, because a mock may come from someone else's repo.
 async fn made(space: &Workspace, from: &MockFrom, typed: bool, outside: bool) -> Result<Made> {
     let may_read = move |_: &Path| typed || outside;
     let fetched = match from.kind {
@@ -214,7 +214,7 @@ async fn made(space: &Workspace, from: &MockFrom, typed: bool, outside: bool) ->
                 .map_err(refused)?
                 .with_context(|| DATASET_GONE)?;
             let shelf = Shelf::new();
-            // Nguồn của dataset theo đúng luật của `s1post run`.
+            // Dataset sources follow the same rule as `s1post run`.
             let tables = dataset_tables(&pick, &shelf.cache(), &|_| outside).map_err(refused)?;
             Fetched::Tables {
                 name: pick.name,
@@ -227,13 +227,13 @@ async fn made(space: &Workspace, from: &MockFrom, typed: bool, outside: bool) ->
 }
 
 fn refused(message: String) -> anyhow::Error {
-    if message.contains("nằm ngoài workspace") {
-        return anyhow!("{message}. Thêm --allow-outside-files nếu đó là file của bạn");
+    if message.contains("outside the workspace") {
+        return anyhow!("{message}. Add --allow-outside-files if the file is yours");
     }
     anyhow!(message)
 }
 
-/// Mock đã sinh, để báo lại.
+/// A generated mock, for reporting back.
 struct Written {
     id: String,
     home: PathBuf,
@@ -243,10 +243,10 @@ struct Written {
 
 fn home_of(space: &Workspace, id: &str) -> Result<(PathBuf, MockDoc)> {
     let entry = space.get(id)?;
-    let home = entry.path.parent().context("mock không có thư mục")?;
+    let home = entry.path.parent().context("the mock has no folder")?;
     match entry.doc.as_ref() {
         Doc::Mock(doc) if entry.problem.is_none() => Ok((home.to_owned(), (**doc).clone())),
-        _ => bail!("file của mock đang hỏng nên chưa sửa được"),
+        _ => bail!("the mock file is broken, so it cannot be edited yet"),
     }
 }
 
@@ -269,7 +269,7 @@ async fn update(
         .clone()
         .filter(|_| doc.answers == MockAnswers::Code)
     else {
-        bail!("mock \"{name}\" không được sinh từ nguồn nào nên không có gì để sinh lại");
+        bail!("mock \"{name}\" was not generated from a source, so there is nothing to regenerate");
     };
     let made = made(space, &from, false, outside).await?;
     let updated = match freshness(&doc, &made) {
@@ -278,7 +278,7 @@ async fn update(
         Freshness::Untouched => true,
         Freshness::Edited => {
             let message = format!(
-                "code của mock \"{name}\" đã sửa tay. Thêm --force nếu muốn ghi đè phần đã sửa"
+                "the code of mock \"{name}\" was edited by hand. Add --force to overwrite the edits"
             );
             return Err(Declined(message).into());
         }
@@ -302,7 +302,7 @@ fn same_name(space: &Workspace, name: &str) -> Option<String> {
     named.next().cloned()
 }
 
-/// Ghi mock vào `mocks/` của workspace.
+/// Writes the mock into the workspace's `mocks/`.
 fn put_here(
     space: &mut Workspace,
     made: &Made,
@@ -317,7 +317,7 @@ fn put_here(
             doc.collection = Some(from.source.clone()).filter(|source| space.get(source).is_ok());
             doc.from = Some(from);
             apply_made(&mut doc, made);
-            // Mock cũ trả lời bằng ví dụ thì kịch bản nào cũng cần code.
+            // Every scenario of an old mock that replies with examples needs code.
             for scenario in &mut doc.scenarios {
                 scenario.code.get_or_insert_with(|| made.main.clone());
             }
@@ -327,7 +327,7 @@ fn put_here(
         Some(_) => {
             let name = &made.name;
             let message = format!(
-                "đã có mock tên \"{name}\". Sinh lại nó bằng --update \"{name}\", hoặc thêm --force"
+                "a mock named \"{name}\" already exists. Regenerate it with --update \"{name}\", or add --force"
             );
             return Err(Declined(message).into());
         }
@@ -347,7 +347,7 @@ fn put_here(
     })
 }
 
-/// Ghi thư mục của mock vào `output`.
+/// Writes the mock's folder into `output`.
 fn put_out(made: &Made, from: MockFrom, output: &Path, args: &GenerateArgs) -> Result<Written> {
     let mut desk = scratch()?;
     let id = add_code_mock(&mut desk.space, made, Some(from), None)?;
@@ -357,16 +357,19 @@ fn put_out(made: &Made, from: MockFrom, output: &Path, args: &GenerateArgs) -> R
         save(&mut desk.space, &id, doc)?;
     }
     let (built, doc) = home_of(&desk.space, &id)?;
-    let folder = built.file_name().context("mock không có thư mục")?;
+    let folder = built.file_name().context("the mock has no folder")?;
     let home = output.join(folder);
     if home.exists() {
         if !args.force {
-            let message = format!("{} đã có. Thêm --force để ghi đè", home.display());
+            let message = format!(
+                "{} already exists. Add --force to overwrite it",
+                home.display()
+            );
             return Err(Declined(message).into());
         }
         if !home.join("mock.yaml").is_file() {
             bail!(
-                "{} không phải thư mục của một mock nên không ghi đè. Đổi tên mock bằng --name, hoặc ghi ra chỗ khác",
+                "{} is not a mock folder, so it is not overwritten. Rename the mock with --name, or write elsewhere",
                 home.display()
             );
         }
@@ -384,7 +387,7 @@ async fn work(args: &GenerateArgs) -> Result<()> {
     let mut desk = desk()?;
     let written = if let Some(wanted) = &args.update {
         if desk.scratch.is_some() {
-            bail!("--update cần đứng trong workspace của mock đó");
+            bail!("--update must run inside the workspace of that mock");
         }
         update(
             &mut desk.space,
@@ -395,10 +398,10 @@ async fn work(args: &GenerateArgs) -> Result<()> {
         .await?
     } else {
         if args.output.is_none() && desk.scratch.is_some() {
-            bail!("đứng trong workspace của s1post, hoặc ghi ra thư mục khác bằng --output");
+            bail!("run inside an s1post workspace, or write to another folder with --output");
         }
         let (kind, mut source) = detect(&desk.space, &args.sources)?;
-        // Mock nằm ngoài workspace thì đường dẫn tương đối không còn nghĩa.
+        // For a mock outside the workspace relative paths mean nothing.
         let has_files = [
             MockSourceKind::Rows,
             MockSourceKind::Spec,
@@ -464,17 +467,17 @@ async fn work(args: &GenerateArgs) -> Result<()> {
     }
     let shown = home.display();
     match (&args.update, updated) {
-        (Some(_), true) => say(&format!("Đã sinh lại mock «{name}» ở {shown}")),
+        (Some(_), true) => say(&format!("Regenerated mock \"{name}\" at {shown}")),
         (Some(_), false) => say(&format!(
-            "Nguồn của mock «{name}» không đổi, giữ nguyên code"
+            "The sources of mock \"{name}\" have not changed, so the code is kept"
         )),
         (None, _) => {
-            say(&format!("Đã sinh mock «{name}» ở {shown}"));
+            say(&format!("Generated mock \"{name}\" at {shown}"));
             let target = match &args.output {
                 Some(_) => format!("\"{shown}\""),
                 None => format!("\"{name}\""),
             };
-            say(&format!("Chạy: s1post mock run {target}"));
+            say(&format!("Run it: s1post mock run {target}"));
         }
     }
     Ok(())

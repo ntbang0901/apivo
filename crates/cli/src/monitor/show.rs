@@ -1,4 +1,4 @@
-//! Viết ra chữ cho người đọc.
+//! Writes text for people.
 
 use std::{
     fmt::Write as _,
@@ -23,13 +23,13 @@ impl Time {
             .unwrap_or_default()
     }
 
-    /// Ô trống của JSON thành một gạch.
+    /// An empty JSON value becomes a dash.
     pub fn of(self, value: &Value) -> String {
         value.as_i64().map_or_else(|| "-".into(), |at| self.at(at))
     }
 }
 
-/// Ra stderr, để không lẫn vào dữ liệu mà script đọc.
+/// To stderr, so it does not mix into data a script reads.
 pub fn said(text: &str) {
     let _ = writeln!(io::stderr(), "{text}");
 }
@@ -48,41 +48,41 @@ pub fn text(value: &Value) -> String {
 
 pub fn outcome(value: &Value) -> &'static str {
     match value.as_str().unwrap_or_default() {
-        "passed" => "đạt",
-        "failed" => "test hỏng",
-        "error" => "lỗi",
-        "timedOut" => "hết giờ",
-        "blocked" => "không chạy được",
-        "stopped" => "bị dừng",
-        "missed" => "lỡ lịch",
-        "offline" => "mất mạng",
-        "slept" => "máy ngủ giữa chừng",
+        "passed" => "passed",
+        "failed" => "tests failed",
+        "error" => "error",
+        "timedOut" => "timed out",
+        "blocked" => "could not run",
+        "stopped" => "stopped",
+        "missed" => "missed",
+        "offline" => "offline",
+        "slept" => "interrupted by sleep",
         _ => "-",
     }
 }
 
 pub fn health(value: &Value) -> &'static str {
     match value.as_str().unwrap_or_default() {
-        "healthy" => "đạt",
-        "unhealthy" => "đang hỏng",
-        _ => "chưa rõ",
+        "healthy" => "healthy",
+        "unhealthy" => "failing",
+        _ => "unknown",
     }
 }
 
 pub fn state(monitor: &Value) -> &'static str {
     if !monitor["removedAt"].is_null() {
-        "đã xóa"
+        "deleted"
     } else if monitor["enabled"] == true {
-        "đang bật"
+        "active"
     } else {
-        "tạm dừng"
+        "paused"
     }
 }
 
 pub fn schedule(value: &Value) -> String {
     let cron = text(&value["cron"]);
     if cron.is_empty() {
-        return "chỉ khi được gọi".into();
+        return "on demand only".into();
     }
     match text(&value["timezone"]) {
         zone if zone.is_empty() => cron,
@@ -97,10 +97,10 @@ pub fn millis(value: &Value) -> String {
     )
 }
 
-/// Dài hơn thì một cái tên đẩy mọi cột sau nó ra khỏi màn hình. `--json` vẫn có đủ chữ.
+/// Anything longer lets one name push every later column off screen. `--json` still has it all.
 const WIDEST: usize = 48;
 
-/// Một ô nằm gọn trên một dòng của nó. Cột cuối được dài bao nhiêu cũng được.
+/// A cell kept to its own line. The last column may be as long as it likes.
 fn one_line(cell: &str, is_last: bool) -> String {
     let cell = cell.replace(['\n', '\r', '\t'], " ");
     match cell.char_indices().nth(WIDEST - 1) {
@@ -111,7 +111,7 @@ fn one_line(cell: &str, is_last: bool) -> String {
     }
 }
 
-/// Cột cuối không được đệm, nên dòng nào cũng không thừa khoảng trắng.
+/// The last column is not padded, so no line has trailing spaces.
 pub fn table(rows: &[Vec<String>]) -> String {
     let rows: Vec<Vec<String>> = rows
         .iter()
@@ -150,7 +150,7 @@ mod tests {
         let row = |name: &str, last: &str| vec![name.to_owned(), last.to_owned()];
         let long = "đ".repeat(300);
         let shown = table(&[
-            row("TÊN", "ID"),
+            row("NAME", "ID"),
             row(&long, &long),
             row("a\nb\tc", "2"),
             row(&"đ".repeat(48), "3"),

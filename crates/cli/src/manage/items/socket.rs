@@ -1,4 +1,4 @@
-//! Mục WebSocket đứng cạnh request HTTP trong cây, và loại mục chọn lúc tạo.
+//! WebSocket items sit next to HTTP requests in the tree, and the item type is chosen on creation.
 
 use anyhow::Result;
 use s1post_runner::Redactor;
@@ -50,7 +50,7 @@ pub fn new_item(
     Ok(Doc::Request(Box::new(doc)))
 }
 
-/// Phần địa chỉ, header, xác thực và ghi chú đổi như ở request, nên mượn luôn cách của request.
+/// URL, headers, authorization and notes change as on a request, so reuse how requests do it.
 pub fn change(doc: &mut WebSocketDoc, change: &RequestChange, input: &mut Input) -> Result<()> {
     let shared = &change.shared;
     let unfit = change.method.is_some()
@@ -62,7 +62,7 @@ pub fn change(doc: &mut WebSocketDoc, change: &RequestChange, input: &mut Input)
         || shared.script_before.is_some()
         || shared.script_after.is_some();
     if unfit {
-        return Err(Fail::usage("mục WebSocket không có method, body hay script").into());
+        return Err(Fail::usage("a WebSocket item has no method, body or scripts").into());
     }
     let mut as_request = RequestDoc {
         url: doc.url.clone(),
@@ -125,10 +125,10 @@ pub fn get(
             }
         }
         if let Some(auth) = &doc.auth {
-            text += &format!("Xác thực: {}\n", clean(&auth.kind));
+            text += &format!("Authorization: {}\n", clean(&auth.kind));
         }
         if !doc.description.is_empty() {
-            text += &format!("Ghi chú:\n{}\n", clean(&mask.text(&doc.description)));
+            text += &format!("Description:\n{}\n", clean(&mask.text(&doc.description)));
         }
         text
     })

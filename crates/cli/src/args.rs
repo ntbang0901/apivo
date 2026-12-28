@@ -32,62 +32,62 @@ use values::{count, memory, pair, report_target, size};
 pub(crate) const HELP: &str = "\
 {about}
 
-Cách dùng: {usage}
+Usage: {usage}
 
 {all-args}{after-help}";
 
 const EXIT_CODES: &str = "\
-Mã thoát:
-  0    Mọi thứ đều đạt
-  1    Có test hỏng, script lỗi, không gửi được, hoặc hết giờ
-  2    Lệnh sai, hoặc có file không đọc hay ghi được
-  129  Đóng cửa sổ terminal
-  130  Bấm Ctrl-C
-  143  Bị dừng bằng SIGTERM";
+Exit codes:
+    0    Everything passed
+    1    A test failed, a script errored, a request could not be sent, or time ran out
+    2    Invalid command, or a file could not be read or written
+    129  The terminal window was closed
+    130  Ctrl-C was pressed
+    143  Stopped by SIGTERM";
 
 const OPEN_EXIT_CODES: &str = "\
-Mã thoát:
-  0  App đã được gọi
-  2  Không có thư mục đó, link sai, hoặc không tìm thấy app";
+Exit codes:
+    0  The app was opened
+    2  No such folder, an invalid link, or the app was not found";
 
 const SEND_NOTES: &str = "\
-Request đã lưu dùng đúng biến, xác thực, cookie, script và két như app, lấy environment đang chọn
-trong app khi không có -e. Các cờ chỉ đè cho lần gửi này, không đổi file.
+A saved request uses its variables, authorization, cookies, scripts and vault as in the app, with the
+environment selected in the app when there is no -e. Flags override this send only, not the file.
 
-Ví dụ:
+Examples:
   s1post send https://api.example.com/users
-  s1post send 'Cửa hàng/Đơn/Xem' -e Staging
-  s1post send collections/cua-hang/don/xem.request.yaml -H 'X-Debug: 1'
+    s1post send 'Shop/Orders/Get' -e Staging
+    s1post send collections/shop/orders/get.request.yaml -H 'X-Debug: 1'
 
-Mã thoát:
-  0  Server trả lời 2xx hoặc 3xx và mọi test đều đạt
-  1  Server trả lời mã khác, không gửi được, có test hỏng hoặc script lỗi
-  2  Lệnh sai, hoặc có file không đọc hay ghi được";
+Exit codes:
+    0  The server replied 2xx or 3xx and every test passed
+    1  Another status, the request could not be sent, a test failed or a script errored
+    2  Invalid command, or a file could not be read or written";
 
 const SCAN_EXIT_CODES: &str = "\
-Mã thoát:
-  0  Không thấy bí mật nào
-  1  Có chỗ nghi là bí mật
-  2  Lệnh sai, hoặc có file không đọc được
+Exit codes:
+    0  No secrets found
+    1  Possible secrets found
+    2  Invalid command, or a file could not be read
 
-Mẫu riêng viết trong app trên máy này cũng được dùng.
+Custom patterns written in the app on this machine are used too.
 
-Dùng làm pre-commit: ghi dòng `s1post scan` vào .git/hooks/pre-commit. Lệnh xét file đang có trong
-thư mục, không xét riêng phần đã `git add`.";
+To use as a pre-commit hook, put `s1post scan` in .git/hooks/pre-commit. It checks the files currently in
+the folder, not only what was `git add`ed.";
 
 const VAULT_NOTES: &str = "\
-Biến môi trường:
-  S1POST_VAULT_PASSWORD  Mật khẩu của két, để khỏi bị hỏi khi chạy trong CI
-  S1POST_DATA            Thư mục dữ liệu, nếu app không dùng chỗ mặc định";
+Environment variables:
+    S1POST_VAULT_PASSWORD  Vault password, to avoid the prompt when running in CI
+    S1POST_DATA            Data folder, if the app does not use the default location";
 
 #[derive(Parser, Debug)]
 #[command(
     name = "s1post",
     version,
-    about = "Gửi request và chạy collection API từ dòng lệnh",
+    about = "Send requests and run API collections from the command line",
     help_template = HELP,
-    subcommand_help_heading = "Lệnh",
-    subcommand_value_name = "LỆNH",
+    subcommand_help_heading = "Commands",
+    subcommand_value_name = "COMMAND",
     disable_help_subcommand = true,
     disable_help_flag = true,
     disable_version_flag = true,
@@ -97,16 +97,16 @@ pub struct Cli {
     #[command(subcommand)]
     pub command: Command,
 
-    /// In trợ giúp
-    #[arg(short = 'h', long, global = true, action = ArgAction::Help, help_heading = "Khác")]
+    /// Print help
+    #[arg(short = 'h', long, global = true, action = ArgAction::Help, help_heading = "Other")]
     help: Option<bool>,
-    /// In số phiên bản
+    /// Print the version
     #[arg(
         short = 'V',
         short_alias = 'v',
         long,
         action = ArgAction::Version,
-        help_heading = "Khác"
+        help_heading = "Other"
     )]
     version: Option<bool>,
 }
@@ -115,69 +115,69 @@ pub struct Cli {
 pub enum Command {
     #[command(flatten)]
     Manage(ManageCommand),
-    /// Chạy một hoặc nhiều collection
-    #[command(help_template = HELP, override_usage = "s1post run <COLLECTION>... [TÙY CHỌN]", args_override_self = true, after_help = EXIT_CODES)]
+    /// Run one or more collections
+    #[command(help_template = HELP, override_usage = "s1post run <COLLECTION>... [OPTIONS]", args_override_self = true, after_help = EXIT_CODES)]
     Run(Box<RunArgs>),
-    /// In bản tự điền cho shell
+    /// Print the shell completion script
     #[command(help_template = HELP, override_usage = "s1post completion <SHELL>", after_help = COMPLETION_EXAMPLES)]
     Completion {
-        /// zsh, bash hoặc fish
+        /// zsh, bash or fish
         #[arg(
             value_name = "SHELL",
             hide_possible_values = true,
-            help_heading = "Đối số"
+            help_heading = "Arguments"
         )]
         shell: Shell,
     },
-    /// Đổi một lệnh Newman thành lệnh s1post tương đương
-    #[command(help_template = HELP, override_usage = "s1post from-newman [--json] -- <LỆNH NEWMAN>...", after_help = NEWMAN_EXAMPLES)]
+    /// Turn a Newman command into the equivalent s1post command
+    #[command(help_template = HELP, override_usage = "s1post from-newman [--json] -- <NEWMAN COMMAND>...", after_help = NEWMAN_EXAMPLES)]
     FromNewman {
-        /// Cả lệnh trong một cặp nháy, hoặc viết sau dấu --
+        /// The whole command in quotes, or written after --
         #[arg(
-            value_name = "LỆNH",
+            value_name = "COMMAND",
             required = true,
             trailing_var_arg = true,
             allow_hyphen_values = true,
-            help_heading = "Đối số"
+            help_heading = "Arguments"
         )]
         command: Vec<String>,
-        /// In ra JSON
-        #[arg(long, help_heading = "In kết quả")]
+        /// Print as JSON
+        #[arg(long, help_heading = "Output")]
         json: bool,
     },
-    /// Gửi một request
-    #[command(help_template = HELP, override_usage = "s1post send [METHOD] <URL|REQUEST> [TÙY CHỌN]", after_help = SEND_NOTES)]
+    /// Send one request
+    #[command(help_template = HELP, override_usage = "s1post send [METHOD] <URL|REQUEST> [OPTIONS]", after_help = SEND_NOTES)]
     Send(Box<SendArgs>),
-    /// Tìm mật khẩu, token và khóa viết thẳng trước khi chúng vào Git
-    #[command(help_template = HELP, override_usage = "s1post scan [THƯ MỤC|FILE] [TÙY CHỌN]", after_help = SCAN_EXIT_CODES)]
+    /// Find hardcoded passwords, tokens and keys before they get into Git
+    #[command(help_template = HELP, override_usage = "s1post scan [FOLDER|FILE] [OPTIONS]", after_help = SCAN_EXIT_CODES)]
     Scan(ScanArgs),
-    /// Mở app, kèm thư mục của workspace hoặc link s1post:// nếu có
-    #[command(help_template = HELP, override_usage = "s1post open [THƯ MỤC|LINK]...", after_help = OPEN_EXIT_CODES)]
+    /// Open the app, optionally with a workspace folder or an s1post:// link
+    #[command(help_template = HELP, override_usage = "s1post open [FOLDER|LINK]...", after_help = OPEN_EXIT_CODES)]
     Open(OpenArgs),
-    /// Tạo và hỏi dataset: file CSV, JSON, bảng tính thành bảng SQL
-    #[command(help_template = HELP, override_usage = "s1post dataset <LỆNH>", subcommand_help_heading = "Lệnh", arg_required_else_help = true)]
+    /// Create and query datasets: CSV, JSON and spreadsheet files as SQL tables
+    #[command(help_template = HELP, override_usage = "s1post dataset <COMMAND>", subcommand_help_heading = "Commands", arg_required_else_help = true)]
     Dataset {
         #[command(subcommand)]
         command: DatasetCommand,
-        /// In ra JSON, cả khi hỏng
-        #[arg(long, global = true, help_heading = "In kết quả")]
+        /// Print as JSON, on failure too
+        #[arg(long, global = true, help_heading = "Output")]
         json: bool,
     },
-    /// Chạy và quản lý server giả trong workspace
-    #[command(help_template = HELP, override_usage = "s1post mock <LỆNH>", subcommand_help_heading = "Lệnh", arg_required_else_help = true)]
+    /// Run and manage mock servers in a workspace
+    #[command(help_template = HELP, override_usage = "s1post mock <COMMAND>", subcommand_help_heading = "Commands", arg_required_else_help = true)]
     Mock {
         #[command(subcommand)]
         command: MockCommand,
     },
-    /// Xem và thêm mục trong két bí mật của máy, dùng chung với app
-    #[command(help_template = HELP, override_usage = "s1post secret <LỆNH>", after_help = VAULT_NOTES, subcommand_help_heading = "Lệnh", arg_required_else_help = true)]
+    /// View and add items in this machine's vault, shared with the app
+    #[command(help_template = HELP, override_usage = "s1post secret <COMMAND>", after_help = VAULT_NOTES, subcommand_help_heading = "Commands", arg_required_else_help = true)]
     Secret {
         #[command(subcommand)]
         command: SecretCommand,
     },
-    /// Chạy lại collection theo lịch và xem kết quả
+    /// Run collections again on a schedule and view the results
     #[cfg(feature = "monitor")]
-    #[command(help_template = HELP, override_usage = "s1post monitor <LỆNH>", subcommand_help_heading = "Lệnh", arg_required_else_help = true)]
+    #[command(help_template = HELP, override_usage = "s1post monitor <COMMAND>", subcommand_help_heading = "Commands", arg_required_else_help = true)]
     Monitor(Box<crate::monitor::MonitorArgs>),
 }
 
@@ -189,76 +189,76 @@ pub enum Shell {
 }
 
 const COMPLETION_EXAMPLES: &str = "\
-Ví dụ:
+Examples:
   echo 'source <(s1post completion zsh)' >> ~/.zshrc
   echo 'source <(s1post completion bash)' >> ~/.bashrc
   s1post completion fish > ~/.config/fish/completions/s1post.fish";
 
 const NEWMAN_EXAMPLES: &str = "\
-Ví dụ:
+Examples:
   s1post from-newman 'newman run col.json -e env.json -r cli,junit'";
 
 #[derive(Subcommand, Debug)]
 pub enum MockCommand {
-    /// Nghe trên máy này và trả lời, tới khi bấm Ctrl-C
-    #[command(help_template = HELP, override_usage = "s1post mock run <MOCK> [TÙY CHỌN]")]
+    /// Listen on this machine and reply until Ctrl-C
+    #[command(help_template = HELP, override_usage = "s1post mock run <MOCK> [OPTIONS]")]
     Run(Box<MockRunArgs>),
-    /// Sinh mock JavaScript từ collection, tài liệu API hoặc file dữ liệu
-    #[command(help_template = HELP, override_usage = "s1post mock generate [NGUỒN]... [TÙY CHỌN]")]
+    /// Generate a JavaScript mock from a collection, API description or data file
+    #[command(help_template = HELP, override_usage = "s1post mock generate [SOURCE]... [OPTIONS]")]
     Generate(Box<GenerateArgs>),
-    /// Liệt kê các mock của workspace
-    #[command(help_template = HELP, override_usage = "s1post mock list [TÙY CHỌN]")]
+    /// List the mocks of a workspace
+    #[command(help_template = HELP, override_usage = "s1post mock list [OPTIONS]")]
     List(ListMocksArgs),
-    /// Xem một mock: địa chỉ, nguồn, đang chạy ở đâu
-    #[command(help_template = HELP, override_usage = "s1post mock get <MOCK> [TÙY CHỌN]")]
+    /// Show one mock: address, sources, where it is running
+    #[command(help_template = HELP, override_usage = "s1post mock get <MOCK> [OPTIONS]")]
     Get(GetMockArgs),
-    /// Dừng mock đang chạy trên máy này
-    #[command(help_template = HELP, override_usage = "s1post mock stop <MOCK> [TÙY CHỌN]")]
+    /// Stop a mock running on this machine
+    #[command(help_template = HELP, override_usage = "s1post mock stop <MOCK> [OPTIONS]")]
     Stop(StopMockArgs),
-    /// Xóa một mock
-    #[command(help_template = HELP, override_usage = "s1post mock delete <MOCK> [TÙY CHỌN]")]
+    /// Delete a mock
+    #[command(help_template = HELP, override_usage = "s1post mock delete <MOCK> [OPTIONS]")]
     Delete(DeleteMockArgs),
-    /// Xem các lời gọi đã vào mock
-    #[command(help_template = HELP, override_usage = "s1post mock log [MOCK] [TÙY CHỌN]")]
+    /// Show the calls a mock has received
+    #[command(help_template = HELP, override_usage = "s1post mock log [MOCK] [OPTIONS]")]
     Log(MockLogArgs),
 }
 
 #[derive(Args, Debug)]
 pub struct MockRunArgs {
-    /// Tên, ID hoặc thư mục của mock. Cũng chạy được một file .js hay thư mục mock của Postman
-    #[arg(value_name = "MOCK", help_heading = "Đối số")]
+    /// Name, ID or folder of the mock. A .js file or a Postman mock folder also works
+    #[arg(value_name = "MOCK", help_heading = "Arguments")]
     pub mock: String,
-    /// Cổng, hoặc "auto" để lấy cổng nào còn trống. Mặc định là cổng ghi trong file của mock
-    #[arg(short = 'p', long, value_name = "CỔNG", help_heading = "Server")]
+    /// Port, or "auto" for any free port. Defaults to the port in the mock's file
+    #[arg(short = 'p', long, value_name = "PORT", help_heading = "Server")]
     pub port: Option<String>,
-    /// Kịch bản dùng ngay từ đầu
-    #[arg(long, value_name = "TÊN", help_heading = "Server")]
+    /// Scenario to start with
+    #[arg(long, value_name = "NAME", help_heading = "Server")]
     pub scenario: Option<String>,
-    /// Cho máy khác trong mạng gọi. Ai trong mạng cũng gọi được
+    /// Accept calls from other machines. Anyone on the network can call it
     #[arg(long, help_heading = "Server")]
     pub lan: bool,
-    /// Không ghi lời gọi vào lịch sử của app
+    /// Do not record calls in the app's history
     #[arg(long, help_heading = "Server")]
     pub no_history: bool,
-    /// Cho pm.datasets của mock đọc file nằm ngoài workspace
+    /// Let the mock's pm.datasets read files outside the workspace
     #[arg(long, help_heading = "Server")]
     pub allow_outside_files: bool,
 
     #[command(flatten)]
     pub variables: VariableArgs,
 
-    /// Cách in: auto cho người đọc, ndjson cho chương trình
+    /// Output format: auto for people, ndjson for programs
     #[arg(
         long,
-        value_name = "KIỂU",
+        value_name = "FORMAT",
         default_value = "auto",
         hide_default_value = true,
         hide_possible_values = true,
-        help_heading = "In kết quả"
+        help_heading = "Output"
     )]
     pub output: MockOutput,
-    /// In cả header và body của từng lời gọi
-    #[arg(long, help_heading = "In kết quả")]
+    /// Print the headers and body of every call
+    #[arg(long, help_heading = "Output")]
     pub verbose: bool,
 }
 
@@ -270,230 +270,230 @@ pub enum MockOutput {
 
 #[derive(Args, Debug)]
 pub struct ScanArgs {
-    /// Thư mục của workspace, collection của Postman hoặc một file. Bỏ trống là thư mục đang đứng
+    /// Workspace folder, Postman collection or a file. Defaults to the current folder
     #[arg(
-        value_name = "THƯ MỤC|FILE",
+        value_name = "FOLDER|FILE",
         default_value = ".",
         hide_default_value = true,
-        help_heading = "Đối số"
+        help_heading = "Arguments"
     )]
     pub target: PathBuf,
-    /// In kết quả dạng JSON
-    #[arg(long, help_heading = "Tùy chọn")]
+    /// Print the result as JSON
+    #[arg(long, help_heading = "Options")]
     pub json: bool,
 }
 
 #[derive(Args, Debug)]
 pub struct OpenArgs {
-    /// Thư mục của workspace, hoặc link chép từ app. Gõ tắt được là "s1post ."
-    #[arg(value_name = "THƯ MỤC|LINK", help_heading = "Đối số")]
+    /// Workspace folder, or a link copied from the app. "s1post ." works too
+    #[arg(value_name = "FOLDER|LINK", help_heading = "Arguments")]
     pub targets: Vec<OsString>,
 }
 
 #[derive(Subcommand, Debug)]
 pub enum SecretCommand {
-    /// Thêm một mục vào két. Giá trị được hỏi ở terminal hoặc đọc từ stdin, chỉ in ra ID của mục
-    #[command(help_template = HELP, override_usage = "s1post secret create <TÊN> [TÙY CHỌN]", after_help = VAULT_NOTES)]
+    /// Add an item to the vault. The value is asked in the terminal or read from stdin; prints only the item ID
+    #[command(help_template = HELP, override_usage = "s1post secret create <NAME> [OPTIONS]", after_help = VAULT_NOTES)]
     Create(CreateSecretArgs),
-    /// Liệt kê các mục trong két, không kèm giá trị
-    #[command(help_template = HELP, override_usage = "s1post secret list [TÙY CHỌN]", after_help = VAULT_NOTES)]
+    /// List the items in the vault, without values
+    #[command(help_template = HELP, override_usage = "s1post secret list [OPTIONS]", after_help = VAULT_NOTES)]
     List(ListSecretsArgs),
-    /// Cho một mục lấy giá trị từ kho ngoài đã nối trong app
-    #[command(help_template = HELP, override_usage = "s1post secret link <TÊN> --from <KẾT NỐI> --at <CHỖ>", after_help = VAULT_NOTES)]
+    /// Make an item take its value from an external store connected in the app
+    #[command(help_template = HELP, override_usage = "s1post secret link <NAME> --from <CONNECTION> --at <LOCATION>", after_help = VAULT_NOTES)]
     Link(LinkSecretArgs),
-    /// Thử lấy giá trị của các mục lấy từ kho ngoài. Không in giá trị
-    #[command(help_template = HELP, override_usage = "s1post secret check [TÊN]", after_help = VAULT_NOTES)]
+    /// Try fetching the values of items from external stores. Values are not printed
+    #[command(help_template = HELP, override_usage = "s1post secret check [NAME]", after_help = VAULT_NOTES)]
     Check(CheckSecretsArgs),
 }
 
 #[derive(Args, Debug)]
 pub struct LinkSecretArgs {
-    /// Tên mục. Chưa có thì thêm mới
-    #[arg(value_name = "TÊN", help_heading = "Đối số")]
+    /// Item name. Created when it does not exist
+    #[arg(value_name = "NAME", help_heading = "Arguments")]
     pub name: String,
-    /// Tên kết nối tới kho, như trong app
-    #[arg(long, value_name = "KẾT NỐI", help_heading = "Mục")]
+    /// Name of the store connection, as in the app
+    #[arg(long, value_name = "CONNECTION", help_heading = "Item")]
     pub from: String,
-    /// Chỗ lấy trong kho, ví dụ secret/app/prod#password hoặc op://Kho/Mục/mật khẩu
-    #[arg(long, value_name = "CHỖ", help_heading = "Mục")]
+    /// Where to read in the store, for example secret/app/prod#password or op://Vault/Item/password
+    #[arg(long, value_name = "LOCATION", help_heading = "Item")]
     pub at: String,
-    /// Chỉ cho gửi tới máy này. Dùng được nhiều lần
-    #[arg(long, value_name = "MÁY", help_heading = "Mục")]
+    /// Only allow sending to this host. Repeatable
+    #[arg(long, value_name = "HOST", help_heading = "Item")]
     pub domain: Vec<String>,
 }
 
 #[derive(Args, Debug)]
 pub struct CheckSecretsArgs {
-    /// Chỉ thử mục này
-    #[arg(value_name = "TÊN", help_heading = "Đối số")]
+    /// Check only this item
+    #[arg(value_name = "NAME", help_heading = "Arguments")]
     pub name: Option<String>,
 }
 
 #[derive(Args, Debug)]
 pub struct CreateSecretArgs {
-    /// Tên mục. Trong request viết {{vault:TÊN}}
-    #[arg(value_name = "TÊN", help_heading = "Đối số")]
+    /// Item name. Write {{vault:NAME}} in requests
+    #[arg(value_name = "NAME", help_heading = "Arguments")]
     pub name: String,
-    /// Chỉ cho gửi tới máy này, ví dụ api.example.com hoặc *.example.com. Dùng được nhiều lần
-    #[arg(long, value_name = "MÁY", help_heading = "Mục")]
+    /// Only allow sending to this host, for example api.example.com or *.example.com. Repeatable
+    #[arg(long, value_name = "HOST", help_heading = "Item")]
     pub domain: Vec<String>,
-    /// Ghi chú, ví dụ lấy ở đâu, khi nào hết hạn
-    #[arg(long, value_name = "CHỮ", help_heading = "Mục")]
+    /// A note, such as where it came from or when it expires
+    #[arg(long, value_name = "TEXT", help_heading = "Item")]
     pub note: Option<String>,
 }
 
 #[derive(Args, Debug)]
 pub struct ListSecretsArgs {
-    /// In ra JSON
-    #[arg(long, help_heading = "In kết quả")]
+    /// Print as JSON
+    #[arg(long, help_heading = "Output")]
     pub json: bool,
 }
 
 #[derive(Args, Debug)]
 pub struct RunArgs {
-    /// File collection v2.1 hoặc v2.0, hoặc collection trong workspace: tên, ID hay thư mục của nó.
-    /// Nhiều collection thì chạy lần lượt, biến được giữ sang collection sau
-    #[arg(required = true, value_name = "COLLECTION", help_heading = "Đối số")]
+    /// A v2.1 or v2.0 collection file, or a workspace collection by name, ID or folder.
+    /// Several collections run one after another, and variables carry over to the next
+    #[arg(required = true, value_name = "COLLECTION", help_heading = "Arguments")]
     pub collections: Vec<PathBuf>,
 
     #[command(flatten)]
     pub variables: VariableArgs,
 
-    /// File CSV hoặc JSON, mỗi vòng lặp dùng một dòng
-    #[arg(short = 'd', long, value_name = "FILE", help_heading = "Chạy gì")]
+    /// CSV or JSON file, one row per iteration
+    #[arg(short = 'd', long, value_name = "FILE", help_heading = "What to run")]
     pub iteration_data: Option<PathBuf>,
-    /// Lấy dữ liệu của các vòng từ một dataset: đường dẫn file, ID hoặc tên trong workspace
+    /// Take iteration data from a dataset: file path, ID or name in the workspace
     #[arg(
         long,
         value_name = "DATASET",
         requires = "iteration_data_view",
         conflicts_with = "iteration_data",
-        help_heading = "Chạy gì"
+        help_heading = "What to run"
     )]
     pub iteration_data_dataset: Option<String>,
-    /// View hoặc nguồn của dataset đó, mỗi vòng một dòng
+    /// View or source of that dataset, one row per iteration
     #[arg(
         long,
         value_name = "VIEW",
         requires = "iteration_data_dataset",
-        help_heading = "Chạy gì"
+        help_heading = "What to run"
     )]
     pub iteration_data_view: Option<String>,
-    /// Giá trị cho từng dấu ? trong view, theo thứ tự. Dùng được nhiều lần
+    /// Value for each ? in the view, in order. Repeatable
     #[arg(
         long,
-        value_name = "GIÁ TRỊ",
+        value_name = "VALUE",
         requires = "iteration_data_dataset",
         allow_hyphen_values = true,
-        help_heading = "Chạy gì"
+        help_heading = "What to run"
     )]
     pub iteration_data_param: Vec<String>,
-    /// Khi số vòng nhiều hơn số dòng: last (mặc định) dùng lại dòng cuối, loop quay về dòng đầu,
-    /// stop không chạy thêm
+    /// When there are more iterations than rows: last (default) reuses the last row, loop starts over,
+    /// stop runs no more
     #[arg(
         long,
-        value_name = "KIỂU",
+        value_name = "MODE",
         hide_possible_values = true,
-        help_heading = "Chạy gì"
+        help_heading = "What to run"
     )]
     pub when_rows_end: Option<RowsEnd>,
-    /// Số vòng lặp
-    #[arg(short = 'n', long, value_name = "SỐ", value_parser = at_least_one, help_heading = "Chạy gì")]
+    /// Number of iterations
+    #[arg(short = 'n', long, value_name = "N", value_parser = at_least_one, help_heading = "What to run")]
     pub iteration_count: Option<u32>,
-    /// Chỉ chạy folder hoặc request này, theo thứ tự trong collection. Dùng được nhiều lần
+    /// Run only this folder or request, in collection order. Repeatable
     #[arg(
         long,
-        value_name = "TÊN",
-        help_heading = "Chạy gì",
+        value_name = "NAME",
+        help_heading = "What to run",
         conflicts_with = "item"
     )]
     pub folder: Vec<String>,
-    /// Chỉ chạy các mục này, theo đúng thứ tự đã ghi. Nhận tên, ID hoặc "Folder/Request"
-    #[arg(short = 'i', long, value_name = "TÊN", help_heading = "Chạy gì")]
+    /// Run only these items, in the order given. Takes a name, ID or "Folder/Request"
+    #[arg(short = 'i', long, value_name = "NAME", help_heading = "What to run")]
     pub item: Vec<String>,
-    /// Chạy theo cách đã lưu trong collection của workspace. Cờ gõ thêm thì thắng
-    #[arg(long, value_name = "TÊN", help_heading = "Chạy gì")]
+    /// Use a run configuration saved in a workspace collection. Extra flags take precedence
+    #[arg(long, value_name = "NAME", help_heading = "What to run")]
     pub run: Option<String>,
-    /// Trỏ một địa chỉ gốc vào mock của workspace: "<địa chỉ> <mock> [kịch bản]". Dùng được nhiều lần
-    #[arg(long, value_name = "ĐỊA CHỈ VÀ MOCK", help_heading = "Chạy gì")]
+    /// Point a base URL at a workspace mock: "<url> <mock> [scenario]". Repeatable
+    #[arg(long, value_name = "URL AND MOCK", help_heading = "What to run")]
     pub use_mock: Vec<String>,
-    /// Những mock của cách chạy đã lưu.
+    /// Mocks of the saved run configuration.
     #[arg(skip)]
     pub mocks: Vec<s1post_store::RunMock>,
-    /// Chỉ chạy request mang nhãn này, hoặc nằm trong folder mang nhãn này. Dùng được nhiều lần
-    #[arg(long, value_name = "NHÃN", help_heading = "Chạy gì")]
+    /// Run only requests with this tag, or in a folder with it. Repeatable
+    #[arg(long, value_name = "TAG", help_heading = "What to run")]
     pub tag: Vec<String>,
-    /// Bỏ qua request mang nhãn này. Dùng được nhiều lần
-    #[arg(long, value_name = "NHÃN", help_heading = "Chạy gì")]
+    /// Skip requests with this tag. Repeatable
+    #[arg(long, value_name = "TAG", help_heading = "What to run")]
     pub skip_tag: Vec<String>,
 
-    /// Nghỉ giữa hai request, ví dụ 200, 200ms, 2s
-    #[arg(long, value_name = "THỜI GIAN", value_parser = duration, default_value = "0", hide_default_value = true, help_heading = "Nhịp chạy")]
+    /// Pause between two requests, for example 200, 200ms or 2s
+    #[arg(long, value_name = "DURATION", value_parser = duration, default_value = "0", hide_default_value = true, help_heading = "Pacing")]
     pub delay_request: Duration,
-    /// Giới hạn cho cả lần chạy
-    #[arg(long, value_name = "THỜI GIAN", value_parser = duration, help_heading = "Nhịp chạy")]
+    /// Time limit for the whole run
+    #[arg(long, value_name = "DURATION", value_parser = duration, help_heading = "Pacing")]
     pub timeout: Option<Duration>,
-    /// Dừng ở chỗ hỏng đầu tiên. "folder" thì test hỏng vẫn chạy tiếp, chỉ dừng khi không gửi được hoặc script lỗi
-    #[arg(long, value_name = "KIỂU", num_args = 0..=1, default_missing_value = "failure", value_delimiter = ',', hide_possible_values = true, help_heading = "Nhịp chạy")]
+    /// Stop at the first failure. "folder" keeps going on failed tests and stops only on send or script errors
+    #[arg(long, value_name = "MODE", num_args = 0..=1, default_missing_value = "failure", value_delimiter = ',', hide_possible_values = true, help_heading = "Pacing")]
     pub bail: Vec<Bail>,
-    /// Số vòng chạy cùng lúc. Mỗi vòng dùng một bản biến và cookie riêng
-    #[arg(long, value_name = "SỐ", value_parser = at_least_one, help_heading = "Nhịp chạy")]
+    /// Iterations to run at once. Each has its own copy of variables and cookies
+    #[arg(long, value_name = "N", value_parser = at_least_one, help_heading = "Pacing")]
     pub threads: Option<u32>,
-    /// Các vòng chạy cùng lúc dùng chung cookie
-    #[arg(long, help_heading = "Nhịp chạy")]
+    /// Concurrent iterations share cookies
+    #[arg(long, help_heading = "Pacing")]
     pub share_cookies: bool,
-    /// Với --retry, mã từ 400 trở lên cũng là hỏng
-    #[arg(long, help_heading = "Nhịp chạy")]
+    /// With --retry, status 400 and above also counts as a failure
+    #[arg(long, help_heading = "Pacing")]
     pub retry_on_error_status: bool,
 
     #[command(flatten)]
     pub network: NetworkArgs,
 
-    /// Ghi environment sau khi chạy
-    #[arg(long, value_name = "FILE", help_heading = "Ghi ra file")]
+    /// Write the environment after the run
+    #[arg(long, value_name = "FILE", help_heading = "Write to files")]
     pub export_environment: Option<PathBuf>,
-    /// Ghi globals sau khi chạy
-    #[arg(long, value_name = "FILE", help_heading = "Ghi ra file")]
+    /// Write the globals after the run
+    #[arg(long, value_name = "FILE", help_heading = "Write to files")]
     pub export_globals: Option<PathBuf>,
-    /// Ghi collection kèm biến mới sau khi chạy
-    #[arg(long, value_name = "FILE", help_heading = "Ghi ra file")]
+    /// Write the collection with its new variables after the run
+    #[arg(long, value_name = "FILE", help_heading = "Write to files")]
     pub export_collection: Option<PathBuf>,
 
-    /// Các báo cáo cần có, cách nhau bằng dấu phẩy: cli, json, junit, html, har, ndjson
+    /// Reports to produce, comma separated: cli, json, junit, html, har, ndjson
     #[arg(
         short = 'r',
         long,
-        value_name = "KIỂU",
+        value_name = "FORMAT",
         value_delimiter = ',',
         default_value = "cli",
         hide_default_value = true,
         hide_possible_values = true,
-        help_heading = "Báo cáo"
+        help_heading = "Reports"
     )]
     pub reporters: Vec<ReporterKind>,
-    /// Ghi báo cáo vào file, ví dụ html=ket-qua.html
-    #[arg(long, value_name = "KIỂU=FILE", value_parser = report_target, help_heading = "Báo cáo")]
+    /// Write a report to a file, for example html=results.html
+    #[arg(long, value_name = "FORMAT=FILE", value_parser = report_target, help_heading = "Reports")]
     pub report: Vec<(ReporterKind, PathBuf)>,
     #[command(flatten)]
     pub newman_reports: NewmanReportArgs,
-    /// Những gì của Newman đã bị bỏ qua.
+    /// What was ignored of Newman's options.
     #[arg(skip)]
     pub notes: Vec<String>,
-    /// Không in gì ra màn hình
-    #[arg(long, help_heading = "Báo cáo")]
+    /// Print nothing to the screen
+    #[arg(long, help_heading = "Reports")]
     pub silent: bool,
-    /// In cả header và body
-    #[arg(long, help_heading = "Báo cáo", conflicts_with = "silent")]
+    /// Print headers and bodies
+    #[arg(long, help_heading = "Reports", conflicts_with = "silent")]
     pub verbose: bool,
-    /// Luôn thoát với mã 0, kể cả khi có test hỏng
-    #[arg(short = 'x', long, help_heading = "Báo cáo")]
+    /// Always exit with code 0, even when tests fail
+    #[arg(short = 'x', long, help_heading = "Reports")]
     pub suppress_exit_code: bool,
 
     #[command(flatten)]
     pub display: DisplayArgs,
 }
 
-/// Tên cờ của Newman, để lệnh cũ chạy được ngay.
+/// Newman's flag names, so old commands work as they are.
 #[derive(Args, Debug)]
 pub struct NewmanReportArgs {
     /// File
@@ -531,31 +531,31 @@ pub struct NewmanReportArgs {
 
 #[derive(Args, Debug)]
 pub struct SendArgs {
-    /// Địa chỉ, hoặc request đã lưu: đường dẫn file, đường dẫn tên như "Cửa hàng/Đơn/Xem", hay ID.
-    /// ":3000/users" là http://localhost:3000/users. Ghi method ở trước nếu cần: "POST URL"
-    #[arg(required = true, num_args = 1..=2, value_name = "URL|REQUEST", help_heading = "Đối số")]
+    /// A URL, or a saved request: file path, name path such as "Shop/Orders/Get", or ID.
+    /// ":3000/users" means http://localhost:3000/users. Put the method first if needed: "POST URL"
+    #[arg(required = true, num_args = 1..=2, value_name = "URL|REQUEST", help_heading = "Arguments")]
     pub target: Vec<String>,
 
-    /// Workspace của request đã lưu: thư mục hoặc tên. Bỏ trống là workspace chứa thư mục hiện tại
+    /// Workspace of the saved request: folder or name. Defaults to the workspace holding the current folder
     #[arg(
         short,
         long,
-        value_name = "THƯ MỤC|TÊN",
-        help_heading = "Request đã lưu"
+        value_name = "FOLDER|NAME",
+        help_heading = "Saved request"
     )]
     pub workspace: Option<String>,
-    /// Đồng ý trước khi gửi vào môi trường được đánh dấu là thật
-    #[arg(short = 'y', long, help_heading = "Request đã lưu")]
+    /// Confirm sending to an environment marked as production
+    #[arg(short = 'y', long, help_heading = "Saved request")]
     pub yes: bool,
 
-    /// Method. Mặc định là GET, có body thì POST
+    /// Method. Defaults to GET, or POST when there is a body
     #[arg(short = 'X', long, value_name = "METHOD", help_heading = "Request")]
     pub method: Option<String>,
-    /// Header dạng "Tên: giá trị". Dùng được nhiều lần
+    /// Header as "Name: value". Repeatable
     #[arg(short = 'H', long, value_name = "HEADER", help_heading = "Request")]
     pub header: Vec<String>,
-    /// Body. "@file" đọc từ file, "-" đọc từ stdin, "@@" là chữ @ thật. Kiểu JSON hay form được tự
-    /// nhận ra, muốn khác thì thêm -H "Content-Type: ..."
+    /// Body. "@file" reads a file, "-" reads stdin, "@@" is a literal @. JSON and form types are
+    /// detected; for anything else add -H "Content-Type: ..."
     #[arg(
         short = 'd',
         long,
@@ -565,70 +565,70 @@ pub struct SendArgs {
         group = "payload"
     )]
     pub body: Option<String>,
-    /// Một ô của form: "tên=giá trị" hoặc "tên=@file". Dùng được nhiều lần
+    /// One form field: "name=value" or "name=@file". Repeatable
     #[arg(
         short = 'F',
         long,
-        value_name = "Ô",
+        value_name = "FIELD",
         help_heading = "Request",
         conflicts_with = "payload"
     )]
     pub form: Vec<String>,
-    /// Gửi các ô của --form theo kiểu x-www-form-urlencoded
+    /// Send the --form fields as x-www-form-urlencoded
     #[arg(long, help_heading = "Request", requires = "form")]
     pub urlencoded: bool,
 
-    /// Đăng nhập Basic: "tên:mật khẩu"
-    #[arg(short = 'u', long, value_name = "TÊN:MẬT KHẨU", help_heading = "Xác thực", conflicts_with_all = ["bearer", "auth"])]
+    /// Basic authorization: "user:password"
+    #[arg(short = 'u', long, value_name = "USER:PASSWORD", help_heading = "Authorization", conflicts_with_all = ["bearer", "auth"])]
     pub user: Option<String>,
-    /// Token cho header Authorization: Bearer
+    /// Token for the Authorization: Bearer header
     #[arg(
         long,
         value_name = "TOKEN",
-        help_heading = "Xác thực",
+        help_heading = "Authorization",
         conflicts_with = "auth"
     )]
     pub bearer: Option<String>,
-    /// Kiểu xác thực khác: oauth2, digest, awsv4, oauth1, jwt, hawk, ntlm, apikey, edgegrid, asap.
-    /// oauth2 tự lấy token khi có grant_type=client_credentials hoặc password
-    #[arg(long, value_name = "KIỂU", help_heading = "Xác thực")]
+    /// Other authorization types: oauth2, digest, awsv4, oauth1, jwt, hawk, ntlm, apikey, edgegrid, asap.
+    /// oauth2 fetches a token itself when grant_type is client_credentials or password
+    #[arg(long, value_name = "TYPE", help_heading = "Authorization")]
     pub auth: Option<String>,
-    /// Tham số cho --auth, ví dụ accessKey=AK. Dùng được nhiều lần
-    #[arg(long, value_name = "TÊN=GIÁ TRỊ", value_parser = pair, help_heading = "Xác thực", requires = "auth")]
+    /// Parameter for --auth, for example accessKey=AK. Repeatable
+    #[arg(long, value_name = "NAME=VALUE", value_parser = pair, help_heading = "Authorization", requires = "auth")]
     pub auth_param: Vec<(String, String)>,
 
     #[command(flatten)]
     pub variables: VariableArgs,
 
-    /// File JavaScript chạy trước khi gửi
+    /// JavaScript file to run before sending
     #[arg(long, value_name = "FILE", help_heading = "Script")]
     pub script_before: Option<PathBuf>,
-    /// File JavaScript chạy sau khi nhận response, thường để viết test
+    /// JavaScript file to run after the response arrives, usually for tests
     #[arg(long, value_name = "FILE", help_heading = "Script")]
     pub script_after: Option<PathBuf>,
 
     #[command(flatten)]
     pub network: NetworkArgs,
 
-    /// Chỉ in body, không in dòng trạng thái và header
-    #[arg(short = 'b', long, help_heading = "In kết quả")]
+    /// Print the body only, without the status line and headers
+    #[arg(short = 'b', long, help_heading = "Output")]
     pub body_only: bool,
-    /// In cả request đã gửi và thời gian từng bước
+    /// Print the request as sent and the time of each phase
     #[arg(
         short = 'v',
         long,
-        help_heading = "In kết quả",
+        help_heading = "Output",
         conflicts_with = "body_only"
     )]
     pub verbose: bool,
-    /// In toàn bộ kết quả thành một dòng JSON
-    #[arg(long, help_heading = "In kết quả", conflicts_with_all = ["body_only", "verbose"])]
+    /// Print the whole result as one line of JSON
+    #[arg(long, help_heading = "Output", conflicts_with_all = ["body_only", "verbose"])]
     pub json: bool,
-    /// Ghi body vào file
-    #[arg(short = 'o', long, value_name = "FILE", help_heading = "In kết quả")]
+    /// Write the body to a file
+    #[arg(short = 'o', long, value_name = "FILE", help_heading = "Output")]
     pub output: Option<PathBuf>,
-    /// Ghi mọi lượt gửi nhận ra file HAR
-    #[arg(long, value_name = "FILE", help_heading = "In kết quả")]
+    /// Write every exchange to a HAR file
+    #[arg(long, value_name = "FILE", help_heading = "Output")]
     pub har: Option<PathBuf>,
 
     #[command(flatten)]
@@ -636,166 +636,166 @@ pub struct SendArgs {
 }
 
 #[derive(Args, Debug, Clone, Default)]
-#[command(next_help_heading = "Biến")]
+#[command(next_help_heading = "Variables")]
 pub struct VariableArgs {
-    /// File environment, hoặc tên environment của workspace. Dùng nhiều lần thì cái sau đè cái trước
+    /// Environment file, or the name of a workspace environment. Repeatable; later ones override earlier ones
     #[arg(short = 'e', long, value_name = "FILE")]
     pub environment: Vec<PathBuf>,
     /// File globals
     #[arg(short = 'g', long, value_name = "FILE")]
     pub globals: Option<PathBuf>,
-    /// Trả lời một câu hỏi dạng {{?Mã OTP}}. Dùng được nhiều lần
-    #[arg(long, value_name = "TÊN=GIÁ TRỊ", value_parser = pair)]
+    /// Answer a prompt such as {{?OTP code}}. Repeatable
+    #[arg(long, value_name = "NAME=VALUE", value_parser = pair)]
     pub answer: Vec<(String, String)>,
-    /// Đặt một biến environment. Dùng được nhiều lần
-    #[arg(long, value_name = "TÊN=GIÁ TRỊ", value_parser = pair)]
+    /// Set an environment variable. Repeatable
+    #[arg(long, value_name = "NAME=VALUE", value_parser = pair)]
     pub env_var: Vec<(String, String)>,
-    /// Đặt một biến global. Dùng được nhiều lần
-    #[arg(long, value_name = "TÊN=GIÁ TRỊ", value_parser = pair)]
+    /// Set a global variable. Repeatable
+    #[arg(long, value_name = "NAME=VALUE", value_parser = pair)]
     pub global_var: Vec<(String, String)>,
-    /// File .env, dùng trong request bằng {{env:TÊN}}
+    /// .env file, used in requests as {{env:NAME}}
     #[arg(long, value_name = "FILE")]
     pub env_file: Vec<PathBuf>,
-    /// Cho {{env:TÊN}} đọc cả biến môi trường của máy. Chỉ bật với collection bạn tin
+    /// Let {{env:NAME}} read this machine's environment variables too. Only for collections you trust
     #[arg(long)]
     pub system_env: bool,
-    /// Cho script đọc và ghi két bí mật của máy qua pm.vault. Chỉ bật với collection bạn tin
+    /// Let scripts read and write this machine's vault through pm.vault. Only for collections you trust
     #[arg(long)]
     pub allow_vault_scripts: bool,
-    /// File dataset cho pm.datasets, dùng được nhiều lần. Không đưa file nào thì script thấy dataset
-    /// của workspace
-    #[arg(long, value_name = "ĐƯỜNG DẪN")]
+    /// Dataset file for pm.datasets, repeatable. Without one, scripts see the
+    /// datasets of the workspace
+    #[arg(long, value_name = "PATH")]
     pub dataset: Vec<PathBuf>,
-    /// Không gửi request còn biến chưa khai báo
+    /// Do not send a request that still has undefined variables
     #[arg(long)]
     pub require_variables: bool,
 }
 
 #[derive(Args, Debug, Default)]
-#[command(next_help_heading = "Mạng")]
+#[command(next_help_heading = "Network")]
 pub struct NetworkArgs {
-    /// Server được im lặng nhiều nhất bao lâu
-    #[arg(long, value_name = "THỜI GIAN", value_parser = duration)]
+    /// Longest the server may stay silent
+    #[arg(long, value_name = "DURATION", value_parser = duration)]
     pub timeout_request: Option<Duration>,
-    /// Giới hạn cho mỗi script
-    #[arg(long, value_name = "THỜI GIAN", value_parser = duration)]
+    /// Time limit for each script
+    #[arg(long, value_name = "DURATION", value_parser = duration)]
     pub timeout_script: Option<Duration>,
-    /// Bộ nhớ cho script, tính bằng MB, ví dụ 512 hoặc 1GB. Mặc định là 256
+    /// Script memory in MB, for example 512 or 1GB. Defaults to 256
     #[arg(long, value_name = "MB", value_parser = memory)]
     pub script_memory: Option<usize>,
-    /// Response lớn hơn thế này thì báo lỗi, ví dụ 50MB
-    #[arg(long, value_name = "KÍCH THƯỚC", value_parser = size)]
+    /// Fail on a response larger than this, for example 50MB
+    #[arg(long, value_name = "SIZE", value_parser = size)]
     pub max_response_size: Option<u64>,
-    /// Giới hạn phần header của response, ví dụ 64KB
-    #[arg(long, value_name = "KÍCH THƯỚC", value_parser = size)]
+    /// Limit on the response headers, for example 64KB
+    #[arg(long, value_name = "SIZE", value_parser = size)]
     pub max_header_size: Option<u64>,
-    /// Số lần chạy lại request bị hỏng
+    /// Times to retry a failed request
     #[arg(
         long,
-        value_name = "SỐ",
+        value_name = "N",
         value_parser = count,
         default_value_t = 0,
         hide_default_value = true
     )]
     pub retry: u32,
-    /// Nghỉ giữa hai lần chạy lại
-    #[arg(long, value_name = "THỜI GIAN", value_parser = duration, default_value = "1s", hide_default_value = true)]
+    /// Pause between retries
+    #[arg(long, value_name = "DURATION", value_parser = duration, default_value = "1s", hide_default_value = true)]
     pub retry_delay: Duration,
-    /// Dựng và ký request rồi in ra, không gửi
+    /// Build and sign the request and print it without sending
     #[arg(long)]
     pub dry_run: bool,
-    /// Không theo chuyển hướng
+    /// Do not follow redirects
     #[arg(long)]
     pub ignore_redirects: bool,
-    /// Số lần chuyển hướng nhiều nhất
-    #[arg(long, value_name = "SỐ", value_parser = count)]
+    /// Maximum number of redirects
+    #[arg(long, value_name = "N", value_parser = count)]
     pub max_redirects: Option<u32>,
-    /// Phiên bản HTTP: 1, 2 hoặc auto
-    #[arg(long, value_name = "BẢN", value_parser = ["1", "2", "auto"], hide_possible_values = true)]
+    /// HTTP version: 1, 2 or auto
+    #[arg(long, value_name = "VERSION", value_parser = ["1", "2", "auto"], hide_possible_values = true)]
     pub http: Option<String>,
-    /// Không kiểm tra chứng chỉ của server
+    /// Do not verify the server certificate
     #[arg(short = 'k', long)]
     pub insecure: bool,
-    /// Không lưu và không gửi cookie
+    /// Do not store or send cookies
     #[arg(long)]
     pub no_cookies: bool,
-    /// Cách mã hóa URL: new như Postman hiện nay, old như các bản Postman trước đây
-    #[arg(long, value_name = "CÁCH", value_parser = ["new", "old"], hide_possible_values = true)]
+    /// URL encoding rules: new (current) or old (as earlier versions did it)
+    #[arg(long, value_name = "RULES", value_parser = ["new", "old"], hide_possible_values = true)]
     pub url_rules: Option<String>,
-    /// Đọc cookie từ file trước khi chạy
+    /// Read cookies from a file before running
     #[arg(long, value_name = "FILE")]
     pub cookie_jar: Option<PathBuf>,
-    /// Ghi cookie ra file sau khi chạy
+    /// Write cookies to a file after running
     #[arg(long, value_name = "FILE")]
     pub export_cookie_jar: Option<PathBuf>,
-    /// Proxy, ví dụ http://127.0.0.1:8080 hoặc socks5://127.0.0.1:1080
+    /// Proxy, for example http://127.0.0.1:8080 or socks5://127.0.0.1:1080
     #[arg(long, value_name = "URL", conflicts_with = "no_proxy")]
     pub proxy: Option<String>,
-    /// Đi thẳng, bỏ qua HTTP_PROXY và các biến proxy khác
+    /// Connect directly, ignoring HTTP_PROXY and other proxy variables
     #[arg(long)]
     pub no_proxy: bool,
-    /// Dùng proxy đặt trong System Settings của macOS
+    /// Use the proxy set in macOS System Settings
     #[arg(long, conflicts_with = "no_proxy")]
     pub system_proxy: bool,
-    /// Ép tên miền về một IP: "host:cổng:ip"
-    #[arg(long, value_name = "HOST:CỔNG:IP")]
+    /// Resolve a host name to an IP: "host:port:ip"
+    #[arg(long, value_name = "HOST:PORT:IP")]
     pub resolve: Vec<String>,
-    /// Chứng chỉ client, PEM hoặc PFX
+    /// Client certificate, PEM or PFX
     #[arg(long, value_name = "FILE")]
     pub ssl_client_cert: Option<PathBuf>,
-    /// Khóa của chứng chỉ client
+    /// Key of the client certificate
     #[arg(long, value_name = "FILE", requires = "ssl_client_cert")]
     pub ssl_client_key: Option<PathBuf>,
-    /// Mật khẩu của chứng chỉ client
-    #[arg(long, value_name = "MẬT KHẨU", requires = "ssl_client_cert")]
+    /// Passphrase of the client certificate
+    #[arg(long, value_name = "PASSPHRASE", requires = "ssl_client_cert")]
     pub ssl_client_passphrase: Option<String>,
-    /// File JSON liệt kê chứng chỉ client theo URL, cùng dạng với Newman
+    /// JSON file listing client certificates by URL, in Newman's format
     #[arg(long, value_name = "FILE")]
     pub ssl_client_cert_list: Option<PathBuf>,
-    /// File PEM chứa CA cần tin thêm
+    /// PEM file with extra CA certificates to trust
     #[arg(long, value_name = "FILE")]
     pub ssl_extra_ca_certs: Vec<PathBuf>,
-    /// Ghi khóa phiên TLS ra file để Wireshark giải mã
+    /// Write TLS session keys to a file so Wireshark can decrypt
     #[arg(long, value_name = "FILE")]
     pub tls_key_log: Option<PathBuf>,
-    /// Lấy khóa AWS từ profile này trong ~/.aws
-    #[arg(long, value_name = "TÊN", num_args = 0..=1, default_missing_value = "default")]
+    /// Take AWS keys from this profile in ~/.aws
+    #[arg(long, value_name = "NAME", num_args = 0..=1, default_missing_value = "default")]
     pub aws_profile: Option<String>,
-    /// Thư mục chứa các file mà request gửi đi. Mặc định là thư mục hiện tại
-    #[arg(long, value_name = "THƯ MỤC")]
+    /// Folder holding the files requests send. Defaults to the current folder
+    #[arg(long, value_name = "FOLDER")]
     pub working_dir: Option<PathBuf>,
-    /// Cho request đọc file nằm ngoài thư mục đó
+    /// Let requests read files outside that folder
     #[arg(long, conflicts_with = "no_insecure_file_read")]
     pub allow_outside_files: bool,
     #[arg(long, hide = true)]
     pub no_insecure_file_read: bool,
-    /// Gửi kèm một mã ngẫu nhiên trong header này, ví dụ X-Request-Id
-    #[arg(long, value_name = "TÊN HEADER")]
+    /// Send a random ID in this header, for example X-Request-Id
+    #[arg(long, value_name = "HEADER NAME")]
     pub request_id_header: Option<String>,
 }
 
 #[derive(Args, Debug)]
-#[command(next_help_heading = "Hiển thị")]
+#[command(next_help_heading = "Display")]
 pub struct DisplayArgs {
-    /// Tô màu: on, off hoặc auto
+    /// Color: on, off or auto
     #[arg(
         long,
-        value_name = "KIỂU",
+        value_name = "MODE",
         default_value = "auto",
         hide_default_value = true,
         hide_possible_values = true
     )]
     pub color: Color,
-    /// Không dùng ký hiệu đặc biệt
+    /// Do not use special symbols
     #[arg(long)]
     pub disable_unicode: bool,
-    /// Hiện cả giá trị bí mật thay vì ****
+    /// Show secret values instead of ****
     #[arg(long)]
     pub show_secrets: bool,
 }
 
 impl RunArgs {
-    /// Mọi file được đọc, để không báo cáo nào đè lên chúng.
+    /// Every file that gets read, so no report overwrites one.
     pub fn inputs(&self) -> Vec<&Path> {
         let own = self.collections.iter().chain(&self.iteration_data);
         let own = own.map(PathBuf::as_path);
@@ -981,7 +981,7 @@ mod tests {
             "c.json", "-n", "2", "-k", "-n", "3", "-k", "--folder", "A", "--folder", "B",
         ]);
         assert_eq!((args.iteration_count, args.folder.len()), (Some(3), 2));
-        // Body là dữ liệu, bỏ lặng lẽ thì mất.
+        // The body is data; dropping it silently would lose it.
         assert!(Cli::try_parse_from(["s1post", "send", "u", "-d", "a", "-d", "b"]).is_err());
     }
 

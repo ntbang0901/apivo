@@ -1,4 +1,4 @@
-//! `s1post mock log`: đọc nhật ký mà app và dòng lệnh đã ghi.
+//! `s1post mock log`: reads the log written by the app and the command line.
 
 use std::{
     cmp::Reverse,
@@ -22,13 +22,13 @@ use super::{
 };
 use crate::{args::MockLogArgs, interrupt::Interrupts, machine, serving::known_space};
 
-/// Lọc theo đường dẫn làm sau khi đọc, nên đọc hết những gì mỗi lần chạy còn giữ.
+/// Path filtering happens after reading, so read everything each run still keeps.
 const EVERYTHING: u32 = s1post_local::KEPT_CALLS as u32;
 const AGAIN: Duration = Duration::from_millis(500);
-/// Dòng được ghi theo nhiều luồng, nên khi theo dõi còn đọc lại chừng này mili giây trước dòng mới nhất.
+/// Lines are written by several threads, so following re-reads this many milliseconds before the newest line.
 const LATE: i64 = 2_000;
 
-/// `30s`, `5m`, `2h`, `7d` là tính lùi từ bây giờ; không thì là giờ ISO. Trả mili giây từ 1970.
+/// `30s`, `5m`, `2h`, `7d` count back from now; otherwise an ISO time. Returns milliseconds since 1970.
 fn moment(text: &str, offset: UtcOffset) -> Result<i64> {
     let millis = |at: OffsetDateTime| i64::try_from(at.unix_timestamp_nanos() / 1_000_000);
     let unit = match text.chars().last() {
@@ -55,7 +55,7 @@ fn moment(text: &str, offset: UtcOffset) -> Result<i64> {
         .or_else(|_| PrimitiveDateTime::parse(&typed, minutes))
         .or_else(|_| Date::parse(&typed, day).map(Date::midnight));
     let Ok(local) = local else {
-        bail!("không hiểu thời điểm \"{text}\", viết 30s, 5m, 2h, 7d hoặc giờ ISO");
+        bail!("cannot read the time \"{text}\", use 30s, 5m, 2h, 7d or an ISO time");
     };
     Ok(millis(local.assume_offset(offset))?)
 }
@@ -68,11 +68,11 @@ fn statuses(text: &str) -> Result<(u16, u16)> {
     }
     match text.parse::<u16>() {
         Ok(status) => Ok((status, status)),
-        Err(_) => bail!("--status nhận một mã như 404, hoặc một nhóm như 5xx"),
+        Err(_) => bail!("--status takes a code such as 404, or a class such as 5xx"),
     }
 }
 
-/// `*` là chuỗi bất kỳ, `?` là một ký tự. Không phân biệt hoa thường, so cả đường dẫn.
+/// `*` is any string, `?` one character. Case-insensitive, matched against the whole path.
 fn matches(pattern: &str, path: &str) -> bool {
     let pattern: Vec<char> = pattern.to_lowercase().chars().collect();
     let path: Vec<char> = path.to_lowercase().chars().collect();
@@ -107,8 +107,8 @@ struct Line {
     row: Value,
 }
 
-/// `at` của một lời gọi được lấy lúc nó xong, muộn hơn những dòng code của nó ghi giữa chừng. Trong
-/// một lần chạy thứ tự đúng là `seq`, giờ chỉ dùng để trộn các lần chạy với nhau.
+/// A call's `at` is taken when it finishes, later than lines its code logs midway. Within one run `seq`
+/// gives the right order; the time only interleaves different runs.
 fn newest_first(lines: &mut [Line]) {
     lines.sort_by_key(|one| Reverse((one.run, one.seq)));
     let mut run = None;
@@ -136,7 +136,7 @@ struct Wanted {
 }
 
 impl Wanted {
-    /// Mới nhất đứng trước.
+    /// Newest first.
     fn read(&self, db: &Db) -> Result<Vec<Line>> {
         let mut lines = vec![];
         for run in db.mock_runs(&self.space, self.mock.as_deref())? {
@@ -201,7 +201,7 @@ fn print(line: &Line, is_json: bool, offset: UtcOffset) {
         words.join(" ")
     } else {
         let status = match line.row["status"].as_u64() {
-            Some(0) | None => "không trả lời".to_owned(),
+            Some(0) | None => "no response".to_owned(),
             Some(status) => status.to_string(),
         };
         let used = line.row["example"]["name"].as_str();
@@ -247,7 +247,7 @@ async fn work(args: &MockLogArgs, offset: UtcOffset) -> Result<()> {
         None
     };
     let Some((db, known)) = known else {
-        eprintln!("Chưa có nhật ký: app chưa mở workspace này trên máy.");
+        eprintln!("No log yet: the app has not opened this workspace on this machine.");
         return Ok(());
     };
     let mut wanted = Wanted {
@@ -264,11 +264,11 @@ async fn work(args: &MockLogArgs, offset: UtcOffset) -> Result<()> {
         }
         return Ok(());
     }
-    // Theo dõi thì dòng mới nối xuống dưới, nên phần đầu cũng in theo thứ tự thời gian.
+    // Following appends new lines below, so the first part also prints in time order.
     lines.reverse();
     let mut interrupts = Interrupts::listen()?;
     let mut seen = HashSet::new();
-    // Không đọc lùi quá dòng đầu đã in, kẻo những dòng ngoài `--limit` hiện ra như mới.
+    // Do not look back past the first printed line, or lines beyond `--limit` show up as new.
     let asked = wanted.filter.since;
     let first = lines.iter().map(|one| one.at).min();
     let mut newest = None;
@@ -311,7 +311,7 @@ mod tests {
             mock: String::new(),
             row: Value::Null,
         };
-        // Lời gọi 5 xong sau dòng 6 mà code của nó ghi giữa chừng, nên mang giờ muộn hơn.
+        // Call 5 finishes after line 6, which its code logs midway, so it carries a later time.
         let mut lines = vec![line(1, 5, 789), line(2, 1, 790), line(1, 6, 788)];
         newest_first(&mut lines);
         let order: Vec<_> = lines.iter().map(|one| (one.run, one.seq)).collect();
@@ -340,7 +340,7 @@ mod tests {
         assert_eq!(moment("1970-01-01 07:00", offset).unwrap(), 0);
         assert_eq!(moment("1970-01-01T00:00:01Z", offset).unwrap(), 1_000);
         assert!(moment("2h", offset).unwrap() < moment("30s", offset).unwrap());
-        assert!(moment("hôm qua", offset).is_err());
+        assert!(moment("yesterday", offset).is_err());
         assert_eq!(statuses("5xx").unwrap(), (500, 599));
         assert_eq!(statuses("404").unwrap(), (404, 404));
         assert!(statuses("9xx").is_err());

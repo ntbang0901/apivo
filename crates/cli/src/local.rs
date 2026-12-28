@@ -1,4 +1,4 @@
-//! Giá trị riêng và bí mật mà máy này giữ cho một workspace, để `run` và `send` dùng như app.
+//! The local values and secrets this machine holds for a workspace, so `run` and `send` use them as the app does.
 
 use anyhow::Result;
 use s1post_core::Scope;
@@ -10,7 +10,7 @@ use s1post_store::Workspace;
 
 use crate::vault;
 
-/// `None` khi máy này chưa giữ gì, như máy CI.
+/// `None` when this machine holds nothing yet, as on a CI machine.
 pub fn stacked(files: &Workspace, layers: &[Layer]) -> Result<Option<Scope>> {
     let Some(db) = vault::open()? else {
         return Ok(None);

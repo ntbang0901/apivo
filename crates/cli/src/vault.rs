@@ -1,4 +1,4 @@
-//! Két bí mật của máy, dùng chung với app.
+//! This machine's vault, shared with the app.
 
 use std::{collections::HashMap, env, fs, sync::Arc};
 
@@ -23,7 +23,7 @@ use crate::{
 pub const PASSWORD: &str = "S1POST_VAULT_PASSWORD";
 const TRIES: usize = 3;
 
-/// `None` khi máy này chưa có két nào.
+/// `None` when this machine has no vault yet.
 pub fn open() -> Result<Option<Db>> {
     let dir = data_dir()?;
     if !dir.join(DATABASE).exists() {
@@ -34,16 +34,16 @@ pub fn open() -> Result<Option<Db>> {
 
 pub fn open_or_create() -> Result<Db> {
     let dir = data_dir()?;
-    fs::create_dir_all(&dir).with_context(|| format!("không tạo được {}", dir.display()))?;
+    fs::create_dir_all(&dir).with_context(|| format!("cannot create {}", dir.display()))?;
     open_in(&dir)
 }
 
 fn open_in(dir: &std::path::Path) -> Result<Db> {
     Db::open_beside(&dir.join(DATABASE), Arc::new(FileKey(dir.join("key"))))
-        .with_context(|| format!("không mở được két trong {}", dir.display()))
+        .with_context(|| format!("cannot open the vault in {}", dir.display()))
 }
 
-/// Khóa két. Có đặt mật khẩu thì lấy từ biến môi trường, không thì hỏi ở terminal.
+/// Unlocks the vault. A password comes from the environment variable if set, otherwise from the terminal.
 pub async fn unlock(db: &Arc<Db>) -> Result<Key> {
     if let Some(key) = db.vault_key()? {
         return Ok(key);
@@ -51,9 +51,9 @@ pub async fn unlock(db: &Arc<Db>) -> Result<Key> {
     if let Some(password) = env::var(PASSWORD).ok().filter(|text| !text.is_empty()) {
         return check(db, password)
             .await?
-            .ok_or_else(|| anyhow!("mật khẩu trong {PASSWORD} không mở được két"));
+            .ok_or_else(|| anyhow!("the password in {PASSWORD} does not unlock the vault"));
     }
-    let mut prompt = "Mật khẩu của két: ";
+    let mut prompt = "Vault password: ";
     for _ in 0..TRIES {
         match hidden(prompt).await {
             Answer::Typed(password) => {
@@ -61,28 +61,30 @@ pub async fn unlock(db: &Arc<Db>) -> Result<Key> {
                     return Ok(key);
                 }
             }
-            Answer::Cancelled => bail!("két vẫn khóa vì chưa có mật khẩu"),
+            Answer::Cancelled => bail!("the vault stays locked because no password was given"),
             Answer::Nobody => {
-                bail!("két đang khóa. Đặt mật khẩu của két vào biến môi trường {PASSWORD}")
+                bail!(
+                    "the vault is locked. Set the vault password in the environment variable {PASSWORD}"
+                )
             }
         }
-        prompt = "Mật khẩu chưa đúng. Gõ lại: ";
+        prompt = "Wrong password. Try again: ";
     }
-    bail!("két vẫn khóa vì mật khẩu sai {TRIES} lần")
+    bail!("the vault stays locked after {TRIES} wrong passwords")
 }
 
-/// `None` khi mật khẩu sai. Tính khóa từ mật khẩu mất gần một giây nên phải ra luồng khác.
+/// `None` when the password is wrong. Deriving the key takes nearly a second, so it runs on another thread.
 async fn check(db: &Arc<Db>, password: String) -> Result<Option<Key>> {
     let db = db.clone();
     let opened = tokio::task::spawn_blocking(move || db.unlock_vault(&password));
     Ok(opened.await??)
 }
 
-/// Két cho `run` và `send`. Chỉ mở, và chỉ hỏi mật khẩu, khi có request thật sự cần.
+/// The vault for `run` and `send`. Opened, and the password asked, only when a request needs it.
 #[derive(Default)]
 pub struct MachineVault {
     allows_scripts: bool,
-    /// Proxy và chứng chỉ của lần chạy, dùng cả khi gọi kho ngoài.
+    /// The run's proxy and certificates, used for external stores too.
     network: ClientConfig,
     opened: Mutex<Opened>,
     keeper: OnceCell<Keeper>,
@@ -92,9 +94,9 @@ pub struct MachineVault {
 struct Opened {
     db: Option<Arc<Db>>,
     key: Option<Key>,
-    /// Vì sao không mở được. Có rồi thì không hỏi lại ở từng request.
+    /// Why it could not be opened. Not asked again on each request.
     refused: Option<String>,
-    /// Theo kết nối và chỗ: kho ngoài đã hỏng thì request sau không chờ lại.
+    /// By connection and location: once an external store has failed, later requests do not wait again.
     failed: HashMap<(String, String), String>,
 }
 
@@ -111,7 +113,7 @@ impl MachineVault {
         }
     }
 
-    /// Các request chạy song song cùng cần một mục thì xếp hàng ở đây, nên một lỗi chỉ phải chờ một lần.
+    /// Parallel requests needing one item queue here, so one error is only waited for once.
     async fn linked(
         &self,
         db: &Arc<Db>,
@@ -140,7 +142,7 @@ impl MachineVault {
     }
 
     async fn key(&self, db: &Arc<Db>, name: &str) -> Result<Key, String> {
-        // Giữ suốt lúc hỏi, để nhiều nơi cùng cần thì chỉ hỏi một lần.
+        // Held while asking, so several callers ask only once.
         let mut opened = self.opened.lock().await;
         if let Some(key) = &opened.key {
             return Ok(key.clone());
@@ -155,10 +157,10 @@ impl MachineVault {
             }
         }
         let why = opened.refused.as_deref().unwrap_or_default();
-        Err(format!("chưa lấy được \"{name}\": {why}"))
+        Err(format!("could not get \"{name}\": {why}"))
     }
 
-    /// `None` khi máy này chưa có két, trừ khi `creates`.
+    /// `None` when this machine has no vault, unless `creates`.
     async fn db(&self, creates: bool) -> Result<Option<Arc<Db>>, String> {
         let mut opened = self.opened.lock().await;
         if opened.db.is_none() {
@@ -206,7 +208,7 @@ impl Vault for MachineVault {
     ) -> Result<Option<VaultSecret>, String> {
         if !self.allows_scripts {
             return Err(
-                "script không được dùng két khi chạy bằng dòng lệnh. Thêm --allow-vault-scripts nếu bạn tin mọi script trong đó".into(),
+                "scripts may not use the vault from the command line. Add --allow-vault-scripts if you trust every script in it".into(),
             );
         }
         match call {

@@ -1,5 +1,4 @@
-//! Lệnh `s1post`. Là thư viện để app kèm luôn được lệnh này mà không phải mang theo một chương trình
-//! thứ hai.
+//! The `s1post` command. A library so the app can ship the command without carrying a second program.
 
 mod answers;
 mod args;
@@ -58,15 +57,15 @@ use tokio::runtime::Runtime;
 
 use crate::args::{Cli, Command, MockCommand};
 
-/// Lệnh sai, hoặc có file không đọc hay ghi được.
+/// Invalid command, or a file could not be read or written.
 const UNUSABLE: u8 = 2;
 
-/// Chạy lệnh mà người dùng vừa gõ. Phải gọi trước khi chương trình có luồng thứ hai.
+/// Runs the command the user typed. Must be called before the program has a second thread.
 pub fn main() -> ExitCode {
-    // Phải hỏi trước khi có luồng thứ hai, nếu không thì đọc múi giờ không an toàn.
+    // Must be asked before there is a second thread, otherwise reading the time zone is not safe.
     let offset = UtcOffset::current_local_offset().unwrap_or(UtcOffset::UTC);
     let (typed, notes) = newman::accept(open::shorthand(env::args_os().collect()));
-    // Cả lệnh gõ sai cũng phải trả lời đúng dạng mà chương trình gọi đang đợi.
+    // Even a mistyped command must reply in the format the calling program expects.
     let json = typed
         .iter()
         .take_while(|arg| *arg != "--")
@@ -103,28 +102,28 @@ fn usage_error(error: &clap::Error, json: bool) -> ExitCode {
             | ErrorKind::DisplayHelpOnMissingArgumentOrSubcommand
     );
     if is_help {
-        // Người dùng có thể đã đóng ống, ví dụ khi nối với head.
+        // The user may have closed the pipe, for example when piping into head.
         let _ = error.print();
         return ExitCode::from(error.exit_code() as u8);
     }
     let reason = usage::explain(error);
-    let message = format!("{reason}\nThêm --help để xem cách dùng.");
+    let message = format!("{reason}\nAdd --help to see usage.");
     report(&fail::Fail::usage(&message).into(), &message, json);
     UNUSABLE.into()
 }
 
-/// Điều người dùng nên biết nhưng không phải kết quả.
+/// Something the user should know that is not the result.
 fn note(text: &str) {
     let _ = writeln!(io::stderr(), "{}", text::clean(text));
 }
 
-/// `eprintln!` làm chương trình chết với mã 101 khi terminal đã đóng hay ổ đĩa chứa log đã đầy.
+/// `eprintln!` exits with code 101 when the terminal is closed or the disk holding the log is full.
 fn complain(text: &str) {
-    let _ = writeln!(io::stderr(), "Lỗi: {}", text::clean(text));
+    let _ = writeln!(io::stderr(), "Error: {}", text::clean(text));
 }
 
 fn execute(cli: Cli, offset: UtcOffset) -> Result<u8> {
-    let runtime = Runtime::new().context("không khởi động được")?;
+    let runtime = Runtime::new().context("cannot start")?;
     let result = runtime.block_on(async {
         match cli.command {
             Command::Manage(command) => manage::run(command, offset).await,
@@ -151,7 +150,7 @@ fn execute(cli: Cli, offset: UtcOffset) -> Result<u8> {
             Command::Monitor(args) => monitor::run(*args, offset).await,
         }
     });
-    // Script đang chạy dở không được giữ chương trình lại.
+    // A script still running must not keep the program alive.
     runtime.shutdown_background();
     result
 }

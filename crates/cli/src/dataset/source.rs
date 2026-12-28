@@ -1,8 +1,9 @@
-//! `s1post dataset source`: các file làm bảng của một dataset.
+//! `s1post dataset source`: the files that make up a dataset's tables.
 
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
+use s1post_core::plural;
 use s1post_dataset::{Trouble, keep_copy, rename_source, sql};
 use s1post_store::{CsvOptions, JsonOptions, ReadOptions, SourceDoc, new_id};
 use serde_json::{Value, json};
@@ -40,7 +41,7 @@ fn add(args: AddSourceArgs, shelf: &Shelf, out: &Out) -> Result<()> {
         read: read_options(&args.read, false, ReadOptions::default())?,
         ..SourceDoc::default()
     };
-    // Tên trùng và file không đọc được đều phải bị từ chối trước khi chép, để không sót bản sao.
+    // Duplicate names and unreadable files must be refused before copying, so no stray copy is left.
     let mut named = found.doc.clone();
     named.sources.push(source.clone());
     if let Some(problem) = named.name_clash() {
@@ -59,10 +60,10 @@ fn add(args: AddSourceArgs, shelf: &Shelf, out: &Out) -> Result<()> {
     });
     out.done(data, || {
         format!(
-            "Đã thêm nguồn {} ({} dòng, {} cột): {}\n",
+            "Added source {} ({}, {}): {}\n",
             source.name,
-            loaded.rows,
-            loaded.columns.len(),
+            plural(loaded.rows, "row"),
+            plural(loaded.columns.len(), "column"),
             source.path
         )
     })
@@ -83,13 +84,9 @@ fn list(found: &Found, out: &Out) -> Result<()> {
         .collect();
     out.done(json!({"sources": sources}), || {
         if sources.is_empty() {
-            return "Dataset chưa có nguồn nào.\n".to_owned();
+            return "The dataset has no sources yet.\n".to_owned();
         }
-        let mut rows = vec![vec![
-            "TÊN BẢNG".to_owned(),
-            "FILE".to_owned(),
-            "ID".to_owned(),
-        ]];
+        let mut rows = vec![vec!["TABLE".to_owned(), "FILE".to_owned(), "ID".to_owned()]];
         rows.extend(
             sources
                 .iter()
@@ -111,7 +108,7 @@ fn update(args: UpdateSourceArgs, shelf: &Shelf, out: &Out) -> Result<()> {
         .sources
         .iter_mut()
         .find(|source| source.id == id)
-        .context("dataset không còn nguồn này")?;
+        .context("the dataset no longer has this source")?;
     let changed = args.file.is_some() || args.header || has_options(&args.read);
     source.read = read_options(&args.read, args.header, source.read.clone())?;
     if let Some(file) = &args.file {
@@ -122,12 +119,14 @@ fn update(args: UpdateSourceArgs, shelf: &Shelf, out: &Out) -> Result<()> {
     } else if changed {
         load(shelf, &root, source)?;
     } else if args.name.is_none() {
-        return Err(Trouble::other("chưa nói đổi gì: --name, --file hay một cách đọc").into());
+        return Err(
+            Trouble::other("nothing to change: give --name, --file or a read option").into(),
+        );
     }
     let (name, path) = (source.name.clone(), source.path.clone());
     save(&found)?;
     out.done(json!({"id": id, "name": name, "path": path}), || {
-        format!("Đã sửa nguồn {name}: {path}\n")
+        format!("Updated source {name}: {path}\n")
     })
 }
 
@@ -151,12 +150,12 @@ fn remove(args: &SourceArgs, out: &Out) -> Result<()> {
     });
     out.done(data, || {
         let mut said = format!(
-            "Đã bớt nguồn {}. File {} được giữ nguyên.\n",
+            "Removed source {}. File {} is kept.\n",
             source.name, source.path
         );
         if !using.is_empty() {
             said += &format!(
-                "View còn đọc nguồn này nên sẽ không chạy được: {}\n",
+                "Views that still read this source will fail: {}\n",
                 using.join(", ")
             );
         }
@@ -166,19 +165,19 @@ fn remove(args: &SourceArgs, out: &Out) -> Result<()> {
 
 fn source_of<'a>(found: &'a Found, wanted: &str) -> Result<&'a SourceDoc, Trouble> {
     let source = found.doc.source(wanted);
-    source.ok_or_else(|| Trouble::missing(format!("không có nguồn nào tên {wanted}")))
+    source.ok_or_else(|| Trouble::missing(format!("no source is named {wanted}")))
 }
 
 fn existing(file: &Path) -> Result<PathBuf, Trouble> {
     file.canonicalize()
-        .map_err(|_| Trouble::missing(format!("không thấy file {}", file.display())))
+        .map_err(|_| Trouble::missing(format!("file {} not found", file.display())))
 }
 
-/// Đường dẫn để ghi vào dataset. `from` là đường dẫn thật của file người dùng đưa.
+/// The path to write into the dataset. `from` is the real path of the user's file.
 fn kept(root: &Path, from: &Path, ref_only: bool) -> Result<String> {
     let real = root
         .canonicalize()
-        .with_context(|| format!("không mở được {}", root.display()))?;
+        .with_context(|| format!("cannot open {}", root.display()))?;
     if let Ok(inside) = from.strip_prefix(&real) {
         let parts: Vec<_> = inside
             .iter()
@@ -190,10 +189,10 @@ fn kept(root: &Path, from: &Path, ref_only: bool) -> Result<String> {
         return Ok(from.display().to_string());
     }
     let name = from.file_name().unwrap_or_default().to_string_lossy();
-    keep_copy(root, from, &name).with_context(|| format!("không chép được {}", from.display()))
+    keep_copy(root, from, &name).with_context(|| format!("cannot copy {}", from.display()))
 }
 
-/// Tên bảng theo tên file, viết được trong SQL mà không cần nháy, và chưa ai dùng.
+/// A table name from the file name, usable in SQL without quotes and not yet taken.
 fn free_name(found: &Found, file: &Path) -> String {
     let stem = file.file_stem().unwrap_or_default().to_string_lossy();
     let parts: Vec<&str> = stem
@@ -226,13 +225,13 @@ fn has_options(args: &ReadArgs) -> bool {
         || args.sheet.is_some()
 }
 
-/// Cách đọc đang có, thêm những gì người dùng vừa gõ.
+/// The current read options, plus what the user just typed.
 fn read_options(args: &ReadArgs, header: bool, mut read: ReadOptions) -> Result<ReadOptions> {
     if let Some(delimiter) = &args.delimiter {
         let delimiter = match delimiter.as_str() {
             "tab" | "\\t" => "\t",
             other if other.chars().count() == 1 => other,
-            _ => return Err(Trouble::other("--delimiter là một ký tự, hoặc tab").into()),
+            _ => return Err(Trouble::other("--delimiter is a single character, or tab").into()),
         };
         csv(&mut read).delimiter = Some(delimiter.to_owned());
     }

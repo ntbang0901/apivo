@@ -1,4 +1,4 @@
-//! Một request đã chạy ở dạng JSON, dùng cho file ndjson, báo cáo HTML và `send --json`.
+//! One finished request as JSON, used by the ndjson file, the HTML report and `send --json`.
 
 use std::mem;
 
@@ -16,7 +16,7 @@ use crate::{
     masks::Masks,
 };
 
-/// Tổng kết của cả lần chạy.
+/// Totals of the whole run.
 pub fn run(run: &RunRecord, masks: &Masks) -> Value {
     let stats = &run.results.stats;
     json!({
@@ -43,7 +43,7 @@ pub fn run(run: &RunRecord, masks: &Masks) -> Value {
     })
 }
 
-/// `longest` là số byte body nhiều nhất được giữ lại, `None` là giữ hết.
+/// `longest` is the most body bytes to keep, `None` keeps everything.
 pub fn item(record: &ItemRecord, masks: &Masks, longest: Option<usize>) -> Value {
     let report = &record.report;
     let tests = report.tests.iter().map(|test| {
@@ -98,7 +98,7 @@ pub fn item(record: &ItemRecord, masks: &Masks, longest: Option<usize>) -> Value
         "console": console.collect::<Vec<_>>(),
     });
     view = masks.value(view);
-    // Các phần dưới đây tự che lấy, vì header và ô của form phải che theo tên của chúng.
+    // The parts below mask themselves, since headers and form fields are masked by their names.
     if let ItemOutcome::Preview { request, .. } = &report.outcome {
         view["preview"] = json!({
             "method": masks.text(&request.method),
@@ -175,19 +175,21 @@ pub fn headers(headers: &Headers, masks: &Masks) -> Value {
         .collect()
 }
 
-/// Chữ thì là `{text}`, dữ liệu nhị phân thì là `{base64}`. Bị cắt thì có thêm `cut` là số byte đã bỏ.
-/// Dữ liệu nhị phân có bí mật thì là `{omitted}`, kèm lý do.
+/// Text becomes `{text}`, binary data `{base64}`. A cut body also has `cut`, the bytes dropped.
+/// Binary data holding a secret becomes `{omitted}`, with the reason.
 fn content(body: &[u8], kind: Option<&str>, masks: &Masks, longest: Option<usize>) -> Value {
     let (mut view, cut) = match decode(body, kind) {
         Some(text) => {
-            // Che trước khi cắt, nếu không thì nửa đầu của một bí mật nằm ngay chỗ cắt sẽ lộ ra.
+            // Mask before cutting, or the first half of a secret at the cut would leak.
             let text = masks.body(&text);
             let end = longest.map_or(text.len(), |longest| text.floor_char_boundary(longest));
             (json!({"text": text[..end]}), text.len() - end)
         }
-        None if !masks.allows(body) => return json!({"omitted": "có bí mật nên không ghi ra"}),
+        None if !masks.allows(body) => {
+            return json!({"omitted": "left out because it contains a secret"});
+        }
         None => {
-            // Bội số của 3 để đoạn base64 bị cắt vẫn giải mã được.
+            // A multiple of 3 keeps the cut base64 decodable.
             let end = match longest {
                 Some(longest) if longest < body.len() => longest / 3 * 3,
                 _ => body.len(),
@@ -207,7 +209,7 @@ fn content(body: &[u8], kind: Option<&str>, masks: &Masks, longest: Option<usize
 fn sent_body(body: &Body, masks: &Masks, longest: Option<usize>) -> Value {
     let mut shown = vec![];
     let mut bytes = vec![];
-    // Tên ô và giá trị của form nằm ở hai phần liền nhau, phải nối lại mới biết ô nào là bí mật.
+    // A form field's name and value are in two adjacent parts; join them to know which field is secret.
     let flush = |bytes: &mut Vec<u8>, shown: &mut Vec<Value>| {
         if !bytes.is_empty() {
             shown.push(content(&mem::take(bytes), None, masks, longest));
@@ -295,27 +297,27 @@ mod tests {
     fn tells_everything_about_a_request() {
         let views = views(None);
         let show = &views[1];
-        assert_eq!(show["parents"], json!(["Cửa hàng", "Đơn hàng"]));
+        assert_eq!(show["parents"], json!(["Shop", "Orders"]));
         assert_eq!(show["startedAt"], "2025-01-02T03:04:06.000Z");
         assert_eq!(show["result"], "failed");
         assert_eq!(
             show["tests"][0],
             json!({
-                "name": "trả về <200>",
+                "name": "returns <200>",
                 "status": "failed",
-                "owner": "Xem đơn",
+                "owner": "Get order",
                 "phase": "test",
                 "error": {
                     "name": "AssertionError",
                     "message": "expected 404 to equal 200",
-                    "stack": "AssertionError: expected 404 to equal 200\n    at Đơn hàng/test:3:5"
+                    "stack": "AssertionError: expected 404 to equal 200\n    at Orders/test:3:5"
                 }
             })
         );
-        assert_eq!(show["scriptErrors"][0]["owner"], "Đơn hàng");
+        assert_eq!(show["scriptErrors"][0]["owner"], "Orders");
         let hop = &show["traffic"][0]["hops"][1];
         assert_eq!(hop["response"]["status"], 404);
-        assert_eq!(hop["response"]["body"], json!({"text": "<không thấy>"}));
+        assert_eq!(hop["response"]["body"], json!({"text": "<not found>"}));
         assert_eq!(
             hop["timings"],
             json!({"dns": 1.0, "tcp": 2.0, "send": 1.0, "wait": 7.0, "download": 1.0, "total": 12.0})
@@ -324,7 +326,7 @@ mod tests {
 
         assert_eq!(
             views[2]["error"],
-            "server đóng kết nối trước khi trả lời xong"
+            "the server closed the connection before the response was complete"
         );
         assert_eq!(views[2]["traffic"][0]["error"]["code"], "ECONNRESET");
         assert_eq!(views[2]["traffic"][0]["hops"][0]["response"], Value::Null);
@@ -344,7 +346,7 @@ mod tests {
             hop["request"]["body"],
             json!([{"text": "{\"key\":\"****\"}"}])
         );
-        assert_eq!(login["console"][0]["text"], "token là {\"t\":\"****\"} 1");
+        assert_eq!(login["console"][0]["text"], "token is {\"t\":\"****\"} 1");
     }
 
     #[test]
@@ -362,7 +364,7 @@ mod tests {
         assert_eq!(
             run(&sample::run_record(), &masks),
             json!({
-                "name": "Cửa hàng",
+                "name": "Shop",
                 "environment": "dev",
                 "startedAt": "2025-01-02T03:04:05.000Z",
                 "elapsed": 150.0,
@@ -411,7 +413,7 @@ mod tests {
 
     #[test]
     fn a_preview_carries_the_request() {
-        let info = sample::info("i", &[], "Thử");
+        let info = sample::info("i", &[], "Try");
         let record = ItemRecord {
             report: sample::report(&info, 0, Value::Null, sample::preview()).into(),
             console: vec![],

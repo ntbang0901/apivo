@@ -1,4 +1,4 @@
-//! Lệnh `s1post monitor`. Gọi thẳng phần ruột của app, nên két, token, che bí mật và lịch sử là một với
+//! The `s1post monitor` command. Calls the app core directly, so vault, tokens, secret masking and history are those
 //! app.
 
 mod args;
@@ -24,7 +24,7 @@ pub use args::MonitorArgs;
 use args::MonitorCommand as Command;
 use session::Session;
 
-/// Trả về mã thoát.
+/// Returns the exit code.
 pub async fn run(args: MonitorArgs, offset: UtcOffset) -> Result<u8> {
     let at = args.workspace;
     let time = show::Time(offset);

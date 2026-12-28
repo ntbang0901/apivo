@@ -1,4 +1,4 @@
-//! Cờ của những lệnh làm monitor chạy: ngay bây giờ, theo giờ, hay cả khi app đã đóng.
+//! Flags of the commands that make monitors run: now, on schedule, or with the app closed.
 
 use std::time::Duration;
 
@@ -12,51 +12,51 @@ use crate::args::HELP;
 pub struct RunNowArgs {
     #[command(flatten)]
     pub one: OneArgs,
-    /// Bắt đầu rồi thoát ngay, xem kết quả sau bằng "monitor runs"
+    /// Start and exit at once; see the result later with "monitor runs"
     #[arg(
         long = "async",
         conflicts_with = "suppress_exit_code",
-        help_heading = "Chạy"
+        help_heading = "Run"
     )]
     pub detached: bool,
-    /// Giới hạn cho lượt này, từ 1s tới 1h
-    #[arg(long, value_name = "THỜI GIAN", value_parser = limit, help_heading = "Chạy")]
+    /// Limit for this run, from 1s to 1h
+    #[arg(long, value_name = "DURATION", value_parser = limit, help_heading = "Run")]
     pub timeout: Option<Duration>,
-    /// Luôn thoát với mã 0 khi đã chạy
-    #[arg(short = 'x', long, help_heading = "Chạy")]
+    /// Always exit with code 0 once it has run
+    #[arg(short = 'x', long, help_heading = "Run")]
     pub suppress_exit_code: bool,
 }
 
 #[derive(Args, Debug)]
 pub struct WatchArgs {
-    /// Chạy cả những monitor có lịch mà chưa bật trên máy này
-    #[arg(long, help_heading = "Chạy")]
+    /// Also run monitors with a schedule that are not active on this machine
+    #[arg(long, help_heading = "Run")]
     pub all: bool,
 }
 
 #[derive(Subcommand, Debug)]
 pub enum BackgroundCommand {
-    /// Để hệ điều hành gọi s1post mỗi phút
-    #[command(help_template = HELP, override_usage = "s1post monitor background on [TÙY CHỌN]")]
+    /// Let the operating system call s1post every minute
+    #[command(help_template = HELP, override_usage = "s1post monitor background on [OPTIONS]")]
     On(ReportArgs),
-    /// Thôi chạy nền
-    #[command(help_template = HELP, override_usage = "s1post monitor background off [TÙY CHỌN]")]
+    /// Stop running in the background
+    #[command(help_template = HELP, override_usage = "s1post monitor background off [OPTIONS]")]
     Off(ReportArgs),
-    /// Đang bật hay tắt, và hệ điều hành có đang gọi không
-    #[command(help_template = HELP, override_usage = "s1post monitor background status [TÙY CHỌN]")]
+    /// Whether it is on, and whether the operating system is calling
+    #[command(help_template = HELP, override_usage = "s1post monitor background status [OPTIONS]")]
     Status(ReportArgs),
 }
 
 #[derive(Args, Debug)]
 pub struct ReportArgs {
-    /// In ra JSON
-    #[arg(long, help_heading = "In kết quả")]
+    /// Print as JSON
+    #[arg(long, help_heading = "Output")]
     pub json: bool,
 }
 
 #[derive(Args, Debug)]
 pub struct TickArgs {
-    /// Giờ được coi là bây giờ, tính bằng mili giây, cho test
+    /// The time taken as now, in milliseconds, for tests
     #[arg(long, hide = true)]
     pub at: Option<i64>,
 }

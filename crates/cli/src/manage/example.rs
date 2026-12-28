@@ -1,4 +1,4 @@
-//! `s1post example`: ví dụ request và response đã lưu.
+//! `s1post example`: saved request and response examples.
 
 use anyhow::{Result, bail};
 use s1post_runner::reason_phrase;
@@ -34,14 +34,15 @@ pub async fn run(command: ExampleCommand, space: &mut Space, out: &Out) -> Resul
             let (mut doc, revision) = request(space, &id)?;
             let name = doc.examples[at].name.clone();
             let address = format!("{}/{name}", find::address(&space.files, &id));
-            out.confirm(&format!("Xóa ví dụ \"{address}\"?")).await?;
+            out.confirm(&format!("Delete example \"{address}\"?"))
+                .await?;
             let gone = doc.examples.remove(at);
             space
                 .files
                 .save(&id, Doc::Request(Box::new(doc)), Some(&revision))?;
             out.emit(
                 &json!({"deleted": {"id": gone.id, "name": gone.name}}),
-                || format!("Đã xóa ví dụ \"{address}\""),
+                || format!("Deleted example \"{address}\""),
             )?;
         }
     }
@@ -51,7 +52,7 @@ pub async fn run(command: ExampleCommand, space: &mut Space, out: &Out) -> Resul
 fn request(space: &Space, id: &str) -> Result<(RequestDoc, String)> {
     match items::open(space, id)? {
         (Doc::Request(doc), revision) => Ok((*doc, revision)),
-        _ => bail!("đây không phải request"),
+        _ => bail!("this is not a request"),
     }
 }
 
@@ -59,7 +60,7 @@ fn request_id(space: &Space, key: &str) -> Result<String> {
     items::id(space, key, &[Kind::Request], "request")
 }
 
-/// Ví dụ được chỉ bằng `<request>/<tên ví dụ>` hoặc ID của ví dụ. Trả về ID request và chỗ của ví dụ.
+/// An example is named by `<request>/<example name>` or its ID. Returns the request ID and the example's position.
 fn one(space: &Space, key: &str) -> Result<(String, usize)> {
     for entry in space.files.entries() {
         if let Doc::Request(doc) = entry.doc.as_ref()
@@ -68,7 +69,7 @@ fn one(space: &Space, key: &str) -> Result<(String, usize)> {
             return Ok((entry.id.clone(), at));
         }
     }
-    // Tên ví dụ hay tên request đều có thể chứa "/", nên thử từng chỗ cắt.
+    // Example and request names may both contain "/", so try every split.
     let cuts = key.match_indices('/').map(|(at, _)| at);
     let mut found = vec![];
     for cut in cuts {
@@ -88,7 +89,7 @@ fn one(space: &Space, key: &str) -> Result<(String, usize)> {
             Ok((id, at))
         }
         0 => Err(Fail::not_found(format!(
-            "không có ví dụ nào khớp với \"{key}\". Ghi theo dạng <request>/<tên ví dụ>"
+            "no example matches \"{key}\". Use the form <request>/<example name>"
         ))
         .into()),
         count => {
@@ -96,7 +97,7 @@ fn one(space: &Space, key: &str) -> Result<(String, usize)> {
                 .iter()
                 .map(|(id, _, example)| {
                     format!(
-                        "  {}  (ID ví dụ {example})",
+                        "  {}  (example ID {example})",
                         find::address(&space.files, id)
                     )
                 })
@@ -104,7 +105,7 @@ fn one(space: &Space, key: &str) -> Result<(String, usize)> {
             let mut fail = Fail::new(
                 Code::Ambiguous,
                 format!(
-                    "có {count} ví dụ khớp với \"{key}\", hãy ghi ID của ví dụ:\n{}",
+                    "{count} examples match \"{key}\", use the example ID:\n{}",
                     lines.join("\n")
                 ),
             );
@@ -128,7 +129,7 @@ fn list(space: &Space, out: &Out, key: &str) -> Result<()> {
         .map(|one| json!({"id": one.id, "name": one.name, "status": one.response.status}))
         .collect();
     if all.is_empty() && !out.json {
-        out.note("Request này chưa có ví dụ nào");
+        out.note("This request has no examples yet");
         return Ok(());
     }
     let rows: Vec<_> = doc
@@ -208,7 +209,7 @@ fn save(space: &mut Space, out: &Out, id: &str, doc: RequestDoc, revision: &str)
     Ok(())
 }
 
-/// Request như đang lưu, để ví dụ còn nói được response này trả cho cái gì.
+/// The request as saved, so the example still says what this response answered.
 fn snapshot(doc: &RequestDoc) -> ExampleRequest {
     ExampleRequest {
         method: doc.method.clone(),
@@ -220,7 +221,7 @@ fn snapshot(doc: &RequestDoc) -> ExampleRequest {
     }
 }
 
-/// Sửa phần request của ví dụ bằng đúng luật của `request update`, gồm cả việc chặn bí mật.
+/// Edits the request part of an example by the exact rules of `request update`, secret refusal included.
 fn request_part(
     start: ExampleRequest,
     change: &ExampleChange,
@@ -281,14 +282,14 @@ fn apply(
     Ok(())
 }
 
-/// Ví dụ được chỉ bằng tên, nên tên trống hay trùng thì không chỉ tới nó được nữa.
+/// Examples are addressed by name, so an empty or duplicate name can no longer be addressed.
 fn free_name(examples: &[ExampleDoc], name: &str) -> Result<String> {
     let name = find::normal(name);
     if name.is_empty() {
-        return Err(Fail::usage("tên không được để trống").into());
+        return Err(Fail::usage("the name cannot be empty").into());
     }
     if examples.iter().any(|one| find::normal(&one.name) == name) {
-        let message = format!("request này đã có ví dụ tên \"{name}\"");
+        let message = format!("this request already has an example named \"{name}\"");
         return Err(Fail::new(Code::Conflict, message).into());
     }
     Ok(name)
@@ -324,7 +325,7 @@ fn create(
     let address = format!("{}/{}", find::address(&space.files, &id), example.name);
     doc.examples.push(example);
     save(space, out, &id, doc, &revision)?;
-    out.emit(&made, || format!("Đã thêm ví dụ {address}"))
+    out.emit(&made, || format!("Added example {address}"))
 }
 
 fn update(
@@ -359,7 +360,7 @@ fn update(
         save(space, out, &id, doc, &revision)?;
     }
     out.emit(&all, || match changed {
-        true => format!("Đã sửa ví dụ {address}"),
-        false => format!("{address} đã đúng như vậy, không có gì để ghi"),
+        true => format!("Updated example {address}"),
+        false => format!("{address} is already like that, nothing to write"),
     })
 }

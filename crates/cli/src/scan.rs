@@ -1,8 +1,9 @@
-//! `s1post scan`: tìm khóa viết thẳng trong workspace, collection của Postman hay một file bất kỳ, để
-//! chặn trước khi vào Git. Chỉ in bản đã che.
+//! `s1post scan`: finds hardcoded keys in a workspace, a Postman collection or any file, to stop them before
+//! they get into Git. Only prints masked values.
 
 mod files;
 
+use s1post_core::plural;
 use std::{
     collections::HashMap,
     io::{self, Write},
@@ -31,11 +32,11 @@ struct Report {
 struct Hit {
     file: String,
     line: Option<usize>,
-    /// ID của phần tử khi file là một phần của workspace.
+    /// The item's ID when the file is part of a workspace.
     item: Option<String>,
-    /// JSON pointer tới ô, trống khi file được đọc như chữ thường.
+    /// JSON pointer to the field, empty when the file is read as plain text.
     pointer: String,
-    /// Tên header, tham số hay biến của ô.
+    /// Name of the field's header, parameter or variable.
     field: String,
     rule: &'static str,
     kind: String,
@@ -43,7 +44,7 @@ struct Hit {
     masked: String,
 }
 
-/// Một chỗ trong file, còn giữ giá trị để đối chiếu với danh sách bỏ qua và tìm ra số dòng.
+/// A place in a file, keeping the value to compare with the ignore list and to find the line number.
 struct Spot {
     pointer: String,
     field: String,
@@ -67,9 +68,9 @@ fn look(target: &Path) -> Result<Report> {
     let shown = target.display();
     let full = target
         .canonicalize()
-        .with_context(|| format!("không mở được {shown}"))?;
+        .with_context(|| format!("cannot open {shown}"))?;
     let is_file = !full.is_dir();
-    // Đường dẫn in ra và chỗ để tìm `.s1post-scan` của file không thuộc workspace nào.
+    // The printed path, and where to look for `.s1post-scan` for files outside any workspace.
     let base = if is_file {
         full.parent().unwrap_or(&full)
     } else {
@@ -100,9 +101,9 @@ fn look(target: &Path) -> Result<Report> {
                 report.skipped += 1;
                 continue;
             }
-            // Git còn nhớ file đã xóa khỏi thư mục.
+            // Git still remembers files deleted from the folder.
             Err(error) if error.kind() == io::ErrorKind::NotFound => continue,
-            Err(error) => return Err(error).context(format!("không đọc được {shown}")),
+            Err(error) => return Err(error).context(format!("cannot read {shown}")),
         };
         report.scanned += 1;
         let space = path
@@ -121,7 +122,7 @@ fn look(target: &Path) -> Result<Report> {
         let text = String::from_utf8_lossy(&bytes);
         let mut item = parsed.as_ref().and_then(|parsed| parsed.id.clone());
         let mut spots = spots(&scanner, &inside, &text, parsed)?;
-        // App gọi code của mock theo ô của mock chứa nó.
+        // The app treats mock code by the field of the mock holding it.
         if !spots.is_empty() && space.is_some() && inside.ends_with(".js") {
             let known = codes.entry(home.to_owned()).or_insert_with(|| {
                 let files = Workspace::open(home).ok();
@@ -137,7 +138,7 @@ fn look(target: &Path) -> Result<Report> {
         }
         let mut lines = files::Lines::new(&text);
         for spot in spots {
-            // Cách gọi chỗ này trùng với app, để giá trị ngắn đã bỏ qua ở đó cũng được bỏ qua ở đây.
+            // Name this place as the app does, so short values ignored there are ignored here too.
             let line = lines.of(&spot.value);
             let owner = item.as_deref().filter(|_| !spot.pointer.is_empty());
             let place = format!("{}{}", owner.unwrap_or(&inside), spot.pointer);
@@ -160,8 +161,8 @@ fn look(target: &Path) -> Result<Report> {
     Ok(report)
 }
 
-/// Mẫu người dùng viết trong app trên máy này, để hook không bỏ qua thứ app vẫn nhắc. Máy CI không
-/// có dữ liệu của app thì chỉ dùng mẫu có sẵn.
+/// Patterns the user wrote in the app on this machine, so a hook does not pass what the app flags. A CI
+/// machine has no app data and uses the built-in patterns only.
 fn own_patterns() -> Vec<CustomPattern> {
     let read = || -> Result<_> {
         let Some(db) = vault::open()? else {
@@ -171,12 +172,15 @@ fn own_patterns() -> Vec<CustomPattern> {
         Ok(saved.map_or_else(|| Ok(vec![]), serde_json::from_value)?)
     };
     read().unwrap_or_else(|error| {
-        let _ = writeln!(io::stderr(), "Chưa đọc được mẫu riêng của app: {error:#}");
+        let _ = writeln!(
+            io::stderr(),
+            "Could not read the app's custom patterns: {error:#}"
+        );
         vec![]
     })
 }
 
-/// Phần tử của workspace và file JSON được đọc theo từng ô, file khác đọc như chữ.
+/// Workspace items and JSON files are read field by field, other files as text.
 fn spots(scanner: &Scanner, path: &str, text: &str, parsed: Option<Parsed>) -> Result<Vec<Spot>> {
     if path == MANIFEST {
         let found = spots_in_text(scanner, path, text).into_iter();
@@ -201,7 +205,7 @@ fn spots(scanner: &Scanner, path: &str, text: &str, parsed: Option<Parsed>) -> R
         });
         spots.collect::<Vec<_>>()
     };
-    // Chú thích viết tay mất đi khi đọc file thành phần tử, nhưng vẫn vào Git.
+    // Handwritten comments are lost when a file is read as an item, but still go into Git.
     let mut aside = vec![];
     if parsed.is_some() {
         aside.extend(comments(text).flat_map(|(_, said)| read("", said, Context::Text)));
@@ -220,7 +224,7 @@ fn spots(scanner: &Scanner, path: &str, text: &str, parsed: Option<Parsed>) -> R
     };
     let mut found = vec![];
     walk(&value, &mut |piece| {
-        // Dấu `#` trong mô tả hay trong mã không mở chú thích, và những ô đó được xét ở đây.
+        // A `#` in a description or code does not start a comment, and those fields are checked here.
         aside.retain(|spot| !piece.text.contains(&spot.value));
         found.extend(read(piece.pointer, piece.text, piece.context));
     });
@@ -238,15 +242,15 @@ fn describe(report: &Report) -> String {
     let mut lines: Vec<String> = report.findings.iter().map(line_of).collect();
     let scanned = report.scanned;
     lines.push(match report.findings.len() {
-        0 => format!("Không thấy bí mật nào. Đã xét {scanned} file."),
+        0 => format!("No secrets found. Scanned {}.", plural(scanned, "file")),
         count => format!(
-            "Thấy {count} chỗ nghi là bí mật. Đã xét {scanned} file.\nCất chúng vào biến bí mật trong app, hoặc đánh dấu không phải bí mật để app ghi vào {IGNORE_FILE}."
+            "Found {count} possible secrets in {scanned} files scanned.\nMove them into secret variables in the app, or mark them as not secret so the app writes them to {IGNORE_FILE}."
         ),
     });
     if report.skipped > 0 {
         let skipped = report.skipped;
         lines.push(format!(
-            "Chưa xét {skipped} file không phải chữ hoặc lớn hơn 10 MB."
+            "Skipped {skipped} files that are not text or are larger than 10 MB."
         ));
     }
     lines.join("\n") + "\n"
@@ -256,16 +260,16 @@ fn line_of(hit: &Hit) -> String {
     let at = hit.line.map_or_else(String::new, |line| format!(":{line}"));
     let field = match hit.field.as_str() {
         "" => String::new(),
-        field => format!(" ở ô {field}"),
+        field => format!(" in field {field}"),
     };
     let sure = match hit.confidence {
-        Confidence::Certain => "chắc chắn",
-        Confidence::High => "cao",
-        Confidence::Medium => "vừa",
-        Confidence::Low => "thấp",
+        Confidence::Certain => "certain",
+        Confidence::High => "high",
+        Confidence::Medium => "medium",
+        Confidence::Low => "low",
     };
     format!(
-        "{}{at}: {}{field}, độ chắc {sure}: {}",
+        "{}{at}: {}{field}, confidence {sure}: {}",
         hit.file, hit.kind, hit.masked
     )
 }

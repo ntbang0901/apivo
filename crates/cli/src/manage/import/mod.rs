@@ -1,4 +1,4 @@
-//! `s1post import`: đọc như app, xem trước được, ghi thẳng vào workspace.
+//! `s1post import`: reads as the app does, can preview, writes straight into the workspace.
 
 mod choose;
 mod desk;
@@ -70,7 +70,7 @@ pub async fn run(args: &ImportArgs, space: &mut Space, out: &Out) -> Result<u8> 
     report::done(args, space, &plan, &done, &skipped, out)
 }
 
-/// Nhập một file vào workspace, không in gì. Giá trị bí mật bỏ lại nếu máy không có kho.
+/// Imports one file into the workspace, printing nothing. Secret values are left out without a store.
 pub async fn quietly(space: &mut Space, source: &str) -> Result<Vec<Value>> {
     let names = environment_variables(&space.files);
     let sources = [source.to_owned()];
@@ -82,7 +82,7 @@ pub async fn quietly(space: &mut Space, source: &str) -> Result<Vec<Value>> {
     Ok(items.map(|entry| find::view(&space.files, entry)).collect())
 }
 
-/// Ghi những gì đọc được vào workspace. Trả về cả những biến bí mật bị bỏ lại.
+/// Writes what was read into the workspace. Also returns the secret variables that were left out.
 fn commit(
     space: &mut Space,
     plan: &Plan,
@@ -108,10 +108,10 @@ fn commit(
         let reverted = desk.revert();
         let mut message = error.to_string();
         if let Err(again) = reverted {
-            message += &format!(". Không gỡ lại được phần đã ghi: {again}");
+            message += &format!(". Could not undo what was already written: {again}");
         }
         if !skip_secrets && space.db()?.is_none() {
-            message += ". Hoặc thêm --skip-secrets để nhập mà không cất giá trị bí mật";
+            message += ". Or add --skip-secrets to import without storing secret values";
         }
         return Err(Fail::new(Code::Refused, message).into());
     }
@@ -129,7 +129,7 @@ async fn read(args: &ImportArgs, space: &Space) -> Result<Plan> {
     choose::read_as(plan, args.format.as_deref(), &args.option)
 }
 
-/// Đọc thử một nguồn, để không dựng gì khi rồi cũng không nhập được.
+/// Tries reading a source, so nothing is created when the import is going to fail anyway.
 pub async fn check(source: &str) -> Result<()> {
     let plan = read_loose(&[source.to_owned()], None).await?;
     match plan.rows.iter().any(|row| row.outcome.is_ok()) {
@@ -138,7 +138,7 @@ pub async fn check(source: &str) -> Result<()> {
     }
 }
 
-/// Đọc các nguồn khi chưa có workspace nào để ghép vào.
+/// Reads sources when there is no workspace yet to match against.
 pub async fn read_loose(sources: &[String], format: Option<&str>) -> Result<Plan> {
     let config = ClientConfig::default();
     let plan = gathered(sources, config, true, BTreeSet::new()).await?;
@@ -167,21 +167,21 @@ async fn gathered(
 
 fn sources(typed: &[String]) -> Result<Vec<ImportSource>> {
     if typed.iter().filter(|one| *one == "-").count() > 1 {
-        return Err(Fail::usage("chỉ một nguồn đọc được từ stdin").into());
+        return Err(Fail::usage("only one source can be read from stdin").into());
     }
     let source = |one: &String| {
         if one == "-" {
             if io::stdin().is_terminal() {
                 return Err(
-                    Fail::usage("\"-\" đọc từ stdin, hãy nối ống hoặc ghi tên file").into(),
+                    Fail::usage("\"-\" reads stdin: pipe into it or give a file name").into(),
                 );
             }
-            let text = io::read_to_string(io::stdin()).context("không đọc được stdin")?;
+            let text = io::read_to_string(io::stdin()).context("cannot read stdin")?;
             return Ok(text_source(text));
         }
         let looks_remote = one.contains("://") || one.starts_with("git@");
         Ok(match Path::new(one).exists() || !looks_remote {
-            // Bộ đọc tìm những file đứng cạnh, mà tên file trơn thì không có thư mục chứa.
+            // Readers look for files next to the source, and a bare file name has no folder.
             true => ImportSource::Path {
                 path: path::absolute(one)
                     .with_context(|| one.clone())?
@@ -202,7 +202,7 @@ fn text_source(text: String) -> ImportSource {
     }
 }
 
-/// Không còn gì để ghi: nói vì sao từng nguồn không dùng được.
+/// Nothing left to write: say why each source cannot be used.
 pub fn nothing(plan: &Plan) -> Fail {
     let reasons: Vec<String> = plan
         .rows
@@ -213,8 +213,8 @@ pub fn nothing(plan: &Plan) -> Fail {
         })
         .collect();
     let reason = match reasons.is_empty() {
-        true => "không thấy file nào đọc được".to_owned(),
+        true => "no readable file found".to_owned(),
         false => reasons.join("\n"),
     };
-    Fail::new(Code::Failed, format!("không nhập được gì. {reason}"))
+    Fail::new(Code::Failed, format!("nothing was imported. {reason}"))
 }

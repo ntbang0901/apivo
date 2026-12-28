@@ -1,5 +1,5 @@
-//! Mô tả các lệnh, sinh từ chính khai báo tham số nên không lệch với lệnh thật: cho `describe`, bản
-//! tự điền của shell, trang man và tài liệu Markdown.
+//! Describes the commands from their argument declarations, so it matches the real commands: for `describe`,
+//! shell completion, the man page and Markdown documentation.
 
 use clap::{Arg, ArgAction, Command, CommandFactory};
 use serde::Serialize;
@@ -8,28 +8,28 @@ use crate::args::Cli;
 
 #[derive(Serialize)]
 pub struct CommandInfo {
-    /// Các chữ sau `s1post`, ví dụ `request update`.
+    /// The words after `s1post`, for example `request update`.
     pub name: String,
     pub about: String,
     pub usage: String,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub aliases: Vec<String>,
     pub args: Vec<ArgInfo>,
-    /// Ví dụ, mã thoát và lưu ý, như trong `--help`.
+    /// Examples, exit codes and notes, as in `--help`.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub notes: String,
-    /// Có lệnh con thì bản thân nó không chạy được.
+    /// Has subcommands, so it cannot run on its own.
     #[serde(skip)]
     pub group: bool,
 }
 
 #[derive(Serialize)]
 pub struct ArgInfo {
-    /// Cờ như gõ, ví dụ `--header`, hoặc tên đối số như `<REQUEST>`.
+    /// The flag as typed, for example `--header`, or an argument name such as `<REQUEST>`.
     pub name: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub short: Option<String>,
-    /// Tên của giá trị cờ nhận. Trống là cờ bật tắt.
+    /// Name of the value the flag takes. Empty for on/off flags.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub value: Option<String>,
     pub help: String,
@@ -41,7 +41,7 @@ pub struct ArgInfo {
     pub positional: bool,
 }
 
-/// Mọi lệnh, lệnh cha đứng trước lệnh con.
+/// Every command, parents before children.
 pub fn commands() -> Vec<CommandInfo> {
     let mut root = Cli::command();
     root.build();
@@ -117,20 +117,20 @@ fn text(text: Option<&clap::builder::StyledStr>) -> String {
     text.map(ToString::to_string).unwrap_or_default()
 }
 
-/// Tài liệu của mọi lệnh, in ra bằng `s1post describe --markdown`.
+/// Documentation of every command, printed by `s1post describe --markdown`.
 pub fn markdown() -> String {
     let mut out = String::from(
-        "# Dòng lệnh s1post\n\n\
-         File này sinh từ chính khai báo tham số bằng `s1post describe --markdown`, đừng sửa tay.\n\n\
-         Quy ước chung của các lệnh làm việc với workspace:\n\n\
-         - Đứng trong thư mục nào thì hiểu là workspace chứa thư mục đó. `--workspace <THƯ MỤC|TÊN>` chỉ nơi khác.\n\
-         - Phần tử được chỉ bằng đường dẫn file, đường dẫn tên như `Cửa hàng/Đơn/Xem`, hoặc ID. Tên trúng nhiều chỗ thì lệnh liệt kê các chỗ đó rồi dừng.\n\
-         - `--json` in JSON có khóa cố định ra stdout, mọi lời báo ra stderr. Lỗi có dạng `{\"error\": {\"code\", \"message\"}}`.\n\
-         - Không có terminal thì không bao giờ hỏi. Việc xóa cần `--yes`.\n\
-         - Mã thoát: 0 đạt, 1 có test hỏng, request lỗi hoặc lint có lỗi, 2 lệnh sai hoặc không đọc ghi được.\n",
+        "# s1post command line\n\n\
+         This file is generated from the argument declarations by `s1post describe --markdown`, do not edit it by hand.\n\n\
+         Conventions shared by the commands that work on a workspace:\n\n\
+         - The workspace holding the current folder is the one meant. `--workspace <FOLDER|NAME>` picks another.\n\
+         - Items are given as a file path, a name path such as `Shop/Orders/Get`, or an ID. When a name matches several, the command lists them and stops.\n\
+         - `--json` prints JSON with stable keys to stdout; all messages go to stderr. Errors look like `{\"error\": {\"code\", \"message\"}}`.\n\
+         - Without a terminal nothing is ever asked. Deleting needs `--yes`.\n\
+         - Exit codes: 0 success, 1 a failed test, a failed request or lint errors, 2 an invalid command or a read or write failure.\n",
     );
     let all = commands();
-    // Cờ chung đã nói ở trên, nhắc lại ở từng bảng chỉ làm khó đọc.
+    // Shared flags are described above; repeating them in every table only gets in the way.
     let common: Vec<(String, String)> = all
         .iter()
         .find(|command| command.name == "env list")
@@ -159,7 +159,7 @@ pub fn markdown() -> String {
         }
         out += &format!("\n```text\n{}\n```\n", command.usage);
         if !command.args.is_empty() {
-            out += "\n| Tham số | Ý nghĩa |\n|---|---|\n";
+            out += "\n| Option | Meaning |\n|---|---|\n";
             for arg in &command.args {
                 let mut name = arg.name.clone();
                 if let Some(value) = &arg.value {
@@ -183,9 +183,9 @@ pub fn markdown() -> String {
     out
 }
 
-/// Trang man của mọi lệnh, sinh từ cùng khai báo.
+/// Man page of every command, generated from the same declarations.
 pub fn man() -> String {
-    // Dấu gạch chéo ngược là lệnh của roff; dòng mở đầu bằng dấu chấm hay nháy đơn cũng vậy.
+    // A backslash starts a roff command, as does a line starting with a dot or single quote.
     let line = |text: &str| {
         let text = text.replace('\\', "\\e").replace('-', "\\-");
         match text.starts_with(['.', '\'']) {
@@ -198,8 +198,8 @@ pub fn man() -> String {
         format!(".nf\n{lines}.fi\n")
     };
     let mut page = format!(
-        ".TH S1POST 1 \"\" \"s1post {}\"\n.SH NAME\ns1post \\- gửi request, chạy collection và quản lý workspace API\n\
-         .SH SYNOPSIS\n.B s1post\n.I lệnh\n[tùy chọn]\n.SH COMMANDS\n",
+        ".TH S1POST 1 \"\" \"s1post {}\"\n.SH NAME\ns1post \\- send requests, run collections and manage API workspaces\n\
+         .SH SYNOPSIS\n.B s1post\n.I command\n[options]\n.SH COMMANDS\n",
         env!("CARGO_PKG_VERSION")
     );
     for command in commands() {

@@ -2,11 +2,11 @@ use std::{borrow::Cow, env, time::Duration};
 
 use crate::args::{Color, DisplayArgs};
 
-/// Cách in ra terminal.
+/// How to print to the terminal.
 #[derive(Clone, Copy, Debug)]
 pub struct Style {
     pub color: bool,
-    /// Dùng ký hiệu ngoài ASCII.
+    /// Use symbols beyond ASCII.
     pub unicode: bool,
 }
 
@@ -34,7 +34,7 @@ pub enum Mark {
 }
 
 impl Style {
-    /// `is_terminal` là nơi in ra có phải màn hình không. File và ống thì không tô màu.
+    /// `is_terminal` says whether the output is a screen. Files and pipes get no color.
     pub fn choose(display: &DisplayArgs, is_terminal: bool) -> Self {
         let set = |name: &str| env::var_os(name).unwrap_or_default();
         let color = match display.color {
@@ -84,7 +84,7 @@ impl Style {
     }
 }
 
-/// Bỏ ký tự điều khiển, vì response có thể chứa mã làm đổi màu, xóa dòng hay đổi tiêu đề terminal.
+/// Removes control characters, because a response may contain codes that recolor, erase lines or retitle the terminal.
 pub fn clean(text: &str) -> Cow<'_, str> {
     let harmful = |c: char| c.is_control() && c != '\n' && c != '\t';
     if !text.contains(harmful) {
@@ -97,7 +97,7 @@ pub fn clean(text: &str) -> Cow<'_, str> {
     )
 }
 
-/// Bảng chữ, cột cuối không đệm khoảng trắng.
+/// A text table; the last column is not padded.
 pub fn table(rows: &[Vec<String>]) -> String {
     let mut widths = vec![];
     for row in rows {
@@ -130,7 +130,7 @@ pub fn size(bytes: u64) -> String {
     let mut value = bytes as f64;
     let mut unit = "B";
     for next in ["KB", "MB", "GB", "TB"] {
-        // So với số đã làm tròn, để 999 999 byte không thành "1000 KB".
+        // Compare the rounded number, so 999,999 bytes do not become "1000 KB".
         if value < 999.95 {
             break;
         }
@@ -152,10 +152,10 @@ pub fn time(time: Duration) -> String {
         return format!("{} s", short(millis / 1000.0, 2));
     }
     let seconds = (millis / 1000.0).round() as u64;
-    format!("{} phút {} s", seconds / 60, seconds % 60)
+    format!("{} min {} s", seconds / 60, seconds % 60)
 }
 
-/// Làm tròn rồi bỏ số 0 thừa ở cuối.
+/// Rounds, then drops trailing zeros.
 fn short(value: f64, digits: usize) -> String {
     let text = format!("{value:.digits$}");
     text.trim_end_matches('0').trim_end_matches('.').to_owned()
@@ -197,8 +197,8 @@ mod tests {
             (22_400, "22 ms"),
             (999_700, "1 s"),
             (1_250_000, "1.25 s"),
-            (61_000_000, "1 phút 1 s"),
-            (3_600_000_000, "60 phút 0 s"),
+            (61_000_000, "1 min 1 s"),
+            (3_600_000_000, "60 min 0 s"),
         ] {
             assert_eq!(time(Duration::from_micros(micros)), text);
         }

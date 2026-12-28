@@ -1,5 +1,5 @@
-//! `s1post collection score`: collection sẵn sàng cho AI agent tới đâu. Agent chỉ biết những gì ghi
-//! trong collection, nên chấm theo những thứ nó cần để gọi đúng API.
+//! `s1post collection score`: how ready a collection is for AI agents. An agent only knows what the
+//! collection says, so it is scored on what an agent needs to call the API correctly.
 
 use std::path::Path;
 
@@ -12,12 +12,12 @@ use crate::output::{self, Access};
 
 struct Check {
     id: &'static str,
-    /// Điều còn thiếu, nói theo cách người dùng sửa.
+    /// What is missing, worded as what the user would fix.
     title: &'static str,
     weight: u32,
     passed: u32,
     total: u32,
-    /// Nơi chưa đạt.
+    /// Places that fall short.
     missing: Vec<String>,
 }
 
@@ -53,27 +53,36 @@ impl Check {
     }
 }
 
-/// Tên mặc định, không nói request làm gì.
+/// Default names, which do not say what a request does.
 const UNNAMED: [&str; 5] = [
     "new request",
     "request",
     "untitled",
     "untitled request",
+    // The name earlier versions gave a new request, still in people's workspaces.
     "yêu cầu mới",
 ];
 
 fn checks() -> [Check; 7] {
     [
-        Check::new("requestDescription", 25, "Request chưa có mô tả"),
-        Check::new("examples", 20, "Request chưa có ví dụ response"),
-        Check::new("parameterDescription", 15, "Tham số chưa có mô tả"),
-        Check::new("name", 10, "Tên request không nói nó làm gì"),
-        Check::new("tests", 10, "Request chưa có test hay phép kiểm"),
-        Check::new("baseUrl", 10, "Địa chỉ gõ cứng, chưa dùng biến cho máy chủ"),
+        Check::new("requestDescription", 25, "Requests without a description"),
+        Check::new("examples", 20, "Requests without a response example"),
+        Check::new(
+            "parameterDescription",
+            15,
+            "Parameters without a description",
+        ),
+        Check::new("name", 10, "Request names that do not say what they do"),
+        Check::new("tests", 10, "Requests without tests or checks"),
+        Check::new(
+            "baseUrl",
+            10,
+            "Hardcoded URLs without a variable for the server",
+        ),
         Check::new(
             "collectionDescription",
             10,
-            "Collection và folder chưa có mô tả",
+            "Collections and folders without a description",
         ),
     ]
 }
@@ -110,7 +119,7 @@ fn says_something(name: &str, doc: &RequestDoc) -> bool {
         || UNNAMED.contains(&name.as_str())
         || name == find::folded(&doc.url)
         || name == find::folded(&doc.method)
-        // Chỉ có địa chỉ thì agent đã đọc được từ chính nó.
+        // An agent can read a bare URL from the URL itself.
         || (doc.body.kind == BodyKind::None && name.starts_with("http")))
 }
 
@@ -125,7 +134,7 @@ pub fn run(
     let mut all = checks();
     look(&tree, space, &mut all);
     let others = count_others(&tree);
-    // Mục không có gì để chấm thì không kéo điểm lên hay xuống.
+    // A check with nothing to grade does not move the score either way.
     let seen = || all.iter().filter(|check| check.total > 0);
     let weight: u32 = seen().map(|check| check.weight).sum();
     let gained: f64 = seen()
@@ -149,7 +158,7 @@ pub fn run(
     }
     out.emit(&json, || {
         let mut lines = vec![format!("{name}: {score}/100")];
-        // Sửa thứ kéo điểm xuống nhiều nhất trước.
+        // Fix what drags the score down most first.
         let mut failing: Vec<&Check> = seen().filter(|check| !check.missing.is_empty()).collect();
         failing.sort_by_key(|check| {
             std::cmp::Reverse(check.weight * (check.total - check.passed) * 100 / check.total)
@@ -165,18 +174,21 @@ pub fn run(
                     .map(|place| format!("  {place}")),
             );
             if count > 10 {
-                lines.push(format!("  … và {} chỗ nữa, xem bằng --json", count - 10));
+                lines.push(format!("  … and {} more, see them with --json", count - 10));
             }
         }
         lines.join("\n")
     })?;
     if others > 0 {
-        out.note(&format!("Bỏ qua {others} mục không phải request HTTP"));
+        out.note(&format!(
+            "Skipped {} that are not HTTP requests",
+            plural(others, "item")
+        ));
     }
     Ok(u8::from(min.is_some_and(|min| score < min)))
 }
 
-/// Một trang đứng một mình. Tên trong collection có thể do file người khác mang tới nên phải thoát.
+/// A self-contained page. Names in a collection may come from someone else's file, so they are escaped.
 fn html(name: &str, score: u8, checks: &[&Check]) -> String {
     let escape = |text: &str| {
         text.replace('&', "&amp;")
@@ -192,7 +204,7 @@ fn html(name: &str, score: u8, checks: &[&Check]) -> String {
             .map(|place| format!("<li>{}</li>", escape(place)))
             .collect();
         sections += &format!(
-            "<h2>{} <small>đạt {}/{}</small></h2>\n<ul>{missing}</ul>\n",
+            "<h2>{} <small>{}/{} passed</small></h2>\n<ul>{missing}</ul>\n",
             escape(check.title),
             check.passed,
             check.total
@@ -200,13 +212,13 @@ fn html(name: &str, score: u8, checks: &[&Check]) -> String {
     }
     let name = escape(name);
     format!(
-        "<!doctype html>\n<html lang=\"vi\">\n<head>\n<meta charset=\"utf-8\">\n\
+        "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n\
          <meta name=\"viewport\" content=\"width=device-width\">\n\
          <title>{name}: {score}/100</title>\n\
          <style>body{{font:15px system-ui,sans-serif;max-width:720px;margin:32px auto;padding:0 16px}}\
          h2{{font-size:16px;margin-top:24px}}small{{color:#666;font-weight:400}}</style>\n\
          </head>\n<body>\n<h1>{name}: {score}/100</h1>\n\
-         <p>Coding agent chỉ biết những gì ghi trong collection. Mục dưới đây kể những chỗ còn thiếu.</p>\n\
+         <p>A coding agent only knows what the collection says. The sections below list what is missing.</p>\n\
          {sections}</body>\n</html>\n"
     )
 }
@@ -215,4 +227,21 @@ fn count_others(tree: &Tree) -> usize {
     let kind = tree.doc.kind();
     let own = usize::from(kind.is_item() && kind != Kind::Request);
     own + tree.children.iter().map(count_others).sum::<usize>()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_default_name_says_nothing_whichever_version_gave_it() {
+        let doc = RequestDoc {
+            url: "{{base}}/orders".into(),
+            ..RequestDoc::default()
+        };
+        for name in ["New request", "Untitled request", "Yêu cầu mới"] {
+            assert!(!says_something(name, &doc), "{name}");
+        }
+        assert!(says_something("List orders", &doc));
+    }
 }

@@ -1,4 +1,4 @@
-//! Đọc giá trị của từng tùy chọn.
+//! Parses the value of each option.
 
 use std::{path::PathBuf, time::Duration};
 
@@ -13,7 +13,7 @@ fn split_unit(text: &str) -> (&str, &str) {
     text.split_at(at)
 }
 
-/// Số trần là mili giây, giống Newman.
+/// A bare number is milliseconds, as in Newman.
 pub fn duration(text: &str) -> Result<Duration, String> {
     let (number, unit) = split_unit(text);
     let seconds = match unit {
@@ -22,18 +22,16 @@ pub fn duration(text: &str) -> Result<Duration, String> {
         "m" => 60.0,
         "h" => 3600.0,
         _ => {
-            return Err(format!(
-                "không hiểu đơn vị \"{unit}\", dùng ms, s, m hoặc h"
-            ));
+            return Err(format!("unknown unit \"{unit}\", use ms, s, m or h"));
         }
     };
     let number: f64 = number
         .parse()
-        .map_err(|_| "cần một con số, ví dụ 500 hoặc 2s".to_owned())?;
-    Duration::try_from_secs_f64(number * seconds).map_err(|_| "số quá lớn".to_owned())
+        .map_err(|_| "expected a number, for example 500 or 2s".to_owned())?;
+    Duration::try_from_secs_f64(number * seconds).map_err(|_| "the number is too large".to_owned())
 }
 
-/// Số trần là byte, 1 KB là 1000 byte, giống cách chương trình in kích thước.
+/// A bare number is bytes, and 1 KB is 1000 bytes, matching how the program prints sizes.
 pub fn size(text: &str) -> Result<u64, String> {
     let (number, unit) = split_unit(text);
     let scale = match unit.trim().to_ascii_uppercase().as_str() {
@@ -42,57 +40,55 @@ pub fn size(text: &str) -> Result<u64, String> {
         "MB" => 1e6,
         "GB" => 1e9,
         _ => {
-            return Err(format!(
-                "không hiểu đơn vị \"{unit}\", dùng B, KB, MB hoặc GB"
-            ));
+            return Err(format!("unknown unit \"{unit}\", use B, KB, MB or GB"));
         }
     };
     let number: f64 = number
         .parse()
-        .map_err(|_| "cần một con số, ví dụ 50MB".to_owned())?;
+        .map_err(|_| "expected a number, for example 50MB".to_owned())?;
     Ok((number * scale) as u64)
 }
 
-/// Số trần là MB như trong câu báo hết bộ nhớ, và cũng như câu đó, 1 MB ở đây là 1024 × 1024 byte.
+/// A bare number is MB as in the out-of-memory message, and as there, 1 MB here is 1024 × 1024 bytes.
 pub fn memory(text: &str) -> Result<usize, String> {
     const LEAST: usize = 16;
     let (number, unit) = split_unit(text);
     let scale = match unit.trim().to_ascii_uppercase().as_str() {
         "" | "MB" => 1.0,
         "GB" => 1024.0,
-        _ => return Err(format!("không hiểu đơn vị \"{unit}\", dùng MB hoặc GB")),
+        _ => return Err(format!("unknown unit \"{unit}\", use MB or GB")),
     };
     let number: f64 = number
         .parse()
-        .map_err(|_| "cần một con số, ví dụ 512".to_owned())?;
+        .map_err(|_| "expected a number, for example 512".to_owned())?;
     let megabytes = (number * scale) as usize;
     if megabytes < LEAST {
-        return Err(format!("script cần ít nhất {LEAST} MB"));
+        return Err(format!("a script needs at least {LEAST} MB"));
     }
     Ok(megabytes.saturating_mul(1024 * 1024))
 }
 
 pub fn count(text: &str) -> Result<u32, String> {
     text.parse()
-        .map_err(|_| "cần một số nguyên từ 0 trở lên".to_owned())
+        .map_err(|_| "expected a whole number, 0 or more".to_owned())
 }
 
 pub fn at_least_one(text: &str) -> Result<u32, String> {
     let count = text.parse().ok().filter(|count| *count > 0);
-    count.ok_or_else(|| "cần một số nguyên từ 1 trở lên".to_owned())
+    count.ok_or_else(|| "expected a whole number, 1 or more".to_owned())
 }
 
 pub fn pair(text: &str) -> Result<(String, String), String> {
     match text.split_once('=') {
         Some((name, value)) if !name.is_empty() => Ok((name.to_owned(), value.to_owned())),
-        _ => Err("cần dạng TÊN=GIÁ TRỊ".to_owned()),
+        _ => Err("expected NAME=VALUE".to_owned()),
     }
 }
 
 pub fn report_target(text: &str) -> Result<(ReporterKind, PathBuf), String> {
-    let (kind, path) = pair(text).map_err(|_| "cần dạng KIỂU=FILE".to_owned())?;
+    let (kind, path) = pair(text).map_err(|_| "expected FORMAT=FILE".to_owned())?;
     let kind = ReporterKind::from_str(&kind, true)
-        .map_err(|_| format!("không có kiểu báo cáo \"{kind}\""))?;
+        .map_err(|_| format!("unknown report format \"{kind}\""))?;
     Ok((kind, path.into()))
 }
 
@@ -111,7 +107,7 @@ mod tests {
         ] {
             assert_eq!(duration(text), Ok(Duration::from_millis(millis)), "{text}");
         }
-        for text in ["", "abc", "5 phút", "1.2.3", "-1", "99999999999999999999h"] {
+        for text in ["", "abc", "5 min", "1.2.3", "-1", "99999999999999999999h"] {
             assert!(duration(text).is_err(), "{text}");
         }
     }
@@ -128,7 +124,7 @@ mod tests {
         ] {
             assert_eq!(size(text), Ok(bytes), "{text}");
         }
-        for text in ["", "MB", "-1", "5 lít", "1e99GB"] {
+        for text in ["", "MB", "-1", "5 lit", "1e99GB"] {
             assert!(size(text).is_err(), "{text}");
         }
     }

@@ -1,4 +1,4 @@
-//! Các trường mà `--filter` hỏi được.
+//! The fields `--filter` can ask about.
 
 use s1post_store::{BodyKind, Doc, Entry, Kind, Workspace};
 
@@ -91,7 +91,7 @@ pub(super) fn values(files: &Workspace, entry: &Entry, field: &str) -> Vec<Strin
     }
 }
 
-/// ID của phần tử, khi nó đúng là loại mà trường hỏi tới.
+/// The item's ID, when it really is of the kind the field asks about.
 fn own_id(entry: &Entry, wanted: SearchKind) -> Vec<String> {
     let fits = kind_of(entry.kind) == Some(wanted);
     fits.then(|| entry.id.clone()).into_iter().collect()

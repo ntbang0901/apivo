@@ -1,4 +1,4 @@
-//! Một lần chạy giả, đủ mọi loại kết quả, cho test của các báo cáo.
+//! A fake run with every kind of result, for the report tests.
 
 use std::{
     io::{self, Write},
@@ -29,7 +29,7 @@ pub const START: u64 = 1_735_787_045;
 pub const SECRET: &str = "bí-mật-123";
 
 pub fn info(id: &str, parents: &[&str], name: &str) -> Arc<ItemInfo> {
-    let parents = [&["Cửa hàng"], parents].concat();
+    let parents = [&["Shop"], parents].concat();
     Arc::new(ItemInfo {
         id: id.to_owned(),
         name: name.to_owned(),
@@ -115,7 +115,7 @@ pub fn error(name: &str, message: &str) -> ScriptError {
     ScriptError {
         name: name.to_owned(),
         message: message.to_owned(),
-        stack: Some(format!("{name}: {message}\n    at Đơn hàng/test:3:5")),
+        stack: Some(format!("{name}: {message}\n    at Orders/test:3:5")),
     }
 }
 
@@ -178,12 +178,12 @@ fn owned(item: &Arc<ItemInfo>, result: &TestResult) -> TestReport {
     }
 }
 
-/// Bốn request: đạt, có test hỏng, không kết nối được, bị script bỏ qua.
+/// Four requests: one passing, one with a failed test, one that cannot connect, one skipped by a script.
 pub fn events() -> Vec<Event> {
-    let login = info("i1", &[], "Đăng nhập");
-    let show = info("i2", &["Đơn hàng"], "Xem đơn");
-    let delete = info("i3", &["Đơn hàng"], "Xóa đơn");
-    let clean = info("i4", &[], "Dọn");
+    let login = info("i1", &[], "Sign in");
+    let show = info("i2", &["Orders"], "Get order");
+    let delete = info("i3", &["Orders"], "Delete order");
+    let clean = info("i4", &[], "Cleanup");
     let start = |item: &Arc<ItemInfo>| Event::ItemStarted {
         item: item.clone(),
         iteration: 0,
@@ -208,16 +208,16 @@ pub fn events() -> Vec<Event> {
         0,
         22,
     )]);
-    let passed = test(0, "có token", TestStatus::Passed);
+    let passed = test(0, "has a token", TestStatus::Passed);
 
     let moved = exchange(vec![
         hop("GET http://shop.test/a?x=1", "", 302, "", 1, 10),
-        hop("GET http://shop.test/b", "", 404, "<không thấy>", 1, 12),
+        hop("GET http://shop.test/b", "", 404, "<not found>", 1, 12),
     ]);
     let extra = exchange(vec![hop("GET http://shop.test/log", "", 200, "ok", 1, 7)]);
     let assertion = error("AssertionError", "expected 404 to equal 200");
-    let failed = test(0, "trả về <200>", TestStatus::Failed(assertion));
-    let skipped = test(1, "có đơn", TestStatus::Skipped);
+    let failed = test(0, "returns <200>", TestStatus::Failed(assertion));
+    let skipped = test(1, "has an order", TestStatus::Skipped);
 
     let refused = Arc::new(SendError {
         error: HttpError::Closed,
@@ -232,7 +232,7 @@ pub fn events() -> Vec<Event> {
         |method: &str, url: &str| json!({"method": method, "url": {"raw": url}, "header": []});
     let first = ItemReport {
         tests: vec![owned(&login, &passed)],
-        warnings: vec!["biến chưa khai báo: page".to_owned()],
+        warnings: vec!["undefined variable: page".to_owned()],
         ..report(
             &login,
             0,
@@ -244,7 +244,7 @@ pub fn events() -> Vec<Event> {
         tests: vec![owned(&show, &failed), owned(&show, &skipped)],
         script_errors: vec![ScriptFailure {
             phase: Phase::Test,
-            owner: "Đơn hàng".to_owned(),
+            owner: "Orders".to_owned(),
             error: error("TypeError", "x is not a function"),
         }],
         script_requests: 1,
@@ -270,7 +270,7 @@ pub fn events() -> Vec<Event> {
 
     vec![
         Event::RunStarted {
-            collection: "Cửa hàng".to_owned(),
+            collection: "Shop".to_owned(),
             iterations: 1,
             requests: 4,
         },
@@ -278,12 +278,12 @@ pub fn events() -> Vec<Event> {
         start(&login),
         Event::Warning {
             item: Some(login.clone()),
-            text: "biến chưa khai báo: page".to_owned(),
+            text: "undefined variable: page".to_owned(),
         },
         Event::Console {
             item: login.clone(),
             level: LogLevel::Log,
-            values: vec![json!("token là"), json!({"t": SECRET}), json!(1)],
+            values: vec![json!("token is"), json!({"t": SECRET}), json!(1)],
         },
         traffic(&login, Source::Request, Ok(token)),
         tested(&login, &passed),
@@ -317,11 +317,11 @@ pub fn run_record() -> RunRecord {
     let request =
         |id: &str, name: &str| json!({"id": id, "name": name, "request": "http://shop.test/a"});
     let collection = json!({
-        "info": {"_postman_id": "c1", "name": "Cửa hàng"},
+        "info": {"_postman_id": "c1", "name": "Shop"},
         "item": [
-            request("i1", "Đăng nhập"),
-            {"id": "f1", "name": "Đơn hàng", "item": [request("i2", "Xem đơn"), request("i3", "Xóa đơn")]},
-            request("i4", "Dọn"),
+            request("i1", "Sign in"),
+            {"id": "f1", "name": "Orders", "item": [request("i2", "Get order"), request("i3", "Delete order")]},
+            request("i4", "Cleanup"),
         ]
     });
     RunRecord {
@@ -336,7 +336,7 @@ pub fn run_record() -> RunRecord {
     }
 }
 
-/// Request ở dạng gửi đi, cho chế độ xem trước.
+/// A request as it would be sent, for preview mode.
 pub fn preview() -> ItemOutcome {
     let request = Request {
         method: "POST".to_owned(),
@@ -352,7 +352,7 @@ pub fn preview() -> ItemOutcome {
     }
 }
 
-/// Nơi ghi mà test đọc lại được.
+/// A sink that tests can read back.
 #[derive(Clone, Default)]
 pub struct Shared(Arc<Mutex<Vec<u8>>>);
 

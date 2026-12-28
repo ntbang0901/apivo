@@ -1,4 +1,4 @@
-//! Ghi file ra đĩa: thử trước khi chạy, và bị ngắt giữa chừng cũng không mất nội dung cũ.
+//! Writes files: checked before a run, and an interrupted write never loses the old content.
 
 use std::{
     ffi::OsStr,
@@ -14,33 +14,33 @@ use anyhow::{Context, Error, Result, bail};
 pub fn print(bytes: &[u8]) -> Result<()> {
     let mut out = io::stdout().lock();
     match out.write_all(bytes).and_then(|()| out.flush()) {
-        // Chương trình đọc đã đóng ống, ví dụ khi nối với head.
+        // The reading program has closed the pipe, for example when piping into head.
         Err(error) if error.kind() == io::ErrorKind::BrokenPipe => Ok(()),
-        result => result.context("không ghi được ra stdout"),
+        result => result.context("cannot write to stdout"),
     }
 }
 
-/// Một chỗ sẽ ghi.
+/// A place that will be written.
 #[derive(Clone, Debug)]
 pub struct Place<'a> {
-    /// Tên cờ hoặc tên báo cáo, để nói trong câu lỗi.
+    /// Flag or report name, used in error messages.
     pub name: String,
     pub path: PathBuf,
-    /// Chương trình tự đặt tên file, nên trùng thì chọn tên khác thay vì ghi đè.
+    /// The program picked the file name, so on a clash it picks another instead of overwriting.
     pub is_ours: bool,
-    /// File đầu vào mà người dùng thường ghi đè để lần sau chạy tiếp.
+    /// An input file users commonly overwrite to carry on next time.
     pub may_replace: Vec<&'a Path>,
 }
 
-/// Ai đọc được file mới tạo. File đã có thì giữ nguyên quyền.
+/// Who can read a newly created file. An existing file keeps its permissions.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Access {
     Shared,
-    /// Chỉ chủ file, vì bên trong có bí mật.
+    /// The owner only, because it holds secrets.
     Private,
 }
 
-/// Kết quả ghi nhiều file. Một file hỏng không được làm mất các file khác.
+/// The result of writing several files. One failure must not lose the others.
 #[derive(Debug, Default)]
 pub struct Written {
     pub files: Vec<PathBuf>,
@@ -56,7 +56,7 @@ impl Written {
     }
 }
 
-/// Báo lỗi trước khi chạy nếu có chỗ không ghi được hoặc sẽ đè lên file khác.
+/// Reports before the run when a place cannot be written or would overwrite another file.
 pub fn check(places: &[Place], inputs: &[&Path]) -> Result<()> {
     let targets: Vec<_> = places.iter().map(|place| real(&place.path)).collect();
     for (at, place) in places.iter().enumerate() {
@@ -64,20 +64,20 @@ pub fn check(places: &[Place], inputs: &[&Path]) -> Result<()> {
         let is_same = |other: &&Path| real(other).as_ref() == Some(path);
         if inputs.iter().any(is_same) && !place.may_replace.iter().any(is_same) {
             bail!(
-                "{} sẽ ghi đè lên file đầu vào {}",
+                "{} would overwrite the input file {}",
                 place.name,
                 place.path.display()
             );
         }
         if let Some(other) = targets[..at].iter().position(|t| t.as_ref() == Some(path)) {
             let (first, path) = (&places[other].name, place.path.display());
-            bail!("{first} và {} cùng ghi vào {path}", place.name);
+            bail!("{first} and {} both write to {path}", place.name);
         }
     }
     places.iter().try_for_each(|place| try_out(&place.path))
 }
 
-/// Đường dẫn thật, để nhận ra hai cách viết của cùng một file. `None` là nơi không giữ nội dung, như
+/// The real path, to recognise two spellings of one file. `None` for places that keep no content, such as
 /// /dev/null.
 pub fn real(path: &Path) -> Option<PathBuf> {
     if is_stream(path) {
@@ -95,7 +95,7 @@ pub fn real(path: &Path) -> Option<PathBuf> {
     Some(fs::canonicalize(&target).unwrap_or_else(|_| missing()))
 }
 
-/// Thư mục có sẵn, hoặc viết rõ là thư mục, thì đặt file `name` vào trong đó.
+/// An existing folder, or one written as a folder, gets the file `name` inside it.
 pub fn inside(path: &Path, name: &str) -> PathBuf {
     let is_folder = path.is_dir() || path.as_os_str().to_string_lossy().ends_with('/');
     if is_folder {
@@ -109,7 +109,7 @@ pub fn save(path: &Path, access: Access, content: impl AsRef<[u8]>) -> Result<()
     save_with(path, access, |out| out.write_all(content.as_ref()))
 }
 
-/// Ghi vào file tạm rồi mới đổi tên đè lên, nên lúc nào cũng còn nguyên bản cũ hoặc bản mới.
+/// Writes a temporary file and renames it over the target, so the old or the new content is always intact.
 pub fn save_with(
     path: &Path,
     access: Access,
@@ -124,7 +124,7 @@ pub fn save_with(
     replaced.with_context(|| cannot_write(path))
 }
 
-/// Như [`save_with`], nhưng chọn tên chưa ai dùng, bắt đầu từ `numbered(path, first)`.
+/// Like [`save_with`], but picks an unused name, starting from `numbered(path, first)`.
 pub fn save_new(
     path: &Path,
     first: usize,
@@ -139,8 +139,8 @@ pub fn save_new(
     saved.map(|()| path)
 }
 
-/// Giữ chỗ bằng một file rỗng, vì lần chạy khác bắt đầu cùng giây cũng chọn đúng tên này. Chỉ xem file đã
-/// có chưa thì cả hai cùng thấy là chưa.
+/// Reserves the name with an empty file, because another run starting in the same second picks the same one.
+/// Only checking that the file exists would let both see it as free.
 pub fn reserve(path: &Path, first: usize, access: Access) -> Result<PathBuf> {
     prepare(path)?;
     for number in first.. {
@@ -156,7 +156,7 @@ pub fn reserve(path: &Path, first: usize, access: Access) -> Result<PathBuf> {
     bail!(cannot_write(path))
 }
 
-/// Mở một file để ghi dần trong lúc chạy.
+/// Opens a file to be written as the run goes.
 pub fn create(path: &Path, access: Access) -> Result<File> {
     prepare(path)?;
     let opened = if access == Access::Private && !path.exists() {
@@ -183,7 +183,7 @@ fn replace(
     };
     let created = create_new(&temporary, access);
     let file = match created {
-        // Thư mục cấm tạo file mới nhưng file cũ vẫn cho ghi.
+        // The folder refuses new files but the old file is still writable.
         Err(error) if error.kind() == ErrorKind::PermissionDenied && old.is_some() => {
             return overwrite(target, fill);
         }
@@ -194,7 +194,7 @@ fn replace(
         if let Some(old) = old {
             fs::set_permissions(&temporary, old.permissions())?;
         }
-        // File được gắn riêng vào container thì không đổi tên đè lên được.
+        // A file mounted into a container on its own cannot be renamed over.
         fs::rename(&temporary, target).or_else(|_| {
             let mut content = File::open(&temporary)?;
             overwrite(target, |out| io::copy(&mut content, out).map(drop))?;
@@ -208,8 +208,8 @@ fn replace(
     finished
 }
 
-/// Ghi thẳng vào file đang có. Bản mới được viết nối vào sau bản cũ rồi mới dời lên đầu, nên hết chỗ giữa
-/// chừng thì bản cũ vẫn nguyên.
+/// Writes straight into the existing file. The new content is appended after the old and only then moved to
+/// the front, so running out of space midway leaves the old content intact.
 fn overwrite(target: &Path, fill: impl FnOnce(&mut dyn Write) -> io::Result<()>) -> io::Result<()> {
     let mut file = OpenOptions::new().read(true).write(true).open(target)?;
     let old = file.seek(SeekFrom::End(0))?;
@@ -238,7 +238,7 @@ fn put(file: File, fill: impl FnOnce(&mut dyn Write) -> io::Result<()>) -> io::R
     let mut out = BufWriter::new(file);
     fill(&mut out)?;
     let file = out.into_inner().map_err(io::IntoInnerError::into_error)?;
-    // Màn hình và ống không đồng bộ được, và cũng không cần.
+    // Screens and pipes cannot be synced, and need not be.
     let _ = file.sync_all();
     Ok(())
 }
@@ -263,19 +263,19 @@ fn private(path: &Path) -> io::Result<File> {
     options.open(path)
 }
 
-/// Thử mở mà không để lại dấu vết, vì file rỗng trông như đã ghi xong.
+/// Tries opening without leaving a trace, because an empty file looks like a finished write.
 fn try_out(path: &Path) -> Result<()> {
     prepare(path)?;
     if is_stream(path) {
         return Ok(());
     }
-    // Tạo và xóa ở đích, không đụng tới symlink trỏ tới nó.
+    // Create and delete at the target, without touching a symlink pointing to it.
     let target = follow(path);
     let tried = match File::create_new(&target) {
         Ok(_) => fs::remove_file(&target),
         Err(error) if error.kind() == ErrorKind::AlreadyExists => {
             match OpenOptions::new().append(true).open(&target) {
-                // Lần chạy khác cũng vừa thử ở đây rồi xóa đi.
+                // Another run also just tried here and removed it.
                 Err(error) if error.kind() == ErrorKind::NotFound => Ok(()),
                 opened => opened.map(drop),
             }
@@ -285,16 +285,16 @@ fn try_out(path: &Path) -> Result<()> {
     tried.with_context(|| cannot_write(path))
 }
 
-/// Ống, màn hình và thiết bị: không có nội dung cũ để giữ, và không thay bằng file khác được.
+/// Pipes, screens and devices: no old content to keep, and they cannot be replaced by another file.
 fn is_stream(path: &Path) -> bool {
     let is_device = path.starts_with("/dev") || path.starts_with("/proc");
     is_device || fs::metadata(path).is_ok_and(|about| !about.is_file() && !about.is_dir())
 }
 
-/// Đích cuối của symlink, kể cả khi đích chưa có.
+/// The final target of a symlink, even when the target does not exist yet.
 fn follow(path: &Path) -> PathBuf {
     let mut target = path.to_owned();
-    // Vòng symlink thì để bước mở file báo lỗi.
+    // A symlink loop is left for opening the file to report.
     for _ in 0..40 {
         let Ok(next) = fs::read_link(&target) else {
             break;
@@ -315,10 +315,10 @@ fn prepare(path: &Path) -> Result<()> {
 }
 
 fn cannot_write(path: &Path) -> String {
-    format!("không ghi được {}", path.display())
+    format!("cannot write {}", path.display())
 }
 
-/// `a.json`, rồi `a-2.json`, `a-3.json`.
+/// `a.json`, then `a-2.json`, `a-3.json`.
 pub fn numbered(path: &Path, number: usize) -> PathBuf {
     if number < 2 {
         return path.to_owned();
@@ -363,13 +363,13 @@ mod tests {
     fn an_interrupted_write_keeps_the_old_content() {
         let folder = folder();
         let path = folder.path().join("a");
-        fs::write(&path, "cũ").unwrap();
+        fs::write(&path, "old").unwrap();
         let failed = save_with(&path, Access::Shared, |out| {
             out.write_all(&[b'x'; 100_000])?;
             Err(io::Error::from(ErrorKind::StorageFull))
         });
         assert!(failed.is_err());
-        assert_eq!(fs::read_to_string(&path).unwrap(), "cũ");
+        assert_eq!(fs::read_to_string(&path).unwrap(), "old");
         assert_eq!(names(&folder), ["a"]);
     }
 
@@ -377,18 +377,18 @@ mod tests {
     fn writing_over_a_file_keeps_one_whole_version() {
         let folder = folder();
         let path = folder.path().join("a");
-        fs::write(&path, "bản cũ").unwrap();
-        for new in ["x".repeat(200_000), "ngắn".to_owned(), String::new()] {
+        fs::write(&path, "old content").unwrap();
+        for new in ["x".repeat(200_000), "short".to_owned(), String::new()] {
             overwrite(&path, |out| out.write_all(new.as_bytes())).unwrap();
             assert_eq!(fs::read_to_string(&path).unwrap(), new);
         }
-        fs::write(&path, "bản cũ").unwrap();
+        fs::write(&path, "old content").unwrap();
         let failed = overwrite(&path, |out| {
             out.write_all(&[b'x'; 100_000])?;
             Err(ErrorKind::StorageFull.into())
         });
         assert!(failed.is_err());
-        assert_eq!(fs::read_to_string(&path).unwrap(), "bản cũ");
+        assert_eq!(fs::read_to_string(&path).unwrap(), "old content");
     }
 
     #[test]
@@ -401,10 +401,10 @@ mod tests {
             });
             saved.unwrap().file_name().unwrap().to_owned()
         };
-        assert_eq!(save(1, "một"), "a.json");
-        assert_eq!(save(1, "hai"), "a-2.json");
-        assert_eq!(save(2, "ba"), "a-3.json");
-        assert_eq!(fs::read_to_string(&path).unwrap(), "một");
+        assert_eq!(save(1, "one"), "a.json");
+        assert_eq!(save(1, "two"), "a-2.json");
+        assert_eq!(save(2, "three"), "a-3.json");
+        assert_eq!(fs::read_to_string(&path).unwrap(), "one");
         let failed = save_new(&path, 1, Access::Private, |_| {
             Err(ErrorKind::StorageFull.into())
         });
@@ -433,7 +433,7 @@ mod tests {
         assert_eq!(fs::read_to_string(path("thật")).unwrap(), "2");
         assert_eq!(mode("thật"), 0o640);
 
-        // Thư mục cấm tạo file mới thì vẫn ghi được vào file đang có.
+        // An existing file can still be written in a folder that refuses new ones.
         fs::set_permissions(folder.path(), fs::Permissions::from_mode(0o500)).unwrap();
         let saved = save(&path("link"), Access::Shared, "3");
         fs::set_permissions(folder.path(), fs::Permissions::from_mode(0o700)).unwrap();
@@ -452,12 +452,12 @@ mod tests {
             error.replace(&format!("{}/", folder.path().display()), "")
         };
         assert_eq!(
-            clash(&[place("báo cáo json", path("./vào"))]),
-            "báo cáo json sẽ ghi đè lên file đầu vào ./vào"
+            clash(&[place("json report", path("./vào"))]),
+            "json report would overwrite the input file ./vào"
         );
         assert_eq!(
-            clash(&[place("a", path("ra")), place("b", path("./ra"))]),
-            "a và b cùng ghi vào ./ra"
+            clash(&[place("a", path("out")), place("b", path("./out"))]),
+            "a and b both write to ./out"
         );
         let mut again = place("a", path("vào"));
         again.may_replace.push(&input);
@@ -475,7 +475,7 @@ mod tests {
         let error = check(&[place("a", folder.path().join("file/a.json"))], &[]);
         let message = error.unwrap_err().to_string();
         assert!(
-            message.starts_with("không ghi được") && message.ends_with("file/a.json"),
+            message.starts_with("cannot write") && message.ends_with("file/a.json"),
             "{message}"
         );
         assert!(check(&[place("a", folder.path().to_owned())], &[]).is_err());

@@ -1,4 +1,4 @@
-//! Đưa những cờ `monitor create` và `monitor update` vào monitor.
+//! Applies the `monitor create` and `monitor update` flags to a monitor.
 
 use std::path::Path;
 
@@ -11,21 +11,21 @@ fn millis(duration: std::time::Duration) -> u32 {
     u32::try_from(duration.as_millis()).unwrap_or(u32::MAX)
 }
 
-/// Đường dẫn trong workspace được ghi tương đối, để máy khác kéo về vẫn đúng.
+/// A path inside the workspace is recorded relative, so it still works when pulled on another machine.
 fn data_file(typed: &str, root: &Path) -> Result<String> {
     if typed.is_empty() {
         return Ok(String::new());
     }
     let full = std::path::absolute(typed)?;
     let Ok(real) = full.canonicalize() else {
-        bail!("không thấy file dữ liệu {typed}");
+        bail!("data file {typed} not found");
     };
     let root = root.canonicalize()?;
     let shown = real.strip_prefix(&root).unwrap_or(&real);
     Ok(shown.to_string_lossy().into_owned())
 }
 
-/// Đưa những cờ người dùng gõ vào monitor. Trả về số mục `-i` khi thứ được chạy đã đổi.
+/// Applies the typed flags to the monitor. Returns the number of `-i` items when what runs changed.
 pub fn apply(
     doc: &mut MonitorDoc,
     settings: &Settings,
@@ -64,7 +64,7 @@ pub fn apply(
     }
     if let Some(data) = &settings.data {
         doc.run.data = data_file(data, files.root())?;
-        // Một lần chạy chỉ lấy dữ liệu từ một nơi.
+        // One run takes data from one place only.
         doc.run.rows = None;
     }
     doc.run.iterations = settings.iterations.or(doc.run.iterations);
@@ -75,7 +75,7 @@ pub fn apply(
     if let Some(delay) = settings.delay {
         doc.run.delay_ms = millis(delay);
     }
-    // `false` là thôi đè lên cài đặt của app, không phải ép bật.
+    // `false` stops overriding the app setting; it does not force it on.
     if let Some(insecure) = settings.insecure {
         doc.send.verify_tls = insecure.then_some(false);
     }

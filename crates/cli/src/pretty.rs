@@ -2,10 +2,10 @@ use serde::de::IgnoredAny;
 
 use crate::text::{Style, Tone};
 
-/// Xuống dòng và thụt lề cho JSON. `None` khi chữ không phải JSON.
+/// Line breaks and indentation for JSON. `None` when the text is not JSON.
 ///
-/// Chỉ đổi khoảng trắng: số và chuỗi giữ nguyên từng ký tự, vì đọc vào rồi ghi ra sẽ biến `1.0`
-/// thành `1` và làm tròn những số lớn.
+/// Only whitespace changes: numbers and strings keep every character, because parsing and writing would turn
+/// `1.0` into `1` and round large numbers.
 pub fn json(text: &str, style: Style) -> Option<String> {
     serde_json::from_str::<IgnoredAny>(text).ok()?;
     let mut out = String::with_capacity(text.len() * 2);
@@ -49,7 +49,7 @@ fn new_line(out: &mut String, depth: usize) {
     out.extend(std::iter::repeat_n("  ", depth));
 }
 
-/// Độ dài của token đứng đầu. Chữ đã được kiểm tra là JSON hợp lệ.
+/// Length of the leading token. The text is known to be valid JSON.
 fn token_len(text: &str) -> usize {
     let bytes = text.as_bytes();
     match bytes[0] {

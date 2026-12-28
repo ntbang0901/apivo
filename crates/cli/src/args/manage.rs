@@ -1,4 +1,4 @@
-//! Các lệnh làm việc với workspace mà không mở app.
+//! Commands that work on a workspace without opening the app.
 
 use clap::{Args, Subcommand, ValueEnum};
 
@@ -13,195 +13,195 @@ use super::{
 
 #[derive(Args, Debug, Clone, Default)]
 pub struct Common {
-    /// Thư mục workspace, hoặc tên workspace app đã mở. Bỏ trống là workspace chứa thư mục hiện tại
+    /// Workspace folder, or the name of a workspace the app has opened. Defaults to the one holding the current folder
     #[arg(
         short,
         long,
         global = true,
-        value_name = "THƯ MỤC|TÊN",
+        value_name = "FOLDER|NAME",
         help_heading = "Workspace"
     )]
     pub workspace: Option<String>,
-    /// In ra JSON cho chương trình đọc. Thông báo khác ra stderr
-    #[arg(long, global = true, help_heading = "In kết quả")]
+    /// Print JSON for programs. Other messages go to stderr
+    #[arg(long, global = true, help_heading = "Output")]
     pub json: bool,
-    /// Không in gì ngoài lỗi; chỉ mã thoát nói kết quả
-    #[arg(long, global = true, help_heading = "In kết quả")]
+    /// Print nothing but errors; only the exit code tells the result
+    #[arg(long, global = true, help_heading = "Output")]
     pub silent: bool,
-    /// Tô màu các mức lỗi: auto (mặc định), on, off
+    /// Color the error levels: auto (default), on, off
     #[arg(
         long,
         global = true,
-        value_name = "KHI",
-        help_heading = "In kết quả",
+        value_name = "WHEN",
+        help_heading = "Output",
         hide_possible_values = true
     )]
     pub color: Option<Color>,
-    /// Đồng ý trước mọi câu hỏi, cần khi xóa mà không có terminal
-    #[arg(short = 'y', long, global = true, help_heading = "Khác")]
+    /// Answer yes to every question, needed to delete without a terminal
+    #[arg(short = 'y', long, global = true, help_heading = "Other")]
     pub yes: bool,
 }
 
 #[derive(Subcommand, Debug)]
 pub enum ManageCommand {
-    /// Liệt kê, xem, tạo và xóa workspace trên máy này
-    #[command(help_template = HELP, override_usage = "s1post workspace <VIỆC>", subcommand_help_heading = "Việc", arg_required_else_help = true, after_help = WORKSPACE_EXAMPLES)]
+    /// List, show, create and delete the workspaces on this machine
+    #[command(help_template = HELP, override_usage = "s1post workspace <COMMAND>", subcommand_help_heading = "Commands", arg_required_else_help = true, after_help = WORKSPACE_EXAMPLES)]
     Workspace {
         #[command(flatten)]
         common: Common,
         #[command(subcommand)]
         command: WorkspaceCommand,
     },
-    /// Thư mục này đã sẵn sàng tới đâu: workspace, app, chỉ dẫn cho coding agent
-    #[command(help_template = HELP, override_usage = "s1post status [THƯ MỤC]")]
+    /// How ready this folder is: workspace, app, instructions for coding agents
+    #[command(help_template = HELP, override_usage = "s1post status [FOLDER]")]
     Status(Box<StatusArgs>),
-    /// Dựng workspace trong một repo có sẵn
-    #[command(help_template = HELP, override_usage = "s1post init [THƯ MỤC] [TÙY CHỌN]", after_help = INIT_EXAMPLES)]
+    /// Set up a workspace in an existing repo
+    #[command(help_template = HELP, override_usage = "s1post init [FOLDER] [OPTIONS]", after_help = INIT_EXAMPLES)]
     Init(Box<InitArgs>),
-    /// Xem và sửa environment cùng biến của nó
-    #[command(help_template = HELP, override_usage = "s1post env <VIỆC>", subcommand_help_heading = "Việc", arg_required_else_help = true, after_help = ENV_EXAMPLES)]
+    /// Show and edit environments and their variables
+    #[command(help_template = HELP, override_usage = "s1post env <COMMAND>", subcommand_help_heading = "Commands", arg_required_else_help = true, after_help = ENV_EXAMPLES)]
     Env {
         #[command(flatten)]
         common: Common,
         #[command(subcommand)]
         command: EnvCommand,
     },
-    /// Xem và sửa biến toàn cục của workspace
-    #[command(help_template = HELP, override_usage = "s1post globals <VIỆC>", subcommand_help_heading = "Việc", arg_required_else_help = true, after_help = GLOBALS_EXAMPLES)]
+    /// Show and edit the workspace globals
+    #[command(help_template = HELP, override_usage = "s1post globals <COMMAND>", subcommand_help_heading = "Commands", arg_required_else_help = true, after_help = GLOBALS_EXAMPLES)]
     Globals {
         #[command(flatten)]
         common: Common,
         #[command(subcommand)]
         command: GlobalsCommand,
     },
-    /// Xem, tạo, sửa và xóa collection
-    #[command(help_template = HELP, override_usage = "s1post collection <VIỆC>", subcommand_help_heading = "Việc", arg_required_else_help = true, after_help = COLLECTION_EXAMPLES)]
+    /// Show, create, edit and delete collections
+    #[command(help_template = HELP, override_usage = "s1post collection <COMMAND>", subcommand_help_heading = "Commands", arg_required_else_help = true, after_help = COLLECTION_EXAMPLES)]
     Collection {
         #[command(flatten)]
         common: Common,
         #[command(subcommand)]
         command: CollectionCommand,
     },
-    /// Xem, tạo, sửa và xóa folder
-    #[command(help_template = HELP, override_usage = "s1post folder <VIỆC>", subcommand_help_heading = "Việc", arg_required_else_help = true, after_help = FOLDER_EXAMPLES)]
+    /// Show, create, edit and delete folders
+    #[command(help_template = HELP, override_usage = "s1post folder <COMMAND>", subcommand_help_heading = "Commands", arg_required_else_help = true, after_help = FOLDER_EXAMPLES)]
     Folder {
         #[command(flatten)]
         common: Common,
         #[command(subcommand)]
         command: FolderCommand,
     },
-    /// Xem, tạo, sửa và xóa request đã lưu
-    #[command(help_template = HELP, override_usage = "s1post request <VIỆC>", subcommand_help_heading = "Việc", arg_required_else_help = true, after_help = REQUEST_EXAMPLES)]
+    /// Show, create, edit and delete saved requests
+    #[command(help_template = HELP, override_usage = "s1post request <COMMAND>", subcommand_help_heading = "Commands", arg_required_else_help = true, after_help = REQUEST_EXAMPLES)]
     Request {
         #[command(flatten)]
         common: Common,
         #[command(subcommand)]
         command: RequestCommand,
     },
-    /// Xem, tạo, sửa và xóa ví dụ của request
-    #[command(help_template = HELP, override_usage = "s1post example <VIỆC>", subcommand_help_heading = "Việc", arg_required_else_help = true, after_help = EXAMPLE_EXAMPLES)]
+    /// Show, create, edit and delete request examples
+    #[command(help_template = HELP, override_usage = "s1post example <COMMAND>", subcommand_help_heading = "Commands", arg_required_else_help = true, after_help = EXAMPLE_EXAMPLES)]
     Example {
         #[command(flatten)]
         common: Common,
         #[command(subcommand)]
         command: ExampleCommand,
     },
-    /// Nhập file, thư mục, link hay chữ dán của app khác vào workspace
-    #[command(help_template = HELP, override_usage = "s1post import <NGUỒN>... [TÙY CHỌN]", after_help = IMPORT_EXAMPLES)]
+    /// Import files, folders, links or pasted text from other apps into a workspace
+    #[command(help_template = HELP, override_usage = "s1post import <SOURCE>... [OPTIONS]", after_help = IMPORT_EXAMPLES)]
     Import(Box<ImportArgs>),
-    /// Xuất collection, environment ra file cho Postman hay app khác
-    #[command(help_template = HELP, override_usage = "s1post export [CHỖ]... [TÙY CHỌN]", after_help = EXPORT_EXAMPLES)]
+    /// Export collections and environments to files for Postman or other apps
+    #[command(help_template = HELP, override_usage = "s1post export [ITEM]... [OPTIONS]", after_help = EXPORT_EXAMPLES)]
     Export(Box<ExportArgs>),
-    /// Đổi file của app khác sang định dạng khác, không cần workspace
-    #[command(help_template = HELP, override_usage = "s1post convert <NGUỒN>... [TÙY CHỌN]", after_help = CONVERT_EXAMPLES)]
+    /// Convert another app's file to a different format, without a workspace
+    #[command(help_template = HELP, override_usage = "s1post convert <SOURCE>... [OPTIONS]", after_help = CONVERT_EXAMPLES)]
     Convert(Box<ConvertArgs>),
-    /// Mô tả các lệnh, hoặc một phần tử, cho người và coding agent
-    #[command(help_template = HELP, override_usage = "s1post describe [CHỖ] [TÙY CHỌN]", after_help = DESCRIBE_EXAMPLES)]
+    /// Describe the commands, or one item, for people and coding agents
+    #[command(help_template = HELP, override_usage = "s1post describe [ITEM] [OPTIONS]", after_help = DESCRIBE_EXAMPLES)]
     Describe(Box<DescribeArgs>),
-    /// Kiểm tra file của workspace trước khi commit hay gộp
-    #[command(help_template = HELP, override_usage = "s1post lint [CHỖ] [TÙY CHỌN]", after_help = LINT_EXAMPLES)]
+    /// Check workspace files before committing or merging
+    #[command(help_template = HELP, override_usage = "s1post lint [ITEM] [OPTIONS]", after_help = LINT_EXAMPLES)]
     Lint(Box<LintArgs>),
-    /// Tìm request, collection, folder, environment, dataset, mock, spec và workspace
-    #[command(help_template = HELP, override_usage = "s1post search [CHỮ] [TÙY CHỌN]", after_help = SEARCH_EXAMPLES)]
+    /// Find requests, collections, folders, environments, datasets, mocks, specs and workspaces
+    #[command(help_template = HELP, override_usage = "s1post search [TEXT] [OPTIONS]", after_help = SEARCH_EXAMPLES)]
     Search(Box<SearchArgs>),
 }
 
 #[derive(Args, Debug)]
 pub struct DescribeArgs {
-    /// Collection, folder, request, environment, dataset, mock, hay globals. Bỏ trống là tả các lệnh
-    #[arg(value_name = "CHỖ", help_heading = "Đối số")]
+    /// A collection, folder, request, environment, dataset, mock or globals. Empty describes the commands
+    #[arg(value_name = "ITEM", help_heading = "Arguments")]
     pub place: Option<String>,
-    /// In tài liệu mọi lệnh dạng Markdown
-    #[arg(long, help_heading = "In kết quả", conflicts_with_all = ["place", "json"])]
+    /// Print the documentation of every command as Markdown
+    #[arg(long, help_heading = "Output", conflicts_with_all = ["place", "json"])]
     pub markdown: bool,
-    /// In trang man, ví dụ để ghi vào ~/.local/share/man/man1/s1post.1
-    #[arg(long, help_heading = "In kết quả", conflicts_with_all = ["place", "json", "markdown"])]
+    /// Print a man page, for example to save as ~/.local/share/man/man1/s1post.1
+    #[arg(long, help_heading = "Output", conflicts_with_all = ["place", "json", "markdown"])]
     pub man: bool,
     #[command(flatten)]
     pub common: Common,
 }
 
 const DESCRIBE_EXAMPLES: &str = "\
-Ví dụ:
+Examples:
   s1post describe --json
-  s1post describe 'Cửa hàng/Đơn/Xem'";
+    s1post describe 'Shop/Orders/Get'";
 
 #[derive(Args, Debug)]
 pub struct SearchArgs {
-    /// Chữ cần tìm ở mọi chỗ, không phân biệt hoa thường và dấu
-    #[arg(value_name = "CHỮ", help_heading = "Đối số")]
+    /// Text to find anywhere, ignoring case and accents
+    #[arg(value_name = "TEXT", help_heading = "Arguments")]
     pub text: Option<String>,
-    /// Chỉ tìm loại này: request, collection, folder, environment, dataset, mock, workspace, spec.
-    /// Dùng được nhiều lần
+    /// Only this kind: request, collection, folder, environment, dataset, mock, workspace, spec.
+    /// Repeatable
     #[arg(
         long,
-        value_name = "LOẠI",
-        help_heading = "Lọc",
+        value_name = "KIND",
+        help_heading = "Filter",
         hide_possible_values = true
     )]
     pub kind: Vec<SearchKind>,
-    /// Chỉ request dùng method này
-    #[arg(long, value_name = "METHOD", help_heading = "Lọc")]
+    /// Only requests with this method
+    #[arg(long, value_name = "METHOD", help_heading = "Filter")]
     pub method: Option<String>,
-    /// Chỉ mục có nhãn này
-    #[arg(long, value_name = "NHÃN", help_heading = "Lọc")]
+    /// Only items with this tag
+    #[arg(long, value_name = "TAG", help_heading = "Filter")]
     pub tag: Option<String>,
-    /// Chỉ tìm trong collection hay folder này
-    #[arg(long = "in", value_name = "NƠI", help_heading = "Lọc")]
+    /// Only search inside this collection or folder
+    #[arg(long = "in", value_name = "PLACE", help_heading = "Filter")]
     pub within: Option<String>,
-    /// Biểu thức trên các trường kind, name, method, url, tag, auth, collection, path, variable,
+    /// Expression over the fields kind, name, method, url, tag, auth, collection, path, variable,
     /// type, id, workspaceId, collectionId, requestId, environmentId, datasetId, mockId
-    #[arg(long, value_name = "BIỂU THỨC", help_heading = "Lọc")]
+    #[arg(long, value_name = "EXPRESSION", help_heading = "Filter")]
     pub filter: Option<String>,
-    /// Cùng điều kiện đó ở dạng JSON, thắng --filter: {"$and":[{"method":{"$eq":"GET"}}]}
-    #[arg(long, value_name = "JSON", help_heading = "Lọc")]
+    /// The same conditions as JSON, overriding --filter: {"$and":[{"method":{"$eq":"GET"}}]}
+    #[arg(long, value_name = "JSON", help_heading = "Filter")]
     pub filter_json: Option<String>,
-    /// Phân biệt hoa thường
-    #[arg(long, help_heading = "Lọc")]
+    /// Match case
+    #[arg(long, help_heading = "Filter")]
     pub case: bool,
-    /// Chữ cần tìm là biểu thức chính quy
-    #[arg(long, help_heading = "Lọc")]
+    /// The text is a regular expression
+    #[arg(long, help_heading = "Filter")]
     pub regex: bool,
-    /// Tìm trong mọi workspace app đã mở trên máy này
-    #[arg(long, help_heading = "Lọc", conflicts_with = "within")]
+    /// Search every workspace the app has opened on this machine
+    #[arg(long, help_heading = "Filter", conflicts_with = "within")]
     pub all_workspaces: bool,
-    /// Số kết quả nhiều nhất được in. Mặc định là 50
+    /// Most results to print. Defaults to 50
     #[arg(
         short = 'n',
         long,
-        value_name = "SỐ",
+        value_name = "N",
         default_value_t = 50,
         hide_default_value = true,
-        help_heading = "In kết quả"
+        help_heading = "Output"
     )]
     pub limit: usize,
-    /// Bỏ qua chừng này kết quả đầu, lấy từ `nextCursor` của lượt trước
+    /// Skip this many results, taken from `nextCursor` of the previous run
     #[arg(
         long,
-        value_name = "SỐ",
+        value_name = "N",
         default_value_t = 0,
         hide_default_value = true,
-        help_heading = "In kết quả"
+        help_heading = "Output"
     )]
     pub cursor: usize,
     #[command(flatten)]
@@ -223,39 +223,39 @@ pub enum SearchKind {
 
 #[derive(Args, Debug)]
 pub struct LintArgs {
-    /// Chỉ kiểm tra chỗ này: file, thư mục, "globals", hoặc tên collection, environment, request
-    #[arg(value_name = "CHỖ", help_heading = "Đối số")]
+    /// Only check this: a file, folder, "globals", or the name of a collection, environment or request
+    #[arg(value_name = "ITEM", help_heading = "Arguments")]
     pub place: Option<String>,
-    /// Sửa những lỗi sửa được: ID trùng và tên file không khớp
-    #[arg(long, help_heading = "Sửa")]
+    /// Fix what can be fixed: duplicate IDs and mismatched file names
+    #[arg(long, help_heading = "Fix")]
     pub fix: bool,
-    /// Cùng với --fix, bỏ luôn các khóa lạ trong file
-    #[arg(long, help_heading = "Sửa", requires = "fix")]
+    /// With --fix, also drop unknown keys from the files
+    #[arg(long, help_heading = "Fix", requires = "fix")]
     pub drop_unknown: bool,
-    /// Chỉ kiểm tra script: đúng cú pháp, chỉ dùng pm.* có thật, không còn ${...} của SoapUI
-    #[arg(long, help_heading = "Kiểm gì")]
+    /// Only check scripts: syntax, existing pm.* calls, no leftover SoapUI ${...}
+    #[arg(long, help_heading = "Checks")]
     pub scripts: bool,
-    /// Cùng với --scripts, biểu thức Groovy chưa chuyển chỉ là cảnh báo
-    #[arg(long, help_heading = "Kiểm gì", requires = "scripts")]
+    /// With --scripts, unconverted Groovy expressions are only warnings
+    #[arg(long, help_heading = "Checks", requires = "scripts")]
     pub allow_pending: bool,
-    /// Mức nào thì trả mã thoát 1: warning hay error
+    /// The level that makes the exit code 1: warning or error
     #[arg(
         short,
         long,
         hide_possible_values = true,
         hide_default_value = true,
-        value_name = "MỨC",
+        value_name = "LEVEL",
         default_value = "error",
-        help_heading = "Kiểm gì"
+        help_heading = "Checks"
     )]
     pub fail_severity: Severity,
-    /// Dạng in: github (chú thích cho GitHub Actions), gitlab (báo cáo Code Quality) hay csv
+    /// Output format: github (GitHub Actions annotations), gitlab (Code Quality report) or csv
     #[arg(
         long,
         hide_possible_values = true,
-        value_name = "DẠNG",
+        value_name = "FORMAT",
         conflicts_with = "json",
-        help_heading = "In kết quả"
+        help_heading = "Output"
     )]
     pub format: Option<LintFormat>,
     #[command(flatten)]
@@ -298,19 +298,19 @@ impl ManageCommand {
 }
 
 const LINT_EXAMPLES: &str = "\
-Mã thoát:
-  0  Không có lỗi
-  1  Có lỗi, hoặc có cảnh báo khi --fail-severity warning
-  2  Lệnh sai, hoặc không đọc được workspace
+Exit codes:
+    0  No errors
+    1  Errors, or warnings with --fail-severity warning
+    2  Invalid command, or the workspace could not be read
 
-Ví dụ:
+Examples:
   s1post lint
-  s1post lint 'Cửa hàng' --fix
+    s1post lint 'Shop' --fix
   s1post lint --format github";
 
 const SEARCH_EXAMPLES: &str = "\
-Ví dụ:
-  s1post search đơn
+Examples:
+    s1post search order
   s1post search /api/v1 --kind request --method POST
-  s1post search --filter 'method IN (PUT, PATCH) AND tag != cũ' --json
-  s1post search thanh-toan --all-workspaces";
+    s1post search --filter 'method IN (PUT, PATCH) AND tag != old' --json
+    s1post search checkout --all-workspaces";

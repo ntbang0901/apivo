@@ -1,4 +1,4 @@
-//! Người dùng hoặc hệ thống đòi dừng giữa chừng.
+//! The user or the system asks to stop midway.
 
 use std::io;
 #[cfg(unix)]
@@ -9,18 +9,18 @@ use tokio::signal::unix::{Signal, SignalKind, signal};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Interrupt {
-    /// Bấm Ctrl-C.
+    /// Ctrl-C.
     Key,
-    /// Tín hiệu SIGTERM, như của lệnh `timeout`, `docker stop` và nhiều hệ CI.
+    /// SIGTERM, as sent by `timeout`, `docker stop` and many CI systems.
     #[cfg_attr(not(unix), allow(dead_code))]
     Terminate,
-    /// Cửa sổ terminal bị đóng hoặc rớt SSH.
+    /// The terminal window closed or SSH dropped.
     #[cfg_attr(not(unix), allow(dead_code))]
     Hangup,
 }
 
 impl Interrupt {
-    /// Mã thoát theo quy ước của shell: 128 cộng số tín hiệu.
+    /// Exit code by shell convention: 128 plus the signal number.
     pub fn code(self) -> u8 {
         match self {
             Self::Key => 130,
@@ -30,7 +30,7 @@ impl Interrupt {
     }
 }
 
-/// Giữ nguyên suốt lần chạy, nếu không thì tín hiệu đến giữa hai collection bị bỏ lỡ.
+/// Kept for the whole run, otherwise a signal between two collections is missed.
 #[cfg(unix)]
 pub struct Interrupts {
     key: Signal,
@@ -40,7 +40,7 @@ pub struct Interrupts {
 
 #[cfg(unix)]
 impl Interrupts {
-    /// Từ lúc này tín hiệu dừng không còn tắt ngay chương trình.
+    /// From now on a stop signal no longer kills the program at once.
     pub fn listen() -> io::Result<Self> {
         Ok(Self {
             key: signal(SignalKind::interrupt())?,
@@ -67,8 +67,8 @@ impl Interrupts {
     }
 }
 
-/// Lệnh chạy qua `nohup` phải sống tiếp khi terminal đóng, mà nghe tín hiệu này thì mất tác dụng của
-/// `nohup`. Tiến trình con thừa hưởng việc bỏ qua tín hiệu, nên thử trên nó để khỏi cần mã unsafe.
+/// A command run through `nohup` must survive the terminal closing, and listening for this signal undoes
+/// `nohup`. Children inherit ignored signals, so probe on one to avoid unsafe code.
 #[cfg(unix)]
 fn ignores_hangup() -> bool {
     let mut shell = Command::new("/bin/sh");

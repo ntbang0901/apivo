@@ -1,104 +1,104 @@
-//! Cờ của `env` và `globals`.
+//! Flags of `env` and `globals`.
 
 use clap::{Args, Subcommand};
 
 use super::HELP;
 
 pub(super) const ENV_EXAMPLES: &str = "\
-Ví dụ:
+Examples:
   s1post env list
-  s1post env create Staging url=https://staging.example.com --extends Chung
+    s1post env create Staging url=https://staging.example.com --extends Shared
   s1post env set Prod url=https://api.example.com
   echo \"$TOKEN\" | s1post env set Prod token --secret
   s1post env get Prod url";
 
 pub(super) const GLOBALS_EXAMPLES: &str = "\
-Ví dụ:
+Examples:
   s1post globals get
   s1post globals set version=2 region=vn
   s1post globals unset region";
 
 #[derive(Subcommand, Debug)]
 pub enum EnvCommand {
-    /// Liệt kê environment
-    #[command(help_template = HELP, override_usage = "s1post env list [TÙY CHỌN]")]
+    /// List environments
+    #[command(help_template = HELP, override_usage = "s1post env list [OPTIONS]")]
     List {
-        /// Chỉ environment có tên chứa chữ này
-        #[arg(short, long, value_name = "CHỮ", help_heading = "Lọc")]
+        /// Only environments whose name contains this text
+        #[arg(short, long, value_name = "TEXT", help_heading = "Filter")]
         filter: Option<String>,
     },
-    /// Xem một environment, hoặc giá trị một biến của nó
-    #[command(help_template = HELP, override_usage = "s1post env get <ENV> [BIẾN]")]
+    /// Show an environment, or the value of one of its variables
+    #[command(help_template = HELP, override_usage = "s1post env get <ENV> [VARIABLE]")]
     Get {
-        /// Tên, ID hoặc file của environment
-        #[arg(value_name = "ENV", help_heading = "Đối số")]
+        /// Name, ID or file of the environment
+        #[arg(value_name = "ENV", help_heading = "Arguments")]
         env: String,
-        /// Chỉ in giá trị của biến này
-        #[arg(value_name = "BIẾN", help_heading = "Đối số")]
+        /// Print only the value of this variable
+        #[arg(value_name = "VARIABLE", help_heading = "Arguments")]
         name: Option<String>,
     },
-    /// Tạo environment mới
-    #[command(help_template = HELP, override_usage = "s1post env create <TÊN> [BIẾN=GIÁ TRỊ]... [TÙY CHỌN]")]
+    /// Create an environment
+    #[command(help_template = HELP, override_usage = "s1post env create <NAME> [NAME=VALUE]... [OPTIONS]")]
     Create {
-        /// Tên phần tử mới
-        #[arg(value_name = "TÊN", help_heading = "Đối số")]
+        /// Name of the new item
+        #[arg(value_name = "NAME", help_heading = "Arguments")]
         name: String,
-        /// Biến đặt sẵn cho environment
-        #[arg(value_name = "BIẾN=GIÁ TRỊ", help_heading = "Đối số")]
+        /// Variables to start the environment with
+        #[arg(value_name = "NAME=VALUE", help_heading = "Arguments")]
         values: Vec<String>,
-        /// Lấy biến của environment này trước khi thêm biến của mình
+        /// Take this environment's variables before adding its own
         #[arg(long, value_name = "ENV", help_heading = "Environment")]
         extends: Option<String>,
-        /// Ghi chú về environment
-        #[arg(long, value_name = "CHỮ", help_heading = "Environment")]
+        /// A note about the environment
+        #[arg(long, value_name = "TEXT", help_heading = "Environment")]
         description: Option<String>,
-        /// Màu nhận ra trong app, ví dụ red
-        #[arg(long, value_name = "MÀU", help_heading = "Environment")]
+        /// Color that marks it in the app, for example red
+        #[arg(long, value_name = "COLOR", help_heading = "Environment")]
         color: Option<String>,
-        /// Đánh dấu là môi trường thật, app nhắc khi gửi
+        /// Mark as production; the app warns when sending
         #[arg(long, help_heading = "Environment")]
         careful: bool,
-        /// Môi trường thật, hỏi lại trước khi gửi request có thể đổi dữ liệu
+        /// Production, confirm before sending a request that can change data
         #[arg(long, help_heading = "Environment")]
         confirm_changes: bool,
-        /// Vẫn ghi vào file giá trị trông như bí mật, khi biết chắc nó không phải
+        /// Write a value that looks like a secret into the file anyway, when you know it is not one
         #[arg(long, help_heading = "Environment")]
         plain: bool,
-        /// Đã có environment cùng tên thì thay nội dung của nó, giữ nguyên ID. Giá trị riêng và bí mật
-        /// máy này giữ cho bản cũ cũng bỏ
+        /// Replace an environment of the same name, keeping its ID. Local values and secrets
+        /// this machine holds for the old one are dropped too
         #[arg(long, help_heading = "Environment")]
         force: bool,
     },
-    /// Đặt giá trị biến, thêm biến nếu chưa có
-    #[command(help_template = HELP, override_usage = "s1post env set <ENV> <BIẾN=GIÁ TRỊ>... [TÙY CHỌN]", after_help = SET_EXAMPLES)]
+    /// Set variable values, adding variables that do not exist
+    #[command(help_template = HELP, override_usage = "s1post env set <ENV> <NAME=VALUE>... [OPTIONS]", after_help = SET_EXAMPLES)]
     Set {
-        /// Tên, ID hoặc file của environment
-        #[arg(value_name = "ENV", help_heading = "Đối số")]
+        /// Name, ID or file of the environment
+        #[arg(value_name = "ENV", help_heading = "Arguments")]
         env: String,
         #[command(flatten)]
         change: SetArgs,
     },
-    /// Bỏ biến khỏi environment
-    #[command(help_template = HELP, override_usage = "s1post env unset <ENV> <BIẾN>...")]
+    /// Remove variables from an environment
+    #[command(help_template = HELP, override_usage = "s1post env unset <ENV> <VARIABLE>...")]
     Unset {
-        /// Tên, ID hoặc file của environment
-        #[arg(value_name = "ENV", help_heading = "Đối số")]
+        /// Name, ID or file of the environment
+        #[arg(value_name = "ENV", help_heading = "Arguments")]
         env: String,
-        /// Tên biến
-        #[arg(value_name = "BIẾN", required = true, help_heading = "Đối số")]
+        /// Variable names
+        #[arg(value_name = "VARIABLE", required = true, help_heading = "Arguments")]
         names: Vec<String>,
     },
-    /// Xóa environment. File vào thùng rác của app
+    /// Delete an environment. The file goes to the app's trash
     #[command(help_template = HELP, override_usage = "s1post env delete <ENV> [--yes]")]
     Delete {
-        /// Tên, ID hoặc file của environment
-        #[arg(value_name = "ENV", help_heading = "Đối số")]
+        /// Name, ID or file of the environment
+        #[arg(value_name = "ENV", help_heading = "Arguments")]
         env: String,
     },
 }
 
 impl EnvCommand {
-    /// Có thể ghi vào workspace.
+    /// May write to the workspace.
     pub fn edits(&self) -> bool {
         !matches!(self, Self::List { .. } | Self::Get { .. })
     }
@@ -106,30 +106,30 @@ impl EnvCommand {
 
 #[derive(Subcommand, Debug)]
 pub enum GlobalsCommand {
-    /// Xem mọi biến toàn cục, hoặc giá trị một biến
-    #[command(help_template = HELP, override_usage = "s1post globals get [BIẾN]", visible_alias = "list")]
+    /// Show all globals, or the value of one
+    #[command(help_template = HELP, override_usage = "s1post globals get [VARIABLE]", visible_alias = "list")]
     Get {
-        /// Chỉ in giá trị của biến này
-        #[arg(value_name = "BIẾN", help_heading = "Đối số")]
+        /// Print only the value of this variable
+        #[arg(value_name = "VARIABLE", help_heading = "Arguments")]
         name: Option<String>,
     },
-    /// Đặt giá trị biến toàn cục, thêm biến nếu chưa có
-    #[command(help_template = HELP, override_usage = "s1post globals set <BIẾN=GIÁ TRỊ>... [TÙY CHỌN]")]
+    /// Set global variable values, adding variables that do not exist
+    #[command(help_template = HELP, override_usage = "s1post globals set <NAME=VALUE>... [OPTIONS]")]
     Set {
         #[command(flatten)]
         change: SetArgs,
     },
-    /// Bỏ biến toàn cục
-    #[command(help_template = HELP, override_usage = "s1post globals unset <BIẾN>...")]
+    /// Remove globals
+    #[command(help_template = HELP, override_usage = "s1post globals unset <VARIABLE>...")]
     Unset {
-        /// Tên biến
-        #[arg(value_name = "BIẾN", required = true, help_heading = "Đối số")]
+        /// Variable names
+        #[arg(value_name = "VARIABLE", required = true, help_heading = "Arguments")]
         names: Vec<String>,
     },
 }
 
 impl GlobalsCommand {
-    /// Có thể ghi vào workspace.
+    /// May write to the workspace.
     pub fn edits(&self) -> bool {
         !matches!(self, Self::Get { .. })
     }
@@ -137,34 +137,34 @@ impl GlobalsCommand {
 
 #[derive(Args, Debug)]
 pub struct SetArgs {
-    /// Cặp BIẾN=GIÁ TRỊ. Với --secret và --vault chỉ ghi tên biến
-    #[arg(value_name = "BIẾN=GIÁ TRỊ", required = true, help_heading = "Đối số")]
+    /// NAME=VALUE pairs. With --secret and --vault give only the variable name
+    #[arg(value_name = "NAME=VALUE", required = true, help_heading = "Arguments")]
     pub values: Vec<String>,
-    /// Biến bí mật: giá trị được hỏi ở terminal hoặc đọc từ stdin, cất vào kho của máy, không vào file
-    #[arg(long, help_heading = "Biến", conflicts_with = "vault")]
+    /// Secret variable: the value is asked in the terminal or read from stdin, stored on this machine, not in the file
+    #[arg(long, help_heading = "Variable", conflicts_with = "vault")]
     pub secret: bool,
-    /// Biến bí mật lấy giá trị từ mục này trong két
-    #[arg(long, value_name = "MỤC", help_heading = "Biến")]
+    /// Secret variable that takes its value from this vault item
+    #[arg(long, value_name = "ITEM", help_heading = "Variable")]
     pub vault: Option<String>,
-    /// Ghi chú cho biến
-    #[arg(long, value_name = "CHỮ", help_heading = "Biến")]
+    /// A note for the variable
+    #[arg(long, value_name = "TEXT", help_heading = "Variable")]
     pub description: Option<String>,
-    /// Tắt biến
-    #[arg(long, help_heading = "Biến", conflicts_with = "enable")]
+    /// Disable the variable
+    #[arg(long, help_heading = "Variable", conflicts_with = "enable")]
     pub disable: bool,
-    /// Bật lại biến đang tắt
-    #[arg(long, help_heading = "Biến")]
+    /// Enable a disabled variable
+    #[arg(long, help_heading = "Variable")]
     pub enable: bool,
-    /// Bỏ giá trị riêng mà máy này đang giữ, để giá trị vừa ghi có tác dụng
-    #[arg(long, help_heading = "Biến")]
+    /// Drop this machine's local value, so the value just written takes effect
+    #[arg(long, help_heading = "Variable")]
     pub forget_local: bool,
-    /// Vẫn ghi vào file giá trị trông như bí mật, khi biết chắc nó không phải
-    #[arg(long, help_heading = "Biến", conflicts_with_all = ["secret", "vault"])]
+    /// Write a value that looks like a secret into the file anyway, when you know it is not one
+    #[arg(long, help_heading = "Variable", conflicts_with_all = ["secret", "vault"])]
     pub plain: bool,
 }
 
 const SET_EXAMPLES: &str = "\
-Ví dụ:
+Examples:
   s1post env set Prod url=https://api.example.com timeout=30
   echo \"$TOKEN\" | s1post env set Prod token --secret
-  s1post env set Prod apiKey --vault khoa-that";
+    s1post env set Prod apiKey --vault prod-key";

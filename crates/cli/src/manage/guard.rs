@@ -1,5 +1,5 @@
-//! Bí mật viết thẳng mà một lệnh sửa sắp thêm vào file, xét theo mức đã chọn trong app cho workspace
-//! này.
+//! Hardcoded secrets an edit is about to add to a file, judged at the level chosen in the app for this
+//! workspace.
 
 use anyhow::Result;
 use s1post_shared::{
@@ -20,20 +20,20 @@ impl Space {
         })
     }
 
-    /// Bộ xét giống của app: cùng mẫu riêng, danh sách bỏ qua và những giá trị đã chấp nhận.
+    /// The same checker as the app: custom patterns, ignore list and accepted values.
     pub fn judge(&self) -> Result<Judge> {
         let root = Some(self.files.root());
         let Some(db) = self.db()? else {
             return Ok(Judge::new(None, "", root, vec![])?);
         };
-        // Kho không mở được thì chỉ mất phần dò giá trị đã biết.
+        // An unreadable store only loses the check for known values.
         let known = self.known_secrets(db).unwrap_or_default();
         Ok(Judge::new(Some(db), self.local_id(db)?, root, known)?)
     }
 
     fn known_secrets(&self, db: &s1post_local::Db) -> Result<Vec<String>> {
         let mut known = secret_values(self.values(db)?, &Layer::all(&self.files))?;
-        // Két đang khóa thì thôi: không đòi mật khẩu chỉ để dò.
+        // A locked vault is left alone: no password prompt just to scan.
         if has_vault_values(db)?
             && let Some(key) = db.vault_key()?
         {
@@ -43,8 +43,8 @@ impl Space {
     }
 }
 
-/// Gọi ngay trước khi ghi. Workspace đang chặn thì từ chối, đang nhắc thì trả về lời nhắc để in sau
-/// khi ghi xong. Như trong app, chỉ xét những gì được thêm vào so với bản đang có trong file.
+/// Call right before writing. A blocking workspace refuses; a warning one returns a notice to print after
+/// the write. As in the app, only what is added compared with the file is judged.
 pub fn check(space: &Space, id: &str, new: &Doc) -> Result<Option<String>> {
     let mode = space.scan_mode()?;
     if !mode.is_active(space.files.root()) {
@@ -77,23 +77,23 @@ pub fn check(space: &Space, id: &str, new: &Doc) -> Result<Option<String>> {
     let places = lines(places);
     if mode == ScanMode::Block {
         return Err(Fail::refused(format!(
-            "workspace này đang chặn bí mật viết thẳng nên chưa ghi gì:\n{places}\n{HOW}"
+            "this workspace blocks hardcoded secrets, so nothing was written:\n{places}\n{HOW}"
         ))
         .into());
     }
     Ok(Some(format!(
-        "Trông như bí mật viết thẳng, và đang nằm trong file:\n{places}\n{HOW}"
+        "This looks like a hardcoded secret, and it is now in the file:\n{places}\n{HOW}"
     )))
 }
 
-pub const HOW: &str = "Thay bằng {{tên-biến}} rồi đặt giá trị bằng s1post env set <ENV> <tên-biến> --secret, hoặc nói trong app rằng đó không phải bí mật";
+pub const HOW: &str = "Replace it with {{variable-name}} and set the value with s1post env set <ENV> <variable-name> --secret, or mark it in the app as not a secret";
 
 pub fn lines(places: impl Iterator<Item = String>) -> String {
     let lines: Vec<_> = places.map(|place| format!("  {place}")).collect();
     lines.join("\n")
 }
 
-/// In lời nhắc của `check`, sau khi đã ghi xong.
+/// Prints the notice from `check`, once the write is done.
 pub fn remind(out: &Out, said: Option<String>) {
     if let Some(said) = said {
         out.note(&said);

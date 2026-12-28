@@ -1,9 +1,9 @@
-//! Báo cáo HTML gói trong một file, mở được khi không có mạng.
+//! HTML report packed into a single file that opens without a network.
 
 use super::{RunRecord, record};
 use crate::masks::Masks;
 
-/// Body dài hơn thế này bị cắt, để trình duyệt còn mở nổi file.
+/// Longer bodies are cut, so the browser can still open the file.
 const LONGEST_BODY: usize = 200_000;
 
 pub fn write(runs: &[RunRecord], masks: &Masks) -> String {
@@ -44,10 +44,10 @@ mod tests {
         let page = page(sample::run_record());
         assert!(!page.contains(sample::SECRET));
         let data = data(&page);
-        assert_eq!(data["runs"][0]["name"], "Cửa hàng");
+        assert_eq!(data["runs"][0]["name"], "Shop");
         assert_eq!(data["runs"][0]["failures"], 3);
         assert_eq!(data["items"].as_array().unwrap().len(), 4);
-        assert_eq!(data["items"][1]["tests"][0]["name"], "trả về <200>");
+        assert_eq!(data["items"][1]["tests"][0]["name"], "returns <200>");
     }
 
     #[test]

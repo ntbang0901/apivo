@@ -1,4 +1,4 @@
-//! Lệnh `s1post run`.
+//! The `s1post run` command.
 
 use std::{
     io::{self, IsTerminal, Write},
@@ -43,10 +43,10 @@ struct Job {
     requests: usize,
 }
 
-/// Trả về mã thoát. Lỗi trả về là lỗi của chính lệnh, ví dụ file không đọc được.
+/// Returns the exit code. An error is one of the command itself, such as an unreadable file.
 pub async fn run(mut args: RunArgs, offset: UtcOffset) -> Result<u8> {
     if args.export_collection.is_some() && args.collections.len() > 1 {
-        bail!("--export-collection chỉ dùng được khi chạy một collection");
+        bail!("--export-collection only works when running one collection");
     }
     let courses = workspace::prepare(&mut args)?;
     let mut setup = Setup::new(
@@ -69,7 +69,7 @@ pub async fn run(mut args: RunArgs, offset: UtcOffset) -> Result<u8> {
                 args.notes
                     .extend(workspace::blank_secrets(scopes).iter().map(|name| {
                         format!(
-                            "biến bí mật \"{name}\" chưa có giá trị, thêm --env-var {name}=GIÁ_TRỊ"
+                            "secret variable \"{name}\" has no value, add --env-var {name}=VALUE"
                         )
                     }));
                 course
@@ -125,7 +125,7 @@ pub async fn run(mut args: RunArgs, offset: UtcOffset) -> Result<u8> {
     let answers = answers::collect(&questions, given, preview, &setup.masks).await?;
     let unused = answers::unused(&questions, given).into_iter();
     let unused: Vec<_> = unused
-        .map(|name| format!("--answer {name}: không request nào hỏi câu này"))
+        .map(|name| format!("--answer {name}: no request asks for this"))
         .collect();
     args.notes.extend(unused);
 
@@ -166,7 +166,7 @@ pub async fn run(mut args: RunArgs, offset: UtcOffset) -> Result<u8> {
 
     let total = args.timeout.filter(|limit| !limit.is_zero());
     let deadline = total.map(|limit| Instant::now() + limit);
-    let mut interrupts = Interrupts::listen().context("không nghe được tín hiệu dừng")?;
+    let mut interrupts = Interrupts::listen().context("cannot listen for stop signals")?;
     let mut stopped_by = None;
     let mut broken = None;
     let mut runs: Vec<RunRecord> = vec![];
@@ -198,7 +198,7 @@ pub async fn run(mut args: RunArgs, offset: UtcOffset) -> Result<u8> {
         let neighbours = space.map(|space| Neighbours::new(shared.clone(), space, variables));
         let saved_requests = neighbours.clone();
         let saved_requests = saved_requests.map(|all| Arc::new(all) as Arc<dyn SavedRequests>);
-        // Hết giờ rồi thì vẫn đưa vào một chút, vì số 0 nghĩa là không giới hạn.
+        // Still pass a little time once it is up, because 0 means no limit.
         let left = deadline.map(|deadline| {
             let left = deadline.saturating_duration_since(Instant::now());
             left.max(Duration::from_nanos(1))
@@ -233,7 +233,7 @@ pub async fn run(mut args: RunArgs, offset: UtcOffset) -> Result<u8> {
             ..RunOptions::default()
         };
         let iterations = rows.laps(args.iteration_count, beyond);
-        // Các vòng xen vào nhau thì màn hình và báo cáo đều không đọc được.
+        // Interleaved iterations make the screen and reports unreadable.
         let ordered = Arc::new(Ordered::new(Arc::new(Everyone(listeners)), 0..iterations));
         let started_at = SystemTime::now();
         let timer = Instant::now();
@@ -245,11 +245,11 @@ pub async fn run(mut args: RunArgs, offset: UtcOffset) -> Result<u8> {
             }
         };
         ordered.finish();
-        // Không đọc được dòng dữ liệu thì runner đã dừng lần chạy, chỉ còn nói lý do.
+        // An unreadable data row has already stopped the run; only the reason is left to report.
         broken = outcome.as_ref().and_then(|outcome| outcome.broken.clone());
         let results = ledger.take();
         let (end, scopes) = match outcome {
-            // Hết giờ thì `outcome` không có những gì script của request đang dở vừa đặt.
+            // After a timeout `outcome` lacks what the unfinished request's scripts just set.
             Some(outcome) if outcome.end == RunEnd::TimedOut => {
                 let last_seen = results.scopes.clone();
                 (Some(outcome.end), last_seen.unwrap_or(outcome.scopes))
@@ -282,10 +282,10 @@ pub async fn run(mut args: RunArgs, offset: UtcOffset) -> Result<u8> {
             break;
         }
     }
-    // Từ đây chỉ còn ghi file. Đòi dừng lần nữa là muốn thoát ngay.
+    // Only files are left to write. Another stop request means quit now.
     tokio::spawn(async move {
         loop {
-            // Đóng terminal thì cả hệ điều hành lẫn shell cùng gửi tín hiệu, không phải là giục.
+            // Closing a terminal makes both the system and the shell send a signal; that is not impatience.
             match interrupts.next().await {
                 Interrupt::Hangup => {}
                 interrupt => std::process::exit(interrupt.code().into()),
@@ -297,7 +297,7 @@ pub async fn run(mut args: RunArgs, offset: UtcOffset) -> Result<u8> {
     if let Some(screen) = screen.as_ref().filter(|_| shows_run(&args)) {
         screen.totals(&runs, &unrun);
     }
-    // Biến đi trước báo cáo, vì mất token mới thì lần chạy sau hỏng theo.
+    // Variables go before reports, because losing a new token breaks the next run too.
     let exported = exports.write(&setup, &runs);
     let mut written = reports.write(&runs, &setup.masks);
     written.files.extend(exported.files);
@@ -306,7 +306,7 @@ pub async fn run(mut args: RunArgs, offset: UtcOffset) -> Result<u8> {
         if let Some(error) = lines.problem()
             && error.kind() != io::ErrorKind::BrokenPipe
         {
-            let error = Error::new(error).context("không ghi được báo cáo ndjson");
+            let error = Error::new(error).context("cannot write the ndjson report");
             written.errors.push(error);
         }
     }
@@ -316,7 +316,7 @@ pub async fn run(mut args: RunArgs, offset: UtcOffset) -> Result<u8> {
     warn(&setup.masks, screen.as_deref());
     if !written.errors.is_empty() {
         let errors: Vec<_> = written.errors.iter().map(problem::explain).collect();
-        bail!("{}", errors.join("\nLỗi: "));
+        bail!("{}", errors.join("\nError: "));
     }
 
     if let Some(reason) = broken {
@@ -331,7 +331,7 @@ pub async fn run(mut args: RunArgs, offset: UtcOffset) -> Result<u8> {
     })
 }
 
-/// Mọi câu hỏi của các collection sẽ chạy và của những request sẽ bị gửi kèm, mỗi tên một lần.
+/// Every prompt of the collections to run and of the requests sent along, each name once.
 fn questions(jobs: &[Job], rows: &Rows, setup: &Setup) -> Result<Vec<Question>> {
     let mut all: Vec<Question> = vec![];
     for Job { course, .. } in jobs {
@@ -357,7 +357,7 @@ fn questions(jobs: &[Job], rows: &Rows, setup: &Setup) -> Result<Vec<Question>> 
     Ok(all)
 }
 
-/// Báo những chỗ không che được bí mật.
+/// Reports the places where secrets could not be masked.
 fn warn(masks: &Masks, screen: Option<&Terminal>) {
     let texts = masks.take_warnings();
     if let Some(screen) = screen {
@@ -375,8 +375,8 @@ fn selection(args: &RunArgs) -> Selection {
     }
 }
 
-/// Báo cáo in ra stdout thì diễn biến phải sang stderr, để chương trình đọc báo cáo không bị lẫn.
-/// Không có báo cáo cli thì cũng vậy, vì lúc đó chỉ còn in tên các file đã ghi.
+/// When a report goes to stdout the progress moves to stderr, so programs reading the report are not confused.
+/// Without a cli report too, since then only the written file names are printed.
 fn screen(args: &RunArgs, reports: &Files, setup: &Setup, offset: UtcOffset) -> Terminal {
     let shows_run = shows_run(args);
     let (out, is_terminal): (Box<dyn Write + Send>, bool) = if reports.uses_stdout() || !shows_run {

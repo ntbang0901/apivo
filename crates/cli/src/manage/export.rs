@@ -1,4 +1,4 @@
-//! `s1post export` và `s1post convert`: ghi ra file cho app khác, không bao giờ kèm giá trị bí mật.
+//! `s1post export` and `s1post convert`: files for other apps, never with secret values.
 
 use std::{
     collections::BTreeSet,
@@ -7,6 +7,7 @@ use std::{
 };
 
 use anyhow::Result;
+use s1post_core::plural;
 use s1post_exchange::{
     Chosen,
     write::{Environment, Export, OutFile, Writer, archive, file_stem, writers},
@@ -34,7 +35,7 @@ use crate::{
     workspace::root_of,
 };
 
-/// Định dạng riêng của app.
+/// The app's own format.
 const OWN: &str = "s1post";
 
 const EXPORTABLE: [Kind; 6] = [
@@ -56,7 +57,7 @@ pub fn run(args: &ExportArgs, space: &Space, out: &Out) -> Result<u8> {
         None => None,
     };
     if let Some(store) = store {
-        // Kho không đọc được thì chỉ mất phần cảnh báo, không chặn việc xuất.
+        // An unreadable store only loses the warning; it does not block the export.
         let _ = export::learn_secrets(&space.files, store, &mut known);
     }
     let allowed = Allowed {
@@ -64,7 +65,7 @@ pub fn run(args: &ExportArgs, space: &Space, out: &Out) -> Result<u8> {
         local_values: args.local_values,
     };
     let mut gathered = export::gather(picked, store, allowed, known)?;
-    // Người dùng không gọi tên biến toàn cục, nên không có biến nào thì đừng thêm một file trống.
+    // The user did not name the globals, so with no variables do not add an empty file.
     if ids.is_none() {
         gathered
             .export
@@ -78,15 +79,15 @@ pub fn run(args: &ExportArgs, space: &Space, out: &Out) -> Result<u8> {
     write(writer, &gathered, &watch, &args.out, out)
 }
 
-/// Cách xét bí mật viết thẳng trong thứ sắp ghi ra.
+/// How hardcoded secrets in what is about to be written are judged.
 struct Watch {
     judge: Judge,
-    /// Workspace đang chặn: còn chỗ viết thẳng thì chưa xuất.
+    /// The workspace is blocking: nothing is exported while something is hardcoded.
     blocks: bool,
 }
 
 impl Watch {
-    /// Nguồn là file của một workspace thì theo mức chặn và danh sách bỏ qua của workspace đó.
+    /// A workspace file follows that workspace's blocking level and ignore list.
     fn over(sources: &[String]) -> Result<Self> {
         let mut found: Option<Self> = None;
         let roots: BTreeSet<_> = sources
@@ -129,7 +130,7 @@ pub async fn convert(args: &ConvertArgs, out: &Out) -> Result<u8> {
         .flat_map(|bundle| &bundle.notes)
     {
         out.note(&format!(
-            "Ghi chú: {}{}",
+            "Note: {}{}",
             import::prefix(&note.place),
             note.text
         ));
@@ -148,14 +149,14 @@ fn writer(id: &str) -> Result<&'static dyn Writer> {
     found.copied().ok_or_else(|| {
         let ids: Vec<_> = writers().iter().map(|writer| writer.id()).collect();
         Fail::usage(format!(
-            "không ghi ra được định dạng \"{id}\". Có: {}",
+            "cannot write format \"{id}\". Available: {}",
             ids.join(", ")
         ))
         .into()
     })
 }
 
-/// `None` là cả workspace.
+/// `None` means the whole workspace.
 fn chosen(space: &Space, places: &[String]) -> Result<Option<Vec<String>>> {
     let one = |key: &String| {
         if key == GLOBALS {
@@ -169,7 +170,7 @@ fn chosen(space: &Space, places: &[String]) -> Result<Option<Vec<String>>> {
     Ok((!ids.is_empty()).then_some(ids))
 }
 
-/// Gom những gì đọc được từ các nguồn thành một lần xuất.
+/// Collects what was read from the sources into one export.
 fn bundled(plan: &Plan) -> Result<(Picked, Redactor)> {
     let mut all = Export::default();
     let mut lone = vec![];
@@ -243,7 +244,7 @@ fn write(
         .write(&gathered.export, &Chosen::new(writer.options(), &options))
         .map_err(Fail::refused)?;
     if output.files.is_empty() {
-        return Err(Fail::new(Code::Failed, "không có gì để xuất").into());
+        return Err(Fail::new(Code::Failed, "nothing to export").into());
     }
     let plain = export::plain_secrets(gathered, &watch.judge, writer)?;
     if let Some(problem) = &watch.judge.problem {
@@ -252,7 +253,7 @@ fn write(
     let held: Vec<_> = plain.iter().filter(|one| one.is_scanned()).collect();
     if watch.blocks && !held.is_empty() {
         return Err(Fail::refused(format!(
-            "workspace này đang chặn bí mật viết thẳng nên chưa xuất gì:\n{}\n{}",
+            "this workspace blocks hardcoded secrets, so nothing was exported:\n{}\n{}",
             guard::lines(held.into_iter().map(spot)),
             guard::HOW
         ))
@@ -270,12 +271,10 @@ fn write(
     let written = place(writer, gathered, output.files, target)?;
 
     for (name, text) in &omissions {
-        out.note(&format!("Ghi chú: {}{text}", import::prefix(name)));
+        out.note(&format!("Note: {}{text}", import::prefix(name)));
     }
     if !plain.is_empty() {
-        out.note(
-            "Mật khẩu hoặc token viết thẳng sẽ nằm trong file, hãy kiểm tra trước khi gửi đi:",
-        );
+        out.note("Hardcoded passwords or tokens will be in the file, check before sending it:");
         for secret in &plain {
             out.note(&format!("  {}", spot(secret)));
         }
@@ -287,7 +286,10 @@ fn write(
         .collect();
     if !left_out.is_empty() {
         let count: usize = gathered.secrets.iter().map(|one| one.variables.len()).sum();
-        out.note(&format!("Không ghi giá trị của {count} biến bí mật"));
+        out.note(&format!(
+            "Values of {} were not written",
+            plural(count, "secret variable")
+        ));
     }
     let report = json!({
         "files": written
@@ -310,7 +312,7 @@ fn write(
         _ => out.emit(&report, || {
             let paths = written.files.iter().filter_map(|(path, _)| path.as_ref());
             let lines: Vec<_> = paths
-                .map(|path| format!("Đã ghi {}", path.display()))
+                .map(|path| format!("Wrote {}", path.display()))
                 .collect();
             lines.join("\n")
         })?,
@@ -319,7 +321,7 @@ fn write(
 }
 
 struct Placed {
-    /// Đường dẫn đã ghi, hoặc nội dung khi không ghi ra đĩa.
+    /// The paths written, or the content when nothing is written to disk.
     files: Vec<(Option<PathBuf>, Option<String>)>,
     stdout: Option<Vec<u8>>,
 }
@@ -335,7 +337,7 @@ fn place(
         if !single {
             let names: Vec<_> = files.iter().map(|file| file.path.as_str()).collect();
             return Err(Fail::usage(format!(
-                "kết quả có {} file ({}), thêm -o <THƯ MỤC> hoặc --zip -o <FILE>",
+                "the result has {} files ({}), add -o <FOLDER> or --zip -o <FILE>",
                 files.len(),
                 names.join(", ")
             ))
@@ -350,7 +352,7 @@ fn place(
         });
     };
     let zipped = path.extension().is_some_and(|end| end == "zip");
-    // File YAML của s1post đọc được ngay trong thư mục, nên chỉ gói lại khi người dùng muốn file ZIP.
+    // s1post YAML files are readable as a folder, so only zip them when the user wants a ZIP.
     let unpacked = writer.id() == OWN && !zipped;
     let targets = if target.zip || writer.is_archive() && !unpacked {
         let path = output::inside(path, &format!("{}.zip", file_stem(&gathered.title)));
@@ -366,9 +368,11 @@ fn place(
     if !target.force
         && let Some((taken, _)) = targets.iter().find(|(path, _)| path.exists())
     {
-        return Err(
-            Fail::refused(format!("{} đã có, thêm --force để thay", taken.display())).into(),
-        );
+        return Err(Fail::refused(format!(
+            "{} already exists, add --force to replace it",
+            taken.display()
+        ))
+        .into());
     }
     let mut written = vec![];
     for (path, bytes) in targets {
@@ -391,7 +395,7 @@ fn options(writer: &dyn Writer, typed: &[String]) -> Result<Map<String, Value>> 
     match used.iter().position(|used| !used) {
         None => Ok(chosen),
         Some(at) => Err(Fail::usage(format!(
-            "định dạng {} không có lựa chọn \"{}\"",
+            "format {} has no option \"{}\"",
             writer.id(),
             typed[at]
         ))
@@ -399,7 +403,7 @@ fn options(writer: &dyn Writer, typed: &[String]) -> Result<Map<String, Value>> 
     }
 }
 
-/// Mật khẩu và token viết thẳng nằm trong những phần tử này hay bên trong chúng.
+/// Hardcoded passwords and tokens in these items or inside them.
 pub fn written_in(space: &Space, ids: &[String]) -> Result<Vec<PlainSecret>> {
     if ids.is_empty() {
         return Ok(vec![]);
@@ -407,7 +411,7 @@ pub fn written_in(space: &Space, ids: &[String]) -> Result<Vec<PlainSecret>> {
     let picked = Picked::read(&space.files, Some(ids))?;
     let gathered = export::gather(picked, None, Allowed::default(), Redactor::new())?;
     let mut found = export::plain_secrets(&gathered, &space.judge()?, writer(OWN)?)?;
-    // Gom một request thì kèm cả cấp chứa nó, mà cấp chứa không phải thứ vừa được nói tới.
+    // Gathering one request brings its parents, which are not what was asked about.
     found.retain(|one| {
         let line = space.files.lineage(&one.item);
         line.iter().any(|above| ids.contains(&above.id))
@@ -415,23 +419,23 @@ pub fn written_in(space: &Space, ids: &[String]) -> Result<Vec<PlainSecret>> {
     Ok(found)
 }
 
-/// Chỗ có chữ bí mật, nói bằng tên người dùng thấy trong app.
+/// Where a secret string is, by the names users see in the app.
 pub fn spot(secret: &PlainSecret) -> String {
     let part = match secret.part {
         PlainPart::Header => "header",
-        PlainPart::Param => "tham số",
-        PlainPart::Auth => "xác thực",
-        PlainPart::Url => "địa chỉ",
+        PlainPart::Param => "param",
+        PlainPart::Auth => "authorization",
+        PlainPart::Url => "URL",
         PlainPart::Body => "body",
-        PlainPart::FormField => "ô của form",
-        PlainPart::ScriptBefore => "script trước khi gửi",
-        PlainPart::ScriptAfter => "script sau khi nhận",
-        PlainPart::Check => "bảng kiểm tra",
-        PlainPart::Example => "ví dụ",
-        PlainPart::Variable => "biến",
-        PlainPart::Message => "tin nhắn",
+        PlainPart::FormField => "form field",
+        PlainPart::ScriptBefore => "pre-request script",
+        PlainPart::ScriptAfter => "post-response script",
+        PlainPart::Check => "test table",
+        PlainPart::Example => "example",
+        PlainPart::Variable => "variable",
+        PlainPart::Message => "message",
         PlainPart::Proxy => "proxy",
-        PlainPart::Text => "tên hoặc mô tả",
+        PlainPart::Text => "name or description",
     };
     let field = match secret.field.as_str() {
         "" => String::new(),

@@ -1,7 +1,8 @@
-//! Phần tổng kết in sau khi chạy xong.
+//! The summary printed after a run.
 
 use std::{path::PathBuf, time::Duration};
 
+use s1post_core::plural;
 use s1post_runner::RunEnd;
 
 use super::{Terminal, indented};
@@ -12,7 +13,7 @@ use crate::{
 };
 
 impl Terminal {
-    /// `end` là `None` khi người dùng dừng giữa chừng.
+    /// `end` is `None` when the user stopped the run.
     pub fn summary(&self, results: &Results, end: Option<RunEnd>, elapsed: Duration) {
         if !self.trim.no_summary {
             self.numbers(results, end, elapsed);
@@ -26,20 +27,20 @@ impl Terminal {
         let stats = &results.stats;
         let passed = results.failures.is_empty() && end == Some(RunEnd::Completed);
         let verdict = match (passed, stats.previews) {
-            (true, 0) => self.style.paint(Tone::Good, "ĐẠT"),
-            (true, _) => self.style.paint(Tone::Strong, "CHƯA GỬI GÌ"),
-            (false, _) => self.style.paint(Tone::Bad, "HỎNG"),
+            (true, 0) => self.style.paint(Tone::Good, "PASSED"),
+            (true, _) => self.style.paint(Tone::Strong, "NOTHING SENT"),
+            (false, _) => self.style.paint(Tone::Bad, "FAILED"),
         };
         let mut head = vec![
             verdict,
-            format!("{} vòng", stats.iterations.total),
+            plural(stats.iterations.total, "iteration"),
             time(elapsed),
         ];
         head.extend(match end {
             Some(RunEnd::Completed) => None,
-            Some(RunEnd::StoppedOnFailure) => Some("dừng ở chỗ hỏng đầu tiên".to_owned()),
-            Some(RunEnd::TimedOut) => Some("hết giờ nên dừng giữa chừng".to_owned()),
-            None => Some("bị dừng giữa chừng".to_owned()),
+            Some(RunEnd::StoppedOnFailure) => Some("stopped at the first failure".to_owned()),
+            Some(RunEnd::TimedOut) => Some("stopped because time ran out".to_owned()),
+            None => Some("stopped midway".to_owned()),
         });
         self.print("");
         self.print(&head.join(&self.dot()));
@@ -50,11 +51,11 @@ impl Terminal {
             if failed > 0 {
                 text += &format!(
                     ", {}",
-                    self.style.paint(Tone::Bad, &format!("hỏng {failed}"))
+                    self.style.paint(Tone::Bad, &format!("{failed} failed"))
                 );
             }
             if skipped > 0 {
-                text += &format!(", bỏ qua {skipped}");
+                text += &format!(", {skipped} skipped");
             }
             text
         };
@@ -71,14 +72,14 @@ impl Terminal {
             );
         }
         if stats.script_errors > 0 {
-            let text = format!("lỗi {}", stats.script_errors);
+            let text = plural(stats.script_errors, "error");
             row("Script ", self.style.paint(Tone::Bad, &text));
         }
         if stats.received > 0 {
             row(
-                "Trả lời",
+                "Timing ",
                 format!(
-                    "trung bình {}, nhanh nhất {}, chậm nhất {}, nhận {}",
+                    "average {}, fastest {}, slowest {}, received {}",
                     time(stats.times.average()),
                     time(stats.times.min),
                     time(stats.times.max),
@@ -88,7 +89,7 @@ impl Terminal {
         }
     }
 
-    /// Tổng kết khi chạy nhiều collection. `unrun` là tên những collection chưa tới lượt.
+    /// Totals when several collections ran. `unrun` names those that did not get a turn.
     pub fn totals(&self, runs: &[RunRecord], unrun: &[String]) {
         if runs.len() + unrun.len() < 2 {
             return;
@@ -96,13 +97,13 @@ impl Terminal {
         let passed = runs.iter().filter(|run| run.passed()).count();
         self.print("");
         self.print(&format!(
-            "Tổng cộng {} collection, {passed} đạt, {} hỏng",
-            runs.len(),
+            "Total: {}, {passed} passed, {} failed",
+            plural(runs.len(), "collection"),
             runs.len() - passed
         ));
         if !unrun.is_empty() {
             let names: Vec<_> = unrun.iter().map(|name| self.name(name)).collect();
-            self.print(&format!("Chưa chạy: {}", names.join(", ")));
+            self.print(&format!("Not run: {}", names.join(", ")));
         }
     }
 
@@ -111,7 +112,7 @@ impl Terminal {
             return;
         }
         self.print("");
-        self.print("Đã ghi");
+        self.print("Written");
         for file in files {
             self.print(&format!("  {}", file.display()));
         }
@@ -122,11 +123,11 @@ impl Terminal {
             return;
         }
         self.print("");
-        self.print(&self.style.paint(Tone::Bad, "Chỗ hỏng"));
+        self.print(&self.style.paint(Tone::Bad, "Failures"));
         for (index, failure) in results.failures.iter().enumerate() {
             let mut title = format!("{}. {}", index + 1, self.name(&failure.place));
             if results.stats.iterations.total > 1 {
-                title += &format!("{}vòng {}", self.dot(), failure.iteration + 1);
+                title += &format!("{}iteration {}", self.dot(), failure.iteration + 1);
             }
             self.print(&indented(2, &title));
             self.print(&indented(5, &self.name(&failure.what)));

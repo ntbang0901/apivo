@@ -1,6 +1,7 @@
-//! In những gì sẽ nhập, hoặc vừa nhập.
+//! Prints what will be imported, or what just was.
 
 use anyhow::Result;
+use s1post_core::plural;
 use s1post_shared::{
     export::{PlainPart, PlainSecret},
     import::{
@@ -17,7 +18,7 @@ use crate::{
     manage::{export, find, lint, out::Out, space::Space},
 };
 
-/// Tên nguồn đứng trước một câu, trống khi là chữ dán vào.
+/// The source name in front of a sentence, empty for pasted text.
 pub fn prefix(name: &str) -> String {
     match name {
         "" => String::new(),
@@ -38,7 +39,7 @@ fn errors(plan: &Plan) -> Vec<Value> {
     plan.rows.iter().filter_map(error).collect()
 }
 
-/// Số request trong một cây.
+/// Number of requests in a tree.
 fn requests(tree: &Tree) -> usize {
     let own = usize::from(tree.doc.kind().is_item());
     own + tree.children.iter().map(requests).sum::<usize>()
@@ -55,19 +56,19 @@ pub fn preview(args: &ImportArgs, space: &Space, plan: &Plan, out: &Out) -> Resu
         let format = row.format.map(|format| format.id());
         let title = row.format.map_or("", |format| format.name());
         let at = match row.name.as_str() {
-            "" => "(chữ dán vào)",
+            "" => "(pasted text)",
             name => name,
         };
         lines.push(format!("{at}  [{title}]"));
         if let Some(holder) = &row.covered_by {
             lines.push(format!(
-                "  bỏ qua: collection {holder} đã giữ mọi biến của file này"
+                "  skipped: collection {holder} already holds every variable of this file"
             ));
         }
         let mut collections = vec![];
         for tree in &bundle.collections {
             let clash = same_collection(tree, files).map(|id| find::address(files, &id));
-            let clash_text = clash.as_ref().map_or("", |_| " (đã có bản trùng)");
+            let clash_text = clash.as_ref().map_or("", |_| " (already exists)");
             let count = requests(tree);
             let name = tree.doc.name();
             lines.push(format!("  collection {name}: {count} request{clash_text}"));
@@ -76,10 +77,13 @@ pub fn preview(args: &ImportArgs, space: &Space, plan: &Plan, out: &Out) -> Resu
         let mut environments = vec![];
         for (doc, name) in bundle.environments.iter().zip(&names[&*row.id]) {
             let clash = same_environment(doc, name, files).map(|id| find::address(files, &id));
-            let clash_text = clash.as_ref().map_or("", |_| " (đã có bản trùng)");
+            let clash_text = clash.as_ref().map_or("", |_| " (already exists)");
             let count = doc.variables.len();
             let secrets = doc.variables.iter().filter(|one| one.secret).count();
-            lines.push(format!("  environment {name}: {count} biến{clash_text}"));
+            lines.push(format!(
+                "  environment {name}: {}{clash_text}",
+                plural(count, "variable")
+            ));
             environments.push(json!({
                 "name": name,
                 "variables": count,
@@ -89,16 +93,22 @@ pub fn preview(args: &ImportArgs, space: &Space, plan: &Plan, out: &Out) -> Resu
         }
         let lone = bundle.requests.len() + bundle.others.len();
         if lone > 0 {
-            lines.push(format!("  {lone} request lẻ"));
+            lines.push(format!(
+                "  {} outside any collection",
+                plural(lone, "request")
+            ));
         }
         if !bundle.globals.is_empty() {
-            lines.push(format!("  {} biến toàn cục", bundle.globals.len()));
+            lines.push(format!("  {}", plural(bundle.globals.len(), "global")));
         }
         if !bundle.header_presets.is_empty() {
-            lines.push(format!("  {} mẫu header", bundle.header_presets.len()));
+            lines.push(format!(
+                "  {}",
+                plural(bundle.header_presets.len(), "header preset")
+            ));
         }
         for note in &bundle.notes {
-            lines.push(format!("  ghi chú {}{}", prefix(&note.place), note.text));
+            lines.push(format!("  note {}{}", prefix(&note.place), note.text));
         }
         noted += bundle.notes.len() + bundle.unlisted;
         let notes: Vec<_> = bundle
@@ -122,7 +132,7 @@ pub fn preview(args: &ImportArgs, space: &Space, plan: &Plan, out: &Out) -> Resu
     }
     let errors = errors(plan);
     trouble(&errors, &plan.ignored, &mut lines);
-    lines.push("Chưa ghi gì. Bỏ --dry-run để nhập".to_owned());
+    lines.push("Nothing was written. Remove --dry-run to import".to_owned());
     let json = json!({
         "dryRun": true,
         "files": shown,
@@ -136,23 +146,23 @@ pub fn preview(args: &ImportArgs, space: &Space, plan: &Plan, out: &Out) -> Resu
 
 fn trouble(errors: &[Value], ignored: &[String], lines: &mut Vec<String>) {
     if !errors.is_empty() {
-        lines.push("Không đọc được:".to_owned());
+        lines.push("Could not read:".to_owned());
         for error in errors {
             let file = prefix(error["file"].as_str().unwrap_or_default());
             let line = error["line"]
                 .as_u64()
-                .map(|line| format!("dòng {line}: "))
+                .map(|line| format!("line {line}: "))
                 .unwrap_or_default();
             let message = error["message"].as_str().unwrap_or_default();
             lines.push(format!("  {file}{line}{message}"));
         }
     }
     if !ignored.is_empty() {
-        lines.push(format!("Bỏ qua vì không nhận ra: {}", ignored.join(", ")));
+        lines.push(format!("Ignored, not recognized: {}", ignored.join(", ")));
     }
 }
 
-/// Mẫu header không phải phần tử của cây nên được xét riêng.
+/// Header presets are not items of the tree, so they are considered separately.
 fn plain_presets(space: &Space) -> Result<Vec<PlainSecret>> {
     let judge = space.judge()?;
     let presets = &space.files.manifest().header_presets;
@@ -160,7 +170,7 @@ fn plain_presets(space: &Space) -> Result<Vec<PlainSecret>> {
         let spots = judge.in_headers(&preset.headers).into_iter();
         spots.map(|spot| PlainSecret {
             item: String::new(),
-            name: format!("mẫu header {}", preset.name),
+            name: format!("header preset {}", preset.name),
             pointer: String::new(),
             part: PlainPart::Header,
             field: spot.field,
@@ -180,7 +190,7 @@ pub fn done(
 ) -> Result<u8> {
     let files = &space.files;
     let name = &files.manifest().name;
-    let mut lines = vec![format!("Đã nhập vào \"{name}\":")];
+    let mut lines = vec![format!("Imported into \"{name}\":")];
     let mut imported = vec![];
     for item in &done.items {
         let Ok(entry) = files.get(&item.id) else {
@@ -191,29 +201,35 @@ pub fn done(
         imported.push(find::view(files, entry));
     }
     if done.globals > 0 {
-        lines.push(format!("  {} biến toàn cục", done.globals));
+        lines.push(format!("  {}", plural(done.globals, "global")));
     }
     if done.header_presets > 0 {
-        lines.push(format!("  {} mẫu header", done.header_presets));
+        lines.push(format!(
+            "  {}",
+            plural(done.header_presets, "header preset")
+        ));
     }
     if !done.notes.is_empty() {
-        lines.push("Ghi chú:".to_owned());
+        lines.push("Notes:".to_owned());
         for note in &done.notes {
             let file = prefix(&note.file);
             lines.push(format!("  {file}{}{}", prefix(&note.place), note.text));
         }
     }
     if done.unlisted > 0 {
-        lines.push(format!("  và {} ghi chú nữa", done.unlisted));
+        lines.push(format!(
+            "  and {} not listed",
+            plural(done.unlisted, "more note")
+        ));
     }
     let errors = errors(plan);
     trouble(&errors, &plan.ignored, &mut lines);
     if !skipped.is_empty() {
-        lines.push("Chưa cất giá trị của biến bí mật:".to_owned());
+        lines.push("Secret variable values that were not stored:".to_owned());
         for (at, name) in skipped {
             lines.push(format!("  {name} ({at})"));
         }
-        lines.push("Khi chạy, đưa giá trị vào bằng --env-var TÊN=\"$BIẾN\"".to_owned());
+        lines.push("At run time, pass the values with --env-var NAME=\"$VAR\"".to_owned());
     }
     let ids: Vec<String> = done.items.iter().map(|item| item.id.clone()).collect();
     let mut plain = export::written_in(space, &ids)?;
@@ -222,7 +238,7 @@ pub fn done(
     }
     if !plain.is_empty() {
         out.note(
-            "Mật khẩu hoặc token viết thẳng đang nằm trong file của workspace, hãy đổi thành biến bí mật trước khi commit:",
+            "Hardcoded passwords or tokens are in the workspace files; turn them into secret variables before committing:",
         );
         for secret in &plain {
             out.note(&format!("  {}", export::spot(secret)));
@@ -230,7 +246,7 @@ pub fn done(
     }
     let scripts = lint::broken_scripts(files, &ids)?;
     if !scripts.is_empty() {
-        out.note("Script cần sửa trước khi chạy:");
+        out.note("Scripts to fix before running:");
         for one in &scripts {
             let text = |key: &str| one[key].as_str().unwrap_or_default().to_owned();
             out.note(&format!(

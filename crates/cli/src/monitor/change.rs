@@ -1,4 +1,4 @@
-//! Tạo, sửa, tạm dừng, xóa và lấy lại monitor.
+//! Creates, edits, pauses, deletes and restores monitors.
 
 use anyhow::{Context, Result, bail};
 use s1post_store::MonitorDoc;
@@ -13,24 +13,24 @@ use super::{
 };
 use crate::ask::{self, Answer};
 
-/// Lịch chạy được tới đâu trên máy này, để người tạo không tưởng là nó chạy cả khi máy ngủ.
+/// How far the schedule can run on this machine, so the creator does not assume it runs while asleep.
 async fn when_it_runs(session: &Session, monitor: &Value, time: Time) -> Result<()> {
     if monitor["schedule"]["cron"]
         .as_str()
         .unwrap_or_default()
         .is_empty()
     {
-        return line("Lịch để trống nên chỉ chạy khi được gọi.");
+        return line("The schedule is empty, so it only runs on demand.");
     }
     if monitor["enabled"] != true {
-        return line("Chưa chạy theo lịch trên máy này. Bật bằng: s1post monitor resume");
+        return line("Not scheduled on this machine yet. Turn it on with: s1post monitor resume");
     }
-    line(&format!("Lượt tới: {}", time.of(&monitor["nextAt"])))?;
+    line(&format!("Next run: {}", time.of(&monitor["nextAt"])))?;
     let background = session.call("background.status", json!({})).await?;
     line(match background["on"] == true {
-        true => "Máy phải đang thức thì lịch mới chạy.",
+        true => "The machine has to be awake for the schedule to run.",
         false => {
-            "Lịch chỉ chạy khi app đang mở. Muốn chạy cả khi đã đóng app: s1post monitor background on"
+            "The schedule only runs while the app is open. To run with the app closed too: s1post monitor background on"
         }
     })
 }
@@ -40,7 +40,7 @@ pub async fn create(session: &Session, args: CreateArgs, time: Time) -> Result<u
     let mut doc = MonitorDoc::default();
     apply(&mut doc, &args.settings, &files)?;
     let Some(first) = doc.targets.first() else {
-        bail!("chọn thứ monitor chạy bằng --collection hoặc -i");
+        bail!("choose what the monitor runs with --collection or -i");
     };
     if doc.name.is_empty() {
         files.get(first)?.doc.name().clone_into(&mut doc.name);
@@ -50,7 +50,7 @@ pub async fn create(session: &Session, args: CreateArgs, time: Time) -> Result<u
     if !args.json {
         let path = show::text(&saved["path"]);
         line(&format!(
-            "Đã tạo monitor \"{}\" ({}), ghi ở {path}",
+            "Created monitor \"{}\" ({}), saved at {path}",
             name_of(&saved),
             id_of(&saved)
         ))?;
@@ -63,7 +63,7 @@ pub async fn create(session: &Session, args: CreateArgs, time: Time) -> Result<u
     if args.json {
         show::json(&json!({ "monitor": saved, "run": point }))?;
     } else if let Some(point) = &point {
-        line("Chạy thử một lượt:")?;
+        line("Trial run:")?;
         run::report(&files, point)?;
     }
     Ok(point.as_ref().map_or(0, run::code))
@@ -77,27 +77,27 @@ pub async fn update(session: &Session, args: UpdateArgs) -> Result<u8> {
         clear_environment,
     } = args;
     if settings == Settings::default() && !clear_items && !clear_environment {
-        bail!("chưa nói cần sửa gì. Xem các cờ bằng: s1post monitor update --help");
+        bail!("nothing to change. See the flags with: s1post monitor update --help");
     }
     let monitor = session.monitor(&one.monitor, false).await?;
     if let Some(problem) = unreadable(&monitor) {
-        bail!("file của monitor không đọc được nên chưa sửa được: {problem}");
+        bail!("the monitor file cannot be read, so it cannot be edited yet: {problem}");
     }
     let params = json!({ "id": id_of(&monitor) });
     let file = session.call("monitor.read", params).await?;
     let mut doc: MonitorDoc =
-        serde_json::from_value(file["doc"].clone()).context("không đọc được monitor")?;
+        serde_json::from_value(file["doc"].clone()).context("cannot read the monitor")?;
     let files = session.files()?;
     let mut picked = apply(&mut doc, &settings, &files)?;
     if clear_items && settings.collection.is_none() {
         let first = doc
             .targets
             .first()
-            .context("monitor này không còn gì để chạy")?;
+            .context("this monitor has nothing left to run")?;
         let top = files.lineage(first);
         let top = top
             .last()
-            .context("thứ monitor chạy không còn nữa")?
+            .context("what the monitor runs no longer exists")?
             .id
             .clone();
         doc.targets = vec![top];
@@ -107,7 +107,7 @@ pub async fn update(session: &Session, args: UpdateArgs) -> Result<u8> {
     if clear_environment {
         doc.run.environment = None;
     }
-    // Không đổi thứ được chạy thì giữ nguyên danh sách request đã chốt.
+    // With what runs unchanged, keep the fixed request list as is.
     let pin = match picked {
         Some(items) => Some(items > 1),
         None => doc.known.is_empty().then_some(false),
@@ -121,7 +121,7 @@ pub async fn update(session: &Session, args: UpdateArgs) -> Result<u8> {
     let saved = session.call("monitor.save", params).await?;
     match one.json {
         true => show::json(&saved)?,
-        false => line(&format!("Đã sửa monitor \"{}\"", name_of(&saved)))?,
+        false => line(&format!("Updated monitor \"{}\"", name_of(&saved)))?,
     }
     Ok(0)
 }
@@ -134,12 +134,12 @@ pub async fn enable(session: &Session, args: &OneArgs, on: bool) -> Result<u8> {
         show::json(&saved)?;
     } else if !on {
         line(&format!(
-            "Đã tạm dừng \"{}\" trên máy này. Máy khác dùng chung workspace không đổi.",
+            "Paused \"{}\" on this machine. Other machines sharing the workspace are unchanged.",
             name_of(&saved)
         ))?;
     } else if let Some(problem) = unreadable(&saved) {
         line(&format!(
-            "Đã bật \"{}\", nhưng file của nó không đọc được nên chưa chạy được: {problem}",
+            "Resumed \"{}\", but its file cannot be read, so it cannot run yet: {problem}",
             name_of(&saved)
         ))?;
     } else if saved["schedule"]["cron"]
@@ -148,12 +148,12 @@ pub async fn enable(session: &Session, args: &OneArgs, on: bool) -> Result<u8> {
         .is_empty()
     {
         line(&format!(
-            "Đã bật \"{}\", nhưng lịch để trống nên nó chỉ chạy khi được gọi.",
+            "Resumed \"{}\", but its schedule is empty, so it only runs on demand.",
             name_of(&saved)
         ))?;
     } else {
         line(&format!(
-            "\"{}\" chạy theo lịch trên máy này.",
+            "\"{}\" now runs on schedule on this machine.",
             name_of(&saved)
         ))?;
     }
@@ -164,15 +164,15 @@ pub async fn delete(session: &Session, args: &DeleteArgs) -> Result<u8> {
     let monitor = session.monitor(&args.one.monitor, true).await?;
     let name = name_of(&monitor);
     if !monitor["removedAt"].is_null() {
-        line(&format!("\"{name}\" đã xóa rồi."))?;
+        line(&format!("\"{name}\" is already deleted."))?;
         return Ok(0);
     }
     if !args.yes {
-        match ask::line(&format!("Xóa monitor \"{name}\"? Gõ c để xóa: ")).await {
-            Answer::Typed(typed) if matches!(typed.trim(), "c" | "có" | "y" | "yes") => {}
-            Answer::Nobody => bail!("không hỏi được ở đây, thêm --yes để xóa"),
+        match ask::line(&format!("Delete monitor \"{name}\"? [y/N]: ")).await {
+            Answer::Typed(typed) if ask::agreed(&typed) => {}
+            Answer::Nobody => bail!("there is no way to ask here, add --yes to delete"),
             _ => {
-                line("Không xóa gì.")?;
+                line("Nothing deleted.")?;
                 return Ok(0);
             }
         }
@@ -182,7 +182,7 @@ pub async fn delete(session: &Session, args: &DeleteArgs) -> Result<u8> {
     match args.one.json {
         true => show::json(&json!({ "id": id_of(&monitor), "removed": true }))?,
         false => line(&format!(
-            "Đã xóa \"{name}\". Lấy lại bằng: s1post monitor restore {}",
+            "Deleted \"{name}\". Restore it with: s1post monitor restore {}",
             id_of(&monitor)
         ))?,
     }
@@ -196,7 +196,7 @@ pub async fn restore(session: &Session, args: &OneArgs) -> Result<u8> {
     match args.json {
         true => show::json(&saved)?,
         false => line(&format!(
-            "Monitor \"{}\" đã có lại, {} trên máy này.",
+            "Monitor \"{}\" is restored, {} on this machine.",
             name_of(&saved),
             show::state(&saved)
         ))?,

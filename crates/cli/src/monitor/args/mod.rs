@@ -14,36 +14,31 @@ pub use list::{Column, Health, ListArgs, MetricsArgs, RunsArgs, RunsCommand, Sor
 pub use run::{BackgroundCommand, RunNowArgs, TickArgs, WatchArgs};
 
 const EXIT_CODES: &str = "\
-Mã thoát:
-  0  Lượt chạy đạt
-  1  Lượt chạy hỏng hoặc không chạy được
-  2  Lệnh sai, hoặc không đọc được workspace hay monitor";
+Exit codes:
+    0  The run passed
+    1  The run failed or could not run
+    2  Invalid command, or the workspace or monitor could not be read";
 
 const SCHEDULE: &str = "\
-Lịch là năm ô như cron: phút, giờ, ngày, tháng, thứ. Ví dụ \"*/15 * * * *\" là mỗi 15 phút,
-\"0 8 * * mon-fri\" là 8 giờ sáng ngày thường. Bỏ trống là chỉ chạy khi được gọi.
-Monitor chạy trên máy này nên máy phải đang thức; muốn chạy cả khi đã đóng app thì dùng
+A schedule is five cron fields: minute, hour, day, month, weekday. For example \"*/15 * * * *\" is every
+15 minutes, \"0 8 * * mon-fri\" is 8 am on weekdays. Leave it empty to run only on demand.
+Monitors run on this machine, so it has to be awake; to run with the app closed too use
 \"s1post monitor background on\".";
 
-/// Giới hạn gõ vào phải là giới hạn lượt chạy thật sự dùng, không sửa ngầm.
+/// The limit typed must be the limit the run really uses, never silently adjusted.
 fn limit(text: &str) -> Result<Duration, String> {
     let limit = duration(text)?;
     let millis = u32::try_from(limit.as_millis()).unwrap_or(u32::MAX);
     match millis == 0 || RUN_LIMITS.contains(&millis) {
         true => Ok(limit),
-        false => Err("giới hạn của một lượt từ 1s tới 1h, 0 là mặc định 10 phút".into()),
+        false => Err("a run limit is from 1s to 1h, or 0 for the default of 10 minutes".into()),
     }
 }
 
 #[derive(Args, Debug)]
 pub struct MonitorArgs {
-    /// Thư mục của workspace. Không nói thì tìm từ thư mục đang đứng lên
-    #[arg(
-        long,
-        global = true,
-        value_name = "THƯ MỤC",
-        help_heading = "Workspace"
-    )]
+    /// Workspace folder. Searched for from the current folder upwards when not given
+    #[arg(long, global = true, value_name = "FOLDER", help_heading = "Workspace")]
     pub workspace: Vec<PathBuf>,
     #[command(subcommand)]
     pub command: MonitorCommand,
@@ -51,62 +46,62 @@ pub struct MonitorArgs {
 
 #[derive(Subcommand, Debug)]
 pub enum MonitorCommand {
-    /// Liệt kê monitor của workspace
-    #[command(help_template = HELP, override_usage = "s1post monitor list [TÙY CHỌN]")]
+    /// List the monitors of a workspace
+    #[command(help_template = HELP, override_usage = "s1post monitor list [OPTIONS]")]
     List(ListArgs),
-    /// Xem cấu hình, lượt cuối, lượt tới và điều cần sửa
-    #[command(help_template = HELP, override_usage = "s1post monitor get <MONITOR> [TÙY CHỌN]")]
+    /// Show the settings, last run, next run and anything to fix
+    #[command(help_template = HELP, override_usage = "s1post monitor get <MONITOR> [OPTIONS]")]
     Get(OneArgs),
-    /// Tạo monitor rồi chạy thử một lần
-    #[command(help_template = HELP, override_usage = "s1post monitor create --collection <TÊN> [TÙY CHỌN]", after_help = SCHEDULE)]
+    /// Create a monitor and do a trial run
+    #[command(help_template = HELP, override_usage = "s1post monitor create --collection <NAME> [OPTIONS]", after_help = SCHEDULE)]
     Create(Box<CreateArgs>),
-    /// Sửa monitor
-    #[command(help_template = HELP, override_usage = "s1post monitor update <MONITOR> [TÙY CHỌN]", after_help = SCHEDULE)]
+    /// Edit a monitor
+    #[command(help_template = HELP, override_usage = "s1post monitor update <MONITOR> [OPTIONS]", after_help = SCHEDULE)]
     Update(Box<UpdateArgs>),
-    /// Thôi chạy theo lịch trên máy này
+    /// Stop running on schedule on this machine
     #[command(help_template = HELP, override_usage = "s1post monitor pause <MONITOR>")]
     Pause(OneArgs),
-    /// Chạy theo lịch trên máy này
+    /// Run on schedule on this machine
     #[command(help_template = HELP, override_usage = "s1post monitor resume <MONITOR>")]
     Resume(OneArgs),
-    /// Xóa monitor, lấy lại được trong thời hạn của thùng rác
-    #[command(help_template = HELP, override_usage = "s1post monitor delete <MONITOR> [TÙY CHỌN]")]
+    /// Delete a monitor; it can be restored while it stays in the trash
+    #[command(help_template = HELP, override_usage = "s1post monitor delete <MONITOR> [OPTIONS]")]
     Delete(DeleteArgs),
-    /// Lấy lại monitor đã xóa
+    /// Restore a deleted monitor
     #[command(help_template = HELP, override_usage = "s1post monitor restore <MONITOR>")]
     Restore(OneArgs),
-    /// Cho monitor dùng két: giữ bản khi két khóa, cho phép script đọc
-    #[command(help_template = HELP, override_usage = "s1post monitor vault <MONITOR> --keep <TÊN>... [TÙY CHỌN]\n       s1post monitor vault <MONITOR> --forget\n       s1post monitor vault <MONITOR> --allow-scripts [TÙY CHỌN]\n       s1post monitor vault <MONITOR> --revoke-scripts")]
+    /// Let a monitor use the vault: keep copies for when it is locked, allow scripts to read it
+    #[command(help_template = HELP, override_usage = "s1post monitor vault <MONITOR> --keep <NAME>... [OPTIONS]\n       s1post monitor vault <MONITOR> --forget\n       s1post monitor vault <MONITOR> --allow-scripts [OPTIONS]\n       s1post monitor vault <MONITOR> --revoke-scripts")]
     Vault(VaultArgs),
-    /// Chạy ngay một lượt và đợi kết quả
-    #[command(help_template = HELP, override_usage = "s1post monitor run <MONITOR> [TÙY CHỌN]", after_help = EXIT_CODES)]
+    /// Run once now and wait for the result
+    #[command(help_template = HELP, override_usage = "s1post monitor run <MONITOR> [OPTIONS]", after_help = EXIT_CODES)]
     Run(RunNowArgs),
-    /// Xem các lượt đã chạy
-    #[command(help_template = HELP, override_usage = "s1post monitor runs <MONITOR> [TÙY CHỌN]\n       s1post monitor runs get <SỐ> [TÙY CHỌN]", args_conflicts_with_subcommands = true, subcommand_negates_reqs = true, subcommand_help_heading = "Lệnh")]
+    /// View past runs
+    #[command(help_template = HELP, override_usage = "s1post monitor runs <MONITOR> [OPTIONS]\n       s1post monitor runs get <RUN> [OPTIONS]", args_conflicts_with_subcommands = true, subcommand_negates_reqs = true, subcommand_help_heading = "Commands")]
     Runs(RunsArgs),
-    /// Thời gian chờ và số lượt hỏng
-    #[command(help_template = HELP, override_usage = "s1post monitor metrics <MONITOR> [TÙY CHỌN]")]
+    /// Wait times and failed runs
+    #[command(help_template = HELP, override_usage = "s1post monitor metrics <MONITOR> [OPTIONS]")]
     Metrics(MetricsArgs),
-    /// Giữ lịch ở cửa sổ này cho tới khi bấm Ctrl-C, cho máy không mở app
-    #[command(help_template = HELP, override_usage = "s1post monitor watch [TÙY CHỌN]")]
+    /// Keep the schedules in this window until Ctrl-C, for machines without the app open
+    #[command(help_template = HELP, override_usage = "s1post monitor watch [OPTIONS]")]
     Watch(WatchArgs),
-    /// Chạy monitor cả khi app đã đóng
-    #[command(help_template = HELP, override_usage = "s1post monitor background <on|off|status> [TÙY CHỌN]", subcommand_help_heading = "Lệnh", arg_required_else_help = true)]
+    /// Run monitors with the app closed too
+    #[command(help_template = HELP, override_usage = "s1post monitor background <on|off|status> [OPTIONS]", subcommand_help_heading = "Commands", arg_required_else_help = true)]
     Background {
         #[command(subcommand)]
         command: BackgroundCommand,
     },
-    /// Một lượt của đồng hồ, cho hệ điều hành gọi mỗi phút
+    /// One tick of the clock, for the operating system to call every minute
     #[command(hide = true)]
     Tick(TickArgs),
 }
 
 #[derive(Args, Debug)]
 pub struct OneArgs {
-    /// Tên hoặc ID của monitor
-    #[arg(value_name = "MONITOR", help_heading = "Đối số")]
+    /// Name or ID of the monitor
+    #[arg(value_name = "MONITOR", help_heading = "Arguments")]
     pub monitor: String,
-    /// In ra JSON
-    #[arg(long, help_heading = "In kết quả")]
+    /// Print as JSON
+    #[arg(long, help_heading = "Output")]
     pub json: bool,
 }

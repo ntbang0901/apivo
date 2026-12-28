@@ -1,5 +1,6 @@
-//! `s1post lint`: kiểm tra file của workspace, sửa phần sửa được.
+//! `s1post lint`: checks workspace files and fixes what it can.
 
+use s1post_core::plural;
 use std::{collections::HashSet, path::Path};
 
 use anyhow::Result;
@@ -19,11 +20,11 @@ use crate::{
     fail::Fail,
 };
 
-/// Sửa một lỗi có thể làm lộ lỗi khác, nhưng không được lặp mãi.
+/// Fixing one problem can reveal another, but it must not loop forever.
 const ROUNDS: usize = 50;
 
 struct Problem {
-    /// Tính từ thư mục workspace.
+    /// Relative to the workspace folder.
     file: String,
     line: u64,
     column: u64,
@@ -71,10 +72,18 @@ pub fn run(args: &LintArgs, space: &Space, out: &Out) -> Result<u8> {
     report(args, &root, out, &problems, fixed)?;
     if args.format.is_none() && !out.json {
         out.note(&match (errors, warnings, fixed) {
-            (0, 0, 0) => "Không có lỗi".to_owned(),
-            (errors, warnings, 0) => format!("{errors} lỗi, {warnings} cảnh báo"),
+            (0, 0, 0) => "No problems".to_owned(),
+            (errors, warnings, 0) => format!(
+                "{}, {}",
+                plural(errors, "error"),
+                plural(warnings, "warning")
+            ),
             (errors, warnings, fixed) => {
-                format!("Đã sửa {fixed}, còn {errors} lỗi và {warnings} cảnh báo")
+                format!(
+                    "Fixed {fixed}; {} and {} left",
+                    plural(errors, "error"),
+                    plural(warnings, "warning")
+                )
             }
         });
     }
@@ -103,7 +112,7 @@ fn vault_names(space: &Space) -> Result<Option<Vec<String>>> {
     })
 }
 
-/// Đường dẫn trong workspace mà `lint` được gọi cho.
+/// The workspace path `lint` was called for.
 fn scope(space: &Space, place: &str) -> Result<String> {
     let files = &space.files;
     let typed = Path::new(place);
@@ -116,7 +125,8 @@ fn scope(space: &Space, place: &str) -> Result<String> {
     if let Some(path) = existing {
         let path = real(&path);
         let inside = path.strip_prefix(real(files.root()));
-        let inside = inside.map_err(|_| Fail::usage(format!("{place} nằm ngoài workspace")))?;
+        let inside =
+            inside.map_err(|_| Fail::usage(format!("{place} is outside the workspace")))?;
         return Ok(find::relative(files, inside));
     }
     let kinds = [
@@ -129,7 +139,7 @@ fn scope(space: &Space, place: &str) -> Result<String> {
         Kind::Mock,
         Kind::Dataset,
     ];
-    let entry = find::item(files, place, &kinds, "mục")?;
+    let entry = find::item(files, place, &kinds, "item")?;
     let path = match entry.kind.has_directory() {
         true => entry.path.parent().unwrap_or(&entry.path),
         false => &entry.path,
@@ -151,7 +161,7 @@ fn severity(code: FindingCode) -> Severity {
     }
 }
 
-/// Bỏ khóa lạ làm mất thứ người dùng tự ghi, nên phải xin riêng.
+/// Dropping unknown keys loses what the user wrote themselves, so it must be asked for separately.
 fn fixable(fix: &Fix, drop_unknown: bool) -> bool {
     match fix {
         Fix::NewId | Fix::Rename { .. } => true,
@@ -173,7 +183,7 @@ fn problem(finding: Finding) -> Problem {
     }
 }
 
-/// Đặc tả API nằm cạnh collection mà app không đọc nổi.
+/// API descriptions next to a collection that the app cannot read.
 fn spec_problems(files: &Workspace) -> Vec<Problem> {
     let broken = spec_files(files).into_iter().filter_map(|spec| {
         let problem = spec.problem?;
@@ -184,7 +194,7 @@ fn spec_problems(files: &Workspace) -> Vec<Problem> {
             column: column as u64,
             severity: Severity::Error,
             code: "spec".to_owned(),
-            message: format!("đặc tả không đọc được: {}", problem.message),
+            message: format!("cannot read the API description: {}", problem.message),
             fixable: false,
         })
     });
@@ -205,11 +215,11 @@ fn fix(
             let Some(fix) = one.fix.filter(|fix| fixable(fix, drop_unknown)) else {
                 continue;
             };
-            // Mỗi lượt sửa một chỗ của một file, vì chỗ sau được tìm ra từ nội dung cũ của nó.
+            // One place of one file per round, since the next place is found from its old content.
             if !inside(&one.path) || stuck.contains(&one.path) || touched.contains(&one.path) {
                 continue;
             }
-            // Thư mục chứa nó có thể vừa đổi tên.
+            // The folder holding it may just have been renamed.
             if !root.join(&one.path).exists() {
                 continue;
             }
@@ -219,7 +229,7 @@ fn fix(
                     touched.insert(one.path);
                 }
                 Err(error) => {
-                    crate::note(&format!("Không sửa được {}: {error}", one.path));
+                    crate::note(&format!("Could not fix {}: {error}", one.path));
                     stuck.insert(one.path);
                 }
             }
@@ -231,7 +241,7 @@ fn fix(
     done
 }
 
-/// Script của những phần tử này, và của mọi thứ bên trong, sẽ không chạy được.
+/// Scripts of these items, and of everything inside them, will not run.
 pub fn broken_scripts(files: &Workspace, ids: &[String]) -> Result<Vec<Value>> {
     let inside: Vec<String> = files
         .entries()
@@ -275,12 +285,12 @@ fn script_problems(files: &Workspace, allow_pending: bool) -> Result<Vec<Problem
         for (key, title, code) in [
             (
                 "beforeRequest",
-                "script trước khi gửi",
+                "pre-request script",
                 &scripts.before_request,
             ),
             (
                 "afterResponse",
-                "script sau response",
+                "post-response script",
                 &scripts.after_response,
             ),
         ] {
@@ -290,7 +300,7 @@ fn script_problems(files: &Workspace, allow_pending: bool) -> Result<Vec<Problem
             let at = text
                 .lines()
                 .position(|line| line.trim_start().starts_with(key));
-            // Script viết kiểu khối thì nội dung bắt đầu ở dòng ngay dưới tên khóa.
+            // Block scripts start on the line below the key.
             let start = at.map_or(1, |at| at as u64 + 1);
             let block = at.is_some_and(|at| {
                 text.lines()
@@ -316,7 +326,7 @@ fn script_problems(files: &Workspace, allow_pending: bool) -> Result<Vec<Problem
     Ok(all)
 }
 
-/// Code của mock nằm ở các file `.js` cạnh file mô tả, và có bộ `pm.*` riêng nên chỉ xem cú pháp.
+/// Mock code lives in `.js` files next to the description and has its own `pm.*`, so only syntax is checked.
 fn mock_problems(files: &Workspace, path: &Path, doc: &MockDoc) -> Vec<Problem> {
     let own = doc.scenarios.iter().filter_map(|scenario| {
         let code = scenario.code.as_deref()?;
@@ -332,7 +342,7 @@ fn mock_problems(files: &Workspace, path: &Path, doc: &MockDoc) -> Vec<Problem> 
             column: 1,
             severity: Severity::Error,
             code: "script".to_owned(),
-            message: format!("lỗi cú pháp: {reason}"),
+            message: format!("syntax error: {reason}"),
             fixable: false,
         })
     });

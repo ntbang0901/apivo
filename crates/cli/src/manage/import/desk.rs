@@ -1,4 +1,4 @@
-//! Ghi một lần nhập thẳng vào workspace. Hỏng giữa chừng thì gỡ lại những gì đã ghi.
+//! Writes one import straight into the workspace. A failure midway undoes what was written.
 
 use std::path::PathBuf;
 
@@ -17,10 +17,10 @@ use crate::manage::space::Space;
 
 pub struct Desk<'a> {
     space: &'a mut Space,
-    /// Thùng rác cho những bản bị thay.
+    /// Trash for the replaced versions.
     bin: PathBuf,
     skip_secrets: bool,
-    /// Biến bí mật không cất được giá trị: (nơi khai báo, tên).
+    /// Secret variables whose value could not be stored: (where declared, name).
     pub skipped: Vec<(String, String)>,
     steps: Vec<Step>,
 }
@@ -30,7 +30,7 @@ enum Step {
     Replaced(Box<Thrown>, Option<String>),
     Variables(String, Vec<VariableDoc>),
     Runs(String, Vec<RunConfig>),
-    /// ID của những mẫu header đã thêm.
+    /// IDs of the header presets that were added.
     Presets(Vec<String>),
     Written(PathBuf, String),
     Value {
@@ -52,7 +52,7 @@ impl<'a> Desk<'a> {
         }
     }
 
-    /// Gỡ lại, bước sau trước. Bước nào không gỡ được thì vẫn gỡ tiếp những bước còn lại.
+    /// Undoes in reverse order. A step that cannot be undone does not stop the rest.
     pub fn revert(&mut self) -> Result<(), Error> {
         let mut failure = None;
         while let Some(step) = self.steps.pop() {
@@ -115,7 +115,7 @@ impl<'a> Desk<'a> {
         Ok(())
     }
 
-    /// Nhớ giá trị riêng đang có, trước khi ghi đè hay bỏ.
+    /// Remembers the current local value before overwriting or dropping it.
     fn hold(&mut self, scope: &str, name: &str) -> Result<(), Error> {
         let Some(db) = self.space.db().map_err(wrap)? else {
             return Ok(());
@@ -157,7 +157,7 @@ impl<'a> Desk<'a> {
     }
 }
 
-/// Lỗi của lệnh dùng chung đi qua `Writer`, vốn chỉ biết lỗi của crate dùng chung.
+/// Errors of the shared commands go through `Writer`, which only knows the shared crate's errors.
 fn wrap(error: anyhow::Error) -> Error {
     Error::refused(format!("{error:#}"))
 }
@@ -252,7 +252,7 @@ impl writer::Desk for Desk<'_> {
     ) -> Result<(), Error> {
         if secret && self.skip_secrets {
             let at = match scope {
-                GLOBALS => "biến toàn cục".to_owned(),
+                GLOBALS => "globals".to_owned(),
                 id => self.space.files.get(id)?.doc.name().to_owned(),
             };
             self.skipped.push((at, name.to_owned()));
@@ -300,7 +300,7 @@ impl writer::Desk for Desk<'_> {
 
     fn add_file(&mut self, path: &str, text: &str) -> Result<String, Error> {
         let (name, created) = data::add(self.space.files.root(), path, text)
-            .map_err(|error| Error::refused(format!("không ghi được file {path}: {error}")))?;
+            .map_err(|error| Error::refused(format!("cannot write file {path}: {error}")))?;
         if let Some(place) = created {
             self.steps.push(Step::Written(place, text.to_owned()));
         }
@@ -308,6 +308,6 @@ impl writer::Desk for Desk<'_> {
     }
 
     fn watch(&mut self, _: EnvFile, _: &[VariableDoc]) -> Result<(), Error> {
-        Err(Error::refused("chỉ app theo dõi được file .env"))
+        Err(Error::refused("only the app can watch a .env file"))
     }
 }

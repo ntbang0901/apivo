@@ -1,5 +1,5 @@
-//! Chạy ngay thứ chưa phải mock của workspace: một file `.js`, thư mục mock của Postman, hay thư mục
-//! mock của s1post nằm ngoài. Chúng được chép vào một workspace tạm, xóa khi lệnh xong.
+//! Runs right away what is not yet a workspace mock: a `.js` file, a Postman mock folder, or an s1post mock
+//! folder lying outside. It is copied into a temporary workspace removed when the command ends.
 
 use std::{
     env, fs, io,
@@ -22,7 +22,7 @@ enum Kind {
 pub struct Loose {
     kind: Kind,
     from: PathBuf,
-    /// Workspace tạm.
+    /// Temporary workspace.
     root: PathBuf,
     mock: Option<String>,
 }
@@ -33,7 +33,7 @@ impl Drop for Loose {
     }
 }
 
-/// Thư mục mock của s1post đã nằm trong danh sách mock của một workspace.
+/// An s1post mock folder already listed among the mocks of a workspace.
 fn is_listed(dir: &Path) -> bool {
     let Some(root) = workspace::root_of(dir) else {
         return false;
@@ -56,7 +56,7 @@ fn has_postman_config(dir: &Path) -> bool {
     })
 }
 
-/// `None` khi `path` không phải thứ chạy tạm được.
+/// `None` when `path` is not something that can run this way.
 pub fn detect(path: &Path) -> Option<Loose> {
     let from = path.canonicalize().ok()?;
     let kind = if from.is_file() {
@@ -83,18 +83,18 @@ pub fn detect(path: &Path) -> Option<Loose> {
     })
 }
 
-/// Thư mục thật, không phải lối tắt: lối tắt có thể dẫn ra ngoài thư mục mock.
+/// The real folder, not a link: a link could lead outside the mock folder.
 fn is_folder(path: &Path) -> bool {
     fs::symlink_metadata(path).is_ok_and(|meta| meta.is_dir())
 }
 
-/// Chép đè lên `to`, giữ những file chỉ `to` có.
+/// Copies over `to`, keeping files only `to` has.
 pub(super) fn copy_folder(from: &Path, to: &Path) -> io::Result<()> {
     fs::create_dir_all(to)?;
     for entry in fs::read_dir(from)? {
         let entry = entry?;
         let target = to.join(entry.file_name());
-        // Bỏ symlink, kẻo code đọc được thứ nằm ngoài thư mục mock.
+        // Skip symlinks, or code could read things outside the mock folder.
         match entry.file_type()? {
             kind if kind.is_dir() => copy_folder(&entry.path(), &target)?,
             kind if kind.is_file() => {
@@ -111,11 +111,11 @@ fn one_postman(dir: &Path) -> Result<PostmanMock> {
     if found.len() > 1 {
         let names: Vec<&str> = found.iter().map(|one| one.doc.name.as_str()).collect();
         bail!(
-            "thư mục này có nhiều mock ({}), hãy đưa thư mục của một mock",
+            "this folder holds several mocks ({}), give the folder of one of them",
             names.join(", ")
         );
     }
-    found.pop().context("thư mục này không có mock nào")
+    found.pop().context("this folder has no mock")
 }
 
 impl Loose {
@@ -123,7 +123,7 @@ impl Loose {
         &self.root
     }
 
-    /// Những chỗ cần theo dõi để chạy lại khi người dùng sửa.
+    /// The places to watch, to restart when the user edits.
     pub fn watched(&self) -> Vec<(PathBuf, bool)> {
         match self.kind {
             Kind::Script => {
@@ -142,10 +142,10 @@ impl Loose {
         }
     }
 
-    /// Chép bản mới nhất vào workspace tạm. Trả ID của mock trong đó.
+    /// Copies the latest version into the temporary workspace. Returns the ID of the mock there.
     pub fn load(&mut self) -> Result<String> {
         if !Workspace::is_workspace(&self.root) {
-            Workspace::create(&self.root, "Mock chạy thử")?;
+            Workspace::create(&self.root, "Temporary mock")?;
         }
         let id = match self.kind {
             Kind::Folder => self.load_folder()?,
@@ -160,7 +160,7 @@ impl Loose {
         let name = self
             .from
             .file_name()
-            .context("không đọc được tên thư mục")?;
+            .context("cannot read the folder name")?;
         let mocks = self.root.join("mocks");
         let target = mocks.join(name);
         if target.exists() {
@@ -173,12 +173,12 @@ impl Loose {
         }
         let space = Workspace::open(&self.root)?;
         let id = space.mocks().first().cloned();
-        id.with_context(|| format!("{}: không đọc được mock.yaml", self.from.display()))
+        id.with_context(|| format!("{}: cannot read mock.yaml", self.from.display()))
     }
 
     fn load_script(&self) -> Result<String> {
         let code = fs::read_to_string(&self.from)
-            .with_context(|| format!("không đọc được {}", self.from.display()))?;
+            .with_context(|| format!("cannot read {}", self.from.display()))?;
         let mut space = Workspace::open(&self.root)?;
         let name = self.from.file_stem().unwrap_or_default().to_string_lossy();
         let mut doc = new_code_mock(&space, &name, None);
@@ -186,7 +186,7 @@ impl Loose {
         let beside = self.from.parent().unwrap_or(&self.from);
         let id = self.put(&mut space, Doc::Mock(Box::new(doc)))?;
         let home = space.get(&id)?.path.parent().map(Path::to_owned);
-        let home = home.context("mock không có thư mục")?;
+        let home = home.context("the mock has no folder")?;
         for name in ["lib", "data"] {
             let (from, to) = (beside.join(name), home.join(name));
             if to.exists() {
@@ -205,13 +205,13 @@ impl Loose {
         let Some(id) = &self.mock else {
             let (id, warnings) = add_postman(&mut space, found)?;
             for warning in warnings {
-                eprintln!("Lưu ý: {warning}");
+                eprintln!("Note: {warning}");
             }
             return Ok(id);
         };
         space.save(id, Doc::Mock(Box::new(found.doc)), None)?;
         let home = space.get(id)?.path.parent().map(Path::to_owned);
-        let home = home.context("mock không có thư mục")?;
+        let home = home.context("the mock has no folder")?;
         for (file, bytes) in found.files {
             let target = home.join(file);
             if let Some(parent) = target.parent() {
@@ -222,7 +222,7 @@ impl Loose {
         Ok(id.clone())
     }
 
-    /// Ghi vào chỗ của lần trước, để ID của mock giữ nguyên suốt lần chạy.
+    /// Writes to the previous place, so the mock ID stays the same for the whole run.
     fn put(&self, space: &mut Workspace, doc: Doc) -> Result<String> {
         match &self.mock {
             Some(id) => {

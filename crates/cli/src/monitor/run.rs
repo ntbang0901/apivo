@@ -1,5 +1,6 @@
-//! Chạy ngay một lượt.
+//! Runs once, right now.
 
+use s1post_core::plural;
 use std::{
     env,
     process::{Command, Stdio},
@@ -17,12 +18,12 @@ use super::{
 };
 use crate::{output::print, text::clean};
 
-/// Lượt này được gọi từ nhánh và commit nào, khi chạy trong CI của GitHub hay GitLab.
+/// The branch and commit the run came from, under GitHub or GitLab CI.
 fn origin() -> String {
     let set = |name: &str| env::var(name).ok().filter(|value| !value.is_empty());
     let branch = set("GITHUB_REF_NAME").or_else(|| set("CI_COMMIT_REF_NAME"));
     let commit = set("GITHUB_SHA").or_else(|| set("CI_COMMIT_SHA"));
-    let branch = branch.map(|branch| format!("nhánh {branch}"));
+    let branch = branch.map(|branch| format!("branch {branch}"));
     let commit =
         commit.map(|commit| format!("commit {}", commit.chars().take(8).collect::<String>()));
     let known: Vec<String> = branch.into_iter().chain(commit).collect();
@@ -33,7 +34,7 @@ fn millis(limit: Duration) -> u32 {
     u32::try_from(limit.as_millis()).unwrap_or(u32::MAX)
 }
 
-/// Chạy và đợi. Monitor chưa bật vẫn chạy được.
+/// Runs and waits. A monitor that is not active still runs.
 pub async fn once(session: &Session, monitor: &str, limit: Option<Duration>) -> Result<Value> {
     unlock(&session.app).await?;
     let done = session
@@ -48,22 +49,22 @@ pub fn code(point: &Value) -> u8 {
     u8::from(point["outcome"] != "passed")
 }
 
-/// Kết quả một lượt, kèm những request hỏng.
+/// The result of a run, with the failed requests.
 pub fn report(files: &Workspace, point: &Value) -> Result<()> {
     let number = |key: &str| point[key].as_u64().unwrap_or_default();
-    let mut head = format!("Kết quả: {}. ", show::outcome(&point["outcome"]));
+    let mut head = format!("Result: {}. ", show::outcome(&point["outcome"]));
     if number("requests") == 0 {
-        head.push_str("Chưa gửi request nào.");
+        head.push_str("No request was sent.");
     } else {
-        head += &format!("{} request", number("requests"));
+        head += &plural(number("requests"), "request");
         if number("bad") > 0 {
-            head += &format!(" ({} hỏng)", number("bad"));
+            head += &format!(" ({} failed)", number("bad"));
         }
         if number("tests") > 0 {
-            head += &format!(", {} test", number("tests"));
+            head += &format!(", {}", plural(number("tests"), "test"));
         }
         if number("testsFailed") > 0 {
-            head += &format!(" ({} hỏng)", number("testsFailed"));
+            head += &format!(" ({} failed)", number("testsFailed"));
         }
         head += &format!(", {}", show::millis(&point["elapsed"]));
     }
@@ -97,15 +98,15 @@ pub fn report(files: &Workspace, point: &Value) -> Result<()> {
     Ok(())
 }
 
-/// Tách một tiến trình chạy tiếp sau khi lệnh này đã thoát.
+/// Spawns a process that keeps running after this command exits.
 fn detach(session: &Session, monitor: &str, limit: Option<Duration>) -> Result<()> {
-    let program = env::current_exe().context("không biết s1post đang nằm ở đâu")?;
+    let program = env::current_exe().context("cannot tell where s1post is")?;
     let mut command = Command::new(program);
     #[cfg(unix)]
     {
         use std::os::unix::process::CommandExt as _;
-        // Chương trình kèm trong app chỉ là lệnh `s1post` khi được gọi bằng tên đó. Nhóm riêng để
-        // Ctrl-C ở terminal không dừng lượt chạy.
+        // The program bundled with the app is only the `s1post` command when called by that name. Its own group so
+        // Ctrl-C in the terminal does not stop the run.
         command.arg0("s1post").process_group(0);
     }
     command
@@ -121,23 +122,23 @@ fn detach(session: &Session, monitor: &str, limit: Option<Duration>) -> Result<(
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .spawn()
-        .context("không chạy được tiến trình nền")?;
+        .context("cannot start the background process")?;
     Ok(())
 }
 
 pub async fn run(session: &Session, args: &RunNowArgs) -> Result<u8> {
     let monitor = session.monitor(&args.one.monitor, false).await?;
     if args.detached {
-        // Lỗi của tiến trình tách ra không ai thấy, nên những gì biết được thì nói trước.
+        // Nobody sees the errors of the detached process, so report what is already known.
         if monitor["running"] == true {
-            bail!("monitor này đang chạy");
+            bail!("this monitor is already running");
         }
         unlock(&session.app).await?;
         detach(session, id_of(&monitor), args.timeout)?;
         match args.one.json {
             true => show::json(&json!({ "id": id_of(&monitor), "started": true }))?,
             false => line(&format!(
-                "Đã bắt đầu chạy \"{}\". Xem kết quả bằng: s1post monitor runs {}",
+                "Started \"{}\". See the result with: s1post monitor runs {}",
                 name_of(&monitor),
                 id_of(&monitor)
             ))?,

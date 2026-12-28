@@ -1,4 +1,4 @@
-//! In kết quả: chữ cho người đọc, hoặc JSON cho chương trình.
+//! Prints results: text for people, or JSON for programs.
 
 use std::{
     env,
@@ -49,36 +49,36 @@ impl Out {
         print(text.as_bytes())
     }
 
-    /// Điều người dùng nên biết nhưng không phải kết quả.
+    /// Something the user should know that is not the result.
     pub fn note(&self, text: &str) {
         if !self.silent {
             crate::note(text);
         }
     }
 
-    /// Hỏi trước khi làm điều khó lấy lại. Không có ai để hỏi thì cần `--yes`.
+    /// Asks before something hard to undo. With nobody to ask, `--yes` is needed.
     pub async fn confirm(&self, question: &str) -> Result<()> {
         if self.yes {
             return Ok(());
         }
         let answer = match io::stdin().is_terminal() {
-            true => line(&format!("{} [c/K] ", clean(question))).await,
+            true => line(&format!("{} [y/N] ", clean(question))).await,
             false => Answer::Nobody,
         };
         match answer {
-            Answer::Typed(text) if ["c", "có", "y", "yes"].contains(&text.trim()) => Ok(()),
+            Answer::Typed(text) if crate::ask::agreed(&text) => Ok(()),
             Answer::Typed(_) | Answer::Cancelled => {
-                Err(Fail::refused("đã thôi, chưa làm gì").into())
+                Err(Fail::refused("cancelled, nothing was done").into())
             }
             Answer::Nobody => Err(Fail::usage(format!(
-                "{question}\nKhông có terminal để hỏi, thêm --yes nếu chắc chắn"
+                "{question}\nThere is no terminal to ask at, add --yes if you are sure"
             ))
             .into()),
         }
     }
 }
 
-/// File và ống thì không tô, trừ khi được bảo.
+/// Files and pipes get no color unless asked for.
 fn colored(asked: Option<Color>) -> bool {
     let set = |name: &str| env::var_os(name).unwrap_or_default();
     match asked {
@@ -90,7 +90,7 @@ fn colored(asked: Option<Color>) -> bool {
     }
 }
 
-/// Các cột thẳng hàng, cột cuối không chèn thêm khoảng trắng.
+/// Aligned columns, with no padding after the last one.
 pub fn table(rows: &[Vec<String>]) -> String {
     let rows: Vec<Vec<String>> = rows
         .iter()

@@ -1,4 +1,4 @@
-//! Chữ gõ sau một cờ: `@file` đọc từ file, `-` đọc từ stdin, `@@chữ` là chữ bắt đầu bằng "@".
+//! Text typed after a flag: `@file` reads a file, `-` reads stdin, `@@text` is text starting with "@".
 
 use std::{
     io::{self, IsTerminal},
@@ -12,10 +12,10 @@ use s1post_shared::workspace::real;
 use super::find::relative_of;
 use crate::{fail::Fail, load};
 
-/// stdin chỉ đọc được một lần, nên chỉ một tùy chọn được dùng `-`.
+/// stdin can be read only once, so only one option may use `-`.
 pub struct Input<'a> {
     used: bool,
-    /// Thư mục workspace, nơi các file đính kèm được tính từ đó.
+    /// The workspace folder, which attached files are relative to.
     root: &'a Path,
 }
 
@@ -24,8 +24,8 @@ impl<'a> Input<'a> {
         Self { used: false, root }
     }
 
-    /// Đường dẫn file đính kèm để ghi vào request. Người dùng gõ nó từ chỗ đang đứng, còn lúc gửi nó
-    /// được tính từ thư mục workspace.
+    /// Path of an attached file to write into the request. The user types it from where they are, while at send
+    /// time it is resolved from the workspace folder.
     pub fn attachment(&self, typed: &str) -> Result<String> {
         let path = Path::new(typed);
         if path.is_absolute() || typed.contains("{{") || !path.exists() {
@@ -41,11 +41,11 @@ impl<'a> Input<'a> {
     pub fn read(&mut self, typed: &str) -> Result<String> {
         if typed == "-" {
             if self.used {
-                return Err(Fail::usage("chỉ một tùy chọn đọc được từ stdin").into());
+                return Err(Fail::usage("only one option can read from stdin").into());
             }
             self.used = true;
             if io::stdin().is_terminal() {
-                return Err(Fail::usage("\"-\" đọc từ stdin, hãy nối ống hoặc dùng @file").into());
+                return Err(Fail::usage("\"-\" reads stdin: pipe into it or use @file").into());
             }
             return Ok(io::read_to_string(io::stdin())?);
         }

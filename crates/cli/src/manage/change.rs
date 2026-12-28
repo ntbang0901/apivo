@@ -1,4 +1,4 @@
-//! Đặt những thay đổi gõ trên dòng lệnh vào một phần tử.
+//! Applies the changes typed on the command line to an item.
 
 mod address;
 mod body;
@@ -14,7 +14,7 @@ use crate::{
     fail::Fail,
 };
 
-/// Phần chung của collection, folder và request.
+/// What collections, folders and requests share.
 pub struct Shared<'a> {
     pub description: &'a mut String,
     pub tags: &'a mut Vec<String>,
@@ -67,13 +67,13 @@ fn set_auth(own: &mut Option<AuthDoc>, change: &SharedChange) -> Result<()> {
         Some(kind) if kind != "none" && !auth::kinds().any(|known| known == kind) => {
             let known: Vec<_> = auth::kinds().collect();
             return Err(Fail::usage(format!(
-                "không có kiểu xác thực \"{kind}\", chọn một trong: none, inherit, {}",
+                "unknown authorization type \"{kind}\", choose one of: none, inherit, {}",
                 known.join(", ")
             ))
             .into());
         }
         Some(kind) => {
-            // Đổi kiểu thì tham số của kiểu trước không còn nghĩa.
+            // Once the type changes, the previous type's parameters mean nothing.
             let same = own.as_ref().is_some_and(|own| own.kind == kind);
             if !same {
                 *own = Some(AuthDoc {
@@ -84,7 +84,7 @@ fn set_auth(own: &mut Option<AuthDoc>, change: &SharedChange) -> Result<()> {
         }
         None if given.is_empty() => {}
         None if own.is_none() => {
-            return Err(Fail::usage("chưa có kiểu xác thực, thêm --auth <KIỂU>").into());
+            return Err(Fail::usage("no authorization type yet, add --auth <TYPE>").into());
         }
         None => {}
     }
@@ -101,7 +101,7 @@ fn pair(text: &str, flag: &str) -> Result<(String, String)> {
         Some((name, value)) if !name.trim().is_empty() => {
             Ok((name.trim().to_owned(), value.to_owned()))
         }
-        _ => Err(Fail::usage(format!("{flag} cần dạng TÊN=GIÁ TRỊ")).into()),
+        _ => Err(Fail::usage(format!("{flag} must be NAME=VALUE")).into()),
     }
 }
 
@@ -110,11 +110,11 @@ pub fn header(text: &str) -> Result<(String, String)> {
         Some((name, value)) if !name.trim().is_empty() => {
             Ok((name.trim().to_owned(), value.trim().to_owned()))
         }
-        _ => Err(Fail::usage("header cần dạng \"Tên: giá trị\"").into()),
+        _ => Err(Fail::usage("a header must be \"Name: value\"").into()),
     }
 }
 
-/// Các cặp `tên=giá trị` của một cờ dùng được nhiều lần, đã chặn thứ trông như bí mật.
+/// The `name=value` pairs of a repeatable flag, with anything that looks like a secret already refused.
 fn pairs(typed: &[String], flag: &str) -> Result<Vec<(String, String)>> {
     typed
         .iter()
@@ -137,8 +137,8 @@ pub fn set_headers(headers: &mut Vec<Field>, typed: &[String]) -> Result<()> {
     Ok(())
 }
 
-/// Đặt các dòng: thay mọi dòng cùng tên đang có và giữ chỗ của dòng đầu. Một tên gõ nhiều lần trong
-/// một lệnh là nhiều dòng, như `?id=1&id=2`.
+/// Sets rows: replaces every row of the same name, keeping the first one's position. A name typed several
+/// times in one command makes several rows, as in `?id=1&id=2`.
 fn set_fields(fields: &mut Vec<Field>, typed: &[(String, String)], any_case: bool) {
     let same = |one: &str, other: &str| match any_case {
         true => one.eq_ignore_ascii_case(other),
@@ -169,7 +169,7 @@ fn remove_field(fields: &mut Vec<Field>, name: &str, any_case: bool, what: &str)
         false => one.name != name,
     });
     if fields.len() == before {
-        return Err(Fail::not_found(format!("request không có {what} \"{name}\"")).into());
+        return Err(Fail::not_found(format!("the request has no {what} \"{name}\"")).into());
     }
     Ok(())
 }
@@ -206,7 +206,7 @@ pub fn request(doc: &mut RequestDoc, change: &RequestChange, input: &mut Input) 
     shared(shared_doc, &change.shared, input)
 }
 
-/// Method là một từ theo HTTP, hoặc `{{biến}}` sẽ thành một từ như thế lúc gửi.
+/// An HTTP method is a single token, or a `{{variable}}` that becomes one when sent.
 fn method_of(typed: &str) -> Result<String> {
     let typed = typed.trim();
     if typed.contains("{{") {
@@ -215,7 +215,7 @@ fn method_of(typed: &str) -> Result<String> {
     let token = |c: char| c.is_ascii_alphanumeric() || "!#$%&'*+-.^_`|~".contains(c);
     if typed.is_empty() || !typed.chars().all(token) {
         return Err(Fail::usage(format!(
-            "method \"{typed}\" không gửi được: chỉ gồm chữ, số và không có khoảng trắng"
+            "method \"{typed}\" cannot be sent: letters and digits only, no spaces"
         ))
         .into());
     }

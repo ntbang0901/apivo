@@ -9,7 +9,7 @@ const FILE_NAME: &[BorrowedFormatItem<'_>] =
     format_description!("[year][month][day]-[hour][minute][second]");
 const TIME_OF_DAY: &[BorrowedFormatItem<'_>] = format_description!("[hour]:[minute]:[second]");
 
-/// Giờ của máy, viết liền để đặt tên file.
+/// Local time, written solid for use in a file name.
 pub fn for_file_name(at: SystemTime, offset: UtcOffset) -> String {
     write(at, offset, FILE_NAME)
 }
@@ -26,7 +26,7 @@ fn write(at: SystemTime, offset: UtcOffset, format: &[BorrowedFormatItem<'_>]) -
 }
 
 pub fn millis(time: Duration) -> f64 {
-    // Micro giây là đủ, phần sau chỉ làm số dài ra.
+    // Microseconds are enough; anything finer only makes the number longer.
     time.as_micros() as f64 / 1000.0
 }
 

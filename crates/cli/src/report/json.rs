@@ -1,4 +1,4 @@
-//! File JSON cùng dạng với Newman, để script và công cụ CI đang đọc báo cáo của Newman dùng tiếp được.
+//! JSON file shaped like Newman's, so scripts and CI tools that read its report keep working.
 
 mod credentials;
 
@@ -24,7 +24,7 @@ use crate::{
 };
 use credentials::hide_credentials;
 
-/// Ghi thẳng từng phần, vì body lớn thành mảng số thì phình ra gấp trăm lần nếu giữ trong bộ nhớ.
+/// Written piece by piece, because a large body as a number array grows a hundredfold in memory.
 pub fn write(run: &RunRecord, masks: &Masks, out: &mut dyn Write) -> io::Result<()> {
     let items = items(&run.collection);
     Ok(serde_json::to_writer(out, &View { run, masks, items })?)
@@ -33,7 +33,7 @@ pub fn write(run: &RunRecord, masks: &Masks, out: &mut dyn Write) -> io::Result<
 struct View<'a> {
     run: &'a RunRecord,
     masks: &'a Masks,
-    /// Mọi request của collection, để tra theo `ItemInfo::index`.
+    /// Every request of the collection, looked up by `ItemInfo::index`.
     items: Vec<&'a Item>,
 }
 
@@ -76,7 +76,7 @@ impl Serialize for Run<'_> {
     }
 }
 
-/// Dựng từng phần tử ngay trước khi ghi, để không phải giữ cả danh sách.
+/// Each element is built just before writing, so the whole list is never held.
 struct Each<F>(F);
 
 impl<I: Iterator<Item: Serialize>, F: Fn() -> I> Serialize for Each<F> {
@@ -106,7 +106,7 @@ struct Answer {
     response_size: u64,
 }
 
-/// Dạng Node ghi một Buffer: mảng số, mỗi số là một byte.
+/// How Node writes a Buffer: an array of numbers, one per byte.
 #[derive(Serialize)]
 struct Stream {
     r#type: &'static str,
@@ -226,7 +226,7 @@ impl View<'_> {
             let assertions = report.tests.iter().map(assertion).collect();
             results.insert("assertions".to_owned(), assertions);
         }
-        // Newman không có ô này. Thiếu nó thì chỉ người ngồi trước màn hình mới biết.
+        // Newman has no such field. Without it only the person at the screen would know.
         if !report.warnings.is_empty() {
             results.insert("warnings".to_owned(), report.warnings.clone().into());
         }
@@ -238,7 +238,7 @@ impl View<'_> {
         }
     }
 
-    /// Request như trong file collection.
+    /// The request as in the collection file.
     fn source(&self, report: &ItemReport) -> Value {
         let alone = |item: &Item| {
             let only = Collection {
@@ -257,11 +257,11 @@ impl View<'_> {
 
     fn answer(&self, exchange: &Exchange) -> Answer {
         let response = exchange.response();
-        // Phải che trước khi đổi thành mảng số, vì sau đó không còn nhận ra bí mật được nữa.
+        // Mask before turning into numbers, since secrets cannot be recognised afterwards.
         let body = match decode(&response.body, response.headers.get("Content-Type")) {
             Some(text) => {
                 let shown = self.masks.body(&text);
-                // Không che gì thì giữ đúng từng byte, kể cả khi body không phải UTF-8.
+                // With nothing to mask, keep every byte exactly, even when the body is not UTF-8.
                 if shown == text {
                     response.body.to_vec()
                 } else {
@@ -308,7 +308,7 @@ impl View<'_> {
             Broken::Send(failure) => (send_error(failure), "request".to_owned()),
             Broken::Request(_) => (request_error(report).into(), "request".to_owned()),
         };
-        // Newman chép cả collection vào từng chỗ hỏng. Ở đây chỉ ghi tên cấp cha cho file khỏi phình to.
+        // Newman copies the whole collection into every failure. Only the parent name is written here, to keep the file small.
         let parent = json!({"name": report.item.parents.last()});
         broken(report)
             .into_iter()
@@ -424,11 +424,11 @@ mod tests {
         assert_eq!(login["response"]["stream"]["type"], "Buffer");
         assert_eq!(
             login["assertions"],
-            json!([{"assertion": "có token", "skipped": false}])
+            json!([{"assertion": "has a token", "skipped": false}])
         );
 
         let show = &executions[1];
-        assert_eq!(show["assertions"][0]["error"]["test"], "trả về <200>");
+        assert_eq!(show["assertions"][0]["error"]["test"], "returns <200>");
         assert_eq!(show["assertions"][1]["skipped"], true);
         assert_eq!(show["testScript"][0]["error"]["name"], "TypeError");
         assert_eq!(show.get("prerequestScript"), None);
@@ -454,19 +454,19 @@ mod tests {
         assert_eq!(
             places,
             [
-                ("Xem đơn", "assertion:0 in test-script"),
-                ("Xem đơn", "test-script"),
-                ("Xóa đơn", "request"),
+                ("Get order", "assertion:0 in test-script"),
+                ("Get order", "test-script"),
+                ("Delete order", "request"),
             ]
         );
-        assert_eq!(failures[0]["parent"]["name"], "Đơn hàng");
+        assert_eq!(failures[0]["parent"]["name"], "Orders");
         assert_eq!(failures[0]["error"]["message"], "expected 404 to equal 200");
     }
 
     #[test]
     fn no_password_is_written() {
         assert!(!report().to_string().contains(sample::SECRET));
-        // Body nằm trong file dưới dạng mảng số nên phải che riêng.
+        // The body is in the file as a number array, so it is masked separately.
         let stream = report()["run"]["executions"][0]["response"]["stream"]["data"].clone();
         let body: Vec<u8> = serde_json::from_value(stream).unwrap();
         assert_eq!(

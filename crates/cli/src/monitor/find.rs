@@ -1,11 +1,11 @@
-//! Đổi thứ người dùng gõ cho `--collection`, `-e` và `-i` thành ID trong workspace.
+//! Turns what the user types for `--collection`, `-e` and `-i` into IDs in the workspace.
 
 use anyhow::{Result, bail};
 use s1post_store::{Doc, Entry, Workspace};
 
 use crate::text::clean;
 
-/// Tên các folder từ collection tới phần tử, rồi tên của nó.
+/// Names of the folders from the collection down to the item, then its own name.
 fn path_of(files: &Workspace, id: &str) -> Vec<String> {
     let line = files.lineage(id).into_iter().rev();
     line.map(|entry| entry.doc.name().to_owned()).collect()
@@ -14,14 +14,14 @@ fn path_of(files: &Workspace, id: &str) -> Vec<String> {
 fn only(files: &Workspace, found: Vec<&Entry>, what: &str, typed: &str) -> Result<String> {
     match found[..] {
         [one] => Ok(one.id.clone()),
-        [] => bail!("workspace không có {what} \"{}\"", clean(typed)),
+        [] => bail!("the workspace has no {what} \"{}\"", clean(typed)),
         _ => {
             let places: Vec<String> = found
                 .iter()
                 .map(|entry| format!("{} ({})", path_of(files, &entry.id).join("/"), entry.id))
                 .collect();
             bail!(
-                "có nhiều {what} khớp \"{}\": {}. Ghi ID hoặc đường dẫn đầy đủ",
+                "more than one {what} matches \"{}\": {}. Give an ID or the full path",
                 clean(typed),
                 clean(&places.join(", "))
             )
@@ -51,7 +51,7 @@ pub fn environment(files: &Workspace, typed: &str) -> Result<String> {
     only(files, found, "environment", typed)
 }
 
-/// Folder hay request, gọi bằng ID, tên hoặc đường dẫn "Folder/Request".
+/// A folder or request, by ID, name or "Folder/Request" path.
 pub fn item(files: &Workspace, within: Option<&str>, typed: &str) -> Result<String> {
     let inside =
         |id: &str| within.is_none_or(|top| files.lineage(id).iter().any(|entry| entry.id == top));
@@ -68,10 +68,10 @@ pub fn item(files: &Workspace, within: Option<&str>, typed: &str) -> Result<Stri
         });
     let mut found: Vec<&Entry> = found.collect();
     found.sort_by(|a, b| a.id.cmp(&b.id));
-    only(files, found, "folder hay request", typed)
+    only(files, found, "folder or request", typed)
 }
 
-/// ID các request nằm trong những phần tử này, theo đúng thứ tự đã ghi.
+/// IDs of the requests inside these items, in the order given.
 pub fn requests_in(files: &Workspace, items: &[String]) -> Vec<String> {
     let mut found: Vec<String> = vec![];
     let mut waiting: Vec<String> = items.iter().rev().cloned().collect();

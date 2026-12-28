@@ -1,4 +1,4 @@
-//! Mở phần ruột của app cho một lệnh, và tìm thứ người dùng gọi tên.
+//! Opens the app core for one command, and finds what the user names.
 
 use std::{
     env,
@@ -18,10 +18,10 @@ pub fn failed(error: ApiError) -> anyhow::Error {
     anyhow!(error.message)
 }
 
-/// Mở dữ liệu của máy này cạnh app có thể đang chạy.
+/// Opens this machine's data next to an app that may be running.
 pub fn options() -> Result<Options> {
     let data_dir = machine::data_dir()?;
-    // Chạy nền phải gọi đúng chương trình này, không phải lối tắt trỏ tới nó.
+    // Background runs must call this very program, not a link to it.
     let program = env::current_exe()
         .ok()
         .map(|program| program.canonicalize().unwrap_or(program))
@@ -29,7 +29,7 @@ pub fn options() -> Result<Options> {
     Ok(Options {
         key: Arc::new(FileKey(data_dir.join("key"))),
         data_dir,
-        // Kho ngoài lấy giá trị bằng lệnh tìm lệnh đó theo shell này, như khi app đang mở.
+        // External stores that fetch through a command look for it with this shell, as when the app is open.
         shell: Shell::Login,
         program,
         bin_dirs: vec![],
@@ -40,7 +40,7 @@ pub fn app() -> Result<App> {
     App::start_beside(options()?).map_err(failed)
 }
 
-/// Két có mật khẩu và người chạy đã đưa mật khẩu thì mở, để lượt chạy dùng được giá trị trong đó.
+/// Unlocks a password-protected vault when the password is given, so the run can use its values.
 pub async fn unlock(app: &App) -> Result<()> {
     let Some(password) = env::var(PASSWORD).ok().filter(|text| !text.is_empty()) else {
         return Ok(());
@@ -53,31 +53,31 @@ pub async fn unlock(app: &App) -> Result<()> {
         let params = json!({ "words": password, "recovery": false });
         app.call(None, "vault.unlock", params)
             .await
-            .map_err(|_| anyhow!("mật khẩu trong {PASSWORD} không mở được két"))?;
+            .map_err(|_| anyhow!("the password in {PASSWORD} does not unlock the vault"))?;
     }
     Ok(())
 }
 
-/// Workspace người dùng chỉ, hoặc cái chứa thư mục đang đứng.
+/// The workspace the user names, or the one holding the current folder.
 pub fn workspace_root(given: Option<&Path>) -> Result<PathBuf> {
     if let Some(given) = given {
         if !Workspace::is_workspace(given) {
-            bail!("{}: không phải workspace của s1post", given.display());
+            bail!("{}: not an s1post workspace", given.display());
         }
         return Ok(given.to_owned());
     }
-    let here = env::current_dir().context("không biết đang đứng ở thư mục nào")?;
+    let here = env::current_dir().context("cannot tell which folder this is")?;
     let found = here
         .ancestors()
         .find(|place| Workspace::is_workspace(place));
     found
         .map(Path::to_owned)
-        .context("thư mục này không nằm trong workspace nào. Thêm --workspace <THƯ MỤC>")
+        .context("this folder is not inside a workspace. Add --workspace <FOLDER>")
 }
 
 pub struct Session {
     pub app: App,
-    /// ID của workspace.
+    /// ID of the workspace.
     pub workspace: String,
     pub root: PathBuf,
 }
@@ -85,7 +85,7 @@ pub struct Session {
 impl Session {
     pub async fn open(given: &[PathBuf]) -> Result<Self> {
         if given.len() > 1 {
-            bail!("lệnh này chỉ nhận một --workspace");
+            bail!("this command takes only one --workspace");
         }
         let root = workspace_root(given.first().map(PathBuf::as_path))?;
         let root = std::path::absolute(&root)?;
@@ -106,7 +106,7 @@ impl Session {
             .map_err(failed)
     }
 
-    /// Đọc file của workspace, để đổi tên người dùng gõ thành ID và ngược lại.
+    /// Reads the workspace files, to turn typed names into IDs and back.
     pub fn files(&self) -> Result<Workspace> {
         Workspace::open(&self.root).with_context(|| self.root.display().to_string())
     }
@@ -118,7 +118,7 @@ impl Session {
         }
     }
 
-    /// Monitor đã xóa chỉ được tính khi `removed_too`, và chỉ khi không cái nào còn đó khớp.
+    /// Deleted monitors count only with `removed_too`, and only when no existing one matches.
     pub async fn monitor(&self, typed: &str, removed_too: bool) -> Result<Value> {
         let all = self.monitors().await?;
         let (removed, mut kept): (Vec<Value>, Vec<Value>) =
@@ -129,7 +129,7 @@ impl Session {
         pick(&kept, typed)
     }
 
-    /// Ưu tiên cái đã xóa, để tên trùng với một monitor còn đó vẫn lấy lại được.
+    /// Prefer the deleted one, so a name shared with an existing monitor can still be restored.
     pub async fn removed_monitor(&self, typed: &str) -> Result<Value> {
         let all = self.monitors().await?;
         let removed: Vec<Value> = all
@@ -146,7 +146,7 @@ fn is_called(monitor: &Value, typed: &str) -> bool {
     monitor["id"] == typed || monitor["name"].as_str().is_some_and(same)
 }
 
-/// Theo ID, rồi theo đúng tên, rồi theo tên không kể hoa thường.
+/// By ID, then exact name, then name ignoring case.
 fn pick(all: &[Value], typed: &str) -> Result<Value> {
     if let Some(found) = all.iter().find(|one| one["id"] == typed) {
         return Ok(found.clone());
@@ -169,13 +169,13 @@ fn pick(all: &[Value], typed: &str) -> Result<Value> {
     match found[..] {
         [one] => Ok(one.clone()),
         [] => bail!(
-            "không có monitor \"{}\". Xem danh sách: s1post monitor list",
+            "no monitor \"{}\". List them with: s1post monitor list",
             clean(typed)
         ),
         _ => {
             let ids: Vec<&str> = found.iter().filter_map(|one| one["id"].as_str()).collect();
             bail!(
-                "có {} monitor tên \"{}\". Gọi bằng ID: {}",
+                "{} monitors are named \"{}\". Use an ID: {}",
                 found.len(),
                 clean(typed),
                 ids.join(", ")
@@ -184,8 +184,8 @@ fn pick(all: &[Value], typed: &str) -> Result<Value> {
     }
 }
 
-/// Lỗi của file không đọc được. Mọi thứ đọc ra từ file đó chỉ là mặc định, không phải điều người
-/// dùng đã đặt. Lịch sai thì khác: file vẫn đọc được và sửa được.
+/// Why the file cannot be read. Everything read from such a file is only a default, not what the user
+/// set. A bad schedule is different: the file still reads and can be edited.
 pub fn unreadable(monitor: &Value) -> Option<String> {
     let nothing_read = monitor["targets"].as_array().is_some_and(Vec::is_empty)
         && monitor["schedule"]["cron"] == "";

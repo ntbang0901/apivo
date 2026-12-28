@@ -1,4 +1,4 @@
-//! `monitor list`: lọc, xếp và xem từng trang.
+//! `monitor list`: filtering, sorting and paging.
 
 use anyhow::{Result, bail};
 use s1post_store::Workspace;
@@ -47,7 +47,7 @@ pub async fn list(session: &Session, args: &ListArgs, time: Time) -> Result<u8> 
     }
     if let Some(cursor) = &args.cursor {
         let Some(at) = all.iter().position(|one| one["id"] == cursor.as_str()) else {
-            bail!("danh sách đang lọc không có monitor mang ID ở --cursor");
+            bail!("the filtered list has no monitor with the ID given to --cursor");
         };
         all.drain(..=at);
     }
@@ -63,7 +63,7 @@ pub async fn list(session: &Session, args: &ListArgs, time: Time) -> Result<u8> 
         print(columns::table_of(session, &all, args, time)?.as_bytes())?;
     }
     if let Some(last) = all.last().filter(|_| has_more) {
-        said(&format!("Còn nữa, xem tiếp: thêm --cursor {}", id_of(last)));
+        said(&format!("More monitors: add --cursor {}", id_of(last)));
     }
     if args.json {
         return Ok(0);
@@ -78,7 +78,7 @@ pub async fn list(session: &Session, args: &ListArgs, time: Time) -> Result<u8> 
     Ok(0)
 }
 
-/// Lọc ra rỗng không có nghĩa là workspace chưa có monitor.
+/// An empty filtered result does not mean the workspace has no monitors.
 fn nothing(args: &ListArgs) -> &'static str {
     let filtered = args.state.is_some()
         || args.health.is_some()
@@ -86,8 +86,8 @@ fn nothing(args: &ListArgs) -> &'static str {
         || args.environment.is_some()
         || args.cursor.is_some();
     match filtered {
-        true => "Không có monitor nào khớp.",
-        false => "Không có monitor nào. Tạo bằng: s1post monitor create --collection <TÊN>",
+        true => "No monitors match.",
+        false => "No monitors yet. Create one with: s1post monitor create --collection <NAME>",
     }
 }
 

@@ -8,13 +8,13 @@ use s1post_model::Collection;
 use s1post_runner::{Event, Listener, Redactor, Reveal, hops};
 use serde_json::Value;
 
-/// Bộ che bí mật dùng chung cho terminal và mọi báo cáo.
+/// The secret masker shared by the terminal and every report.
 ///
-/// Phải nghe sự kiện trước các báo cáo, vì mỗi lượt gửi có thể đem về một bí mật mới.
+/// Must hear events before the reports do, since each exchange can bring a new secret.
 #[derive(Clone)]
 pub struct Masks {
     redactor: Arc<RwLock<Redactor>>,
-    /// Những chỗ không che được, chưa báo cho người dùng.
+    /// Places that could not be masked and have not been reported to the user.
     gaps: Arc<Mutex<Gaps>>,
 }
 
@@ -32,7 +32,7 @@ impl Masks {
         }
     }
 
-    /// Nhớ những gì collection dùng để đăng nhập. Gọi trước [`Masks::learn`].
+    /// Remembers what the collection uses to sign in. Call before [`Masks::learn`].
     pub fn learn_collection(&self, collection: &Collection) {
         self.change(|redactor| redactor.learn_collection(collection));
     }
@@ -44,12 +44,12 @@ impl Masks {
         }
         for name in Redactor::too_short(scopes) {
             self.warn(format!(
-                "biến bí mật \"{name}\" quá ngắn (dưới 4 ký tự) nên không che được giá trị của nó"
+                "secret variable \"{name}\" is too short (under 4 characters) to mask its value"
             ));
         }
     }
 
-    /// Người dùng đòi hiện cả bí mật.
+    /// The user asked to see secrets too.
     pub fn shows_all(&self) -> bool {
         self.with(Redactor::is_off)
     }
@@ -63,7 +63,7 @@ impl Masks {
         );
     }
 
-    /// Mỗi điều chỉ báo một lần.
+    /// Each thing is reported once.
     fn warn(&self, text: String) {
         let mut gaps = self.gaps.lock().unwrap_or_else(PoisonError::into_inner);
         if gaps.told.insert(text.clone()) {
@@ -71,7 +71,7 @@ impl Masks {
         }
     }
 
-    /// Những điều cần báo mà chưa báo.
+    /// What needs reporting and has not been.
     pub fn take_warnings(&self) -> Vec<String> {
         let mut gaps = self.gaps.lock().unwrap_or_else(PoisonError::into_inner);
         std::mem::take(&mut gaps.waiting)
@@ -112,11 +112,13 @@ impl Masks {
         self.with(|redactor| redactor.part(name, value))
     }
 
-    /// Dữ liệu nhị phân thì không thay chữ được mà không làm hỏng nó, nên có bí mật là phải bỏ cả.
+    /// Binary data cannot have text replaced without corrupting it, so any secret means dropping all of it.
     pub fn allows(&self, bytes: &[u8]) -> bool {
         let allowed = !self.with(|redactor| redactor.is_in(bytes));
         if !allowed {
-            self.warn("có body nhị phân chứa bí mật nên không ghi body đó vào báo cáo".to_owned());
+            self.warn(
+                "a binary body contains a secret, so it was left out of the report".to_owned(),
+            );
         }
         allowed
     }
@@ -137,7 +139,7 @@ impl Listener for Masks {
             });
             if !all && !self.shows_all() {
                 self.warn(
-                    "có body chứa quá nhiều token nên chỉ nhớ 10.000 cái đầu, script in lại những cái sau thì không che được".to_owned(),
+                    "a body holds too many tokens, so only the first 10,000 are remembered; later ones that a script prints are not masked".to_owned(),
                 );
             }
         }

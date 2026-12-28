@@ -1,4 +1,4 @@
-//! File HAR 1.2, mở được trong tab Network của trình duyệt và nhiều công cụ khác.
+//! HAR 1.2 file, opens in the browser's Network tab and many other tools.
 
 use std::time::Duration;
 
@@ -64,7 +64,7 @@ fn entry(hop: &Hop, error: Option<&str>, masks: &Masks) -> Value {
     }
 
     let spent = &hop.timings;
-    // Trong HAR, "connect" đã gồm cả "ssl", và -1 nghĩa là bước đó không xảy ra.
+    // In HAR, "connect" already includes "ssl", and -1 means the phase did not happen.
     let optional = |time: Option<Duration>| time.map_or(-1.0, millis);
     let connect = match (spent.tcp, spent.tls) {
         (None, None) => None,
@@ -80,7 +80,7 @@ fn entry(hop: &Hop, error: Option<&str>, masks: &Masks) -> Value {
     let known: Duration = steps.into_iter().flatten().sum();
     let mut entry = json!({
         "startedDateTime": iso(spent.started_at),
-        // Chuẩn đòi "time" bằng đúng tổng các bước.
+        // The spec requires "time" to equal the sum of the phases.
         "time": millis(known),
         "request": sent,
         "response": response(hop.response.as_ref(), error, masks),
@@ -104,7 +104,7 @@ fn entry(hop: &Hop, error: Option<&str>, masks: &Masks) -> Value {
 
 fn response(response: Option<&Response>, error: Option<&str>, masks: &Masks) -> Value {
     let Some(response) = response else {
-        // Chrome cũng ghi request không có câu trả lời theo cách này.
+        // Chrome records requests with no response this way too.
         return json!({
             "status": 0,
             "statusText": "",
@@ -126,7 +126,7 @@ fn response(response: Option<&Response>, error: Option<&str>, masks: &Masks) -> 
     match decode(&response.body, kind) {
         Some(text) => content["text"] = masks.body(&text).into(),
         None if !masks.allows(&response.body) => {
-            content["comment"] = "có bí mật nên không ghi ra".into();
+            content["comment"] = "left out because it contains a secret".into();
         }
         None => {
             content["text"] = STANDARD.encode(&response.body).into();
@@ -193,17 +193,17 @@ mod tests {
             entries[1]["request"]["queryString"],
             json!([{"name": "x", "value": "1"}])
         );
-        assert_eq!(entries[1]["comment"], "Đơn hàng / Xem đơn");
+        assert_eq!(entries[1]["comment"], "Orders / Get order");
         assert_eq!(entries[1]["serverIPAddress"], "127.0.0.1");
         assert_eq!(
             entries[0]["request"]["postData"]["mimeType"],
             "application/json"
         );
-        assert_eq!(entries[2]["response"]["content"]["text"], "<không thấy>");
+        assert_eq!(entries[2]["response"]["content"]["text"], "<not found>");
         assert_eq!(entries[4]["response"]["status"], 0);
         assert_eq!(
             entries[4]["response"]["_error"],
-            "server đóng kết nối trước khi trả lời xong"
+            "the server closed the connection before the response was complete"
         );
     }
 

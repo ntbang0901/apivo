@@ -1,4 +1,4 @@
-//! `--name`: tên cho thứ được nhập, khi nguồn chỉ cho đúng một thứ.
+//! `--name`: the name for what is imported, when the source gives exactly one item.
 
 use anyhow::Result;
 use s1post_shared::import::{
@@ -13,10 +13,10 @@ use crate::{
     manage::{find, space::Space},
 };
 
-/// Kiểm trước khi ghi, để tên không đặt được thì workspace còn nguyên.
+/// Checked before writing, so a name that cannot be set leaves the workspace untouched.
 pub fn only_one(plan: &Plan, files: &Workspace, place: Option<&str>, name: &str) -> Result<()> {
     if find::normal(name).is_empty() {
-        return Err(Fail::usage("tên không được để trống").into());
+        return Err(Fail::usage("the name cannot be empty").into());
     }
     let mut collections = 0;
     let mut environments = 0;
@@ -31,7 +31,7 @@ pub fn only_one(plan: &Plan, files: &Workspace, place: Option<&str>, name: &str)
         environments += taken(&choice.environments) + usize::from(choice.dotenv.is_some());
         lone += bundle.requests.len() + bundle.others.len();
     }
-    // Không chọn chỗ thì mọi request lẻ vào chung một collection mới.
+    // Without a chosen place, all loose requests go into one new collection.
     let groups = match place {
         Some(_) => lone,
         None => usize::from(lone > 0),
@@ -42,7 +42,7 @@ pub fn only_one(plan: &Plan, files: &Workspace, place: Option<&str>, name: &str)
     };
     if count > 1 {
         return Err(Fail::usage(format!(
-            "--name chỉ dùng khi nhập một thứ, còn các nguồn này cho {count}"
+            "--name only works when importing one item, and these sources give {count}"
         ))
         .into());
     }

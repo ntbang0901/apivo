@@ -1,4 +1,4 @@
-//! Hỏi người đang ngồi trước terminal. Bí mật thì chỉ hiện dấu sao.
+//! Asks the person at the terminal. Secrets are shown as stars only.
 
 use std::{
     fs::File,
@@ -9,10 +9,15 @@ use std::{
 #[derive(Debug, PartialEq, Eq)]
 pub enum Answer {
     Typed(String),
-    /// Bấm Ctrl-C hoặc Ctrl-D.
+    /// Ctrl-C or Ctrl-D.
     Cancelled,
-    /// Không có ai ngồi trước terminal, ví dụ khi chạy trong CI.
+    /// Nobody is at the terminal, for example in CI.
     Nobody,
+}
+
+/// Yes to a `[y/N]` question. "c" and "có" still count, for people used to the earlier prompt.
+pub fn agreed(typed: &str) -> bool {
+    ["y", "yes", "c", "có"].contains(&typed.trim().to_lowercase().as_str())
 }
 
 pub async fn hidden(prompt: &str) -> Answer {
@@ -29,13 +34,13 @@ pub async fn hidden(prompt: &str) -> Answer {
     let keys = BufReader::new(keys).bytes().map_while(Result::ok);
     let typed = tokio::task::spawn_blocking(|| read(keys, show));
     let typed = typed.await.ok().flatten();
-    // Lần chạy hết giờ trong lúc đang hỏi thì hàm này bị bỏ ngang, nên trả terminal về như cũ là việc
-    // của `Drop`.
+    // A run that times out while asking drops this function, so restoring the terminal is the job
+    // of `Drop`.
     drop(terminal);
     typed.map_or(Answer::Cancelled, Answer::Typed)
 }
 
-/// Hỏi một dòng chữ không cần che.
+/// Asks for one line that does not need hiding.
 pub async fn line(prompt: &str) -> Answer {
     if !io::stderr().is_terminal() {
         return Answer::Nobody;
@@ -62,15 +67,15 @@ pub fn show(text: &str) {
     let _ = out.write_all(text.as_bytes()).and_then(|()| out.flush());
 }
 
-/// Terminal đang đưa từng phím và không tự hiện chữ. Ctrl-C lúc này cũng chỉ là một phím: nếu nó dừng
-/// chương trình ngay thì terminal của người dùng ở lại trong trạng thái không hiện chữ.
+/// The terminal delivers each key and does not echo. Ctrl-C is just a key here: if it stopped the program
+/// right away, the user's terminal would be left not echoing.
 struct Quiet {
     keys: File,
     before: String,
 }
 
 impl Quiet {
-    /// Hỏi thẳng terminal, vì stdin có thể đang mang dữ liệu khác. `None` khi không có terminal.
+    /// Asks the terminal directly, since stdin may carry other data. `None` without a terminal.
     fn start() -> Option<Self> {
         let keys = File::open("/dev/tty").ok()?;
         let before = stty(&keys, &["-g"])?;
@@ -98,7 +103,7 @@ fn stty(terminal: &File, args: &[&str]) -> Option<String> {
     String::from_utf8(output.stdout).ok()
 }
 
-/// Đọc tới Enter. `None` khi người dùng thôi.
+/// Reads up to Enter. `None` when the user gives up.
 fn read(mut keys: impl Iterator<Item = u8>, show: impl Fn(&str)) -> Option<String> {
     const ESCAPE: u8 = 0x1b;
     let mut typed: Vec<u8> = vec![];
@@ -107,13 +112,13 @@ fn read(mut keys: impl Iterator<Item = u8>, show: impl Fn(&str)) -> Option<Strin
             b'\r' | b'\n' => return String::from_utf8(typed).ok(),
             0x03 | 0x04 => return None,
             0x08 | 0x7f => {
-                // Một chữ có dấu chiếm nhiều byte.
+                // An accented letter takes several bytes.
                 while typed.pop_if(|byte| *byte & 0xc0 == 0x80).is_some() {}
                 if typed.pop().is_some() {
                     show("\x08 \x08");
                 }
             }
-            // Phím mũi tên và các phím chức năng.
+            // Arrow and function keys.
             ESCAPE => {
                 if matches!(keys.next()?, b'[' | b'O') {
                     while !(0x40..=0x7e).contains(&keys.next()?) {}
@@ -135,6 +140,16 @@ mod tests {
     use std::cell::RefCell;
 
     use super::*;
+
+    #[test]
+    fn yes_is_accepted_in_english_and_as_the_earlier_prompt_asked() {
+        for typed in ["y", "Y", "yes", " Yes\n", "c", "C", "có"] {
+            assert!(agreed(typed), "{typed:?}");
+        }
+        for typed in ["", "n", "no", "k", "không", "yess"] {
+            assert!(!agreed(typed), "{typed:?}");
+        }
+    }
 
     #[test]
     fn typing_is_shown_only_as_stars() {

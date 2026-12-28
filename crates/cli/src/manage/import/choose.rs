@@ -1,4 +1,4 @@
-//! Đọc theo định dạng và lựa chọn người dùng ghi, rồi chọn nhập những gì.
+//! Reads with the format and options the user gave, then chooses what to import.
 
 use std::{collections::HashSet, sync::Arc};
 
@@ -15,10 +15,10 @@ use serde_json::{Map, Value};
 
 use crate::{fail::Fail, manage::find};
 
-/// Tên collection chứa request lẻ, giống app.
-pub const GROUP: &str = "Đã nhập";
+/// Name of the collection for requests outside any collection, as in the app.
+pub const GROUP: &str = "Imported";
 
-/// Đọc lại những file cần theo `--format` và `--option`.
+/// Reads the affected files again according to `--format` and `--option`.
 pub fn read_as(mut plan: Plan, format: Option<&str>, options: &[String]) -> Result<Plan> {
     if format.is_none() && options.is_empty() {
         return Ok(plan);
@@ -37,17 +37,15 @@ pub fn read_as(mut plan: Plan, format: Option<&str>, options: &[String]) -> Resu
         if format.is_none() && chosen.is_empty() {
             continue;
         }
-        // Nguồn không đọc được thì không có gì để đọc lại, lỗi của nó đã nằm trong dòng.
+        // An unreadable source has nothing to read again; its error is already in the row.
         if let Ok(row) = plan.reread_as(&id, one, chosen) {
             plan = plan.with_row(row)?;
         }
     }
     if let Some(at) = used.iter().position(|used| !used) {
-        return Err(Fail::usage(format!(
-            "không định dạng nào ở đây có lựa chọn \"{}\"",
-            options[at]
-        ))
-        .into());
+        return Err(
+            Fail::usage(format!("no format here has an option \"{}\"", options[at])).into(),
+        );
     }
     Ok(plan)
 }
@@ -56,15 +54,11 @@ fn known(id: &str) -> Result<&'static dyn Format> {
     formats().find(|format| format.id() == id).ok_or_else(|| {
         let mut ids: Vec<_> = formats().map(Format::id).collect();
         ids.sort_unstable();
-        Fail::usage(format!(
-            "không có định dạng \"{id}\". Các định dạng: {}",
-            ids.join(", ")
-        ))
-        .into()
+        Fail::usage(format!("no format \"{id}\". Formats: {}", ids.join(", "))).into()
     })
 }
 
-/// Các lựa chọn mà một định dạng nhận, theo `specs` của nó. `used` đánh dấu những cái đã có nơi nhận.
+/// The options a format accepts, from its `specs`. `used` marks those that found a taker.
 pub fn chosen(
     specs: &[OptionSpec],
     options: &[String],
@@ -74,7 +68,7 @@ pub fn chosen(
     for (at, typed) in options.iter().enumerate() {
         let (name, value) = typed
             .split_once('=')
-            .ok_or_else(|| Fail::usage(format!("--option cần dạng TÊN=GIÁ TRỊ: \"{typed}\"")))?;
+            .ok_or_else(|| Fail::usage(format!("--option must be NAME=VALUE: \"{typed}\"")))?;
         let Some(spec) = specs.iter().find(|spec| spec.id == name) else {
             continue;
         };
@@ -89,20 +83,21 @@ pub fn chosen(
             OptionKind::Text { .. } => Some(value.into()),
         };
         let wants = || match spec.kind {
-            OptionKind::Toggle { .. } => "true hoặc false".to_owned(),
-            OptionKind::Number { max, .. } => format!("số từ 0 tới {max}"),
+            OptionKind::Toggle { .. } => "true or false".to_owned(),
+            OptionKind::Number { max, .. } => format!("a number from 0 to {max}"),
             OptionKind::Choice { values, .. } => values.join(", "),
-            OptionKind::Text { .. } => "chữ".to_owned(),
+            OptionKind::Text { .. } => "text".to_owned(),
         };
-        let value = read.ok_or_else(|| Fail::usage(format!("--option {name} nhận {}", wants())))?;
+        let value =
+            read.ok_or_else(|| Fail::usage(format!("--option {name} takes {}", wants())))?;
         chosen.insert(name.to_owned(), value);
         used[at] = true;
     }
     Ok(chosen)
 }
 
-/// `--replace` thay cả collection cùng tên, vì nhiều định dạng không có ID để nhận ra bản cũ. Cây nhập
-/// vào nhận ID của bản nó sẽ thay. `name` là tên đã gõ ở `--name`.
+/// `--replace` replaces a whole collection of the same name, because many formats have no ID to find the old
+/// one by. The imported tree takes the ID of the one it replaces. `name` is what was typed for `--name`.
 pub fn aim_at_same_name(plan: &mut Plan, files: &Workspace, name: Option<&str>) -> Result<()> {
     let mut aimed = HashSet::new();
     for row in &mut plan.rows {
@@ -123,7 +118,7 @@ pub fn aim_at_same_name(plan: &mut Plan, files: &Workspace, name: Option<&str>) 
                 .collect();
             match same[..] {
                 [] => {}
-                // Nguồn có hai collection cùng tên thì cái sau vẫn là collection mới.
+                // With two same-named collections in the source, the second stays a new collection.
                 [id] => {
                     if aimed.insert(id.clone()) {
                         tree.id.clone_from(id);
@@ -131,7 +126,7 @@ pub fn aim_at_same_name(plan: &mut Plan, files: &Workspace, name: Option<&str>) 
                 }
                 _ => {
                     return Err(Fail::refused(format!(
-                        "workspace có {} collection tên \"{wanted}\" nên không biết thay cái nào",
+                        "the workspace has {} collections named \"{wanted}\", so which one to replace is unclear",
                         same.len()
                     ))
                     .into());
@@ -142,7 +137,7 @@ pub fn aim_at_same_name(plan: &mut Plan, files: &Workspace, name: Option<&str>) 
     Ok(())
 }
 
-/// Nhập hết những gì đọc được, giống lựa chọn đặt sẵn của app.
+/// Imports everything that could be read, like the app's preset choice.
 pub fn all(plan: &Plan, files: &Workspace, place: Option<&str>, replace: bool) -> Vec<FileChoice> {
     let names = plan.environment_names();
     let one = |row: &Arc<Row>| {
@@ -177,7 +172,7 @@ pub fn all(plan: &Plan, files: &Workspace, place: Option<&str>, replace: bool) -
             group: Some(GROUP.to_owned()),
             dotenv: None,
         };
-        // File .env thì giá trị ở lại trên máy, environment chỉ ghi tên biến.
+        // Values from a .env file stay on this machine; the environment only records the variable names.
         if row.is_dotenv()
             && let Some(doc) = bundle.environments.first()
         {

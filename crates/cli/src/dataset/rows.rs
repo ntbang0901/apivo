@@ -1,4 +1,4 @@
-//! View của dataset làm dữ liệu cho các vòng.
+//! A dataset view as iteration data.
 
 use std::{path::Path, sync::Arc};
 
@@ -14,7 +14,7 @@ pub struct RowsAsked<'a> {
     pub dataset: &'a str,
     pub view: &'a str,
     pub params: &'a [String],
-    /// Thư mục làm việc của lần chạy, để tìm dataset theo tên khi đứng ngoài workspace.
+    /// The working folder of the run, to find a dataset by name from outside the workspace.
     pub near: Option<&'a Path>,
     pub allow_outside_files: bool,
 }

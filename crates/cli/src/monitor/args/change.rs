@@ -1,4 +1,4 @@
-//! Cờ của những lệnh đổi một monitor.
+//! Flags of the commands that change a monitor.
 
 use std::time::Duration;
 
@@ -7,48 +7,48 @@ use clap::{ArgGroup, Args};
 use super::{OneArgs, limit};
 use crate::args::duration;
 
-/// Những gì đặt được cho một monitor.
+/// What can be set on a monitor.
 #[derive(Args, Debug, Default, PartialEq)]
 #[command(next_help_heading = "Monitor")]
 pub struct Settings {
-    /// Collection monitor chạy
-    #[arg(long, value_name = "TÊN")]
+    /// Collection the monitor runs
+    #[arg(long, value_name = "NAME")]
     pub collection: Option<String>,
-    /// Chỉ chạy folder hay request này. Dùng nhiều lần thì chạy theo đúng thứ tự đã ghi, và request
-    /// thêm sau này không tự chạy
-    #[arg(short = 'i', long, value_name = "TÊN")]
+    /// Run only this folder or request. Repeated, they run in the order given, and requests added
+    /// later are not picked up
+    #[arg(short = 'i', long, value_name = "NAME")]
     pub item: Vec<String>,
-    /// Tên monitor. Mặc định là tên của thứ được chạy
-    #[arg(long, value_name = "TÊN")]
+    /// Monitor name. Defaults to the name of what it runs
+    #[arg(long, value_name = "NAME")]
     pub name: Option<String>,
-    /// Environment dùng khi chạy. Không nói thì không dùng environment nào
-    #[arg(short = 'e', long, value_name = "TÊN")]
+    /// Environment to run with. None when not given
+    #[arg(short = 'e', long, value_name = "NAME")]
     pub environment: Option<String>,
-    /// Năm ô kiểu cron, "" là chỉ chạy khi được gọi
+    /// Five cron fields; "" runs only on demand
     #[arg(long, value_name = "CRON")]
     pub schedule: Option<String>,
-    /// Ví dụ Asia/Ho_Chi_Minh. Mặc định là múi giờ của máy tạo monitor
-    #[arg(long, value_name = "TÊN")]
+    /// For example Asia/Ho_Chi_Minh. Defaults to the time zone of the machine creating the monitor
+    #[arg(long, value_name = "NAME")]
     pub timezone: Option<String>,
-    /// File CSV hoặc JSON, mỗi vòng lặp dùng một dòng. "" là thôi dùng
+    /// CSV or JSON file, one row per iteration. "" stops using one
     #[arg(short = 'd', long = "iteration-data", value_name = "FILE")]
     pub data: Option<String>,
-    /// Số vòng lặp
-    #[arg(short = 'n', long = "iteration-count", value_name = "SỐ", value_parser = clap::value_parser!(u32).range(1..))]
+    /// Number of iterations
+    #[arg(short = 'n', long = "iteration-count", value_name = "N", value_parser = clap::value_parser!(u32).range(1..))]
     pub iterations: Option<u32>,
-    /// Số lần gửi lại một request bị hỏng
-    #[arg(long, value_name = "SỐ", value_parser = clap::value_parser!(u32).range(..=10))]
+    /// Times to resend a failed request
+    #[arg(long, value_name = "N", value_parser = clap::value_parser!(u32).range(..=10))]
     pub retry: Option<u32>,
-    /// Giới hạn cho cả lượt chạy, từ 1s tới 1h, ví dụ 30s. Mặc định là 10 phút
-    #[arg(long, value_name = "THỜI GIAN", value_parser = limit)]
+    /// Limit for a whole run, from 1s to 1h, for example 30s. Defaults to 10 minutes
+    #[arg(long, value_name = "DURATION", value_parser = limit)]
     pub timeout: Option<Duration>,
-    /// Nghỉ giữa hai request
-    #[arg(long, value_name = "THỜI GIAN", value_parser = duration)]
+    /// Pause between two requests
+    #[arg(long, value_name = "DURATION", value_parser = duration)]
     pub delay: Option<Duration>,
-    /// Không kiểm tra chứng chỉ của server; "--insecure false" là theo cài đặt của app
+    /// Do not verify the server certificate; "--insecure false" follows the app setting
     #[arg(long, value_name = "true|false", num_args = 0..=1, default_missing_value = "true", hide_possible_values = true)]
     pub insecure: Option<bool>,
-    /// Không theo chuyển hướng; "--block-redirects false" là theo cài đặt của app
+    /// Do not follow redirects; "--block-redirects false" follows the app setting
     #[arg(long, value_name = "true|false", num_args = 0..=1, default_missing_value = "true", hide_possible_values = true)]
     pub block_redirects: Option<bool>,
 }
@@ -57,14 +57,14 @@ pub struct Settings {
 pub struct CreateArgs {
     #[command(flatten)]
     pub settings: Settings,
-    /// Tạo xong không chạy thử
+    /// Skip the trial run after creating
     #[arg(long)]
     pub no_run_now: bool,
-    /// Chưa chạy theo lịch trên máy này
+    /// Do not schedule on this machine yet
     #[arg(long)]
     pub disabled: bool,
-    /// In ra JSON
-    #[arg(long, help_heading = "In kết quả")]
+    /// Print as JSON
+    #[arg(long, help_heading = "Output")]
     pub json: bool,
 }
 
@@ -74,10 +74,10 @@ pub struct UpdateArgs {
     pub one: OneArgs,
     #[command(flatten)]
     pub settings: Settings,
-    /// Chạy lại cả collection, theo thứ tự trong cây
+    /// Run the whole collection again, in tree order
     #[arg(long, conflicts_with = "item", help_heading = "Monitor")]
     pub clear_items: bool,
-    /// Chạy không dùng environment nào
+    /// Run without an environment
     #[arg(long, conflicts_with = "environment", help_heading = "Monitor")]
     pub clear_environment: bool,
 }
@@ -86,32 +86,32 @@ pub struct UpdateArgs {
 pub struct DeleteArgs {
     #[command(flatten)]
     pub one: OneArgs,
-    /// Không hỏi lại
-    #[arg(long, help_heading = "Xóa")]
+    /// Do not ask
+    #[arg(long, help_heading = "Delete")]
     pub yes: bool,
 }
 
 #[derive(Args, Debug)]
-#[command(group = ArgGroup::new("việc")
+#[command(group = ArgGroup::new("action")
     .required(true)
     .args(["keep", "forget", "allow_scripts", "revoke_scripts"]))]
 pub struct VaultArgs {
     #[command(flatten)]
     pub one: OneArgs,
-    /// Giữ riêng cho monitor một bản của mục két này. Dùng nhiều lần cho nhiều mục, và thay cho lần
-    /// giữ trước. Cần S1POST_VAULT_PASSWORD nếu két đang khóa
-    #[arg(long, value_name = "TÊN", help_heading = "Két")]
+    /// Keep a copy of this vault item for the monitor. Repeatable, and replaces what was kept before.
+    /// Needs S1POST_VAULT_PASSWORD when the vault is locked
+    #[arg(long, value_name = "NAME", help_heading = "Vault")]
     pub keep: Vec<String>,
-    /// Xóa mọi bản đã giữ
-    #[arg(long, help_heading = "Két")]
+    /// Delete every kept copy
+    #[arg(long, help_heading = "Vault")]
     pub forget: bool,
-    /// Đọc các script monitor chạy có dùng két, rồi luôn cho phép chúng, như nút trong app
-    #[arg(long, help_heading = "Két")]
+    /// Read the monitor's scripts that use the vault, then always allow them, like the button in the app
+    #[arg(long, help_heading = "Vault")]
     pub allow_scripts: bool,
-    /// Thu lại quyền đọc két của script trong những collection monitor chạy
-    #[arg(long, help_heading = "Két")]
+    /// Revoke vault access from the scripts of the collections the monitor runs
+    #[arg(long, help_heading = "Vault")]
     pub revoke_scripts: bool,
-    /// Không hỏi lại
-    #[arg(long, help_heading = "Két")]
+    /// Do not ask
+    #[arg(long, help_heading = "Vault")]
     pub yes: bool,
 }

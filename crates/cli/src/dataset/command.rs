@@ -1,4 +1,4 @@
-//! `s1post dataset`: nơi vào của các lệnh con, cách in kết quả và báo lỗi.
+//! `s1post dataset`: the entry to the subcommands, how results print and how errors are reported.
 
 use std::{
     fs,
@@ -8,6 +8,7 @@ use std::{
 };
 
 use anyhow::{Context, Result};
+use s1post_core::plural;
 use s1post_dataset::{Files, Loaded, Trouble, TroubleKind};
 use s1post_store::{
     DatasetDoc, Doc, Place, SourceDoc, Workspace, dataset_file, new_id, write_dataset_file,
@@ -20,12 +21,13 @@ use crate::{
     args::{
         CreateDatasetArgs, DatasetCommand, DeleteDatasetArgs, GetDatasetArgs, ListDatasetsArgs,
     },
+    ask,
     output::print,
     problem,
     text::{clean, table},
 };
 
-/// Trả về mã thoát: hỏng là 1, gõ sai đã bị chặn từ trước với mã 2.
+/// Returns the exit code: 1 on failure; usage mistakes are already refused with code 2.
 pub async fn command(command: DatasetCommand, json: bool) -> u8 {
     let out = Out { json };
     match run(command, &out).await {
@@ -58,7 +60,7 @@ pub(super) struct Out {
 }
 
 impl Out {
-    /// `data` là object cho `--json`, `text` là những gì người đọc.
+    /// `data` is the object for `--json`, `text` what people read.
     pub fn done(&self, data: Value, text: impl FnOnce() -> String) -> Result<()> {
         if !self.json {
             return print(clean(&text()).as_bytes());
@@ -73,7 +75,7 @@ impl Out {
     fn failed(&self, error: &anyhow::Error) {
         let message = problem::explain(error);
         if !self.json {
-            let _ = writeln!(io::stderr(), "Lỗi: {}", clean(&message));
+            let _ = writeln!(io::stderr(), "Error: {}", clean(&message));
             return;
         }
         let trouble = error.downcast_ref::<Trouble>();
@@ -87,7 +89,7 @@ impl Out {
     }
 }
 
-/// Nạp file của một nguồn. Người gõ lệnh tự chỉ file, nên file ngoài workspace cũng đọc.
+/// Loads the file of one source. The user names the file, so files outside the workspace are read too.
 pub(super) fn load(shelf: &Shelf, root: &Path, source: &SourceDoc) -> Result<Loaded, Trouble> {
     let file = Files {
         root,
@@ -103,7 +105,7 @@ pub(super) fn load(shelf: &Shelf, root: &Path, source: &SourceDoc) -> Result<Loa
 fn create(args: CreateDatasetArgs, out: &Out) -> Result<()> {
     let name = args.name.trim().to_owned();
     if name.is_empty() {
-        return Err(Trouble::other("--name còn trống").into());
+        return Err(Trouble::other("--name is empty").into());
     }
     let doc = DatasetDoc {
         name: name.clone(),
@@ -117,7 +119,7 @@ fn create(args: CreateDatasetArgs, out: &Out) -> Result<()> {
     let file = path.display().to_string();
     out.done(json!({"id": id, "name": name, "file": file}), || {
         format!(
-            "Đã tạo dataset {name}: {file}\nThêm dữ liệu bằng: s1post dataset source add {} --file FILE\n",
+            "Created dataset {name}: {file}\nAdd data with: s1post dataset source add {} --file FILE\n",
             quoted(&file)
         )
     })
@@ -128,16 +130,19 @@ fn write_new(file: &Path, doc: &DatasetDoc, force: bool) -> Result<String> {
         .extension()
         .is_some_and(|end| end == "yaml" || end == "yml");
     if !yaml {
-        return Err(Trouble::other("file dataset phải có đuôi .yaml").into());
+        return Err(Trouble::other("a dataset file must end in .yaml").into());
     }
     if file.exists() {
         if !force {
-            let said = format!("đã có file {}, thêm --force để ghi đè", file.display());
+            let said = format!(
+                "file {} already exists, add --force to overwrite",
+                file.display()
+            );
             return Err(Trouble::refused(said).into());
         }
         if dataset_file(file).is_err() {
             let said = format!(
-                "{} không phải file dataset nên không được ghi đè",
+                "{} is not a dataset file, so it is not overwritten",
                 file.display()
             );
             return Err(Trouble::refused(said).into());
@@ -148,7 +153,7 @@ fn write_new(file: &Path, doc: &DatasetDoc, force: bool) -> Result<String> {
         .filter(|folder| !folder.as_os_str().is_empty())
     {
         fs::create_dir_all(folder)
-            .with_context(|| format!("không tạo được {}", folder.display()))?;
+            .with_context(|| format!("cannot create {}", folder.display()))?;
     }
     let id = new_id();
     write_dataset_file(file, &id, doc)?;
@@ -157,7 +162,8 @@ fn write_new(file: &Path, doc: &DatasetDoc, force: bool) -> Result<String> {
 
 fn add_to_workspace(doc: DatasetDoc, force: bool) -> Result<(String, PathBuf)> {
     let Some(root) = workspace_near(None) else {
-        let said = "không thấy workspace ở đây, hãy ghi đường dẫn file: s1post dataset create thu.yaml --name TÊN";
+        let said =
+            "no workspace found here, give a file path: s1post dataset create try.yaml --name NAME";
         return Err(Trouble::missing(said).into());
     };
     let mut space = Workspace::open(&root)?;
@@ -168,7 +174,10 @@ fn add_to_workspace(doc: DatasetDoc, force: bool) -> Result<(String, PathBuf)> {
             .is_ok_and(|entry| entry.doc.name().to_lowercase() == lower)
     });
     if taken && !force {
-        let said = format!("đã có dataset tên {}, thêm --force nếu vẫn muốn", doc.name);
+        let said = format!(
+            "a dataset named {} already exists, add --force to create it anyway",
+            doc.name
+        );
         return Err(Trouble::refused(said).into());
     }
     let id = space.add(Doc::Dataset(Box::new(doc)), &Place::default())?;
@@ -183,9 +192,9 @@ fn list(args: &ListDatasetsArgs, out: &Out) -> Result<()> {
     };
     let start = start
         .canonicalize()
-        .map_err(|_| Trouble::missing(format!("không thấy thư mục {}", start.display())))?;
+        .map_err(|_| Trouble::missing(format!("folder {} not found", start.display())))?;
     let Some(root) = root_from(&start) else {
-        let said = format!("{} không nằm trong workspace nào", start.display());
+        let said = format!("{} is not inside a workspace", start.display());
         return Err(Trouble::missing(said).into());
     };
     let root = root.as_path();
@@ -208,17 +217,17 @@ fn list(args: &ListDatasetsArgs, out: &Out) -> Result<()> {
     let data = json!({"datasets": all});
     out.done(data, || {
         if all.is_empty() {
-            return "Workspace chưa có dataset nào.\n".to_owned();
+            return "The workspace has no datasets yet.\n".to_owned();
         }
         let mut rows = vec![
-            ["TÊN", "NGUỒN", "VIEW", "FILE", "ID"]
+            ["NAME", "SOURCES", "VIEWS", "FILE", "ID"]
                 .map(str::to_owned)
                 .to_vec(),
         ];
         rows.extend(all.iter().map(|one| {
             let file = plain(&one["file"]);
             let file = match one["error"].as_str() {
-                Some(problem) => format!("{file} (hỏng: {problem})"),
+                Some(problem) => format!("{file} (broken: {problem})"),
                 None => file,
             };
             vec![
@@ -263,19 +272,19 @@ fn get(args: &GetDatasetArgs, shelf: &Shelf, out: &Out) -> Result<()> {
         }
         for source in &sources {
             said += &format!(
-                "\nNguồn {}: {}\n",
+                "\nSource {}: {}\n",
                 plain(&source["name"]),
                 plain(&source["path"])
             );
             if let Some(problem) = source["error"].as_str() {
-                said += &format!("  lỗi: {problem}\n");
+                said += &format!("  error: {problem}\n");
                 continue;
             }
             let Some(columns) = source["columns"].as_array() else {
-                said += "  chưa nạp\n";
+                said += "  not loaded\n";
                 continue;
             };
-            said += &format!("  {} dòng\n", plain(&source["rows"]));
+            said += &format!("  {}\n", plural(plain(&source["rows"]), "row"));
             for column in columns {
                 said += &format!(
                     "  - {} ({})\n",
@@ -325,20 +334,20 @@ fn delete(args: &DeleteDatasetArgs, out: &Out) -> Result<()> {
     let file = found.path.display().to_string();
     if !args.yes
         && !confirmed(&format!(
-            "Xóa hẳn dataset {name} ({file})? File dữ liệu được giữ nguyên. Gõ c để xóa [c/K]: "
+            "Permanently delete dataset {name} ({file})? Data files are kept. [y/N]: "
         ))?
     {
         return Err(Trouble::stopped().into());
     }
-    fs::remove_file(&found.path).with_context(|| format!("không xóa được {file}"))?;
+    fs::remove_file(&found.path).with_context(|| format!("cannot delete {file}"))?;
     out.done(json!({"id": found.id, "name": name, "file": file}), || {
-        format!("Đã xóa dataset {name}. File dữ liệu được giữ nguyên.\n")
+        format!("Deleted dataset {name}. The data files are kept.\n")
     })
 }
 
 fn confirmed(question: &str) -> Result<bool> {
     if !io::stdin().is_terminal() {
-        let said = "không có người ở terminal để xác nhận, thêm -y để xóa";
+        let said = "there is no terminal to confirm at, add -y to delete";
         return Err(Trouble::refused(said).into());
     }
     let mut err = io::stderr();
@@ -347,21 +356,18 @@ fn confirmed(question: &str) -> Result<bool> {
     let mut answer = String::new();
     io::stdin()
         .read_line(&mut answer)
-        .context("không đọc được câu trả lời")?;
-    Ok(matches!(
-        answer.trim().to_lowercase().as_str(),
-        "c" | "có" | "y"
-    ))
+        .context("cannot read the answer")?;
+    Ok(ask::agreed(&answer))
 }
 
-/// Một giá trị JSON như người đọc: chuỗi thì không kèm nháy.
+/// A JSON value as people read it: strings without quotes.
 pub(super) fn plain(value: &Value) -> String {
     value
         .as_str()
         .map_or_else(|| value.to_string(), str::to_owned)
 }
 
-/// Đường dẫn có khoảng trắng thì chép lại vào terminal phải có nháy.
+/// A path with spaces needs quotes when pasted back into a terminal.
 fn quoted(path: &str) -> String {
     if path.contains(char::is_whitespace) {
         format!("\"{path}\"")

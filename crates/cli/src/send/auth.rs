@@ -1,11 +1,11 @@
-//! Đăng nhập gõ trên dòng lệnh: `-u`, `--bearer`, `--auth`.
+//! Authorization typed on the command line: `-u`, `--bearer`, `--auth`.
 
 use anyhow::{Result, bail};
 use s1post_core::Auth;
 
 use crate::{args::SendArgs, problem};
 
-/// Các kiểu xác thực và tên tham số của chúng, giống trong file collection.
+/// Authorization types and their parameter names, as in a collection file.
 const AUTH_KINDS: [(&str, &[&str]); 12] = [
     ("basic", &["username", "password"]),
     ("bearer", &["token"]),
@@ -154,7 +154,7 @@ pub fn auth(args: &SendArgs) -> Result<Option<Auth>> {
         let kind = problem::typed(kind);
         let kinds: Vec<_> = AUTH_KINDS.iter().map(|(name, _)| *name).collect();
         bail!(
-            "không có kiểu xác thực \"{kind}\". Có: {}",
+            "unknown authorization type \"{kind}\". Available: {}",
             kinds.join(", ")
         );
     };
@@ -163,7 +163,7 @@ pub fn auth(args: &SendArgs) -> Result<Option<Auth>> {
         if !names.contains(&name.as_str()) {
             let name = problem::typed(name);
             bail!(
-                "kiểu {kind} không có tham số \"{name}\". Có: {}",
+                "{kind} has no parameter \"{name}\". Available: {}",
                 names.join(", ")
             );
         }

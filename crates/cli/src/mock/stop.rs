@@ -1,4 +1,4 @@
-//! `s1post mock stop` và `delete`.
+//! `s1post mock stop` and `delete`.
 
 use std::{
     env,
@@ -23,7 +23,7 @@ use crate::{
     vault,
 };
 
-/// Đợi tới khi mọi mock trong `found` rời sổ.
+/// Waits until every mock in `found` has left the registry.
 async fn gone(found: &[Running], within: Duration) -> Result<bool> {
     let data = machine::data_dir()?;
     let started = Instant::now();
@@ -36,17 +36,17 @@ async fn gone(found: &[Running], within: Duration) -> Result<bool> {
             return Ok(false);
         }
         tokio::time::sleep(Duration::from_millis(100)).await;
-        // Dọn dòng của chương trình đã chết mà không kịp xóa.
+        // Removes the row of a program that died before it could.
         running::all(&data).await;
     }
 }
 
-/// Kết thúc tiến trình `s1post mock run` không chịu tự dừng.
+/// Kills an `s1post mock run` process that will not stop by itself.
 #[cfg(unix)]
 async fn end_process(one: &Running) -> Result<bool> {
     use rustix::process::{Pid, Signal, kill_process};
 
-    // Số tiến trình có thể đã được cấp cho chương trình khác.
+    // The process ID may have been given to another program.
     let is_same = one.started.is_some() && running::started_at(one.pid) == one.started;
     if !one.command || !is_same {
         return Ok(false);
@@ -70,7 +70,7 @@ async fn end_process(_: &Running) -> Result<bool> {
     Ok(false)
 }
 
-/// `true` khi phải kết thúc tiến trình.
+/// `true` when the process had to be killed.
 async fn stop_all(found: &[Running], within: Duration) -> Result<bool> {
     for one in found {
         running::ask_to_stop(one).await;
@@ -82,10 +82,10 @@ async fn stop_all(found: &[Running], within: Duration) -> Result<bool> {
     let listed = running::listed(&data);
     for one in found.iter().filter(|one| listed.contains(one)) {
         if !one.command {
-            bail!("mock đang chạy trong app mà không chịu dừng, hãy dừng nó ở app");
+            bail!("the mock is running in the app and will not stop, stop it there");
         }
         if !end_process(one).await? {
-            bail!("không dừng được tiến trình {} đang chạy mock", one.pid);
+            bail!("could not stop process {} running the mock", one.pid);
         }
         let _ = std::fs::remove_file(data.join("running").join(format!("{}.json", one.port)));
     }
@@ -97,7 +97,7 @@ pub async fn stop(args: StopMockArgs) -> Result<u8> {
         let (space, id) = open(&args.mock)?;
         let data = machine::data_dir()?;
         running::all(&data).await;
-        // Cả mock đang treo, chưa kịp trả lời, cũng phải dừng được.
+        // A mock that hangs before answering must be stoppable too.
         let found: Vec<Running> = running::listed(&data)
             .into_iter()
             .filter(|one| one.mock == id && real(&one.workspace) == real(space.root()))
@@ -117,19 +117,19 @@ pub async fn stop(args: StopMockArgs) -> Result<u8> {
         }
         let name = space.get(&id)?.doc.name().to_owned();
         match first {
-            None => say(&format!("Mock «{name}» không chạy")),
+            None => say(&format!("Mock \"{name}\" is not running")),
             Some(one) if forced => say(&format!(
-                "Mock «{name}» không tự dừng nên đã kết thúc tiến trình {}",
+                "Mock \"{name}\" did not stop by itself, so process {} was killed",
                 one.pid
             )),
-            Some(one) => say(&format!("Đã dừng mock «{name}» ở cổng {}", one.port)),
+            Some(one) => say(&format!("Stopped mock \"{name}\" on port {}", one.port)),
         }
         Ok(())
     };
     report(args.json, done.await)
 }
 
-/// Chuyển mock vào thùng rác của app. `false` khi app chưa từng mở workspace này.
+/// Moves the mock to the app's trash. `false` when the app never opened this workspace.
 fn throw_away(space: &mut Workspace, id: &str) -> Result<bool> {
     let Some(db) = vault::open()? else {
         return Ok(false);
@@ -148,15 +148,15 @@ fn throw_away(space: &mut Workspace, id: &str) -> Result<bool> {
 }
 
 async fn confirmed(name: &str) -> Result<()> {
-    let prompt = format!("Xóa hẳn mock «{name}»? Gõ y rồi Enter để xóa: ");
+    let prompt = format!("Permanently delete mock \"{name}\"? [y/N]: ");
     match ask::line(&prompt).await {
-        Answer::Typed(typed) if typed.trim().eq_ignore_ascii_case("y") => Ok(()),
+        Answer::Typed(typed) if ask::agreed(&typed) => Ok(()),
         Answer::Nobody => Err(Declined(
-            "app chưa mở workspace này nên không có thùng rác, xóa là mất hẳn. Thêm --yes nếu chắc"
+            "the app has not opened this workspace, so there is no trash and deleting is permanent. Add --yes if you are sure"
                 .into(),
         )
         .into()),
-        _ => Err(Declined("đã giữ lại mock".into()).into()),
+        _ => Err(Declined("kept the mock".into()).into()),
     }
 }
 
@@ -171,16 +171,16 @@ pub async fn delete(args: DeleteMockArgs) -> Result<u8> {
             if !args.yes {
                 confirmed(&name).await?;
             }
-            let scratch = env::temp_dir().join(format!("s1post-xoa-{}", running::new_token()));
+            let scratch = env::temp_dir().join(format!("s1post-delete-{}", running::new_token()));
             space.remove(&id, &scratch)?;
             let _ = std::fs::remove_dir_all(scratch);
         }
         if args.json {
             say(&json!({ "name": name, "trashed": trashed }).to_string());
         } else if trashed {
-            say(&format!("Đã chuyển mock «{name}» vào thùng rác của app"));
+            say(&format!("Moved mock \"{name}\" to the app's trash"));
         } else {
-            say(&format!("Đã xóa mock «{name}»"));
+            say(&format!("Deleted mock \"{name}\""));
         }
         Ok(())
     };

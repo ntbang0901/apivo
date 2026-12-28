@@ -1,4 +1,4 @@
-//! Những file `s1post scan` phải xét, và cách đọc chúng.
+//! The files `s1post scan` has to check, and how to read them.
 
 use std::{
     collections::HashMap,
@@ -10,9 +10,9 @@ use anyhow::{Context as _, Result};
 use s1post_git::Git;
 use s1post_scan::{Context, IGNORE_FILE};
 
-/// File lớn hơn thì là dữ liệu chứ không phải cấu hình hay mã.
+/// A larger file is data, not configuration or code.
 const LIMIT: u64 = 10 * 1024 * 1024;
-/// Thư mục do công cụ tạo ra, chỉ bỏ khi không có Git để hỏi.
+/// Folders produced by tools, skipped only when there is no Git to ask.
 const GENERATED: [&str; 3] = [".git", "node_modules", "target"];
 const CODE: [&str; 12] = [
     "c", "cs", "go", "java", "js", "jsx", "kt", "php", "py", "rs", "ts", "tsx",
@@ -20,13 +20,13 @@ const CODE: [&str; 12] = [
 
 pub enum Read {
     Text(Vec<u8>),
-    /// Quá lớn hoặc không phải chữ.
+    /// Too large or not text.
     Skipped,
 }
 
 pub fn read(path: &Path) -> io::Result<Read> {
     let found = fs::symlink_metadata(path)?;
-    // Git chỉ lưu đích của lối tắt, không lưu nội dung nó trỏ tới.
+    // Git stores only a link's target, not what it points to.
     if !found.is_file() || found.len() > LIMIT {
         return Ok(Read::Skipped);
     }
@@ -38,15 +38,15 @@ pub fn read(path: &Path) -> io::Result<Read> {
     })
 }
 
-/// Trong repo thì là những file có thể vào commit, vì file Git đang bỏ qua như `.env` không lộ đi đâu.
+/// In a repo, the files that can get into a commit, because ignored files such as `.env` go nowhere.
 pub fn under(dir: &Path) -> Result<Vec<PathBuf>> {
     let tracked = Git::repo_of(dir).and_then(|_| tracked(dir));
-    // Danh sách trống có thể vì cả thư mục đang bị bỏ qua, mà người dùng đã gọi tên nó.
+    // An empty list may mean the whole folder is ignored, and the user named it.
     let mut found = match tracked.filter(|files| !files.is_empty()) {
         Some(files) => files,
         None => every(dir)?,
     };
-    // Danh sách bỏ qua chỉ có mã băm, mà mã băm trông như khóa.
+    // The ignore list holds only hashes, and hashes look like keys.
     found.retain(|path| path.file_name().is_some_and(|name| name != IGNORE_FILE));
     found.sort();
     found.dedup();
@@ -68,7 +68,7 @@ fn tracked(dir: &Path) -> Option<Vec<PathBuf>> {
     Some(
         files
             .map(|name| dir.join(String::from_utf8_lossy(name).as_ref()))
-            // Thư mục con là repo khác thì Git chỉ nêu tên nó.
+            // For a nested repo Git only names the folder.
             .filter(|path| !path.is_dir())
             .collect(),
     )
@@ -78,7 +78,7 @@ fn every(dir: &Path) -> Result<Vec<PathBuf>> {
     let mut found = vec![];
     let mut left = vec![dir.to_owned()];
     while let Some(dir) = left.pop() {
-        let context = || format!("không đọc được {}", dir.display());
+        let context = || format!("cannot read {}", dir.display());
         for entry in fs::read_dir(&dir).with_context(context)? {
             let entry = entry.with_context(context)?;
             let kind = entry.file_type().with_context(context)?;
@@ -92,7 +92,7 @@ fn every(dir: &Path) -> Result<Vec<PathBuf>> {
     Ok(found)
 }
 
-/// Trong mã nguồn, `token = getToken()` không phải bí mật.
+/// In source code, `token = getToken()` is not a secret.
 pub fn context_of(extension: Option<&str>) -> Context<'static> {
     if extension.is_some_and(|extension| CODE.contains(&extension)) {
         Context::Code
@@ -101,10 +101,10 @@ pub fn context_of(extension: Option<&str>) -> Context<'static> {
     }
 }
 
-/// Số dòng của từng lần một giá trị xuất hiện trong file.
+/// Line number of each occurrence of a value in a file.
 pub struct Lines<'a> {
     text: &'a str,
-    /// Nơi tìm tiếp của mỗi giá trị, để hai chỗ cùng giá trị không cùng chỉ một dòng.
+    /// Where to search next for each value, so two places with one value do not point at one line.
     after: HashMap<String, usize>,
 }
 
@@ -116,7 +116,7 @@ impl<'a> Lines<'a> {
         }
     }
 
-    /// `None` khi file viết giá trị theo cách khác, như có ký tự thoát.
+    /// `None` when the file writes the value another way, such as with escapes.
     pub fn of(&mut self, value: &str) -> Option<usize> {
         let first = value.lines().next()?;
         let after = self.after.entry(first.to_owned()).or_default();

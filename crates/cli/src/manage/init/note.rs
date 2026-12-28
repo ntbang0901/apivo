@@ -1,5 +1,5 @@
-//! Đoạn chỉ dẫn cho coding agent trong `AGENTS.md` hay `CLAUDE.md`, nằm giữa hai dòng đánh dấu để
-//! chạy lại không thêm lần hai.
+//! The instructions for coding agents in `AGENTS.md` or `CLAUDE.md`, between two marker lines so that
+//! running again does not add them twice.
 
 use std::{
     fs,
@@ -11,14 +11,19 @@ use s1post_shared::workspace::real;
 
 use crate::output::{self, Access};
 
-const BEGIN: &str = "<!-- s1post:bắt đầu -->";
-const END: &str = "<!-- s1post:kết thúc -->";
+const BEGIN: &str = "<!-- s1post:begin -->";
+const END: &str = "<!-- s1post:end -->";
+/// A section between the markers of earlier versions is still found and replaced.
+const MARKERS: [(&str, &str); 2] = [
+    (BEGIN, END),
+    ("<!-- s1post:bắt đầu -->", "<!-- s1post:kết thúc -->"),
+];
 
 pub fn candidates(root: &Path) -> [PathBuf; 2] {
     [root.join("AGENTS.md"), root.join("CLAUDE.md")]
 }
 
-/// File đã có đoạn này, nếu không thì `CLAUDE.md` khi dự án chỉ có nó, còn lại là `AGENTS.md`.
+/// The file that already has the section; otherwise `CLAUDE.md` when the project only has that, else `AGENTS.md`.
 pub fn file(root: &Path) -> PathBuf {
     let [agents, claude] = candidates(root);
     if has(&claude) || (!agents.exists() && claude.exists()) {
@@ -29,14 +34,14 @@ pub fn file(root: &Path) -> PathBuf {
 }
 
 pub fn has(file: &Path) -> bool {
-    fs::read_to_string(file).is_ok_and(|text| text.contains(BEGIN))
+    fs::read_to_string(file).is_ok_and(|text| MARKERS.iter().any(|(begin, _)| text.contains(begin)))
 }
 
 pub fn write(file: &Path, project: &Path, workspace: &Path) -> Result<()> {
     let old = match fs::read_to_string(file) {
         Ok(text) => text,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => String::new(),
-        // File không đọc được mà ghi đè thì mất nội dung của người dùng.
+        // Overwriting a file that cannot be read would lose the user's content.
         Err(error) => return Err(error).with_context(|| file.display().to_string()),
     };
     let new = merged(&old, &section(&real(project), &real(workspace)));
@@ -47,9 +52,9 @@ pub fn write(file: &Path, project: &Path, workspace: &Path) -> Result<()> {
 }
 
 fn merged(old: &str, section: &str) -> String {
-    let span = old.find(BEGIN).and_then(|start| {
-        let end = start + old[start..].find(END)? + END.len();
-        Some((start, end))
+    let span = MARKERS.iter().find_map(|(begin, end)| {
+        let start = old.find(begin)?;
+        Some((start, start + old[start..].find(end)? + end.len()))
     });
     match span {
         Some((start, end)) => {
@@ -64,21 +69,21 @@ fn merged(old: &str, section: &str) -> String {
 fn section(project: &Path, workspace: &Path) -> String {
     let place = workspace.strip_prefix(project).unwrap_or(workspace);
     let place = match place.as_os_str().is_empty() {
-        true => "thư mục gốc của dự án".to_owned(),
+        true => "the project root".to_owned(),
         false => format!("`{}/`", place.display()),
     };
     format!(
         "{BEGIN}
-## API của dự án
+## Project API
 
-Request, environment và test API nằm trong {place} (workspace của s1post, file YAML). Dùng lệnh
-`s1post` thay vì sửa file bằng tay.
+Requests, environments and API tests are in {place} (an s1post workspace, YAML files). Use the
+`s1post` command instead of editing the files by hand.
 
-- `s1post describe --json` liệt kê mọi lệnh. `s1post describe <chỗ>` tả một collection hay request.
-- `s1post search <chữ> --json` tìm, `s1post request update <chỗ> …` sửa.
-- `s1post send <chỗ> -e <environment>` gửi một request đã lưu, `s1post run <collection>` chạy test.
-- Sửa xong chạy `s1post lint`, trước khi commit chạy `s1post scan`.
-- Không ghi mật khẩu hay token vào file. Dùng `s1post env set <environment> <biến> --secret`.
+- `s1post describe --json` lists every command. `s1post describe <item>` describes a collection or request.
+- `s1post search <text> --json` finds, `s1post request update <item> …` edits.
+- `s1post send <item> -e <environment>` sends a saved request, `s1post run <collection>` runs tests.
+- After editing run `s1post lint`; before committing run `s1post scan`.
+- Never write passwords or tokens into files. Use `s1post env set <environment> <variable> --secret`.
 {END}
 "
     )
@@ -90,12 +95,19 @@ mod tests {
 
     #[test]
     fn the_section_is_added_once_and_leaves_the_rest_alone() {
-        let section = format!("{BEGIN}\nmới\n{END}\n");
-        let added = merged("# Dự án\n", &section);
-        assert_eq!(added, format!("# Dự án\n\n{section}"));
+        let section = format!("{BEGIN}\nnew\n{END}\n");
+        let added = merged("# Project\n", &section);
+        assert_eq!(added, format!("# Project\n\n{section}"));
         assert_eq!(merged(&added, &section), added);
-        let old = format!("a\n{BEGIN}\ncũ\n{END}\nb\n");
+        let old = format!("a\n{BEGIN}\nold\n{END}\nb\n");
         assert_eq!(merged(&old, &section), format!("a\n{section}b\n"));
         assert_eq!(merged("", &section), section);
+    }
+
+    #[test]
+    fn a_section_written_by_an_earlier_version_is_replaced_not_repeated() {
+        let section = format!("{BEGIN}\nnew\n{END}\n");
+        let old = "a\n<!-- s1post:bắt đầu -->\ncũ\n<!-- s1post:kết thúc -->\nb\n";
+        assert_eq!(merged(old, &section), format!("a\n{section}b\n"));
     }
 }

@@ -1,5 +1,5 @@
-//! `s1post init` và `s1post status`: dựng workspace trong một repo có sẵn, và xem repo đã sẵn sàng
-//! tới đâu.
+//! `s1post init` and `s1post status`: set up a workspace in an existing repo, and show how ready the repo
+//! is.
 
 mod note;
 
@@ -28,7 +28,7 @@ use crate::{
     vault,
 };
 
-/// Thư mục không chứa đặc tả của chính dự án.
+/// Folders that never hold the project's own API description.
 const SKIPPED: [&str; 7] = [
     "node_modules",
     "target",
@@ -39,22 +39,26 @@ const SKIPPED: [&str; 7] = [
     HOME_IN_REPO,
 ];
 const DEPTH: usize = 3;
-/// Đọc chừng này đầu file là đủ biết nó có phải đặc tả không.
+/// Reading this much of a file is enough to tell whether it is an API description.
 const HEAD: u64 = 4096;
 
 pub async fn init(args: &InitArgs, out: &Out) -> Result<u8> {
-    let here = env::current_dir().context("không biết đang đứng ở thư mục nào")?;
+    let here = env::current_dir().context("cannot tell which folder this is")?;
     let project = match &args.dir {
         Some(dir) => path::absolute(dir).with_context(|| dir.display().to_string())?,
         None => real(&here),
     };
     if project.is_file() {
-        return Err(Fail::usage(format!("{} là file, cần một thư mục", project.display())).into());
+        return Err(Fail::usage(format!(
+            "{} is a file, a folder is needed",
+            project.display()
+        ))
+        .into());
     }
     let existing = existing(&project);
     let target = match &existing {
         Some(root) => root.clone(),
-        // Người dùng đã chỉ đúng chỗ, hoặc ở đó chưa có gì để lẫn vào.
+        // The user pointed at the right place, or there is nothing there to mix with.
         None if args.dir.is_some() || is_bare(&project) => project.clone(),
         None => project.join(HOME_IN_REPO),
     };
@@ -62,21 +66,21 @@ pub async fn init(args: &InitArgs, out: &Out) -> Result<u8> {
     let spec = match (&existing, args.no_spec, &args.spec) {
         (_, true, _) => None,
         (_, _, Some(file)) => Some(path::absolute(file)?),
-        // Workspace đã có thì không tự nhập thêm, kẻo chạy lại là thêm một bản.
+        // An existing workspace gets no automatic import, or running again would add a copy.
         (Some(_), ..) => None,
         (None, ..) => only_spec(&project, &mut unread)?,
     };
     if let Some(spec) = &spec
         && !spec.is_file()
     {
-        return Err(Fail::not_found(format!("không có file {}", spec.display())).into());
+        return Err(Fail::not_found(format!("file {} not found", spec.display())).into());
     }
     if let Some(spec) = &spec
         && existing.is_none()
     {
         import::check(&spec.display().to_string())
             .await
-            .context("không đọc được đặc tả nên chưa tạo gì")?;
+            .context("cannot read the API description, so nothing was created")?;
     }
     if !unread.is_empty() {
         let names: Vec<_> = unread
@@ -87,7 +91,7 @@ pub async fn init(args: &InitArgs, out: &Out) -> Result<u8> {
             })
             .collect();
         out.note(&format!(
-            "Thấy đặc tả AsyncAPI ({}) nhưng s1post chưa đọc được định dạng này nên không nhập",
+            "Found an AsyncAPI description ({}), but s1post cannot read this format yet, so it is not imported",
             names.join(", ")
         ));
     }
@@ -96,7 +100,7 @@ pub async fn init(args: &InitArgs, out: &Out) -> Result<u8> {
         None => workspace::folder_title(&project),
     };
     if name.is_empty() {
-        return Err(Fail::usage("workspace phải có tên").into());
+        return Err(Fail::usage("a workspace needs a name").into());
     }
     let root = Git::repo_of(&project).unwrap_or_else(|| project.clone());
     let note_file = note::file(&root);
@@ -112,16 +116,19 @@ pub async fn init(args: &InitArgs, out: &Out) -> Result<u8> {
         });
         out.emit(&json, || {
             let mut lines = vec![match existing {
-                Some(_) => format!("Đã có workspace ở {}", target.display()),
-                None => format!("Sẽ tạo workspace \"{name}\" ở {}", target.display()),
+                Some(_) => format!("There is already a workspace at {}", target.display()),
+                None => format!("Would create workspace \"{name}\" at {}", target.display()),
             }];
             if let Some(spec) = &spec {
-                lines.push(format!("Sẽ nhập {}", spec.display()));
+                lines.push(format!("Would import {}", spec.display()));
             }
             if wants_note {
-                lines.push(format!("Sẽ ghi chỉ dẫn vào {}", note_file.display()));
+                lines.push(format!(
+                    "Would write instructions to {}",
+                    note_file.display()
+                ));
             }
-            lines.push("Chưa ghi gì. Bỏ --dry-run để làm".to_owned());
+            lines.push("Nothing was written. Remove --dry-run to do it".to_owned());
             lines.join("\n")
         })?;
         return Ok(0);
@@ -136,7 +143,7 @@ pub async fn init(args: &InitArgs, out: &Out) -> Result<u8> {
             .await
             .with_context(|| {
                 format!(
-                    "đã tạo workspace ở {} nhưng không nhập được đặc tả",
+                    "created the workspace at {} but could not import the API description",
                     target.display()
                 )
             })?,
@@ -157,25 +164,25 @@ pub async fn init(args: &InitArgs, out: &Out) -> Result<u8> {
     });
     out.emit(&json, || {
         let mut lines = vec![match existing {
-            Some(_) => format!("Workspace đã có sẵn ở {target}"),
-            None => format!("Đã tạo workspace \"{name}\" ở {target}"),
+            Some(_) => format!("A workspace already exists at {target}"),
+            None => format!("Created workspace \"{name}\" at {target}"),
         }];
         if let Some(spec) = &spec {
-            lines.push(format!("Đã nhập {}", spec.display()));
+            lines.push(format!("Imported {}", spec.display()));
         }
         if wrote {
-            lines.push(format!("Đã ghi chỉ dẫn vào {}", note_file.display()));
+            lines.push(format!("Wrote instructions to {}", note_file.display()));
         }
         lines.join("\n")
     })?;
     if !wrote && !args.no_agent_note && !note::has(&note_file) {
-        out.note("Thêm --agent-note để ghi chỉ dẫn cho coding agent");
+        out.note("Add --agent-note to write instructions for coding agents");
     }
     Ok(0)
 }
 
 impl InitArgs {
-    /// `--yes` là đồng ý trước cả việc ghi chỉ dẫn.
+    /// `--yes` also agrees to writing the instructions.
     fn yes_to_note(&self) -> bool {
         self.common.yes && !self.no_agent_note
     }
@@ -192,28 +199,28 @@ async fn wants_note(args: &InitArgs, out: &Out, file: &Path) -> Result<bool> {
         return Ok(false);
     }
     let question = format!(
-        "Ghi vài dòng chỉ dẫn cho coding agent vào {}? [c/K] ",
+        "Write a few lines of instructions for coding agents into {}? [y/N] ",
         file.display()
     );
     let answer = line(&question).await;
-    Ok(matches!(answer, Answer::Typed(text) if ["c", "có", "y", "yes"].contains(&text.trim())))
+    Ok(matches!(answer, Answer::Typed(text) if crate::ask::agreed(&text)))
 }
 
-/// Workspace đang có ở thư mục này, hoặc trong `s1post/` của nó.
+/// The workspace already in this folder, or in its `s1post/`.
 fn existing(project: &Path) -> Option<PathBuf> {
     let both = [project.to_owned(), project.join(HOME_IN_REPO)];
     both.into_iter().find(|dir| Workspace::is_workspace(dir))
 }
 
-/// Thư mục chưa có gì ngoài những file ẩn, ví dụ `.git`.
+/// A folder holding nothing but hidden files such as `.git`.
 fn is_bare(dir: &Path) -> bool {
     let visible = |entry: fs::DirEntry| !entry.file_name().to_string_lossy().starts_with('.');
     dir.read_dir()
         .map_or(true, |entries| !entries.flatten().any(visible))
 }
 
-/// File đặc tả duy nhất trong dự án. Thấy nhiều thì người dùng phải chọn. `unread` nhận những đặc tả
-/// thấy được mà chưa nhập được.
+/// The project's only API description file. With several, the user has to choose. `unread` receives
+/// descriptions that were found but cannot be imported yet.
 fn only_spec(project: &Path, unread: &mut Vec<PathBuf>) -> Result<Option<PathBuf>> {
     let mut found = vec![];
     specs(project, 0, &mut found);
@@ -236,7 +243,7 @@ fn only_spec(project: &Path, unread: &mut Vec<PathBuf>) -> Result<Option<PathBuf
             let mut fail = Fail::new(
                 Code::Ambiguous,
                 format!(
-                    "thấy nhiều file đặc tả, chọn một bằng --spec <FILE> hoặc thêm --no-spec:\n{}",
+                    "found several API descriptions, pick one with --spec <FILE> or add --no-spec:\n{}",
                     shown.join("\n")
                 ),
             );
@@ -256,7 +263,7 @@ fn specs(dir: &Path, depth: usize, found: &mut Vec<PathBuf>) {
         let Ok(kind) = entry.file_type() else {
             continue;
         };
-        // Không đi theo liên kết, kẻo vòng lại hay ra ngoài dự án.
+        // Links are not followed, to avoid loops and leaving the project.
         if name.starts_with('.') || kind.is_symlink() {
             continue;
         }
@@ -280,7 +287,7 @@ fn is_spec(path: &Path) -> bool {
         || declares(path, &["openapi", "swagger", "asyncapi"])
 }
 
-/// File YAML hay JSON có khai một trong các khóa này ở cấp ngoài cùng.
+/// A YAML or JSON file declaring one of these keys at the top level.
 fn declares(path: &Path, words: &[&str]) -> bool {
     let extension = path.extension().and_then(|end| end.to_str());
     let extension = extension.unwrap_or_default().to_ascii_lowercase();
@@ -306,10 +313,10 @@ fn declares(path: &Path, words: &[&str]) -> bool {
 }
 
 pub fn status(args: &StatusArgs, chosen: Option<&str>, out: &Out) -> Result<u8> {
-    let here = env::current_dir().context("không biết đang đứng ở thư mục nào")?;
+    let here = env::current_dir().context("cannot tell which folder this is")?;
     let dir = args.dir.as_deref().map_or(here, Path::to_owned);
     if !dir.is_dir() {
-        return Err(Fail::usage(format!("{} không phải thư mục", dir.display())).into());
+        return Err(Fail::usage(format!("{} is not a folder", dir.display())).into());
     }
     let dir = real(&dir);
     let opened = match chosen {
@@ -353,23 +360,28 @@ pub fn status(args: &StatusArgs, chosen: Option<&str>, out: &Out) -> Result<u8> 
         match &shown {
             Some(Value::Object(one)) => {
                 let text = |key: &str| one[key].as_str().unwrap_or_default().to_owned();
-                lines.push(format!("Workspace \"{}\" ở {}", text("name"), text("path")));
+                lines.push(format!(
+                    "Workspace \"{}\" at {}",
+                    text("name"),
+                    text("path")
+                ));
                 let counts = &one["counts"];
                 lines.push(format!(
                     "  {} collection, {} request, {} environment",
                     counts["collections"], counts["requests"], counts["environments"]
                 ));
                 let listed = match one["listed"].as_bool() {
-                    Some(true) => "  Có trong danh sách của app",
-                    _ => "  Chưa có trong danh sách của app, thêm bằng s1post workspace add",
+                    Some(true) => "  Listed in the app",
+                    _ => "  Not in the app's list yet, add it with s1post workspace add",
                 };
                 lines.push(listed.to_owned());
             }
-            _ => lines.push("Chưa có workspace ở đây, tạo bằng s1post init".to_owned()),
+            _ => lines.push("No workspace here, create one with s1post init".to_owned()),
         }
         lines.push(match notes.as_slice() {
-            [] => "Chưa có chỉ dẫn cho coding agent, ghi bằng s1post init --agent-note".to_owned(),
-            files => format!("Chỉ dẫn cho coding agent: {}", files.join(", ")),
+            [] => "No instructions for coding agents yet, write them with s1post init --agent-note"
+                .to_owned(),
+            files => format!("Instructions for coding agents: {}", files.join(", ")),
         });
         lines.join("\n")
     })?;

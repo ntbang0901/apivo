@@ -1,4 +1,4 @@
-//! Chỉ phần tử bằng đường dẫn file, đường dẫn tên như "Cửa hàng/Đơn/Xem", hoặc ID.
+//! Addresses an item by file path, name path such as "Shop/Orders/Get", or ID.
 
 use std::path::Path;
 
@@ -10,10 +10,10 @@ use serde_json::{Value, json};
 
 use crate::fail::{Code, Fail};
 
-/// Số mục trùng tên được kể trong câu lỗi. `--json` luôn có đủ.
+/// How many same-named items an error lists. `--json` always has them all.
 const LISTED: usize = 10;
 
-/// Chữ để so tên: bộ gõ tiếng Việt có hai cách ghép dấu cho cùng một chữ.
+/// Text for comparing names: the same accented letter can be composed in two ways.
 pub fn normal(text: &str) -> String {
     ComposingNormalizerBorrowed::new_nfc()
         .normalize(text.trim())
@@ -24,7 +24,7 @@ pub fn folded(text: &str) -> String {
     normal(text).to_lowercase()
 }
 
-/// Tên các cấp từ collection tới phần tử.
+/// Names of the levels from the collection down to the item.
 pub fn trail(files: &Workspace, id: &str) -> Vec<String> {
     let line = files.lineage(id);
     line.iter()
@@ -33,12 +33,12 @@ pub fn trail(files: &Workspace, id: &str) -> Vec<String> {
         .collect()
 }
 
-/// Đường dẫn tên của phần tử, gõ lại được ở mọi lệnh.
+/// The name path of an item, which every command accepts back.
 pub fn address(files: &Workspace, id: &str) -> String {
     trail(files, id).join("/")
 }
 
-/// Đường dẫn file tính từ gốc workspace, luôn dùng dấu `/`.
+/// File path relative to the workspace root, always with `/`.
 pub fn relative(files: &Workspace, path: &Path) -> String {
     relative_of(path.strip_prefix(files.root()).unwrap_or(path))
 }
@@ -48,7 +48,7 @@ pub fn relative_of(path: &Path) -> String {
     parts.join("/")
 }
 
-/// Phần tử thuộc một trong các loại đã cho. `what` là tên loại để nói trong câu lỗi.
+/// An item of one of the given kinds. `what` names the kind in errors.
 pub fn item<'a>(files: &'a Workspace, key: &str, kinds: &[Kind], what: &str) -> Result<&'a Entry> {
     let mut found = lookup(files, key, kinds);
     match found.len() {
@@ -58,7 +58,7 @@ pub fn item<'a>(files: &'a Workspace, key: &str, kinds: &[Kind], what: &str) -> 
     }
 }
 
-/// Mọi phần tử khớp với chữ đã gõ. Đường dẫn file và ID thắng tên.
+/// Every item matching the typed text. File paths and IDs win over names.
 pub fn lookup<'a>(files: &'a Workspace, key: &str, kinds: &[Kind]) -> Vec<&'a Entry> {
     let fits = |entry: &&Entry| kinds.contains(&entry.kind) && entry.id != GLOBALS;
     if let Some(entry) = by_path(files, key).filter(fits) {
@@ -85,7 +85,7 @@ pub fn lookup<'a>(files: &'a Workspace, key: &str, kinds: &[Kind]) -> Vec<&'a En
     found
 }
 
-/// File của phần tử, hoặc thư mục của collection và folder.
+/// The file of an item, or the folder of a collection or folder.
 fn by_path<'a>(files: &'a Workspace, key: &str) -> Option<&'a Entry> {
     let typed = Path::new(key);
     let place = [typed.to_owned(), files.root().join(typed)]
@@ -118,12 +118,12 @@ fn ambiguous(files: &Workspace, key: &str, what: &str, found: &[&Entry]) -> Fail
         })
         .collect();
     if found.len() > LISTED {
-        lines.push(format!("  … và {} mục nữa", found.len() - LISTED));
+        lines.push(format!("  … and {} more", found.len() - LISTED));
     }
     let mut fail = Fail::new(
         Code::Ambiguous,
         format!(
-            "có {} {what} khớp với \"{key}\", hãy ghi rõ bằng đường dẫn file hoặc ID:\n{}",
+            "{} matches for {what} \"{key}\", use the file path or ID:\n{}",
             found.len(),
             lines.join("\n")
         ),
@@ -145,9 +145,9 @@ fn missing(files: &Workspace, key: &str, kinds: &[Kind], what: &str) -> Fail {
         .collect();
     near.sort();
     near.truncate(5);
-    let mut message = format!("không có {what} nào khớp với \"{key}\"");
+    let mut message = format!("no {what} matches \"{key}\"");
     if !near.is_empty() {
-        message += &format!(", có phải là: {}?", near.join(", "));
+        message += &format!(", did you mean: {}?", near.join(", "));
     }
     Fail::not_found(message)
 }

@@ -1,4 +1,4 @@
-//! Gom sự kiện của một lần chạy thành số liệu, danh sách chỗ hỏng và bản ghi cho báo cáo.
+//! Turns the events of a run into figures, a list of failures and records for reports.
 
 use std::{
     mem,
@@ -31,26 +31,26 @@ impl Count {
 #[derive(Clone, Debug, Default)]
 pub struct Stats {
     pub iterations: Count,
-    /// Gồm cả request do script gửi, không tính request bị bỏ qua. Hỏng nghĩa là không có câu trả lời.
+    /// Includes requests sent by scripts, not skipped ones. Failed means there was no response.
     pub requests: Count,
     pub skipped_requests: u64,
-    /// Request chỉ dựng ra để xem, không gửi.
+    /// Requests only built for preview, not sent.
     pub previews: u64,
-    /// Không tính test bị bỏ qua.
+    /// Does not count skipped tests.
     pub tests: Count,
     pub skipped_tests: u64,
     pub script_errors: u64,
-    /// Số byte nhận được, tính cả header.
+    /// Bytes received, headers included.
     pub received: u64,
     pub times: Times,
 }
 
-/// Thời gian trả lời. Tính dần để không phải giữ từng số khi chạy hàng triệu request.
+/// Response time. Accumulated so millions of requests do not keep every value.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Times {
     count: u32,
     mean: f64,
-    /// Tổng bình phương độ lệch, theo thuật toán Welford.
+    /// Sum of squared deviations, by Welford's algorithm.
     spread: f64,
     pub min: Duration,
     pub max: Duration,
@@ -88,7 +88,7 @@ impl FromIterator<Duration> for Times {
     }
 }
 
-/// Số thực lệch vài phần tỷ giây, làm tròn tới micro giây cho khỏi hiện ra.
+/// Floating point is off by billionths of a second, so round to microseconds to hide it.
 fn rounded(seconds: f64) -> Duration {
     Duration::from_micros((seconds * 1e6).round() as u64)
 }
@@ -101,7 +101,7 @@ pub struct Failure {
     pub detail: String,
 }
 
-/// Mọi thứ đã xảy ra với một request, kể cả ở các lần thử hỏng trước đó.
+/// Everything that happened to one request, including earlier failed attempts.
 #[derive(Clone, Debug)]
 pub struct ItemRecord {
     pub report: Arc<ItemReport>,
@@ -113,11 +113,11 @@ pub struct ItemRecord {
 pub struct Results {
     pub stats: Stats,
     pub failures: Vec<Failure>,
-    /// Rỗng khi không báo cáo nào cần tới, vì giữ mọi response rất tốn bộ nhớ.
+    /// Empty when no report needs it, since keeping every response takes a lot of memory.
     pub items: Vec<ItemRecord>,
-    /// Biến lần cuối cùng nhìn thấy, dùng khi lần chạy bị dừng ngang.
+    /// The variables as last seen, used when the run is cut short.
     pub scopes: Option<Scopes>,
-    /// Request còn dở lúc lần chạy dừng.
+    /// Requests still in progress when the run stopped.
     pub running: Option<Running>,
 }
 
@@ -128,7 +128,7 @@ pub struct Running {
     pub started_at: SystemTime,
 }
 
-/// Gom console và các lượt gửi nhận của request đang chạy thành một bản ghi.
+/// Gathers the console and exchanges of the running request into one record.
 #[derive(Default)]
 pub struct Gather {
     console: Vec<(LogLevel, String)>,
@@ -136,7 +136,7 @@ pub struct Gather {
 }
 
 impl Gather {
-    /// Trả về bản ghi khi request vừa xong.
+    /// Returns the record when a request finishes.
     pub fn on(&mut self, event: &Event) -> Option<ItemRecord> {
         match event {
             Event::Console { level, values, .. } => {
@@ -159,7 +159,7 @@ impl Gather {
 #[derive(Default)]
 struct State {
     results: Results,
-    /// Chỉ có khi cần giữ bản ghi đầy đủ.
+    /// Only present when the full record has to be kept.
     gather: Option<Gather>,
     iteration_failed: bool,
 }
@@ -249,18 +249,18 @@ impl Results {
     }
 }
 
-/// Các chỗ hỏng của một request, để người dùng đọc.
+/// What went wrong with a request, for people to read.
 fn failures(report: &ItemReport) -> Vec<Failure> {
     let describe = |problem| match problem {
         Broken::Test(test, error) => (test.result.name.clone(), error.to_string()),
         Broken::Script(failure) => {
             let phase = phase_name(failure.phase);
-            let what = format!("Script {phase} của \"{}\" lỗi", failure.owner);
+            let what = format!("{phase} script of \"{}\" failed", failure.owner);
             (what, failure.error.to_string())
         }
         Broken::Send(failure) => {
             let phase = phase_name(failure.phase);
-            let what = format!("Script {phase} gửi {} không được", failure.request);
+            let what = format!("{phase} script could not send {}", failure.request);
             (what, failure.reason.clone())
         }
         Broken::Request(reason) => (how_it_failed(report).to_owned(), reason),
@@ -277,19 +277,19 @@ fn failures(report: &ItemReport) -> Vec<Failure> {
 
 pub fn phase_name(phase: Phase) -> &'static str {
     match phase {
-        Phase::PreRequest => "trước khi gửi",
-        Phase::Test | Phase::Mock => "test",
+        Phase::PreRequest => "Pre-request",
+        Phase::Test | Phase::Mock => "Test",
     }
 }
 
-/// "Folder / Folder con / Request", không gồm tên collection.
+/// "Folder / Subfolder / Request", without the collection name.
 pub fn place(item: &ItemInfo) -> String {
     let folders = item.parents.iter().skip(1).map(String::as_str);
     let names: Vec<_> = folders.chain([item.name.as_str()]).collect();
     names.join(" / ")
 }
 
-/// Các giá trị của một lệnh `console.log` trên một dòng. Chữ in nguyên, thứ khác in dạng JSON.
+/// The values of one `console.log` on one line. Strings print as is, everything else as JSON.
 pub fn console_text(values: &[Value]) -> String {
     let one = |value: &Value| match value {
         Value::Null => "null".to_owned(),
@@ -346,7 +346,7 @@ mod tests {
         );
         assert_eq!(stats.skipped_tests, 1);
         assert_eq!(stats.script_errors, 1);
-        // Tính cả redirect và request do script gửi.
+        // Includes redirects and requests sent by scripts.
         assert_eq!(stats.received, 4 * 60 + 33 + 15 + 2);
         assert_eq!(stats.times.min, Duration::from_millis(22));
         assert_eq!(stats.times.average(), Duration::from_millis(22));
@@ -361,19 +361,19 @@ mod tests {
             .collect();
         let expected = [
             (
-                "Đơn hàng / Xem đơn",
-                "trả về <200>",
+                "Orders / Get order",
+                "returns <200>",
                 "AssertionError: expected 404 to equal 200",
             ),
             (
-                "Đơn hàng / Xem đơn",
-                "Script test của \"Đơn hàng\" lỗi",
+                "Orders / Get order",
+                "Test script of \"Orders\" failed",
                 "TypeError: x is not a function",
             ),
             (
-                "Đơn hàng / Xóa đơn",
-                "Không nhận được câu trả lời",
-                "server đóng kết nối trước khi trả lời xong",
+                "Orders / Delete order",
+                "No response",
+                "the server closed the connection before the response was complete",
             ),
         ];
         assert_eq!(

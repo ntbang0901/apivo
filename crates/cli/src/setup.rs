@@ -1,4 +1,4 @@
-//! Phần chung của `run` và `send`: đọc biến và cookie rồi dựng engine.
+//! What `run` and `send` share: read variables and cookies, then build the engine.
 
 use std::{
     collections::HashMap,
@@ -23,28 +23,28 @@ use crate::{
     vault::{self, MachineVault},
 };
 
-const LOGIN_HINT: &str = "Dòng lệnh không mở trình duyệt để đăng nhập. Hãy lấy token ở nơi khác, ghi \
-     accessToken của request là {{token}} rồi đưa giá trị của biến token vào bằng --env-var";
+const LOGIN_HINT: &str = "The command line does not open a browser to sign in. Get the token elsewhere, set the \
+request's accessToken to {{token}}, then pass the value of the token variable with --env-var";
 
 pub struct Setup {
-    /// Request gửi kèm chạy trên cùng engine, nên chung cookie và token.
+    /// Requests sent along run on the same engine, so they share cookies and tokens.
     pub runner: Arc<Runner>,
     pub loader: Loader,
     pub jar: Arc<Jar>,
     pub masks: Masks,
     pub vault: Arc<dyn Vault>,
-    /// Để đọc câu hỏi nằm trong file mà request gửi đi.
+    /// To read prompts inside the files a request sends.
     pub files: FileAccess,
     pub environment: Scope,
     pub globals: Scope,
-    /// Các giá trị dùng được qua `{{env:TÊN}}`.
+    /// Values available through `{{env:NAME}}`.
     pub named: HashMap<String, String>,
-    /// Chỗ đệm và kết quả của dataset.
+    /// Cache and results of datasets.
     pub shelf: Shelf,
 }
 
 impl Setup {
-    /// `typed_files` là các file người dùng tự gõ tên, được đọc dù nằm ngoài thư mục làm việc.
+    /// `typed_files` are files the user named, read even outside the working folder.
     pub async fn new(
         variables: &VariableArgs,
         network: &NetworkArgs,
@@ -118,7 +118,7 @@ impl Setup {
     }
 }
 
-/// Gửi mỗi sự kiện tới mọi nơi nhận, theo đúng thứ tự trong danh sách.
+/// Passes each event to every listener, in list order.
 pub struct Everyone(pub Vec<Arc<dyn Listener>>);
 
 impl Listener for Everyone {
@@ -131,7 +131,7 @@ impl Listener for Everyone {
     }
 }
 
-/// Các giá trị dùng được qua `{{env:TÊN}}`. File `.env` thắng biến môi trường của máy.
+/// Values available through `{{env:NAME}}`. A `.env` file beats the machine's environment.
 fn named_values(
     variables: &VariableArgs,
     redactor: &mut Redactor,
@@ -142,7 +142,7 @@ fn named_values(
         values.extend(
             known.filter_map(|(k, v)| Some((k.into_string().ok()?, v.into_string().ok()?))),
         );
-        // Collection đọc được mật khẩu này thì nó mở được cả két, còn hai token kia mở được cả kho.
+        // A collection that can read this password could open the whole vault, and the two tokens open the store.
         for name in [vault::PASSWORD, "VAULT_TOKEN", "OP_SERVICE_ACCOUNT_TOKEN"] {
             values.remove(name);
         }
@@ -151,7 +151,7 @@ fn named_values(
         values.extend(load::dotenv(path)?);
     }
     for (name, value) in &values {
-        // Shell dùng hai tên này cho thư mục hiện tại. Che nó thì mọi đường dẫn thành ****.
+        // The shell uses these two names for the current folder. Masking it would turn every path into ****.
         let is_folder = matches!(name.as_str(), "PWD" | "OLDPWD") && Path::new(value).is_absolute();
         if !is_folder {
             redactor.hide_named(name, value);
@@ -164,7 +164,7 @@ fn jar(network: &NetworkArgs) -> Result<Jar> {
     let Some(path) = &network.cookie_jar else {
         return Ok(Jar::default());
     };
-    // Dùng một file cho cả đọc và ghi thì lần chạy đầu tiên chưa có file đó.
+    // With one file for reading and writing, it does not exist on the first run.
     let same = |other: &PathBuf| output::real(other) == output::real(path);
     let first_time = !path.exists() && network.export_cookie_jar.as_ref().is_some_and(same);
     if first_time {
@@ -177,8 +177,8 @@ fn jar(network: &NetworkArgs) -> Result<Jar> {
 fn file_access(network: &NetworkArgs, typed_files: Vec<PathBuf>) -> Result<FileAccess> {
     let root = match &network.working_dir {
         Some(dir) if dir.is_dir() => dir.clone(),
-        Some(dir) => bail!("không có thư mục {}", dir.display()),
-        None => env::current_dir().context("không mở được thư mục hiện tại")?,
+        Some(dir) => bail!("folder {} not found", dir.display()),
+        None => env::current_dir().context("cannot open the current folder")?,
     };
     let mut files = FileAccess::new(root);
     files.allow_outside = network.allow_outside_files;
@@ -191,7 +191,7 @@ fn aws(network: &NetworkArgs) -> Result<Option<AwsSource>> {
     let Some(home) = env::home_dir() else {
         ensure!(
             profile.is_none(),
-            "không tìm thấy thư mục nhà để đọc ~/.aws"
+            "cannot find the home folder to read ~/.aws"
         );
         return Ok(None);
     };

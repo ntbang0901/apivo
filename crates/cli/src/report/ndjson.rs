@@ -1,4 +1,4 @@
-//! Mỗi dòng một object JSON, ghi ngay khi từng request xong để chương trình khác theo dõi được.
+//! One JSON object per line, written as each request finishes so other programs can follow along.
 
 use std::{
     io::{self, Write},
@@ -19,7 +19,7 @@ pub struct Lines {
 struct State {
     out: Box<dyn Write + Send>,
     gather: Gather,
-    /// Lỗi ghi đầu tiên. Không báo ngay được vì đang ở giữa lần chạy.
+    /// The first write error. It cannot be reported right away, in the middle of a run.
     problem: Option<io::Error>,
 }
 
@@ -108,7 +108,7 @@ mod tests {
             1,
             Event::Warning {
                 item: None,
-                text: "tên bị trùng".to_owned(),
+                text: "duplicate name".to_owned(),
             },
         );
         let mut seen = vec![];
@@ -132,10 +132,10 @@ mod tests {
         );
         assert_eq!(
             all[0],
-            json!({"type": "run", "name": "Cửa hàng", "iterations": 1, "requests": 4})
+            json!({"type": "run", "name": "Shop", "iterations": 1, "requests": 4})
         );
-        assert_eq!(all[1]["text"], "tên bị trùng");
-        assert_eq!(all[2]["console"][0]["text"], "token là {\"t\":\"****\"} 1");
+        assert_eq!(all[1]["text"], "duplicate name");
+        assert_eq!(all[2]["console"][0]["text"], "token is {\"t\":\"****\"} 1");
         assert_eq!(all[3]["traffic"].as_array().unwrap().len(), 2);
         assert_eq!(all[6]["end"], "completed");
         assert_eq!(all[6]["failures"], 3);

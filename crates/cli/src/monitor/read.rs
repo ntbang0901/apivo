@@ -1,4 +1,4 @@
-//! Xem các lượt đã chạy và số liệu.
+//! Views past runs and metrics.
 
 use anyhow::{Result, bail};
 use s1post_local::now;
@@ -27,7 +27,7 @@ fn day(typed: &str) -> Option<Date> {
     Date::from_calendar_date(year, month, u8::try_from(day).ok()?).ok()
 }
 
-/// `30m`, `24h`, `7d` là trước bây giờ chừng đó; `2026-05-31` là đầu ngày đó theo giờ máy.
+/// `30m`, `24h`, `7d` are that long before now; `2026-05-31` is the start of that day in local time.
 fn moment(typed: &str, time: Time) -> Result<i64> {
     let back = |unit: char, size: i64| {
         let number = typed.strip_suffix(unit)?.parse::<u32>().ok()?;
@@ -40,7 +40,7 @@ fn moment(typed: &str, time: Time) -> Result<i64> {
         return Ok(at);
     }
     let Some(date) = day(typed) else {
-        bail!("không hiểu mốc \"{typed}\", ví dụ 30m, 24h, 7d hoặc 2026-05-31");
+        bail!("cannot read the time \"{typed}\", for example 30m, 24h, 7d or 2026-05-31");
     };
     let start = date.midnight().assume_offset(time.0);
     Ok(start.unix_timestamp() * 1000)
@@ -48,9 +48,9 @@ fn moment(typed: &str, time: Time) -> Result<i64> {
 
 pub fn caller(trigger: &Value) -> &'static str {
     match trigger.as_str().unwrap_or_default() {
-        "schedule" => "lịch",
-        "manual" => "bấm chạy",
-        "cli" => "dòng lệnh",
+        "schedule" => "schedule",
+        "manual" => "manual",
+        "cli" => "command line",
         _ => "-",
     }
 }
@@ -73,7 +73,7 @@ pub async fn runs(session: &Session, args: &RunsArgs, time: Time) -> Result<u8> 
     }
     let typed = args.monitor.as_deref().unwrap_or_default();
     let monitor = session.monitor(typed, true).await?;
-    // Lấy dư một lượt để biết còn lượt cũ hơn hay không.
+    // Take one extra run to know whether there are older ones.
     let asked = args.limit.saturating_add(1);
     let mut params = json!({ "id": id_of(&monitor), "limit": asked });
     if let Some(cursor) = args.cursor {
@@ -97,25 +97,25 @@ pub async fn runs(session: &Session, args: &RunsArgs, time: Time) -> Result<u8> 
     let older = points
         .last()
         .filter(|_| has_more)
-        .map(|point| format!("Còn lượt cũ hơn, xem tiếp: thêm --cursor {}", point["id"]));
+        .map(|point| format!("Older runs: add --cursor {}", point["id"]));
     if args.json {
         show::json(&Value::Array(points))?;
         older.iter().for_each(|text| said(text));
         return Ok(0);
     }
     if points.is_empty() {
-        said("Chưa có lượt nào khớp.");
+        said("No runs match.");
         return Ok(0);
     }
     let head = [
-        "SỐ",
-        "LÚC",
-        "GỌI BỞI",
-        "KẾT QUẢ",
-        "REQUEST ĐẠT",
-        "TEST ĐẠT",
-        "CHỜ TB",
-        "GHI CHÚ",
+        "RUN",
+        "TIME",
+        "STARTED BY",
+        "RESULT",
+        "REQUESTS PASSED",
+        "TESTS PASSED",
+        "AVG WAIT",
+        "NOTE",
     ];
     let mut rows = vec![head.map(str::to_owned).to_vec()];
     rows.extend(points.iter().map(|point| {
@@ -157,13 +157,13 @@ pub async fn metrics(session: &Session, args: &MetricsArgs, time: Time) -> Resul
     }
     let total = &found["total"];
     line(&format!(
-        "{}, từ {} tới {}",
+        "{}, {} to {}",
         name_of(&monitor),
         time.at(from),
         time.at(to)
     ))?;
     line(&format!(
-        "{} lượt đã gửi, {} lượt hỏng, {} lần lỡ lịch. Chờ server trung bình {}, 95% dưới {}",
+        "Runs: {}, failed: {}, missed: {}. Average server wait {}, 95th percentile {}",
         total["runs"],
         total["failed"],
         total["missed"],
@@ -174,11 +174,11 @@ pub async fn metrics(session: &Session, args: &MetricsArgs, time: Time) -> Resul
     if requests.is_empty() {
         return Ok(0);
     }
-    let head = ["REQUEST", "SỐ LƯỢT", "HỎNG", "TRUNG VỊ", "95% DƯỚI"];
+    let head = ["REQUEST", "RUNS", "FAILED", "MEDIAN", "P95"];
     let mut rows = vec![head.map(str::to_owned).to_vec()];
     rows.extend(requests.iter().map(|one| {
         let name = match show::text(&one["name"]) {
-            name if name.is_empty() => "(không còn nữa)".into(),
+            name if name.is_empty() => "(no longer exists)".into(),
             name => name,
         };
         vec![

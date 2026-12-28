@@ -1,4 +1,4 @@
-//! `s1post dataset view` và `query`: câu SQL đã lưu và câu hỏi gõ tay.
+//! `s1post dataset view` and `query`: saved SQL and typed queries.
 
 use std::{
     io::{self, Write},
@@ -8,6 +8,7 @@ use std::{
 };
 
 use anyhow::{Context, Result};
+use s1post_core::plural;
 use s1post_core::{Scopes, Variable};
 use s1post_dataset::{
     Cell, Files, Known, Query, RowReader, Sink, Trouble, ask, check,
@@ -29,9 +30,9 @@ use crate::{
     text::{clean, line, table, widen},
 };
 
-/// Câu gõ ở dòng lệnh chạy lâu nhất chừng này.
+/// Longest a query typed on the command line may run.
 const TIMEOUT: Duration = Duration::from_secs(600);
-/// Độ rộng cột lấy từ chừng này dòng đầu.
+/// Column widths come from this many leading rows.
 const MEASURED: u64 = 200;
 
 pub(super) async fn command(command: ViewCommand, shelf: &Shelf, out: &Out) -> Result<()> {
@@ -57,9 +58,9 @@ fn list(found: &Found, out: &Out) -> Result<()> {
         .collect();
     out.done(json!({"views": views}), || {
         if views.is_empty() {
-            return "Dataset chưa có view nào.\n".to_owned();
+            return "The dataset has no views yet.\n".to_owned();
         }
-        let mut rows = vec![vec!["TÊN".to_owned(), "SQL".to_owned(), "ID".to_owned()]];
+        let mut rows = vec![vec!["NAME".to_owned(), "SQL".to_owned(), "ID".to_owned()]];
         rows.extend(views.iter().map(|one| {
             let query: Vec<&str> = one["query"]
                 .as_str()
@@ -96,7 +97,7 @@ fn create(args: CreateViewArgs, shelf: &Shelf, out: &Out) -> Result<()> {
     }
     save(&found)?;
     out.done(json!({"id": id, "name": name}), || {
-        format!("Đã lưu view {name}.\n")
+        format!("Saved view {name}.\n")
     })
 }
 
@@ -104,7 +105,7 @@ fn update(args: UpdateViewArgs, shelf: &Shelf, out: &Out) -> Result<()> {
     let mut found = find(&args.which.dataset, None)?;
     let id = view_of(&found, &args.which.view)?.id.clone();
     if args.name.is_none() && args.query.is_none() {
-        return Err(Trouble::other("chưa nói đổi gì: --name hay --query").into());
+        return Err(Trouble::other("nothing to change: give --name or --query").into());
     }
     if let Some(query) = &args.query
         && !args.no_validate
@@ -116,7 +117,7 @@ fn update(args: UpdateViewArgs, shelf: &Shelf, out: &Out) -> Result<()> {
         .views
         .iter_mut()
         .find(|view| view.id == id)
-        .context("dataset không còn view này")?;
+        .context("the dataset no longer has this view")?;
     if let Some(name) = args.name {
         view.name = name.trim().to_owned();
     }
@@ -129,7 +130,7 @@ fn update(args: UpdateViewArgs, shelf: &Shelf, out: &Out) -> Result<()> {
     }
     save(&found)?;
     out.done(json!({"id": id, "name": name}), || {
-        format!("Đã sửa view {name}.\n")
+        format!("Updated view {name}.\n")
     })
 }
 
@@ -139,19 +140,19 @@ fn delete(args: &ViewArgs, out: &Out) -> Result<()> {
     found.doc.views.retain(|one| one.id != view.id);
     save(&found)?;
     let data = json!({"id": view.id, "name": view.name, "query": view.query});
-    // In lại câu để lỡ tay thì tạo lại được.
+    // Print the query again so a mistake can be undone.
     out.done(data, || {
-        format!("Đã xóa view {}. Câu của nó:\n{}\n", view.name, view.query)
+        format!("Deleted view {}. Its query:\n{}\n", view.name, view.query)
     })
 }
 
 fn view_of<'a>(found: &'a Found, wanted: &str) -> Result<&'a ViewDoc, Trouble> {
     let view = found.doc.view(wanted);
-    view.ok_or_else(|| Trouble::missing(format!("không có view nào tên {wanted}")))
+    view.ok_or_else(|| Trouble::missing(format!("no view is named {wanted}")))
 }
 
-/// Chuẩn bị câu trên dữ liệu thật để bắt sai cú pháp, sai tên bảng, tên cột. Biến và `?` chưa cần
-/// giá trị.
+/// Prepares the query against real data to catch syntax, table and column errors. Variables and `?` need
+/// no values yet.
 fn validate(found: &Found, typed: &str, shelf: &Shelf) -> Result<(), Trouble> {
     let wanted = sql::placeholders(typed, Dialect::Sqlite)?;
     let any = |_: &str| Some(String::new());
@@ -166,7 +167,7 @@ fn validate(found: &Found, typed: &str, shelf: &Shelf) -> Result<(), Trouble> {
     check(&shelf.cache(), &query, &Arc::default())
 }
 
-/// Người gõ lệnh tự chỉ dataset, nên file ngoài workspace cũng đọc.
+/// The user names the dataset, so files outside the workspace are read too.
 fn files(root: &Path) -> Files<'_> {
     Files {
         root,
@@ -190,7 +191,7 @@ async fn variables(values: &ParamArgs) -> Result<Scopes> {
     })
 }
 
-/// Chạy một câu rồi in mọi dòng.
+/// Runs one query and prints every row.
 pub(super) async fn answer(
     found: &Found,
     typed: &str,
@@ -209,7 +210,7 @@ pub(super) async fn answer(
         typed,
         timeout: TIMEOUT,
     };
-    // Giữ kết quả lại rồi mới in, để câu hỏng giữa chừng không để lại JSON cụt.
+    // Hold the result before printing, so a query failing midway leaves no truncated JSON.
     let store = shelf.results();
     let id = new_id();
     if bound.has_secret() {
@@ -230,13 +231,13 @@ pub(super) async fn answer(
     printed.and_then(|()| printer.finish())
 }
 
-/// In từng dòng ra stdout, không giữ cả bảng trong bộ nhớ.
+/// Prints each row to stdout without holding the whole table in memory.
 struct Printer {
     out: io::BufWriter<io::StdoutLock<'static>>,
     json: bool,
     widths: Vec<usize>,
     rows: u64,
-    /// Chương trình đọc đã đóng ống.
+    /// The reading program has closed the pipe.
     closed: bool,
 }
 
@@ -285,11 +286,11 @@ impl Printer {
         }
         match self.out.flush() {
             Err(error) if error.kind() != io::ErrorKind::BrokenPipe => {
-                Err(error).context("không ghi được ra stdout")
+                Err(error).context("cannot write to stdout")
             }
             _ => {
                 if !self.json && !self.closed {
-                    let _ = writeln!(io::stderr(), "{} dòng", self.rows);
+                    let _ = writeln!(io::stderr(), "{}", plural(self.rows, "row"));
                 }
                 Ok(())
             }
@@ -320,7 +321,7 @@ fn shown_row(cells: &[Cell]) -> Vec<String> {
     cells.iter().map(|cell| shown(&cell.to_text())).collect()
 }
 
-/// Một ô trên một dòng, không để dữ liệu điều khiển được terminal.
+/// One cell on one line, so data cannot control the terminal.
 fn shown(text: &str) -> String {
     clean(text).replace(['\n', '\t'], " ")
 }

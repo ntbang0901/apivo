@@ -1,4 +1,4 @@
-//! Đặc tả API nằm trong thư mục workspace, thứ không phải là phần tử của nó.
+//! API descriptions in the workspace folder, which are not items of it.
 
 use std::{fs, path::PathBuf};
 
@@ -10,10 +10,10 @@ use serde_json::json;
 use super::{Hit, Wanted};
 use crate::{args::SearchKind, manage::find};
 
-/// File lớn hơn thế này không phải là tài liệu API viết tay.
+/// A larger file is not a hand-written API document.
 const LARGEST_SPEC: u64 = 20 * 1024 * 1024;
 
-/// File OpenAPI, Swagger, RAML hay WSDL nằm trong thư mục workspace.
+/// OpenAPI, Swagger, RAML or WSDL files in the workspace folder.
 pub(in crate::manage) struct SpecFile {
     pub path: PathBuf,
     pub title: String,
@@ -97,7 +97,7 @@ pub(super) fn search(files: &Workspace, wanted: &Wanted, hits: &mut Vec<Hit>) {
     {
         let file = find::relative(files, &path);
         let text = fs::read_to_string(&path).unwrap_or_default();
-        // Đặc tả không có ID, đường dẫn file là thứ chỉ đúng một nó.
+        // A description has no ID; its file path is the only thing that names it.
         let values = |field: &str| match field {
             "kind" => vec!["spec".to_owned()],
             "name" => vec![title.clone()],

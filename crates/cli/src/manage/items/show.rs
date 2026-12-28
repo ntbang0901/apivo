@@ -1,4 +1,4 @@
-//! In danh sách và nội dung của collection, folder, request.
+//! Prints lists and contents of collections, folders and requests.
 
 use std::fmt::Write;
 
@@ -17,7 +17,7 @@ use super::{
 };
 use crate::text::clean;
 
-/// Mọi phần tử nằm trong, theo đúng thứ tự trong cây.
+/// Every item inside, in tree order.
 pub(super) fn below<'a>(files: &'a Workspace, entry: &'a Entry) -> Vec<&'a Entry> {
     let mut all = vec![];
     for id in &entry.children {
@@ -36,7 +36,7 @@ pub(super) fn within(space: &Space, place: Option<&str>) -> Result<Vec<String>> 
     })
 }
 
-/// Mục WebSocket và gRPC không có method của HTTP, tên loại đứng vào chỗ đó.
+/// WebSocket and gRPC items have no HTTP method, so the type name takes its place.
 pub fn method(doc: &Doc) -> Option<&str> {
     match doc {
         Doc::Request(doc) => Some(&doc.method),
@@ -81,7 +81,7 @@ pub(super) fn list(
         }
     }
     if all.is_empty() && !out.json {
-        out.note("Không có mục nào");
+        out.note("No items");
         return Ok(());
     }
     out.emit(&Value::from(all), || table(&rows))
@@ -91,7 +91,7 @@ pub(super) fn collections(space: &Space, out: &Out, filter: Option<&str>) -> Res
     let files = &space.files;
     let wanted = filter.map(find::folded);
     let mut all = vec![];
-    let mut rows = vec![["TÊN", "REQUEST", "THƯ MỤC"].map(str::to_owned).to_vec()];
+    let mut rows = vec![["NAME", "REQUESTS", "FOLDERS"].map(str::to_owned).to_vec()];
     for id in files.collections() {
         let entry = files.get(id)?;
         if let Some(wanted) = &wanted
@@ -114,15 +114,15 @@ pub(super) fn collections(space: &Space, out: &Out, filter: Option<&str>) -> Res
     }
     if all.is_empty() && !out.json {
         out.note(match filter {
-            Some(_) => "Không có collection nào khớp",
-            None => "Chưa có collection nào. Tạo bằng: s1post collection create <TÊN>",
+            Some(_) => "No collections match",
+            None => "No collections yet. Create one with: s1post collection create <NAME>",
         });
         return Ok(());
     }
     out.emit(&Value::from(all), || table(&rows))
 }
 
-/// Cây bên trong một collection hay folder.
+/// The tree inside a collection or folder.
 fn tree(files: &Workspace, entry: &Entry) -> Vec<Value> {
     let children = entry.children.iter().filter_map(|id| files.get(id).ok());
     let children = children.map(|child| {
@@ -142,7 +142,7 @@ fn outline(files: &Workspace, entry: &Entry, depth: usize, text: &mut String) {
     for child in entry.children.iter().filter_map(|id| files.get(id).ok()) {
         let pad = "  ".repeat(depth);
         let name = clean(child.doc.name());
-        // Ghi vào String thì không bao giờ hỏng.
+        // Writing to a String never fails.
         let _ = match method(&child.doc) {
             Some(method) => writeln!(text, "{pad}{method} {name}"),
             None => writeln!(text, "{pad}{name}/"),
@@ -170,7 +170,7 @@ pub(super) fn group(space: &Space, out: &Out, id: &str) -> Result<()> {
             &doc.scripts,
             0,
         ),
-        _ => bail!("đây không phải collection hay folder"),
+        _ => bail!("this is not a collection or folder"),
     };
     let mut all = find::view(files, entry);
     all["description"] = json!(mask.text(description));
@@ -190,7 +190,7 @@ pub(super) fn group(space: &Space, out: &Out, id: &str) -> Result<()> {
             text += &format!("{}\n", clean(&mask.text(description)));
         }
         if let Some(auth) = auth {
-            text += &format!("Xác thực: {}\n", clean(&auth.kind));
+            text += &format!("Authorization: {}\n", clean(&auth.kind));
         }
         outline(files, entry, 1, &mut text);
         text
@@ -204,7 +204,7 @@ pub(super) fn get_request(space: &Space, out: &Out, id: &str, show: bool) -> Res
         Doc::Request(doc) => doc,
         Doc::WebSocket(doc) => return socket::get(space, out, entry, &doc, &mask),
         Doc::Grpc(doc) => return grpc::get(space, out, entry, &doc, &mask),
-        _ => bail!("đây không phải request"),
+        _ => bail!("this is not a request"),
     };
     let mut all = find::view(&space.files, entry);
     if let Value::Object(all) = &mut all {
@@ -234,7 +234,7 @@ fn describe(
             .map(|row| {
                 let cell = |key: &str| row[key].as_str().unwrap_or_default().to_owned();
                 let off = if row["enabled"] == false {
-                    "(đang tắt)"
+                    "(disabled)"
                 } else {
                     ""
                 };
@@ -250,7 +250,7 @@ fn describe(
     section("Header", &all["headers"]);
     section("Form", &form_rows(&all["body"]));
     if let Some(auth) = &doc.auth {
-        text += &format!("Xác thực: {}\n", clean(&auth.kind));
+        text += &format!("Authorization: {}\n", clean(&auth.kind));
     }
     let body = &all["body"];
     for key in ["text", "query", "file"] {
@@ -260,32 +260,32 @@ fn describe(
         }
     }
     for (key, title) in [
-        ("variables", "Biến GraphQL"),
-        ("operationName", "Thao tác được gửi"),
+        ("variables", "GraphQL variables"),
+        ("operationName", "Operation sent"),
     ] {
         if let Some(value) = body[key].as_str().filter(|value| !value.is_empty()) {
             text += &format!("{title}:\n{}\n", clean(value));
         }
     }
     for (title, script) in [
-        ("Script trước khi gửi", &doc.scripts.before_request),
-        ("Script sau response", &doc.scripts.after_response),
+        ("Pre-request script", &doc.scripts.before_request),
+        ("Post-response script", &doc.scripts.after_response),
     ] {
         if !script.is_empty() {
             text += &format!("{title}:\n{}\n", clean(&mask.text(script)));
         }
     }
     if !doc.description.is_empty() {
-        text += &format!("Ghi chú:\n{}\n", clean(&mask.text(&doc.description)));
+        text += &format!("Description:\n{}\n", clean(&mask.text(&doc.description)));
     }
     if !doc.examples.is_empty() {
         let names: Vec<_> = doc.examples.iter().map(|one| one.name.as_str()).collect();
-        text += &format!("Ví dụ: {}\n", clean(&names.join(", ")));
+        text += &format!("Examples: {}\n", clean(&names.join(", ")));
     }
     text
 }
 
-/// Form và multipart cùng in thành một bảng; ô file ghi đường dẫn sau dấu "@".
+/// Form and multipart print as one table; a file field shows its path after "@".
 fn form_rows(body: &Value) -> Value {
     let Some(parts) = body["parts"].as_array() else {
         return body["form"].clone();

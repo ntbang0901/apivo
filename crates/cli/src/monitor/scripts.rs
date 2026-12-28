@@ -1,4 +1,4 @@
-//! Cho script của một monitor đọc két, hay thu lại quyền đó, khi không có hộp thoại nào để bấm.
+//! Lets the scripts of a monitor read the vault, or revokes it, when there is no dialog to click.
 
 use anyhow::{Result, bail};
 use serde_json::{Value, json};
@@ -13,7 +13,7 @@ use crate::{
     text::clean,
 };
 
-/// Mọi script monitor chạy có đụng tới két, kèm việc đã được cho phép chưa.
+/// Every script the monitor runs that touches the vault, with whether it is already allowed.
 pub async fn of(session: &Session, monitor: &str) -> Result<Vec<Value>> {
     let params = json!({ "id": monitor });
     match session.call("monitor.vaultScripts", params).await? {
@@ -30,11 +30,11 @@ fn listed(script: &Value) -> Result<()> {
     let names = script["names"].as_array().into_iter().flatten();
     let names: Vec<String> = names.map(show::text).collect();
     let reads = match names.is_empty() {
-        true => "mục có tên ghép lúc chạy".into(),
+        true => "items whose names are built at run time".into(),
         false => names.join(", "),
     };
     line(&format!(
-        "Script của \"{}\" dùng két: {reads}",
+        "Scripts of \"{}\" use the vault: {reads}",
         show::text(&script["place"])
     ))?;
     let source = script["source"].as_str().unwrap_or_default();
@@ -46,14 +46,16 @@ fn listed(script: &Value) -> Result<()> {
 
 pub async fn allow(session: &Session, args: &VaultArgs) -> Result<u8> {
     if args.one.json && !args.yes {
-        bail!("--json không in script ra để đọc. Xem không kèm --json, rồi thêm --yes để cho phép");
+        bail!(
+            "--json does not print the scripts for reading. Run without --json to read them, then add --yes to allow"
+        );
     }
     let monitor = session.monitor(&args.one.monitor, false).await?;
     let (id, name) = (id_of(&monitor), name_of(&monitor));
     let mut waiting = of(session, id).await?;
     waiting.retain(is_waiting);
     if waiting.is_empty() {
-        return done(args, id, &waiting, "Không có script nào đang chờ cho phép.");
+        return done(args, id, &waiting, "No script is waiting for permission.");
     }
     if !args.one.json {
         for script in &waiting {
@@ -61,13 +63,15 @@ pub async fn allow(session: &Session, args: &VaultArgs) -> Result<u8> {
         }
     }
     if !args.yes {
-        let question = "Cho phép rồi thì các script này đọc được két mà không hỏi, cả khi gửi tay trong \
-                        app. Script đổi thì phải cho phép lại. Gõ c để cho phép: ";
+        let question = "Once allowed, these scripts read the vault without asking, including on manual sends in the \
+                        app. A changed script has to be allowed again. Allow? [y/N]: ";
         match ask::line(question).await {
-            Answer::Typed(typed) if matches!(typed.trim(), "c" | "có" | "y" | "yes") => {}
-            Answer::Nobody => bail!("không hỏi được ở đây, đọc script rồi thêm --yes để cho phép"),
+            Answer::Typed(typed) if ask::agreed(&typed) => {}
+            Answer::Nobody => {
+                bail!("there is no way to ask here, read the scripts and then add --yes to allow")
+            }
             _ => {
-                line("Không cho phép gì.")?;
+                line("Nothing allowed.")?;
                 return Ok(0);
             }
         }
@@ -75,11 +79,11 @@ pub async fn allow(session: &Session, args: &VaultArgs) -> Result<u8> {
     let sources: Vec<&Value> = waiting.iter().map(|script| &script["source"]).collect();
     let params = json!({ "id": id, "sources": sources });
     session.call("monitor.allowScripts", params).await?;
-    let said = format!("Đã cho phép. \"{name}\" chạy được những script đó.");
+    let said = format!("Allowed. \"{name}\" can run those scripts.");
     done(args, id, &waiting, &said)
 }
 
-/// Quyền được cho theo collection, nên thu hồi là thu của cả collection.
+/// Permission is granted per collection, so revoking covers the whole collection.
 pub async fn revoke(session: &Session, args: &VaultArgs) -> Result<u8> {
     let monitor = session.monitor(&args.one.monitor, false).await?;
     let id = id_of(&monitor);
@@ -93,7 +97,7 @@ pub async fn revoke(session: &Session, args: &VaultArgs) -> Result<u8> {
         }
     }
     if owners.is_empty() {
-        return done(args, id, &allowed, "Chưa script nào được cho phép.");
+        return done(args, id, &allowed, "No script has been allowed yet.");
     }
     for (owner, _) in &owners {
         let params = json!({ "workspace": session.workspace, "owner": owner });
@@ -101,7 +105,7 @@ pub async fn revoke(session: &Session, args: &VaultArgs) -> Result<u8> {
     }
     let names: Vec<&str> = owners.iter().map(|(_, name)| name.as_str()).collect();
     let said = format!(
-        "Script trong {} không còn được đọc két khi chưa hỏi, cả khi gửi tay trong app.",
+        "Scripts in {} can no longer read the vault without asking, including on manual sends in the app.",
         names.join(", ")
     );
     done(args, id, &allowed, &said)

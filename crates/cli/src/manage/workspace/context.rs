@@ -1,4 +1,4 @@
-//! Toàn cảnh một workspace trong một lệnh, cho người mới vào dự án và cho coding agent.
+//! Overview of a workspace in one command, for people new to the project and for coding agents.
 
 use anyhow::Result;
 use s1post_runner::Redactor;
@@ -12,7 +12,7 @@ use crate::{
     manage::{find, items, out::Out, search::specs, space::Space},
 };
 
-/// Tăng khi một khóa đổi nghĩa hay mất đi.
+/// Bump when a key changes meaning or goes away.
 const SCHEMA: u32 = 1;
 
 pub fn run(
@@ -37,7 +37,7 @@ pub fn run(
         text.extend(lines.iter().map(|line| format!("  {line}")));
         if total > limit {
             text.push(format!(
-                "  … còn {} mục, tăng --limit để xem",
+                "  … {} more, raise --limit to see them",
                 total - limit
             ));
         }
@@ -119,10 +119,10 @@ pub fn run(
             let collection = name_of(&doc.collection);
             let environment = name_of(&doc.environment);
             let line = format!(
-                "{} (cổng {}), ví dụ của {}",
+                "{} (port {}), examples from {}",
                 doc.name,
                 doc.port,
-                collection.as_deref().unwrap_or("không collection nào")
+                collection.as_deref().unwrap_or("no collection")
             );
             let value = json!({
                 "name": doc.name,
@@ -144,17 +144,17 @@ pub fn run(
                 line,
             )
         });
-        section("specs", "Đặc tả", rows.collect());
+        section("specs", "API descriptions", rows.collect());
     }
     if shows(Section::Activity) {
-        // Hỏi dư một mục để biết còn nữa hay không.
+        // Ask for one extra entry to know whether there are more.
         let changes = activity::recent(space, limit.saturating_add(1))?;
         let rows = changes.iter().map(|change| {
             let mut line = change.row(offset);
             line.retain(|cell| !cell.is_empty());
             (change.view(), line.join("  "))
         });
-        section("activity", "Thay đổi gần đây", rows.collect());
+        section("activity", "Recent changes", rows.collect());
     }
     let manifest = files.manifest();
     let json = json!({
@@ -171,7 +171,7 @@ pub fn run(
     out.emit(&json, || text.join("\n"))
 }
 
-/// Request và các mục gửi được, theo đúng thứ tự trong cây.
+/// Requests and other sendable items, in tree order.
 fn requests(tree: &Tree) -> Vec<&Tree> {
     if tree.doc.kind().is_item() {
         return vec![tree];

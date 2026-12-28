@@ -1,5 +1,6 @@
-//! Đọc thẳng collection và environment từ thư mục workspace của app.
+//! Reads collections and environments straight from the app's workspace folder.
 
+use s1post_core::plural;
 use std::{collections::HashSet, env, path::Path, sync::Arc, time::Duration};
 
 use anyhow::{Context, Result, bail};
@@ -18,20 +19,20 @@ use crate::{
     manage::{find, space::root_from},
 };
 
-/// Một collection cùng phần của nó sẽ chạy.
+/// A collection and the part of it that will run.
 pub struct Course {
     pub collection: Collection,
     pub selection: Selection,
-    /// ID của những request chạy được cùng lúc với request đứng cạnh.
+    /// IDs of requests that can run at the same time as the one next to them.
     pub together: Vec<String>,
-    /// Điều người chạy nên biết về phần không chạy.
+    /// What the person running should know about what is not run.
     pub notes: Vec<String>,
-    /// Workspace chứa collection, để tới được request ở collection khác.
+    /// The workspace holding the collection, to reach requests in other collections.
     pub space: Option<Arc<Workspace>>,
 }
 
-/// Tìm các collection nằm trong workspace, và điền vào `args` những gì cách chạy đã lưu chọn sẵn mà
-/// người dùng không gõ. Đường dẫn nào không thuộc workspace thì để trống chỗ của nó.
+/// Finds the collections that are in a workspace, and fills into `args` what the saved run configuration
+/// chooses and the user did not type. A path outside any workspace leaves its slot empty.
 pub fn prepare(args: &mut RunArgs) -> Result<Vec<Option<Course>>> {
     named_collections(args)?;
     let mut found = vec![];
@@ -41,14 +42,14 @@ pub fn prepare(args: &mut RunArgs) -> Result<Vec<Option<Course>>> {
     let picky = args.run.is_some() || !args.tag.is_empty() || !args.skip_tag.is_empty();
     if picky && let Some(at) = found.iter().position(Option::is_none) {
         bail!(
-            "{}: --run, --tag và --skip-tag chỉ dùng được với collection nằm trong workspace của s1post",
+            "{}: --run, --tag and --skip-tag only work with a collection inside an s1post workspace",
             args.collections[at].display()
         );
     }
     let mut config = RunConfig::default();
     if let Some(name) = &args.run {
         let [Some((space, tree))] = &found[..] else {
-            bail!("--run chỉ dùng được khi chạy một collection");
+            bail!("--run only works when running one collection");
         };
         config = saved(tree, name)?;
         fill(args, &config, space)?;
@@ -78,7 +79,7 @@ pub fn prepare(args: &mut RunArgs) -> Result<Vec<Option<Course>>> {
     Ok(courses)
 }
 
-/// Tên hay ID của collection trong workspace chứa thư mục hiện tại thì đổi thành file của nó.
+/// A collection name or ID in the current folder's workspace is turned into its file.
 fn named_collections(args: &mut RunArgs) -> Result<()> {
     let mut near = None;
     for typed in &mut args.collections {
@@ -89,7 +90,7 @@ fn named_collections(args: &mut RunArgs) -> Result<()> {
         let space = match &near {
             Some(space) => space,
             None => {
-                let here = env::current_dir().context("không biết đang đứng ở thư mục nào")?;
+                let here = env::current_dir().context("cannot tell which folder this is")?;
                 let Some(root) = root_from(&here) else {
                     return Ok(());
                 };
@@ -105,7 +106,7 @@ fn named_collections(args: &mut RunArgs) -> Result<()> {
     Ok(())
 }
 
-/// `path` là thư mục của collection, file mô tả của nó, hoặc chính workspace.
+/// `path` is a collection folder, its description file, or the workspace itself.
 fn open(path: &Path, run: Option<&str>) -> Result<Option<(Workspace, Tree)>> {
     let place = path.canonicalize().unwrap_or_else(|_| path.to_owned());
     let is_yaml = is_yaml(&place);
@@ -114,7 +115,7 @@ fn open(path: &Path, run: Option<&str>) -> Result<Option<(Workspace, Tree)>> {
     }
     let Some(root) = root_of(&place) else {
         bail!(
-            "{}: không phải collection hay workspace của s1post",
+            "{}: not a collection or workspace of s1post",
             path.display()
         );
     };
@@ -134,10 +135,7 @@ fn open(path: &Path, run: Option<&str>) -> Result<Option<(Workspace, Tree)>> {
             Some(problem) => bail!("{}: {}", one.path.display(), problem.message),
             None => one.id.clone(),
         },
-        [] => bail!(
-            "{}: không phải collection của workspace này",
-            path.display()
-        ),
+        [] => bail!("{}: not a collection of this workspace", path.display()),
         many => {
             let folders = many.iter().filter_map(|entry| entry.path.parent());
             let names: Vec<_> = folders
@@ -145,7 +143,7 @@ fn open(path: &Path, run: Option<&str>) -> Result<Option<(Workspace, Tree)>> {
                 .map(|dir| dir.display().to_string())
                 .collect();
             bail!(
-                "có nhiều collection, hãy ghi rõ một cái: {}",
+                "there are several collections, name one: {}",
                 names.join(", ")
             );
         }
@@ -177,12 +175,15 @@ fn saved(tree: &Tree, name: &str) -> Result<RunConfig> {
     }
     let names: Vec<_> = all.iter().map(|run| format!("\"{}\"", run.name)).collect();
     match names.is_empty() {
-        true => bail!("collection \"{}\" chưa lưu cách chạy nào", tree.doc.name()),
-        false => bail!("không có cách chạy \"{name}\", chỉ có {}", names.join(", ")),
+        true => bail!(
+            "collection \"{}\" has no saved run configuration",
+            tree.doc.name()
+        ),
+        false => bail!("no run configuration \"{name}\", only {}", names.join(", ")),
     }
 }
 
-/// Cờ người dùng gõ luôn thắng cách chạy đã lưu.
+/// Flags the user types always beat the saved run configuration.
 fn fill(args: &mut RunArgs, config: &RunConfig, space: &Workspace) -> Result<()> {
     let millis = |value: u32| Duration::from_millis(value.into());
     if args.variables.environment.is_empty()
@@ -190,14 +191,14 @@ fn fill(args: &mut RunArgs, config: &RunConfig, space: &Workspace) -> Result<()>
     {
         let entry = space
             .get(id)
-            .context("cách chạy này dùng một environment không còn nữa")?;
+            .context("this run configuration uses an environment that no longer exists")?;
         args.variables.environment.push(entry.path.clone());
     }
     if args.iteration_data.is_none() && args.iteration_data_dataset.is_none() {
         if let Some(rows) = &config.rows {
             let entry = space
                 .get(&rows.dataset)
-                .context("cách chạy này dùng một dataset không còn nữa")?;
+                .context("this run configuration uses a dataset that no longer exists")?;
             args.iteration_data_dataset = Some(entry.path.display().to_string());
             args.iteration_data_view = Some(rows.view.clone());
             args.iteration_data_param = rows.params.clone();
@@ -259,19 +260,22 @@ fn course(args: &RunArgs, space: Workspace, tree: &Tree, config: &RunConfig) -> 
     let mut notes: Vec<_> = passed
         .map(|(kind, count)| {
             let title = kind.title();
-            format!("Bỏ qua {count} mục {title}, chưa chạy được cả bộ")
+            format!(
+                "Skipped {}, which a collection run cannot run yet",
+                plural(count, &format!("{title} item"))
+            )
         })
         .collect();
     notes.extend(unreadable(&space, &wanted));
     let picked = picks(tree, &wanted, config);
     if picked.is_empty() && !(config.tags.is_empty() && config.skip_tags.is_empty()) {
-        bail!("không có request nào mang nhãn đã chọn");
+        bail!("no request has the chosen tags");
     }
     let together = picked.iter().filter(|pick| pick.beside);
     let together = together.map(|pick| pick.id.clone()).collect();
     let mut ids: Vec<String> = picked.into_iter().map(|pick| pick.id).collect();
     if !typed.is_empty() {
-        // Thứ tự người dùng gõ thắng, và một request ghi hai lần thì chạy hai lần.
+        // The order typed wins, and a request listed twice runs twice.
         ids = typed.into_iter().filter(|id| ids.contains(id)).collect();
     }
     Ok(Course {
@@ -283,7 +287,7 @@ fn course(args: &RunArgs, space: Workspace, tree: &Tree, config: &RunConfig) -> 
     })
 }
 
-/// File hỏng thì không vào được cây để chạy. Không nói ra thì CI báo đạt khi thiếu request.
+/// A broken file never enters the tree that runs. Without saying so CI would pass with a request missing.
 fn unreadable(space: &Workspace, wanted: &HashSet<&str>) -> Vec<String> {
     let broken = space.entries().filter_map(|entry| {
         let problem = entry.problem.as_ref()?;
@@ -293,7 +297,7 @@ fn unreadable(space: &Workspace, wanted: &HashSet<&str>) -> Vec<String> {
             .then(|| {
                 let file = find::relative(space, &entry.path);
                 format!(
-                    "Không chạy được {file}, file đang hỏng: {}",
+                    "Could not run {file}, the file is broken: {}",
                     problem.message
                 )
             })
@@ -303,7 +307,7 @@ fn unreadable(space: &Workspace, wanted: &HashSet<&str>) -> Vec<String> {
     notes
 }
 
-/// Collection để chạy, biến của nó đã gồm giá trị riêng của máy này.
+/// The collection to run, with this machine's local values in its variables.
 pub fn with_local_values(space: &Workspace, tree: &Tree) -> Result<Collection> {
     let mut collection = collection_to_model(tree);
     let own = Layer::read(space, &tree.id);
@@ -315,13 +319,13 @@ pub fn with_local_values(space: &Workspace, tree: &Tree) -> Result<Collection> {
     Ok(collection)
 }
 
-/// File xuất ra từ file của workspace thì không mang giá trị bí mật, vì file gốc cũng không mang.
+/// A file exported from a workspace file carries no secret values, since the original has none.
 pub fn is_inside(path: &Path) -> bool {
     let place = path.canonicalize().unwrap_or_else(|_| path.to_owned());
     root_of(&place).is_some()
 }
 
-/// `-e` và `-g` ghi tên hay ID thay cho đường dẫn thì đổi thành file trong workspace của collection.
+/// `-e` and `-g` given as a name or ID instead of a path become the file in the collection's workspace.
 fn named_environments(args: &mut RunArgs, space: &Workspace) -> Result<()> {
     for typed in &mut args.variables.environment {
         if typed.exists() || typed.to_string_lossy().contains("://") {
@@ -334,14 +338,14 @@ fn named_environments(args: &mut RunArgs, space: &Workspace) -> Result<()> {
     Ok(())
 }
 
-/// Biến của một environment hay của `globals.yaml`, gồm cả biến lấy từ environment khác. `None` là
-/// file này không phải của app.
+/// Variables of an environment or of `globals.yaml`, including those taken from another environment. `None`
+/// means the file is not the app's.
 pub fn scope(path: &Path) -> Result<Option<Scope>> {
     if !is_yaml(path) || !path.is_file() {
         return Ok(None);
     }
     let place = path.canonicalize()?;
-    let missing = || format!("{}: không phải environment của workspace", path.display());
+    let missing = || format!("{}: not an environment of the workspace", path.display());
     let root = root_of(&place).with_context(missing)?;
     let space = Workspace::open(root).with_context(|| path.display().to_string())?;
     let ids = space.environments().iter().map(String::as_str);
@@ -363,7 +367,7 @@ pub fn scope(path: &Path) -> Result<Option<Scope>> {
     let mut chain: Vec<&Entry> = vec![];
     let mut next = Some(own);
     while let Some(entry) = next {
-        // Hai environment lấy biến của nhau thì dừng ở vòng đầu.
+        // Two environments extending each other stop at the first round.
         if chain.iter().any(|known| known.id == entry.id) {
             break;
         }
@@ -383,7 +387,7 @@ pub fn scope(path: &Path) -> Result<Option<Scope>> {
     Ok(Some(load::merge(scopes)))
 }
 
-/// Tên những biến bí mật mà file chỉ nhắc tên, vì giá trị không bao giờ nằm trong file.
+/// Names of secret variables the file only mentions, since values are never in the file.
 pub fn blank_secrets<'a>(scopes: impl IntoIterator<Item = &'a Scope>) -> Vec<String> {
     let scopes: Vec<&Scope> = scopes.into_iter().collect();
     let has_value = |name: &str| {

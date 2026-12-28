@@ -1,4 +1,4 @@
-//! `s1post mock list` và `get`.
+//! `s1post mock list` and `get`.
 
 use std::{
     env,
@@ -20,12 +20,12 @@ use crate::{
     workspace,
 };
 
-/// Việc bị từ chối dù lệnh viết đúng: thoát với mã 1.
+/// Refused although the command is well formed: exits with code 1.
 #[derive(Debug, thiserror::Error)]
 #[error("{0}")]
 pub struct Declined(pub String);
 
-/// Có `--json` thì lỗi cũng là JSON, ở stderr, để chương trình gọi đọc được.
+/// With `--json` errors are JSON too, on stderr, so calling programs can read them.
 pub fn report(is_json: bool, done: Result<()>) -> Result<u8> {
     let Err(error) = done else { return Ok(0) };
     let code = if error.is::<Declined>() { 1 } else { 2 };
@@ -36,20 +36,20 @@ pub fn report(is_json: bool, done: Result<()>) -> Result<u8> {
     let line = if is_json {
         json!({ "error": message, "code": code }).to_string()
     } else {
-        format!("Lỗi: {message}")
+        format!("Error: {message}")
     };
     let _ = writeln!(io::stderr(), "{line}");
     Ok(code)
 }
 
-/// Workspace chứa thư mục hiện tại.
+/// The workspace holding the current folder.
 pub fn here() -> Result<Workspace> {
     let here = env::current_dir()?;
-    let root = workspace::root_of(&here).context("hãy đứng trong workspace của s1post")?;
+    let root = workspace::root_of(&here).context("run this inside an s1post workspace")?;
     Workspace::open(root).with_context(|| root.display().to_string())
 }
 
-/// Mock theo tên, ID hay đường dẫn, cùng workspace chứa nó.
+/// A mock by name, ID or path, with the workspace holding it.
 pub fn open(wanted: &str) -> Result<(Workspace, String)> {
     if Path::new(wanted).exists() {
         let (root, id) = locate(wanted)?;
@@ -61,7 +61,7 @@ pub fn open(wanted: &str) -> Result<(Workspace, String)> {
     Ok((space, id))
 }
 
-/// Những chỗ đang chạy mock này, của app lẫn dòng lệnh.
+/// Where this mock is running, in the app or on the command line.
 pub async fn running_of(root: &Path, mock: &str) -> Result<Vec<Running>> {
     let data = machine::data_dir()?;
     let mut all = running::all(&data).await;
@@ -119,16 +119,16 @@ pub async fn list(args: ListMocksArgs) -> Result<u8> {
             return Ok(());
         }
         if all.is_empty() {
-            say("Workspace này chưa có mock nào. Sinh một cái bằng: s1post mock generate");
+            say("This workspace has no mocks yet. Generate one with: s1post mock generate");
         }
         for one in all {
             let kind = match text(&one, "answers") {
                 "code" => "code",
-                _ => "ví dụ",
+                _ => "examples",
             };
             let state = match one["running"]["port"].as_u64() {
-                Some(port) => format!("đang chạy ở cổng {port}"),
-                None => format!("đã dừng, cổng {}", one["port"]),
+                Some(port) => format!("running on port {port}"),
+                None => format!("stopped, port {}", one["port"]),
             };
             say(&format!("{}  ({kind}, {state})", text(&one, "name")));
         }
@@ -137,7 +137,7 @@ pub async fn list(args: ListMocksArgs) -> Result<u8> {
     report(args.json, done.await)
 }
 
-/// Địa chỉ mà một kịch bản trả lời.
+/// The routes a scenario answers.
 async fn addresses(
     space: &Workspace,
     id: &str,
@@ -167,7 +167,7 @@ async fn addresses(
             let all = endpoints.iter();
             all.map(|one| address(&one.method, &one.path)).collect()
         }
-        // Chưa chọn collection thì chưa có địa chỉ nào, vẫn xem được phần còn lại.
+        // With no collection chosen there are no routes yet; the rest still shows.
         Err(_) => vec![],
     };
     Ok(doc
@@ -213,8 +213,8 @@ pub async fn get(args: GetMockArgs) -> Result<u8> {
         }
         say(&doc.name);
         match found["running"]["url"].as_str() {
-            Some(url) => say(&format!("  đang chạy ở {url}")),
-            None => say(&format!("  đã dừng, cổng {}", doc.port)),
+            Some(url) => say(&format!("  running at {url}")),
+            None => say(&format!("  stopped, port {}", doc.port)),
         }
         if let Some(name) = found["collection"].as_str() {
             say(&format!("  collection: {name}"));
@@ -223,10 +223,13 @@ pub async fn get(args: GetMockArgs) -> Result<u8> {
             && !from.source.is_empty()
             && Some(&from.source) != doc.collection.as_ref()
         {
-            say(&format!("  sinh từ: {}", from.source.replace('\n', ", ")));
+            say(&format!(
+                "  generated from: {}",
+                from.source.replace('\n', ", ")
+            ));
         }
         for scenario in found["scenarios"].as_array().into_iter().flatten() {
-            say(&format!("  kịch bản {}", text(scenario, "name")));
+            say(&format!("  scenario {}", text(scenario, "name")));
             for one in scenario["endpoints"].as_array().into_iter().flatten() {
                 say(&format!(
                     "    {:7} {}",

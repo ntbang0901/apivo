@@ -1,4 +1,4 @@
-//! Một lượt đã chạy, tới từng request: test, console và lỗi của script.
+//! One past run, down to each request: tests, console and script errors.
 
 use anyhow::{Result, bail};
 use serde_json::{Value, json};
@@ -9,7 +9,7 @@ use super::{
     show::{self, Time, line, table},
 };
 
-/// Lượt mang số này, cùng monitor của nó.
+/// The run with this number, and its monitor.
 async fn find_run(session: &Session, number: i64) -> Result<(Value, Value)> {
     for monitor in session.monitors().await? {
         let params =
@@ -19,10 +19,10 @@ async fn find_run(session: &Session, number: i64) -> Result<(Value, Value)> {
             return Ok((monitor, found[0].clone()));
         }
     }
-    bail!("workspace này không có lượt số {number}")
+    bail!("this workspace has no run number {number}")
 }
 
-/// Một giá trị script đưa cho console, viết trên một dòng.
+/// One value a script gave the console, on one line.
 fn shown(value: &Value) -> String {
     match value {
         Value::String(text) => text.clone(),
@@ -30,7 +30,7 @@ fn shown(value: &Value) -> String {
     }
 }
 
-/// Test, console và lỗi script của một request. Bí mật trong đó đã được che lúc ghi.
+/// Tests, console and script errors of one request. Secrets were masked when written.
 async fn detail(session: &Session, run: i64, seq: &Value) -> Result<Value> {
     let view = session
         .call("run.item", json!({ "run": run, "seq": seq }))
@@ -53,7 +53,7 @@ async fn detail(session: &Session, run: i64, seq: &Value) -> Result<Value> {
                     .join(" "),
             ),
             "warning" => Some(shown(&line["text"])),
-            "retried" => Some(format!("gửi lại vì {}", shown(&line["problem"]))),
+            "retried" => Some(format!("resent because of {}", shown(&line["problem"]))),
             _ => None,
         })
         .collect();
@@ -64,7 +64,7 @@ async fn detail(session: &Session, run: i64, seq: &Value) -> Result<Value> {
     Ok(json!({ "tests": tests, "console": console, "errors": errors }))
 }
 
-/// Mọi dòng của lần chạy, đọc từng trang: lần chạy nhiều vòng có hàng nghìn dòng.
+/// Every line of the run, read page by page: a run with many iterations has thousands.
 async fn rows(session: &Session, run: i64) -> Result<Vec<Value>> {
     const PAGE: usize = 500;
     let mut all: Vec<Value> = vec![];
@@ -83,11 +83,11 @@ async fn rows(session: &Session, run: i64) -> Result<Vec<Value>> {
     }
 }
 
-/// Từng request của lượt, từ chi tiết còn giữ, không thì từ bản gọn của lượt.
+/// Each request of the run, from the detail still kept, otherwise from the run's short version.
 async fn requests(session: &Session, point: &Value) -> Result<Vec<Value>> {
     if let Some(run) = point["run"].as_i64() {
         let opened = session.call("run.open", json!({ "run": run })).await;
-        // Chi tiết của lượt cũ đã được dọn.
+        // The detail of old runs has been pruned.
         if let Ok(opened) = opened {
             let mut found = vec![];
             for row in rows(session, run).await? {
@@ -126,20 +126,20 @@ async fn requests(session: &Session, point: &Value) -> Result<Vec<Value>> {
 
 fn outcome(value: &Value) -> &'static str {
     match value == "skipped" {
-        true => "bỏ qua",
+        true => "skipped",
         false => show::outcome(value),
     }
 }
 
-/// Những dòng nằm dưới một request: từng test, rồi console và lỗi script.
+/// The lines under one request: each test, then console and script errors.
 fn below(request: &Value) -> Vec<String> {
     let all = |key: &str| request[key].as_array().cloned().unwrap_or_default();
     let mut lines = vec![];
     for test in all("tests") {
         let state = match test["state"].as_str() {
-            Some("failed") => "hỏng",
-            Some("skipped") => "bỏ qua",
-            _ => "đạt",
+            Some("failed") => "failed",
+            Some("skipped") => "skipped",
+            _ => "passed",
         };
         let why = match test["message"].as_str() {
             Some(message) => format!(" ({message})"),
@@ -154,8 +154,8 @@ fn below(request: &Value) -> Vec<String> {
             .collect::<Vec<_>>()
     };
     lines.extend(said("console", "console"));
-    lines.extend(said("errors", "script lỗi"));
-    // Chữ từ server không được tự xuống dòng để giả làm một dòng của báo cáo.
+    lines.extend(said("errors", "script error"));
+    // Server text must not break lines and pose as a line of the report.
     lines
         .iter()
         .map(|one| format!("      {}", crate::text::clean(one).replace('\n', " ")))
@@ -179,7 +179,7 @@ pub async fn one_run(
         return Ok(0);
     }
     line(&format!(
-        "{}, lượt số {number}: {}, {} ({})",
+        "{}, run {number}: {}, {} ({})",
         name_of(&monitor),
         show::outcome(&point["outcome"]),
         time.of(&point["at"]),
@@ -209,7 +209,7 @@ pub async fn one_run(
     for (row, request) in table(&rows).lines().zip(&requests) {
         let iteration = request["iteration"].as_u64().filter(|_| several);
         if let Some(iteration) = iteration.filter(|now| shown_iteration != Some(*now)) {
-            line(&format!("Vòng {}", iteration + 1))?;
+            line(&format!("Iteration {}", iteration + 1))?;
             shown_iteration = Some(iteration);
         }
         line(row)?;

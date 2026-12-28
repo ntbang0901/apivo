@@ -1,4 +1,4 @@
-//! Bản chép mục két mà một monitor giữ riêng, để chạy được khi két đang khóa.
+//! Copies of vault items a monitor keeps for itself, so it can run while the vault is locked.
 
 use anyhow::{Result, bail};
 use serde_json::json;
@@ -27,32 +27,32 @@ pub async fn vault(session: &Session, args: &VaultArgs) -> Result<u8> {
             args,
             id,
             &[],
-            &format!("\"{name}\" không còn giữ bản nào của két."),
+            &format!("\"{name}\" no longer keeps any vault copy."),
         );
     }
     session::unlock(&session.app).await?;
     let state = session.call("vault.state", json!({})).await?;
     if state["locked"] == true {
-        bail!("két đang khóa. Đặt mật khẩu két vào S1POST_VAULT_PASSWORD rồi chạy lại");
+        bail!("the vault is locked. Set the vault password in S1POST_VAULT_PASSWORD and run again");
     }
     let count = args.keep.len();
     if !args.yes {
         let question = format!(
-            "Bản chép này mở được mà không cần mật khẩu két. Ai đọc được thư mục dữ liệu của app trên \
-             máy này thì cũng lấy được {count} mục đó. Gõ c để giữ: "
+            "Items to copy: {count}. The copy opens without the vault password, so anyone who can read the app data \
+         folder on this machine can read them. Keep it? [y/N]: "
         );
         match ask::line(&question).await {
-            Answer::Typed(typed) if matches!(typed.trim(), "c" | "có" | "y" | "yes") => {}
-            Answer::Nobody => bail!("không hỏi được ở đây, thêm --yes để giữ"),
+            Answer::Typed(typed) if ask::agreed(&typed) => {}
+            Answer::Nobody => bail!("there is no way to ask here, add --yes to keep"),
             _ => {
-                line("Không giữ gì.")?;
+                line("Nothing kept.")?;
                 return Ok(0);
             }
         }
     }
     let params = json!({ "id": id, "names": args.keep });
     session.call("monitor.allowVault", params).await?;
-    let said = format!("\"{name}\" giữ riêng một bản của {}.", args.keep.join(", "));
+    let said = format!("\"{name}\" keeps its own copy of {}.", args.keep.join(", "));
     done(args, id, &args.keep, &said)
 }
 

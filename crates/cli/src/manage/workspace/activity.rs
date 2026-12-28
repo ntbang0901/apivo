@@ -1,4 +1,4 @@
-//! Ai đã đổi gì, khi nào: từ những bản app giữ trên máy và từ Git.
+//! Who changed what, and when: from the versions the app keeps on this machine and from Git.
 
 mod show;
 
@@ -17,9 +17,9 @@ use crate::{
 };
 
 pub struct Change {
-    /// Mili giây từ 1970.
+    /// Milliseconds since 1970.
     at: i64,
-    /// `None` là thay đổi trên máy này mà chưa commit.
+    /// `None` is a change on this machine that is not committed yet.
     author: Option<String>,
     title: Option<String>,
     items: Vec<Item>,
@@ -28,11 +28,11 @@ pub struct Change {
 struct Item {
     name: String,
     action: &'static str,
-    /// Tên loại như trong JSON của phần tử; trống khi không đoán được.
+    /// Kind name as in an item's JSON; empty when it cannot be told.
     kind: String,
 }
 
-/// Người dùng muốn xem gì.
+/// What the user wants to see.
 pub struct Wanted {
     pub limit: usize,
     pub contributor: Option<String>,
@@ -41,7 +41,7 @@ pub struct Wanted {
     pub brief: bool,
 }
 
-/// Mới nhất đứng đầu.
+/// Newest first.
 pub fn recent(space: &Space, limit: usize) -> Result<Vec<Change>> {
     let mut all = local(space, limit)?;
     all.extend(commits(&space.files, limit));
@@ -80,7 +80,7 @@ fn local(space: &Space, limit: usize) -> Result<Vec<Change>> {
     Ok(changes.take(limit).collect())
 }
 
-/// Không hỏi được Git thì vẫn còn lịch sử trên máy.
+/// Without Git there is still the local history.
 fn commits(files: &Workspace, limit: usize) -> Vec<Change> {
     let root = files.root();
     if Git::repo_of(root).is_none() {
@@ -117,7 +117,7 @@ fn commits(files: &Workspace, limit: usize) -> Vec<Change> {
                 };
                 let known = names.get(path);
                 let name = known.map_or_else(|| path.to_owned(), |(name, _)| name.clone());
-                // Phần tử đã bị xóa thì chỉ còn đường dẫn để đoán loại.
+                // A deleted item only has its path left to tell the kind from.
                 let kind = known.map(|(_, kind)| *kind).or_else(|| kind_of(path));
                 let kind = kind.and_then(|kind| serde_json::to_value(kind).ok());
                 Some(Item {

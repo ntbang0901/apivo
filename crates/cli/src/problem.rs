@@ -1,20 +1,24 @@
-//! Câu báo lỗi cho người đọc.
+//! Error messages for people.
 
 use std::io;
 
 use anyhow::Error;
 use s1post_runner::{MASK, Redactor};
 
-/// Nối các nguyên nhân thành một câu, mỗi điều chỉ nói một lần.
+/// Joins the causes into one sentence, saying each thing once.
 ///
-/// Lỗi hay chép lại thứ người dùng vừa gõ nên phải che bí mật.
+/// Errors often repeat what the user just typed, so secrets have to be masked.
 pub fn explain(error: &Error) -> String {
     let mut said = String::new();
     for cause in error.chain() {
         let (english, text) = if let Some(error) = cause.downcast_ref::<io::Error>() {
             (error.to_string(), reason(error))
         } else if let Some(error) = cause.downcast_ref::<serde_json::Error>() {
-            let place = format!("sai ở dòng {}, cột {}", error.line(), error.column());
+            let place = format!(
+                "invalid at line {}, column {}",
+                error.line(),
+                error.column()
+            );
             (error.to_string(), place)
         } else {
             (String::new(), cause.to_string())
@@ -30,12 +34,12 @@ pub fn explain(error: &Error) -> String {
     hide(&said)
 }
 
-/// Che những gì trông như bí mật, dùng khi chưa có hoặc không còn bộ che của lần chạy.
+/// Masks what looks like a secret, for when there is no longer, or not yet, the run's redactor.
 pub fn hide(text: &str) -> String {
     Redactor::new().text(text).into_owned()
 }
 
-/// Chép lại thứ vừa gõ sai, trừ khi nó trông như một khóa gõ nhầm chỗ.
+/// Repeats what was mistyped, unless it looks like a key typed in the wrong place.
 pub fn typed(text: &str) -> &str {
     if Redactor::looks_like_key(text) {
         MASK
@@ -47,15 +51,15 @@ pub fn typed(text: &str) -> &str {
 pub fn reason(error: &io::Error) -> String {
     use io::ErrorKind as Kind;
     let text = match error.kind() {
-        Kind::NotFound => "không có file này",
-        Kind::PermissionDenied => "không có quyền",
-        Kind::IsADirectory => "đây là thư mục",
-        Kind::NotADirectory => "đường dẫn đi qua một file, không phải thư mục",
-        Kind::ReadOnlyFilesystem => "ổ đĩa chỉ cho đọc",
-        Kind::StorageFull => "ổ đĩa đầy",
-        Kind::ConnectionRefused => "máy đó từ chối kết nối",
-        Kind::ConnectionReset => "kết nối bị ngắt",
-        Kind::TimedOut => "không trả lời",
+        Kind::NotFound => "no such file",
+        Kind::PermissionDenied => "permission denied",
+        Kind::IsADirectory => "this is a folder",
+        Kind::NotADirectory => "the path goes through a file, not a folder",
+        Kind::ReadOnlyFilesystem => "the disk is read-only",
+        Kind::StorageFull => "the disk is full",
+        Kind::ConnectionRefused => "connection refused",
+        Kind::ConnectionReset => "connection reset",
+        Kind::TimedOut => "timed out",
         _ => return error.to_string(),
     };
     text.to_owned()
@@ -68,24 +72,24 @@ mod tests {
     use super::*;
 
     #[test]
-    fn each_reason_is_said_once_in_vietnamese() {
+    fn each_reason_is_said_once_in_plain_words() {
         let missing = io::Error::from_raw_os_error(2);
-        let copied = format!("không đọc được a: {missing}");
+        let copied = format!("cannot read a: {missing}");
         let error = Err::<(), _>(missing).context(copied).unwrap_err();
-        assert_eq!(explain(&error), "không đọc được a: không có file này");
+        assert_eq!(explain(&error), "cannot read a: no such file");
 
         let broken = serde_json::from_str::<i32>("[").unwrap_err();
         let error = Err::<(), _>(broken).context("a.json").unwrap_err();
-        assert_eq!(explain(&error), "a.json: sai ở dòng 1, cột 0");
+        assert_eq!(explain(&error), "a.json: invalid at line 1, column 0");
         assert_eq!(explain(&anyhow!("x").context("y")), "y: x");
     }
 
     #[test]
     fn what_the_user_typed_is_not_repeated_when_secret() {
-        let error = anyhow!("không đọc được http://an:pw@h/c.json?apikey=abc");
+        let error = anyhow!("cannot read http://an:pw@h/c.json?apikey=abc");
         assert_eq!(
             explain(&error),
-            "không đọc được http://an:****@h/c.json?apikey=****"
+            "cannot read http://an:****@h/c.json?apikey=****"
         );
     }
 }

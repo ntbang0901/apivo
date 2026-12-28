@@ -1,6 +1,6 @@
-//! Lệnh `s1post send`.
+//! The `s1post send` command.
 //!
-//! Body ra stdout, mọi thứ khác ra stderr, để khi nối với chương trình khác thì chỉ có body đi qua.
+//! The body goes to stdout and everything else to stderr, so piping passes on only the body.
 
 mod auth;
 mod request;
@@ -37,7 +37,7 @@ use crate::{
     text::{Style, clean, size},
 };
 
-/// Trả về mã thoát. Mã HTTP ngoài 2xx, 3xx là hỏng, như lệnh `postman request`.
+/// Returns the exit code. An HTTP status outside 2xx and 3xx fails, as with `postman request`.
 pub async fn send(mut args: SendArgs) -> Result<u8> {
     let saved = saved::find(&mut args)?;
     let uses_app_cookies = args.network.cookie_jar.is_none() && !args.network.no_cookies;
@@ -64,7 +64,7 @@ pub async fn send(mut args: SendArgs) -> Result<u8> {
         Some(saved) => {
             let typed = mem::take(&mut setup.environment);
             setup.environment = load::merge([saved.environment.clone(), typed]);
-            // Gộp lấy tên của lớp sau, là các cờ vốn không có tên.
+            // Flatten takes the name of the inner type, which are unnamed flags.
             setup.environment.id.clone_from(&saved.environment.id);
             let name = &saved.environment.name;
             setup.environment.name = name.clone().or(setup.environment.name.take());
@@ -114,13 +114,13 @@ pub async fn send(mut args: SendArgs) -> Result<u8> {
     };
     warn();
     for name in answers::unused(&questions, given) {
-        let text = format!("--answer {name}: không request nào hỏi câu này");
+        let text = format!("--answer {name}: no request asks for this");
         attempts.screen.warning(&text);
     }
     if let Some(name) = saved.as_ref().and_then(|saved| saved.implied.as_ref()) {
-        attempts
-            .screen
-            .warning(&format!("dùng environment \"{name}\" đang chọn trong app"));
+        attempts.screen.warning(&format!(
+            "using environment \"{name}\", the one selected in the app"
+        ));
     }
     let scripted = dataset::for_scripts(dataset::ForScripts {
         files: &args.variables.dataset,
@@ -130,7 +130,7 @@ pub async fn send(mut args: SendArgs) -> Result<u8> {
         named: setup.named,
         shelf: &setup.shelf,
     })?;
-    // Request đã lưu gửi được request khác, như lúc chạy trong app.
+    // A saved request can send other requests, as when running in the app.
     let neighbours = saved.as_ref().map(|saved| {
         let shared = Arc::new(Shared {
             runner: setup.runner.clone(),
@@ -185,7 +185,7 @@ pub async fn send(mut args: SendArgs) -> Result<u8> {
         && !args.network.dry_run
     {
         let mut after = outcome.scopes.clone();
-        // Globals lấy từ file gõ sau -g thì không ghi ngược vào workspace.
+        // Globals from a file given with -g are not written back to the workspace.
         if args.variables.globals.is_some() {
             after.globals = before.globals.clone();
         }
@@ -203,7 +203,11 @@ pub async fn send(mut args: SendArgs) -> Result<u8> {
         end: Some(outcome.end),
         results: ledger.take(),
     };
-    let record = run.results.items.last().context("request chưa chạy xong")?;
+    let record = run
+        .results
+        .items
+        .last()
+        .context("the request did not finish")?;
 
     let answer = answer(&record.report);
     let status = answer.as_ref().map(|answer| answer.response().status);
@@ -229,7 +233,7 @@ pub async fn send(mut args: SendArgs) -> Result<u8> {
     let save = |path: &Path, access: Access, content: &[u8]| -> Result<()> {
         output::save(path, access, content)?;
         let bytes = size(content.len() as u64);
-        screen.print(&format!("Đã ghi {} ({bytes})", path.display()));
+        screen.print(&format!("Wrote {} ({bytes})", path.display()));
         Ok(())
     };
     let mut done = vec![shown];
@@ -245,12 +249,12 @@ pub async fn send(mut args: SendArgs) -> Result<u8> {
         done.push(save(path, Access::Private, jar.as_bytes()));
     }
     warn();
-    // Ghi hỏng một chỗ thì những chỗ khác vẫn phải có, nhất là cookie của phiên vừa đăng nhập.
+    // One failed write must not lose the others, above all the cookies of the session just signed in.
     done.into_iter().collect::<Result<()>>()?;
     Ok(u8::from(refused || !run.passed()))
 }
 
-/// Mọi file lệnh này sẽ ghi.
+/// Every file this command will write.
 fn places(args: &SendArgs) -> Vec<Place<'_>> {
     let jar = args.network.cookie_jar.iter();
     let all = [
@@ -273,8 +277,8 @@ fn places(args: &SendArgs) -> Vec<Place<'_>> {
     given.collect()
 }
 
-/// Giữ lại sự kiện của lần thử hiện tại. Lần thử hỏng được in ngay khi biết là sẽ gửi lại, còn lần
-/// cuối để [`show`] in, vì body của nó đi ra chỗ khác.
+/// Holds the events of the current attempt. A failed attempt prints as soon as it is known there will be a
+/// retry; the last one is left to [`show`], since its body goes elsewhere.
 struct Attempts {
     screen: Terminal,
     events: Mutex<Vec<Event>>,
@@ -327,7 +331,7 @@ fn show(
     if let Some(exchange) = answer {
         let response = exchange.response();
         let with_head = on_terminal && !args.body_only;
-        // Khi nối với chương trình khác thì chỉ dòng này cho biết server đã từ chối.
+        // When piped into another program only this line says the server refused.
         if !args.body_only && !args.verbose {
             screen.status_line(exchange);
         }
@@ -354,13 +358,11 @@ fn show(
     Ok(())
 }
 
-/// In body cho người đọc.
+/// Prints the body for people.
 fn body(args: &SendArgs, screen: &Terminal, response: &Response) -> Result<()> {
     let Some(text) = decode(&response.body, response.headers.get("Content-Type")) else {
         let bytes = size(response.body.len() as u64);
-        screen.print(&format!(
-            "(dữ liệu nhị phân, {bytes}). Thêm -o FILE để lưu lại"
-        ));
+        screen.print(&format!("(binary data, {bytes}). Add -o FILE to save it"));
         return Ok(());
     };
     let text = clean(&text);

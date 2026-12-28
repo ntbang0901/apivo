@@ -1,6 +1,7 @@
-//! `s1post collection`, `folder` và `request`.
+//! `s1post collection`, `folder` and `request`.
 
 use anyhow::{Result, anyhow, bail};
+use s1post_core::plural;
 use s1post_store::{CollectionDoc, Doc, FolderDoc, Kind, Place};
 use serde_json::json;
 
@@ -26,13 +27,15 @@ pub use show::method;
 use show::{below, collections, get_request, group, list, within};
 
 const GROUPS: [Kind; 2] = [Kind::Collection, Kind::Folder];
-/// Những gì đứng như một request trong cây: request HTTP, mục WebSocket và request gRPC.
+/// What stands as a request in the tree: HTTP requests, WebSocket items and gRPC requests.
 pub const SENDABLE: [Kind; 3] = [Kind::Request, Kind::WebSocket, Kind::Grpc];
 
 pub async fn collection(command: CollectionCommand, space: &mut Space, out: &Out) -> Result<u8> {
     let find = |space: &Space, key: &str| id(space, key, &[Kind::Collection], "collection");
     match command {
-        CollectionCommand::Migrate { .. } => unreachable!("migrate chạy trước khi mở workspace"),
+        CollectionCommand::Migrate { .. } => {
+            unreachable!("migrate runs before the workspace is opened")
+        }
         CollectionCommand::List { filter } => collections(space, out, filter.as_deref())?,
         CollectionCommand::Get { item } => group(space, out, &find(space, &item)?)?,
         CollectionCommand::Score {
@@ -54,7 +57,7 @@ pub async fn collection(command: CollectionCommand, space: &mut Space, out: &Out
             });
             apply_group(space, &mut doc, &change)?;
             if force {
-                // Bản cũ chỉ được bỏ khi bản mới chắc chắn ghi được.
+                // The old one is only removed once the new one is sure to save.
                 guard::check(space, "", &doc)?;
                 throw_twin(space, out, &doc)?;
             }
@@ -141,12 +144,12 @@ pub fn id(space: &Space, key: &str, kinds: &[Kind], what: &str) -> Result<String
     Ok(find::item(&space.files, key, kinds, what)?.id.clone())
 }
 
-/// Phần tử còn đọc được, cùng bản đang có trên đĩa.
+/// An item that can still be read, with the version on disk.
 pub fn open(space: &Space, id: &str) -> Result<(Doc, String)> {
     let entry = space.files.get(id)?;
     if let Some(problem) = &entry.problem {
         let file = find::relative(&space.files, &entry.path);
-        bail!("{file} đang hỏng, sửa file trước: {}", problem.message);
+        bail!("{file} is broken, fix the file first: {}", problem.message);
     }
     Ok((entry.doc.as_ref().clone(), entry.revision.clone()))
 }
@@ -165,7 +168,7 @@ fn apply_group(space: &Space, doc: &mut Doc, change: &SharedChange) -> Result<()
             auth: &mut doc.auth,
             scripts: &mut doc.scripts,
         },
-        _ => return Err(anyhow!("đây không phải collection hay folder")),
+        _ => return Err(anyhow!("this is not a collection or folder")),
     };
     change::shared(shared, change, &mut Input::new(space.files.root()))
 }
@@ -215,12 +218,12 @@ fn edit_request(
         Doc::Request(request) => change::request(request, change, &mut input)?,
         Doc::WebSocket(socket) => socket::change(socket, change, &mut input)?,
         Doc::Grpc(call) => grpc::change(call, change, &mut input)?,
-        _ => bail!("đây không phải request"),
+        _ => bail!("this is not a request"),
     }
     save(space, out, id, &before, doc, &revision)
 }
 
-/// Không đổi gì thì không đụng file, để Git không thấy thay đổi thừa.
+/// With nothing changed the file is left alone, so Git sees no spurious change.
 pub fn save(
     space: &mut Space,
     out: &Out,
@@ -230,7 +233,7 @@ pub fn save(
     revision: &str,
 ) -> Result<()> {
     if after.name().is_empty() {
-        return Err(Fail::usage("tên không được để trống").into());
+        return Err(Fail::usage("the name cannot be empty").into());
     }
     let changed = *before != after;
     if changed {
@@ -244,13 +247,13 @@ pub fn save(
     out.emit(&all, || {
         let address = find::address(&space.files, id);
         match changed {
-            true => format!("Đã sửa {address}"),
-            false => format!("{address} đã đúng như vậy, không có gì để ghi"),
+            true => format!("Updated {address}"),
+            false => format!("{address} is already like that, nothing to write"),
         }
     })
 }
 
-/// `--force`: bản cũ cùng tên vào thùng rác. Có vài bản thì không biết người dùng muốn thay bản nào.
+/// `--force`: the old one of the same name goes to the trash. With several there is no telling which is meant.
 fn throw_twin(space: &mut Space, out: &Out, doc: &Doc) -> Result<()> {
     let name = find::folded(doc.name());
     let twins: Vec<String> = space
@@ -267,13 +270,13 @@ fn throw_twin(space: &mut Space, out: &Out, doc: &Doc) -> Result<()> {
         0 => Ok(()),
         1 => {
             let place = trash::throw(space, &twins)?;
-            out.note(&format!("Đã bỏ bản cũ. {place}"));
+            out.note(&format!("Removed the old one. {place}"));
             Ok(())
         }
         count => Err(Fail::new(
             Code::Ambiguous,
             format!(
-                "có {count} collection tên \"{}\", hãy xóa bản muốn thay bằng ID rồi tạo lại",
+                "{count} collections are named \"{}\", delete the one to replace by its ID and create it again",
                 doc.name()
             ),
         )
@@ -283,7 +286,7 @@ fn throw_twin(space: &mut Space, out: &Out, doc: &Doc) -> Result<()> {
 
 pub fn create(space: &mut Space, out: &Out, doc: Doc, parent: Option<String>) -> Result<()> {
     if doc.name().is_empty() {
-        return Err(Fail::usage("tên không được để trống").into());
+        return Err(Fail::usage("the name cannot be empty").into());
     }
     let kind = doc.kind();
     let name = find::folded(doc.name());
@@ -306,12 +309,12 @@ pub fn create(space: &mut Space, out: &Out, doc: Doc, parent: Option<String>) ->
     let address = find::address(&space.files, &id);
     if twin {
         out.note(&format!(
-            "Lưu ý: chỗ này đã có mục tên như vậy. Chỉ riêng mục vừa tạo bằng ID {id}"
+            "Note: an item of that name already exists here. Only the ID {id} identifies the new one"
         ));
     }
     let file = find::relative(&space.files, &entry.path);
     out.emit(&find::view(&space.files, entry), || {
-        format!("Đã tạo {address} ({file})")
+        format!("Created {address} ({file})")
     })
 }
 
@@ -323,12 +326,12 @@ async fn delete(space: &mut Space, out: &Out, id: &str) -> Result<()> {
     let inside = below(&space.files, entry).len();
     let extra = match inside {
         0 => String::new(),
-        inside => format!(" cùng {inside} mục bên trong"),
+        inside => format!(" and {} inside", plural(inside, "item")),
     };
-    out.confirm(&format!("Xóa {title} \"{address}\"{extra}?"))
+    out.confirm(&format!("Delete {title} \"{address}\"{extra}?"))
         .await?;
     let place = trash::throw(space, &[id.to_owned()])?;
     out.emit(&json!({"deleted": gone, "inside": inside}), || {
-        format!("Đã xóa {title} \"{address}\"{extra}. {place}")
+        format!("Deleted {title} \"{address}\"{extra}. {place}")
     })
 }

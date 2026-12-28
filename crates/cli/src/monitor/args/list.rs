@@ -1,4 +1,4 @@
-//! Cờ của những lệnh xem: danh sách, các lượt đã chạy và số liệu.
+//! Flags of the viewing commands: the list, past runs and metrics.
 
 use clap::{Args, Subcommand, ValueEnum};
 
@@ -26,51 +26,51 @@ pub enum Sort {
 }
 
 #[derive(Args, Debug)]
-#[command(next_help_heading = "Lọc")]
+#[command(next_help_heading = "Filter")]
 pub struct ListArgs {
-    /// healthy (đạt), unhealthy (đang hỏng) hoặc unknown (chưa rõ)
-    #[arg(long, value_name = "SỨC KHỎE", hide_possible_values = true)]
+    /// healthy, unhealthy (failing) or unknown
+    #[arg(long, value_name = "HEALTH", hide_possible_values = true)]
     pub health: Option<Health>,
-    /// active (đang chạy theo lịch trên máy này), paused (tạm dừng) hoặc removed (đã xóa)
-    #[arg(long, value_name = "TRẠNG THÁI", hide_possible_values = true)]
+    /// active (scheduled on this machine), paused or removed (deleted)
+    #[arg(long, value_name = "STATE", hide_possible_values = true)]
     pub state: Option<State>,
-    /// Chỉ monitor chạy thứ nằm trong collection này
-    #[arg(long, value_name = "TÊN")]
+    /// Only monitors running something in this collection
+    #[arg(long, value_name = "NAME")]
     pub collection: Option<String>,
-    /// Chỉ monitor chạy bằng environment này
-    #[arg(long, value_name = "TÊN")]
+    /// Only monitors running with this environment
+    #[arg(long, value_name = "NAME")]
     pub environment: Option<String>,
-    /// name (theo tên, mặc định) hoặc next (lượt tới sớm đứng trước)
+    /// name (by name, the default) or next (soonest next run first)
     #[arg(
         long,
-        value_name = "CÁCH",
+        value_name = "ORDER",
         default_value = "name",
         hide_default_value = true,
         hide_possible_values = true
     )]
     pub sort: Sort,
-    /// Số monitor nhiều nhất được liệt kê
-    #[arg(long, value_name = "SỐ", value_parser = at_least_one)]
+    /// Most monitors to list
+    #[arg(long, value_name = "N", value_parser = at_least_one)]
     pub limit: Option<u32>,
-    /// Xem tiếp từ sau monitor có ID này, được ghi ở cuối trang trước
+    /// Continue after the monitor with this ID, given at the end of the previous page
     #[arg(long, value_name = "ID")]
     pub cursor: Option<String>,
-    /// Chỉ in những cột này, cách nhau bằng dấu phẩy: name, state, health, schedule, last, next,
+    /// Print only these columns, comma separated: name, state, health, schedule, last, next,
     /// collection, environment, id
     #[arg(
         long,
-        value_name = "CỘT",
+        value_name = "COLUMN",
         value_delimiter = ',',
         hide_possible_values = true,
         conflicts_with = "json",
-        help_heading = "In kết quả"
+        help_heading = "Output"
     )]
     pub columns: Vec<Column>,
-    /// Không in dòng tên cột
-    #[arg(long, conflicts_with = "json", help_heading = "In kết quả")]
+    /// Do not print the header row
+    #[arg(long, conflicts_with = "json", help_heading = "Output")]
     pub no_headers: bool,
-    /// In ra JSON
-    #[arg(long, help_heading = "In kết quả")]
+    /// Print as JSON
+    #[arg(long, help_heading = "Output")]
     pub json: bool,
 }
 
@@ -91,53 +91,53 @@ pub enum Column {
 pub struct RunsArgs {
     #[command(subcommand)]
     pub command: Option<RunsCommand>,
-    /// Tên hoặc ID của monitor
-    #[arg(value_name = "MONITOR", required = true, help_heading = "Đối số")]
+    /// Name or ID of the monitor
+    #[arg(value_name = "MONITOR", required = true, help_heading = "Arguments")]
     pub monitor: Option<String>,
-    /// Chỉ lượt có kết quả này, dùng được nhiều lần: passed, failed, error, timedOut, blocked, stopped,
+    /// Only runs with this result, repeatable: passed, failed, error, timedOut, blocked, stopped,
     /// missed, offline, slept
-    #[arg(long, value_name = "KẾT QUẢ", value_parser = ["passed", "failed", "error", "timedOut", "blocked", "stopped", "missed", "offline", "slept"], hide_possible_values = true, help_heading = "Lọc")]
+    #[arg(long, value_name = "RESULT", value_parser = ["passed", "failed", "error", "timedOut", "blocked", "stopped", "missed", "offline", "slept"], hide_possible_values = true, help_heading = "Filter")]
     pub result: Vec<String>,
-    /// Ai gọi: schedule (lịch), manual (bấm trong app) hoặc cli (dòng lệnh)
-    #[arg(long, value_name = "AI", value_parser = ["schedule", "manual", "cli"], hide_possible_values = true, help_heading = "Lọc")]
+    /// What started it: schedule, manual (run from the app) or cli (command line)
+    #[arg(long, value_name = "TRIGGER", value_parser = ["schedule", "manual", "cli"], hide_possible_values = true, help_heading = "Filter")]
     pub trigger: Option<String>,
-    /// Từ lúc nào: 30m, 24h, 7d hoặc 2026-05-31
-    #[arg(long, value_name = "LÚC", help_heading = "Lọc")]
+    /// Since when: 30m, 24h, 7d or 2026-05-31
+    #[arg(long, value_name = "TIME", help_heading = "Filter")]
     pub since: Option<String>,
-    /// Số lượt nhiều nhất, mặc định 20
+    /// Most runs to show, 20 by default
     #[arg(
         long,
-        value_name = "SỐ",
+        value_name = "N",
         value_parser = at_least_one,
         default_value_t = 20,
         hide_default_value = true,
-        help_heading = "Lọc"
+        help_heading = "Filter"
     )]
     pub limit: u32,
-    /// Xem những lượt cũ hơn số này, được ghi ở cuối trang trước
-    #[arg(long, value_name = "SỐ", help_heading = "Lọc")]
+    /// Show runs older than this number, given at the end of the previous page
+    #[arg(long, value_name = "N", help_heading = "Filter")]
     pub cursor: Option<i64>,
-    /// Chỉ những lượt hỏng
-    #[arg(long, conflicts_with = "result", help_heading = "Lọc")]
+    /// Only failed runs
+    #[arg(long, conflicts_with = "result", help_heading = "Filter")]
     pub failed_only: bool,
-    /// In ra JSON
-    #[arg(long, help_heading = "In kết quả")]
+    /// Print as JSON
+    #[arg(long, help_heading = "Output")]
     pub json: bool,
 }
 
 #[derive(Subcommand, Debug)]
 pub enum RunsCommand {
-    /// Xem một lượt theo số ghi ở cột SỐ
-    #[command(help_template = HELP, override_usage = "s1post monitor runs get <SỐ> [TÙY CHỌN]")]
+    /// View one run by the number in the RUN column
+    #[command(help_template = HELP, override_usage = "s1post monitor runs get <RUN> [OPTIONS]")]
     Get {
-        /// Số của lượt
-        #[arg(value_name = "SỐ", help_heading = "Đối số")]
+        /// Run number
+        #[arg(value_name = "RUN", help_heading = "Arguments")]
         number: i64,
-        /// Chỉ những request hỏng
-        #[arg(long, help_heading = "Lọc")]
+        /// Only failed requests
+        #[arg(long, help_heading = "Filter")]
         failed_only: bool,
-        /// In ra JSON
-        #[arg(long, help_heading = "In kết quả")]
+        /// Print as JSON
+        #[arg(long, help_heading = "Output")]
         json: bool,
     },
 }
@@ -146,20 +146,20 @@ pub enum RunsCommand {
 pub struct MetricsArgs {
     #[command(flatten)]
     pub one: OneArgs,
-    /// Từ lúc nào: 24h, 30d hoặc 2026-05-31. Mặc định là 7 ngày trước
-    #[arg(long, value_name = "LÚC", help_heading = "Lọc")]
+    /// Since when: 24h, 30d or 2026-05-31. Defaults to 7 days ago
+    #[arg(long, value_name = "TIME", help_heading = "Filter")]
     pub since: Option<String>,
-    /// Tới lúc nào, mặc định là bây giờ
-    #[arg(long, value_name = "LÚC", help_heading = "Lọc")]
+    /// Until when, now by default
+    #[arg(long, value_name = "TIME", help_heading = "Filter")]
     pub until: Option<String>,
-    /// Số request nhiều nhất được liệt kê, mặc định 10
+    /// Most requests to list, 10 by default
     #[arg(
         long,
-        value_name = "SỐ",
+        value_name = "N",
         value_parser = at_least_one,
         default_value_t = 10,
         hide_default_value = true,
-        help_heading = "Lọc"
+        help_heading = "Filter"
     )]
     pub limit: u32,
 }

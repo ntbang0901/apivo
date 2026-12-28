@@ -1,4 +1,4 @@
-//! Cờ của `collection`, `folder`, `request` và `example`.
+//! Flags of `collection`, `folder`, `request` and `example`.
 
 use std::path::PathBuf;
 
@@ -7,131 +7,131 @@ use clap::{Args, Subcommand, ValueEnum};
 use super::HELP;
 
 const MIGRATE_EXAMPLES: &str = "\
-Ví dụ:
-  s1post collection migrate cua-hang.postman_collection.json -o api/
-  s1post collection migrate cu-v1.json -o . --skip-secrets";
+Examples:
+  s1post collection migrate shop.postman_collection.json -o api/
+  s1post collection migrate old-v1.json -o . --skip-secrets";
 
 pub(super) const COLLECTION_EXAMPLES: &str = "\
-Ví dụ:
+Examples:
   s1post collection list
-  s1post collection create 'Cửa hàng' --description 'API bán hàng'
-  s1post collection get 'Cửa hàng' --json
-  s1post collection update 'Cửa hàng' --auth bearer --bearer '{{token}}'
-  s1post collection delete 'Cửa hàng' --yes";
+    s1post collection create 'Shop' --description 'Sales API'
+    s1post collection get 'Shop' --json
+    s1post collection update 'Shop' --auth bearer --bearer '{{token}}'
+    s1post collection delete 'Shop' --yes";
 
 const REQUEST_CREATE_EXAMPLES: &str = "\
-Ví dụ:
-  s1post request create 'Cửa hàng/Đơn' 'Tạo đơn' --url '{{base}}/don' --body '{\"so\": 1}'";
+Examples:
+    s1post request create 'Shop/Orders' 'Create order' --url '{{base}}/orders' --body '{\"qty\": 1}'";
 
 const REQUEST_UPDATE_EXAMPLES: &str = "\
-Ví dụ:
-  s1post request update 'Cửa hàng/Đơn/Xem' --method POST --header 'Accept: application/json'
-  s1post request update 'Cửa hàng/Đơn/Xem' --body @don.json --script-after @kiem.js
-  s1post request update Xem --auth bearer --bearer '{{token}}' --description @mo-ta.md";
+Examples:
+    s1post request update 'Shop/Orders/Get' --method POST --header 'Accept: application/json'
+    s1post request update 'Shop/Orders/Get' --body @order.json --script-after @check.js
+    s1post request update Get --auth bearer --bearer '{{token}}' --description @description.md";
 
 pub(super) const FOLDER_EXAMPLES: &str = "\
-Ví dụ:
-  s1post folder create 'Cửa hàng' 'Đơn hàng'
-  s1post folder update 'Cửa hàng/Đơn hàng' --name Đơn
-  s1post folder delete 'Cửa hàng/Đơn' --yes";
+Examples:
+    s1post folder create 'Shop' 'Orders'
+    s1post folder update 'Shop/Orders' --name Purchases
+    s1post folder delete 'Shop/Orders' --yes";
 
 pub(super) const REQUEST_EXAMPLES: &str = "\
-Phần tử được chỉ bằng đường dẫn file, đường dẫn tên như 'Cửa hàng/Đơn/Xem', hoặc ID.
+Items are given as a file path, a name path such as 'Shop/Orders/Get', or an ID.
 
-Ví dụ:
-  s1post request list 'Cửa hàng'
-  s1post request create 'Cửa hàng/Đơn' Xem --url '{{base}}/don/:id' --path-param id=1
-  s1post request update 'Cửa hàng/Đơn/Xem' --method POST --header 'Accept: application/json' --body @don.json
-  cat script.js | s1post request update Xem --script-after -";
+Examples:
+    s1post request list 'Shop'
+    s1post request create 'Shop/Orders' Get --url '{{base}}/orders/:id' --path-param id=1
+    s1post request update 'Shop/Orders/Get' --method POST --header 'Accept: application/json' --body @order.json
+    cat script.js | s1post request update Get --script-after -";
 
 pub(super) const EXAMPLE_EXAMPLES: &str = "\
-Ví dụ:
-  s1post example list 'Cửa hàng/Đơn/Xem'
-  s1post example create 'Cửa hàng/Đơn/Xem' 'Không thấy' --status 404 --body '{\"error\":\"không thấy\"}'
-  s1post example delete 'Cửa hàng/Đơn/Xem/Không thấy' --yes";
+Examples:
+    s1post example list 'Shop/Orders/Get'
+    s1post example create 'Shop/Orders/Get' 'Not found' --status 404 --body '{\"error\":\"not found\"}'
+    s1post example delete 'Shop/Orders/Get/Not found' --yes";
 
 #[derive(Subcommand, Debug)]
 pub enum CollectionCommand {
-    /// Đổi một file collection (Postman v1, v2.0, v2.1 hay định dạng khác) thành thư mục file YAML
-    #[command(help_template = HELP, override_usage = "s1post collection migrate <FILE> -o <THƯ MỤC>", after_help = MIGRATE_EXAMPLES)]
+    /// Convert a collection file (Postman v1, v2.0, v2.1 or another format) into a folder of YAML files
+    #[command(help_template = HELP, override_usage = "s1post collection migrate <FILE> -o <FOLDER>", after_help = MIGRATE_EXAMPLES)]
     Migrate {
-        /// File, thư mục, địa chỉ web, hoặc - để đọc stdin
-        #[arg(value_name = "FILE", help_heading = "Đối số")]
+        /// File, folder, web address, or - for stdin
+        #[arg(value_name = "FILE", help_heading = "Arguments")]
         source: String,
-        /// Thư mục workspace sẽ chứa nó: trống hay chưa có thì dựng mới, đã là workspace thì nhập vào
-        #[arg(short = 'o', long, value_name = "THƯ MỤC", help_heading = "Ghi ra")]
+        /// Workspace folder to hold it: created when empty or missing, imported into when it is a workspace
+        #[arg(short = 'o', long, value_name = "FOLDER", help_heading = "Write")]
         output: PathBuf,
-        /// Máy không có kho bí mật thì vẫn đổi, bỏ giá trị bí mật lại
-        #[arg(long, help_heading = "Ghi ra")]
+        /// Convert even without a secret store on this machine, leaving secret values out
+        #[arg(long, help_heading = "Write")]
         skip_secrets: bool,
     },
-    /// Liệt kê collection
-    #[command(help_template = HELP, override_usage = "s1post collection list [TÙY CHỌN]")]
+    /// List collections
+    #[command(help_template = HELP, override_usage = "s1post collection list [OPTIONS]")]
     List {
-        /// Chỉ collection có tên chứa chữ này
-        #[arg(short, long, value_name = "CHỮ", help_heading = "Lọc")]
+        /// Only collections whose name contains this text
+        #[arg(short, long, value_name = "TEXT", help_heading = "Filter")]
         filter: Option<String>,
     },
-    /// Xem một collection và mọi thứ bên trong
+    /// Show a collection and everything in it
     #[command(help_template = HELP, override_usage = "s1post collection get <COLLECTION>")]
     Get {
-        /// Tên, ID hoặc thư mục của collection
-        #[arg(value_name = "COLLECTION", help_heading = "Đối số")]
+        /// Name, ID or folder of the collection
+        #[arg(value_name = "COLLECTION", help_heading = "Arguments")]
         item: String,
     },
-    /// Tạo collection mới
-    #[command(help_template = HELP, override_usage = "s1post collection create <TÊN> [TÙY CHỌN]", visible_aliases = ["new", "add"])]
+    /// Create a collection
+    #[command(help_template = HELP, override_usage = "s1post collection create <NAME> [OPTIONS]", visible_aliases = ["new", "add"])]
     Create {
-        /// Tên phần tử mới
-        #[arg(value_name = "TÊN", help_heading = "Đối số")]
+        /// Name of the new item
+        #[arg(value_name = "NAME", help_heading = "Arguments")]
         name: String,
-        /// Đã có collection cùng tên thì chuyển bản cũ vào thùng rác rồi tạo bản mới
-        #[arg(long, help_heading = "Nội dung")]
+        /// If a collection of this name exists, move it to the trash and create a new one
+        #[arg(long, help_heading = "Content")]
         force: bool,
         #[command(flatten)]
         change: Box<SharedChange>,
     },
-    /// Chấm collection sẵn sàng cho AI agent tới đâu, kèm chỗ cần sửa
-    #[command(help_template = HELP, override_usage = "s1post collection score <COLLECTION> [TÙY CHỌN]")]
+    /// Score how ready a collection is for AI agents, with what to fix
+    #[command(help_template = HELP, override_usage = "s1post collection score <COLLECTION> [OPTIONS]")]
     Score {
-        /// Tên, ID hoặc thư mục của collection
-        #[arg(value_name = "COLLECTION", help_heading = "Đối số")]
+        /// Name, ID or folder of the collection
+        #[arg(value_name = "COLLECTION", help_heading = "Arguments")]
         item: String,
-        /// Điểm thấp hơn mức này thì mã thoát 1
-        #[arg(long, value_name = "ĐIỂM", value_parser = clap::value_parser!(u8).range(0..=100), help_heading = "Chấm")]
+        /// Exit with code 1 when the score is below this
+        #[arg(long, value_name = "SCORE", value_parser = clap::value_parser!(u8).range(0..=100), help_heading = "Score")]
         min_score: Option<u8>,
-        /// Ghi thêm báo cáo HTML vào file này
-        #[arg(long, value_name = "FILE", help_heading = "Chấm")]
+        /// Also write an HTML report to this file
+        #[arg(long, value_name = "FILE", help_heading = "Score")]
         export: Option<PathBuf>,
     },
-    /// Sửa tên, mô tả, xác thực hay script của collection
-    #[command(help_template = HELP, override_usage = "s1post collection update <COLLECTION> [TÙY CHỌN]", args_override_self = true)]
+    /// Edit the name, description, authorization or scripts of a collection
+    #[command(help_template = HELP, override_usage = "s1post collection update <COLLECTION> [OPTIONS]", args_override_self = true)]
     Update {
-        /// Tên, ID hoặc thư mục của collection
-        #[arg(value_name = "COLLECTION", help_heading = "Đối số")]
+        /// Name, ID or folder of the collection
+        #[arg(value_name = "COLLECTION", help_heading = "Arguments")]
         item: String,
-        /// Tên mới
+        /// New name
         #[arg(
             long,
             visible_alias = "rename",
-            value_name = "TÊN",
-            help_heading = "Nội dung"
+            value_name = "NAME",
+            help_heading = "Content"
         )]
         name: Option<String>,
         #[command(flatten)]
         change: Box<SharedChange>,
     },
-    /// Xóa collection. File vào thùng rác của app
+    /// Delete a collection. The files go to the app's trash
     #[command(help_template = HELP, override_usage = "s1post collection delete <COLLECTION> [--yes]", visible_alias = "rm")]
     Delete {
-        /// Tên, ID hoặc thư mục của collection
-        #[arg(value_name = "COLLECTION", help_heading = "Đối số")]
+        /// Name, ID or folder of the collection
+        #[arg(value_name = "COLLECTION", help_heading = "Arguments")]
         item: String,
     },
 }
 
 impl CollectionCommand {
-    /// Có thể ghi vào workspace.
+    /// May write to the workspace.
     pub fn edits(&self) -> bool {
         !matches!(
             self,
@@ -142,60 +142,60 @@ impl CollectionCommand {
 
 #[derive(Subcommand, Debug)]
 pub enum FolderCommand {
-    /// Liệt kê folder, trong cả workspace hoặc trong một collection hay folder
-    #[command(help_template = HELP, override_usage = "s1post folder list [NƠI]")]
+    /// List folders, in the whole workspace or in one collection or folder
+    #[command(help_template = HELP, override_usage = "s1post folder list [PLACE]")]
     List {
         /// Collection hay folder
-        #[arg(value_name = "NƠI", help_heading = "Đối số")]
+        #[arg(value_name = "PLACE", help_heading = "Arguments")]
         place: Option<String>,
     },
-    /// Xem một folder và mọi thứ bên trong
+    /// Show a folder and everything in it
     #[command(help_template = HELP, override_usage = "s1post folder get <FOLDER>")]
     Get {
-        /// Tên, ID hoặc thư mục của folder
-        #[arg(value_name = "FOLDER", help_heading = "Đối số")]
+        /// Name, ID or folder of the folder
+        #[arg(value_name = "FOLDER", help_heading = "Arguments")]
         item: String,
     },
-    /// Tạo folder trong một collection hay folder
-    #[command(help_template = HELP, override_usage = "s1post folder create <NƠI> <TÊN> [TÙY CHỌN]", visible_alias = "add")]
+    /// Create a folder in a collection or folder
+    #[command(help_template = HELP, override_usage = "s1post folder create <PLACE> <NAME> [OPTIONS]", visible_alias = "add")]
     Create {
-        /// Collection hay folder sẽ chứa nó
-        #[arg(value_name = "NƠI", help_heading = "Đối số")]
+        /// Collection or folder to hold it
+        #[arg(value_name = "PLACE", help_heading = "Arguments")]
         place: String,
-        /// Tên phần tử mới
-        #[arg(value_name = "TÊN", help_heading = "Đối số")]
+        /// Name of the new item
+        #[arg(value_name = "NAME", help_heading = "Arguments")]
         name: String,
         #[command(flatten)]
         change: Box<SharedChange>,
     },
-    /// Sửa tên, mô tả, xác thực hay script của folder
-    #[command(help_template = HELP, override_usage = "s1post folder update <FOLDER> [TÙY CHỌN]", args_override_self = true)]
+    /// Edit the name, description, authorization or scripts of a folder
+    #[command(help_template = HELP, override_usage = "s1post folder update <FOLDER> [OPTIONS]", args_override_self = true)]
     Update {
-        /// Tên, ID hoặc thư mục của folder
-        #[arg(value_name = "FOLDER", help_heading = "Đối số")]
+        /// Name, ID or folder of the folder
+        #[arg(value_name = "FOLDER", help_heading = "Arguments")]
         item: String,
-        /// Tên mới
+        /// New name
         #[arg(
             long,
             visible_alias = "rename",
-            value_name = "TÊN",
-            help_heading = "Nội dung"
+            value_name = "NAME",
+            help_heading = "Content"
         )]
         name: Option<String>,
         #[command(flatten)]
         change: Box<SharedChange>,
     },
-    /// Xóa folder. File vào thùng rác của app
+    /// Delete a folder. The files go to the app's trash
     #[command(help_template = HELP, override_usage = "s1post folder delete <FOLDER> [--yes]", visible_alias = "rm")]
     Delete {
-        /// Tên, ID hoặc thư mục của folder
-        #[arg(value_name = "FOLDER", help_heading = "Đối số")]
+        /// Name, ID or folder of the folder
+        #[arg(value_name = "FOLDER", help_heading = "Arguments")]
         item: String,
     },
 }
 
 impl FolderCommand {
-    /// Có thể ghi vào workspace.
+    /// May write to the workspace.
     pub fn edits(&self) -> bool {
         !matches!(self, Self::List { .. } | Self::Get { .. })
     }
@@ -203,140 +203,145 @@ impl FolderCommand {
 
 #[derive(Subcommand, Debug)]
 pub enum RequestCommand {
-    /// Liệt kê request, trong cả workspace hoặc trong một collection hay folder
-    #[command(help_template = HELP, override_usage = "s1post request list [NƠI] [TÙY CHỌN]")]
+    /// List requests, in the whole workspace or in one collection or folder
+    #[command(help_template = HELP, override_usage = "s1post request list [PLACE] [OPTIONS]")]
     List {
         /// Collection hay folder
-        #[arg(value_name = "NƠI", help_heading = "Đối số")]
+        #[arg(value_name = "PLACE", help_heading = "Arguments")]
         place: Option<String>,
-        /// Chỉ request dùng method này
-        #[arg(long, value_name = "METHOD", help_heading = "Lọc")]
+        /// Only requests with this method
+        #[arg(long, value_name = "METHOD", help_heading = "Filter")]
         method: Option<String>,
     },
-    /// Xem một request
-    #[command(help_template = HELP, override_usage = "s1post request get <REQUEST> [TÙY CHỌN]")]
+    /// Show a request
+    #[command(help_template = HELP, override_usage = "s1post request get <REQUEST> [OPTIONS]")]
     Get {
-        /// Tên, ID hoặc file của request
-        #[arg(value_name = "REQUEST", help_heading = "Đối số")]
+        /// Name, ID or file of the request
+        #[arg(value_name = "REQUEST", help_heading = "Arguments")]
         item: String,
-        /// Hiện cả giá trị trông như bí mật
-        #[arg(long, help_heading = "In kết quả")]
+        /// Show values that look like secrets too
+        #[arg(long, help_heading = "Output")]
         show_secrets: bool,
     },
-    /// Tạo request trong một collection hay folder
-    #[command(help_template = HELP, override_usage = "s1post request create <NƠI> <TÊN> [TÙY CHỌN]", visible_alias = "add", args_override_self = true, after_help = REQUEST_CREATE_EXAMPLES)]
+    /// Create a request in a collection or folder
+    #[command(help_template = HELP, override_usage = "s1post request create <PLACE> <NAME> [OPTIONS]", visible_alias = "add", args_override_self = true, after_help = REQUEST_CREATE_EXAMPLES)]
     Create {
-        /// Collection hay folder sẽ chứa nó
-        #[arg(value_name = "NƠI", help_heading = "Đối số")]
+        /// Collection or folder to hold it
+        #[arg(value_name = "PLACE", help_heading = "Arguments")]
         place: String,
-        /// Tên phần tử mới
-        #[arg(value_name = "TÊN", help_heading = "Đối số")]
+        /// Name of the new item
+        #[arg(value_name = "NAME", help_heading = "Arguments")]
         name: String,
-        /// Loại mục: http (mặc định), graphql, websocket
+        /// Item type: http (default), graphql, websocket
         #[arg(
             long = "type",
-            value_name = "LOẠI",
-            help_heading = "Gửi gì",
+            value_name = "TYPE",
+            help_heading = "What to send",
             hide_possible_values = true
         )]
         kind: Option<ItemType>,
         #[command(flatten)]
         change: Box<RequestChange>,
     },
-    /// Sửa request, nhiều thay đổi ghi một lần
-    #[command(help_template = HELP, override_usage = "s1post request update <REQUEST> [TÙY CHỌN]", args_override_self = true, after_help = REQUEST_UPDATE_EXAMPLES)]
+    /// Edit a request; several changes are written at once
+    #[command(help_template = HELP, override_usage = "s1post request update <REQUEST> [OPTIONS]", args_override_self = true, after_help = REQUEST_UPDATE_EXAMPLES)]
     Update {
-        /// Tên, ID hoặc file của request
-        #[arg(value_name = "REQUEST", help_heading = "Đối số")]
+        /// Name, ID or file of the request
+        #[arg(value_name = "REQUEST", help_heading = "Arguments")]
         item: String,
-        /// Tên mới
+        /// New name
         #[arg(
             long,
             visible_alias = "rename",
-            value_name = "TÊN",
-            help_heading = "Nội dung"
+            value_name = "NAME",
+            help_heading = "Content"
         )]
         name: Option<String>,
         #[command(flatten)]
         change: Box<RequestChange>,
     },
-    /// Xóa request. File vào thùng rác của app
+    /// Delete a request. The file goes to the app's trash
     #[command(help_template = HELP, override_usage = "s1post request delete <REQUEST> [--yes]", visible_alias = "rm")]
     Delete {
-        /// Tên, ID hoặc file của request
-        #[arg(value_name = "REQUEST", help_heading = "Đối số")]
+        /// Name, ID or file of the request
+        #[arg(value_name = "REQUEST", help_heading = "Arguments")]
         item: String,
     },
 }
 
 impl RequestCommand {
-    /// Có thể ghi vào workspace.
+    /// May write to the workspace.
     pub fn edits(&self) -> bool {
         !matches!(self, Self::List { .. } | Self::Get { .. })
     }
 }
 
-/// Phần xác thực và script, chung cho collection, folder và request.
+/// Authorization and scripts, shared by collections, folders and requests.
 #[derive(Args, Debug, Default)]
 pub struct SharedChange {
-    /// Ghi chú dạng Markdown. @file đọc từ file, - đọc từ stdin
-    #[arg(long, value_name = "CHỮ", help_heading = "Nội dung")]
+    /// Markdown description. @file reads a file, - reads stdin
+    #[arg(long, value_name = "TEXT", help_heading = "Content")]
     pub description: Option<String>,
-    /// Nhãn, thay mọi nhãn đang có. Dùng được nhiều lần, "--tag ''" bỏ hết
-    #[arg(long, value_name = "NHÃN", help_heading = "Nội dung")]
+    /// Tags, replacing all existing ones. Repeatable; "--tag ''" removes them all
+    #[arg(long, value_name = "TAG", help_heading = "Content")]
     pub tag: Vec<String>,
-    /// Kiểu xác thực như bearer, basic, apikey. "none" là không xác thực, "inherit" lấy của cấp chứa
-    #[arg(long, value_name = "KIỂU", help_heading = "Xác thực")]
+    /// Authorization type such as bearer, basic or apikey. "none" is no authorization, "inherit" uses the parent's
+    #[arg(long, value_name = "TYPE", help_heading = "Authorization")]
     pub auth: Option<String>,
-    /// Tham số của kiểu xác thực, đặt tên như Postman. Dùng được nhiều lần
-    #[arg(long, value_name = "TÊN=GIÁ TRỊ", help_heading = "Xác thực")]
+    /// Parameter of the authorization type, named as in Postman. Repeatable
+    #[arg(long, value_name = "NAME=VALUE", help_heading = "Authorization")]
     pub auth_param: Vec<String>,
-    /// Basic: tên đăng nhập, và mật khẩu dạng {{biến}}
-    #[arg(long, value_name = "TÊN:MẬT KHẨU", help_heading = "Xác thực")]
+    /// Basic: user name, and password as {{variable}}
+    #[arg(long, value_name = "USER:PASSWORD", help_heading = "Authorization")]
     pub user: Option<String>,
-    /// Bearer: token dạng {{biến}}
-    #[arg(long, value_name = "TOKEN", help_heading = "Xác thực")]
+    /// Bearer: token as {{variable}}
+    #[arg(long, value_name = "TOKEN", help_heading = "Authorization")]
     pub bearer: Option<String>,
-    /// Script chạy trước khi gửi. @file đọc từ file, - đọc từ stdin, chữ trống là bỏ
+    /// Script to run before sending. @file reads a file, - reads stdin, an empty string removes it
     #[arg(long, value_name = "SCRIPT", help_heading = "Script")]
     pub script_before: Option<String>,
-    /// Script chạy sau khi nhận response
+    /// Script to run after the response arrives
     #[arg(long, value_name = "SCRIPT", help_heading = "Script")]
     pub script_after: Option<String>,
 }
 
 #[derive(Args, Debug, Default)]
 pub struct RequestChange {
-    /// Địa chỉ. Có phần sau dấu ? thì thay cả các query param, không thì giữ nguyên chúng
-    #[arg(long, value_name = "URL", help_heading = "Gửi gì")]
+    /// URL. A part after ? replaces the query params; without it they are kept
+    #[arg(long, value_name = "URL", help_heading = "What to send")]
     pub url: Option<String>,
     /// Method
-    #[arg(short = 'X', long, value_name = "METHOD", help_heading = "Gửi gì")]
+    #[arg(
+        short = 'X',
+        long,
+        value_name = "METHOD",
+        help_heading = "What to send"
+    )]
     pub method: Option<String>,
-    /// Đặt header, thay header cùng tên. Dùng được nhiều lần, một tên ghi hai lần là hai dòng
+    /// Set a header, replacing one of the same name. Repeatable; a name given twice makes two rows
     #[arg(
         short = 'H',
         long,
-        value_name = "TÊN: GIÁ TRỊ",
-        help_heading = "Gửi gì"
+        value_name = "NAME: VALUE",
+        help_heading = "What to send"
     )]
     pub header: Vec<String>,
-    /// Bỏ header. Dùng được nhiều lần
-    #[arg(long, value_name = "TÊN", help_heading = "Gửi gì")]
+    /// Remove a header. Repeatable
+    #[arg(long, value_name = "NAME", help_heading = "What to send")]
     pub remove_header: Vec<String>,
-    /// Đặt query param, thay param cùng tên. Dùng được nhiều lần, một tên ghi hai lần là hai dòng
-    #[arg(long, value_name = "TÊN=GIÁ TRỊ", help_heading = "Gửi gì")]
+    /// Set a query param, replacing one of the same name. Repeatable; a name given twice makes two rows
+    #[arg(long, value_name = "NAME=VALUE", help_heading = "What to send")]
     pub param: Vec<String>,
-    /// Bỏ query param. Dùng được nhiều lần
-    #[arg(long, value_name = "TÊN", help_heading = "Gửi gì")]
+    /// Remove a query param. Repeatable
+    #[arg(long, value_name = "NAME", help_heading = "What to send")]
     pub remove_param: Vec<String>,
-    /// Bỏ mọi query param đang có
-    #[arg(long, help_heading = "Gửi gì", conflicts_with_all = ["param", "remove_param"])]
+    /// Remove every query param
+    #[arg(long, help_heading = "What to send", conflicts_with_all = ["param", "remove_param"])]
     pub clear_params: bool,
-    /// Giá trị cho đoạn :tên trong URL. Dùng được nhiều lần
-    #[arg(long, value_name = "TÊN=GIÁ TRỊ", help_heading = "Gửi gì")]
+    /// Value for a :name segment in the URL. Repeatable
+    #[arg(long, value_name = "NAME=VALUE", help_heading = "What to send")]
     pub path_param: Vec<String>,
-    /// Body. @file đọc nội dung file, - đọc từ stdin. Với GraphQL là câu query
+    /// Body. @file reads the file's content, - reads stdin. For GraphQL this is the query
     #[arg(
         short = 'd',
         long,
@@ -345,23 +350,23 @@ pub struct RequestChange {
         conflicts_with = "form"
     )]
     pub body: Option<String>,
-    /// Loại body: none, json, xml, html, javascript, text, form, multipart, file, graphql. Với file
-    /// thì --body là đường dẫn
+    /// Body type: none, json, xml, html, javascript, text, form, multipart, file, graphql. For file,
+    /// --body is the path
     #[arg(
         long,
-        value_name = "LOẠI",
+        value_name = "TYPE",
         help_heading = "Body",
         hide_possible_values = true
     )]
     pub body_type: Option<BodyType>,
-    /// Biến của câu GraphQL, dạng JSON. @file đọc từ file, - đọc từ stdin
+    /// Variables of the GraphQL query, as JSON. @file reads a file, - reads stdin
     #[arg(long, value_name = "JSON", help_heading = "Body")]
     pub variables: Option<String>,
-    /// Thao tác GraphQL sẽ gửi khi câu query có nhiều thao tác. Chữ trống là bỏ
-    #[arg(long, value_name = "TÊN", help_heading = "Body")]
+    /// GraphQL operation to send when the query has several. An empty string removes it
+    #[arg(long, value_name = "NAME", help_heading = "Body")]
     pub operation_name: Option<String>,
-    /// Một ô của form, tên=giá trị hoặc tên=@đường-dẫn-file. Dùng được nhiều lần
-    #[arg(short = 'F', long, value_name = "Ô", help_heading = "Body")]
+    /// One form field, name=value or name=@file-path. Repeatable
+    #[arg(short = 'F', long, value_name = "FIELD", help_heading = "Body")]
     pub form: Vec<String>,
     #[command(flatten)]
     pub shared: SharedChange,
@@ -392,63 +397,63 @@ pub enum BodyType {
 
 #[derive(Subcommand, Debug)]
 pub enum ExampleCommand {
-    /// Liệt kê ví dụ của một request
+    /// List the examples of a request
     #[command(help_template = HELP, override_usage = "s1post example list <REQUEST>")]
     List {
-        /// Tên, ID hoặc file của request
-        #[arg(value_name = "REQUEST", help_heading = "Đối số")]
+        /// Name, ID or file of the request
+        #[arg(value_name = "REQUEST", help_heading = "Arguments")]
         request: String,
     },
-    /// Xem một ví dụ
-    #[command(help_template = HELP, override_usage = "s1post example get <REQUEST/VÍ DỤ|ID>")]
+    /// Show an example
+    #[command(help_template = HELP, override_usage = "s1post example get <REQUEST/EXAMPLE|ID>")]
     Get {
-        /// Đường dẫn tên của request rồi tên ví dụ, hoặc ID của ví dụ
-        #[arg(value_name = "VÍ DỤ", help_heading = "Đối số")]
+        /// Name path of the request followed by the example name, or the example ID
+        #[arg(value_name = "EXAMPLE", help_heading = "Arguments")]
         item: String,
-        /// Hiện cả giá trị trông như bí mật
-        #[arg(long, help_heading = "In kết quả")]
+        /// Show values that look like secrets too
+        #[arg(long, help_heading = "Output")]
         show_secrets: bool,
     },
-    /// Thêm ví dụ cho một request
-    #[command(help_template = HELP, override_usage = "s1post example create <REQUEST> <TÊN> [TÙY CHỌN]", visible_alias = "add", args_override_self = true)]
+    /// Add an example to a request
+    #[command(help_template = HELP, override_usage = "s1post example create <REQUEST> <NAME> [OPTIONS]", visible_alias = "add", args_override_self = true)]
     Create {
-        /// Tên, ID hoặc file của request
-        #[arg(value_name = "REQUEST", help_heading = "Đối số")]
+        /// Name, ID or file of the request
+        #[arg(value_name = "REQUEST", help_heading = "Arguments")]
         request: String,
-        /// Tên phần tử mới
-        #[arg(value_name = "TÊN", help_heading = "Đối số")]
+        /// Name of the new item
+        #[arg(value_name = "NAME", help_heading = "Arguments")]
         name: String,
         #[command(flatten)]
         change: ExampleChange,
     },
-    /// Sửa ví dụ
-    #[command(help_template = HELP, override_usage = "s1post example update <REQUEST/VÍ DỤ|ID> [TÙY CHỌN]", args_override_self = true)]
+    /// Edit an example
+    #[command(help_template = HELP, override_usage = "s1post example update <REQUEST/EXAMPLE|ID> [OPTIONS]", args_override_self = true)]
     Update {
-        /// Đường dẫn tên của request rồi tên ví dụ, hoặc ID của ví dụ
-        #[arg(value_name = "VÍ DỤ", help_heading = "Đối số")]
+        /// Name path of the request followed by the example name, or the example ID
+        #[arg(value_name = "EXAMPLE", help_heading = "Arguments")]
         item: String,
-        /// Tên mới
+        /// New name
         #[arg(
             long,
             visible_alias = "rename",
-            value_name = "TÊN",
-            help_heading = "Ví dụ"
+            value_name = "NAME",
+            help_heading = "Example"
         )]
         name: Option<String>,
         #[command(flatten)]
         change: ExampleChange,
     },
-    /// Xóa ví dụ khỏi request
-    #[command(help_template = HELP, override_usage = "s1post example delete <REQUEST/VÍ DỤ|ID> [--yes]", visible_alias = "rm")]
+    /// Remove an example from a request
+    #[command(help_template = HELP, override_usage = "s1post example delete <REQUEST/EXAMPLE|ID> [--yes]", visible_alias = "rm")]
     Delete {
-        /// Đường dẫn tên của request rồi tên ví dụ, hoặc ID của ví dụ
-        #[arg(value_name = "VÍ DỤ", help_heading = "Đối số")]
+        /// Name path of the request followed by the example name, or the example ID
+        #[arg(value_name = "EXAMPLE", help_heading = "Arguments")]
         item: String,
     },
 }
 
 impl ExampleCommand {
-    /// Có thể ghi vào workspace.
+    /// May write to the workspace.
     pub fn edits(&self) -> bool {
         !matches!(self, Self::List { .. } | Self::Get { .. })
     }
@@ -456,62 +461,62 @@ impl ExampleCommand {
 
 #[derive(Args, Debug, Default)]
 pub struct ExampleChange {
-    /// Mã trạng thái của response
+    /// Response status code
     #[arg(
         long,
         visible_alias = "status-code",
-        value_name = "MÃ",
+        value_name = "CODE",
         value_parser = clap::value_parser!(u16).range(100..=599),
-        help_heading = "Ví dụ"
+        help_heading = "Example"
     )]
     pub status: Option<u16>,
-    /// Đặt header của response. Dùng được nhiều lần
+    /// Set a response header. Repeatable
     #[arg(
         short = 'H',
         long,
         visible_alias = "headers",
-        value_name = "TÊN: GIÁ TRỊ",
-        help_heading = "Ví dụ"
+        value_name = "NAME: VALUE",
+        help_heading = "Example"
     )]
     pub header: Vec<String>,
-    /// Body của response. @file đọc từ file, - đọc từ stdin
-    #[arg(short = 'd', long, value_name = "BODY", help_heading = "Ví dụ")]
+    /// Response body. @file reads a file, - reads stdin
+    #[arg(short = 'd', long, value_name = "BODY", help_heading = "Example")]
     pub body: Option<String>,
-    /// Chữ đi cùng mã trạng thái. Bỏ trống là chữ chuẩn của mã đó
-    #[arg(long, value_name = "CHỮ", help_heading = "Ví dụ")]
+    /// Reason phrase for the status code. Empty means the standard one
+    #[arg(long, value_name = "TEXT", help_heading = "Example")]
     pub status_text: Option<String>,
-    /// Địa chỉ trong phần request của ví dụ. Request đã lưu không đổi
-    #[arg(long, value_name = "URL", help_heading = "Request của ví dụ")]
+    /// URL in the example's request. The saved request is not changed
+    #[arg(long, value_name = "URL", help_heading = "Example request")]
     pub url: Option<String>,
-    /// Method trong phần request của ví dụ
+    /// Method in the example's request
     #[arg(
         short = 'X',
         long,
         value_name = "METHOD",
-        help_heading = "Request của ví dụ"
+        help_heading = "Example request"
     )]
     pub method: Option<String>,
-    /// Đặt header gửi đi. Dùng được nhiều lần
+    /// Set a request header. Repeatable
     #[arg(
         long,
         visible_alias = "request-headers",
-        value_name = "TÊN: GIÁ TRỊ",
-        help_heading = "Request của ví dụ"
+        value_name = "NAME: VALUE",
+        help_heading = "Example request"
     )]
     pub request_header: Vec<String>,
-    /// Đặt query param. Dùng được nhiều lần
-    #[arg(long, value_name = "TÊN=GIÁ TRỊ", help_heading = "Request của ví dụ")]
+    /// Set a query param. Repeatable
+    #[arg(long, value_name = "NAME=VALUE", help_heading = "Example request")]
     pub request_param: Vec<String>,
-    /// Body gửi đi. @file đọc từ file, - đọc từ stdin
-    #[arg(long, value_name = "BODY", help_heading = "Request của ví dụ")]
+    /// Request body. @file reads a file, - reads stdin
+    #[arg(long, value_name = "BODY", help_heading = "Example request")]
     pub request_body: Option<String>,
-    /// Chép request đang có vào ví dụ, thay phần request đã lưu
-    #[arg(long, help_heading = "Ví dụ", conflicts_with = "clear_request")]
+    /// Copy the current request into the example, replacing the saved request part
+    #[arg(long, help_heading = "Example", conflicts_with = "clear_request")]
     pub copy_request: bool,
-    /// Bỏ phần request của ví dụ
+    /// Remove the request part of the example
     #[arg(
         long,
-        help_heading = "Ví dụ",
+        help_heading = "Example",
         conflicts_with_all = ["url", "method", "request_header", "request_param", "request_body"]
     )]
     pub clear_request: bool,

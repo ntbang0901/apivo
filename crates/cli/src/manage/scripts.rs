@@ -1,5 +1,5 @@
-//! Script có chạy được ở đây không: đúng cú pháp, chỉ dùng `pm.*` có thật, không còn biểu thức của
-//! SoapUI hay ReadyAPI.
+//! Whether a script can run here: valid syntax, only existing `pm.*` calls, and no expressions of
+//! another tool left over.
 
 use s1post_exchange::syntax_error;
 
@@ -24,11 +24,11 @@ const PM: [&str; 17] = [
 ];
 const EXECUTION: [&str; 4] = ["setNextRequest", "runRequest", "skipRequest", "location"];
 
-/// Một điều sai trong script, kèm dòng tính từ 1.
+/// One thing wrong in a script, with a 1-based line.
 pub struct Wrong {
     pub line: u64,
     pub message: String,
-    /// Chỗ còn chờ chuyển tay, chưa phải lỗi viết sai.
+    /// Still waiting to be converted by hand, not a mistake yet.
     pub pending: bool,
 }
 
@@ -41,14 +41,14 @@ pub fn check(code: &str) -> Vec<Wrong> {
     {
         found.push(Wrong {
             line: line_at(code, at),
-            message: "còn biểu thức Groovy hoặc hàm của công cụ cũ".to_owned(),
+            message: "Groovy expressions or functions of another tool remain".to_owned(),
             pending: true,
         });
     }
     if let Some(reason) = syntax_error(code) {
         found.push(Wrong {
             line: 1,
-            message: format!("lỗi cú pháp: {reason}"),
+            message: format!("syntax error: {reason}"),
             pending: false,
         });
     }
@@ -73,7 +73,7 @@ pub fn check(code: &str) -> Vec<Wrong> {
         if let Some(full) = full {
             found.push(Wrong {
                 line: line_at(code, *start),
-                message: format!("không có {full}"),
+                message: format!("{full} does not exist"),
                 pending: false,
             });
         }
@@ -86,7 +86,7 @@ fn line_at(code: &str, at: usize) -> u64 {
     before.iter().filter(|byte| **byte == b'\n').count() as u64 + 1
 }
 
-/// Các tên và dấu chấm, bỏ qua chữ trong chuỗi và chú thích.
+/// Names and dots, skipping text inside strings and comments.
 fn words(code: &str) -> Vec<(usize, &str)> {
     let bytes = code.as_bytes();
     let is_name =
@@ -144,11 +144,11 @@ mod tests {
         assert_eq!(said(good), []);
         assert_eq!(
             said("\npm.environmnt.get('a')"),
-            [(2, "không có pm.environmnt".to_owned())]
+            [(2, "pm.environmnt does not exist".to_owned())]
         );
         assert_eq!(
             said("pm.execution.stop()"),
-            [(1, "không có pm.execution.stop".to_owned())]
+            [(1, "pm.execution.stop does not exist".to_owned())]
         );
         assert_eq!(said("tiếng.pm; pm\n  .globals.get('a')"), []);
     }
@@ -160,7 +160,7 @@ mod tests {
         assert!(
             said("if (")
                 .iter()
-                .any(|(_, message)| message.starts_with("lỗi cú pháp"))
+                .any(|(_, message)| message.starts_with("syntax error"))
         );
     }
 }

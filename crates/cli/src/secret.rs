@@ -1,5 +1,6 @@
-//! Lệnh `s1post secret`: két bí mật của máy, dùng chung với app. Không lệnh nào in giá trị ra.
+//! The `s1post secret` command: this machine's vault, shared with the app. No command prints a value.
 
+use s1post_core::plural;
 use std::{
     io::{self, IsTerminal, Write},
     sync::Arc,
@@ -23,7 +24,7 @@ use crate::{
     vault,
 };
 
-/// Trả về mã thoát.
+/// Returns the exit code.
 pub async fn run(command: SecretCommand) -> Result<u8> {
     match command {
         SecretCommand::Create(args) => create(args).await,
@@ -33,7 +34,7 @@ pub async fn run(command: SecretCommand) -> Result<u8> {
     }
 }
 
-/// Chỉ ID ra stdout, để script khác dùng tiếp được.
+/// Only the ID goes to stdout, so other scripts can use it.
 async fn create(args: CreateSecretArgs) -> Result<u8> {
     let name = vault_name(&args.name);
     check_vault_name(&name).map_err(|reason| anyhow!(reason))?;
@@ -57,33 +58,33 @@ async fn create(args: CreateSecretArgs) -> Result<u8> {
     let id = db.add_vault_item(&key, &new)?;
     let _ = writeln!(
         io::stderr(),
-        "Đã cất \"{name}\" vào két. Dùng trong request bằng {{{{{VAULT_PREFIX}{name}}}}}"
+        "Saved \"{name}\" in the vault. Use it in requests as {{{{{VAULT_PREFIX}{name}}}}}"
     );
     print(format!("{id}\n").as_bytes())?;
     Ok(0)
 }
 
-/// `None` khi người dùng thôi.
+/// `None` when the user gives up.
 async fn value(name: &str) -> Result<Option<String>> {
     if io::stdin().is_terminal() {
-        return match hidden(&format!("Giá trị của \"{name}\": ")).await {
-            Answer::Typed(value) if value.is_empty() => bail!("chưa nhập giá trị nào"),
+        return match hidden(&format!("Value of \"{name}\": ")).await {
+            Answer::Typed(value) if value.is_empty() => bail!("no value entered"),
             Answer::Typed(value) => Ok(Some(value)),
             Answer::Cancelled => Ok(None),
-            Answer::Nobody => bail!("không hỏi được ở đây, hãy đưa giá trị vào qua stdin"),
+            Answer::Nobody => bail!("there is no way to ask here, pass the value on stdin"),
         };
     }
-    let text = io::read_to_string(io::stdin()).context("không đọc được giá trị từ stdin")?;
-    // `echo` và phần lớn chương trình thêm một dấu xuống dòng không thuộc về giá trị.
+    let text = io::read_to_string(io::stdin()).context("cannot read the value from stdin")?;
+    // `echo` and most programs add a newline that is not part of the value.
     let value = text.strip_suffix('\n').unwrap_or(&text);
     let value = value.strip_suffix('\r').unwrap_or(value);
     if value.is_empty() {
-        bail!("stdin không có gì. Đưa giá trị vào qua stdin, hoặc chạy ở terminal để được hỏi");
+        bail!("stdin is empty. Pass the value on stdin, or run in a terminal to be asked");
     }
     Ok(Some(value.to_owned()))
 }
 
-/// Liên kết nằm ở máy này, nên CI dựng được mục mà không cần giá trị nào.
+/// The link lives on this machine, so CI can create the item without any value.
 async fn link(args: LinkSecretArgs) -> Result<u8> {
     let name = vault_name(&args.name);
     check_vault_name(&name).map_err(|reason| anyhow!(reason))?;
@@ -93,9 +94,11 @@ async fn link(args: LinkSecretArgs) -> Result<u8> {
     let Some(row) = stores.iter().find(|row| row.name == args.from.trim()) else {
         let known: Vec<&str> = stores.iter().map(|row| row.name.as_str()).collect();
         match known.is_empty() {
-            true => bail!("chưa nối kho nào. Mở app, vào Két bí mật, phần Kho ngoài"),
+            true => {
+                bail!("no external store is connected. Open the app, go to Vault, External stores")
+            }
             false => bail!(
-                "không có kết nối \"{}\". Đang có: {}",
+                "no connection \"{}\". Available: {}",
                 args.from,
                 known.join(", ")
             ),
@@ -106,7 +109,7 @@ async fn link(args: LinkSecretArgs) -> Result<u8> {
         .as_ref()
         .is_some_and(|item| item.has_value && item.link.is_none())
     {
-        bail!("mục \"{name}\" đang giữ giá trị riêng. Xóa nó trong app hoặc chọn tên khác");
+        bail!("item \"{name}\" holds its own value. Delete it in the app or choose another name");
     }
     let key = vault::unlock(&db).await?;
     let store = keystore::store(&db, &key, row).map_err(|reason| anyhow!(reason))?;
@@ -116,7 +119,7 @@ async fn link(args: LinkSecretArgs) -> Result<u8> {
         db: db.clone(),
         key: key.clone(),
     };
-    // Ghi dạng đủ để lần chạy không phải hỏi lại. Chưa hỏi được thì giữ chữ đã gõ.
+    // Write it in a form the run need not ask about again. If it cannot be asked yet, keep the typed text.
     if let Ok(full) = keeper.resolve(&store, &place, &desk).await {
         place = full;
     }
@@ -149,16 +152,16 @@ async fn link(args: LinkSecretArgs) -> Result<u8> {
     }
     let _ = writeln!(
         io::stderr(),
-        "\"{name}\" lấy từ \"{}\" ở {place}. Dùng trong request bằng {{{{{VAULT_PREFIX}{name}}}}}",
+        "\"{name}\" is read from \"{}\" at {place}. Use it in requests as {{{{{VAULT_PREFIX}{name}}}}}",
         row.name
     );
     Ok(0)
 }
 
-/// Mã thoát 1 khi có mục không lấy được.
+/// Exits with code 1 when an item cannot be fetched.
 async fn check(args: CheckSecretsArgs) -> Result<u8> {
     let Some(db) = vault::open()?.map(Arc::new) else {
-        bail!("két đang trống");
+        bail!("the vault is empty");
     };
     let mut items = db.vault_items()?;
     match &args.name {
@@ -166,9 +169,9 @@ async fn check(args: CheckSecretsArgs) -> Result<u8> {
             let name = vault_name(name);
             items.retain(|item| item.name == name);
             match items.first() {
-                None => bail!("trong két không có mục \"{name}\""),
+                None => bail!("there is no item \"{name}\" in the vault"),
                 Some(item) if item.link.is_none() => {
-                    bail!("mục \"{name}\" không lấy từ kho ngoài")
+                    bail!("item \"{name}\" does not come from an external store")
                 }
                 Some(_) => {}
             }
@@ -176,7 +179,7 @@ async fn check(args: CheckSecretsArgs) -> Result<u8> {
         None => items.retain(|item| item.link.is_some()),
     }
     if items.is_empty() {
-        let _ = writeln!(io::stderr(), "Chưa mục nào lấy từ kho ngoài");
+        let _ = writeln!(io::stderr(), "No item comes from an external store");
         return Ok(0);
     }
     let key = vault::unlock(&db).await?;
@@ -192,9 +195,9 @@ async fn check(args: CheckSecretsArgs) -> Result<u8> {
         };
         let line = match keystore::fetch(&keeper, &desk, item, link).await {
             Ok(value) => format!(
-                "{}: lấy được, {} ký tự",
+                "{}: fetched, {}",
                 clean(&item.name),
-                value.chars().count()
+                plural(value.chars().count(), "character")
             ),
             Err(reason) => {
                 broken = true;
@@ -206,7 +209,7 @@ async fn check(args: CheckSecretsArgs) -> Result<u8> {
     Ok(u8::from(broken))
 }
 
-/// Tên không phải bí mật nên xem được cả khi két khóa, như trong app.
+/// Names are not secret, so they are listed even while the vault is locked, as in the app.
 fn list(args: &ListSecretsArgs) -> Result<u8> {
     let db = vault::open()?;
     let items = db.as_ref().map_or(Ok(vec![]), |db| db.vault_items())?;
@@ -214,7 +217,7 @@ fn list(args: &ListSecretsArgs) -> Result<u8> {
     let from = |item: &VaultItem| {
         item.link.as_ref().map(|link| {
             let store = stores.iter().find(|store| store.id == link.store);
-            let name = store.map_or("kho đã xóa", |store| store.name.as_str());
+            let name = store.map_or("removed store", |store| store.name.as_str());
             (name.to_owned(), link.place.clone())
         })
     };
@@ -224,7 +227,7 @@ fn list(args: &ListSecretsArgs) -> Result<u8> {
     } else if items.is_empty() {
         let _ = writeln!(
             io::stderr(),
-            "Két đang trống. Thêm bằng: s1post secret create <TÊN>"
+            "The vault is empty. Add an item with: s1post secret create <NAME>"
         );
     } else {
         let rows: Vec<_> = items.iter().map(|item| (item, from(item))).collect();
@@ -249,27 +252,27 @@ fn view(item: &VaultItem, from: Option<(String, String)>) -> Value {
 
 fn listing(items: &[(&VaultItem, Option<(String, String)>)]) -> String {
     let mut rows = vec![
-        ["TÊN", "GỬI TỚI", "TRẠNG THÁI", "LẤY TỪ", "ID"]
+        ["NAME", "SEND TO", "STATUS", "SOURCE", "ID"]
             .map(str::to_owned)
             .to_vec(),
     ];
     rows.extend(items.iter().map(|(item, from)| {
         let hosts = if item.domains.is_empty() {
-            "máy nào cũng được".to_owned()
+            "any host".to_owned()
         } else {
             item.domains.join(", ")
         };
         let state = match (item.enabled, item.has_value) {
-            (true, true) => "dùng được",
-            (true, false) => "chưa có giá trị",
-            (false, _) => "đang tắt",
+            (true, true) => "ready",
+            (true, false) => "no value",
+            (false, _) => "disabled",
         };
         vec![
             clean(&item.name).into_owned(),
             hosts,
             state.to_owned(),
             from.as_ref().map_or_else(
-                || "két".to_owned(),
+                || "vault".to_owned(),
                 |(store, place)| clean(&format!("{store}: {place}")).into_owned(),
             ),
             item.id.clone(),

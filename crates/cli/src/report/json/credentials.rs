@@ -1,10 +1,10 @@
-//! Che những ô có tên nhạy cảm trong một request hay collection dạng JSON của Postman.
+//! Masks fields with sensitive names in a request or collection in collection JSON.
 
 use serde_json::Value;
 
 use crate::masks::Masks;
 
-/// Che bí mật theo tên của ô chứa nó. Phần còn nguyên {{biến}} thì để lại.
+/// Masks a secret by the name of its field. Parts that are still {{variables}} are left.
 pub fn hide_credentials(value: &mut Value, masks: &Masks) {
     let field = |name: &str, text: &str| masks.field(name, text);
     match value {
@@ -14,11 +14,11 @@ pub fn hide_credentials(value: &mut Value, masks: &Masks) {
         Value::Object(fields) => {
             for (key, value) in fields {
                 match (key.as_str(), value) {
-                    // Khóa viết cứng trong code thì không có tên nào để nhận ra mà che.
+                    // A key hardcoded in a script has no name to recognise it by.
                     ("event", Value::Array(events)) => events.iter_mut().for_each(drop_source),
                     ("auth", Value::Object(auth)) => {
                         for (kind, params) in auth {
-                            // Kiểu apikey để khóa trong tham số tên là "value".
+                            // The apikey type keeps the key in a parameter named "value".
                             let is_key = kind == "apikey";
                             hide_fields(params, masks, |name, text| match name {
                                 "value" if is_key => masks.named("key", text),
@@ -52,14 +52,14 @@ pub fn hide_credentials(value: &mut Value, masks: &Masks) {
     }
 }
 
-/// Chỉ giữ tên và kiểu của script.
+/// Keeps only the name and type of a script.
 fn drop_source(event: &mut Value) {
     if let Some(Value::Object(script)) = event.get_mut("script") {
         script.retain(|key, _| matches!(key.as_str(), "id" | "name" | "type"));
     }
 }
 
-/// Các ô có tên, dạng `[{"key": tên, "value": giá trị}]` hoặc `{tên: giá trị}`.
+/// Named fields, as `[{"key": name, "value": value}]` or `{name: value}`.
 fn hide_fields(fields: &mut Value, masks: &Masks, hide: impl Fn(&str, &str) -> String) {
     let hide = |name: &str, value: &mut Value| {
         let text = match value {
@@ -81,7 +81,7 @@ fn hide_fields(fields: &mut Value, masks: &Masks, hide: impl Fn(&str, &str) -> S
                 let Some(name) = pair["key"].as_str().map(str::to_owned) else {
                     continue;
                 };
-                // Người dùng đã nói đây là bí mật thì che dù tên nó là gì.
+                // The user marked it as secret, so mask it whatever its name.
                 let name = if pair["type"] == "secret" {
                     "secret"
                 } else {
@@ -125,7 +125,7 @@ mod tests {
             ]},
             "graphql": {"query": "q", "variables": {"password": "x", "n": 1}},
             "values": [
-                {"key": "tên lạ", "value": 12, "type": "secret"},
+                {"key": "other name", "value": 12, "type": "secret"},
                 {"key": "user", "value": {"name": "an", "more": [{"password": "x", "pin": 12}]}},
                 {"key": "tokens", "value": {"a": "x", "b": ["y"]}}
             ]
@@ -152,7 +152,7 @@ mod tests {
                 ]},
                 "graphql": {"query": "q", "variables": {"password": "****", "n": 1}},
                 "values": [
-                    {"key": "tên lạ", "value": "****", "type": "secret"},
+                    {"key": "other name", "value": "****", "type": "secret"},
                     {"key": "user", "value": {"name": "an", "more": [{"password": "****", "pin": "****"}]}},
                     {"key": "tokens", "value": {"a": "****", "b": ["****"]}}
                 ]

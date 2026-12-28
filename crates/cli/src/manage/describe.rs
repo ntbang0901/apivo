@@ -1,5 +1,5 @@
-//! `s1post describe`: không có đối số thì tả các lệnh; có thì tả một phần tử thành một đoạn Markdown
-//! đủ ngữ cảnh cho coding agent.
+//! `s1post describe`: without an argument describes the commands; with one, turns an item into Markdown
+//! with enough context for a coding agent.
 
 use std::{collections::BTreeSet, fmt::Write};
 
@@ -25,7 +25,7 @@ const WHAT: [Kind; 8] = [
     Kind::Dataset,
     Kind::Mock,
 ];
-/// Body ví dụ dài hơn chừng này chỉ lấy phần đầu, để mô tả không lấp mất mọi thứ khác.
+/// Only the start of a longer example body is included, so the description does not drown everything else.
 const BODY: usize = 4000;
 
 pub fn run(args: &DescribeArgs, chosen: Option<&str>, out: &Out) -> Result<u8> {
@@ -67,7 +67,7 @@ fn commands(out: &Out) -> Result<u8> {
             .map(|one| vec![format!("s1post {}", one.name), one.about.clone()])
             .collect();
         format!(
-            "{}\nMô tả đủ tham số: s1post describe --json. Tả một phần tử: s1post describe <CHỖ>",
+            "{}\nFull arguments: s1post describe --json. Describe one item: s1post describe <ITEM>",
             super::out::table(&rows)
         )
     })?;
@@ -78,14 +78,14 @@ fn markdown(files: &Workspace, entry: &Entry, mask: &Redactor) -> String {
     let mut text = String::new();
     let path = find::address(files, &entry.id);
     let kind = entry.kind.title();
-    // Ghi vào String thì không bao giờ hỏng.
+    // Writing to a String never fails.
     let _ = writeln!(text, "# {kind}: {path}\n");
     let _ = writeln!(text, "File: `{}`", find::relative(files, &entry.path));
     match entry.doc.as_ref() {
         Doc::Request(doc) => request(&mut text, files, entry, doc, mask),
         Doc::Collection(doc) => {
             prose(&mut text, &mask.text(&doc.description));
-            // Trên collection không còn cấp nào để lấy.
+            // Above a collection there is nothing left to inherit from.
             let kind = doc.auth.as_ref().map_or("noauth", |auth| &auth.kind);
             auth(&mut text, Some(kind));
             variables(&mut text, &doc.variables, mask);
@@ -101,13 +101,13 @@ fn markdown(files: &Workspace, entry: &Entry, mask: &Redactor) -> String {
             variables(&mut text, &doc.variables, mask);
         }
         Doc::WebSocket(doc) => {
-            let _ = writeln!(text, "Địa chỉ: `{}`", mask.url(&doc.url));
+            let _ = writeln!(text, "URL: `{}`", mask.url(&doc.url));
             prose(&mut text, &mask.text(&doc.description));
             fields(&mut text, "Header", &doc.headers, mask);
             fields(&mut text, "Query param", &doc.params, mask);
         }
         Doc::Grpc(doc) => {
-            let _ = writeln!(text, "Địa chỉ: `{}`", mask.url(&doc.url));
+            let _ = writeln!(text, "URL: `{}`", mask.url(&doc.url));
             let _ = writeln!(text, "Method: `{}`", doc.method);
             prose(&mut text, &mask.text(&doc.description));
             fields(&mut text, "Metadata", &doc.metadata, mask);
@@ -124,36 +124,32 @@ fn markdown(files: &Workspace, entry: &Entry, mask: &Redactor) -> String {
 
 fn mock(text: &mut String, files: &Workspace, doc: &MockDoc, mask: &Redactor) {
     prose(text, &mask.text(&doc.description));
-    let _ = writeln!(text, "\nCổng: {}", doc.port);
+    let _ = writeln!(text, "\nPort: {}", doc.port);
     if doc.answers == MockAnswers::Code {
-        let _ = writeln!(text, "Trả lời bằng JavaScript");
+        let _ = writeln!(text, "Replies with JavaScript");
     }
     for (title, id) in [
-        ("Ví dụ lấy từ collection", &doc.collection),
-        ("Giá trị biến lấy từ environment", &doc.environment),
+        ("Examples from collection", &doc.collection),
+        ("Variable values from environment", &doc.environment),
     ] {
         if let Some(id) = id {
             let name = match files.get(id) {
                 Ok(_) => find::address(files, id),
-                Err(_) => "(không còn trong workspace)".to_owned(),
+                Err(_) => "(no longer in the workspace)".to_owned(),
             };
             let _ = writeln!(text, "{title}: {name}");
         }
     }
     if !doc.scenarios.is_empty() {
-        let _ = writeln!(text, "\n## Kịch bản\n");
+        let _ = writeln!(text, "\n## Scenarios\n");
         for scenario in &doc.scenarios {
-            let default = if scenario.default {
-                " (mặc định)"
-            } else {
-                ""
-            };
+            let default = if scenario.default { " (default)" } else { "" };
             let _ = writeln!(text, "- {}{default}", scenario.name);
         }
     }
     let endpoints = code_endpoints(doc);
     if doc.answers == MockAnswers::Code && !endpoints.is_empty() {
-        let _ = writeln!(text, "\n## Địa chỉ\n");
+        let _ = writeln!(text, "\n## Routes\n");
         for one in endpoints {
             let path = mask.text(&one.path);
             let _ = writeln!(text, "- {} `{path}` ({})", one.method, one.file);
@@ -164,7 +160,7 @@ fn mock(text: &mut String, files: &Workspace, doc: &MockDoc, mask: &Redactor) {
 fn dataset(text: &mut String, doc: &DatasetDoc, mask: &Redactor) {
     prose(text, &mask.text(&doc.description));
     if !doc.sources.is_empty() {
-        let _ = writeln!(text, "\n## Nguồn (bảng trong SQL)\n");
+        let _ = writeln!(text, "\n## Sources (SQL tables)\n");
         for source in &doc.sources {
             let _ = writeln!(text, "- `{}`: {}", source.name, source.path);
         }
@@ -184,11 +180,11 @@ fn prose(text: &mut String, description: &str) {
 
 fn auth(text: &mut String, kind: Option<&str>) {
     let kind = match kind {
-        Some("noauth") => "không dùng",
+        Some("noauth") => "none",
         Some(kind) => kind,
-        None => "lấy của cấp chứa",
+        None => "inherited from the parent",
     };
-    let _ = writeln!(text, "\nXác thực: {kind}");
+    let _ = writeln!(text, "\nAuthorization: {kind}");
 }
 
 fn fields(text: &mut String, title: &str, fields: &[Field], mask: &Redactor) {
@@ -199,7 +195,7 @@ fn fields(text: &mut String, title: &str, fields: &[Field], mask: &Redactor) {
     for field in fields {
         let value = field.value.as_deref().unwrap_or_default();
         let value = mask.field(&field.name, value);
-        let off = if field.enabled { "" } else { " (đang tắt)" };
+        let off = if field.enabled { "" } else { " (disabled)" };
         let note = match field.description.trim() {
             "" => String::new(),
             note => format!(": {}", note.replace('\n', " ")),
@@ -208,27 +204,27 @@ fn fields(text: &mut String, title: &str, fields: &[Field], mask: &Redactor) {
     }
 }
 
-/// Giá trị của biến bí mật không nằm trong file nên chỉ nói tên.
+/// Secret variable values are not in the file, so only the name is given.
 fn variables(text: &mut String, variables: &[VariableDoc], mask: &Redactor) {
     if variables.is_empty() {
         return;
     }
-    let _ = writeln!(text, "\n## Biến\n");
+    let _ = writeln!(text, "\n## Variables\n");
     for variable in variables {
         let value = match &variable.value {
-            _ if variable.secret => "(bí mật)".to_owned(),
+            _ if variable.secret => "(secret)".to_owned(),
             Some(value) => {
                 let value = s1post_core::value_to_text(value);
                 format!("`{}`", mask.field(&variable.name, &value))
             }
-            None => "(chưa đặt)".to_owned(),
+            None => "(not set)".to_owned(),
         };
         let _ = writeln!(text, "- `{}`: {value}", variable.name);
     }
 }
 
 fn contents(text: &mut String, files: &Workspace, entry: &Entry, mask: &Redactor) {
-    let _ = writeln!(text, "\n## Bên trong\n");
+    let _ = writeln!(text, "\n## Contents\n");
     let mut waiting: Vec<(&str, usize)> = entry
         .children
         .iter()
@@ -265,14 +261,14 @@ fn contents(text: &mut String, files: &Workspace, entry: &Entry, mask: &Redactor
 }
 
 fn block(text: &mut String, language: &str, content: &str) {
-    // Nội dung có ``` thì hàng rào phải dài hơn.
+    // When the content holds ```, the fence must be longer.
     let mut fence = "```".to_owned();
     while content.contains(&fence) {
         fence.push('`');
     }
     let cut: String = content.chars().take(BODY).collect();
     let more = if cut.len() < content.len() {
-        "\n… (đã cắt bớt)"
+        "\n… (truncated)"
     } else {
         ""
     };
@@ -295,8 +291,8 @@ fn request(text: &mut String, files: &Workspace, entry: &Entry, doc: &RequestDoc
         }
     }
     for (title, script) in [
-        ("Script trước khi gửi", &doc.scripts.before_request),
-        ("Script sau khi nhận", &doc.scripts.after_response),
+        ("Pre-request script", &doc.scripts.before_request),
+        ("Post-response script", &doc.scripts.after_response),
     ] {
         if !script.trim().is_empty() {
             let _ = writeln!(text, "\n## {title}");
@@ -306,7 +302,7 @@ fn request(text: &mut String, files: &Workspace, entry: &Entry, doc: &RequestDoc
     for example in &doc.examples {
         let _ = writeln!(
             text,
-            "\n## Ví dụ: {} ({})",
+            "\n## Example: {} ({})",
             example.name, example.response.status
         );
         if !example.response.base64 && !example.response.body.is_empty() {
@@ -316,7 +312,7 @@ fn request(text: &mut String, files: &Workspace, entry: &Entry, doc: &RequestDoc
     used(text, files, entry, doc);
 }
 
-/// Các biến request dùng và nơi khai báo chúng.
+/// The variables a request uses and where they are declared.
 fn used(text: &mut String, files: &Workspace, entry: &Entry, doc: &RequestDoc) {
     let written = serde_json::to_value(doc).unwrap_or_default();
     let mut names = BTreeSet::new();
@@ -332,14 +328,14 @@ fn used(text: &mut String, files: &Workspace, entry: &Entry, doc: &RequestDoc) {
         })
     };
     let top = files.lineage(&entry.id).last().map(|top| top.id.clone());
-    let _ = writeln!(text, "\n## Biến được dùng\n");
+    let _ = writeln!(text, "\n## Variables used\n");
     for name in names {
         let mut places = vec![];
         if top.as_deref().is_some_and(|top| declares(top, &name)) {
             places.push("collection".to_owned());
         }
         if declares(GLOBALS, &name) {
-            places.push("biến toàn cục".to_owned());
+            places.push("globals".to_owned());
         }
         for id in files.environments() {
             if declares(id, &name)
@@ -349,14 +345,14 @@ fn used(text: &mut String, files: &Workspace, entry: &Entry, doc: &RequestDoc) {
             }
         }
         let places = match places.is_empty() {
-            true => "chưa khai báo ở đâu".to_owned(),
+            true => "not declared anywhere".to_owned(),
             false => places.join(", "),
         };
         let _ = writeln!(text, "- `{{{{{name}}}}}`: {places}");
     }
 }
 
-/// Tên trong `{{…}}`, trừ biến có sẵn, câu hỏi và chỗ trỏ tới két hay biến môi trường của máy.
+/// Names in `{{…}}`, except built-ins, prompts and references to the vault or machine environment.
 fn template_names(value: &Value, names: &mut BTreeSet<String>) {
     match value {
         Value::String(text) => {

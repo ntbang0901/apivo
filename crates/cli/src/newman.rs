@@ -1,4 +1,4 @@
-//! Những gì lệnh Newman cũ hay có mà s1post không cần: bỏ qua kèm lời nhắc, thay vì từ chối cả lệnh.
+//! What old Newman commands often carry and s1post does not need: skipped with a note, instead of refusing the command.
 
 use std::ffi::OsString;
 
@@ -6,7 +6,7 @@ use clap::ValueEnum;
 
 use crate::args::ReporterKind;
 
-/// Tách phần s1post hiểu và các lời nhắc.
+/// Splits off what s1post understands, and the notes.
 pub fn accept(args: impl IntoIterator<Item = OsString>) -> (Vec<OsString>, Vec<String>) {
     let mut kept = vec![];
     let mut notes = vec![];
@@ -24,7 +24,7 @@ pub fn accept(args: impl IntoIterator<Item = OsString>) -> (Vec<OsString>, Vec<S
             Some((flag, value)) => (flag.to_owned(), Some(value.to_owned())),
             None => (text, None),
         };
-        // Như Newman, chữ đứng sau là giá trị của cờ, trừ khi nó cũng là một cờ.
+        // As in Newman, the next word is the flag's value, unless it is a flag too.
         let mut value = || {
             let is_value = |next: &OsString| !next.to_string_lossy().starts_with('-');
             value.take().or_else(|| {
@@ -34,13 +34,15 @@ pub fn accept(args: impl IntoIterator<Item = OsString>) -> (Vec<OsString>, Vec<S
         };
         if flag == "--postman-api-key" {
             value();
-            notes.push(format!("bỏ qua {flag}, vì s1post không tải gì từ Postman"));
+            notes.push(format!(
+                "ignored {flag}: s1post does not download anything from the Postman service"
+            ));
         } else if is_unknown_option(&flag) {
             value();
-            notes.push(format!("bỏ qua {flag}, vì s1post không có tùy chọn này"));
+            notes.push(format!("ignored {flag}: s1post has no such option"));
         } else if matches!(flag.as_str(), "-r" | "--reporters") {
             let given = value().unwrap_or_default();
-            // "html=bao-cao.html" là gõ nhầm cờ chứ không phải báo cáo lạ, bỏ qua thì mất báo cáo.
+            // "html=report.html" is a mistyped flag, not an unknown report; skipping it would lose the report.
             let targets = |kind: &str| {
                 kind.split_once('=')
                     .is_some_and(|(kind, _)| is_reporter(kind))
@@ -57,7 +59,7 @@ pub fn accept(args: impl IntoIterator<Item = OsString>) -> (Vec<OsString>, Vec<S
             let kinds: Vec<_> = kinds.map(ReporterKind::name).collect();
             notes.extend(unknown.iter().filter(|kind| !kind.is_empty()).map(|kind| {
                 let kinds = kinds.join(", ");
-                format!("bỏ qua báo cáo \"{kind}\", s1post chỉ có: {kinds}")
+                format!("ignored the \"{kind}\" report, s1post only has: {kinds}")
             }));
             if !known.is_empty() {
                 kept.extend([flag.into(), known.join(",").into()]);
@@ -73,7 +75,7 @@ fn is_reporter(name: &str) -> bool {
     ReporterKind::from_str(name, true).is_ok()
 }
 
-/// Cờ dạng `--reporter-<báo cáo>-<tùy chọn>` của một báo cáo lạ, hoặc một tùy chọn chưa có ở đây.
+/// A `--reporter-<report>-<option>` flag of an unknown report, or an option that does not exist here.
 fn is_unknown_option(flag: &str) -> bool {
     let Some(option) = flag.strip_prefix("--reporter-") else {
         return false;
@@ -138,7 +140,7 @@ mod tests {
         ] {
             assert_eq!(accepted(typed), (kept.to_owned(), notes), "{typed}");
         }
-        let (_, notes) = accept(["s1post", "run", "--postman-api-key", "KHÓA"].map(Into::into));
-        assert!(!notes[0].contains("KHÓA"));
+        let (_, notes) = accept(["s1post", "run", "--postman-api-key", "KEY"].map(Into::into));
+        assert!(!notes[0].contains("KEY"));
     }
 }

@@ -1,4 +1,4 @@
-//! Trả lời các câu dạng `{{?Mã OTP}}` trước khi gửi bất cứ gì.
+//! Answers prompts such as `{{?OTP code}}` before anything is sent.
 
 use std::collections::HashMap;
 
@@ -12,8 +12,8 @@ use crate::{
     text::clean,
 };
 
-/// Câu trả lời cho `questions`, lấy từ `--answer` rồi tới người đang ngồi trước terminal. Câu có sẵn
-/// giá trị thì không hỏi. `preview` là chỉ dựng request ra xem, nên thiếu cũng được.
+/// Answers for `questions`, taken from `--answer` and then from the person at the terminal. A prompt that
+/// already has a value is not asked. `preview` only builds the request, so missing answers are fine.
 pub async fn collect(
     questions: &[Question],
     given: &[(String, String)],
@@ -33,9 +33,9 @@ pub async fn collect(
         }
     }
     if !missing.is_empty() {
-        // Không chép tên vào ví dụ, vì câu lỗi che mọi thứ đứng sau những tên như "PIN=".
+        // The name is not copied into the example, because errors mask whatever follows names like "PIN=".
         bail!(
-            "chưa trả lời: {}. Trả lời từng câu bằng --answer 'TÊN=CÂU TRẢ LỜI'",
+            "unanswered: {}. Answer each with --answer 'NAME=ANSWER'",
             missing.join(", ")
         );
     }
@@ -46,18 +46,18 @@ pub async fn collect(
     Ok(answers)
 }
 
-/// Những tên trong `--answer` mà không câu nào hỏi, thường là gõ nhầm.
+/// Names given with `--answer` that nothing asks for, usually typos.
 pub fn unused<'a>(questions: &[Question], given: &'a [(String, String)]) -> Vec<&'a str> {
     let asked = |name: &str| questions.iter().any(|one| one.name == name);
     let names = given.iter().map(|(name, _)| name.as_str());
     names.filter(|name| !asked(name)).collect()
 }
 
-/// Câu trả lời không được in lại, vì nó có thể là mật khẩu.
+/// The answer is not repeated, because it may be a password.
 fn check(question: &Question, value: &str) -> Result<()> {
     if !question.options.is_empty() && !question.options.iter().any(|one| one == value) {
         bail!(
-            "\"{}\" chỉ nhận {}",
+            "\"{}\" only accepts {}",
             question.name,
             question.options.join(", ")
         );
@@ -65,7 +65,7 @@ fn check(question: &Question, value: &str) -> Result<()> {
     Ok(())
 }
 
-/// `None` khi không có ai để hỏi.
+/// `None` when there is nobody to ask.
 async fn prompt(question: &Question) -> Result<Option<String>> {
     let choices = match question.options.is_empty() {
         true => String::new(),
@@ -83,7 +83,7 @@ async fn prompt(question: &Question) -> Result<Option<String>> {
                 Ok(()) => return Ok(Some(value)),
                 Err(error) => ask::show(&clean(&format!("{error}\n"))),
             },
-            Answer::Cancelled => bail!("đã thôi, chưa gửi gì"),
+            Answer::Cancelled => bail!("cancelled, nothing was sent"),
             Answer::Nobody => return Ok(None),
         }
     }

@@ -1,4 +1,4 @@
-//! Lọc và in lịch sử: bảng cho người đọc, Markdown để dán, JSON cho chương trình.
+//! Filters and prints history: a table for people, Markdown to paste, JSON for programs.
 
 use anyhow::Result;
 use serde_json::{Value, json};
@@ -17,18 +17,18 @@ use crate::{
 };
 
 const VERBS: [(&str, &str); 7] = [
-    ("created", "thêm"),
-    ("edited", "sửa"),
-    ("removed", "xóa"),
-    ("moved", "chuyển"),
-    ("restored", "khôi phục"),
-    ("imported", "nhập"),
-    ("synced", "đồng bộ"),
+    ("created", "added"),
+    ("edited", "edited"),
+    ("removed", "deleted"),
+    ("moved", "moved"),
+    ("restored", "restored"),
+    ("imported", "imported"),
+    ("synced", "synced"),
 ];
 
 fn verb(action: &str) -> &'static str {
     let found = VERBS.iter().find(|(key, _)| *key == action);
-    found.map_or("sửa", |(_, verb)| verb)
+    found.map_or("edited", |(_, verb)| verb)
 }
 
 fn name_of(kind: ElementKind) -> &'static str {
@@ -59,7 +59,7 @@ impl Change {
         .unwrap_or_default()
     }
 
-    /// Số phần tử theo việc đã làm, theo thứ tự quen đọc.
+    /// Item counts per action, in the usual reading order.
     fn counts(&self) -> Vec<(&'static str, usize)> {
         let count = |key: &str| self.items.iter().filter(|item| item.action == key).count();
         let all = VERBS.iter().map(|(key, _)| (*key, count(key)));
@@ -102,7 +102,7 @@ impl Change {
     }
 
     fn who(&self) -> &str {
-        self.author.as_deref().unwrap_or("máy này")
+        self.author.as_deref().unwrap_or("this machine")
     }
 
     pub fn row(&self, offset: UtcOffset) -> Vec<String> {
@@ -113,7 +113,7 @@ impl Change {
         if items.len() > 3 {
             let more = items.len() - 3;
             items.truncate(3);
-            items.push(format!("và {more} mục nữa"));
+            items.push(format!("and {more} more"));
         }
         vec![
             self.time(offset, false),
@@ -124,7 +124,7 @@ impl Change {
     }
 }
 
-/// Ngày là đầu mục; dưới đó mỗi lần đổi một dòng.
+/// Days are headings; under each, one line per change.
 fn markdown(all: &[Change], brief: bool, offset: UtcOffset) -> String {
     let mut text = String::new();
     let mut day = String::new();
@@ -141,7 +141,7 @@ fn markdown(all: &[Change], brief: bool, offset: UtcOffset) -> String {
                 let one = |item: &Item| {
                     let kind = item.kind.as_str();
                     let gap = if kind.is_empty() { "" } else { " " };
-                    // Dấu ` trong tên sẽ cắt đoạn mã giữa chừng.
+                    // A ` in a name would cut the code span short.
                     let name = item.name.replace('`', "'");
                     format!("{}{gap}{kind} `{name}`", verb(item.action))
                 };
@@ -161,7 +161,7 @@ fn markdown(all: &[Change], brief: bool, offset: UtcOffset) -> String {
 pub fn run(space: &Space, wanted: &Wanted, out: &Out, offset: UtcOffset) -> Result<()> {
     let contributor = wanted.contributor.as_deref().map(find::folded);
     let narrowed = contributor.is_some() || !wanted.kinds.is_empty();
-    // Lọc rồi mới cắt, nếu không thì thứ cần tìm nằm ngoài những mục mới nhất sẽ mất.
+    // Filter before truncating, or what is sought may fall outside the newest entries.
     let mut all = recent(space, if narrowed { usize::MAX } else { wanted.limit })?;
     if let Some(contributor) = contributor {
         all.retain(|change| {
@@ -186,7 +186,7 @@ pub fn run(space: &Space, wanted: &Wanted, out: &Out, offset: UtcOffset) -> Resu
     let json: Vec<Value> = json.collect();
     out.emit(&Value::from(json), || {
         if all.is_empty() {
-            return "Chưa có thay đổi nào được ghi lại".to_owned();
+            return "No changes recorded yet".to_owned();
         }
         if wanted.markdown {
             return markdown(&all, wanted.brief, offset);

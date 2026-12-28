@@ -1,4 +1,4 @@
-//! `s1post send <chỗ>`: gửi một request đã lưu bằng đúng biến, cookie và két mà app dùng.
+//! `s1post send <item>`: sends a saved request with the variables, cookies and vault the app uses.
 
 use std::{env, path, path::Path, sync::Arc};
 
@@ -23,44 +23,44 @@ use crate::{
     vault, workspace,
 };
 
-/// Loại mục mà chữ đã gõ có thể chỉ tới.
+/// The item kinds the typed text may point at.
 const SENDABLE: [Kind; 3] = [Kind::Request, Kind::WebSocket, Kind::Grpc];
-/// Khóa mà app cất environment đang chọn của một workspace.
+/// The key under which the app keeps a workspace's selected environment.
 const CHOSEN: &str = "environment";
 const METHODS: [&str; 7] = ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"];
-/// Những method mà theo chuẩn HTTP không đổi gì ở server, nên app không hỏi lại.
+/// Methods that HTTP says change nothing on the server, so the app does not ask again.
 const SAFE: [&str; 4] = ["GET", "HEAD", "OPTIONS", "TRACE"];
 
 pub struct Saved {
     pub collection: Collection,
-    /// ID của request trong `collection`.
+    /// ID of the request in `collection`.
     pub target: String,
     pub space: Arc<Workspace>,
-    /// Biến của environment trong workspace, chưa gồm những gì gõ trên dòng lệnh.
+    /// Variables of the workspace environments, without what was typed on the command line.
     pub environment: Scope,
     pub globals: Scope,
-    /// Câu phải được đồng ý trước khi gửi.
+    /// The question that must be agreed to before sending.
     careful: Option<String>,
-    /// Environment đang chọn trong app được dùng vì không có `-e`.
+    /// The environment selected in the app was used because there was no `-e`.
     pub implied: Option<String>,
     store: Option<(Db, String)>,
 }
 
-/// `None` khi chữ đã gõ là một địa chỉ. Những `-e` chỉ tới environment của workspace được lấy ra
-/// khỏi `args`, chỉ còn lại các file ở ngoài.
+/// `None` when the typed text is a URL. The `-e` values naming workspace environments are taken out of
+/// `args`, leaving only outside files.
 pub fn find(args: &mut SendArgs) -> Result<Option<Saved>> {
     let Some((typed_method, key, files)) = lookup(args)? else {
         return Ok(None);
     };
     let entry = find::item(&files, &key, &SENDABLE, "request")?;
     let unable = match entry.kind {
-        Kind::WebSocket => Some("mục WebSocket, dòng lệnh chưa nối được"),
-        Kind::Grpc => Some("request gRPC, dòng lệnh chưa gọi được"),
+        Kind::WebSocket => Some("a WebSocket item, which the command line cannot connect yet"),
+        Kind::Grpc => Some("a gRPC request, which the command line cannot call yet"),
         _ => None,
     };
     if let Some(what) = unable {
         let name = entry.doc.name();
-        return Err(Fail::usage(format!("\"{name}\" là {what}. Mở nó trong app")).into());
+        return Err(Fail::usage(format!("\"{name}\" is {what}. Open it in the app")).into());
     }
     if let Some(problem) = &entry.problem {
         bail!("{}: {}", entry.path.display(), problem.message);
@@ -68,7 +68,7 @@ pub fn find(args: &mut SendArgs) -> Result<Option<Saved>> {
     let lineage = files.lineage(&entry.id);
     let top = lineage
         .last()
-        .context("request không còn trong workspace")?;
+        .context("the request is no longer in the workspace")?;
     let target = entry.id.clone();
     let method = typed_method.or_else(|| args.method.clone());
     let mut collection = workspace::with_local_values(&files, &files.tree(&top.id)?)?;
@@ -98,7 +98,7 @@ pub fn find(args: &mut SendArgs) -> Result<Option<Saved>> {
         let found = find::lookup(&files, &typed.to_string_lossy(), &[Kind::Environment]);
         match found.as_slice() {
             [only] => chosen.push(only.id.clone()),
-            // File hay link environment của Postman đọc như lúc gửi địa chỉ gõ tay.
+            // An environment file or link from Postman is read as when sending a typed URL.
             [] if typed.exists() || typed.to_string_lossy().contains("://") => outside.push(typed),
             _ => {
                 let key = typed.to_string_lossy();
@@ -124,7 +124,7 @@ pub fn find(args: &mut SendArgs) -> Result<Option<Saved>> {
         environments.push(stack(&Layer::environments(&files, id))?);
     }
     let mut environment = load::merge(environments);
-    // Script chỉ ghi lại được khi biết đúng một nơi để ghi.
+    // Script writes are only saved when there is exactly one place to write to.
     environment.id = match (chosen.as_slice(), args.variables.environment.is_empty()) {
         ([only], true) => Some(only.clone()),
         _ => None,
@@ -135,7 +135,7 @@ pub fn find(args: &mut SendArgs) -> Result<Option<Saved>> {
     };
 
     let method_now = {
-        let item = item(&mut collection.nodes, &target).context("không gửi được request này")?;
+        let item = item(&mut collection.nodes, &target).context("this request cannot be sent")?;
         let now = method.as_deref().unwrap_or(&item.request.method);
         now.to_ascii_uppercase()
     };
@@ -143,11 +143,11 @@ pub fn find(args: &mut SendArgs) -> Result<Option<Saved>> {
         .iter()
         .filter_map(|id| files.get(id).ok())
         .find_map(|entry| asks(entry, &method_now))
-        // Chỉ dựng request thì không chạm tới server.
+        // Only building the request does not touch the server.
         .filter(|_| !args.network.dry_run);
 
     if args.network.working_dir.is_none() {
-        // File của request đã lưu tính từ workspace, còn file vừa gõ tính từ chỗ đang đứng.
+        // Files of a saved request are relative to the workspace, typed ones to the current folder.
         absolute_files(args)?;
         args.network.working_dir = Some(files.root().to_owned());
     }
@@ -164,7 +164,7 @@ pub fn find(args: &mut SendArgs) -> Result<Option<Saved>> {
     }))
 }
 
-/// Chữ đã gõ có chỉ tới một request đã lưu không, và trong workspace nào.
+/// Whether the typed text points at a saved request, and in which workspace.
 fn lookup(args: &SendArgs) -> Result<Option<(Option<String>, String, Workspace)>> {
     let (method, key) = match args.target.as_slice() {
         [method, key] => (Some(method.clone()), key.clone()),
@@ -178,12 +178,12 @@ fn lookup(args: &SendArgs) -> Result<Option<(Option<String>, String, Workspace)>
         return Ok(None);
     }
     if chosen.is_none() && !is_file {
-        let here = env::current_dir().context("không biết đang đứng ở thư mục nào")?;
+        let here = env::current_dir().context("cannot tell which folder this is")?;
         if space::root_from(&here).is_none() {
             return Ok(None);
         }
     }
-    // Workspace đang hỏng không được chặn việc gửi một địa chỉ gõ tay.
+    // A broken workspace must not block sending a typed URL.
     let is_host = key
         .split('/')
         .next()
@@ -207,7 +207,7 @@ fn lookup(args: &SendArgs) -> Result<Option<(Option<String>, String, Workspace)>
             false => None,
         });
     }
-    // Tên có dấu cách hay dấu tiếng Việt thì không phải địa chỉ gõ tắt, nên báo là không thấy.
+    // A name with spaces or accented letters is not a short URL, so report it as not found.
     let host = key.split('/').next().unwrap_or_default();
     let looks_like_name = key.contains(' ') || (!host.is_ascii() && !host.contains('.'));
     let meant_saved = chosen.is_some() || is_file || looks_like_name;
@@ -221,7 +221,7 @@ fn plain(files: &Workspace, id: &str) -> Scope {
     }
 }
 
-/// Câu hỏi mà app cũng hỏi trước khi gửi vào môi trường thật.
+/// The question the app also asks before sending to a production environment.
 fn asks(entry: &Entry, method: &str) -> Option<String> {
     let Doc::Environment(doc) = entry.doc.as_ref() else {
         return None;
@@ -229,7 +229,7 @@ fn asks(entry: &Entry, method: &str) -> Option<String> {
     let risky = doc.careful && doc.confirm_changes && !SAFE.contains(&method);
     risky.then(|| {
         format!(
-            "{} là môi trường thật, và {method} có thể đổi dữ liệu ở server. Vẫn gửi?",
+            "{} is a production environment, and {method} can change data on the server. Send anyway?",
             doc.name
         )
     })
@@ -275,16 +275,16 @@ impl Saved {
         Out::new(&common).confirm(question).await
     }
 
-    /// Collection đã đè những gì gõ trên dòng lệnh.
+    /// The collection with what was typed on the command line applied.
     pub fn collection(&self, args: &SendArgs, stdin: impl std::io::Read) -> Result<Collection> {
         let mut collection = self.collection.clone();
         let item =
-            item(&mut collection.nodes, &self.target).context("không gửi được request này")?;
+            item(&mut collection.nodes, &self.target).context("this request cannot be sent")?;
         request::overlay(item, args.method.as_deref(), args, stdin)?;
         Ok(collection)
     }
 
-    /// Cookie mà app đang giữ cho workspace này, cùng chữ đã đọc để lúc cất biết mình đổi gì.
+    /// The cookies the app holds for this workspace, with the text read so saving knows what changed.
     pub fn cookies(&self) -> Result<Option<(Jar, String)>> {
         let Some((db, workspace)) = &self.store else {
             return Ok(None);
@@ -293,7 +293,7 @@ impl Saved {
         Ok(Some((read_jar(&kept), kept)))
     }
 
-    /// Giữ cookie và những biến script đã đổi, để lần gửi sau và app thấy được.
+    /// Keeps cookies and the variables scripts changed, so the next send and the app see them.
     pub fn keep(&self, before: &Scopes, after: &Scopes, jar: Option<(&Jar, &str)>) -> Result<()> {
         let Some((db, workspace)) = &self.store else {
             let changed = before.environment.values != after.environment.values
@@ -301,17 +301,19 @@ impl Saved {
                 || before.collection.values != after.collection.values;
             let cookies = jar.is_some_and(|(jar, _)| !jar.all().is_empty());
             let lost = match (changed, cookies) {
-                (true, true) => "biến script vừa đặt và cookie server vừa đặt",
-                (true, false) => "biến script vừa đặt",
-                (false, true) => "cookie server vừa đặt",
+                (true, true) => {
+                    "the variables a script just set and the cookies the server just set"
+                }
+                (true, false) => "the variables a script just set",
+                (false, true) => "the cookies the server just set",
                 (false, false) => return Ok(()),
             };
             crate::note(&format!(
-                "Lưu ý: máy này chưa có kho của app nên {lost} không được giữ lại. Đặt S1POST_DATA để tạo kho"
+                "Note: this machine has no app store yet, so {lost} were not kept. Set S1POST_DATA to create one"
             ));
             return Ok(());
         };
-        // App mở đúng thư mục này phải thấy lại đúng những gì vừa cất.
+        // The app opening this folder has to see what was just stored.
         if db.workspace(workspace)?.is_none() {
             let manifest = self.space.manifest();
             let root = real(self.space.root());
@@ -323,7 +325,7 @@ impl Saved {
             )?;
         }
         if let Some((jar, read)) = jar {
-            // App có thể đã ghi kho này trong lúc request đang chạy.
+            // The app may have written this store while the request was running.
             let now = db.cookies(workspace)?.unwrap_or_default();
             jar.rebase(&read_jar(read), &read_jar(&now));
             db.save_cookies(workspace, &jar.to_json())?;
@@ -334,7 +336,7 @@ impl Saved {
     }
 }
 
-/// Kho cookie hỏng thì bắt đầu lại với kho trống, như app.
+/// A broken cookie store starts over empty, as in the app.
 fn read_jar(kept: &str) -> Jar {
     Jar::from_json(kept).unwrap_or_default()
 }

@@ -1,4 +1,4 @@
-//! In diễn biến và kết quả của lần chạy ra terminal.
+//! Prints the progress and results of a run to the terminal.
 
 mod summary;
 
@@ -8,7 +8,7 @@ use std::{
     time::SystemTime,
 };
 
-use s1post_core::{Exchange, Headers, Hop, Response, Timings};
+use s1post_core::{Exchange, Headers, Hop, Response, Timings, plural};
 use s1post_runner::{
     Delivery, Event, ItemOutcome, ItemReport, Listener, Source, hops, status_text,
 };
@@ -26,10 +26,10 @@ use crate::{
     text::{Mark, Style, Tone, clean, size, time},
 };
 
-/// Body dài hơn thế này bị cắt khi in kèm --verbose.
+/// Longer bodies are cut when printed with --verbose.
 const LONGEST_BODY: usize = 20_000;
 
-/// Những phần người dùng muốn bỏ hay thêm bằng cờ `--reporter-cli-*`.
+/// Parts the user wants removed or added with the `--reporter-cli-*` flags.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Trim {
     pub no_banner: bool,
@@ -38,7 +38,7 @@ pub struct Trim {
     pub no_passed_tests: bool,
     pub no_summary: bool,
     pub no_failures: bool,
-    /// Ghi giờ của máy ở trước mỗi lượt gửi.
+    /// Print the local time before each exchange.
     pub clock: Option<UtcOffset>,
 }
 
@@ -61,18 +61,18 @@ impl Terminal {
         }
     }
 
-    /// Không báo lỗi khi terminal đã đóng, ví dụ khi người dùng nối với `head`.
+    /// No error once the terminal is closed, for example when the user pipes into `head`.
     pub fn print(&self, text: &str) {
         let mut out = self.out.lock().unwrap_or_else(PoisonError::into_inner);
         let _ = writeln!(out, "{text}");
     }
 
-    /// Che bí mật và bỏ ký tự điều khiển. Mọi chữ không do chương trình này viết đều phải đi qua đây.
+    /// Masks secrets and removes control characters. All text this program did not write goes through here.
     fn safe(&self, text: &str) -> String {
         clean(&self.masks.text(text)).into_owned()
     }
 
-    /// Tên chỉ được nằm trên một dòng, nếu không thì phần sau trông như một dòng kết quả khác.
+    /// A name has to stay on one line, or what follows looks like another result line.
     fn name(&self, text: &str) -> String {
         self.safe(text).replace(['\n', '\t'], " ")
     }
@@ -91,15 +91,15 @@ impl Terminal {
         }
         let mut parts = vec![
             self.style.paint(Tone::Strong, &self.name(collection)),
-            format!("{requests} request"),
+            plural(requests, "request"),
         ];
         if iterations > 1 {
-            parts.push(format!("{iterations} vòng"));
+            parts.push(plural(iterations, "iteration"));
         }
         self.print(&parts.join(&self.dot()));
     }
 
-    /// `answer_elsewhere` bỏ body của câu trả lời cuối cùng, vì nơi khác sẽ in nó.
+    /// `answer_elsewhere` drops the body of the last response, because it is printed elsewhere.
     pub fn traffic(&self, source: Source, result: &Delivery, answer_elsewhere: bool) {
         let hops = hops(result);
         let last = hops.len().saturating_sub(1);
@@ -107,10 +107,10 @@ impl Terminal {
             let label = match source {
                 Source::Request if index == 0 => String::new(),
                 Source::Request => self.sub(""),
-                Source::Login => self.sub("đăng nhập "),
-                Source::Script => self.sub("script gửi "),
+                Source::Login => self.sub("login "),
+                Source::Script => self.sub("sent by script "),
                 Source::Nested => self.sub("runRequest "),
-                Source::Token => self.sub("lấy token "),
+                Source::Token => self.sub("token request "),
             };
             let now = self.trim.clock.map(|offset| {
                 let now = clock::time_of_day(SystemTime::now(), offset);
@@ -154,11 +154,11 @@ impl Terminal {
         clean(&self.masks.url(url)).into_owned()
     }
 
-    /// Dòng trạng thái của câu trả lời, kèm địa chỉ cuối cùng nếu đã bị chuyển hướng.
+    /// The status line of the response, with the final URL when it was redirected.
     pub fn status_line(&self, exchange: &Exchange) {
         if exchange.hops().count() > 1 {
             let url = self.url(&exchange.last().request.url.to_string());
-            let text = format!("{} đã chuyển hướng tới {url}", self.style.mark(Mark::Sub));
+            let text = format!("{} redirected to {url}", self.style.mark(Mark::Sub));
             self.print(&self.style.paint(Tone::Dim, &text));
         }
         let response = exchange.response();
@@ -219,7 +219,7 @@ impl Terminal {
         }
         if !body.is_empty() {
             lines.push(String::new());
-            // Che trước khi cắt, nếu không thì nửa đầu của một bí mật nằm ngay chỗ cắt sẽ lộ ra.
+            // Mask before cutting, or the first half of a secret at the cut would leak.
             let body = shorten(&clean(&self.masks.body(body)));
             lines.extend(body.lines().map(str::to_owned));
         }
@@ -232,11 +232,11 @@ impl Terminal {
     fn steps(&self, timings: &Timings) -> String {
         let steps = [
             ("DNS", timings.dns),
-            ("kết nối", timings.tcp),
+            ("connect", timings.tcp),
             ("TLS", timings.tls),
-            ("gửi", Some(timings.send)),
-            ("chờ", Some(timings.wait)),
-            ("tải", Some(timings.download)),
+            ("send", Some(timings.send)),
+            ("wait", Some(timings.wait)),
+            ("download", Some(timings.download)),
         ];
         let known = steps
             .into_iter()
@@ -259,7 +259,7 @@ impl Terminal {
                 self.print(&indented(2, &format!("{mark} {name}")));
             }
             TestStatus::Skipped => {
-                let text = format!("{} {name} (bỏ qua)", self.style.mark(Mark::Skip));
+                let text = format!("{} {name} (skipped)", self.style.mark(Mark::Skip));
                 self.line(Tone::Dim, &text);
             }
             TestStatus::Failed(error) => {
@@ -298,9 +298,9 @@ impl Terminal {
         ));
     }
 
-    /// Request được gửi kèm vì request đang chạy cần response của nó.
+    /// A request sent along because the running one needs its response.
     pub fn along(&self, name: &str) {
-        self.line(Tone::Dim, &format!("  Gửi kèm {}", self.safe(name)));
+        self.line(Tone::Dim, &format!("  Also sending {}", self.safe(name)));
     }
 
     pub fn warning(&self, text: &str) {
@@ -310,11 +310,11 @@ impl Terminal {
     pub fn finished(&self, report: &ItemReport) {
         match &report.outcome {
             ItemOutcome::Skipped => {
-                let text = format!("{} script bỏ qua request này", self.style.mark(Mark::Skip));
+                let text = format!("{} skipped by a script", self.style.mark(Mark::Skip));
                 self.line(Tone::Dim, &text);
             }
             ItemOutcome::Preview { request, .. } => {
-                self.line(Tone::Strong, "Chưa gửi, chỉ xem trước:");
+                self.line(Tone::Strong, "Not sent, preview only:");
                 let target = self.masks.url(&request.url.target());
                 let start = format!("{} {target} HTTP/1.1", request.method);
                 let mut headers = Headers::new();
@@ -337,7 +337,10 @@ impl Terminal {
         for problem in &report.script_errors {
             let phase = phase_name(problem.phase);
             let owner = self.name(&problem.owner);
-            self.line(Tone::Bad, &format!("! Script {phase} của \"{owner}\" lỗi"));
+            self.line(
+                Tone::Bad,
+                &format!("! {phase} script of \"{owner}\" failed"),
+            );
             self.script_error(&problem.error);
         }
     }
@@ -358,13 +361,13 @@ impl Listener for Terminal {
                 attempt,
             } => {
                 if *attempt > 1 {
-                    let text = format!("{} thử lại, lần {attempt}", self.style.mark(Mark::Retry));
+                    let text = format!("{} retry, attempt {attempt}", self.style.mark(Mark::Retry));
                     return self.line(Tone::Warn, &text);
                 }
                 let mark = self.style.mark(Mark::Item);
                 let mut title = format!("{mark} {}", self.name(&place(item)));
                 if *iteration > 0 {
-                    title += &format!("{}vòng {}", self.dot(), iteration + 1);
+                    title += &format!("{}iteration {}", self.dot(), iteration + 1);
                 }
                 self.print("");
                 self.print(&self.style.paint(Tone::Strong, &title));
@@ -385,7 +388,7 @@ impl Listener for Terminal {
     }
 }
 
-/// Thụt cả các dòng sau, để chữ nhiều dòng vẫn thẳng cột.
+/// Indents the following lines too, so multi-line text stays aligned.
 fn indented(width: usize, text: &str) -> String {
     let margin = " ".repeat(width);
     let lines = text.lines().map(|line| format!("{margin}{line}"));
@@ -398,7 +401,7 @@ fn shorten(text: &str) -> String {
     }
     let end = text.floor_char_boundary(LONGEST_BODY);
     let rest = (text.len() - end) as u64;
-    format!("{}\n… còn {} nữa", &text[..end], size(rest))
+    format!("{}\n… {} more", &text[..end], size(rest))
 }
 
 #[cfg(test)]
@@ -413,7 +416,7 @@ mod tests {
         sample::{self, Shared},
     };
 
-    /// Chữ in ra khi chạy bộ sự kiện mẫu.
+    /// What printing the sample events produces.
     fn printed(verbose: bool) -> String {
         let shared = Shared::default();
         let masks = Masks::new(Redactor::new());
@@ -441,49 +444,49 @@ mod tests {
     fn a_run_reads_from_top_to_bottom() {
         assert_eq!(
             printed(false),
-            r#"Cửa hàng · 4 request
+            r#"Shop · 4 request
 
-▸ Đăng nhập
-  ! biến chưa khai báo: page
-  log token là {"t":"****"} 1
+▸ Sign in
+  ! undefined variable: page
+  log token is {"t":"****"} 1
   POST http://shop.test/login · 200 OK · 22 ms · 33 B
-  ✓ có token
+  ✓ has a token
 
-▸ Đơn hàng / Xem đơn
+▸ Orders / Get order
   GET http://shop.test/a?x=1 · 302 Found · 10 ms · 0 B
   ↳ GET http://shop.test/b · 404 Not Found · 12 ms · 15 B
-  ↳ script gửi GET http://shop.test/log · 200 OK · 7 ms · 2 B
-  ✗ trả về <200>
+  ↳ sent by script GET http://shop.test/log · 200 OK · 7 ms · 2 B
+  ✗ returns <200>
     AssertionError: expected 404 to equal 200
-    at Đơn hàng/test:3:5
-  ○ có đơn (bỏ qua)
-  ! Script test của "Đơn hàng" lỗi
+    at Orders/test:3:5
+  ○ has an order (skipped)
+  ! Test script of "Orders" failed
     TypeError: x is not a function
-    at Đơn hàng/test:3:5
+    at Orders/test:3:5
 
-▸ Đơn hàng / Xóa đơn
+▸ Orders / Delete order
   DELETE http://shop.test/a · 5 ms
-  ✗ Không nhận được câu trả lời: server đóng kết nối trước khi trả lời xong
+  ✗ No response: the server closed the connection before the response was complete
 
-▸ Dọn
-  ○ script bỏ qua request này
+▸ Cleanup
+  ○ skipped by a script
 
-HỎNG · 1 vòng · 150 ms
-  Request  4, hỏng 1, bỏ qua 1
-  Test     2, hỏng 1, bỏ qua 1
-  Script   lỗi 1
-  Trả lời  trung bình 22 ms, nhanh nhất 22 ms, chậm nhất 22 ms, nhận 290 B
+FAILED · 1 iteration · 150 ms
+  Request  4, 1 failed, 1 skipped
+  Test     2, 1 failed, 1 skipped
+  Script   1 error
+  Timing   average 22 ms, fastest 22 ms, slowest 22 ms, received 290 B
 
-Chỗ hỏng
-  1. Đơn hàng / Xem đơn
-     trả về <200>
+Failures
+  1. Orders / Get order
+     returns <200>
      AssertionError: expected 404 to equal 200
-  2. Đơn hàng / Xem đơn
-     Script test của "Đơn hàng" lỗi
+  2. Orders / Get order
+     Test script of "Orders" failed
      TypeError: x is not a function
-  3. Đơn hàng / Xóa đơn
-     Không nhận được câu trả lời
-     server đóng kết nối trước khi trả lời xong
+  3. Orders / Delete order
+     No response
+     the server closed the connection before the response was complete
 "#
         );
     }
@@ -504,7 +507,7 @@ Chỗ hỏng
   < Set-Cookie: ****
   <
   < {"token":"****","n":1.0}
-  DNS 1 ms · kết nối 2 ms · gửi 1 ms · chờ 17 ms · tải 1 ms
+  DNS 1 ms · connect 2 ms · send 1 ms · wait 17 ms · download 1 ms
 "#
             ),
             "{text}"
@@ -525,12 +528,12 @@ Chỗ hỏng
             false,
             Masks::new(Redactor::new()),
         );
-        let item = sample::info("i", &[], "Thử");
+        let item = sample::info("i", &[], "Try");
         let report = sample::report(&item, 0, serde_json::Value::Null, sample::preview());
         terminal.on(&Event::ItemFinished(Arc::new(report)));
         assert_eq!(
             shared.text(),
-            r#"  Chưa gửi, chỉ xem trước:
+            r#"  Not sent, preview only:
   > POST /a?x=1 HTTP/1.1
   > Host: shop.test
   > Content-Type: application/json
@@ -544,7 +547,7 @@ Chỗ hỏng
     fn long_and_binary_bodies_do_not_flood_the_screen() {
         assert_eq!(shorten("ngắn"), "ngắn");
         let long = shorten(&"ă".repeat(LONGEST_BODY));
-        assert_eq!(long.lines().last(), Some("… còn 20 KB nữa"));
+        assert_eq!(long.lines().last(), Some("… 20 KB more"));
         assert_eq!(long.lines().map(str::len).max(), Some(LONGEST_BODY));
     }
 }

@@ -1,4 +1,4 @@
-//! Các lệnh làm việc với workspace mà không mở app.
+//! Commands that work on a workspace without opening the app.
 
 mod change;
 mod describe;
@@ -32,7 +32,7 @@ use time::UtcOffset;
 use crate::args::{CollectionCommand, ManageCommand};
 use out::Out;
 
-/// Mở workspace rồi chạy lệnh. Lệnh sửa workspace thì ghi lịch sử, kể cả khi nó hỏng giữa chừng.
+/// Opens the workspace and runs the command. Editing commands record history, even when they fail midway.
 macro_rules! with {
     ($chosen:expr, $command:ident.$edits:ident(), |$space:ident| $run:expr) => {{
         let edits = $command.$edits();
@@ -50,7 +50,7 @@ macro_rules! with {
     }};
 }
 
-/// Trả về mã thoát.
+/// Returns the exit code.
 pub async fn run(command: ManageCommand, offset: UtcOffset) -> Result<u8> {
     let common = command.common().clone();
     let out = Out::new(&common);
@@ -76,7 +76,7 @@ pub async fn run(command: ManageCommand, offset: UtcOffset) -> Result<u8> {
         }
         ManageCommand::Convert(args) => export::convert(&args, &out).await,
         ManageCommand::Lint(args) => {
-            // Đường dẫn gõ vào có thể nằm trong workspace khác thư mục đang đứng.
+            // A typed path may lie in a different workspace than the current folder.
             let open = match args.fix {
                 true => space::open_to_edit,
                 false => space::open,
@@ -100,7 +100,7 @@ pub async fn run(command: ManageCommand, offset: UtcOffset) -> Result<u8> {
                 command, space, &out
             ))
         }
-        // Dựng workspace ở chỗ được chỉ, nên không cần đang đứng trong workspace nào.
+        // Sets up a workspace where told, so there is no need to be inside one.
         ManageCommand::Collection {
             command:
                 CollectionCommand::Migrate {

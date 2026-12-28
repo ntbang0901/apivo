@@ -1,4 +1,4 @@
-//! `s1post search`: tìm request, collection, folder, environment, dataset, mock, spec và workspace.
+//! `s1post search`: finds requests, collections, folders, environments, datasets, mocks, specs and workspaces.
 
 mod fields;
 pub(super) mod specs;
@@ -25,7 +25,7 @@ use crate::{
     vault,
 };
 
-/// Số chỗ khớp được kể cho mỗi kết quả.
+/// Matches listed per result.
 const SHOWN: usize = 3;
 const WIDEST: usize = 120;
 
@@ -52,13 +52,13 @@ pub fn run(args: &SearchArgs, out: &Out) -> Result<u8> {
             };
             let finder = Finder::new(&query);
             Some(finder.map_err(|error| {
-                Fail::usage(format!("biểu thức chính quy sai: {}", error.message))
+                Fail::usage(format!("invalid regular expression: {}", error.message))
             })?)
         }
         None => None,
     };
     let mut conditions = vec![];
-    // Bản JSON thắng bản chữ, để script dựng điều kiện bằng máy không phải lo phần gõ tay.
+    // The JSON form beats the text form, so a script building conditions need not care about what was typed.
     match (&args.filter_json, &args.filter) {
         (Some(json), _) => conditions.push(Filter::read_json(json, &FIELDS)?),
         (None, Some(text)) => conditions.push(Filter::read(text, &FIELDS)?),
@@ -102,7 +102,7 @@ pub fn run(args: &SearchArgs, out: &Out) -> Result<u8> {
         }
     }
     hits.retain(|hit| asked(hit.kind));
-    // Khớp ở tên đứng trước.
+    // Name matches come first.
     hits.sort_by(|one, two| (!one.by_name, &one.path).cmp(&(!two.by_name, &two.path)));
     report(args, out, hits)?;
     Ok(0)
@@ -119,7 +119,7 @@ fn spaces(args: &SearchArgs) -> Result<Vec<Space>> {
 }
 
 impl Wanted {
-    /// Những đoạn chữ khớp. `None` khi không khớp.
+    /// The matching pieces of text. `None` when nothing matches.
     fn matches(&self, pieces: &[(Place, String, bool)]) -> Option<Vec<Value>> {
         let Some(finder) = &self.finder else {
             return Some(vec![]);
@@ -146,7 +146,7 @@ impl Wanted {
     }
 }
 
-/// Dòng chứa chỗ khớp, đã che những gì trông như bí mật.
+/// The line holding the match, with anything that looks like a secret masked.
 fn around(text: &str, at: usize) -> String {
     let start = text[..at].rfind('\n').map_or(0, |at| at + 1);
     let line = text[start..].lines().next().unwrap_or_default();
@@ -243,7 +243,7 @@ fn report(args: &SearchArgs, out: &Out, hits: Vec<Hit>) -> Result<()> {
         .map(|hit| hit.json)
         .collect();
     if total == 0 && !out.json {
-        out.note("Không tìm thấy gì");
+        out.note("Nothing found");
         return Ok(());
     }
     let next = args.cursor.saturating_add(shown.len());
@@ -254,7 +254,7 @@ fn report(args: &SearchArgs, out: &Out, hits: Vec<Hit>) -> Result<()> {
             .iter()
             .map(|hit| {
                 let text = |key: &str| hit[key].as_str().unwrap_or_default().to_owned();
-                // Ví dụ thường chép lại địa chỉ của request, kể một lần là đủ.
+                // Examples often repeat the request's URL, so once is enough.
                 let mut seen = HashSet::new();
                 let matched = hit["matches"]
                     .as_array()
@@ -278,7 +278,7 @@ fn report(args: &SearchArgs, out: &Out, hits: Vec<Hit>) -> Result<()> {
     if let Some(next) = next.filter(|_| !out.json) {
         let left = total - args.cursor - shown.len();
         out.note(&format!(
-            "Còn {left} kết quả nữa, thêm --cursor {next} để xem tiếp, hoặc tăng --limit"
+            "{left} more, add --cursor {next} to see them, or raise --limit"
         ));
     }
     Ok(())

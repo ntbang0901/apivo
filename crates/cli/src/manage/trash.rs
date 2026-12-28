@@ -1,4 +1,4 @@
-//! Xóa qua thùng rác của app, để lỡ tay thì lấy lại được.
+//! Deletes through the app's trash, so mistakes can be undone.
 
 use anyhow::Result;
 use s1post_shared::trash::{folder, record, throw as remove};
@@ -6,7 +6,7 @@ use s1post_shared::trash::{folder, record, throw as remove};
 use super::space::Space;
 use crate::machine;
 
-/// Trả về câu nói cho người dùng biết lấy lại ở đâu.
+/// Returns the sentence telling the user where to get it back.
 pub fn throw(space: &mut Space, ids: &[String]) -> Result<String> {
     let data = machine::data_dir()?;
     let (workspace, known) = match space.db()? {
@@ -22,7 +22,7 @@ pub fn throw(space: &mut Space, ids: &[String]) -> Result<String> {
         return Err(error.into());
     }
     Ok(match known {
-        true => "Lấy lại được trong thùng rác của app".to_owned(),
-        false => format!("File đã được chuyển vào {}", bin.display()),
+        true => "You can restore it from the app's trash".to_owned(),
+        false => format!("The files were moved to {}", bin.display()),
     })
 }

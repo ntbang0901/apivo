@@ -1,5 +1,5 @@
-//! Địa chỉ gõ một dòng được tách ra như ô địa chỉ của app: query param và các đoạn `:tên` có bảng
-//! riêng.
+//! A URL typed on one line is split as the app's address bar does: query params and `:name` segments
+//! have their own tables.
 
 use s1post_model::UrlDef;
 use s1post_store::{Field, RequestDoc};
@@ -9,7 +9,7 @@ pub fn set(doc: &mut RequestDoc, typed: &str) {
     let mut parts = UrlDef::parse(typed);
     let query = std::mem::take(&mut parts.query);
     doc.url = parts.text();
-    // Dấu "?" không còn trong địa chỉ thì người dùng đã viết cả phần query, dù nó trống.
+    // A "?" no longer in the URL means the user wrote the whole query part, even an empty one.
     if typed.contains('?') && !doc.url.contains('?') {
         let written = query
             .into_iter()
@@ -31,7 +31,7 @@ pub fn set(doc: &mut RequestDoc, typed: &str) {
     }
 }
 
-/// Giữ ghi chú của những param còn lại, và những dòng đang tắt vốn không hiện trong địa chỉ.
+/// Keeps the notes of the remaining params, and the disabled rows that never show in the URL.
 fn merged(mut written: Vec<Field>, old: &[Field]) -> Vec<Field> {
     let mut left: Vec<&Field> = old.iter().filter(|one| one.enabled).collect();
     for field in &mut written {

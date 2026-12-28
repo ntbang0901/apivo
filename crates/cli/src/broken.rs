@@ -1,4 +1,4 @@
-//! Các chỗ hỏng của một request, theo thứ tự chúng xảy ra.
+//! What went wrong with a request, in the order it happened.
 
 use std::sync::Arc;
 
@@ -7,14 +7,14 @@ use s1post_http::{HttpError, SendError};
 use s1post_runner::{ItemOutcome, ItemReport, ScriptFailure, SendFailure, TestReport};
 use s1post_script::{Phase, ScriptError, TestStatus};
 
-const CUT: &str = "Nhận chưa hết câu trả lời";
+const CUT: &str = "Incomplete response";
 
 pub enum Broken<'a> {
     Test(&'a TestReport, &'a ScriptError),
     Script(&'a ScriptFailure),
-    /// `pm.sendRequest` không có câu trả lời.
+    /// A `pm.sendRequest` that got no response.
     Send(&'a SendFailure),
-    /// Chính request không có câu trả lời, kèm lý do.
+    /// The request itself got no response, with the reason.
     Request(String),
 }
 
@@ -39,11 +39,11 @@ fn in_phase(report: &ItemReport, phase: Phase) -> Vec<Broken<'_>> {
         .collect()
 }
 
-/// Request đã đi tới đâu thì hỏng.
+/// How far the request got before failing.
 pub fn how_it_failed(report: &ItemReport) -> &'static str {
     match &report.outcome {
         ItemOutcome::Failed(error) => how_sending_failed(error),
-        _ => "Không gửi được",
+        _ => "Could not send",
     }
 }
 
@@ -51,16 +51,16 @@ pub fn how_sending_failed(error: &SendError) -> &'static str {
     use HttpError as E;
     let answered = error.hops.last().map(|hop| hop.response.is_some());
     match (&error.error, answered) {
-        (E::TooManyRedirects { .. }, _) => "Chuyển hướng mãi không xong",
+        (E::TooManyRedirects { .. }, _) => "Too many redirects",
         (E::Dns { .. } | E::Connect { .. } | E::Tls { .. } | E::Proxy { .. }, _)
         | (E::InvalidRequest(_) | E::File { .. }, _)
-        | (_, None) => "Không gửi được",
-        (_, Some(false)) => "Không nhận được câu trả lời",
+        | (_, None) => "Could not send",
+        (_, Some(false)) => "No response",
         (_, Some(true)) => CUT,
     }
 }
 
-/// Câu trả lời, kể cả khi mới nhận được một phần thì đứt.
+/// The response, even one that arrived only partly.
 pub fn answer(report: &ItemReport) -> Option<Arc<Exchange>> {
     match &report.outcome {
         ItemOutcome::Failed(error) if how_sending_failed(error) == CUT => {
@@ -90,7 +90,7 @@ mod tests {
                     connecting: true,
                 },
                 vec![],
-                "Không gửi được",
+                "Could not send",
             ),
             (
                 HttpError::Timeout {
@@ -98,13 +98,13 @@ mod tests {
                     connecting: false,
                 },
                 vec![unanswered.clone()],
-                "Không nhận được câu trả lời",
+                "No response",
             ),
-            (HttpError::Closed, vec![hop], "Nhận chưa hết câu trả lời"),
+            (HttpError::Closed, vec![hop], "Incomplete response"),
             (
                 HttpError::InvalidRequest(String::new()),
                 vec![unanswered],
-                "Không gửi được",
+                "Could not send",
             ),
         ] {
             assert_eq!(how_sending_failed(&SendError { error, hops }), said);

@@ -1,4 +1,4 @@
-//! Biểu thức lọc của `s1post search --filter`, ví dụ `method IN (POST, PUT) AND tag != cũ`.
+//! The expression of `s1post search --filter`, for example `method IN (POST, PUT) AND tag != old`.
 
 use serde_json::Value;
 
@@ -45,7 +45,7 @@ fn tokens(text: &str) -> Result<Vec<Token>, Fail> {
             '!' => match chars.next() {
                 Some('=') => found.push(Token::Sign("!=")),
                 Some('~') => found.push(Token::Sign("!~")),
-                _ => return Err(wrong("sau \"!\" phải là = hoặc ~")),
+                _ => return Err(wrong("\"!\" must be followed by = or ~")),
             },
             '"' | '\'' => {
                 let mut word = String::new();
@@ -53,7 +53,7 @@ fn tokens(text: &str) -> Result<Vec<Token>, Fail> {
                     match chars.next() {
                         Some(end) if end == next => break,
                         Some(other) => word.push(other),
-                        None => return Err(wrong("thiếu dấu nháy đóng")),
+                        None => return Err(wrong("missing closing quote")),
                     }
                 }
                 found.push(Token::Quoted(word));
@@ -74,12 +74,12 @@ fn tokens(text: &str) -> Result<Vec<Token>, Fail> {
 
 fn wrong(why: &str) -> Fail {
     Fail::usage(format!(
-        "biểu thức lọc sai: {why}. Ví dụ: method IN (POST, PUT) AND name ~ đơn"
+        "invalid filter: {why}. Example: method IN (POST, PUT) AND name ~ order"
     ))
 }
 
 fn wrong_json(why: &str) -> Fail {
-    Fail::usage(format!("--filter-json sai: {why}"))
+    Fail::usage(format!("invalid --filter-json: {why}"))
 }
 
 struct Reader {
@@ -112,7 +112,7 @@ impl Reader {
     fn value(&mut self) -> Result<String, Fail> {
         let value = match self.tokens.get(self.at) {
             Some(Token::Word(word) | Token::Quoted(word)) => word.clone(),
-            _ => return Err(wrong("thiếu giá trị")),
+            _ => return Err(wrong("missing value")),
         };
         self.at += 1;
         Ok(value)
@@ -138,28 +138,28 @@ impl Reader {
         if self.sign("(") {
             let inside = self.any(fields)?;
             if !self.sign(")") {
-                return Err(wrong("thiếu dấu )"));
+                return Err(wrong("missing )"));
             }
             return Ok(inside);
         }
         let field = self.value()?.to_lowercase();
         if !fields.contains(&field.as_str()) {
             return Err(wrong(&format!(
-                "không có trường \"{field}\", chỉ có {}",
+                "no field \"{field}\", only {}",
                 fields.join(", ")
             )));
         }
         let mut not = self.keyword("not");
         let (test, values) = if self.keyword("in") {
             if !self.sign("(") {
-                return Err(wrong("sau IN phải là danh sách trong ngoặc"));
+                return Err(wrong("IN must be followed by a list in parentheses"));
             }
             let mut values = vec![self.value()?];
             while self.sign(",") {
                 values.push(self.value()?);
             }
             if !self.sign(")") {
-                return Err(wrong("thiếu dấu )"));
+                return Err(wrong("missing )"));
             }
             (Test::Equals, values)
         } else {
@@ -175,7 +175,7 @@ impl Reader {
                 Test::Contains
             } else {
                 return Err(wrong(&format!(
-                    "sau \"{field}\" phải là =, !=, ~, !~ hoặc IN"
+                    "\"{field}\" must be followed by =, !=, ~, !~ or IN"
                 )));
             };
             (test, vec![self.value()?])
@@ -205,14 +205,16 @@ impl Filter {
         let filter = reader.any(fields)?;
         match reader.at == reader.tokens.len() {
             true => Ok(filter),
-            false => Err(wrong("thừa chữ ở cuối, nối hai điều kiện bằng AND hoặc OR")),
+            false => Err(wrong(
+                "extra text at the end, join conditions with AND or OR",
+            )),
         }
     }
 
-    /// Dạng JSON: một điều kiện, hoặc `$and` của nhiều điều kiện, mỗi cái là
-    /// `{"trường": {"$eq"|"$ne"|"$in"|"$nin": …}}`. Không lồng nhau và không có `$or`.
+    /// The JSON form: one condition, or `$and` of several, each
+    /// `{"field": {"$eq"|"$ne"|"$in"|"$nin": …}}`. No nesting and no `$or`.
     pub fn read_json(text: &str, fields: &[&str]) -> Result<Self, Fail> {
-        let shape = || wrong_json("cần {\"$and\": [{\"trường\": {\"$eq\": \"giá trị\"}}]}");
+        let shape = || wrong_json("expected {\"$and\": [{\"field\": {\"$eq\": \"value\"}}]}");
         let value: Value = serde_json::from_str(text).map_err(|_| shape())?;
         let all = match value.get("$and") {
             Some(all) => all.as_array().ok_or_else(shape)?.clone(),
@@ -224,7 +226,7 @@ impl Filter {
             let field = name.to_lowercase();
             if !fields.contains(&field.as_str()) {
                 return Err(wrong_json(&format!(
-                    "không có trường \"{name}\", chỉ có {}",
+                    "no field \"{name}\", only {}",
                     fields.join(", ")
                 )));
             }
@@ -235,12 +237,12 @@ impl Filter {
                 "$ne" => (false, true),
                 "$in" => (true, false),
                 "$nin" => (true, true),
-                _ => return Err(wrong_json("chỉ có $eq, $ne, $in và $nin")),
+                _ => return Err(wrong_json("only $eq, $ne, $in and $nin are supported")),
             };
             let wanted = match (many, wanted) {
                 (true, Value::Array(all)) => all.iter().collect(),
                 (false, one) => vec![one],
-                (true, _) => return Err(wrong_json("$in và $nin cần một mảng")),
+                (true, _) => return Err(wrong_json("$in and $nin need an array")),
             };
             let values = wanted
                 .into_iter()
@@ -260,7 +262,7 @@ impl Filter {
         Ok(Self::All(all.iter().map(one).collect::<Result<_, _>>()?))
     }
 
-    /// `values` trả về mọi giá trị của một trường, ví dụ mọi nhãn. Khớp khi có một giá trị khớp.
+    /// `values` returns every value of a field, such as every tag. A match on any value counts.
     pub fn matches(&self, values: &dyn Fn(&str) -> Vec<String>) -> bool {
         match self {
             Self::All(all) => all.iter().all(|one| one.matches(values)),
@@ -310,7 +312,7 @@ mod tests {
     fn mistakes_say_what_is_expected() {
         for text in [
             "",
-            "màu = đỏ",
+            "color = red",
             "method",
             "method IN GET",
             "name = 'a",
@@ -318,7 +320,7 @@ mod tests {
             "(tag = a",
         ] {
             let error = Filter::read(text, &FIELDS).unwrap_err();
-            assert!(error.message.starts_with("biểu thức lọc sai"), "{text}");
+            assert!(error.message.starts_with("invalid filter"), "{text}");
         }
     }
 }

@@ -1,4 +1,4 @@
-//! Đối số của `s1post dataset`.
+//! Arguments of `s1post dataset`.
 
 use std::path::PathBuf;
 
@@ -8,143 +8,143 @@ use super::{HELP, values::pair};
 
 #[derive(Subcommand, Debug)]
 pub enum DatasetCommand {
-    /// Tạo một dataset trống, trong workspace đang đứng hoặc ở FILE
-    #[command(help_template = HELP, override_usage = "s1post dataset create [FILE] --name TÊN [TÙY CHỌN]")]
+    /// Create an empty dataset, in the current workspace or at FILE
+    #[command(help_template = HELP, override_usage = "s1post dataset create [FILE] --name NAME [OPTIONS]")]
     Create(CreateDatasetArgs),
-    /// Liệt kê dataset của một workspace
-    #[command(help_template = HELP, override_usage = "s1post dataset list [THƯ MỤC] [TÙY CHỌN]")]
+    /// List the datasets of a workspace
+    #[command(help_template = HELP, override_usage = "s1post dataset list [FOLDER] [OPTIONS]")]
     List(ListDatasetsArgs),
-    /// Xem nguồn, cột, số dòng và view
-    #[command(help_template = HELP, override_usage = "s1post dataset get <DATASET> [TÙY CHỌN]")]
+    /// Show sources, columns, row counts and views
+    #[command(help_template = HELP, override_usage = "s1post dataset get <DATASET> [OPTIONS]")]
     Get(GetDatasetArgs),
-    /// Xóa file dataset. File dữ liệu được giữ nguyên
+    /// Delete a dataset file. The data files are kept
     #[command(help_template = HELP, override_usage = "s1post dataset delete <DATASET> [-y]")]
     Delete(DeleteDatasetArgs),
-    /// Thêm, xem, sửa và bớt nguồn dữ liệu
-    #[command(help_template = HELP, override_usage = "s1post dataset source <LỆNH>", subcommand_help_heading = "Lệnh", arg_required_else_help = true)]
+    /// Add, show, edit and remove data sources
+    #[command(help_template = HELP, override_usage = "s1post dataset source <COMMAND>", subcommand_help_heading = "Commands", arg_required_else_help = true)]
     Source {
         #[command(subcommand)]
         command: SourceCommand,
     },
-    /// Xem, lưu, sửa, xóa và chạy view
-    #[command(help_template = HELP, override_usage = "s1post dataset view <LỆNH>", subcommand_help_heading = "Lệnh", arg_required_else_help = true)]
+    /// Show, save, edit, delete and run views
+    #[command(help_template = HELP, override_usage = "s1post dataset view <COMMAND>", subcommand_help_heading = "Commands", arg_required_else_help = true)]
     View {
         #[command(subcommand)]
         command: ViewCommand,
     },
-    /// Chạy một câu SQL chỉ đọc
-    #[command(help_template = HELP, override_usage = "s1post dataset query <DATASET> -q SQL [TÙY CHỌN]")]
+    /// Run a read-only SQL query
+    #[command(help_template = HELP, override_usage = "s1post dataset query <DATASET> -q SQL [OPTIONS]")]
     Query(QueryDatasetArgs),
 }
 
 #[derive(Args, Debug)]
 pub struct CreateDatasetArgs {
-    /// Ghi ra file này (.yaml) thay vì vào `datasets/` của workspace
-    #[arg(value_name = "FILE", help_heading = "Đối số")]
+    /// Write to this .yaml file instead of the workspace's `datasets/`
+    #[arg(value_name = "FILE", help_heading = "Arguments")]
     pub file: Option<PathBuf>,
-    /// Tên dataset
-    #[arg(long, value_name = "TÊN", help_heading = "Dataset")]
+    /// Dataset name
+    #[arg(long, value_name = "NAME", help_heading = "Dataset")]
     pub name: String,
-    /// Mô tả
-    #[arg(long, value_name = "CHỮ", help_heading = "Dataset")]
+    /// Description
+    #[arg(long, value_name = "TEXT", help_heading = "Dataset")]
     pub description: Option<String>,
-    /// Ghi đè file dataset đã có, hoặc cho phép trùng tên
+    /// Overwrite an existing dataset file, or allow a duplicate name
     #[arg(long, help_heading = "Dataset")]
     pub force: bool,
 }
 
 #[derive(Args, Debug)]
 pub struct ListDatasetsArgs {
-    /// Thư mục của workspace, mặc định là thư mục đang đứng
-    #[arg(value_name = "THƯ MỤC", help_heading = "Đối số")]
+    /// Workspace folder, defaults to the current folder
+    #[arg(value_name = "FOLDER", help_heading = "Arguments")]
     pub folder: Option<PathBuf>,
 }
 
 #[derive(Args, Debug)]
 pub struct GetDatasetArgs {
-    /// File .yaml, hoặc ID hay tên trong workspace đang đứng
-    #[arg(value_name = "DATASET", help_heading = "Đối số")]
+    /// A .yaml file, or an ID or name in the current workspace
+    #[arg(value_name = "DATASET", help_heading = "Arguments")]
     pub dataset: String,
-    /// Không đọc file dữ liệu, chỉ kể những gì đã nạp sẵn
+    /// Do not read data files, only report what is already loaded
     #[arg(long, help_heading = "Dataset")]
     pub no_load: bool,
 }
 
 #[derive(Args, Debug)]
 pub struct DeleteDatasetArgs {
-    /// File .yaml, hoặc ID hay tên trong workspace đang đứng
-    #[arg(value_name = "DATASET", help_heading = "Đối số")]
+    /// A .yaml file, or an ID or name in the current workspace
+    #[arg(value_name = "DATASET", help_heading = "Arguments")]
     pub dataset: String,
-    /// Xóa luôn, không hỏi lại
+    /// Delete without asking
     #[arg(short = 'y', long, help_heading = "Dataset")]
     pub yes: bool,
 }
 
 #[derive(Subcommand, Debug)]
 pub enum SourceCommand {
-    /// Thêm một file CSV, JSON hay bảng tính
-    #[command(help_template = HELP, override_usage = "s1post dataset source add <DATASET> --file FILE [TÙY CHỌN]")]
+    /// Add a CSV, JSON or spreadsheet file
+    #[command(help_template = HELP, override_usage = "s1post dataset source add <DATASET> --file FILE [OPTIONS]")]
     Add(AddSourceArgs),
-    /// Liệt kê các nguồn
+    /// List the sources
     #[command(help_template = HELP, override_usage = "s1post dataset source list <DATASET>")]
     List(OneDatasetArgs),
-    /// Đổi tên, đổi file hay cách đọc của một nguồn
-    #[command(help_template = HELP, override_usage = "s1post dataset source update <DATASET> <NGUỒN> [TÙY CHỌN]")]
+    /// Change the name, file or read settings of a source
+    #[command(help_template = HELP, override_usage = "s1post dataset source update <DATASET> <SOURCE> [OPTIONS]")]
     Update(UpdateSourceArgs),
-    /// Bớt một nguồn. File dữ liệu được giữ nguyên
-    #[command(help_template = HELP, override_usage = "s1post dataset source remove <DATASET> <NGUỒN>")]
+    /// Remove a source. The data file is kept
+    #[command(help_template = HELP, override_usage = "s1post dataset source remove <DATASET> <SOURCE>")]
     Remove(SourceArgs),
 }
 
 #[derive(Args, Debug)]
 pub struct OneDatasetArgs {
-    /// File .yaml, hoặc ID hay tên trong workspace đang đứng
-    #[arg(value_name = "DATASET", help_heading = "Đối số")]
+    /// A .yaml file, or an ID or name in the current workspace
+    #[arg(value_name = "DATASET", help_heading = "Arguments")]
     pub dataset: String,
 }
 
 #[derive(Args, Debug)]
 pub struct SourceArgs {
-    /// File .yaml, hoặc ID hay tên trong workspace đang đứng
-    #[arg(value_name = "DATASET", help_heading = "Đối số")]
+    /// A .yaml file, or an ID or name in the current workspace
+    #[arg(value_name = "DATASET", help_heading = "Arguments")]
     pub dataset: String,
-    /// Tên hoặc ID của nguồn
-    #[arg(value_name = "NGUỒN", help_heading = "Đối số")]
+    /// Name or ID of the source
+    #[arg(value_name = "SOURCE", help_heading = "Arguments")]
     pub source: String,
 }
 
 #[derive(Args, Debug)]
 pub struct ReadArgs {
-    /// Dấu ngăn cột của CSV, ví dụ ";" hay "tab"
-    #[arg(long, value_name = "KÝ TỰ", help_heading = "Cách đọc")]
+    /// CSV column delimiter, for example ";" or "tab"
+    #[arg(long, value_name = "CHAR", help_heading = "Reading")]
     pub delimiter: Option<String>,
-    /// Bảng mã của CSV, ví dụ windows-1258
-    #[arg(long, value_name = "TÊN", help_heading = "Cách đọc")]
+    /// CSV encoding, for example windows-1258
+    #[arg(long, value_name = "NAME", help_heading = "Reading")]
     pub encoding: Option<String>,
-    /// Dòng đầu của CSV đã là dữ liệu
-    #[arg(long, help_heading = "Cách đọc")]
+    /// The first CSV row is already data
+    #[arg(long, help_heading = "Reading")]
     pub no_header: bool,
-    /// JSONPath tới mảng chứa các dòng, ví dụ $.data.items
-    #[arg(long, value_name = "ĐƯỜNG", help_heading = "Cách đọc")]
+    /// JSONPath to the array of rows, for example $.data.items
+    #[arg(long, value_name = "PATH", help_heading = "Reading")]
     pub rows_path: Option<String>,
-    /// Tên sheet của bảng tính, mặc định là sheet đầu
-    #[arg(long, value_name = "TÊN", help_heading = "Cách đọc")]
+    /// Spreadsheet sheet name, defaults to the first sheet
+    #[arg(long, value_name = "NAME", help_heading = "Reading")]
     pub sheet: Option<String>,
 }
 
 #[derive(Args, Debug)]
 pub struct AddSourceArgs {
-    /// File .yaml, hoặc ID hay tên trong workspace đang đứng
-    #[arg(value_name = "DATASET", help_heading = "Đối số")]
+    /// A .yaml file, or an ID or name in the current workspace
+    #[arg(value_name = "DATASET", help_heading = "Arguments")]
     pub dataset: String,
-    /// File dữ liệu. File ngoài workspace được chép vào `datasets/files`
-    #[arg(long, value_name = "FILE", help_heading = "Nguồn")]
+    /// Data file. A file outside the workspace is copied into `datasets/files`
+    #[arg(long, value_name = "FILE", help_heading = "Source")]
     pub file: PathBuf,
-    /// Tên bảng trong SQL, mặc định theo tên file
-    #[arg(long, value_name = "TÊN", help_heading = "Nguồn")]
+    /// Table name in SQL, defaults to the file name
+    #[arg(long, value_name = "NAME", help_heading = "Source")]
     pub name: Option<String>,
-    /// Không chép, chỉ ghi đường dẫn tới file đang có
-    #[arg(long, help_heading = "Nguồn")]
+    /// Do not copy, only record the path to the existing file
+    #[arg(long, help_heading = "Source")]
     pub ref_only: bool,
     #[command(flatten)]
     pub read: ReadArgs,
@@ -154,17 +154,17 @@ pub struct AddSourceArgs {
 pub struct UpdateSourceArgs {
     #[command(flatten)]
     pub which: SourceArgs,
-    /// Đổi tên bảng, các view đang dùng được sửa theo
-    #[arg(long, value_name = "TÊN", help_heading = "Nguồn")]
+    /// Rename the table; views that use it are updated
+    #[arg(long, value_name = "NAME", help_heading = "Source")]
     pub name: Option<String>,
-    /// Đổi sang file khác
-    #[arg(long, value_name = "FILE", help_heading = "Nguồn")]
+    /// Switch to another file
+    #[arg(long, value_name = "FILE", help_heading = "Source")]
     pub file: Option<PathBuf>,
-    /// Đi với --file: không chép, chỉ ghi đường dẫn
-    #[arg(long, requires = "file", help_heading = "Nguồn")]
+    /// With --file: do not copy, only record the path
+    #[arg(long, requires = "file", help_heading = "Source")]
     pub ref_only: bool,
-    /// Dòng đầu của CSV là tên cột
-    #[arg(long, conflicts_with = "no_header", help_heading = "Cách đọc")]
+    /// The first CSV row holds column names
+    #[arg(long, conflicts_with = "no_header", help_heading = "Reading")]
     pub header: bool,
     #[command(flatten)]
     pub read: ReadArgs,
@@ -172,54 +172,54 @@ pub struct UpdateSourceArgs {
 
 #[derive(Subcommand, Debug)]
 pub enum ViewCommand {
-    /// Liệt kê các view
+    /// List the views
     #[command(help_template = HELP, override_usage = "s1post dataset view list <DATASET>")]
     List(OneDatasetArgs),
-    /// Lưu một câu SQL thành view
-    #[command(help_template = HELP, override_usage = "s1post dataset view create <DATASET> --name TÊN --query SQL")]
+    /// Save a SQL query as a view
+    #[command(help_template = HELP, override_usage = "s1post dataset view create <DATASET> --name NAME --query SQL")]
     Create(CreateViewArgs),
-    /// Đổi tên hay câu SQL của một view
-    #[command(help_template = HELP, override_usage = "s1post dataset view update <DATASET> <VIEW> [TÙY CHỌN]")]
+    /// Change the name or SQL of a view
+    #[command(help_template = HELP, override_usage = "s1post dataset view update <DATASET> <VIEW> [OPTIONS]")]
     Update(UpdateViewArgs),
-    /// Xóa một view, câu của nó được in ra
+    /// Delete a view and print its query
     #[command(help_template = HELP, override_usage = "s1post dataset view delete <DATASET> <VIEW>")]
     Delete(ViewArgs),
-    /// Chạy một view
-    #[command(help_template = HELP, override_usage = "s1post dataset view run <DATASET> <VIEW> [-p GIÁ TRỊ]...")]
+    /// Run a view
+    #[command(help_template = HELP, override_usage = "s1post dataset view run <DATASET> <VIEW> [-p VALUE]...")]
     Run(RunViewArgs),
 }
 
 #[derive(Args, Debug)]
 pub struct ViewArgs {
-    /// File .yaml, hoặc ID hay tên trong workspace đang đứng
-    #[arg(value_name = "DATASET", help_heading = "Đối số")]
+    /// A .yaml file, or an ID or name in the current workspace
+    #[arg(value_name = "DATASET", help_heading = "Arguments")]
     pub dataset: String,
-    /// Tên hoặc ID của view
-    #[arg(value_name = "VIEW", help_heading = "Đối số")]
+    /// Name or ID of the view
+    #[arg(value_name = "VIEW", help_heading = "Arguments")]
     pub view: String,
 }
 
 #[derive(Args, Debug)]
 pub struct CreateViewArgs {
-    /// File .yaml, hoặc ID hay tên trong workspace đang đứng
-    #[arg(value_name = "DATASET", help_heading = "Đối số")]
+    /// A .yaml file, or an ID or name in the current workspace
+    #[arg(value_name = "DATASET", help_heading = "Arguments")]
     pub dataset: String,
-    /// Tên view, thay cho --name
+    /// View name, instead of --name
     #[arg(
         value_name = "VIEW",
         required_unless_present = "name",
-        help_heading = "Đối số"
+        help_heading = "Arguments"
     )]
     pub view: Option<String>,
-    /// Tên view
+    /// View name
     #[arg(
         long,
-        value_name = "TÊN",
+        value_name = "NAME",
         conflicts_with = "view",
         help_heading = "View"
     )]
     pub name: Option<String>,
-    /// Câu SQL
+    /// SQL query
     #[arg(
         short = 'q',
         long,
@@ -228,7 +228,7 @@ pub struct CreateViewArgs {
         help_heading = "View"
     )]
     pub query: String,
-    /// Lưu mà không thử câu với dữ liệu
+    /// Save without trying the query against the data
     #[arg(long, help_heading = "View")]
     pub no_validate: bool,
 }
@@ -237,10 +237,10 @@ pub struct CreateViewArgs {
 pub struct UpdateViewArgs {
     #[command(flatten)]
     pub which: ViewArgs,
-    /// Tên mới
-    #[arg(long, value_name = "TÊN", help_heading = "View")]
+    /// New name
+    #[arg(long, value_name = "NAME", help_heading = "View")]
     pub name: Option<String>,
-    /// Câu SQL mới
+    /// New SQL query
     #[arg(
         short = 'q',
         long,
@@ -249,28 +249,28 @@ pub struct UpdateViewArgs {
         help_heading = "View"
     )]
     pub query: Option<String>,
-    /// Lưu mà không thử câu với dữ liệu
+    /// Save without trying the query against the data
     #[arg(long, help_heading = "View")]
     pub no_validate: bool,
 }
 
-/// Giá trị cho một câu SQL.
+/// Values for a SQL query.
 #[derive(Args, Debug)]
 pub struct ParamArgs {
-    /// Giá trị cho dấu ? trong câu, theo thứ tự. Dùng được nhiều lần
+    /// Value for each ? in the query, in order. Repeatable
     #[arg(
         short = 'p',
         long = "param",
-        value_name = "GIÁ TRỊ",
+        value_name = "VALUE",
         allow_hyphen_values = true,
-        help_heading = "Giá trị"
+        help_heading = "Values"
     )]
     pub params: Vec<String>,
-    /// File environment cho {{biến}}. Dùng nhiều lần thì file sau đè file trước
-    #[arg(short = 'e', long, value_name = "FILE", help_heading = "Giá trị")]
+    /// Environment file for {{variables}}. Repeatable; later files override earlier ones
+    #[arg(short = 'e', long, value_name = "FILE", help_heading = "Values")]
     pub environment: Vec<PathBuf>,
-    /// Đặt một biến cho {{biến}}. Dùng được nhiều lần
-    #[arg(long, value_name = "TÊN=GIÁ TRỊ", value_parser = pair, help_heading = "Giá trị")]
+    /// Set a variable for {{variables}}. Repeatable
+    #[arg(long, value_name = "NAME=VALUE", value_parser = pair, help_heading = "Values")]
     pub env_var: Vec<(String, String)>,
 }
 
@@ -284,16 +284,16 @@ pub struct RunViewArgs {
 
 #[derive(Args, Debug)]
 pub struct QueryDatasetArgs {
-    /// File .yaml, hoặc ID hay tên trong workspace đang đứng
-    #[arg(value_name = "DATASET", help_heading = "Đối số")]
+    /// A .yaml file, or an ID or name in the current workspace
+    #[arg(value_name = "DATASET", help_heading = "Arguments")]
     pub dataset: String,
-    /// Câu SQL, tên bảng là tên nguồn
+    /// SQL query; table names are source names
     #[arg(
         short = 'q',
         long,
         value_name = "SQL",
         allow_hyphen_values = true,
-        help_heading = "Câu hỏi"
+        help_heading = "Query"
     )]
     pub query: String,
     #[command(flatten)]

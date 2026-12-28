@@ -1,4 +1,4 @@
-//! Kho bí mật ngoài khi chạy bằng dòng lệnh: cùng két, cùng kết nối, cùng phiên đăng nhập với app.
+//! External secret stores from the command line: same vault, connections and sign-ins as the app.
 
 use std::{env, path::PathBuf, sync::Arc, time::Duration};
 
@@ -11,10 +11,10 @@ use s1post_local::{Db, Key, StoreSecret, VaultItem, VaultLink, VaultStore};
 
 use crate::ask::{Answer, hidden};
 
-/// Một lần chạy dùng lại giá trị đã lấy.
+/// One run reuses the values it has fetched.
 pub const KEPT_FOR: Duration = Duration::from_secs(60 * 60);
 
-/// Cho `secret link` và `secret check`, không có cờ mạng nào: proxy lấy từ biến môi trường như `run`.
+/// For `secret link` and `secret check`, which have no network flags: the proxy comes from the environment as in `run`.
 pub fn usual_network() -> ClientConfig {
     ClientConfig {
         proxy: ProxyConfig {
@@ -39,7 +39,7 @@ pub fn keeper(client: ClientConfig) -> Result<Keeper, String> {
     }))
 }
 
-/// Phiên đăng nhập cất trong két, nên lần chạy sau và app đều dùng được.
+/// The sign-in is kept in the vault, so the next run and the app can both use it.
 pub struct Desk {
     pub db: Arc<Db>,
     pub key: Key,
@@ -53,7 +53,7 @@ impl Sessions for Desk {
 
     fn save(&self, store: &str, session: Option<&Session>) {
         let text = session.and_then(|session| serde_json::to_string(session).ok());
-        // Cất không được thì lần sau đăng nhập lại.
+        // If saving fails, sign in again next time.
         let _ = self
             .db
             .set_store_secret(&self.key, store, StoreSecret::Session, text.as_deref());
@@ -63,7 +63,7 @@ impl Sessions for Desk {
 pub fn settings(row: &VaultStore) -> Result<Settings, String> {
     serde_json::from_str(&row.config).map_err(|_| {
         format!(
-            "kho \"{}\" có cấu hình mà bản s1post này không đọc được",
+            "store \"{}\" has a configuration this version of s1post cannot read",
             row.name
         )
     })
@@ -87,7 +87,7 @@ pub fn store(db: &Db, key: &Key, row: &VaultStore) -> Result<Store, String> {
     })
 }
 
-/// Giá trị của một mục liên kết. Dòng lệnh không mở trình duyệt, riêng mã MFA thì hỏi ở terminal.
+/// The value of a linked item. The command line opens no browser, but asks for an MFA code in the terminal.
 pub async fn fetch(
     keeper: &Keeper,
     desk: &Desk,
@@ -100,19 +100,19 @@ pub async fn fetch(
         .find(|row| row.id == link.store)
         .ok_or_else(|| {
             format!(
-                "mục \"{}\" lấy từ một kho đã bị xóa. Mở app rồi sửa mục sang kho khác",
+                "item \"{}\" comes from a store that was removed. Open the app and move the item to another store",
                 item.name
             )
         })?;
     let store = store(&desk.db, &desk.key, row)?;
     let failed = |trouble: Trouble| match trouble.kind {
         TroubleKind::SignIn | TroubleKind::Code => format!(
-            "chưa đăng nhập kho \"{}\" nên chưa lấy được mục \"{}\". Mở app đăng nhập một lần rồi chạy \
-             lại",
+            "not signed in to store \"{}\", so item \"{}\" could not be fetched. Sign in once in the app, then run \
+                 again",
             store.name, item.name
         ),
         _ => format!(
-            "chưa lấy được giá trị từ kho \"{}\" cho mục \"{}\": {}",
+            "could not get the value from store \"{}\" for item \"{}\": {}",
             store.name, item.name, trouble.message
         ),
     };
@@ -123,7 +123,7 @@ pub async fn fetch(
         Err(trouble)
             if trouble.kind == TroubleKind::Code && keeper.step(&store) == Some(Step::Code) =>
         {
-            let prompt = format!("Mã MFA cho kho \"{}\": ", store.name);
+            let prompt = format!("MFA code for store \"{}\": ", store.name);
             let Answer::Typed(code) = hidden(&prompt).await else {
                 return Err(failed(trouble));
             };

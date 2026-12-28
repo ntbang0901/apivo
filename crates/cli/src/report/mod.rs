@@ -1,4 +1,4 @@
-//! Báo cáo của một lần chạy: in ra terminal và ghi ra file.
+//! Reports of a run: printed to the terminal and written to files.
 
 pub mod files;
 pub mod har;
@@ -17,17 +17,17 @@ use s1post_runner::RunEnd;
 
 use crate::ledger::{Results, place};
 
-/// Kết quả của một collection, là đầu vào của mọi báo cáo dạng file.
+/// The result of one collection, the input of every file report.
 pub struct RunRecord {
     pub collection: Collection,
-    /// Biến khi kết thúc.
+    /// Variables at the end.
     pub scopes: Scopes,
     pub started_at: SystemTime,
     pub elapsed: Duration,
-    /// Số vòng và số request mỗi vòng theo dự kiến.
+    /// Planned iterations and requests per iteration.
     pub iterations: u32,
     pub requests: usize,
-    /// `None` khi người dùng dừng giữa chừng.
+    /// `None` when the user stopped the run.
     pub end: Option<RunEnd>,
     pub results: Results,
 }
@@ -37,22 +37,25 @@ impl RunRecord {
         self.end == Some(RunEnd::Completed) && self.results.failures.is_empty()
     }
 
-    /// Lần chạy bị cắt ngang ở đâu và vì sao. Tự dừng ở chỗ hỏng thì không tính.
+    /// Where and why the run was cut short. Stopping at a failure does not count.
     pub fn cut_off(&self) -> Option<String> {
         let why = match self.end {
-            Some(RunEnd::TimedOut) => "lần chạy hết giờ",
-            None => "lần chạy bị dừng giữa chừng",
+            Some(RunEnd::TimedOut) => "the run timed out",
+            None => "the run was stopped",
             Some(RunEnd::Completed | RunEnd::StoppedOnFailure) => return None,
         };
         Some(match &self.results.running {
             Some(running) => {
                 let round = match running.iteration {
                     0 => String::new(),
-                    done => format!(" ở vòng {}", done + 1),
+                    done => format!(" in iteration {}", done + 1),
                 };
-                format!("{why} khi \"{}\" đang chạy dở{round}", place(&running.item))
+                format!(
+                    "{why} while \"{}\" was still running{round}",
+                    place(&running.item)
+                )
             }
-            None => format!("{why}, chưa chạy hết"),
+            None => format!("{why} before it finished"),
         })
     }
 }

@@ -1,4 +1,4 @@
-//! Lệnh `s1post mock`, và mock dùng cho `s1post run --use-mock`.
+//! The `s1post mock` command, and the mocks used by `s1post run --use-mock`.
 
 mod generate;
 mod logs;
@@ -35,13 +35,13 @@ use crate::{
     workspace,
 };
 
-/// Đóng ống, ví dụ nối với `head`, thì vẫn chạy tiếp.
+/// A closed pipe, such as piping into `head`, does not stop it.
 pub fn say(line: &str) {
     let mut out = io::stdout().lock();
     let _ = writeln!(out, "{line}").and_then(|()| out.flush());
 }
 
-/// Lần chạy collection không giữ nhật ký của mock.
+/// A collection run does not keep a mock log.
 struct Silent;
 
 impl Watcher for Silent {
@@ -69,12 +69,12 @@ struct Up {
     live: Live,
 }
 
-/// Những mock chạy riêng cho một lần `s1post run`, tắt khi lệnh xong.
+/// Mocks started for one `s1post run`, stopped when the command ends.
 #[derive(Default)]
 pub struct ForRun(Vec<Up>);
 
 impl ForRun {
-    /// Mock được tìm trong workspace của collection đầu tiên, không thì của thư mục hiện tại.
+    /// The mock is looked up in the workspace of the first collection, otherwise of the current folder.
     pub async fn start(args: &RunArgs, loader: &Loader) -> Result<Self> {
         let mut up = Self::default();
         if args.use_mock.is_empty() && args.mocks.is_empty() {
@@ -90,18 +90,18 @@ impl ForRun {
             .and_then(workspace::root_of)
             .map(Path::to_owned)
             .or_else(|| root_from(&here))
-            .context("--use-mock cần chạy trong workspace có mock đó")?;
+            .context("--use-mock must run in the workspace that holds the mock")?;
         let root = root.as_path();
         let space = Workspace::open(root).with_context(|| root.display().to_string())?;
         let typed = args.use_mock.iter().map(|text| wanted(&space, text));
         let mut mocks = typed.collect::<Result<Vec<_>>>()?;
-        // Cờ gõ thêm thắng địa chỉ cùng tên của cách chạy đã lưu.
+        // An extra flag beats the same URL in the saved run configuration.
         for saved in &args.mocks {
             if !mocks.iter().any(|one| one.url == saved.url) {
                 mocks.push(saved.clone());
             }
         }
-        // Mẫu trả lời dùng môi trường của chính mock, giống khi mock chạy trong app.
+        // Response templates use the mock's own environment, as when the mock runs in the app.
         let variables = VariableArgs {
             environment: vec![],
             ..args.variables.clone()
@@ -116,7 +116,7 @@ impl ForRun {
             let plan = Plan::read(&space, &one.mock, &scopes)?;
             let name = plan.name.clone();
             if !one.scenario.is_empty() && !plan.has_scenario(&one.scenario) {
-                bail!("mock \"{name}\" không có kịch bản \"{}\"", one.scenario);
+                bail!("mock \"{name}\" has no scenario \"{}\"", one.scenario);
             }
             let options = Options {
                 run: 0,
@@ -127,7 +127,7 @@ impl ForRun {
             let silent = std::sync::Arc::new(Silent);
             let live = Live::start(plan, PortChoice::Any, options, silent.clone(), silent)
                 .await
-                .context("không mở được cổng cho mock")?;
+                .context("cannot open a port for the mock")?;
             if !one.scenario.is_empty() {
                 live.use_scenario(&one.scenario, None);
             }
@@ -147,7 +147,7 @@ impl ForRun {
     }
 }
 
-/// `pm.datasets` của mock: các file đưa bằng `--dataset`, không có thì dataset của workspace `root`.
+/// The mock's `pm.datasets`: the files given with `--dataset`, otherwise the datasets of workspace `root`.
 fn datasets(
     variables: &VariableArgs,
     root: &Path,
@@ -164,9 +164,9 @@ fn datasets(
     Ok(scripted.datasets)
 }
 
-/// Bắt đầu nghe và trả lời cho tới khi bị dừng.
+/// Listens and replies until stopped.
 pub async fn run(args: MockRunArgs) -> Result<u8> {
-    // Chỉ tới một file code của mock thì chạy cả mock đó.
+    // Pointing at one code file of a mock runs the whole mock.
     let mut typed = Path::new(&args.mock);
     if typed.extension().is_some_and(|end| end == "js")
         && let Some(folder) = typed.parent().filter(|dir| dir.join("mock.yaml").is_file())
@@ -189,7 +189,7 @@ pub async fn run(args: MockRunArgs) -> Result<u8> {
         Some("auto") => Some(PortChoice::Any),
         Some(text) => match text.parse::<u16>() {
             Ok(port) if port > 0 => Some(PortChoice::Exact(port)),
-            _ => bail!("--port nhận một số từ 1 tới 65535, hoặc auto"),
+            _ => bail!("--port takes a number from 1 to 65535, or auto"),
         },
     };
     let network = NetworkArgs::default();
@@ -209,13 +209,13 @@ pub async fn run(args: MockRunArgs) -> Result<u8> {
     .await
 }
 
-/// `text` là thư mục của mock, file `mock.yaml`, hoặc tên hay ID trong workspace chứa thư mục hiện tại.
+/// `text` is a mock folder, a `mock.yaml` file, or a name or ID in the workspace holding the current folder.
 fn locate(text: &str) -> Result<(PathBuf, String)> {
     let path = Path::new(text);
     if path.exists() {
         let place = path.canonicalize()?;
         let root = workspace::root_of(&place)
-            .with_context(|| format!("{text}: không nằm trong workspace của s1post"))?;
+            .with_context(|| format!("{text}: not inside an s1post workspace"))?;
         let space = Workspace::open(root).with_context(|| text.to_owned())?;
         let is_here = |id: &&String| {
             space.get(id).is_ok_and(|entry| {
@@ -223,19 +223,19 @@ fn locate(text: &str) -> Result<(PathBuf, String)> {
             })
         };
         let id = space.mocks().iter().find(is_here);
-        let id = id.with_context(|| format!("{text}: không phải mock"))?;
+        let id = id.with_context(|| format!("{text}: not a mock"))?;
         return Ok((root.to_owned(), id.clone()));
     }
     let here = std::env::current_dir()?;
     let Some(root) = root_from(&here) else {
-        bail!("{text}: không thấy file này. Gọi mock bằng tên thì đứng trong workspace của nó");
+        bail!("{text}: file not found. To call a mock by name, run inside its workspace");
     };
     let root = root.as_path();
     let space = Workspace::open(root).with_context(|| root.display().to_string())?;
     Ok((root.to_owned(), find(&space, text)?))
 }
 
-/// Mock theo ID hoặc tên.
+/// A mock by ID or name.
 pub fn find(space: &Workspace, wanted: &str) -> Result<String> {
     let mocks = space.mocks();
     if let Some(id) = mocks.iter().find(|id| *id == wanted) {
@@ -251,15 +251,15 @@ pub fn find(space: &Workspace, wanted: &str) -> Result<String> {
         [] => {
             let all: Vec<String> = mocks.iter().filter_map(|id| name(id).ok()).collect();
             if all.is_empty() {
-                bail!("workspace này chưa có mock nào");
+                bail!("this workspace has no mocks yet");
             }
-            bail!("không có mock \"{wanted}\", chỉ có: {}", all.join(", "))
+            bail!("no mock \"{wanted}\", only: {}", all.join(", "))
         }
-        _ => bail!("có nhiều mock tên \"{wanted}\", hãy đưa đường dẫn thư mục của một cái"),
+        _ => bail!("several mocks are named \"{wanted}\", give the folder path of one"),
     }
 }
 
-/// Biến mà mẫu trả lời được dùng, và bộ che cho những gì in ra.
+/// Variables response templates may use, and the masker for what gets printed.
 pub async fn scopes(
     space: &Workspace,
     mock: &str,
@@ -311,18 +311,20 @@ pub async fn scopes(
     Ok((scopes, redactor))
 }
 
-/// Giá trị của cờ `--use-mock`: `"<địa chỉ gốc> <mock> [kịch bản]"`.
+/// The value of the `--use-mock` flag: `"<base URL> <mock> [scenario]"`.
 pub fn wanted(space: &Workspace, text: &str) -> Result<RunMock> {
     let strip = |part: &str| part.trim().trim_start_matches("mock:").to_owned();
     let text = text.trim();
-    // Tên biến cũng có thể chứa khoảng trắng.
+    // Variable names may contain spaces too.
     let mut depth = 0_i32;
     let gap = text.find(|letter: char| {
         depth += i32::from(letter == '{') - i32::from(letter == '}');
         depth <= 0 && letter.is_whitespace()
     });
     let Some((url, rest)) = gap.map(|at| text.split_at(at)) else {
-        bail!("--use-mock cần địa chỉ gốc rồi tên mock, ví dụ \"{{{{baseUrl}}}} Đơn hàng\"");
+        bail!(
+            "--use-mock needs a base URL then a mock name, for example \"{{{{baseUrl}}}} Orders\""
+        );
     };
     let rest = strip(rest);
     let (mock, scenario) = match find(space, &rest) {
@@ -339,17 +341,17 @@ pub fn wanted(space: &Workspace, text: &str) -> Result<RunMock> {
     })
 }
 
-/// Địa chỉ gốc viết bằng biến được hiểu theo biến của collection đang chạy.
+/// A base URL written with variables is resolved with the variables of the running collection.
 pub fn detour(url: &str, name: &str, port: u16, scopes: &Scopes) -> Result<Detour> {
     let lookup = |name: &str| scopes.get(name).map(s1post_core::value_in_request);
     let mut missing = vec![];
     let text = s1post_model::substitute(url, &lookup, &mut missing);
     if let Some(name) = missing.first() {
-        bail!("biến {name} trong địa chỉ \"{url}\" chưa có giá trị");
+        bail!("variable {name} in URL \"{url}\" has no value");
     }
     let wire = UrlDef::parse(&text)
         .to_wire(Encoding::Standard)
-        .with_context(|| format!("địa chỉ \"{url}\" không đọc được"))?;
+        .with_context(|| format!("cannot read URL \"{url}\""))?;
     Ok(Detour {
         tls: wire.is_tls(),
         port: wire.effective_port(),

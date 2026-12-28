@@ -1,5 +1,5 @@
-//! Hai lệnh cùng sửa một workspace thì lệnh sau đợi lệnh trước, vì cả hai đều đọc rồi mới ghi. Coding
-//! agent và script hay gọi nhiều lệnh một lúc.
+//! When two commands edit one workspace the second waits for the first, because both read and then write.
+//! Coding agents and scripts often run several commands at once.
 
 use std::{
     env,
@@ -13,17 +13,17 @@ use std::{
 use s1post_shared::workspace::real;
 
 const STEP: Duration = Duration::from_millis(20);
-/// Đợi lâu hơn chừng này thì nói cho người dùng biết đang đợi gì.
+/// Waiting longer than this tells the user what is being waited for.
 const QUIET: Duration = Duration::from_secs(2);
 
-/// Lượt sửa, hết khi biến này mất.
-pub struct Turn(#[expect(dead_code, reason = "giữ khóa tới khi bị bỏ")] File);
+/// The edit turn, released when this value is dropped.
+pub struct Turn(#[expect(dead_code, reason = "holds the lock until dropped")] File);
 
-/// `None` khi máy không cho khóa file: lệnh vẫn chạy, chỉ không có ai xếp hàng.
+/// `None` when the machine cannot lock files: the command still runs, only without queueing.
 pub fn wait(root: &Path) -> Option<Turn> {
     let mut hasher = DefaultHasher::new();
     real(root).hash(&mut hasher);
-    // Nằm ngoài workspace để không lọt vào git.
+    // Outside the workspace, so it never gets into Git.
     let path = env::temp_dir().join(format!("s1post-{:016x}.lock", hasher.finish()));
     let mut options = OpenOptions::new();
     options.write(true).create(true).truncate(false);
@@ -37,7 +37,7 @@ pub fn wait(root: &Path) -> Option<Turn> {
             Err(TryLockError::WouldBlock) => break,
         }
     }
-    crate::note("Đang đợi một lệnh khác sửa xong workspace này");
+    crate::note("Waiting for another command to finish editing this workspace");
     file.lock().ok()?;
     Some(Turn(file))
 }

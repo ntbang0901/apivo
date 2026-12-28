@@ -1,4 +1,4 @@
-//! Đổi các cờ về mạng thành cấu hình của engine.
+//! Turns the network flags into engine configuration.
 
 use std::{path::Path, time::Duration};
 
@@ -10,7 +10,7 @@ use serde_json::{Map, Value};
 
 use crate::{args::NetworkArgs, load, problem};
 
-/// Người chạy đã tự chọn đường đi trên dòng lệnh, nên proxy lưu trong collection không còn áp dụng.
+/// The person running chose the route on the command line, so the collection's saved proxy no longer applies.
 pub fn picks_proxy(args: &NetworkArgs) -> bool {
     args.proxy.is_some() || args.no_proxy || args.system_proxy
 }
@@ -69,7 +69,7 @@ fn is_pfx(path: &Path) -> bool {
 }
 
 fn proxy(text: &str) -> Result<ProxyRule> {
-    ProxyRule::parse(text).map_err(|reason| anyhow!("địa chỉ proxy {reason}"))
+    ProxyRule::parse(text).map_err(|reason| anyhow!("the proxy address {reason}"))
 }
 
 fn resolve(text: &str) -> Result<ResolveOverride> {
@@ -89,13 +89,11 @@ fn resolve(text: &str) -> Result<ResolveOverride> {
     };
     read().with_context(|| {
         let text = problem::typed(text);
-        format!(
-            "--resolve cần dạng host:cổng:ip, ví dụ api.test:443:127.0.0.1, không phải \"{text}\""
-        )
+        format!("--resolve needs host:port:ip, for example api.test:443:127.0.0.1, not \"{text}\"")
     })
 }
 
-/// Cài đặt cho cả lần chạy. Cài đặt riêng của collection và request vẫn thắng.
+/// Settings for the whole run. Settings of the collection and request still win.
 pub fn settings(args: &NetworkArgs) -> Settings {
     let mut settings = Map::new();
     let mut set = |key: &str, value: Value| settings.insert(key.to_owned(), value);
@@ -117,8 +115,8 @@ pub fn settings(args: &NetworkArgs) -> Settings {
     if let Some(version) = &args.http {
         let version = match version.as_str() {
             "1" => "http1",
-            // Người gõ cờ này muốn đúng HTTP/2, kể cả với http://. Trong collection thì "http2"
-            // chỉ có nghĩa với https://.
+            // Whoever types this flag wants HTTP/2 even with http://. In a collection "http2"
+            // only applies to https://.
             "2" => "http2-direct",
             other => other,
         };
@@ -127,7 +125,7 @@ pub fn settings(args: &NetworkArgs) -> Settings {
     Settings(settings)
 }
 
-/// Số 0 nghĩa là không giới hạn, giống Newman.
+/// 0 means no limit, as in Newman.
 pub fn limits(args: &NetworkArgs, total: Option<Duration>) -> Limits {
     let some = |limit: Option<Duration>| limit.filter(|limit| !limit.is_zero());
     Limits {
@@ -137,7 +135,7 @@ pub fn limits(args: &NetworkArgs, total: Option<Duration>) -> Limits {
     }
 }
 
-/// `on_error_status` coi mã từ 400 trở lên là hỏng, dành cho request không có test nào.
+/// `on_error_status` treats status 400 and above as a failure, for requests with no tests.
 pub fn retry(args: &NetworkArgs, on_error_status: bool) -> Option<Retry> {
     (args.retry > 0).then_some(Retry {
         times: args.retry,

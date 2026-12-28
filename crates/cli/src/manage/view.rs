@@ -1,11 +1,11 @@
-//! Phần tử ở dạng JSON có đủ mọi khóa, để chương trình đọc không phải đoán.
+//! An item as JSON with every key present, so programs reading it need not guess.
 
 use s1post_runner::Redactor;
 use s1post_shared::search::auth;
 use s1post_store::{AuthDoc, BodyDoc, BodyKind, Field, PartKind, RequestDoc};
 use serde_json::{Map, Value, json};
 
-/// Che giá trị trông như bí mật, trừ khi người dùng đòi xem.
+/// Masks values that look like secrets, unless the user asks to see them.
 pub fn mask(show: bool) -> Redactor {
     match show {
         true => Redactor::off(),
@@ -26,7 +26,7 @@ pub fn fields(mask: &Redactor, fields: &[Field]) -> Value {
     all.collect()
 }
 
-/// Chỉ gồm `{{biến}}` thì không lộ gì.
+/// Only `{{variables}}` gives nothing away.
 fn shown(mask: &Redactor, name: &str, value: &str) -> String {
     let template = value.trim().starts_with("{{") && value.trim().ends_with("}}");
     match template {

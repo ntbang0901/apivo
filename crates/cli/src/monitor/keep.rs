@@ -1,5 +1,6 @@
-//! Giữ giờ: ở tiền cảnh, nhờ hệ điều hành, hay đúng một lượt.
+//! Keeps time: in the foreground, through the operating system, or for a single tick.
 
+use s1post_core::plural;
 use std::{
     collections::{HashMap, HashSet},
     path::PathBuf,
@@ -17,7 +18,7 @@ use super::{
 };
 use crate::interrupt::Interrupts;
 
-/// Chỉ những workspace được nói tới, cho tới khi bị dừng.
+/// Only the workspaces mentioned, until stopped.
 pub async fn watch(given: &[PathBuf], args: &WatchArgs, time: Time) -> Result<u8> {
     let roots = match given.is_empty() {
         true => vec![session::workspace_root(None)?],
@@ -56,14 +57,17 @@ pub async fn watch(given: &[PathBuf], args: &WatchArgs, time: Time) -> Result<u8
     app.watch_only(Some(watched.clone()), also);
     if !app.own_clock().map_err(failed)? {
         line(
-            "App hay một tiến trình khác đang giữ lịch. Lệnh này đợi, khi nơi đó tắt thì chạy tiếp.",
+            "The app or another process is keeping the schedules. This command waits and takes over when that one stops.",
         )?;
     }
     app.keep_time();
     match scheduled {
-        0 => line("Chưa monitor nào bật. Thêm --all để chạy cả monitor chưa bật trên máy này.")?,
+        0 => line(
+            "No monitor is active yet. Add --all to also run monitors that are not active on this machine.",
+        )?,
         count => line(&format!(
-            "Đang giữ lịch cho {count} monitor. Bấm Ctrl-C để thôi."
+            "Keeping the schedules of {}. Press Ctrl-C to stop.",
+            plural(count, "monitor")
         ))?,
     }
     loop {
@@ -77,7 +81,7 @@ pub async fn watch(given: &[PathBuf], args: &WatchArgs, time: Time) -> Result<u8
                 event: AppEvent::MonitorRan { monitor, point },
             }) if watched.contains(&workspace) => {
                 let point = serde_json::to_value(point)?;
-                // Monitor tạo sau khi lệnh này chạy thì chưa có tên trong sổ.
+                // A monitor created after this command started is not in the list yet.
                 if !names.contains_key(&monitor) {
                     note_names(&app, &workspace, &mut names).await?;
                 }
@@ -99,13 +103,13 @@ pub async fn watch(given: &[PathBuf], args: &WatchArgs, time: Time) -> Result<u8
     }
 }
 
-/// Ghi tên mọi monitor của workspace vào `names` và trả về chúng.
+/// Records the names of every monitor of the workspace into `names` and returns them.
 async fn note_names(
     app: &App,
     workspace: &str,
     names: &mut HashMap<String, String>,
 ) -> Result<Vec<Value>> {
-    // `monitor.list` chỉ thấy những file đã đọc, nên đọc lại trước.
+    // `monitor.list` only sees files already read, so read them again first.
     app.call(Some(workspace), "workspace.reload", json!({}))
         .await
         .map_err(failed)?;
@@ -131,7 +135,7 @@ pub async fn background(command: &BackgroundCommand) -> Result<u8> {
     } else {
         describe(&status)?;
     }
-    // Cron chỉ gọi vào đầu phút sau, nên chưa thấy gọi chưa phải là hỏng.
+    // Cron only calls at the start of the next minute, so no call yet is not a failure.
     let silent = method == "background.on" && status["running"] != true;
     Ok(u8::from(silent && status["file"] != "crontab"))
 }
@@ -139,20 +143,22 @@ pub async fn background(command: &BackgroundCommand) -> Result<u8> {
 fn describe(status: &Value) -> Result<()> {
     line(
         match (&status["supported"], &status["on"], &status["running"]) {
-            (Value::Bool(false), ..) => "Máy này không chạy nền được.",
+            (Value::Bool(false), ..) => "This machine cannot run in the background.",
             (_, Value::Bool(true), Value::Bool(true)) => {
-                "Chạy nền đang bật, hệ điều hành đã gọi trong vài phút gần đây."
+                "Background runs are on, and the operating system has called in the last few minutes."
             }
-            (_, Value::Bool(true), _) => "Đã cài chạy nền nhưng hệ điều hành chưa gọi.",
-            _ => "Chạy nền đang tắt.",
+            (_, Value::Bool(true), _) => {
+                "Background runs are installed, but the operating system has not called yet."
+            }
+            _ => "Background runs are off.",
         },
     )?;
     if status["on"] == true {
-        line("Máy phải đang thức thì lịch mới chạy.")?;
+        line("The machine has to be awake for schedules to run.")?;
     }
     let file = show::text(&status["file"]);
     if !file.is_empty() {
-        line(&format!("File đã cài: {file}"))?;
+        line(&format!("Installed file: {file}"))?;
     }
     let note = show::text(&status["note"]);
     if !note.is_empty() {
@@ -164,7 +170,7 @@ fn describe(status: &Value) -> Result<()> {
 pub async fn tick(args: &TickArgs) -> Result<u8> {
     let app = match App::start_beside(session::options()?) {
         Ok(app) => app,
-        // App bản mới đã nâng dữ liệu; lịch là việc của bản đó, không phải lỗi cần kêu mỗi phút.
+        // A newer app has upgraded the data; schedules are its job now, not an error to report every minute.
         Err(error) if error.message == DbError::Newer.to_string() => return Ok(0),
         Err(error) => return Err(failed(error)),
     };

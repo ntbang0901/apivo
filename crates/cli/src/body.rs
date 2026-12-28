@@ -1,4 +1,4 @@
-//! Body của request và response ở dạng chữ để in ra.
+//! Request and response bodies as printable text.
 
 use std::borrow::Cow;
 
@@ -7,7 +7,7 @@ use s1post_core::{Body, Part, charset};
 
 use crate::text::size;
 
-/// Body ở dạng chữ, theo bảng mã ghi trong `Content-Type`. `None` khi là dữ liệu nhị phân.
+/// The body as text, in the charset named by `Content-Type`. `None` for binary data.
 pub fn decode<'a>(body: &'a [u8], content_type: Option<&str>) -> Option<Cow<'a, str>> {
     let kind = content_type.unwrap_or_default();
     let named = charset(kind).and_then(|name| Encoding::for_label(name.as_bytes()));
@@ -16,15 +16,15 @@ pub fn decode<'a>(body: &'a [u8], content_type: Option<&str>) -> Option<Cow<'a, 
     (is_text && !text.contains('\0')).then_some(text)
 }
 
-/// Body để in: chữ thì giữ nguyên, dữ liệu nhị phân thì chỉ báo kích thước.
+/// The body to print: text as is, binary data only as its size.
 pub fn body_text(body: &[u8], content_type: Option<&str>) -> String {
     match decode(body, content_type) {
         Some(text) => text.into_owned(),
-        None => format!("(dữ liệu nhị phân, {})", size(body.len() as u64)),
+        None => format!("(binary data, {})", size(body.len() as u64)),
     }
 }
 
-/// Body của request để in. File chỉ in tên, vì có thể rất lớn.
+/// The request body to print. A file is only named, since it can be very large.
 pub fn sent_text(body: &Body) -> String {
     let part = |part: &Part| match part {
         Part::Bytes(bytes) => body_text(bytes, None),
@@ -48,9 +48,9 @@ mod tests {
             (b"c\xe0", "text/plain;Charset=\"windows-1258\"", "cà"),
             (b"\xff\xfec\0\xe0\0", "text/plain", "cà"),
             (b"\xef\xbb\xbfc", "application/json", "c"),
-            // Tên bảng mã lạ thì đọc như UTF-8.
+            // An unknown charset name is read as UTF-8.
             ("cà".as_bytes(), "text/plain; charset=la", "cà"),
-            // Server nói là chữ nhưng quên ghi bảng mã: đọc được phần nào hay phần đó.
+            // The server says text but names no charset: show whatever can be read.
             (b"c\xe0", "text/html", "c\u{fffd}"),
         ] {
             assert_eq!(read(body, kind).as_deref(), Some(text), "{kind}");
@@ -60,6 +60,6 @@ mod tests {
 
     #[test]
     fn binary_data_is_only_measured() {
-        assert_eq!(body_text(b"\x89PNG\0", None), "(dữ liệu nhị phân, 5 B)");
+        assert_eq!(body_text(b"\x89PNG\0", None), "(binary data, 5 B)");
     }
 }

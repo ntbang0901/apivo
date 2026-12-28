@@ -1,8 +1,9 @@
-//! `s1post workspace …`: các workspace trên máy này.
+//! `s1post workspace …`: the workspaces on this machine.
 
 mod activity;
 mod context;
 
+use s1post_core::plural;
 use std::{
     env, fs, path,
     path::{Path, PathBuf},
@@ -30,7 +31,7 @@ use crate::{
     machine, vault,
 };
 
-/// Thay thùng rác của máy, như app.
+/// Stands in for the system trash, as in the app.
 const BIN: &str = "S1POST_TRASH";
 
 pub async fn run(
@@ -79,7 +80,7 @@ pub async fn run(
     Ok(0)
 }
 
-/// Số phần tử theo loại.
+/// Item counts by kind.
 pub fn counts(files: &Workspace) -> Value {
     let count = |kinds: &[Kind]| {
         files
@@ -105,7 +106,7 @@ pub fn counts(files: &Workspace) -> Value {
     })
 }
 
-/// ID và tên của mọi phần tử, theo loại.
+/// ID and name of every item, by kind.
 fn elements(files: &Workspace) -> Value {
     let of = |kinds: &[Kind]| -> Vec<Value> {
         let mut all: Vec<_> = files
@@ -162,13 +163,13 @@ fn list(filter: Option<&str>, all: bool, out: &Out) -> Result<()> {
         .collect();
     out.emit(&Value::from(json), || {
         if shown.is_empty() {
-            return "Không có workspace nào. Thêm bằng s1post workspace add <THƯ MỤC>".to_owned();
+            return "No workspaces. Add one with s1post workspace add <FOLDER>".to_owned();
         }
         let line = |row: &WorkspaceRow| {
             let mark = if current(row) { "*" } else { " " };
             let note = match (exists(row), row.archived_at) {
-                (false, _) => "(không còn thư mục)",
-                (true, Some(_)) => "(đã lưu trữ)",
+                (false, _) => "(folder missing)",
+                (true, Some(_)) => "(archived)",
                 _ => "",
             };
             vec![
@@ -181,7 +182,7 @@ fn list(filter: Option<&str>, all: bool, out: &Out) -> Result<()> {
     })
 }
 
-/// Workspace có nằm trong danh sách của app không.
+/// Whether the workspace is in the app's list.
 pub fn is_listed(space: &Space) -> Result<bool> {
     let Some(db) = space.db()? else {
         return Ok(false);
@@ -207,31 +208,31 @@ fn get(space: &Space, out: &Out) -> Result<()> {
     });
     out.emit(&json, || {
         let mut rows = vec![
-            vec!["Tên".to_owned(), manifest.name.clone()],
-            vec!["Thư mục".to_owned(), path.clone()],
+            vec!["Name".to_owned(), manifest.name.clone()],
+            vec!["Folder".to_owned(), path.clone()],
         ];
         if !manifest.description.is_empty() {
-            rows.push(vec!["Mô tả".to_owned(), manifest.description.clone()]);
+            rows.push(vec!["Description".to_owned(), manifest.description.clone()]);
         }
         let shown = [
-            ("Collection", "collections"),
-            ("Folder", "folders"),
-            ("Request", "requests"),
-            ("Ví dụ", "examples"),
-            ("Environment", "environments"),
-            ("Dataset", "datasets"),
-            ("Mock", "mocks"),
+            ("Collections", "collections"),
+            ("Folders", "folders"),
+            ("Requests", "requests"),
+            ("Examples", "examples"),
+            ("Environments", "environments"),
+            ("Datasets", "datasets"),
+            ("Mocks", "mocks"),
         ];
         for (label, key) in shown {
             rows.push(vec![label.to_owned(), counts[key].to_string()]);
         }
-        let listed = if listed { "có" } else { "chưa" };
-        rows.push(vec!["Trong app".to_owned(), listed.to_owned()]);
+        let listed = if listed { "yes" } else { "no" };
+        rows.push(vec!["In app".to_owned(), listed.to_owned()]);
         table(&rows)
     })
 }
 
-/// Ghi nhận thư mục để app thấy nó.
+/// Records the folder so the app sees it.
 fn register(db: &Db, files: &Workspace) -> Result<()> {
     let id = local_id(db, files)?;
     let manifest = files.manifest();
@@ -240,12 +241,12 @@ fn register(db: &Db, files: &Workspace) -> Result<()> {
     Ok(())
 }
 
-/// Tạo workspace ở `dir`. Máy đã có app thì app thấy ngay.
+/// Creates a workspace in `dir`. A machine with the app sees it right away.
 pub fn start(dir: &Path, name: &str) -> Result<Workspace> {
     let dir = path::absolute(dir).with_context(|| dir.display().to_string())?;
     if holds_home(&dir) {
         return Err(Fail::refused(
-            "thư mục này chứa mọi thứ khác của bạn. Hãy chọn một thư mục bên trong nó",
+            "this folder holds all your other files. Choose a folder inside it",
         )
         .into());
     }
@@ -256,7 +257,7 @@ pub fn start(dir: &Path, name: &str) -> Result<Workspace> {
     Ok(files)
 }
 
-/// Tên đặt theo thư mục khi người dùng không đặt.
+/// The name taken from the folder when the user gives none.
 pub fn folder_title(dir: &Path) -> String {
     let dir = path::absolute(dir).unwrap_or_else(|_| dir.to_owned());
     let name = dir
@@ -268,7 +269,7 @@ pub fn folder_title(dir: &Path) -> String {
 fn create(dir: &Path, name: Option<&str>, description: Option<&str>, out: &Out) -> Result<()> {
     let name = name.map_or_else(|| folder_title(dir), find::normal);
     if name.is_empty() {
-        return Err(Fail::usage("workspace phải có tên").into());
+        return Err(Fail::usage("a workspace needs a name").into());
     }
     let mut files = start(dir, &name)?;
     if let Some(text) = description {
@@ -278,7 +279,7 @@ fn create(dir: &Path, name: Option<&str>, description: Option<&str>, out: &Out) 
     }
     let path = real(files.root()).display().to_string();
     let json = json!({"id": files.manifest().id, "name": name, "path": path});
-    out.emit(&json, || format!("Đã tạo workspace \"{name}\" ở {path}"))
+    out.emit(&json, || format!("Created workspace \"{name}\" at {path}"))
 }
 
 async fn delete(space: &Space, out: &Out) -> Result<()> {
@@ -286,21 +287,24 @@ async fn delete(space: &Space, out: &Out) -> Result<()> {
     let name = files.manifest().name.clone();
     let root = real(files.root());
     if is_scratch(&machine::data_dir()?, &root) {
-        return Err(
-            Fail::refused("đây là khu nháp của app nên không xóa được từ dòng lệnh").into(),
-        );
+        return Err(Fail::refused(
+            "this is the app's scratch space, so it cannot be deleted from the command line",
+        )
+        .into());
     }
     let counts = counts(files);
     out.confirm(&format!(
-        "Xóa workspace \"{name}\" ({} collection, {} environment) ở {}? File vào thùng rác của máy, còn bí mật, lịch sử và bản nháp trên máy bị xóa hẳn.",
-        counts["collections"], counts["environments"], root.display()
+        "Delete workspace \"{name}\" ({}, {}) at {}? Files go to the system trash; secrets, history and drafts on this machine are erased.",
+        plural(&counts["collections"], "collection"), plural(&counts["environments"], "environment"), root.display()
     ))
     .await?;
     let bin = env::var_os(BIN)
         .filter(|dir| !dir.is_empty())
         .map(PathBuf::from);
     if bin.is_none() && !trash::has_system_bin() {
-        return Err(Fail::refused("máy này không có thùng rác dùng được, nên chưa xóa gì").into());
+        return Err(
+            Fail::refused("this machine has no usable trash, so nothing was deleted").into(),
+        );
     }
     trash::throw_away(&own_paths(&root), bin.as_deref())?;
     if let Some(db) = space.db()? {
@@ -308,22 +312,22 @@ async fn delete(space: &Space, out: &Out) -> Result<()> {
         db.erase_workspace(id)?;
         let _ = fs::remove_dir_all(trash::folder(&machine::data_dir()?, id));
     }
-    // Thư mục còn lại file của người dùng thì giữ, trống thì bỏ luôn.
+    // Keep the folder when the user's files remain in it; drop it when empty.
     let kept = fs::remove_dir(&root).is_err();
     let json = json!({"name": name, "path": root.display().to_string(), "folderKept": kept});
     out.emit(&json, || {
         let rest = match kept {
-            true => format!(". Các file khác trong {} còn nguyên", root.display()),
+            true => format!(". Other files in {} are untouched", root.display()),
             false => String::new(),
         };
-        format!("Đã xóa workspace \"{name}\"{rest}")
+        format!("Deleted workspace \"{name}\"{rest}")
     })
 }
 
 fn add(dir: &Path, out: &Out) -> Result<()> {
     if !Workspace::is_workspace(dir) {
         return Err(Fail::not_found(format!(
-            "{}: không phải workspace của s1post. Tạo bằng s1post init {}",
+            "{}: not an s1post workspace. Create one with s1post init {}",
             dir.display(),
             dir.display()
         ))
@@ -338,8 +342,8 @@ fn add(dir: &Path, out: &Out) -> Result<()> {
     let path = space.files.root().display().to_string();
     let json = json!({"name": name, "path": path, "alreadyAdded": already});
     out.emit(&json, || match already {
-        true => format!("\"{name}\" đã có trong danh sách của app"),
-        false => format!("Đã thêm \"{name}\" vào danh sách của app"),
+        true => format!("\"{name}\" is already in the app's list"),
+        false => format!("Added \"{name}\" to the app's list"),
     })
 }
 
@@ -358,17 +362,16 @@ fn forget(place: &str, out: &Out) -> Result<()> {
     let row = match found.as_slice() {
         [only] => only,
         [] => {
-            return Err(Fail::not_found(format!(
-                "app không có workspace nào khớp với \"{place}\""
-            ))
-            .into());
+            return Err(
+                Fail::not_found(format!("no workspace in the app matches \"{place}\"")).into(),
+            );
         }
         many => {
             let paths: Vec<_> = many.iter().map(|row| row.path.as_str()).collect();
             return Err(Fail::new(
                 Code::Ambiguous,
                 format!(
-                    "có nhiều workspace tên \"{place}\", hãy ghi thư mục:\n  {}",
+                    "several workspaces are named \"{place}\", give the folder:\n  {}",
                     paths.join("\n  ")
                 ),
             )
@@ -385,7 +388,7 @@ fn forget(place: &str, out: &Out) -> Result<()> {
     let json = json!({"name": name, "path": row.path, "alreadyForgotten": !row.listed});
     out.emit(&json, || {
         format!(
-            "Đã gỡ \"{name}\" khỏi danh sách của app. File vẫn ở {}",
+            "Removed \"{name}\" from the app's list. The files are still at {}",
             row.path
         )
     })

@@ -1,4 +1,4 @@
-//! Dataset từ dòng lệnh: tìm file dataset, chỗ đệm, dữ liệu cho các vòng và `pm.datasets`.
+//! Datasets from the command line: finding dataset files, the cache, data for iterations and `pm.datasets`.
 
 mod command;
 mod rows;
@@ -24,28 +24,28 @@ pub use command::command;
 pub use rows::{RowsAsked, run_rows};
 pub use scripts::{ForScripts, for_scripts};
 
-/// Trần của bản đệm, bằng mặc định trong cài đặt của app.
+/// Cache limit, equal to the app's default setting.
 const CACHE_LIMIT: u64 = 10 << 30;
 
 pub struct Found {
     pub id: String,
     pub doc: DatasetDoc,
-    /// Đường dẫn file của các nguồn tính từ đây.
+    /// Source file paths are relative to this.
     pub root: PathBuf,
-    /// File của chính dataset.
+    /// The dataset file itself.
     pub path: PathBuf,
-    /// Nằm trong `datasets/` của workspace `root`, nên được ghi qua workspace.
+    /// Lies in `datasets/` of workspace `root`, so it is written through the workspace.
     listed: bool,
-    /// Vì sao file đang hỏng. `doc` khi đó chỉ còn tên.
+    /// Why the file is broken. `doc` then holds only a name.
     pub problem: Option<String>,
 }
 
-/// `wanted` là đường dẫn file dataset, hoặc ID hay tên trong workspace.
+/// `wanted` is a dataset file path, or an ID or name in the workspace.
 pub fn find(wanted: &str, near: Option<&Path>) -> Result<Found> {
     find_even_broken(wanted, near).and_then(working)
 }
 
-/// Như [`find`], nhận cả file đang hỏng để còn xóa được nó.
+/// Like [`find`], but also returns broken files so they can still be deleted.
 fn find_even_broken(wanted: &str, near: Option<&Path>) -> Result<Found> {
     let path = Path::new(wanted);
     if path
@@ -54,17 +54,17 @@ fn find_even_broken(wanted: &str, near: Option<&Path>) -> Result<Found> {
     {
         let place = path
             .canonicalize()
-            .map_err(|_| Trouble::missing(format!("không thấy file {wanted}")))?;
+            .map_err(|_| Trouble::missing(format!("file {wanted} not found")))?;
         return read(&place);
     }
     in_workspace(wanted, near)
 }
 
-/// Tìm trong workspace chứa thư mục hiện tại, rồi tới workspace chứa `near`. Không bao giờ coi
-/// `wanted` là đường dẫn, vì script cũng gọi vào đây.
+/// Looks in the workspace holding the current folder, then the one holding `near`. `wanted` is never
+/// treated as a path, because scripts call into this too.
 fn in_workspace(wanted: &str, near: Option<&Path>) -> Result<Found> {
     let Some(root) = workspace_near(near) else {
-        bail!("không thấy workspace ở đây, hãy ghi đường dẫn file dataset thay cho {wanted}");
+        bail!("no workspace found here, give the dataset file path instead of {wanted}");
     };
     let space = Workspace::open(&root)?;
     let entries = space.datasets().iter().filter_map(|id| space.get(id).ok());
@@ -80,14 +80,14 @@ fn in_workspace(wanted: &str, near: Option<&Path>) -> Result<Found> {
                 .map(|path| path.display().to_string())
                 .collect();
             bail!(
-                "có nhiều dataset tên {wanted}, hãy ghi đường dẫn: {}",
+                "several datasets are named {wanted}, give the path: {}",
                 files.join(", ")
             )
         }
     }
 }
 
-/// File hỏng không đọc được tên bên trong, nên phải chỉ ra để người dùng gõ đường dẫn.
+/// A broken file cannot give its name, so list it for the user to type the path.
 fn unknown(space: &Workspace, root: &Path, wanted: &str) -> String {
     let broken: Vec<_> = space
         .datasets()
@@ -97,17 +97,17 @@ fn unknown(space: &Workspace, root: &Path, wanted: &str) -> String {
         .filter_map(|entry| entry.path.strip_prefix(root).ok())
         .map(|path| path.display().to_string())
         .collect();
-    let mut said = format!("không có dataset nào tên {wanted}");
+    let mut said = format!("no dataset is named {wanted}");
     if !broken.is_empty() {
         said += &format!(
-            ". File đang hỏng nên chưa đọc được tên: {}",
+            ". Broken files whose names could not be read: {}",
             broken.join(", ")
         );
     }
     said
 }
 
-/// Mọi dataset mà script được thấy: các file đưa bằng `--dataset`, không có thì của workspace.
+/// Every dataset a script can see: the files given with `--dataset`, otherwise the workspace's.
 fn visible(files: &[PathBuf], near: Option<&Path>, near_first: bool) -> Result<Vec<Found>> {
     if !files.is_empty() {
         let read = |file: &PathBuf| find(&file.to_string_lossy(), None);
@@ -132,13 +132,13 @@ fn workspace_near(near: Option<&Path>) -> Option<PathBuf> {
 
 fn working(found: Found) -> Result<Found> {
     match found.problem {
-        Some(problem) => bail!("file dataset {} đang hỏng: {problem}", found.doc.name),
+        Some(problem) => bail!("dataset file {} is broken: {problem}", found.doc.name),
         None => Ok(found),
     }
 }
 
-/// File trong `datasets/` của một workspace thì đường dẫn nguồn tính từ workspace, file khác thì tính
-/// từ thư mục của nó.
+/// Source paths of a file in a workspace's `datasets/` are relative to the workspace, otherwise to the
+/// file's folder.
 fn read(place: &Path) -> Result<Found> {
     let inside = place.ancestors().find(|dir| Workspace::is_workspace(dir));
     if let Some(root) = inside {
@@ -162,7 +162,7 @@ fn read(place: &Path) -> Result<Found> {
 
 fn of(entry: &Entry, root: &Path) -> Result<Found> {
     let Doc::Dataset(doc) = entry.doc.as_ref() else {
-        bail!("{} không phải dataset", entry.path.display());
+        bail!("{} is not a dataset", entry.path.display());
     };
     Ok(Found {
         id: entry.id.clone(),
@@ -176,12 +176,12 @@ fn of(entry: &Entry, root: &Path) -> Result<Found> {
 
 pub(super) fn located(problem: &Problem) -> String {
     match problem.line {
-        Some(line) => format!("dòng {line}: {}", problem.message),
+        Some(line) => format!("line {line}: {}", problem.message),
         None => problem.message.clone(),
     }
 }
 
-/// Ghi lại dataset vừa sửa vào đúng file của nó.
+/// Writes an edited dataset back to its own file.
 fn save(found: &Found) -> Result<()> {
     if !found.listed {
         return Ok(write_dataset_file(&found.path, &found.id, &found.doc)?);
@@ -192,12 +192,12 @@ fn save(found: &Found) -> Result<()> {
     Ok(())
 }
 
-/// Chỗ đệm và chỗ giữ kết quả của một lệnh. Chưa dùng tới dataset thì không tạo gì trên đĩa.
+/// The cache and result store of one command. Nothing is created on disk until a dataset is used.
 #[derive(Clone)]
 pub struct Shelf(Arc<Folders>);
 
 struct Folders {
-    /// Riêng của lệnh này, xóa khi lệnh xong.
+    /// Private to this command, removed when it ends.
     temp: PathBuf,
     cache: OnceLock<PathBuf>,
     results: OnceLock<ResultStore>,
@@ -218,7 +218,7 @@ impl Shelf {
         }))
     }
 
-    /// Bản đệm dùng chung với app. Máy CI có thể không cho ghi vào đó.
+    /// The cache shared with the app. A CI machine may not allow writing there.
     pub fn cache(&self) -> Cache {
         let dir = self.0.cache.get_or_init(|| {
             let shared = machine::data_dir().ok().map(|dir| dir.join("datasets"));

@@ -1,5 +1,5 @@
-//! `s1post collection migrate`: đổi một file collection thành thư mục file YAML, mỗi request một
-//! file. Thư mục đó là một workspace, vì đó là dạng duy nhất app và mọi lệnh đọc được.
+//! `s1post collection migrate`: converts a collection file into a folder of YAML files, one per request.
+//! That folder is a workspace, since that is the only form the app and every command read.
 
 use std::{fs, path, path::Path};
 
@@ -32,12 +32,12 @@ pub async fn run(
     let was_there = output.exists();
     if !existing && was_there && !is_empty(&output) {
         return Err(Fail::usage(format!(
-            "{} không trống và cũng không phải workspace. Chọn một thư mục trống",
+            "{} is not empty and is not a workspace. Choose an empty folder",
             output.display()
         ))
         .into());
     }
-    // Đọc thử trước, để file hỏng không để lại một workspace rỗng. Stdin chỉ đọc được một lần.
+    // Read it first, so a broken file leaves no empty workspace. Stdin can be read only once.
     if source != "-" {
         import::check(source).await?;
     }
@@ -77,7 +77,7 @@ fn is_empty(dir: &Path) -> bool {
         .is_ok_and(|mut entries| entries.next().is_none())
 }
 
-/// Chỉ gọi khi thư mục trống lúc bắt đầu, nên mọi thứ trong đó là của lần này.
+/// Only called when the folder was empty at the start, so everything in it is from this run.
 fn undo(space: &Space, output: &Path, was_there: bool) -> Result<()> {
     if let Some(db) = vault::open()? {
         db.erase_workspace(&local_id(&db, &space.files)?)?;

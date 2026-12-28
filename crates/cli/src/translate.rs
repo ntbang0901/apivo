@@ -1,4 +1,4 @@
-//! `s1post from-newman`: đổi một lệnh Newman thành lệnh `s1post` tương đương.
+//! `s1post from-newman`: turns a Newman command into the equivalent `s1post` command.
 
 use std::ffi::OsString;
 
@@ -24,7 +24,7 @@ pub fn run(typed: &[String], as_json: bool) -> Result<u8> {
 }
 
 fn translate(typed: &[String]) -> Result<(String, Vec<String>)> {
-    // Cả lệnh đặt trong một cặp nháy cũng được, như khi chép từ file CI.
+    // The whole command in one pair of quotes also works, as copied from a CI file.
     let words = match typed {
         [line] => split(line),
         _ => typed.to_vec(),
@@ -34,10 +34,12 @@ fn translate(typed: &[String]) -> Result<(String, Vec<String>)> {
     });
     let rest = &words[start.map_or(0, |at| at + 1)..];
     let Some((verb, rest)) = rest.split_first() else {
-        return Err(Fail::usage("cần một lệnh dạng newman run <COLLECTION> …").into());
+        return Err(Fail::usage("expected a command like newman run <COLLECTION> …").into());
     };
     if verb != "run" {
-        return Err(Fail::usage(format!("chỉ đổi được newman run, không phải \"{verb}\"")).into());
+        return Err(
+            Fail::usage(format!("only newman run can be converted, not \"{verb}\"")).into(),
+        );
     }
     let args = ["s1post", "run"].iter().map(|one| one.to_string());
     let args = args.chain(rest.iter().cloned()).map(OsString::from);
@@ -48,14 +50,14 @@ fn translate(typed: &[String]) -> Result<(String, Vec<String>)> {
         .collect();
     if let Err(error) = Cli::try_parse_from(&kept) {
         return Err(Fail::usage(format!(
-            "lệnh này còn chỗ s1post không hiểu: {}",
+            "s1post does not understand part of this command: {}",
             crate::usage::explain(&error)
         ))
         .into());
     }
     if rest.iter().any(|word| word.contains("api.getpostman.com")) {
         notes.push(
-            "địa chỉ của Postman cần khóa API. Nhập một lần bằng s1post import rồi chạy từ workspace"
+            "a Postman API URL needs an API key. Import it once with s1post import, then run from the workspace"
                 .to_owned(),
         );
     }
@@ -63,7 +65,7 @@ fn translate(typed: &[String]) -> Result<(String, Vec<String>)> {
     Ok((command, notes))
 }
 
-/// Ghép lại thành một dòng shell, giá trị trông như bí mật đổi thành biến của shell.
+/// Joins back into one shell line, turning values that look like secrets into shell variables.
 fn hidden(words: &[String], notes: &mut Vec<String>) -> String {
     let redactor = Redactor::new();
     let mut previous = "";
@@ -85,7 +87,7 @@ fn hidden(words: &[String], notes: &mut Vec<String>) -> String {
                     })
                     .collect();
                 notes.push(format!(
-                    "giá trị của {name} không chép lại, đặt nó vào biến môi trường {variable}"
+                    "the value of {name} was not copied; put it in the environment variable {variable}"
                 ));
                 format!("{name}=\"${variable}\"")
             }
@@ -108,13 +110,13 @@ fn quoted(word: &str) -> String {
     }
 }
 
-/// `$TOKEN` hay `${TOKEN}`, là thứ shell sẽ thay lúc chạy.
+/// `$TOKEN` or `${TOKEN}`, which the shell replaces at run time.
 fn uses_shell_variable(word: &str) -> bool {
     let mut parts = word.split('$').skip(1);
     parts.any(|rest| rest.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_' || c == '{'))
 }
 
-/// Trong nháy đơn thì shell không thay biến, nên lệnh sẽ gửi đi đúng chữ "$TOKEN".
+/// Inside single quotes the shell replaces nothing, so the command would send the literal "$TOKEN".
 fn expanding(word: &str) -> String {
     let mut text = String::new();
     for c in word.chars() {
@@ -126,7 +128,7 @@ fn expanding(word: &str) -> String {
     format!("\"{text}\"")
 }
 
-/// Tách như shell: nháy đơn, nháy kép, và dấu `\` trước xuống dòng.
+/// Splits like a shell: single quotes, double quotes, and `\` before a newline.
 fn split(line: &str) -> Vec<String> {
     let mut words = vec![];
     let mut word: Option<String> = None;

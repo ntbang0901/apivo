@@ -1,4 +1,4 @@
-//! Request ở collection khác của cùng workspace, cho `{{$response(...)}}` và `loginRequest`.
+//! Requests in other collections of the same workspace, for `{{$response(...)}}` and `loginRequest`.
 
 use std::{
     collections::HashMap,
@@ -18,7 +18,7 @@ use s1post_store::Workspace;
 
 use crate::{load, masks::Masks, report::terminal::Terminal, setup::Everyone, workspace};
 
-/// Dùng chung cho cả lệnh, qua mọi collection sẽ chạy.
+/// Shared by the whole command, across every collection that runs.
 pub struct Shared {
     pub runner: Arc<Runner>,
     pub masks: Masks,
@@ -30,7 +30,7 @@ pub struct Shared {
     pub ignore_saved_proxy: bool,
     pub datasets: Arc<dyn Datasets>,
     pub names: Arc<HashMap<String, String>>,
-    /// Response mới nhất của mỗi request đã gửi, theo ID, để khỏi đăng nhập lại ở collection sau.
+    /// Latest response of each request sent, by ID, to avoid signing in again in the next collection.
     pub latest: Mutex<HashMap<String, Answer>>,
 }
 
@@ -48,10 +48,10 @@ impl Listener for Shared {
     }
 }
 
-/// Environment và globals mà các request gửi kèm thấy và có thể đổi.
+/// The environment and globals that requests sent along can see and change.
 type Variables = Arc<Mutex<(Scope, Scope)>>;
 
-/// Một collection đang chạy, nhìn ra cả workspace của nó.
+/// A running collection, seeing its whole workspace.
 #[derive(Clone)]
 pub struct Neighbours {
     shared: Arc<Shared>,
@@ -74,7 +74,7 @@ impl Neighbours {
         }
     }
 
-    /// Giữ lại cho collection sau những biến mà request gửi kèm đã đặt, trừ biến chính lần chạy đã đổi.
+    /// Carries over to the next collection the variables set by requests sent along, except those the run changed.
     pub fn keep(&self, start: (&Scope, &Scope), after: (&mut Scope, &mut Scope)) {
         let along = lock(&self.variables);
         keep(start.0, &along.0, after.0);
@@ -103,24 +103,24 @@ impl SavedRequests for Neighbours {
     async fn send(&self, request: &str, errand: Errand) -> Result<Arc<ItemReport>, String> {
         let found = self.space.find_request(request, split_key);
         let Some(id) = found.map_err(|error| error.to_string())? else {
-            // Phần xác thực chỉ tới request bằng ID, mà ID thì người dùng không đọc ra gì.
+            // Authorization refers to the request by ID, which tells the user nothing.
             return Err(match errand.for_token {
-                true => "request này không còn trong workspace".into(),
+                true => "this request is no longer in the workspace".into(),
                 false => format!(
-                    "không có request nào tên \"{}\" trong workspace này",
+                    "no request named \"{}\" in this workspace",
                     plain_name(request)
                 ),
             });
         };
         if errand.waiting.contains(&id) {
             return Err(
-                "các request này cần response của nhau, nên không request nào gửi được trước"
+                "these requests need each other's response, so none of them can be sent first"
                     .into(),
             );
         }
         let lineage = self.space.lineage(&id);
         let (Some(own), Some(top)) = (lineage.first(), lineage.last()) else {
-            return Err("request này không còn trong workspace".into());
+            return Err("this request is no longer in the workspace".into());
         };
         let tree = self
             .space
@@ -160,11 +160,11 @@ impl SavedRequests for Neighbours {
         let outcome = outcome.map_err(|error| error.to_string())?;
         *lock(&self.variables) = (outcome.scopes.environment, outcome.scopes.globals);
         let report = lock(&finished.0).take();
-        report.ok_or_else(|| "request chạy xong mà không có kết quả".into())
+        report.ok_or_else(|| "the request ran but produced no result".into())
     }
 }
 
-/// Giữ lại kết quả của request gửi kèm.
+/// Keeps the result of a request sent along.
 #[derive(Default)]
 struct Finished(Mutex<Option<Arc<ItemReport>>>);
 
