@@ -50,6 +50,8 @@ interface Saved {
 /** Chỗ đang đọc, để đổi mục rồi quay lại không phải tìm lại từ đầu. */
 const saved = new Map<string, Saved>();
 const KEPT = 50;
+/** Chữ ngắn hơn thế này thì dựng lại một lượt. Dài hơn mà làm vậy là giao diện đứng hẳn một nhịp. */
+const AT_ONCE = 12 * 1024 * 1024;
 
 const nextFrame = () => new Promise((done) => requestAnimationFrame(done));
 
@@ -71,25 +73,25 @@ export function TextPane(props: Props) {
     if (!box.current) return;
     const old = saved.get(text.key);
     // Chữ còn trong bộ nhớ thì khung dựng lại có ngay mọi thứ, không nháy trống.
-    const ready = old ? textAt(text, old.poured) : null;
-    const first = old || !text.parts ? (ready ?? '') : text.part(0);
-    poured.current = ready !== null ? (old?.poured ?? 0) : 0;
-    if (!old && typeof first === 'string' && text.parts) poured.current = 1;
-    pending.current = ready === null ? (old ?? null) : null;
+    const whole = old && text.length <= AT_ONCE ? textAt(text, old.poured) : null;
+    const back = whole === null ? null : (old ?? null);
+    const first = whole ?? (text.parts ? text.part(0) : '');
+    poured.current = back?.poured ?? (typeof first === 'string' && text.parts ? 1 : 0);
+    pending.current = back ? null : (old ?? null);
     const extensions = [
       // Bật xuống dòng sau khi đã dựng xong thì một dòng vài MB phải xếp lại từ đầu.
       viewerExtensions(label, reading(wrap, lineNumbers)),
-      old && ready !== null ? foldState.init(() => old.folds as never) : [],
+      back ? foldState.init(() => back.folds as never) : [],
     ];
     const state = EditorState.create({
       doc: typeof first === 'string' ? first : '',
-      ...(old && ready !== null ? { selection: EditorSelection.cursor(old.head) } : {}),
+      ...(back ? { selection: EditorSelection.cursor(back.head) } : {}),
       extensions,
     });
     const next = new EditorView({
       parent: box.current,
       state,
-      ...(old && ready !== null ? { scrollTo: old.scroll } : {}),
+      ...(back ? { scrollTo: back.scroll } : {}),
     });
     next.dispatch({ effects: callbacks.reconfigure(listeners(latest)) });
     view.current = next;
@@ -105,18 +107,21 @@ export function TextPane(props: Props) {
 
   useLayoutEffect(() => {
     let stale = false;
+    const settle = () => {
+      const old = pending.current;
+      if (!old || !view.current || poured.current < old.poured) return;
+      pending.current = null;
+      goBack(view.current, old);
+    };
     const pour = async () => {
+      settle();
       while (poured.current < Math.min(shown, text.parts)) {
         const part = await text.part(poured.current);
         const now = view.current;
         if (stale || !now) return;
         now.dispatch({ changes: { from: now.state.doc.length, insert: part } });
         poured.current++;
-        const old = pending.current;
-        if (old && poured.current >= old.poured) {
-          pending.current = null;
-          goBack(now, old);
-        }
+        settle();
         await nextFrame();
       }
       if (!stale) latest.current.onReady();

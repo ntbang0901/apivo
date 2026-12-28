@@ -105,3 +105,19 @@ test('gỡ ra khi chữ chưa đọc lại xong thì chỗ đã nhớ vẫn còn
   await waitFor(() => expect(third.ready).toHaveBeenCalled());
   expect(third.editor().state.selection.main.head).toBe(9);
 });
+
+test('chữ rất dài thì hiện phần đầu ngay rồi đổ tiếp, xong mới về chỗ cũ', async () => {
+  const parts = ['{\n"a": 1,\n', `"b": "${'x'.repeat(13 * 1024 * 1024)}"\n}`];
+  fakeEngine({ 'response.part': ({ index }) => parts[index] ?? '' });
+  const length = parts.join('').length;
+  const text = BodyText.ofView('dài', view, { parts: 2, length } as ViewInfo);
+  const first = show(text);
+  await waitFor(() => expect(first.ready).toHaveBeenCalled());
+  first.editor().dispatch({ selection: { anchor: length } });
+  first.unmount();
+
+  const second = show(text);
+  expect(second.editor().state.doc.toString()).toBe(parts[0]);
+  await waitFor(() => expect(second.ready).toHaveBeenCalled());
+  expect(second.editor().state.selection.main.head).toBe(length);
+});

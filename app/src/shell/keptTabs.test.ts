@@ -1,39 +1,56 @@
 import { expect, test } from 'vitest';
-import { keptTabs } from './keptTabs';
+import { keptTabs, LINGER } from './keptTabs';
 
 const MB = 1024 * 1024;
+
+interface Case {
+  mounted?: string;
+  visible?: string;
+  idle?: boolean;
+  /** Tab đã khuất bao lâu. Không ghi là vừa mới. */
+  away?: Record<string, number>;
+}
 
 /** `recent` đứng đầu là tab đang xem. Tab nào không ghi cỡ thì nhẹ. */
 function kept(
   recent: string,
   sizes: Record<string, number> = {},
-  { mounted = recent, visible = recent[0] ?? '', idle = false } = {},
+  { mounted = recent, visible = recent[0] ?? '', idle = false, away = {} }: Case = {},
 ): string {
   return keptTabs({
     recent: [...recent],
     mounted: new Set(mounted),
     visible: new Set(visible),
     weigh: (key) => sizes[key] ?? 1000,
+    awayFor: (key) => away[key] ?? 0,
     idle,
   }).join('');
 }
 
-test('tab nhẹ giữ lại tới 12 để đổi tab là có ngay', () => {
-  expect(kept('abcdefghijklmn')).toBe('abcdefghijkl');
+test('tab nhẹ giữ lại tới 12 để đổi tab là có ngay, khuất bao lâu cũng vậy', () => {
+  expect(kept('abcdefghijklmn', {}, { away: { c: LINGER * 9 } })).toBe('abcdefghijkl');
+});
+
+test('tab có body lớn vừa xem thì giữ, để quay lại không phải dựng lại', () => {
+  expect(kept('abcd', { b: 5 * MB, c: 8 * MB })).toBe('abcd');
 });
 
 test('tab có body lớn lâu không xem thì gỡ, tab nhẹ sau nó vẫn giữ', () => {
-  const sizes = { c: 5 * MB, d: 5 * MB, e: 30 * MB };
-  expect(kept('abcdef', sizes)).toBe('abcf');
+  expect(kept('abcd', { c: 5 * MB }, { away: { c: LINGER } })).toBe('abd');
+});
+
+test('nhiều body lớn cùng lúc thì chỉ giữ vừa mức, tính từ cái vừa xem', () => {
+  const sizes = { b: 10 * MB, c: 10 * MB, d: 10 * MB };
+  expect(kept('abcde', sizes)).toBe('abce');
 });
 
 test('tab đang xem và tab vừa xem trước nó luôn được giữ, dù nặng tới đâu', () => {
-  const sizes = { a: 30 * MB, b: 30 * MB, c: 2 * MB };
+  const sizes = { a: 90 * MB, b: 90 * MB, c: 2 * MB };
   expect(kept('abc', sizes)).toBe('ab');
 });
 
 test('khung nào đang hiện cũng được giữ', () => {
-  const sizes = { a: 30 * MB, d: 30 * MB };
+  const sizes = { a: 90 * MB, d: 90 * MB };
   expect(kept('abcd', sizes, { visible: 'ad' })).toBe('abcd');
 });
 
@@ -42,6 +59,5 @@ test('tab chưa từng vẽ thì không vẽ sẵn ở chỗ khuất', () => {
 });
 
 test('lúc rảnh chỉ bỏ tab nặng đang khuất, tab nhẹ còn nguyên', () => {
-  const sizes = { b: 5 * MB };
-  expect(kept('abc', sizes, { idle: true })).toBe('ac');
+  expect(kept('abc', { b: 5 * MB }, { idle: true })).toBe('ac');
 });

@@ -2,7 +2,7 @@
  * Tab nào còn nằm trong trang khi đang khuất. Tab nhẹ giữ lại để đổi tab là có ngay, tab có body lớn mà
  * lâu không xem thì gỡ; khung response và khung soạn tự nhớ chỗ đang đọc.
  */
-import { useCallback, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { TabNode } from 'react-resizable-panels';
 import { useDocs } from '@/state/docs';
 import { reportKey, useSends } from '@/state/send';
@@ -12,7 +12,10 @@ import { allTabs, type TabData, tabKey, tabsets, useTabs } from '@/state/tabs';
 const MOST = 12;
 /** Cỡ body tính bằng byte. Nặng hơn mức này thì một tab đáng kể hơn cả chục tab nhỏ. */
 const HEAVY = 1024 * 1024;
-const BUDGET = 6 * 1024 * 1024;
+/** Mọi tab nặng đang khuất cộng lại không quá mức này. */
+const BUDGET = 24 * 1024 * 1024;
+/** Tab nặng khuất lâu hơn chừng này mili giây thì gỡ. Dựng lại nó mất vài trăm mili giây. */
+export const LINGER = 2 * 60_000;
 
 interface Tabs {
   /** Tab vừa xem đứng đầu. */
@@ -22,10 +25,12 @@ interface Tabs {
   /** Tab đang hiện ở từng khung. */
   visible: ReadonlySet<string>;
   weigh: (key: string) => number;
+  /** Số mili giây từ lúc tab thôi hiện. */
+  awayFor: (key: string) => number;
   idle: boolean;
 }
 
-export function keptTabs({ recent, mounted, visible, weigh, idle }: Tabs): string[] {
+export function keptTabs({ recent, mounted, visible, weigh, awayFor, idle }: Tabs): string[] {
   const kept: string[] = [];
   let heavy = 0;
   for (const [at, key] of recent.entries()) {
@@ -36,8 +41,8 @@ export function keptTabs({ recent, mounted, visible, weigh, idle }: Tabs): strin
     const isHeavy = weight > HEAVY;
     // Đi qua đi lại giữa hai tab phải tức thì, dù chúng nặng.
     const isNeeded = isShown || (!idle && at < 2);
-    const isTooMuch = kept.length >= MOST || (isHeavy && (idle || heavy + weight > BUDGET));
-    if (!isNeeded && isTooMuch) continue;
+    const isStale = idle || awayFor(key) >= LINGER || heavy + weight > BUDGET;
+    if (!isNeeded && (kept.length >= MOST || (isHeavy && isStale))) continue;
     if (isHeavy) heavy += weight;
     kept.push(key);
   }
@@ -51,6 +56,22 @@ function weighTab(tab: TabData | undefined): number {
   return typed + (useSends.getState().reports[reportKey(tab)]?.response?.size ?? 0);
 }
 
+/** Lúc từng tab thôi hiện, và nhịp vẽ lại khi có tab khuất đủ lâu. */
+function useAway(visible: ReadonlySet<string>): (key: string) => number {
+  const shown = useRef<ReadonlySet<string>>(visible);
+  const left = useRef(new Map<string, number>());
+  const now = Date.now();
+  for (const key of shown.current) if (!visible.has(key)) left.current.set(key, now);
+  for (const key of visible) left.current.delete(key);
+  shown.current = visible;
+  const [, tick] = useState(0);
+  useEffect(() => {
+    const timer = setInterval(() => tick((old) => old + 1), LINGER / 4);
+    return () => clearInterval(timer);
+  }, []);
+  return (key) => now - (left.current.get(key) ?? now);
+}
+
 export function useKeptTabs() {
   const model = useTabs((state) => state.model);
   const recent = useTabs((state) => state.recent);
@@ -62,8 +83,11 @@ export function useKeptTabs() {
   const visible = new Set(
     tabsets(model.root).flatMap((set) => set.selectedId ?? set.tabs[0]?.id ?? []),
   );
+  const awayFor = useAway(visible);
   const weigh = (key: string) => weighTab(tabs.get(key));
-  const kept = new Set(keptTabs({ recent, mounted: mounted.current, visible, weigh, idle }));
+  const kept = new Set(
+    keptTabs({ recent, mounted: mounted.current, visible, weigh, awayFor, idle }),
+  );
   mounted.current = kept;
   const names = [...kept].join('\n');
   // Khung tab chỉ hỏi lại khi hàm này đổi.
