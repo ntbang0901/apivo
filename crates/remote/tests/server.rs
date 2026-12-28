@@ -45,7 +45,7 @@ async fn signing_in_and_pulling_over_a_pinned_connection() {
     assert_eq!(spaces[0].id, WORKSPACE);
 
     let pull = Pull {
-        epoch: "cu".into(),
+        epoch: "old".into(),
         view: String::new(),
         after: 0,
         limit: Some(10),
