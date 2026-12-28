@@ -8,7 +8,7 @@ use crate::{
     param::parse_query,
 };
 
-/// Với URL thì dấu `?` cuối cùng vẫn là một dòng trống, còn body trống thì không có dòng nào.
+/// In a URL a trailing `?` is still an empty row, while an empty body has no rows.
 fn parse_pairs(text: &str) -> Vec<Param> {
     if text.is_empty() {
         return vec![];
@@ -17,7 +17,7 @@ fn parse_pairs(text: &str) -> Vec<Param> {
 }
 
 impl BodyDef {
-    /// `None` khi `value` không phải là một body.
+    /// `None` when `value` is not a body.
     pub(crate) fn from_value(value: &Value) -> Option<Self> {
         let mut body = Self::default();
         let map = match value {
@@ -37,7 +37,7 @@ impl BodyDef {
         Some(body)
     }
 
-    /// `false` khi khóa lạ hoặc giá trị có dạng không hiểu được.
+    /// `false` when a key is unknown or a value has a form that is not understood.
     fn read_field(&mut self, key: &str, value: &Value) -> bool {
         match key {
             "mode" => self.mode = scalar(value).map(|name| BodyMode::from_name(&name)),

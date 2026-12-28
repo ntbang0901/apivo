@@ -9,9 +9,9 @@ use crate::{
 #[derive(Clone, Debug, PartialEq)]
 pub enum FormContent {
     Text(String),
-    /// Danh sách đường dẫn, rỗng khi người dùng chưa chọn file.
+    /// The list of paths, empty when the user has not picked a file.
     Files(Vec<String>),
-    /// Nội dung file ở dạng base64, ghi thẳng trong collection.
+    /// The file content in base64, written inside the collection.
     Inline(String),
 }
 
@@ -38,7 +38,7 @@ impl FormPart {
     }
 
     fn from_map(map: &Map<String, Value>) -> Self {
-        // Thiếu `type` mà chỉ có `src` thì vẫn là file, còn Postman gửi một ô chữ trống.
+        // Without `type` but with `src` it is still a file.
         let is_file = match map.get("type").and_then(Value::as_str) {
             Some(kind) => kind == "file",
             None => map.contains_key("src") && !map.contains_key("value"),
@@ -73,7 +73,7 @@ impl FormPart {
         part
     }
 
-    /// `None` khi giá trị không phải là danh sách phần form.
+    /// `None` when the value is not a list of form parts.
     pub(crate) fn list(value: &Value) -> Option<Vec<Self>> {
         match value {
             Value::Array(items) => Some(

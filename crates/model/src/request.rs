@@ -9,10 +9,10 @@ use crate::{
     substitute::substitute_value,
 };
 
-/// Request như người dùng soạn, còn nguyên `{{biến}}`.
+/// A request as the user writes it, with `{{variables}}` intact.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct RequestDef {
-    /// Đúng như trong file. `resolve` mới đổi sang chữ hoa.
+    /// Exactly as in the file. `resolve` is what uppercases it.
     pub method: String,
     pub url: UrlDef,
     pub headers: Vec<Param>,
@@ -25,7 +25,7 @@ pub struct RequestDef {
 }
 
 impl RequestDef {
-    /// Nhận object v2.1, object v2.0 hoặc một chuỗi URL.
+    /// Accepts a v2.1 object, a v2.0 object or a URL string.
     pub fn from_value(value: &Value) -> Result<Self, ModelError> {
         let mut request = Self {
             method: "GET".into(),
@@ -39,7 +39,7 @@ impl RequestDef {
             }
             _ => {
                 return Err(ModelError::Shape(
-                    "request phải là một object hoặc một chuỗi URL".into(),
+                    "a request must be an object or a URL string".into(),
                 ));
             }
         };
@@ -51,7 +51,7 @@ impl RequestDef {
         Ok(request)
     }
 
-    /// `false` khi khóa lạ hoặc giá trị có dạng không hiểu được.
+    /// `false` when a key is unknown or a value has a form that is not understood.
     fn read_field(&mut self, key: &str, value: &Value) -> bool {
         let present = || Some(value.clone()).filter(|value| !value.is_null());
         match key {
@@ -66,7 +66,7 @@ impl RequestDef {
             },
             "body" => {
                 self.body = BodyDef::from_value(value);
-                // `null` được giữ ở `extra`: script phân biệt nó với thiếu hẳn `body`.
+                // `null` is kept in `extra`: scripts tell it apart from a missing `body`.
                 return self.body.is_some();
             }
             "auth" => self.auth = auth::read(value, &mut self.extra),
@@ -78,11 +78,11 @@ impl RequestDef {
         true
     }
 
-    /// Dạng v2.1. Đây cũng là dạng script thấy qua `pm.request`.
+    /// The v2.1 form. This is also what scripts see through `pm.request`.
     pub fn to_value(&self) -> Value {
         let mut map = Map::new();
         put(&mut map, "method", Some(self.method.as_str()));
-        // `header` luôn có mặt cho script dùng, trừ khi `extra` đang giữ một giá trị không hiểu được.
+        // `header` is always present for scripts, unless `extra` holds a value that is not understood.
         if !self.headers.is_empty() || !self.extra.contains_key("header") {
             let headers: Vec<_> = self.headers.iter().map(Param::to_value).collect();
             put(&mut map, "header", Some(headers));
@@ -97,8 +97,8 @@ impl RequestDef {
         Value::Object(map)
     }
 
-    /// Thay biến ở mọi chỗ có chữ, trừ mô tả. Tên biến không tìm thấy được thêm vào `missing`,
-    /// mỗi tên một lần; biến chỉ nằm ở dòng bị tắt thì không tính.
+    /// Substitutes variables in every piece of text except descriptions. Names not found are added to `missing`,
+    /// once each; variables that only appear in disabled rows do not count.
     pub fn resolve(&self, lookup: &dyn Lookup, missing: &mut Vec<String>) -> RequestDef {
         let method = substitute(&self.method, lookup, missing)
             .trim()

@@ -1,9 +1,9 @@
-// Sinh lại phần "postman" và "newman" trong các file JSON cạnh file này, giữ nguyên phần đầu vào.
+// Regenerates the "postman" and "newman" parts of the JSON files next to this one, keeping the inputs.
 //
-//   node generate.mjs <thư mục có node_modules/postman-runtime> <thư mục có node_modules/newman> [tên file]
+//   node generate.mjs <folder with node_modules/postman-runtime> <folder with node_modules/newman> [file name]
 //
-// Phiên bản đã dùng: postman-runtime 7.57.0, postman-collection 5.3.1, postman-url-encoder 3.0.8,
-// newman 6.2.3. Các gói này chỉ được chạy để lấy kết quả, không nằm trong repo.
+// Versions used: postman-runtime 7.57.0, postman-collection 5.3.1, postman-url-encoder 3.0.8,
+// newman 6.2.3. These packages are only run to get their output; they are not in the repository.
 import { createRequire } from 'node:module';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -62,7 +62,7 @@ const server = net.createServer((socket) => {
 await new Promise((ready) => server.listen(0, '127.0.0.1', ready));
 const port = String(server.address().port);
 
-// Chạy mỗi request một lần, có thay biến, bằng bộ đọc URL kiểu WHATWG như Newman và app.
+// Runs each request once, with variables substituted, using a WHATWG-style URL reader as the app does.
 const send = async (requests, values, useWhatWGUrlParser = true) => {
   heads.length = 0;
   const fill = (x) => JSON.parse(JSON.stringify(x).replaceAll('__PORT__', port));
@@ -86,7 +86,7 @@ const send = async (requests, values, useWhatWGUrlParser = true) => {
   return requests.map((_, i) => ({ head: heads.find((h) => h.get('x-case') === String(i)), error: errors[i] }));
 };
 
-// Bộ mới là cách app Postman và Newman đang gửi. Bộ cũ là tùy chọn còn lại của postman-runtime.
+// The new processor is what the reference sends with today. The old one is the runtime's remaining option.
 for (const [name, isNew] of [['url_sent.json', true], ['url_old.json', false]]) await update(name, async ({ cases, values }) => {
   const sent = await send(cases.map(({ input, encode }) => ({ method: 'GET', url: input, settings: encode === false ? { disableUrlEncoding: true } : undefined })), values, isNew);
   cases.forEach((c, i) => {
@@ -94,7 +94,7 @@ for (const [name, isNew] of [['url_sent.json', true], ['url_old.json', false]]) 
     const basic = head?.get('authorization')?.replace('Basic ', '');
     c.postman = head
       ? { target: head.line.split(' ')[1].replaceAll(port, '__PORT__'), host: head.get('host').replaceAll(port, '__PORT__'), basic: basic && Buffer.from(basic, 'base64').toString() }
-      : { error: (error ?? 'không tới server').replaceAll(port, '__PORT__') };
+      : { error: (error ?? 'server not reached').replaceAll(port, '__PORT__') };
   });
 });
 

@@ -77,7 +77,7 @@ fn explains_wrong_scope_files() {
     let error = |text: &str| parse_scope(text.as_bytes()).unwrap_err().to_string();
     assert!(error(r#"{"info": {"name": "c"}, "item": []}"#).contains("collection"));
     assert!(error("5").contains("environment"));
-    assert!(error("").contains("trống"));
+    assert!(error("").contains("empty"));
 }
 
 #[test]
@@ -178,11 +178,11 @@ fn reads_dotenv_files() {
 #[test]
 fn dotenv_errors_name_the_line_but_not_the_value() {
     for (text, line) in [
-        ("A=1\nbimat\n", "dòng 2"),
-        ("A=\"x\ny\"\n=bimat", "dòng 3"),
-        ("\nA=\"bimat", "dòng 2"),
-        ("A='x' bimat", "dòng 1"),
-        ("A B=bimat", "dòng 1"),
+        ("A=1\nbimat\n", "line 2"),
+        ("A=\"x\ny\"\n=bimat", "line 3"),
+        ("\nA=\"bimat", "line 2"),
+        ("A='x' bimat", "line 1"),
+        ("A B=bimat", "line 1"),
     ] {
         let error = parse_dotenv(text).unwrap_err().to_string();
         assert!(

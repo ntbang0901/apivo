@@ -9,10 +9,10 @@ use crate::{
     text::decode,
 };
 
-/// App Postman ghi kiểu này cho biến thường, nên coi như không có kiểu.
+/// The type written for ordinary variables, so it counts as no type.
 const DEFAULT_KIND: &str = "default";
 
-/// Các khóa ở đầu file mà `scope_to_value` tự ghi lại.
+/// The top-level keys that `scope_to_value` writes itself.
 const HEAD_KEYS: [&str; 6] = [
     "id",
     "name",
@@ -28,12 +28,12 @@ pub enum ScopeFile {
     Globals,
 }
 
-/// Đọc file environment hoặc globals: bản xuất từ app, dạng bọc của Postman API, mảng trần đời cũ,
-/// và object `{"tên": "giá trị"}`.
+/// Reads an environment or globals file: an app export, the wrapper of the web API, the bare array of old
+/// versions, and an object `{"name": "value"}`.
 pub fn parse_scope(text: &[u8]) -> Result<Scope, ModelError> {
     let text = decode(text)?;
     if text.trim().is_empty() {
-        return Err(ModelError::Shape("file environment trống".into()));
+        return Err(ModelError::Shape("the environment file is empty".into()));
     }
     let value: Value = json::parse(&text)?;
     let map = match &value {
@@ -41,7 +41,8 @@ pub fn parse_scope(text: &[u8]) -> Result<Scope, ModelError> {
         Value::Object(map) => map,
         _ => {
             return Err(ModelError::Shape(
-                "file không phải environment hay globals: cần một object hoặc một mảng".into(),
+                "this is not an environment or globals file: an object or an array is expected"
+                    .into(),
             ));
         }
     };
@@ -58,14 +59,14 @@ pub fn parse_scope(text: &[u8]) -> Result<Scope, ModelError> {
     }
     if map.get("info").is_some_and(Value::is_object) && map.contains_key("item") {
         return Err(ModelError::Shape(
-            "đây là collection, không phải environment".into(),
+            "this is a collection, not an environment".into(),
         ));
     }
     Ok(from_list(&value, &Map::new()))
 }
 
-/// File của Postman có thể thiếu `values` hoặc ghi nó thành object. Khi đó nhận ra nhờ `name` và nhờ
-/// không có khóa nào khác, vì `{"tên": "giá trị"}` cũng là một dạng file được nhận.
+/// An exported file may lack `values` or write it as an object. It is then recognised by `name` and by having
+/// no other key, because `{"name": "value"}` is also an accepted file form.
 fn is_export(map: &Map<String, Value>) -> bool {
     map.get("values").is_some_and(Value::is_array)
         || map.contains_key("_postman_variable_scope")
@@ -82,7 +83,7 @@ fn from_list(values: &Value, head: &Map<String, Value>) -> Scope {
         extra,
     };
     for variable in &mut scope.values {
-        // Environment dùng `enabled`, còn collection dùng `disabled`.
+        // Environments use `enabled`, while collections use `disabled`.
         let enabled = variable.extra.shift_remove("enabled");
         variable.disabled |= enabled == Some(json!(false));
         variable.kind.take_if(|kind| kind == DEFAULT_KIND);
@@ -90,7 +91,7 @@ fn from_list(values: &Value, head: &Map<String, Value>) -> Scope {
     scope
 }
 
-/// Ghi environment hoặc globals ra dạng Postman nhập lại được.
+/// Writes an environment or globals in a form that can be imported again.
 pub fn scope_to_value(scope: &Scope, kind: ScopeFile, exported_at: SystemTime) -> Value {
     let (tag, default_name) = match kind {
         ScopeFile::Environment => ("environment", "Environment"),
@@ -123,7 +124,7 @@ pub fn scope_to_value(scope: &Scope, kind: ScopeFile, exported_at: SystemTime) -
     Value::Object(map)
 }
 
-/// Giờ UTC dạng `2026-01-09T02:24:30.690Z`. Thời điểm trước 1970 được coi là 1970.
+/// A UTC time like `2026-01-09T02:24:30.690Z`. Moments before 1970 count as 1970.
 fn iso_time(at: SystemTime) -> String {
     let since = at
         .duration_since(SystemTime::UNIX_EPOCH)

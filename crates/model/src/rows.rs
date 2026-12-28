@@ -16,7 +16,7 @@ pub enum RowFormat {
 }
 
 impl RowFormat {
-    /// Nhìn nội dung như Newman, vì file cũ có thể mang nhầm đuôi.
+    /// Judged by content, because old files may carry the wrong extension.
     pub fn guess(path: &Path, text: &[u8]) -> Self {
         let text = text.strip_prefix("\u{feff}".as_bytes()).unwrap_or(text);
         let is_csv = path
@@ -24,16 +24,16 @@ impl RowFormat {
             .is_some_and(|e| e.eq_ignore_ascii_case("csv"));
         let is_json = || serde_json::from_slice::<IgnoredAny>(text).is_ok();
         match text.trim_ascii_start().first() {
-            // Ô đầu của file CSV cũng có thể bắt đầu như vậy.
+            // The first cell of a CSV file may start like that too.
             Some(b'[' | b'{') if !is_csv || is_json() => Self::Json,
             _ => Self::Csv,
         }
     }
 }
 
-/// Đọc file dữ liệu cho các vòng lặp, mỗi phần tử là một dòng.
+/// Reads the data file for iterations, one element per row.
 ///
-/// File trống hoặc chỉ có dòng tên cột cho danh sách rỗng.
+/// An empty file, or one with only the header row, gives an empty list.
 pub fn parse_rows(text: &[u8], format: RowFormat) -> Result<Vec<Scope>, ModelError> {
     let text = decode(text)?;
     match format {
@@ -43,8 +43,8 @@ pub fn parse_rows(text: &[u8], format: RowFormat) -> Result<Vec<Scope>, ModelErr
     }
 }
 
-/// Số thứ tự của những dòng CSV có số ô khác số cột, thường vì một ô có dấu phẩy mà thiếu nháy.
-/// [`parse_rows`] vẫn đọc chúng như Newman: bỏ ô thừa, và không có biến cho ô thiếu.
+/// Numbers of the CSV rows whose cell count differs from the column count, usually a cell with a comma and no
+/// quotes. [`parse_rows`] still reads them: extra cells are dropped, and missing cells set no variable.
 pub fn uneven_lines(text: &[u8]) -> Result<Vec<usize>, ModelError> {
     let text = decode(text)?;
     let mut lines = CsvReader {
@@ -67,13 +67,13 @@ pub fn uneven_lines(text: &[u8]) -> Result<Vec<usize>, ModelError> {
 fn read_json(value: &Value) -> Result<Vec<Scope>, ModelError> {
     let Value::Array(items) = value else {
         return Err(ModelError::Shape(
-            "file dữ liệu JSON phải là một mảng các object".into(),
+            "a JSON data file must be an array of objects".into(),
         ));
     };
     let row = |(at, item): (usize, &Value)| match item {
         Value::Object(map) => Ok(to_scope(map.clone())),
         _ => Err(ModelError::Shape(format!(
-            "file dữ liệu JSON: phần tử thứ {} không phải là object",
+            "JSON data file: element {} is not an object",
             at + 1
         ))),
     };
@@ -84,13 +84,13 @@ fn to_scope(row: Map<String, Value>) -> Scope {
     row.into_iter().collect()
 }
 
-/// Đọc CSV giữ nguyên chữ của mọi ô, cho nơi coi dữ liệu là chuỗi như mock.
+/// Reads CSV keeping every cell as written, for callers that treat data as strings, like the mock server.
 pub fn parse_csv_text(text: &[u8]) -> Result<Vec<Scope>, ModelError> {
     read_csv(&decode(text)?, |cell| Value::String(cell.text))
 }
 
-/// Theo cách Newman đọc: bỏ khoảng trắng quanh ô, ô không có nháy mà là số thì thành số,
-/// ô có nháy luôn là chữ, `true` và `false` vẫn là chữ, dòng trống vẫn là một dòng dữ liệu.
+/// The reading rules: trim whitespace around cells, unquoted numbers become numbers, quoted cells are always
+/// text, `true` and `false` stay text, and a blank line is still a data row.
 fn read_csv(text: &str, value: fn(Cell) -> Value) -> Result<Vec<Scope>, ModelError> {
     let mut lines = CsvReader {
         rest: text,
@@ -135,7 +135,7 @@ struct CsvReader<'a> {
 
 impl CsvReader<'_> {
     fn next_row(&mut self) -> Result<Option<Vec<Cell>>, ModelError> {
-        // Dòng cuối chỉ có khoảng trắng không phải là một dòng dữ liệu.
+        // A last line with only whitespace is not a data row.
         if self.rest.chars().all(|c| is_space(c) && !is_end(c)) {
             return Ok(None);
         }
@@ -155,10 +155,10 @@ impl CsvReader<'_> {
         }
     }
 
-    /// Đọc một ô, dừng ngay trước dấu phẩy, dấu xuống dòng hoặc cuối file.
+    /// Reads one cell, stopping right before a comma, a line break or the end of the file.
     fn next_cell(&mut self) -> Result<Cell, ModelError> {
         let line = self.line;
-        let error = |reason| ModelError::Shape(format!("file CSV, dòng {line}: {reason}"));
+        let error = |reason| ModelError::Shape(format!("CSV file, line {line}: {reason}"));
         let start = self.rest.trim_start_matches(|c| is_space(c) && !is_end(c));
         let Some(mut quoted) = start.strip_prefix('"') else {
             let end = self.rest.find(is_end).unwrap_or(self.rest.len());
@@ -173,7 +173,7 @@ impl CsvReader<'_> {
         loop {
             let (part, rest) = quoted
                 .split_once('"')
-                .ok_or_else(|| error("thiếu dấu nháy đóng"))?;
+                .ok_or_else(|| error("missing closing quote"))?;
             text.push_str(part);
             match rest.strip_prefix('"') {
                 Some(rest) => {
@@ -187,18 +187,18 @@ impl CsvReader<'_> {
             }
         }
         if !self.rest.is_empty() && !self.rest.starts_with(is_end) {
-            return Err(error("có chữ thừa sau dấu nháy đóng"));
+            return Err(error("unexpected text after the closing quote"));
         }
         self.line += text.matches('\n').count();
         Ok(Cell { text, quoted: true })
     }
 }
 
-/// Số thập phân viết theo kiểu JavaScript. Số nguyên dài hơn 64 bit thì để nguyên là chữ, vì đổi
-/// sang số sẽ mất các chữ số cuối.
+/// Decimal numbers as JavaScript writes them. Integers longer than 64 bits stay text, because turning them
+/// into numbers loses the last digits.
 fn number(text: &str) -> Option<Number> {
     let digits = text.strip_prefix(['+', '-']).unwrap_or(text);
-    // Chặn các chữ mà Rust hiểu là số, như `inf`, `nan`.
+    // Block the words Rust reads as numbers, such as `inf` and `nan`.
     if !digits.starts_with(|c: char| c.is_ascii_digit() || c == '.') {
         return None;
     }

@@ -14,9 +14,9 @@ const KEYS: [&str; 9] = [
 ];
 
 impl UrlDef {
-    /// Nhận chuỗi hoặc object của schema v2.1.
+    /// Accepts a string or the object of schema v2.1.
     ///
-    /// Trong object, các phần đã tách thắng `raw`. `raw` chỉ được dùng khi không có phần nào.
+    /// In an object the split parts win over `raw`. `raw` is only used when there are no parts.
     pub fn from_value(value: &Value) -> Self {
         let map = match value {
             Value::Object(map) => map,
@@ -38,9 +38,9 @@ impl UrlDef {
         url
     }
 
-    /// `false` khi khóa lạ hoặc giá trị có dạng không hiểu được.
+    /// `false` when a key is unknown or a value has a form that is not understood.
     fn read_field(&mut self, key: &str, value: &Value) -> bool {
-        // Giá trị null không được xóa phần đã tách từ `raw`.
+        // A null value must not erase the part split out of `raw`.
         if value.is_null() {
             return KEYS.contains(&key);
         }
@@ -143,7 +143,7 @@ fn join_texts(values: &[Value], separator: &str) -> String {
     texts.join(separator)
 }
 
-/// Schema cho phép một đoạn path là `{"type": "string", "value": "…"}`.
+/// The schema allows a path segment to be `{"type": "string", "value": "…"}`.
 fn segment_text(segment: &Value) -> String {
     value_to_text(segment.get("value").unwrap_or(segment))
 }

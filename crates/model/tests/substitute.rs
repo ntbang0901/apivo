@@ -145,7 +145,7 @@ fn names_used_only_by_disabled_rows_are_not_missing() {
     assert_eq!(missing, Vec::<String>::new());
 }
 
-/// Biến chứa cả một file base64 không được làm các biến đứng sau bị bỏ qua.
+/// A variable holding a whole base64 file must not make the variables after it be skipped.
 #[test]
 fn a_huge_value_does_not_stop_the_other_variables() {
     let file = "x".repeat(65 << 20);

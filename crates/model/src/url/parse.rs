@@ -9,7 +9,7 @@ use crate::{
 };
 
 impl UrlDef {
-    /// Tách chuỗi URL, chấp nhận `{{biến}}` ở bất kỳ đâu.
+    /// Splits a URL string, accepting `{{variables}}` anywhere.
     pub fn parse(text: &str) -> Self {
         let mut url = Self::default();
         let text = text.trim_start_matches(is_space);
@@ -45,7 +45,7 @@ impl UrlDef {
             url.auth = Some(host[..at].to_owned());
             host = &host[at + 1..];
         }
-        // Dấu `:` nằm trong ngoặc vuông là của địa chỉ IPv6.
+        // A `:` inside square brackets belongs to an IPv6 address.
         if let Some(at) = last(host, ':').filter(|at| !host[*at..].contains(']')) {
             url.port = Some(host[at + 1..].to_owned());
             host = &host[..at];
@@ -73,7 +73,7 @@ fn forward_slashes(text: &str) -> String {
     split_outside(text, '\\').join("/")
 }
 
-/// Mỗi `:ten` trong path có sẵn một dòng chưa có giá trị, để người dùng và script điền vào.
+/// Every `:name` in the path gets a row with no value, for the user and scripts to fill in.
 pub(super) fn path_variables(path: &[String]) -> Vec<Variable> {
     let mut variables: Vec<Variable> = vec![];
     for name in path.iter().filter_map(|segment| path_variable(segment)) {

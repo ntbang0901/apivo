@@ -1,4 +1,4 @@
-//! So với cách Postman tách, ghép và mã hóa URL. Kết quả mong đợi nằm trong `fixtures/`.
+//! Checks splitting, joining and encoding URLs against reference results in `fixtures/`.
 
 use s1post_core::{Variable, WireUrl, value_to_text};
 use s1post_model::{Encoding, RequestDef, UrlDef, UrlError};
@@ -8,11 +8,11 @@ fn fixture(text: &str) -> Value {
     serde_json::from_str(text).unwrap()
 }
 
-/// Phần mong đợi của một ca: của Postman, trừ những khóa mà `s1post` ghi đè kèm lý do.
+/// What one case expects: the reference output, except the keys `s1post` overrides with a reason.
 fn expected(case: &Value) -> Value {
     let mut want = case["postman"].clone();
     if let Some(own) = case.get("s1post") {
-        assert!(own["reason"].is_string(), "thiếu lý do: {case}");
+        assert!(own["reason"].is_string(), "no reason given: {case}");
         for (key, value) in own.as_object().unwrap() {
             want[key] = value.clone();
         }
@@ -44,7 +44,7 @@ fn wire_json(url: &WireUrl) -> Value {
     })
 }
 
-/// Đưa kết quả của Postman về cùng cách ghi với `WireUrl`.
+/// Brings the reference output into the same shape as `WireUrl`.
 fn postman_wire(wire: &Value) -> Value {
     let mut wire = wire.clone();
     if let Some(host) = wire["host"].as_str() {
@@ -59,8 +59,8 @@ fn postman_wire(wire: &Value) -> Value {
     wire
 }
 
-/// Khi tắt mã hóa, Postman để nguyên dấu cách và ký tự điều khiển rồi báo lỗi lúc gửi.
-/// s1post mã hóa các ký tự đó cùng dấu `#`, là những thứ không được có trong dòng đầu của request. `?` trong path thì tính là đầu của query.
+/// With encoding off, the reference leaves spaces and control characters and then fails at send time.
+/// s1post encodes those and `#`, which must not be in the request line. A `?` in the path starts the query.
 fn safe_raw(mut wire: Value) -> Value {
     let encode = |text: &str| -> String {
         text.chars()
@@ -151,16 +151,16 @@ impl Report {
     fn check(&mut self, input: &Value, what: &str, got: &Value, want: &Value) {
         if got != want {
             self.wrong.push(format!(
-                "{input}\n  {what}\n    có:   {got}\n    cần:  {want}"
+                "{input}\n  {what}\n    got:  {got}\n    want: {want}"
             ));
         }
     }
 
     fn finish(self, at_least: usize) {
-        assert!(self.count >= at_least, "chỉ có {} ca", self.count);
+        assert!(self.count >= at_least, "only {} cases", self.count);
         assert!(
             self.wrong.is_empty(),
-            "{} chỗ sai\n{}",
+            "{} mismatches\n{}",
             self.wrong.len(),
             self.wrong.join("\n")
         );
@@ -182,10 +182,10 @@ fn parses_prints_and_encodes_like_postman() {
 
         let parsed = want.get("own_parsed").cloned();
         let parsed = parsed.unwrap_or_else(|| postman_parsed(&want["parsed"]));
-        report.check(input, "tách", &parsed_json(&url), &parsed);
-        // Postman thay luôn `:ten` khi in ra chữ, còn `text` thì không.
+        report.check(input, "parse", &parsed_json(&url), &parsed);
+        // The reference also replaces `:name` when printing, while `text` does not.
         if input.get("variable").is_none() {
-            report.check(input, "ghép", &json!(url.text()), &want["text"]);
+            report.check(input, "join", &json!(url.text()), &want["text"]);
         }
         for (encode, key) in [(true, "wire"), (false, "raw")] {
             let got = match url.to_wire(if encode {
@@ -203,7 +203,11 @@ fn parses_prints_and_encodes_like_postman() {
             };
             report.check(input, key, &got, &want);
         }
-        assert_eq!(UrlDef::from_value(&url.to_value()), url, "đọc lại {input}");
+        assert_eq!(
+            UrlDef::from_value(&url.to_value()),
+            url,
+            "read back {input}"
+        );
     }
     report.finish(300);
 }
@@ -218,20 +222,20 @@ fn sends_the_same_request_line_as_postman() {
     });
 }
 
-/// Bộ cũ mã hóa cả khi người dùng tắt tự mã hóa, nên `encode` của ca không đổi gì.
+/// The legacy processor encodes even with auto encoding off, so the case's `encode` changes nothing.
 #[test]
 fn old_rules_send_the_same_request_line_as_the_old_processor_of_postman() {
     compare_sent(include_str!("fixtures/url_old.json"), |_| Encoding::Old);
 }
 
-/// Gửi từng ca của fixture và so dòng đầu, header `Host` và xác thực lấy từ URL.
+/// Sends every fixture case and compares the request line, the `Host` header and the auth taken from the URL.
 fn compare_sent(fixtures: &str, encoding: impl Fn(&Value) -> Encoding) {
     let data = fixture(fixtures);
     let real = |text: &str| text.replace("__PORT__", "8123");
     let values = data["values"].as_object().unwrap();
     let lookup = |name: &str| {
         values.get(name).map(|value| match value {
-            // Postman ghép null thành chữ "null"; việc đổi giá trị ra chữ là của nơi gọi.
+            // The reference writes null as the text "null"; turning values into text is the caller's job.
             Value::Null => "null".to_owned(),
             other => real(&value_to_text(other)),
         })
@@ -266,7 +270,7 @@ fn compare_sent(fixtures: &str, encoding: impl Fn(&Value) -> Encoding) {
                 "basic": want["basic"],
             }),
         };
-        report.check(input, "gửi", &got, &want);
+        report.check(input, "send", &got, &want);
     }
     report.finish(100);
 }

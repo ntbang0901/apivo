@@ -1,7 +1,7 @@
-//! Đọc và ghi collection, environment của Postman; thay biến; đổi URL người dùng gõ thành URL gửi đi.
+//! Reads and writes Postman collections and environments; substitutes variables; turns the URL the user typed into the URL sent.
 //!
-//! Crate này không gọi mạng. Bộ đọc khoan dung hơn schema: file thật thường thiếu trường,
-//! hoặc dùng chuỗi ở chỗ schema ghi object.
+//! This crate does no networking. The reader is more lenient than the schema: real files often lack fields,
+//! or use a string where the schema says object.
 
 mod auth;
 mod body;
@@ -30,15 +30,15 @@ pub use url::{Encoding, UrlDef, UrlError};
 
 #[derive(Debug, thiserror::Error)]
 pub enum ModelError {
-    #[error("file không phải JSON hợp lệ: sai ở dòng {}, cột {}", .0.line(), .0.column())]
+    #[error("the file is not valid JSON: error at line {}, column {}", .0.line(), .0.column())]
     Json(#[from] serde_json::Error),
-    /// File đọc được nhưng không đúng loại cần, kèm lý do cho người dùng.
+    /// The file could be read but is not of the expected kind, with a reason for the user.
     #[error("{0}")]
     Shape(String),
 }
 
-/// Khóa lạ gặp khi đọc. Giữ lại để ghi ra không làm mất dữ liệu của người dùng.
+/// Unknown keys met while reading. Kept so that writing does not lose the user's data.
 ///
-/// Khóa lạ nằm sâu hơn một cấp (trong `info`, `script`, `auth`, `options`, `graphql`, `file`)
-/// được để dưới đúng tên khóa cha; lúc ghi chúng được trộn về chỗ cũ.
+/// Unknown keys one level down (in `info`, `script`, `auth`, `options`, `graphql`, `file`)
+/// are stored under the name of their parent key; on writing they are mixed back where they were.
 pub type Extra = Map<String, Value>;

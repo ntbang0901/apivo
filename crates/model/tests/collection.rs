@@ -3,12 +3,14 @@ use s1post_model::{
 };
 use serde_json::{Value, json};
 
-/// Mọi khóa và giá trị của `part` phải có trong `whole`. Mảng phải cùng độ dài.
+/// Every key and value of `part` must be in `whole`. Arrays must have the same length.
 fn contains(whole: &Value, part: &Value, at: &str) {
     match (whole, part) {
         (Value::Object(whole), Value::Object(part)) => {
             for (key, value) in part {
-                let found = whole.get(key).unwrap_or_else(|| panic!("mất {at}.{key}"));
+                let found = whole
+                    .get(key)
+                    .unwrap_or_else(|| panic!("{at}.{key} was lost"));
                 contains(found, value, &format!("{at}.{key}"));
             }
         }
@@ -36,11 +38,11 @@ fn round_trip(value: &Value) -> Collection {
 fn item(collection: &Collection, at: usize) -> &s1post_model::Item {
     match &collection.nodes[at] {
         Node::Item(item) => item,
-        Node::Folder(folder) => panic!("{} là folder", folder.name),
+        Node::Folder(folder) => panic!("{} is a folder", folder.name),
     }
 }
 
-/// Khóa `x…` là khóa lạ, đặt ở mọi cấp.
+/// `x…` keys are unknown keys, placed at every level.
 fn full() -> Value {
     json!({
         "info": {
@@ -123,7 +125,7 @@ fn unknown_keys_survive_at_every_level() {
     let source = full();
     let written = round_trip(&source).to_value();
     let mut want = source.clone();
-    // Ba chỗ được viết lại ở dạng chuẩn, nghĩa không đổi.
+    // Three places are rewritten in the standard form, with the same meaning.
     want["item"][0]["event"][0]["script"]["exec"] = json!(["một dòng"]);
     want["item"][1]
         .as_object_mut()
@@ -481,8 +483,8 @@ fn reading_time_grows_with_the_size_only() {
     };
     let ((_, few), (size, many)) = (time_for(6), time_for(48));
     assert!(size > 5 << 20, "{size}");
-    // Gấp 8 về cỡ. So hai cỡ với nhau để máy chậm hay đang bận không làm hỏng test.
-    assert!(many < few * 24, "{few:?} rồi {many:?}");
+    // Eight times the size. Comparing the two sizes keeps a slow or busy machine from failing the test.
+    assert!(many < few * 24, "{few:?} then {many:?}");
 }
 
 #[test]
@@ -530,11 +532,11 @@ fn deep_folders_are_read_or_explained_but_never_crash() {
     assert_eq!(again, collection);
     for depth in [70, 100_000] {
         let error = nested(depth).unwrap_err().to_string();
-        assert!(error.contains("quá sâu"), "{error}");
+        assert!(error.contains("too deeply"), "{error}");
     }
 }
 
-/// JavaScript ghi được nửa cặp mã của một emoji, còn khi gửi đi thì đổi nó thành U+FFFD.
+/// JavaScript can write half of an emoji surrogate pair, and turns it into U+FFFD when sending.
 #[test]
 fn half_an_emoji_does_not_block_the_whole_file() {
     let text = r#"{"info": {"name": "c"}, "item": [{"name": "a\\ud83d \ud83d\ude00", "request": "h",
@@ -551,11 +553,11 @@ fn json_errors_say_where_in_vietnamese() {
     let error = Collection::parse(b"{\n \"item\": [,]}").unwrap_err();
     assert_eq!(
         error.to_string(),
-        "file không phải JSON hợp lệ: sai ở dòng 2, cột 11"
+        "the file is not valid JSON: error at line 2, column 11"
     );
 }
 
-/// Postman để ES module và script của gói trong `type` khác; đổi kiểu là đổi cách chạy.
+/// ES modules and package scripts carry another `type`; changing it changes how they run.
 #[test]
 fn a_script_keeps_its_own_type() {
     let script = |kind: &str| {
@@ -618,7 +620,7 @@ fn a_file_part_can_carry_its_content() {
     assert_eq!(part.content, FormContent::Inline("eGlu".into()));
     assert_eq!(request.to_value()["body"]["formdata"][0], inline);
 
-    // Có `src` thì file được chọn thắng.
+    // When there is `src`, the chosen file wins.
     let both = read(&json!({"key": "f", "type": "file", "value": "eGlu", "src": "/a"}));
     let part = &both.body.unwrap().formdata[0];
     assert_eq!(part.content, FormContent::Files(vec!["/a".into()]));

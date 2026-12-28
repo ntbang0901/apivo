@@ -14,7 +14,7 @@ pub enum BodyMode {
     FormData,
     File,
     GraphQl,
-    /// Kiểu lạ, giữ tên để ghi lại.
+    /// An unknown kind; the name is kept for writing back.
     Other(String),
 }
 
@@ -65,7 +65,7 @@ pub enum FileSource {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct GraphQl {
     pub query: String,
-    /// Chữ người dùng gõ; thường là JSON nhưng có thể còn `{{biến}}`.
+    /// The text the user typed; usually JSON, but it may still contain `{{variables}}`.
     pub variables: Option<Value>,
     pub operation_name: Option<String>,
 }
@@ -73,7 +73,7 @@ pub struct GraphQl {
 impl BodyDef {
     pub(crate) fn resolve(&self, lookup: &dyn Lookup, missing: &mut Vec<String>) -> BodyDef {
         let mut body = self.clone();
-        // Chỉ kiểu đang chọn được gửi đi, nên chỉ báo biến thiếu của kiểu đó.
+        // Only the selected mode is sent, so only its missing variables are reported.
         let sent = |mode: BodyMode| !self.disabled && self.mode.as_ref() == Some(&mode);
         let mut ignored = vec![];
         let mut resolve = |mode: BodyMode, fill: &mut dyn FnMut(&mut Vec<String>)| {

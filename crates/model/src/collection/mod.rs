@@ -29,15 +29,15 @@ pub struct Collection {
     pub extra: Extra,
 }
 
-/// Khóa riêng của s1post trong `protocolProfileBehavior`, giữ proxy đã lưu của collection hoặc folder.
+/// The app's own key in `protocolProfileBehavior`, holding the saved proxy of a collection or folder.
 pub const PROXY_KEY: &str = "s1postProxy";
 
-/// `protocolProfileBehavior`: các cài đặt gửi của collection, folder hoặc request.
+/// `protocolProfileBehavior`: the send settings of a collection, folder or request.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Settings(pub Map<String, Value>);
 
 impl Settings {
-    /// Kế thừa theo từng khóa: khóa có ở đây thắng khóa của cha.
+    /// Inherited key by key: a key present here wins over the parent's.
     pub fn over(&self, parent: &Settings) -> Settings {
         let mut settings = parent.0.clone();
         settings.extend(self.0.clone());
@@ -46,7 +46,7 @@ impl Settings {
 }
 
 impl Collection {
-    /// Đọc file v2.1 hoặc v2.0. Nhận cả BOM, UTF-16 và dạng bọc `{"collection": {…}}`.
+    /// Reads a v2.1 or v2.0 file. Accepts a BOM, UTF-16 and the `{"collection": {…}}` wrapper.
     pub fn parse(text: &[u8]) -> Result<Self, ModelError> {
         Self::from_value(&json::parse(&decode(text)?)?)
     }
@@ -90,7 +90,7 @@ impl Collection {
                     }
                     None => false,
                 },
-                // File không có `info` ghi ba khóa này ở gốc.
+                // A file without `info` writes these three keys at the root.
                 "id" if common.id.is_some() => false,
                 "name" if !common.name.is_empty() => false,
                 "description" if common.description.is_some() => false,
@@ -113,7 +113,7 @@ impl Collection {
         })
     }
 
-    /// Ghi ra dạng v2.1.
+    /// Writes the v2.1 form.
     pub fn to_value(&self) -> Value {
         let mut info = Map::new();
         put(&mut info, "_postman_id", self.id.as_deref());
@@ -130,7 +130,7 @@ impl Collection {
     }
 }
 
-/// `info` cũng có trong file OpenAPI, nơi tên nằm ở `title`.
+/// `info` also appears in OpenAPI files, where the name is in `title`.
 fn is_collection_info(info: &Value) -> bool {
     ["name", "schema", "_postman_id"]
         .iter()
@@ -141,13 +141,13 @@ fn not_a_collection(root: &Map<String, Value>) -> ModelError {
     let has = |key: &str| root.contains_key(key);
     ModelError::Shape(
         if has("values") {
-            "đây là file environment hoặc globals, không phải collection"
+            "this is an environment or globals file, not a collection"
         } else if has("requests") {
-            "collection v1 không đọc được; hãy mở bằng Postman rồi xuất lại dạng v2.1"
+            "the v1 collection format is not supported; export it again as v2.1"
         } else if has("openapi") || has("swagger") {
-            "đây là file OpenAPI, không phải collection"
+            "this is an OpenAPI file, not a collection"
         } else {
-            "file không phải collection của Postman: không có danh sách `item`"
+            "this is not a Postman collection: there is no `item` list"
         }
         .into(),
     )

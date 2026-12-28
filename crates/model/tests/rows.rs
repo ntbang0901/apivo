@@ -15,7 +15,7 @@ fn pairs(rows: &[Scope]) -> Value {
         .collect()
 }
 
-/// Số nguyên và số thực cùng giá trị là một, vì phía JavaScript chỉ có một kiểu số.
+/// An integer and a float of the same value are one, because the JavaScript side has one number type.
 fn same(a: &Value, b: &Value) -> bool {
     match (a, b) {
         (Value::Number(a), Value::Number(b)) => a.as_f64() == b.as_f64(),
@@ -46,12 +46,12 @@ fn reads_data_files_like_newman() {
                 own["rows"].clone()
             }
             (_, newman) if newman["error"].is_string() => json!("error"),
-            // Không có dòng nào thì Newman vẫn chạy một vòng, với dữ liệu rỗng.
+            // With no rows the reference still runs one iteration, with empty data.
             (_, newman) if newman["rows"] == json!([[]]) && got == json!([]) => got.clone(),
             (_, newman) => newman["rows"].clone(),
         };
         if !same(&got, &want) {
-            wrong.push(format!("{}\n  có:  {got}\n  cần: {want}", case["name"]));
+            wrong.push(format!("{}\n  got:  {got}\n  want: {want}", case["name"]));
         }
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
@@ -96,7 +96,7 @@ fn reads_utf16_files() {
     for big in [true, false] {
         let rows = parse_rows(&utf16("tên\nviệt 😀\n", big), RowFormat::Csv).unwrap();
         assert_eq!(pairs(&rows), json!([[["tên", "việt 😀"]]]));
-        // Bỏ hai byte BOM ở đầu.
+        // Drop the two BOM bytes at the start.
         let rows = parse_rows(&utf16("ten\nviệt 😀\n", big)[2..], RowFormat::Csv).unwrap();
         assert_eq!(pairs(&rows), json!([[["ten", "việt 😀"]]]));
     }
@@ -107,16 +107,16 @@ fn errors_say_where_without_showing_the_data() {
     let error = |text: &[u8], format| parse_rows(text, format).unwrap_err().to_string();
     let quote = error(b"a\n1\n\"bimat", RowFormat::Csv);
     assert!(
-        quote.contains("dòng 3") && !quote.contains("bimat"),
+        quote.contains("line 3") && !quote.contains("bimat"),
         "{quote}"
     );
     let after_long_cell = error(b"a\n\"1\n2\n3\"\n\"bimat", RowFormat::Csv);
-    assert!(after_long_cell.contains("dòng 5"), "{after_long_cell}");
-    assert!(error(b"[{\"a\":1},\"bimat\"]", RowFormat::Json).contains("phần tử thứ 2"));
+    assert!(after_long_cell.contains("line 5"), "{after_long_cell}");
+    assert!(error(b"[{\"a\":1},\"bimat\"]", RowFormat::Json).contains("element 2"));
     assert!(error(b"a\n\xff\xe9\n", RowFormat::Csv).contains("UTF-8"));
 }
 
-/// `json.dumps` của Python và pandas ghi số nguyên thành `10.0`; Newman gửi `10`.
+/// Python's `json.dumps` and pandas write integers as `10.0`; the reference sends `10`.
 #[test]
 fn whole_numbers_have_no_decimal_point() {
     let text = r#"[{"id": 10.0, "big": 1e3, "zero": -0.0, "price": 10.50, "list": [1.0, {"x": 2.0}], "text": "1.0"}]"#;
@@ -136,7 +136,7 @@ fn blanks_after_the_last_row_are_not_a_row() {
     }
 }
 
-/// Số sê-ri SIM dài 20 chữ số: đổi thành số thì mất các chữ số cuối.
+/// A 20-digit SIM serial number: turned into a number it loses its last digits.
 #[test]
 fn integers_too_long_for_a_number_stay_text() {
     let text = "a,b,c\n89840480001234567890,-12345678901234567890,18446744073709551615";

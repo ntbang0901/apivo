@@ -35,14 +35,14 @@ impl Listen {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Event {
     pub listen: Listen,
-    /// Các dòng của `script.exec` nối bằng `\n`.
+    /// The lines of `script.exec` joined with `\n`.
     pub source: String,
     pub disabled: bool,
     pub extra: Extra,
 }
 
 impl Event {
-    /// `event` thường là mảng, nhưng có file ghi thẳng một object. `None` khi là dạng khác.
+    /// `event` is usually an array, but some files write a single object. `None` for any other form.
     pub(crate) fn list(value: &Value) -> Option<Vec<Self>> {
         match value {
             Value::Null => Some(vec![]),
@@ -95,7 +95,7 @@ impl Event {
 
     pub(crate) fn to_value(&self) -> Value {
         let mut script = Map::new();
-        // Kiểu khác mặc định nằm trong `extra` và phải thắng.
+        // A non-default type sits in `extra` and must win.
         let kind = self
             .extra
             .get("script")
@@ -116,7 +116,7 @@ impl Event {
     }
 }
 
-/// Có công cụ xuất ra mảng lồng trong mảng. Bỏ qua phần lồng là mất test mà không ai biết.
+/// Some tools export arrays nested in arrays. Skipping the nesting would silently lose tests.
 fn join_lines(exec: &Value) -> String {
     match exec {
         Value::Array(lines) => lines.iter().map(join_lines).collect::<Vec<_>>().join("\n"),

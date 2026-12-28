@@ -1,15 +1,15 @@
 use crate::ModelError;
 
-/// Đọc file `.env`: `export`, dấu nháy, chú thích, giá trị nhiều dòng trong nháy kép.
+/// Reads a `.env` file: `export`, quotes, comments, multiline values inside double quotes.
 ///
-/// Dấu `#` chỉ mở chú thích khi đứng sau khoảng trắng, như shell: `URL=http://h/#a` giữ nguyên.
-/// Thứ tự và khóa trùng được giữ lại; bản đứng sau là bản đúng.
+/// `#` only starts a comment after whitespace, as in a shell: `URL=http://h/#a` stays whole.
+/// Order and duplicate keys are kept; the later one wins.
 pub fn parse_dotenv(text: &str) -> Result<Vec<(String, String)>, ModelError> {
     let text = text.trim_start_matches('\u{feff}').replace("\r\n", "\n");
     let mut pairs = vec![];
     let mut rest = text.as_str();
     while !rest.is_empty() {
-        // Chỉ đếm dòng khi có lỗi: đếm ở mọi dòng thì file dài đọc rất lâu.
+        // Only count lines when there is an error: counting on every line makes long files very slow.
         let start = text.len() - rest.len();
         let fail = |reason| error(text[..start].matches('\n').count() + 1, reason);
         let (current, after) = rest.split_once('\n').unwrap_or((rest, ""));
@@ -28,13 +28,13 @@ pub fn parse_dotenv(text: &str) -> Result<Vec<(String, String)>, ModelError> {
                 rest = after;
                 continue;
             }
-            return Err(fail("thiếu dấu `=`"));
+            return Err(fail("missing `=`"));
         };
         let name = name.trim();
         if name.is_empty() || name.contains(char::is_whitespace) {
-            return Err(fail("tên biến trống hoặc có dấu cách"));
+            return Err(fail("the variable name is empty or has spaces"));
         }
-        // Dấu `=` đầu tiên của `rest` nằm ngay sau tên, nên phần sau nó là giá trị, có thể nhiều dòng.
+        // The first `=` of `rest` sits right after the name, so what follows is the value, possibly multiline.
         let value = rest.split_once('=').map_or("", |(_, value)| value);
         let (value, next) = read_value(value).map_err(fail)?;
         pairs.push((name.to_owned(), value));
@@ -43,7 +43,7 @@ pub fn parse_dotenv(text: &str) -> Result<Vec<(String, String)>, ModelError> {
     Ok(pairs)
 }
 
-/// Đọc giá trị, trả về phần chữ từ dòng kế tiếp.
+/// Reads the value and returns the text from the next line on.
 fn read_value(text: &str) -> Result<(String, &str), &'static str> {
     let start = text.trim_start_matches([' ', '\t']);
     let quote = start
@@ -65,7 +65,7 @@ fn read_value(text: &str) -> Result<(String, &str), &'static str> {
             if tail.is_empty() || tail.starts_with('#') {
                 return Ok((value, next));
             }
-            return Err("có chữ thừa sau dấu nháy đóng");
+            return Err("unexpected text after the closing quote");
         }
         if c != '\\' || quote != '"' {
             value.push(c);
@@ -80,7 +80,7 @@ fn read_value(text: &str) -> Result<(String, &str), &'static str> {
             None => break,
         }
     }
-    Err("thiếu dấu nháy đóng")
+    Err("missing closing quote")
 }
 
 fn strip_comment(line: &str) -> &str {
@@ -94,7 +94,7 @@ fn strip_comment(line: &str) -> &str {
     line
 }
 
-/// Thông báo không kèm nội dung dòng, vì file `.env` thường chứa secret.
+/// The message leaves out the line content, because `.env` files often hold secrets.
 fn error(line: usize, reason: &str) -> ModelError {
-    ModelError::Shape(format!("file .env, dòng {line}: {reason}"))
+    ModelError::Shape(format!(".env file, line {line}: {reason}"))
 }

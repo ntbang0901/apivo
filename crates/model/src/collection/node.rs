@@ -7,7 +7,7 @@ use crate::{
     json::{merge, put, put_list, scalar},
 };
 
-// Số folder ít hơn số request nhiều, nên không cần `Box` cho `Folder`.
+// There are far fewer folders than requests, so `Folder` needs no `Box`.
 #[allow(clippy::large_enum_variant)]
 #[derive(Clone, Debug, PartialEq)]
 pub enum Node {
@@ -27,7 +27,7 @@ pub struct Folder {
     pub extra: Extra,
 }
 
-/// Một request đã lưu.
+/// A saved request.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Item {
     pub id: Option<String>,
@@ -36,25 +36,25 @@ pub struct Item {
     pub request: RequestDef,
     pub events: Vec<Event>,
     pub settings: Settings,
-    /// Các example, giữ nguyên JSON.
+    /// The examples, kept as JSON.
     pub responses: Vec<Value>,
     pub extra: Extra,
-    /// Có khi mục không phải HTTP. Mục như vậy không được ghi ra JSON của Postman.
+    /// Set when the item is not HTTP. Such an item is not written to collection JSON.
     pub call: Option<CallDef>,
 }
 
-/// Phần riêng của một mục không phải HTTP, do một `Caller` của engine hiểu.
+/// The own part of a non-HTTP item, understood by a `Caller` of the engine.
 #[derive(Clone, Debug, PartialEq)]
 pub struct CallDef {
-    /// Loại giao thức, ví dụ `grpc`.
+    /// The protocol, such as `grpc`.
     pub kind: String,
-    /// Tài liệu của mục; mọi chuỗi trong này được thay biến trước khi gọi.
+    /// The item's document; every string in it gets variables substituted before the call.
     pub doc: Value,
-    /// Các đoạn chữ được thay biến đúng lúc dùng tới, như nội dung từng tin.
+    /// Pieces of text substituted at the moment they are used, such as each message.
     pub raw: Vec<String>,
 }
 
-/// Những khóa mà collection, folder và request cùng có.
+/// The keys a collection, folder and request all have.
 #[derive(Default)]
 pub(super) struct Common {
     pub id: Option<String>,
@@ -64,19 +64,19 @@ pub(super) struct Common {
     pub auth: Option<Auth>,
     pub settings: Settings,
     pub extra: Extra,
-    /// Khóa lạ trong `info`, chỉ collection mới có.
+    /// Unknown keys in `info`; only a collection has them.
     pub info: Extra,
 }
 
 impl Common {
-    /// `false` khi khóa lạ hoặc giá trị có dạng không hiểu được: nơi gọi phải tự giữ lại.
+    /// `false` when a key is unknown or a value has a form that is not understood: the caller has to keep it.
     pub fn read(&mut self, key: &str, value: &Value) -> bool {
         match key {
             "id" => match scalar(value) {
                 Some(id) => self.id = Some(id),
                 None => return value.is_null(),
             },
-            // Vẫn trả `false` để khóa này được ghi lại đúng tên cũ.
+            // Still returns `false` so this key is written back under its old name.
             "_postman_id" => {
                 self.id = self.id.take().or_else(|| scalar(value));
                 return false;
@@ -138,7 +138,7 @@ impl Node {
                     responses = list.clone();
                     true
                 }
-                // Request giữ auth ở trong `request`, nên `auth` ở cấp này là khóa lạ.
+                // A request keeps auth inside `request`, so `auth` at this level is an unknown key.
                 ("auth", _) if !is_folder => false,
                 _ => common.read(key, value),
             };

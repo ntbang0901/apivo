@@ -2,14 +2,14 @@ use std::{collections::HashSet, ops::Range};
 
 use serde_json::Value;
 
-/// Postman thay tối đa ngần này lượt. Đổi số này là đổi kết quả của biến lồng sâu.
+/// At most this many substitution passes. Changing it changes the result for deeply nested variables.
 const MAX_PASSES: usize = 19;
 
-/// Biến trỏ vào chính nó nhiều lần làm chữ dài gấp bội sau mỗi lượt; dài thêm tới mức này thì dừng.
-/// Không tính lượt đầu: một biến được phép chứa cả một file lớn.
+/// A variable that refers to itself several times multiplies the text on each pass; stop once it grew this
+/// much. The first pass does not count: one variable may hold a whole large file.
 const MAX_GROWTH: usize = 64 << 20;
 
-/// Nơi tra giá trị biến.
+/// Where variable values are looked up.
 pub trait Lookup {
     fn get(&self, name: &str) -> Option<String>;
 }
@@ -20,8 +20,8 @@ impl<F: Fn(&str) -> Option<String>> Lookup for F {
     }
 }
 
-/// Thay `{{tên}}` trong chuỗi, kể cả biến lồng nhau như `{{a{{b}}}}`.
-/// Không tìm thấy thì giữ nguyên chữ và thêm tên vào `missing`, mỗi tên một lần.
+/// Replaces `{{name}}` in a string, including nested ones like `{{a{{b}}}}`.
+/// A name not found stays as written and is added to `missing`, once.
 pub fn substitute(text: &str, lookup: &dyn Lookup, missing: &mut Vec<String>) -> String {
     let Some(mut text) = one_pass(text, lookup, missing, usize::MAX) else {
         return text.to_owned();
@@ -39,7 +39,7 @@ pub fn substitute(text: &str, lookup: &dyn Lookup, missing: &mut Vec<String>) ->
     text
 }
 
-/// `None` khi không thay được gì. Kết quả dài quá `limit` thì phần còn lại để nguyên.
+/// `None` when nothing was replaced. When the result would exceed `limit`, the rest is left as is.
 fn one_pass(
     text: &str,
     lookup: &dyn Lookup,
@@ -49,7 +49,7 @@ fn one_pass(
     let mut out = String::new();
     let mut copied = 0;
     let mut at = 0;
-    // Có body chứa hàng chục nghìn tên lạ, nên không dò tuần tự trong `missing`.
+    // Some bodies hold tens of thousands of unknown names, so do not scan `missing` linearly.
     let mut known: Option<HashSet<String>> = None;
     while let Some(token) = next_token(text, at) {
         at = token.end;
@@ -74,7 +74,7 @@ fn one_pass(
     (copied > 0).then(|| out + &text[copied..])
 }
 
-/// Thay biến trong mọi chuỗi nằm bên trong một giá trị JSON.
+/// Substitutes variables in every string inside a JSON value.
 pub(crate) fn substitute_value(
     value: &Value,
     lookup: &dyn Lookup,
@@ -94,7 +94,7 @@ pub(crate) fn substitute_value(
     }
 }
 
-/// Tên các biến còn nằm trong chuỗi.
+/// The names of the variables still in the string.
 pub fn variable_names(text: &str) -> impl Iterator<Item = &str> {
     let mut at = 0;
     std::iter::from_fn(move || {
@@ -104,8 +104,8 @@ pub fn variable_names(text: &str) -> impl Iterator<Item = &str> {
     })
 }
 
-/// Vị trí của `{{tên}}` kế tiếp. Tên không chứa dấu ngoặc nhọn nào, nên với biến lồng nhau
-/// phần trong cùng được thấy trước.
+/// The position of the next `{{name}}`. A name holds no braces, so with nested variables the innermost one
+/// is seen first.
 pub(crate) fn next_token(text: &str, from: usize) -> Option<Range<usize>> {
     let bytes = text.as_bytes();
     let mut at = from;
@@ -121,8 +121,8 @@ pub(crate) fn next_token(text: &str, from: usize) -> Option<Range<usize>> {
     None
 }
 
-/// Các ký tự không nằm trong `{{tên}}`, kèm vị trí. Tên biến được phép chứa `/`, `?`, `:`…
-/// nên khi tách URL phải bỏ qua chúng.
+/// The characters outside any `{{name}}`, with positions. A variable name may contain `/`, `?`, `:`…
+/// so they must be skipped when splitting a URL.
 pub(crate) fn outside_tokens(text: &str) -> impl DoubleEndedIterator<Item = (usize, char)> {
     let mut found = vec![];
     let mut at = 0;
@@ -137,7 +137,7 @@ pub(crate) fn outside_tokens(text: &str) -> impl DoubleEndedIterator<Item = (usi
     }
 }
 
-/// Cắt ở mọi ký tự `separator` nằm ngoài `{{tên}}`.
+/// Splits at every `separator` outside `{{name}}`.
 pub(crate) fn split_outside(text: &str, separator: char) -> Vec<&str> {
     let mut parts = vec![];
     let mut start = 0;
@@ -149,7 +149,7 @@ pub(crate) fn split_outside(text: &str, separator: char) -> Vec<&str> {
     parts
 }
 
-/// Cắt đôi ở ký tự `separator` đầu tiên nằm ngoài `{{tên}}`.
+/// Splits in two at the first `separator` outside `{{name}}`.
 pub(crate) fn split_once_outside(text: &str, separator: char) -> Option<(&str, &str)> {
     let (at, _) = outside_tokens(text).find(|(_, c)| *c == separator)?;
     Some((&text[..at], &text[at + separator.len_utf8()..]))

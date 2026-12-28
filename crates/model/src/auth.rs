@@ -6,10 +6,10 @@ use crate::{
     json::{keep_rest, scalar},
 };
 
-/// Đọc auth dạng mảng `{key, value}` của v2.1 và dạng object của v2.0.
+/// Reads auth in the `{key, value}` array form of v2.1 and the object form of v2.0.
 ///
-/// Phần còn thừa vào `extra["auth"]`: khóa lạ, và tham số của các kiểu khác mà app Postman giữ lại
-/// khi người dùng đổi kiểu. Thiếu `type` thì coi như không có auth, nhưng vẫn giữ nguyên JSON.
+/// What is left goes to `extra["auth"]`: unknown keys, and the parameters of other auth types, which are kept
+/// when the user switches type. Without `type` there is no auth, but the JSON is still kept.
 pub(crate) fn read(value: &Value, extra: &mut Extra) -> Option<Auth> {
     let map = match value {
         Value::Null => return None,

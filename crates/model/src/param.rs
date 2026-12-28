@@ -7,7 +7,7 @@ use crate::{
     text::is_space,
 };
 
-/// Một dòng header, query hoặc urlencoded. `value` là `None` khi chỉ có khóa, ví dụ `?a`.
+/// One header, query or urlencoded row. `value` is `None` when there is only a key, as in `?a`.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Param {
     pub key: String,
@@ -40,8 +40,8 @@ impl Param {
         param
     }
 
-    /// Đọc một danh sách ở mọi dạng: mảng, object `{khóa: giá trị}`, null, hoặc chuỗi thì để
-    /// `from_text` tách. `None` khi không phải các dạng đó.
+    /// Reads a list in any form: an array, an object `{key: value}`, null, or a string, which
+    /// `from_text` splits. `None` when it is none of these.
     pub(crate) fn list(value: &Value, from_text: fn(&str) -> Vec<Param>) -> Option<Vec<Param>> {
         Some(match value {
             Value::Null => vec![],
@@ -71,7 +71,7 @@ impl Param {
         Value::Object(map)
     }
 
-    /// Dòng bị tắt vẫn được thay biến, nhưng biến thiếu ở đó không đáng báo cho người dùng.
+    /// Disabled rows still get variables substituted, but a variable missing there is not worth reporting.
     pub(crate) fn resolve(&self, lookup: &dyn Lookup, missing: &mut Vec<String>) -> Param {
         let mut ignored = vec![];
         let missing = if self.disabled { &mut ignored } else { missing };
@@ -86,7 +86,7 @@ impl Param {
     }
 }
 
-/// `a=1&b` thành các dòng. Mẩu rỗng giữa hai dấu `&` cũng là một dòng, để ghép lại không đổi.
+/// `a=1&b` into rows. An empty piece between two `&` is a row too, so joining them again changes nothing.
 pub(crate) fn parse_query(text: &str) -> Vec<Param> {
     substitute::split_outside(text, '&')
         .into_iter()
@@ -97,7 +97,7 @@ pub(crate) fn parse_query(text: &str) -> Vec<Param> {
         .collect()
 }
 
-/// Header viết liền trong một chuỗi, mỗi dòng một header. Dòng không có tên thì bỏ, như Postman.
+/// Headers written in one string, one per line. Lines without a name are dropped.
 pub(crate) fn parse_headers(text: &str) -> Vec<Param> {
     text.lines()
         .filter_map(|line| line.split_once(':'))

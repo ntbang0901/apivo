@@ -6,36 +6,36 @@ use url::Host;
 use super::{UrlDef, UrlError};
 use crate::substitute::{next_token, split_once_outside};
 
-/// Các ký tự ASCII phải mã hóa ở từng phần, ngoài dấu cách và ký tự điều khiển.
+/// The ASCII characters to encode in each part, besides spaces and control characters.
 const PATH: &str = "\"#<>?`{}";
 const QUERY: &str = "\"#'<>";
 const FRAGMENT: &str = "\"<>`";
 const USERINFO: &str = "\"#/:;<=>?@[\\]^`{|}";
-/// Bộ xử lý URL cũ mã hóa nhiều ký tự hơn, riêng `?` lọt vào path thì để nguyên.
+/// The legacy URL processor encodes more characters; only a `?` slipping into the path stays as is.
 const OLD_PATH: &str = "\"#<>`{}'^|";
 const OLD_QUERY: &str = "\"#'<>!()*\\^`{|}";
 
-/// Cách mã hóa URL khi dựng request.
+/// How to encode a URL when building the request.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Encoding {
-    /// Như Postman hiện nay.
+    /// The current rules.
     Standard,
-    /// Người dùng tắt tự mã hóa: path và query đi nguyên văn, trừ ký tự làm hỏng dòng đầu.
+    /// The user turned auto encoding off: path and query go verbatim, except what would break the request line.
     Raw,
-    /// Như bộ xử lý URL cũ của Postman: mã hóa nhiều ký tự hơn và bỏ khoảng trắng ở cuối URL.
+    /// The legacy URL processor: encodes more characters and drops spaces at the end of the URL.
     Old,
 }
 
 impl UrlDef {
-    /// URL gửi đi: thay `:ten`, thêm `http://` khi thiếu giao thức, đổi host sang punycode.
+    /// The URL to send: `:name` replaced, `http://` added when the protocol is missing, host turned into punycode.
     ///
-    /// `username` và `password` trong kết quả còn ở dạng mã hóa phần trăm.
+    /// `username` and `password` in the result are still percent-encoded.
     pub fn to_wire(&self, encoding: Encoding) -> Result<WireUrl, UrlError> {
         if self.host.is_none() && self.text().is_empty() {
             return Err(UrlError::Empty);
         }
         let host = self.host.as_deref().unwrap_or("");
-        // `host` trong file có thể ghi kèm giao thức hoặc cổng, như `"h.com:8080"`.
+        // `host` in a file may include the protocol or port, as in `"h.com:8080"`.
         if self.port.is_none() && !host.starts_with('[') && host.contains([':', '/', '@']) {
             let mut whole = Self::parse(&self.text());
             whole.variables = self.variables.clone();
@@ -101,7 +101,7 @@ impl UrlDef {
 
     fn scheme(&self) -> Result<String, UrlError> {
         let protocol = self.protocol.as_deref().unwrap_or("");
-        no_variable(protocol, "giao thức")?;
+        no_variable(protocol, "the protocol")?;
         let name = protocol
             .trim_end_matches(['/', ':'])
             .trim()
@@ -118,13 +118,13 @@ impl UrlDef {
         if port.is_empty() {
             return Ok(None);
         }
-        no_variable(port, "cổng")?;
+        no_variable(port, "the port")?;
         let digits = port.bytes().all(|b| b.is_ascii_digit());
         match port.parse() {
             Ok(number) if digits => Ok(Some(number)),
             _ => Err(UrlError::Invalid(
-                "cổng phải là số từ 0 đến 65535. Nếu mật khẩu trong URL có ký tự / ? # @ thì \
-                 viết thành %2F %3F %23 %40"
+                "the port must be a number from 0 to 65535. If the password in the URL has / ? # @, \
+                 write them as %2F %3F %23 %40"
                     .into(),
             )),
         }
@@ -151,7 +151,7 @@ impl UrlDef {
 fn no_variable(text: &str, part: &str) -> Result<(), UrlError> {
     match next_token(text, 0) {
         Some(token) => Err(UrlError::Invalid(format!(
-            "{part} dùng biến chưa có giá trị: {}",
+            "{part} uses a variable with no value: {}",
             &text[token]
         ))),
         None => Ok(()),
@@ -159,13 +159,13 @@ fn no_variable(text: &str, part: &str) -> Result<(), UrlError> {
 }
 
 fn wire_host(host: &str) -> Result<String, UrlError> {
-    no_variable(host, "tên máy chủ")?;
+    no_variable(host, "the host name")?;
     let host: String = host
         .chars()
         .filter(|c| !matches!(c, '\t' | '\n' | '\r'))
         .collect();
     if host.is_empty() {
-        return Err(UrlError::Invalid("thiếu tên máy chủ".into()));
+        return Err(UrlError::Invalid("the host name is missing".into()));
     }
     if let Some(inside) = host
         .strip_prefix('[')
@@ -174,7 +174,7 @@ fn wire_host(host: &str) -> Result<String, UrlError> {
         return ipv6(inside);
     }
     if host.contains(':') {
-        // `http://::1:3000/`: đọc được địa chỉ nên không bắt người dùng thêm ngoặc.
+        // `http://::1:3000/`: the address is readable, so do not make the user add brackets.
         return ipv6(&host);
     }
     if let Some(bad) = host
@@ -187,7 +187,7 @@ fn wire_host(host: &str) -> Result<String, UrlError> {
         Ok(Host::Domain(name)) => Ok(name),
         Ok(Host::Ipv4(address)) => Ok(address.to_string()),
         Ok(Host::Ipv6(address)) => ipv6(&address.to_string()),
-        // Tên sai chuẩn nhưng không làm hỏng request, như `256.1.1.1`: để bước tra DNS báo lỗi.
+        // A name that breaks the rules but does not break the request, like `256.1.1.1`: let DNS report it.
         Err(_) => match host.chars().find(|c| !is_harmless(*c)) {
             Some(bad) => Err(bad_character(bad)),
             None => Ok(host.to_ascii_lowercase()),
@@ -200,10 +200,12 @@ fn is_harmless(c: char) -> bool {
 }
 
 fn bad_character(c: char) -> UrlError {
-    UrlError::Invalid(format!("tên máy chủ có ký tự không dùng được: {c:?}"))
+    UrlError::Invalid(format!(
+        "the host name has a character that cannot be used: {c:?}"
+    ))
 }
 
-/// Nhận cả phần chỉ card mạng của địa chỉ nội bộ, như `fe80::1%en0`; trong URL nó viết là `%25en0`.
+/// Also accepts the zone of a link-local address, as in `fe80::1%en0`; a URL writes it `%25en0`.
 fn ipv6(text: &str) -> Result<String, UrlError> {
     let (address, zone) = match text.split_once('%') {
         Some((address, zone)) => (address, Some(zone.strip_prefix("25").unwrap_or(zone))),
@@ -212,7 +214,7 @@ fn ipv6(text: &str) -> Result<String, UrlError> {
     let good_zone = |zone: &str| !zone.is_empty() && zone.chars().all(is_harmless);
     match address.parse::<Ipv6Addr>() {
         Ok(address) if zone.is_none_or(good_zone) => {
-            // `Display` của Rust viết `::ffff:1.2.3.4`; chuẩn URL viết toàn bộ bằng số hex.
+            // Rust's `Display` writes `::ffff:1.2.3.4`; the URL standard writes it all in hex.
             let shown = match address.to_ipv4_mapped() {
                 Some(_) => {
                     let [.., high, low] = address.segments();
@@ -223,20 +225,20 @@ fn ipv6(text: &str) -> Result<String, UrlError> {
             Ok(zone.map_or(shown.clone(), |zone| format!("{shown}%{zone}")))
         }
         _ => Err(UrlError::Invalid(
-            "địa chỉ IPv6 không đúng. Địa chỉ phải nằm trong ngoặc vuông, như [::1]:3000".into(),
+            "invalid IPv6 address. The address must be in square brackets, as in [::1]:3000".into(),
         )),
     }
 }
 
-/// Mã hóa dấu cách, ký tự điều khiển, ký tự ngoài ASCII và các ký tự trong `special`.
-/// Dấu `%` để nguyên, vì không phân biệt được người dùng đã mã hóa sẵn hay chưa.
+/// Encodes spaces, control characters, non-ASCII and the characters in `special`.
+/// `%` is left alone, because there is no telling whether the user already encoded it.
 fn escape(text: &str, special: &str) -> String {
     escape_bytes(text, |byte| {
         !byte.is_ascii_graphic() || special.as_bytes().contains(&byte)
     })
 }
 
-/// `%` không đứng trước hai chữ số hex thì viết thành `%25`, như bộ xử lý URL cũ làm với query.
+/// A `%` not followed by two hex digits is written `%25`, as the legacy URL processor does with the query.
 fn lone_percent(text: &str) -> String {
     let mut parts = text.split('%');
     let mut out = parts.next().unwrap_or("").to_owned();
@@ -248,7 +250,7 @@ fn lone_percent(text: &str) -> String {
     out
 }
 
-/// Chỉ mã hóa dấu cách, ký tự điều khiển và `special`.
+/// Encodes only spaces, control characters and `special`.
 fn escape_unsafe(text: &str, special: &str) -> String {
     escape_bytes(text, |byte| {
         byte <= b' ' || byte == 0x7f || special.as_bytes().contains(&byte)
@@ -262,7 +264,7 @@ fn escape_bytes(text: &str, must_escape: impl Fn(u8) -> bool) -> String {
         let encoded = c.encode_utf8(&mut buffer);
         if encoded.bytes().any(&must_escape) {
             for byte in encoded.bytes() {
-                // Ghi vào `String` không bao giờ lỗi.
+                // Writing into a `String` never fails.
                 let _ = write!(out, "%{byte:02X}");
             }
         } else {

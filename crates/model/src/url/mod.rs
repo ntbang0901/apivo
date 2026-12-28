@@ -11,37 +11,37 @@ use crate::{
     substitute::{outside_tokens, split_once_outside},
 };
 
-/// URL như người dùng soạn.
+/// A URL as the user writes it.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct UrlDef {
     pub protocol: Option<String>,
-    /// Tên và mật khẩu viết trước `@`, nguyên văn.
+    /// The name and password before `@`, verbatim.
     pub auth: Option<String>,
     pub host: Option<String>,
     pub port: Option<String>,
-    /// `None` khi URL không có path; mỗi phần tử là một đoạn giữa hai dấu `/`.
+    /// `None` when the URL has no path; each element is a segment between two `/`.
     pub path: Option<Vec<String>>,
     pub query: Vec<Param>,
     pub hash: Option<String>,
-    /// Giá trị cho các đoạn `:ten` trong path.
+    /// Values for the `:name` segments of the path.
     pub variables: Vec<Variable>,
     pub extra: Extra,
 }
 
-/// Thông báo không nhắc lại nguyên phần host hay cổng: khi mật khẩu có ký tự `/` mà chưa mã hóa,
-/// một mẩu mật khẩu sẽ rơi vào đó.
+/// The message does not repeat the host or port: when a password has an unencoded `/`, a piece of the
+/// password lands there.
 #[derive(Debug, PartialEq, Eq, thiserror::Error)]
 pub enum UrlError {
-    #[error("URL trống")]
+    #[error("the URL is empty")]
     Empty,
-    #[error("URL không hợp lệ: {0}")]
+    #[error("invalid URL: {0}")]
     Invalid(String),
-    #[error("giao thức không hỗ trợ: {0}")]
+    #[error("unsupported protocol: {0}")]
     Scheme(String),
 }
 
 impl UrlDef {
-    /// Ghép lại thành chuỗi: bỏ query bị tắt, chưa thay `:ten`, chưa mã hóa.
+    /// Joins back into a string: disabled query rows dropped, `:name` not yet replaced, nothing encoded.
     pub fn text(&self) -> String {
         self.compose(self.auth.as_deref(), self.path.as_deref())
     }
@@ -49,7 +49,7 @@ impl UrlDef {
     fn compose(&self, auth: Option<&str>, path: Option<&[String]>) -> String {
         let mut text = String::new();
         if let Some(protocol) = self.protocol.as_deref().filter(|name| !name.is_empty()) {
-            // Có file ghi sẵn dấu `://` trong `protocol`.
+            // Some files write `://` inside `protocol`.
             let name = ["://", ":/", ":"]
                 .iter()
                 .find_map(|end| protocol.strip_suffix(end));
@@ -80,7 +80,7 @@ impl UrlDef {
         text
     }
 
-    /// `None` khi không có dòng query nào đang bật.
+    /// `None` when no query row is enabled.
     fn query_text(&self) -> Option<String> {
         let mut text: Option<String> = None;
         for param in self.query.iter().filter(|param| !param.disabled) {
@@ -100,10 +100,10 @@ impl UrlDef {
         text
     }
 
-    /// Các đoạn path, đã thay `:ten` bằng giá trị trong `variables`.
+    /// The path segments, with `:name` replaced by the values in `variables`.
     ///
-    /// Tên kéo dài tới dấu chấm đầu tiên, nên `:id.json` dùng biến `id`. Giá trị trống thì giữ
-    /// nguyên `:ten`. Cả hai đều giống Postman, kể cả việc bỏ qua dấu tắt của biến.
+    /// A name runs to the first dot, so `:id.json` uses the variable `id`. With an empty value `:name`
+    /// stays as it is, and the disabled flag of a variable is ignored.
     fn filled_path(&self) -> Option<Vec<String>> {
         let fill = |segment: &String| {
             let Some(name) = path_variable(segment) else {
@@ -118,11 +118,11 @@ impl UrlDef {
         Some(self.path.as_ref()?.iter().map(fill).collect())
     }
 
-    /// Thay biến trên cả chuỗi rồi mới tách lại, vì một biến có thể chứa cả đoạn URL,
-    /// như `{{base}}` là `https://h.com/v1` hay `{{params}}` là `a=1&b=2`.
+    /// Substitutes over the whole string before splitting again, because a variable may hold a whole piece
+    /// of the URL, such as `{{base}}` being `https://h.com/v1` or `{{params}}` being `a=1&b=2`.
     ///
-    /// Riêng tên và mật khẩu được thay tách riêng: mật khẩu có `/`, `?` hay `#` mà ghép vào chuỗi
-    /// thì phần sau của nó sẽ thành tên máy chủ.
+    /// The name and password are substituted separately: a password with `/`, `?` or `#` joined into the
+    /// string would turn the rest of it into the host name.
     pub(crate) fn resolve(&self, lookup: &dyn Lookup, missing: &mut Vec<String>) -> UrlDef {
         let text = self.compose(None, self.filled_path().as_deref());
         let mut url = UrlDef::parse(&substitute(&text, lookup, missing));
@@ -140,14 +140,14 @@ impl UrlDef {
     }
 }
 
-/// Tên biến của đoạn path `:ten`, hoặc `None` khi đoạn đó là chữ thường.
+/// The variable name of a `:name` path segment, or `None` when the segment is plain text.
 fn path_variable(segment: &str) -> Option<&str> {
     let name = segment.strip_prefix(':')?.split('.').next()?;
     (!name.is_empty()).then_some(name)
 }
 
-/// Mã hóa `special` để dấu phân cách nằm trong giá trị không bị hiểu là dấu tách.
-/// Chữ trong `{{…}}` để nguyên, vì đó là tên biến.
+/// Encodes `special` so that separators inside a value are not read as separators.
+/// Text inside `{{…}}` is left alone, because it is a variable name.
 fn escape_outside(text: &str, special: &[char]) -> String {
     let mut out = String::new();
     let mut copied = 0;
