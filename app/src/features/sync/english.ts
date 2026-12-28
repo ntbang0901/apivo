@@ -41,6 +41,7 @@ export const english: Dictionary = {
   'Giống hệt bản đang dùng. Chọn bản kia ở chỗ nào thì chỗ đó đổi ở đây.':
     'Same as the current version. Choose the other version above to see the change here.',
   'Hai bản giờ đã giống nhau.': 'Both versions are now the same.',
+  'Hai giá trị khác nhau nhưng đang bị che.': 'These values differ, but both are hidden.',
   'Không có ở bản này': 'Not in this version',
   'Cách xem': 'View',
   'Từng chỗ': 'Fields',

@@ -38,6 +38,7 @@ function SpotChoice({ spot, other, isOther, onPick }: SpotProps) {
   const id = useId();
   const title = spotTitle(spot);
   const isBrief = !areShort(spot.current, spot.other);
+  const isCovered = JSON.stringify(spot.current) === JSON.stringify(spot.other);
   const sides = [
     { takes: false, whose: t('Bản đang dùng'), side: spot.current, twin: spot.other },
     { takes: true, whose: other, side: spot.other, twin: spot.current },
@@ -47,6 +48,9 @@ function SpotChoice({ spot, other, isOther, onPick }: SpotProps) {
       <h3 id={id} className={styles.spotTitle} title={title}>
         {title}
       </h3>
+      {isCovered && (
+        <p className={styles.covered}>{t('Hai giá trị khác nhau nhưng đang bị che.')}</p>
+      )}
       <div
         className={clsx(styles.pair, isBrief && styles.above)}
         {...(isOther !== null && {

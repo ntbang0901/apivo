@@ -398,6 +398,7 @@ async fn a_token_typed_by_hand_is_covered_in_both_versions_until_asked_for() {
     }
     assert_eq!(hidden["hidden"], true);
     let shown = binh.call("sync.questions", json!({ "reveal": true })).await;
+    assert_eq!(shown[0]["hidden"], true, "phải còn che lại được");
     assert!(
         shown[0]["current"]
             .as_str()

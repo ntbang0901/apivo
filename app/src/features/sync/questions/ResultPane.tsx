@@ -52,7 +52,7 @@ export function ResultPane({ question, picks, reveal, onReset }: Props) {
   const view = useRef<CompareHandle>(null);
   const before = useRef(current);
   useEffect(() => {
-    if (mixed !== null) view.current?.goTo(null, changedLine(before.current, mixed));
+    if (mixed !== null) view.current?.bring(changedLine(before.current, mixed));
     before.current = mixed ?? current;
   }, [mixed, current]);
   const right = useMemo(() => ({ title: t('Kết quả ghép'), text: mixed ?? '' }), [mixed]);

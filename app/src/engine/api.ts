@@ -3889,7 +3889,7 @@ current: string,
  */
 other: string, 
 /**
- * Có giá trị đang bị che.
+ * Có giá trị bị che nếu không xin hiện. Đang hiện thì vẫn đúng, để còn che lại được.
  */
 hidden: boolean, 
 /**

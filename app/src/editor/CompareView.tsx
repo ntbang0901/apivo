@@ -34,6 +34,8 @@ export interface CompareHandle {
   step(by: 1 | -1): void;
   /** Tới một dòng. `null` khi bên đó không có dòng nào ứng với chỗ này. */
   goTo(left: number | null, right: number | null): void;
+  /** Đưa một dòng của bản bên phải vào giữa khung. Chỉ cuộn khung này, không cuộn trang chứa nó. */
+  bring(line: number): void;
 }
 
 interface Props {
@@ -106,6 +108,14 @@ export function CompareView(props: Props) {
       at.current = chunks.findIndex(isIn);
       const near = chunks[at.current];
       reveal(view, a ?? near?.fromA ?? 0, b ?? near?.fromB ?? 0);
+    },
+    bring(line) {
+      const editor = shown.current?.right;
+      const frame = box.current;
+      if (!editor || !frame) return;
+      const { doc } = editor.state;
+      const { top, height } = editor.lineBlockAt(doc.line(Math.min(line, doc.lines)).from);
+      frame.scrollTop = top - (frame.clientHeight - height) / 2;
     },
   }));
   const look = {

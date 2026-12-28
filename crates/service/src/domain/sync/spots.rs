@@ -197,7 +197,8 @@ fn said(
         side.text = if rest.is_empty() {
             String::new()
         } else {
-            content_yaml(&rest).unwrap_or_default()
+            let yaml = content_yaml(&rest).unwrap_or_default();
+            yaml.trim_end().to_owned()
         };
         side.syntax = SpotSyntax::Yaml;
     }

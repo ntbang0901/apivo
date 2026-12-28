@@ -1,5 +1,5 @@
 import { FileText } from 'lucide-react';
-import type { KeyboardEvent } from 'react';
+import { type KeyboardEvent, useEffect, useRef } from 'react';
 import type { QuestionView } from '@/engine/api';
 import { t } from '@/i18n';
 import { ItemIcon } from '@/shell/ItemIcon';
@@ -40,8 +40,14 @@ export function groupsOf(list: QuestionView[]): Group[] {
 function Row({ question, isOpen, onOpen }: { question: QuestionView } & RowProps) {
   const node = nodeOf(question.item);
   const spots = Math.max(question.spots.length, 1);
+  const row = useRef<HTMLButtonElement>(null);
+  // Đi bằng mũi tên hay hai nút bên trên thì dòng đang mở có thể nằm ngoài phần nhìn thấy.
+  useEffect(() => {
+    if (isOpen) row.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [isOpen]);
   return (
     <button
+      ref={row}
       type="button"
       className={styles.item}
       aria-current={isOpen || undefined}

@@ -51,7 +51,7 @@ struct QuestionView {
     current: String,
     /// Bản đang dùng với những phần đụng nhau thay bằng của bên kia.
     other: String,
-    /// Có giá trị đang bị che.
+    /// Có giá trị bị che nếu không xin hiện. Đang hiện thì vẫn đúng, để còn che lại được.
     hidden: bool,
     /// Từng chỗ hai bản khác nhau, theo thứ tự trong file.
     spots: Vec<SpotView>,
@@ -91,10 +91,12 @@ async fn questions(ctx: Ctx, params: Shown) -> Result<Vec<QuestionView>, ApiErro
                     continue;
                 };
                 let other = other_of(&node.content, question);
+                let (safe, safe_other) = (covered(&node.content), covered(&other));
+                let hidden = safe != node.content || safe_other != other;
                 let (shown, shown_other) = if reveal {
                     (node.content.clone(), other.clone())
                 } else {
-                    (covered(&node.content), covered(&other))
+                    (safe, safe_other)
                 };
                 let yaml = |content: &Content| content_yaml(content).map_err(failed);
                 let side = other_side(&node.content, question);
@@ -114,7 +116,7 @@ async fn questions(ctx: Ctx, params: Shown) -> Result<Vec<QuestionView>, ApiErro
                     spots: spots((&node.content, &other), (&shown, &shown_other), question),
                     by: asking.by.clone(),
                     at: asking.at,
-                    hidden: shown != node.content || shown_other != other,
+                    hidden,
                     current: yaml(&shown)?,
                     other: yaml(&shown_other)?,
                 });

@@ -15,7 +15,7 @@
 
 .items {
   grid-column: 1;
-  width: 220px;
+  width: clamp(200px, 30cqw, 280px);
   margin-inline-end: 16px;
   padding-inline-end: 8px;
   overflow-y: auto;
@@ -153,6 +153,11 @@
   display: grid;
 }
 
+/* Tên hai bản đứng yên ở đầu khung: phím đi ngược lên thì ô đang chọn không được chui xuống dưới nó. */
+.spots {
+  scroll-padding: 64px 0 12px;
+}
+
 /* Ít chỗ thì khung kết quả ở dưới được phần còn lại, nhiều chỗ thì hai khung chia nhau. */
 .spots:has(+ .result) {
   flex: 0 1 auto;
@@ -194,6 +199,12 @@
   font-size: inherit;
   font-weight: 600;
   overflow-wrap: anywhere;
+}
+
+.covered {
+  margin: 2px 0 0;
+  color: var(--text-2);
+  font-size: var(--text-sm);
 }
 
 .pair {
@@ -369,7 +380,29 @@
 }
 
 @container (max-width: 460px) {
+  /* Ba khung chồng nhau thì khung nào cũng chỉ còn vài dòng, nên để cả hộp cuộn. */
+  .question {
+    display: block;
+  }
+
+  .question > * + * {
+    margin-top: 10px;
+  }
+
+  .spots:is(*, :has(+ .result)) {
+    flex: none;
+    overflow: visible;
+  }
+
+  .spots + .result,
+  .compare + .result,
+  .compare {
+    flex: none;
+    height: 260px;
+  }
+
   .heads {
+    position: static;
     grid-template-columns: minmax(0, 1fr);
     gap: 2px;
   }

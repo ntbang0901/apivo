@@ -133,6 +133,15 @@ it('mỗi chỗ gọi đúng tên, bản không có và dòng đang tắt đều
   await userEvent.click(button('Đóng'));
 });
 
+it('hai giá trị bí mật che rồi trông như nhau thì nói là chúng khác nhau', async () => {
+  const secret = { ...HEADER, current: side('Bearer ****'), other: side('Bearer ****') };
+  await show(question('Đăng nhập', [URL, secret], { hidden: true }));
+  const row = screen.getByRole('region', { name: 'Headers › X-Auth' });
+  expect(row).toHaveTextContent('Hai giá trị khác nhau nhưng đang bị che.');
+  expect(screen.getByRole('region', { name: 'URL' })).not.toHaveTextContent('đang bị che');
+  await userEvent.click(button('Đóng'));
+});
+
 it.each([
   ['Giữ hết bản đang dùng', 'mine'],
   ['Lấy hết bản kia', 'theirs'],
