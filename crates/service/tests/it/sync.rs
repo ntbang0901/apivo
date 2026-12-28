@@ -501,6 +501,24 @@ async fn a_company_certificate_authority_set_in_the_app_is_enough() {
     assert_eq!(state["phase"], "idle", "{state}");
 }
 
+#[tokio::test(flavor = "multi_thread")]
+async fn a_wrong_password_is_said_in_the_language_of_the_app() {
+    let server = TestServer::start().await;
+    let an = Bench::new().await;
+    let peeked = an
+        .call("remote.peek", json!({ "text": link(&server) }))
+        .await;
+    let failed = an
+        .fails(
+            "remote.signIn",
+            json!({ "address": peeked["address"], "pin": peeked["pin"], "login": server.owner.login,
+                    "password": "khong-phai-cai-nay", "stay": true }),
+        )
+        .await;
+    assert_eq!(failed.message, "wrong username or password");
+    assert_eq!(an.call("remote.list", json!({})).await, json!([]));
+}
+
 /// Server đổi địa chỉ: đăng nhập lại bằng link mời mới, workspace đang nối đi theo, không phải nối
 /// lại.
 #[tokio::test(flavor = "multi_thread")]

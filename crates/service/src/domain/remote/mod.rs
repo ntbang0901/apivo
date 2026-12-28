@@ -223,7 +223,11 @@ async fn sign_in(ctx: Ctx, params: SignIn) -> Result<ServerView, ApiError> {
         stay: params.stay,
         code: None,
     };
-    let signed = remote.login(&login).await.map_err(failure)?;
+    let signed = remote.login(&login).await.map_err(|error| match error {
+        // Câu của server là tiếng Việt, còn lời lỗi của app là tiếng Anh.
+        RemoteError::NoKey(_) => failure(RemoteError::NoKey("wrong username or password".into())),
+        error => failure(error),
+    })?;
     if signed.server != hello.server {
         return Err(failure(RemoteError::Broken));
     }
