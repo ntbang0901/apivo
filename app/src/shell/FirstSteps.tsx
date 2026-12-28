@@ -1,6 +1,7 @@
 import { ArrowUpFromLine, GraduationCap, Library, type LucideIcon } from 'lucide-react';
 import { Lockup } from '@/brand/Lockup';
 import { t } from '@/i18n';
+import { Button } from '@/ui/Button';
 import { contributions } from './registry';
 import styles from './StartPage.module.css';
 import { startCreating } from './workspaces';
@@ -28,7 +29,26 @@ export function FirstSteps() {
           </button>
         ))}
       </div>
+      <OtherItems />
     </section>
+  );
+}
+
+/** Loại mục nào cây chứa được mà ba việc trên chưa nhắc tới. */
+function OtherItems() {
+  const kinds = new Set<string>(contributions('itemKinds').map(({ kind }) => kind));
+  const others = contributions('creators').filter(({ id }) => id !== 'request' && kinds.has(id));
+  if (!others.length) return null;
+  return (
+    <fieldset className={styles.others} aria-labelledby="start-others">
+      {/* `legend` không đứng chung hàng với các nút được. */}
+      <span id="start-others">{t('Hoặc bắt đầu với')}</span>
+      {others.map(({ id, title, icon, run }) => (
+        <Button key={id} icon={icon} onClick={() => void run()}>
+          {title()}
+        </Button>
+      ))}
+    </fieldset>
   );
 }
 

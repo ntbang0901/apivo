@@ -1,5 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { House } from 'lucide-react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { blankCollection } from '@/state/blank';
 import { fakeEngine } from '../../tests/engine';
@@ -25,6 +26,29 @@ describe('trang chủ', () => {
     const steps = screen.getByRole('region', { name: 'Bắt đầu' });
     expect(within(steps).getAllByRole('button')).toHaveLength(3);
     expect(screen.queryByText('Phím tắt hay dùng')).not.toBeInTheDocument();
+  });
+
+  it('workspace trống còn lối tạo mọi loại mục khác request, lấy theo danh sách loại mục', async () => {
+    fillWorld();
+    const made: string[] = [];
+    const creator = (id: string, title: string) => ({
+      id,
+      title: () => title,
+      icon: House,
+      order: 20,
+      run: () => made.push(id),
+    });
+    registry.register({
+      id: 'sockets-fake',
+      english: {},
+      creators: [creator('websocket', 'WebSocket'), creator('dataset', 'Dataset')],
+      itemKinds: [{ kind: 'websocket' } as registry.ItemKind],
+    });
+    render(<StartPage />);
+    const others = screen.getByRole('group', { name: 'Hoặc bắt đầu với' });
+    expect(within(others).getAllByRole('button')).toHaveLength(1);
+    await userEvent.click(within(others).getByRole('button', { name: 'WebSocket' }));
+    expect(made).toEqual(['websocket']);
   });
 
   it('chưa có workspace nào khác vẫn mở được thư mục và tạo mới từ đây', async () => {

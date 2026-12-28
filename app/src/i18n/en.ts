@@ -318,6 +318,7 @@ export const en: Dictionary = {
   'Bắt đầu từ': 'Start from',
   'Bắt đầu': 'Start',
   'Bắt đầu từ đâu?': 'Where to start?',
+  'Hoặc bắt đầu với': 'Or start with',
   'Gửi một request': 'Send a request',
   'Dán địa chỉ rồi gửi. Lưu lại sau cũng được.':
     'Paste an address and send it. You can save it later.',
