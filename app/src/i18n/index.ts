@@ -1,23 +1,23 @@
 import { APP_NAME, COMMAND, MANIFEST, SCAN_LIST } from '@/brand/name';
 import type { Language } from '@/engine/api';
-import { en } from './vi';
+import { vietnamese as shared } from './vi';
 
-/** Câu tiếng Việt là khóa, nên đọc code là thấy ngay chữ trên màn hình. */
+/** The English sentence is the key, so the code shows the text on screen. Values are Vietnamese. */
 export type Dictionary = Record<string, string>;
 
 /**
- * Chỗ điền giá trị, có thể kèm dạng số ít và số nhiều. Hai ngoặc là cách viết biến của người dùng nên giữ
- * nguyên, vì vậy tên biến được điền vào `{{{name}}}`.
+ * A placeholder, optionally with singular and plural forms. Double braces are how users write variables,
+ * so those stay as they are and a variable name is filled in as `{{{name}}}`.
  */
 export const PLACE = /(?:(?<!\{)|(?<=\{\{))\{(\w+)(?::([^|}]+)\|([^}]+))?\}/g;
 
 /**
- * Hai nghĩa cùng một cách viết thì khóa thêm lời phân biệt sau dấu này, ví dụ `Môi trường§một cái`. Lời đó chỉ
- * để tra bản dịch, không bao giờ hiện ra.
+ * Two meanings spelled the same add a hint after this mark, such as `Run§noun`. The hint only picks the
+ * translation and is never shown.
  */
 const SENSE = '§';
 
-/** Chỗ điền mà câu nào cũng dùng được, nơi gọi không phải đưa giá trị. */
+/** Placeholders any sentence may use without the caller passing a value. */
 const BRAND: Record<string, string> = {
   app: APP_NAME,
   cli: COMMAND,
@@ -25,21 +25,21 @@ const BRAND: Record<string, string> = {
   scanList: SCAN_LIST,
 };
 
-const vietnamese: Dictionary = { ...en };
-let language: Exclude<Language, 'system'> = 'vi';
+const vietnamese: Dictionary = { ...shared };
+let language: Exclude<Language, 'system'> = 'en';
 
 export function setLanguage(next: Language): void {
   language = next === 'system' ? systemLanguage() : next;
   document.documentElement.lang = language;
 }
 
-/** App chỉ có hai thứ tiếng, nên máy dùng tiếng nào khác tiếng Việt thì đọc tiếng Anh. */
+/** The app has two languages, so a machine set to anything but Vietnamese reads English. */
 const systemLanguage = () => (/^vi\b/i.test(navigator.language) ? 'vi' : 'en');
 
-/** Tiếng đang hiện, cho những chữ mà phần ruột phải viết sẵn, ví dụ tên các request trong một mẫu. */
+/** For text the engine has to write ahead of time, such as the request names in a template. */
 export const currentLanguage = () => language;
 
-/** Mỗi tính năng mang theo bản tiếng Anh của mình. */
+/** Each feature brings its own Vietnamese. */
 export function addVietnamese(entries: Dictionary): void {
   Object.assign(vietnamese, entries);
 }
@@ -47,12 +47,12 @@ export function addVietnamese(entries: Dictionary): void {
 export const vietnameseOf = (text: string): string | undefined => vietnamese[text];
 
 /**
- * Chỉ gọi lúc đang vẽ hoặc trong hàm, vì ngôn ngữ có thể đổi khi app đang chạy.
+ * Call only while rendering or inside a function, because the language can change while the app runs.
  *
- * Chỗ điền viết là `{count}`. Bản tiếng Anh viết thêm được `{count:tab|tabs}` để chọn số ít hay số nhiều.
+ * Placeholders are written `{count}`. Write `{count:tab|tabs}` to pick the singular or the plural.
  */
 export function t(text: string, values?: Record<string, string | number>): string {
-  const translated = language === 'en' ? vietnamese[text] : undefined;
+  const translated = language === 'vi' ? vietnamese[text] : undefined;
   const found = translated ?? text.split(SENSE, 1).join('');
   return found.replace(PLACE, (whole, name: string, one?: string, many?: string) => {
     const value = values?.[name] ?? BRAND[name];
@@ -62,7 +62,7 @@ export function t(text: string, values?: Record<string, string | number>): strin
   });
 }
 
-/** Câu đã nằm trong dữ liệu thì theo ngôn ngữ lúc nó được ghi, nên so với mọi bản mới nhận ra. */
+/** Text already stored in data is in whatever language wrote it, so compare against every version. */
 export function isSaying(text: string, say: () => string): boolean {
   const current = language;
   const versions = (['vi', 'en'] satisfies Language[]).map((one) => {
@@ -74,14 +74,14 @@ export function isSaying(text: string, say: () => string): boolean {
 }
 
 /**
- * Phần ruột viết câu báo bằng chữ thường để ghép được vào câu khác. Đứng một mình thì chữ đầu phải viết
- * hoa, trừ khi câu mở đầu bằng tên riêng của máy như đường dẫn hay tên trường.
+ * The engine writes messages in lower case so they can follow other words. Standing alone they need a
+ * capital, unless they open with something machine-made such as a path or a field name.
  */
 export function sentence(text: string): string {
   return /^\p{Ll}+[\s,]/u.test(text) ? text.charAt(0).toUpperCase() + text.slice(1) : text;
 }
 
-/** `least` là số chữ số lẻ luôn hiện, cho những số đổi liên tục mà không được làm chữ nhảy. */
+/** `least` fraction digits always show, for numbers that keep changing and must not make text jump. */
 export function formatNumber(value: number, digits = 0, least = 0): string {
   const options = { maximumFractionDigits: digits, minimumFractionDigits: least };
   return new Intl.NumberFormat(language, options).format(value);

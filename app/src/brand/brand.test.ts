@@ -59,11 +59,11 @@ describe('tên app', () => {
   });
 
   it('được t() tự điền ở cả hai ngôn ngữ', () => {
-    addVietnamese({ 'Mở {manifest} của {app} bằng {cli}': 'Open the {app} {manifest} with {cli}' });
-    const say = () => t('Mở {manifest} của {app} bằng {cli}');
-    expect(say()).toBe(`Mở ${MANIFEST} của ${APP_NAME} bằng ${COMMAND}`);
-    setLanguage('en');
+    addVietnamese({ 'Open the {app} {manifest} with {cli}': 'Mở {manifest} của {app} bằng {cli}' });
+    const say = () => t('Open the {app} {manifest} with {cli}');
     expect(say()).toBe(`Open the ${APP_NAME} ${MANIFEST} with ${COMMAND}`);
+    setLanguage('vi');
+    expect(say()).toBe(`Mở ${MANIFEST} của ${APP_NAME} bằng ${COMMAND}`);
   });
 
   it('trang của app lấy tên và dấu từ cùng một chỗ', () => {

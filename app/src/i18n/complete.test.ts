@@ -3,14 +3,14 @@ import { describe, expect, it } from 'vitest';
 import { FEATURES } from '@/features';
 import { register } from '@/shell/registry';
 import { type Dictionary, PLACE, vietnameseOf } from '.';
-import { en } from './vi';
+import { vietnamese as shared } from './vi';
 
 const sources = import.meta.glob<string>(
-  ['/src/**/*.{ts,tsx}', '!/src/**/*.test.*', '!/src/**/english.ts', '!/src/i18n/en.ts'],
+  ['/src/**/*.{ts,tsx}', '!/src/**/*.test.*', '!/src/**/vietnamese.ts', '!/src/i18n/vi.ts'],
   { query: '?raw', import: 'default', eager: true },
 );
 
-/** Tên tiếng Việt cố ý giữ nguyên ở cả hai ngôn ngữ. */
+/** Vietnamese names kept as they are in both languages. */
 const SAME_EVERYWHERE = ['Tiếng Việt', 'Trần Thị Bưởi'];
 
 const ESCAPES: Record<string, string> = { n: '\n', t: '\t' };
@@ -30,7 +30,7 @@ function readTexts(path: string, source: string) {
         const isLiteral = first?.name === 'String';
         if (!isLiteral) texts.computed.push(`${path}: t${text}`);
         else texts.translated.push(unquote(source.slice(first.from, first.to)));
-        // Đi tiếp vào trong thì chuỗi vừa đọc sẽ bị tính là chữ chưa dịch.
+        // Going further in would count the string just read as untranslated text.
         return !isLiteral;
       }
       const isText = name === 'String' || name === 'TemplateString' || name === 'JSXText';
@@ -44,7 +44,7 @@ function readTexts(path: string, source: string) {
 
 const read = Object.entries(sources).map(([path, source]) => readTexts(path, source));
 const keys = [...new Set(read.flatMap(({ translated }) => translated))];
-/** Những giá trị hiện ra thật. `{count:tab|tabs}` chỉ chọn chữ, không cho người đọc biết là mấy. */
+/** The values that really show. `{count:tab|tabs}` only picks a word and tells the reader no number. */
 const shown = (text: string) => {
   const names = [...text.matchAll(PLACE)].flatMap(([, name, one]) => (one ? [] : name));
   return String([...new Set(names)].toSorted());
@@ -52,41 +52,40 @@ const shown = (text: string) => {
 
 register(...FEATURES);
 
-describe('bản tiếng Anh', () => {
-  it('có đủ cho mọi câu trên màn hình', () => {
+describe('the Vietnamese translation', () => {
+  it('covers every sentence on screen', () => {
     expect(keys.length).toBeGreaterThan(500);
     expect(keys.filter((key) => vietnameseOf(key) === undefined)).toEqual([]);
   });
 
-  it('mỗi câu chỉ có một bản dịch, vì bản sau đè mất bản trước ở mọi chỗ dùng câu đó', () => {
+  it('translates each sentence once, because a later entry would replace it everywhere', () => {
     const all: [string, Dictionary][] = [
-      ['i18n', en],
+      ['i18n', shared],
       ...FEATURES.map((feature): [string, Dictionary] => [feature.id, feature.vietnamese ?? {}]),
     ];
     const seen = new Map<string, [string, string]>();
     const clashes: string[] = [];
     for (const [where, dictionary] of all) {
-      for (const [text, vietnamese] of Object.entries(dictionary)) {
-        const [before, first] = seen.get(text) ?? [where, vietnamese];
-        if (first !== vietnamese)
-          clashes.push(`${text}: ${before} "${first}", ${where} "${vietnamese}"`);
-        else seen.set(text, [where, vietnamese]);
+      for (const [text, value] of Object.entries(dictionary)) {
+        const [before, first] = seen.get(text) ?? [where, value];
+        if (first !== value) clashes.push(`${text}: ${before} "${first}", ${where} "${value}"`);
+        else seen.set(text, [where, value]);
       }
     }
     expect(clashes).toEqual([]);
   });
 
-  it('không còn bản dịch của câu đã bỏ', () => {
+  it('has no entry for a sentence that is gone', () => {
     const used = new Set(keys);
-    const all = [en, ...FEATURES.map(({ vietnamese }) => vietnamese ?? {})];
+    const all = [shared, ...FEATURES.map(({ vietnamese }) => vietnamese ?? {})];
     expect(all.flatMap(Object.keys).filter((key) => !used.has(key))).toEqual([]);
   });
 
-  it('giữ nguyên các chỗ điền giá trị', () => {
+  it('keeps the placeholders', () => {
     expect(keys.filter((key) => shown(vietnameseOf(key) ?? key) !== shown(key))).toEqual([]);
   });
 
-  it('không sót chữ tiếng Việt nào nằm ngoài t(), và t() luôn nhận câu viết thẳng', () => {
+  it('leaves no Vietnamese outside t(), and t() always takes a literal', () => {
     expect(read.flatMap(({ loose }) => loose)).toEqual([]);
     expect(read.flatMap(({ computed }) => computed)).toEqual([]);
   });

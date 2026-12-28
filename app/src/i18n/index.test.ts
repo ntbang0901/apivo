@@ -3,33 +3,36 @@ import { addVietnamese, sentence, setLanguage, t } from '.';
 
 afterEach(() => setLanguage('en'));
 
-describe('chữ trên màn hình', () => {
-  it('điền giá trị vào chỗ trống, chỗ nào thiếu thì để nguyên', () => {
-    expect(t('Xóa {name} và {other}', { name: '$&' })).toBe('Xóa $& và {other}');
+describe('text on screen', () => {
+  it('fills placeholders and leaves the ones without a value', () => {
+    expect(t('Delete {name} and {other}', { name: '$&' })).toBe('Delete $& and {other}');
   });
 
-  it('hai ngoặc là biến của người dùng, ba ngoặc là tên biến được điền vào', () => {
-    expect(t('Gõ {{name}} hoặc {{{name}}}', { name: 'token' })).toBe('Gõ {{name}} hoặc {{token}}');
+  it('keeps double braces for user variables and fills a variable name inside triple braces', () => {
+    expect(t('Type {{name}} or {{{name}}}', { name: 'token' })).toBe('Type {{name}} or {{token}}');
   });
 
-  it('tiếng Anh chọn số ít hay số nhiều theo con số', () => {
-    addVietnamese({ '{count} con mèo': '{count} {count:cat|cats}' });
-    setLanguage('en');
-    const say = (count: number) => t('{count} con mèo', { count });
+  it('picks the singular or the plural by the number', () => {
+    const say = (count: number) => t('{count} {count:cat|cats}', { count });
     expect([0, 1, 2].map(say)).toEqual(['0 cats', '1 cat', '2 cats']);
+    addVietnamese({ '{count} {count:cat|cats}': '{count} con mèo' });
+    setLanguage('vi');
+    expect(say(2)).toBe('2 con mèo');
   });
 
-  it('lời phân biệt hai nghĩa của một câu chỉ để tra bản dịch, không hiện ra', () => {
-    addVietnamese({ 'Vỏ§của quả': 'Peel', 'Vỏ§của ốc': 'Shell' });
-    expect(t('Vỏ§của quả')).toBe('Vỏ');
-    setLanguage('en');
-    expect([t('Vỏ§của quả'), t('Vỏ§của ốc'), t('Vỏ§chưa dịch')]).toEqual(['Peel', 'Shell', 'Vỏ']);
+  it('uses the sense hint only to pick the translation and never shows it', () => {
+    addVietnamese({ 'Shell§of a fruit': 'Vỏ quả', 'Shell§of a snail': 'Vỏ ốc' });
+    const all = () => [t('Shell§of a fruit'), t('Shell§of a snail'), t('Shell§untranslated')];
+    expect(all()).toEqual(['Shell', 'Shell', 'Shell']);
+    setLanguage('vi');
+    expect(all()).toEqual(['Vỏ quả', 'Vỏ ốc', 'Shell']);
   });
 
-  it('viết hoa chữ đầu của câu báo, trừ tên riêng của máy', () => {
-    expect(sentence('không ghi được file')).toBe('Không ghi được file');
+  it('capitalises the first word of a message, but not machine names', () => {
+    expect(sentence('could not write the file')).toBe('Could not write the file');
+    expect(sentence('timed out, try again')).toBe('Timed out, try again');
     expect(sentence('đã hết giờ, thử lại')).toBe('Đã hết giờ, thử lại');
-    expect(sentence('request.send: thiếu url')).toBe('request.send: thiếu url');
-    expect(sentence('/tmp/a không mở được')).toBe('/tmp/a không mở được');
+    expect(sentence('request.send: url is missing')).toBe('request.send: url is missing');
+    expect(sentence('/tmp/a cannot be opened')).toBe('/tmp/a cannot be opened');
   });
 });
