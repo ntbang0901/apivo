@@ -3,6 +3,11 @@
   line-height: 18px;
 }
 
+/* It would cover the last line, since the box is exactly as tall as its lines. */
+.box::-webkit-scrollbar:horizontal {
+  height: 0;
+}
+
 /* No textarea type hides its text, and every webview the app runs on understands this property. */
 .box[data-masked] {
   -webkit-text-security: disc;

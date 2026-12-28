@@ -476,7 +476,7 @@ test('pasting a multiline key into an empty secret box keeps it open and stores 
     .toBe('first line\nsecond line end');
 });
 
-test('the button showing a secret stays inside its cell in a narrow window', async ({
+test('a narrow window still shows every line of a secret and the button that shows it', async ({
   openApp,
   workspace,
   page,
@@ -485,10 +485,14 @@ test('the button showing a secret stays inside its cell in a narrow window', asy
   const token = { name: 'token', value: null, secret: true, enabled: true, description: '' };
   const env = { kind: 'environment' as const, ...blankEnvironment('Dev'), variables: [token] };
   const scope = await workspace.add(env);
-  await workspace.call('variables.set', { scope, name: 'token', value: 'abc', secret: true });
+  const value = `${'a'.repeat(64)}\nlast line`;
+  await workspace.call('variables.set', { scope, name: 'token', value, secret: true });
   await openApp();
   await openSection(page, 'Môi trường');
   await page.getByTestId('sidebar').getByText('Dev').dblclick();
   await page.getByRole('button', { name: 'Hiện giá trị' }).click();
-  await expect(page.getByLabel('Giá trị bí mật, dòng 1')).toHaveValue('abc');
+  const box = page.getByLabel('Giá trị bí mật, dòng 1');
+  await expect(box).toHaveValue(value);
+  const hidden = await box.evaluate((field) => field.scrollHeight - field.clientHeight);
+  expect(hidden).toBe(0);
 });
