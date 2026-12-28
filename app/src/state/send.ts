@@ -59,6 +59,21 @@ export const carry = (from: string, to: string): void => {
   for (const move of carried) move(from, to);
 };
 
+/** `map` với mục của `from` chuyển sang `to`. */
+function rekeyed<T>(map: Record<string, T>, from: string, to: string): Record<string, T> {
+  const { [from]: moved, ...rest } = map;
+  return moved ? { ...rest, [to]: moved } : map;
+}
+
+// Nháp được lưu lúc đang gửi thì lần gửi đó theo sang mục mới, để còn thấy, còn dừng được.
+onCarry((from, to) => {
+  for (const tab of tabs.values()) if (tab.id === from) tab.id = to;
+  useSends.setState(({ sending, receiving }) => ({
+    sending: rekeyed(sending, from, to),
+    receiving: rekeyed(receiving, from, to),
+  }));
+});
+
 /** Việc không đi qua `sendRequest` mà vẫn ghi ra console, ví dụ một phiên nối hay một lời gọi gRPC. */
 export const noteSend = (send: string, tab: string): void => {
   tabs.set(send, { id: tab, workspace: currentWorkspace() });
@@ -150,28 +165,35 @@ export async function sendRequest(id: string): Promise<SendReport | null> {
   await cancelSend(id);
   const send = crypto.randomUUID();
   const workspace = currentWorkspace();
+  const isHere = whileHere();
   tabs.set(send, { id, workspace });
+  /** Tab đang giữ lần gửi này, đổi khi nháp được lưu giữa chừng. */
+  const at = () => tabs.get(send)?.id ?? id;
   useSends.setState(({ sending }) => ({
     sending: { ...sending, [id]: { send, startedAt: Date.now() } },
   }));
   try {
     const report = await call('request.send', { send, request });
-    sent.set(id, { report: report.id, request });
-    await prepare(id, report);
+    sent.set(at(), { report: report.id, request });
+    await prepare(at(), report);
     change(workspace, (sends) =>
-      sends.sending[id]?.send === send
-        ? { ...sends, reports: { ...sends.reports, [id]: report } }
+      sends.sending[at()]?.send === send
+        ? { ...sends, reports: { ...sends.reports, [at()]: report } }
         : sends,
     );
     return report;
   } finally {
     flowing.delete(send);
     change(workspace, (sends) => {
-      if (sends.sending[id]?.send !== send) return sends;
-      const { [id]: _, ...sending } = sends.sending;
-      const { [id]: __, ...receiving } = sends.receiving;
+      if (sends.sending[at()]?.send !== send) return sends;
+      const { [at()]: _, ...sending } = sends.sending;
+      const { [at()]: __, ...receiving } = sends.receiving;
       return { ...sends, sending, receiving };
     });
+    // Lịch sử ghi theo ID lúc bấm gửi, nên lần gửi của nháp vừa lưu phải chuyển sang mục mới.
+    if (request.draft && at() !== request.draft && isHere()) {
+      await call('history.adopt', { from: request.draft, to: at() }).catch(() => {});
+    }
   }
 }
 

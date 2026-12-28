@@ -82,3 +82,32 @@ test('gõ thêm sau khi kéo nháp vào folder, rồi hoàn tác thì chữ vừ
   // Tên vẫn là tên gợi ý, nên đổi theo URL như trước khi có chỗ trong cây.
   await expect(row('/nhap/go-them')).toBeVisible();
 });
+
+test('lưu nháp lúc đang gửi thì response và lịch sử đi theo sang request mới', async ({
+  openApp,
+  workspace,
+  server,
+}) => {
+  await fillSample(workspace, server.url);
+  const page = await openApp();
+  await page.keyboard.press('Meta+t');
+  await page.getByRole('combobox', { name: 'Địa chỉ' }).click();
+  await page.keyboard.type(`${server.url}/slow?ms=2500`);
+  await page.keyboard.press('Meta+Enter');
+  await expect.poll(() => server.received.length).toBe(1);
+
+  await page.keyboard.press('Meta+s');
+  const dialog = page.getByRole('dialog', { name: 'Lưu request' });
+  await expect(dialog.getByRole('textbox', { name: 'Tên' })).toBeFocused();
+  await page.keyboard.type('Chậm');
+  await dialog.getByText('API cửa hàng').click();
+  await dialog.getByRole('button', { name: 'Lưu', exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+
+  await expect(page.getByText('200 OK').filter({ visible: true })).toBeVisible();
+  const { nodes } = await workspace.call('workspace.tree', {});
+  const saved = Object.values(nodes).find((node) => node?.name === 'Chậm');
+  await expect
+    .poll(async () => (await workspace.call('history.list', { item: saved?.id })).length)
+    .toBe(1);
+});
