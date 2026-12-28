@@ -13,6 +13,7 @@ import { t } from '@/i18n';
 import { Button, IconButton } from './Button';
 import styles from './Dialog.module.css';
 import { dismissing } from './dismiss';
+import { actingElement } from './pressed';
 
 interface Props {
   title: string;
@@ -78,7 +79,7 @@ export function Dialog({
   const popup = useRef<HTMLDivElement>(null);
   // Read before the content mounts: a field with `autoFocus` takes focus before Base UI looks, which
   // then remembers that field as the place to return to.
-  const [opener] = useState(() => document.activeElement);
+  const [opener] = useState(actingElement);
   const returnTo = () => {
     const now = document.activeElement;
     const isElsewhere = now && now !== document.body && !popup.current?.contains(now);

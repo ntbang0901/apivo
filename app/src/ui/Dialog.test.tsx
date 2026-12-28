@@ -143,4 +143,14 @@ describe('focus after the dialog closes', () => {
     await userEvent.keyboard(key);
     await focused(screen.getByRole('button', { name: 'Mở hộp' }));
   });
+
+  it('goes back to a pressed button that the browser gave no focus', async () => {
+    render(<Page />);
+    const opener = screen.getByRole('button', { name: 'Mở hộp' });
+    fireEvent.pointerDown(opener);
+    fireEvent.click(opener);
+    await focused(screen.getByRole('textbox', { name: 'Tên' }));
+    await userEvent.keyboard('{Escape}');
+    await focused(opener);
+  });
 });
