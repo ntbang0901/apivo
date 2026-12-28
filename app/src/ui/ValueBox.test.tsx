@@ -74,3 +74,39 @@ it('a field that focuses and selects itself keeps a pasted key through further t
   await userEvent.keyboard('!');
   expect(screen.getByRole('status')).toHaveTextContent('"one\\ntwo!"');
 });
+
+it('⇧Enter adds a line to a one-line secret, which stays masked', async () => {
+  render(<Held start="ab" />);
+  await userEvent.click(box());
+  await userEvent.keyboard('{Shift>}{Enter}{/Shift}cd');
+  expect(screen.getByRole('status')).toHaveTextContent('"ab\\ncd"');
+  expect(box().tagName).toBe('TEXTAREA');
+  expect(box()).toHaveAttribute('data-masked', 'true');
+  expect(box()).toHaveFocus();
+});
+
+it('showing a key from a button beside a self-focusing box leaves the keyboard on the button', async () => {
+  function Opened() {
+    const [shown, setShown] = useState(false);
+    return (
+      <>
+        <ValueBox
+          aria-label="value"
+          autoFocus
+          masked={!shown}
+          value={shown ? 'one\ntwo' : ''}
+          onValue={() => {}}
+        />
+        <button type="button" onClick={() => setShown(true)}>
+          Show
+        </button>
+      </>
+    );
+  }
+  render(<Opened />);
+  expect(box()).toHaveFocus();
+  await userEvent.tab();
+  await userEvent.keyboard(' ');
+  expect(box().tagName).toBe('TEXTAREA');
+  expect(screen.getByRole('button', { name: 'Show' })).toHaveFocus();
+});

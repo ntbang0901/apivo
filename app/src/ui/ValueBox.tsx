@@ -37,7 +37,13 @@ const MOST_ROWS = 6;
  * readers do not speak the text, and it cannot be copied out.
  */
 export function ValueBox(props: Props) {
-  const { value, onValue, masked, onEnter, onFocus, onBlur, className, wrap, ...rest } = props;
+  const { value, onValue, masked, onEnter, onFocus, onBlur, className, wrap, ...others } = props;
+  // A replaced box would take focus again, pulling the keyboard off the button that showed the value.
+  const isOpened = useRef(false);
+  useLayoutEffect(() => {
+    isOpened.current = true;
+  }, []);
+  const rest = { ...others, autoFocus: others.autoFocus && !isOpened.current };
   // Once multiline, stay tall until empty, so the box does not swap while the user is deleting.
   const isTall = useRef(false);
   isTall.current = value !== '' && (isTall.current || value.includes('\n'));
@@ -70,6 +76,14 @@ export function ValueBox(props: Props) {
     onValue(value.slice(0, start) + text + value.slice(selectionEnd ?? start));
   };
 
+  // A one line input ignores ⇧Enter, so the line is added here and the box turns into a tall one.
+  const addLine = ({ currentTarget }: KeyboardEvent<Field>) => {
+    const { selectionStart, selectionEnd } = currentTarget;
+    const start = selectionStart ?? value.length;
+    caret.current = start + 1;
+    onValue(`${value.slice(0, start)}\n${value.slice(selectionEnd ?? start)}`);
+  };
+
   const shared = {
     ...rest,
     ref: box,
@@ -85,11 +99,16 @@ export function ValueBox(props: Props) {
       isFocused.current = false;
       onBlur?.();
     },
-    onKeyDown: (event: KeyboardEvent) => {
+    onKeyDown: (event: KeyboardEvent<Field>) => {
+      if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
       // Mod+Enter is the app's send key, so let it through.
-      const isModified = event.shiftKey || event.altKey || event.metaKey || event.ctrlKey;
-      const isPlain = event.key === 'Enter' && !isModified;
-      if (!onEnter || !isPlain || event.nativeEvent.isComposing) return;
+      if (event.metaKey || event.ctrlKey) return;
+      if (event.shiftKey || event.altKey) {
+        if (!isLine) return;
+        event.preventDefault();
+        return addLine(event);
+      }
+      if (!onEnter) return;
       event.preventDefault();
       onEnter();
     },
