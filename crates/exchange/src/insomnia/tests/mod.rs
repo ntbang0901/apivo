@@ -375,3 +375,23 @@ fn a_websocket_brings_its_saved_payloads() {
         notes(&bundle)
     );
 }
+
+#[test]
+fn a_v5_websocket_with_a_templated_address_is_still_a_websocket() {
+    let file = r#"type: collection.insomnia.rest/5.0
+name: Live
+collection:
+  - name: Feed
+    url: "{{ _.host }}/feed"
+    meta:
+      id: ws-req_0000000000000001
+  - name: List
+    url: "{{ _.host }}/list"
+    method: GET
+    meta:
+      id: req_0000000000000002
+"#;
+    let bundle = read("x.yaml", file.as_bytes()).unwrap();
+    assert_eq!(socket(&bundle, "Feed").url, "{{host}}/feed");
+    assert_eq!(request(&bundle, "List").url, "{{host}}/list");
+}

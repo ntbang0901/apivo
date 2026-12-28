@@ -86,16 +86,19 @@ fn items(list: &[Value], parent: &str, next: &mut usize, found: &mut Vec<Value>)
         let meta = map.remove("meta").unwrap_or_default();
         let is_group = map.contains_key("children") || !map.contains_key("url");
         let url = field_of(item, "url");
+        let id = field_of(&meta, "id");
+        // Địa chỉ viết bằng biến không nói được giao thức, còn ID thì nói.
+        let is_socket =
+            id.starts_with("ws-req") || url.starts_with("ws://") || url.starts_with("wss://");
         let kind = if is_group {
             "request_group"
-        } else if url.starts_with("ws://") || url.starts_with("wss://") {
+        } else if is_socket {
             "websocket_request"
         } else if map.contains_key("protoFileId") || map.contains_key("protoMethodName") {
             "grpc_request"
         } else {
             "request"
         };
-        let id = field_of(&meta, "id");
         let id = match id.as_str() {
             "" => format!("item_{next}"),
             _ => id,
