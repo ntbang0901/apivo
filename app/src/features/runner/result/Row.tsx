@@ -42,7 +42,11 @@ export function Row({ row, item }: { row: RunRow; item: RunItemInfo | undefined 
       <MethodLabel method={item?.method ?? 'GET'} short column />
       <span className={styles.title}>
         <span className={styles.own}>{item && <ItemName name={item.name} />}</span>
-        {problem && <span className={styles.problem}>{problemText(row)}</span>}
+        {problem && (
+          <span className={styles.problem} title={problemText(row)}>
+            {problemText(row)}
+          </span>
+        )}
       </span>
       {attempt > 1 && (
         <Badge tone="warn" title={t('Phải gửi {count} lần', { count: attempt })}>
