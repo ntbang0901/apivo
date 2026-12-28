@@ -1,5 +1,5 @@
-//! Trang của một cửa sổ chết giữa chừng, vì thiếu bộ nhớ hay vì lỗi của trình duyệt nhúng. Để yên thì
-//! người dùng còn lại một khung trắng.
+//! A window's page dies midway, from lack of memory or a fault in the embedded browser. Left alone,
+//! the user is stuck with a blank frame.
 
 use std::{
     collections::HashMap,
@@ -13,15 +13,15 @@ use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
 
 use crate::{engine::Engine, note};
 
-/// Vừa mở lại mà chết tiếp trong quãng này thì mở lại nữa cũng vậy, nên phải hỏi người dùng.
+/// Dying again this soon after a reload means another reload will not help, so ask the user.
 const TOO_SOON: Duration = Duration::from_secs(10);
 
-/// Lần gần nhất trang của từng cửa sổ được mở lại.
+/// When each window's page was last reloaded.
 #[derive(Default)]
 pub struct Reopened(Mutex<HashMap<String, Instant>>);
 
 impl Reopened {
-    /// Có tự mở lại lần này không.
+    /// Whether to reload automatically this time.
     fn again(&self, label: &str, now: Instant) -> bool {
         let mut last = self.0.lock().unwrap_or_else(PoisonError::into_inner);
         match last.insert(label.to_owned(), now) {
@@ -31,7 +31,7 @@ impl Reopened {
     }
 }
 
-/// Mở lại trang. Chữ chưa lưu nằm trong bản nháp nên không mất.
+/// Reloads the page. Unsaved text is in the draft, so it is not lost.
 pub fn page_died(webview: &Webview, why: &str) {
     let handle = webview.app_handle();
     let label = webview.label();
@@ -86,7 +86,7 @@ fn ask(webview: &Webview) {
             if reopen {
                 let _ = webview.reload();
             } else {
-                // Không còn trang nào để đợi nó ghi nốt.
+                // No page is left to wait for.
                 let _ = webview.window().destroy();
             }
         });

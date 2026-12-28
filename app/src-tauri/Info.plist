@@ -2,7 +2,7 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <!-- Link chép từ app, ví dụ dán trong issue hay ghi chú. -->
+  <!-- Links copied from the app, such as ones pasted into an issue or a note. -->
   <key>CFBundleURLTypes</key>
   <array>
     <dict>
@@ -14,7 +14,7 @@
       </array>
     </dict>
   </array>
-  <!-- Thả thư mục lên biểu tượng ở Dock, hoặc "open -a apivo thư-mục". -->
+  <!-- Dropping a folder on the Dock icon, or "open -a apivo folder". -->
   <key>CFBundleDocumentTypes</key>
   <array>
     <dict>

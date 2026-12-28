@@ -1,6 +1,6 @@
-//! Cửa sổ của s1post. Mọi việc của app nằm trong `s1post-service`; ở đây chỉ nối nó với webview.
+//! The s1post window. The app's work lives in `s1post-service`; this only connects it to the webview.
 
-// Trên Windows, bản phát hành không được kéo theo một cửa sổ dòng lệnh.
+// On Windows, a release build must not bring up a console window.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod arrivals;
@@ -30,7 +30,7 @@ use tauri::{
 use updates::Updates;
 use windows::Windows;
 
-/// Quá lâu mà giao diện chưa báo đã vẽ xong thì vẫn hiện cửa sổ, để người dùng còn thấy có gì hỏng.
+/// Show the window anyway if the UI takes this long to report it has drawn, so the failure is visible.
 const PATIENCE: Duration = Duration::from_secs(3);
 
 #[tauri::command]
@@ -50,20 +50,20 @@ async fn call(
     Ok(result)
 }
 
-/// Màn hình đầu tiên của trang đã vẽ xong.
+/// The page has drawn its first screen.
 #[tauri::command]
 fn ready(window: Window, windows: State<'_, Windows>) {
     frame::release(window.app_handle(), windows.settle(window.label()));
     frame::show_first(&window, &windows);
 }
 
-/// Mở lâu thì hiện cửa sổ cùng màn khởi động. Trang chưa mở xong nên chưa trả lại gì như `ready`.
+/// A slow start shows the window with its splash screen. The page is still loading, unlike in `ready`.
 #[tauri::command]
 fn appear(window: Window, windows: State<'_, Windows>) {
     frame::show_first(&window, &windows);
 }
 
-/// Người dùng chọn một mục trên thanh menu.
+/// The user picked an item on the menu bar.
 fn on_menu(handle: &AppHandle, id: &str) {
     if id == menu::QUIT {
         return frame::quit(handle);
@@ -86,8 +86,8 @@ fn on_window(window: &Window, event: &WindowEvent) {
     }
 }
 
-/// Giữ cho trang của app không bị trang khác thay mất, ví dụ khi người dùng thả nhầm một đường link
-/// vào cửa sổ. Khung xem trước nằm trong trang cũng đi qua đây.
+/// Keeps the app's page from being replaced by another one, for example when a link is dropped on the
+/// window by mistake. The preview frame inside the page goes through here too.
 fn stay_home() -> TauriPlugin<Wry> {
     tauri::plugin::Builder::<Wry>::new("stay-home")
         .on_navigation(|webview, url| is_home(url, webview.config().build.dev_url.as_ref()))
@@ -102,7 +102,7 @@ fn is_home(url: &Url, dev: Option<&Url>) -> bool {
         || tauri::is_dev() && dev.is_some_and(|dev| dev.origin() == url.origin())
 }
 
-/// Mở app lần nữa khi nó đang chạy: đưa những gì được gõ kèm tới app đang chạy, hoặc chỉ hiện nó ra.
+/// Opening the app while it is running: hand what was typed to the running app, or just show it.
 #[cfg(not(feature = "selftest"))]
 fn opened_again(handle: &AppHandle, args: &[String], folder: &str) {
     let given = arrivals::from_args(args.get(1..).unwrap_or_default(), folder.as_ref());
@@ -114,8 +114,8 @@ fn opened_again(handle: &AppHandle, args: &[String], folder: &str) {
     arrivals::receive(handle, given);
 }
 
-/// Cùng một chương trình là cả app lẫn lệnh `s1post` trong terminal, tùy nó được gọi bằng tên nào.
-/// Nhờ vậy app không phải mang theo một bản nữa của phần gửi request.
+/// The same program is both the app and the `s1post` command in a terminal, depending on the name it
+/// was called by, so the app does not have to ship a second copy of the request engine.
 fn main() -> ExitCode {
     if is_command(env::args_os().next().as_deref()) {
         return s1post_cli::main();
@@ -131,7 +131,7 @@ fn is_command(name: Option<&OsStr>) -> bool {
 
 fn open_app() {
     let builder = tauri::Builder::default();
-    // Plugin này phải đứng đầu: bản mở sau chỉ gọi bản đang chạy rồi tắt.
+    // This plugin must come first: a second instance only calls the running one and exits.
     #[cfg(not(feature = "selftest"))]
     let builder = builder
         .plugin(tauri_plugin_single_instance::init(
@@ -141,7 +141,7 @@ fn open_app() {
         ))
         .plugin(
             tauri_plugin_window_state::Builder::default()
-                // Cửa sổ mở thêm nằm cạnh cửa sổ đã gọi nó, không về chỗ của lần chạy trước.
+                // An extra window sits next to the one that opened it, not where the last run left one.
                 .with_filter(|label| label == windows::MAIN)
                 .build(),
         )
@@ -193,7 +193,7 @@ fn open_app() {
         .manage(Updates::default())
         .register_asynchronous_uri_scheme_protocol(blob::SCHEME, |context, request, responder| {
             let app = context.app_handle().state::<Engine>().opened();
-            // Body có thể nặng hàng trăm MB, đừng chép nó trên luồng vẽ cửa sổ.
+            // A body can be hundreds of MB, do not copy it on the window thread.
             tauri::async_runtime::spawn_blocking(move || {
                 responder.respond(blob::answer(app, &request));
             });
@@ -226,16 +226,16 @@ fn open_app() {
     #[cfg(target_os = "macos")]
     let app = app.on_web_content_process_terminate(|webview| recover::page_died(webview, ""));
 
-    #[allow(unused_mut, reason = "chỉ bản tự kiểm tra mới đổi")]
+    #[allow(unused_mut, reason = "only the selftest build changes it")]
     let mut app = app
         .build(tauri::generate_context!())
-        .expect("không mở được cửa sổ");
+        .expect("could not open the window");
     #[cfg(all(feature = "selftest", target_os = "macos"))]
     app.set_activation_policy(tauri::ActivationPolicy::Prohibited);
     app.run(|handle, event| match event {
         #[cfg(target_os = "macos")]
         RunEvent::Opened { urls } => arrivals::receive(handle, arrivals::from_urls(&urls)),
-        // Thiếu dòng này trong nhật ký nghĩa là lần đó app bị tắt ngang.
+        // If this line is missing from the log, the app was killed that time.
         RunEvent::Exit => {
             note(handle, "app closed");
             updates::finish(handle);

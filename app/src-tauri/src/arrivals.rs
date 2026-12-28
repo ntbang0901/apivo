@@ -1,5 +1,5 @@
-//! Link `s1post://` và thư mục mà hệ điều hành đưa tới: bấm một link ở app khác, thả thư mục lên biểu
-//! tượng ở Dock, hoặc gõ `s1post open .`.
+//! `s1post://` links and folders handed over by the operating system: clicking a link in another app,
+//! dropping a folder on the Dock icon, or typing `s1post open .`.
 
 use std::path::{Path, PathBuf};
 
@@ -10,10 +10,10 @@ use crate::{engine::Engine, frame, windows::Windows};
 
 const SCHEME: &str = "s1post";
 
-/// Tham số dòng lệnh, không tính tên chương trình.
+/// Command line arguments, without the program name.
 pub fn from_args(args: &[String], folder: &Path) -> Vec<String> {
     let read = |given: &String| match Url::parse(given) {
-        // Tên ổ đĩa của Windows cũng đọc được thành scheme.
+        // A Windows drive letter also parses as a scheme.
         Ok(url) if url.scheme().len() > 1 => from_url(&url),
         _ => Some(plain(&folder.join(given))),
     };
@@ -35,12 +35,12 @@ fn from_url(url: &Url) -> Option<String> {
     }
 }
 
-/// Bỏ dấu `.` và gạch chéo thừa.
+/// Removes `.` segments and extra slashes.
 fn plain(path: &Path) -> String {
     path.components().collect::<PathBuf>().display().to_string()
 }
 
-/// Workspace mà link chỉ tới. `None` khi đây không phải link của app.
+/// The workspace a link points at. `None` when it is not one of the app's links.
 fn workspace_in(given: &str) -> Option<String> {
     let url = Url::parse(given)
         .ok()
@@ -50,7 +50,7 @@ fn workspace_in(given: &str) -> Option<String> {
     Some(id.into_owned())
 }
 
-/// Đưa từng thứ tới đúng cửa sổ của nó.
+/// Takes each item to the window that should handle it.
 pub fn receive(handle: &AppHandle, given: Vec<String>) {
     let handle = handle.clone();
     tauri::async_runtime::spawn(async move {
@@ -72,21 +72,21 @@ async fn deliver(handle: &AppHandle, given: String) {
         if let Some(label) = windows.with_folder(&root) {
             return frame::show(handle, &label);
         }
-        // Không lấy chỗ của một cửa sổ đang có việc.
+        // Do not take over a window that is busy.
         windows.idle()
     };
     if let Some(label) = label
         && windows.leave(&label, given.clone())
     {
-        // Trang chưa tải xong thì không nghe được tin này, và nó tự lấy ngay khi mở.
+        // A page that has not loaded cannot hear this, and fetches it itself once open.
         let _ = handle.emit_to(&label, "arrived", ());
         frame::show(handle, &label);
     } else if let Err(error) = frame::open(handle, &given) {
-        eprintln!("không mở được cửa sổ: {error}");
+        eprintln!("could not open a window: {error}");
     }
 }
 
-/// Thư mục con của một workspace thì được coi là chính workspace đó.
+/// A folder inside a workspace counts as that workspace.
 async fn workspace_around(handle: &AppHandle, folder: &str) -> PathBuf {
     let found = match handle.state::<Engine>().open(handle) {
         Ok(app) => {
@@ -109,14 +109,17 @@ mod tests {
 
     fn args(given: &[&str]) -> Vec<String> {
         let given: Vec<_> = given.iter().map(|&one| one.to_owned()).collect();
-        from_args(&given, Path::new("/nha/toi"))
+        from_args(&given, Path::new("/home/me"))
     }
 
     #[test]
     fn a_folder_on_the_command_line_starts_from_where_it_was_typed() {
-        assert_eq!(args(&["."]), ["/nha/toi"]);
-        assert_eq!(args(&["cửa hàng", "/khac"]), ["/nha/toi/cửa hàng", "/khac"]);
-        assert_eq!(args(&["../anh"]), ["/nha/toi/../anh"]);
+        assert_eq!(args(&["."]), ["/home/me"]);
+        assert_eq!(
+            args(&["cửa hàng", "/other"]),
+            ["/home/me/cửa hàng", "/other"]
+        );
+        assert_eq!(args(&["../pics"]), ["/home/me/../pics"]);
     }
 
     #[test]
@@ -133,9 +136,9 @@ mod tests {
 
     #[test]
     fn a_file_url_becomes_a_path() {
-        let url = Url::parse("file:///nha/c%E1%BB%ADa%20h%C3%A0ng/").unwrap();
-        assert_eq!(from_urls(std::slice::from_ref(&url)), ["/nha/cửa hàng"]);
-        assert_eq!(args(&[url.as_str()]), ["/nha/cửa hàng"]);
+        let url = Url::parse("file:///home/c%E1%BB%ADa%20h%C3%A0ng/").unwrap();
+        assert_eq!(from_urls(std::slice::from_ref(&url)), ["/home/cửa hàng"]);
+        assert_eq!(args(&[url.as_str()]), ["/home/cửa hàng"]);
     }
 
     #[test]
@@ -152,6 +155,6 @@ mod tests {
         let link = "s1post://open?item=i1&workspace=w%201";
         assert_eq!(workspace_in(link).as_deref(), Some("w 1"));
         assert_eq!(workspace_in("s1post://open?item=i1"), None);
-        assert_eq!(workspace_in("/nha/toi"), None);
+        assert_eq!(workspace_in("/home/me"), None);
     }
 }

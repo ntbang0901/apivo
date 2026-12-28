@@ -1,4 +1,4 @@
-//! Việc làm với chính cửa sổ: mở thêm, đưa ra trước, đóng.
+//! Operations on the window itself: open another, bring to front, close.
 
 use std::time::Duration;
 
@@ -9,19 +9,19 @@ use tauri::{AppHandle, Manager, State, WebviewUrl, WebviewWindow, WebviewWindowB
 
 use crate::{engine::Engine, menu, windows::Windows};
 
-/// Cửa sổ mới lệch chừng này so với cửa sổ đang dùng, để không nằm đè khít lên nhau.
+/// A new window is offset this far from the current one, so they do not sit exactly on top of each other.
 const STEP: f64 = 28.0;
 
-/// Dài hơn quãng mà giao diện tự cho mình để ghi nốt trước khi đóng.
+/// Longer than the time the UI gives itself to save before closing.
 const LAST_WORDS: Duration = Duration::from_secs(5);
 
-// Phải là `async`: tạo cửa sổ trong một lệnh thường thì Windows đứng luôn.
+// Must be `async`: creating a window in a plain command freezes Windows.
 #[tauri::command]
 pub async fn open_window(handle: AppHandle, path: String) -> Result<(), ApiError> {
     open(&handle, &path).map_err(ApiError::internal)
 }
 
-/// Mở thêm một cửa sổ với thư mục này.
+/// Opens another window on this folder.
 pub fn open(handle: &AppHandle, folder: &str) -> tauri::Result<()> {
     let windows = handle.state::<Windows>();
     let mut config = handle.config().app.windows[0].clone();
@@ -49,15 +49,15 @@ pub fn open(handle: &AppHandle, folder: &str) -> tauri::Result<()> {
     built.map(drop)
 }
 
-/// Hiện cửa sổ lần đầu, khi trang đã có gì để xem. Hiện sớm hơn thì người dùng thấy một khung trắng.
+/// Shows the window for the first time, once the page has something to show. Sooner means a blank frame.
 pub fn show_first(window: &Window, windows: &Windows) {
     if windows.show_once(window.label()) && !cfg!(feature = "selftest") {
-        // Không hiện được thì cũng không còn chỗ nào để báo.
+        // If it cannot be shown, there is nowhere left to report that.
         let _ = window.show();
     }
 }
 
-/// Đưa cửa sổ này ra trước mặt.
+/// Brings this window to the front.
 pub fn show(handle: &AppHandle, label: &str) {
     handle.state::<Windows>().bring_forward(label);
     let is_shown = handle.state::<Windows>().is_shown(label);
@@ -71,21 +71,21 @@ pub fn show(handle: &AppHandle, label: &str) {
     }
 }
 
-/// Đóng từng cửa sổ, để mỗi trang ghi nốt những gì vừa gõ. Cửa sổ cuối cùng đóng thì app tắt.
+/// Closes windows one by one so each page saves what was just typed. Closing the last one quits the app.
 pub fn quit(handle: &AppHandle) {
     for window in handle.webview_windows().into_values() {
         let _ = window.close();
     }
     let handle = handle.clone();
     tauri::async_runtime::spawn(async move {
-        // Trang bị treo thì không bao giờ trả lời, mà không tắt được app còn tệ hơn mất vài chữ cuối.
+        // A hung page never answers, and an app that cannot quit is worse than losing the last few characters.
         tokio::time::sleep(LAST_WORDS).await;
         handle.exit(0);
     });
 }
 
-/// Người dùng bấm đóng. Trang được ghi nốt rồi tự đóng, nhưng trang đã chết hay bị treo thì không bao
-/// giờ làm việc đó, nên quá lâu thì đóng thay nó.
+/// The user clicked close. The page saves and closes itself, but a dead or hung page never does,
+/// so after too long the window is closed for it.
 pub fn insist_on_closing(window: &Window) {
     let handle = window.app_handle().clone();
     let label = window.label().to_owned();
@@ -101,14 +101,14 @@ pub fn insist_on_closing(window: &Window) {
     });
 }
 
-/// Cửa sổ đã đóng hẳn.
+/// The window is gone for good.
 pub fn closed(handle: &AppHandle, label: &str) {
     release(handle, handle.state::<Windows>().remove(label));
     handle.state::<menu::MenuBar>().drop_window(label);
     menu::refresh(handle);
 }
 
-/// Trả lại những workspace mà một trang đã thôi dùng.
+/// Releases the workspaces a page has stopped using.
 pub fn release(handle: &AppHandle, workspaces: impl IntoIterator<Item = String>) {
     let Some(app) = handle.state::<Engine>().opened() else {
         return;
@@ -121,13 +121,13 @@ pub fn release(handle: &AppHandle, workspaces: impl IntoIterator<Item = String>)
     }
 }
 
-/// Link và thư mục đang chờ trang này mở.
+/// Links and folders waiting for this page to open them.
 #[tauri::command]
 pub fn take_arrivals(window: Window, windows: State<'_, Windows>) -> Vec<String> {
     windows.take(window.label())
 }
 
-/// Bật hoặc tắt công cụ kiểm tra trang của WebKit.
+/// Turns the WebKit web inspector on or off.
 #[tauri::command]
 pub fn inspect(window: WebviewWindow) {
     if window.is_devtools_open() {

@@ -1,7 +1,7 @@
-//! Cửa sổ nào đang mở workspace nào, và cửa sổ nào vừa được dùng.
+//! Which window has which workspace open, and which was used last.
 //!
-//! Phần ruột đếm số cửa sổ đang dùng một workspace để biết lúc nào thì dọn. Trang bị đóng hay bị tải
-//! lại không kịp tự trả phần của nó, nên những gì nó giữ được ghi ở đây để trả thay.
+//! The core counts the windows using a workspace to know when to clean up. A page that is closed or
+//! reloaded has no time to give its share back, so what it holds is recorded here and returned for it.
 
 use std::{
     fs, mem,
@@ -11,13 +11,13 @@ use std::{
 
 use serde_json::Value;
 
-/// Cửa sổ đầu tiên, khai trong `tauri.conf.json`.
+/// The first window, declared in `tauri.conf.json`.
 pub const MAIN: &str = "main";
 
 pub struct Windows(Mutex<State>);
 
 struct State {
-    /// Cửa sổ vừa được dùng đứng cuối.
+    /// The window used last is at the end.
     seats: Vec<Seat>,
     made: usize,
 }
@@ -26,13 +26,13 @@ struct State {
 struct Seat {
     label: String,
     shown: bool,
-    /// Mới tạo, chưa biết rồi sẽ mở workspace nào.
+    /// Just created, not yet known which workspace it will open.
     starting: bool,
     open: Vec<Held>,
-    /// Những gì trang trước khi tải lại đã mở. Trả ngay thì terminal của workspace bị tắt trước khi
-    /// trang mới kịp vào lại.
+    /// What the page had open before reloading. Releasing it at once would kill the workspace's terminals
+    /// before the new page gets back in.
     left: Vec<Held>,
-    /// Link và thư mục mà trang chưa lấy.
+    /// Links and folders the page has not taken yet.
     arrivals: Vec<String>,
 }
 
@@ -42,7 +42,7 @@ struct Held {
 }
 
 impl Held {
-    /// Đọc từ câu trả lời của `workspace.open` và `workspace.create`.
+    /// Read from the reply of `workspace.open` and `workspace.create`.
     fn read(result: &Value) -> Option<Self> {
         Some(Self {
             id: result["id"].as_str()?.to_owned(),
@@ -51,7 +51,7 @@ impl Held {
     }
 }
 
-/// Cùng một thư mục thì cùng một đường dẫn, dù tới đó qua lối tắt nào.
+/// One folder, one path, whatever shortcut was used to reach it.
 fn real(folder: &Path) -> PathBuf {
     fs::canonicalize(folder).unwrap_or_else(|_| folder.to_owned())
 }
@@ -82,7 +82,7 @@ impl State {
         self.seats.iter_mut().find(|seat| seat.label == label)
     }
 
-    /// Cửa sổ dùng gần đây nhất trong những cửa sổ như vậy.
+    /// The most recently used of those windows.
     fn latest(&self, suits: impl Fn(&Seat) -> bool) -> Option<String> {
         let seat = self.seats.iter().rev().find(|seat| suits(seat))?;
         Some(seat.label.clone())
@@ -90,7 +90,7 @@ impl State {
 }
 
 impl Windows {
-    /// Chỗ cho một cửa sổ sắp mở. Trả về tên của nó.
+    /// Reserves a place for a window about to open. Returns its name.
     pub fn add(&self) -> String {
         let mut state = self.state();
         state.made += 1;
@@ -103,7 +103,7 @@ impl Windows {
         label
     }
 
-    /// Cửa sổ đã đóng. Trả về những workspace nó còn giữ.
+    /// The window has closed. Returns the workspaces it still held.
     pub fn remove(&self, label: &str) -> Vec<String> {
         let mut state = self.state();
         let Some(at) = state.at(label) else {
@@ -113,7 +113,7 @@ impl Windows {
         ids(open.into_iter().chain(left).collect())
     }
 
-    /// `true` ở lần đầu cửa sổ được hiện ra.
+    /// `true` the first time the window is shown.
     pub fn show_once(&self, label: &str) -> bool {
         let mut state = self.state();
         state
@@ -137,7 +137,7 @@ impl Windows {
         self.state().latest(|_| true)
     }
 
-    /// Cửa sổ đang ở màn hình chào, chưa mở workspace nào.
+    /// A window on the welcome screen, with no workspace open.
     pub fn idle(&self) -> Option<String> {
         self.state().latest(|seat| {
             !seat.starting
@@ -147,8 +147,8 @@ impl Windows {
         })
     }
 
-    /// Ghi lại một lời gọi vừa xong. Trả về workspace phải trả ngay, khi cửa sổ đã đóng trước lúc
-    /// workspace đó mở xong.
+    /// Records a finished call. Returns the workspace to release right away, when the window closed
+    /// before that workspace finished opening.
     pub fn note(
         &self,
         label: &str,
@@ -179,14 +179,14 @@ impl Windows {
         None
     }
 
-    /// Trang bắt đầu tải lại.
+    /// The page starts reloading.
     pub fn reload(&self, label: &str) {
         if let Some(seat) = self.state().seat(label) {
             seat.left.append(&mut seat.open);
         }
     }
 
-    /// Trang đã mở xong. Trả về những workspace mà trang trước để lại.
+    /// The page has loaded. Returns the workspaces the previous page left behind.
     pub fn settle(&self, label: &str) -> Vec<String> {
         let mut state = self.state();
         let Some(seat) = state.seat(label) else {
@@ -196,7 +196,7 @@ impl Windows {
         ids(mem::take(&mut seat.left))
     }
 
-    /// Workspace đã bị xóa nên không còn gì để trả.
+    /// The workspace was deleted, so there is nothing to release.
     pub fn forget(&self, workspace: &str) {
         for seat in &mut self.state().seats {
             seat.open.retain(|held| held.id != workspace);
@@ -218,7 +218,7 @@ impl Windows {
             .latest(|seat| seat.open.iter().chain(&seat.left).any(&suits))
     }
 
-    /// Để lại một link hay thư mục cho trang của cửa sổ này. `false` khi cửa sổ không còn.
+    /// Leaves a link or folder for this window's page. `false` when the window is gone.
     pub fn leave(&self, label: &str, given: String) -> bool {
         let mut state = self.state();
         let Some(seat) = state.seat(label) else {
@@ -251,7 +251,7 @@ mod tests {
 
     impl Windows {
         fn opens(&self, label: &str, id: &str) -> Option<String> {
-            let result = json!({ "id": id, "path": format!("/nha/{id}") });
+            let result = json!({ "id": id, "path": format!("/home/{id}") });
             self.note(label, None, "workspace.open", &result)
         }
 
@@ -282,9 +282,9 @@ mod tests {
     #[test]
     fn a_new_workspace_is_held_like_an_opened_one() {
         let windows = Windows::default();
-        let made = json!({ "id": "moi", "path": "/nha/moi" });
+        let made = json!({ "id": "new", "path": "/home/new" });
         windows.note(MAIN, None, "workspace.create", &made);
-        assert_eq!(windows.remove(MAIN), ["moi"]);
+        assert_eq!(windows.remove(MAIN), ["new"]);
     }
 
     #[test]
@@ -388,7 +388,7 @@ mod tests {
         assert_eq!(windows.idle(), None);
         let second = windows.add();
         assert_eq!(windows.idle(), None);
-        // Trang mở xong mà không giữ workspace nào thì đang ở màn hình chào.
+        // A page that finished loading without holding a workspace is on the welcome screen.
         windows.settle(&second);
         assert_eq!(windows.idle(), Some(second));
     }
@@ -396,10 +396,10 @@ mod tests {
     #[test]
     fn what_arrives_waits_for_its_window() {
         let windows = Windows::default();
-        assert!(windows.leave(MAIN, "một".to_owned()));
-        assert!(windows.leave(MAIN, "hai".to_owned()));
-        assert!(!windows.leave("w-9", "ba".to_owned()));
-        assert_eq!(windows.take(MAIN), ["một", "hai"]);
+        assert!(windows.leave(MAIN, "one".to_owned()));
+        assert!(windows.leave(MAIN, "two".to_owned()));
+        assert!(!windows.leave("w-9", "three".to_owned()));
+        assert_eq!(windows.take(MAIN), ["one", "two"]);
         assert_eq!(windows.take(MAIN), NONE);
     }
 }

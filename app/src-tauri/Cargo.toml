@@ -8,7 +8,7 @@ license.workspace = true
 description = "API client for HTTP, gRPC and WebSocket"
 
 [features]
-# Cửa sổ không hiện ra, tự kiểm tra rồi tắt. Chỉ dành cho test.
+# The window stays hidden, checks itself and exits. Tests only.
 selftest = ["tauri/custom-protocol"]
 
 [build-dependencies]
@@ -32,7 +32,7 @@ tauri-plugin-window-state = "2.5"
 tokio.workspace = true
 
 [target.'cfg(target_os = "linux")'.dependencies]
-# Cùng bản với `wry`, để nói chuyện với đúng cái webview mà nó tạo ra.
+# Same version as `wry`, so we talk to the very webview it creates.
 webkit2gtk = { version = "3.1", features = ["v2_20"] }
 
 [dev-dependencies]

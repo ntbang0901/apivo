@@ -10,11 +10,11 @@ use tauri::{AppHandle, Emitter, Manager};
 
 use crate::windows::Windows;
 
-/// Chạy app trên một thư mục dữ liệu khác, ví dụ khi thử.
+/// Runs the app on another data folder, for example while testing.
 const DATA: &str = "S1POST_DATA";
 
-/// Phần ruột, được mở ở lời gọi đầu tiên. Mở hỏng thì lời gọi đó báo lý do ra giao diện, và lần gọi
-/// sau thử mở lại.
+/// The core, opened on the first call. If opening fails that call reports why to the UI, and the next
+/// call tries again.
 #[derive(Default)]
 pub struct Engine(Mutex<Option<App>>);
 
@@ -33,7 +33,7 @@ impl Engine {
             bin_dirs: usual_bin_dirs(),
         })?;
         tauri::async_runtime::spawn(forward(app.events(), handle.clone()));
-        // Đồng hồ của monitor cần runtime, mà lời gọi đầu tiên có thể tới từ luồng thường.
+        // The monitor clock needs a runtime, and the first call can come from a plain thread.
         let clock = app.clone();
         tauri::async_runtime::spawn(async move { clock.keep_time() });
         *opened = Some(app.clone());
@@ -48,8 +48,8 @@ impl Engine {
     }
 }
 
-/// Chính chương trình này cũng là lệnh `s1post`, trừ trên Windows: ở đó app không in được gì ra dòng
-/// lệnh.
+/// This same program is also the `s1post` command, except on Windows, where the app cannot print to the
+/// command line.
 fn program() -> Option<PathBuf> {
     env::current_exe().ok().filter(|_| !cfg!(windows))
 }
@@ -59,7 +59,7 @@ pub fn data_dir(handle: &AppHandle) -> Result<PathBuf, ApiError> {
         return Ok(dir.into());
     }
     let dir = handle.path().app_data_dir().map_err(ApiError::internal)?;
-    // Bản đang phát triển không được đụng vào dữ liệu thật.
+    // A development build must not touch real data.
     Ok(if cfg!(debug_assertions) {
         dir.join("dev")
     } else {
@@ -76,7 +76,7 @@ async fn forward(mut events: Events, handle: AppHandle) {
         {
             handle.state::<Windows>().forget(id);
         }
-        // Chỉ hỏng khi cửa sổ đang đóng.
+        // Only fails when the window is closing.
         let _ = handle.emit("engine", envelope);
     }
 }

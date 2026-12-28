@@ -1,5 +1,5 @@
-//! Thanh menu của macOS. Cả app chỉ có một thanh mà mỗi cửa sổ có menu riêng, nên thanh này luôn theo
-//! cửa sổ đang dùng.
+//! macOS menu bar. The app has a single bar but each window has its own menus, so the bar always
+//! follows the window in use.
 
 use std::{
     collections::HashMap,
@@ -14,7 +14,7 @@ use tauri::{
 
 use crate::windows::Windows;
 
-/// Mục do phần Rust tự lo: trang bị treo thì ⌘Q vẫn phải tắt được app.
+/// Item handled in Rust: ⌘Q must still quit when the page is hung.
 pub const QUIT: &str = "quit";
 
 #[derive(Clone, Debug, Deserialize, PartialEq)]
@@ -27,7 +27,7 @@ pub struct Menu {
 #[derive(Clone, Debug, Deserialize, PartialEq)]
 #[serde(untagged)]
 enum Entry {
-    /// Đường kẻ, giao diện ghi là `-`.
+    /// A separator, written `-` by the UI.
     Line(String),
     System {
         system: System,
@@ -36,13 +36,13 @@ enum Entry {
     Command {
         id: String,
         label: String,
-        /// Dạng `Mod+Shift+P`.
+        /// In the form `Mod+Shift+P`.
         shortcut: Option<String>,
         enabled: bool,
     },
 }
 
-/// Mục mà macOS tự biết phải làm gì.
+/// Items macOS already knows how to handle.
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq)]
 enum System {
     About,
@@ -81,7 +81,7 @@ impl MenuBar {
         self.bars().by_window.remove(label);
     }
 
-    /// Menu phải vẽ lại khi `front` là cửa sổ đang dùng. `None` khi thanh menu đã đúng.
+    /// The menus to draw when `front` is the window in use. `None` when the bar is already right.
     fn due(&self, front: Option<&str>) -> Option<Vec<Menu>> {
         let mut bars = self.bars();
         let menus = bars.by_window.get(front?)?.clone();
@@ -97,14 +97,14 @@ impl MenuBar {
     }
 }
 
-/// Vẽ lại thanh menu nếu cần.
+/// Redraws the menu bar when needed.
 pub fn refresh(handle: &AppHandle) {
     let target = handle.clone();
-    // Tính và vẽ cùng trên luồng chính, nên hai cửa sổ đổi cùng lúc thì menu sau cùng vẫn đúng.
+    // Computed and drawn on the main thread, so the last of two simultaneous changes still wins.
     let _ = handle.run_on_main_thread(move || {
         let front = target.state::<Windows>().front();
         if let Some(menus) = target.state::<MenuBar>().due(front.as_deref()) {
-            // Menu hỏng thì phím tắt và bảng lệnh vẫn còn, nên không làm phiền người dùng.
+            // Shortcuts and the command palette still work if the menu fails, so do not bother the user.
             let _ = draw(&target, &menus);
         }
     });
@@ -161,7 +161,7 @@ fn command(
     keys: Option<&str>,
     enabled: bool,
 ) -> tauri::Result<MenuItem<Wry>> {
-    // Có phím mà macOS không ghi được lên menu. Mục đó vẫn phải có mặt, chỉ là không kèm phím.
+    // macOS cannot show some keys on a menu. The item must still be there, just without the key.
     MenuItem::with_id(handle, id, label, enabled, keys)
         .or_else(|_| MenuItem::with_id(handle, id, label, enabled, None::<&str>))
 }
@@ -196,10 +196,10 @@ mod tests {
 
     fn menus(label: &str) -> Vec<Menu> {
         let entries = json!([
-            { "system": "About", "label": "Giới thiệu" },
+            { "system": "About", "label": "About" },
             "-",
             { "id": "send", "label": label, "shortcut": "Mod+Enter", "enabled": true },
-            { "id": "stop", "label": "Dừng", "enabled": false },
+            { "id": "stop", "label": "Stop", "enabled": false },
         ]);
         serde_json::from_value(json!([{ "id": "app", "title": "apivo", "entries": entries }]))
             .unwrap()
@@ -208,19 +208,19 @@ mod tests {
     #[test]
     fn the_bar_follows_the_window_in_use() {
         let bar = MenuBar::default();
-        bar.set("main", menus("Gửi"));
-        assert_eq!(bar.due(Some("main")), Some(menus("Gửi")));
-        bar.set("w-1", menus("Dừng gửi"));
+        bar.set("main", menus("Send"));
+        assert_eq!(bar.due(Some("main")), Some(menus("Send")));
+        bar.set("w-1", menus("Stop sending"));
         assert_eq!(bar.due(Some("main")), None);
-        assert_eq!(bar.due(Some("w-1")), Some(menus("Dừng gửi")));
-        assert_eq!(bar.due(Some("main")), Some(menus("Gửi")));
+        assert_eq!(bar.due(Some("w-1")), Some(menus("Stop sending")));
+        assert_eq!(bar.due(Some("main")), Some(menus("Send")));
     }
 
     #[test]
     fn nothing_is_redrawn_when_the_menus_look_the_same() {
         let bar = MenuBar::default();
-        bar.set("main", menus("Gửi"));
-        bar.set("w-1", menus("Gửi"));
+        bar.set("main", menus("Send"));
+        bar.set("w-1", menus("Send"));
         assert!(bar.due(Some("main")).is_some());
         assert_eq!(bar.due(Some("w-1")), None);
         assert_eq!(bar.due(Some("main")), None);
@@ -229,7 +229,7 @@ mod tests {
     #[test]
     fn a_window_without_menus_yet_leaves_the_bar_alone() {
         let bar = MenuBar::default();
-        bar.set("main", menus("Gửi"));
+        bar.set("main", menus("Send"));
         assert!(bar.due(Some("main")).is_some());
         assert_eq!(bar.due(Some("w-1")), None);
         assert_eq!(bar.due(None), None);

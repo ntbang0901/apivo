@@ -1,5 +1,5 @@
-//! Cập nhật app: hỏi có bản mới không, tải về, cài, rồi mở lại. Không có gì được tải hay cài khi người
-//! dùng chưa bấm.
+//! App updates: check for a new version, download, install, relaunch. Nothing is downloaded or
+//! installed until the user clicks.
 
 use std::{
     env, mem,
@@ -16,7 +16,7 @@ use crate::frame;
 
 const CHECK_LIMIT: Duration = Duration::from_secs(20);
 const CONNECT_LIMIT: Duration = Duration::from_secs(15);
-/// Mạng đứt giữa chừng thì không ai báo, nên im lặng lâu quá là coi như hỏng.
+/// Nothing reports a connection that drops midway, so a long silence counts as a failure.
 const SILENCE_LIMIT: Duration = Duration::from_secs(30);
 
 #[derive(Default)]
@@ -33,22 +33,22 @@ enum Step {
 
 struct Ready {
     news: News,
-    /// Bộ cài của Windows chỉ chạy được khi app đã tắt. Hệ khác thì bản mới đã nằm sẵn vào chỗ.
+    /// The Windows installer only runs once the app has quit. Elsewhere the new version is already in place.
     waiting: Option<(Update, Vec<u8>)>,
-    /// Người dùng đã bấm mở lại, không phải chỉ tắt app.
+    /// The user clicked relaunch, not just quit.
     relaunch: bool,
 }
 
-/// Bản mới, theo cách giao diện cần biết.
+/// The new version, as the UI needs to know it.
 #[derive(Clone, Serialize)]
 pub struct News {
     version: String,
     notes: String,
-    /// Đã cài xong, chỉ còn chờ mở lại.
+    /// Installed, only the relaunch is left.
     ready: bool,
 }
 
-/// Lý do hỏng. Giao diện viết câu báo theo `kind`.
+/// Why it failed. The UI words the message from `kind`.
 #[derive(Debug, Serialize, PartialEq)]
 pub struct Problem {
     kind: Kind,
@@ -58,17 +58,17 @@ pub struct Problem {
 #[derive(Clone, Copy, Debug, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 enum Kind {
-    /// Không nối được tới nơi phát hành.
+    /// The release server could not be reached.
     Offline,
-    /// Gói tải về không do dự án này ký.
+    /// The downloaded package is not signed by this project.
     Untrusted,
-    /// Không có gói nào cho máy này.
+    /// There is no package for this machine.
     Unsupported,
-    /// App đang chạy từ một chỗ chỉ đọc, như ổ `.dmg` vừa mở.
+    /// The app is running from a read-only place, such as a freshly opened `.dmg`.
     ReadOnly,
-    /// Người dùng không cho quyền cài.
+    /// The user refused permission to install.
     Denied,
-    /// Một cửa sổ khác đang tải.
+    /// Another window is downloading.
     Busy,
     Other,
 }
@@ -122,7 +122,7 @@ impl Updates {
         }
     }
 
-    /// Nhận việc cài. Cửa sổ khác hỏi trong lúc đó thì được báo là đang bận.
+    /// Claims the install. Other windows asking meanwhile are told it is busy.
     fn begin(&self) -> Result<Update, Problem> {
         let mut step = self.step();
         match mem::replace(&mut *step, Step::Working) {
@@ -144,7 +144,7 @@ fn news_of(update: &Update, ready: bool) -> News {
     }
 }
 
-/// Hỏi nơi phát hành. `None` là đang dùng bản mới nhất.
+/// Asks the release server. `None` means this is the latest version.
 #[tauri::command]
 pub async fn check_update(
     handle: AppHandle,
@@ -171,7 +171,7 @@ pub async fn check_update(
     Ok(news)
 }
 
-/// Tải bản mới về rồi cài. `progress` nhận số phần trăm đã tải.
+/// Downloads and installs the new version. `progress` receives the percentage downloaded.
 #[tauri::command]
 pub async fn install_update(
     updates: State<'_, Updates>,
@@ -190,14 +190,14 @@ pub async fn install_update(
             Ok(())
         }
         Err(problem) => {
-            // Còn giữ bản đã tìm thấy để bấm thử lại được ngay.
+            // Keep the update that was found so a retry works right away.
             *step = Step::Found(Box::new(update));
             Err(problem)
         }
     }
 }
 
-/// Trả về gói còn phải cài lúc tắt app, nếu có.
+/// Returns the package still to be installed at quit, if any.
 async fn put_in_place(update: &Update, progress: &Channel<u8>) -> Result<Option<Vec<u8>>, Problem> {
     if env::current_exe().is_ok_and(|program| is_borrowed(&program)) {
         return Err(Kind::ReadOnly.into());
@@ -220,7 +220,7 @@ async fn put_in_place(update: &Update, progress: &Channel<u8>) -> Result<Option<
         return Ok(Some(package));
     }
     let update = update.clone();
-    // Bung gói và hỏi quyền có thể lâu, đừng giữ luồng đang lo việc khác.
+    // Unpacking and asking permission can take long, so do not hold a thread that serves other work.
     tauri::async_runtime::spawn_blocking(move || update.install(package))
         .await
         .map_err(|error| Problem {
@@ -235,7 +235,7 @@ fn percent_of(received: u64, whole: Option<u64>) -> Option<u8> {
     u8::try_from(received.min(whole) * 100 / whole).ok()
 }
 
-/// macOS chạy app vừa tải về từ một bản chép tạm chỉ đọc cho tới khi nó được đưa vào Applications.
+/// macOS runs a freshly downloaded app from a read-only temporary copy until it is moved to Applications.
 fn is_borrowed(program: &Path) -> bool {
     cfg!(target_os = "macos")
         && (program.starts_with("/Volumes")
@@ -244,7 +244,7 @@ fn is_borrowed(program: &Path) -> bool {
                 .any(|part| part.as_os_str() == "AppTranslocation"))
 }
 
-/// Tắt như khi người dùng thoát, để mọi cửa sổ ghi nốt chữ vừa gõ, rồi [`finish`] mở bản mới.
+/// Quits as the user would, so every window saves what was typed, then [`finish`] opens the new version.
 #[tauri::command]
 pub fn restart_to_update(handle: AppHandle, updates: State<'_, Updates>) -> Result<(), Problem> {
     match &mut *updates.step() {
@@ -255,7 +255,7 @@ pub fn restart_to_update(handle: AppHandle, updates: State<'_, Updates>) -> Resu
     Ok(())
 }
 
-/// App sắp tắt hẳn: chạy bộ cài còn chờ, và mở lại nếu người dùng đã bấm mở lại.
+/// The app is about to exit: run the pending installer, and relaunch if the user asked to.
 pub fn finish(handle: &AppHandle) {
     let step = mem::take(&mut *handle.state::<Updates>().step());
     let Step::Ready(ready) = step else { return };
@@ -265,11 +265,11 @@ pub fn finish(handle: &AppHandle) {
     if !relaunch && waiting.is_none() {
         return;
     }
-    // Bản mới mà còn thấy bản này thì nó chỉ gọi bản này ra rồi tắt.
+    // If the new instance still sees this one, it only brings it up and exits.
     #[cfg(not(feature = "selftest"))]
     tauri_plugin_single_instance::destroy(handle);
     if let Some((update, package)) = waiting {
-        // Trên Windows lời gọi này chạy bộ cài rồi tắt luôn app, nên chỉ về tới đây khi nó hỏng.
+        // On Windows this call runs the installer and exits the app, so it only returns here on failure.
         if let Err(error) = update.restart_after_install(relaunch).install(package) {
             crate::note(
                 handle,
