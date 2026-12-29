@@ -5,7 +5,8 @@ use std::{
     time::Duration,
 };
 
-use apivo_service::{AgentClient, AppEvent, Call, Caller, Consent};
+use apivo_local::FileKey;
+use apivo_service::{AgentClient, App, AppEvent, Call, Caller, Consent, Options, Shell};
 use apivo_testkit::{Reply, Server};
 use async_trait::async_trait;
 use serde_json::{Value, json};
@@ -229,25 +230,22 @@ async fn the_first_touch_asks_and_reading_shows_no_secret() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn a_declined_or_read_only_agent_changes_and_sends_nothing() {
+async fn a_declined_agent_reads_changes_and_sends_nothing() {
     let shop = shop().await;
     let bench = &shop.bench;
     let user = User::new(bench, |_| json!("deny"));
     let why = refused(bench, "find", json!({})).await;
     assert!(why.contains("did not let"), "{why}");
-    drop(user);
-
-    let _user = User::new(bench, |about| match about["action"]["kind"] == "connect" {
-        true => json!("readOnly"),
-        false => Value::Null,
-    });
-    // The first listener still says no; the connection is stored by the panel instead.
-    let params = json!({ "workspace": bench.workspace, "name": "Tester", "access": "read" });
-    agent(bench, "workspace", json!({})).await;
-    let _ = bench
-        .app
-        .call(Some(&bench.workspace), "agent.setAccess", params)
-        .await;
+    let edit = change(&shop.get, "any", "/name", json!("New"));
+    refused(bench, "edit", edit).await;
+    refused(bench, "delete", json!({ "ids": [shop.get] })).await;
+    refused(bench, "send_request", json!({ "id": shop.get })).await;
+    assert!(user.kinds().iter().all(|kind| kind == "connect"));
+    assert!(shop.server.requests().is_empty());
+    let kept = bench.call("item.read", json!({ "id": shop.get })).await;
+    assert_eq!(kept["doc"]["name"], "Get orders", "{kept}");
+    let connections = bench.call("agent.connections", json!({})).await;
+    assert_eq!(connections, json!([]));
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -922,6 +920,81 @@ async fn turned_off_nothing_answers() {
     bench.call("settings.change", change).await;
     let why = refused(bench, "workspace", json!({})).await;
     assert!(why.contains("turned off"), "{why}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn turning_agents_off_in_the_app_reaches_a_process_working_beside_it() {
+    let shop = shop().await;
+    let bench = &shop.bench;
+    let beside = beside(bench);
+    let read = || call(bench, "s1", "workspace", json!({}));
+    assert!(!beside.call_tool(read(), None, None).await.is_error);
+    let change = json!({ "change": { "agents": { "enabled": false }, "zoom": 130 } });
+    bench.call("settings.change", change).await;
+    beside.reread_settings().unwrap();
+    let outcome = beside.call_tool(read(), None, None).await;
+    assert!(outcome.text.contains("turned off"), "{}", outcome.text);
+}
+
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread")]
+async fn a_copy_of_the_app_opened_before_the_old_one_closed_takes_over_the_door() {
+    let shop = shop().await;
+    let bench = &shop.bench;
+    let path = apivo_service::socket_path(&bench.data_dir());
+    let opens = async |wanted: bool| {
+        for _ in 0..200 {
+            if tokio::net::UnixStream::connect(&path).await.is_ok() == wanted {
+                return;
+            }
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        panic!("the door should be open: {wanted}");
+    };
+    let old = beside(bench);
+    old.listen_for_agents();
+    opens(true).await;
+    bench.app.listen_for_agents();
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    drop(old);
+    // The old copy lets go when it next wakes, as its process ending would.
+    drop(tokio::net::UnixStream::connect(&path).await);
+    opens(true).await;
+    let line = serde_json::to_string(&call(bench, "s", "workspace", json!({}))).unwrap();
+    let mut told = String::new();
+    for _ in 0..200 {
+        told = heard(&path, &line).await;
+        if !told.is_empty() {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    assert!(told.contains("Kho"), "{told}");
+}
+
+/// What the app answers to one line, or nothing.
+#[cfg(unix)]
+async fn heard(path: &std::path::Path, line: &str) -> String {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+    let mut told = String::new();
+    if let Ok(mut stream) = tokio::net::UnixStream::connect(path).await {
+        let _ = stream.write_all(format!("{line}\n").as_bytes()).await;
+        let _ = stream.read_to_string(&mut told).await;
+    }
+    told
+}
+
+/// Another process on the same data, as `apivo mcp` is.
+fn beside(bench: &Bench) -> App {
+    App::start_beside(Options {
+        key: Arc::new(FileKey(bench.data_dir().join("key"))),
+        data_dir: bench.data_dir(),
+        shell: Shell::Off,
+        program: None,
+        bin_dirs: vec![],
+    })
+    .unwrap()
 }
 
 #[test]

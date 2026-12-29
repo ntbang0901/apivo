@@ -72,6 +72,7 @@ pub(super) struct Server {
     workspace: Option<String>,
     data_dir: PathBuf,
     session: String,
+    program: String,
     /// Opened on the first call the running app cannot take.
     local: Mutex<Option<App>>,
     presence: tokio::sync::Mutex<Option<Line>>,
@@ -106,6 +107,7 @@ impl Server {
             workspace,
             data_dir,
             session: apivo_store::new_id(),
+            program: parent(),
             local: Mutex::default(),
             presence: tokio::sync::Mutex::default(),
             asked: Mutex::default(),
@@ -121,7 +123,7 @@ impl Server {
             args: request.arguments.clone().unwrap_or_default(),
             by: Caller {
                 name,
-                program: parent(),
+                program: self.program.clone(),
             },
             session: self.session.clone(),
         }
@@ -144,6 +146,8 @@ impl Server {
     fn local(&self) -> Result<App, String> {
         let mut local = lock(&self.local);
         if let Some(app) = &*local {
+            // The app may have been opened and closed since, and agents turned off in it.
+            app.reread_settings().map_err(|error| error.message)?;
             return Ok(app.clone());
         }
         let options = crate::monitor::session::options().map_err(|error| error.to_string())?;

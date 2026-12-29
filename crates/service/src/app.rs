@@ -488,6 +488,17 @@ impl App {
             .clone()
     }
 
+    /// Takes over what another process running on the same data has changed since.
+    pub fn reread_settings(&self) -> Result<(), ApiError> {
+        let settings = AppSettings::load(self.db())?;
+        *self
+            .0
+            .settings
+            .write()
+            .unwrap_or_else(PoisonError::into_inner) = Arc::new(settings);
+        Ok(())
+    }
+
     pub(crate) fn set_settings(&self, settings: AppSettings) -> Result<(), ApiError> {
         self.rewrite_settings(|_| Ok(settings))
     }

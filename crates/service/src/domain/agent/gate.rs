@@ -42,6 +42,7 @@ mod unix {
         fs, io,
         os::unix::fs::{DirBuilderExt, FileTypeExt, MetadataExt, PermissionsExt},
         path::Path,
+        time::Duration,
     };
 
     use apivo_agent::wire::{Answer, Call, LONGEST_LINE, Outcome, VERSION};
@@ -54,6 +55,8 @@ mod unix {
     use super::{socket_path, user};
     use crate::{App, app::WeakApp, space::lock};
 
+    /// How soon to try again when another copy of the app, about to close, still listens.
+    const RETRY: Duration = Duration::from_secs(1);
     const RESTART: &str = "Restart your agent session to use the updated app.";
 
     impl App {
@@ -68,7 +71,10 @@ mod unix {
     }
 
     async fn keep_open(app: WeakApp, mut changed: watch::Receiver<()>) {
-        let mut listener: Option<(UnixListener, Door)> = None;
+        // The door comes first: its file must go before the listener does, or it could remove the file
+        // of a copy that took over in between.
+        let mut listener: Option<(Door, UnixListener)> = None;
+        let mut told = String::new();
         loop {
             let Some(open) = app.upgrade() else { return };
             let wanted = open.settings().agents.enabled;
@@ -76,10 +82,14 @@ mod unix {
                 (true, None) => {
                     let path = socket_path(open.data_dir());
                     match listen(&path) {
-                        Ok(new) => listener = Some((new, Door(path))),
-                        Err(error) => open
-                            .diary()
-                            .note(&format!("agents cannot connect: {error}")),
+                        Ok(new) => listener = Some((Door(path), new)),
+                        Err(error) => {
+                            let why = format!("agents cannot connect: {error}");
+                            if why != told {
+                                open.diary().note(&why);
+                                told = why;
+                            }
+                        }
                     }
                 }
                 (false, Some(_)) => {
@@ -91,13 +101,17 @@ mod unix {
             drop(open);
             let accepted = async {
                 match &listener {
-                    Some((listener, _)) => listener.accept().await,
+                    Some((_, listener)) => listener.accept().await,
+                    None if wanted => Err(io::ErrorKind::NotConnected.into()),
                     None => std::future::pending().await,
                 }
             };
             tokio::select! {
-                accepted = accepted => if let (Ok((stream, _)), Some(app)) = (accepted, app.upgrade()) {
-                    tokio::spawn(serve(app, stream));
+                accepted = accepted => match accepted {
+                    Ok((stream, _)) => if let Some(app) = app.upgrade() {
+                        tokio::spawn(serve(app, stream));
+                    },
+                    Err(_) => tokio::time::sleep(RETRY).await,
                 },
                 changed = changed.changed() => if changed.is_err() {
                     return;
