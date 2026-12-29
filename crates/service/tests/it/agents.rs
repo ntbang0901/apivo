@@ -1123,3 +1123,48 @@ async fn the_socket_hangs_up_on_anything_but_its_own_line() {
     }
     panic!("the door stayed open");
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_undo_cut_short_can_be_run_again() {
+    let shop = shop().await;
+    let bench = &shop.bench;
+    let _user = User::agreeing(bench);
+    let folder = bench
+        .add(
+            Some(&shop.collection),
+            json!({ "kind": "folder", "name": "Old" }),
+        )
+        .await;
+    let r = revision(bench, &shop.get).await;
+    agent(
+        bench,
+        "edit",
+        change(&shop.get, &r, "/name", json!("Agent")),
+    )
+    .await;
+    agent(
+        bench,
+        "move",
+        json!({ "ids": [shop.get], "inside": folder }),
+    )
+    .await;
+    agent(bench, "delete", json!({ "ids": [shop.post] })).await;
+    let set = json!({ "scope": shop.collection, "values": [{ "name": "region", "value": "eu" }] });
+    agent(bench, "set_variables", set).await;
+    let turn = bench.call("agent.activity", json!({})).await["turns"][0]["id"].clone();
+    bench.call("agent.undo", json!({ "turn": turn })).await;
+
+    // As if the app died after writing the files and before noting it.
+    let database = bench.data_dir().join("apivo.db");
+    let connection = rusqlite::Connection::open(database).unwrap();
+    connection
+        .execute_batch("UPDATE agent_step SET state = ''; UPDATE agent_turn SET undone_at = NULL;")
+        .unwrap();
+    drop(connection);
+    let report = bench.call("agent.undo", json!({ "turn": turn })).await;
+    assert_eq!(report["needsChoice"], json!([]), "{report}");
+    let read = bench.call("item.read", json!({ "id": shop.get })).await;
+    assert_eq!(read["doc"]["name"], "Get orders");
+    assert_eq!(read["ancestors"], json!([shop.collection]));
+    assert_eq!(item(bench, &shop.post).await["name"], "Create order");
+}
