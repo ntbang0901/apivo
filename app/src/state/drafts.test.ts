@@ -1,10 +1,10 @@
 import { renderHook } from '@testing-library/react';
 import { act } from 'react';
-import { beforeEach, expect, test } from 'vitest';
+import { beforeEach, expect, onTestFinished, test } from 'vitest';
 import { setLanguage } from '@/i18n';
 import { fakeEngine } from '../../tests/engine';
 import { fillWorld } from '../../tests/world';
-import { blankRequest } from './blank';
+import { blankRequest, isUnnamed } from './blank';
 import { detachDoc, docOf, editDoc, newRequest, placeDoc } from './docs';
 import { tailName, useDrafts } from './drafts';
 
@@ -38,20 +38,24 @@ test('after changing language an unnamed draft is still unnamed', () => {
   fakeEngine();
   const { result } = renderHook(() => useDrafts());
   let id = '';
+  setLanguage('vi');
+  onTestFinished(() => setLanguage('en'));
   act(() => {
     id = newRequest();
   });
+  expect(docOf(id)?.doc.name).toBe('Request mới');
   setLanguage('en');
-  try {
-    // Types then erases so the list is recomputed after changing language.
-    act(() => editDoc<'request'>(id, { url: 'https://a.test/books' }));
-    expect(result.current).toMatchObject([{ id, name: '/books' }]);
-    act(() => editDoc<'request'>(id, { url: '' }));
-    expect(result.current).toEqual([]);
-  } finally {
-    setLanguage('vi');
-  }
+  // Types then erases so the list is recomputed after changing language.
+  act(() => editDoc<'request'>(id, { url: 'https://a.test/books' }));
+  expect(result.current).toMatchObject([{ id, name: '/books' }]);
+  act(() => editDoc<'request'>(id, { url: '' }));
+  expect(result.current).toEqual([]);
 });
+
+test.each(['New request', 'Request mới', 'New WebSocket', 'WebSocket mới'])(
+  'an item saved as "%s" was never named by its user',
+  (name) => expect(isUnnamed(name)).toBe(true),
+);
 
 test('typing elsewhere in a draft does not redraw the list', () => {
   fakeEngine();

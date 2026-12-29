@@ -67,7 +67,7 @@ export const blankPart = (part: Partial<PartDoc> = {}): PartDoc => ({
 });
 
 /** The default name of each new item kind, in the current language. */
-const NEW_NAMES = [() => t('New request'), () => t('New WebSocket')];
+const NEW_NAMES = [() => t('New request'), () => t('New WebSocket§name')];
 
 /** The default name `name` carries, `undefined` once the user named it. */
 export const newNameOf = (name: string): (() => string) | undefined =>

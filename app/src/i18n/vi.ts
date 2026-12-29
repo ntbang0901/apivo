@@ -11,7 +11,7 @@ export const vietnamese: Dictionary = {
   'Replace all': 'Thay tất cả',
   Close: 'Đóng',
   Later: 'Để sau',
-  'New WebSocket': 'Tạo WebSocket',
+  'New WebSocket§name': 'WebSocket mới',
   Notifications: 'Thông báo',
   'current match': 'chỗ khớp hiện tại',
   'replaced $ matches': 'đã thay $ chỗ',
