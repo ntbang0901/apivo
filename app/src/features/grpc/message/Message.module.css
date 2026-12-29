@@ -29,6 +29,12 @@
   font-family: var(--font-mono);
 }
 
+/* A sentence, unlike a type name: cut short it says nothing, so it takes its own row first. */
+.hint {
+  flex-basis: 236px;
+  white-space: normal;
+}
+
 .body {
   display: flex;
   flex: 1;

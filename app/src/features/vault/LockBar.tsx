@@ -38,13 +38,14 @@ export function LockBar() {
         ]}
         onChange={(view) => useVaultView.setState({ view })}
       />
-      <span className={styles.space} />
-      {state && <State {...state} />}
-      <Menu align="end" items={menu}>
-        <Button size="sm" icon={KeyRound} disabled={!state}>
-          {t('Password')}
-        </Button>
-      </Menu>
+      <div className={styles.lock}>
+        {state && <State {...state} />}
+        <Menu align="end" items={menu}>
+          <Button size="sm" icon={KeyRound} disabled={!state}>
+            {t('Password')}
+          </Button>
+        </Menu>
+      </div>
     </header>
   );
 }

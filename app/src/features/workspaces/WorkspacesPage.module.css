@@ -8,6 +8,7 @@
 .header {
   display: flex;
   flex: none;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   padding: 14px 16px 6px;
@@ -54,6 +55,8 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  height: 100%;
+  min-width: 24px;
   padding: 0;
   border: 0;
   background: none;
@@ -170,6 +173,19 @@ button.words:hover {
   gap: 4px 8px;
   white-space: normal;
   color: var(--warn);
+}
+
+/* The title and the buttons fill the row, so the search box gets its own instead of being squeezed shut. */
+@container (max-width: 680px) {
+  .header {
+    gap: 8px 6px;
+    padding-inline: 12px;
+  }
+
+  .search {
+    flex: 1 1 100%;
+    order: 1;
+  }
 }
 
 @container (max-width: 760px) {

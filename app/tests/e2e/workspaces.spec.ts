@@ -281,6 +281,17 @@ test('a narrow window keeps every button without sideways scrolling', async ({ p
     return box ? box.y + box.height / 2 : 0;
   };
   expect(Math.abs((await middle(title)) - (await middle(create)))).toBeLessThan(4);
+
+  await page.setViewportSize({ width: 640, height: 700 });
+  await expect(create).toBeInViewport({ ratio: 1 });
+  const search = page.getByRole('searchbox', { name: 'Search by name or folder' });
+  expect((await search.boundingBox())?.width).toBeGreaterThan(150);
+  await page.keyboard.press('Meta+Shift+p');
+  await page.keyboard.type('Open the vault');
+  await page.keyboard.press('Enter');
+  const lock = page.getByText('No password set, the vault opens with the app');
+  await expect(lock).toBeInViewport({ ratio: 1 });
+  expect(await lock.evaluate((text) => text.scrollWidth <= text.clientWidth)).toBe(true);
 });
 
 test('opening the app in a repository with no workspace asks, then creates one inside', async ({

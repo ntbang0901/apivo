@@ -16,11 +16,19 @@
 }
 
 .bar {
-  flex-wrap: nowrap;
   border-bottom: 1px solid var(--border);
 }
 
-.bar > * {
+/* In a narrow pane it takes its own row, so the sentence about the lock stays readable. */
+.lock {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  max-width: 100%;
+  margin-left: auto;
+}
+
+.lock > * {
   flex-shrink: 0;
 }
 

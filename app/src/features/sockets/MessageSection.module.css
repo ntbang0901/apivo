@@ -20,6 +20,7 @@
 .off {
   color: var(--text-2);
   font-size: var(--text-sm);
+  white-space: nowrap;
 }
 
 /* In a narrow pane the editor needs the full width, so the list goes on top. */

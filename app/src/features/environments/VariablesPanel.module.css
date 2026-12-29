@@ -33,6 +33,21 @@
   margin-bottom: 6px;
 }
 
+/* The heading is our own sentence and stays whole. What is missing goes below it instead. */
+.used .header {
+  flex-wrap: wrap;
+  height: auto;
+  min-height: 24px;
+}
+
+.used .title {
+  flex-basis: auto;
+}
+
+.used .needs {
+  margin-left: auto;
+}
+
 .group {
   margin-top: 18px;
 }
