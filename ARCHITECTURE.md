@@ -40,6 +40,7 @@ The product is called apivo, and every package under `crates/` is called `apivo-
 | `service` | Everything the interface asks for |
 | `store` | The shape of each item and how it is written as YAML. The only crate that writes those files |
 | `local` | Data that stays on this machine, in one SQLite file |
+| `agent` | What an AI agent may do: its tools, permissions, JSON Patch and the private line to the app. No network, no files |
 | `shared` | Workspace work the app and the command line must do identically, secrets above all |
 | `exchange` | Import, export and code generation |
 | `spec` | Builds collections from OpenAPI, Swagger, RAML, WSDL and WADL |
@@ -77,6 +78,21 @@ The interface calls `call('group.action', params)` from `app/src/engine`. In Rus
 | Large content | the `s1blob` scheme | `GET /blob/…` |
 
 The TypeScript types in `app/src/engine/api.ts` are generated from the Rust types with `pnpm bindings`, and a test fails when they are out of date. The core announces changes, such as a file edited by another program, as events.
+
+## AI agents
+
+`apivo mcp` speaks MCP over stdio (both protocol generations). It carries each tool call over a Unix socket to the running app, and runs it itself when the app is closed. The app opens no network port; the socket is readable by its owner only, and both ends check the user.
+
+Tools live in `crates/agent` and are carried out in `service/src/domain/agent`, through one door, `App::call_tool`.
+
+- Everything an agent reads passes through one covering step that knows the workspace's secrets.
+- Changes are asked about as the connection's level says. Addresses, authorization and settings are asked every time.
+- A secret goes to an address only after the user sent it there or agreed to. This is recorded on this machine, never in the workspace.
+- A script an agent wrote runs sealed until the user reviews it: it sees `•••` for secrets, cannot open the vault and only reaches addresses already used.
+- Each turn is journalled before it is carried out, so it can be undone, keeping later edits by the user.
+- The `agents` key of the workspace file can only tighten these limits.
+
+These cover the tools only: an agent that can run commands on the computer can also run `apivo` itself.
 
 ## A request, from Send to response
 
