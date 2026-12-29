@@ -7,9 +7,9 @@ export const vietnamese: Dictionary = {
   'Build a mock from all sends of that day': 'Dựng mock từ mọi lần gửi cùng ngày',
   'No endpoints yet': 'Chưa có URL nào',
   'Open the collection': 'Mở collection',
-  'Add requests to the collection, send them, then press "Save as example". The mock answers with those examples.':
+  'Add requests to the collection, send them, then press “Save as example”. The mock answers with those examples.':
     'Thêm request vào collection, gửi nó rồi bấm "Lưu thành example". Mock trả lời bằng example đó.',
-  'The example you pin here is written into the "{name}" scenario. Save so the mock uses it.':
+  'The example you pin here is written into the “{name}” scenario. Save so the mock uses it.':
     'Ghim example ở đây được ghi vào kịch bản "{name}". Nhớ lưu để mock dùng.',
   'Endpoints the mock answers': 'URL mock trả lời',
   '{count} {count:call|calls}': '{count} lời gọi',
@@ -48,7 +48,7 @@ export const vietnamese: Dictionary = {
   'Delete run': 'Xóa run',
   'New scenario': 'Kịch bản mới',
   'Scenario name': 'Tên kịch bản',
-  'Deleted scenario "{name}"': 'Đã xóa kịch bản "{name}"',
+  'Deleted scenario “{name}”': 'Đã xóa kịch bản "{name}"',
   'Add scenario': 'Thêm kịch bản',
   'Use now': 'Dùng ngay',
   'Make default': 'Đặt làm mặc định',
@@ -99,12 +99,12 @@ export const vietnamese: Dictionary = {
   'Also compare these headers': 'So cả các header này',
   'Header names, separated by commas.': 'Tên header, cách nhau bằng dấu phẩy.',
   'Could not create the environment': 'Chưa tạo được environment',
-  'Now using environment "{name}"': 'Đang dùng environment "{name}"',
+  'Now using environment “{name}”': 'Đang dùng environment "{name}"',
   'Requests using {variable} now call the mock.': 'Request dùng {variable} giờ gọi vào mock.',
   'Environment pointing at the mock': 'Environment trỏ vào mock',
   'Creates a separate environment that points at the mock. The environment in use keeps its values.':
     'Tạo một environment riêng có URL là mock. Environment đang dùng giữ nguyên giá trị.',
-  'Already have "{name}", variable {variable}': 'Đã có "{name}", variable {variable}',
+  'Already have “{name}”, variable {variable}': 'Đã có "{name}", variable {variable}',
   'URL variable': 'Variable URL',
   '{name} ({count} {count:request|requests})': '{name} ({count} request)',
   'Create an environment pointing at the mock': 'Tạo environment trỏ vào mock',
@@ -303,7 +303,7 @@ export const vietnamese: Dictionary = {
   'Postman mock folder': 'Folder mock của Postman',
   'One JavaScript file like a Node server, with one endpoint to start from. It sits next to your collections, so you can commit it.':
     'Một file JavaScript như server Node, có sẵn một URL để sửa. File nằm cạnh collection nên commit được.',
-  'The code and data files are copied into a mock of the app; the original folder is left as is.':
+  'The code and data files are copied into a new mock; the original folder is left as is.':
     'Code và file dữ liệu được chép thành mock của app, folder gốc giữ nguyên.',
   'Edit {key}': 'Sửa {key}',
   'JSON value': 'Giá trị JSON',

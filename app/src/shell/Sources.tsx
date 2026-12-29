@@ -25,8 +25,7 @@ const SOURCES: { value: Source; icon: LucideIcon; name: () => string; about: () 
     value: 'import',
     icon: FolderInput,
     name: () => t('Another app'),
-    about: () =>
-      t('Once created, goes straight to bringing data from your old app into this workspace.'),
+    about: () => t('Once it is created, you go straight to importing data from your old app.'),
   },
   {
     value: 'project',

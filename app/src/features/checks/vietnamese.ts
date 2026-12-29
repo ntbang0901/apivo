@@ -67,11 +67,11 @@ export const vietnamese = {
   'Turn into a script': 'Đổi thành script',
   "Couldn't turn them into a script": 'Chưa đổi được thành script',
   'Turned {count} {count:row|rows} into a script': 'Đã đổi {count} dòng thành script',
-  'The selected rows become pm.test calls in the After response script for you to edit, and leave the table.':
+  'The selected rows become pm.test calls in the Post-response script for you to edit, and leave the table.':
     'Các dòng đã chọn thành pm.test trong script Sau khi nhận để bạn sửa tiếp, và rời khỏi bảng.',
   'These rows apply to every request inside.': 'Các dòng ở đây áp cho mọi request bên trong.',
   '{count} more {count:check|checks} from “{name}”': 'Còn {count} dòng kiểm tra từ “{name}”',
   'Open that table': 'Mở bảng đó',
-  'The last send never reached this row because the After response script failed':
+  'The last send never reached this row because the Post-response script failed':
     'Lần gửi cuối chưa chạy tới dòng này vì script sau khi nhận bị lỗi',
 };

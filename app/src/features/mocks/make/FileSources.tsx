@@ -155,7 +155,7 @@ export function CodeSource({
           </div>
           <p className={styles.hint}>
             {t(
-              'The code and data files are copied into a mock of the app; the original folder is left as is.',
+              'The code and data files are copied into a new mock; the original folder is left as is.',
             )}
           </p>
         </>

@@ -181,7 +181,7 @@ test('an environment pointing at the mock keeps the old values, and the response
   await build(page, 'Đơn hàng');
   await page.getByRole('tab', { name: 'Settings', exact: true }).filter(shown).click();
   await button(page, 'Create an environment pointing at the mock').click();
-  await expect(page.getByText(/Now using environment "Đơn hàng \(mock\)"/)).toBeVisible();
+  await expect(page.getByText(/Now using environment “Đơn hàng \(mock\)”/)).toBeVisible();
 
   await tree(page, 'Đơn hàng').first().click();
   await tree(page, /Xem đơn/)

@@ -44,7 +44,7 @@ export function Addresses({ id, doc, url, found }: Props) {
         }
       >
         {t(
-          'Add requests to the collection, send them, then press "Save as example". The mock answers with those examples.',
+          'Add requests to the collection, send them, then press “Save as example”. The mock answers with those examples.',
         )}
       </EmptyState>
     );
@@ -72,7 +72,7 @@ export function Addresses({ id, doc, url, found }: Props) {
       {doc.scenarios.length > 1 && scenario && (
         <p className={styles.note}>
           {t(
-            'The example you pin here is written into the "{name}" scenario. Save so the mock uses it.',
+            'The example you pin here is written into the “{name}” scenario. Save so the mock uses it.',
             {
               name: scenario.name,
             },

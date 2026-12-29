@@ -220,7 +220,7 @@ function Nothing({ id }: { id: string }) {
       }
     >
       {t(
-        'Add a row to the request’s Checks table, or write pm.test in the After response script. Send again or run the tests again to see results.',
+        'Add a row to the request’s Checks table, or write pm.test in the Post-response script. Send again or run the tests again to see results.',
       )}
     </EmptyState>
   );

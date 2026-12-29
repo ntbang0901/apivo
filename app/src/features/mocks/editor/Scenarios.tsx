@@ -81,7 +81,7 @@ export function Scenarios({ id, doc, found }: Props) {
     // Only restores this scenario, so edits made while the notice was showing are not lost.
     const at = before.findIndex((one) => one.name === name);
     const gone = before[at];
-    undoable(t('Deleted scenario "{name}"', { name }), () =>
+    undoable(t('Deleted scenario “{name}”', { name }), () =>
       editDoc<'mock'>(id, ({ scenarios }) => {
         if (!gone || scenarios.some((one) => one.name === name)) return {};
         const others = gone.default

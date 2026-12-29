@@ -269,7 +269,7 @@ export const vietnamese: Dictionary = {
   'Search by name': 'Tìm theo tên',
   'No matching tests': 'Không có check nào khớp',
   'Write a script instead': 'Viết bằng script',
-  'Add a row to the request’s Checks table, or write pm.test in the After response script. Send again or run the tests again to see results.':
+  'Add a row to the request’s Checks table, or write pm.test in the Post-response script. Send again or run the tests again to see results.':
     'Thêm một dòng vào bảng Checks của request, hoặc viết pm.test trong script Sau khi nhận. Gửi lại hoặc bấm Chạy lại test để xem kết quả.',
   '{owner}, Checks table': '{owner}, bảng Checks',
   'Rerun tests': 'Chạy lại test',

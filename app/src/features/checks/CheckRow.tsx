@@ -256,7 +256,7 @@ function Notes({ row, title, problem, result, isMissed }: RowProps) {
       {warning && <p className={clsx(styles.note, styles.warning)}>{warning}</p>}
       {isMissed && !warning && (
         <p className={clsx(styles.note, styles.warning)}>
-          {t('The last send never reached this row because the After response script failed')}
+          {t('The last send never reached this row because the Post-response script failed')}
         </p>
       )}
       {failed && (

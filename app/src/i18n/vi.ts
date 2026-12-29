@@ -303,7 +303,7 @@ export const vietnamese: Dictionary = {
   'Seven short lessons you can send right away, no key needed. Sends to jsonplaceholder.typicode.com, dummyjson.com and api.open-meteo.com.':
     'Bảy bài ngắn, gửi được ngay, không cần khóa. Gửi tới jsonplaceholder.typicode.com, dummyjson.com và api.open-meteo.com.',
   'Another app': 'Từ app khác',
-  'Once created, goes straight to bringing data from your old app into this workspace.':
+  'Once it is created, you go straight to importing data from your old app.':
     'Tạo xong thì mở luôn chỗ đưa dữ liệu của app cũ vào workspace này.',
   'From Git': 'Từ Git',
   'Clone a repository with the Git and Git account already on this machine.':

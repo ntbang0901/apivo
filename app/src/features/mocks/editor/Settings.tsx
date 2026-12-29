@@ -148,7 +148,7 @@ function Point({ id, doc }: { id: string; doc: MockDoc }) {
     if (!made) return;
     await reloadTree();
     chooseEnvironment(made.environment);
-    toast(t('Now using environment "{name}"', { name: made.name }), {
+    toast(t('Now using environment “{name}”', { name: made.name }), {
       kind: 'ok',
       description: t('Requests using {variable} now call the mock.', { variable }),
     });
@@ -164,7 +164,7 @@ function Point({ id, doc }: { id: string; doc: MockDoc }) {
       {target && nodeOf(target.environment) && (
         <p className={styles.current}>
           <span>
-            {t('Already have "{name}", variable {variable}', {
+            {t('Already have “{name}”, variable {variable}', {
               name: named(target.environment),
               variable: target.name,
             })}

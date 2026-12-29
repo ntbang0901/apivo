@@ -174,7 +174,7 @@ test('a masked-name row still shows its result, and with a failed script the tab
   await send(page, 2, received);
   await tab(page, 'Request sections', /Checks/).click();
   await expect(
-    page.getByText('The last send never reached this row because the After response script failed'),
+    page.getByText('The last send never reached this row because the Post-response script failed'),
   ).toBeVisible();
   await expect(page.getByRole('img', { name: 'Passed' })).toHaveCount(0);
 });

@@ -89,7 +89,7 @@ function Choose({ rows, titlesOf, close }: ChooseProps) {
     <Dialog
       title={t('Turn into a script')}
       description={t(
-        'The selected rows become pm.test calls in the After response script for you to edit, and leave the table.',
+        'The selected rows become pm.test calls in the Post-response script for you to edit, and leave the table.',
       )}
       submitLabel={t('Turn into a script')}
       submitDisabled={!picked.length}
