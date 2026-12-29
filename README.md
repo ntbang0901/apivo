@@ -75,7 +75,7 @@ Builds are written to `target/release`.
 The command line and the sync server build on their own:
 
 ```sh
-cargo build --release -p apivo-cli       # target/release/s1post
+cargo build --release -p apivo-cli       # target/release/apivo
 cargo build --release -p apivo-server    # target/release/apivo-server
 ```
 

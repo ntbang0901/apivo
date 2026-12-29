@@ -8,7 +8,7 @@ apivo has three layers:
 
 The same interface runs in two places: the Tauri window (`app/src-tauri`), or a browser connected through `crates/bridge`, which development and the end-to-end tests use.
 
-The product is called apivo. Crates, the command and data folders use the name `s1post`, and every package under `crates/` is called `s1post-<folder>`.
+The product is called apivo, and every package under `crates/` is called `apivo-<folder>`. It was called `s1post` before; see [names from before the rename](#names-from-before-the-rename).
 
 ## Crates
 
@@ -50,11 +50,11 @@ The product is called apivo. Crates, the command and data folders use the name `
 | `scan` | Finds credentials left in plain text. Never returns the value it found |
 | `git` | Runs the user's own `git`, without repository hooks or prompts |
 | `report` | HTML and JUnit report templates |
-| `cli` | The `s1post` command |
+| `cli` | The `apivo` command |
 | `bridge` | A local HTTP door to `service` for a browser. It listens on this machine only and needs a token made at every start |
 | `testkit` | Small test servers |
 
-The desktop program in `app/src-tauri` is also the `s1post` command when it is started under that name. It is the only package that depends on Tauri.
+The desktop program in `app/src-tauri` is also the `apivo` command when it is started under that name. It is the only package that depends on Tauri.
 
 ### Sync and server
 
@@ -99,7 +99,7 @@ A workspace is a folder that can go into Git.
 
 ```text
 <workspace>/
-  s1post.yaml              format version, ID, name
+  apivo.yaml               format version, ID, name
   globals.yaml             global variables
   collections/<name>/
     collection.yaml        shared variables, authorization, headers, scripts
@@ -116,7 +116,7 @@ Values of secret variables are never written here: `store` removes them just bef
 
 ### This machine
 
-History, cookies, local variable values, secrets, the vault, run results and settings are in `s1post.db` in the app data folder (`dev.s1post.desktop` under the usual place of the system). `S1POST_DATA` points somewhere else. Secrets, local values and the vault are encrypted with AES-256-GCM. The key is a file in the same folder that only its owner can read.
+History, cookies, local variable values, secrets, the vault, run results and settings are in `apivo.db` in the app data folder (`dev.apivo.desktop` under the usual place of the system). `APIVO_DATA` points somewhere else. Secrets, local values and the vault are encrypted with AES-256-GCM. The key is a file in the same folder that only its owner can read.
 
 ## Sync
 
@@ -151,4 +151,13 @@ Today `setup` creates the owner account, and there is no way yet to add more peo
 | `pnpm native` in `app/` | The Tauri window itself: IPC, menus, permissions, links |
 
 - `crates/runner`, `crates/script`, `crates/auth` and `crates/model` compare their behavior with recorded fixtures.
-- `crates/sync/tests` runs several simulated machines through random sequences of edits, lost connections, interrupted writes and permission changes against the server's real storage. Set `S1POST_SIM` for longer runs.
+- `crates/sync/tests` runs several simulated machines through random sequences of edits, lost connections, interrupted writes and permission changes against the server's real storage. Set `APIVO_SIM` for longer runs.
+
+## Names from before the rename
+
+Files, links, variables and installed commands that carry `s1post` are still read, and new ones are written as `apivo`. `apivo_core::brand` holds both names.
+
+- **App data.** On first start the folder `dev.s1post.desktop` is copied to `dev.apivo.desktop` (`local::home`). The database is copied with `VACUUM INTO`, checked against the original and put in place last, so an interrupted copy runs again. Paths into the old folder are rewritten in the copy. The old folder is left as it was. A folder named by `APIVO_DATA` is used as it is, including its `s1post.db`.
+- **Workspaces.** A workspace with `s1post.yaml` keeps that file, its `s1post:` key and `.s1post-scan` until the user renames it, because the earlier version looks for them.
+- **Stored identifiers.** The ignore list and scan results record the header presets of the manifest as `s1post.yaml`, whatever the file is called. No encryption, signature or key derivation includes the app name.
+- **Server.** A server set up under the earlier name keeps its data folder.
