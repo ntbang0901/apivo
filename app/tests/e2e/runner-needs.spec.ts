@@ -267,7 +267,7 @@ test('a script meets a locked vault: set the question aside with Escape; without
   await ended(page);
 
   await page.keyboard.press('F8');
-  await expect(detail(page)).toContainText('the script could not get the value it needs');
+  await expect(detail(page)).toContainText("the script couldn't get the value it needs");
   await detail(page).getByRole('button', { name: 'Unlock the vault and rerun this row' }).click();
   await unlock(page);
   await expect(results(page).getByRole('option', { name: /^Passed/ })).toBeVisible();

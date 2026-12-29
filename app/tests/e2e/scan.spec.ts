@@ -333,7 +333,7 @@ test('keys in SQL and in mocks are warned about too, opening the right field and
 
   // Mock addresses do not substitute variables, so that has to be said rather than silently replaced wrongly.
   await expect(
-    page.getByText(/1 place could not be replaced, for example in “Cổng giả”/),
+    page.getByText(/1 place couldn't be replaced, for example in “Cổng giả”/),
   ).toBeVisible();
   await expect(notice).toHaveCount(0);
   await expect(sql).toContainText("'{{github_pat}}'");
