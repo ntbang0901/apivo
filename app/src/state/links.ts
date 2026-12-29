@@ -24,9 +24,9 @@ export interface Link {
 export const useOpenedLink = create<{ link: Link | null }>(() => ({ link: null }));
 
 const START = `${LINK_SCHEME}://open?`;
-/** Browsers add a slash after `open`, and editors wrap links in `<…>`. */
 /** Links copied before the app was renamed still open. */
 export const SCHEMES = `(?:${LINK_SCHEME}|${OLD_NAME})`;
+/** Browsers add a slash after `open`, and editors wrap links in `<…>`. */
 const LINK = new RegExp(`^<?${SCHEMES}://open/?\\?([^>]*)>?$`, 'i');
 
 /** `null` when no workspace is open. */

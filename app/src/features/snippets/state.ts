@@ -13,6 +13,11 @@ export const CURL = 'curl';
 /** A choice remembered from before the app was renamed names the app's own command the old way. */
 const current = (target: string) => (target === OLD_NAME ? COMMAND : target);
 
+const currentStyles = (styles: Styles): Styles => {
+  const earlier = styles[OLD_NAME];
+  return earlier && !styles[COMMAND] ? { ...styles, [COMMAND]: earlier } : styles;
+};
+
 /** Converting from a cURL command wants another language, so it is remembered separately. */
 export function useTarget(fromCurl: boolean) {
   const [chosen, choose] = useMemory(
@@ -22,7 +27,10 @@ export function useTarget(fromCurl: boolean) {
   );
   return [current(chosen), choose] as const;
 }
-export const useStyles = () => useMemory('snippet styles', NO_STYLES, 'app');
+export function useStyles() {
+  const [styles, setStyles] = useMemory('snippet styles', NO_STYLES, 'app');
+  return [currentStyles(styles), setStyles] as const;
+}
 export const useResolve = () => useMemory('snippet resolve', true, 'app');
 
 /** The code pane just opened by key starts at the copy button. */
@@ -31,7 +39,7 @@ export const focusCopy = { wanted: false };
 /** The choice in use, for places needing code without opening the panel. */
 export const choicesFor = (target: string) => ({
   target,
-  options: recall('snippet styles', NO_STYLES, 'app')[target] ?? {},
+  options: currentStyles(recall('snippet styles', NO_STYLES, 'app'))[target] ?? {},
   resolve: recall('snippet resolve', true, 'app'),
 });
 

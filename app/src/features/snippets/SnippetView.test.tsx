@@ -32,6 +32,7 @@ const TARGETS = [
   target('curl', 'Shell', 'cURL'),
   target('js-fetch', 'JavaScript', 'fetch'),
   target('js-jquery', 'JavaScript', 'jQuery'),
+  target('apivo', 'Shell', 'apivo'),
 ];
 const compose = (url: string): Compose => {
   const { ...doc } = blankRequest({ name: 'Thử', url });
@@ -185,6 +186,18 @@ describe('the Code panel', () => {
     expect(recall('snippet styles', {}, 'app')).toEqual({ curl: { timeout: 1500 } });
     await userEvent.tab();
     expect(field).toHaveValue('1.5');
+  });
+
+  it('a language and style chosen under the earlier name of the app are kept', async () => {
+    const styles = { s1post: { multiLine: false } };
+    fillMemory({ app: { 'snippet target': 's1post', 'snippet styles': styles }, workspace: {} });
+    const engine = start(() => ({ code: 'apivo send GET a' }));
+    render(<SnippetView request={compose('a')} variables={[]} />);
+    await waitFor(() => expect(code()).toHaveTextContent('apivo send GET a'));
+    expect(engine.paramsOf('snippet.create').at(-1)).toMatchObject({
+      target: 'apivo',
+      options: { multiLine: false },
+    });
   });
 
   it('variables left in the code are highlighted like elsewhere', async () => {
