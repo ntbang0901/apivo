@@ -8,6 +8,8 @@ use crate::{ApiError, AppEvent, ctx::Ctx, space::lock};
 pub(super) struct Step {
     turn: i64,
     id: i64,
+    /// A send changes no item, so it leaves no mark in the tree.
+    changes: bool,
 }
 
 impl Step {
@@ -24,7 +26,11 @@ impl Step {
         let id = ctx
             .db()
             .add_agent_step(key, turn, kind, item, name, &detail.to_string())?;
-        Ok(Self { turn, id })
+        Ok(Self {
+            turn,
+            id,
+            changes: kind != "send",
+        })
     }
 
     /// The change happened; `detail` now tells what it turned out to be.
@@ -32,7 +38,11 @@ impl Step {
         let key = ctx.app.key()?;
         ctx.db()
             .finish_agent_step(key, self.turn, self.id, item, &detail.to_string())?;
-        touch(ctx, &[item.to_owned()])?;
+        if self.changes {
+            touch(ctx, &[item.to_owned()])?;
+        } else {
+            ctx.emit(AppEvent::AgentChanged);
+        }
         Ok(())
     }
 

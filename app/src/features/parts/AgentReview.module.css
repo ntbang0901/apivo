@@ -5,6 +5,9 @@
   gap: 8px;
 }
 
+/* The dialog body is a flex column: without this the editor is squeezed to nothing. */
 .script {
-  max-height: calc(var(--vh) * 0.4);
+  flex: none;
+  max-height: calc(var(--vh) * 40);
+  overflow: auto;
 }

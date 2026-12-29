@@ -11,6 +11,7 @@
   padding: 0;
   list-style: none;
   display: flex;
+  flex: none;
   flex-direction: column;
   gap: 12px;
 }
@@ -54,14 +55,13 @@
   overflow-wrap: anywhere;
 }
 
+/* The comparison fills its box, so the box needs a height of its own and must not be squeezed by the
+   dialog, which scrolls instead. */
 .compare {
   display: flex;
+  flex: none;
   flex-direction: column;
-  max-height: calc(var(--vh) * 0.3);
-  min-height: 80px;
-  overflow: auto;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  height: min(calc(var(--vh) * 40), 360px);
 }
 
 .facts {
@@ -85,7 +85,7 @@
 }
 
 .lines {
-  max-height: calc(var(--vh) * 0.3);
+  max-height: calc(var(--vh) * 30);
   overflow: auto;
   margin: 8px 0;
   padding: 0;
