@@ -71,7 +71,7 @@ test('find and replace, variable rename and outside edits all reach the WebSocke
   // A file of a kind the app does not know is still reported broken, and not overwritten.
   await row(page, /Broken file/).click();
   await expect(page.getByRole('tabpanel').filter({ visible: true })).toContainText(
-    'this app version cannot open the kind "la"',
+    'This app version cannot open the kind "la"',
   );
 
   await page.keyboard.press('Meta+Shift+F');
