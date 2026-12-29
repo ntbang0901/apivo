@@ -396,7 +396,12 @@ fn items_saved_before_external_stores_are_all_still_there() {
     let raw = rusqlite::Connection::open(&path).unwrap();
     // Tables of later versions must go too, since reopening runs those steps again.
     raw.execute_batch(
-        "DROP TABLE vault_store;
+        "DROP TABLE agent_step;
+         DROP TABLE agent_turn;
+         DROP TABLE agent_script;
+         DROP TABLE agent_reach;
+         DROP TABLE agent_connection;
+         DROP TABLE vault_store;
          ALTER TABLE vault_item DROP COLUMN store;
          ALTER TABLE vault_item DROP COLUMN place;
          DROP TABLE remote_session;
