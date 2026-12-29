@@ -106,3 +106,45 @@ fn renaming_never_replaces_a_file_already_under_the_new_name() {
     let left = found.iter().find(|one| one.path == "s1post.yaml");
     assert_eq!(left.map(|one| one.code), Some(FindingCode::LeftoverFile));
 }
+
+/// People edit this file by hand, and Git merges it.
+#[test]
+fn renaming_leaves_a_readable_file_however_the_old_one_was_written() {
+    for text in [
+        "{s1post: 1, id: w1, name: Kho}\n",
+        "---\n{s1post: 1, id: w1, name: Kho}\n",
+        "---\n's1post': 1\nid: w1\nname: Kho\n",
+        "%YAML 1.2\n---\n\"s1post\": 1\nid: w1\nname: Kho\n",
+        "\u{feff}s1post: 1\r\nid: w1\r\nname: Kho\r\n",
+        "id: w1\nname: Kho\n",
+        "s1post : 1\nid: w1\nname: Kho\n",
+    ] {
+        let dir = tempfile::tempdir().unwrap();
+        fs::write(dir.path().join("s1post.yaml"), text).unwrap();
+        let mut space = Workspace::open(dir.path()).unwrap_or_else(|why| panic!("{text}: {why}"));
+
+        space.rename_manifest().unwrap();
+
+        let opened = Workspace::open(dir.path()).unwrap_or_else(|why| panic!("{text}: {why}"));
+        let written = read(dir.path(), "apivo.yaml");
+        assert_eq!(opened.manifest().id, "w1", "{text} became {written}");
+        assert_eq!(opened.manifest().name, "Kho", "{text} became {written}");
+        assert_eq!(opened.manifest().format, 1, "{text} became {written}");
+        assert!(!written.contains("s1post"), "{text} became {written}");
+    }
+}
+
+#[test]
+fn renaming_a_file_that_was_just_broken_changes_nothing() {
+    let dir = earlier();
+    fs::write(dir.path().join(".s1post-scan"), "{}").unwrap();
+    let mut space = Workspace::open(dir.path()).unwrap();
+    let broken = "<<<<<<< HEAD\ns1post: 1\n=======\nid: w1\n";
+    fs::write(dir.path().join("s1post.yaml"), broken).unwrap();
+
+    assert!(space.rename_manifest().is_err());
+
+    assert_eq!(read(dir.path(), "s1post.yaml"), broken);
+    assert!(!dir.path().join("apivo.yaml").exists());
+    assert!(dir.path().join(".s1post-scan").exists());
+}
