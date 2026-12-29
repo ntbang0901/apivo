@@ -99,6 +99,17 @@ pub(super) fn readable_kind(place: Kind, bytes: &[u8]) -> Kind {
     name.and_then(item_kind).unwrap_or(Kind::Request)
 }
 
+/// ID of an unreadable file, from the `id:` line that can still be read. `None` when a Git conflict
+/// left two different ones.
+pub(super) fn readable_id(bytes: &[u8]) -> Option<String> {
+    let text = String::from_utf8_lossy(bytes);
+    let mut written = text.lines().filter_map(|line| line.strip_prefix("id:"));
+    let first = written.next()?;
+    let id = first.trim().trim_matches(['"', '\'']);
+    let is_plain = !id.is_empty() && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-');
+    (is_plain && written.all(|other| other == first)).then(|| id.to_owned())
+}
+
 pub(crate) fn parse<T: DeserializeOwned>(text: &str) -> Result<T, Problem> {
     serde_saphyr::from_str(text).map_err(|error| {
         if let Some(problem) = conflict(text) {

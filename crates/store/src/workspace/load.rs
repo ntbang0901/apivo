@@ -397,10 +397,10 @@ impl Scan<'_> {
         };
         // A half-broken file, say with Git conflict markers, is still the same item, not a deleted
         // one.
-        if entry.id.is_empty()
-            && let Some(old) = self.old.get(path).filter(|old| fits(place, old.kind))
-        {
-            entry.id.clone_from(&old.id);
+        if let Some(old) = self.old.get(path).filter(|old| fits(place, old.kind)) {
+            if entry.id.is_empty() {
+                entry.id.clone_from(&old.id);
+            }
             if entry.problem.is_some() {
                 entry.order = old.order;
             }
@@ -528,8 +528,9 @@ fn read(place: Kind, path: &Path, stamp: Stamp) -> Result<Entry, StoreError> {
         match disk::decode(place, &bytes) {
             Ok(loaded) => (loaded, None),
             Err(problem) => {
-                let kind = disk::readable_kind(place, &bytes);
-                (empty(kind, shown), Some(problem))
+                let mut loaded = empty(disk::readable_kind(place, &bytes), shown);
+                loaded.id = disk::readable_id(&bytes);
+                (loaded, Some(problem))
             }
         }
     };

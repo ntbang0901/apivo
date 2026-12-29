@@ -1,4 +1,4 @@
-import { copyFile, readdir, readFile } from 'node:fs/promises';
+import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
 import { blankCollection, blankField, blankRequest } from '../../src/state/blank';
@@ -339,7 +339,9 @@ test("copying a request's file by hand, editing the copy's example leaves the or
   const page = await openApp();
   await tree(page, 'Kho').click();
   const folder = join(workspace.path, 'collections/kho');
-  await copyFile(join(folder, 'ton-kho.yaml'), join(folder, 'z-chep.yaml'));
+  const text = await readFile(join(folder, 'ton-kho.yaml'), 'utf8');
+  // Two files of equal order sort by ID, and the ID of the original is random.
+  await writeFile(join(folder, 'z-chep.yaml'), text.replace(/^order: \d+$/m, 'order: 2000'));
   await expect(tree(page, /Tồn kho/)).toHaveCount(2);
   await tree(page, /Tồn kho/)
     .last()

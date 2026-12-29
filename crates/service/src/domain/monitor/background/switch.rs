@@ -2,12 +2,13 @@
 
 use std::time::{Duration, Instant};
 
-use s1post_core::APP_NAME;
+use s1post_core::{APP_NAME, COMMAND};
 use s1post_local::now;
 use serde_json::Value;
 
 use super::{
-    BackgroundStatus, Call, Kind, cron, kind, last_call, launchd, read, remove, system, systemd,
+    BackgroundStatus, Call, Kind, cron, kind, last_call, launchd, read, remove, system,
+    systemd::{self, UNIT},
 };
 use crate::{ApiError, App};
 
@@ -15,9 +16,9 @@ pub(super) fn install(app: &App) -> Result<BackgroundStatus, ApiError> {
     let refused = |why: &str| ApiError::refused(why.to_owned());
     let (system, confirm) = system(app).ok_or_else(|| refused("cannot find the home directory"))?;
     let program = app.program().ok_or_else(|| {
-        refused(
-            "this build does not include the s1post command, so it cannot run in the background",
-        )
+        ApiError::refused(format!(
+            "this build does not include the {COMMAND} command, so it cannot run in the background"
+        ))
     })?;
     if program.to_string_lossy().contains("/AppTranslocation/") {
         return Err(refused(
@@ -57,8 +58,9 @@ pub(super) fn install(app: &App) -> Result<BackgroundStatus, ApiError> {
                 Kind::Launchd => format!(
                     "macOS does not allow it to run in the background yet. Open System Settings, Login Items, and enable {APP_NAME}"
                 ),
-                _ => "the operating system cannot start the app yet. See `systemctl --user status s1post-monitor`"
-                    .to_owned(),
+                _ => format!(
+                    "the operating system cannot start the app yet. See `systemctl --user status {UNIT}`"
+                ),
             });
             return Ok(status);
         }

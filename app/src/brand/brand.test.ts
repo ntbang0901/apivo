@@ -52,6 +52,7 @@ describe('the app name', () => {
     const { productName, app } = JSON.parse(window);
     expect([productName, app.windows[0].title]).toEqual([APP_NAME, APP_NAME]);
     expect(core).toContain(`pub const APP_NAME: &str = "${APP_NAME}";`);
+    expect(core).toContain(`pub const COMMAND: &str = "${COMMAND}";`);
   });
 
   it('is not written literally in any interface text', () => {

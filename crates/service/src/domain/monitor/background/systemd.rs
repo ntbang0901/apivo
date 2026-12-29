@@ -6,7 +6,7 @@ use s1post_core::APP_NAME;
 
 use super::{Call, System};
 
-const NAME: &str = "s1post-monitor";
+pub(super) const UNIT: &str = "s1post-monitor";
 
 pub(super) const LINGER: &str = "Schedules only run while you are signed in. To run them when signed out too, run: loginctl enable-linger";
 
@@ -18,7 +18,7 @@ fn dir(system: &System) -> PathBuf {
 }
 
 pub(super) fn timer(system: &System) -> PathBuf {
-    dir(system).join(format!("{NAME}.timer"))
+    dir(system).join(format!("{UNIT}.timer"))
 }
 
 /// `%` starts a systemd specifier, and `"` and `\` must be escaped in strings.
@@ -54,13 +54,13 @@ pub(super) fn install(system: &System, call: &Call<'_>) -> Result<(), String> {
     let dir = dir(system);
     let failed = |error: std::io::Error| format!("could not write to {}: {error}", dir.display());
     fs::create_dir_all(&dir).map_err(failed)?;
-    fs::write(dir.join(format!("{NAME}.service")), service(call)).map_err(failed)?;
+    fs::write(dir.join(format!("{UNIT}.service")), service(call)).map_err(failed)?;
     fs::write(timer(system), timing()).map_err(failed)?;
     system.run("systemctl", &["--user", "daemon-reload"])?;
-    let timer = format!("{NAME}.timer");
+    let timer = format!("{UNIT}.timer");
     system.run("systemctl", &["--user", "enable", "--now", &timer])?;
     // Without `--no-block` this command waits until the first run finishes.
-    let service = format!("{NAME}.service");
+    let service = format!("{UNIT}.service");
     system.run("systemctl", &["--user", "start", "--no-block", &service])
 }
 
@@ -68,7 +68,7 @@ pub(super) fn uninstall(system: &System) -> Result<(), String> {
     if !timer(system).is_file() {
         return Ok(());
     }
-    let timer_name = format!("{NAME}.timer");
+    let timer_name = format!("{UNIT}.timer");
     system.run("systemctl", &["--user", "disable", "--now", &timer_name])?;
     // Keep the service file: removing it and reloading during a run makes systemd forget it is
     // `oneshot`, apply the default start timeout and kill the run. Without the timer nothing calls
@@ -81,7 +81,7 @@ pub(super) fn is_stale(system: &System, call: &Call<'_>) -> bool {
     if !timer(system).is_file() {
         return false;
     }
-    let path = dir(system).join(format!("{NAME}.service"));
+    let path = dir(system).join(format!("{UNIT}.service"));
     let ours = data_line(call);
     fs::read_to_string(path)
         .is_ok_and(|written| written != service(call) && written.contains(&ours))

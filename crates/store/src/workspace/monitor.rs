@@ -78,7 +78,7 @@ fn read(root: &Path, path: &Path) -> Result<MonitorEntry, StoreError> {
         Some(Value::String(id)) if !id.is_empty() => id,
         // A file in a bad state, say with Git conflict markers, still has to be recognized, so the
         // machine that has it turned on can report it.
-        _ => written_id(&text).unwrap_or_else(|| path_id(root, path)),
+        _ => disk::readable_id(&bytes).unwrap_or_else(|| path_id(root, path)),
     };
     if doc.name.is_empty() {
         doc.name = stem.into_owned();
@@ -90,13 +90,6 @@ fn read(root: &Path, path: &Path) -> Result<MonitorEntry, StoreError> {
         revision: disk::revision(&bytes),
         problem,
     })
-}
-
-fn written_id(text: &str) -> Option<String> {
-    let line = text.lines().find_map(|line| line.strip_prefix("id:"))?;
-    let id = line.trim().trim_matches(['\'', '"']);
-    let plain = !id.is_empty() && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-');
-    plain.then(|| id.to_owned())
 }
 
 fn path_id(root: &Path, path: &Path) -> String {
