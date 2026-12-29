@@ -24,7 +24,7 @@ function showSelected(area: Element | null): void {
 }
 
 /** A tab narrower than this with a cut name fades instead of using an ellipsis (see the tab CSS). */
-const NARROW = 110;
+const NARROW = 130;
 
 const isCut = (element: Element) => element.scrollWidth > element.clientWidth + 1;
 
