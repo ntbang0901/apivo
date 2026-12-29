@@ -10,7 +10,7 @@ Get `compose.yaml` from the newest release:
 
 ```sh
 mkdir apivo-server && cd apivo-server
-curl -fsSLO "$(curl -fsSL https://api.github.com/repos/ntbang0901/apivo/releases | grep -m1 -o 'https://[^"]*/compose\.yaml')"
+curl -fsSLO "$(curl -fsSL 'https://api.github.com/repos/ntbang0901/apivo/releases?per_page=1' | grep -o 'https://[^"]*/compose\.yaml')"
 ```
 
 Answer three questions, then start it:

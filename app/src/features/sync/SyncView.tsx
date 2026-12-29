@@ -64,20 +64,15 @@ export function SyncView() {
 }
 
 function LinkedMenu({ state }: { state: LinkState }) {
+  const server = state.phase === 'signedOut' ? null : state.server;
   return (
     <Menu
       items={[
         state.phase === 'paused'
           ? { label: t('Resume syncing'), icon: Play, onSelect: () => void setPaused(false) }
           : { label: t('Pause syncing'), icon: Pause, onSelect: () => void setPaused(true) },
-        ...(state.server && state.phase !== 'signedOut'
-          ? [
-              {
-                label: t('Change password…'),
-                onSelect: () =>
-                  void openChangePassword(state.server as { id: string; name: string }),
-              },
-            ]
+        ...(server
+          ? [{ label: t('Change password…'), onSelect: () => void openChangePassword(server) }]
           : []),
         { label: t('Servers'), onSelect: () => openSettings('server') },
         '-',
@@ -241,7 +236,10 @@ function Access({ state }: { state: LinkState }) {
   useEffect(() => {
     const here = whileHere();
     let stale = false;
-    if (!reachable) return setShared(null);
+    if (!reachable) {
+      setShared(null);
+      return;
+    }
     call('sync.access')
       .then((found) => !stale && here() && setShared(found))
       .catch(() => !stale && setShared(null));
