@@ -194,3 +194,19 @@ fn a_usual_folder_has_a_counterpart_under_the_earlier_name() {
     assert_eq!(home::earlier_of(Path::new("/own/dev")), None);
     assert_eq!(home::earlier_of(Path::new("/own")), None);
 }
+
+#[test]
+fn the_window_keeps_its_place_and_a_newer_one_is_not_replaced() {
+    let base = tempfile::tempdir().unwrap();
+    home::bring_window_state(base.path());
+    assert!(!base.path().join("dev.apivo.desktop").exists());
+    earlier_data(base.path());
+    let now = base.path().join("dev.apivo.desktop/.window-state.json");
+
+    home::bring_window_state(base.path());
+    assert_eq!(fs::read_to_string(&now).unwrap(), "{}");
+
+    fs::write(&now, "moved since").unwrap();
+    home::bring_window_state(base.path());
+    assert_eq!(fs::read_to_string(&now).unwrap(), "moved since");
+}
