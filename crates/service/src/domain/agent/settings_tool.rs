@@ -22,8 +22,13 @@ pub(super) struct Settings {
     set: Map<String, Value>,
 }
 
-fn pointer(name: &str) -> String {
-    format!("/{}", name.replace('.', "/"))
+/// Where the value is. `None` for a name no setting can have, such as one written with slashes to
+/// slip past [`closed`].
+fn pointer(name: &str) -> Option<String> {
+    let is_plain = |part: &str| !part.is_empty() && part.chars().all(char::is_alphanumeric);
+    name.split('.')
+        .all(is_plain)
+        .then(|| format!("/{}", name.replace('.', "/")))
 }
 
 fn closed(name: &str) -> bool {
@@ -57,7 +62,7 @@ pub(super) fn nested(name: &str, value: Value) -> Value {
 
 pub(super) async fn settings(ctx: &Ctx, given: Settings) -> Result<Reply, String> {
     let now = route(ctx, "settings.get", json!({})).await?;
-    let read = |name: &str| now.pointer(&pointer(name)).cloned();
+    let read = |name: &str| now.pointer(&pointer(name)?).cloned();
     if given.set.is_empty() {
         if given.names.is_empty() {
             let mut all = now.clone();
