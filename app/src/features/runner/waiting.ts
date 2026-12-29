@@ -41,5 +41,8 @@ export function waitingWords({ about }: Ask): string {
       return t('Waiting for you to let a script use the vault');
     case 'cookies':
       return t('Waiting for you to let a script read cookies');
+    // Agent questions belong to no run of the user's.
+    case 'agent':
+      return t('Waiting for your answer to an agent');
   }
 }

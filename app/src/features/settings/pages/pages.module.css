@@ -170,3 +170,9 @@
   font-size: var(--text-xs);
   white-space: pre-wrap;
 }
+
+.agentCommand {
+  max-width: 420px;
+  overflow-wrap: anywhere;
+  font-size: var(--text-sm);
+}

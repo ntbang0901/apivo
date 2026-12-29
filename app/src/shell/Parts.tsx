@@ -8,7 +8,8 @@ type Slot =
   | 'emptyResponses'
   | 'environmentFacts'
   | 'groupTools'
-  | 'editorNotices';
+  | 'editorNotices'
+  | 'itemMarks';
 
 /** Every part attached to one place. A broken one disappears alone. */
 export function Parts({ of, id, side }: { of: Slot; id: string; side?: 'left' | 'right' }) {

@@ -69,6 +69,7 @@ const TITLES = {
   shortcutsOn: () => t('Use keyboard shortcuts'),
   syncListen: () => t('Connection mode'),
   checkUpdates: () => t('Check for updates automatically'),
+  'agents.enabled': () => t('Let AI agents use the app'),
 };
 
 export type SettingPath = keyof typeof TITLES;

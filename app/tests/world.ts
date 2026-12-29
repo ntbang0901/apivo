@@ -88,6 +88,7 @@ export const appSettings = (change: Partial<AppSettings> = {}): AppSettings => (
   shortcutsOn: true,
   syncListen: 'auto',
   checkUpdates: true,
+  agents: { enabled: true },
   intro: { step: 0, done: true, tourDue: false },
   ...change,
 });

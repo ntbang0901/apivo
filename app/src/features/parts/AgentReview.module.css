@@ -1,0 +1,10 @@
+.answers {
+  display: flex;
+  flex: 1;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.script {
+  max-height: calc(var(--vh) * 0.4);
+}

@@ -1,0 +1,67 @@
+import { Bot, CircleStop, PlugZap } from 'lucide-react';
+import { createElement } from 'react';
+import { askInTurn } from '@/features/parts/askInTurn';
+import { t } from '@/i18n';
+import { toggleView } from '@/shell/areas';
+import type { Feature } from '@/shell/registry';
+import { openSettings } from '@/state/settingsPage';
+import { agentsOn, useAgents, useAgentsOn } from '../parts/agentState';
+import { Activity, stopAgents } from './Activity';
+import { AgentAsk } from './AgentAsk';
+import { AgentMark, AgentStatus, SealedNotice } from './parts';
+import { vietnamese } from './vietnamese';
+
+askInTurn('agent', ({ about }, reply) =>
+  about.type === 'agent' ? createElement(AgentAsk, { about, reply }) : null,
+);
+
+export const agent: Feature = {
+  id: 'agent',
+  vietnamese,
+  drawers: [
+    {
+      id: 'agent',
+      title: () => t('Agent activity'),
+      icon: Bot,
+      order: 40,
+      component: Activity,
+      useShown: useAgentsOn,
+    },
+  ],
+  status: [
+    {
+      id: 'agent',
+      title: () => t('Agent activity'),
+      side: 'left',
+      order: 40,
+      component: AgentStatus,
+    },
+  ],
+  itemMarks: [{ id: 'agent', order: 10, component: AgentMark }],
+  editorNotices: [{ id: 'agent.sealed', order: 20, component: SealedNotice }],
+  commands: [
+    {
+      id: 'view.agentActivity',
+      title: () => t('Open agent activity'),
+      icon: Bot,
+      menu: ['view', 240],
+      enabled: agentsOn,
+      run: () => toggleView('drawer', 'agent'),
+    },
+    {
+      id: 'agent.connect',
+      title: () => t('Connect an agent…'),
+      icon: PlugZap,
+      menu: ['view', 241],
+      enabled: agentsOn,
+      run: () => openSettings('agents'),
+    },
+    {
+      id: 'agent.stop',
+      title: () => t('Stop all agents'),
+      icon: CircleStop,
+      enabled: () => agentsOn() && useAgents.getState().working.length > 0,
+      run: () => stopAgents(),
+    },
+  ],
+};

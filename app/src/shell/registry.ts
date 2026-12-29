@@ -101,6 +101,8 @@ export interface Drawer {
   icon: LucideIcon;
   order: number;
   component: ComponentType;
+  /** Hides the section, for example when the user turned its feature off. */
+  useShown?: () => boolean;
 }
 
 /** A section of the request editor, response pane, or collection and folder editor. */
@@ -517,6 +519,8 @@ export interface Feature {
   partEditors?: PartEditor[];
   /** A banner right above the content being edited. */
   editorNotices?: Extra[];
+  /** A small mark on the tree row of an item. */
+  itemMarks?: Extra[];
   /** A button beside the sections of the collection and folder editor. */
   groupTools?: Extra[];
   runWays?: RunWay[];

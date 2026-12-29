@@ -1,0 +1,212 @@
+import { Bot, CircleStop, GitCompare, Undo2 } from 'lucide-react';
+import { useEffect } from 'react';
+import { CompareView } from '@/editor/CompareView';
+import type { AgentStepView, AgentTurnView, AgentWorking } from '@/engine/api';
+import { call } from '@/engine/client';
+import { t } from '@/i18n';
+import { openItem } from '@/state/tabs';
+import { Button, IconButton } from '@/ui/Button';
+import { Dialog } from '@/ui/Dialog';
+import { openDialog } from '@/ui/dialogs';
+import { namedOr } from '@/ui/ItemName';
+import { EmptyState } from '@/ui/Notice';
+import { toast, toastError } from '@/ui/toast';
+import { readAgents, useAgents, useAgentsOn } from '../parts/agentState';
+import { timeOf } from '../parts/days';
+import styles from './agent.module.css';
+
+/** What a running call is doing, as a sentence about the agent. */
+export function doing({ by, tool, about, waiting }: AgentWorking): string {
+  const values = { agent: by, item: about || t('the workspace') };
+  if (waiting) return t('{agent} is waiting for your answer', values);
+  switch (tool) {
+    case 'edit':
+    case 'replace_text':
+    case 'move':
+    case 'delete':
+    case 'create':
+    case 'set_variables':
+      return t('{agent} is editing {item}', values);
+    case 'send_request':
+      return t('{agent} is sending {item}', values);
+    case 'run_tests':
+      return t('{agent} is running {item}', values);
+    default:
+      return t('{agent} is reading {item}', values);
+  }
+}
+
+export const stopAgents = (session?: string): void =>
+  void call('agent.stop', session ? { session } : {}).catch((error) =>
+    toastError(t("Couldn't stop the agent"), error),
+  );
+
+export async function undoTurn(turn: number): Promise<void> {
+  try {
+    const report = await call('agent.undo', { turn });
+    const changes = t('Undid {count} {count:change|changes}.', { count: report.undone });
+    const choices = report.needsChoice.length
+      ? t('{count} {count:needs|need} your choice.', { count: report.needsChoice.length })
+      : '';
+    toast(changes, { kind: choices ? 'warn' : 'ok', description: choices || undefined });
+  } catch (error) {
+    toastError(t("Couldn't undo the turn"), error);
+  }
+  await readAgents();
+}
+
+function said(step: AgentStepView): string {
+  const name = namedOr(step.name);
+  switch (step.kind) {
+    case 'edit':
+      return t('Edited {name}', { name });
+    case 'create':
+      return t('Created {name}', { name });
+    case 'delete':
+      return t('Moved {name} to the trash', { name });
+    case 'move':
+      return t('Moved {name}', { name });
+    case 'variable':
+      return t('Set the variable {name}', { name });
+    case 'setting':
+      return t('Changed the setting {name}', { name });
+    default:
+      return step.method ? t('Sent {name}', { name }) : t('Ran {name}', { name });
+  }
+}
+
+const HAS_DIFF = ['edit', 'create', 'delete', 'variable', 'setting'];
+
+async function compare(turn: number, step: AgentStepView): Promise<void> {
+  try {
+    const { before, after } = await call('agent.change', { turn, step: step.id });
+    await openDialog<void>((close) => (
+      <Dialog size="lg" title={said(step)} onClose={() => close()} cancelLabel={t('Close')}>
+        <div className={styles.compare}>
+          <CompareView
+            left={{ title: t('Before'), text: before }}
+            right={{ title: t('After'), text: after }}
+          />
+        </div>
+      </Dialog>
+    ));
+  } catch (error) {
+    toastError(t("Couldn't show the change"), error);
+  }
+}
+
+async function choose(turn: number, step: number, goBack: boolean): Promise<void> {
+  try {
+    await call('agent.resolve', { turn, step, goBack });
+  } catch (error) {
+    toastError(t("Couldn't undo the turn"), error);
+  }
+  await readAgents();
+}
+
+function Step({ turn, step }: { turn: number; step: AgentStepView }) {
+  const opens = step.item && ['edit', 'create', 'move', 'send'].includes(step.kind);
+  const sent = step.kind === 'send';
+  return (
+    <li className={styles.step}>
+      {opens ? (
+        <button type="button" className={styles.link} onClick={() => openItem(step.item)}>
+          {said(step)}
+        </button>
+      ) : (
+        <span>{said(step)}</span>
+      )}
+      {sent && step.url && (
+        <span className={`mono ${styles.note}`}>
+          {step.method} {step.url}
+          {step.status !== null && ` → ${step.status}`}
+        </span>
+      )}
+      {step.state === 'undone' && <span className={styles.what}>{t('Undone')}</span>}
+      {step.state === 'kept' && (
+        <span className={styles.what}>{t('Left as it is, you changed it since')}</span>
+      )}
+      {HAS_DIFF.includes(step.kind) && (
+        <IconButton
+          label={t('Compare before and after: {name}', { name: said(step) })}
+          icon={GitCompare}
+          size="sm"
+          onClick={() => void compare(turn, step)}
+        />
+      )}
+      {step.state === 'conflict' && (
+        <span className={styles.choice}>
+          <span>{t('You also changed {parts}.', { parts: step.parts.join(', ') })}</span>
+          <Button size="sm" onClick={() => void choose(turn, step.id, false)}>
+            {t('Keep mine')}
+          </Button>
+          <Button size="sm" onClick={() => void choose(turn, step.id, true)}>
+            {t('Go back')}
+          </Button>
+        </span>
+      )}
+    </li>
+  );
+}
+
+function Turn({ turn }: { turn: AgentTurnView }) {
+  const changed = turn.steps.some((step) => step.kind !== 'send');
+  const sent = turn.steps.some((step) => step.kind === 'send');
+  return (
+    <section className={styles.turn} aria-label={`${turn.by} ${timeOf(turn.startedAt)}`}>
+      <header className={styles.turnHead}>
+        <Bot size={14} aria-hidden />
+        <span className={styles.name}>{turn.by === 'Undo' ? t('You undid a turn') : turn.by}</span>
+        <time className={styles.note}>{timeOf(turn.startedAt)}</time>
+        {turn.undone ? (
+          <span className={styles.what}>{t('Undone')}</span>
+        ) : (
+          changed && (
+            <Button size="sm" icon={Undo2} onClick={() => void undoTurn(turn.id)}>
+              {turn.by === 'Undo' ? t('Redo') : t('Undo turn')}
+            </Button>
+          )
+        )}
+      </header>
+      {turn.undone && sent && (
+        <p className={styles.note}>{t("Requests already sent can't be undone.")}</p>
+      )}
+      <ul className={styles.steps}>
+        {turn.steps.map((step) => (
+          <Step key={step.id} turn={turn.id} step={step} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+export function Activity() {
+  const turns = useAgents((state) => state.turns);
+  const working = useAgents((state) => state.working);
+  const isOn = useAgentsOn();
+  useEffect(() => void readAgents(), []);
+  if (!isOn) return null;
+  if (!turns.length && !working.length) {
+    return (
+      <EmptyState icon={Bot} title={t('No agent has changed anything here')}>
+        {t('Connect an agent in Settings > Agents. What it changes and sends is listed here.')}
+      </EmptyState>
+    );
+  }
+  return (
+    <div className={styles.activity}>
+      {working.map((one) => (
+        <p key={`${one.session} ${one.tool} ${one.item}`} className={styles.working}>
+          <span className={styles.dot} aria-hidden />
+          <span>{doing(one)}</span>
+          <Button size="sm" icon={CircleStop} onClick={() => stopAgents(one.session)}>
+            {t('Stop')}
+          </Button>
+        </p>
+      ))}
+      {turns.map((turn) => (
+        <Turn key={turn.id} turn={turn} />
+      ))}
+    </div>
+  );
+}

@@ -1,5 +1,6 @@
 import {
   BadgeCheck,
+  Bot,
   Braces,
   Database,
   History,
@@ -24,6 +25,7 @@ import { openSettings } from '@/state/settingsPage';
 import { previewTheme } from '@/state/theme';
 import { THEMES, themeName } from '@/styles/themes';
 import { AboutPage } from './pages/AboutPage';
+import { AgentsPage } from './pages/AgentsPage';
 import { CertificatesPage } from './pages/CertificatesPage';
 import { CommandLinePage } from './pages/CommandLinePage';
 import { DataPage } from './pages/DataPage';
@@ -199,6 +201,14 @@ export const settings: Feature = {
       icon: SquareTerminal,
       order: 75,
       component: CommandLinePage,
+    },
+    {
+      id: 'agents',
+      title: () => t('Agents'),
+      icon: Bot,
+      order: 76,
+      component: AgentsPage,
+      rows: ROWS.agents,
     },
     { id: 'about', title: () => t('About'), icon: Info, order: 90, component: AboutPage },
   ],

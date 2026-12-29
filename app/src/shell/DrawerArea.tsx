@@ -7,9 +7,14 @@ import { useDrawer } from './areas';
 import { contributions } from './registry';
 import { Safe } from './Safe';
 
+function useShownDrawers() {
+  // The list is fixed once features are registered, so the hooks run in the same order every time.
+  return contributions('drawers').filter(({ useShown }) => useShown?.() ?? true);
+}
+
 export function DrawerArea() {
   const [current, choose] = useDrawer();
-  const drawers = contributions('drawers');
+  const drawers = useShownDrawers();
   const drawer = drawers.find(({ id }) => id === current) ?? drawers[0];
   if (!drawer) return null;
   const View = drawer.component;

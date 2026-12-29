@@ -1,0 +1,179 @@
+.answers {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.changes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.changeHead,
+.turnHead,
+.step,
+.working,
+.status,
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.step,
+.choice {
+  flex-wrap: wrap;
+}
+
+.what {
+  flex: none;
+  padding: 0 4px;
+  border-radius: var(--radius-sm);
+  background: var(--hover);
+  color: var(--text-2);
+  font-size: var(--text-xs);
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.note {
+  display: block;
+  color: var(--text-2);
+  font-size: var(--text-xs);
+  overflow-wrap: anywhere;
+}
+
+.compare {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(var(--vh) * 0.3);
+  min-height: 80px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 4px 12px;
+  margin: 0 0 12px;
+}
+
+.facts dt {
+  color: var(--text-2);
+}
+
+.facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.setting {
+  display: contents;
+}
+
+.lines {
+  max-height: calc(var(--vh) * 0.3);
+  overflow: auto;
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lines li {
+  display: flex;
+  flex-direction: column;
+  padding: 4px 0;
+  overflow-wrap: anywhere;
+}
+
+.activity {
+  height: 100%;
+  overflow: auto;
+  padding: 8px 12px;
+}
+
+.working {
+  margin: 0 0 8px;
+  padding: 4px 0;
+}
+
+.dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.turn {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.turnHead {
+  min-height: 28px;
+}
+
+.turnHead .name {
+  font-weight: 600;
+}
+
+.turnHead time {
+  flex: 1;
+}
+
+.steps {
+  margin: 4px 0 0;
+  padding: 0 0 0 20px;
+  list-style: none;
+}
+
+.step {
+  min-height: 28px;
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+}
+
+.link:hover {
+  color: var(--accent);
+}
+
+.link:focus-visible {
+  outline: 2px solid var(--focus);
+}
+
+.status {
+  gap: 4px;
+  max-width: 320px;
+}
+
+.mark {
+  flex: none;
+  color: var(--accent);
+}

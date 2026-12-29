@@ -14,6 +14,7 @@ import { renameExample } from '@/features/parts/examples';
 import { rename } from '@/features/parts/items';
 import { fromEngine, t } from '@/i18n';
 import { ItemIcon } from '@/shell/ItemIcon';
+import { Parts } from '@/shell/Parts';
 import { IconButton } from '@/ui/Button';
 import { ItemName, namedOr } from '@/ui/ItemName';
 import { StatusBadge } from '@/ui/Labels';
@@ -94,6 +95,7 @@ export function TreeRow(props: Props) {
           )}
           {type === 'drafts' && <span className={styles.count}>{row.node.children.length}</span>}
           {type === 'item' && <Marks node={row.node} {...marks} />}
+          {type === 'item' && <Parts of="itemMarks" id={row.node.id} />}
           {row.example?.baseline && (
             <Tooltip content={t('The baseline of this request, every send is compared with it')}>
               <Flag size={12} role="img" aria-label={t('Baseline')} className={styles.mark} />

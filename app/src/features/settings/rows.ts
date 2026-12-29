@@ -72,6 +72,7 @@ export const ROWS = {
     ),
   vault: () =>
     named('vault.lockAfterMin', 'vault.lockOnSleep', 'vault.storeCacheMin', 'vault.scripts'),
+  agents: () => named('agents.enabled'),
   data: () => [
     t('Back up the whole workspace'),
     t('Data dump for Postman'),
