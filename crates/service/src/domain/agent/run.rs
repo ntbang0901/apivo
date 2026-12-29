@@ -6,7 +6,7 @@ use std::{
         Arc,
         atomic::{AtomicBool, Ordering},
     },
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 use apivo_agent::{
@@ -30,6 +30,8 @@ use crate::{ApiError, App, AppEvent, ctx::Ctx, space::lock};
 
 /// Quiet for longer than this and the next change starts a new turn.
 const IDLE: i64 = 5 * 60 * 1000;
+/// How long an answer waits for `read_result`.
+const FORGET: Duration = Duration::from_secs(60 * 60);
 const OFF: &str = "AI agents are turned off in this app's settings.";
 pub(super) const STOPPED: &str = "The user stopped this.";
 
@@ -43,6 +45,37 @@ pub(crate) struct Job {
     done: watch::Receiver<Option<Outcome>>,
     pub abort: AbortHandle,
     waiting: Arc<AtomicBool>,
+    at: Instant,
+}
+
+impl Job {
+    /// Neither answered nor stopped.
+    fn is_running(&self) -> bool {
+        self.done.has_changed().is_ok() && self.done.borrow().is_none()
+    }
+}
+
+/// Tells the windows when a call ends, also when it is stopped halfway.
+struct Running {
+    sender: Option<watch::Sender<Option<Outcome>>>,
+    app: App,
+    workspace: String,
+}
+
+impl Running {
+    fn end(&mut self) {
+        // Before the event, so whoever asks then no longer sees this call.
+        if self.sender.take().is_some() {
+            let workspace = Some(self.workspace.clone());
+            self.app.emit(workspace, AppEvent::AgentChanged);
+        }
+    }
+}
+
+impl Drop for Running {
+    fn drop(&mut self) {
+        self.end();
+    }
 }
 
 /// What a tool gives back before it goes through the covering door.
@@ -131,10 +164,17 @@ impl App {
         let asked = waiting.clone();
         let app = self.clone();
         let on = workspace.clone();
+        let mut running = Running {
+            sender: Some(sender),
+            app,
+            workspace: on,
+        };
         let task = tokio::spawn(async move {
             let outcome = perform(ctx, call, client, progress, asked).await;
-            let _ = sender.send(Some(outcome));
-            app.emit(Some(on), AppEvent::AgentChanged);
+            if let Some(sender) = &running.sender {
+                let _ = sender.send(Some(outcome));
+            }
+            running.end();
         });
         let job = Job {
             session,
@@ -145,8 +185,14 @@ impl App {
             done,
             abort: task.abort_handle(),
             waiting,
+            at: Instant::now(),
         };
-        lock(&self.agents().jobs).insert(id.clone(), job);
+        {
+            let mut jobs = lock(&self.agents().jobs);
+            // Answers nobody came back for.
+            jobs.retain(|_, job| job.is_running() || job.at.elapsed() < FORGET);
+            jobs.insert(id.clone(), job);
+        }
         self.emit(Some(workspace.clone()), AppEvent::AgentChanged);
         self.wait_for(&id, &workspace, &session_of_job).await
     }
@@ -199,7 +245,7 @@ impl App {
     pub(super) fn working_agents(&self, workspace: &str) -> Vec<AgentWorking> {
         lock(&self.agents().jobs)
             .values()
-            .filter(|job| job.workspace == workspace && !job.abort.is_finished())
+            .filter(|job| job.workspace == workspace && job.is_running())
             .map(|job| AgentWorking {
                 session: job.session.clone(),
                 by: job.by.clone(),
@@ -309,21 +355,29 @@ async fn perform(
     progress: Option<UnboundedSender<String>>,
     waiting: Arc<AtomicBool>,
 ) -> Outcome {
+    let tool = call.tool.clone();
     let outward = Outward::new(&ctx).await;
     let outward = match outward {
         Ok(outward) => outward,
         // Without knowing the secrets nothing may be shown.
         Err(error) => return Outcome::failed(error.message),
     };
+    let offset = call.args.get("offset").and_then(Value::as_u64);
     let done = seated(&mut ctx, &call, client, progress, waiting).await;
     let done = match done {
-        Ok(()) => dispatch(&ctx, &call.tool, call.args).await,
+        Ok(()) => dispatch(&ctx, &tool, call.args).await,
         Err(reason) => Err(reason),
     };
     // A send may have brought new secrets, so look again before showing anything.
     let outward = Outward::new(&ctx).await.unwrap_or(outward);
     match done {
-        Ok(Reply::Data(value)) => Outcome::done(page(outward.value(value).to_string())),
+        Ok(Reply::Data(value)) => {
+            let text = outward.value(value).to_string();
+            Outcome::done(match HAS_OFFSET.contains(&&*tool) {
+                true => part(text, offset),
+                false => page(text),
+            })
+        }
         Ok(Reply::Fenced(value, server)) => {
             let code = apivo_store::new_id();
             let server = page(outward.text(&server));
@@ -335,11 +389,40 @@ async fn perform(
     }
 }
 
+/// Tools that take `offset`.
+const HAS_OFFSET: [&str; 2] = ["read", "read_result"];
+
+/// A long answer in parts that join into the whole. Secrets are covered before, so none is split
+/// over two parts.
+fn part(text: String, offset: Option<u64>) -> String {
+    let from = offset.unwrap_or(0) as usize;
+    if from == 0 && text.chars().count() <= PAGE {
+        return text;
+    }
+    // A quote inside a string takes two characters.
+    let mut size = 0;
+    let cut: String = text
+        .chars()
+        .skip(from)
+        .take_while(|one| {
+            size += 1 + usize::from(matches!(one, '"' | '\\'));
+            size < PAGE - 200
+        })
+        .collect();
+    let next = from + cut.chars().count();
+    let mut told = json!({ "part": cut, "offset": from });
+    if text.chars().nth(next).is_some() {
+        told["nextOffset"] = json!(next);
+        told["note"] = json!("Call again with nextOffset and join the parts.");
+    }
+    told.to_string()
+}
+
 /// Cuts a long answer, saying so.
 fn page(text: String) -> String {
     match text.char_indices().nth(PAGE) {
         Some((end, _)) => format!(
-            "{}\n... cut at {PAGE} characters. Narrow the query, or use path or offset.",
+            "{}\n... cut at {PAGE} characters. Ask for less at once.",
             &text[..end]
         ),
         None => text,

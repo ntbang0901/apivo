@@ -65,64 +65,95 @@ pub(super) struct ListResults {
     cursor: Option<String>,
 }
 
+/// Results listed at once.
+const LISTED: usize = 30;
+
 pub(super) async fn list_results(ctx: &Ctx, list: ListResults) -> Result<Reply, String> {
-    let before: Option<i64> = list.cursor.and_then(|text| text.parse().ok());
-    let rows: Vec<Value> = match &*list.kind {
-        "send" => {
-            let mut params = json!({ "limit": 30 });
-            if let Some(item) = &list.item {
-                params["item"] = json!(item);
-            }
-            if let Some(before) = before {
-                params["before"] = json!(before);
-            }
-            let found = route(ctx, "history.list", params).await?;
-            let found = found.as_array().cloned().unwrap_or_default();
-            found
-                .into_iter()
-                .filter(|row| {
-                    let bad = row["status"].as_u64().is_none_or(|status| status >= 400);
-                    !list.failed || bad
-                })
-                .map(|row| {
-                    json!({
-                        "id": format!("send:{}", row["id"]),
-                        "at": row["at"],
-                        "item": row["item"],
-                        "name": row["name"],
-                        "method": row["method"],
-                        "url": row["url"],
-                        "status": row["status"],
-                        "error": row["error"],
-                    })
-                })
-                .collect()
-        }
-        "run" => {
-            let found = route(ctx, "run.list", json!({})).await?;
-            let found = found.as_array().cloned().unwrap_or_default();
-            found
-                .into_iter()
-                .filter(|run| before.is_none_or(|id| run["id"].as_i64() < Some(id)))
-                .filter(|run| {
-                    let bad = run["counts"]["failed"] != 0 || run["counts"]["errors"] != 0;
-                    !list.failed || bad
-                })
-                .take(30)
-                .map(|run| {
-                    json!({
-                        "id": format!("run:{}", run["id"]),
-                        "at": run["at"],
-                        "name": run["name"],
-                        "state": run["state"],
-                        "counts": run["counts"],
-                    })
-                })
-                .collect()
-        }
+    let before = match &list.cursor {
+        Some(text) => Some(text.parse().map_err(|_| "that cursor is not from here")?),
+        None => None,
+    };
+    let (rows, next) = match &*list.kind {
+        "send" => past_sends(ctx, list.item.as_deref(), list.failed, before).await?,
+        "run" => past_runs(ctx, list.failed, before).await?,
         other => return Err(format!("kind must be send or run, not {other}")),
     };
-    Ok(Reply::Data(json!({ "results": rows })))
+    let mut told = json!({ "results": rows });
+    if let Some(next) = next {
+        told["cursor"] = json!(next.to_string());
+    }
+    Ok(Reply::Data(told))
+}
+
+/// Rows and where the next page starts.
+type Page = (Vec<Value>, Option<i64>);
+
+async fn past_sends(
+    ctx: &Ctx,
+    item: Option<&str>,
+    failed: bool,
+    mut before: Option<i64>,
+) -> Result<Page, String> {
+    let mut rows = vec![];
+    // Failures may be far apart, so look on until the page is full.
+    loop {
+        let mut params = json!({ "limit": 200 });
+        if let Some(item) = item {
+            params["item"] = json!(item);
+        }
+        if let Some(before) = before {
+            params["before"] = json!(before);
+        }
+        let found = route(ctx, "history.list", params).await?;
+        let found = found.as_array().cloned().unwrap_or_default();
+        if found.is_empty() {
+            return Ok((rows, None));
+        }
+        for row in found {
+            let bad = row["status"].as_u64().is_none_or(|status| status >= 400);
+            if !failed || bad {
+                if rows.len() == LISTED {
+                    return Ok((rows, before));
+                }
+                rows.push(json!({
+                    "id": format!("send:{}", row["id"]),
+                    "at": row["at"],
+                    "item": row["item"],
+                    "name": row["name"],
+                    "method": row["method"],
+                    "url": row["url"],
+                    "status": row["status"],
+                    "error": row["error"],
+                }));
+            }
+            before = row["id"].as_i64();
+        }
+    }
+}
+
+async fn past_runs(ctx: &Ctx, failed: bool, before: Option<i64>) -> Result<Page, String> {
+    let found = route(ctx, "run.list", json!({})).await?;
+    let mut rows = vec![];
+    let mut last = None;
+    for run in found.as_array().into_iter().flatten() {
+        let bad = run["counts"]["failed"] != 0 || run["counts"]["errors"] != 0;
+        let is_next = before.is_none_or(|id| run["id"].as_i64() < Some(id));
+        if !is_next || (failed && !bad) {
+            continue;
+        }
+        if rows.len() == LISTED {
+            return Ok((rows, last));
+        }
+        last = run["id"].as_i64();
+        rows.push(json!({
+            "id": format!("run:{}", run["id"]),
+            "at": run["at"],
+            "name": run["name"],
+            "state": run["state"],
+            "counts": run["counts"],
+        }));
+    }
+    Ok((rows, None))
 }
 
 #[derive(Deserialize)]

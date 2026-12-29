@@ -1,5 +1,6 @@
 //! Tools that only read.
 
+use apivo_agent::tools::PAGE;
 use apivo_store::{Doc, Entry, Kind, StoreError, Workspace};
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
@@ -206,12 +207,27 @@ pub(super) async fn find(ctx: &Ctx, find: Find) -> Result<Reply, String> {
         }
         rows.push(row);
     }
-    let from: usize = find.cursor.and_then(|text| text.parse().ok()).unwrap_or(0);
+    let from: usize = match &find.cursor {
+        Some(text) => text.parse().map_err(|_| "that cursor is not from here")?,
+        None => 0,
+    };
     let total = rows.len();
-    let page: Vec<Value> = rows.into_iter().skip(from).take(FOUND).collect();
+    let mut size = 0;
+    let page: Vec<Value> = rows
+        .into_iter()
+        .skip(from)
+        .take(FOUND)
+        // Long names and paths make fewer rows fit in one answer.
+        .take_while(|row| {
+            let is_first = size == 0;
+            size += row.to_string().chars().count() + 1;
+            is_first || size < PAGE - 200
+        })
+        .collect();
+    let next = from + page.len();
     let mut told = json!({ "total": total, "items": page });
-    if from + FOUND < total {
-        told["cursor"] = json!((from + FOUND).to_string());
+    if next < total {
+        told["cursor"] = json!(next.to_string());
     }
     Ok(Reply::Data(told))
 }
@@ -220,6 +236,9 @@ pub(super) async fn find(ctx: &Ctx, find: Find) -> Result<Reply, String> {
 #[serde(deny_unknown_fields)]
 pub(super) struct Read {
     ids: Vec<String>,
+    /// Applied where the answer is cut, see `run::page`.
+    #[serde(rename = "offset")]
+    _offset: Option<usize>,
 }
 
 /// What an item takes from the folders and collection above it.

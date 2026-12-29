@@ -2,12 +2,13 @@
 
 use std::time::Duration;
 
+use apivo_service::AppEvent;
 use apivo_testkit::Server;
 use serde_json::{Value, json};
 
 use crate::{
     agents::{TOKEN, User, agent, call, change, item, refused, revision, said, shop, user_sends},
-    support::{Bench, request},
+    support::{Bench, heard, request},
 };
 
 fn sent(server: &Server, method: &str) -> usize {
@@ -532,4 +533,119 @@ async fn a_create_cut_short_is_taken_back_and_its_script_stays_sealed() {
     assert_eq!(undone["undone"], 1, "{undone}");
     let inside = agent(bench, "find", json!({ "inside": shop.collection })).await;
     assert!(!inside.to_string().contains(made.as_str().unwrap()));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn past_results_come_in_pages() {
+    let shop = shop().await;
+    let bench = &shop.bench;
+    let _user = User::agreeing(bench);
+    shop.server.reply("/fails", apivo_testkit::Reply::new(500));
+    let failing = bench
+        .add(Some(&shop.collection), request("Fails", "{{base}}/fails"))
+        .await;
+    user_sends(&shop, &failing).await;
+    for _ in 0..40 {
+        user_sends(&shop, &shop.get).await;
+    }
+    let mut seen = vec![];
+    let mut args = json!({ "kind": "send" });
+    loop {
+        let page = agent(bench, "list_results", args.clone()).await;
+        let rows = page["results"].as_array().unwrap().clone();
+        assert!(!rows.is_empty() && rows.len() <= 30, "{page}");
+        seen.extend(rows.iter().map(|row| row["id"].to_string()));
+        if page["cursor"].is_null() {
+            break;
+        }
+        args["cursor"] = page["cursor"].clone();
+    }
+    assert_eq!(seen.len(), 41);
+    let failed = agent(
+        bench,
+        "list_results",
+        json!({ "kind": "send", "failed": true }),
+    )
+    .await;
+    assert_eq!(failed["results"][0]["status"], 500, "{failed}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_long_item_is_read_in_pages_without_losing_a_character() {
+    let shop = shop().await;
+    let bench = &shop.bench;
+    let _user = User::agreeing(bench);
+    let long: String = (0..9000).map(|n| format!("dòng {n} 🚚\n")).collect();
+    let mut doc = request("Long", "{{base}}/long");
+    doc["description"] = json!(long);
+    let id = bench.add(Some(&shop.collection), doc).await;
+    let mut text = String::new();
+    let mut offset = 0;
+    for _ in 0..50 {
+        let args = json!({ "ids": [id], "offset": offset });
+        let told = agent(bench, "read", args).await;
+        assert!(told.to_string().chars().count() < 45_000);
+        let Some(part) = told["part"].as_str() else {
+            panic!("{told}");
+        };
+        text += part;
+        match told["nextOffset"].as_u64() {
+            Some(next) => offset = next,
+            None => break,
+        }
+    }
+    let whole: Value = serde_json::from_str(&text).unwrap();
+    assert_eq!(whole["items"][0]["content"]["description"], long);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_refusal_blames_whoever_set_the_limit() {
+    let shop = shop().await;
+    let bench = &shop.bench;
+    let _user = User::agreeing(bench);
+    connect(bench, "read").await;
+    let delete = json!({ "ids": [shop.get] });
+    let why = refused(bench, "delete", delete.clone()).await;
+    assert!(why.contains("you are connected read only"), "{why}");
+    let manifest = bench.root().join("apivo.yaml");
+    let text = std::fs::read_to_string(&manifest).unwrap();
+    std::fs::write(&manifest, format!("{text}\nagents:\n  access: ask\n")).unwrap();
+    let why = refused(bench, "delete", delete.clone()).await;
+    assert!(why.contains("you are connected read only"), "{why}");
+    std::fs::write(&manifest, format!("{text}\nagents:\n  access: read\n")).unwrap();
+    let why = refused(bench, "delete", delete).await;
+    assert!(why.contains("the workspace file"), "{why}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_cancelled_call_leaves_nobody_working() {
+    let shop = shop().await;
+    let bench = &shop.bench;
+    let user = User::new(bench, |about| match about["action"]["kind"] == "connect" {
+        true => json!("once"),
+        false => Value::Null,
+    });
+    user_sends(&shop, &shop.get).await;
+    agent(bench, "find", json!({})).await;
+    let args = json!({ "id": shop.post });
+    let waiting = bench
+        .app
+        .call_tool(call(bench, "s1", "send_request", args), None, None);
+    let _ = tokio::time::timeout(Duration::from_secs(1), waiting).await;
+    assert!(user.kinds().contains(&"send".to_owned()));
+    // The window is told, so its status line does not stay.
+    let mut events = bench.app.events();
+    let args = json!({ "id": shop.post });
+    let waiting = bench
+        .app
+        .call_tool(call(bench, "s1", "send_request", args), None, None);
+    tokio::select! {
+        _ = waiting => panic!("nobody answered"),
+        _ = async {
+            heard(&mut events, |event| matches!(event, AppEvent::Asked { .. })).await;
+        } => {}
+    }
+    heard(&mut events, |event| matches!(event, AppEvent::AgentChanged)).await;
+    let activity = bench.call("agent.activity", json!({})).await;
+    assert_eq!(activity["working"], json!([]), "{activity}");
 }

@@ -2,7 +2,7 @@
 
 use std::sync::atomic::Ordering;
 
-use apivo_agent::policy::{Deed, Verdict, decide};
+use apivo_agent::policy::{Access, Deed, Verdict, decide};
 use apivo_store::Kind;
 use async_trait::async_trait;
 use serde::Serialize;
@@ -236,7 +236,7 @@ pub(super) async fn permit_all(
     let seat = ctx.agent.as_ref().ok_or_else(|| NEEDS_APP.to_owned())?;
     let (for_turn, app_only) = match decide(seat.access, deed) {
         Verdict::Go => return Ok(()),
-        Verdict::Never => return Err(never(seat.ceiling.access.is_some())),
+        Verdict::Never => return Err(never(seat.ceiling.access == Some(Access::Read))),
         Verdict::AskForTurn => (true, false),
         Verdict::AskEveryTime => (false, false),
         Verdict::AskInApp => (false, true),

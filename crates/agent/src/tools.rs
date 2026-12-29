@@ -131,10 +131,16 @@ fn looking() -> Vec<Tool> {
             "read",
             "Read items in full, with their revision and what they inherit. Secret values are replaced by •••; variables stay as {{name}}.",
             object(
-                &[(
-                    "ids",
-                    json!({ "type": "array", "items": id(), "description": "Up to 20" }),
-                )],
+                &[
+                    (
+                        "ids",
+                        json!({ "type": "array", "items": id(), "description": "Up to 20" }),
+                    ),
+                    (
+                        "offset",
+                        json!({ "type": "integer", "description": "nextOffset of the part before, when an answer comes in parts" }),
+                    ),
+                ],
                 &["ids"],
             ),
         ),
