@@ -32,8 +32,11 @@ async fn loose_nth_formulas_are_still_accepted() {
     let source = "const $ = require('cheerio').load('<ul><li>a</li><li>b</li><li>c</li></ul>');
         const pick = (formula) => $(`li:nth-child(${formula})`).text() || '-';
         console.log(['2', ' + 2', '-n+ 2', '2n + 1', ' ', 'ODD'].map(pick).join(' '));
-        try { pick('2x'); } catch (e) { console.log('refused'); }";
-    assert_eq!(printed_by(source).await, "b b ab ac - ac\nrefused");
+        try { pick(' 2X  n '); } catch (e) { console.log(String(e), e instanceof SyntaxError); }";
+    assert_eq!(
+        printed_by(source).await,
+        "b b ab ac - ac\nSyntaxError: n-th rule couldn't be parsed ('2x  n') true"
+    );
 }
 
 #[tokio::test]
