@@ -299,8 +299,26 @@ const WRITE_THROUGH: i32 = 0x80;
 
 /// Forces the drive to flush its cache, including every file written with [`Flush::Later`].
 pub(super) fn flush(path: &Path) -> Result<(), StoreError> {
-    let file = fs::File::open(path).map_err(at(path))?;
+    let file = open_to_flush(path).map_err(at(path))?;
     file.sync_all().map_err(at(path))
+}
+
+/// Windows only flushes a file that is open for writing.
+fn open_to_flush(path: &Path) -> io::Result<fs::File> {
+    let mut options = fs::File::options();
+    options.read(true).write(cfg!(windows)).open(path)
+}
+
+/// Hands the file to the drive, which may still hold it in its cache until [`flush`]. A file that is
+/// gone or cannot be opened is skipped.
+pub(super) fn hand_over(path: &Path) -> Result<(), StoreError> {
+    let Ok(file) = open_to_flush(path) else {
+        return Ok(());
+    };
+    #[cfg(unix)]
+    return rustix::fs::fsync(&file).map_err(|error| at(path)(error.into()));
+    #[cfg(not(unix))]
+    return file.sync_all().map_err(at(path));
 }
 
 /// Writes new content to a temporary file next to `path`, without touching `path`.

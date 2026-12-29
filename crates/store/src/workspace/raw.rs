@@ -3,10 +3,7 @@
 //! Does not go through `Doc`: a newer app writing one more default field must not make the whole
 //! workspace look edited, and unknown keys have to travel to other machines.
 
-use std::{
-    fs,
-    path::{Path, PathBuf},
-};
+use std::path::{Path, PathBuf};
 
 use serde_json::{Map, Value};
 
@@ -354,10 +351,7 @@ pub fn content_from_yaml(kind: &str, text: &str) -> Result<Content, StoreError> 
 /// Waits until these files are really on disk.
 pub fn settle_files(paths: &[PathBuf]) -> Result<(), StoreError> {
     for path in paths {
-        let Ok(file) = fs::File::open(path) else {
-            continue;
-        };
-        rustix::fs::fsync(&file).map_err(|error| disk::at(path)(error.into()))?;
+        disk::hand_over(path)?;
     }
     // On macOS only `sync_all` forces the drive to really write, and once is enough for every file.
     match paths.iter().rev().find(|path| path.exists()) {
