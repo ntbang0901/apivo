@@ -45,6 +45,7 @@ fn detailed(source: &str) -> Script {
             Variable::new("số", 1.5),
         ],
         extra: extra("color", "red"),
+        ..Scope::default()
     };
     script.context.scopes.globals = scope(&[("g", json!({ "a": [1, null] }))]);
     script
