@@ -165,6 +165,13 @@ fn help_speaks_one_language() {
         &["serve", "--help"],
         &["doors", "--help"],
         &["reset-password", "--help"],
+        &["invite", "--help"],
+        &["member", "--help"],
+        &["member", "add", "--help"],
+        &["member", "list", "--help"],
+        &["member", "role", "--help"],
+        &["member", "off", "--help"],
+        &["member", "on", "--help"],
     ] {
         let said = text(&run(dir.path(), args, "").stdout);
         assert!(said.contains("Usage:"), "{args:?}: {said}");

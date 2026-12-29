@@ -4,6 +4,7 @@ pub mod attempts;
 mod keys;
 pub mod login;
 pub(crate) mod me;
+pub mod member;
 pub mod password;
 mod policy;
 pub mod session;

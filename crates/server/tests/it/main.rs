@@ -8,6 +8,7 @@ mod doors;
 mod keys;
 mod leak;
 mod measure;
+mod members;
 mod net;
 mod setup;
 mod support;

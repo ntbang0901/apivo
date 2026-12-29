@@ -2,9 +2,10 @@ use std::{net::SocketAddr, path::PathBuf};
 
 use clap::{ArgAction, Args, Parser, Subcommand};
 
+use super::member::MemberCommand;
 use crate::{config::TlsMode, door::error::Trouble};
 
-const HELP: &str = "\
+pub const HELP: &str = "\
 {about}
 
 Usage: {usage}
@@ -55,13 +56,22 @@ pub enum Command {
         #[arg(long)]
         json: bool,
     },
+    /// Accounts for the rest of the team
+    #[command(help_template = HELP, subcommand_help_heading = "Commands", subcommand_value_name = "COMMAND", override_usage = "apivo-server member <COMMAND> [OPTIONS]", arg_required_else_help = true, disable_help_subcommand = true)]
+    Member {
+        #[command(subcommand)]
+        command: MemberCommand,
+    },
+    /// Print the address, certificate fingerprint and invite link again
+    #[command(help_template = HELP, next_help_heading = "Options", override_usage = "apivo-server invite")]
+    Invite,
     /// Reset the password of an account
     #[command(help_template = HELP, next_help_heading = "Options", override_usage = "apivo-server reset-password <NAME> [OPTIONS]")]
     ResetPassword {
         /// Login name
         #[arg(value_name = "NAME", help_heading = "Arguments")]
         login: String,
-        /// Set the password read from stdin instead of printing a one-time link
+        /// Set the password read from stdin instead of printing a one-time code
         #[arg(long)]
         password_stdin: bool,
     },

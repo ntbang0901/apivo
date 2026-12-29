@@ -182,6 +182,10 @@ async fn sign_in(call: Call, asked: Login) -> Result<SignedIn, Trouble> {
 pub struct Reset {
     token: String,
     password: String,
+    /// The name the person is about to sign in with. When it is not the code's, nothing changes:
+    /// the code would otherwise be spent on an account they cannot name.
+    #[serde(default)]
+    login: Option<String>,
 }
 
 #[derive(Serialize, JsonSchema)]
@@ -190,6 +194,16 @@ pub struct Done {}
 /// Creates a password reset code, used once, valid for one hour. The person's earlier code stops
 /// working.
 pub fn issue_reset(db: &rusqlite::Connection, now: i64, account: &str) -> Result<String, Trouble> {
+    issue_code(db, now, account, RESET_LIFE)
+}
+
+/// Like [`issue_reset`], valid for `life` milliseconds.
+pub fn issue_code(
+    db: &rusqlite::Connection,
+    now: i64,
+    account: &str,
+    life: i64,
+) -> Result<String, Trouble> {
     revoke_all(db, now, account, &["reset"], None)?;
     let code = NewCredential {
         account,
@@ -197,7 +211,7 @@ pub fn issue_reset(db: &rusqlite::Connection, now: i64, account: &str) -> Result
         name: "password reset",
         client: None,
         limits: "{}",
-        expires_at: Some(now + RESET_LIFE),
+        expires_at: Some(now + life),
     };
     Ok(issue(db, now, &code)?.token)
 }
@@ -240,6 +254,14 @@ async fn reset(call: Call, asked: Reset) -> Result<Done, Trouble> {
             })
         };
     let (_, login, _) = app.store.readers.read(code).await?;
+    if asked
+        .login
+        .is_some_and(|typed| normal_login(&typed) != login)
+    {
+        return Err(Trouble::invalid(
+            "this one-time code belongs to another username",
+        ));
+    }
     password::check_policy("password", &asked.password, &login)?;
     let phc = password::hash(asked.password).await?;
     let ip = call.ip.to_string();
