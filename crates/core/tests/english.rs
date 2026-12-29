@@ -14,7 +14,7 @@ const LOOKED_FOR: &str = "looks for Vietnamese words in people's data";
 const TEST_DATA: &str = "only runs in tests";
 
 /// Files, or folders ending in `/`, that hold Vietnamese on purpose.
-const ON_PURPOSE: [(&str, &str); 24] = [
+const ON_PURPOSE: [(&str, &str); 23] = [
     ("app/src-tauri/src/recover.rs", BILINGUAL),
     ("crates/service/src/domain/intro.rs", BILINGUAL),
     ("crates/service/src/domain/login/page.rs", BILINGUAL),
@@ -31,7 +31,6 @@ const ON_PURPOSE: [(&str, &str); 24] = [
         OLD_FILES,
     ),
     ("crates/store/src/convert/example.rs", OLD_FILES),
-    ("crates/dataset/src/cache.rs", COLUMN_NAMES),
     ("crates/dataset/src/read/mod.rs", COLUMN_NAMES),
     ("crates/inspect/src/charset.rs", LETTERS),
     ("crates/inspect/src/find/fold.rs", LETTERS),
