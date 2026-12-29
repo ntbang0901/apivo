@@ -111,7 +111,7 @@ export function noteText(note: OmissionNote): string {
       );
     case 'oldUrlRules':
       return t(
-        "Postman files can't record the old URL encoding, so Postman sends the request the new way",
+        "Postman files can't record legacy URL encoding, so Postman sends the request with standard encoding",
       );
     case 'attachment':
       return t(

@@ -150,8 +150,8 @@ impl OmissionNote {
                 "Postman has no comparison baseline, so the baseline example becomes an ordinary one".into()
             }
             Self::OldUrlRules => {
-                "Postman files cannot record the old URL encoding, so Postman sends the request \
-                the new way"
+                "Postman files cannot record legacy URL encoding, so Postman sends the request \
+                 with standard encoding"
                     .into()
             }
             Self::Attachment { path } => format!(

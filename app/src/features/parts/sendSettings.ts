@@ -35,8 +35,8 @@ export const HTTP_VERSIONS = [
 ] as const;
 
 export const URL_RULES = [
-  { value: 'new', label: () => t('New, as Postman does now') },
-  { value: 'old', label: () => t('Old, as earlier Postman versions did') },
+  { value: 'new', label: () => t('Standard') },
+  { value: 'old', label: () => t('Legacy') },
 ] as const;
 
 export const SETTING_GROUPS: { title: Text; rows: SettingRow[] }[] = [
@@ -107,7 +107,14 @@ export const SETTING_GROUPS: { title: Text; rows: SettingRow[] }[] = [
   {
     title: () => t('Content'),
     rows: [
-      { kind: 'urlRules', title: () => t('URL encoding rules') },
+      {
+        kind: 'urlRules',
+        title: () => t('URL encoding rules'),
+        hint: () =>
+          t(
+            'Legacy also encodes characters such as ( ) * and |, and drops spaces at the end of the URL.',
+          ),
+      },
       {
         kind: 'flag',
         key: 'encodeUrl',

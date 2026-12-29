@@ -396,8 +396,10 @@ export const vietnamese: Dictionary = {
   Content: 'Nội dung',
   'Encode special characters in the URL': 'Tự mã hóa ký tự đặc biệt trong URL',
   'URL encoding rules': 'Cách mã hóa URL',
-  'New, as Postman does now': 'Mới, như Postman hiện nay',
-  'Old, as earlier Postman versions did': 'Cũ, như các bản Postman trước đây',
+  Standard: 'Chuẩn',
+  Legacy: 'Kiểu cũ',
+  'Legacy also encodes characters such as ( ) * and |, and drops spaces at the end of the URL.':
+    'Kiểu cũ mã hóa thêm các ký tự như ( ) * và |, và bỏ dấu cách ở cuối URL.',
   'The old rules always encode': 'Cách cũ luôn mã hóa',
   'Use the cookie jar': 'Dùng kho cookie',
   'Sends stored cookies and stores the ones the response sets.':

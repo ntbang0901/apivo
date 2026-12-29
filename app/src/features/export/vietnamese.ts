@@ -106,8 +106,8 @@ export const vietnamese: Dictionary = {
     'chỉ body đang chọn được xuất, {count} body đã lưu khác không đi theo',
   'Postman has no comparison baseline, so the baseline example becomes an ordinary one':
     'Postman không có mốc so sánh, example làm mốc thành example thường',
-  "Postman files can't record the old URL encoding, so Postman sends the request the new way":
-    'file Postman không ghi được cách mã hóa URL cũ, sang Postman request được gửi theo cách mới',
+  "Postman files can't record legacy URL encoding, so Postman sends the request with standard encoding":
+    'file Postman không ghi được cách mã hóa URL kiểu cũ, sang Postman request được mã hóa theo cách chuẩn',
   'Only the path “{path}” of the attached file is written. Its content is not in the export':
     'file đính kèm chỉ ghi đường dẫn “{path}”, nội dung không nằm trong file xuất',
   "The “{kind}” auth type can't be written to a .http file, so the request is written without it":

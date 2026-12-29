@@ -720,7 +720,7 @@ pub struct NetworkArgs {
     /// Do not store or send cookies
     #[arg(long)]
     pub no_cookies: bool,
-    /// URL encoding rules: new (current) or old (as earlier versions did it)
+    /// URL encoding rules: new (standard) or old (legacy, encodes more characters)
     #[arg(long, value_name = "RULES", value_parser = ["new", "old"], hide_possible_values = true)]
     pub url_rules: Option<String>,
     /// Read cookies from a file before running

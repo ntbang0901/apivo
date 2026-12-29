@@ -18,7 +18,7 @@ test('a collection using legacy URL encoding, while requests outside send the ne
   await page.getByRole('treeitem', { name: /API cũ/ }).dblclick();
   await page.getByRole('tab', { name: /Settings/ }).click();
   await page.getByRole('combobox', { name: 'URL encoding rules' }).click();
-  await page.getByRole('option', { name: 'Old, as earlier Postman versions did' }).click();
+  await page.getByRole('option', { name: 'Legacy' }).click();
   await expect(
     page.getByRole('combobox', { name: 'Encode special characters in the URL' }),
   ).toBeDisabled();
