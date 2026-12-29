@@ -35,6 +35,22 @@ describe('messages from the engine', () => {
     );
   });
 
+  it('read braces the engine filled in, and where a file edited by hand went wrong', () => {
+    expect(inVietnamese('a quote is never closed (line 2, column 7)')).toBe(
+      'có dấu nháy chưa đóng (dòng 2, cột 7)',
+    );
+    expect(inVietnamese('a value starting with {{ must be quoted')).toBe(
+      'giá trị bắt đầu bằng {{ phải đặt trong dấu nháy',
+    );
+    expect(
+      inVietnamese(
+        'some {{#…}} variables have no equivalent and were left as text; fix them by hand',
+      ),
+    ).toBe('còn variable {{#…}} chưa có thứ tương ứng nên giữ nguyên chữ, hãy sửa tay');
+    const unknown = 'the parser gave up here (line 2, column 7)';
+    expect(inVietnamese(unknown)).toBe(unknown);
+  });
+
   it('stay wholly English when a part of them is unknown, never half and half', () => {
     const half = 'could not open file /tmp/a: the disk caught fire';
     expect(inVietnamese(half)).toBe(half);

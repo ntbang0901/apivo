@@ -2,7 +2,7 @@ import clsx from 'clsx';
 import { useEffect, useState } from 'react';
 import type { RunCounts } from '@/engine/api';
 import { momentOf, useToday } from '@/features/parts/days';
-import { formatNumber, sentence, t } from '@/i18n';
+import { formatNumber, fromEngine, sentence, t } from '@/i18n';
 import { formatMs } from '@/i18n/units';
 import { showAsks } from '@/state/asks';
 import { Button } from '@/ui/Button';
@@ -80,7 +80,9 @@ export function Progress({ loaded }: { loaded: Loaded }) {
       )}
       {summary?.writeError && (
         <Banner kind="error">
-          {t("Some results couldn't be written to disk: {why}", { why: summary.writeError })}
+          {t("Some results couldn't be written to disk: {why}", {
+            why: fromEngine(summary.writeError),
+          })}
         </Banner>
       )}
       {summary?.stoppedBy && <Banner kind="warn">{sentence(summary.stoppedBy)}</Banner>}

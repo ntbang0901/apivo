@@ -197,7 +197,10 @@ export const ENGINE: readonly (readonly [string, string])[] = [
     'script chạy request `{path}` mà collection không có, hãy sửa tay',
   ],
   ['a store named "{0}" already exists', 'đã có kho tên "{0}"'],
-  ['a value starting with {{ must be quoted', 'giá trị bắt đầu bằng {{ phải đặt trong dấu nháy'],
+  [
+    'a value starting with {OPENING} must be quoted',
+    'giá trị bắt đầu bằng {OPENING} phải đặt trong dấu nháy',
+  ],
   [
     'Aborted because of a conflict; usually the whole sequence should be retried.',
     'Bị dừng vì tranh chấp, thường nên làm lại cả chuỗi việc.',
@@ -711,8 +714,8 @@ export const ENGINE: readonly (readonly [string, string])[] = [
     'bỏ qua request {}: chạy cả bộ và dòng lệnh chưa gọi được loại này',
   ],
   [
-    'some {{#…}} variables have no equivalent and were left as text; fix them by hand',
-    'còn variable {{#…}} chưa có thứ tương ứng nên giữ nguyên chữ, hãy sửa tay',
+    'some {block} variables have no equivalent and were left as text; fix them by hand',
+    'còn variable {block} chưa có thứ tương ứng nên giữ nguyên chữ, hãy sửa tay',
   ],
   [
     'someone who forgot their password has no key, only a one-time code',
@@ -1651,4 +1654,74 @@ export const ENGINE: readonly (readonly [string, string])[] = [
     'không có quyền chuyển folder sang đó. Hãy chọn một folder bạn được ghi',
   ],
   ['your home directory is unknown', 'không biết folder riêng của bạn nằm ở đâu'],
+  ['{what} (line {line}, column {column})', '{what} (dòng {line}, cột {column})'],
+  [
+    "tabs can't be used for indentation; use spaces",
+    'không thụt đầu dòng bằng tab được, hãy dùng dấu cách',
+  ],
+  ['the key "{key}" appears twice', 'key "{key}" xuất hiện hai lần'],
+  ['a quote is never closed', 'có dấu nháy chưa đóng'],
+  ['a colon is missing after a key', 'thiếu dấu hai chấm sau một key'],
+  [
+    "the indentation doesn't match the lines around it",
+    'thụt đầu dòng không khớp với các dòng xung quanh',
+  ],
+  [
+    'a colon is out of place: check the indentation, or quote a value that holds ": "',
+    'dấu hai chấm đặt sai chỗ: hãy xem lại thụt đầu dòng, hoặc để giá trị có ": " trong dấu nháy',
+  ],
+  ['the file is not UTF-8 text', 'file không phải text UTF-8'],
+  [
+    'shares an ID with {}. Edit the `id` line or delete one of the two files',
+    'trùng ID với {}. Hãy sửa dòng `id` hoặc xóa một trong hai file',
+  ],
+  [
+    'a name starting with __Secure- needs Secure and https',
+    'tên bắt đầu bằng __Secure- cần có Secure và https',
+  ],
+  [
+    'a name starting with __Host- needs Secure, Path=/, no Domain and https',
+    'tên bắt đầu bằng __Host- cần có Secure, Path=/, https và không có Domain',
+  ],
+  ['dropped the header {name:?} because it is malformed', 'đã bỏ header {name:?} vì viết sai dạng'],
+  ['“{name}”: could not copy `{}`', '“{name}”: không chép được `{}`'],
+  [
+    'skipped “{name}” because its file could not be read: {reason}',
+    'đã bỏ qua “{name}” vì không đọc được file: {reason}',
+  ],
+  [
+    'the example “{example}” uses the secret variable {name}, so the mock kept {{{{{name}}}}}',
+    'example “{example}” dùng variable bí mật {name} nên mock giữ nguyên {{{{{name}}}}}',
+  ],
+  ['a later item in the file has the same name', 'trong file có mục phía sau trùng tên'],
+  [
+    'A {} MB message is over the {} MB limit, so the connection was closed',
+    'Message {} MB vượt giới hạn {} MB nên kết nối đã đóng',
+  ],
+  [
+    'both sides are too large to compare as data, so they are compared by line',
+    'hai bên quá lớn để so theo dữ liệu nên được so theo từng dòng',
+  ],
+  [
+    'this JSON is nested too deeply, so it is compared by line',
+    'JSON này lồng quá sâu nên được so theo từng dòng',
+  ],
+  [
+    'comparing as data failed inside the app, so it is compared by line',
+    'app gặp lỗi khi so theo dữ liệu nên đã so theo từng dòng',
+  ],
+  ['could not read the cookie: {0}', 'không đọc được cookie: {0}'],
+  ['the cookie was rejected: {0}', 'cookie không được nhận: {0}'],
+  ['there is no name or value', 'không có tên lẫn giá trị'],
+  ['it has control characters', 'có ký tự điều khiển'],
+  ['Domain "{text}" is not a valid domain name', 'Domain "{text}" không phải tên miền hợp lệ'],
+  ['"{host}" may not set a cookie for "{domain}"', '"{host}" không được đặt cookie cho "{domain}"'],
+  [
+    '"{domain}" is a domain shared by many owners',
+    '"{domain}" là tên miền dùng chung của nhiều chủ',
+  ],
+  [
+    'a cookie with no name has a value starting with __Secure- or __Host-',
+    'cookie không tên lại có giá trị bắt đầu bằng __Secure- hoặc __Host-',
+  ],
 ];

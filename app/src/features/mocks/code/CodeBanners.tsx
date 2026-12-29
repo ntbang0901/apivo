@@ -68,7 +68,9 @@ export function CodeBanners({ id, doc }: { id: string; doc: MockDoc }) {
       )}
       {found?.state === 'failed' && (
         <Banner kind="warn">
-          {t("Couldn't regenerate the code from its source: {problem}", { problem: found.message })}
+          {t("Couldn't regenerate the code from its source: {problem}", {
+            problem: fromEngine(found.message),
+          })}
         </Banner>
       )}
     </>

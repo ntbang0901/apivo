@@ -1,7 +1,7 @@
 import clsx from 'clsx';
 import { Cookie, Copy, ListChecks } from 'lucide-react';
 import { addChecks, cookieCheck } from '@/features/parts/checks';
-import { formatDate, t } from '@/i18n';
+import { formatDate, fromEngine, t } from '@/i18n';
 import { useHeldScroll } from '@/state/held';
 import { useSends } from '@/state/send';
 import { Button, IconButton } from '@/ui/Button';
@@ -68,9 +68,9 @@ export function CookiesSection({ id }: { id: string }) {
                         <div className={styles.refused}>
                           {cookie.isUnsure
                             ? t('A cookie with this name was rejected: {why}', {
-                                why: cookie.refused,
+                                why: fromEngine(cookie.refused),
                               })
-                            : t('Rejected: {why}', { why: cookie.refused })}
+                            : t('Rejected: {why}', { why: fromEngine(cookie.refused) })}
                         </div>
                       )}
                     </div>

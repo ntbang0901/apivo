@@ -3,7 +3,7 @@ import type { Ref } from 'react';
 import type { ScriptPhase, ScriptProblem, TestView } from '@/engine/api';
 import { showChecks } from '@/features/parts/checks';
 import { showScript } from '@/features/parts/scriptPlace';
-import { t } from '@/i18n';
+import { fromEngine, t } from '@/i18n';
 import { requestOf } from '@/state/send';
 import { nodeOf } from '@/state/tree';
 import { Banner } from '@/ui/Notice';
@@ -52,7 +52,7 @@ export function TestRow({ id, test, label, index, count, ref }: RowProps) {
             </dl>
           </>
         ) : (
-          message && <div className={styles.message}>{message}</div>
+          message && <div className={styles.message}>{fromEngine(message)}</div>
         )}
       </div>
       <Where id={id} owner={owner} ownerId={ownerId} phase={phase} line={line} isCheck={check} />

@@ -28,7 +28,7 @@ it('a broken file shows the message and the place of the mistake on separate lin
     } as never,
   });
   render(<ItemTab tab={{ type: 'item', id: 'x' }} />);
-  expect(await screen.findByText('thiếu dấu hai chấm')).toHaveProperty('tagName', 'P');
+  expect(await screen.findByText('Thiếu dấu hai chấm')).toHaveProperty('tagName', 'P');
   expect(screen.getByTitle(`${path}:3`)).toBeVisible();
 });
 

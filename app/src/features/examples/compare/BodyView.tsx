@@ -6,7 +6,7 @@ import {
   type Side,
 } from '@/editor/CompareView';
 import type { ComparedAnswers } from '@/engine/api';
-import { t } from '@/i18n';
+import { sentence, t } from '@/i18n';
 import { formatBytes } from '@/i18n/units';
 import { Banner, EmptyState } from '@/ui/Notice';
 import styles from './compare.module.css';
@@ -50,9 +50,7 @@ export function BodyView({ answers, sides, layout, ref }: Props) {
   }
   return (
     <>
-      {problem && (
-        <Banner kind="warn">{t('Compared line by line because {problem}.', { problem })}</Banner>
-      )}
+      {problem && <Banner kind="warn">{sentence(problem)}</Banner>}
       {texts?.rearranged && (
         <Banner>
           {t('The right side was rearranged to follow the left, so matching parts line up.')}

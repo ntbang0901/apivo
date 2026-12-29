@@ -105,10 +105,13 @@ fn finish(tree: &mut Tree, ids: &Ids, bundle: &mut Bundle) {
             if text.contains("{{#") {
                 *text = system::variables_in(text);
                 if text.contains("{{#") {
+                    let block = "{{#…}}";
                     bundle.note(
                         at,
-                        "some {{#…}} variables have no equivalent and were left as text; fix them \
-                         by hand",
+                        format!(
+                            "some {block} variables have no equivalent and were left as text; fix \
+                             them by hand"
+                        ),
                     );
                 }
             }

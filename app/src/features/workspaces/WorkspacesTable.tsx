@@ -1,6 +1,6 @@
 import { ArrowDown, ArrowUp, MoreHorizontal, Star } from 'lucide-react';
 import type { KnownWorkspace } from '@/engine/api';
-import { formatNumber, t } from '@/i18n';
+import { formatNumber, sentence, t } from '@/i18n';
 import { formatAgo } from '@/i18n/ago';
 import { formatBytes } from '@/i18n/units';
 import { PathText } from '@/shell/PathText';
@@ -138,7 +138,7 @@ function Git({ known }: { known: KnownWorkspace }) {
   const changes = useDetails((state) => state[id]?.changes);
   if (problem) {
     return (
-      <span className={styles.missing} title={problem}>
+      <span className={styles.missing} title={sentence(problem)}>
         {troubleOf(known)}
       </span>
     );

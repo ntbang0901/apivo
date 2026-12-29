@@ -3,7 +3,7 @@ import { FileWarning } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { ItemContext } from '@/editor/place';
 import { call } from '@/engine/client';
-import { t } from '@/i18n';
+import { sentence, t } from '@/i18n';
 import { platform } from '@/platform';
 import { isUnnamed } from '@/state/blank';
 import { forgetDoc, openDoc, useDocs } from '@/state/docs';
@@ -166,7 +166,7 @@ function Broken({ id, problem }: { id: string; problem: string }) {
         </>
       }
     >
-      <p className={clsx(styles.reason, 'selectable')}>{known?.message ?? problem}</p>
+      <p className={clsx(styles.reason, 'selectable')}>{sentence(known?.message ?? problem)}</p>
       {known?.line && (
         <PathText path={`${known.path}:${known.line}`} className={clsx(styles.where, 'mono')} />
       )}

@@ -1,5 +1,5 @@
 import type { SendReport } from '@/engine/api';
-import { t } from '@/i18n';
+import { fromEngine, t } from '@/i18n';
 import { formatBytes } from '@/i18n/units';
 import { Banner } from '@/ui/Notice';
 
@@ -7,7 +7,7 @@ import { Banner } from '@/ui/Notice';
 export function CutNotice({ response }: { response: NonNullable<SendReport['response']> }) {
   const { cut, size } = response;
   if (!cut) return null;
-  const values = { size: formatBytes(size), reason: cut.reason };
+  const values = { size: formatBytes(size), reason: fromEngine(cut.reason) };
   return (
     <Banner kind={cut.by === 'stopped' ? 'info' : 'warn'}>
       {cut.by === 'stopped'

@@ -2,7 +2,7 @@ import type { Dictionary } from '@/i18n';
 
 export const vietnamese: Dictionary = {
   off: 'tắt',
-  Cookies: 'Cookie',
+  Cookies: 'Cookies',
   'Cookie jar': 'Kho cookie',
   'Open cookie jar': 'Mở kho cookie',
   'Import cookies from cookies.txt': 'Nhập cookie từ cookies.txt',

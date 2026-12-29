@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import { useEffect, useState } from 'react';
-import { formatNumber, sentence, t } from '@/i18n';
+import { formatNumber, fromEngine, sentence, t } from '@/i18n';
 import { Button } from '@/ui/Button';
 import { pillClass } from '../parts/responseHeader/StatusPill';
 import { meaningOf } from './codes';
@@ -118,8 +118,8 @@ function Closed({ id, live: { view } }: { id: string; live: Live }) {
   const { by, code, reason } = closed;
   const said = () => {
     if (by === 'app') return t('Disconnected');
-    if (by === 'lost') return t('Connection lost, {reason}', { reason });
-    if (by === 'fault') return t('Disconnected: {reason}', { reason });
+    if (by === 'lost') return t('Connection lost, {reason}', { reason: fromEngine(reason) });
+    if (by === 'fault') return t('Disconnected: {reason}', { reason: fromEngine(reason) });
     if (by === 'tooBig') return reason;
     if (code === null) return t('The server closed the connection');
     return reason

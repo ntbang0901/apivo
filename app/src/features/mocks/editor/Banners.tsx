@@ -114,7 +114,7 @@ export function Banners({ id, doc, found }: Props) {
       )}
       {found?.warnings.map((warning) => (
         <Banner key={warning} kind="warn">
-          {warning}
+          {sentence(warning)}
         </Banner>
       ))}
     </>

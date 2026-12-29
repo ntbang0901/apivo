@@ -3,7 +3,7 @@ import { CircleAlert, Info, RotateCw, TriangleAlert } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { RunLine } from '@/engine/api';
 import { readable } from '@/features/parts/readable';
-import { formatNumber, sentence, t } from '@/i18n';
+import { formatNumber, fromEngine, sentence, t } from '@/i18n';
 import { formatMs } from '@/i18n/units';
 import { MethodLabel, StatusBadge } from '@/ui/Labels';
 import { LongText } from '@/ui/LongText';
@@ -53,7 +53,7 @@ function Line({ line }: { line: RunLine }) {
         <Row tone="warn" icon={<RotateCw size={13} aria-hidden />}>
           {t('Attempt {count} failed, sending again: {why}', {
             count: line.attempt,
-            why: line.problem,
+            why: fromEngine(line.problem),
           })}
         </Row>
       );

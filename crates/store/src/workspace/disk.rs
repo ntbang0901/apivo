@@ -141,14 +141,16 @@ fn conflict(text: &str) -> Option<Problem> {
     })
 }
 
+const OPENING: &str = "{{";
+
 /// The most common hand-editing mistake: YAML reads an unquoted `{{` as an object.
 fn hint(text: &str, line: Option<u64>) -> Option<String> {
     let at = usize::try_from(line?).ok()?.checked_sub(1)?;
     let (_, value) = text.lines().nth(at)?.split_once(':')?;
     value
         .trim_start()
-        .starts_with("{{")
-        .then(|| "a value starting with {{ must be quoted".into())
+        .starts_with(OPENING)
+        .then(|| format!("a value starting with {OPENING} must be quoted"))
 }
 
 /// The YAML text of a dataset file, or what is wrong with it.

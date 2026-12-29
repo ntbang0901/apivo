@@ -12,7 +12,7 @@ import {
 import type { TreeNode } from '@/engine/api';
 import { renameExample } from '@/features/parts/examples';
 import { rename } from '@/features/parts/items';
-import { t } from '@/i18n';
+import { fromEngine, t } from '@/i18n';
 import { ItemIcon } from '@/shell/ItemIcon';
 import { IconButton } from '@/ui/Button';
 import { ItemName, namedOr } from '@/ui/ItemName';
@@ -136,7 +136,7 @@ function Marks({ node, unsaved, starred }: MarksProps) {
   return (
     <>
       {problem && (
-        <Tooltip content={`${problem.path}: ${problem.message}`}>
+        <Tooltip content={`${problem.path}: ${fromEngine(problem.message)}`}>
           <TriangleAlert size={13} aria-label={t('Broken file')} className={styles.broken} />
         </Tooltip>
       )}

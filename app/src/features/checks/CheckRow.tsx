@@ -3,7 +3,7 @@ import { Check, CircleSlash, MoreHorizontal, Trash2, X } from 'lucide-react';
 import { memo } from 'react';
 import { VariableField } from '@/editor/VariableField';
 import type { CheckDoc, TestView, VisibleVariable } from '@/engine/api';
-import { sentence, t } from '@/i18n';
+import { fromEngine, sentence, t } from '@/i18n';
 import { IconButton } from '@/ui/Button';
 import { Menu, type MenuEntry } from '@/ui/Menu';
 import { Select } from '@/ui/Select';
@@ -261,7 +261,7 @@ function Notes({ row, title, problem, result, isMissed }: RowProps) {
       )}
       {failed && (
         <p className={clsx(styles.note, styles.failed, 'selectable')}>
-          {t('Last send: {message}', { message: failed })}
+          {t('Last send: {message}', { message: fromEngine(failed) })}
         </p>
       )}
     </>

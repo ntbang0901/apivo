@@ -118,7 +118,6 @@ export const vietnamese: Dictionary = {
   'The binary bodies differ': 'Hai body nhị phân khác nhau',
   'The binary bodies are identical': 'Hai body nhị phân giống hệt nhau',
   'Left {left}, right {right}.': 'Bên trái {left}, bên phải {right}.',
-  'Compared line by line because {problem}.': 'So theo từng dòng, vì {problem}.',
   'The right side was rearranged to follow the left, so matching parts line up.':
     'Bên phải đã được xếp lại theo thứ tự của bên trái, để chỗ giống nhau nằm ngang nhau.',
   'The body is too long to show side by side': 'Body quá dài để đặt cạnh nhau',

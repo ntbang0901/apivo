@@ -16,7 +16,7 @@ export const vietnamese: Dictionary = {
   'The app sets this header itself when opening a WebSocket, so this row is not sent':
     'App tự đặt header này khi xin mở WebSocket, nên dòng này không được gửi',
   Params: 'Params',
-  Cookies: 'Cookie',
+  Cookies: 'Cookies',
   'Test results': 'Kết quả test',
   'Located in': 'Nằm trong',
   'Save as another request…': 'Lưu thành request khác…',

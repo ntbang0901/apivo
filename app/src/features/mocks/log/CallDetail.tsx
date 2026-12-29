@@ -80,7 +80,7 @@ export function CallDetail({ run, seq, onClose }: Props) {
               {detail.candidates.length > 0 && <Why candidates={detail.candidates} />}
               {detail.notes.map((note) => (
                 <p key={note} className={styles.note}>
-                  {note}
+                  {sentence(note)}
                 </p>
               ))}
             </>
