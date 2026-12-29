@@ -7,9 +7,10 @@ use apivo_store::{Doc, Save, StoreError};
 use serde_json::{Value, json};
 
 use super::{
+    addresses::address_variables,
+    moves::moves_of,
     outward::Outward,
-    permit::{AgentAction, AgentChange, AgentWhat, permit},
-    reach::address_variables,
+    permit::{AgentAction, AgentChange, AgentMove, AgentWhat, permit},
     scripts::{Changed, note_agent_scripts},
     turn::Step,
 };
@@ -95,7 +96,7 @@ fn is_sensitive(before: &Value, after: &Value) -> bool {
 }
 
 /// Names whose rows differ between the two versions.
-fn changed_variables(before: &Value, after: &Value) -> Vec<String> {
+pub(super) fn changed_variables(before: &Value, after: &Value) -> Vec<String> {
     let rows = |doc: &Value| doc["variables"].as_array().cloned().unwrap_or_default();
     let (before, after) = (rows(before), rows(after));
     let differs = |from: &[Value], other: &[Value]| -> Vec<String> {
@@ -118,10 +119,7 @@ pub(super) struct Planned {
 
 /// Asks, then writes all changes or none. Gives the new revisions.
 pub(super) async fn write(ctx: &Ctx, plans: &[Planned]) -> Result<Vec<String>, String> {
-    let addresses = ctx
-        .files(|files| address_variables(files))
-        .await
-        .map_err(said)?;
+    let addresses = address_variables(ctx).await.map_err(said)?;
     let mut sensitive = false;
     for one in plans {
         let value = |doc: &Doc| serde_json::to_value(doc).map_err(|error| error.to_string());
@@ -139,23 +137,28 @@ pub(super) async fn write(ctx: &Ctx, plans: &[Planned]) -> Result<Vec<String>, S
             change_of(&outward, AgentWhat::Changed, before, after)
         })
         .collect::<Result<Vec<_>, _>>()?;
-    permit_change(ctx, sensitive, changes).await?;
+    let moves = match sensitive {
+        true => moves_of(ctx, plans).await?,
+        false => vec![],
+    };
+    permit_change(ctx, sensitive.then_some(moves), changes).await?;
     save(ctx, plans).await
 }
 
-/// A sensitive change is asked about every time, whatever was allowed for the turn.
+/// `moves` is given for a sensitive change, which is asked about every time, whatever was allowed
+/// for the turn.
 pub(super) async fn permit_change(
     ctx: &Ctx,
-    sensitive: bool,
+    moves: Option<Vec<AgentMove>>,
     changes: Vec<AgentChange>,
 ) -> Result<(), String> {
-    let (deed, key, action) = match sensitive {
-        true => (
+    let (deed, key, action) = match moves {
+        Some(moves) => (
             Deed::Sensitive,
             "sensitive",
-            AgentAction::Sensitive { changes },
+            AgentAction::Sensitive { changes, moves },
         ),
-        false => (Deed::Change, "change", AgentAction::Change { changes }),
+        None => (Deed::Change, "change", AgentAction::Change { changes }),
     };
     permit(ctx, deed, key, || action).await
 }

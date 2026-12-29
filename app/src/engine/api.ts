@@ -61,7 +61,11 @@ export type AdoptScratch = { path: string, name: string, };
 /**
  * What the person is asked to agree to, told in the app's facts and not the agent's words.
  */
-export type AgentAction = { "kind": "connect" } | { "kind": "change", changes: Array<AgentChange>, } | { "kind": "sensitive", changes: Array<AgentChange>, } | { "kind": "send", request: string, method: string, url: string, environment: string | null, 
+export type AgentAction = { "kind": "connect" } | { "kind": "change", changes: Array<AgentChange>, } | { "kind": "sensitive", changes: Array<AgentChange>, 
+/**
+ * Where requests go now and where they would go.
+ */
+moves: Array<AgentMove>, } | { "kind": "send", request: string, method: string, url: string, environment: string | null, 
 /**
  * Variables and vault items going with it.
  */
@@ -106,6 +110,19 @@ access: string, at: number, };
  * One change, before and after, as YAML with typed secrets covered.
  */
 export type AgentDiff = { before: string, after: string, };
+
+/**
+ * Requests that would go to another server.
+ */
+export type AgentMove = { 
+/**
+ * Empty when the address could not be worked out before.
+ */
+from: string, to: string, 
+/**
+ * Names of the secrets going along, in braces.
+ */
+secrets: Array<string>, };
 
 /**
  * A secret about to go somewhere it never went.

@@ -69,6 +69,8 @@ export const vietnamese: Dictionary = {
   'Receives {secret}': 'Nhận {secret}',
   'Remove {agent}': 'Gỡ {agent}',
   "Requests already sent can't be undone.": 'Request đã gửi thì không hoàn tác được.',
+  'Requests to {from} would go to {to}.': 'Request đang gửi tới {from} sẽ chuyển sang {to}.',
+  'Requests would go to {to}.': 'Request sẽ được gửi tới {to}.',
   'Review script': 'Xem và duyệt script',
   'Review the script of {name}': 'Duyệt script của {name}',
   'Runs sealed until you approve it.': 'Chạy kín cho tới khi bạn duyệt.',
@@ -82,6 +84,7 @@ export const vietnamese: Dictionary = {
   'The common configuration format.': 'Dạng cấu hình chung.',
   'The value of {name} in {scope} stays in the app. The agent never sees it.':
     'Giá trị của {name} trong {scope} chỉ nằm trong app. Agent không bao giờ thấy.',
+  'They carry {secrets}.': 'Kèm theo {secrets}.',
   'To the trash': 'Vào thùng rác',
   'Type a value first': 'Nhập giá trị trước',
   'Undid {count} {count:change|changes}.': 'Đã hoàn tác {count} thay đổi.',

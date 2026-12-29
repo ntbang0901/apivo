@@ -200,7 +200,7 @@ pub(super) async fn create(ctx: &Ctx, create: Create) -> Result<Reply, String> {
     let detours = every(&trees)
         .iter()
         .any(|(_, doc)| routes_of(doc) != Value::Null);
-    permit_change(ctx, detours, changes).await?;
+    permit_change(ctx, detours.then(Vec::new), changes).await?;
     let name = trees[0].doc.name().to_owned();
     // The IDs are chosen already, so a create cut short can still be found and taken back, and its
     // scripts are noted before a file holds them.
@@ -317,7 +317,7 @@ pub(super) async fn relocate(ctx: &Ctx, given: Relocate) -> Result<Reply, String
             after: target.clone(),
         })
         .collect();
-    permit_change(ctx, sensitive, changes).await?;
+    permit_change(ctx, sensitive.then(Vec::new), changes).await?;
     let mut steps = vec![];
     for (id, doc) in given.ids.iter().zip(&docs) {
         let step = Step::begin(ctx, "move", id, doc.name(), &json!({}));
@@ -379,7 +379,7 @@ pub(super) async fn delete(ctx: &Ctx, given: Delete) -> Result<Reply, String> {
         .iter()
         .map(|(tree, _)| change_of(&outward, AgentWhat::Deleted, Some(&tree.doc), None))
         .collect::<Result<Vec<_>, _>>()?;
-    permit_change(ctx, false, changes).await?;
+    permit_change(ctx, None, changes).await?;
     for (tree, parent) in &items {
         let detail = json!({ "tree": whole(tree), "parent": parent });
         let step = Step::begin(ctx, "delete", &tree.id, tree.doc.name(), &detail).map_err(said)?;

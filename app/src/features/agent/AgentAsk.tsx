@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { CompareView } from '@/editor/CompareView';
-import type { AgentChange, AgentPair, Ask } from '@/engine/api';
+import type { AgentChange, AgentMove, AgentPair, Ask } from '@/engine/api';
 import { t } from '@/i18n';
 import { Button } from '@/ui/Button';
 import { Dialog } from '@/ui/Dialog';
@@ -66,6 +66,23 @@ function Pairs({ pairs }: { pairs: AgentPair[] }) {
   );
 }
 
+/** Where requests would go instead, and what would go along. */
+function Moves({ moves }: { moves: AgentMove[] }) {
+  if (!moves.length) return null;
+  return (
+    <Banner kind="warn">
+      {moves.map(({ from, to, secrets }) => (
+        <div key={`${from} ${to}`}>
+          {from
+            ? t('Requests to {from} would go to {to}.', { from, to })
+            : t('Requests would go to {to}.', { to })}
+          {secrets.length > 0 && ` ${t('They carry {secrets}.', { secrets: secrets.join(', ') })}`}
+        </div>
+      ))}
+    </Banner>
+  );
+}
+
 function title(about: About): string {
   const { action, by } = about;
   switch (action.kind) {
@@ -98,8 +115,14 @@ function Body({ about }: { about: About }) {
         </p>
       );
     case 'change':
-    case 'sensitive':
       return <Changes changes={action.changes} />;
+    case 'sensitive':
+      return (
+        <>
+          <Moves moves={action.moves} />
+          <Changes changes={action.changes} />
+        </>
+      );
     case 'send':
       return (
         <>

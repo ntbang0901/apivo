@@ -2,10 +2,12 @@
 //! back. Both doors, the socket of the running app and `apivo mcp` on its own, come through
 //! [`App::call_tool`].
 
+mod addresses;
 mod connect;
 mod edit;
 pub(crate) mod gate;
 mod look;
+mod moves;
 mod outward;
 mod panel;
 mod permit;

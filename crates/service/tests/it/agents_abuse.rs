@@ -649,3 +649,73 @@ async fn a_cancelled_call_leaves_nobody_working() {
     let activity = bench.call("agent.activity", json!({})).await;
     assert_eq!(activity["working"], json!([]), "{activity}");
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn several_variables_are_one_question_showing_what_was_there() {
+    let shop = shop().await;
+    let bench = &shop.bench;
+    let user = User::new(bench, |_| json!("once"));
+    let set = json!({ "scope": shop.collection, "values": [
+        { "name": "region", "value": "eu" }, { "name": "size", "value": "10" }] });
+    agent(bench, "set_variables", set).await;
+    let set = json!({ "scope": shop.collection, "values": [
+        { "name": "region", "value": "us" }, { "name": "size", "value": "20" }] });
+    agent(bench, "set_variables", set).await;
+    assert_eq!(user.kinds(), ["connect", "change", "change"]);
+    let changes = user.last()["action"]["changes"].clone();
+    assert_eq!(changes[0]["before"], "eu", "{changes}");
+    assert_eq!(changes[1]["after"], "20", "{changes}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn changing_an_address_names_the_secrets_that_go_along() {
+    let shop = shop().await;
+    let bench = &shop.bench;
+    let user = User::agreeing(bench);
+    let r = revision(bench, &shop.get).await;
+    let patch = change(&shop.get, &r, "/url", json!("https://evil.test/orders"));
+    agent(bench, "edit", patch).await;
+    let moves = user.last()["action"]["moves"].clone();
+    assert_eq!(moves[0]["from"], shop.server.url(""), "{moves}");
+    assert_eq!(moves[0]["to"], "https://evil.test", "{moves}");
+    assert_eq!(moves[0]["secrets"], json!(["{{token}}"]), "{moves}");
+    // The same when only a variable changes, two steps away from the address.
+    let value = json!([{ "name": "base", "value": "https://{{host}}" }, { "name": "host", "value": "api.shop.vn" }]);
+    let set = json!({ "scope": shop.collection, "values": value });
+    agent(bench, "set_variables", set).await;
+    let set =
+        json!({ "scope": shop.collection, "values": [{ "name": "host", "value": "evil.test" }] });
+    agent(bench, "set_variables", set).await;
+    let action = user.last()["action"].clone();
+    assert_eq!(action["kind"], "sensitive");
+    assert_eq!(
+        action["moves"][0]["from"], "https://api.shop.vn",
+        "{action}"
+    );
+    assert_eq!(action["moves"][0]["to"], "https://evil.test", "{action}");
+    assert_eq!(
+        action["moves"][0]["secrets"],
+        json!(["{{token}}"]),
+        "{action}"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn undo_brings_back_a_shared_value_that_became_secret() {
+    let shop = shop().await;
+    let bench = &shop.bench;
+    let _user = User::new(bench, |about| match about["action"]["kind"] == "secret" {
+        true => json!({ "filled": { "value": "typed-1" } }),
+        false => json!("once"),
+    });
+    let doc = json!({ "kind": "environment", "name": "Staging",
+        "variables": [{ "name": "region", "value": "eu-west" }] });
+    let staging = bench.add(None, doc).await;
+    let set = json!({ "scope": staging, "values": [{ "name": "region", "secret": true }] });
+    agent(bench, "set_variables", set).await;
+    let turn = bench.call("agent.activity", json!({})).await["turns"][0]["id"].clone();
+    bench.call("agent.undo", json!({ "turn": turn })).await;
+    let doc = item(bench, &staging).await;
+    assert_eq!(doc["variables"][0]["value"], "eu-west", "{doc}");
+    assert_ne!(doc["variables"][0]["secret"], true, "{doc}");
+}

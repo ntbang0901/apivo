@@ -14,10 +14,11 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use super::{
+    addresses::variables_in,
     look::active_environment,
     outward::Outward,
     permit::{AgentAction, AgentPair, permit},
-    reach::{Secrets, known_origins, known_pairs, record_pair, variables_in},
+    reach::{Secrets, known_origins, known_pairs, record_pair},
     results::{HEAD, Stored, body_of, summary},
     run::{Reply, route},
     turn::Step,
@@ -189,10 +190,8 @@ fn body_text(request: &Request) -> String {
 
 pub(super) async fn send_request(ctx: &Ctx, given: SendOne) -> Result<Reply, String> {
     let compose = composed(ctx, &given.id, given.environment, &given.patch).await?;
-    let routed = ctx
-        .files(|files| variables_in(files, &["/settings/proxy"]))
-        .await
-        .map_err(said)?;
+    let routed = variables_in(ctx, &["/settings/proxy"]).await;
+    let routed = routed.map_err(said)?;
     if let Some(name) = given.variables.keys().find(|name| routed.contains(*name)) {
         return Err(format!(
             "{name} decides which proxy requests go through, so it cannot be given for one send"

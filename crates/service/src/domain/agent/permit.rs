@@ -62,6 +62,17 @@ pub struct AgentPair {
     pub origin: String,
 }
 
+/// Requests that would go to another server.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct AgentMove {
+    /// Empty when the address could not be worked out before.
+    pub from: String,
+    pub to: String,
+    /// Names of the secrets going along, in braces.
+    pub secrets: Vec<String>,
+}
+
 #[derive(Clone, Debug, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct AgentRunLine {
@@ -94,6 +105,8 @@ pub enum AgentAction {
     /// An address, authorization, proxy or certificate check changes.
     Sensitive {
         changes: Vec<AgentChange>,
+        /// Where requests go now and where they would go.
+        moves: Vec<AgentMove>,
     },
     Send {
         request: String,
@@ -137,9 +150,17 @@ impl AgentAction {
         match self {
             Self::Connect => "Allow this agent to work on the workspace?".into(),
             Self::Change { changes } => format!("Allow these changes?\n{}", names(changes)),
-            Self::Sensitive { changes } => {
+            Self::Sensitive { changes, moves } => {
+                let lines: Vec<String> = moves
+                    .iter()
+                    .map(|one| {
+                        let secrets = one.secrets.join(", ");
+                        format!("{} -> {} with {secrets}\n", one.from, one.to)
+                    })
+                    .collect();
                 format!(
-                    "Allow this change of address or authorization?\n{}",
+                    "Allow this change of address or authorization?\n{}{}",
+                    lines.concat(),
                     names(changes)
                 )
             }

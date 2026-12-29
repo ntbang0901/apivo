@@ -11,7 +11,6 @@ use apivo_core::{Part, Request, Scope, Scopes, WireUrl};
 use apivo_local::{HistoryFilter, script_hash};
 use apivo_model::{Collection, Encoding, Node, RequestDef, UrlDef};
 use apivo_runner::{Barred, Guard, Redactor, Seal, Source};
-use apivo_store::{StoreError, Workspace};
 
 use super::{
     Seat,
@@ -278,52 +277,6 @@ impl Seal for Sealing {
             _ => keeper,
         })
     }
-}
-
-fn names_in(text: &str, into: &mut Vec<String>) {
-    for part in text.split("{{").skip(1) {
-        if let Some((name, _)) = part.split_once("}}") {
-            into.push(name.trim().to_owned());
-        }
-    }
-}
-
-/// Variables that decide where some request goes or how it signs in, directly or through another
-/// variable. Changing one is changing an address.
-pub(super) fn address_variables(files: &Workspace) -> Result<HashSet<String>, StoreError> {
-    variables_in(files, &["/url", "/auth", "/settings/proxy"])
-}
-
-/// Variables written in one of these places of some item, directly or through another variable.
-pub(super) fn variables_in(
-    files: &Workspace,
-    places: &[&str],
-) -> Result<HashSet<String>, StoreError> {
-    let mut wanted = vec![];
-    let mut values: Vec<(String, String)> = vec![];
-    for entry in files.entries() {
-        let doc = serde_json::to_value(entry.doc.as_ref())
-            .map_err(|error| StoreError::Refused(error.to_string()))?;
-        for place in places {
-            if let Some(part) = doc.pointer(place) {
-                names_in(&part.to_string(), &mut wanted);
-            }
-        }
-        for variable in doc["variables"].as_array().into_iter().flatten() {
-            if let Some(name) = variable["name"].as_str() {
-                values.push((name.to_owned(), variable["value"].to_string()));
-            }
-        }
-    }
-    let mut found = HashSet::new();
-    while let Some(name) = wanted.pop() {
-        if found.insert(name.clone()) {
-            for (_, value) in values.iter().filter(|(other, _)| *other == name) {
-                names_in(value, &mut wanted);
-            }
-        }
-    }
-    Ok(found)
 }
 
 /// Replaces `{{name}}` in an address the way the variables would.

@@ -100,6 +100,21 @@ it('allows edits for the whole turn only where offered', async () => {
   expect(answered).toEqual(['turn']);
 });
 
+it('says where requests would go after an address changes, and with which secrets', async () => {
+  start();
+  await ask({
+    kind: 'sensitive',
+    changes: [{ name: 'Order', kind: 'request', what: 'changed', before: 'a', after: 'b' }],
+    moves: [{ from: 'https://api.shop.vn', to: 'https://evil.test', secrets: ['{{token}}'] }],
+  });
+  const dialog = await screen.findByRole('dialog');
+  expect(dialog).toHaveTextContent(
+    'Requests to https://api.shop.vn would go to https://evil.test. They carry {{token}}.',
+  );
+  await press('Deny');
+  await closed();
+});
+
 it('counts every iteration of a run and what is not listed', async () => {
   start();
   await ask({
