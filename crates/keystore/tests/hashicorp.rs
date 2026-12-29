@@ -599,3 +599,37 @@ async fn an_old_version_is_not_pretended_on_kv1() {
     assert!(error.err().unwrap().message.contains("KV 1"));
     assert!(server.requests().is_empty());
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_error_that_repeats_a_credential_is_told_without_it() {
+    let server = Server::start();
+    server.reply(
+        "/v1/kv/app",
+        Reply::json(&json!({ "errors": ["proxy rejected X-Vault-Token hvs-test-token"] }))
+            .status(500),
+    );
+    server.reply(
+        "/v1/auth/approle/login",
+        Reply::json(&json!({ "errors": ["invalid secret id: secret-id-1"] })).status(400),
+    );
+    let (keeper, sessions) = (keeper(), Memory::default());
+    let place = place("kv1:kv:app#key");
+
+    let typed = store(vault(server.url(""), token()), typed());
+    let refused = keeper.read(&typed, &place, HOUR, &sessions).await;
+    let message = refused.err().unwrap().message;
+    assert!(message.contains("proxy rejected"), "{message}");
+    assert!(!message.contains("hvs-test-token"), "{message}");
+
+    let role = store(
+        vault(
+            server.url(""),
+            json!({ "method": "appRole", "roleId": "role-1" }),
+        ),
+        json!({ "secretId": "secret-id-1" }),
+    );
+    let refused = keeper.read(&role, &place, HOUR, &sessions).await;
+    let message = refused.err().unwrap().message;
+    assert!(message.contains("invalid secret id"), "{message}");
+    assert!(!message.contains("secret-id-1"), "{message}");
+}

@@ -72,7 +72,8 @@ pub(crate) fn request(
 
 impl Wire<'_> {
     /// Sends one call. `what` is the text written to the console and must not hold secrets.
-    /// `hidden` lists values to mask if the server repeats them in an error.
+    /// `hidden` lists values to mask if the server repeats them in an error, in the console and in
+    /// the returned answer, since callers build messages from it.
     pub async fn send(
         &self,
         what: &str,
@@ -90,15 +91,15 @@ impl Wire<'_> {
         let origin = request.url.origin();
         let started = Instant::now();
         let sent = tokio::time::timeout(PATIENCE, self.client.send(request, &options)).await;
-        let outcome = match sent {
-            Ok(Ok(exchange)) => Ok(exchange.response().clone()),
-            Ok(Err(error)) => Err(error.error.to_string()),
-            Err(_) => Err(format!("no response within {} seconds", PATIENCE.as_secs())),
-        };
         let mut redactor = Redactor::new();
         for secret in hidden {
             redactor.hide_encoded(secret);
         }
+        let outcome = match sent {
+            Ok(Ok(exchange)) => Ok(masked(exchange.response().clone(), &redactor)),
+            Ok(Err(error)) => Err(error.error.to_string()),
+            Err(_) => Err(format!("no response within {} seconds", PATIENCE.as_secs())),
+        };
         let (status, error) = match &outcome {
             Ok(response) => (Some(response.status), said(response)),
             Err(reason) => (None, Some(reason.clone())),
@@ -121,6 +122,23 @@ impl Wire<'_> {
             )
         })
     }
+}
+
+/// Only an error answer is changed: a successful one may hold the new token.
+fn masked(mut answer: Response, redactor: &Redactor) -> Response {
+    if answer.status < 300 {
+        return answer;
+    }
+    // Read as JSON first, or a secret written with escapes would not be recognized.
+    let text = match serde_json::from_slice(&answer.body) {
+        Ok(value) => redactor.known_value(value).to_string(),
+        Err(_) => {
+            let text = String::from_utf8_lossy(&answer.body);
+            redactor.known(&text).into_owned()
+        }
+    };
+    answer.body = text.into();
+    answer
 }
 
 /// What the server says when it reports an error, shortened. A successful answer records nothing.
