@@ -158,6 +158,7 @@ Today `setup` creates the owner account, and there is no way yet to add more peo
 Files, links, variables and installed commands that carry `s1post` are still read, and new ones are written as `apivo`. `apivo_core::brand` holds both names.
 
 - **App data.** On first start the folder `dev.s1post.desktop` is copied to `dev.apivo.desktop` (`local::home`). The database is copied with `VACUUM INTO`, checked against the original and put in place last, so an interrupted copy runs again. Paths into the old folder are rewritten in the copy. The old folder is left as it was. A folder named by `APIVO_DATA` is used as it is, including its `s1post.db`.
-- **Workspaces.** A workspace with `s1post.yaml` keeps that file, its `s1post:` key and `.s1post-scan` until the user renames it, because the earlier version looks for them.
+- **Workspaces.** A workspace with `s1post.yaml` keeps that file, its `s1post:` key and `.s1post-scan` until the user renames it, because the earlier version looks for them. When a sync or a merge leaves both scan lists, they are read as one and the next change writes one.
+- **Installed programs.** Links to the command, launch agents, timers and crontab lines of the earlier name are pointed at the app when it starts. The Linux package also installs `/usr/bin/s1post-app`, because the version being updated relaunches the app by that path.
 - **Stored identifiers.** The ignore list and scan results record the header presets of the manifest as `s1post.yaml`, whatever the file is called. No encryption, signature or key derivation includes the app name.
 - **Server.** A server set up under the earlier name keeps its data folder.
