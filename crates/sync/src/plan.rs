@@ -389,14 +389,15 @@ fn misfit(id: &str, node: &Node, here: Option<&Node>, target: &Snapshot) -> Opti
 }
 
 fn refuse_misfits(plan: &mut Plan, state: &State, local: &Snapshot, news: &BTreeMap<String, News>) {
+    // Each item is given back only once: the local copy may not fit either, and checking it again
+    // would loop forever.
+    let mut kept: HashSet<String> = HashSet::new();
     loop {
         let folders = file_folders(&plan.target);
         let wrong: Vec<(String, Reason, Remote)> = (news.values())
             .filter_map(|news| {
                 let remote = news.item.as_ref().filter(|remote| !remote.deleted)?;
-                // Each item is set waiting only once: the local copy given back may not fit either,
-                // and checking it again would loop forever.
-                if plan.held.contains_key(&news.id) {
+                if kept.contains(&news.id) {
                     return None;
                 }
                 let node = plan.target.get(&news.id)?;
@@ -411,32 +412,97 @@ fn refuse_misfits(plan: &mut Plan, state: &State, local: &Snapshot, news: &BTree
             return;
         }
         for (id, reason, remote) in wrong {
-            match local.get(&id) {
-                Some(node) => drop(plan.target.insert(id.clone(), node.clone())),
-                None => drop(plan.target.remove(&id)),
-            }
-            match state.base.get(&id) {
-                Some(base) => drop(plan.base.insert(id.clone(), base.clone())),
-                None => drop(plan.base.remove(&id)),
-            }
-            plan.held.insert(id, Held { reason, remote });
+            give_back(plan, state, local, &id, Held { reason, remote });
+            kept.insert(id);
         }
-        // Children of what was just held back have nowhere to go either.
-        let orphans: Vec<String> = (plan.target.iter())
-            .filter(|(_, node)| {
-                let parent = node.place.parent.as_ref();
-                parent.is_some_and(|up| !plan.target.contains_key(up))
-            })
-            .map(|(id, _)| id.clone())
+        rehome(plan, state, local, news, &mut kept);
+    }
+}
+
+/// The item stays as it was before this pull, and its news waits.
+fn give_back(plan: &mut Plan, state: &State, local: &Snapshot, id: &str, held: Held) {
+    match local.get(id) {
+        Some(node) => drop(plan.target.insert(id.to_owned(), node.clone())),
+        None => drop(plan.target.remove(id)),
+    }
+    match state.base.get(id) {
+        Some(base) => drop(plan.base.insert(id.to_owned(), base.clone())),
+        None => drop(plan.base.remove(id)),
+    }
+    plan.held.entry(id.to_owned()).or_insert(held);
+}
+
+/// Items whose parent was just held back stay where they are on this machine, with the folders
+/// they are in. What has no place here either way waits, together with everything inside: anything
+/// missing here without waiting would be read as deleted by the user.
+fn rehome(
+    plan: &mut Plan,
+    state: &State,
+    local: &Snapshot,
+    news: &BTreeMap<String, News>,
+    kept: &mut HashSet<String>,
+) {
+    loop {
+        let reached: HashSet<String> = top_down(&plan.target).into_iter().collect();
+        let lost: Vec<String> = (plan.target.keys())
+            .filter(|id| !reached.contains(*id))
+            .cloned()
             .collect();
-        for id in orphans {
+        if lost.is_empty() {
+            return;
+        }
+        let known = |id: &String| news.get(id).and_then(|news| news.item.clone());
+        let returns = |id: &String| {
+            let is_new = !kept.contains(id) && local.contains_key(id);
+            known(id).filter(|_| is_new).map(|item| (id.clone(), item))
+        };
+        let mut back: Vec<(String, Remote)> = (lost.iter())
+            .filter_map(|id| {
+                let parent = plan.target[id].place.parent.as_ref()?;
+                let is_missing = !plan.target.contains_key(parent);
+                is_missing.then(|| returns(parent).or_else(|| returns(id)))?
+            })
+            .collect();
+        if back.is_empty() {
+            back = lost.iter().filter_map(returns).collect();
+        }
+        for (id, remote) in &back {
+            let (reason, remote) = (Reason::NotTaken, remote.clone());
+            give_back(plan, state, local, id, Held { reason, remote });
+            kept.insert(id.clone());
+        }
+        if !back.is_empty() {
+            continue;
+        }
+        for id in lost {
             plan.target.remove(&id);
-            if let Some(remote) = news.get(&id).and_then(|news| news.item.clone()) {
-                plan.base.remove(&id);
+            if local.contains_key(&id) {
+                plan.notes.put_aside += 1;
+                plan.aside.insert(id.clone());
+            }
+            let base = plan.base.remove(&id).filter(|base| !base.deleted);
+            let remote = known(&id).or_else(|| base.map(|base| remote_of(&id, base)));
+            if let Some(remote) = remote {
                 let reason = Reason::NotTaken;
-                plan.held.insert(id, Held { reason, remote });
+                plan.held.entry(id).or_insert(Held { reason, remote });
             }
         }
+    }
+}
+
+/// The base as the server would tell it.
+fn remote_of(id: &str, base: Base) -> Remote {
+    Remote {
+        id: id.to_owned(),
+        root: String::new(),
+        seq: base.content_rev.max(base.place_rev),
+        by: String::new(),
+        kind: base.kind,
+        place: base.place,
+        content: base.content,
+        content_rev: base.content_rev,
+        place_rev: base.place_rev,
+        deleted: base.deleted,
     }
 }
 

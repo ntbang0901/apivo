@@ -10,6 +10,7 @@ mod hand;
 mod mem;
 mod server;
 mod sim;
+mod waiting;
 
 use std::cell::Cell;
 
