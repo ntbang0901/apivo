@@ -84,7 +84,7 @@ pub struct LinkState {
     pub pending: u32,
     /// Conflicts waiting for a choice.
     pub questions: u32,
-    /// Things waiting: broken files, needing a newer app, not editable.
+    /// Things waiting: broken files, needing a newer app, not editable, to be reviewed.
     pub held: u32,
     #[ts(type = "number | null")]
     pub synced_at: Option<i64>,
@@ -151,9 +151,9 @@ pub(crate) fn of(
         message: status.message,
         pending: status.pending,
         questions: status.questions,
-        held: status
-            .held
-            .saturating_add(u32::try_from(status.broken.len()).unwrap_or(u32::MAX)),
+        held: status.held.saturating_add(
+            u32::try_from(status.broken.len() + status.unreviewed.len()).unwrap_or(u32::MAX),
+        ),
         synced_at: link.synced_at,
         server: row.map(|row| ServerRef {
             id: row.id,

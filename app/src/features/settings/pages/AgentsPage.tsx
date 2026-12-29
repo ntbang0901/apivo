@@ -83,7 +83,9 @@ export function AgentsPage() {
       <Group>
         <FlagLine
           of="agents.enabled"
-          hint={t("When off, agents can't connect and the app shows nothing about them.")}
+          hint={t(
+            "When off, agents can't connect. Scripts they wrote stay sealed until you approve them.",
+          )}
         />
       </Group>
       {isOn && problem && !lists && (

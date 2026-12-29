@@ -122,6 +122,8 @@ export const vietnamese: Dictionary = {
     'Bạn không có quyền sửa nên thay đổi ở lại máy này',
   'Rejected by the server: too large or contains a secret':
     'Server không nhận: quá lớn hoặc có giá trị bí mật',
+  'An agent wrote its script. Open it and approve the script to share it':
+    'Script do agent viết. Mở ra và duyệt script thì mới chia sẻ',
   Waiting: 'Đang chờ',
   'Received {name}': 'Nhận thêm {name}',
   '{name} was changed': '{name} được sửa',

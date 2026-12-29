@@ -16,6 +16,7 @@ use super::{
     disk::{AppDisk, Memory},
     questions::Undo,
     state::{LinkState, Removal, StopReason},
+    view::name_in,
 };
 use crate::{ApiError, App, ctx::Ctx, space::Space};
 
@@ -38,6 +39,8 @@ pub(crate) struct Status {
     pub held: u32,
     /// Items with a broken file here, so their changes are not sent.
     pub broken: Vec<String>,
+    /// ID and name of what stays here until the user reviews the script an agent wrote in it.
+    pub unreviewed: Vec<(String, String)>,
     pub removals: Vec<Removal>,
     /// Items with an open conflict.
     pub asking: Vec<String>,
@@ -206,7 +209,7 @@ impl Session {
         app: &App,
         space: &std::sync::Arc<Space>,
     ) -> Result<(), ApiError> {
-        let (pending, broken) = self
+        let (pending, broken, unreviewed) = self
             .with_engine(app, space, |engine, disk| {
                 use apivo_sync::Disk;
                 let local = disk.snapshot()?;
@@ -223,18 +226,27 @@ impl Session {
                     .map(|(id, _)| id.clone())
                     .collect();
                 // An edit that cannot go counts too. Something that only looks missing does not.
-                let edits = operations(state, &local)
+                let mut edits = operations(state, &local);
+                edits.retain(|op| !op.delete);
+                let unreviewed = edits
                     .iter()
-                    .filter(|op| !op.delete)
-                    .count();
+                    .filter(|op| op.content.is_some())
+                    .filter_map(|op| Some((op.id.clone(), local.get(&op.id)?)))
+                    .filter(|(id, node)| {
+                        let base = state.base.get(id).filter(|base| !base.deleted);
+                        disk.waits(node, base.map(|base| &base.content))
+                    })
+                    .map(|(id, node)| (id, name_in(&node.content)))
+                    .collect();
                 let going = sendable(state, &local, disk);
                 let removals = going.iter().filter(|op| op.delete).count();
-                Ok((edits + removals + unsent, broken))
+                Ok((edits.len() + removals + unsent, broken, unreviewed))
             })
             .await?;
         self.set_status(|status| {
             status.pending = u32::try_from(pending).unwrap_or(u32::MAX);
             status.broken = broken;
+            status.unreviewed = unreviewed;
         });
         Ok(())
     }

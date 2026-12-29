@@ -259,10 +259,17 @@ async fn what_an_agent_changed_is_shared_and_undone_around_the_work_of_the_other
     let r = revision(&owner, &one).await;
     let script = json!({ "afterResponse": "pm.test('agent', () => {});" });
     agent(&owner, "edit", change(&one, &r, "/scripts", script)).await;
-    assert_eq!(waiting().await.as_array().unwrap().len(), 1);
+    let scripts = waiting().await;
+    assert_eq!(scripts.as_array().unwrap().len(), 1);
+    let review = async |approved: bool| {
+        let params = json!({ "hash": scripts[0]["hash"], "approved": approved });
+        owner.call("agent.review", params).await
+    };
+    review(true).await;
     sync(&owner).await;
     sync(&linh).await;
     assert_eq!(item(&linh, &one).await["doc"]["name"], "Agent");
+    review(false).await;
 
     set(&linh, &one, json!({ "description": "from linh" })).await;
     let script = json!({ "afterResponse": "pm.test('agent and linh', () => {});" });
@@ -297,4 +304,61 @@ async fn what_an_agent_changed_is_shared_and_undone_around_the_work_of_the_other
             "pm.test('agent and linh', () => {});"
         );
     }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_script_an_agent_wrote_reaches_the_team_only_after_review() {
+    let server = TestServer::start().await;
+    let (owner, _) = shared(&server, "teamEdit").await;
+    let mut linh = Bench::new().await;
+    let id = join(&linh, &server, "linh").await;
+    let found = spaces(&linh, &id).await;
+    let kho = found.iter().find(|one| one["name"] == "Kho").unwrap();
+    download(&mut linh, &id, &kho["id"]).await;
+    let one = find(&owner, "Một").await;
+    let two = find(&owner, "Hai").await;
+
+    let _user = User::agreeing(&owner);
+    let r = revision(&owner, &one).await;
+    let script = json!({ "afterResponse": "console.log('from the agent');" });
+    agent(&owner, "edit", change(&one, &r, "/scripts", script)).await;
+    let new = json!({ "inside": find(&owner, "Cửa hàng 📚").await, "items": [
+        { "kind": "folder", "name": "New", "scripts": { "beforeRequest": "console.log('new');" },
+          "children": [{ "name": "Child", "url": "https://a.test/child" }] }
+    ] });
+    agent(&owner, "create", new).await;
+    set(&owner, &two, json!({ "description": "by hand" })).await;
+    let state = sync(&owner).await;
+    assert_eq!(state["held"], 2, "{state}");
+    let held = owner.call("sync.held", json!({})).await;
+    let request = json!({ "id": one, "name": "Một", "reason": "unreviewed" });
+    assert!(held.as_array().unwrap().contains(&request), "{held}");
+    // On another machine the script would run with that person's secrets, and nothing there says
+    // that an agent wrote it.
+    sync(&linh).await;
+    let got = item(&linh, &one).await["doc"].clone();
+    assert!(!got.to_string().contains("from the agent"), "{got}");
+    let tree = linh.call("workspace.tree", json!({})).await.to_string();
+    assert!(!tree.contains("New") && !tree.contains("Child"), "{tree}");
+    assert_eq!(item(&linh, &two).await["doc"]["description"], "by hand");
+
+    // What the others change still comes in meanwhile.
+    set(&linh, &one, json!({ "description": "from linh" })).await;
+    sync(&linh).await;
+    sync(&owner).await;
+    let mine = item(&owner, &one).await["doc"].clone();
+    assert_eq!(mine["description"], "from linh");
+    assert!(mine.to_string().contains("from the agent"), "{mine}");
+
+    let waiting = owner.call("agent.scripts", json!({})).await;
+    for script in waiting.as_array().unwrap() {
+        let approve = json!({ "hash": script["hash"], "approved": true });
+        owner.call("agent.review", approve).await;
+    }
+    let state = sync(&owner).await;
+    assert_eq!(state["held"], 0, "{state}");
+    sync(&linh).await;
+    let got = item(&linh, &one).await["doc"].clone();
+    assert!(got.to_string().contains("from the agent"), "{got}");
+    find(&linh, "Child").await;
 }

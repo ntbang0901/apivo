@@ -8,7 +8,7 @@ use ts_rs::TS;
 
 use super::{
     round,
-    session::{Session, not_connected},
+    session::{Session, Status, not_connected},
     state::{LinkState, StopReason, of, publish},
 };
 use crate::{
@@ -139,6 +139,8 @@ enum HeldReason {
     Denied,
     /// The server does not accept this version.
     Invalid,
+    /// It runs a script an agent wrote and nobody has reviewed.
+    Unreviewed,
 }
 
 /// A waiting item: not yet received, or not yet sent.
@@ -149,14 +151,16 @@ struct HeldItem {
     reason: HeldReason,
 }
 
-fn name_in(content: &apivo_wire::Content) -> String {
+pub(super) fn name_in(content: &apivo_wire::Content) -> String {
     let name = content.get("name").and_then(serde_json::Value::as_str);
     name.unwrap_or_default().to_owned()
 }
 
 async fn held(ctx: Ctx, _: Nothing) -> Result<Vec<HeldItem>, ApiError> {
     let (space, session) = linked(&ctx)?;
-    let broken = session.status().broken;
+    let Status {
+        broken, unreviewed, ..
+    } = session.status();
     session
         .with_engine(&ctx.app, &space, move |engine, _| {
             let state = engine.state();
@@ -187,7 +191,13 @@ async fn held(ctx: Ctx, _: Nothing) -> Result<Vec<HeldItem>, ApiError> {
                     Refusal::Invalid => HeldReason::Invalid,
                 },
             });
-            Ok(waiting.chain(refused).chain(broken).collect())
+            let unreviewed = unreviewed.into_iter().map(|(id, name)| HeldItem {
+                id,
+                name,
+                reason: HeldReason::Unreviewed,
+            });
+            let all = waiting.chain(refused).chain(broken).chain(unreviewed);
+            Ok(all.collect())
         })
         .await
 }

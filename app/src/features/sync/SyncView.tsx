@@ -298,6 +298,7 @@ const REASONS: Record<HeldItem['reason'], () => string> = {
   notTaken: () => t('No place for it in this workspace'),
   denied: () => t("You don't have edit access, so your change stays on this machine"),
   invalid: () => t('Rejected by the server: too large or contains a secret'),
+  unreviewed: () => t('An agent wrote its script. Open it and approve the script to share it'),
 };
 
 const readHeld = () => call('sync.held');

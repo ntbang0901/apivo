@@ -52,11 +52,12 @@ export function AgentMark({ id }: { id: string }) {
   );
 }
 
-/** Above an open item whose own or inherited script still runs sealed. */
+/**
+ * Above an open item whose own or inherited script still runs sealed. Also with agents turned off: the
+ * script stays sealed, and nothing else would say why or let the user approve it.
+ */
 export function SealedNotice({ id }: { id: string }) {
   const scripts = useAgents((state) => state.scripts);
-  const isOn = useAgentsOn();
-  if (!isOn) return null;
   const above = new Set<string>();
   for (let node = nodeOf(id); node; node = nodeOf(node.parent)) above.add(node.id);
   const script = scripts.find((one) => !one.approved && above.has(one.item));

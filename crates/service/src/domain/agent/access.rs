@@ -220,6 +220,8 @@ async fn review(ctx: Ctx, params: ScriptId) -> Result<(), ApiError> {
         .ok_or_else(|| ApiError::not_found("this script changed; open it again"))?;
     ctx.db()
         .review_agent_script(workspace, &found.hash, params.approved)?;
+    // Until now it stayed on this machine.
+    ctx.app.sync().changed(workspace);
     ctx.emit(AppEvent::AgentChanged);
     Ok(())
 }

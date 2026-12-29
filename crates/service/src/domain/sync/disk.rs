@@ -15,7 +15,10 @@ use super::{removed, rows};
 use crate::{
     ApiError,
     ctx::Ctx,
-    domain::trash::{self, TrashReason},
+    domain::{
+        agent,
+        trash::{self, TrashReason},
+    },
 };
 
 /// What is remembered between lock holdings.
@@ -57,6 +60,9 @@ pub(crate) struct AppDisk<'a> {
     /// ID, whether for losing view access, and who deleted.
     leaving: Vec<(String, bool, String)>,
     written: Vec<PathBuf>,
+    /// Scripts of agents nobody has reviewed, as of the last snapshot. On another machine they would
+    /// run as anyone's own.
+    unreviewed: HashSet<Vec<u8>>,
 }
 
 fn trouble(error: impl Into<ApiError>) -> Trouble {
@@ -78,6 +84,7 @@ impl<'a> AppDisk<'a> {
             memory,
             leaving: vec![],
             written: vec![],
+            unreviewed: HashSet::new(),
         }
     }
 
@@ -157,10 +164,11 @@ impl<'a> AppDisk<'a> {
 
 impl Disk for AppDisk<'_> {
     fn snapshot(&mut self) -> Result<Snapshot, Trouble> {
-        self.memory
-            .tracked
-            .snapshot(self.files)
-            .map_err(store_trouble)
+        let found = self.memory.tracked.snapshot(self.files);
+        let found = found.map_err(store_trouble)?;
+        let workspace = self.workspace()?;
+        self.unreviewed = agent::unreviewed(self.ctx.db(), &workspace).map_err(trouble)?;
+        Ok(found)
     }
 
     fn put(&mut self, id: &str, node: &Node) -> Result<(), Trouble> {
@@ -184,6 +192,10 @@ impl Disk for AppDisk<'_> {
 
     fn is_behind_link(&self, id: &str, content: &Content) -> bool {
         Tracked::is_behind_link(self.files, content, self.last_place(id))
+    }
+
+    fn waits(&self, node: &Node, shared: Option<&Content>) -> bool {
+        !self.unreviewed.is_empty() && agent::adds_any_of(&self.unreviewed, &node.content, shared)
     }
 
     fn settle(&mut self) -> Result<(), Trouble> {

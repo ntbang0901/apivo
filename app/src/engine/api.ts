@@ -2492,7 +2492,7 @@ export type HeaderPreset = { id: string, name: string, headers: Array<Field>, };
  */
 export type HeldItem = { id: string, name: string, reason: HeldReason, };
 
-export type HeldReason = "broken" | "newer" | "notTaken" | "denied" | "invalid";
+export type HeldReason = "broken" | "newer" | "notTaken" | "denied" | "invalid" | "unreviewed";
 
 export type HistoryAction = "baseline" | "created" | "edited" | "moved" | "removed" | "restored" | "imported" | "synced" | "agent";
 
@@ -2908,7 +2908,7 @@ pending: number,
  */
 questions: number, 
 /**
- * Things waiting: broken files, needing a newer app, not editable.
+ * Things waiting: broken files, needing a newer app, not editable, to be reviewed.
  */
 held: number, syncedAt: number | null, server: ServerRef | null, 
 /**

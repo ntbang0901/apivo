@@ -88,7 +88,7 @@ Tools live in `crates/agent` and are carried out in `service/src/domain/agent`, 
 - Everything an agent reads passes through one covering step that knows the workspace's secrets.
 - Changes are asked about as the connection's level says. Addresses, authorization and settings are asked every time.
 - A secret goes to an address only after the user sent it there or agreed to. This is recorded on this machine, never in the workspace.
-- A script an agent wrote runs sealed until the user reviews it: it sees `•••` for secrets, cannot open the vault and only reaches addresses already used.
+- A script an agent wrote runs sealed until the user reviews it: it sees `•••` for secrets, cannot open the vault and only reaches addresses already used. Until then sync keeps it on this machine.
 - Each turn is journalled before it is carried out, so it can be undone, keeping later edits by the user.
 - The `agents` key of the workspace file can only tighten these limits.
 

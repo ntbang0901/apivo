@@ -2,6 +2,7 @@
 
 use std::collections::HashSet;
 
+use apivo_store::Content;
 use apivo_wire::Op;
 
 use crate::{
@@ -11,9 +12,10 @@ use crate::{
 };
 
 /// [`operations`] without those that would take something from everyone because this machine cannot
-/// see it: a broken file of an unknown item, or a symlink the app does not follow.
+/// see it: a broken file of an unknown item, or a symlink the app does not follow. What waits for
+/// the user stays here too, with anything new inside it.
 pub fn sendable(state: &State, local: &Snapshot, disk: &impl Disk) -> Vec<Op> {
-    let mut ops = operations(state, local);
+    let mut ops = operations_but(state, local, &|node, shared| disk.waits(node, shared));
     let unsure = disk.unsure();
     ops.retain(|op| {
         let base = state.base.get(&op.id).filter(|base| !base.deleted);
@@ -25,6 +27,14 @@ pub fn sendable(state: &State, local: &Snapshot, disk: &impl Disk) -> Vec<Op> {
 
 /// Creates and updates go from the top down; deletes go from the bottom up, and last.
 pub fn operations(state: &State, local: &Snapshot) -> Vec<Op> {
+    operations_but(state, local, &|_, _| false)
+}
+
+fn operations_but(
+    state: &State,
+    local: &Snapshot,
+    waits: &dyn Fn(&Node, Option<&Content>) -> bool,
+) -> Vec<Op> {
     let mut ops = vec![];
     let mut absent: HashSet<String> = HashSet::new();
     for id in top_down(local) {
@@ -37,8 +47,15 @@ pub fn operations(state: &State, local: &Snapshot) -> Vec<Op> {
             refused.content == node.content
                 && (base.is_some() || refused.parent == node.place.parent)
         });
+        let shared = base.map(|base| &base.content);
+        let is_new_text = shared != Some(&node.content);
         // While some change has not been merged, do not send anything over it.
-        if node.broken || homeless || state.held.contains_key(&id) || (denied && base.is_none()) {
+        if node.broken
+            || homeless
+            || state.held.contains_key(&id)
+            || (denied && base.is_none())
+            || (is_new_text && waits(node, shared))
+        {
             if base.is_none() {
                 absent.insert(id);
             }
@@ -68,7 +85,7 @@ pub fn operations(state: &State, local: &Snapshot) -> Vec<Op> {
             let node = Node {
                 kind: base.kind.clone(),
                 place: base.place.clone(),
-                content: apivo_store::Content::new(),
+                content: Content::new(),
                 broken: false,
             };
             (id.clone(), node)

@@ -8,7 +8,9 @@ use std::{
 
 use apivo_local::{Db, script_hash};
 use apivo_model::{Collection, Event, Node};
-use apivo_store::{Doc, Tree, collection_to_model, new_id};
+use apivo_store::{
+    Content, Doc, Kind, Tree, collection_to_model, content_yaml, new_id, parse_file,
+};
 
 use crate::{ApiError, App, ctx::Ctx};
 
@@ -155,10 +157,43 @@ pub(crate) async fn follow_draft(ctx: &Ctx, id: &str, draft: Doc) -> Result<(), 
     note(ctx.db(), &workspace, &changed, false)
 }
 
-pub(super) fn unreviewed(db: &Db, workspace: &str) -> Result<HashSet<Vec<u8>>, ApiError> {
+pub(crate) fn unreviewed(db: &Db, workspace: &str) -> Result<HashSet<Vec<u8>>, ApiError> {
     let all = db.agent_scripts(workspace)?.into_iter();
     Ok(all
         .filter(|one| !one.reviewed)
         .map(|one| one.hash)
         .collect())
+}
+
+/// The scripts an item with this content runs, hashed. `None` when it cannot be read.
+fn hashes_in(content: &Content) -> Option<HashSet<Vec<u8>>> {
+    let kind = content.get("kind").cloned().unwrap_or_default();
+    let Ok(kind) = serde_json::from_value::<Kind>(kind) else {
+        return Some(HashSet::new());
+    };
+    if !content.contains_key("scripts") {
+        return Some(HashSet::new());
+    }
+    let text = content_yaml(content).ok()?;
+    let doc = parse_file(kind, text.as_bytes()).ok()?.doc;
+    Some(
+        sources_of(doc)
+            .values()
+            .map(|one| script_hash(one))
+            .collect(),
+    )
+}
+
+/// Whether `content` runs one of `scripts` that `before` does not.
+pub(crate) fn adds_any_of(
+    scripts: &HashSet<Vec<u8>>,
+    content: &Content,
+    before: Option<&Content>,
+) -> bool {
+    // What cannot be read is not known to be harmless.
+    let Some(now) = hashes_in(content) else {
+        return true;
+    };
+    let old = before.and_then(hashes_in).unwrap_or_default();
+    now.difference(&old).any(|one| scripts.contains(one))
 }

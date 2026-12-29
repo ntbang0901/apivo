@@ -273,6 +273,11 @@ pub trait Disk {
     fn is_behind_link(&self, _id: &str, _: &Content) -> bool {
         false
     }
+    /// The user still has to look at this item before anyone else gets it. `shared` is what the
+    /// server has of it.
+    fn waits(&self, _: &Node, _shared: Option<&Content>) -> bool {
+        false
+    }
     /// Every file just written is on disk.
     fn settle(&mut self) -> Result<(), Trouble>;
     fn load(&mut self) -> Result<State, Trouble>;

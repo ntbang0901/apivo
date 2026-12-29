@@ -124,8 +124,8 @@ export const vietnamese: Dictionary = {
   'Undo anyway': 'Vẫn hoàn tác',
   'What agents change and send in this workspace is listed here.':
     'Những gì agent sửa và gửi trong Workspace này hiện ở đây.',
-  "When off, agents can't connect and the app shows nothing about them.":
-    'Tắt thì agent không kết nối được và app không hiện gì về chúng.',
+  "When off, agents can't connect. Scripts they wrote stay sealed until you approve them.":
+    'Tắt thì agent không kết nối được. Script chúng đã viết vẫn chạy kín cho tới khi bạn duyệt.',
   '{agent} wants to change how requests are sent': '{agent} muốn đổi cách gửi Request',
   '{agent} wants to change where requests go': '{agent} muốn đổi nơi Request được gửi tới',
   '{count} agents are working': '{count} agent đang làm việc',

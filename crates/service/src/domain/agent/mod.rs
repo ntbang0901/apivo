@@ -45,7 +45,7 @@ pub use gate::socket_path;
 pub(crate) use permit::{AgentAction, describe_unanswered};
 pub use permit::{AgentClient, Consent};
 pub(crate) use reach::{record_reached, record_user_send};
-pub(crate) use scripts::{Changed, follow_draft, follow_scripts};
+pub(crate) use scripts::{Changed, adds_any_of, follow_draft, follow_scripts, unreviewed};
 pub(crate) use seal::{seal_for, seal_for_run};
 
 use crate::{route::Route, space::lock};
